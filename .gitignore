@@ -3,6 +3,7 @@ dist/
 .env
 .env.*
 assets-private/
+shots/
 .netlify/
 .DS_Store
 *.log
