@@ -1,0 +1,196 @@
+{
+  "slug": "luen-fung",
+  "businessName": "Luen Fung Enterprises",
+  "shortName": "Luen Fung",
+  "monogram": "LF",
+  "foundedYear": 1972,
+  "tagline": "Guam & Marianas Foodservice Wholesaler",
+  "heroHeadline": "Foodservice supply across Guam and Saipan, since 1972.",
+  "heroSubheadline": "Search over 2,200 frozen, dry, and non-food product lines, reach the right desk on the first try, and request case quotes without waiting on hold.",
+  "regionServed": "Guam, Saipan & the Mariana Islands",
+  "shortRegion": "Guam & Saipan",
+  "facts": {
+    "staffSummary": "Over 140 personnel across Guam and Saipan",
+    "catalogSummary": "Over 2,000 active product line items",
+    "locationsSummary": "3 locations across Guam and Saipan",
+    "deliveryNote": "Free delivery to restaurants and hotels all over Guam",
+    "walkInNote": "Walk-in purchases welcome at the Tamuning Main Office",
+    "sourcingNote": "Importing from the Mainland U.S., Australia, and Southeast Asia via Long Beach, Oakland, and Tacoma (Matson Navigation & APL/CMA/CGM), with a USDA-approved facility on Guam."
+  },
+  "primaryPhone": "+1 671-646-7072",
+  "primaryPhoneHref": "tel:+16716467072",
+  "primaryEmail": "main@luenfungent.com",
+  "primaryAddress": "177 Tun Juan Rivera Way, Tamuning, GU 96913",
+  "timezoneLabel": "Guam time · ChST",
+  "hours": [
+    { "days": "Monday – Friday", "hours": "8:00 AM – 5:00 PM" },
+    { "days": "Saturday", "hours": "8:00 AM – 1:00 PM" },
+    { "days": "Sunday", "hours": "Closed" }
+  ],
+  "services": [
+    {
+      "id": "free-delivery",
+      "title": "Free island-wide delivery",
+      "description": "Our drivers deliver directly to restaurants, hotels, and kitchens across Guam."
+    },
+    {
+      "id": "multi-temp",
+      "title": "Frozen, dry & chilled lines",
+      "description": "Frozen meat and seafood, dry canned goods, rice, oils, spices, chilled produce, and foodservice packaging."
+    },
+    {
+      "id": "walk-ins",
+      "title": "Walk-ins welcome in Tamuning",
+      "description": "Buy directly at the Tamuning Main Office counter during operating hours."
+    }
+  ],
+  "featuredBrands": [
+    "MCCORMICK",
+    "HUNT'S",
+    "AJINOMOTO",
+    "LEE KUM KEE",
+    "KIKKOMAN",
+    "S&W",
+    "CHEF BOYARDEE",
+    "OTIS SPUNKMEYER",
+    "WANG",
+    "AMBROSIA",
+    "SWIFT",
+    "DECECCO"
+  ],
+  "quickLooks": [
+    {
+      "id": "frozen-seafood",
+      "label": "Frozen Shrimp & Meat",
+      "query": "shrimp",
+      "category": "Frozen",
+      "deskId": "sales"
+    },
+    {
+      "id": "mccormick",
+      "label": "McCormick Spices",
+      "query": "mccormick",
+      "category": "Dry Goods",
+      "deskId": "sales"
+    },
+    {
+      "id": "asian-pantry",
+      "label": "Soy Sauce & Asian Pantry",
+      "query": "kikkoman",
+      "category": "Dry Goods",
+      "deskId": "sales"
+    },
+    {
+      "id": "packaging",
+      "label": "Cups, Bowls & Containers",
+      "query": "cup",
+      "category": "Non-Food",
+      "deskId": "sales"
+    }
+  ],
+  "desks": [
+    {
+      "id": "sales",
+      "name": "Purchases & Retail Sales",
+      "shortLabel": "Sales Desk",
+      "handles": "Case pricing, stock availability, frozen/dry/non-food quotes, and Tamuning walk-in orders.",
+      "categories": ["Frozen", "Dry Goods", "Non-Food"],
+      "email": "sales@luenfungent.com",
+      "phone": "+1 671-646-7072",
+      "whatsapp": "",
+      "location": "Tamuning Main Office",
+      "hours": "Mon–Fri 8:00 AM – 5:00 PM · Sat 8:00 AM – 1:00 PM"
+    },
+    {
+      "id": "produce",
+      "name": "Produce & Chilled",
+      "shortLabel": "Produce Desk",
+      "handles": "Chilled fruits, vegetables, and franchise produce & ice cream inquiries.",
+      "categories": ["Produce & Chilled", "Ice Cream"],
+      "email": "produce@luenfungent.com",
+      "phone": "+1 671-646-7072",
+      "whatsapp": "",
+      "location": "Harmon Distribution Center",
+      "hours": "Mon–Fri 8:00 AM – 5:00 PM · Sat 8:00 AM – 1:00 PM"
+    },
+    {
+      "id": "accounting",
+      "name": "Accounting & Billing",
+      "shortLabel": "Accounting",
+      "handles": "Invoices, monthly statements, payments, and wholesale account credit setup.",
+      "categories": ["Accounting"],
+      "email": "accounting@luenfungent.com",
+      "phone": "+1 671-646-7072",
+      "whatsapp": "",
+      "location": "Tamuning Main Office",
+      "hours": "Mon–Fri 8:00 AM – 5:00 PM"
+    },
+    {
+      "id": "general",
+      "name": "General Inquiries & Main Office",
+      "shortLabel": "Main Office",
+      "handles": "New wholesale accounts, delivery scheduling, and any question that spans departments.",
+      "categories": ["General"],
+      "email": "main@luenfungent.com",
+      "phone": "+1 671-646-7072",
+      "whatsapp": "",
+      "location": "Tamuning Main Office",
+      "hours": "Mon–Fri 8:00 AM – 5:00 PM · Sat 8:00 AM – 1:00 PM"
+    }
+  ],
+  "locations": [
+    {
+      "id": "tamuning",
+      "name": "Tamuning Main Office",
+      "role": "General Inquiries and Purchases",
+      "island": "Guam",
+      "address": "177 Tun Juan Rivera Way, Tamuning, GU 96913",
+      "mapQuery": "FQQR+33V, Tamuning, 96913, Guam",
+      "phone": "+1 671-646-7072",
+      "email": "main@luenfungent.com",
+      "notes": "Walk-in customers welcome during operating hours. USDA-approved facility on Guam."
+    },
+    {
+      "id": "harmon",
+      "name": "Harmon Distribution Center",
+      "role": "Franchise Produce and Ice Cream",
+      "island": "Guam",
+      "address": "Harmon, Tamuning, Guam",
+      "mapQuery": "GR28+93 Tamuning, Guam",
+      "phone": "+1 671-646-7072",
+      "email": "produce@luenfungent.com",
+      "notes": "Dedicated distribution center for franchise produce and ice cream lines."
+    },
+    {
+      "id": "saipan",
+      "name": "Luen Fung Enterprises (Saipan)",
+      "role": "Saipan Location",
+      "island": "Saipan, CNMI",
+      "address": "Garapan, Saipan, CNMI",
+      "mapQuery": "5PW9+CW Garapan, Saipan, CNMI",
+      "phone": "",
+      "email": "main@luenfungent.com",
+      "notes": "Serving hospitality, retail, and foodservice customers in Saipan and the Northern Mariana Islands."
+    }
+  ],
+  "accountCategories": [
+    "Frozen Meat, Poultry & Seafood",
+    "Dry Goods, Rice, Oils & Spices",
+    "Produce & Chilled",
+    "Non-Food, Paper & Packaging",
+    "Ice Cream"
+  ],
+  "theme": {
+    "brandNavy": "#172d68",
+    "brandNavyDark": "#10204c",
+    "brandPrimary": "#1d56c4",
+    "brandPrimaryHover": "#16449e",
+    "brandAccent": "#c4232c",
+    "surfacePage": "#f6f8fb",
+    "surfaceTint": "#edf2fa",
+    "surfaceCard": "#ffffff",
+    "ink": "#0f172a",
+    "inkMuted": "#475569",
+    "border": "#dbe2ee"
+  }
+}

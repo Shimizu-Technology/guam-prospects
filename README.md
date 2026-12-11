@@ -16,4 +16,10 @@ Read [AGENTS.md](AGENTS.md). In short: no secrets, no prices or proposals, no in
 
 ## Develop
 
-See the scripts in `package.json` once the app is scaffolded.
+```bash
+npm install
+npm run dev              # local dev server
+npm run import:luen-fung # refresh Luen Fung public catalog JSON
+npm run check            # typecheck, lint, hygiene check, and production build
+npm run shots            # capture 390x844 and 1280x800 Playwright screenshots into shots/
+```

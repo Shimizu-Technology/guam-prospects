@@ -1,0 +1,180 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+:root {
+  --font-sans: "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Default semantic tokens (overridden per distributor via site.json theme) */
+  --dist-navy: #172d68;
+  --dist-navy-dark: #10204c;
+  --dist-primary: #1d56c4;
+  --dist-primary-hover: #16449e;
+  --dist-accent: #c4232c;
+  --dist-page: #f6f8fb;
+  --dist-tint: #edf2fa;
+  --dist-card: #ffffff;
+  --dist-ink: #0f172a;
+  --dist-muted: #475569;
+  --dist-border: #dbe2ee;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--dist-ink);
+    background-color: var(--dist-page);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--dist-page);
+    color: var(--dist-ink);
+    overflow-x: clip;
+  }
+
+  /* Prevent iOS Safari zoom on focus without disabling pinch zoom */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* Remove 300ms tap delay and accidental long-press text selection on controls */
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--dist-primary);
+    outline-offset: 2px;
+  }
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile press feedback (Emil Kowalski / mobile-native) */
+.pressable {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.pressable:active {
+  transform: scale(0.97);
+}
+
+/* Hide scrollbars cleanly on horizontal chip rows */
+.scroll-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scroll-row::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-row > * {
+  flex-shrink: 0;
+  scroll-snap-align: start;
+}
+
+/* Edge fade indicators on horizontal scroll rows */
+.scroll-row-wrap {
+  position: relative;
+}
+
+.scroll-row-wrap[data-fade-start="true"]::before,
+.scroll-row-wrap[data-fade-end="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.scroll-row-wrap[data-fade-start="true"]::before {
+  left: 0;
+  background: linear-gradient(to right, var(--scroll-fade-bg, var(--dist-page)), transparent);
+}
+
+.scroll-row-wrap[data-fade-end="true"]::after {
+  right: 0;
+  background: linear-gradient(to left, var(--scroll-fade-bg, var(--dist-page)), transparent);
+}
+
+/* Sheet / modal smooth entry */
+.sheet-backdrop {
+  transition: opacity 200ms var(--ease-out);
+}
+
+.sheet-panel {
+  transition: transform 260ms var(--ease-drawer), opacity 200ms var(--ease-out);
+  overscroll-behavior: contain;
+}
+
+/* Subtle dot-grid texture for hero dark band */
+.hero-ledger-bg {
+  background-color: var(--dist-navy);
+  background-image:
+    radial-gradient(circle at 85% 18%, rgba(41, 112, 225, 0.28), transparent 48%),
+    radial-gradient(circle at 12% 88%, rgba(196, 35, 44, 0.14), transparent 42%);
+}
+
+/* Hover styles gated to fine hover pointers only */
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift {
+    transition: transform 180ms var(--ease-out), border-color 150ms ease, box-shadow 180ms ease;
+  }
+  .hover-lift:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable,
+  .hover-lift,
+  .sheet-backdrop,
+  .sheet-panel {
+    transition-duration: 0.01ms !important;
+  }
+  .pressable:active,
+  .hover-lift:hover {
+    transform: none !important;
+  }
+}
