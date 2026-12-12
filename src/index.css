@@ -819,6 +819,13 @@ html:has([data-structure="board-split"]) {
   container: page / inline-size;
 }
 
+/* Page headlines scale with the column beside the board, not the window. Utilities still win. */
+@layer components {
+  [data-structure="board-split"] .page-col .display-xl {
+    font-size: clamp(2.55rem, 0.9rem + 7cqi, 5.6rem);
+  }
+}
+
 .board-col {
   display: flex;
   flex-direction: column;
@@ -1047,7 +1054,18 @@ html:has([data-structure="board-split"]) {
   }
 }
 
-/* Short desktop screens: tighter rows, then the page rows fold into one "Pages" line. */
+/*
+ * Short desktop screens: tighter rows, then the page rows fold into one "Pages" line. A board
+ * still taller than the screen scrolls with the page (`data-fit`, set by the frame).
+ */
+@media (min-width: 1024px) {
+  .board-split[data-fit="scroll"] .board-col {
+    position: static;
+    height: auto;
+    min-height: 100dvh;
+  }
+}
+
 @media (min-width: 1024px) and (max-height: 860px) {
   .board-table tbody th,
   .board-table tbody td {
@@ -1057,6 +1075,21 @@ html:has([data-structure="board-split"]) {
 
   .board-page {
     min-height: 40px;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .board-lockup {
+    padding-top: 1rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .board-lockup img {
+    height: 36px;
+  }
+
+  .board-page {
+    min-height: 36px;
   }
 }
 

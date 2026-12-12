@@ -33,7 +33,8 @@ export function SheetIndex({ headingId }: { headingId?: string }) {
                   {lane ? <span className="ml-2 hidden font-mono text-[11px] not-italic tracking-[0.12em] text-ink-2 mid:inline">{lane.code}</span> : null}
                 </span>
                 <span className="mt-0.5 block font-mono text-[12px] tracking-[0.04em] text-ink-2 mid:hidden">
-                  {lane ? `${lane.code} · ` : ""}Updated {date?.short ?? sheet.updated}
+                  {lane ? `${lane.code} · ` : ""}
+                  {date ? `Updated ${date.short}` : "Not dated"}
                   {fresh && sig ? <span className="block uppercase tracking-[0.12em] text-accent-ink">{sig.stampLabel}</span> : null}
                 </span>
               </span>

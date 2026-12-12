@@ -116,7 +116,7 @@ export function Board({
             <div aria-hidden="true" className="board-photo-scrim absolute inset-0" />
           </div>
         ) : null}
-        <div className="board-pad flex items-end justify-between gap-4 pb-4 pt-5 lg:pb-4 lg:pt-6">
+        <div className="board-lockup board-pad flex items-end justify-between gap-4 pb-4 pt-5 lg:pb-4 lg:pt-6">
           <Link to={basePath} onClick={onNavigate} className="flex min-h-[44px] min-w-0 items-center" aria-label={`${site.businessName} home`}>
             <BrandWordmark site={site} onDark large />
           </Link>
@@ -158,11 +158,11 @@ export function Board({
               const date = dateParts(sheet.updated);
               return (
                 <tr key={sheet.code} className="board-row">
-                  <th scope="row" className="py-2.5 pr-2 font-normal @lg/board:py-2">
+                  <th scope="row" className="w-full max-w-0 py-2.5 pr-2 font-normal @lg/board:w-auto @lg/board:max-w-none @lg/board:py-2">
                     <span className="flex min-w-0 items-center gap-2.5 @lg/board:gap-3">
                       <SheetTag sheet={sheet} onDark size="sm" />
                       <span className="min-w-0">
-                        <span className="board-sheet-name block truncate">{sheet.name}</span>
+                        <span className="board-sheet-name line-clamp-2 [overflow-wrap:anywhere]">{sheet.name}</span>
                         {/* Phones: the date and lane sit under the name. */}
                         <span className="mt-1 flex items-center gap-2 @lg/board:hidden">
                           <FlapDate iso={sheet.updated} row={row} className="board-flaps" />

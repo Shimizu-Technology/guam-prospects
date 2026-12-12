@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { X } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { getPrivateImage } from "../../../lib/privateAssets";
@@ -24,18 +24,20 @@ export function BoardFrame({ children, isAdminRoute = false }: { children: React
   const location = useLocation();
   const isHome = location.pathname.replace(/\/+$/, "") === basePath;
   const [panel, setPanel] = useState<"board" | "pages" | null>(null);
+  const boardColRef = useRef<HTMLDivElement>(null);
+  const boardFits = useBoardFits(boardColRef);
 
   useEffect(() => {
     setPanel(null);
   }, [location.pathname, location.search]);
 
   return (
-    <div className="board-split">
+    <div className="board-split" data-fit={boardFits ? undefined : "scroll"}>
       <SkipLink />
 
       {/* The harbor column runs the page's full height; the board inside it holds still. */}
       <div className={`on-dark self-stretch bg-brand-deep text-white ${isHome ? "" : "max-lg:hidden"}`}>
-        <div className="board-col">
+        <div ref={boardColRef} className="board-col">
           <div className="lg:hidden">
             <ConceptRibbon businessName={site.businessName} />
             <AnnouncementBar isAdminRoute={isAdminRoute} />
@@ -78,6 +80,30 @@ export function BoardFrame({ children, isAdminRoute = false }: { children: React
       <SiteSheets />
     </div>
   );
+}
+
+/**
+ * Whether the pinned board fits the screen. A board taller than the screen (a short window,
+ * or more sheets than usual) stops holding still and scrolls with the page, so nothing on it
+ * is ever out of reach. Only the board column's own height is measured, so switching modes
+ * doesn't flip it back.
+ */
+function useBoardFits(ref: RefObject<HTMLElement | null>): boolean {
+  const [fits, setFits] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const check = () => setFits(el.scrollHeight <= window.innerHeight + 1);
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    for (const child of Array.from(el.children)) ro.observe(child);
+    window.addEventListener("resize", check);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", check);
+    };
+  }, [ref]);
+  return fits;
 }
 
 /** Phone sub-pages: the board folded to one row, with this page's code and the sheets' date. */
