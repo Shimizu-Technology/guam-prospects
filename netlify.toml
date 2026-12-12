@@ -1,4 +1,6 @@
 [build]
+  # Netlify skips on zero. Unknown history must build.
+  ignore = 'test -n "$CACHED_COMMIT" && test -n "$COMMIT_REF" && git diff --quiet "$CACHED_COMMIT" "$COMMIT_REF" -- src public scripts index.html package.json package-lock.json .npmrc .nvmrc .node-version "tsconfig*.json" "vite.config.*" netlify.toml'
   command = "npm run build"
   publish = "dist"
 
