@@ -11,8 +11,7 @@
  *   4. A signature-moment config in site.json (`deliveryRoute` or `signatureMoment`).
  *   5. A site-specific system in site.json (`zones` or `system`).
  *   6. A declared page structure in site.json (`structure`, a name from the structure menu).
- *   Across sites: no two sites share a `structure` or a display font (Kami, Dec 12: same
- *   visuals bar, but no two concepts share a skeleton). A typographic masthead
+ *   Check catalog counts against the items shown. A typographic masthead
  *   (`imagery.hero.kind: "typographic"` plus a `reason`) stands in for a hero image when the
  *   business publishes no usable photos.
  *
@@ -51,9 +50,6 @@ const FORBIDDEN_DISPLAY_FONTS = new Set([
   "initial",
   "unset",
 ]);
-
-// Concepts built before the structure rule (Dec 12) share the house skeleton. Remove a slug when it's reworked.
-const LEGACY_SHARED_STRUCTURE = { structure: "top-bar-stack", slugs: new Set(["idi"]) };
 
 const CSS_COLOR_RE =
   /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color|color-mix)\([^)]+\))$/i;
@@ -265,45 +261,17 @@ export function checkSiteDir(siteDir, slug = path.basename(siteDir)) {
   return failures;
 }
 
-function readSiteSignature(siteDir, slug) {
-  let structure = "";
-  let displayFont = "";
+// Navigation and type reuse are creative decisions. Verify buyer-facing facts instead.
+function checkCatalog(siteDir, slug) {
+  const paths = ["catalog.json", "catalog-meta.json"].map((name) => path.join(siteDir, name));
+  if (!paths.some((file) => fs.existsSync(file))) return [];
   try {
-    const site = JSON.parse(fs.readFileSync(path.join(siteDir, "site.json"), "utf8"));
-    if (isNonEmptyString(site.structure)) structure = site.structure.trim().toLowerCase();
-  } catch {
-    // checkSiteDir already reports a missing or broken site.json.
+    const [catalog, meta] = paths.map((file) => JSON.parse(fs.readFileSync(file, "utf8")));
+    if (Array.isArray(catalog.items) && catalog.items.length === meta.total) return [];
+    return [slug + ": catalog count differs from catalog-meta.json"];
+  } catch (error) {
+    return [slug + ": cannot verify catalog: " + error.message];
   }
-  const themePath = path.join(siteDir, "theme.css");
-  if (fs.existsSync(themePath)) {
-    const css = stripCssComments(fs.readFileSync(themePath, "utf8"));
-    const match = /--(?:[a-z0-9-]+-)?font-display\s*:\s*([^;]+);/i.exec(css);
-    if (match) displayFont = normalizeFontName(match[1].split(",")[0] ?? "");
-  }
-  return { slug, structure, displayFont };
-}
-
-/** No two sites may share a page structure or a display font (legacy pair excepted for structure). */
-export function checkAcrossSites(signatures) {
-  const failures = [];
-  const byStructure = new Map();
-  const byFont = new Map();
-  for (const sig of signatures) {
-    if (sig.structure) byStructure.set(sig.structure, [...(byStructure.get(sig.structure) ?? []), sig.slug]);
-    if (sig.displayFont) byFont.set(sig.displayFont, [...(byFont.get(sig.displayFont) ?? []), sig.slug]);
-  }
-  for (const [structure, slugs] of byStructure) {
-    if (slugs.length < 2) continue;
-    const legacy =
-      structure === LEGACY_SHARED_STRUCTURE.structure && slugs.every((s) => LEGACY_SHARED_STRUCTURE.slugs.has(s));
-    if (!legacy) {
-      failures.push(`structure "${structure}" is used by ${slugs.join(", ")}: each concept needs its own skeleton`);
-    }
-  }
-  for (const [font, slugs] of byFont) {
-    if (slugs.length > 1) failures.push(`display font "${font}" is used by ${slugs.join(", ")}: each concept needs its own`);
-  }
-  return failures;
 }
 
 function runSelfTest() {
@@ -418,29 +386,13 @@ function runSelfTest() {
       testErrors.push("typographic hero without a reason should fail");
     }
 
-    // 6. Shared structure or display font fails across sites; the legacy pair may share the house skeleton
-    const shared = checkAcrossSites([
-      { slug: "a", structure: "side-rail", displayFont: "fraunces" },
-      { slug: "b", structure: "side-rail", displayFont: "fraunces" },
-    ]);
-    if (!shared.some((f) => /structure "side-rail"/.test(f)) || !shared.some((f) => /display font "fraunces"/.test(f))) {
-      testErrors.push(`shared structure and font should both fail, got: ${shared.join(" | ")}`);
+    const fixture = path.join(tmpRoot, "catalog");
+    fs.mkdirSync(fixture);
+    fs.writeFileSync(path.join(fixture, "catalog.json"), '{"items":[{}]}');
+    for (const total of [2, 1]) {
+      fs.writeFileSync(path.join(fixture, "catalog-meta.json"), JSON.stringify({ total }));
+      if (checkCatalog(fixture, "fixture").length !== (total === 1 ? 0 : 1)) testErrors.push("catalog count check");
     }
-    const legacy = checkAcrossSites([
-      { slug: "luen-fung", structure: "search-dock", displayFont: "big shoulders display" },
-      { slug: "idi", structure: "top-bar-stack", displayFont: "archivo" },
-    ]);
-    if (legacy.length > 0) testErrors.push(`IDI alone on the legacy skeleton should pass, got: ${legacy.join(" | ")}`);
-    const relapse = checkAcrossSites([
-      { slug: "luen-fung", structure: "top-bar-stack", displayFont: "big shoulders display" },
-      { slug: "idi", structure: "top-bar-stack", displayFont: "archivo" },
-    ]);
-    if (!relapse.some((f) => /top-bar-stack/.test(f))) testErrors.push("a reworked site back on the house skeleton should fail");
-    const newcomer = checkAcrossSites([
-      { slug: "idi", structure: "top-bar-stack", displayFont: "archivo" },
-      { slug: "new-site", structure: "top-bar-stack", displayFont: "young serif" },
-    ]);
-    if (!newcomer.some((f) => /top-bar-stack/.test(f))) testErrors.push("a new site on the house skeleton should fail");
 
     if (testErrors.length > 0) {
       console.error("Design check self-test FAILED:\n");
@@ -455,7 +407,7 @@ function runSelfTest() {
     console.log("  - palette with <4 colors rejected");
     console.log("  - valid concept fixture passed");
     console.log("  - typographic hero needs a reason");
-    console.log("  - shared structure or display font across sites rejected (IDI alone excepted on the legacy skeleton)");
+    console.log("  - catalog totals checked");
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
@@ -486,8 +438,8 @@ function main() {
   const allFailures = [];
   for (const slug of slugs) {
     allFailures.push(...checkSiteDir(path.join(SITES_DIR, slug), slug));
+    allFailures.push(...checkCatalog(path.join(SITES_DIR, slug), slug));
   }
-  allFailures.push(...checkAcrossSites(slugs.map((slug) => readSiteSignature(path.join(SITES_DIR, slug), slug))));
 
   if (allFailures.length > 0) {
     console.error("Design check FAILED (see docs/DESIGN-STANDARD.md):\n");

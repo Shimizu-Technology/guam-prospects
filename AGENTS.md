@@ -17,7 +17,7 @@ This repo is **public** (for free GitHub Actions minutes). Anything committed ca
 - Mobile first. Lighthouse mobile 95+. Readable at 390px and 1280px.
 
 ## Design standard
-- Every concept must pass [`docs/DESIGN-STANDARD.md`](docs/DESIGN-STANDARD.md): art direction first, then a cross-family 10-line rubric against Shimizu's four reference sites (`ambros.`, `gbc.`, `current.`, `puzzle.shimizu-technology.com`), every line ≥ 4.
+- Every concept must pass [`docs/DESIGN-STANDARD.md`](docs/DESIGN-STANDARD.md): art direction first, then a cross-family 11-line rubric against Shimizu's four reference sites (`ambros.`, `gbc.`, `current.`, `puzzle.shimizu-technology.com`), every line ≥ 4.
 - Template tells (any one fails the concept):
   - A blue or purple gradient hero with no photo
   - Rows of identical rounded cards as the main layout device
@@ -28,9 +28,8 @@ This repo is **public** (for free GitHub Actions minutes). Anything committed ca
   - Every section on the same white or gray background
   - Copy that could describe any business ("Quality you can trust", "Your one-stop shop")
   - Placeholder or lorem text, or invented facts, people, prices, specials or reviews
-  - The house skeleton (sticky top nav, hero, stacked sections) when an earlier concept already uses it
-  - A display font another concept already uses
-- Each site's look (fonts, palette, zones or equivalent system, imagery, signature moment) and its `structure` (navigation and page architecture) live in `src/sites/<slug>/`, so no two concepts look alike or share a skeleton. A business with no usable photos gets a typographic masthead (`imagery.hero.kind: "typographic"` with a `reason`), never stock photos.
+  - Interchangeable copy and visuals that hide what buyers can do
+- Before a new build, get Leon’s selection from three phone and desktop directions. Reusing a frame or font is fine. Explain why the opening, interaction and next step fit this business. Declare the frame as `structure`. With no usable photos, use original artwork or a reasoned typographic opening.
 - Run `npm run design:check` and `npm run design:board -- <slug>` before opening a PR.
 
 ## Structure

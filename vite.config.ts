@@ -297,8 +297,26 @@ function showcasePlugin(): Plugin {
   };
 }
 
+function fontLicenses(): Plugin {
+  return {
+    name: "font-licenses",
+    generateBundle() {
+      const sites = path.resolve(__dirname, "src/sites");
+      for (const site of fs.readdirSync(sites)) {
+        const dir = path.join(sites, site, "fonts");
+        if (!fs.existsSync(dir)) continue;
+        for (const name of fs.readdirSync(dir)) {
+          if (/^OFL-.*\.txt$/.test(name)) {
+            this.emitFile({ type: "asset", fileName: `licenses/${site}/${name}`, source: fs.readFileSync(path.join(dir, name)) });
+          }
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin()],
+  plugins: [fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin()],
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 650,
