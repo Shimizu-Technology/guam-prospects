@@ -161,6 +161,7 @@ details[open] summary svg{width:min(280px,100%);height:auto}
 .url{display:none;max-width:100%;text-transform:none;letter-spacing:0;font-size:12px;overflow-wrap:anywhere;text-align:center}
 details[open] .url{display:block}
 details[open] .tap{display:none}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .open{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:6px;background:var(--navy);color:#fff;font-weight:700;text-decoration:none;font-size:15px}
 .open:active{transform:scale(.98)}
 .open[aria-disabled]{background:none;border:1px dashed var(--muted);color:var(--muted)}
@@ -209,7 +210,7 @@ ${c.statusNote ? `<p class="note">${esc(c.statusNote)}</p>` : ""}
           ? `<details><summary aria-label="QR code for ${esc(c.name)}">${qr(link.url)}<span class="m tap">QR</span><span class="m url">${esc(link.url)}</span></summary></details>`
           : ""
       }</div>
-${link ? `<a class="open" href="${esc(link.href)}">Open concept <span aria-hidden="true">→</span></a>` : `<span class="open" aria-disabled="true">No link yet</span>`}
+${link ? `<a class="open" href="${esc(link.href)}" target="_blank" rel="noopener">Open concept <span aria-hidden="true">↗</span><span class="sr">, opens in a new tab</span></a>` : `<span class="open" aria-disabled="true">No link yet</span>`}
 </li>`;
     })
     .join("\n");

@@ -211,11 +211,12 @@ function Entry({ entry, index }: { entry: ShowcaseEntry; index: number }) {
         <a
           className="cs-open"
           href={entry.href}
-          {...(entry.external ? { target: "_blank", rel: "noopener" } : {})}
+          target="_blank"
+          rel="noopener"
         >
           Open the concept
-          <span className="cs-sr">: {entry.name}{entry.external ? " (opens in a new tab)" : ""}</span>
-          {entry.external ? <Arrow /> : <span aria-hidden="true">→</span>}
+          <span className="cs-sr">: {entry.name} (opens in a new tab)</span>
+          <Arrow />
         </a>
       </div>
     </li>
