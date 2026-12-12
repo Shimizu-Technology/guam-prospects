@@ -99,7 +99,7 @@ export function DistributorLayout({
 
       <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-sm">
         <div className="wrap flex h-[var(--hdr)] items-center justify-between gap-4">
-          <Link to={basePath} className="flex min-w-0 shrink py-1" aria-label={`${site.businessName} home`}>
+          <Link to={basePath} className="flex min-h-[44px] min-w-0 shrink items-center py-1" aria-label={`${site.businessName} home`}>
             <BrandWordmark site={site} />
           </Link>
 

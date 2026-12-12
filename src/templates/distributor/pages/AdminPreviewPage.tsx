@@ -242,7 +242,7 @@ export function AdminPreviewPage() {
                       id="sp-title"
                       type="text"
                       required
-                      placeholder="December seafood specials"
+                      placeholder={site.copy.placeholders.specialTitle}
                       value={specialTitle}
                       onChange={(e) => setSpecialTitle(e.target.value)}
                       className="field"

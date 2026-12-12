@@ -15,7 +15,22 @@ This repo is **public** (for free GitHub Actions minutes). Anything committed ca
 - Forms are demo only: "Demo only. Nothing is sent."
 - Mobile first. Lighthouse mobile 95+. Readable at 390px and 1280px.
 
+## Design standard
+- Every concept must pass [`docs/DESIGN-STANDARD.md`](docs/DESIGN-STANDARD.md): art direction first, then a cross-family 10-line rubric against Shimizu's four reference sites (`ambros.`, `gbc.`, `current.`, `puzzle.shimizu-technology.com`), every line ≥ 4.
+- Template tells (any one fails the concept):
+  - A blue or purple gradient hero with no photo
+  - Rows of identical rounded cards as the main layout device
+  - Icons in circles as feature tiles
+  - Gimmick pills or badges ("No hold music", "Fast!", "Trusted")
+  - Default Inter or system type throughout
+  - Generic stock icons standing in for the business's own imagery
+  - Every section on the same white or gray background
+  - Copy that could describe any business ("Quality you can trust", "Your one-stop shop")
+  - Placeholder or lorem text, or invented facts, people, prices, specials or reviews
+- Each site's look (fonts, palette, zones or equivalent system, imagery, signature moment) lives in `src/sites/<slug>/`, so no two concepts look alike.
+- Run `npm run design:check` and `npm run design:board -- <slug>` before opening a PR.
+
 ## Structure
 - One Vite + React + TypeScript + Tailwind app, one Netlify site, one path per business (`/<slug>/`).
 - `src/templates/<type>/` holds shared components and layout. `src/sites/<slug>/` holds data (JSON) and theme only. A new business of an existing type should need no template changes.
-- Follow `shimizu-pr-workflow`: branch, PR, the lead merges. CI must pass (build, type check, lint, the repo hygiene check).
+- Follow `shimizu-pr-workflow`: branch, PR, the lead merges. CI must pass (build, type check, lint, design check, the repo hygiene check).
