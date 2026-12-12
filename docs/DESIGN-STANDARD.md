@@ -26,8 +26,7 @@ Working features and Lighthouse scores are the floor, not the bar. A concept can
 - Every section on the same white or gray background
 - Copy that could describe any business ("Quality you can trust", "Your one-stop shop")
 - Placeholder or lorem text, or invented facts, people, prices, specials or reviews
-- The house skeleton: a sticky top nav bar, then a hero, then full-width sections in the same order as an earlier concept
-- A display font another concept already uses (`npm run design:check` enforces this)
+- A generic opening with interchangeable copy, imagery or actions. A familiar navigation pattern or font is fine.
 
 ## 3. Rubric (a reviewer from another model family scores each 1–5; pass = every line 4 or better)
 
@@ -43,7 +42,11 @@ Working features and Lighthouse scores are the floor, not the bar. A concept can
 | 8 | Phone polish | Feels native: no input zoom, 44px targets, safe areas, a thumb-reachable main action, no horizontal scroll. |
 | 9 | Speed and accessibility | Lighthouse mobile ≥ 95 performance, 100 accessibility, ≥ 95 best practices, with the images in. |
 | 10 | Side by side | Placed beside the four references, it belongs in the same portfolio. |
-| 11 | Structure | The navigation and page architecture are this business's own, not the house skeleton: a side rail, a bottom bar, a split screen, a catalog-first or index-first home, a chapter rail, a menu board. Beside the earlier concepts' phone and desktop shots, it reads as a different site with the color and logo covered. Declare it as `structure` in `site.json`; no two sites may share one. |
+| 11 | Business fit | With the logo covered, a new visitor can explain what the company does, point to something specific to it and complete the primary task. Compare against the closest concept. Document what you deliberately reused and why. |
+
+## Before a new build
+
+Present three genuinely different directions. Each needs phone and desktop openings, a second section, a usable example interaction and a still alternative. Identify the real asset, the buyer question and how the layout answers it. Keep the selection and private materials outside this repo. Wait for Leon to select one before building the full site. A revision that restores a selected design can reuse that selection.
 
 ## 4. The gate
 

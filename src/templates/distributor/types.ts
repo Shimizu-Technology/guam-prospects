@@ -318,7 +318,7 @@ export type HomeSectionId =
 
 /**
  * The site's frame: its navigation and page architecture (DESIGN-STANDARD line 11). Each
- * name maps to a frame in templates/distributor/frames; no two sites share one.
+ * name maps to a frame in templates/distributor/frames. Sites may reuse a frame.
  *   - top-bar-stack: sticky top bar, hero, stacked sections (the legacy house skeleton)
  *   - search-dock: no top bar; a dock with search, desks and the quote list on every width
  */

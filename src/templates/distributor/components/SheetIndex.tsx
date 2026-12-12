@@ -44,7 +44,7 @@ export function SheetIndex({ headingId }: { headingId?: string }) {
                 ) : null}
               </span>
               <span className="inline-flex items-center justify-end gap-1.5 font-display text-[14.5px] font-bold italic text-brand group-hover:text-ink">
-                <span className="hidden md:inline">Request this week&rsquo;s sheet</span>
+                <span className="hidden md:inline">Request latest sheet</span>
                 <span className="md:hidden">Request</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </span>

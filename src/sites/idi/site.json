@@ -148,7 +148,7 @@
       "id": "sales",
       "name": "Sales",
       "shortLabel": "Sales",
-      "handles": "Orders, prices, this week's sheets, and new customers.",
+      "handles": "Orders, prices, price sheets, and new customers.",
       "categories": [
         "Bagels",
         "Bread",
@@ -353,10 +353,10 @@
     "type": "sheetBoard",
     "eyebrow": "Price sheets",
     "heading": "Seven sheets, and the day each one last changed.",
-    "lede": "IDI keeps its price sheets current. Produce and air-flown went out Thursday. Tap a sheet to ask the sales desk for this week's copy.",
+    "lede": "This preview shows dates recorded on December 12, 2026. Choose a sheet to preview a request for the latest copy.",
     "asOf": "2026-12-12",
     "stampSince": "2026-12-07",
-    "stampLabel": "This week"
+    "stampLabel": "Dec 7–12"
   },
   "system": {
     "sheetDeskId": "sales",
@@ -582,7 +582,7 @@
     "unit": "CS",
     "countLabel": "Items",
     "rowStyle": "pickList",
-    "sheetsHeading": "This week's sheets",
+    "sheetsHeading": "Price sheets",
     "listHeading": "Breads & Pastries",
     "pageSize": 24,
     "photo": {
