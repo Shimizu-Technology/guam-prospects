@@ -87,6 +87,17 @@ const TEXT_EXTS = new Set([
   "",
 ]);
 
+// The private concept index lives at an unguessable path that must never reach this public repo.
+// Built without the literal so this file doesn't match itself.
+const INDEX_PATH_RE = new RegExp("studio" + "-[a-z0-9]{12,}", "i");
+const localIndexPath = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(ROOT, "assets-private/_studio/studio.json"), "utf8")).path || null;
+  } catch {
+    return null;
+  }
+})();
+
 const errors = [];
 const { tracked, all } = getTrackedAndUnstagedFiles();
 
@@ -103,7 +114,12 @@ for (const rel of all) {
     errors.push(`Git-ignored directory contains tracked file: ${rel}`);
   }
 
-  // 3. No binary images or PDFs under src/sites/
+  // 3. No private concept index data (studio.json, anything under _studio/) anywhere in git scope
+  if (base === "studio.json" || rel.split("/").includes("_studio")) {
+    errors.push(`Private concept index data in git scope: ${rel}`);
+  }
+
+  // 4. No binary images or PDFs under src/sites/
   if (rel.startsWith("src/sites/")) {
     const ext = path.extname(rel).toLowerCase();
     if (BINARY_SITE_EXTS.has(ext)) {
@@ -111,7 +127,7 @@ for (const rel of all) {
     }
   }
 
-  // 4. Scan text files for secret-looking strings
+  // 5. Scan text files for secret-looking strings and the private index path
   const ext = path.extname(rel).toLowerCase();
   if (!TEXT_EXTS.has(ext) && !base.startsWith("_")) continue;
   const fullPath = path.join(ROOT, rel);
@@ -129,9 +145,12 @@ for (const rel of all) {
       errors.push(`Potential secret (${rule.name}) detected in: ${rel}`);
     }
   }
+  if (INDEX_PATH_RE.test(content) || (localIndexPath && content.includes(localIndexPath))) {
+    errors.push(`Private concept index path detected in: ${rel}`);
+  }
 }
 
-// 5. Verify noindex protections are intact
+// 6. Verify noindex protections are intact
 const robotsPath = path.join(ROOT, "public/robots.txt");
 if (!fs.existsSync(robotsPath) || !fs.readFileSync(robotsPath, "utf8").includes("Disallow: /")) {
   errors.push("Missing Disallow: / in public/robots.txt");
@@ -153,7 +172,7 @@ if (
   errors.push('Missing <meta name="robots" content="noindex, nofollow" /> in index.html');
 }
 
-// 6. Catalog summaries shown on pages must match the catalog they summarize
+// 7. Catalog summaries shown on pages must match the catalog they summarize
 const sitesDir = path.join(ROOT, "src/sites");
 for (const slug of fs.existsSync(sitesDir) ? fs.readdirSync(sitesDir) : []) {
   const catalogPath = path.join(sitesDir, slug, "catalog.json");
