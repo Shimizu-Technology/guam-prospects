@@ -5,8 +5,24 @@
   "monogram": "LF",
   "foundedYear": 1972,
   "tagline": "Guam & Marianas Foodservice Wholesaler",
-  "heroHeadline": "Foodservice supply across Guam and Saipan, since 1972.",
-  "heroSubheadline": "Search over 2,200 frozen, dry, and non-food product lines, reach the right desk on the first try, and request case quotes without waiting on hold.",
+  "heroHeadline": "Stocking island kitchens",
+  "heroHeadlineAccent": "since 1972.",
+  "heroSubheadline": "Frozen, dry and non-food lines for restaurants, hotels and supermarkets on Guam and Saipan, with free delivery to restaurants and hotels all over Guam.",
+  "copy": {
+    "heroEyebrow": "Luen Fung Enterprises · Tamuning, Guam",
+    "lookupLede": "Every line from the Luen Fung product list, with its pack size and the desk that quotes it. Ask for a case price without calling around.",
+    "deliveryBand": {
+      "headline": "Free delivery.",
+      "accent": "All over Guam.",
+      "body": "Our drivers deliver to restaurants and hotels all over Guam."
+    },
+    "peopleBand": {
+      "headline": "140+ people.",
+      "accent": "Three locations.",
+      "body": "Over 140 personnel at the Tamuning main office, the Harmon distribution center and in Saipan."
+    },
+    "historyHeading": "Delivering to foodservice and hotels since 1972."
+  },
   "regionServed": "Guam, Saipan & the Mariana Islands",
   "shortRegion": "Guam & Saipan",
   "facts": {
@@ -15,7 +31,8 @@
     "locationsSummary": "3 locations across Guam and Saipan",
     "deliveryNote": "Free delivery to restaurants and hotels all over Guam",
     "walkInNote": "Walk-in purchases welcome at the Tamuning Main Office",
-    "sourcingNote": "Importing from the Mainland U.S., Australia, and Southeast Asia via Long Beach, Oakland, and Tacoma (Matson Navigation & APL/CMA/CGM), with a USDA-approved facility on Guam."
+    "sourcingNote": "Importing from the Mainland U.S., Australia, and Southeast Asia via Long Beach, Oakland, and Tacoma (Matson Navigation & APL/CMA/CGM), with a USDA-approved facility on Guam.",
+    "foundingNote": "Founded in 1972 in Tamuning, Guam, as a wholesaler and distributor of general merchandise for hotels, restaurants, supermarkets and other retail outlets across Guam and the Micronesian Islands."
   },
   "primaryPhone": "+1 671-646-7072",
   "primaryPhoneHref": "tel:+16716467072",
@@ -23,9 +40,18 @@
   "primaryAddress": "177 Tun Juan Rivera Way, Tamuning, GU 96913",
   "timezoneLabel": "Guam time · ChST",
   "hours": [
-    { "days": "Monday – Friday", "hours": "8:00 AM – 5:00 PM" },
-    { "days": "Saturday", "hours": "8:00 AM – 1:00 PM" },
-    { "days": "Sunday", "hours": "Closed" }
+    {
+      "days": "Monday – Friday",
+      "hours": "8:00 AM – 5:00 PM"
+    },
+    {
+      "days": "Saturday",
+      "hours": "8:00 AM – 1:00 PM"
+    },
+    {
+      "days": "Sunday",
+      "hours": "Closed"
+    }
   ],
   "services": [
     {
@@ -44,45 +70,148 @@
       "description": "Buy directly at the Tamuning Main Office counter during operating hours."
     }
   ],
-  "featuredBrands": [
-    "MCCORMICK",
-    "HUNT'S",
-    "AJINOMOTO",
-    "LEE KUM KEE",
-    "KIKKOMAN",
-    "S&W",
-    "CHEF BOYARDEE",
-    "OTIS SPUNKMEYER",
-    "WANG",
-    "AMBROSIA",
-    "SWIFT",
-    "DECECCO"
+  "stats": [
+    {
+      "value": "1972",
+      "label": "Founded in Tamuning"
+    },
+    {
+      "value": "140+",
+      "label": "People on Guam and Saipan"
+    },
+    {
+      "value": "3",
+      "label": "Locations"
+    },
+    {
+      "value": "Free",
+      "label": "Delivery to restaurants and hotels on Guam"
+    }
+  ],
+  "brandWall": [
+    {
+      "name": "McCormick",
+      "image": "brand-mccormick",
+      "query": "mccormick"
+    },
+    {
+      "name": "Hunt's",
+      "image": "brand-hunts",
+      "query": "hunt's"
+    },
+    {
+      "name": "Blue Bunny",
+      "image": "brand-blue-bunny",
+      "query": "blue bunny"
+    },
+    {
+      "name": "Ajinomoto",
+      "image": "brand-ajinomoto",
+      "query": "ajinomoto"
+    },
+    {
+      "name": "Chef Boyardee",
+      "image": "brand-chef-boyardee",
+      "query": "chef boyardee"
+    },
+    {
+      "name": "S&W",
+      "image": "brand-s-and-w",
+      "query": "s&w"
+    },
+    {
+      "name": "Libby's",
+      "image": "brand-libbys",
+      "query": "libby's"
+    },
+    {
+      "name": "Peter Pan",
+      "image": "brand-peter-pan",
+      "query": "peter pan"
+    },
+    {
+      "name": "Red Gold",
+      "image": "brand-red-gold",
+      "query": "red gold"
+    },
+    {
+      "name": "Golden Phoenix",
+      "image": "brand-golden-phoenix",
+      "query": "golden phoenix"
+    },
+    {
+      "name": "Costa Pasta",
+      "image": "brand-costa-pasta",
+      "query": "costa pasta"
+    },
+    {
+      "name": "Malee",
+      "image": "brand-malee",
+      "query": "malee"
+    },
+    {
+      "name": "Nathan's",
+      "image": "brand-nathans",
+      "query": "nathan's"
+    },
+    {
+      "name": "UFC",
+      "image": "brand-ufc",
+      "query": "ufc"
+    },
+    {
+      "name": "Taste Nirvana",
+      "image": "brand-taste-nirvana",
+      "query": "taste nirvana"
+    },
+    {
+      "name": "Ardent Mills",
+      "image": "brand-ardent-mills",
+      "query": "ardent mills"
+    },
+    {
+      "name": "Conagra Brands",
+      "image": "brand-conagra",
+      "query": null
+    },
+    {
+      "name": "ADM",
+      "image": "brand-adm",
+      "query": null
+    }
   ],
   "quickLooks": [
     {
       "id": "frozen-seafood",
-      "label": "Frozen Shrimp & Meat",
+      "label": "Shrimp",
       "query": "shrimp",
       "category": "Frozen",
       "deskId": "sales"
     },
     {
       "id": "mccormick",
-      "label": "McCormick Spices",
+      "label": "McCormick",
       "query": "mccormick",
       "category": "Dry Goods",
       "deskId": "sales"
     },
     {
-      "id": "asian-pantry",
-      "label": "Soy Sauce & Asian Pantry",
-      "query": "kikkoman",
+      "id": "rice",
+      "label": "Rice",
+      "query": "rice",
+      "category": "Dry Goods",
+      "deskId": "sales"
+    },
+    {
+      "id": "soy-sauce",
+      "label": "Soy sauce",
+      "query": "soy",
       "category": "Dry Goods",
       "deskId": "sales"
     },
     {
       "id": "packaging",
-      "label": "Cups, Bowls & Containers",
+      "label": "Cups & containers",
       "query": "cup",
       "category": "Non-Food",
       "deskId": "sales"
@@ -94,7 +223,11 @@
       "name": "Purchases & Retail Sales",
       "shortLabel": "Sales Desk",
       "handles": "Case pricing, stock availability, frozen/dry/non-food quotes, and Tamuning walk-in orders.",
-      "categories": ["Frozen", "Dry Goods", "Non-Food"],
+      "categories": [
+        "Frozen",
+        "Dry Goods",
+        "Non-Food"
+      ],
       "email": "sales@luenfungent.com",
       "phone": "+1 671-646-7072",
       "whatsapp": "",
@@ -106,7 +239,10 @@
       "name": "Produce & Chilled",
       "shortLabel": "Produce Desk",
       "handles": "Chilled fruits, vegetables, and franchise produce & ice cream inquiries.",
-      "categories": ["Produce & Chilled", "Ice Cream"],
+      "categories": [
+        "Produce & Chilled",
+        "Ice Cream"
+      ],
       "email": "produce@luenfungent.com",
       "phone": "+1 671-646-7072",
       "whatsapp": "",
@@ -118,7 +254,9 @@
       "name": "Accounting & Billing",
       "shortLabel": "Accounting",
       "handles": "Invoices, monthly statements, payments, and wholesale account credit setup.",
-      "categories": ["Accounting"],
+      "categories": [
+        "Accounting"
+      ],
       "email": "accounting@luenfungent.com",
       "phone": "+1 671-646-7072",
       "whatsapp": "",
@@ -130,7 +268,9 @@
       "name": "General Inquiries & Main Office",
       "shortLabel": "Main Office",
       "handles": "New wholesale accounts, delivery scheduling, and any question that spans departments.",
-      "categories": ["General"],
+      "categories": [
+        "General"
+      ],
       "email": "main@luenfungent.com",
       "phone": "+1 671-646-7072",
       "whatsapp": "",
@@ -180,17 +320,136 @@
     "Non-Food, Paper & Packaging",
     "Ice Cream"
   ],
+  "milestones": [
+    {
+      "year": "1972",
+      "title": "Founded in Tamuning",
+      "body": "A wholesaler and distributor of general merchandise for hotels, restaurants, supermarkets and retail outlets across Guam and the Micronesian Islands."
+    },
+    {
+      "year": "2022",
+      "title": "Fifty years",
+      "body": "Luen Fung marked its 50th jubilee, 1972 to 2022.",
+      "image": "badge-50th",
+      "imageAlt": "Luen Fung 50th Jubilee badge, 1972 to 2022"
+    },
+    {
+      "year": "Today",
+      "title": "Three locations, 140+ people",
+      "body": "The Tamuning main office, the Harmon distribution center and Saipan, importing from the U.S. mainland, Australia and Southeast Asia."
+    }
+  ],
+  "zones": [
+    {
+      "category": "Frozen",
+      "label": "Frozen",
+      "code": "FRZ",
+      "handling": "Keep frozen",
+      "color": "#1F64A8",
+      "ink": "#1A5590",
+      "tint": "#E3EDF7"
+    },
+    {
+      "category": "Dry Goods",
+      "label": "Dry goods",
+      "code": "DRY",
+      "handling": "Store dry",
+      "color": "#8F5C1E",
+      "ink": "#774C17",
+      "tint": "#F1E6D4"
+    },
+    {
+      "category": "Non-Food",
+      "label": "Non-food",
+      "code": "NF",
+      "handling": "Non-food",
+      "color": "#46654F",
+      "ink": "#3B5646",
+      "tint": "#E3ECE6"
+    }
+  ],
+  "imagery": {
+    "hero": {
+      "image": "aisle",
+      "alt": "A Luen Fung warehouse aisle: orange pallet racking stacked with cases, pallets of goods on the floor",
+      "position": "62% 55%",
+      "caption": "On the warehouse floor"
+    },
+    "delivery": {
+      "image": "truck",
+      "alt": "A white Luen Fung Enterprises box truck wrapped in a Blue Bunny ice cream graphic",
+      "position": "40% 60%",
+      "caption": "Tel 646-7072 · USDOT 2401435"
+    },
+    "people": {
+      "image": "forklift",
+      "alt": "A Luen Fung team member on a forklift moving a pallet of cases",
+      "position": "55% 50%",
+      "caption": "Cases on the move"
+    },
+    "yard": {
+      "image": "truck-yard",
+      "alt": "A Luen Fung refrigerated truck pulling out of the yard",
+      "position": "60% 55%"
+    },
+    "wordmark": "wordmark",
+    "mark": "mark",
+    "badge": "badge-50th"
+  },
+  "deliveryRoute": {
+    "eyebrow": "Free delivery all over Guam",
+    "heading": "From Tamuning to your kitchen door.",
+    "lede": "Order at the Tamuning main office, by phone or by email. Our drivers deliver to restaurants and hotels anywhere on the island, at no delivery charge.",
+    "island": "guam",
+    "waypoints": [
+      "tamuning",
+      "harmon",
+      "dededo",
+      "yigo",
+      "mangilao",
+      "hagatna",
+      "agat",
+      "umatac",
+      "inarajan",
+      "talofofo"
+    ],
+    "stops": [
+      {
+        "id": "order",
+        "place": "tamuning",
+        "label": "Tamuning Main Office",
+        "detail": "Purchases, general inquiries and walk-in customers."
+      },
+      {
+        "id": "harmon",
+        "place": "harmon",
+        "label": "Harmon Distribution Center",
+        "detail": "Franchise produce and ice cream."
+      },
+      {
+        "id": "deliver",
+        "place": "talofofo",
+        "label": "Restaurants and hotels",
+        "detail": "Free delivery all over Guam, from Yigo to Umatac."
+      }
+    ],
+    "offMapNote": "Saipan location · Garapan, CNMI"
+  },
   "theme": {
-    "brandNavy": "#172d68",
-    "brandNavyDark": "#10204c",
-    "brandPrimary": "#1d56c4",
-    "brandPrimaryHover": "#16449e",
-    "brandAccent": "#c4232c",
-    "surfacePage": "#f6f8fb",
-    "surfaceTint": "#edf2fa",
-    "surfaceCard": "#ffffff",
-    "ink": "#0f172a",
-    "inkMuted": "#475569",
-    "border": "#dbe2ee"
+    "paper": "#F3EEE4",
+    "paper2": "#E9E1D1",
+    "ice": "#FAFBFC",
+    "ink": "#17161C",
+    "inkMuted": "#4E4A55",
+    "brand": "#2D26A4",
+    "brandDeep": "#15124A",
+    "accent": "#F43840",
+    "accentInk": "#BE1B27",
+    "signal": "#DD6426",
+    "kraft": "#C4A27A",
+    "kraftInk": "#76562F",
+    "line": "rgba(23, 22, 28, 0.15)",
+    "lineStrong": "rgba(23, 22, 28, 0.8)",
+    "themeColor": "#15124A"
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { CheckCircle2, Mail, Minus, Phone, Plus, ShoppingBag, X } from "lucide-react";
 import { useDistributor } from "../context";
 import { formatPackSummary, resolveDeskForItem, toMailtoHref, toTelHref } from "../utils";
+import { LabelRow } from "./CaseLabel";
 
 export function PriceRequestSheet() {
   const {
@@ -78,7 +79,7 @@ export function PriceRequestSheet() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center sheet-backdrop bg-[rgba(12,10,32,0.55)] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={headingId}
@@ -87,19 +88,14 @@ export function PriceRequestSheet() {
       }}
     >
       <div
-        className="sheet-panel flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-2xl"
+        className="sheet-panel grain flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[10px] bg-paper shadow-2xl sm:max-w-lg sm:rounded-[4px]"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--dist-border)] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--dist-primary)]">
-              Ask for a price
-            </p>
-            <h2
-              id={headingId}
-              className="mt-0.5 break-words text-base font-bold leading-snug text-[var(--dist-navy)] sm:text-lg"
-            >
+            <p className="eyebrow text-accent-ink">Ask for a price</p>
+            <h2 id={headingId} className="display mt-1.5 text-[1.65rem] leading-[0.95] text-ink [overflow-wrap:anywhere]">
               {activePriceItem.description}
             </h2>
           </div>
@@ -107,7 +103,7 @@ export function PriceRequestSheet() {
             type="button"
             onClick={closePriceRequest}
             aria-label="Close price request sheet"
-            className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--dist-muted)] hover:bg-[var(--dist-tint)] hover:text-[var(--dist-navy)]"
+            className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] text-ink-2 hover:bg-paper-2 hover:text-ink"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -115,28 +111,13 @@ export function PriceRequestSheet() {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4" style={{ overscrollBehavior: "contain" }}>
-          {/* Prefilled item summary */}
-          <div className="rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] p-3.5 text-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono-tabular rounded-md bg-white px-2 py-0.5 text-xs font-semibold text-[var(--dist-navy)] ring-1 ring-[var(--dist-border)]">
-                #{activePriceItem.itemNumber}
-              </span>
-              <span className="rounded-md bg-[var(--dist-tint)] px-2 py-0.5 text-xs font-medium text-[var(--dist-navy)]">
-                {activePriceItem.category}
-              </span>
-              {activePriceItem.brand ? (
-                <span className="break-words text-xs font-semibold text-[var(--dist-muted)]">
-                  {activePriceItem.brand}
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-2 font-mono-tabular text-xs text-[var(--dist-muted)]">
-              Pack size: <strong className="font-semibold text-[var(--dist-ink)]">{formatPackSummary(activePriceItem.packSize, activePriceItem.uom)}</strong>
-            </p>
+          {/* The line being quoted, as its case label */}
+          <div className="border-y-[1.5px] border-ink">
+            <LabelRow item={activePriceItem} />
           </div>
 
           {submitted ? (
-            <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <div className="mt-4 rounded-[3px] border border-emerald-200 bg-emerald-50/70 p-4">
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
                 <div className="min-w-0">
@@ -160,7 +141,7 @@ export function PriceRequestSheet() {
                 {mailDraftHref && (
                   <a
                     href={mailDraftHref}
-                    className="pressable inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--dist-navy)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--dist-primary)]"
+                    className="pressable inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[3px] bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand"
                   >
                     <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Open email draft</span>
@@ -169,7 +150,7 @@ export function PriceRequestSheet() {
                 {selectedDesk?.phone && (
                   <a
                     href={toTelHref(selectedDesk.phone)}
-                    className="pressable inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--dist-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--dist-navy)]"
+                    className="pressable inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[3px] border border-line bg-ice px-4 py-2.5 text-sm font-semibold text-ink"
                   >
                     <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="tabular-nums">Call office</span>
@@ -181,7 +162,7 @@ export function PriceRequestSheet() {
                 <button
                   type="button"
                   onClick={closePriceRequest}
-                  className="pressable min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold text-[var(--dist-primary)] hover:bg-white"
+                  className="pressable min-h-[44px] rounded-[3px] px-4 py-2 text-sm font-semibold text-brand hover:bg-white"
                 >
                   Done
                 </button>
@@ -194,7 +175,7 @@ export function PriceRequestSheet() {
                 <div>
                   <label
                     htmlFor="price-qty"
-                    className="block text-xs font-semibold uppercase tracking-wide text-[var(--dist-muted)]"
+                    className="field-label"
                   >
                     Quantity ({activePriceItem.uom || "CS"})
                   </label>
@@ -203,7 +184,7 @@ export function PriceRequestSheet() {
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       aria-label="Decrease quantity"
-                      className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
+                      className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] border border-line bg-paper text-ink hover:bg-paper-2"
                     >
                       <Minus className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -218,13 +199,13 @@ export function PriceRequestSheet() {
                         const val = Number.parseInt(e.target.value, 10);
                         setQuantity(Number.isNaN(val) ? 1 : Math.max(1, Math.min(9999, val)));
                       }}
-                      className="h-11 w-full min-w-0 rounded-xl border border-[var(--dist-border)] bg-white px-3 text-center font-semibold tabular-nums text-[var(--dist-ink)]"
+                      className="h-11 w-full min-w-0 rounded-[3px] border border-line bg-ice px-3 text-center font-semibold tabular-nums text-ink"
                     />
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.min(9999, q + 1))}
                       aria-label="Increase quantity"
-                      className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
+                      className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] border border-line bg-paper text-ink hover:bg-paper-2"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -234,7 +215,7 @@ export function PriceRequestSheet() {
                 <div>
                   <label
                     htmlFor="price-desk"
-                    className="block text-xs font-semibold uppercase tracking-wide text-[var(--dist-muted)]"
+                    className="field-label"
                   >
                     Routed desk
                   </label>
@@ -242,7 +223,7 @@ export function PriceRequestSheet() {
                     id="price-desk"
                     value={selectedDesk?.id ?? ""}
                     onChange={(e) => setDeskId(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-white px-3 text-base font-medium text-[var(--dist-ink)]"
+                    className="field"
                   >
                     {desks.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -254,7 +235,7 @@ export function PriceRequestSheet() {
               </div>
 
               {selectedDesk && (
-                <p className="rounded-lg bg-[var(--dist-tint)] px-3 py-2 text-xs text-[var(--dist-navy)] [overflow-wrap:anywhere]">
+                <p className="rounded-[3px] bg-paper-2 px-3 py-2 text-xs text-ink [overflow-wrap:anywhere]">
                   Routes to <strong>{selectedDesk.name}</strong>
                   {selectedDesk.email ? ` · ${selectedDesk.email}` : ""}
                 </p>
@@ -262,7 +243,7 @@ export function PriceRequestSheet() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="price-business" className="block text-xs font-semibold text-[var(--dist-ink)]">
+                  <label htmlFor="price-business" className="field-label">
                     Restaurant or business
                   </label>
                   <input
@@ -272,11 +253,11 @@ export function PriceRequestSheet() {
                     placeholder="e.g., Harbor Grill Tamuning"
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-white px-3 text-base text-[var(--dist-ink)] placeholder:text-slate-400"
+                    className="field"
                   />
                 </div>
                 <div>
-                  <label htmlFor="price-contact" className="block text-xs font-semibold text-[var(--dist-ink)]">
+                  <label htmlFor="price-contact" className="field-label">
                     Phone or email for reply
                   </label>
                   <input
@@ -286,13 +267,13 @@ export function PriceRequestSheet() {
                     placeholder="(671) 555-0100 or chef@..."
                     value={contactInfo}
                     onChange={(e) => setContactInfo(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-white px-3 text-base text-[var(--dist-ink)] placeholder:text-slate-400"
+                    className="field"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="price-notes" className="block text-xs font-semibold text-[var(--dist-ink)]">
+                <label htmlFor="price-notes" className="field-label">
                   Notes (optional)
                 </label>
                 <input
@@ -301,7 +282,7 @@ export function PriceRequestSheet() {
                   placeholder="Delivery day, walk-in pickup, or substitute options"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-white px-3 text-base text-[var(--dist-ink)] placeholder:text-slate-400"
+                  className="field"
                 />
               </div>
 
@@ -309,7 +290,7 @@ export function PriceRequestSheet() {
               <div className="flex flex-col gap-2 pt-1">
                 <button
                   type="submit"
-                  className="pressable inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-[var(--dist-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--dist-primary-hover)]"
+                  className="pressable inline-flex min-h-[46px] w-full items-center justify-center rounded-[3px] bg-accent-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-deep"
                 >
                   Request case price (Demo)
                 </button>
@@ -317,7 +298,7 @@ export function PriceRequestSheet() {
                   <button
                     type="button"
                     onClick={handleAddToQuoteList}
-                    className="pressable inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-4 py-2 text-sm font-semibold text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
+                    className="pressable inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[3px] border border-line bg-paper px-4 py-2 text-sm font-semibold text-ink hover:bg-paper-2"
                   >
                     <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Add to quote list</span>
@@ -329,12 +310,12 @@ export function PriceRequestSheet() {
                       closePriceRequest();
                       setQuoteSheetOpen(true);
                     }}
-                    className="pressable inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--dist-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--dist-muted)] hover:bg-[var(--dist-page)] hover:text-[var(--dist-navy)]"
+                    className="pressable inline-flex min-h-[44px] items-center justify-center rounded-[3px] border border-line bg-ice px-4 py-2 text-sm font-medium text-ink-2 hover:bg-paper hover:text-ink"
                   >
                     Add &amp; open list
                   </button>
                 </div>
-                <p className="text-center text-xs font-medium text-[var(--dist-muted)]">
+                <p className="text-center text-xs font-medium text-ink-2">
                   Demo only. Nothing is sent.
                 </p>
               </div>

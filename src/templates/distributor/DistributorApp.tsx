@@ -1,23 +1,38 @@
-import { useEffect, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, type CSSProperties } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { DistributorLayout } from "./components/DistributorLayout";
-import { AccountPage } from "./pages/AccountPage";
-import { AdminPreviewPage } from "./pages/AdminPreviewPage";
 import { CatalogPage } from "./pages/CatalogPage";
-import { ContactPage } from "./pages/ContactPage";
 import { HomePage } from "./pages/HomePage";
-import { LocationsPage } from "./pages/LocationsPage";
-import { SpecialsPage } from "./pages/SpecialsPage";
 import { DistributorProvider } from "./state";
-import type { CatalogData, DistributorSiteConfig } from "./types";
+import { whenIdle } from "./utils";
+
+// Home and catalog are where visitors land, so they ship in the site chunk. The rest
+// load on demand and are warmed once the browser is idle after the first paint.
+const loadAccount = () => import("./pages/AccountPage").then((m) => ({ default: m.AccountPage }));
+const loadAdmin = () => import("./pages/AdminPreviewPage").then((m) => ({ default: m.AdminPreviewPage }));
+const loadContact = () => import("./pages/ContactPage").then((m) => ({ default: m.ContactPage }));
+const loadLocations = () => import("./pages/LocationsPage").then((m) => ({ default: m.LocationsPage }));
+const loadSpecials = () => import("./pages/SpecialsPage").then((m) => ({ default: m.SpecialsPage }));
+const AccountPage = lazy(loadAccount);
+const AdminPreviewPage = lazy(loadAdmin);
+const ContactPage = lazy(loadContact);
+const LocationsPage = lazy(loadLocations);
+const SpecialsPage = lazy(loadSpecials);
+
+function PageFallback() {
+  return <div className="min-h-[70vh]" role="status" aria-label="Loading page" />;
+}
+import type { CatalogData, CatalogMeta, DistributorSiteConfig } from "./types";
 
 export function DistributorApp({
   site,
   basePath,
+  catalogMeta,
   loadCatalog,
 }: {
   site: DistributorSiteConfig;
   basePath: string;
+  catalogMeta: CatalogMeta;
   loadCatalog: () => Promise<CatalogData>;
 }) {
   const location = useLocation();
@@ -41,25 +56,50 @@ export function DistributorApp({
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [location.pathname]);
 
+  useEffect(
+    () =>
+      whenIdle(() => {
+        for (const load of [loadContact, loadLocations, loadAccount, loadSpecials]) void load();
+      }),
+    [],
+  );
+
+  // Match the browser chrome to the concept while it is open.
+  useEffect(() => {
+    const metas = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+    const previous = metas.map((m) => m.content);
+    for (const m of metas) m.content = site.theme.themeColor;
+    return () => {
+      metas.forEach((m, i) => {
+        m.content = previous[i] ?? m.content;
+      });
+    };
+  }, [site.theme.themeColor]);
+
+  const t = site.theme;
   const themeVars = {
-    "--dist-navy": site.theme.brandNavy,
-    "--dist-navy-dark": site.theme.brandNavyDark,
-    "--dist-primary": site.theme.brandPrimary,
-    "--dist-primary-hover": site.theme.brandPrimaryHover,
-    "--dist-accent": site.theme.brandAccent,
-    "--dist-page": site.theme.surfacePage,
-    "--dist-tint": site.theme.surfaceTint,
-    "--dist-card": site.theme.surfaceCard,
-    "--dist-ink": site.theme.ink,
-    "--dist-muted": site.theme.inkMuted,
-    "--dist-border": site.theme.border,
+    "--d-paper": t.paper,
+    "--d-paper-2": t.paper2,
+    "--d-ice": t.ice,
+    "--d-ink": t.ink,
+    "--d-ink-2": t.inkMuted,
+    "--d-brand": t.brand,
+    "--d-brand-deep": t.brandDeep,
+    "--d-accent": t.accent,
+    "--d-accent-ink": t.accentInk,
+    "--d-signal": t.signal,
+    "--d-kraft": t.kraft,
+    "--d-kraft-ink": t.kraftInk,
+    "--d-line": t.line,
+    "--d-line-strong": t.lineStrong,
   } as CSSProperties;
 
   return (
-    <div style={themeVars}>
-      <DistributorProvider site={site} basePath={basePath} loadCatalog={loadCatalog}>
+    <div data-site={site.slug} className="site-root" style={themeVars}>
+      <DistributorProvider site={site} basePath={basePath} catalogMeta={catalogMeta} loadCatalog={loadCatalog}>
         <DistributorLayout isAdminRoute={isAdminRoute}>
-          <Routes>
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
             <Route index element={<HomePage />} />
             <Route path="catalog" element={<CatalogPage />} />
             <Route path="contact" element={<ContactPage />} />
@@ -68,7 +108,8 @@ export function DistributorApp({
             <Route path="locations" element={<LocationsPage />} />
             <Route path="admin" element={<AdminPreviewPage />} />
             <Route path="*" element={<Navigate to={basePath} replace />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </DistributorLayout>
       </DistributorProvider>
     </div>

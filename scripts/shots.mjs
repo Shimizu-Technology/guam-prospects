@@ -6,13 +6,17 @@
  * Usage:
  *   npm run shots                  # starts local vite preview automatically
  *   BASE_URL=http://127.0.0.1:4173 node scripts/shots.mjs
+ *   SHOTS_DIR=/some/folder npm run shots   # write somewhere other than shots/
+ *
+ * Uses the installed Google Chrome (`channel: "chrome"`) when present, else
+ * Playwright's bundled Chromium.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 
-const OUT_DIR = path.resolve(process.cwd(), "shots");
+const OUT_DIR = path.resolve(process.cwd(), process.env.SHOTS_DIR ?? "shots");
 const PORT = Number(process.env.SHOTS_PORT ?? 4179);
 const EXTERNAL_BASE_URL = process.env.BASE_URL;
 
@@ -62,7 +66,7 @@ async function main() {
 
   let browser;
   try {
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({ headless: true, channel: "chrome" }).catch(() => chromium.launch({ headless: true }));
 
     const issues = [];
 
@@ -72,6 +76,8 @@ async function main() {
         isMobile: vp.isMobile,
         hasTouch: vp.hasTouch,
         deviceScaleFactor: vp.isMobile ? 2 : 1,
+        // Full-page stills show the finished state of scroll-driven motion (the still version is the real page).
+        reducedMotion: "reduce",
       });
       const page = await context.newPage();
 
@@ -84,7 +90,19 @@ async function main() {
       for (const route of ROUTES) {
         const url = `${baseUrl}${route.path}`;
         await page.goto(url, { waitUntil: "networkidle" });
-        // Give lazy chunks & catalog JSON a beat to settle
+        // Walk down the page so lazy images and the catalog load, then settle at the top.
+        await page.evaluate(async () => {
+          const step = Math.round(window.innerHeight * 0.8);
+          for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+            window.scrollTo(0, y);
+            await new Promise((r) => setTimeout(r, 120));
+          }
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          await new Promise((r) => setTimeout(r, 200));
+        });
+        await page.waitForLoadState("networkidle");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(350);
 
         // Check horizontal overflow at every viewport

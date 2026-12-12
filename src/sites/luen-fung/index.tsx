@@ -1,6 +1,8 @@
 import siteData from "./site.json";
+import catalogMeta from "./catalog-meta.json";
+import "./theme.css";
 import { DistributorApp } from "../../templates/distributor/DistributorApp";
-import type { CatalogData, DistributorSiteConfig } from "../../templates/distributor/types";
+import type { CatalogData, CatalogMeta, DistributorSiteConfig } from "../../templates/distributor/types";
 
 const site = siteData as DistributorSiteConfig;
 
@@ -10,5 +12,12 @@ async function loadCatalog(): Promise<CatalogData> {
 }
 
 export default function LuenFungSite() {
-  return <DistributorApp site={site} basePath="/luen-fung" loadCatalog={loadCatalog} />;
+  return (
+    <DistributorApp
+      site={site}
+      basePath="/luen-fung"
+      catalogMeta={catalogMeta as CatalogMeta}
+      loadCatalog={loadCatalog}
+    />
+  );
 }

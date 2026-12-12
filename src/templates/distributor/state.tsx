@@ -14,6 +14,7 @@ import type {
   BreakUiMode,
   CatalogData,
   CatalogItem,
+  CatalogMeta,
   DistributorSiteConfig,
   QuoteListItem,
 } from "./types";
@@ -64,11 +65,13 @@ function safeRemoveKey(key: string): void {
 export function DistributorProvider({
   site,
   basePath,
+  catalogMeta,
   loadCatalog,
   children,
 }: {
   site: DistributorSiteConfig;
   basePath: string;
+  catalogMeta: CatalogMeta;
   loadCatalog: () => Promise<CatalogData>;
   children: ReactNode;
 }) {
@@ -76,7 +79,8 @@ export function DistributorProvider({
   const quoteKey = storageKey(site.slug, "quote-v1");
 
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
-  const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [catalogStatus, setCatalogStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const catalogRequestedRef = useRef(false);
   const [overrides, setOverrides] = useState<AdminOverrides>(() =>
     safeReadJson<AdminOverrides>(adminKey, DEFAULT_OVERRIDES),
   );
@@ -110,23 +114,37 @@ export function DistributorProvider({
     [searchParams, setSearchParams],
   );
 
-  // Load catalog asynchronously so initial page paint stays fast
+  // Load the catalog only when a page needs it, so the home page's first paint
+  // never waits on (or competes with) the full product list.
+  const mountedRef = useRef(true);
   useEffect(() => {
-    let active = true;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const requestCatalog = useCallback(() => {
+    if (catalogRequestedRef.current) return;
+    catalogRequestedRef.current = true;
+    setCatalogStatus("loading");
     loadCatalog()
       .then((data) => {
-        if (!active) return;
+        if (!mountedRef.current) return;
         setCatalog(data);
         setCatalogStatus("ready");
       })
       .catch(() => {
-        if (!active) return;
+        if (!mountedRef.current) return;
+        catalogRequestedRef.current = false;
         setCatalogStatus("error");
       });
-    return () => {
-      active = false;
-    };
   }, [loadCatalog]);
+
+  const zoneFor = useCallback(
+    (category: string) => site.zones.find((z) => z.category === category),
+    [site.zones],
+  );
 
   // Sync admin preview overrides across tabs on the same device
   useEffect(() => {
@@ -300,6 +318,9 @@ export function DistributorProvider({
       catalog,
       catalogStatus,
       catalogItems: effectiveCatalogItems,
+      catalogMeta,
+      requestCatalog,
+      zoneFor,
       desks: effectiveDesks,
       hours: effectiveHours,
       announcement: overrides.announcement,
@@ -329,6 +350,7 @@ export function DistributorProvider({
       basePath,
       breakUiMode,
       catalog,
+      catalogMeta,
       catalogStatus,
       clearQuote,
       closePriceRequest,
@@ -341,6 +363,7 @@ export function DistributorProvider({
       quoteItems,
       quoteSheetOpen,
       removeFromQuote,
+      requestCatalog,
       resetOverrides,
       setBreakUiMode,
       showToast,
@@ -348,6 +371,7 @@ export function DistributorProvider({
       toastMessage,
       updateOverrides,
       updateQuoteItem,
+      zoneFor,
     ],
   );
 

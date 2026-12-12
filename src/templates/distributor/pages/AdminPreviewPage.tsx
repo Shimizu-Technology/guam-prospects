@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Check,
   Clock,
@@ -25,6 +25,7 @@ export function AdminPreviewPage() {
     site,
     basePath,
     catalogItems,
+    requestCatalog,
     desks,
     hours,
     announcement,
@@ -36,6 +37,10 @@ export function AdminPreviewPage() {
   } = useDistributor();
 
   const [tab, setTab] = useState<AdminTab>("specials");
+
+  useEffect(() => {
+    requestCatalog();
+  }, [requestCatalog]);
 
   // --- Monthly Specials composer state ---
   const [specialTitle, setSpecialTitle] = useState("");
@@ -173,15 +178,15 @@ export function AdminPreviewPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-4xl px-[var(--gutter)] pb-[var(--space)] pt-10">
       {/* Preview warning header */}
-      <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:p-5">
+      <div className="rounded-[3px] border border-amber-300 bg-amber-50 p-4 sm:p-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="min-w-0">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+            <p className="eyebrow text-amber-900">
               Staff Admin Preview
             </p>
-            <h1 className="mt-0.5 text-xl font-extrabold text-amber-950 sm:text-2xl">
+            <h1 className="display display-md mt-2 text-amber-950">
               Preview, saves only in this browser
             </h1>
             <p className="mt-1 text-sm text-amber-900/90">
@@ -193,7 +198,7 @@ export function AdminPreviewPage() {
             <button
               type="button"
               onClick={handleResetAll}
-              className="pressable inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-400 bg-white px-3.5 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100"
+              className="pressable inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[3px] border border-amber-400 bg-ice px-3.5 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Reset preview</span>
@@ -206,21 +211,21 @@ export function AdminPreviewPage() {
           <ScrollRow label="Public preview links" fadeBg="#fffbeb">
             <Link
               to={basePath}
-              className="pressable inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--dist-navy)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--dist-primary)]"
+              className="pressable inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-[3px] bg-ink px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand"
             >
               <span>View Home</span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </Link>
             <Link
               to={`${basePath}/specials`}
-              className="pressable inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100"
+              className="pressable inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-[3px] border border-amber-300 bg-ice px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100"
             >
               <span>View Specials ({specials.length})</span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </Link>
             <Link
               to={`${basePath}/contact`}
-              className="pressable inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100"
+              className="pressable inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-[3px] border border-amber-300 bg-ice px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100"
             >
               <span>View Contacts</span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -236,10 +241,10 @@ export function AdminPreviewPage() {
             type="button"
             aria-pressed={tab === "specials"}
             onClick={() => setTab("specials")}
-            className={`pressable inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[3px] px-4 py-2 text-sm font-semibold ${
               tab === "specials"
-                ? "bg-[var(--dist-navy)] text-white"
-                : "border border-[var(--dist-border)] bg-white text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
+                ? "bg-ink text-white"
+                : "border border-line bg-ice text-ink hover:bg-paper-2"
             }`}
           >
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -250,10 +255,10 @@ export function AdminPreviewPage() {
             type="button"
             aria-pressed={tab === "desks"}
             onClick={() => setTab("desks")}
-            className={`pressable inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[3px] px-4 py-2 text-sm font-semibold ${
               tab === "desks"
-                ? "bg-[var(--dist-navy)] text-white"
-                : "border border-[var(--dist-border)] bg-white text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
+                ? "bg-ink text-white"
+                : "border border-line bg-ice text-ink hover:bg-paper-2"
             }`}
           >
             <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -264,10 +269,10 @@ export function AdminPreviewPage() {
             type="button"
             aria-pressed={tab === "hours"}
             onClick={() => setTab("hours")}
-            className={`pressable inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${
+            className={`pressable inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[3px] px-4 py-2 text-sm font-semibold ${
               tab === "hours"
-                ? "bg-[var(--dist-navy)] text-white"
-                : "border border-[var(--dist-border)] bg-white text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
+                ? "bg-ink text-white"
+                : "border border-line bg-ice text-ink hover:bg-paper-2"
             }`}
           >
             <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -281,13 +286,13 @@ export function AdminPreviewPage() {
         <div className="mt-5 space-y-6">
           <form
             onSubmit={handlePublishSpecial}
-            className="space-y-4 rounded-2xl border border-[var(--dist-border)] bg-white p-5 shadow-xs"
+            className="space-y-4 rounded-[3px] border border-line bg-ice p-5"
           >
             <div>
-              <h2 className="text-base font-bold text-[var(--dist-navy)]">
+              <h2 className="display display-sm text-ink">
                 Post a monthly special
               </h2>
-              <p className="mt-0.5 text-xs text-[var(--dist-muted)]">
+              <p className="mt-0.5 text-xs text-ink-2">
                 Replaces uploading a PDF flyer. Pick items straight from the catalog and publish from
                 your phone.
               </p>
@@ -295,8 +300,8 @@ export function AdminPreviewPage() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="sp-title" className="block text-xs font-semibold text-[var(--dist-ink)]">
-                  Special title <span className="text-[var(--dist-accent)]">*</span>
+                <label htmlFor="sp-title" className="block text-xs font-semibold text-ink">
+                  Special title <span className="text-accent-ink">*</span>
                 </label>
                 <input
                   id="sp-title"
@@ -305,12 +310,12 @@ export function AdminPreviewPage() {
                   placeholder="e.g., December Seafood & Pantry Specials"
                   value={specialTitle}
                   onChange={(e) => setSpecialTitle(e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base focus:border-[var(--dist-primary)] focus:bg-white"
+                  className="mt-1 h-11 w-full rounded-[3px] border border-line bg-paper px-3 text-base focus:border-brand focus:bg-ice"
                 />
               </div>
 
               <div>
-                <label htmlFor="sp-valid" className="block text-xs font-semibold text-[var(--dist-ink)]">
+                <label htmlFor="sp-valid" className="block text-xs font-semibold text-ink">
                   Valid until
                 </label>
                 <input
@@ -318,13 +323,13 @@ export function AdminPreviewPage() {
                   type="date"
                   value={validUntil}
                   onChange={(e) => setValidUntil(e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base focus:border-[var(--dist-primary)] focus:bg-white"
+                  className="mt-1 h-11 w-full rounded-[3px] border border-line bg-paper px-3 text-base focus:border-brand focus:bg-ice"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="sp-summary" className="block text-xs font-semibold text-[var(--dist-ink)]">
+              <label htmlFor="sp-summary" className="block text-xs font-semibold text-ink">
                 Short note (optional)
               </label>
               <input
@@ -333,14 +338,14 @@ export function AdminPreviewPage() {
                 placeholder="e.g., While supplies last. Call Sales for multi-case pricing."
                 value={specialSummary}
                 onChange={(e) => setSpecialSummary(e.target.value)}
-                className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base focus:border-[var(--dist-primary)] focus:bg-white"
+                className="mt-1 h-11 w-full rounded-[3px] border border-line bg-paper px-3 text-base focus:border-brand focus:bg-ice"
               />
             </div>
 
             {/* Catalog Item Picker */}
-            <div className="rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] p-3.5">
+            <div className="rounded-[3px] border border-line bg-paper p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="sp-picker" className="text-xs font-bold uppercase tracking-wider text-[var(--dist-navy)]">
+                <label htmlFor="sp-picker" className="text-xs font-bold uppercase tracking-wider text-ink">
                   Attach catalog items ({pickedItems.length} selected)
                 </label>
                 {pickedItems.length > 0 && (
@@ -359,9 +364,9 @@ export function AdminPreviewPage() {
                   {pickedItems.map((item) => (
                     <span
                       key={item.id}
-                      className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--dist-navy)] px-2.5 py-1 text-xs font-medium text-white"
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 text-xs font-medium text-white"
                     >
-                      <span className="font-mono-tabular shrink-0">#{item.itemNumber}</span>
+                      <span className="mono shrink-0">#{item.itemNumber}</span>
                       <span className="truncate">{item.description}</span>
                       <button
                         type="button"
@@ -389,11 +394,11 @@ export function AdminPreviewPage() {
                   placeholder="Search catalog to attach items (e.g., shrimp, kikkoman, rice)..."
                   value={pickerQuery}
                   onChange={(e) => setPickerQuery(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-[var(--dist-border)] bg-white pl-9 pr-3 text-base"
+                  className="h-11 w-full rounded-[3px] border border-line bg-ice pl-9 pr-3 text-base"
                 />
               </div>
 
-              <ul className="mt-2.5 max-h-56 divide-y divide-[var(--dist-border)] overflow-y-auto rounded-xl border border-[var(--dist-border)] bg-white">
+              <ul className="mt-2.5 max-h-56 divide-y divide-line overflow-y-auto rounded-[3px] border border-line bg-ice">
                 {pickerResults.map((item) => {
                   const selected = pickedItems.some((p) => p.id === item.id);
                   return (
@@ -402,26 +407,26 @@ export function AdminPreviewPage() {
                         type="button"
                         onClick={() => togglePickedItem(item)}
                         className={`flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
-                          selected ? "bg-[var(--dist-tint)]" : "hover:bg-[var(--dist-page)]"
+                          selected ? "bg-paper-2" : "hover:bg-paper"
                         }`}
                       >
                         <div className="min-w-0 flex-1">
-                          <span className="font-mono-tabular font-semibold text-[var(--dist-primary)]">
+                          <span className="mono font-semibold text-brand">
                             #{item.itemNumber}
                           </span>{" "}
-                          <span className="font-semibold text-[var(--dist-ink)]">
+                          <span className="font-semibold text-ink">
                             {item.description}
                           </span>
-                          <p className="mt-0.5 font-mono-tabular text-[11px] text-[var(--dist-muted)]">
+                          <p className="mt-0.5 mono text-[11px] text-ink-2">
                             {item.brand ? `${item.brand} · ` : ""}
                             {formatPackSummary(item.packSize, item.uom)}
                           </p>
                         </div>
                         <span
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] border ${
                             selected
-                              ? "border-[var(--dist-primary)] bg-[var(--dist-primary)] text-white"
-                              : "border-[var(--dist-border)] bg-[var(--dist-page)] text-[var(--dist-navy)]"
+                              ? "border-brand bg-brand text-white"
+                              : "border-line bg-paper text-ink"
                           }`}
                           aria-hidden="true"
                         >
@@ -436,7 +441,7 @@ export function AdminPreviewPage() {
 
             <button
               type="submit"
-              className="pressable inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--dist-primary)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--dist-primary-hover)]"
+              className="pressable inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[3px] bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-deep"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               <span>Publish special to preview</span>
@@ -444,21 +449,21 @@ export function AdminPreviewPage() {
           </form>
 
           {/* Posted specials list */}
-          <div className="rounded-2xl border border-[var(--dist-border)] bg-white p-5 shadow-xs">
-            <h2 className="text-base font-bold text-[var(--dist-navy)]">
+          <div className="rounded-[3px] border border-line bg-ice p-5">
+            <h2 className="display display-sm text-ink">
               Published specials ({specials.length})
             </h2>
             {specials.length === 0 ? (
-              <p className="mt-2 text-sm text-[var(--dist-muted)]">
+              <p className="mt-2 text-sm text-ink-2">
                 None posted yet. The public Specials page currently displays its clean empty state.
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-[var(--dist-border)]">
+              <ul className="mt-3 divide-y divide-line">
                 {specials.map((sp) => (
                   <li key={sp.id} className="flex items-start justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <p className="font-bold text-[var(--dist-ink)]">{sp.title}</p>
-                      <p className="mt-0.5 text-xs text-[var(--dist-muted)]">
+                      <p className="font-bold text-ink">{sp.title}</p>
+                      <p className="mt-0.5 text-xs text-ink-2">
                         {pluralize(sp.items.length, "item")}
                         {sp.validUntil ? ` · Valid until ${formatDisplayDate(sp.validUntil)}` : ""}
                       </p>
@@ -467,7 +472,7 @@ export function AdminPreviewPage() {
                       type="button"
                       onClick={() => handleDeleteSpecial(sp.id)}
                       aria-label={`Delete ${sp.title}`}
-                      className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-red-50 hover:text-red-700"
+                      className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] text-slate-500 hover:bg-red-50 hover:text-red-700"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -482,13 +487,13 @@ export function AdminPreviewPage() {
       {/* TAB 2: Contact Desks */}
       {tab === "desks" && (
         <form onSubmit={handleSaveDesks} className="mt-5 space-y-4">
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-950">
+          <div className="rounded-[3px] border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-950">
             <div className="flex items-start gap-2.5">
               <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
               <p>
                 <strong>WhatsApp channel preview:</strong> Leave WhatsApp blank to show only
                 published email/phone channels, or enter a number below (e.g.{" "}
-                <span className="font-mono-tabular">+1 671-555-0199</span>) to immediately enable a
+                <span className="mono">+1 671-555-0199</span>) to immediately enable a
                 tap-to-WhatsApp button on the public Contacts page.
               </p>
             </div>
@@ -497,17 +502,17 @@ export function AdminPreviewPage() {
           {draftDesks.map((desk, idx) => (
             <div
               key={desk.id}
-              className="space-y-3 rounded-2xl border border-[var(--dist-border)] bg-white p-5 shadow-xs"
+              className="space-y-3 rounded-[3px] border border-line bg-ice p-5"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--dist-navy)]">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
                   Desk #{idx + 1}
                 </h2>
                 {draftDesks.length > 1 && (
                   <button
                     type="button"
                     onClick={() => handleRemoveDesk(desk.id)}
-                    className="pressable inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+                    className="pressable inline-flex min-h-[36px] items-center gap-1 rounded-[3px] px-2 text-xs font-semibold text-red-700 hover:bg-red-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Remove</span>
@@ -517,7 +522,7 @@ export function AdminPreviewPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label htmlFor={`desk-name-${desk.id}`} className="block text-xs font-semibold text-[var(--dist-ink)]">
+                  <label htmlFor={`desk-name-${desk.id}`} className="block text-xs font-semibold text-ink">
                     Desk name
                   </label>
                   <input
@@ -525,11 +530,11 @@ export function AdminPreviewPage() {
                     type="text"
                     value={desk.name}
                     onChange={(e) => handleDeskField(desk.id, "name", e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
+                    className="mt-1 h-11 w-full rounded-[3px] border border-line bg-paper px-3 text-base"
                   />
                 </div>
                 <div>
-                  <label htmlFor={`desk-email-${desk.id}`} className="block text-xs font-semibold text-[var(--dist-ink)]">
+                  <label htmlFor={`desk-email-${desk.id}`} className="block text-xs font-semibold text-ink">
                     Email
                   </label>
                   <input
@@ -537,13 +542,13 @@ export function AdminPreviewPage() {
                     type="email"
                     value={desk.email}
                     onChange={(e) => handleDeskField(desk.id, "email", e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
+                    className="mt-1 h-11 w-full rounded-[3px] border border-line bg-paper px-3 text-base"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor={`desk-handles-${desk.id}`} className="block text-xs font-semibold text-[var(--dist-ink)]">
+                <label htmlFor={`desk-handles-${desk.id}`} className="block text-xs font-semibold text-ink">
                   What this desk handles
                 </label>
                 <input
@@ -551,13 +556,13 @@ export function AdminPreviewPage() {
                   type="text"
                   value={desk.handles}
                   onChange={(e) => handleDeskField(desk.id, "handles", e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
+                  className="mt-1 h-11 w-full rounded-[3px] border border-line bg-paper px-3 text-base"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label htmlFor={`desk-phone-${desk.id}`} className="block text-xs font-semibold text-[var(--dist-ink)]">
+                  <label htmlFor={`desk-phone-${desk.id}`} className="block text-xs font-semibold text-ink">
                     Phone
                   </label>
                   <input
@@ -565,7 +570,7 @@ export function AdminPreviewPage() {
                     type="tel"
                     value={desk.phone}
                     onChange={(e) => handleDeskField(desk.id, "phone", e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
+                    className="mt-1 h-11 w-full rounded-[3px] border border-line bg-paper px-3 text-base"
                   />
                 </div>
                 <div>
@@ -578,11 +583,11 @@ export function AdminPreviewPage() {
                     placeholder="+1 671-..."
                     value={desk.whatsapp}
                     onChange={(e) => handleDeskField(desk.id, "whatsapp", e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-emerald-300 bg-emerald-50/40 px-3 text-base focus:bg-white"
+                    className="mt-1 h-11 w-full rounded-[3px] border border-emerald-300 bg-emerald-50/40 px-3 text-base focus:bg-ice"
                   />
                 </div>
                 <div>
-                  <label htmlFor={`desk-hours-${desk.id}`} className="block text-xs font-semibold text-[var(--dist-ink)]">
+                  <label htmlFor={`desk-hours-${desk.id}`} className="block text-xs font-semibold text-ink">
                     Hours
                   </label>
                   <input
@@ -590,7 +595,7 @@ export function AdminPreviewPage() {
                     type="text"
                     value={desk.hours}
                     onChange={(e) => handleDeskField(desk.id, "hours", e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
+                    className="mt-1 h-11 w-full rounded-[3px] border border-line bg-paper px-3 text-base"
                   />
                 </div>
               </div>
@@ -601,14 +606,14 @@ export function AdminPreviewPage() {
             <button
               type="button"
               onClick={handleAddDesk}
-              className="pressable inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-[var(--dist-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
+              className="pressable inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[3px] border border-line bg-ice px-4 py-2.5 text-sm font-semibold text-ink hover:bg-paper-2"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add desk</span>
             </button>
             <button
               type="submit"
-              className="pressable inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl bg-[var(--dist-primary)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--dist-primary-hover)]"
+              className="pressable inline-flex min-h-[46px] flex-1 items-center justify-center rounded-[3px] bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-deep"
             >
               Save contact desks to preview
             </button>
@@ -620,13 +625,13 @@ export function AdminPreviewPage() {
       {tab === "hours" && (
         <form
           onSubmit={handleSaveHoursAndBanner}
-          className="mt-5 space-y-5 rounded-2xl border border-[var(--dist-border)] bg-white p-5 shadow-xs"
+          className="mt-5 space-y-5 rounded-[3px] border border-line bg-ice p-5"
         >
           <div>
-            <label htmlFor="admin-banner" className="block text-sm font-bold text-[var(--dist-navy)]">
+            <label htmlFor="admin-banner" className="block text-sm font-bold text-ink">
               Site-wide announcement banner (optional)
             </label>
-            <p className="mt-0.5 text-xs text-[var(--dist-muted)]">
+            <p className="mt-0.5 text-xs text-ink-2">
               Appears cleanly under the concept ribbon on every public page (e.g., holiday delivery
               cutoffs or storm closures). Leave blank to hide.
             </p>
@@ -636,12 +641,12 @@ export function AdminPreviewPage() {
               placeholder="e.g., Holiday delivery cutoff: Order by Friday 2:00 PM for Saturday routes."
               value={draftAnnouncement}
               onChange={(e) => setDraftAnnouncement(e.target.value)}
-              className="mt-2 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3.5 text-base focus:border-[var(--dist-primary)] focus:bg-white"
+              className="mt-2 h-11 w-full rounded-[3px] border border-line bg-paper px-3.5 text-base focus:border-brand focus:bg-ice"
             />
           </div>
 
-          <div className="border-t border-[var(--dist-border)] pt-4">
-            <h2 className="text-sm font-bold text-[var(--dist-navy)]">
+          <div className="border-t border-line pt-4">
+            <h2 className="text-sm font-bold text-ink">
               Operating hours ({site.timezoneLabel})
             </h2>
             <div className="mt-3 space-y-2.5">
@@ -652,14 +657,14 @@ export function AdminPreviewPage() {
                     aria-label={`Days row ${idx + 1}`}
                     value={row.days}
                     onChange={(e) => handleHourChange(idx, "days", e.target.value)}
-                    className="h-11 rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
+                    className="h-11 rounded-[3px] border border-line bg-paper px-3 text-base"
                   />
                   <input
                     type="text"
                     aria-label={`Hours row ${idx + 1}`}
                     value={row.hours}
                     onChange={(e) => handleHourChange(idx, "hours", e.target.value)}
-                    className="h-11 rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
+                    className="h-11 rounded-[3px] border border-line bg-paper px-3 text-base"
                   />
                 </div>
               ))}
@@ -668,7 +673,7 @@ export function AdminPreviewPage() {
 
           <button
             type="submit"
-            className="pressable inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-[var(--dist-primary)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--dist-primary-hover)]"
+            className="pressable inline-flex min-h-[46px] w-full items-center justify-center rounded-[3px] bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-deep"
           >
             Save hours &amp; announcement to preview
           </button>
