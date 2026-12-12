@@ -24,7 +24,6 @@ function mastheadDate(iso: string | undefined) {
 /** The page rows as board lines: code tag, label, count. The current page carries `aria-current`. */
 export function BoardPageList({ onNavigate, className = "" }: { onNavigate?: () => void; className?: string }) {
   const rows = useBoardPages();
-  const { quoteItems, setQuoteSheetOpen } = useDistributor();
   return (
     <ul className={`border-t border-white/15 ${className}`}>
       {rows.map((row) => (
@@ -37,26 +36,6 @@ export function BoardPageList({ onNavigate, className = "" }: { onNavigate?: () 
           </NavLink>
         </li>
       ))}
-      {quoteItems.length > 0 ? (
-        <li className="border-b border-white/10">
-          <button
-            type="button"
-            onClick={() => {
-              onNavigate?.();
-              setQuoteSheetOpen(true);
-            }}
-            className="board-page group w-full text-left"
-          >
-            <span className="board-code border-accent bg-accent-ink text-white">LST</span>
-            <span className="min-w-0 flex-1 truncate">Request list</span>
-            <span className="font-mono text-[12.5px] font-medium text-white">
-              {quoteItems.length}
-              <span className="sr-only"> {quoteItems.length === 1 ? "line" : "lines"}</span>
-            </span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-white/50 group-hover:text-white" aria-hidden="true" />
-          </button>
-        </li>
-      ) : null}
     </ul>
   );
 }
@@ -82,7 +61,7 @@ export function Board({
   /** Desktop screens too short for the page rows show one "Pages" line that opens them as a sheet. */
   onPagesSheet?: () => void;
 }) {
-  const { site, basePath, sheets, openSheetRequest } = useDistributor();
+  const { site, basePath, sheets, openSheetRequest, quoteItems, setQuoteSheetOpen } = useDistributor();
   const config = site.signatureMoment;
   const lanes = site.system?.lanes ?? [];
   const boardRef = useRef<HTMLDivElement | null>(null);
@@ -116,10 +95,28 @@ export function Board({
             <div aria-hidden="true" className="board-photo-scrim absolute inset-0" />
           </div>
         ) : null}
-        <div className="board-lockup board-pad flex items-end justify-between gap-4 pb-4 pt-5 lg:pb-4 lg:pt-6">
+        <div className={`board-lockup board-pad flex items-end justify-between gap-3 pb-4 pt-5 lg:pb-4 lg:pt-6 ${still ? "pr-16" : ""}`}>
           <Link to={basePath} onClick={onNavigate} className="flex min-h-[44px] min-w-0 items-center" aria-label={`${site.businessName} home`}>
             <BrandWordmark site={site} onDark large />
           </Link>
+          {/* The request list sits beside the lockup, so it appearing never moves a row. */}
+          {quoteItems.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.();
+                setQuoteSheetOpen(true);
+              }}
+              aria-haspopup="dialog"
+              className="pressable flex min-h-[44px] shrink-0 items-center gap-2 rounded-[2px] bg-accent-ink px-3 font-mono text-[12px] font-semibold uppercase tracking-[0.1em] text-white"
+            >
+              List
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-[2px] bg-white px-1 text-[11.5px] text-ink">
+                {quoteItems.length}
+                <span className="sr-only"> {quoteItems.length === 1 ? "line" : "lines"} in the request list</span>
+              </span>
+            </button>
+          ) : null}
         </div>
       </div>
 
