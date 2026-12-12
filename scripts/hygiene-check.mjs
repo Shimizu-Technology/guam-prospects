@@ -90,13 +90,14 @@ const TEXT_EXTS = new Set([
 // The private concept index lives at an unguessable path that must never reach this public repo.
 // Built without the literal so this file doesn't match itself.
 const INDEX_PATH_RE = new RegExp("studio" + "-[a-z0-9]{12,}", "i");
-const localIndexPath = (() => {
+const localStudio = (() => {
   try {
-    return JSON.parse(fs.readFileSync(path.join(ROOT, "assets-private/_studio/studio.json"), "utf8")).path || null;
+    return JSON.parse(fs.readFileSync(path.join(ROOT, "assets-private/_studio/studio.json"), "utf8"));
   } catch {
     return null;
   }
 })();
+const localIndexPath = localStudio?.path || null;
 
 const errors = [];
 const { tracked, all } = getTrackedAndUnstagedFiles();
@@ -172,7 +173,45 @@ if (
   errors.push('Missing <meta name="robots" content="noindex, nofollow" /> in index.html');
 }
 
-// 7. Catalog summaries shown on pages must match the catalog they summarize
+// 7. The public build (everything in dist/ except the private index's own folder) must not expose
+//    the index: no path, no `studio-` string, no status notes, no pipeline names, and no entry
+//    hidden with `showcase: false`. Runs whenever a build exists, so `npm run check` covers it.
+const distDir = path.join(ROOT, "dist");
+if (fs.existsSync(distDir)) {
+  const privateStrings = [];
+  if (localStudio) {
+    for (const c of localStudio.concepts ?? []) {
+      if (typeof c?.statusNote === "string" && c.statusNote.length > 12) privateStrings.push(c.statusNote);
+      if (c?.showcase !== true && typeof c?.name === "string") privateStrings.push(c.name);
+    }
+    for (const e of localStudio.showcaseExternal ?? []) {
+      if (e?.showcase !== true && typeof e?.name === "string") privateStrings.push(e.name);
+    }
+    for (const p of localStudio.pipeline ?? []) if (typeof p?.name === "string") privateStrings.push(p.name);
+  }
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+      const full = path.join(dir, d.name);
+      if (d.isDirectory()) return localIndexPath && full === path.join(distDir, localIndexPath) ? [] : walk(full);
+      return [full];
+    });
+  for (const file of walk(distDir)) {
+    const rel = path.relative(ROOT, file);
+    if (rel.startsWith("dist/showcase/") && !/^dist\/showcase\/[a-z0-9-]+-(phone|desktop)-\d+\.webp$/.test(rel)) {
+      errors.push(`Unexpected file in the public gallery: ${rel}`);
+    }
+    if (![".html", ".js", ".css", ".json", ".txt", ".xml", ".svg"].includes(path.extname(file))) continue;
+    const content = fs.readFileSync(file, "utf8");
+    if (/studio-/i.test(content) || INDEX_PATH_RE.test(content) || (localIndexPath && content.includes(localIndexPath))) {
+      errors.push(`Built file exposes the private index (studio- string or path): ${rel}`);
+    }
+    for (const str of privateStrings) {
+      if (content.includes(str)) errors.push(`Built file contains private index data (${JSON.stringify(str.slice(0, 40))}): ${rel}`);
+    }
+  }
+}
+
+// 8. Catalog summaries shown on pages must match the catalog they summarize
 const sitesDir = path.join(ROOT, "src/sites");
 for (const slug of fs.existsSync(sitesDir) ? fs.readdirSync(sitesDir) : []) {
   const catalogPath = path.join(sitesDir, slug, "catalog.json");

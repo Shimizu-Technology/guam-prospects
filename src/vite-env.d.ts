@@ -4,3 +4,7 @@ declare module "virtual:private-assets" {
   export const privateAssets: Record<string, string[]>;
   export const privateImages: Record<string, Record<string, import("./lib/privateAssets").PrivateImageRecord>>;
 }
+
+declare module "virtual:showcase" {
+  export const showcase: import("./pages/showcaseFixtures").ShowcaseEntry[];
+}

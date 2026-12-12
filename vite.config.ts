@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import type { OutputBundle } from "rollup";
 import { readStudioData, renderStudioIndex, STUDIO_DIR, STUDIO_FONTS } from "./scripts/concept-index.ts";
+import { assertPublicSafe, readShowcase, SHOWCASE_DIR, showcaseFiles } from "./scripts/showcase.ts";
 
 const PRIVATE_ASSETS_DIR = path.resolve(__dirname, "assets-private");
 const VIRTUAL_ID = "virtual:private-assets";
@@ -238,8 +239,51 @@ function studioIndexPlugin(): Plugin {
   };
 }
 
+/**
+ * The concept gallery on `/`. `virtual:showcase` exports the entries from git-ignored
+ * `assets-private/_studio/showcase.json` (public fields only, checked by assertPublicSafe), and
+ * the build copies their thumbnails to `dist/showcase/`. The data is inlined in the bundle rather
+ * than fetched so the gallery is in the first render and nothing below it shifts. With no data
+ * the export is an empty list and nothing is copied.
+ */
+const SHOWCASE_ID = "virtual:showcase";
+const RESOLVED_SHOWCASE_ID = "\0" + SHOWCASE_ID;
+
+function showcasePlugin(): Plugin {
+  return {
+    name: "showcase-plugin",
+    resolveId(id) {
+      return id === SHOWCASE_ID ? RESOLVED_SHOWCASE_ID : null;
+    },
+    load(id) {
+      if (id !== RESOLVED_SHOWCASE_ID) return null;
+      const json = JSON.stringify(readShowcase());
+      assertPublicSafe(json);
+      return `export const showcase = ${json};`;
+    },
+    configureServer(server) {
+      server.middlewares.use("/showcase", (req, res, next) => {
+        const name = req.url?.split("?")[0].replace(/^\//, "") ?? "";
+        if (!/^[a-z0-9-]+\.webp$/.test(name)) return next();
+        const file = path.join(SHOWCASE_DIR, name);
+        if (!fs.existsSync(file)) return next();
+        res.setHeader("Content-Type", "image/webp");
+        fs.createReadStream(file).pipe(res);
+      });
+    },
+    writeBundle(options) {
+      const items = readShowcase();
+      if (items.length === 0) return;
+      const outDir = path.join(options.dir ? path.resolve(options.dir) : path.resolve(__dirname, "dist"), "showcase");
+      fs.mkdirSync(outDir, { recursive: true });
+      for (const file of items.flatMap(showcaseFiles)) fs.copyFileSync(path.join(SHOWCASE_DIR, file), path.join(outDir, file));
+      this.info(`concept gallery: ${items.length} entries`);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin()],
+  plugins: [react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin()],
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 650,

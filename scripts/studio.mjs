@@ -14,6 +14,11 @@
  *   assets-private/_studio/studio.json            (copied as is)
  *   assets-private/_studio/t/<slug>-phone.webp    (180x320, top of the home page at 390px)
  *   assets-private/_studio/t/<slug>-desktop.webp  (480x300, top of the home page at 1280px)
+ *   assets-private/_studio/showcase.json          (the public gallery on `/`: name, kind and link only)
+ *   assets-private/_studio/showcase/<id>-{phone-240,phone-400,desktop-480,desktop-800,desktop-1280}.webp
+ *
+ * The gallery takes `concepts[]` and `showcaseExternal[]` entries with `showcase: true`.
+ * It never carries the private path, statuses or notes; vite.config.ts checks that again.
  *
  * Shots come from `<vault>/<concept.shots>/<slug>-home-{mobile-390x844,desktop-1280x800}.png`,
  * then from the repo's `shots/` (written by `npm run shots`). With neither, the page
@@ -116,8 +121,97 @@ for (const concept of concepts) {
   }
 }
 
+// ---------- Public gallery on `/` ----------
+// Each size is the top screen of the page: a 390x844 phone or a 1280x800 desktop, at any pixel density.
+const GALLERY_SIZES = {
+  phone: { ratio: 844 / 390, widths: [240, 400] },
+  desktop: { ratio: 800 / 1280, widths: [480, 800, 1280] },
+};
+const ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
+
+function galleryId(entry) {
+  let host = "";
+  try {
+    host = new URL(entry.href).hostname;
+  } catch {
+    // Not a URL: fall back to the name.
+  }
+  const sub = host.endsWith(".shimizu-technology.com") ? host.split(".")[0] : "";
+  return (sub || entry.name)
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+const gallery = [];
+for (const c of concepts) {
+  if (c.showcase !== true) continue;
+  gallery.push({
+    name: c.name,
+    kind: typeof c.kind === "string" ? c.kind : c.lane ? `${c.lane} concept` : "Concept",
+    href: `/${c.slug}/`,
+    id: c.slug,
+    phone: findShot(c, "phone"),
+    desktop: findShot(c, "desktop"),
+  });
+}
+for (const e of Array.isArray(data.showcaseExternal) ? data.showcaseExternal : []) {
+  if (e?.showcase !== true) continue;
+  if (typeof e.name !== "string" || typeof e.kind !== "string" || !/^https:\/\/[^\s"<>]+$/.test(e.href ?? "")) {
+    console.warn(`Skipping gallery entry ${JSON.stringify(e?.name)}: needs a name, a kind and an https href.`);
+    continue;
+  }
+  const thumb = (kind) => {
+    const rel = e.thumbs?.[kind];
+    const file = typeof rel === "string" ? path.resolve(vault, rel) : null;
+    return file && file.startsWith(vault + path.sep) && fs.existsSync(file) ? file : null;
+  };
+  gallery.push({ name: e.name, kind: e.kind, href: e.href, id: galleryId(e), external: true, phone: thumb("phone"), desktop: thumb("desktop") });
+}
+
+// Distributor work leads, because the businesses this run pitches are distributors. Within that,
+// sites already live come before this run's concepts; the rest keep studio.json's order.
+const sorted = [...gallery.filter((g) => g.external), ...gallery.filter((g) => !g.external)];
+sorted.sort((a, b) => Number(!/distributor/i.test(a.kind)) - Number(!/distributor/i.test(b.kind)));
+
+const GALLERY_DIR = path.join(OUT_DIR, "showcase");
+fs.mkdirSync(GALLERY_DIR, { recursive: true });
+const used = new Set();
+const items = [];
+let galleryThumbs = 0;
+for (const g of sorted) {
+  const base = ID_RE.test(g.id) ? g.id.slice(0, 70) : "concept";
+  let id = base;
+  for (let n = 2; used.has(id); n += 1) id = `${base}-${n}`;
+  used.add(id);
+  const item = { id, name: g.name, kind: g.kind, href: g.href, external: g.external === true, phone: false, desktop: false };
+  for (const kind of ["phone", "desktop"]) {
+    if (!g[kind]) continue;
+    const { ratio, widths } = GALLERY_SIZES[kind];
+    const meta = await sharp(g[kind], { limitInputPixels: false }).metadata();
+    const width = meta.width ?? 0;
+    const height = Math.min(meta.height ?? 0, Math.round(width * ratio));
+    if (!width || !height) continue;
+    for (const w of widths) {
+      await sharp(g[kind], { limitInputPixels: false })
+        .extract({ left: 0, top: 0, width, height })
+        .resize(w, Math.round(w * ratio), { fit: "cover", position: "top" })
+        .webp({ quality: w > 600 ? 66 : 72 })
+        .toFile(path.join(GALLERY_DIR, `${id}-${kind}-${w}.webp`));
+      galleryThumbs += 1;
+    }
+    item[kind] = true;
+  }
+  items.push(item);
+}
+fs.writeFileSync(path.join(OUT_DIR, "showcase.json"), JSON.stringify({ items }, null, 2) + "\n");
+
 fs.rmSync(CAPTURE_DIR, { recursive: true, force: true });
 console.log(
   `Studio data ready: ${concepts.length} concepts, ${(data.pipeline ?? []).length} in the pipeline, ${written} thumbnails.` +
-    " Run `npm run build` to emit the private index.",
+    ` Gallery: ${items.length} entries, ${galleryThumbs} images.` +
+    " Run `npm run build` to emit the private index and the gallery.",
 );

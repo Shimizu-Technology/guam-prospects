@@ -127,6 +127,13 @@
   display: none;
 }
 
+/* Below 360px the wordmark needs the whole bar. */
+@media (max-width: 359px) {
+  .cs-bar .cs-label {
+    display: none;
+  }
+}
+
 @media (min-width: 420px) {
   .cs-wide {
     display: inline;
@@ -135,7 +142,6 @@
 
 /* ---------- Hero ---------- */
 .cs-hero {
-  overflow: clip;
   background-color: var(--cs-paper);
   background-image:
     linear-gradient(rgba(70, 86, 101, 0.07) 1px, transparent 1px),
@@ -146,8 +152,8 @@
 
 .cs-hero-grid {
   display: grid;
-  gap: 40px;
-  padding-block: 40px 48px;
+  gap: 18px;
+  padding-block: 32px 40px;
 }
 
 .cs-kicker {
@@ -180,23 +186,11 @@
 }
 
 .cs-lede {
-  margin-top: 20px;
   max-width: 42ch;
   color: var(--cs-muted);
   font-size: clamp(1.03rem, 0.98rem + 0.3vw, 1.2rem);
-  line-height: 1.65;
+  line-height: 1.6;
   text-wrap: pretty;
-}
-
-.cs-private {
-  margin-top: 18px;
-  max-width: 46ch;
-  padding-left: 14px;
-  border-left: 2px solid var(--cs-teal);
-  color: var(--cs-ink);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.55;
 }
 
 .cs-actions {
@@ -204,7 +198,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 24px;
-  margin-top: 28px;
+  margin-top: 22px;
 }
 
 .cs-btn {
@@ -242,36 +236,318 @@
   overflow-wrap: anywhere;
 }
 
+.cs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- The work: concept gallery ---------- */
+.cs-work {
+  background: var(--cs-navy);
+  color: #ffffff;
+  padding-block: 44px 48px;
+}
+
+.cs-work .cs-kicker {
+  color: var(--cs-mint);
+}
+
+.cs-work h2 {
+  margin-top: 12px;
+  font-size: clamp(2.2rem, 1.5rem + 3vw, 4.2rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.cs-work-note {
+  margin-top: 14px;
+  max-width: 44ch;
+  color: var(--cs-muted-dark);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.cs-work-count {
+  margin-top: 18px;
+  color: var(--cs-mint);
+}
+
+/* Phones: a rail that bleeds to the screen edges, one concept per swipe with the next peeking in. */
+.cs-reel {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  margin: 18px 0 0;
+  padding: 4px max(var(--gutter), env(safe-area-inset-right)) 8px max(var(--gutter), env(safe-area-inset-left));
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: max(var(--gutter), env(safe-area-inset-left));
+  scrollbar-width: none;
+}
+
+.cs-reel::-webkit-scrollbar {
+  display: none;
+}
+
+.cs-entry {
+  position: relative;
+  flex: 0 0 min(80vw, 340px);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* The pairing: the desktop home screen, with the phone home screen standing in front of it. */
+.cs-shots {
+  position: relative;
+  aspect-ratio: 100 / 82;
+}
+
+.cs-desk {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 80%;
+  overflow: hidden;
+  border: 1px solid var(--cs-line-dark);
+  border-radius: 6px;
+  background: var(--cs-navy-2);
+}
+
+/* A thin window bar, so the screenshot reads as a computer screen. */
+.cs-desk::before {
+  content: "";
+  display: block;
+  height: 9px;
+  border-bottom: 1px solid var(--cs-line-dark);
+  background: radial-gradient(circle, var(--cs-line-dark) 0 1.5px, transparent 2px) 3px 50% / 7px 7px repeat-x;
+  background-clip: content-box;
+  padding-right: calc(100% - 28px);
+}
+
+.cs-shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--cs-navy-2);
+}
+
+.cs-mobile {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 33%;
+  overflow: hidden;
+  border: 4px solid #05090f;
+  border-radius: 16px;
+  background: #05090f;
+  box-shadow:
+    0 0 0 1px rgba(199, 242, 237, 0.2),
+    0 24px 40px -18px rgba(0, 0, 0, 0.8);
+}
+
+.cs-mobile img {
+  border-radius: 11px;
+}
+
+/* No screenshot yet: the name, set on the studio's grid paper. */
+.cs-placard {
+  display: flex;
+  aspect-ratio: 16 / 10.4;
+  align-items: flex-end;
+  padding: 14px;
+  background-color: var(--cs-teal);
+  background-image:
+    linear-gradient(rgba(199, 242, 237, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(199, 242, 237, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.cs-placard::before {
+  display: none;
+}
+
+.cs-placard span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--cs-mint-2);
+  font-weight: 800;
+  font-size: clamp(1.2rem, 0.8rem + 1.6vw, 2.2rem);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+}
+
+/* A missing screenshot keeps the same box on phones, so names line up across the rail. */
+.cs-entry[data-layout="desk"] .cs-desk,
+.cs-entry[data-layout="none"] .cs-desk {
+  width: 100%;
+}
+
+.cs-entry[data-layout="phone"] .cs-desk {
+  display: none;
+}
+
+.cs-entry[data-layout="phone"] .cs-mobile {
+  width: 36%;
+}
+
+.cs-entry-text {
+  display: grid;
+  justify-items: start;
+  margin-top: 16px;
+}
+
+.cs-entry-n {
+  font-family: "DM Mono", ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  color: var(--cs-mint);
+}
+
+.cs-entry h3 {
+  margin-top: 6px;
+  max-width: 100%;
+  font-size: clamp(1.55rem, 1.1rem + 1.8vw, 3rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.cs-entry-kind {
+  margin-top: 8px;
+  max-width: 100%;
+  color: var(--cs-muted-dark);
+  overflow-wrap: anywhere;
+}
+
+.cs-entry-kind:empty {
+  display: none;
+}
+
+.cs-open {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--cs-mint);
+  font-weight: 800;
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.3em;
+}
+
+/* The whole entry, pictures included, is the link's tap target. */
+.cs-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- How it comes together ---------- */
+.cs-how {
+  background: #ffffff;
+  padding-block: var(--space);
+}
+
+.cs-how-grid {
+  display: grid;
+  gap: 40px;
+}
+
+.cs-steps {
+  display: grid;
+  margin-top: 24px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--cs-line);
+}
+
+.cs-steps li {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  column-gap: 8px;
+  padding-block: 22px 24px;
+  border-bottom: 1px solid var(--cs-line);
+}
+
+.cs-step-n {
+  grid-row: span 2;
+  font-family: "DM Mono", ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 2.1;
+  color: var(--cs-teal);
+}
+
+.cs-steps h3 {
+  font-size: clamp(1.3rem, 1.1rem + 0.9vw, 1.8rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.cs-steps p {
+  margin-top: 8px;
+  max-width: 44ch;
+  color: var(--cs-muted);
+  line-height: 1.6;
+}
+
 /* ---------- Signature: the assembly ---------- */
 .cs-figure {
   min-width: 0;
+  overflow: clip;
+  padding: 20px 20px 4px;
+  border: 1px solid var(--cs-line);
+  background-color: var(--cs-paper);
+  background-image:
+    linear-gradient(rgba(70, 86, 101, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(70, 86, 101, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 .cs-stage {
   container-type: inline-size;
-  position: relative;
   width: 100%;
-  max-width: 500px;
+  max-width: 380px;
   margin-inline: auto;
-  aspect-ratio: 100 / 112;
 }
 
+/*
+ * The phone sits in normal flow and its ratio box has no padding, so its height is the same in
+ * every engine and the caption always starts below it. (WebKit added padding on top of the
+ * aspect-ratio height of the old absolutely placed phone, which pushed it into the caption.)
+ */
 .cs-phone {
-  position: absolute;
-  top: 3%;
-  left: 23%;
-  width: 54%;
+  position: relative;
+  width: 50%;
   aspect-ratio: 9 / 17.5;
-  padding: 2.6cqw 2.2cqw;
-  border-radius: 7.5cqw;
+  margin: 4% auto 12%;
+  border-radius: 7cqw;
   background: var(--cs-navy);
-  box-shadow: 0 30px 70px -36px rgba(16, 27, 41, 0.55);
+  box-shadow: 0 26px 50px -30px rgba(16, 27, 41, 0.55);
 }
 
 .cs-screen {
-  position: relative;
-  height: 100%;
-  border-radius: 5.4cqw;
+  position: absolute;
+  inset: 2.4cqw 2cqw;
+  border-radius: 5cqw;
   background: #ffffff;
 }
 
@@ -440,12 +716,19 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 16px;
-  max-width: 500px;
-  margin: 12px auto 0;
+  gap: 0 16px;
+  max-width: 380px;
+  margin-inline: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--cs-line);
   color: var(--cs-muted);
   font-size: 13px;
   line-height: 1.5;
+}
+
+.cs-caption span {
+  min-width: 0;
+  flex: 1 1 14rem;
 }
 
 .cs-replay {
@@ -466,63 +749,13 @@
   text-underline-offset: 0.3em;
 }
 
-/* ---------- How it comes together ---------- */
-.cs-how {
-  background: var(--cs-navy);
-  color: #ffffff;
-  padding-block: var(--space);
-}
-
-.cs-how .cs-label {
-  color: var(--cs-mint);
-}
-
-.cs-steps {
-  display: grid;
-  margin-top: 28px;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--cs-line-dark);
-}
-
-.cs-steps li {
-  display: grid;
-  grid-template-columns: 3.2rem minmax(0, 1fr);
-  column-gap: 8px;
-  padding-block: 24px 26px;
-  border-bottom: 1px solid var(--cs-line-dark);
-}
-
-.cs-step-n {
-  grid-row: span 2;
-  font-family: "DM Mono", ui-monospace, monospace;
-  font-weight: 500;
-  font-size: 13px;
-  line-height: 2.1;
-  color: var(--cs-mint);
-}
-
-.cs-steps h3 {
-  font-size: clamp(1.35rem, 1.1rem + 1vw, 1.9rem);
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
-}
-
-.cs-steps p {
-  margin-top: 10px;
-  max-width: 44ch;
-  color: var(--cs-muted-dark);
-  line-height: 1.6;
-}
-
 /* ---------- Contact ---------- */
 .cs-contact {
   position: relative;
   overflow: clip;
   padding-block: var(--space);
-  background: #ffffff;
+  border-top: 1px solid var(--cs-line);
+  background: var(--cs-paper);
 }
 
 .cs-contact .cs-wrap {
@@ -608,35 +841,160 @@
   grid-column: 1 / -1;
 }
 
+/* Dev-only break-ui data switcher. */
+.cs-breakui {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  transform: translateX(-50%);
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: rgba(241, 245, 249, 0.95);
+  font: 12px/1 system-ui, sans-serif;
+}
+
+.cs-breakui button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #475569;
+}
+
+.cs-breakui button[aria-pressed="true"] {
+  background: #ffffff;
+  color: #0f172a;
+}
+
 /* ---------- Wider screens ---------- */
 @media (min-width: 900px) {
   .cs-hero-grid {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: end;
+    column-gap: 64px;
+    padding-block: 72px 64px;
+  }
+
+  .cs-work {
+    padding-block: var(--space);
+  }
+
+  .cs-work-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 48px;
+  }
+
+  .cs-work-head .cs-kicker,
+  .cs-work h2 {
+    grid-column: 1 / -1;
+  }
+
+  .cs-swipe {
+    display: none;
+  }
+
+  /* Wide screens: one concept per row, alternating sides. */
+  .cs-reel {
+    display: block;
+    max-width: calc(1160px + 2 * var(--gutter));
+    margin: 40px auto 0;
+    padding-block: 0;
+    overflow: visible;
+  }
+
+  .cs-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     align-items: center;
-    gap: 56px;
-    padding-block: 64px 72px;
-  }
-
-  .cs-steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 40px;
-    border-top: 0;
-  }
-
-  .cs-steps li {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 64px;
+    padding-block: 56px;
     border-top: 1px solid var(--cs-line-dark);
-    border-bottom: 0;
-    padding-block: 22px 0;
   }
 
-  .cs-step-n {
-    grid-row: auto;
-    margin-bottom: 18px;
+  .cs-entry:last-child {
+    padding-bottom: 0;
   }
 
-  .cs-steps h3 {
-    min-height: 2.24em;
+  .cs-entry:nth-child(even) .cs-shots {
+    order: 2;
+  }
+
+  /* Rows can take their own height, so a lone screenshot needs no empty box. */
+  .cs-entry[data-layout="desk"] .cs-shots,
+  .cs-entry[data-layout="none"] .cs-shots {
+    aspect-ratio: auto;
+  }
+
+  .cs-entry[data-layout="desk"] .cs-desk,
+  .cs-entry[data-layout="none"] .cs-desk {
+    position: relative;
+  }
+
+  .cs-entry[data-layout="phone"] .cs-shots {
+    aspect-ratio: auto;
+  }
+
+  .cs-entry[data-layout="phone"] .cs-mobile {
+    position: relative;
+    width: 34%;
+  }
+
+  .cs-entry:nth-child(even)[data-layout="phone"] .cs-mobile {
+    margin-left: auto;
+  }
+
+  .cs-entry:nth-child(even) .cs-desk {
+    right: auto;
+    left: 0;
+  }
+
+  .cs-entry:nth-child(even) .cs-mobile {
+    left: auto;
+    right: 0;
+  }
+
+  .cs-mobile {
+    border-width: 6px;
+    border-radius: 26px;
+  }
+
+  .cs-mobile img {
+    border-radius: 19px;
+  }
+
+  .cs-desk::before {
+    height: 14px;
+    background-size: 10px 10px;
+    padding-right: calc(100% - 40px);
+  }
+
+  .cs-entry-text {
+    margin-top: 0;
+  }
+
+  .cs-entry-n {
+    font-size: 13px;
+  }
+
+  .cs-open {
+    margin-top: 14px;
+    font-size: 16px;
+  }
+
+  .cs-how-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: 72px;
+  }
+
+  .cs-figure {
+    padding: 32px 32px 8px;
   }
 
   .cs-swell {
@@ -665,6 +1023,23 @@
   .cs-replay:hover {
     text-decoration-color: var(--cs-ink);
   }
+
+  .cs-open:hover {
+    text-decoration-color: #ffffff;
+  }
+
+  .cs-desk,
+  .cs-mobile {
+    transition: transform 300ms var(--cs-ease);
+  }
+
+  .cs-entry:hover .cs-desk {
+    transform: translateY(-4px);
+  }
+
+  .cs-entry:hover .cs-mobile {
+    transform: translateY(-8px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -674,11 +1049,15 @@
 
   .cs-piece,
   .cs-piece::before,
-  .cs-btn {
+  .cs-btn,
+  .cs-desk,
+  .cs-mobile {
     transition: none;
   }
 
-  .cs-btn:active {
+  .cs-btn:active,
+  .cs-entry:hover .cs-desk,
+  .cs-entry:hover .cs-mobile {
     transform: none;
   }
 }
