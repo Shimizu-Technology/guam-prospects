@@ -456,7 +456,7 @@ export function AdminPreviewPage() {
 
         {tab === "updates" && updatesPage ? (
           <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
-            <form onSubmit={handlePostUpdate} className="lg:col-span-7">
+            <form onSubmit={handlePostUpdate} className="min-w-0 lg:col-span-7">
               <Panel>
                 <h2 className="display display-md text-ink">Post an update</h2>
                 <p className="mt-2 max-w-lg text-[15px] text-ink-2">
@@ -485,7 +485,7 @@ export function AdminPreviewPage() {
                     <input id="up-date" type="date" value={updateDate} onChange={(e) => setUpdateDate(e.target.value)} className="field" />
                   </div>
                 </div>
-                <fieldset className="mt-5">
+                <fieldset className="mt-5 min-w-0 max-w-full">
                   <legend className="field-label">Kind</legend>
                   <ScrollRow label="Kind of update" activeKey={updateStatus} fadeBg="var(--d-paper-2)">
                     {UPDATE_KINDS.map((k) => (
@@ -494,7 +494,7 @@ export function AdminPreviewPage() {
                         type="button"
                         aria-pressed={updateStatus === k.id}
                         onClick={() => setUpdateStatus(k.id)}
-                        className={`pressable mr-2 min-h-[48px] shrink-0 whitespace-nowrap rounded-[2px] border-[1.5px] px-4 text-[15px] ${
+                        className={`pressable min-h-[48px] shrink-0 whitespace-nowrap rounded-[2px] border-[1.5px] px-4 text-[15px] ${
                           updateStatus === k.id ? "border-ink bg-ink text-white" : "border-line bg-ice text-ink hover:border-ink"
                         }`}
                       >

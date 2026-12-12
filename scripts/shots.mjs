@@ -144,15 +144,11 @@ async function main() {
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(350);
 
-        // Check horizontal overflow at every viewport
-        const overflow = await page.evaluate(() => ({
-          scrollWidth: document.documentElement.scrollWidth,
-          innerWidth: window.innerWidth,
-        }));
-        if (overflow.scrollWidth > overflow.innerWidth) {
-          issues.push(
-            `Horizontal overflow on ${route.path} (${vp.name}): scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth}`,
-          );
+        // Check horizontal overflow at every viewport. Compare with the requested width: on a mobile context
+        // the browser widens window.innerWidth to fit overflowing content, which would hide the overflow.
+        const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        if (scrollWidth > vp.width) {
+          issues.push(`Horizontal overflow on ${route.path} (${vp.name}): scrollWidth=${scrollWidth} > viewport=${vp.width}`);
         }
 
         const outPath = path.join(OUT_DIR, `${route.slug}-${vp.name}.png`);
