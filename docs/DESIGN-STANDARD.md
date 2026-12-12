@@ -2,7 +2,7 @@
 
 Every Guam Prospects concept has to pass this before it's deployed or marked `ready`. Leon's words (Dec 12): "I want to make sure they're all up to standard." The bar is Shimizu's own recent sites: `ambros.`, `current.`, `gbc.` and `puzzle.shimizu-technology.com`. Full-page screenshots are in `design-refs/reference/`.
 
-Working features and Lighthouse scores are the floor, not the bar. Luen Fung v1 had both (98–100) and Leon still rejected it as a generic template.
+Working features and Lighthouse scores are the floor, not the bar. A concept can have both and still read as a generic template.
 
 ## 1. Art direction comes before code
 
@@ -48,4 +48,4 @@ Working features and Lighthouse scores are the floor, not the bar. Luen Fung v1 
 2. The lead runs `design-board` (the concept's phone and desktop screenshots beside the four references) and sends a reviewer from another model family the board, this standard and the art direction. The reviewer returns a score per line plus the fixes, citing the screenshot.
 3. Under 4 on any line → fix and re-review. After 2 failed rounds, don't deploy: put it in front of Leon as "not ready" with the board and what's missing.
 4. Pass → deploy, and put the board in the pitch packet so Leon sees the design when he chooses Go or Skip.
-5. Leon's Go is also design approval. If he rejects a design, record why in this file under "Leon's calls" so the next concept learns from it.
+5. Leon's Go is also design approval. Design calls he makes are recorded privately with the run notes, not in this public repo.
