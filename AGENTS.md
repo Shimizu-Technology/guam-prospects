@@ -11,6 +11,7 @@ This repo is **public** (for free GitHub Actions minutes). Anything committed ca
 ## Every concept
 - Built only from the business's own public content. Don't invent products, people, prices, testimonials or awards.
 - A visible ribbon on every page: "Concept by Shimizu Technology, not the official <Business> site."
+- A footer credit on every page where "Shimizu Technology" links to `https://shimizu-technology.com/?utm_source=poc-<slug>&utm_medium=referral&utm_campaign=site-credit` (new tab). Every template keeps it.
 - Noindex three ways: `X-Robots-Tag: noindex, nofollow` header, `<meta name="robots" content="noindex, nofollow">`, and `robots.txt` `Disallow: /`.
 - Forms are demo only: "Demo only. Nothing is sent."
 - Mobile first. Lighthouse mobile 95+. Readable at 390px and 1280px.

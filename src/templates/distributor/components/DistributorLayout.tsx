@@ -273,8 +273,16 @@ export function DistributorLayout({
 
           <div className="mt-12 flex flex-col gap-2 border-t border-white/15 pt-6 font-mono text-[12px] tracking-[0.02em] text-white/60 sm:flex-row sm:items-center sm:justify-between">
             <p>
-              Concept by Shimizu Technology, not the official {site.businessName} site. Built from their public
-              website.
+              Concept by{" "}
+              <a
+                href={`https://shimizu-technology.com/?utm_source=poc-${site.slug}&utm_medium=referral&utm_campaign=site-credit`}
+                target="_blank"
+                rel="noopener"
+                className="-my-[14px] inline-block py-[14px] text-white/85 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white"
+              >
+                Shimizu Technology
+              </a>
+              , not the official {site.businessName} site. Built from their public website.
             </p>
             <p>Forms are demo only. Nothing is sent.</p>
           </div>
