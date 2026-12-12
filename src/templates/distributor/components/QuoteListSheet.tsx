@@ -246,7 +246,7 @@ export function QuoteListSheet() {
                   <input
                     id="ql-notes"
                     type="text"
-                    placeholder="Needed for Tuesday delivery / walk-in pickup"
+                    placeholder="Tuesday delivery or pickup"
                     value={deliveryNotes}
                     onChange={(e) => setDeliveryNotes(e.target.value)}
                     className="field"

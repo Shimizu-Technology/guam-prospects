@@ -2,8 +2,10 @@ import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { CaseLabel } from "../components/CaseLabel";
+import { ScrollRow } from "../components/ScrollRow";
 import { zoneStyle } from "../zone";
 import { useDistributor } from "../context";
+import type { ContactDesk } from "../types";
 import { formatCount, formatDisplayDate, matchesCatalogQuery, pluralize, resolveDeskForItem } from "../utils";
 
 const PAGE_SIZE = 24;
@@ -220,9 +222,10 @@ export function CatalogPage() {
           </div>
         </div>
 
-        {/* Zone tabs: 2×2 on phones so every zone shows, one row from md */}
-        <div role="group" aria-label="Zones" className="mt-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap">
-          {categories.map((cat) => {
+        {/* Zone tabs: 2×2 grid on phones when 4 or fewer tabs, horizontal scroll row for more */}
+        {(() => {
+          const useGrid = categories.length <= 4;
+          const buttons = categories.map((cat) => {
             const active = selectedCategory === cat.name;
             const zone = cat.name === "All" ? undefined : zoneFor(cat.name);
             return (
@@ -232,7 +235,9 @@ export function CatalogPage() {
                 aria-pressed={active}
                 onClick={() => handleCategoryChange(cat.name)}
                 style={zone ? zoneStyle(zone) : undefined}
-                className={`pressable inline-flex min-h-[48px] min-w-0 items-center justify-between gap-2 rounded-[3px] border-[1.5px] px-2.5 text-[14px] font-semibold md:justify-start md:gap-2.5 md:px-3.5 md:text-[15px] ${
+                className={`pressable inline-flex min-h-[48px] items-center justify-between gap-2 rounded-[3px] border-[1.5px] px-2.5 text-[14px] font-semibold md:justify-start md:gap-2.5 md:px-3.5 md:text-[15px] ${
+                  useGrid ? "min-w-0" : "shrink-0 whitespace-nowrap"
+                } ${
                   active
                     ? zone
                       ? "border-[var(--z)] bg-[var(--z)] text-white"
@@ -255,8 +260,22 @@ export function CatalogPage() {
                 <span className={`mono shrink-0 text-[12px] md:text-[12.5px] ${active ? "text-white/85" : "text-ink-2"}`}>{formatCount(cat.count)}</span>
               </button>
             );
-          })}
-        </div>
+          });
+
+          if (useGrid) {
+            return (
+              <div role="group" aria-label="Zones" className="mt-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap">
+                {buttons}
+              </div>
+            );
+          }
+
+          return (
+            <ScrollRow label="Zones" activeKey={selectedCategory} className="mt-3 -mr-[var(--gutter)] md:mr-0">
+              {buttons}
+            </ScrollRow>
+          );
+        })()}
 
         {/* Result count */}
         <div ref={listTopRef} className="mt-6 flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-t-[1.5px] border-ink pt-3" style={{ scrollMarginTop: "calc(var(--hdr) + 12px)" }}>
@@ -334,7 +353,25 @@ export function CatalogPage() {
               {visibleItems.map((item, idx) => {
                 const startsGroup = idx === 0 || visibleItems[idx - 1]?.category !== item.category;
                 const zone = zoneFor(item.category);
-                const desk = startsGroup ? resolveDeskForItem(item, desks) : undefined;
+                let groupDeskLabel: string | null = null;
+                if (startsGroup) {
+                  const groupDeskIds = new Set<string>();
+                  let firstDesk: ContactDesk | undefined;
+                  for (let j = idx; j < visibleItems.length; j++) {
+                    const row = visibleItems[j];
+                    if (!row || row.category !== item.category) break;
+                    const resolved = resolveDeskForItem(row, desks);
+                    if (resolved) {
+                      if (!firstDesk) firstDesk = resolved;
+                      groupDeskIds.add(resolved.id);
+                    }
+                  }
+                  if (groupDeskIds.size === 1 && firstDesk) {
+                    groupDeskLabel = `Quoted by ${firstDesk.shortLabel}`;
+                  } else if (groupDeskIds.size > 1) {
+                    groupDeskLabel = "Quoted by desk on each line";
+                  }
+                }
                 return (
                   <Fragment key={item.id}>
                     {startsGroup ? (
@@ -345,7 +382,7 @@ export function CatalogPage() {
                         <span className="truncate">
                           {zone?.code ?? item.category} <span aria-hidden="true">▸</span> {zone?.handling ?? item.category}
                         </span>
-                        {desk ? <span className="shrink-0 opacity-90">Quoted by {desk.shortLabel}</span> : null}
+                        {groupDeskLabel ? <span className="shrink-0 opacity-90">{groupDeskLabel}</span> : null}
                       </li>
                     ) : null}
                     <li className={`min-w-0 ${startsGroup ? "" : "border-t border-line"}`}>

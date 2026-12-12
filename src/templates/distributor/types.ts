@@ -185,6 +185,7 @@ export interface FieldPlaceholders {
   catalogSearch: string;
   lookup: string;
   adminPicker: string;
+  specialTitle: string;
   phone: string;
   /** Phone or email, for the quote sheets. */
   contact: string;

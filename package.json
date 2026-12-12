@@ -10,10 +10,13 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
     "hygiene": "node scripts/hygiene-check.mjs",
+    "design:check": "node scripts/design-check.mjs",
+    "design:board": "node scripts/design-board.mjs",
     "import:luen-fung": "node scripts/import-luen-fung.mjs",
+    "assets": "node scripts/assets.mjs",
     "assets:luen-fung": "node scripts/fetch-assets-luen-fung.mjs",
     "shots": "node scripts/shots.mjs",
-    "check": "npm run typecheck && npm run lint && npm run hygiene && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run design:check && npm run hygiene && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",

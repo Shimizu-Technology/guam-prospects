@@ -275,7 +275,7 @@ export function PriceRequestSheet() {
                 <input
                   id="price-notes"
                   type="text"
-                  placeholder="Delivery day, walk-in pickup, or substitute options"
+                  placeholder="Delivery day or walk-in pickup"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="field"
