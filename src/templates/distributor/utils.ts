@@ -107,3 +107,29 @@ export function formatDisplayDate(isoDate: string): string {
     year: "numeric",
   }).format(date);
 }
+
+/**
+ * Runs `task` a little after the page has loaded, when the browser is idle, and returns a
+ * cleanup that cancels it. Used to warm code that isn't needed for the first paint.
+ */
+export function whenIdle(task: () => void, delayAfterLoad = 2500): () => void {
+  if (typeof window === "undefined") return () => {};
+  let timer = 0;
+  let idle = 0;
+  const schedule = () => {
+    timer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === "function") {
+        idle = window.requestIdleCallback(task, { timeout: 4000 });
+      } else {
+        task();
+      }
+    }, delayAfterLoad);
+  };
+  if (document.readyState === "complete") schedule();
+  else window.addEventListener("load", schedule, { once: true });
+  return () => {
+    window.removeEventListener("load", schedule);
+    window.clearTimeout(timer);
+    if (idle && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
+  };
+}

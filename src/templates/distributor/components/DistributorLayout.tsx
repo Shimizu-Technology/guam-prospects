@@ -1,13 +1,18 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Menu, Phone, ShoppingBag, Sparkles, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { ArrowRight, Menu, Phone, X } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useDistributor } from "../context";
 import { pluralize } from "../utils";
 import { BrandWordmark } from "./BrandWordmark";
 import { BreakUiToggle } from "./BreakUiToggle";
 import { ConceptRibbon } from "./ConceptRibbon";
-import { PriceRequestSheet } from "./PriceRequestSheet";
-import { QuoteListSheet } from "./QuoteListSheet";
+import { HoursTable } from "./HoursTable";
+import { whenIdle } from "../utils";
+
+const loadPriceSheet = () => import("./PriceRequestSheet").then((m) => ({ default: m.PriceRequestSheet }));
+const loadQuoteSheet = () => import("./QuoteListSheet").then((m) => ({ default: m.QuoteListSheet }));
+const PriceRequestSheet = lazy(loadPriceSheet);
+const QuoteListSheet = lazy(loadQuoteSheet);
 
 export function DistributorLayout({
   children,
@@ -22,10 +27,26 @@ export function DistributorLayout({
     announcement,
     specials,
     quoteItems,
+    quoteSheetOpen,
     setQuoteSheetOpen,
+    activePriceItem,
     toastMessage,
     hours,
   } = useDistributor();
+
+  // The sheets mount on first use (or once idle) and stay mounted, so drafts survive closing.
+  const [sheetsMounted, setSheetsMounted] = useState(false);
+  useEffect(() => {
+    if (activePriceItem || quoteSheetOpen) setSheetsMounted(true);
+  }, [activePriceItem, quoteSheetOpen]);
+  useEffect(
+    () =>
+      whenIdle(() => {
+        void loadPriceSheet();
+        void loadQuoteSheet();
+      }),
+    [],
+  );
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
@@ -34,8 +55,16 @@ export function DistributorLayout({
     setMobileMenuOpen(false);
   }, [location.pathname, location.search]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
+
   const navItems = [
-    { to: basePath, label: "Home", end: true },
     { to: `${basePath}/catalog`, label: "Catalog", end: false },
     { to: `${basePath}/contact`, label: "Who to contact", end: false },
     {
@@ -45,232 +74,188 @@ export function DistributorLayout({
       badge: specials.length > 0 ? specials.length : undefined,
     },
     { to: `${basePath}/locations`, label: "Locations", end: false },
-    { to: `${basePath}/account`, label: "Open account", end: false },
+    { to: `${basePath}/account`, label: "Open an account", end: false },
   ];
 
   const totalQuoteQty = quoteItems.reduce((sum, entry) => sum + entry.quantity, 0);
+  const showQuoteBar = quoteItems.length > 0 && !isAdminRoute;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[var(--dist-page)] text-[var(--dist-ink)]">
-      {/* Skip link for keyboard accessibility */}
+    <div className="flex min-h-[100dvh] flex-col">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[var(--dist-navy)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[3px] focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         Skip to content
       </a>
 
-      {/* Required concept ribbon on every page */}
       <ConceptRibbon businessName={site.businessName} />
 
-      {/* Optional live announcement from Admin Preview */}
       {announcement.trim() && !isAdminRoute ? (
-        <div
-          role="status"
-          className="border-b border-[var(--dist-primary)]/20 bg-[var(--dist-tint)] px-4 py-2 text-center text-xs font-medium text-[var(--dist-navy)] sm:text-sm"
-        >
-          <span className="inline-flex items-center justify-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--dist-primary)]" aria-hidden="true" />
-            <span>{announcement.trim()}</span>
-          </span>
+        <div role="status" className="bg-accent-ink px-4 py-2 text-center text-[13.5px] font-medium text-white">
+          {announcement.trim()}
         </div>
       ) : null}
 
-      {/* Sticky main header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--dist-border)] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link
-            to={basePath}
-            className="min-w-0 shrink-0 rounded-lg py-1 focus-visible:outline-offset-4"
-            aria-label={`${site.businessName} Home`}
-          >
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-sm">
+        <div className="wrap flex h-[var(--hdr)] items-center justify-between gap-4">
+          <Link to={basePath} className="flex min-w-0 shrink py-1" aria-label={`${site.businessName} home`}>
             <BrandWordmark site={site} />
           </Link>
 
-          {/* Desktop nav */}
-          <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap ${
-                    isActive
-                      ? "bg-[var(--dist-tint)] text-[var(--dist-navy)]"
-                      : "text-[var(--dist-muted)] hover:bg-[var(--dist-page)] hover:text-[var(--dist-navy)]"
+                  `relative inline-flex min-h-[44px] items-center gap-1.5 px-3 text-[15px] font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-1.5 after:h-[2px] after:bg-accent after:transition-transform after:duration-200 ${
+                    isActive ? "text-ink after:scale-x-100" : "text-ink-2 after:scale-x-0 hover:text-ink"
                   }`
                 }
               >
-                <span>{item.label}</span>
-                {item.badge !== undefined && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--dist-accent)] px-1.5 text-[11px] font-bold text-white tabular-nums">
-                    {item.badge}
-                  </span>
-                )}
+                {item.label}
+                {item.badge !== undefined ? (
+                  <span className="mono rounded-[2px] bg-accent-ink px-1.5 text-[11px] leading-[18px] text-white">{item.badge}</span>
+                ) : null}
               </NavLink>
             ))}
           </nav>
 
-          {/* Right actions */}
           <div className="flex shrink-0 items-center gap-1.5">
-            <a
-              href={site.primaryPhoneHref}
-              className="pressable hidden min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 py-2 text-xs font-semibold tabular-nums text-[var(--dist-navy)] hover:bg-[var(--dist-tint)] xl:inline-flex"
-            >
-              <Phone className="h-3.5 w-3.5 text-[var(--dist-primary)]" aria-hidden="true" />
-              <span>{site.primaryPhone}</span>
+            <a href={site.primaryPhoneHref} className="btn btn-sm btn-outline hidden xl:inline-flex">
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              <span className="mono text-[13.5px]">{site.primaryPhone}</span>
             </a>
-
             <button
               type="button"
               onClick={() => setQuoteSheetOpen(true)}
-              aria-label={`Open quote list (${pluralize(quoteItems.length, "item")})`}
-              className={`pressable relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-semibold ${
-                quoteItems.length > 0
-                  ? "border-[var(--dist-primary)] bg-[var(--dist-primary)] text-white hover:bg-[var(--dist-primary-hover)]"
-                  : "border-[var(--dist-border)] bg-white text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
-              }`}
+              className={`btn btn-sm min-w-[44px] px-3 ${quoteItems.length > 0 ? "btn-ink" : "btn-outline"}`}
             >
-              <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Quote</span>
-              {quoteItems.length > 0 && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-[var(--dist-primary)] tabular-nums">
-                  {quoteItems.length}
-                </span>
-              )}
+              <span>
+                Quote<span className="hidden sm:inline"> list</span>
+              </span>
+              <span
+                className={`mono min-w-5 rounded-[2px] px-1 text-center text-[12px] leading-5 ${
+                  quoteItems.length > 0 ? "bg-white text-ink" : "bg-ink/10 text-ink"
+                }`}
+              >
+                {quoteItems.length}
+                <span className="sr-only"> {quoteItems.length === 1 ? "item" : "items"}</span>
+              </span>
             </button>
-
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-menu"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-              className="pressable inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--dist-border)] bg-white text-[var(--dist-navy)] lg:hidden"
+              className="btn btn-sm btn-outline h-11 w-11 min-w-11 px-0 lg:hidden"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile menu dropdown */}
-        {mobileMenuOpen && (
+        {mobileMenuOpen ? (
           <nav
-            aria-label="Mobile navigation"
-            className="border-t border-[var(--dist-border)] bg-white px-4 py-3 shadow-lg lg:hidden"
+            id="mobile-menu"
+            aria-label="Menu"
+            className="max-h-[calc(100dvh-var(--hdr))] overflow-y-auto border-t border-line bg-paper pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:hidden"
           >
-            <div className="flex flex-col gap-1">
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    `pressable flex min-h-[44px] items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold ${
-                      isActive
-                        ? "bg-[var(--dist-tint)] text-[var(--dist-navy)]"
-                        : "text-[var(--dist-ink)] hover:bg-[var(--dist-page)]"
-                    }`
-                  }
-                >
-                  <span>{item.label}</span>
-                  {item.badge !== undefined && (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--dist-accent)] px-1.5 text-[11px] font-bold text-white tabular-nums">
-                      {item.badge}
-                    </span>
-                  )}
-                </NavLink>
+            <ul className="wrap">
+              {[{ to: basePath, label: "Home", end: true }, ...navItems].map((item) => (
+                <li key={item.to} className="border-b border-line">
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      `display flex min-h-[56px] items-center justify-between text-[1.7rem] ${isActive ? "text-accent-ink" : "text-ink"}`
+                    }
+                  >
+                    <span>{item.label}</span>
+                    {"badge" in item && item.badge !== undefined ? (
+                      <span className="mono rounded-[2px] bg-accent-ink px-1.5 text-[12px] leading-5 text-white">{item.badge}</span>
+                    ) : (
+                      <ArrowRight className="h-5 w-5 text-ink-2" aria-hidden="true" />
+                    )}
+                  </NavLink>
+                </li>
               ))}
-              <a
-                href={site.primaryPhoneHref}
-                className="pressable mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--dist-navy)] px-4 py-2.5 text-sm font-semibold tabular-nums text-white"
-              >
+            </ul>
+            <div className="wrap mt-5">
+              <a href={site.primaryPhoneHref} className="btn btn-brand w-full">
                 <Phone className="h-4 w-4" aria-hidden="true" />
-                <span>Call {site.primaryPhone}</span>
+                <span>
+                  Call <span className="mono">{site.primaryPhone}</span>
+                </span>
               </a>
             </div>
           </nav>
-        )}
+        ) : null}
       </header>
 
-      {/* Main page content */}
       <main id="main-content" className="flex-1">
         {children}
       </main>
 
-      {/* Floating mobile quote bar when items are in quote list */}
-      {quoteItems.length > 0 && !isAdminRoute && (
+      {showQuoteBar ? (
         <div
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--dist-border)] bg-white/95 px-4 pt-2.5 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 pt-2.5 backdrop-blur-sm sm:hidden"
           style={{ paddingBottom: "calc(0.625rem + env(safe-area-inset-bottom, 0px))" }}
         >
-          <button
-            type="button"
-            onClick={() => setQuoteSheetOpen(true)}
-            className="pressable flex min-h-[46px] w-full items-center justify-between rounded-xl bg-[var(--dist-navy)] px-4 py-2.5 text-sm font-semibold text-white"
-          >
-            <span className="inline-flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-              <span className="tabular-nums">
-                Quote list · {pluralize(quoteItems.length, "item")} ({totalQuoteQty} total)
-              </span>
+          <button type="button" onClick={() => setQuoteSheetOpen(true)} className="btn btn-ink w-full justify-between">
+            <span className="tabular-nums">
+              Quote list · {pluralize(quoteItems.length, "item")} · {totalQuoteQty} cs
             </span>
-            <span className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold">Review</span>
+            <span className="inline-flex items-center gap-1 text-[13px]">
+              Review <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
           </button>
         </div>
-      )}
+      ) : null}
 
-      {/* Non-layout-shifting toast notification (UI-07) */}
-      {toastMessage && (
+      {toastMessage ? (
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex justify-center sm:bottom-6"
+          className={`pointer-events-none fixed inset-x-4 z-50 flex justify-center sm:bottom-6 ${showQuoteBar ? "bottom-24" : "bottom-6"}`}
         >
-          <div className="rounded-full bg-[var(--dist-navy)] px-4 py-2.5 text-xs font-semibold text-white shadow-xl sm:text-sm">
-            {toastMessage}
-          </div>
+          <div className="mono rounded-[3px] bg-ink px-4 py-2.5 text-[13px] text-white shadow-xl">{toastMessage}</div>
         </div>
-      )}
+      ) : null}
 
-      {/* Footer (note: Admin preview is deliberately unlinked) */}
-      <footer
-        className={`border-t border-[var(--dist-border)] bg-white ${
-          quoteItems.length > 0 && !isAdminRoute ? "pb-24 sm:pb-10" : "pb-10"
-        } pt-10`}
-      >
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+      <footer className={`on-dark bg-ink text-white ${showQuoteBar ? "pb-28 sm:pb-12" : "pb-12"} pt-14`}>
+        <div className="wrap">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
             <div className="md:col-span-5">
-              <BrandWordmark site={site} />
-              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--dist-muted)]">
+              <BrandWordmark site={site} onDark />
+              <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/75">
                 {site.facts.deliveryNote}. {site.facts.walkInNote}.
               </p>
-              <p className="mt-3 text-sm font-medium text-[var(--dist-ink)]">
-                {site.primaryAddress}
-              </p>
-              <p className="mt-1 text-sm tabular-nums text-[var(--dist-muted)]">
-                <a href={site.primaryPhoneHref} className="hover:text-[var(--dist-primary)] hover:underline">
-                  {site.primaryPhone}
-                </a>{" "}
-                ·{" "}
-                <a
-                  href={`mailto:${site.primaryEmail}`}
-                  className="[overflow-wrap:anywhere] hover:text-[var(--dist-primary)] hover:underline"
-                >
-                  {site.primaryEmail}
-                </a>
-              </p>
+              <address className="mt-5 not-italic">
+                <p className="text-[15px] text-white">{site.primaryAddress}</p>
+                <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                  <a href={site.primaryPhoneHref} className="mono inline-flex min-h-[44px] items-center text-[14.5px] text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
+                    {site.primaryPhone}
+                  </a>
+                  <a
+                    href={`mailto:${site.primaryEmail}`}
+                    className="mono inline-flex min-h-[44px] items-center text-[14.5px] text-white underline decoration-white/40 underline-offset-4 [overflow-wrap:anywhere] hover:decoration-white"
+                  >
+                    {site.primaryEmail}
+                  </a>
+                </p>
+              </address>
             </div>
 
             <div className="md:col-span-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--dist-navy)]">
-                Quick links
-              </h2>
-              <ul className="mt-3 space-y-2 text-sm text-[var(--dist-muted)]">
-                {navItems.map((item) => (
+              <h2 className="eyebrow text-white/60">Pages</h2>
+              <ul className="mt-3">
+                {[{ to: basePath, label: "Home" }, ...navItems].map((item) => (
                   <li key={item.to}>
-                    <Link to={item.to} className="hover:text-[var(--dist-primary)] hover:underline">
+                    <Link to={item.to} className="inline-flex min-h-[44px] items-center text-[15px] text-white/85 hover:text-white">
                       {item.label}
                     </Link>
                   </li>
@@ -279,33 +264,29 @@ export function DistributorLayout({
             </div>
 
             <div className="md:col-span-4">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--dist-navy)]">
-                Operating hours ({site.timezoneLabel})
-              </h2>
-              <dl className="mt-3 space-y-1.5 text-sm">
-                {hours.map((row) => (
-                  <div key={row.days} className="flex justify-between gap-4">
-                    <dt className="text-[var(--dist-muted)]">{row.days}</dt>
-                    <dd className="font-medium tabular-nums text-[var(--dist-ink)]">{row.hours}</dd>
-                  </div>
-                ))}
-              </dl>
+              <h2 className="eyebrow text-white/60">Hours · {site.timezoneLabel}</h2>
+              <div className="mt-3">
+                <HoursTable hours={hours} onDark />
+              </div>
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col gap-2 border-t border-[var(--dist-border)] pt-6 text-xs text-[var(--dist-muted)] sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-12 flex flex-col gap-2 border-t border-white/15 pt-6 font-mono text-[12px] tracking-[0.02em] text-white/60 sm:flex-row sm:items-center sm:justify-between">
             <p>
-              Concept by Shimizu Technology, not the official {site.businessName} site. Built solely from
-              publicly published information.
+              Concept by Shimizu Technology, not the official {site.businessName} site. Built from their public
+              website.
             </p>
-            <p>All forms are demo only. Nothing is sent.</p>
+            <p>Forms are demo only. Nothing is sent.</p>
           </div>
         </div>
       </footer>
 
-      {/* Shared interactive sheets */}
-      <PriceRequestSheet />
-      <QuoteListSheet />
+      {sheetsMounted ? (
+        <Suspense fallback={null}>
+          <PriceRequestSheet />
+          <QuoteListSheet />
+        </Suspense>
+      ) : null}
       <BreakUiToggle />
     </div>
   );

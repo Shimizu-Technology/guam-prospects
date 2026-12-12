@@ -2,6 +2,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { metaPathFor, summarizeCatalog } from "./catalog-meta.mjs";
 
 const ROOT = process.cwd();
 
@@ -150,6 +151,34 @@ if (
   !fs.readFileSync(indexPath, "utf8").includes('name="robots" content="noindex, nofollow"')
 ) {
   errors.push('Missing <meta name="robots" content="noindex, nofollow" /> in index.html');
+}
+
+// 6. Catalog summaries shown on pages must match the catalog they summarize
+const sitesDir = path.join(ROOT, "src/sites");
+for (const slug of fs.existsSync(sitesDir) ? fs.readdirSync(sitesDir) : []) {
+  const catalogPath = path.join(sitesDir, slug, "catalog.json");
+  if (!fs.existsSync(catalogPath)) continue;
+  const expected = JSON.stringify(summarizeCatalog(JSON.parse(fs.readFileSync(catalogPath, "utf8"))));
+  const metaPath = metaPathFor(slug);
+  const actual = fs.existsSync(metaPath) ? JSON.stringify(JSON.parse(fs.readFileSync(metaPath, "utf8"))) : "";
+  if (actual !== expected) {
+    errors.push(`src/sites/${slug}/catalog-meta.json is stale; run: node scripts/catalog-meta.mjs ${slug}`);
+  }
+
+  // Brand logos link to a catalog search; each search must find that brand's lines.
+  const sitePath = path.join(sitesDir, slug, "site.json");
+  if (!fs.existsSync(sitePath)) continue;
+  const site = JSON.parse(fs.readFileSync(sitePath, "utf8"));
+  const items = JSON.parse(fs.readFileSync(catalogPath, "utf8")).items;
+  for (const brand of site.brandWall ?? []) {
+    if (!brand.query) continue;
+    const tokens = brand.query.toLowerCase().split(/\s+/).filter(Boolean);
+    const hits = items.filter((item) => {
+      const hay = `${item.itemNumber} ${item.description} ${item.brand} ${item.packSize} ${item.category}`.toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    }).length;
+    if (hits === 0) errors.push(`src/sites/${slug}/site.json brandWall "${brand.name}" query "${brand.query}" finds no catalog lines`);
+  }
 }
 
 if (errors.length > 0) {

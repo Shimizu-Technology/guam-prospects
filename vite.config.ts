@@ -3,10 +3,25 @@ import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import type { OutputBundle } from "rollup";
 
 const PRIVATE_ASSETS_DIR = path.resolve(__dirname, "assets-private");
 const VIRTUAL_ID = "virtual:private-assets";
 const RESOLVED_VIRTUAL_ID = "\0" + VIRTUAL_ID;
+
+function readPrivateImages(): Record<string, unknown> {
+  const images: Record<string, unknown> = {};
+  for (const slug of Object.keys(scanPrivateAssets())) {
+    const manifestPath = path.join(PRIVATE_ASSETS_DIR, slug, "images.json");
+    if (!fs.existsSync(manifestPath)) continue;
+    try {
+      images[slug] = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    } catch {
+      // A broken manifest means "no images": the concept falls back to texture blocks.
+    }
+  }
+  return images;
+}
 
 function scanPrivateAssets(): Record<string, string[]> {
   const manifest: Record<string, string[]> = {};
@@ -30,7 +45,9 @@ function scanPrivateAssets(): Record<string, string[]> {
  * Optional deploy-time private assets loader.
  * Copies git-ignored `assets-private/<slug>/*` into `dist/assets-private/<slug>/`
  * when present, and exposes a manifest via `virtual:private-assets` so concepts
- * build cleanly with or without private logos/photos.
+ * build cleanly with or without private logos/photos. `images.json` (written by
+ * `scripts/fetch-assets-<slug>.mjs`) is exposed as `privateImages` so pages can
+ * build responsive <picture> sources.
  */
 function privateAssetsPlugin(): Plugin {
   return {
@@ -42,7 +59,10 @@ function privateAssetsPlugin(): Plugin {
     load(id) {
       if (id === RESOLVED_VIRTUAL_ID) {
         const manifest = scanPrivateAssets();
-        return `export const privateAssets = ${JSON.stringify(manifest)};`;
+        return [
+          `export const privateAssets = ${JSON.stringify(manifest)};`,
+          `export const privateImages = ${JSON.stringify(readPrivateImages())};`,
+        ].join("\n");
       }
       return null;
     },
@@ -60,6 +80,7 @@ function privateAssetsPlugin(): Plugin {
           ".jpg": "image/jpeg",
           ".jpeg": "image/jpeg",
           ".webp": "image/webp",
+          ".avif": "image/avif",
           ".svg": "image/svg+xml",
         };
         res.setHeader("Content-Type", mime[ext] ?? "application/octet-stream");
@@ -74,6 +95,7 @@ function privateAssetsPlugin(): Plugin {
         const destDir = path.join(outDir, "assets-private", slug);
         fs.mkdirSync(destDir, { recursive: true });
         for (const file of files) {
+          if (file === "images.json") continue;
           fs.copyFileSync(path.join(PRIVATE_ASSETS_DIR, slug, file), path.join(destDir, file));
         }
       }
@@ -81,8 +103,76 @@ function privateAssetsPlugin(): Plugin {
   };
 }
 
+interface SitePreload {
+  js: string[];
+  css: string[];
+  hero?: { srcset: string; type: string };
+}
+
+/**
+ * Each concept is a lazy route, so without help the browser only discovers its code,
+ * styles and hero photo after the main bundle runs. This emits a tiny inline script
+ * that, for the concept in the URL, preloads those in parallel with the main bundle.
+ * The hero photo comes from the site's own `imagery.hero` and private image manifest.
+ */
+function sitePreloadPlugin(): Plugin {
+  function collect(bundle: OutputBundle, base: string): Record<string, SitePreload> {
+    const sites: Record<string, SitePreload> = {};
+    const images = readPrivateImages() as Record<string, Record<string, { widths: number[]; formats: string[] }>>;
+    for (const chunk of Object.values(bundle)) {
+      if (chunk.type !== "chunk" || !chunk.isDynamicEntry) continue;
+      // The site entry can share its chunk with modules its lazy pages import, so match on
+      // the chunk's modules rather than its facade.
+      const siteEntry = chunk.moduleIds.find((id) => /src[\\/]sites[\\/][^\\/]+[\\/]index\.tsx$/.test(id));
+      const match = siteEntry ? /src[\\/]sites[\\/]([^\\/]+)[\\/]index\.tsx$/.exec(siteEntry) : null;
+      if (!match) continue;
+      const slug = match[1];
+      const css = [...(chunk.viteMetadata?.importedCss ?? [])].map((f) => base + f);
+      const entry: SitePreload = { js: [base + chunk.fileName, ...chunk.imports.map((f) => base + f)], css };
+
+      const sitePath = path.resolve(__dirname, "src/sites", slug, "site.json");
+      const heroName: string | undefined = fs.existsSync(sitePath)
+        ? JSON.parse(fs.readFileSync(sitePath, "utf8"))?.imagery?.hero?.image
+        : undefined;
+      const record = heroName ? images[slug]?.[heroName] : undefined;
+      if (heroName && record && record.widths.length > 0) {
+        const fmt = record.formats.includes("avif") ? "avif" : record.formats[0];
+        entry.hero = {
+          type: `image/${fmt}`,
+          srcset: record.widths
+            .map((w) => `/assets-private/${encodeURIComponent(slug)}/${encodeURIComponent(`${heroName}-${w}.${fmt}`)} ${w}w`)
+            .join(", "),
+        };
+      }
+      sites[slug] = entry;
+    }
+    return sites;
+  }
+
+  return {
+    name: "site-preload-plugin",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        if (!ctx.bundle) return html;
+        const sites = collect(ctx.bundle, "/");
+        if (Object.keys(sites).length === 0) return html;
+        const script =
+          `(function(){var s=${JSON.stringify(sites).replace(/</g, "\\u003c")},p=location.pathname,h=document.head;` +
+          `while(p.length>1&&p.charAt(p.length-1)==="/")p=p.slice(0,-1);` +
+          `function l(r,u,x){var e=document.createElement("link");e.rel=r;if(u)e.href=u;if(x)for(var k in x)e[k]=x[k];h.appendChild(e)}` +
+          `for(var k in s){var b="/"+k;if(p!==b&&p.indexOf(b+"/")!==0)continue;var d=s[k];` +
+          `if(d.hero&&p===b)l("preload","",{as:"image",type:d.hero.type,imageSrcset:d.hero.srcset,imageSizes:"100vw",fetchPriority:"high"});` +
+          `d.css.forEach(function(u){l("stylesheet",u)});d.js.forEach(function(u){l("modulepreload",u)})}})();`;
+        return [{ tag: "script", children: script, injectTo: "head" }];
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), privateAssetsPlugin()],
+  plugins: [react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin()],
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 650,

@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { CheckCircle2, Mail, Minus, Plus, Trash2, X } from "lucide-react";
 import { useDistributor } from "../context";
 import { formatPackSummary, pluralize, toMailtoHref } from "../utils";
+import { LabelRow } from "./CaseLabel";
 
 export function QuoteListSheet() {
   const {
@@ -70,7 +71,7 @@ export function QuoteListSheet() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center sheet-backdrop bg-[rgba(12,10,32,0.55)] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={headingId}
@@ -79,23 +80,21 @@ export function QuoteListSheet() {
       }}
     >
       <div
-        className="sheet-panel flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-xl sm:rounded-2xl"
+        className="sheet-panel grain flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[10px] bg-paper shadow-2xl sm:max-w-xl sm:rounded-[4px]"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--dist-border)] px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 id={headingId} className="text-lg font-bold text-[var(--dist-navy)]">
-              Quote request list
+            <p className="eyebrow text-accent-ink">Send as one request</p>
+            <h2 id={headingId} className="display mt-1.5 text-[1.9rem] leading-none text-ink">
+              Quote list · <span className="mono text-[1.3rem] align-middle">{quoteItems.length}</span>
             </h2>
-            <p className="text-xs text-[var(--dist-muted)] tabular-nums">
-              {pluralize(quoteItems.length, "item")} selected · Send as one request
-            </p>
           </div>
           <button
             type="button"
             onClick={() => setQuoteSheetOpen(false)}
             aria-label="Close quote list"
-            className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--dist-muted)] hover:bg-[var(--dist-tint)] hover:text-[var(--dist-navy)]"
+            className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-paper-2 hover:text-ink"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -103,24 +102,20 @@ export function QuoteListSheet() {
 
         <div className="flex-1 overflow-y-auto px-5 py-4" style={{ overscrollBehavior: "contain" }}>
           {submittedSnapshot ? (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold text-emerald-950">
-                    Demo quote list ready ({pluralize(submittedSnapshot.count, "item")})
-                  </h3>
-                  <p className="mt-1 text-xs font-semibold text-emerald-900">
-                    Demo only. Nothing is sent.
-                  </p>
-                  <p className="mt-2 text-sm text-emerald-900/90">
-                    Bundled request prepared for <strong>{submittedSnapshot.deskName}</strong> (
-                    {submittedSnapshot.deskEmail}).
-                  </p>
-                </div>
-              </div>
+            <div className="case-label p-4">
+              <p className="eyebrow flex items-center gap-2 text-accent-ink">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Demo only. Nothing is sent.
+              </p>
+              <h3 className="display display-sm mt-2 text-ink">
+                Quote list ready · {pluralize(submittedSnapshot.count, "item")}
+              </h3>
+              <p className="mt-2 text-[14.5px] text-ink-2">
+                Bundled request prepared for <strong className="text-ink">{submittedSnapshot.deskName}</strong> (
+                {submittedSnapshot.deskEmail}).
+              </p>
 
-              <pre className="mt-3 max-h-44 overflow-auto rounded-xl border border-emerald-200 bg-white p-3 text-xs leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
+              <pre className="mt-3 max-h-44 overflow-auto whitespace-pre-wrap break-words border-y border-line py-3 font-mono text-[12px] leading-relaxed text-ink-2">
                 {submittedSnapshot.body}
               </pre>
 
@@ -131,7 +126,7 @@ export function QuoteListSheet() {
                     `Wholesale Quote List (${pluralize(submittedSnapshot.count, "item")}) — ${businessName}`,
                     submittedSnapshot.body,
                   )}
-                  className="pressable inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--dist-navy)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--dist-primary)]"
+                  className="btn btn-ink flex-1"
                 >
                   <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Open in email app</span>
@@ -143,7 +138,7 @@ export function QuoteListSheet() {
                     setSubmittedSnapshot(null);
                     setQuoteSheetOpen(false);
                   }}
-                  className="pressable inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--dist-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--dist-navy)]"
+                  className="btn btn-outline"
                 >
                   Clear list &amp; close
                 </button>
@@ -151,62 +146,44 @@ export function QuoteListSheet() {
             </div>
           ) : quoteItems.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-sm font-semibold text-[var(--dist-navy)]">Your quote list is empty.</p>
-              <p className="mt-1 text-sm text-[var(--dist-muted)]">
+              <p className="text-sm font-semibold text-ink">Your quote list is empty.</p>
+              <p className="mt-1 text-sm text-ink-2">
                 Add items from the catalog to ask for case pricing on multiple products at once.
               </p>
             </div>
           ) : (
             <div className="space-y-4">
-              <ul className="divide-y divide-[var(--dist-border)] rounded-2xl border border-[var(--dist-border)] bg-[var(--dist-page)]">
+              <ul className="divide-y divide-line border-y-[1.5px] border-ink">
                 {quoteItems.map((entry) => (
-                  <li key={entry.item.id} className="flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono-tabular text-xs font-semibold text-[var(--dist-primary)]">
-                          #{entry.item.itemNumber}
-                        </span>
-                        {entry.item.brand ? (
-                          <span className="text-xs font-medium text-[var(--dist-muted)]">
-                            · {entry.item.brand}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-0.5 break-words text-sm font-semibold text-[var(--dist-ink)]">
-                        {entry.item.description}
-                      </p>
-                      <p className="font-mono-tabular text-xs text-[var(--dist-muted)]">
-                        {formatPackSummary(entry.item.packSize, entry.item.uom)}
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+                  <li key={entry.item.id} className="pb-3">
+                    <LabelRow item={entry.item} />
+                    <div className="flex items-center justify-between gap-2 pl-4">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => updateQuoteItem(entry.item.id, Math.max(1, entry.quantity - 1))}
                           aria-label={`Decrease quantity for ${entry.item.description}`}
-                          className="pressable flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--dist-border)] bg-white text-[var(--dist-navy)]"
+                          className="btn btn-sm btn-outline w-11 min-w-11 px-0"
                         >
-                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Minus className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        <span className="w-8 text-center text-sm font-bold tabular-nums text-[var(--dist-ink)]">
-                          {entry.quantity}
+                        <span className="mono w-12 text-center text-[15px] text-ink" aria-live="polite">
+                          {entry.quantity} <span className="text-[11px] text-ink-2">{entry.item.uom.trim() || "CS"}</span>
                         </span>
                         <button
                           type="button"
                           onClick={() => updateQuoteItem(entry.item.id, entry.quantity + 1)}
                           aria-label={`Increase quantity for ${entry.item.description}`}
-                          className="pressable flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--dist-border)] bg-white text-[var(--dist-navy)]"
+                          className="btn btn-sm btn-outline w-11 min-w-11 px-0"
                         >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Plus className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                       <button
                         type="button"
                         onClick={() => removeFromQuote(entry.item.id)}
                         aria-label={`Remove ${entry.item.description} from quote list`}
-                        className="pressable flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-red-50 hover:text-red-700"
+                        className="pressable flex h-11 w-11 items-center justify-center rounded-[3px] text-ink-2 hover:text-accent-ink"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -215,24 +192,24 @@ export function QuoteListSheet() {
                 ))}
               </ul>
 
-              <form onSubmit={handleSubmit} className="space-y-3 border-t border-[var(--dist-border)] pt-4">
+              <form onSubmit={handleSubmit} className="space-y-3 border-t border-line pt-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="ql-business" className="block text-xs font-semibold text-[var(--dist-ink)]">
+                    <label htmlFor="ql-business" className="field-label">
                       Business / kitchen name
                     </label>
                     <input
                       id="ql-business"
                       type="text"
                       required
-                      placeholder="e.g., Tumon Bay Kitchen"
+                      placeholder={site.copy.placeholders.businessName}
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
-                      className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-white px-3 text-base"
+                      className="field"
                     />
                   </div>
                   <div>
-                    <label htmlFor="ql-contact" className="block text-xs font-semibold text-[var(--dist-ink)]">
+                    <label htmlFor="ql-contact" className="field-label">
                       Your name
                     </label>
                     <input
@@ -242,28 +219,28 @@ export function QuoteListSheet() {
                       placeholder="Chef / Buyer name"
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
-                      className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-white px-3 text-base"
+                      className="field"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="ql-reply" className="block text-xs font-semibold text-[var(--dist-ink)]">
+                  <label htmlFor="ql-reply" className="field-label">
                     Email or phone for the price reply
                   </label>
                   <input
                     id="ql-reply"
                     type="text"
                     required
-                    placeholder="(671) 555-0100 or orders@..."
+                    placeholder={site.copy.placeholders.contact}
                     value={contactReply}
                     onChange={(e) => setContactReply(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-white px-3 text-base"
+                    className="field"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="ql-notes" className="block text-xs font-semibold text-[var(--dist-ink)]">
+                  <label htmlFor="ql-notes" className="field-label">
                     Delivery or timing notes (optional)
                   </label>
                   <input
@@ -272,23 +249,23 @@ export function QuoteListSheet() {
                     placeholder="Needed for Tuesday delivery / walk-in pickup"
                     value={deliveryNotes}
                     onChange={(e) => setDeliveryNotes(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-white px-3 text-base"
+                    className="field"
                   />
                 </div>
 
                 <div className="flex flex-col gap-2 pt-1">
                   <button
                     type="submit"
-                    className="pressable inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-[var(--dist-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--dist-primary-hover)]"
+                    className="btn btn-accent w-full"
                   >
                     Send quote request for {pluralize(quoteItems.length, "item")} (Demo)
                   </button>
-                  <div className="flex items-center justify-between gap-2 text-xs text-[var(--dist-muted)]">
+                  <div className="flex items-center justify-between gap-2 text-xs text-ink-2">
                     <span className="font-medium">Demo only. Nothing is sent.</span>
                     <button
                       type="button"
                       onClick={clearQuote}
-                      className="min-h-[36px] px-2 font-medium text-red-700 hover:underline"
+                      className="min-h-[44px] px-2 font-medium text-accent-ink hover:underline"
                     >
                       Clear list
                     </button>

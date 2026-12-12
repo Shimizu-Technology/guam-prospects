@@ -4,6 +4,8 @@ import type {
   BreakUiMode,
   CatalogData,
   CatalogItem,
+  CatalogMeta,
+  CatalogZone,
   ContactDesk,
   DistributorSiteConfig,
   HoursRow,
@@ -15,8 +17,13 @@ export interface DistributorContextValue {
   site: DistributorSiteConfig;
   basePath: string;
   catalog: CatalogData | null;
-  catalogStatus: "loading" | "ready" | "error";
+  /** "idle" until a page asks for the catalog (keeps the full list off the home page's first load). */
+  catalogStatus: "idle" | "loading" | "ready" | "error";
   catalogItems: CatalogItem[];
+  /** Counts summarized at build time, available before the catalog loads. */
+  catalogMeta: CatalogMeta;
+  requestCatalog: () => void;
+  zoneFor: (category: string) => CatalogZone | undefined;
   desks: ContactDesk[];
   hours: HoursRow[];
   announcement: string;

@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import https from "node:https";
 import path from "node:path";
+import { writeCatalogMeta } from "./catalog-meta.mjs";
 
 const TARGET_HOST = "www.luenfungent.com";
 const TARGET_URL = `https://${TARGET_HOST}/products/`;
@@ -185,6 +186,7 @@ async function main() {
   fs.writeFileSync(OUT_PATH, JSON.stringify(payload, null, 2) + "\n", "utf8");
 
   console.log(`Wrote ${items.length} items to ${path.relative(process.cwd(), OUT_PATH)}`);
+  writeCatalogMeta("luen-fung");
   console.log("Categories:", categoryCounts);
 }
 

@@ -8,7 +8,7 @@ export function ScrollRow({
   children,
   label,
   activeKey,
-  fadeBg = "var(--dist-page)",
+  fadeBg = "var(--d-paper)",
   className = "",
 }: {
   children: ReactNode;

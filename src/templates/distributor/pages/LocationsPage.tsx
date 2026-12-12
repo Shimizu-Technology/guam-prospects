@@ -1,116 +1,105 @@
-import { Clock, ExternalLink, Mail, MapPin, Phone, Ship, Truck } from "lucide-react";
+import { ArrowUpRight, Mail, Phone } from "lucide-react";
+import { HoursTable } from "../components/HoursTable";
+import { Photo } from "../components/Photo";
 import { useDistributor } from "../context";
 import { toGoogleMapsUrl, toMailtoHref, toTelHref } from "../utils";
 
 export function LocationsPage() {
   const { site, hours } = useDistributor();
+  const photo = site.imagery.office ?? site.imagery.delivery;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="max-w-2xl">
-        <p className="text-xs font-bold uppercase tracking-wider text-[var(--dist-primary)]">
-          Locations &amp; Hours
-        </p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[var(--dist-navy)] sm:text-3xl">
-          Three facilities serving Guam and Saipan.
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--dist-muted)] sm:text-base">
-          {site.facts.staffSummary}. {site.facts.deliveryNote}, and walk-in customers are welcome at
-          the Tamuning main office.
-        </p>
-      </div>
-
-      {/* 3 Locations */}
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {site.locations.map((loc) => (
-          <article
-            key={loc.id}
-            className="flex flex-col justify-between rounded-2xl border border-[var(--dist-border)] bg-white p-5 shadow-xs"
-          >
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--dist-tint)] px-3 py-1 text-xs font-semibold text-[var(--dist-navy)]">
-                <MapPin className="h-3.5 w-3.5 text-[var(--dist-primary)]" aria-hidden="true" />
-                {loc.island}
-              </span>
-              <h2 className="mt-3 text-lg font-bold text-[var(--dist-navy)]">{loc.name}</h2>
-              <p className="mt-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--dist-primary)]">
-                {loc.role}
-              </p>
-              <p className="mt-3 text-sm font-medium text-[var(--dist-ink)]">{loc.address}</p>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--dist-muted)]">{loc.notes}</p>
-            </div>
-
-            <div className="mt-5 flex flex-col gap-2 border-t border-[var(--dist-border)] pt-4">
-              <a
-                href={toGoogleMapsUrl(loc.mapQuery)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pressable inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--dist-navy)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--dist-primary)]"
-              >
-                <span>Open in Google Maps</span>
-                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+    <div className="pb-[var(--space)]">
+      {/* Their building on the right (on top on phones), the title on a navy ground, never over the photo */}
+      <header className="on-dark relative isolate overflow-hidden bg-brand-deep text-white">
+        <div className="grain pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" />
+        <div className="relative aspect-[16/9] max-h-[52svh] w-full lg:absolute lg:inset-y-0 lg:left-[43%] lg:right-0 lg:aspect-auto lg:max-h-none lg:w-auto">
+          <Photo photo={photo} priority sizes="(min-width: 1024px) 56vw, 100vw" className="absolute inset-0 block h-full w-full" />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 lg:hidden"
+            style={{ background: "linear-gradient(180deg, rgba(21,18,74,0) 55%, var(--d-brand-deep) 100%)" }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 hidden lg:block"
+            style={{ background: "linear-gradient(90deg, var(--d-brand-deep) 0%, rgba(21,18,74,0) 12%)" }}
+          />
+        </div>
+        <div className="wrap relative pb-10 pt-4 lg:flex lg:min-h-[460px] lg:flex-col lg:justify-center lg:py-14">
+          <div className="lg:max-w-[40%]">
+            <p className="eyebrow text-white/85">Locations and hours</p>
+            <h1 className="display display-xl mt-4 lg:text-[4.6rem]">
+              {site.locations.length} locations. <span className="text-accent">{site.shortRegion ?? site.regionServed}.</span>
+            </h1>
+            <p className="lede mt-5 max-w-md text-white/85">
+              {site.facts.staffSummary}. {site.facts.deliveryNote}.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <a href={site.primaryPhoneHref} className="btn btn-light">
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                <span className="mono">{site.primaryPhone}</span>
               </a>
+              <span className="font-mono text-[12px] tracking-[0.04em] text-white/70">Main office line</span>
+            </div>
+          </div>
+        </div>
+      </header>
 
-              {loc.phone && (
+      <div className="wrap">
+        <ul className="mt-12 grid grid-cols-1 border-t-[1.5px] border-ink lg:grid-cols-3">
+          {site.locations.map((loc, idx) => (
+            <li key={loc.id} className={`flex flex-col border-b border-line py-8 lg:border-b-0 lg:pr-8 ${idx > 0 ? "lg:border-l lg:pl-8" : ""}`}>
+              <p className="eyebrow text-accent-ink">{loc.island}</p>
+              <h2 className="display display-sm mt-3 text-ink">{loc.name}</h2>
+              <p className="mono mt-2 text-[13px] uppercase tracking-[0.06em] text-ink-2">{loc.role}</p>
+              <p className="mt-4 text-[15.5px] font-medium text-ink">{loc.address}</p>
+              {loc.phone ? (
                 <a
                   href={toTelHref(loc.phone)}
-                  className="pressable inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-4 py-2.5 text-sm font-semibold tabular-nums text-[var(--dist-ink)] hover:bg-[var(--dist-tint)]"
+                  className="mono inline-flex min-h-[44px] items-center gap-2 self-start text-[14px] text-brand underline decoration-brand/40 underline-offset-4"
                 >
-                  <Phone className="h-4 w-4 shrink-0 text-[var(--dist-primary)]" aria-hidden="true" />
-                  <span>{loc.phone}</span>
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                  {loc.phone}
                 </a>
-              )}
-
-              {loc.email && (
-                <a
-                  href={toMailtoHref(loc.email)}
-                  className="pressable inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-4 py-2.5 text-sm font-medium text-[var(--dist-ink)] hover:bg-[var(--dist-tint)]"
-                >
-                  <Mail className="h-4 w-4 shrink-0 text-[var(--dist-primary)]" aria-hidden="true" />
-                  <span className="[overflow-wrap:anywhere]">{loc.email}</span>
+              ) : null}
+              <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{loc.notes}</p>
+              <div className="mt-auto flex flex-col gap-2 pt-6">
+                <a href={toGoogleMapsUrl(loc.mapQuery)} target="_blank" rel="noopener noreferrer" className="btn btn-ink">
+                  Open in Google Maps <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </a>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
-
-      {/* Hours & Supply Chain Details */}
-      <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="rounded-2xl border border-[var(--dist-border)] bg-white p-5 lg:col-span-6">
-          <div className="flex items-center gap-2 text-[var(--dist-navy)]">
-            <Clock className="h-5 w-5 text-[var(--dist-primary)]" aria-hidden="true" />
-            <h2 className="text-base font-bold">Operating hours ({site.timezoneLabel})</h2>
-          </div>
-          <dl className="mt-4 divide-y divide-[var(--dist-border)] text-sm">
-            {hours.map((row) => (
-              <div key={row.days} className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="font-medium text-[var(--dist-muted)]">{row.days}</dt>
-                <dd className="font-semibold tabular-nums text-[var(--dist-ink)]">{row.hours}</dd>
+                {loc.email ? (
+                  <a href={toMailtoHref(loc.email)} className="btn btn-outline min-w-0 justify-start whitespace-normal">
+                    <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="mono min-w-0 text-[14px] [overflow-wrap:anywhere]">{loc.email}</span>
+                  </a>
+                ) : null}
               </div>
-            ))}
-          </dl>
-        </div>
+            </li>
+          ))}
+        </ul>
 
-        <div className="rounded-2xl border border-[var(--dist-border)] bg-white p-5 lg:col-span-6">
-          <div className="flex items-center gap-2 text-[var(--dist-navy)]">
-            <Ship className="h-5 w-5 text-[var(--dist-primary)]" aria-hidden="true" />
-            <h2 className="text-base font-bold">Delivery &amp; sourcing</h2>
-          </div>
-          <ul className="mt-4 space-y-3 text-sm leading-relaxed text-[var(--dist-muted)]">
-            <li className="flex items-start gap-2.5">
-              <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dist-primary)]" aria-hidden="true" />
-              <span>{site.facts.deliveryNote}.</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dist-primary)]" aria-hidden="true" />
-              <span>{site.facts.walkInNote}.</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <Ship className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dist-primary)]" aria-hidden="true" />
-              <span>{site.facts.sourcingNote}</span>
-            </li>
-          </ul>
+        <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
+          <section className="lg:col-span-6" aria-labelledby="loc-hours">
+            <h2 id="loc-hours" className="eyebrow text-accent-ink">
+              Hours · {site.timezoneLabel}
+            </h2>
+            <div className="mt-4">
+              <HoursTable hours={hours} />
+            </div>
+          </section>
+          <section className="lg:col-span-6" aria-labelledby="loc-supply">
+            <h2 id="loc-supply" className="eyebrow text-accent-ink">
+              Delivery and sourcing
+            </h2>
+            <ul className="mt-4 border-t border-line-strong">
+              {[site.facts.deliveryNote, site.facts.walkInNote, site.facts.sourcingNote].map((line) => (
+                <li key={line} className="border-b border-line py-3 text-[15.5px] leading-relaxed text-ink">
+                  {line.endsWith(".") ? line : `${line}.`}
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </div>
     </div>

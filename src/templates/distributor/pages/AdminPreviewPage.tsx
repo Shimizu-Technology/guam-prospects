@@ -1,30 +1,28 @@
-import { useMemo, useState, type FormEvent } from "react";
-import {
-  Check,
-  Clock,
-  ExternalLink,
-  MessageCircle,
-  Plus,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Trash2,
-  Users,
-  X,
-} from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowRight, Check, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import { Link } from "react-router";
+import { LabelRow } from "../components/CaseLabel";
 import { ScrollRow } from "../components/ScrollRow";
 import { useDistributor } from "../context";
-import type { ContactDesk, HoursRow, MonthlySpecial, MonthlySpecialItem } from "../types";
-import { formatDisplayDate, formatPackSummary, matchesCatalogQuery, pluralize } from "../utils";
+import type { CatalogItem, ContactDesk, HoursRow, MonthlySpecial, MonthlySpecialItem } from "../types";
+import { formatDisplayDate, matchesCatalogQuery, pluralize } from "../utils";
 
 type AdminTab = "specials" | "desks" | "hours";
+
+const PICKER_LIMIT = 12;
+
+/** A ruled kraft panel: the admin's one surface, so it reads like the rest of the site. */
+function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <section className={`grain border-t-[1.5px] border-ink bg-paper-2 px-4 py-6 sm:px-6 sm:py-7 ${className}`}>{children}</section>;
+}
 
 export function AdminPreviewPage() {
   const {
     site,
     basePath,
     catalogItems,
+    catalogStatus,
+    requestCatalog,
     desks,
     hours,
     announcement,
@@ -37,7 +35,11 @@ export function AdminPreviewPage() {
 
   const [tab, setTab] = useState<AdminTab>("specials");
 
-  // --- Monthly Specials composer state ---
+  useEffect(() => {
+    requestCatalog();
+  }, [requestCatalog]);
+
+  // --- Specials composer ---
   const [specialTitle, setSpecialTitle] = useState("");
   const [validUntil, setValidUntil] = useState("");
   const [specialSummary, setSpecialSummary] = useState("");
@@ -46,31 +48,20 @@ export function AdminPreviewPage() {
 
   const pickerResults = useMemo(() => {
     const q = pickerQuery.trim();
-    const list = [];
+    const list: CatalogItem[] = [];
     for (const item of catalogItems) {
       if (q && !matchesCatalogQuery(item, q)) continue;
       list.push(item);
-      if (list.length >= 12) break;
+      if (list.length >= PICKER_LIMIT) break;
     }
     return list;
   }, [catalogItems, pickerQuery]);
 
-  function togglePickedItem(item: (typeof catalogItems)[number]) {
+  function togglePickedItem(item: CatalogItem) {
     setPickedItems((prev) => {
-      const exists = prev.some((p) => p.id === item.id);
-      if (exists) return prev.filter((p) => p.id !== item.id);
-      return [
-        ...prev,
-        {
-          id: item.id,
-          itemNumber: item.itemNumber,
-          description: item.description,
-          brand: item.brand,
-          packSize: item.packSize,
-          uom: item.uom,
-          category: item.category,
-        },
-      ];
+      if (prev.some((p) => p.id === item.id)) return prev.filter((p) => p.id !== item.id);
+      const { id, itemNumber, description, brand, packSize, uom, category } = item;
+      return [...prev, { id, itemNumber, description, brand, packSize, uom, category }];
     });
   }
 
@@ -85,47 +76,39 @@ export function AdminPreviewPage() {
       items: pickedItems,
       createdAt: new Date().toISOString(),
     };
-    const ok = updateOverrides((prev) => ({
-      ...prev,
-      specials: [newSpecial, ...prev.specials],
-    }));
+    const ok = updateOverrides((prev) => ({ ...prev, specials: [newSpecial, ...prev.specials] }));
     setSpecialTitle("");
     setValidUntil("");
     setSpecialSummary("");
     setPickedItems([]);
     setPickerQuery("");
-    showToast(ok ? "Monthly special published to this browser" : "Saved in memory (storage unavailable)");
+    showToast(ok ? "Special posted in this browser" : "Posted until you close this tab (browser storage is off)");
   }
 
   function handleDeleteSpecial(id: string) {
-    updateOverrides((prev) => ({
-      ...prev,
-      specials: prev.specials.filter((s) => s.id !== id),
-    }));
+    updateOverrides((prev) => ({ ...prev, specials: prev.specials.filter((s) => s.id !== id) }));
     showToast("Special removed");
   }
 
-  // --- Desks editor state ---
+  // --- Desks editor ---
   const [draftDesks, setDraftDesks] = useState<ContactDesk[]>(() => desks);
 
   function handleDeskField(id: string, field: keyof ContactDesk, value: string) {
-    setDraftDesks((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, [field]: value } : d)),
-    );
+    setDraftDesks((prev) => prev.map((d) => (d.id === id ? { ...d, [field]: value } : d)));
   }
 
   function handleAddDesk() {
     const newDesk: ContactDesk = {
       id: `desk-${Date.now()}`,
-      name: "New Department Desk",
-      shortLabel: "New Desk",
+      name: "New desk",
+      shortLabel: "New desk",
       handles: "",
       categories: [],
       email: "",
       phone: site.primaryPhone,
       whatsapp: "",
       location: site.locations[0]?.name ?? "",
-      hours: "Mon–Fri 8:00 AM – 5:00 PM",
+      hours: site.hours[0] ? `${site.hours[0].days} ${site.hours[0].hours}` : "",
     };
     setDraftDesks((prev) => [...prev, newDesk]);
   }
@@ -137,21 +120,16 @@ export function AdminPreviewPage() {
   function handleSaveDesks(e: FormEvent) {
     e.preventDefault();
     const cleaned = draftDesks.filter((d) => d.name.trim());
-    const ok = updateOverrides((prev) => ({
-      ...prev,
-      desks: cleaned,
-    }));
-    showToast(ok ? "Contact desks updated on public site" : "Saved in memory (storage unavailable)");
+    const ok = updateOverrides((prev) => ({ ...prev, desks: cleaned }));
+    showToast(ok ? "Desks saved in this browser" : "Saved until you close this tab (browser storage is off)");
   }
 
-  // --- Hours & Announcement editor state ---
+  // --- Hours and notice editor ---
   const [draftAnnouncement, setDraftAnnouncement] = useState(() => announcement);
   const [draftHours, setDraftHours] = useState<HoursRow[]>(() => hours);
 
   function handleHourChange(index: number, field: keyof HoursRow, value: string) {
-    setDraftHours((prev) =>
-      prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row)),
-    );
+    setDraftHours((prev) => prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row)));
   }
 
   function handleSaveHoursAndBanner(e: FormEvent) {
@@ -161,7 +139,7 @@ export function AdminPreviewPage() {
       announcement: draftAnnouncement.trim(),
       hours: draftHours.filter((h) => h.days.trim() || h.hours.trim()),
     }));
-    showToast(ok ? "Hours & announcement updated" : "Saved in memory (storage unavailable)");
+    showToast(ok ? "Hours and notice saved in this browser" : "Saved until you close this tab (browser storage is off)");
   }
 
   function handleResetAll() {
@@ -169,511 +147,418 @@ export function AdminPreviewPage() {
     setDraftDesks(site.desks);
     setDraftHours(site.hours);
     setDraftAnnouncement("");
-    showToast("Reset to default published data");
+    showToast("Back to the published site");
   }
 
+  const tabs: { id: AdminTab; label: string; count?: number }[] = [
+    { id: "specials", label: "Specials", count: specials.length },
+    { id: "desks", label: "Desks" },
+    { id: "hours", label: "Hours" },
+  ];
+
+  const viewLinks = [
+    { to: basePath, label: "Home" },
+    { to: `${basePath}/specials`, label: `Specials page (${specials.length})` },
+    { to: `${basePath}/contact`, label: "Who to contact" },
+  ];
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
-      {/* Preview warning header */}
-      <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:p-5">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div className="min-w-0">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
-              Staff Admin Preview
-            </p>
-            <h1 className="mt-0.5 text-xl font-extrabold text-amber-950 sm:text-2xl">
-              Preview, saves only in this browser
-            </h1>
-            <p className="mt-1 text-sm text-amber-900/90">
-              Post monthly specials from the real catalog, add a WhatsApp line to a desk, or post an
-              announcement. Changes update the public pages immediately on this device.
+    <div className="pb-[var(--space)]">
+      <header className="border-b-[1.5px] border-ink">
+        <div className="wrap grid grid-cols-1 gap-8 pb-8 pt-10 md:pt-14 lg:grid-cols-12 lg:gap-14">
+          <div className="lg:col-span-8">
+            <p className="eyebrow text-accent-ink">Staff preview</p>
+            <h1 className="display display-xl mt-4 max-w-[7em] text-ink">Specials, desks and hours.</h1>
+            <p className="lede mt-5 max-w-2xl text-ink-2">
+              Post this month&rsquo;s specials straight from the catalog, add a WhatsApp number to a desk, or put up a
+              notice. The public pages change right away, on this device only.
             </p>
           </div>
-          {hasAdminOverrides && (
-            <button
-              type="button"
-              onClick={handleResetAll}
-              className="pressable inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-400 bg-white px-3.5 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset preview</span>
-            </button>
-          )}
+          <aside className="lg:col-span-4 lg:pt-10">
+            <p className="stencil rounded-[3px] border-2 border-accent-ink px-3 py-2 text-center text-[1.15rem] text-accent-ink">
+              Preview. Saves only in this browser.
+            </p>
+            <h2 className="eyebrow mt-6 text-ink-2">See your changes</h2>
+            <ul className="mt-2 border-t border-line-strong">
+              {viewLinks.map((link) => (
+                <li key={link.to} className="border-b border-line">
+                  <Link to={link.to} className="flex min-h-[48px] items-center justify-between gap-3 text-[15px] font-semibold text-ink hover:text-brand">
+                    {link.label}
+                    <ArrowRight className="h-4 w-4 text-ink-2" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {hasAdminOverrides ? (
+              <button type="button" onClick={handleResetAll} className="btn btn-outline btn-sm mt-4 w-full">
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Undo every change
+              </button>
+            ) : null}
+          </aside>
         </div>
+      </header>
 
-        {/* Quick links to see live changes on public pages */}
-        <div className="mt-4">
-          <ScrollRow label="Public preview links" fadeBg="#fffbeb">
-            <Link
-              to={basePath}
-              className="pressable inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--dist-navy)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--dist-primary)]"
-            >
-              <span>View Home</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            </Link>
-            <Link
-              to={`${basePath}/specials`}
-              className="pressable inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100"
-            >
-              <span>View Specials ({specials.length})</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            </Link>
-            <Link
-              to={`${basePath}/contact`}
-              className="pressable inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100"
-            >
-              <span>View Contacts</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            </Link>
+      <div className="wrap">
+        <div className="mt-6 border-b border-line">
+          <ScrollRow label="Admin sections" activeKey={tab} className="-mr-[var(--gutter)] md:mr-0">
+            {tabs.map((t, idx) => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTab(t.id)}
+                  className={`relative mr-5 inline-flex min-h-[52px] items-baseline gap-2 whitespace-nowrap text-[15.5px] font-semibold after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:transition-transform after:duration-200 ${
+                    active ? "text-ink after:scale-x-100 after:bg-accent" : "text-ink-2 after:scale-x-0 after:bg-accent hover:text-ink"
+                  }`}
+                >
+                  <span className="mono text-[12px] text-accent-ink">{String(idx + 1).padStart(2, "0")}</span>
+                  {t.label}
+                  {t.count !== undefined ? <span className="mono text-[12.5px] text-ink-2">{t.count}</span> : null}
+                </button>
+              );
+            })}
           </ScrollRow>
         </div>
-      </div>
 
-      {/* Tabs */}
-      <div className="mt-6">
-        <ScrollRow label="Admin sections" activeKey={tab}>
-          <button
-            type="button"
-            aria-pressed={tab === "specials"}
-            onClick={() => setTab("specials")}
-            className={`pressable inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${
-              tab === "specials"
-                ? "bg-[var(--dist-navy)] text-white"
-                : "border border-[var(--dist-border)] bg-white text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
-            }`}
-          >
-            <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Monthly Specials ({specials.length})</span>
-          </button>
+        {tab === "specials" ? (
+          <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <form onSubmit={handlePublishSpecial} className="lg:col-span-7">
+              <Panel>
+                <h2 className="display display-md text-ink">Post a special</h2>
+                <p className="mt-2 max-w-lg text-[15px] text-ink-2">
+                  Pick lines from the catalog instead of making a PDF flyer. Each one shows with its pack size and an
+                  Ask-price button.
+                </p>
 
-          <button
-            type="button"
-            aria-pressed={tab === "desks"}
-            onClick={() => setTab("desks")}
-            className={`pressable inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${
-              tab === "desks"
-                ? "bg-[var(--dist-navy)] text-white"
-                : "border border-[var(--dist-border)] bg-white text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
-            }`}
-          >
-            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Contact Desks &amp; WhatsApp</span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={tab === "hours"}
-            onClick={() => setTab("hours")}
-            className={`pressable inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${
-              tab === "hours"
-                ? "bg-[var(--dist-navy)] text-white"
-                : "border border-[var(--dist-border)] bg-white text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
-            }`}
-          >
-            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Hours &amp; Announcement</span>
-          </button>
-        </ScrollRow>
-      </div>
-
-      {/* TAB 1: Monthly Specials */}
-      {tab === "specials" && (
-        <div className="mt-5 space-y-6">
-          <form
-            onSubmit={handlePublishSpecial}
-            className="space-y-4 rounded-2xl border border-[var(--dist-border)] bg-white p-5 shadow-xs"
-          >
-            <div>
-              <h2 className="text-base font-bold text-[var(--dist-navy)]">
-                Post a monthly special
-              </h2>
-              <p className="mt-0.5 text-xs text-[var(--dist-muted)]">
-                Replaces uploading a PDF flyer. Pick items straight from the catalog and publish from
-                your phone.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="sp-title" className="block text-xs font-semibold text-[var(--dist-ink)]">
-                  Special title <span className="text-[var(--dist-accent)]">*</span>
-                </label>
-                <input
-                  id="sp-title"
-                  type="text"
-                  required
-                  placeholder="e.g., December Seafood & Pantry Specials"
-                  value={specialTitle}
-                  onChange={(e) => setSpecialTitle(e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base focus:border-[var(--dist-primary)] focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="sp-valid" className="block text-xs font-semibold text-[var(--dist-ink)]">
-                  Valid until
-                </label>
-                <input
-                  id="sp-valid"
-                  type="date"
-                  value={validUntil}
-                  onChange={(e) => setValidUntil(e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base focus:border-[var(--dist-primary)] focus:bg-white"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="sp-summary" className="block text-xs font-semibold text-[var(--dist-ink)]">
-                Short note (optional)
-              </label>
-              <input
-                id="sp-summary"
-                type="text"
-                placeholder="e.g., While supplies last. Call Sales for multi-case pricing."
-                value={specialSummary}
-                onChange={(e) => setSpecialSummary(e.target.value)}
-                className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base focus:border-[var(--dist-primary)] focus:bg-white"
-              />
-            </div>
-
-            {/* Catalog Item Picker */}
-            <div className="rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="sp-picker" className="text-xs font-bold uppercase tracking-wider text-[var(--dist-navy)]">
-                  Attach catalog items ({pickedItems.length} selected)
-                </label>
-                {pickedItems.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setPickedItems([])}
-                    className="text-xs font-semibold text-red-700 hover:underline"
-                  >
-                    Clear selected
-                  </button>
-                )}
-              </div>
-
-              {pickedItems.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {pickedItems.map((item) => (
-                    <span
-                      key={item.id}
-                      className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--dist-navy)] px-2.5 py-1 text-xs font-medium text-white"
-                    >
-                      <span className="font-mono-tabular shrink-0">#{item.itemNumber}</span>
-                      <span className="truncate">{item.description}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPickedItems((prev) => prev.filter((p) => p.id !== item.id))
-                        }
-                        aria-label={`Remove ${item.description}`}
-                        className="ml-0.5 rounded-full p-0.5 hover:bg-white/20"
-                      >
-                        <X className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    </span>
-                  ))}
+                <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="sp-title" className="field-label">
+                      Title <span className="text-accent-ink">*</span>
+                    </label>
+                    <input
+                      id="sp-title"
+                      type="text"
+                      required
+                      placeholder="December seafood specials"
+                      value={specialTitle}
+                      onChange={(e) => setSpecialTitle(e.target.value)}
+                      className="field"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="sp-valid" className="field-label">
+                      Good through
+                    </label>
+                    <input id="sp-valid" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className="field" />
+                  </div>
                 </div>
-              )}
+                <div className="mt-5">
+                  <label htmlFor="sp-summary" className="field-label">
+                    Short note
+                  </label>
+                  <input
+                    id="sp-summary"
+                    type="text"
+                    placeholder="While supplies last"
+                    value={specialSummary}
+                    onChange={(e) => setSpecialSummary(e.target.value)}
+                    className="field"
+                  />
+                </div>
 
-              <div className="relative mt-2.5">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="sp-picker"
-                  type="search"
-                  placeholder="Search catalog to attach items (e.g., shrimp, kikkoman, rice)..."
-                  value={pickerQuery}
-                  onChange={(e) => setPickerQuery(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-[var(--dist-border)] bg-white pl-9 pr-3 text-base"
-                />
-              </div>
+                <div className="mt-7 border-t border-line-strong pt-5">
+                  <div className="flex min-h-[44px] items-center justify-between gap-3">
+                    <h3 className="field-label mb-0">Lines in this special · {pickedItems.length}</h3>
+                    {pickedItems.length > 0 ? (
+                      <button type="button" onClick={() => setPickedItems([])} className="min-h-[44px] px-1 text-[14px] font-semibold text-accent-ink hover:underline">
+                        Clear
+                      </button>
+                    ) : null}
+                  </div>
+                  {pickedItems.length > 0 ? (
+                    <ul className="divide-y divide-line border-y-[1.5px] border-ink bg-ice">
+                      {pickedItems.map((item) => (
+                        <li key={item.id}>
+                          <LabelRow
+                            item={item}
+                            action={
+                              <button
+                                type="button"
+                                onClick={() => setPickedItems((prev) => prev.filter((p) => p.id !== item.id))}
+                                className="btn btn-sm btn-outline mr-2"
+                                aria-label={`Remove ${item.description}`}
+                              >
+                                Remove
+                              </button>
+                            }
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[14.5px] text-ink-2">None yet. Search below and add lines.</p>
+                  )}
+                </div>
 
-              <ul className="mt-2.5 max-h-56 divide-y divide-[var(--dist-border)] overflow-y-auto rounded-xl border border-[var(--dist-border)] bg-white">
-                {pickerResults.map((item) => {
-                  const selected = pickedItems.some((p) => p.id === item.id);
-                  return (
-                    <li key={item.id}>
+                <div className="mt-6">
+                  <label htmlFor="sp-picker" className="field-label">
+                    Find catalog lines
+                  </label>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2" aria-hidden="true" />
+                    <input
+                      id="sp-picker"
+                      type="search"
+                      enterKeyHint="search"
+                      autoComplete="off"
+                      placeholder={site.copy.placeholders.adminPicker}
+                      value={pickerQuery}
+                      onChange={(e) => setPickerQuery(e.target.value)}
+                      className="field pl-11"
+                    />
+                  </div>
+                  <ul className="mt-3 max-h-[26rem] divide-y divide-line overflow-y-auto border-y-[1.5px] border-ink bg-ice" aria-label="Catalog lines">
+                    {catalogStatus !== "ready" ? (
+                      <li className="px-4 py-5 text-[14.5px] text-ink-2">Loading the catalog…</li>
+                    ) : pickerResults.length === 0 ? (
+                      <li className="px-4 py-5 text-[14.5px] text-ink-2">Nothing matches &ldquo;{pickerQuery.trim()}&rdquo;.</li>
+                    ) : (
+                      pickerResults.map((item) => {
+                        const selected = pickedItems.some((p) => p.id === item.id);
+                        return (
+                          <li key={item.id}>
+                            <LabelRow
+                              item={item}
+                              action={
+                                <button
+                                  type="button"
+                                  onClick={() => togglePickedItem(item)}
+                                  aria-pressed={selected}
+                                  aria-label={`${selected ? "Remove" : "Add"} ${item.description}`}
+                                  className={`btn btn-sm mr-2 min-w-[5.5rem] ${selected ? "btn-ink" : "btn-outline"}`}
+                                >
+                                  {selected ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                                  {selected ? "Added" : "Add"}
+                                </button>
+                              }
+                            />
+                          </li>
+                        );
+                      })
+                    )}
+                  </ul>
+                </div>
+
+                <button type="submit" className="btn btn-accent mt-7 w-full">
+                  Post special to the preview
+                </button>
+              </Panel>
+            </form>
+
+            <section className="lg:col-span-5" aria-labelledby="posted-heading">
+              <h2 id="posted-heading" className="eyebrow text-accent-ink">
+                Posted specials · {specials.length}
+              </h2>
+              {specials.length === 0 ? (
+                <div className="mt-3 border-t-[1.5px] border-ink pt-4">
+                  <p className="display display-sm text-ink">Nothing posted yet.</p>
+                  <p className="mt-2 max-w-sm text-[15px] text-ink-2">
+                    Until you post one, the Specials page says no specials are posted and points buyers to the catalog.
+                  </p>
+                </div>
+              ) : (
+                <ul className="mt-3 border-t-[1.5px] border-ink">
+                  {specials.map((sp) => (
+                    <li key={sp.id} className="flex items-start justify-between gap-3 border-b border-line py-4">
+                      <div className="min-w-0">
+                        <p className="display text-[1.45rem] text-ink [overflow-wrap:anywhere]">{sp.title}</p>
+                        <p className="mono mt-1 text-[12.5px] text-ink-2">
+                          {pluralize(sp.items.length, "line")}
+                          {sp.validUntil ? ` · good through ${formatDisplayDate(sp.validUntil)}` : ""}
+                        </p>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => togglePickedItem(item)}
-                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
-                          selected ? "bg-[var(--dist-tint)]" : "hover:bg-[var(--dist-page)]"
-                        }`}
+                        onClick={() => handleDeleteSpecial(sp.id)}
+                        aria-label={`Delete ${sp.title}`}
+                        className="btn btn-sm btn-outline h-11 w-11 min-w-11 shrink-0 px-0"
                       >
-                        <div className="min-w-0 flex-1">
-                          <span className="font-mono-tabular font-semibold text-[var(--dist-primary)]">
-                            #{item.itemNumber}
-                          </span>{" "}
-                          <span className="font-semibold text-[var(--dist-ink)]">
-                            {item.description}
-                          </span>
-                          <p className="mt-0.5 font-mono-tabular text-[11px] text-[var(--dist-muted)]">
-                            {item.brand ? `${item.brand} · ` : ""}
-                            {formatPackSummary(item.packSize, item.uom)}
-                          </p>
-                        </div>
-                        <span
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
-                            selected
-                              ? "border-[var(--dist-primary)] bg-[var(--dist-primary)] text-white"
-                              : "border-[var(--dist-border)] bg-[var(--dist-page)] text-[var(--dist-navy)]"
-                          }`}
-                          aria-hidden="true"
-                        >
-                          {selected ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                        </span>
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            <button
-              type="submit"
-              className="pressable inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--dist-primary)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--dist-primary-hover)]"
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              <span>Publish special to preview</span>
-            </button>
-          </form>
-
-          {/* Posted specials list */}
-          <div className="rounded-2xl border border-[var(--dist-border)] bg-white p-5 shadow-xs">
-            <h2 className="text-base font-bold text-[var(--dist-navy)]">
-              Published specials ({specials.length})
-            </h2>
-            {specials.length === 0 ? (
-              <p className="mt-2 text-sm text-[var(--dist-muted)]">
-                None posted yet. The public Specials page currently displays its clean empty state.
-              </p>
-            ) : (
-              <ul className="mt-3 divide-y divide-[var(--dist-border)]">
-                {specials.map((sp) => (
-                  <li key={sp.id} className="flex items-start justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="font-bold text-[var(--dist-ink)]">{sp.title}</p>
-                      <p className="mt-0.5 text-xs text-[var(--dist-muted)]">
-                        {pluralize(sp.items.length, "item")}
-                        {sp.validUntil ? ` · Valid until ${formatDisplayDate(sp.validUntil)}` : ""}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteSpecial(sp.id)}
-                      aria-label={`Delete ${sp.title}`}
-                      className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-red-50 hover:text-red-700"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+                  ))}
+                </ul>
+              )}
+            </section>
           </div>
-        </div>
-      )}
+        ) : null}
 
-      {/* TAB 2: Contact Desks */}
-      {tab === "desks" && (
-        <form onSubmit={handleSaveDesks} className="mt-5 space-y-4">
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-950">
-            <div className="flex items-start gap-2.5">
-              <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
-              <p>
-                <strong>WhatsApp channel preview:</strong> Leave WhatsApp blank to show only
-                published email/phone channels, or enter a number below (e.g.{" "}
-                <span className="font-mono-tabular">+1 671-555-0199</span>) to immediately enable a
-                tap-to-WhatsApp button on the public Contacts page.
-              </p>
-            </div>
-          </div>
-
-          {draftDesks.map((desk, idx) => (
-            <div
-              key={desk.id}
-              className="space-y-3 rounded-2xl border border-[var(--dist-border)] bg-white p-5 shadow-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--dist-navy)]">
-                  Desk #{idx + 1}
-                </h2>
-                {draftDesks.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveDesk(desk.id)}
-                    className="pressable inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-red-700 hover:bg-red-50"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Remove</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor={`desk-name-${desk.id}`} className="block text-xs font-semibold text-[var(--dist-ink)]">
-                    Desk name
-                  </label>
-                  <input
-                    id={`desk-name-${desk.id}`}
-                    type="text"
-                    value={desk.name}
-                    onChange={(e) => handleDeskField(desk.id, "name", e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={`desk-email-${desk.id}`} className="block text-xs font-semibold text-[var(--dist-ink)]">
-                    Email
-                  </label>
-                  <input
-                    id={`desk-email-${desk.id}`}
-                    type="email"
-                    value={desk.email}
-                    onChange={(e) => handleDeskField(desk.id, "email", e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor={`desk-handles-${desk.id}`} className="block text-xs font-semibold text-[var(--dist-ink)]">
-                  What this desk handles
-                </label>
-                <input
-                  id={`desk-handles-${desk.id}`}
-                  type="text"
-                  value={desk.handles}
-                  onChange={(e) => handleDeskField(desk.id, "handles", e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
-                  <label htmlFor={`desk-phone-${desk.id}`} className="block text-xs font-semibold text-[var(--dist-ink)]">
-                    Phone
-                  </label>
-                  <input
-                    id={`desk-phone-${desk.id}`}
-                    type="tel"
-                    value={desk.phone}
-                    onChange={(e) => handleDeskField(desk.id, "phone", e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={`desk-wa-${desk.id}`} className="block text-xs font-semibold text-emerald-900">
-                    WhatsApp number (optional)
-                  </label>
-                  <input
-                    id={`desk-wa-${desk.id}`}
-                    type="tel"
-                    placeholder="+1 671-..."
-                    value={desk.whatsapp}
-                    onChange={(e) => handleDeskField(desk.id, "whatsapp", e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-emerald-300 bg-emerald-50/40 px-3 text-base focus:bg-white"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={`desk-hours-${desk.id}`} className="block text-xs font-semibold text-[var(--dist-ink)]">
-                    Hours
-                  </label>
-                  <input
-                    id={`desk-hours-${desk.id}`}
-                    type="text"
-                    value={desk.hours}
-                    onChange={(e) => handleDeskField(desk.id, "hours", e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
-                  />
-                </div>
-              </div>
-            </div>
-          ))}
-
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <button
-              type="button"
-              onClick={handleAddDesk}
-              className="pressable inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-[var(--dist-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--dist-navy)] hover:bg-[var(--dist-tint)]"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Add desk</span>
-            </button>
-            <button
-              type="submit"
-              className="pressable inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl bg-[var(--dist-primary)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--dist-primary-hover)]"
-            >
-              Save contact desks to preview
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* TAB 3: Hours & Announcement */}
-      {tab === "hours" && (
-        <form
-          onSubmit={handleSaveHoursAndBanner}
-          className="mt-5 space-y-5 rounded-2xl border border-[var(--dist-border)] bg-white p-5 shadow-xs"
-        >
-          <div>
-            <label htmlFor="admin-banner" className="block text-sm font-bold text-[var(--dist-navy)]">
-              Site-wide announcement banner (optional)
-            </label>
-            <p className="mt-0.5 text-xs text-[var(--dist-muted)]">
-              Appears cleanly under the concept ribbon on every public page (e.g., holiday delivery
-              cutoffs or storm closures). Leave blank to hide.
+        {tab === "desks" ? (
+          <form onSubmit={handleSaveDesks} className="mt-8">
+            <p className="max-w-2xl text-[15.5px] text-ink-2">
+              Leave WhatsApp blank and a desk shows only its email. Add a number and a WhatsApp button appears on that desk
+              on the Who to contact page.
             </p>
-            <input
-              id="admin-banner"
-              type="text"
-              placeholder="e.g., Holiday delivery cutoff: Order by Friday 2:00 PM for Saturday routes."
-              value={draftAnnouncement}
-              onChange={(e) => setDraftAnnouncement(e.target.value)}
-              className="mt-2 h-11 w-full rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3.5 text-base focus:border-[var(--dist-primary)] focus:bg-white"
-            />
-          </div>
 
-          <div className="border-t border-[var(--dist-border)] pt-4">
-            <h2 className="text-sm font-bold text-[var(--dist-navy)]">
-              Operating hours ({site.timezoneLabel})
-            </h2>
-            <div className="mt-3 space-y-2.5">
-              {draftHours.map((row, idx) => (
-                <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    aria-label={`Days row ${idx + 1}`}
-                    value={row.days}
-                    onChange={(e) => handleHourChange(idx, "days", e.target.value)}
-                    className="h-11 rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
-                  />
-                  <input
-                    type="text"
-                    aria-label={`Hours row ${idx + 1}`}
-                    value={row.hours}
-                    onChange={(e) => handleHourChange(idx, "hours", e.target.value)}
-                    className="h-11 rounded-xl border border-[var(--dist-border)] bg-[var(--dist-page)] px-3 text-base"
-                  />
-                </div>
+            <div className="mt-6 space-y-6">
+              {draftDesks.map((desk, idx) => (
+                <Panel key={desk.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="flex min-w-0 items-baseline gap-3">
+                      <span className="mono shrink-0 text-[14px] text-accent-ink">{String(idx + 1).padStart(2, "0")}</span>
+                      <span className="display display-sm text-ink [overflow-wrap:anywhere]">{desk.name || "Untitled desk"}</span>
+                    </h2>
+                    {draftDesks.length > 1 ? (
+                      <button type="button" onClick={() => handleRemoveDesk(desk.id)} className="btn btn-sm btn-outline shrink-0">
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        Remove
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor={`desk-name-${desk.id}`} className="field-label">
+                        Desk name
+                      </label>
+                      <input
+                        id={`desk-name-${desk.id}`}
+                        type="text"
+                        value={desk.name}
+                        onChange={(e) => handleDeskField(desk.id, "name", e.target.value)}
+                        className="field"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor={`desk-email-${desk.id}`} className="field-label">
+                        Email
+                      </label>
+                      <input
+                        id={`desk-email-${desk.id}`}
+                        type="email"
+                        value={desk.email}
+                        onChange={(e) => handleDeskField(desk.id, "email", e.target.value)}
+                        className="field"
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-5">
+                    <label htmlFor={`desk-handles-${desk.id}`} className="field-label">
+                      What this desk handles
+                    </label>
+                    <input
+                      id={`desk-handles-${desk.id}`}
+                      type="text"
+                      value={desk.handles}
+                      onChange={(e) => handleDeskField(desk.id, "handles", e.target.value)}
+                      className="field"
+                    />
+                  </div>
+                  <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+                    <div>
+                      <label htmlFor={`desk-phone-${desk.id}`} className="field-label">
+                        Phone
+                      </label>
+                      <input
+                        id={`desk-phone-${desk.id}`}
+                        type="tel"
+                        value={desk.phone}
+                        onChange={(e) => handleDeskField(desk.id, "phone", e.target.value)}
+                        className="field"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor={`desk-wa-${desk.id}`} className="field-label">
+                        WhatsApp
+                      </label>
+                      <input
+                        id={`desk-wa-${desk.id}`}
+                        type="tel"
+                        placeholder={site.copy.placeholders.whatsapp}
+                        value={desk.whatsapp}
+                        onChange={(e) => handleDeskField(desk.id, "whatsapp", e.target.value)}
+                        className="field"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor={`desk-hours-${desk.id}`} className="field-label">
+                        Hours
+                      </label>
+                      <input
+                        id={`desk-hours-${desk.id}`}
+                        type="text"
+                        value={desk.hours}
+                        onChange={(e) => handleDeskField(desk.id, "hours", e.target.value)}
+                        className="field"
+                      />
+                    </div>
+                  </div>
+                </Panel>
               ))}
             </div>
-          </div>
 
-          <button
-            type="submit"
-            className="pressable inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-[var(--dist-primary)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--dist-primary-hover)]"
-          >
-            Save hours &amp; announcement to preview
-          </button>
-        </form>
-      )}
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+              <button type="button" onClick={handleAddDesk} className="btn btn-outline">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add a desk
+              </button>
+              <button type="submit" className="btn btn-accent flex-1">
+                Save desks to the preview
+              </button>
+            </div>
+          </form>
+        ) : null}
+
+        {tab === "hours" ? (
+          <form onSubmit={handleSaveHoursAndBanner} className="mt-8 max-w-3xl">
+            <Panel>
+              <label htmlFor="admin-banner" className="field-label">
+                Notice across the top of every page
+              </label>
+              <input
+                id="admin-banner"
+                type="text"
+                placeholder="Holiday orders: call by Friday 2 PM for Saturday delivery"
+                value={draftAnnouncement}
+                onChange={(e) => setDraftAnnouncement(e.target.value)}
+                className="field"
+              />
+              <p className="mt-2 text-[14px] text-ink-2">For delivery cutoffs or storm closures. Leave it blank to hide it.</p>
+
+              <div className="mt-7 border-t border-line-strong pt-5">
+                <h2 className="field-label">Hours · {site.timezoneLabel}</h2>
+                <div className="mt-1 space-y-3">
+                  {draftHours.map((row, idx) => (
+                    <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        aria-label={`Days, row ${idx + 1}`}
+                        value={row.days}
+                        onChange={(e) => handleHourChange(idx, "days", e.target.value)}
+                        className="field"
+                      />
+                      <input
+                        type="text"
+                        aria-label={`Hours, row ${idx + 1}`}
+                        value={row.hours}
+                        onChange={(e) => handleHourChange(idx, "hours", e.target.value)}
+                        className="field font-mono"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button type="submit" className="btn btn-accent mt-7 w-full">
+                Save hours and notice to the preview
+              </button>
+            </Panel>
+          </form>
+        ) : null}
+      </div>
     </div>
   );
 }
