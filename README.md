@@ -28,7 +28,7 @@ npm run design:board -- luen-fung   # build phone + desktop comparison boards in
 npm run check                       # typecheck, lint, design check, hygiene check, and production build
 npm run shots                       # capture 390x844 and 1280x800 Playwright screenshots into shots/ (SHOTS_DIR to override)
 npm run shots -- idi                # only one concept's routes
-npm run studio                      # copy the private concept index data from the vault into assets-private/_studio/
+npm run studio                      # copy the private index and the root gallery data from the vault into assets-private/_studio/
 ```
 
 ## Private assets
@@ -37,6 +37,6 @@ Business photos and logos never go in git. `npm run assets` runs every `scripts/
 
 ## Root page and the private index
 
-`/` is Shimizu Technology's concept studio page. It names no business and links to no concept.
+`/` is Shimizu Technology's concept studio page, with a gallery of the concepts we've built as examples of the work. The gallery takes the vault's `studio.json` entries marked `showcase: true`: concepts on this site link to their path, and Shimizu's other concept sites link out. `npm run studio` writes the gallery's names, kinds, links and resized thumbnails to `assets-private/_studio/showcase.json` and `_studio/showcase/`; the build inlines the entries into the root page and copies the thumbnails to `dist/showcase/`. Without that data the page has no gallery section, so CI and fresh clones carry no business screenshots. The gallery never carries the private path, statuses or notes: the build refuses gallery data containing them, and `npm run hygiene` checks the built files too. In dev, `/?data=worst` (also `ten`, `missing`, `one`, `empty`) swaps in break-ui fixtures.
 
 Leon's index of every concept is a separate static page at an unguessable path. The path, the names, statuses and thumbnails live only in the vault and in git-ignored `assets-private/_studio/`. `npm run studio` (vault folder as an argument or `STUDIO_VAULT`) copies them there; `npm run build` then writes the page to `dist/<path>/` only when that data exists. Without it, the build has no index and no trace of the path. `npm run hygiene` fails if `studio.json`, anything under `_studio/` or the path is ever committed.

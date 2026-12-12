@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useSearchParams } from "react-router";
+import { showcase } from "virtual:showcase";
+import { BREAK_UI_MODES, showcaseFixture, type BreakUiMode, type ShowcaseEntry } from "./showcaseFixtures";
 import "./landing.css";
 
 /**
  * Shimizu Technology's concept studio front page at `/`.
- * Intentionally names no business and links to no concept; concept links are
- * shared privately with each organization.
+ * Shows the concepts we've built as examples of the work. The gallery comes from
+ * git-ignored studio data at build time (`virtual:showcase`); without it the page
+ * simply has no gallery section.
  */
 
 const SITE_URL = "https://shimizu-technology.com/?utm_source=poc-root&utm_medium=referral&utm_campaign=concept-studio";
@@ -147,12 +151,129 @@ const STEPS = [
     body: "Real pages you can tap through, designed for a phone first, in the business’s own look and words.",
   },
   {
-    title: "We share it privately",
-    body: "The business gets a direct link. Concepts aren’t listed on this page and search engines are asked not to index them.",
+    title: "We share it with the business",
+    body: "The business gets a direct link. We also show the concept as an example of our work, and search engines are asked not to index it.",
   },
 ];
 
+const PHONE_SIZES = "(min-width: 900px) 190px, 120px";
+const DESKTOP_SIZES = "(min-width: 1200px) 560px, (min-width: 900px) 46vw, 230px";
+
+function srcSet(id: string, kind: "phone" | "desktop", widths: number[]) {
+  return widths.map((w) => `/showcase/${id}-${kind}-${w}.webp ${w}w`).join(", ");
+}
+
+/** One concept: its desktop and phone home screens, paired, then the name and the way in. */
+function Entry({ entry, index }: { entry: ShowcaseEntry; index: number }) {
+  const n = String(index + 1).padStart(2, "0");
+  const layout = entry.desktop ? (entry.phone ? "pair" : "desk") : entry.phone ? "phone" : "none";
+  return (
+    <li className="cs-entry" data-layout={layout}>
+      <div className="cs-shots">
+        {entry.desktop ? (
+          <div className="cs-desk">
+            <img
+              src={`/showcase/${entry.id}-desktop-720.webp`}
+              srcSet={srcSet(entry.id, "desktop", [720, 1280])}
+              sizes={DESKTOP_SIZES}
+              width={1280}
+              height={800}
+              alt={`${entry.name} concept, home page on a computer`}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        ) : (
+          <div className="cs-desk cs-placard" aria-hidden="true">
+            <span>{entry.name}</span>
+          </div>
+        )}
+        {entry.phone && (
+          <div className="cs-mobile">
+            <img
+              src={`/showcase/${entry.id}-phone-200.webp`}
+              srcSet={srcSet(entry.id, "phone", [200, 400])}
+              sizes={PHONE_SIZES}
+              width={390}
+              height={844}
+              alt={`${entry.name} concept, home page on a phone`}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        )}
+      </div>
+      <div className="cs-entry-text">
+        <span className="cs-entry-n" aria-hidden="true">
+          {n}
+        </span>
+        <h3>{entry.name}</h3>
+        <p className="cs-label cs-entry-kind">{entry.kind}</p>
+        <a
+          className="cs-open"
+          href={entry.href}
+          {...(entry.external ? { target: "_blank", rel: "noopener" } : {})}
+        >
+          Open the concept
+          <span className="cs-sr">: {entry.name}{entry.external ? " (opens in a new tab)" : ""}</span>
+          {entry.external ? <Arrow /> : <span aria-hidden="true">→</span>}
+        </a>
+      </div>
+    </li>
+  );
+}
+
+function Gallery({ entries }: { entries: ShowcaseEntry[] }) {
+  const count = `${String(entries.length).padStart(2, "0")} ${entries.length === 1 ? "concept" : "concepts"}`;
+  return (
+    <section id="work" className="cs-work on-dark" aria-labelledby="cs-work-title">
+      <div className="cs-wrap cs-work-head">
+        <p className="cs-label cs-kicker">The work so far</p>
+        <h2 id="cs-work-title">Concepts we’ve built</h2>
+        <p className="cs-work-note">
+          Each one is a concept, not the business’s official site. It’s shared with the business it’s for and shown here
+          as an example of our work.
+        </p>
+        <p className="cs-label cs-work-count">
+          {count}
+          {entries.length > 1 && <span className="cs-swipe"> · swipe</span>}
+        </p>
+      </div>
+      <ol className="cs-reel" aria-label="Concepts">
+        {entries.map((entry, i) => (
+          <Entry key={entry.id + i} entry={entry} index={i} />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Live data, or in dev a `?data=` break-ui fixture (`worst`, `ten`, `missing`, `one`, `empty`). */
+function useShowcase(): { entries: ShowcaseEntry[]; mode: BreakUiMode | null } {
+  const [params] = useSearchParams();
+  if (!import.meta.env.DEV) return { entries: showcase, mode: null };
+  const mode = (BREAK_UI_MODES as readonly string[]).includes(params.get("data") ?? "")
+    ? (params.get("data") as BreakUiMode)
+    : null;
+  return { entries: mode ? showcaseFixture(mode, showcase) : showcase, mode };
+}
+
+function BreakUiSwitch({ mode }: { mode: BreakUiMode | null }) {
+  const [, setParams] = useSearchParams();
+  if (!import.meta.env.DEV || mode === null) return null;
+  return (
+    <div className="cs-breakui" role="region" aria-label="Development stress-test data switcher">
+      {BREAK_UI_MODES.map((m) => (
+        <button key={m} type="button" aria-pressed={m === mode} onClick={() => setParams({ data: m })}>
+          {m}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function ShimizuLanding() {
+  const { entries, mode } = useShowcase();
   useEffect(() => {
     document.title = "Concept studio · Shimizu Technology";
   }, []);
@@ -174,45 +295,55 @@ export function ShimizuLanding() {
       <main>
         <section className="cs-hero" aria-labelledby="cs-title">
           <div className="cs-wrap cs-hero-grid">
-            <div className="cs-hero-copy">
+            <div className="cs-hero-head">
               <p className="cs-label cs-kicker">Working concepts</p>
               <h1 id="cs-title">
                 A working site, built from <em>what you already publish.</em>
               </h1>
+            </div>
+            <div className="cs-hero-copy">
               <p className="cs-lede">
                 Shimizu Technology is a software studio in Guam. At this address we build working concepts of a
                 business’s website from its own public content: the photos, products and details it already shares.
               </p>
-              <p className="cs-private">
-                Each concept is private and shared directly with the business it’s for. This page doesn’t list them.
-              </p>
               <div className="cs-actions">
-                <a className="cs-btn" href={SITE_URL} target="_blank" rel="noopener">
+                {entries.length > 0 && (
+                  <a className="cs-btn" href="#work">
+                    See the concepts <span aria-hidden="true">↓</span>
+                  </a>
+                )}
+                <a
+                  className={entries.length > 0 ? "cs-link" : "cs-btn"}
+                  href={SITE_URL}
+                  target="_blank"
+                  rel="noopener"
+                >
                   Visit shimizu-technology.com <Arrow />
-                </a>
-                <a className="cs-link" href={`mailto:${EMAIL}`}>
-                  {EMAIL}
                 </a>
               </div>
             </div>
-            <Assembly />
           </div>
         </section>
 
-        <section className="cs-how on-dark" aria-labelledby="cs-how-title">
-          <div className="cs-wrap">
-            <h2 id="cs-how-title" className="cs-label">
-              How a concept comes together
-            </h2>
-            <ol className="cs-steps">
-              {STEPS.map((step, i) => (
-                <li key={step.title}>
-                  <span className="cs-step-n">0{i + 1}</span>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
-                </li>
-              ))}
-            </ol>
+        {entries.length > 0 && <Gallery entries={entries} />}
+
+        <section className="cs-how" aria-labelledby="cs-how-title">
+          <div className="cs-wrap cs-how-grid">
+            <div>
+              <h2 id="cs-how-title" className="cs-label cs-kicker">
+                How a concept comes together
+              </h2>
+              <ol className="cs-steps">
+                {STEPS.map((step, i) => (
+                  <li key={step.title}>
+                    <span className="cs-step-n">0{i + 1}</span>
+                    <h3>{step.title}</h3>
+                    <p>{step.body}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <Assembly />
           </div>
         </section>
 
@@ -254,6 +385,7 @@ export function ShimizuLanding() {
           <p className="cs-label">© {new Date().getFullYear()} · Guam</p>
         </div>
       </footer>
+      <BreakUiSwitch mode={mode} />
     </div>
   );
 }
