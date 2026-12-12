@@ -7,3 +7,7 @@ shots/
 .netlify/
 .DS_Store
 *.log
+
+# Private concept index data (npm run studio). Never commit.
+studio.json
+_studio/

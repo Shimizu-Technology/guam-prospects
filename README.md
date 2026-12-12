@@ -26,8 +26,15 @@ npm run design:check                # verify every site declares its own display
 npm run design:board -- luen-fung   # build phone + desktop comparison boards in shots/ beside the four reference sites
 npm run check                       # typecheck, lint, design check, hygiene check, and production build
 npm run shots                       # capture 390x844 and 1280x800 Playwright screenshots into shots/ (SHOTS_DIR to override)
+npm run studio                      # copy the private concept index data from the vault into assets-private/_studio/
 ```
 
 ## Private assets
 
 Business photos and logos never go in git. `npm run assets` runs every `scripts/fetch-assets-*.mjs` script (or run `npm run assets:<slug>` for one site) to download optimized renditions into `assets-private/<slug>/` with an `images.json` manifest; the build copies them into `dist/` when present. Without them the concept still builds and renders texture blocks and a text wordmark. Deploys run `npm run assets && npm run build` so the live demos have the photos.
+
+## Root page and the private index
+
+`/` is Shimizu Technology's concept studio page. It names no business and links to no concept.
+
+Leon's index of every concept is a separate static page at an unguessable path. The path, the names, statuses and thumbnails live only in the vault and in git-ignored `assets-private/_studio/`. `npm run studio` (vault folder as an argument or `STUDIO_VAULT`) copies them there; `npm run build` then writes the page to `dist/<path>/` only when that data exists. Without it, the build has no index and no trace of the path. `npm run hygiene` fails if `studio.json`, anything under `_studio/` or the path is ever committed.

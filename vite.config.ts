@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import type { OutputBundle } from "rollup";
+import { readStudioData, renderStudioIndex, STUDIO_DIR, STUDIO_FONTS } from "./scripts/concept-index.ts";
 
 const PRIVATE_ASSETS_DIR = path.resolve(__dirname, "assets-private");
 const VIRTUAL_ID = "virtual:private-assets";
@@ -28,7 +29,8 @@ function scanPrivateAssets(): Record<string, string[]> {
   if (!fs.existsSync(PRIVATE_ASSETS_DIR)) return manifest;
 
   for (const entry of fs.readdirSync(PRIVATE_ASSETS_DIR, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+    // `_studio/` holds the private index data; only studioIndexPlugin reads it, and it never ships as-is.
+    if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name.startsWith("_")) continue;
     const slugDir = path.join(PRIVATE_ASSETS_DIR, entry.name);
     const files = fs
       .readdirSync(slugDir, { withFileTypes: true })
@@ -171,8 +173,55 @@ function sitePreloadPlugin(): Plugin {
   };
 }
 
+/**
+ * Leon's private concept index. When `npm run studio` has filled git-ignored
+ * `assets-private/_studio/`, the build writes a self-contained page to
+ * `dist/<path>/index.html` with its thumbnails and fonts beside it. Netlify serves that
+ * file before the SPA rewrite, which isn't forced. With no data there is no page, and
+ * nothing in the repo or the bundle names the path.
+ */
+function studioIndexPlugin(): Plugin {
+  const fontPath = (file: string) => path.resolve(__dirname, STUDIO_FONTS[file]!);
+  return {
+    name: "concept-index-plugin",
+    configureServer(server) {
+      const data = readStudioData();
+      if (!data) return;
+      const base = `/${data.path}/`;
+      server.middlewares.use((req, res, next) => {
+        const url = req.url?.split("?")[0] ?? "";
+        if (url === base.slice(0, -1) || url === base) {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("X-Robots-Tag", "noindex, nofollow");
+          res.end(renderStudioIndex(readStudioData() ?? data, base));
+          return;
+        }
+        if (!url.startsWith(base)) return next();
+        const rel = url.slice(base.length);
+        let file: string | null = null;
+        if (rel.startsWith("f/") && STUDIO_FONTS[rel.slice(2)]) file = fontPath(rel.slice(2));
+        else if (/^t\/[a-z0-9-]+\.webp$/.test(rel)) file = path.join(STUDIO_DIR, rel);
+        if (!file || !fs.existsSync(file)) return next();
+        res.setHeader("Content-Type", file.endsWith(".webp") ? "image/webp" : "font/woff2");
+        fs.createReadStream(file).pipe(res);
+      });
+    },
+    writeBundle(options) {
+      const data = readStudioData();
+      if (!data) return;
+      const outDir = path.join(options.dir ? path.resolve(options.dir) : path.resolve(__dirname, "dist"), data.path);
+      fs.mkdirSync(path.join(outDir, "f"), { recursive: true });
+      fs.writeFileSync(path.join(outDir, "index.html"), renderStudioIndex(data, `/${data.path}/`));
+      for (const file of Object.keys(STUDIO_FONTS)) fs.copyFileSync(fontPath(file), path.join(outDir, "f", file));
+      const thumbs = path.join(STUDIO_DIR, "t");
+      if (fs.existsSync(thumbs)) fs.cpSync(thumbs, path.join(outDir, "t"), { recursive: true });
+      this.info(`private concept index: ${data.concepts.length} concepts`);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin()],
+  plugins: [react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin()],
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 650,
