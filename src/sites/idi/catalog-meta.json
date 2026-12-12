@@ -1,0 +1,14 @@
+{
+  "importedAt": "2026-12-12",
+  "total": 47,
+  "byCategory": {
+    "Bagels": 3,
+    "Bread": 6,
+    "Croissants": 8,
+    "Dessert": 7,
+    "Muffins": 7,
+    "Pastries": 8,
+    "Snack Packs": 8
+  },
+  "brandCount": 5
+}

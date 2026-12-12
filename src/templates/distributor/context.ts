@@ -11,6 +11,8 @@ import type {
   HoursRow,
   MonthlySpecial,
   QuoteListItem,
+  SiteUpdate,
+  SystemSheet,
 } from "./types";
 
 export interface DistributorContextValue {
@@ -26,8 +28,12 @@ export interface DistributorContextValue {
   zoneFor: (category: string) => CatalogZone | undefined;
   desks: ContactDesk[];
   hours: HoursRow[];
+  /** The business's published sheets (`system.sheets`), or the break-ui fixtures in dev. */
+  sheets: SystemSheet[];
   announcement: string;
   specials: MonthlySpecial[];
+  /** Dated updates: posted in the admin preview first, then the site's own, newest first. */
+  updates: SiteUpdate[];
   hasAdminOverrides: boolean;
   overrides: AdminOverrides;
   updateOverrides: (updater: (prev: AdminOverrides) => AdminOverrides) => boolean;
@@ -40,6 +46,10 @@ export interface DistributorContextValue {
   activePriceItem: CatalogItem | null;
   openPriceRequest: (item: CatalogItem) => void;
   closePriceRequest: () => void;
+  /** A published sheet the visitor asked for (sites with `system.sheets`). */
+  activeSheet: SystemSheet | null;
+  openSheetRequest: (code: string) => void;
+  closeSheetRequest: () => void;
   quoteSheetOpen: boolean;
   setQuoteSheetOpen: (open: boolean) => void;
   toastMessage: string | null;

@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useRef, useId, useState, type FormEvent } from "react";
 import { CheckCircle2, Mail, Minus, Plus, Trash2, X } from "lucide-react";
 import { useDistributor } from "../context";
+import { useModalFocus } from "../useModalFocus";
 import { formatPackSummary, pluralize, toMailtoHref } from "../utils";
 import { LabelRow } from "./CaseLabel";
 
@@ -38,6 +39,9 @@ export function QuoteListSheet() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [quoteSheetOpen, setQuoteSheetOpen]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(quoteSheetOpen, panelRef);
+
   if (!quoteSheetOpen) return null;
 
   const primaryDesk =
@@ -47,7 +51,7 @@ export function QuoteListSheet() {
     e.preventDefault();
     const lines = quoteItems.map(
       (q) =>
-        `- #${q.item.itemNumber} | ${q.item.description}${q.item.brand ? ` (${q.item.brand})` : ""} | ${formatPackSummary(q.item.packSize, q.item.uom)} | Qty: ${q.quantity}${q.note ? ` | Note: ${q.note}` : ""}`,
+        `- ${q.item.itemNumber.trim() ? `#${q.item.itemNumber} | ` : ""}${q.item.description}${q.item.brand ? ` (${q.item.brand})` : ""} | ${formatPackSummary(q.item.packSize, q.item.uom)} | Qty: ${q.quantity} ${q.item.uom.trim() || site.catalogCopy?.unit || "CS"}${q.note ? ` | Note: ${q.note}` : ""}`,
     );
     const body = [
       `Business: ${businessName}`,
@@ -80,6 +84,8 @@ export function QuoteListSheet() {
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className="sheet-panel grain flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[10px] bg-paper shadow-2xl sm:max-w-xl sm:rounded-[4px]"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
@@ -168,7 +174,7 @@ export function QuoteListSheet() {
                           <Minus className="h-4 w-4" aria-hidden="true" />
                         </button>
                         <span className="mono w-12 text-center text-[15px] text-ink" aria-live="polite">
-                          {entry.quantity} <span className="text-[11px] text-ink-2">{entry.item.uom.trim() || "CS"}</span>
+                          {entry.quantity} <span className="text-[11px] text-ink-2">{entry.item.uom.trim() || site.catalogCopy?.unit || "CS"}</span>
                         </span>
                         <button
                           type="button"

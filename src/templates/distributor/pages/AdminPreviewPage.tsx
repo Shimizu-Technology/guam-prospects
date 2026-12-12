@@ -4,10 +4,18 @@ import { Link } from "react-router";
 import { LabelRow } from "../components/CaseLabel";
 import { ScrollRow } from "../components/ScrollRow";
 import { useDistributor } from "../context";
-import type { CatalogItem, ContactDesk, HoursRow, MonthlySpecial, MonthlySpecialItem } from "../types";
+import type { CatalogItem, ContactDesk, HoursRow, MonthlySpecial, MonthlySpecialItem, SiteUpdate } from "../types";
 import { formatDisplayDate, matchesCatalogQuery, pluralize } from "../utils";
 
-type AdminTab = "specials" | "desks" | "hours";
+type AdminTab = "specials" | "updates" | "desks" | "hours";
+
+const UPDATE_KINDS: { id: SiteUpdate["status"]; label: string }[] = [
+  { id: "closed", label: "Closed" },
+  { id: "half", label: "Half day" },
+  { id: "open", label: "Open" },
+  { id: "preorder", label: "Pre-order" },
+  { id: "notice", label: "Notice" },
+];
 
 const PICKER_LIMIT = 12;
 
@@ -27,17 +35,19 @@ export function AdminPreviewPage() {
     hours,
     announcement,
     specials,
+    overrides,
     hasAdminOverrides,
     updateOverrides,
     resetOverrides,
     showToast,
   } = useDistributor();
 
-  const [tab, setTab] = useState<AdminTab>("specials");
+  const updatesPage = site.updatesPage;
+  const [tab, setTab] = useState<AdminTab>(updatesPage ? "updates" : "specials");
 
   useEffect(() => {
-    requestCatalog();
-  }, [requestCatalog]);
+    if (!site.updatesPage) requestCatalog();
+  }, [requestCatalog, site.updatesPage]);
 
   // --- Specials composer ---
   const [specialTitle, setSpecialTitle] = useState("");
@@ -90,8 +100,40 @@ export function AdminPreviewPage() {
     showToast("Special removed");
   }
 
+  // --- Updates composer (sites with an updates page) ---
+  const [updateTitle, setUpdateTitle] = useState("");
+  const [updateDate, setUpdateDate] = useState("");
+  const [updateStatus, setUpdateStatus] = useState<SiteUpdate["status"]>("closed");
+  const [updateNote, setUpdateNote] = useState("");
+
+  function handlePostUpdate(e: FormEvent) {
+    e.preventDefault();
+    if (!updateTitle.trim()) return;
+    const next: SiteUpdate = {
+      id: `up-${Date.now()}`,
+      date: updateDate.trim(),
+      title: updateTitle.trim(),
+      status: updateStatus,
+      note: updateNote.trim() || undefined,
+    };
+    const ok = updateOverrides((prev) => ({ ...prev, updates: [next, ...prev.updates] }));
+    setUpdateTitle("");
+    setUpdateDate("");
+    setUpdateNote("");
+    showToast(ok ? "Update posted in this browser" : "Posted until you close this tab (browser storage is off)");
+  }
+
+  function handleDeleteUpdate(id: string) {
+    const ok = updateOverrides((prev) => ({ ...prev, updates: prev.updates.filter((u) => u.id !== id) }));
+    showToast(ok ? "Update removed" : "Removed until you close this tab (browser storage is off)");
+  }
+
   // --- Desks editor ---
   const [draftDesks, setDraftDesks] = useState<ContactDesk[]>(() => desks);
+  // Desks edit the second line the business publishes: fax, or WhatsApp by default.
+  const faxDesks = site.deskChannel === "fax";
+  // Only the first hour set is editable here; the rest are named so staff know which this is.
+  const [editableHoursGroup, ...otherHoursGroups] = site.hoursGroups ?? [];
 
   function handleDeskField(id: string, field: keyof ContactDesk, value: string) {
     setDraftDesks((prev) => prev.map((d) => (d.id === id ? { ...d, [field]: value } : d)));
@@ -151,14 +193,18 @@ export function AdminPreviewPage() {
   }
 
   const tabs: { id: AdminTab; label: string; count?: number }[] = [
-    { id: "specials", label: "Specials", count: specials.length },
+    updatesPage
+      ? { id: "updates", label: updatesPage.navLabel, count: overrides.updates.length }
+      : { id: "specials", label: "Specials", count: specials.length },
     { id: "desks", label: "Desks" },
     { id: "hours", label: "Hours" },
   ];
 
   const viewLinks = [
     { to: basePath, label: "Home" },
-    { to: `${basePath}/specials`, label: `Specials page (${specials.length})` },
+    updatesPage
+      ? { to: `${basePath}/${updatesPage.path}`, label: `${updatesPage.navLabel} page` }
+      : { to: `${basePath}/specials`, label: `Specials page (${specials.length})` },
     { to: `${basePath}/contact`, label: "Who to contact" },
   ];
 
@@ -168,11 +214,23 @@ export function AdminPreviewPage() {
         <div className="wrap grid grid-cols-1 gap-8 pb-8 pt-10 md:pt-14 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-8">
             <p className="eyebrow text-accent-ink">Staff preview</p>
-            <h1 className="display display-xl mt-4 max-w-[7em] text-ink">Specials, desks and hours.</h1>
-            <p className="lede mt-5 max-w-2xl text-ink-2">
-              Post this month&rsquo;s specials straight from the catalog, add a WhatsApp number to a desk, or put up a
-              notice. The public pages change right away, on this device only.
-            </p>
+            {updatesPage ? (
+              <>
+                <h1 className="display display-xl mt-4 max-w-[9em] text-ink">Updates, desks and hours.</h1>
+                <p className="lede mt-5 max-w-2xl text-ink-2">
+                  Post a holiday closure or a pre-order notice from your phone, fix a desk&rsquo;s email, or put up a notice
+                  across the top of the site. The public pages change right away, on this device only.
+                </p>
+              </>
+            ) : (
+              <>
+                <h1 className="display display-xl mt-4 max-w-[7em] text-ink">Specials, desks and hours.</h1>
+                <p className="lede mt-5 max-w-2xl text-ink-2">
+                  Post this month&rsquo;s specials straight from the catalog, add a WhatsApp number to a desk, or put up a
+                  notice. The public pages change right away, on this device only.
+                </p>
+              </>
+            )}
           </div>
           <aside className="lg:col-span-4 lg:pt-10">
             <p className="stencil rounded-[3px] border-2 border-accent-ink px-3 py-2 text-center text-[1.15rem] text-accent-ink">
@@ -396,11 +454,118 @@ export function AdminPreviewPage() {
           </div>
         ) : null}
 
+        {tab === "updates" && updatesPage ? (
+          <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <form onSubmit={handlePostUpdate} className="min-w-0 lg:col-span-7">
+              <Panel>
+                <h2 className="display display-md text-ink">Post an update</h2>
+                <p className="mt-2 max-w-lg text-[15px] text-ink-2">
+                  A dated closure or half day, or a pre-order notice. It shows on the {updatesPage.navLabel} page and, when
+                  it&rsquo;s coming up, on the home page.
+                </p>
+                <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="up-title" className="field-label">
+                      Title <span className="text-accent-ink">*</span>
+                    </label>
+                    <input
+                      id="up-title"
+                      type="text"
+                      required
+                      placeholder={updatesPage.placeholder}
+                      value={updateTitle}
+                      onChange={(e) => setUpdateTitle(e.target.value)}
+                      className="field"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="up-date" className="field-label">
+                      Date (blank for an undated notice)
+                    </label>
+                    <input id="up-date" type="date" value={updateDate} onChange={(e) => setUpdateDate(e.target.value)} className="field" />
+                  </div>
+                </div>
+                <fieldset className="mt-5 min-w-0 max-w-full">
+                  <legend className="field-label">Kind</legend>
+                  <ScrollRow label="Kind of update" activeKey={updateStatus} fadeBg="var(--d-paper-2)">
+                    {UPDATE_KINDS.map((k) => (
+                      <button
+                        key={k.id}
+                        type="button"
+                        aria-pressed={updateStatus === k.id}
+                        onClick={() => setUpdateStatus(k.id)}
+                        className={`pressable min-h-[48px] shrink-0 whitespace-nowrap rounded-[2px] border-[1.5px] px-4 text-[15px] ${
+                          updateStatus === k.id ? "border-ink bg-ink text-white" : "border-line bg-ice text-ink hover:border-ink"
+                        }`}
+                      >
+                        {k.label}
+                      </button>
+                    ))}
+                  </ScrollRow>
+                </fieldset>
+                <div className="mt-5">
+                  <label htmlFor="up-note" className="field-label">
+                    Short note
+                  </label>
+                  <input
+                    id="up-note"
+                    type="text"
+                    placeholder={site.copy.placeholders.updateNote ?? "Back to regular hours Monday"}
+                    value={updateNote}
+                    onChange={(e) => setUpdateNote(e.target.value)}
+                    className="field"
+                  />
+                </div>
+                <button type="submit" className="btn btn-accent mt-7 w-full">
+                  Post update to the preview
+                </button>
+              </Panel>
+            </form>
+
+            <section className="lg:col-span-5" aria-labelledby="posted-updates">
+              <h2 id="posted-updates" className="eyebrow text-accent-ink">
+                Posted here · {overrides.updates.length}
+              </h2>
+              {overrides.updates.length === 0 ? (
+                <div className="mt-3 border-t-[1.5px] border-ink pt-4">
+                  <p className="display display-sm text-ink">Nothing posted yet.</p>
+                  <p className="mt-2 max-w-sm text-[15px] text-ink-2">
+                    The {updatesPage.navLabel} page shows the dates already on the site until you add one.
+                  </p>
+                </div>
+              ) : (
+                <ul className="mt-3 border-t-[1.5px] border-ink">
+                  {overrides.updates.map((u) => (
+                    <li key={u.id} className="flex items-start justify-between gap-3 border-b border-line py-4">
+                      <div className="min-w-0">
+                        <p className="display text-[1.35rem] text-ink [overflow-wrap:anywhere]">{u.title}</p>
+                        <p className="mono mt-1 text-[12.5px] text-ink-2">
+                          {UPDATE_KINDS.find((k) => k.id === u.status)?.label}
+                          {u.date ? ` · ${formatDisplayDate(u.date)}` : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteUpdate(u.id)}
+                        aria-label={`Delete ${u.title}`}
+                        className="btn btn-sm btn-outline h-11 w-11 min-w-11 shrink-0 px-0"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        ) : null}
+
         {tab === "desks" ? (
           <form onSubmit={handleSaveDesks} className="mt-8">
             <p className="max-w-2xl text-[15.5px] text-ink-2">
-              Leave WhatsApp blank and a desk shows only its email. Add a number and a WhatsApp button appears on that desk
-              on the Who to contact page.
+              {faxDesks
+                ? "Each desk shows the phone, fax and email entered here. Leave a line blank and that desk leaves it out on the Who to contact page."
+                : "Leave WhatsApp blank and a desk shows only its email. Add a number and a WhatsApp button appears on that desk on the Who to contact page."}
             </p>
 
             <div className="mt-6 space-y-6">
@@ -470,19 +635,34 @@ export function AdminPreviewPage() {
                         className="field"
                       />
                     </div>
-                    <div>
-                      <label htmlFor={`desk-wa-${desk.id}`} className="field-label">
-                        WhatsApp
-                      </label>
-                      <input
-                        id={`desk-wa-${desk.id}`}
-                        type="tel"
-                        placeholder={site.copy.placeholders.whatsapp}
-                        value={desk.whatsapp}
-                        onChange={(e) => handleDeskField(desk.id, "whatsapp", e.target.value)}
-                        className="field"
-                      />
-                    </div>
+                    {faxDesks ? (
+                      <div>
+                        <label htmlFor={`desk-fax-${desk.id}`} className="field-label">
+                          Fax
+                        </label>
+                        <input
+                          id={`desk-fax-${desk.id}`}
+                          type="tel"
+                          value={desk.fax ?? ""}
+                          onChange={(e) => handleDeskField(desk.id, "fax", e.target.value)}
+                          className="field"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <label htmlFor={`desk-wa-${desk.id}`} className="field-label">
+                          WhatsApp
+                        </label>
+                        <input
+                          id={`desk-wa-${desk.id}`}
+                          type="tel"
+                          placeholder={site.copy.placeholders.whatsapp}
+                          value={desk.whatsapp}
+                          onChange={(e) => handleDeskField(desk.id, "whatsapp", e.target.value)}
+                          className="field"
+                        />
+                      </div>
+                    )}
                     <div>
                       <label htmlFor={`desk-hours-${desk.id}`} className="field-label">
                         Hours
@@ -529,7 +709,14 @@ export function AdminPreviewPage() {
               <p className="mt-2 text-[14px] text-ink-2">For delivery cutoffs or storm closures. Leave it blank to hide it.</p>
 
               <div className="mt-7 border-t border-line-strong pt-5">
-                <h2 className="field-label">Hours · {site.timezoneLabel}</h2>
+                <h2 className="field-label">
+                  {editableHoursGroup ? `${editableHoursGroup.label} hours` : "Hours"} · {site.timezoneLabel}
+                </h2>
+                {otherHoursGroups.length > 0 ? (
+                  <p className="mt-1 text-[14px] text-ink-2">
+                    {otherHoursGroups.map((g) => g.label).join(" and ")} hours stay as listed on the site.
+                  </p>
+                ) : null}
                 <div className="mt-1 space-y-3">
                   {draftHours.map((row, idx) => (
                     <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-2">

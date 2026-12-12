@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useSearchParams } from "react-router";
-import { WORST_CASE_CATALOG_ITEMS, WORST_CASE_DESKS } from "./breakUiFixtures";
+import { WORST_CASE_CATALOG_ITEMS, WORST_CASE_DESKS, WORST_CASE_SHEETS } from "./breakUiFixtures";
 import { DistributorContext, type DistributorContextValue } from "./context";
 import type {
   AdminOverrides,
@@ -18,13 +18,14 @@ import type {
   DistributorSiteConfig,
   QuoteListItem,
 } from "./types";
-import { resolveDeskForItem } from "./utils";
+import { itemRef, resolveDeskForItem } from "./utils";
 
 const DEFAULT_OVERRIDES: AdminOverrides = {
   announcement: "",
   hours: null,
   desks: null,
   specials: [],
+  updates: [],
 };
 
 function storageKey(slug: string, suffix: string): string {
@@ -84,11 +85,15 @@ export function DistributorProvider({
   const [overrides, setOverrides] = useState<AdminOverrides>(() =>
     safeReadJson<AdminOverrides>(adminKey, DEFAULT_OVERRIDES),
   );
+  // Latest overrides, so an admin write can report its storage result synchronously.
+  const overridesRef = useRef(overrides);
+  overridesRef.current = overrides;
   const [quoteItems, setQuoteItems] = useState<QuoteListItem[]>(() =>
     safeReadJson<QuoteListItem[]>(quoteKey, []),
   );
   const [activePriceItem, setActivePriceItem] = useState<CatalogItem | null>(null);
   const [quoteSheetOpen, setQuoteSheetOpen] = useState(false);
+  const [activeSheetCode, setActiveSheetCode] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -181,13 +186,10 @@ export function DistributorProvider({
 
   const updateOverrides = useCallback(
     (updater: (prev: AdminOverrides) => AdminOverrides) => {
-      let saved = true;
-      setOverrides((prev) => {
-        const next = updater(prev);
-        saved = safeWriteJson(adminKey, next);
-        return next;
-      });
-      return saved;
+      const next = updater(overridesRef.current);
+      overridesRef.current = next;
+      setOverrides(next);
+      return safeWriteJson(adminKey, next);
     },
     [adminKey],
   );
@@ -226,7 +228,8 @@ export function DistributorProvider({
       overrides.announcement.trim() ||
         overrides.hours !== null ||
         overrides.desks !== null ||
-        overrides.specials.length > 0,
+        overrides.specials.length > 0 ||
+        overrides.updates.length > 0,
     );
   }, [overrides]);
 
@@ -261,7 +264,7 @@ export function DistributorProvider({
         safeWriteJson(quoteKey, next);
         return next;
       });
-      showToast(`Added #${item.itemNumber} to quote list`);
+      showToast(`Added ${itemRef(item)} to quote list`);
     },
     [effectiveDesks, quoteKey, showToast, site.desks],
   );
@@ -303,6 +306,28 @@ export function DistributorProvider({
     setQuoteItems([]);
   }, [quoteKey]);
 
+  const updates = useMemo(
+    () => [...overrides.updates, ...(site.updatesPage?.updates ?? [])],
+    [overrides.updates, site.updatesPage],
+  );
+
+  const effectiveSheets = useMemo(() => {
+    const base = site.system?.sheets ?? [];
+    if (import.meta.env.DEV && base.length > 0) {
+      if (breakUiMode === "worst") return WORST_CASE_SHEETS;
+      if (breakUiMode === "one") return base.slice(0, 1);
+      if (breakUiMode === "empty") return [];
+    }
+    return base;
+  }, [breakUiMode, site.system]);
+
+  const activeSheet = useMemo(
+    () => effectiveSheets.find((sheet) => sheet.code === activeSheetCode) ?? null,
+    [activeSheetCode, effectiveSheets],
+  );
+  const openSheetRequest = useCallback((code: string) => setActiveSheetCode(code), []);
+  const closeSheetRequest = useCallback(() => setActiveSheetCode(null), []);
+
   const openPriceRequest = useCallback((item: CatalogItem) => {
     setActivePriceItem(item);
   }, []);
@@ -323,8 +348,10 @@ export function DistributorProvider({
       zoneFor,
       desks: effectiveDesks,
       hours: effectiveHours,
+      sheets: effectiveSheets,
       announcement: overrides.announcement,
       specials: overrides.specials,
+      updates,
       hasAdminOverrides,
       overrides,
       updateOverrides,
@@ -337,6 +364,9 @@ export function DistributorProvider({
       activePriceItem,
       openPriceRequest,
       closePriceRequest,
+      activeSheet,
+      openSheetRequest,
+      closeSheetRequest,
       quoteSheetOpen,
       setQuoteSheetOpen,
       toastMessage,
@@ -346,6 +376,7 @@ export function DistributorProvider({
     }),
     [
       activePriceItem,
+      activeSheet,
       addToQuote,
       basePath,
       breakUiMode,
@@ -354,12 +385,16 @@ export function DistributorProvider({
       catalogStatus,
       clearQuote,
       closePriceRequest,
+      closeSheetRequest,
       effectiveCatalogItems,
       effectiveDesks,
       effectiveHours,
+      effectiveSheets,
       hasAdminOverrides,
       openPriceRequest,
+      openSheetRequest,
       overrides,
+      updates,
       quoteItems,
       quoteSheetOpen,
       removeFromQuote,

@@ -14,11 +14,13 @@ const loadAdmin = () => import("./pages/AdminPreviewPage").then((m) => ({ defaul
 const loadContact = () => import("./pages/ContactPage").then((m) => ({ default: m.ContactPage }));
 const loadLocations = () => import("./pages/LocationsPage").then((m) => ({ default: m.LocationsPage }));
 const loadSpecials = () => import("./pages/SpecialsPage").then((m) => ({ default: m.SpecialsPage }));
+const loadUpdates = () => import("./pages/UpdatesPage").then((m) => ({ default: m.UpdatesPage }));
 const AccountPage = lazy(loadAccount);
 const AdminPreviewPage = lazy(loadAdmin);
 const ContactPage = lazy(loadContact);
 const LocationsPage = lazy(loadLocations);
 const SpecialsPage = lazy(loadSpecials);
+const UpdatesPage = lazy(loadUpdates);
 
 function PageFallback() {
   return <div className="min-h-[70vh]" role="status" aria-label="Loading page" />;
@@ -36,6 +38,7 @@ export function DistributorApp({
   loadCatalog: () => Promise<CatalogData>;
 }) {
   const location = useLocation();
+  const updatesPath = site.updatesPage?.path;
   const isAdminRoute = location.pathname.endsWith("/admin");
 
   useEffect(() => {
@@ -47,10 +50,11 @@ export function DistributorApp({
       account: `Open an Account · ${site.businessName} Concept`,
       specials: `Monthly Specials · ${site.businessName} Concept`,
       locations: `Locations & Hours · ${site.businessName} Concept`,
+      ...(site.updatesPage ? { [site.updatesPage.path]: `${site.updatesPage.navLabel} · ${site.businessName} Concept` } : {}),
       admin: `Admin Preview · ${site.businessName} Concept`,
     };
     document.title = pageTitleMap[suffix] ?? `${site.businessName} · Concept Preview`;
-  }, [basePath, location.pathname, site.businessName]);
+  }, [basePath, location.pathname, site.businessName, site.updatesPage]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
@@ -59,9 +63,9 @@ export function DistributorApp({
   useEffect(
     () =>
       whenIdle(() => {
-        for (const load of [loadContact, loadLocations, loadAccount, loadSpecials]) void load();
+        for (const load of [loadContact, loadLocations, loadAccount, updatesPath ? loadUpdates : loadSpecials]) void load();
       }),
-    [],
+    [updatesPath],
   );
 
   // Match the browser chrome to the concept while it is open.
@@ -104,7 +108,11 @@ export function DistributorApp({
             <Route path="catalog" element={<CatalogPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="account" element={<AccountPage />} />
-            <Route path="specials" element={<SpecialsPage />} />
+            {updatesPath ? (
+              <Route path={updatesPath} element={<UpdatesPage />} />
+            ) : (
+              <Route path="specials" element={<SpecialsPage />} />
+            )}
             <Route path="locations" element={<LocationsPage />} />
             <Route path="admin" element={<AdminPreviewPage />} />
             <Route path="*" element={<Navigate to={basePath} replace />} />

@@ -11,6 +11,9 @@ import { Photo } from "../components/Photo";
 import { useSiteImage } from "../useSiteImage";
 import { useDistributor } from "../context";
 import { formatCount, formatDisplayDate, pluralize } from "../utils";
+import { DesksBand, LanesBand, LookupBand, PhotoHero, StoryBand, VisitBand } from "../components/HomeSections";
+import { SheetBoard } from "../components/SheetBoard";
+import type { HomeSectionId } from "../types";
 
 function HeroSearch() {
   const { basePath, catalogMeta } = useDistributor();
@@ -48,7 +51,42 @@ function HeroSearch() {
   );
 }
 
+/** Sites that list `homeSections` get those sections, in order. */
+function SectionedHome({ sections }: { sections: HomeSectionId[] }) {
+  const { site } = useDistributor();
+  return (
+    <div>
+      {sections.map((id) => {
+        switch (id) {
+          case "hero":
+            return <PhotoHero key={id} />;
+          case "signature":
+            return site.signatureMoment?.type === "sheetBoard" ? <SheetBoard key={id} config={site.signatureMoment} /> : null;
+          case "story":
+            return <StoryBand key={id} />;
+          case "lanes":
+            return <LanesBand key={id} />;
+          case "lookup":
+            return <LookupBand key={id} />;
+          case "desks":
+            return <DesksBand key={id} />;
+          case "visit":
+            return <VisitBand key={id} />;
+          default:
+            return null;
+        }
+      })}
+    </div>
+  );
+}
+
 export function HomePage() {
+  const { site } = useDistributor();
+  if (site.homeSections && site.homeSections.length > 0) return <SectionedHome sections={site.homeSections} />;
+  return <ClassicHome />;
+}
+
+function ClassicHome() {
   const { site, basePath, catalogMeta, desks, specials, hours } = useDistributor();
   const badge = useSiteImage(site.imagery.badge);
 
