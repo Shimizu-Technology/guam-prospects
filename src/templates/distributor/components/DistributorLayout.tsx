@@ -278,7 +278,7 @@ export function DistributorLayout({
                 href={`https://shimizu-technology.com/?utm_source=poc-${site.slug}&utm_medium=referral&utm_campaign=site-credit`}
                 target="_blank"
                 rel="noopener"
-                className="-my-3 inline-block py-3 text-white/85 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white"
+                className="-my-[14px] inline-block py-[14px] text-white/85 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white"
               >
                 Shimizu Technology
               </a>
