@@ -80,7 +80,7 @@ export function CatalogLookup() {
           value={text}
           onFocus={requestCatalog}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Shrimp, McCormick, or an item number"
+          placeholder={site.copy.placeholders.lookup}
           className="field h-14 pl-11 text-[17px]"
         />
       </div>

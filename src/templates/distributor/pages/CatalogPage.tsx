@@ -1,13 +1,12 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { CaseLabel } from "../components/CaseLabel";
 import { zoneStyle } from "../zone";
-import { ScrollRow } from "../components/ScrollRow";
 import { useDistributor } from "../context";
 import { formatCount, formatDisplayDate, matchesCatalogQuery, pluralize, resolveDeskForItem } from "../utils";
 
-const PAGE_SIZE = 36;
+const PAGE_SIZE = 24;
 
 export function CatalogPage() {
   const {
@@ -181,7 +180,7 @@ export function CatalogPage() {
               autoComplete="off"
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
-              placeholder="Shrimp, soy sauce, rice, McCormick, item #"
+              placeholder={site.copy.placeholders.catalogSearch}
               className="field h-14 pl-11 pr-12 text-[17px]"
             />
             {query ? (
@@ -221,42 +220,42 @@ export function CatalogPage() {
           </div>
         </div>
 
-        {/* Zone tabs */}
-        <div className="mt-4">
-          <ScrollRow label="Zones" activeKey={selectedCategory}>
-            {categories.map((cat) => {
-              const active = selectedCategory === cat.name;
-              const zone = cat.name === "All" ? undefined : zoneFor(cat.name);
-              return (
-                <button
-                  key={cat.name}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => handleCategoryChange(cat.name)}
-                  style={zone ? zoneStyle(zone) : undefined}
-                  className={`pressable inline-flex min-h-[48px] items-center gap-2.5 rounded-[3px] border-[1.5px] px-3.5 text-[15px] font-semibold ${
-                    active
-                      ? zone
-                        ? "border-[var(--z)] bg-[var(--z)] text-white"
-                        : "border-ink bg-ink text-white"
-                      : "border-line-strong/30 text-ink hover:border-ink"
-                  }`}
-                >
+        {/* Zone tabs: 2×2 on phones so every zone shows, one row from md */}
+        <div role="group" aria-label="Zones" className="mt-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap">
+          {categories.map((cat) => {
+            const active = selectedCategory === cat.name;
+            const zone = cat.name === "All" ? undefined : zoneFor(cat.name);
+            return (
+              <button
+                key={cat.name}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleCategoryChange(cat.name)}
+                style={zone ? zoneStyle(zone) : undefined}
+                className={`pressable inline-flex min-h-[48px] min-w-0 items-center justify-between gap-2 rounded-[3px] border-[1.5px] px-2.5 text-[14px] font-semibold md:justify-start md:gap-2.5 md:px-3.5 md:text-[15px] ${
+                  active
+                    ? zone
+                      ? "border-[var(--z)] bg-[var(--z)] text-white"
+                      : "border-ink bg-ink text-white"
+                    : "border-line-strong/30 text-ink hover:border-ink"
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-1.5 md:gap-2">
                   {zone ? (
                     <span
-                      className={`mono rounded-[2px] px-1.5 text-[11px] leading-[18px] tracking-[0.08em] ${
+                      className={`mono shrink-0 rounded-[2px] px-1 text-[10.5px] leading-[18px] tracking-[0.08em] md:px-1.5 md:text-[11px] ${
                         active ? "bg-white/20 text-white" : "zone-band"
                       }`}
                     >
                       {zone.code}
                     </span>
                   ) : null}
-                  <span>{zone?.label ?? cat.name}</span>
-                  <span className={`mono text-[12.5px] ${active ? "text-white/85" : "text-ink-2"}`}>{formatCount(cat.count)}</span>
-                </button>
-              );
-            })}
-          </ScrollRow>
+                  <span className="truncate">{zone?.label ?? (cat.name === "All" ? "All lines" : cat.name)}</span>
+                </span>
+                <span className={`mono shrink-0 text-[12px] md:text-[12.5px] ${active ? "text-white/85" : "text-ink-2"}`}>{formatCount(cat.count)}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Result count */}
@@ -285,9 +284,15 @@ export function CatalogPage() {
         {/* Labels */}
         <div className="mt-4">
           {busy ? (
-            <ul aria-label="Loading products" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 6 }, (_, idx) => (
-                <li key={idx} className="h-[262px] rounded-[3px] border-[1.5px] border-line bg-ice motion-safe:animate-pulse" />
+            <ul aria-label="Loading products" className="divide-y divide-line">
+              {Array.from({ length: 8 }, (_, idx) => (
+                <li key={idx} className="flex h-[118px] items-center gap-4 pl-4 md:h-[76px]">
+                  <span className="h-full max-h-[90px] w-1 rounded-full bg-line" />
+                  <span className="flex-1 space-y-2">
+                    <span className="block h-3 w-1/4 rounded-sm bg-line motion-safe:animate-pulse" />
+                    <span className="block h-3.5 w-2/3 rounded-sm bg-line motion-safe:animate-pulse" />
+                  </span>
+                </li>
               ))}
             </ul>
           ) : catalogStatus === "error" ? (
@@ -295,7 +300,7 @@ export function CatalogPage() {
               <p className="display display-sm text-ink">The catalog didn&rsquo;t load.</p>
               <p className="mt-2 text-[15.5px] text-ink-2">
                 Refresh the page, or call{" "}
-                <a href={site.primaryPhoneHref} className="mono text-brand underline underline-offset-4">
+                <a href={site.primaryPhoneHref} className="mono inline-flex min-h-[44px] items-center text-brand underline underline-offset-4">
                   {site.primaryPhone}
                 </a>
                 .
@@ -319,19 +324,39 @@ export function CatalogPage() {
               ) : null}
             </div>
           ) : (
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Catalog items">
-              {visibleItems.map((item) => {
-                const desk = resolveDeskForItem(item, desks);
+            <ul aria-label="Catalog items">
+              <li aria-hidden="true" className="hidden grid-cols-[7.5rem_minmax(0,1fr)_9.5rem_12rem] gap-x-6 pb-2 pl-5 md:grid">
+                <span className="case-cell-caption">Item no.</span>
+                <span className="case-cell-caption">Description · brand</span>
+                <span className="case-cell-caption">Pack</span>
+                <span />
+              </li>
+              {visibleItems.map((item, idx) => {
+                const startsGroup = idx === 0 || visibleItems[idx - 1]?.category !== item.category;
+                const zone = zoneFor(item.category);
+                const desk = startsGroup ? resolveDeskForItem(item, desks) : undefined;
                 return (
-                  <li key={item.id} className="min-w-0">
-                    <CaseLabel
-                      item={item}
-                      deskLabel={desk?.shortLabel}
-                      inQuoteQty={quoteMap.get(item.id) ?? 0}
-                      onAskPrice={() => openPriceRequest(item)}
-                      onAddToQuote={() => addToQuote(item, 1, desk?.id)}
-                    />
-                  </li>
+                  <Fragment key={item.id}>
+                    {startsGroup ? (
+                      <li
+                        style={zoneStyle(zone)}
+                        className={`zone-band flex items-center justify-between gap-3 rounded-[2px] px-3 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] ${idx > 0 ? "mt-5" : ""}`}
+                      >
+                        <span className="truncate">
+                          {zone?.code ?? item.category} <span aria-hidden="true">▸</span> {zone?.handling ?? item.category}
+                        </span>
+                        {desk ? <span className="shrink-0 opacity-90">Quoted by {desk.shortLabel}</span> : null}
+                      </li>
+                    ) : null}
+                    <li className={`min-w-0 ${startsGroup ? "" : "border-t border-line"}`}>
+                      <CaseLabel
+                        item={item}
+                        inQuoteQty={quoteMap.get(item.id) ?? 0}
+                        onAskPrice={() => openPriceRequest(item)}
+                        onAddToQuote={() => addToQuote(item, 1, resolveDeskForItem(item, desks)?.id)}
+                      />
+                    </li>
+                  </Fragment>
                 );
               })}
             </ul>

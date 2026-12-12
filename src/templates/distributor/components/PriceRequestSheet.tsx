@@ -117,31 +117,27 @@ export function PriceRequestSheet() {
           </div>
 
           {submitted ? (
-            <div className="mt-4 rounded-[3px] border border-emerald-200 bg-emerald-50/70 p-4">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
-                <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-emerald-950">Demo request recorded</h3>
-                  <p className="mt-1 text-xs font-semibold text-emerald-900">
-                    Demo only. Nothing is sent.
-                  </p>
-                  <p className="mt-2 text-sm text-emerald-900/90">
-                    In production, this sends{" "}
-                    <span className="tabular-nums font-semibold">
-                      {quantity} {activePriceItem.uom || "CS"}
-                    </span>{" "}
-                    of #{activePriceItem.itemNumber} straight to{" "}
-                    <strong>{selectedDesk?.name ?? site.businessName}</strong>
-                    {selectedDesk?.email ? ` (${selectedDesk.email})` : ""}.
-                  </p>
-                </div>
-              </div>
+            <div className="case-label mt-4 p-4">
+              <p className="eyebrow flex items-center gap-2 text-accent-ink">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Demo only. Nothing is sent.
+              </p>
+              <h3 className="display display-sm mt-2 text-ink">Request recorded</h3>
+              <p className="mt-2 text-[14.5px] text-ink-2">
+                In production, this sends{" "}
+                <span className="tabular-nums font-semibold text-ink">
+                  {quantity} {activePriceItem.uom || "CS"}
+                </span>{" "}
+                of #{activePriceItem.itemNumber} straight to{" "}
+                <strong className="text-ink">{selectedDesk?.name ?? site.businessName}</strong>
+                {selectedDesk?.email ? ` (${selectedDesk.email})` : ""}.
+              </p>
 
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 {mailDraftHref && (
                   <a
                     href={mailDraftHref}
-                    className="pressable inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[3px] bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand"
+                    className="btn btn-ink flex-1"
                   >
                     <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Open email draft</span>
@@ -150,7 +146,7 @@ export function PriceRequestSheet() {
                 {selectedDesk?.phone && (
                   <a
                     href={toTelHref(selectedDesk.phone)}
-                    className="pressable inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[3px] border border-line bg-ice px-4 py-2.5 text-sm font-semibold text-ink"
+                    className="btn btn-outline"
                   >
                     <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="tabular-nums">Call office</span>
@@ -250,7 +246,7 @@ export function PriceRequestSheet() {
                     id="price-business"
                     type="text"
                     required
-                    placeholder="e.g., Harbor Grill Tamuning"
+                    placeholder={site.copy.placeholders.businessName}
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
                     className="field"
@@ -264,7 +260,7 @@ export function PriceRequestSheet() {
                     id="price-contact"
                     type="text"
                     required
-                    placeholder="(671) 555-0100 or chef@..."
+                    placeholder={site.copy.placeholders.contact}
                     value={contactInfo}
                     onChange={(e) => setContactInfo(e.target.value)}
                     className="field"
@@ -290,7 +286,7 @@ export function PriceRequestSheet() {
               <div className="flex flex-col gap-2 pt-1">
                 <button
                   type="submit"
-                  className="pressable inline-flex min-h-[46px] w-full items-center justify-center rounded-[3px] bg-accent-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-deep"
+                  className="btn btn-accent w-full"
                 >
                   Request case price (Demo)
                 </button>

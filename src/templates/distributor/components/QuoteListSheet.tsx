@@ -102,24 +102,20 @@ export function QuoteListSheet() {
 
         <div className="flex-1 overflow-y-auto px-5 py-4" style={{ overscrollBehavior: "contain" }}>
           {submittedSnapshot ? (
-            <div className="rounded-[3px] border border-emerald-200 bg-emerald-50/70 p-4">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold text-emerald-950">
-                    Demo quote list ready ({pluralize(submittedSnapshot.count, "item")})
-                  </h3>
-                  <p className="mt-1 text-xs font-semibold text-emerald-900">
-                    Demo only. Nothing is sent.
-                  </p>
-                  <p className="mt-2 text-sm text-emerald-900/90">
-                    Bundled request prepared for <strong>{submittedSnapshot.deskName}</strong> (
-                    {submittedSnapshot.deskEmail}).
-                  </p>
-                </div>
-              </div>
+            <div className="case-label p-4">
+              <p className="eyebrow flex items-center gap-2 text-accent-ink">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Demo only. Nothing is sent.
+              </p>
+              <h3 className="display display-sm mt-2 text-ink">
+                Quote list ready · {pluralize(submittedSnapshot.count, "item")}
+              </h3>
+              <p className="mt-2 text-[14.5px] text-ink-2">
+                Bundled request prepared for <strong className="text-ink">{submittedSnapshot.deskName}</strong> (
+                {submittedSnapshot.deskEmail}).
+              </p>
 
-              <pre className="mt-3 max-h-44 overflow-auto rounded-[3px] border border-emerald-200 bg-ice p-3 text-xs leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
+              <pre className="mt-3 max-h-44 overflow-auto whitespace-pre-wrap break-words border-y border-line py-3 font-mono text-[12px] leading-relaxed text-ink-2">
                 {submittedSnapshot.body}
               </pre>
 
@@ -130,7 +126,7 @@ export function QuoteListSheet() {
                     `Wholesale Quote List (${pluralize(submittedSnapshot.count, "item")}) — ${businessName}`,
                     submittedSnapshot.body,
                   )}
-                  className="pressable inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[3px] bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand"
+                  className="btn btn-ink flex-1"
                 >
                   <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Open in email app</span>
@@ -142,7 +138,7 @@ export function QuoteListSheet() {
                     setSubmittedSnapshot(null);
                     setQuoteSheetOpen(false);
                   }}
-                  className="pressable inline-flex min-h-[44px] items-center justify-center rounded-[3px] border border-line bg-ice px-4 py-2.5 text-sm font-semibold text-ink"
+                  className="btn btn-outline"
                 >
                   Clear list &amp; close
                 </button>
@@ -206,7 +202,7 @@ export function QuoteListSheet() {
                       id="ql-business"
                       type="text"
                       required
-                      placeholder="e.g., Tumon Bay Kitchen"
+                      placeholder={site.copy.placeholders.businessName}
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
                       className="field"
@@ -236,7 +232,7 @@ export function QuoteListSheet() {
                     id="ql-reply"
                     type="text"
                     required
-                    placeholder="(671) 555-0100 or orders@..."
+                    placeholder={site.copy.placeholders.contact}
                     value={contactReply}
                     onChange={(e) => setContactReply(e.target.value)}
                     className="field"
@@ -260,7 +256,7 @@ export function QuoteListSheet() {
                 <div className="flex flex-col gap-2 pt-1">
                   <button
                     type="submit"
-                    className="pressable inline-flex min-h-[46px] w-full items-center justify-center rounded-[3px] bg-accent-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-deep"
+                    className="btn btn-accent w-full"
                   >
                     Send quote request for {pluralize(quoteItems.length, "item")} (Demo)
                   </button>
@@ -269,7 +265,7 @@ export function QuoteListSheet() {
                     <button
                       type="button"
                       onClick={clearQuote}
-                      className="min-h-[36px] px-2 font-medium text-red-700 hover:underline"
+                      className="min-h-[44px] px-2 font-medium text-accent-ink hover:underline"
                     >
                       Clear list
                     </button>

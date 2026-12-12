@@ -4,6 +4,7 @@ import { DistributorLayout } from "./components/DistributorLayout";
 import { CatalogPage } from "./pages/CatalogPage";
 import { HomePage } from "./pages/HomePage";
 import { DistributorProvider } from "./state";
+import type { CatalogData, CatalogMeta, DistributorSiteConfig } from "./types";
 import { whenIdle } from "./utils";
 
 // Home and catalog are where visitors land, so they ship in the site chunk. The rest
@@ -22,7 +23,6 @@ const SpecialsPage = lazy(loadSpecials);
 function PageFallback() {
   return <div className="min-h-[70vh]" role="status" aria-label="Loading page" />;
 }
-import type { CatalogData, CatalogMeta, DistributorSiteConfig } from "./types";
 
 export function DistributorApp({
   site,

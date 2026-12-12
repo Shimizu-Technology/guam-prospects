@@ -255,7 +255,7 @@ export function DistributorLayout({
               <ul className="mt-3">
                 {[{ to: basePath, label: "Home" }, ...navItems].map((item) => (
                   <li key={item.to}>
-                    <Link to={item.to} className="inline-flex min-h-[40px] items-center text-[15px] text-white/85 hover:text-white">
+                    <Link to={item.to} className="inline-flex min-h-[44px] items-center text-[15px] text-white/85 hover:text-white">
                       {item.label}
                     </Link>
                   </li>

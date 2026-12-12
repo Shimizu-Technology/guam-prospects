@@ -114,8 +114,8 @@ export function DeliveryRoute({ config }: { config: DeliveryRouteConfig }) {
       const heading = ahead.x - behind.x;
       const flip = heading < -0.4 ? -1 : 1;
       const x = here.x * scale - TRUCK_W / 2;
-      // Ride just above the line so the stop pins stay readable underneath.
-      const y = here.y * scale - TRUCK_H - 9;
+      // Ride well above the line so the stop pins and their labels stay readable underneath.
+      const y = here.y * scale - TRUCK_H - 14;
       truck.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scaleX(${flip})`;
 
       let reached = -1;
@@ -209,7 +209,7 @@ export function DeliveryRoute({ config }: { config: DeliveryRouteConfig }) {
 
         <figure className="m-0 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:self-center">
           <div className="mb-3 flex items-baseline justify-end gap-4 sm:justify-between">
-            <span className="eyebrow hidden text-white/60 sm:inline">Guam · 13°28′N</span>
+            {config.mapLabel ? <span className="eyebrow hidden text-white/60 sm:inline">{config.mapLabel}</span> : <span />}
             {config.offMapNote ? (
               <span className="eyebrow text-right text-white/60">
                 <span aria-hidden="true">↑ </span>
@@ -226,7 +226,7 @@ export function DeliveryRoute({ config }: { config: DeliveryRouteConfig }) {
               viewBox={geo.viewBox}
               className="absolute inset-0 h-full w-full overflow-visible"
               role="img"
-              aria-label={`Map of Guam showing an illustrative delivery route from ${config.stops
+              aria-label={`Map of ${geo.name} showing an illustrative delivery route from ${config.stops
                 .map((s) => s.label)
                 .join(" to ")}.`}
             >

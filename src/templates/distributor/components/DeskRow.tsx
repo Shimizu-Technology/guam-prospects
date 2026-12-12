@@ -1,10 +1,14 @@
 import { Mail, MessageCircle, Phone } from "lucide-react";
 import { useDistributor } from "../context";
 import type { ContactDesk } from "../types";
+import { ScrollRow } from "./ScrollRow";
 import { toMailtoHref, toTelHref, toWhatsAppHref } from "../utils";
 import { zoneStyle } from "../zone";
 
-/** One desk as an editorial row: number, name, what it handles, direct lines. */
+/**
+ * One desk as an editorial row: number, name, what it handles, direct lines. A desk
+ * phone that is just the shared main line isn't repeated; pages print that line once.
+ */
 export function DeskRow({
   desk,
   index,
@@ -16,10 +20,11 @@ export function DeskRow({
   compact?: boolean;
   headingLevel?: "h2" | "h3";
 }) {
-  const { zoneFor } = useDistributor();
+  const { site, zoneFor } = useDistributor();
   const Heading = headingLevel;
   const mailHref = toMailtoHref(desk.email);
-  const telHref = toTelHref(desk.phone);
+  const deskTel = toTelHref(desk.phone);
+  const telHref = deskTel && deskTel !== site.primaryPhoneHref ? deskTel : "";
   const waHref = toWhatsAppHref(desk.whatsapp);
 
   return (
@@ -36,22 +41,22 @@ export function DeskRow({
           {!compact && (desk.categories.length > 0 || desk.location.trim() || desk.hours.trim()) ? (
             <div className="mt-3 flex flex-col gap-2">
               {desk.categories.length > 0 ? (
-                <ul className="flex flex-wrap gap-1.5" aria-label="Handles">
+                <ScrollRow label={`${desk.shortLabel} handles`} className="-mr-[var(--gutter)] md:mr-0">
                   {desk.categories.map((cat) => {
                     const zone = zoneFor(cat);
                     return (
-                      <li
+                      <span
                         key={cat}
                         style={zoneStyle(zone)}
-                        className={`rounded-[2px] px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] ${
+                        className={`whitespace-nowrap rounded-[2px] px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] ${
                           zone ? "zone-band" : "border border-line-strong text-ink"
                         }`}
                       >
                         {cat}
-                      </li>
+                      </span>
                     );
                   })}
-                </ul>
+                </ScrollRow>
               ) : null}
               {desk.location.trim() || desk.hours.trim() ? (
                 <p className="font-mono text-[12.5px] font-medium tracking-[0.02em] text-ink-2 [overflow-wrap:anywhere]">

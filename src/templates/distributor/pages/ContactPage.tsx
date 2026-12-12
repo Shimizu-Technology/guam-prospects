@@ -3,9 +3,11 @@ import { Link } from "react-router";
 import { DeskRow } from "../components/DeskRow";
 import { HoursTable } from "../components/HoursTable";
 import { useDistributor } from "../context";
+import { toTelHref } from "../utils";
 
 export function ContactPage() {
   const { site, basePath, desks, hours } = useDistributor();
+  const everyDeskOnMainLine = desks.every((d) => !d.phone.trim() || toTelHref(d.phone) === site.primaryPhoneHref);
 
   return (
     <div className="pb-[var(--space)]">
@@ -17,6 +19,15 @@ export function ContactPage() {
             Each desk has its own inbox, so a produce question doesn&rsquo;t sit in the accounting queue. Only channels{" "}
             {site.shortName} publishes are listed.
           </p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <a href={site.primaryPhoneHref} className="btn btn-brand">
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              <span className="mono">{site.primaryPhone}</span>
+            </a>
+            <span className="font-mono text-[12.5px] tracking-[0.04em] text-ink-2">
+              {everyDeskOnMainLine ? "Main line for every desk below" : "Main office line"}
+            </span>
+          </div>
         </div>
       </header>
 
@@ -26,7 +37,7 @@ export function ContactPage() {
             <p className="display display-sm text-ink">No desks are listed right now.</p>
             <p className="mt-2 text-[15.5px] text-ink-2">
               Call the main office at{" "}
-              <a href={site.primaryPhoneHref} className="mono text-brand underline underline-offset-4">
+              <a href={site.primaryPhoneHref} className="mono inline-flex min-h-[44px] items-center text-brand underline underline-offset-4">
                 {site.primaryPhone}
               </a>
               .
@@ -53,10 +64,6 @@ export function ContactPage() {
             <p className="display display-sm mt-4 text-ink">{site.primaryAddress}</p>
             <p className="mt-2 text-[15.5px] text-ink-2">{site.facts.walkInNote}.</p>
             <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-              <a href={site.primaryPhoneHref} className="btn btn-brand">
-                <Phone className="h-4 w-4" aria-hidden="true" />
-                <span className="mono">{site.primaryPhone}</span>
-              </a>
               <Link to={`${basePath}/locations`} className="btn btn-outline">
                 All {site.locations.length} locations <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>

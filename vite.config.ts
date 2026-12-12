@@ -159,7 +159,7 @@ function sitePreloadPlugin(): Plugin {
         const sites = collect(ctx.bundle, "/");
         if (Object.keys(sites).length === 0) return html;
         const script =
-          `(function(){var s=${JSON.stringify(sites)},p=location.pathname,h=document.head;` +
+          `(function(){var s=${JSON.stringify(sites).replace(/</g, "\\u003c")},p=location.pathname,h=document.head;` +
           `while(p.length>1&&p.charAt(p.length-1)==="/")p=p.slice(0,-1);` +
           `function l(r,u,x){var e=document.createElement("link");e.rel=r;if(u)e.href=u;if(x)for(var k in x)e[k]=x[k];h.appendChild(e)}` +
           `for(var k in s){var b="/"+k;if(p!==b&&p.indexOf(b+"/")!==0)continue;var d=s[k];` +

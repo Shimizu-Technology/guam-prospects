@@ -6,48 +6,68 @@ import { toGoogleMapsUrl, toMailtoHref, toTelHref } from "../utils";
 
 export function LocationsPage() {
   const { site, hours } = useDistributor();
-  const photo = site.imagery.yard ?? site.imagery.delivery;
+  const photo = site.imagery.office ?? site.imagery.delivery;
 
   return (
     <div className="pb-[var(--space)]">
-      <header className="on-dark relative isolate overflow-hidden text-white">
-        <Photo photo={photo} priority sizes="100vw" className="absolute inset-0 -z-20 block h-full w-full" />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10"
-          style={{ background: "linear-gradient(0deg, rgba(12,10,32,0.9) 0%, rgba(12,10,32,0.3) 70%, rgba(12,10,32,0.2) 100%)" }}
-        />
-        <div className="wrap flex min-h-[380px] flex-col justify-end pb-10 pt-24 sm:min-h-[440px]">
-          <p className="eyebrow text-white/85">Locations and hours</p>
-          <h1 className="display display-xl mt-4 max-w-[5.68em]">
-            {site.locations.length} locations. <span className="text-accent">{site.shortRegion ?? site.regionServed}.</span>
-          </h1>
+      {/* Their building on the right (on top on phones), the title on a navy ground, never over the photo */}
+      <header className="on-dark relative isolate overflow-hidden bg-brand-deep text-white">
+        <div className="grain pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" />
+        <div className="relative aspect-[16/9] max-h-[52svh] w-full lg:absolute lg:inset-y-0 lg:left-[43%] lg:right-0 lg:aspect-auto lg:max-h-none lg:w-auto">
+          <Photo photo={photo} priority sizes="(min-width: 1024px) 56vw, 100vw" className="absolute inset-0 block h-full w-full" />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 lg:hidden"
+            style={{ background: "linear-gradient(180deg, rgba(21,18,74,0) 55%, var(--d-brand-deep) 100%)" }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 hidden lg:block"
+            style={{ background: "linear-gradient(90deg, var(--d-brand-deep) 0%, rgba(21,18,74,0) 12%)" }}
+          />
+        </div>
+        <div className="wrap relative pb-10 pt-4 lg:flex lg:min-h-[460px] lg:flex-col lg:justify-center lg:py-14">
+          <div className="lg:max-w-[40%]">
+            <p className="eyebrow text-white/85">Locations and hours</p>
+            <h1 className="display display-xl mt-4 lg:text-[4.6rem]">
+              {site.locations.length} locations. <span className="text-accent">{site.shortRegion ?? site.regionServed}.</span>
+            </h1>
+            <p className="lede mt-5 max-w-md text-white/85">
+              {site.facts.staffSummary}. {site.facts.deliveryNote}.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <a href={site.primaryPhoneHref} className="btn btn-light">
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                <span className="mono">{site.primaryPhone}</span>
+              </a>
+              <span className="font-mono text-[12px] tracking-[0.04em] text-white/70">Main office line</span>
+            </div>
+          </div>
         </div>
       </header>
 
       <div className="wrap">
-        <p className="lede mt-10 max-w-2xl text-ink-2">
-          {site.facts.staffSummary}. {site.facts.deliveryNote}.
-        </p>
-
-        <ul className="mt-10 grid grid-cols-1 border-t-[1.5px] border-ink lg:grid-cols-3">
+        <ul className="mt-12 grid grid-cols-1 border-t-[1.5px] border-ink lg:grid-cols-3">
           {site.locations.map((loc, idx) => (
             <li key={loc.id} className={`flex flex-col border-b border-line py-8 lg:border-b-0 lg:pr-8 ${idx > 0 ? "lg:border-l lg:pl-8" : ""}`}>
               <p className="eyebrow text-accent-ink">{loc.island}</p>
               <h2 className="display display-sm mt-3 text-ink">{loc.name}</h2>
               <p className="mono mt-2 text-[13px] uppercase tracking-[0.06em] text-ink-2">{loc.role}</p>
               <p className="mt-4 text-[15.5px] font-medium text-ink">{loc.address}</p>
+              {loc.phone ? (
+                <a
+                  href={toTelHref(loc.phone)}
+                  className="mono inline-flex min-h-[44px] items-center gap-2 self-start text-[14px] text-brand underline decoration-brand/40 underline-offset-4"
+                >
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                  {loc.phone}
+                </a>
+              ) : null}
               <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{loc.notes}</p>
               <div className="mt-auto flex flex-col gap-2 pt-6">
                 <a href={toGoogleMapsUrl(loc.mapQuery)} target="_blank" rel="noopener noreferrer" className="btn btn-ink">
                   Open in Google Maps <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </a>
-                {loc.phone ? (
-                  <a href={toTelHref(loc.phone)} className="btn btn-outline justify-start">
-                    <Phone className="h-4 w-4" aria-hidden="true" />
-                    <span className="mono text-[14px]">{loc.phone}</span>
-                  </a>
-                ) : null}
                 {loc.email ? (
                   <a href={toMailtoHref(loc.email)} className="btn btn-outline min-w-0 justify-start whitespace-normal">
                     <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />

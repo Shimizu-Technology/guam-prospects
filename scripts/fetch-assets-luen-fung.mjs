@@ -28,11 +28,20 @@ const FORCE = process.argv.includes("--force");
 /**
  * kind "photo": responsive AVIF + WebP at several widths, with a tiny blurred placeholder.
  * kind "logo": WebP (alpha kept) at one or two widths.
+ * extract (optional): crop rectangle in source pixels, applied before resizing.
  */
 const SOURCES = [
   { name: "aisle", kind: "photo", src: "2021/12/DSC05174.jpg", widths: [480, 828, 1280, 1620] },
-  { name: "truck", kind: "photo", src: "2021/10/truck.jpeg", widths: [480, 828, 1280] },
-  { name: "truck-yard", kind: "photo", src: "2021/11/DSC05117.jpg", widths: [480, 828, 1094] },
+  // Box truck whose side reads "Call for FREE delivery 646-7072".
+  { name: "fleet", kind: "photo", src: "2021/12/DSC05279.jpg", widths: [480, 828, 1280, 1620] },
+  // The corporate office sign on the blue warehouse wall, cropped to the sign and windows.
+  {
+    name: "office-sign",
+    kind: "photo",
+    src: "2021/12/DSC05271.jpg",
+    extract: { left: 470, top: 175, width: 1010, height: 505 },
+    widths: [480, 828, 1010],
+  },
   { name: "forklift", kind: "photo", src: "2021/11/DSC05148-1.jpg", widths: [480, 828, 1094] },
   { name: "wordmark", kind: "logo", src: "2021/10/fullLogo.png", widths: [480, 960] },
   { name: "mark", kind: "logo", src: "2021/10/LF.png", widths: [96, 192] },
@@ -60,7 +69,6 @@ const SOURCES = [
   { name: "brand-taste-nirvana", kind: "logo", src: "2021/11/Taste-Nirvana-Logo-for-mobile.png", widths: [320] },
   { name: "brand-ardent-mills", kind: "logo", src: "2021/11/1519911257768-1.png", widths: [200] },
   { name: "brand-adm", kind: "logo", src: "2021/12/Archer_Daniels_Midland-Logo.png", widths: [320] },
-  { name: "brand-companions", kind: "logo", src: "2021/11/Companions.png", widths: [320] },
 ];
 
 const agent = new https.Agent({ rejectUnauthorized: false });
@@ -109,7 +117,8 @@ async function getRaw(entry) {
 async function processEntry(entry) {
   const raw = await getRaw(entry);
   // Logos: drop flat padding so marks sit on the same baseline in a row.
-  const base = entry.kind === "logo" ? sharp(raw).trim({ threshold: 6 }) : sharp(raw).rotate();
+  let base = entry.kind === "logo" ? sharp(raw).trim({ threshold: 6 }) : sharp(raw).rotate();
+  if (entry.extract) base = sharp(await base.toBuffer()).extract(entry.extract);
   const trimmed = await base.toBuffer({ resolveWithObject: true });
   const { width: srcW, height: srcH } = trimmed.info;
 

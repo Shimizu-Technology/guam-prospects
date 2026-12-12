@@ -166,7 +166,7 @@ export function AccountPage() {
                     type="text"
                     required
                     autoComplete="organization"
-                    placeholder="e.g., Pacific Breeze Kitchen"
+                    placeholder={site.copy.placeholders.businessName}
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
                     className={inputClass}
@@ -211,7 +211,7 @@ export function AccountPage() {
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
-                    placeholder="(671) 555-0100"
+                    placeholder={site.copy.placeholders.phone}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className={inputClass}
@@ -243,7 +243,7 @@ export function AccountPage() {
                   type="text"
                   required
                   autoComplete="street-address"
-                  placeholder="Street address, village (Guam or Saipan)"
+                  placeholder={site.copy.placeholders.address}
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   className={inputClass}

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, Phone, Search } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { BrandWall } from "../components/BrandWall";
 import { zoneStyle } from "../zone";
@@ -54,6 +54,13 @@ export function HomePage() {
 
   const stats = [{ value: formatCount(catalogMeta.total), label: "Catalog lines, searchable below" }, ...site.stats];
 
+  const unlisted = site.brandWall.filter((b) => !b.query).map((b) => b.name);
+  const unlistedNote =
+    unlisted.length > 0
+      ? ` ${unlisted.join(" and ")} ${unlisted.length === 1 ? "isn’t" : "aren’t"} listed by name; ask the ${desks[0]?.shortLabel ?? "main office"}.`
+      : "";
+  const brandNote = `Tap a brand to see its catalog lines.${unlistedNote} ${formatCount(catalogMeta.brandCount)} brands are listed in all.`;
+
   return (
     <div>
       {/* Hero: the warehouse floor, full bleed */}
@@ -64,7 +71,7 @@ export function HomePage() {
           className="absolute inset-0 -z-10"
           style={{
             background:
-              "linear-gradient(180deg, rgba(12,10,32,0.55) 0%, rgba(12,10,32,0.12) 28%, rgba(12,10,32,0.35) 52%, rgba(12,10,32,0.92) 100%), linear-gradient(90deg, rgba(12,10,32,0.55) 0%, rgba(12,10,32,0) 65%)",
+              "linear-gradient(180deg, rgba(12,10,32,0.55) 0%, rgba(12,10,32,0.2) 20%, rgba(12,10,32,0.62) 40%, rgba(12,10,32,0.94) 100%), linear-gradient(90deg, rgba(12,10,32,0.55) 0%, rgba(12,10,32,0) 65%)",
           }}
         />
         <div className="wrap pb-10 pt-28 sm:pb-14 lg:pb-16">
@@ -167,25 +174,33 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Delivery photo band */}
+      {/* Delivery band: the truck on the right (on top on phones) so its signage reads; type on ink */}
       {site.imagery.delivery ? (
-        <section className="on-dark relative isolate overflow-hidden text-white" aria-labelledby="delivery-heading">
-          <Photo photo={site.imagery.delivery} sizes="100vw" className="absolute inset-0 -z-20 block h-full w-full" />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 -z-10"
-            style={{ background: "linear-gradient(0deg, rgba(12,10,32,0.9) 0%, rgba(12,10,32,0.35) 55%, rgba(12,10,32,0.15) 100%)" }}
-          />
-          <div className="wrap flex min-h-[520px] flex-col justify-end pb-12 pt-40 sm:min-h-[600px] lg:pb-16">
-            <h2 id="delivery-heading" className="display display-xl max-w-[5.68em]">
-              {site.copy.deliveryBand.headline} <span className="text-accent">{site.copy.deliveryBand.accent}</span>
-            </h2>
-            <p className="lede mt-5 max-w-lg text-white/85">
-              {site.copy.deliveryBand.body}
-            </p>
-            {site.imagery.delivery.caption ? (
-              <p className="eyebrow mt-6 text-[11px] text-white/65">{site.imagery.delivery.caption}</p>
-            ) : null}
+        <section className="on-dark relative isolate overflow-hidden bg-ink text-white" aria-labelledby="delivery-heading">
+          <div className="grain pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" />
+          <div className="relative aspect-square max-h-[58svh] w-full sm:aspect-[16/10] lg:absolute lg:inset-y-0 lg:left-[38%] lg:right-0 lg:aspect-auto lg:max-h-none lg:w-auto">
+            <Photo photo={site.imagery.delivery} sizes="(min-width: 1024px) 62vw, 100vw" className="absolute inset-0 block h-full w-full" />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 lg:hidden"
+              style={{ background: "linear-gradient(180deg, rgba(23,22,28,0) 60%, var(--d-ink) 100%)" }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 hidden lg:block"
+              style={{ background: "linear-gradient(90deg, var(--d-ink) 0%, rgba(23,22,28,0) 24%)" }}
+            />
+          </div>
+          <div className="wrap relative pb-14 pt-2 lg:flex lg:min-h-[640px] lg:flex-col lg:justify-end lg:pb-20 lg:pt-24">
+            <div className="lg:max-w-[34%]">
+              <h2 id="delivery-heading" className="display display-xl max-w-[5.68em] lg:text-[6.4rem]">
+                {site.copy.deliveryBand.headline} <span className="text-accent">{site.copy.deliveryBand.accent}</span>
+              </h2>
+              <p className="lede mt-5 max-w-lg text-white/85">{site.copy.deliveryBand.body}</p>
+              {site.imagery.delivery.caption ? (
+                <p className="eyebrow mt-6 text-[11px] text-white/65">{site.imagery.delivery.caption}</p>
+              ) : null}
+            </div>
           </div>
         </section>
       ) : null}
@@ -203,9 +218,7 @@ export function HomePage() {
                   Names your kitchen already knows.
                 </h2>
               </div>
-              <p className="max-w-sm text-[15.5px] text-ink-2">
-                Tap a brand to see its lines in the catalog. {formatCount(catalogMeta.brandCount)} brands are listed in all.
-              </p>
+              <p className="max-w-sm text-[15.5px] text-ink-2">{brandNote}</p>
             </div>
             <div className="mt-10">
               <BrandWall />
@@ -224,9 +237,16 @@ export function HomePage() {
                 Reach the right desk first.
               </h2>
             </div>
-            <Link to={`${basePath}/contact`} className="link-arrow text-[15px] text-brand">
-              Full contact directory <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-x-6">
+              <a href={site.primaryPhoneHref} className="link-arrow text-[15px] text-ink">
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                <span className="mono">{site.primaryPhone}</span>
+                <span className="sr-only">(main line)</span>
+              </a>
+              <Link to={`${basePath}/contact`} className="link-arrow text-[15px] text-brand">
+                Full contact directory <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
           {desks.map((desk, idx) => (
             <DeskRow key={desk.id} desk={desk} index={idx} compact />
@@ -234,22 +254,27 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* People band */}
+      {/* People band: overlay from sm; on phones the photo sits above the type so red never lands on red */}
       {site.imagery.people ? (
-        <section className="on-dark relative isolate overflow-hidden text-white" aria-labelledby="people-heading">
-          <Photo photo={site.imagery.people} sizes="100vw" className="absolute inset-0 -z-20 block h-full w-full" />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 -z-10"
-            style={{ background: "linear-gradient(90deg, rgba(12,10,32,0.88) 0%, rgba(12,10,32,0.55) 50%, rgba(12,10,32,0.1) 100%)" }}
-          />
-          <div className="wrap flex min-h-[460px] flex-col justify-center py-16 sm:min-h-[540px]">
+        <section className="on-dark relative isolate overflow-hidden bg-brand-deep text-white" aria-labelledby="people-heading">
+          <div className="relative aspect-[4/3] w-full sm:absolute sm:inset-0 sm:-z-10 sm:aspect-auto">
+            <Photo photo={site.imagery.people} sizes="100vw" className="absolute inset-0 block h-full w-full" />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 sm:hidden"
+              style={{ background: "linear-gradient(180deg, rgba(21,18,74,0) 58%, var(--d-brand-deep) 100%)" }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 hidden sm:block"
+              style={{ background: "linear-gradient(90deg, rgba(12,10,32,0.9) 0%, rgba(12,10,32,0.6) 50%, rgba(12,10,32,0.1) 100%)" }}
+            />
+          </div>
+          <div className="wrap relative flex flex-col justify-center pb-14 pt-2 sm:min-h-[540px] sm:py-16">
             <h2 id="people-heading" className="display display-xl max-w-[4.73em]">
               {site.copy.peopleBand.headline} <span className="text-accent">{site.copy.peopleBand.accent}</span>
             </h2>
-            <p className="lede mt-5 max-w-md text-white/85">
-              {site.copy.peopleBand.body}
-            </p>
+            <p className="lede mt-5 max-w-md text-white/85">{site.copy.peopleBand.body}</p>
             <Link to={`${basePath}/locations`} className="link-arrow mt-6 self-start text-white">
               Locations and hours <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>

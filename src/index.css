@@ -306,6 +306,42 @@
   }
 
   /* ---------- Case labels (catalog items) ---------- */
+  /* One catalog line: stacked text + actions on phones, pick-ticket columns from md. */
+  .case-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "num actions"
+      "desc actions";
+    grid-template-rows: auto 1fr;
+    column-gap: 12px;
+    align-items: start;
+    padding: 12px 0 12px 16px;
+  }
+
+  .case-row::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 4px;
+    border-radius: 1px;
+    background: var(--z);
+  }
+
+  @media (min-width: 768px) {
+    .case-row {
+      grid-template-columns: 7.5rem minmax(0, 1fr) 9.5rem auto;
+      grid-template-areas: "num desc pack actions";
+      grid-template-rows: auto;
+      column-gap: 24px;
+      align-items: center;
+      padding: 10px 0 10px 20px;
+    }
+  }
+
   .case-label {
     position: relative;
     display: flex;

@@ -10,11 +10,15 @@
  *
  * Uses the installed Google Chrome (`channel: "chrome"`) when present, else
  * Playwright's bundled Chromium.
+ *
+ * Chromium can't capture more than 16,384 device pixels in one go (taller full-page
+ * shots wrap back to the top), so long pages are captured in slices and stitched.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
+import sharp from "sharp";
 
 const OUT_DIR = path.resolve(process.cwd(), process.env.SHOTS_DIR ?? "shots");
 const PORT = Number(process.env.SHOTS_PORT ?? 4179);
@@ -31,9 +35,34 @@ const ROUTES = [
   { slug: "luen-fung-admin", path: "/luen-fung/admin" },
 ];
 
+// Stay under Chromium's 16,384px capture limit with room to spare.
+const MAX_CAPTURE_PX = 16000;
+
+async function captureFullPage(page, vp, outPath) {
+  const dpr = vp.deviceScaleFactor;
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  if (height * dpr <= MAX_CAPTURE_PX) {
+    await page.screenshot({ path: outPath, fullPage: true });
+    return;
+  }
+  const sliceHeight = Math.floor(MAX_CAPTURE_PX / dpr / 2);
+  const parts = [];
+  for (let y = 0; y < height; y += sliceHeight) {
+    const clip = { x: 0, y, width: vp.width, height: Math.min(sliceHeight, height - y) };
+    parts.push({ input: await page.screenshot({ fullPage: true, clip }), left: 0, top: Math.round(y * dpr) });
+  }
+  await sharp({
+    create: { width: vp.width * dpr, height: Math.round(height * dpr), channels: 4, background: "#ffffff" },
+    limitInputPixels: false,
+  })
+    .composite(parts)
+    .png()
+    .toFile(outPath);
+}
+
 const VIEWPORTS = [
-  { name: "mobile-390x844", width: 390, height: 844, isMobile: true, hasTouch: true },
-  { name: "desktop-1280x800", width: 1280, height: 800, isMobile: false, hasTouch: false },
+  { name: "mobile-390x844", width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  { name: "desktop-1280x800", width: 1280, height: 800, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
 ];
 
 async function waitForServer(url, timeoutMs = 15000) {
@@ -75,7 +104,7 @@ async function main() {
         viewport: { width: vp.width, height: vp.height },
         isMobile: vp.isMobile,
         hasTouch: vp.hasTouch,
-        deviceScaleFactor: vp.isMobile ? 2 : 1,
+        deviceScaleFactor: vp.deviceScaleFactor,
         // Full-page stills show the finished state of scroll-driven motion (the still version is the real page).
         reducedMotion: "reduce",
       });
@@ -117,7 +146,7 @@ async function main() {
         }
 
         const outPath = path.join(OUT_DIR, `${route.slug}-${vp.name}.png`);
-        await page.screenshot({ path: outPath, fullPage: true });
+        await captureFullPage(page, vp, outPath);
         console.log(`Captured ${path.relative(process.cwd(), outPath)}`);
       }
 

@@ -55,7 +55,7 @@ export function BrandWordmark({
           {site.shortName}
         </span>
         <span className={`eyebrow mt-1 truncate text-[10px] ${onDark ? "text-white/70" : "hidden text-ink-2 sm:block"}`}>
-          Enterprises · Est. {site.foundedYear}
+          {site.copy.wordmarkSub}
         </span>
       </span>
     </span>

@@ -7,21 +7,32 @@
   "tagline": "Guam & Marianas Foodservice Wholesaler",
   "heroHeadline": "Stocking island kitchens",
   "heroHeadlineAccent": "since 1972.",
-  "heroSubheadline": "Frozen, dry and non-food lines for restaurants, hotels and supermarkets on Guam and Saipan, with free delivery to restaurants and hotels all over Guam.",
+  "heroSubheadline": "Frozen, dry and non-food lines for restaurants, hotels and supermarkets on Guam and Saipan. Delivery on Guam is free.",
   "copy": {
     "heroEyebrow": "Luen Fung Enterprises · Tamuning, Guam",
+    "wordmarkSub": "Enterprises · Est. 1972",
     "lookupLede": "Every line from the Luen Fung product list, with its pack size and the desk that quotes it. Ask for a case price without calling around.",
     "deliveryBand": {
       "headline": "Free delivery.",
       "accent": "All over Guam.",
-      "body": "Our drivers deliver to restaurants and hotels all over Guam."
+      "body": "Seafood, beef, poultry, pork, produce, dry food, ice cream and non-food, to restaurants and hotels anywhere on the island."
     },
     "peopleBand": {
       "headline": "140+ people.",
       "accent": "Three locations.",
       "body": "Over 140 personnel at the Tamuning main office, the Harmon distribution center and in Saipan."
     },
-    "historyHeading": "Delivering to foodservice and hotels since 1972."
+    "historyHeading": "Delivering to foodservice and hotels since 1972.",
+    "placeholders": {
+      "catalogSearch": "Name, brand or item no.",
+      "lookup": "Try shrimp or 961620",
+      "adminPicker": "Shrimp, rice, item no.",
+      "phone": "(671) 555-0100",
+      "contact": "(671) 555-0100 or chef@…",
+      "businessName": "e.g., Harbor Grill Tamuning",
+      "address": "Street address, village (Guam or Saipan)",
+      "whatsapp": "+1 671-…"
+    }
   },
   "regionServed": "Guam, Saipan & the Mariana Islands",
   "shortRegion": "Guam & Saipan",
@@ -376,10 +387,10 @@
       "caption": "On the warehouse floor"
     },
     "delivery": {
-      "image": "truck",
-      "alt": "A white Luen Fung Enterprises box truck wrapped in a Blue Bunny ice cream graphic",
-      "position": "40% 60%",
-      "caption": "Tel 646-7072 · USDOT 2401435"
+      "image": "fleet",
+      "alt": "A white Luen Fung Enterprises box truck, its side reading: wholesaler and distributor, call for free delivery 646-7072",
+      "position": "30% 40%",
+      "caption": "Call for free delivery · 646-7072"
     },
     "people": {
       "image": "forklift",
@@ -387,20 +398,21 @@
       "position": "55% 50%",
       "caption": "Cases on the move"
     },
-    "yard": {
-      "image": "truck-yard",
-      "alt": "A Luen Fung refrigerated truck pulling out of the yard",
-      "position": "60% 55%"
+    "office": {
+      "image": "office-sign",
+      "alt": "The Luen Fung Enterprises corporate office sign on the blue warehouse wall in Tamuning",
+      "position": "0% 40%"
     },
     "wordmark": "wordmark",
     "mark": "mark",
     "badge": "badge-50th"
   },
   "deliveryRoute": {
-    "eyebrow": "Free delivery all over Guam",
+    "eyebrow": "How an order gets to you",
     "heading": "From Tamuning to your kitchen door.",
     "lede": "Order at the Tamuning main office, by phone or by email. Our drivers deliver to restaurants and hotels anywhere on the island, at no delivery charge.",
     "island": "guam",
+    "mapLabel": "Guam · 13°28′N",
     "waypoints": [
       "tamuning",
       "harmon",

@@ -117,7 +117,8 @@ export interface DistributorImagery {
   hero: SitePhoto;
   delivery?: SitePhoto;
   people?: SitePhoto;
-  yard?: SitePhoto;
+  /** Locations page header: the building or its sign. */
+  office?: SitePhoto;
   /** Horizontal logo lockup, for light grounds. */
   wordmark?: string;
   /** Square brand mark. */
@@ -162,6 +163,8 @@ export interface DeliveryRouteConfig {
   lede: string;
   /** Island geography to draw (see templates/distributor/geo). */
   island: "guam";
+  /** Small label over the map, e.g. "Guam · 13°28′N". */
+  mapLabel?: string;
   /** Every place the route passes through, in driving order (geo keys). */
   waypoints: string[];
   /** Named stops listed beside the map; each `place` must be one of the waypoints. */
@@ -177,9 +180,25 @@ export interface PhotoBandCopy {
   body: string;
 }
 
-/** Site-specific headlines for the home page's editorial sections. */
+/** Example text for form fields, written for the business's own buyers and region. */
+export interface FieldPlaceholders {
+  catalogSearch: string;
+  lookup: string;
+  adminPicker: string;
+  phone: string;
+  /** Phone or email, for the quote sheets. */
+  contact: string;
+  businessName: string;
+  address: string;
+  whatsapp: string;
+}
+
+/** Site-specific copy: home page headlines and the small strings templates print. */
 export interface HomeCopy {
   heroEyebrow: string;
+  /** Second line under the text wordmark, e.g. "Enterprises · Est. 1972". */
+  wordmarkSub: string;
+  placeholders: FieldPlaceholders;
   lookupLede: string;
   deliveryBand: PhotoBandCopy;
   peopleBand: PhotoBandCopy;
