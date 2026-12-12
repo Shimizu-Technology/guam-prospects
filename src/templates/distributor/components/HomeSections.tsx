@@ -1,7 +1,8 @@
 import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
 import { Link } from "react-router";
 import { useDistributor } from "../context";
-import type { SiteUpdate, SystemLane } from "../types";
+import type { SitePhoto, SiteUpdate, SystemLane } from "../types";
+import { usePhotoAspect } from "../useSiteImage";
 import { dateParts, hoursGroupsFor, referenceDate, toGoogleMapsUrl } from "../utils";
 import { CatalogLookup } from "./CatalogLookup";
 import { DeskTable } from "./DeskTable";
@@ -51,14 +52,17 @@ export function PhotoHero() {
         <div
           aria-hidden="true"
           className="absolute inset-0 md:hidden"
-          style={{ background: "linear-gradient(180deg, rgba(26,35,46,0) 52%, rgba(26,35,46,0.7) 78%, var(--d-brand-deep) 100%)" }}
+          style={{
+            background:
+              "linear-gradient(180deg, transparent 52%, color-mix(in srgb, var(--d-brand-deep) 70%, transparent) 78%, var(--d-brand-deep) 100%)",
+          }}
         />
         <div
           aria-hidden="true"
           className="absolute inset-0 hidden md:block"
           style={{
             background:
-              "linear-gradient(90deg, rgba(20,27,36,0.9) 0%, rgba(20,27,36,0.62) 34%, rgba(20,27,36,0) 62%), linear-gradient(0deg, rgba(20,27,36,0.82) 0%, rgba(20,27,36,0) 24%)",
+              "linear-gradient(90deg, color-mix(in srgb, var(--d-brand-night) 90%, transparent) 0%, color-mix(in srgb, var(--d-brand-night) 62%, transparent) 34%, transparent 62%), linear-gradient(0deg, color-mix(in srgb, var(--d-brand-night) 82%, transparent) 0%, transparent 24%)",
           }}
         />
       </div>
@@ -94,6 +98,35 @@ export function PhotoHero() {
   );
 }
 
+/**
+ * A detail crop framed to its own proportions. Deferred, so a figure hidden at this
+ * breakpoint (display: none never intersects) never downloads.
+ */
+function StoryFigure({
+  photo,
+  sizes = "(min-width: 1024px) 220px, 40vw",
+  className = "",
+}: {
+  photo: SitePhoto | undefined;
+  sizes?: string;
+  className?: string;
+}) {
+  const aspectRatio = usePhotoAspect(photo, "9 / 16");
+  return (
+    <figure className={`m-0 ${className}`}>
+      <div
+        className="relative overflow-hidden rounded-[2px] bg-paper-2 shadow-[0_1px_0_rgba(0,0,0,0.04),0_18px_40px_-24px_color-mix(in_srgb,var(--d-brand-deep)_55%,transparent)]"
+        style={{ aspectRatio }}
+      >
+        <Photo photo={photo} defer sizes={sizes} className="absolute inset-0 block h-full w-full" />
+      </div>
+      {photo?.caption ? (
+        <figcaption className="mt-2.5 font-mono text-[11px] uppercase leading-snug tracking-[0.12em] text-ink-2">{photo.caption}</figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
 /** Paper band: their founding story, a detail crop, and a ruled fact list. */
 export function StoryBand() {
   const { site } = useDistributor();
@@ -120,15 +153,15 @@ export function StoryBand() {
           </div>
 
           <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-5 sm:gap-8 lg:col-span-6 lg:pt-3">
-            <figure className="m-0">
-              <div className="relative aspect-[285/510] overflow-hidden rounded-[2px] bg-paper-2 shadow-[0_1px_0_rgba(0,0,0,0.04),0_18px_40px_-24px_rgba(26,35,46,0.55)]">
-                <Photo photo={site.imagery.story} defer sizes="(min-width: 1024px) 220px, 40vw" className="absolute inset-0 block h-full w-full" />
-              </div>
-              {site.imagery.story?.caption ? (
-                <figcaption className="mt-2.5 font-mono text-[11px] uppercase leading-snug tracking-[0.12em] text-ink-2">{site.imagery.story.caption}</figcaption>
-              ) : null}
-            </figure>
-            <dl className="border-t-[1.5px] border-ink">
+            {site.imagery.storyMobile ? (
+              <>
+                <StoryFigure photo={site.imagery.storyMobile} sizes="100vw" className="col-span-2 min-[700px]:hidden" />
+                <StoryFigure photo={site.imagery.story} className="hidden min-[700px]:block" />
+              </>
+            ) : (
+              <StoryFigure photo={site.imagery.story} />
+            )}
+            <dl className={`border-t-[1.5px] border-ink ${site.imagery.storyMobile ? "col-span-2 min-[700px]:col-span-1" : ""}`}>
               {story.facts.map((fact) => (
                 <div key={fact.label} className="border-b border-line py-3">
                   <dt className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink-2">{fact.label}</dt>
@@ -146,8 +179,8 @@ export function StoryBand() {
 }
 
 function LaneSheets({ lane }: { lane: SystemLane }) {
-  const { site, openSheetRequest } = useDistributor();
-  const sheets = (site.system?.sheets ?? []).filter((s) => s.lane === lane.id);
+  const { sheets: allSheets, openSheetRequest } = useDistributor();
+  const sheets = allSheets.filter((s) => s.lane === lane.id);
   if (sheets.length === 0) return null;
   return (
     <ul className="mt-6 border-t border-white/25">
@@ -197,9 +230,14 @@ export function LanesBand() {
         {lanes.map((lane) =>
           lane.photo ? (
             <article key={lane.id} className="flex flex-col bg-brand" aria-labelledby={`lane-${lane.id}`}>
-              <div className="relative aspect-[16/9] w-full overflow-hidden">
+              <figure className="relative m-0 aspect-[16/9] w-full overflow-hidden">
                 <Photo photo={lane.photo} defer sizes="(min-width: 700px) 50vw, 100vw" className="absolute inset-0 block h-full w-full" />
-              </div>
+                {lane.photo.caption ? (
+                  <figcaption className="absolute bottom-0 left-0 bg-brand-deep px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-white/85">
+                    {lane.photo.caption}
+                  </figcaption>
+                ) : null}
+              </figure>
               <div className="flex flex-1 flex-col px-[var(--gutter)] pb-12 pt-7 md:px-10 lg:px-14">
                 <p className="font-mono text-[12px] font-medium tracking-[0.16em] text-white/75">{lane.code}</p>
                 <h3 id={`lane-${lane.id}`} className="display display-md mt-2">
@@ -210,7 +248,7 @@ export function LanesBand() {
               </div>
             </article>
           ) : (
-            <article key={lane.id} className="relative flex flex-col overflow-hidden bg-[#141b24]" aria-labelledby={`lane-${lane.id}`}>
+            <article key={lane.id} className="relative flex flex-col overflow-hidden bg-[var(--d-brand-night)]" aria-labelledby={`lane-${lane.id}`}>
               <div className="relative flex aspect-[16/9] w-full items-end overflow-hidden px-[var(--gutter)] md:px-10 lg:px-14" style={{ color: lane.color }}>
                 <span aria-hidden="true" className="speed-stripes absolute inset-y-[14%] left-[var(--gutter)] w-[38%] opacity-90 md:left-10 lg:left-14" />
                 <span

@@ -8,8 +8,7 @@ import { SheetTag } from "./SheetTag";
  * code, name, the day it last changed, and a request action. Not catalog items.
  */
 export function SheetIndex({ headingId }: { headingId?: string }) {
-  const { site, openSheetRequest } = useDistributor();
-  const sheets = site.system?.sheets ?? [];
+  const { site, sheets, openSheetRequest } = useDistributor();
   const lanes = site.system?.lanes ?? [];
   const sig = site.signatureMoment;
   if (sheets.length === 0) return null;

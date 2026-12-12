@@ -122,6 +122,11 @@ export interface SitePhoto {
   /** A different crop for phones (below 700px), so the subject fills a tall screen. */
   mobileImage?: string;
   mobilePosition?: string;
+  /**
+   * A small crop: show it framed at no more than its own pixel width, on a split ground,
+   * instead of stretched full bleed.
+   */
+  frame?: boolean;
 }
 
 export interface DistributorImagery {
@@ -132,6 +137,11 @@ export interface DistributorImagery {
   office?: SitePhoto;
   /** A detail crop for the home page's story band. */
   story?: SitePhoto;
+  /**
+   * A different detail for the story band on phones (below 700px), for when the phone
+   * hero already shows the story crop's subject. Each figure loads only where it shows.
+   */
+  storyMobile?: SitePhoto;
   /** Horizontal logo lockup, for light grounds. */
   wordmark?: string;
   /** Horizontal logo lockup in white, for dark grounds (a dark header, the footer). */
@@ -210,6 +220,8 @@ export interface SystemLane {
   heading: string;
   body: string;
   color: string;
+  /** Color for the lane code on the dark sheet board; muted white when unset. */
+  boardColor?: string;
   photo?: SitePhoto;
 }
 
@@ -350,6 +362,8 @@ export interface FieldPlaceholders {
   businessName: string;
   address: string;
   whatsapp: string;
+  /** Admin: the note on a posted update. */
+  updateNote?: string;
 }
 
 /** Site-specific copy: home page headlines and the small strings templates print. */
@@ -426,6 +440,8 @@ export interface DistributorSiteConfig {
   chrome?: { header: "light" | "dark" };
   /** Short desk table on home and contact instead of editorial desk rows. */
   deskLayout?: "rows" | "table";
+  /** The second line a desk lists besides phone and email, as staff edit it. Default whatsapp. */
+  deskChannel?: "whatsapp" | "fax";
   /** Locations page headline in place of the "N locations." count. */
   locationsHeadline?: { headline: string; accent: string; lede: string; photoHeading?: string; photoNote?: string };
   theme: DistributorTheme;

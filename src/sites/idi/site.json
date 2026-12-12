@@ -38,7 +38,8 @@
       "contact": "(671) 555-0100 or buyer@…",
       "businessName": "e.g., Hagåtña Bakery & Café",
       "address": "Street address, village or island",
-      "whatsapp": "+1 671-…"
+      "whatsapp": "+1 671-…",
+      "updateNote": "Ask the sales desk for a copy."
     },
     "lookupHeading": "Breads and pastries, by brand and pack.",
     "desksHeading": "Sales for orders. Accounting for payments.",
@@ -331,10 +332,18 @@
       "position": "50% 50%",
       "caption": "From the side of an IDI truck"
     },
+    "storyMobile": {
+      "image": "warehouse-151",
+      "alt": "The corner of the IDI warehouse at 151 Boman Street, the number 151 painted under the roofline against the clouds.",
+      "position": "50% 50%",
+      "caption": "The 151 on the warehouse corner"
+    },
     "office": {
       "image": "cab",
-      "alt": "The cab of an IDI Isuzu truck, its door marked with the IDI logo and GU000027.",
-      "position": "50% 55%"
+      "alt": "The cab of an IDI Isuzu NQR truck: the windshield, and the door marked with the IDI logo and GU000027.",
+      "position": "50% 50%",
+      "caption": "GU000027 · An IDI Isuzu NQR",
+      "frame": true
     },
     "wordmarkOnDark": "lockup",
     "mark": "mark"
@@ -415,8 +424,9 @@
         "color": "#34455B",
         "photo": {
           "image": "sea-lane",
-          "alt": "A Matson refrigerated container backed up to the IDI loading dock.",
-          "position": "0% 45%"
+          "alt": "A Matson refrigerated container backed up to the dock at the IDI warehouse.",
+          "position": "50% 50%",
+          "caption": "A Matson reefer at the dock"
         }
       },
       {
@@ -425,7 +435,8 @@
         "label": "Air",
         "heading": "By air",
         "body": "Air-flown produce has a sheet of its own, separate from the sea list.",
-        "color": "#E2B23A"
+        "color": "#E2B23A",
+        "boardColor": "#E2B23A"
       }
     ],
     "islandsSentence": "Currently servicing customers in Guam, Rota, Tinian, Saipan, and Majuro.",
@@ -466,7 +477,7 @@
     "heading": "Your local food wholesaler.",
     "body": [
       "International Distributors has served Guam and Micronesia since 1980. Its trucks say it in one line, under the Guam flag: Locally Owned.",
-      "The office, the warehouse and the pick-up counter are at 151 Boman Street in Barrigada. IDI currently services customers in Guam, Rota, Tinian, Saipan and Majuro."
+      "The office, the warehouse and the pick-up counter are all at 151 Boman Street in Barrigada."
     ],
     "facts": [
       {
@@ -572,7 +583,7 @@
     "rowStyle": "pickList",
     "sheetsHeading": "This week's sheets",
     "listHeading": "Breads & Pastries",
-    "pageSize": 50,
+    "pageSize": 24,
     "photo": {
       "image": "hero-phone",
       "alt": "The produce collage on the side of an IDI truck: watermelon, pineapple, grapes, peppers, ginger and greens under the IDI logo and a Guam flag marked Locally Owned.",
@@ -583,6 +594,7 @@
     "header": "dark"
   },
   "deskLayout": "table",
+  "deskChannel": "fax",
   "locationsHeadline": {
     "headline": "One warehouse.",
     "accent": "Five islands.",

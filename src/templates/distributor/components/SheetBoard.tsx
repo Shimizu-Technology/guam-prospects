@@ -1,7 +1,7 @@
 import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
 import { useDistributor } from "../context";
-import type { SheetBoardConfig, SystemSheet } from "../types";
+import type { SheetBoardConfig, SystemLane, SystemSheet } from "../types";
 import { dateParts, isOnOrAfter } from "../utils";
 import { SheetTag } from "./SheetTag";
 
@@ -40,6 +40,12 @@ function FlapDate({ iso, row }: { iso: string; row: number }) {
   );
 }
 
+/** The lane's board code in its own board color, or a dash for a sheet with no lane. */
+function LaneCode({ lane }: { lane: SystemLane | undefined }) {
+  if (!lane) return <span className="text-white/35">—</span>;
+  return <span style={{ color: lane.boardColor }}>{lane.code}</span>;
+}
+
 /**
  * Signature moment: a departures board of the business's published sheets and the day
  * each last changed. When it scrolls into view the dates flip in row by row and the
@@ -47,11 +53,10 @@ function FlapDate({ iso, row }: { iso: string; row: number }) {
  * version, used for reduced motion, is the same complete timetable.
  */
 export function SheetBoard({ config }: { config: SheetBoardConfig }) {
-  const { site, openSheetRequest } = useDistributor();
+  const { site, sheets, openSheetRequest } = useDistributor();
   const headingId = useId();
   const boardRef = useRef<HTMLDivElement | null>(null);
   const [phase, setPhase] = useState<Phase>("still");
-  const sheets = site.system?.sheets ?? [];
   const lanes = site.system?.lanes ?? [];
   const asOf = dateParts(config.asOf);
 
@@ -93,7 +98,7 @@ export function SheetBoard({ config }: { config: SheetBoardConfig }) {
         <div
           ref={boardRef}
           data-phase={phase}
-          className="sheet-board mt-10 rounded-[3px] border border-white/15 bg-[#121a23] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] md:mt-14"
+          className="sheet-board mt-10 rounded-[3px] border border-white/15 bg-[var(--d-brand-night)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] md:mt-14"
         >
           <div
             aria-hidden="true"
@@ -106,6 +111,9 @@ export function SheetBoard({ config }: { config: SheetBoardConfig }) {
             <span />
             <span />
           </div>
+          {sheets.length === 0 ? (
+            <p className="px-5 py-6 font-mono text-[13px] tracking-[0.04em] text-white/70">No sheets are posted right now.</p>
+          ) : null}
           <ul>
             {sheets.map((sheet, row) => {
               const lane = laneFor(sheet);
@@ -113,6 +121,10 @@ export function SheetBoard({ config }: { config: SheetBoardConfig }) {
               const date = dateParts(sheet.updated);
               return (
                 <li key={sheet.code} className="border-b border-white/10 last:border-b-0">
+                  {/*
+                   * Phones: code, name and stamp on top; the date, lane and "Request" below.
+                   * Desktop: one timetable line per sheet.
+                   */}
                   <button
                     type="button"
                     onClick={() => openSheetRequest(sheet.code)}
@@ -121,29 +133,29 @@ export function SheetBoard({ config }: { config: SheetBoardConfig }) {
                     <span className="col-start-1 row-start-1">
                       <SheetTag sheet={sheet} onDark />
                     </span>
-                    <span className="col-start-2 row-start-1 min-w-0 font-display text-[1.2rem] font-extrabold italic leading-[1.1] [font-stretch:108%] md:truncate md:text-[1.45rem] md:[font-stretch:112%]">
+                    <span
+                      className={`col-start-2 row-start-1 min-w-0 font-display text-[1.2rem] font-extrabold italic leading-[1.1] [font-stretch:108%] line-clamp-2 md:col-span-1 md:line-clamp-none md:truncate md:text-[1.45rem] md:[font-stretch:112%] ${fresh ? "" : "col-span-2"}`}
+                    >
                       {sheet.name}
                     </span>
-                    <span className="col-start-3 row-start-1 justify-self-end font-mono text-[12px] font-medium tracking-[0.12em] text-white/70 md:col-start-3 md:justify-self-start md:text-[13px]">
-                      {lane ? (
-                        <span style={{ color: lane.id === "air" ? "var(--d-signal)" : undefined }}>{lane.code}</span>
-                      ) : (
-                        <span className="text-white/35">—</span>
-                      )}
+                    <span className="hidden font-mono text-[13px] font-medium tracking-[0.12em] text-white/70 md:col-start-3 md:row-start-1 md:block">
+                      <LaneCode lane={lane} />
                     </span>
-                    <span className="col-span-2 col-start-1 row-start-2 md:col-span-1 md:col-start-4 md:row-start-1">
-                      <span className="sr-only">Last updated {date?.long ?? sheet.updated}.</span>
+                    <span className="col-span-2 col-start-1 row-start-2 flex items-center gap-3 md:col-span-1 md:col-start-4 md:row-start-1">
+                      <span className="sr-only">{date ? `Last updated ${date.long}.` : "Not dated."}</span>
                       <FlapDate iso={sheet.updated} row={row} />
+                      <span className="font-mono text-[12px] font-medium tracking-[0.12em] text-white/70 md:hidden">
+                        <LaneCode lane={lane} />
+                      </span>
                     </span>
-                    <span className="col-start-3 row-start-2 justify-self-end md:col-start-5 md:row-start-1 md:justify-self-start">
-                      {fresh ? (
-                        <span className="sheet-stamp inline-block rounded-[2px] bg-accent px-2 py-1 font-mono text-[11px] font-medium uppercase leading-none tracking-[0.12em] text-white shadow-[0_0_0_1px_rgba(255,255,255,0.18)]">
+                    {fresh ? (
+                      <span className="col-start-3 row-start-1 justify-self-end md:col-start-5 md:justify-self-start">
+                        <span className="sheet-stamp inline-block rounded-[2px] bg-accent-ink px-2 py-1 font-mono text-[11px] font-medium uppercase leading-none tracking-[0.12em] text-white shadow-[0_0_0_1px_rgba(255,255,255,0.18)]">
                           {config.stampLabel}
                         </span>
-                      ) : null}
-                    </span>
-                    <span className="sr-only md:hidden">Request this sheet</span>
-                    <span className="hidden items-center justify-end gap-1.5 font-display text-[14px] font-bold italic text-white/80 transition-colors group-hover:text-white md:flex">
+                      </span>
+                    ) : null}
+                    <span className="col-start-3 row-start-2 inline-flex items-center justify-end gap-1.5 font-display text-[14px] font-bold italic text-white/85 transition-colors group-hover:text-white md:col-start-6 md:row-start-1">
                       Request <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
                   </button>
@@ -154,7 +166,10 @@ export function SheetBoard({ config }: { config: SheetBoardConfig }) {
         </div>
 
         <div className="mt-4 flex flex-col gap-1 font-mono text-[12px] tracking-[0.04em] text-white/60 sm:flex-row sm:justify-between">
-          <p>{asOf ? `As of ${asOf.month} ${asOf.dayNumber}, ${asOf.year}` : null} · Guam time</p>
+          <p>
+            {asOf ? `As of ${asOf.month} ${asOf.dayNumber}, ${asOf.year} · ` : null}
+            {site.timezoneLabel}
+          </p>
           <p>Dates only. Prices stay with the sales desk.</p>
         </div>
       </div>

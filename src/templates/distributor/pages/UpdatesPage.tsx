@@ -105,13 +105,10 @@ export function UpdatesPage() {
               Ask the sales desk <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
-          <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
-            Staff post these from a phone in the{" "}
-            <Link to={`${basePath}/admin`} className="text-brand underline underline-offset-4">
-              admin preview
-            </Link>
-            .
-          </p>
+          <p className="mt-4 text-[15px] leading-relaxed text-ink-2">Staff post these from a phone.</p>
+          <Link to={`${basePath}/admin`} className="link-arrow text-[15px] text-brand">
+            Open the admin preview <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </aside>
       </div>
     </div>

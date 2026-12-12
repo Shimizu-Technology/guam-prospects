@@ -28,6 +28,8 @@ export interface DistributorContextValue {
   zoneFor: (category: string) => CatalogZone | undefined;
   desks: ContactDesk[];
   hours: HoursRow[];
+  /** The business's published sheets (`system.sheets`), or the break-ui fixtures in dev. */
+  sheets: SystemSheet[];
   announcement: string;
   specials: MonthlySpecial[];
   /** Dated updates: posted in the admin preview first, then the site's own, newest first. */

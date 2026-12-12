@@ -47,7 +47,7 @@ export function SheetRequestSheet() {
 
   return (
     <div
-      className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[rgba(10,14,20,0.6)] sm:items-center sm:p-4"
+      className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[color-mix(in_srgb,var(--d-brand-night)_60%,transparent)] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={headingId}

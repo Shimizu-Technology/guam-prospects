@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useSearchParams } from "react-router";
-import { WORST_CASE_CATALOG_ITEMS, WORST_CASE_DESKS } from "./breakUiFixtures";
+import { WORST_CASE_CATALOG_ITEMS, WORST_CASE_DESKS, WORST_CASE_SHEETS } from "./breakUiFixtures";
 import { DistributorContext, type DistributorContextValue } from "./context";
 import type {
   AdminOverrides,
@@ -311,9 +311,19 @@ export function DistributorProvider({
     [overrides.updates, site.updatesPage],
   );
 
+  const effectiveSheets = useMemo(() => {
+    const base = site.system?.sheets ?? [];
+    if (import.meta.env.DEV && base.length > 0) {
+      if (breakUiMode === "worst") return WORST_CASE_SHEETS;
+      if (breakUiMode === "one") return base.slice(0, 1);
+      if (breakUiMode === "empty") return [];
+    }
+    return base;
+  }, [breakUiMode, site.system]);
+
   const activeSheet = useMemo(
-    () => site.system?.sheets?.find((sheet) => sheet.code === activeSheetCode) ?? null,
-    [activeSheetCode, site.system],
+    () => effectiveSheets.find((sheet) => sheet.code === activeSheetCode) ?? null,
+    [activeSheetCode, effectiveSheets],
   );
   const openSheetRequest = useCallback((code: string) => setActiveSheetCode(code), []);
   const closeSheetRequest = useCallback(() => setActiveSheetCode(null), []);
@@ -338,6 +348,7 @@ export function DistributorProvider({
       zoneFor,
       desks: effectiveDesks,
       hours: effectiveHours,
+      sheets: effectiveSheets,
       announcement: overrides.announcement,
       specials: overrides.specials,
       updates,
@@ -378,6 +389,7 @@ export function DistributorProvider({
       effectiveCatalogItems,
       effectiveDesks,
       effectiveHours,
+      effectiveSheets,
       hasAdminOverrides,
       openPriceRequest,
       openSheetRequest,

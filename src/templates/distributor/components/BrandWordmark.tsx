@@ -1,6 +1,16 @@
 import { getPrivateImage } from "../../../lib/privateAssets";
 import type { DistributorSiteConfig } from "../types";
 
+/** Rendered height: 26px on phones, 30px from 640px. */
+const HEIGHT = 30;
+const HEIGHT_PHONE = 26;
+
+/** `sizes` from the lockup's own aspect ratio, so a wide lockup gets a sharp enough file. */
+function lockupSizes(image: { width: number; height: number }): string {
+  const ratio = image.width / image.height;
+  return `(min-width: 640px) ${Math.round(ratio * HEIGHT)}px, ${Math.round(ratio * HEIGHT_PHONE)}px`;
+}
+
 /**
  * The business's own lockup when its private assets are present (light grounds),
  * otherwise a text wordmark in the display face.
@@ -17,30 +27,28 @@ export function BrandWordmark({
   const mark = getPrivateImage(site.slug, site.imagery.mark);
 
   if (darkLockup) {
-    const height = 30;
     return (
       <img
         src={darkLockup.src}
         srcSet={darkLockup.srcSets[0]?.srcSet}
-        sizes="(min-width: 640px) 114px, 99px"
+        sizes={lockupSizes(darkLockup)}
         alt={site.businessName}
-        width={Math.round((darkLockup.width / darkLockup.height) * height)}
-        height={height}
+        width={Math.round((darkLockup.width / darkLockup.height) * HEIGHT)}
+        height={HEIGHT}
         className="block h-[26px] w-auto sm:h-[30px]"
       />
     );
   }
 
   if (wordmark) {
-    const height = 30;
     return (
       <img
         src={wordmark.src}
         srcSet={wordmark.srcSets[0]?.srcSet}
-        sizes="240px"
+        sizes={lockupSizes(wordmark)}
         alt={site.businessName}
-        width={Math.round((wordmark.width / wordmark.height) * height)}
-        height={height}
+        width={Math.round((wordmark.width / wordmark.height) * HEIGHT)}
+        height={HEIGHT}
         className="block h-[26px] w-auto sm:h-[30px]"
       />
     );

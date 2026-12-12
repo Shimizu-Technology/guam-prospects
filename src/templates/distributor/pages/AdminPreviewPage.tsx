@@ -130,6 +130,10 @@ export function AdminPreviewPage() {
 
   // --- Desks editor ---
   const [draftDesks, setDraftDesks] = useState<ContactDesk[]>(() => desks);
+  // Desks edit the second line the business publishes: fax, or WhatsApp by default.
+  const faxDesks = site.deskChannel === "fax";
+  // Only the first hour set is editable here; the rest are named so staff know which this is.
+  const [editableHoursGroup, ...otherHoursGroups] = site.hoursGroups ?? [];
 
   function handleDeskField(id: string, field: keyof ContactDesk, value: string) {
     setDraftDesks((prev) => prev.map((d) => (d.id === id ? { ...d, [field]: value } : d)));
@@ -483,21 +487,21 @@ export function AdminPreviewPage() {
                 </div>
                 <fieldset className="mt-5">
                   <legend className="field-label">Kind</legend>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  <ScrollRow label="Kind of update" activeKey={updateStatus} fadeBg="var(--d-paper-2)">
                     {UPDATE_KINDS.map((k) => (
                       <button
                         key={k.id}
                         type="button"
                         aria-pressed={updateStatus === k.id}
                         onClick={() => setUpdateStatus(k.id)}
-                        className={`pressable min-h-[48px] rounded-[2px] border-[1.5px] px-3 text-[15px] ${
+                        className={`pressable mr-2 min-h-[48px] shrink-0 whitespace-nowrap rounded-[2px] border-[1.5px] px-4 text-[15px] ${
                           updateStatus === k.id ? "border-ink bg-ink text-white" : "border-line bg-ice text-ink hover:border-ink"
                         }`}
                       >
                         {k.label}
                       </button>
                     ))}
-                  </div>
+                  </ScrollRow>
                 </fieldset>
                 <div className="mt-5">
                   <label htmlFor="up-note" className="field-label">
@@ -506,7 +510,7 @@ export function AdminPreviewPage() {
                   <input
                     id="up-note"
                     type="text"
-                    placeholder="Orders placed by Wednesday go out Thursday"
+                    placeholder={site.copy.placeholders.updateNote ?? "Back to regular hours Monday"}
                     value={updateNote}
                     onChange={(e) => setUpdateNote(e.target.value)}
                     className="field"
@@ -559,8 +563,9 @@ export function AdminPreviewPage() {
         {tab === "desks" ? (
           <form onSubmit={handleSaveDesks} className="mt-8">
             <p className="max-w-2xl text-[15.5px] text-ink-2">
-              Leave WhatsApp blank and a desk shows only its email. Add a number and a WhatsApp button appears on that desk
-              on the Who to contact page.
+              {faxDesks
+                ? "Each desk shows the phone, fax and email entered here. Leave a line blank and that desk leaves it out on the Who to contact page."
+                : "Leave WhatsApp blank and a desk shows only its email. Add a number and a WhatsApp button appears on that desk on the Who to contact page."}
             </p>
 
             <div className="mt-6 space-y-6">
@@ -630,19 +635,34 @@ export function AdminPreviewPage() {
                         className="field"
                       />
                     </div>
-                    <div>
-                      <label htmlFor={`desk-wa-${desk.id}`} className="field-label">
-                        WhatsApp
-                      </label>
-                      <input
-                        id={`desk-wa-${desk.id}`}
-                        type="tel"
-                        placeholder={site.copy.placeholders.whatsapp}
-                        value={desk.whatsapp}
-                        onChange={(e) => handleDeskField(desk.id, "whatsapp", e.target.value)}
-                        className="field"
-                      />
-                    </div>
+                    {faxDesks ? (
+                      <div>
+                        <label htmlFor={`desk-fax-${desk.id}`} className="field-label">
+                          Fax
+                        </label>
+                        <input
+                          id={`desk-fax-${desk.id}`}
+                          type="tel"
+                          value={desk.fax ?? ""}
+                          onChange={(e) => handleDeskField(desk.id, "fax", e.target.value)}
+                          className="field"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <label htmlFor={`desk-wa-${desk.id}`} className="field-label">
+                          WhatsApp
+                        </label>
+                        <input
+                          id={`desk-wa-${desk.id}`}
+                          type="tel"
+                          placeholder={site.copy.placeholders.whatsapp}
+                          value={desk.whatsapp}
+                          onChange={(e) => handleDeskField(desk.id, "whatsapp", e.target.value)}
+                          className="field"
+                        />
+                      </div>
+                    )}
                     <div>
                       <label htmlFor={`desk-hours-${desk.id}`} className="field-label">
                         Hours
@@ -689,7 +709,14 @@ export function AdminPreviewPage() {
               <p className="mt-2 text-[14px] text-ink-2">For delivery cutoffs or storm closures. Leave it blank to hide it.</p>
 
               <div className="mt-7 border-t border-line-strong pt-5">
-                <h2 className="field-label">Hours · {site.timezoneLabel}</h2>
+                <h2 className="field-label">
+                  {editableHoursGroup ? `${editableHoursGroup.label} hours` : "Hours"} · {site.timezoneLabel}
+                </h2>
+                {otherHoursGroups.length > 0 ? (
+                  <p className="mt-1 text-[14px] text-ink-2">
+                    {otherHoursGroups.map((g) => g.label).join(" and ")} hours stay as listed on the site.
+                  </p>
+                ) : null}
                 <div className="mt-1 space-y-3">
                   {draftHours.map((row, idx) => (
                     <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -105,23 +105,34 @@ const SOURCES = [
     extract: { left: 1885, top: 1215, width: 285, height: 510 },
     widths: [300],
   },
-  // The Matson reefer at the dock.
+  // The warehouse corner with "151" painted under the roofline, clouds behind. The phone's
+  // story crop, full width: the phone hero already carries the flag and the fruit.
+  {
+    name: "warehouse-151",
+    kind: "photo",
+    raw: "fleet",
+    extract: { left: 520, top: 700, width: 800, height: 500 },
+    widths: [480, 800],
+  },
+  // The Matson reefer at the dock, the whole word in frame. The plain lift keeps the dock
+  // in shadow; the white balance would posterize it.
   {
     name: "sea-lane",
     kind: "photo",
     raw: "fleet",
-    balance: "cool",
-    extract: { left: 2148, top: 1270, width: 852, height: 480 },
-    widths: [480, 852],
+    denoise: true,
+    extract: { left: 2138, top: 1296, width: 800, height: 450 },
+    widths: [480, 800],
   },
-  // The cab: "GU000027" and the door logo.
+  // The cab: windshield, the door logo, "GU000027" and the NQR badge. Shown framed, never
+  // wider than its own pixels.
   {
     name: "cab",
     kind: "photo",
     raw: "fleet",
     balance: "cool",
-    extract: { left: 820, top: 1440, width: 520, height: 470 },
-    widths: [480, 520],
+    extract: { left: 660, top: 1380, width: 680, height: 620 },
+    widths: [480, 680],
   },
   // White "ID" mark plus "INTERNATIONAL DISTRIBUTORS", for dark grounds.
   { name: "lockup", kind: "logo", raw: "lockup", widths: [240, 480, 960] },
@@ -189,7 +200,9 @@ async function processEntry(entry) {
     let img = sharp(raw).rotate();
     if (entry.extract) img = sharp(await img.extract(entry.extract).toBuffer());
     const tint = entry.balance === "warm" ? [1.03, 1, 0.95] : entry.balance === "cool" ? [0.96, 1, 1.05] : null;
-    const buf = tint ? await balance(await img.toBuffer(), tint) : await lift(img).toBuffer();
+    let buf = tint ? await balance(await img.toBuffer(), tint) : await lift(img).toBuffer();
+    // A 3px median takes the phone-camera speckle off flat panels without softening type.
+    if (entry.denoise) buf = await sharp(buf).median(3).toBuffer();
     prepared = await sharp(buf).toBuffer({ resolveWithObject: true });
   }
   const { width: srcW, height: srcH } = prepared.info;

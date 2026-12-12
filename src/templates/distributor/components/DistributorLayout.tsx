@@ -2,12 +2,11 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, Menu, Phone, X } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useDistributor } from "../context";
-import { pluralize } from "../utils";
+import { hoursGroupsFor, pluralize, whenIdle } from "../utils";
 import { BrandWordmark } from "./BrandWordmark";
 import { BreakUiToggle } from "./BreakUiToggle";
 import { ConceptRibbon } from "./ConceptRibbon";
 import { HoursTable } from "./HoursTable";
-import { hoursGroupsFor, whenIdle } from "../utils";
 
 const loadPriceSheet = () => import("./PriceRequestSheet").then((m) => ({ default: m.PriceRequestSheet }));
 const loadQuoteSheet = () => import("./QuoteListSheet").then((m) => ({ default: m.QuoteListSheet }));
@@ -294,7 +293,7 @@ export function DistributorLayout({
               <ul className="mt-3">
                 {[{ to: basePath, label: "Home" }, ...navItems].map((item) => (
                   <li key={item.to}>
-                    <Link to={item.to} className="inline-flex min-h-[44px] items-center text-[15px] text-white/85 hover:text-white">
+                    <Link to={item.to} className="inline-flex min-h-[44px] min-w-[44px] items-center text-[15px] text-white/85 hover:text-white">
                       {item.label}
                     </Link>
                   </li>

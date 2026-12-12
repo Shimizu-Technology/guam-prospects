@@ -168,18 +168,17 @@ export function PickListRow({
   const pack = item.packSize.trim();
 
   return (
-    <article className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3.5 md:grid-cols-[11rem_minmax(0,1fr)_10rem_auto] md:gap-x-6 md:py-3">
+    <article className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 md:grid-cols-[11rem_minmax(0,1fr)_10rem_auto] md:gap-x-6 md:gap-y-0">
       <p className="hidden truncate font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-ink-2 md:block">{brand || "—"}</p>
-      <div className="min-w-0">
-        <p className="truncate font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-2 md:hidden">
-          {[brand, pack].filter(Boolean).join(" · ") || "—"}
-        </p>
-        <Heading className="mt-0.5 text-[17px] font-medium leading-snug text-ink [overflow-wrap:anywhere] md:mt-0 md:text-[17.5px]">
-          {item.description}
-        </Heading>
-      </div>
+      {/* Phones: brand and pack across the row, then the item beside its two actions. */}
+      <p className="col-span-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-2 [overflow-wrap:anywhere] md:hidden">
+        {[brand, pack].filter(Boolean).join(" · ") || "—"}
+      </p>
+      <Heading className="min-w-0 text-[17px] font-medium leading-snug text-ink [overflow-wrap:anywhere] md:text-[17.5px]">
+        {item.description}
+      </Heading>
       <p className="hidden font-mono text-[13.5px] text-ink [overflow-wrap:anywhere] md:block">{pack || "—"}</p>
-      <div className="flex w-[7rem] flex-col gap-1.5 md:w-auto md:flex-row md:justify-end md:gap-2">
+      <div className="flex flex-row justify-end gap-1.5 md:gap-2">
         <button type="button" onClick={onAskPrice} className="btn btn-ink btn-sm px-3" aria-label={`Ask price: ${brand} ${item.description}`.replace(/\s+/g, " ")}>
           Ask price
         </button>
@@ -201,7 +200,7 @@ export function PickListRow({
           ) : (
             <>
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>List</span>
+              <span className="hidden md:inline">List</span>
             </>
           )}
         </button>

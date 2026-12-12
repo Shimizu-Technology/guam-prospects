@@ -5,6 +5,7 @@ import { CaseLabel, PickListRow } from "../components/CaseLabel";
 import { Photo } from "../components/Photo";
 import { SheetIndex } from "../components/SheetIndex";
 import { ScrollRow } from "../components/ScrollRow";
+import { usePhotoAspect } from "../useSiteImage";
 import { zoneStyle } from "../zone";
 import { useDistributor } from "../context";
 import type { ContactDesk } from "../types";
@@ -73,15 +74,22 @@ export function CatalogPage() {
     return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [catalogItems, selectedCategory]);
 
-  const filteredItems = useMemo(
-    () =>
-      catalogItems.filter((item) => {
-        if (selectedCategory !== "All" && item.category !== selectedCategory) return false;
-        if (selectedBrand !== "All" && item.brand !== selectedBrand) return false;
-        return matchesCatalogQuery(item, deferredQuery);
-      }),
-    [catalogItems, deferredQuery, selectedBrand, selectedCategory],
-  );
+  const groupByCategory = site.catalogCopy?.rowStyle === "pickList";
+  const filteredItems = useMemo(() => {
+    const matches = catalogItems.filter((item) => {
+      if (selectedCategory !== "All" && item.category !== selectedCategory) return false;
+      if (selectedBrand !== "All" && item.brand !== selectedBrand) return false;
+      return matchesCatalogQuery(item, deferredQuery);
+    });
+    if (!groupByCategory) return matches;
+    // Pick lists print one heading per category: keep each category together, in first-seen order.
+    const order = new Map<string, number>();
+    for (const item of matches) if (!order.has(item.category)) order.set(item.category, order.size);
+    return matches
+      .map((item, idx) => ({ item, idx }))
+      .sort((a, b) => order.get(a.item.category)! - order.get(b.item.category)! || a.idx - b.idx)
+      .map(({ item }) => item);
+  }, [catalogItems, deferredQuery, groupByCategory, selectedBrand, selectedCategory]);
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -147,6 +155,7 @@ export function CatalogPage() {
   const pickList = copy?.rowStyle === "pickList";
   const hasSheets = (site.system?.sheets?.length ?? 0) > 0;
   const unitWord = copy ? copy.countLabel.toLowerCase().replace(/s$/, "") : "line";
+  const photoAspect = usePhotoAspect(copy?.photo, "1 / 1");
 
   return (
     <div className="pb-[var(--space)]">
@@ -162,8 +171,12 @@ export function CatalogPage() {
               <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-ink-2 md:text-[19px]">{copy.lede}</p>
             </div>
             {copy.photo ? (
-              <figure className="relative m-0 hidden aspect-[780/760] overflow-hidden rounded-[2px] shadow-[0_24px_50px_-30px_rgba(26,35,46,0.6)] lg:col-span-5 lg:block">
-                <Photo photo={copy.photo} sizes="460px" className="absolute inset-0 block h-full w-full" />
+              <figure
+                className="relative m-0 hidden overflow-hidden rounded-[2px] shadow-[0_24px_50px_-30px_color-mix(in_srgb,var(--d-brand-deep)_60%,transparent)] lg:col-span-5 lg:block"
+                style={{ aspectRatio: photoAspect }}
+              >
+                {/* Deferred: hidden below lg, so phones never fetch it. */}
+                <Photo photo={copy.photo} defer sizes="460px" className="absolute inset-0 block h-full w-full" />
               </figure>
             ) : null}
           </div>
