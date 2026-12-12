@@ -224,12 +224,12 @@ export function LanesBand() {
               </div>
             </article>
           ) : (
-            <article key={lane.id} className="relative flex flex-col overflow-hidden bg-[var(--d-brand-night)]" aria-labelledby={`lane-${lane.id}`}>
+            <article key={lane.id} className="relative flex flex-col overflow-hidden bg-[var(--d-brand-night)] @container" aria-labelledby={`lane-${lane.id}`}>
               <div className="relative flex aspect-[16/9] w-full items-end overflow-hidden px-[var(--gutter)] mid:px-10 wide:px-14" style={{ color: lane.color }}>
                 <span aria-hidden="true" className="speed-stripes absolute inset-y-[14%] left-[var(--gutter)] w-[38%] opacity-90 mid:left-10 wide:left-14" />
                 <span
                   aria-hidden="true"
-                  className="relative -mb-[0.12em] ml-[30%] font-display text-[clamp(7rem,22cqi,15rem)] font-black italic leading-none tracking-[-0.04em] [font-stretch:125%]"
+                  className="relative -mb-[0.12em] ml-[30%] font-display text-[clamp(5.5rem,28cqi,15rem)] font-black italic leading-none tracking-[-0.04em] [font-stretch:125%]"
                 >
                   {lane.label}
                 </span>

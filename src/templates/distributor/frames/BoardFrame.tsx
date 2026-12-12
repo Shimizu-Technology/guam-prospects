@@ -116,7 +116,7 @@ function CompactBoardHeader({ onOpenBoard }: { onOpenBoard: () => void }) {
   const asOf = site.signatureMoment ? dateParts(site.signatureMoment.asOf) : null;
 
   return (
-    <header className="on-dark border-b border-white/10 bg-brand-deep text-white">
+    <header id="board-header" className="on-dark border-b border-white/10 bg-brand-deep text-white">
       <div className="flex min-h-[56px] items-center gap-3 pl-[max(var(--gutter),env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
         <Link to={basePath} aria-label={`${site.businessName} home`} className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] bg-white">
           {mark ? (
@@ -140,23 +140,26 @@ function CompactBoardHeader({ onOpenBoard }: { onOpenBoard: () => void }) {
 
 /**
  * The slim tab on the right edge (phones). On home it appears once the board has scrolled
- * away and links back up to it; on sub-pages it opens the board as a drawer. It tucks away
+ * away and links back up to it; on sub-pages it appears once the one-row board header has
+ * scrolled away, and opens the board as a drawer. It tucks away
  * while the page scrolls down and comes back on the way up, so it never sits on a row for long.
  */
 function EdgeTab({ isHome, onOpenBoard }: { isHome: boolean; onOpenBoard: () => void }) {
   const { quoteItems } = useDistributor();
-  const [boardInView, setBoardInView] = useState(isHome);
+  const [boardInView, setBoardInView] = useState(true);
   const [tucked, setTucked] = useState(false);
 
+  // The tab waits until the board (home) or the board header (sub-pages) has scrolled away.
   useEffect(() => {
-    if (!isHome) {
+    const target = document.getElementById(isHome ? "board" : "board-header");
+    if (!target || typeof IntersectionObserver === "undefined") {
       setBoardInView(false);
       return;
     }
-    const board = document.getElementById("board");
-    if (!board || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => setBoardInView(Boolean(entry?.isIntersecting)), { rootMargin: "0px 0px -40% 0px" });
-    io.observe(board);
+    const io = new IntersectionObserver(([entry]) => setBoardInView(Boolean(entry?.isIntersecting)), {
+      rootMargin: isHome ? "0px 0px -40% 0px" : "0px",
+    });
+    io.observe(target);
     return () => io.disconnect();
   }, [isHome]);
 
@@ -194,7 +197,14 @@ function EdgeTab({ isHome, onOpenBoard }: { isHome: boolean; onOpenBoard: () => 
           {body}
         </a>
       ) : (
-        <button type="button" onClick={onOpenBoard} aria-haspopup="dialog" className="edge-tab">
+        <button
+          type="button"
+          onClick={onOpenBoard}
+          aria-haspopup="dialog"
+          className="edge-tab"
+          tabIndex={shown ? undefined : -1}
+          aria-hidden={shown ? undefined : true}
+        >
           {body}
         </button>
       )}
