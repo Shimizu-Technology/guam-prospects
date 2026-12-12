@@ -231,3 +231,15 @@ export function hoursGroupsFor(site: DistributorSiteConfig, hours: HoursRow[]): 
 export function referenceDate(site: DistributorSiteConfig): string {
   return site.signatureMoment?.asOf ?? new Date().toISOString().slice(0, 10);
 }
+
+/** Whether a scroll-triggered entrance may play (motion allowed and IntersectionObserver present). */
+export function motionAllowed(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  return typeof IntersectionObserver !== "undefined";
+}
+
+/** The zone's short name from a timezone label ("Guam time · ChST" → "ChST"). */
+export function zoneShort(label: string): string {
+  return label.split("·").pop()?.trim() || label;
+}

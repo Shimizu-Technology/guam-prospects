@@ -8,7 +8,7 @@ import { hoursGroupsFor, toGoogleMapsUrl, toMailtoHref, toTelHref } from "../uti
 /** A framed crop is never shown wider than this, or than its own pixels. */
 const FRAME_MAX = 480;
 
-const LOCATION_COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3" };
+const LOCATION_COLS: Record<number, string> = { 1: "wide:grid-cols-1", 2: "wide:grid-cols-2", 3: "wide:grid-cols-3" };
 
 export function LocationsPage() {
   const { site, hours } = useDistributor();
@@ -26,14 +26,14 @@ export function LocationsPage() {
       <p className="eyebrow text-white/85">Locations and hours</p>
       {custom ? (
         <>
-          <h1 className="display display-xl mt-4 lg:text-[4.2rem]">
+          <h1 className="display display-xl mt-4 wide:text-[4.2rem]">
             {custom.headline} <span className="text-paper-2">{custom.accent}</span>
           </h1>
           <p className="lede mt-5 max-w-md text-white/85">{custom.lede}</p>
         </>
       ) : (
         <>
-          <h1 className="display display-xl mt-4 lg:text-[4.6rem]">
+          <h1 className="display display-xl mt-4 wide:text-[4.6rem]">
             {site.locations.length} locations. <span className="text-accent">{site.shortRegion ?? site.regionServed}.</span>
           </h1>
           <p className="lede mt-5 max-w-md text-white/85">
@@ -63,12 +63,12 @@ export function LocationsPage() {
         /* A small crop framed on a split ground at no more than its own pixels; the title beside it */
         <header className="on-dark relative isolate overflow-hidden bg-brand-deep text-white">
           <div className="grain pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" />
-          <div className="absolute inset-y-0 left-[58%] right-0 -z-10 hidden bg-brand lg:block" aria-hidden="true">
+          <div className="absolute inset-y-0 left-[58%] right-0 -z-10 hidden bg-brand wide:block" aria-hidden="true">
             <span className="speed-stripes absolute bottom-10 right-[var(--gutter)] h-4 w-24 text-white/25" />
           </div>
-          <div className="wrap grid grid-cols-1 gap-8 pb-10 pt-6 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-16">
-            <div className="lg:col-span-6">{title}</div>
-            <figure className="order-first m-0 w-full justify-self-center lg:order-none lg:col-span-6 lg:justify-self-end" style={{ maxWidth: frameWidth }}>
+          <div className="wrap grid grid-cols-1 gap-8 pb-10 pt-6 wide:grid-cols-12 wide:items-center wide:gap-10 wide:py-16">
+            <div className="wide:col-span-6">{title}</div>
+            <figure className="order-first m-0 w-full justify-self-center wide:order-none wide:col-span-6 wide:justify-self-end" style={{ maxWidth: frameWidth }}>
               <div
                 className="relative overflow-hidden rounded-[2px] shadow-[0_28px_60px_-28px_rgba(0,0,0,0.7)] ring-1 ring-white/15"
                 style={{ aspectRatio }}
@@ -85,31 +85,31 @@ export function LocationsPage() {
         /* Their building on the right (on top on phones), the title on a navy ground, never over the photo */
         <header className="on-dark relative isolate overflow-hidden bg-brand-deep text-white">
           <div className="grain pointer-events-none absolute inset-0 -z-10 opacity-60" aria-hidden="true" />
-          <div className="relative aspect-[16/9] max-h-[52svh] w-full lg:absolute lg:inset-y-0 lg:left-[43%] lg:right-0 lg:aspect-auto lg:max-h-none lg:w-auto">
+          <div className="relative aspect-[16/9] max-h-[52svh] w-full wide:absolute wide:inset-y-0 wide:left-[43%] wide:right-0 wide:aspect-auto wide:max-h-none wide:w-auto">
             <Photo photo={photo} priority sizes="(min-width: 1024px) 56vw, 100vw" className="absolute inset-0 block h-full w-full" />
             <div
               aria-hidden="true"
-              className="absolute inset-0 lg:hidden"
+              className="absolute inset-0 wide:hidden"
               style={{ background: "linear-gradient(180deg, rgba(21,18,74,0) 55%, var(--d-brand-deep) 100%)" }}
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 hidden lg:block"
+              className="absolute inset-0 hidden wide:block"
               style={{ background: "linear-gradient(90deg, var(--d-brand-deep) 0%, rgba(21,18,74,0) 12%)" }}
             />
           </div>
-          <div className="wrap relative pb-10 pt-4 lg:flex lg:min-h-[460px] lg:flex-col lg:justify-center lg:py-14">
-            <div className="lg:max-w-[40%]">{title}</div>
+          <div className="wrap relative pb-10 pt-4 wide:flex wide:min-h-[460px] wide:flex-col wide:justify-center wide:py-14">
+            <div className="wide:max-w-[40%]">{title}</div>
           </div>
         </header>
       )}
 
       <div className="wrap">
-        <ul className={`mt-12 grid grid-cols-1 border-t-[1.5px] border-ink ${LOCATION_COLS[Math.min(3, site.locations.length)] ?? "lg:grid-cols-3"}`}>
+        <ul className={`mt-12 grid grid-cols-1 border-t-[1.5px] border-ink ${LOCATION_COLS[Math.min(3, site.locations.length)] ?? "wide:grid-cols-3"}`}>
           {site.locations.map((loc, idx) => (
             <li
               key={loc.id}
-              className={`flex flex-col border-b border-line py-8 lg:border-b-0 lg:pr-8 ${idx > 0 ? "lg:border-l lg:pl-8" : ""} ${single ? "lg:max-w-xl" : ""}`}
+              className={`flex flex-col border-b border-line py-8 wide:border-b-0 wide:pr-8 ${idx > 0 ? "wide:border-l wide:pl-8" : ""} ${single ? "wide:max-w-xl" : ""}`}
             >
               <p className="eyebrow text-accent-ink">{loc.island}</p>
               <h2 className="display display-sm mt-3 text-ink">{loc.name}</h2>
@@ -140,8 +140,8 @@ export function LocationsPage() {
           ))}
         </ul>
 
-        <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
-          <section className={site.hoursGroups ? "lg:col-span-7" : "lg:col-span-6"} aria-labelledby="loc-hours">
+        <div className="mt-14 grid grid-cols-1 gap-12 wide:grid-cols-12">
+          <section className={site.hoursGroups ? "wide:col-span-7" : "wide:col-span-6"} aria-labelledby="loc-hours">
             <h2 id="loc-hours" className="eyebrow text-accent-ink">
               Hours · {site.timezoneLabel}
             </h2>
@@ -162,7 +162,7 @@ export function LocationsPage() {
               </div>
             )}
           </section>
-          <section className={site.hoursGroups ? "lg:col-span-5" : "lg:col-span-6"} aria-labelledby="loc-supply">
+          <section className={site.hoursGroups ? "wide:col-span-5" : "wide:col-span-6"} aria-labelledby="loc-supply">
             <h2 id="loc-supply" className="eyebrow text-accent-ink">
               Delivery and sourcing
             </h2>

@@ -41,7 +41,7 @@ export function UpdatesPage() {
   return (
     <div className="pb-[var(--space)]">
       <header className="on-dark bg-brand-deep text-white">
-        <div className="wrap pb-10 pt-10 md:pb-14 md:pt-16">
+        <div className="wrap pb-10 pt-10 mid:pb-14 mid:pt-16">
           <p className="eyebrow flex items-center gap-3 text-signal">
             <span aria-hidden="true" className="speed-stripes h-3 w-7" />
             {page.eyebrow}
@@ -54,8 +54,8 @@ export function UpdatesPage() {
         </div>
       </header>
 
-      <div className="wrap grid grid-cols-1 gap-14 pt-12 lg:grid-cols-12">
-        <section className="lg:col-span-7" aria-labelledby="upcoming-heading">
+      <div className="wrap grid grid-cols-1 gap-14 pt-12 wide:grid-cols-12">
+        <section className="wide:col-span-7" aria-labelledby="upcoming-heading">
           <h2 id="upcoming-heading" className="eyebrow text-accent-ink">
             Coming up
           </h2>
@@ -81,7 +81,7 @@ export function UpdatesPage() {
           ) : null}
         </section>
 
-        <aside className="lg:col-span-5" aria-labelledby="notices-heading">
+        <aside className="wide:col-span-5" aria-labelledby="notices-heading">
           <div className="bg-paper-2 px-5 py-6 sm:px-7">
             <h2 id="notices-heading" className="eyebrow text-accent-ink">
               Notices and pre-orders

@@ -2,25 +2,27 @@ import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties 
 import { ArrowRight } from "lucide-react";
 import { useDistributor } from "../context";
 import type { SheetBoardConfig, SystemLane, SystemSheet } from "../types";
-import { dateParts, isOnOrAfter } from "../utils";
+import { dateParts, isOnOrAfter, motionAllowed } from "../utils";
 import { SheetTag } from "./SheetTag";
 
 type Phase = "still" | "armed" | "play";
 
-function motionAllowed(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  return typeof IntersectionObserver !== "undefined";
-}
-
 /** "THU DEC 10" as split-flap cells; each character carries its own delay index. */
-function FlapDate({ iso, row }: { iso: string; row: number }) {
+export function FlapDate({
+  iso,
+  row,
+  className = "font-mono text-[15px] font-medium text-white md:text-[17px]",
+}: {
+  iso: string;
+  row: number;
+  className?: string;
+}) {
   const parts = dateParts(iso);
   if (!parts) return <span className="mono">—</span>;
   const words = [parts.weekday.toUpperCase(), parts.month.toUpperCase(), parts.day];
   let i = 0;
   return (
-    <span className="inline-flex items-center font-mono text-[15px] font-medium text-white md:text-[17px]" aria-hidden="true">
+    <span className={`inline-flex items-center ${className}`} aria-hidden="true">
       {words.map((word, w) => (
         <Fragment key={w}>
           {w > 0 ? <span className="flap-gap" /> : null}
@@ -41,7 +43,7 @@ function FlapDate({ iso, row }: { iso: string; row: number }) {
 }
 
 /** The lane's board code in its own board color, or a dash for a sheet with no lane. */
-function LaneCode({ lane }: { lane: SystemLane | undefined }) {
+export function LaneCode({ lane }: { lane: SystemLane | undefined }) {
   if (!lane) return <span className="text-white/35">—</span>;
   return <span style={{ color: lane.boardColor }}>{lane.code}</span>;
 }

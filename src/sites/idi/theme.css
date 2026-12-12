@@ -1,18 +1,26 @@
 /*
- * IDI type: Archivo set wide, heavy and slanted like the leaning "ID" in their logo;
- * Newsreader for the market-report voice of the weekly sheets; DM Mono for sheet codes,
- * island codes, dates, packs and phone numbers. Self-hosted from Fontsource, latin only.
- * Only Archivo's italic is loaded: headlines and buttons both lean. Archivo and Newsreader
- * are subset to the axis ranges and glyphs the site uses (scripts/subset-fonts-idi.sh,
- * SIL OFL 1.1, licenses in ./fonts) to keep the bytes before the hero paints down.
+ * IDI type: Anybody set wide, heavy and slanted like the leaning "ID" in their logo, narrower for
+ * the board's labels; Azeret Mono for the board's split-flap dates, sheet codes, island codes,
+ * packs and phone numbers (its squared figures read like a station board); Newsreader for the
+ * market-report voice of the weekly sheets. Self-hosted from Fontsource, latin only, and subset
+ * to the axis ranges and glyphs the site uses (scripts/subset-fonts-idi.sh, SIL OFL 1.1,
+ * licenses in ./fonts). Only Anybody's italic is loaded: headlines, labels and buttons all lean.
  */
 @font-face {
-  font-family: "Archivo";
+  font-family: "Anybody";
   font-style: italic;
   font-display: swap;
-  font-weight: 700 900;
-  font-stretch: 100% 125%;
-  src: url("./fonts/archivo-italic-subset.woff2") format("woff2-variations");
+  font-weight: 800;
+  font-stretch: 75% 130%;
+  src: url("./fonts/anybody-italic-subset.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Azeret Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500 600;
+  src: url("./fonts/azeret-mono-subset.woff2") format("woff2-variations");
 }
 
 @font-face {
@@ -23,25 +31,21 @@
   src: url("./fonts/newsreader-subset.woff2") format("woff2-variations");
 }
 
-/* One DM Mono file (500) serves both weights the site uses, to keep the font bytes down. */
+/* Metric-matched fallbacks so the board and headlines keep their line breaks while the fonts swap in. */
 @font-face {
-  font-family: "DM Mono";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400 500;
-  src: url("@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2") format("woff2");
-}
-
-/* Metric-matched fallbacks so headlines keep their line breaks while the fonts swap in. */
-@font-face {
-  font-family: "Archivo Fallback";
+  font-family: "Anybody Fallback";
   font-style: italic;
   font-weight: 600 900;
   src: local("Arial Bold Italic"), local("Arial-BoldItalicMT"), local("Arial Bold");
-  /* Measured in Chrome against Archivo at font-stretch 118%: same advance and ascent. */
-  size-adjust: 123%;
-  ascent-override: 72%;
-  descent-override: 17%;
+  size-adjust: 112%;
+  ascent-override: 84%;
+  descent-override: 22%;
+}
+
+@font-face {
+  font-family: "Azeret Mono Fallback";
+  src: local("Menlo"), local("Courier New");
+  size-adjust: 100%;
 }
 
 @font-face {
@@ -53,12 +57,13 @@
 /* In the components layer, so Tailwind utilities on an element still win. */
 @layer components {
   .site-root[data-site="idi"] {
-    --d-font-display: "Archivo", "Archivo Fallback", "Arial", sans-serif;
-    --d-font-stencil: "Archivo", "Archivo Fallback", "Arial", sans-serif;
-    --d-font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --d-font-display: "Anybody", "Anybody Fallback", "Arial", sans-serif;
+    --d-font-stencil: "Anybody", "Anybody Fallback", "Arial", sans-serif;
+    --d-font-mono: "Azeret Mono", "Azeret Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, monospace;
     --d-font-sans: "Newsreader", "Newsreader Fallback", Georgia, serif;
 
     font-size: 17px;
+    font-synthesis: none;
     line-height: 1.5;
     font-optical-sizing: auto;
   }
@@ -69,12 +74,17 @@
     }
   }
 
+  /* Body text waits for the first screen (the board) to paint before its file is fetched. */
+  .site-root[data-site="idi"][data-fonts="first-paint"] {
+    --d-font-sans: "Newsreader Fallback", Georgia, serif;
+  }
+
   /* Headlines: wide, heavy, leaning, sentence case. */
   [data-site="idi"] .display,
   [data-site="idi"] .stencil {
     font-style: italic;
     font-weight: 800;
-    font-stretch: 118%;
+    font-stretch: 130%;
     text-transform: none;
     letter-spacing: -0.022em;
     line-height: 0.98;
@@ -97,7 +107,7 @@
   [data-site="idi"] .display-sm {
     font-size: clamp(1.3rem, 1.12rem + 0.8vw, 1.75rem);
     line-height: 1.04;
-    font-stretch: 112%;
+    font-stretch: 115%;
   }
 
   [data-site="idi"] .eyebrow {
@@ -105,13 +115,19 @@
     letter-spacing: 0.12em;
   }
 
+  /* Azeret's figures are tabular everywhere: dates, packs and phone numbers line up. */
+  [data-site="idi"] .mono,
+  [data-site="idi"] .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Controls lean with the headlines; the serif stays for reading. */
   [data-site="idi"] .btn,
   [data-site="idi"] .link-arrow {
     font-family: var(--d-font-display);
     font-style: italic;
-    font-stretch: 108%;
-    font-weight: 700;
+    font-stretch: 100%;
+    font-weight: 800;
     letter-spacing: -0.005em;
   }
 
