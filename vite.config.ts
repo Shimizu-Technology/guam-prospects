@@ -103,10 +103,18 @@ function privateAssetsPlugin(): Plugin {
   };
 }
 
+interface HeroPreload {
+  srcset: string;
+  type: string;
+  /** Set when the hero has a separate phone crop: each preload only matches its own screens. */
+  media?: string;
+}
+
 interface SitePreload {
   js: string[];
   css: string[];
-  hero?: { srcset: string; type: string };
+  hero?: HeroPreload;
+  heroMobile?: HeroPreload;
 }
 
 /**
@@ -131,18 +139,28 @@ function sitePreloadPlugin(): Plugin {
       const entry: SitePreload = { js: [base + chunk.fileName, ...chunk.imports.map((f) => base + f)], css };
 
       const sitePath = path.resolve(__dirname, "src/sites", slug, "site.json");
-      const heroName: string | undefined = fs.existsSync(sitePath)
-        ? JSON.parse(fs.readFileSync(sitePath, "utf8"))?.imagery?.hero?.image
+      const hero: { image?: string; mobileImage?: string } | undefined = fs.existsSync(sitePath)
+        ? JSON.parse(fs.readFileSync(sitePath, "utf8"))?.imagery?.hero
         : undefined;
-      const record = heroName ? images[slug]?.[heroName] : undefined;
-      if (heroName && record && record.widths.length > 0) {
+      const preloadFor = (name: string | undefined): HeroPreload | undefined => {
+        const record = name ? images[slug]?.[name] : undefined;
+        if (!name || !record || record.widths.length === 0) return undefined;
         const fmt = record.formats.includes("avif") ? "avif" : record.formats[0];
-        entry.hero = {
+        return {
           type: `image/${fmt}`,
           srcset: record.widths
-            .map((w) => `/assets-private/${encodeURIComponent(slug)}/${encodeURIComponent(`${heroName}-${w}.${fmt}`)} ${w}w`)
+            .map((w) => `/assets-private/${encodeURIComponent(slug)}/${encodeURIComponent(`${name}-${w}.${fmt}`)} ${w}w`)
             .join(", "),
         };
+      };
+      const heroPreload = preloadFor(hero?.image);
+      const mobilePreload = preloadFor(hero?.mobileImage);
+      if (heroPreload && mobilePreload) {
+        // Matches the Photo component's breakpoint for the phone crop.
+        entry.hero = { ...heroPreload, media: "(min-width: 700px)" };
+        entry.heroMobile = { ...mobilePreload, media: "(max-width: 699px)" };
+      } else if (heroPreload) {
+        entry.hero = heroPreload;
       }
       sites[slug] = entry;
     }
@@ -163,7 +181,7 @@ function sitePreloadPlugin(): Plugin {
           `while(p.length>1&&p.charAt(p.length-1)==="/")p=p.slice(0,-1);` +
           `function l(r,u,x){var e=document.createElement("link");e.rel=r;if(u)e.href=u;if(x)for(var k in x)e[k]=x[k];h.appendChild(e)}` +
           `for(var k in s){var b="/"+k;if(p!==b&&p.indexOf(b+"/")!==0)continue;var d=s[k];` +
-          `if(d.hero&&p===b)l("preload","",{as:"image",type:d.hero.type,imageSrcset:d.hero.srcset,imageSizes:"100vw",fetchPriority:"high"});` +
+          `if(p===b)[d.hero,d.heroMobile].forEach(function(x){if(!x)return;var o={as:"image",type:x.type,imageSrcset:x.srcset,imageSizes:"100vw",fetchPriority:"high"};if(x.media)o.media=x.media;l("preload","",o)});` +
           `d.css.forEach(function(u){l("stylesheet",u)});d.js.forEach(function(u){l("modulepreload",u)})}})();`;
         return [{ tag: "script", children: script, injectTo: "head" }];
       },

@@ -1,0 +1,477 @@
+{
+  "sourceUrl": "https://www.idiguam.com/breads-pastries/all",
+  "importedAt": "2026-12-12",
+  "disclaimer": "The Breads & Pastries lines IDI lists on its own site, with brand and pack. No prices are shown here: ask the sales desk, (671) 649-1530, for this week's price and stock.",
+  "items": [
+    {
+      "id": "le-chef-bakery-bagels-plain",
+      "itemNumber": "",
+      "description": "Plain",
+      "brand": "Le Chef Bakery",
+      "packSize": "3.5 oz / 12 ea",
+      "uom": "",
+      "category": "Bagels",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-bagels-everything",
+      "itemNumber": "",
+      "description": "Everything",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 12 ea",
+      "uom": "",
+      "category": "Bagels",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-bagels-blueberry",
+      "itemNumber": "",
+      "description": "Blueberry",
+      "brand": "Le Chef Bakery",
+      "packSize": "3.5 oz / 12 ea",
+      "uom": "",
+      "category": "Bagels",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-bread-sandwich-ciabatta-square-4-x-4",
+      "itemNumber": "",
+      "description": "Sandwich Ciabatta Square (4\" x 4\")",
+      "brand": "Le Chef Bakery",
+      "packSize": "2.8 oz / 40 ea",
+      "uom": "",
+      "category": "Bread",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "wonder-bread-classic-white-round-top-loaf-20-oz",
+      "itemNumber": "",
+      "description": "Classic White Round Top Loaf (20 oz)",
+      "brand": "Wonder",
+      "packSize": "12 / case",
+      "uom": "",
+      "category": "Bread",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "nature-s-own-bread-honey-wheat-loaf-20-oz",
+      "itemNumber": "",
+      "description": "Honey Wheat Loaf (20 oz)",
+      "brand": "Nature's Own",
+      "packSize": "12 / case",
+      "uom": "",
+      "category": "Bread",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "wonder-bread-hot-dog-buns-8-count-13-oz",
+      "itemNumber": "",
+      "description": "Hot Dog Buns (8 count, 13 oz)",
+      "brand": "Wonder",
+      "packSize": "12 / case",
+      "uom": "",
+      "category": "Bread",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "wonder-bread-hamburger-buns-8-count-15-oz",
+      "itemNumber": "",
+      "description": "Hamburger Buns (8 count, 15 oz)",
+      "brand": "Wonder",
+      "packSize": "12 / case",
+      "uom": "",
+      "category": "Bread",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "nature-s-own-bread-butterbread-loaf-20-oz",
+      "itemNumber": "",
+      "description": "Butterbread Loaf (20 oz)",
+      "brand": "Nature's Own",
+      "packSize": "12 / case",
+      "uom": "",
+      "category": "Bread",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-croissants-almond-filled",
+      "itemNumber": "",
+      "description": "Almond Filled",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 18 ea",
+      "uom": "",
+      "category": "Croissants",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-croissants-chocolate-bar",
+      "itemNumber": "",
+      "description": "Chocolate Bar",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 6 ea",
+      "uom": "",
+      "category": "Croissants",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-croissants-croissant-dough-sheet-15-x-23",
+      "itemNumber": "",
+      "description": "Croissant Dough, Sheet (15\" x 23\")",
+      "brand": "Le Chef Bakery",
+      "packSize": "8 ct",
+      "uom": "",
+      "category": "Croissants",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-croissants-butter",
+      "itemNumber": "",
+      "description": "Butter",
+      "brand": "Le Chef Bakery",
+      "packSize": "3 oz / 12 ea",
+      "uom": "",
+      "category": "Croissants",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-croissants-dough-blueberry-cheese-filled-croissant",
+      "itemNumber": "",
+      "description": "Dough, Blueberry Cheese Filled Croissant",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 72 ea",
+      "uom": "",
+      "category": "Croissants",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-croissants-blueberry-cream-cheese",
+      "itemNumber": "",
+      "description": "Blueberry Cream Cheese",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 18 ea",
+      "uom": "",
+      "category": "Croissants",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-croissants-dough-cream-cheese-filled-croissant",
+      "itemNumber": "",
+      "description": "Dough, Cream Cheese Filled Croissant",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 72 ea",
+      "uom": "",
+      "category": "Croissants",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-croissants-rectangle-chocolate-fudge",
+      "itemNumber": "",
+      "description": "Rectangle Chocolate Fudge",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 18 ea",
+      "uom": "",
+      "category": "Croissants",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-dessert-new-york-cheesecake",
+      "itemNumber": "",
+      "description": "New York Cheesecake",
+      "brand": "Le Chef Bakery",
+      "packSize": "10\", 14 cut",
+      "uom": "",
+      "category": "Dessert",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-dessert-fudge-nut-brownie-2-25-x-3-4",
+      "itemNumber": "",
+      "description": "Fudge Nut Brownie (2.25\" x 3.4\")",
+      "brand": "Le Chef Bakery",
+      "packSize": "3 oz / 10 ea",
+      "uom": "",
+      "category": "Dessert",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-dessert-oreo-cookie-cheesecake",
+      "itemNumber": "",
+      "description": "Oreo Cookie Cheesecake",
+      "brand": "Le Chef Bakery",
+      "packSize": "10\", 14 cut",
+      "uom": "",
+      "category": "Dessert",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-dessert-tiramisu-cake",
+      "itemNumber": "",
+      "description": "Tiramisu Cake",
+      "brand": "Le Chef Bakery",
+      "packSize": "10\", 14 cut",
+      "uom": "",
+      "category": "Dessert",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-dessert-chocolate-chip-cookie",
+      "itemNumber": "",
+      "description": "Chocolate Chip Cookie",
+      "brand": "Le Chef Bakery",
+      "packSize": "2.7 oz / 30 ea",
+      "uom": "",
+      "category": "Dessert",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-dessert-peanut-butter-cookie",
+      "itemNumber": "",
+      "description": "Peanut Butter Cookie",
+      "brand": "Le Chef Bakery",
+      "packSize": "2.7 oz / 30 ea",
+      "uom": "",
+      "category": "Dessert",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-dessert-cinnamon-oat-raisin-cookie",
+      "itemNumber": "",
+      "description": "Cinnamon Oat Raisin Cookie",
+      "brand": "Le Chef Bakery",
+      "packSize": "2.7 oz / 30 ea",
+      "uom": "",
+      "category": "Dessert",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-muffins-chocolate",
+      "itemNumber": "",
+      "description": "Chocolate",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 20 ea",
+      "uom": "",
+      "category": "Muffins",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-muffins-batter-cappuccino",
+      "itemNumber": "",
+      "description": "Batter, Cappuccino",
+      "brand": "Le Chef Bakery",
+      "packSize": "2 / 10 lb",
+      "uom": "",
+      "category": "Muffins",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-muffins-batter-double-chocolate-chip",
+      "itemNumber": "",
+      "description": "Batter, Double Chocolate Chip",
+      "brand": "Le Chef Bakery",
+      "packSize": "2 / 10 lb",
+      "uom": "",
+      "category": "Muffins",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-muffins-batter-blueberry",
+      "itemNumber": "",
+      "description": "Batter, Blueberry",
+      "brand": "Le Chef Bakery",
+      "packSize": "2 / 10 lb",
+      "uom": "",
+      "category": "Muffins",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-muffins-banana-nut",
+      "itemNumber": "",
+      "description": "Banana Nut",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 20 ea",
+      "uom": "",
+      "category": "Muffins",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-muffins-blueberry",
+      "itemNumber": "",
+      "description": "Blueberry",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 20 ea",
+      "uom": "",
+      "category": "Muffins",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-muffins-batter-banana-nut",
+      "itemNumber": "",
+      "description": "Batter, Banana Nut",
+      "brand": "Le Chef Bakery",
+      "packSize": "2 / 10 lb",
+      "uom": "",
+      "category": "Muffins",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-pastries-custard-cream-raisin-roll",
+      "itemNumber": "",
+      "description": "Custard Cream Raisin Roll",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 6 ea",
+      "uom": "",
+      "category": "Pastries",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-pastries-puff-pastry-sheets-15-x-23-x-4mm",
+      "itemNumber": "",
+      "description": "Puff Pastry Sheets (15\" x 23\" x 4mm)",
+      "brand": "Le Chef Bakery",
+      "packSize": "26 oz / 9 ea",
+      "uom": "",
+      "category": "Pastries",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-pastries-chocolate-scone",
+      "itemNumber": "",
+      "description": "Chocolate Scone",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 18 ea",
+      "uom": "",
+      "category": "Pastries",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-pastries-blueberry-scone",
+      "itemNumber": "",
+      "description": "Blueberry Scone",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 18 ea",
+      "uom": "",
+      "category": "Pastries",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-pastries-danish-apple-filling",
+      "itemNumber": "",
+      "description": "Danish, Apple Filling",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 6 ea",
+      "uom": "",
+      "category": "Pastries",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-pastries-cinnamon-roll-large",
+      "itemNumber": "",
+      "description": "Cinnamon Roll, Large",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 6 ea",
+      "uom": "",
+      "category": "Pastries",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-pastries-jesuit-breakfast-napoleon",
+      "itemNumber": "",
+      "description": "Jesuit Breakfast Napoleon",
+      "brand": "Le Chef Bakery",
+      "packSize": "5 oz / 5 ea",
+      "uom": "",
+      "category": "Pastries",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "le-chef-bakery-pastries-danish-bear-claw",
+      "itemNumber": "",
+      "description": "Danish, Bear Claw",
+      "brand": "Le Chef Bakery",
+      "packSize": "4 oz / 18 ea",
+      "uom": "",
+      "category": "Pastries",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "svenhard-s-snack-packs-swedish-horns-6-count-2-oz",
+      "itemNumber": "",
+      "description": "Swedish Horns (6 count, 2 oz)",
+      "brand": "Svenhard's",
+      "packSize": "10 trays / case",
+      "uom": "",
+      "category": "Snack Packs",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "tastykake-snack-packs-powdered-mini-donuts-12-pkg-box",
+      "itemNumber": "",
+      "description": "Powdered Mini Donuts (12 pkg / box)",
+      "brand": "Tastykake",
+      "packSize": "6 boxes / case",
+      "uom": "",
+      "category": "Snack Packs",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "svenhard-s-snack-packs-raisin-snails-6-count-2-oz",
+      "itemNumber": "",
+      "description": "Raisin Snails (6 count, 2 oz)",
+      "brand": "Svenhard's",
+      "packSize": "9 trays / case",
+      "uom": "",
+      "category": "Snack Packs",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "svenhard-s-snack-packs-breakfast-claws-swedish-horns-variety-pack-12-count-2-oz",
+      "itemNumber": "",
+      "description": "Breakfast Claws & Swedish Horns Variety Pack (12 count, 2 oz)",
+      "brand": "Svenhard's",
+      "packSize": "11 trays / case",
+      "uom": "",
+      "category": "Snack Packs",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "tastykake-snack-packs-frosted-mini-donuts-12-pkg-box",
+      "itemNumber": "",
+      "description": "Frosted Mini Donuts (12 pkg / box)",
+      "brand": "Tastykake",
+      "packSize": "6 boxes / case",
+      "uom": "",
+      "category": "Snack Packs",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "tastykake-snack-packs-pink-snowball-8-pkg-box",
+      "itemNumber": "",
+      "description": "Pink Snowball (8 pkg / box)",
+      "brand": "Tastykake",
+      "packSize": "6 boxes / case",
+      "uom": "",
+      "category": "Snack Packs",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "svenhard-s-snack-packs-breakfast-claw-6-count-2-oz",
+      "itemNumber": "",
+      "description": "Breakfast Claw (6 count, 2 oz)",
+      "brand": "Svenhard's",
+      "packSize": "8 trays / case",
+      "uom": "",
+      "category": "Snack Packs",
+      "subcategory": "Breads & Pastries"
+    },
+    {
+      "id": "tastykake-snack-packs-crunch-mini-donuts-12-pkg-box",
+      "itemNumber": "",
+      "description": "Crunch Mini Donuts (12 pkg / box)",
+      "brand": "Tastykake",
+      "packSize": "6 boxes / case",
+      "uom": "",
+      "category": "Snack Packs",
+      "subcategory": "Breads & Pastries"
+    }
+  ]
+}

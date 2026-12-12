@@ -4,6 +4,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { ShimizuLanding } from "./pages/ShimizuLanding";
 
 const LuenFungSite = lazy(() => import("./sites/luen-fung"));
+const IdiSite = lazy(() => import("./sites/idi"));
 
 function SiteLoadingFallback() {
   return (
@@ -23,6 +24,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<ShimizuLanding />} />
         <Route path="/luen-fung/*" element={<LuenFungSite />} />
+        <Route path="/idi/*" element={<IdiSite />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>

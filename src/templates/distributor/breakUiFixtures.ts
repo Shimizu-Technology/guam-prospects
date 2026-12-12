@@ -1,4 +1,4 @@
-import type { CatalogItem, ContactDesk } from "./types";
+import type { CatalogItem, ContactDesk, SystemSheet } from "./types";
 
 /**
  * Dev-only realistic worst-case fixtures for `break-ui` stress testing.
@@ -58,6 +58,28 @@ export const WORST_CASE_CATALOG_ITEMS: CatalogItem[] = [
     category: "Dry Goods",
     subcategory: "Canned Goods",
   },
+  // Catalogs listed by brand and pack, with no item numbers.
+  {
+    id: "worst-6",
+    itemNumber: "",
+    description:
+      "Breakfast Claws & Swedish Horns Variety Pack, Individually Wrapped Assorted Danish for Hotel Breakfast Buffets (12 count, 2 oz)",
+    brand: "Svenhard's Swedish Bakery Wholesale & Foodservice Division",
+    packSize: "11 trays / case (132 pieces, frozen, thaw-and-serve)",
+    uom: "",
+    category: "Snack Packs",
+    subcategory: "Breads & Pastries",
+  },
+  {
+    id: "worst-7",
+    itemNumber: "",
+    description: "Pão de Queijo · 芝士面包 · Crêpe 🥐",
+    brand: "",
+    packSize: "",
+    uom: "",
+    category: "Pastries",
+    subcategory: "Breads & Pastries",
+  },
 ];
 
 export const WORST_CASE_DESKS: ContactDesk[] = [
@@ -86,4 +108,30 @@ export const WORST_CASE_DESKS: ContactDesk[] = [
     location: "",
     hours: "",
   },
+];
+
+/**
+ * Published sheets at their worst: a long two-line name, a five-letter code, a lane id no
+ * lane matches, no date at all, a date years old, and more rows than a business lists.
+ */
+export const WORST_CASE_SHEETS: SystemSheet[] = [
+  { code: "PRD", name: "Produce", lane: "sea", updated: "2026-12-12", color: "#3F6B3A", onColor: "#FFFFFF" },
+  {
+    code: "AIR",
+    name: "Air-flown produce from Hawaiʻi, California and the Philippines",
+    lane: "air",
+    updated: "2026-12-07",
+    color: "#E2B23A",
+    onColor: "#1A232E",
+  },
+  { code: "BAKRY", name: "Le Chef bakery & frozen dough (Croissants, Danish, Puff Pastry)", updated: "2026-11-20", color: "#1A232E", onColor: "#FFFFFF" },
+  { code: "MTS", name: "Meat & seafood", lane: "truck", updated: "", color: "#34455B", onColor: "#FFFFFF" },
+  { code: "EGG", name: "Eggs", updated: "2019-02-28", color: "#34455B", onColor: "#FFFFFF" },
+  { code: "CHS", name: "Cheese", updated: "2026-11-28", color: "#34455B", onColor: "#FFFFFF" },
+  { code: "FRZ", name: "Freeze", updated: "2026-11-20", color: "#1A232E", onColor: "#FFFFFF" },
+  { code: "SPC", name: "Specialty", updated: "2026-11-20", color: "#34455B", onColor: "#FFFFFF" },
+  { code: "SNK", name: "Snack", updated: "2026-08-03", color: "#34455B", onColor: "#FFFFFF" },
+  { code: "BEV", name: "Beverages", updated: "2026-10-01", color: "#34455B", onColor: "#FFFFFF" },
+  { code: "PPR", name: "Paper & disposables", updated: "2026-09-15", color: "#34455B", onColor: "#FFFFFF" },
+  { code: "X", name: "Ti", updated: "2026-12-10", color: "#34455B", onColor: "#FFFFFF" },
 ];

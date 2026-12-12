@@ -114,6 +114,10 @@ export function CatalogLookup() {
           <p className="py-6 text-[15px] text-ink-2">
             The catalog didn&rsquo;t load. Refresh, or call {site.primaryPhone}.
           </p>
+        ) : loading && site.catalogCopy?.rowStyle === "pickList" ? (
+          <div role="status" aria-label="Loading catalog items" className="flex h-[336px] items-center">
+            <div className="stripe-loading h-3 w-full max-w-[14rem] text-ink/40" />
+          </div>
         ) : loading ? (
           <ul aria-label="Loading catalog items" className="divide-y divide-line">
             {Array.from({ length: SHOWN }, (_, idx) => (
@@ -141,7 +145,7 @@ export function CatalogLookup() {
                       type="button"
                       onClick={() => openPriceRequest(item)}
                       className="btn btn-sm btn-outline"
-                      aria-label={`Ask for a price on ${item.description}`}
+                      aria-label={`Ask price: ${item.description}`}
                     >
                       Ask price
                     </button>

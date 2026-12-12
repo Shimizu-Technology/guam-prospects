@@ -1,4 +1,4 @@
-import type { CatalogItem, ContactDesk } from "./types";
+import type { CatalogItem, ContactDesk, DistributorSiteConfig, HoursGroup, HoursRow } from "./types";
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
@@ -9,6 +9,15 @@ export function formatCount(n: number): string {
 export function pluralize(count: number, singular: string, plural?: string): string {
   const word = count === 1 ? singular : (plural ?? `${singular}s`);
   return `${formatCount(count)} ${word}`;
+}
+
+/**
+ * How an item is named in messages: its item number when the catalog has one,
+ * otherwise its brand and description.
+ */
+export function itemRef(item: Pick<CatalogItem, "itemNumber" | "description" | "brand">): string {
+  if (item.itemNumber.trim()) return `#${item.itemNumber}`;
+  return [item.brand.trim(), item.description.trim()].filter(Boolean).join(" ");
 }
 
 /** Normalize phone digits for tel: links */
@@ -132,4 +141,48 @@ export function whenIdle(task: () => void, delayAfterLoad = 2500): () => void {
     window.clearTimeout(timer);
     if (idle && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
   };
+}
+
+function parseIsoDate(isoDate: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return null;
+  const [, y, m, d] = match;
+  const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** A calendar date in the parts a board or list prints: "THU", "DEC", "10", "Thursday, December 10, 2026". */
+export function dateParts(isoDate: string) {
+  const date = parseIsoDate(isoDate);
+  if (!date) return null;
+  const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...opts }).format(date);
+  return {
+    weekday: fmt({ weekday: "short" }),
+    month: fmt({ month: "short" }),
+    day: String(date.getUTCDate()).padStart(2, "0"),
+    dayNumber: date.getUTCDate(),
+    year: date.getUTCFullYear(),
+    long: fmt({ weekday: "long", month: "long", day: "numeric", year: "numeric" }),
+    short: fmt({ weekday: "short", month: "short", day: "numeric" }),
+  };
+}
+
+/** ISO dates compare as strings. */
+export function isOnOrAfter(isoDate: string, since: string): boolean {
+  return Boolean(isoDate) && Boolean(since) && isoDate >= since;
+}
+
+/**
+ * The hour sets a page prints. Sites with `hoursGroups` show each set; the first set's
+ * rows are the editable main hours (so admin changes show there).
+ */
+export function hoursGroupsFor(site: DistributorSiteConfig, hours: HoursRow[]): HoursGroup[] {
+  const groups = site.hoursGroups ?? [];
+  if (groups.length === 0) return [{ id: "main", label: "Hours", rows: hours }];
+  return groups.map((g, idx) => (idx === 0 ? { ...g, rows: hours } : g));
+}
+
+/** "Today" for dated fixtures: the day the site's dates were checked, else the real date. */
+export function referenceDate(site: DistributorSiteConfig): string {
+  return site.signatureMoment?.asOf ?? new Date().toISOString().slice(0, 10);
 }

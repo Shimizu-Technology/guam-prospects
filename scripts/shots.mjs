@@ -7,6 +7,7 @@
  *   npm run shots                  # starts local vite preview automatically
  *   BASE_URL=http://127.0.0.1:4173 node scripts/shots.mjs
  *   SHOTS_DIR=/some/folder npm run shots   # write somewhere other than shots/
+ *   npm run shots -- idi           # only one concept's routes
  *
  * Uses the installed Google Chrome (`channel: "chrome"`) when present, else
  * Playwright's bundled Chromium.
@@ -24,15 +25,24 @@ const OUT_DIR = path.resolve(process.cwd(), process.env.SHOTS_DIR ?? "shots");
 const PORT = Number(process.env.SHOTS_PORT ?? 4179);
 const EXTERNAL_BASE_URL = process.env.BASE_URL;
 
+const SITE_ROUTES = {
+  "luen-fung": ["", "catalog", "contact", "specials", "locations", "account", "admin"],
+  idi: ["", "catalog", "updates", "contact", "locations", "account", "admin"],
+};
+
+const onlySlug = process.argv.slice(2).find((arg) => arg !== "--");
+if (onlySlug && !SITE_ROUTES[onlySlug]) {
+  console.error(`Unknown site "${onlySlug}". Known: ${Object.keys(SITE_ROUTES).join(", ")}`);
+  process.exit(1);
+}
+
 const ROUTES = [
-  { slug: "root", path: "/" },
-  { slug: "luen-fung-home", path: "/luen-fung" },
-  { slug: "luen-fung-catalog", path: "/luen-fung/catalog" },
-  { slug: "luen-fung-contact", path: "/luen-fung/contact" },
-  { slug: "luen-fung-specials", path: "/luen-fung/specials" },
-  { slug: "luen-fung-locations", path: "/luen-fung/locations" },
-  { slug: "luen-fung-account", path: "/luen-fung/account" },
-  { slug: "luen-fung-admin", path: "/luen-fung/admin" },
+  ...(onlySlug ? [] : [{ slug: "root", path: "/" }]),
+  ...Object.entries(SITE_ROUTES)
+    .filter(([slug]) => !onlySlug || slug === onlySlug)
+    .flatMap(([slug, pages]) =>
+      pages.map((page) => ({ slug: `${slug}-${page || "home"}`, path: page ? `/${slug}/${page}` : `/${slug}` })),
+    ),
 ];
 
 // Stay under Chromium's 16,384px capture limit with room to spare.
@@ -134,15 +144,11 @@ async function main() {
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(350);
 
-        // Check horizontal overflow at every viewport
-        const overflow = await page.evaluate(() => ({
-          scrollWidth: document.documentElement.scrollWidth,
-          innerWidth: window.innerWidth,
-        }));
-        if (overflow.scrollWidth > overflow.innerWidth) {
-          issues.push(
-            `Horizontal overflow on ${route.path} (${vp.name}): scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth}`,
-          );
+        // Check horizontal overflow at every viewport. Compare with the requested width: on a mobile context
+        // the browser widens window.innerWidth to fit overflowing content, which would hide the overflow.
+        const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        if (scrollWidth > vp.width) {
+          issues.push(`Horizontal overflow on ${route.path} (${vp.name}): scrollWidth=${scrollWidth} > viewport=${vp.width}`);
         }
 
         const outPath = path.join(OUT_DIR, `${route.slug}-${vp.name}.png`);
