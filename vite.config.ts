@@ -109,8 +109,10 @@ function privateAssetsPlugin(): Plugin {
 interface HeroPreload {
   srcset: string;
   type: string;
-  /** Set when the hero has a separate phone crop: each preload only matches its own screens. */
+  /** Set when the hero has a separate phone crop, or shows only at some widths: each preload only matches its own screens. */
   media?: string;
+  /** Rendered size for `imagesizes` (default 100vw). */
+  sizes?: string;
 }
 
 interface SitePreload {
@@ -142,7 +144,7 @@ function sitePreloadPlugin(): Plugin {
       const entry: SitePreload = { js: [base + chunk.fileName, ...chunk.imports.map((f) => base + f)], css };
 
       const sitePath = path.resolve(__dirname, "src/sites", slug, "site.json");
-      const hero: { image?: string; mobileImage?: string } | undefined = fs.existsSync(sitePath)
+      const hero: { image?: string; mobileImage?: string; media?: string; sizes?: string } | undefined = fs.existsSync(sitePath)
         ? JSON.parse(fs.readFileSync(sitePath, "utf8"))?.imagery?.hero
         : undefined;
       const preloadFor = (name: string | undefined): HeroPreload | undefined => {
@@ -163,7 +165,8 @@ function sitePreloadPlugin(): Plugin {
         entry.hero = { ...heroPreload, media: "(min-width: 700px)" };
         entry.heroMobile = { ...mobilePreload, media: "(max-width: 699px)" };
       } else if (heroPreload) {
-        entry.hero = heroPreload;
+        // A hero shown only at some widths preloads only there.
+        entry.hero = { ...heroPreload, ...(hero?.media ? { media: hero.media } : {}), ...(hero?.sizes ? { sizes: hero.sizes } : {}) };
       }
       sites[slug] = entry;
     }
@@ -184,7 +187,7 @@ function sitePreloadPlugin(): Plugin {
           `while(p.length>1&&p.charAt(p.length-1)==="/")p=p.slice(0,-1);` +
           `function l(r,u,x){var e=document.createElement("link");e.rel=r;if(u)e.href=u;if(x)for(var k in x)e[k]=x[k];h.appendChild(e)}` +
           `for(var k in s){var b="/"+k;if(p!==b&&p.indexOf(b+"/")!==0)continue;var d=s[k];` +
-          `if(p===b)[d.hero,d.heroMobile].forEach(function(x){if(!x)return;var o={as:"image",type:x.type,imageSrcset:x.srcset,imageSizes:"100vw",fetchPriority:"high"};if(x.media)o.media=x.media;l("preload","",o)});` +
+          `if(p===b)[d.hero,d.heroMobile].forEach(function(x){if(!x)return;var o={as:"image",type:x.type,imageSrcset:x.srcset,imageSizes:x.sizes||"100vw",fetchPriority:"high"};if(x.media)o.media=x.media;l("preload","",o)});` +
           `d.css.forEach(function(u){l("stylesheet",u)});d.js.forEach(function(u){l("modulepreload",u)})}})();`;
         return [{ tag: "script", children: script, injectTo: "head" }];
       },

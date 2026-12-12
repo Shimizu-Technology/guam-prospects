@@ -1,6 +1,6 @@
 {
   "slug": "luen-fung",
-  "structure": "top-bar-stack",
+  "structure": "search-dock",
   "businessName": "Luen Fung Enterprises",
   "shortName": "Luen Fung",
   "monogram": "LF",
@@ -34,7 +34,8 @@
       "businessName": "e.g., Harbor Grill Tamuning",
       "address": "Street address, village (Guam or Saipan)",
       "whatsapp": "+1 671-…"
-    }
+    },
+    "masthead": "Tamuning · Harmon · Saipan · Since 1972"
   },
   "regionServed": "Guam, Saipan & the Mariana Islands",
   "shortRegion": "Guam & Saipan",
@@ -360,7 +361,12 @@
       "handling": "Keep frozen",
       "color": "#1F64A8",
       "ink": "#1A5590",
-      "tint": "#E3EDF7"
+      "tint": "#E3EDF7",
+      "photo": {
+        "image": "zone-frz",
+        "alt": "A refrigerated aisle of racked cases in the Luen Fung warehouse",
+        "position": "50% 50%"
+      }
     },
     {
       "category": "Dry Goods",
@@ -369,7 +375,12 @@
       "handling": "Store dry",
       "color": "#8F5C1E",
       "ink": "#774C17",
-      "tint": "#F1E6D4"
+      "tint": "#F1E6D4",
+      "photo": {
+        "image": "zone-dry",
+        "alt": "Sacks of Golden Phoenix Thai jasmine rice",
+        "position": "50% 50%"
+      }
     },
     {
       "category": "Non-Food",
@@ -378,15 +389,22 @@
       "handling": "Non-food",
       "color": "#46654F",
       "ink": "#3B5646",
-      "tint": "#E3ECE6"
+      "tint": "#E3ECE6",
+      "photo": {
+        "image": "zone-nf",
+        "alt": "Cases of Get Reddi foodservice aluminum foil",
+        "position": "50% 50%"
+      }
     }
   ],
   "imagery": {
     "hero": {
-      "image": "aisle",
-      "alt": "A Luen Fung warehouse aisle: orange pallet racking stacked with cases, pallets of goods on the floor",
-      "position": "62% 55%",
-      "caption": "On the warehouse floor"
+      "image": "warehouse-2023",
+      "alt": "Pallets in the Luen Fung warehouse, each stack labelled by hand with its date and product, beside racks of canned goods",
+      "position": "40% 50%",
+      "caption": "On the warehouse floor",
+      "media": "(min-width: 1024px)",
+      "sizes": "(min-width: 1280px) 380px, 31vw"
     },
     "delivery": {
       "image": "fleet",
@@ -395,10 +413,10 @@
       "caption": "Call for free delivery · 646-7072"
     },
     "people": {
-      "image": "forklift",
-      "alt": "A Luen Fung team member on a forklift moving a pallet of cases",
-      "position": "55% 50%",
-      "caption": "Cases on the move"
+      "image": "team-all",
+      "alt": "The Luen Fung staff lined up outside the corporate office, with LF signs on the balcony",
+      "position": "50% 50%",
+      "caption": "Luen Fung staff outside the corporate office"
     },
     "office": {
       "image": "office-sign",
@@ -465,5 +483,73 @@
     "line": "rgba(23, 22, 28, 0.15)",
     "lineStrong": "rgba(23, 22, 28, 0.8)",
     "themeColor": "#15124A"
-  }
+  },
+  "counter": {
+    "eyebrow": "The counter",
+    "heading": "Look it up",
+    "accent": "before you call.",
+    "lede": "Every line on the Luen Fung product list, by name, brand or item number, with its pack size. Ask the right desk for a case price in one tap.",
+    "photo": {
+      "image": "warehouse-2023",
+      "alt": "Pallets in the Luen Fung warehouse, each stack labelled by hand with its date and product, beside racks of canned goods",
+      "position": "40% 50%",
+      "caption": "On the warehouse floor",
+      "media": "(min-width: 1024px)",
+      "sizes": "(min-width: 1280px) 380px, 31vw"
+    }
+  },
+  "doors": {
+    "eyebrow": "Pick your door",
+    "heading": "Who's ordering?",
+    "doors": [
+      {
+        "id": "kitchens",
+        "audience": "Restaurants & hotels",
+        "headline": "Free delivery anywhere on Guam.",
+        "body": "Seafood, beef, poultry and pork from the freezer, plus dry goods and foam, paper and plastic, delivered to your kitchen door at no charge.",
+        "to": "catalog?category=Frozen",
+        "linkLabel": "Start with frozen",
+        "category": "Frozen",
+        "photo": {
+          "image": "fleet",
+          "alt": "A white Luen Fung Enterprises box truck, its side reading: wholesaler and distributor, call for free delivery 646-7072",
+          "position": "42% 55%"
+        }
+      },
+      {
+        "id": "stores",
+        "audience": "Stores & supermarkets",
+        "headline": "Case lots for your shelves.",
+        "body": "Canned goods, rice and noodles, oil, seasoning and condiments by the case, quoted by the purchases and retail sales desk.",
+        "to": "catalog?category=Dry%20Goods",
+        "linkLabel": "Browse dry goods",
+        "category": "Dry Goods",
+        "photo": {
+          "image": "cases-vienna",
+          "alt": "Stacked cases of Libby's Vienna sausage, 18 cans each",
+          "position": "45% 40%"
+        }
+      },
+      {
+        "id": "new",
+        "audience": "New to Luen Fung",
+        "headline": "Open a wholesale account.",
+        "body": "Send your business details once, from your phone. Or walk in at the Tamuning main office, Monday to Saturday.",
+        "to": "account",
+        "linkLabel": "Open an account",
+        "photo": {
+          "image": "team-office",
+          "alt": "Luen Fung staff in blue company polos in front of the LF logo wall",
+          "position": "50% 35%"
+        }
+      }
+    ]
+  },
+  "homeSections": [
+    "counter",
+    "doors",
+    "route",
+    "team",
+    "brands"
+  ]
 }

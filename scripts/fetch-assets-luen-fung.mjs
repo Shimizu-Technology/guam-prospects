@@ -29,6 +29,9 @@ const FORCE = process.argv.includes("--force");
  * kind "photo": responsive AVIF + WebP at several widths, with a tiny blurred placeholder.
  * kind "logo": WebP (alpha kept) at one or two widths.
  * extract (optional): crop rectangle in source pixels, applied before resizing.
+ *
+ * Every photo gets the same grade (see `grade`), so a 2021 camera shoot and a 2023 phone
+ * shot read as one set on kraft paper.
  */
 const SOURCES = [
   { name: "aisle", kind: "photo", src: "2021/12/DSC05174.jpg", widths: [480, 828, 1280, 1620] },
@@ -43,6 +46,30 @@ const SOURCES = [
     widths: [480, 828, 1010],
   },
   { name: "forklift", kind: "photo", src: "2021/11/DSC05148-1.jpg", widths: [480, 828, 1094] },
+  // 2023, the only high-resolution file: pallets with their own handwritten labels. Cropped to the labelled stacks.
+  {
+    name: "warehouse-2023",
+    kind: "photo",
+    src: "2023/12/lfe-warehouse-scaled.jpeg",
+    extract: { left: 0, top: 0, width: 1500, height: 1637 },
+    widths: [480, 828, 1200, 1500],
+  },
+  // Stacks of Libby's Vienna sausage cases.
+  { name: "cases-vienna", kind: "photo", src: "2021/12/DSC05294.jpg", widths: [480, 828, 1280] },
+  // Staff in front of the LF logo wall.
+  { name: "team-office", kind: "photo", src: "2021/12/DSC05187.jpg", widths: [480, 828, 1280] },
+  // The whole staff outside the Tamuning building, cropped to the people row.
+  {
+    name: "team-all",
+    kind: "photo",
+    src: "2021/12/DSC05097.jpg",
+    extract: { left: 0, top: 380, width: 1620, height: 560 },
+    widths: [480, 828, 1280, 1620],
+  },
+  // Zone details for the counter index: a refrigerated aisle, rice sacks, foodservice foil.
+  { name: "zone-frz", kind: "photo", src: "2021/12/DSC05208.jpg", extract: { left: 0, top: 160, width: 720, height: 720 }, widths: [160, 320] },
+  { name: "zone-dry", kind: "photo", src: "2021/12/DSC05286.jpg", extract: { left: 640, top: 120, width: 820, height: 820 }, widths: [160, 320] },
+  { name: "zone-nf", kind: "photo", src: "2021/12/DSC05249.jpg", extract: { left: 520, top: 180, width: 820, height: 820 }, widths: [160, 320] },
   { name: "wordmark", kind: "logo", src: "2021/10/fullLogo.png", widths: [480, 960] },
   { name: "mark", kind: "logo", src: "2021/10/LF.png", widths: [96, 192] },
   {
@@ -114,11 +141,17 @@ async function getRaw(entry) {
   return buf;
 }
 
+/** One grade for every photo: a touch less saturation (the pink building), warmed toward kraft. */
+function grade(pipeline) {
+  return pipeline.modulate({ saturation: 0.86 }).linear([1.03, 1.0, 0.94], [3, 1, -2]).gamma(1.06);
+}
+
 async function processEntry(entry) {
   const raw = await getRaw(entry);
   // Logos: drop flat padding so marks sit on the same baseline in a row.
   let base = entry.kind === "logo" ? sharp(raw).trim({ threshold: 6 }) : sharp(raw).rotate();
   if (entry.extract) base = sharp(await base.toBuffer()).extract(entry.extract);
+  if (entry.kind === "photo") base = grade(sharp(await base.toBuffer()));
   const trimmed = await base.toBuffer({ resolveWithObject: true });
   const { width: srcW, height: srcH } = trimmed.info;
 

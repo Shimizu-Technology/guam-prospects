@@ -699,3 +699,44 @@
     animation: none;
   }
 }
+
+/* search-dock frame: no top bar to clear, and a dock to keep focused targets above. */
+[data-structure="search-dock"] {
+  --hdr: 0px;
+}
+
+html:has([data-structure="search-dock"]) {
+  scroll-padding-top: 16px;
+  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Doors: the photo eases in a little under a fine pointer; taps just press. */
+.door-photo img {
+  transition: transform 700ms var(--ease-out);
+}
+
+.door {
+  transition: transform 160ms var(--ease-out);
+}
+
+.door:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .door:hover .door-photo img {
+    transform: scale(1.035);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door,
+  .door-photo img {
+    transition: none;
+  }
+
+  .door:active,
+  .door:hover .door-photo img {
+    transform: none;
+  }
+}

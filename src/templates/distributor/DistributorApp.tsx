@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, type CSSProperties } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
-import { DistributorLayout } from "./components/DistributorLayout";
+import { frameFor } from "./frames";
 import { CatalogPage } from "./pages/CatalogPage";
-import { HomePage } from "./pages/HomePage";
 import { DistributorProvider } from "./state";
 import type { CatalogData, CatalogMeta, DistributorSiteConfig } from "./types";
 import { whenIdle } from "./utils";
@@ -80,6 +79,8 @@ export function DistributorApp({
     };
   }, [site.theme.themeColor]);
 
+  const { Layout, Home } = frameFor(site.structure);
+
   const t = site.theme;
   const themeVars = {
     "--d-paper": t.paper,
@@ -99,12 +100,12 @@ export function DistributorApp({
   } as CSSProperties;
 
   return (
-    <div data-site={site.slug} className="site-root" style={themeVars}>
+    <div data-site={site.slug} data-structure={site.structure} className="site-root" style={themeVars}>
       <DistributorProvider site={site} basePath={basePath} catalogMeta={catalogMeta} loadCatalog={loadCatalog}>
-        <DistributorLayout isAdminRoute={isAdminRoute}>
+        <Layout isAdminRoute={isAdminRoute}>
           <Suspense fallback={<PageFallback />}>
             <Routes>
-            <Route index element={<HomePage />} />
+            <Route index element={<Home />} />
             <Route path="catalog" element={<CatalogPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="account" element={<AccountPage />} />
@@ -118,7 +119,7 @@ export function DistributorApp({
             <Route path="*" element={<Navigate to={basePath} replace />} />
             </Routes>
           </Suspense>
-        </DistributorLayout>
+        </Layout>
       </DistributorProvider>
     </div>
   );

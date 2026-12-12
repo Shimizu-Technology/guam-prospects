@@ -110,6 +110,8 @@ export interface CatalogZone {
   /** Text-safe (AA on paper) version of the zone color. */
   ink: string;
   tint: string;
+  /** A tight detail of this zone's real cases (search-dock counter index). */
+  photo?: SitePhoto;
 }
 
 export interface SitePhoto {
@@ -127,6 +129,13 @@ export interface SitePhoto {
    * instead of stretched full bleed.
    */
   frame?: boolean;
+  /**
+   * Only shown where this media query matches (e.g. "(min-width: 1024px)"). Elsewhere it is
+   * never fetched, and a hero preloads only there.
+   */
+  media?: string;
+  /** `sizes` for the preload when this is the hero, e.g. "380px" (default 100vw). */
+  sizes?: string;
 }
 
 export interface DistributorImagery {
@@ -290,13 +299,65 @@ export interface HoursGroup {
   rows: HoursRow[];
 }
 
-export type HomeSectionId = "hero" | "signature" | "story" | "lanes" | "lookup" | "desks" | "visit";
+export type HomeSectionId =
+  | "hero"
+  | "signature"
+  | "story"
+  | "lanes"
+  | "lookup"
+  | "desks"
+  | "visit"
+  | "counter"
+  | "doors"
+  | "route"
+  | "team"
+  | "brands";
+
+/**
+ * The site's frame: its navigation and page architecture (DESIGN-STANDARD line 11). Each
+ * name maps to a frame in templates/distributor/frames; no two sites share one.
+ *   - top-bar-stack: sticky top bar, hero, stacked sections (the legacy house skeleton)
+ *   - search-dock: no top bar; a dock with search, desks and the quote list on every width
+ */
+export type SiteStructure = "top-bar-stack" | "search-dock";
 
 export interface StoryCopy {
   eyebrow: string;
   heading: string;
   body: string[];
   facts: { label: string; value: string }[];
+}
+
+/** search-dock home: the counter, a catalog-first first screen. */
+export interface CounterCopy {
+  eyebrow: string;
+  heading: string;
+  /** Last words of the heading, set in the accent color. */
+  accent: string;
+  lede: string;
+  /** Beside the counter on large screens. */
+  photo?: SitePhoto;
+}
+
+/** One buyer's way in: a full photo link that opens something useful for them. */
+export interface AudienceDoor {
+  id: string;
+  /** Who it's for, e.g. "Restaurants & hotels". */
+  audience: string;
+  headline: string;
+  body: string;
+  /** Path under the site the door opens, e.g. "catalog?category=Frozen". */
+  to: string;
+  linkLabel: string;
+  photo: SitePhoto;
+  /** A catalog category whose line count the door prints. */
+  category?: string;
+}
+
+export interface DoorsCopy {
+  eyebrow: string;
+  heading: string;
+  doors: AudienceDoor[];
 }
 
 export interface HeroActions {
@@ -382,10 +443,13 @@ export interface HomeCopy {
   visitHeading?: string;
   /** Contact page label over the address ("Main office and walk-in counter"). */
   officeHeading?: string;
+  /** The masthead line of frames without a top bar ("Tamuning · Harmon · Saipan · since 1972"). */
+  masthead?: string;
 }
 
 export interface DistributorSiteConfig {
   slug: string;
+  structure: SiteStructure;
   businessName: string;
   shortName: string;
   monogram: string;
@@ -430,6 +494,8 @@ export interface DistributorSiteConfig {
   /** Home page sections in order. Without it, the original distributor home renders. */
   homeSections?: HomeSectionId[];
   heroActions?: HeroActions;
+  counter?: CounterCopy;
+  doors?: DoorsCopy;
   story?: StoryCopy;
   updatesPage?: UpdatesPageConfig;
   /** Separate hour sets (office, pick-up). The first is the editable main hours. */
