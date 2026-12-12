@@ -1,10 +1,10 @@
-import { lazy, Suspense, useEffect, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import type { FrameDefinition } from "./frames";
 import { CatalogPage } from "./pages/CatalogPage";
 import { DistributorProvider } from "./state";
 import type { CatalogData, CatalogMeta, DistributorSiteConfig } from "./types";
-import { whenIdle } from "./utils";
+import { afterFirstPaint, whenIdle } from "./utils";
 
 // Home and catalog are where visitors land, so they ship in the site chunk. The rest
 // load on demand and are warmed once the browser is idle after the first paint.
@@ -42,6 +42,11 @@ export function DistributorApp({
   const location = useLocation();
   const updatesPath = site.updatesPage?.path;
   const isAdminRoute = location.pathname.endsWith("/admin");
+  // A theme can set its secondary text in metric-matched fallbacks until the first screen is
+  // painted (`[data-fonts="ready"]`), so those font files don't compete with it for the network.
+  const [renderStart] = useState(() => performance.now());
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => afterFirstPaint(() => setFontsReady(true), renderStart), [renderStart]);
 
   useEffect(() => {
     const suffix = location.pathname.replace(basePath, "").replace(/^\/+/, "");
@@ -106,7 +111,13 @@ export function DistributorApp({
   } as CSSProperties;
 
   return (
-    <div data-site={site.slug} data-structure={site.structure} className="site-root" style={themeVars}>
+    <div
+      data-site={site.slug}
+      data-structure={site.structure}
+      data-fonts={fontsReady ? "ready" : "first-paint"}
+      className="site-root"
+      style={themeVars}
+    >
       <DistributorProvider site={site} basePath={basePath} catalogMeta={catalogMeta} loadCatalog={loadCatalog}>
         <Layout isAdminRoute={isAdminRoute}>
           <Suspense fallback={<PageFallback />}>

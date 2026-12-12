@@ -7,15 +7,18 @@ import { createContext, useContext, useEffect, type RefObject } from "react";
  */
 export const DockSearchContext = createContext<((visible: boolean) => void) | null>(null);
 
+/** The dock's height: a field parked behind the dock doesn't count as on screen. */
+const DOCK_CLEARANCE = 88;
+
 /** Report whether `ref` (a page's inline search) is on screen and clear of the dock. */
 export function useInlineSearch(ref: RefObject<HTMLElement | null>) {
   const setVisible = useContext(DockSearchContext);
+
   useEffect(() => {
     const el = ref.current;
     if (!setVisible || !el || typeof IntersectionObserver === "undefined") return;
-    // The bottom margin is the dock's height: a field parked behind the dock doesn't count.
     const io = new IntersectionObserver(([entry]) => setVisible(Boolean(entry?.isIntersecting)), {
-      rootMargin: "0px 0px -88px 0px",
+      rootMargin: `0px 0px -${DOCK_CLEARANCE}px 0px`,
     });
     io.observe(el);
     return () => {

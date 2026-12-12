@@ -61,9 +61,30 @@
   size-adjust: 101.5%;
 }
 
+/* IBM Plex Mono's vertical metrics and advance (600/1000) on the system mono, so mono rows keep their size when it swaps in. */
+@font-face {
+  font-family: "Plex Mono Fallback";
+  src: local("Menlo"), local("Menlo-Regular"), local("Courier New");
+  size-adjust: 99.7%;
+  ascent-override: 102.5%;
+  descent-override: 27.5%;
+  line-gap-override: 0%;
+}
+
 [data-site="luen-fung"] {
   --d-font-display: "Big Shoulders Display", "Big Shoulders Fallback", "Arial Narrow", sans-serif;
   --d-font-stencil: "Big Shoulders Stencil Display", "Big Shoulders Display", "Big Shoulders Fallback", sans-serif;
-  --d-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --d-font-mono: "IBM Plex Mono", "Plex Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --d-font-sans: "Instrument Sans", "Instrument Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/*
+ * Until the first screen is painted, secondary text sets in its metric-matched fallbacks and only
+ * the display face (preloaded) loads. DistributorApp then sets data-fonts="ready" and the text faces
+ * swap in, as font-display: swap would, without holding the first screen's photo back.
+ */
+[data-site="luen-fung"]:not([data-fonts="ready"]) {
+  --d-font-stencil: "Big Shoulders Display", "Big Shoulders Fallback", sans-serif;
+  --d-font-mono: "Plex Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --d-font-sans: "Instrument Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }

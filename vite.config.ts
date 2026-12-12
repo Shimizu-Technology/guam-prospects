@@ -306,9 +306,12 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("node_modules/react-router")) return "router";
-          if (id.includes("node_modules/react")) return "react-vendor";
-          if (id.includes("node_modules/lucide-react")) return "icons";
+          // The handful of icons ride with React: every concept's first screen needs both.
+          if (id.includes("node_modules/react") || id.includes("node_modules/lucide-react")) return "react-vendor";
         },
+        // Fold tiny shared chunks (a 1 kB hook, a handful of icons) into their neighbours: on a
+        // phone each extra request before the first render costs a round trip.
+        experimentalMinChunkSize: 4000,
       },
     },
   },

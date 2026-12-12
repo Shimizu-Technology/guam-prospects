@@ -29,6 +29,8 @@ const FORCE = process.argv.includes("--force");
  * kind "photo": responsive AVIF + WebP at several widths, with a tiny blurred placeholder.
  * kind "logo": WebP (alpha kept) at one or two widths.
  * extract (optional): crop rectangle in source pixels, applied before resizing.
+ * quality (optional): AVIF quality, default 52. The phone hero sits under a dark scrim and is the
+ * phone LCP image, so it trades a little detail for about half the bytes.
  *
  * Every photo gets the same grade (see `grade`), so a 2021 camera shoot and a 2023 phone
  * shot read as one set on kraft paper.
@@ -42,6 +44,7 @@ const SOURCES = [
     src: "2021/12/DSC05174.jpg",
     extract: { left: 470, top: 0, width: 760, height: 1080 },
     widths: [480, 760],
+    quality: 38,
   },
   // Box truck whose side reads "Call for FREE delivery 646-7072".
   { name: "fleet", kind: "photo", src: "2021/12/DSC05279.jpg", widths: [480, 828, 1280, 1620] },
@@ -171,7 +174,7 @@ async function processEntry(entry) {
       let pipeline = sharp(trimmed.data).resize({ width: w, withoutEnlargement: true });
       pipeline =
         fmt === "avif"
-          ? pipeline.avif({ quality: 52, effort: 6 })
+          ? pipeline.avif({ quality: entry.quality ?? 52, effort: 6 })
           : pipeline.webp({ quality: entry.kind === "photo" ? 74 : 88, alphaQuality: 100 });
       await pipeline.toFile(path.join(OUT_DIR, `${entry.name}-${w}.${fmt}`));
     }
