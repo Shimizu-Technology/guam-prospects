@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useRef, useId, useState, type FormEvent } from "react";
 import { CheckCircle2, Mail, Phone, X } from "lucide-react";
 import { useDistributor } from "../context";
+import { useModalFocus } from "../useModalFocus";
 import { dateParts, toMailtoHref, toTelHref } from "../utils";
 import { SheetTag } from "./SheetTag";
 
@@ -24,6 +25,9 @@ export function SheetRequestSheet() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeSheet, closeSheetRequest]);
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(Boolean(activeSheet), panelRef);
 
   if (!activeSheet) return null;
 
@@ -56,6 +60,8 @@ export function SheetRequestSheet() {
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className="sheet-panel flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[10px] bg-paper shadow-2xl sm:max-w-lg sm:rounded-[3px]"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >

@@ -84,10 +84,10 @@ export function UpdatesPage() {
         <aside className="lg:col-span-5" aria-labelledby="notices-heading">
           <div className="bg-paper-2 px-5 py-6 sm:px-7">
             <h2 id="notices-heading" className="eyebrow text-accent-ink">
-              Pre-order catalogs
+              Notices and pre-orders
             </h2>
             {notices.length === 0 ? (
-              <p className="mt-3 text-[16px] text-ink-2">No pre-orders are open right now.</p>
+              <p className="mt-3 text-[16px] text-ink-2">No notices or pre-orders right now.</p>
             ) : (
               <ul className="mt-3 border-t-[1.5px] border-ink">
                 {notices.map((n) => (

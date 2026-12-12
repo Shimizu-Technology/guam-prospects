@@ -98,11 +98,11 @@ export function SheetBoard({ config }: { config: SheetBoardConfig }) {
         <div
           ref={boardRef}
           data-phase={phase}
-          className="sheet-board mt-10 rounded-[3px] border border-white/15 bg-[var(--d-brand-night)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] md:mt-14"
+          className="sheet-board mt-10 rounded-[3px] border border-white/15 bg-[var(--d-brand-night)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] lg:mt-14"
         >
           <div
             aria-hidden="true"
-            className="hidden grid-cols-[7rem_minmax(0,1fr)_5rem_14rem_7.5rem_8.5rem] items-center gap-x-5 border-b border-white/15 px-5 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-white/55 md:grid"
+            className="hidden grid-cols-[7rem_minmax(0,1fr)_5rem_14rem_7.5rem_8.5rem] items-center gap-x-5 border-b border-white/15 px-5 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-white/55 lg:grid"
           >
             <span>Code</span>
             <span>Sheet</span>
@@ -128,34 +128,34 @@ export function SheetBoard({ config }: { config: SheetBoardConfig }) {
                   <button
                     type="button"
                     onClick={() => openSheetRequest(sheet.code)}
-                    className="group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 px-4 py-4 text-left transition-colors duration-150 hover:bg-white/[0.04] md:grid-cols-[7rem_minmax(0,1fr)_5rem_14rem_7.5rem_8.5rem] md:gap-x-5 md:px-5 md:py-3.5"
+                    className="group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 px-4 py-4 text-left transition-colors duration-150 hover:bg-white/[0.04] lg:grid-cols-[7rem_minmax(0,1fr)_5rem_14rem_7.5rem_8.5rem] lg:gap-x-5 lg:px-5 lg:py-3.5"
                   >
                     <span className="col-start-1 row-start-1">
                       <SheetTag sheet={sheet} onDark />
                     </span>
                     <span
-                      className={`col-start-2 row-start-1 min-w-0 font-display text-[1.2rem] font-extrabold italic leading-[1.1] [font-stretch:108%] line-clamp-2 md:col-span-1 md:line-clamp-none md:truncate md:text-[1.45rem] md:[font-stretch:112%] ${fresh ? "" : "col-span-2"}`}
+                      className={`col-start-2 row-start-1 min-w-0 font-display text-[1.2rem] font-extrabold italic leading-[1.1] [font-stretch:108%] line-clamp-2 lg:col-span-1 lg:line-clamp-none lg:truncate lg:text-[1.45rem] lg:[font-stretch:112%] ${fresh ? "" : "col-span-2"}`}
                     >
                       {sheet.name}
                     </span>
-                    <span className="hidden font-mono text-[13px] font-medium tracking-[0.12em] text-white/70 md:col-start-3 md:row-start-1 md:block">
+                    <span className="hidden font-mono text-[13px] font-medium tracking-[0.12em] text-white/70 lg:col-start-3 lg:row-start-1 lg:block">
                       <LaneCode lane={lane} />
                     </span>
-                    <span className="col-span-2 col-start-1 row-start-2 flex items-center gap-3 md:col-span-1 md:col-start-4 md:row-start-1">
+                    <span className="col-span-2 col-start-1 row-start-2 flex items-center gap-3 lg:col-span-1 lg:col-start-4 lg:row-start-1">
                       <span className="sr-only">{date ? `Last updated ${date.long}.` : "Not dated."}</span>
                       <FlapDate iso={sheet.updated} row={row} />
-                      <span className="font-mono text-[12px] font-medium tracking-[0.12em] text-white/70 md:hidden">
+                      <span className="font-mono text-[12px] font-medium tracking-[0.12em] text-white/70 lg:hidden">
                         <LaneCode lane={lane} />
                       </span>
                     </span>
                     {fresh ? (
-                      <span className="col-start-3 row-start-1 justify-self-end md:col-start-5 md:justify-self-start">
+                      <span className="col-start-3 row-start-1 justify-self-end lg:col-start-5 lg:justify-self-start">
                         <span className="sheet-stamp inline-block rounded-[2px] bg-accent-ink px-2 py-1 font-mono text-[11px] font-medium uppercase leading-none tracking-[0.12em] text-white shadow-[0_0_0_1px_rgba(255,255,255,0.18)]">
                           {config.stampLabel}
                         </span>
                       </span>
                     ) : null}
-                    <span className="col-start-3 row-start-2 inline-flex items-center justify-end gap-1.5 font-display text-[14px] font-bold italic text-white/85 transition-colors group-hover:text-white md:col-start-6 md:row-start-1">
+                    <span className="col-start-3 row-start-2 inline-flex items-center justify-end gap-1.5 font-display text-[14px] font-bold italic text-white/85 transition-colors group-hover:text-white lg:col-start-6 lg:row-start-1">
                       Request <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
                   </button>

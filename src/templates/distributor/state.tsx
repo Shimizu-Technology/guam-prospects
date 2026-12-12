@@ -85,6 +85,9 @@ export function DistributorProvider({
   const [overrides, setOverrides] = useState<AdminOverrides>(() =>
     safeReadJson<AdminOverrides>(adminKey, DEFAULT_OVERRIDES),
   );
+  // Latest overrides, so an admin write can report its storage result synchronously.
+  const overridesRef = useRef(overrides);
+  overridesRef.current = overrides;
   const [quoteItems, setQuoteItems] = useState<QuoteListItem[]>(() =>
     safeReadJson<QuoteListItem[]>(quoteKey, []),
   );
@@ -183,13 +186,10 @@ export function DistributorProvider({
 
   const updateOverrides = useCallback(
     (updater: (prev: AdminOverrides) => AdminOverrides) => {
-      let saved = true;
-      setOverrides((prev) => {
-        const next = updater(prev);
-        saved = safeWriteJson(adminKey, next);
-        return next;
-      });
-      return saved;
+      const next = updater(overridesRef.current);
+      overridesRef.current = next;
+      setOverrides(next);
+      return safeWriteJson(adminKey, next);
     },
     [adminKey],
   );

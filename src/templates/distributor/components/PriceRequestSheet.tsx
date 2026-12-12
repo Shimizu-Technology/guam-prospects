@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useRef, useId, useMemo, useState, type FormEvent } from "react";
 import { CheckCircle2, Mail, Minus, Phone, Plus, ShoppingBag, X } from "lucide-react";
 import { useDistributor } from "../context";
+import { useModalFocus } from "../useModalFocus";
 import { formatPackSummary, itemRef, resolveDeskForItem, toMailtoHref, toTelHref } from "../utils";
 import { LabelRow } from "./CaseLabel";
 
@@ -43,6 +44,9 @@ export function PriceRequestSheet() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activePriceItem, closePriceRequest]);
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(Boolean(activePriceItem), panelRef);
 
   if (!activePriceItem) return null;
 
@@ -92,6 +96,8 @@ export function PriceRequestSheet() {
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className="sheet-panel grain flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[10px] bg-paper shadow-2xl sm:max-w-lg sm:rounded-[4px]"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >

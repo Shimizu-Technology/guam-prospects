@@ -124,8 +124,8 @@ export function AdminPreviewPage() {
   }
 
   function handleDeleteUpdate(id: string) {
-    updateOverrides((prev) => ({ ...prev, updates: prev.updates.filter((u) => u.id !== id) }));
-    showToast("Update removed");
+    const ok = updateOverrides((prev) => ({ ...prev, updates: prev.updates.filter((u) => u.id !== id) }));
+    showToast(ok ? "Update removed" : "Removed until you close this tab (browser storage is off)");
   }
 
   // --- Desks editor ---
