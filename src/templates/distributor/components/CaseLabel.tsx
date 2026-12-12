@@ -85,7 +85,7 @@ export function CaseLabel({
           ) : (
             <>
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>List</span>
+              <span>Quote</span>
             </>
           )}
         </button>

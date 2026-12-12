@@ -301,6 +301,15 @@ function fontLicenses(): Plugin {
   return {
     name: "font-licenses",
     generateBundle() {
+      const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, "package.json"), "utf8"));
+      for (const pkg of Object.keys(manifest.dependencies)) {
+        if (!pkg.startsWith("@fontsource/") && !pkg.startsWith("@fontsource-variable/")) continue;
+        this.emitFile({
+          type: "asset",
+          fileName: `licenses/${pkg}/LICENSE.txt`,
+          source: fs.readFileSync(path.resolve(__dirname, "node_modules", pkg, "LICENSE")),
+        });
+      }
       const sites = path.resolve(__dirname, "src/sites");
       for (const site of fs.readdirSync(sites)) {
         const dir = path.join(sites, site, "fonts");

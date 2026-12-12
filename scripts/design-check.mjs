@@ -11,7 +11,7 @@
  *   4. A signature-moment config in site.json (`deliveryRoute` or `signatureMoment`).
  *   5. A site-specific system in site.json (`zones` or `system`).
  *   6. A declared page structure in site.json (`structure`, a name from the structure menu).
- *   Check catalog counts against the items shown. A typographic masthead
+ *   Check staged photos against the private manifest when available. A typographic masthead
  *   (`imagery.hero.kind: "typographic"` plus a `reason`) stands in for a hero image when the
  *   business publishes no usable photos.
  *
@@ -254,24 +254,27 @@ export function checkSiteDir(siteDir, slug = path.basename(siteDir)) {
   // --- 6. Declared page structure ---
   if (!isNonEmptyString(site.structure)) {
     failures.push(
-      `${label}/site.json: missing "structure" (name the navigation and page architecture, e.g. "cut-sheet-rail"; see docs/DESIGN-STANDARD.md line 11)`,
+      `${label}/site.json: missing "structure" (name the navigation and page architecture, e.g. "cut-sheet-rail")`,
     );
   }
 
   return failures;
 }
 
-// Navigation and type reuse are creative decisions. Verify buyer-facing facts instead.
-function checkCatalog(siteDir, slug) {
-  const paths = ["catalog.json", "catalog-meta.json"].map((name) => path.join(siteDir, name));
-  if (!paths.some((file) => fs.existsSync(file))) return [];
-  try {
-    const [catalog, meta] = paths.map((file) => JSON.parse(fs.readFileSync(file, "utf8")));
-    if (Array.isArray(catalog.items) && catalog.items.length === meta.total) return [];
-    return [slug + ": catalog count differs from catalog-meta.json"];
-  } catch (error) {
-    return [slug + ": cannot verify catalog: " + error.message];
+// Public CI has no private assets. A staged release can check every declared photo.
+function missingPhotos(site, images) {
+  const missing = new Set();
+  function visit(value) {
+    if (!value || typeof value !== "object") return;
+    for (const [key, child] of Object.entries(value)) {
+      if ((key === "image" || key === "mobileImage") && typeof child === "string" && !Object.hasOwn(images, child)) {
+        missing.add(child);
+      }
+      visit(child);
+    }
   }
+  visit(site);
+  return [...missing];
 }
 
 function runSelfTest() {
@@ -386,13 +389,8 @@ function runSelfTest() {
       testErrors.push("typographic hero without a reason should fail");
     }
 
-    const fixture = path.join(tmpRoot, "catalog");
-    fs.mkdirSync(fixture);
-    fs.writeFileSync(path.join(fixture, "catalog.json"), '{"items":[{}]}');
-    for (const total of [2, 1]) {
-      fs.writeFileSync(path.join(fixture, "catalog-meta.json"), JSON.stringify({ total }));
-      if (checkCatalog(fixture, "fixture").length !== (total === 1 ? 0 : 1)) testErrors.push("catalog count check");
-    }
+    const refs = [{ image: "present", mobileImage: "crop" }, { photo: { image: "absent" } }];
+    if (missingPhotos(refs, { present: {} }).join() !== "crop,absent") testErrors.push("nested photo references");
 
     if (testErrors.length > 0) {
       console.error("Design check self-test FAILED:\n");
@@ -407,7 +405,7 @@ function runSelfTest() {
     console.log("  - palette with <4 colors rejected");
     console.log("  - valid concept fixture passed");
     console.log("  - typographic hero needs a reason");
-    console.log("  - catalog totals checked");
+    console.log("  - nested photo references checked");
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
@@ -438,7 +436,12 @@ function main() {
   const allFailures = [];
   for (const slug of slugs) {
     allFailures.push(...checkSiteDir(path.join(SITES_DIR, slug), slug));
-    allFailures.push(...checkCatalog(path.join(SITES_DIR, slug), slug));
+    const manifest = path.join(ROOT, "assets-private", slug, "images.json");
+    if (fs.existsSync(manifest)) {
+      const site = JSON.parse(fs.readFileSync(path.join(SITES_DIR, slug, "site.json"), "utf8"));
+      const images = JSON.parse(fs.readFileSync(manifest, "utf8"));
+      for (const key of missingPhotos(site, images)) allFailures.push(slug + ": missing image " + key);
+    }
   }
 
   if (allFailures.length > 0) {

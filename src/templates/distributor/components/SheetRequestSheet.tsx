@@ -28,12 +28,12 @@ export function SheetRequestSheet() {
 
   const desk = desks.find((d) => d.id === site.system?.sheetDeskId) ?? desks[0];
   const date = dateParts(activeSheet.updated);
-  const subject = `This week's ${activeSheet.name} sheet (${activeSheet.code})`;
+  const subject = `Latest ${activeSheet.name} sheet (${activeSheet.code})`;
   const mailHref = desk?.email
     ? toMailtoHref(
         desk.email,
         subject,
-        [`Please send this week's ${activeSheet.name} sheet.`, businessName ? `Business: ${businessName}` : null, contact ? `Reply to: ${contact}` : null, `Send by: ${channel}`]
+        [`Please send the latest ${activeSheet.name} sheet.`, businessName ? `Business: ${businessName}` : null, contact ? `Reply to: ${contact}` : null, `Send by: ${channel}`]
           .filter(Boolean)
           .join("\n"),
       )
@@ -64,7 +64,7 @@ export function SheetRequestSheet() {
           <div className="min-w-0">
             <p className="eyebrow text-accent-ink">Request a sheet</p>
             <h2 id={headingId} className="display mt-2 text-[1.6rem] text-ink [overflow-wrap:anywhere]">
-              This week&rsquo;s {activeSheet.name} sheet
+              Request the latest {activeSheet.name} sheet
             </h2>
           </div>
           <button
