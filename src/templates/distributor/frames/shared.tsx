@@ -48,8 +48,8 @@ export function SiteFooter({ navItems, className }: { navItems: NavItem[]; class
   return (
     <footer className={className}>
       <div className="wrap">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-          <div className="md:col-span-5">
+        <div className="grid grid-cols-1 gap-10 mid:grid-cols-12">
+          <div className="mid:col-span-5">
             <BrandWordmark site={site} onDark />
             <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/75">
               {site.system?.islandsSentence ?? `${site.facts.deliveryNote}. ${site.facts.walkInNote}.`}
@@ -76,7 +76,7 @@ export function SiteFooter({ navItems, className }: { navItems: NavItem[]; class
             </address>
           </div>
 
-          <div className="md:col-span-3">
+          <div className="mid:col-span-3">
             <h2 className="eyebrow text-white/60">Pages</h2>
             <ul className="mt-3">
               {[{ to: basePath, label: "Home" }, ...navItems].map((item) => (
@@ -89,7 +89,7 @@ export function SiteFooter({ navItems, className }: { navItems: NavItem[]; class
             </ul>
           </div>
 
-          <div className="md:col-span-4">
+          <div className="mid:col-span-4">
             <h2 className="eyebrow text-white/60">Hours · {site.timezoneLabel}</h2>
             {site.hoursGroups ? (
               hoursGroupsFor(site, hours).map((group) => (

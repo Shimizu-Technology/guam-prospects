@@ -165,21 +165,21 @@ export function CatalogPage() {
     <div className="pb-[var(--space)]">
       {copy ? (
         <header className="border-b-[1.5px] border-ink">
-          <div className="wrap grid grid-cols-1 gap-10 pb-7 pt-9 md:pb-10 md:pt-14 lg:grid-cols-12 lg:items-end">
-            <div className={copy.photo ? "lg:col-span-7" : "lg:col-span-12"}>
+          <div className="wrap grid grid-cols-1 gap-10 pb-7 pt-9 mid:pb-10 mid:pt-14 sm:grid-cols-12 sm:items-end">
+            <div className={copy.photo ? "sm:col-span-7" : "sm:col-span-12"}>
               <p className="eyebrow flex items-center gap-3 text-accent-ink">
                 <span aria-hidden="true" className="speed-stripes h-3 w-7 text-ink" />
                 {copy.eyebrow}
               </p>
               <h1 className="display display-xl mt-4 max-w-[12em] text-ink">{copy.heading}</h1>
-              <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-ink-2 md:text-[19px]">{copy.lede}</p>
+              <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-ink-2 mid:text-[19px]">{copy.lede}</p>
             </div>
             {copy.photo ? (
               <figure
-                className="relative m-0 hidden overflow-hidden rounded-[2px] shadow-[0_24px_50px_-30px_color-mix(in_srgb,var(--d-brand-deep)_60%,transparent)] lg:col-span-5 lg:block"
+                className="relative m-0 hidden overflow-hidden rounded-[2px] shadow-[0_24px_50px_-30px_color-mix(in_srgb,var(--d-brand-deep)_60%,transparent)] sm:col-span-5 sm:block"
                 style={{ aspectRatio: photoAspect }}
               >
-                {/* Deferred: hidden below lg, so phones never fetch it. */}
+                {/* Deferred: hidden on phones, so they never fetch it. */}
                 <Photo photo={copy.photo} defer sizes="460px" className="absolute inset-0 block h-full w-full" />
               </figure>
             ) : null}
@@ -187,25 +187,25 @@ export function CatalogPage() {
         </header>
       ) : (
         <header className="border-b-[1.5px] border-ink">
-          <div className={`wrap pb-6 pt-8 md:pb-8 md:pt-14 ${headerPhoto ? "lg:grid lg:grid-cols-12 lg:items-end lg:gap-10" : ""}`}>
-            <div className={headerPhoto ? "lg:col-span-7" : undefined}>
+          <div className={`wrap pb-6 pt-8 mid:pb-8 mid:pt-14 ${headerPhoto ? "wide:grid wide:grid-cols-12 wide:items-end wide:gap-10" : ""}`}>
+            <div className={headerPhoto ? "wide:col-span-7" : undefined}>
               <p className="eyebrow text-accent-ink">Product catalog</p>
-              <div className="mt-3 flex items-end justify-between gap-6 md:mt-4">
+              <div className="mt-3 flex items-end justify-between gap-6 mid:mt-4">
                 <h1 className="display display-xl text-ink">The catalog</h1>
                 <div className="shrink-0 pb-1 text-right">
-                  <p className="display text-[2.4rem] leading-none text-brand md:text-[3.6rem]">{formatCount(catalogMeta.total)}</p>
-                  <p className="eyebrow mt-1.5 text-[10.5px] text-ink-2 md:text-[12px]">
-                    Lines<span className="hidden md:inline"> · listed {formatDisplayDate(importedAt)}</span>
+                  <p className="display text-[2.4rem] leading-none text-brand mid:text-[3.6rem]">{formatCount(catalogMeta.total)}</p>
+                  <p className="eyebrow mt-1.5 text-[10.5px] text-ink-2 mid:text-[12px]">
+                    Lines<span className="hidden mid:inline"> · listed {formatDisplayDate(importedAt)}</span>
                   </p>
                 </div>
               </div>
-              <p className="mt-4 hidden max-w-xl text-[15.5px] leading-relaxed text-ink-2 md:block">
+              <p className="mt-4 hidden max-w-xl text-[15.5px] leading-relaxed text-ink-2 mid:block">
                 Search by description, brand or item number. Ask for a case price on any line, or build a quote list and send
                 it in one request.
               </p>
             </div>
             {headerPhoto ? (
-              <figure className="relative m-0 hidden h-[188px] overflow-hidden rounded-[2px] shadow-[0_24px_50px_-30px_color-mix(in_srgb,var(--d-brand-deep)_60%,transparent)] lg:col-span-5 lg:block">
+              <figure className="relative m-0 hidden h-[188px] overflow-hidden rounded-[2px] shadow-[0_24px_50px_-30px_color-mix(in_srgb,var(--d-brand-deep)_60%,transparent)] wide:col-span-5 wide:block">
                 {/* Deferred: hidden below lg, so phones never fetch it. */}
                 <Photo photo={headerPhoto} defer sizes="480px" className="absolute inset-0 block h-full w-full" />
                 <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-accent" />
@@ -216,7 +216,7 @@ export function CatalogPage() {
       )}
 
       {hasSheets ? (
-        <section className="bg-paper-2 py-10 md:py-14" aria-labelledby="sheets-heading">
+        <section className="catalog-sheets bg-paper-2 py-10 mid:py-14" aria-labelledby="sheets-heading">
           <div className="wrap">
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
               <h2 id="sheets-heading" className="display display-md text-ink">
@@ -235,7 +235,7 @@ export function CatalogPage() {
 
       <div className="wrap">
         {copy ? (
-          <div className="mt-12 flex items-end justify-between gap-6 md:mt-16">
+          <div className="mt-12 flex items-end justify-between gap-6 mid:mt-16">
             <h2 className="display display-md text-ink">
               {copy.listHeading ?? "Catalog"}
             </h2>
@@ -244,14 +244,14 @@ export function CatalogPage() {
             </p>
           </div>
         ) : null}
-        <p className="mt-4 max-w-3xl font-mono text-[11.5px] leading-relaxed tracking-[0.01em] text-ink-2 md:mt-5 md:text-[12.5px]">
+        <p className="mt-4 max-w-3xl font-mono text-[11.5px] leading-relaxed tracking-[0.01em] text-ink-2 mid:mt-5 mid:text-[12.5px]">
           {catalog?.disclaimer ??
             `Lists show items ${site.businessName} may carry. For current pricing and available stock, request a quote or call ${site.primaryPhone}.`}
         </p>
 
         {/* Controls */}
-        <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div ref={searchFieldRef} className="relative md:col-span-8">
+        <div className="mt-6 grid grid-cols-1 gap-3 mid:grid-cols-12">
+          <div ref={searchFieldRef} className="relative mid:col-span-8">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2" aria-hidden="true" />
             <label htmlFor="catalog-search" className="sr-only">
               Search product description, brand, or item number
@@ -280,7 +280,7 @@ export function CatalogPage() {
               </button>
             ) : null}
           </div>
-          <div className="md:col-span-4">
+          <div className="mid:col-span-4">
             <label htmlFor="catalog-brand" className="sr-only">
               Filter by brand
             </label>
@@ -316,7 +316,7 @@ export function CatalogPage() {
                 aria-pressed={active}
                 onClick={() => handleCategoryChange(cat.name)}
                 style={zone ? zoneStyle(zone) : undefined}
-                className={`pressable inline-flex min-h-[48px] items-center justify-between gap-2 rounded-[3px] border-[1.5px] px-2.5 text-[14px] font-semibold md:justify-start md:gap-2.5 md:px-3.5 md:text-[15px] ${
+                className={`pressable inline-flex min-h-[48px] items-center justify-between gap-2 rounded-[3px] border-[1.5px] px-2.5 text-[14px] font-semibold mid:justify-start mid:gap-2.5 mid:px-3.5 mid:text-[15px] ${
                   useGrid ? "min-w-0" : "shrink-0 whitespace-nowrap"
                 } ${
                   active
@@ -326,10 +326,10 @@ export function CatalogPage() {
                     : "border-line-strong/30 text-ink hover:border-ink"
                 }`}
               >
-                <span className="flex min-w-0 items-center gap-1.5 md:gap-2">
+                <span className="flex min-w-0 items-center gap-1.5 mid:gap-2">
                   {zone?.code ? (
                     <span
-                      className={`mono shrink-0 rounded-[2px] px-1 text-[10.5px] leading-[18px] tracking-[0.08em] md:px-1.5 md:text-[11px] ${
+                      className={`mono shrink-0 rounded-[2px] px-1 text-[10.5px] leading-[18px] tracking-[0.08em] mid:px-1.5 mid:text-[11px] ${
                         active ? "bg-white/20 text-white" : "zone-band"
                       }`}
                     >
@@ -338,21 +338,21 @@ export function CatalogPage() {
                   ) : null}
                   <span className="truncate">{zone?.label ?? (cat.name === "All" ? (copy ? `All ${copy.countLabel.toLowerCase()}` : "All lines") : cat.name)}</span>
                 </span>
-                <span className={`mono shrink-0 text-[12px] md:text-[12.5px] ${active ? "text-white/85" : "text-ink-2"}`}>{formatCount(cat.count)}</span>
+                <span className={`mono shrink-0 text-[12px] mid:text-[12.5px] ${active ? "text-white/85" : "text-ink-2"}`}>{formatCount(cat.count)}</span>
               </button>
             );
           });
 
           if (useGrid) {
             return (
-              <div role="group" aria-label="Zones" className="mt-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap">
+              <div role="group" aria-label="Zones" className="mt-3 grid grid-cols-2 gap-2 mid:flex mid:flex-wrap">
                 {buttons}
               </div>
             );
           }
 
           return (
-            <ScrollRow label="Zones" activeKey={selectedCategory} className="mt-3 -mr-[var(--gutter)] md:mr-0">
+            <ScrollRow label="Zones" activeKey={selectedCategory} className="mt-3 -mr-[var(--gutter)] mid:mr-0">
               {buttons}
             </ScrollRow>
           );
@@ -390,7 +390,7 @@ export function CatalogPage() {
           ) : busy ? (
             <ul aria-label="Loading products" className="divide-y divide-line">
               {Array.from({ length: 8 }, (_, idx) => (
-                <li key={idx} className="flex h-[118px] items-center gap-4 pl-4 md:h-[76px]">
+                <li key={idx} className="flex h-[118px] items-center gap-4 pl-4 mid:h-[76px]">
                   <span className="h-full max-h-[90px] w-1 rounded-full bg-line" />
                   <span className="flex-1 space-y-2">
                     <span className="block h-3 w-1/4 rounded-sm bg-line motion-safe:animate-pulse" />
@@ -430,14 +430,14 @@ export function CatalogPage() {
           ) : (
             <ul aria-label="Catalog items">
               {pickList ? (
-                <li aria-hidden="true" className="hidden grid-cols-[11rem_minmax(0,1fr)_10rem_11.5rem] gap-x-6 pb-2 md:grid">
+                <li aria-hidden="true" className="hidden grid-cols-[11rem_minmax(0,1fr)_10rem_11.5rem] gap-x-6 pb-2 mid:grid">
                   <span className="case-cell-caption">Brand</span>
                   <span className="case-cell-caption">Item</span>
                   <span className="case-cell-caption">Pack</span>
                   <span />
                 </li>
               ) : (
-                <li aria-hidden="true" className="hidden grid-cols-[7.5rem_minmax(0,1fr)_9.5rem_12rem] gap-x-6 pb-2 pl-5 md:grid">
+                <li aria-hidden="true" className="hidden grid-cols-[7.5rem_minmax(0,1fr)_9.5rem_12rem] gap-x-6 pb-2 pl-5 mid:grid">
                   <span className="case-cell-caption">Item no.</span>
                   <span className="case-cell-caption">Description · brand</span>
                   <span className="case-cell-caption">Pack</span>

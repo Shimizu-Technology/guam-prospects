@@ -28,8 +28,8 @@ export function DeskRow({
   const waHref = toWhatsAppHref(desk.whatsapp);
 
   return (
-    <article className="grid grid-cols-1 gap-x-8 gap-y-4 border-b border-line py-6 md:grid-cols-12 md:py-8">
-      <div className="flex min-w-0 gap-4 md:col-span-7">
+    <article className="grid grid-cols-1 gap-x-8 gap-y-4 border-b border-line py-6 mid:grid-cols-12 mid:py-8">
+      <div className="flex min-w-0 gap-4 mid:col-span-7">
         <span className="mono shrink-0 pt-1 text-[15px] text-accent-ink" aria-hidden="true">
           {String(index + 1).padStart(2, "0")}
         </span>
@@ -41,7 +41,7 @@ export function DeskRow({
           {!compact && (desk.categories.length > 0 || desk.location.trim() || desk.hours.trim()) ? (
             <div className="mt-3 flex flex-col gap-2">
               {desk.categories.length > 0 ? (
-                <ScrollRow label={`${desk.shortLabel} handles`} className="-mr-[var(--gutter)] md:mr-0">
+                <ScrollRow label={`${desk.shortLabel} handles`} className="-mr-[var(--gutter)] mid:mr-0">
                   {desk.categories.map((cat) => {
                     const zone = zoneFor(cat);
                     return (
@@ -69,7 +69,7 @@ export function DeskRow({
       </div>
 
       {mailHref || telHref || waHref ? (
-        <div className="flex min-w-0 flex-col gap-2 md:col-span-5 md:items-stretch md:pt-1">
+        <div className="flex min-w-0 flex-col gap-2 mid:col-span-5 mid:items-stretch mid:pt-1">
           {mailHref ? (
             <a href={mailHref} className="btn btn-outline min-w-0 justify-start whitespace-normal text-left">
               <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />

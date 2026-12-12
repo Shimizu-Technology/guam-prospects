@@ -33,17 +33,17 @@ export function CaseLabel({
   return (
     <article className="case-row" style={zoneStyle(zone)}>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 [grid-area:num]">
-        <span className="mono text-[1.05rem] leading-tight tracking-tight text-ink md:text-[1.3rem]">{item.itemNumber}</span>
-        <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[var(--z-ink)] md:hidden">
+        <span className="mono text-[1.05rem] leading-tight tracking-tight text-ink mid:text-[1.3rem]">{item.itemNumber}</span>
+        <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[var(--z-ink)] mid:hidden">
           {zone?.code || item.category}
         </span>
-        <span className="stencil text-[1.05rem] text-ink-2 md:hidden">
+        <span className="stencil text-[1.05rem] text-ink-2 mid:hidden">
           {pack || "—"} <span className="font-mono text-[10.5px] font-medium tracking-[0.1em]">{uom}</span>
         </span>
       </p>
 
-      <div className="mt-1 min-w-0 [grid-area:desc] md:mt-0">
-        <Heading className="text-[14.5px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] md:text-[15.5px]">
+      <div className="mt-1 min-w-0 [grid-area:desc] mid:mt-0">
+        <Heading className="text-[14.5px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] mid:text-[15.5px]">
           {item.description}
         </Heading>
         {brand ? (
@@ -51,14 +51,14 @@ export function CaseLabel({
         ) : null}
       </div>
 
-      <p className="hidden items-baseline gap-2 [grid-area:pack] md:flex">
+      <p className="hidden items-baseline gap-2 [grid-area:pack] mid:flex">
         <span className={`stencil text-ink [overflow-wrap:anywhere] ${pack.length > 12 ? "text-[1.05rem]" : "text-[1.35rem]"}`}>
           {pack || "—"}
         </span>
         <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-ink-2">{uom}</span>
       </p>
 
-      <div className="flex w-[6.75rem] flex-col gap-1.5 [grid-area:actions] md:w-[12rem] md:flex-row md:justify-end md:gap-2">
+      <div className="flex w-[6.75rem] flex-col gap-1.5 [grid-area:actions] mid:w-[12rem] mid:flex-row mid:justify-end mid:gap-2">
         <button
           type="button"
           onClick={onAskPrice}
@@ -168,17 +168,17 @@ export function PickListRow({
   const pack = item.packSize.trim();
 
   return (
-    <article className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 md:grid-cols-[11rem_minmax(0,1fr)_10rem_auto] md:gap-x-6 md:gap-y-0">
-      <p className="hidden truncate font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-ink-2 md:block">{brand || "—"}</p>
+    <article className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 mid:grid-cols-[11rem_minmax(0,1fr)_10rem_auto] mid:gap-x-6 mid:gap-y-0">
+      <p className="hidden truncate font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-ink-2 mid:block">{brand || "—"}</p>
       {/* Phones: brand and pack across the row, then the item beside its two actions. */}
-      <p className="col-span-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-2 [overflow-wrap:anywhere] md:hidden">
+      <p className="col-span-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-2 [overflow-wrap:anywhere] mid:hidden">
         {[brand, pack].filter(Boolean).join(" · ") || "—"}
       </p>
-      <Heading className="min-w-0 text-[17px] font-medium leading-snug text-ink [overflow-wrap:anywhere] md:text-[17.5px]">
+      <Heading className="min-w-0 text-[17px] font-medium leading-snug text-ink [overflow-wrap:anywhere] mid:text-[17.5px]">
         {item.description}
       </Heading>
-      <p className="hidden font-mono text-[13.5px] text-ink [overflow-wrap:anywhere] md:block">{pack || "—"}</p>
-      <div className="flex flex-row justify-end gap-1.5 md:gap-2">
+      <p className="hidden font-mono text-[13.5px] text-ink [overflow-wrap:anywhere] mid:block">{pack || "—"}</p>
+      <div className="flex flex-row justify-end gap-1.5 mid:gap-2">
         <button type="button" onClick={onAskPrice} className="btn btn-ink btn-sm px-3" aria-label={`Ask price: ${brand} ${item.description}`.replace(/\s+/g, " ")}>
           Ask price
         </button>
@@ -200,7 +200,7 @@ export function PickListRow({
           ) : (
             <>
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="hidden md:inline">List</span>
+              <span className="hidden mid:inline">List</span>
             </>
           )}
         </button>

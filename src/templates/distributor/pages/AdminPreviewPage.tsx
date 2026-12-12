@@ -211,8 +211,8 @@ export function AdminPreviewPage() {
   return (
     <div className="pb-[var(--space)]">
       <header className="border-b-[1.5px] border-ink">
-        <div className="wrap grid grid-cols-1 gap-8 pb-8 pt-10 md:pt-14 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-8">
+        <div className="wrap grid grid-cols-1 gap-8 pb-8 pt-10 mid:pt-14 wide:grid-cols-12 wide:gap-14">
+          <div className="wide:col-span-8">
             <p className="eyebrow text-accent-ink">Staff preview</p>
             {updatesPage ? (
               <>
@@ -232,7 +232,7 @@ export function AdminPreviewPage() {
               </>
             )}
           </div>
-          <aside className="lg:col-span-4 lg:pt-10">
+          <aside className="wide:col-span-4 wide:pt-10">
             <p className="stencil rounded-[3px] border-2 border-accent-ink px-3 py-2 text-center text-[1.15rem] text-accent-ink">
               Preview. Saves only in this browser.
             </p>
@@ -259,7 +259,7 @@ export function AdminPreviewPage() {
 
       <div className="wrap">
         <div className="mt-6 border-b border-line">
-          <ScrollRow label="Admin sections" activeKey={tab} className="-mr-[var(--gutter)] md:mr-0">
+          <ScrollRow label="Admin sections" activeKey={tab} className="-mr-[var(--gutter)] mid:mr-0">
             {tabs.map((t, idx) => {
               const active = tab === t.id;
               return (
@@ -282,8 +282,8 @@ export function AdminPreviewPage() {
         </div>
 
         {tab === "specials" ? (
-          <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
-            <form onSubmit={handlePublishSpecial} className="lg:col-span-7">
+          <div className="mt-8 grid grid-cols-1 gap-10 wide:grid-cols-12">
+            <form onSubmit={handlePublishSpecial} className="wide:col-span-7">
               <Panel>
                 <h2 className="display display-md text-ink">Post a special</h2>
                 <p className="mt-2 max-w-lg text-[15px] text-ink-2">
@@ -416,7 +416,7 @@ export function AdminPreviewPage() {
               </Panel>
             </form>
 
-            <section className="lg:col-span-5" aria-labelledby="posted-heading">
+            <section className="wide:col-span-5" aria-labelledby="posted-heading">
               <h2 id="posted-heading" className="eyebrow text-accent-ink">
                 Posted specials · {specials.length}
               </h2>
@@ -455,8 +455,8 @@ export function AdminPreviewPage() {
         ) : null}
 
         {tab === "updates" && updatesPage ? (
-          <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
-            <form onSubmit={handlePostUpdate} className="min-w-0 lg:col-span-7">
+          <div className="mt-8 grid grid-cols-1 gap-10 wide:grid-cols-12">
+            <form onSubmit={handlePostUpdate} className="min-w-0 wide:col-span-7">
               <Panel>
                 <h2 className="display display-md text-ink">Post an update</h2>
                 <p className="mt-2 max-w-lg text-[15px] text-ink-2">
@@ -522,7 +522,7 @@ export function AdminPreviewPage() {
               </Panel>
             </form>
 
-            <section className="lg:col-span-5" aria-labelledby="posted-updates">
+            <section className="wide:col-span-5" aria-labelledby="posted-updates">
               <h2 id="posted-updates" className="eyebrow text-accent-ink">
                 Posted here · {overrides.updates.length}
               </h2>

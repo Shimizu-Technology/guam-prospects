@@ -24,7 +24,7 @@ export function SpecialsPage() {
   return (
     <div className="pb-[var(--space)]">
       <header className="border-b-[1.5px] border-ink">
-        <div className="wrap pb-8 pt-10 md:pt-14">
+        <div className="wrap pb-8 pt-10 mid:pt-14">
           <p className="eyebrow text-accent-ink">Monthly specials</p>
           <h1 className="display display-xl mt-4 max-w-[6.62em] text-ink">This month&rsquo;s specials</h1>
           <p className="lede mt-5 max-w-2xl text-ink-2">
@@ -36,8 +36,8 @@ export function SpecialsPage() {
 
       <div className="wrap">
         {specials.length === 0 ? (
-          <section className="grid grid-cols-1 gap-10 py-14 lg:grid-cols-12">
-            <div className="lg:col-span-7">
+          <section className="grid grid-cols-1 gap-10 py-14 wide:grid-cols-12">
+            <div className="wide:col-span-7">
               <p className="stencil text-[4.5rem] leading-none text-ink/15 sm:text-[6rem]" aria-hidden="true">
                 Nothing posted
               </p>
@@ -47,7 +47,7 @@ export function SpecialsPage() {
                 valid-until date. Until then, the full catalog and the sales desk have current case pricing.
               </p>
             </div>
-            <div className="flex flex-col gap-2 lg:col-span-5 lg:justify-end">
+            <div className="flex flex-col gap-2 wide:col-span-5 wide:justify-end">
               <Link to={`${basePath}/catalog`} className="btn btn-accent">
                 Browse the catalog <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -59,7 +59,7 @@ export function SpecialsPage() {
         ) : (
           specials.map((special) => (
             <section key={special.id} className="border-b border-line py-10" aria-labelledby={`special-${special.id}`}>
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              <div className="flex flex-col justify-between gap-4 mid:flex-row mid:items-end">
                 <div className="min-w-0">
                   <h2 id={`special-${special.id}`} className="display display-md text-ink [overflow-wrap:anywhere]">
                     {special.title}
@@ -69,7 +69,7 @@ export function SpecialsPage() {
                   ) : null}
                 </div>
                 {special.validUntil ? (
-                  <p className="stencil shrink-0 -rotate-2 self-start rounded-[3px] border-2 border-accent-ink px-3 py-1.5 text-[1.3rem] text-accent-ink md:self-end">
+                  <p className="stencil shrink-0 -rotate-2 self-start rounded-[3px] border-2 border-accent-ink px-3 py-1.5 text-[1.3rem] text-accent-ink mid:self-end">
                     Valid until {formatDisplayDate(special.validUntil)}
                   </p>
                 ) : null}

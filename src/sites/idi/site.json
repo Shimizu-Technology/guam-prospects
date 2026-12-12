@@ -1,6 +1,10 @@
 {
   "slug": "idi",
-  "structure": "top-bar-stack",
+  "structure": "board-split",
+  "preloadFonts": [
+    "anybody-italic-subset",
+    "azeret-mono-subset"
+  ],
   "businessName": "International Distributors",
   "shortName": "IDI",
   "monogram": "ID",
@@ -322,10 +326,9 @@
     "hero": {
       "image": "hero-desktop",
       "alt": "Four white IDI box trucks parked at the 151 Boman Street warehouse in Barrigada, a Matson container at the dock behind them. The lead truck's side shows a produce collage, the IDI logo and a Guam flag marked Locally Owned.",
-      "position": "56% 70%",
-      "mobileImage": "hero-phone",
-      "mobilePosition": "50% 40%",
-      "caption": "151 Boman Street, Barrigada"
+      "position": "18% 62%",
+      "caption": "151 Boman Street, Barrigada",
+      "sizes": "(min-width: 1024px) 58vw, 100vw"
     },
     "story": {
       "image": "locally-owned",
@@ -465,14 +468,70 @@
     ]
   },
   "homeSections": [
-    "hero",
-    "signature",
-    "story",
-    "lanes",
-    "lookup",
-    "desks",
-    "visit"
+    "story"
   ],
+  "homeTabs": [
+    {
+      "id": "sheets",
+      "label": "Sheets",
+      "sections": [
+        "lanes"
+      ]
+    },
+    {
+      "id": "breads",
+      "label": "Breads",
+      "sections": [
+        "lookup"
+      ]
+    },
+    {
+      "id": "call",
+      "label": "Call",
+      "sections": [
+        "desks"
+      ]
+    },
+    {
+      "id": "hours",
+      "label": "Hours",
+      "sections": [
+        "visit"
+      ]
+    }
+  ],
+  "board": {
+    "mastheadLabel": "Sheets as of",
+    "callLabel": "Call sales",
+    "pages": [
+      {
+        "code": "CAT",
+        "page": "catalog",
+        "label": "Breads & pastries",
+        "count": "catalog"
+      },
+      {
+        "code": "DSK",
+        "page": "contact",
+        "label": "Who to call"
+      },
+      {
+        "code": "UPD",
+        "page": "updates",
+        "label": "Updates"
+      },
+      {
+        "code": "HRS",
+        "page": "locations",
+        "label": "Hours & visit"
+      },
+      {
+        "code": "NEW",
+        "page": "account",
+        "label": "Open an account"
+      }
+    ]
+  },
   "story": {
     "eyebrow": "Since 1980",
     "heading": "Your local food wholesaler.",
@@ -590,9 +649,6 @@
       "alt": "The produce collage on the side of an IDI truck: watermelon, pineapple, grapes, peppers, ginger and greens under the IDI logo and a Guam flag marked Locally Owned.",
       "position": "50% 45%"
     }
-  },
-  "chrome": {
-    "header": "dark"
   },
   "deskLayout": "table",
   "deskChannel": "fax",

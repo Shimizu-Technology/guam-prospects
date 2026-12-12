@@ -52,9 +52,6 @@ const FORBIDDEN_DISPLAY_FONTS = new Set([
   "unset",
 ]);
 
-// Concepts built before the structure rule (Dec 12) share the house skeleton. Remove a slug when it's reworked.
-const LEGACY_SHARED_STRUCTURE = { structure: "top-bar-stack", slugs: new Set(["idi"]) };
-
 const CSS_COLOR_RE =
   /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color|color-mix)\([^)]+\))$/i;
 
@@ -283,7 +280,7 @@ function readSiteSignature(siteDir, slug) {
   return { slug, structure, displayFont };
 }
 
-/** No two sites may share a page structure or a display font (legacy pair excepted for structure). */
+/** No two sites may share a page structure or a display font. */
 export function checkAcrossSites(signatures) {
   const failures = [];
   const byStructure = new Map();
@@ -293,12 +290,7 @@ export function checkAcrossSites(signatures) {
     if (sig.displayFont) byFont.set(sig.displayFont, [...(byFont.get(sig.displayFont) ?? []), sig.slug]);
   }
   for (const [structure, slugs] of byStructure) {
-    if (slugs.length < 2) continue;
-    const legacy =
-      structure === LEGACY_SHARED_STRUCTURE.structure && slugs.every((s) => LEGACY_SHARED_STRUCTURE.slugs.has(s));
-    if (!legacy) {
-      failures.push(`structure "${structure}" is used by ${slugs.join(", ")}: each concept needs its own skeleton`);
-    }
+    if (slugs.length > 1) failures.push(`structure "${structure}" is used by ${slugs.join(", ")}: each concept needs its own skeleton`);
   }
   for (const [font, slugs] of byFont) {
     if (slugs.length > 1) failures.push(`display font "${font}" is used by ${slugs.join(", ")}: each concept needs its own`);
@@ -418,7 +410,7 @@ function runSelfTest() {
       testErrors.push("typographic hero without a reason should fail");
     }
 
-    // 6. Shared structure or display font fails across sites; the legacy pair may share the house skeleton
+    // 6. Shared structure or display font fails across sites; distinct ones pass
     const shared = checkAcrossSites([
       { slug: "a", structure: "side-rail", displayFont: "fraunces" },
       { slug: "b", structure: "side-rail", displayFont: "fraunces" },
@@ -426,21 +418,16 @@ function runSelfTest() {
     if (!shared.some((f) => /structure "side-rail"/.test(f)) || !shared.some((f) => /display font "fraunces"/.test(f))) {
       testErrors.push(`shared structure and font should both fail, got: ${shared.join(" | ")}`);
     }
-    const legacy = checkAcrossSites([
+    const distinct = checkAcrossSites([
       { slug: "luen-fung", structure: "search-dock", displayFont: "big shoulders display" },
-      { slug: "idi", structure: "top-bar-stack", displayFont: "archivo" },
+      { slug: "idi", structure: "board-split", displayFont: "anybody" },
     ]);
-    if (legacy.length > 0) testErrors.push(`IDI alone on the legacy skeleton should pass, got: ${legacy.join(" | ")}`);
+    if (distinct.length > 0) testErrors.push(`distinct structures and fonts should pass, got: ${distinct.join(" | ")}`);
     const relapse = checkAcrossSites([
       { slug: "luen-fung", structure: "top-bar-stack", displayFont: "big shoulders display" },
-      { slug: "idi", structure: "top-bar-stack", displayFont: "archivo" },
+      { slug: "idi", structure: "top-bar-stack", displayFont: "anybody" },
     ]);
-    if (!relapse.some((f) => /top-bar-stack/.test(f))) testErrors.push("a reworked site back on the house skeleton should fail");
-    const newcomer = checkAcrossSites([
-      { slug: "idi", structure: "top-bar-stack", displayFont: "archivo" },
-      { slug: "new-site", structure: "top-bar-stack", displayFont: "young serif" },
-    ]);
-    if (!newcomer.some((f) => /top-bar-stack/.test(f))) testErrors.push("a new site on the house skeleton should fail");
+    if (!relapse.some((f) => /top-bar-stack/.test(f))) testErrors.push("two sites on the house skeleton should fail");
 
     if (testErrors.length > 0) {
       console.error("Design check self-test FAILED:\n");
@@ -455,7 +442,7 @@ function runSelfTest() {
     console.log("  - palette with <4 colors rejected");
     console.log("  - valid concept fixture passed");
     console.log("  - typographic hero needs a reason");
-    console.log("  - shared structure or display font across sites rejected (IDI alone excepted on the legacy skeleton)");
+    console.log("  - shared structure or display font across sites rejected");
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

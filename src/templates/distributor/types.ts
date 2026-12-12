@@ -321,8 +321,35 @@ export type HomeSectionId =
  * name maps to a frame in templates/distributor/frames; no two sites share one.
  *   - top-bar-stack: sticky top bar, hero, stacked sections (the legacy house skeleton)
  *   - search-dock: no top bar; a dock with search, desks and the quote list on every width
+ *   - board-split: no top bar; the dated sheet board is the navigation, pinned as the left half
+ *     on desktop and the first screen on phones, with in-page tabs and an edge tab back to it
  */
-export type SiteStructure = "top-bar-stack" | "search-dock";
+export type SiteStructure = "top-bar-stack" | "search-dock" | "board-split";
+
+/** board-split home on phones: the sections after the intro, grouped as tabs. Desktop stacks them. */
+export interface HomeTab {
+  id: string;
+  label: string;
+  sections: HomeSectionId[];
+}
+
+/** A page row on the board: its code tag, its label, and whether it shows the catalog count. */
+export interface BoardPage {
+  code: string;
+  /** Path under the site, e.g. "catalog". */
+  page: string;
+  label: string;
+  count?: "catalog";
+}
+
+/** board-split: the board's own copy and page rows. */
+export interface BoardConfig {
+  /** Leads the masthead date ("Sheets as of"). */
+  mastheadLabel: string;
+  pages: BoardPage[];
+  /** The one action on the phone board ("Call sales"). */
+  callLabel: string;
+}
 
 export interface StoryCopy {
   eyebrow: string;
@@ -499,6 +526,9 @@ export interface DistributorSiteConfig {
   system?: SiteSystem;
   /** Home page sections in order. Without it, the original distributor home renders. */
   homeSections?: HomeSectionId[];
+  /** board-split: sections after `homeSections`, as tabs on phones. */
+  homeTabs?: HomeTab[];
+  board?: BoardConfig;
   heroActions?: HeroActions;
   counter?: CounterCopy;
   doors?: DoorsCopy;

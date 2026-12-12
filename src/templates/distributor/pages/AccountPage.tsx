@@ -78,7 +78,7 @@ export function AccountPage() {
   return (
     <div className="pb-[var(--space)]">
       <header className="border-b-[1.5px] border-ink">
-        <div className="wrap pb-8 pt-10 md:pt-14">
+        <div className="wrap pb-8 pt-10 mid:pt-14">
           <p className="eyebrow text-accent-ink">Wholesale accounts</p>
           {form ? (
             <>
@@ -97,8 +97,8 @@ export function AccountPage() {
         </div>
       </header>
 
-      <div className="wrap grid grid-cols-1 gap-12 pt-10 lg:grid-cols-12">
-        <aside className="lg:col-span-4">
+      <div className="wrap grid grid-cols-1 gap-12 pt-10 wide:grid-cols-12">
+        <aside className="wide:col-span-4">
           <p className="stencil rounded-[3px] border-2 border-accent-ink px-3 py-2 text-center text-[1.15rem] text-accent-ink">
             Demo only. Nothing is sent.
           </p>
@@ -121,7 +121,7 @@ export function AccountPage() {
           </ol>
         </aside>
 
-        <div className="lg:col-span-8">
+        <div className="wide:col-span-8">
           {submitted ? (
             <section className="case-label p-5 sm:p-7" aria-labelledby="acct-done">
               <p className="eyebrow text-accent-ink">Demo only. Nothing is sent.</p>

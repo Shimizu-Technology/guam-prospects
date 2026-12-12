@@ -7,6 +7,7 @@ import { dateParts, hoursGroupsFor, referenceDate, toGoogleMapsUrl } from "../ut
 import { CatalogLookup } from "./CatalogLookup";
 import { DeskTable } from "./DeskTable";
 import { HoursTable } from "./HoursTable";
+import { IslandCodes } from "./IslandCodes";
 import { Photo } from "./Photo";
 import { SheetTag } from "./SheetTag";
 
@@ -15,31 +16,6 @@ import { SheetTag } from "./SheetTag";
  * picks and orders them; the original distributor home is untouched.
  */
 
-/** The island codes in mono, led by the speed stripes. */
-export function IslandCodes({ className = "" }: { className?: string }) {
-  const { site } = useDistributor();
-  const islands = site.system?.islands ?? [];
-  if (islands.length === 0) return null;
-  return (
-    <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px] font-medium tracking-[0.16em] ${className}`}>
-      <span aria-hidden="true" className="speed-stripes h-3 w-7 opacity-80" />
-      <span className="sr-only">Serving </span>
-      {islands.map((island, idx) => (
-        <span key={island.code} className="inline-flex items-center gap-3">
-          {idx > 0 ? (
-            <span aria-hidden="true" className="opacity-50">
-              ·
-            </span>
-          ) : null}
-          <abbr title={island.name} className="no-underline">
-            {island.code}
-          </abbr>
-        </span>
-      ))}
-    </p>
-  );
-}
-
 /** Full-bleed photo hero; phones get the tight crop on top with the type on the dark ground below. */
 export function PhotoHero() {
   const { site, basePath } = useDistributor();
@@ -47,11 +23,11 @@ export function PhotoHero() {
 
   return (
     <section className="on-dark relative isolate overflow-hidden bg-brand-deep text-white" aria-labelledby="hero-heading">
-      <div className="relative aspect-[20/19] w-full md:absolute md:inset-0 md:-z-20 md:aspect-auto">
+      <div className="relative aspect-[20/19] w-full mid:absolute mid:inset-0 mid:-z-20 mid:aspect-auto">
         <Photo photo={site.imagery.hero} priority sizes="100vw" className="absolute inset-0 block h-full w-full" />
         <div
           aria-hidden="true"
-          className="absolute inset-0 md:hidden"
+          className="absolute inset-0 mid:hidden"
           style={{
             background:
               "linear-gradient(180deg, transparent 52%, color-mix(in srgb, var(--d-brand-deep) 70%, transparent) 78%, var(--d-brand-deep) 100%)",
@@ -59,7 +35,7 @@ export function PhotoHero() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 hidden md:block"
+          className="absolute inset-0 hidden mid:block"
           style={{
             background:
               "linear-gradient(90deg, color-mix(in srgb, var(--d-brand-night) 90%, transparent) 0%, color-mix(in srgb, var(--d-brand-night) 62%, transparent) 34%, transparent 62%), linear-gradient(0deg, color-mix(in srgb, var(--d-brand-night) 82%, transparent) 0%, transparent 24%)",
@@ -67,10 +43,10 @@ export function PhotoHero() {
         />
       </div>
 
-      <div className="wrap relative -mt-16 pb-9 md:mt-0 md:flex md:min-h-[min(88svh,820px)] md:flex-col md:justify-between md:pb-8 md:pt-16 lg:pt-20">
+      <div className="wrap relative -mt-16 pb-9 mid:mt-0 mid:flex mid:min-h-[min(88svh,820px)] mid:flex-col mid:justify-between mid:pb-8 mid:pt-16 wide:pt-20">
         <div className="max-w-[40rem]">
           <p className="eyebrow text-white/80">{site.copy.heroEyebrow}</p>
-          <h1 id="hero-heading" className="display display-xl mt-4 lg:text-[clamp(4rem,6.2vw,5.6rem)]">
+          <h1 id="hero-heading" className="display display-xl mt-4 wide:text-[clamp(4rem,6.2vw,5.6rem)]">
             {site.heroHeadline} <span className="text-paper-2">{site.heroHeadlineAccent}</span>
           </h1>
           <p className="lede mt-5 max-w-[34rem] text-white/85">{site.heroSubheadline}</p>
@@ -87,7 +63,7 @@ export function PhotoHero() {
           ) : null}
         </div>
 
-        <div className="mt-8 flex flex-col gap-2 border-t border-white/20 pt-4 md:flex-row md:items-center md:justify-between">
+        <div className="mt-8 flex flex-col gap-2 border-t border-white/20 pt-4 mid:flex-row mid:items-center mid:justify-between">
           <IslandCodes className="text-white" />
           {site.imagery.hero.caption ? (
             <p className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-white/65">{site.imagery.hero.caption}</p>
@@ -136,8 +112,8 @@ export function StoryBand() {
   return (
     <section className="py-[var(--space)]" aria-labelledby="story-heading">
       <div className="wrap">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-6">
+        <div className="grid grid-cols-1 gap-10 wide:grid-cols-12 wide:gap-14">
+          <div className="wide:col-span-6">
             <p className="eyebrow flex items-center gap-3 text-accent-ink">
               <span aria-hidden="true" className="speed-stripes h-3 w-7 text-ink" />
               {story.eyebrow}
@@ -145,14 +121,14 @@ export function StoryBand() {
             <h2 id="story-heading" className="display display-lg mt-4 max-w-[10em] text-ink">
               {story.heading}
             </h2>
-            <div className="mt-6 max-w-[36rem] space-y-4 text-[1.1rem] leading-relaxed text-ink md:text-[1.2rem]">
+            <div className="mt-6 max-w-[36rem] space-y-4 text-[1.1rem] leading-relaxed text-ink mid:text-[1.2rem]">
               {story.body.map((para) => (
                 <p key={para}>{para}</p>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-5 sm:gap-8 lg:col-span-6 lg:pt-3">
+          <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-5 sm:gap-8 wide:col-span-6 wide:pt-3">
             {site.imagery.storyMobile ? (
               <>
                 <StoryFigure photo={site.imagery.storyMobile} sizes="100vw" className="col-span-2 min-[700px]:hidden" />
@@ -214,7 +190,7 @@ export function LanesBand() {
 
   return (
     <section className="on-dark bg-brand-deep text-white" aria-labelledby="lanes-heading">
-      <div className="wrap flex flex-col gap-4 pb-10 pt-[var(--space)] md:flex-row md:items-end md:justify-between">
+      <div className="wrap flex flex-col gap-4 pb-10 pt-[var(--space)] mid:flex-row mid:items-end mid:justify-between">
         <div>
           {site.system?.lanesEyebrow ? <p className="eyebrow text-white/70">{site.system.lanesEyebrow}</p> : null}
           <h2 id="lanes-heading" className="display display-lg mt-4">
@@ -222,11 +198,11 @@ export function LanesBand() {
           </h2>
         </div>
         {site.system?.islandsSentence ? (
-          <p className="max-w-sm text-[16px] leading-relaxed text-white/75 md:text-right">&ldquo;{site.system.islandsSentence}&rdquo;</p>
+          <p className="max-w-sm text-[16px] leading-relaxed text-white/75 mid:text-right">&ldquo;{site.system.islandsSentence}&rdquo;</p>
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2">
         {lanes.map((lane) =>
           lane.photo ? (
             <article key={lane.id} className="flex flex-col bg-brand" aria-labelledby={`lane-${lane.id}`}>
@@ -238,7 +214,7 @@ export function LanesBand() {
                   </figcaption>
                 ) : null}
               </figure>
-              <div className="flex flex-1 flex-col px-[var(--gutter)] pb-12 pt-7 md:px-10 lg:px-14">
+              <div className="flex flex-1 flex-col px-[var(--gutter)] pb-12 pt-7 mid:px-10 wide:px-14">
                 <p className="font-mono text-[12px] font-medium tracking-[0.16em] text-white/75">{lane.code}</p>
                 <h3 id={`lane-${lane.id}`} className="display display-md mt-2">
                   {lane.heading}
@@ -248,17 +224,17 @@ export function LanesBand() {
               </div>
             </article>
           ) : (
-            <article key={lane.id} className="relative flex flex-col overflow-hidden bg-[var(--d-brand-night)]" aria-labelledby={`lane-${lane.id}`}>
-              <div className="relative flex aspect-[16/9] w-full items-end overflow-hidden px-[var(--gutter)] md:px-10 lg:px-14" style={{ color: lane.color }}>
-                <span aria-hidden="true" className="speed-stripes absolute inset-y-[14%] left-[var(--gutter)] w-[38%] opacity-90 md:left-10 lg:left-14" />
+            <article key={lane.id} className="relative flex flex-col overflow-hidden bg-[var(--d-brand-night)] @container" aria-labelledby={`lane-${lane.id}`}>
+              <div className="relative flex aspect-[16/9] w-full items-end overflow-hidden px-[var(--gutter)] mid:px-10 wide:px-14" style={{ color: lane.color }}>
+                <span aria-hidden="true" className="speed-stripes absolute inset-y-[14%] left-[var(--gutter)] w-[38%] opacity-90 mid:left-10 wide:left-14" />
                 <span
                   aria-hidden="true"
-                  className="relative -mb-[0.12em] ml-[30%] font-display text-[clamp(7rem,22vw,15rem)] font-black italic leading-none tracking-[-0.04em] [font-stretch:125%]"
+                  className="relative -mb-[0.12em] ml-[30%] font-display text-[clamp(5.5rem,28cqi,15rem)] font-black italic leading-none tracking-[-0.04em] [font-stretch:125%]"
                 >
                   {lane.label}
                 </span>
               </div>
-              <div className="flex flex-1 flex-col px-[var(--gutter)] pb-12 pt-7 md:px-10 lg:px-14">
+              <div className="flex flex-1 flex-col px-[var(--gutter)] pb-12 pt-7 mid:px-10 wide:px-14">
                 <p className="font-mono text-[12px] font-medium tracking-[0.16em]" style={{ color: lane.color }}>
                   {lane.code}
                 </p>
@@ -281,8 +257,8 @@ export function LookupBand() {
   const { site, basePath, catalogMeta } = useDistributor();
   return (
     <section className="py-[var(--space)]" aria-labelledby="lookup-heading">
-      <div className="wrap grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
-        <div className="lg:col-span-5">
+      <div className="wrap grid grid-cols-1 gap-10 wide:grid-cols-12 wide:gap-14">
+        <div className="wide:col-span-5">
           <p className="eyebrow flex items-center gap-3 text-accent-ink">
             <span aria-hidden="true" className="speed-stripes h-3 w-7 text-ink" />
             {site.catalogCopy?.eyebrow ?? "Catalog"} · {catalogMeta.total} {(site.catalogCopy?.countLabel ?? "Lines").toLowerCase()}
@@ -290,12 +266,12 @@ export function LookupBand() {
           <h2 id="lookup-heading" className="display display-lg mt-4 max-w-[11em] text-ink">
             {site.copy.lookupHeading ?? "Find it by name, brand or item number."}
           </h2>
-          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-ink-2 md:text-[18px]">{site.copy.lookupLede}</p>
+          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-ink-2 mid:text-[18px]">{site.copy.lookupLede}</p>
           <Link to={`${basePath}/catalog`} className="link-arrow mt-4 text-[16px] text-brand">
             Open the full catalog <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
-        <div className="lg:col-span-7">
+        <div className="wide:col-span-7">
           <CatalogLookup />
         </div>
       </div>
@@ -309,7 +285,7 @@ export function DesksBand() {
   return (
     <section className="bg-paper-2 py-[var(--space)]" aria-labelledby="desks-heading">
       <div className="wrap">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div className="flex flex-col justify-between gap-4 mid:flex-row mid:items-end">
           <div>
             <p className="eyebrow text-accent-ink">Who to call</p>
             <h2 id="desks-heading" className="display display-lg mt-4 max-w-[17em] text-ink">
@@ -374,8 +350,8 @@ export function VisitBand() {
     <section className="on-dark bg-brand-deep text-white" aria-labelledby="visit-heading">
       <div className="wrap py-[var(--space)]">
         <div className="stripe-rule mb-12 max-w-md text-white/40" aria-hidden="true" />
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-5">
+        <div className="grid grid-cols-1 gap-12 wide:grid-cols-12 wide:gap-14">
+          <div className="wide:col-span-5">
             <p className="eyebrow text-white/70">Hours and holidays · {site.timezoneLabel}</p>
             <h2 id="visit-heading" className="display display-lg mt-4 max-w-[8em]">
               {site.copy.visitHeading ?? "Hours and holidays."}
@@ -396,7 +372,7 @@ export function VisitBand() {
             </address>
           </div>
 
-          <div className="lg:col-span-7">
+          <div className="wide:col-span-7">
             <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
               {groups.map((group) => (
                 <div key={group.id}>

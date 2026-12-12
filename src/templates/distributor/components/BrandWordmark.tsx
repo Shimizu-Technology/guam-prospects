@@ -1,14 +1,17 @@
 import { getPrivateImage } from "../../../lib/privateAssets";
 import type { DistributorSiteConfig } from "../types";
 
-/** Rendered height: 26px on phones, 30px from 640px. */
+/** Rendered height: 26px on phones, 30px from 640px; the large lockup is 32px and 44px. */
 const HEIGHT = 30;
 const HEIGHT_PHONE = 26;
+const HEIGHT_LARGE = 44;
+const HEIGHT_LARGE_PHONE = 32;
 
 /** `sizes` from the lockup's own aspect ratio, so a wide lockup gets a sharp enough file. */
-function lockupSizes(image: { width: number; height: number }): string {
+function lockupSizes(image: { width: number; height: number }, large: boolean): string {
   const ratio = image.width / image.height;
-  return `(min-width: 640px) ${Math.round(ratio * HEIGHT)}px, ${Math.round(ratio * HEIGHT_PHONE)}px`;
+  const [desktop, phone] = large ? [HEIGHT_LARGE, HEIGHT_LARGE_PHONE] : [HEIGHT, HEIGHT_PHONE];
+  return `(min-width: 640px) ${Math.round(ratio * desktop)}px, ${Math.round(ratio * phone)}px`;
 }
 
 /**
@@ -18,9 +21,12 @@ function lockupSizes(image: { width: number; height: number }): string {
 export function BrandWordmark({
   site,
   onDark = false,
+  large = false,
 }: {
   site: DistributorSiteConfig;
   onDark?: boolean;
+  /** The lockup as a sign (board-split's board), not a header logo. */
+  large?: boolean;
 }) {
   const wordmark = onDark ? null : getPrivateImage(site.slug, site.imagery.wordmark);
   const darkLockup = onDark ? getPrivateImage(site.slug, site.imagery.wordmarkOnDark) : null;
@@ -31,11 +37,11 @@ export function BrandWordmark({
       <img
         src={darkLockup.src}
         srcSet={darkLockup.srcSets[0]?.srcSet}
-        sizes={lockupSizes(darkLockup)}
+        sizes={lockupSizes(darkLockup, large)}
         alt={site.businessName}
-        width={Math.round((darkLockup.width / darkLockup.height) * HEIGHT)}
-        height={HEIGHT}
-        className="block h-[26px] w-auto sm:h-[30px]"
+        width={Math.round((darkLockup.width / darkLockup.height) * (large ? HEIGHT_LARGE : HEIGHT))}
+        height={large ? HEIGHT_LARGE : HEIGHT}
+        className={large ? "block h-[32px] w-auto sm:h-[44px]" : "block h-[26px] w-auto sm:h-[30px]"}
       />
     );
   }
@@ -45,7 +51,7 @@ export function BrandWordmark({
       <img
         src={wordmark.src}
         srcSet={wordmark.srcSets[0]?.srcSet}
-        sizes={lockupSizes(wordmark)}
+        sizes={lockupSizes(wordmark, false)}
         alt={site.businessName}
         width={Math.round((wordmark.width / wordmark.height) * HEIGHT)}
         height={HEIGHT}

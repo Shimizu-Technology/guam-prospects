@@ -13,7 +13,7 @@ export function ContactPage() {
   return (
     <div className="pb-[var(--space)]">
       <header className="border-b-[1.5px] border-ink">
-        <div className="wrap pb-8 pt-10 md:pt-14">
+        <div className="wrap pb-8 pt-10 mid:pt-14">
           <p className="eyebrow text-accent-ink">Who handles what</p>
           <h1 className="display display-xl mt-4 max-w-[6.62em] text-ink">Reach the right desk first.</h1>
           <p className="lede mt-5 max-w-2xl text-ink-2">
@@ -52,8 +52,8 @@ export function ContactPage() {
           desks.map((desk, idx) => <DeskRow key={desk.id} desk={desk} index={idx} headingLevel="h2" />)
         )}
 
-        <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
-          <section className="lg:col-span-6" aria-labelledby="hours-heading">
+        <div className="mt-14 grid grid-cols-1 gap-12 wide:grid-cols-12">
+          <section className="wide:col-span-6" aria-labelledby="hours-heading">
             <h2 id="hours-heading" className="eyebrow text-accent-ink">
               Hours · {site.timezoneLabel}
             </h2>
@@ -73,7 +73,7 @@ export function ContactPage() {
             )}
           </section>
 
-          <section className="lg:col-span-6" aria-labelledby="office-heading">
+          <section className="wide:col-span-6" aria-labelledby="office-heading">
             <h2 id="office-heading" className="eyebrow text-accent-ink">
               {site.copy.officeHeading ?? "Main office and walk-in counter"}
             </h2>
