@@ -15,7 +15,7 @@
  *   assets-private/_studio/t/<slug>-phone.webp    (180x320, top of the home page at 390px)
  *   assets-private/_studio/t/<slug>-desktop.webp  (480x300, top of the home page at 1280px)
  *   assets-private/_studio/showcase.json          (the public gallery on `/`: name, kind and link only)
- *   assets-private/_studio/showcase/<id>-{phone-200,phone-400,desktop-720,desktop-1280}.webp
+ *   assets-private/_studio/showcase/<id>-{phone-240,phone-400,desktop-480,desktop-800,desktop-1280}.webp
  *
  * The gallery takes `concepts[]` and `showcaseExternal[]` entries with `showcase: true`.
  * It never carries the private path, statuses or notes; vite.config.ts checks that again.
@@ -124,8 +124,8 @@ for (const concept of concepts) {
 // ---------- Public gallery on `/` ----------
 // Each size is the top screen of the page: a 390x844 phone or a 1280x800 desktop, at any pixel density.
 const GALLERY_SIZES = {
-  phone: { ratio: 844 / 390, widths: [200, 400] },
-  desktop: { ratio: 800 / 1280, widths: [720, 1280] },
+  phone: { ratio: 844 / 390, widths: [240, 400] },
+  desktop: { ratio: 800 / 1280, widths: [480, 800, 1280] },
 };
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 
@@ -199,7 +199,7 @@ for (const g of sorted) {
       await sharp(g[kind], { limitInputPixels: false })
         .extract({ left: 0, top: 0, width, height })
         .resize(w, Math.round(w * ratio), { fit: "cover", position: "top" })
-        .webp({ quality: w > 600 ? 68 : 74 })
+        .webp({ quality: w > 600 ? 66 : 72 })
         .toFile(path.join(GALLERY_DIR, `${id}-${kind}-${w}.webp`));
       galleryThumbs += 1;
     }

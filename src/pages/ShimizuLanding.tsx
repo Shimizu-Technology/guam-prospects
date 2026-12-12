@@ -156,11 +156,28 @@ const STEPS = [
   },
 ];
 
-const PHONE_SIZES = "(min-width: 900px) 190px, 120px";
-const DESKTOP_SIZES = "(min-width: 1200px) 560px, (min-width: 900px) 46vw, 230px";
+/** Thumbnail widths written by `npm run studio` (SHOWCASE_WIDTHS in scripts/showcase.ts). */
+const SHOT_WIDTHS = { phone: [240, 400], desktop: [480, 800, 1280] };
+/** Rendered widths: 33% and 80% of a rail slide (min(80vw, 340px)), or of the 7fr column on wide screens. */
+const SHOT_SIZES = {
+  phone: "(min-width: 1240px) 212px, (min-width: 900px) 16vw, min(27vw, 112px)",
+  desktop: "(min-width: 1240px) 512px, (min-width: 900px) 40vw, min(64vw, 272px)",
+};
 
-function srcSet(id: string, kind: "phone" | "desktop", widths: number[]) {
-  return widths.map((w) => `/showcase/${id}-${kind}-${w}.webp ${w}w`).join(", ");
+function Shot({ entry, kind }: { entry: ShowcaseEntry; kind: "phone" | "desktop" }) {
+  const widths = SHOT_WIDTHS[kind];
+  return (
+    <img
+      src={`/showcase/${entry.id}-${kind}-${widths[0]}.webp`}
+      srcSet={widths.map((w) => `/showcase/${entry.id}-${kind}-${w}.webp ${w}w`).join(", ")}
+      sizes={SHOT_SIZES[kind]}
+      width={kind === "phone" ? 390 : 1280}
+      height={kind === "phone" ? 844 : 800}
+      alt={`${entry.name} concept, home page on a ${kind === "phone" ? "phone" : "computer"}`}
+      loading="lazy"
+      decoding="async"
+    />
+  );
 }
 
 /** One concept: its desktop and phone home screens, paired, then the name and the way in. */
@@ -172,16 +189,7 @@ function Entry({ entry, index }: { entry: ShowcaseEntry; index: number }) {
       <div className="cs-shots">
         {entry.desktop ? (
           <div className="cs-desk">
-            <img
-              src={`/showcase/${entry.id}-desktop-720.webp`}
-              srcSet={srcSet(entry.id, "desktop", [720, 1280])}
-              sizes={DESKTOP_SIZES}
-              width={1280}
-              height={800}
-              alt={`${entry.name} concept, home page on a computer`}
-              loading="lazy"
-              decoding="async"
-            />
+            <Shot entry={entry} kind="desktop" />
           </div>
         ) : (
           <div className="cs-desk cs-placard" aria-hidden="true">
@@ -190,16 +198,7 @@ function Entry({ entry, index }: { entry: ShowcaseEntry; index: number }) {
         )}
         {entry.phone && (
           <div className="cs-mobile">
-            <img
-              src={`/showcase/${entry.id}-phone-200.webp`}
-              srcSet={srcSet(entry.id, "phone", [200, 400])}
-              sizes={PHONE_SIZES}
-              width={390}
-              height={844}
-              alt={`${entry.name} concept, home page on a phone`}
-              loading="lazy"
-              decoding="async"
-            />
+            <Shot entry={entry} kind="phone" />
           </div>
         )}
       </div>

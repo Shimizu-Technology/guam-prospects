@@ -12,8 +12,8 @@ import { readStudioData, STUDIO_DIR } from "./concept-index.ts";
 
 export const SHOWCASE_DIR = path.join(STUDIO_DIR, "showcase");
 
-/** Widths `npm run studio` writes for each thumbnail; the page's srcset uses the same. */
-export const SHOWCASE_WIDTHS = { phone: [200, 400], desktop: [720, 1280] } as const;
+/** Widths `npm run studio` writes for each thumbnail; SHOT_WIDTHS in ShimizuLanding.tsx must match. */
+export const SHOWCASE_WIDTHS = { phone: [240, 400], desktop: [480, 800, 1280] } as const;
 
 export interface ShowcaseItem {
   id: string;
