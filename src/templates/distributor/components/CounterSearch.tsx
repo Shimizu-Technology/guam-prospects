@@ -9,8 +9,8 @@ import { ScrollRow } from "./ScrollRow";
 
 /**
  * The counter: one search over every catalog line, with zone filters and quick picks.
- * Inline on the home page it shows a few rows once you type; in the dock's sheet it shows
- * a longer list. The catalog loads on intent (focus, a pick, a filter), never at first paint.
+ * Inline on the home page (set over the warehouse photo) it shows a few rows once you type;
+ * in the dock's sheet it shows a longer list. The catalog loads on intent (focus, a pick, a filter), never at first paint.
  */
 export function CounterSearch({
   id,
@@ -21,10 +21,12 @@ export function CounterSearch({
 }: {
   id: string;
   limit: number;
+  /** Opened on purpose (the dock's sheet): load the list now. The sheet itself moves focus to the field. */
   autoFocus?: boolean;
   /** Called when a link inside leaves for another page (the sheet closes itself). */
   onNavigate?: () => void;
-  tone?: "paper" | "sheet";
+  /** "photo": set over the home page's warehouse photo, so controls read light and results sit on a paper card. */
+  tone?: "paper" | "sheet" | "photo";
 }) {
   const {
     site,
@@ -49,6 +51,7 @@ export function CounterSearch({
   }, [autoFocus, requestCatalog]);
 
   const active = query.length > 0 || zone !== "";
+  const onPhoto = tone === "photo";
   const { shown, total } = useMemo(() => {
     if (!active) return { shown: [], total: 0 };
     const found = [];
@@ -104,13 +107,18 @@ export function CounterSearch({
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
-          autoFocus={autoFocus}
           value={text}
           onFocus={requestCatalog}
           onPointerEnter={requestCatalog}
           onChange={(e) => setText(e.target.value)}
           placeholder={site.copy.placeholders.lookup}
-          className={`field h-[60px] border-[1.5px] border-ink pl-12 pr-12 text-[17px] ${tone === "sheet" ? "bg-ice" : "bg-ice shadow-[4px_4px_0_var(--d-ink)]"}`}
+          className={`field h-[60px] border-[1.5px] pl-12 pr-12 text-[17px] ${
+            tone === "sheet"
+              ? "border-ink bg-ice"
+              : onPhoto
+                ? "border-white bg-ice shadow-[4px_4px_0_var(--d-accent)]"
+                : "border-ink bg-ice shadow-[4px_4px_0_var(--d-ink)]"
+          }`}
         />
         {text ? (
           <button
@@ -139,7 +147,11 @@ export function CounterSearch({
                 }}
                 style={zoneStyle(z)}
                 className={`pressable stencil inline-flex h-11 min-w-11 items-center justify-center rounded-[3px] border-[1.5px] px-2.5 text-[1.05rem] ${
-                  on ? "border-[var(--z)] bg-[var(--z)] text-white" : "border-[var(--z)] text-[var(--z-ink)]"
+                  on
+                    ? "border-[var(--z)] bg-[var(--z)] text-white"
+                    : onPhoto
+                      ? "border-[var(--z)] bg-[var(--z-tint)] text-[var(--z-ink)]"
+                      : "border-[var(--z)] text-[var(--z-ink)]"
                 }`}
               >
                 {z.code}
@@ -148,9 +160,9 @@ export function CounterSearch({
             );
           })}
         </div>
-        <span aria-hidden="true" className="h-7 w-px shrink-0 bg-line" />
+        <span aria-hidden="true" className={`h-7 w-px shrink-0 ${onPhoto ? "bg-white/35" : "bg-line"}`} />
         <div className="min-w-0 flex-1">
-          <ScrollRow label="Quick picks" fadeBg="var(--d-paper)">
+          <ScrollRow label="Quick picks" fadeBg={onPhoto ? "rgb(12 10 32)" : "var(--d-paper)"}>
             {site.quickLooks.map((p) => (
               <button
                 key={p.id}
@@ -158,7 +170,13 @@ export function CounterSearch({
                 aria-pressed={text === p.query}
                 onClick={() => pick(text === p.query ? "" : p.query)}
                 className={`pressable min-h-[44px] whitespace-nowrap rounded-[3px] px-2.5 text-[14.5px] font-semibold underline decoration-[1.5px] underline-offset-4 ${
-                  text === p.query ? "bg-ink text-white no-underline" : "text-ink decoration-ink/30 hover:decoration-ink"
+                  text === p.query
+                    ? onPhoto
+                      ? "bg-white text-ink no-underline"
+                      : "bg-ink text-white no-underline"
+                    : onPhoto
+                      ? "text-white decoration-white/40 hover:decoration-white"
+                      : "text-ink decoration-ink/30 hover:decoration-ink"
                 }`}
               >
                 {p.label}
@@ -168,12 +186,15 @@ export function CounterSearch({
         </div>
       </div>
 
-      <p className="mt-2 font-mono text-[12px] font-medium tracking-[0.06em] text-ink-2" aria-live="polite">
+      <p className={`mt-2 font-mono text-[12px] font-medium tracking-[0.06em] ${onPhoto ? "text-white/80" : "text-ink-2"}`} aria-live="polite">
         {status}
       </p>
 
       {active ? (
-        <div className="mt-2 border-y-[1.5px] border-ink" aria-busy={loading}>
+        <div
+          className={`mt-2 border-y-[1.5px] border-ink ${onPhoto ? "on-paper rounded-[2px] bg-paper px-3 text-ink shadow-[0_24px_48px_-24px_rgba(12,10,32,0.8)] sm:px-4" : ""}`}
+          aria-busy={loading}
+        >
           {catalogStatus === "error" ? (
             <p className="py-6 text-[15px] text-ink-2">
               The list didn&rsquo;t load. Refresh, or call {site.primaryPhone}.
@@ -241,7 +262,7 @@ export function CounterSearch({
       ) : null}
 
       {active && total > shown.length ? (
-        <Link to={catalogHref} onClick={onNavigate} className="link-arrow mt-2 text-[15px] text-brand">
+        <Link to={catalogHref} onClick={onNavigate} className={`link-arrow mt-2 text-[15px] ${onPhoto ? "text-white" : "text-brand"}`}>
           All {pluralize(total, "match", "matches")} in the catalog <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       ) : null}

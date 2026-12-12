@@ -142,6 +142,8 @@ export interface DistributorImagery {
   hero: SitePhoto;
   delivery?: SitePhoto;
   people?: SitePhoto;
+  /** Catalog page header on large screens, beside the line count (sites without `catalogCopy`). */
+  catalog?: SitePhoto;
   /** Locations page header: the building or its sign. */
   office?: SitePhoto;
   /** A detail crop for the home page's story band. */
@@ -308,6 +310,7 @@ export type HomeSectionId =
   | "desks"
   | "visit"
   | "counter"
+  | "zones"
   | "doors"
   | "route"
   | "team"
@@ -328,15 +331,13 @@ export interface StoryCopy {
   facts: { label: string; value: string }[];
 }
 
-/** search-dock home: the counter, a catalog-first first screen. */
+/** search-dock home: the counter, set over `imagery.hero` as the first screen. */
 export interface CounterCopy {
   eyebrow: string;
   heading: string;
   /** Last words of the heading, set in the accent color. */
   accent: string;
   lede: string;
-  /** Beside the counter on large screens. */
-  photo?: SitePhoto;
 }
 
 /** One buyer's way in: a full photo link that opens something useful for them. */
@@ -450,6 +451,11 @@ export interface HomeCopy {
 export interface DistributorSiteConfig {
   slug: string;
   structure: SiteStructure;
+  /**
+   * Font files the first screen sets text in, by Fontsource file stem
+   * (e.g. "big-shoulders-display-latin-800-normal"). The build preloads them on the site's routes.
+   */
+  preloadFonts?: string[];
   businessName: string;
   shortName: string;
   monogram: string;

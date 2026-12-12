@@ -1,6 +1,9 @@
 {
   "slug": "luen-fung",
   "structure": "search-dock",
+  "preloadFonts": [
+    "big-shoulders-display-latin-800-normal"
+  ],
   "businessName": "Luen Fung Enterprises",
   "shortName": "Luen Fung",
   "monogram": "LF",
@@ -386,7 +389,7 @@
       "category": "Non-Food",
       "label": "Non-food",
       "code": "NF",
-      "handling": "Non-food",
+      "handling": "Foam, paper & plastic",
       "color": "#46654F",
       "ink": "#3B5646",
       "tint": "#E3ECE6",
@@ -399,12 +402,12 @@
   ],
   "imagery": {
     "hero": {
-      "image": "warehouse-2023",
-      "alt": "Pallets in the Luen Fung warehouse, each stack labelled by hand with its date and product, beside racks of canned goods",
-      "position": "40% 50%",
-      "caption": "On the warehouse floor",
-      "media": "(min-width: 1024px)",
-      "sizes": "(min-width: 1280px) 380px, 31vw"
+      "image": "aisle",
+      "alt": "A Luen Fung warehouse aisle: orange pallet racking stacked with cases, pallets of goods on the floor",
+      "position": "62% 55%",
+      "mobileImage": "aisle-tall",
+      "mobilePosition": "50% 50%",
+      "caption": "On the warehouse floor, Tamuning"
     },
     "delivery": {
       "image": "fleet",
@@ -423,6 +426,12 @@
       "alt": "The Luen Fung Enterprises corporate office sign on the blue warehouse wall in Tamuning",
       "position": "0% 40%"
     },
+    "catalog": {
+      "image": "warehouse-2023",
+      "alt": "Pallets in the Luen Fung warehouse, each stack labelled by hand with its date and product",
+      "position": "30% 40%",
+      "caption": "Hand-labelled pallets, 2023"
+    },
     "wordmark": "wordmark",
     "mark": "mark",
     "badge": "badge-50th"
@@ -430,7 +439,7 @@
   "deliveryRoute": {
     "eyebrow": "How an order gets to you",
     "heading": "From Tamuning to your kitchen door.",
-    "lede": "Order at the Tamuning main office, by phone or by email. Our drivers deliver to restaurants and hotels anywhere on the island, at no delivery charge.",
+    "lede": "Order at the Tamuning main office, by phone or by email. Our drivers bring it to restaurants and hotels anywhere on the island.",
     "island": "guam",
     "mapLabel": "Guam · 13°28′N",
     "waypoints": [
@@ -462,7 +471,7 @@
         "id": "deliver",
         "place": "talofofo",
         "label": "Restaurants and hotels",
-        "detail": "Free delivery all over Guam, from Yigo to Umatac."
+        "detail": "Kitchens and hotels from Yigo to Umatac."
       }
     ],
     "offMapNote": "Saipan location · Garapan, CNMI"
@@ -488,15 +497,7 @@
     "eyebrow": "The counter",
     "heading": "Look it up",
     "accent": "before you call.",
-    "lede": "Every line on the Luen Fung product list, by name, brand or item number, with its pack size. Ask the right desk for a case price in one tap.",
-    "photo": {
-      "image": "warehouse-2023",
-      "alt": "Pallets in the Luen Fung warehouse, each stack labelled by hand with its date and product, beside racks of canned goods",
-      "position": "40% 50%",
-      "caption": "On the warehouse floor",
-      "media": "(min-width: 1024px)",
-      "sizes": "(min-width: 1280px) 380px, 31vw"
-    }
+    "lede": "Search the whole Luen Fung product list by name, brand or item number. Ask the right desk for a case price in one tap."
   },
   "doors": {
     "eyebrow": "Pick your door",
@@ -506,7 +507,7 @@
         "id": "kitchens",
         "audience": "Restaurants & hotels",
         "headline": "Free delivery anywhere on Guam.",
-        "body": "Seafood, beef, poultry and pork from the freezer, plus dry goods and foam, paper and plastic, delivered to your kitchen door at no charge.",
+        "body": "Seafood, beef, poultry and pork from the freezer, plus dry goods and foam, paper and plastic, brought to your kitchen door.",
         "to": "catalog?category=Frozen",
         "linkLabel": "Start with frozen",
         "category": "Frozen",
@@ -547,9 +548,15 @@
   },
   "homeSections": [
     "counter",
+    "zones",
     "doors",
     "route",
     "team",
     "brands"
-  ]
+  ],
+  "locationsHeadline": {
+    "headline": "3 locations.",
+    "accent": "Guam & Saipan.",
+    "lede": "Over 140 personnel at the Tamuning main office, the Harmon distribution center and in Saipan."
+  }
 }

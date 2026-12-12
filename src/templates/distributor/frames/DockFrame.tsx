@@ -1,28 +1,31 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Mail, Phone, Search, X } from "lucide-react";
+import { ArrowRight, Mail, MessageCircle, Phone, Printer, Search, X } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import { getPrivateImage } from "../../../lib/privateAssets";
 import { useDistributor } from "../context";
 import { useModalFocus } from "../useModalFocus";
-import { formatCount, toTelHref } from "../utils";
+import { formatCount, hoursGroupsFor, toTelHref, toWhatsAppHref } from "../utils";
 import { BrandWordmark } from "../components/BrandWordmark";
 import { ConceptRibbon } from "../components/ConceptRibbon";
 import { CounterSearch } from "../components/CounterSearch";
 import { HoursTable } from "../components/HoursTable";
+import { DockSearchContext } from "./dockSearch";
 import { AnnouncementBar, SiteFooter, SiteSheets, SkipLink } from "./shared";
 import { useNavItems } from "./useNavItems";
 
 /**
  * `search-dock`: no top bar at any width. A masthead line scrolls away with the page, and a
- * dock holds search, the desks and the quote list at the bottom of every screen: full width
- * in thumb reach on phones, floating at the bottom centre on desktop. Search opens the
- * counter as a sheet from any page; Desks opens the switchboard.
+ * dock holds search, the desks and the quote list at the bottom of every screen, in thumb
+ * reach on phones and as a bar along the fold on desktop. Search opens the counter as a sheet
+ * from any page; Desks opens the switchboard. While a page's own search field is on screen the
+ * dock's search button steps aside, so there is only ever one search bar in view.
  */
 export function DockFrame({ children, isAdminRoute = false }: { children: ReactNode; isAdminRoute?: boolean }) {
   const { site, basePath, catalogMeta, quoteItems, setQuoteSheetOpen, toastMessage } = useDistributor();
   const navItems = useNavItems();
   const location = useLocation();
   const [panel, setPanel] = useState<"search" | "desks" | null>(null);
+  const [inlineSearchVisible, setInlineSearchVisible] = useState(false);
   const mark = getPrivateImage(site.slug, site.imagery.mark);
 
   useEffect(() => {
@@ -43,10 +46,14 @@ export function DockFrame({ children, isAdminRoute = false }: { children: ReactN
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const dockLinks = navItems.filter((item) => /\/(catalog|specials|locations)$/.test(item.to) || item.to.endsWith(`/${site.updatesPage?.path}`));
+  const updatesPath = site.updatesPage?.path;
+  const dockLinks = navItems.filter(
+    (item) => /\/(catalog|specials|locations)$/.test(item.to) || Boolean(updatesPath && item.to.endsWith(`/${updatesPath}`)),
+  );
   const quoteCount = quoteItems.length;
 
   return (
+    <DockSearchContext.Provider value={setInlineSearchVisible}>
     <div className="flex min-h-[100dvh] flex-col">
       <SkipLink />
       <ConceptRibbon businessName={site.businessName} />
@@ -76,7 +83,7 @@ export function DockFrame({ children, isAdminRoute = false }: { children: ReactN
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] z-50 flex justify-center lg:bottom-28"
+          className="pointer-events-none fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] z-50 flex justify-center lg:bottom-24"
         >
           <div className="mono rounded-[3px] bg-ink px-4 py-2.5 text-[13px] text-white shadow-xl ring-1 ring-white/20">{toastMessage}</div>
         </div>
@@ -84,11 +91,11 @@ export function DockFrame({ children, isAdminRoute = false }: { children: ReactN
 
       <SiteFooter
         navItems={navItems}
-        className="on-dark bg-ink pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-14 text-white lg:pb-36"
+        className="on-dark bg-ink pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-14 text-white lg:pb-28"
       />
 
-      <nav aria-label="Dock" className="fixed inset-x-0 bottom-0 z-40 lg:bottom-5 lg:flex lg:justify-center lg:px-6">
-        <div className="on-dark flex items-center gap-2 border-t border-white/10 bg-ink px-3 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] pt-2.5 text-white lg:w-full lg:max-w-[980px] lg:gap-1.5 lg:rounded-[6px] lg:border-t-0 lg:p-2 lg:shadow-[0_22px_48px_-16px_rgba(12,10,32,0.6),0_0_0_1px_rgba(255,255,255,0.06)]">
+      <nav aria-label="Dock" className="on-dark fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink text-white lg:shadow-[0_-12px_32px_-18px_rgba(12,10,32,0.55)]">
+        <div className="mx-auto flex max-w-[1040px] items-center gap-2 px-3 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] pt-2.5 lg:gap-1.5 lg:px-6 lg:py-2">
           <Link
             to={basePath}
             aria-label={`${site.businessName} home`}
@@ -106,12 +113,17 @@ export function DockFrame({ children, isAdminRoute = false }: { children: ReactN
             onClick={() => setPanel("search")}
             aria-haspopup="dialog"
             aria-label={`Search ${formatCount(catalogMeta.total)} catalog lines`}
-            className="pressable flex h-12 min-w-0 flex-1 items-center gap-2 rounded-[4px] border border-white/20 bg-white/[0.07] px-3 text-left text-[14.5px] text-white/85 hover:border-white/45 sm:gap-2.5 sm:px-3.5 sm:text-[15px] lg:max-w-[22rem]"
+            className={`pressable h-12 min-w-0 flex-1 items-center gap-2 rounded-[4px] border border-white/20 bg-white/[0.07] px-3 text-left text-[14.5px] text-white/85 hover:border-white/45 sm:gap-2.5 sm:px-3.5 sm:text-[15px] lg:max-w-[22rem] ${
+              inlineSearchVisible ? "hidden" : "flex"
+            }`}
           >
             <Search className="h-5 w-5 shrink-0 text-white" aria-hidden="true" />
             <span aria-hidden="true" className="min-w-0 flex-1 truncate">
-              Search <span className="mono text-[13px]">{formatCount(catalogMeta.total)}</span>
-              <span className="hidden min-[400px]:inline"> lines</span>
+              Search
+              <span className="hidden min-[375px]:inline">
+                {" "}
+                <span className="mono text-[13px]">{formatCount(catalogMeta.total)}</span> lines
+              </span>
             </span>
             <kbd className="mono hidden rounded-[3px] border border-white/25 px-1.5 text-[12px] text-white/70 lg:inline">/</kbd>
           </button>
@@ -140,18 +152,20 @@ export function DockFrame({ children, isAdminRoute = false }: { children: ReactN
             type="button"
             onClick={() => setPanel("desks")}
             aria-haspopup="dialog"
-            className="pressable flex h-12 shrink-0 items-center gap-2 rounded-[4px] border border-white/25 px-3 text-[15px] font-semibold hover:border-white/60"
+            className={`pressable flex h-12 items-center justify-center gap-2 rounded-[4px] border border-white/25 px-3 text-[15px] font-semibold hover:border-white/60 ${
+              inlineSearchVisible ? "flex-1 lg:flex-none" : "shrink-0"
+            }`}
           >
-            <Phone className="hidden h-[18px] w-[18px] sm:block" aria-hidden="true" />
+            <Phone className={`h-[18px] w-[18px] ${inlineSearchVisible ? "block" : "hidden sm:block"}`} aria-hidden="true" />
             Desks
           </button>
 
           <button
             type="button"
             onClick={() => setQuoteSheetOpen(true)}
-            className={`pressable flex h-12 shrink-0 items-center gap-1.5 rounded-[4px] px-2.5 text-[15px] font-semibold sm:gap-2 sm:px-3 ${
-              quoteCount > 0 ? "bg-accent-ink text-white" : "border border-white/25 hover:border-white/60"
-            }`}
+            className={`pressable flex h-12 items-center justify-center gap-1.5 rounded-[4px] px-2.5 text-[15px] font-semibold sm:gap-2 sm:px-3 ${
+              inlineSearchVisible ? "flex-1 lg:flex-none" : "shrink-0"
+            } ${quoteCount > 0 ? "bg-accent-ink text-white" : "border border-white/25 hover:border-white/60"}`}
           >
             Quote
             <span className={`mono min-w-6 rounded-[2px] px-1 text-center text-[12.5px] leading-6 ${quoteCount > 0 ? "bg-white text-ink" : "bg-white/15"}`}>
@@ -166,18 +180,8 @@ export function DockFrame({ children, isAdminRoute = false }: { children: ReactN
       <Switchboard open={panel === "desks"} onClose={() => setPanel(null)} navItems={navItems} />
       <SiteSheets />
     </div>
+    </DockSearchContext.Provider>
   );
-}
-
-function useEscape(open: boolean, onClose: () => void) {
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
 }
 
 /** The counter from any page: full screen on phones, a panel over the dock on desktop. */
@@ -185,8 +189,7 @@ function SearchSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   const { site, catalogMeta } = useDistributor();
   const headingId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  useModalFocus(open, panelRef);
-  useEscape(open, onClose);
+  useModalFocus(open, panelRef, onClose);
   if (!open) return null;
 
   return (
@@ -194,7 +197,7 @@ function SearchSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
       role="dialog"
       aria-modal="true"
       aria-labelledby={headingId}
-      className="sheet-backdrop fixed inset-0 z-50 flex items-stretch justify-center bg-[rgba(12,10,32,0.6)] lg:items-end lg:pb-28"
+      className="sheet-backdrop fixed inset-0 z-50 flex items-stretch justify-center bg-[rgba(12,10,32,0.6)] lg:items-end lg:pb-24"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -240,10 +243,10 @@ function Switchboard({
   navItems: ReturnType<typeof useNavItems>;
 }) {
   const { site, basePath, desks, hours } = useDistributor();
+  const hoursGroups = hoursGroupsFor(site, hours);
   const headingId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  useModalFocus(open, panelRef);
-  useEscape(open, onClose);
+  useModalFocus(open, panelRef, onClose);
   if (!open) return null;
   const mainDigits = site.primaryPhone.replace(/\D/g, "");
 
@@ -252,7 +255,7 @@ function Switchboard({
       role="dialog"
       aria-modal="true"
       aria-labelledby={headingId}
-      className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[rgba(12,10,32,0.6)] lg:pb-28"
+      className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[rgba(12,10,32,0.6)] lg:pb-24"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -260,7 +263,7 @@ function Switchboard({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="sheet-panel grain relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[10px] bg-paper lg:max-h-[calc(100dvh-9.5rem)] lg:max-w-[820px] lg:rounded-[6px] lg:shadow-2xl"
+        className="sheet-panel grain relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[10px] bg-paper lg:max-h-[calc(100dvh-8rem)] lg:max-w-[820px] lg:rounded-[6px] lg:shadow-2xl"
       >
         <div className="overflow-y-auto px-[var(--gutter)] pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 lg:px-7 lg:pt-6">
           <p className="eyebrow pr-14 text-accent-ink">Who handles what</p>
@@ -278,6 +281,8 @@ function Switchboard({
           <ul className="mt-5 border-t-[1.5px] border-ink">
             {desks.map((desk) => {
               const ownPhone = desk.phone && desk.phone.replace(/\D/g, "") !== mainDigits;
+              const waHref = toWhatsAppHref(desk.whatsapp);
+              const fax = desk.fax?.trim();
               return (
                 <li key={desk.id} className="grid grid-cols-1 gap-x-6 gap-y-2 border-b border-line py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="min-w-0">
@@ -298,6 +303,18 @@ function Switchboard({
                         <span className="mono text-[13px] [overflow-wrap:anywhere]">{desk.email}</span>
                       </a>
                     ) : null}
+                    {waHref ? (
+                      <a href={waHref} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline">
+                        <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="mono text-[13px]">WhatsApp {desk.whatsapp}</span>
+                      </a>
+                    ) : null}
+                    {fax ? (
+                      <p className="mono inline-flex min-h-[44px] items-center gap-2 px-1 text-[13px] text-ink-2">
+                        <Printer className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        Fax {fax}
+                      </p>
+                    ) : null}
                   </div>
                 </li>
               );
@@ -307,16 +324,27 @@ function Switchboard({
           <div className="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-2">
             <div>
               <h3 className="eyebrow text-ink-2">Hours · {site.timezoneLabel}</h3>
-              <div className="mt-2">
-                <HoursTable hours={hours} />
-              </div>
+              {hoursGroups.length > 1 ? (
+                hoursGroups.map((group) => (
+                  <div key={group.id} className="mt-3">
+                    <h4 className="font-mono text-[12px] uppercase tracking-[0.12em] text-ink">{group.label}</h4>
+                    <div className="mt-1.5">
+                      <HoursTable hours={group.rows} />
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="mt-2">
+                  <HoursTable hours={hours} />
+                </div>
+              )}
             </div>
             <nav aria-label="Pages">
               <h3 className="eyebrow text-ink-2">Pages</h3>
               <ul className="mt-2 border-t border-line-strong">
                 {[{ to: basePath, label: "Home" }, ...navItems].map((item) => (
                   <li key={item.to} className="border-b border-line">
-                    <Link to={item.to} className="flex min-h-[48px] items-center justify-between text-[16px] font-semibold text-ink">
+                    <Link to={item.to} onClick={onClose} className="flex min-h-[48px] items-center justify-between text-[16px] font-semibold text-ink">
                       {item.label}
                       <ArrowRight className="h-4 w-4 text-ink-2" aria-hidden="true" />
                     </Link>

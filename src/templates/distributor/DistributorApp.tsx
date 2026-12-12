@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, type CSSProperties } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
-import { frameFor } from "./frames";
+import type { FrameDefinition } from "./frames";
 import { CatalogPage } from "./pages/CatalogPage";
 import { DistributorProvider } from "./state";
 import type { CatalogData, CatalogMeta, DistributorSiteConfig } from "./types";
@@ -27,11 +27,14 @@ function PageFallback() {
 
 export function DistributorApp({
   site,
+  frame,
   basePath,
   catalogMeta,
   loadCatalog,
 }: {
   site: DistributorSiteConfig;
+  /** The site's frame, imported by its entry so its bundle carries only that frame. */
+  frame: FrameDefinition;
   basePath: string;
   catalogMeta: CatalogMeta;
   loadCatalog: () => Promise<CatalogData>;
@@ -79,7 +82,10 @@ export function DistributorApp({
     };
   }, [site.theme.themeColor]);
 
-  const { Layout, Home } = frameFor(site.structure);
+  if (import.meta.env.DEV && frame.structure !== site.structure) {
+    console.warn(`${site.slug}: site.json declares "${site.structure}" but its entry renders the "${frame.structure}" frame`);
+  }
+  const { Layout, Home } = frame;
 
   const t = site.theme;
   const themeVars = {

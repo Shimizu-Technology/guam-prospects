@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router";
 import { getPrivateImage } from "../../../lib/privateAssets";
@@ -8,36 +9,64 @@ import { CounterSearch } from "./CounterSearch";
 import { useSiteImage } from "../useSiteImage";
 import { Photo } from "./Photo";
 import { ScrollRow } from "./ScrollRow";
+import { useInlineSearch } from "../frames/dockSearch";
 
 /**
- * Home sections for the `search-dock` frame. The counter is the first screen: a working
- * search over every line and the zone index, with no hero. The doors split buyers into
- * the part of the catalog that serves them.
+ * Home sections for the `search-dock` frame. The counter opens the page over the warehouse
+ * photo: a working search over every line, with zone filters and quick picks. The zone index
+ * and the doors follow, splitting buyers into the part of the catalog that serves them.
  */
 
 export function CounterBand() {
-  const { site, basePath, catalogMeta, specials } = useDistributor();
+  const { site, catalogMeta } = useDistributor();
+  const searchRef = useRef<HTMLDivElement>(null);
+  useInlineSearch(searchRef);
   const counter = site.counter;
   if (!counter) return null;
-  const special = specials[0];
+  const photo = site.imagery.hero;
 
   return (
-    <section aria-labelledby="counter-heading" className="relative">
-      <div className="wrap grid grid-cols-1 gap-x-10 pb-14 pt-6 sm:pt-10 lg:grid-cols-12 lg:pb-20 lg:pt-10">
-        <div className="min-w-0 lg:col-span-8">
-          <p className="eyebrow flex items-center gap-3 text-accent-ink">
+    <section aria-labelledby="counter-heading" className="on-dark relative isolate overflow-hidden bg-brand-deep text-white">
+      <Photo photo={photo} priority sizes="100vw" className="absolute inset-0 -z-20 block h-full w-full" />
+      <div aria-hidden="true" className="counter-scrim absolute inset-0 -z-10" />
+      <div className="counter-hero wrap flex flex-col justify-end">
+        <div className="max-w-[46rem]">
+          <p className="eyebrow flex items-center gap-3 text-white/85">
             <span aria-hidden="true" className="h-[2px] w-7 bg-accent" />
             {counter.eyebrow} · {formatCount(catalogMeta.total)} lines
           </p>
-          <h1 id="counter-heading" className="display mt-4 text-[clamp(3.3rem,1.2rem+6.2vw,6.5rem)] leading-[0.84] text-ink">
-            <span className="block">{counter.heading}</span> <span className="block text-accent-ink">{counter.accent}</span>
+          <h1 id="counter-heading" className="display mt-4 text-[clamp(3.3rem,1.2rem+6.2vw,6.5rem)] leading-[0.84]">
+            <span className="block">{counter.heading}</span> <span className="block text-accent">{counter.accent}</span>
           </h1>
-          <p className="lede mt-4 max-w-[36rem] text-ink-2">{counter.lede}</p>
-
-          <div className="mt-6">
-            <CounterSearch id="counter-search" limit={5} />
+          <p className="lede mt-4 max-w-[34rem] text-white/85">{counter.lede}</p>
+          <div ref={searchRef} className="mt-6">
+            <CounterSearch id="counter-search" limit={5} tone="photo" />
           </div>
+        </div>
+        {photo.caption ? (
+          <p className="mt-6 hidden self-end font-mono text-[11px] uppercase tracking-[0.14em] text-white/60 lg:block">{photo.caption}</p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
 
+/** The three zones as ruled index rows, each with a tight photo of its own cases, and the posted specials. */
+export function ZoneIndexBand() {
+  const { site, basePath, catalogMeta, specials } = useDistributor();
+  const special = specials[0];
+
+  return (
+    <section aria-labelledby="zones-heading" className="relative">
+      <div className="wrap grid grid-cols-1 gap-x-10 gap-y-6 py-10 sm:py-14 lg:grid-cols-12 lg:py-16">
+        <div className="lg:col-span-4">
+          <p className="eyebrow flex items-center gap-3 text-accent-ink">
+            <span aria-hidden="true" className="h-[2px] w-7 bg-accent" />
+            Or browse a zone
+          </p>
+          <h2 id="zones-heading" className="display display-md mt-3 text-ink">
+            {site.zones.map((z) => z.label).join(", ")}.
+          </h2>
           {special ? (
             <Link
               to={`${basePath}/specials`}
@@ -52,58 +81,43 @@ export function CounterBand() {
               </span>
             </Link>
           ) : null}
-
-          <nav aria-label="Browse by zone" className="mt-8">
-            <h2 className="eyebrow text-ink-2">Or browse a zone</h2>
-            <ul className="mt-3 border-t-[1.5px] border-ink">
-              {site.zones.map((zone) => {
-                const count = catalogMeta.byCategory[zone.category] ?? 0;
-                return (
-                  <li key={zone.category} style={zoneStyle(zone)} className="border-b border-line">
-                    <Link
-                      to={`${basePath}/catalog?category=${encodeURIComponent(zone.category)}`}
-                      className="group grid min-h-[84px] grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 sm:grid-cols-[76px_5.2rem_minmax(0,1fr)_auto]"
-                    >
-                      <span className="relative block h-16 w-16 overflow-hidden rounded-[2px] bg-paper-2 sm:h-[76px] sm:w-[76px]">
-                        {zone.photo ? <Photo photo={zone.photo} sizes="76px" className="absolute inset-0 block h-full w-full" /> : null}
-                        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-[var(--z)]" />
-                      </span>
-                      <span className="stencil hidden text-[2.6rem] leading-none text-[var(--z-ink)] sm:block">{zone.code}</span>
-                      <span className="min-w-0">
-                        <span className="flex items-baseline gap-2.5">
-                          <span className="stencil text-[1.35rem] text-[var(--z-ink)] sm:hidden">{zone.code}</span>
-                          <span className="display text-[1.65rem] text-ink sm:text-[1.9rem]">{zone.label}</span>
-                        </span>
-                        <span className="eyebrow mt-1 block text-[10.5px] text-[var(--z-ink)]">{zone.handling}</span>
-                      </span>
-                      <span className="flex items-center gap-2 text-ink">
-                        <span className="mono text-[14px]">{formatCount(count)}</span>
-                        <ArrowRight
-                          className="h-5 w-5 transition-transform duration-200 ease-[var(--ease-out)] group-hover:translate-x-1"
-                          aria-hidden="true"
-                        />
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
         </div>
 
-        {counter.photo ? (
-          <figure className="relative mt-0 hidden lg:col-span-4 lg:block">
-            <div className="sticky top-6">
-              <div className="relative h-[min(74svh,720px)] overflow-hidden rounded-[2px] bg-paper-2">
-                <Photo photo={counter.photo} priority sizes={counter.photo.sizes ?? "(min-width: 1280px) 380px, 31vw"} className="absolute inset-0 block h-full w-full" />
-                <span aria-hidden="true" className="absolute inset-x-0 top-0 h-2 bg-accent" />
-              </div>
-              {counter.photo.caption ? (
-                <figcaption className="eyebrow mt-3 text-[11px] text-ink-2">{counter.photo.caption}</figcaption>
-              ) : null}
-            </div>
-          </figure>
-        ) : null}
+        <nav aria-label="Browse by zone" className="lg:col-span-8">
+          <ul className="border-t-[1.5px] border-ink">
+            {site.zones.map((zone) => {
+              const count = catalogMeta.byCategory[zone.category] ?? 0;
+              return (
+                <li key={zone.category} style={zoneStyle(zone)} className="border-b border-line">
+                  <Link
+                    to={`${basePath}/catalog?category=${encodeURIComponent(zone.category)}`}
+                    className="group grid min-h-[84px] grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 sm:grid-cols-[76px_5.2rem_minmax(0,1fr)_auto]"
+                  >
+                    <span className="relative block h-16 w-16 overflow-hidden rounded-[2px] bg-paper-2 sm:h-[76px] sm:w-[76px]">
+                      {zone.photo ? <Photo photo={zone.photo} defer sizes="76px" className="absolute inset-0 block h-full w-full" /> : null}
+                      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-[var(--z)]" />
+                    </span>
+                    <span className="stencil hidden text-[2.6rem] leading-none text-[var(--z-ink)] sm:block">{zone.code}</span>
+                    <span className="min-w-0">
+                      <span className="flex items-baseline gap-2.5">
+                        <span className="stencil text-[1.35rem] text-[var(--z-ink)] sm:hidden">{zone.code}</span>
+                        <span className="display text-[1.65rem] text-ink sm:text-[1.9rem]">{zone.label}</span>
+                      </span>
+                      <span className="eyebrow mt-1 block text-[10.5px] text-[var(--z-ink)]">{zone.handling}</span>
+                    </span>
+                    <span className="flex items-center gap-2 text-ink">
+                      <span className="mono text-[14px]">{formatCount(count)}</span>
+                      <ArrowRight
+                        className="h-5 w-5 transition-transform duration-200 ease-[var(--ease-out)] group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </div>
     </section>
   );
@@ -182,7 +196,7 @@ export function TeamBand() {
     <section aria-labelledby="team-heading" className="on-dark bg-brand-deep text-white">
       {photo ? (
         <figure className="relative">
-          <div className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[2.4/1] lg:aspect-[2.9/1]">
+          <div className="relative aspect-[2.9/1] w-full overflow-hidden">
             <Photo photo={photo} defer sizes="100vw" className="absolute inset-0 block h-full w-full" />
           </div>
           {photo.caption ? (

@@ -1,0 +1,26 @@
+import { createContext, useContext, useEffect, type RefObject } from "react";
+
+/**
+ * The dock's search button stands down while a page's own search field is on screen, so the
+ * visitor never sees two search bars at once. Frames without a dock provide nothing, and the
+ * hook does nothing there.
+ */
+export const DockSearchContext = createContext<((visible: boolean) => void) | null>(null);
+
+/** Report whether `ref` (a page's inline search) is on screen and clear of the dock. */
+export function useInlineSearch(ref: RefObject<HTMLElement | null>) {
+  const setVisible = useContext(DockSearchContext);
+  useEffect(() => {
+    const el = ref.current;
+    if (!setVisible || !el || typeof IntersectionObserver === "undefined") return;
+    // The bottom margin is the dock's height: a field parked behind the dock doesn't count.
+    const io = new IntersectionObserver(([entry]) => setVisible(Boolean(entry?.isIntersecting)), {
+      rootMargin: "0px 0px -88px 0px",
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      setVisible(false);
+    };
+  }, [ref, setVisible]);
+}

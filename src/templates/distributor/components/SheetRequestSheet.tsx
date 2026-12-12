@@ -19,15 +19,10 @@ export function SheetRequestSheet() {
   useEffect(() => {
     if (!activeSheet) return;
     setSubmitted(false);
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") closeSheetRequest();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeSheet, closeSheetRequest]);
+  }, [activeSheet]);
 
   const panelRef = useRef<HTMLDivElement>(null);
-  useModalFocus(Boolean(activeSheet), panelRef);
+  useModalFocus(Boolean(activeSheet), panelRef, closeSheetRequest);
 
   if (!activeSheet) return null;
 

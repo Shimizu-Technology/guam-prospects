@@ -1,4 +1,4 @@
-import { useEffect, useRef, useId, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useId, useState, type FormEvent } from "react";
 import { CheckCircle2, Mail, Minus, Plus, Trash2, X } from "lucide-react";
 import { useDistributor } from "../context";
 import { useModalFocus } from "../useModalFocus";
@@ -32,15 +32,11 @@ export function QuoteListSheet() {
   useEffect(() => {
     if (!quoteSheetOpen) return;
     setSubmittedSnapshot(null);
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setQuoteSheetOpen(false);
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [quoteSheetOpen, setQuoteSheetOpen]);
+  }, [quoteSheetOpen]);
 
+  const closeQuoteSheet = useCallback(() => setQuoteSheetOpen(false), [setQuoteSheetOpen]);
   const panelRef = useRef<HTMLDivElement>(null);
-  useModalFocus(quoteSheetOpen, panelRef);
+  useModalFocus(quoteSheetOpen, panelRef, closeQuoteSheet);
 
   if (!quoteSheetOpen) return null;
 

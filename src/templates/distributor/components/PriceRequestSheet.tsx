@@ -36,17 +36,8 @@ export function PriceRequestSheet() {
     setSubmitted(false);
   }, [activePriceItem, defaultDesk?.id, desks]);
 
-  useEffect(() => {
-    if (!activePriceItem) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") closePriceRequest();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activePriceItem, closePriceRequest]);
-
   const panelRef = useRef<HTMLDivElement>(null);
-  useModalFocus(Boolean(activePriceItem), panelRef);
+  useModalFocus(Boolean(activePriceItem), panelRef, closePriceRequest);
 
   if (!activePriceItem) return null;
 

@@ -34,7 +34,15 @@ const FORCE = process.argv.includes("--force");
  * shot read as one set on kraft paper.
  */
 const SOURCES = [
-  { name: "aisle", kind: "photo", src: "2021/12/DSC05174.jpg", widths: [480, 828, 1280, 1620] },
+  // The warehouse aisle: the home page's full-bleed counter photo, with a tall crop down the aisle for phones.
+  { name: "aisle", kind: "photo", src: "2021/12/DSC05174.jpg", widths: [828, 1280, 1620] },
+  {
+    name: "aisle-tall",
+    kind: "photo",
+    src: "2021/12/DSC05174.jpg",
+    extract: { left: 470, top: 0, width: 760, height: 1080 },
+    widths: [480, 760],
+  },
   // Box truck whose side reads "Call for FREE delivery 646-7072".
   { name: "fleet", kind: "photo", src: "2021/12/DSC05279.jpg", widths: [480, 828, 1280, 1620] },
   // The corporate office sign on the blue warehouse wall, cropped to the sign and windows.
@@ -45,14 +53,14 @@ const SOURCES = [
     extract: { left: 470, top: 175, width: 1010, height: 505 },
     widths: [480, 828, 1010],
   },
-  { name: "forklift", kind: "photo", src: "2021/11/DSC05148-1.jpg", widths: [480, 828, 1094] },
-  // 2023, the only high-resolution file: pallets with their own handwritten labels. Cropped to the labelled stacks.
+  // 2023, the only high-resolution file: pallets with their own handwritten labels. A wide crop on
+  // the labelled stacks for the catalog header (desktop only).
   {
     name: "warehouse-2023",
     kind: "photo",
     src: "2023/12/lfe-warehouse-scaled.jpeg",
-    extract: { left: 0, top: 0, width: 1500, height: 1637 },
-    widths: [480, 828, 1200, 1500],
+    extract: { left: 0, top: 120, width: 1500, height: 800 },
+    widths: [480, 960],
   },
   // Stacks of Libby's Vienna sausage cases.
   { name: "cases-vienna", kind: "photo", src: "2021/12/DSC05294.jpg", widths: [480, 828, 1280] },

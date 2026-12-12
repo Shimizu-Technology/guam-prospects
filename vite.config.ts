@@ -118,6 +118,8 @@ interface HeroPreload {
 interface SitePreload {
   js: string[];
   css: string[];
+  /** Web fonts the first screen sets text in (`preloadFonts` in site.json), so text paints without waiting on CSS. */
+  fonts?: string[];
   hero?: HeroPreload;
   heroMobile?: HeroPreload;
 }
@@ -144,9 +146,18 @@ function sitePreloadPlugin(): Plugin {
       const entry: SitePreload = { js: [base + chunk.fileName, ...chunk.imports.map((f) => base + f)], css };
 
       const sitePath = path.resolve(__dirname, "src/sites", slug, "site.json");
-      const hero: { image?: string; mobileImage?: string; media?: string; sizes?: string } | undefined = fs.existsSync(sitePath)
-        ? JSON.parse(fs.readFileSync(sitePath, "utf8"))?.imagery?.hero
-        : undefined;
+      const siteJson = fs.existsSync(sitePath) ? JSON.parse(fs.readFileSync(sitePath, "utf8")) : undefined;
+      const hero: { image?: string; mobileImage?: string; media?: string; sizes?: string } | undefined = siteJson?.imagery?.hero;
+      const fontStems: string[] = Array.isArray(siteJson?.preloadFonts) ? siteJson.preloadFonts : [];
+      const fonts = fontStems
+        .map((stem) =>
+          Object.values(bundle).find(
+            (file) => file.type === "asset" && new RegExp(`(^|/)${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-[\\w-]{6,}\\.woff2$`).test(file.fileName),
+          ),
+        )
+        .filter((file): file is NonNullable<typeof file> => Boolean(file))
+        .map((file) => base + file.fileName);
+      if (fonts.length > 0) entry.fonts = fonts;
       const preloadFor = (name: string | undefined): HeroPreload | undefined => {
         const record = name ? images[slug]?.[name] : undefined;
         if (!name || !record || record.widths.length === 0) return undefined;
@@ -188,6 +199,7 @@ function sitePreloadPlugin(): Plugin {
           `function l(r,u,x){var e=document.createElement("link");e.rel=r;if(u)e.href=u;if(x)for(var k in x)e[k]=x[k];h.appendChild(e)}` +
           `for(var k in s){var b="/"+k;if(p!==b&&p.indexOf(b+"/")!==0)continue;var d=s[k];` +
           `if(p===b)[d.hero,d.heroMobile].forEach(function(x){if(!x)return;var o={as:"image",type:x.type,imageSrcset:x.srcset,imageSizes:x.sizes||"100vw",fetchPriority:"high"};if(x.media)o.media=x.media;l("preload","",o)});` +
+          `(d.fonts||[]).forEach(function(u){l("preload",u,{as:"font",type:"font/woff2",crossOrigin:"anonymous"})});` +
           `d.css.forEach(function(u){l("stylesheet",u)});d.js.forEach(function(u){l("modulepreload",u)})}})();`;
         return [{ tag: "script", children: script, injectTo: "head" }];
       },

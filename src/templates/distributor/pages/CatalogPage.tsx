@@ -8,6 +8,7 @@ import { ScrollRow } from "../components/ScrollRow";
 import { usePhotoAspect } from "../useSiteImage";
 import { zoneStyle } from "../zone";
 import { useDistributor } from "../context";
+import { useInlineSearch } from "../frames/dockSearch";
 import type { ContactDesk } from "../types";
 import { formatCount, formatDisplayDate, matchesCatalogQuery, pluralize, resolveDeskForItem } from "../utils";
 
@@ -156,6 +157,9 @@ export function CatalogPage() {
   const hasSheets = (site.system?.sheets?.length ?? 0) > 0;
   const unitWord = copy ? copy.countLabel.toLowerCase().replace(/s$/, "") : "line";
   const photoAspect = usePhotoAspect(copy?.photo, "1 / 1");
+  const headerPhoto = copy ? undefined : site.imagery.catalog;
+  const searchFieldRef = useRef<HTMLDivElement>(null);
+  useInlineSearch(searchFieldRef);
 
   return (
     <div className="pb-[var(--space)]">
@@ -183,21 +187,30 @@ export function CatalogPage() {
         </header>
       ) : (
         <header className="border-b-[1.5px] border-ink">
-          <div className="wrap pb-6 pt-8 md:pb-8 md:pt-14">
-            <p className="eyebrow text-accent-ink">Product catalog</p>
-            <div className="mt-3 flex items-end justify-between gap-6 md:mt-4">
-              <h1 className="display display-xl text-ink">The catalog</h1>
-              <div className="shrink-0 pb-1 text-right">
-                <p className="display text-[2.4rem] leading-none text-brand md:text-[3.6rem]">{formatCount(catalogMeta.total)}</p>
-                <p className="eyebrow mt-1.5 text-[10.5px] text-ink-2 md:text-[12px]">
-                  Lines<span className="hidden md:inline"> · listed {formatDisplayDate(importedAt)}</span>
-                </p>
+          <div className={`wrap pb-6 pt-8 md:pb-8 md:pt-14 ${headerPhoto ? "lg:grid lg:grid-cols-12 lg:items-end lg:gap-10" : ""}`}>
+            <div className={headerPhoto ? "lg:col-span-7" : undefined}>
+              <p className="eyebrow text-accent-ink">Product catalog</p>
+              <div className="mt-3 flex items-end justify-between gap-6 md:mt-4">
+                <h1 className="display display-xl text-ink">The catalog</h1>
+                <div className="shrink-0 pb-1 text-right">
+                  <p className="display text-[2.4rem] leading-none text-brand md:text-[3.6rem]">{formatCount(catalogMeta.total)}</p>
+                  <p className="eyebrow mt-1.5 text-[10.5px] text-ink-2 md:text-[12px]">
+                    Lines<span className="hidden md:inline"> · listed {formatDisplayDate(importedAt)}</span>
+                  </p>
+                </div>
               </div>
+              <p className="mt-4 hidden max-w-xl text-[15.5px] leading-relaxed text-ink-2 md:block">
+                Search by description, brand or item number. Ask for a case price on any line, or build a quote list and send
+                it in one request.
+              </p>
             </div>
-            <p className="mt-4 hidden max-w-xl text-[15.5px] leading-relaxed text-ink-2 md:block">
-              Search by description, brand or item number. Ask for a case price on any line, or build a quote list and send
-              it in one request.
-            </p>
+            {headerPhoto ? (
+              <figure className="relative m-0 hidden h-[188px] overflow-hidden rounded-[2px] shadow-[0_24px_50px_-30px_color-mix(in_srgb,var(--d-brand-deep)_60%,transparent)] lg:col-span-5 lg:block">
+                {/* Deferred: hidden below lg, so phones never fetch it. */}
+                <Photo photo={headerPhoto} defer sizes="480px" className="absolute inset-0 block h-full w-full" />
+                <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-accent" />
+              </figure>
+            ) : null}
           </div>
         </header>
       )}
@@ -238,7 +251,7 @@ export function CatalogPage() {
 
         {/* Controls */}
         <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-8">
+          <div ref={searchFieldRef} className="relative md:col-span-8">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2" aria-hidden="true" />
             <label htmlFor="catalog-search" className="sr-only">
               Search product description, brand, or item number

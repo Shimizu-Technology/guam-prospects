@@ -13,7 +13,6 @@ import { useDistributor } from "../context";
 import { formatCount, formatDisplayDate, pluralize } from "../utils";
 import { DesksBand, LanesBand, LookupBand, PhotoHero, StoryBand, VisitBand } from "../components/HomeSections";
 import { SheetBoard } from "../components/SheetBoard";
-import { BrandStrip, CounterBand, DoorsBand, TeamBand } from "../components/DockSections";
 import type { HomeSectionId } from "../types";
 
 function HeroSearch() {
@@ -73,16 +72,8 @@ function SectionedHome({ sections }: { sections: HomeSectionId[] }) {
             return <DesksBand key={id} />;
           case "visit":
             return <VisitBand key={id} />;
-          case "counter":
-            return <CounterBand key={id} />;
-          case "doors":
-            return <DoorsBand key={id} />;
           case "route":
             return site.deliveryRoute ? <DeliveryRoute key={id} config={site.deliveryRoute} /> : null;
-          case "team":
-            return <TeamBand key={id} />;
-          case "brands":
-            return <BrandStrip key={id} />;
           default:
             return null;
         }
