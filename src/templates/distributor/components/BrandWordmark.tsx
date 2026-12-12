@@ -13,7 +13,23 @@ export function BrandWordmark({
   onDark?: boolean;
 }) {
   const wordmark = onDark ? null : getPrivateImage(site.slug, site.imagery.wordmark);
+  const darkLockup = onDark ? getPrivateImage(site.slug, site.imagery.wordmarkOnDark) : null;
   const mark = getPrivateImage(site.slug, site.imagery.mark);
+
+  if (darkLockup) {
+    const height = 30;
+    return (
+      <img
+        src={darkLockup.src}
+        srcSet={darkLockup.srcSets[0]?.srcSet}
+        sizes="(min-width: 640px) 114px, 99px"
+        alt={site.businessName}
+        width={Math.round((darkLockup.width / darkLockup.height) * height)}
+        height={height}
+        className="block h-[26px] w-auto sm:h-[30px]"
+      />
+    );
+  }
 
   if (wordmark) {
     const height = 30;

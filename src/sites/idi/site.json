@@ -1,0 +1,610 @@
+{
+  "slug": "idi",
+  "businessName": "International Distributors",
+  "shortName": "IDI",
+  "monogram": "ID",
+  "foundedYear": 1980,
+  "tagline": "Your local food wholesaler",
+  "heroHeadline": "Fresh food for five islands,",
+  "heroHeadlineAccent": "since 1980.",
+  "heroSubheadline": "Your local food wholesaler, serving Guam and Micronesia with produce by sea and air-flown, plus cheese, frozen, specialty, bakery and snack lines.",
+  "heroActions": {
+    "primaryLabel": "Open the catalog",
+    "primaryTo": "catalog",
+    "secondaryLabel": "Call sales 649-1530",
+    "secondaryHref": "tel:+16716491530"
+  },
+  "copy": {
+    "heroEyebrow": "International Distributors, Inc. · Barrigada, Guam",
+    "wordmarkSub": "International Distributors · Since 1980",
+    "lookupLede": "The Breads & Pastries list from IDI's own site: Le Chef Bakery, Wonder, Nature's Own, Svenhard's and Tastykake, by brand and pack. Ask for a price on any line, or collect several into one request.",
+    "deliveryBand": {
+      "headline": "Sea and",
+      "accent": "air-flown.",
+      "body": "Fresh produce comes in by sea and by air."
+    },
+    "peopleBand": {
+      "headline": "Locally",
+      "accent": "owned.",
+      "body": "Serving Guam and Micronesia since 1980."
+    },
+    "historyHeading": "Serving Guam and Micronesia since 1980.",
+    "placeholders": {
+      "catalogSearch": "Croissant, bagel, Tastykake…",
+      "lookup": "Try croissant or muffin batter",
+      "adminPicker": "Croissant, bagel, brand",
+      "specialTitle": "Closed Friday, January 1",
+      "phone": "(671) 555-0100",
+      "contact": "(671) 555-0100 or buyer@…",
+      "businessName": "e.g., Hagåtña Bakery & Café",
+      "address": "Street address, village or island",
+      "whatsapp": "+1 671-…"
+    },
+    "lookupHeading": "Breads and pastries, by brand and pack.",
+    "desksHeading": "Sales for orders. Accounting for payments.",
+    "visitHeading": "Office at 7. Pick-up at 9.",
+    "officeHeading": "Office and pick-up"
+  },
+  "regionServed": "Guam, Rota, Tinian, Saipan and Majuro",
+  "shortRegion": "Five islands",
+  "facts": {
+    "staffSummary": "A fleet of IDI box trucks out of 151 Boman Street, Barrigada",
+    "catalogSummary": "Seven price sheets, updated as prices change",
+    "locationsSummary": "One warehouse and office in Barrigada",
+    "deliveryNote": "Serving Guam and Micronesia since 1980",
+    "walkInNote": "Office and pick-up at 151 Boman Street, Barrigada",
+    "sourcingNote": "Fresh produce by sea and air-flown, with separate price sheets for each.",
+    "foundingNote": "International Distributors, Inc. has served Guam and Micronesia since 1980."
+  },
+  "primaryPhone": "(671) 649-1530",
+  "primaryPhoneHref": "tel:+16716491530",
+  "primaryEmail": "sales@idiguam.com",
+  "primaryAddress": "151 Boman Street, Barrigada, GU 96913-1426",
+  "timezoneLabel": "Guam time · ChST",
+  "hours": [
+    {
+      "days": "Monday – Friday",
+      "hours": "7:00 AM – 3:00 PM"
+    },
+    {
+      "days": "Saturday",
+      "hours": "7:00 AM – 12:00 PM"
+    }
+  ],
+  "hoursGroups": [
+    {
+      "id": "office",
+      "label": "Office",
+      "rows": [
+        {
+          "days": "Monday – Friday",
+          "hours": "7:00 AM – 3:00 PM"
+        },
+        {
+          "days": "Saturday",
+          "hours": "7:00 AM – 12:00 PM"
+        }
+      ]
+    },
+    {
+      "id": "pickup",
+      "label": "Pick-up",
+      "rows": [
+        {
+          "days": "Monday – Friday",
+          "hours": "9:00 AM – 2:30 PM"
+        },
+        {
+          "days": "Saturday",
+          "hours": "9:00 – 11:30 AM"
+        }
+      ]
+    }
+  ],
+  "services": [],
+  "stats": [],
+  "brandWall": [],
+  "quickLooks": [
+    {
+      "id": "croissants",
+      "label": "Croissants",
+      "query": "",
+      "category": "Croissants",
+      "deskId": "sales"
+    },
+    {
+      "id": "bagels",
+      "label": "Bagels",
+      "query": "",
+      "category": "Bagels",
+      "deskId": "sales"
+    },
+    {
+      "id": "batter",
+      "label": "Muffin batter",
+      "query": "batter",
+      "category": "Muffins",
+      "deskId": "sales"
+    },
+    {
+      "id": "bread",
+      "label": "Loaves & buns",
+      "query": "",
+      "category": "Bread",
+      "deskId": "sales"
+    },
+    {
+      "id": "snacks",
+      "label": "Snack packs",
+      "query": "",
+      "category": "Snack Packs",
+      "deskId": "sales"
+    }
+  ],
+  "desks": [
+    {
+      "id": "sales",
+      "name": "Sales",
+      "shortLabel": "Sales",
+      "handles": "Orders, prices, this week's sheets, and new customers.",
+      "categories": [
+        "Bagels",
+        "Bread",
+        "Croissants",
+        "Dessert",
+        "Muffins",
+        "Pastries",
+        "Snack Packs"
+      ],
+      "email": "sales@idiguam.com",
+      "phone": "(671) 649-1530",
+      "fax": "(671) 649-1540",
+      "whatsapp": "",
+      "location": "151 Boman Street, Barrigada",
+      "hours": "Mon–Fri 7:00 AM – 3:00 PM · Sat 7:00 AM – 12:00 PM"
+    },
+    {
+      "id": "accounting",
+      "name": "Accounting",
+      "shortLabel": "Accounting",
+      "handles": "Balances, invoices and payments.",
+      "categories": [
+        "Accounting"
+      ],
+      "email": "ar@idiguam.com",
+      "phone": "(671) 649-1535",
+      "fax": "(671) 649-1612",
+      "whatsapp": "",
+      "location": "151 Boman Street, Barrigada",
+      "hours": "Mon–Fri 7:00 AM – 3:00 PM · Sat 7:00 AM – 12:00 PM",
+      "contactNote": "Accounts receivable: Monica",
+      "demoLink": {
+        "label": "Pay online",
+        "note": "On the live site this opens IDI's Clover payment portal. Card payments carry a 3% surcharge."
+      }
+    },
+    {
+      "id": "general",
+      "name": "General",
+      "shortLabel": "General",
+      "handles": "Anything that isn't an order or a payment.",
+      "categories": [
+        "General"
+      ],
+      "email": "info@idiguam.com",
+      "phone": "",
+      "whatsapp": "",
+      "location": "",
+      "hours": ""
+    },
+    {
+      "id": "new-customers",
+      "name": "New customers",
+      "shortLabel": "New customers",
+      "handles": "Sign up as a new customer. The sales desk follows up.",
+      "categories": [
+        "New customers"
+      ],
+      "email": "",
+      "phone": "",
+      "whatsapp": "",
+      "location": "",
+      "hours": "",
+      "pageLink": {
+        "label": "Sign-up form",
+        "path": "account"
+      }
+    }
+  ],
+  "locations": [
+    {
+      "id": "boman",
+      "name": "Warehouse and office",
+      "role": "Office, sales, accounting and pick-up",
+      "island": "Guam",
+      "address": "151 Boman Street, Barrigada, GU 96913-1426",
+      "mapQuery": "151 Boman Street, Barrigada, Guam 96913",
+      "phone": "(671) 649-1530",
+      "email": "sales@idiguam.com",
+      "notes": "Office and pick-up keep separate hours; both are listed below."
+    }
+  ],
+  "accountCategories": [
+    "Fruits & Vegetables",
+    "Meat & Seafood",
+    "Eggs",
+    "Bread & Pastries",
+    "Cheese",
+    "Specialty"
+  ],
+  "account": {
+    "heading": "New customer sign-up",
+    "lede": "The same short form IDI asks new customers to fill in: who you are, how to reach you, and what you're interested in. The sales desk takes it from there.",
+    "businessTypes": null,
+    "askAddress": false,
+    "categoriesLabel": "I'm interested in",
+    "deskId": "sales",
+    "businessLabel": "Company",
+    "nextSteps": [
+      "Your sign-up goes to the sales desk (sales@idiguam.com).",
+      "The lines you tick arrive tagged on it, so sales sees what you're interested in."
+    ]
+  },
+  "milestones": [],
+  "zones": [
+    {
+      "category": "Bagels",
+      "label": "Bagels",
+      "code": "",
+      "handling": "Breads & Pastries",
+      "color": "#34455B",
+      "ink": "#34455B",
+      "tint": "#E2E7ED"
+    },
+    {
+      "category": "Bread",
+      "label": "Bread",
+      "code": "",
+      "handling": "Breads & Pastries",
+      "color": "#34455B",
+      "ink": "#34455B",
+      "tint": "#E2E7ED"
+    },
+    {
+      "category": "Croissants",
+      "label": "Croissants",
+      "code": "",
+      "handling": "Breads & Pastries",
+      "color": "#34455B",
+      "ink": "#34455B",
+      "tint": "#E2E7ED"
+    },
+    {
+      "category": "Dessert",
+      "label": "Dessert",
+      "code": "",
+      "handling": "Breads & Pastries",
+      "color": "#34455B",
+      "ink": "#34455B",
+      "tint": "#E2E7ED"
+    },
+    {
+      "category": "Muffins",
+      "label": "Muffins",
+      "code": "",
+      "handling": "Breads & Pastries",
+      "color": "#34455B",
+      "ink": "#34455B",
+      "tint": "#E2E7ED"
+    },
+    {
+      "category": "Pastries",
+      "label": "Pastries",
+      "code": "",
+      "handling": "Breads & Pastries",
+      "color": "#34455B",
+      "ink": "#34455B",
+      "tint": "#E2E7ED"
+    },
+    {
+      "category": "Snack Packs",
+      "label": "Snack Packs",
+      "code": "",
+      "handling": "Breads & Pastries",
+      "color": "#34455B",
+      "ink": "#34455B",
+      "tint": "#E2E7ED"
+    }
+  ],
+  "imagery": {
+    "hero": {
+      "image": "hero-desktop",
+      "alt": "Four white IDI box trucks parked at the 151 Boman Street warehouse in Barrigada, a Matson container at the dock behind them. The lead truck's side shows a produce collage, the IDI logo and a Guam flag marked Locally Owned.",
+      "position": "56% 70%",
+      "mobileImage": "hero-phone",
+      "mobilePosition": "50% 40%",
+      "caption": "151 Boman Street, Barrigada"
+    },
+    "story": {
+      "image": "locally-owned",
+      "alt": "The edge of an IDI truck panel: a Guam flag sticker marked Locally Owned above peppers and greens, and USDOT 2349307.",
+      "position": "50% 50%",
+      "caption": "From the side of an IDI truck"
+    },
+    "office": {
+      "image": "cab",
+      "alt": "The cab of an IDI Isuzu truck, its door marked with the IDI logo and GU000027.",
+      "position": "50% 55%"
+    },
+    "wordmarkOnDark": "lockup",
+    "mark": "mark"
+  },
+  "signatureMoment": {
+    "type": "sheetBoard",
+    "eyebrow": "Price sheets",
+    "heading": "Seven sheets, and the day each one last changed.",
+    "lede": "IDI keeps its price sheets current. Produce and air-flown went out Thursday. Tap a sheet to ask the sales desk for this week's copy.",
+    "asOf": "2026-12-12",
+    "stampSince": "2026-12-07",
+    "stampLabel": "This week"
+  },
+  "system": {
+    "sheetDeskId": "sales",
+    "sheets": [
+      {
+        "code": "PRD",
+        "name": "Produce",
+        "lane": "sea",
+        "updated": "2026-12-10",
+        "color": "#3F6B3A",
+        "onColor": "#FFFFFF"
+      },
+      {
+        "code": "AIR",
+        "name": "Air-flown produce",
+        "lane": "air",
+        "updated": "2026-12-10",
+        "color": "#E2B23A",
+        "onColor": "#1A232E"
+      },
+      {
+        "code": "CHS",
+        "name": "Cheese",
+        "updated": "2026-11-28",
+        "color": "#34455B",
+        "onColor": "#FFFFFF"
+      },
+      {
+        "code": "FRZ",
+        "name": "Freeze",
+        "updated": "2026-11-20",
+        "color": "#1A232E",
+        "onColor": "#FFFFFF"
+      },
+      {
+        "code": "SPC",
+        "name": "Specialty",
+        "updated": "2026-11-20",
+        "color": "#34455B",
+        "onColor": "#FFFFFF"
+      },
+      {
+        "code": "LCB",
+        "name": "Le Chef bakery",
+        "updated": "2026-11-20",
+        "color": "#1A232E",
+        "onColor": "#FFFFFF"
+      },
+      {
+        "code": "SNK",
+        "name": "Snack",
+        "updated": "2026-08-03",
+        "color": "#34455B",
+        "onColor": "#FFFFFF"
+      }
+    ],
+    "lanesEyebrow": "Two lanes",
+    "lanesHeading": "Sea and air-flown.",
+    "lanes": [
+      {
+        "id": "sea",
+        "code": "SEA",
+        "label": "Sea",
+        "heading": "By sea",
+        "body": "Fresh produce that comes in by sea. It has its own weekly sheet.",
+        "color": "#34455B",
+        "photo": {
+          "image": "sea-lane",
+          "alt": "A Matson refrigerated container backed up to the IDI loading dock.",
+          "position": "0% 45%"
+        }
+      },
+      {
+        "id": "air",
+        "code": "AIR",
+        "label": "Air",
+        "heading": "By air",
+        "body": "Air-flown produce has a sheet of its own, separate from the sea list.",
+        "color": "#E2B23A"
+      }
+    ],
+    "islandsSentence": "Currently servicing customers in Guam, Rota, Tinian, Saipan, and Majuro.",
+    "islands": [
+      {
+        "code": "GUM",
+        "name": "Guam"
+      },
+      {
+        "code": "ROP",
+        "name": "Rota"
+      },
+      {
+        "code": "TIQ",
+        "name": "Tinian"
+      },
+      {
+        "code": "SPN",
+        "name": "Saipan"
+      },
+      {
+        "code": "MAJ",
+        "name": "Majuro"
+      }
+    ]
+  },
+  "homeSections": [
+    "hero",
+    "signature",
+    "story",
+    "lanes",
+    "lookup",
+    "desks",
+    "visit"
+  ],
+  "story": {
+    "eyebrow": "Since 1980",
+    "heading": "Your local food wholesaler.",
+    "body": [
+      "International Distributors has served Guam and Micronesia since 1980. Its trucks say it in one line, under the Guam flag: Locally Owned.",
+      "The office, the warehouse and the pick-up counter are at 151 Boman Street in Barrigada. IDI currently services customers in Guam, Rota, Tinian, Saipan and Majuro."
+    ],
+    "facts": [
+      {
+        "label": "Since",
+        "value": "1980"
+      },
+      {
+        "label": "Ownership",
+        "value": "Locally owned"
+      },
+      {
+        "label": "Address",
+        "value": "151 Boman Street, Barrigada"
+      },
+      {
+        "label": "Islands",
+        "value": "GUM · ROP · TIQ · SPN · MAJ"
+      },
+      {
+        "label": "Fleet",
+        "value": "USDOT 2349307"
+      }
+    ]
+  },
+  "updatesPage": {
+    "navLabel": "Updates",
+    "path": "updates",
+    "eyebrow": "Updates",
+    "heading": "Closures, half days and pre-orders.",
+    "lede": "The dated notices IDI posts on its home page, in one list. Staff can add one from a phone in the admin preview.",
+    "placeholder": "Closed Friday, January 1",
+    "updates": [
+      {
+        "id": "sweet-swiss-2026",
+        "date": "",
+        "title": "Sweet Swiss 2026 Christmas Decor",
+        "status": "preorder",
+        "note": "Seasonal pre-order catalog. Ask the sales desk for a copy."
+      },
+      {
+        "id": "aui-2027",
+        "date": "",
+        "title": "AUI 2027 Valentine's Decor",
+        "status": "preorder",
+        "note": "Seasonal pre-order catalog. Ask the sales desk for a copy."
+      },
+      {
+        "id": "h-1231",
+        "date": "2026-12-31",
+        "title": "New Year's Eve",
+        "status": "half"
+      },
+      {
+        "id": "h-1225",
+        "date": "2026-12-25",
+        "title": "Christmas Day",
+        "status": "closed"
+      },
+      {
+        "id": "h-1224",
+        "date": "2026-12-24",
+        "title": "Christmas Eve",
+        "status": "half"
+      },
+      {
+        "id": "h-1208",
+        "date": "2026-12-08",
+        "title": "Feast of Santa Marian Kamalen",
+        "status": "closed"
+      },
+      {
+        "id": "h-1127",
+        "date": "2026-11-27",
+        "title": "Black Friday",
+        "status": "open"
+      },
+      {
+        "id": "h-1126",
+        "date": "2026-11-26",
+        "title": "Thanksgiving",
+        "status": "closed"
+      },
+      {
+        "id": "h-1111",
+        "date": "2026-11-11",
+        "title": "Veterans' Day",
+        "status": "open"
+      },
+      {
+        "id": "h-1102",
+        "date": "2026-11-02",
+        "title": "All Souls' Day",
+        "status": "open"
+      }
+    ]
+  },
+  "catalogCopy": {
+    "eyebrow": "Catalog",
+    "heading": "Seven sheets. One list to search.",
+    "lede": "The weekly price sheets first, then the Breads & Pastries lines IDI lists by brand and pack. Ask for a price on any line, or collect several into one request.",
+    "unit": "CS",
+    "countLabel": "Items",
+    "rowStyle": "pickList",
+    "sheetsHeading": "This week's sheets",
+    "listHeading": "Breads & Pastries",
+    "pageSize": 50,
+    "photo": {
+      "image": "hero-phone",
+      "alt": "The produce collage on the side of an IDI truck: watermelon, pineapple, grapes, peppers, ginger and greens under the IDI logo and a Guam flag marked Locally Owned.",
+      "position": "50% 45%"
+    }
+  },
+  "chrome": {
+    "header": "dark"
+  },
+  "deskLayout": "table",
+  "locationsHeadline": {
+    "headline": "One warehouse.",
+    "accent": "Five islands.",
+    "lede": "Office, sales, accounting and pick-up all work out of 151 Boman Street in Barrigada.",
+    "photoHeading": "Hiring: delivery driver",
+    "photoNote": "IDI's careers page lists an opening for a delivery driver with a \"B\" Chauffeur's License."
+  },
+  "theme": {
+    "paper": "#F2F1EC",
+    "paper2": "#D6DCE3",
+    "ice": "#FAFAF7",
+    "ink": "#1A232E",
+    "inkMuted": "#48525F",
+    "brand": "#34455B",
+    "brandDeep": "#1A232E",
+    "accent": "#D6402A",
+    "accentInk": "#A52D1A",
+    "signal": "#E2B23A",
+    "kraft": "#3F6B3A",
+    "kraftInk": "#3F6B3A",
+    "line": "rgba(26, 35, 46, 0.16)",
+    "lineStrong": "rgba(26, 35, 46, 0.85)",
+    "themeColor": "#1A232E"
+  }
+}

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { CheckCircle2, Mail, Minus, Phone, Plus, ShoppingBag, X } from "lucide-react";
 import { useDistributor } from "../context";
-import { formatPackSummary, resolveDeskForItem, toMailtoHref, toTelHref } from "../utils";
+import { formatPackSummary, itemRef, resolveDeskForItem, toMailtoHref, toTelHref } from "../utils";
 import { LabelRow } from "./CaseLabel";
 
 export function PriceRequestSheet() {
@@ -47,6 +47,8 @@ export function PriceRequestSheet() {
   if (!activePriceItem) return null;
 
   const selectedDesk = desks.find((d) => d.id === deskId) ?? defaultDesk ?? desks[0];
+  const unit = activePriceItem.uom || site.catalogCopy?.unit || "CS";
+  const numbered = Boolean(activePriceItem.itemNumber.trim());
 
   function handleAddToQuoteList() {
     if (!activePriceItem) return;
@@ -62,12 +64,14 @@ export function PriceRequestSheet() {
   const mailDraftHref = selectedDesk?.email
     ? toMailtoHref(
         selectedDesk.email,
-        `Case Price Request: #${activePriceItem.itemNumber} ${activePriceItem.description}`,
+        numbered
+          ? `Case Price Request: #${activePriceItem.itemNumber} ${activePriceItem.description}`
+          : `Price Request: ${itemRef(activePriceItem)}`,
         [
-          `Item: #${activePriceItem.itemNumber} — ${activePriceItem.description}`,
+          numbered ? `Item: #${activePriceItem.itemNumber} — ${activePriceItem.description}` : `Item: ${activePriceItem.description}`,
           activePriceItem.brand ? `Brand: ${activePriceItem.brand}` : null,
           `Pack: ${formatPackSummary(activePriceItem.packSize, activePriceItem.uom)}`,
-          `Quantity: ${quantity} ${activePriceItem.uom || "CS"}`,
+          `Quantity: ${quantity} ${unit}`,
           businessName ? `Business: ${businessName}` : null,
           contactInfo ? `Contact: ${contactInfo}` : null,
           notes ? `Notes: ${notes}` : null,
@@ -96,7 +100,7 @@ export function PriceRequestSheet() {
           <div className="min-w-0">
             <p className="eyebrow text-accent-ink">Ask for a price</p>
             <h2 id={headingId} className="display mt-1.5 text-[1.65rem] leading-[0.95] text-ink [overflow-wrap:anywhere]">
-              {activePriceItem.description}
+              {numbered ? activePriceItem.description : itemRef(activePriceItem)}
             </h2>
           </div>
           <button
@@ -126,9 +130,9 @@ export function PriceRequestSheet() {
               <p className="mt-2 text-[14.5px] text-ink-2">
                 In production, this sends{" "}
                 <span className="tabular-nums font-semibold text-ink">
-                  {quantity} {activePriceItem.uom || "CS"}
+                  {quantity} {unit}
                 </span>{" "}
-                of #{activePriceItem.itemNumber} straight to{" "}
+                of {itemRef(activePriceItem)} straight to{" "}
                 <strong className="text-ink">{selectedDesk?.name ?? site.businessName}</strong>
                 {selectedDesk?.email ? ` (${selectedDesk.email})` : ""}.
               </p>
@@ -173,7 +177,7 @@ export function PriceRequestSheet() {
                     htmlFor="price-qty"
                     className="field-label"
                   >
-                    Quantity ({activePriceItem.uom || "CS"})
+                    Quantity ({unit})
                   </label>
                   <div className="mt-1.5 flex items-center gap-2">
                     <button
@@ -288,7 +292,7 @@ export function PriceRequestSheet() {
                   type="submit"
                   className="btn btn-accent w-full"
                 >
-                  Request case price (Demo)
+                  {numbered ? "Request case price (Demo)" : "Request a price (demo)"}
                 </button>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button

@@ -510,6 +510,173 @@
   opacity: 0.42;
 }
 
+/* Photos with a separate phone crop (see Photo): focal point and placeholder per breakpoint. */
+.photo-art {
+  object-position: var(--pos);
+  background-image: var(--ph);
+  background-size: cover;
+  background-position: var(--pos);
+}
+
+@media (max-width: 699px) {
+  .photo-art {
+    object-position: var(--pos-m);
+    background-image: var(--ph-m);
+    background-position: var(--pos-m);
+  }
+}
+
+/*
+ * Speed stripes: a run of thin slanted bars, like the left side of a logo mark that
+ * leans. Drawn in currentColor, so a parent sets the color.
+ */
+.speed-stripes {
+  display: inline-block;
+  flex-shrink: 0;
+  background-image: repeating-linear-gradient(
+    106deg,
+    transparent 0 2.4px,
+    currentColor 2.4px 4.2px,
+    transparent 4.2px 5.6px
+  );
+}
+
+/* Active nav marker on dark headers: a short run of stripes under the link. */
+.nav-stripe::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  bottom: 5px;
+  width: 30px;
+  height: 5px;
+  color: var(--d-signal);
+  background-image: repeating-linear-gradient(106deg, transparent 0 2px, currentColor 2px 3.6px, transparent 3.6px 5px);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms var(--ease-out);
+}
+
+.nav-stripe[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* A section divider: the stripes fading out across the row. */
+.stripe-rule {
+  height: 10px;
+  color: currentColor;
+  background-image: repeating-linear-gradient(106deg, transparent 0 3px, currentColor 3px 5px, transparent 5px 8px);
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 22%, transparent 70%);
+  mask-image: linear-gradient(90deg, #000 0, #000 22%, transparent 70%);
+}
+
+/* Loading state: the stripes slide, like a mark in motion. */
+@keyframes stripes-slide {
+  to {
+    background-position: 32px 0;
+  }
+}
+
+.stripe-loading {
+  background-image: repeating-linear-gradient(106deg, transparent 0 4px, currentColor 4px 7px, transparent 7px 10px);
+  background-size: 32px 100%;
+  animation: stripes-slide 900ms linear infinite;
+}
+
+/*
+ * Sheet board (signature): each date character flips in like a split-flap board, row by
+ * row, only after the board scrolls into view. Without JS or with reduced motion it is a
+ * complete, still timetable: nothing is hidden unless the board was armed.
+ */
+.flap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 0.92em;
+  height: 1.42em;
+  margin-right: 1px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #2a3646 0 50%, #223040 50% 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 0 rgba(0, 0, 0, 0.5);
+}
+
+.flap::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.flap-gap {
+  display: inline-block;
+  width: 0.38em;
+}
+
+.flap-char {
+  display: inline-block;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+}
+
+@keyframes flap-in {
+  from {
+    opacity: 0;
+    transform: perspective(160px) rotateX(-92deg);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: perspective(160px) rotateX(0deg);
+  }
+}
+
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(1.35);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+.sheet-stamp {
+  transform: rotate(-4deg);
+}
+
+.sheet-board[data-phase="armed"] .flap-char,
+.sheet-board[data-phase="armed"] .sheet-stamp {
+  opacity: 0;
+}
+
+.sheet-board[data-phase="play"] .flap-char {
+  animation: flap-in 220ms var(--ease-out) both;
+  animation-delay: calc(var(--row, 0) * 72ms + var(--i, 0) * 13ms);
+}
+
+.sheet-board[data-phase="play"] .sheet-stamp {
+  animation: stamp-in 190ms var(--ease-out) both;
+  animation-delay: 680ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-board .flap-char,
+  .sheet-board .sheet-stamp {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .stripe-loading {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pressable,
   .btn,

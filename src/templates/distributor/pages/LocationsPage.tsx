@@ -2,11 +2,16 @@ import { ArrowUpRight, Mail, Phone } from "lucide-react";
 import { HoursTable } from "../components/HoursTable";
 import { Photo } from "../components/Photo";
 import { useDistributor } from "../context";
-import { toGoogleMapsUrl, toMailtoHref, toTelHref } from "../utils";
+import { hoursGroupsFor, toGoogleMapsUrl, toMailtoHref, toTelHref } from "../utils";
+
+const LOCATION_COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3" };
 
 export function LocationsPage() {
   const { site, hours } = useDistributor();
   const photo = site.imagery.office ?? site.imagery.delivery;
+  const custom = site.locationsHeadline;
+  const groups = hoursGroupsFor(site, hours);
+  const single = site.locations.length === 1;
 
   return (
     <div className="pb-[var(--space)]">
@@ -29,12 +34,23 @@ export function LocationsPage() {
         <div className="wrap relative pb-10 pt-4 lg:flex lg:min-h-[460px] lg:flex-col lg:justify-center lg:py-14">
           <div className="lg:max-w-[40%]">
             <p className="eyebrow text-white/85">Locations and hours</p>
-            <h1 className="display display-xl mt-4 lg:text-[4.6rem]">
-              {site.locations.length} locations. <span className="text-accent">{site.shortRegion ?? site.regionServed}.</span>
-            </h1>
-            <p className="lede mt-5 max-w-md text-white/85">
-              {site.facts.staffSummary}. {site.facts.deliveryNote}.
-            </p>
+            {custom ? (
+              <>
+                <h1 className="display display-xl mt-4 lg:text-[4.2rem]">
+                  {custom.headline} <span className="text-paper-2">{custom.accent}</span>
+                </h1>
+                <p className="lede mt-5 max-w-md text-white/85">{custom.lede}</p>
+              </>
+            ) : (
+              <>
+                <h1 className="display display-xl mt-4 lg:text-[4.6rem]">
+                  {site.locations.length} locations. <span className="text-accent">{site.shortRegion ?? site.regionServed}.</span>
+                </h1>
+                <p className="lede mt-5 max-w-md text-white/85">
+                  {site.facts.staffSummary}. {site.facts.deliveryNote}.
+                </p>
+              </>
+            )}
             <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
               <a href={site.primaryPhoneHref} className="btn btn-light">
                 <Phone className="h-4 w-4" aria-hidden="true" />
@@ -42,14 +58,23 @@ export function LocationsPage() {
               </a>
               <span className="font-mono text-[12px] tracking-[0.04em] text-white/70">Main office line</span>
             </div>
+            {custom?.photoHeading ? (
+              <div className="mt-8 max-w-md border-t border-white/25 pt-4">
+                <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-signal">{custom.photoHeading}</p>
+                {custom.photoNote ? <p className="mt-1.5 text-[16px] leading-relaxed text-white/80">{custom.photoNote}</p> : null}
+              </div>
+            ) : null}
           </div>
         </div>
       </header>
 
       <div className="wrap">
-        <ul className="mt-12 grid grid-cols-1 border-t-[1.5px] border-ink lg:grid-cols-3">
+        <ul className={`mt-12 grid grid-cols-1 border-t-[1.5px] border-ink ${LOCATION_COLS[Math.min(3, site.locations.length)] ?? "lg:grid-cols-3"}`}>
           {site.locations.map((loc, idx) => (
-            <li key={loc.id} className={`flex flex-col border-b border-line py-8 lg:border-b-0 lg:pr-8 ${idx > 0 ? "lg:border-l lg:pl-8" : ""}`}>
+            <li
+              key={loc.id}
+              className={`flex flex-col border-b border-line py-8 lg:border-b-0 lg:pr-8 ${idx > 0 ? "lg:border-l lg:pl-8" : ""} ${single ? "lg:max-w-xl" : ""}`}
+            >
               <p className="eyebrow text-accent-ink">{loc.island}</p>
               <h2 className="display display-sm mt-3 text-ink">{loc.name}</h2>
               <p className="mono mt-2 text-[13px] uppercase tracking-[0.06em] text-ink-2">{loc.role}</p>
@@ -80,15 +105,28 @@ export function LocationsPage() {
         </ul>
 
         <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
-          <section className="lg:col-span-6" aria-labelledby="loc-hours">
+          <section className={site.hoursGroups ? "lg:col-span-7" : "lg:col-span-6"} aria-labelledby="loc-hours">
             <h2 id="loc-hours" className="eyebrow text-accent-ink">
               Hours · {site.timezoneLabel}
             </h2>
-            <div className="mt-4">
-              <HoursTable hours={hours} />
-            </div>
+            {site.hoursGroups ? (
+              <div className="mt-4 grid grid-cols-1 gap-8 sm:grid-cols-2">
+                {groups.map((group) => (
+                  <div key={group.id}>
+                    <h3 className="display display-sm text-ink">{group.label}</h3>
+                    <div className="mt-3">
+                      <HoursTable hours={group.rows} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-4">
+                <HoursTable hours={hours} />
+              </div>
+            )}
           </section>
-          <section className="lg:col-span-6" aria-labelledby="loc-supply">
+          <section className={site.hoursGroups ? "lg:col-span-5" : "lg:col-span-6"} aria-labelledby="loc-supply">
             <h2 id="loc-supply" className="eyebrow text-accent-ink">
               Delivery and sourcing
             </h2>

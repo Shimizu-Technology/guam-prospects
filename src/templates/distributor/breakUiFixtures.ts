@@ -58,6 +58,28 @@ export const WORST_CASE_CATALOG_ITEMS: CatalogItem[] = [
     category: "Dry Goods",
     subcategory: "Canned Goods",
   },
+  // Catalogs listed by brand and pack, with no item numbers.
+  {
+    id: "worst-6",
+    itemNumber: "",
+    description:
+      "Breakfast Claws & Swedish Horns Variety Pack, Individually Wrapped Assorted Danish for Hotel Breakfast Buffets (12 count, 2 oz)",
+    brand: "Svenhard's Swedish Bakery Wholesale & Foodservice Division",
+    packSize: "11 trays / case (132 pieces, frozen, thaw-and-serve)",
+    uom: "",
+    category: "Snack Packs",
+    subcategory: "Breads & Pastries",
+  },
+  {
+    id: "worst-7",
+    itemNumber: "",
+    description: "Pão de Queijo · 芝士面包 · Crêpe 🥐",
+    brand: "",
+    packSize: "",
+    uom: "",
+    category: "Pastries",
+    subcategory: "Breads & Pastries",
+  },
 ];
 
 export const WORST_CASE_DESKS: ContactDesk[] = [

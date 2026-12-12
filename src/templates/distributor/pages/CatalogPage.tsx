@@ -1,14 +1,16 @@
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useSearchParams } from "react-router";
-import { CaseLabel } from "../components/CaseLabel";
+import { CaseLabel, PickListRow } from "../components/CaseLabel";
+import { Photo } from "../components/Photo";
+import { SheetIndex } from "../components/SheetIndex";
 import { ScrollRow } from "../components/ScrollRow";
 import { zoneStyle } from "../zone";
 import { useDistributor } from "../context";
 import type { ContactDesk } from "../types";
 import { formatCount, formatDisplayDate, matchesCatalogQuery, pluralize, resolveDeskForItem } from "../utils";
 
-const PAGE_SIZE = 24;
+const DEFAULT_PAGE_SIZE = 24;
 
 export function CatalogPage() {
   const {
@@ -32,16 +34,17 @@ export function CatalogPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-  const [selectedCategory, setSelectedCategory] = useState(() => searchParams.get("category") ?? "All");
+  const [selectedCategory, setSelectedCategory] = useState(() => searchParams.get("category") || "All");
   const [selectedBrand, setSelectedBrand] = useState(() => searchParams.get("brand") ?? "All");
   const [page, setPage] = useState(1);
   const deferredQuery = useDeferredValue(query);
+  const pageSize = site.catalogCopy?.pageSize ?? DEFAULT_PAGE_SIZE;
   const listTopRef = useRef<HTMLDivElement | null>(null);
 
   // Follow links that change the filters (brand wall, lookup, zone links)
   useEffect(() => {
     setQuery(searchParams.get("q") ?? "");
-    setSelectedCategory(searchParams.get("category") ?? "All");
+    setSelectedCategory(searchParams.get("category") || "All");
     setSelectedBrand(searchParams.get("brand") ?? "All");
     setPage(1);
   }, [searchParams]);
@@ -80,10 +83,10 @@ export function CatalogPage() {
     [catalogItems, deferredQuery, selectedBrand, selectedCategory],
   );
 
-  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const visibleItems = useMemo(() => filteredItems.slice(startIndex, startIndex + PAGE_SIZE), [filteredItems, startIndex]);
+  const startIndex = (safePage - 1) * pageSize;
+  const visibleItems = useMemo(() => filteredItems.slice(startIndex, startIndex + pageSize), [filteredItems, startIndex, pageSize]);
 
   const quoteMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -140,29 +143,81 @@ export function CatalogPage() {
   const hasActiveFilters = Boolean(query.trim() || selectedCategory !== "All" || selectedBrand !== "All");
   const busy = catalogStatus === "idle" || catalogStatus === "loading";
   const importedAt = catalog?.importedAt ?? catalogMeta.importedAt;
+  const copy = site.catalogCopy;
+  const pickList = copy?.rowStyle === "pickList";
+  const hasSheets = (site.system?.sheets?.length ?? 0) > 0;
+  const unitWord = copy ? copy.countLabel.toLowerCase().replace(/s$/, "") : "line";
 
   return (
     <div className="pb-[var(--space)]">
-      <header className="border-b-[1.5px] border-ink">
-        <div className="wrap pb-6 pt-8 md:pb-8 md:pt-14">
-          <p className="eyebrow text-accent-ink">Product catalog</p>
-          <div className="mt-3 flex items-end justify-between gap-6 md:mt-4">
-            <h1 className="display display-xl text-ink">The catalog</h1>
-            <div className="shrink-0 pb-1 text-right">
-              <p className="display text-[2.4rem] leading-none text-brand md:text-[3.6rem]">{formatCount(catalogMeta.total)}</p>
-              <p className="eyebrow mt-1.5 text-[10.5px] text-ink-2 md:text-[12px]">
-                Lines<span className="hidden md:inline"> · listed {formatDisplayDate(importedAt)}</span>
+      {copy ? (
+        <header className="border-b-[1.5px] border-ink">
+          <div className="wrap grid grid-cols-1 gap-10 pb-7 pt-9 md:pb-10 md:pt-14 lg:grid-cols-12 lg:items-end">
+            <div className={copy.photo ? "lg:col-span-7" : "lg:col-span-12"}>
+              <p className="eyebrow flex items-center gap-3 text-accent-ink">
+                <span aria-hidden="true" className="speed-stripes h-3 w-7 text-ink" />
+                {copy.eyebrow}
+              </p>
+              <h1 className="display display-xl mt-4 max-w-[12em] text-ink">{copy.heading}</h1>
+              <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-ink-2 md:text-[19px]">{copy.lede}</p>
+            </div>
+            {copy.photo ? (
+              <figure className="relative m-0 hidden aspect-[780/760] overflow-hidden rounded-[2px] shadow-[0_24px_50px_-30px_rgba(26,35,46,0.6)] lg:col-span-5 lg:block">
+                <Photo photo={copy.photo} sizes="460px" className="absolute inset-0 block h-full w-full" />
+              </figure>
+            ) : null}
+          </div>
+        </header>
+      ) : (
+        <header className="border-b-[1.5px] border-ink">
+          <div className="wrap pb-6 pt-8 md:pb-8 md:pt-14">
+            <p className="eyebrow text-accent-ink">Product catalog</p>
+            <div className="mt-3 flex items-end justify-between gap-6 md:mt-4">
+              <h1 className="display display-xl text-ink">The catalog</h1>
+              <div className="shrink-0 pb-1 text-right">
+                <p className="display text-[2.4rem] leading-none text-brand md:text-[3.6rem]">{formatCount(catalogMeta.total)}</p>
+                <p className="eyebrow mt-1.5 text-[10.5px] text-ink-2 md:text-[12px]">
+                  Lines<span className="hidden md:inline"> · listed {formatDisplayDate(importedAt)}</span>
+                </p>
+              </div>
+            </div>
+            <p className="mt-4 hidden max-w-xl text-[15.5px] leading-relaxed text-ink-2 md:block">
+              Search by description, brand or item number. Ask for a case price on any line, or build a quote list and send
+              it in one request.
+            </p>
+          </div>
+        </header>
+      )}
+
+      {hasSheets ? (
+        <section className="bg-paper-2 py-10 md:py-14" aria-labelledby="sheets-heading">
+          <div className="wrap">
+            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+              <h2 id="sheets-heading" className="display display-md text-ink">
+                {copy?.sheetsHeading ?? "Price sheets"}
+              </h2>
+              <p className="font-mono text-[12.5px] tracking-[0.04em] text-ink-2">
+                {site.signatureMoment ? `Dates as of ${formatDisplayDate(site.signatureMoment.asOf)} · ` : ""}No prices shown
               </p>
             </div>
+            <div className="mt-5">
+              <SheetIndex headingId="sheets-heading" />
+            </div>
           </div>
-          <p className="mt-4 hidden max-w-xl text-[15.5px] leading-relaxed text-ink-2 md:block">
-            Search by description, brand or item number. Ask for a case price on any line, or build a quote list and send
-            it in one request.
-          </p>
-        </div>
-      </header>
+        </section>
+      ) : null}
 
       <div className="wrap">
+        {copy ? (
+          <div className="mt-12 flex items-end justify-between gap-6 md:mt-16">
+            <h2 className="display display-md text-ink">
+              {copy.listHeading ?? "Catalog"}
+            </h2>
+            <p className="shrink-0 pb-1 text-right font-mono text-[12.5px] tracking-[0.04em] text-ink-2">
+              {formatCount(catalogMeta.total)} {copy.countLabel.toLowerCase()} · {catalogMeta.brandCount} brands
+            </p>
+          </div>
+        ) : null}
         <p className="mt-4 max-w-3xl font-mono text-[11.5px] leading-relaxed tracking-[0.01em] text-ink-2 md:mt-5 md:text-[12.5px]">
           {catalog?.disclaimer ??
             `Lists show items ${site.businessName} may carry. For current pricing and available stock, request a quote or call ${site.primaryPhone}.`}
@@ -246,7 +301,7 @@ export function CatalogPage() {
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-1.5 md:gap-2">
-                  {zone ? (
+                  {zone?.code ? (
                     <span
                       className={`mono shrink-0 rounded-[2px] px-1 text-[10.5px] leading-[18px] tracking-[0.08em] md:px-1.5 md:text-[11px] ${
                         active ? "bg-white/20 text-white" : "zone-band"
@@ -255,7 +310,7 @@ export function CatalogPage() {
                       {zone.code}
                     </span>
                   ) : null}
-                  <span className="truncate">{zone?.label ?? (cat.name === "All" ? "All lines" : cat.name)}</span>
+                  <span className="truncate">{zone?.label ?? (cat.name === "All" ? (copy ? `All ${copy.countLabel.toLowerCase()}` : "All lines") : cat.name)}</span>
                 </span>
                 <span className={`mono shrink-0 text-[12px] md:text-[12.5px] ${active ? "text-white/85" : "text-ink-2"}`}>{formatCount(cat.count)}</span>
               </button>
@@ -283,8 +338,8 @@ export function CatalogPage() {
             {busy
               ? "Loading the catalog…"
               : filteredItems.length === 0
-                ? "0 lines found"
-                : `Showing ${formatCount(startIndex + 1)}–${formatCount(Math.min(startIndex + PAGE_SIZE, filteredItems.length))} of ${pluralize(filteredItems.length, "line")}`}
+                ? `0 ${unitWord}s found`
+                : `Showing ${formatCount(startIndex + 1)}–${formatCount(Math.min(startIndex + pageSize, filteredItems.length))} of ${pluralize(filteredItems.length, unitWord)}`}
           </p>
           <div className="flex items-center gap-1">
             {hasActiveFilters ? (
@@ -302,7 +357,11 @@ export function CatalogPage() {
 
         {/* Labels */}
         <div className="mt-4">
-          {busy ? (
+          {busy && pickList ? (
+            <div aria-label="Loading products" role="status" className="py-6">
+              <div className="stripe-loading h-3 w-full max-w-xs text-ink/40" />
+            </div>
+          ) : busy ? (
             <ul aria-label="Loading products" className="divide-y divide-line">
               {Array.from({ length: 8 }, (_, idx) => (
                 <li key={idx} className="flex h-[118px] items-center gap-4 pl-4 md:h-[76px]">
@@ -330,7 +389,7 @@ export function CatalogPage() {
             </div>
           ) : visibleItems.length === 0 ? (
             <div className="py-14">
-              <p className="display display-md text-ink">No matching lines.</p>
+              <p className="display display-md text-ink">No matching {copy ? copy.countLabel.toLowerCase() : "lines"}.</p>
               <p className="mt-3 max-w-md text-[15.5px] text-ink-2">
                 {deferredQuery.trim()
                   ? `Nothing matched “${deferredQuery.trim()}”${selectedCategory !== "All" ? ` in ${zoneFor(selectedCategory)?.label ?? selectedCategory}` : ""}. Try fewer words, or clear the filters.`
@@ -338,18 +397,27 @@ export function CatalogPage() {
               </p>
               {hasActiveFilters ? (
                 <button type="button" onClick={clearAllFilters} className="btn btn-ink mt-6">
-                  Show every line
+                  Show every {unitWord}
                 </button>
               ) : null}
             </div>
           ) : (
             <ul aria-label="Catalog items">
-              <li aria-hidden="true" className="hidden grid-cols-[7.5rem_minmax(0,1fr)_9.5rem_12rem] gap-x-6 pb-2 pl-5 md:grid">
-                <span className="case-cell-caption">Item no.</span>
-                <span className="case-cell-caption">Description · brand</span>
-                <span className="case-cell-caption">Pack</span>
-                <span />
-              </li>
+              {pickList ? (
+                <li aria-hidden="true" className="hidden grid-cols-[11rem_minmax(0,1fr)_10rem_11.5rem] gap-x-6 pb-2 md:grid">
+                  <span className="case-cell-caption">Brand</span>
+                  <span className="case-cell-caption">Item</span>
+                  <span className="case-cell-caption">Pack</span>
+                  <span />
+                </li>
+              ) : (
+                <li aria-hidden="true" className="hidden grid-cols-[7.5rem_minmax(0,1fr)_9.5rem_12rem] gap-x-6 pb-2 pl-5 md:grid">
+                  <span className="case-cell-caption">Item no.</span>
+                  <span className="case-cell-caption">Description · brand</span>
+                  <span className="case-cell-caption">Pack</span>
+                  <span />
+                </li>
+              )}
               {visibleItems.map((item, idx) => {
                 const startsGroup = idx === 0 || visibleItems[idx - 1]?.category !== item.category;
                 const zone = zoneFor(item.category);
@@ -374,7 +442,19 @@ export function CatalogPage() {
                 }
                 return (
                   <Fragment key={item.id}>
-                    {startsGroup ? (
+                    {startsGroup && pickList ? (
+                      <li className={`flex items-center justify-between gap-3 border-b-[1.5px] border-ink pb-2 ${idx > 0 ? "mt-8" : "mt-2"}`}>
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span aria-hidden="true" className="speed-stripes h-3.5 w-7 text-ink" />
+                          <span className="truncate font-display text-[1.3rem] font-extrabold italic [font-stretch:112%] text-ink">
+                            {zone?.label ?? item.category}
+                          </span>
+                        </span>
+                        {groupDeskLabel ? (
+                          <span className="hidden max-w-[45%] truncate font-mono text-[11.5px] uppercase tracking-[0.1em] text-ink-2 sm:inline">{groupDeskLabel}</span>
+                        ) : null}
+                      </li>
+                    ) : startsGroup ? (
                       <li
                         style={zoneStyle(zone)}
                         className={`zone-band flex items-center justify-between gap-3 rounded-[2px] px-3 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] ${idx > 0 ? "mt-5" : ""}`}
@@ -386,12 +466,21 @@ export function CatalogPage() {
                       </li>
                     ) : null}
                     <li className={`min-w-0 ${startsGroup ? "" : "border-t border-line"}`}>
-                      <CaseLabel
-                        item={item}
-                        inQuoteQty={quoteMap.get(item.id) ?? 0}
-                        onAskPrice={() => openPriceRequest(item)}
-                        onAddToQuote={() => addToQuote(item, 1, resolveDeskForItem(item, desks)?.id)}
-                      />
+                      {pickList ? (
+                        <PickListRow
+                          item={item}
+                          inQuoteQty={quoteMap.get(item.id) ?? 0}
+                          onAskPrice={() => openPriceRequest(item)}
+                          onAddToQuote={() => addToQuote(item, 1, resolveDeskForItem(item, desks)?.id)}
+                        />
+                      ) : (
+                        <CaseLabel
+                          item={item}
+                          inQuoteQty={quoteMap.get(item.id) ?? 0}
+                          onAskPrice={() => openPriceRequest(item)}
+                          onAddToQuote={() => addToQuote(item, 1, resolveDeskForItem(item, desks)?.id)}
+                        />
+                      )}
                     </li>
                   </Fragment>
                 );

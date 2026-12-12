@@ -46,6 +46,14 @@ export interface ContactDesk {
   whatsapp: string;
   location: string;
   hours: string;
+  /** Desk fax line, when the business publishes one. */
+  fax?: string;
+  /** A named contact the business itself publishes (e.g. "Accounts receivable: Monica"). */
+  contactNote?: string;
+  /** A link the live site would carry (a payment portal), shown as a labeled demo instead. */
+  demoLink?: { label: string; note: string };
+  /** A page on this site that serves the desk (a sign-up form), as a path under the site. */
+  pageLink?: { label: string; path: string };
 }
 
 export interface DistributorLocation {
@@ -111,6 +119,9 @@ export interface SitePhoto {
   /** CSS object-position, e.g. "50% 40%". */
   position?: string;
   caption?: string;
+  /** A different crop for phones (below 700px), so the subject fills a tall screen. */
+  mobileImage?: string;
+  mobilePosition?: string;
 }
 
 export interface DistributorImagery {
@@ -119,8 +130,12 @@ export interface DistributorImagery {
   people?: SitePhoto;
   /** Locations page header: the building or its sign. */
   office?: SitePhoto;
+  /** A detail crop for the home page's story band. */
+  story?: SitePhoto;
   /** Horizontal logo lockup, for light grounds. */
   wordmark?: string;
+  /** Horizontal logo lockup in white, for dark grounds (a dark header, the footer). */
+  wordmarkOnDark?: string;
   /** Square brand mark. */
   mark?: string;
   /** Anniversary or heritage badge. */
@@ -173,6 +188,149 @@ export interface DeliveryRouteConfig {
   offMapNote?: string;
 }
 
+/** One of the business's own published lists (a weekly price sheet, a menu), by code. */
+export interface SystemSheet {
+  /** Short code printed on tags, e.g. "PRD". */
+  code: string;
+  name: string;
+  /** A lane id from `system.lanes`, only when the business confirms it. */
+  lane?: string;
+  /** Last updated, ISO date. */
+  updated: string;
+  /** Tag color, and the text color that reads on it. */
+  color: string;
+  onColor: string;
+}
+
+export interface SystemLane {
+  id: string;
+  label: string;
+  /** Short code for the board column, e.g. "SEA". */
+  code: string;
+  heading: string;
+  body: string;
+  color: string;
+  photo?: SitePhoto;
+}
+
+export interface SystemIsland {
+  code: string;
+  name: string;
+}
+
+/**
+ * The business's own system, beyond catalog zones: the lists it publishes, the lanes
+ * goods arrive by, the islands it serves.
+ */
+export interface SiteSystem {
+  sheets?: SystemSheet[];
+  lanes?: SystemLane[];
+  /** Lanes band heading, e.g. their own words for how goods arrive. */
+  lanesHeading?: string;
+  lanesEyebrow?: string;
+  islands?: SystemIsland[];
+  /** The business's own sentence about where it serves. */
+  islandsSentence?: string;
+  /** Desk id that handles sheet requests. */
+  sheetDeskId?: string;
+}
+
+/** Signature moment: a departures-style board of the business's dated lists. */
+export interface SheetBoardConfig {
+  type: "sheetBoard";
+  eyebrow: string;
+  heading: string;
+  lede: string;
+  /** The dates are fixtures checked on this day (ISO). */
+  asOf: string;
+  /** Sheets updated on or after this ISO date get the stamp. */
+  stampSince: string;
+  stampLabel: string;
+}
+
+export type SignatureMomentConfig = SheetBoardConfig;
+
+/** A dated notice: a closure, a half day, a pre-order window. */
+export interface SiteUpdate {
+  id: string;
+  /** ISO date, or "" for an undated notice. */
+  date: string;
+  title: string;
+  status: "closed" | "open" | "half" | "notice" | "preorder";
+  note?: string;
+}
+
+/** Replaces the specials page with a dated updates feed (holiday closures, pre-orders). */
+export interface UpdatesPageConfig {
+  navLabel: string;
+  path: string;
+  eyebrow: string;
+  heading: string;
+  lede: string;
+  updates: SiteUpdate[];
+  /** Admin placeholder for a new update's title. */
+  placeholder: string;
+}
+
+export interface HoursGroup {
+  id: string;
+  label: string;
+  rows: HoursRow[];
+}
+
+export type HomeSectionId = "hero" | "signature" | "story" | "lanes" | "lookup" | "desks" | "visit";
+
+export interface StoryCopy {
+  eyebrow: string;
+  heading: string;
+  body: string[];
+  facts: { label: string; value: string }[];
+}
+
+export interface HeroActions {
+  primaryLabel: string;
+  /** Path under the site, e.g. "catalog". */
+  primaryTo: string;
+  secondaryLabel: string;
+  secondaryHref: string;
+}
+
+export interface CatalogCopy {
+  eyebrow: string;
+  heading: string;
+  lede: string;
+  /** Unit label when an item has no unit of measure, e.g. "CS". */
+  unit: string;
+  /** "Lines", "Items". */
+  countLabel: string;
+  /** Row layout: case labels with item numbers, or ruled pick-list rows by brand. */
+  rowStyle: "caseLabel" | "pickList";
+  /** Heading for the published lists shown above the searchable catalog. */
+  sheetsHeading?: string;
+  /** Heading over the searchable list itself. */
+  listHeading?: string;
+  /** Items per page (24 by default). */
+  pageSize?: number;
+  /** A photo beside the catalog heading on large screens only. */
+  photo?: SitePhoto;
+}
+
+export interface AccountFormConfig {
+  heading: string;
+  lede: string;
+  /** Null hides the business-type field (the business's own form doesn't ask). */
+  businessTypes: string[] | null;
+  askAddress: boolean;
+  /** Label for the categories question, in the business's words. */
+  categoriesLabel: string;
+  /** Desk that receives the form. */
+  deskId?: string;
+  /** Label for the business name field, in the business's words ("Company"). */
+  businessLabel?: string;
+  /** What happens after the form is sent. */
+  nextSteps?: string[];
+}
+
 export interface PhotoBandCopy {
   headline: string;
   /** Last words, set in the accent color. */
@@ -204,6 +362,12 @@ export interface HomeCopy {
   deliveryBand: PhotoBandCopy;
   peopleBand: PhotoBandCopy;
   historyHeading: string;
+  /** Section headings for sites that set `homeSections`. */
+  lookupHeading?: string;
+  desksHeading?: string;
+  visitHeading?: string;
+  /** Contact page label over the address ("Main office and walk-in counter"). */
+  officeHeading?: string;
 }
 
 export interface DistributorSiteConfig {
@@ -247,6 +411,23 @@ export interface DistributorSiteConfig {
   zones: CatalogZone[];
   imagery: DistributorImagery;
   deliveryRoute?: DeliveryRouteConfig;
+  signatureMoment?: SignatureMomentConfig;
+  system?: SiteSystem;
+  /** Home page sections in order. Without it, the original distributor home renders. */
+  homeSections?: HomeSectionId[];
+  heroActions?: HeroActions;
+  story?: StoryCopy;
+  updatesPage?: UpdatesPageConfig;
+  /** Separate hour sets (office, pick-up). The first is the editable main hours. */
+  hoursGroups?: HoursGroup[];
+  catalogCopy?: CatalogCopy;
+  account?: AccountFormConfig;
+  /** "dark" puts the header on the dark brand ground with the white lockup. */
+  chrome?: { header: "light" | "dark" };
+  /** Short desk table on home and contact instead of editorial desk rows. */
+  deskLayout?: "rows" | "table";
+  /** Locations page headline in place of the "N locations." count. */
+  locationsHeadline?: { headline: string; accent: string; lede: string; photoHeading?: string; photoNote?: string };
   theme: DistributorTheme;
 }
 
@@ -282,6 +463,8 @@ export interface AdminOverrides {
   hours: HoursRow[] | null;
   desks: ContactDesk[] | null;
   specials: MonthlySpecial[];
+  /** Updates posted from the admin preview (sites with an updates page). */
+  updates: SiteUpdate[];
 }
 
 export interface QuoteListItem {

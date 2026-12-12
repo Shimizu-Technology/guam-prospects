@@ -35,7 +35,7 @@ export function CaseLabel({
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 [grid-area:num]">
         <span className="mono text-[1.05rem] leading-tight tracking-tight text-ink md:text-[1.3rem]">{item.itemNumber}</span>
         <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[var(--z-ink)] md:hidden">
-          {zone?.code ?? item.category}
+          {zone?.code || item.category}
         </span>
         <span className="stencil text-[1.05rem] text-ink-2 md:hidden">
           {pack || "—"} <span className="font-mono text-[10.5px] font-medium tracking-[0.1em]">{uom}</span>
@@ -113,17 +113,29 @@ export function LabelRow({
       className="relative flex min-w-0 items-center gap-3 py-3 pl-4 pr-1 before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-full before:bg-[var(--z)]"
     >
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <span className="mono text-[15px] text-ink">{item.itemNumber}</span>
-          <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[var(--z-ink)]">
-            {zone?.code ?? item.category}
-          </span>
-          <span className="stencil text-[15px] text-ink-2">
-            {[item.packSize.trim(), item.uom.trim()].filter(Boolean).join(" ") || "—"}
-          </span>
-        </div>
-        <p className="mt-0.5 line-clamp-2 text-[14.5px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">{item.description}</p>
-        {item.brand.trim() ? (
+        {item.itemNumber.trim() ? (
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <span className="mono text-[15px] text-ink">{item.itemNumber}</span>
+            <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[var(--z-ink)]">
+              {zone?.code || item.category}
+            </span>
+            <span className="stencil text-[15px] text-ink-2">
+              {[item.packSize.trim(), item.uom.trim()].filter(Boolean).join(" ") || "—"}
+            </span>
+          </div>
+        ) : (
+          <p className="truncate font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-2">
+            {[item.brand.trim(), zone?.code || item.category, item.packSize.trim()].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        <p
+          className={`mt-0.5 line-clamp-2 leading-snug text-ink [overflow-wrap:anywhere] ${
+            item.itemNumber.trim() ? "text-[14.5px] font-semibold" : "text-[16.5px] font-medium"
+          }`}
+        >
+          {item.description}
+        </p>
+        {item.brand.trim() && item.itemNumber.trim() ? (
           <p className="truncate font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-2">
             {item.brand}
           </p>
@@ -131,5 +143,69 @@ export function LabelRow({
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
+  );
+}
+
+/**
+ * A catalog line as a ruled pick-list row, for catalogs listed by brand and pack rather
+ * than item number: brand, item, pack, and the price request as its action.
+ */
+export function PickListRow({
+  item,
+  inQuoteQty,
+  onAskPrice,
+  onAddToQuote,
+  headingLevel = "h2",
+}: {
+  item: CatalogItem;
+  inQuoteQty: number;
+  onAskPrice: () => void;
+  onAddToQuote: () => void;
+  headingLevel?: "h2" | "h3";
+}) {
+  const Heading = headingLevel;
+  const brand = item.brand.trim();
+  const pack = item.packSize.trim();
+
+  return (
+    <article className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3.5 md:grid-cols-[11rem_minmax(0,1fr)_10rem_auto] md:gap-x-6 md:py-3">
+      <p className="hidden truncate font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-ink-2 md:block">{brand || "—"}</p>
+      <div className="min-w-0">
+        <p className="truncate font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-2 md:hidden">
+          {[brand, pack].filter(Boolean).join(" · ") || "—"}
+        </p>
+        <Heading className="mt-0.5 text-[17px] font-medium leading-snug text-ink [overflow-wrap:anywhere] md:mt-0 md:text-[17.5px]">
+          {item.description}
+        </Heading>
+      </div>
+      <p className="hidden font-mono text-[13.5px] text-ink [overflow-wrap:anywhere] md:block">{pack || "—"}</p>
+      <div className="flex w-[7rem] flex-col gap-1.5 md:w-auto md:flex-row md:justify-end md:gap-2">
+        <button type="button" onClick={onAskPrice} className="btn btn-ink btn-sm px-3" aria-label={`Ask price: ${brand} ${item.description}`.replace(/\s+/g, " ")}>
+          Ask price
+        </button>
+        <button
+          type="button"
+          onClick={onAddToQuote}
+          aria-label={
+            inQuoteQty > 0
+              ? `Add another ${item.description} to quote list (${inQuoteQty} in list)`
+              : `Add ${item.description} to quote list`
+          }
+          className={`btn btn-sm min-w-[44px] gap-1.5 px-3 ${inQuoteQty > 0 ? "border-ink bg-ink text-white" : "btn-outline"}`}
+        >
+          {inQuoteQty > 0 ? (
+            <>
+              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="tabular-nums">{inQuoteQty}</span>
+            </>
+          ) : (
+            <>
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>List</span>
+            </>
+          )}
+        </button>
+      </div>
+    </article>
   );
 }

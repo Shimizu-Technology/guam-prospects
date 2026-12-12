@@ -13,9 +13,12 @@ const BUSINESS_TYPES = [
 
 export function AccountPage() {
   const { site, desks } = useDistributor();
+  const form = site.account;
+  const businessTypes = form ? form.businessTypes : BUSINESS_TYPES;
+  const askAddress = form ? form.askAddress : true;
 
   const [businessName, setBusinessName] = useState("");
-  const [businessType, setBusinessType] = useState(BUSINESS_TYPES[0] ?? "Restaurant / Cafe");
+  const [businessType, setBusinessType] = useState(() => (site.account ? site.account.businessTypes?.[0] ?? "" : BUSINESS_TYPES[0] ?? "Restaurant / Cafe"));
   const [contactName, setContactName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -25,7 +28,7 @@ export function AccountPage() {
   const [errors, setErrors] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
 
-  const generalDesk = desks.find((d) => d.id === "general") ?? desks[0];
+  const generalDesk = desks.find((d) => d.id === (form?.deskId ?? "general")) ?? desks[0];
 
   function toggleCategory(category: string) {
     setSelectedCategories((prev) =>
@@ -36,10 +39,10 @@ export function AccountPage() {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     const nextErrors: string[] = [];
-    if (!businessName.trim()) nextErrors.push("Enter your business name.");
+    if (!businessName.trim()) nextErrors.push(`Enter your ${(form?.businessLabel ?? "business name").toLowerCase()}.`);
     if (!contactName.trim()) nextErrors.push("Enter a contact person.");
     if (!phone.trim() && !email.trim()) nextErrors.push("Provide at least a phone number or email.");
-    if (!deliveryAddress.trim()) nextErrors.push("Enter your delivery location or village.");
+    if (askAddress && !deliveryAddress.trim()) nextErrors.push("Enter your delivery location or village.");
     if (selectedCategories.length === 0) {
       nextErrors.push("Choose at least one product category you expect to order.");
     }
@@ -58,12 +61,12 @@ export function AccountPage() {
     `New Wholesale Account Application — ${businessName}`,
     [
       `Business Name: ${businessName}`,
-      `Business Type: ${businessType}`,
+      businessType ? `Business Type: ${businessType}` : null,
       `Contact Person: ${contactName}`,
       phone ? `Phone: ${phone}` : null,
       email ? `Email: ${email}` : null,
-      `Delivery Address: ${deliveryAddress}`,
-      `Categories Needed: ${selectedCategories.join(", ")}`,
+      deliveryAddress ? `Delivery Address: ${deliveryAddress}` : null,
+      `${form?.categoriesLabel ?? "Categories Needed"}: ${selectedCategories.join(", ")}`,
       notes ? `Notes: ${notes}` : null,
     ]
       .filter(Boolean)
@@ -77,11 +80,20 @@ export function AccountPage() {
       <header className="border-b-[1.5px] border-ink">
         <div className="wrap pb-8 pt-10 md:pt-14">
           <p className="eyebrow text-accent-ink">Wholesale accounts</p>
-          <h1 className="display display-xl mt-4 max-w-[6.62em] text-ink">Open a {site.shortName} account</h1>
-          <p className="lede mt-5 max-w-2xl text-ink-2">
-            For restaurants, hotels, supermarkets and kitchens across {site.regionServed}. Tell us what you order and the
-            main office sets up your account and delivery.
-          </p>
+          {form ? (
+            <>
+              <h1 className="display display-xl mt-4 max-w-[10em] text-ink">{form.heading}</h1>
+              <p className="lede mt-5 max-w-2xl text-ink-2">{form.lede}</p>
+            </>
+          ) : (
+            <>
+              <h1 className="display display-xl mt-4 max-w-[6.62em] text-ink">Open a {site.shortName} account</h1>
+              <p className="lede mt-5 max-w-2xl text-ink-2">
+                For restaurants, hotels, supermarkets and kitchens across {site.regionServed}. Tell us what you order and the
+                main office sets up your account and delivery.
+              </p>
+            </>
+          )}
         </div>
       </header>
 
@@ -94,11 +106,13 @@ export function AccountPage() {
 
           <h2 className="eyebrow mt-10 text-ink-2">What happens next</h2>
           <ol className="mt-3 border-t border-line-strong">
-            {[
-              `Your application goes to ${generalDesk?.name ?? site.businessName}${generalDesk?.email ? ` (${generalDesk.email})` : ""}.`,
-              "The product lines you tick arrive tagged on the application.",
-              `${site.facts.deliveryNote}.`,
-            ].map((step, idx) => (
+            {(
+              form?.nextSteps ?? [
+                `Your application goes to ${generalDesk?.name ?? site.businessName}${generalDesk?.email ? ` (${generalDesk.email})` : ""}.`,
+                "The product lines you tick arrive tagged on the application.",
+                `${site.facts.deliveryNote}.`,
+              ]
+            ).map((step, idx) => (
               <li key={step} className="grid grid-cols-[2rem_1fr] gap-2 border-b border-line py-3 text-[15px] leading-relaxed text-ink [overflow-wrap:anywhere]">
                 <span className="mono text-accent-ink">{String(idx + 1).padStart(2, "0")}</span>
                 <span>{step}</span>
@@ -121,10 +135,10 @@ export function AccountPage() {
 
               <dl className="mt-6 border-t-[1.5px] border-ink">
                 {[
-                  ["Business", `${businessName} (${businessType})`],
+                  ["Business", businessType ? `${businessName} (${businessType})` : businessName],
                   ["Contact", [contactName, phone, email].filter(Boolean).join(" · ")],
-                  ["Delivery address", deliveryAddress],
-                  ["Categories", selectedCategories.join(", ")],
+                  ...(askAddress ? [["Delivery address", deliveryAddress]] : []),
+                  [form?.categoriesLabel ?? "Categories", selectedCategories.join(", ")],
                 ].map(([k, v]) => (
                   <div key={k} className="grid grid-cols-1 gap-0.5 border-b border-line py-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
                     <dt className="case-cell-caption pt-0.5">{k}</dt>
@@ -156,10 +170,10 @@ export function AccountPage() {
                 </div>
               ) : null}
 
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className={`grid grid-cols-1 gap-5 ${businessTypes ? "sm:grid-cols-2" : ""}`}>
                 <div>
                   <label htmlFor="acct-business" className="field-label">
-                    Business name <span className="text-accent-ink">*</span>
+                    {form?.businessLabel ?? "Business name"} <span className="text-accent-ink">*</span>
                   </label>
                   <input
                     id="acct-business"
@@ -172,18 +186,20 @@ export function AccountPage() {
                     className={inputClass}
                   />
                 </div>
+                {businessTypes ? (
                 <div>
                   <label htmlFor="acct-type" className="field-label">
                     Business type <span className="text-accent-ink">*</span>
                   </label>
                   <select id="acct-type" value={businessType} onChange={(e) => setBusinessType(e.target.value)} className={inputClass}>
-                    {BUSINESS_TYPES.map((type) => (
+                    {businessTypes.map((type) => (
                       <option key={type} value={type}>
                         {type}
                       </option>
                     ))}
                   </select>
                 </div>
+                ) : null}
               </div>
 
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
@@ -234,6 +250,7 @@ export function AccountPage() {
                 </div>
               </div>
 
+              {askAddress ? (
               <div>
                 <label htmlFor="acct-address" className="field-label">
                   Delivery address or village <span className="text-accent-ink">*</span>
@@ -249,10 +266,11 @@ export function AccountPage() {
                   className={inputClass}
                 />
               </div>
+              ) : null}
 
               <fieldset>
                 <legend className="field-label">
-                  What you&rsquo;ll order <span className="text-accent-ink">*</span>
+                  {form?.categoriesLabel ?? <>What you&rsquo;ll order</>} <span className="text-accent-ink">*</span>
                 </legend>
                 <p className="-mt-1 text-[14px] text-ink-2">Tick every line your kitchen or store plans to order.</p>
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">

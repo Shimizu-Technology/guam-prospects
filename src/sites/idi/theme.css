@@ -1,0 +1,136 @@
+/*
+ * IDI type: Archivo set wide, heavy and slanted like the leaning "ID" in their logo;
+ * Newsreader for the market-report voice of the weekly sheets; DM Mono for sheet codes,
+ * island codes, dates, packs and phone numbers. Self-hosted from Fontsource, latin only.
+ * Only Archivo's italic is loaded: headlines and buttons both lean. Archivo and Newsreader
+ * are subset to the axis ranges and glyphs the site uses (scripts/subset-fonts-idi.sh,
+ * SIL OFL 1.1, licenses in ./fonts) to keep the bytes before the hero paints down.
+ */
+@font-face {
+  font-family: "Archivo";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 700 900;
+  font-stretch: 100% 125%;
+  src: url("./fonts/archivo-italic-subset.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 600;
+  src: url("./fonts/newsreader-subset.woff2") format("woff2-variations");
+}
+
+/* One DM Mono file (500) serves both weights the site uses, to keep the font bytes down. */
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 500;
+  src: url("@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2") format("woff2");
+}
+
+/* Metric-matched fallbacks so headlines keep their line breaks while the fonts swap in. */
+@font-face {
+  font-family: "Archivo Fallback";
+  font-style: italic;
+  font-weight: 600 900;
+  src: local("Arial Bold Italic"), local("Arial-BoldItalicMT"), local("Arial Bold");
+  /* Measured in Chrome against Archivo at font-stretch 118%: same advance and ascent. */
+  size-adjust: 123%;
+  ascent-override: 72%;
+  descent-override: 17%;
+}
+
+@font-face {
+  font-family: "Newsreader Fallback";
+  src: local("Georgia"), local("Times New Roman");
+  size-adjust: 95%;
+}
+
+/* In the components layer, so Tailwind utilities on an element still win. */
+@layer components {
+  .site-root[data-site="idi"] {
+    --d-font-display: "Archivo", "Archivo Fallback", "Arial", sans-serif;
+    --d-font-stencil: "Archivo", "Archivo Fallback", "Arial", sans-serif;
+    --d-font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --d-font-sans: "Newsreader", "Newsreader Fallback", Georgia, serif;
+
+    font-size: 17px;
+    line-height: 1.5;
+    font-optical-sizing: auto;
+  }
+
+  @media (min-width: 700px) {
+    .site-root[data-site="idi"] {
+      font-size: 18px;
+    }
+  }
+
+  /* Headlines: wide, heavy, leaning, sentence case. */
+  [data-site="idi"] .display,
+  [data-site="idi"] .stencil {
+    font-style: italic;
+    font-weight: 800;
+    font-stretch: 118%;
+    text-transform: none;
+    letter-spacing: -0.022em;
+    line-height: 0.98;
+  }
+
+  [data-site="idi"] .display-xl {
+    font-size: clamp(2.55rem, 1.35rem + 5vw, 6.1rem);
+    line-height: 0.95;
+  }
+
+  [data-site="idi"] .display-lg {
+    font-size: clamp(2.1rem, 1.3rem + 3.4vw, 4.4rem);
+  }
+
+  [data-site="idi"] .display-md {
+    font-size: clamp(1.7rem, 1.25rem + 1.9vw, 2.9rem);
+    line-height: 1;
+  }
+
+  [data-site="idi"] .display-sm {
+    font-size: clamp(1.3rem, 1.12rem + 0.8vw, 1.75rem);
+    line-height: 1.04;
+    font-stretch: 112%;
+  }
+
+  [data-site="idi"] .eyebrow {
+    font-weight: 500;
+    letter-spacing: 0.12em;
+  }
+
+  /* Controls lean with the headlines; the serif stays for reading. */
+  [data-site="idi"] .btn,
+  [data-site="idi"] .link-arrow {
+    font-family: var(--d-font-display);
+    font-style: italic;
+    font-stretch: 108%;
+    font-weight: 700;
+    letter-spacing: -0.005em;
+  }
+
+  [data-site="idi"] .btn {
+    border-radius: 2px;
+  }
+
+  [data-site="idi"] .field {
+    border-radius: 2px;
+    font-family: var(--d-font-sans);
+  }
+
+  /* Tomato for the one action; the darker tomato is for small text on paper and fog. */
+  [data-site="idi"] .btn-accent {
+    background: var(--d-accent);
+  }
+
+  [data-site="idi"] .lede {
+    font-size: clamp(1.1rem, 1.02rem + 0.4vw, 1.32rem);
+    line-height: 1.45;
+  }
+}

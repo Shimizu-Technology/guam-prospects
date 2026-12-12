@@ -1,9 +1,10 @@
 import { ArrowRight, Phone } from "lucide-react";
 import { Link } from "react-router";
 import { DeskRow } from "../components/DeskRow";
+import { DeskTable } from "../components/DeskTable";
 import { HoursTable } from "../components/HoursTable";
 import { useDistributor } from "../context";
-import { toTelHref } from "../utils";
+import { hoursGroupsFor, toTelHref } from "../utils";
 
 export function ContactPage() {
   const { site, basePath, desks, hours } = useDistributor();
@@ -32,7 +33,11 @@ export function ContactPage() {
       </header>
 
       <div className="wrap">
-        {desks.length === 0 ? (
+        {site.deskLayout === "table" ? (
+          <div className="mt-10">
+            <DeskTable headingLevel="h2" />
+          </div>
+        ) : desks.length === 0 ? (
           <div className="border-b border-line py-12">
             <p className="display display-sm text-ink">No desks are listed right now.</p>
             <p className="mt-2 text-[15.5px] text-ink-2">
@@ -52,20 +57,32 @@ export function ContactPage() {
             <h2 id="hours-heading" className="eyebrow text-accent-ink">
               Hours · {site.timezoneLabel}
             </h2>
-            <div className="mt-4">
-              <HoursTable hours={hours} />
-            </div>
+            {site.hoursGroups ? (
+              hoursGroupsFor(site, hours).map((group) => (
+                <div key={group.id} className="mt-5">
+                  <h3 className="display display-sm text-ink">{group.label}</h3>
+                  <div className="mt-3">
+                    <HoursTable hours={group.rows} />
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="mt-4">
+                <HoursTable hours={hours} />
+              </div>
+            )}
           </section>
 
           <section className="lg:col-span-6" aria-labelledby="office-heading">
             <h2 id="office-heading" className="eyebrow text-accent-ink">
-              Main office and walk-in counter
+              {site.copy.officeHeading ?? "Main office and walk-in counter"}
             </h2>
             <p className="display display-sm mt-4 text-ink">{site.primaryAddress}</p>
             <p className="mt-2 text-[15.5px] text-ink-2">{site.facts.walkInNote}.</p>
             <div className="mt-6 flex flex-col gap-2 sm:flex-row">
               <Link to={`${basePath}/locations`} className="btn btn-outline">
-                All {site.locations.length} locations <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                {site.locations.length === 1 ? "Hours and directions" : `All ${site.locations.length} locations`}{" "}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </section>

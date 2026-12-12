@@ -18,13 +18,14 @@ import type {
   DistributorSiteConfig,
   QuoteListItem,
 } from "./types";
-import { resolveDeskForItem } from "./utils";
+import { itemRef, resolveDeskForItem } from "./utils";
 
 const DEFAULT_OVERRIDES: AdminOverrides = {
   announcement: "",
   hours: null,
   desks: null,
   specials: [],
+  updates: [],
 };
 
 function storageKey(slug: string, suffix: string): string {
@@ -89,6 +90,7 @@ export function DistributorProvider({
   );
   const [activePriceItem, setActivePriceItem] = useState<CatalogItem | null>(null);
   const [quoteSheetOpen, setQuoteSheetOpen] = useState(false);
+  const [activeSheetCode, setActiveSheetCode] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -226,7 +228,8 @@ export function DistributorProvider({
       overrides.announcement.trim() ||
         overrides.hours !== null ||
         overrides.desks !== null ||
-        overrides.specials.length > 0,
+        overrides.specials.length > 0 ||
+        overrides.updates.length > 0,
     );
   }, [overrides]);
 
@@ -261,7 +264,7 @@ export function DistributorProvider({
         safeWriteJson(quoteKey, next);
         return next;
       });
-      showToast(`Added #${item.itemNumber} to quote list`);
+      showToast(`Added ${itemRef(item)} to quote list`);
     },
     [effectiveDesks, quoteKey, showToast, site.desks],
   );
@@ -303,6 +306,18 @@ export function DistributorProvider({
     setQuoteItems([]);
   }, [quoteKey]);
 
+  const updates = useMemo(
+    () => [...overrides.updates, ...(site.updatesPage?.updates ?? [])],
+    [overrides.updates, site.updatesPage],
+  );
+
+  const activeSheet = useMemo(
+    () => site.system?.sheets?.find((sheet) => sheet.code === activeSheetCode) ?? null,
+    [activeSheetCode, site.system],
+  );
+  const openSheetRequest = useCallback((code: string) => setActiveSheetCode(code), []);
+  const closeSheetRequest = useCallback(() => setActiveSheetCode(null), []);
+
   const openPriceRequest = useCallback((item: CatalogItem) => {
     setActivePriceItem(item);
   }, []);
@@ -325,6 +340,7 @@ export function DistributorProvider({
       hours: effectiveHours,
       announcement: overrides.announcement,
       specials: overrides.specials,
+      updates,
       hasAdminOverrides,
       overrides,
       updateOverrides,
@@ -337,6 +353,9 @@ export function DistributorProvider({
       activePriceItem,
       openPriceRequest,
       closePriceRequest,
+      activeSheet,
+      openSheetRequest,
+      closeSheetRequest,
       quoteSheetOpen,
       setQuoteSheetOpen,
       toastMessage,
@@ -346,6 +365,7 @@ export function DistributorProvider({
     }),
     [
       activePriceItem,
+      activeSheet,
       addToQuote,
       basePath,
       breakUiMode,
@@ -354,12 +374,15 @@ export function DistributorProvider({
       catalogStatus,
       clearQuote,
       closePriceRequest,
+      closeSheetRequest,
       effectiveCatalogItems,
       effectiveDesks,
       effectiveHours,
       hasAdminOverrides,
       openPriceRequest,
+      openSheetRequest,
       overrides,
+      updates,
       quoteItems,
       quoteSheetOpen,
       removeFromQuote,

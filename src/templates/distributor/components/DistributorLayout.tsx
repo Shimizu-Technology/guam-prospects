@@ -7,12 +7,14 @@ import { BrandWordmark } from "./BrandWordmark";
 import { BreakUiToggle } from "./BreakUiToggle";
 import { ConceptRibbon } from "./ConceptRibbon";
 import { HoursTable } from "./HoursTable";
-import { whenIdle } from "../utils";
+import { hoursGroupsFor, whenIdle } from "../utils";
 
 const loadPriceSheet = () => import("./PriceRequestSheet").then((m) => ({ default: m.PriceRequestSheet }));
 const loadQuoteSheet = () => import("./QuoteListSheet").then((m) => ({ default: m.QuoteListSheet }));
+const loadSheetRequest = () => import("./SheetRequestSheet").then((m) => ({ default: m.SheetRequestSheet }));
 const PriceRequestSheet = lazy(loadPriceSheet);
 const QuoteListSheet = lazy(loadQuoteSheet);
+const SheetRequestSheet = lazy(loadSheetRequest);
 
 export function DistributorLayout({
   children,
@@ -30,22 +32,27 @@ export function DistributorLayout({
     quoteSheetOpen,
     setQuoteSheetOpen,
     activePriceItem,
+    activeSheet,
     toastMessage,
     hours,
   } = useDistributor();
+  const darkHeader = site.chrome?.header === "dark";
+  const hasSheets = (site.system?.sheets?.length ?? 0) > 0;
+  const islands = site.system?.islands ?? [];
 
   // The sheets mount on first use (or once idle) and stay mounted, so drafts survive closing.
   const [sheetsMounted, setSheetsMounted] = useState(false);
   useEffect(() => {
-    if (activePriceItem || quoteSheetOpen) setSheetsMounted(true);
-  }, [activePriceItem, quoteSheetOpen]);
+    if (activePriceItem || quoteSheetOpen || activeSheet) setSheetsMounted(true);
+  }, [activePriceItem, quoteSheetOpen, activeSheet]);
   useEffect(
     () =>
       whenIdle(() => {
         void loadPriceSheet();
         void loadQuoteSheet();
+        if (hasSheets) void loadSheetRequest();
       }),
-    [],
+    [hasSheets],
   );
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -67,13 +74,15 @@ export function DistributorLayout({
   const navItems = [
     { to: `${basePath}/catalog`, label: "Catalog", end: false },
     { to: `${basePath}/contact`, label: "Who to contact", end: false },
-    {
-      to: `${basePath}/specials`,
-      label: "Specials",
-      end: false,
-      badge: specials.length > 0 ? specials.length : undefined,
-    },
-    { to: `${basePath}/locations`, label: "Locations", end: false },
+    site.updatesPage
+      ? { to: `${basePath}/${site.updatesPage.path}`, label: site.updatesPage.navLabel, end: false, badge: undefined }
+      : {
+          to: `${basePath}/specials`,
+          label: "Specials",
+          end: false,
+          badge: specials.length > 0 ? specials.length : undefined,
+        },
+    { to: `${basePath}/locations`, label: site.locationsHeadline ? "Hours & visit" : "Locations", end: false },
     { to: `${basePath}/account`, label: "Open an account", end: false },
   ];
 
@@ -97,10 +106,16 @@ export function DistributorLayout({
         </div>
       ) : null}
 
-      <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-sm">
+      <header
+        className={
+          darkHeader
+            ? "on-dark sticky top-0 z-30 border-b border-white/10 bg-brand-deep text-white"
+            : "sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-sm"
+        }
+      >
         <div className="wrap flex h-[var(--hdr)] items-center justify-between gap-4">
           <Link to={basePath} className="flex min-h-[44px] min-w-0 shrink items-center py-1" aria-label={`${site.businessName} home`}>
-            <BrandWordmark site={site} />
+            <BrandWordmark site={site} onDark={darkHeader} />
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
@@ -110,9 +125,13 @@ export function DistributorLayout({
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `relative inline-flex min-h-[44px] items-center gap-1.5 px-3 text-[15px] font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-1.5 after:h-[2px] after:bg-accent after:transition-transform after:duration-200 ${
-                    isActive ? "text-ink after:scale-x-100" : "text-ink-2 after:scale-x-0 hover:text-ink"
-                  }`
+                  darkHeader
+                    ? `nav-stripe relative inline-flex min-h-[44px] items-center gap-1.5 px-3 font-display text-[15px] font-bold italic whitespace-nowrap transition-colors ${
+                        isActive ? "text-white" : "text-white/75 hover:text-white"
+                      }`
+                    : `relative inline-flex min-h-[44px] items-center gap-1.5 px-3 text-[15px] font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-3 after:bottom-1.5 after:h-[2px] after:bg-accent after:transition-transform after:duration-200 ${
+                        isActive ? "text-ink after:scale-x-100" : "text-ink-2 after:scale-x-0 hover:text-ink"
+                      }`
                 }
               >
                 {item.label}
@@ -124,21 +143,29 @@ export function DistributorLayout({
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <a href={site.primaryPhoneHref} className="btn btn-sm btn-outline hidden xl:inline-flex">
+            <a href={site.primaryPhoneHref} className={`btn btn-sm hidden xl:inline-flex ${darkHeader ? "btn-outline-light" : "btn-outline"}`}>
               <Phone className="h-4 w-4" aria-hidden="true" />
               <span className="mono text-[13.5px]">{site.primaryPhone}</span>
             </a>
             <button
               type="button"
               onClick={() => setQuoteSheetOpen(true)}
-              className={`btn btn-sm min-w-[44px] px-3 ${quoteItems.length > 0 ? "btn-ink" : "btn-outline"}`}
+              className={`btn btn-sm min-w-[44px] px-3 ${
+                darkHeader ? (quoteItems.length > 0 ? "btn-light" : "btn-outline-light") : quoteItems.length > 0 ? "btn-ink" : "btn-outline"
+              }`}
             >
               <span>
                 Quote<span className="hidden sm:inline"> list</span>
               </span>
               <span
                 className={`mono min-w-5 rounded-[2px] px-1 text-center text-[12px] leading-5 ${
-                  quoteItems.length > 0 ? "bg-white text-ink" : "bg-ink/10 text-ink"
+                  darkHeader
+                    ? quoteItems.length > 0
+                      ? "bg-ink text-white"
+                      : "bg-white/15 text-white"
+                    : quoteItems.length > 0
+                      ? "bg-white text-ink"
+                      : "bg-ink/10 text-ink"
                 }`}
               >
                 {quoteItems.length}
@@ -151,7 +178,7 @@ export function DistributorLayout({
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-menu"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-              className="btn btn-sm btn-outline h-11 w-11 min-w-11 px-0 lg:hidden"
+              className={`btn btn-sm h-11 w-11 min-w-11 px-0 lg:hidden ${darkHeader ? "btn-outline-light" : "btn-outline"}`}
             >
               {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </button>
@@ -162,30 +189,34 @@ export function DistributorLayout({
           <nav
             id="mobile-menu"
             aria-label="Menu"
-            className="max-h-[calc(100dvh-var(--hdr))] overflow-y-auto border-t border-line bg-paper pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:hidden"
+            className={`max-h-[calc(100dvh-var(--hdr))] overflow-y-auto border-t pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:hidden ${
+              darkHeader ? "border-white/10 bg-brand-deep" : "border-line bg-paper"
+            }`}
           >
             <ul className="wrap">
               {[{ to: basePath, label: "Home", end: true }, ...navItems].map((item) => (
-                <li key={item.to} className="border-b border-line">
+                <li key={item.to} className={`border-b ${darkHeader ? "border-white/15" : "border-line"}`}>
                   <NavLink
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
-                      `display flex min-h-[56px] items-center justify-between text-[1.7rem] ${isActive ? "text-accent-ink" : "text-ink"}`
+                      darkHeader
+                        ? `display flex min-h-[56px] items-center justify-between text-[1.7rem] ${isActive ? "text-signal" : "text-white"}`
+                        : `display flex min-h-[56px] items-center justify-between text-[1.7rem] ${isActive ? "text-accent-ink" : "text-ink"}`
                     }
                   >
                     <span>{item.label}</span>
                     {"badge" in item && item.badge !== undefined ? (
                       <span className="mono rounded-[2px] bg-accent-ink px-1.5 text-[12px] leading-5 text-white">{item.badge}</span>
                     ) : (
-                      <ArrowRight className="h-5 w-5 text-ink-2" aria-hidden="true" />
+                      <ArrowRight className={`h-5 w-5 ${darkHeader ? "text-white/60" : "text-ink-2"}`} aria-hidden="true" />
                     )}
                   </NavLink>
                 </li>
               ))}
             </ul>
             <div className="wrap mt-5">
-              <a href={site.primaryPhoneHref} className="btn btn-brand w-full">
+              <a href={site.primaryPhoneHref} className={`btn w-full ${darkHeader ? "btn-accent" : "btn-brand"}`}>
                 <Phone className="h-4 w-4" aria-hidden="true" />
                 <span>
                   Call <span className="mono">{site.primaryPhone}</span>
@@ -226,14 +257,22 @@ export function DistributorLayout({
         </div>
       ) : null}
 
-      <footer className={`on-dark bg-ink text-white ${showQuoteBar ? "pb-28 sm:pb-12" : "pb-12"} pt-14`}>
+      <footer
+        className={`on-dark text-white ${darkHeader ? "bg-[color-mix(in_srgb,var(--d-brand-deep)_62%,#000)]" : "bg-ink"} ${showQuoteBar ? "pb-28 sm:pb-12" : "pb-12"} pt-14`}
+      >
         <div className="wrap">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
             <div className="md:col-span-5">
               <BrandWordmark site={site} onDark />
               <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/75">
-                {site.facts.deliveryNote}. {site.facts.walkInNote}.
+                {site.system?.islandsSentence ?? `${site.facts.deliveryNote}. ${site.facts.walkInNote}.`}
               </p>
+              {islands.length > 0 ? (
+                <p className="mt-4 flex flex-wrap items-center gap-x-3 font-mono text-[14px] font-medium tracking-[0.16em] text-white">
+                  <span aria-hidden="true" className="speed-stripes h-3 w-7 text-signal" />
+                  {islands.map((i) => i.code).join(" · ")}
+                </p>
+              ) : null}
               <address className="mt-5 not-italic">
                 <p className="text-[15px] text-white">{site.primaryAddress}</p>
                 <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -265,9 +304,20 @@ export function DistributorLayout({
 
             <div className="md:col-span-4">
               <h2 className="eyebrow text-white/60">Hours · {site.timezoneLabel}</h2>
-              <div className="mt-3">
-                <HoursTable hours={hours} onDark />
-              </div>
+              {site.hoursGroups ? (
+                hoursGroupsFor(site, hours).map((group) => (
+                  <div key={group.id} className="mt-4">
+                    <h3 className="font-mono text-[12px] uppercase tracking-[0.12em] text-white/85">{group.label}</h3>
+                    <div className="mt-1.5">
+                      <HoursTable hours={group.rows} onDark />
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="mt-3">
+                  <HoursTable hours={hours} onDark />
+                </div>
+              )}
             </div>
           </div>
 
@@ -293,6 +343,7 @@ export function DistributorLayout({
         <Suspense fallback={null}>
           <PriceRequestSheet />
           <QuoteListSheet />
+          {hasSheets ? <SheetRequestSheet /> : null}
         </Suspense>
       ) : null}
       <BreakUiToggle />
