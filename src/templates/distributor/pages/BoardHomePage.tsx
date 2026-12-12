@@ -1,9 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useDistributor } from "../context";
 import { BOARD_PHOTO_SIZES } from "../components/Board";
-import { DesksBand, IslandCodes, LanesBand, LookupBand, StoryBand, VisitBand } from "../components/HomeSections";
+import { IslandCodes } from "../components/IslandCodes";
 import { Photo } from "../components/Photo";
-import type { HomeSectionId, HomeTab } from "../types";
+import { afterFirstPaint } from "../utils";
+
+// Everything under the first screen (the sections and the phone tabs) loads as its own chunk.
+const BoardHomeSections = lazy(() => import("../components/BoardHomeSections").then((m) => ({ default: m.BoardHomeSections })));
 
 const WIDE = "(min-width: 1024px)";
 
@@ -22,40 +25,43 @@ function useWide(): boolean {
  * The `board-split` home. The board (in the frame) is the first thing read; this is the column
  * beside it. Desktop opens on the fleet photo with the headline over its sky, then stacks every
  * section. Phones, whose board opens on that photo, get the headline on paper, the intro
- * sections, then the rest as tabs.
+ * sections, then the rest as tabs. The board and the hero fill the first screen, so the
+ * sections under them render just after the first paint (or on the first scroll).
  */
 export function BoardHomePage() {
   const { site } = useDistributor();
   const wide = useWide();
   const intro = site.homeSections ?? [];
   const tabs = site.homeTabs ?? [];
+  const [renderStart] = useState(() => performance.now());
+  const [showRest, setShowRest] = useState(false);
+
+  useEffect(() => {
+    const reveal = () => {
+      window.removeEventListener("scroll", reveal);
+      setShowRest(true);
+    };
+    window.addEventListener("scroll", reveal, { passive: true, once: true });
+    const cancel = afterFirstPaint(reveal, renderStart);
+    return () => {
+      cancel();
+      window.removeEventListener("scroll", reveal);
+    };
+  }, [renderStart]);
 
   return (
     <div>
       <BoardHero />
-      {intro.map((id) => (
-        <HomeSection key={id} id={id} />
-      ))}
-      {wide || tabs.length < 2 ? tabs.flatMap((tab) => tab.sections).map((id) => <HomeSection key={id} id={id} />) : <HomeTabs tabs={tabs} />}
+      {showRest ? (
+        <Suspense fallback={<div aria-hidden="true" className="min-h-[100svh]" />}>
+          <BoardHomeSections intro={intro} tabs={tabs} tabbed={!wide && tabs.length > 1} />
+        </Suspense>
+      ) : (
+        // Holds the space below the first screen until the rest renders, so nothing visible shifts.
+        <div aria-hidden="true" className="min-h-[100svh]" />
+      )}
     </div>
   );
-}
-
-function HomeSection({ id }: { id: HomeSectionId }) {
-  switch (id) {
-    case "story":
-      return <StoryBand />;
-    case "lanes":
-      return <LanesBand />;
-    case "lookup":
-      return <LookupBand />;
-    case "desks":
-      return <DesksBand />;
-    case "visit":
-      return <VisitBand />;
-    default:
-      return null;
-  }
 }
 
 /** Desktop: the fleet photo, full height of the column, the headline set in its sky. Phones: the headline on paper. */
@@ -81,77 +87,6 @@ function BoardHero() {
           {hero.caption ? <p className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-white/75">{hero.caption}</p> : null}
         </div>
       </div>
-    </section>
-  );
-}
-
-/**
- * The rest of the home as a menu board of tabs (phones): arrow keys move between tabs and
- * select as they go, Home and End jump to the ends. Every panel stays mounted, so a search
- * typed in one survives switching away and back.
- */
-function HomeTabs({ tabs }: { tabs: HomeTab[] }) {
-  const baseId = useId();
-  const [active, setActive] = useState(tabs[0]?.id ?? "");
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    const index = tabs.findIndex((t) => t.id === active);
-    let next = index;
-    if (e.key === "ArrowRight") next = (index + 1) % tabs.length;
-    else if (e.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = tabs.length - 1;
-    else return;
-    e.preventDefault();
-    const tab = tabs[next];
-    if (!tab) return;
-    setActive(tab.id);
-    tabRefs.current[next]?.focus();
-  }
-
-  return (
-    <section aria-label="More from the board">
-      <div className="border-y-[1.5px] border-ink bg-paper">
-        <div role="tablist" aria-label="Sheets, breads, desks and hours" onKeyDown={onKeyDown} className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-          {tabs.map((tab, i) => {
-            const selected = tab.id === active;
-            return (
-              <button
-                key={tab.id}
-                ref={(el) => {
-                  tabRefs.current[i] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`${baseId}-tab-${tab.id}`}
-                aria-selected={selected}
-                aria-controls={`${baseId}-panel-${tab.id}`}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => setActive(tab.id)}
-                className="home-tab"
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      {tabs.map((tab) => (
-        <div
-          key={tab.id}
-          role="tabpanel"
-          id={`${baseId}-panel-${tab.id}`}
-          aria-labelledby={`${baseId}-tab-${tab.id}`}
-          hidden={tab.id !== active}
-          tabIndex={0}
-          className="focus-visible:outline-offset-[-3px]"
-        >
-          {tab.sections.map((id) => (
-            <HomeSection key={id} id={id} />
-          ))}
-        </div>
-      ))}
     </section>
   );
 }

@@ -6,7 +6,7 @@ import { useBoardPages } from "../frames/useBoardPages";
 import type { SitePhoto } from "../types";
 import { dateParts, formatCount, isOnOrAfter, motionAllowed, zoneShort } from "../utils";
 import { BrandWordmark } from "./BrandWordmark";
-import { IslandCodes } from "./HomeSections";
+import { IslandCodes } from "./IslandCodes";
 import { Photo } from "./Photo";
 import { FlapDate, LaneCode } from "./SheetBoard";
 import { SheetTag } from "./SheetTag";
