@@ -118,6 +118,51 @@ export function formatDisplayDate(isoDate: string): string {
 }
 
 /**
+ * Runs `task` once the first screen painted after `since` (a `performance.now()` time) has
+ * settled: 100ms after the last largest-contentful-paint entry from then on (text can paint a
+ * frame before the photo), or after `fallbackMs` where the browser doesn't report one. Once that
+ * has happened in this page load (Chrome stops reporting after the first input), later calls,
+ * such as returning to the home page, run on the next task. Work that can wait for the first screen (fonts for
+ * secondary text, sections further down) starts here, so it never holds that screen back.
+ */
+let firstScreenSettled = false;
+
+export function afterFirstPaint(task: () => void, since: number, fallbackMs = 1200): () => void {
+  if (typeof window === "undefined") return () => {};
+  if (firstScreenSettled) {
+    const next = window.setTimeout(task, 0);
+    return () => window.clearTimeout(next);
+  }
+  let done = false;
+  let settle = 0;
+  let observer: PerformanceObserver | null = null;
+  const run = () => {
+    if (done) return;
+    done = true;
+    observer?.disconnect();
+    window.clearTimeout(settle);
+    window.clearTimeout(fallback);
+    firstScreenSettled = true;
+    task();
+  };
+  if (typeof PerformanceObserver !== "undefined" && PerformanceObserver.supportedEntryTypes?.includes("largest-contentful-paint")) {
+    observer = new PerformanceObserver((list) => {
+      if (!list.getEntries().some((entry) => entry.startTime >= since)) return;
+      window.clearTimeout(settle);
+      settle = window.setTimeout(run, 100);
+    });
+    observer.observe({ type: "largest-contentful-paint", buffered: true });
+  }
+  const fallback = window.setTimeout(run, observer ? fallbackMs : 120);
+  return () => {
+    done = true;
+    observer?.disconnect();
+    window.clearTimeout(settle);
+    window.clearTimeout(fallback);
+  };
+}
+
+/**
  * Runs `task` a little after the page has loaded, when the browser is idle, and returns a
  * cleanup that cancels it. Used to warm code that isn't needed for the first paint.
  */

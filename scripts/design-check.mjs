@@ -53,7 +53,7 @@ const FORBIDDEN_DISPLAY_FONTS = new Set([
 ]);
 
 // Concepts built before the structure rule (Dec 12) share the house skeleton. Remove a slug when it's reworked.
-const LEGACY_SHARED_STRUCTURE = { structure: "top-bar-stack", slugs: new Set(["luen-fung", "idi"]) };
+const LEGACY_SHARED_STRUCTURE = { structure: "top-bar-stack", slugs: new Set(["idi"]) };
 
 const CSS_COLOR_RE =
   /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color|color-mix)\([^)]+\))$/i;
@@ -427,10 +427,15 @@ function runSelfTest() {
       testErrors.push(`shared structure and font should both fail, got: ${shared.join(" | ")}`);
     }
     const legacy = checkAcrossSites([
+      { slug: "luen-fung", structure: "search-dock", displayFont: "big shoulders display" },
+      { slug: "idi", structure: "top-bar-stack", displayFont: "archivo" },
+    ]);
+    if (legacy.length > 0) testErrors.push(`IDI alone on the legacy skeleton should pass, got: ${legacy.join(" | ")}`);
+    const relapse = checkAcrossSites([
       { slug: "luen-fung", structure: "top-bar-stack", displayFont: "big shoulders display" },
       { slug: "idi", structure: "top-bar-stack", displayFont: "archivo" },
     ]);
-    if (legacy.length > 0) testErrors.push(`legacy pair should pass, got: ${legacy.join(" | ")}`);
+    if (!relapse.some((f) => /top-bar-stack/.test(f))) testErrors.push("a reworked site back on the house skeleton should fail");
     const newcomer = checkAcrossSites([
       { slug: "idi", structure: "top-bar-stack", displayFont: "archivo" },
       { slug: "new-site", structure: "top-bar-stack", displayFont: "young serif" },
@@ -450,7 +455,7 @@ function runSelfTest() {
     console.log("  - palette with <4 colors rejected");
     console.log("  - valid concept fixture passed");
     console.log("  - typographic hero needs a reason");
-    console.log("  - shared structure or display font across sites rejected (legacy pair excepted)");
+    console.log("  - shared structure or display font across sites rejected (IDI alone excepted on the legacy skeleton)");
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

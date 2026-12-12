@@ -3,6 +3,9 @@ import { getPrivateImage } from "../../../lib/privateAssets";
 import { useDistributor } from "../context";
 import type { SitePhoto } from "../types";
 
+/** Where a `media`-limited photo doesn't show, the <img> falls back to this and fetches nothing. */
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
 /**
  * A site photo from git-ignored private assets, as a responsive <picture>.
  * Without the assets it renders a tinted texture block of the same size, so the
@@ -105,10 +108,10 @@ export function Photo({
   return (
     <picture className={className}>
       {image.srcSets.map((s) => (
-        <source key={s.type} type={s.type} srcSet={s.srcSet} sizes={sizes} />
+        <source key={s.type} media={photo.media} type={s.type} srcSet={s.srcSet} sizes={sizes} />
       ))}
       <img
-        src={image.src}
+        src={photo.media ? BLANK : image.src}
         alt={photo.alt}
         width={image.width}
         height={image.height}

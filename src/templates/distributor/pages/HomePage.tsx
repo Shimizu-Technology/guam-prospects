@@ -72,6 +72,8 @@ function SectionedHome({ sections }: { sections: HomeSectionId[] }) {
             return <DesksBand key={id} />;
           case "visit":
             return <VisitBand key={id} />;
+          case "route":
+            return site.deliveryRoute ? <DeliveryRoute key={id} config={site.deliveryRoute} /> : null;
           default:
             return null;
         }

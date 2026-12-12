@@ -15,7 +15,7 @@ const OPTIONS: { id: BreakUiMode; label: string }[] = [
  * Shown in dev when `?data=` is present and no modal sheet is open.
  */
 export function BreakUiToggle() {
-  const { breakUiMode, setBreakUiMode, activePriceItem, quoteSheetOpen } = useDistributor();
+  const { site, breakUiMode, setBreakUiMode, activePriceItem, quoteSheetOpen } = useDistributor();
   const [searchParams] = useSearchParams();
 
   if (!import.meta.env.DEV) return null;
@@ -26,7 +26,7 @@ export function BreakUiToggle() {
     <div
       role="region"
       aria-label="Development stress-test data switcher"
-      className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 rounded-full border border-slate-300 bg-slate-100/95 p-1 shadow-lg backdrop-blur"
+      className={`fixed left-1/2 z-40 ${site.structure === "search-dock" ? "top-3" : "bottom-3"} -translate-x-1/2 rounded-full border border-slate-300 bg-slate-100/95 p-1 shadow-lg backdrop-blur`}
     >
       <div className="flex items-center gap-0.5 text-xs font-medium text-slate-700">
         {OPTIONS.map((opt) => {

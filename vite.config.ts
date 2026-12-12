@@ -109,13 +109,17 @@ function privateAssetsPlugin(): Plugin {
 interface HeroPreload {
   srcset: string;
   type: string;
-  /** Set when the hero has a separate phone crop: each preload only matches its own screens. */
+  /** Set when the hero has a separate phone crop, or shows only at some widths: each preload only matches its own screens. */
   media?: string;
+  /** Rendered size for `imagesizes` (default 100vw). */
+  sizes?: string;
 }
 
 interface SitePreload {
   js: string[];
   css: string[];
+  /** Web fonts the first screen sets text in (`preloadFonts` in site.json), so text paints without waiting on CSS. */
+  fonts?: string[];
   hero?: HeroPreload;
   heroMobile?: HeroPreload;
 }
@@ -142,9 +146,18 @@ function sitePreloadPlugin(): Plugin {
       const entry: SitePreload = { js: [base + chunk.fileName, ...chunk.imports.map((f) => base + f)], css };
 
       const sitePath = path.resolve(__dirname, "src/sites", slug, "site.json");
-      const hero: { image?: string; mobileImage?: string } | undefined = fs.existsSync(sitePath)
-        ? JSON.parse(fs.readFileSync(sitePath, "utf8"))?.imagery?.hero
-        : undefined;
+      const siteJson = fs.existsSync(sitePath) ? JSON.parse(fs.readFileSync(sitePath, "utf8")) : undefined;
+      const hero: { image?: string; mobileImage?: string; media?: string; sizes?: string } | undefined = siteJson?.imagery?.hero;
+      const fontStems: string[] = Array.isArray(siteJson?.preloadFonts) ? siteJson.preloadFonts : [];
+      const fonts = fontStems
+        .map((stem) =>
+          Object.values(bundle).find(
+            (file) => file.type === "asset" && new RegExp(`(^|/)${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-[\\w-]{6,}\\.woff2$`).test(file.fileName),
+          ),
+        )
+        .filter((file): file is NonNullable<typeof file> => Boolean(file))
+        .map((file) => base + file.fileName);
+      if (fonts.length > 0) entry.fonts = fonts;
       const preloadFor = (name: string | undefined): HeroPreload | undefined => {
         const record = name ? images[slug]?.[name] : undefined;
         if (!name || !record || record.widths.length === 0) return undefined;
@@ -163,7 +176,8 @@ function sitePreloadPlugin(): Plugin {
         entry.hero = { ...heroPreload, media: "(min-width: 700px)" };
         entry.heroMobile = { ...mobilePreload, media: "(max-width: 699px)" };
       } else if (heroPreload) {
-        entry.hero = heroPreload;
+        // A hero shown only at some widths preloads only there.
+        entry.hero = { ...heroPreload, ...(hero?.media ? { media: hero.media } : {}), ...(hero?.sizes ? { sizes: hero.sizes } : {}) };
       }
       sites[slug] = entry;
     }
@@ -184,7 +198,8 @@ function sitePreloadPlugin(): Plugin {
           `while(p.length>1&&p.charAt(p.length-1)==="/")p=p.slice(0,-1);` +
           `function l(r,u,x){var e=document.createElement("link");e.rel=r;if(u)e.href=u;if(x)for(var k in x)e[k]=x[k];h.appendChild(e)}` +
           `for(var k in s){var b="/"+k;if(p!==b&&p.indexOf(b+"/")!==0)continue;var d=s[k];` +
-          `if(p===b)[d.hero,d.heroMobile].forEach(function(x){if(!x)return;var o={as:"image",type:x.type,imageSrcset:x.srcset,imageSizes:"100vw",fetchPriority:"high"};if(x.media)o.media=x.media;l("preload","",o)});` +
+          `if(p===b)[d.hero,d.heroMobile].forEach(function(x){if(!x)return;var o={as:"image",type:x.type,imageSrcset:x.srcset,imageSizes:x.sizes||"100vw",fetchPriority:"high"};if(x.media)o.media=x.media;l("preload","",o)});` +
+          `(d.fonts||[]).forEach(function(u){l("preload",u,{as:"font",type:"font/woff2",crossOrigin:"anonymous"})});` +
           `d.css.forEach(function(u){l("stylesheet",u)});d.js.forEach(function(u){l("modulepreload",u)})}})();`;
         return [{ tag: "script", children: script, injectTo: "head" }];
       },
@@ -291,9 +306,12 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("node_modules/react-router")) return "router";
-          if (id.includes("node_modules/react")) return "react-vendor";
-          if (id.includes("node_modules/lucide-react")) return "icons";
+          // The handful of icons ride with React: every concept's first screen needs both.
+          if (id.includes("node_modules/react") || id.includes("node_modules/lucide-react")) return "react-vendor";
         },
+        // Fold tiny shared chunks (a 1 kB hook, a handful of icons) into their neighbours: on a
+        // phone each extra request before the first render costs a round trip.
+        experimentalMinChunkSize: 4000,
       },
     },
   },

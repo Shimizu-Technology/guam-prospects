@@ -1,11 +1,10 @@
-import { lazy, Suspense, useEffect, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
-import { DistributorLayout } from "./components/DistributorLayout";
+import type { FrameDefinition } from "./frames";
 import { CatalogPage } from "./pages/CatalogPage";
-import { HomePage } from "./pages/HomePage";
 import { DistributorProvider } from "./state";
 import type { CatalogData, CatalogMeta, DistributorSiteConfig } from "./types";
-import { whenIdle } from "./utils";
+import { afterFirstPaint, whenIdle } from "./utils";
 
 // Home and catalog are where visitors land, so they ship in the site chunk. The rest
 // load on demand and are warmed once the browser is idle after the first paint.
@@ -28,11 +27,14 @@ function PageFallback() {
 
 export function DistributorApp({
   site,
+  frame,
   basePath,
   catalogMeta,
   loadCatalog,
 }: {
   site: DistributorSiteConfig;
+  /** The site's frame, imported by its entry so its bundle carries only that frame. */
+  frame: FrameDefinition;
   basePath: string;
   catalogMeta: CatalogMeta;
   loadCatalog: () => Promise<CatalogData>;
@@ -40,6 +42,11 @@ export function DistributorApp({
   const location = useLocation();
   const updatesPath = site.updatesPage?.path;
   const isAdminRoute = location.pathname.endsWith("/admin");
+  // A theme can set its secondary text in metric-matched fallbacks until the first screen is
+  // painted (`[data-fonts="ready"]`), so those font files don't compete with it for the network.
+  const [renderStart] = useState(() => performance.now());
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => afterFirstPaint(() => setFontsReady(true), renderStart), [renderStart]);
 
   useEffect(() => {
     const suffix = location.pathname.replace(basePath, "").replace(/^\/+/, "");
@@ -80,6 +87,11 @@ export function DistributorApp({
     };
   }, [site.theme.themeColor]);
 
+  if (import.meta.env.DEV && frame.structure !== site.structure) {
+    console.warn(`${site.slug}: site.json declares "${site.structure}" but its entry renders the "${frame.structure}" frame`);
+  }
+  const { Layout, Home } = frame;
+
   const t = site.theme;
   const themeVars = {
     "--d-paper": t.paper,
@@ -99,12 +111,18 @@ export function DistributorApp({
   } as CSSProperties;
 
   return (
-    <div data-site={site.slug} className="site-root" style={themeVars}>
+    <div
+      data-site={site.slug}
+      data-structure={site.structure}
+      data-fonts={fontsReady ? "ready" : "first-paint"}
+      className="site-root"
+      style={themeVars}
+    >
       <DistributorProvider site={site} basePath={basePath} catalogMeta={catalogMeta} loadCatalog={loadCatalog}>
-        <DistributorLayout isAdminRoute={isAdminRoute}>
+        <Layout isAdminRoute={isAdminRoute}>
           <Suspense fallback={<PageFallback />}>
             <Routes>
-            <Route index element={<HomePage />} />
+            <Route index element={<Home />} />
             <Route path="catalog" element={<CatalogPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="account" element={<AccountPage />} />
@@ -118,7 +136,7 @@ export function DistributorApp({
             <Route path="*" element={<Navigate to={basePath} replace />} />
             </Routes>
           </Suspense>
-        </DistributorLayout>
+        </Layout>
       </DistributorProvider>
     </div>
   );
