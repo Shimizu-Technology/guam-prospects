@@ -10,12 +10,17 @@ export const DockSearchContext = createContext<((visible: boolean) => void) | nu
 /** The dock's height: a field parked behind the dock doesn't count as on screen. */
 const DOCK_CLEARANCE = 88;
 
-/** Report whether `ref` (a page's inline search) is on screen and clear of the dock. */
+/**
+ * Report whether `ref`'s search field is on screen and clear of the dock. Only the input counts:
+ * results or chips still showing below a field that has scrolled away don't keep the dock's
+ * search hidden.
+ */
 export function useInlineSearch(ref: RefObject<HTMLElement | null>) {
   const setVisible = useContext(DockSearchContext);
 
   useEffect(() => {
-    const el = ref.current;
+    const wrapper = ref.current;
+    const el = wrapper?.matches("input") ? wrapper : (wrapper?.querySelector("input") ?? wrapper);
     if (!setVisible || !el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(([entry]) => setVisible(Boolean(entry?.isIntersecting)), {
       rootMargin: `0px 0px -${DOCK_CLEARANCE}px 0px`,

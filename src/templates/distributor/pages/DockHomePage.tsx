@@ -87,7 +87,22 @@ function RouteWhenNear({ config }: { config: NonNullable<DistributorSiteConfig["
     return () => io.disconnect();
   }, []);
 
-  const hold = <div ref={holdRef} aria-hidden="true" className="min-h-[100svh] bg-brand-deep" />;
+  // The text is in the page from the start for screen readers; only the map and its motion wait.
+  const hold = (
+    <section ref={holdRef} aria-labelledby="route-hold-heading" className="min-h-[100svh] bg-brand-deep">
+      <div className="sr-only">
+        <h2 id="route-hold-heading">{config.heading}</h2>
+        <p>{config.lede}</p>
+        <ol>
+          {config.stops.map((stop) => (
+            <li key={stop.id}>
+              {stop.label}: {stop.detail}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
   return near ? (
     <Suspense fallback={hold}>
       <DeliveryRoute config={config} />
