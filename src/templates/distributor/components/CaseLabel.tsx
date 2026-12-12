@@ -200,7 +200,7 @@ export function PickListRow({
           ) : (
             <>
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="hidden md:inline">List</span>
+              <span className="hidden md:inline">Quote</span>
             </>
           )}
         </button>

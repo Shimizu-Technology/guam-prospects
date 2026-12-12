@@ -32,6 +32,12 @@ const FORCE = process.argv.includes("--force");
  */
 const SOURCES = [
   { name: "aisle", kind: "photo", src: "2021/12/DSC05174.jpg", widths: [480, 828, 1280, 1620] },
+  // Match the wide photo's 62% focal point while omitting pixels outside the phone crop.
+  {
+    name: "aisle-phone", kind: "photo", src: "2021/12/DSC05174.jpg",
+    extract: { left: 533, top: 0, width: 760, height: 1080 },
+    widths: [480, 760], quality: 38,
+  },
   // Box truck whose side reads "Call for FREE delivery 646-7072".
   { name: "fleet", kind: "photo", src: "2021/12/DSC05279.jpg", widths: [480, 828, 1280, 1620] },
   // The corporate office sign on the blue warehouse wall, cropped to the sign and windows.
@@ -130,7 +136,7 @@ async function processEntry(entry) {
       let pipeline = sharp(trimmed.data).resize({ width: w, withoutEnlargement: true });
       pipeline =
         fmt === "avif"
-          ? pipeline.avif({ quality: 52, effort: 6 })
+          ? pipeline.avif({ quality: entry.quality ?? 52, effort: 6 })
           : pipeline.webp({ quality: entry.kind === "photo" ? 74 : 88, alphaQuality: 100 });
       await pipeline.toFile(path.join(OUT_DIR, `${entry.name}-${w}.${fmt}`));
     }

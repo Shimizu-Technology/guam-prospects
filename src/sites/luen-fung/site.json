@@ -385,6 +385,8 @@
   "imagery": {
     "hero": {
       "image": "aisle",
+      "mobileImage": "aisle-phone",
+      "mobilePosition": "62% 55%",
       "alt": "A Luen Fung warehouse aisle: orange pallet racking stacked with cases, pallets of goods on the floor",
       "position": "62% 55%",
       "caption": "On the warehouse floor"

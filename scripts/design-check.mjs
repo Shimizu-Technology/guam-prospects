@@ -438,9 +438,13 @@ function main() {
     allFailures.push(...checkSiteDir(path.join(SITES_DIR, slug), slug));
     const manifest = path.join(ROOT, "assets-private", slug, "images.json");
     if (fs.existsSync(manifest)) {
-      const site = JSON.parse(fs.readFileSync(path.join(SITES_DIR, slug, "site.json"), "utf8"));
-      const images = JSON.parse(fs.readFileSync(manifest, "utf8"));
-      for (const key of missingPhotos(site, images)) allFailures.push(slug + ": missing image " + key);
+      try {
+        const site = JSON.parse(fs.readFileSync(path.join(SITES_DIR, slug, "site.json"), "utf8"));
+        const images = JSON.parse(fs.readFileSync(manifest, "utf8"));
+        for (const key of missingPhotos(site, images)) allFailures.push(slug + ": missing image " + key);
+      } catch (error) {
+        allFailures.push(slug + ": cannot validate staged photos: " + error.message);
+      }
     }
   }
 
