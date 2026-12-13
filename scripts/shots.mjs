@@ -28,6 +28,7 @@ const EXTERNAL_BASE_URL = process.env.BASE_URL;
 const SITE_ROUTES = {
   "luen-fung": ["", "catalog", "contact", "specials", "locations", "account", "admin"],
   idi: ["", "catalog", "updates", "contact", "locations", "account", "admin"],
+  "triple-j-five-star": ["", "catalog", "list", "contact", "about"],
 };
 
 const onlySlug = process.argv.slice(2).find((arg) => arg !== "--");
