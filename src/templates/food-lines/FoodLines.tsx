@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useOptimistic, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router";
 import { getPrivateImage } from "../../lib/privateAssets";
 
@@ -6,6 +6,7 @@ type Photo = { image: string; alt: string };
 type Line = { name: string; ask: string; items: string[] };
 type Site = {
   slug: string;
+  theme: { harbor: string; sun: string; paper: string; reef: string };
   shortName: string;
   businessName: string;
   imagery: { hero: Photo & { sizes: string }; feature: Photo };
@@ -16,7 +17,7 @@ type Site = {
   series: string;
 };
 type Order = { items: string[]; island: string };
-type Buyer = Order & { toggle: (item: string) => void };
+type Buyer = Order & { select: (island: string) => void; toggle: (item: string) => void };
 
 function readOrder(site: Site): Order {
   const empty = { items: [], island: site.islands[0] ?? "" };
@@ -38,12 +39,14 @@ function PhotoPanel({ site, hero = false }: { site: Site; hero?: boolean }) {
   if (!photo)
     return (
       <div className="tide" aria-hidden="true">
-        ★
+        {hero ? "★" : "Meat Minutes"}
       </div>
     );
   return (
     <img
       alt={info.alt}
+      width={photo.width}
+      height={photo.height}
       src={photo.src}
       srcSet={photo.srcSets[0]?.srcSet}
       sizes={hero ? site.imagery.hero.sizes : "(max-width:699px) 100vw, 50vw"}
@@ -103,15 +106,30 @@ function Choices({
   );
 }
 
+function Destination({ site, buyer }: { site: Site; buyer: Buyer }) {
+  return (
+    <div className="destination" role="group" aria-label="Delivery island">
+      {site.islands.map((island) => (
+        <button key={island} aria-pressed={island === buyer.island} onClick={() => buyer.select(island)}>
+          {island}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Catalog({ site, buyer }: { site: Site; buyer: Buyer }) {
-  const [initial, navigate] = useSearchParams();
-  const [params, setParams] = useState(initial);
+  const [url, navigate] = useSearchParams();
+  // Keep rapid keystrokes responsive while the router commits each URL.
+  const [params, showFilters] = useOptimistic(url);
   function set(next: URLSearchParams) {
-    setParams(next);
-    navigate(next, { replace: true });
+    startTransition(() => {
+      showFilters(next);
+      navigate(next, { replace: true });
+    });
   }
   const query = params.get("q") || "";
-  const category = params.get("line") || "";
+  const category = site.system.find((l) => l.name === params.get("line"))?.name ?? "";
   function change(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -124,6 +142,7 @@ function Catalog({ site, buyer }: { site: Site; buyer: Buyer }) {
       <p>
         Build a list for sales. These are examples from the regional range. Confirm availability for {buyer.island}.
       </p>
+      <Destination site={site} buyer={buyer} />
       <div className="filters">
         <input
           type="search"
@@ -148,17 +167,7 @@ function Catalog({ site, buyer }: { site: Site; buyer: Buyer }) {
   );
 }
 
-function Worksheet({
-  site,
-  buyer,
-  select,
-  contact,
-}: {
-  site: Site;
-  buyer: Buyer;
-  select: (value: string) => void;
-  contact: boolean;
-}) {
+function Worksheet({ site, buyer, contact }: { site: Site; buyer: Buyer; contact: boolean }) {
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState(false);
   return (
@@ -167,7 +176,7 @@ function Worksheet({
       <p>Demo only. Nothing is sent.</p>
       <label>
         Delivery island{" "}
-        <select value={buyer.island} onChange={(e) => select(e.target.value)}>
+        <select value={buyer.island} onChange={(e) => buyer.select(e.target.value)}>
           {site.islands.map((island) => (
             <option key={island}>{island}</option>
           ))}
@@ -234,8 +243,12 @@ function Home({ site, buyer }: { site: Site; buyer: Buyer }) {
         <div>
           <small>Wholesale food / The Marianas</small>
           <h1>
-            Bound for <span>{buyer.island}.</span>
+            Bound for{" "}
+            <span aria-live="polite" key={buyer.island}>
+              {buyer.island}.
+            </span>
           </h1>
+          <Destination site={site} buyer={buyer} />
           <p>Meat, poultry, seafood and groceries for restaurants, hotels and stores.</p>
           <Link className="gold" to="catalog">
             Browse food lines →
@@ -255,6 +268,11 @@ function Home({ site, buyer }: { site: Site; buyer: Buyer }) {
       </div>
       <div className="paper">
         <Choices site={site} buyer={buyer} category={line} />
+        {buyer.items.length > 0 && (
+          <Link className="gold" to="list">
+            Review my list ({buyer.items.length}) →
+          </Link>
+        )}
         <p>Sample range. Ask sales about pricing and availability.</p>
         <Link className="under" to="catalog">
           Search all food lines →
@@ -273,7 +291,7 @@ function Story({ site }: { site: Site }) {
         <small>Meat Minutes</small>
         <h2>{site.signatureMoment.heading}</h2>
         <p>{site.signatureMoment.story}</p>
-        <a className="under" href={site.series}>
+        <a className="under" target="_blank" rel="noopener" href={site.series}>
           Watch the series on YouTube ↗
         </a>
       </div>
@@ -288,13 +306,26 @@ export function FoodLines({ site }: { site: Site }) {
   const base = "/" + site.slug;
   const buyer = {
     ...order,
+    select: (island: string) => update((old) => ({ ...old, island })),
     toggle: (item: string) =>
       update((old) => ({
         ...old,
         items: old.items.includes(item) ? old.items.filter((i) => i !== item) : [...old.items, item],
       })),
   };
-  const select = (island: string) => update((old) => ({ ...old, island }));
+  useEffect(() => {
+    const colors = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'), (meta) => ({
+      meta,
+      previous: meta.content,
+    }));
+    colors.forEach(({ meta }) => {
+      meta.content = site.theme.harbor;
+    });
+    return () =>
+      colors.forEach(({ meta, previous }) => {
+        meta.content = previous;
+      });
+  }, [site.theme.harbor]);
   useEffect(() => {
     try {
       localStorage.setItem(site.slug + "-list", JSON.stringify(order));
@@ -312,7 +343,17 @@ export function FoodLines({ site }: { site: Site }) {
     };
   }, [pathname, site.businessName]);
   return (
-    <div className="food-lines">
+    <div
+      className="food-lines"
+      style={
+        {
+          "--ink": site.theme.harbor,
+          "--sun": site.theme.sun,
+          "--paper": site.theme.paper,
+          "--reef": site.theme.reef,
+        } as React.CSSProperties
+      }
+    >
       <div className="notice">Concept by Shimizu Technology, not the official {site.shortName} site.</div>
       <header>
         <Link className="wordmark" to={base}>
@@ -337,8 +378,8 @@ export function FoodLines({ site }: { site: Site }) {
         <Routes>
           <Route index element={<Home {...{ site, buyer }} />} />
           <Route path="catalog" element={<Catalog {...{ site, buyer }} />} />
-          <Route path="list" element={<Worksheet {...{ site, buyer, select }} contact={false} />} />
-          <Route path="contact" element={<Worksheet {...{ site, buyer, select }} contact />} />
+          <Route path="list" element={<Worksheet {...{ site, buyer }} contact={false} />} />
+          <Route path="contact" element={<Worksheet {...{ site, buyer }} contact />} />
           <Route
             path="about"
             element={
@@ -350,14 +391,13 @@ export function FoodLines({ site }: { site: Site }) {
                     Part of Triple J Enterprises, the wholesale food division supplies hotels, restaurants and grocery
                     stores on Guam and Saipan.
                   </p>
-                  <a className="under" href={site.source}>
+                  <a className="under" target="_blank" rel="noopener" href={site.source}>
                     Triple J Enterprises · Food division ↗
                   </a>
                   <Link className="gold" to={base + "/contact"}>
                     Ask about an account →
                   </Link>
                 </div>
-                <Story site={site} />
               </>
             }
           />

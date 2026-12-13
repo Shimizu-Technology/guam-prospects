@@ -1,18 +1,113 @@
 @import "@fontsource-variable/archivo/standard.css";
 @import "@fontsource-variable/manrope/index.css";
 
+@font-face {
+  font-family: "Passage Narrow";
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  size-adjust: 88%;
+  ascent-override: 107%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Passage Text";
+  src: local(Arial), local("Liberation Sans");
+  size-adjust: 103%;
+  ascent-override: 102%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+@keyframes port-arrival {
+  from {
+    transform: translateY(0.12em);
+    opacity: 0.65;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
 .food-lines {
-  --d-font-display: "Archivo Variable", sans-serif;
-  --ink: #052e42;
-  --sun: #ffd258;
-  --paper: #fff9e7;
+  display: flex;
+  flex-direction: column;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  & main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  & main > .paper {
+    flex: 1;
+  }
+  & .destination {
+    display: flex;
+    gap: 3px;
+    width: fit-content;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    padding: 2px;
+    margin-top: 16px;
+  }
+  & .destination button {
+    padding: 0 18px;
+    min-height: 44px;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  & .destination button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  & .passage .destination {
+    background: var(--ink);
+    border-color: #95abb5;
+  }
+  & .passage .destination button[aria-pressed="true"] {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & .passage h1 span {
+      animation: port-arrival 240ms ease-out;
+    }
+    & .destination button {
+      transition:
+        background-color 160ms ease-out,
+        color 160ms ease-out;
+    }
+  }
+  & .filters button {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  & .basket span {
+    font-variant-numeric: tabular-nums;
+  }
+  & .cut .tide {
+    font: 900 clamp(42px, 6vw, 112px)/0.9 var(--d-font-display);
+    text-transform: uppercase;
+    text-align: center;
+    padding: 8%;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & nav a:hover {
+      color: var(--sun);
+    }
+    & .lanes button:hover {
+      border-color: var(--sun);
+    }
+  }
+
+  --d-font-display: "Archivo Variable", "Passage Narrow", sans-serif;
+
   background: var(--ink);
   color: var(--paper);
   font:
-    600 16px/1.5 "Manrope Variable",
+    500 16px/1.5 "Manrope Variable",
+    "Passage Text",
     sans-serif;
   min-height: 100dvh;
-  & main {
+  & main:focus {
     outline: none;
   }
   & :is(a, button) {
@@ -30,7 +125,7 @@
   & .notice {
     background: var(--sun);
     color: var(--ink);
-    padding: 6px;
+    padding: calc(6px + env(safe-area-inset-top)) 6px 6px;
     text-align: center;
     font-size: 12px;
     font-weight: 800;
@@ -49,14 +144,14 @@
   & header {
     padding: 12px 6%;
     position: sticky;
-    top: 0;
+    top: env(safe-area-inset-top);
     background: var(--ink);
     z-index: 5;
     border-bottom: 1px solid #ffffff26;
   }
   & .wordmark {
     gap: 9px;
-    font: 900 italic clamp(18px, 2vw, 30px)/1 var(--d-font-display);
+    font: 900 clamp(18px, 2vw, 30px)/1 var(--d-font-display);
     text-transform: uppercase;
     letter-spacing: -0.045em;
   }
@@ -66,7 +161,8 @@
   }
   & small {
     font:
-      850 11px/1.5 "Manrope Variable",
+      800 11px/1.5 "Manrope Variable",
+      "Passage Text",
       sans-serif;
     text-transform: uppercase;
     letter-spacing: 0.15em;
@@ -82,7 +178,6 @@
     margin-left: auto;
     margin-right: 3vw;
   }
-  & nav a:hover,
   & .active,
   & .basket span {
     color: var(--sun);
@@ -144,7 +239,7 @@
     word-spacing: 0.09em;
   }
   & .passage h1 {
-    font-size: 7.9vw;
+    font-size: clamp(52px, 7.9vw, 124px);
     margin-top: 20px;
   }
   & h1 span {
@@ -182,7 +277,7 @@
     font: 800 clamp(14px, 2vw, 28px) var(--d-font-display);
     transition: border-color 0.18s ease-out;
   }
-  & .lanes button:is([aria-pressed="true"], :hover) {
+  & .lanes button[aria-pressed="true"] {
     color: var(--sun);
     border-color: currentColor;
   }
@@ -263,7 +358,7 @@
   & .cut {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    background: #075e5b;
+    background: var(--reef);
   }
   & .cut img {
     width: 100%;
@@ -278,7 +373,7 @@
     margin-top: 14px;
   }
   & footer {
-    padding: 30px 6%;
+    padding: 30px 6% calc(30px + env(safe-area-inset-bottom));
     font-size: 14px;
     flex-wrap: wrap;
   }
@@ -290,7 +385,10 @@
   }
   @media (max-width: 699px) {
     & header {
-      padding: 6px 4% 0;
+      padding: 0 4%;
+      & :is(a, button) {
+        min-height: 44px;
+      }
       gap: 0;
       flex-wrap: wrap;
     }
@@ -299,7 +397,7 @@
       gap: 4px;
     }
     & .wordmark small {
-      font-size: 8px;
+      font-size: 10px;
     }
     & .basket {
       font-size: 14px;
@@ -324,7 +422,7 @@
       background: linear-gradient(to bottom, transparent 30vw, var(--ink) 76vw);
     }
     & .passage h1 {
-      font-size: 14.3vw;
+      font-size: clamp(40px, 14.3vw, 78px);
       margin-top: 12px;
     }
     & .passage p {

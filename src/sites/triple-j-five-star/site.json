@@ -5,7 +5,7 @@
   "structure": "food-line-worksheet",
   "listPath": "catalog",
   "listLabel": "Food lines",
-  "theme": { "harbor": "#052e42", "sun": "#ffd258", "paper": "#fff9e7", "reef": "#12766f" },
+  "theme": { "harbor": "#052e42", "sun": "#ffd258", "paper": "#fff9e7", "reef": "#075e5b" },
   "preloadFonts": ["archivo-latin-standard-normal", "manrope-latin-wght-normal"],
   "imagery": {
     "hero": {
@@ -26,7 +26,7 @@
       "items": ["Certified Angus Beef® tenderloin", "Beef brisket", "Tomahawk steak", "Beef patties"]
     },
     { "name": "Poultry", "ask": "Cuts and pieces per case", "items": ["Chicken"] },
-    { "name": "Seafood", "ask": "Species, portion size and pack", "items": ["Seafood selection"] },
+    { "name": "Seafood", "ask": "Species, portion size and pack", "items": ["Available species and portions"] },
     {
       "name": "Groceries",
       "ask": "Brand and units per case",
