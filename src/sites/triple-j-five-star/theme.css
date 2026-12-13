@@ -127,8 +127,13 @@
     box-shadow: 0 0 0 2px var(--ink);
   }
   & .paper :focus-visible {
+    box-shadow: 0 0 0 2px var(--paper);
     outline: 3px solid var(--ink);
     outline-offset: 2px;
+  }
+  & :is(input, textarea)::placeholder {
+    color: #36525e;
+    opacity: 1;
   }
   & .notice {
     background: var(--sun);
@@ -152,7 +157,8 @@
   & header {
     padding: 12px 6%;
     position: sticky;
-    top: env(safe-area-inset-top);
+    top: 0;
+    padding-top: max(12px, env(safe-area-inset-top));
     background: var(--ink);
     z-index: 5;
     border-bottom: 1px solid #ffffff26;
@@ -393,7 +399,7 @@
   }
   @media (max-width: 699px) {
     & header {
-      padding: 0 4%;
+      padding: max(5px, env(safe-area-inset-top)) 4% 0;
       & :is(a, button) {
         min-height: 44px;
       }
