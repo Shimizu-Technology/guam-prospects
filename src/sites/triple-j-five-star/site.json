@@ -5,7 +5,12 @@
   "structure": "food-line-worksheet",
   "listPath": "catalog",
   "listLabel": "Food lines",
-  "theme": { "harbor": "#052e42", "sun": "#ffd258", "paper": "#fff9e7", "reef": "#075e5b" },
+  "theme": {
+    "harbor": "#052e42",
+    "sun": "#ffd258",
+    "paper": "#fff9e7",
+    "reef": "#075e5b"
+  },
   "preloadFonts": ["archivo-latin-standard-normal", "manrope-latin-wght-normal"],
   "imagery": {
     "hero": {
@@ -13,7 +18,10 @@
       "alt": "Chefs preparing tenderloin in the Meat Minutes series",
       "sizes": "(max-width: 699px) 100vw, 78vw"
     },
-    "feature": { "image": "brisket", "alt": "Smoked brisket being sliced for service" }
+    "feature": {
+      "image": "brisket",
+      "alt": "Smoked brisket being sliced for service"
+    }
   },
   "signatureMoment": {
     "heading": "From cut to kitchen",
@@ -25,8 +33,16 @@
       "ask": "Cut, grade and case weight",
       "items": ["Certified Angus Beef® tenderloin", "Beef brisket", "Tomahawk steak", "Beef patties"]
     },
-    { "name": "Poultry", "ask": "Cuts and pieces per case", "items": ["Chicken"] },
-    { "name": "Seafood", "ask": "Species, portion size and pack", "items": ["Available species and portions"] },
+    {
+      "name": "Poultry",
+      "ask": "Cuts and pieces per case",
+      "items": ["Chicken"]
+    },
+    {
+      "name": "Seafood",
+      "ask": "Species, portion size and pack",
+      "items": ["Available species and portions"]
+    },
     {
       "name": "Groceries",
       "ask": "Brand and units per case",
@@ -35,5 +51,15 @@
   ],
   "islands": ["Guam", "Saipan"],
   "source": "https://www.triplej.net/about-us/divisions#food_division",
-  "series": "https://www.youtube.com/@TripleJFiveStarWholesale/videos"
+  "series": "https://www.youtube.com/@TripleJFiveStarWholesale/videos",
+  "copy": {
+    "label": "Wholesale Foods",
+    "eyebrow": "Wholesale food / The Marianas",
+    "headline": "Bound for",
+    "intro": "Meat, poultry, seafood and groceries for restaurants, hotels and stores.",
+    "series": "Meat Minutes",
+    "seriesLink": "Watch the series on YouTube",
+    "about": "Part of Triple J Enterprises, the wholesale food division supplies hotels, restaurants and grocery stores on Guam and Saipan.",
+    "source": "Triple J Enterprises · Food division"
+  }
 }

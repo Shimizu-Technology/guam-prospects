@@ -8,6 +8,16 @@ type Site = {
   slug: string;
   theme: { harbor: string; sun: string; paper: string; reef: string };
   shortName: string;
+  copy: {
+    label: string;
+    eyebrow: string;
+    headline: string;
+    intro: string;
+    series: string;
+    seriesLink: string;
+    about: string;
+    source: string;
+  };
   businessName: string;
   imagery: { hero: Photo & { sizes: string }; feature: Photo };
   signatureMoment: { heading: string; story: string };
@@ -39,20 +49,24 @@ function PhotoPanel({ site, hero = false }: { site: Site; hero?: boolean }) {
   if (!photo)
     return (
       <div className="tide" aria-hidden="true">
-        {hero ? "★" : "Meat Minutes"}
+        {hero ? "★" : site.copy.series}
       </div>
     );
+  const sizes = hero ? site.imagery.hero.sizes : "(max-width:699px) 100vw, 50vw";
   return (
-    <img
-      alt={info.alt}
-      width={photo.width}
-      height={photo.height}
-      src={photo.src}
-      srcSet={photo.srcSets[0]?.srcSet}
-      sizes={hero ? site.imagery.hero.sizes : "(max-width:699px) 100vw, 50vw"}
-      loading={hero ? "eager" : "lazy"}
-      fetchPriority={hero ? "high" : "auto"}
-    />
+    <picture>
+      {photo.srcSets.map(({ type, srcSet }) => (
+        <source key={type} type={type} srcSet={srcSet} sizes={sizes} />
+      ))}
+      <img
+        alt={info.alt}
+        width={photo.width}
+        height={photo.height}
+        src={photo.src}
+        loading={hero ? "eager" : "lazy"}
+        fetchPriority={hero ? "high" : "auto"}
+      />
+    </picture>
   );
 }
 
@@ -241,15 +255,15 @@ function Home({ site, buyer }: { site: Site; buyer: Buyer }) {
       <section className="passage">
         <PhotoPanel site={site} hero />
         <div>
-          <small>Wholesale food / The Marianas</small>
+          <small>{site.copy.eyebrow}</small>
           <h1>
-            Bound for{" "}
+            {site.copy.headline}{" "}
             <span aria-live="polite" key={buyer.island}>
               {buyer.island}.
             </span>
           </h1>
           <Destination site={site} buyer={buyer} />
-          <p>Meat, poultry, seafood and groceries for restaurants, hotels and stores.</p>
+          <p>{site.copy.intro}</p>
           <Link className="gold" to="catalog">
             Browse food lines →
           </Link>
@@ -288,11 +302,11 @@ function Story({ site }: { site: Site }) {
     <section className="cut">
       <PhotoPanel site={site} />
       <div>
-        <small>Meat Minutes</small>
+        <small>{site.copy.series}</small>
         <h2>{site.signatureMoment.heading}</h2>
         <p>{site.signatureMoment.story}</p>
-        <a className="under" target="_blank" rel="noopener" href={site.series}>
-          Watch the series on YouTube ↗
+        <a className="under" target="_blank" rel="noopener noreferrer" href={site.series}>
+          {site.copy.seriesLink} ↗
         </a>
       </div>
     </section>
@@ -360,7 +374,7 @@ export function FoodLines({ site }: { site: Site }) {
           <span aria-hidden="true">★</span>
           <div>
             {site.shortName}
-            <small>Wholesale Foods</small>
+            <small>{site.copy.label}</small>
           </div>
         </Link>
         <nav>
@@ -385,14 +399,11 @@ export function FoodLines({ site }: { site: Site }) {
             element={
               <>
                 <div className="paper">
-                  <small>Wholesale Foods</small>
+                  <small>{site.copy.label}</small>
                   <h1>{site.shortName}</h1>
-                  <p>
-                    Part of Triple J Enterprises, the wholesale food division supplies hotels, restaurants and grocery
-                    stores on Guam and Saipan.
-                  </p>
-                  <a className="under" target="_blank" rel="noopener" href={site.source}>
-                    Triple J Enterprises · Food division ↗
+                  <p>{site.copy.about}</p>
+                  <a className="under" target="_blank" rel="noopener noreferrer" href={site.source}>
+                    {site.copy.source} ↗
                   </a>
                   <Link className="gold" to={base + "/contact"}>
                     Ask about an account →
@@ -425,7 +436,7 @@ export function FoodLines({ site }: { site: Site }) {
               "&utm_medium=referral&utm_campaign=site-credit"
             }
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
           >
             Shimizu Technology
           </a>

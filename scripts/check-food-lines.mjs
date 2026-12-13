@@ -13,6 +13,12 @@ const base = process.env.BASE_URL || "http://127.0.0.1:4173";
         });
         const errors = [];
         p.on("pageerror", (e) => errors.push(e));
+        p.on("console", (msg) => {
+          if (msg.type() === "error") errors.push(msg.text());
+        });
+        p.on("response", (response) => {
+          if (response.status() >= 400) errors.push(response.url());
+        });
         p.setDefaultTimeout(8000);
         const click = async (selector) => p.locator(selector).first().click();
         const check = async () => {
@@ -20,7 +26,26 @@ const base = process.env.BASE_URL || "http://127.0.0.1:4173";
           assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p.url());
           assert.deepEqual(errors, []);
         };
-        await p.goto(base + "/triple-j-five-star/");
+        const root = base + "/triple-j-five-star/";
+        await p.goto(root + "unknown");
+        await p.waitForSelector("h1:has-text('Page not found')");
+        await check();
+        await p.evaluate(() => localStorage.setItem("triple-j-five-star-list", "{"));
+        await p.goto(root + "catalog?line=invalid");
+        await p.waitForSelector("li button");
+        assert.equal(await p.inputValue("select"), "");
+        assert.equal(await p.innerText(".basket span"), "0");
+        await click(".wordmark");
+        await p.waitForSelector(".passage");
+        const staged = process.env.EXPECT_PHOTOS === "1";
+        const panels = p.locator(staged ? "main picture img" : "main .tide");
+        assert.equal(await panels.count(), 2);
+        for (const panel of await panels.all()) {
+          await panel.scrollIntoViewIfNeeded();
+          if (staged) await panel.evaluate((img) => img.decode());
+          assert(await panel.isVisible());
+        }
+        await p.evaluate(() => window.scrollTo(0, 0));
         await check();
         assert(await p.locator(".gold").evaluate((el) => el.getBoundingClientRect().bottom < innerHeight));
         await click(".destination button:last-child");
@@ -85,7 +110,7 @@ const base = process.env.BASE_URL || "http://127.0.0.1:4173";
         await check();
         assert((await p.innerText("h1")).toLowerCase().includes("saipan"));
         await p.close();
-        console.log(name, width, "buyer journey passed");
+        console.log(name, width, staged ? "photos" : "fallback", "buyer journey passed");
       }
     } finally {
       await b.close();

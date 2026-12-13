@@ -17,10 +17,20 @@ if (source) {
       await photo
         .clone()
         .resize(w)
+        .webp({ quality: 78 })
+        .toFile(path.join(dir, name + "-" + w + ".webp"));
+      await photo
+        .clone()
+        .resize(w)
         .avif({ quality: 46 })
         .toFile(path.join(dir, name + "-" + w + ".avif"));
     }
-    manifest[name] = { kind: "photo", width, height, widths, formats: ["avif"] };
+    manifest[name] = { kind: "photo", width, height, widths, formats: ["avif", "webp"] };
+  }
+  // Discard only obsolete sizes from this generator, preserving other local files.
+  for (const file of await fs.readdir(dir)) {
+    const match = /^(tenderloin|brisket)-(\d+)\.(avif|webp)$/.exec(file);
+    if (match && !manifest[match[1]].widths.includes(Number(match[2]))) await fs.unlink(path.join(dir, file));
   }
   await fs.writeFile(path.join(dir, "images.json"), JSON.stringify(manifest));
 }
