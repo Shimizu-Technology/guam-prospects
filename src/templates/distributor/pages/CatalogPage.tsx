@@ -24,10 +24,7 @@ export function CatalogPage() {
     requestCatalog,
     zoneFor,
     desks,
-    quoteItems,
-    addToQuote,
     openPriceRequest,
-    setQuoteSheetOpen,
   } = useDistributor();
 
   useEffect(() => {
@@ -96,12 +93,6 @@ export function CatalogPage() {
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * pageSize;
   const visibleItems = useMemo(() => filteredItems.slice(startIndex, startIndex + pageSize), [filteredItems, startIndex, pageSize]);
-
-  const quoteMap = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const entry of quoteItems) map.set(entry.item.id, entry.quantity);
-    return map;
-  }, [quoteItems]);
 
   function syncUrl(nextQuery: string, nextCat: string, nextBrand: string) {
     const next = new URLSearchParams(searchParams);
@@ -200,8 +191,7 @@ export function CatalogPage() {
                 </div>
               </div>
               <p className="mt-4 hidden max-w-xl text-[15.5px] leading-relaxed text-ink-2 md:block">
-                Search by description, brand or item number. Ask for a case price on any line, or build a quote list and send
-                it in one request.
+                Search by description, brand or item number. Choose a product to ask its sales desk for a case price.
               </p>
             </div>
             {headerPhoto ? (
@@ -235,7 +225,7 @@ export function CatalogPage() {
 
       <div className="wrap">
         {copy ? (
-          <div className="mt-12 flex items-end justify-between gap-6 md:mt-16">
+          <div className="mt-12 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:mt-16">
             <h2 className="display display-md text-ink">
               {copy.listHeading ?? "Catalog"}
             </h2>
@@ -373,11 +363,6 @@ export function CatalogPage() {
                 Reset filters
               </button>
             ) : null}
-            {quoteItems.length > 0 ? (
-              <button type="button" onClick={() => setQuoteSheetOpen(true)} className="btn btn-sm btn-ink ml-2 hidden sm:inline-flex">
-                Quote list · {quoteItems.length}
-              </button>
-            ) : null}
           </div>
         </div>
 
@@ -495,16 +480,12 @@ export function CatalogPage() {
                       {pickList ? (
                         <PickListRow
                           item={item}
-                          inQuoteQty={quoteMap.get(item.id) ?? 0}
                           onAskPrice={() => openPriceRequest(item)}
-                          onAddToQuote={() => addToQuote(item, 1, resolveDeskForItem(item, desks)?.id)}
                         />
                       ) : (
                         <CaseLabel
                           item={item}
-                          inQuoteQty={quoteMap.get(item.id) ?? 0}
                           onAskPrice={() => openPriceRequest(item)}
-                          onAddToQuote={() => addToQuote(item, 1, resolveDeskForItem(item, desks)?.id)}
                         />
                       )}
                     </li>

@@ -16,9 +16,7 @@ import type {
   CatalogItem,
   CatalogMeta,
   DistributorSiteConfig,
-  QuoteListItem,
 } from "./types";
-import { itemRef, resolveDeskForItem } from "./utils";
 
 const DEFAULT_OVERRIDES: AdminOverrides = {
   announcement: "",
@@ -77,7 +75,6 @@ export function DistributorProvider({
   children: ReactNode;
 }) {
   const adminKey = storageKey(site.slug, "admin-v1");
-  const quoteKey = storageKey(site.slug, "quote-v1");
 
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const [catalogStatus, setCatalogStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -88,11 +85,7 @@ export function DistributorProvider({
   // Latest overrides, so an admin write can report its storage result synchronously.
   const overridesRef = useRef(overrides);
   overridesRef.current = overrides;
-  const [quoteItems, setQuoteItems] = useState<QuoteListItem[]>(() =>
-    safeReadJson<QuoteListItem[]>(quoteKey, []),
-  );
   const [activePriceItem, setActivePriceItem] = useState<CatalogItem | null>(null);
-  const [quoteSheetOpen, setQuoteSheetOpen] = useState(false);
   const [activeSheetCode, setActiveSheetCode] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -157,13 +150,10 @@ export function DistributorProvider({
       if (event.key === adminKey) {
         setOverrides(safeReadJson<AdminOverrides>(adminKey, DEFAULT_OVERRIDES));
       }
-      if (event.key === quoteKey) {
-        setQuoteItems(safeReadJson<QuoteListItem[]>(quoteKey, []));
-      }
     }
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [adminKey, quoteKey]);
+  }, [adminKey]);
 
   useEffect(() => {
     return () => {
@@ -233,79 +223,6 @@ export function DistributorProvider({
     );
   }, [overrides]);
 
-  const addToQuote = useCallback(
-    (item: CatalogItem, quantity = 1, deskId?: string, note = "") => {
-      const resolvedDeskId =
-        deskId ?? resolveDeskForItem(item, effectiveDesks)?.id ?? site.desks[0]?.id ?? "sales";
-      setQuoteItems((prev) => {
-        const existing = prev.find((q) => q.item.id === item.id);
-        let next: QuoteListItem[];
-        if (existing) {
-          next = prev.map((q) =>
-            q.item.id === item.id
-              ? {
-                  ...q,
-                  quantity: Math.max(1, q.quantity + quantity),
-                  note: note.trim() ? note.trim() : q.note,
-                }
-              : q,
-          );
-        } else {
-          next = [
-            ...prev,
-            {
-              item,
-              quantity: Math.max(1, quantity),
-              deskId: resolvedDeskId,
-              note: note.trim(),
-            },
-          ];
-        }
-        safeWriteJson(quoteKey, next);
-        return next;
-      });
-      showToast(`Added ${itemRef(item)} to quote list`);
-    },
-    [effectiveDesks, quoteKey, showToast, site.desks],
-  );
-
-  const updateQuoteItem = useCallback(
-    (itemId: string, quantity: number, note?: string) => {
-      setQuoteItems((prev) => {
-        const next = prev
-          .map((q) =>
-            q.item.id === itemId
-              ? {
-                  ...q,
-                  quantity: Math.max(1, quantity),
-                  note: note !== undefined ? note : q.note,
-                }
-              : q,
-          )
-          .filter((q) => q.quantity > 0);
-        safeWriteJson(quoteKey, next);
-        return next;
-      });
-    },
-    [quoteKey],
-  );
-
-  const removeFromQuote = useCallback(
-    (itemId: string) => {
-      setQuoteItems((prev) => {
-        const next = prev.filter((q) => q.item.id !== itemId);
-        safeWriteJson(quoteKey, next);
-        return next;
-      });
-    },
-    [quoteKey],
-  );
-
-  const clearQuote = useCallback(() => {
-    safeRemoveKey(quoteKey);
-    setQuoteItems([]);
-  }, [quoteKey]);
-
   const updates = useMemo(
     () => [...overrides.updates, ...(site.updatesPage?.updates ?? [])],
     [overrides.updates, site.updatesPage],
@@ -356,19 +273,12 @@ export function DistributorProvider({
       overrides,
       updateOverrides,
       resetOverrides,
-      quoteItems,
-      addToQuote,
-      updateQuoteItem,
-      removeFromQuote,
-      clearQuote,
       activePriceItem,
       openPriceRequest,
       closePriceRequest,
       activeSheet,
       openSheetRequest,
       closeSheetRequest,
-      quoteSheetOpen,
-      setQuoteSheetOpen,
       toastMessage,
       showToast,
       breakUiMode,
@@ -377,13 +287,11 @@ export function DistributorProvider({
     [
       activePriceItem,
       activeSheet,
-      addToQuote,
       basePath,
       breakUiMode,
       catalog,
       catalogMeta,
       catalogStatus,
-      clearQuote,
       closePriceRequest,
       closeSheetRequest,
       effectiveCatalogItems,
@@ -395,9 +303,6 @@ export function DistributorProvider({
       openSheetRequest,
       overrides,
       updates,
-      quoteItems,
-      quoteSheetOpen,
-      removeFromQuote,
       requestCatalog,
       resetOverrides,
       setBreakUiMode,
@@ -405,7 +310,6 @@ export function DistributorProvider({
       site,
       toastMessage,
       updateOverrides,
-      updateQuoteItem,
       zoneFor,
     ],
   );

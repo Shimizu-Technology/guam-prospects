@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Phone, Plus, Search, X } from "lucide-react";
+import { ArrowRight, Phone, Search, X } from "lucide-react";
 import { Link } from "react-router";
 import { useDistributor } from "../context";
 import { formatCount, matchesCatalogQuery, pluralize, toTelHref } from "../utils";
@@ -36,8 +36,6 @@ export function CounterSearch({
     catalogMeta,
     requestCatalog,
     openPriceRequest,
-    addToQuote,
-    quoteItems,
     zoneFor,
     desks,
   } = useDistributor();
@@ -67,7 +65,6 @@ export function CounterSearch({
 
   const loading = active && (catalogStatus === "idle" || catalogStatus === "loading");
   const salesDesk = desks[0];
-  const qtyFor = (itemId: string) => quoteItems.find((q) => q.item.id === itemId)?.quantity ?? 0;
   const catalogHref = `${basePath}/catalog?${new URLSearchParams({
     ...(zone ? { category: zone } : {}),
     ...(query ? { q: query } : {}),
@@ -218,13 +215,11 @@ export function CounterSearch({
           ) : (
             <ul className="divide-y divide-line">
               {shown.map((item) => {
-                const qty = qtyFor(item.id);
                 return (
                   <li key={item.id}>
                     <LabelRow
                       item={item}
                       action={
-                        <div className="flex gap-1.5">
                           <button
                             type="button"
                             onClick={() => openPriceRequest(item)}
@@ -233,24 +228,6 @@ export function CounterSearch({
                           >
                             Ask price
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => addToQuote(item)}
-                            className={`btn btn-sm min-w-[44px] px-0 ${qty > 0 ? "btn-ink" : "btn-outline"}`}
-                            aria-label={
-                              qty > 0 ? `Add another ${item.description} (${qty} in quote list)` : `Add ${item.description} to quote list`
-                            }
-                          >
-                            {qty > 0 ? (
-                              <span className="flex items-center gap-1 px-2.5">
-                                <Check className="h-4 w-4" aria-hidden="true" />
-                                <span className="tabular-nums">{qty}</span>
-                              </span>
-                            ) : (
-                              <Plus className="h-4 w-4" aria-hidden="true" />
-                            )}
-                          </button>
-                        </div>
                       }
                     />
                   </li>

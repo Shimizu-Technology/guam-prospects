@@ -2,13 +2,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, Menu, Phone, X } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useDistributor } from "../context";
-import { pluralize } from "../utils";
 import { BrandWordmark } from "../components/BrandWordmark";
 import { ConceptRibbon } from "../components/ConceptRibbon";
 import { AnnouncementBar, SiteFooter, SiteSheets, SkipLink } from "./shared";
 import { useNavItems } from "./useNavItems";
 
-/** `top-bar-stack`: a sticky top bar over the page, with a menu panel on phones and a quote bar at the bottom. */
+/** `top-bar-stack`: a sticky top bar over the page, with a menu panel on phones. */
 export function TopBarFrame({
   children,
   isAdminRoute = false,
@@ -16,7 +15,7 @@ export function TopBarFrame({
   children: ReactNode;
   isAdminRoute?: boolean;
 }) {
-  const { site, basePath, quoteItems, setQuoteSheetOpen, toastMessage } = useDistributor();
+  const { site, basePath, toastMessage } = useDistributor();
   const darkHeader = site.chrome?.header === "dark";
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -36,9 +35,6 @@ export function TopBarFrame({
   }, [mobileMenuOpen]);
 
   const navItems = useNavItems();
-
-  const totalQuoteQty = quoteItems.reduce((sum, entry) => sum + entry.quantity, 0);
-  const showQuoteBar = quoteItems.length > 0 && !isAdminRoute;
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
@@ -85,35 +81,11 @@ export function TopBarFrame({
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <a href={site.primaryPhoneHref} className={`btn btn-sm hidden xl:inline-flex ${darkHeader ? "btn-outline-light" : "btn-outline"}`}>
+            <a href={site.primaryPhoneHref} className={`btn btn-sm inline-flex ${darkHeader ? "btn-outline-light" : "btn-outline"}`}>
               <Phone className="h-4 w-4" aria-hidden="true" />
-              <span className="mono text-[13.5px]">{site.primaryPhone}</span>
+              <span className="hidden xl:inline mono text-[13.5px]">{site.primaryPhone}</span>
+              <span className="xl:hidden">Call</span>
             </a>
-            <button
-              type="button"
-              onClick={() => setQuoteSheetOpen(true)}
-              className={`btn btn-sm min-w-[44px] px-3 ${
-                darkHeader ? (quoteItems.length > 0 ? "btn-light" : "btn-outline-light") : quoteItems.length > 0 ? "btn-ink" : "btn-outline"
-              }`}
-            >
-              <span>
-                Quote<span className="hidden sm:inline"> list</span>
-              </span>
-              <span
-                className={`mono min-w-5 rounded-[2px] px-1 text-center text-[12px] leading-5 ${
-                  darkHeader
-                    ? quoteItems.length > 0
-                      ? "bg-ink text-white"
-                      : "bg-white/15 text-white"
-                    : quoteItems.length > 0
-                      ? "bg-white text-ink"
-                      : "bg-ink/10 text-ink"
-                }`}
-              >
-                {quoteItems.length}
-                <span className="sr-only"> {quoteItems.length === 1 ? "item" : "items"}</span>
-              </span>
-            </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
@@ -173,27 +145,11 @@ export function TopBarFrame({
         {children}
       </main>
 
-      {showQuoteBar ? (
-        <div
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 pt-2.5 backdrop-blur-sm sm:hidden"
-          style={{ paddingBottom: "calc(0.625rem + env(safe-area-inset-bottom, 0px))" }}
-        >
-          <button type="button" onClick={() => setQuoteSheetOpen(true)} className="btn btn-ink w-full justify-between">
-            <span className="tabular-nums">
-              Quote list · {pluralize(quoteItems.length, "item")} · {totalQuoteQty} cs
-            </span>
-            <span className="inline-flex items-center gap-1 text-[13px]">
-              Review <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </button>
-        </div>
-      ) : null}
-
       {toastMessage ? (
         <div
           role="status"
           aria-live="polite"
-          className={`pointer-events-none fixed inset-x-4 z-50 flex justify-center sm:bottom-6 ${showQuoteBar ? "bottom-24" : "bottom-6"}`}
+          className="pointer-events-none fixed inset-x-4 bottom-6 z-50 flex justify-center"
         >
           <div className="mono rounded-[3px] bg-ink px-4 py-2.5 text-[13px] text-white shadow-xl">{toastMessage}</div>
         </div>
@@ -201,7 +157,7 @@ export function TopBarFrame({
 
       <SiteFooter
         navItems={navItems}
-        className={`on-dark text-white ${darkHeader ? "bg-[color-mix(in_srgb,var(--d-brand-deep)_62%,#000)]" : "bg-ink"} ${showQuoteBar ? "pb-28 sm:pb-12" : "pb-12"} pt-14`}
+        className={`on-dark text-white ${darkHeader ? "bg-[color-mix(in_srgb,var(--d-brand-deep)_62%,#000)]" : "bg-ink"} pb-12 pt-14`}
       />
 
       <SiteSheets />

@@ -7,6 +7,8 @@ import type { OutputBundle } from "rollup";
 import { readStudioData, renderStudioIndex, STUDIO_DIR, STUDIO_FONTS } from "./scripts/concept-index.ts";
 import { assertPublicSafe, readShowcase, SHOWCASE_DIR, showcaseFiles } from "./scripts/showcase.ts";
 
+// A local review can include held concepts. The deploy directory always stays public-only.
+const includeFiveStar = process.env.FIVE_STAR_PREVIEW === "1" && !process.env.NETLIFY;
 const PRIVATE_ASSETS_DIR = path.resolve(__dirname, "assets-private");
 const VIRTUAL_ID = "virtual:private-assets";
 const RESOLVED_VIRTUAL_ID = "\0" + VIRTUAL_ID;
@@ -32,6 +34,7 @@ function scanPrivateAssets(): Record<string, string[]> {
   for (const entry of fs.readdirSync(PRIVATE_ASSETS_DIR, { withFileTypes: true })) {
     // `_studio/` holds the private index data; only studioIndexPlugin reads it, and it never ships as-is.
     if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name.startsWith("_")) continue;
+    if (entry.name === "triple-j-five-star" && !includeFiveStar) continue;
     const slugDir = path.join(PRIVATE_ASSETS_DIR, entry.name);
     const files = fs
       .readdirSync(slugDir, { withFileTypes: true })
@@ -325,8 +328,10 @@ function fontLicenses(): Plugin {
 }
 
 export default defineConfig({
+  define: { __FIVE_STAR_PREVIEW__: JSON.stringify(includeFiveStar) },
   plugins: [fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin()],
   build: {
+    outDir: includeFiveStar ? "shots/private-preview" : "dist",
     target: "es2022",
     chunkSizeWarningLimit: 650,
     rollupOptions: {

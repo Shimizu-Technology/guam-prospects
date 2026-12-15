@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Check, Plus } from "lucide-react";
 import { useDistributor } from "../context";
 import type { CatalogItem } from "../types";
 import { zoneStyle } from "../zone";
@@ -12,15 +11,11 @@ import { zoneStyle } from "../zone";
  */
 export function CaseLabel({
   item,
-  inQuoteQty,
   onAskPrice,
-  onAddToQuote,
   headingLevel = "h2",
 }: {
   item: CatalogItem;
-  inQuoteQty: number;
   onAskPrice: () => void;
-  onAddToQuote: () => void;
   headingLevel?: "h2" | "h3";
 }) {
   const { zoneFor } = useDistributor();
@@ -47,7 +42,7 @@ export function CaseLabel({
           {item.description}
         </Heading>
         {brand ? (
-          <p className="mt-0.5 truncate font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-2">{brand}</p>
+          <p className="mt-0.5 [overflow-wrap:anywhere] font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-2">{brand}</p>
         ) : null}
       </div>
 
@@ -58,7 +53,7 @@ export function CaseLabel({
         <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-ink-2">{uom}</span>
       </p>
 
-      <div className="flex w-[6.75rem] flex-col gap-1.5 [grid-area:actions] md:w-[12rem] md:flex-row md:justify-end md:gap-2">
+      <div className="flex items-center [grid-area:actions]">
         <button
           type="button"
           onClick={onAskPrice}
@@ -67,35 +62,13 @@ export function CaseLabel({
         >
           Ask price
         </button>
-        <button
-          type="button"
-          onClick={onAddToQuote}
-          aria-label={
-            inQuoteQty > 0
-              ? `Add another ${item.description} to quote list (${inQuoteQty} in list)`
-              : `Add ${item.description} to quote list`
-          }
-          className={`btn btn-sm min-w-[44px] gap-1.5 px-3 ${inQuoteQty > 0 ? "border-ink bg-ink text-white" : "btn-outline"}`}
-        >
-          {inQuoteQty > 0 ? (
-            <>
-              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="tabular-nums">{inQuoteQty}</span>
-            </>
-          ) : (
-            <>
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Quote</span>
-            </>
-          )}
-        </button>
       </div>
     </article>
   );
 }
 
 /**
- * One-line case label for short lists (home lookup, specials, quote list):
+ * One-line case label for short lists (home lookup and specials):
  * zone stripe, item number, description, pack mark.
  */
 export function LabelRow({
@@ -124,7 +97,7 @@ export function LabelRow({
             </span>
           </div>
         ) : (
-          <p className="truncate font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-2">
+          <p className="[overflow-wrap:anywhere] font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-2">
             {[item.brand.trim(), zone?.code || item.category, item.packSize.trim()].filter(Boolean).join(" · ")}
           </p>
         )}
@@ -136,7 +109,7 @@ export function LabelRow({
           {item.description}
         </p>
         {item.brand.trim() && item.itemNumber.trim() ? (
-          <p className="truncate font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-2">
+          <p className="[overflow-wrap:anywhere] font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-2">
             {item.brand}
           </p>
         ) : null}
@@ -152,15 +125,11 @@ export function LabelRow({
  */
 export function PickListRow({
   item,
-  inQuoteQty,
   onAskPrice,
-  onAddToQuote,
   headingLevel = "h2",
 }: {
   item: CatalogItem;
-  inQuoteQty: number;
   onAskPrice: () => void;
-  onAddToQuote: () => void;
   headingLevel?: "h2" | "h3";
 }) {
   const Heading = headingLevel;
@@ -178,31 +147,9 @@ export function PickListRow({
         {item.description}
       </Heading>
       <p className="hidden font-mono text-[13.5px] text-ink [overflow-wrap:anywhere] md:block">{pack || "—"}</p>
-      <div className="flex flex-row justify-end gap-1.5 md:gap-2">
+      <div className="flex justify-end">
         <button type="button" onClick={onAskPrice} className="btn btn-ink btn-sm px-3" aria-label={`Ask price: ${brand} ${item.description}`.replace(/\s+/g, " ")}>
           Ask price
-        </button>
-        <button
-          type="button"
-          onClick={onAddToQuote}
-          aria-label={
-            inQuoteQty > 0
-              ? `Add another ${item.description} to quote list (${inQuoteQty} in list)`
-              : `Add ${item.description} to quote list`
-          }
-          className={`btn btn-sm min-w-[44px] gap-1.5 px-3 ${inQuoteQty > 0 ? "border-ink bg-ink text-white" : "btn-outline"}`}
-        >
-          {inQuoteQty > 0 ? (
-            <>
-              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="tabular-nums">{inQuoteQty}</span>
-            </>
-          ) : (
-            <>
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="hidden md:inline">Quote</span>
-            </>
-          )}
         </button>
       </div>
     </article>

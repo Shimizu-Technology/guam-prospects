@@ -178,7 +178,7 @@ if (
 //    hidden with `showcase: false`. Runs whenever a build exists, so `npm run check` covers it.
 const distDir = path.join(ROOT, "dist");
 if (fs.existsSync(distDir)) {
-  const privateStrings = [];
+  const privateStrings = ["triple-j-five-star"];
   if (localStudio) {
     for (const c of localStudio.concepts ?? []) {
       if (typeof c?.statusNote === "string" && c.statusNote.length > 12) privateStrings.push(c.statusNote);
@@ -197,6 +197,7 @@ if (fs.existsSync(distDir)) {
     });
   for (const file of walk(distDir)) {
     const rel = path.relative(ROOT, file);
+    if (rel.includes("triple-j-five-star")) errors.push("Private preview file in public build: " + rel);
     if (rel.startsWith("dist/showcase/") && !/^dist\/showcase\/[a-z0-9-]+-(phone|desktop)-\d+\.webp$/.test(rel)) {
       errors.push(`Unexpected file in the public gallery: ${rel}`);
     }

@@ -80,9 +80,6 @@
     text-decoration: underline;
     text-underline-offset: 4px;
   }
-  & .basket span {
-    font-variant-numeric: tabular-nums;
-  }
   & .cut .tide {
     font: 900 clamp(42px, 6vw, 112px)/0.9 var(--d-font-display);
     text-transform: uppercase;
@@ -190,17 +187,9 @@
   & nav {
     gap: 3vw;
     margin-left: auto;
-    margin-right: 3vw;
   }
-  & .active,
-  & .basket span {
+  & .active {
     color: var(--sun);
-  }
-  & .basket {
-    padding: 0 15px;
-    gap: 10px;
-    border: 1px solid #8ba4ac;
-    border-radius: 4px;
   }
   & .passage {
     isolation: isolate;
@@ -318,7 +307,7 @@
     border-top: 1px solid #052e4240;
     font-weight: 800;
   }
-  & li button,
+  & li a,
   & select,
   & input,
   & textarea {
@@ -328,11 +317,11 @@
     min-height: 46px;
     min-width: 0;
   }
-  & li button {
+  & li a {
     flex: none;
-    width: 104px;
+    justify-content: center;
   }
-  & li button[aria-pressed="true"] {
+  & li a:hover {
     background: var(--ink);
     color: var(--paper);
   }
@@ -412,10 +401,6 @@
     }
     & .wordmark small {
       font-size: 10px;
-    }
-    & .basket {
-      font-size: 14px;
-      padding: 0 10px;
     }
     & nav {
       order: 3;

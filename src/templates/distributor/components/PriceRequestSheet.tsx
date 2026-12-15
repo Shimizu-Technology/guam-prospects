@@ -1,22 +1,14 @@
 import { useEffect, useRef, useId, useMemo, useState, type FormEvent } from "react";
-import { CheckCircle2, Mail, Minus, Phone, Plus, ShoppingBag, X } from "lucide-react";
+import { CheckCircle2, Mail, Phone, X } from "lucide-react";
 import { useDistributor } from "../context";
 import { useModalFocus } from "../useModalFocus";
 import { formatPackSummary, itemRef, resolveDeskForItem, toMailtoHref, toTelHref } from "../utils";
 import { LabelRow } from "./CaseLabel";
 
 export function PriceRequestSheet() {
-  const {
-    activePriceItem,
-    closePriceRequest,
-    desks,
-    addToQuote,
-    setQuoteSheetOpen,
-    site,
-  } = useDistributor();
+  const { activePriceItem, closePriceRequest, desks, site } = useDistributor();
 
   const headingId = useId();
-  const [quantity, setQuantity] = useState(1);
   const [deskId, setDeskId] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [contactInfo, setContactInfo] = useState("");
@@ -25,12 +17,11 @@ export function PriceRequestSheet() {
 
   const defaultDesk = useMemo(
     () => (activePriceItem ? resolveDeskForItem(activePriceItem, desks) : undefined),
-    [activePriceItem, desks],
+    [activePriceItem, desks]
   );
 
   useEffect(() => {
     if (!activePriceItem) return;
-    setQuantity(1);
     setDeskId(defaultDesk?.id ?? desks[0]?.id ?? "");
     setNotes("");
     setSubmitted(false);
@@ -42,14 +33,7 @@ export function PriceRequestSheet() {
   if (!activePriceItem) return null;
 
   const selectedDesk = desks.find((d) => d.id === deskId) ?? defaultDesk ?? desks[0];
-  const unit = activePriceItem.uom || site.catalogCopy?.unit || "CS";
   const numbered = Boolean(activePriceItem.itemNumber.trim());
-
-  function handleAddToQuoteList() {
-    if (!activePriceItem) return;
-    addToQuote(activePriceItem, quantity, selectedDesk?.id, notes);
-    closePriceRequest();
-  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -63,16 +47,17 @@ export function PriceRequestSheet() {
           ? `Case Price Request: #${activePriceItem.itemNumber} ${activePriceItem.description}`
           : `Price Request: ${itemRef(activePriceItem)}`,
         [
-          numbered ? `Item: #${activePriceItem.itemNumber} — ${activePriceItem.description}` : `Item: ${activePriceItem.description}`,
+          numbered
+            ? `Item: #${activePriceItem.itemNumber} — ${activePriceItem.description}`
+            : `Item: ${activePriceItem.description}`,
           activePriceItem.brand ? `Brand: ${activePriceItem.brand}` : null,
           `Pack: ${formatPackSummary(activePriceItem.packSize, activePriceItem.uom)}`,
-          `Quantity: ${quantity} ${unit}`,
           businessName ? `Business: ${businessName}` : null,
           contactInfo ? `Contact: ${contactInfo}` : null,
           notes ? `Notes: ${notes}` : null,
         ]
           .filter(Boolean)
-          .join("\n"),
+          .join("\n")
       )
     : "";
 
@@ -96,7 +81,10 @@ export function PriceRequestSheet() {
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <p className="eyebrow text-accent-ink">Ask for a price</p>
-            <h2 id={headingId} className="display mt-1.5 text-[1.65rem] leading-[0.95] text-ink [overflow-wrap:anywhere]">
+            <h2
+              id={headingId}
+              className="display mt-1.5 text-[1.65rem] leading-[0.95] text-ink [overflow-wrap:anywhere]"
+            >
               {numbered ? activePriceItem.description : itemRef(activePriceItem)}
             </h2>
           </div>
@@ -123,32 +111,22 @@ export function PriceRequestSheet() {
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Demo only. Nothing is sent.
               </p>
-              <h3 className="display display-sm mt-2 text-ink">Request recorded</h3>
-              <p className="mt-2 text-[14.5px] text-ink-2">
-                In production, this sends{" "}
-                <span className="tabular-nums font-semibold text-ink">
-                  {quantity} {unit}
-                </span>{" "}
-                of {itemRef(activePriceItem)} straight to{" "}
+              <h3 className="display display-sm mt-2 text-ink">Request preview</h3>
+              <p className="mt-2 text-[14.5px] text-ink-2 [overflow-wrap:anywhere]">
+                Ask about pricing and availability for {itemRef(activePriceItem)} through{" "}
                 <strong className="text-ink">{selectedDesk?.name ?? site.businessName}</strong>
                 {selectedDesk?.email ? ` (${selectedDesk.email})` : ""}.
               </p>
-
+              {notes && <p className="mt-2 break-words">{notes}</p>}
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 {mailDraftHref && (
-                  <a
-                    href={mailDraftHref}
-                    className="btn btn-ink flex-1"
-                  >
+                  <a href={mailDraftHref} className="btn btn-ink flex-1">
                     <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Open email draft</span>
                   </a>
                 )}
                 {selectedDesk?.phone && (
-                  <a
-                    href={toTelHref(selectedDesk.phone)}
-                    className="btn btn-outline"
-                  >
+                  <a href={toTelHref(selectedDesk.phone)} className="btn btn-outline">
                     <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="tabular-nums">Call office</span>
                   </a>
@@ -167,73 +145,27 @@ export function PriceRequestSheet() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              {/* Quantity + Routed Desk */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="price-qty"
-                    className="field-label"
-                  >
-                    Quantity ({unit})
-                  </label>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      aria-label="Decrease quantity"
-                      className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] border border-line bg-paper text-ink hover:bg-paper-2"
-                    >
-                      <Minus className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <input
-                      id="price-qty"
-                      type="number"
-                      min={1}
-                      max={9999}
-                      inputMode="numeric"
-                      value={quantity}
-                      onChange={(e) => {
-                        const val = Number.parseInt(e.target.value, 10);
-                        setQuantity(Number.isNaN(val) ? 1 : Math.max(1, Math.min(9999, val)));
-                      }}
-                      className="h-11 w-full min-w-0 rounded-[3px] border border-line bg-ice px-3 text-center font-semibold tabular-nums text-ink"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.min(9999, q + 1))}
-                      aria-label="Increase quantity"
-                      className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] border border-line bg-paper text-ink hover:bg-paper-2"
-                    >
-                      <Plus className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="price-desk"
-                    className="field-label"
-                  >
-                    Routed desk
-                  </label>
-                  <select
-                    id="price-desk"
-                    value={selectedDesk?.id ?? ""}
-                    onChange={(e) => setDeskId(e.target.value)}
-                    className="field"
-                  >
-                    {desks.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <label htmlFor="price-desk" className="field-label">
+                  Sales contact
+                </label>
+                <select
+                  id="price-desk"
+                  value={selectedDesk?.id ?? ""}
+                  onChange={(e) => setDeskId(e.target.value)}
+                  className="field"
+                >
+                  {desks.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {selectedDesk && (
                 <p className="rounded-[3px] bg-paper-2 px-3 py-2 text-xs text-ink [overflow-wrap:anywhere]">
-                  Routes to <strong>{selectedDesk.name}</strong>
+                  <strong>{selectedDesk.name}</strong>
                   {selectedDesk.email ? ` · ${selectedDesk.email}` : ""}
                 </p>
               )}
@@ -276,7 +208,7 @@ export function PriceRequestSheet() {
                 <input
                   id="price-notes"
                   type="text"
-                  placeholder="Delivery day or walk-in pickup"
+                  placeholder="Quantity, delivery day or pickup"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="field"
@@ -285,36 +217,10 @@ export function PriceRequestSheet() {
 
               {/* Action buttons */}
               <div className="flex flex-col gap-2 pt-1">
-                <button
-                  type="submit"
-                  className="btn btn-accent w-full"
-                >
-                  {numbered ? "Request case price (Demo)" : "Request a price (demo)"}
+                <button type="submit" className="btn btn-accent w-full">
+                  Preview price request
                 </button>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={handleAddToQuoteList}
-                    className="pressable inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[3px] border border-line bg-paper px-4 py-2 text-sm font-semibold text-ink hover:bg-paper-2"
-                  >
-                    <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Add to quote list</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      addToQuote(activePriceItem, quantity, selectedDesk?.id, notes);
-                      closePriceRequest();
-                      setQuoteSheetOpen(true);
-                    }}
-                    className="pressable inline-flex min-h-[44px] items-center justify-center rounded-[3px] border border-line bg-ice px-4 py-2 text-sm font-medium text-ink-2 hover:bg-paper hover:text-ink"
-                  >
-                    Add &amp; open list
-                  </button>
-                </div>
-                <p className="text-center text-xs font-medium text-ink-2">
-                  Demo only. Nothing is sent.
-                </p>
+                <p className="text-center text-xs font-medium text-ink-2">Demo only. Nothing is sent.</p>
               </div>
             </form>
           )}

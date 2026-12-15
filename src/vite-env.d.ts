@@ -8,3 +8,5 @@ declare module "virtual:private-assets" {
 declare module "virtual:showcase" {
   export const showcase: import("./pages/showcaseFixtures").ShowcaseEntry[];
 }
+
+declare const __FIVE_STAR_PREVIEW__: boolean;

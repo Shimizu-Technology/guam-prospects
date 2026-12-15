@@ -14,10 +14,8 @@ import { HoursTable } from "../components/HoursTable";
  */
 
 const loadPriceSheet = () => import("../components/PriceRequestSheet").then((m) => ({ default: m.PriceRequestSheet }));
-const loadQuoteSheet = () => import("../components/QuoteListSheet").then((m) => ({ default: m.QuoteListSheet }));
 const loadSheetRequest = () => import("../components/SheetRequestSheet").then((m) => ({ default: m.SheetRequestSheet }));
 const PriceRequestSheet = lazy(loadPriceSheet);
-const QuoteListSheet = lazy(loadQuoteSheet);
 const SheetRequestSheet = lazy(loadSheetRequest);
 
 export function SkipLink() {
@@ -129,21 +127,20 @@ export function SiteFooter({ navItems, className }: { navItems: NavItem[]; class
 }
 
 /**
- * The price, quote-list and sheet-request dialogs, plus the break-ui toggle. The dialogs
+ * The price and sheet-request dialogs, plus the break-ui toggle. The dialogs
  * mount on first use (or once idle) and stay mounted, so drafts survive closing.
  */
 export function SiteSheets() {
-  const { site, activePriceItem, quoteSheetOpen, activeSheet } = useDistributor();
+  const { site, activePriceItem, activeSheet } = useDistributor();
   const hasSheets = (site.system?.sheets?.length ?? 0) > 0;
   const [sheetsMounted, setSheetsMounted] = useState(false);
   useEffect(() => {
-    if (activePriceItem || quoteSheetOpen || activeSheet) setSheetsMounted(true);
-  }, [activePriceItem, quoteSheetOpen, activeSheet]);
+    if (activePriceItem || activeSheet) setSheetsMounted(true);
+  }, [activePriceItem, activeSheet]);
   useEffect(
     () =>
       whenIdle(() => {
         void loadPriceSheet();
-        void loadQuoteSheet();
         if (hasSheets) void loadSheetRequest();
       }),
     [hasSheets],
@@ -154,7 +151,6 @@ export function SiteSheets() {
       {sheetsMounted ? (
         <Suspense fallback={null}>
           <PriceRequestSheet />
-          <QuoteListSheet />
           {hasSheets ? <SheetRequestSheet /> : null}
         </Suspense>
       ) : null}

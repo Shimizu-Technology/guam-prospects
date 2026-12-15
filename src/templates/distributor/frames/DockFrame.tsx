@@ -15,13 +15,13 @@ import { useNavItems } from "./useNavItems";
 
 /**
  * `search-dock`: no top bar at any width. A masthead line scrolls away with the page, and a
- * dock holds search, the desks and the quote list at the bottom of every screen, in thumb
+ * dock holds search and the desks at the bottom of every screen, in thumb
  * reach on phones and as a bar along the fold on desktop. Search opens the counter as a sheet
  * from any page; Desks opens the switchboard. While a page's own search field is on screen the
  * dock's search button steps aside, so there is only ever one search bar in view.
  */
 export function DockFrame({ children, isAdminRoute = false }: { children: ReactNode; isAdminRoute?: boolean }) {
-  const { site, basePath, catalogMeta, quoteItems, setQuoteSheetOpen, toastMessage } = useDistributor();
+  const { site, basePath, catalogMeta, toastMessage } = useDistributor();
   const navItems = useNavItems();
   const location = useLocation();
   const [panel, setPanel] = useState<"search" | "desks" | null>(null);
@@ -50,7 +50,6 @@ export function DockFrame({ children, isAdminRoute = false }: { children: ReactN
   const dockLinks = navItems.filter(
     (item) => /\/(catalog|specials|locations)$/.test(item.to) || Boolean(updatesPath && item.to.endsWith(`/${updatesPath}`)),
   );
-  const quoteCount = quoteItems.length;
 
   return (
     <DockSearchContext.Provider value={setInlineSearchVisible}>
@@ -158,20 +157,6 @@ export function DockFrame({ children, isAdminRoute = false }: { children: ReactN
           >
             <Phone className={`h-[18px] w-[18px] ${inlineSearchVisible ? "block" : "hidden sm:block"}`} aria-hidden="true" />
             Desks
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setQuoteSheetOpen(true)}
-            className={`pressable flex h-12 items-center justify-center gap-1.5 rounded-[4px] px-2.5 text-[15px] font-semibold sm:gap-2 sm:px-3 ${
-              inlineSearchVisible ? "flex-1 lg:flex-none" : "shrink-0"
-            } ${quoteCount > 0 ? "bg-accent-ink text-white" : "border border-white/25 hover:border-white/60"}`}
-          >
-            Quote
-            <span className={`mono min-w-6 rounded-[2px] px-1 text-center text-[12.5px] leading-6 ${quoteCount > 0 ? "bg-white text-ink" : "bg-white/15"}`}>
-              {quoteCount}
-              <span className="sr-only"> {quoteCount === 1 ? "item" : "items"} in the quote list</span>
-            </span>
           </button>
         </div>
       </nav>

@@ -15,12 +15,12 @@ const OPTIONS: { id: BreakUiMode; label: string }[] = [
  * Shown in dev when `?data=` is present and no modal sheet is open.
  */
 export function BreakUiToggle() {
-  const { site, breakUiMode, setBreakUiMode, activePriceItem, quoteSheetOpen } = useDistributor();
+  const { site, breakUiMode, setBreakUiMode, activePriceItem } = useDistributor();
   const [searchParams] = useSearchParams();
 
   if (!import.meta.env.DEV) return null;
   if (!searchParams.has("data")) return null;
-  if (activePriceItem || quoteSheetOpen) return null;
+  if (activePriceItem) return null;
 
   return (
     <div

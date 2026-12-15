@@ -1,4 +1,4 @@
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
 import { LabelRow } from "../components/CaseLabel";
 import { useDistributor } from "../context";
@@ -19,7 +19,7 @@ function toCatalogItem(item: MonthlySpecialItem): CatalogItem {
 }
 
 export function SpecialsPage() {
-  const { site, basePath, specials, openPriceRequest, addToQuote } = useDistributor();
+  const { site, basePath, specials, openPriceRequest } = useDistributor();
 
   return (
     <div className="pb-[var(--space)]">
@@ -86,20 +86,10 @@ export function SpecialsPage() {
                           <LabelRow
                             item={catalogItem}
                             action={
-                              <div className="flex gap-2">
                                 <button type="button" onClick={() => openPriceRequest(catalogItem)} className="btn btn-sm btn-accent">
                                   <span className="hidden sm:inline">Ask for a price</span>
                                   <span className="sm:hidden">Price</span>
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => addToQuote(catalogItem, 1)}
-                                  aria-label={`Add ${item.description} to quote list`}
-                                  className="btn btn-sm btn-outline w-11 min-w-11 px-0"
-                                >
-                                  <Plus className="h-4 w-4" aria-hidden="true" />
-                                </button>
-                              </div>
                             }
                           />
                         </li>
