@@ -86,10 +86,10 @@ export function SpecialsPage() {
                           <LabelRow
                             item={catalogItem}
                             action={
-                                <button type="button" onClick={() => openPriceRequest(catalogItem)} className="btn btn-sm btn-accent">
-                                  <span className="hidden sm:inline">Ask for a price</span>
-                                  <span className="sm:hidden">Price</span>
-                                </button>
+                              <button type="button" onClick={() => openPriceRequest(catalogItem)} className="btn btn-sm btn-accent">
+                                <span className="hidden sm:inline">Ask for a price</span>
+                                <span className="sm:hidden">Price</span>
+                              </button>
                             }
                           />
                         </li>

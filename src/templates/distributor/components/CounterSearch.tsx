@@ -220,14 +220,14 @@ export function CounterSearch({
                     <LabelRow
                       item={item}
                       action={
-                          <button
-                            type="button"
-                            onClick={() => openPriceRequest(item)}
-                            className="btn btn-sm btn-outline px-3"
-                            aria-label={`Ask price: ${item.description}`}
-                          >
-                            Ask price
-                          </button>
+                        <button
+                          type="button"
+                          onClick={() => openPriceRequest(item)}
+                          className="btn btn-sm btn-outline px-3"
+                          aria-label={`Ask price: ${item.description}`}
+                        >
+                          Ask price
+                        </button>
                       }
                     />
                   </li>
