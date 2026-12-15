@@ -34,7 +34,7 @@ function scanPrivateAssets(): Record<string, string[]> {
   for (const entry of fs.readdirSync(PRIVATE_ASSETS_DIR, { withFileTypes: true })) {
     // `_studio/` holds the private index data; only studioIndexPlugin reads it, and it never ships as-is.
     if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name.startsWith("_")) continue;
-    if (entry.name === "triple-j-five-star" && !includeFiveStar) continue;
+    if (entry.name.toLowerCase() === "triple-j-five-star" && !includeFiveStar) continue;
     const slugDir = path.join(PRIVATE_ASSETS_DIR, entry.name);
     const files = fs
       .readdirSync(slugDir, { withFileTypes: true })
@@ -77,7 +77,7 @@ function privateAssetsPlugin(): Plugin {
         if (!req.url) return next();
         const safeRel = path.normalize(decodeURIComponent(req.url)).replace(/^(\.\.(\/|\\|$))+/, "");
         const filePath = path.join(PRIVATE_ASSETS_DIR, safeRel);
-        if (!includeFiveStar && path.relative(PRIVATE_ASSETS_DIR, filePath).split(path.sep)[0] === "triple-j-five-star") {
+        if (!includeFiveStar && path.relative(PRIVATE_ASSETS_DIR, filePath).split(path.sep)[0]?.toLowerCase() === "triple-j-five-star") {
           res.statusCode = 404;
           return res.end();
         }
