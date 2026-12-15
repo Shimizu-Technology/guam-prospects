@@ -41,6 +41,11 @@ for (const engine of [chromium, webkit]) {
         await results.getByText(new RegExp(term, "i")).first().waitFor();
         const row = results.locator("article").first();
         assert.equal(await row.locator("button").count(), 1);
+        if (width >= 768) {
+          const heading = await results.getByText("Pack", { exact: true }).first().boundingBox();
+          const value = await row.locator(".catalog-pack").boundingBox();
+          assert(heading && value && Math.abs(heading.x - value.x) < 1, slug + " pack alignment");
+        }
         const ask = row.getByRole("button", { name: /ask/i });
         await ask.click();
         await dialog.waitFor();

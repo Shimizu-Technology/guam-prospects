@@ -413,16 +413,16 @@ export function CatalogPage() {
               ) : null}
             </div>
           ) : (
-            <ul aria-label="Catalog items">
+            <ul aria-label="Catalog items" className={pickList ? "pick-columns" : "case-columns"}>
               {pickList ? (
-                <li aria-hidden="true" className="hidden grid-cols-[11rem_minmax(0,1fr)_10rem_11.5rem] gap-x-6 pb-2 md:grid">
+                <li aria-hidden="true" className="hidden grid-cols-[var(--catalog-columns)] gap-x-6 pb-2 md:grid">
                   <span className="case-cell-caption">Brand</span>
                   <span className="case-cell-caption">Item</span>
                   <span className="case-cell-caption">Pack</span>
                   <span />
                 </li>
               ) : (
-                <li aria-hidden="true" className="hidden grid-cols-[7.5rem_minmax(0,1fr)_9.5rem_12rem] gap-x-6 pb-2 pl-5 md:grid">
+                <li aria-hidden="true" className="hidden grid-cols-[var(--catalog-columns)] gap-x-6 pb-2 pl-5 md:grid">
                   <span className="case-cell-caption">Item no.</span>
                   <span className="case-cell-caption">Description · brand</span>
                   <span className="case-cell-caption">Pack</span>

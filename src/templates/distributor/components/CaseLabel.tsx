@@ -46,14 +46,14 @@ export function CaseLabel({
         ) : null}
       </div>
 
-      <p className="hidden items-baseline gap-2 [grid-area:pack] md:flex">
+      <p className="catalog-pack hidden items-baseline gap-2 [grid-area:pack] md:flex">
         <span className={`stencil text-ink [overflow-wrap:anywhere] ${pack.length > 12 ? "text-[1.05rem]" : "text-[1.35rem]"}`}>
           {pack || "—"}
         </span>
         <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-ink-2">{uom}</span>
       </p>
 
-      <div className="flex items-center [grid-area:actions]">
+      <div className="flex items-center justify-end [grid-area:actions]">
         <button
           type="button"
           onClick={onAskPrice}
@@ -137,16 +137,16 @@ export function PickListRow({
   const pack = item.packSize.trim();
 
   return (
-    <article className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 md:grid-cols-[11rem_minmax(0,1fr)_10rem_auto] md:gap-x-6 md:gap-y-0">
+    <article className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 md:grid-cols-[var(--catalog-columns)] md:gap-x-6 md:gap-y-0">
       <p className="hidden truncate font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-ink-2 md:block">{brand || "—"}</p>
-      {/* Phones: brand and pack across the row, then the item beside its two actions. */}
+      {/* Phones: brand and pack across the row, then the item beside Ask price. */}
       <p className="col-span-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-ink-2 [overflow-wrap:anywhere] md:hidden">
         {[brand, pack].filter(Boolean).join(" · ") || "—"}
       </p>
       <Heading className="min-w-0 text-[17px] font-medium leading-snug text-ink [overflow-wrap:anywhere] md:text-[17.5px]">
         {item.description}
       </Heading>
-      <p className="hidden font-mono text-[13.5px] text-ink [overflow-wrap:anywhere] md:block">{pack || "—"}</p>
+      <p className="catalog-pack hidden font-mono text-[13.5px] text-ink [overflow-wrap:anywhere] md:block">{pack || "—"}</p>
       <div className="flex justify-end">
         <button type="button" onClick={onAskPrice} className="btn btn-ink btn-sm px-3" aria-label={`Ask price: ${brand} ${item.description}`.replace(/\s+/g, " ")}>
           Ask price

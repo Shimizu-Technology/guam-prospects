@@ -77,6 +77,10 @@ function privateAssetsPlugin(): Plugin {
         if (!req.url) return next();
         const safeRel = path.normalize(decodeURIComponent(req.url)).replace(/^(\.\.(\/|\\|$))+/, "");
         const filePath = path.join(PRIVATE_ASSETS_DIR, safeRel);
+        if (!includeFiveStar && path.relative(PRIVATE_ASSETS_DIR, filePath).split(path.sep)[0] === "triple-j-five-star") {
+          res.statusCode = 404;
+          return res.end();
+        }
         if (!filePath.startsWith(PRIVATE_ASSETS_DIR) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
           return next();
         }
