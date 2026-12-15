@@ -28,8 +28,7 @@ export function SpecialsPage() {
           <p className="eyebrow text-accent-ink">Monthly specials</p>
           <h1 className="display display-xl mt-4 max-w-[6.62em] text-ink">This month&rsquo;s specials</h1>
           <p className="lede mt-5 max-w-2xl text-ink-2">
-            Deals the {site.shortName} sales team posts, as catalog lines you can quote straight from this page. No PDF
-            to download.
+            Choose an item to ask the {site.shortName} sales team about pricing and availability.
           </p>
         </div>
       </header>

@@ -272,9 +272,13 @@ async function main() {
   const { slug, siteDir } = parseSlug();
   const { displayName, routes } = loadSiteRoutes(slug, siteDir);
 
-  if (!EXTERNAL_BASE_URL && !fs.existsSync(path.join(ROOT, "dist/index.html"))) {
-    console.error("dist/index.html not found. Run `npm run build` (or `npm run assets && npm run build`) first.");
-    process.exit(1);
+  const privatePreview = process.env.FIVE_STAR_PREVIEW === "1" && !process.env.NETLIFY;
+  if (slug === "triple-j-five-star" && !privatePreview && !EXTERNAL_BASE_URL) {
+    throw new Error("Use FIVE_STAR_PREVIEW=1 for both the local build and the design board.");
+  }
+  const index = privatePreview ? "shots/private-preview/index.html" : "dist/index.html";
+  if (!EXTERNAL_BASE_URL && !fs.existsSync(path.join(ROOT, index))) {
+    throw new Error(`${index} not found. Build the matching preview first.`);
   }
 
   fs.mkdirSync(OUT_DIR, { recursive: true });

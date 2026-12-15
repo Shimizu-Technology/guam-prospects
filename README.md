@@ -45,4 +45,4 @@ Leon's index of every concept is a separate static page at an unguessable path. 
 
 Run `BASE_URL=http://127.0.0.1:4173 node scripts/check-inquiries.mjs` against the public build served by `npm run preview`. The two catalogs offer direct product inquiries.
 
-For local food-line review only, use `FIVE_STAR_PREVIEW=1 npm run build` and `FIVE_STAR_PREVIEW=1 npm run preview`. Run `node scripts/check-food-lines.mjs` (set `EXPECT_PHOTOS=1` when local images are staged). The preview goes to `shots/private-preview`. Never publish that folder. Default builds exclude the held route and its images, even when present locally.
+For local food-line review only, use `FIVE_STAR_PREVIEW=1 npm run build` and `FIVE_STAR_PREVIEW=1 npm run preview`. Run `node scripts/check-food-lines.mjs` (set `EXPECT_PHOTOS=1` when local images are staged). Capture the local board with `FIVE_STAR_PREVIEW=1 npm run design:board -- triple-j-five-star`. The preview goes to `shots/private-preview`. Never publish that folder. Default builds exclude the held route and its images, even when present locally.
