@@ -18,7 +18,7 @@
   "copy": {
     "heroEyebrow": "International Distributors, Inc. · Barrigada, Guam",
     "wordmarkSub": "International Distributors · Since 1980",
-    "lookupLede": "The Breads & Pastries list from IDI's own site: Le Chef Bakery, Wonder, Nature's Own, Svenhard's and Tastykake, by brand and pack. Ask for a price on any line, or collect several into one request.",
+    "lookupLede": "The Breads & Pastries list from IDI's own site: Le Chef Bakery, Wonder, Nature's Own, Svenhard's and Tastykake, by brand and pack. Ask for a price on any line.",
     "deliveryBand": {
       "headline": "Sea and",
       "accent": "air-flown.",
@@ -578,7 +578,7 @@
   "catalogCopy": {
     "eyebrow": "Catalog",
     "heading": "Seven sheets. One list to search.",
-    "lede": "The weekly price sheets first, then the Breads & Pastries lines IDI lists by brand and pack. Ask for a price on any line, or collect several into one request.",
+    "lede": "The weekly price sheets first, then the Breads & Pastries lines IDI lists by brand and pack. Ask for a price on any line.",
     "unit": "CS",
     "countLabel": "Items",
     "rowStyle": "pickList",

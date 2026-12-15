@@ -10,7 +10,6 @@ import type {
   DistributorSiteConfig,
   HoursRow,
   MonthlySpecial,
-  QuoteListItem,
   SiteUpdate,
   SystemSheet,
 } from "./types";
@@ -38,11 +37,6 @@ export interface DistributorContextValue {
   overrides: AdminOverrides;
   updateOverrides: (updater: (prev: AdminOverrides) => AdminOverrides) => boolean;
   resetOverrides: () => void;
-  quoteItems: QuoteListItem[];
-  addToQuote: (item: CatalogItem, quantity?: number, deskId?: string, note?: string) => void;
-  updateQuoteItem: (itemId: string, quantity: number, note?: string) => void;
-  removeFromQuote: (itemId: string) => void;
-  clearQuote: () => void;
   activePriceItem: CatalogItem | null;
   openPriceRequest: (item: CatalogItem) => void;
   closePriceRequest: () => void;
@@ -50,8 +44,6 @@ export interface DistributorContextValue {
   activeSheet: SystemSheet | null;
   openSheetRequest: (code: string) => void;
   closeSheetRequest: () => void;
-  quoteSheetOpen: boolean;
-  setQuoteSheetOpen: (open: boolean) => void;
   toastMessage: string | null;
   showToast: (message: string) => void;
   breakUiMode: BreakUiMode;

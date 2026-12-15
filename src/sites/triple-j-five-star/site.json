@@ -2,7 +2,7 @@
   "slug": "triple-j-five-star",
   "businessName": "Triple J Five Star Wholesale Foods",
   "shortName": "Triple J Five Star",
-  "structure": "food-line-worksheet",
+  "structure": "food-line-inquiry",
   "listPath": "catalog",
   "listLabel": "Food lines",
   "theme": {

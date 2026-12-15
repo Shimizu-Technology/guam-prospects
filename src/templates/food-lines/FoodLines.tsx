@@ -1,5 +1,5 @@
 import { startTransition, useOptimistic, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router";
 import { getPrivateImage } from "../../lib/privateAssets";
 
 type Photo = { image: string; alt: string };
@@ -26,22 +26,7 @@ type Site = {
   source: string;
   series: string;
 };
-type Order = { items: string[]; island: string };
-type Buyer = Order & { select: (island: string) => void; toggle: (item: string) => void };
-
-function readOrder(site: Site): Order {
-  const empty = { items: [], island: site.islands[0] ?? "" };
-  try {
-    const raw = JSON.parse(localStorage.getItem(site.slug + "-list") || "null");
-    if (!Array.isArray(raw?.items)) return empty;
-    return {
-      items: site.system.flatMap((line) => line.items.filter((item) => raw.items.includes(item))),
-      island: site.islands.includes(raw.island) ? raw.island : empty.island,
-    };
-  } catch {
-    return empty;
-  }
-}
+type Buyer = { island: string; select: (island: string) => void };
 
 function PhotoPanel({ site, hero = false }: { site: Site; hero?: boolean }) {
   const info = hero ? site.imagery.hero : site.imagery.feature;
@@ -98,21 +83,17 @@ function Choices({
             <p>{line.ask}</p>
           </div>
           <ul>
-            {line.items.map((item) => {
-              const added = buyer.items.includes(item);
-              return (
-                <li key={item}>
-                  {item}
-                  <button
-                    aria-label={added ? "Remove " + item : "Add " + item}
-                    aria-pressed={added}
-                    onClick={() => buyer.toggle(item)}
-                  >
-                    {added ? "✓ Added" : "+ Add"}
-                  </button>
-                </li>
-              );
-            })}
+            {line.items.map((item) => (
+              <li key={item}>
+                {item}
+                <Link
+                  to={`/${site.slug}/contact?${new URLSearchParams({ item, island: buyer.island })}`}
+                  aria-label={`Ask sales about ${item}`}
+                >
+                  Ask sales →
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       ))}
@@ -153,9 +134,7 @@ function Catalog({ site, buyer }: { site: Site; buyer: Buyer }) {
   return (
     <div className="paper">
       <h1>Food lines</h1>
-      <p>
-        Build a list for sales. These are examples from the regional range. Confirm availability for {buyer.island}.
-      </p>
+      <p>Browse the regional range and ask sales what’s available for {buyer.island}.</p>
       <Destination site={site} buyer={buyer} />
       <div className="filters">
         <input
@@ -174,75 +153,64 @@ function Catalog({ site, buyer }: { site: Site; buyer: Buyer }) {
         <button onClick={() => set(new URLSearchParams())}>Clear filters</button>
       </div>
       <Choices {...{ site, buyer, query, category }} />
-      <Link className="gold" to="../list">
-        Review my list ({buyer.items.length}) →
-      </Link>
     </div>
   );
 }
 
-function Worksheet({ site, buyer, contact }: { site: Site; buyer: Buyer; contact: boolean }) {
+function Inquiry({ site, buyer }: { site: Site; buyer: Buyer }) {
+  const [params, setParams] = useSearchParams();
+  const item = site.system.flatMap((line) => line.items).find((name) => name === params.get("item"));
+  const island = site.islands.find((name) => name === params.get("island")) ?? buyer.island;
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState(false);
   return (
     <div className="paper">
-      <h1>{contact ? "Ask sales" : "My list"}</h1>
+      <h1>Ask sales</h1>
+      {item && <h2>{item}</h2>}
       <p>Demo only. Nothing is sent.</p>
       <label>
         Delivery island{" "}
-        <select value={buyer.island} onChange={(e) => buyer.select(e.target.value)}>
+        <select
+          value={island}
+          onChange={(e) => {
+            const next = e.target.value;
+            buyer.select(next);
+            setParams({ ...(item ? { item } : {}), island: next }, { replace: true });
+          }}
+        >
           {site.islands.map((island) => (
             <option key={island}>{island}</option>
           ))}
         </select>
       </label>
-      <ul>
-        {buyer.items.map((item) => (
-          <li key={item}>
-            {item}
-            <button onClick={() => buyer.toggle(item)} aria-label={"Remove " + item}>
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-      {!buyer.items.length && <p>Your list is empty. Add food lines or ask about a new account.</p>}
       <Link className="under" to="../catalog">
         Browse food lines
       </Link>
-      {contact ? (
-        <>
-          <label>
-            Questions for sales
-            <textarea
-              maxLength={600}
-              value={note}
-              placeholder="Tell us about your kitchen or delivery needs"
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </label>
-          <button className="gold" onClick={() => setPreview(!preview)} aria-expanded={preview}>
-            {preview ? "Hide preview" : "Preview request"}
-          </button>
-          {preview && (
-            <section className="draft" role="status">
-              <h2>Request preview</h2>
-              <p>
-                For delivery to {buyer.island},{" "}
-                {buyer.items.length
-                  ? "please confirm case price, pack size and availability for " + buyer.items.join(", ") + "."
-                  : "what do I need to open an account?"}{" "}
-                When is the next delivery?
-              </p>
-              <p>{note}</p>
-              <strong>Demo only. Nothing is sent.</strong>
-            </section>
-          )}
-        </>
-      ) : (
-        <Link className="gold" to="../contact">
-          {buyer.items.length ? "Ask about pricing" : "Ask about an account"} →
-        </Link>
+      <label>
+        Questions for sales
+        <textarea
+          maxLength={600}
+          value={note}
+          placeholder="Tell us about your kitchen or delivery needs"
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </label>
+      <button className="gold" onClick={() => setPreview(!preview)} aria-expanded={preview}>
+        {preview ? "Hide preview" : "Preview request"}
+      </button>
+      {preview && (
+        <section className="draft" role="status">
+          <h2>Request preview</h2>
+          <p>
+            For delivery to {island},{" "}
+            {item
+              ? "please confirm case price, pack size and availability for " + item + "."
+              : "what do I need to open an account?"}{" "}
+            When is the next delivery?
+          </p>
+          <p>{note}</p>
+          <strong>Demo only. Nothing is sent.</strong>
+        </section>
       )}
     </div>
   );
@@ -282,11 +250,6 @@ function Home({ site, buyer }: { site: Site; buyer: Buyer }) {
       </div>
       <div className="paper">
         <Choices site={site} buyer={buyer} category={line} />
-        {buyer.items.length > 0 && (
-          <Link className="gold" to="list">
-            Review my list ({buyer.items.length}) →
-          </Link>
-        )}
         <p>Sample range. Ask sales about pricing and availability.</p>
         <Link className="under" to="catalog">
           Search all food lines →
@@ -314,19 +277,14 @@ function Story({ site }: { site: Site }) {
 }
 
 export function FoodLines({ site }: { site: Site }) {
-  const [order, update] = useState(() => readOrder(site));
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const [island, select] = useState(() => {
+    const requested = new URLSearchParams(search).get("island");
+    return site.islands.find((name) => name === requested) ?? site.islands[0] ?? "";
+  });
   const content = useRef<HTMLElement>(null);
   const base = "/" + site.slug;
-  const buyer = {
-    ...order,
-    select: (island: string) => update((old) => ({ ...old, island })),
-    toggle: (item: string) =>
-      update((old) => ({
-        ...old,
-        items: old.items.includes(item) ? old.items.filter((i) => i !== item) : [...old.items, item],
-      })),
-  };
+  const buyer = { island, select };
   useEffect(() => {
     const colors = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'), (meta) => ({
       meta,
@@ -340,13 +298,6 @@ export function FoodLines({ site }: { site: Site }) {
         meta.content = previous;
       });
   }, [site.theme.harbor]);
-  useEffect(() => {
-    try {
-      localStorage.setItem(site.slug + "-list", JSON.stringify(order));
-    } catch {
-      /* Keep the list in memory when browser storage is disabled. */
-    }
-  }, [order, site.slug]);
   useEffect(() => {
     const previous = document.title;
     document.title = site.businessName + " · Concept";
@@ -384,16 +335,16 @@ export function FoodLines({ site }: { site: Site }) {
             </NavLink>
           ))}
         </nav>
-        <Link className="basket" to={base + "/list"}>
-          My list <span aria-live="polite">{order.items.length}</span>
-        </Link>
       </header>
       <main ref={content} tabIndex={-1}>
         <Routes>
           <Route index element={<Home {...{ site, buyer }} />} />
           <Route path="catalog" element={<Catalog {...{ site, buyer }} />} />
-          <Route path="list" element={<Worksheet {...{ site, buyer }} contact={false} />} />
-          <Route path="contact" element={<Worksheet {...{ site, buyer }} contact />} />
+          <Route path="list" element={<Navigate replace to={base + "/catalog"} />} />
+          <Route
+            path="contact"
+            element={<Inquiry key={new URLSearchParams(search).get("item")} {...{ site, buyer }} />}
+          />
           <Route
             path="about"
             element={

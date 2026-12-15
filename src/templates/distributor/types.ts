@@ -320,7 +320,7 @@ export type HomeSectionId =
  * The site's frame: its navigation and page architecture (DESIGN-STANDARD line 11). Each
  * name maps to a frame in templates/distributor/frames. Sites may reuse a frame.
  *   - top-bar-stack: sticky top bar, hero, stacked sections (the legacy house skeleton)
- *   - search-dock: no top bar; a dock with search, desks and the quote list on every width
+ *   - search-dock: no top bar; a dock with search and desks on every width
  */
 export type SiteStructure = "top-bar-stack" | "search-dock";
 
@@ -419,7 +419,7 @@ export interface FieldPlaceholders {
   adminPicker: string;
   specialTitle: string;
   phone: string;
-  /** Phone or email, for the quote sheets. */
+  /** Phone or email, for price inquiries. */
   contact: string;
   businessName: string;
   address: string;
@@ -553,13 +553,6 @@ export interface AdminOverrides {
   specials: MonthlySpecial[];
   /** Updates posted from the admin preview (sites with an updates page). */
   updates: SiteUpdate[];
-}
-
-export interface QuoteListItem {
-  item: CatalogItem;
-  quantity: number;
-  deskId: string;
-  note: string;
 }
 
 export type BreakUiMode = "live" | "worst" | "empty" | "one";

@@ -316,6 +316,13 @@
   }
 
   /* ---------- Case labels (catalog items) ---------- */
+  /* Share desktop tracks between column headings and the single-action rows. */
+  .case-columns {
+    --catalog-columns: 7.5rem minmax(0, 1fr) 9.5rem 6.5rem;
+  }
+  .pick-columns {
+    --catalog-columns: 11rem minmax(0, 1fr) 10rem 6.5rem;
+  }
   /* One catalog line: stacked text + actions on phones, pick-ticket columns from md. */
   .case-row {
     position: relative;
@@ -343,7 +350,7 @@
 
   @media (min-width: 768px) {
     .case-row {
-      grid-template-columns: 7.5rem minmax(0, 1fr) 9.5rem auto;
+      grid-template-columns: var(--catalog-columns);
       grid-template-areas: "num desc pack actions";
       grid-template-rows: auto;
       column-gap: 24px;

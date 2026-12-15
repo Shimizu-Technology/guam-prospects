@@ -379,8 +379,7 @@ function ClassicHome() {
               <>
                 <h2 className="display display-md mt-4 text-ink">No specials posted right now.</h2>
                 <p className="mt-3 max-w-sm text-[15.5px] text-ink-2">
-                  When the sales team posts the month&rsquo;s deals, they show up here as catalog items you can quote in
-                  one tap.
+                  When the sales team posts a special, choose the item here to ask for its price.
                 </p>
                 <Link to={`${basePath}/specials`} className="link-arrow mt-4 text-[15px] text-brand">
                   Specials page <ArrowRight className="h-4 w-4" aria-hidden="true" />
