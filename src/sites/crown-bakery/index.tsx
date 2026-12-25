@@ -6,13 +6,14 @@ import { ConceptShell } from "../../kit/ConceptShell";
 import { Ask } from "./Ask";
 import { SiteFooter, Storefront } from "./Frame";
 import { Home } from "./Home";
+import { sliderDay } from "./opening";
 import { orderClockAt } from "./order-clock";
 import { Breads, Cakes, Donuts, NotFound, Visit } from "./Pages";
 import site from "./site.json";
 import { lightAt, ShopContext, useGuamClock, type Asking, type Shop } from "./state";
 import "./theme.css";
 
-const TITLES: Record<string, string> = { "": "Call by 2 for bread tomorrow", breads: "Breads", donuts: "Donuts", cakes: "Cakes, pies and cookies", visit: "Visit" };
+const TITLES: Record<string, string> = { "": "Order by 2 to be sure of bread tomorrow", breads: "Breads", donuts: "Donuts", cakes: "Cakes, pies and pastries", visit: "Visit" };
 
 export default function CrownBakery() {
   const now = useGuamClock();
@@ -20,7 +21,7 @@ export default function CrownBakery() {
   const [asking, setAsking] = useState<Asking | null>(null);
   const page = useLocation().pathname.replace(/^\/[^/]+\/?/, "").replace(/\/$/, "");
   const home = page === "";
-  const shown = home && trial !== null ? orderClockAt(now.today, trial) : now;
+  const shown = home && trial !== null ? orderClockAt(sliderDay(now), trial) : now;
 
   const shop = useMemo<Shop>(
     () => ({
@@ -28,11 +29,7 @@ export default function CrownBakery() {
       shown,
       trial: home ? trial : null,
       setTrial,
-      ask: (about) => {
-        // The question always carries the real date, so the slider steps aside first.
-        setTrial(null);
-        setAsking(about);
-      },
+      ask: setAsking,
     }),
     [now, shown, trial, home],
   );
@@ -47,7 +44,7 @@ export default function CrownBakery() {
         className="cb"
         style={lightAt(shown.minutes) as CSSProperties}
         header={<Storefront tall={home} />}
-        footer={<SiteFooter />}
+        footer={<SiteFooter page={page} />}
       >
         <Routes>
           <Route index element={<Home />} />
@@ -57,7 +54,7 @@ export default function CrownBakery() {
           <Route path="visit" element={<Visit />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
-        {asking && <Ask about={asking} now={now} onClose={() => setAsking(null)} />}
+        {asking && <Ask about={asking} onClose={() => setAsking(null)} />}
       </ConceptShell>
     </ShopContext.Provider>
   );

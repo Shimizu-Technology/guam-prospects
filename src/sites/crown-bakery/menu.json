@@ -56,7 +56,8 @@
     "Chocolate",
     "Sugar",
     "Vanilla Glazed (plain or with rainbow sprinkles)",
-    "Chocolate (with rainbow sprinkles)"
+    "Chocolate (with rainbow sprinkles)",
+    "Half-Half dozen (half glazed, half chocolate)"
   ],
   "Donuts, specialty": [
     "Cinnamon Sugar",
@@ -71,7 +72,7 @@
     "Custard-topped Chocolate",
     "Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)",
     "Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)",
-    "Cocoa Pebbles (on Vanilla or Chocolated Glazed)"
+    "Cocoa Pebbles (on Vanilla or Chocolate Glazed)"
   ],
   "Donuts, premium": [
     "Maple Bacon - Sunday/Wednesday",
@@ -112,12 +113,19 @@
     "Tiramisu (Coffee Cake)",
     "Ube Cheesecake"
   ],
+  "Specialty cakes": [
+    "Cupcake cakes",
+    "Jumbo cupcakes",
+    "Mini cakes",
+    "Cake pops",
+    "Gender reveal cakes",
+    "Rainbow cakes"
+  ],
   "Pies": [
     "Apple Pie",
     "French Apple Pie",
     "Custard Pie",
     "Fresh Fruit Tart",
-    "Latiya",
     "Latiya Kafe",
     "Lemon Meringue Pie",
     "Oreo Peanut Butter Pie",

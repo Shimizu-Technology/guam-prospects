@@ -1,8 +1,8 @@
 /**
- * When can bread be picked up? One place for the bakery's published rule:
- *  - bread orders with a deposit are taken up to 2 pm for pickup the next day
- *  - artisan breads are ordered two days ahead
- *  - the shop is open 6 am to 8 pm every day
+ * The bakery's published bread rule, in one place:
+ *  - most breads are sold in the shop, open 6 am to 8 pm every day
+ *  - an order with a deposit by 2 pm guarantees bread for pickup the next day
+ *  - artisan breads have to be ordered two days ahead
  *
  * Every answer uses Guam's clock (UTC+10 all year, no daylight saving), whatever the
  * visitor's own device says. A day is a plain count of days since January 1, 1970.
@@ -24,7 +24,7 @@ export interface OrderClock {
   phase: Phase;
   /** The day whose 2 pm cut-off counts for an order made now. */
   orderDay: number;
-  /** Earliest pickup for everyday bread. */
+  /** The day an order made now is guaranteed for. Most breads are also in the shop without one. */
   breadDay: number;
   /** Earliest pickup for artisan bread. */
   artisanDay: number;
@@ -81,4 +81,61 @@ export function clockTime(minutes: number): string {
 /** "tomorrow" when it is, otherwise the weekday. */
 export function relativeDay(day: number, today: number): string {
   return day === today + 1 ? "tomorrow" : weekday(day);
+}
+
+/** Whole days from January 1, 1970 to a date. */
+const dayOf = (year: number, month: number, date: number) => Date.UTC(year, month - 1, date) / DAY_MS;
+
+/** Easter Sunday, by the usual Gregorian reckoning. */
+function easter(year: number): number {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return dayOf(year, Math.floor(n / 31), (n % 31) + 1);
+}
+
+/**
+ * The shop is open "most holidays" and doesn't publish which. On and around these big ones the
+ * page says to call first; it never says the shop is closed.
+ */
+export function holidayOn(day: number): string | null {
+  const date = new Date(day * DAY_MS);
+  const year = date.getUTCFullYear();
+  const key = `${date.getUTCMonth() + 1}/${date.getUTCDate()}`;
+  const fixed: Record<string, string> = { "1/1": "New Year’s Day", "7/4": "Independence Day", "7/21": "Liberation Day", "12/25": "Christmas" };
+  if (fixed[key]) return fixed[key];
+  if (day === easter(year)) return "Easter Sunday";
+  const firstOfNovember = dayOf(year, 11, 1);
+  const thanksgiving = firstOfNovember + ((4 - weekdayIndex(firstOfNovember) + 7) % 7) + 21;
+  return day === thanksgiving ? "Thanksgiving" : null;
+}
+
+/** Whether the doors are open, as far as the published hours can say. */
+export function doors({ today, minutes }: OrderClock): "open" | "closed" | "holiday" {
+  if (minutes >= CLOSES) return "closed";
+  if (holidayOn(today)) return "holiday";
+  return minutes < OPENS ? "closed" : "open";
+}
+
+/** Today until the shop closes, then tomorrow. Donut days and the order slider start from here. */
+export function nextShopDay({ today, minutes }: OrderClock): number {
+  return minutes < CLOSES ? today : today + 1;
+}
+
+/** The two donuts with their own days: maple bacon on Sunday and Wednesday, ube on Tuesday and Thursday. */
+export function donutOn(day: number): "Maple bacon" | "Ube" | null {
+  const d = weekdayIndex(day);
+  return d === 0 || d === 3 ? "Maple bacon" : d === 2 || d === 4 ? "Ube" : null;
+}
+
+/** The next one, counting today only while the shop can still sell it. */
+export function nextDonut(clock: OrderClock): { name: "Maple bacon" | "Ube"; day: number } {
+  for (let day = nextShopDay(clock); ; day++) {
+    const name = donutOn(day);
+    if (name) return { name, day };
+  }
 }

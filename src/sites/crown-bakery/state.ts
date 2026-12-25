@@ -25,16 +25,41 @@ export function useGuamClock(): OrderClock {
   return clock;
 }
 
+let painted = false;
+
+/**
+ * False until the first screen has been drawn, then true for the rest of the visit. Pictures
+ * below the first screen wait for it, so they never compete with the opening line on a slow phone.
+ */
+export function useFirstPaint(): boolean {
+  const [ready, setReady] = useState(painted);
+  useEffect(() => {
+    if (painted) return;
+    let timer = 0;
+    const frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(() => {
+        painted = true;
+        setReady(true);
+      }, 60);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, []);
+  return ready;
+}
+
 export type Asking =
   | { kind: "item"; item: Item }
-  | { kind: "size"; size: string; servings: string }
+  | { kind: "size"; size: string; servings: string; stock: string; ahead: string }
   | { kind: "supply" }
   | { kind: "search"; words: string };
 
 export interface Shop {
   /** The real time on Guam. */
   now: OrderClock;
-  /** What the slider is showing: the real time until someone moves it. */
+  /** What the slider is showing: the real time until someone moves it. It may be a time tomorrow. */
   shown: OrderClock;
   trial: number | null;
   setTrial: (minutes: number | null) => void;

@@ -18,16 +18,16 @@
   "imagery": {
     "hero": {
       "kind": "typographic",
-      "reason": "The shop photo is 700 px wide, too small to lead a page. The opening is an original drawing of the bakery's own striped awning; the photo is used at its real size further down."
+      "reason": "The bakery's own bread photos are 600 px wide, too small to lead a page alone, so they sit side by side on the counter under an original drawing of its striped awning. The opening line carries the answer."
     }
   },
   "signatureMoment": {
-    "heading": "Call by two",
-    "story": "The opening sentence reads Guam's clock and says which day bread ordered now could be picked up. Slide the time past 2 pm and the light moves under the awning, the cloth stirs, and every day on the counter moves on by one."
+    "heading": "Order by two",
+    "story": "The opening sentence reads Guam's clock and says whether the shop is open and which day an order now is guaranteed for. Slide the time past 2 pm and the light moves under the awning, the cloth stirs, and every day on the shelves moves on by one."
   },
   "system": {
-    "name": "Pickup days",
-    "days": ["Next day: loaves, buns, rolls and sweet breads ordered by 2 pm", "Two days: artisan breads", "Days of the week: maple bacon and ube donuts"]
+    "name": "Bread days",
+    "days": ["Every day: most breads, in the shop", "Next day, guaranteed: bread ordered by 2 pm with a deposit", "Two days: artisan breads", "Days of the week: maple bacon and ube donuts"]
   },
   "contact": {
     "phones": [

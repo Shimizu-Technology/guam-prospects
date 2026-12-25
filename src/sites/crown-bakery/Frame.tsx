@@ -3,9 +3,9 @@ import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { Canopy, Shade, Valance } from "./Awning";
-import { CLOSES, OPENS } from "./order-clock";
+import { doors } from "./order-clock";
 import site from "./site.json";
-import { useShop } from "./state";
+import { useFirstPaint, useShop } from "./state";
 
 export const BASE = "/crown-bakery";
 export const CALL = site.contact.phones[0]!;
@@ -31,14 +31,17 @@ function Wordmark() {
   );
 }
 
+const STATUS = { open: "Open now, until 8 pm", closed: "Closed now, opens at 6 am", holiday: "Holiday today: call first" } as const;
+
 /** The shopfront: sign board on top, awning under it, and the menu lettered on the valance. */
 export function Storefront({ tall }: { tall: boolean }) {
   const { shown, now, trial } = useShop();
-  const open = now.minutes >= OPENS && now.minutes < CLOSES;
+  const state = doors(now);
+  const status = STATUS[state];
   return (
     <header className="cb-front" data-tall={tall || undefined} data-stir={trial === null ? undefined : shown.phase === "after-cutoff" ? "late" : "early"}>
       <div className="cb-sign">
-        <p className="cb-sign-side">{open ? "Open now, until 8 pm" : "Closed now, opens 6 am"}</p>
+        <p className="cb-sign-side">{status}</p>
         <Link to={BASE} className="cb-sign-name">
           <Wordmark />
         </Link>
@@ -46,6 +49,7 @@ export function Storefront({ tall }: { tall: boolean }) {
           {CALL.label}
         </a>
       </div>
+      {state !== "open" && <p className="cb-shut">{status}</p>}
       <div className="cb-awning">
         <Canopy />
         <span className="cb-sunpatch" />
@@ -66,13 +70,16 @@ export function Storefront({ tall }: { tall: boolean }) {
   );
 }
 
-export function SiteFooter() {
+/** Each page closes with its own rule; the 2 pm one is only about bread. */
+const CLOSING: Record<string, string> = { donuts: "Ask about a dozen.", cakes: "Ask about a cake." };
+
+export function SiteFooter({ page }: { page: string }) {
   return (
     <footer className="cb-footer on-dark">
       <div className="cb-footer-stripe" aria-hidden="true" />
       <div className="cb-wrap cb-footer-grid">
         <p className="cb-footer-line">
-          Call by 2 pm.
+          {CLOSING[page] ?? "Order bread by 2 pm."}
           <a href={`tel:${CALL.tel}`}>{CALL.label}</a>
         </p>
         <nav aria-label="Pages, again">
@@ -97,11 +104,12 @@ export function SiteFooter() {
   );
 }
 
-export function Photo({ name, alt, sizes, caption, className = "", fallback }: { name: string; alt: string; sizes: string; caption?: string; className?: string; fallback: ReactNode }) {
+export function Photo({ name, alt, sizes, className = "", fallback, priority, later }: { name: string; alt: string; sizes: string; className?: string; fallback: ReactNode; priority?: boolean; /** Far down the page: fetched once the first screen is drawn. */ later?: boolean }) {
+  const painted = useFirstPaint();
+  if (later && !painted) return <figure className={`cb-photo cb-photo-later ${className}`} />;
   return (
     <figure className={`cb-photo ${className}`}>
-      <SitePhoto slug={site.slug} name={name} alt={alt} sizes={sizes} fallback={<div className="cb-photo-art">{fallback}</div>} />
-      {caption && <figcaption>{caption}</figcaption>}
+      <SitePhoto slug={site.slug} name={name} alt={alt} sizes={sizes} priority={priority} fallback={<div className="cb-photo-art">{fallback}</div>} />
     </figure>
   );
 }
