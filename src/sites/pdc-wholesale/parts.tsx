@@ -41,7 +41,7 @@ function DoorMenu({ onClose }: { onClose: () => void }) {
   }, []);
   return (
     <div className="menu-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panel} className="menu ribs" role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1}>
+      <div ref={panel} className="menu ribs soft" role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1}>
         <button type="button" className="menu-close" onClick={onClose}>
           Close
         </button>
@@ -197,7 +197,7 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
   return (
     <div className="roll" ref={frame} data-dragging={dragging || undefined}>
       <div className="roll-room">{children}</div>
-      <div className="roll-door ribs" style={{ transform: `translateY(${-lift * 100}%)` }}>
+      <div className="roll-door" style={{ transform: `translateY(${-lift * 100}%)` }}>
         <span className="roll-mark" aria-hidden="true">
           {mark}
         </span>

@@ -7,7 +7,7 @@
     { "text": "WALK IN", "near": 1428, "far": 1312, "left": 110, "right": 1255 }
   ],
   "cold": [
-    { "text": "COLD", "vp": [860, 819], "near": 1346, "far": 1186, "left": 430, "right": 1330 }
+    { "text": "COLD", "vp": [860, 819], "near": 1306, "far": 1160, "left": 430, "right": 1330 }
   ],
   "dry": [
     { "text": "DRY", "quad": [[143, 1597], [511, 1571], [963, 1861], [154, 2007]] }

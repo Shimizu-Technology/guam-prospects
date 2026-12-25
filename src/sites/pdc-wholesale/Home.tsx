@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { BASE, countRoom, countShelf, OFFICE, ROOMS, SLUG, TOTAL, type Room } from "./data";
+import { CutDrawing, type CutName } from "./Cuts";
 import { DrawnAisle, DrawnDoors, DrawnPanel, DrawnTrucks } from "./Drawn";
 import { useAsk, useRoomLinks } from "./hooks";
 import { NextRoom, RollDoor, ShelfList } from "./parts";
@@ -8,7 +9,19 @@ import { Scene } from "./Scene";
 
 const room = (id: string) => ROOMS.find((r) => r.id === id) as Room;
 
-const PORK_CUTS = ["Menudo", "Pancit", "Steak", "Bulgogi"];
+const PORK_CUTS: CutName[] = ["Menudo", "Pancit", "Steak", "Bulgogi"];
+/** A few names from each dry shelf, all in the published catalog. */
+const DRY_SHELVES: Record<string, string> = {
+  rice: "Diamond G Calrose, 5 to 50 lb bags",
+  sauces: "Denanche’ hot sauce, Mars Masterfoods dressings and portion cups, Nutella",
+  bread: "Franz loaves and bagels, King’s Hawaiian rolls",
+  cookies: "Arnott’s Tim Tam, Farmbake, Monte, Lemon Crisp",
+  chips: "Orion Turtle Chips, Heartland, Juantonio tortilla chips",
+  chocolate: "Snickers, M&M’s, Twix, Violet Crumble",
+  candy: "Skittles, Sour Patch, Nerds, Mike & Ike",
+  gum: "Extra, Eclipse, Wrigley, Mentos",
+  drinks: "OKF, C2O coconut water, PRIME Hydration",
+};
 const FISH = [
   "Hasa Hasa",
   "Lapu Lapu, Brown",
@@ -53,7 +66,7 @@ export function HomePage() {
         <div className="hero-strip">
           <h1>
             <span className="sr">Walk in. </span>
-            Wholesale food for Guam’s hotels, restaurants and stores. Take our building room by room, or look up any of {TOTAL} items.
+            Wholesale food for Guam’s hotels, restaurants and stores. Walk the building, or look up any of {TOTAL} items.
           </h1>
           <div className="hero-go">
             <Link className="btn" to={`${BASE}/items`}>
@@ -79,7 +92,7 @@ export function HomePage() {
           </RollDoor>
           <div className="ripening-text">
             <h2>Three rooms just for ripening bananas</h2>
-            <p>They’re the yellow doors, B1 to B3. The cases on the forklift are Dole Premium Bananas, 40 lb each. Tell us how many cases you go through and how ripe you like them.</p>
+            <p>They’re the yellow doors, B1 to B3. The cases on the forklift are Dole Premium Bananas, 40&nbsp;lb each. Tell us how many cases you go through and how ripe you like them.</p>
             <button
               type="button"
               className="btn"
@@ -140,6 +153,7 @@ export function HomePage() {
             </div>
             <ShelfList room={room("cold")} />
           </div>
+          <NextRoom to="meat">Meat plant</NextRoom>
         </div>
       </section>
 
@@ -156,7 +170,7 @@ export function HomePage() {
         <div className="wrap split">
           <div className="split-text">
             <h2 id="meat-title">The saw is in the building</h2>
-            <p>Our USDA-certified meat plant runs more than 50,000 lb a month. It portions, makes specialty cuts, repacks, and prepares private label to your spec.</p>
+            <p>Our USDA-certified meat plant runs more than 50,000&nbsp;lb a month. It portions, makes specialty cuts, repacks, and prepares private label to your spec.</p>
             <Link className="btn" to={`${BASE}/cut`}>
               Ask for a cut
             </Link>
@@ -176,6 +190,7 @@ export function HomePage() {
                       })
                     }
                   >
+                    <CutDrawing cut={cut} />
                     {cut}
                   </button>
                 </li>
@@ -210,7 +225,7 @@ export function HomePage() {
               </li>
             ))}
           </ul>
-          <p>The order has to come to 25 lb or more, and you can mix the fish to get there. It all depends on what’s available. Touch one to ask.</p>
+          <p>The order has to come to 25&nbsp;lb or more, and you can mix the fish to get there. It all depends on what’s available. Touch one to ask.</p>
         </div>
       </section>
 
@@ -228,7 +243,7 @@ export function HomePage() {
           <h2 id="veg-title">Let us do the chopping</h2>
           <p>The vegetable line trims, preps and custom-labels. These bags are chopped lettuce, packed under our own name.</p>
           <blockquote>
-            <p>“…with our products being pre-cut it makes things much easier.”</p>
+            <p>“…with our products being <span className="nowrap">pre-cut</span> it makes things much easier.”</p>
             <footer>Infusion Coffee &amp; Tea</footer>
           </blockquote>
           <Link className="btn" to={`${BASE}/cut?kind=vegetables`}>
@@ -237,6 +252,7 @@ export function HomePage() {
           <Link className="text-link" to={`${BASE}/items?shelf=vegetables`}>
             See all {countShelf("vegetables")} vegetables
           </Link>
+          <NextRoom to="dry">Dry aisles</NextRoom>
         </div>
       </section>
 
@@ -265,30 +281,41 @@ export function HomePage() {
           }
         />
         <div className="cream">
-          <div className="wrap split">
-            <div className="split-text">
-              <h2 id="dry-title">{countRoom(room("dry"))} items down the dry aisles</h2>
-              <p>Calrose rice in four bag sizes. Mayonnaise in 2.6 kg tubs and portion cups. Denanche’ hot sauce. Twenty-five kinds of Arnott’s cookies.</p>
-              <p className="aside">
-                PDC also names Milk-Bone, Meow Mix and Suntory BOSS Coffee as key brands. Their items aren’t in the printed catalog, so{" "}
-                <button
-                  type="button"
-                  className="text-link"
-                  onClick={() =>
-                    ask({
-                      title: "Ask about a brand",
-                      about: [["Brands", "Milk-Bone, Meow Mix, Suntory BOSS Coffee"]],
-                      question: "Which items do you carry from ",
-                    })
-                  }
-                >
-                  ask what’s available
-                </button>
-                .
-              </p>
-            </div>
-            <ShelfList room={room("dry")} />
+          <div className="wrap dry">
+            <h2 id="dry-title">{countRoom(room("dry"))} items down the dry aisles</h2>
+            <ul className="aisles">
+              {room("dry").shelves.map((shelf) => (
+                <li key={shelf.id}>
+                  <Link to={`${BASE}/items?shelf=${shelf.id}`}>
+                    <b>{shelf.label}</b>
+                    <span>{DRY_SHELVES[shelf.id]}</span>
+                    <span className="num">
+                      {countShelf(shelf.id)}
+                      <span className="sr"> items</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="aside">
+              Milk-Bone, Meow Mix and Suntory BOSS Coffee are key brands here too. Their items aren’t in the printed catalog, so{" "}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() =>
+                  ask({
+                    title: "Ask about a brand",
+                    about: [["Brands", "Milk-Bone, Meow Mix, Suntory BOSS Coffee"]],
+                    question: "Which items do you carry from ",
+                  })
+                }
+              >
+                ask what’s available
+              </button>
+              .
+            </p>
           </div>
+          <NextRoom to="docks">Docks</NextRoom>
         </div>
       </section>
 
@@ -300,6 +327,7 @@ export function HomePage() {
           focus={[0.5, 0.98]}
           phoneFocus={[0.45, 1]}
           marks="docks"
+          pale
           sizes="(max-width: 699px) 120vw, 100vw"
           alt="PDC Wholesale refrigerated trucks lined up in the yard below a limestone cliff"
           drawn={<DrawnTrucks />}

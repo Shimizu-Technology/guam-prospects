@@ -58,6 +58,7 @@ export function Scene({
   alt,
   sizes,
   priority,
+  pale,
   className = "",
   drawn,
   children,
@@ -73,6 +74,8 @@ export function Scene({
   alt: string;
   sizes?: string;
   priority?: boolean;
+  /** The ground is light, so the paint has to darken it instead of glowing. */
+  pale?: boolean;
   className?: string;
   /** Shown when the photo isn't in the build. */
   drawn: ReactNode;
@@ -86,7 +89,7 @@ export function Scene({
     "--pfy": phoneFocus[1],
   } as CSSProperties;
   return (
-    <div className={`scene ${className}`} style={vars}>
+    <div className={`scene ${className}`} data-pale={pale || undefined} style={vars}>
       <div className="scene-in">
         <SitePhoto slug={SLUG} name={image} alt={alt} sizes={sizes} priority={priority} className="scene-img" fallback={drawn} />
         {marks && <Paint name={marks} width={width} height={height} className={phoneMarks ? "wide-only" : ""} />}

@@ -126,7 +126,9 @@ export function ContactPage() {
           fallback={<DrawnPanel tone="door" label="PDC Wholesale sign" />}
         />
         <div className="wrap split">
-          <h2>Part of Pay-Less Markets</h2>
+          <h2>
+            Part of <span className="nowrap">Pay-Less</span> Markets
+          </h2>
           <div>
             <p>PDC Wholesale opened in 2016 as the wholesale division of Pay-Less Markets, which has sold groceries on Guam since 1950 and runs eight stores. The Dededo building is 50,000 square feet, with another 15,000 in Tamuning. A 70,000 square foot facility in Tiyan is planned for 2028 to 2029.</p>
           </div>

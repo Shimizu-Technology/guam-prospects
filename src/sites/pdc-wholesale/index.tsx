@@ -31,7 +31,7 @@ const FLOOR = (() => {
 
 function NoRoom() {
   return (
-    <section className="noroom ribs">
+    <section className="noroom ribs soft">
       <div className="wrap">
         <h1>There’s no room here</h1>
         <p>This door doesn’t go anywhere. The rest of the building is open.</p>

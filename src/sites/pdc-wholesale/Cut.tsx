@@ -58,7 +58,7 @@ export function CutPage() {
             fallback={<DrawnPanel tone={kind === "meat" ? "steel" : "crate"} label={kind === "meat" ? "Stainless wall of the meat plant" : "A blue produce crate"} />}
           />
         </div>
-        <div className="cut-card ribs">
+        <div className="cut-card ribs soft">
           <h1>Tell us how you want it cut</h1>
           <div className="cut-kinds" role="group" aria-label="What to prepare">
             {(Object.keys(KINDS) as Kind[]).map((id) => (
