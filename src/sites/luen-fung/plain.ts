@@ -1,16 +1,18 @@
 import type { CatalogItem } from "./sort";
+import { tradeMarks } from "./trade";
 
 /** What a shorthand mark means. Only the ones the trade reads one way; anything else is left as printed. */
 type Gloss = [mark: RegExp, says: string | ((m: RegExpMatchArray) => string), only?: RegExp];
 
 const GLOSSES: Gloss[] = [
   [/\bB\/T\b/, "black tiger", /^SHRIMP/],
-  [/\b(\d+)\/(\d+)\b(?=[^%]*$)/, (m) => `${Number(m[1])}–${Number(m[2])} to a pound`, /^SHRIMP (WHITE |B\/T |IQF |SALAD \(COOKED\) )?\d+\/\d+/],
+  // Head-on shrimp is often counted to the kilo, so those counts are left as printed.
+  [/\b(\d+)\/(\d+)\b(?=[^%]*$)/, (m) => `${Number(m[1])}–${Number(m[2])} to a pound`, /^SHRIMP (WHITE |B\/T |IQF |SALAD \(COOKED\) )?\d+\/\d+(?!.*H[-/]O)/],
   [/\bH[-/]ON\b/, "head on", /^SHRIMP/],
-  [/\bH\/[LO]\b/, "head off", /^SHRIMP/],
+  // H/O and S/O could be read two ways. They stay as printed until Luen Fung says.
+  [/\bH\/L\b/, "head off", /^SHRIMP/],
   [/\bH\/L\b/, "hinged lid", /^FOAM/],
-  [/[-/ ]S[-/]ON\b|\bS\/O\b/, "shell on", /^SHRIMP/],
-  [/\bS-ON\b|\bSK-ON\b/, "skin on", /^(FISH|FRIES|TURKEY)/],
+  [/[-/ ]S[-/]ON\b/, "shell on", /^SHRIMP/],
   [/\bP[&/]D\b/, "peeled and deveined", /^SHRIMP/],
   [/\bT-ON\b/, "tail on", /^SHRIMP/],
   [/\bT-OFF\b/, "tail off", /^SHRIMP/],
@@ -18,9 +20,10 @@ const GLOSSES: Gloss[] = [
   [/\bBL\/SL\b/, "boneless, skinless"],
   [/\bBNLS\b/, "boneless"],
   [/\bSKLS\b/, "skinless"],
-  [/\bSKN-ON\b/, "skin on"],
+  [/\bSKI?N-ON\b|\bSK-ON\b/, "skin on"],
+  [/\bS-ON\b/, "skin on", /^FISH/],
   [/\bB(?:\/|-)IN?\b/, "bone in", /^(BEEF|LAMB|PORK|CHICKEN)/],
-  [/\bCOM'L\b/, "commercial grade", /^BEEF/],
+  [/\bCOM'L\b/, "commercial", /^BEEF/],
   [/\b(\d+(?:\.\d+)?) ?(?:DN|DOWN)\b/, (m) => `${m[1]} lb and under`, /^PORK/],
   [/\b(\d+)-(\d+)# SUCKLING/, (m) => `${m[1]}–${m[2]} lb each`],
   [/\bHD&FT ON\b/, "head and feet on"],
@@ -33,7 +36,7 @@ const GLOSSES: Gloss[] = [
   [/\bE\/O\b/, "easy open"],
   [/\bW\/ ?MB\b/, "with meatballs"],
   [/\bMW\b/, "microwave", /RAVIOLI|MACARONI|SPAGHETTI|POPCORN/],
-  [/\bP\.C\b|\bPC(?= -)/, "single portions", /^(SAUCE|DRESSING|SPICE|SUGAR|CREAMER|KETCHUP|PICKLED|SOY|BUTTER|CUP|LID)/],
+  [/\bP\.C\b|\bPC(?= -)/, "single portions", /^(SAUCE|DRESSING|SPICE|SUGAR|CREAMER|KETCHUP|PICKLED|SOY|BUTTER)/],
   [/\bA\.P\./, "all purpose", /^FLOUR/],
   [/\bUNPLD\b/, "unpeeled"],
   [/\bHLVS\b/, "halves"],
@@ -57,10 +60,13 @@ export function spellOut(d: string): string {
 const UNITS: Record<string, string> = { LB: "lb", LBS: "lb", OZ: "oz", KG: "kg", KGS: "kg", GM: "g", G: "g", ML: "ml", LTR: "L", GAL: "gal", CT: "count", PCS: "pieces" };
 
 /** "12/1 LB" is twelve one-pound packs. Rolls and films are left alone: "18/2000 FT" is a width and a length. */
-export function readPack(pack: string): string {
+export function readPack({ packSize: pack, description }: Pick<CatalogItem, "packSize" | "description">): string {
+  // "100/100 CT" on a pan with its lid is pans and lids, not a hundred hundreds.
+  if (/\bLID\b.*PAN|PAN\b.*\bLID\b|COMBO/.test(description)) return "";
   const m = pack.toUpperCase().match(/^(\d+)\/(\d+(?:\.\d+)?) ?(LBS?|OZ|KGS?|GM?|ML|LTR|GAL|CT|PCS)$/);
   if (!m?.[1] || !m[2] || !m[3]) return "";
   const size = `${Number(m[2])} ${UNITS[m[3]]}`;
+  if (size === "1 count" && m[1] === "1") return "";
   return m[1] === "1" ? size : `${m[1]} × ${size}`;
 }
 
@@ -70,7 +76,6 @@ export const soldBy = (uom: string) => SOLD_BY[uom] ?? uom;
 /** Other words a kitchen uses for the same thing, and the right spelling where the list slips. */
 const ALSO: [RegExp, string][] = [
   [/^SHRIMP/, "prawn prawns ebi hipon uhang"],
-  [/^SHRIMP.*H\/L/, "headless"],
   [/^SHRIMP B\/T/, "black tiger prawn"],
   [/SQUID/, "calamari pusit ika"],
   [/OCTOPUS/, "tako pulpo gamson"],
@@ -108,7 +113,7 @@ const ALSO: [RegExp, string][] = [
   [/TARO/, "suni gabi"],
   [/COCONUT GRATED/, "niyok"],
   [/EDAMAME/, "soybeans"],
-  [/^FRIES|FRENCH FRIES/, "french fries chips potato"],
+  [/^FRIES|FRENCH FRIES/, "french fries potato"],
   [/TATER PUFF/, "tater tots"],
   [/HASH BROWN/, "hashbrowns"],
   [/MO[ZS]+[AE]RELLA/, "mozzarella mozarella"],
@@ -119,7 +124,7 @@ const ALSO: [RegExp, string][] = [
   [/EGG WHOLE|EGG WHITE/, "liquid eggs"],
   [/DRESSING MAYONNAISE/, "mayo"],
   [/KETCHUP|CATSUP/, "ketchup catsup"],
-  [/SOY SAUCE/, "shoyu toyo"],
+  [/^(BLACK )?SOY SAUCE(?! (FOR|SEASONED))/, "shoyu toyo"],
   [/SRIRACHA/, "siracha rooster hot sauce"],
   [/TABASCO|FRANK'S/, "hot sauce"],
   [/MSG SEASONING/, "ajinomoto vetsin"],
@@ -134,7 +139,6 @@ const ALSO: [RegExp, string][] = [
   [/^RICE JASMINE/, "white rice thai"],
   [/MILK COCONUT|COCONUT CREAM/, "coconut milk gata"],
   [/JUICE.*ORANGE/, "oj orange juice"],
-  [/^JUICE/, "drink"],
   [/OLIVE.*VIRGIN|VIRGIN.*OLIVE/, "evoo"],
   [/OIL SPRAY|RELEASE SPRAY/, "cooking spray nonstick non stick"],
   [/STARCH CORN/, "cornstarch"],
@@ -169,15 +173,23 @@ const ALSO: [RegExp, string][] = [
   [/BRIQUETS/, "briquettes bbq"],
   [/PLASTIC (FORK|SPOON|KNIFE)|CUTLERY/, "utensils cutlery silverware"],
   [/BLEACH LIQUID/, "clorox"],
+  [/^OIL (SOYBEAN|CANOLA|CORN|VEGETABLE|BEST BLEND)/, "cooking oil fryer oil frying oil salad oil"],
+  [/^LIQUID FRYING|^SHORTENING/, "cooking oil fryer oil deep fry"],
+  [/^DISH WASHING/, "dish soap dishsoap dishwashing detergent"],
+  [/^(KETCHUP|SAUCE|DRESSING|SOY|SUGAR|SPICE|CREAMER|PICKLED|BUTTER).*\bP\.?C\b/, "packets packet"],
+  [/^SAUSAGE (CHAMORRO|PORTUGUESE)|^CHORIZO/, "pork"],
+  [/BROTH/, "stock soup base"],
+  [/STRAW FLEXIBLE/, "drinking straws"],
   [/^ICE BAR|^CUP VANILLA/, "ice cream icecream frozen dessert"],
 ];
 
+/** Other names for the thing on this line. */
+export const alsoCalled = (d: string): string => ALSO.filter(([is]) => is.test(d)).map(([, words]) => words).join(" ");
+
 /** Everything a buyer might type for this line, for the search to look through. */
 export function searchText(item: CatalogItem, word: string): string {
-  const d = item.description;
-  const also = ALSO.filter(([is]) => is.test(d)).map(([, words]) => words);
-  const number = item.itemNumber.replace(/^0+/, "");
-  // Shorthand joined by a slash or dash would otherwise read as loose letters.
-  if (/PHEONIX/.test(item.brand)) also.push("phoenix");
-  return [d, item.brand, item.itemNumber, number === item.itemNumber ? "" : number, item.packSize, spellOut(d), ...also, word].join(" ");
+  const { description: d, brand, itemNumber, packSize } = item;
+  const number = itemNumber.replace(/^0+/, "");
+  const frozen = item.category === "Frozen" ? "frozen" : "";
+  return [d, brand, brand.replace("PHEONIX", "phoenix"), itemNumber, number, packSize, spellOut(d), alsoCalled(d), tradeMarks(d), frozen, word].join(" ");
 }

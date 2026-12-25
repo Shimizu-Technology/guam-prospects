@@ -63,7 +63,7 @@ export function HomeBelow() {
       <section className="lf-home-place" aria-labelledby="lf-place-title">
         <div className="lf-wrap lf-home-place-grid">
           <div className="lf-photo">
-            <SitePhoto slug="luen-fung" name="building" alt="A Luen Fung truck outside the company’s pink building, with its yellow stairs and blue metal upper floor." sizes="(min-width: 1000px) 58vw, 100vw" />
+            <SitePhoto slug="luen-fung" name="building" alt="The cab of a Luen Fung truck beside the company’s pink building, with its yellow stairway and blue metal upper floor." sizes="(min-width: 1000px) 50vw, 100vw" />
           </div>
           <div className="lf-home-place-say">
             <h2 id="lf-place-title">Look for the pink building with the blue top</h2>
@@ -93,22 +93,35 @@ export function AboutPage() {
           </p>
         </div>
         <div className="lf-photo lf-since-photo">
-          <SitePhoto slug="luen-fung" name="forklift" alt="A worker drives a red forklift beside a blue pallet of boxes, under the blue beams of the warehouse." sizes="(min-width: 1000px) 63vw, 100vw" />
+          <SitePhoto slug="luen-fung" name="forklift" alt="A worker drives a red forklift beside a blue pallet of boxes, under the blue beams of the warehouse." sizes="(min-width: 1000px) 53vw, 100vw" />
         </div>
       </section>
-      <section className="lf-who">
-        <div className="lf-wrap lf-who-grid">
-          <div>
-            <h2>Over 140 people</h2>
-            <p>That’s all of us on Guam and Saipan: drivers, dispatchers, pullers, mechanics, purchasing, sales and the office.</p>
-          </div>
-          <div>
-            <h2>What we bring in</h2>
-            <p>Dry canned goods, frozen meat and seafood, chilled fruits and vegetables. They come from the mainland U.S., Australia and Southeast Asia.</p>
-          </div>
-          <div>
-            <h2>USDA approved</h2>
-            <p>Our Guam locations include a USDA-approved facility.</p>
+      <section className="lf-load" aria-label="About us">
+        <div className="lf-wrap">
+          <div className="lf-stack">
+            <div className="lf-carton lf-carton-top">
+              <div className="lf-label">
+                <h2>USDA approved</h2>
+                <p>Our Guam locations include a USDA-approved facility.</p>
+              </div>
+            </div>
+            <div className="lf-carton lf-carton-low">
+              <div className="lf-label">
+                <h2>Over 140 people</h2>
+                <p>That’s all of us on Guam and Saipan: drivers, dispatchers, pullers, mechanics, purchasing, sales and the office.</p>
+              </div>
+            </div>
+            <div className="lf-carton lf-carton-big">
+              <div className="lf-label">
+                <h2>What we bring in</h2>
+                <p>Dry canned goods, frozen meat and seafood, chilled fruits and vegetables. They come from the mainland U.S., Australia and Southeast Asia.</p>
+              </div>
+            </div>
+            <div className="lf-pallet" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
           </div>
         </div>
       </section>
@@ -119,7 +132,7 @@ export function AboutPage() {
             {PLACES_THEY_ARE.map((p) => (
               <li key={p.name}>
                 <h3>{p.name}</h3>
-                <p>{p.what}</p>
+                {p.what && <p>{p.what}</p>}
               </li>
             ))}
           </ul>
@@ -138,14 +151,26 @@ export function ContactPage() {
     <>
       <section className="lf-reach">
         <div className="lf-wrap">
-          <h1>Call for price, stock or free delivery</h1>
-          <a className="lf-big-number" href={TEL}>
-            <Painted word="number" />
-            <span className="lf-sr">Call 646-7072</span>
-          </a>
-          <p className="lf-lead">
-            Off island, dial <a href={TEL}>{PHONE}</a>. {now.says}.
-          </p>
+          <div>
+            <h1>Call for price, stock or free delivery</h1>
+            <a className="lf-big-number" href={TEL}>
+              <Painted word="number" />
+              <span className="lf-sr">Call 646-7072</span>
+            </a>
+            <p className="lf-lead">
+              Off island, dial <a href={TEL}>{PHONE}</a>.
+            </p>
+          </div>
+          <div className="lf-today">
+            <h2>{now.day}</h2>
+            <p className="lf-today-time">{now.hours}</p>
+            <p>{now.says}</p>
+            <address>
+              {ADDRESS[0]}
+              <br />
+              {ADDRESS[1]}
+            </address>
+          </div>
         </div>
       </section>
       <section className="lf-details">

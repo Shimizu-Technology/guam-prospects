@@ -21,15 +21,20 @@ function dropped(t: number): number {
   return 0.011 * Math.sin(Math.PI * ((t - 0.76) / 0.24));
 }
 
-/** Where a point of the door sits once it has been drawn up to `y` below the lintel. */
-function onTrack(y: number, r: number): { y: number; z: number } {
+/**
+ * Where a point of the door sits once it has been drawn up to `y` below the lintel. `bent` is how much of
+ * the bend the door has taken up: at 0 it hangs straight and simply passes up behind the lintel.
+ */
+function onTrack(y: number, r: number, bent: number): { y: number; z: number } {
   if (y >= r) return { y, z: 0 };
   const angle = (r - y) / r;
-  if (angle < Math.PI / 2) return { y: r - r * Math.sin(angle), z: -r * (1 - Math.cos(angle)) };
-  return { y: 0, z: -r - (r * (angle - Math.PI / 2)) };
+  const round = angle < Math.PI / 2 ? { y: r - r * Math.sin(angle), z: -r * (1 - Math.cos(angle)) } : { y: 0, z: -r - r * (angle - Math.PI / 2) };
+  return { y: y + (round.y - y) * bent, z: round.z * bent };
 }
 
 export interface DoorParts {
+  /** How far down the opening the rail may hang before it reaches the bottom of the screen and waits there. */
+  floor: number;
   /** The painted panel, still in the page (hidden or not). */
   sign: HTMLElement;
   /** Its height when shut. */
@@ -40,8 +45,8 @@ export interface DoorParts {
   roll: HTMLElement;
 }
 
-/** Runs the door up or down. Returns a function that finishes it at once. */
-export function runDoor({ sign, height, bar, roll }: DoorParts, up: boolean, onDone: () => void): () => void {
+/** Runs the door up or down. Returns a function that stops it where it is and clears it away. */
+export function runDoor({ sign, height, floor, bar, roll }: DoorParts, up: boolean, onDone: () => void): () => void {
   // One board per slat, or two where the slats are tall, so the bend stays round.
   const slats = Number(getComputedStyle(sign).getPropertyValue("--slats")) || 10;
   const count = height / slats > 60 ? slats * 2 : slats;
@@ -72,11 +77,13 @@ export function runDoor({ sign, height, bar, roll }: DoorParts, up: boolean, onD
     const moves: Keyframe[] = [];
     const shades: Keyframe[] = [];
     for (const p of at) {
-      // Shut, the door hangs flat. It takes up the bend as the first slats reach the track.
-      const drawn = Math.min(1, Math.max(0, (p * height) / (bend * 1.4)));
-      const r = Math.max(0.5, bend * drawn * (2 - drawn));
-      const a = onTrack(i * slat - p * height, r);
-      const b = onTrack((i + 1) * slat - p * height, r);
+      // Shut, the door hangs flat. It takes up the bend as the first slats reach the track, and lets go of it
+      // as the last ones do, so what hangs down in the knock at the top is flat against the rail.
+      const drawn = Math.min(1, Math.max(0, (Math.min(p, 1 - p) * height) / (bend * 1.4)));
+      const bent = drawn * (2 - drawn);
+      const r = Math.max(0.5, bend * bent);
+      const a = onTrack(i * slat - p * height, r, bent);
+      const b = onTrack((i + 1) * slat - p * height, r, bent);
       const tilt = Math.atan2(b.z - a.z, b.y - a.y);
       const reach = Math.hypot(b.y - a.y, b.z - a.z) / slat;
       moves.push({ transform: `translate3d(0, ${a.y.toFixed(2)}px, ${a.z.toFixed(2)}px) rotateX(${tilt.toFixed(4)}rad) scaleY(${reach.toFixed(4)})` });
@@ -84,25 +91,29 @@ export function runDoor({ sign, height, bar, roll }: DoorParts, up: boolean, onD
     }
     running.push(board.animate(moves, timing), shade.animate(shades, timing));
   }
+  // The dark under the roof, down to the rail, so nothing shows over the top of the slats.
   const dark = document.createElement("div");
   dark.className = "lf-roll-dark";
   roll.replaceChildren(dark, boards);
   roll.hidden = false;
 
-  // Going up, the page has already put the rail at the top, so it starts a door's height below. Coming down, the reverse.
-  const rail = (p: number) => (up ? 1 - p : -p) * height;
-  running.push(bar.animate(at.map((p) => ({ transform: `translateY(${rail(p).toFixed(2)}px)` })), { ...timing, fill: "none" }));
+  // The page is laid out open the whole time, with the rail at the top, so the rail hangs from there.
+  const rail = at.map((p) => Math.min((1 - p) * height, floor));
+  running.push(
+    dark.animate(rail.map((y) => ({ transform: `translateY(${(y - height).toFixed(2)}px)` })), timing),
+    bar.animate(rail.map((y) => ({ transform: `translateY(${y.toFixed(2)}px)` })), timing),
+  );
 
-  let over = false;
-  const finish = () => {
-    if (over) return;
-    over = true;
+  const stop = () => {
     for (const a of running) a.cancel();
     roll.hidden = true;
     roll.replaceChildren();
-    onDone();
   };
   const last = running[running.length - 1];
-  if (last) last.onfinish = finish;
-  return finish;
+  if (last)
+    last.onfinish = () => {
+      onDone();
+      stop();
+    };
+  return stop;
 }

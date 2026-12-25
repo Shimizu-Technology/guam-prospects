@@ -13,7 +13,7 @@ export const useAsk = () => useContext(AskContext);
 
 export function askAbout(item: CatalogItem): Ask {
   const plain = spellOut(item.description);
-  const pack = readPack(item.packSize);
+  const pack = readPack(item);
   const about: [string, string][] = [["Item", item.description]];
   if (plain) about.push(["That is", plain]);
   if (item.brand) about.push(["Brand", item.brand]);

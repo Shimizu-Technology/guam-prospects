@@ -1,22 +1,10 @@
 import { useEffect, useState } from "react";
 import { searchItems } from "../../kit/search";
-import { searchText } from "./plain";
-import { wordsFor, type CatalogItem, type PlaceId } from "./sort";
-
-export interface Line extends CatalogItem {
-  places: PlaceId[];
-}
+import { textOf, type Line } from "./find";
+import { wordsFor, type CatalogItem } from "./sort";
 
 let lines: Line[] | null = null;
 let loading: Promise<Line[]> | null = null;
-
-/** What the search reads for each line, worked out the first time it's wanted. */
-const texts = new Map<string, string>();
-function textOf(line: Line): string {
-  let text = texts.get(line.id);
-  if (text === undefined) texts.set(line.id, (text = searchText(line, line.places.join(" "))));
-  return text;
-}
 
 /** Reads each line once ahead of time, a few at a time, so the first letter typed is as quick as the tenth. */
 function warm(all: Line[]) {
@@ -71,20 +59,4 @@ export function useList(needed: boolean): { list: Line[] | null; failed: boolean
       setTries((n) => n + 1);
     },
   };
-}
-
-const plainWord = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
-const stem = (s: string) => (s.length > 3 ? s.replace(/(es|s)$/, "") : s);
-
-/**
- * The kit's search, closest first. Lines that open with the first word typed go in ahead of
- * the rest, so among equals "beef" starts with beef and not beef-flavored noodles.
- */
-export function findLines(all: Line[], typed: string): { found: Line[]; exact: boolean } {
-  const words = typed.toLowerCase().split(/\s+/).map(plainWord).filter(Boolean);
-  const first = stem(words[0] ?? "");
-  const opens = (line: Line) => first.length > 2 && plainWord(line.description).startsWith(first);
-  const found = searchItems(first ? [...all.filter(opens), ...all.filter((l) => !opens(l))] : all, typed, textOf);
-  const top = plainWord(found[0] ? textOf(found[0]) : "");
-  return { found, exact: words.every((w) => top.includes(stem(w))) };
 }

@@ -103,10 +103,9 @@ export default function LuenFungSite() {
       >
         <BristleDefs />
         {truck ? (
-          <>
-            <Truck home={page === ""} />
-            {!listing && <HomeBelow />}
-          </>
+          <Truck home={page === ""}>
+            <HomeBelow />
+          </Truck>
         ) : page === "about" ? (
           <AboutPage />
         ) : page === "contact" ? (

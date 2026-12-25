@@ -1,0 +1,56 @@
+/**
+ * Trade phrases and printed codes, each made into one word, so "head on" can't match a line that
+ * says "head off, shell on". The digit keeps them from ever being taken for a misspelling.
+ */
+const PHRASES: [typed: RegExp, word: string][] = [
+  [/\bhoso\b/g, "1headon 1shellon"],
+  [/\bhlso\b/g, "1headoff 1shellon"],
+  [/\bhead[- ]?on\b|\bh[-/]on\b/g, "1headon"],
+  [/\bhead[- ]?(?:off|less)\b/g, "1headoff"],
+  [/\bh\/l\b/g, "1hl"],
+  [/\bh\/o\b/g, "1ho"],
+  [/\bs\/o\b/g, "1so"],
+  [/\bshell[- ]?on\b/g, "1shellon"],
+  [/\bs[-/]on\b/g, "1son"],
+  [/\bshell[- ]?(?:off|less)\b/g, "1shelloff"],
+  [/\btail[- ]?on\b|\bt[-/]on\b/g, "1tailon"],
+  [/\btail[- ]?(?:off|less)\b|\bt[-/]off\b/g, "1tailoff"],
+  [/\bpeeled (?:and|&|n) deveined\b|\bp ?[&/] ?d\b|\bpnd\b/g, "1peeled"],
+  [/\bskin[- ]?on\b|\bskn?[-/]on\b/g, "1skinon"],
+  [/\bskin[- ]?(?:off|less)\b|\bskls\b/g, "1skinoff"],
+  [/\bbone[- ]?in\b|\bb\/in?\b/g, "1bonein"],
+  [/\bbone[- ]?(?:less|out)\b|\bbnls\b/g, "1boneless"],
+];
+
+/** What was typed, with every trade phrase as its one word. */
+export function asTyped(query: string): string {
+  let q = query.toLowerCase();
+  for (const [typed, word] of PHRASES) q = q.replace(typed, word);
+  return q;
+}
+
+/** The same words for a line, from the marks printed on it. */
+export function tradeMarks(d: string): string {
+  const shrimp = /^SHRIMP/.test(d);
+  const marks: [boolean, string][] = [
+    [shrimp && /H[-/]ON\b/.test(d), "1headon"],
+    [shrimp && /H\/L\b/.test(d), "1headoff"],
+    [/\bH\/L\b/.test(d), "1hl"],
+    [/\bH\/O\b/.test(d), "1ho"],
+    [/\bS\/O\b/.test(d), "1so"],
+    [/[-/ ]S[-/]ON\b/.test(d), "1son"],
+    [shrimp && /[-/ ]S[-/]ON\b/.test(d), "1shellon"],
+    // Peeled shrimp has its shell off.
+    [shrimp && /\bP[&/]D\b/.test(d), "1peeled 1shelloff"],
+    [/\bT-ON\b/.test(d), "1tailon"],
+    [/\bT-OFF\b/.test(d), "1tailoff"],
+    [/\bSKI?N?-ON\b|\bSKIN ON\b/.test(d) || /^FISH.* S-ON\b/.test(d), "1skinon"],
+    [/\bSKLS\b|\bSKINLESS\b|\bBL\/SL\b/.test(d), "1skinoff"],
+    [/\bB(?:\/|-)IN?\b|\bBONE[- ]IN\b/.test(d), "1bonein"],
+    [/\bBNLS\b|\bBONELESS\b|\bBL\/SL\b/.test(d), "1boneless"],
+  ];
+  return marks
+    .filter(([is]) => is)
+    .map(([, word]) => word)
+    .join(" ");
+}
