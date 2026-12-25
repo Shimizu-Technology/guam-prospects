@@ -1,6 +1,9 @@
 import type { CSSProperties } from "react";
 import { getPrivateImage } from "../lib/privateAssets";
 
+/** `display: contents` on the picture would otherwise make each source a grid or flex item. */
+const hidden: CSSProperties = { display: "none" };
+
 /**
  * A business photo or logo from git-ignored private assets, as a responsive <picture>.
  * `fallback` is what CI, fresh clones and any build without the photos show in its place.
@@ -33,10 +36,10 @@ export function SitePhoto({
   return (
     <picture style={{ display: "contents" }}>
       {mobile?.srcSets.map((s) => (
-        <source key={`m-${s.type}`} media="(max-width: 699px)" type={s.type} srcSet={s.srcSet} sizes="100vw" />
+        <source key={`m-${s.type}`} style={hidden} media="(max-width: 699px)" type={s.type} srcSet={s.srcSet} sizes="100vw" />
       ))}
       {image.srcSets.map((s) => (
-        <source key={s.type} type={s.type} srcSet={s.srcSet} sizes={sizes} />
+        <source key={s.type} style={hidden} type={s.type} srcSet={s.srcSet} sizes={sizes} />
       ))}
       <img
         src={image.src}
