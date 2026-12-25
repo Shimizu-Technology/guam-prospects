@@ -5,8 +5,8 @@ import type { GoodsId } from "./art/Goods";
 
 export type Lang = "en" | "ja";
 
-/** What the inquiry is about: one product line, something typed in the search box, or a topic. */
-export type Subject = { line: GoodsId } | { typed: string } | { topic: "general" | "opening" };
+/** What the inquiry is about: a product line (and the buyer's own word for it), a product by name, or a topic. */
+export type Subject = { line: GoodsId; word?: string } | { product: string } | { topic: "general" | "opening" };
 
 interface SiteState {
   lang: Lang;
@@ -18,7 +18,7 @@ export const SiteContext = createContext<SiteState>({ lang: "en", setLang: () =>
 
 /** Marked strings break only at "|": a word joiner stops browsers breaking after a middle dot. */
 const breakable = (text: string) =>
-  (text.includes("|") ? text.replaceAll("・", "・\u2060").replaceAll("|", "\u200b") : text).replaceAll("お問い合わせ", "お問い\u2060合わせ");
+  (text.includes("|") ? text.replaceAll("・", "・\u2060").replaceAll("・\u2060|", "・|").replaceAll("|", "\u200b") : text).replaceAll("問い合わせ", "問\u2060い\u2060合\u2060わ\u2060せ");
 
 /** `t()` picks the language; "|" in Japanese becomes a place where the line may break. */
 export function useSite() {

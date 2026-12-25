@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { ask as copy, CONTACT, type Pair } from "./copy";
+import { ask as copy, CONTACT } from "./copy";
 import { line } from "./goods";
 import { useSite, type Subject } from "./lang";
 import { Goods } from "./art/Goods";
@@ -14,11 +14,12 @@ type Route = "either" | "air" | "sea";
 export function Ask({ subject, onClose }: { subject: Subject; onClose: () => void }) {
   const { t, plain, lang } = useSite();
   const item = "line" in subject ? line(subject.line) : null;
-  const isProduct = !("topic" in subject);
-  const topic = "topic" in subject ? (subject.topic === "opening" ? copy.opening : copy.general) : null;
-  const about = item ? plain(item.name) : "typed" in subject ? subject.typed : t(topic!);
-  const starter: Pair | null = isProduct ? copy.itemQuestion : topic === copy.opening ? copy.openingQuestion : null;
+  const word = "line" in subject ? subject.word : undefined;
+  const byName = "product" in subject;
+  const topic = "topic" in subject ? subject.topic : null;
+  const starter = item ? (item.group === "food" ? copy.foodQuestion : copy.goodsQuestion) : byName ? copy.goodsQuestion : topic === "opening" ? copy.openingQuestion : null;
 
+  const [product, setProduct] = useState(byName ? subject.product : "");
   const [route, setRoute] = useState<Route>("either");
   const [text, setText] = useState(starter ? plain(starter) : "");
   const [business, setBusiness] = useState("");
@@ -36,10 +37,12 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
     wrap.current?.closest(".kit-panel")?.querySelector(".kit-close")?.setAttribute("aria-label", lang === "ja" ? "閉じる" : "Close");
   }, [lang]);
 
-  const colon = lang === "ja" ? "：" : ": ";
+  const ja = lang === "ja";
+  const colon = ja ? "：" : ": ";
+  const about = item ? `${plain(item.name)}${word ? (ja ? `（${word}）` : ` (${word})`) : ""}` : byName ? product.trim() : plain(topic === "opening" ? copy.opening : copy.general);
   const message = [
-    `${t(copy.about)}${colon}${about}`,
-    ...(isProduct ? [`${t(copy.route)}${lang === "ja" ? "：" : " "}${t(copy[route])}`] : []),
+    `${plain(topic ? copy.matter : copy.item)}${colon}${about}`,
+    ...(topic ? [] : [`${plain(copy.route)}${ja ? "：" : " "}${plain(copy[route])}`]),
     "",
     text,
     "",
@@ -53,19 +56,21 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   }
 
   return (
-    <Sheet title={plain(copy.title)} onClose={onClose}>
+    <Sheet title={t(copy.title)} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
       <div ref={wrap}>
         {preview ? (
           <div ref={previewRef} tabIndex={-1} className="spe-preview">
             <p>
-              <strong>{t(copy.sentBold)}</strong> {t(copy.sent)}
+              <strong>{t(copy.sentBold)}</strong>
+              {ja ? "" : " "}
+              {t(copy.sent)}
             </p>
             <p className="kit-message">{message}</p>
             <div className="kit-actions">
               <a className="kit-button" href={CONTACT.phoneHref}>
                 {t(copy.call)} {CONTACT.phone}
               </a>
-              <button type="button" className="kit-button" data-quiet="" onClick={() => setPreview(false)}>
+              <button type="button" className="kit-button" data-quiet="" onClick={() => window.history.back()}>
                 {t(copy.edit)}
               </button>
               <button type="button" className="kit-button" data-quiet="" onClick={onClose}>
@@ -78,18 +83,24 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
             <div className="spe-about">
               {item && <Goods id={item.id} />}
               <div>
-                <p className="spe-about-name">{about}</p>
-                {item?.detail && <p>{t(item.detail)}</p>}
+                {!byName && <p className="spe-about-name">{about}</p>}
+                {item && <p>{t(item.parent)}</p>}
                 <p>
                   {t(copy.goesTo)}
                   {colon}
                   {t(copy.to)}
-                  {lang === "ja" ? "、" : ", "}
+                  <br />
                   <span className="spe-nowrap">{CONTACT.phone}</span>
                 </p>
               </div>
             </div>
-            {isProduct && (
+            {byName && (
+              <label className="kit-field">
+                <span>{t(copy.product)}</span>
+                <input type="text" required value={product} placeholder={plain(copy.productHint)} onChange={(e) => setProduct(e.target.value)} />
+              </label>
+            )}
+            {!topic && (
               <fieldset className="spe-route">
                 <legend>{t(copy.route)}</legend>
                 <div>

@@ -40,26 +40,40 @@ export function Contact() {
         <div>
           <h2>{t(copy.wholesale)}</h2>
           <p>{t(copy.wholesaleFor)}</p>
-          <ConceptPhoto name="warehouse" alt={plain(copy.photoAlt)} sizes="380px" className="spe-door-photo" fallback={<Harmon />} />
-          <p className="spe-company">{COMPANY}</p>
-          <dl>
-            {row(t(copy.address), <>{CONTACT.address} {map(`${CONTACT.address}, Guam`)}</>)}
-            {row(t(copy.phone), <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>)}
-            {row(t(copy.fax), CONTACT.fax)}
-            {row(t(copy.mail), CONTACT.mail)}
-          </dl>
-          <p>{t(copy.before)}</p>
+          <ConceptPhoto first name="warehouse" alt={plain(copy.photoAlt)} sizes="380px" className="spe-door-photo" fallback={<Harmon />} />
+          <div className="spe-door-facts">
+            <p className="spe-company">{COMPANY}</p>
+            <dl>
+              {row(
+                t(copy.address),
+                <>
+                  {CONTACT.address} {map(`${CONTACT.address}, Guam`)}
+                </>
+              )}
+              {row(t(copy.phone), <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>)}
+              {row(t(copy.fax), CONTACT.fax)}
+              {row(t(copy.mail), CONTACT.mail)}
+            </dl>
+            <p>{t(copy.before)}</p>
+          </div>
         </div>
         <div>
           <h2>{t(copy.retail)}</h2>
           <p>{t(copy.retailFor)}</p>
-          <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} sizes="(min-width: 900px) 480px, 100vw" className="spe-door-photo" fallback={<Storefront />} />
-          <p className="spe-company">Tokyo Mart</p>
-          <dl>
-            {row(t(copy.address), <>{CONTACT.mart} {map(`Tokyo Mart, ${CONTACT.mart}, Guam`)}</>)}
-            {row(t(copy.phone), <a href={CONTACT.martPhoneHref}>{CONTACT.martPhone}</a>)}
-          </dl>
-          <p>{t(store.hours)}</p>
+          <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} sizes="380px" className="spe-door-photo" fallback={<Storefront />} />
+          <div className="spe-door-facts">
+            <p className="spe-company">{t(store.title)}</p>
+            <dl>
+              {row(
+                t(copy.address),
+                <>
+                  {CONTACT.mart} {map(`Tokyo Mart, ${CONTACT.mart}, Guam`)}
+                </>
+              )}
+              {row(t(copy.phone), <a href={CONTACT.martPhoneHref}>{CONTACT.martPhone}</a>)}
+            </dl>
+            <p>{t(store.hours)}</p>
+          </div>
         </div>
       </section>
     </>

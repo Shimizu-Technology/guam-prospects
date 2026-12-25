@@ -26,8 +26,8 @@ export function Opening() {
           <p>{t(copy.equipBody)}</p>
         </Prose>
         <Shelf
-          lines={[line("kitchen"), line("foodpack"), line("daily")]}
-          extra={<OtherAsk title={t(copy.elseTitle)} label={t(copy.elseAsk)} onClick={() => ask({ topic: "opening" })} />}
+          found={[{ line: line("kitchen") }, { line: line("foodpack") }, { line: line("daily") }]}
+          extra={<OtherAsk title={t(copy.elseTitle)} label={t(copy.elseAsk)} onClick={() => ask({ product: "" })} />}
         />
       </section>
       <section className="spe-tell" data-place="tell">

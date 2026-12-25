@@ -7,6 +7,7 @@ https://github.com/google/fonts/tree/main/ofl/zenkakugothicnew:
 """
 
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -16,7 +17,12 @@ source = pathlib.Path(sys.argv[1])
 
 used = set()
 for path in [*SITE.rglob("*.ts"), *SITE.rglob("*.tsx")]:
-    used |= set(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    # Search words only show after a buyer types them, and comments never do.
+    text = re.sub(r"/\*.*?\*/|^\s*//.*$", "", text, flags=re.S | re.M)
+    if path.name == "goods.ts":
+        text = re.sub(r"\bwords:\s*\"[^\"]*\"", "", text)
+    used |= set(text)
 japanese = {c for c in used if ord(c) >= 0x3000}
 # All kana, so the search box and a typed name don't mix typefaces.
 japanese |= {chr(c) for c in range(0x3041, 0x30FF)}

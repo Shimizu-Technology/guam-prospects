@@ -31,6 +31,7 @@ export function ConceptPhoto({
   alt,
   sizes,
   caption,
+  first,
   className = "",
   fallback,
 }: {
@@ -38,13 +39,15 @@ export function ConceptPhoto({
   alt: string;
   sizes?: string;
   caption?: string;
+  /** The first photo on its page, near enough the top to load at once. */
+  first?: boolean;
   className?: string;
   fallback: ReactNode;
 }) {
   const real = getPrivateImage("spe", name) !== null;
   return (
     <figure className={`spe-photo ${className}`} data-drawn={!real || undefined}>
-      <SitePhoto slug="spe" name={name} alt={alt} sizes={sizes} fallback={<div className="spe-photo-drawn">{fallback}</div>} />
+      <SitePhoto slug="spe" name={name} alt={alt} sizes={sizes} priority={first} fallback={<div className="spe-photo-drawn">{fallback}</div>} />
       {real && caption && <figcaption>{caption}</figcaption>}
     </figure>
   );

@@ -1,14 +1,18 @@
+import { useId } from "react";
 import { C } from "./colors";
+import { Hatch } from "./Hatch";
 import { GoodsMark, type GoodsId } from "./Goods";
 
 /** The Tokyo waterfront. Stands on the bottom edge of its box. */
 export function Tokyo({ className }: { className?: string }) {
+  const ink = useId();
   const windows = (x: number, y: number, cols: number, rows: number, fill: string) =>
     Array.from({ length: cols * rows }, (_, i) => (
       <rect key={i} x={x + (i % cols) * 9} y={y + Math.floor(i / cols) * 11} width="5" height="6" fill={fill} />
     ));
   return (
     <svg className={className} viewBox="0 0 380 190" aria-hidden="true">
+      <Hatch id={ink} />
       {/* far row */}
       <g fill={C.rose}>
         <path d="M0 96h40V70h34v120H0zM92 60h30v130H92zM128 88h44v102h-44zM232 54h34v136h-34zM270 82h40v108h-40zM196 98h30v92h-30z" />
@@ -34,6 +38,7 @@ export function Tokyo({ className }: { className?: string }) {
       {windows(227, 129, 3, 5, C.mist)}
       <path d="M260 106h34v84h-34z" fill={C.plum} />
       {windows(265, 114, 3, 6, C.pink)}
+      <path d="M52 118h10v72H52zM98 102h10v88H98zM136 132h8v58h-8zM252 122h8v68h-8zM285 106h9v84h-9z" fill={`url(#${ink})`} />
       {/* quay crane */}
       <g fill="none" stroke={C.ink} strokeWidth="5">
         <path d="M318 188V96M346 188V96M312 96h66M318 130h28" />
@@ -49,13 +54,16 @@ export function Tokyo({ className }: { className?: string }) {
 
 /** The white metal warehouse in Harmon, from its photo: low gable, sliding door, black lettering. */
 export function Harmon({ arrived, className }: { arrived?: GoodsId; className?: string }) {
+  const ink = useId();
   return (
     <svg className={className} viewBox="0 0 460 210" role="img" aria-label="S.P.E. GUAM">
+      <Hatch id={ink} />
       {/* the green behind it */}
       <path d="M2 210c-6-24 6-40 22-38 8-14 30-14 38 2v36zM404 210v-40c8-14 26-14 34 0 16-2 24 14 18 40z" fill={C.leaf} />
       <path d="M2 210c-2-14 8-24 18-20 8-6 20-2 20 8v12zM418 210c-2-22 10-32 20-26 14-4 22 8 18 26z" fill={C.forest} />
       {/* side wall and front */}
       <path d="M34 72 62 50v152H34z" fill={C.mist} />
+      <path d="M34 72 62 50v152H34z" fill={`url(#${ink})`} />
       <path d="M62 50 262 34l148 44v124H62z" fill={C.white} />
       <path d="M58 52 262 34l152 45v-8L262 26 58 43 30 66v8z" fill={C.mist} />
       <g stroke={C.foam} strokeWidth="2">
@@ -82,6 +90,7 @@ export function Harmon({ arrived, className }: { arrived?: GoodsId; className?: 
           <path d="M192 150h20v22h-20z" fill={C.foam} />
         </g>
       )}
+      <path d="M152 109h138v11H152z" fill={`url(#${ink})`} />
       <path d="M142 102h158v7H142z" fill={C.ink} />
       <path d="M147 109h5v93h-5zM290 109h5v93h-5z" fill={C.ink} />
       <text x="126" y="90" className="spe-lettering" fill={C.ink}>
@@ -95,6 +104,7 @@ export function Harmon({ arrived, className }: { arrived?: GoodsId; className?: 
 
 /** A small restaurant with its front wall taken off, ready to open. */
 export function Restaurant({ className }: { className?: string }) {
+  const ink = useId();
   const goods = (id: GoodsId, x: number, y: number, s: number) => (
     <g transform={`translate(${x} ${y - 84 * s}) scale(${s})`}>
       <GoodsMark id={id} />
@@ -102,10 +112,12 @@ export function Restaurant({ className }: { className?: string }) {
   );
   return (
     <svg className={className} viewBox="0 0 820 400" aria-hidden="true">
+      <Hatch id={ink} />
       {/* roof and room */}
       <path d="M24 70h772l-26-40H50z" fill={C.ink} />
       <path d="M40 70h740v330H40z" fill={C.cream} />
       <path d="M40 70h740v16H40z" fill="#e9d6ae" />
+      <path d="M40 70h740v16H40z" fill={`url(#${ink})`} />
       <path d="M40 388h740v12H40z" fill={C.wood} />
       <path d="M40 70h12v330H40zM768 70h12v330h-12z" fill={C.wood} />
       {/* kitchen side */}
@@ -130,6 +142,7 @@ export function Restaurant({ className }: { className?: string }) {
       <path d="M72 258h172v130H72z" fill="#9fb6c9" />
       <path d="M72 258h172v14H72z" fill={C.ink} />
       <path d="M86 300h66v64H86zM164 300h66v64h-66z" fill={C.mist} />
+      <path d="M216 272h28v116h-28zM202 108h22l20 34h-28z" fill={`url(#${ink})`} />
       <path d="M94 308h50M172 308h50" stroke={C.ink} strokeWidth="5" strokeLinecap="round" />
       <path d="M88 284h.1M110 284h.1M132 284h.1M184 284h.1M206 284h.1M228 284h.1" stroke={C.yellow} strokeWidth="8" strokeLinecap="round" />
       <path d="M86 204h66v48a6 6 0 0 1-6 6H92a6 6 0 0 1-6-6z" fill={C.white} />
@@ -166,6 +179,7 @@ export function Restaurant({ className }: { className?: string }) {
       <path d="M452 262h168v14H452z" fill={C.wood} />
       <path d="M452 276h154v112H452z" fill={C.tan} />
       <path d="M480 276v112M508 276v112M536 276v112M564 276v112M592 276v112" stroke={C.wood} strokeWidth="2" />
+      <path d="M452 276h154v14H452z" fill={`url(#${ink})`} />
       {goods("noodles", 470, 262, 0.62)}
       {goods("drinks", 550, 262, 0.5)}
       <g fill={C.plum}>
@@ -189,8 +203,10 @@ export function Cloud({ className }: { className?: string }) {
 export function Storefront({ className }: { className?: string }) {
   const wall = "#c98f87";
   const shade = "#a96f6b";
+  const ink = useId();
   return (
     <svg className={className} viewBox="0 0 640 280" role="img" aria-label="TOKYO MART">
+      <Hatch id={ink} />
       <path d="M20 78h450v202H20z" fill={wall} />
       <path d="M20 70h450v14H20z" fill={shade} />
       <path d="M450 100 546 14l84 74v192H450z" fill="#d6a099" />
@@ -199,6 +215,7 @@ export function Storefront({ className }: { className?: string }) {
       <path d="M546 62l14 14-14 14-14-14z" fill={C.pale} />
       <path d="M476 142h140v138H476z" fill={shade} />
       <path d="M490 156h112v124H490z" fill={C.plum} />
+      <path d="M476 142h140v14H476zM20 142h430v18H20zM450 118h26v24h-26z" fill={`url(#${ink})`} />
       {/* sign */}
       <path d="M112 92h276v50H112z" fill={C.yellow} />
       <path d="M112 136h276v6H112z" fill="#d9bd16" />

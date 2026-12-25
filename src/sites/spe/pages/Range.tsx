@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import { fill, range as copy } from "../copy";
-import { search, type Line } from "../goods";
+import { find } from "../find";
+import type { Line } from "../goods";
 import { useSite } from "../lang";
 import { Masthead } from "../parts";
 import { OtherAsk, Shelf } from "../Shelf";
@@ -20,7 +21,11 @@ export function Range() {
   const show = params.get("show");
   const group: Group = show === "food" || show === "goods" ? show : "all";
   const typed = query.trim();
-  const found = search(query).filter((entry) => group === "all" || entry.group === group);
+  const everywhere = find(query);
+  // A search looks past the filter rather than say a line isn't there when it is.
+  const inGroup = everywhere.filter(({ line }) => group === "all" || line.group === group);
+  const found = inGroup.length > 0 ? inGroup : everywhere;
+  const word = found.find((entry) => entry.word)?.word;
 
   function set(key: "q" | "show", value: string) {
     setParams(
@@ -33,7 +38,11 @@ export function Range() {
     );
   }
 
-  const whole = !typed && group !== "food";
+  // Seventeen lines, or the five supplies, leave one place free at two, three and six across.
+  const roomForOne = (found.length + 1) % 6 === 0;
+  const other = (strip: boolean) => (
+    <OtherAsk strip={strip} title={t(copy.elseTitle)} label={t(copy.elseAsk)} onClick={() => ask({ product: "" })} />
+  );
   return (
     <>
       <Masthead
@@ -67,25 +76,23 @@ export function Range() {
               </button>
             ))}
           </div>
-          <p className={found.length ? "spe-count" : "spe-visually-hidden"} role="status">
-            {typed ? (found.length === 1 ? t(copy.foundOne) : fill(t(copy.found), { n: String(found.length) })) : ""}
+          <p className="spe-count" role="status">
+            {typed && found.length > 0
+              ? fill(t(word ? (found.length === 1 ? copy.foundWord : copy.foundWords) : found.length === 1 ? copy.foundOne : copy.found), { n: String(found.length), q: word ?? typed })
+              : ""}
           </p>
         </div>
         {found.length > 0 ? (
-          <Shelf
-            lines={found}
-            extra={
-              whole ? (
-                <OtherAsk title={t(copy.elseTitle)} label={t(copy.elseAsk)} onClick={() => ask({ topic: "general" })} />
-              ) : undefined
-            }
-          />
+          <>
+            <Shelf found={found} extra={roomForOne ? other(false) : undefined} />
+            {!roomForOne && other(true)}
+          </>
         ) : (
           <div className="spe-empty">
             <h2>{fill(t(copy.emptyTitle), { q: typed })}</h2>
             <p>{t(copy.emptyBody)}</p>
             <div className="spe-actions">
-              <button type="button" className="spe-button" onClick={() => ask({ typed })}>
+              <button type="button" className="spe-button" onClick={() => ask({ product: typed })}>
                 {fill(t(copy.emptyAsk), { q: typed })}
               </button>
               <button

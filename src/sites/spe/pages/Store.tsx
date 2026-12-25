@@ -17,14 +17,12 @@ export function Store() {
             {t(copy.askWholesale)}
           </button>
         </Prose>
-        <ConceptPhoto name="udon" alt={plain(copy.udonAlt)} caption={t(copy.udonCap)} sizes="(min-width: 900px) 420px, 100vw" className="spe-walk-a" fallback={<Goods id="noodles" />} />
-        <ConceptPhoto name="hands" alt={plain(copy.handsAlt)} caption={t(copy.handsCap)} sizes="(min-width: 900px) 420px, 60vw" className="spe-walk-b" fallback={<Goods id="fish" />} />
+        <ConceptPhoto name="drinks" alt={plain(copy.drinksAlt)} caption={t(copy.drinksCap)} sizes="380px" fallback={<Goods id="drinks" />} />
+        <ConceptPhoto name="daily" alt={plain(copy.dailyAlt)} caption={t(copy.dailyCap)} sizes="380px" fallback={<Goods id="daily" />} />
       </section>
 
-      <ConceptPhoto name="bento" alt={plain(copy.bentoAlt)} className="spe-band" fallback={<Goods id="foodpack" />} />
-
       <section className="spe-sign-story" data-place="sign">
-        <ConceptPhoto name="sign" alt={plain(copy.signAlt)} sizes="(min-width: 900px) 620px, 100vw" className="spe-sign-photo" fallback={<p className="spe-sign-type">SPE TOKYO MART</p>} />
+        <ConceptPhoto name="sign" alt={plain(copy.signAlt)} sizes="440px" className="spe-sign-photo" fallback={<p className="spe-sign-type">SPE TOKYO MART</p>} />
         <Prose title={t(copy.signTitle)}>
           <p>{t(copy.signBody)}</p>
         </Prose>

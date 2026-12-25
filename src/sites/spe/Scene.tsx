@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { home as copy } from "./copy";
 import { line } from "./goods";
 import { useSite } from "./lang";
@@ -7,6 +7,7 @@ import { Plane, Ship } from "./art/Vehicles";
 import { Cloud, Harmon, Tokyo } from "./art/Places";
 import { SiteLink } from "./SiteLink";
 
+const HEADER = 60;
 const PICKS: GoodsId[] = ["fish", "produce", "rice", "soy", "noodles", "tofu", "seaweed", "frozen-foods"];
 
 /**
@@ -14,7 +15,8 @@ const PICKS: GoodsId[] = ["fish", "produce", "rice", "soy", "noodles", "tofu", "
  * Picking an ingredient restarts the trip from Tokyo with that ingredient in the holds.
  */
 export function Scene() {
-  const { t, plain, lang, ask } = useSite();
+  const { t, plain, ask } = useSite();
+  const scene = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState<GoodsId | null>(null);
   const [trip, setTrip] = useState(0);
   const item = picked ? line(picked) : null;
@@ -23,13 +25,26 @@ export function Scene() {
   function pick(id: GoodsId) {
     setPicked(id);
     setTrip((n) => n + 1);
+    show();
+  }
+
+  /** Scrolled down to the shelf, the reader would miss the trip. Bring back as much of it as fits above the shelf. */
+  function show() {
+    const box = scene.current?.getBoundingClientRect();
+    if (!box) return;
+    const top = box.top + window.scrollY;
+    const shelfAtFoot = box.bottom + window.scrollY - window.innerHeight;
+    const target = window.innerHeight < 560 ? top - HEADER : Math.max(0, shelfAtFoot);
+    if (window.scrollY <= target + 8) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: target, behavior: still ? "auto" : "smooth" });
   }
 
   const planeCargo: GoodsId[] = picked ? [picked, picked, picked] : ["fish", "produce", "fish"];
   const shipCargo: GoodsId[] = picked && !airOnly ? [picked, picked, picked, picked] : ["rice", "soy", "noodles", "soy"];
 
   return (
-    <section className="spe-scene" data-place="scene" data-trip={trip > 0 || undefined} data-air-only={airOnly || undefined}>
+    <section ref={scene} className="spe-scene" data-place="scene" data-trip={trip > 0 || undefined} data-air-only={airOnly || undefined}>
       <div className="spe-view">
         <h1 className="spe-h1">
           <span>{t(copy.air)} </span>
@@ -59,7 +74,7 @@ export function Scene() {
             <button type="button" className="spe-button" onClick={() => ask({ line: item.id })}>
               {t(copy.ask)}
             </button>
-            <p>{item.record ? t(item.record) : [item.detail && t(item.detail), t(copy.airOrSea)].filter(Boolean).join(lang === "ja" ? "" : " ")}</p>
+            <p>{t(item.parent)}</p>
           </>
         ) : (
           <p className="spe-lead">{t(copy.lead)}</p>
