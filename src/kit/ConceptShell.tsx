@@ -5,6 +5,9 @@ import "./kit.css";
 /** Where each history entry was scrolled to, so Back returns the visitor to the same place. */
 const scrollByEntry = new Map<string, number>();
 
+/** The entry last shown. Kept outside the component because a site may mount a shell per page. */
+let shown: { key: string; pathname: string } | null = null;
+
 /**
  * The outer frame of a bespoke concept: skip link, concept notice, and the title, theme color,
  * scroll and focus handling on each route change. Header, footer and everything visual belong
@@ -35,8 +38,6 @@ export function ConceptShell({
   const { pathname, hash, key } = useLocation();
   const cameBack = useNavigationType() === "POP";
   const main = useRef<HTMLElement>(null);
-  const lastPath = useRef(pathname);
-  const lastKey = useRef(key);
 
   useEffect(() => {
     const previous = document.title;
@@ -77,10 +78,10 @@ export function ConceptShell({
 
   useEffect(() => {
     // The first load keeps the browser's own focus and scroll position.
-    if (lastKey.current === key) return;
-    lastKey.current = key;
-    const newPage = lastPath.current !== pathname;
-    lastPath.current = pathname;
+    const before = shown;
+    shown = { key, pathname };
+    if (!before || before.key === key) return;
+    const newPage = before.pathname !== pathname;
     const section = cameBack || !hash ? null : document.getElementById(decodeURIComponent(hash.slice(1)));
     // A filter or search that changes only the address leaves the visitor where they are.
     if (!newPage && !cameBack && !section) return;
