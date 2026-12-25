@@ -4,88 +4,60 @@ import { AskSheet } from "../../kit/AskSheet";
 import { FountainPage } from "./FountainPage";
 import { HarmonPage } from "./HarmonPage";
 import { HomePage } from "./HomePage";
-import { SiteFrame, type AskRequest } from "./Layout";
+import { SiteFrame } from "./Layout";
 import { RangePage } from "./RangePage";
-import { ASK_CONTACT, type ProductLine } from "./data";
+import { ASK_CONTACT, type Product } from "./data";
 import "./theme.css";
 
-function pageTitleFor(pathname: string): string | undefined {
-  const clean = pathname.replace(/\/+$/, "");
-  if (clean.endsWith("/fountain")) return "Fountain & CO2";
-  if (clean.endsWith("/range")) return "Full lineup";
-  if (clean.endsWith("/harmon")) return "Harmon plant & contact";
-  if (clean.endsWith("/pepsi-guam")) return undefined;
-  return "Page not found";
+export interface AskRequest {
+  title: string;
+  about: [label: string, value: string][];
+  question: string;
 }
 
-function NotFoundInsideSite() {
+const TITLES: Record<string, string | undefined> = {
+  "/pepsi-guam": undefined,
+  "/pepsi-guam/fountain": "Fountain",
+  "/pepsi-guam/range": "Drinks",
+  "/pepsi-guam/harmon": "Contact",
+};
+
+function requestFor(p: Product): AskRequest {
+  const kind = p.packed ? "Pack" : p.id === "gatorade" ? "Flavors" : "Kind";
+  return { title: `Ask about ${p.name}`, about: [["Product", p.name], [kind, p.detail]], question: p.question };
+}
+
+function NotFound() {
   return (
-    <section className="pg-band-white pg-not-found">
+    <section className="pg-lost">
       <div className="pg-wrap">
-        <h1 className="pg-h2">That page isn&apos;t on this counter.</h1>
-        <p className="pg-body-lead">
-          Return to the soda fountain counter, inspect the behind-the-counter syrup boxes and CO2 tank, or search
-          the full beverage and ice lineup.
+        <h1 className="pg-title">Nothing on this shelf.</h1>
+        <p>That page isn&rsquo;t here. The drinks are.</p>
+        <p>
+          <Link className="pg-btn" to="/pepsi-guam/range">
+            Look up a drink
+          </Link>
         </p>
-        <div className="pg-inline-actions">
-          <Link to="/pepsi-guam" className="pg-btn pg-btn-ink">
-            Front of the counter
-          </Link>
-          <Link to="/pepsi-guam/fountain" className="pg-btn pg-btn-outline">
-            Behind the counter
-          </Link>
-          <Link to="/pepsi-guam/range" className="pg-btn pg-btn-outline">
-            Full lineup
-          </Link>
-          <Link to="/pepsi-guam/harmon" className="pg-btn pg-btn-outline">
-            Harmon &amp; contact
-          </Link>
-        </div>
       </div>
     </section>
   );
 }
 
 export default function PepsiGuamSite() {
-  const { pathname } = useLocation();
+  const path = useLocation().pathname.replace(/\/+$/, "");
   const [ask, setAsk] = useState<AskRequest | null>(null);
-
-  function handleAskProduct(product: ProductLine) {
-    const about: [string, string][] = [["Product", product.name]];
-    if (product.pack) {
-      about.push(["Format", product.pack]);
-    } else {
-      about.push(["Type", product.category]);
-    }
-    if (product.seal) {
-      about.push(["Local seal", "2026 Guam Product Seal"]);
-    }
-    setAsk({
-      title: `Ask about ${product.shortName}`,
-      about,
-      question: product.defaultQuestion,
-    });
-  }
+  const onAsk = (p: Product) => setAsk(requestFor(p));
 
   return (
-    <SiteFrame title={pageTitleFor(pathname)}>
+    <SiteFrame title={path in TITLES ? TITLES[path] : "Page not found"}>
       <Routes>
-        <Route index element={<HomePage onAskProduct={handleAskProduct} onAsk={setAsk} />} />
-        <Route path="fountain" element={<FountainPage onAskProduct={handleAskProduct} onAsk={setAsk} />} />
-        <Route path="range" element={<RangePage onAskProduct={handleAskProduct} onAsk={setAsk} />} />
-        <Route path="harmon" element={<HarmonPage onAskProduct={handleAskProduct} onAsk={setAsk} />} />
-        <Route path="*" element={<NotFoundInsideSite />} />
+        <Route index element={<HomePage onAsk={onAsk} />} />
+        <Route path="fountain" element={<FountainPage onAsk={onAsk} onAskAbout={setAsk} />} />
+        <Route path="range" element={<RangePage onAsk={onAsk} onAskAbout={setAsk} />} />
+        <Route path="harmon" element={<HarmonPage onAskAbout={setAsk} />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
-
-      {ask && (
-        <AskSheet
-          title={ask.title}
-          about={ask.about}
-          contact={ASK_CONTACT}
-          question={ask.question}
-          onClose={() => setAsk(null)}
-        />
-      )}
+      {ask && <AskSheet title={ask.title} about={ask.about} contact={ASK_CONTACT} question={ask.question} onClose={() => setAsk(null)} />}
     </SiteFrame>
   );
 }

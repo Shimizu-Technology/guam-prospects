@@ -1,85 +1,113 @@
-import { useState } from "react";
 import { Link } from "react-router";
-import { CounterWall, type CounterSelection, type CounterSide } from "./CounterWall";
-import { GlassCoolerScene } from "./GlassCoolerScene";
-import { HarmonBottlingScene } from "./HarmonLineArt";
-import type { AskRequest } from "./Layout";
-import { BUSINESS, type ProductLine } from "./data";
+import { AskButton, type Ask } from "./AskButton";
+import { Counter } from "./Counter";
+import { Glass } from "./art/Glass";
+import { LIQUIDS } from "./art/liquids";
+import { Bay } from "./art/Packs";
+import { BUSINESS, product } from "./data";
 
-interface HomePageProps {
-  onAskProduct: (product: ProductLine) => void;
-  onAsk: (req: AskRequest) => void;
+const BAYS = [
+  ["pepsi-20oz", <Bay key="a" kind="bottle" liquid={LIQUIDS.cola} cap="pepsi" seed={5} />],
+  ["aw-root-beer-20oz", <Bay key="b" kind="bottle" liquid={LIQUIDS.rootBeer} cap="rootBeer" seed={9} />],
+  ["diet-dr-pepper-cans", <Bay key="c" kind="can" metal="diet" seed={12} />],
+  ["hawaiian-punch-cans", <Bay key="d" kind="can" metal="punch" seed={15} />],
+] as const;
+
+/** One lit shelf of a store cooler, with the names where the shelf tags go. */
+function CoolerShelf({ onAsk }: { onAsk: Ask }) {
+  return (
+    <section className="pg-cooler" aria-labelledby="pg-cooler-title">
+      <div className="pg-wrap pg-cooler-words">
+        <h2 id="pg-cooler-title" className="pg-title">
+          And for the cooler.
+        </h2>
+        <p>
+          Bottles and cans by the box. Gatorade in seven flavors, Mountain Dew Baja Blast, Lipton Brisk Raspberry Tea and
+          Tropicana Fruit Punch too.
+        </p>
+      </div>
+      <ul className="pg-shelfrow">
+        <li className="pg-bay-more" aria-hidden="true">
+          <Bay kind="bottle" liquid={LIQUIDS.cola} cap="pepsi" seed={6} />
+        </li>
+        {BAYS.map(([id, art]) => {
+          const item = product(id);
+          return (
+            <li key={id}>
+              {art}
+              <div className="pg-tag">
+                <p>
+                  <strong>{item.name}</strong>
+                  <span>{item.detail}</span>
+                </p>
+                <AskButton item={item} onAsk={onAsk} line />
+              </div>
+            </li>
+          );
+        })}
+        <li className="pg-bay-more" aria-hidden="true">
+          <Bay kind="can" metal="punch" seed={17} />
+        </li>
+      </ul>
+      <div className="pg-wrap pg-cooler-more">
+        <Link className="pg-more" to="/pepsi-guam/range">
+          Look up a drink
+        </Link>
+      </div>
+    </section>
+  );
 }
 
-export function HomePage({ onAskProduct, onAsk }: HomePageProps) {
-  const [side, setSide] = useState<CounterSide>("front");
-  // Start on Pepsi-Cola centered between cropped Mountain Dew (left) and Dr Pepper (right)
-  const [selectedId, setSelectedId] = useState<CounterSelection>("v1");
+const HARMON = [
+  { id: "chamorro-punch", art: <Glass liquid={LIQUIDS.punch} dark from={52} seed={3} />, say: "Our own punch, bottled here." },
+  { id: "chamorro-cha", art: <Glass liquid={LIQUIDS.tea} dark from={52} seed={11} />, say: "We brought it out in March 2015, in time for Mes Chamorro." },
+  { id: "hanom-water", art: <Glass liquid={LIQUIDS.water} dark from={52} seed={21} />, say: "Drinking water, bottled here." },
+  { id: "ice", art: <Glass liquid={LIQUIDS.water} fill="ice" dark from={52} seed={31} />, say: "We bag ice too." },
+] as const;
 
+function FilledInHarmon({ onAsk }: { onAsk: Ask }) {
+  return (
+    <section className="pg-harmon" aria-labelledby="pg-harmon-title">
+      <div className="pg-wrap pg-harmon-words">
+        <h2 id="pg-harmon-title" className="pg-title">
+          Filled in Harmon.
+        </h2>
+        <p>We hold the 2026 Guam Product Seal for our locally bottled soft drinks, Chamorro Punch, tea and water.</p>
+      </div>
+      <ul className="pg-wrap pg-glasses">
+        {HARMON.map(({ id, art, say }) => {
+          const item = product(id);
+          return (
+            <li key={id}>
+              {art}
+              <div>
+                <h3>{item.name}</h3>
+                <p>{say}</p>
+                <AskButton item={item} onAsk={onAsk} line />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function HomePage({ onAsk }: { onAsk: Ask }) {
   return (
     <>
-      {/* ==================== 1. FULL-BLEED COUNTER WALL (FRONT / BEHIND) ==================== */}
-      <CounterWall
-        side={side}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-        onToggleSide={setSide}
-        onAskProduct={onAskProduct}
-      />
-
-      {/* ==================== 2. FILLED IN HARMON (TALL BOTTLES ON THE LINE) ==================== */}
-      <HarmonBottlingScene onAskProduct={onAskProduct} onAsk={onAsk} />
-
-      {/* ==================== 3. FOR THE COOLER (GLASS-DOOR COOLER + HIGHLIGHTS) ==================== */}
-      <GlassCoolerScene onAskProduct={onAskProduct} />
-
-      {/* ==================== 4. ONE CLOSING SECTION (STORY, EXPORTS & CONTACT) ==================== */}
-      <section className="pg-closing" aria-labelledby="pg-closing-heading">
-        <div className="pg-wrap pg-closing-grid">
-          <div className="pg-closing-story">
-            <h2 id="pg-closing-heading" className="pg-h2">
-              Harmon to the Pacific.
-            </h2>
-            <p>
-              Purchased by the Calvo family from {BUSINESS.priorOwner} in the {BUSINESS.calvoEra},{" "}
-              {BUSINESS.legalName} operates from Harmon Industrial Park as part of {BUSINESS.parentGroup}
-            </p>
-            <p>
-              Alongside Guam&apos;s restaurants, supermarkets, convenience stores, and military installations, they
-              distribute Pepsi and Gatorade throughout the Marianas and export to American Samoa, Nauru, Kiribati,
-              the Solomon Islands, and Tonga.
-            </p>
-            <p className="pg-closing-more">
-              <Link to="/pepsi-guam/harmon">Plant details &amp; export reach →</Link>
-            </p>
-          </div>
-
-          <div className="pg-closing-contact">
-            <p className="pg-closing-address">{BUSINESS.address}</p>
-            <p className="pg-closing-phone">
-              <a href={BUSINESS.phoneHref}>{BUSINESS.phone}</a>
-            </p>
-            <p className="pg-closing-hours">
-              Call the Harmon office to confirm hours, delivery schedules, or fountain setup.
-            </p>
-            <button
-              type="button"
-              className="pg-btn pg-btn-red"
-              onClick={() =>
-                onAsk({
-                  title: "Ask Pepsi Guam Bottling",
-                  about: [
-                    ["Address", BUSINESS.shortAddress],
-                    ["Phone", BUSINESS.phone],
-                  ],
-                  question:
-                    "We'd like to set up beverage supply on Guam. Can you share delivery schedules, fountain options, and current availability?",
-                })
-              }
-            >
-              Ask Pepsi Guam Bottling
-            </button>
-          </div>
+      <Counter onAsk={onAsk} />
+      <CoolerShelf onAsk={onAsk} />
+      <FilledInHarmon onAsk={onAsk} />
+      <section className="pg-call" aria-labelledby="pg-call-title">
+        <div className="pg-wrap">
+          <h2 id="pg-call-title">Or just call us.</h2>
+          <a className="pg-call-number" href={BUSINESS.phoneHref}>
+            {BUSINESS.phone}
+          </a>
+          <p>
+            {BUSINESS.street}, {BUSINESS.city}. <Link to="/pepsi-guam/harmon">More about us</Link>
+          </p>
         </div>
       </section>
     </>

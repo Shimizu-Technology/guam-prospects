@@ -13,30 +13,32 @@
   ],
   "theme": {
     "white": "#FFFFFF",
-    "ice": "#F2F7FC",
-    "steel": "#DCE4EE",
-    "cardboard": "#CFA063",
-    "blue": "#143382",
+    "steel": "#DFE7F0",
+    "blue": "#12307C",
+    "deep": "#0D2464",
     "red": "#D11F26",
-    "backroom": "#2C241E",
-    "ink": "#0E1525"
+    "blockwall": "#3A2C21",
+    "lamp": "#FFD58A",
+    "cream": "#FFF4E0",
+    "ink": "#0D1730"
   },
   "imagery": {
     "hero": {
       "kind": "typographic",
-      "reason": "No cleared Harmon plant, fleet, or equipment photos are published; full-bleed original illustration of the close-up soda fountain pour, behind-the-counter syrup rack and CO2 tank, Harmon bottling line, and glass-door cooler carries the site."
+      "reason": "We have no cleared photos of the plant or the drinks, so the counter is drawn from scratch: steel, seven nozzles, a real pour over ice, and the block wall, boxes, hoses and tank behind it. Bottles and cans carry no labels."
     }
   },
   "signatureMoment": {
     "heading": "Front of the counter, behind the counter",
-    "story": "A close-up stainless soda fountain pouring over ice glides between flavors and turns around in under 700ms into a warm backroom stockroom where 5-gallon bag-in-box cartons and fountain beverage bases connect by braided hoses to the CO2 tank."
+    "story": "Pour one of seven drinks, then throw the switch. The counter turns around and the box feeding that drink is in the middle, plumbed to its own hose beside the CO2. The side and the drink stay in the address."
   },
   "system": {
-    "name": "Counter wall, Harmon bottling line, and glass cooler",
+    "name": "One counter, seen from both sides",
     "divisions": [
-      "Fountain & CO2 (Behind the counter)",
-      "Filled in Harmon (2026 Guam Product Seal)",
-      "For the cooler (Cans, 20 oz bottles & Gatorade)"
+      "Counter: the pour, and what is behind it",
+      "Fountain: the counter cut through the wall",
+      "Drinks: from the cooler out front to the boxes in back",
+      "Contact: the phone on the back room wall"
     ]
   }
 }

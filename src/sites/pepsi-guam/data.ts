@@ -1,525 +1,326 @@
-export type ProductGroup = "fountain" | "harmon" | "cooler" | "gatorade";
-
-export interface ProductLine {
-  id: string;
-  name: string;
-  shortName: string;
-  /** Consumer brand when distinct; empty for generic fountain bases. */
-  brand?: string;
-  group: ProductGroup;
-  category: string;
-  /** Exact verified format/size/case count only. */
-  pack?: string;
-  seal?: boolean;
-  defaultQuestion: string;
-}
-
-export interface CounterValve {
-  id: string;
-  productId: string;
-  shortLabel: string;
-  labelLines?: [string, string];
-  name: string;
-  pack: string;
-  isFiveGalBib: boolean;
-  phoneFeatured?: boolean;
-  accent: string;
-  accentDark: string;
-  liquid: string;
-  liquidMid: string;
-  liquidHighlight: string;
-  foam: string;
-  hoseColor: string;
-}
-
-export interface HarmonItem {
-  id: "chamorro-punch" | "chamorro-cha" | "hanom-water" | "packaged-ice";
-  productId: string;
-  name: string;
-  sentence: string;
-  vesselColor: string;
-}
+import { fold, searchItems } from "../../kit/search";
+import type { LiquidName } from "./art/liquids";
 
 export const BUSINESS = {
   legalName: "Pepsi-Cola Bottling Company of Guam, Inc.",
   tradeName: "Pepsi Guam Bottling",
-  address: "210 Rojas Street, Harmon Industrial Park, Tamuning, Guam 96913",
-  shortAddress: "210 Rojas Street, Harmon Industrial Park",
-  phone: "(671)\u00A0646-6941",
+  street: "210 Rojas Street, Harmon Industrial Park",
+  city: "Tamuning, Guam 96913",
+  phone: "(671) 646-6941",
   phoneHref: "tel:+16716466941",
-  fleetUnits: 10,
-  fleetDrivers: 12,
-  parentGroup: "Calvo Enterprises, Inc.",
-  calvoEra: "1970s",
-  priorOwner: "J&G Enterprises",
-  exportMarkets: ["American Samoa", "Nauru", "Kiribati", "Solomon Islands", "Tonga"],
-  sisterCompany: "Pacific Trading Company, Ltd. (PTC)",
-  participatingRetail: [
-    "Pay-Less Supermarket",
-    "Kmart",
-    "7Day Supermarket",
-    "Circle K",
-    "Mobil",
-  ],
-  participatingDining: [
-    "Pika's Cafe",
-    "Mosa's Joint",
-    "Beachin' Shrimp",
-    "Fizz & Co",
-    "Eat Street Grill Guam",
-    "Pasak Chicken Shop",
-    "Capricciosa",
-    "Tony Roma's",
-    "Pieology",
-    "Maui Taco",
-    "Applebee's",
-    "Olive Garden",
-    "IHOP Tumon Bay",
-    "Longhorn Steakhouse",
-  ],
 } as const;
 
-export const ASK_CONTACT = {
-  label: "Pepsi Guam Bottling",
-  phone: BUSINESS.phone,
-};
+export const ASK_CONTACT = { label: BUSINESS.tradeName, phone: BUSINESS.phone };
 
-/**
- * Six desktop fountain lines mapped 1-to-1 to the six boxes behind the counter wall.
- * Ordered so the four 5-gallon bag-in-box lines sit together on the left and the two
- * fountain beverage bases sit together beside the CO2 cylinder; on the front close-up,
- * starting on Pepsi-Cola places Mountain Dew to the left and Dr Pepper to the right.
- */
-export const COUNTER_VALVES: CounterValve[] = [
-  {
-    id: "v4",
-    productId: "mountain-dew-bib",
-    shortLabel: "MTN DEW",
-    name: "Mountain Dew",
-    pack: "5-gallon bag-in-box",
-    isFiveGalBib: true,
-    phoneFeatured: true,
-    accent: "#2C7D14",
-    accentDark: "#1B520B",
-    liquid: "#2F6B04",
-    liquidMid: "#7FC710",
-    liquidHighlight: "#E3FF5C",
-    foam: "#F3FFD4",
-    hoseColor: "#6CC92C",
-  },
-  {
-    id: "v1",
-    productId: "pepsi-bib",
-    shortLabel: "PEPSI",
-    name: "Pepsi-Cola",
-    pack: "5-gallon bag-in-box",
-    isFiveGalBib: true,
-    phoneFeatured: true,
-    accent: "#14378A",
-    accentDark: "#0B2259",
-    liquid: "#0F0401",
-    liquidMid: "#3E1405",
-    liquidHighlight: "#9E3E11",
-    foam: "#E8C6A2",
-    hoseColor: "#2C62DC",
-  },
-  {
-    id: "v3",
-    productId: "dr-pepper-bib",
-    shortLabel: "DR PEPPER",
-    name: "Dr Pepper",
-    pack: "5-gallon bag-in-box",
-    isFiveGalBib: true,
-    phoneFeatured: true,
-    accent: "#8A142C",
-    accentDark: "#540A19",
-    liquid: "#190207",
-    liquidMid: "#62091C",
-    liquidHighlight: "#C92444",
-    foam: "#F0C5CF",
-    hoseColor: "#CF2F4E",
-  },
-  {
-    id: "v5",
-    productId: "mug-root-beer-bib",
-    shortLabel: "MUG",
-    name: "Mug Root Beer",
-    pack: "5-gallon bag-in-box",
-    isFiveGalBib: true,
-    accent: "#944913",
-    accentDark: "#5C2B08",
-    liquid: "#180601",
-    liquidMid: "#5B2407",
-    liquidHighlight: "#BD611E",
-    foam: "#F7E2C2",
-    hoseColor: "#D17E32",
-  },
-  {
-    id: "v2",
-    productId: "sugar-free-cola-base",
-    shortLabel: "SUGAR-FREE",
-    labelLines: ["SUGAR-FREE", "COLA"],
-    name: "Sugar-Free Cola Beverage Base",
-    pack: "Fountain beverage base",
-    isFiveGalBib: false,
-    accent: "#3D4E66",
-    accentDark: "#243040",
-    liquid: "#110502",
-    liquidMid: "#421808",
-    liquidHighlight: "#944219",
-    foam: "#E6CBB0",
-    hoseColor: "#7592B8",
-  },
-  {
-    id: "v6",
-    productId: "lemon-lime-base",
-    shortLabel: "LEMON-LIME",
-    name: "Lemon-Lime Sweetened Beverage Base",
-    pack: "Fountain beverage base",
-    isFiveGalBib: false,
-    accent: "#0E7A52",
-    accentDark: "#084D33",
-    liquid: "#3F9472",
-    liquidMid: "#A2E3C8",
-    liquidHighlight: "#F4FFF9",
-    foam: "#FFFFFF",
-    hoseColor: "#2BC288",
-  },
-];
+export type Group = "cans" | "more" | "harmon" | "fountain";
 
-export const PHONE_VALVES: CounterValve[] = COUNTER_VALVES.filter((v) => v.phoneFeatured);
+export interface Product {
+  id: string;
+  /** The name as a buyer would say it. */
+  name: string;
+  /** Size and case count when the pack is known, otherwise what kind of drink it is. */
+  detail: string;
+  /** True when `detail` is a real pack size. */
+  packed: boolean;
+  group: Group;
+  art: "box" | "base" | "tank" | "bottle" | "can" | "glass" | "ice";
+  liquid?: LiquidName;
+  question: string;
+  /** What else people type when they want this. */
+  words: string;
+}
 
-export const CO2_UNIT = {
-  id: "co2",
-  productId: "co2-fountain",
-  shortLabel: "CO2",
-  name: "Fountain CO2",
-  pack: "Bulk or cylinder gas",
-  accent: "#D11F26",
-} as const;
-
-export const HARMON_ITEMS: HarmonItem[] = [
-  {
-    id: "chamorro-punch",
-    productId: "chamorro-punch",
-    name: "Chamorro Punch",
-    sentence: "Local fruit punch bottled at the Harmon plant.",
-    vesselColor: "#C41828",
-  },
-  {
-    id: "chamorro-cha",
-    productId: "chamorro-cha",
-    name: "Chamorro Cha Lemon Tea",
-    sentence: "Created on Guam in March 2015 for Mes Chamorro.",
-    vesselColor: "#B55A12",
-  },
-  {
-    id: "hanom-water",
-    productId: "hanom-water",
-    name: "Hanom & Tropicool Water",
-    sentence: "Drinking water bottled locally in Harmon.",
-    vesselColor: "#2570BA",
-  },
-  {
-    id: "packaged-ice",
-    productId: "packaged-ice",
-    name: "Packaged Ice",
-    sentence: "Bagged at the plant for island kitchens and coolers.",
-    vesselColor: "#4D92CC",
-  },
-];
-
-export const COOLER_HIGHLIGHTS = [
+export const PRODUCTS: Product[] = [
   {
     id: "pepsi-20oz",
     name: "Pepsi",
-    detail: "20 oz bottles · 24 per box",
-    shelf: "bottles" as const,
-  },
-  {
-    id: "diet-dr-pepper-cans",
-    name: "Diet Dr Pepper",
-    detail: "12 oz cans · 24 per box",
-    shelf: "cans" as const,
+    detail: "20 oz bottles, 24 per box",
+    packed: true,
+    group: "cans",
+    art: "bottle",
+    liquid: "cola",
+    question: "What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?",
+    words: "pepsi cola soda pop soft drink plastic bottle cooler",
   },
   {
     id: "aw-root-beer-20oz",
     name: "A&W Root Beer",
-    detail: "20 oz bottles · 24 per box",
-    shelf: "bottles" as const,
+    detail: "20 oz bottles, 24 per box",
+    packed: true,
+    group: "cans",
+    art: "bottle",
+    liquid: "rootBeer",
+    question: "What would a box of 24 A&W Root Beer 20 oz bottles cost us, and when could you deliver?",
+    words: "a&w aw rootbeer soda pop soft drink plastic bottle cooler",
+  },
+  {
+    id: "diet-dr-pepper-cans",
+    name: "Diet Dr Pepper",
+    detail: "12 oz cans, two 12-packs per box",
+    packed: true,
+    group: "cans",
+    art: "can",
+    liquid: "drPepper",
+    question: "What would a box of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?",
+    words: "dr. pepper drpepper doctor pepper sugar free soda pop soft drink can cooler 24",
   },
   {
     id: "hawaiian-punch-cans",
     name: "Hawaiian Punch Original Red",
-    detail: "12 oz cans · 24 per box",
-    shelf: "cans" as const,
+    detail: "12 oz cans, 24 per box",
+    packed: true,
+    group: "cans",
+    art: "can",
+    liquid: "punch",
+    question: "What would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and when could you deliver?",
+    words: "fruit punch juice drink can cooler",
   },
   {
-    id: "gatorade-cool-blue",
+    id: "gatorade",
     name: "Gatorade",
-    detail: "Cool Blue, Fruit Punch, Lemon-Lime, Orange, Frost & Zero",
-    shelf: "gatorade" as const,
+    detail: "Cool Blue, Fruit Punch, Lemon-Lime, Orange, Frost Glacier Freeze, Frost Glacier Cherry and Zero",
+    packed: false,
+    group: "more",
+    art: "glass",
+    liquid: "coolBlue",
+    question: "Which sizes and case counts do the Gatorade flavors come in? We're interested in:",
+    words: "sports drink electrolyte gatoraid zero sugar",
   },
-];
-
-/**
- * All 26 verified product lines from facts.json.
- * Every row shows name, verified size/case count (or product type when unstated), and Ask.
- */
-export const PRODUCTS: ProductLine[] = [
-  // --- Fountain & CO2 (8) ---
+  {
+    id: "baja-blast",
+    name: "Mountain Dew Baja Blast",
+    detail: "Soft drink",
+    packed: false,
+    group: "more",
+    art: "glass",
+    liquid: "baja",
+    question: "Which sizes does Mountain Dew Baja Blast come in, and how many to a case?",
+    words: "mtn dew mt dew soda pop",
+  },
+  {
+    id: "brisk-raspberry",
+    name: "Lipton Brisk Raspberry Tea",
+    detail: "Iced tea",
+    packed: false,
+    group: "more",
+    art: "glass",
+    liquid: "raspberryTea",
+    question: "How does the Lipton Brisk Raspberry Tea come, and in what sizes?",
+    words: "iced tea",
+  },
+  {
+    id: "tropicana-punch",
+    name: "Tropicana Fruit Punch",
+    detail: "Fruit drink",
+    packed: false,
+    group: "more",
+    art: "glass",
+    liquid: "punch",
+    question: "How does the Tropicana Fruit Punch come, and in what sizes?",
+    words: "juice",
+  },
+  {
+    id: "chamorro-punch",
+    name: "Chamorro Punch",
+    detail: "Our own punch",
+    packed: false,
+    group: "harmon",
+    art: "glass",
+    liquid: "punch",
+    question: "Which sizes does Chamorro Punch come in, and how many to a case?",
+    words: "chamoru chamorro fruit punch local guam made juice drink",
+  },
+  {
+    id: "chamorro-cha",
+    name: "Chamorro Cha Lemon Tea",
+    detail: "Our own lemon tea",
+    packed: false,
+    group: "harmon",
+    art: "glass",
+    liquid: "tea",
+    question: "Which sizes does Chamorro Cha Lemon Tea come in, and how many to a case?",
+    words: "chamoru chamorro cha chå iced tea local guam made",
+  },
+  {
+    id: "hanom-water",
+    name: "Hanom water",
+    detail: "Drinking water",
+    packed: false,
+    group: "harmon",
+    art: "glass",
+    liquid: "water",
+    question: "Which sizes does Hanom water come in, and how many to a case?",
+    words: "hånom bottled water drinking water local guam made",
+  },
+  {
+    id: "ice",
+    name: "Packaged ice",
+    detail: "Bagged on Guam",
+    packed: false,
+    group: "harmon",
+    art: "ice",
+    question: "What bag sizes does your ice come in, and could you deliver it to us?",
+    words: "ice bag bagged ice cubes local guam made",
+  },
   {
     id: "pepsi-bib",
-    name: "Pepsi-Cola (Fountain Syrup)",
-    shortName: "Pepsi-Cola fountain syrup",
-    brand: "Pepsi",
+    name: "Pepsi-Cola syrup",
+    detail: "5-gallon bag-in-box",
+    packed: true,
     group: "fountain",
-    category: "Fountain syrup",
-    pack: "5-gallon bag-in-box",
-    defaultQuestion: "We'd like to ask about 5-gallon bag-in-box Pepsi-Cola fountain syrup availability and delivery on Guam.",
+    art: "box",
+    liquid: "cola",
+    question: "What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?",
+    words: "bib bag in box fountain soda pop soft drink post mix 5 gal pepsi",
+  },
+  {
+    id: "dew-bib",
+    name: "Mountain Dew syrup",
+    detail: "5-gallon bag-in-box",
+    packed: true,
+    group: "fountain",
+    art: "box",
+    liquid: "dew",
+    question: "What would a 5-gallon box of Mountain Dew syrup cost us, and when could you deliver?",
+    words: "mtn dew mt dew bib bag in box fountain soda pop soft drink post mix 5 gal",
   },
   {
     id: "dr-pepper-bib",
-    name: "Dr Pepper (Fountain Syrup)",
-    shortName: "Dr Pepper fountain syrup",
-    brand: "Dr Pepper",
+    name: "Dr Pepper syrup",
+    detail: "5-gallon bag-in-box",
+    packed: true,
     group: "fountain",
-    category: "Fountain syrup",
-    pack: "5-gallon bag-in-box",
-    defaultQuestion: "We'd like to ask about 5-gallon bag-in-box Dr Pepper fountain syrup availability for our Guam restaurant.",
+    art: "box",
+    liquid: "drPepper",
+    question: "What would a 5-gallon box of Dr Pepper syrup cost us, and when could you deliver?",
+    words: "dr. pepper drpepper doctor pepper bib bag in box fountain soda pop soft drink post mix 5 gal",
   },
   {
-    id: "mountain-dew-bib",
-    name: "Mountain Dew (Fountain Syrup)",
-    shortName: "Mountain Dew fountain syrup",
-    brand: "Mountain Dew",
+    id: "mug-bib",
+    name: "Mug Root Beer syrup",
+    detail: "5-gallon bag-in-box",
+    packed: true,
     group: "fountain",
-    category: "Fountain syrup",
-    pack: "5-gallon bag-in-box",
-    defaultQuestion: "We'd like to ask about 5-gallon bag-in-box Mountain Dew fountain syrup availability and pricing.",
-  },
-  {
-    id: "mug-root-beer-bib",
-    name: "Mug Root Beer (Fountain Syrup)",
-    shortName: "Mug Root Beer fountain syrup",
-    brand: "Mug",
-    group: "fountain",
-    category: "Fountain syrup",
-    pack: "5-gallon bag-in-box",
-    defaultQuestion: "We'd like to ask about 5-gallon bag-in-box Mug Root Beer fountain syrup availability and pricing.",
+    art: "box",
+    liquid: "rootBeer",
+    question: "What would a 5-gallon box of Mug Root Beer syrup cost us, and when could you deliver?",
+    words: "rootbeer bib bag in box fountain soda pop soft drink post mix 5 gal",
   },
   {
     id: "sugar-free-cola-base",
-    name: "Sugar-Free Cola Beverage Base",
-    shortName: "Sugar-Free Cola Beverage Base",
+    name: "Sugar-free cola base",
+    detail: "Fountain beverage base",
+    packed: false,
     group: "fountain",
-    category: "Fountain beverage base",
-    defaultQuestion: "We'd like to ask about Sugar-Free Cola Beverage Base pack size and availability.",
+    art: "base",
+    liquid: "dietCola",
+    question: "How is the sugar-free cola base packed, and what would it cost us?",
+    words: "diet cola sugarfree fountain soda pop soft drink syrup post mix",
   },
   {
     id: "lemon-lime-base",
-    name: "Lemon-Lime Sweetened Beverage Base",
-    shortName: "Lemon-Lime Beverage Base",
+    name: "Lemon-lime base",
+    detail: "Fountain beverage base",
+    packed: false,
     group: "fountain",
-    category: "Fountain beverage base",
-    defaultQuestion: "We'd like to ask about Lemon-Lime Sweetened Beverage Base pack size and availability.",
+    art: "base",
+    liquid: "lemonLime",
+    question: "How is the lemon-lime base packed, and what would it cost us?",
+    words: "lemon lime sweetened fountain soda pop soft drink syrup post mix",
   },
   {
-    id: "yellow-lemonade-base",
-    name: "Yellow Lemonade Beverage Base",
-    shortName: "Yellow Lemonade Beverage Base",
+    id: "lemonade-base",
+    name: "Yellow lemonade base",
+    detail: "Fountain beverage base",
+    packed: false,
     group: "fountain",
-    category: "Fountain beverage base",
-    defaultQuestion: "We'd like to ask about Yellow Lemonade Beverage Base pack size and availability.",
+    art: "base",
+    liquid: "lemonade",
+    question: "How is the yellow lemonade base packed, and what would it cost us?",
+    words: "lemonade fountain syrup post mix",
   },
   {
-    id: "co2-fountain",
-    name: "Carbon Dioxide (CO2) for Fountain Systems",
-    shortName: "Fountain CO2",
+    id: "co2",
+    name: "CO2 for fountain systems",
+    detail: "Carbon dioxide",
+    packed: false,
     group: "fountain",
-    category: "Fountain gas",
-    pack: "Bulk or cylinder CO2",
-    defaultQuestion: "We'd like to ask about commercial CO2 supply, cylinder sizes, and swap schedules for our fountain system.",
-  },
-
-  // --- Filled in Harmon (4) ---
-  {
-    id: "chamorro-punch",
-    name: "Chamorro Punch",
-    shortName: "Chamorro Punch",
-    group: "harmon",
-    category: "Local fruit punch",
-    seal: true,
-    defaultQuestion: "We'd like to ask about Chamorro Punch pack sizes, case counts, and wholesale availability.",
-  },
-  {
-    id: "chamorro-cha",
-    name: "Chamorro Cha Lemon Tea",
-    shortName: "Chamorro Cha Lemon Tea",
-    group: "harmon",
-    category: "Local iced tea",
-    pack: "Single-serve PET bottle",
-    seal: true,
-    defaultQuestion: "We'd like to ask about Chamorro Cha Lemon Tea bottle size, case count, and wholesale pricing.",
-  },
-  {
-    id: "hanom-water",
-    name: "Locally Bottled Drinking Water (Hanom / Tropicool)",
-    shortName: "Hanom & Tropicool Water",
-    group: "harmon",
-    category: "Bottled water",
-    seal: true,
-    defaultQuestion: "We'd like to ask about Hanom / Tropicool locally bottled water sizes, case packs, and delivery.",
-  },
-  {
-    id: "packaged-ice",
-    name: "Locally Packaged Ice",
-    shortName: "Packaged Ice",
-    group: "harmon",
-    category: "Packaged ice",
-    seal: true,
-    defaultQuestion: "We'd like to ask about locally packaged ice bag weights, minimum orders, and delivery on Guam.",
-  },
-
-  // --- Cooler: Cans, 20 oz Bottles, Tea & Juice (7) ---
-  {
-    id: "pepsi-20oz",
-    name: "Pepsi",
-    shortName: "Pepsi 20 oz",
-    brand: "Pepsi",
-    group: "cooler",
-    category: "Carbonated soft drink",
-    pack: "20 oz plastic bottles · 24 per box",
-    defaultQuestion: "We'd like to ask about Pepsi 20 oz bottles (24 per box) pricing and delivery for our cooler.",
-  },
-  {
-    id: "diet-dr-pepper-cans",
-    name: "Diet Dr Pepper",
-    shortName: "Diet Dr Pepper 12 oz",
-    brand: "Dr Pepper",
-    group: "cooler",
-    category: "Carbonated soft drink",
-    pack: "12 oz cans · 12-pack, 2 per box (24 cans)",
-    defaultQuestion: "We'd like to ask about Diet Dr Pepper 12 oz cans (24 per box) availability and wholesale pricing.",
-  },
-  {
-    id: "aw-root-beer-20oz",
-    name: "A&W Root Beer",
-    shortName: "A&W Root Beer 20 oz",
-    brand: "A&W",
-    group: "cooler",
-    category: "Carbonated soft drink",
-    pack: "20 oz plastic bottles · 24 per box",
-    defaultQuestion: "We'd like to ask about A&W Root Beer 20 oz bottles (24 per box) availability and pricing.",
-  },
-  {
-    id: "hawaiian-punch-cans",
-    name: "Hawaiian Punch Original Red",
-    shortName: "Hawaiian Punch 12 oz",
-    brand: "Hawaiian Punch",
-    group: "cooler",
-    category: "Fruit drink",
-    pack: "12 oz cans · 24 per box",
-    defaultQuestion: "We'd like to ask about Hawaiian Punch Original Red 12 oz cans (24 per box) availability and pricing.",
-  },
-  {
-    id: "mtn-dew-baja-blast",
-    name: "Mountain Dew Baja Blast",
-    shortName: "Mountain Dew Baja Blast",
-    brand: "Mountain Dew",
-    group: "cooler",
-    category: "Carbonated soft drink",
-    defaultQuestion: "We'd like to ask about Mountain Dew Baja Blast bottle or can sizes and case counts.",
-  },
-  {
-    id: "lipton-brisk-raspberry",
-    name: "Lipton Brisk Raspberry Tea",
-    shortName: "Lipton Brisk Raspberry",
-    brand: "Lipton Brisk",
-    group: "cooler",
-    category: "Iced tea",
-    defaultQuestion: "We'd like to ask about Lipton Brisk Raspberry Tea pack formats and wholesale pricing.",
-  },
-  {
-    id: "tropicana-fruit-punch",
-    name: "Tropicana Fruit Punch",
-    shortName: "Tropicana Fruit Punch",
-    brand: "Tropicana",
-    group: "cooler",
-    category: "Juice & fruit drink",
-    defaultQuestion: "We'd like to ask about Tropicana Fruit Punch pack sizes and availability.",
-  },
-
-  // --- Cooler: Gatorade (7) ---
-  {
-    id: "gatorade-cool-blue",
-    name: "Gatorade Cool Blue",
-    shortName: "Gatorade Cool Blue",
-    brand: "Gatorade",
-    group: "gatorade",
-    category: "Sports drink",
-    defaultQuestion: "We'd like to ask about Gatorade Cool Blue bottle sizes, case count, and wholesale pricing.",
-  },
-  {
-    id: "gatorade-fruit-punch",
-    name: "Gatorade Fruit Punch",
-    shortName: "Gatorade Fruit Punch",
-    brand: "Gatorade",
-    group: "gatorade",
-    category: "Sports drink",
-    defaultQuestion: "We'd like to ask about Gatorade Fruit Punch bottle sizes, case count, and wholesale pricing.",
-  },
-  {
-    id: "gatorade-lemon-lime",
-    name: "Gatorade Lemon-Lime",
-    shortName: "Gatorade Lemon-Lime",
-    brand: "Gatorade",
-    group: "gatorade",
-    category: "Sports drink",
-    defaultQuestion: "We'd like to ask about Gatorade Lemon-Lime bottle sizes, case count, and wholesale pricing.",
-  },
-  {
-    id: "gatorade-orange",
-    name: "Gatorade Orange",
-    shortName: "Gatorade Orange",
-    brand: "Gatorade",
-    group: "gatorade",
-    category: "Sports drink",
-    defaultQuestion: "We'd like to ask about Gatorade Orange bottle sizes, case count, and wholesale pricing.",
-  },
-  {
-    id: "gatorade-glacier-freeze",
-    name: "Gatorade Frost Glacier Freeze",
-    shortName: "Gatorade Frost Glacier Freeze",
-    brand: "Gatorade",
-    group: "gatorade",
-    category: "Sports drink",
-    defaultQuestion: "We'd like to ask about Gatorade Frost Glacier Freeze bottle sizes, case count, and wholesale pricing.",
-  },
-  {
-    id: "gatorade-glacier-cherry",
-    name: "Gatorade Frost Glacier Cherry",
-    shortName: "Gatorade Frost Glacier Cherry",
-    brand: "Gatorade",
-    group: "gatorade",
-    category: "Sports drink",
-    defaultQuestion: "We'd like to ask about Gatorade Frost Glacier Cherry bottle sizes, case count, and wholesale pricing.",
-  },
-  {
-    id: "gatorade-zero",
-    name: "Gatorade Zero",
-    shortName: "Gatorade Zero",
-    brand: "Gatorade",
-    group: "gatorade",
-    category: "Zero-sugar sports drink",
-    defaultQuestion: "We'd like to ask about Gatorade Zero flavors, bottle sizes, and case count.",
+    art: "tank",
+    question: "We need CO2 for our soda fountain. How do you supply it?",
+    words: "co2 co₂ c02 carbon dioxide gas tank carbonation",
   },
 ];
 
-export const GROUP_LABELS: Record<ProductGroup | "all", string> = {
-  all: "All lines",
-  fountain: "Fountain & CO2",
-  harmon: "Filled in Harmon",
-  cooler: "Cans & bottles",
-  gatorade: "Gatorade",
-};
+export function product(id: string): Product {
+  const found = PRODUCTS.find((p) => p.id === id);
+  if (!found) throw new Error(`Unknown product ${id}`);
+  return found;
+}
+
+/** The seven drinks on the fountain, in the order the nozzles stand. */
+export interface Drink {
+  id: string;
+  productId: string;
+  name: string;
+  /** What the nameplate and the box say, one or two lines. */
+  plate: string[];
+  liquid: LiquidName;
+  color: string;
+  dark: string;
+  hose: string;
+  bagInBox: boolean;
+}
+
+export const DRINKS: Drink[] = [
+  { id: "dew", productId: "dew-bib", name: "Mountain Dew", plate: ["Mtn Dew"], liquid: "dew", color: "#2f7d17", dark: "#1c5410", hose: "#7ac93a", bagInBox: true },
+  { id: "pepsi", productId: "pepsi-bib", name: "Pepsi-Cola", plate: ["Pepsi"], liquid: "cola", color: "#1a47b0", dark: "#0e2a72", hose: "#3d78f0", bagInBox: true },
+  { id: "dr-pepper", productId: "dr-pepper-bib", name: "Dr Pepper", plate: ["Dr Pepper"], liquid: "drPepper", color: "#8c1c22", dark: "#560f14", hose: "#d2453f", bagInBox: true },
+  { id: "mug", productId: "mug-bib", name: "Mug Root Beer", plate: ["Mug"], liquid: "rootBeer", color: "#8d4513", dark: "#572908", hose: "#dd8a38", bagInBox: true },
+  { id: "sugar-free-cola", productId: "sugar-free-cola-base", name: "Sugar-free cola", plate: ["Sugar-free", "cola"], liquid: "dietCola", color: "#46566e", dark: "#2a3648", hose: "#94abc9", bagInBox: false },
+  { id: "lemon-lime", productId: "lemon-lime-base", name: "Lemon-lime", plate: ["Lemon-lime"], liquid: "lemonLime", color: "#147a55", dark: "#0a4c35", hose: "#3fc992", bagInBox: false },
+  { id: "lemonade", productId: "lemonade-base", name: "Yellow lemonade", plate: ["Yellow", "lemonade"], liquid: "lemonade", color: "#8a6a00", dark: "#5b4500", hose: "#f2cf3a", bagInBox: false },
+];
+
+export const GROUPS: { id: Group; label: string; title: string; note?: string }[] = [
+  { id: "cans", label: "Cans & bottles", title: "Cans and bottles" },
+  { id: "more", label: "Gatorade & more", title: "Gatorade and more", note: "Ask us which sizes these come in." },
+  { id: "harmon", label: "Guam made & ice", title: "Guam made, and ice", note: "Ask us which sizes these come in." },
+  { id: "fountain", label: "Fountain & CO2", title: "Fountain syrup and CO2", note: "The four syrups come in 5-gallon boxes. Ask us how the bases and CO2 are packed." },
+];
+
+/** Drinks people ask for by name that aren't on our list, and the nearest thing that is. */
+const NEAREST: { asked: string; names: string[]; ids: string[] }[] = [
+  { asked: "Sprite, 7UP or Starry", names: ["sprite", "7up", "7 up", "seven up", "starry", "sierra mist", "sprite zero"], ids: ["lemon-lime-base"] },
+  { asked: "Diet Pepsi or Pepsi Zero", names: ["diet pepsi", "pepsi diet", "pepsi zero", "pepsi zero sugar", "pepsi max", "sugar free pepsi"], ids: ["sugar-free-cola-base"] },
+  { asked: "Diet Coke or Coke Zero", names: ["diet coke", "coke diet", "coke zero", "zero coke", "coke light"], ids: ["sugar-free-cola-base"] },
+  { asked: "Coca-Cola", names: ["coke", "coca cola", "cocacola", "rc cola", "coca"], ids: ["pepsi-bib", "pepsi-20oz"] },
+  { asked: "Dr Pepper Zero", names: ["dr pepper zero", "zero dr pepper"], ids: ["diet-dr-pepper-cans"] },
+  { asked: "Diet Mountain Dew", names: ["diet mountain dew", "diet mtn dew", "diet dew", "mountain dew zero", "mtn dew zero"], ids: ["dew-bib", "baja-blast"] },
+  { asked: "Mello Yello", names: ["mello yello", "mellow yellow"], ids: ["dew-bib"] },
+  { asked: "Barq's", names: ["barqs", "barq"], ids: ["mug-bib", "aw-root-beer-20oz"] },
+  { asked: "Powerade", names: ["powerade", "bodyarmor", "body armor"], ids: ["gatorade"] },
+  { asked: "Aquafina or Dasani", names: ["aquafina", "dasani", "evian"], ids: ["hanom-water"] },
+  { asked: "Nestea, Snapple or AriZona", names: ["nestea", "snapple", "arizona", "pure leaf", "fuze"], ids: ["chamorro-cha", "brisk-raspberry"] },
+  { asked: "Minute Maid", names: ["minute maid", "country time"], ids: ["lemonade-base"] },
+  { asked: "Hi-C or Kool-Aid", names: ["hi c", "hic", "kool aid", "koolaid"], ids: ["chamorro-punch", "hawaiian-punch-cans", "tropicana-punch"] },
+];
+
+export interface Found {
+  hits: Product[];
+  /** Set when what they typed is a drink we know but don't list. */
+  nearest?: { asked: string; items: Product[] };
+}
+
+const textOf = (p: Product) => `${p.name} ${p.detail} ${p.words}`;
+
+/** Spelling, sizes and order belong to the kit's search; this adds only what is particular to soft drinks. */
+export function findDrinks(query: string): Found {
+  const asked = fold(query).replace(/\ba (?:and |n )?w\b/, "aw").replace(/\bmt\b/, "mtn");
+  const near = (row: (typeof NEAREST)[number]) => ({ asked: row.asked, items: row.ids.map(product) });
+  const known = NEAREST.find((row) => row.names.includes(asked));
+  if (known) return { hits: [], nearest: near(known) };
+  const hits = searchItems(PRODUCTS, asked, textOf);
+  if (hits.length > 0 || asked.length < 4) return { hits };
+  const close = searchItems(NEAREST, asked, (row) => row.names.join(" "))[0];
+  return close ? { hits, nearest: near(close) } : { hits };
+}

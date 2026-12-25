@@ -1,71 +1,54 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
-import { Phone } from "lucide-react";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { BUSINESS } from "./data";
 
-export interface AskRequest {
-  title: string;
-  about: [label: string, value: string][];
-  question: string;
-}
+const LINKS = [
+  ["/pepsi-guam", "Counter"],
+  ["/pepsi-guam/fountain", "Fountain"],
+  ["/pepsi-guam/range", "Drinks"],
+  ["/pepsi-guam/harmon", "Contact"],
+] as const;
 
-interface SiteFrameProps {
-  title?: string;
-  children: ReactNode;
-}
-
-export function SiteFrame({ title, children }: SiteFrameProps) {
-  const header = (
-    <header className="pg-header">
-      <div className="pg-wrap pg-header-inner">
-        <Link to="/pepsi-guam" className="pg-wordmark">
-          <span className="pg-wordmark-name">Pepsi Guam Bottling</span>
-        </Link>
-
-        <nav className="pg-nav" aria-label="Primary">
-          <NavLink to="/pepsi-guam" end>
-            Counter
-          </NavLink>
-          <NavLink to="/pepsi-guam/fountain">Fountain</NavLink>
-          <NavLink to="/pepsi-guam/range">Lineup</NavLink>
-          <NavLink to="/pepsi-guam/harmon">Harmon</NavLink>
-        </nav>
-
-        <a className="pg-header-call" href={BUSINESS.phoneHref}>
-          <Phone size={16} aria-hidden="true" />
-          <span>{BUSINESS.phone}</span>
-        </a>
-      </div>
-    </header>
-  );
-
-  const footer = (
-    <footer className="pg-footer">
-      <div className="pg-wrap pg-footer-inner">
-        <nav aria-label="Footer" className="pg-footer-links">
-          <Link to="/pepsi-guam">Counter</Link>
-          <Link to="/pepsi-guam/fountain">Fountain &amp; CO2</Link>
-          <Link to="/pepsi-guam/range">Full lineup</Link>
-          <Link to="/pepsi-guam/harmon">Harmon &amp; contact</Link>
-        </nav>
-
-        <div className="pg-footer-bottom">
-          <span>{BUSINESS.tradeName} · Demo only. Nothing is sent.</span>
-          <ShimizuCredit slug="pepsi-guam" />
-        </div>
-      </div>
-    </footer>
-  );
-
+export function SiteFrame({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <ConceptShell
       slug="pepsi-guam"
       businessName={BUSINESS.tradeName}
-      themeColor="#FFFFFF"
+      themeColor="#0d2464"
       title={title}
-      header={header}
-      footer={footer}
+      header={
+        <header className="pg-header">
+          <div className="pg-wrap pg-header-in">
+            <Link to="/pepsi-guam" className="pg-mark">
+              Pepsi Guam Bottling
+            </Link>
+            <nav aria-label="Main">
+              {LINKS.map(([to, label]) => (
+                <NavLink key={to} to={to} end>
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+            <a className="pg-tel" href={BUSINESS.phoneHref}>
+              {BUSINESS.phone}
+            </a>
+          </div>
+        </header>
+      }
+      footer={
+        <footer className="pg-footer">
+          <div className="pg-wrap pg-footer-in">
+            <p>
+              {BUSINESS.tradeName}
+              <br />
+              {BUSINESS.street}, {BUSINESS.city}
+            </p>
+            <a href={BUSINESS.phoneHref}>{BUSINESS.phone}</a>
+            <ShimizuCredit slug="pepsi-guam" className="pg-credit" />
+          </div>
+        </footer>
+      }
     >
       {children}
     </ConceptShell>

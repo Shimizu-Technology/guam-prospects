@@ -1,0 +1,349 @@
+import { useId, useMemo } from "react";
+import { cube, lerp, r1, seeded } from "./draw";
+
+export interface Liquid {
+  /** The drink where it is deepest. */
+  deep: string;
+  /** Where light comes through it. */
+  glow: string;
+  /** Top of the liquid seen from above. */
+  top: string;
+  foam: string;
+  foamShade: string;
+  /** Height of the head, 0 for still drinks. */
+  head: number;
+  /** 1 hides what is behind it, 0.2 is nearly water. */
+  body: number;
+  /** How many bubbles rise through it. */
+  fizz: number;
+}
+
+const RIM_Y = 86;
+const BASE_Y = 650;
+const HEEL_Y = 592;
+const LEVEL = 158;
+const RIM_X = 180;
+const BASE_X = 134;
+const WALL = 11;
+const CX = 200;
+
+/** Half width of the outside of the glass at a height. */
+const half = (y: number) => lerp(RIM_X, BASE_X, (y - RIM_Y) / (BASE_Y - RIM_Y));
+
+const ICE_FLOAT = [
+  [118, 176, 74, 0.62, 0.5, 0.2],
+  [206, 186, 80, 0.9, 0.75, -0.35],
+  [282, 178, 70, 0.55, -0.6, 0.45],
+  [160, 226, 76, 1.2, 0.35, 0.75],
+  [252, 238, 74, 0.7, 1.05, -0.2],
+] as const;
+const ICE_SUNK = [
+  [142, 296, 70, 0.4, 0.8, 0.5],
+  [226, 312, 74, 1.1, 0.3, -0.5],
+  [270, 372, 62, 0.8, 0.6, 0.9],
+  [172, 388, 66, 0.5, 1.2, 0.1],
+] as const;
+const ICE_PILE = [
+  [130, 566, 70, 0.5, 0.4, 0.1], [206, 560, 74, 0.9, 0.9, 0.6], [272, 568, 66, 0.6, -0.5, 0.3],
+  [118, 500, 72, 1.1, 0.5, 0.9], [188, 494, 70, 0.5, 1.0, -0.3], [262, 498, 76, 0.8, 0.4, 0.5],
+  [290, 436, 66, 0.4, 0.7, 0.2], [150, 430, 76, 0.7, 0.8, 0.4], [222, 424, 72, 1.2, 0.2, -0.6],
+  [108, 366, 66, 0.6, 0.3, 0.7], [186, 358, 74, 0.45, 0.6, 0.1], [266, 364, 76, 0.95, 1.1, 0.35],
+  [140, 292, 76, 0.8, 0.5, -0.25], [216, 286, 72, 0.6, 0.9, 0.8], [288, 296, 68, 1.0, -0.4, 0.1],
+  [104, 224, 68, 0.5, 0.8, 0.45], [178, 216, 76, 0.9, 0.35, 0.15], [256, 222, 74, 0.55, 0.65, -0.5],
+  [300, 170, 62, 0.8, 0.5, 0.3], [134, 150, 74, 0.7, 1.0, 0.6], [212, 146, 78, 0.5, 0.45, -0.15],
+  [172, 92, 70, 0.95, 0.7, 0.35], [250, 92, 68, 0.6, -0.8, 0.2],
+] as const;
+
+type Cube = readonly [number, number, number, number, number, number];
+
+/** `wet` runs from 0, above the drink, to 1, well under it. */
+function Ice({ at, tint, deep, wet, line = "#fff" }: { at: Cube; tint: string; deep: string; wet: number; line?: string }) {
+  const [x, ...rest] = at;
+  const faces = cube(CX + (x - CX) * 1.1, ...rest);
+  const edge = at[2] * 0.13;
+  return (
+    <g strokeLinejoin="round">
+      {faces.map((face, i) => (
+        <path
+          key={i}
+          d={face.d}
+          fill={wet ? tint : "#dfecf8"}
+          stroke={wet ? tint : "#eef6fd"}
+          strokeWidth={edge}
+          opacity={wet ? lerp(0.07, 0.5, face.light ** 1.5) * (1 - wet * 0.4) : lerp(0.45, 0.86, face.light)}
+        />
+      ))}
+      {faces.map((face, i) => (
+        <path key={`e${i}`} d={face.d} fill="none" stroke={line} strokeWidth={edge * (wet ? 0.2 : 0.34)} opacity={wet ? Math.max(0.06, 0.4 - wet * 0.36) : 0.9} />
+      ))}
+      {faces.map((face, i) => (
+        <path key={`c${i}`} d={face.inner} fill={wet ? deep : "#fff"} stroke={wet ? deep : "#fff"} strokeWidth={edge} opacity={wet ? 0.16 * (1 - face.light) + 0.05 : face.light * 0.5} />
+      ))}
+    </g>
+  );
+}
+
+/**
+ * One tall fountain glass, 400 by 690. y = 0 is where a nozzle would end.
+ * `dark` is for glasses standing against a dark wall, where the edges catch light instead of losing it.
+ */
+export function Glass({
+  liquid,
+  fill = "drink",
+  pour = false,
+  dark = false,
+  seed = 7,
+  className,
+  from = 0,
+  lite = false,
+}: {
+  liquid: Liquid;
+  fill?: "drink" | "ice";
+  pour?: boolean;
+  dark?: boolean;
+  seed?: number;
+  className?: string;
+  /** Crop the empty air above the rim. */
+  from?: number;
+  /** Fewer bubbles and beads, for the small ones in a list. */
+  lite?: boolean;
+}) {
+  const id = useId().replace(/[^a-z0-9]/gi, "");
+  const url = (name: string) => `url(#${id}${name})`;
+
+  const { bubbles, beads, foam } = useMemo(() => {
+    const rand = seeded(seed);
+    const bubbles = Array.from({ length: lite ? liquid.fizz / 5 : liquid.fizz }, () => {
+      const y = lerp(LEVEL + 30, HEEL_Y - 6, rand());
+      const x = CX + (rand() * 2 - 1) * (half(y) - WALL - 10);
+      return { x: r1(x), y: r1(y), r: r1(1.1 + rand() ** 3 * 4.4) };
+    });
+    const beads = Array.from({ length: lite ? 16 : 78 }, () => {
+      const y = lerp(LEVEL + 14, HEEL_Y + 6, rand() ** 0.85);
+      // Water gathers toward the sides, where the glass turns away.
+      const side = rand() < 0.5 ? -1 : 1;
+      const x = CX + side * (half(y) - 8) * (1 - rand() ** 1.7 * 0.95);
+      const r = 1.3 + rand() ** 4 * 6.2;
+      return { x: r1(x), y: r1(y), r: r1(r), long: r1(r * (1.1 + rand() * 0.35)) };
+    });
+    const foam = Array.from({ length: liquid.head > 0 ? (lite ? 40 : 120) : 0 }, () => {
+      const a = rand() * Math.PI * 2;
+      const rim = Math.sqrt(rand());
+      const front = Math.sin(a) > 0;
+      const x = CX + Math.cos(a) * rim * (half(LEVEL) - WALL - 5);
+      const drop = front ? rand() * liquid.head : 0;
+      return { x: r1(x), y: r1(LEVEL - liquid.head * 0.2 + Math.sin(a) * rim * 19 + drop), r: r1(1.4 + rand() ** 2 * 5.5), lit: rand() };
+    });
+    return { bubbles, beads, foam };
+  }, [liquid.fizz, liquid.head, seed, lite]);
+
+  const wallL = (y: number) => CX - half(y) + WALL;
+  const wallR = (y: number) => CX + half(y) - WALL;
+  const levelX = half(LEVEL) - WALL;
+  const outer = `M${CX - RIM_X} ${RIM_Y}L${CX - BASE_X} ${BASE_Y - 14}Q${CX - BASE_X + 1} ${BASE_Y} ${CX - BASE_X + 16} ${BASE_Y + 5}Q${CX} ${BASE_Y + 21} ${CX + BASE_X - 16} ${BASE_Y + 5}Q${CX + BASE_X - 1} ${BASE_Y} ${CX + BASE_X} ${BASE_Y - 14}L${CX + RIM_X} ${RIM_Y}`;
+  const inside = `M${wallL(RIM_Y)} ${RIM_Y}L${r1(wallL(HEEL_Y - 14))} ${HEEL_Y - 14}Q${r1(wallL(HEEL_Y))} ${HEEL_Y + 2} ${r1(wallL(HEEL_Y) + 18)} ${HEEL_Y + 6}Q${CX} ${HEEL_Y + 20} ${r1(wallR(HEEL_Y) - 18)} ${HEEL_Y + 6}Q${r1(wallR(HEEL_Y))} ${HEEL_Y + 2} ${r1(wallR(HEEL_Y - 14))} ${HEEL_Y - 14}L${wallR(RIM_Y)} ${RIM_Y}Z`;
+  const edgeInk = dark ? "#dcebfb" : "#2b3d59";
+  const headBottom = LEVEL + liquid.head;
+  const isIce = fill === "ice";
+  const clear = liquid.body < 0.5;
+  const clearOnLight = clear && !dark;
+  const still = liquid.head === 0;
+
+  return (
+    <svg className={className} viewBox={`0 ${from} 400 ${690 - from}`} aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id={`${id}in`}>
+          <path d={inside} />
+        </clipPath>
+        <clipPath id={`${id}pile`}>
+          <path d={`M${wallL(RIM_Y)} -40V${RIM_Y}L${r1(wallL(HEEL_Y - 14))} ${HEEL_Y - 14}Q${CX} ${HEEL_Y + 30} ${r1(wallR(HEEL_Y - 14))} ${HEEL_Y - 14}L${wallR(RIM_Y)} ${RIM_Y}V-40Z`} />
+        </clipPath>
+        <clipPath id={`${id}drink`}>
+          <path d={`M0 ${LEVEL}A${levelX} 21 0 0 0 400 ${LEVEL}V690H0Z`} />
+        </clipPath>
+        <linearGradient id={`${id}body`} x1="0" x2="1">
+          <stop offset="0.12" stopColor={liquid.deep} />
+          <stop offset="0.17" stopColor={liquid.glow} />
+          <stop offset="0.27" stopColor={liquid.deep} />
+          <stop offset="0.68" stopColor={liquid.deep} />
+          <stop offset="0.8" stopColor={liquid.glow} />
+          <stop offset="0.88" stopColor={liquid.deep} />
+        </linearGradient>
+        <radialGradient id={`${id}core`} cx="0.56" cy="0.3" r="0.55">
+          <stop offset="0" stopColor={liquid.glow} stopOpacity="0.75" />
+          <stop offset="0.5" stopColor={liquid.glow} stopOpacity="0.3" />
+          <stop offset="1" stopColor={liquid.glow} stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`${id}low`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0.72" stopColor={liquid.glow} stopOpacity="0" />
+          <stop offset="1" stopColor={liquid.glow} stopOpacity="0.85" />
+        </linearGradient>
+        <linearGradient id={`${id}close`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={liquid.deep} />
+          <stop offset="0.45" stopColor={liquid.deep} stopOpacity="0.85" />
+          <stop offset="1" stopColor={liquid.deep} stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={`${id}shade`} x1="0" x2="1">
+          <stop offset="0" stopColor={edgeInk} stopOpacity="0.62" />
+          <stop offset="0.035" stopColor={edgeInk} stopOpacity="0.12" />
+          <stop offset="0.08" stopColor="#fff" stopOpacity="0.5" />
+          <stop offset="0.13" stopColor="#fff" stopOpacity="0.02" />
+          <stop offset="0.86" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.925" stopColor="#fff" stopOpacity="0.42" />
+          <stop offset="0.965" stopColor={edgeInk} stopOpacity="0.16" />
+          <stop offset="1" stopColor={edgeInk} stopOpacity="0.66" />
+        </linearGradient>
+        <linearGradient id={`${id}window`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.2" />
+          <stop offset="0.16" stopColor="#fff" stopOpacity="0.72" />
+          <stop offset="0.62" stopColor="#fff" stopOpacity="0.34" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={`${id}heel`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={dark ? "#7f9cc4" : "#8da0b9"} stopOpacity="0.9" />
+          <stop offset="0.35" stopColor={dark ? "#e4effb" : "#f3f8fd"} stopOpacity="0.95" />
+          <stop offset="0.62" stopColor={dark ? "#5d7cab" : "#a9bace"} stopOpacity="0.9" />
+          <stop offset="1" stopColor={dark ? "#c8dcf4" : "#e6eef7"} stopOpacity="0.95" />
+        </linearGradient>
+        <linearGradient id={`${id}bead`} x1="0.2" x2="0.7" y1="0" y2="1">
+          <stop offset="0" stopColor="#0c1424" stopOpacity="0.5" />
+          <stop offset="0.45" stopColor="#dfeaf6" stopOpacity="0.32" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0.85" />
+        </linearGradient>
+        <linearGradient id={`${id}stream`} x1="0" x2="1">
+          <stop offset="0" stopColor={liquid.deep} />
+          <stop offset="0.3" stopColor={liquid.glow} />
+          <stop offset="0.55" stopColor={liquid.deep} />
+          <stop offset="0.85" stopColor={liquid.glow} />
+          <stop offset="1" stopColor={liquid.deep} />
+        </linearGradient>
+        <radialGradient id={`${id}cast`}>
+          <stop offset="0" stopColor={isIce ? "#bcd6f2" : liquid.glow} stopOpacity="0.6" />
+          <stop offset="1" stopColor={isIce ? "#bcd6f2" : liquid.glow} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}shadow`}>
+          <stop offset="0" stopColor="#0a1222" stopOpacity="0.75" />
+          <stop offset="0.62" stopColor="#0a1222" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#0a1222" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      <ellipse cx={CX} cy={BASE_Y + 14} rx="196" ry="25" fill={url("cast")} />
+      <ellipse cx={CX} cy={BASE_Y + 7} rx="142" ry="17" fill={url("shadow")} />
+
+      {/* Back of the rim, seen through the glass */}
+      <ellipse cx={CX} cy={RIM_Y} rx={RIM_X - 2} ry="24" fill={dark ? "#9fc0ea" : "#c9d8ea"} fillOpacity={dark ? 0.12 : 0.3} stroke={edgeInk} strokeOpacity="0.55" strokeWidth="2.5" />
+      <path d={`M${wallL(RIM_Y)} ${RIM_Y}A${RIM_X - WALL} 18 0 0 1 ${wallR(RIM_Y)} ${RIM_Y}`} fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="2" />
+
+      {isIce && (
+        <g clipPath={url("pile")}>
+          <path d={inside} fill="#c4d9ef" opacity="0.4" />
+          {ICE_PILE.map((at, i) => (
+            <Ice key={i} at={at} tint="#d5e6f7" deep="#8fb0d6" wet={0} />
+          ))}
+        </g>
+      )}
+      <g clipPath={url("in")}>
+        {!isIce && pour && !clear && (
+          <path d={`M${CX - 9} ${LEVEL}Q${CX} ${HEEL_Y} ${CX - 11} ${HEEL_Y}H${CX + 11}Q${CX} ${HEEL_Y} ${CX + 9} ${LEVEL}Z`} fill={url("stream")} />
+        )}
+        <g className={pour ? "pg-rise" : undefined}>
+        {!isIce && (
+          <g opacity={liquid.body}>
+            <g clipPath={url("drink")}>
+              <rect x="0" y={LEVEL - 4} width="400" height={BASE_Y - LEVEL} fill={url("body")} />
+              <rect x="0" y={LEVEL - 4} width="400" height={BASE_Y - LEVEL} fill={url("core")} />
+              <rect x="0" y={LEVEL - 4} width="400" height={BASE_Y - LEVEL} fill={url("low")} />
+            </g>
+          </g>
+        )}
+        {!isIce && (
+          <>
+            {ICE_SUNK.map((at, i) => (
+              <Ice key={i} at={at} tint={clearOnLight ? "#8ea6be" : clear ? "#fff" : liquid.glow} deep={clearOnLight ? "#fff" : liquid.deep} line={clearOnLight ? "#7d95ae" : "#fff"} wet={clear ? 0.35 + i * 0.1 : 0.6 + i * 0.12} />
+            ))}
+            <g>
+              {bubbles.map((b, i) => (
+                <circle key={i} cx={b.x} cy={b.y} r={b.r} fill="#fff" fillOpacity={b.r > 3 ? 0.2 : clearOnLight ? 0.95 : 0.6} stroke={clearOnLight ? "#7f99b2" : "#fff"} strokeOpacity={b.r > 3 || clearOnLight ? 0.75 : 0} strokeWidth="0.9" />
+              ))}
+            </g>
+            <ellipse cx={CX} cy={LEVEL} rx={levelX} ry="21" fill={liquid.top} opacity={Math.max(0.35, liquid.body)} />
+            {ICE_FLOAT.map((at, i) => (
+              <Ice key={i} at={at} tint={clearOnLight ? "#9bb1c8" : clear ? "#f4faff" : liquid.glow} deep={clearOnLight ? "#fff" : liquid.deep} line={clearOnLight ? "#7d95ae" : "#fff"} wet={i > 2 ? 0.35 : 0} />
+            ))}
+            {/* The drink closes over the lower half of the floating ice */}
+            <g clipPath={url("drink")}>
+              <rect x="0" y={LEVEL} width="400" height="190" fill={url("close")} opacity={liquid.body * 0.62} />
+            </g>
+          </>
+        )}
+
+        {!still && !isIce && (
+          <g>
+            <path
+              d={`M${CX - levelX - 2} ${LEVEL - 4}A${levelX + 2} 21 0 0 1 ${CX + levelX + 2} ${LEVEL - 4}L${CX + levelX} ${headBottom - 6}Q${CX + levelX * 0.72} ${headBottom + 13} ${CX + levelX * 0.42} ${headBottom + 14}T${CX + 14} ${headBottom + 21}T${CX - levelX * 0.4} ${headBottom + 13}T${CX - levelX} ${headBottom - 8}Z`}
+              fill={liquid.foam}
+            />
+            <path
+              d={`M${CX - levelX} ${LEVEL}A${levelX} 21 0 0 0 ${CX + levelX} ${LEVEL}L${CX + levelX} ${headBottom - 6}Q${CX + levelX * 0.72} ${headBottom + 13} ${CX + levelX * 0.42} ${headBottom + 14}T${CX + 14} ${headBottom + 21}T${CX - levelX * 0.4} ${headBottom + 13}T${CX - levelX} ${headBottom - 8}Z`}
+              fill={liquid.foamShade}
+              opacity="0.55"
+            />
+            {foam.map((f, i) => (
+              <circle key={i} cx={f.x} cy={f.y} r={f.r} fill={f.lit > 0.5 ? "#fff" : liquid.foam} fillOpacity={f.lit > 0.5 ? 0.5 : 0.9} stroke={liquid.foamShade} strokeOpacity="0.6" strokeWidth="0.8" />
+            ))}
+          </g>
+        )}
+        {still && !isIce && (
+          <path d={`M${CX - levelX} ${LEVEL}A${levelX} 21 0 0 0 ${CX + levelX} ${LEVEL}`} fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="3" />
+        )}
+        </g>
+      </g>
+
+      {pour && (
+        <g className="pg-stream">
+          <path d={`M${CX - 13} -14C${CX - 13} 40 ${CX - 8} 80 ${CX - 9} ${LEVEL + 4}Q${CX} ${LEVEL + 12} ${CX + 9} ${LEVEL + 4}C${CX + 8} 80 ${CX + 13} 40 ${CX + 13} -14Z`} fill={url("stream")} opacity={Math.max(0.5, liquid.body)} />
+          <path d={`M${CX - 5} -10C${CX - 6} 50 ${CX - 2} 90 ${CX - 4} ${LEVEL - 6}`} fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="3" strokeLinecap="round" />
+          <path d={`M${CX + 7} 10C${CX + 6} 60 ${CX + 4} 80 ${CX + 5} ${LEVEL - 20}`} fill="none" stroke="#fff" strokeOpacity="0.3" strokeWidth="2" strokeLinecap="round" />
+          {/* Foam thrown up where it lands, so it climbs with the drink */}
+          <g className="pg-rise">
+          {[[-26, 2, 9], [-14, -5, 8], [0, 3, 12], [15, -4, 9], [27, 3, 8], [-37, 7, 5], [39, 7, 6]].map(([x, y, r], i) => (
+            <circle key={i} cx={CX + x!} cy={LEVEL + y!} r={r} fill={liquid.foam} stroke={liquid.foamShade} strokeOpacity="0.55" strokeWidth="1" />
+          ))}
+          {[[-34, -26, 3], [30, -34, 2.4], [-20, -44, 2], [44, -18, 2.6]].map(([x, y, r], i) => (
+            <circle key={`d${i}`} cx={CX + x!} cy={LEVEL + y!} r={r} fill={liquid.glow} opacity="0.9" />
+          ))}
+          </g>
+        </g>
+      )}
+
+      {/* The solid foot */}
+      <path
+        d={`M${r1(CX - half(HEEL_Y) + 4)} ${HEEL_Y - 4}Q${CX} ${HEEL_Y + 42} ${r1(CX + half(HEEL_Y) - 4)} ${HEEL_Y - 4}L${CX + BASE_X} ${BASE_Y - 14}Q${CX + BASE_X - 1} ${BASE_Y} ${CX + BASE_X - 16} ${BASE_Y + 5}Q${CX} ${BASE_Y + 21} ${CX - BASE_X + 16} ${BASE_Y + 5}Q${CX - BASE_X + 1} ${BASE_Y} ${CX - BASE_X} ${BASE_Y - 14}Z`}
+        fill={url("heel")}
+      />
+      {!isIce && (
+        <path d={`M${CX - BASE_X + 24} ${HEEL_Y + 26}Q${CX} ${HEEL_Y + 54} ${CX + BASE_X - 24} ${HEEL_Y + 26}Q${CX} ${HEEL_Y + 36} ${CX - BASE_X + 24} ${HEEL_Y + 26}Z`} fill={liquid.glow} opacity={0.4 + liquid.body * 0.35} />
+      )}
+      <path d={`M${CX - BASE_X + 12} ${BASE_Y - 10}Q${CX} ${BASE_Y + 11} ${CX + BASE_X - 12} ${BASE_Y - 10}`} fill="none" stroke="#fff" strokeOpacity="0.95" strokeWidth="4" strokeLinecap="round" />
+      <path d={`M${CX - BASE_X + 6} ${HEEL_Y + 12}L${CX - BASE_X + 12} ${BASE_Y - 20}`} stroke="#fff" strokeOpacity="0.8" strokeWidth="5" strokeLinecap="round" />
+      <path d={`M${CX + BASE_X - 6} ${HEEL_Y + 12}L${CX + BASE_X - 12} ${BASE_Y - 20}`} stroke={edgeInk} strokeOpacity="0.35" strokeWidth="5" strokeLinecap="round" />
+
+      {/* Wall of the glass, water on it, and the window it reflects */}
+      <path d={`${outer}Z`} fill={url("shade")} />
+      {beads.map((b, i) => (
+        <g key={i}>
+          <ellipse cx={b.x} cy={b.y} rx={b.r} ry={b.long} fill={url("bead")} />
+          {b.r > 2 && <circle cx={r1(b.x - b.r * 0.3)} cy={r1(b.y - b.long * 0.42)} r={r1(b.r * 0.26)} fill="#fff" />}
+        </g>
+      ))}
+      <path d={`M${CX - 128} ${RIM_Y + 40}Q${CX - 124} ${RIM_Y + 30} ${CX - 114} ${RIM_Y + 32}L${CX - 98} ${RIM_Y + 36}L${CX - 78} 560Q${CX - 90} 568 ${CX - 96} 556Z`} fill={url("window")} />
+      <path d={`M${CX + 122} ${RIM_Y + 60}L${CX + 130} ${RIM_Y + 60}L${CX + 100} 520L${CX + 95} 520Z`} fill={url("window")} opacity="0.75" />
+      <path d={outer} fill="none" stroke={edgeInk} strokeOpacity={dark ? 0.75 : 0.6} strokeWidth="2.5" />
+
+      {/* Front lip */}
+      <path d={`M${CX - RIM_X + 1} ${RIM_Y}A${RIM_X - 1} 24 0 0 0 ${CX + RIM_X - 1} ${RIM_Y}`} fill="none" stroke={dark ? "#8db0dc" : "#6e829c"} strokeWidth="9" strokeOpacity="0.75" />
+      <path d={`M${CX - RIM_X + 3} ${RIM_Y}A${RIM_X - 3} 22 0 0 0 ${CX + RIM_X - 3} ${RIM_Y}`} fill="none" stroke="#fff" strokeWidth="4" strokeOpacity="0.95" />
+    </svg>
+  );
+}

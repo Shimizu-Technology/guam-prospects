@@ -1,131 +1,72 @@
-import { Phone } from "lucide-react";
-import { HarmonBottlingScene } from "./HarmonLineArt";
-import type { AskRequest } from "./Layout";
-import { BUSINESS, type ProductLine } from "./data";
+import { WallPhone } from "./art/WallPhone";
+import { Blocks } from "./Blocks";
+import { BUSINESS } from "./data";
+import type { AskRequest } from "./index";
 
-interface HarmonPageProps {
-  onAskProduct: (product: ProductLine) => void;
-  onAsk: (req: AskRequest) => void;
-}
+const ACCOUNT: AskRequest = {
+  title: "Ask about an account",
+  about: [["About", "A new account"]],
+  question: "We'd like to start buying from you. What do you need from us, and which days do you deliver?",
+};
+const EXPORT: AskRequest = {
+  title: "Ask about shipping off island",
+  about: [["About", "Pepsi and Gatorade, shipped off Guam"]],
+  question: "Do you ship to us, and how would we order? We're in:",
+};
 
-export function HarmonPage({ onAskProduct, onAsk }: HarmonPageProps) {
+export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void }) {
   return (
     <>
-      <section className="pg-page-head" aria-labelledby="pg-plant-heading">
-        <div className="pg-wrap">
-          <div className="pg-section-head">
-            <h1 id="pg-plant-heading" className="pg-h1-sub">
-              210 Rojas Street, Harmon.
+      <section className="pg-phone" aria-labelledby="pg-phone-title">
+        <Blocks />
+        <div className="pg-wrap pg-phone-in">
+          <div>
+            <h1 id="pg-phone-title" className="pg-title">
+              The phone&rsquo;s in the back.
             </h1>
-            <p className="pg-section-lede">
-              Purchased by the Calvo family from {BUSINESS.priorOwner} in the {BUSINESS.calvoEra},{" "}
-              {BUSINESS.legalName} bottles and distributes from Harmon Industrial Park as part of{" "}
-              {BUSINESS.parentGroup}, operating a ten-truck delivery fleet across Guam.
-            </p>
+            <a className="pg-phone-number" href={BUSINESS.phoneHref}>
+              {BUSINESS.phone}
+            </a>
+            <p>Call for prices, delivery days and our hours.</p>
+            <button type="button" className="pg-btn" onClick={() => onAskAbout(ACCOUNT)}>
+              Ask about an account
+            </button>
           </div>
+          <WallPhone className="pg-wallphone" />
         </div>
       </section>
 
-      <section className="pg-band-white" aria-labelledby="pg-contact-heading">
-        <div className="pg-wrap pg-harmon-two-col">
+      <section className="pg-about">
+        <div className="pg-wrap pg-about-in">
           <div>
-            <h2 id="pg-contact-heading" className="pg-h3">
-              Reach the Harmon office.
-            </h2>
-            <p className="pg-body-copy">
-              Office hours, delivery days, and dock pickup details are confirmed by phone. Call directly or preview
-              an inquiry for your restaurant, store, or hotel.
-            </p>
-
-            <dl className="pg-contact-dl">
-              <div>
-                <dt>Phone</dt>
-                <dd>
-                  <a href={BUSINESS.phoneHref}>{BUSINESS.phone}</a>
-                </dd>
-              </div>
-              <div>
-                <dt>Address</dt>
-                <dd>{BUSINESS.address}</dd>
-              </div>
-              <div>
-                <dt>Hours</dt>
-                <dd>Confirm office and dock hours by phone</dd>
-              </div>
-            </dl>
-
-            <div className="pg-inline-actions">
-              <a className="pg-btn pg-btn-ink" href={BUSINESS.phoneHref}>
-                <Phone size={16} aria-hidden="true" />
-                <span>Call {BUSINESS.phone}</span>
-              </a>
-              <button
-                type="button"
-                className="pg-btn pg-btn-red"
-                onClick={() =>
-                  onAsk({
-                    title: "Message Pepsi Guam Bottling",
-                    about: [
-                      ["Plant", BUSINESS.shortAddress],
-                      ["Phone", BUSINESS.phone],
-                    ],
-                    question:
-                      "We'd like to ask about setting up a Guam wholesale beverage account, office hours, and delivery schedule.",
-                  })
-                }
-              >
-                Ask about an account
-              </button>
-            </div>
+            <h2 className="pg-title">Where we are.</h2>
+            <address>
+              210 Rojas Street
+              <br />
+              Harmon Industrial Park
+              <br />
+              {BUSINESS.city}
+            </address>
+            <p>Please call before you drive over.</p>
           </div>
-
           <div>
-            <h2 className="pg-h3">Marianas &amp; Pacific exports.</h2>
-            <p className="pg-body-copy">
-              Under {BUSINESS.parentGroup}, Pepsi and Gatorade distribution extends beyond Guam across the Marianas
-              and into {BUSINESS.exportMarkets.slice(0, -1).join(", ")}, and{" "}
-              {BUSINESS.exportMarkets[BUSINESS.exportMarkets.length - 1]}.
+            <h2 className="pg-title">Who we are.</h2>
+            <p>
+              We&rsquo;re {BUSINESS.legalName} The Calvo family bought the business from J&amp;G Enterprises in the 1970s, and
+              we&rsquo;re still part of Calvo Enterprises.
             </p>
-            <p className="pg-body-copy">
-              In the Northern Mariana Islands, sister company {BUSINESS.sisterCompany}, a subsidiary of Mid Pacific
-              Distributors, Inc., distributes Pepsi alongside its other brands.
-            </p>
-
-            <div className="pg-inline-actions">
-              <button
-                type="button"
-                className="pg-btn pg-btn-outline"
-                onClick={() =>
-                  onAsk({
-                    title: "Ask about Pacific island export",
-                    about: [
-                      ["Export lines", "Pepsi & Gatorade"],
-                      ["Markets", `Marianas & ${BUSINESS.exportMarkets.join(", ")}`],
-                    ],
-                    question:
-                      "We're inquiring about export availability and shipping arrangements for Pepsi and Gatorade.",
-                  })
-                }
-              >
-                Ask about export orders
-              </button>
-            </div>
+            <p>We supply restaurants, grocery and convenience stores, and the military on Guam.</p>
           </div>
-        </div>
-      </section>
-
-      <HarmonBottlingScene onAskProduct={onAskProduct} onAsk={onAsk} headingTag="h2" />
-
-      <section className="pg-band-white pg-served-band" aria-labelledby="pg-served-heading">
-        <div className="pg-wrap">
-          <h2 id="pg-served-heading" className="pg-h3">
-            Across Guam.
-          </h2>
-          <p className="pg-served-copy">
-            Pepsi Guam Bottling supplies supermarkets, convenience stores, military installations, and dining rooms
-            across the island, including {BUSINESS.participatingRetail.join(", ")}, and restaurants such as{" "}
-            {BUSINESS.participatingDining.join(", ")}.
-          </p>
+          <div className="pg-about-far">
+            <h2 className="pg-title">Past Guam.</h2>
+            <p>
+              Calvo Enterprises wrote in 2019 that Pepsi and Gatorade had gone out through the Marianas and on to American
+              Samoa, Nauru, Kiribati, the Solomon Islands and Tonga.
+            </p>
+            <button type="button" className="pg-btn pg-btn-line" onClick={() => onAskAbout(EXPORT)}>
+              Ask about shipping
+            </button>
+          </div>
         </div>
       </section>
     </>

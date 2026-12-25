@@ -1,171 +1,240 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { X } from "lucide-react";
-import type { AskRequest } from "./Layout";
-import { BUSINESS, GROUP_LABELS, PRODUCTS, type ProductGroup, type ProductLine } from "./data";
+import { BoxLine, Tank } from "./art/BackRoom";
+import { Glass } from "./art/Glass";
+import { LIQUIDS } from "./art/liquids";
+import { OnePack } from "./art/Packs";
+import { AskButton, type Ask } from "./AskButton";
+import { Blocks } from "./Blocks";
+import { DRINKS, findDrinks, GROUPS, PRODUCTS, type Group, type Product } from "./data";
+import type { AskRequest } from "./index";
 
-interface RangePageProps {
-  onAskProduct: (product: ProductLine) => void;
-  onAsk: (req: AskRequest) => void;
-}
-
-const GROUPS: (ProductGroup | "all")[] = ["all", "fountain", "harmon", "cooler", "gatorade"];
-
-function initialGroupFrom(param: string | null): ProductGroup | "all" {
-  if (param && GROUPS.includes(param as ProductGroup | "all")) {
-    return param as ProductGroup | "all";
-  }
-  return "all";
-}
-
-export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [group, setGroup] = useState<ProductGroup | "all">(() => initialGroupFrom(searchParams.get("group")));
-  const [query, setQuery] = useState("");
-
-  function selectGroup(next: ProductGroup | "all") {
-    setGroup(next);
-    if (next === "all") {
-      setSearchParams({}, { replace: true });
-    } else {
-      setSearchParams({ group: next }, { replace: true });
+function Picture({ item, dark }: { item: Product; dark: boolean }) {
+  const liquid = LIQUIDS[item.liquid ?? "water"];
+  switch (item.art) {
+    case "bottle":
+      return <OnePack kind="bottle" liquid={liquid} cap={item.id === "pepsi-20oz" ? "pepsi" : "rootBeer"} />;
+    case "can":
+      return <OnePack kind="can" metal={item.id === "diet-dr-pepper-cans" ? "diet" : "punch"} />;
+    case "tank":
+      return <Tank />;
+    case "box":
+    case "base": {
+      const drink = DRINKS.find((d) => d.productId === item.id)!;
+      return <BoxLine color={drink.color} dark={drink.dark} hose={drink.hose} bagInBox={drink.bagInBox} chosen={false} boxOnly />;
     }
+    default:
+      return <Glass liquid={liquid} fill={item.art === "ice" ? "ice" : "drink"} from={52} dark={dark} lite />;
   }
+}
 
-  const needle = query.trim().toLowerCase();
-  const filtered = PRODUCTS.filter((item) => {
-    if (group !== "all" && item.group !== group) return false;
-    if (!needle) return true;
-    const hay = `${item.name} ${item.brand ?? ""} ${item.category} ${item.pack ?? ""} ${item.seal ? "2026 guam product seal harmon" : ""}`.toLowerCase();
-    return needle.split(/\s+/).every((tok) => hay.includes(tok));
-  });
+function Rows({ items, onAsk, dark = false }: { items: Product[]; onAsk: Ask; dark?: boolean }) {
+  return (
+    <ul className="pg-rows">
+      {items.map((item) => (
+        <li key={item.id}>
+          <span className="pg-row-art" data-art={item.art}>
+            <Picture item={item} dark={dark} />
+          </span>
+          <p>
+            <strong>{item.name}</strong>
+            <span>{item.detail}</span>
+          </p>
+          <AskButton item={item} onAsk={onAsk} line />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-  function countFor(g: ProductGroup | "all") {
-    if (g === "all") return PRODUCTS.length;
-    return PRODUCTS.filter((p) => p.group === g).length;
-  }
+/** Search and filter live in the address. The box keeps its own copy so typing never waits on the router. */
+function useLookup() {
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const show = GROUPS.find((g) => g.id === params.get("show"))?.id;
+  const [text, setText] = useState(q);
+  const written = useRef(q);
+  useEffect(() => {
+    if (q === written.current) return;
+    written.current = q;
+    setText(q);
+  }, [q]);
+
+  const write = (next: { q?: string; show?: Group | null }, replace: boolean) =>
+    setParams(
+      (old) => {
+        const out = new URLSearchParams(old);
+        if (next.q !== undefined) {
+          if (next.q.trim()) out.set("q", next.q);
+          else out.delete("q");
+        }
+        if (next.show !== undefined) {
+          if (next.show) out.set("show", next.show);
+          else out.delete("show");
+        }
+        return out;
+      },
+      { replace },
+    );
+  const type = (value: string) => {
+    setText(value);
+    const next = value.trim() ? value : "";
+    // The first letter is a step Back can undo; the rest of the word isn't.
+    const started = written.current === "" && next !== "";
+    written.current = next;
+    write({ q: next }, !started);
+  };
+  return { text, type, show, choose: (g: Group | null) => write({ show: g }, false) };
+}
+
+export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: AskRequest) => void }) {
+  const { text, type, show, choose } = useLookup();
+  const list = useRef<HTMLDivElement>(null);
+  const query = text.trim();
+  const { hits, nearest } = findDrinks(query);
+  const inFilter = (p: Product) => !show || p.group === show;
+  const found = hits.filter(inFilter);
+  const elsewhere = GROUPS.map((g) => ({ ...g, n: hits.filter((p) => p.group === g.id).length })).filter((g) => show && g.id !== show && g.n > 0);
+  const label = GROUPS.find((g) => g.id === show)?.label;
+  const askFor = () =>
+    onAskAbout({
+      title: `Ask about ${query}`,
+      about: [["Product", query]],
+      question: `Do you supply ${query}? If so, which sizes does it come in?`,
+    });
+  const pick = (g: Group | null) => {
+    choose(g);
+    // Coming from far down the list, start the new one at its top.
+    const top = list.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) list.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+
+  const status = query
+    ? nearest
+      ? `${nearest.asked} isn't on our list. The nearest is below.`
+      : `${found.length} ${found.length === 1 ? "drink" : "drinks"} for ${query}${label ? ` in ${label}` : ""}`
+    : "";
 
   return (
-    <>
-      <section className="pg-page-head" aria-labelledby="pg-range-heading">
+    <div className="pg-drinks">
+      <section className="pg-drinks-top">
         <div className="pg-wrap">
-          <div className="pg-section-head">
-            <h1 id="pg-range-heading" className="pg-h1-sub">
-              Full beverage &amp; ice lineup.
-            </h1>
-            <p className="pg-section-lede">
-              Twenty-six lines supplied on Guam by Pepsi Guam Bottling, from 5-gallon fountain syrups and
-              Harmon-bottled Guam Product Seal drinks to cans, 20 oz bottles, and Gatorade. Ask to confirm current
-              availability and unlisted pack sizes.
-            </p>
-          </div>
+          <h1 className="pg-title">Front to back.</h1>
+          <p>Some of what we supply on Guam, from the cooler out front to the syrup behind. If yours isn&rsquo;t here, ask.</p>
         </div>
       </section>
 
-      <section className="pg-band-white" aria-label="Searchable lineup">
+      <div className="pg-finder">
         <div className="pg-wrap">
-          <div className="pg-filter-bar">
-            <div className="pg-tabs" role="group" aria-label="Filter by section">
-              {GROUPS.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  className="pg-tab"
-                  aria-pressed={group === g}
-                  onClick={() => selectGroup(g)}
-                >
-                  {GROUP_LABELS[g]} ({countFor(g)})
-                </button>
-              ))}
-            </div>
+          <div className="pg-search">
+            <label className="sr-only" htmlFor="pg-q">
+              Look up a drink, brand or size
+            </label>
+            <input id="pg-q" type="search" placeholder="Look up a drink" autoComplete="off" enterKeyHint="search" value={text} onChange={(e) => type(e.target.value)} />
+            {text && (
+              <button type="button" onClick={() => type("")}>
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="pg-filters" role="group" aria-label="Show">
+            <button type="button" aria-pressed={!show} onClick={() => pick(null)}>
+              Everything here
+            </button>
+            {GROUPS.map((g) => (
+              <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => pick(g.id)}>
+                {g.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
-            <div className="pg-search-wrap">
-              <label htmlFor="pg-range-search" className="sr-only">
-                Search drinks, brands, or pack sizes
-              </label>
-              <input
-                id="pg-range-search"
-                type="search"
-                className="pg-search-input"
-                placeholder="Search Dr Pepper, Gatorade, ice..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              {query && (
-                <button
-                  type="button"
-                  className="pg-search-clear"
-                  aria-label="Clear search"
-                  onClick={() => setQuery("")}
-                >
-                  <X size={18} aria-hidden="true" />
-                </button>
+      <p className="sr-only" role="status">
+        {status}
+      </p>
+
+      <div ref={list} className="pg-found">
+        {query ? (
+          <section className="pg-group" aria-label="What we found">
+            <div className="pg-wrap">
+              {found.length > 0 && <Rows items={found} onAsk={onAsk} />}
+
+              {found.length === 0 && elsewhere.length > 0 && (
+                <div className="pg-none">
+                  <h2>
+                    Nothing for &ldquo;{query}&rdquo; under {label}.
+                  </h2>
+                  <div>
+                    {elsewhere.map((g) => (
+                      <button key={g.id} type="button" className="pg-btn" onClick={() => pick(g.id)}>
+                        See {g.n} under {g.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {found.length > 0 && elsewhere.length > 0 && (
+                <p className="pg-also">
+                  Also under{" "}
+                  {elsewhere.map((g, i) => (
+                    <span key={g.id}>
+                      {i > 0 && ", "}
+                      <button type="button" onClick={() => pick(g.id)}>
+                        {g.label}
+                      </button>
+                    </span>
+                  ))}
+                </p>
+              )}
+
+              {nearest && (
+                <>
+                  <div className="pg-none">
+                    <h2>{nearest.asked} isn&rsquo;t on our list.</h2>
+                    <p>This is the nearest we have:</p>
+                  </div>
+                  <Rows items={nearest.items} onAsk={onAsk} />
+                  <p className="pg-also">
+                    Set on {query}?{" "}
+                    <button type="button" onClick={askFor}>
+                      Ask us about it
+                    </button>
+                  </p>
+                </>
+              )}
+
+              {!nearest && hits.length === 0 && (
+                <div className="pg-none">
+                  <h2>&ldquo;{query}&rdquo; isn&rsquo;t on our list.</h2>
+                  <p>This isn&rsquo;t everything we supply, so it&rsquo;s worth asking.</p>
+                  <div>
+                    <button type="button" className="pg-btn" onClick={askFor}>
+                      Ask about {query.length > 24 ? "it" : query}
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
-          </div>
-
-          <p className="pg-results-count" aria-live="polite">
-            Showing {filtered.length} of {PRODUCTS.length} lines
-            {group !== "all" ? ` in ${GROUP_LABELS[group]}` : ""}
-            {query.trim() ? ` matching "${query.trim()}"` : ""}.
-          </p>
-
-          {filtered.length > 0 ? (
-            <ul className="pg-ledger">
-              {filtered.map((item) => (
-                <li key={item.id} className="pg-ledger-row">
-                  <div className="pg-ledger-main">
-                    <p className="pg-row-name">{item.name}</p>
-                    <p className="pg-row-meta">
-                      {item.pack ?? item.category}
-                      {item.seal ? " · 2026 Guam Product Seal" : ""}
-                    </p>
+          </section>
+        ) : (
+          GROUPS.filter((g) => !show || g.id === show).map((g) => {
+            const behind = g.id === "fountain";
+            return (
+              <section key={g.id} className="pg-group" data-behind={behind || undefined} data-group={g.id} aria-labelledby={`pg-g-${g.id}`}>
+                {behind && <Blocks />}
+                <div className="pg-wrap pg-group-in">
+                  <div className="pg-group-words">
+                    <h2 id={`pg-g-${g.id}`}>{g.title}</h2>
+                    {g.note && <p>{g.note}</p>}
                   </div>
-                  <button type="button" className="pg-row-ask" onClick={() => onAskProduct(item)}>
-                    Ask
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="pg-empty-state">
-              <h2 className="pg-h3">No line matches &ldquo;{query.trim()}&rdquo;.</h2>
-              <p>
-                Only published lines from Pepsi Guam Bottling are listed here. If you&apos;re looking for another
-                flavor, bottle size, or case pack, ask the Harmon office directly.
-              </p>
-              <div className="pg-inline-actions">
-                <button
-                  type="button"
-                  className="pg-btn pg-btn-ink"
-                  onClick={() => {
-                    setQuery("");
-                    selectGroup("all");
-                  }}
-                >
-                  Show all 26 lines
-                </button>
-                <button
-                  type="button"
-                  className="pg-btn pg-btn-red"
-                  onClick={() =>
-                    onAsk({
-                      title: "Ask about another product",
-                      about: [
-                        ["Looking for", query.trim() || GROUP_LABELS[group]],
-                        ["Office", `${BUSINESS.shortAddress} · ${BUSINESS.phone}`],
-                      ],
-                      question: `Do you currently supply ${query.trim() || "this beverage"} on Guam, and what pack sizes are available?`,
-                    })
-                  }
-                >
-                  Ask about &ldquo;{query.trim() || "another item"}&rdquo;
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-    </>
+                  <Rows items={PRODUCTS.filter((p) => p.group === g.id)} onAsk={onAsk} dark={g.id === "harmon"} />
+                </div>
+              </section>
+            );
+          })
+        )}
+      </div>
+    </div>
   );
 }
