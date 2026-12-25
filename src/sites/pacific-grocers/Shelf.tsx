@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Art } from "./Art";
 import { PUBLISHED_ITEMS, type PublishedItem } from "./data";
 
@@ -34,14 +34,4 @@ export function Shelf({ state, item, reaching, children }: { state: TagState; it
       {children}
     </div>
   );
-}
-
-/** Settles a value, so a screen reader hears the answer once the typing stops. */
-export function useSettled<T>(value: T, ms = 700): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const id = window.setTimeout(() => setSettled(value), ms);
-    return () => window.clearTimeout(id);
-  }, [value, ms]);
-  return settled;
 }

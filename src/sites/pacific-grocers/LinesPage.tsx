@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { Art } from "./Art";
 import { WritingLine } from "./Tag";
-import { useSettled } from "./Shelf";
+import { useSettled } from "./useSettled";
 import { makeGapAsk, makeItemAsk, type AskDraft } from "./ask";
 import { BRAND_GROUPS, searchFeaturedItems, type PublishedItem } from "./data";
 import { rowHeight, SOLO } from "./sizes";

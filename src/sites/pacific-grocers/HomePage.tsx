@@ -2,12 +2,13 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { Art } from "./Art";
-import { Shelf, useSettled, type TagState } from "./Shelf";
+import { Shelf, type TagState } from "./Shelf";
 import { WritingLine } from "./Tag";
 import { makeGapAsk, makeItemAsk, type AskDraft } from "./ask";
 import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, searchFeaturedItems, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
 import { SOLO } from "./sizes";
+import { useSettled } from "./useSettled";
 import { WarehouseFallback } from "./WarehouseFallback";
 
 const BASE = "/pacific-grocers";

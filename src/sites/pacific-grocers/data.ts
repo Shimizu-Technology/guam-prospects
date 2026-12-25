@@ -13,7 +13,6 @@ export interface PublishedItem {
 export interface BrandGroup {
   brand: "Armour" | "AriZona" | "Clorox";
   category: string;
-  summary: string;
   items: PublishedItem[];
 }
 
@@ -27,7 +26,6 @@ export interface BranchInfo {
   otherPhones: string[];
   fax: string;
   email?: string;
-  note: string;
 }
 
 export const CONTACT = {
@@ -37,12 +35,6 @@ export const CONTACT = {
   primaryPhone: "(671) 649-6978",
   saipanPhone: "(670) 288-1231",
 } as const;
-
-export const HOURS_LIST = [
-  { days: "Mon – Fri", fullDays: "Monday – Friday", hours: "8:00\u00a0am – 5:00\u00a0pm" },
-  { days: "Saturday", fullDays: "Saturday", hours: "8:00\u00a0am – 12:00\u00a0pm" },
-  { days: "Sunday", fullDays: "Sunday", hours: "Closed" },
-] as const;
 
 export const PUBLISHED_ITEMS: PublishedItem[] = [
   {
@@ -147,43 +139,19 @@ export const BRAND_GROUPS: BrandGroup[] = [
   {
     brand: "Armour",
     category: "Canned Meats",
-    summary:
-      "Treet Luncheon Meat, Potted Meat, Vienna Sausage Original, Chicken Vienna Sausage, Premium Luncheon Meat, and Beef Stew.",
     items: PUBLISHED_ITEMS.filter((i) => i.brand === "Armour"),
   },
   {
     brand: "AriZona",
     category: "Beverages",
-    summary:
-      "Fruit Punch, Watermelon, and Mucho Mango 20 fl oz Tall Boy bottles, plus Jack Nicklaus Golden Bear Lite Lemonade Strawberry 22 fl oz cans.",
     items: PUBLISHED_ITEMS.filter((i) => i.brand === "AriZona"),
   },
   {
     brand: "Clorox",
     category: "Household & Cleaning",
-    summary: "Toilet Bowl Cleaner with Bleach (Rain Clean, 24 fl oz bottle).",
     items: PUBLISHED_ITEMS.filter((i) => i.brand === "Clorox"),
   },
 ];
-
-export const SUPPORT_SERVICES = [
-  {
-    title: "Walk-in warehouse pickup",
-    body: "Walk-in and pickup customers are assisted at the Barrigada warehouse at 196 Juan C. Fejeran St. during open hours.",
-  },
-  {
-    title: "Order by visit, call, or text",
-    body: "Sales representatives take customer orders during in-person visits, by phone call, or by text message.",
-  },
-  {
-    title: "Supermarket shelf merchandising",
-    body: "Merchandisers restock and organize shelves filled with Pacific Grocers lines for local supermarkets.",
-  },
-  {
-    title: "In-store food sampling",
-    body: "The marketing team organizes and sets up food sampling events inside local retail stores.",
-  },
-] as const;
 
 export const BRANCHES: BranchInfo[] = [
   {
@@ -195,7 +163,6 @@ export const BRANCHES: BranchInfo[] = [
     otherPhones: ["(671) 649-6976", "(671) 649-6977", "(671) 649-6979"],
     fax: "(671) 649-6980",
     email: "service@pacificgrocers.com",
-    note: "Headquarters, main warehouse, free Guam delivery, walk-in pickup, and air and ocean exports to Saipan, Chuuk, Kosrae, and Pohnpei.",
   },
   {
     id: "saipan",
@@ -206,7 +173,6 @@ export const BRANCHES: BranchInfo[] = [
     primaryPhone: "(670) 288-1231",
     otherPhones: ["(670) 288-1238"],
     fax: "(670) 288-1239",
-    note: "Pacific Grocers branch in As Lito, Saipan.",
   },
 ];
 
