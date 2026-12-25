@@ -3,11 +3,41 @@ import { X } from "lucide-react";
 import { useModalFocus } from "../templates/distributor/useModalFocus";
 import "./kit.css";
 
+/** While a sheet is open, the browser's Back button closes the sheet and leaves the page where it was. */
+function useBackCloses(onClose: () => void) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  const id = useId();
+  useEffect(() => {
+    let pushed = false;
+    // Deferred so a mount that is undone at once (StrictMode) never touches history.
+    const timer = window.setTimeout(() => {
+      window.history.pushState({ ...window.history.state, kitSheet: id }, "");
+      pushed = true;
+    });
+    const onPop = () => {
+      if (!pushed || window.history.state?.kitSheet === id) return;
+      pushed = false;
+      close.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("popstate", onPop);
+      // Closed some other way: drop our entry, unless a link has already moved on.
+      if (pushed && window.history.state?.kitSheet === id) window.history.back();
+    };
+  }, [id]);
+}
+
 /** An accessible modal: a bottom sheet on phones, a centered panel from 640px. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const headingId = useId();
   const panel = useRef<HTMLDivElement>(null);
   useModalFocus(true, panel, onClose);
+  useBackCloses(onClose);
   useEffect(() => {
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
