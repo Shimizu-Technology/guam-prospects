@@ -6,10 +6,10 @@
   "shortName": "Pepsi Guam",
   "structure": "counter-wall-flip",
   "preloadFonts": [
-    "barlow-condensed-latin-700-normal",
     "barlow-condensed-latin-800-normal",
     "ibm-plex-sans-latin-400-normal",
-    "ibm-plex-sans-latin-600-normal"
+    "ibm-plex-sans-latin-600-normal",
+    "ibm-plex-sans-latin-700-normal"
   ],
   "theme": {
     "white": "#FFFFFF",
@@ -25,7 +25,7 @@
   "imagery": {
     "hero": {
       "kind": "typographic",
-      "reason": "We have no cleared photos of the plant or the drinks, so the counter is drawn from scratch: steel, seven nozzles, a real pour over ice, and the block wall, boxes, hoses and tank behind it. Bottles and cans carry no labels."
+      "reason": "We have no cleared photos of the plant or the drinks, so the counter is drawn from scratch: steel, seven nozzles, a real pour over ice, and the block wall, boxes, hoses and tank behind it. Bottles and cans wear a plain color band with the name in our own type, never a logo."
     }
   },
   "signatureMoment": {

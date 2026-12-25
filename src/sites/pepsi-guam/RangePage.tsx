@@ -8,7 +8,7 @@ import { LIQUIDS } from "./art/liquids";
 import { OnePack } from "./art/Packs";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { DRINKS, findDrinks, GROUPS, PRODUCTS, withFlavor, type Group, type Product } from "./data";
+import { BUSINESS, DRINKS, EQUIPMENT, findDrinks, GROUPS, packOf, PRODUCTS, withFlavor, type Group, type Product } from "./data";
 import type { AskRequest } from "./index";
 
 function Picture({ item, dark }: { item: Product; dark: boolean }) {
@@ -33,22 +33,62 @@ function Picture({ item, dark }: { item: Product; dark: boolean }) {
 /** The fountain comes second, so it is in sight on a phone. The page itself still runs front to back. */
 const FILTERS = [...GROUPS].sort((a, b) => Number(b.id === "fountain") - Number(a.id === "fountain"));
 
+/** One row to a drink: its bottle and its can stand together, each with its own Ask. */
+function families(items: Product[]): Product[][] {
+  const rows = new Map<string, Product[]>();
+  for (const item of items) {
+    const key = `${item.group} ${item.name}`;
+    rows.set(key, [...(rows.get(key) ?? []), item]);
+  }
+  return [...rows.values()];
+}
+
 function Rows({ items, onAsk, dark = false }: { items: Product[]; onAsk: Ask; dark?: boolean }) {
   return (
     <ul className="pg-rows">
-      {items.map((item) => (
-        <li key={item.id}>
-          <span className="pg-row-art" data-art={item.art}>
-            <Picture item={item} dark={dark} />
+      {families(items).map((family) => (
+        <li key={family[0]!.id}>
+          <span className="pg-row-art" data-pair={family.length > 1 || undefined}>
+            {family.map((item) => (
+              <span key={item.id} data-art={item.art}>
+                <Picture item={item} dark={dark} />
+              </span>
+            ))}
           </span>
-          <p>
-            <strong>{item.name}</strong>
-            <span>{item.detail}</span>
-          </p>
-          <AskButton item={item} onAsk={onAsk} line />
+          <div className="pg-row-words">
+            <strong>{family[0]!.name}</strong>
+            {family.map((item) => {
+              const { size, count } = packOf(item);
+              return (
+                <div key={item.id} className="pg-pack">
+                  <p>
+                    {count ? (
+                      <>
+                        <b>{size},</b> <span>{count}</span>
+                      </>
+                    ) : item.packed ? (
+                      <b>{size}</b>
+                    ) : (
+                      size
+                    )}
+                  </p>
+                  <AskButton item={item} onAsk={onAsk} line />
+                </div>
+              );
+            })}
+          </div>
         </li>
       ))}
     </ul>
+  );
+}
+
+function GroupWords({ id, title, note }: { id: string; title: string; note?: string }) {
+  return (
+    <div className="pg-group-words">
+      <h2 id={id}>{title}</h2>
+      {note && <p>{note}</p>}
+    </div>
   );
 }
 
@@ -96,11 +136,11 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
   const { text, type, show, choose } = useLookup();
   const list = useRef<HTMLDivElement>(null);
   const query = text.trim();
-  const { hits, missing } = findDrinks(query);
+  const { hits, missing, also, machine, notOurs, call } = findDrinks(query);
   const askThis: Ask = (item) => onAsk(query ? withFlavor(item, query) : item);
   const inFilter = (p: Product) => !show || p.group === show;
   const found = hits.filter(inFilter);
-  const elsewhere = GROUPS.map((g) => ({ ...g, n: hits.filter((p) => p.group === g.id).length })).filter((g) => show && g.id !== show && g.n > 0);
+  const elsewhere = GROUPS.map((g) => ({ ...g, n: families(hits.filter((p) => p.group === g.id)).length })).filter((g) => show && g.id !== show && g.n > 0);
   const label = GROUPS.find((g) => g.id === show)?.label;
   const askFor = () =>
     onAskAbout({
@@ -124,13 +164,20 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
     toTop();
   };
 
-  const status = query
-    ? missing
-      ? missing.before
-        ? `We've supplied ${query} before. Ask if it's in.`
-        : `We haven't listed ${query} here. Ask us.`
-      : `${found.length} ${found.length === 1 ? "drink" : "drinks"} for ${query}${label ? ` in ${label}` : ""}`
-    : "";
+  const count = families(found).length;
+  const status = !query
+    ? ""
+    : notOurs
+      ? `${notOurs.name} isn't ours. Here's what we have instead.`
+      : missing
+        ? missing.before
+          ? `We've supplied ${query} before. Ask if it's in.`
+          : `We haven't listed ${query} here. Ask us.`
+        : call
+          ? "Call us for that."
+          : machine && hits.length === 0
+            ? "Putting in a machine? Ask us about a fountain."
+            : `${count} ${count === 1 ? "drink" : "drinks"} for ${query}${label ? ` in ${label}` : ""}${also && count > 0 ? `, and ${also.items.length} more for the fountain` : ""}`;
 
   return (
     <div className="pg-drinks">
@@ -176,6 +223,44 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
           <section className="pg-group" aria-label="What we found">
             <div className="pg-wrap">
               {found.length > 0 && <Rows items={found} onAsk={askThis} />}
+              {found.length > 0 && also && (
+                <div className="pg-instead">
+                  <h2>{also.label}</h2>
+                  <Rows items={also.items} onAsk={onAsk} />
+                </div>
+              )}
+              {machine && (
+                <div className={hits.length > 0 ? "pg-none pg-none-after" : "pg-none"}>
+                  <h2>Putting in a machine?</h2>
+                  <p>Tell us what you have in mind and what you&rsquo;d like to pour.</p>
+                  <div>
+                    <button type="button" className="pg-btn" onClick={() => onAskAbout(EQUIPMENT)}>
+                      Ask about a fountain
+                    </button>
+                  </div>
+                </div>
+              )}
+              {call && (
+                <div className="pg-none">
+                  <h2>Call us for that.</h2>
+                  <p>Prices, delivery days and hours aren&rsquo;t on this list.</p>
+                  <div>
+                    <a className="pg-btn" href={BUSINESS.phoneHref}>
+                      Call {BUSINESS.phone}
+                    </a>
+                  </div>
+                </div>
+              )}
+              {notOurs && (
+                <>
+                  <div className="pg-none">
+                    <h2>{notOurs.name} isn&rsquo;t ours.</h2>
+                    <p>Here&rsquo;s what we have instead.</p>
+                    {onlyFountain(notOurs.items) && <p>For the fountain, not {label === "Cans & bottles" ? "cans or bottles" : `under ${label}`}.</p>}
+                  </div>
+                  <Rows items={notOurs.items} onAsk={askThis} />
+                </>
+              )}
 
               {found.length === 0 && elsewhere.length > 0 && (
                 <div className="pg-none">
@@ -219,7 +304,7 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
                   </div>
                   {missing.items.length > 0 && (
                     <div className="pg-instead">
-                      <h3>{missing.label}</h3>
+                      <h2>{missing.label}</h2>
                       {onlyFountain(missing.items) && <p>For the fountain, not {label === "Cans & bottles" ? "cans or bottles" : `under ${label}`}.</p>}
                       <Rows items={missing.items} onAsk={askThis} />
                     </div>
@@ -231,23 +316,28 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
         ) : (
           GROUPS.filter((g) => !show || g.id === show).map((g) => {
             const behind = g.id === "fountain";
+            if (g.id === "local") {
+              return (
+                <div key={g.id} className="pg-group" data-group="local">
+                  <div className="pg-wrap pg-group-halves">
+                    <section aria-labelledby="pg-g-local">
+                      <GroupWords id="pg-g-local" title={g.title} note={g.note} />
+                      <Rows items={PRODUCTS.filter((p) => p.group === "local" && !p.apart)} onAsk={onAsk} dark />
+                    </section>
+                    <section aria-labelledby="pg-g-water">
+                      <GroupWords id="pg-g-water" title="Water and ice" note="Hanom is our drinking water. We package ice too." />
+                      <Rows items={PRODUCTS.filter((p) => p.apart)} onAsk={onAsk} dark />
+                    </section>
+                  </div>
+                </div>
+              );
+            }
             return (
               <section key={g.id} className="pg-group" data-behind={behind || undefined} data-group={g.id} aria-labelledby={`pg-g-${g.id}`}>
                 {behind && <Blocks />}
-                <div className="pg-wrap pg-group-in">
-                  <div className="pg-group-words">
-                    <h2 id={`pg-g-${g.id}`}>{g.title}</h2>
-                    {g.note && <p>{g.note}</p>}
-                  </div>
-                  <div>
-                    <Rows items={PRODUCTS.filter((p) => p.group === g.id && !p.apart)} onAsk={onAsk} dark={g.id === "local"} />
-                    {g.id === "local" && (
-                      <>
-                        <h2 className="pg-apart">Water and ice</h2>
-                        <Rows items={PRODUCTS.filter((p) => p.apart)} onAsk={onAsk} dark />
-                      </>
-                    )}
-                  </div>
+                <div className="pg-wrap">
+                  <GroupWords id={`pg-g-${g.id}`} title={g.title} note={g.note} />
+                  <Rows items={PRODUCTS.filter((p) => p.group === g.id)} onAsk={onAsk} dark={behind} />
                 </div>
               </section>
             );

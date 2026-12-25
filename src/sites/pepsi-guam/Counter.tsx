@@ -11,12 +11,14 @@ import { Plate } from "./Plate";
 import { DRINKS, product, type Drink } from "./data";
 import { useArrowKeys } from "./useArrowKeys";
 import { at, useCounter } from "./useCounter";
+import { useWide } from "./useWide";
 
 const slotStyle = (slot: number, drink: Drink) =>
   ({ "--slot": slot, "--c": drink.color, "--cd": drink.dark }) as CSSProperties;
 
 export function Counter({ onAsk }: { onAsk: Ask }) {
   const { behind, slot, drink, flip, choose } = useCounter();
+  const wide = useWide();
   const [turned, setTurned] = useState(false);
   const [poured, setPoured] = useState(false);
   const item = product(drink.productId);
@@ -67,6 +69,21 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
     return ["here", "next", "far", "last"][away];
   };
 
+  const turn = (
+    <div className="pg-switch">
+      <button
+        type="button"
+        onClick={() => {
+          setTurned(true);
+          flip();
+        }}
+      >
+        <span className="pg-throw" aria-hidden="true" />
+        <span>{behind ? "Back out front" : "Go behind the counter"}</span>
+      </button>
+    </div>
+  );
+
   return (
     <section
       ref={section}
@@ -91,32 +108,19 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
         <div className="pg-counter-say">
           {behind ? (
             <p>
-              {drink.bagInBox ? "This box and this CO2 feed the nozzle out front." : "Ask us how this base is packed and hooked up."} Pick another box to change the drink.
+              {drink.bagInBox ? "This box and this CO2 feed the nozzle out front." : "Ask us how this base is packed and hooked up."}
+              <span className="pg-another"> Pick another box to change the drink.</span>
             </p>
           ) : (
             <>
-              <p>Fountain syrup, CO2, cans and bottles, and the drinks we bottle on Guam.</p>
+              <p className="pg-front-line">Fountain syrup, CO2, cans and bottles, and the drinks we bottle on Guam.</p>
               <p className="pg-too">On Guam, we supply Dr&nbsp;Pepper too.</p>
             </>
           )}
         </div>
       </div>
 
-      <div className="pg-switch">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={behind}
-          aria-label="Behind the counter"
-          onClick={() => {
-            setTurned(true);
-            flip();
-          }}
-        >
-          <span className="pg-throw" aria-hidden="true" />
-          <span>{behind ? "Back out front" : "Go behind the counter"}</span>
-        </button>
-      </div>
+      {!wide && turn}
 
       <div
         className="pg-scene"
@@ -191,6 +195,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
 
       <div className="pg-lip">
         <div className="pg-wrap pg-lip-in">
+          {wide && turn}
           <div className="pg-chosen" aria-live="polite">
             <p>
               <strong>{drink.name}</strong>

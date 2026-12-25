@@ -15,7 +15,7 @@ const BAYS = [
   { id: "hawaiian-punch-cans", kind: "can", seed: 15 },
 ] as const;
 
-const UNPACKED = ["gatorade", "baja-blast", "brisk-raspberry", "tropicana-punch"];
+const UNPACKED = ["gatorade", "baja-blast"];
 
 /** One lit shelf of a store cooler, with the names where the shelf tags go. */
 function CoolerShelf({ onAsk }: { onAsk: Ask }) {
@@ -25,7 +25,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
         <h2 id="pg-cooler-title" className="pg-title">
           And for the cooler.
         </h2>
-        <p>Bottles and cans by the box. Pepsi, Mountain Dew, Dr&nbsp;Pepper, 7UP, Crush and Brisk Lemon come in cans too.</p>
+        <p>Bottles and cans by the box. Pepsi, Mountain Dew, Dr&nbsp;Pepper, A&amp;W, 7UP, Crush and Brisk Lemon come in cans too.</p>
       </div>
       <ul className="pg-shelfrow">
         <li className="pg-bay-more" aria-hidden="true">
@@ -59,12 +59,12 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
                 <button type="button" onClick={() => onAsk(item)}>
                   {item.name}
                 </button>
-                {item.id === "gatorade" && <span>six flavors, plus Zero</span>}
+                {item.id === "gatorade" && <span>eight flavors, plus Zero</span>}
               </li>
             ))}
           </ul>
         </div>
-        <Link className="pg-more" to="/pepsi-guam/range">
+        <Link className="pg-btn pg-btn-line" to="/pepsi-guam/range">
           Look up a drink
         </Link>
       </div>
@@ -107,8 +107,8 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
             <p>Hanom is our drinking water. We package ice too.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="hanom-water" art={<Glass liquid={LIQUIDS.water} dark from={52} seed={21} />} say="Ask which sizes it comes in." onAsk={onAsk} />
-            <OnShelf id="ice" art={<IceBag />} say="Ask which sizes it comes in." onAsk={onAsk} />
+            <OnShelf id="hanom-water" art={<Glass liquid={LIQUIDS.water} dark from={52} seed={21} />} say="Ask for sizes and case counts." onAsk={onAsk} />
+            <OnShelf id="ice" art={<IceBag />} say="Ask for bag sizes and delivery." onAsk={onAsk} />
           </ul>
         </div>
       </div>

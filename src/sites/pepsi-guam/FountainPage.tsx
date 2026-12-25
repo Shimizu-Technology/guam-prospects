@@ -5,17 +5,11 @@ import { LIQUIDS } from "./art/liquids";
 import { Valve } from "./art/Valve";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { DRINKS, product } from "./data";
+import { DRINKS, EQUIPMENT, product } from "./data";
 import type { AskRequest } from "./index";
 import { Plate } from "./Plate";
 import { useArrowKeys } from "./useArrowKeys";
 import { useCounter } from "./useCounter";
-
-const EQUIPMENT: AskRequest = {
-  title: "Ask about a fountain",
-  about: [["About", "Fountain equipment"]],
-  question: "We're putting in a soda fountain. Can you help with the machine, and what would we need from you?",
-};
 
 /** The counter cut in half, so the glass and what feeds it are in one picture. */
 export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: AskRequest) => void }) {
@@ -23,7 +17,14 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
   const item = product(drink.productId);
   const here = DRINKS.indexOf(drink);
   const picture = useRef<HTMLDivElement>(null);
-  useArrowKeys(picture, (by) => choose(slot + by));
+  const names = useRef<HTMLUListElement>(null);
+  useArrowKeys(picture, (by) => {
+    // Focus on a name goes along with the drink.
+    if (names.current?.contains(document.activeElement)) {
+      names.current.querySelectorAll("button")[(here + by + DRINKS.length) % DRINKS.length]?.focus({ preventScroll: true });
+    }
+    choose(slot + by);
+  });
 
   return (
     <>
@@ -74,15 +75,25 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
           </h1>
         </section>
 
+        <div className="pg-chosen pg-chosen-wide" aria-live="polite">
+          <div className="pg-wrap">
+            <p>
+              <strong>{drink.name}</strong>
+              <span>{drink.bagInBox ? item.detail : "Ask us how this base is packed and hooked up."}</span>
+            </p>
+            <AskButton item={item} onAsk={onAsk} />
+          </div>
+        </div>
+
         <section className="pg-lines" aria-labelledby="pg-lines-title">
           <div className="pg-wrap pg-lines-in">
             <div className="pg-lines-words">
               <h2 id="pg-lines-title">Run a line.</h2>
               <p>Pick a drink and follow it through the wall to the glass.</p>
             </div>
-            <ul>
+            <ul ref={names}>
               {DRINKS.map((d, i) => (
-                <li key={d.id}>
+                <li key={d.id} data-drink={d.id}>
                   <button
                     type="button"
                     className="pg-plate"
@@ -97,15 +108,6 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
               ))}
             </ul>
           </div>
-          <div className="pg-chosen pg-chosen-wide" aria-live="polite">
-            <div className="pg-wrap">
-              <p>
-                <strong>{drink.name}</strong>
-                <span>{drink.bagInBox ? item.detail : "Ask us how this base is packed and hooked up."}</span>
-              </p>
-              <AskButton item={item} onAsk={onAsk} />
-            </div>
-          </div>
         </section>
       </div>
 
@@ -119,10 +121,10 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
             <AskButton item={product("co2")} onAsk={onAsk} />
           </div>
           <div>
-            <h2 className="pg-title">Also on tap.</h2>
+            <h2 className="pg-title">Also for the fountain.</h2>
             <p>Ask us how these are packed.</p>
             <ul className="pg-need-more">
-              {["7up-fountain", "orange-lemon-lime-base"].map(product).map((more) => (
+              {["7up-fountain", "brisk-raspberry", "tropicana-punch", "orange-lemon-lime-base"].map(product).map((more) => (
                 <li key={more.id}>
                   <button type="button" onClick={() => onAsk(more)}>
                     {more.id === "7up-fountain" ? "7UP" : more.name}

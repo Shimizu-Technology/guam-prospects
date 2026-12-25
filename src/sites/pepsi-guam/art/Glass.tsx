@@ -14,7 +14,7 @@ export interface Liquid {
   head: number;
   /** 1 hides what is behind it, 0.2 is nearly water. */
   body: number;
-  /** How many bubbles rise through it. */
+  /** How many bubbles rise through it. None in water, tea, punch, lemonade or Gatorade. */
   fizz: number;
 }
 

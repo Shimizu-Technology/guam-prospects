@@ -13,7 +13,8 @@ function Band({ id, label, top, bottom, left, named }: { id: string; label: Labe
   const right = 150 - left;
   const middle = (top + bottom) / 2 + 9;
   const longest = Math.max(...label.lines.map((line) => line.length));
-  const size = Math.min(label.lines.length > 1 ? 36 : 50, 236 / longest);
+  // Clear of the edges, where the band turns away round the side.
+  const size = Math.min(label.lines.length > 1 ? 32 : 46, ((right - left) * 1.68) / longest);
   return (
     <g>
       <path d={`M${left} ${top}Q75 ${top + 14} ${right} ${top}V${bottom}Q75 ${bottom + 14} ${left} ${bottom}Z`} fill={label.color} />
@@ -174,6 +175,9 @@ function One({ id, kind, label, seed, named }: { id: string; kind: "bottle" | "c
   );
 }
 
+/** Spaced so they carry on across the join from one bay to the next. */
+const WIRES = Array.from({ length: 12 }, (_, i) => 19.75 + i * 39.5);
+
 /** One bay of the cooler: bottles three across, or cans three across and two high, with more cold ones behind. */
 export function Bay({ kind, label: name, seed }: { kind: "bottle" | "can"; label: LabelName; seed: number }) {
   const id = useId().replace(/[^a-z0-9]/gi, "");
@@ -183,7 +187,7 @@ export function Bay({ kind, label: name, seed }: { kind: "bottle" | "can"; label
   const behind = [1, 2];
   const rows = kind === "bottle" ? [32] : [269, 14];
   return (
-    <svg className="pg-bay-art" viewBox="0 -26 474 566" aria-hidden="true" focusable="false">
+    <svg className="pg-bay-art" viewBox="0 -40 474 624" aria-hidden="true" focusable="false">
       <defs>
         <Defs id={id} kind={kind} label={label} />
         <g id={`${id}one`}>
@@ -193,22 +197,45 @@ export function Bay({ kind, label: name, seed }: { kind: "bottle" | "can"; label
           <One id={id} kind={kind} label={label} seed={seed} named={false} />
         </g>
         <radialGradient id={`${id}foot`}>
-          <stop offset="0" stopColor="#0a1c3c" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#0a1c3c" stopOpacity="0" />
+          <stop offset="0" stopColor="#020916" stopOpacity="0.9" />
+          <stop offset="0.6" stopColor="#020916" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#020916" stopOpacity="0" />
         </radialGradient>
+        <linearGradient id={`${id}deck`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#0b1a36" />
+          <stop offset="1" stopColor="#30507f" />
+        </linearGradient>
+        <linearGradient id={`${id}rod`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#7f93ad" />
+          <stop offset="0.3" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#6a7d97" />
+        </linearGradient>
       </defs>
-      {/* The ones behind sink into the same cold air in every bay, so the shelf reads as one cooler */}
-      <g opacity="0.34">
-        {behind.flatMap((i) => rows.map((y) => <use key={`${i}${y}`} href={`#${id}far`} transform={`translate(${i * 158 - 68} ${y - 16}) scale(0.96)`} />))}
+      {/* The wire shelf, seen a little from above, running back into the dark */}
+      <path d="M0 470H474V540H0Z" fill={`url(#${id}deck)`} />
+      {WIRES.map((x) => (
+        <path key={x} d={`M${x} 470V540`} stroke="#9fb6d4" strokeOpacity="0.4" strokeWidth="2.5" />
+      ))}
+      <path d="M0 471H474" stroke="#6f88aa" strokeOpacity="0.6" strokeWidth="2" />
+      {/* The ones behind stand further back, out of the light */}
+      <g opacity="0.42">
+        {behind.flatMap((i) => rows.map((y) => <use key={`${i}${y}`} href={`#${id}far`} transform={`translate(${i * 158 - 64} ${kind === "bottle" ? y - 6 : y - 18}) scale(0.92)`} />))}
       </g>
       {across.map((i) => (
         <g key={i}>
-          <ellipse cx={i * 158 + 81} cy="528" rx="80" ry="11" fill={`url(#${id}foot)`} />
+          <ellipse cx={i * 158 + 81} cy="527" rx="86" ry="13" fill={`url(#${id}foot)`} />
           {rows.map((y) => (
             <use key={y} href={`#${id}one`} transform={`translate(${i * 158 + 6} ${y})`} />
           ))}
         </g>
       ))}
+      {/* Its front edge: two rods and the wires between them */}
+      <path d="M0 546H474V584H0Z" fill="#081329" />
+      {WIRES.map((x) => (
+        <path key={x} d={`M${x} 544V578`} stroke="#b9c8da" strokeWidth="4" />
+      ))}
+      <rect x="0" y="537" width="474" height="11" fill={`url(#${id}rod)`} />
+      <rect x="0" y="573" width="474" height="9" fill={`url(#${id}rod)`} />
     </svg>
   );
 }
