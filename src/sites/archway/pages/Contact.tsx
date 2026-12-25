@@ -11,7 +11,11 @@ export function ContactPage() {
       <section className="tbs-contact">
         <div className="tbs-wrap tbs-contact-grid">
           <div>
-            <h1>Call or write. We’re in Tamuning.</h1>
+            <h1>
+              Call or write.
+              <br />
+              We’re in Tamuning.
+            </h1>
             <a className="tbs-contact-phone" href={BUSINESS.tel}>
               {BUSINESS.phone}
             </a>
