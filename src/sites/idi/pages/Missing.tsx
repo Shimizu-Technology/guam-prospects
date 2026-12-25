@@ -4,7 +4,7 @@ import { Page, Strip } from "../parts";
 
 const orange = sheetById("produce") as Sheet;
 
-export default function MissingPage() {
+export function MissingPage() {
   return (
     <Page title="Page not found" sheet={orange}>
       <Strip sheet={orange} title="There’s no page here">

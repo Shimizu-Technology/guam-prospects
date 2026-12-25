@@ -7,7 +7,7 @@ import { Page, Surface } from "../parts";
 import { lightFor } from "../peel/light";
 import { Sticker } from "../peel/Sticker";
 
-export default function SheetsPage() {
+export function SheetsPage() {
   const ask = useAsk();
   return (
     <Page title="Price sheets">
@@ -18,9 +18,9 @@ export default function SheetsPage() {
       <ul className="bands">
         {SHEETS.map((s) => (
           <li key={s.id} style={{ "--on": s.ink, background: s.ground } as CSSProperties} data-sheet={s.id}>
-            <Surface sheet={s} wideOnly priority={s.id === "produce" || s.id === "air"} />
+            <Surface sheet={s} wideOnly priority={s.id === "produce"} />
             <div className="id-wrap band">
-              <Sticker id={s.id} light={lightFor(s.art)} />
+              <Sticker id={s.id} light={lightFor(s.art)} lazy />
               <div>
                 <h2>{s.name}</h2>
                 <p>

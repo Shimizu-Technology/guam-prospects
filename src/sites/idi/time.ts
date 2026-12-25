@@ -84,6 +84,8 @@ export function deskStatus(desk: Desk, now: GuamNow): { open: boolean | null; te
     const open = now.minutes >= at(7) && now.minutes < at(12);
     return { open, text: open ? "Open now, half day until 12 pm" : "Closed now. Half day today, 7 am to 12 pm" };
   }
+  // Nothing is posted for January 1, so the page doesn't guess.
+  if (now.date.endsWith("-01-01")) return { open: null, text: "It's New Year's Day. Call before you come" };
   const span = now.weekday === 0 ? null : now.weekday === 6 ? desk.saturday : desk.weekday;
   if (span && now.minutes >= span[0] && now.minutes < span[1]) return { open: true, text: `Usually open now, until ${clock(span[1])}` };
   if (span && now.minutes < span[0]) return { open: false, text: `Usually closed now, opens at ${clock(span[0])}` };

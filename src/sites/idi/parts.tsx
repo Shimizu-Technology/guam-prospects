@@ -128,7 +128,7 @@ export function Surface({ sheet, wideOnly = false, priority = false, sizes = "10
 /** The head of an inner page: a strip of one surface, with the page's title straight on it. */
 export function Strip({ sheet, title, children }: { sheet: Sheet; title: string; children?: ReactNode }) {
   return (
-    <div className="strip">
+    <div className="strip" data-sheet={sheet.id}>
       <Surface sheet={sheet} wideOnly priority />
       <div className="id-wrap strip-text">
         <h1>{title}</h1>

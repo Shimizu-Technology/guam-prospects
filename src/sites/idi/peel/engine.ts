@@ -128,6 +128,7 @@ export class PeelEngine {
   private from = 0;
   private frame = 0;
   private load = 0;
+  private ready: Promise<void>;
   private dead = false;
   private canvas: HTMLCanvasElement;
   private hooks: PeelHooks;
@@ -155,10 +156,27 @@ export class PeelEngine {
       if (!shader) throw new Error("no shader");
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "shader");
       gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
+    this.ready = this.built(program).then(() => this.prepare(program));
+  }
+
+  /** Asking for the result too early would freeze the page for the whole compile, so wait until it says it's done. */
+  private built(program: WebGLProgram): Promise<void> {
+    const later = this.gl.getExtension("KHR_parallel_shader_compile");
+    return new Promise((resolve) => {
+      const look = () => {
+        if (this.dead || !later || this.gl.getProgramParameter(program, later.COMPLETION_STATUS_KHR)) resolve();
+        else setTimeout(look, 24);
+      };
+      look();
+    });
+  }
+
+  private prepare(program: WebGLProgram): void {
+    const { gl } = this;
+    if (this.dead) return;
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("link");
     gl.useProgram(program);
     for (const name of ["dir", "start", "line", "radius", "pass", "art", "light", "hasLight"]) this.at[name] = gl.getUniformLocation(program, name);
@@ -187,7 +205,7 @@ export class PeelEngine {
   /** Put a new sticker down. */
   async show(artSrc: string, lightSrc: string | null): Promise<void> {
     const load = (this.load += 1);
-    const [art, light] = await Promise.all([image(artSrc), lightSrc ? image(lightSrc).catch(() => null) : null]);
+    const [art, light] = await Promise.all([image(artSrc), lightSrc ? image(lightSrc).catch(() => null) : null, this.ready]);
     if (this.dead || load !== this.load) return;
     const size = 1024;
     const flat = document.createElement("canvas");
@@ -404,6 +422,9 @@ export class PeelEngine {
   destroy(): void {
     this.dead = true;
     cancelAnimationFrame(this.frame);
-    // The context itself is left to the browser: StrictMode mounts this canvas twice.
+    // Give the memory back once the canvas has really left the page. StrictMode mounts the same canvas twice.
+    setTimeout(() => {
+      if (!this.canvas.isConnected) this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+    }, 1500);
   }
 }

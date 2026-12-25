@@ -7,6 +7,8 @@
   --sun: #ffcf1f;
   --on: var(--ink);
   --edge: max(20px, env(safe-area-inset-left));
+  /* The same left edge as .id-wrap, on very wide screens too */
+  --side: max(var(--edge), 50% - 800px + var(--edge));
   --hd: 60px;
 
   --k-bg: var(--liner);
@@ -47,7 +49,7 @@
 }
 [data-site="idi"] .id-wrap {
   width: 100%;
-  max-width: 1360px;
+  max-width: 1600px;
   margin-inline: auto;
   padding-inline: var(--edge);
 }
@@ -114,7 +116,7 @@
   justify-content: space-between;
   gap: 12px;
   height: var(--hd);
-  padding-inline: var(--edge);
+  padding-inline: var(--side);
   color: var(--on);
 }
 [data-site="idi"] .id-home {
@@ -453,6 +455,9 @@
   [data-site="idi"] .tray p span {
     display: none;
   }
+  [data-site="idi"] .tray-row {
+    margin-inline: -13px;
+  }
 }
 
 /* ---- The trucks ---- */
@@ -616,6 +621,7 @@
   font-variant-numeric: tabular-nums;
 }
 [data-site="idi"] .desks dd {
+  white-space: nowrap;
   font-weight: 700;
   text-align: right;
 }
@@ -662,8 +668,12 @@
   object-fit: cover;
   object-position: 26% 40%;
 }
+[data-site="idi"] .strip:only-child {
+  min-height: 64svh;
+}
 [data-site="idi"] .strip-text {
   position: relative;
+  z-index: 1;
   padding-block: calc(var(--hd) + 24px) 28px;
 }
 [data-site="idi"] :is(.strip, .lead) h1 {
@@ -692,6 +702,9 @@
 
 [data-site="idi"] .bands li {
   position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 200px;
   overflow: hidden;
   color: var(--on);
 }
@@ -701,6 +714,35 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* At this size the light on the vinyl is too fine to see, so phones don't fetch it */
+@media (max-width: 699px) {
+  [data-site="idi"] .band .st-light {
+    display: none;
+  }
+}
+/* Crops that keep the words on the calm part of a picture */
+[data-site="idi"] :is(.bands li, .strip)[data-sheet="air"] .surface {
+  object-position: 26% 14%;
+}
+[data-site="idi"] .strip[data-sheet="produce"] .surface {
+  left: -30%;
+  width: 130%;
+  max-width: none;
+}
+/* The darkest crust sits right behind the menu, so the light is let in from above */
+[data-site="idi"] :is(.stage-now, .strip)[data-sheet="lechef"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 150px;
+  background: linear-gradient(rgb(250 226 184 / 0.72) 45%, rgb(250 226 184 / 0));
+}
+@media (max-width: 999px) {
+  [data-site="idi"] .bands :is([data-sheet="snack"], [data-sheet="lechef"]) .surface {
+    width: 175%;
+    max-width: none;
+  }
 }
 [data-site="idi"] .band {
   position: relative;
@@ -879,7 +921,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    max-width: 1360px;
+    max-width: 1600px;
     margin-inline: auto;
     padding-inline: var(--edge);
     gap: clamp(8px, 2vw, 34px);
@@ -927,7 +969,7 @@
     grid-column: auto;
   }
   [data-site="idi"] .reach {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
   [data-site="idi"] .visit {
     grid-template-columns: 1fr 1fr;
@@ -955,8 +997,14 @@
     --hd: 92px;
     font-size: 1.125rem;
   }
-  [data-site="idi"] .trucks {
-    position: relative;
+  [data-site="idi"] .list ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 72px;
+  }
+  [data-site="idi"] .reach {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
   }
   [data-site="idi"] .trucks-words {
     display: grid;
@@ -1002,10 +1050,10 @@
     min-height: 560px;
   }
   [data-site="idi"] .stage-words {
-    inset: auto 48% calc(136px + 5svh) var(--edge);
+    inset: auto 48% calc(136px + 5svh) var(--side);
   }
   [data-site="idi"] .stage-words h1 {
-    font-size: min(6.7vw, 13.4svh);
+    font-size: min(6.7vw, 13.4svh, 108px);
     line-height: 0.93;
     text-wrap: nowrap;
   }
@@ -1018,7 +1066,7 @@
     font-size: clamp(1.125rem, 1.55vw, 1.5rem);
   }
   [data-site="idi"] .tray {
-    inset: auto auto 28px var(--edge);
+    inset: auto auto 28px var(--side);
     height: auto;
     padding: 12px 18px 8px;
     border-radius: 20px;

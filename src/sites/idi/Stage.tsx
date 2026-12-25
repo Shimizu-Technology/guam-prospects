@@ -181,7 +181,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
             <Surface sheet={last} priority />
           </div>
         )}
-        <div className="stage-now" data-turn={last ? "" : undefined} style={{ background: sheet.ground }} key={sheet.id}>
+        <div className="stage-now" data-sheet={sheet.id} data-turn={last ? "" : undefined} style={{ background: sheet.ground }} key={sheet.id}>
           <Surface sheet={sheet} priority />
         </div>
       </div>

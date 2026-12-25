@@ -5,7 +5,7 @@ import { Page, Strip } from "../parts";
 const cover = sheetById("air") as Sheet;
 const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("International Distributors, 151 Boman Street, Barrigada, Guam 96913")}`;
 
-export default function ContactPage() {
+export function ContactPage() {
   return (
     <Page title="Hours and contact" sheet={cover}>
       <Strip sheet={cover} title="Hours and contact">

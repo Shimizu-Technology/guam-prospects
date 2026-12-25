@@ -69,7 +69,7 @@ function Elsewhere({ query, sheet }: { query: string; sheet?: Sheet }) {
   );
 }
 
-export default function BreadsPage() {
+export function BreadsPage() {
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
   const typed = query.trim();
@@ -90,7 +90,7 @@ export default function BreadsPage() {
       <div className="find">
         <div className="id-wrap" role="search">
           <label htmlFor="find">Find an item</label>
-          <input id="find" type="search" value={query} onChange={(e) => type(e.target.value)} placeholder="Croissant, bagel, hot dog buns" autoComplete="off" enterKeyHint="search" />
+          <input id="find" type="search" value={query} onChange={(e) => type(e.target.value)} placeholder="Croissant, bagel, buns" autoComplete="off" enterKeyHint="search" />
           {typed && (
             <button type="button" className="find-clear" onClick={() => type("")}>
               Clear

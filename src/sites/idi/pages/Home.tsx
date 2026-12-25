@@ -53,7 +53,7 @@ export function HomePage() {
           {ISLANDS.map((name) => (
             <li key={name} data-island={name}>
               <button type="button" onClick={() => ask(askIsland(name))} aria-label={`Ask about buying from ${name}`}>
-                <Sticker id={name} />
+                <Sticker id={name} lazy />
               </button>
             </li>
           ))}
@@ -73,7 +73,7 @@ export function HomePage() {
           >
             <label htmlFor="bake-find">Find an item</label>
             <div>
-              <input id="bake-find" type="search" value={word} onChange={(e) => setWord(e.target.value)} placeholder="Croissant, bagel, hot dog buns" enterKeyHint="search" />
+              <input id="bake-find" type="search" value={word} onChange={(e) => setWord(e.target.value)} placeholder="Croissant, bagel, buns" enterKeyHint="search" />
               <button type="submit" className="press">
                 Find it
               </button>
