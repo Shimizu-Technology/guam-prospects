@@ -1,0 +1,15 @@
+{
+  "machine": { "file": "tbs-rancilio-comp.jpg", "kind": "photo", "widths": [900, 1400, 2000] },
+  "machine-phone": {
+    "file": "tbs-rancilio-comp.jpg",
+    "kind": "photo",
+    "widths": [480, 800, 1100],
+    "extract": { "left": 520, "top": 0, "width": 1100, "height": 1365 }
+  },
+  "emblem": {
+    "file": "tbs-logo-converted.png",
+    "kind": "logo",
+    "widths": [96, 192],
+    "extract": { "left": 104, "top": 88, "width": 1966, "height": 1974 }
+  }
+}

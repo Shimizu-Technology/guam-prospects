@@ -1,0 +1,18 @@
+import type { PrintedItem } from "./art/Printed";
+import type { Ask } from "./ask";
+
+export const PRINTABLE: { item: PrintedItem; label: string }[] = [
+  { item: "cups", label: "Disposable cups" },
+  { item: "jackets", label: "Java jackets" },
+  { item: "tumblers", label: "Tumblers" },
+  { item: "napkins", label: "Napkins" },
+  { item: "packaging", label: "Other packaging" },
+];
+
+export function askPrint(item: string, name: string): Ask {
+  return {
+    title: `Ask about printed ${item.toLowerCase()}`,
+    about: [["Printing", item], ...(name ? ([["Name to print", name]] as [string, string][]) : [])],
+    question: "What sizes can you print, what’s the minimum, and how long does it take?",
+  };
+}

@@ -1,0 +1,40 @@
+{
+  "held": true,
+  "routes": ["", "range", "printing", "machines", "contact"],
+  "slug": "archway",
+  "businessName": "The Beverage Source",
+  "shortName": "Beverage Source",
+  "structure": "layered-drink",
+  "theme": {
+    "espresso": "#2A150B",
+    "gold": "#DDB15F",
+    "ochre": "#8C6829",
+    "cream": "#F7F2E2",
+    "tan": "#CBBF9E",
+    "raspberry": "#A3173A",
+    "mango": "#F6BC45",
+    "tea": "#D07A24",
+    "matcha": "#A9B55C"
+  },
+  "preloadFonts": ["solway-latin-800-normal", "figtree-latin-wght-normal"],
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "The opening is an original drawing of a layered iced drink. It shows the whole range at once, which no published photo does."
+    },
+    "machine": {
+      "image": "machine",
+      "mobileImage": "machine-phone",
+      "alt": "Side of a Rancilio espresso machine with cups stacked on top and a Lavazza sign behind"
+    }
+  },
+  "signatureMoment": {
+    "heading": "Everything in the cup",
+    "still": "The whole drink with every layer lettered and working as a button.",
+    "interaction": "Tap a layer and the drink comes apart to show what the company carries in it."
+  },
+  "system": {
+    "name": "Layers of the drink",
+    "bands": ["Cups & printing", "Frappe powder", "Coffee", "Tea", "Smoothie base", "Syrups & sauces", "Machines & service"]
+  }
+}

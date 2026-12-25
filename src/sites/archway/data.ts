@@ -1,0 +1,202 @@
+import raw from "./products.json";
+
+export type LayerId = "frappe" | "coffee" | "tea" | "smoothie" | "syrup";
+export type BandId = "cups" | LayerId | "machines";
+
+export interface Product {
+  id: string;
+  name: string;
+  brand: string;
+  layer: LayerId;
+  group: string;
+  /** Empty when the business doesn't publish a size for the item. */
+  pack: string;
+}
+
+export const PRODUCTS = raw as Product[];
+
+export interface Layer {
+  id: LayerId;
+  name: string;
+  /** Lettered on the glass. */
+  short: string;
+  /** Groups in reading order. */
+  groups?: string[];
+  /** Plural noun for "See all 31 …". */
+  noun: string;
+  color: string;
+  /** Text color that reads on `color`. */
+  on: string;
+  line: string;
+  /** Four items to show first, chosen to cover the brands. */
+  first: string[];
+}
+
+export const ESPRESSO = "#2A150B";
+export const CREAM = "#F7F2E2";
+
+/** Top of the drink to the bottom. */
+export const LAYERS: Layer[] = [
+  {
+    id: "frappe",
+    name: "Frappe powder",
+    short: "Frappe powder",
+    groups: ["Blended Coffee", "Blended Tea", "Blended Creme", "Add-ins"],
+    noun: "powders and add-ins",
+    color: "#A9B55C",
+    on: ESPRESSO,
+    line: "Coffee, tea and crème bases to blend with ice, plus protein and peanut butter powder.",
+    first: ["taro", "aiya-matcha-zen-cafe-blend", "java-chip", "tiger-spice-chai"],
+  },
+  {
+    id: "coffee",
+    name: "Coffee",
+    short: "Coffee",
+    groups: ["Lavazza", "Mountanos", "Devil Mountain"],
+    noun: "coffees",
+    color: "#3A1D10",
+    on: CREAM,
+    line: "Lavazza from Italy, Kona and Jamaican Blue Mountain from Mountanos, and Devil Mountain’s Black Label.",
+    first: ["lavazza-super-crema", "lavazza-gran-espresso", "colombian-supremo", "kona-fancy"],
+  },
+  {
+    id: "tea",
+    name: "Tea",
+    short: "Tea",
+    noun: "teas",
+    color: "#D07A24",
+    on: ESPRESSO,
+    line: "Iced tea sized by the gallon, and hot tea by the cup.",
+    first: [
+      "shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20",
+      "tropical-green-iced-tea-1-gallon-box-of-50",
+      "japanese-sencha-tea-box-of-50",
+      "organic-earl-grey",
+    ],
+  },
+  {
+    id: "smoothie",
+    name: "Smoothie base",
+    short: "Smoothie",
+    groups: ["Dr. Smoothie", "Lotus Energy"],
+    noun: "smoothie bases",
+    color: "#F6BC45",
+    on: ESPRESSO,
+    line: "Dr. Smoothie 100% Crushed by the bottle, and Lotus Energy fruit concentrate by the jug.",
+    first: [
+      "100-crushed-mango",
+      "100-crushed-strawberry",
+      "100-crushed-strawberry-banana",
+      "mango-passion-lotus-fruit-fusion-concentrate",
+    ],
+  },
+  {
+    id: "syrup",
+    name: "Syrups & sauces",
+    short: "Syrup",
+    groups: ["Original Syrups", "Puremade Syrups", "Puremade Zero Sugar", "Sugar Free Syrups", "Puremade Sauces"],
+    noun: "syrups and sauces",
+    color: "#A3173A",
+    on: CREAM,
+    line: "All Torani: original, Puremade, zero sugar and sugar free, plus three sauces.",
+    first: ["puremade-vanilla-syrup", "brown-sugar-cinnamon-syrup", "passion-fruit-syrup", "puremade-dark-chocolate-sauce"],
+  },
+];
+
+export const layerById = Object.fromEntries(LAYERS.map((l) => [l.id, l])) as Record<LayerId, Layer>;
+const byId = new Map(PRODUCTS.map((p) => [p.id, p]));
+export function product(id: string): Product {
+  const found = byId.get(id);
+  if (!found) throw new Error(`No product ${id}`);
+  return found;
+}
+export const countIn = (id: LayerId) => PRODUCTS.filter((p) => p.layer === id).length;
+
+export const BUSINESS = {
+  name: "The Beverage Source",
+  phone: "(671) 647-5683",
+  tel: "tel:+16716475683",
+  email: "info@archwayinc.biz",
+  street: "147 Serenu Avenue",
+  town: "Tamuning, Guam 96913",
+  map: "https://www.google.com/maps/search/?api=1&query=147%20Serenu%20Avenue%2C%20Tamuning%2C%20Guam%2096913",
+} as const;
+
+export const MACHINE_BRANDS = ["Rancilio", "Egro", "Wilbur Curtis", "Robot Coupe", "Turbo Chef", "Turbo Air"];
+
+/** Liquid colors for the drawn syrup bottles. An illustration of the flavor, not a product claim. */
+export interface SyrupSet {
+  label: string;
+  cap: string;
+  items: [id: string, short: string, liquid: string][];
+}
+
+const ORIGINALS: SyrupSet[] = [
+  {
+    label: "Original syrups",
+    cap: "#DDB15F",
+    items: [
+      ["watermelon", "Watermelon", "#E2435A"],
+      ["strawberry-syrup", "Strawberry", "#C9203B"],
+      ["raspberry-syrup", "Raspberry", "#9E1239"],
+      ["blueberry-syrup", "Blueberry", "#4B3A78"],
+      ["mojito-mint-syrup", "Mojito Mint", "#6FA868"],
+      ["pineapple-syrup", "Pineapple", "#F0C93F"],
+      ["creme-de-banana-syrup", "Crème de Banana", "#F3D877"],
+      ["mango-syrup", "Mango", "#F2A02C"],
+      ["passion-fruit-syrup", "Passion Fruit", "#EB8424"],
+      ["peach-syrup", "Peach", "#EF9A6B"],
+      ["coconut-syrup", "Coconut", "#DCE0D2"],
+      ["macadamia-nut-syrup", "Macadamia Nut", "#D9A45A"],
+      ["hazelnut-syrup", "Hazelnut", "#B06A2A"],
+      ["caramel-syrup", "Caramel", "#A7530F"],
+      ["brown-sugar-cinnamon-syrup", "Brown Sugar Cinnamon", "#7A3714"],
+    ],
+  },
+];
+
+const THE_REST: SyrupSet[] = [
+  {
+    label: "Puremade syrups",
+    cap: "#A3173A",
+    items: [
+      ["puremade-vanilla-syrup", "Vanilla", "#E6DFB4"],
+      ["puremade-hazelnut-syrup", "Hazelnut", "#B9732F"],
+      ["puremade-mango-syrup", "Mango", "#F0A52F"],
+      ["puremade-white-peach-syrup", "White Peach", "#F2C6A0"],
+      ["puremade-strawberry-syrup", "Strawberry", "#D33A48"],
+      ["puremade-raspberry-syrup", "Raspberry", "#A81A43"],
+    ],
+  },
+  {
+    label: "Puremade zero sugar",
+    cap: "#F7F2E2",
+    items: [
+      ["puremade-zero-sugar-vanilla-syrup", "Vanilla", "#E9E3BF"],
+      ["puremade-zero-sugar-caramel-syrup", "Caramel", "#B8651C"],
+      ["puremade-zero-sugar-hazelnut-syrup", "Hazelnut", "#A8642A"],
+    ],
+  },
+  {
+    label: "Sugar free",
+    cap: "#A9B55C",
+    items: [
+      ["sugar-free-vanilla-syrup", "Vanilla", "#E4DDB2"],
+      ["sugar-free-caramel-syrup", "Caramel", "#AF5C17"],
+      ["sugar-free-hazelnut-syrup", "Hazelnut", "#A05D25"],
+      ["sugar-free-raspberry-syrup", "Raspberry", "#B02048"],
+    ],
+  },
+  {
+    label: "Puremade sauces",
+    cap: "#D07A24",
+    items: [
+      ["puremade-caramel-sauce", "Caramel", "#A2520F"],
+      ["puremade-dark-chocolate-sauce", "Dark Chocolate", "#36180B"],
+      ["puremade-white-chocolate-sauce", "White Chocolate", "#EFE4C4"],
+    ],
+  },
+];
+
+/** One shelf of originals, one of everything else. */
+export const SHELVES = [ORIGINALS, THE_REST];

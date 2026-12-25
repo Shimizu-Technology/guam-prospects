@@ -1,0 +1,89 @@
+import { useAsk } from "../ask";
+import { BUSINESS } from "../data";
+
+const HOURS = ["8", "9", "10", "11", "12", "1", "2", "3", "4"];
+
+export function ContactPage() {
+  const ask = useAsk();
+  return (
+    <>
+      <section className="tbs-contact">
+        <div className="tbs-wrap tbs-contact-grid">
+          <div>
+            <h1>Call, write or come by.</h1>
+            <a className="tbs-contact-phone" href={BUSINESS.tel}>
+              {BUSINESS.phone}
+            </a>
+            <a className="tbs-contact-mail" href={`mailto:${BUSINESS.email}`}>
+              {BUSINESS.email}
+            </a>
+            <button
+              type="button"
+              className="tbs-button"
+              onClick={() => ask({ title: "Ask a question", about: [["About", "General question"]], question: "" })}
+            >
+              Write a question
+            </button>
+          </div>
+          <div className="tbs-visit">
+            <address>
+              {BUSINESS.street}
+              <br />
+              {BUSINESS.town}
+            </address>
+            <a className="tbs-go" href={BUSINESS.map} target="_blank" rel="noopener noreferrer">
+              Open in Maps
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="tbs-hours" aria-labelledby="hours-title">
+        <div className="tbs-wrap">
+          <h2 id="hours-title">Open 8 to 4 on weekdays. Lunch is 12 to 1.</h2>
+          <div className="tbs-day" role="img" aria-label="Open 8 to 12, closed 12 to 1, open 1 to 4">
+            <div className="tbs-day-bar">
+              <span style={{ flexGrow: 4 }}>Open</span>
+              <span style={{ flexGrow: 1 }} data-lunch="">Lunch</span>
+              <span style={{ flexGrow: 3 }}>Open</span>
+            </div>
+            <div className="tbs-day-ticks">
+              {HOURS.map((h) => (
+                <span key={h}>{h}</span>
+              ))}
+            </div>
+          </div>
+          <p>Monday to Friday. Closed Saturday and Sunday.</p>
+        </div>
+      </section>
+
+      <section className="tbs-about" aria-labelledby="about-title">
+        <div className="tbs-wrap tbs-about-grid">
+          <h2 id="about-title">Part of Archway, Inc., on Guam.</h2>
+          <dl>
+            <div>
+              <dt>The Beverage Source</dt>
+              <dd>Specialty drinks and equipment, wholesale, since 1996.</dd>
+            </div>
+            <div>
+              <dt>Infusion Coffee &amp; Tea</dt>
+              <dd>Local cafés, serving Guam since 2009.</dd>
+            </div>
+            <div>
+              <dt>I Love Guam</dt>
+              <dd>Souvenirs and gifts.</dd>
+            </div>
+          </dl>
+          <ul>
+            <li>
+              <strong>2018</strong> Small Business Excellence Award, Guam Chamber of Commerce
+            </li>
+            <li>
+              <strong>2019</strong> Archway’s two owners named Small Business Persons of the Year, SBA Guam
+            </li>
+          </ul>
+        </div>
+      </section>
+    </>
+  );
+}
