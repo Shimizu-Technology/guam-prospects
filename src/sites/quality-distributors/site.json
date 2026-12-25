@@ -1,0 +1,37 @@
+{
+  "held": true,
+  "slug": "quality-distributors",
+  "businessName": "Quality Distributors",
+  "shortName": "Quality Distributors",
+  "routes": ["", "holds", "story", "contact"],
+  "structure": "full-bleed-cutaway-hull",
+  "preloadFonts": [
+    "source-serif-4-latin-wght-normal",
+    "instrument-sans-latin-wght-normal"
+  ],
+  "theme": {
+    "paper": "#FAF9F5",
+    "hullWhite": "#FFFFFF",
+    "ice": "#EEF3F7",
+    "ink": "#0B2545",
+    "navy": "#0D4C8C",
+    "red": "#BD1E32",
+    "slate": "#3D526B",
+    "themeColor": "#0B2545"
+  },
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "No usable corporate photography or logo published; original naval cutaway supply-ship drawing leads the page."
+    }
+  },
+  "signatureMoment": {
+    "type": "cutaway-supply-ship",
+    "heading": "Four holds for Guam’s kitchens.",
+    "holds": ["Frozen", "Chilled", "Dry", "Paper & supplies"]
+  },
+  "system": {
+    "name": "Four ship holds",
+    "holds": ["Frozen", "Chilled", "Dry", "Paper & supplies"]
+  }
+}
