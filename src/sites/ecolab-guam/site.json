@@ -15,8 +15,8 @@
     "ink": "#0B2545",
     "blue": "#0062C4",
     "bench": "#E8EEF1",
-    "chlorine": "#77689F",
-    "quat": "#6FA064"
+    "chlorine": "#685990",
+    "quat": "#7CA875"
   },
   "imagery": {
     "hero": {
@@ -26,7 +26,7 @@
   },
   "signatureMoment": {
     "heading": "What did your strip read?",
-    "interaction": "Slide the paper strip across the color chart until its pad matches. The strip prints what that reading means against the published range. Two tests, two color scales."
+    "interaction": "Tap the number your own test kit gave you, or slide the paper strip to it. The strip prints what that number means on the product label and what to do next. Two tests, two color scales."
   },
   "system": {
     "name": "The strip",
