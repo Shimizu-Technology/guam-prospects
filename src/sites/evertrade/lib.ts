@@ -16,8 +16,23 @@ export interface Item {
   tags?: string[];
 }
 
-export const ITEMS = data.items as unknown as Item[];
 export const GROUPS = data.groups;
+
+/** Same thing in different sizes sits together, smallest first. Trash bags go by gallons alone. */
+export const ITEMS = (() => {
+  const all = data.items as unknown as Item[];
+  const place = new Map<string, number>();
+  all.forEach((one, i) => {
+    const family = one.group + one.title;
+    if (!place.has(family)) place.set(family, i);
+  });
+  const amount = (one: Item) => {
+    const n = normalize(one.size ?? "").match(/^(\d+)?(?: ?(\d)\/(\d))?/);
+    return Number(n?.[1] ?? 0) + (n?.[2] ? Number(n[2]) / Number(n[3]) : 0);
+  };
+  const rank = (one: Item) => (one.group === "bags" ? 0 : (place.get(one.group + one.title) ?? 0));
+  return [...all].sort((a, b) => rank(a) - rank(b) || amount(a) - amount(b));
+})();
 const BY_ID = new Map(ITEMS.map((item) => [item.id, item]));
 
 export function item(id: number): Item {
@@ -60,8 +75,8 @@ export function normalize(text: string): string {
     .replace(/[″"'’,()]/g, "")
     .replace(/styrofoam/g, "styrofoam foam")
     .replace(/(\d)\s*[×x]\s*(?=\d)/g, "$1x")
-    .replace(/(\d)\s+(oz|mm|gal|mic|mil|ft)\b/g, "$1$2")
     .replace(/gallons?/g, "gal")
+    .replace(/(\d)\s+(oz|mm|gal|mic|mil|ft)\b/g, "$1$2")
     .replace(/\s+/g, " ")
     .trim();
 }

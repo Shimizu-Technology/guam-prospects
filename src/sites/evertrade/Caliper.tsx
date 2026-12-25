@@ -151,6 +151,21 @@ export function CupStack({ rim, chosen, onChoose }: { rim: Rim; chosen: number |
   );
 }
 
+/** The same cups small, without marks, for the chart. */
+export function CupFamily({ rim }: { rim: Rim }) {
+  const shapes = rim.cups.map((cup) => cupShape(rim.kind, rim.mm, cup.oz)).sort((a, b) => b.height - a.height);
+  const tall = shapes[0]?.height ?? 0;
+  return (
+    <svg className="family" data-kind={rim.kind} viewBox={`-1 -0.5 ${rim.mm + 2} ${tall + 1.5}`} style={{ width: `calc(var(--dial) * ${(rim.mm + 2) / 109})` }} aria-hidden="true">
+      {shapes.map((s) => (
+        <g key={s.height}>
+          <CupSide kind={rim.kind} mm={rim.mm} height={s.height} base={s.base} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 const TICKS = Array.from({ length: 701 }, (_, i) => `M${i} 0V${i % 10 === 0 ? 5.4 : i % 5 === 0 ? 3.8 : 2.4}`).join("");
 const INCHES = Array.from({ length: 221 }, (_, i) => `M${(i * 25.4) / 8} 14V${i % 8 === 0 ? 10.2 : i % 4 === 0 ? 11.4 : 12.4}`).join("");
 const TENS = Array.from({ length: 70 }, (_, i) => (i + 1) * 10);

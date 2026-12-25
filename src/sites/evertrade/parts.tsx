@@ -60,19 +60,32 @@ export function Footer() {
       <div className="foot-rule" aria-hidden="true" />
       <div className="wide foot-row">
         <p className="foot-name">Evertrade Hotel &amp; Restaurant Supplies</p>
-        <p>
+        <p className="foot-where">
           {CONTACT.street}
           <br />
           {CONTACT.city}
         </p>
         <p>
           <a href={CONTACT.tel}>{CONTACT.phone}</a>
-          <br />
+          <br />{" "}
           <a href={CONTACT.mail}>{CONTACT.email}</a>
         </p>
         <ShimizuCredit slug="evertrade" className="foot-credit" />
       </div>
     </footer>
+  );
+}
+
+/** Codes hold together at the line end instead of breaking at their hyphens. */
+export function Keep({ children }: { children: string }) {
+  return children.split(/(\S*[A-Z]-\S+)/).map((bit, i) =>
+    i % 2 ? (
+      <span key={i} className="keep">
+        {bit}
+      </span>
+    ) : (
+      bit
+    ),
   );
 }
 
@@ -104,7 +117,9 @@ export function Row({
     <>
       {art ?? <span className="row-size">{size}</span>}
       <span className="row-text">
-        <span className="row-name">{name}</span>
+        <span className="row-name">
+          <Keep>{name}</Keep>
+        </span>
         {lines && <span className="row-lines">{lines}</span>}
         {note && <span className="row-note">{note}</span>}
       </span>

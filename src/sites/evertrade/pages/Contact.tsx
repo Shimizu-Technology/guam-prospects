@@ -8,7 +8,7 @@ export function Contact() {
     <>
       <section className="reach">
         <div className="wide">
-          <h1>Call with the size, get the code</h1>
+          <h1>Call with the size you need</h1>
           <a className="reach-phone" href={CONTACT.tel}>
             {CONTACT.phone}
           </a>
@@ -24,7 +24,7 @@ export function Contact() {
               <dd>{CONTACT.fax}</dd>
             </div>
             <div>
-              <dt>Find them</dt>
+              <dt>Address</dt>
               <dd>
                 {CONTACT.street}, {CONTACT.city}
                 <a className="reach-map" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${CONTACT.street}, ${CONTACT.city}`)}`} target="_blank" rel="noopener noreferrer">

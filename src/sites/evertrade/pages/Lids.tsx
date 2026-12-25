@@ -1,10 +1,12 @@
-import { LidTop } from "../Caliper";
+import { CupFamily, LidTop } from "../Caliper";
 import { BY_NAME, listedFor, NO_LID, RIMS } from "../fit";
 import { BASE, codeOf, codeText, CONTACT, item, subjectOf, useAsk, type Subject } from "../lib";
 import { pairSubject } from "../pairs";
+import { Keep } from "../parts";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 
-function Entry({ size, name, code, pack, note, subject }: { size?: string; name: string; code: string; pack?: string; note?: string; subject: Subject }) {
+function Entry({ size, name, code, pack, note, subject }: { size?: string; name: string; code: string; pack?: string; note?: ReactNode; subject: Subject }) {
   const ask = useAsk();
   return (
     <li>
@@ -12,9 +14,11 @@ function Entry({ size, name, code, pack, note, subject }: { size?: string; name:
         <span className="entry-name">
           {size && <b>{size}</b>} {name}
         </span>
-        <span className="entry-code">{code}</span>
+        <span className="entry-code">
+          <Keep>{code}</Keep>
+        </span>
         <span className="entry-pack">
-          {pack}
+          <span className="pack">{pack}</span>
           {note && <em>{note}</em>}
         </span>
         <span className="entry-ask">Ask</span>
@@ -40,15 +44,26 @@ export function Lids() {
         </div>
       </div>
 
-      <div className="wide chart-rims">
-        {RIMS.map((r) => (
-          <section key={r.mm} className="chart-rim" aria-labelledby={`rim-${r.mm}`}>
-            <div className="chart-dial">
-              <svg viewBox={`-2 -2 ${r.mm + 4} ${r.mm + 4}`} style={{ width: `calc(var(--dial) * ${(r.mm + 4) / 111})` }} aria-hidden="true">
+      <nav className="lineup" aria-label="Rim sizes on this chart">
+        <div className="wide">
+          {RIMS.map((r) => (
+            <a key={r.mm} href={`#rim-${r.mm}`} style={{ flexGrow: r.mm }}>
+              <svg viewBox={`0 0 ${r.mm} ${r.mm}`} aria-hidden="true">
                 <g transform={`translate(${r.mm / 2} ${r.mm / 2}) scale(${r.mm / 100})`}>
                   <LidTop kind={r.lids[0]!.kind} />
                 </g>
               </svg>
+              <span>{r.mm}</span>
+            </a>
+          ))}
+        </div>
+      </nav>
+
+      <div className="wide chart-rims">
+        {RIMS.map((r) => (
+          <section key={r.mm} className="chart-rim" aria-labelledby={`rim-${r.mm}`}>
+            <div className="chart-dial">
+              <CupFamily rim={r} />
               <h2 id={`rim-${r.mm}`}>
                 {r.mm} <small>mm</small>
               </h2>
@@ -66,7 +81,7 @@ export function Lids() {
               <h3>{r.lids.length === 1 ? "Lid" : "Lids"}</h3>
               <ul>
                 {r.lids.map((l) => (
-                  <Entry key={l.name} name={l.name} code={codeOf(l.id)} pack={item(l.id).pack} note={l.note ?? `For ${listedFor(l)}`} subject={pairSubject(l.ids, `${r.mm} mm`)} />
+                  <Entry key={l.name} name={l.name} code={codeOf(l.id)} pack={item(l.id).pack} note={l.note ?? <span className="keep">For {listedFor(l)}</span>} subject={pairSubject(l.ids, `${r.mm} mm`)} />
                 ))}
               </ul>
             </div>
@@ -77,21 +92,28 @@ export function Lids() {
       <section className="chart-close">
         <div className="wide">
           <h2>90 and 92 are not the same lid</h2>
-          <svg className="near" viewBox="-4 -4 122 58" role="img" aria-label="A 90 millimeter rim and a 92 millimeter rim drawn from the same corner, two millimeters apart">
+          <svg className="near" viewBox="0 0 118 58" role="img" aria-label="A 90 millimeter lid laid over a 92 millimeter lid. Two millimeters show at the edge.">
             <clipPath id="near-cut">
-              <rect x="-4" y="-4" width="122" height="52" />
+              <rect width="118" height="50" />
             </clipPath>
             <g clipPath="url(#near-cut)">
-              <circle cx="46" cy="46" r="46" className="near-b" />
-              <circle cx="45" cy="47" r="45" className="near-a" />
+              <circle cx="46.5" cy="50" r="46" className="near-b" />
+              <circle cx="45.5" cy="50" r="45" className="near-a" />
+              <circle cx="45.5" cy="50" r="40" className="near-line" />
             </g>
-            <path className="near-dim" d="M90 20V52M92 20V52M80 52H90M92 52H102" />
-            <text x="104" y="53.4">
+            <text x="45.5" y="39" textAnchor="middle" className="near-big">
+              90
+            </text>
+            <path className="near-dim" d="M90.5 51V56.5M92.5 51V56.5M84.5 54.6H90.5M92.5 54.6H98.5M88.9 28L98 24" />
+            <text x="99" y="25">
+              92
+            </text>
+            <text x="99.8" y="56.2">
               2 mm
             </text>
           </svg>
           <p>
-            <b>90 mm</b> is the paper hot cup, 12 to 24 oz. <b>92 mm</b> is the clear cold cup, 9 and 12 oz. In a stack they look alike, so read the code on the sleeve.
+            <b>90 mm</b> is the paper hot cup, 12 to 24 oz. <b>92 mm</b> is the clear cold cup, 9 and 12 oz. Two millimeters is hard to see in a stack, so go by the code.
           </p>
         </div>
       </section>

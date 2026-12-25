@@ -17,10 +17,10 @@ const TALL = 226;
 
 /** All 36 Libbey glasses, smallest to largest, standing on the ruler. */
 export function GlassBench() {
-  const [chosen, setChosen] = useState(DRAWN.list.findIndex((g) => g.id === 294));
+  const [chosen, setChosen] = useState(DRAWN.list.findIndex((g) => g.id === 307));
   const ask = useAsk();
   const list = useRef<HTMLDivElement>(null);
-  const glass = item(DRAWN.list[chosen]?.id ?? 294);
+  const glass = item(DRAWN.list[chosen]?.id ?? 307);
 
   function center(index: number, behavior: ScrollBehavior) {
     const button = list.current?.querySelectorAll("button")[index];
@@ -28,7 +28,7 @@ export function GlassBench() {
   }
   useLayoutEffect(() => {
     // A phone starts with the chosen glass in the middle.
-    center(DRAWN.list.findIndex((g) => g.id === 294), "auto");
+    center(DRAWN.list.findIndex((g) => g.id === 307), "auto");
   }, []);
 
   function step(by: number) {

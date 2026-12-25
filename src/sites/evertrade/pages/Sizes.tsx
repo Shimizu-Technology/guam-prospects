@@ -161,7 +161,7 @@ function Pans() {
                           {found}
                         </button>
                       ) : (
-                        <span aria-label="Not listed">–</span>
+                        <span role="img" aria-label="Not listed">–</span>
                       )}
                     </td>
                   );

@@ -14,21 +14,23 @@ const caseOf = (id: number) => (item(id).pack ?? "").replace(/ \(.*/, "");
 
 function Bench() {
   const [params, setParams] = useSearchParams();
-  const rim = rimOf(Number(params.get("rim")));
+  const [mm, setMm] = useState(() => Number(params.get("rim")));
+  const rim = rimOf(mm);
   const [cupAt, setCupAt] = useState<number | null>(null);
   const [lidAt, setLidAt] = useState(0);
   const [live, setLive] = useState<number | null>(null);
   const cup = cupAt === null ? null : (rim.cups[cupAt] ?? null);
   const lid = (rim.lids[lidAt] ?? rim.lids[0])!;
 
-  function pick(mm: number) {
-    if (mm === rim.mm) return;
+  function pick(next: number) {
+    if (next === rim.mm) return;
+    setMm(next);
     setCupAt(null);
     setLidAt(0);
-    setParams({ rim: String(mm) }, { replace: true, preventScrollReset: true });
+    setParams({ rim: String(next) }, { replace: true, preventScrollReset: true });
   }
-  function slide(mm: number) {
-    const at = Math.min(109, Math.max(77, mm));
+  function slide(to: number) {
+    const at = Math.min(109, Math.max(77, to));
     setLive(at);
     pick(RIMS.reduce((a, b) => (Math.abs(b.mm - at) < Math.abs(a.mm - at) ? b : a)).mm);
   }
@@ -65,7 +67,7 @@ function Bench() {
                     <Row
                       key={c.size}
                       size={c.size}
-                      name={c.ids.map(codeOf).join(", ")}
+                      name={c.ids.map((id) => (c.ids.length > 1 ? `${codeOf(id)} ${item(id).title.split(", ")[1]}` : codeOf(id))).join(", ")}
                       lines={caseOf(c.id)}
                       subject={pairSubject(c.ids, `${rim.mm} mm`)}
                       chosen={cupAt === i}

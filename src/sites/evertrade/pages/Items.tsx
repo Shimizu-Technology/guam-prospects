@@ -1,17 +1,24 @@
-import { useMemo } from "react";
-import { useSearchParams } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigationType, useSearchParams } from "react-router";
 import { CONTACT, GROUPS, ITEMS, search, useAsk } from "../lib";
 import { ItemRow } from "../parts";
 
 export function Items() {
   const [params, setParams] = useSearchParams();
   const ask = useAsk();
-  const query = params.get("q") ?? "";
+  const asked = params.get("q") ?? "";
+  // The field keeps its own text so typing never waits on the address bar. Back and forward set it.
+  const [query, setQuery] = useState(asked);
+  const moved = useNavigationType() === "POP";
+  useEffect(() => {
+    if (moved) setQuery(asked);
+  }, [moved, asked]);
   const group = GROUPS.some((g) => g.id === params.get("in")) ? params.get("in")! : "";
   const found = useMemo(() => search(query, group), [query, group]);
   const open = !query.trim() && !group;
 
   function set(next: { q?: string; in?: string }, replace = false) {
+    if (next.q !== undefined) setQuery(next.q);
     const merged = { q: query, in: group, ...next };
     const clean = Object.fromEntries(Object.entries(merged).filter(([, v]) => v));
     setParams(clean, { replace, preventScrollReset: true });

@@ -48,14 +48,6 @@
     margin-inline: auto;
     padding-inline: max(var(--pad), env(safe-area-inset-left)) max(var(--pad), env(safe-area-inset-right));
   }
-  & :is(h1, h2, h3, p, ul, dl, dd, fieldset, legend) {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  & ul {
-    list-style: none;
-  }
   & :is(h1, h2) {
     font-weight: 800;
     letter-spacing: -0.028em;
@@ -68,6 +60,13 @@
   & h2 {
     font-size: clamp(2.1rem, 1.55rem + 2.5vw, 4rem);
   }
+  & a.kit-button {
+    color: var(--k-on-accent);
+    text-decoration: none;
+  }
+  & .kit-rows > div {
+    grid-template-columns: 5rem 1fr;
+  }
   & h3 {
     font-size: 1.1875rem;
     font-weight: 700;
@@ -75,6 +74,7 @@
   }
   & a {
     color: inherit;
+    text-decoration-line: underline;
     text-underline-offset: 0.18em;
     text-decoration-thickness: 1.5px;
   }
@@ -166,6 +166,7 @@
       min-height: 46px;
       padding: 0 8px;
       font-weight: 600;
+      white-space: nowrap;
       text-decoration: none;
       box-shadow: inset 0 0 0 var(--amber);
     }
@@ -323,6 +324,9 @@
   & .row-note {
     font-size: 0.9688rem;
     line-height: 1.35;
+  }
+  & .keep {
+    white-space: nowrap;
   }
   & .codes {
     display: flex;
@@ -679,6 +683,12 @@
       background: var(--brick);
       color: var(--white);
       z-index: 1;
+    }
+  }
+  @media (max-width: 699px) {
+    & .hours-marks span:has(+ [data-noon]),
+    & .hours-marks [data-noon] + span {
+      color: transparent;
     }
   }
   & .hours dl > div {
@@ -1045,6 +1055,7 @@
       & a {
         display: inline-flex;
         align-items: center;
+        min-width: 44px;
         min-height: 44px;
         font-weight: 600;
       }
@@ -1182,7 +1193,7 @@
       & > span {
         display: block;
         padding-top: 14px;
-        opacity: 0.6;
+        opacity: 0.8;
       }
     }
     & svg {
@@ -1392,7 +1403,7 @@
 
   /* ---------- Chart ---------- */
   & .chart {
-    --dial: 132px;
+    --dial: 104px;
   }
   & .chart-head {
     display: grid;
@@ -1404,7 +1415,56 @@
       margin-bottom: 16px;
     }
   }
+  & .lineup {
+    background: linear-gradient(var(--amber), var(--amber)) 0 100% / 100% 48px no-repeat;
+    & .wide {
+      display: flex;
+      align-items: flex-end;
+      gap: clamp(5px, 1.6vw, 28px);
+    }
+    & a {
+      flex: 1 1 0;
+      min-width: 0;
+      text-decoration: none;
+    }
+    & svg {
+      display: block;
+      width: 100%;
+    }
+    & span {
+      display: grid;
+      place-items: center;
+      height: 48px;
+      font-size: clamp(1.1875rem, 1rem + 0.8vw, 1.75rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  & .family {
+    & .cup-body {
+      fill: rgb(201 211 219 / 0.42);
+      stroke: var(--ink);
+      stroke-width: 0.8;
+      stroke-linejoin: round;
+    }
+    & :is(.cup-line, .cup-seam) {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 0.4;
+      opacity: 0.6;
+    }
+    & .cup-rim {
+      fill: var(--ink);
+    }
+    &:is([data-kind="paper"], [data-kind="tub"]) .cup-body {
+      fill: var(--white);
+    }
+  }
+  & .chart-rims {
+    padding-top: 34px;
+  }
   & .chart-rim {
+    scroll-margin-top: 12px;
     display: grid;
     gap: 16px;
     padding-block: 24px 30px;
@@ -1496,25 +1556,32 @@
   & .near {
     display: block;
     width: 100%;
-    & circle {
-      fill: none;
-      stroke-width: 0.5;
-    }
     & .near-a {
-      stroke: var(--ink);
+      fill: var(--ink);
     }
     & .near-b {
-      stroke: var(--brick);
+      fill: var(--brick);
+    }
+    & .near-line {
+      fill: none;
+      stroke: rgb(255 255 255 / 0.4);
+      stroke-width: 0.5;
     }
     & .near-dim {
       fill: none;
       stroke: var(--ink);
-      stroke-width: 0.35;
+      stroke-width: 0.5;
     }
     & text {
-      font-size: 4.6px;
-      font-weight: 700;
+      font-size: 5.6px;
+      font-weight: 750;
       fill: var(--ink);
+    }
+    & .near-big {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      fill: var(--white);
     }
   }
   & .chart-named {
@@ -1562,8 +1629,8 @@
   }
   & .reach-phone {
     display: inline-block;
-    margin: 22px 0 18px;
-    font-size: clamp(3.1rem, 15.6vw, 12rem);
+    margin: 22px 0 34px;
+    font-size: clamp(2.4rem, 13.7vw, 12.4rem);
     font-weight: 800;
     letter-spacing: -0.045em;
     line-height: 0.95;
@@ -1589,9 +1656,16 @@
       overflow-wrap: anywhere;
     }
   }
-  & .reach-map {
-    display: block;
-    margin-top: 4px;
+  & .reach-rows a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -9px;
+  }
+  & .reach-rows .reach-map {
+    display: flex;
+    width: fit-content;
+    margin-top: 0;
     font-weight: 700;
   }
   & .nothere {
@@ -1632,6 +1706,19 @@
     & .corner-links a:hover b {
       text-decoration: underline;
       text-decoration-thickness: 3px;
+    }
+  }
+
+  @media (max-width: 359px) {
+    & .top nav a {
+      padding: 0 5px;
+      font-size: 16px;
+    }
+    & .logo {
+      width: 138px;
+    }
+    & .top-call {
+      padding: 0 10px;
     }
   }
 
@@ -1959,7 +2046,7 @@
       font-size: 2.25rem;
     }
     & .chart {
-      --dial: 190px;
+      --dial: 170px;
     }
     & .chart-head {
       grid-template-columns: 7fr 5fr;
@@ -1988,7 +2075,11 @@
       padding-block: 80px;
       & .wide {
         grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr auto;
         gap: 24px 72px;
+      }
+      & h2 {
+        align-self: end;
       }
       & .near {
         grid-column: 2;
@@ -2011,9 +2102,16 @@
       padding-block: 72px 80px;
     }
     & .reach-rows {
-      max-width: 900px;
+      display: grid;
+      grid-template-columns: 1fr 0.7fr 1.4fr;
+      gap: 48px;
       & > div {
-        grid-template-columns: 170px 1fr;
+        display: block;
+        border: 0;
+      }
+      & dd {
+        margin-top: 4px;
+        font-size: 1.25rem;
       }
     }
   }
@@ -2025,12 +2123,24 @@
   }
 
   @media print {
-    font-size: 9.5pt;
-    & :is(.kit-notice, .top, .foot-rule, .chart-close, .chart-head p, .chart-head .button, .entry-ask, .chart-end) {
+    font-size: 9pt;
+    & .kit-notice {
+      background: none;
+      color: var(--ink);
+      text-align: left;
+      padding-inline: var(--pad);
+    }
+    & h3 {
+      font-size: 9pt;
+    }
+    & a {
+      text-decoration: none;
+    }
+    & :is(.top, .lineup, .foot-rule, .chart-close, .chart-named, .chart-head p, .chart-head .button, .entry-ask, .pack) {
       display: none;
     }
     & .chart {
-      --dial: 60px;
+      --dial: 52px;
     }
     & .chart-head {
       padding-block: 0 8px;
@@ -2048,65 +2158,60 @@
     }
     & .foot-row {
       display: flex;
-      justify-content: space-between;
-      padding-block: 8px 0;
+      flex-wrap: wrap;
+      gap: 0 20px;
+      padding-block: 6px 0;
+      & :is(br, .foot-where) {
+        display: none;
+      }
+      & a {
+        padding: 0;
+      }
     }
-    & .chart-rim,
-    & .chart-set {
+    & .chart-rim {
       display: grid;
-      grid-template-columns: 110px 1fr 1fr;
+      grid-template-columns: 124px 1fr 1fr;
       gap: 4px 20px;
       padding-block: 6px;
       border-top-width: 1.5pt;
       break-inside: avoid;
     }
-    & .chart-set {
-      grid-template-columns: 110px 1fr;
+    & .chart-rims {
+      padding-top: 0;
     }
     & .chart-dial {
       grid-column: auto;
-      grid-template-columns: 1fr;
+      grid-template-columns: var(--dial) auto;
+      column-gap: 10px;
+      align-content: start;
       & svg {
-        margin-bottom: 6px;
+        margin: 0;
       }
       & h2 {
-        font-size: 20pt;
+        font-size: 16pt;
       }
       & p {
         margin-top: 4px;
+        line-height: 1.2;
       }
-    }
-    & .chart-named {
-      padding-block: 10px 0;
-      & h2 {
-        font-size: 15pt;
-      }
-    }
-    & .chart-pair,
-    & .chart-none {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0 20px;
-      break-inside: avoid;
-    }
-    & .chart-pair + .chart-pair {
-      margin-top: 0;
     }
     & .entry {
-      padding: 2px 0;
-      & .entry-name {
-        grid-column: 1;
-      }
-      & .entry-code {
-        grid-column: 2;
+      padding: 3px 0;
+      grid-template-columns: auto 1fr auto;
+      & :is(.entry-name, .entry-pack, .entry-code) {
+        grid-column: auto;
+        grid-row: 1;
       }
       & .entry-pack {
+        grid-column: 2;
         font-size: 8.5pt;
+        & .keep {
+          white-space: nowrap;
+        }
       }
-    }
-    & .lid-body {
-      print-color-adjust: exact;
-      -webkit-print-color-adjust: exact;
+      & .entry-code {
+        grid-column: 3;
+      }
     }
   }
 }
