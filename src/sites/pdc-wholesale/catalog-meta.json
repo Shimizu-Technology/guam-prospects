@@ -1,0 +1,31 @@
+{
+  "importedAt": "2026-12-25",
+  "total": 653,
+  "byCategory": {
+    "fruit": 24,
+    "bananas": 1,
+    "air-flown": 16,
+    "vegetables": 107,
+    "flowers": 4,
+    "beef": 36,
+    "pork": 30,
+    "poultry": 25,
+    "seafood": 19,
+    "philippine": 10,
+    "dairy": 21,
+    "frozen-veg": 23,
+    "frozen-meals": 3,
+    "rice": 4,
+    "sauces": 18,
+    "bread": 6,
+    "cookies": 25,
+    "chips": 25,
+    "chocolate": 34,
+    "candy": 63,
+    "gum": 37,
+    "ice-cream": 54,
+    "drinks": 47,
+    "juice": 21
+  },
+  "brandCount": 84
+}

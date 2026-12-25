@@ -1,0 +1,15 @@
+{
+  "doors": { "file": "banana-ripening-chambers.jpg", "kind": "photo", "widths": [640, 960, 1365], "quality": 46 },
+  "floor": { "file": "banana-ripening-chambers.jpg", "kind": "photo", "widths": [1000], "quality": 30, "extract": { "left": 0, "top": 1500, "width": 1365, "height": 540 } },
+  "bananas": { "file": "forklift-dole-bananas.jpg", "kind": "photo", "widths": [640, 1316], "extract": { "left": 0, "top": 0, "width": 1316, "height": 680 } },
+  "cold": { "file": "cold-storage-eggs.jpg", "kind": "photo", "widths": [900, 1400, 2048] },
+  "potatoes": { "file": "cold-storage-produce.jpg", "kind": "photo", "widths": [640, 1000, 1365] },
+  "meat": { "file": "meat-bandsaw-processing.jpg", "kind": "photo", "widths": [800, 1317], "extract": { "left": 1, "top": 5, "width": 1317, "height": 647 } },
+  "lettuce": { "file": "chopped-lettuce-pdc-bags.jpg", "kind": "photo", "widths": [640, 1000, 1365] },
+  "dry": { "file": "warehouse-racking-vertical.jpg", "kind": "photo", "widths": [640, 960, 1365] },
+  "fleet": { "file": "fleet-trucks-lineup.png", "kind": "photo", "widths": [640, 960, 1356] },
+  "truck": { "file": "truck-branded-side.jpg", "kind": "photo", "widths": [900, 1400, 2048] },
+  "sign": { "file": "hq-exterior-sign.jpg", "kind": "photo", "widths": [900, 1400, 1920] },
+  "clipboard": { "file": "inventory-violet-crumble.jpg", "kind": "photo", "widths": [600, 740], "extract": { "left": 1130, "top": 420, "width": 740, "height": 900 } },
+  "logo": { "file": "logo-pdc-white.png", "kind": "logo", "widths": [160, 320] }
+}

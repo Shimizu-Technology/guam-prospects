@@ -1,0 +1,76 @@
+import "@fontsource-variable/overpass";
+import "@fontsource-variable/overpass-mono";
+import { useCallback, useState, type CSSProperties } from "react";
+import { Link, Route, Routes, useLocation } from "react-router";
+import { AskSheet } from "../../kit/AskSheet";
+import { ConceptShell } from "../../kit/ConceptShell";
+import { getPrivateImage } from "../../lib/privateAssets";
+import { ContactPage } from "./Contact";
+import { CutPage } from "./Cut";
+import { BASE, NAME, OFFICE, SLUG } from "./data";
+import { HomePage } from "./Home";
+import { ItemsPage } from "./Items";
+import { AskContext, type Ask } from "./hooks";
+import { Footer, Header } from "./parts";
+import "./theme.css";
+
+const TITLES: Record<string, string | undefined> = {
+  "": undefined,
+  items: "Find an item",
+  cut: "Cut to order",
+  contact: "Contact",
+};
+
+/** Their own floor, as a texture behind the painted sections. Plain concrete without it. */
+const FLOOR = (() => {
+  const image = getPrivateImage(SLUG, "floor");
+  if (!image) return undefined;
+  const options = image.srcSets.map(({ srcSet, type }) => `url("${srcSet.split(" ")[0]}") type("${type}")`);
+  return { "--floor-photo": `image-set(${options.join(", ")})` } as CSSProperties;
+})();
+
+function NoRoom() {
+  return (
+    <section className="noroom ribs">
+      <div className="wrap">
+        <h1>There’s no room here</h1>
+        <p>This door doesn’t go anywhere. The rest of the building is open.</p>
+        <Link className="btn" data-dark="" to={BASE}>
+          Back to the front
+        </Link>
+        <Link className="text-link" to={`${BASE}/items`}>
+          Find an item
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+export default function PdcWholesale() {
+  const page = useLocation().pathname.slice(BASE.length).replace(/^\/|\/$/g, "");
+  const [asking, setAsking] = useState<Ask | null>(null);
+  const ask = useCallback((next: Ask) => setAsking(next), []);
+  return (
+    <AskContext.Provider value={ask}>
+      <ConceptShell slug={SLUG} businessName={NAME} themeColor="#0F2327" style={FLOOR} title={page in TITLES ? TITLES[page] : "Page not found"} header={<Header />} footer={<Footer />}>
+        <Routes>
+          <Route index element={<HomePage />} />
+          <Route path="items" element={<ItemsPage />} />
+          <Route path="cut" element={<CutPage />} />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="*" element={<NoRoom />} />
+        </Routes>
+        {asking && (
+          <AskSheet
+            title={asking.title}
+            about={asking.about}
+            question={asking.question}
+            questionLabel={asking.question === "" ? "How you want it" : undefined}
+            contact={{ label: OFFICE.label, email: OFFICE.email, phone: OFFICE.phone }}
+            onClose={() => setAsking(null)}
+          />
+        )}
+      </ConceptShell>
+    </AskContext.Provider>
+  );
+}

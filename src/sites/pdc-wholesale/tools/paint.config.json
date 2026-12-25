@@ -1,0 +1,18 @@
+{
+  "doorsPhone": [
+    { "text": "WALK IN", "near": 1920, "far": 1540, "left": 70, "right": 1290 },
+    { "arrow": true, "near": 1465, "far": 1310, "left": 530, "right": 850 }
+  ],
+  "doorsWide": [
+    { "text": "WALK IN", "near": 1428, "far": 1312, "left": 110, "right": 1255 }
+  ],
+  "cold": [
+    { "text": "COLD", "vp": [860, 819], "near": 1346, "far": 1186, "left": 430, "right": 1330 }
+  ],
+  "dry": [
+    { "text": "DRY", "quad": [[143, 1597], [511, 1571], [963, 1861], [154, 2007]] }
+  ],
+  "docks": [
+    { "text": "DOCKS", "vp": [690, 760], "near": 1310, "far": 1100, "left": 60, "right": 1290 }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "held": true,
+  "slug": "pdc-wholesale",
+  "businessName": "PDC Wholesale",
+  "shortName": "PDC",
+  "routes": ["", "items", "cut", "contact"],
+  "structure": "building-walk",
+  "theme": {
+    "door": "#E3AE32",
+    "paint": "#F3BC2E",
+    "night": "#0F2327",
+    "concrete": "#45423A",
+    "crate": "#0B5A74",
+    "truss": "#B4452A",
+    "rack": "#EDE8DE"
+  },
+  "preloadFonts": ["overpass-latin-wght-normal"],
+  "imagery": {
+    "hero": {
+      "image": "doors",
+      "sizes": "(max-width: 699px) 112vw, 100vw",
+      "alt": "PDC Wholesale's three banana ripening rooms in Dededo, behind yellow roll-up doors marked B1, B2 and B3"
+    }
+  },
+  "signatureMoment": {
+    "name": "Pull up ripening door B2",
+    "still": "The door stands a third open with the banana cases in view and the copy and ask button beside it."
+  },
+  "system": {
+    "name": "Painted floor wayfinding",
+    "marks": ["WALK IN", "COLD", "DRY", "DOCKS"]
+  }
+}
