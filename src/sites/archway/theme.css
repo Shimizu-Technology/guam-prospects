@@ -417,6 +417,41 @@
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
+  .tbs-prints,
+  .tbs-overview {
+    margin-top: 12px;
+    border-top: 2px solid var(--espresso);
+    font: 800 1.125rem/1.15 var(--d-font-display);
+    letter-spacing: -0.02em;
+    li {
+      border-bottom: 1px solid rgb(42 21 11 / 0.35);
+    }
+  }
+  .tbs-prints li {
+    padding: 9px 0;
+  }
+  .tbs-overview a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 48px;
+    text-decoration: none;
+    &::before {
+      content: "";
+      flex: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: var(--layer);
+      box-shadow: inset 0 0 0 1.5px rgb(42 21 11 / 0.55);
+    }
+    span {
+      margin-left: auto;
+      font: 600 1rem/1 var(--d-font-sans);
+      letter-spacing: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
   .tbs-detail-art {
     margin-top: 16px;
     svg {
@@ -580,8 +615,7 @@
   }
   .tbs-printed {
     display: block;
-    width: 118%;
-    margin-left: -12%;
+    width: 100%;
     height: auto;
   }
 
@@ -825,6 +859,17 @@
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
     }
   }
+  .tbs-instead {
+    margin-top: 18px;
+    padding: 16px 20px 8px;
+    border-radius: 10px;
+    background: var(--gold);
+    overflow-wrap: anywhere;
+    button {
+      min-height: 44px;
+      text-align: left;
+    }
+  }
   .tbs-count {
     margin-top: 14px;
     font-weight: 600;
@@ -1038,8 +1083,9 @@
       border: 2px solid var(--espresso);
       border-radius: 10px;
       background: var(--cream);
-      font: 800 1.5rem/1.2 var(--d-font-display);
-      letter-spacing: -0.02em;
+      /* Small enough for the longest name to show whole on a phone; under 16px, iPhones zoom in. */
+      font: 800 clamp(1rem, 4.6vw, 1.125rem) / 1.2 var(--d-font-display);
+      letter-spacing: -0.03em;
       &::placeholder {
         color: #7a6250;
         opacity: 1;
@@ -1456,6 +1502,10 @@
         width: 100%;
       }
     }
+    .tbs-try-copy input {
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
     .tbs-printable {
       grid-template-columns: repeat(5, 1fr);
       gap: 0;
@@ -1608,7 +1658,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: clamp(32px, 5vw, 72px);
-      align-items: end;
+      align-items: start;
       label {
         margin-top: 0;
       }
@@ -1717,7 +1767,7 @@
       padding-block: 36px 24px;
     }
     .tbs-hero-copy {
-      grid-column: 1;
+      grid-area: 1 / 1;
       align-self: start;
     }
     .tbs-hero h1 {
@@ -1757,6 +1807,17 @@
     }
     .tbs-pick-meta {
       font-size: 1rem;
+    }
+    .tbs-prints,
+    .tbs-overview {
+      margin-top: 18px;
+      font-size: 1.3125rem;
+    }
+    .tbs-prints li {
+      padding: 13px 0;
+    }
+    .tbs-overview a {
+      min-height: 54px;
     }
 
     .tbs-shelf-head {

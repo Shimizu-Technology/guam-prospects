@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { useAsk } from "../ask";
@@ -29,8 +30,24 @@ function FindItem() {
   );
 }
 
+/** Where the search sits beside the cup, and so comes before it. Below that it sits underneath. */
+const BESIDE = "(min-width: 1024px)";
+const subscribe = (change: () => void) => {
+  const query = window.matchMedia(BESIDE);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+};
+
 export function HomePage() {
   const ask = useAsk();
+  const beside = useSyncExternalStore(subscribe, () => window.matchMedia(BESIDE).matches);
+  const drink = <Drink key="drink" />;
+  const more = (
+    <div key="more" className="tbs-hero-more">
+      <p>We sell what goes in the drink, print the cup, and service the machine, for cafés, restaurants and hotels. Pick a layer to see what’s in it.</p>
+      <FindItem />
+    </div>
+  );
   return (
     <>
       <section className="tbs-hero">
@@ -41,11 +58,7 @@ export function HomePage() {
             </h1>
             <p className="tbs-hero-lede">Café supplies for Guam since 1996.</p>
           </div>
-          <Drink />
-          <div className="tbs-hero-more">
-            <p>We sell what goes in the drink, print the cup, and service the machine, for cafés, restaurants and hotels. Pick a layer to see what’s in it.</p>
-            <FindItem />
-          </div>
+          {beside ? [more, drink] : [drink, more]}
         </div>
       </section>
 

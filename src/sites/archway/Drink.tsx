@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Link, useSearchParams } from "react-router";
 import { Band } from "./art/Cup";
 import { MachineDrawing } from "./art/Machine";
-import { PrintedSet } from "./art/Printed";
 import { VIEW } from "./art/view";
 import { askProduct, useAsk } from "./ask";
 import { countIn, ESPRESSO, LAYERS, MACHINE_BRANDS, PRODUCTS, product, type BandId, type Layer } from "./data";
+import { PRINTABLE } from "./print";
 
 const ORDER: BandId[] = ["cups", ...LAYERS.map((l) => l.id), "machines"];
 
@@ -19,6 +19,7 @@ function overlap(i: number): string {
   return here && above ? pct(VIEW[here].top - VIEW[above].bottom) : "0";
 }
 
+const SHUT = "none";
 const WIDE = "(min-width: 768px)";
 
 function useWide() {
@@ -70,6 +71,34 @@ function LayerDetail({ layer }: { layer: Layer }) {
   );
 }
 
+/** Beside the closed cup on wide screens: the whole drink at a glance. */
+function Overview({ shown }: { shown: boolean }) {
+  return (
+    <div className="tbs-detail" data-for="all" data-open={shown || undefined} role="region" aria-label="The whole cup" inert={!shown}>
+      <div className="tbs-detail-clip">
+        <div className="tbs-detail-inner">
+          <h2>
+            The whole cup<span>{PRODUCTS.length}</span>
+          </h2>
+          <p className="tbs-detail-line">Everything we list, by layer. Pick one on the cup to pull it out.</p>
+          <ul className="tbs-overview">
+            {LAYERS.map((l) => (
+              <li key={l.id}>
+                <Link to={`/archway/range?layer=${l.id}`} style={{ "--layer": l.color } as CSSProperties}>
+                  {l.name} <span>{countIn(l.id)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link className="tbs-go" to="/archway/range">
+            See all {PRODUCTS.length} items
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function detailFor(id: BandId): { title: string; body: ReactNode } {
   if (id === "cups")
     return {
@@ -77,14 +106,16 @@ function detailFor(id: BandId): { title: string; body: ReactNode } {
       body: (
         <>
           <p className="tbs-detail-line">
-            Your logo on disposable cups, tumblers, napkins, java jackets and other packaging.
+            Your café’s logo, printed on any of these.
           </p>
+          <ul className="tbs-prints">
+            {PRINTABLE.map(({ item, label }) => (
+              <li key={item}>{label}</li>
+            ))}
+          </ul>
           <Link className="tbs-go" to="/archway/printing">
-            Try your café’s name on a cup
+            Try your café’s name on them
           </Link>
-          <div className="tbs-detail-art" aria-hidden="true">
-            <PrintedSet name="Your café" />
-          </div>
         </>
       ),
     };
@@ -126,13 +157,13 @@ const LABELS = {
 } as Record<BandId, Lettering>;
 
 /**
- * A layer low on a phone opens below the screen. Bring its description and first two items up,
- * and leave everything where it is when they can already be seen.
+ * A layer low on a phone opens below the screen. Bring its description and first two items up
+ * (for the machines, the makers and the link), and leave everything where it is when they can already be seen.
  */
 function reveal(button: HTMLElement, detail: HTMLElement) {
   const items = detail.querySelectorAll("li");
-  const first = items[0] ?? detail.querySelector(".tbs-detail-line");
-  const enough = items[1] ?? detail.querySelector(".tbs-go") ?? first;
+  const enough = items[1] ?? detail.querySelector(".tbs-go");
+  const first = items[0] ?? enough;
   if (!first || !enough || first.getBoundingClientRect().bottom <= window.innerHeight) return;
   const short = enough.getBoundingClientRect().bottom + 20 - window.innerHeight;
   const room = button.getBoundingClientRect().top - 12;
@@ -159,14 +190,33 @@ export function Drink() {
   const tapped = useRef<{ button: HTMLElement; top: number } | null>(null);
   // The open layer lives in the address, so Back puts the last one back.
   const picked = ORDER.find((id) => id === params.get("layer"));
-  const open = picked ?? (wide ? "coffee" : null);
+  // Wide screens start with coffee pulled out, so a closed cup has to say so.
+  const open = picked ?? (wide && params.get("layer") !== SHUT ? "coffee" : null);
   const at = open ? ORDER.indexOf(open) : -1;
 
   function pick(id: BandId, button: HTMLElement) {
-    if (wide && id === open) return;
     tapped.current = { button, top: button.getBoundingClientRect().top };
-    setParams(id === open ? {} : { layer: id }, { preventScrollReset: true });
+    const shut: Record<string, string> = wide ? { layer: SHUT } : {};
+    setParams(id === open ? shut : { layer: id }, { preventScrollReset: true });
   }
+
+  // Escape puts the open layer back, from the cup or from what's beside it.
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: globalThis.KeyboardEvent) => {
+      const at = e.target as Element | null;
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[role="dialog"]')) return;
+      // Safari doesn't focus a clicked button; it focuses whatever is around it, up to the page itself.
+      const inside = root.current?.contains(at);
+      if (!inside && !at?.contains(root.current)) return;
+      const button = root.current?.querySelector<HTMLElement>(`[data-band="${open}"] .tbs-band-button`);
+      if (!button) return;
+      if (inside) button.focus({ preventScroll: true });
+      pick(open, button);
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  });
 
   // On a phone the layer above shuts as this one opens. Shut it at once and hold the tapped layer where the thumb is.
   useLayoutEffect(() => {
@@ -239,6 +289,7 @@ export function Drink() {
       })}
       {/* Beside the drink, the contents come after all seven layers, so Tab goes layer to layer. */}
       {wide && ORDER.map(detail)}
+      {wide && <Overview shown={!open} />}
     </div>
   );
 }

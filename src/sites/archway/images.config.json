@@ -5,13 +5,13 @@
     "widths": [
       480,
       800,
-      1138
+      960
     ],
     "extract": {
-      "left": 898,
+      "left": 936,
       "top": 0,
-      "width": 1138,
-      "height": 600
+      "width": 960,
+      "height": 424
     }
   },
   "emblem": {

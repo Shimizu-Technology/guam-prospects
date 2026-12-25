@@ -123,10 +123,18 @@ export function RangePage() {
     if (id !== (layer?.id ?? "")) go({ layer: id }, false);
   };
 
-  const { items, leads } = useMemo(() => find(q), [q]);
+  const { items, leads, instead, flavor, first } = useMemo(() => find(q), [q]);
+  const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const nowhere = items.length === 0 && leads.length === 0;
   const few = !roomy && !layer && !q.trim();
+
+  const askOther = () =>
+    ask({
+      title: `Ask about “${q}”`,
+      about: [["Looking for", q], ["On the list", "No"]],
+      question: flavor ? `Can you source ${q} for us?` : `Do you carry ${q}, or can you get it?`,
+    });
 
   // A new list starts at its top, not wherever the last one was scrolled to.
   const results = useRef<HTMLDivElement>(null);
@@ -151,7 +159,7 @@ export function RangePage() {
 
   let count = found.length === 1 ? "1 item" : `${found.length} items`;
   if (layer) count += ` in ${layer.name.toLowerCase()}`;
-  if (q) count += ` for “${q}”`;
+  if (q) count += ` for “${instead ?? q}”`;
   if (found.length === 0 && leads.length > 0) count = `“${q}” isn’t on the item list. Try this:`;
 
   return (
@@ -205,6 +213,16 @@ export function RangePage() {
           </div>
 
           <div ref={results}>
+            {instead && (
+              <div className="tbs-instead">
+                <p>
+                  Nothing listed for “{q}”, so here’s what matches “{instead}”.
+                </p>
+                <button type="button" className="tbs-inline" onClick={askOther}>
+                  Ask about “{q}”
+                </button>
+              </div>
+            )}
             <p className="tbs-count" role="status">
               {count}
             </p>
@@ -226,24 +244,18 @@ export function RangePage() {
             {nowhere && (
               <div className="tbs-empty">
                 <h2>Nothing listed for “{q}”.</h2>
-                <p>If you need a syrup, frappe powder or tea flavor that isn’t on this list, we’ll source it for you.</p>
-                <button
-                  type="button"
-                  className="tbs-button"
-                  onClick={() =>
-                    ask({
-                      title: `Ask about “${q}”`,
-                      about: [["Looking for", q], ["On the list", "No"]],
-                      question: `Do you have ${q}, or can you source it?`,
-                    })
-                  }
-                >
+                <p>
+                  {flavor
+                    ? "If you need a syrup, frappe powder or tea flavor that isn’t on this list, we’ll source it for you."
+                    : "It isn’t on our list. Ask us about it."}
+                </p>
+                <button type="button" className="tbs-button" onClick={askOther}>
                   Ask about “{q}”
                 </button>
               </div>
             )}
 
-            {LAYERS.map((l) => {
+            {layers.map((l) => {
               const inLayer = found.filter((p) => p.layer === l.id);
               return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
             })}
