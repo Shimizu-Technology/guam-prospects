@@ -129,7 +129,7 @@ export function Footer() {
           <span>
             {OFFICE.street}, {OFFICE.town}
           </span>
-          <span>Monday to Friday, 8:00 am to 5:00 pm</span>
+          <span>Monday to Friday, 8:00&nbsp;am to 5:00&nbsp;pm</span>
         </address>
         <nav aria-label="Footer">
           <Link to={BASE}>Walk the building</Link>

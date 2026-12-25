@@ -41,7 +41,7 @@ export function ContactPage() {
               <div>
                 <dt>Hours</dt>
                 <dd>
-                  Monday to Friday, 8:00 am to 5:00 pm. Closed Saturday and Sunday.
+                  Monday to Friday, 8:00&nbsp;am to 5:00&nbsp;pm. Closed Saturday and Sunday.
                   <strong className="now" data-open={hours.open || undefined}>
                     {hours.text}
                   </strong>

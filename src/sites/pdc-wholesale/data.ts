@@ -10,7 +10,7 @@ export const OFFICE = {
   tel: "tel:+16714721465",
   email: "orders@pdcwholesale.com",
   street: "370 Mendioka St.",
-  town: "Dededo, GU 96929",
+  town: "Dededo, GU\u00a096929",
   map: "https://www.google.com/maps/search/?api=1&query=370+Mendioka+St+Dededo+GU+96929",
   portal: "https://pdcwholesale.customer-portal.biz/login",
 };
