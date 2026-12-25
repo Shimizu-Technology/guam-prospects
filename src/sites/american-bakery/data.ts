@@ -69,7 +69,7 @@ export const BREADS: Bread[] = [
   { name: "Wheat Japanese Pullman", pack: "Sold by the loaf", group: "loaves", also: "shokupan" },
   { name: "Wheat Japanese Pullman, Half Loaf", pack: "Sold by the half loaf", group: "loaves", also: "shokupan" },
   { name: "Sourdough Loaf", pack: "Sold by the loaf", group: "loaves", also: "sour dough" },
-  { name: "Wheat Raisin Loaf", pack: "Sold by the loaf", group: "loaves" },
+  { name: "Wheat Raisin Loaf", pack: "Ask how it’s packed", group: "loaves" },
   { name: "Butter Toast", pack: "16 oz pack", group: "loaves", also: "16oz" },
   { name: "Roman Meal", pack: "Regular loaf", group: "loaves", also: "whole grain" },
   { name: "Sungrain Whole Wheat", pack: "16 oz loaf", group: "loaves", also: "whole grain 16oz" },
