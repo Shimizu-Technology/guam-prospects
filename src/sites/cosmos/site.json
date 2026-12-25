@@ -1,0 +1,44 @@
+{
+  "held": true,
+  "routes": [
+    "",
+    "brands",
+    "displays",
+    "contact"
+  ],
+  "slug": "cosmos",
+  "businessName": "Cosmos Distributing",
+  "shortName": "Cosmos",
+  "theme": {
+    "notice": "#141c52",
+    "navy": "#24337a",
+    "yellow": "#fadb05",
+    "sky": "#bfe0f5",
+    "pink": "#ffb8d0",
+    "mint": "#bfe8d0",
+    "cream": "#fff0c4",
+    "pale": "#e7e8f0",
+    "white": "#ffffff"
+  },
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "No photo of their own is ready to lead, so the opening is an original drawn wall of plain packs, each named in the site's own type."
+    }
+  },
+  "signatureMoment": {
+    "heading": "Say the name",
+    "description": "Type a brand and the wall falls away until only that pack is standing, with one way to ask about it."
+  },
+  "system": {
+    "name": "The plain pack",
+    "description": "A plain drawn pack for every brand, in one stretching typeface. Packs are the navigation, the list, the phone numbers and the empty state.",
+    "aisles": [
+      "Candy and gum",
+      "Breakfast and pantry",
+      "Hair and skin",
+      "Cleaning and laundry"
+    ]
+  },
+  "structure": "name-wall"
+}
