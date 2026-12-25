@@ -957,6 +957,9 @@
       grid-template-columns: 4.2rem 1fr;
       gap: 8px;
     }
+    & .kit-rows dd {
+      font-size: 0.9375rem;
+    }
   }
   & .kit-demo {
     margin-top: 12px;
