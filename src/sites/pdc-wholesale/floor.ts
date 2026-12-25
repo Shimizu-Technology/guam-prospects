@@ -29,12 +29,12 @@ export function wear(key: string, quad: Quad, long: number) {
   const shape = (points: Point[]) => `M${points.map(([x, y]) => at(x / long, y).map((n) => n.toFixed(1)).join(" ")).join("L")}Z`;
 
   let chips = "";
-  for (let i = 0; i < 90 + long * 150; i++) {
+  for (let i = 0; i < 120 + long * 220; i++) {
     const [x, y] = [next() * long, next()];
-    const size = 0.006 + 0.05 * next() ** 4;
-    const sides = 5 + Math.floor(next() * 3);
+    const size = 0.004 + 0.026 * next() ** 5;
+    const sides = 8 + Math.floor(next() * 4);
     chips += shape(Array.from({ length: sides }, (_, k): Point => {
-      const [turn, r] = [(k / sides) * Math.PI * 2, size * (0.45 + next())];
+      const [turn, r] = [(k / sides) * Math.PI * 2, size * (0.4 + next())];
       return [x + Math.cos(turn) * r, y + Math.sin(turn) * r];
     }));
   }

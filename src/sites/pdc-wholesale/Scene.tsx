@@ -6,7 +6,7 @@ import paint from "./paint.json";
 
 type PaintKey = keyof typeof paint;
 
-function Paint({ name, width, height, className = "" }: { name: PaintKey; width: number; height: number; className?: string }) {
+function Paint({ name, width, height, className = "", pale }: { name: PaintKey; width: number; height: number; className?: string; pale?: boolean }) {
   const id = `pdc-wear-${name}`;
   const marks = paint[name].map((mark, i) => ({ ...mark, ...wear(`${name}${i}`, mark.quad, mark.long) }));
   return (
@@ -14,9 +14,9 @@ function Paint({ name, width, height, className = "" }: { name: PaintKey; width:
       <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
         <rect width={width} height={height} fill="#fff" />
         {marks.map((mark) => (
-          <g key={mark.d}>
-            <path d={mark.scuffs} fillOpacity="0.55" />
-            <path d={mark.chips} fillOpacity="0.88" />
+          <g key={mark.d} fill="#000">
+            <path d={mark.scuffs} fillOpacity={pale ? 0.45 : 0.3} />
+            <path d={mark.chips} fillOpacity={pale ? 0.75 : 0.5} />
           </g>
         ))}
       </mask>
@@ -74,8 +74,8 @@ export function Scene({
     <div className={`scene ${className}`} data-pale={pale || undefined} style={vars}>
       <div className="scene-in">
         <SitePhoto slug={SLUG} name={image} alt={alt} sizes={sizes} priority={priority} className="scene-img" fallback={drawn} />
-        {marks && <Paint name={marks} width={width} height={height} className={phoneMarks ? "wide-only" : ""} />}
-        {marks && pale && <Paint name={marks} width={width} height={height} className="soaked" />}
+        {marks && <Paint name={marks} width={width} height={height} className={phoneMarks ? "wide-only" : ""} pale={pale} />}
+        {marks && pale && <Paint name={marks} width={width} height={height} className="soaked" pale />}
         {phoneMarks && <Paint name={phoneMarks} width={width} height={height} className="phone-only" />}
       </div>
       {children}

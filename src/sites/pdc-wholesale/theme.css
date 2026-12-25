@@ -147,7 +147,6 @@
     height: var(--hd);
     padding-inline: var(--edge);
     border-bottom: 5px solid #10191a;
-    box-shadow: 0 2px 0 #e9e6d6;
   }
   .logo {
     position: absolute;
@@ -318,14 +317,14 @@
     pointer-events: none;
   }
   [data-pale] .paint {
-    fill: #ffcb2e;
+    fill: #ffd440;
     mix-blend-mode: normal;
-    opacity: 0.66;
+    opacity: 0.64;
   }
   [data-pale] .paint.soaked {
-    fill: #ffd34d;
+    fill: #ffe477;
     mix-blend-mode: multiply;
-    opacity: 0.8;
+    opacity: 0.85;
   }
   .wide-only {
     display: none;
