@@ -139,7 +139,11 @@
   align-items: center;
   height: 54px;
   padding-inline: var(--edge);
-  background: #ffffff;
+  background: var(--blue);
+  color: #ffffff;
+}
+.eg-header :focus-visible {
+  outline-color: #ffffff;
 }
 .eg-brand {
   margin-right: auto;
@@ -197,7 +201,6 @@
   .eg-header-phone {
     display: block;
     padding-block: 12px;
-    color: var(--blue);
     font-weight: 650;
     font-variant-numeric: tabular-nums;
   }
@@ -230,20 +233,27 @@
 
 /* ---------- The chart ---------- */
 .eg-hero-head {
-  padding: 2px var(--edge) 0;
+  padding: 12px var(--edge) 0;
 }
 .eg-hero h1 {
   font-size: clamp(2.35rem, 11vw, 3.6rem);
 }
 .eg-what {
   margin-bottom: 8px;
-  color: var(--soft);
   font-size: 16px;
+  font-weight: 600;
   line-height: 1.35;
+  text-wrap: balance;
 }
 .eg-how {
   margin-top: 8px;
   font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.eg-colors {
+  margin-top: 3px;
+  font-size: 16px;
   line-height: 1.35;
   text-wrap: pretty;
 }
@@ -291,7 +301,7 @@
 }
 
 .eg-chart {
-  --row: clamp(48px, calc((100svh - 566px) / 6), 74px);
+  --row: clamp(48px, calc((100svh - 620px) / 6), 74px);
   position: relative;
   height: calc(var(--row) * 6);
   overflow: hidden;
@@ -411,24 +421,32 @@
 .eg-below {
   padding: 16px var(--edge) 0;
 }
-.eg-answer {
-  font: 600 clamp(1.45rem, 6.6vw, 2.2rem) / 1.1 var(--d-font-display);
-  letter-spacing: -0.025em;
-}
-.eg-answer span {
-  display: block;
-  font-size: 1.7em;
-  line-height: 0.95;
+.eg-number {
+  font: 600 clamp(2.5rem, 11.5vw, 3.6rem) / 0.95 var(--d-font-display);
   letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.eg-next {
+.eg-number span {
+  font-size: 0.46em;
+  letter-spacing: -0.01em;
+}
+.eg-act {
+  font: 600 clamp(1.45rem, 6.4vw, 2rem) / 1.12 var(--d-font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.eg-number + .eg-act {
+  margin-top: 5px;
+}
+.eg-why {
   margin-top: 8px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.38;
   text-wrap: pretty;
 }
 .eg-for {
-  margin-top: 6px;
+  margin-top: 8px;
   line-height: 1.35;
   text-wrap: pretty;
 }
@@ -454,6 +472,9 @@
 .eg-call span {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.eg-below > div > .eg-call {
+  margin-top: 10px;
 }
 .eg-below .eg-call {
   justify-content: center;
@@ -485,7 +506,7 @@
 }
 @media (max-width: 599px) and (max-height: 740px) {
   .eg-hero-head {
-    padding-top: 0;
+    padding-top: 8px;
   }
   .eg-what {
     margin-bottom: 4px;
@@ -513,7 +534,7 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 40px;
-    padding-block: 10px 20px;
+    padding-block: 16px 18px;
   }
   .eg-hero h1 {
     font-size: 5vw;
@@ -526,7 +547,11 @@
   }
   .eg-how {
     margin-top: 10px;
-    font-size: 20px;
+    font-size: 19px;
+  }
+  .eg-colors {
+    margin-top: 0;
+    font-size: 19px;
   }
   .eg-switch {
     flex: none;
@@ -550,7 +575,7 @@
     container-type: inline-size;
     flex: 1;
     height: auto;
-    min-height: 470px;
+    min-height: 530px;
   }
   .eg-bands {
     position: absolute;
@@ -581,11 +606,11 @@
    */
   .eg-strip {
     --band: calc(100cqw / 6);
-    top: 7%;
+    top: 5%;
     right: auto;
     left: calc(var(--from) * var(--band));
     width: calc((var(--to) - var(--from)) * var(--band));
-    height: 300px;
+    height: 380px;
     background: var(--fiber), linear-gradient(#f3f0ea, var(--paper) 10% 82%, #ebe7de);
     box-shadow:
       0 0 1px rgb(20 20 40 / 0.5),
@@ -621,11 +646,31 @@
     left: calc((var(--p) - 2.76 - var(--from)) * var(--band));
     transition: left 320ms var(--ease-out);
   }
+  /* An unused strip lies right across, with the blank pad between its two halves. */
+  .eg-print[data-side="both"] {
+    left: calc((0.24 - var(--from)) * var(--band));
+    display: grid;
+    grid-template-columns: 2.2fr 2.16fr;
+    column-gap: calc(var(--band) * 1.16);
+    align-items: center;
+    align-content: center;
+    width: calc(var(--band) * 5.52);
+  }
   .eg-print :is(p, a, button) {
     pointer-events: auto;
   }
-  .eg-answer {
-    font-size: clamp(1.6rem, 2.9cqw, 3rem);
+  .eg-number {
+    font-size: 48px;
+  }
+  .eg-act {
+    font-size: 25px;
+  }
+  .eg-print[data-side="both"] .eg-act {
+    font-size: clamp(30px, 3.7cqw, 62px);
+    line-height: 1.02;
+  }
+  .eg-print[data-side="both"] .eg-why {
+    font-size: clamp(18px, 1.6cqw, 24px);
   }
   .eg-call {
     border-radius: 3px;
@@ -640,6 +685,9 @@
   }
 }
 @media (min-width: 1240px) {
+  .eg-chart {
+    min-height: 500px;
+  }
   .eg-hero h1 {
     font-size: clamp(3.1rem, 5.8vw, 6.6rem);
   }
@@ -651,33 +699,29 @@
     font-size: 24px;
   }
   .eg-strip {
-    height: clamp(250px, 18.5cqw, 300px);
+    height: clamp(292px, 20.5cqw, 340px);
   }
-  .eg-print {
+  .eg-print:not([data-side="both"]) {
     display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+    align-items: center;
+    align-content: center;
     column-gap: 24px;
   }
-  .eg-answer {
-    grid-row: 1 / 6;
-    align-self: center;
-    font-size: 2.55cqw;
-    text-wrap: balance;
+  .eg-number {
+    font-size: clamp(48px, 4.1cqw, 80px);
   }
-  .eg-next {
-    grid-area: 2 / 2;
-    margin: 0;
+  .eg-act {
+    font-size: clamp(27px, 2.25cqw, 42px);
   }
-  .eg-for {
-    grid-area: 3 / 2;
+  .eg-number + .eg-act {
+    margin-top: 10px;
   }
-  .eg-acts {
-    grid-area: 4 / 2;
-    margin-top: 8px;
+  .eg-print :is(.eg-why, .eg-for) {
+    font-size: clamp(17px, 1.22cqw, 20px);
   }
-  .eg-print :is(.eg-next, .eg-for) {
-    font-size: clamp(17px, 1.3cqw, 20px);
+  .eg-print .eg-why {
+    margin-top: 0;
   }
 }
 @media (min-width: 860px) and (prefers-reduced-motion: no-preference) {
@@ -758,10 +802,10 @@
   font: 600 23px/1.1 var(--d-font-display);
   letter-spacing: -0.02em;
 }
-.eg-long [aria-expanded="false"] .eg-stop-name {
+.eg-long [aria-selected="false"] .eg-stop-name {
   color: var(--soft);
 }
-.eg-long [aria-expanded="true"] .eg-stop-name {
+.eg-long [aria-selected="true"] .eg-stop-name {
   text-decoration: underline;
   text-decoration-color: var(--pad);
   text-decoration-thickness: 5px;
@@ -783,6 +827,9 @@
   stroke-width: 4;
 }
 .eg-art-gap {
+  fill: var(--pad);
+}
+.eg-art-here {
   fill: var(--pad);
 }
 .eg-art-edge {
@@ -1037,10 +1084,11 @@
 }
 .eg-fields {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .eg-field {
-  padding: 20px 20px 22px;
+  padding: 20px 18px 22px;
   color: #ffffff;
 }
 .eg-field[data-test="chlorine"] {
@@ -1059,7 +1107,7 @@
 }
 .eg-field .eg-field-number {
   margin-top: 14px;
-  font: 600 clamp(3rem, 17vw, 5.1rem) / 0.95 var(--d-font-display);
+  font: 600 clamp(2.4rem, 14vw, 5.1rem) / 0.95 var(--d-font-display);
   letter-spacing: -0.05em;
   white-space: nowrap;
 }
@@ -1092,15 +1140,21 @@
 .eg-log {
   margin-top: 28px;
 }
-.eg-log h2 span {
-  float: right;
-  width: 46%;
+.eg-log h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 24px;
+}
+.eg-log h2 span + span {
+  flex: 1 0 150px;
   border-bottom: 1px solid var(--ink);
   font: 500 17px/30px var(--d-font-sans);
   letter-spacing: 0;
 }
-.eg-log > div {
+.eg-log-halves {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   margin-top: 14px;
 }
@@ -1120,7 +1174,8 @@
 .eg-log thead th {
   border-width: 0 0 2px;
   border-color: var(--ink);
-  font-size: 15px;
+  font-size: 14px;
+  letter-spacing: -0.01em;
 }
 .eg-log tbody {
   border-bottom: 2px solid var(--ink);
@@ -1141,9 +1196,12 @@
 .eg-sheet-foot {
   margin-top: 20px;
 }
+.eg-sheet-foot + .eg-sheet-foot {
+  margin-top: 8px;
+}
 @media (min-width: 720px) {
   .eg-fields,
-  .eg-log > div {
+  .eg-log-halves {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .eg-field .eg-field-number {
@@ -1180,9 +1238,10 @@
   z-index: 2;
   display: block;
   padding: 4px var(--edge) 12px;
+  border-bottom: 1px solid var(--rule);
   background: #ffffff;
 }
-.eg-search span {
+.eg-search label {
   display: block;
   margin-bottom: 4px;
   font-weight: 650;
@@ -1196,23 +1255,38 @@
   background: #ffffff;
   font-size: 19px;
 }
+.eg-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.eg-search input:not(:placeholder-shown) {
+  padding-right: 84px;
+}
+.eg-search button {
+  position: absolute;
+  right: calc(var(--edge) + 4px);
+  bottom: 16px;
+  min-height: 44px;
+  padding-inline: 12px;
+  color: var(--blue);
+  font-weight: 650;
+}
 .eg-jump {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 14px;
-  padding: 4px var(--edge) 24px;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 0 18px;
+  padding: 8px var(--edge) 14px;
 }
 .eg-jump a {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  font-weight: 600;
+  min-height: 44px;
+  color: var(--blue);
+  font-weight: 650;
   line-height: 1.15;
 }
 .eg-jump .eg-stop-pad {
-  width: 54px;
-  height: 40px;
+  display: none;
 }
 .eg-results {
   padding-bottom: 40px;
@@ -1225,9 +1299,9 @@
 }
 .eg-group-pad {
   position: relative;
-  height: 100px;
+  height: 84px;
   margin-right: var(--edge);
-  padding: 9px 9px 9px 0;
+  padding: 8px 9px 8px 0;
   background: var(--fiber), linear-gradient(#f3f0ea, var(--paper) 10% 82%, #ebe7de);
   box-shadow:
     0 0 1px rgb(20 20 40 / 0.4),
@@ -1246,9 +1320,9 @@
   display: flex;
   align-items: center;
   width: 46%;
-  height: 100px;
-  margin-top: -100px;
-  font-size: 29px;
+  height: 84px;
+  margin-top: -84px;
+  font-size: 27px;
 }
 .eg-found,
 .eg-strips {
@@ -1266,8 +1340,8 @@
 .eg-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 68px;
-  gap: 6px 14px;
-  padding-block: 14px;
+  gap: 4px 14px;
+  padding-block: 12px;
   border-bottom: 1px solid var(--rule);
 }
 .eg-row h3 {
@@ -1276,12 +1350,19 @@
 }
 .eg-row p {
   margin-top: 4px;
+}
+.eg-packs p,
+.eg-quiet {
   color: var(--soft);
+}
+.eg-row dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
 }
 .eg-row dl > div {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 9px;
   padding-block: 2px;
 }
 .eg-row dd {
@@ -1350,9 +1431,14 @@
     background: #ffffff;
   }
   .eg-search {
-    position: static;
+    position: relative;
     flex: 0 1 400px;
     padding: 0;
+    border: 0;
+  }
+  .eg-search button {
+    right: 4px;
+    bottom: 4px;
   }
   .eg-jump {
     flex: 1;
@@ -1364,10 +1450,12 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
+    color: var(--ink);
     font-size: 17px;
     white-space: nowrap;
   }
   .eg-jump .eg-stop-pad {
+    display: block;
     width: 76px;
     height: 48px;
   }
@@ -1380,7 +1468,7 @@
   }
   .eg-group {
     display: grid;
-    grid-template-columns: clamp(190px, 22vw, 340px) minmax(0, 1fr);
+    grid-template-columns: clamp(180px, 18vw, 280px) minmax(0, 1fr);
   }
   /* One strip from top to bottom, with no shadow where the groups meet. */
   .eg-group-pad {
@@ -1435,7 +1523,11 @@
     font-size: 26px;
   }
   .eg-row dl {
+    display: block;
     padding-top: 3px;
+  }
+  .eg-row dl > div {
+    justify-content: space-between;
   }
 }
 
@@ -1473,13 +1565,58 @@
   color: var(--ink);
   font-size: 1.7rem;
 }
-.eg-contact .eg-branch {
-  padding-top: 40px;
+.eg-office {
+  padding: 34px 0 44px;
   background: var(--blue);
   color: #ffffff;
 }
-.eg-contact .eg-branch :is(.eg-mail, a) {
+.eg-office > :is(h1, p) {
+  padding-inline: var(--edge);
+}
+.eg-office h1 {
+  font-size: clamp(1.6rem, 8.5vw, 2.6rem);
+}
+.eg-office .eg-mail {
+  margin-top: 14px;
   color: #ffffff;
+}
+/* The strip again: the pad at its tip, the tail off the edge, the answer printed on it. */
+.eg-office-strip {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 18px;
+  margin: 30px 0 0 var(--edge);
+  padding: 14px 14px 14px 12px;
+  background: var(--fiber), linear-gradient(#f3f0ea, var(--paper) 10% 82%, #ebe7de);
+  color: var(--ink);
+  box-shadow:
+    0 6px 10px rgb(5 20 60 / 0.24),
+    0 22px 40px rgb(5 20 60 / 0.3);
+}
+.eg-office-strip .eg-stop-pad {
+  --pad: #2b7063;
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+}
+.eg-office-strip .eg-art {
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+}
+.eg-office-strip .eg-lines {
+  gap: 10px;
+  padding-block: 4px;
+}
+.eg-office-strip .eg-lines p {
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.eg-office-strip .eg-lines a {
+  font-size: clamp(1.55rem, 7.6vw, 3.2rem);
+}
+.eg-office-strip .eg-lines div + div a {
+  font-size: 1.4rem;
 }
 .eg-write {
   padding-block: 44px 40px;
@@ -1522,8 +1659,32 @@
     gap: 72px;
     padding-block: 112px 96px;
   }
-  .eg-contact .eg-branch {
-    padding-block: 104px;
+  .eg-office {
+    padding-block: 64px 80px;
+  }
+  .eg-office h1 {
+    font-size: clamp(3rem, 6.2vw, 7rem);
+  }
+  .eg-office-strip {
+    grid-template-columns: clamp(180px, 17vw, 260px) minmax(0, 1fr);
+    gap: 48px;
+    margin-top: 52px;
+    padding: 18px var(--edge) 18px 18px;
+  }
+  .eg-office-strip .eg-stop-pad {
+    height: clamp(200px, 18vw, 270px);
+  }
+  .eg-office-strip .eg-lines {
+    grid-template-columns: 1.25fr 1fr;
+    align-items: center;
+    gap: 40px;
+    padding: 0;
+  }
+  .eg-office-strip .eg-lines a {
+    font-size: clamp(2.6rem, 4.6vw, 5rem);
+  }
+  .eg-office-strip .eg-lines div + div a {
+    font-size: clamp(1.7rem, 2.2vw, 2.4rem);
   }
   .eg-write {
     padding-block: 80px 72px;
@@ -1574,11 +1735,11 @@
     line-height: 1.3;
   }
   .eg-sheet-full h1 {
-    margin: 0 0 8pt;
-    font-size: 32pt;
+    margin: 0 0 6pt;
+    font-size: 28pt;
   }
   .eg-fields,
-  .eg-log > div {
+  .eg-log-halves {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20pt;
   }
@@ -1597,7 +1758,7 @@
   }
   .eg-field .eg-field-number {
     margin-top: 6pt;
-    font-size: 53pt;
+    font-size: 50pt;
   }
   .eg-field .eg-field-limit {
     margin-block: 3pt 5pt;
@@ -1607,8 +1768,8 @@
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 0 20pt;
-    margin-top: 11pt;
-    padding-top: 7pt;
+    margin-top: 9pt;
+    padding-top: 6pt;
     border-top: 5pt solid #000000;
   }
   .eg-steps h2,
@@ -1629,20 +1790,22 @@
     color: #000000;
   }
   .eg-log {
-    margin-top: 11pt;
-    padding-top: 7pt;
+    margin-top: 9pt;
+    padding-top: 6pt;
     border-top: 5pt solid #000000;
   }
-  .eg-log > div {
+  .eg-log-halves {
     margin-top: 6pt;
   }
-  .eg-log h2 span {
+  .eg-log h2 span + span {
+    flex: 0 0 48.5%;
+    margin-left: auto;
     font-size: 11pt;
     line-height: 18pt;
     border-color: #000000;
   }
   .eg-log :is(th, td) {
-    height: 23pt;
+    height: 20pt;
     border-color: #000000;
     font-size: 11pt;
   }
@@ -1650,14 +1813,15 @@
     border-color: #000000;
   }
   .eg-log .eg-log-notes td {
-    height: 69pt;
+    height: 60pt;
   }
   .eg-log thead th {
     height: 15pt;
     font-size: 10pt;
   }
-  .eg-sheet-foot {
-    margin-top: 8pt;
+  .eg-sheet-foot,
+  .eg-sheet-foot + .eg-sheet-foot {
+    margin-top: 5pt;
   }
 }
 
@@ -1673,4 +1837,29 @@
 }
 [data-site="ecolab-guam"] .kit-rows dd {
   white-space: pre-line;
+}
+/* Which pack: one line each, easy to hit with a thumb. */
+.eg-pick {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.eg-pick legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.eg-pick label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+}
+.eg-pick input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--blue);
 }

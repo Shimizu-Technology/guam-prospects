@@ -1,12 +1,27 @@
 import { askAboutPad, useAsk } from "../ask";
-import { Branch } from "../components/Branch";
+import { PhoneLines } from "../components/Branch";
+import { GuamArt } from "../components/PadArt";
 import { LongStrip, PadFace } from "../components/PadStrip";
+import { BRANCH } from "../data";
 
 export function ContactPage() {
   const ask = useAsk();
   return (
     <div className="eg-contact">
-      <Branch as="h1" />
+      <section className="eg-office">
+        <h1>
+          {BRANCH.street},
+          <br />
+          {BRANCH.area}
+        </h1>
+        <p className="eg-mail">Mail: {BRANCH.mail}</p>
+        <div className="eg-office-strip">
+          <span className="eg-stop-pad">
+            <GuamArt />
+          </span>
+          <PhoneLines />
+        </div>
+      </section>
       <section className="eg-write">
         <div className="eg-places-head">
           <h2>Rather write it down?</h2>

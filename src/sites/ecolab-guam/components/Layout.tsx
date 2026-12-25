@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { AskSheet } from "../../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../../kit/ConceptShell";
 import { AskContext, type AskAbout } from "../ask";
 import { BASE, BRANCH } from "../data";
+import { PackSheet } from "./PackSheet";
 
 const NAV = [
   { to: `${BASE}/products`, label: "Products" },
@@ -11,30 +12,14 @@ const NAV = [
   { to: `${BASE}/contact`, label: "Contact" },
 ];
 
-/** The kit's reply field has no autocomplete of its own, and it comes back each time the message is edited. */
-function useReplyAutocomplete(open: boolean) {
-  useEffect(() => {
-    if (!open) return;
-    const fill = () =>
-      document
-        .querySelectorAll(".kit-panel input:not([autocomplete])")
-        .forEach((input) => input.setAttribute("autocomplete", "email"));
-    fill();
-    const watch = new MutationObserver(fill);
-    watch.observe(document.body, { childList: true, subtree: true });
-    return () => watch.disconnect();
-  }, [open]);
-}
-
 export function Layout({ title, page }: { title?: string; page: ReactNode }) {
   const [current, setCurrent] = useState<AskAbout | null>(null);
-  useReplyAutocomplete(current !== null);
 
   return (
     <ConceptShell
       slug="ecolab-guam"
       businessName={BRANCH.legalName}
-      themeColor="#0B2545"
+      themeColor="#0062C4"
       title={title}
       header={
         <header className="eg-header">
@@ -68,7 +53,8 @@ export function Layout({ title, page }: { title?: string; page: ReactNode }) {
       }
     >
       <AskContext value={setCurrent}>{page}</AskContext>
-      {current && (
+      {current?.packs && <PackSheet ask={current} packs={current.packs} onClose={() => setCurrent(null)} />}
+      {current && !current.packs && (
         <AskSheet
           title={current.title}
           about={current.about}

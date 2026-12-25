@@ -1,15 +1,15 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { askAboutPad, useAsk } from "../ask";
 import { BASE, PADS, type Pad } from "../data";
 import { PadArt } from "./PadArt";
 
 /** One long strip of paper with a pad for each part of the property. */
-export function LongStrip({ children }: { children: (pad: Pad) => ReactNode }) {
+export function LongStrip({ children, tabs }: { children: (pad: Pad) => ReactNode; tabs?: string }) {
   return (
-    <ul className="eg-long">
+    <ul className="eg-long" role={tabs && "tablist"} aria-label={tabs}>
       {PADS.map((pad) => (
-        <li key={pad.id} style={{ "--pad": pad.color } as CSSProperties}>
+        <li key={pad.id} role={tabs && "presentation"} style={{ "--pad": pad.color } as CSSProperties}>
           {children(pad)}
         </li>
       ))}
@@ -45,16 +45,43 @@ export function PadStrip() {
     requestAnimationFrame(() => document.getElementById("pad-text")?.scrollIntoView({ block: "nearest" }));
   }
 
+  function onKeyDown(e: KeyboardEvent) {
+    const at = PADS.indexOf(open);
+    const to: Record<string, number> = {
+      ArrowRight: at + 1,
+      ArrowDown: at + 1,
+      ArrowLeft: at - 1,
+      ArrowUp: at - 1,
+      Home: 0,
+      End: PADS.length - 1,
+    };
+    const next = to[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const pad = PADS[(next + PADS.length) % PADS.length]!;
+    show(pad);
+    document.getElementById(`tab-${pad.id}`)?.focus();
+  }
+
   return (
     <>
-      <LongStrip>
+      <LongStrip tabs="Where you need help">
         {(pad) => (
-          <button type="button" aria-expanded={pad === open} aria-controls="pad-text" onClick={() => show(pad)}>
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${pad.id}`}
+            aria-selected={pad === open}
+            aria-controls="pad-text"
+            tabIndex={pad === open ? 0 : -1}
+            onClick={() => show(pad)}
+            onKeyDown={onKeyDown}
+          >
             <PadFace pad={pad} />
           </button>
         )}
       </LongStrip>
-      <div id="pad-text" className="eg-stop-text">
+      <div id="pad-text" className="eg-stop-text" role="tabpanel" aria-labelledby={`tab-${open.id}`}>
         <div>
           <h3>{open.name}</h3>
           <p className="eg-stop-sentence">{open.sentence}</p>

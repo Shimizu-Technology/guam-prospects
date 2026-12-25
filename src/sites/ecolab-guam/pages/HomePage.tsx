@@ -29,6 +29,7 @@ export function HomePage() {
             <p className="eg-what">{WHAT_WE_DO}</p>
             <h1>What did your strip read?</h1>
             <p className="eg-how">Match it to the chart that came with your test kit, then tap that number here.</p>
+            <p className="eg-colors">{COLORS_NOTE}</p>
           </div>
           <TestSwitch value={id} onChange={choose} />
         </div>
@@ -38,7 +39,8 @@ export function HomePage() {
             {test.note} {OTHER_PRODUCT}
           </p>
           <p>
-            {COLORS_NOTE} Numbers from the {test.product} label, <span className="eg-reg">{test.reg}</span>.
+            Numbers from the EPA label for <span className="eg-reg">{test.reg}</span>, which covers {test.short}. The product
+            label and your health inspector decide.
           </p>
         </div>
       </section>

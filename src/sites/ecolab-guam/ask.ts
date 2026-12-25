@@ -5,6 +5,8 @@ export interface AskAbout {
   title: string;
   about: [label: string, value: string][];
   question: string;
+  /** When there is more than one, the sheet asks which. */
+  packs?: string[];
 }
 
 /** Opens the question sheet. The kit's sheet handles the phone's Back button itself. */

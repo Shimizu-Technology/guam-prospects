@@ -1,5 +1,5 @@
 import { TapedSheet, TileWall } from "../components/WallSheet";
-import { BRANCH, OTHER_PRODUCT, TESTS } from "../data";
+import { BRANCH, FRESH, NOT_ENOUGH, OTHER_PRODUCT, TESTS } from "../data";
 
 const HALVES = [
   ["Mon", "Tue", "Wed", "Thu"],
@@ -65,12 +65,13 @@ export function RangesPage() {
           <section className="eg-field" data-test="chlorine">
             <h2>Low-temp dish machine, chlorine strip</h2>
             <p>
-              {chlorine.product}, <span className="eg-reg">{chlorine.reg}</span>
+              {chlorine.product}, <span className="eg-reg">EPA {chlorine.reg}</span>
             </p>
             <p className="eg-field-number">
               100 <span>ppm</span>
             </p>
             <p className="eg-field-limit">Never below 50. Never above 200.</p>
+            <p>At 50 or 200, adjust the dispenser toward 100.</p>
             <p>Let dishes air dry, or rinse them with drinking water. Don’t use it on silver or silver plate.</p>
             <p>For automatic dispensing systems. High-temp machines sanitize with heat, so this range isn’t for them.</p>
           </section>
@@ -78,17 +79,14 @@ export function RangesPage() {
           <section className="eg-field" data-test="quat">
             <h2>Third sink, quat strip</h2>
             <p>
-              {quat.product}, <span className="eg-reg">{quat.reg}</span>
+              {quat.product}, <span className="eg-reg">EPA {quat.reg}</span>
             </p>
             <p className="eg-field-number">
               200–400 <span>ppm</span>
             </p>
             <p className="eg-field-limit">At least 1 minute. Drain, air dry, no rinse.</p>
-            <p>
-              150 covers E.&nbsp;coli and S.&nbsp;aureus only. Raise it to 200 for Listeria, Salmonella and the rest on the
-              label.
-            </p>
-            <p>For water up to 500 ppm hardness, or up to 400 ppm hardness at a reading of 150.</p>
+            <p>Wash and rinse first. {FRESH}</p>
+            <p>{NOT_ENOUGH} Mix a fresh sink at 200 and test again.</p>
           </section>
         </div>
 
@@ -96,8 +94,9 @@ export function RangesPage() {
           <h2>Out of range?</h2>
           <ol>
             <li>Stop.</li>
-            <li>Dish machine: adjust the sanitizer dispenser. Third sink: mix a fresh sink.</li>
+            <li>Dish machine: adjust the sanitizer dispenser. Third sink: mix a fresh sink at 200.</li>
             <li>Test again.</li>
+            <li>Ask your manager or call before using those dishes.</li>
           </ol>
           <p>
             Need help? Ecolab Guam,{" "}
@@ -109,15 +108,18 @@ export function RangesPage() {
 
         <section className="eg-log">
           <h2>
-            Test log, ppm <span>Week of</span>
+            <span>Test log, ppm</span> <span>Week of</span>
           </h2>
-          <div>
+          <div className="eg-log-halves">
             {HALVES.map((days) => (
               <Log key={days[0]} days={days} />
             ))}
           </div>
         </section>
 
+        <p className="eg-sheet-foot">
+          <b>Water hardness, for the manager:</b> Oasis™ 146 at 200 to 400 ppm is for water up to 500 ppm hardness.
+        </p>
         <p className="eg-sheet-foot">
           Read the strip against the chart that came with your test kit. {OTHER_PRODUCT} The product label and your health
           inspector decide.

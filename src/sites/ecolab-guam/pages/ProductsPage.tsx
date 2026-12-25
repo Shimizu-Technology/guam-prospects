@@ -1,25 +1,32 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { Fragment, useRef, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
 import { searchItems } from "../../../kit/search";
-import { useAsk } from "../ask";
+import { useAsk, type AskAbout } from "../ask";
 import { PadArt } from "../components/PadArt";
 import { AVAILABILITY, BASE, PADS, PRODUCTS, TEST_STRIPS_WORDS, type Product } from "../data";
 
 const padOf = (p: Product) => PADS.find((pad) => pad.id === p.pad)!;
 
 const textOf = (p: Product) =>
-  [p.name, p.what, p.reg, padOf(p).name, p.also, ...(p.packs ?? []).flatMap((k) => [k.size, k.code])].filter(Boolean).join(" ");
+  [p.name, p.what, p.reg, ...(p.models ?? []), padOf(p).name, p.also, ...(p.packs ?? []).flatMap((k) => [k.size, k.code])].filter(Boolean).join(" ");
 
 /** "test strip", "quat strips", "test kit": a question about strips, not about a product. */
 const asksForStrips = (query: string) =>
-  /strip|test|litmus|paper/i.test(query) && searchItems([TEST_STRIPS_WORDS], query, (words) => words).length > 0;
+  /strip|test|litmus|paper|qt|hydrion/i.test(query) && searchItems([TEST_STRIPS_WORDS], query, (words) => words).length > 0;
 
-function about(p: Product): [string, string][] {
-  if (!p.packs) return [["Product", p.name]];
-  return [
-    ["Product", p.name],
-    ["Packs", p.packs.map((k) => (k.code ? `${k.size} (${k.code})` : k.size)).join("\n")],
-  ];
+/** Nobody lists a hand soap here, so the search shows Hands, where the answer is to ask. */
+const meaning = (query: string) => (/^\s*hand\s*soaps?\s*$/i.test(query) ? "hand sanitizer" : query);
+
+const packLabel = (k: { size: string; code?: string }) => (k.code ? `${k.size} (${k.code})` : k.size);
+
+function askAbout(p: Product): AskAbout {
+  const packs = (p.packs ?? []).map(packLabel);
+  return {
+    title: `Ask about ${p.name}`,
+    about: [["Product", p.name], ...(packs.length === 1 ? [["Pack", packs[0]!] as [string, string]] : [])],
+    question: "Is this available on Guam?",
+    packs: packs.length > 1 ? packs : undefined,
+  };
 }
 
 function Row({ p }: { p: Product }) {
@@ -30,7 +37,15 @@ function Row({ p }: { p: Product }) {
         <h3>{p.name}</h3>
         {(p.what || p.reg) && (
           <p>
-            {p.what} {p.reg && <span className="eg-reg">{p.reg}</span>}
+            {p.what}{" "}
+            {p.models?.map((m, i) => (
+              <Fragment key={m}>
+                {i > 0 && (i + 1 === p.models!.length ? " and " : ", ")}
+                <span className="eg-reg">{m}</span>
+              </Fragment>
+            ))}
+            {p.models && "."}
+            {p.reg && <span className="eg-reg eg-quiet">{p.reg}</span>}
           </p>
         )}
       </div>
@@ -40,7 +55,7 @@ function Row({ p }: { p: Product }) {
             {p.packs.map((k) => (
               <div key={k.size}>
                 <dt>{k.size}</dt>
-                <dd>{k.code}</dd>
+                <dd>{k.code ?? "Ask Harmon"}</dd>
               </div>
             ))}
           </dl>
@@ -51,7 +66,7 @@ function Row({ p }: { p: Product }) {
         type="button"
         className="eg-ask"
         aria-label={`Ask about ${p.name}`}
-        onClick={() => ask({ title: `Ask about ${p.name}`, about: about(p), question: "Is this available on Guam?" })}
+        onClick={() => ask(askAbout(p))}
       >
         Ask
       </button>
@@ -64,8 +79,9 @@ export function ProductsPage() {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   const results = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const typed = query.trim();
-  const found = searchItems(PRODUCTS, query, textOf);
+  const found = searchItems(PRODUCTS, meaning(query), textOf);
   const strips = asksForStrips(typed);
 
   function search(next: string) {
@@ -82,9 +98,11 @@ export function ProductsPage() {
         <p>{AVAILABILITY} The number beside a pack size is its order code.</p>
       </div>
       <div className="eg-finder">
-        <label className="eg-search">
-          <span>Search by name, job or code</span>
+        <div className="eg-search">
+          <label htmlFor="product-search">Search by name, job or code</label>
           <input
+            ref={field}
+            id="product-search"
             type="search"
             value={query}
             onChange={(e) => search(e.target.value)}
@@ -92,7 +110,18 @@ export function ProductsPage() {
             enterKeyHint="search"
             placeholder="Try bleach, lime or 6117781"
           />
-        </label>
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                search("");
+                field.current?.focus();
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
         {!typed && (
           <nav className="eg-jump" aria-label="Product groups">
             {PADS.map((pad) => (

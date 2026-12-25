@@ -56,13 +56,13 @@ const ART: Record<PadId, ReactNode> = {
   ),
   hands: (
     <>
-      <path
-        d="M70 150V76M91 150V36M113 150V28M134 150V42M154 150V68"
-        className="eg-art-stroke"
-        style={{ strokeWidth: 17 }}
-      />
-      <path d="M62 86h101v64H62zM62 150 62 128 38 98a9 9 0 0 1 14-12l24 26z" />
-      <path d="M36 14c9 13 14 19 14 27a14 14 0 0 1-28 0c0-8 5-14 14-27Z" />
+      <path d="M137 86 154 56" className="eg-art-stroke" style={{ strokeWidth: 14 }} />
+      <path d="M124 74 135 33" className="eg-art-stroke" style={{ strokeWidth: 16 }} />
+      <path d="M106 72 108 20" className="eg-art-stroke" style={{ strokeWidth: 17 }} />
+      <path d="M88 76 81 30" className="eg-art-stroke" style={{ strokeWidth: 16 }} />
+      <path d="M80 74C92 66 120 66 131 74 141 79 147 86 144 94 139 109 134 119 133 128L135 160H86L85 136C74 129 60 113 46 93 41 85 50 77 57 84 64 91 71 99 77 103 81 96 77 84 80 74Z" />
+      <path d="M83 127C93 118 97 107 96 96" className="eg-art-line" />
+      <path d="M34 12c9 13 14 19 14 27a14 14 0 0 1-28 0c0-8 5-14 14-27Z" />
     </>
   ),
   pests: (
@@ -83,6 +83,16 @@ export function PadArt({ id }: { id: PadId }) {
   return (
     <svg className="eg-art" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       {ART[id]}
+    </svg>
+  );
+}
+
+/** Guam, with the Harmon office marked. Drawn by hand from coordinates, so it is a picture, not a map to drive by. */
+export function GuamArt() {
+  return (
+    <svg className="eg-art" viewBox="0 0 124 140" role="img" aria-label="Guam, with Harmon marked in the north">
+      <path d="M82.6 7.9 76.8 19.9 73.9 30.1 65.4 42.4 66.0 48.4 61.0 51.4 56.1 53.5 50.5 59.5 43.8 59.2 38.3 61.6 32.4 63.4 24.3 64.3 27.2 68.8 12.6 69.7 17.8 76.0 23.1 85.9 17.0 100.9 24.0 114.1 26.0 124.9 35.3 131.5 50.5 121.9 58.1 102.4 56.6 86.5 63.1 77.5 72.7 72.4 80.0 62.5 89.3 50.5 102.5 37.0 109.7 24.1 102.5 16.9 95.2 12.4Z" stroke="var(--paper)" strokeWidth="6" strokeLinejoin="round" />
+      <circle cx="68.9" cy="52.0" r="5.5" className="eg-art-here" />
     </svg>
   );
 }
