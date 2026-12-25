@@ -1,0 +1,8 @@
+{
+  "logo": {
+    "file": "mbi-logo.jpg",
+    "kind": "logo",
+    "widths": [96, 192],
+    "extract": { "left": 4, "top": 0, "width": 962, "height": 962 }
+  }
+}

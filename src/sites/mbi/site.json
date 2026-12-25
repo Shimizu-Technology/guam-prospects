@@ -1,0 +1,32 @@
+{
+  "held": true,
+  "routes": ["", "range", "since-1974", "contact"],
+  "slug": "mbi",
+  "businessName": "Micronesian Brokers",
+  "shortName": "MBI",
+  "structure": "one-table-six-hours",
+  "theme": {
+    "yellow": "#FBEF3C",
+    "brown": "#341B0F",
+    "paper": "#FFF9E0",
+    "wall": "#EBCB1E",
+    "wood": "#8A4E28",
+    "ube": "#6B45C9"
+  },
+  "preloadFonts": ["sofia-sans-extra-condensed-latin-wght-normal", "sofia-sans-latin-wght-normal"],
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "No clean hero photo is published. The opening is an original painted still life of what the company sells, on one table through one day."
+    }
+  },
+  "signatureMoment": {
+    "heading": "Around the clock",
+    "still": "The table at the visitor's own hour on Guam, with the products named under it and six buttons for the other hours.",
+    "interaction": "Drag the sun across the window. The light moves, the shadows turn and the food on the table changes."
+  },
+  "system": {
+    "name": "Hours of the day",
+    "hours": ["Before dawn", "Breakfast", "Lunch", "Afternoon", "Dinner", "After closing"]
+  }
+}
