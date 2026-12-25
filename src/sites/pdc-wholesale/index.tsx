@@ -12,6 +12,7 @@ import { HomePage } from "./Home";
 import { ItemsPage } from "./Items";
 import { AskContext, MenuContext, type Ask } from "./hooks";
 import { Footer, Header } from "./parts";
+import { SheetCut } from "./SheetCut";
 import "./theme.css";
 
 const TITLES: Record<string, string | undefined> = {
@@ -48,8 +49,10 @@ function NoRoom() {
 
 export default function PdcWholesale() {
   const page = useLocation().pathname.slice(BASE.length).replace(/^\/|\/$/g, "");
-  const [asking, setAsking] = useState<Ask | null>(null);
-  const ask = useCallback((next: Ask) => setAsking(next), []);
+  const [asking, setAsking] = useState<(Ask & { on: string }) | null>(null);
+  const ask = useCallback((next: Ask) => setAsking({ ...next, on: page }), [page]);
+  // Leaving the page (by the sheet's own link to the cutting form) closes the sheet for good.
+  if (asking && asking.on !== page) setAsking(null);
   const [open, setOpen] = useState(false);
   const menu = useMemo(() => ({ open, setOpen }), [open]);
   return (
@@ -64,14 +67,16 @@ export default function PdcWholesale() {
           <Route path="*" element={<NoRoom />} />
         </Routes>
         {asking && (
+          <>
           <AskSheet
             title={asking.title}
             about={asking.about}
             question={asking.question}
-            questionLabel={asking.question === "" ? "How you want it" : undefined}
             contact={{ label: OFFICE.label, email: OFFICE.email, phone: OFFICE.phone }}
             onClose={() => setAsking(null)}
           />
+          {asking.cut && <SheetCut to={asking.cut} />}
+          </>
         )}
       </ConceptShell>
       </MenuContext.Provider>

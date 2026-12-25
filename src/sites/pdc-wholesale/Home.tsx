@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { ABOUT_TOTAL, BASE, countRoom, countShelf, OFFICE, ROOMS, SHORT, SLUG, type Room } from "./data";
+import { ABOUT_TOTAL, BASE, countRoom, countShelf, OFFICE, ROOMS, SLUG, type Room } from "./data";
 import { CutWord, type CutName } from "./Cuts";
 import { DrawnAisle, DrawnBananas, DrawnCrate, DrawnDoors, DrawnRack, DrawnSaw, DrawnTrucks } from "./Drawn";
 import { useAsk, useRoomLinks } from "./hooks";
@@ -39,8 +39,6 @@ const FISH_SHORT: Record<string, string> = {
   "Lapu Lapu, Red Seniorita": "Red Lapu Lapu",
   "Salay Ginto Mackerel": "Salay Ginto",
   "Salay Batang Mackerel": "Salay Batang",
-  "Tanigue (Wahoo)": "Tanigue",
-  "Talakitok (Trevally)": "Talakitok",
 };
 
 export function HomePage() {
@@ -101,7 +99,7 @@ export function HomePage() {
                     ["Item", "Dole Premium Bananas"],
                     ["Case", "40 lb"],
                   ],
-                  question: "How ripe are they when they go out, and what’s the case price? We go through about ",
+                  question: "How ripe are they when they go out, and what’s the case price? We’d want them every week.",
                 })
               }
             >
@@ -139,7 +137,7 @@ export function HomePage() {
             <div className="stock-text">
               <h2 id="cold-title">19,000 square feet of cold storage</h2>
               <p>This is where the eggs, juice, potatoes and onions sit. We also carry frozen, from corn on the cob to ice cream by the gallon.</p>
-              <ShelfList room={room("cold")} />
+              <ShelfList room={room("cold")} pairs />
               <Link className="text-link" data-solo="" to={`${BASE}/items?room=cold`}>
                 See all {countRoom(room("cold"))} chilled and frozen items
               </Link>
@@ -292,7 +290,7 @@ export function HomePage() {
             <h2 id="dry-title">{countRoom(room("dry"))} dry goods, snacks and drinks</h2>
             <ul className="aisles">
               {room("dry").shelves.map((shelf) => (
-                <li key={shelf.id} data-more={!SHORT.includes(shelf.id) || undefined}>
+                <li key={shelf.id}>
                   <Link to={`${BASE}/items?shelf=${shelf.id}`}>
                     <b>{shelf.label}</b>
                     <span>{DRY_SHELVES[shelf.id]}</span>
@@ -304,11 +302,12 @@ export function HomePage() {
                 </li>
               ))}
             </ul>
+            <p className="names">Names in here: Arnott’s, Orion, Heartland, Snickers, M&amp;M’s, Skittles, Mentos, Nutella, Denanche’, C2O, PRIME and OKF.</p>
             <Link className="text-link" data-solo="" to={`${BASE}/items?room=dry`}>
               See all {countRoom(room("dry"))} dry goods, snacks and drinks
             </Link>
             <div className="aside">
-              <p>PDC names Milk-Bone, Meow Mix and Suntory BOSS Coffee among its key brands too. Their items aren’t in the printed catalog.</p>
+              <p>We also list Milk-Bone, Meow Mix and Suntory BOSS Coffee among our key brands.</p>
               <button
                 type="button"
                 className="text-link"
@@ -317,7 +316,7 @@ export function HomePage() {
                   ask({
                     title: "Ask about a brand",
                     about: [["Brands", "Milk-Bone, Meow Mix, Suntory BOSS Coffee"]],
-                    question: "Which items can I get from ",
+                    question: "Which of their items can I get, and in what case sizes?",
                   })
                 }
               >

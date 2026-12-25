@@ -1,43 +1,39 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import bases from "./bases.json";
+import { KINDS, kindOf, type Kind } from "./cutting";
 import { SLUG } from "./data";
-import { DrawnCrate, DrawnSaw } from "./Drawn";
+import { DrawnCrate, DrawnFloor, DrawnSaw } from "./Drawn";
 import { useAsk } from "./hooks";
+import { Scene } from "./Scene";
 
-/** Only the services PDC publishes. bases.json lists each cut or vegetable once; the catalog build checks every one is in the catalog. */
-const KINDS = {
-  meat: {
-    label: "Meat",
-    shelves: [
-      { label: "Beef", names: bases.beef },
-      { label: "Pork", names: bases.pork },
-      { label: "Poultry and lamb", names: bases.poultry },
-    ],
-    work: ["portioned", "in a specialty cut", "repacked", "prepared for private label"],
-    prompt: "Good to include: size, thickness or weight per piece, fat, pack size, how much a week.",
-  },
-  vegetables: {
-    label: "Vegetables",
-    shelves: [{ label: "Vegetables", names: bases.vegetables }],
-    work: ["trimmed", "prepped", "with a custom label"],
-    prompt: "Good to include: chop size, bag size, how much a week.",
-  },
-} as const;
-type Kind = keyof typeof KINDS;
-
-/** "Beef: Chuck roll" has to say beef. "Party wings" and "Ground pork" already say enough. */
-const inFull = (shelf: string, name: string) => (/^(Beef|Pork)$/.test(shelf) && !name.toLowerCase().includes(shelf.toLowerCase()) ? `${shelf} ${name.replace(/^[A-Z](?!t\.)/, (c) => c.toLowerCase())}` : name);
+interface Order {
+  item: string;
+  way: string;
+  size: string;
+  keep: string;
+  week: string;
+}
+const blank = (kind: Kind): Order => ({ item: "", way: KINDS[kind].ways[0]?.id ?? "", size: "", keep: "", week: "" });
+const KEEP = ["Chilled", "Frozen", "Either"];
 
 export function CutPage() {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
   const kind: Kind = params.get("kind") === "vegetables" ? "vegetables" : "meat";
-  const { shelves, work, prompt } = KINDS[kind];
-  const [picked, setPicked] = useState<Record<Kind, string>>({ meat: "", vegetables: "" });
-  const [how, setHow] = useState<Record<Kind, string>>({ meat: KINDS.meat.work[0], vegetables: KINDS.vegetables.work[0] });
-  const item = picked[kind];
+  const { groups, ways } = KINDS[kind];
+  const [orders, setOrders] = useState<Record<Kind, Order>>(() => {
+    const start = { meat: blank("meat"), vegetables: blank("vegetables") };
+    // A link from the list says what to start with, and sometimes how.
+    const [item, how] = [params.get("item") ?? "", params.get("how")];
+    if (kindOf(item) === kind) start[kind].item = item;
+    if (KINDS[kind].ways.some(({ id }) => id === how)) start[kind].way = how ?? "";
+    return start;
+  });
+  const order = orders[kind];
+  const set = (change: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: { ...now[kind], ...change } }));
+  const way = ways.find(({ id }) => id === order.way) ?? ways[0];
+  const example = way?.size ?? "";
 
   return (
     <>
@@ -53,75 +49,101 @@ export function CutPage() {
         <div className="cut-card">
           <h1>Tell us how you want it cut</h1>
           <form
+            key={kind}
             onSubmit={(e) => {
               e.preventDefault();
+              const rows: [string, string][] = [
+                ["Start with", order.item || `Not sure yet (${KINDS[kind].label.toLowerCase()})`],
+                ["We want it", way?.label ?? ""],
+                [order.way === "grind" ? "Blend" : kind === "meat" ? "Size or weight" : "Size", order.size.trim()],
+                ["Keep it", order.keep],
+                ["A week", order.week.trim()],
+              ];
               ask({
-                title: `${item || KINDS[kind].label}, ${how[kind]}`,
-                about: [
-                  ["Start with", item || `Not sure yet (${KINDS[kind].label.toLowerCase()})`],
-                  ["We want it", how[kind]],
-                ],
-                question: "",
+                title: order.item || `${KINDS[kind].label}, cut to order`,
+                about: rows.filter(([, value]) => value),
+                question: order.item ? "Can you do this, and what’s the price per pound?" : "What would you suggest for this, and what’s the price per pound?",
               });
             }}
           >
-            <label>
+            <label className="cut-field">
               <span>Start with</span>
-              <select value={item} onChange={(e) => setPicked((now) => ({ ...now, [kind]: e.target.value }))}>
+              <select value={order.item} onChange={(e) => set({ item: e.target.value })}>
                 <option value="">I’m not sure yet</option>
-                {shelves.map((shelf) => (
-                  <optgroup key={shelf.label} label={shelf.label}>
-                    {shelf.names.map((name) => (
-                      <option key={name} value={inFull(shelf.label, name)}>
-                        {inFull(shelf.label, name)}
-                      </option>
+                {groups.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.names.map((name) => (
+                      <option key={name}>{name}</option>
                     ))}
                   </optgroup>
                 ))}
               </select>
             </label>
-            <label>
-              <span>We want it</span>
-              <select value={how[kind]} onChange={(e) => setHow((now) => ({ ...now, [kind]: e.target.value }))}>
-                {work.map((option) => (
-                  <option key={option}>{option}</option>
-                ))}
-              </select>
+            <fieldset className="cut-ways">
+              <legend>We want it</legend>
+              {ways.map(({ id, label }) => (
+                <label key={id}>
+                  <input type="radio" name="way" checked={id === order.way} onChange={() => set({ way: id })} />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </fieldset>
+            <label className="cut-field">
+              <span>
+                {order.way === "grind" ? "What’s in the blend" : kind === "meat" ? "Size, or weight per piece" : "Size of the cut"} <small>if you know</small>
+              </span>
+              <input type="text" autoComplete="off" placeholder={example && `Like ${example}`} value={order.size} onChange={(e) => set({ size: e.target.value })} />
             </label>
+            <div className="cut-pair">
+              {kind === "meat" && (
+                <fieldset className="cut-ways" data-three="">
+                  <legend>
+                    Chilled or frozen <small>if it matters</small>
+                  </legend>
+                  {KEEP.map((keep) => (
+                    <label key={keep}>
+                      <input type="radio" name="keep" checked={keep === order.keep} onChange={() => set({ keep })} />
+                      <span>{keep}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              <label className="cut-field">
+                <span>
+                  How much a week <small>a guess is fine</small>
+                </span>
+                <input type="text" autoComplete="off" placeholder="Like 40 lb" value={order.week} onChange={(e) => set({ week: e.target.value })} />
+              </label>
+            </div>
             <button type="submit" className="btn">
-              Write the details
+              Ask for this cut
             </button>
           </form>
-          <p>{prompt}</p>
         </div>
       </section>
 
-      <section className="floor quotes">
+      <section className="floor who" aria-labelledby="who-title">
+        <Scene image="floor" width={1365} height={718} focus={[0.5, 0.62]} phoneFocus={[0.5, 0.62]} marks="cut" sizes="(max-width: 699px) 130vw, 100vw" className="scene-cut" alt="" drawn={<DrawnFloor />} />
         <div className="wrap">
-          <blockquote>
-            <p>“PDC gave us the ability to experiment different types of beef blends in order for us to come up with a product that we were happy with.”</p>
-            <footer>Stax</footer>
-          </blockquote>
-          <blockquote>
-            <p>“…the produce is clean, and with our products being pre-cut it makes things much easier.”</p>
-            <footer>Infusion Coffee &amp; Tea</footer>
-          </blockquote>
-        </div>
-      </section>
-
-      <section className="cream">
-        <div className="wrap plant">
-          <h2>Who does the cutting</h2>
-          <dl>
+          <h2 id="who-title">Who does the cutting</h2>
+          <div className="who-two">
             <div>
-              <dt>Meat plant</dt>
-              <dd>USDA-certified, at 370 Mendioka St. in Dededo. More than 50,000&nbsp;lb a month. USDA establishment M6202+P6202, for meat and poultry processing.</dd>
+              <h3>The meat plant</h3>
+              <p>USDA-certified, at 370 Mendioka St. in Dededo. More than 50,000&nbsp;lb a month. USDA establishment M6202+P6202, for meat and poultry processing.</p>
+              <blockquote>
+                <p>“PDC gave us the ability to experiment different types of beef blends in order for us to come up with a product that we were happy with.”</p>
+                <footer>Stax</footer>
+              </blockquote>
             </div>
             <div>
-              <dt>Vegetable line</dt>
-              <dd>Trimming, prep and custom labels, in the same building as the cold rooms.</dd>
+              <h3>The vegetable line</h3>
+              <p>Trimming, prep and custom labels, in the same building as the cold rooms.</p>
+              <blockquote>
+                <p>“…the produce is clean, and with our products being pre-cut it makes things much easier.”</p>
+                <footer>Infusion Coffee &amp; Tea</footer>
+              </blockquote>
             </div>
-          </dl>
+          </div>
         </div>
       </section>
     </>

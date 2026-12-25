@@ -1,8 +1,9 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
+import { cutBase, cutLink } from "./cutting";
 import { ABOUT_TOTAL, BASE, countRoom, fullName, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
 import { findItems, namedBrand } from "./find";
-import { useAsk, useMenu, useScrolledPast } from "./hooks";
+import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
 
 const FIRST = 8;
 /** Enough to scan on a search. The rest is one tap away. */
@@ -10,10 +11,11 @@ const FIRST_FOUND = 40;
 /** Shelves the plant or the vegetable line can cut from, and which side of the form that is. */
 const CUTTABLE: Record<string, string> = { beef: "", pork: "", poultry: "", vegetables: "?kind=vegetables" };
 
-function ItemRow({ item, showShelf }: { item: Item; showShelf?: boolean }) {
-  const ask = useAsk();
+function ItemRow({ item, showShelf, ask }: { item: Item; showShelf?: boolean; ask: (ask: Ask) => void }) {
   const name = fullName(item);
   const shelf = shelfOf(item.category);
+  const base = cutBase(item);
+  const under = [showShelf && shelf?.label, (showShelf || item.category !== "philippine") && item.note].filter(Boolean).join(". ");
   return (
     <li>
       <button
@@ -28,6 +30,7 @@ function ItemRow({ item, showShelf }: { item: Item; showShelf?: boolean }) {
               ...(shelf ? ([["Listed under", shelf.label]] as [string, string][]) : []),
               ...(item.category === "philippine" ? ([["Order rule", "1 week ahead, 25 lb or more, can be mixed"]] as [string, string][]) : []),
             ],
+            cut: base && cutLink(base),
             question: item.pack ? "Is this available, and what’s the case price?" : "What sizes does this come in, and what’s the price?",
           })
         }
@@ -35,17 +38,48 @@ function ItemRow({ item, showShelf }: { item: Item; showShelf?: boolean }) {
         <span className="item-name">
           {item.brand && name !== item.name && <b>{item.brand} </b>}
           {item.name}
-          {showShelf ? <i>{[shelf?.label, item.note].filter(Boolean).join(". ")}</i> : item.note && item.category !== "philippine" && <i>{item.note}</i>}
         </span>
         <span className="item-pack">{item.pack}</span>
+        {under && <span className="item-note">{under}</span>}
         <span className="item-ask">Ask</span>
       </button>
     </li>
   );
 }
 
+const sourceIt = (query: string): Ask => ({
+  title: query ? `Ask about “${query}”` : "Ask us to source something",
+  about: [["Looking for", query || "Something not in the catalog"]],
+  question: query ? `I didn’t see “${query}” in your catalog. Can you source it for us?` : "I’m looking for something that isn’t in your catalog. Can you source it for us?",
+});
+
+/** PDC's own offer, at the end of every search. */
+function Source({ query, ask }: { query: string; ask: (ask: Ask) => void }) {
+  return (
+    <p className="source">
+      Don’t see it? We’ll source it for you.{" "}
+      <button type="button" className="text-link" data-solo="" onClick={() => ask(sourceIt(query))}>
+        Ask for {query ? `“${query}”` : "something else"}
+      </button>
+    </p>
+  );
+}
+
+function CutLinks({ cut, button }: { cut: { base: string; to: string }[]; button?: boolean }) {
+  return (
+    <span className="cut-links">
+      {cut.map(({ base, to }) => (
+        <Link key={to} className={button ? "btn" : "text-link"} data-dark={button ? "" : undefined} data-solo={button ? undefined : ""} to={to}>
+          {cut.length > 1 ? base : "Cut to order"}
+          {cut.length === 1 && base && <span className="sr">: {base}</span>}
+        </Link>
+      ))}
+    </span>
+  );
+}
+
 export function ItemsPage() {
-  const ask = useAsk();
+  const openAsk = useAsk();
   const [params, setParams] = useSearchParams();
   const shelfId = params.get("shelf") ?? "";
   const roomId = params.get("room") ?? "";
@@ -56,6 +90,7 @@ export function ItemsPage() {
   const [opened, setOpened] = useState<string[]>([]);
   const results = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const finder = useRef<HTMLDivElement>(null);
   const past = useScrolledPast();
   const { setOpen: setMenu } = useMenu();
 
@@ -77,18 +112,27 @@ export function ItemsPage() {
   const { key, state } = useLocation();
   const back = useNavigationType() === "POP";
   const pending = useRef(0);
+  const typing = useRef(false);
   const typed = Boolean((state as { typed?: boolean } | null)?.typed);
+  function address(words: string) {
+    window.clearTimeout(pending.current);
+    const next = new URLSearchParams(params);
+    const q = words.trim();
+    if ((next.get("q") ?? "") === q) return;
+    if (q) next.set("q", q);
+    else next.delete("q");
+    setParams(next, { replace: typed, state: { typed: true }, preventScrollReset: true });
+  }
   function type(words: string) {
     setText(words);
+    typing.current = true;
     window.clearTimeout(pending.current);
-    pending.current = window.setTimeout(() => {
-      const next = new URLSearchParams(params);
-      const q = words.trim();
-      if ((next.get("q") ?? "") === q) return;
-      if (q) next.set("q", q);
-      else next.delete("q");
-      setParams(next, { replace: typed, state: { typed: true }, preventScrollReset: true });
-    }, 250);
+    pending.current = window.setTimeout(() => address(words), 250);
+  }
+  /** The sheet keeps its own step in the history, so the words have to be in the address before it opens. */
+  function ask(next: Ask) {
+    address(text);
+    openAsk(next);
   }
   useEffect(() => () => window.clearTimeout(pending.current), [key]);
   const inAddress = params.get("q") ?? "";
@@ -104,7 +148,7 @@ export function ItemsPage() {
   );
   const brand = namedBrand(query);
   // While someone is searching, the closest item comes first, whatever shelf it's on.
-  const { list: matches, close } = useMemo(() => findItems(items ?? [], query), [items, query]);
+  const { list: matches, close, flavorOnly, cut, asked } = useMemo(() => findItems(items ?? [], query), [items, query]);
   const ranked = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
     return matches.filter((item) => ids.has(item.category));
@@ -118,6 +162,20 @@ export function ItemsPage() {
   const filtered = Boolean(shelfId || roomId);
   const where = shelfOf(shelfId)?.label ?? ROOMS.find((room) => room.id === roomId)?.name;
 
+  /**
+   * Typing from the bottom of the list used to leave the answer above the screen. As soon as the list changes,
+   * its top comes to just under the bar. Once it's in view nothing moves, so scrolling on while typing is fine.
+   */
+  function settle() {
+    const top = results.current?.getBoundingClientRect().top ?? 0;
+    if (top < (finder.current?.getBoundingClientRect().bottom ?? 0) - 1) results.current?.scrollIntoView();
+  }
+  useLayoutEffect(() => {
+    if (!typing.current) return;
+    typing.current = false;
+    settle();
+  }, [query]);
+
   function toResults() {
     results.current?.focus({ preventScroll: true });
     results.current?.scrollIntoView();
@@ -130,10 +188,7 @@ export function ItemsPage() {
     if (next.shelf) search.set("shelf", next.shelf);
     if (next.room) search.set("room", next.room);
     setParams(search, { preventScrollReset: true });
-    requestAnimationFrame(() => {
-      const top = results.current?.getBoundingClientRect().top ?? 0;
-      if (top < 0) results.current?.scrollIntoView();
-    });
+    requestAnimationFrame(settle);
   }
 
   return (
@@ -142,7 +197,7 @@ export function ItemsPage() {
         <h1>Find an item</h1>
         <p>We’ve sorted {ABOUT_TOTAL} items by type. Pick an item to ask about it. Everything is available while supplies last.</p>
       </div>
-      <div className="finder">
+      <div className="finder" ref={finder}>
         <form
           className="wrap"
           role="search"
@@ -282,12 +337,25 @@ export function ItemsPage() {
               </button>
             )}
           </p>
+          {query && count > 0 && flavorOnly && (
+            <p className="say">
+              We don’t list plain {query.toLowerCase()}. These have it in the name.
+            </p>
+          )}
+          {query && count > 0 && asked && cut && (
+            <div className="say" data-cut="">
+              <p>
+                {asked.kind === "meat" ? "Our meat plant cuts to your spec." : "Our vegetable line trims and preps."} Start with {asked.what}:
+              </p>
+              <CutLinks cut={cut} button />
+            </div>
+          )}
           {query && count > 0 && (
             <>
               <h2 className="sr">Closest first</h2>
               <ul className="item-list found">
                 {(opened.includes(`q:${query}`) ? ranked : ranked.slice(0, FIRST_FOUND)).map((item) => (
-                  <ItemRow key={item.id} item={item} showShelf />
+                  <ItemRow key={item.id} item={item} showShelf ask={ask} />
                 ))}
               </ul>
               {count > FIRST_FOUND && !opened.includes(`q:${query}`) && (
@@ -295,6 +363,13 @@ export function ItemsPage() {
                   Show all {count}
                 </button>
               )}
+              {cut && !asked && (
+                <div className="cut-too">
+                  <span>Need it cut?</span>
+                  <CutLinks cut={cut} />
+                </div>
+              )}
+              <Source query={flavorOnly || close ? query : ""} ask={ask} />
             </>
           )}
           {byShelf.map(({ shelf, items: list }) => {
@@ -313,7 +388,7 @@ export function ItemsPage() {
                 )}
                 <ul className="item-list">
                   {(all ? list : list.slice(0, FIRST)).map((item) => (
-                    <ItemRow key={item.id} item={item} />
+                    <ItemRow key={item.id} item={item} ask={ask} />
                   ))}
                 </ul>
                 {!all && (
@@ -327,9 +402,9 @@ export function ItemsPage() {
           {items && brand && (
             <div className="none">
               <h2>
-                PDC names <span className="nowrap">{brand}</span> among its brands
+                We list <span className="nowrap">{brand}</span> among our key brands
               </h2>
-              <p>The printed catalog doesn’t list {brand.includes(" and ") ? "their" : "its"} items, so ask the office what’s available.</p>
+              <p>Ask what’s available.</p>
               <button
                 type="button"
                 className="btn"
@@ -353,18 +428,10 @@ export function ItemsPage() {
                 </>
               ) : (
                 <>
-                  <p>Try a shorter word, or ask the office if they can help. We’ll carry over what you typed.</p>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() =>
-                      ask({
-                        title: `Ask about “${query}”`,
-                        about: [["Looking for", query]],
-                        question: `I didn’t see “${query}” in the catalog. Is it something you can get?`,
-                      })
-                    }
-                  >
+                  <p>
+                    <b>Don’t see it? We’ll source it for you.</b> We’ll carry over what you typed.
+                  </p>
+                  <button type="button" className="btn" onClick={() => ask(sourceIt(query))}>
                     Ask about “{query}”
                   </button>
                   <a className="text-link" data-solo="" href={OFFICE.tel}>

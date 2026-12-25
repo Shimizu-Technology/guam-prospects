@@ -6,6 +6,8 @@ export interface Ask {
   title: string;
   about: [label: string, value: string][];
   question?: string;
+  /** Where this item can be cut to order. */
+  cut?: string;
 }
 export const AskContext = createContext<(ask: Ask) => void>(() => {});
 export const useAsk = () => useContext(AskContext);

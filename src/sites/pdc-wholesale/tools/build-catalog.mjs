@@ -41,11 +41,12 @@ const FIXES = {
   // HOFO is how the duck is dressed, not who packs it. Catalog page 3 prints it twice: "30# | 6ct" and "30# | 6ct | 5+ cases".
   // Lines printed again for bigger orders are order volumes, not packs, so each is one item here.
   // Boneless pork butt, uncut, is printed only as a "Full Case 10+ Cases".
-  "Duck HOFO|HOFO": { brand: "", note: "Also printed for 5+ cases. Ask" },
+  "Duck HOFO|HOFO": { brand: "", note: "Also sold at 5+ cases" },
+  "Duck HOFO 5+ cases|HOFO": { drop: true },
   "Pork Butt Boneless (Full Case 10+ Cases)|": { name: "Pork Butt Boneless", pack: "Full Case 10+ Cases", note: "Ask about smaller amounts" },
-  "Pork Spareribs|Skiba": { note: "Also printed for 50+ cases. Ask" },
+  "Pork Spareribs|Skiba": { note: "Also sold at 50+ cases" },
   "Pork Spareribs 50cs+|Skiba": { drop: true },
-  "Chicken Leg Quarters|Tyson": { note: "Also printed by the pallet. Ask" },
+  "Chicken Leg Quarters|Tyson": { note: "Also sold by the pallet" },
   "Chicken Leg Quarters Pallet|Tyson": { drop: true },
   // Pack sizes that don't fit the rest of their range on the printed page: left for the buyer to ask.
   "Jamocha Almond Fudge|Baskin-Robbins": { pack: "" },
@@ -85,7 +86,7 @@ const items = facts.products.flatMap((p, i) => {
     shelf = "philippine";
     name = name.replace(/^FP /, "").replace(/ \(Fresh Philippine\)$/, "");
     pack = "";
-    note = "Order 1 week ahead";
+    note = "Order 1 week ahead, 25 lb minimum, can be mixed";
   }
   if (shelf === "drinks" && p.brand.startsWith("The Homegrown")) shelf = "juice";
   brand = brand.replace(/^Kings Hawaiian$/, "King's Hawaiian");
@@ -106,8 +107,10 @@ const siteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 // The short list on the cutting form is written by hand. Every name on it has to be in the catalog.
 const bases = JSON.parse(fs.readFileSync(path.join(siteDir, "bases.json"), "utf8"));
 const stems = (text) => text.toLowerCase().replace(/[.,()/-]/g, " ").split(/\s+/).filter(Boolean).map((w) => w.replace(/(?<=o)es$|s$/, ""));
-for (const [shelf, names] of Object.entries(bases)) {
-  if (new Set(names).size !== names.length) throw new Error(`Repeated on the cutting form: ${shelf}`);
+const ON_SHELF = { chicken: "poultry", "duck-turkey": "poultry", lamb: "poultry" };
+for (const [group, names] of Object.entries(bases)) {
+  const shelf = ON_SHELF[group] ?? group;
+  if (new Set(names).size !== names.length) throw new Error(`Repeated on the cutting form: ${group}`);
   for (const name of names) {
     if (!items.some((item) => item.category === shelf && stems(name).every((w) => stems(item.name).includes(w)))) throw new Error(`Not in the catalog: ${shelf}, ${name}`);
   }

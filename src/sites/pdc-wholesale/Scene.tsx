@@ -6,7 +6,7 @@ import paint from "./paint.json";
 
 type PaintKey = keyof typeof paint;
 
-function Paint({ name, width, height, className = "", pale }: { name: PaintKey; width: number; height: number; className?: string; pale?: boolean }) {
+function Paint({ name, width, height, className = "", }: { name: PaintKey; width: number; height: number; className?: string }) {
   const id = `pdc-wear-${name}`;
   const marks = paint[name].map((mark, i) => ({ ...mark, ...wear(`${name}${i}`, mark.quad, mark.long) }));
   return (
@@ -15,8 +15,8 @@ function Paint({ name, width, height, className = "", pale }: { name: PaintKey; 
         <rect width={width} height={height} fill="#fff" />
         {marks.map((mark) => (
           <g key={mark.d} fill="#000">
-            <path d={mark.scuffs} fillOpacity={pale ? 0.45 : 0.3} />
-            <path d={mark.chips} fillOpacity={pale ? 0.75 : 0.5} />
+            <path d={mark.scuffs} fillOpacity={0.3} />
+            <path d={mark.chips} fillOpacity={0.5} />
           </g>
         ))}
       </mask>
@@ -56,7 +56,7 @@ export function Scene({
   alt: string;
   sizes?: string;
   priority?: boolean;
-  /** The ground is light, so the paint gets a dark edge and the ground around it is toned down. */
+  /** The ground is light, so it's toned down where the word goes, or the paint wouldn't show. */
   pale?: boolean;
   className?: string;
   /** Shown when the photo isn't in the build. */
@@ -74,7 +74,7 @@ export function Scene({
     <div className={`scene ${className}`} data-pale={pale || undefined} style={vars}>
       <div className="scene-in">
         <SitePhoto slug={SLUG} name={image} alt={alt} sizes={sizes} priority={priority} className="scene-img" fallback={drawn} />
-        {marks && <Paint name={marks} width={width} height={height} className={phoneMarks ? "wide-only" : ""} pale={pale} />}
+        {marks && <Paint name={marks} width={width} height={height} className={phoneMarks ? "wide-only" : ""} />}
         {phoneMarks && <Paint name={phoneMarks} width={width} height={height} className="phone-only" />}
       </div>
       {children}

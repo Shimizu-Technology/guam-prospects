@@ -17,12 +17,11 @@ export function ContactPage() {
 
   return (
     <>
-      <div className="cream">
-        <Scene
+      <Scene
           image="truck"
           width={2048}
           height={1365}
-          focus={[0.5, 0.6]}
+          focus={[0.5, 0.4]}
           phoneFocus={[0.5, 0.6]}
           className="scene-truck"
           priority
@@ -30,7 +29,6 @@ export function ContactPage() {
           alt="A white refrigerated truck with PDC Wholesale lettered across its side"
           drawn={<DrawnTrucks />}
         />
-      </div>
       <section className="cream">
         <div className="wrap contact">
           <h1>Call or write to the office</h1>
@@ -63,7 +61,7 @@ export function ContactPage() {
                 <dt>Have an account?</dt>
                 <dd>
                   <a href={OFFICE.portal} target="_blank" rel="noopener noreferrer">
-                    Sign in to PDC’s customer portal
+                    Sign in to our customer portal
                   </a>
                 </dd>
               </div>
@@ -109,7 +107,7 @@ export function ContactPage() {
                 ask({
                   title: "Ask about export",
                   about: [["About", "Shipping to the CNMI, FSM or Marshall Islands"]],
-                  question: "We’re in ",
+                  question: "Do you ship to our island, and what’s the smallest order you’ll send?",
                 })
               }
             >
@@ -123,7 +121,7 @@ export function ContactPage() {
         <SitePhoto
           slug={SLUG}
           name="sign"
-          alt="The PDC Wholesale sign on Mendioka Street, with latte stones and palms on either side and the warehouse behind"
+          alt="The PDC Wholesale sign on Mendioka Street, with a latte stone and palms beside it and the warehouse behind"
           sizes="(max-width: 699px) 200vw, 100vw"
           className="about-photo"
           fallback={<DrawnSign />}
@@ -133,7 +131,7 @@ export function ContactPage() {
             Part of <span className="nowrap">Pay-Less</span> Markets
           </h2>
           <div>
-            <p>PDC Wholesale opened in 2016 as the wholesale division of Pay-Less Markets, which has sold groceries on Guam since 1950 and runs eight stores. The Dededo building is 50,000 square feet, with another 15,000 in Tamuning. A 70,000 square foot facility in Tiyan is planned for 2028 to 2029.</p>
+            <p>We opened in 2016 as the wholesale division of Pay-Less Markets, which has sold groceries on Guam since 1950 and runs eight stores. Our Dededo building is 50,000 square feet, with another 15,000 in Tamuning. A 70,000 square foot facility in Tiyan is planned for 2028 to 2029.</p>
           </div>
         </div>
       </section>

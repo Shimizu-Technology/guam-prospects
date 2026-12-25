@@ -81,9 +81,6 @@ export const ROOMS: Room[] = [
   },
 ];
 
-/** The shelves a phone shows on the front page. "See all" leads to the rest. */
-export const SHORT = ["vegetables", "fruit", "dairy", "frozen-veg", "beef", "pork", "poultry", "rice", "sauces", "bread", "drinks"];
-
 const COUNTS: Record<string, number> = meta.byCategory;
 export const TOTAL = meta.total;
 /** In a sentence: the printed catalog changes, and the bananas aren't in it. */

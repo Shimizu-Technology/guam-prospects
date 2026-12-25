@@ -4,7 +4,7 @@ import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { useModalFocus } from "../../templates/distributor/useModalFocus";
-import { BASE, countShelf, NAME, OFFICE, SHORT, SLUG, type Room } from "./data";
+import { BASE, countShelf, NAME, OFFICE, SLUG, type Room } from "./data";
 import { useMenu, useScrolledPast } from "./hooks";
 
 /* ---- Header: a door that's been rolled up. The menu is the same door coming down. ---- */
@@ -89,6 +89,9 @@ function SlimBar() {
   return (
     <div className="slim ribs" data-on={past || undefined} inert={!past}>
       <nav aria-label="Main, while scrolling">
+        <Link className="slim-home" to={BASE} aria-label={`${NAME}, front page`}>
+          PDC
+        </Link>
         {PAGES.map((page) => (
           <NavLink key={page.to} to={page.to}>
             {page.label}
@@ -161,12 +164,12 @@ export function Footer() {
 
 /* ---- What's in a room ---- */
 
-export function ShelfList({ room, only }: { room: Room; only?: string[] }) {
+export function ShelfList({ room, only, pairs }: { room: Room; only?: string[]; pairs?: boolean }) {
   const shelves = only ? room.shelves.filter((shelf) => only.includes(shelf.id)) : room.shelves;
   return (
-    <ul className="shelves">
+    <ul className="shelves" data-pairs={pairs || undefined}>
       {shelves.map((shelf) => (
-        <li key={shelf.id} data-more={!SHORT.includes(shelf.id) || undefined}>
+        <li key={shelf.id}>
           <Link to={`${BASE}/items?shelf=${shelf.id}`}>
             <span>{shelf.label}</span>
             <span className="num">
@@ -187,9 +190,9 @@ export function RoomSign({ children }: { children: ReactNode }) {
 
 /* ---- The moment: a ripening-room door you pull up ---- */
 
-const RESTING = 0.36;
-/** As far as it goes. The bottom 110px stay in view, so the handle is always in reach. */
-const OPEN = 0.9;
+const RESTING = 0.44;
+/** As far as it goes. Only the handle stays in view. */
+const OPEN = 0.86;
 
 export function RollDoor({ mark, children, label }: { mark: string; children: ReactNode; label: string }) {
   const [lift, setLift] = useState(RESTING);
@@ -227,11 +230,20 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
   return (
     <div className="roll" ref={frame} data-dragging={dragging || undefined}>
       <div className="roll-room">{children}</div>
-      <div className="roll-door" style={{ transform: `translateY(max(${-lift * 100}%, 110px - 100%))` }}>
-        <span className="roll-mark" aria-hidden="true">
-          {mark}
-        </span>
-        <span className="roll-window" aria-hidden="true" />
+      <div className="roll-door" style={{ transform: `translateY(max(${-lift * 100}%, 54px - 100%))` }}>
+        <SitePhoto
+          slug={SLUG}
+          name="door"
+          alt=""
+          sizes="(max-width: 899px) 100vw, 50vw"
+          className="roll-photo"
+          fallback={
+            <span className="roll-drawn" aria-hidden="true">
+              <span className="roll-mark">{mark}</span>
+              <span className="roll-window" />
+            </span>
+          }
+        />
         <button
           type="button"
           className="roll-pull"
@@ -245,7 +257,7 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
           }}
         >
           <span>
-            {isOpen ? "Pull it down" : "Pull it up"}
+            {isOpen ? "Pull it down" : `Pull up ${mark}`}
             <span className="sr">: {label}</span>
           </span>
         </button>

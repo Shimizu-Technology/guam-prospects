@@ -99,6 +99,16 @@ export function DrawnAisle({
   );
 }
 
+/** Bare floor, seen from the ripening doors. */
+export function DrawnFloor() {
+  return (
+    <svg className="scene-img" viewBox="0 0 1365 718" aria-hidden="true">
+      <rect width="1365" height="718" fill="#5b5647" />
+      <path d="M0 122h1365M0 470h1365M740 0l330 718M500 0 190 718" stroke="#454134" strokeWidth="6" />
+    </svg>
+  );
+}
+
 export function DrawnTrucks() {
   return (
     <svg className="scene-img" viewBox="0 0 1356 1356" preserveAspectRatio="xMidYMid slice" role="img" aria-label="PDC Wholesale delivery trucks parked in a yard">
