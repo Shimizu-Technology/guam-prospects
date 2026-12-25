@@ -1,160 +1,141 @@
-export type HoldId = "frozen" | "chilled" | "dry" | "paper";
+import { searchItems } from "../../kit/search";
 
-export interface HoldDefinition {
-  id: HoldId;
-  name: string;
-  shortName: string;
-  summary: string;
-  categoryList: string;
-  askLabel: string;
-  defaultQuestion: string;
-  /** Desktop SVG x-center of this hold (in 3840x470 viewBox) */
-  desktopCenterX: number;
-  /** Desktop SVG x-range [start, end] of this hold interior */
-  desktopRange: [number, number];
-  /** Phone SVG x-range [start, end] of this hold interior (in 2040x420 viewBox) */
-  phoneRange: [number, number];
-}
-
-export interface HistoricalLine {
-  id: string;
-  name: string;
-  hold: HoldId;
-  group: string;
-  searchTerms: string;
-}
+export const BASE = "/quality-distributors";
 
 export const CONTACT = {
-  businessName: "Quality Distributors",
+  name: "Quality Distributors",
   phone: "(671) 649-9788",
   phoneHref: "tel:+16716499788",
   email: "qdsales@qualitydistributors.biz",
   emailHref: "mailto:qdsales@qualitydistributors.biz",
-  streetAddress: "165-K Guerrero Street, Harmon Industrial Park, Harmon, GU 96913",
-  streetShort: "165-K Guerrero Street, Harmon Industrial Park",
-  mailingAddress: "P.O. Box 8780, Tamuning, GU 96931",
+  street: "165-K Guerrero Street",
+  area: "Harmon Industrial Park, Harmon, GU 96913",
+  mailing: "P.O. Box 8780, Tamuning, GU 96931",
+  map: "https://www.google.com/maps/search/?api=1&query=165-K+Guerrero+Street+Harmon+Guam+96913",
 } as const;
 
-export const ASK_CONTACT = {
-  label: "Quality Distributors Sales",
-  email: CONTACT.email,
-  phone: CONTACT.phone,
-} as const;
+export type HoldId = "frozen" | "chilled" | "dry" | "paper";
 
-export const HOLDS: readonly [HoldDefinition, HoldDefinition, HoldDefinition, HoldDefinition] = [
+export interface Hold {
+  id: HoldId;
+  name: string;
+  /** How it reads after "Ask about". */
+  asked: string;
+  /** Where the opening starts and how wide it is, in drawing units. */
+  x: number;
+  w: number;
+  question: string;
+  /** Other things a buyer might ask for that would be kept here. We have no record of selling these. */
+  nearby: string;
+}
+
+export const HOLDS: readonly Hold[] = [
   {
     id: "frozen",
     name: "Frozen",
-    shortName: "Frozen",
-    summary:
-      "Ask what’s in the freezer this week across beef cuts, sliced bacon, shrimp, lobster, crab legs, cod fillets, and frozen bakery items.",
-    categoryList: "Beef rib, loin, ribeye, top round, sliced bacon, shrimp, lobster, crab legs, cod fillets, frozen pastries, waffles, burritos.",
-    askLabel: "Ask what’s in the freezer this week",
-    defaultQuestion: "What frozen beef cuts, seafood, or other freezer items are available this week?",
-    desktopCenterX: 940,
-    desktopRange: [640, 1240],
-    phoneRange: [180, 580],
+    asked: "frozen food",
+    x: 150,
+    w: 1230,
+    question: "What’s in the freezer this week? We’re looking for beef, seafood or frozen bakery.",
+    nearby:
+      "frozen freezer meat chicken wings thighs breast poultry turkey duck pork chops belly ribs loin ham sausage hot dogs lamb veal ground beef patties burger hamburger brisket chuck tuna salmon mahi tilapia squid calamari octopus scallops mussels clams oysters fish sticks fries french fries hash browns tater tots pizza dough ice cream gelato sorbet ice pies cakes short ribs bacon bits bread rolls dumplings gyoza lumpia spam nuggets",
   },
   {
     id: "chilled",
     name: "Chilled",
-    shortName: "Chilled",
-    summary:
-      "Ask what’s coming out of the chiller this week across butter, milk, cheese, fresh produce, watermelons, and refrigerated food.",
-    categoryList: "Butter, milk, cheese, fresh produce, watermelons, refrigerated food.",
-    askLabel: "Ask what’s in the chiller this week",
-    defaultQuestion: "What chilled dairy, fresh produce, or refrigerated items are available this week?",
-    desktopCenterX: 1564,
-    desktopRange: [1264, 1864],
-    phoneRange: [604, 1004],
+    asked: "chilled food",
+    x: 1416,
+    w: 1010,
+    question: "What’s in the chiller this week? We’re looking for dairy or fresh produce.",
+    nearby:
+      "chilled chiller refrigerated cooler cold eggs yogurt yoghurt cream sour cream cream cheese half and half whipping margarine juice tofu kimchi deli ham salami hummus flowers",
   },
   {
     id: "dry",
     name: "Dry",
-    shortName: "Dry",
-    summary:
-      "Ask what’s on the dry floor this week across dry bulk commodities, pasta, cereal, canned applesauce, candy, energy drinks, and beverages.",
-    categoryList: "Dry bulk commodities, pasta, cereal, canned applesauce, energy drinks, candy, beverages.",
-    askLabel: "Ask what’s in dry storage",
-    defaultQuestion: "What dry bulk goods, pantry lines, or beverages are available this week?",
-    desktopCenterX: 2188,
-    desktopRange: [1888, 2488],
-    phoneRange: [1028, 1428],
+    asked: "dry goods",
+    x: 2462,
+    w: 1090,
+    question: "What’s in dry storage this week? We’re looking for pantry goods, drinks or snacks.",
+    nearby:
+      "dry pantry grocery staples rice flour sugar salt oil fryer oil shortening vinegar soy sauce ketchup mustard mayo mayonnaise hot sauce spices pepper seasoning beans lentils oats granola canned tomatoes corn tuna spam soup stock broth coffee tea creamer chips crackers cookies nuts chocolate jam jelly honey syrup peanut butter soda pop cola water bottled sports drink juice beverages drinks noodles ramen baking powder yeast",
   },
   {
     id: "paper",
-    name: "Paper & supplies",
-    shortName: "Paper",
-    summary:
-      "Ask what’s available this week in paper products and general freight for kitchens and dining rooms.",
-    categoryList: "Paper products and general freight.",
-    askLabel: "Ask about paper and supplies",
-    defaultQuestion: "What paper products and kitchen supplies are available this week?",
-    desktopCenterX: 2812,
-    desktopRange: [2512, 3112],
-    phoneRange: [1452, 1852],
+    name: "Paper",
+    asked: "paper products",
+    x: 3588,
+    w: 690,
+    question: "Which paper products are in this week, and what sizes do the cases come in?",
+    nearby:
+      "paper supplies plastic foam disposable disposables packaging cups lids plates bowls straws forks spoons knives cutlery containers clamshells takeout boxes foil film cling wrap gloves aprons hairnets trash bags garbage liners soap bleach detergent sanitizer sponges chopsticks",
   },
-] as const;
+];
 
-export const HOLD_BY_ID: Record<HoldId, HoldDefinition> = {
-  frozen: HOLDS[0],
-  chilled: HOLDS[1],
-  dry: HOLDS[2],
-  paper: HOLDS[3],
-};
+export const holdOf = (id: HoldId): Hold => HOLDS.find((hold) => hold.id === id) ?? HOLDS[0]!;
+export const isHold = (id: string | null): id is HoldId => HOLDS.some((hold) => hold.id === id);
+
+export interface Good {
+  id: string;
+  name: string;
+  hold: HoldId;
+  /** Other names people type. */
+  aka: string;
+  /** The art's own size. */
+  w: number;
+  h: number;
+  /** Where it stands in its hold, from the hold's top left corner, and its scale. */
+  x: number;
+  y: number;
+  s: number;
+  /** On the floor and on shelves the name is set on a pale ground; under hung meat, on the dark. */
+  on?: "dark";
+}
+
+/** Only things from past orders, plus paper products as a kind of goods. */
+export const GOODS: readonly Good[] = [
+  { id: "beef-rib", name: "Beef rib", hold: "frozen", aka: "prime rib roast standing rib bone in ribs meat steak tomahawk", w: 160, h: 250, x: 34, y: 34, s: 0.8, on: "dark" },
+  { id: "beef-loin", name: "Beef loin", hold: "frozen", aka: "striploin strip loin new york steak ny strip t-bone tbone porterhouse short loin sirloin tenderloin filet mignon meat", w: 130, h: 250, x: 204, y: 34, s: 0.82, on: "dark" },
+  { id: "beef-ribeye", name: "Beef ribeye", hold: "frozen", aka: "rib eye rib-eye steak prime rib boneless meat", w: 170, h: 160, x: 338, y: 54, s: 0.98, on: "dark" },
+  { id: "beef-top-round", name: "Beef top round", hold: "frozen", aka: "inside round topside roast beef london broil steak meat", w: 170, h: 270, x: 514, y: 30, s: 0.77, on: "dark" },
+  { id: "bacon", name: "Sliced bacon", hold: "frozen", aka: "pork breakfast meat rashers streaky", w: 230, h: 120, x: 36, y: 286, s: 1 },
+  { id: "shrimp", name: "Shrimp", hold: "frozen", aka: "prawns prawn shellfish seafood uhang", w: 220, h: 160, x: 292, y: 262, s: 0.9 },
+  { id: "pastries", name: "Frozen pastries", hold: "frozen", aka: "pastry croissant croissants danish bakery breakfast baked goods", w: 230, h: 110, x: 706, y: 62, s: 0.82 },
+  { id: "waffles", name: "Frozen waffles", hold: "frozen", aka: "waffle bakery breakfast", w: 172, h: 140, x: 904, y: 46, s: 0.75 },
+  { id: "burritos", name: "Frozen burritos", hold: "frozen", aka: "burrito wrap wraps tortilla breakfast", w: 216, h: 122, x: 1042, y: 56, s: 0.78 },
+  { id: "lobster", name: "Lobster", hold: "frozen", aka: "lobster tails tail shellfish seafood", w: 230, h: 238, x: 664, y: 216, s: 0.8 },
+  { id: "crab-legs", name: "Crab legs", hold: "frozen", aka: "crab leg king crab snow crab shellfish seafood", w: 226, h: 176, x: 846, y: 256, s: 0.86 },
+  { id: "cod", name: "Cod fillets", hold: "frozen", aka: "cod fish filet filets fillet white fish whitefish seafood", w: 230, h: 120, x: 1034, y: 305, s: 0.84 },
+
+  { id: "milk", name: "Milk", hold: "chilled", aka: "dairy gallon jug whole low fat reduced fat", w: 252, h: 276, x: 22, y: 141, s: 0.96 },
+  { id: "butter", name: "Butter", hold: "chilled", aka: "dairy unsalted salted", w: 240, h: 150, x: 330, y: 34, s: 0.76 },
+  { id: "cheese", name: "Cheese", hold: "chilled", aka: "dairy sliced cheese cheddar american swiss mozzarella", w: 240, h: 210, x: 292, y: 229, s: 0.84 },
+  { id: "produce", name: "Fresh produce", hold: "chilled", aka: "vegetables veg veggies fruit greens lettuce cabbage tomatoes tomato carrots onions potatoes salad broccoli cucumber celery bell peppers garlic ginger herbs apples bananas oranges lemons limes avocado pineapple mango berries", w: 300, h: 230, x: 520, y: 208, s: 0.86 },
+  { id: "watermelons", name: "Watermelons", hold: "chilled", aka: "watermelon melon melons fruit produce", w: 292, h: 200, x: 780, y: 258, s: 0.74 },
+
+  { id: "pasta", name: "Pasta", hold: "dry", aka: "spaghetti penne macaroni noodles lasagna linguine fettuccine", w: 288, h: 262, x: 28, y: 175, s: 0.88 },
+  { id: "cereal", name: "Cereal", hold: "dry", aka: "breakfast cereals corn flakes", w: 228, h: 262, x: 296, y: 181, s: 0.86 },
+  { id: "applesauce", name: "Canned applesauce", hold: "dry", aka: "apple sauce canned fruit cans tins tinned can", w: 200, h: 254, x: 506, y: 182, s: 0.88 },
+  { id: "energy-drinks", name: "Energy drinks", hold: "dry", aka: "energy drink", w: 258, h: 212, x: 698, y: 232, s: 0.82 },
+  { id: "candy", name: "Candy", hold: "dry", aka: "sweets confectionery lollipops snacks", w: 240, h: 254, x: 916, y: 238, s: 0.66 },
+
+  { id: "paper-products", name: "Paper products", hold: "paper", aka: "paper toilet paper tp tissue toilet rolls bath tissue napkins napkin serviettes paper towels towel hand towels kitchen roll", w: 560, h: 380, x: 66, y: 32, s: 0.985 },
+];
+
+export const goodOf = (id: string | null): Good | undefined => GOODS.find((good) => good.id === id);
+export const inHold = (id: HoldId): Good[] => GOODS.filter((good) => good.hold === id);
 
 /**
- * Every line below comes strictly from verified historical supply and cargo categories (f6 and f15).
- * Framed solely as questions to sales—never presented as current stock.
+ * What matches, and failing that the hold it would be kept in. Both are searched together, so a word
+ * we know from the second list ("rice") is never bent into something on the first ("ribeye").
  */
-export const HISTORICAL_LINES: readonly HistoricalLine[] = [
-  // Frozen hold (f15)
-  { id: "beef-rib", name: "Beef rib", hold: "frozen", group: "Beef & pork", searchTerms: "meat primal cuts roast ribs" },
-  { id: "beef-loin", name: "Beef loin", hold: "frozen", group: "Beef & pork", searchTerms: "meat striploin steak cuts" },
-  { id: "beef-ribeye", name: "Beef ribeye", hold: "frozen", group: "Beef & pork", searchTerms: "meat steak rib eye cuts" },
-  { id: "beef-top-round", name: "Beef top round", hold: "frozen", group: "Beef & pork", searchTerms: "meat roast sliced cuts" },
-  { id: "sliced-bacon", name: "Sliced bacon", hold: "frozen", group: "Beef & pork", searchTerms: "pork breakfast meat" },
-  { id: "shrimp", name: "Shrimp", hold: "frozen", group: "Seafood", searchTerms: "prawns shellfish fish frozen" },
-  { id: "lobster", name: "Lobster", hold: "frozen", group: "Seafood", searchTerms: "tails shellfish fish frozen" },
-  { id: "crab-legs", name: "Crab legs", hold: "frozen", group: "Seafood", searchTerms: "crab leg shellfish snow king fish frozen" },
-  { id: "cod-fillets", name: "Cod fillets", hold: "frozen", group: "Seafood", searchTerms: "cod fillet whitefish fish filets frozen" },
-  { id: "frozen-pastries", name: "Frozen pastries", hold: "frozen", group: "Frozen bakery & prepared", searchTerms: "pastry bakery breakfast dough" },
-  { id: "frozen-waffles", name: "Frozen waffles", hold: "frozen", group: "Frozen bakery & prepared", searchTerms: "waffle breakfast bakery" },
-  { id: "frozen-burritos", name: "Frozen burritos", hold: "frozen", group: "Frozen bakery & prepared", searchTerms: "burrito prepared handheld" },
-
-  // Chilled hold (f15, f6)
-  { id: "butter", name: "Butter", hold: "chilled", group: "Dairy", searchTerms: "dairy baking blocks chilled" },
-  { id: "milk", name: "Milk", hold: "chilled", group: "Dairy", searchTerms: "dairy gallons cartons chilled" },
-  { id: "cheese", name: "Cheese", hold: "chilled", group: "Dairy", searchTerms: "dairy blocks cheddar mozzarella chilled" },
-  { id: "fresh-produce", name: "Fresh produce", hold: "chilled", group: "Produce", searchTerms: "vegetables greens fruit chilled" },
-  { id: "watermelons", name: "Watermelons", hold: "chilled", group: "Produce", searchTerms: "watermelon melon fresh fruit produce" },
-  { id: "refrigerated-food", name: "Refrigerated food", hold: "chilled", group: "Chilled freight", searchTerms: "cold chain cooler perishable" },
-
-  // Dry hold (f15, f6)
-  { id: "dry-bulk", name: "Dry bulk commodities", hold: "dry", group: "Dry staples", searchTerms: "bulk sacks staples pantry dry goods" },
-  { id: "pasta", name: "Pasta", hold: "dry", group: "Dry staples", searchTerms: "noodles spaghetti macaroni dry" },
-  { id: "cereal", name: "Cereal", hold: "dry", group: "Dry staples", searchTerms: "breakfast oats grains dry" },
-  { id: "canned-applesauce", name: "Canned applesauce", hold: "dry", group: "Canned & pantry", searchTerms: "canned fruit tins apple sauce" },
-  { id: "beverages", name: "Beverages", hold: "dry", group: "Beverages & snacks", searchTerms: "beverage drink drinks cases bottles cans" },
-  { id: "energy-drinks", name: "Energy drinks", hold: "dry", group: "Beverages & snacks", searchTerms: "energy drink beverages cans cold drinks" },
-  { id: "candy", name: "Candy", hold: "dry", group: "Beverages & snacks", searchTerms: "confectionery sweets snacks" },
-
-  // Paper & supplies hold (f6)
-  { id: "paper-products", name: "Paper products", hold: "paper", group: "Paper & kitchen supplies", searchTerms: "napkins towels tissue disposables bales cartons" },
-  { id: "general-freight", name: "General freight", hold: "paper", group: "Paper & kitchen supplies", searchTerms: "kitchen supplies packaging wholesale cases" },
-] as const;
-
-export const AWARDS = [
-  {
-    year: "2002",
-    title: "New Contractor of the Year Award",
-    issuer: "Defense Supply Center Philadelphia",
-    detail: "Awarded for military subsistence prime vendor performance on Guam.",
-  },
-  {
-    year: "2003",
-    title: "Prime Vendor of the Year Award of the Pacific Region",
-    issuer: "Defense Supply Center Philadelphia",
-    detail: "Outperforming other vendors from Hawaii, Alaska, Singapore, Japan, and Korea.",
-  },
-] as const;
+export function find(query: string): { goods: Good[]; nearest?: Hold } {
+  const look = (words: string) =>
+    searchItems<Good | Hold>([...GOODS, ...HOLDS], words, (item) => ("nearby" in item ? item.nearby : `${item.name} ${holdOf(item.hold).name} ${item.aka}`));
+  const hits = look(query);
+  const goods = hits.filter((item): item is Good => "hold" in item);
+  if (goods.length > 0) return { goods };
+  // "Beef tongue" is no match, but either word still says which hold.
+  const near = [hits, ...query.split(/\s+/).filter((word) => word.length > 2).map(look)].flat()[0];
+  return { goods, nearest: near && ("hold" in near ? holdOf(near.hold) : near) };
+}

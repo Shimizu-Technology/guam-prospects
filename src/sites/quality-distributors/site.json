@@ -3,35 +3,48 @@
   "slug": "quality-distributors",
   "businessName": "Quality Distributors",
   "shortName": "Quality Distributors",
-  "routes": ["", "holds", "story", "contact"],
+  "routes": [
+    "",
+    "holds",
+    "contact"
+  ],
   "structure": "full-bleed-cutaway-hull",
   "preloadFonts": [
-    "source-serif-4-latin-wght-normal",
+    "roboto-serif-condensed-black",
     "instrument-sans-latin-wght-normal"
   ],
   "theme": {
-    "paper": "#FAF9F5",
-    "hullWhite": "#FFFFFF",
-    "ice": "#EEF3F7",
-    "ink": "#0B2545",
-    "navy": "#0D4C8C",
-    "red": "#BD1E32",
-    "slate": "#3D526B",
-    "themeColor": "#0B2545"
+    "white": "#FFFFFF",
+    "ice": "#D7E8F4",
+    "ink": "#0A2342",
+    "navy": "#07549D",
+    "red": "#C72035",
+    "blush": "#F4CFCB",
+    "themeColor": "#0A2342"
   },
   "imagery": {
     "hero": {
       "kind": "typographic",
-      "reason": "No usable corporate photography or logo published; original naval cutaway supply-ship drawing leads the page."
+      "reason": "The business publishes no photographs or logo, so an original cutaway drawing of a ship's stores leads the page."
     }
   },
   "signatureMoment": {
-    "type": "cutaway-supply-ship",
-    "heading": "Four holds for Guam’s kitchens.",
-    "holds": ["Frozen", "Chilled", "Dry", "Paper & supplies"]
+    "type": "cutaway-ship-stores",
+    "heading": "Wholesale food for Guam’s kitchens",
+    "holds": [
+      "Frozen",
+      "Chilled",
+      "Dry",
+      "Paper"
+    ]
   },
   "system": {
-    "name": "Four ship holds",
-    "holds": ["Frozen", "Chilled", "Dry", "Paper & supplies"]
+    "name": "Four holds",
+    "holds": [
+      "Frozen",
+      "Chilled",
+      "Dry",
+      "Paper"
+    ]
   }
 }

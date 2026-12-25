@@ -1,45 +1,31 @@
 import { Link, Route, Routes } from "react-router";
 import "./theme.css";
-import { QualityLayout } from "./Layout";
-import { useAskState } from "./useAskState";
+import { BASE } from "./data";
 import { ContactPage } from "./pages/ContactPage";
 import { HoldsPage } from "./pages/HoldsPage";
 import { HomePage } from "./pages/HomePage";
-import { StoryPage } from "./pages/StoryPage";
+import { Shell } from "./Shell";
 
-function SiteNotFound() {
-  const { ask, closeAsk } = useAskState();
+function NotFound() {
   return (
-    <QualityLayout title="Not found" ask={ask} onCloseAsk={closeAsk}>
-      <section className="qd-band qd-band-paper">
-        <div className="qd-wrap" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          <h1 className="qd-h1">That page isn’t on this chart.</h1>
-          <p className="qd-prose qd-muted">Head back to the four-hold cutaway or go straight to Harmon sales contact details.</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", paddingTop: "8px" }}>
-            <Link to="/quality-distributors" className="qd-btn qd-btn-primary">
-              Back to home
-            </Link>
-            <Link to="/quality-distributors/holds" className="qd-btn qd-btn-outline">
-              Four holds
-            </Link>
-            <Link to="/quality-distributors/contact" className="qd-btn qd-btn-outline">
-              Contact
-            </Link>
-          </div>
-        </div>
-      </section>
-    </QualityLayout>
+    <section className="qd-wrap qd-lost">
+      <h1 className="qd-h1">There’s no page here.</h1>
+      <p>
+        Look through <Link to={`${BASE}/holds`}>everything we’ve supplied</Link>, or go back to <Link to={BASE}>the front page</Link>.
+      </p>
+    </section>
   );
 }
 
 export default function QualityDistributorsSite() {
   return (
-    <Routes>
-      <Route index element={<HomePage />} />
-      <Route path="holds" element={<HoldsPage />} />
-      <Route path="story" element={<StoryPage />} />
-      <Route path="contact" element={<ContactPage />} />
-      <Route path="*" element={<SiteNotFound />} />
-    </Routes>
+    <Shell>
+      <Routes>
+        <Route index element={<HomePage />} />
+        <Route path="holds" element={<HoldsPage />} />
+        <Route path="contact" element={<ContactPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Shell>
   );
 }
