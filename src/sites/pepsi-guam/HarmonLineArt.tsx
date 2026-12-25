@@ -1,301 +1,268 @@
-import { HARMON_STATIONS, type HarmonStation } from "./data";
+import { useState } from "react";
+import type { AskRequest } from "./Layout";
+import { BUSINESS, HARMON_ITEMS, PRODUCTS, type HarmonItem, type ProductLine } from "./data";
 
-interface HarmonLineArtProps {
-  selectedId: HarmonStation["id"];
-  onSelect: (id: HarmonStation["id"]) => void;
+interface HarmonBottlingSceneProps {
+  onAskProduct: (product: ProductLine) => void;
+  onAsk: (req: AskRequest) => void;
+  headingTag?: "h2" | "h3";
 }
 
-const STATION_X: Record<HarmonStation["id"], number> = {
-  "chamorro-punch": 145,
-  "chamorro-cha": 355,
-  "hanom-water": 565,
-  "packaged-ice": 775,
-};
+function PlainVesselSvg({ kind, active }: { kind: HarmonItem["id"]; active: boolean }) {
+  if (kind === "chamorro-punch") {
+    return (
+      <svg className="pg-vessel-svg" viewBox="0 0 110 215" aria-hidden="true">
+        <defs>
+          <linearGradient id="pg-v-punch" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#82101D" />
+            <stop offset="28%" stopColor="#E43444" />
+            <stop offset="62%" stopColor="#B81928" />
+            <stop offset="100%" stopColor="#610A14" />
+          </linearGradient>
+          <linearGradient id="pg-v-punch-glass" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.44" />
+            <stop offset="22%" stopColor="#FFFFFF" stopOpacity="0.06" />
+            <stop offset="80%" stopColor="#FFFFFF" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.34" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="55" cy="208" rx="34" ry="6" fill="#16233B" opacity="0.22" />
+        {/* Knurled white cap + tamper ring */}
+        <rect x="40" y="16" width="30" height="17" rx="3.5" fill="#F8FAFC" stroke="#9AA9BE" strokeWidth="1.2" />
+        {[45, 50, 55, 60, 65].map((rx) => (
+          <line key={rx} x1={rx} y1="18" x2={rx} y2="31" stroke="#CBD5E3" strokeWidth="1" />
+        ))}
+        <rect x="38" y="33" width="34" height="5" rx="1.5" fill="#E3EAF3" stroke="#9AA9BE" strokeWidth="0.9" />
+        {/* Plain contoured PET bottle — zero made-up label */}
+        <path
+          d="M 43 38 L 67 38 C 70 52, 86 64, 88 84 L 88 124 Q 84 134 88 144 L 88 196 Q 88 206 55 206 Q 22 206 22 196 L 22 144 Q 26 134 22 124 L 22 84 C 24 64, 40 52, 43 38 Z"
+          fill="url(#pg-v-punch)"
+          stroke={active ? "#143382" : "#7D101B"}
+          strokeWidth={active ? 2.4 : 1.1}
+        />
+        {/* Translucent PET air gap & liquid meniscus */}
+        <path d="M 43 39 L 67 39 C 69 47, 74 53, 77 58 L 33 58 C 36 53, 41 47, 43 39 Z" fill="#FFFFFF" opacity="0.28" />
+        <ellipse cx="55" cy="59" rx="22" ry="3.2" fill="#FF9CA5" opacity="0.45" />
+        {/* Subtle structural bottle ribs */}
+        <path d="M 24 94 Q 55 98 86 94" fill="none" stroke="#FFFFFF" strokeOpacity="0.24" strokeWidth="1.2" />
+        <path d="M 24 166 Q 55 170 86 166" fill="none" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="1.2" />
+        <path
+          d="M 43 38 L 67 38 C 70 52, 86 64, 88 84 L 88 196 Q 88 206 55 206 Q 22 206 22 196 L 22 84 C 24 64, 40 52, 43 38 Z"
+          fill="url(#pg-v-punch-glass)"
+        />
+        {/* Crisp vertical studio specular reflection */}
+        <path d="M 33 82 L 33 190" stroke="#FFFFFF" strokeOpacity="0.62" strokeWidth="5.5" strokeLinecap="round" />
+        <path d="M 76 92 L 76 184" stroke="#FFFFFF" strokeOpacity="0.24" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="44" cy="116" r="1.8" fill="#FFFFFF" opacity="0.55" />
+        <circle cx="66" cy="138" r="2.1" fill="#FFFFFF" opacity="0.45" />
+      </svg>
+    );
+  }
 
-export function HarmonLineArt({ selectedId, onSelect }: HarmonLineArtProps) {
-  const spotX = STATION_X[selectedId] ?? 145;
+  if (kind === "chamorro-cha") {
+    return (
+      <svg className="pg-vessel-svg" viewBox="0 0 110 215" aria-hidden="true">
+        <defs>
+          <linearGradient id="pg-v-tea" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#6E330B" />
+            <stop offset="28%" stopColor="#DA8428" />
+            <stop offset="60%" stopColor="#A65514" />
+            <stop offset="100%" stopColor="#542507" />
+          </linearGradient>
+          <linearGradient id="pg-v-tea-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.42" />
+            <stop offset="22%" stopColor="#FFF5D6" stopOpacity="0.1" />
+            <stop offset="80%" stopColor="#FFFFFF" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.32" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="55" cy="208" rx="34" ry="6" fill="#16233B" opacity="0.22" />
+        <rect x="40" y="16" width="30" height="17" rx="3.5" fill="#F8FAFC" stroke="#9AA9BE" strokeWidth="1.2" />
+        {[45, 50, 55, 60, 65].map((rx) => (
+          <line key={rx} x1={rx} y1="18" x2={rx} y2="31" stroke="#CBD5E3" strokeWidth="1" />
+        ))}
+        <rect x="38" y="33" width="34" height="5" rx="1.5" fill="#E3EAF3" stroke="#9AA9BE" strokeWidth="0.9" />
+        {/* Plain translucent honey-amber iced tea bottle */}
+        <path
+          d="M 43 38 L 67 38 C 71 54, 87 68, 87 88 L 87 196 Q 87 206 55 206 Q 23 206 23 196 L 23 88 C 23 68, 39 54, 43 38 Z"
+          fill="url(#pg-v-tea)"
+          stroke={active ? "#143382" : "#6D360C"}
+          strokeWidth={active ? 2.4 : 1.1}
+        />
+        <path d="M 43 39 L 67 39 C 69 47, 74 53, 77 58 L 33 58 C 36 53, 41 47, 43 39 Z" fill="#FFFFFF" opacity="0.3" />
+        <ellipse cx="55" cy="59" rx="22" ry="3.2" fill="#FFE5A8" opacity="0.52" />
+        <path d="M 25 100 Q 55 104 85 100" fill="none" stroke="#FFF2CC" strokeOpacity="0.26" strokeWidth="1.2" />
+        <path d="M 25 162 Q 55 166 85 162" fill="none" stroke="#FFF2CC" strokeOpacity="0.22" strokeWidth="1.2" />
+        <path
+          d="M 43 38 L 67 38 C 71 54, 87 68, 87 88 L 87 196 Q 87 206 55 206 Q 23 206 23 196 L 23 88 C 23 68, 39 54, 43 38 Z"
+          fill="url(#pg-v-tea-sheen)"
+        />
+        <path d="M 34 84 L 34 190" stroke="#FFFFFF" strokeOpacity="0.62" strokeWidth="5.5" strokeLinecap="round" />
+        <path d="M 75 94 L 75 184" stroke="#FFF4D1" strokeOpacity="0.28" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (kind === "hanom-water") {
+    return (
+      <svg className="pg-vessel-svg" viewBox="0 0 110 215" aria-hidden="true">
+        <defs>
+          <linearGradient id="pg-v-water" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#94C5EC" stopOpacity="0.72" />
+            <stop offset="28%" stopColor="#F5FAFF" stopOpacity="0.95" />
+            <stop offset="62%" stopColor="#B8DCFA" stopOpacity="0.68" />
+            <stop offset="100%" stopColor="#72AFDF" stopOpacity="0.78" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="55" cy="208" rx="34" ry="6" fill="#16233B" opacity="0.18" />
+        <rect x="40" y="16" width="30" height="17" rx="3.5" fill="#CFE7FA" stroke="#6B9EC8" strokeWidth="1.2" />
+        <rect x="38" y="33" width="34" height="5" rx="1.5" fill="#B6D8F5" stroke="#6B9EC8" strokeWidth="0.9" />
+        {/* Plain crystal-clear ribbed drinking water bottle */}
+        <path
+          d="M 43 38 L 67 38 C 71 54, 86 68, 86 86 L 86 196 Q 86 206 55 206 Q 24 206 24 196 L 24 86 C 24 68, 39 54, 43 38 Z"
+          fill="url(#pg-v-water)"
+          stroke={active ? "#143382" : "#6D9FC7"}
+          strokeWidth={active ? 2.4 : 1.3}
+        />
+        <ellipse cx="55" cy="57" rx="21" ry="3" fill="#FFFFFF" opacity="0.82" />
+        {[92, 110, 128, 146, 164, 182].map((ry) => (
+          <path key={ry} d={`M 26 ${ry} Q 55 ${ry + 4} 84 ${ry}`} fill="none" stroke="#FFFFFF" strokeOpacity="0.78" strokeWidth="1.5" />
+        ))}
+        <path d="M 34 82 L 34 192" stroke="#FFFFFF" strokeOpacity="0.88" strokeWidth="6" strokeLinecap="round" />
+        <path d="M 75 94 L 75 186" stroke="#FFFFFF" strokeOpacity="0.52" strokeWidth="2.6" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  // Packaged Ice — clear frosty poly bag filled with faceted crystal cubes, no made-up printed label
+  return (
+    <svg className="pg-vessel-svg pg-vessel-ice" viewBox="0 0 132 215" aria-hidden="true">
+      <defs>
+        <linearGradient id="pg-v-icebag" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.92" />
+          <stop offset="48%" stopColor="#D8ECFC" stopOpacity="0.78" />
+          <stop offset="100%" stopColor="#9BC7E8" stopOpacity="0.86" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="66" cy="208" rx="48" ry="6.5" fill="#16233B" opacity="0.2" />
+      {/* Gathered poly bag top fan & blue tie */}
+      <path d="M 46 22 L 86 22 L 75 46 L 57 46 Z" fill="#E6F3FF" stroke="#85B3D9" strokeWidth="1.2" />
+      <line x1="58" y1="24" x2="62" y2="44" stroke="#A6CCE8" strokeWidth="1.2" />
+      <line x1="74" y1="24" x2="70" y2="44" stroke="#A6CCE8" strokeWidth="1.2" />
+      <rect x="54" y="42" width="24" height="7" rx="3" fill="#143382" />
+      {/* Clear poly bag body */}
+      <path
+        d="M 56 49 C 24 62, 16 116, 16 164 C 16 196, 26 206, 42 206 L 90 206 C 106 206, 116 196, 116 164 C 116 116, 108 62, 76 49 Z"
+        fill="url(#pg-v-icebag)"
+        stroke={active ? "#143382" : "#7AAAD1"}
+        strokeWidth={active ? 2.4 : 1.4}
+      />
+      {/* Faceted crystal ice cubes gleaming inside */}
+      <g opacity="0.9">
+        <rect x="36" y="76" width="24" height="22" rx="4" transform="rotate(-14 48 87)" fill="#FFFFFF" stroke="#8EBCE0" strokeWidth="1.2" />
+        <rect x="64" y="70" width="25" height="23" rx="4" transform="rotate(12 76 81)" fill="#EFF8FF" stroke="#8EBCE0" strokeWidth="1.2" />
+        <rect x="84" y="94" width="22" height="21" rx="4" transform="rotate(-18 95 104)" fill="#FFFFFF" stroke="#8EBCE0" strokeWidth="1.2" />
+        <rect x="28" y="106" width="25" height="23" rx="4" transform="rotate(8 40 117)" fill="#E6F4FF" stroke="#83B4DA" strokeWidth="1.2" />
+        <rect x="55" y="104" width="26" height="24" rx="4" transform="rotate(-7 68 116)" fill="#FFFFFF" stroke="#83B4DA" strokeWidth="1.2" />
+        <rect x="78" y="126" width="25" height="23" rx="4" transform="rotate(15 90 137)" fill="#EEF8FF" stroke="#83B4DA" strokeWidth="1.2" />
+        <rect x="30" y="138" width="26" height="24" rx="4" transform="rotate(-11 43 150)" fill="#FFFFFF" stroke="#7BAED6" strokeWidth="1.2" />
+        <rect x="58" y="140" width="25" height="24" rx="4" transform="rotate(6 70 152)" fill="#E2F2FF" stroke="#7BAED6" strokeWidth="1.2" />
+        <rect x="36" y="169" width="26" height="22" rx="4" transform="rotate(-5 49 180)" fill="#FFFFFF" stroke="#7BAED6" strokeWidth="1.2" />
+        <rect x="68" y="167" width="26" height="22" rx="4" transform="rotate(9 81 178)" fill="#EFF8FF" stroke="#7BAED6" strokeWidth="1.2" />
+      </g>
+      {/* Bag specular crease highlight */}
+      <path d="M 32 76 C 24 114, 24 156, 30 190" fill="none" stroke="#FFFFFF" strokeOpacity="0.82" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M 98 84 C 104 116, 105 154, 100 186" fill="none" stroke="#FFFFFF" strokeOpacity="0.48" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function HarmonBottlingScene({ onAskProduct, onAsk, headingTag = "h2" }: HarmonBottlingSceneProps) {
+  const [selectedId, setSelectedId] = useState<HarmonItem["id"] | null>(null);
+  const selectedItem = HARMON_ITEMS.find((item) => item.id === selectedId);
+  const selectedProduct = selectedItem
+    ? PRODUCTS.find((p) => p.id === selectedItem.productId)
+    : undefined;
+
+  const Heading = headingTag;
+
+  function handleAskHarmon() {
+    if (selectedProduct) {
+      onAskProduct(selectedProduct);
+      return;
+    }
+    onAsk({
+      title: "Ask about Harmon-bottled lines",
+      about: [
+        ["Plant", BUSINESS.shortAddress],
+        ["Lines", "Chamorro Punch, Chamorro Cha Lemon Tea, drinking water, packaged ice"],
+      ],
+      question:
+        "We'd like to ask about pack sizes, bag weights, and wholesale availability for drinks and ice packaged at the Harmon plant.",
+    });
+  }
 
   return (
-    <svg
-      className="pg-stage-svg"
-      viewBox="0 0 920 310"
-      role="img"
-      aria-label="Illustrated Harmon Industrial Park local bottling and packaging line: Chamorro Punch, Chamorro Cha Lemon Tea, Hanom / Tropicool locally bottled water, and locally packaged ice under the 2026 Guam Product Seal"
-    >
-      <defs>
-        <linearGradient id="pg-h-wall" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#101936" />
-          <stop offset="68%" stopColor="#172448" />
-          <stop offset="100%" stopColor="#0E152B" />
-        </linearGradient>
+    <section className="pg-harmon-scene" aria-labelledby="pg-harmon-heading">
+      <div className="pg-wrap pg-harmon-intro">
+        <Heading id="pg-harmon-heading" className="pg-h2">
+          Filled in Harmon.
+        </Heading>
+        <p className="pg-harmon-lede">
+          They hold the 2026 Guam Product Seal for locally bottled soft drinks, Chamorro Punch, tea, water, and
+          packaged ice.
+        </p>
+      </div>
 
-        {/* Overhead fill-station spotlight cone for selected station (replaces wireframe box!) */}
-        <linearGradient id="pg-h-spot" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#E8C56B" stopOpacity="0.28" />
-          <stop offset="65%" stopColor="#5C86E6" stopOpacity="0.1" />
-          <stop offset="100%" stopColor="#5C86E6" stopOpacity="0" />
-        </linearGradient>
+      {/* Full-width stainless steel bottling bay & moving conveyor line — NOT four cards */}
+      <div className="pg-conveyor-bay">
+        <div className="pg-conveyor-gantry" aria-hidden="true" />
 
-        <linearGradient id="pg-h-deck" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#EEF4FB" />
-          <stop offset="28%" stopColor="#B8C5D8" />
-          <stop offset="68%" stopColor="#7C8CA4" />
-          <stop offset="100%" stopColor="#46546A" />
-        </linearGradient>
+        <div className="pg-conveyor-track">
+          <div className="pg-conveyor-stations">
+            {HARMON_ITEMS.map((item) => {
+              const active = selectedId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="pg-station"
+                  aria-pressed={active}
+                  onClick={() => setSelectedId((cur) => (cur === item.id ? null : item.id))}
+                >
+                  <span className="pg-station-vessel">
+                    <span
+                      className={item.id === "packaged-ice" ? "pg-fill-nozzle pg-fill-chute" : "pg-fill-nozzle"}
+                      aria-hidden="true"
+                    />
+                    <PlainVesselSvg kind={item.id} active={active} />
+                  </span>
+                  <span className="pg-station-copy">
+                    <span className="pg-station-name">{item.name}</span>
+                    <span className="pg-station-sentence">{item.sentence}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-        <linearGradient id="pg-h-punch" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#8A1220" />
-          <stop offset="30%" stopColor="#E33947" />
-          <stop offset="66%" stopColor="#A61827" />
-          <stop offset="100%" stopColor="#650C16" />
-        </linearGradient>
+          {/* Continuous full-width brushed stainless steel conveyor belt & moving rollers */}
+          <div className="pg-belt-deck" aria-hidden="true">
+            <div className="pg-belt-rollers" />
+          </div>
+        </div>
 
-        <linearGradient id="pg-h-tea" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#57290B" />
-          <stop offset="30%" stopColor="#BA6620" />
-          <stop offset="68%" stopColor="#753910" />
-          <stop offset="100%" stopColor="#401E07" />
-        </linearGradient>
-
-        <linearGradient id="pg-h-water" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#74B0E6" stopOpacity="0.68" />
-          <stop offset="30%" stopColor="#EDF7FF" stopOpacity="0.92" />
-          <stop offset="65%" stopColor="#8EC5F2" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#4A88C2" stopOpacity="0.76" />
-        </linearGradient>
-
-        <linearGradient id="pg-h-icebag" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#F6FAFF" stopOpacity="0.95" />
-          <stop offset="50%" stopColor="#CCE3FA" stopOpacity="0.82" />
-          <stop offset="100%" stopColor="#82B2DE" stopOpacity="0.88" />
-        </linearGradient>
-
-        <filter id="pg-h-shadow" x="-15%" y="-15%" width="130%" height="135%">
-          <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#040814" floodOpacity="0.5" />
-        </filter>
-      </defs>
-
-      {/* Plant bay wall */}
-      <rect width="920" height="310" fill="url(#pg-h-wall)" />
-
-      {/* Subtle architectural steel panels */}
-      {Array.from({ length: 18 }).map((_, i) => (
-        <line key={i} x1={32 + i * 52} y1="0" x2={32 + i * 52} y2="240" stroke="#FFFFFF" strokeOpacity="0.035" strokeWidth="1" />
-      ))}
-
-      {/* Soft overhead inspection light cone on the active station */}
-      <polygon points={`${spotX - 30},72 ${spotX + 30},72 ${spotX + 94},246 ${spotX - 94},246`} fill="url(#pg-h-spot)" />
-
-      {/* Overhead plant inspection bar */}
-      <rect x="28" y="16" width="864" height="34" rx="3" fill="#0A1124" stroke="#2D4273" strokeWidth="1" />
-      <text x="44" y="37" fill="#E8C56B" fontFamily="IBM Plex Mono, monospace" fontSize="10.5" letterSpacing="1.3">
-        2026 GUAM PRODUCT SEAL · HARMON INDUSTRIAL PARK BOTTLING &amp; ICE LINE
-      </text>
-      <text x="876" y="37" textAnchor="end" fill="#9BB3DC" fontFamily="IBM Plex Mono, monospace" fontSize="10" letterSpacing="1">
-        210 ROJAS ST. · TAMUNING
-      </text>
-
-      {/* Overhead stainless fill-head gantry */}
-      <rect x="0" y="62" width="920" height="8" fill="#32446B" />
-      {[145, 355, 565].map((gx) => (
-        <g key={gx}>
-          <rect x={gx - 14} y="62" width="28" height="24" rx="2" fill="url(#pg-h-deck)" stroke="#2A3752" strokeWidth="1" />
-          <rect x={gx - 6} y="86" width="12" height="10" fill="#7D91B2" />
-        </g>
-      ))}
-      <path d="M742 62 L808 62 L795 94 L755 94 Z" fill="url(#pg-h-deck)" stroke="#2A3752" strokeWidth="1" />
-
-      {/* Stainless Conveyor Belt & Guide Rails */}
-      <rect x="0" y="236" width="920" height="16" fill="#1D2B48" />
-      <rect x="0" y="246" width="920" height="30" fill="url(#pg-h-deck)" stroke="#2C3A54" strokeWidth="1.2" />
-      <line x1="0" y1="248" x2="920" y2="248" stroke="#FFFFFF" strokeWidth="1.5" opacity="0.76" />
-      {Array.from({ length: 15 }).map((_, i) => (
-        <circle key={i} cx={44 + i * 60} cy="261" r="4.8" fill="#2A3852" stroke="#CBD7E8" strokeWidth="1.2" />
-      ))}
-      <rect x="0" y="276" width="920" height="34" fill="#0A1022" />
-      {/* Solid active station bar on lower apron */}
-      <rect x={spotX - 58} y="276" width="116" height="3" fill="#E8C56B" />
-      {/* Guide rail behind bottles */}
-      <rect x="0" y="206" width="920" height="4" fill="#90A4C4" opacity="0.52" />
-
-      {/* ================= STATION 1: CHAMORRO PUNCH (x=145) ================= */}
-      <g
-        role="button"
-        tabIndex={0}
-        style={{ cursor: "pointer" }}
-        onClick={() => onSelect("chamorro-punch")}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onSelect("chamorro-punch");
-          }
-        }}
-        aria-label="Inspect Chamorro Punch"
-        filter="url(#pg-h-shadow)"
-      >
-        <ellipse cx="145" cy="244" rx="34" ry="6" fill="#060A16" opacity="0.62" />
-        {/* Knurled cap */}
-        <rect x="131" y="108" width="28" height="14" rx="2.5" fill="#F4F7FC" stroke="#7A8AA6" strokeWidth="1" />
-        <rect x="130" y="122" width="30" height="4" rx="1" fill="#DCE4F0" />
-        {/* Contoured PET bottle */}
-        <path
-          d="M134 126 L156 126 L174 156 L174 238 Q174 245 145 245 Q116 245 116 238 L116 156 Z"
-          fill="url(#pg-h-punch)"
-          stroke={selectedId === "chamorro-punch" ? "#FFE4A3" : "#F7D0D5"}
-          strokeOpacity={selectedId === "chamorro-punch" ? 0.85 : 0.45}
-          strokeWidth={selectedId === "chamorro-punch" ? 1.8 : 1.2}
-        />
-        {/* Meniscus line */}
-        <ellipse cx="145" cy="144" rx="22" ry="3" fill="#FFFFFF" opacity="0.22" />
-        {/* Crisp label band (wider, centered, zero edge clipping!) */}
-        <rect x="116" y="164" width="58" height="54" fill="#B51B29" stroke="#F8E2E4" strokeOpacity="0.55" strokeWidth="0.9" />
-        <rect x="116" y="164" width="58" height="13" fill="#121B38" />
-        <text x="145" y="173.5" textAnchor="middle" fill="#E8C56B" fontFamily="IBM Plex Mono, monospace" fontSize="6.6" letterSpacing="0.5">
-          GUAM SEAL
-        </text>
-        <text x="145" y="194" textAnchor="middle" fill="#FFFFFF" fontFamily="Barlow Condensed, sans-serif" fontWeight="800" fontSize="13.5" letterSpacing="0.4">
-          CHAMORRO
-        </text>
-        <text x="145" y="210" textAnchor="middle" fill="#FFE8A8" fontFamily="Barlow Condensed, sans-serif" fontWeight="800" fontSize="16" letterSpacing="0.8">
-          PUNCH
-        </text>
-        <path d="M125 156 L125 234" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="4" strokeLinecap="round" />
-        <text x="145" y="298" textAnchor="middle" fill={selectedId === "chamorro-punch" ? "#E8C56B" : "#B9CBE8"} fontFamily="IBM Plex Mono, monospace" fontSize="10" letterSpacing="0.8">
-          01 · CHAMORRO PUNCH
-        </text>
-      </g>
-
-      {/* ================= STATION 2: CHAMORRO CHA LEMON TEA (x=355) ================= */}
-      <g
-        role="button"
-        tabIndex={0}
-        style={{ cursor: "pointer" }}
-        onClick={() => onSelect("chamorro-cha")}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onSelect("chamorro-cha");
-          }
-        }}
-        aria-label="Inspect Chamorro Cha Lemon Tea"
-        filter="url(#pg-h-shadow)"
-      >
-        <ellipse cx="355" cy="244" rx="34" ry="6" fill="#060A16" opacity="0.62" />
-        <rect x="341" y="108" width="28" height="14" rx="2.5" fill="#F8FAFC" stroke="#7A8AA6" strokeWidth="1" />
-        <rect x="340" y="122" width="30" height="4" rx="1" fill="#DCE4F0" />
-        <path
-          d="M344 126 L366 126 L384 156 L384 238 Q384 245 355 245 Q326 245 326 238 L326 156 Z"
-          fill="url(#pg-h-tea)"
-          stroke={selectedId === "chamorro-cha" ? "#FFE4A3" : "#F5DAB0"}
-          strokeOpacity={selectedId === "chamorro-cha" ? 0.85 : 0.45}
-          strokeWidth={selectedId === "chamorro-cha" ? 1.8 : 1.2}
-        />
-        <ellipse cx="355" cy="144" rx="22" ry="3" fill="#FFFFFF" opacity="0.22" />
-        <rect x="326" y="164" width="58" height="54" fill="#D04038" stroke="#F8E2A8" strokeOpacity="0.65" strokeWidth="0.9" />
-        <rect x="326" y="205" width="58" height="13" fill="#F0D88A" />
-        <text x="355" y="180" textAnchor="middle" fill="#FCE59B" fontFamily="Barlow Condensed, sans-serif" fontWeight="800" fontSize="12" letterSpacing="0.4">
-          CHAMORRO
-        </text>
-        <text x="355" y="199" textAnchor="middle" fill="#FFFFFF" fontFamily="Barlow Condensed, sans-serif" fontWeight="800" fontSize="20" letterSpacing="1">
-          CHA
-        </text>
-        <text x="355" y="214.5" textAnchor="middle" fill="#47230B" fontFamily="IBM Plex Mono, monospace" fontSize="7.2" fontWeight="600" letterSpacing="0.3">
-          LEMON TEA
-        </text>
-        <path d="M335 156 L335 234" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="4" strokeLinecap="round" />
-        <text x="355" y="298" textAnchor="middle" fill={selectedId === "chamorro-cha" ? "#E8C56B" : "#B9CBE8"} fontFamily="IBM Plex Mono, monospace" fontSize="10" letterSpacing="0.8">
-          02 · CHAMORRO CHA
-        </text>
-      </g>
-
-      {/* ================= STATION 3: LOCALLY BOTTLED WATER (x=565) ================= */}
-      <g
-        role="button"
-        tabIndex={0}
-        style={{ cursor: "pointer" }}
-        onClick={() => onSelect("hanom-water")}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onSelect("hanom-water");
-          }
-        }}
-        aria-label="Inspect Locally Bottled Drinking Water"
-        filter="url(#pg-h-shadow)"
-      >
-        <ellipse cx="565" cy="244" rx="34" ry="6" fill="#060A16" opacity="0.62" />
-        <rect x="551" y="108" width="28" height="14" rx="2.5" fill="#D4EBFF" stroke="#6294C9" strokeWidth="1" />
-        <rect x="550" y="122" width="30" height="4" rx="1" fill="#A9D2F5" />
-        <path
-          d="M554 126 L576 126 L594 156 L594 238 Q594 245 565 245 Q536 245 536 238 L536 156 Z"
-          fill="url(#pg-h-water)"
-          stroke={selectedId === "hanom-water" ? "#FFE4A3" : "#FFFFFF"}
-          strokeOpacity={selectedId === "hanom-water" ? 0.9 : 0.72}
-          strokeWidth={selectedId === "hanom-water" ? 1.8 : 1.3}
-        />
-        <line x1="539" y1="158" x2="591" y2="158" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="1" />
-        <line x1="539" y1="224" x2="591" y2="224" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="1" />
-        <rect x="536" y="166" width="58" height="48" fill="#1A4796" fillOpacity="0.94" stroke="#A6D4FF" strokeWidth="0.9" />
-        <text x="565" y="182" textAnchor="middle" fill="#B8DCFF" fontFamily="IBM Plex Mono, monospace" fontSize="6.6" letterSpacing="0.5">
-          GUAM WATER
-        </text>
-        <text x="565" y="203" textAnchor="middle" fill="#FFFFFF" fontFamily="Barlow Condensed, sans-serif" fontWeight="800" fontSize="17" letterSpacing="0.8">
-          HANOM
-        </text>
-        <path d="M545 154 L545 234" stroke="#FFFFFF" strokeOpacity="0.68" strokeWidth="4.2" strokeLinecap="round" />
-        <text x="565" y="298" textAnchor="middle" fill={selectedId === "hanom-water" ? "#E8C56B" : "#B9CBE8"} fontFamily="IBM Plex Mono, monospace" fontSize="10" letterSpacing="0.8">
-          03 · DRINKING WATER
-        </text>
-      </g>
-
-      {/* ================= STATION 4: LOCALLY PACKAGED ICE (x=775) ================= */}
-      <g
-        role="button"
-        tabIndex={0}
-        style={{ cursor: "pointer" }}
-        onClick={() => onSelect("packaged-ice")}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onSelect("packaged-ice");
-          }
-        }}
-        aria-label="Inspect Locally Packaged Ice"
-        filter="url(#pg-h-shadow)"
-      >
-        <ellipse cx="775" cy="244" rx="48" ry="7" fill="#060A16" opacity="0.62" />
-        <path d="M757 108 L793 108 L783 126 L767 126 Z" fill="#D8ECFF" fillOpacity="0.88" stroke="#FFFFFF" strokeWidth="1" />
-        <rect x="765" y="123" width="20" height="6" rx="2" fill="#26458E" stroke="#FFFFFF" strokeWidth="0.8" />
-        <path
-          d="M767 129 Q730 142 726 196 Q724 242 746 244 L804 244 Q826 242 824 196 Q820 142 783 129 Z"
-          fill="url(#pg-h-icebag)"
-          stroke={selectedId === "packaged-ice" ? "#FFE4A3" : "#FFFFFF"}
-          strokeOpacity="0.9"
-          strokeWidth={selectedId === "packaged-ice" ? 2 : 1.4}
-        />
-        <g opacity="0.78">
-          <rect x="742" y="158" width="20" height="18" rx="3" transform="rotate(-12 752 167)" fill="#FFFFFF" stroke="#85B6E2" strokeWidth="1" />
-          <rect x="766" y="152" width="22" height="19" rx="3" transform="rotate(14 777 161)" fill="#E4F3FF" stroke="#85B6E2" strokeWidth="1" />
-          <rect x="786" y="168" width="20" height="18" rx="3" transform="rotate(-18 796 177)" fill="#FFFFFF" stroke="#85B6E2" strokeWidth="1" />
-          <rect x="740" y="184" width="22" height="20" rx="3" transform="rotate(9 751 194)" fill="#DCEFFF" stroke="#7BAFD9" strokeWidth="1" />
-          <rect x="764" y="182" width="21" height="20" rx="3" transform="rotate(-8 774 192)" fill="#FFFFFF" stroke="#7BAFD9" strokeWidth="1" />
-          <rect x="786" y="196" width="21" height="19" rx="3" transform="rotate(16 796 205)" fill="#E4F3FF" stroke="#7BAFD9" strokeWidth="1" />
-          <rect x="748" y="210" width="22" height="18" rx="3" transform="rotate(-6 759 219)" fill="#FFFFFF" stroke="#7BAFD9" strokeWidth="1" />
-          <rect x="774" y="212" width="21" height="18" rx="3" transform="rotate(8 784 221)" fill="#DCEFFF" stroke="#7BAFD9" strokeWidth="1" />
-        </g>
-        <rect x="734" y="182" width="82" height="32" rx="2" fill="#101933" fillOpacity="0.92" />
-        <text x="775" y="195" textAnchor="middle" fill="#E8C56B" fontFamily="IBM Plex Mono, monospace" fontSize="6.8" letterSpacing="0.8">
-          HARMON PLANT
-        </text>
-        <text x="775" y="209" textAnchor="middle" fill="#FFFFFF" fontFamily="Barlow Condensed, sans-serif" fontWeight="800" fontSize="13.5" letterSpacing="0.8">
-          PACKAGED ICE
-        </text>
-        <text x="775" y="298" textAnchor="middle" fill={selectedId === "packaged-ice" ? "#E8C56B" : "#B9CBE8"} fontFamily="IBM Plex Mono, monospace" fontSize="10" letterSpacing="0.8">
-          04 · PACKAGED ICE
-        </text>
-      </g>
-
-      <title>{HARMON_STATIONS.map((s) => s.name).join(", ")} — 2026 Guam Product Seal</title>
-    </svg>
+        {/* One single Ask bar for the whole Harmon line */}
+        <div className="pg-wrap pg-harmon-action-bar">
+          <p className="pg-harmon-note">
+            Pack sizes and ice bag weights are confirmed by the Harmon office.
+            {selectedItem ? ` Selected: ${selectedItem.name}.` : " Tap any bottle or the ice bag to select one."}
+          </p>
+          <button type="button" className="pg-btn pg-btn-red" onClick={handleAskHarmon}>
+            {selectedItem ? `Ask about ${selectedItem.name}` : "Ask about Harmon lines"}
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }

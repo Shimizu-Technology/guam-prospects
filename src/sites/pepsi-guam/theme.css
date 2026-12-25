@@ -1,9 +1,8 @@
 /*
  * Pepsi Guam Bottling — "Front of the counter, behind the counter"
- * Type: Barlow Condensed (700/800) for stamped industrial plate headings;
- * IBM Plex Sans (400/500/600/700) for crisp commercial copy;
- * IBM Plex Mono (500) for tabular pack sizes, line slots, USDOT & phone figures.
- * Self-hosted from @fontsource, latin subset only.
+ * Light-led material palette: white, ice, brushed steel, warm kraft cardboard, syrup colors,
+ * with deep blue (#143382) and valve red (#D11F26) as accents.
+ * Two self-hosted faces: Barlow Condensed (display) and IBM Plex Sans (17-18px reading text).
  */
 @font-face {
   font-family: "Barlow Condensed";
@@ -47,84 +46,76 @@
   font-weight: 700;
   src: url("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff2") format("woff2");
 }
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500;
-  src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
-}
 
 [data-site="pepsi-guam"] {
   --d-font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --d-font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --d-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Core world colors */
-  --pg-navy: #121b38;
-  --pg-navy-deep: #0b1126;
-  --pg-navy-panel: #192447;
-  --pg-cobalt: #26458e;
-  --pg-cobalt-bright: #3c67c9;
-  --pg-red: #d62323;
-  --pg-red-ink: #b51a1a;
-  --pg-paper: #f4f6fa;
-  --pg-steel: #e5eaf2;
-  --pg-steel-dark: #c8d2e2;
-  --pg-kraft: #c5965f;
-  --pg-kraft-deep: #855a2a;
-  --pg-lemon: #e8c56b;
-  --pg-ink: #0f162a;
-  --pg-muted: #435068;
-  --pg-line: rgba(15, 22, 42, 0.14);
-  --pg-line-strong: rgba(15, 22, 42, 0.34);
-  --pg-line-dark: rgba(236, 242, 255, 0.16);
-  --pg-line-dark-strong: rgba(236, 242, 255, 0.32);
+  /* Light, material-led world palette */
+  --pg-white: #ffffff;
+  --pg-ice: #f2f7fc;
+  --pg-steel: #dce4ee;
+  --pg-steel-mid: #bcc8d8;
+  --pg-cardboard: #cfa063;
+  --pg-backroom: #2b231d;
+  --pg-backroom-deep: #211a15;
+  --pg-blue: #143382;
+  --pg-blue-hover: #0e2561;
+  --pg-red: #d11f26;
+  --pg-red-hover: #b0171d;
+  --pg-red-ink: #b3191f;
+  --pg-ink: #111827;
+  --pg-muted: #475467;
+  --pg-line: rgba(17, 24, 39, 0.12);
+  --pg-line-strong: rgba(17, 24, 39, 0.28);
 
-  /* Kit overrides for ConceptShell and AskSheet */
-  --k-bg: var(--pg-paper);
+  /* Kit overrides for ConceptShell & AskSheet */
+  --k-bg: var(--pg-white);
   --k-ink: var(--pg-ink);
   --k-muted: var(--pg-muted);
   --k-line: var(--pg-line);
   --k-accent: var(--pg-red);
   --k-on-accent: #ffffff;
-  --k-focus: var(--pg-cobalt);
-  --k-radius: 3px;
+  --k-focus: var(--pg-blue);
+  --k-radius: 4px;
   --k-font: var(--d-font-sans);
   --k-font-display: var(--d-font-display);
-  --k-notice-bg: #080d1d;
-  --k-notice-ink: #d4def2;
+  --k-notice-bg: #132040;
+  --k-notice-ink: #eef3fb;
 
-  background: var(--pg-navy);
+  background: var(--pg-white);
   color: var(--pg-ink);
   font-family: var(--d-font-sans);
-  font-size: 16px;
-  line-height: 1.52;
+  font-size: 17px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
-[data-site="pepsi-guam"] .kit-notice {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  letter-spacing: 0.01em;
+@media (min-width: 768px) {
+  [data-site="pepsi-guam"] {
+    font-size: 18px;
+  }
 }
 
 [data-site="pepsi-guam"] .kit-panel-head h2 {
   font-family: var(--d-font-display);
   font-weight: 800;
-  font-size: 1.75rem;
+  font-size: 1.85rem;
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 
-[data-site="pepsi-guam"] .kit-rows dd,
-[data-site="pepsi-guam"] .kit-message {
-  font-variant-numeric: tabular-nums;
+[data-site="pepsi-guam"] :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--pg-blue);
+  outline-offset: 2px;
 }
 
-/* ---------- Layout & Containers ---------- */
+/* ---------- Containers ---------- */
 [data-site="pepsi-guam"] .pg-wrap {
   width: 100%;
-  max-width: 1260px;
+  max-width: 1320px;
   margin-inline: auto;
   padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right));
 }
@@ -135,21 +126,21 @@
   }
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 1120px) {
   [data-site="pepsi-guam"] .pg-wrap {
     padding-inline: 44px;
   }
 }
 
-/* ---------- Header ---------- */
+/* ---------- Header (Clean crisp white, steel hairline) ---------- */
 [data-site="pepsi-guam"] .pg-header {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(14, 21, 44, 0.96);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--pg-line-dark);
-  color: #f4f7ff;
+  border-bottom: 1px solid #d7e0ec;
+  color: var(--pg-ink);
 }
 
 [data-site="pepsi-guam"] .pg-header-inner {
@@ -157,8 +148,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 58px;
-  padding-block: 6px;
+  min-height: 60px;
+  padding-block: 4px;
 }
 
 [data-site="pepsi-guam"] .pg-wordmark {
@@ -166,7 +157,7 @@
   align-items: center;
   gap: 10px;
   text-decoration: none;
-  color: #ffffff;
+  color: var(--pg-ink);
   min-height: 44px;
   flex-shrink: 0;
 }
@@ -176,7 +167,6 @@
   flex-direction: column;
   gap: 3px;
   width: 16px;
-  flex-shrink: 0;
 }
 
 [data-site="pepsi-guam"] .pg-wordmark-bars span {
@@ -190,149 +180,155 @@
   width: 16px;
 }
 [data-site="pepsi-guam"] .pg-wordmark-bars span:nth-child(2) {
-  background: #ffffff;
+  background: var(--pg-steel-mid);
   width: 12px;
 }
 [data-site="pepsi-guam"] .pg-wordmark-bars span:nth-child(3) {
-  background: var(--pg-cobalt-bright);
+  background: var(--pg-blue);
   width: 16px;
-}
-
-[data-site="pepsi-guam"] .pg-wordmark-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1;
 }
 
 [data-site="pepsi-guam"] .pg-wordmark-name {
   font-family: var(--d-font-display);
   font-weight: 800;
-  font-size: 1.35rem;
-  letter-spacing: 0.02em;
+  font-size: 1.45rem;
+  letter-spacing: 0.015em;
   text-transform: uppercase;
-}
-
-[data-site="pepsi-guam"] .pg-wordmark-sub {
-  font-family: var(--d-font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: #9bb0d9;
-  margin-top: 2px;
+  line-height: 1;
 }
 
 [data-site="pepsi-guam"] .pg-nav {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 [data-site="pepsi-guam"] .pg-nav a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 11px;
-  font-size: 0.88rem;
+  padding: 0 12px;
+  font-size: 0.94rem;
   font-weight: 600;
-  color: #c8d6f0;
+  color: var(--pg-muted);
   text-decoration: none;
-  border-bottom: 2px solid transparent;
+  border-bottom: 2.5px solid transparent;
   white-space: nowrap;
-  transition: color 150ms ease, border-color 150ms ease;
+  transition: color 140ms ease, border-color 140ms ease;
 }
 
 [data-site="pepsi-guam"] .pg-nav a:hover {
-  color: #ffffff;
+  color: var(--pg-ink);
 }
 
 [data-site="pepsi-guam"] .pg-nav a[aria-current="page"] {
-  color: #ffffff;
+  color: var(--pg-ink);
   border-bottom-color: var(--pg-red);
 }
 
 [data-site="pepsi-guam"] .pg-header-call {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 7px;
   min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 3px;
-  color: #ffffff;
-  font-family: var(--d-font-mono);
-  font-size: 0.82rem;
-  font-weight: 500;
+  padding: 0 4px;
+  color: var(--pg-blue);
+  font-size: 0.94rem;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 [data-site="pepsi-guam"] .pg-header-call:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.45);
+  color: var(--pg-red);
 }
 
-@media (min-width: 860px) {
-  [data-site="pepsi-guam"] .pg-header-call {
-    display: inline-flex;
-  }
-  [data-site="pepsi-guam"] .pg-nav {
-    gap: 8px;
-  }
-  [data-site="pepsi-guam"] .pg-nav a {
-    padding: 0 14px;
-    font-size: 0.94rem;
-  }
-}
-
-@media (max-width: 639px) {
+@media (max-width: 719px) {
   [data-site="pepsi-guam"] .pg-header-inner {
     flex-wrap: wrap;
-    row-gap: 2px;
-    padding-top: 6px;
+    row-gap: 0;
+    column-gap: 8px;
+    padding-top: 2px;
     padding-bottom: 0;
+    min-height: 0;
   }
-  [data-site="pepsi-guam"] .pg-wordmark-sub {
-    display: none;
+  [data-site="pepsi-guam"] .pg-wordmark {
+    gap: 8px;
+    min-height: 42px;
   }
   [data-site="pepsi-guam"] .pg-wordmark-name {
-    font-size: 1.22rem;
+    font-size: 1.24rem;
+  }
+  [data-site="pepsi-guam"] .pg-header-call {
+    font-size: 0.84rem;
+    gap: 4px;
+    min-height: 42px;
   }
   [data-site="pepsi-guam"] .pg-nav {
+    order: 3;
     width: 100%;
     justify-content: space-between;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    margin-top: 4px;
+    border-top: 1px solid #e6ecf4;
     gap: 0;
   }
   [data-site="pepsi-guam"] .pg-nav a {
     flex: 1;
     justify-content: center;
     padding: 0 4px;
-    font-size: 0.82rem;
+    font-size: 0.88rem;
   }
 }
 
-/* ---------- Typography Helpers ---------- */
-[data-site="pepsi-guam"] .pg-display {
+@media (max-width: 359px) {
+  [data-site="pepsi-guam"] .pg-wrap {
+    padding-inline: 12px;
+  }
+  [data-site="pepsi-guam"] .pg-wordmark-bars {
+    width: 12px;
+  }
+  [data-site="pepsi-guam"] .pg-wordmark-bars span:nth-child(1),
+  [data-site="pepsi-guam"] .pg-wordmark-bars span:nth-child(3) {
+    width: 12px;
+  }
+  [data-site="pepsi-guam"] .pg-wordmark-bars span:nth-child(2) {
+    width: 9px;
+  }
+  [data-site="pepsi-guam"] .pg-wordmark-name {
+    font-size: 1.06rem;
+  }
+  [data-site="pepsi-guam"] .pg-header-call {
+    font-size: 0.76rem;
+  }
+  [data-site="pepsi-guam"] .pg-header-call svg {
+    display: none;
+  }
+  [data-site="pepsi-guam"] .pg-nav a {
+    font-size: 0.8rem;
+  }
+}
+
+/* ---------- Typography ---------- */
+[data-site="pepsi-guam"] .pg-h1-sub,
+[data-site="pepsi-guam"] .pg-h2 {
+  margin: 0;
   font-family: var(--d-font-display);
   font-weight: 800;
-  letter-spacing: -0.012em;
-  line-height: 0.94;
+  font-size: clamp(2.5rem, 5vw, 4.1rem);
+  line-height: 0.93;
+  letter-spacing: -0.014em;
   text-transform: uppercase;
+  color: var(--pg-ink);
 }
 
-[data-site="pepsi-guam"] .pg-mono {
-  font-family: var(--d-font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-[data-site="pepsi-guam"] .pg-kicker {
-  font-family: var(--d-font-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.1em;
+[data-site="pepsi-guam"] .pg-h3 {
+  margin: 0;
+  font-family: var(--d-font-display);
+  font-weight: 800;
+  font-size: clamp(1.85rem, 3vw, 2.5rem);
+  line-height: 0.96;
+  letter-spacing: -0.01em;
   text-transform: uppercase;
-  font-weight: 500;
+  color: var(--pg-ink);
 }
 
 /* ---------- Buttons ---------- */
@@ -341,17 +337,17 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
-  padding: 10px 18px;
-  border-radius: 3px;
+  min-height: 48px;
+  padding: 11px 22px;
+  border-radius: 4px;
   font-family: var(--d-font-sans);
   font-weight: 700;
-  font-size: 0.94rem;
+  font-size: 1rem;
   line-height: 1.15;
   text-decoration: none;
   cursor: pointer;
-  border: 1px solid transparent;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+  border: 1.5px solid transparent;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 110ms ease;
 }
 
 [data-site="pepsi-guam"] .pg-btn:active {
@@ -364,28 +360,18 @@
   border-color: var(--pg-red);
 }
 [data-site="pepsi-guam"] .pg-btn-red:hover {
-  background: #be1b1b;
-  border-color: #be1b1b;
-}
-
-[data-site="pepsi-guam"] .pg-btn-ghost-dark {
-  background: rgba(255, 255, 255, 0.05);
-  color: #f4f7ff;
-  border-color: rgba(255, 255, 255, 0.28);
-}
-[data-site="pepsi-guam"] .pg-btn-ghost-dark:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.5);
+  background: var(--pg-red-hover);
+  border-color: var(--pg-red-hover);
 }
 
 [data-site="pepsi-guam"] .pg-btn-ink {
-  background: var(--pg-ink);
+  background: var(--pg-blue);
   color: #ffffff;
-  border-color: var(--pg-ink);
+  border-color: var(--pg-blue);
 }
 [data-site="pepsi-guam"] .pg-btn-ink:hover {
-  background: var(--pg-cobalt);
-  border-color: var(--pg-cobalt);
+  background: var(--pg-blue-hover);
+  border-color: var(--pg-blue-hover);
 }
 
 [data-site="pepsi-guam"] .pg-btn-outline {
@@ -399,702 +385,1213 @@
   border-color: var(--pg-ink);
 }
 
-/* Focus rings */
-[data-site="pepsi-guam"] :is(a, button, input, select, textarea):focus-visible {
-  outline: 3px solid var(--pg-lemon);
-  outline-offset: 2px;
+[data-site="pepsi-guam"] .pg-btn-ghost-dark {
+  background: transparent;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.36);
+}
+[data-site="pepsi-guam"] .pg-btn-ghost-dark:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.65);
 }
 
-[data-site="pepsi-guam"] .pg-band-light :is(a, button, input, select, textarea):focus-visible,
-[data-site="pepsi-guam"] .pg-band-steel :is(a, button, input, select, textarea):focus-visible {
-  outline: 3px solid var(--pg-cobalt);
-  outline-offset: 2px;
+[data-site="pepsi-guam"] .pg-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
 }
 
-/* ---------- Hero & Counter Wall Stage ---------- */
-[data-site="pepsi-guam"] .pg-hero {
+/* ==========================================================================
+   ACT 1: FULL-BLEED COUNTER WALL (EDGE TO EDGE, NO FRAME, NO SIDE PANEL)
+   ========================================================================== */
+[data-site="pepsi-guam"] .pg-room {
+  position: relative;
+  width: 100%;
+  min-height: calc(100svh - 138px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  touch-action: pan-y;
+  user-select: none;
+  /* Continuous sunlit brushed stainless steel atmosphere across the entire room */
   background:
-    radial-gradient(ellipse 70% 55% at 68% 18%, rgba(49, 86, 178, 0.34), transparent 72%),
-    linear-gradient(180deg, #101936 0%, #121b38 62%, #0d152d 100%);
-  color: #f4f7ff;
-  border-bottom: 1px solid var(--pg-line-dark);
-  padding-top: clamp(14px, 2vw, 26px);
-  padding-bottom: clamp(22px, 3.2vw, 38px);
+    linear-gradient(112deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0.34) 52%, rgba(255, 255, 255, 0) 76%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 28px),
+    linear-gradient(180deg, #eef3f9 0%, #e4ecf5 58%, #d7e2ee 100%);
+  color: var(--pg-ink);
+  border-bottom: 1px solid #c4d1e2;
+  transition: background-color 420ms ease, color 320ms ease;
 }
 
-[data-site="pepsi-guam"] .pg-hero-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-areas:
-    "head"
-    "stage"
-    "spec";
-  gap: 14px;
-  align-items: start;
-}
-
-[data-site="pepsi-guam"] .pg-hero-grid > * {
-  min-width: 0;
-}
-
-[data-site="pepsi-guam"] .pg-hero-head {
-  grid-area: head;
-}
-
-[data-site="pepsi-guam"] .pg-hero-stage {
-  grid-area: stage;
-}
-
-[data-site="pepsi-guam"] .pg-hero-spec {
-  grid-area: spec;
-}
-
-@media (min-width: 1020px) {
-  [data-site="pepsi-guam"] .pg-hero-grid {
-    grid-template-columns: minmax(340px, 410px) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "head stage"
-      "spec stage";
-    column-gap: 34px;
-    row-gap: 14px;
-    align-items: start;
+@media (min-width: 860px) {
+  [data-site="pepsi-guam"] .pg-room {
+    min-height: calc(100svh - 90px);
   }
 }
 
-[data-site="pepsi-guam"] .pg-hero-title {
+[data-site="pepsi-guam"] .pg-room[data-side="behind"] {
+  /* Continuous warm concrete backroom & overhead tungsten lamp wash from top to floor */
+  background:
+    radial-gradient(ellipse 75% 48% at 50% 0%, rgba(255, 224, 158, 0.24), transparent 72%),
+    linear-gradient(90deg, rgba(255, 226, 170, 0.04) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 226, 170, 0.04) 1px, transparent 1px),
+    linear-gradient(180deg, #2b231d 0%, #261f1a 60%, #211a15 100%);
+  background-size: auto, 96px 48px, 96px 48px, auto;
+  color: #fff8ee;
+  border-bottom-color: #463a30;
+}
+
+[data-site="pepsi-guam"] .pg-room[data-side="behind"] :is(a, button):focus-visible {
+  outline: 3px solid #ffe2a6;
+  outline-offset: 2px;
+}
+
+/* Upper clear space in the room: huge headline + physical stainless wall switch */
+[data-site="pepsi-guam"] .pg-room-top {
+  width: 100%;
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  padding-top: clamp(12px, 2.2vw, 32px);
+  padding-bottom: clamp(10px, 1.8vw, 22px);
+}
+
+[data-site="pepsi-guam"] .pg-room-top-inner {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (min-width: 860px) {
+  [data-site="pepsi-guam"] .pg-room-top-inner {
+    padding-inline: 44px;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
+  }
+}
+
+[data-site="pepsi-guam"] .pg-room-headline {
+  min-width: 0;
+}
+
+[data-site="pepsi-guam"] .pg-room-h1 {
   margin: 0;
   font-family: var(--d-font-display);
   font-weight: 800;
-  font-size: clamp(2.15rem, 3.6vw, 3.35rem);
-  line-height: 0.94;
-  letter-spacing: -0.012em;
+  font-size: clamp(2.15rem, 10vw, 3.15rem);
+  line-height: 0.9;
+  letter-spacing: -0.015em;
   text-transform: uppercase;
-  color: #ffffff;
+  display: flex;
+  flex-direction: column;
 }
 
-[data-site="pepsi-guam"] .pg-hero-title em {
-  font-style: normal;
-  color: var(--pg-lemon);
+@media (min-width: 860px) {
+  [data-site="pepsi-guam"] .pg-room-h1 {
+    font-size: clamp(3.4rem, 5.2vw, 5.15rem);
+  }
 }
 
-[data-site="pepsi-guam"] .pg-hero-lede {
-  margin: 10px 0 0;
-  font-size: clamp(0.92rem, 1.05vw, 1rem);
-  line-height: 1.46;
-  color: #cdd9f0;
-  max-width: 44ch;
+[data-site="pepsi-guam"] .pg-room-h1-accent {
+  color: var(--pg-blue);
 }
 
-/* Tactile Front / Behind Counter Switch */
-[data-site="pepsi-guam"] .pg-wall-switch {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  width: 100%;
-  max-width: 410px;
-  padding: 4px;
-  background: #090f22;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 4px;
-  gap: 4px;
-  margin-top: 14px;
+[data-site="pepsi-guam"] .pg-room[data-side="behind"] .pg-room-h1-accent {
+  color: #f0c27b;
 }
 
-[data-site="pepsi-guam"] .pg-wall-switch button {
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: #b7c7e8;
-  font-family: var(--d-font-sans);
-  font-weight: 700;
-  font-size: 0.86rem;
-  cursor: pointer;
+[data-site="pepsi-guam"] .pg-room-sub {
+  margin: 6px 0 0;
+  font-size: 0.96rem;
+  line-height: 1.42;
+  color: var(--pg-muted);
+  max-width: 54ch;
+}
+
+@media (min-width: 860px) {
+  [data-site="pepsi-guam"] .pg-room-sub {
+    margin-top: 8px;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 359px) {
+  [data-site="pepsi-guam"] .pg-room-top {
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+  [data-site="pepsi-guam"] .pg-room-h1 {
+    font-size: 2.05rem;
+  }
+  [data-site="pepsi-guam"] .pg-room-sub {
+    font-size: 0.88rem;
+  }
+}
+
+[data-site="pepsi-guam"] .pg-room[data-side="behind"] .pg-room-sub {
+  color: #dfd1bf;
+}
+
+/* Physical riveted brushed-metal counter lever switch integrated into the scene */
+[data-site="pepsi-guam"] .pg-switch-plate {
+  position: relative;
+  flex-shrink: 0;
+  padding: 5px;
+  border-radius: 5px;
+  background: linear-gradient(155deg, #f8fafd 0%, #c8d4e3 45%, #8f9fb5 100%);
+  border: 1px solid #77879e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 16px rgba(17, 29, 58, 0.16);
+  align-self: flex-start;
+}
+
+[data-site="pepsi-guam"] .pg-room[data-side="behind"] .pg-switch-plate {
+  background: linear-gradient(155deg, #695b4e 0%, #43382f 50%, #2a221b 100%);
+  border-color: #8a7866;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 190, 0.24),
+    0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+[data-site="pepsi-guam"] .pg-screw {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #dbe4f0, #68778c);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+[data-site="pepsi-guam"] .pg-room[data-side="behind"] .pg-screw {
+  background: linear-gradient(135deg, #a6927d, #4e4236);
+}
+[data-site="pepsi-guam"] .pg-screw-tl { top: 4px; left: 4px; }
+[data-site="pepsi-guam"] .pg-screw-tr { top: 4px; right: 4px; }
+[data-site="pepsi-guam"] .pg-screw-bl { bottom: 4px; left: 4px; }
+[data-site="pepsi-guam"] .pg-screw-br { bottom: 4px; right: 4px; }
+
+[data-site="pepsi-guam"] .pg-wall-lever {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  white-space: nowrap;
-  transition: background-color 160ms ease, color 160ms ease;
-}
-
-[data-site="pepsi-guam"] .pg-wall-switch button[aria-pressed="true"] {
-  background: var(--pg-red);
-  color: #ffffff;
-  box-shadow: 0 2px 10px rgba(214, 35, 35, 0.35);
-}
-
-[data-site="pepsi-guam"] .pg-wall-switch button:hover:not([aria-pressed="true"]) {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.07);
-}
-
-/* Selected Line Readout Panel */
-[data-site="pepsi-guam"] .pg-spec-panel {
-  margin-top: 0;
-  padding: 14px 16px;
-  background: rgba(10, 16, 36, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-left: 4px solid var(--pg-spec-accent, var(--pg-cobalt-bright));
+  gap: 13px;
+  min-height: 48px;
+  padding: 7px 16px 7px 10px;
+  border: 1px solid rgba(17, 24, 39, 0.14);
   border-radius: 3px;
-}
-
-[data-site="pepsi-guam"] .pg-spec-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-family: var(--d-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #a8bcdf;
-}
-
-[data-site="pepsi-guam"] .pg-spec-name {
-  margin: 5px 0 3px;
-  font-family: var(--d-font-display);
-  font-weight: 800;
-  font-size: 1.55rem;
-  line-height: 1.02;
-  letter-spacing: 0.005em;
-  text-transform: uppercase;
-  color: #ffffff;
-}
-
-[data-site="pepsi-guam"] .pg-spec-summary {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.42;
-  color: #cad6ee;
-}
-
-[data-site="pepsi-guam"] .pg-spec-guam {
-  margin: 8px 0 0;
-  padding: 6px 10px;
-  background: rgba(232, 197, 107, 0.13);
-  border-left: 2px solid var(--pg-lemon);
-  color: #f6e3aa;
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-[data-site="pepsi-guam"] .pg-spec-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-/* Illustration Stage Frame */
-[data-site="pepsi-guam"] .pg-stage-frame {
-  position: relative;
-  background: #0c1328;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 5px;
-  overflow: hidden;
-  box-shadow:
-    0 24px 56px rgba(3, 6, 16, 0.52),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-[data-site="pepsi-guam"] .pg-stage-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 12px;
-  background: #0a1022;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.11);
-  font-family: var(--d-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #9bb1d8;
-}
-
-[data-site="pepsi-guam"] .pg-stage-bar > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-[data-site="pepsi-guam"] .pg-stage-flip-link {
-  flex-shrink: 0;
-  border: 0;
-  background: transparent;
-  color: var(--pg-lemon);
-  font-family: var(--d-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff 0%, #edf2f8 100%);
+  color: var(--pg-ink);
   cursor: pointer;
-  padding: 4px 6px;
-  white-space: nowrap;
+  text-align: left;
+  box-shadow: inset 0 1px 0 #ffffff;
+  transition: background-color 150ms ease, transform 120ms ease;
 }
 
-[data-site="pepsi-guam"] .pg-stage-flip-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+[data-site="pepsi-guam"] .pg-wall-lever:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #e4ecf6 100%);
 }
 
-@media (max-width: 639px) {
-  [data-site="pepsi-guam"] .pg-hero-lede {
+[data-site="pepsi-guam"] .pg-room[data-side="behind"] .pg-wall-lever {
+  background: linear-gradient(180deg, #332a22 0%, #241d17 100%);
+  border-color: rgba(255, 226, 166, 0.16);
+  color: #fff8ee;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 190, 0.12);
+}
+
+[data-site="pepsi-guam"] .pg-room[data-side="behind"] .pg-wall-lever:hover {
+  background: linear-gradient(180deg, #3d3229 0%, #2b231c 100%);
+}
+
+[data-site="pepsi-guam"] .pg-lever-track {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 3px;
+  background: #232d40;
+  border: 1.5px solid #596982;
+  flex-shrink: 0;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+[data-site="pepsi-guam"] .pg-room[data-side="behind"] .pg-lever-track {
+  background: #1a1410;
+  border-color: #8f7b65;
+}
+
+[data-site="pepsi-guam"] .pg-lever-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 19px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #e0282f 0%, #b3171d 100%);
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 4px, rgba(255, 255, 255, 0.28) 4px 5px),
+    linear-gradient(180deg, #ea2e35 0%, #b3171d 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+}
+
+[data-site="pepsi-guam"] .pg-wall-lever[aria-pressed="true"] .pg-lever-knob {
+  transform: translateX(19px);
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 4px, rgba(255, 255, 255, 0.32) 4px 5px),
+    linear-gradient(180deg, #f5cd8c 0%, #c68e42 100%);
+}
+
+[data-site="pepsi-guam"] .pg-lever-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+[data-site="pepsi-guam"] .pg-lever-action {
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+[data-site="pepsi-guam"] .pg-lever-hint {
+  font-size: 0.82rem;
+  color: var(--pg-muted);
+  margin-top: 2px;
+}
+
+[data-site="pepsi-guam"] .pg-room[data-side="behind"] .pg-lever-hint {
+  color: #cbbba7;
+}
+
+/* ---------- 3D Room-Turn Perspective Wrapper (<700ms) ---------- */
+[data-site="pepsi-guam"] .pg-turn-perspective {
+  width: 100%;
+  perspective: 2200px;
+}
+
+[data-site="pepsi-guam"] .pg-turn-wall {
+  position: relative;
+  width: 100%;
+  display: grid;
+  transform-style: preserve-3d;
+  transform: rotateY(var(--pg-drag-tilt, 0deg));
+  transition: transform 580ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-site="pepsi-guam"] .pg-turn-wall[data-side="behind"] {
+  transform: rotateY(calc(180deg + var(--pg-drag-tilt, 0deg)));
+}
+
+[data-site="pepsi-guam"] .pg-face {
+  grid-area: 1 / 1;
+  width: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+[data-site="pepsi-guam"] .pg-face-front {
+  background: linear-gradient(
+    180deg,
+    #cfd9e7 0%,
+    #ebf1f8 50%,
+    #c6d2e2 82%,
+    #eef3f8 83%,
+    #dde5f0 100%
+  );
+}
+
+[data-site="pepsi-guam"] .pg-face-behind {
+  transform: rotateY(180deg);
+  background: linear-gradient(180deg, #2a221c 0%, #2a221c 86%, #231d18 87%, #231d18 100%);
+}
+
+/* Instant clean version for reduced motion (also ensures razor-sharp static captures) */
+@media (prefers-reduced-motion: reduce) {
+  [data-site="pepsi-guam"] .pg-room,
+  [data-site="pepsi-guam"] .pg-turn-wall,
+  [data-site="pepsi-guam"] .pg-lever-knob {
+    transition: none !important;
+  }
+  [data-site="pepsi-guam"] .pg-turn-wall,
+  [data-site="pepsi-guam"] .pg-turn-wall[data-side="behind"],
+  [data-site="pepsi-guam"] .pg-face-behind {
+    transform: none !important;
+    transform-style: flat;
+  }
+  [data-site="pepsi-guam"] .pg-turn-wall[data-side="front"] .pg-face-behind,
+  [data-site="pepsi-guam"] .pg-turn-wall[data-side="behind"] .pg-face-front {
     display: none;
   }
-  [data-site="pepsi-guam"] .pg-wall-switch button {
-    font-size: 0.8rem;
-    padding: 6px 6px;
-    gap: 5px;
+}
+
+/* Desktop vs Separate Phone Composition */
+[data-site="pepsi-guam"] .pg-counter-desktop {
+  display: none;
+}
+[data-site="pepsi-guam"] .pg-counter-phone {
+  display: block;
+}
+
+@media (min-width: 860px) {
+  [data-site="pepsi-guam"] .pg-counter-desktop {
+    display: block;
+  }
+  [data-site="pepsi-guam"] .pg-counter-phone {
+    display: none;
   }
 }
 
-[data-site="pepsi-guam"] .pg-stage-svg {
+[data-site="pepsi-guam"] .pg-desktop-canvas {
+  position: relative;
+  width: 100%;
+  max-width: 1560px;
+  margin-inline: auto;
+}
+
+[data-site="pepsi-guam"] .pg-phone-canvas {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  margin-inline: auto;
+}
+
+[data-site="pepsi-guam"] .pg-counter-svg {
   display: block;
   width: 100%;
   height: auto;
 }
 
-/* Tap strip below illustration for effortless phone & keyboard switching */
-[data-site="pepsi-guam"] .pg-slot-strip {
+/* Real accessible HTML button overlays aligned 1-to-1 with every nozzle and box */
+[data-site="pepsi-guam"] .pg-hit-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+[data-site="pepsi-guam"] .pg-nozzle-hit,
+[data-site="pepsi-guam"] .pg-box-hit {
+  position: absolute;
+  pointer-events: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+[data-site="pepsi-guam"] .pg-nozzle-hit:hover,
+[data-site="pepsi-guam"] .pg-box-hit:hover {
+  background: transparent;
+}
+
+[data-site="pepsi-guam"] .pg-phone-co2-strip {
+  max-width: 540px;
+  margin: 10px auto 0;
+  padding-inline: 16px;
+}
+
+[data-site="pepsi-guam"] .pg-phone-co2-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+[data-site="pepsi-guam"] .pg-phone-co2-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Quiet single-line counter-lip label on Front (no box, no card) */
+[data-site="pepsi-guam"] .pg-front-lip-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 9.2%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 16px;
+  font-size: 0.94rem;
+  color: var(--pg-ink);
+  pointer-events: none;
+  text-align: center;
+}
+
+[data-site="pepsi-guam"] .pg-lip-drink {
+  font-weight: 700;
+  color: var(--pg-blue);
+}
+
+[data-site="pepsi-guam"] .pg-lip-sep {
+  opacity: 0.45;
+}
+
+@media (max-width: 859px) {
+  [data-site="pepsi-guam"] .pg-front-lip-note {
+    height: 8%;
+    font-size: 0.88rem;
+  }
+}
+
+/* Behind-the-counter near-box tag callout: Name, "5-gallon bag-in-box", one Ask button */
+[data-site="pepsi-guam"] .pg-box-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #fffaf2;
+  color: var(--pg-ink);
+  border: 2px solid #d7aa66;
+  border-radius: 6px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44);
+}
+
+[data-site="pepsi-guam"] .pg-box-callout-desktop {
+  position: absolute;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 10px 14px 10px 18px;
+  min-width: 280px;
+  max-width: 390px;
+  z-index: 5;
+  transition: left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-site="pepsi-guam"] .pg-box-callout-desktop::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: calc(50% + var(--pg-arrow-shift, 0px));
+  width: 14px;
+  height: 14px;
+  background: #fffaf2;
+  border-top: 2px solid #d7aa66;
+  border-left: 2px solid #d7aa66;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+[data-site="pepsi-guam"] .pg-box-callout-phone {
+  position: relative;
+  max-width: 508px;
+  margin: 8px auto 0;
+  padding: 10px 12px 10px 16px;
+}
+
+@media (max-width: 540px) {
+  [data-site="pepsi-guam"] .pg-box-callout-phone {
+    margin-inline: 16px;
+  }
+}
+
+[data-site="pepsi-guam"] .pg-box-callout-phone::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  background: #fffaf2;
+  border-top: 2px solid #d7aa66;
+  border-left: 2px solid #d7aa66;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+[data-site="pepsi-guam"] .pg-box-callout-phone[data-align="left"]::before {
+  left: 18%;
+}
+
+[data-site="pepsi-guam"] .pg-box-callout-phone[data-align="right"]::before {
+  left: 82%;
+}
+
+[data-site="pepsi-guam"] .pg-box-callout-phone[data-align="co2"]::before {
+  top: auto;
+  bottom: -9px;
+  left: 50%;
+  border-top: 0;
+  border-left: 0;
+  border-right: 2px solid #d7aa66;
+  border-bottom: 2px solid #d7aa66;
+}
+
+[data-site="pepsi-guam"] .pg-box-callout-text {
+  min-width: 0;
+}
+
+[data-site="pepsi-guam"] .pg-box-callout-name {
+  margin: 0;
+  font-family: var(--d-font-display);
+  font-weight: 800;
+  font-size: 1.55rem;
+  line-height: 0.96;
+  text-transform: uppercase;
+  color: var(--pg-ink);
+}
+
+[data-site="pepsi-guam"] .pg-box-callout-pack {
+  margin: 3px 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--pg-muted);
+}
+
+[data-site="pepsi-guam"] .pg-box-ask-btn {
+  min-height: 44px;
+  padding: 8px 20px;
+  flex-shrink: 0;
+}
+
+[data-site="pepsi-guam"] .pg-phone-behind-more {
+  padding: 8px 18px 18px;
+  text-align: center;
+}
+
+[data-site="pepsi-guam"] .pg-phone-behind-more a {
+  color: #f0c27b;
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ==========================================================================
+   ACT 2: FILLED IN HARMON (FULL-WIDTH MOVING BOTTLING LINE, NOT FOUR CARDS)
+   ========================================================================== */
+[data-site="pepsi-guam"] .pg-harmon-scene {
+  background: var(--pg-white);
+  padding-top: clamp(56px, 7vw, 96px);
+  border-bottom: 1px solid #d5dfec;
+}
+
+[data-site="pepsi-guam"] .pg-harmon-intro {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  background: rgba(255, 255, 255, 0.12);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  grid-template-columns: 1fr;
+  gap: 14px;
+  padding-bottom: clamp(28px, 4vw, 44px);
 }
 
-[data-site="pepsi-guam"] .pg-slot-co2 {
-  grid-column: span 2;
-}
-
-@media (min-width: 640px) {
-  [data-site="pepsi-guam"] .pg-slot-strip {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-  [data-site="pepsi-guam"] .pg-slot-co2 {
-    grid-column: span 1;
+@media (min-width: 860px) {
+  [data-site="pepsi-guam"] .pg-harmon-intro {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: end;
+    gap: 40px;
   }
 }
 
-[data-site="pepsi-guam"] .pg-slot-btn {
+[data-site="pepsi-guam"] .pg-harmon-lede {
+  margin: 0;
+  color: var(--pg-muted);
+  max-width: 52ch;
+}
+
+[data-site="pepsi-guam"] .pg-conveyor-bay {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #f3f7fb 0%, #e7eef6 76%, #dce5f0 100%);
+  border-top: 1px solid #cfdbe9;
+}
+
+[data-site="pepsi-guam"] .pg-conveyor-gantry {
+  height: 12px;
+  width: 100%;
+  background: linear-gradient(180deg, #9aaac0 0%, #cfd9e7 55%, #7e8fa7 100%);
+  border-bottom: 2px solid #72829a;
+}
+
+[data-site="pepsi-guam"] .pg-conveyor-track {
+  position: relative;
+  width: 100%;
+}
+
+[data-site="pepsi-guam"] .pg-conveyor-stations {
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: auto;
+  padding: 18px max(18px, env(safe-area-inset-left)) 0 max(18px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+@media (min-width: 680px) {
+  [data-site="pepsi-guam"] .pg-conveyor-stations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 28px;
+    padding-inline: 32px;
+  }
+}
+
+@media (min-width: 1120px) {
+  [data-site="pepsi-guam"] .pg-conveyor-stations {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    padding: 0 36px;
+  }
+}
+
+/* Each station sits open on the stainless line — zero card borders, plain bottle beside its name */
+[data-site="pepsi-guam"] .pg-station {
+  position: relative;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 18px 4px 12px;
+  border: 0;
+  border-bottom: 6px solid transparent;
+  background: transparent;
+  color: var(--pg-ink);
+  text-align: left;
+  cursor: pointer;
+  min-height: 148px;
+}
+
+@media (max-width: 679px) {
+  [data-site="pepsi-guam"] .pg-station {
+    padding: 18px 4px 10px;
+  }
+  [data-site="pepsi-guam"] .pg-station:not(:last-child) {
+    border-bottom: 0;
+    padding-bottom: 12px;
+  }
+  [data-site="pepsi-guam"] .pg-station:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: -18px;
+    right: -18px;
+    bottom: 0;
+    height: 8px;
+    background: linear-gradient(180deg, #ffffff 0%, #ccd7e5 45%, #8f9fb5 100%);
+    border-top: 1px solid #96a7be;
+    border-bottom: 1px solid #6e7f96;
+  }
+  [data-site="pepsi-guam"] .pg-vessel-svg {
+    margin-bottom: -10px;
+  }
+}
+
+[data-site="pepsi-guam"] .pg-station[aria-pressed="true"] .pg-station-name {
+  color: var(--pg-blue);
+}
+
+@media (min-width: 680px) {
+  [data-site="pepsi-guam"] .pg-station {
+    border-bottom: 0;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: end;
+    padding: 16px 4px 0;
+  }
+}
+
+@media (min-width: 1120px) {
+  [data-site="pepsi-guam"] .pg-station {
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: center;
+    gap: 18px;
+    padding: 40px 8px 0;
+    min-height: 256px;
+  }
+}
+
+[data-site="pepsi-guam"] .pg-station-vessel {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  min-height: 52px;
-  padding: 7px 10px;
-  background: #101934;
-  border: 0;
-  border-top: 3px solid transparent;
-  color: #c7d5f0;
-  cursor: pointer;
-  text-align: left;
-  transition: background-color 140ms ease, color 140ms ease;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  z-index: 2;
 }
 
-[data-site="pepsi-guam"] .pg-slot-btn:hover {
-  background: #18254a;
-  color: #ffffff;
+[data-site="pepsi-guam"] .pg-fill-nozzle {
+  display: none;
 }
 
-[data-site="pepsi-guam"] .pg-slot-btn[aria-pressed="true"] {
-  background: #1f2e59;
-  color: #ffffff;
-  border-top-color: var(--slot-color, var(--pg-red));
+@media (min-width: 1120px) {
+  [data-site="pepsi-guam"] .pg-fill-nozzle {
+    display: block;
+    position: absolute;
+    top: -40px;
+    width: 24px;
+    height: 36px;
+    border-radius: 0 0 3px 3px;
+    background: linear-gradient(90deg, #76879e 0%, #f1f6fc 42%, #8e9fb6 100%);
+    border: 1px solid #63748c;
+    border-top: 0;
+    box-shadow: inset 0 6px 6px rgba(17, 24, 39, 0.14);
+  }
+  [data-site="pepsi-guam"] .pg-fill-nozzle::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -10px;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 0 0 2px 2px;
+    background: linear-gradient(90deg, #5e6d82, #d4dfec, #5e6d82);
+  }
+  [data-site="pepsi-guam"] .pg-fill-chute {
+    width: 56px;
+    height: 34px;
+    clip-path: polygon(0 0, 100% 0, 82% 100%, 18% 100%);
+    border: 0;
+  }
+  [data-site="pepsi-guam"] .pg-fill-chute::after {
+    display: none;
+  }
 }
 
-[data-site="pepsi-guam"] .pg-slot-code {
-  font-family: var(--d-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  color: #8ea5cf;
+[data-site="pepsi-guam"] .pg-vessel-svg {
+  display: block;
+  width: 84px;
+  height: auto;
+  margin-bottom: -6px;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-site="pepsi-guam"] .pg-slot-btn[aria-pressed="true"] .pg-slot-code {
-  color: var(--pg-lemon);
+[data-site="pepsi-guam"] .pg-vessel-ice {
+  width: 96px;
 }
 
-[data-site="pepsi-guam"] .pg-slot-name {
+@media (min-width: 1120px) {
+  [data-site="pepsi-guam"] .pg-vessel-svg {
+    width: 96px;
+  }
+  [data-site="pepsi-guam"] .pg-vessel-ice {
+    width: 112px;
+  }
+}
+
+[data-site="pepsi-guam"] .pg-station:hover .pg-vessel-svg,
+[data-site="pepsi-guam"] .pg-station[aria-pressed="true"] .pg-vessel-svg {
+  transform: translateY(-6px);
+}
+
+[data-site="pepsi-guam"] .pg-station-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+[data-site="pepsi-guam"] .pg-station-name {
   font-family: var(--d-font-display);
-  font-weight: 700;
-  font-size: 0.94rem;
-  letter-spacing: 0.02em;
+  font-weight: 800;
+  font-size: clamp(1.5rem, 2.2vw, 1.85rem);
+  line-height: 0.98;
   text-transform: uppercase;
-  line-height: 1.08;
-  margin-top: 2px;
-}
-
-/* ---------- Editorial Section Bands ---------- */
-[data-site="pepsi-guam"] .pg-band-light {
-  background: var(--pg-paper);
   color: var(--pg-ink);
-  padding-block: clamp(44px, 6vw, 84px);
-  border-bottom: 1px solid var(--pg-line);
 }
 
-[data-site="pepsi-guam"] .pg-band-steel {
-  background: var(--pg-steel);
+[data-site="pepsi-guam"] .pg-station-sentence {
+  font-size: 0.96rem;
+  line-height: 1.42;
+  color: var(--pg-muted);
+}
+
+/* Continuous full-width brushed stainless steel conveyor belt */
+[data-site="pepsi-guam"] .pg-belt-deck {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  background: linear-gradient(180deg, #ffffff 0%, #dce4ee 14%, #b0bfd3 64%, #7e8fa6 100%);
+  border-top: 1.5px solid #8c9db4;
+  border-bottom: 2px solid #596980;
+  overflow: hidden;
+}
+
+[data-site="pepsi-guam"] .pg-belt-rollers {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 30px 18px, #344259 5px, #dce5f0 5.5px, #dce5f0 7px, transparent 7.5px);
+  background-size: 60px 36px;
+  background-repeat: repeat-x;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-site="pepsi-guam"] .pg-belt-rollers {
+    animation: pg-conveyor-roll 2.8s linear infinite;
+  }
+  @keyframes pg-conveyor-roll {
+    from {
+      background-position-x: 0;
+    }
+    to {
+      background-position-x: 60px;
+    }
+  }
+}
+
+[data-site="pepsi-guam"] .pg-harmon-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 22px 28px;
+}
+
+[data-site="pepsi-guam"] .pg-harmon-note {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--pg-muted);
+  max-width: 56ch;
+}
+
+/* ==========================================================================
+   ACT 3: FOR THE COOLER (GLASS-DOOR COOLER + A FEW NAMES + LINK TO LIST)
+   ========================================================================== */
+[data-site="pepsi-guam"] .pg-cooler-section {
+  background: var(--pg-ice);
+  padding-block: clamp(56px, 7.5vw, 100px);
+  border-bottom: 1px solid #d5dfec;
+}
+
+[data-site="pepsi-guam"] .pg-cooler-stage {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 36px;
+  align-items: center;
+}
+
+@media (min-width: 920px) {
+  [data-site="pepsi-guam"] .pg-cooler-stage {
+    grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+    gap: clamp(44px, 6vw, 84px);
+  }
+}
+
+[data-site="pepsi-guam"] .pg-cooler-art-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  margin-inline: auto;
+}
+
+@media (min-width: 920px) {
+  [data-site="pepsi-guam"] .pg-cooler-art-wrap {
+    max-width: 430px;
+  }
+}
+
+[data-site="pepsi-guam"] .pg-cooler-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+[data-site="pepsi-guam"] .pg-cooler-hits {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+[data-site="pepsi-guam"] .pg-cooler-shelf-hit {
+  position: absolute;
+  left: 13%;
+  width: 74%;
+  min-height: 44px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+[data-site="pepsi-guam"] .pg-cooler-shelf-hit:hover {
+  border-color: rgba(20, 51, 130, 0.45);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+[data-site="pepsi-guam"] .pg-cooler-shelf-hit[aria-pressed="true"] {
+  border-color: var(--pg-blue);
+}
+
+[data-site="pepsi-guam"] .pg-cooler-lede {
+  margin: 14px 0 0;
+  color: var(--pg-muted);
+  max-width: 54ch;
+}
+
+[data-site="pepsi-guam"] .pg-cooler-list {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  border-top: 1.5px solid var(--pg-ink);
+}
+
+[data-site="pepsi-guam"] .pg-cooler-item {
+  border-bottom: 1px solid var(--pg-line);
+  transition: background-color 140ms ease;
+}
+
+[data-site="pepsi-guam"] .pg-cooler-item[data-highlighted="true"] {
+  background: rgba(20, 51, 130, 0.07);
+}
+
+[data-site="pepsi-guam"] .pg-cooler-item-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 13px 6px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
   color: var(--pg-ink);
-  padding-block: clamp(44px, 6vw, 84px);
-  border-bottom: 1px solid var(--pg-line);
 }
 
-[data-site="pepsi-guam"] .pg-band-navy {
-  background: var(--pg-navy);
-  color: #f4f7ff;
+[data-site="pepsi-guam"] .pg-cooler-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+[data-site="pepsi-guam"] .pg-cooler-item-ask {
+  flex-shrink: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--pg-blue);
+  opacity: 0.85;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+[data-site="pepsi-guam"] .pg-cooler-item-btn:hover .pg-cooler-item-ask {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+[data-site="pepsi-guam"] .pg-cooler-item-btn:hover .pg-cooler-item-name {
+  color: var(--pg-blue);
+}
+
+[data-site="pepsi-guam"] .pg-cooler-item-name {
+  font-weight: 700;
+  font-size: 1.08rem;
+  color: var(--pg-ink);
+}
+
+[data-site="pepsi-guam"] .pg-cooler-item-detail {
+  font-size: 0.94rem;
+  color: var(--pg-muted);
+}
+
+[data-site="pepsi-guam"] .pg-cooler-footnote {
+  margin: 18px 0 0;
+  font-size: 0.94rem;
+  color: var(--pg-muted);
+  max-width: 56ch;
+}
+
+[data-site="pepsi-guam"] .pg-cooler-cta {
+  margin-top: 24px;
+}
+
+/* ==========================================================================
+   ACT 4: QUIET CLOSING SECTION (NO STAT BOXES)
+   ========================================================================== */
+[data-site="pepsi-guam"] .pg-closing {
+  background: var(--pg-white);
+  padding-block: clamp(56px, 8vw, 108px);
+}
+
+[data-site="pepsi-guam"] .pg-closing-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 36px;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  [data-site="pepsi-guam"] .pg-closing-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: clamp(44px, 6vw, 96px);
+  }
+}
+
+[data-site="pepsi-guam"] .pg-closing-story p {
+  margin: 16px 0 0;
+  color: var(--pg-muted);
+  max-width: 56ch;
+}
+
+[data-site="pepsi-guam"] .pg-closing-more a {
+  color: var(--pg-blue);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+[data-site="pepsi-guam"] .pg-closing-contact {
+  padding-top: 22px;
+  border-top: 1.5px solid var(--pg-line-strong);
+}
+
+@media (min-width: 860px) {
+  [data-site="pepsi-guam"] .pg-closing-contact {
+    padding-top: 0;
+    padding-left: 36px;
+    border-top: 0;
+    border-left: 1.5px solid var(--pg-line);
+  }
+}
+
+[data-site="pepsi-guam"] .pg-closing-address {
+  margin: 0;
+  font-weight: 600;
+  color: var(--pg-ink);
+}
+
+[data-site="pepsi-guam"] .pg-closing-phone {
+  margin: 10px 0 0;
+}
+
+[data-site="pepsi-guam"] .pg-closing-phone a {
+  font-family: var(--d-font-display);
+  font-weight: 800;
+  font-size: clamp(2.1rem, 3.2vw, 2.75rem);
+  line-height: 1;
+  color: var(--pg-blue);
+  text-decoration: none;
+}
+
+[data-site="pepsi-guam"] .pg-closing-phone a:hover {
+  color: var(--pg-red);
+}
+
+[data-site="pepsi-guam"] .pg-closing-hours {
+  margin: 10px 0 22px;
+  font-size: 0.94rem;
+  color: var(--pg-muted);
+}
+
+/* ==========================================================================
+   SUB-PAGES: FOUNTAIN, RANGE, HARMON, 404
+   ========================================================================== */
+[data-site="pepsi-guam"] .pg-page-head {
+  background: var(--pg-ice);
+  padding-block: clamp(36px, 5vw, 68px);
+  border-bottom: 1px solid #d5dfec;
+}
+
+[data-site="pepsi-guam"] .pg-band-white {
+  background: var(--pg-white);
   padding-block: clamp(44px, 6vw, 84px);
-  border-bottom: 1px solid var(--pg-line-dark);
 }
 
 [data-site="pepsi-guam"] .pg-section-head {
   display: grid;
   grid-template-columns: 1fr;
   gap: 14px;
-  padding-bottom: 24px;
-  border-bottom: 2px solid currentColor;
 }
 
-@media (min-width: 820px) {
+@media (min-width: 860px) {
   [data-site="pepsi-guam"] .pg-section-head {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
     align-items: end;
-    gap: 32px;
+    gap: 40px;
   }
-}
-
-[data-site="pepsi-guam"] .pg-h2 {
-  margin: 0;
-  font-family: var(--d-font-display);
-  font-weight: 800;
-  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
-  line-height: 0.94;
-  letter-spacing: -0.012em;
-  text-transform: uppercase;
 }
 
 [data-site="pepsi-guam"] .pg-section-lede {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.54;
-  max-width: 52ch;
-}
-
-[data-site="pepsi-guam"] .pg-band-light .pg-section-lede,
-[data-site="pepsi-guam"] .pg-band-steel .pg-section-lede {
   color: var(--pg-muted);
+  max-width: 56ch;
 }
 
-[data-site="pepsi-guam"] .pg-band-navy .pg-section-lede {
-  color: #c5d4ee;
-}
-
-/* ---------- Ledger Rows (Products & Specs) ---------- */
+/* Clean typographic product ledger (zero invented codes, zero monospace spam) */
 [data-site="pepsi-guam"] .pg-ledger {
   list-style: none;
-  margin: 0;
+  margin: 24px 0 0;
   padding: 0;
+  border-top: 2px solid var(--pg-ink);
 }
 
 [data-site="pepsi-guam"] .pg-ledger-row {
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr) auto;
-  gap: 6px 14px;
+  display: flex;
   align-items: center;
-  padding: 14px 0;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0;
   border-bottom: 1px solid var(--pg-line);
 }
 
-[data-site="pepsi-guam"] .pg-band-navy .pg-ledger-row {
-  border-bottom-color: var(--pg-line-dark);
-}
-
-@media (min-width: 820px) {
-  [data-site="pepsi-guam"] .pg-ledger-row {
-    grid-template-columns: 56px minmax(0, 1.35fr) minmax(0, 0.9fr) auto;
-    gap: 16px;
-  }
-}
-
-/* Compact 2-column cooler ledger on Home prevents any horizontal squeeze */
-[data-site="pepsi-guam"] .pg-cooler-grid .pg-ledger-row {
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  gap: 4px 12px;
-}
-
-[data-site="pepsi-guam"] .pg-cooler-grid .pg-row-pack {
-  grid-column: 2 / 3;
-  font-size: 0.78rem;
-  color: var(--pg-muted);
-}
-
-[data-site="pepsi-guam"] .pg-cooler-grid .pg-row-ask {
-  grid-row: 1 / 3;
-  grid-column: 3 / 4;
-}
-
-[data-site="pepsi-guam"] .pg-row-guam-note {
-  display: block;
-  margin-top: 3px;
-  font-family: var(--d-font-mono);
-  font-size: 0.74rem;
-  color: var(--pg-red-ink);
-  letter-spacing: 0.02em;
-}
-
-[data-site="pepsi-guam"] .pg-row-code {
-  font-family: var(--d-font-mono);
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--pg-muted);
-}
-
-[data-site="pepsi-guam"] .pg-band-navy .pg-row-code {
-  color: #93a9d4;
+[data-site="pepsi-guam"] .pg-ledger-main {
+  min-width: 0;
 }
 
 [data-site="pepsi-guam"] .pg-row-name {
   margin: 0;
-  font-size: 1.08rem;
   font-weight: 700;
+  font-size: 1.12rem;
   line-height: 1.25;
   color: var(--pg-ink);
 }
 
-[data-site="pepsi-guam"] .pg-band-navy .pg-row-name {
-  color: #ffffff;
-}
-
-[data-site="pepsi-guam"] .pg-row-sub {
+[data-site="pepsi-guam"] .pg-row-meta {
   margin: 3px 0 0;
-  font-size: 0.86rem;
+  font-size: 0.94rem;
   color: var(--pg-muted);
 }
 
-[data-site="pepsi-guam"] .pg-band-navy .pg-row-sub {
-  color: #b7c8e8;
-}
-
-[data-site="pepsi-guam"] .pg-row-pack {
-  font-family: var(--d-font-mono);
-  font-size: 0.82rem;
-  color: var(--pg-ink);
-  grid-column: 2 / 3;
-}
-
-[data-site="pepsi-guam"] .pg-band-navy .pg-row-pack {
-  color: #e4ecfc;
-}
-
-@media (min-width: 820px) {
-  [data-site="pepsi-guam"] .pg-row-pack {
-    grid-column: auto;
-  }
-}
-
-[data-site="pepsi-guam"] .pg-tag-guam {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 2px 7px;
-  background: rgba(214, 35, 35, 0.1);
+[data-site="pepsi-guam"] .pg-row-note {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--pg-red-ink);
-  font-family: var(--d-font-mono);
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  border-radius: 2px;
-  vertical-align: middle;
-}
-
-[data-site="pepsi-guam"] .pg-band-navy .pg-tag-guam {
-  background: rgba(232, 197, 107, 0.18);
-  color: var(--pg-lemon);
 }
 
 [data-site="pepsi-guam"] .pg-row-ask {
-  grid-row: 1 / 3;
-  grid-column: 3 / 4;
+  flex-shrink: 0;
+  min-width: 72px;
   min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--pg-line-strong);
-  border-radius: 3px;
+  padding: 8px 18px;
+  border: 1.5px solid var(--pg-line-strong);
+  border-radius: 4px;
   background: transparent;
   color: var(--pg-ink);
   font-weight: 700;
-  font-size: 0.86rem;
+  font-size: 0.94rem;
   cursor: pointer;
-  white-space: nowrap;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
 [data-site="pepsi-guam"] .pg-row-ask:hover {
-  background: var(--pg-ink);
+  background: var(--pg-blue);
   color: #ffffff;
-  border-color: var(--pg-ink);
+  border-color: var(--pg-blue);
 }
 
-[data-site="pepsi-guam"] .pg-band-navy .pg-row-ask {
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-}
-[data-site="pepsi-guam"] .pg-band-navy .pg-row-ask:hover {
-  background: var(--pg-red);
-  border-color: var(--pg-red);
-}
-
-@media (min-width: 820px) {
-  [data-site="pepsi-guam"] .pg-row-ask {
-    grid-row: auto;
-    grid-column: auto;
-  }
-}
-
-/* ---------- Harmon Bottling Line Band ---------- */
-[data-site="pepsi-guam"] .pg-harmon-frame {
-  margin-top: 28px;
-  background: #ffffff;
-  border: 1px solid var(--pg-line);
-  border-radius: 4px;
-  overflow: hidden;
-  box-shadow: 0 10px 28px rgba(15, 22, 42, 0.06);
-}
-
-[data-site="pepsi-guam"] .pg-harmon-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  border-top: 1px solid var(--pg-line);
-}
-
-@media (min-width: 780px) {
-  [data-site="pepsi-guam"] .pg-harmon-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-[data-site="pepsi-guam"] .pg-harmon-cell {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--pg-line);
-  background: #ffffff;
-  text-align: left;
-  cursor: pointer;
-  border-top: 3px solid transparent;
-  transition: background-color 140ms ease, border-color 140ms ease;
-}
-
-@media (min-width: 780px) {
-  [data-site="pepsi-guam"] .pg-harmon-cell {
-    border-bottom: 0;
-    border-right: 1px solid var(--pg-line);
-  }
-  [data-site="pepsi-guam"] .pg-harmon-cell:last-child {
-    border-right: 0;
-  }
-}
-
-[data-site="pepsi-guam"] .pg-harmon-cell[data-active="true"] {
-  background: #f0f4fb;
-  border-top-color: var(--station-accent, var(--pg-red));
-}
-
-/* ---------- Cooler Two-Column Split ---------- */
-[data-site="pepsi-guam"] .pg-cooler-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 36px;
-  margin-top: 28px;
-}
-
-@media (min-width: 960px) {
-  [data-site="pepsi-guam"] .pg-cooler-grid {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 48px;
-  }
-}
-
-[data-site="pepsi-guam"] .pg-subhead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--pg-line-strong);
-}
-
-[data-site="pepsi-guam"] .pg-subhead h3 {
-  margin: 0;
-  font-family: var(--d-font-display);
-  font-weight: 800;
-  font-size: 1.55rem;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-}
-
-/* ---------- Fact Strip & Fleet ---------- */
-[data-site="pepsi-guam"] .pg-fact-strip {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--pg-line-dark);
-  border: 1px solid var(--pg-line-dark);
-  margin-top: 28px;
-}
-
-@media (min-width: 820px) {
-  [data-site="pepsi-guam"] .pg-fact-strip {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-[data-site="pepsi-guam"] .pg-fact-cell {
-  background: var(--pg-navy-panel);
-  padding: 18px 14px;
-  min-width: 0;
-}
-
-@media (min-width: 640px) {
-  [data-site="pepsi-guam"] .pg-fact-cell {
-    padding: 20px 18px;
-  }
-}
-
-[data-site="pepsi-guam"] .pg-fact-num {
-  font-family: var(--d-font-display);
-  font-weight: 800;
-  font-size: clamp(1.55rem, 2.5vw, 2.45rem);
-  line-height: 0.98;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-[data-site="pepsi-guam"] .pg-fact-label {
-  margin-top: 6px;
-  font-size: 0.86rem;
-  color: #b7c8e8;
-  line-height: 1.38;
-}
-
-/* ---------- Search & Filter Bar ---------- */
+/* Search & filter bar on /range */
 [data-site="pepsi-guam"] .pg-filter-bar {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 24px;
+  gap: 16px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--pg-line);
 }
 
-@media (min-width: 820px) {
+@media (min-width: 920px) {
   [data-site="pepsi-guam"] .pg-filter-bar {
     flex-direction: row;
     align-items: center;
@@ -1105,42 +1602,42 @@
 [data-site="pepsi-guam"] .pg-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 [data-site="pepsi-guam"] .pg-tab {
   min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--pg-line-strong);
-  border-radius: 3px;
-  background: #ffffff;
+  padding: 8px 15px;
+  border: 1.5px solid var(--pg-line-strong);
+  border-radius: 4px;
+  background: var(--pg-white);
   color: var(--pg-ink);
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
 [data-site="pepsi-guam"] .pg-tab[aria-pressed="true"] {
-  background: var(--pg-navy);
+  background: var(--pg-blue);
   color: #ffffff;
-  border-color: var(--pg-navy);
+  border-color: var(--pg-blue);
 }
 
 [data-site="pepsi-guam"] .pg-search-wrap {
   position: relative;
   display: flex;
   align-items: center;
-  min-width: min(100%, 300px);
+  min-width: min(100%, 320px);
 }
 
 [data-site="pepsi-guam"] .pg-search-input {
   width: 100%;
-  min-height: 46px;
-  padding: 10px 42px 10px 14px;
-  border: 1px solid var(--pg-ink);
-  border-radius: 3px;
-  background: #ffffff;
+  min-height: 48px;
+  padding: 10px 44px 10px 14px;
+  border: 1.5px solid var(--pg-ink);
+  border-radius: 4px;
+  background: var(--pg-white);
   color: var(--pg-ink);
   font-family: var(--d-font-sans);
   font-size: 1rem;
@@ -1149,8 +1646,8 @@
 [data-site="pepsi-guam"] .pg-search-clear {
   position: absolute;
   right: 4px;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border: 0;
@@ -1159,28 +1656,164 @@
   cursor: pointer;
 }
 
+[data-site="pepsi-guam"] .pg-results-count {
+  margin: 18px 0 0;
+  font-size: 0.94rem;
+  color: var(--pg-muted);
+}
+
+[data-site="pepsi-guam"] .pg-empty-state {
+  margin-top: 24px;
+  padding: 28px 24px;
+  background: var(--pg-ice);
+  border-left: 4px solid var(--pg-blue);
+}
+
+[data-site="pepsi-guam"] .pg-empty-state p {
+  margin: 10px 0 0;
+  color: var(--pg-muted);
+  max-width: 56ch;
+}
+
+/* Fountain setup callout strip */
+[data-site="pepsi-guam"] .pg-callout-strip {
+  margin-top: 36px;
+  padding-top: 28px;
+  border-top: 1px solid var(--pg-line);
+}
+
+[data-site="pepsi-guam"] .pg-callout-strip p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--pg-muted);
+}
+
+[data-site="pepsi-guam"] .pg-callout-strip a {
+  color: var(--pg-blue);
+  font-weight: 700;
+}
+
+/* Harmon page contact & export columns */
+[data-site="pepsi-guam"] .pg-harmon-two-col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 44px;
+}
+
+@media (min-width: 860px) {
+  [data-site="pepsi-guam"] .pg-harmon-two-col {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+  }
+}
+
+[data-site="pepsi-guam"] .pg-body-copy,
+[data-site="pepsi-guam"] .pg-body-lead {
+  margin: 14px 0 0;
+  color: var(--pg-muted);
+  max-width: 54ch;
+}
+
+[data-site="pepsi-guam"] .pg-contact-dl {
+  margin: 22px 0 0;
+  border-top: 1px solid var(--pg-line-strong);
+}
+
+[data-site="pepsi-guam"] .pg-contact-dl > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--pg-line);
+}
+
+[data-site="pepsi-guam"] .pg-contact-dl dt {
+  font-weight: 600;
+  color: var(--pg-muted);
+}
+
+[data-site="pepsi-guam"] .pg-contact-dl dd {
+  margin: 0;
+  color: var(--pg-ink);
+  font-weight: 600;
+}
+
+[data-site="pepsi-guam"] .pg-contact-dl dd a {
+  color: var(--pg-blue);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+[data-site="pepsi-guam"] .pg-served-band {
+  border-top: 1px solid var(--pg-line);
+}
+
+[data-site="pepsi-guam"] .pg-served-copy {
+  margin: 12px 0 0;
+  color: var(--pg-muted);
+  max-width: 72ch;
+}
+
+[data-site="pepsi-guam"] .pg-not-found {
+  min-height: 58vh;
+  display: grid;
+  align-items: center;
+}
+
 /* ---------- Footer ---------- */
 [data-site="pepsi-guam"] .pg-footer {
-  background: var(--pg-navy-deep);
-  color: #c5d4ee;
-  padding-top: 40px;
+  background: #132040;
+  color: #d0dcf0;
+  padding-top: 44px;
   padding-bottom: calc(34px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--pg-line-dark);
 }
 
 [data-site="pepsi-guam"] .pg-footer-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 28px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--pg-line-dark);
+  padding-bottom: 30px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-@media (min-width: 760px) {
+@media (min-width: 820px) {
   [data-site="pepsi-guam"] .pg-footer-grid {
-    grid-template-columns: 1.4fr 1fr 1fr;
-    gap: 36px;
+    grid-template-columns: 1.35fr 0.9fr 1fr;
+    gap: 40px;
   }
+}
+
+[data-site="pepsi-guam"] .pg-footer-brand {
+  margin: 0;
+  font-family: var(--d-font-display);
+  font-weight: 800;
+  font-size: 1.7rem;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+[data-site="pepsi-guam"] .pg-footer-copy {
+  margin: 10px 0 0;
+  font-size: 0.94rem;
+  max-width: 44ch;
+  color: #c5d4ee;
+}
+
+[data-site="pepsi-guam"] .pg-footer-phone {
+  margin: 12px 0 0;
+  font-weight: 700;
+}
+
+[data-site="pepsi-guam"] .pg-footer-links {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  font-size: 0.95rem;
+}
+
+[data-site="pepsi-guam"] .pg-footer-ask .pg-btn {
+  margin-top: 14px;
 }
 
 [data-site="pepsi-guam"] .pg-footer a {
@@ -1189,8 +1822,9 @@
   text-underline-offset: 4px;
   text-decoration-color: rgba(255, 255, 255, 0.35);
 }
+
 [data-site="pepsi-guam"] .pg-footer a:hover {
-  text-decoration-color: var(--pg-lemon);
+  text-decoration-color: #ffffff;
 }
 
 [data-site="pepsi-guam"] .pg-footer-bottom {
@@ -1200,8 +1834,8 @@
   justify-content: space-between;
   gap: 12px;
   padding-top: 20px;
-  font-size: 0.84rem;
-  color: #93a9d4;
+  font-size: 0.86rem;
+  color: #a9bce0;
 }
 
 /* ---------- Subtle SVG Motion (Honors Reduced Motion) ---------- */
@@ -1230,7 +1864,7 @@
       opacity: 0.85;
     }
     100% {
-      transform: translateY(-28px);
+      transform: translateY(-34px);
       opacity: 0;
     }
   }

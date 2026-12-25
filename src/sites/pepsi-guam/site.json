@@ -9,35 +9,34 @@
     "barlow-condensed-latin-700-normal",
     "barlow-condensed-latin-800-normal",
     "ibm-plex-sans-latin-400-normal",
-    "ibm-plex-sans-latin-600-normal",
-    "ibm-plex-mono-latin-500-normal"
+    "ibm-plex-sans-latin-600-normal"
   ],
   "theme": {
-    "navy": "#121B38",
-    "cobalt": "#26458E",
-    "red": "#D62323",
-    "paper": "#F4F6FA",
-    "steel": "#E5EAF2",
-    "kraft": "#C5965F",
-    "lemon": "#E8C56B",
-    "ink": "#0F162A"
+    "white": "#FFFFFF",
+    "ice": "#F2F7FC",
+    "steel": "#DCE4EE",
+    "cardboard": "#CFA063",
+    "blue": "#143382",
+    "red": "#D11F26",
+    "backroom": "#2C241E",
+    "ink": "#111827"
   },
   "imagery": {
     "hero": {
       "kind": "typographic",
-      "reason": "No cleared Harmon plant, fleet, or equipment photos are published; original technical illustration of the 6-valve fountain, back-of-counter BIB rack, CO2 cylinder, and Harmon bottling line carries the site."
+      "reason": "No cleared Harmon plant, fleet, or equipment photos are published; full-bleed original illustration of the stainless soda fountain, behind-the-counter BIB rack and CO2 tank, Harmon bottling line, and glass-door cooler carries the site."
     }
   },
   "signatureMoment": {
     "heading": "Front of the counter, behind the counter",
-    "story": "One wall switch turns the 6-valve soda fountain around to reveal the 5-gallon bag-in-box syrups, braided hoses, and CO2 cylinder behind each nozzle—each line clickable to inspect and ask about."
+    "story": "An edge-to-edge stainless soda fountain turns around in under 700ms into a warm back-of-house stockroom where each 5-gallon bag-in-box carton lines up directly behind its nozzle alongside the CO2 cylinder."
   },
   "system": {
-    "name": "Counter wall and Harmon operations",
+    "name": "Counter wall, Harmon bottling line, and glass cooler",
     "divisions": [
       "Fountain & CO2 (Behind the counter)",
-      "Filled in Harmon (Guam Product Seal 2026)",
-      "Cooler & Cases (Cans, 20 oz bottles & Gatorade)"
+      "Filled in Harmon (2026 Guam Product Seal)",
+      "For the cooler (Cans, 20 oz bottles & Gatorade)"
     ]
   }
 }

@@ -26,10 +26,7 @@ export function SiteFrame({ title, children, onAskGeneral }: SiteFrameProps) {
             <span />
             <span />
           </span>
-          <span className="pg-wordmark-text">
-            <span className="pg-wordmark-name">Pepsi Guam Bottling</span>
-            <span className="pg-wordmark-sub">Harmon Industrial Park · Guam</span>
-          </span>
+          <span className="pg-wordmark-name">Pepsi Guam Bottling</span>
         </Link>
 
         <nav className="pg-nav" aria-label="Primary">
@@ -42,7 +39,7 @@ export function SiteFrame({ title, children, onAskGeneral }: SiteFrameProps) {
         </nav>
 
         <a className="pg-header-call" href={BUSINESS.phoneHref}>
-          <Phone size={14} aria-hidden="true" />
+          <Phone size={15} aria-hidden="true" />
           <span>{BUSINESS.phone}</span>
         </a>
       </div>
@@ -54,56 +51,34 @@ export function SiteFrame({ title, children, onAskGeneral }: SiteFrameProps) {
       <div className="pg-wrap">
         <div className="pg-footer-grid">
           <div>
-            <p className="pg-display" style={{ margin: 0, fontSize: "1.65rem", color: "#ffffff" }}>
-              {BUSINESS.legalName}
+            <p className="pg-footer-brand">{BUSINESS.legalName}</p>
+            <p className="pg-footer-copy">
+              {BUSINESS.address}. Part of {BUSINESS.parentGroup}
             </p>
-            <p style={{ margin: "8px 0 0", maxWidth: "42ch", fontSize: "0.92rem" }}>
-              Operating as {BUSINESS.tradeName} from {BUSINESS.address}. Part of {BUSINESS.parentGroup}
-            </p>
-            <p style={{ margin: "12px 0 0" }}>
-              <a href={BUSINESS.phoneHref} className="pg-mono" style={{ fontWeight: 500, fontSize: "1rem" }}>
-                {BUSINESS.phone}
-              </a>
+            <p className="pg-footer-phone">
+              <a href={BUSINESS.phoneHref}>{BUSINESS.phone}</a>
             </p>
           </div>
 
-          <div>
-            <p className="pg-kicker" style={{ margin: "0 0 10px", color: "#93a9d4" }}>
-              Pages
-            </p>
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "8px", fontSize: "0.92rem" }}>
-              <li>
-                <Link to="/pepsi-guam">Front &amp; behind the counter</Link>
-              </li>
-              <li>
-                <Link to="/pepsi-guam/fountain">Fountain BIBs &amp; CO2</Link>
-              </li>
-              <li>
-                <Link to="/pepsi-guam/range">Full 26-line directory</Link>
-              </li>
-              <li>
-                <Link to="/pepsi-guam/harmon">Harmon plant, fleet &amp; contact</Link>
-              </li>
-            </ul>
-          </div>
+          <nav aria-label="Footer" className="pg-footer-links">
+            <Link to="/pepsi-guam">Front &amp; behind the counter</Link>
+            <Link to="/pepsi-guam/fountain">Fountain syrups &amp; CO2</Link>
+            <Link to="/pepsi-guam/range">Full 26-line lineup</Link>
+            <Link to="/pepsi-guam/harmon">Harmon plant &amp; contact</Link>
+          </nav>
 
-          <div>
-            <p className="pg-kicker" style={{ margin: "0 0 10px", color: "#93a9d4" }}>
-              Wholesale questions
-            </p>
-            <p style={{ margin: "0 0 12px", fontSize: "0.9rem" }}>
-              Ask about case counts, BIB fountain supply, CO2 swaps, Guam Product Seal lines, or Pacific export orders.
+          <div className="pg-footer-ask">
+            <p className="pg-footer-copy">
+              Questions on fountain accounts, case sizes, Harmon drinks, or Pacific export orders?
             </p>
             <button type="button" className="pg-btn pg-btn-ghost-dark" onClick={onAskGeneral}>
-              Ask about an account
+              Ask Pepsi Guam Bottling
             </button>
           </div>
         </div>
 
         <div className="pg-footer-bottom">
-          <span>
-            {BUSINESS.tradeName} · {BUSINESS.usdot} · Demo inquiries only, nothing is sent.
-          </span>
+          <span>{BUSINESS.tradeName} · Demo inquiries only, nothing is sent.</span>
           <ShimizuCredit slug="pepsi-guam" />
         </div>
       </div>
@@ -114,7 +89,7 @@ export function SiteFrame({ title, children, onAskGeneral }: SiteFrameProps) {
     <ConceptShell
       slug="pepsi-guam"
       businessName={BUSINESS.tradeName}
-      themeColor="#121B38"
+      themeColor="#FFFFFF"
       title={title}
       header={header}
       footer={footer}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { X } from "lucide-react";
 import type { AskRequest } from "./Layout";
 import { BUSINESS, GROUP_LABELS, PRODUCTS, type ProductGroup, type ProductLine } from "./data";
@@ -10,15 +11,32 @@ interface RangePageProps {
 
 const GROUPS: (ProductGroup | "all")[] = ["all", "fountain", "harmon", "cooler", "gatorade"];
 
+function initialGroupFrom(param: string | null): ProductGroup | "all" {
+  if (param && GROUPS.includes(param as ProductGroup | "all")) {
+    return param as ProductGroup | "all";
+  }
+  return "all";
+}
+
 export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
-  const [group, setGroup] = useState<ProductGroup | "all">("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [group, setGroup] = useState<ProductGroup | "all">(() => initialGroupFrom(searchParams.get("group")));
   const [query, setQuery] = useState("");
+
+  function selectGroup(next: ProductGroup | "all") {
+    setGroup(next);
+    if (next === "all") {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ group: next }, { replace: true });
+    }
+  }
 
   const needle = query.trim().toLowerCase();
   const filtered = PRODUCTS.filter((item) => {
     if (group !== "all" && item.group !== group) return false;
     if (!needle) return true;
-    const hay = `${item.code} ${item.name} ${item.brand} ${item.category} ${item.pack} ${item.sourceLabel} ${item.guamCallout ?? ""}`.toLowerCase();
+    const hay = `${item.name} ${item.brand} ${item.category} ${item.pack ?? ""} ${item.guamNote ?? ""} ${item.seal ? "2026 guam product seal harmon" : ""}`.toLowerCase();
     return needle.split(/\s+/).every((tok) => hay.includes(tok));
   });
 
@@ -29,42 +47,34 @@ export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
 
   return (
     <>
-      <section className="pg-band-navy" style={{ paddingBlock: "clamp(30px, 4.5vw, 56px)" }} aria-labelledby="pg-range-heading">
+      <section className="pg-page-head" aria-labelledby="pg-range-heading">
         <div className="pg-wrap">
-          <div className="pg-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-            <div>
-              <p className="pg-kicker" style={{ margin: "0 0 8px", color: "var(--pg-lemon)" }}>
-                26 verified lines · Harmon plant &amp; Guam wholesale
-              </p>
-              <h1 id="pg-range-heading" className="pg-h2">
-                Full beverage &amp; ice lineup.
-              </h1>
-            </div>
+          <div className="pg-section-head">
+            <h1 id="pg-range-heading" className="pg-h1-sub">
+              Full beverage &amp; ice lineup.
+            </h1>
             <p className="pg-section-lede">
-              Filter by fountain &amp; CO2, locally packaged Harmon lines (2026 Guam Product Seal), packaged cans &amp;
-              20 oz bottles, or Gatorade. Items marked &ldquo;Line supplied&rdquo; come from verified 2026 Guam supply
-              records—ask Pepsi Guam Bottling to confirm current stock and case sizes.
+              Twenty-six lines supplied on Guam by Pepsi Guam Bottling, from 5-gallon fountain syrups and
+              Harmon-bottled Guam Product Seal drinks to cans, 20 oz bottles, and Gatorade. Ask to confirm current
+              availability and unlisted pack sizes.
             </p>
           </div>
         </div>
       </section>
 
-      <section className="pg-band-light" aria-label="Searchable product directory">
+      <section className="pg-band-white" aria-label="Searchable lineup">
         <div className="pg-wrap">
-          <div className="pg-filter-bar" style={{ marginTop: 0 }}>
-            <div className="pg-tabs" role="group" aria-label="Filter by operation">
+          <div className="pg-filter-bar">
+            <div className="pg-tabs" role="group" aria-label="Filter by section">
               {GROUPS.map((g) => (
                 <button
                   key={g}
                   type="button"
                   className="pg-tab"
                   aria-pressed={group === g}
-                  onClick={() => setGroup(g)}
+                  onClick={() => selectGroup(g)}
                 >
-                  {GROUP_LABELS[g]}{" "}
-                  <span className="pg-mono" style={{ opacity: 0.72, fontSize: "0.78rem" }}>
-                    ({countFor(g)})
-                  </span>
+                  {GROUP_LABELS[g]} ({countFor(g)})
                 </button>
               ))}
             </div>
@@ -77,7 +87,7 @@ export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
                 id="pg-range-search"
                 type="search"
                 className="pg-search-input"
-                placeholder="Search Dr Pepper, BIB, Gatorade, ice…"
+                placeholder="Search Dr Pepper, Gatorade, ice…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -94,29 +104,24 @@ export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
             </div>
           </div>
 
-          <p
-            className="pg-mono"
-            style={{ margin: "16px 0 6px", fontSize: "0.78rem", color: "var(--pg-muted)" }}
-            aria-live="polite"
-          >
-            SHOWING {filtered.length} OF {PRODUCTS.length} LINES
-            {group !== "all" ? ` · ${GROUP_LABELS[group].toUpperCase()}` : ""}
-            {query.trim() ? ` · FILTER “${query.trim().toUpperCase()}”` : ""}
+          <p className="pg-results-count" aria-live="polite">
+            Showing {filtered.length} of {PRODUCTS.length} lines
+            {group !== "all" ? ` in ${GROUP_LABELS[group]}` : ""}
+            {query.trim() ? ` matching “${query.trim()}”` : ""}.
           </p>
 
           {filtered.length > 0 ? (
             <ul className="pg-ledger">
               {filtered.map((item) => (
                 <li key={item.id} className="pg-ledger-row">
-                  <span className="pg-row-code">{item.code}</span>
-                  <div>
+                  <div className="pg-ledger-main">
                     <p className="pg-row-name">{item.name}</p>
-                    <p className="pg-row-sub">
-                      {item.brand} · {item.category} · {item.sourceLabel}
+                    <p className="pg-row-meta">
+                      {item.brand} · {item.pack ?? item.category}
+                      {item.seal ? " · 2026 Guam Product Seal" : ""}
                     </p>
-                    {item.guamCallout && <span className="pg-row-guam-note">{item.guamCallout}</span>}
+                    {item.guamNote && <p className="pg-row-note">{item.guamNote}</p>}
                   </div>
-                  <span className="pg-row-pack">{item.pack}</span>
                   <button type="button" className="pg-row-ask" onClick={() => onAskProduct(item)}>
                     Ask
                   </button>
@@ -124,44 +129,34 @@ export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
               ))}
             </ul>
           ) : (
-            <div
-              style={{
-                marginTop: "24px",
-                padding: "28px 24px",
-                background: "var(--pg-steel)",
-                border: "1px solid var(--pg-line)",
-                borderRadius: "3px",
-              }}
-            >
-              <h2 className="pg-display" style={{ margin: "0 0 8px", fontSize: "1.8rem" }}>
-                No line matches “{query.trim()}”.
-              </h2>
-              <p style={{ margin: "0 0 18px", maxWidth: "56ch", color: "var(--pg-muted)" }}>
-                Only verified lines from public 2026 Guam Product Seal and Guam supply records are listed here. If
-                you&apos;re looking for another flavor, bottle size, or case pack, ask Pepsi Guam Bottling directly.
+            <div className="pg-empty-state">
+              <h2 className="pg-h3">No line matches “{query.trim()}”.</h2>
+              <p>
+                Only published lines from Pepsi Guam Bottling are listed here. If you&apos;re looking for another
+                flavor, bottle size, or case pack, ask the Harmon office directly.
               </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+              <div className="pg-inline-actions">
                 <button
                   type="button"
                   className="pg-btn pg-btn-ink"
                   onClick={() => {
                     setQuery("");
-                    setGroup("all");
+                    selectGroup("all");
                   }}
                 >
-                  Reset filters
+                  Show all 26 lines
                 </button>
                 <button
                   type="button"
                   className="pg-btn pg-btn-red"
                   onClick={() =>
                     onAsk({
-                      title: "Ask about another product or pack",
+                      title: "Ask about another product",
                       about: [
-                        ["Searched for", query.trim() || GROUP_LABELS[group]],
+                        ["Looking for", query.trim() || GROUP_LABELS[group]],
                         ["Office", `${BUSINESS.shortAddress} · ${BUSINESS.phone}`],
                       ],
-                      question: `Do you currently supply ${query.trim() || "this item"} on Guam, and what pack sizes are available?`,
+                      question: `Do you currently supply ${query.trim() || "this beverage"} on Guam, and what pack sizes are available?`,
                     })
                   }
                 >

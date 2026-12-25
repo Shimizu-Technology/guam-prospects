@@ -20,17 +20,14 @@ function pageTitleFor(pathname: string): string | undefined {
 
 function NotFoundInsideSite() {
   return (
-    <section className="pg-band-light" style={{ minHeight: "56vh", display: "grid", alignItems: "center" }}>
+    <section className="pg-band-white pg-not-found">
       <div className="pg-wrap">
-        <p className="pg-kicker" style={{ margin: "0 0 8px", color: "var(--pg-red-ink)" }}>
-          404 · Page not found
+        <h1 className="pg-h2">That page isn&apos;t on this counter.</h1>
+        <p className="pg-body-lead">
+          Return to the soda fountain counter, inspect the behind-the-counter syrup boxes and CO2 tank, or search
+          the full beverage and ice lineup.
         </p>
-        <h1 className="pg-h2">That line isn&apos;t on this counter.</h1>
-        <p style={{ margin: "14px 0 24px", maxWidth: "48ch", color: "var(--pg-muted)" }}>
-          Go back to the 6-valve fountain wall, inspect the behind-the-counter BIB rack and CO2 tank, or search all
-          26 verified lines.
-        </p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+        <div className="pg-inline-actions">
           <Link to="/pepsi-guam" className="pg-btn pg-btn-ink">
             Front of the counter
           </Link>
@@ -38,10 +35,10 @@ function NotFoundInsideSite() {
             Behind the counter
           </Link>
           <Link to="/pepsi-guam/range" className="pg-btn pg-btn-outline">
-            Full 26-line directory
+            Full lineup
           </Link>
           <Link to="/pepsi-guam/harmon" className="pg-btn pg-btn-outline">
-            Harmon plant &amp; contact
+            Harmon &amp; contact
           </Link>
         </div>
       </div>
@@ -54,14 +51,19 @@ export default function PepsiGuamSite() {
   const [ask, setAsk] = useState<AskRequest | null>(null);
 
   function handleAskProduct(product: ProductLine) {
+    const about: [string, string][] = [
+      ["Product", product.name],
+      ["Brand", product.brand],
+    ];
+    if (product.pack) {
+      about.push(["Format", product.pack]);
+    }
+    if (product.seal) {
+      about.push(["Local seal", "2026 Guam Product Seal"]);
+    }
     setAsk({
       title: `Ask about ${product.shortName}`,
-      about: [
-        ["Line", `${product.code} · ${product.name}`],
-        ["Brand", product.brand],
-        ["Format", product.pack],
-        ["Status", product.sourceLabel],
-      ],
+      about,
       question: product.defaultQuestion,
     });
   }
@@ -74,7 +76,7 @@ export default function PepsiGuamSite() {
         ["Phone", BUSINESS.phone],
       ],
       question:
-        "We'd like to ask about wholesale beverage supply, fountain BIBs/CO2, or Harmon local lines for our business on Guam.",
+        "We'd like to ask about wholesale beverage supply, fountain syrups and CO2, or Harmon-bottled drinks for our business on Guam.",
     });
   }
 
