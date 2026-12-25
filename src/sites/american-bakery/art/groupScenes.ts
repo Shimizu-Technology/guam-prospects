@@ -1,5 +1,5 @@
 import { bunScene } from "./bunScene";
-import { addCroutons, addLoaf, addSlice, lay } from "./loafScene";
+import { addCroutons, addLoaf, addSlice, addUncut, lay } from "./loafScene";
 import { heapGrit, quatY, type Camera, type Scene } from "./renderer";
 
 /** The smaller pictures: one for each kind of bread that has no good photo of its own. */
@@ -53,7 +53,7 @@ export function mixedBuns(): Picture {
 /** One loaf for each store: the uncut one and one already opened. */
 export function twoStores(): Picture {
   const scene: Scene = { pieces: [], shades: [] };
-  addLoaf(scene, -2.95, -0.7, 0.62, { near: true, far: true });
+  addUncut(scene, -3.22, -0.68, true);
   addLoaf(scene, 1.75, 3.1, 0.2, { far: true });
   lay(1.75, 8, 0.115, 1, 1.05, 1.1).forEach((l, i) => addSlice(scene, l, 0.115, 1.75 - (7 - i) * 0.115, 0.6 + i * 0.09));
   return { scene: board(scene), camera: (aspect) => ({ target: [0, 0.42, 0], yaw: 0.3, pitch: 0.36, distance: Math.max(7.2, 23 / aspect), fov: 0.3, shift: [0, -0.06] }) };

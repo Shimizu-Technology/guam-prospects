@@ -6,7 +6,7 @@ import { FRAG, KIND, VERT } from "./shaders";
  */
 export type Vec3 = [number, number, number];
 export type Quat = [number, number, number, number];
-export type MeshName = "slice" | "heel" | "heelFar" | "cube" | "grain" | "grit" | "heap" | "board" | "ground" | "bun" | "longBun" | "seed" | "tile";
+export type MeshName = "slice" | "heel" | "heelFar" | "uncut" | "cube" | "grain" | "grit" | "heap" | "board" | "ground" | "bun" | "longBun" | "seed" | "tile";
 
 export interface Piece {
   mesh: MeshName;
@@ -16,7 +16,7 @@ export interface Piece {
   /** Position in the uncut loaf, so the crust runs on across the cuts. */
   home?: Vec3;
   seed?: number;
-  /** 0 fresh to 1 toasted; for buns, 0 white to 1 wheat. */
+  /** For loaves, 0 white crumb to 1 the yellow of Texas Toast; for buns, 0 white to 1 wheat. */
   toast?: number;
   /** 0 white flour to 1 wheat. */
   wheat?: number;
@@ -32,6 +32,8 @@ export interface Shade {
   lean?: number;
   /** A ball; "heap" is one that loose crumbs don't take shade from. */
   round?: boolean | "heap";
+  /** Shades the board but not cut bread, where a stray shadow only looks like a smudge. */
+  boardOnly?: boolean;
 }
 
 export interface Scene {
@@ -98,13 +100,13 @@ class Builder {
 }
 
 /** Outline of a Pullman seen from the end: square, soft corners, sides drawn in a touch. */
-export function loafProfile(steps = 10): { z: number; y: number; nz: number; ny: number }[] {
+export function loafProfile(steps = 10, top = 0.11, foot = 0.07): { z: number; y: number; nz: number; ny: number }[] {
   const out: { z: number; y: number; nz: number; ny: number }[] = [];
   const corners = [
-    { cz: 0.5, cy: 1, r: 0.11, from: 0 },
-    { cz: -0.5, cy: 1, r: 0.11, from: 90 },
-    { cz: -0.5, cy: 0, r: 0.07, from: 180 },
-    { cz: 0.5, cy: 0, r: 0.07, from: 270 },
+    { cz: 0.5, cy: 1, r: top, from: 0 },
+    { cz: -0.5, cy: 1, r: top, from: 90 },
+    { cz: -0.5, cy: 0, r: foot, from: 180 },
+    { cz: 0.5, cy: 0, r: foot, from: 270 },
   ];
   const waist = (y: number) => 1 - 0.028 * Math.sin(Math.PI * Math.min(1, Math.max(0, y)));
   const add = (z: number, y: number, nz: number, ny: number) => out.push({ z: z * waist(y), y: y + (y > 0.8 ? 0.008 * Math.cos(z * 6) : 0), nz, ny });
@@ -195,6 +197,52 @@ function heelMesh(dir: 1 | -1): MeshData {
   return b.done();
 }
 
+/**
+ * Their uncut Texas Toast: five pieces of dough proofed side by side in one pan, so the top rises in
+ * five low domes with a crease between each. `x` runs 0 to 1 along it.
+ */
+export const UNCUT = { sections: 5, length: 3.6 };
+export function uncutRows(columns: number, steps: number): Vec3[][] {
+  const prof = loafProfile(steps, 0.17, 0.09);
+  const { sections, length } = UNCUT;
+  const end = 0.19;
+  // Closer together at the ends and beside each crease, where the shape turns fastest.
+  const marks: { x: number; inset: number }[] = [];
+  for (let k = 0; k <= 8; k++) marks.push({ x: end * (1 - Math.cos(((k / 8) * Math.PI) / 2)), inset: end * (1 - Math.sin(((k / 8) * Math.PI) / 2)) });
+  for (let k = 1; k < columns; k++) marks.push({ x: end + ((length - 2 * end) * k) / columns, inset: 0 });
+  for (let k = 8; k >= 0; k--) marks.push({ x: length - marks[k]!.x, inset: marks[k]!.inset });
+  const rows = marks.map(({ x, inset }) => {
+    const at = (x / length) * sections;
+    const s = Math.floor(Math.min(sections - 0.001, at));
+    const t = (at - s) * 2 - 1;
+    const joint = Math.round(at);
+    const crease = joint > 0 && joint < sections ? Math.exp(-(((at - joint) / 0.075) ** 2)) : 0;
+    const rise = 0.055 * (1 - t ** 4) + 0.018 * Math.sin(s * 2.3 + 1) - 0.055 * crease;
+    return prof.map((p): Vec3 => {
+      const [y, z] = [0.5 + (p.y - 0.5) * (1 - inset * 1.7), p.z * (1 - inset * 2)];
+      const up = Math.max(0, (y - 0.62) / 0.38);
+      const dome = 0.075 * (1 - Math.min(1, (z / 0.5) ** 2));
+      const side = 1 + (0.012 * (1 - t ** 4) - 0.022 * crease) * Math.min(1, y * 3) + 0.02 * Math.sin(Math.PI * Math.min(1, y));
+      return [x / length, y + up * up * (rise + dome * (1 - inset * 2)), z * side];
+    });
+  });
+  // Close both ends over a slightly swollen face.
+  const cap = (row: Vec3[], dir: number) => [0.72, 0.42, 0.14, 0].map((k) => row.map(([x, y, z]): Vec3 => [x + (dir * 0.035 * (1 - k * k)) / length, 0.52 + (y - 0.52) * k, z * k]));
+  return [...cap(rows[0]!, -1).reverse(), ...rows, ...cap(rows[rows.length - 1]!, 1)];
+}
+
+function uncutMesh(): MeshData {
+  const b = new Builder();
+  const rows = uncutRows(150, 9);
+  const n = rows[0]!.length;
+  const grid = rows.map((row, j) => {
+    const lean = j < 6 ? -1 : j > rows.length - 7 ? 1 : 0;
+    return row.map((p) => b.vertex(p, norm([lean * 2, p[1] - 0.5, p[2]]), KIND.uncut));
+  });
+  for (let j = 0; j < grid.length - 1; j++) for (let i = 0; i < n; i++) b.quad(grid[j]![i]!, grid[j]![(i + 1) % n]!, grid[j + 1]![(i + 1) % n]!, grid[j + 1]![i]!);
+  return smoothNormals(b.done(), UNCUT.length);
+}
+
 /** A torn-looking cube with soft edges. Each side carries its number, so one can keep its crust. */
 function croutonMesh(): MeshData {
   const b = new Builder();
@@ -217,10 +265,11 @@ function croutonMesh(): MeshData {
   return b.done();
 }
 
-function smoothNormals(m: MeshData): MeshData {
+/** `stretch` is how far x is pulled out when drawn; meshes that pass it bring their own rough outward direction. */
+function smoothNormals(m: MeshData, stretch = 0): MeshData {
   const { data, index } = m;
   const acc = new Float64Array((data.length / 7) * 3);
-  const at = (i: number): Vec3 => [data[i * 7]!, data[i * 7 + 1]!, data[i * 7 + 2]!];
+  const at = (i: number): Vec3 => [data[i * 7]! * (stretch || 1), data[i * 7 + 1]!, data[i * 7 + 2]!];
   for (let t = 0; t < index.length; t += 3) {
     const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
     const n = cross(sub(at(b!), at(a!)), sub(at(c!), at(a!)));
@@ -229,19 +278,21 @@ function smoothNormals(m: MeshData): MeshData {
   for (let i = 0; i < data.length / 7; i++) {
     const p = at(i);
     let n = norm([acc[i * 3]!, acc[i * 3 + 1]!, acc[i * 3 + 2]!]);
-    if (dot(n, [p[0], p[1] - 0.2, p[2]]) < 0) n = [-n[0], -n[1], -n[2]];
-    data.set(n, i * 7 + 3);
+    const out: Vec3 = stretch ? [data[i * 7 + 3]!, data[i * 7 + 4]!, data[i * 7 + 5]!] : [p[0], p[1] - 0.2, p[2]];
+    if (dot(n, out) < 0) n = [-n[0], -n[1], -n[2]];
+    // The shader divides by the stretch, so it goes in here first.
+    data.set(stretch ? [n[0] * stretch, n[1], n[2]] : n, i * 7 + 3);
   }
   return m;
 }
 
 /** Half of a bun's outline, as radius and height: heel, the cut, then the crown. */
-const BUN: [number, number][] = (() => {
-  const out: [number, number][] = [[0, 0], [0.2, 0], [0.36, 0], [0.42, 0.006], [0.455, 0.022], [0.478, 0.05], [0.489, 0.085], [0.492, 0.12], [0.49, 0.148], [0.483, 0.158], [0.483, 0.163], [0.491, 0.173]];
+export const BUN: [number, number][] = (() => {
+  const out: [number, number][] = [[0, 0], [0.2, 0], [0.36, 0], [0.425, 0.006], [0.46, 0.02], [0.481, 0.042], [0.49, 0.066], [0.493, 0.09], [0.491, 0.106], [0.482, 0.114], [0.482, 0.119], [0.492, 0.128]];
   for (let i = 0; i <= 26; i++) {
     const a = (i / 26) * (Math.PI / 2);
     // A crown that stays full at the shoulder and levels off on top.
-    out.push([0.5 * Math.pow(Math.cos(a), 0.86), 0.2 + 0.305 * Math.pow(Math.sin(a), 0.92)]);
+    out.push([0.5 * Math.pow(Math.cos(a), 0.86), 0.15 + 0.345 * Math.pow(Math.sin(a), 0.94)]);
   }
   out[out.length - 1]![0] = 0;
   return out;
@@ -254,21 +305,26 @@ export function crownAt(d: number): { y: number; slope: number } {
     const [r1, y1] = BUN[i - 1]!;
     if (d >= r0 && d <= r1) return { y: y0 + ((y1 - y0) * (d - r0)) / (r1 - r0), slope: (y0 - y1) / (r1 - r0) };
   }
-  return { y: 0.2, slope: 4 };
+  return { y: 0.15, slope: 4 };
 }
 
-/** `long` pulls the bun out along x. */
+/** A hot dog bun stands taller for its width and is cut higher up. */
+export const longY = (y: number) => (y < 0.1165 ? y * 2.7 : 0.3146 + (y - 0.1165) * 1.28);
+
+/** `long` pulls the bun out along x, stands it taller and gives it a hinge: cut open along the front, whole at the back. */
 function bunMesh(long: number): MeshData {
   const b = new Builder();
   const rings = 72;
-  const grid = BUN.map(([r, y]) => {
+  const grid = BUN.map(([r, y0]) => {
+    const y = long ? longY(y0) : y0;
     const row: number[] = [];
     for (let i = 0; i <= rings; i++) {
       const a = (i / rings) * Math.PI * 2;
       const wob = 1 + 0.012 * Math.sin(a * 3 + 1.3) + 0.008 * Math.sin(a * 5 + y * 4);
       const x = Math.cos(a) * r * wob;
-      const stretch = long * Math.tanh(Math.cos(a) * 3.2) ;
-      row.push(b.vertex([x + stretch, y + 0.006 * Math.sin(a * 2 + 2) * r, Math.sin(a) * r * wob], [0, 1, 0], KIND.bun));
+      const stretch = long * Math.tanh(Math.cos(a) * 3.2);
+      const cut = long ? 0.085 * Math.max(0, Math.min(1, Math.sin(a) * 1.8 - 0.1)) * Math.exp(-(((y0 - 0.117) / 0.014) ** 2)) : 0;
+      row.push(b.vertex([x + stretch, y + 0.006 * Math.sin(a * 2 + 2) * r, Math.sin(a) * (r - cut) * wob], [0, 1, 0], KIND.bun));
     }
     return row;
   });
@@ -336,13 +392,17 @@ export function heapGrit(x: number, count: number): Float32Array {
     const n = norm([Math.cos(a) * slope, 1, Math.sin(a) * slope]);
     const q = [r() - 0.5, r() - 0.5, r() - 0.5, r() - 0.5];
     const l = Math.hypot(...q) || 1;
-    out.set([x + px, y, pz, q[0]! / l, q[1]! / l, q[2]! / l, q[3]! / l, size * (0.8 + r() * 0.8), size * (0.6 + r() * 0.5), size * (0.8 + r() * 0.5), 0, 0, 0, r(), Math.max(0, dot(n, LIGHT)), -1, 0, 2], i * FLOATS);
+    // Strays that would roll off the board stay on it.
+    const edgeOf = pz < 0 ? 1.22 : 1.36;
+    const z = Math.abs(pz) > edgeOf ? Math.sign(pz) * edgeOf * (0.55 + 0.45 * Math.sqrt(r())) : pz;
+    out.set([x + px, y, z, q[0]! / l, q[1]! / l, q[2]! / l, q[3]! / l, size * (0.8 + r() * 0.8), size * (0.6 + r() * 0.5), size * (0.8 + r() * 0.5), 0, 0, 0, r(), Math.max(0, dot(n, LIGHT)), -1, 0, 2], i * FLOATS);
   }
   return out;
 }
 
 const MESHES: Record<MeshName, () => MeshData> = {
   slice: sliceMesh,
+  uncut: uncutMesh,
   heel: () => heelMesh(-1),
   heelFar: () => heelMesh(1),
   cube: croutonMesh,
@@ -350,7 +410,7 @@ const MESHES: Record<MeshName, () => MeshData> = {
   grit: () => pebbleMesh(KIND.grain, 0.2, 1),
   heap: heapMesh,
   seed: () => pebbleMesh(KIND.seed, 0, 4),
-  tile: () => boxMesh(KIND.focaccia, 8),
+  tile: () => boxMesh(KIND.focaccia, 26),
   board: () => boxMesh(KIND.wood, 1),
   ground: () => boxMesh(KIND.ground, 1),
   bun: () => bunMesh(0),
@@ -500,7 +560,7 @@ export class BreadRenderer {
     gl.uniform3fv(loc.uLight!, LIGHT);
     const { shades } = scene;
     const rows = new Float32Array(Math.max(1, shades.length) * 12);
-    shades.forEach(({ center, half, lean = 0, round }, i) => rows.set([...center, Math.cos(lean), ...half, Math.sin(lean), round === "heap" ? 2 : round ? 1 : 0], i * 12));
+    shades.forEach(({ center, half, lean = 0, round, boardOnly }, i) => rows.set([...center, Math.cos(lean), ...half, Math.sin(lean), round === "heap" ? 2 : round ? 1 : 0, boardOnly ? 1 : 0], i * 12));
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.shadeTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 3, Math.max(1, shades.length), 0, gl.RGBA, gl.FLOAT, rows);

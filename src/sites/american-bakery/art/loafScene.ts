@@ -9,7 +9,7 @@ const THIN = { count: 12, thick: 0.105 };
 const THICK = { count: 5, thick: 0.215 };
 /** The first loaf, from its last cut to its far end, then the uncut one. */
 const BODY = { from: 3.2, to: 8.6 };
-const WHOLE = { from: 10.4, to: 13.9 };
+const WHOLE = { from: 10.4, to: 14 };
 const PILE_X = 16.9;
 const HEAP_X = 21;
 
@@ -38,7 +38,7 @@ export function lay(right: number, count: number, thick: number, open: number, m
     const lx = prev.x - thick * Math.cos(prev.angle);
     const ly = thick * Math.sin(prev.angle);
     const y = Math.cos(angle);
-    const x = lx + (y - ly) * Math.tan(prev.angle) - Math.sin(angle) - 0.0015;
+    const x = lx + (y - ly) * Math.tan(prev.angle) - Math.sin(angle) + 0.003;
     prev = { x, angle };
     out[i] = prev;
   }
@@ -57,15 +57,21 @@ const LOOSE = (() => {
 })();
 
 /** A length of loaf in one piece, with a baked end wherever `heels` says so. */
-export function addLoaf(scene: Scene, from: number, to: number, seed: number, { z = 0, wheat = 0, near = false, far = false } = {}) {
+export function addLoaf(scene: Scene, from: number, to: number, seed: number, { z = 0, wheat = 0, near = false, far = false, warm = 0 } = {}) {
   const self = scene.shades.length;
   const [a, b] = [near ? from + HEEL.length : from, far ? to - HEEL.length : to];
-  scene.pieces.push({ mesh: "slice", pos: [b, 0, z], scale: [b - a, 1, 1], home: [b, 0, 0], seed, wheat, self });
+  scene.pieces.push({ mesh: "slice", pos: [b, 0, z], scale: [b - a, 1, 1], home: [b, 0, 0], seed, wheat, toast: warm, self });
   if (near) scene.pieces.push({ mesh: "heel", pos: [a, 0, z], scale: [1, 1, 1], home: [a, 0, 0], seed, wheat, self });
   if (far) scene.pieces.push({ mesh: "heelFar", pos: [b, 0, z], scale: [1, 1, 1], home: [b, 0, 0], seed, wheat, self });
   // The baked ends turn under, so their shadow starts a little way in.
   const [s, e] = [near ? from + 0.075 : from, far ? to - 0.075 : to];
-  scene.shades.push({ center: [(s + e) / 2, 0.5, z], half: [(e - s) / 2, 0.5, 0.47] });
+  scene.shades.push({ center: [(s + e) / 2, 0.48, z], half: [(e - s) / 2, 0.48, 0.455] });
+}
+
+/** The uncut Texas Toast, domed in five joined sections. */
+export function addUncut(scene: Scene, from: number, to: number, boardOnly = false) {
+  scene.pieces.push({ mesh: "uncut", pos: [from, 0, 0], scale: [to - from, 1, 1], home: [from, 0, 0], seed: 0.62, self: scene.shades.length });
+  scene.shades.push({ center: [(from + to) / 2, 0.5, 0], half: [(to - from) / 2 - 0.07, 0.5, 0.46], boardOnly });
 }
 
 /** Drops the shadows of anything too far along the board to matter. */
@@ -80,12 +86,12 @@ function nearby({ pieces, shades, grit }: Scene, x: number): Scene {
 }
 
 /** One slice, or an uncut length, standing or leaning on the board. */
-export function addSlice(scene: Scene, l: Lean, thick: number, homeX: number, seed: number, more: { yaw?: number; z?: number; wheat?: number } = {}) {
-  const { yaw = 0, z = 0, wheat = 0 } = more;
+export function addSlice(scene: Scene, l: Lean, thick: number, homeX: number, seed: number, more: { yaw?: number; z?: number; wheat?: number; warm?: number } = {}) {
+  const { yaw = 0, z = 0, wheat = 0, warm = 0 } = more;
   const [c, s] = [Math.cos(l.angle), Math.sin(l.angle)];
   const quat: Quat = yaw ? quatMul(quatY(yaw), quatZ(-l.angle)) : quatZ(-l.angle);
-  scene.pieces.push({ mesh: "slice", pos: [l.x, 0, z], quat, scale: [thick, 1, 1], home: [homeX, 0, 0], seed, wheat, self: scene.shades.length });
-  scene.shades.push({ center: [l.x + (-thick / 2) * c + 0.5 * s, (thick / 2) * s + 0.5 * c, z], half: [thick / 2, 0.5, 0.485], lean: -l.angle });
+  scene.pieces.push({ mesh: "slice", pos: [l.x, 0, z], quat, scale: [thick, 1, 1], home: [homeX, 0, 0], seed, wheat, toast: warm, self: scene.shades.length });
+  scene.shades.push({ center: [l.x + (-thick / 2) * c + 0.48 * s, (thick / 2) * s + 0.48 * c, z], half: [thick / 2, 0.48, 0.455], lean: -l.angle });
 }
 
 /** The pile as it came to rest: each crouton's place, turn and size, worked out once with a physics engine. */
@@ -109,12 +115,14 @@ export function loafScene(at: number): LoafView {
   const { pieces, shades } = scene;
   const open = [0, 1].map((k) => openness(at, k)) as [number, number];
 
-  addLoaf(scene, BODY.from, BODY.to, 0.37, { far: true });
+  // The thick slices are Texas Toast, so their yellower crumb comes in as they open.
+  const warm = open[1];
+  addLoaf(scene, BODY.from, BODY.to, 0.37, { far: true, warm });
 
   // A stretch that hasn't been opened is still one piece, so it's drawn as one.
   const thickLength = THICK.count * THICK.thick;
   const thick = lay(BODY.from, THICK.count, THICK.thick, open[1], 0.92, 1.15);
-  if (open[1]) thick.forEach((l, i) => addSlice(scene, l, THICK.thick, BODY.from - (THICK.count - 1 - i) * THICK.thick, 0.11 + i * 0.13));
+  if (open[1]) thick.forEach((l, i) => addSlice(scene, l, THICK.thick, BODY.from - (THICK.count - 1 - i) * THICK.thick, 0.11 + i * 0.13, { warm }));
   else addLoaf(scene, BODY.from - thickLength, BODY.from, 0.11);
 
   const thinRight = thick[0]!.x - THICK.thick - open[1] * 1.6;
@@ -123,7 +131,7 @@ export function loafScene(at: number): LoafView {
   if (open[0]) thin.forEach((l, i) => addSlice(scene, l, THIN.thick, thinHome - (THIN.count - 1 - i) * THIN.thick, 0.05 + i * 0.077, { yaw: open[0] * Math.sin(i * 2.4) * 0.018 }));
   else addLoaf(scene, thinRight - THIN.count * THIN.thick, thinRight, 0.05);
 
-  addLoaf(scene, WHOLE.from, WHOLE.to, 0.62, { near: true, far: true });
+  addUncut(scene, WHOLE.from, WHOLE.to);
   addCroutons(scene, PILE_X);
 
   // The heap is out of sight until the far end comes into view.

@@ -76,7 +76,7 @@ export const BREADS: Bread[] = [
   { name: "Sungrain Whole Wheat", pack: "16 oz loaf", group: "loaves", also: "whole grain" },
 
   { name: "Croutons", pack: "16 oz bag", group: "crumbs", also: "salad soup" },
-  { name: "Bread Crumbs", pack: "16 oz bag", group: "crumbs", also: "breading breadcrumbs" },
+  { name: "Bread Crumbs", pack: "16 oz bag", group: "crumbs", also: "breading breadcrumbs panko" },
 
   { name: "Hamburger Buns", pack: "6 to a pack, 12 oz", group: "buns", also: "burger plain" },
   { name: "Hamburger Buns with Seeds", pack: "6 to a pack", group: "buns", also: "burger sesame seeded" },
@@ -140,7 +140,7 @@ export const CUTS: Cut[] = [
     tab: "Sliced",
     main: bread("Pullman, Regular"),
     size: "24 oz loaf",
-    note: "Our signature white bread. We say it’s “the first to sell out” at local supermarkets.",
+    note: "Our signature white bread. We call it “the first to sell out” at local supermarkets.",
     art: "the near end fanned out in white slices",
   },
   {
@@ -155,8 +155,9 @@ export const CUTS: Cut[] = [
     id: "whole",
     tab: "Whole",
     main: bread("Texas Toast, Uncut Loaf"),
+    size: "Whole loaf",
     note: "Not sliced, so you cut it as thick as you like.",
-    art: "a loaf with its baked ends still on, not cut anywhere",
+    art: "a long golden loaf with a domed top in five joined sections, not cut anywhere",
   },
   {
     id: "croutons",

@@ -10,7 +10,7 @@ const TELL = [
   ["Which bread", "The name from our list, or what you’re serving it with."],
   ["How much, how often", "Packs or loaves, and the days you need them."],
   ["Where it’s going", "We deliver to most stores, restaurants and hotels. Ask about your address and our delivery days."],
-  ["Anything special", "Slice thickness, the smallest order, how it’s packed. Ask, and we’ll tell you."],
+  ["Anything special", "Regular, thick or uncut, the smallest order, how it’s packed. Ask, and we’ll tell you."],
 ];
 
 export function KitchensPage() {
@@ -33,15 +33,15 @@ export function KitchensPage() {
             </div>
           </div>
         </div>
-        <div className="ab-wrap">
-          <div className="ab-plant">
-            <SitePhoto slug={site.slug} name="plant" mobileName="plant-m" alt="The American Bakery store and factory on Army Drive" sizes="(max-width: 1440px) 95vw, 1344px" priority />
-          </div>
-        </div>
       </section>
 
       <section className="ab-section">
         <div className="ab-wrap ab-tell">
+          <figure className="ab-plant">
+            <SitePhoto slug={site.slug} name="plant" alt="The upper floor and sign of the American Bakery building" sizes="(max-width: 900px) 95vw, 45vw" />
+            <figcaption>Our main store and factory on Army Drive</figcaption>
+          </figure>
+          <div>
           <h2>What to tell us</h2>
           <dl>
             {TELL.map(([what, why]) => (
@@ -51,6 +51,7 @@ export function KitchensPage() {
               </div>
             ))}
           </dl>
+          </div>
         </div>
       </section>
 
@@ -70,18 +71,21 @@ export function KitchensPage() {
       <section className="ab-section ab-account">
         <div className="ab-wrap ab-account-grid">
           <div>
-            <h2>Already order from us?</h2>
+            <h2>Already have a login?</h2>
             <p>
               <a href={BUSINESS.login}>Log in to your wholesale account</a>
             </p>
-            <p>New to us? Have your company or store name, a contact name, phone, email and address ready.</p>
+          </div>
+          <div>
+            <h2>New to buying wholesale?</h2>
+            <p>Have your company or store name, a contact name, phone, email and address ready. You’ll choose a username and password.</p>
             <p>
               <a href={BUSINESS.signup}>Sign up for an account</a>
             </p>
           </div>
           <div>
             <h2>Local, with the seal</h2>
-            <p>Six of our breads are on the Guam Product Seal list: hot dog buns, Pullman white bread, wheat bread, hamburger buns, pan de leche and Spanish rolls.</p>
+            <p>Six of our breads are on the Guam Product Seal list: hot dog buns, Pullman enriched white bread, wheat bread, hamburger buns, pan de leche and Spanish rolls.</p>
             <p>
               <Link to="/american-bakery/bread">See the whole list of bread</Link>
             </p>

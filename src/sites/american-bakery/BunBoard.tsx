@@ -23,12 +23,12 @@ function spots(wide: boolean, aspect: number): BunSpot[] {
     return [
       { kind: "plain", x: -w * 0.25, z: -0.66, size: 0.94 * fit },
       { kind: "seeded", x: w * 0.2, z: -0.7, size: 0.94 * fit },
-      { kind: "king", x: -w * 0.21, z: 0.62, size: 1.2 * fit },
-      { kind: "hotdog", x: w * 0.2, z: 0.62, size: 0.4 * fit },
+      { kind: "king", x: -w * 0.24, z: 0.62, size: 1.18 * fit },
+      { kind: "hotdog", x: w * 0.205, z: 0.62, size: 0.4 * fit },
     ];
   }
   const w = span(8.4, aspect);
-  return KINDS.map((kind, i) => ({ kind, x: ((i + 0.5) / 4 - 0.5) * w - (kind === "hotdog" ? 0.05 : 0), z: 0, size: kind === "king" ? 1.28 : kind === "hotdog" ? 0.46 * Math.min(1, aspect / 3.3) : 1 }));
+  return KINDS.map((kind, i) => ({ kind, x: ((i + 0.5) / 4 - 0.5) * w - (kind === "hotdog" ? 0.18 : 0), z: 0, size: kind === "king" ? 1.28 : kind === "hotdog" ? 0.52 * Math.min(1, aspect / 3.3) : 1 }));
 }
 
 /** Matches the picture heights in theme.css. */

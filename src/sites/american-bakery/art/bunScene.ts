@@ -27,7 +27,7 @@ export function bunScene(spots: BunSpot[]): Scene {
   spots.forEach(({ kind, x, z, size }, i) => {
     if (kind === "hotdog") {
       // Three from the pack, side by side the way they bake.
-      [-1, 0, 1].forEach((k) => place("longBun", x + k * 0.03, z + k * size * 0.93, size * 0.92, k * 0.03, 0.2 + k * 0.07, [size * 1.42, size * 0.29, size * 0.44]));
+      [-1, 0, 1].forEach((k) => place("longBun", x + k * 0.03, z + k * size * 0.95, size * 0.96, k * 0.025, 0.2 + k * 0.07, [size * 1.42, size * 0.42, size * 0.46]));
       return;
     }
     place("bun", x, z, size, i * 1.7, 0.13 + i * 0.21, [size * 0.5, size * 0.3, size * 0.5]);

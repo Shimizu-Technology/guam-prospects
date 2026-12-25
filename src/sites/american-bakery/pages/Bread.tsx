@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { croutonsAndCrumbs, mixedBuns, twoLoaves, type Picture } from "../art/groupScenes";
@@ -8,7 +8,7 @@ import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
 import { find } from "../search";
 import site from "../site.json";
 
-const FIRST = 4;
+const FIRST = 3;
 
 const DRAWN: Partial<Record<GroupId, { make: () => Picture; label: string }>> = {
   loaves: { make: twoLoaves, label: "Drawing of a wheat loaf and a white loaf, both sliced." },
@@ -16,7 +16,7 @@ const DRAWN: Partial<Record<GroupId, { make: () => Picture; label: string }>> = 
   buns: { make: mixedBuns, label: "Drawing of a King bun, a seeded bun and three hot dog buns." },
 };
 const PHOTOS: Partial<Record<GroupId, { name: string; alt: string; bag?: boolean }>> = {
-  rolls: { name: "pan-de-sal-wide", alt: "Pan de sal in its bag", bag: true },
+  rolls: { name: "butter-roll", alt: "A tray of butter rolls in its wrapper", bag: true },
   flat: { name: "focaccia", alt: "A round focaccia in its bag", bag: true },
   sweet: { name: "cinnamon-wide", alt: "Iced cinnamon rolls on a baking tray" },
 };
@@ -136,7 +136,17 @@ export function BreadPage() {
   };
   const showAll = () => (cameFrom() === "list" && window.location.search ? navigate(-1) : set({}));
 
-  const found = useMemo(() => (query.trim() ? find(query) : null), [query]);
+  const words = query.trim();
+  const found = useMemo(() => (words ? find(words) : null), [words]);
+  const count = found?.breads.length ?? 0;
+
+  // On a phone the kinds run off the side, so the one chosen comes into view.
+  const chips = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = chips.current;
+    const on = row?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2 });
+  }, [show]);
 
   return (
     <div className="ab-range">
@@ -152,8 +162,8 @@ export function BreadPage() {
           )}
         </div>
       </div>
-      <div className="ab-wrap ab-chips" role="group" aria-label="Kinds of bread">
-        <button type="button" aria-pressed={!show && !query} onClick={showAll}>
+      <div ref={chips} className="ab-wrap ab-chips" role="group" aria-label="Kinds of bread">
+        <button type="button" aria-pressed={!show} onClick={showAll}>
           All
         </button>
         {GROUPS.map((g) => (
@@ -164,7 +174,7 @@ export function BreadPage() {
       </div>
 
       <p className="ab-wrap ab-count" role="status">
-        {found?.length ? `${found.length} ${found.length === 1 ? "bread matches" : "breads match"} “${query.trim()}”` : ""}
+        {!count ? "" : found?.nearest ? `We don’t list “${words}”. Closest we list:` : `${count} of all ${BREADS.length} breads ${count === 1 ? "matches" : "match"} “${words}”`}
       </p>
       {!found && !show && <Shelves />}
       {!found && show && (
@@ -174,13 +184,13 @@ export function BreadPage() {
       )}
       {found && (
         <div className="ab-wrap ab-row">
-          {found.length ? (
-            <Rows items={found} />
+          {count ? (
+            <Rows items={found.breads} />
           ) : (
             <div className="ab-none">
-              <h2>No bread here called “{query.trim()}”</h2>
+              <h2>We don’t list “{words}” online</h2>
               <p>
-                Try a shorter word like “bun” or “wheat”, or call us and ask for it: <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
+                {found.baked ? "We say we bake these, but they aren’t in our online list. Call and ask:" : "Call and ask:"} <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
               </p>
               <button type="button" className="ab-button" onClick={showAll}>
                 Show every bread

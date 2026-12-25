@@ -1,10 +1,9 @@
 {
   "logo": {"file": "logo.png", "kind": "logo", "widths": [120, 240]},
-  "plant": {"file": "aboutus-cover.png", "kind": "photo", "widths": [800, 1240], "quality": 62, "extract": {"left": 60, "top": 230, "width": 1240, "height": 372}},
-  "plant-m": {"file": "aboutus-cover.png", "kind": "photo", "widths": [390, 700], "quality": 62, "extract": {"left": 530, "top": 215, "width": 700, "height": 392}},
+  "plant": {"file": "aboutus-cover.png", "kind": "photo", "widths": [360, 640], "quality": 66, "extract": {"left": 466, "top": 96, "width": 640, "height": 388}},
   "cinnamon-wide": {"file": "about-Cinamon_Rolls.png", "kind": "photo", "widths": [485], "extract": {"left": 0, "top": 300, "width": 485, "height": 323}},
   "pan-de-sal": {"file": "products/pan-de-sal-71816948311.jpg", "kind": "photo", "widths": [320, 640, 900], "extract": {"left": 147, "top": 0, "width": 1468, "height": 1835}},
-  "pan-de-sal-wide": {"file": "products/pan-de-sal-71816948311.jpg", "kind": "photo", "widths": [480, 960], "extract": {"left": 0, "top": 560, "width": 1679, "height": 1119}},
+  "butter-roll": {"file": "products/butter-roll-718169483373.png", "kind": "photo", "widths": [450], "extract": {"left": 0, "top": 130, "width": 450, "height": 300}},
   "dinner-roll": {"file": "products/japanese-dinner-roll-718169481164.jpg", "kind": "photo", "widths": [320, 640, 900], "extract": {"left": 163, "top": 360, "width": 1500, "height": 1875}},
   "spanish-roll": {"file": "products/spanish-roll-718169483335.jpg", "kind": "photo", "widths": [320, 640, 900], "extract": {"left": 287, "top": 640, "width": 1150, "height": 1437}},
   "raisin-roll": {"file": "products/raisin-roll-718169483427.jpg", "kind": "photo", "widths": [320, 640, 900], "extract": {"left": 188, "top": 380, "width": 1300, "height": 1625}},
