@@ -3,8 +3,8 @@ import { useSearchParams } from "react-router";
 import { Art } from "./Art";
 import { WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
-import { makeGapAsk, makeItemAsk, type AskDraft } from "./ask";
-import { listFor } from "./answer";
+import { makeBrandAsk, makeGapAsk, makeItemAsk, type AskDraft } from "./ask";
+import { answerTo, listFor } from "./answer";
 import { BRAND_GROUPS, type PublishedItem } from "./data";
 import { rowHeight, SOLO } from "./sizes";
 
@@ -50,6 +50,7 @@ function Gap({ children, after, ask = "Ask us", onClick }: { children: string; a
         </span>
         <span className="pg-facing-tag">
           <span className="pg-facing-name">{children}</span>
+          <span className="pg-facing-unit">We supply far more than we show.</span>
           <span className="pg-facing-ask">{ask}</span>
         </span>
       </button>
@@ -88,7 +89,11 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   // Typing looks through every brand, whichever one is showing, and keeps the closest first.
   const results = useMemo(() => (searching ? listFor(heard) : []), [searching, heard]);
   const nothing = searching && results.length === 0;
-  const groups = BRAND_GROUPS.filter((g) => brand === "All" || g.brand === brand);
+  const asked = nothing ? answerTo(heard, true) : null;
+  const near = asked?.kind === "question" ? asked.near : undefined;
+  // With everything showing, the brands with fewer items share a shelf on wide screens.
+  const [cans, ...bottles] = BRAND_GROUPS;
+  const shelves = brand === "All" ? [cans ? [cans] : [], bottles] : [BRAND_GROUPS.filter((g) => g.brand === brand)];
   const spoken = useSettled(!searching ? "" : nothing ? `${heard} isn’t one of these items. You can ask if we carry it.` : `${results.length} of our featured items match ${heard}.`);
 
   function submit(e: FormEvent) {
@@ -107,10 +112,11 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         <p>All from our 2024 and 2025 promotions, and only a small part of what we supply. If yours isn’t here, write it on the tag.</p>
       </section>
 
-      <div className="pg-find">
-        <form className="pg-wrap" onSubmit={submit} role="search">
-          <div className="pg-find-tag">
-            <WritingLine value={query} onChange={write} onFocus={() => setReached(true)} label="Search the featured items, or write what you need" placeholder="What do you need?" />
+      <form className="pg-find" onSubmit={submit} role="search">
+          <div className="pg-find-bar">
+            <div className="pg-find-tag">
+              <WritingLine value={query} onChange={write} onFocus={() => setReached(true)} label="Search the featured items, or write what you need" placeholder="What do you need?" />
+            </div>
           </div>
           <div className="pg-find-brands" role="group" aria-label="Show one brand">
             {BRAND_FILTERS.map((b) => (
@@ -130,8 +136,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           <span className="pg-sr" role="status">
             {spoken}
           </span>
-        </form>
-      </div>
+      </form>
 
       {/* The empty shelf is fetched as soon as the line is touched, so it's there if the answer is a question. */}
       {reached && !nothing && (
@@ -148,7 +153,9 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             <h2>
               Do you carry <span>{heard}</span>?
             </h2>
-            <p>It isn’t one of these eleven, so we can’t say from here. Ask and find out.</p>
+            <p>
+              {near ? `The one we’ve featured is ${near.brand} ${near.short}. For this, ask us.` : "It isn’t one of these eleven, so we can’t say from here. Ask and find out."}
+            </p>
             <div className="pg-tag-do">
               <button type="button" className="pg-btn" onClick={() => onAsk(makeGapAsk(heard))}>
                 Ask if we carry it
@@ -178,27 +185,24 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               </ul>
             </section>
           ) : (
-            groups.map((group) => (
-              <section key={group.brand} className="pg-bay pg-wrap" data-brand={group.brand} aria-labelledby={`pg-${group.brand}`} style={rowHeight(group.items)}>
-                <h2 id={`pg-${group.brand}`} className="pg-unit-name">
-                  {group.brand}
-                </h2>
-                <ul className="pg-facings" data-count={group.items.length + 1}>
-                  {group.items.map((item) => (
-                    <Facing key={item.id} item={item} withBrand={false} onAsk={onAsk} />
-                  ))}
-                  <Gap
-                    after={group.items.length}
-                    onClick={() =>
-                      onAsk({
-                        title: `Ask about ${group.brand}`,
-                        about: [["Brand", group.brand]],
-                        question: `Do you carry other ${group.brand} products, and how are they packed?`,
-                      })
-                    }
-                  >Need a different one?</Gap>
-                </ul>
-              </section>
+            shelves.map((shelf) => (
+              <div key={shelf[0]?.brand} className={shelf.length > 1 ? "pg-shared" : undefined}>
+                {shelf.map((group, i) => (
+                  <section key={group.brand} className="pg-bay pg-wrap" data-brand={group.brand} aria-labelledby={`pg-${group.brand}`} style={rowHeight(shelf.flatMap((g) => g.items))}>
+                    <h2 id={`pg-${group.brand}`} className="pg-unit-name">
+                      {group.brand}
+                    </h2>
+                    <ul className="pg-facings" data-count={group.items.length + 1}>
+                      {group.items.map((item) => (
+                        <Facing key={item.id} item={item} withBrand={false} onAsk={onAsk} />
+                      ))}
+                      <Gap after={group.items.length} onClick={() => onAsk(i > 0 ? makeGapAsk("") : makeBrandAsk(group.brand))}>
+                        Need a different one?
+                      </Gap>
+                    </ul>
+                  </section>
+                ))}
+              </div>
             ))
           )}
         </div>

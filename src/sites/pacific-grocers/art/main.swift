@@ -148,11 +148,14 @@ for want in args.dropFirst(6) {
     for f in featured() where bits.count < 2 || bits[1] == f.id { placed = []; store(); let step = f.item.w + f.gap; var r = Random(9)
       for row in 0..<(f.item.d > 7 ? 2 : 3) { for k in 0..<f.across { for s in 0..<f.stack { put(f.item, V3((Float(k) - Float(f.across - 1) / 2) * step + r.range(-0.12, 0.12), Float(s) * f.item.h, front - f.item.d / 2 - Float(row) * (f.item.d + 0.4)), turn: r.range(-0.03, 0.03), subject: true) } } }
       render("fill-" + f.id, V4(-17, 30, 17, -2), px: density, cutout: true) }
-  case "mix": // a whole brand in the gap, for a word that means all of it
+  case "mix": // several items in the gap, for a word that means all of them
     let all = Dictionary(uniqueKeysWithValues: featured().map { ($0.id, $0.item) })
-    for name in ["arizona", "armour"] where bits.count < 2 || bits[1] == name { placed = []; store(); var r = Random(12)
+    for name in ["arizona", "armour", "tallboy", "vienna", "luncheon"] where bits.count < 2 || bits[1] == name { placed = []; store(); var r = Random(12)
       func stand(_ id: String, _ x: Float, _ y: Float = 0, rows: Int = 3) { let it = all[id]!; for row in 0..<rows { put(it, V3(x + r.range(-0.1, 0.1), y, front - it.d / 2 - Float(row) * (it.d + 0.4)), turn: r.range(-0.03, 0.03), subject: true) } }
-      if name == "arizona" { for (k, id) in ["arizona-fruit-punch", "arizona-watermelon", "arizona-mucho-mango", "arizona-golden-bear"].enumerated() { stand(id, (Float(k) - 1.5) * 7.65) } }
+      if name == "tallboy" { for (k, id) in ["arizona-fruit-punch", "arizona-watermelon", "arizona-mucho-mango"].enumerated() { stand(id, (Float(k) - 1) * 9.2) } }
+      else if name == "vienna" { stand("armour-vienna-original", 0, rows: 2); stand("armour-vienna-chicken", 0, 12, rows: 2) }
+      else if name == "luncheon" { for s in 0..<3 { stand("armour-treet", -5.4, Float(s) * 8.6); stand("armour-premium-luncheon", 5.4, Float(s) * 8.6) } }
+      else if name == "arizona" { for (k, id) in ["arizona-fruit-punch", "arizona-watermelon", "arizona-mucho-mango", "arizona-golden-bear"].enumerated() { stand(id, (Float(k) - 1.5) * 7.65) } }
       else { stand("armour-treet", -10.6); stand("armour-premium-luncheon", -10.6, 8.6); stand("armour-beef-stew", -10.6, 17.2); stand("armour-vienna-original", 5.2, rows: 2); stand("armour-vienna-chicken", 5.2, 12, rows: 2); for x in [Float(-1.6), 5.2, 12] { stand("armour-potted-meat", x, 24, rows: 2) } }
       render("fill-mix-" + name, V4(-17, 30, 17, -2), px: density, cutout: true) }
   case "solo": // one of each, standing in the same gap under the same light
@@ -162,5 +165,6 @@ for want in args.dropFirst(6) {
     let phone = bits.count > 1; let s: Float = phone ? 13 : 23, w: Float = phone ? 11.6 : 20; shelfCase(150, decks: [0, 38], top: 80, tags: false); let full = kraft(w, 27, 20), half = kraft(w, 12, 20)
     for k in 0..<6 { let x = (Float(k) - 3) * s; put(k < 5 ? full : half, V3(x, 0, front - 10.4), turn: [0.01, -0.02, 0.015, -0.01, 0.02, -0.03][k]) }
     render(phone ? "week-phone" : "week-wide", phone ? V4(-46, 33, 46, -5) : V4(-120, 33, 120, -5), px: density)
+  case "food": let s = still(bits[1]); render("food-" + bits[1], s.win, px: density, eye: s.eye, cutout: true, exposure: 1.25) // what's pictured on the wrappers
   default: print("unknown", want) }
 }

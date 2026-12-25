@@ -4,9 +4,20 @@ set -euo pipefail
 cd "$(dirname "$0")"
 out=${1:?"Usage: ./draw.sh <output folder>"}; shift
 mkdir -p "$out"
-[ -f "$out/labels.bin" ] && [ "$out/labels.bin" -nt labels.mjs ] || node labels.mjs "$out"
+newer() { local made=$1; shift; [ -f "$made" ] || return 1; for f in "$@"; do [ "$made" -nt "$f" ] || return 1; done; }
+# our own fonts, as outlines the wrappers can print
+fonts=../../../../node_modules
+newer "$out/type" type.swift || swiftc -O -swift-version 5 -o "$out/type" type.swift
+newer "$out/type.json" "$out/type" || "$out/type" "$out/type.json" \
+  changa=$fonts/@fontsource/changa-one/files/changa-one-latin-400-normal.woff2 \
+  tall=$fonts/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff2 \
+  wide=$fonts/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2:800:112
+[ -f "$out/labels.json" ] || node labels.mjs "$out"
 bin="$out/shelf-art"
-[ -f "$bin" ] && [ "$bin" -nt goods.swift ] && [ "$bin" -nt featured.swift ] && [ "$bin" -nt main.swift ] || swiftc -O -swift-version 5 -o "$bin" goods.swift featured.swift main.swift
+newer "$bin" goods.swift featured.swift food.swift main.swift || swiftc -O -swift-version 5 -o "$bin" goods.swift featured.swift food.swift main.swift
+# the food first, because the wrappers carry pictures of it
+newer "$out/food-lemonade.png" food.swift || "$bin" . "$out" "$out" 700 28 food:{vienna,chicken,treet,premium,potted,stew,grapes,melon,mango,lemonade}
+newer "$out/labels.bin" labels.mjs "$out"/food-*.png || node labels.mjs "$out"
 if [ $# -ge 3 ]; then "$bin" . "$out" "$out" "$@"; exit; fi
 "$bin" . "$out" "$out" 700 14 wide
 "$bin" . "$out" "$out" 700 15 phone

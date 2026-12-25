@@ -70,7 +70,7 @@ function outlines(on, w, h) {
       const [a, b] = pts[(i + 1) % pts.length];
       area += x * b - a * y;
     });
-    if (Math.abs(area) / 2 < 5) continue;
+    if (Math.abs(area) / 2 < 7) continue;
     // corners become midpoints, which rounds the stair steps
     const mid = pts.map(([x, y], i) => [(x + pts[(i + 1) % pts.length][0]) / 2, (y + pts[(i + 1) % pts.length][1]) / 2]);
     const half = Math.floor(mid.length / 2);
@@ -110,7 +110,8 @@ function detail(name) {
   if (name === "shelf-wide") return [620, 18];
   if (name.startsWith("shelf")) return [400, 18];
   if (name.startsWith("week")) return [360, 10];
-  return [name.startsWith("fill") ? 150 : 90, 9];
+  // wide enough for the names on the packages to stay readable
+  return [name.startsWith("fill") ? 300 : 230, 9];
 }
 
 fs.rmSync(to, { recursive: true, force: true });
@@ -123,7 +124,7 @@ for (const file of fs.readdirSync(from)) {
 let total = 0;
 for (const [name, size] of [...largest].sort()) {
   const [width, count] = detail(name);
-  const { data, info } = await sharp(path.join(from, `${name}-${size}.webp`)).resize({ width }).median(3).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(path.join(from, `${name}-${size}.webp`)).resize({ width }).median(name.startsWith("shelf") ? 3 : 1).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const n = info.width * info.height;
   const px = Array.from({ length: n }, (_, i) => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]);
   const solid = Array.from({ length: n }, (_, i) => data[i * 4 + 3] > 127);

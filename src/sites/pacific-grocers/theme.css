@@ -274,12 +274,10 @@
     white-space: nowrap;
   }
   & .pg-line {
+    --least: 1.5rem;
     position: relative;
-    display: flex;
-    align-items: center;
     container-type: inline-size;
     min-width: 0;
-    min-height: 48px;
     border-bottom: 4px solid var(--blue);
     font: 400 min(2.25rem, 9.2vw) / 1.25 var(--d-font-display);
     color: var(--blue);
@@ -290,33 +288,43 @@
       box-shadow: 0 4px 0 var(--blue);
     }
   }
+  /* The words lie twice in one cell: unseen in the span, which sets the height and holds the "?", and in the box on top of it. */
   & .pg-line-word {
-    display: inline-grid;
-    flex: 0 1 auto;
-    min-width: 44px;
+    display: grid;
+    align-content: center;
+    min-height: 48px;
     cursor: text;
-    &::after,
-    & input {
+    & > span,
+    & textarea {
       grid-area: 1 / 1;
       min-width: 0;
-      padding: 0;
+      margin: 0;
+      padding: 0 0.5em 0 0;
       font: inherit;
+      letter-spacing: inherit;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
-    &::after {
-      content: attr(data-value) " ";
-      visibility: hidden;
-      white-space: pre;
-      overflow: hidden;
+    & > span {
+      color: transparent;
+      & b {
+        position: absolute;
+        font-weight: 400;
+        color: var(--blue);
+      }
     }
-    & input {
+    & textarea {
+      display: block;
       width: 100%;
-      min-height: 44px;
+      height: 100%;
       border: 0;
       border-radius: 0;
       background: none;
       color: inherit;
       caret-color: #cf1f1a;
       outline: none;
+      overflow: hidden;
+      resize: none;
       appearance: none;
       &::placeholder {
         color: var(--blue);
@@ -324,22 +332,9 @@
       }
     }
   }
-  & .pg-line-mark {
-    flex: none;
-    margin-left: -0.17em;
-  }
-  /* Long answers are written smaller, so the whole thing stays on the tag. Never under 16px, or iOS zooms in. */
-  & .pg-line[data-written="true"] :is(.pg-line-word, .pg-line-mark) {
-    font-size: clamp(16px, calc((100cqi - 8px) / (var(--len) * 0.51 + 0.6)), 1em);
-  }
-  & .pg-line[data-long="true"] .pg-line-mark {
-    margin-left: 0.05em;
-  }
-  & .pg-line[data-over] .pg-line-mark {
-    display: none;
-  }
-  & .pg-line[data-written="false"] .pg-line-word {
-    flex: 1;
+  /* Longer answers are written a little smaller, then run on to a second line. Never under 16px, or iOS zooms in. */
+  & .pg-line[data-written="true"] .pg-line-word {
+    font-size: clamp(var(--least), calc((100cqi - 8px) / (var(--len) * 0.51 + 0.6)), 1em);
   }
   & .pg-line-clear {
     position: absolute;
@@ -520,18 +515,6 @@
     & .pg-solo:not(:last-child)::before {
       content: none;
     }
-  }
-  /* Where the next one stood: clean steel, dust around it. */
-  & .pg-ring {
-    flex: none;
-    width: calc(8.6 * var(--cm));
-    height: calc(1.35 * var(--cm));
-    margin: 0 calc(1 * var(--cm)) 0 calc(2 * var(--cm));
-    border-radius: 50%;
-    background: #f6f9fd;
-    box-shadow:
-      0 0 0 1.5px rgb(104 88 62 / 0.34),
-      0 0 7px 4px rgb(104 88 62 / 0.36);
   }
   & .pg-solo {
     position: relative;
@@ -748,42 +731,48 @@
   }
 
   /* ---------- featured items ---------- */
+  /* On a phone only the line you write on stays put, about 64px of it; the brands scroll away with the page. */
   & .pg-find {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    background: linear-gradient(#2f74dc 0 3px, var(--rail) 3px calc(100% - 4px), #0b3478 calc(100% - 4px));
-    box-shadow: 0 10px 18px -6px rgb(7 30 74 / 0.45);
-    & form {
-      padding-block: 11px 9px;
-    }
+    --bar: linear-gradient(#2f74dc 0 3px, var(--rail) 3px calc(100% - 4px), #0b3478 calc(100% - 4px));
+    display: contents;
     & :focus-visible {
       outline-color: #fff;
     }
   }
+  & .pg-find-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding: 7px var(--edge) 8px;
+    background: var(--rail);
+    box-shadow: 0 10px 18px -6px rgb(7 30 74 / 0.45);
+  }
   & .pg-find-tag {
-    padding: 2px 12px 9px;
+    padding: 0 12px 4px;
     background: var(--yellow);
     border-radius: 3px;
     & .pg-line {
-      min-height: 47px;
-      align-items: center;
+      --least: 1.1875rem;
       font-size: min(1.75rem, 7.2vw);
-      line-height: 44px;
+      line-height: 1.15;
       border-bottom-width: 3px;
+    }
+    & .pg-line-word {
+      min-height: 44px;
     }
     & .pg-line:focus-within {
       box-shadow: none;
     }
-    &:has(input:focus-visible) {
+    &:has(textarea:focus-visible) {
       outline: 3px solid #fff;
-      outline-offset: 3px;
+      outline-offset: 2px;
     }
   }
   & .pg-find-brands {
     display: flex;
     gap: 4px;
-    margin: 6px -10px 0;
+    padding: 0 6px 6px;
+    background: var(--rail);
     color: #fff;
     & button {
       min-width: 44px;
@@ -802,11 +791,10 @@
   }
   & .pg-unit {
     --cm: min(1.86vw, 9px);
-    background: linear-gradient(#1d56ac, var(--panel));
-    padding-block: 24px 40px;
+    background: var(--warm);
+    padding-bottom: 44px;
     overflow-x: clip;
     & :focus-visible {
-      outline-color: var(--yellow);
       outline-offset: -4px;
     }
   }
@@ -815,15 +803,32 @@
     position: relative;
     isolation: isolate;
   }
-  & .pg-bay + .pg-bay {
-    margin-top: 30px;
+  /* Every shelf has a light back to it, so the packages lead: warm paper behind the cans, pale pegboard behind the bottles. */
+  & .pg-bay {
+    padding-top: 26px;
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -2;
+      inset: 0 auto 0 50%;
+      width: 200vw;
+      translate: -50%;
+      background: #fcefd3;
+    }
+    &:not([data-brand="Armour"])::before {
+      background:
+        radial-gradient(circle at 50% 50%, #bfd3ee 0 2px, transparent 2.6px) 50% 0 / 26px 26px,
+        #d9e6f7;
+    }
+  }
+  & .pg-bay[data-brand="Armour"] {
+    --cm: min(1.72vw, 9px);
   }
   & .pg-unit-name {
     font-size: min(8.5rem, 21vw);
     line-height: 0.8;
     letter-spacing: -0.02em;
-    color: #fff;
-    text-shadow: 0 8px 14px rgb(4 24 66 / 0.3);
+    color: var(--blue);
   }
   & .pg-facings {
     display: flex;
@@ -869,7 +874,7 @@
     padding: 12px 14px 14px;
     border-inline: 5px solid var(--rail);
     border-block: 9px solid var(--rail);
-    background: #fff;
+    background: #fff padding-box;
     color: var(--ink);
     box-shadow: 0 1px 0 #2f74dc inset;
   }
@@ -893,8 +898,7 @@
     font: 400 1.0625rem/1 var(--d-font-display);
     color: var(--blue);
   }
-  & .pg-facing-unit,
-  & .pg-facing-gap .pg-facing-name {
+  & .pg-facing-unit {
     margin-bottom: 11px;
   }
   @media (max-width: 699px) {
@@ -903,7 +907,10 @@
     }
   }
   & .pg-facing-gap .pg-facing-tag {
-    background: var(--yellow);
+    background: var(--yellow) padding-box;
+    & .pg-facing-unit {
+      color: var(--ink);
+    }
     & .pg-facing-ask {
       background: var(--blue);
       color: #fff;
@@ -913,12 +920,33 @@
     align-items: flex-end;
     gap: 6px;
     padding-bottom: 5px;
+    /* a film of dust on the steel, and two rows of clean rounds where the cans stood */
+    background:
+      linear-gradient(90deg, transparent, rgb(74 92 128 / 0.3) 30%, rgb(74 92 128 / 0.3) 70%, transparent) 50% 100% / min(100%, 330px) 24px no-repeat,
+      var(--steel);
     & i {
-      width: 44px;
-      height: 13px;
-      border-radius: 50%;
-      background: #e6ecf6;
-      box-shadow: 0 0 5px 3px rgb(104 88 62 / 0.34);
+      position: relative;
+      width: 46px;
+      height: 10px;
+      margin-bottom: -2px;
+      &,
+      &::before {
+        border-radius: 50%;
+        background: #e6edf7;
+        box-shadow: 0 0 2px 1px rgb(74 92 128 / 0.22);
+      }
+      &::before {
+        content: "";
+        position: absolute;
+        inset: -9px 4px auto;
+        height: 7px;
+      }
+      &:first-child::before {
+        translate: 3px;
+      }
+      &:last-child::before {
+        translate: -3px;
+      }
     }
   }
   @media (hover: hover) {
@@ -1112,6 +1140,30 @@
   }
 
   /* ---------- the ask sheet as a shelf tag ---------- */
+  & .pg-where > p {
+    grid-column: 1 / -1;
+    font-weight: 700;
+    color: #a3160f;
+    &:empty {
+      display: none;
+    }
+  }
+  & .pg-where[data-missing="true"] label > span {
+    border-color: #a3160f;
+    box-shadow: 0 0 0 3px rgb(163 22 15 / 0.22);
+  }
+  & .pg-callup {
+    margin-top: 4px;
+    & blockquote {
+      margin: 10px 0 16px;
+      padding: 14px 16px 15px;
+      background: var(--warm);
+      border-left: 5px solid var(--yellow);
+      font: 400 1.375rem/1.2 var(--d-font-display);
+      color: var(--blue);
+      overflow-wrap: anywhere;
+    }
+  }
   & .pg-where {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1209,6 +1261,7 @@
       align-items: flex-end;
       gap: 20px;
       & .pg-line {
+        --least: 1.75rem;
         flex: 1;
         font-size: 2.875rem;
         line-height: 1.16;
@@ -1260,12 +1313,14 @@
     @media (max-width: 999px) {
       & .pg-brand[data-brand="Armour"] {
         display: grid;
+        --cm: calc((100vw - 64px) / 72);
         grid-template-columns: auto auto;
         align-items: end;
         justify-content: space-between;
+        column-gap: 24px;
         & .pg-brand-name {
           padding-bottom: 14px;
-          font-size: 11vw;
+          font-size: 10vw;
         }
         & .pg-rail {
           grid-column: 1 / -1;
@@ -1344,21 +1399,39 @@
       justify-content: flex-end;
     }
 
-    & .pg-find form {
+    & .pg-find {
+      position: sticky;
+      top: 0;
+      z-index: 10;
       display: flex;
       align-items: center;
       gap: 28px;
+      padding: 11px max(var(--edge), (100vw - 1320px) / 2 + var(--edge)) 11px;
+      background: var(--bar);
+      box-shadow: 0 10px 18px -6px rgb(7 30 74 / 0.45);
     }
-    & .pg-find-tag {
+    & .pg-find-bar {
+      position: static;
       flex: 1;
       max-width: 620px;
+      padding: 0;
+      box-shadow: none;
+      background: none;
     }
     & .pg-find-brands {
-      margin: 0;
+      padding: 0;
+      background: none;
     }
     /* Products line up with the headings; the deck and the rail run on past them to both sides. */
     & .pg-unit {
-      --cm: min((100vw - 2 * var(--edge)) / 100, 9px);
+      --cm: min((100vw - 2 * var(--edge)) / 113, 10.8px);
+      & .pg-bay {
+        --cm: inherit;
+        padding-top: 34px;
+      }
+      & .pg-unit-name {
+        font-size: min(5.6rem, 12vw);
+      }
     }
     & .pg-facings {
       margin-inline: 0;
@@ -1384,15 +1457,18 @@
       }
       /* A gap that runs on past one facing keeps a normal tag; the rest of the rail stays bare. */
       & .pg-facing-tag {
-        background: linear-gradient(90deg, var(--yellow) calc(var(--facing) - 10px), var(--rail) 0);
+        background: linear-gradient(90deg, var(--yellow) calc(var(--facing) - 10px), var(--rail) 0) padding-box;
         box-shadow: none;
       }
-      & .pg-facing-name {
+      & .pg-facing-name,
+      & .pg-facing-unit {
         max-width: calc(var(--facing) - 40px);
       }
       & .pg-facing-deck {
         justify-content: flex-start;
         padding-left: calc(var(--facing) / 2 - 72px);
+        background-position: 0 100%, 0 0;
+        background-size: var(--facing) 24px, auto;
       }
     }
     /* Four bottles and the gap: three and two here, all five across once there's room. */
@@ -1471,6 +1547,11 @@
       width: 230px;
     }
   }
+  @media (min-width: 700px) and (max-width: 999px) {
+    & .pg-island-deck h3 {
+      font-size: 13.5vw;
+    }
+  }
   @media (min-width: 940px) {
     & .pg-menu {
       display: none;
@@ -1507,25 +1588,45 @@
     & .pg-yard-tags {
       grid-template-columns: 1.2fr 1.2fr 1fr 1fr;
     }
-    /* Under the list, straight across: the heading, what they do, how long they've done it. */
+    /* The list and what they do for the stores on it, side by side on one screen. */
+    & .pg-who {
+      padding-block: 64px 68px;
+      & .pg-wrap {
+        --t: min(1.05vw, 13.5px);
+        display: grid;
+        grid-template-columns: auto minmax(0, 27rem);
+        justify-content: space-between;
+        gap: 48px;
+        align-items: end;
+      }
+    }
+    & .pg-grow {
+      line-height: 0.98;
+    }
     & .pg-stockers {
-      display: grid;
-      grid-template-columns: auto 1.7fr 1fr;
-      gap: 48px;
-      align-items: start;
-      margin-top: 52px;
-      padding: 32px 36px 34px;
+      margin-top: 0;
+      padding: 28px 30px 30px;
       & h3 {
-        max-width: 5.2em;
-        font-size: 2.75rem;
+        font-size: 2.5rem;
       }
       & p {
-        margin-top: 2px;
+        margin-top: 12px;
       }
     }
   }
   @media (min-width: 1000px) {
     --edge: 48px;
+    /* On one line, so both offices' numbers are on the first screen under the week. */
+    & .pg-head-week {
+      padding-block: 24px 22px;
+      & h1 {
+        font-size: min(5.6vw, 5rem);
+        white-space: nowrap;
+      }
+    }
+    & .pg-offices {
+      padding-top: 30px;
+    }
     /* One shelf for all three. */
     & .pg-brand-row {
       grid-template-columns: auto auto auto;
@@ -1533,7 +1634,7 @@
       margin-top: 34px;
     }
     & .pg-brand {
-      --cm: min((100vw - 96px) / 112, 10.9px);
+      --cm: min((100vw - 96px) / 104, 11.8px);
       &[data-brand="Armour"] {
         grid-column: auto;
       }
@@ -1553,6 +1654,40 @@
     & .pg-facings[data-count="5"] .pg-facing {
       --facing: calc((min(100vw, 1320px) - 2 * var(--edge)) / 5);
       flex-basis: 20%;
+    }
+    /* Four AriZona, one Clorox and one gap share a shelf. */
+    & .pg-shared {
+      display: grid;
+      grid-template-columns: 4fr 2fr;
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      max-width: 1320px;
+      margin-inline: auto;
+      padding-inline: var(--edge);
+      & .pg-bay {
+        display: flex;
+        flex-direction: column;
+        isolation: auto;
+        padding-inline: 0;
+      }
+      & .pg-bay + .pg-bay::before {
+        content: none;
+      }
+      & .pg-facings {
+        flex: 1;
+      }
+      & .pg-facings .pg-facing {
+        --facing: calc((min(100vw, 1320px) - 2 * var(--edge)) / 6);
+        --deck: inherit;
+        flex: 0 0 25%;
+      }
+      & [data-brand="Clorox"] .pg-facings .pg-facing {
+        flex-basis: 50%;
+      }
+      & [data-brand="AriZona"] .pg-facing-gap {
+        display: none;
+      }
     }
   }
   /* A short phone: the shelf moves up so both ways to reach them fit on the first screen. */

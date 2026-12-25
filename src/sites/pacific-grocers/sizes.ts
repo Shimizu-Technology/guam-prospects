@@ -2,12 +2,12 @@ import type { CSSProperties } from "react";
 
 /** Real width and height of each drawn item in centimeters, plus how much to enlarge the small ones on a mixed shelf. */
 const cm: Record<string, [w: number, h: number, k: number]> = {
-  "armour-treet": [10, 8.6, 1.3],
-  "armour-premium-luncheon": [10, 8.6, 1.3],
-  "armour-potted-meat": [6.4, 4.3, 1.45],
-  "armour-vienna-original": [20.6, 12, 1.05],
-  "armour-vienna-chicken": [20.6, 12, 1.05],
-  "armour-beef-stew": [8.6, 9.6, 1.25],
+  "armour-treet": [10, 8.6, 1.62],
+  "armour-premium-luncheon": [10, 8.6, 1.62],
+  "armour-potted-meat": [6.4, 4.3, 1.82],
+  "armour-vienna-original": [20.6, 12, 1.3],
+  "armour-vienna-chicken": [20.6, 12, 1.3],
+  "armour-beef-stew": [8.6, 9.6, 1.56],
   "arizona-fruit-punch": [7.2, 22.7, 1],
   "arizona-watermelon": [7.2, 22.7, 1],
   "arizona-mucho-mango": [7.2, 22.7, 1],

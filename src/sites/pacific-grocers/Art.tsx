@@ -3,7 +3,7 @@ import { SitePhoto } from "../../kit/SitePhoto";
 /** Flat vector versions of the drawings, for a build without the private image files. */
 const plain = import.meta.glob<string>("./traced/*.svg", { eager: true, query: "?url&no-inline", import: "default" });
 
-/** One of our own drawings: the shelf, a featured item in a plain wrapper, or the week in cartons. */
+/** One of our own drawings: the shelf, a featured item, or the week in cartons. */
 export function Art({
   name,
   mobileName,

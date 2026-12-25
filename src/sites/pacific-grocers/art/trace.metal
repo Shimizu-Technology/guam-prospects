@@ -7,7 +7,7 @@ using namespace raytracing;
 struct Uni { float4 eye; float4 win; uint w, h, sample, spp; uint cutout, seed; float gap, pad1; };
 struct Inst { float4 n0, n1, n2; uint vs, ix, mat, seed; };
 struct Vert { packed_float3 p; packed_float3 n; packed_float2 uv; };
-// kind: 0 painted or printed, 1 metal, 2 clear liquid, 3 shelf deck, 4 back panel, 5 kraft
+// kind: 0 painted or printed, 1 metal, 2 clear liquid, 3 shelf deck, 4 back panel, 5 kraft, 6 food
 struct Mat { float4 color; float rough, spec, bump, scale; int tex, kind, planar; float glow; float4 box; };
 
 constant float PI = 3.14159265;
@@ -116,6 +116,7 @@ kernel void trace(uint2 grid [[thread_position_in_grid]], constant Uni &U [[buff
       } else if (m.kind == 4) { // perforated panel
         float2 g = fract(P.xy / 2.54) - 0.5; float d = length(g) * 2.54; if (d < 0.34) { col *= 0.12; spec = 0; } else if (d < 0.46) col *= 1.25;
       } else if (m.kind == 5) { col *= 0.93 + 0.14 * vnoise(float3(po.x * 0.7, po.y * 9.0, po.z * 0.7)); }
+      if (m.kind == 6) { float g = fbm(po * m.scale * 1.7 + float(in.seed % 53) * 2.7, 4) - 0.47; col *= max(0.1, 1 + 2.4 * m.box.x * g); } // uneven color, never flat
       if (m.glow > 0) { L += thr * col * m.glow; }
 
       float a = max(0.03, rough * rough), nv = saturate(dot(N, V)); float3 F0 = metal ? col : float3(spec); float3 Fv = F0 + (1 - F0) * pow(1 - nv, 5.0) * (metal ? 1.0 : 1 - rough);

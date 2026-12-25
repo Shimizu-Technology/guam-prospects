@@ -20,7 +20,7 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const today = (new Date(Date.now() + 36e6).getUTCDay() + 6) % 7;
   return (
     <>
-      <section className="pg-head pg-wrap" aria-labelledby="pg-contact-title">
+      <section className="pg-head pg-head-week pg-wrap" aria-labelledby="pg-contact-title">
         <h1 id="pg-contact-title">Open six days, Saturday until noon</h1>
         <p>
           Guam and Saipan keep the same week. It’s {status.timeLabel} there now, and we’re <strong>{status.open ? "usually open" : "usually closed"}</strong>. {status.detail}. {status.holidayNote}
@@ -92,7 +92,7 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 )}
               </dl>
               <button type="button" className="pg-btn" onClick={() => onAsk(makeOfficeAsk(b))}>
-                Ask {b.island}
+                {b.email ? "Ask" : "Call"} {b.island}
               </button>
             </div>
           ))}

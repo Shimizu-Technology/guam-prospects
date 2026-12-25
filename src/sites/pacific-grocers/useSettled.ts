@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { pauseFor } from "./answer";
 
 /** Settles a value, so a screen reader hears the answer once the typing stops. */
 export function useSettled<T>(value: T, ms = 700): T {
@@ -10,18 +11,13 @@ export function useSettled<T>(value: T, ms = 700): T {
   return settled;
 }
 
-const HEARD_MS = 320;
-
-/**
- * What the shelf answers to. It waits for a short pause, longer while there are only one or two
- * letters, so "rice" is never answered at "r". Clearing the line is heard at once.
- */
+/** What the shelf answers to: the words, once there's a pause in the typing. Clearing the line is heard at once. */
 export function useHeard(typed: string): string {
   const [heard, setHeard] = useState(typed);
   if (!typed && heard) setHeard("");
   useEffect(() => {
     if (!typed) return;
-    const id = window.setTimeout(() => setHeard(typed), typed.length < 3 ? 900 : HEARD_MS);
+    const id = window.setTimeout(() => setHeard(typed), pauseFor(typed));
     return () => window.clearTimeout(id);
   }, [typed]);
   return typed ? heard : "";

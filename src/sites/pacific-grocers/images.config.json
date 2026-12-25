@@ -211,6 +211,30 @@
       560
     ]
   },
+  "fill-mix-tallboy": {
+    "file": "art/fill-mix-tallboy.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-mix-vienna": {
+    "file": "art/fill-mix-vienna.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-mix-luncheon": {
+    "file": "art/fill-mix-luncheon.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
   "solo-armour-treet": {
     "file": "art/solo-armour-treet.png",
     "kind": "photo",
