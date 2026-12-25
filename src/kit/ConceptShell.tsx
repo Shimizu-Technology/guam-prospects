@@ -5,6 +5,9 @@ import "./kit.css";
 /** Where each history entry was scrolled to, so Back returns the visitor to the same place. */
 const scrollByEntry = new Map<string, number>();
 
+/** The entry last shown. Kept outside the component because a site may mount a shell per page. */
+let shown: { key: string; pathname: string } | null = null;
+
 /**
  * The outer frame of a bespoke concept: skip link, concept notice, and the title, theme color,
  * scroll and focus handling on each route change. Header, footer and everything visual belong
@@ -32,10 +35,9 @@ export function ConceptShell({
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  const { pathname, key } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const cameBack = useNavigationType() === "POP";
   const main = useRef<HTMLElement>(null);
-  const lastPath = useRef(pathname);
 
   useEffect(() => {
     const previous = document.title;
@@ -66,23 +68,32 @@ export function ConceptShell({
   }, []);
 
   useEffect(() => {
-    const remember = () => scrollByEntry.set(key, window.scrollY);
+    // Between a link being followed and its page appearing, the address is already the next entry's.
+    const remember = () => {
+      if ((window.history.state?.key ?? "default") === key) scrollByEntry.set(key, window.scrollY);
+    };
     window.addEventListener("scroll", remember, { passive: true });
     return () => window.removeEventListener("scroll", remember);
   }, [key]);
 
   useEffect(() => {
     // The first load keeps the browser's own focus and scroll position.
-    if (lastPath.current === pathname) return;
-    lastPath.current = pathname;
+    const before = shown;
+    shown = { key, pathname };
+    if (!before || before.key === key) return;
+    const newPage = before.pathname !== pathname;
+    const section = cameBack || !hash ? null : document.getElementById(decodeURIComponent(hash.slice(1)));
+    // A filter or search that changes only the address leaves the visitor where they are.
+    if (!newPage && !cameBack && !section) return;
     const top = cameBack ? (scrollByEntry.get(key) ?? 0) : 0;
-    window.scrollTo(0, top);
-    main.current?.focus({ preventScroll: true });
-    if (top === 0) return;
+    const go = () => (section ? section.scrollIntoView({ behavior: "instant" }) : window.scrollTo(0, top));
+    go();
+    if (newPage) main.current?.focus({ preventScroll: true });
+    if (!section && top === 0) return;
     // A long page may not be at full height yet on the first frame.
-    const frame = requestAnimationFrame(() => window.scrollTo(0, top));
+    const frame = requestAnimationFrame(go);
     return () => cancelAnimationFrame(frame);
-  }, [pathname, key, cameBack]);
+  }, [pathname, hash, key, cameBack]);
 
   return (
     <div className={`kit-root ${className}`} data-site={slug} style={style}>

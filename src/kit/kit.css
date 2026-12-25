@@ -97,7 +97,7 @@
 }
 .kit-rows > div {
   display: grid;
-  grid-template-columns: 7.5rem 1fr;
+  grid-template-columns: 5.5rem 1fr;
   gap: 12px;
   padding: 9px 0;
   border-bottom: 1px solid var(--k-line);
@@ -169,7 +169,7 @@
   font-size: 0.875rem;
 }
 .kit-message {
-  margin: 0 0 16px;
+  margin: 12px 0 16px;
   padding: 14px;
   border: 1px solid var(--k-line);
   white-space: pre-wrap;
@@ -179,6 +179,10 @@
 .kit-skip:focus-visible {
   outline: 3px solid var(--k-focus);
   outline-offset: 2px;
+}
+/* Focus starts on the sheet's title so it is read out first; it is not a control. */
+.kit-panel h2:focus-visible {
+  outline: none;
 }
 @media (min-width: 640px) {
   .kit-backdrop {
