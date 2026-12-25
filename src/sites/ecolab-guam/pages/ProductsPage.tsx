@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
-import { searchItems } from "../../../kit/search";
+import { fold, searchItems } from "../../../kit/search";
 import { useAsk, type AskAbout } from "../ask";
 import { PadArt } from "../components/PadArt";
 import { AVAILABILITY, BASE, PADS, PRODUCTS, TEST_STRIPS_WORDS, type Product } from "../data";
@@ -14,22 +14,41 @@ const textOf = (p: Product) =>
 const asksForStrips = (query: string) =>
   /strip|test|litmus|paper|qt|hydrion/i.test(query) && searchItems([TEST_STRIPS_WORDS], query, (words) => words).length > 0;
 
-/** Nobody lists a hand soap here, so the search shows Hands, where the answer is to ask. */
-const meaning = (query: string) => (/^\s*hand\s*soaps?\s*$/i.test(query) ? "hand sanitizer" : query);
+/** "hand soap" is for washing hands. Without this, soap for washing dishes by hand comes first. */
+const meaning = (query: string) => (/^\s*hand\s*soaps?\s*$/i.test(query) ? "handsoap" : query);
+
+const digits = (code: string) => code.replace(/\D/g, "");
+
+/** The pack whose whole order code was typed, with or without its dashes. */
+const packFor = (p: Product, typed: string) =>
+  /^[\d\s-]+$/.test(typed) ? p.packs?.find((k) => k.code && digits(k.code) === digits(typed)) : undefined;
+
+/** Whole words from the row that its name doesn't say, so the office hears what was looked for. */
+function extra(p: Product, typed: string) {
+  const has = (text: string) => ` ${fold(text)} `.includes(` ${fold(typed)} `);
+  return typed.length > 2 && !/\d/.test(typed) && has(textOf(p)) && !has(p.name) ? typed : undefined;
+}
 
 const packLabel = (k: { size: string; code?: string }) => (k.code ? `${k.size} (${k.code})` : k.size);
 
-function askAbout(p: Product): AskAbout {
+function askAbout(p: Product, typed: string): AskAbout {
+  const noun = p.asks?.find(([words]) => words.test(typed))?.[1];
+  if (noun) {
+    return { title: `Ask about ${noun}`, about: [["Looking for", noun[0]!.toUpperCase() + noun.slice(1)]], question: `Which ${noun} do you have on Guam?` };
+  }
   const packs = (p.packs ?? []).map(packLabel);
+  const pack = packFor(p, typed);
+  const looking = extra(p, typed);
   return {
-    title: `Ask about ${p.name}`,
-    about: [["Product", p.name], ...(packs.length === 1 ? [["Pack", packs[0]!] as [string, string]] : [])],
-    question: "Is this available on Guam?",
+    title: `Ask about ${p.inAsk ?? p.name}`,
+    about: [[p.program ? "Program" : "Product", p.name], ...(packs.length === 1 ? [["Pack", packs[0]!] as [string, string]] : [])],
+    question: `${looking ? `We’re looking for “${looking}”. ` : ""}${p.program ?? "Is this available on Guam?"}`,
     packs: packs.length > 1 ? packs : undefined,
+    pack: pack && packLabel(pack),
   };
 }
 
-function Row({ p }: { p: Product }) {
+function Row({ p, typed = "" }: { p: Product; typed?: string }) {
   const ask = useAsk();
   return (
     <li className="eg-row">
@@ -65,8 +84,8 @@ function Row({ p }: { p: Product }) {
       <button
         type="button"
         className="eg-ask"
-        aria-label={`Ask about ${p.name}`}
-        onClick={() => ask(askAbout(p))}
+        aria-label={`Ask about ${p.inAsk ?? p.name}`}
+        onClick={() => ask(askAbout(p, typed))}
       >
         Ask
       </button>
@@ -106,6 +125,11 @@ export function ProductsPage() {
             type="search"
             value={query}
             onChange={(e) => search(e.target.value)}
+            onKeyDown={(e) => {
+              // A whole order code names one pack, so Enter goes straight to asking about it.
+              const named = e.key === "Enter" && found.find((p) => packFor(p, typed));
+              if (named) ask(askAbout(named, typed));
+            }}
             autoComplete="off"
             enterKeyHint="search"
             placeholder="Try bleach, lime or 6117781"
@@ -136,7 +160,7 @@ export function ProductsPage() {
         )}
       </div>
       <p className="eg-sr" role="status">
-        {typed ? `${found.length} found` : ""}
+        {!typed ? "" : strips && found.length === 0 ? "Test strips: ask Harmon which fit your sanitizer." : `${found.length} found`}
       </p>
 
       <div ref={results} className="eg-results">
@@ -187,7 +211,7 @@ export function ProductsPage() {
         {typed && found.length > 0 && (
           <ul className="eg-found">
             {found.map((p) => (
-              <Row key={p.id} p={p} />
+              <Row key={p.id} p={p} typed={typed} />
             ))}
           </ul>
         )}

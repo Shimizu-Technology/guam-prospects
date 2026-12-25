@@ -19,6 +19,8 @@ export type TestId = "chlorine" | "quat";
 export interface Reading {
   /** What the band is marked with, in ppm. */
   mark: string;
+  /** "Under" or "Over", when the band is everything past that number. */
+  past?: "Under" | "Over";
   /** A plain word beside the mark, where the number is a limit or a target. */
   word?: string;
   color: string;
@@ -42,16 +44,19 @@ export interface StripTest {
   where: string;
   reg: string;
   note?: string;
+  /** Which number to tap when the kit's reading falls between two of these. */
+  between: string;
   readings: Reading[];
 }
 
-/** "50" becomes "50 ppm", "Over 200" becomes "Over 200 ppm". */
-export const amount = (r: Reading) => `${r.mark}\u00a0ppm`;
+/** "50 ppm", "Over 200 ppm". */
+export const amount = (r: Reading) => `${r.past ? `${r.past}\u00a0` : ""}${r.mark}\u00a0ppm`;
 
 const ASK_FIRST = "Ask your manager or call before using those dishes.";
 const DRY = "Let dishes air dry, or rinse them with drinking water."; // f15
 export const FRESH = "Mix a fresh sink as soon as the water is dirty or diluted."; // f16
-export const NOT_ENOUGH = "150 isn’t enough for Listeria, Salmonella or E. coli O157:H7."; // f16
+export const NOT_ENOUGH =
+  "The label allows 150 for some uses, but it isn’t enough for Listeria, Salmonella or E. coli O157:H7."; // f16
 
 export const TESTS: Record<TestId, StripTest> = {
   // f15
@@ -64,13 +69,15 @@ export const TESTS: Record<TestId, StripTest> = {
     where: "in a low-temp dish machine with an automatic dispensing system. Don’t use it on silver or silver plate.",
     reg: "Reg. No. 1677-52",
     note: "High-temp machines sanitize with heat, so this check isn’t for them.",
+    // 50 to 200 is allowed, and both ends say to adjust toward 100, so the farther number is always right.
+    between: "Between two numbers? Tap the one farther from 100.",
     readings: [
       { mark: "0", color: "#F1EDE6", ink: "dark", act: "Stop and adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${ASK_FIRST}`, out: true },
-      { mark: "25", color: "#DAD3E0", ink: "dark", act: "Stop and adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${ASK_FIRST}`, out: true },
-      { mark: "50", word: "lowest", color: "#B5A8C8", ink: "dark", act: "Adjust the dispenser toward 100.", why: `50 is the lowest the label allows. ${DRY}` },
+      { mark: "50", past: "Under", color: "#DAD3E0", ink: "dark", act: "Stop and adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${ASK_FIRST}`, out: true },
+      { mark: "50", word: "lowest", color: "#B5A8C8", ink: "dark", act: "Adjust the dispenser toward 100. Then test again.", why: `50 is the lowest the label allows. ${DRY}` },
       { mark: "100", word: "target", color: "#685990", ink: "light", act: "Let dishes air dry, or rinse them with drinking water.", why: "100 is the label’s target." },
-      { mark: "200", word: "highest", color: "#46397A", ink: "light", act: "Adjust the dispenser toward 100.", why: `200 is the highest the label allows. ${DRY}` },
-      { mark: "Over 200", color: "#211B44", ink: "light", act: "Stop and adjust the dispenser.", why: `The label’s highest is 200. Test the rinse again. ${ASK_FIRST}`, out: true },
+      { mark: "200", word: "highest", color: "#46397A", ink: "light", act: "Adjust the dispenser toward 100. Then test again.", why: `200 is the highest the label allows. ${DRY}` },
+      { mark: "200", past: "Over", color: "#211B44", ink: "light", act: "Stop and adjust the dispenser.", why: `The label’s highest is 200. Test the rinse again. ${ASK_FIRST}`, out: true },
     ],
   },
   // f11 f16
@@ -82,13 +89,15 @@ export const TESTS: Record<TestId, StripTest> = {
     short: "Oasis™ 146",
     where: "in the third sink, after dishes are washed and rinsed.",
     reg: "Reg. No. 1677-198",
+    // Under 200 needs a fresh sink, and 200 to 400 is all handled the same way.
+    between: "Between two numbers? Tap the lower one.",
     readings: [
       { mark: "0", color: "#F3B63F", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
-      { mark: "100", color: "#D6B747", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
+      { mark: "150", past: "Under", color: "#D6B747", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
       { mark: "150", word: "not enough", color: "#A9B25A", ink: "dark", act: "Mix a fresh sink at 200 and test again.", why: `${NOT_ENOUGH} ${ASK_FIRST}`, out: true },
       { mark: "200", word: "in range", color: "#7CA875", ink: "dark", act: "Keep dishes in it for at least 1 minute.", why: `Then drain and air dry. No rinse. ${FRESH}` },
       { mark: "400", word: "highest", color: "#2B7063", ink: "light", act: "Keep dishes in it for at least 1 minute.", why: `Then drain and air dry. No rinse. ${FRESH} 400 is the highest the label allows.` },
-      { mark: "Over 400", color: "#14434C", ink: "light", act: "Stop and mix a fresh sink at 200.", why: `The label’s highest is 400. Test the new sink. ${ASK_FIRST}`, out: true },
+      { mark: "400", past: "Over", color: "#14434C", ink: "light", act: "Stop and mix a fresh sink at 200.", why: `The label’s highest is 400. Test the new sink. ${ASK_FIRST}`, out: true },
     ],
   },
 };
@@ -96,9 +105,9 @@ export const TESTS: Record<TestId, StripTest> = {
 export const OTHER_PRODUCT = "Using another product? Follow its label.";
 
 /** Said above the chart, where nobody can miss it. */
-export const COLORS_NOTE = "The colors here are decoration, not a match for your strip.";
+export const COLORS_NOTE = "Colors are decoration only.";
 
-export const WHAT_WE_DO = "Ecolab’s Guam office, in Harmon. Dish machines, sanitizers and laundry."; // f2 f8 f12
+export const WHAT_WE_DO = "Ecolab’s Guam office, in Harmon. Ask about dish machines, sanitizers and laundry."; // f2 f8 f12
 
 export const AVAILABILITY =
   "The Harmon office will tell you what’s available on Guam.";
@@ -110,6 +119,8 @@ export interface Pad {
   name: string;
   /** How the name reads after “Ask about”. */
   inAsk: string;
+  /** For a service, what the form calls it. */
+  program?: string;
   color: string;
   sentence: string;
   names: string[];
@@ -118,6 +129,7 @@ export interface Pad {
 }
 
 const PACKS = "Pack sizes and order codes";
+const HANDS = "Foam hand sanitizer, hand soap and touch-free dispensers. Ask Harmon which ones are on Guam."; // f6 f18
 
 export const PADS: Pad[] = [
   {
@@ -159,16 +171,17 @@ export const PADS: Pad[] = [
   {
     id: "hands",
     name: "Hands",
-    inAsk: "hand sanitizer",
+    inAsk: "hand soap and sanitizer",
     color: "#D9827B",
-    sentence: "Hand sanitizer, and touch-free dispensers to put it in. Ask the Harmon office for the current names.", // f6 f8
-    names: ["Gentle Hand Sanitizer", "Touch-Free Hand Sanitizer Dispensers"],
+    sentence: HANDS,
+    names: ["Foam hand sanitizer", "Hand soap", "Touch-free dispensers"],
     more: "See the hand products",
   },
   {
     id: "pests",
     name: "Pests",
-    inAsk: "pests",
+    inAsk: "pest control",
+    program: "Pest control",
     color: "#8A7156",
     sentence: "Commercial programs for cockroaches, rodents, flies, bed bugs, ants and termites. Ask whether they run on Guam.", // f13
     names: ["FoodProtect", "HotelProtect", "Ecolab Pest Intelligence"],
@@ -180,12 +193,18 @@ export interface Product {
   id: string;
   pad: PadId;
   name: string;
+  /** How a plain name reads after “Ask about”. */
+  inAsk?: string;
   what?: string;
   reg?: string;
   /** Model names, each kept on one line. */
   models?: string[];
   packs?: { size: string; code?: string }[];
   note?: string;
+  /** For a service rather than something in a box: the question that fits it. */
+  program?: string;
+  /** What a search was really after, so the question asks about that and not the row it landed on. */
+  asks?: [typed: RegExp, noun: string][];
   /** Other words a kitchen would type to find it. */
   also: string;
 }
@@ -221,6 +240,7 @@ export const PRODUCTS: Product[] = [
     id: "dishmachines",
     pad: "dish-machine",
     name: "Dish machines",
+    inAsk: "dish machines",
     what: "Low-temp and high-temp, in single-rack, double-rack, conveyor and undercounter types. Models include", // f9
     models: ["ELT", "EHT", "ES-2000", "ES-2000HT", "ES-4000", "SMARTPOWER TSC", "Omega 5", "U-HT", "U-LT", "EC-LW"],
     also: "dishwasher dish machine warewasher glasswasher lease rent low temp high temp",
@@ -257,8 +277,13 @@ export const PRODUCTS: Product[] = [
     id: "hand-dishwashing",
     pad: "sinks",
     name: "Hand dishwashing",
+    inAsk: "hand dishwashing",
     what: "Detergents, presoaks and delimers: Pantastic, Lime-A-Way, Solid Lime-A-Way, Dip-It XP, Solid Silver Power and Scout.", // f14
-    also: "dish soap pots pans descaler limeaway lime scale 3 compartment sink",
+    asks: [
+      [/de-?lim|descal|\blime$/i, "delimers"],
+      [/pre-?soak/i, "presoaks"],
+    ],
+    also: "dish soap pots pans delimer descaler limeaway lime scale 3 compartment sink",
   },
   {
     id: "orange-force",
@@ -297,6 +322,24 @@ export const PRODUCTS: Product[] = [
     also: "61110100 rag cloth wipes",
   },
   {
+    id: "floor-care",
+    pad: "sinks",
+    name: "Floor care",
+    inAsk: "floor care",
+    what: "Cleaners and tools for commercial floors. Ask Harmon which ones are on Guam.", // f8 f19
+    program: "What do you have on Guam for floors?",
+    also: "floor cleaner cleaning mop mopping tile wax stripper finish",
+  },
+  {
+    id: "restrooms",
+    pad: "sinks",
+    name: "Restrooms",
+    inAsk: "restrooms",
+    what: "Cleaners and supplies for commercial restrooms. Ask Harmon which ones are on Guam.", // f8 f19
+    program: "What do you have on Guam for restrooms?",
+    also: "bathroom cleaner cleaning toilet bowl comfort room cr washroom urinal",
+  },
+  {
     id: "bar-glass",
     pad: "bar",
     name: "Liquid Bar Glass Detergent",
@@ -319,6 +362,7 @@ export const PRODUCTS: Product[] = [
     id: "filtration",
     pad: "bar",
     name: "Water filtration",
+    inAsk: "water filtration",
     what: "For better-tasting mixed drinks, soda and ice.", // f17
     also: "water filter ice machine",
   },
@@ -337,17 +381,24 @@ export const PRODUCTS: Product[] = [
     also: "linen linens sheets towels spot remover",
   },
   {
-    id: "hand-sanitizer",
+    id: "hand-care",
     pad: "hands",
-    name: "Gentle Hand Sanitizer and Touch-Free Dispensers",
-    what: "Hand sanitizer, and dispensers to put it in. The names come from a 2020 order, so ask for the current one. Ask about hand soap too.", // f6 f8
-    also: "sanitiser gel automatic hands-free",
+    name: "Hand care",
+    inAsk: "hand care",
+    what: HANDS,
+    asks: [
+      [/soap/i, "hand soap"],
+      [/saniti[sz]er|gel/i, "hand sanitizer"],
+      [/dispenser|touch/i, "touch-free dispensers"],
+    ],
+    also: "sanitiser handsoap antibacterial gel automatic hands-free hygiene",
   },
   {
     id: "pest-elimination",
     pad: "pests",
     name: "Pest Elimination",
     what: "FoodProtect, HotelProtect and Ecolab Pest Intelligence, for cockroaches, rodents, large and small flies, bed bugs, ants and termites. Ask whether they run on Guam.", // f13
+    program: "Do you run this on Guam?",
     also: "ipis daga langaw langgam roach rat mouse mice insects exterminator pest control bugs",
   },
 ];

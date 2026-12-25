@@ -6,7 +6,7 @@ const LAST = 5;
 /** Halfway between two numbers, where an unused strip waits. */
 const REST = 2.5;
 const BLANK = "#EDE6D8";
-const STACKED = "(max-width: 859px)";
+const STACKED = "(max-width: 999px)";
 const clamp = (n: number) => Math.min(LAST, Math.max(0, n));
 
 function useStacked() {
@@ -36,17 +36,26 @@ function Call({ now }: { now?: boolean }) {
   );
 }
 
+/** The number, with "Under" or "Over" set smaller so it all stays on one line. */
+function Mark({ r }: { r: Reading }) {
+  return (
+    <>
+      {r.past && <small>{r.past} </small>}
+      {r.mark}
+    </>
+  );
+}
+
 /** Before a number is tapped there is no result to show, so nothing can be taken for a pass. */
 function Waiting({ test }: { test: StripTest }) {
   return (
     <>
-      <div>
+      <div className="eg-col">
         <p className="eg-act">Tap the number you got.</p>
-        <p className="eg-why">You’ll see what to do next.</p>
+        <p className="eg-why">{test.between}</p>
       </div>
-      <div>
+      <div className="eg-col">
         <Uses test={test} />
-        <Call />
       </div>
     </>
   );
@@ -57,15 +66,15 @@ function Answer({ test, reading }: { test: StripTest; reading: Reading }) {
   const strip = test.strip.toLowerCase();
   return (
     <>
-      <div>
+      <div className="eg-col">
         <p className="eg-number">
-          {reading.mark} <span>ppm</span>
+          <Mark r={reading} /> <span>ppm</span>
         </p>
         <p className="eg-act">{reading.act}</p>
-      </div>
-      <div>
-        <p className="eg-why">{reading.why}</p>
         <Uses test={test} />
+      </div>
+      <div className="eg-col">
+        <p className="eg-why">{reading.why}</p>
         <div className="eg-acts">
           <Call now={reading.out} />
           <button
@@ -79,7 +88,7 @@ function Answer({ test, reading }: { test: StripTest; reading: Reading }) {
                   ["Reading", amount(reading)],
                   ["Product", test.product],
                 ],
-                question: `Our ${strip} read ${amount(reading).replace("Over", "over")}. ${reading.out ? "Can you help us fix it?" : "Is that right for our setup?"}`,
+                question: `Our ${strip} read ${amount(reading).replace(/^[OU]/, (letter) => letter.toLowerCase())}. ${reading.out ? "Can you help us fix it?" : "Is that right for our setup?"}`,
               })
             }
           >
@@ -120,15 +129,15 @@ export function StripChart({ test }: { test: StripTest }) {
   const from = reading ? (1 - across) * (position + 0.02) - across * 0.3 : -0.3;
   const to = reading ? (1 - across) * 6.3 + across * (position + 0.98) : 6.3;
 
-  /** On a short phone the answer starts at the bottom edge, so a tap on a number brings it into view. */
-  function tap(i: number) {
+  /** On a short phone the answer starts at the bottom edge, so choosing a number brings it into view. */
+  function choose(i: number) {
     setIndex(i);
     const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
     requestAnimationFrame(() => below.current?.scrollIntoView({ block: "nearest", behavior }));
   }
 
-  /** From the resting place, the first step lands on the number to that side. */
-  const step = (by: number) => setIndex(clamp(index === null ? Math.floor(REST) + (by > 0 ? 1 : 0) : index + by));
+  /** With nothing chosen, the first step starts from that end of the chart, never on the target. */
+  const step = (by: number) => choose(index === null ? (by > 0 ? 0 : LAST) : clamp(index + by));
 
   function onPointerDown(e: PointerEvent<HTMLElement>) {
     if (e.button !== 0 || !chart.current) return;
@@ -158,9 +167,13 @@ export function StripChart({ test }: { test: StripTest }) {
     setHeld(null);
   }
 
-  /** A tap on either arrow moves one step. */
+  /** A tap on either arrow moves one step. Before that, a tap on the blank pad picks the number under it. */
   function onPointerUp(e: PointerEvent<HTMLElement>) {
-    if (grab.current && !grab.current.moved) {
+    const g = grab.current;
+    if (g && !g.moved && index === null) {
+      const box = chart.current!.getBoundingClientRect();
+      choose(clamp(Math.floor((stacked ? e.clientY - box.top : e.clientX - box.left) / g.band)));
+    } else if (g && !g.moved) {
       const box = e.currentTarget.getBoundingClientRect();
       const forward = stacked ? e.clientY > box.top + box.height / 2 : e.clientX > box.left + box.width / 2;
       step(forward ? 1 : -1);
@@ -171,8 +184,8 @@ export function StripChart({ test }: { test: StripTest }) {
   function onKeyDown(e: KeyboardEvent) {
     // Stacked, higher numbers are further down the screen, so the arrows follow the eye.
     const by: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: stacked ? 1 : -1, ArrowUp: stacked ? -1 : 1 };
-    if (e.key === "Home") setIndex(0);
-    else if (e.key === "End") setIndex(LAST);
+    if (e.key === "Home") choose(0);
+    else if (e.key === "End") choose(LAST);
     else if (by[e.key]) step(by[e.key]!);
     else return;
     e.preventDefault();
@@ -198,9 +211,11 @@ export function StripChart({ test }: { test: StripTest }) {
               data-ink={r.ink}
               data-on={i === index ? "" : undefined}
               style={{ "--band-color": r.color, "--i": i } as CSSProperties}
-              onClick={() => tap(i)}
+              onClick={() => choose(i)}
             >
-              <span className="eg-mark">{r.mark}</span>
+              <span className="eg-mark">
+                <Mark r={r} />
+              </span>
               {r.word && <span className="eg-word">{r.word}</span>}
             </button>
           ))}
@@ -222,13 +237,20 @@ export function StripChart({ test }: { test: StripTest }) {
             {...drag}
           >
             <span className="eg-pad-color" />
-            <svg viewBox="0 0 64 20" aria-hidden="true">
-              <path d="M12 2 4 10l8 8" data-off={index === 0 ? "" : undefined} />
-              <path d="M52 2l8 8-8 8" data-off={index === LAST ? "" : undefined} />
-            </svg>
+            {reading ? (
+              <svg viewBox="0 0 64 20" aria-hidden="true">
+                <path d="M12 2 4 10l8 8" data-off={index === 0 ? "" : undefined} />
+                <path d="M52 2l8 8-8 8" data-off={index === LAST ? "" : undefined} />
+              </svg>
+            ) : (
+              <span className="eg-pad-none" aria-hidden="true">
+                ?
+              </span>
+            )}
           </div>
-          {!stacked && (
-            <div className="eg-print" data-side={reading ? side : "both"} key={reading ? side : "both"}>
+          {/* Nothing is printed while the paper moves. Each new number's answer fades in once it has settled. */}
+          {!stacked && held === null && (
+            <div className="eg-print" data-side={reading ? side : "both"} key={index}>
               {reading ? <Answer test={test} reading={reading} /> : <Waiting test={test} />}
             </div>
           )}
@@ -241,7 +263,7 @@ export function StripChart({ test }: { test: StripTest }) {
         </div>
       )}
       <p className="eg-sr" role="status" aria-atomic="true">
-        {reading && `${amount(reading)}. ${reading.act} ${reading.why}`}
+        {reading && held === null && `${amount(reading)}. ${reading.act} ${reading.why}`}
       </p>
     </>
   );
@@ -256,8 +278,8 @@ export function TestSwitch({ value, onChange }: { value: StripTest["id"]; onChan
           <span className="eg-switch-place">{t.place}</span>
           <span className="eg-switch-strip">{t.strip}</span>
           <span className="eg-switch-scale" aria-hidden="true">
-            {t.readings.map((r) => (
-              <i key={r.mark} style={{ background: r.color }} />
+            {t.readings.map((r, i) => (
+              <i key={i} style={{ background: r.color }} />
             ))}
           </span>
         </button>

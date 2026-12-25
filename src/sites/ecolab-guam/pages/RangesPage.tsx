@@ -71,7 +71,7 @@ export function RangesPage() {
               100 <span>ppm</span>
             </p>
             <p className="eg-field-limit">Never below 50. Never above 200.</p>
-            <p>At 50 or 200, adjust the dispenser toward 100.</p>
+            <p>From 50 to 200 but not at 100? Adjust the dispenser toward 100. Then test again.</p>
             <p>Let dishes air dry, or rinse them with drinking water. Don’t use it on silver or silver plate.</p>
             <p>For automatic dispensing systems. High-temp machines sanitize with heat, so this range isn’t for them.</p>
           </section>
@@ -106,6 +106,7 @@ export function RangesPage() {
           </p>
         </section>
 
+        <p className="eg-log-line">The printed sheet has a week’s log.</p>
         <section className="eg-log">
           <h2>
             <span>Test log, ppm</span> <span>Week of</span>

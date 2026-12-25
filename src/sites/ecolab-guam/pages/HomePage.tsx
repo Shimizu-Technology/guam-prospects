@@ -28,8 +28,10 @@ export function HomePage() {
           <div>
             <p className="eg-what">{WHAT_WE_DO}</p>
             <h1>What did your strip read?</h1>
-            <p className="eg-how">Match it to the chart that came with your test kit, then tap that number here.</p>
-            <p className="eg-colors">{COLORS_NOTE}</p>
+            <div className="eg-hint">
+              <p className="eg-how">Match your kit’s chart, then tap the number.</p>
+              <p className="eg-colors">{COLORS_NOTE}</p>
+            </div>
           </div>
           <TestSwitch value={id} onChange={choose} />
         </div>

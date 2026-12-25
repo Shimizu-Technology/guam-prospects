@@ -5,12 +5,15 @@ import { BRANCH } from "../data";
 
 const ANY = "Not sure yet";
 
+/** Who is asking, kept for the visit the way the kit's own sheet does. Never stored. */
+const asker = { business: "", reply: "" };
+
 /** The kit's question sheet with one more question in front: which pack. Nothing is sent. */
 export function PackSheet({ ask, packs, onClose }: { ask: AskAbout; packs: string[]; onClose: () => void }) {
-  const [pack, setPack] = useState(ANY);
+  const [pack, setPack] = useState(ask.pack ?? ANY);
   const [text, setText] = useState(ask.question);
-  const [business, setBusiness] = useState("");
-  const [reply, setReply] = useState("");
+  const [business, setBusiness] = useState(asker.business);
+  const [reply, setReply] = useState(asker.reply);
   const [preview, setPreview] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -20,6 +23,7 @@ export function PackSheet({ ask, packs, onClose }: { ask: AskAbout; packs: strin
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    Object.assign(asker, { business, reply });
     setPreview(true);
   }
 

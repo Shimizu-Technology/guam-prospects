@@ -7,6 +7,7 @@
     "contact"
   ],
   "slug": "ecolab-guam",
+  "preloadFonts": ["familjen-grotesk-latin-wght-normal", "hanken-grotesk-latin-wght-normal"],
   "businessName": "Ecolab (Guam) LLC",
   "shortName": "Ecolab Guam",
   "structure": "edge-to-edge-color-chart",
