@@ -178,7 +178,10 @@ export function AskSheet({
   const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (preview) previewRef.current?.focus();
+    if (!preview) return;
+    // Start the message at its first line, not wherever the form was scrolled to.
+    previewRef.current?.closest(".kit-panel-body")?.scrollTo(0, 0);
+    previewRef.current?.focus({ preventScroll: true });
   }, [preview]);
 
   const message = [...about.map(([label, value]) => `${label}: ${value}`), "", text, "", `${business} · ${reply}`].join("\n").trim();
