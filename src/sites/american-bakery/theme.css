@@ -94,7 +94,7 @@
     font-family: var(--d-font-display);
     font-weight: 800;
     letter-spacing: -0.025em;
-    line-height: 1.02;
+    line-height: 1.13;
     text-wrap: balance;
   }
   & h1 {
@@ -117,6 +117,10 @@
     text-decoration-color: var(--red);
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
+  }
+  /* A finger's width around every link, without spreading the lines. */
+  & main p a:not([class]) {
+    padding-block: 12px;
   }
   & :focus-visible {
     outline: 3px solid var(--blue);
@@ -233,6 +237,13 @@
   & .ab-nav a[aria-current="page"] {
     color: var(--red-ink);
   }
+  & .ab-scrim {
+    position: absolute;
+    inset: 100% 0 auto;
+    z-index: -1;
+    height: 100vh;
+    background: rgb(47 24 11 / 0.5);
+  }
 
   /* ---------- The loaf ---------- */
   & .ab-hero {
@@ -284,8 +295,8 @@
     letter-spacing: -0.04em;
   }
   & .ab-hero-words p {
-    max-width: 10.6em;
-    margin-top: 14px;
+    max-width: 12.2em;
+    margin-top: 16px;
     font-size: 1.1875rem;
     line-height: 1.4;
   }
@@ -345,34 +356,82 @@
     color: var(--soft);
   }
 
+  /* ---------- Their bags ---------- */
+  & .ab-stripes {
+    display: block;
+    width: 100%;
+    height: 54px;
+    margin-bottom: 14px;
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 10px;
+    overflow: visible;
+  }
+  & .ab-stripes path {
+    vector-effect: non-scaling-stroke;
+  }
+  & .ab-stripes path + path {
+    stroke: var(--blue);
+  }
+  & .ab-flag {
+    display: block;
+    width: 100%;
+    height: 48px;
+    fill: var(--red);
+    background: var(--crumb);
+  }
+  & .ab-flag path + path {
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 14px;
+    vector-effect: non-scaling-stroke;
+  }
+  & .ab-flag[data-edge="top"] {
+    margin-bottom: -1px;
+  }
+  & .ab-flag[data-edge="bottom"] {
+    height: 60px;
+    margin-top: -1px;
+  }
+
   /* ---------- Kitchens band ---------- */
+  & .ab-kitchens {
+    background: var(--red);
+    color: #fff;
+  }
+  & .ab-kitchens .ab-button {
+    background: #fff;
+    color: var(--red-ink);
+  }
+  /* The one photo of the building, printed in two inks: bark on wheat. */
   & .ab-plant {
     position: relative;
-    background: var(--crust);
+    isolation: isolate;
+    overflow: hidden;
+    background: #f7e8cb;
   }
   & .ab-plant:has(img)::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(#d08a45, #a45a28);
-    mix-blend-mode: multiply;
+    background: #4d2c17;
+    mix-blend-mode: lighten;
     pointer-events: none;
+  }
+  & .ab-plant:not(:has(img)) {
+    display: none;
   }
   & .ab-plant img {
     display: block;
     width: 100%;
-    height: clamp(230px, 34vw, 520px);
-    object-fit: cover;
-    object-position: 50% 70%;
-  }
-  & .ab-kitchens {
-    background: var(--bark);
-    color: #fdf3e1;
+    height: auto;
+    filter: grayscale(1) brightness(1.5) contrast(1.08);
+    mix-blend-mode: multiply;
   }
   & .ab-kitchens-grid {
     display: grid;
-    gap: 28px;
-    padding-block: 44px 56px;
+    gap: 24px;
+    padding-block: 26px 30px;
   }
   & .ab-kitchens :focus-visible,
   & .ab-footer :focus-visible {
@@ -393,7 +452,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    text-decoration-color: var(--gold);
+    text-decoration-color: #fff;
   }
 
   /* ---------- Sections ---------- */
@@ -405,7 +464,10 @@
     gap: 12px;
   }
   & .ab-head a {
-    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 1.125rem;
   }
   & .ab-head p {
     max-width: 34em;
@@ -414,6 +476,7 @@
 
   /* ---------- Buns ---------- */
   & .ab-still {
+    pointer-events: none;
     overflow: hidden;
   }
   & .ab-still > * {
@@ -462,10 +525,14 @@
   & .ab-shelf ul {
     display: flex;
     width: max-content;
+    padding-inline: var(--gutter);
   }
   & .ab-shelf li {
     width: min(64vw, 300px);
     scroll-snap-align: center;
+  }
+  & .ab-shelf li > :is(h3, p) {
+    padding-right: 16px;
   }
   & .ab-shelf-photo {
     aspect-ratio: 4 / 5;
@@ -483,12 +550,6 @@
     object-fit: cover;
     object-position: 50% 100%;
     mix-blend-mode: multiply;
-  }
-  & .ab-shelf li > :not(.ab-shelf-photo) {
-    margin-left: var(--gutter);
-  }
-  & .ab-shelf li > .ab-ask {
-    margin-left: calc(var(--gutter) - 8px);
   }
   & .ab-photo-note {
     position: sticky;
@@ -538,16 +599,15 @@
   }
   & .ab-chips {
     display: flex;
-    gap: 4px;
-    padding-inline: calc(max(var(--gutter), (100vw - 1440px) / 2 + var(--gutter)) - 10px);
-    overflow-x: auto;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
+    flex-wrap: wrap;
+    gap: 0 10px;
   }
   & .ab-chips button {
     flex: none;
+    min-width: 48px;
     min-height: 48px;
-    padding: 6px 10px;
+    margin-inline: -7px 0;
+    padding: 6px 7px;
     border-bottom: 4px solid transparent;
     color: var(--soft);
     font: 700 1.0625rem/1 var(--d-font-sans);
@@ -557,29 +617,44 @@
     border-color: var(--red);
     color: var(--bark);
   }
-  & .ab-range-body {
-    padding-bottom: 64px;
-  }
   & .ab-count {
     min-height: 1.6em;
-    margin-top: 16px;
+    margin-top: 14px;
     color: var(--soft);
   }
-  & .ab-group {
-    padding-block: 0 44px;
+  & .ab-row {
+    padding-block: 8px 48px;
+  }
+  & .ab-ground {
+    background: var(--wheat);
+  }
+  & .ab-ground + .ab-row,
+  & .ab-ground .ab-row {
+    padding-top: 0;
+  }
+  & .ab-pair {
+    display: grid;
+    gap: 40px;
+  }
+  & .ab-group-also {
+    padding-top: 36px;
   }
   & .ab-group-head {
     display: flex;
     flex-direction: column-reverse;
   }
-  & .ab-group h2 {
+  & :is(.ab-group, .ab-group-also) h2 {
     margin-top: 18px;
     font-size: clamp(1.625rem, 1.4rem + 1vw, 2.25rem);
   }
   & .ab-group-art {
     position: relative;
-    height: 190px;
+    height: 210px;
     margin-inline: calc(var(--gutter) * -1);
+  }
+  & .ab-group-art[data-photo] {
+    height: auto;
+    aspect-ratio: 3 / 2;
   }
   & .ab-group-art img {
     position: absolute;
@@ -587,7 +662,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 88%;
   }
   & .ab-group-art:is([data-photo="rolls"], [data-photo="flat"]) img {
     mix-blend-mode: multiply;
@@ -599,13 +673,21 @@
     margin-top: 6px;
   }
   & .ab-stores h1 {
-    font-size: clamp(2rem, 13.8vw - 10.5px, 3.5rem);
+    font-size: clamp(1.9rem, 13.2vw - 10.5px, 3.5rem);
   }
   & .ab-stores h1 span {
     display: inline-block;
     white-space: nowrap;
   }
-  & .ab-shelf-section:not(:has(img)) .ab-photo-note {
+  & figure {
+    margin: 0;
+  }
+  & .ab-group figure .ab-photo-note {
+    position: static;
+    width: auto;
+    margin-top: 8px;
+  }
+  & :is(.ab-shelf-section, figure):not(:has(img)) .ab-photo-note {
     display: none;
   }
   & .ab-rows li {
@@ -726,19 +808,24 @@
   }
 
   /* ---------- Stores ---------- */
-  & .ab-stores-words {
-    padding-block: 26px 48px;
+  & .ab-stores {
+    padding-top: 26px;
+  }
+  & .ab-stores-art {
+    height: 215px;
   }
   & .ab-stores li {
-    margin-top: 32px;
-    padding-top: 22px;
+    margin-top: 30px;
+  }
+  & .ab-stores li + li,
+  & .ab-office {
+    padding-top: 26px;
     border-top: 1px solid var(--k-line);
   }
   & .ab-stores h2 {
     font-size: 1.75rem;
   }
   & .ab-stores li p {
-    margin-top: 2px;
     color: var(--soft);
   }
   & .ab-stores .ab-hours {
@@ -747,34 +834,20 @@
     font-size: 1.25rem;
     font-weight: 700;
   }
-  & .ab-stores a:not([class]) {
+  & .ab-stores li a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
   }
   & .ab-office {
-    margin-top: 32px;
-    padding-top: 22px;
-    border-top: 1px solid var(--k-line);
-  }
-  & .ab-stores-photo {
-    margin-inline: calc(var(--gutter) * -1);
-    background: var(--wheat);
-  }
-  & .ab-stores-photo .ab-still {
-    height: 420px;
-  }
-  & .ab-stores-photo img {
-    display: block;
-    width: 100%;
-    height: 420px;
-    object-fit: cover;
-    object-position: 50% 80%;
+    display: grid;
+    gap: 4px;
+    margin-block: 30px 40px;
   }
 
   /* ---------- Not found ---------- */
   & .ab-missing {
-    padding-top: 26px;
+    padding-block: 26px 28px;
   }
   & .ab-missing p {
     max-width: 30em;
@@ -782,7 +855,9 @@
     font-size: 1.1875rem;
   }
   & .ab-missing-art {
-    height: 420px;
+    height: 330px;
+    margin-top: -44px;
+    pointer-events: none;
   }
 
   /* ---------- Footer ---------- */
@@ -941,6 +1016,9 @@
       font: 600 1.0625rem/1 var(--d-font-sans);
       letter-spacing: 0;
     }
+    & :is(.ab-nav .ab-nav-login, .ab-scrim) {
+      display: none;
+    }
     & .ab-nav a[aria-current="page"] {
       box-shadow: inset 0 -4px 0 var(--red);
       color: inherit;
@@ -961,8 +1039,8 @@
       line-height: 0.92;
     }
     & .ab-hero-words p {
-      max-width: 13em;
-      margin-top: 22px;
+      max-width: 13.6em;
+      margin-top: 34px;
       font-size: 1.5rem;
       line-height: 1.35;
     }
@@ -1001,7 +1079,8 @@
     & .ab-kitchens-grid {
       grid-template-columns: 1.35fr 1fr;
       gap: 72px;
-      padding-block: 64px 84px;
+      padding-block: 40px 52px;
+      align-items: center;
     }
     & .ab-kitchens h2 {
       font-size: clamp(2.75rem, 4.1vw, 4rem);
@@ -1041,8 +1120,29 @@
       width: 100%;
     }
     & .ab-shelf li {
-      width: 20%;
-      --gutter: 24px;
+      width: 25%;
+    }
+    & .ab-shelf {
+      max-width: 1440px;
+      margin-inline: auto;
+      overflow: visible;
+    }
+    & .ab-photo-note {
+      width: 100%;
+    }
+    & .ab-flag {
+      height: 72px;
+    }
+    & .ab-flag[data-edge="bottom"] {
+      height: 86px;
+    }
+    & .ab-flag path + path {
+      stroke-width: 20px;
+    }
+    & .ab-stripes {
+      height: 72px;
+      margin-bottom: 20px;
+      stroke-width: 14px;
     }
     & .ab-range-head {
       grid-template-columns: 1.2fr 1fr;
@@ -1054,20 +1154,30 @@
       font-size: clamp(3.5rem, 5.2vw, 5rem);
     }
     & .ab-chips {
-      gap: 14px;
+      gap: 0 22px;
+    }
+    & .ab-row {
+      padding-block: 28px 80px;
+    }
+    & .ab-ground + .ab-row,
+    & .ab-ground .ab-row {
+      padding-top: 72px;
     }
     & .ab-group {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
       gap: 56px;
-      padding-block: 0 72px;
     }
-    & .ab-group h2 {
+    & :is(.ab-group, .ab-group-also) h2 {
       margin-top: 0;
     }
+    /* The picture keeps pace with a long list beside it. */
     & .ab-group-head {
+      position: sticky;
+      top: 28px;
       flex-direction: column;
       gap: 18px;
+      align-self: start;
     }
     & .ab-group-art {
       width: 100%;
@@ -1075,11 +1185,42 @@
       margin: 0;
       aspect-ratio: 3 / 2;
     }
-    & .ab-group[data-short] .ab-group-art {
-      aspect-ratio: 2 / 1;
-    }
     & .ab-group-list {
       margin-top: -8px;
+    }
+    /* Two short shelves side by side: pictures on top, and the shorter list gets the taller one. */
+    & .ab-pair {
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+    }
+    & .ab-pair .ab-group {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    & .ab-pair .ab-group-head {
+      position: static;
+      flex: 1;
+      align-self: stretch;
+    }
+    & .ab-pair .ab-group-art {
+      flex: 1;
+      min-height: 300px;
+      aspect-ratio: auto;
+    }
+    & .ab-pair .ab-group-art[data-photo] {
+      flex: none;
+      min-height: 0;
+      aspect-ratio: 3 / 2;
+    }
+    & .ab-pair .ab-rows {
+      column-count: 1;
+    }
+    & .ab-group-also {
+      padding-top: 40px;
+    }
+    & .ab-group-also .ab-group-list {
+      margin-top: 4px;
     }
     & .ab-more {
       display: none;
@@ -1129,29 +1270,40 @@
       grid-template-columns: 1fr 1fr;
       gap: 72px;
     }
-    & .ab-stores-grid {
-      display: grid;
-      grid-template-columns: 1.3fr 1fr;
-      gap: 72px;
-    }
-    & .ab-stores-words {
-      padding-block: 36px 80px;
-    }
     & .ab-stores h1 {
-      font-size: clamp(3.5rem, 5.2vw, 5rem);
+      font-size: clamp(3.5rem, 5.6vw, 5.25rem);
+    }
+    & .ab-stores h1 span {
+      display: inline;
+    }
+    & .ab-stores {
+      padding-top: 32px;
+    }
+    & .ab-stores-art {
+      height: clamp(300px, 27vw, 420px);
+      margin-top: 8px;
     }
     & .ab-stores ul {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 48px;
-      margin-top: 24px;
     }
-    & .ab-stores-photo {
-      margin: 0 calc(var(--gutter) * -1) 0 0;
+    & .ab-stores li + li {
+      padding-top: 0;
+      border: 0;
     }
-    & .ab-stores-photo :is(img, .ab-still) {
-      height: 100%;
-      min-height: 640px;
+    & .ab-office {
+      grid-template-columns: 1fr 1fr;
+      gap: 0 48px;
+      align-items: center;
+      margin-block: 44px 72px;
+      padding-top: 32px;
+    }
+    & .ab-office address {
+      grid-column: 1;
+    }
+    & .ab-office .ab-phone {
+      grid-area: 1 / 2 / 3;
     }
     & .ab-footer {
       padding-top: 72px;

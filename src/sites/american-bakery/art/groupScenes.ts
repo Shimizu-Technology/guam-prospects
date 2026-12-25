@@ -1,6 +1,6 @@
 import { bunScene } from "./bunScene";
-import { addSlice, lay, loafScene } from "./loafScene";
-import { quatY, type Camera, type Scene } from "./renderer";
+import { addCroutons, addLoaf, addSlice, lay } from "./loafScene";
+import { heapGrit, quatY, type Camera, type Scene } from "./renderer";
 
 /** The smaller pictures: one for each kind of bread that has no good photo of its own. */
 export interface Picture {
@@ -8,8 +8,8 @@ export interface Picture {
   camera: (aspect: number) => Camera;
 }
 
-const view = (target: Camera["target"], yaw: number, pitch: number, distance: number, wide = 1.45): Picture["camera"] => {
-  return (aspect) => ({ target, yaw, pitch, distance: distance * Math.max(0.8, wide / aspect), fov: 0.3, shift: [0, 0] });
+const view = (target: Camera["target"], yaw: number, pitch: number, distance: number, close = 0.8): Picture["camera"] => {
+  return (aspect) => ({ target, yaw, pitch, distance: distance * Math.max(close, 1.45 / aspect), fov: 0.3, shift: [0, 0] });
 };
 
 const board = (scene: Scene, x = 0) => {
@@ -21,15 +21,22 @@ const board = (scene: Scene, x = 0) => {
 export function twoLoaves(): Picture {
   const scene: Scene = { pieces: [], shades: [] };
   for (const [z, right, wheat, seed] of [[-0.72, 0.6, 1, 0.3], [0.62, 0, 0, 0.6]] as const) {
-    addSlice(scene, { x: right + 3, angle: 0 }, 3, right + 3, seed, { z, wheat });
+    addLoaf(scene, right, right + 3.4, seed, { z, wheat, far: true });
     lay(right, 6, 0.115, 1, wheat ? 0.7 : 0.95, 1.1).forEach((l, i) => addSlice(scene, l, 0.115, right - (5 - i) * 0.115, seed + i * 0.09, { z, wheat }));
   }
   return { scene: board(scene), camera: view([0.35, 0.36, 0], 0.72, 0.44, 7.6) };
 }
 
+let grit: Float32Array | undefined;
+
+/** The pile and the heap, pushed together. */
 export function croutonsAndCrumbs(): Picture {
-  const { scene, centers } = loafScene(3);
-  return { scene, camera: view([(centers[3] ?? 0) + 0.2, 0.25, 0], 0.55, 0.42, 7.8) };
+  const scene: Scene = { pieces: [], shades: [] };
+  addCroutons(scene, -1.25);
+  scene.pieces.push({ mesh: "heap", pos: [1.7, 0, 0], scale: [1, 1, 1], seed: 0.4, self: scene.shades.length });
+  scene.shades.push({ center: [1.7, 0, 0], half: [1.05, 0.4, 0.86], round: "heap" });
+  scene.grit = grit ??= heapGrit(1.7, 20000);
+  return { scene: board(scene), camera: view([0.12, 0.15, 0], 0.74, 0.52, 11, 0.94) };
 }
 
 export function mixedBuns(): Picture {
@@ -39,15 +46,17 @@ export function mixedBuns(): Picture {
       { kind: "seeded", x: 0.66, z: -0.3, size: 1 },
       { kind: "hotdog", x: -0.1, z: 0.82, size: 0.5 },
     ]),
-    camera: view([0.02, 0.12, 0.05], 0.2, 0.56, 6.7),
+    camera: view([0.02, 0.1, 0.16], 0.2, 0.56, 7.3, 1),
   };
 }
 
-export function pie(): Picture {
+/** One loaf for each store: the uncut one and one already opened. */
+export function twoStores(): Picture {
   const scene: Scene = { pieces: [], shades: [] };
-  scene.pieces.push({ mesh: "pie", pos: [0, 0, 0], quat: quatY(0.4), scale: [1.8, 1.5, 1.8], seed: 0.4, self: 0 });
-  scene.shades.push({ center: [0, 0.1, 0], half: [0.86, 0.2, 0.86], round: true });
-  return { scene: board(scene), camera: view([0, 0.05, 0], 0.3, 0.72, 6.9) };
+  addLoaf(scene, -2.95, -0.7, 0.62, { near: true, far: true });
+  addLoaf(scene, 1.75, 3.1, 0.2, { far: true });
+  lay(1.75, 8, 0.115, 1, 1.05, 1.1).forEach((l, i) => addSlice(scene, l, 0.115, 1.75 - (7 - i) * 0.115, 0.6 + i * 0.09));
+  return { scene: board(scene), camera: (aspect) => ({ target: [0, 0.42, 0], yaw: 0.3, pitch: 0.36, distance: Math.max(7.2, 23 / aspect), fov: 0.3, shift: [0, -0.06] }) };
 }
 
 /** A tray of focaccia with the near corner already portioned. */

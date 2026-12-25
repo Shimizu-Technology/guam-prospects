@@ -1,45 +1,38 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useMemo, useState, type ReactNode } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
-import { croutonsAndCrumbs, mixedBuns, pie, twoLoaves, type Picture } from "../art/groupScenes";
+import { croutonsAndCrumbs, mixedBuns, twoLoaves, type Picture } from "../art/groupScenes";
 import { Still } from "../art/Still";
 import { askAbout, useAsk } from "../ask";
 import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
+import { find } from "../search";
 import site from "../site.json";
 
-const tidy = (s: string) => s.toLowerCase().replace(/hot\s*dogs?/g, "hotdog").replace(/(\d)\s*(oz|inch|in)\b/g, "$1$2").replace(/[^a-z0-9]+/g, " ").trim();
-const words = (b: Bread) => tidy(`${b.name} ${b.pack} ${b.also ?? ""} ${GROUPS.find((g) => g.id === b.group)?.name ?? ""}`);
-const INDEX = BREADS.map((b) => ({ bread: b, text: words(b) }));
 const FIRST = 4;
-
-function find(query: string) {
-  // "buns" should find "bun", and the other way around.
-  const terms = tidy(query).split(" ").filter(Boolean).map((t) => (t.length > 3 ? t.replace(/(es|s)$/, "") : t));
-  return INDEX.filter(({ text }) => terms.every((t) => text.includes(t))).map(({ bread }) => bread);
-}
 
 const DRAWN: Partial<Record<GroupId, { make: () => Picture; label: string }>> = {
   loaves: { make: twoLoaves, label: "Drawing of a wheat loaf and a white loaf, both sliced." },
   crumbs: { make: croutonsAndCrumbs, label: "Drawing of a pile of croutons beside a heap of bread crumbs." },
   buns: { make: mixedBuns, label: "Drawing of a King bun, a seeded bun and three hot dog buns." },
-  pies: { make: pie, label: "Drawing of a pumpkin pie with a crimped crust." },
 };
-const PHOTOS: Partial<Record<GroupId, { name: string; alt: string }>> = {
-  rolls: { name: "pan-de-sal", alt: "Pan de sal in its bag" },
-  flat: { name: "focaccia", alt: "A round focaccia in its bag" },
-  sweet: { name: "cinnamon", alt: "Iced cinnamon rolls on a baking tray" },
+const PHOTOS: Partial<Record<GroupId, { name: string; alt: string; bag?: boolean }>> = {
+  rolls: { name: "pan-de-sal-wide", alt: "Pan de sal in its bag", bag: true },
+  flat: { name: "focaccia", alt: "A round focaccia in its bag", bag: true },
+  sweet: { name: "cinnamon-wide", alt: "Iced cinnamon rolls on a baking tray" },
 };
 
 function GroupPicture({ id }: { id: GroupId }) {
   const drawn = DRAWN[id];
-  const picture = useMemo(() => drawn?.make(), [drawn]);
-  if (drawn && picture) return <Still className="ab-group-art" scene={picture.scene} camera={picture.camera} label={drawn.label} />;
+  if (drawn) return <Still className="ab-group-art" make={drawn.make} label={drawn.label} />;
   const photo = PHOTOS[id];
   if (!photo) return null;
   return (
-    <div className="ab-group-art" data-photo={id}>
-      <SitePhoto slug={site.slug} name={photo.name} alt={photo.alt} sizes="(max-width: 900px) 100vw, 30vw" />
-    </div>
+    <figure>
+      <div className="ab-group-art" data-photo={id}>
+        <SitePhoto slug={site.slug} name={photo.name} alt={photo.alt} sizes="(max-width: 900px) 100vw, 45vw" />
+      </div>
+      {photo.bag && <figcaption className="ab-photo-note">Bags may look different today.</figcaption>}
+    </figure>
   );
 }
 
@@ -60,11 +53,13 @@ function Rows({ items }: { items: Bread[] }) {
   );
 }
 
-function Group({ id, name, items, whole }: { id: GroupId; name: string; items: Bread[]; whole: boolean }) {
+function Group({ id, whole, also, children }: { id: GroupId; whole: boolean; also?: boolean; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const name = GROUPS.find((g) => g.id === id)!.name;
+  const items = BREADS.filter((b) => b.group === id);
   const more = !whole && !open && items.length > FIRST + 1;
   return (
-    <section className="ab-group" data-more={more || undefined} data-short={items.length < 5 || undefined} aria-labelledby={`group-${id}`}>
+    <section className={also ? "ab-group-also" : "ab-group"} data-more={more || undefined} aria-labelledby={`group-${id}`}>
       <div className="ab-group-head">
         <h2 id={`group-${id}`}>{name}</h2>
         <GroupPicture id={id} />
@@ -76,8 +71,39 @@ function Group({ id, name, items, whole }: { id: GroupId; name: string; items: B
             Show all {items.length} {name.toLowerCase()}
           </button>
         )}
+        {children}
       </div>
     </section>
+  );
+}
+
+/** The whole list. Long shelves stand alone, short ones share a row. */
+function Shelves() {
+  return (
+    <>
+      <div className="ab-wrap ab-row">
+        <Group id="loaves" whole={false} />
+      </div>
+      <div className="ab-ground">
+        <div className="ab-wrap ab-row">
+          <Group id="buns" whole={false} />
+        </div>
+      </div>
+      <div className="ab-wrap ab-row">
+        <Group id="rolls" whole={false} />
+      </div>
+      <div className="ab-ground">
+        <div className="ab-wrap ab-row ab-pair">
+          <Group id="crumbs" whole={false} />
+          <Group id="flat" whole={false} />
+        </div>
+      </div>
+      <div className="ab-wrap ab-row">
+        <Group id="sweet" whole={false}>
+          <Group id="pies" whole={false} also />
+        </Group>
+      </div>
+    </>
   );
 }
 
@@ -85,20 +111,30 @@ export function BreadPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id;
-  const chips = useRef<HTMLDivElement>(null);
 
+  const navigate = useNavigate();
+  // The box keeps its own words, because the page can lag a few letters behind fast typing. Once the
+  // page has caught up with the address (or Back or a link changed it), the box follows.
+  const [box, setBox] = useState({ words: query, address: query });
+  const settled = (new URLSearchParams(window.location.search).get("q") ?? "") === query;
+  if (settled && box.address !== query) setBox({ words: query, address: query });
+
+  // The first kind chosen, or the first letter typed, is one step on from this page. Trying others
+  // replaces it, so a single Back always undoes it.
+  const cameFrom = () => (window.history.state as { usr?: { narrowed?: "list" | "link" } } | null)?.usr?.narrowed;
   function set(next: { q?: string; show?: GroupId }) {
     const p = new URLSearchParams();
     if (next.q) p.set("q", next.q);
     if (next.show) p.set("show", next.show);
-    setParams(p, { replace: true, preventScrollReset: true });
+    if (p.toString() === window.location.search.slice(1)) return;
+    const from = cameFrom();
+    setParams(p, { replace: !!from, state: { narrowed: from ?? (query || show ? "link" : "list") }, preventScrollReset: true });
   }
-
-  useEffect(() => {
-    const row = chips.current;
-    const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (row && on) row.scrollTo({ left: on.offsetLeft - 20 });
-  }, [show]);
+  const type = (words: string) => {
+    setBox((b) => ({ ...b, words }));
+    set({ q: words });
+  };
+  const showAll = () => (cameFrom() === "list" && window.location.search ? navigate(-1) : set({}));
 
   const found = useMemo(() => (query.trim() ? find(query) : null), [query]);
 
@@ -108,16 +144,16 @@ export function BreadPage() {
         <h1>All {BREADS.length} breads, buns and pies</h1>
         <div className="ab-search" role="search">
           <label htmlFor="ab-q">Find a bread</label>
-          <input id="ab-q" type="search" value={query} placeholder="burger, 24 oz, pan de sal" autoComplete="off" onChange={(e) => set({ q: e.target.value })} />
-          {query && (
-            <button type="button" onClick={() => set({})}>
+          <input id="ab-q" type="search" value={box.words} placeholder="pan de sal, 24 oz" autoComplete="off" onChange={(e) => type(e.target.value)} />
+          {box.words && (
+            <button type="button" onClick={showAll}>
               Clear
             </button>
           )}
         </div>
       </div>
-      <div className="ab-chips" ref={chips} role="group" aria-label="Kinds of bread">
-        <button type="button" aria-pressed={!show && !query} onClick={() => set({})}>
+      <div className="ab-wrap ab-chips" role="group" aria-label="Kinds of bread">
+        <button type="button" aria-pressed={!show && !query} onClick={showAll}>
           All
         </button>
         {GROUPS.map((g) => (
@@ -127,12 +163,18 @@ export function BreadPage() {
         ))}
       </div>
 
-      <div className="ab-wrap ab-range-body">
-        <p className="ab-count" role="status">
-          {found ? (found.length ? `${found.length} ${found.length === 1 ? "bread matches" : "breads match"} “${query.trim()}”` : "") : ""}
-        </p>
-        {found ? (
-          found.length ? (
+      <p className="ab-wrap ab-count" role="status">
+        {found?.length ? `${found.length} ${found.length === 1 ? "bread matches" : "breads match"} “${query.trim()}”` : ""}
+      </p>
+      {!found && !show && <Shelves />}
+      {!found && show && (
+        <div className="ab-wrap ab-row">
+          <Group key={show} id={show} whole />
+        </div>
+      )}
+      {found && (
+        <div className="ab-wrap ab-row">
+          {found.length ? (
             <Rows items={found} />
           ) : (
             <div className="ab-none">
@@ -140,15 +182,13 @@ export function BreadPage() {
               <p>
                 Try a shorter word like “bun” or “wheat”, or call us and ask for it: <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
               </p>
-              <button type="button" className="ab-button" onClick={() => set({})}>
+              <button type="button" className="ab-button" onClick={showAll}>
                 Show every bread
               </button>
             </div>
-          )
-        ) : (
-          GROUPS.filter((g) => !show || g.id === show).map((g) => <Group key={g.id} id={g.id} name={g.name} items={BREADS.filter((b) => b.group === g.id)} whole={!!show} />)
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

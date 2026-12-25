@@ -1,4 +1,5 @@
-import type { Camera } from "./renderer";
+import type { LoafView } from "./loafScene";
+import { projector, type Camera, type Scene, type Vec3 } from "./renderer";
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const along = (values: number[], at: number) => {
@@ -33,4 +34,52 @@ export function loafCamera(at: number, centers: number[], aspect: number): Camer
     fov: 0.32,
     shift: set.shift,
   };
+}
+
+/** A line of text over the picture, in pixels from the picture's top left. */
+export interface Line {
+  right: number;
+  bottom: number;
+}
+
+/** The highest points of the bread, close enough together that nothing slips between them. */
+function* crown({ shades }: Scene): Generator<Vec3> {
+  for (const { center: [x, y, z], half: [a, b, c], lean = 0, round } of shades) {
+    if (round) {
+      const top = round === "heap" ? 0.62 : y + b;
+      yield [x, top, z];
+      continue;
+    }
+    const [cos, sin] = [Math.cos(lean), Math.sin(lean)];
+    const steps = Math.max(1, Math.ceil(a / 0.15));
+    for (let i = -steps; i <= steps; i++) {
+      const u = (i / steps) * a;
+      const [px, py] = [x + u * cos - b * sin, y + u * sin + b * cos];
+      yield [px, py, z - c];
+      yield [px, py, z + c];
+    }
+  }
+}
+
+const GAP = 10;
+
+/**
+ * The camera for the opening. Wherever bread would pass behind the words, the whole board drops
+ * just enough to stay below them, easing off to the sides so the drop is never sudden.
+ */
+export function stageCamera(at: number, view: LoafView, w: number, h: number, lines: Line[]): Camera {
+  const camera = loafCamera(at, view.centers, w / h);
+  if (!lines.length) return camera;
+  const { land } = projector(camera, w / h);
+  let drop = 0;
+  for (const point of crown(view.scene)) {
+    const p = land(point);
+    if (p.depth < 1) continue;
+    const [x, y] = [p.x * w, p.y * h];
+    for (const { right, bottom } of lines) {
+      const aside = Math.max(0, x - right - GAP) + Math.max(0, -x);
+      drop = Math.max(drop, bottom + GAP - aside * 1.15 - y);
+    }
+  }
+  return { ...camera, shift: [camera.shift[0], camera.shift[1] - (2 * drop) / h] };
 }

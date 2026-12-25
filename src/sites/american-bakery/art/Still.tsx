@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatBread } from "./FlatBread";
-import type { Camera, Scene } from "./renderer";
+import type { Picture } from "./groupScenes";
 import { printStill, surface } from "./shared";
 
-/** One drawn picture, made the first time it comes near the screen and again if its box changes. */
-export function Still({ scene, camera, label, className }: { scene: Scene; camera: (aspect: number) => Camera; label: string; className?: string }) {
+/** One drawn picture, set out and drawn the first time it comes near the screen, and again if its box changes. Keep `make` stable. */
+export function Still({ make, label, className }: { make: () => Picture; label: string; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [flat, setFlat] = useState<{ w: number; h: number } | null>(null);
 
@@ -14,6 +14,7 @@ export function Still({ scene, camera, label, className }: { scene: Scene; camer
     let near = false;
     let gone = false;
     let drawn = 0;
+    let picture: Picture | undefined;
     const draw = async () => {
       if (!near) return;
       await surface("still").ready;
@@ -21,7 +22,8 @@ export function Still({ scene, camera, label, className }: { scene: Scene; camer
       const r = el.getBoundingClientRect();
       if (r.width < 40 || r.height < 40 || drawn === r.width * 1e4 + r.height) return;
       drawn = r.width * 1e4 + r.height;
-      if (printStill(el, scene, camera(r.width / r.height))) el.dataset.ready = "";
+      picture ??= make();
+      if (printStill(el, picture.scene, picture.camera(r.width / r.height))) el.dataset.ready = "";
       else setFlat({ w: r.width, h: r.height });
     };
     const see = new IntersectionObserver(
@@ -41,12 +43,12 @@ export function Still({ scene, camera, label, className }: { scene: Scene; camer
       see.disconnect();
       watch.disconnect();
     };
-  }, [scene, camera]);
+  }, [make]);
 
-  const flatCamera = useMemo(() => (flat ? camera(flat.w / flat.h) : null), [flat, camera]);
+  const picture = useMemo(() => (flat ? make() : null), [flat, make]);
   return (
     <div className={`ab-still ${className ?? ""}`} role="img" aria-label={label}>
-      {flat && flatCamera ? <FlatBread scene={scene} camera={flatCamera} width={flat.w} height={flat.h} /> : <canvas ref={canvas} />}
+      {flat && picture ? <FlatBread scene={picture.scene} camera={picture.camera(flat.w / flat.h)} width={flat.w} height={flat.h} /> : <canvas ref={canvas} />}
     </div>
   );
 }

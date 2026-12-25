@@ -10,6 +10,7 @@ import { HomePage } from "./pages/Home";
 import { KitchensPage } from "./pages/Kitchens";
 import { MissingPage } from "./pages/Missing";
 import { StoresPage } from "./pages/Stores";
+import { Stripes } from "./Stripes";
 import site from "./site.json";
 import "./theme.css";
 
@@ -51,10 +52,14 @@ function Header() {
               {n.label}
             </NavLink>
           ))}
+          <a className="ab-nav-login" href={BUSINESS.login}>
+            Wholesale log in
+          </a>
           <a className="ab-nav-phone" href={BUSINESS.tel}>
             {BUSINESS.phone}
           </a>
         </nav>
+        {open && <div className="ab-scrim" onClick={() => setOpenAt(null)} />}
       </div>
     </header>
   );
@@ -62,7 +67,9 @@ function Header() {
 
 function Footer() {
   return (
-    <footer className="ab-footer">
+    <footer>
+      <Stripes />
+      <div className="ab-footer">
       <div className="ab-wrap ab-footer-grid">
         <div>
           <p className="ab-motto">“Our daily bread” since 1919.</p>
@@ -93,6 +100,7 @@ function Footer() {
       </div>
       <div className="ab-wrap ab-footer-base">
         <ShimizuCredit slug={site.slug} />
+      </div>
       </div>
     </footer>
   );

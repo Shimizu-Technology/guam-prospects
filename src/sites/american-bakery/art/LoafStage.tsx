@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { loafCamera } from "./camera";
+import { stageCamera, type Line } from "./camera";
 import { FlatBread } from "./FlatBread";
 import { loafScene } from "./loafScene";
 import { pixels, surface } from "./shared";
 
 const LAST = 4;
+
+/** Every line of the words over the picture, as it's actually set on this screen. */
+function linesOver(box: HTMLElement): Line[] {
+  const origin = box.getBoundingClientRect();
+  const range = document.createRange();
+  return [...(box.parentElement?.querySelectorAll("h1, p") ?? [])].flatMap((el) => {
+    range.selectNodeContents(el);
+    // Glyphs fill about the middle of their line box, so the last few pixels are only air.
+    return [...range.getClientRects()].map((r) => ({ right: r.right - origin.left, bottom: r.bottom - origin.top - (el.tagName === "H1" ? r.height * 0.12 : 0) }));
+  });
+}
 
 /**
  * The opening. `stop` is the cut the page is on; dragging the bread moves along the loaf and
@@ -15,7 +26,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
   const goal = useRef(stop);
   const wake = useRef<() => void>(() => undefined);
   const drag = useRef<{ x: number; at: number; id: number } | null>(null);
-  const [flat, setFlat] = useState<{ w: number; h: number } | null>(null);
+  const [flat, setFlat] = useState<{ w: number; h: number; lines: Line[] } | null>(null);
 
   useEffect(() => {
     if (!drag.current) goal.current = stop;
@@ -32,11 +43,12 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
     let last = 0;
     let started = false;
     let size = { w: 0, h: 0 };
+    let lines: Line[] = [];
 
     const paint = () => {
       const { canvas, renderer } = surface("stage");
       if (!renderer) {
-        setFlat({ w: size.w, h: size.h });
+        setFlat({ w: size.w, h: size.h, lines });
         return;
       }
       const { w, h } = pixels(size.w, size.h);
@@ -45,7 +57,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
         canvas.height = h;
       }
       const view = loafScene(at);
-      renderer.draw(view.scene, loafCamera(at, view.centers, size.w / size.h), w, h);
+      renderer.draw(view.scene, stageCamera(at, view, size.w, size.h, lines), w, h);
     };
     const tick = (now: number) => {
       const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
@@ -81,12 +93,17 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
       const r = box.getBoundingClientRect();
       if (r.width === size.w && r.height === size.h) return;
       size = { w: r.width, h: r.height };
+      lines = linesOver(box);
       if (started) paint();
     };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(box);
     const redraw = () => started && paint();
+    void document.fonts?.ready.then(() => {
+      lines = linesOver(box);
+      redraw();
+    });
     window.addEventListener("resize", redraw);
     // The words come first; the loaf follows as soon as they're on screen.
     const later = setTimeout(() => void begin(), 30);
@@ -129,7 +146,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
   const view = flat ? loafScene(stop) : null;
   return (
     <div ref={host} className="ab-stage" role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      {flat && view && <FlatBread scene={view.scene} camera={loafCamera(stop, view.centers, flat.w / flat.h)} width={flat.w} height={flat.h} />}
+      {flat && view && <FlatBread scene={view.scene} camera={stageCamera(stop, view, flat.w, flat.h, flat.lines)} width={flat.w} height={flat.h} />}
     </div>
   );
 }

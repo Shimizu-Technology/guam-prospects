@@ -1,12 +1,11 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router";
-import { SitePhoto } from "../../../kit/SitePhoto";
 import { LoafStage } from "../art/LoafStage";
 import { askAbout, useAsk } from "../ask";
 import { BunBoard } from "../BunBoard";
 import { bread, BUSINESS, CUTS } from "../data";
 import { Shelf } from "../Shelf";
-import site from "../site.json";
+import { Flag } from "../Stripes";
 
 function Opening() {
   const ask = useAsk();
@@ -26,7 +25,7 @@ function Opening() {
   return (
     <section className="ab-hero">
       <div className="ab-picture">
-        <LoafStage stop={stop} onStop={setStop} label={`Drawing of a long Pullman loaf on a wooden board: ${cut.art}.`} />
+        <LoafStage stop={stop} onStop={setStop} label={`Drawing of bread on a long wooden board: ${cut.art}.`} />
         <div className="ab-wrap ab-hero-words">
           <h1>
             One loaf,
@@ -34,7 +33,7 @@ function Opening() {
             every cut.
           </h1>
           <p>
-            Restaurants, hotels and stores can <Link to="/american-bakery/kitchens">buy our bread wholesale</Link>.
+            Guam restaurants, hotels and stores can <Link to="/american-bakery/kitchens">buy our bread wholesale</Link>.
           </p>
         </div>
       </div>
@@ -80,9 +79,7 @@ export function HomePage() {
       <Opening />
 
       <section className="ab-kitchens">
-        <div className="ab-plant">
-          <SitePhoto slug={site.slug} name="plant" mobileName="plant-m" alt="The American Bakery store and factory on Army Drive" />
-        </div>
+        <Flag edge="top" />
         <div className="ab-wrap ab-kitchens-grid">
           <h2>“We welcome wholesale orders for your stores or restaurants.”</h2>
           <div>
@@ -91,18 +88,20 @@ export function HomePage() {
               How to buy for a kitchen
             </Link>
             <p className="ab-login">
-              Already have an account? <a href={BUSINESS.login}>Log in to order</a>
+              Already a customer? <a href={BUSINESS.login}>Log in to your wholesale account</a>
             </p>
           </div>
         </div>
+        <Flag edge="bottom" />
       </section>
 
       <section className="ab-section ab-buns-section">
         <div className="ab-wrap ab-head">
           <h2>Buns for the grill</h2>
-          <p>
-            The hamburger and hot dog buns come in wheat too. <Link to="/american-bakery/bread?show=buns">See all ten buns</Link>
-          </p>
+          <div>
+            <p>The hamburger and hot dog buns come in wheat too.</p>
+            <Link to="/american-bakery/bread?show=buns">See all ten buns</Link>
+          </div>
         </div>
         <BunBoard />
       </section>
@@ -110,17 +109,17 @@ export function HomePage() {
       <section className="ab-section ab-shelf-section">
         <div className="ab-wrap ab-head">
           <h2>Rolls by the pack</h2>
-          <p>
-            Pan de sal for breakfast service, dinner rolls for the bread basket, something sweet for after. <Link to="/american-bakery/bread?show=rolls">See all ten rolls</Link>
-          </p>
+          <div>
+            <p>Pan de sal for breakfast service, dinner rolls for the bread basket.</p>
+            <Link to="/american-bakery/bread?show=rolls">See all ten rolls</Link>
+          </div>
         </div>
         <Shelf
           items={[
             { image: "pan-de-sal", bread: bread("Pan de Sal") },
             { image: "dinner-roll", bread: bread("Japanese Dinner Roll") },
-            { image: "cinnamon-pack", bread: bread("Cinnamon Rolls") },
             { image: "raisin-roll", bread: bread("Raisin Roll") },
-            { image: "spanish-roll", bread: bread("Spanish Roll") },
+            { image: "spanish-roll", bread: bread("Spanish Roll, 4-pack") },
           ]}
         />
       </section>

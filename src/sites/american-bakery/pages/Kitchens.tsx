@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { focacciaSheet } from "../art/groupScenes";
@@ -17,7 +16,6 @@ const TELL = [
 export function KitchensPage() {
   const ask = useAsk();
   const focaccia = bread("Focaccia");
-  const sheet = useMemo(focacciaSheet, []);
   return (
     <>
       <section className="ab-k-open">
@@ -35,8 +33,10 @@ export function KitchensPage() {
             </div>
           </div>
         </div>
-        <div className="ab-plant ab-plant-tall">
-          <SitePhoto slug={site.slug} name="plant" mobileName="plant-m" alt="The American Bakery store and factory on Army Drive" priority />
+        <div className="ab-wrap">
+          <div className="ab-plant">
+            <SitePhoto slug={site.slug} name="plant" mobileName="plant-m" alt="The American Bakery store and factory on Army Drive" sizes="(max-width: 1440px) 95vw, 1344px" priority />
+          </div>
         </div>
       </section>
 
@@ -55,7 +55,7 @@ export function KitchensPage() {
       </section>
 
       <section className="ab-section ab-sheet">
-        <Still className="ab-sheet-art" scene={sheet.scene} camera={sheet.camera} label="Drawing of a sheet of focaccia on a wooden board, one corner cut into squares." />
+        <Still className="ab-sheet-art" make={focacciaSheet} label="Drawing of a sheet of focaccia on a wooden board, one corner cut into squares." />
         <div className="ab-wrap ab-sheet-grid">
           <div>
             <h2>Focaccia by the sheet</h2>
@@ -74,7 +74,10 @@ export function KitchensPage() {
             <p>
               <a href={BUSINESS.login}>Log in to your wholesale account</a>
             </p>
-            <p>New accounts sign up on the same page. Have your company or store name, a contact name, phone, email and address ready.</p>
+            <p>New to us? Have your company or store name, a contact name, phone, email and address ready.</p>
+            <p>
+              <a href={BUSINESS.signup}>Sign up for an account</a>
+            </p>
           </div>
           <div>
             <h2>Local, with the seal</h2>

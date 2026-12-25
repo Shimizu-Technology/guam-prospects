@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { bunScene, type BunSpot } from "./art/bunScene";
 import type { Camera } from "./art/renderer";
 import { Still } from "./art/Still";
@@ -28,7 +28,7 @@ function spots(wide: boolean, aspect: number): BunSpot[] {
     ];
   }
   const w = span(8.4, aspect);
-  return KINDS.map((kind, i) => ({ kind, x: ((i + 0.5) / 4 - 0.5) * w - (kind === "hotdog" ? 0.05 : 0), z: 0, size: kind === "king" ? 1.28 : kind === "hotdog" ? 0.46 : 1 }));
+  return KINDS.map((kind, i) => ({ kind, x: ((i + 0.5) / 4 - 0.5) * w - (kind === "hotdog" ? 0.05 : 0), z: 0, size: kind === "king" ? 1.28 : kind === "hotdog" ? 0.46 * Math.min(1, aspect / 3.3) : 1 }));
 }
 
 /** Matches the picture heights in theme.css. */
@@ -45,14 +45,13 @@ export function BunBoard() {
     return () => window.removeEventListener("resize", fit);
   }, []);
   const rounded = Math.round(aspect * 20) / 20;
-  const scene = useMemo(() => bunScene(spots(wide, rounded)), [wide, rounded]);
+  const make = useCallback(() => ({ scene: bunScene(spots(wide, rounded)), camera: wide ? WIDE_CAMERA : TALL_CAMERA }), [wide, rounded]);
 
   return (
     <>
       <Still
         className="ab-buns-art"
-        scene={scene}
-        camera={wide ? WIDE_CAMERA : TALL_CAMERA}
+        make={make}
         label="Drawing of four buns on a wooden board: a plain hamburger bun, a seeded hamburger bun, a larger King bun and hot dog buns."
       />
       <ul className="ab-buns">

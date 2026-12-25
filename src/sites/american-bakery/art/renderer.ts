@@ -6,7 +6,7 @@ import { FRAG, KIND, VERT } from "./shaders";
  */
 export type Vec3 = [number, number, number];
 export type Quat = [number, number, number, number];
-export type MeshName = "slice" | "cube" | "grain" | "heap" | "board" | "ground" | "bun" | "longBun" | "seed" | "tile" | "pie";
+export type MeshName = "slice" | "heel" | "heelFar" | "cube" | "grain" | "grit" | "heap" | "board" | "ground" | "bun" | "longBun" | "seed" | "tile";
 
 export interface Piece {
   mesh: MeshName;
@@ -20,6 +20,8 @@ export interface Piece {
   toast?: number;
   /** 0 white flour to 1 wheat. */
   wheat?: number;
+  /** Croutons: which side kept its crust, 0 to 5, or none. */
+  crust?: number;
   /** Index of this piece's own shadow, which it ignores. */
   self?: number;
 }
@@ -28,12 +30,15 @@ export interface Shade {
   center: Vec3;
   half: Vec3;
   lean?: number;
-  round?: boolean;
+  /** A ball; "heap" is one that loose crumbs don't take shade from. */
+  round?: boolean | "heap";
 }
 
 export interface Scene {
   pieces: Piece[];
   shades: Shade[];
+  /** The loose crumbs of the heap: thousands of them, so they go to the graphics card once. */
+  grit?: Float32Array;
 }
 
 export interface Camera {
@@ -164,6 +169,54 @@ function boxMesh(kind: number, cells: number): MeshData {
   return b.done();
 }
 
+export const HEEL = { length: 0.2, round: 0.1, dome: 0.03 };
+
+/** The baked end of a loaf: crust turning over a soft edge onto a slightly domed face. */
+function heelMesh(dir: 1 | -1): MeshData {
+  const b = new Builder();
+  const prof = loafProfile();
+  const { length, round, dome } = HEEL;
+  const rows: number[][] = [prof.map((p) => b.vertex([0, p.y, p.z], [0, p.ny, p.nz], KIND.crust))];
+  for (let k = 0; k <= 9; k++) {
+    const a = ((k / 9) * Math.PI) / 2;
+    const inset = round * (1 - Math.cos(a));
+    const x = length - dome - round + round * Math.sin(a);
+    rows.push(prof.map((p) => b.vertex([dir * x, p.y - p.ny * inset, p.z - p.nz * inset], norm([dir * (Math.sin(a) + 0.02), p.ny * Math.cos(a), p.nz * Math.cos(a)]), KIND.crust)));
+  }
+  for (let k = 1; k <= 8; k++) {
+    const t = k / 8;
+    const x = length - dome + dome * (1 - (1 - t) * (1 - t));
+    rows.push(prof.map((p) => {
+      const [y, z] = [p.y - p.ny * round, p.z - p.nz * round];
+      return b.vertex([dir * x, y + (0.5 - y) * t, z * (1 - t)], norm([dir, (y - 0.5) * 0.12 * (1 - t), z * 0.12 * (1 - t)]), KIND.crust);
+    }));
+  }
+  for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < prof.length; i++) b.quad(rows[j]![i]!, rows[j + 1]![i]!, rows[j + 1]![(i + 1) % prof.length]!, rows[j]![(i + 1) % prof.length]!);
+  return b.done();
+}
+
+/** A torn-looking cube with soft edges. Each side carries its number, so one can keep its crust. */
+function croutonMesh(): MeshData {
+  const b = new Builder();
+  const r = 0.17;
+  const marks = [-0.5, -0.47, -0.42, -0.33, -0.15, 0.15, 0.33, 0.42, 0.47, 0.5];
+  for (let face = 0; face < 6; face++) {
+    const axis = face >> 1;
+    const sign = face % 2 ? -1 : 1;
+    const grid = marks.map((s) => marks.map((t) => {
+      const q: Vec3 = [0, 0, 0];
+      q[axis] = sign * 0.5;
+      q[(axis + 1) % 3] = s;
+      q[(axis + 2) % 3] = t;
+      const inner = q.map((v) => Math.max(r - 0.5, Math.min(0.5 - r, v))) as Vec3;
+      const n = norm(sub(q, inner));
+      return b.vertex([inner[0] + n[0] * r, inner[1] + n[1] * r, inner[2] + n[2] * r], n, KIND.cube + face);
+    }));
+    for (let i = 0; i < marks.length - 1; i++) for (let j = 0; j < marks.length - 1; j++) b.quad(grid[i]![j]!, grid[i + 1]![j]!, grid[i + 1]![j + 1]!, grid[i]![j + 1]!);
+  }
+  return b.done();
+}
+
 function smoothNormals(m: MeshData): MeshData {
   const { data, index } = m;
   const acc = new Float64Array((data.length / 7) * 3);
@@ -214,7 +267,7 @@ function bunMesh(long: number): MeshData {
       const a = (i / rings) * Math.PI * 2;
       const wob = 1 + 0.012 * Math.sin(a * 3 + 1.3) + 0.008 * Math.sin(a * 5 + y * 4);
       const x = Math.cos(a) * r * wob;
-      const stretch = long * Math.tanh(Math.cos(a) * 3.2) * Math.min(1, r / 0.2);
+      const stretch = long * Math.tanh(Math.cos(a) * 3.2) ;
       row.push(b.vertex([x + stretch, y + 0.006 * Math.sin(a * 2 + 2) * r, Math.sin(a) * r * wob], [0, 1, 0], KIND.bun));
     }
     return row;
@@ -223,6 +276,8 @@ function bunMesh(long: number): MeshData {
   const m = smoothNormals(b.done());
   // Close the shading seam where the ring meets itself.
   for (const row of grid) for (let k = 3; k < 6; k++) m.data[row[rings]! * 7 + k] = m.data[row[0]! * 7 + k]!;
+  // The top closes to a point, where the triangles have no direction of their own.
+  for (const v of grid[grid.length - 1]!) m.data.set([0, 1, 0], v * 7 + 3);
   return m;
 }
 
@@ -240,61 +295,62 @@ function pebbleMesh(kind: number, rough: number, cells: number): MeshData {
   return m;
 }
 
-/** A pie in outline: crimped rim, filling just below it. */
-function pieMesh(): MeshData {
-  const b = new Builder();
-  const outline: [number, number, number][] = [
-    [0, 0.128, KIND.filling], [0.2, 0.13, KIND.filling], [0.36, 0.128, KIND.filling], [0.425, 0.118, KIND.filling],
-    [0.425, 0.118, KIND.pastry], [0.44, 0.15, KIND.pastry], [0.462, 0.178, KIND.pastry], [0.485, 0.182, KIND.pastry], [0.508, 0.165, KIND.pastry], [0.512, 0.14, KIND.pastry], [0.49, 0.118, KIND.pastry], [0.44, 0.06, KIND.pastry], [0.39, 0, KIND.pastry],
-  ];
-  const spokes = 216;
-  const grid = outline.map(([r, y, kind], j) => {
-    const row: number[] = [];
-    for (let i = 0; i <= spokes; i++) {
-      const a = ((i % spokes) / spokes) * Math.PI * 2;
-      const crimp = j > 4 && j < 11 ? Math.sin(a * 27) : 0;
-      const d = r + 0.011 * crimp;
-      row.push(b.vertex([Math.cos(a) * d, y + 0.013 * crimp, Math.sin(a) * d], [0, 1, 0], kind));
-    }
-    return row;
-  });
-  for (let j = 0; j < grid.length - 1; j++) {
-    if (j === 3) continue;
-    for (let i = 0; i < spokes; i++) b.quad(grid[j]![i]!, grid[j]![i + 1]!, grid[j + 1]![i + 1]!, grid[j + 1]![i]!);
-  }
-  const m = smoothNormals(b.done());
-  for (const row of grid.slice(0, 4)) for (const v of row) m.data.set([0, 1, 0], v * 7 + 3);
-  return m;
-}
+/** Where the heap of crumbs runs out, a little different in every direction. */
+export const heapEdge = (a: number) => 1.2 * (1 + 0.08 * Math.sin(a * 2 + 0.6) + 0.06 * Math.sin(a * 3 + 2) + 0.035 * Math.sin(a * 7 + 1) + 0.022 * Math.sin(a * 13 + 4));
 
-/** Height of the crumb heap at a distance from its middle. */
-export const heapHeight = (d: number) => 0.74 * Math.pow(Math.max(0, 1 - d / 1.3), 1.3);
+/** Height of the crumb heap at `u` of the way from its middle to its edge. */
+export const heapHeight = (u: number) => 0.6 * Math.pow(Math.max(0, 1.09 - Math.sqrt(u * u + 0.02)), 1.12) - 0.05 * u;
 
+/** Crumb positions follow the heap; the solid part only fills in behind them, so it stays just under. */
 function heapMesh(): MeshData {
   const b = new Builder();
-  const [rings, spokes] = [26, 72];
+  const [rings, spokes] = [26, 96];
   const grid: number[][] = [];
   for (let j = 0; j <= rings; j++) {
     grid.push([]);
     for (let i = 0; i <= spokes; i++) {
       const a = ((i % spokes) / spokes) * Math.PI * 2;
-      const d = (j / rings) * 1.3 * (1 + 0.05 * Math.sin(a * 3 + 1) + 0.04 * Math.sin(a * 7));
-      const y = heapHeight((j / rings) * 1.3) + 0.012 * Math.sin(a * 5 + j) * (1 - j / rings);
-      grid[j]!.push(b.vertex([Math.cos(a) * d * 1.12, y - 0.004, Math.sin(a) * d * 0.92], [0, 1, 0], KIND.grain));
+      const u = j / rings;
+      const d = u * heapEdge(a);
+      grid[j]!.push(b.vertex([Math.cos(a) * d * 1.12, heapHeight(u) - 0.012 - 0.03 * u ** 6, Math.sin(a) * d * 0.92], [0, 1, 0], KIND.grain));
     }
   }
   for (let j = 0; j < rings; j++) for (let i = 0; i < spokes; i++) b.quad(grid[j]![i]!, grid[j]![i + 1]!, grid[j + 1]![i + 1]!, grid[j + 1]![i]!);
   return smoothNormals(b.done());
 }
 
+/** Every loose crumb of the heap, packed the way the graphics card wants them. */
+export function heapGrit(x: number, count: number): Float32Array {
+  const r = seeded(4242);
+  const out = new Float32Array(count * FLOATS);
+  for (let i = 0; i < count; i++) {
+    const a = r() * Math.PI * 2;
+    const edge = heapEdge(a);
+    const stray = i % 11 === 0;
+    // Even over the heap, thinning out in tongues past the edge.
+    const u = stray ? 0.94 + 0.5 * Math.pow(r(), 2.2) : Math.sqrt(r()) * (0.97 + 0.12 * r() * r());
+    const size = (stray ? 0.013 : 0.015) + 0.019 * Math.pow(r(), 4) + (i % 61 === 0 ? 0.016 : 0);
+    const [px, pz] = [Math.cos(a) * u * edge * 1.12, Math.sin(a) * u * edge * 0.92];
+    const y = Math.max(size * 0.3, heapHeight(u) + (r() - 0.45) * 0.012);
+    const slope = u < 1 ? (heapHeight(u - 0.03) - heapHeight(u + 0.03)) / 0.06 / edge : 0;
+    const n = norm([Math.cos(a) * slope, 1, Math.sin(a) * slope]);
+    const q = [r() - 0.5, r() - 0.5, r() - 0.5, r() - 0.5];
+    const l = Math.hypot(...q) || 1;
+    out.set([x + px, y, pz, q[0]! / l, q[1]! / l, q[2]! / l, q[3]! / l, size * (0.8 + r() * 0.8), size * (0.6 + r() * 0.5), size * (0.8 + r() * 0.5), 0, 0, 0, r(), Math.max(0, dot(n, LIGHT)), -1, 0, 2], i * FLOATS);
+  }
+  return out;
+}
+
 const MESHES: Record<MeshName, () => MeshData> = {
   slice: sliceMesh,
-  cube: () => boxMesh(KIND.crumb, 5),
+  heel: () => heelMesh(-1),
+  heelFar: () => heelMesh(1),
+  cube: croutonMesh,
   grain: () => pebbleMesh(KIND.grain, 0.28, 2),
+  grit: () => pebbleMesh(KIND.grain, 0.2, 1),
   heap: heapMesh,
   seed: () => pebbleMesh(KIND.seed, 0, 4),
   tile: () => boxMesh(KIND.focaccia, 8),
-  pie: pieMesh,
   board: () => boxMesh(KIND.wood, 1),
   ground: () => boxMesh(KIND.ground, 1),
   bun: () => bunMesh(0),
@@ -331,18 +387,22 @@ function viewProjection(cam: Camera, aspect: number): { matrix: Float32Array; ey
   return { matrix: m, eye };
 }
 
-/** Where a point in the scene lands on the canvas, 0 to 1 from the top left. */
-export function project(cam: Camera, aspect: number, p: Vec3): { x: number; y: number; depth: number } {
-  const { matrix: m } = viewProjection(cam, aspect);
-  const clip = (i: number) => m[i]! * p[0] + m[4 + i]! * p[1] + m[8 + i]! * p[2] + m[12 + i]!;
-  const depth = clip(3);
-  return { x: 0.5 + clip(0) / depth / 2, y: 0.5 - clip(1) / depth / 2, depth };
+/** Finds where points in the scene land on the canvas, 0 to 1 from the top left. */
+export function projector(cam: Camera, aspect: number) {
+  const { matrix: m, eye } = viewProjection(cam, aspect);
+  const land = (p: Vec3) => {
+    const clip = (i: number) => m[i]! * p[0] + m[4 + i]! * p[1] + m[8 + i]! * p[2] + m[12 + i]!;
+    const depth = clip(3);
+    return { x: 0.5 + clip(0) / depth / 2, y: 0.5 - clip(1) / depth / 2, depth };
+  };
+  return { land, eye };
 }
 
 export const LIGHT = norm([-0.62, 0.86, 0.36]);
 
 export class BreadRenderer {
   private gl: WebGL2RenderingContext;
+  private grit: Float32Array | null = null;
   private program: WebGLProgram;
   private loc: Record<string, WebGLUniformLocation | null> = {};
   private meshes = new Map<MeshName, { vao: WebGLVertexArrayObject; count: number; instances: WebGLBuffer }>();
@@ -440,7 +500,7 @@ export class BreadRenderer {
     gl.uniform3fv(loc.uLight!, LIGHT);
     const { shades } = scene;
     const rows = new Float32Array(Math.max(1, shades.length) * 12);
-    shades.forEach(({ center, half, lean = 0, round }, i) => rows.set([...center, Math.cos(lean), ...half, Math.sin(lean), round ? 1 : 0], i * 12));
+    shades.forEach(({ center, half, lean = 0, round }, i) => rows.set([...center, Math.cos(lean), ...half, Math.sin(lean), round === "heap" ? 2 : round ? 1 : 0], i * 12));
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.shadeTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 3, Math.max(1, shades.length), 0, gl.RGBA, gl.FLOAT, rows);
@@ -453,11 +513,21 @@ export class BreadRenderer {
       if (g) g.push(p);
       else groups.set(p.mesh, [p]);
     }
+    if (scene.grit) {
+      const { vao, count, instances } = this.mesh("grit");
+      gl.bindVertexArray(vao);
+      if (this.grit !== scene.grit) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, instances);
+        gl.bufferData(gl.ARRAY_BUFFER, scene.grit, gl.STATIC_DRAW);
+        this.grit = scene.grit;
+      }
+      gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0, scene.grit.length / FLOATS);
+    }
     for (const [name, pieces] of groups) {
       const { vao, count, instances } = this.mesh(name);
       const buf = new Float32Array(pieces.length * FLOATS);
       pieces.forEach((p, i) => {
-        buf.set([...p.pos, ...(p.quat ?? [0, 0, 0, 1]), ...p.scale, ...(p.home ?? [0, 0, 0]), p.seed ?? 0, p.toast ?? 0, p.self ?? -1, name === "cube" ? 1 : 0, name === "heap" ? 1 : (p.wheat ?? 0)], i * FLOATS);
+        buf.set([...p.pos, ...(p.quat ?? [0, 0, 0, 1]), ...p.scale, ...(p.home ?? [0, 0, 0]), p.seed ?? 0, p.toast ?? 0, p.self ?? -1, name === "cube" ? 1 + (p.crust ?? -1) + 1 : 0, name === "heap" ? 1 : (p.wheat ?? 0)], i * FLOATS);
       });
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, instances);
