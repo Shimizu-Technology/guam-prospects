@@ -163,12 +163,13 @@
   background: transparent;
   color: var(--k-ink);
 }
-.kit-demo {
+/* Two classes: a site's own paragraph reset must not strip these. */
+.kit-panel .kit-demo {
   margin: 12px 0 0;
   color: var(--k-muted);
   font-size: 0.875rem;
 }
-.kit-message {
+.kit-panel .kit-message {
   margin: 12px 0 16px;
   padding: 14px;
   border: 1px solid var(--k-line);
