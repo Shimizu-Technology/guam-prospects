@@ -1,43 +1,100 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useModalFocus } from "../templates/distributor/useModalFocus";
 import "./kit.css";
 
-/** While a sheet is open, the browser's Back button closes the sheet and leaves the page where it was. */
-function useBackCloses(onClose: () => void) {
+/**
+ * Back closes the sheet. While it is open it owns the newest history entry, and every way out
+ * leaves through that entry before `onClose` runs. So a site whose `onClose` steps back through
+ * an entry of its own (?ask=...) works too.
+ *
+ * A second step inside the sheet (the message preview) gets one more entry, so Back returns to
+ * the first step before it closes the sheet.
+ */
+function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => void): () => void {
   const close = useRef(onClose);
+  const stepBack = useRef(onStepBack);
   useEffect(() => {
     close.current = onClose;
+    stepBack.current = onStepBack;
   });
   const id = useId();
+  const leave = useRef(onClose);
+  useEffect(() => {
+    const state = window.history.state;
+    if (step && state?.kitSheet === id && !state.kitStep) window.history.pushState({ ...state, kitStep: true }, "");
+  }, [id, step]);
   useEffect(() => {
     let pushed = false;
+    let leaving = false;
+    const entries = () => (window.history.state?.kitStep ? -2 : -1);
     // Deferred so a mount that is undone at once (StrictMode) never touches history.
     const timer = window.setTimeout(() => {
       window.history.pushState({ ...window.history.state, kitSheet: id }, "");
       pushed = true;
     });
     const onPop = () => {
-      if (!pushed || window.history.state?.kitSheet === id) return;
+      if (!pushed) return;
+      if (window.history.state?.kitSheet === id) {
+        if (!window.history.state.kitStep) stepBack.current?.();
+        return;
+      }
       pushed = false;
       close.current();
+    };
+    leave.current = () => {
+      if (leaving) return;
+      if (!pushed || window.history.state?.kitSheet !== id) {
+        close.current();
+        return;
+      }
+      leaving = true;
+      window.history.go(entries());
     };
     window.addEventListener("popstate", onPop);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("popstate", onPop);
       // Closed some other way: drop our entry, unless a link has already moved on.
-      if (pushed && window.history.state?.kitSheet === id) window.history.back();
+      if (pushed && !leaving && window.history.state?.kitSheet === id) window.history.go(entries());
     };
   }, [id]);
+  return useCallback(() => leave.current(), []);
 }
 
-/** An accessible modal: a bottom sheet on phones, a centered panel from 640px. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+const LeaveSheet = createContext<() => void>(() => {});
+
+function DoneButton() {
+  return (
+    <button type="button" className="kit-button" data-quiet="" onClick={useContext(LeaveSheet)}>
+      Done
+    </button>
+  );
+}
+
+/**
+ * An accessible modal: a bottom sheet on phones, a centered panel from 640px.
+ * With a second step, set `step` while it shows and go back to the first in `onStepBack`.
+ */
+export function Sheet({
+  title,
+  onClose,
+  step = false,
+  onStepBack,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  step?: boolean;
+  onStepBack?: () => void;
+  children: ReactNode;
+}) {
   const headingId = useId();
   const panel = useRef<HTMLDivElement>(null);
-  useModalFocus(true, panel, onClose);
-  useBackCloses(onClose);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const leave = useBackCloses(onClose, step, onStepBack);
+  useModalFocus(true, panel, leave);
+  useEffect(() => heading.current?.focus(), []);
   useEffect(() => {
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
@@ -49,20 +106,30 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     <div
       className="kit-backdrop"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) leave();
       }}
     >
       <div ref={panel} className="kit-panel" role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1}>
         <div className="kit-panel-head">
-          <h2 id={headingId}>{title}</h2>
-          <button type="button" className="kit-close" onClick={onClose} aria-label="Close">
+          <h2 id={headingId} ref={heading} tabIndex={-1}>
+            {title}
+          </h2>
+          <button type="button" className="kit-close" onClick={leave} aria-label="Close">
             <X size={22} aria-hidden="true" />
           </button>
         </div>
-        <div className="kit-panel-body">{children}</div>
+        <div className="kit-panel-body">
+          <LeaveSheet value={leave}>{children}</LeaveSheet>
+        </div>
       </div>
     </div>
   );
+}
+
+/** A Guam or Saipan number dials from anywhere with its country code. */
+function telHref(phone: string): string {
+  const digits = phone.replace(/[^+\d]/g, "");
+  return `tel:${digits.length === 10 ? "+1" : ""}${digits}`;
 }
 
 export interface AskContact {
@@ -82,6 +149,7 @@ export function AskSheet({
   contact,
   question = "",
   questionLabel = "Your question",
+  nameLabel = "Your business",
   onClose,
 }: {
   title: string;
@@ -90,6 +158,8 @@ export function AskSheet({
   contact: AskContact;
   question?: string;
   questionLabel?: string;
+  /** Use "Name or business" where shoppers ask too. */
+  nameLabel?: string;
   onClose: () => void;
 }) {
   const [text, setText] = useState(question);
@@ -110,7 +180,7 @@ export function AskSheet({
   }
 
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
       {preview ? (
         <div ref={previewRef} tabIndex={-1} style={{ outline: "none" }}>
           <p>
@@ -119,16 +189,14 @@ export function AskSheet({
           <p className="kit-message">{message}</p>
           <div className="kit-actions">
             {contact.phone && (
-              <a className="kit-button" href={`tel:${contact.phone.replace(/[^+\d]/g, "")}`}>
+              <a className="kit-button" href={telHref(contact.phone)}>
                 Call {contact.phone}
               </a>
             )}
-            <button type="button" className="kit-button" data-quiet="" onClick={() => setPreview(false)}>
+            <button type="button" className="kit-button" data-quiet="" onClick={() => window.history.back()}>
               Edit
             </button>
-            <button type="button" className="kit-button" data-quiet="" onClick={onClose}>
-              Done
-            </button>
+            <DoneButton />
           </div>
         </div>
       ) : (
@@ -150,7 +218,7 @@ export function AskSheet({
             <textarea rows={3} required value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <label className="kit-field">
-            <span>Your business</span>
+            <span>{nameLabel}</span>
             <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
           </label>
           <label className="kit-field">
