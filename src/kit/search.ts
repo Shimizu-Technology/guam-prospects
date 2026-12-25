@@ -1,3 +1,20 @@
+/** Whole words a kitchen types on purpose. They're never treated as a misspelling of something else ("pork" isn't "pockets"). */
+const REAL_WORDS = new Set(
+  ("bacon bag bake banana bar bean beef beer bleach board bowl box bread broom broth bucket bun butter cake can candy cheese chicken chili chip clam " +
+    "cocoa coffee coke cola cone cookie corn crab cream cup curry dairy dish dough duck egg fish flour foam foil fork fries fruit fry garlic glove gravy " +
+    "ham herb honey ice jam jelly juice ketchup knife lamb lard lemon lettuce lid lime liver mahi mango mask mayo meat milk mint mop mustard napkin " +
+    "noodle nut oat oil olive onion orange pan paper pasta pea peach pear pepper pie pita pizza plate plum pork pot potato poultry ramen rice roll rum rye " +
+    "salad salmon salsa salt sauce seafood shrimp soap soda soup soy spam spice spoon squid steak straw sugar syrup taco tape tea tide tofu tomato tongs " +
+    "towel tray trash tuna turkey vinegar wafer water wine wing wipe wrap yeast yogurt").split(" "),
+);
+
+/** Words that start like another food but aren't it. Typing one more letter ("waterm") still finds the longer word. */
+const FALSE_STARTS: Record<string, RegExp> = {
+  butter: /^butter(?:nut|scotch|milk)/, can: /^can(?!s$|ned$|ner)/, corn: /^corned/, cup: /^cupcake/, egg: /^eggplant/, ham: /^hamburger/, ice: /^iceberg/,
+  milk: /^milkfish/, nut: /^nut(?:meg|ella|rition)/, pan: /^pan(?:cake|try|ko|cetta)/, pea: /^pea(?:r|ch|nut)/, pepper: /^pepper(?:oni|mint)/, pine: /^pineapple/,
+  rum: /^rump/, salt: /^saltine/, straw: /^strawberr/, tea: /^teaspoon/, water: /^watermelon/,
+};
+
 /** Lowercase, no accents, and every hyphen, slash, apostrophe or dot treated as a buyer would type it. */
 export function fold(text: string): string {
   return text
@@ -76,20 +93,22 @@ function closeness({ tokens, singles, joined }: Entry, word: string, finished = 
   if (singles.has(single(word))) return 3;
   // The T in "T-bone" is not the start of "Tyson".
   if (finished && /^\p{L}$/u.test(word)) return 0;
-  if (tokens.some((t) => t.startsWith(word))) return 2;
+  const notThis = FALSE_STARTS[single(word)];
+  if (tokens.some((t) => t.startsWith(word) && !notThis?.test(t))) return 2;
   const unit = UNITS[word];
   if (unit && tokens.some((t) => /^\d/.test(t) && t.endsWith(unit))) return 2;
-  return word.length >= 3 && joined.some((run) => run.startsWith(word)) ? 1 : 0;
+  return word.length >= 3 && joined.some((run) => run.startsWith(word) && !notThis?.test(run)) ? 1 : 0;
 }
 
 /** Spelling slips needed to reach a word in this entry, or null. Numbers and sizes never bend. */
 function slipsTo({ tokens, joined }: Entry, word: string): number | null {
-  if (word.length < 4 || /\d/.test(word)) return null;
+  if (word.length < 4 || /\d/.test(word) || REAL_WORDS.has(word) || REAL_WORDS.has(single(word))) return null;
   const allowed = word.length >= 7 ? 2 : 1;
   let best = allowed + 1;
   for (const target of [...tokens, ...joined]) {
     if (target[0] !== word[0] || target.length < word.length - allowed) continue;
-    best = Math.min(best, slips(word, target.slice(0, word.length + 1)), slips(word, target.slice(0, word.length)));
+    // Four letters are too few to guess at the start of a longer word.
+    if (word.length > 4) best = Math.min(best, slips(word, target.slice(0, word.length + 1)), slips(word, target.slice(0, word.length)));
     if (target.length <= word.length + allowed) best = Math.min(best, slips(word, target));
   }
   return best <= allowed ? best : null;
