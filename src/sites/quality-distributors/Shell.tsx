@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
@@ -43,6 +43,10 @@ export function Shell({ children }: { children: ReactNode }) {
   const page = useLocation().pathname.replace(/\/$/, "").slice(BASE.length + 1);
   const [ask, setAsk] = useState<Ask | null>(null);
   const close = useCallback(() => setAsk(null), []);
+  // On a slow line theme.css holds the headline on screen until the page is here to take over.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.qd = "";
+  }, []);
   return (
     <AskContext value={setAsk}>
       <ConceptShell

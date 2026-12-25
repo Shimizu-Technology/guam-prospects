@@ -9,10 +9,6 @@
     "contact"
   ],
   "structure": "full-bleed-cutaway-hull",
-  "preloadFonts": [
-    "roboto-serif-condensed-black",
-    "instrument-sans-latin-wght-normal"
-  ],
   "theme": {
     "white": "#FFFFFF",
     "ice": "#D7E8F4",

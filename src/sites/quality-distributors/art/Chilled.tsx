@@ -1,5 +1,5 @@
-import { BLUE, BLUSH, DEEP, ICE, INK, MID, RED, WHITE, flecks, many, swell, turn } from "./ink";
-import { At, BLUES, DEEPS, FINE, Fill, HALF, HEAVY, Line, PALE, Shape } from "./Marks";
+import { BLUE, BLUSH, DEEP, ICE, INK, MID, RED, WHITE, many, swell, turn } from "./ink";
+import { At, BLUES, DEEPS, FINE, Fill, HALF, Line, PALE, Shape } from "./Marks";
 
 /** A churn, a gallon jug and two bottles. 260 x 280. */
 export function Milk() {
@@ -156,38 +156,28 @@ export function Produce() {
   );
 }
 
-/** Two whole melons and a half, cut side out. 290 x 200. */
-export function Watermelons() {
-  const whole = "M-78 0C-78 -40 -44 -62 0 -62C44 -62 78 -40 78 0C78 40 44 62 0 62C-44 62 -78 40 -78 0Z";
-  const stripes = [-0.98, -0.6, -0.18, 0.24, 0.64, 0.98].map((k) => {
-    const c = k * 78;
-    return `M${k * 12} -60C${c * 0.9 - 9} -44 ${c - 12} -26 ${c - 6} -10C${c - 14} 6 ${c - 4} 18 ${c * 0.94 - 6} 30C${c * 0.7 - 2} 46 ${k * 26} 56 ${k * 12} 60C${c * 0.8 + 6} 48 ${c + 5} 32 ${c + 4} 16C${c + 12} 0 ${c + 2} -14 ${c + 5} -28C${c * 0.9 + 4} -46 ${k * 30} -56 ${k * 12} -60Z`;
-  });
-  const melon = (x: number, y: number, r: number, s: number) => (
-    <At key={x} x={x} y={y} r={r} s={s}>
-      <Shape d={whole} f={ICE} w={3} />
-      <g clipPath="url(#qd-clip-melon)">
-        <Fill d={stripes.join("")} f={BLUE} />
-      </g>
-      <Fill d="M30 -57C60 -46 78 -26 78 0C78 40 44 62 0 62C-20 62 -36 58 -50 50C10 52 48 10 30 -57Z" f={HALF} o={0.75} />
-      <Line d="M-54 -26C-46 -40 -32 -48 -16 -51" s={WHITE} w={6} />
-      <Shape d={whole} f="none" w={3} />
-      <Line d="M0 -62C-2 -70 4 -74 10 -76" w={4} />
-    </At>
-  );
-  const seed = (x: number, y: number, r: number) => <path key={`${x}${y}`} d="M0 -6C4 -2 4 5 0 6C-4 5 -4 -2 0 -6Z" fill={INK} transform={`translate(${x} ${y}) rotate(${r})`} />;
+const EGG = "M-17 6C-17 -8 -9 -24 0 -24C9 -24 17 -8 17 6C17 18 9 24 0 24C-9 24 -17 18 -17 6Z";
+
+/** An open flat of eggs, three rows deep, and one that rolled out. 260 x 150. */
+export function Eggs() {
+  const row = (y: number, x0: number, step: number, s: number, tint: string) =>
+    Array.from({ length: 6 }, (_, i) => (
+      <At key={`${y}-${i}`} x={x0 + i * step} y={y} s={s}>
+        <Shape d={EGG} f={(i + y) % 5 === 0 ? BLUSH : tint} w={2.4} />
+        <Fill d="M8 -18C14 -10 17 0 17 6C17 18 9 24 0 24C-3 24 -6 23 -8 22C8 18 13 2 8 -18Z" f={HALF} o={0.6} />
+        <Line d="M-9 4C-9 -5 -6 -12 -2 -16" s={WHITE} w={3} />
+      </At>
+    ));
   return (
     <>
-      {melon(88, 72, -8, 0.98)}
-      {melon(214, 78, 10, 0.86)}
-      <Shape d="M64 116C64 88 104 70 156 74C206 78 240 100 236 130C232 170 196 198 148 196C98 194 64 164 64 116Z" f={BLUE} w={3.2} />
-      <Fill d="M236 130C232 170 196 198 148 196C120 195 98 184 84 168C140 190 204 180 236 130Z" f={HEAVY} />
-      <Shape d="M64 116C64 88 104 70 156 74C206 78 240 100 236 130C232 158 194 174 146 170C98 166 64 144 64 116Z" f={ICE} w={2.6} />
-      <Shape d="M76 116C78 94 112 80 156 84C198 88 226 106 224 128C220 150 188 162 146 158C104 154 76 138 76 116Z" f={RED} w={1.6} />
-      <Fill d="M224 128C220 150 188 162 146 158C132 157 120 154 110 150C160 152 204 138 210 104C220 110 224 118 224 128Z" f={DEEPS} />
-      <Fill d={flecks(18, 18, 148, 120, 50, 24, 9, 1.2, 0.2)} f={BLUSH} />
-      {[seed(104, 108, 40), seed(122, 130, 20), seed(138, 104, -10), seed(154, 138, 0), seed(168, 112, -20), seed(186, 134, -30), seed(198, 116, -50), seed(110, 126, 50), seed(150, 118, 10), seed(176, 98, -30), seed(126, 96, 20)]}
-      <Line d="M88 112C92 102 104 95 120 92" s={WHITE} w={3} />
+      <Shape d="M34 40H218L236 92H14Z" f={MID} w={2.6} />
+      {row(42, 46, 31, 0.86, WHITE)}
+      {row(62, 38, 34.5, 0.94, ICE)}
+      {row(86, 30, 38, 1.04, WHITE)}
+      <Shape d="M6 98C12 88 22 88 30 98C38 88 60 88 68 98C76 88 98 88 106 98C114 88 136 88 144 98C152 88 174 88 182 98C190 88 212 88 220 98C228 88 238 88 244 98L232 146H18Z" f={BLUE} w={3} />
+      <Fill d="M182 98C190 88 212 88 220 98C228 88 238 88 244 98L232 146H164Z" f={HALF} />
+      <Line d="M34 104L40 142M70 104L74 142M106 104L108 142M144 104L142 142M182 104L176 142M218 104L210 142" s={MID} w={1.6} />
+      <Line d="M16 108L24 140" s={WHITE} w={3} />
     </>
   );
 }

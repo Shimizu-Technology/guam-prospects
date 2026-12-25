@@ -1,6 +1,7 @@
 import { Chart } from "../art/Chart";
 import { Pitch, Shirt } from "../art/Club";
-import { Tin } from "../art/Dry";
+import { MeatTin, RiceSack, Tin } from "../art/Dry";
+import { RED } from "../art/ink";
 import { Cutaway } from "../Cutaway";
 
 const TEAMS = [
@@ -9,6 +10,9 @@ const TEAMS = [
   ["Masters", "navy"],
   ["Youth", "white"],
 ] as const;
+
+/** One for each season: luncheon meat, rice, and a plain tin or two between. */
+const GIVEN = ["meat", "sack", "tin", "red", "meat", "tin", "sack"] as const;
 
 export function HomePage() {
   return (
@@ -22,9 +26,12 @@ export function HomePage() {
         <div className="qd-wrap">
           <div>
             <h2 id="qd-isles" className="qd-h2">
-              Kitchens and shops on Guam and Saipan buy from us.
+              Guam’s restaurants, hotels and shops buy from us.
             </h2>
-            <p>Restaurants, hotels, supermarkets, retailers and other wholesalers.</p>
+            <p>
+              So do supermarkets and other wholesalers. By 2011, our 23rd year on Guam, we were one of the largest food wholesalers on Guam and
+              Saipan.
+            </p>
           </div>
           <Chart />
           <div>
@@ -42,12 +49,9 @@ export function HomePage() {
         <div className="qd-marks-dry">
           <div className="qd-wrap">
             <h2 id="qd-marks" className="qd-h2">
-              Until 2016, we stocked the Navy’s ships here.
+              We stocked the Navy’s ships here.
             </h2>
-            <p>
-              We were the U.S. military’s prime vendor for food on Guam, for Navy and Air Force bases and for the ships and submarines homeported
-              here. We haven’t held that contract since 2016.
-            </p>
+            <p>We were the military’s prime vendor for food on Guam until early 2014.</p>
           </div>
           <svg className="qd-stem" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <path d="M400 0H300C288 30 270 66 250 100H400Z" />
@@ -60,21 +64,14 @@ export function HomePage() {
               <b>2003</b>
               <div>
                 <h3 className="qd-h3">Prime Vendor of the Year, Pacific Region</h3>
-                <p>From the Defense Supply Center Philadelphia, ahead of vendors from Hawaii, Alaska, Singapore, Japan and Korea.</p>
+                <p>For our military food service, ahead of vendors from Hawaii, Alaska, Singapore, Japan and Korea.</p>
               </div>
             </li>
             <li>
               <b>2002</b>
               <div>
                 <h3 className="qd-h3">New Contractor of the Year</h3>
-                <p>From the same supply center, a year earlier.</p>
-              </div>
-            </li>
-            <li>
-              <b>1988</b>
-              <div>
-                <h3 className="qd-h3">We started out, in 1988 or 1989</h3>
-                <p>By 2011 we were one of the largest food wholesalers on Guam and Saipan.</p>
+                <p>For our military food service, a year earlier.</p>
               </div>
             </li>
           </ol>
@@ -89,22 +86,31 @@ export function HomePage() {
       <section className="qd-tins" aria-labelledby="qd-tins">
         <div className="qd-wrap">
           <h2 id="qd-tins" className="qd-h2">
-            Twenty-one holiday seasons, one tin for each.
+            Twenty-one holiday seasons in a row.
           </h2>
           <p>
-            Through November 2022 we’d given food to the Salvation Army’s Guam pantry 21 holiday seasons in a row. We’ve also supported{" "}
-            <span className="qd-nowrap">Make-A-Wish</span> and the American Red Cross.
+            Every holiday season through November 2022, we gave food to the Salvation Army’s Guam pantry, including luncheon meat and rice.
+            We’ve also supported <span className="qd-nowrap">Make-A-Wish</span> and the American Red Cross.
           </p>
         </div>
         <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
-          <symbol id="qd-tin" viewBox="-50 -72 100 136">
-            <Tin x={0} y={0} />
+          <symbol id="qd-meat" viewBox="-50 -128 100 132">
+            <MeatTin />
+          </symbol>
+          <symbol id="qd-red" viewBox="-50 -128 100 132">
+            <MeatTin c={RED} />
+          </symbol>
+          <symbol id="qd-tin" viewBox="-50 -128 100 132">
+            <Tin x={0} y={-59} label="plain" />
+          </symbol>
+          <symbol id="qd-sack" viewBox="-54 -128 108 132">
+            <RiceSack />
           </symbol>
         </svg>
         <div className="qd-tin-row" aria-hidden="true">
           {Array.from({ length: 21 }, (_, i) => (
-            <svg key={i} viewBox="0 0 100 136">
-              <use href="#qd-tin" />
+            <svg key={i} viewBox="0 0 100 132">
+              <use href={`#qd-${GIVEN[(i + Math.floor(i / 7) * 3) % GIVEN.length]}`} />
             </svg>
           ))}
         </div>
@@ -117,7 +123,7 @@ export function HomePage() {
             <h2 id="qd-club" className="qd-h2">
               We sponsor a football club, too.
             </h2>
-            <p>Quality Distributors FC joined the Guam Football Association in 1986. Its colors are white, red and navy blue.</p>
+            <p>Quality Distributors FC plays in the Guam Football Association, in white, red and navy blue.</p>
           </div>
           <ul>
             {TEAMS.map(([team, color]) => (

@@ -60,9 +60,6 @@ export function HatchDefs() {
       <clipPath id="qd-clip-waffle">
         <path d="M74 78C74 48 92 27 116 27C142 27 160 49 160 78C160 106 142 127 116 127C92 127 74 106 74 78Z" />
       </clipPath>
-      <clipPath id="qd-clip-melon">
-        <path d="M-78 0C-78 -40 -44 -62 0 -62C44 -62 78 -40 78 0C78 40 44 62 0 62C-44 62 -78 40 -78 0Z" />
-      </clipPath>
       <Hatch id="qd-h-flat" gap={5} w={1.2} color={INK} turn={0} />
     </>
   );

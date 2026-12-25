@@ -1,22 +1,63 @@
 import type { CSSProperties } from "react";
 import { useSearchParams } from "react-router";
 import { GoodArt } from "../art";
-import { askGood, askWords, useAsk } from "../ask";
-import { HOLDS, find, holdOf, inHold, isHold, type Good, type HoldId } from "../data";
+import { askFood, askHold, askWords, useAsk } from "../ask";
+import { HOLDS, PAPER_LINE, SOURCE_LINE, find, goodOf, holdOf, inHold, isGood, isHold, said, type Food, type HoldId } from "../data";
 
-function Shelves({ goods }: { goods: Good[] }) {
+/** Drawn foods stand on shelves. The rest are names on the same white boards. */
+function Foods({ foods }: { foods: Food[] }) {
   const ask = useAsk();
+  const drawn = foods.filter(isGood);
+  const named = foods.filter((food) => !isGood(food));
+  const groups = [...new Set(named.map((food) => food.group))];
+  const grouped = groups.length > 1 && named.length > 8;
   return (
-    <ul className="qd-shelves" style={{ "--n": Math.min(6, goods.length), "--m": goods.length > 5 ? 4 : goods.length } as CSSProperties}>
-      {goods.map((good) => (
-        <li key={good.id}>
-          <button type="button" onClick={() => ask(askGood(good))} aria-label={`Ask about ${good.name.toLowerCase()}`}>
-            <GoodArt good={good} />
-            <span>{good.name}</span>
-          </button>
-        </li>
+    <div className="qd-foods">
+      {drawn.length > 0 && (
+        <ul className="qd-shelves" style={{ "--n": Math.min(6, drawn.length), "--m": drawn.length > 5 ? 4 : drawn.length } as CSSProperties}>
+          {drawn.map((good) => (
+            <li key={good.id}>
+              <button type="button" onClick={() => ask(askFood(good))} aria-label={`Ask about ${said(good.name)}`}>
+                <GoodArt good={good} />
+                <span>{good.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(grouped ? groups : named.length > 0 ? [undefined] : []).map((group) => (
+        <div key={group ?? "all"} className="qd-names">
+          {grouped && <h3 className="qd-h3">{group}</h3>}
+          <ul>
+            {named
+              .filter((food) => !grouped || food.group === group)
+              .map((food) => (
+                <li key={food.id}>
+                  <button type="button" onClick={() => ask(askFood(food))} aria-label={`Ask about ${said(food.name)}`}>
+                    {food.name}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </div>
       ))}
-    </ul>
+    </div>
+  );
+}
+
+function Paper() {
+  const ask = useAsk();
+  const paper = goodOf("paper-products");
+  return (
+    <div className="qd-paper">
+      {paper && <GoodArt good={paper} />}
+      <div>
+        <p>{PAPER_LINE}</p>
+        <button type="button" className="qd-btn" onClick={() => ask(askHold(holdOf("paper")))}>
+          Ask about paper products
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -44,15 +85,16 @@ export function HoldsPage() {
     );
   }
 
-  const { goods: found, nearest } = words ? find(words) : { goods: [], nearest: undefined };
-  const shown = only ? found.filter((good) => good.hold === only) : found;
+  const { foods: found, closest, hold: nearest } = words ? find(words) : { foods: [], closest: [], hold: undefined };
+  const shown = only ? found.filter((food) => food.hold === only) : found;
   const elsewhere = shown.length === 0 ? found[0] : undefined;
+  const paperOnly = shown.length > 0 && shown.every((food) => food.hold === "paper");
 
   return (
     <div className="qd-find">
       <div className="qd-wrap qd-find-head">
         <h1 className="qd-h1">Find an item</h1>
-        <p>We’ve supplied all of these before. Tap one and ask if it’s in this week.</p>
+        <p>We’ve supplied all this food before. Tap one and ask if it’s in this week. {SOURCE_LINE}</p>
       </div>
 
       <div className="qd-tools" role="search">
@@ -66,7 +108,7 @@ export function HoldsPage() {
               type="search"
               enterKeyHint="search"
               autoComplete="off"
-              placeholder="Try prawns or rib eye"
+              placeholder="Try chicken or prawns"
               value={query}
               onChange={(e) => change({ q: e.target.value }, query !== "" && e.target.value !== "")}
             />
@@ -90,19 +132,23 @@ export function HoldsPage() {
       </div>
 
       {words ? (
-        <section className="qd-hold" data-hold={shown.length ? "found" : (elsewhere?.hold ?? nearest?.id ?? "found")} aria-live="polite">
+        <section className="qd-hold" data-hold={paperOnly ? "paper" : shown.length ? "found" : (elsewhere?.hold ?? nearest?.id ?? "found")} aria-live="polite">
           {shown.length > 0 && (
             <div className="qd-wrap">
               <h2 className="qd-h2">“{words}”</h2>
-              <div>
-                <Shelves goods={shown} />
-                <p className="qd-else">
-                  Not what you meant?{" "}
-                  <button type="button" className="qd-link" onClick={() => ask(askWords(words))}>
-                    Ask about “{words}”
-                  </button>
-                </p>
-              </div>
+              {paperOnly ? (
+                <Paper />
+              ) : (
+                <div>
+                  <Foods foods={shown} />
+                  <p className="qd-else">
+                    Not what you meant?{" "}
+                    <button type="button" className="qd-link" onClick={() => ask(askWords(words))}>
+                      Ask about “{words}”
+                    </button>
+                  </p>
+                </div>
+              )}
             </div>
           )}
           {elsewhere && (
@@ -118,30 +164,56 @@ export function HoldsPage() {
           )}
           {found.length === 0 && (
             <div className="qd-wrap qd-none">
-              <h2 className="qd-h2">“{words}” isn’t on our list of past orders.</h2>
+              <h2 className="qd-h2">We don’t have “{words}” listed. Ask us.</h2>
               <button type="button" className="qd-btn" onClick={() => ask(askWords(words, nearest))}>
                 Ask about “{words}”
               </button>
-              {nearest && (
+              {nearest?.id === "paper" ? (
+                <p>{PAPER_LINE}</p>
+              ) : closest.length > 0 ? (
                 <>
-                  <p>It would be with the {nearest.asked}. We’ve supplied these:</p>
-                  <Shelves goods={inHold(nearest.id)} />
+                  <p>The closest we’ve supplied:</p>
+                  <Foods foods={closest} />
                 </>
+              ) : (
+                nearest && (
+                  <p>
+                    It would be with the {nearest.asked}.{" "}
+                    <button type="button" className="qd-link" onClick={() => change({ hold: nearest.id, q: "" })}>
+                      See what we’ve supplied
+                    </button>
+                  </p>
+                )
               )}
             </div>
           )}
         </section>
       ) : (
-        HOLDS.filter((hold) => !only || hold.id === only).map((hold) => (
+        HOLDS.filter((hold) => !only || hold.id === only).map((hold) => {
+          const foods = inHold(hold.id);
+          const rest = foods.filter((food) => !isGood(food)).length;
+          return (
             <section key={hold.id} className="qd-hold" data-hold={hold.id} aria-labelledby={`qd-${hold.id}`}>
               <div className="qd-wrap">
                 <h2 id={`qd-${hold.id}`} className="qd-h2">
                   {hold.name}
                 </h2>
-                <Shelves goods={inHold(hold.id)} />
+                {hold.id === "paper" ? (
+                  <Paper />
+                ) : (
+                  <div>
+                    <Foods foods={only || rest < 8 ? foods : foods.filter(isGood)} />
+                    {!only && rest >= 8 && (
+                      <button type="button" className="qd-more" onClick={() => change({ hold: hold.id })}>
+                        See {rest} more {hold.asked === "frozen food" ? "frozen foods" : hold.asked}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </section>
-          ))
+          );
+        })
       )}
     </div>
   );

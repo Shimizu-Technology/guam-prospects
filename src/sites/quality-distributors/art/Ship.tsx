@@ -342,16 +342,37 @@ export const ShipDrawing = memo(function ShipDrawing() {
   );
 });
 
-/** The same drawing from further back, with everything already in its hold. */
+const HALF_WAY = 2426;
+const HALF_WIDE = 2512;
+
+/** The same drawing from further back, with everything in its hold. A phone shows it in two halves, cut at the middle bulkhead. */
 export function WholeShip() {
   return (
-    <svg className="qd-whole" viewBox={BOX} aria-hidden="true" focusable="false" preserveAspectRatio="xMinYMax slice">
-      <Hulls />
-      {GOODS.map((good) => (
-        <g key={good.id} transform={`translate(${holdOf(good.hold).x + good.x} ${good.y}) scale(${good.s})`}>
-          <GoodShapes good={good} />
-        </g>
-      ))}
-    </svg>
+    <>
+      <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: "absolute" }}>
+        <defs>
+          <g id="qd-ship">
+            <Hulls />
+            {GOODS.map((good) => (
+              <g key={good.id} transform={`translate(${holdOf(good.hold).x + good.x} ${good.y}) scale(${good.s})`}>
+                <GoodShapes good={good} />
+              </g>
+            ))}
+          </g>
+        </defs>
+      </svg>
+      <svg className="qd-whole" viewBox={BOX} aria-hidden="true" focusable="false">
+        <use href="#qd-ship" />
+      </svg>
+      <svg className="qd-whole" data-halves="" viewBox={`0 0 ${HALF_WIDE} 1236`} aria-hidden="true" focusable="false">
+        <svg width={HALF_WIDE} height={SHIP.height} viewBox={`${SHIP.left} ${SHIP.top} ${HALF_WIDE} ${SHIP.height}`}>
+          <use href="#qd-ship" />
+        </svg>
+        <svg y={648} width={HALF_WIDE} height={SHIP.height} viewBox={`${HALF_WAY} ${SHIP.top} ${HALF_WIDE} ${SHIP.height}`}>
+          <path d="M4600 452H4960V530H4600Z" fill={INK} />
+          <use href="#qd-ship" />
+        </svg>
+      </svg>
+    </>
   );
 }

@@ -1,6 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Good, Hold } from "./data";
-import { holdOf } from "./data";
+import { holdOf, many, said, type Food, type Hold } from "./data";
 
 export interface Ask {
   title: string;
@@ -8,17 +7,17 @@ export interface Ask {
   question: string;
 }
 
-export const askGood = (good: Good): Ask => ({
-  title: `Ask about ${good.name.toLowerCase()}`,
-  about: [
-    ["Asking about", good.name],
-    ["Hold", holdOf(good.hold).name],
-  ],
-  question:
-    good.hold === "paper"
-      ? holdOf("paper").question
-      : `Is ${good.name.toLowerCase()} in this week? Please send what you have, the case size and the price.`,
-});
+export const askFood = (food: Food): Ask =>
+  food.hold === "paper"
+    ? askHold(holdOf("paper"))
+    : {
+        title: `Ask about ${said(food.name)}`,
+        about: [
+          ["Asking about", food.name],
+          ["Kept", holdOf(food.hold).name],
+        ],
+        question: `${many(food.name) ? "Are" : "Is"} ${said(food.name)} in this week? Please send what you have, the case size and the price.`,
+      };
 
 export const askHold = (hold: Hold): Ask => ({
   title: `Ask about ${hold.asked}`,
@@ -28,7 +27,7 @@ export const askHold = (hold: Hold): Ask => ({
 
 export const askWords = (words: string, hold?: Hold): Ask => ({
   title: `Ask about ${words}`,
-  about: [["Asking about", words], ...(hold ? ([["Hold", hold.name]] as [string, string][]) : [])],
+  about: [["Asking about", words], ...(hold ? ([["Kept", hold.name]] as [string, string][]) : [])],
   question: `Do you have ${words} this week? Please send what you have, the case size and the price.`,
 });
 
