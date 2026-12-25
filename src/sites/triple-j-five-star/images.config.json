@@ -1,0 +1,7 @@
+{
+  "tenderloin": { "file": "tenderloin.jpg", "kind": "photo", "widths": [1280], "quality": 60 },
+  "tenderloin-phone": { "file": "tenderloin.jpg", "kind": "photo", "widths": [860], "quality": 58, "extract": { "left": 420, "top": 0, "width": 860, "height": 720 } },
+  "chefs": { "file": "tenderloin.jpg", "kind": "photo", "widths": [780], "quality": 60, "extract": { "left": 292, "top": 0, "width": 780, "height": 512 } },
+  "brisket": { "file": "brisket.jpg", "kind": "photo", "widths": [1280], "quality": 58 },
+  "brisket-phone": { "file": "brisket.jpg", "kind": "photo", "widths": [860], "quality": 56, "extract": { "left": 420, "top": 0, "width": 860, "height": 720 } }
+}

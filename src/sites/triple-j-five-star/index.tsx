@@ -1,7 +1,103 @@
+import "@fontsource/grenze/latin-800.css";
+import "@fontsource-variable/hanken-grotesk/wght.css";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router";
+import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { ASK_ANYTHING, AskContext, useAsk, type Ask } from "./ask";
+import { AskSales } from "./AskSales";
+import { BASE, SERIES, SLUG } from "./data";
+import { AskPage } from "./pages/AskPage";
+import { CutsPage } from "./pages/Cuts";
+import { HomePage } from "./pages/Home";
+import { MissingPage } from "./pages/Missing";
+import { SupplyPage } from "./pages/Supply";
 import site from "./site.json";
+import { Star } from "./Star";
 import "./theme.css";
-import { FoodLines } from "../../templates/food-lines/FoodLines";
+
+function Header() {
+  return (
+    <header className="fs-header">
+      <div className="fs-wrap">
+        <Link to={BASE} className="fs-brandmark">
+          <Star />
+          <span>
+            Triple J Five Star <small>Wholesale Foods</small>
+          </span>
+        </Link>
+        <nav aria-label="Main">
+          <NavLink to={`${BASE}/cuts`}>
+            Cuts<span> and brands</span>
+          </NavLink>
+          <NavLink to={`${BASE}/who-we-supply`} className="fs-wide">
+            Who we supply
+          </NavLink>
+          <NavLink to={`${BASE}/ask`}>Ask</NavLink>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function Footer() {
+  const ask = useAsk();
+  const { pathname } = useLocation();
+  return (
+    <footer className="fs-footer">
+      <div className="fs-wrap">
+        {pathname.replace(/\/$/, "") !== `${BASE}/ask` && (
+          <div className="fs-footer-ask">
+            <p>What are you cooking?</p>
+            <button type="button" className="fs-btn" onClick={() => ask(ASK_ANYTHING)}>
+              Ask sales
+            </button>
+          </div>
+        )}
+        <nav aria-label="Footer">
+          <Link to={`${BASE}/cuts`}>Cuts and brands</Link>
+          <Link to={`${BASE}/who-we-supply`}>Who we supply</Link>
+          <Link to={`${BASE}/ask`}>Ask sales</Link>
+          <a href={SERIES} target="_blank" rel="noopener noreferrer">
+            Meat Minutes
+          </a>
+        </nav>
+        <p className="fs-foot">
+          <span>Triple J Five Star Wholesale Foods, Guam and Saipan</span>
+          <ShimizuCredit slug={SLUG} />
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+function Page({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <ConceptShell slug={SLUG} businessName={site.shortName} themeColor={site.theme.deep} title={title} header={<Header />} footer={<Footer />}>
+      {children}
+    </ConceptShell>
+  );
+}
 
 export default function FiveStarSite() {
-  return <FoodLines site={site} />;
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const open = useCallback((next: Ask) => setAsk(next), []);
+  const { pathname } = useLocation();
+  useEffect(() => setAsk(null), [pathname]);
+
+  return (
+    <AskContext.Provider value={open}>
+      <Routes>
+        <Route index element={<Page><HomePage /></Page>} />
+        <Route path="cuts" element={<Page title="Cuts and brands"><CutsPage /></Page>} />
+        <Route path="who-we-supply" element={<Page title="Who we supply"><SupplyPage /></Page>} />
+        <Route path="ask" element={<Page title="Ask sales"><AskPage /></Page>} />
+        <Route path="*" element={<Page title="Page not found"><MissingPage /></Page>} />
+      </Routes>
+      {ask && (
+        <div data-site={SLUG} className="kit-root fs-sheet">
+          <AskSales ask={ask} onClose={() => setAsk(null)} />
+        </div>
+      )}
+    </AskContext.Provider>
+  );
 }

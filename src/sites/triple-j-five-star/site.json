@@ -1,62 +1,39 @@
 {
   "held": true,
-  "routes": ["", "catalog", "contact", "about"],
   "slug": "triple-j-five-star",
   "businessName": "Triple J Five Star Wholesale Foods",
   "shortName": "Triple J Five Star",
-  "structure": "food-line-inquiry",
-  "listPath": "catalog",
-  "listLabel": "Food lines",
+  "routes": ["", "cuts", "who-we-supply", "ask", "not-here"],
+  "structure": "dish-to-cut-stages",
+  "preloadFonts": ["grenze-latin-800-normal", "hanken-grotesk-latin-wght-normal"],
   "theme": {
-    "harbor": "#052e42",
-    "sun": "#ffd258",
-    "paper": "#fff9e7",
-    "reef": "#075e5b"
+    "navy": "#0B1E3F",
+    "deep": "#07142C",
+    "royal": "#1858A8",
+    "gold": "#F2B32B",
+    "cream": "#FBF3E0",
+    "beef": "#CF3A34"
   },
-  "preloadFonts": ["archivo-latin-standard-normal", "manrope-latin-wght-normal"],
   "imagery": {
     "hero": {
       "image": "tenderloin",
-      "alt": "Chefs preparing tenderloin in the Meat Minutes series",
-      "sizes": "(max-width: 699px) 100vw, 78vw"
+      "mobileImage": "tenderloin-phone",
+      "alt": "Two chefs in tall white hats carve a seared beef tenderloin at a wooden board",
+      "sizes": "1280px"
     },
-    "feature": {
+    "brisket": {
       "image": "brisket",
-      "alt": "Smoked brisket being sliced for service"
+      "mobileImage": "brisket-phone",
+      "alt": "A gloved hand on a cutting board beside two thick pieces of smoked brisket with black bark"
     }
   },
   "signatureMoment": {
-    "heading": "From cut to kitchen",
-    "story": "In Meat Minutes, chefs show how they trim tenderloin and slice smoked brisket. Planning a menu? Start with the cut, then ask sales about case weight."
+    "heading": "The plate, then the case",
+    "story": "Each dish from Meat Minutes slides away along a gold cut line to show the raw cut, and the same button then asks sales about it.",
+    "still": "The gold line rests partway across, with the dish on one side and the raw cut on the other."
   },
-  "system": [
-    {
-      "name": "Meat",
-      "ask": "Cut, grade and case weight",
-      "items": ["Certified Angus Beef® tenderloin", "Beef brisket", "Tomahawk steak", "Beef patties"]
-    },
-    {
-      "name": "Poultry",
-      "ask": "Cuts and pieces per case",
-      "items": ["Chicken"]
-    },
-    {
-      "name": "Groceries",
-      "ask": "Brand and units per case",
-      "items": ["California Sunshine Milk", "Dreyer’s ice cream", "Hawaii Water", "Nathan’s Famous hot dogs"]
-    }
-  ],
-  "islands": ["Guam", "Saipan"],
-  "source": "https://www.triplej.net/about-us/divisions#food_division",
-  "series": "https://www.youtube.com/@TripleJFiveStarWholesale/videos",
-  "copy": {
-    "label": "Wholesale Foods",
-    "eyebrow": "Wholesale food / The Marianas",
-    "headline": "Bound for",
-    "intro": "Meat, poultry and groceries for restaurants, hotels and stores.",
-    "series": "Meat Minutes",
-    "seriesLink": "Watch the series on YouTube",
-    "about": "Part of Triple J Enterprises, the wholesale food division supplies hotels, restaurants and grocery stores on Guam and Saipan.",
-    "source": "Triple J Enterprises · Food division"
+  "system": {
+    "name": "Dish, cut, question",
+    "steps": ["The dish", "The cut", "Ask sales"]
   }
 }
