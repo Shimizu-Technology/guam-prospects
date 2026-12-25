@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { GROUPS, GUAM, GUAM_COKE, isCoke, ISLANDS, PRODUCTS, SAIPAN, type Product } from "./data";
@@ -58,12 +58,6 @@ export function AskHost() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const closing = useRef(false);
-  // A reload with the sheet open keeps the kit's own history entry, and the sheet would then never
-  // close. Clear its mark, and count the entry so closing steps back over it too.
-  useEffect(() => {
-    const kept = window.history.state as { kitSheet?: string; extra?: number } | null;
-    if (kept?.kitSheet) window.history.replaceState({ ...kept, kitSheet: undefined, extra: (kept.extra ?? 0) + 1 }, "");
-  }, []);
   const what = params.get("ask");
   const sheet = what ? sheetFor(what) : null;
   if (!sheet) {
@@ -80,7 +74,7 @@ export function AskHost() {
       onClose={() => {
         if (closing.current) return;
         closing.current = true;
-        if ((state as { asked?: boolean } | null)?.asked) navigate(-1 - ((window.history.state as { extra?: number } | null)?.extra ?? 0));
+        if ((state as { asked?: boolean } | null)?.asked) navigate(-1);
         else {
           const next = new URLSearchParams(params);
           next.delete("ask");
