@@ -1,0 +1,183 @@
+/** One line of Luen Fung's published product list, exactly as they print it. */
+export interface CatalogItem {
+  id: string;
+  itemNumber: string;
+  description: string;
+  brand: string;
+  packSize: string;
+  uom: string;
+  category: string;
+}
+
+export type WordId = "seafood" | "beef" | "poultry" | "pork" | "produce" | "dry" | "household" | "personal" | "nonfood";
+/** "rest" is everything none of the painted words clearly covers. */
+export type PlaceId = WordId | "rest";
+
+export interface Kind {
+  id: string;
+  label: string;
+  is: RegExp;
+  not?: RegExp;
+}
+
+export interface Place {
+  id: PlaceId;
+  /** As it's painted on the truck. */
+  name: string;
+  kinds: Kind[];
+}
+
+export const PLACES: Place[] = [
+  {
+    id: "seafood",
+    name: "Seafood",
+    kinds: [
+      { id: "shrimp", label: "Shrimp", is: /^SHRIMP/ },
+      { id: "fish", label: "Fish", is: /^(FISH|MILKFISH)/ },
+      { id: "crab", label: "Crab", is: /CRAB/ },
+      { id: "lobster", label: "Lobster and crayfish", is: /LOBSTER|CRAYFISH/ },
+      { id: "shellfish", label: "Clams, mussels, oysters", is: /^(CLAM|MUSSEL|OYSTER|SCALLOP)/ },
+      { id: "squid", label: "Squid and octopus", is: /SQUID|OCTOPUS|CUTTLE/ },
+    ],
+  },
+  {
+    id: "beef",
+    name: "Beef",
+    kinds: [
+      { id: "steaks", label: "Steaks and loins", is: /RIBEYE|STRIPLOIN|SIRLOIN|TENDERLOIN|SHORTLOIN|STEAK/, not: /KNUCKLE/ },
+      { id: "ground", label: "Ground and trimmings", is: /GROUND BEEF|TRIMMING/ },
+      { id: "ribs", label: "Ribs", is: /RIBS|RIB FINGER/ },
+      { id: "roasts", label: "Chuck, round, brisket", is: /CHUCK|\bROUND|KNUCKLE|BRISKET|CLOD|ROAST/, not: /RIBS/ },
+      { id: "bones", label: "Shank, bones, offal", is: /SHANK|BONES|TENDON|TRIPE|TONGUE|INTESTINE|LIVER|FEET|TAILS/ },
+    ],
+  },
+  {
+    id: "poultry",
+    name: "Poultry",
+    kinds: [
+      { id: "wings", label: "Wings", is: /\bWINGS?\b/ },
+      { id: "breast", label: "Breast and tenders", is: /BREAST|TENDER/ },
+      { id: "thigh", label: "Thighs and legs", is: /THIGH|LEG|DRUMSTICK/ },
+      { id: "whole", label: "Whole chicken", is: /^CHICKEN (WHOLE|CUT UP|STEWING)/, not: /LEG/ },
+      { id: "turkey", label: "Turkey", is: /^TURKEY/ },
+      { id: "duck", label: "Duck and game hen", is: /^(DUCK|CORNISH)/ },
+      { id: "backs", label: "Paws, gizzards, backs", is: /PAWS|GIZZARD|BACK BONES|TURKEY (NECK|TAIL)/ },
+    ],
+  },
+  {
+    id: "pork",
+    name: "Pork",
+    kinds: [
+      { id: "ribs", label: "Ribs", is: /RIBS/ },
+      { id: "belly", label: "Belly and bacon", is: /BELL(Y|IES)|BACON/ },
+      { id: "cuts", label: "Loin, butt, ground", is: /LOIN|BUTT|CHOP|GROUND/, not: /RIBS/ },
+      { id: "ham", label: "Ham and sausage", is: /^HAM|SAUSAGE/ },
+      { id: "pig", label: "Suckling pig", is: /SUCKLING/ },
+      { id: "offal", label: "Hocks, feet, offal", is: /HOCK|FEET|NECK|LIVER|TONGUE|EARS|SNOUT|HEARTS|STOMACH|BUNG|CASING/ },
+    ],
+  },
+  {
+    id: "produce",
+    name: "Produce",
+    kinds: [
+      { id: "vegetables", label: "Vegetables", is: /^FROZEN VEG/ },
+      { id: "fruit", label: "Fruit", is: /BERR|MANGO|AVOCADO|BANANA/ },
+      { id: "roots", label: "Coconut, cassava, yam, taro", is: /COCONUT|CASSAVA|YAM|TARO/ },
+    ],
+  },
+  {
+    id: "dry",
+    name: "Dry food & ice cream",
+    kinds: [
+      { id: "rice", label: "Rice", is: /^RICE (JASMINE|GLUTINOUS|CALROSE)/ },
+      { id: "noodles", label: "Noodles and pasta", is: /NOODLE|RAMEN|UDON|SOBA|SOMEN|SOOMEN|YAKISOBA|BEANTHREAD|VERMICELLI|^RICE STICK/, not: /SAUCE(?!,| F)|CRACKER/ },
+      { id: "sauces", label: "Sauces and dressings", is: /^(SAUCE|SOY SAUCE|KETCHUP|DRESSING|VINEGAR|SALSA|BLACK SOY)|SAUCE/, not: /^(TOMATO|SEASONING|CRANBERRY|TOPOKKI|WHITE SAUCE)|NOODLE/ },
+      { id: "spices", label: "Spices and seasoning", is: /^(SPICE|SEASONING|SEA SALT|EXTRACT|FOOD COLOR|FURIKAKE)/ },
+      { id: "tomato", label: "Tomato and beans", is: /^TOMATO|BEANS\b|BEANEE/, not: /ROASTED|SNACK|BLACK BEANS PRESERVED|USU PEA/ },
+      { id: "fruitveg", label: "Canned fruit and vegetables", is: /^(FRUIT|FIESTA|PINEAPPLE (C|S[LT]|T)|PEACH|PEAR|MANDARIN|LYCHEE|LONGAN|MANGO|CORN (W|C|Y)|MUSHROOM|BAMBOO SHOOT|WATER CHESTNUT|ASPARAGUS ALL|OLIVES|BEETS|PEAS|SAUERKRAUT|ARTICHOKE|JALAPENO)/ },
+      { id: "fish", label: "Canned fish and meat", is: /TUNA|SARDINE|MACKEREL|^SALMON|SANMA|VIENNA|CORNED BEEF|ANCHOVIE|ABALONE/, not: /MEAL KIT/ },
+      { id: "meals", label: "Canned meals and soup", is: /RAVIOLI|^BEEFARONI|^LASAGNA|^MACARONI|^SPAGHETTI (&|W|ABC|RING|PASTA)|^CHILI (MAC|CON|W)|SOUP\b|^VARIETY PACK|^BAKED BEAN|^PORK & BEANS/, not: /NOODLE|UDON/ },
+      { id: "pickles", label: "Pickles, kimchi, seaweed", is: /PICKLE|KIMCH(I|EE)|KIM CHEE|TAKUWAN|ZUKE|RAKKYO|GINGER RED|SUSHI GINGER|RED GINGER|SEAWEED|\bNORI\b|KELP|NINNIKU/, not: /CHIP|CRACKER|FURIKAKE|NOODLE|BEETS/ },
+      { id: "spreads", label: "Peanut butter, honey, jam", is: /^(PEANUT BUTTER|SIMPLY GROUND|HONEY (?!MUSTARD)|ASSORTED JAM|SYRUP PANCAKE)/ },
+      { id: "oil", label: "Cooking oil", is: /^(OIL|OLIVE OIL|SESAME OIL|SHORTENING|LIQUID FRYING)/ },
+      { id: "baking", label: "Flour, sugar, baking", is: /^(FLOUR|BAKERS FLOUR|SUGAR|BAKING|STARCH|YEAST|PANKO|MIX|PIE FILLING|FILLING|RICE FLOUR|GLUTINOUS RICE FLOUR|HOT CAKE|BATTER)/ },
+      { id: "drinks", label: "Coffee, tea, drinks", is: /^(DRINK|JUICE|COFFEE|TEA|THAI (TEA|MILK)|MAXIM|COCOA|HOT COCOA|CALPI|COCONUT WATER|WATERMELON WATER|OAT MILK|ALMOND MILK|GREEN TEA|ROASTED BARLEY)/, not: /FILTER/ },
+      { id: "snacks", label: "Snacks and sweets", is: /CRACKER|COOKIE|BISCUIT|CHIP|POCKY|CANDY|GUMMY|KITKAT|CHOCOLATE|PUDDING|SENBEI|POPCORN|CARAMEL|GELS JUICY/, not: /COCOA|FLOUR|CRUMB/ },
+      { id: "icecream", label: "Ice cream", is: /^(ICE BAR|CUP VANILLA)/ },
+    ],
+  },
+  {
+    id: "household",
+    name: "House hold",
+    kinds: [
+      { id: "bags", label: "Trash bags", is: /TRASH BAG/ },
+      { id: "paper", label: "Paper towels and tissue", is: /TOWEL|TISSUE/ },
+      { id: "cleaning", label: "Cleaning", is: /CLEANER|BLEACH LIQUID|POLISH|SCRUBBER|GRILL BRICK|RUBBER GLOVE|DISH WASHING/ },
+      { id: "fire", label: "Charcoal, candles, fuel", is: /CHARCOAL|CANDLE|OIL LAMP|BUTANE|CHAFING/ },
+    ],
+  },
+  { id: "personal", name: "Personal care", kinds: [] },
+  {
+    id: "nonfood",
+    name: "Non-food",
+    kinds: [
+      { id: "cups", label: "Cups and lids", is: /\bCUP\b|^LID (SOUFFLE|PLASTIC)|^PLASTIC LID/ },
+      { id: "trays", label: "Trays, plates, containers", is: /FOAM TRAY|PLATE|PLATTER|CONTAINER|BOWL|PIZZA BOX|TRAY PAPER/ },
+      { id: "pans", label: "Pans and foil", is: /\bPAN\b|FOIL (AL|1|SH)/, not: /SPUNKMEYER - PAN/ },
+      { id: "wrap", label: "Wrap and bags", is: /WRAP FILM|CLING|WAX PAPER|ZIPPER|SANDWICH BAG|T-SHIRT|TSHIRT|PALLET WRAP/ },
+      { id: "table", label: "Napkins, cutlery, straws", is: /NAPKIN|FORK|SPOON|KNIFE|CUTLERY|CHOPSTICK|SKEWER|TOOTHPICK|STRAW|STIRRER/ },
+      { id: "gloves", label: "Gloves", is: /GLOVE/ },
+    ],
+  },
+  {
+    id: "rest",
+    name: "Everything else",
+    kinds: [
+      { id: "dumplings", label: "Dumplings and buns", is: /DUMPLING|GYOZA|POTSTICKER|SHUMAI|SHAOMAI|\bBAO\b|STEAMED BUN|SPRING ROLL|WRAPPER|BUTTERFLY-SHAPE BUN/ },
+      { id: "dairy", label: "Cheese, butter, eggs", is: /^(CHEESE|BUTTER|MARGARINE|EGG |COOL WHIP|WHIP N TOP)/, not: /BATTERED|NOODLE/ },
+      { id: "bread", label: "Bread and pastry", is: /BREAD|BAGEL|MUFFIN|DANISH|COOKIE|CAKE|CHURRO|TORTILLA|CINNAMON ROLL|PASTRY|PIE SHELL/ },
+      { id: "potato", label: "Fries and potatoes", is: /FRIES|POTATO|HASH BROWN|ONION RING/, not: /FUNNEL/ },
+      { id: "bowls", label: "Bowls, ramen, noodles", is: /BOWL|RAMEN|NOODLE|RICE STICK|TOPPING|^DON / },
+      { id: "sausage", label: "Sausages and hot dogs", is: /SAUSA|HOTDOG|FRANK|CORN DOG|SALAMI|PEPPERONI|CHORIZO/ },
+      { id: "lamb", label: "Lamb", is: /^LAMB/ },
+    ],
+  },
+];
+
+export const placeById = (id: string | null) => PLACES.find((p) => p.id === id);
+
+const SEAFOOD = /^(SHRIMP|FISH|MILKFISH|(ROCK |SNOW |KING |DUNGENESS )?CRAB|CLAM|SQUID|OCTOPUS|LOBSTER|OYSTER|MUSSEL|SCALLOP|CRAYFISH|CUTTLE|SEAFOOD MIX)/;
+const PREPARED = /DUMPLING|GYOZA|SHUMAI|FRANKFURTER|TOPPING|VEAL/;
+const PRODUCE = /^(FROZEN VEG|RED RASPBERRY|BLUEBERRY|BLACKBERRY|STRAWBERRIES|CRANBERRIES|FRUIT BLEND|MANGO CHUNKS|AVOCADO|COCONUT|CASSAVA|PURPLE YAM|TARO WHOLE|BANANA STEAMED)/;
+/** Things printed in their dry goods table that nobody eats. */
+const NOT_EATEN = /^(PLASTIC|PAPER TOWEL|DISH WASHING|COFFEE FILTER|PALLET WRAP|TRAY PAPER|BAMBOO CHOPSTICKS|FOOD CONTAINER)/;
+const PERSONAL = /^(HAND SANITIZER|MOIST TOWELETTE|BABY POWDER|COOLING POWDER|POMADE|BATH TOWELS|SOFT FACIAL)/;
+/** Could be an ingredient or not. They stay in the plain list. */
+const UNCLEAR = /^(PLASTER OF PARIS|SALT WATER SOFTENING|AMMONIA|KAPURKACALI)/;
+const HOUSE = /TRASH BAG|CLEANER|BLEACH LIQUID|POLISH|SCRUBBER|GRILL BRICK|TISSUE|PAPER TOWEL|HAND TOWEL|RUBBER GLOVE|CANDLE|OIL LAMP|BUTANE|CHARCOAL|DISH WASHING/;
+
+/**
+ * Which painted words an item belongs under. Luen Fung sorts its list only into frozen, dry and
+ * non-food; this finer sorting is ours. When the text doesn't settle it, the item goes under none.
+ */
+export function wordsFor({ description: d, category }: CatalogItem): WordId[] {
+  if (UNCLEAR.test(d)) return [];
+  if (category === "Frozen") {
+    if (PREPARED.test(d)) return [];
+    if (SEAFOOD.test(d)) return ["seafood"];
+    if (/^(BEEF|GROUND BEEF|CORNED BEEF|ROAST BEEF)/.test(d)) return ["beef"];
+    if (/^(CHICKEN|TURKEY|DUCKLING|CORNISH|KARAAGE)/.test(d)) return ["poultry"];
+    if (/^(PORK|HAM|BACON)\b/.test(d) || /^SAUSAGE .*\bPORK\b/.test(d)) return ["pork"];
+    if (PRODUCE.test(d)) return ["produce"];
+    if (/^(ICE BAR|CUP VANILLA)/.test(d)) return ["dry"];
+    return [];
+  }
+  const food = category === "Dry Goods" ? !NOT_EATEN.test(d) && !PERSONAL.test(d) : /^KOREAN CRACKER/.test(d);
+  if (food) return ["dry"];
+  const words: WordId[] = ["nonfood"];
+  if (PERSONAL.test(d)) words.unshift("personal");
+  else if (HOUSE.test(d)) words.unshift("household");
+  return words;
+}
+
+export const isKind = (d: string, kind: Kind) => kind.is.test(d) && !kind.not?.test(d);

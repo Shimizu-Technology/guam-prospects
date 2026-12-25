@@ -1,90 +1,1262 @@
-/*
- * Luen Fung type: case-stencil display, label-printer mono, clean text face.
- * Self-hosted from Fontsource packages, latin subset only, font-display: swap.
- */
-@font-face {
-  font-family: "Big Shoulders Display";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 800;
-  src: url("@fontsource/big-shoulders-display/files/big-shoulders-display-latin-800-normal.woff2") format("woff2");
-}
+@import "@fontsource/francois-one/index.css";
+@import "@fontsource-variable/asap/wdth.css";
 
+/* Local stand-ins at the web fonts' size, so nothing moves when those arrive. */
 @font-face {
-  font-family: "Big Shoulders Stencil Display";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 800;
-  src: url("@fontsource/big-shoulders-stencil-display/files/big-shoulders-stencil-display-latin-800-normal.woff2")
-    format("woff2");
-}
-
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500;
-  src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Instrument Sans";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400 700;
-  src: url("@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2")
-    format("woff2-variations");
-}
-
-/*
- * Metric-matched fallbacks so text keeps its line breaks (and the hero doesn't shift)
- * when the web fonts swap in. size-adjust measured in Chrome against Arial (display set a touch narrower so it never wraps more).
- */
-@font-face {
-  font-family: "Big Shoulders Fallback";
-  font-weight: 800;
-  src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial");
-  size-adjust: 64%;
-}
-
-@font-face {
-  font-family: "Instrument Fallback";
-  font-weight: 400 500;
+  font-family: "Asap Fallback";
   src: local("Arial"), local("ArialMT");
-  size-adjust: 101.5%;
-}
-
-@font-face {
-  font-family: "Instrument Fallback";
-  font-weight: 600 700;
-  src: local("Arial Bold"), local("Arial-BoldMT");
-  size-adjust: 101.5%;
-}
-
-/* IBM Plex Mono's vertical metrics and advance (600/1000) on the system mono, so mono rows keep their size when it swaps in. */
-@font-face {
-  font-family: "Plex Mono Fallback";
-  src: local("Menlo"), local("Menlo-Regular"), local("Courier New");
-  size-adjust: 99.7%;
-  ascent-override: 102.5%;
-  descent-override: 27.5%;
+  size-adjust: 99%;
+  ascent-override: 94%;
+  descent-override: 22%;
   line-gap-override: 0%;
 }
-
-[data-site="luen-fung"] {
-  --d-font-display: "Big Shoulders Display", "Big Shoulders Fallback", "Arial Narrow", sans-serif;
-  --d-font-stencil: "Big Shoulders Stencil Display", "Big Shoulders Display", "Big Shoulders Fallback", sans-serif;
-  --d-font-mono: "IBM Plex Mono", "Plex Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --d-font-sans: "Instrument Sans", "Instrument Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+@font-face {
+  font-family: "Francois Fallback";
+  src: local("Arial Narrow Bold"), local("ArialNarrow-Bold"), local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 92%;
 }
 
-/*
- * Until the first screen is painted, secondary text sets in its metric-matched fallbacks and only
- * the display face (preloaded) loads. DistributorApp then sets data-fonts="ready" and the text faces
- * swap in, as font-display: swap would, without holding the first screen's photo back.
- */
-[data-site="luen-fung"]:not([data-fonts="ready"]) {
-  --d-font-stencil: "Big Shoulders Display", "Big Shoulders Fallback", sans-serif;
-  --d-font-mono: "Plex Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --d-font-sans: "Instrument Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+[data-site="luen-fung"].lf {
+  --d-font-display: "Francois One", "Francois Fallback", "Arial Narrow", sans-serif;
+  --d-font-sans: "Asap Variable", "Asap Fallback", Arial, sans-serif;
+
+  --panel: #f3f5f6;
+  --ink: #1b2233;
+  --soft: #4b5468;
+  --blue: #23339b;
+  --red: #c4242f;
+  --pink: #f0a6c2;
+  --office: #1c6ba8;
+  --office-deep: #124f80;
+  --eave: #4fbfaf;
+  --butter: #f6e9a6;
+  --navy: #1b2541;
+  --gutter: 20px;
+  --cap: 34px;
+
+  --chrome: linear-gradient(90deg, #6d7680 0, #cfd6db 12%, #fff 26%, #aab3ba 40%, #eef2f4 58%, #99a3ab 78%, #5f6872 100%);
+  --rivet: radial-gradient(circle at 42% 38%, #fff 0 0.9px, #cbd3d9 1.4px, #98a3ad 2px, rgb(70 82 98 / 0.22) 2.8px, transparent 3.4px);
+  /* Blue ribbed siding, sampled from the upper floor of their building. */
+  --ribs: repeating-linear-gradient(90deg, #17609a 0 2px, #2f86c4 3px 5px, #1e70ae 7px 19px, #155a92 22px, #0f4877 25px 26px);
+  /* Painted block wall: two courses, with a hairline of light on each block's top edge. */
+  --blocks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='116' height='76'%3E%3Cg fill='none' stroke='%23b95f86' stroke-opacity='.34' stroke-width='1.5'%3E%3Cpath d='M0 .75h116M0 38.75h116M30 1v37M88 39v37'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.3'%3E%3Cpath d='M0 2.5h116M0 40.5h116M31.5 2v36M89.5 40v36'/%3E%3C/g%3E%3C/svg%3E");
+
+  --k-bg: #fff;
+  --k-ink: var(--ink);
+  --k-muted: var(--soft);
+  --k-line: rgb(35 51 155 / 0.2);
+  --k-accent: var(--red);
+  --k-on-accent: #fff;
+  --k-focus: var(--blue);
+  --k-radius: 3px;
+  --k-font: var(--d-font-sans);
+  --k-font-display: var(--d-font-display);
+  --k-notice-bg: var(--navy);
+  --k-notice-ink: #fff;
+
+  background: #3a3f47;
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 var(--d-font-sans);
+}
+
+.lf.lf-slip {
+  display: contents;
+}
+.lf .kit-notice {
+  padding-inline: 4px;
+  font-size: 11.5px;
+  letter-spacing: -0.02em;
+}
+:where(.lf) :where(h1, h2, h3, p, ul, ol, dl, dd, address) {
+  margin: 0;
+  padding: 0;
+  font-style: normal;
+}
+:where(.lf) :where(ul, ol) {
+  list-style: none;
+}
+:where(.lf) :where(h1, h2) {
+  font-family: var(--d-font-display);
+  font-weight: 400;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+:where(.lf) :where(h2) {
+  font-size: clamp(1.875rem, 1.35rem + 2.2vw, 3rem);
+}
+:where(.lf) :where(p) {
+  text-wrap: pretty;
+}
+:where(.lf) :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+:where(.lf) :where(button) {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.lf :is(a, button, input):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.lf [hidden] {
+  display: none !important;
+}
+.lf .lf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lf .lf-wrap {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.lf .lf-painted {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  overflow: visible;
+}
+.lf .lf-wide-only {
+  display: none;
+}
+.lf .lf-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--red);
+  color: #fff;
+  font: 400 1.25rem/1.15 var(--d-font-display);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
+}
+.lf .lf-button:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.2);
+}
+.lf .lf-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- the building's blue top, with the way around ---------- */
+.lf .lf-eave {
+  display: flow-root;
+  position: relative;
+  background: var(--ribs);
+  border-top: 7px solid var(--eave);
+  box-shadow: inset 0 5px 5px -2px rgb(6 34 60 / 0.55);
+  color: #fff;
+}
+.lf .lf-eave-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-inline: 10px;
+}
+.lf .lf-eave nav {
+  display: flex;
+}
+.lf .lf-eave-row a {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 10px;
+  font-weight: 650;
+  text-shadow: 0 1px 2px rgb(5 30 55 / 0.7);
+}
+.lf .lf-eave nav a[aria-current] {
+  text-decoration: underline;
+  text-decoration-color: var(--butter);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+}
+.lf .lf-eave-phone {
+  font-variant-numeric: tabular-nums;
+}
+.lf .lf-eave a:focus-visible {
+  outline-color: #fff;
+  outline-offset: -4px;
+}
+/* Their corporate office sign: a white board bolted to the siding. */
+.lf .lf-board {
+  display: block;
+  width: min(330px, calc(100% - 40px));
+  margin: 14px auto 20px;
+  padding: 14px 18px;
+  background: linear-gradient(172deg, #fff, #e6eaed 80%, #d9dfe3);
+  box-shadow: 0 1px 0 #fff inset, 0 3px 0 #8d9aa6, 0 9px 14px rgb(4 24 44 / 0.45);
+}
+.lf .lf-wordmark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- the truck ---------- */
+.lf .lf-yard {
+  background: var(--blocks) 0 0 / 116px 76px, linear-gradient(#f3b0c9, #eb9dbb);
+}
+.lf .lf-truck {
+  --post: 9px;
+  position: relative;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: var(--post);
+  background: var(--chrome) 0 0 / var(--post) 100% no-repeat, var(--chrome) 100% 0 / var(--post) 100% no-repeat, #2a2f38;
+}
+.lf .lf-lintel {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 76px;
+  padding: 8px 10px 10px;
+  background: var(--rivet) 0 1px / 26px 9px repeat-x, var(--rivet) 0 calc(100% - 1px) / 26px 9px repeat-x,
+    linear-gradient(#fff, #f1f4f6 55%, #d5dce1 92%, #b4bec6);
+  box-shadow: 0 2px 0 #7b8791, 0 8px 12px rgb(20 28 44 / 0.32);
+}
+.lf .lf-lamp {
+  display: none;
+}
+.lf .lf-name {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  width: min(100%, 336px);
+}
+.lf .lf-wordmark-painted {
+  --cap: calc(min(100vw - 40px, 336px) / 10.5);
+  margin-inline: auto;
+  color: var(--blue);
+}
+
+.lf .lf-opening {
+  container-type: inline-size;
+  position: relative;
+}
+/* The panel is made of slats, and every painted line sits on its own slat, so no joint cuts through a word.
+   Each slat has a lit top edge, a soft belly, a dark joint, and a pair of rivets into the hinge at either end. */
+.lf .lf-sign {
+  --slats: 10;
+  --row: clamp(44px, min(12.9vw, 6svh), 56px);
+  display: grid;
+  grid-template-rows: calc(var(--row) * 2) auto var(--row);
+  justify-items: center;
+  height: calc(var(--row) * var(--slats));
+  text-align: center;
+  background: var(--rivet) 3px 0 / 10px calc(var(--row) / 2) repeat-y, var(--rivet) calc(100% - 3px) 0 / 10px calc(var(--row) / 2) repeat-y,
+    linear-gradient(rgb(255 255 255 / 0.95) 0 1.5px, rgb(255 255 255 / 0.35) 6%, transparent 40%, rgb(40 60 84 / 0.05) 80%, rgb(40 60 84 / 0.13) 96%, rgb(30 44 66 / 0.42) 98.5%, rgb(30 44 66 / 0.5)) 0 0 / 100% var(--row),
+    linear-gradient(100deg, #eef2f5 0, #fafbfc 22%, #e9eef1 46%, #f8fafb 70%, #e2e8ec 100%);
+}
+.lf .lf-sign-top {
+  display: grid;
+  grid-template-rows: var(--row) var(--row);
+  place-items: center;
+}
+.lf .lf-sign-top > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--row) * 0.07);
+}
+.lf .lf-roman {
+  --cap: min(3.95vw, 16px);
+  color: var(--red);
+}
+.lf .lf-line-one {
+  font: 650 min(0.96875rem, 3.95vw)/1.25 var(--d-font-sans);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.lf .lf-specializing {
+  --cap: 13px;
+  color: var(--blue);
+}
+.lf .lf-menu {
+  --cap: min(calc(var(--row) * 0.71), 9.1vw);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: start;
+  width: 100%;
+  color: var(--red);
+}
+.lf .lf-menu li {
+  display: flex;
+  align-items: center;
+}
+.lf .lf-menu .lf-break[data-end="wide"] {
+  display: none;
+}
+.lf .lf-menu .lf-break {
+  flex-basis: 100%;
+  height: 0;
+}
+/* A dot is painted wherever a line runs on. */
+.lf .lf-menu li:not(.lf-break, [data-end="phone"], [data-end="both"])::after {
+  content: "";
+  width: calc(var(--cap) * 0.25);
+  height: calc(var(--cap) * 0.25);
+  margin-inline: calc(var(--cap) * 0.15);
+  border-radius: 48% 52% 55% 45%;
+  background: currentColor;
+}
+.lf .lf-menu a {
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  padding-inline: calc(var(--cap) * 0.17);
+}
+.lf .lf-menu .lf-phone-only {
+  --cap: min(calc(var(--row) * 0.67), 8.6vw);
+}
+.lf .lf-menu a > .lf-painted {
+  transition: transform 160ms var(--ease-out);
+}
+.lf .lf-menu a:active > .lf-painted {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .lf .lf-menu a:hover {
+    color: var(--blue);
+  }
+}
+.lf .lf-call {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--blue);
+}
+.lf .lf-call-words {
+  --cap: min(4.35vw, 20px);
+}
+.lf .lf-call-number {
+  --cap: min(5.3vw, 25px);
+}
+
+/* The door's bottom rail: extruded aluminium with a card holder riveted to it. */
+.lf .lf-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 9px 12px 12px;
+  background: linear-gradient(#f9fbfc, #cfd6dc 7%, #dfe5e9 14%, #c3ccd3 62%, #a5b0b9 90%, #7d8993);
+  box-shadow: 0 1px 0 #5d6873, 0 9px 12px rgb(16 24 40 / 0.34);
+}
+.lf .lf-bar form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 10px;
+  max-width: 1000px;
+  margin-inline: auto;
+}
+.lf .lf-bar label {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+.lf .lf-placard {
+  display: block;
+  padding: 4px;
+  background: linear-gradient(#8e9aa4, #dfe5e9 40%, #f5f7f8);
+  box-shadow: 0 1px 0 #fff, inset 0 1px 2px rgb(20 30 45 / 0.5);
+}
+.lf .lf-placard input {
+  display: block;
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: #fffef8;
+  box-shadow: inset 0 2px 4px rgb(20 30 45 / 0.28);
+  color: var(--ink);
+  font: 600 1.125rem/1 var(--d-font-sans);
+  appearance: none;
+}
+.lf .lf-placard input::placeholder {
+  color: #5d667a;
+  font-weight: 400;
+  opacity: 1;
+}
+.lf .lf-placard input::-webkit-search-cancel-button {
+  width: 30px;
+  height: 30px;
+}
+.lf .lf-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  padding: 0 14px;
+  background: linear-gradient(#d63641, var(--red) 40%, #a81a25);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.4) inset, 0 2px 0 #6f1018, 0 4px 6px rgb(16 24 40 / 0.4);
+  border-radius: 3px;
+  color: #fff;
+  font: 400 1.1875rem/1.1 var(--d-font-display);
+}
+/* Reflective tape and lights along the sill, as on the truck. */
+.lf .lf-bumper {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  margin-inline: calc(var(--post) * -1);
+  padding-inline: 14px;
+  background: linear-gradient(#59636e, #2a3038 18%, #1d2229);
+}
+.lf .lf-bumper b {
+  flex: 1;
+  height: 11px;
+  margin-inline: 14px;
+  background: repeating-linear-gradient(90deg, #cf2b36 0 44px, #f3f4f4 44px 72px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
+}
+.lf .lf-bumper i {
+  width: 34px;
+  height: 16px;
+  border-radius: 8px;
+  background: radial-gradient(circle at 40% 35%, #ff8d86, #d81f2a 45%, #8c0f18);
+  box-shadow: 0 0 0 2px #4b545d;
+}
+
+/* The slats while the door is moving. */
+.lf .lf-roll {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  overflow: clip;
+  perspective-origin: 50% 70%;
+  pointer-events: none;
+}
+.lf .lf-roll-dark {
+  position: absolute;
+  inset: 0;
+}
+.lf .lf-slat {
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: hidden;
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.lf .lf-slat > .lf-slat-face {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: visible !important;
+}
+.lf .lf-slat > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0c1424, #26344c);
+  opacity: 0;
+}
+
+/* ---------- what's behind the door ---------- */
+.lf .lf-cargo {
+  position: relative;
+  min-height: 80svh;
+  padding: 14px 12px 40px;
+  background: linear-gradient(#dfe4e8, #f8f9fa 90px, #fff 260px);
+}
+.lf .lf-words,
+.lf .lf-kinds {
+  display: flex;
+  gap: 2px;
+  margin-inline: -12px;
+  padding-inline: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  position: relative;
+}
+.lf .lf-words a {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 9px;
+  font: 400 1.125rem/1 var(--d-font-display);
+  color: var(--red);
+}
+.lf .lf-words a[aria-current] {
+  color: var(--blue);
+  background: linear-gradient(var(--blue), var(--blue)) 50% 100% / calc(100% - 18px) 4px no-repeat;
+}
+.lf .lf-cargo-head {
+  margin: 18px 0 14px;
+}
+.lf .lf-cargo-title {
+  --cap: clamp(38px, 11vw, 62px);
+  color: var(--red);
+  font-size: clamp(2.25rem, 1.8rem + 2.4vw, 3.75rem);
+  overflow-wrap: anywhere;
+}
+.lf .lf-cargo-note {
+  max-width: 62ch;
+  margin-top: 8px;
+  color: var(--soft);
+}
+.lf .lf-cargo[data-asked="true"] {
+  min-height: 100svh;
+}
+.lf .lf-cargo[data-asked="true"] .lf-cargo-note {
+  margin: 0;
+  color: var(--ink);
+  font: 400 1.5rem/1.2 var(--d-font-display);
+  overflow-wrap: anywhere;
+}
+.lf .lf-kinds {
+  gap: 8px;
+  padding-block: 4px;
+}
+.lf .lf-kinds button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1.5px solid var(--blue);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--blue);
+  font-weight: 650;
+}
+.lf .lf-kinds button[aria-pressed="true"] {
+  background: var(--blue);
+  color: #fff;
+}
+.lf .lf-aside {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--butter);
+}
+.lf .lf-aside button {
+  min-height: 44px;
+  margin-block: -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.lf .lf-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-block: 4px 18px;
+  padding: 16px;
+  background: var(--butter);
+}
+.lf .lf-lines {
+  margin-top: 14px;
+  border-top: 2px solid var(--ink);
+}
+.lf .lf-line {
+  display: grid;
+  grid-template: "what pack" auto "foot pack" auto / 1fr auto;
+  gap: 0 14px;
+  width: 100%;
+  padding: 13px 2px 14px;
+  border: 0;
+  border-bottom: 1px solid #cdd4dc;
+  background: none;
+  text-align: left;
+}
+.lf .lf-line-what {
+  grid-area: what;
+  min-width: 0;
+}
+.lf .lf-line-name {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-stretch: 84%;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  overflow-wrap: anywhere;
+}
+.lf .lf-line-plain {
+  display: block;
+  margin-top: 3px;
+  color: var(--blue);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.lf .lf-line-pack {
+  grid-area: pack;
+  max-width: 128px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lf .lf-line-pack b {
+  display: block;
+  font: 400 1.25rem/1.15 var(--d-font-display);
+}
+.lf .lf-line-pack span {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.lf .lf-line-brand:not(:empty) {
+  margin-top: 4px;
+}
+.lf .lf-line-brand {
+  grid-area: foot;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  font-stretch: 88%;
+}
+.lf .lf-line-no {
+  display: none;
+}
+.lf .lf-line-ask {
+  display: none;
+}
+@media (hover: hover) {
+  .lf .lf-line:hover {
+    background: #eef2fb;
+  }
+}
+.lf .lf-more {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 18px;
+  border: 2px solid var(--blue);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--blue);
+  font: 400 1.1875rem/1.1 var(--d-font-display);
+}
+.lf .lf-cargo-foot {
+  margin-top: 22px;
+  color: var(--soft);
+}
+.lf .lf-cargo-foot a {
+  display: inline-block;
+  padding-block: 10px;
+  margin-block: -10px;
+  color: var(--blue);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* ---------- free delivery, painted on the wall ---------- */
+.lf .lf-free {
+  position: relative;
+  overflow: clip;
+  background: linear-gradient(#141c33, #23305a 8px, #1b2541 14px, transparent 14px), linear-gradient(rgb(84 22 52 / 0.35) 14px, transparent 34px), var(--blocks) 0 14px / 116px 76px, linear-gradient(#f3b0c9, #eb9dbb);
+}
+.lf .lf-free-say {
+  padding: 52px var(--gutter) 30px;
+}
+.lf .lf-free h2 {
+  --cap: min(33.5vw, 170px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--blue);
+}
+.lf .lf-free h2 .lf-painted + .lf-painted {
+  --cap: min(19.8vw, 100px);
+  color: var(--red);
+}
+.lf .lf-free p {
+  max-width: 22ch;
+  margin: 22px 0 20px;
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.lf .lf-free-truck img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- say it your way ---------- */
+.lf .lf-said {
+  padding-block: 56px 60px;
+  background: var(--butter);
+}
+.lf .lf-said-head p {
+  max-width: 34ch;
+  margin-top: 10px;
+  font-size: 1.125rem;
+}
+.lf .lf-said-list {
+  margin-top: 24px;
+  border-top: 2px solid var(--ink);
+}
+.lf .lf-said-list a {
+  display: block;
+  padding: 14px 0 15px;
+  border-bottom: 1px solid rgb(27 34 51 / 0.35);
+}
+.lf .lf-said-word {
+  display: block;
+  font: 400 1.875rem/1.1 var(--d-font-display);
+  color: var(--red);
+}
+.lf .lf-said-item {
+  display: block;
+  margin-top: 3px;
+  font-size: 1.0625rem;
+  font-stretch: 86%;
+  font-weight: 600;
+}
+.lf .lf-said-item b {
+  white-space: nowrap;
+  margin-left: 6px;
+  color: var(--blue);
+}
+
+/* ---------- the building ---------- */
+.lf .lf-home-place {
+  background: var(--ribs);
+  border-top: 8px solid var(--eave);
+  color: #fff;
+}
+.lf .lf-home-place-grid {
+  padding-inline: 0;
+}
+.lf .lf-home-place-say {
+  padding: 34px var(--gutter) 52px;
+  text-shadow: 0 1px 2px rgb(5 30 55 / 0.6);
+}
+.lf .lf-home-place-say p {
+  max-width: 36ch;
+  margin: 14px 0 22px;
+  font-size: 1.1875rem;
+}
+.lf .lf-button {
+  text-shadow: none;
+}
+
+/* ---------- about ---------- */
+.lf .lf-since {
+  background: var(--blocks) 0 0 / 116px 76px, linear-gradient(#f3b0c9 0, #eb9dbb 100%);
+}
+.lf .lf-since-grid {
+  padding-block: 44px 32px;
+}
+.lf .lf-since h1 {
+  --cap: min(14.4vw, 118px);
+  color: var(--blue);
+}
+.lf .lf-lead {
+  max-width: 40ch;
+  margin-top: 20px;
+  font-size: 1.25rem;
+  line-height: 1.42;
+  font-weight: 500;
+}
+.lf .lf-who {
+  padding-block: 52px;
+  background: var(--butter);
+}
+.lf .lf-who-grid {
+  display: grid;
+  gap: 32px;
+}
+.lf .lf-who h2 {
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.375rem);
+}
+.lf .lf-who p {
+  max-width: 38ch;
+  margin-top: 8px;
+}
+.lf .lf-three {
+  padding-block: 52px 60px;
+  background: var(--ribs);
+  border-top: 8px solid var(--eave);
+  color: #fff;
+}
+.lf .lf-three ul {
+  margin: 22px 0 30px;
+}
+.lf .lf-three li {
+  padding: 16px 0;
+  border-top: 2px solid rgb(255 255 255 / 0.55);
+}
+.lf .lf-three h3 {
+  font: 400 1.5rem/1.15 var(--d-font-display);
+}
+
+/* ---------- contact ---------- */
+.lf .lf-reach {
+  padding-block: 44px 46px;
+  background: var(--rivet) 50% 6px / 43px 10px repeat-x, var(--rivet) 50% calc(100% - 6px) / 43px 10px repeat-x, linear-gradient(100deg, #eef2f5 0, #fafbfc 22%, #e9eef1 46%, #f8fafb 70%, #e2e8ec 100%);
+}
+.lf .lf-reach h1 {
+  max-width: 16ch;
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+}
+.lf .lf-big-number {
+  --cap: min(15.6vw, 170px);
+  display: block;
+  margin-top: 26px;
+  color: var(--blue);
+}
+.lf .lf-lead a {
+  padding-block: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lf .lf-details {
+  padding-block: 48px;
+  background: var(--butter);
+}
+.lf .lf-details-grid {
+  display: grid;
+  gap: 40px;
+}
+.lf .lf-details dl {
+  margin-top: 14px;
+  border-top: 2px solid var(--ink);
+}
+.lf .lf-details dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  min-height: 52px;
+  border-bottom: 1px solid rgb(27 34 51 / 0.35);
+}
+.lf .lf-details dt {
+  font-weight: 700;
+}
+.lf .lf-emails a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lf .lf-find-us {
+  background: var(--ribs);
+  color: #fff;
+}
+.lf .lf-find-us-say {
+  padding: 32px var(--gutter) 48px;
+  text-shadow: 0 1px 2px rgb(5 30 55 / 0.6);
+}
+.lf .lf-find-us address {
+  margin-top: 14px;
+  font-size: 1.375rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.lf .lf-find-us p {
+  margin: 10px 0 22px;
+}
+.lf .lf-missing .lf-button {
+  margin-top: 24px;
+}
+
+/* ---------- the yard's asphalt ---------- */
+.lf .lf-ground {
+  padding-block: 40px calc(26px + env(safe-area-inset-bottom));
+  background: linear-gradient(#e7b93f, #e7b93f) max(var(--gutter), calc((100vw - 1240px) / 2 + var(--gutter))) 0 / 120px 6px no-repeat, #3a3f47;
+  color: #fff;
+}
+.lf .lf-ground-grid {
+  display: grid;
+  gap: 24px;
+}
+.lf .lf-ground-phone {
+  display: block;
+  font: 400 2.75rem/1.1 var(--d-font-display);
+}
+.lf .lf-ground-mail {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lf .lf-ground dl > div {
+  display: flex;
+  gap: 12px;
+}
+.lf .lf-ground dt {
+  width: 9.5rem;
+}
+.lf .lf-ground-base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 28px;
+  margin-top: 26px;
+}
+.lf .lf-ground-base nav {
+  display: flex;
+  gap: 22px;
+}
+.lf .lf-ground-base a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lf .lf-ground a:focus-visible {
+  outline-color: #fff;
+}
+
+/* ---------- the slip you ask on ---------- */
+.lf .kit-panel {
+  border-top: 12px solid;
+  border-image: repeating-linear-gradient(90deg, #cf2b36 0 44px, #f3f4f4 44px 72px) 12;
+}
+.lf .kit-panel h2 {
+  color: var(--blue);
+  font-size: 1.75rem;
+  font-weight: 400;
+}
+.lf .kit-close {
+  border: 0;
+  background: none;
+}
+
+@media (max-width: 759px) {
+  .lf .lf-cargo[data-asked="true"] .lf-words {
+    display: none;
+  }
+  .lf .lf-cargo[data-asked="true"] .lf-cargo-head {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 359px) {
+  .lf .lf-eave-row {
+    padding-inline: 4px;
+  }
+  .lf .lf-eave-row a {
+    padding-inline: 8px;
+    font-size: 1rem;
+  }
+  .lf .lf-placard input {
+    padding-inline: 8px;
+    font-size: 1rem;
+  }
+}
+@media (max-width: 759px) and (max-height: 700px) {
+  .lf .lf-lintel {
+    min-height: 64px;
+    padding-block: 5px 7px;
+  }
+  .lf .lf-bar label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---------- wider ---------- */
+@media (min-width: 760px) {
+  [data-site="luen-fung"].lf {
+    --gutter: 36px;
+  }
+  .lf .lf-wide-only {
+    display: block;
+  }
+  .lf .lf-phone-only {
+    display: none;
+  }
+  .lf .lf-eave-row {
+    padding-inline: calc(var(--gutter) - 14px);
+  }
+  .lf .lf-eave-row a {
+    min-height: 52px;
+    padding-inline: 14px;
+    font-size: 1.125rem;
+  }
+  .lf .lf-board {
+    width: 480px;
+    margin-block: 18px 26px;
+    padding: 18px 26px;
+  }
+  .lf .lf-truck {
+    --post: 30px;
+    width: calc(100% - 2 * clamp(20px, 6vw, 110px));
+  }
+  .lf .lf-lamp {
+    display: block;
+    width: 34px;
+    height: 13px;
+    border-radius: 7px;
+    background: radial-gradient(circle at 40% 30%, #ffd79a, #f08a1c 50%, #a95505);
+    box-shadow: 0 0 0 2px #aab4bc, 0 1px 2px 2px rgb(20 28 44 / 0.35);
+  }
+  .lf .lf-lintel {
+    justify-content: space-between;
+    min-height: 116px;
+    padding: 14px 40px 16px;
+  }
+  .lf .lf-name {
+    width: min(68%, 620px);
+  }
+  .lf .lf-wordmark-painted {
+    --cap: 54px;
+  }
+  .lf .lf-sign {
+    --slats: 6;
+    --row: clamp(48px, min(6.5cqw, 8.9svh), 78px);
+  }
+  .lf .lf-roman {
+    --cap: min(2.5cqw, 24px);
+  }
+  .lf .lf-line-one {
+    font-size: clamp(1rem, 1.9cqw, 1.25rem);
+  }
+  .lf .lf-specializing {
+    --cap: min(2cqw, 19px);
+  }
+  .lf .lf-menu {
+    --cap: min(4.1cqw, calc(var(--row) * 0.74));
+  }
+  .lf .lf-menu .lf-break[data-end="wide"] {
+    display: block;
+  }
+  .lf .lf-menu .lf-break[data-end="phone"] {
+    display: none;
+  }
+  .lf .lf-menu li[data-end="phone"]:not(.lf-break)::after {
+    content: "";
+    width: calc(var(--cap) * 0.25);
+    height: calc(var(--cap) * 0.25);
+    margin-inline: calc(var(--cap) * 0.15);
+    border-radius: 48% 52% 55% 45%;
+    background: currentColor;
+  }
+  .lf .lf-menu li[data-end="wide"]::after {
+    display: none;
+  }
+  .lf .lf-call-words {
+    --cap: min(2.7cqw, 29px);
+  }
+  .lf .lf-call-number {
+    --cap: min(3.5cqw, 38px);
+  }
+  .lf .lf-call {
+    gap: 18px;
+  }
+  .lf .lf-bar {
+    padding: 14px 24px 18px;
+  }
+  .lf .lf-placard input {
+    height: 48px;
+    font-size: 1.25rem;
+  }
+  .lf .lf-handle {
+    min-height: 54px;
+    padding-inline: 20px;
+  }
+  .lf .lf-cargo {
+    padding: 20px 32px 56px;
+  }
+  .lf .lf-words,
+  .lf .lf-kinds {
+    margin-inline: -32px;
+    padding-inline: 32px;
+  }
+  .lf .lf-words {
+    justify-content: space-between;
+    padding-inline: 24px;
+  }
+  .lf .lf-words a {
+    padding-inline: 5px;
+  }
+  .lf .lf-kinds button {
+    padding-inline: 12px;
+  }
+  .lf .lf-kinds {
+    flex-wrap: wrap;
+  }
+  .lf .lf-more {
+    width: auto;
+    padding-inline: 32px;
+  }
+  .lf .lf-three ul {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+  }
+  .lf .lf-who-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+  }
+  .lf .lf-details-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+  }
+  .lf .lf-ground-grid {
+    grid-template-columns: 1.4fr 1fr auto;
+    align-items: start;
+  }
+}
+@media (min-width: 1000px) {
+  .lf .lf-line {
+    grid-template: "what brand pack no ask" auto / minmax(0, 1fr) 10.5rem 8rem 4.75rem 3.5rem;
+    align-items: baseline;
+    gap: 20px;
+    padding: 14px 6px;
+  }
+  .lf .lf-line-name {
+    font-size: 1.1875rem;
+  }
+  .lf .lf-line-brand:not(:empty) {
+    margin-top: 0;
+  }
+  .lf .lf-line-brand {
+    grid-area: brand;
+  }
+  .lf .lf-line-pack {
+    max-width: none;
+    text-align: left;
+  }
+  .lf .lf-line-no {
+    display: block;
+    grid-area: no;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    font-size: 1rem;
+  }
+  .lf .lf-line-ask {
+    display: block;
+    grid-area: ask;
+    color: var(--red);
+    font: 400 1.1875rem/1 var(--d-font-display);
+    text-align: right;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .lf .lf-bar form {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 16px;
+  }
+  .lf .lf-bar label {
+    grid-column: auto;
+    font-size: 1.125rem;
+  }
+  .lf .lf-free {
+    display: grid;
+    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+    padding-top: 14px;
+  }
+  .lf .lf-free-say {
+    align-self: center;
+    padding: 40px 20px 40px max(var(--gutter), calc((100vw - 1240px) / 2 + 36px));
+  }
+  .lf .lf-free h2 {
+    --cap: min(10vw, 150px);
+  }
+  .lf .lf-free h2 .lf-painted + .lf-painted {
+    --cap: min(5.9vw, 88px);
+  }
+  .lf .lf-said .lf-wrap {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 64px;
+  }
+  .lf .lf-said-list {
+    margin-top: 0;
+  }
+  .lf .lf-said-word {
+    font-size: 2.25rem;
+  }
+  .lf .lf-said-item {
+    font-size: 1.1875rem;
+  }
+  .lf .lf-said-list a {
+    display: grid;
+    grid-template-columns: 13rem 1fr;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .lf .lf-home-place-grid {
+    display: grid;
+    grid-template-columns: 58fr 42fr;
+    align-items: center;
+    max-width: none;
+  }
+  .lf .lf-since {
+    display: grid;
+    grid-template-columns: minmax(0, 37fr) minmax(0, 63fr);
+    align-items: end;
+    padding-top: 48px;
+  }
+  .lf .lf-since-grid {
+    display: contents;
+  }
+  .lf .lf-since h1 {
+    --cap: min(12.6vw, 190px);
+    grid-column: 1 / -1;
+    padding: 0 0 40px max(var(--gutter), calc((100vw - 1240px) / 2 + 36px));
+  }
+  .lf .lf-since .lf-lead {
+    margin: 0;
+    padding: 0 40px 48px max(var(--gutter), calc((100vw - 1240px) / 2 + 36px));
+  }
+  .lf .lf-home-place-say,
+  .lf .lf-find-us-say {
+    padding-inline: clamp(36px, 5vw, 80px);
+  }
+  .lf .lf-find-us {
+    display: grid;
+    grid-template-columns: 62fr 38fr;
+    align-items: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lf .lf-menu a > .lf-painted {
+    transition: none;
+  }
+}
+
+/* Without the photos (a fresh clone, or CI) each section closes up around its words. */
+.lf :is(.lf-free-truck, .lf-photo):empty {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .lf :is(.lf-free, .lf-home-place-grid, .lf-find-us, .lf-since):has(> :empty) {
+    grid-template-columns: 1fr;
+  }
+  .lf .lf-free:has(> :empty) h2 {
+    flex-direction: row;
+    align-items: end;
+    gap: 40px;
+    --cap: min(14vw, 200px);
+  }
+  .lf .lf-free:has(> :empty) h2 .lf-painted + .lf-painted {
+    --cap: min(9vw, 128px);
+  }
+  .lf .lf-free:has(> :empty) p {
+    max-width: none;
+  }
 }

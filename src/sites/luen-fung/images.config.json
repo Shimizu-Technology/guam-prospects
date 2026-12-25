@@ -1,0 +1,8 @@
+{
+  "wordmark": { "file": "fullLogo.png", "kind": "logo", "widths": [360, 720, 1100, 1500] },
+  "truck": { "file": "DSC05279.jpg", "kind": "photo", "quality": 58, "widths": [640, 960, 1280, 1620] },
+  "truck-phone": { "file": "DSC05279.jpg", "kind": "photo", "quality": 56, "widths": [480, 780, 1080], "extract": { "left": 200, "top": 60, "width": 1080, "height": 1000 } },
+  "building": { "file": "DSC05117.jpg", "kind": "photo", "quality": 62, "widths": [480, 780, 1024], "extract": { "left": 70, "top": 0, "width": 1024, "height": 729 } },
+  "forklift": { "file": "DSC05148-1.jpg", "kind": "photo", "quality": 60, "widths": [480, 780, 1094] },
+  "sign": { "file": "DSC05271.jpg", "kind": "photo", "quality": 58, "widths": [480, 780, 1160], "extract": { "left": 400, "top": 150, "width": 1160, "height": 600 } }
+}
