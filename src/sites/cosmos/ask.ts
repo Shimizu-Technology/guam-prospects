@@ -21,7 +21,17 @@ export const askItem = (brand: string, item: string, size?: string): Question =>
     ["Brand", brand],
     ["Product", size ? `${item}, ${size}` : item],
   ],
-  question: "Is it in, and can we order it by the case?",
+  question: size ? "Is it in, and can we order it by the case?" : "Is it in, what size is it, and can we order it by the case?",
+});
+
+/** A brand on the wall, and something of its that hasn't been posted. */
+export const askWanted = (brand: string, wanted: string): Question => ({
+  title: `Ask about ${brand}`,
+  about: [
+    ["Brand", brand],
+    ["Looking for", wanted],
+  ],
+  question: "Do you carry this, or can you get it?",
 });
 
 export const askOlder = (name: string): Question => ({

@@ -72,6 +72,43 @@ export function stockWall(ids: string[], width: number): Arrangement {
   return { spots, floors, height: y - LEDGE - 6 };
 }
 
+/** Height of the "Show all" strip under a phone's first shelves. */
+export const STRIP = 54;
+
+/** A phone's first screen: as many names as fill it exactly, the last shelf standing on the strip. */
+export function frontWall(ids: string[], width: number, height: number): Arrangement {
+  const gap = 13;
+  const room = height - STRIP - LEDGE;
+  const count = Math.min(5, Math.max(2, Math.round(room / 146)));
+  const tall = (n: number) => split(ids.slice(0, n), count, gap).map((row) => (HEADROOM * width) / span(row, gap));
+  const space = room - 10 - (count - 1) * (LEDGE + 6);
+  let shown = count * 2;
+  let best = Infinity;
+  for (let n = count * 2; n <= Math.min(ids.length, count * 7); n += 1) {
+    const over = tall(n).reduce((a, b) => a + b, 0) - space;
+    if (over <= 0 && -over < best) {
+      best = -over;
+      shown = n;
+    }
+  }
+  const spare = Number.isFinite(best) ? best / count : 0;
+  const spots = new Map<string, Spot>();
+  const floors: number[] = [];
+  let y = 10;
+  for (const row of split(ids.slice(0, shown), count, gap)) {
+    const scale = width / span(row, gap);
+    const floor = y + spare + HEADROOM * scale;
+    let x = gap * scale;
+    for (const id of row) {
+      spots.set(id, { x, y: floor - sizeOf(id).h * scale, scale });
+      x += (sizeOf(id).w + gap) * scale;
+    }
+    floors.push(floor);
+    y = floor + LEDGE + 6;
+  }
+  return { spots, floors, height: (floors[floors.length - 1] ?? 0) + LEDGE + STRIP };
+}
+
 /** The packs left after a search, as large as the space allows, standing on the counter. */
 export function gather(ids: string[], width: number, height: number): Arrangement {
   const gap = 22;

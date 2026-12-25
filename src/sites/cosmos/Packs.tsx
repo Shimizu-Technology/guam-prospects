@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { fitText } from "./fit";
 import { sizeOf } from "./sizes";
 
@@ -12,7 +12,7 @@ const NAVY = "#1b2766";
 const WHITE = "#ffffff";
 const CREAM = "#fff3d6";
 
-/** Shared light and shade, drawn over flat color. Rendered once per page. */
+/** Every pack once, as a symbol, with the light and shade they share. Everything else on the page points here. */
 export function PackDefs() {
   return (
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
@@ -66,6 +66,14 @@ export function PackDefs() {
           <stop offset=".7" stopColor="#fff" stopOpacity=".28" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
+        <symbol id="cz-tub" viewBox="0 0 184 94">
+          <CrackerTub />
+        </symbol>
+        {Object.entries(PACKS).map(([id, drawing]) => (
+          <symbol key={id} id={`cz-p-${id}`} viewBox={`0 0 ${sizeOf(id).w} ${sizeOf(id).h}`} style={{ overflow: "visible" }}>
+            {drawing}
+          </symbol>
+        ))}
       </defs>
     </svg>
   );
@@ -85,7 +93,14 @@ function Word({ t, x, y, w, cap, fill, widest }: { t: string; x: number; y: numb
       fill={fill}
       style={{ fontFamily: "var(--d-font-display)", fontWeight: 800, fontSize: size, fontStretch: `${stretch}%` }}
     >
-      {t}
+      {/* In this face a capital S is hardly taller than a small one, and beside an l and a k it reads as "silk". */}
+      {t === "Silk" ? (
+        <>
+          <tspan fontSize="1.2em">S</tspan>ilk
+        </>
+      ) : (
+        t
+      )}
     </text>
   );
 }
@@ -108,6 +123,9 @@ function teeth(x0: number, x1: number, y: number, amp: number, n: number): strin
   for (let i = 0; i < n; i += 1) d += `L${(x0 + step * (i + 0.5)).toFixed(1)} ${y + amp}L${(x0 + step * (i + 1)).toFixed(1)} ${y}`;
   return d;
 }
+
+/** Round dots as one path: each is a line of no length with round ends. */
+const dots = (points: (readonly [number, number])[]) => points.map(([x, y]) => `M${x} ${y}h.01`).join("");
 
 /* ---------- small things printed or poured ---------- */
 
@@ -144,8 +162,8 @@ function Square({ x, y, s, c, a, marks }: { x: number; y: number; s: number; c: 
       <rect x={-d} y={-d} width={s} height={s} rx={s * 0.12} fill={c} />
       <rect x={-d} y={-d} width={s} height={s} rx={s * 0.12} fill="url(#cz-face)" />
       {marks === "dots"
-        ? [-0.24, 0.24].flatMap((u) => [-0.24, 0.24].map((v) => <circle key={`${u}${v}`} cx={u * s} cy={v * s} r={s * 0.055} fill="#7c4310" />))
-        : [-0.26, 0, 0.26].map((u) => <path key={u} d={`M${-d * 0.7} ${u * s - 2}q${d * 0.7} 5 ${d * 1.4} 0`} stroke="#8c4318" strokeWidth={s * 0.08} fill="none" strokeLinecap="round" />)}
+        ? <path d={dots([-0.24, 0.24].flatMap((u) => [-0.24, 0.24].map((v) => [u * s, v * s] as const)))} stroke="#7c4310" strokeWidth={s * 0.11} strokeLinecap="round" />
+        : <path d={[-0.26, 0, 0.26].map((u) => `M${-d * 0.7} ${u * s - 2}q${d * 0.7} 5 ${d * 1.4} 0`).join("")} stroke="#8c4318" strokeWidth={s * 0.08} fill="none" strokeLinecap="round" />}
     </g>
   );
 }
@@ -256,17 +274,14 @@ function Lid({ x, y, w, h, c }: { x: number; y: number; w: number; h: number; c:
   return (
     <>
       <path d={`M${x} ${y + 6}Q${x} ${y} ${x + 7} ${y}H${x + w - 7}Q${x + w} ${y} ${x + w} ${y + 6}V${y + h}H${x}Z`} fill={c} />
-      {Array.from({ length: n - 1 }, (_, i) => {
-        const at = x + ((i + 1) * w) / n;
-        return <path key={i} d={`M${at} ${y + 8}V${y + h - 2}`} stroke="#000" strokeOpacity=".2" strokeWidth="1.3" />;
-      })}
+      <path d={Array.from({ length: n - 1 }, (_, i) => `M${x + ((i + 1) * w) / n} ${y + 8}V${y + h - 2}`).join("")} stroke="#000" strokeOpacity=".2" strokeWidth="1.3" />
       <path d={`M${x} ${y + 6}Q${x} ${y} ${x + 7} ${y}H${x + w - 7}Q${x + w} ${y} ${x + w} ${y + 6}V${y + h}H${x}Z`} fill="url(#cz-round)" />
       <path d={`M${x + 6} ${y + 2}H${x + w - 6}`} stroke="#fff" strokeOpacity=".6" strokeWidth="2" strokeLinecap="round" />
     </>
   );
 }
 
-export function MayoJar() {
+function MayoJar() {
   const body = "M10 48C10 38 20 34 24 32H100C104 34 114 38 114 48V160Q114 172 102 172H22Q10 172 10 160Z";
   return (
     <>
@@ -316,12 +331,12 @@ function JellyJars() {
   );
 }
 
-export function CrackerTub() {
+function CrackerTub() {
   return (
     <>
-      <path d="M6 20H176L168 86Q167 92 160 92H22Q15 92 14 86Z" fill="#22338f" />
+      <path d="M6 20H176L168 86Q167 92 160 92H22Q15 92 14 86Z" fill="#1b7f83" />
       <path d="M13 34H169L165 74H17Z" fill="#f7f5ee" />
-      <Label lines={["Sky", "Flakes"]} x={66} y={54} w={82} h={34} fill="#c9242b" gap={4} />
+      <Label lines={["Sky", "Flakes"]} x={66} y={54} w={82} h={34} fill="#0d5359" gap={4} />
       {[
         { cx: 138, cy: 58, a: 10 },
         { cx: 130, cy: 50, a: -8 },
@@ -329,11 +344,11 @@ export function CrackerTub() {
         <g key={cx} transform={`rotate(${a} ${cx} ${cy})`}>
           <rect x={cx - 17} y={cy - 16} width="36" height="36" rx="3" fill="#000" fillOpacity=".22" />
           <rect x={cx - 18} y={cy - 18} width="36" height="36" rx="3" fill="#f0c878" stroke="#cf9540" strokeWidth="1.6" strokeDasharray="4 2.500" />
-          {[-9, 0, 9].flatMap((u) => [-9, 0, 9].map((v) => <circle key={`${u}${v}`} cx={cx + u} cy={cy + v} r="1.700" fill="#b87a2a" />))}
+          <path d={dots([-9, 0, 9].flatMap((u) => [-9, 0, 9].map((v) => [cx + u, cy + v] as const)))} stroke="#b87a2a" strokeWidth="3.4" strokeLinecap="round" />
         </g>
       ))}
       <path d="M6 20H176L168 86Q167 92 160 92H22Q15 92 14 86Z" fill="url(#cz-matte)" />
-      <path d="M0 10Q0 2 8 2H174Q182 2 182 10V22H0Z" fill="#d8323a" />
+      <path d="M0 10Q0 2 8 2H174Q182 2 182 10V22H0Z" fill="#f2953a" />
       <path d="M0 10Q0 2 8 2H174Q182 2 182 10V22H0Z" fill="url(#cz-matte)" />
       <path d="M6 5H176" stroke="#fff" strokeOpacity=".65" strokeWidth="2" strokeLinecap="round" />
     </>
@@ -343,12 +358,8 @@ export function CrackerTub() {
 function CrackerTubs() {
   return (
     <>
-      <g transform="translate(0 92)">
-        <CrackerTub />
-      </g>
-      <g transform="translate(5 2)">
-        <CrackerTub />
-      </g>
+      <use href="#cz-tub" y="92" width="184" height="94" />
+      <use href="#cz-tub" x="5" y="2" width="184" height="94" />
     </>
   );
 }
@@ -428,18 +439,16 @@ function BodySpray() {
   );
 }
 
-export function Jug() {
-  const body = "M58 34H104C122 44 134 62 134 92V176Q134 192 118 192H22Q6 192 6 176V120C6 78 28 48 58 34Z";
+function Jug() {
+  // The handle is a real opening: whatever stands behind the jug shows through.
+  const body = "M58 34H104C122 44 134 62 134 92V176Q134 192 118 192H22Q6 192 6 176V120C6 78 28 48 58 34ZM32 116C32 88 42 70 58 60C66 56 70 62 67 69C60 84 58 98 57 114Q56 122 48 122H38Q32 122 32 116Z";
   return (
     <>
       <rect x="60" y="0" width="42" height="35" rx="6" fill="#fff" />
-      {[67, 74, 81, 88, 95].map((x) => (
-        <path key={x} d={`M${x} 6V32`} stroke="#1b2766" strokeOpacity=".25" strokeWidth="2" />
-      ))}
+      <path d="M67 6V32M74 6V32M81 6V32M88 6V32M95 6V32" stroke="#1b2766" strokeOpacity=".25" strokeWidth="2" />
       <rect x="60" y="0" width="42" height="35" rx="6" fill="url(#cz-round)" />
-      <path d={body} fill="#df2b33" />
-      <path d={body} fill="url(#cz-matte)" />
-      <path d="M32 116C32 88 42 70 58 60C66 56 70 62 67 69C60 84 58 98 57 114Q56 122 48 122H38Q32 122 32 116Z" fill={NAVY} />
+      <path d={body} fillRule="evenodd" fill="#df2b33" />
+      <path d={body} fillRule="evenodd" fill="url(#cz-matte)" />
       <path d="M32 116C32 88 42 70 58 60C66 56 70 62 67 69" fill="none" stroke="#7c0f18" strokeWidth="4" />
       <path d="M57 114C58 98 60 84 67 69" stroke="#ff9a94" strokeWidth="2.500" fill="none" />
       <path d="M22 134Q70 116 126 126V178Q70 186 22 178Z" fill="#fff" />
@@ -484,11 +493,11 @@ function Bag({ c, w = 126, h = 184, children, hole = false, window: pane }: { c:
       <path d={`M1 3H${w - 1}V17H1Z`} fill="#fff" fillOpacity=".2" />
       <path d={`M1 ${h - 16}H${w - 1}V${h - 3}H1Z`} fill="#000" fillOpacity=".16" />
       <path d={`M2 7H${w - 2}M2 11H${w - 2}M2 ${h - 11}H${w - 2}M2 ${h - 7}H${w - 2}`} stroke="#000" strokeOpacity=".13" strokeWidth="1.400" />
-      {folds.map((f, i) => (
-        <g key={f}>
-          <path d={`M${f * w - 4} 17L${f * w + (i % 2 ? 3 : -2)} ${36 + (i % 3) * 7}L${f * w + 4} 17Z`} fill={i % 2 ? "#000" : "#fff"} fillOpacity={i % 2 ? 0.13 : 0.34} />
-          <path d={`M${f * w - 4} ${h - 16}L${f * w + (i % 2 ? -3 : 2)} ${h - 32 - (i % 3) * 5}L${f * w + 4} ${h - 16}Z`} fill={i % 2 ? "#fff" : "#000"} fillOpacity={i % 2 ? 0.3 : 0.14} />
-        </g>
+      {[0, 1].map((odd) => (
+        <path key={odd} d={folds.map((f, i) => (i % 2 === odd ? `M${f * w - 4} 17L${f * w + (odd ? 3 : -2)} ${36 + (i % 3) * 7}L${f * w + 4} 17Z` : "")).join("")} fill={odd ? "#000" : "#fff"} fillOpacity={odd ? 0.13 : 0.34} />
+      ))}
+      {[0, 1].map((odd) => (
+        <path key={odd} d={folds.map((f, i) => (i % 2 === odd ? `M${f * w - 4} ${h - 16}L${f * w + (odd ? -3 : 2)} ${h - 32 - (i % 3) * 5}L${f * w + 4} ${h - 16}Z` : "")).join("")} fill={odd ? "#fff" : "#000"} fillOpacity={odd ? 0.3 : 0.14} />
       ))}
       <path d={`M9 ${h * 0.24}C6 ${h * 0.4} 6 ${h * 0.56} 9 ${h * 0.72}C14 ${h * 0.56} 14 ${h * 0.4} 9 ${h * 0.24}Z`} fill="#fff" fillOpacity=".6" />
       {hole && <path d={`M${w / 2 - 13} 9.500a4 4 0 0 1 4-4h5a4.500 4.500 0 0 1 8 0h5a4 4 0 0 1 0 8h-18a4 4 0 0 1-4-4Z`} fill={NAVY} />}
@@ -548,8 +557,8 @@ function CupPacks() {
     return (
       <g>
         <path d={`M${x - 33} ${y}L${x - 27} ${y + 25}H${x + 27}L${x + 33} ${y}Z`} fill="#4d2413" />
-        {flutes.map((f, i) => (
-          <path key={f} d={`M${f} ${y + 2}L${x + (f - x) * 0.84} ${y + 25}`} stroke={i % 2 ? "#2c1208" : "#8a4a2a"} strokeWidth="2" />
+        {["#8a4a2a", "#2c1208"].map((c, odd) => (
+          <path key={c} d={flutes.map((f, i) => (i % 2 === odd ? `M${f} ${y + 2}L${x + (f - x) * 0.84} ${y + 25}` : "")).join("")} stroke={c} strokeWidth="2" />
         ))}
         <ellipse cx={x} cy={y} rx="33" ry="8" fill="#8b4a26" />
         <ellipse cx={x} cy={y} rx="28" ry="6" fill="#6b331a" />
@@ -645,12 +654,13 @@ function BlisterPack() {
       <rect y="4" width="98" height="188" rx="6" fill="#e8f3fb" />
       <path d="M0 10Q0 4 6 4H92Q98 4 98 10V66Q49 80 0 66Z" fill="#1aa0d8" />
       <Label lines={["Dentyne"]} x={49} y={37} w={80} h={32} fill={WHITE} />
-      {pieces.map(([x, y]) => (
-        <g key={`${x}${y}`}>
-          <rect x={x - 12} y={y - 9} width="25" height="20" rx="5" fill="#8ea6c0" />
-          <rect x={x - 13} y={y - 11} width="25" height="20" rx="5" fill="#ffffff" />
-          <path d={`M${x - 8} ${y - 6}h13`} stroke="#bfe6fa" strokeWidth="3" strokeLinecap="round" />
-        </g>
+      {(
+        [
+          ["#8ea6c0", 1, 2],
+          ["#ffffff", 0, 0],
+        ] as const
+      ).map(([c, dx, dy]) => (
+        <path key={c} d={pieces.map(([x, y]) => `M${x - 8 + dx} ${y - 1 + dy}h15`).join("")} stroke={c} strokeWidth="20" strokeLinecap="butt" />
       ))}
       <rect y="4" width="98" height="188" rx="6" fill="url(#cz-face)" />
     </>
@@ -661,9 +671,7 @@ function FoilBalls() {
   const ball = (x: number, y: number) => (
     <g key={`${x}${y}`}>
       <path d={`M${x - 23} ${y + 6}L${x - 17} ${y + 25}H${x + 17}L${x + 23} ${y + 6}Z`} fill="#5a2c16" />
-      {[-14, -7, 0, 7, 14].map((f) => (
-        <path key={f} d={`M${x + f * 1.25} ${y + 10}L${x + f} ${y + 25}`} stroke="#9a5a34" strokeWidth="1.800" />
-      ))}
+      <path d={[-14, -7, 0, 7, 14].map((f) => `M${x + f * 1.25} ${y + 10}L${x + f} ${y + 25}`).join("")} stroke="#9a5a34" strokeWidth="1.8" />
       <circle cx={x} cy={y} r="21" fill="#dda02c" />
       <path d={`M${x - 20} ${y - 5}l10-7 6 8-9 9zM${x - 4} ${y - 20}l12 3-4 11-10-2zM${x + 9} ${y - 5}l11 2-3 12-9-4zM${x - 6} ${y + 6}l12-1 2 13-11 2z`} fill="#ffe08a" fillOpacity=".85" />
       <path d={`M${x + 4} ${y - 8}l8-6 7 8-10 5zM${x - 15} ${y + 7}l8-2 1 12-8-4z`} fill="#9a6410" fillOpacity=".6" />
@@ -738,7 +746,7 @@ const turnOf = (colors: string[], i: number) => colors[i % colors.length] ?? WHI
 const CANDY = ["#e3342f", "#f58a1f", "#ffd21c", "#38a34a", "#7a4bc2", "#2f7fe0"];
 
 function scatter(points: [number, number, number][], draw: (x: number, y: number, a: number, i: number) => ReactNode) {
-  return points.map(([x, y, a], i) => <g key={i}>{draw(x, y, a, i)}</g>);
+  return points.map(([x, y, a], i) => <Fragment key={i}>{draw(x, y, a, i)}</Fragment>);
 }
 
 const PILE: [number, number, number][] = [
@@ -789,7 +797,7 @@ const PACKS: Record<string, ReactNode> = {
   "lime-a-way": <BowlCleaner />,
   tresemme: <Bottle shape="square" c="#26232b" cap="#0f0e12" name="TRESemmé" ink={WHITE} />,
   sunsilk: <Bottle shape="round" c="#f7629b" cap="#ffd21c" name="Sunsilk" ink={WHITE} />,
-  "cream-silk": <Bottle shape="upside" c="#6b3fb8" cap="#ecdcff" name="Cream Silk" ink={WHITE} />,
+  "cream-silk": <Bottle shape="upside" c="#6b3fb8" cap="#ecdcff" name="Cream Silk" lines={["Cream", "Silk"]} ink={WHITE} />,
   suave: <Bottle shape="tapered" c="#c21f45" cap="#ffffff" name="Suave" ink={WHITE} />,
   dove: <SoapBoxes />,
   vaseline: <JellyJars />,
@@ -864,7 +872,7 @@ const PACKS: Record<string, ReactNode> = {
   skittles: (
       <Bag c="#e0332e">
         <Label lines={["Skittles"]} x={63} y={64} w={102} h={46} fill={WHITE} />
-        {scatter([...PILE, [16, 114, 0], [112, 106, 0]], (x, y, _a, i) => (
+        {scatter([...PILE, [24, 112, 0], [100, 106, 0]], (x, y, _a, i) => (
           <Ball x={x} y={y - 2} r={i % 2 ? 14 : 16} c={turnOf(["#ffd21c", "#38a34a", "#7a4bc2", "#f58a1f"], i)} />
         ))}
       </Bag>
@@ -898,19 +906,7 @@ const PACKS: Record<string, ReactNode> = {
             <g transform={`rotate(${a} ${x} ${y})`}>
               <path d={`M${x - 14} ${y + 16}V${y - 4}A14 14 0 0 1 ${x + 14} ${y - 4}V${y + 16}Q${x} ${y + 21} ${x - 14} ${y + 16}Z`} fill={turnOf(["#e3342f", "#2f7fe0", "#f58a1f"], i)} />
               <path d={`M${x - 14} ${y + 16}V${y - 4}A14 14 0 0 1 ${x + 14} ${y - 4}V${y + 16}Q${x} ${y + 21} ${x - 14} ${y + 16}Z`} fill="url(#cz-matte)" />
-              {[
-                [-8, -6],
-                [0, -12],
-                [7, -4],
-                [-4, 2],
-                [4, 8],
-                [-9, 10],
-                [9, 13],
-                [0, 15],
-                [-1, -4],
-              ].map(([u = 0, v = 0]) => (
-                <rect key={`${u}${v}`} x={x + u} y={y + v} width="2.600" height="2.600" fill="#fff" fillOpacity=".9" transform={`rotate(30 ${x + u} ${y + v})`} />
-              ))}
+              <path d={([[-7, -5], [1, -11], [8, -3], [-3, 3], [5, 9], [-8, 11], [10, 14], [1, 16], [0, -3]] as const).map(([u, v]) => `M${x + u} ${y + v - 1.6}l1.6 1.6-1.6 1.6-1.6-1.6Z`).join("")} fill="#fff" fillOpacity=".9" />
             </g>
           ),
         )}
@@ -919,7 +915,7 @@ const PACKS: Record<string, ReactNode> = {
   efrutti: <BurgerBag />,
   "tropigo-hawaii": <StandUpPouch />,
   hersheys: <Bars colors={["#4a2214", "#5a2b1a", "#4a2214", "#5a2b1a"]} name="Hershey’s" ink="#f3e7d8" />,
-  mars: <Bars colors={["#1d1a20", "#26222a", "#1d1a20", "#26222a"]} name="Mars" ink="#ff6a4d" stripe="#d8a63a" />,
+  mars: <Bars colors={["#7d1f35", "#8c2740", "#7d1f35", "#8c2740"]} name="Mars" ink="#ffe9cf" stripe="#f0955a" />,
   kinder: <Bars colors={["#ffffff", "#ffffff", "#ffffff", "#ffffff"]} name="Kinder" ink="#d8432a" stripe="#f58a1f" />,
   reeses: <CupPacks />,
   mentos: <Rolls />,
@@ -929,14 +925,27 @@ const PACKS: Record<string, ReactNode> = {
   "ferrero-rocher": <FoilBalls />,
 };
 
-/** Phone numbers and the like, worn as a pack. */
+/** A phone number, worn as a candy bar: flat color, crimped ends, nothing across the digits. */
 export function NameBar({ text, c, ink, stretch = 1 }: { text: string; c: string; ink: string; stretch?: number }) {
   const w = 420 * stretch;
+  const h = 88;
+  const end = 30;
+  const zig = Array.from({ length: 7 }, (_, i) => `L${i % 2 ? 0 : 7} ${((i + 1) * h) / 8}`).join("");
+  const crimp = `M0 0${zig}L0 ${h}H${end}V0Z`;
+  const fold = `M${end} 0L${end + 20} ${h * 0.24}L${end} ${h * 0.44}ZM${end} ${h * 0.56}L${end + 16} ${h * 0.78}L${end} ${h}Z`;
   return (
-    <svg viewBox={`0 0 ${w} 92`} aria-hidden="true" focusable="false">
-      <Wrapper w={w} h={88} c={c} y={2}>
-        <Label lines={[text]} x={w / 2} y={46} w={w - 92} h={44} fill={ink} />
-      </Wrapper>
+    <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
+      <path d={`M${end} 0H${w - end}V${h}H${end}Z`} fill={c} />
+      <path d={`M${end} ${h - 13}H${w - end}V${h}H${end}Z`} fill={NAVY} fillOpacity=".16" />
+      {[undefined, `translate(${w} 0) scale(-1 1)`].map((flip) => (
+        <g key={flip ?? "left"} transform={flip}>
+          <path d={crimp} fill={c} />
+          <path d={crimp} fill={NAVY} fillOpacity=".2" />
+          <path d={`M13 0V${h}M21 0V${h}`} stroke={NAVY} strokeOpacity=".28" strokeWidth="2.5" />
+          <path d={fold} fill={NAVY} fillOpacity=".13" />
+        </g>
+      ))}
+      <Label lines={[text]} x={w / 2} y={42} w={w - 124} h={44} fill={ink} />
     </svg>
   );
 }
@@ -945,7 +954,19 @@ export function Pack({ id, className }: { id: string; className?: string }) {
   const { w, h } = sizeOf(id);
   return (
     <svg className={className} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
-      {PACKS[id]}
+      <use href={`#cz-p-${id}`} width={w} height={h} />
     </svg>
+  );
+}
+
+/** Words cut out as a sign: thick outline, our own type. */
+export function SignText({ t, x, y, w, cap, fill, edge }: { t: string; x: number; y: number; w: number; cap: number; fill: string; edge: string }) {
+  return (
+    <>
+      <g stroke={edge} strokeWidth={cap * 0.36} strokeLinejoin="round">
+        <Word t={t} x={x} y={y + cap * 0.07} w={w} cap={cap} fill={edge} />
+      </g>
+      <Word t={t} x={x} y={y} w={w} cap={cap} fill={fill} />
+    </>
   );
 }

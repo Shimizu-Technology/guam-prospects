@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigationType, useSearchParams } from "react-router";
-import { Search, X } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { AskContext, askBrand, askItem, askMissing, askOlder, useAsk, type Question } from "./ask";
+import { AskContext, askBrand, askItem, askMissing, askOlder, askWanted, useAsk, type Question } from "./ask";
 import { DetergentDisplay, Endcap } from "./Displays";
-import { AISLES, CONTACT, findLines, findOlder, LINES, type AisleId, type Brand, type Line, type Posted } from "./names";
+import { find } from "./find";
+import { AISLES, CONTACT, type AisleId, type Brand, type Posted } from "./names";
 import { NameBar, Pack, PackDefs } from "./Packs";
 import { sizeOf } from "./sizes";
 import { Stage } from "./Stage";
@@ -105,6 +106,15 @@ function PackRow({ ids }: { ids: string[] }) {
   );
 }
 
+function Award() {
+  return (
+    <section className="cz-award">
+      <h2>Best in Market Execution</h2>
+      <p>An award Cosmos won in September 2023 at the Unilever Singapore Conference, for its Best Foods “Make Taste Not Waste” campaign.</p>
+    </section>
+  );
+}
+
 function Home() {
   return (
     <>
@@ -118,17 +128,20 @@ function Home() {
           </Link>
         ))}
       </section>
-      <section className="cz-award">
-        <Endcap className="cz-endcap" />
+      <section className="cz-stores">
+        <figure>
+          <Endcap className="cz-endcap" />
+          <figcaption>Best Foods at Pay-Less Mangilao, March 2025</figcaption>
+        </figure>
         <div>
-          <h2>Best in Market Execution</h2>
-          <p>Cosmos won that award at the Unilever Singapore Conference in September 2023, for its Best Foods “Make Taste Not Waste” campaign.</p>
-          <p>You’ll find Cosmos products at stores including Pay-Less and Don Don Donki.</p>
+          <h2>Seen at Pay-Less</h2>
+          <p>You’ll find Cosmos products at stores including <span className="cz-keep">Pay-Less</span> and <span className="cz-keep">Don Don Donki</span>.</p>
           <Link className="cz-button" to={`${HOME}/displays`}>
             See the displays
           </Link>
         </div>
       </section>
+      <Award />
       <section className="cz-call">
         <h2>Rather talk to someone?</h2>
         <a href={tel(CONTACT.phone)} aria-label={`Call ${CONTACT.phone}`} className="cz-bar">
@@ -143,16 +156,6 @@ function Home() {
 }
 
 /* ---------- every name, as a list ---------- */
-
-function groupByBrand(lines: Line[]) {
-  const groups = new Map<string, { brand: Brand; items: Posted[] }>();
-  for (const { brand, item } of lines) {
-    const group = groups.get(brand.id) ?? { brand, items: [] };
-    if (item) group.items.push(item);
-    groups.set(brand.id, group);
-  }
-  return [...groups.values()].sort((a, b) => a.brand.name.localeCompare(b.brand.name));
-}
 
 function BrandEntry({ brand, items }: { brand: Brand; items: Posted[] }) {
   const ask = useAsk();
@@ -220,6 +223,19 @@ function Brands() {
   };
 
   const chips = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const look = useCallback(() => {
+    const row = chips.current;
+    if (row) setMore(row.scrollLeft + row.clientWidth < row.scrollWidth - 24);
+  }, []);
+  useEffect(() => {
+    const row = chips.current;
+    if (!row) return;
+    const watch = new ResizeObserver(look);
+    watch.observe(row);
+    void document.fonts.ready.then(look);
+    return () => watch.disconnect();
+  }, [look]);
   useEffect(() => {
     const on = chips.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     const row = chips.current;
@@ -229,13 +245,24 @@ function Brands() {
   }, [aisle]);
 
   const query = text.trim();
-  const { lines, near } = useMemo(() => (query ? findLines(query) : { lines: LINES, near: false }), [query]);
-  const older = useMemo(() => findOlder(query), [query]);
+  const found = useMemo(() => find(query), [query]);
+  const { kind, older } = found;
+  const only = kind === "item" ? found.brands[0] : undefined;
   const shownAisle = query ? undefined : aisle;
   const sections = AISLES.filter((a) => !shownAisle || a.id === shownAisle)
-    .map((a) => ({ ...a, groups: groupByBrand(lines.filter((line) => line.brand.aisle === a.id)) }))
+    .map((a) => {
+      const brands = found.brands.filter((brand) => brand.aisle === a.id);
+      // The brands in the picture come first, so the list starts with what you just saw.
+      const place = (brand: Brand) => (a.packs.includes(brand.id) ? a.packs.indexOf(brand.id) : a.packs.length);
+      if (!query) brands.sort((x, y) => place(x) - place(y) || x.name.localeCompare(y.name));
+      const groups = brands.map((brand) => {
+        const posted = found.posted.get(brand.id) ?? [];
+        return { brand, items: posted.slice(0, found.asked.get(brand.id) ?? posted.length) };
+      });
+      return { ...a, groups };
+    })
     .filter((a) => a.groups.length > 0);
-  const found = lines.filter((line) => line.item).length;
+  const count = sections.flatMap((a) => a.groups).reduce((sum, { items }) => sum + Math.max(1, items.length), 0);
   const visibleOlder = all ? older : older.slice(0, 8);
 
   // Changing aisle is a step Back can undo, so remember where the list was.
@@ -260,7 +287,7 @@ function Brands() {
     <>
       <section className="cz-title">
         <h1>Every name</h1>
-        <p>Products Cosmos has posted since 2023, by brand. Pick one to ask if it’s in.</p>
+        <p>Products Cosmos has posted on Facebook, by brand. Pick one to ask if it’s in.</p>
       </section>
       <div className="cz-find">
         <form
@@ -278,18 +305,35 @@ function Brands() {
             </button>
           )}
         </form>
-        <div ref={chips} className="cz-chips" role="group" aria-label="Aisle">
-          {[{ id: undefined, title: "All" }, ...AISLES].map((a) => (
-            <button key={a.title} type="button" aria-pressed={!query && aisle === a.id} onClick={() => pickAisle(a.id)}>
-              {a.title}
+        <div className="cz-tabs">
+          <div ref={chips} className="cz-chips" role="group" aria-label="Aisle" onScroll={look}>
+            {[{ id: undefined, title: "All" }, ...AISLES].map((a) => (
+              <button key={a.title} type="button" aria-pressed={!query && aisle === a.id} onClick={() => pickAisle(a.id)}>
+                {a.title}
+              </button>
+            ))}
+          </div>
+          {more && (
+            <button type="button" className="cz-further" tabIndex={-1} aria-hidden="true" onClick={() => chips.current?.scrollBy({ left: 200, behavior: "smooth" })}>
+              <ChevronRight size={24} strokeWidth={2.75} />
             </button>
-          ))}
+          )}
         </div>
       </div>
       <div id="cz-list" className="cz-list">
         <p role="status" className={query ? "cz-found" : "cz-sr"}>
-          {query && (near ? `Closest to “${query}”:` : lines.length === 0 ? "" : `${found || lines.length} for “${query}”`)}
+          {kind !== "all" && found.brands.length > 0 && (found.near ? `Closest to “${query}”:` : only ? "" : `${count} for “${query}”`)}
         </p>
+        {only && (
+          <div className="cz-wanted">
+            <h2>
+              {only.name} is here. Ask about {found.wanted}.
+            </h2>
+            <button type="button" className="cz-button" onClick={() => ask(askWanted(only.name, found.wanted))}>
+              Ask about {found.wanted.length < 20 ? found.wanted : "it"}
+            </button>
+          </div>
+        )}
         {sections.map((a) => (
           <section key={a.id} aria-labelledby={`cz-${a.id}`}>
             <div className="cz-band" data-aisle={a.id}>
@@ -308,24 +352,29 @@ function Brands() {
             )}
           </section>
         ))}
-        {query && lines.length === 0 && older.length === 0 && (
+        {(kind === "none" || kind === "principal") && (
           <div className="cz-none">
             <span aria-hidden="true">
               <Pack id="carton" />
             </span>
             <div>
-              <h2>No “{query}” in the posts</h2>
-              <p>The sales team can tell you if they can get it.</p>
-              <button type="button" className="cz-button" onClick={() => ask(askMissing(query))}>
-                Ask about it
+              <h2>{kind === "none" ? `No ${found.name} here` : found.name}</h2>
+              <p>{kind === "none" ? "The sales team can tell you if they can get it." : "Cosmos shows Diversey on its home page but hasn’t posted its products. Ask what they can get."}</p>
+              <button type="button" className="cz-button" onClick={() => ask(askMissing(found.name))}>
+                Ask about {found.name.length > 22 ? "it" : found.name}
               </button>
+              {found.guess && (
+                <button type="button" className="cz-aside" onClick={() => type(found.guess?.name ?? "")}>
+                  Did you mean {found.guess.name}?
+                </button>
+              )}
             </div>
           </div>
         )}
         {query && older.length > 0 && (
           <section className="cz-older-list" aria-labelledby="cz-older">
             <h2 id="cz-older">From an older catalog</h2>
-            <p>{lines.length === 0 ? `Cosmos hasn’t posted “${query}” lately. Pick one to ask if they still carry it.` : "Pick one to ask if they still carry it."}</p>
+            <p>{kind === "older" ? `Cosmos hasn’t posted “${query}” lately. Pick one to ask if they still carry it.` : "Pick one to ask if they still carry it."}</p>
             <ul>
               {visibleOlder.map((name) => (
                 <li key={name}>
@@ -360,7 +409,7 @@ function Displays() {
         </div>
         <Endcap className="cz-endcap" />
       </section>
-      <section className="cz-floor" data-floor="yellow">
+      <section className="cz-floor" data-floor="pale">
         <div>
           <h2>{"And at Don\u00a0Don\u00a0Donki"}</h2>
           <p>OMO liquid detergent went on display in April 2025.</p>
@@ -368,12 +417,9 @@ function Displays() {
         <DetergentDisplay className="cz-detergent" />
       </section>
       <section className="cz-floor" data-floor="navy">
+        <h2>Run a store?</h2>
         <div>
-          <h2>Best in Market Execution</h2>
-          <p>Cosmos won the award at the Unilever Singapore Conference in September 2023, for its Best Foods “Make Taste Not Waste” campaign.</p>
-        </div>
-        <div>
-          <p className="cz-big">Run a store? Ask what could go on display.</p>
+          <p>Ask which brands could go on display, and what it takes.</p>
           <button
             type="button"
             className="cz-button"
@@ -383,6 +429,7 @@ function Displays() {
           </button>
         </div>
       </section>
+      <Award />
     </>
   );
 }
@@ -392,6 +439,20 @@ function Displays() {
 function Contact() {
   const ask = useAsk();
   const [name, setName] = useState("");
+  const [empty, setEmpty] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const typed = name.trim().replace(/\s+/g, " ");
+    setEmpty(!typed);
+    if (!typed) return field.current?.focus();
+    const { kind, brands, near, wanted, name: meant } = find(typed);
+    const [brand] = brands;
+    if (!brand || brands.length > 1 || near) return ask(askMissing(meant));
+    ask(kind === "item" ? askWanted(brand.name, wanted) : askBrand(brand.name));
+  }
+
   return (
     <>
       <section className="cz-contact">
@@ -399,6 +460,8 @@ function Contact() {
           <h1>Call and say the name</h1>
           <p>Cosmos takes orders, product questions and delivery questions by phone and email.</p>
         </div>
+        <div>
+        <p className="cz-lines">All three lines take orders and questions.</p>
         <ul>
           {PHONES.map(({ phone, c, ink }) => (
             <li key={phone}>
@@ -408,23 +471,22 @@ function Contact() {
             </li>
           ))}
         </ul>
+        </div>
       </section>
       <section className="cz-write">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            ask(askBrand(name.trim()));
-          }}
-        >
+        <form noValidate onSubmit={submit}>
           <h2>
             <label htmlFor="cz-which">Or write. Which brand?</label>
           </h2>
           <div>
-            <input id="cz-which" type="text" required maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} placeholder="Lipton" />
+            <input id="cz-which" ref={field} type="text" required maxLength={60} autoComplete="off" aria-invalid={empty} aria-describedby="cz-which-note" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Lipton" />
             <button type="submit" className="cz-button">
               Ask
             </button>
           </div>
+          <p id="cz-which-note" role="alert">
+            {empty && !name.trim() ? "Type a brand first." : ""}
+          </p>
         </form>
         <dl>
           <div>

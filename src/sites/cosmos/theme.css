@@ -71,6 +71,9 @@
     outline: 3px solid var(--k-focus);
     outline-offset: 3px;
   }
+  & .cz-keep {
+    white-space: nowrap;
+  }
   & .cz-sr {
     position: absolute;
     width: 1px;
@@ -181,7 +184,9 @@
 
   & .cz-stage {
     position: relative;
-    background: var(--navy);
+    display: flex;
+    flex-direction: column;
+    background: var(--yellow);
   }
   & .cz-sizer {
     position: absolute;
@@ -221,6 +226,33 @@
     height: 100%;
     overflow: visible;
   }
+  & .cz-all {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--deep);
+    font: 800 1.125rem/1 var(--d-font-display);
+    font-stretch: 92%;
+  }
+  & .cz-all:focus-visible {
+    outline-color: var(--yellow);
+    outline-offset: -5px;
+  }
+  & .cz-aside {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    margin-top: 6px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: underline 1px;
+    text-underline-offset: 0.32em;
+  }
   & .cz-ledge {
     position: absolute;
     inset: 0 0 auto;
@@ -237,6 +269,7 @@
   }
   & .cz-answer h2 {
     font-size: 2.5rem;
+    overflow-wrap: anywhere;
   }
   & .cz-answer > p {
     margin-top: 6px;
@@ -257,6 +290,9 @@
     bottom: 14px;
     left: calc(36% + 28px);
     width: auto;
+    & .cz-items {
+      margin-top: 0;
+    }
     right: 0;
     padding: 0 16px 0 0;
   }
@@ -275,9 +311,10 @@
   & .cz-answer .cz-items {
     margin-top: 12px;
     & span {
-      font: 800 1.4375rem/1.12 var(--d-font-display);
+      font: 800 1.4375rem/1.36 var(--d-font-display);
       font-stretch: 84%;
-      text-decoration-thickness: 2px;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 0.3em;
     }
     & :is(button, a) {
       min-height: 52px;
@@ -314,7 +351,9 @@
     text-underline-offset: 5px;
   }
 
+  /* First in the page for a keyboard, last on the screen. */
   & .cz-counter {
+    order: 2;
     position: sticky;
     bottom: 0;
     z-index: 5;
@@ -335,7 +374,8 @@
     position: relative;
     display: flex;
     align-items: center;
-    height: 66px;
+    height: 68px;
+    padding-bottom: 4px;
     border-bottom: 4px solid var(--navy);
   }
   & .cz-field input {
@@ -348,12 +388,6 @@
     font-family: var(--d-font-display);
     font-weight: 800;
     outline: none;
-  }
-  & .cz-field:focus-within {
-    border-color: #e0332e;
-  }
-  & .cz-field:has(.cz-clear:focus-visible) {
-    border-color: var(--navy);
   }
   & .cz-field input::placeholder {
     color: var(--navy);
@@ -420,32 +454,38 @@
     height: auto;
   }
 
-  /* ---------- award ---------- */
+  /* ---------- stores, award ---------- */
 
-  & .cz-award {
+  & .cz-stores {
     display: grid;
-    gap: 36px;
-    padding: 56px var(--pad) 0;
+    gap: 32px;
+    padding: 48px var(--pad) 56px;
     background: #fff;
-    & .cz-endcap {
-      order: 2;
+    & figcaption {
+      margin-top: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    & p {
+      margin-top: 14px;
+    }
+    & .cz-button {
+      margin-top: 24px;
     }
   }
-  & .cz-award h2,
-  & .cz-call h2,
-  & .cz-about h2,
-  & .cz-write h2 {
+  & .cz-award {
+    display: grid;
+    gap: 14px;
+    padding: 52px var(--pad);
+    background: var(--cream);
+  }
+  & :is(.cz-stores, .cz-award, .cz-call, .cz-about, .cz-write) h2 {
     font-size: 2.25rem;
   }
-  & .cz-award p {
-    margin-top: 14px;
-  }
-  & .cz-award .cz-button {
-    margin-top: 24px;
-  }
-  & .cz-endcap {
+  & :is(.cz-endcap, .cz-detergent) {
     width: 100%;
-    max-width: 520px;
+    height: auto;
     margin: 0 auto;
   }
 
@@ -471,6 +511,9 @@
   }
   & .cz-call p a,
   & .cz-write dd a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     text-decoration: underline 2px;
     text-underline-offset: 5px;
     font-weight: 650;
@@ -532,15 +575,29 @@
   }
   & .cz-chips {
     display: flex;
-    gap: 4px 20px;
-    margin: 0 calc(var(--pad) * -1);
+    gap: 4px 6px;
     padding: 0 var(--pad);
     overflow-x: auto;
     scrollbar-width: none;
   }
+  & .cz-tabs {
+    position: relative;
+    margin: 0 calc(var(--pad) * -1);
+  }
+  & .cz-further {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: grid;
+    place-items: center end;
+    width: 76px;
+    padding-right: 10px;
+    background: linear-gradient(90deg, rgb(250 219 5 / 0), var(--yellow) 48%);
+  }
   & .cz-chips button {
     flex: none;
+    min-width: 44px;
     min-height: 46px;
+    padding: 0 8px;
     font-weight: 650;
     border-bottom: 4px solid transparent;
   }
@@ -550,6 +607,19 @@
   & .cz-list {
     scroll-margin-top: 110px;
     min-height: 70vh;
+  }
+  & .cz-found:empty {
+    display: none;
+  }
+  & .cz-wanted {
+    padding: 36px var(--pad) 40px;
+    & h2 {
+      font-size: 2rem;
+      overflow-wrap: anywhere;
+    }
+    & .cz-button {
+      margin-top: 18px;
+    }
   }
   & .cz-found {
     padding: 22px var(--pad);
@@ -664,10 +734,11 @@
   & .cz-floor[data-floor="blue"] {
     background: linear-gradient(var(--sky) 0 88%, #9cc8e4 88%);
   }
-  & .cz-floor[data-floor="yellow"] {
-    background: linear-gradient(var(--yellow) 0 86%, #dfc000 86%);
+  & .cz-floor[data-floor="pale"] {
+    background: linear-gradient(var(--pale) 0 88%, #c9ccdf 88%);
   }
   & .cz-floor[data-floor="navy"] {
+    gap: 0;
     background: var(--navy);
     color: #fff;
     & .cz-button {
@@ -675,19 +746,9 @@
       background: #fff;
       color: var(--navy);
     }
-    & .cz-big {
-      margin: 0;
-      font: 800 1.5rem/1.15 var(--d-font-display);
-      font-stretch: 88%;
-    }
     & :focus-visible {
       outline-color: var(--yellow);
     }
-  }
-  & .cz-detergent {
-    width: 100%;
-    max-width: 620px;
-    margin: 0 auto;
   }
 
   /* ---------- contact ---------- */
@@ -703,7 +764,11 @@
     }
     & ul {
       display: grid;
-      gap: 10px;
+      gap: 12px;
+    }
+    & .cz-lines {
+      margin: 0 0 12px;
+      font-weight: 600;
     }
   }
   & .cz-write {
@@ -733,12 +798,19 @@
     }
     & input::placeholder {
       color: var(--navy);
-      opacity: 0.75;
+      font-weight: 500;
+      opacity: 0.66;
+    }
+    & form > p {
+      min-height: 1.5em;
+      margin-top: 8px;
+      font-weight: 650;
     }
     & dl > div {
       display: grid;
       grid-template-columns: 3.25rem 1fr;
-      padding: 10px 0;
+      align-items: center;
+      min-height: 48px;
     }
     & dt {
       font-weight: 500;
@@ -880,21 +952,27 @@
     & .cz-row {
       gap: 18px;
     }
+    & .cz-stores {
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      gap: 64px;
+      padding-block: 64px;
+      & .cz-endcap {
+        height: 600px;
+      }
+      & p {
+        max-width: 25em;
+        margin-top: 20px;
+      }
+    }
     & .cz-award {
       grid-template-columns: 1fr 1fr;
       align-items: center;
       gap: 64px;
-      padding-block: 72px 0;
-      & .cz-endcap {
-        order: 0;
-      }
+      padding-block: 72px;
     }
-    & :is(.cz-award, .cz-call, .cz-about, .cz-write, .cz-floor) h2 {
+    & :is(.cz-stores, .cz-award, .cz-call, .cz-about, .cz-write, .cz-floor) h2 {
       font-size: clamp(3rem, 4.6vw, 4.5rem);
-    }
-    & .cz-award p {
-      max-width: 27em;
-      margin-top: 20px;
     }
     & .cz-call {
       grid-template-columns: 1fr 1.6fr;
@@ -917,10 +995,12 @@
       gap: 48px;
       padding-block: 14px 10px;
     }
+    & .cz-tabs {
+      margin: 0 -8px;
+    }
     & .cz-chips {
-      margin: 0;
       padding: 0;
-      gap: 26px;
+      gap: 10px;
     }
     & .cz-list {
       scroll-margin-top: 84px;
@@ -968,10 +1048,16 @@
       grid-template-columns: 1fr 1.1fr;
       align-items: center;
       gap: 64px;
-      padding-block: 72px;
+      padding-block: 40px;
+      & :is(.cz-endcap, .cz-detergent) {
+        max-height: clamp(420px, calc(100svh - 190px), 780px);
+      }
     }
-    & .cz-floor[data-floor="yellow"] {
-      grid-template-columns: 1fr 1.2fr;
+    & .cz-floor[data-floor="pale"] {
+      grid-template-columns: 1fr 1.7fr;
+    }
+    & .cz-floor[data-floor="navy"] {
+      padding-block: 72px;
     }
     & .cz-contact {
       grid-template-columns: 1.12fr 1.1fr;
