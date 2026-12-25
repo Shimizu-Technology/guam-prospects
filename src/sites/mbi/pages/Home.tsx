@@ -1,31 +1,41 @@
 import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
-import { askAbout, useAsk } from "../ask";
+import { askAbout, askBrand, useAsk } from "../ask";
 import { currentTable } from "../guamTime";
 import { countFor, hourAt, HOURS, productById } from "../hours";
-import { art, useSettled } from "../light";
-import { StillTable, Table } from "../Table";
+import { Painting } from "../Painting";
+import { StillTable, Table, type Shown } from "../Table";
 
-const EXCLUSIVES = [
-  { name: "Heinz", what: "Tomato ketchup and BBQ sauce", q: "Heinz" },
-  { name: "Ox & Palm", what: "Corned beef", q: "Ox & Palm" },
-  { name: "Abbott Nutrition", what: "Nutrition shakes", q: "Abbott" },
-  { name: "Frito-Lay", what: "Exclusively distributed in the Marianas by MBI", q: "Frito-Lay" },
+/** What the list shows from each. Abbott has no product tied to its name yet, so that one opens a question. */
+const BRANDS: { name: string; what?: string }[] = [
+  { name: "Heinz", what: "Tomato ketchup and BBQ sauce" },
+  { name: "Ox & Palm", what: "Corned beef" },
+  { name: "Fonterra", what: "Butter, cream and milk" },
+  { name: "Nestlé", what: "Ice cream" },
+  { name: "Colgate-Palmolive", what: "Toothpaste, dish liquid and hand wash" },
+  { name: "Abbott Nutrition" },
 ];
 
-export function HomePage({ hour, onHour, dark, onDark }: { hour: number; onHour: (hour: number) => void; dark: boolean; onDark: (dark: boolean) => void }) {
+interface HomeProps {
+  /** The hour asked for, and what the picture is showing. They differ only while a painting is on its way. */
+  hour: number;
+  onHour: (hour: number) => void;
+  scene: Shown;
+  onScene: (scene: Shown) => void;
+}
+
+export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
   const ask = useAsk();
   const [startedAt] = useState(currentTable);
-  const now = hourAt(hour);
-  const settled = useSettled();
+  const now = hourAt(scene.shown);
 
   return (
     <>
-      <section className="mbi-hero" data-dark={dark || undefined} aria-label="The table, hour by hour">
-        <Table hour={hour} onHour={onHour} onDark={onDark} />
+      <section className="mbi-hero" data-dark={scene.dark || undefined} aria-label="The table, hour by hour">
+        <Table hour={hour} onHour={onHour} onScene={onScene} />
         <div className="mbi-wall">
           <h1>From first bake to last mop.</h1>
-          <p>Wholesale food and supplies for Guam’s hotels, restaurants and stores.</p>
+          <p>Wholesale food for hotels, restaurants and stores on Guam and in the Northern Marianas.</p>
           <div className="mbi-hours" role="group" aria-label="Pick an hour">
             {HOURS.map((h, i) => (
               <button key={h.id} type="button" aria-pressed={i === hour} onClick={() => onHour(i)}>
@@ -37,17 +47,17 @@ export function HomePage({ hour, onHour, dark, onDark }: { hour: number; onHour:
         <div className="mbi-apron">
           <h2>
             {now.name}
-            {hour === startedAt && <small> It’s about this time on Guam.</small>}
+            {scene.shown === startedAt && <small> Now on Guam</small>}
           </h2>
           <ul key={now.id}>
-            {now.on.map(({ id, label, x }) => {
+            {now.on.map(({ id, label, x, by }) => {
               const p = productById(id);
               return (
                 p && (
                   <li key={id} style={{ "--x": x } as CSSProperties}>
                     <button type="button" onClick={() => ask(askAbout(p))}>
                       <strong>{label}</strong>
-                      <span>{p.brand}</span>
+                      <span>{by ?? p.brand}</span>
                       <em>
                         Ask<span className="mbi-visually-hidden"> about {label}</span>
                       </em>
@@ -60,17 +70,22 @@ export function HomePage({ hour, onHour, dark, onDark }: { hour: number; onHour:
           <p>
             <span>Pick a name to ask if it’s in. </span>
             <Link to={`/mbi/range?hour=${now.id}`}>
-              See all {countFor(now.id)} for {now.name.toLowerCase()}
+              See all {countFor(now.id)}
+              <span> for {now.name.toLowerCase()}</span>
             </Link>
           </p>
         </div>
       </section>
 
       <section className="mbi-plate">
-        <img src={settled ? art("plate") : undefined} alt="An empty white plate on a linen cloth, with a knife and fork either side" width={1200} height={1000} loading="lazy" decoding="async" />
-        <div>
+        <div className="mbi-plate-picture">
+          {scene.painted && (
+            <Painting name="plate" alt="An empty white plate on a yellow cloth, with a knife and fork either side" width={1200} height={1000} sizes="(max-width: 759px) 100vw, 52vw" lazy />
+          )}
+        </div>
+        <div className="mbi-plate-words">
           <h2>Fish, poultry, US beef.</h2>
-          <p>We carry all three chilled and frozen. Tell us what’s going on the plate, and we’ll talk cuts and case weights.</p>
+          <p>Chilled and frozen fish, poultry and US beef. Tell us what’s going on the plate, and we’ll talk cuts and case weights.</p>
           <ul>
             {["fish", "poultry", "us-beef"].map((id) => {
               const p = productById(id);
@@ -91,16 +106,18 @@ export function HomePage({ hour, onHour, dark, onDark }: { hour: number; onHour:
       <section className="mbi-day" aria-labelledby="mbi-day">
         <div className="mbi-wrap">
           <h2 id="mbi-day">What we carry, by the hour you need it</h2>
-          <Link to="/mbi/range">Search the full list</Link>
+          <Link to="/mbi/range" state={{ search: true }}>
+            Search the full list
+          </Link>
         </div>
         <ol>
           {HOURS.map((h, i) => (
             <li key={h.id} data-dark={h.dark || undefined}>
               <Link to={`/mbi/range?hour=${h.id}`}>
-                <StillTable hour={i} picture="phone" />
+                <StillTable hour={i} picture="phone" painted={scene.painted} sizes="(max-width: 759px) 50vw, (max-width: 1099px) 33vw, 17vw" />
                 <span>
                   <strong>{h.name}</strong>
-                  <span>{countFor(h.id)} products</span>
+                  <span>{h.gist}</span>
                 </span>
               </Link>
             </li>
@@ -108,21 +125,28 @@ export function HomePage({ hour, onHour, dark, onDark }: { hour: number; onHour:
         </ol>
       </section>
 
-      <section className="mbi-only">
-        <div className="mbi-only-picture">
-          <StillTable hour={2} picture="phone" />
-        </div>
-        <h2>Exclusively represented by MBI</h2>
+      <section className="mbi-brands">
+        <h2>Brands we represent</h2>
         <ul>
-          {EXCLUSIVES.map((e) => (
-            <li key={e.name}>
-              <Link to={`/mbi/range?q=${encodeURIComponent(e.q)}`}>
-                <strong>{e.name}</strong>
-                <span>{e.what}</span>
-              </Link>
+          {BRANDS.map(({ name, what }) => (
+            <li key={name}>
+              {what ? (
+                <Link to={`/mbi/range?q=${encodeURIComponent(name)}`}>
+                  <strong>{name}</strong>
+                  <span>{what}</span>
+                </Link>
+              ) : (
+                <button type="button" onClick={() => ask(askBrand(name))}>
+                  <strong>{name}</strong>
+                  <span>Ask what’s in</span>
+                </button>
+              )}
             </li>
           ))}
         </ul>
+        <p>
+          Frito-Lay is exclusively distributed in the Marianas by MBI. <Link to="/mbi/range?q=Frito-Lay">See the chips</Link>
+        </p>
       </section>
     </>
   );

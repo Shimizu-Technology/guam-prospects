@@ -1,19 +1,38 @@
-import { memo } from "react";
-import { ACROSS, along, colorsAt, css, DOWN, mix, PICTURES, type PictureName, type Rgb } from "./light";
+import { memo, useId } from "react";
+import { ACROSS, along, colorsAt, css, DOWN, HINTS, mix, PICTURES, type PictureName, type Rgb } from "./light";
 
-/** Brush dabs: x, y, length, thickness. Clouds and sea light are made of these. */
-const CLOUDS = [
-  [0.1, 0.3, 0.22, 0.05], [0.06, 0.34, 0.33, 0.06], [0.16, 0.26, 0.1, 0.05], [0.12, 0.385, 0.2, 0.03],
-  [0.6, 0.18, 0.2, 0.045], [0.56, 0.22, 0.31, 0.05], [0.67, 0.14, 0.09, 0.04],
-  [0.78, 0.6, 0.2, 0.035], [0.72, 0.635, 0.3, 0.035], [0.36, 0.72, 0.16, 0.025], [0.3, 0.75, 0.25, 0.025],
-] as const;
+/** One loaded brush pulled left to right: blunt where it lands, thinning where it lifts. Drawn 1 wide and 1 thick. */
+function dab(seed: number): string {
+  const r = (n: number) => {
+    const v = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const p = (x: number, y: number) => `${(x * 100).toFixed(1)} ${(y * 100).toFixed(1)}`;
+  const top = [0.12, 0.34, 0.58, 0.8].map((x, i) => [x + r(i) * 0.06, 0.04 + r(i + 5) * 0.2 + x * x * 0.22] as const);
+  const under = [0.84, 0.6, 0.36, 0.14].map((x, i) => [x + r(i + 10) * 0.06, 0.98 - r(i + 15) * 0.22 - x * x * 0.2] as const);
+  const line = [...top, [1, 0.5 + (r(20) - 0.5) * 0.3] as const, ...under, [0, 0.5] as const];
+  let d = `M${p(0, 0.5)}`;
+  line.forEach(([x, y], i) => {
+    const [nx, ny] = line[i + 1] ?? [0, 0.5];
+    d += `Q${p(x, y)} ${p((x + nx) / 2, (y + ny) / 2)}`;
+  });
+  return `${d}Z`;
+}
+const DABS = Array.from({ length: 9 }, (_, i) => dab(i + 1));
+
+/** Where the brush went: x, y, length, thickness, tilt. Clouds and the light on the sea are made of these. */
+const CLOUDS: [number, number, number, number, number][] = [
+  [0.05, 0.36, 0.3, 0.075, -2], [0.1, 0.29, 0.19, 0.09, -4], [0.17, 0.23, 0.1, 0.07, 3], [0.2, 0.32, 0.17, 0.06, 2], [0.02, 0.41, 0.2, 0.035, 0],
+  [0.55, 0.2, 0.28, 0.07, -1], [0.62, 0.13, 0.16, 0.085, -5], [0.7, 0.1, 0.08, 0.05, 2], [0.71, 0.18, 0.16, 0.055, 3],
+  [0.7, 0.62, 0.29, 0.045, -1], [0.79, 0.57, 0.17, 0.05, -2], [0.3, 0.745, 0.24, 0.035, 0], [0.38, 0.71, 0.13, 0.035, -2],
+];
 const STARS = [[0.07, 0.12], [0.19, 0.24], [0.31, 0.09], [0.38, 0.32], [0.52, 0.14], [0.61, 0.38], [0.7, 0.1], [0.86, 0.08], [0.95, 0.44], [0.26, 0.5], [0.47, 0.55]] as const;
 const GLINTS = [[0, 0.1, 0.05], [0.012, 0.3, 0.09], [-0.014, 0.5, 0.075], [0.02, 0.68, 0.12], [-0.02, 0.86, 0.1]] as const;
 const BANDS = 9;
 
-/** The sky, the sea and whatever is up at time t. Painted flat, in the same shapes as the still life. */
+/** The sky, the sea and whatever is up at time t. Broad flat color; the brush marks are laid over it. */
 export const Sky = memo(function Sky({ t, picture, hint }: { t: number; picture: PictureName; hint: boolean }) {
-  const { w, h, pane, horizon, body } = PICTURES[picture];
+  const { w, h, pane, horizon, table, bars, bar, body } = PICTURES[picture];
   const [top, middle, low, far, near, cloud, light] = colorsAt(t) as [Rgb, Rgb, Rgb, Rgb, Rgb, Rgb, Rgb];
   const X = (f: number) => pane.x + f * pane.w;
   const deep = horizon - pane.y;
@@ -23,10 +42,23 @@ export const Sky = memo(function Sky({ t, picture, hint }: { t: number; picture:
   const sun = t > 0.47 && t < 3.55;
   const starry = Math.max(0, t < 0.5 ? 1 - t / 0.35 : t - 3.5 > 0 ? Math.min(1, (t - 3.55) * 2.5) : 0);
   const glow = sun ? mix(low, light, 0.6) : mix(middle, light, 0.35);
+  const [hx, hy] = HINTS[picture][Math.round(t)] ?? [cx, cy];
+  const glowId = useId();
   const wave = (y: number, i: number) =>
     `M${pane.x - 4} ${y}q${pane.w * 0.13} ${i % 2 ? 9 : -9} ${pane.w * 0.3} ${i % 2 ? -2 : 3}t${pane.w * 0.34} ${i % 3 ? 3 : -4}t${pane.w * 0.4} 0V${h}H${pane.x - 4}z`;
   return (
     <svg className="mbi-sky" viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id={glowId}>
+          <stop offset="0.15" stopColor={css(glow)} stopOpacity={0.75} />
+          <stop offset="0.45" stopColor={css(glow)} stopOpacity={0.3} />
+          <stop offset="1" stopColor={css(glow)} stopOpacity={0} />
+        </radialGradient>
+        <clipPath id={`${glowId}w`}>
+          <rect x={pane.x} y={pane.y} width={pane.w} height={pane.h} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${glowId}w)`}>
       <rect x={pane.x - 4} y={pane.y - 4} width={pane.w + 8} height={pane.h + 8} fill={css(top)} />
       {Array.from({ length: BANDS }, (_, i) => {
         const f = (i + 1) / BANDS;
@@ -38,14 +70,15 @@ export const Sky = memo(function Sky({ t, picture, hint }: { t: number; picture:
           <circle key={i} cx={X(x)} cy={Y(y)} r={i % 3 ? 1.7 : 2.6} />
         ))}
       </g>
-      <g fill={css(glow)}>
-        <circle cx={cx} cy={cy} r={body * 4.4} opacity={0.16} />
-        <circle cx={cx} cy={cy} r={body * 2.9} opacity={0.24} />
-        <circle cx={cx} cy={cy} r={body * 1.75} opacity={0.42} />
-      </g>
+      <circle cx={cx} cy={cy} r={body * 5} fill={`url(#${glowId})`} />
       <g fill={css(cloud)} transform={`translate(${(t - 2) * 9} 0)`}>
-        {CLOUDS.map(([x, y, l, k], i) => (
-          <rect key={i} x={X(x)} y={Y(y)} width={l * pane.w} height={k * deep} rx={(k * deep) / 2} opacity={i % 3 === 1 ? 0.92 : 0.7} />
+        {CLOUDS.map(([x, y, l, k, tilt], i) => (
+          <path
+            key={i}
+            d={DABS[i % DABS.length]}
+            opacity={i % 3 === 1 ? 0.9 : 0.62}
+            transform={`translate(${X(x)} ${Y(y)}) rotate(${tilt}) scale(${(l * pane.w) / 100} ${(k * deep) / 100})`}
+          />
         ))}
       </g>
       {t < 0.47 ? (
@@ -66,15 +99,31 @@ export const Sky = memo(function Sky({ t, picture, hint }: { t: number; picture:
       ))}
       <g fill={css(glow)} opacity={cy > horizon ? 0.35 : 0.8}>
         {GLINTS.map(([dx, y, l], i) => (
-          <rect key={i} x={cx + (dx - l / 2) * pane.w} y={horizon + (pane.y + pane.h - horizon) * y} width={l * pane.w} height={4} rx={2} />
+          <path
+            key={i}
+            d={DABS[i + 2]}
+            transform={`translate(${cx + (dx - l / 2) * pane.w} ${horizon + (pane.y + pane.h - horizon) * y}) scale(${(l * pane.w) / 100} 0.07)`}
+          />
         ))}
       </g>
       {hint && (
-        <g className="mbi-hint" fill="none" stroke={css(sun ? [52, 27, 15] : light)} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round">
-          {t < 4.5 && <path d={`M${cx + body + 16} ${cy - 11}l11 11l-11 11`} />}
-          {t > 0.5 && <path d={`M${cx - body - 16} ${cy - 11}l-11 11l11 11`} />}
+        <g className="mbi-hint" fill={css(sun ? [52, 27, 15] : light)}>
+          <text x={hx} y={hy}>
+            {t > 0 && <tspan>‹ </tspan>}
+            {sun ? "Drag the sun" : "Drag the moon"}
+            {t < 5 && <tspan> ›</tspan>}
+          </text>
         </g>
       )}
+      </g>
+      {/* The bare room, in case the painting that covers it is still on its way. */}
+      <path
+        fill="none"
+        stroke="#3b2012"
+        strokeWidth={12}
+        d={`M${pane.x + 6} ${pane.y + 6}h${pane.w - 12}v${pane.h - 12}h${12 - pane.w}zM${pane.x} ${bar}h${pane.w}${bars.map((x) => `M${x} ${pane.y}v${pane.h}`).join("")}`}
+      />
+      <rect y={table} width={w} height={h - table} fill="#5c2e16" />
     </svg>
   );
 });

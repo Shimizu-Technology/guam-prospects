@@ -1,8 +1,20 @@
 {
-  "logo": {
-    "file": "mbi-logo.jpg",
-    "kind": "logo",
-    "widths": [96, 192],
-    "extract": { "left": 4, "top": 0, "width": 962, "height": 962 }
-  }
+  "logo": {"file": "mbi-logo.jpg", "kind": "logo", "widths": [96, 192], "extract": {"left": 4, "top": 0, "width": 962, "height": 962}},
+  "phone-0": {"file": "painting-phone-0.webp", "kind": "photo", "quality": 62, "widths": [390, 585, 780, 1170]},
+  "phone-1": {"file": "painting-phone-1.webp", "kind": "photo", "quality": 62, "widths": [390, 585, 780, 1170]},
+  "phone-2": {"file": "painting-phone-2.webp", "kind": "photo", "quality": 62, "widths": [390, 585, 780, 1170]},
+  "phone-3": {"file": "painting-phone-3.webp", "kind": "photo", "quality": 62, "widths": [390, 585, 780, 1170]},
+  "phone-4": {"file": "painting-phone-4.webp", "kind": "photo", "quality": 62, "widths": [390, 585, 780, 1170]},
+  "phone-5": {"file": "painting-phone-5.webp", "kind": "photo", "quality": 62, "widths": [390, 585, 780, 1170]},
+  "desktop-0": {"file": "painting-desktop-0.webp", "kind": "photo", "quality": 62, "widths": [960, 1600, 2560]},
+  "desktop-1": {"file": "painting-desktop-1.webp", "kind": "photo", "quality": 62, "widths": [960, 1600, 2560]},
+  "desktop-2": {"file": "painting-desktop-2.webp", "kind": "photo", "quality": 62, "widths": [960, 1600, 2560]},
+  "desktop-3": {"file": "painting-desktop-3.webp", "kind": "photo", "quality": 62, "widths": [960, 1600, 2560]},
+  "desktop-4": {"file": "painting-desktop-4.webp", "kind": "photo", "quality": 62, "widths": [960, 1600, 2560]},
+  "desktop-5": {"file": "painting-desktop-5.webp", "kind": "photo", "quality": 62, "widths": [960, 1600, 2560]},
+  "range": {"file": "painting-range.webp", "kind": "photo", "quality": 62, "widths": [1600, 2560]},
+  "since": {"file": "painting-since.webp", "kind": "photo", "quality": 62, "widths": [1600, 2560]},
+  "contact": {"file": "painting-contact.webp", "kind": "photo", "quality": 62, "widths": [1600, 2560]},
+  "plate": {"file": "painting-plate.webp", "kind": "photo", "quality": 62, "widths": [480, 960, 1500]},
+  "sky": {"file": "painting-sky.webp", "kind": "photo", "quality": 45, "widths": [890]}
 }

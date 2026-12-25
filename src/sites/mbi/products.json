@@ -5,7 +5,7 @@
   "group": "Butter and cream",
   "brand": "Anchor Food Professionals",
   "name": "Lamination butter sheets, unsalted",
-  "find": "croissant puff pastry laminating laminated"
+  "find": "croissant puff pastry laminating laminated bakery baking dairy Fonterra"
  },
  {
   "id": "anchor-pure-new-zealand-butter-unsalted",
@@ -13,14 +13,16 @@
   "group": "Butter and cream",
   "brand": "Anchor",
   "name": "Pure New Zealand butter, unsalted",
-  "pack": "16 oz (454 g)"
+  "pack": "16 oz (454 g)",
+  "find": "baking dairy Fonterra"
  },
  {
   "id": "anchor-original-soft-spreadable-butter",
   "hour": "before-dawn",
   "group": "Butter and cream",
   "brand": "Anchor",
-  "name": "Original Soft Spreadable butter"
+  "name": "Original Soft Spreadable butter",
+  "find": "dairy Fonterra"
  },
  {
   "id": "anchor-whipping-cream",
@@ -32,7 +34,7 @@
    "1 L",
    "small carton"
   ],
-  "find": "heavy cream"
+  "find": "heavy cream whipped baking dairy Fonterra"
  },
  {
   "id": "anchor-food-professionals-cream-cheese-traditional-style",
@@ -41,35 +43,37 @@
   "brand": "Anchor Food Professionals",
   "name": "Cream cheese, traditional style",
   "pack": "1 kg",
-  "find": "cheesecake"
+  "find": "cheesecake baking dairy Fonterra"
  },
  {
   "id": "anchor-full-cream-milk-powder",
   "hour": "before-dawn",
-  "group": "For baking",
+  "group": "Milk",
   "brand": "Anchor",
   "name": "Full cream milk powder",
   "pack": "900 g",
-  "find": "powdered milk"
+  "find": "powdered milk baking dairy Fonterra"
  },
  {
   "id": "carnation-evaporated-milk",
   "hour": "before-dawn",
-  "group": "For baking",
+  "group": "Milk",
   "brand": "Carnation",
-  "name": "Evaporated milk"
+  "name": "Evaporated milk",
+  "find": "canned milk baking dairy"
  },
  {
   "id": "white-king-bibingka-mix",
   "hour": "before-dawn",
-  "group": "For baking",
+  "group": "Baking mix",
   "brand": "White King",
-  "name": "Bibingka mix"
+  "name": "Bibingka mix",
+  "find": "baking"
  },
  {
   "id": "anchor-uht-milk",
   "hour": "breakfast",
-  "group": "Milk and cheese",
+  "group": "Milk",
   "brand": "Anchor",
   "name": "UHT milk",
   "kinds": [
@@ -77,44 +81,46 @@
    "Low fat",
    "Skim"
   ],
-  "find": "shelf stable long life"
+  "find": "shelf stable long life dairy Fonterra drinks"
  },
  {
   "id": "anchor-milk-small-carton",
   "hour": "breakfast",
-  "group": "Milk and cheese",
+  "group": "Milk",
   "brand": "Anchor",
   "name": "Milk, small carton",
   "kinds": [
    "Full cream",
    "Low fat"
   ],
-  "pack": "250 ml"
+  "pack": "250 mL",
+  "find": "dairy Fonterra drinks"
  },
  {
   "id": "anchor-flavored-milk",
   "hour": "breakfast",
-  "group": "Milk and cheese",
+  "group": "Milk",
   "brand": "Anchor",
   "name": "Flavored milk",
   "kinds": [
    "Chocolate",
    "Strawberry"
-  ]
+  ],
+  "find": "dairy Fonterra drinks"
  },
  {
   "id": "selecta-moo-chocolate-drink",
   "hour": "breakfast",
-  "group": "Milk and cheese",
+  "group": "Milk",
   "brand": "Selecta",
   "name": "Moo chocolate drink",
   "pack": "245 mL",
-  "find": "milk"
+  "find": "chocolate milk dairy drinks"
  },
  {
   "id": "kapiti-pakari-cheddar",
   "hour": "breakfast",
-  "group": "Milk and cheese",
+  "group": "Cheese",
   "brand": "Kāpiti",
   "name": "Pakari cheddar",
   "kinds": [
@@ -123,25 +129,25 @@
    "Blackcurrant aged"
   ],
   "pack": "170 g",
-  "find": "cheese"
+  "find": "cheese dairy"
  },
  {
   "id": "kapiti-te-tihi-premium-aged-cheddar",
   "hour": "breakfast",
-  "group": "Milk and cheese",
+  "group": "Cheese",
   "brand": "Kāpiti",
   "name": "Te Tihi Premium Aged Cheddar",
   "pack": "200 g (7 oz)",
-  "find": "cheese"
+  "find": "cheese dairy"
  },
  {
   "id": "kapiti-kowhai-gruyere-style-cheese",
   "hour": "breakfast",
-  "group": "Milk and cheese",
+  "group": "Cheese",
   "brand": "Kāpiti",
   "name": "Kōwhai Gruyere Style Cheese",
   "pack": "200 g (7 oz)",
-  "find": "gruyère"
+  "find": "gruyère dairy"
  },
  {
   "id": "sunkist-premium-juice",
@@ -153,7 +159,8 @@
    "Orange",
    "Apple"
   ],
-  "pack": "1 L"
+  "pack": "1 L",
+  "find": "fruit drinks beverages"
  },
  {
   "id": "sunkist-juice-small-carton",
@@ -166,14 +173,15 @@
    "Apple",
    "Orange"
   ],
-  "find": "juice box"
+  "find": "juice box fruit drinks beverages"
  },
  {
   "id": "tasters-choice-instant-coffee",
   "hour": "breakfast",
   "group": "Coffee and creamer",
   "brand": "Taster's Choice",
-  "name": "Instant coffee"
+  "name": "Instant coffee",
+  "find": "drinks beverages"
  },
  {
   "id": "coffee-mate-cold-foam",
@@ -198,7 +206,8 @@
    "Mocha",
    "Caramel",
    "French Vanilla"
-  ]
+  ],
+  "find": "cold coffee drinks beverages"
  },
  {
   "id": "coffee-mate-powder-creamer",
@@ -213,24 +222,26 @@
   "hour": "breakfast",
   "group": "Coffee and creamer",
   "brand": "Mammoth",
-  "name": "Original Fix iced coffee"
+  "name": "Original Fix iced coffee",
+  "find": "cold coffee drinks beverages"
  },
  {
   "id": "anchor-protein-shakes",
   "hour": "breakfast",
-  "group": "Shakes and baby food",
+  "group": "Shakes",
   "brand": "Anchor",
   "name": "Protein shakes",
   "kinds": [
    "Creamy Chocolate",
    "Iced Coffee",
    "Smooth Vanilla"
-  ]
+  ],
+  "find": "drinks Fonterra"
  },
  {
   "id": "ensure-original-shake",
   "hour": "breakfast",
-  "group": "Shakes and baby food",
+  "group": "Shakes",
   "brand": "Ensure",
   "name": "Original shake",
   "kinds": [
@@ -239,12 +250,12 @@
    "Milk Chocolate"
   ],
   "pack": "8 fl oz",
-  "find": "Abbott Nutrition"
+  "find": "nutrition drinks"
  },
  {
   "id": "glucerna-shake",
   "hour": "breakfast",
-  "group": "Shakes and baby food",
+  "group": "Shakes",
   "brand": "Glucerna",
   "name": "Shake",
   "kinds": [
@@ -252,61 +263,61 @@
    "Vanilla",
    "Chocolate"
   ],
-  "find": "Abbott Nutrition diabetic"
+  "find": "nutrition diabetic drinks"
  },
  {
   "id": "pediasure-grow-gain-shake",
   "hour": "breakfast",
-  "group": "Shakes and baby food",
+  "group": "Shakes",
   "brand": "PediaSure",
   "name": "Grow & Gain shake",
-  "find": "Abbott Nutrition kids"
+  "find": "nutrition kids drinks"
  },
  {
   "id": "gerber-pouches-and-jars",
   "hour": "breakfast",
-  "group": "Shakes and baby food",
+  "group": "Baby food",
   "brand": "Gerber",
   "name": "Pouches and jars",
-  "find": "baby food"
+  "find": "baby food infant puree"
  },
  {
   "id": "gerber-getems",
   "hour": "breakfast",
-  "group": "Shakes and baby food",
+  "group": "Baby food",
   "brand": "Gerber",
   "name": "Get'ems",
-  "find": "baby food snack"
+  "find": "baby food infant snacks"
  },
  {
   "id": "gerber-puffs",
   "hour": "breakfast",
-  "group": "Shakes and baby food",
+  "group": "Baby food",
   "brand": "Gerber",
   "name": "Puffs",
-  "find": "baby food snack"
+  "find": "baby food infant snacks"
  },
  {
   "id": "heinz-tomato-ketchup",
   "hour": "lunch",
-  "group": "Sauces and tins",
+  "group": "Sauces",
   "brand": "Heinz",
   "name": "Tomato ketchup",
-  "find": "catsup"
+  "find": "catsup condiments"
  },
  {
   "id": "heinz-bbq-sauce-original-sweet-thick",
   "hour": "lunch",
-  "group": "Sauces and tins",
+  "group": "Sauces",
   "brand": "Heinz",
   "name": "BBQ sauce, Original Sweet & Thick",
   "pack": "21.4 oz",
-  "find": "barbecue barbeque"
+  "find": "barbecue barbeque condiments"
  },
  {
   "id": "ox-palm-corned-beef",
   "hour": "lunch",
-  "group": "Sauces and tins",
+  "group": "Canned",
   "brand": "Ox & Palm",
   "name": "Corned beef",
   "find": "tinned canned meat"
@@ -326,7 +337,7 @@
   "group": "Pasta",
   "brand": "Fiesta",
   "name": "Elbow macaroni",
-  "find": "pasta"
+  "find": "pasta noodles"
  },
  {
   "id": "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese",
@@ -340,7 +351,7 @@
  {
   "id": "digiorno-rising-crust-pizza-pepperoni",
   "hour": "lunch",
-  "group": "From the freezer",
+  "group": "Pizza and meals",
   "brand": "DiGiorno",
   "name": "Rising Crust Pizza, Pepperoni",
   "find": "frozen"
@@ -348,7 +359,7 @@
  {
   "id": "hot-pockets-hot-pockets",
   "hour": "lunch",
-  "group": "From the freezer",
+  "group": "Pizza and meals",
   "brand": "Hot Pockets",
   "name": "Hot Pockets",
   "kinds": [
@@ -366,7 +377,7 @@
   "brand": "Lay's",
   "name": "Potato chips",
   "pack": "6.5 oz",
-  "find": "crisps Frito-Lay Frito Lay"
+  "find": "crisps snacks Frito-Lay"
  },
  {
   "id": "lays-flavored-chips",
@@ -379,23 +390,7 @@
    "Nori Seaweed",
    "Hot & Spicy"
   ],
-  "find": "crisps potato Frito-Lay Frito Lay"
- },
- {
-  "id": "frito-lay-cheetos-flamin-hot",
-  "hour": "afternoon",
-  "group": "Chips",
-  "brand": "Frito-Lay",
-  "name": "Cheetos Flamin' Hot",
-  "find": "chips"
- },
- {
-  "id": "frito-lay-funyuns",
-  "hour": "afternoon",
-  "group": "Chips",
-  "brand": "Frito-Lay",
-  "name": "Funyuns",
-  "find": "chips onion rings"
+  "find": "crisps potato snacks Frito-Lay"
  },
  {
   "id": "t-grand-assam-black-tea",
@@ -408,7 +403,7 @@
    "Can",
    "Carton"
   ],
-  "find": "iced ice tea T Grand"
+  "find": "iced ice tea drinks beverages T Grand"
  },
  {
   "id": "t-grand-milk-tea-bottle",
@@ -421,7 +416,7 @@
    "Strawberry",
    "Chocolate"
   ],
-  "find": "T Grand"
+  "find": "iced ice tea drinks beverages T Grand"
  },
  {
   "id": "t-grand-taro-milk-tea",
@@ -430,7 +425,7 @@
   "brand": "T.Grand",
   "name": "Taro milk tea",
   "pack": "400 mL",
-  "find": "T Grand"
+  "find": "iced ice tea drinks beverages T Grand"
  },
  {
   "id": "t-grand-milk-tea-carton",
@@ -442,7 +437,7 @@
    "Oolong",
    "Strawberry"
   ],
-  "find": "T Grand"
+  "find": "iced ice tea drinks beverages T Grand"
  },
  {
   "id": "t-grand-fruit-and-green-teas",
@@ -457,7 +452,7 @@
    "Peach",
    "Lychee"
   ],
-  "find": "iced ice tea T Grand"
+  "find": "iced ice tea drinks beverages T Grand"
  },
  {
   "id": "t-grand-assam-pure-water",
@@ -466,7 +461,7 @@
   "brand": "T.Grand",
   "name": "Assam Pure Water",
   "pack": "four sizes, up to 6,000 mL",
-  "find": "bottled drinking T Grand"
+  "find": "bottled drinking water drinks beverages T Grand"
  },
  {
   "id": "essentia-hydroboost-flavored-water",
@@ -474,7 +469,7 @@
   "group": "Cold tea and water",
   "brand": "Essentia",
   "name": "Hydroboost flavored water",
-  "find": "bottled"
+  "find": "bottled drinks beverages"
  },
  {
   "id": "mauna-loa-dry-roasted-macadamias-tub",
@@ -488,7 +483,7 @@
    "Maui Onion & Garlic"
   ],
   "pack": "4 oz",
-  "find": "nuts"
+  "find": "nuts snacks"
  },
  {
   "id": "mauna-loa-dry-roasted-macadamias-jar",
@@ -500,7 +495,7 @@
    "Hawaiian Sea Salt",
    "Unsalted"
   ],
-  "find": "nuts"
+  "find": "nuts snacks"
  },
  {
   "id": "mauna-loa-dry-roasted-macadamias-single-serve",
@@ -514,14 +509,15 @@
    "Maui Onion & Garlic"
   ],
   "pack": "0.5 oz",
-  "find": "nuts"
+  "find": "nuts snacks"
  },
  {
   "id": "hawaiian-host-mango-dipped-chocolate",
   "hour": "afternoon",
   "group": "Chocolate and candy",
   "brand": "Hawaiian Host",
-  "name": "Mango Dipped Chocolate"
+  "name": "Mango Dipped Chocolate",
+  "find": "chocolate candy sweets snacks"
  },
  {
   "id": "hawaiian-host-matcha-chocolate-macadamias",
@@ -529,7 +525,7 @@
   "group": "Chocolate and candy",
   "brand": "Hawaiian Host",
   "name": "Matcha Chocolate Macadamias",
-  "find": "nuts"
+  "find": "nuts chocolate candy sweets snacks"
  },
  {
   "id": "hawaiian-host-flavors-of-aloha-bars",
@@ -537,7 +533,7 @@
   "group": "Chocolate and candy",
   "brand": "Hawaiian Host",
   "name": "Flavors of Aloha bars",
-  "find": "chocolate"
+  "find": "chocolate candy sweets snacks"
  },
  {
   "id": "mauna-loa-milk-chocolate-mountains",
@@ -545,7 +541,7 @@
   "group": "Chocolate and candy",
   "brand": "Mauna Loa",
   "name": "Milk Chocolate Mountains",
-  "find": "macadamia nuts"
+  "find": "macadamia nuts chocolate candy sweets snacks"
  },
  {
   "id": "hersheys-milk-chocolate-bar",
@@ -553,7 +549,8 @@
   "group": "Chocolate and candy",
   "brand": "Hershey's",
   "name": "Milk Chocolate bar",
-  "pack": "1.55 oz"
+  "pack": "1.55 oz",
+  "find": "chocolate candy sweets snacks"
  },
  {
   "id": "hersheys-kisses-and-hugs",
@@ -561,7 +558,7 @@
   "group": "Chocolate and candy",
   "brand": "Hershey's",
   "name": "Kisses and Hugs",
-  "find": "chocolate"
+  "find": "chocolate candy sweets snacks"
  },
  {
   "id": "hersheys-miniatures",
@@ -569,7 +566,7 @@
   "group": "Chocolate and candy",
   "brand": "Hershey's",
   "name": "Miniatures",
-  "find": "chocolate"
+  "find": "chocolate candy sweets snacks"
  },
  {
   "id": "hersheys-more-bars",
@@ -584,7 +581,7 @@
    "Special Dark",
    "Cookies 'n' Creme"
   ],
-  "find": "chocolate candy"
+  "find": "chocolate candy sweets snacks"
  },
  {
   "id": "reeses-everyday-reeses",
@@ -592,7 +589,7 @@
   "group": "Chocolate and candy",
   "brand": "Reese's",
   "name": "Everyday Reese's",
-  "find": "peanut butter cups chocolate reeses"
+  "find": "peanut butter cups chocolate reeses candy sweets snacks"
  },
  {
   "id": "reeses-white-miniatures",
@@ -600,7 +597,7 @@
   "group": "Chocolate and candy",
   "brand": "Reese's",
   "name": "White Miniatures",
-  "find": "peanut butter cups chocolate"
+  "find": "peanut butter cups chocolate candy sweets snacks"
  },
  {
   "id": "cadbury-dairy-milk",
@@ -613,7 +610,7 @@
    "Almond",
    "Fruit & Nut"
   ],
-  "find": "chocolate"
+  "find": "chocolate candy sweets snacks"
  },
  {
   "id": "cadbury-royal-dark",
@@ -621,7 +618,7 @@
   "group": "Chocolate and candy",
   "brand": "Cadbury",
   "name": "Royal Dark",
-  "find": "chocolate"
+  "find": "chocolate candy sweets snacks"
  },
  {
   "id": "ferrero-us-candy",
@@ -638,7 +635,7 @@
    "Baby Ruth",
    "Crunch"
   ],
-  "find": "chocolate"
+  "find": "chocolate candy sweets snacks"
  },
  {
   "id": "ferrero-minis-party-pack",
@@ -647,7 +644,7 @@
   "brand": "Ferrero",
   "name": "Minis Party Pack",
   "pack": "90 pieces",
-  "find": "chocolate candy"
+  "find": "chocolate candy sweets snacks"
  },
  {
   "id": "wrigleys-gum",
@@ -663,7 +660,7 @@
    "Winterfresh"
   ],
   "pack": "15 sticks",
-  "find": "chewing"
+  "find": "chewing candy snacks"
  },
  {
   "id": "eclipse-gum",
@@ -671,7 +668,7 @@
   "group": "Gum",
   "brand": "Eclipse",
   "name": "Gum",
-  "find": "chewing"
+  "find": "chewing candy snacks"
  },
  {
   "id": "fish",
@@ -679,7 +676,7 @@
   "group": "Chilled and frozen",
   "brand": "",
   "name": "Fish",
-  "find": "seafood"
+  "find": "seafood chilled frozen"
  },
  {
   "id": "poultry",
@@ -687,7 +684,7 @@
   "group": "Chilled and frozen",
   "brand": "",
   "name": "Poultry",
-  "find": "chicken fowl"
+  "find": "chicken fowl meat chilled frozen"
  },
  {
   "id": "us-beef",
@@ -695,12 +692,12 @@
   "group": "Chilled and frozen",
   "brand": "",
   "name": "US beef",
-  "find": "steak meat"
+  "find": "steak meat chilled frozen"
  },
  {
   "id": "stouffers-lasagna-with-meat-sauce-party-size",
   "hour": "dinner",
-  "group": "Chilled and frozen",
+  "group": "Pizza and meals",
   "brand": "Stouffer's",
   "name": "Lasagna with Meat & Sauce, Party Size",
   "pack": "90 oz, about 12 servings",
@@ -717,7 +714,8 @@
    "Ube Langka",
    "Ube Cookies & Cream",
    "Ube Rocky Road"
-  ]
+  ],
+  "find": "dessert frozen"
  },
  {
   "id": "selecta-ube-royale",
@@ -725,7 +723,8 @@
   "group": "Ice cream and frozen treats",
   "brand": "Selecta",
   "name": "Ube Royale",
-  "pack": "1.5 L"
+  "pack": "1.5 L",
+  "find": "dessert frozen"
  },
  {
   "id": "outshine-fruit-bars",
@@ -740,7 +739,7 @@
    "Creamy Coconut",
    "Cherry, Tangerine and Grape"
   ],
-  "find": "popsicle ice pops"
+  "find": "ice pops dessert frozen"
  },
  {
   "id": "nestle-ice-cream",
@@ -752,7 +751,8 @@
    "Funfetti",
    "Cinnamon Toast Crunch",
    "Lucky Charms"
-  ]
+  ],
+  "find": "dessert frozen"
  },
  {
   "id": "nestle-funfetti-light-ice-cream-cups",
@@ -760,7 +760,8 @@
   "group": "Ice cream and frozen treats",
   "brand": "Nestlé",
   "name": "Funfetti light ice cream cups",
-  "pack": "10 × 3.25 fl oz"
+  "pack": "10 × 3.25 fl oz",
+  "find": "dessert frozen"
  },
  {
   "id": "nestle-toll-house-chocolate-chip-cookie-sandwich",
@@ -768,7 +769,7 @@
   "group": "Ice cream and frozen treats",
   "brand": "Nestlé Toll House",
   "name": "Chocolate Chip Cookie Sandwich",
-  "find": "ice cream"
+  "find": "ice cream dessert frozen"
  },
  {
   "id": "nestle-strawberry-shortcake-bar",
@@ -776,7 +777,7 @@
   "group": "Ice cream and frozen treats",
   "brand": "Nestlé",
   "name": "Strawberry Shortcake Bar",
-  "find": "ice cream"
+  "find": "ice cream dessert frozen"
  },
  {
   "id": "oreo-frozen-dairy-dessert-cups",
@@ -785,7 +786,7 @@
   "brand": "Oreo",
   "name": "Frozen dairy dessert cups",
   "pack": "10 ct",
-  "find": "ice cream"
+  "find": "ice cream dessert"
  },
  {
   "id": "oreo-frozen-dairy-dessert-bars",
@@ -794,7 +795,7 @@
   "brand": "Oreo",
   "name": "Frozen dairy dessert bars",
   "pack": "5 pk",
-  "find": "ice cream"
+  "find": "ice cream dessert"
  },
  {
   "id": "drumstick-variety-pack",
@@ -807,7 +808,7 @@
    "Chocolate",
    "Vanilla"
   ],
-  "find": "ice cream cone"
+  "find": "ice cream cone dessert frozen"
  },
  {
   "id": "drumstick-lil-drums",
@@ -815,7 +816,7 @@
   "group": "Ice cream and frozen treats",
   "brand": "Drumstick",
   "name": "Lil' Drums",
-  "find": "ice cream cone"
+  "find": "ice cream cone dessert frozen"
  },
  {
   "id": "drumstick-cookies-n-cream",
@@ -827,7 +828,7 @@
    "Cone",
    "Bar"
   ],
-  "find": "ice cream"
+  "find": "ice cream dessert frozen"
  },
  {
   "id": "drumstick-dulce-de-leche-cone",
@@ -835,7 +836,7 @@
   "group": "Ice cream and frozen treats",
   "brand": "Drumstick",
   "name": "Dulce de Leche cone",
-  "find": "ice cream"
+  "find": "ice cream dessert frozen"
  },
  {
   "id": "palmolive-dish-liquid",
@@ -847,7 +848,7 @@
    "Ultra Strength",
    "Ultra Oxy"
   ],
-  "find": "dishwashing soap detergent"
+  "find": "cleaning dishwashing soap detergent Colgate-Palmolive"
  },
  {
   "id": "ajax-ultra-triple-action-orange-dish-liquid",
@@ -855,7 +856,7 @@
   "group": "Dishes and surfaces",
   "brand": "Ajax",
   "name": "Ultra Triple Action Orange dish liquid",
-  "find": "dishwashing soap detergent"
+  "find": "cleaning dishwashing soap detergent"
  },
  {
   "id": "fabuloso-multi-purpose-cleaner",
@@ -867,7 +868,7 @@
    "Lavender",
    "Spring Fresh, Bleach Alternative"
   ],
-  "find": "floor surface all purpose"
+  "find": "cleaning floor surface all purpose janitorial"
  },
  {
   "id": "dial-liquid-hand-soap",
@@ -875,7 +876,7 @@
   "group": "Hands and body",
   "brand": "Dial",
   "name": "Liquid hand soap",
-  "find": "handwash"
+  "find": "handwash toiletries personal care"
  },
  {
   "id": "dial-complete-antibacterial-liquid-hand-wash",
@@ -883,7 +884,7 @@
   "group": "Hands and body",
   "brand": "Dial",
   "name": "Complete Antibacterial Liquid Hand Wash",
-  "find": "soap"
+  "find": "soap toiletries personal care"
  },
  {
   "id": "dial-bar-soap",
@@ -891,7 +892,8 @@
   "group": "Hands and body",
   "brand": "Dial",
   "name": "Bar soap",
-  "pack": "3 pack and 8 pack"
+  "pack": "3 pack and 8 pack",
+  "find": "toiletries personal care"
  },
  {
   "id": "palmolive-antibacterial-hand-wash-lime",
@@ -899,7 +901,7 @@
   "group": "Hands and body",
   "brand": "Palmolive",
   "name": "Antibacterial Hand Wash, lime",
-  "find": "soap"
+  "find": "soap toiletries personal care Colgate-Palmolive"
  },
  {
   "id": "dial-body-wash",
@@ -907,7 +909,7 @@
   "group": "Hands and body",
   "brand": "Dial",
   "name": "Body wash",
-  "find": "soap shower"
+  "find": "soap shower toiletries personal care"
  },
  {
   "id": "softsoap-body-wash",
@@ -915,7 +917,7 @@
   "group": "Hands and body",
   "brand": "Softsoap",
   "name": "Body wash",
-  "find": "shower"
+  "find": "shower toiletries personal care"
  },
  {
   "id": "irish-spring-charcoal-refresh-body-wash",
@@ -923,14 +925,15 @@
   "group": "Hands and body",
   "brand": "Irish Spring",
   "name": "Charcoal Refresh body wash",
-  "find": "soap shower"
+  "find": "soap shower toiletries personal care"
  },
  {
   "id": "palmolive-luminous-oils-shampoo",
   "hour": "after-closing",
   "group": "Hands and body",
   "brand": "Palmolive",
-  "name": "Luminous Oils shampoo"
+  "name": "Luminous Oils shampoo",
+  "find": "toiletries personal care Colgate-Palmolive"
  },
  {
   "id": "colgate-toothpaste",
@@ -942,14 +945,15 @@
    "Total",
    "Baking Soda & Peroxide"
   ],
-  "find": "dental"
+  "find": "dental toiletries personal care Colgate-Palmolive"
  },
  {
   "id": "colgate-mouthwash",
   "hour": "after-closing",
   "group": "Hands and body",
   "brand": "Colgate",
-  "name": "Mouthwash"
+  "name": "Mouthwash",
+  "find": "toiletries personal care Colgate-Palmolive"
  },
  {
   "id": "purex-laundry-detergent-with-oxi",
@@ -957,7 +961,7 @@
   "group": "Laundry",
   "brand": "Purex",
   "name": "Laundry detergent with Oxi",
-  "find": "soap"
+  "find": "cleaning washing soap"
  },
  {
   "id": "purex-crystals",
@@ -973,6 +977,6 @@
    "Fresh Spring Waters",
    "Lavender Blossom"
   ],
-  "find": "laundry scent"
+  "find": "cleaning laundry scent"
  }
 ]

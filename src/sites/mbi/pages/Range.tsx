@@ -1,24 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
-import { fold, searchItems } from "../../../kit/search";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { askAbout, askFor, useAsk } from "../ask";
-import { currentTable } from "../guamTime";
-import { HOURS, PRODUCTS, productById, type Hour, type Product } from "../hours";
-import { usePicture } from "../light";
-import { StillTable } from "../Table";
-
-const words = (p: Product) =>
-  [p.brand, p.name, p.kinds?.join(" "), p.pack, p.group, p.find, HOURS.find((h) => h.id === p.hour)?.name].filter(Boolean).join(" ");
-
-/** "Ox and Palm" and "Ox & Palm" read the same. */
-const plain = (text: string) => ` ${fold(text.replace(/\band\b/gi, " "))} `;
-
-/** "ice cream" means ice cream, not iced coffee with cream: the words as typed win when anything has them. */
-function find(query: string): Product[] {
-  const phrase = plain(query);
-  const asTyped = phrase.trim().includes(" ") ? PRODUCTS.filter((p) => plain(words(p)).includes(phrase)) : [];
-  return asTyped.length > 0 ? asTyped : searchItems(PRODUCTS, query, words);
-}
+import { find } from "../find";
+import { HOURS, KINDS, PRODUCTS, productById, type Product } from "../hours";
+import { Painting } from "../Painting";
 
 function Row({ product: p }: { product: Product }) {
   const ask = useAsk();
@@ -28,8 +13,8 @@ function Row({ product: p }: { product: Product }) {
       <button type="button" onClick={() => ask(askAbout(p))}>
         <strong>{p.name}</strong>
         <span className="mbi-row-meta">
-          {p.brand !== p.name && <span>{p.brand || "Ask which cuts and case weights"}</span>}
-          {detail && <span>{detail}</span>}
+          {p.brand !== p.name && <span className="mbi-row-brand">{p.brand || "Ask which cuts and case weights"}</span>}
+          {detail && <span className="mbi-row-detail">{detail}</span>}
         </span>
         <em>
           Ask<span className="mbi-visually-hidden"> about {p.name}</span>
@@ -39,12 +24,13 @@ function Row({ product: p }: { product: Product }) {
   );
 }
 
-function HourList({ hour, products, showName }: { hour: Hour; products: Product[]; showName: boolean }) {
+/** One stretch of the list: everything of a kind, everything for an hour, or everything found. */
+function Stretch({ id, name, products }: { id?: string; name?: string; products: Product[] }) {
   const groups = [...new Set(products.map((p) => p.group))];
-  const Group = showName ? "h3" : "h2";
+  const Group = name ? "h3" : "h2";
   return (
-    <section className="mbi-list-hour" aria-label={hour.name}>
-      {showName && <h2>{hour.name}</h2>}
+    <section className="mbi-stretch" id={id} aria-label={name}>
+      {name && <h2>{name}</h2>}
       {groups.map((group) => (
         <div key={group} className="mbi-list-group">
           <Group>{group}</Group>
@@ -61,23 +47,33 @@ function HourList({ hour, products, showName }: { hour: Hour; products: Product[
   );
 }
 
+const byKind = (products: Product[]) =>
+  KINDS.map((kind) => ({ kind, items: kind.groups.flatMap((group) => products.filter((p) => p.group === group)) })).filter(({ items }) => items.length > 0);
+
+const STOCK = "Stock changes, so ask if it’s in before you plan around it.";
+
 export function RangePage() {
   const ask = useAsk();
-  const picture = usePicture();
+  const { state } = useLocation();
   const [params, setParams] = useSearchParams();
-  const [here] = useState(currentTable);
-  const asked = HOURS.findIndex((h) => h.id === params.get("hour"));
-  const picked = asked === -1 ? here : asked;
+  const hour = HOURS.find((h) => h.id === params.get("hour"));
   const query = params.get("q") ?? "";
-  const searching = query.trim() !== "";
+  const typed = query.trim();
   const top = useRef<HTMLDivElement>(null);
-  const hour = HOURS[picked] as Hour;
+  const box = useRef<HTMLInputElement>(null);
 
-  const found = searching ? find(query) : PRODUCTS.filter((p) => p.hour === hour.id);
-  const byHour = HOURS.map((h) => ({ h, items: found.filter((p) => p.hour === h.id) })).filter(({ items }) => items.length > 0);
+  const { items, close } = typed ? find(PRODUCTS, typed) : { items: hour ? PRODUCTS.filter((p) => p.hour === hour.id) : PRODUCTS, close: false };
+
+  // "Search the full list" lands with the cursor in the box, after the page itself has taken focus.
+  const [wantsSearch] = useState(() => Boolean((state as { search?: boolean } | null)?.search));
+  useEffect(() => {
+    if (!wantsSearch) return;
+    const timer = window.setTimeout(() => box.current?.focus({ preventScroll: true }));
+    return () => window.clearTimeout(timer);
+  }, [wantsSearch]);
 
   // A new hour or search starts at the top of its list, if the old list was scrolled past it.
-  const view = searching ? "search" : hour.id;
+  const view = typed ? "search" : (hour?.id ?? "all");
   const lastView = useRef(view);
   useEffect(() => {
     if (lastView.current === view) return;
@@ -85,10 +81,15 @@ export function RangePage() {
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start" });
   }, [view]);
 
+  let status = `${hour ? `${hour.name}: ${items.length}` : `All ${items.length}`} products. ${STOCK}`;
+  if (typed) status = `${items.length} found for “${typed}”. ${STOCK}`;
+  if (typed && close) status = `Nothing listed for “${typed}”. ${STOCK}`;
+  if (items.length === 0) status = `Nothing listed for “${typed}”.`;
+
   return (
     <div className="mbi-range">
       <div className="mbi-band">
-        <StillTable hour={picked} picture={picture} eager />
+        <Painting name="range" width={1600} height={160} priority="high" />
       </div>
       <h1 className="mbi-title">
         <span className="mbi-wrap">What we carry</span>
@@ -99,6 +100,7 @@ export function RangePage() {
           <label>
             <span>Search everything</span>
             <input
+              ref={box}
               type="search"
               value={query}
               placeholder="Butter, ketchup, detergent…"
@@ -112,28 +114,42 @@ export function RangePage() {
               }}
             />
           </label>
-          <div className="mbi-hours" role="group" aria-label="Or pick an hour">
-            {HOURS.map((h, i) => (
-              <button key={h.id} type="button" aria-pressed={!searching && i === picked} onClick={() => setParams({ hour: h.id })}>
+        </form>
+      </search>
+      <div className="mbi-ways">
+        <div className="mbi-wrap">
+          <div className="mbi-hours" role="group" aria-label="Show everything, or one hour of the day">
+            <button type="button" aria-pressed={view === "all"} onClick={() => setParams({})}>
+              <b>All</b> <span>{PRODUCTS.length} products</span>
+            </button>
+            {HOURS.map((h) => (
+              <button key={h.id} type="button" aria-pressed={view === h.id} onClick={() => setParams({ hour: h.id })}>
                 <b>{h.time}</b> <span>{h.name}</span>
               </button>
             ))}
           </div>
-        </form>
-      </search>
+        </div>
+      </div>
 
       <div className="mbi-wrap mbi-list">
         <p className="mbi-list-note" role="status">
-          {searching
-            ? `${found.length === 0 ? "Nothing listed" : `${found.length} found`} for “${query.trim()}”.`
-            : `${hour.name}: ${found.length} products. Stock changes, so ask if it’s in before you plan around it.`}
+          {status}
         </p>
-        {found.length === 0 ? (
+        {view === "all" && (
+          <nav className="mbi-kinds" aria-label="Jump to">
+            {KINDS.map((kind) => (
+              <Link key={kind.id} to={{ hash: kind.id }} replace>
+                {kind.name}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {items.length === 0 && (
           <div className="mbi-empty">
-            <p>Ask us anyway, or start with fish, poultry or US beef.</p>
+            <p>We only list part of our range here.</p>
             <div>
-              <button type="button" className="mbi-button" onClick={() => ask(askFor(query.trim()))}>
-                Ask about “{query.trim()}”
+              <button type="button" className="mbi-button" onClick={() => ask(askFor(typed))}>
+                Ask us about “{typed}”
               </button>
               {["fish", "poultry", "us-beef"].map((id) => {
                 const p = productById(id);
@@ -147,8 +163,12 @@ export function RangePage() {
               })}
             </div>
           </div>
+        )}
+        {close && <h2 className="mbi-close">Close matches</h2>}
+        {view === "all" || view === "search" ? (
+          byKind(items).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} />)
         ) : (
-          byHour.map(({ h, items }) => <HourList key={h.id} hour={h} products={items} showName={searching} />)
+          <Stretch products={items} />
         )}
       </div>
     </div>

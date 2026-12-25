@@ -1,11 +1,14 @@
 import { createContext, useContext } from "react";
 import type { Product } from "./hours";
 
+export type Island = "guam" | "cnmi";
+
 export interface Ask {
   title: string;
   about: [label: string, value: string][];
   question: string;
-  island?: "guam" | "cnmi";
+  /** Set when the visitor has already said which office they want. */
+  island?: Island;
 }
 
 export const AskContext = createContext<(ask: Ask) => void>(() => undefined);
@@ -24,6 +27,10 @@ export function askAbout(p: Product): Ask {
   if (p.kinds) about.push(["Listed as", p.kinds.join(", ")]);
   if (p.pack) about.push(["Pack", p.pack]);
   return { title: `Ask about ${p.name === "US beef" ? "US beef" : p.brand ? fullName(p) : p.name.toLowerCase()}`, about, question: FRESH[p.id] ?? "Is this in right now? What sizes and case packs can I get?" };
+}
+
+export function askBrand(brand: string): Ask {
+  return { title: `Ask about ${brand}`, about: [["Brand", brand]], question: `Which ${brand} products do you have right now, and in what case packs?` };
 }
 
 export function askFor(words: string): Ask {

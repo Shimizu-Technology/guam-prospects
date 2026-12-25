@@ -21,8 +21,12 @@ export interface Hour {
   /** Wall behind the header is dark at this hour, so type on it goes light. */
   dark: boolean;
   /** What stands on the table: the product, what to call it, and where it is across the desktop picture. */
-  on: { id: string; label: string; x: number }[];
+  on: { id: string; label: string; x: number; by?: string }[];
   picture: string;
+  /** Three or four words for what this hour holds. */
+  gist: string;
+  /** The painted wall's own color, under the picture while it loads. */
+  wall: string;
 }
 
 export const PRODUCTS = productList as Product[];
@@ -35,10 +39,12 @@ export const HOURS: Hour[] = [
     dark: true,
     on: [
       { id: "anchor-pure-new-zealand-butter-unsalted", label: "Unsalted butter", x: 0.223 },
-      { id: "anchor-food-professionals-lamination-butter-sheets-unsalted", label: "Butter sheets for croissants", x: 0.47 },
+      { id: "anchor-food-professionals-lamination-butter-sheets-unsalted", label: "Butter sheets for croissants", x: 0.47, by: "Anchor" },
       { id: "anchor-whipping-cream", label: "Whipping cream", x: 0.8 },
     ],
     picture: "Butter sheets stacked between paper, a block of butter, a rolling pin and a bowl of whipped cream under a lamp before dawn",
+    gist: "Butter, cream, baking",
+    wall: "#744c00",
   },
   {
     id: "breakfast",
@@ -51,6 +57,8 @@ export const HOURS: Hour[] = [
       { id: "tasters-choice-instant-coffee", label: "Instant coffee", x: 0.779 },
     ],
     picture: "Sliced cheddar on a board, orange juice in a glass, a jar of instant coffee and a full cup in low morning sun",
+    gist: "Milk, cheese, juice, coffee",
+    wall: "#f0b412",
   },
   {
     id: "lunch",
@@ -63,6 +71,8 @@ export const HOURS: Hour[] = [
       { id: "heinz-tomato-ketchup", label: "Tomato ketchup", x: 0.81 },
     ],
     picture: "Corned beef sliced on a board beside its open tin, a plate of spaghetti with red sauce and a bottle of ketchup at noon",
+    gist: "Ketchup, pasta, corned beef",
+    wall: "#f3cf14",
   },
   {
     id: "afternoon",
@@ -75,6 +85,8 @@ export const HOURS: Hour[] = [
       { id: "mauna-loa-dry-roasted-macadamias-tub", label: "Roasted macadamias", x: 0.897 },
     ],
     picture: "A bowl of potato chips, a bottle and glass of black tea and a bowl of macadamias in late, orange sun",
+    gist: "Chips, tea, nuts, chocolate",
+    wall: "#ee9a10",
   },
   {
     id: "dinner",
@@ -87,6 +99,8 @@ export const HOURS: Hour[] = [
       { id: "outshine-fruit-bars", label: "Fruit bars", x: 0.876 },
     ],
     picture: "A tray of lasagna with one square on a plate, three scoops of purple ube ice cream and two fruit bars under a warm lamp",
+    gist: "Fish, poultry, beef, ice cream",
+    wall: "#7c4000",
   },
   {
     id: "after-closing",
@@ -96,15 +110,28 @@ export const HOURS: Hour[] = [
     on: [
       { id: "fabuloso-multi-purpose-cleaner", label: "Multi-purpose cleaner", x: 0.428 },
       { id: "palmolive-dish-liquid", label: "Dish liquid", x: 0.648 },
-      { id: "dial-liquid-hand-soap", label: "Liquid hand soap", x: 0.888 },
+      { id: "tasters-choice-instant-coffee", label: "Instant coffee", x: 0.86 },
     ],
-    picture: "The table cleared: a purple jug of cleaner, green dish liquid, a pump of hand soap, stacked plates and a yellow cloth by moonlight",
+    picture: "The table wiped down after closing: a purple jug of cleaner, green dish liquid, a folded yellow cloth and a last cup of coffee under a lit lamp",
+    gist: "Dish liquid, laundry, soap",
+    wall: "#6e3e00",
   },
 ];
 
 export const hourAt = (index: number): Hour => HOURS[Math.max(0, Math.min(HOURS.length - 1, index))] as Hour;
 export const productById = (id: string): Product | undefined => PRODUCTS.find((p) => p.id === id);
 export const countFor = (id: HourId): number => PRODUCTS.filter((p) => p.hour === id).length;
+
+/** What things are, in the order /range lists them. Every product group belongs to exactly one. */
+export const KINDS: { id: string; name: string; groups: string[] }[] = [
+  { id: "meat", name: "Fish, poultry and beef", groups: ["Chilled and frozen", "Canned"] },
+  { id: "dairy", name: "Butter, milk and cheese", groups: ["Butter and cream", "Milk", "Cheese"] },
+  { id: "sauces", name: "Sauces, pasta and baking mix", groups: ["Sauces", "Pasta", "Baking mix"] },
+  { id: "frozen", name: "Frozen", groups: ["Pizza and meals", "Ice cream and frozen treats"] },
+  { id: "drinks", name: "Drinks", groups: ["Juice", "Cold tea and water", "Coffee and creamer", "Shakes"] },
+  { id: "snacks", name: "Snacks and baby food", groups: ["Chips", "Macadamias", "Chocolate and candy", "Gum", "Baby food"] },
+  { id: "care", name: "Cleaning and care", groups: ["Dishes and surfaces", "Laundry", "Hands and body"] },
+];
 
 export const GUAM = { label: "MBI Guam", phone: "(671) 477-0970", tel: "tel:+16714770970", fax: "(671) 477-8418" };
 export const CNMI = { label: "MBI Northern Marianas", phone: "(670) 322-0318", tel: "tel:+16703220318", fax: "(670) 322-0317" };

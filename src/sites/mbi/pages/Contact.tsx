@@ -1,16 +1,14 @@
 import { useAsk } from "../ask";
 import { ADDRESS, CNMI, GUAM } from "../hours";
-import { usePicture } from "../light";
-import { StillTable } from "../Table";
+import { Painting } from "../Painting";
 
 export function ContactPage() {
   const ask = useAsk();
-  const picture = usePicture();
   const write = (island: "guam" | "cnmi") => ask({ title: "Write to MBI", about: [["About", "A general question"]], question: "", island });
   return (
     <>
-      <div className="mbi-band">
-        <StillTable hour={1} picture={picture} eager />
+      <div className="mbi-band" data-shows="contact">
+        <Painting name="contact" width={1600} height={267} priority="high" />
       </div>
       <h1 className="mbi-title">
         <span className="mbi-wrap">Call the island you’re on</span>
@@ -31,11 +29,12 @@ export function ContactPage() {
                 {ADDRESS.street}
                 <br />
                 {ADDRESS.town}
-                <br />
-                <a href="https://www.google.com/maps/search/?api=1&query=545+Chalan+Machaute+Street+Maite+Guam+96910" target="_blank" rel="noopener noreferrer">
+              </p>
+            )}
+            {place.island === "guam" && (
+                <a className="mbi-textlink" href="https://www.google.com/maps/search/?api=1&query=545+Chalan+Machaute+Street+Maite+Guam+96910" target="_blank" rel="noopener noreferrer">
                   Open in Maps
                 </a>
-              </p>
             )}
             <button type="button" className="mbi-textlink" onClick={() => write(place.island)}>
               Write a question to {place.island === "guam" ? "Guam" : "the Northern Marianas"}

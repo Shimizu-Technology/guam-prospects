@@ -1,111 +1,173 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { HOURS, hourAt } from "./hours";
-import { ACROSS, along, art, PICTURES, timeAt, useMedia, usePicture, useSettled, type PictureName } from "./light";
+import { ACROSS, along, PICTURES, timeAt, useMedia, usePicture, type PictureName } from "./light";
+import { Painting } from "./Painting";
 import { Sky } from "./Sky";
 
 const LAST = HOURS.length - 1;
 
-/** One hour, still. Used wherever the table isn't being dragged. */
-export function StillTable({ hour, picture, alt = "", eager = false }: { hour: number; picture: PictureName; alt?: string; eager?: boolean }) {
-  const { w, h } = PICTURES[picture];
-  const settled = useSettled();
+function paneStyle(picture: PictureName): CSSProperties {
+  const { w, h, pane } = PICTURES[picture];
+  return { left: `${(pane.x / w) * 100}%`, top: `${(pane.y / h) * 100}%`, width: `${(pane.w / w) * 100}%`, height: `${(pane.h / h) * 100}%` };
+}
+
+function Brushwork({ picture }: { picture: PictureName }) {
   return (
-    <div className="mbi-picture" style={{ aspectRatio: `${w} / ${h}` }}>
-      <Sky t={hour} picture={picture} hint={false} />
-      {(eager || settled) && <img src={art(`${picture}-${hour}`)} alt={alt} width={w} height={h} loading={eager ? "eager" : "lazy"} decoding="async" />}
+    <div className="mbi-brushwork" style={paneStyle(picture)}>
+      <Painting name="sky" width={890} height={326} sizes="890px" />
     </div>
   );
 }
 
-/** The wall darkens with the light, not with the button, so type on it turns pale at the same moment. */
-function wallIsDark(t: number): boolean {
-  const i = Math.min(LAST, Math.floor(t));
-  const f = t - i;
-  const from = Number(hourAt(i).dark);
-  const to = Number(hourAt(i + 1).dark);
-  return from + (to - from) * f * f * (3 - 2 * f) > 0.4;
+/** One hour, still. The bare room stands in until `painted`, so a small picture never holds up the big one. */
+export function StillTable({ hour, picture, sizes, painted }: { hour: number; picture: PictureName; sizes: string; painted: boolean }) {
+  const { w, h } = PICTURES[picture];
+  return (
+    <div className="mbi-picture" style={{ aspectRatio: `${w} / ${h}`, background: hourAt(hour).wall }}>
+      <Sky t={hour} picture={picture} hint={false} />
+      {painted && <Painting name={`${picture}-${hour}`} width={w} height={h} sizes={sizes} lazy />}
+    </div>
+  );
 }
 
-/** The table by the window. Dragging the sun, or changing `hour`, moves the light and what's on the table. */
-export function Table({ hour, onHour, onDark }: { hour: number; onHour: (hour: number) => void; onDark: (dark: boolean) => void }) {
+/** What the picture is showing, for everything around it that has to match. */
+export interface Shown {
+  shown: number;
+  dark: boolean;
+  /** False until the first painting is up. */
+  painted: boolean;
+}
+
+/** What is on the table at time t: two paintings, how much of the later one is laid over the earlier, and how much of the earlier is left. */
+interface Scene {
+  under: number;
+  over: number;
+  mix: number;
+  left: number;
+}
+
+const ease = (f: number) => {
+  const c = Math.max(0, Math.min(1, f));
+  return c * c * (3 - 2 * c);
+};
+
+/** Only paintings that have arrived are ever shown. An hour still on its way is passed over. */
+function sceneAt(t: number, ready: readonly number[]): Scene {
+  const under = ready.filter((i) => i <= t).at(-1) ?? ready[0] ?? 0;
+  const over = ready.find((i) => i >= t) ?? under;
+  const f = over > under ? (t - under) / (over - under) : 0;
+  // The later one is fully down before the earlier one goes, so nothing behind them shows through.
+  return { under, over, mix: ease(f / 0.7), left: 1 - ease((f - 0.7) / 0.3) };
+}
+
+/**
+ * The table by the window. Dragging the sun, or changing `hour`, moves the light and what's on the table.
+ * `hour` is what the visitor asked for. `onScene` says what the picture is showing, so the lettering and the
+ * product names change with the picture and never ahead of it.
+ */
+export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: number) => void; onScene: (scene: Shown) => void }) {
   const picture = usePicture();
-  const { w, h, pane } = PICTURES[picture];
+  const { w, h } = PICTURES[picture];
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const [t, setT] = useState(hour);
   const [dragging, setDragging] = useState(false);
   const [touched, setTouched] = useState(false);
-  const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(new Set());
   const now = useRef(t);
   const moveTo = useCallback((next: number) => {
     now.current = next;
     setT(next);
   }, []);
 
-  const dark = wallIsDark(t);
-  useLayoutEffect(() => onDark(dark), [dark, onDark]);
+  const ready = HOURS.map((_, i) => i).filter((i) => loaded.has(`${picture}-${i}`));
+  const first = ready.length === 0;
+  const here = ready.includes(hour);
+  // A beat after the first painting is up, everything else may start to load.
+  const [painted, setPainted] = useState(false);
+  useEffect(() => {
+    if (first || painted) return;
+    const timer = window.setTimeout(() => setPainted(true), 200);
+    return () => window.clearTimeout(timer);
+  }, [first, painted]);
+  const scene = first ? { under: hour, over: hour, mix: 0, left: 1 } : sceneAt(t, ready);
+  const shown = scene.mix < 0.5 ? scene.under : scene.over;
+  // The wall darkens with the light, so type on it turns pale at the same moment.
+  const from = Number(hourAt(scene.under).dark);
+  const dark = from + (Number(hourAt(scene.over).dark) - from) * scene.mix > 0.4;
+  useLayoutEffect(() => onScene({ shown, dark, painted }), [shown, dark, painted, onScene]);
 
-  // The hour on screen paints first. The other five follow once it has.
-  const all = useSettled();
+  // The hour on screen comes first, then its neighbors. The rest wait until the visitor starts moving through the day.
+  const [firstHour] = useState(hour);
+  const moving = touched || hour !== firstHour;
+  const beside = ready.includes(hour - 1) || hour === 0 ? ready.includes(hour + 1) || hour === LAST : false;
+  const wanted = (i: number) => i === hour || loaded.has(`${picture}-${i}`) || (painted && here && Math.abs(i - hour) === 1) || (here && beside && moving);
 
   useEffect(() => {
-    if (dragging || now.current === hour) return;
-    const from = now.current;
-    const span = still ? 0 : 420 + 260 * Math.abs(hour - from);
-    const start = performance.now();
+    if (dragging || !here || now.current === hour) return;
+    const start = now.current;
+    const span = still ? 0 : 420 + 260 * Math.abs(hour - start);
+    const began = performance.now();
     let frame = requestAnimationFrame(function step(at) {
-      const f = span === 0 ? 1 : Math.min(1, Math.max(0, at - start) / span);
-      moveTo(f === 1 ? hour : from + (hour - from) * (1 - (1 - f) ** 3));
+      const f = span === 0 ? 1 : Math.min(1, Math.max(0, at - began) / span);
+      moveTo(f === 1 ? hour : start + (hour - start) * (1 - (1 - f) ** 3));
       if (f < 1) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [hour, dragging, still, moveTo]);
+  }, [hour, here, dragging, still, moveTo]);
 
   function follow(e: PointerEvent<HTMLDivElement>) {
     const box = e.currentTarget.getBoundingClientRect();
-    const next = timeAt((e.clientX - box.left) / box.width);
-    moveTo(still ? Math.round(next) : next);
-    onHour(Math.round(next));
+    const asked = timeAt((e.clientX - box.left) / box.width);
+    onHour(Math.round(asked));
+    // The sun waits at the last painting that has arrived.
+    const next = Math.min(ready.at(-1) ?? hour, Math.max(ready[0] ?? hour, asked));
+    moveTo(still ? nearest(next, ready) : next);
   }
 
-  const under = Math.floor(t);
-  const f = t - under;
-  const over = f * f * (3 - 2 * f);
-  const has = (i: number) => ready.has(`${picture}-${i}`);
-  const shown = (i: number): number => {
-    if (ready.size === 0) return i === hour ? 1 : 0;
-    // Until a neighbor has loaded, the picture already here stays up.
-    if (!has(under) && !has(under + 1)) return has(i) ? 1 : 0;
-    if (i === under) return has(under) ? 1 : 0;
-    if (i === under + 1) return has(under) ? over : 1;
-    return 0;
+  function step(e: KeyboardEvent<HTMLDivElement>) {
+    const next = { ArrowRight: hour + 1, ArrowUp: hour + 1, ArrowLeft: hour - 1, ArrowDown: hour - 1, Home: 0, End: LAST }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setTouched(true);
+    onHour(Math.max(0, Math.min(LAST, next)));
+  }
+
+  const opacity = (i: number) => {
+    if (i === scene.under) return scene.left;
+    return i === scene.over ? scene.mix : 0;
   };
-  const at = along(ACROSS, t);
 
   return (
-    <div className="mbi-picture" style={{ aspectRatio: `${w} / ${h}` }}>
+    <div className="mbi-picture" data-waiting={!here || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall }}>
       <Sky t={t} picture={picture} hint={!touched} />
-      {HOURS.map((item, i) =>
-        i === hour || all || has(i) ? (
-          <img
-            key={`${picture}-${item.id}`}
-            src={art(`${picture}-${i}`)}
-            alt={i === hour ? item.picture : ""}
-            aria-hidden={i === hour ? undefined : true}
-            width={w}
-            height={h}
-            fetchPriority={i === hour ? "high" : "low"}
-            decoding="async"
-            draggable={false}
-            style={{ opacity: shown(i) }}
-            onLoad={() => setReady((was) => new Set(was).add(`${picture}-${i}`))}
-          />
-        ) : null,
+      {painted && <Brushwork picture={picture} />}
+      {HOURS.map(
+        (item, i) =>
+          wanted(i) && (
+            <Painting
+              key={`${picture}-${item.id}`}
+              name={`${picture}-${i}`}
+              alt={i === shown ? item.picture : ""}
+              width={w}
+              height={h}
+              priority={i === hour ? "high" : "low"}
+              opacity={opacity(i)}
+              onReady={() => setLoaded((was) => new Set(was).add(`${picture}-${i}`))}
+            />
+          ),
       )}
-      {/* A shortcut for pointers. The six hour buttons do the same for everyone. */}
       <div
         className="mbi-window"
+        role="slider"
+        tabIndex={0}
+        aria-label="Time of day. Moves the sun"
+        aria-valuemin={0}
+        aria-valuemax={LAST}
+        aria-valuenow={hour}
+        aria-valuetext={`${hourAt(hour).name}, ${hourAt(hour).time}`}
         data-dragging={dragging || undefined}
-        style={{ left: `${(pane.x / w) * 100}%`, top: `${(pane.y / h) * 100}%`, width: `${(pane.w / w) * 100}%`, height: `${(pane.h / h) * 100}%`, "--at": `${at * 100}%` } as CSSProperties}
+        style={{ ...paneStyle(picture), "--at": `${along(ACROSS, t) * 100}%` } as CSSProperties}
+        onKeyDown={step}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -117,9 +179,10 @@ export function Table({ hour, onHour, onDark }: { hour: number; onHour: (hour: n
         onPointerUp={() => setDragging(false)}
         onPointerCancel={() => setDragging(false)}
       />
-      <span className="mbi-visually-hidden" aria-live="polite">
-        {touched ? `${hourAt(Math.min(LAST, hour)).name} is on the table` : ""}
-      </span>
     </div>
   );
+}
+
+function nearest(t: number, ready: readonly number[]): number {
+  return ready.reduce((best, i) => (Math.abs(i - t) < Math.abs(best - t) ? i : best), ready[0] ?? Math.round(t));
 }
