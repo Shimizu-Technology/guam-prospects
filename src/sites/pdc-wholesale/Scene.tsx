@@ -56,7 +56,7 @@ export function Scene({
   alt: string;
   sizes?: string;
   priority?: boolean;
-  /** The ground is light, so the paint covers it, then soaks in so the grit still shows. */
+  /** The ground is light, so the paint gets a dark edge and the ground around it is toned down. */
   pale?: boolean;
   className?: string;
   /** Shown when the photo isn't in the build. */
@@ -75,7 +75,6 @@ export function Scene({
       <div className="scene-in">
         <SitePhoto slug={SLUG} name={image} alt={alt} sizes={sizes} priority={priority} className="scene-img" fallback={drawn} />
         {marks && <Paint name={marks} width={width} height={height} className={phoneMarks ? "wide-only" : ""} pale={pale} />}
-        {marks && pale && <Paint name={marks} width={width} height={height} className="soaked" pale />}
         {phoneMarks && <Paint name={phoneMarks} width={width} height={height} className="phone-only" />}
       </div>
       {children}

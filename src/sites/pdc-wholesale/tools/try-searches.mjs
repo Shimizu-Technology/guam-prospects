@@ -22,11 +22,14 @@ const TRIES = [
   ["timtam", /Tim Tam/], ["king's", /King's Hawaiian/], ["eggs", /Eggs/], ["t-bone", null], ["fries", null], ["french fries", null],
   ["napa", /Cabbage Chinese/], ["napa cabbage", /Cabbage Chinese/], ["kalamansi", /Calamansi/], ["dinanche", /Denanche/], ["siganid", /Rabbit Fish/],
   ["scallion", /Onion Green/], ["scallions", /Onion Green/], ["burger", /Patties/], ["beef patty", /Patties/], ["chicken wings", /Wings|Drumette/], ["drumettes", /Drumette/],
-  ["milk-bone", "brand"], ["Milk Bone", "brand"], ["meow mix", "brand"], ["boss coffee", "brand"], ["suntory", "brand"], ["milk", /Milk/],
+  ["milk-bone", "brand"], ["Milk Bone", "brand"], ["meow mix", "brand"], ["boss coffee", "brand"], ["suntory", "brand"], ["milk", /Cal Sunshine Homogenized Milk/],
   ["shrimp 16/20", /Shrimp 16\/20/], ["shrimp", /Shrimp/], ["pork belly", /Pork Belly/], ["bok choy", /Bokchoy/], ["green beans", /Beans/], ["oxtail", /Oxtail/], ["ox tail", /Oxtail/],
   ["rice 50 lb", /Calrose/], ["russet potatoes", /Potato Russet/], ["romaine", /Romaine/], ["mahi mahi", /Mahi/], ["hot dogs", /Franks/], ["ny strip", /Striploin/],
   ["corn on the cob", /Corn on the Cob/], ["ice cream gallon", /Ice Cream/], ["portion mayo", /PC Mayonnaise/], ["sherbert", /Sherbet/], ["portabella", /Portobello/], ["prime hydration", /Hydration/],
   ["bananas", /Bananas/], ["coconut water", /Coconut Water/], ["violet crumble", /Violet Crumble/], ["pork spareribs", /Spareribs/], ["coca cola", null], ["truffle oil", null], ["beer", null], ["spam", null], ["clams", null], ["milkfish", null],
+  ["chicken thighs", /^(?!Ground).*Thigh/], ["thighs", /^(?!Ground).*Thigh/], ["wings", /Party Wings|Midjoint/], ["prime", /^PRIME/], ["oj", /Pure Orange Juice/], ["orange juice", /Orange Juice/],
+  ["heavy cream", /Whipping Cream/], ["sushi rice", /Calrose/], ["pet food", "brand"], ["dog food", "brand"], ["cat food", "brand"], ["cheese slices", /American Cheese/], ["sliced cheese", /Cheese/],
+  ["oat milk", /Oat Milk/], ["chocolate milk", /./], ["pork wings", /Pork Shank/], ["ground chicken", /Ground Chicken/], ["prime pork", /Seaboard/],
 ];
 
 if (process.argv.length > 2) TRIES.splice(0, Infinity, ...process.argv.slice(2).map((typed) => [typed, /./]));

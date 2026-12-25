@@ -18,7 +18,7 @@
   "imagery": {
     "hero": {
       "image": "doors",
-      "sizes": "(max-width: 699px) 112vw, 100vw",
+      "sizes": "(max-width: 699px) 112vw, (orientation: portrait) 100vw, 62vw",
       "alt": "PDC Wholesale's three banana ripening rooms in Dededo, behind yellow roll-up doors marked B1, B2 and B3"
     }
   },
@@ -28,6 +28,6 @@
   },
   "system": {
     "name": "Painted floor wayfinding",
-    "marks": ["WALK IN", "COLD", "DRY", "DOCKS"]
+    "marks": ["INSIDE", "COLD", "DRY", "FLEET"]
   }
 }

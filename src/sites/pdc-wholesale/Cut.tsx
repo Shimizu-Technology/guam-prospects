@@ -88,7 +88,7 @@ export function CutPage() {
                 ))}
               </select>
             </label>
-            <button type="submit" className="btn" data-dark="">
+            <button type="submit" className="btn">
               Write the details
             </button>
           </form>

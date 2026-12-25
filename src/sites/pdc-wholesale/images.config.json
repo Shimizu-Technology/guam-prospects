@@ -9,7 +9,7 @@
   "dry": { "file": "warehouse-racking-vertical.jpg", "kind": "photo", "widths": [640, 960, 1365] },
   "fleet": { "file": "fleet-trucks-lineup.png", "kind": "photo", "widths": [640, 960, 1356] },
   "truck": { "file": "truck-branded-side.jpg", "kind": "photo", "widths": [900, 1400, 2048] },
-  "sign": { "file": "hq-exterior-sign.jpg", "kind": "photo", "widths": [900, 1400, 1920] },
-  "clipboard": { "file": "inventory-violet-crumble.jpg", "kind": "photo", "widths": [600, 740], "extract": { "left": 1130, "top": 420, "width": 740, "height": 900 } },
+  "sign": { "file": "hq-exterior-sign.jpg", "kind": "photo", "widths": [800, 1350], "extract": { "left": 570, "top": 0, "width": 1350, "height": 692 } },
+  "clipboard": { "file": "inventory-violet-crumble.jpg", "kind": "photo", "widths": [500, 780], "extract": { "left": 1112, "top": 545, "width": 780, "height": 780 } },
   "logo": { "file": "logo-pdc-white.png", "kind": "logo", "widths": [160, 320] }
 }

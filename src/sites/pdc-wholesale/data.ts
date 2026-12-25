@@ -31,18 +31,16 @@ export interface Shelf {
 
 export interface Room {
   id: string;
-  /** The word painted on the floor. */
-  short: string;
   name: string;
   shelves: Shelf[];
 }
 
+/** The catalog, sorted by type. The sorting is ours: PDC doesn’t publish which rack an item sits on. */
 export const ROOMS: Room[] = [
-  { id: "ripening", short: "Ripening", name: "Ripening rooms", shelves: [{ id: "bananas", label: "Bananas" }] },
+  { id: "ripening", name: "Bananas", shelves: [{ id: "bananas", label: "Bananas" }] },
   {
     id: "cold",
-    short: "Cold",
-    name: "Cold storage",
+    name: "Chilled and frozen",
     shelves: [
       { id: "vegetables", label: "Vegetables" },
       { id: "fruit", label: "Fruit" },
@@ -57,7 +55,6 @@ export const ROOMS: Room[] = [
   },
   {
     id: "meat",
-    short: "Meat",
     name: "Meat and seafood",
     shelves: [
       { id: "beef", label: "Beef" },
@@ -69,8 +66,7 @@ export const ROOMS: Room[] = [
   },
   {
     id: "dry",
-    short: "Dry",
-    name: "Dry aisles",
+    name: "Dry goods, snacks and drinks",
     shelves: [
       { id: "rice", label: "Rice" },
       { id: "sauces", label: "Sauces and spreads" },
@@ -84,6 +80,9 @@ export const ROOMS: Room[] = [
     ],
   },
 ];
+
+/** The shelves a phone shows on the front page. "See all" leads to the rest. */
+export const SHORT = ["vegetables", "fruit", "dairy", "frozen-veg", "beef", "pork", "poultry", "rice", "sauces", "bread", "drinks"];
 
 const COUNTS: Record<string, number> = meta.byCategory;
 export const TOTAL = meta.total;

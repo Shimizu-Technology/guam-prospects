@@ -1,11 +1,9 @@
 {
   "doorsPhone": [
-    { "text": "WALK IN", "near": 1920, "far": 1540, "left": 70, "right": 1290 },
-    { "arrow": true, "near": 1465, "far": 1310, "left": 530, "right": 850 }
+    { "text": "INSIDE", "near": 1700, "far": 1380, "left": 90, "right": 1270 }
   ],
   "doorsWide": [
-    { "text": "WALK IN", "near": 1765, "far": 1480, "left": 60, "right": 1300 },
-    { "arrow": true, "near": 1430, "far": 1300, "left": 530, "right": 850 }
+    { "text": "INSIDE", "near": 1760, "far": 1420, "left": 90, "right": 1270 }
   ],
   "cold": [
     { "text": "COLD", "along": [2700, 790], "away": [312, 790], "from": [415, 1348], "to": 1075, "depth": 0.4 }
@@ -13,7 +11,7 @@
   "dry": [
     { "text": "DRY", "quad": [[143, 1597], [511, 1571], [963, 1861], [154, 2007]] }
   ],
-  "docks": [
-    { "text": "DOCKS", "along": [-6200, 773], "away": [1000, 773], "from": [60, 1168], "to": 1262, "depth": 0.35 }
+  "fleet": [
+    { "text": "FLEET", "vp": [690, 773], "near": 1268, "far": 1080, "left": 130, "right": 1240 }
   ]
 }

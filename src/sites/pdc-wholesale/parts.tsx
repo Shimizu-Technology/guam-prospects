@@ -4,9 +4,21 @@ import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { useModalFocus } from "../../templates/distributor/useModalFocus";
-import { BASE, countShelf, NAME, OFFICE, ROOMS, SLUG, type Room } from "./data";
+import { BASE, countShelf, NAME, OFFICE, SHORT, SLUG, type Room } from "./data";
+import { useMenu, useScrolledPast } from "./hooks";
 
 /* ---- Header: a door that's been rolled up. The menu is the same door coming down. ---- */
+
+/** The rooms down the front page. */
+const WALK = [
+  ["ripening", "Ripening rooms"],
+  ["cold", "Cold storage"],
+  ["meat", "Meat plant"],
+  ["fish", "Philippine seafood"],
+  ["veg", "Vegetable line"],
+  ["dry", "Dry goods"],
+  ["fleet", "Fleet"],
+] as const;
 
 const PAGES = [
   { to: `${BASE}/items`, label: "Find an item" },
@@ -17,7 +29,7 @@ const PAGES = [
 function Logo() {
   const hasLogo = Boolean(getPrivateImage(SLUG, "logo"));
   return (
-    <Link to={BASE} className="logo" aria-label={`${NAME}, start of the walk`}>
+    <Link to={BASE} className="logo" aria-label={`${NAME}, front page`}>
       {hasLogo ? (
         <SitePhoto slug={SLUG} name="logo" alt="" sizes="88px" priority />
       ) : (
@@ -47,10 +59,10 @@ function DoorMenu({ onClose }: { onClose: () => void }) {
         </button>
         <nav aria-label="Rooms">
           <ul className="menu-rooms">
-            {[...ROOMS.slice(0, 3), { id: "veg", name: "Vegetable line" }, ...ROOMS.slice(3), { id: "docks", name: "Docks" }].map((room) => (
-              <li key={room.id}>
-                <Link to={`${BASE}#${room.id}`} onClick={onClose}>
-                  {room.name}
+            {WALK.map(([id, name]) => (
+              <li key={id}>
+                <Link to={`${BASE}#${id}`} onClick={onClose}>
+                  {name}
                 </Link>
               </li>
             ))}
@@ -71,20 +83,19 @@ function DoorMenu({ onClose }: { onClose: () => void }) {
 }
 
 /** On a long page the header is soon far behind. This is its bottom slat, once the opening has scrolled away. */
-function SlimBar({ onMenu }: { onMenu: () => void }) {
-  const { pathname } = useLocation();
-  const [past, setPast] = useState(false);
-  useEffect(() => {
-    const opening = document.querySelector("[data-site='pdc-wholesale'] .hero") ?? document.querySelector("[data-site='pdc-wholesale'] .hd");
-    if (!opening) return;
-    const watch = new IntersectionObserver(([entry]) => setPast(entry ? !entry.isIntersecting && entry.boundingClientRect.top < 0 : false));
-    watch.observe(opening);
-    return () => watch.disconnect();
-  }, [pathname]);
+function SlimBar() {
+  const past = useScrolledPast();
+  const { setOpen } = useMenu();
   return (
     <div className="slim ribs" data-on={past || undefined} inert={!past}>
-      <Link to={`${BASE}/items`}>Find an item</Link>
-      <button type="button" aria-haspopup="dialog" onClick={onMenu}>
+      <nav aria-label="Main, while scrolling">
+        {PAGES.map((page) => (
+          <NavLink key={page.to} to={page.to}>
+            {page.label}
+          </NavLink>
+        ))}
+      </nav>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         Menu
       </button>
     </div>
@@ -92,9 +103,9 @@ function SlimBar({ onMenu }: { onMenu: () => void }) {
 }
 
 export function Header() {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen } = useMenu();
   const { pathname } = useLocation();
-  // The search box stays at the top of its own page, so it doesn't need the bar.
+  // The search page keeps these links in its own sticky bar, beside the search box.
   const searching = pathname.replace(/\/$/, "") === `${BASE}/items`;
   return (
     <header className="hd ribs">
@@ -109,7 +120,7 @@ export function Header() {
       <button type="button" className="hd-menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         Menu
       </button>
-      {!searching && <SlimBar onMenu={() => setOpen(true)} />}
+      {!searching && <SlimBar />}
       {open && <DoorMenu onClose={() => setOpen(false)} />}
     </header>
   );
@@ -132,7 +143,7 @@ export function Footer() {
           <span>Monday to Friday, 8:00&nbsp;am to 5:00&nbsp;pm</span>
         </address>
         <nav aria-label="Footer">
-          <Link to={BASE}>Walk the building</Link>
+          <Link to={BASE}>Look around</Link>
           {PAGES.map((page) => (
             <Link key={page.to} to={page.to}>
               {page.label}
@@ -148,14 +159,14 @@ export function Footer() {
   );
 }
 
-/* ---- What's kept in a room ---- */
+/* ---- What's in a room ---- */
 
 export function ShelfList({ room, only }: { room: Room; only?: string[] }) {
   const shelves = only ? room.shelves.filter((shelf) => only.includes(shelf.id)) : room.shelves;
   return (
     <ul className="shelves">
       {shelves.map((shelf) => (
-        <li key={shelf.id}>
+        <li key={shelf.id} data-more={!SHORT.includes(shelf.id) || undefined}>
           <Link to={`${BASE}/items?shelf=${shelf.id}`}>
             <span>{shelf.label}</span>
             <span className="num">
@@ -169,16 +180,9 @@ export function ShelfList({ room, only }: { room: Room; only?: string[] }) {
   );
 }
 
-/** A road arrow and the name of the next room, painted on the floor. */
-export function NextRoom({ to, children }: { to: string; children: ReactNode }) {
-  return (
-    <a className="next" href={`#${to}`}>
-      <svg viewBox="0 0 60 90" aria-hidden="true">
-        <path d="M20 0h20v52h20L30 90 0 52h20z" />
-      </svg>
-      <span>{children}</span>
-    </a>
-  );
+/** The room's name, hung over its photo. The other rooms have theirs painted on the floor. */
+export function RoomSign({ children }: { children: ReactNode }) {
+  return <p className="sign">{children}</p>;
 }
 
 /* ---- The moment: a ripening-room door you pull up ---- */

@@ -1,6 +1,6 @@
 import "@fontsource-variable/overpass";
 import "@fontsource-variable/overpass-mono";
-import { useCallback, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell } from "../../kit/ConceptShell";
@@ -10,7 +10,7 @@ import { CutPage } from "./Cut";
 import { BASE, NAME, OFFICE, SLUG } from "./data";
 import { HomePage } from "./Home";
 import { ItemsPage } from "./Items";
-import { AskContext, type Ask } from "./hooks";
+import { AskContext, MenuContext, type Ask } from "./hooks";
 import { Footer, Header } from "./parts";
 import "./theme.css";
 
@@ -31,10 +31,10 @@ const FLOOR = (() => {
 
 function NoRoom() {
   return (
-    <section className="noroom yellow">
+    <section className="noroom cream">
       <div className="wrap">
         <h1>There’s no room here</h1>
-        <p>This door doesn’t go anywhere. The rest of the building is open.</p>
+        <p>This door doesn’t go anywhere. Try the front page, or find an item.</p>
         <Link className="btn" data-dark="" to={BASE}>
           Back to the front
         </Link>
@@ -50,8 +50,11 @@ export default function PdcWholesale() {
   const page = useLocation().pathname.slice(BASE.length).replace(/^\/|\/$/g, "");
   const [asking, setAsking] = useState<Ask | null>(null);
   const ask = useCallback((next: Ask) => setAsking(next), []);
+  const [open, setOpen] = useState(false);
+  const menu = useMemo(() => ({ open, setOpen }), [open]);
   return (
     <AskContext.Provider value={ask}>
+      <MenuContext.Provider value={menu}>
       <ConceptShell slug={SLUG} businessName={NAME} themeColor="#0F2327" style={FLOOR} title={page in TITLES ? TITLES[page] : "Page not found"} header={<Header />} footer={<Footer />}>
         <Routes>
           <Route index element={<HomePage />} />
@@ -71,6 +74,7 @@ export default function PdcWholesale() {
           />
         )}
       </ConceptShell>
+      </MenuContext.Provider>
     </AskContext.Provider>
   );
 }

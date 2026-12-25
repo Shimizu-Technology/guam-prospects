@@ -74,8 +74,11 @@ const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/sauces/, /^mars masterfoods pc /, "portion packets"],
   [/ice-cream/, /sherbet/, "sherbert"],
   [/dairy/, /cal sunshine/, "california"],
+  [/dairy/, /whipping cream/, "heavy cream"],
+  [/dairy/, /cheese (iws|sliced)/, "sliced cheese slices"],
   [/ice-cream/, /baskin/, "br 31"],
   [/juice/, /./, "home grown"],
+  [/juice|frozen-veg/, /^(?!.*mango).*orange juice/, "oj"],
 ];
 
 const texts = new Map<number, string>();
@@ -89,16 +92,29 @@ function textOf(item: Item): string {
   return text;
 }
 
-/** Brands PDC names on its site that have no items in the printed catalog. */
+/** Brands PDC names on its site that have no items in the printed catalog. Pet food is one of its six categories. */
 const NAMED_BRANDS = [
-  { name: "Milk-Bone", match: /^milk ?bones?\b/ },
-  { name: "Meow Mix", match: /^meow( ?mix)?\b/ },
+  { name: "Milk-Bone", match: /^(milk ?bones?|dog (food|treats?|biscuits?))\b/ },
+  { name: "Meow Mix", match: /^(meow( ?mix)?|cat food)\b/ },
+  { name: "Milk-Bone and Meow Mix", match: /^(pets?|pet (foods?|treats?))$/ },
   { name: "Suntory BOSS Coffee", match: /^(suntory|boss( ?coffee)?$)/ },
 ];
 export const namedBrand = (query: string) => NAMED_BRANDS.find(({ match }) => match.test(fold(query)))?.name;
 
 /** Everyday things the catalog has no line for, which a spelling guess would turn into something else. */
 const NOT_LISTED = /^((french |steak |shoestring |frozen )*(fry|fries)|coke|coca ?cola|pepsi|clams?|calamari)$/;
+
+/** One word that fits many shelves: what a buyer most likely means goes first, and the rest keep their order. */
+const LEADS: [query: RegExp, shelf: RegExp, name: RegExp][] = [
+  [/^prime$/, /drinks/, /^prime /],
+  [/\bmilk$/, /dairy/, /^cal sunshine .*milk/],
+  [/\bwings?$/, /poultry/, /wing|drumette/],
+  [/\bthighs?\b/, /poultry/, /^(?!ground)/],
+  [/^(oj|orange juice)$/, /juice/, /pure orange/],
+  [/\bcheese slices?$/, /dairy/, /american/],
+];
+/** Not the same thing, but the catalog's nearest. Shown as "close to". */
+const NEAREST: [query: RegExp, instead: string][] = [[/^(sushi|short grain|medium grain|japanese) rice$/, "calrose rice"]];
 
 const SIZE_WORDS = /^(ounces?|gallons?|lbs|pounds?|count|inch(es)?|packs?|for|and|the|with)$/;
 const stem = (word: string) => word.replace(/(ies|(?<=[oxz]|ch|sh)es|(?<!s)s)$/, "");
@@ -107,7 +123,11 @@ const stem = (word: string) => word.replace(/(ies|(?<=[oxz]|ch|sh)es|(?<!s)s)$/,
 export function findItems(items: Item[], query: string): { list: Item[]; close: boolean } {
   if (!query) return { list: items, close: false };
   if (namedBrand(query) || NOT_LISTED.test(fold(query))) return { list: [], close: false };
-  const list = searchItems(items, query, textOf);
+  const nearest = NEAREST.find(([match]) => match.test(fold(query)));
+  if (nearest) return { list: searchItems(items, nearest[1], textOf), close: true };
+  const lead = LEADS.find(([match]) => match.test(fold(query)));
+  const leads = (item: Item) => (lead && lead[1].test(item.category) && lead[2].test(fold(`${item.brand} ${item.name}`)) ? 0 : 1);
+  const list = searchItems(items, query, textOf).sort((a, b) => leads(a) - leads(b));
   const typed = fold(query)
     .split(" ")
     .filter((word) => /^[a-z]{3,}$/.test(word) && !SIZE_WORDS.test(word));

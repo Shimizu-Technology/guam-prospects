@@ -1,12 +1,14 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
-import { ABOUT_TOTAL, countRoom, fullName, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
+import { ABOUT_TOTAL, BASE, countRoom, fullName, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
 import { findItems, namedBrand } from "./find";
-import { useAsk } from "./hooks";
+import { useAsk, useMenu, useScrolledPast } from "./hooks";
 
 const FIRST = 8;
 /** Enough to scan on a search. The rest is one tap away. */
 const FIRST_FOUND = 40;
+/** Shelves the plant or the vegetable line can cut from, and which side of the form that is. */
+const CUTTABLE: Record<string, string> = { beef: "", pork: "", poultry: "", vegetables: "?kind=vegetables" };
 
 function ItemRow({ item, showShelf }: { item: Item; showShelf?: boolean }) {
   const ask = useAsk();
@@ -53,6 +55,9 @@ export function ItemsPage() {
   const [failed, setFailed] = useState(false);
   const [opened, setOpened] = useState<string[]>([]);
   const results = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const past = useScrolledPast();
+  const { setOpen: setMenu } = useMenu();
 
   useEffect(() => {
     let live = true;
@@ -65,19 +70,33 @@ export function ItemsPage() {
     };
   }, []);
 
-  // Keep the words in the address so Back and shared links land on the same list.
-  useEffect(() => {
-    setParams(
-      (now) => {
-        if ((now.get("q") ?? "") === query) return now;
-        const next = new URLSearchParams(now);
-        if (query) next.set("q", query);
-        else next.delete("q");
-        return next;
-      },
-      { replace: true, preventScrollReset: true },
-    );
-  }, [query, setParams]);
+  /**
+   * The words go in the address, so Back and shared links land on the same list. Typing after
+   * picking a room is a step of its own; more typing only updates that step.
+   */
+  const { key, state } = useLocation();
+  const back = useNavigationType() === "POP";
+  const pending = useRef(0);
+  const typed = Boolean((state as { typed?: boolean } | null)?.typed);
+  function type(words: string) {
+    setText(words);
+    window.clearTimeout(pending.current);
+    pending.current = window.setTimeout(() => {
+      const next = new URLSearchParams(params);
+      const q = words.trim();
+      if ((next.get("q") ?? "") === q) return;
+      if (q) next.set("q", q);
+      else next.delete("q");
+      setParams(next, { replace: typed, state: { typed: true }, preventScrollReset: true });
+    }, 250);
+  }
+  useEffect(() => () => window.clearTimeout(pending.current), [key]);
+  const inAddress = params.get("q") ?? "";
+  const [seen, setSeen] = useState(key);
+  if (seen !== key) {
+    setSeen(key);
+    if (back) setText(inAddress);
+  }
 
   const shelves = useMemo(
     () => ROOMS.filter((room) => !roomId || room.id === roomId).flatMap((room) => room.shelves.filter((shelf) => !shelfId || shelf.id === shelfId)),
@@ -99,9 +118,15 @@ export function ItemsPage() {
   const filtered = Boolean(shelfId || roomId);
   const where = shelfOf(shelfId)?.label ?? ROOMS.find((room) => room.id === roomId)?.name;
 
+  function toResults() {
+    results.current?.focus({ preventScroll: true });
+    results.current?.scrollIntoView();
+  }
+
   function go(next: { shelf?: string; room?: string }) {
+    window.clearTimeout(pending.current);
     const search = new URLSearchParams();
-    if (query) search.set("q", query);
+    if (text.trim()) search.set("q", text.trim());
     if (next.shelf) search.set("shelf", next.shelf);
     if (next.room) search.set("room", next.room);
     setParams(search, { preventScrollReset: true });
@@ -115,26 +140,62 @@ export function ItemsPage() {
     <div className="cream items">
       <div className="wrap items-head">
         <h1>Find an item</h1>
-        <p>We list {ABOUT_TOTAL} items by the room they belong in. Pick an item to ask about it. Everything is available while supplies last.</p>
+        <p>We’ve sorted {ABOUT_TOTAL} items by type. Pick an item to ask about it. Everything is available while supplies last.</p>
       </div>
       <div className="finder">
-        <form className="wrap" role="search" onSubmit={(e) => e.preventDefault()}>
+        <form
+          className="wrap"
+          role="search"
+          data-past={past || undefined}
+          onSubmit={(e) => {
+            e.preventDefault();
+            toResults();
+          }}
+        >
           <label htmlFor="pdc-find" className="sr">
             Search by item, brand or pack size
           </label>
-          <input
-            id="pdc-find"
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="Item, brand or pack"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
+          <div className="find-box">
+            <input
+              ref={input}
+              id="pdc-find"
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="Item, brand or pack"
+              value={text}
+              onChange={(e) => type(e.target.value)}
+            />
+            {text && (
+              <button
+                type="button"
+                className="find-clear"
+                aria-label="Clear the search"
+                onClick={() => {
+                  type("");
+                  input.current?.focus();
+                }}
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="m3 3 14 14M17 3 3 17" />
+                </svg>
+              </button>
+            )}
+          </div>
+          <a
+            className="find-skip"
+            href="#pdc-results"
+            onClick={(e) => {
+              e.preventDefault();
+              toResults();
+            }}
+          >
+            Skip to results
+          </a>
           <label htmlFor="pdc-shelf" className="sr">
-            Room or shelf
+            Type of item
           </label>
           <select
             id="pdc-shelf"
@@ -144,7 +205,7 @@ export function ItemsPage() {
               go(kind === "shelf" ? { shelf: id } : kind === "room" ? { room: id } : {});
             }}
           >
-            <option value="">All rooms</option>
+            <option value="">Everything</option>
             {ROOMS.map((room) => (
               <optgroup key={room.id} label={room.name}>
                 {room.shelves.length > 1 && <option value={`room:${room.id}`}>All {room.name.toLowerCase()}</option>}
@@ -156,12 +217,25 @@ export function ItemsPage() {
               </optgroup>
             ))}
           </select>
+          {/* The page's header is far above by now, so its links come down here. */}
+          {past && (
+            <nav className="find-links" aria-label="Main, while scrolling">
+              <Link to={BASE}>Front page</Link>
+              <Link to={`${BASE}/cut`}>Cut to order</Link>
+              <Link to={`${BASE}/contact`}>Contact</Link>
+            </nav>
+          )}
+          {past && (
+            <button type="button" className="find-menu" aria-haspopup="dialog" onClick={() => setMenu(true)}>
+              Menu
+            </button>
+          )}
         </form>
       </div>
       <div className="wrap items-body">
-        <nav className="rooms" aria-label="Rooms">
+        <nav className="rooms" aria-label="Types of item">
           <button type="button" aria-current={!filtered || undefined} onClick={() => go({})}>
-            All rooms <span className="num">{TOTAL}</span>
+            Everything <span className="num">{TOTAL}</span>
           </button>
           {ROOMS.map((room) => (
             <div key={room.id} role="group" aria-label={room.name}>
@@ -182,14 +256,14 @@ export function ItemsPage() {
             </div>
           ))}
         </nav>
-        <div ref={results} className="results">
+        <div ref={results} id="pdc-results" className="results" tabIndex={-1} role="group" aria-label="Results">
           <p className="results-count" role="status">
             {failed
               ? "The list didn’t load. Reload the page, or call the office."
               : !items
                 ? "Getting the list…"
                 : brand
-                  ? `${brand} isn’t in the printed catalog`
+                  ? `${brand} ${brand.includes(" and ") ? "aren’t" : "isn’t"} in the printed catalog`
                 : query || filtered
                   ? `${count} ${count === 1 ? "item" : "items"}${query ? ` ${close ? "close to" : "for"} “${query}”` : ""}${where ? ` in ${where}` : ""}`
                   : `${count} items`}
@@ -197,7 +271,9 @@ export function ItemsPage() {
               <button
                 type="button"
                 className="text-link"
+                data-solo=""
                 onClick={() => {
+                  window.clearTimeout(pending.current);
                   setText("");
                   setParams({}, { preventScrollReset: true });
                 }}
@@ -227,6 +303,14 @@ export function ItemsPage() {
               <section key={shelf.id} aria-labelledby={`shelf-${shelf.id}`}>
                 <h2 id={`shelf-${shelf.id}`}>{shelf.label}</h2>
                 {shelf.id === "philippine" && <p className="rule">Order a week ahead, 25 lb or more. You can mix items. Subject to availability.</p>}
+                {shelf.id in CUTTABLE && (
+                  <p className="cut-too">
+                    Need a custom cut?{" "}
+                    <Link className="text-link" data-solo="" to={`${BASE}/cut${CUTTABLE[shelf.id]}`}>
+                      Cut to order
+                    </Link>
+                  </p>
+                )}
                 <ul className="item-list">
                   {(all ? list : list.slice(0, FIRST)).map((item) => (
                     <ItemRow key={item.id} item={item} />
@@ -245,7 +329,7 @@ export function ItemsPage() {
               <h2>
                 PDC names <span className="nowrap">{brand}</span> among its brands
               </h2>
-              <p>The printed catalog doesn’t list its items, so ask the office about it.</p>
+              <p>The printed catalog doesn’t list {brand.includes(" and ") ? "their" : "its"} items, so ask the office what’s available.</p>
               <button
                 type="button"
                 className="btn"
@@ -257,14 +341,14 @@ export function ItemsPage() {
           )}
           {items && count === 0 && !brand && (
             <div className="none">
-              <h2>{everywhere > 0 ? `No “${query}” in ${where ?? "this room"}` : `“${query}” isn’t in the catalog`}</h2>
+              <h2>{everywhere > 0 ? `No “${query}” in ${where ?? "this part"}` : `“${query}” isn’t in the catalog`}</h2>
               {everywhere > 0 ? (
                 <>
                   <p>
-                    There {everywhere === 1 ? "is 1 match" : `are ${everywhere} matches`} in the rest of the building.
+                    There {everywhere === 1 ? "is 1 match" : `are ${everywhere} matches`} in the rest of the list.
                   </p>
                   <button type="button" className="btn" onClick={() => go({})}>
-                    Look in all rooms
+                    Look everywhere
                   </button>
                 </>
               ) : (

@@ -38,14 +38,14 @@ const SHELF = {
 
 /** Keyed by the name (and brand) in the research list. */
 const FIXES = {
-  // HOFO is how the duck is dressed, not who packs it.
-  // The page prints some lines again for bigger orders. Those are order volumes, not packs,
-  // so each is one item here, with the volume as something to ask about.
-  "Duck HOFO|HOFO": { brand: "", note: "Ask about 5 or more cases" },
-  "Pork Butt Boneless (Full Case 10+ Cases)|": { name: "Pork Butt Boneless", pack: "", note: "Ask about 10 or more cases" },
-  "Pork Spareribs|Skiba": { note: "Ask about 50 or more cases" },
+  // HOFO is how the duck is dressed, not who packs it. Catalog page 3 prints it twice: "30# | 6ct" and "30# | 6ct | 5+ cases".
+  // Lines printed again for bigger orders are order volumes, not packs, so each is one item here.
+  // Boneless pork butt, uncut, is printed only as a "Full Case 10+ Cases".
+  "Duck HOFO|HOFO": { brand: "", note: "Also printed for 5+ cases. Ask" },
+  "Pork Butt Boneless (Full Case 10+ Cases)|": { name: "Pork Butt Boneless", pack: "Full Case 10+ Cases", note: "Ask about smaller amounts" },
+  "Pork Spareribs|Skiba": { note: "Also printed for 50+ cases. Ask" },
   "Pork Spareribs 50cs+|Skiba": { drop: true },
-  "Chicken Leg Quarters|Tyson": { note: "Ask about a pallet" },
+  "Chicken Leg Quarters|Tyson": { note: "Also printed by the pallet. Ask" },
   "Chicken Leg Quarters Pallet|Tyson": { drop: true },
   // Pack sizes that don't fit the rest of their range on the printed page: left for the buyer to ask.
   "Jamocha Almond Fudge|Baskin-Robbins": { pack: "" },

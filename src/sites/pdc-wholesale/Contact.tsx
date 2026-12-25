@@ -17,19 +17,21 @@ export function ContactPage() {
 
   return (
     <>
-      <Scene
-        image="truck"
-        width={2048}
-        height={1365}
-        focus={[0.5, 0.6]}
-        phoneFocus={[0.98, 0.7]}
-        className="scene-truck"
-        priority
-        sizes="(max-width: 699px) 160vw, 100vw"
-        alt="A white refrigerated truck with PDC Wholesale lettered across its side"
-        drawn={<DrawnTrucks />}
-      />
-      <section className="yellow">
+      <div className="cream">
+        <Scene
+          image="truck"
+          width={2048}
+          height={1365}
+          focus={[0.5, 0.6]}
+          phoneFocus={[0.5, 0.6]}
+          className="scene-truck"
+          priority
+          sizes="100vw"
+          alt="A white refrigerated truck with PDC Wholesale lettered across its side"
+          drawn={<DrawnTrucks />}
+        />
+      </div>
+      <section className="cream">
         <div className="wrap contact">
           <h1>Call or write to the office</h1>
           <div className="contact-ways">
@@ -51,6 +53,7 @@ export function ContactPage() {
                 <dt>Building</dt>
                 <dd>
                   {OFFICE.street}, {OFFICE.town}
+                  <span className="line">Contact us to order.</span>
                   <a href={OFFICE.map} target="_blank" rel="noopener noreferrer">
                     Open in Maps
                   </a>
@@ -65,14 +68,14 @@ export function ContactPage() {
                 </dd>
               </div>
             </dl>
-            <button type="button" className="btn" data-dark="" onClick={() => ask({ title: "Write to the office", about: [["About", "A general question"]] })}>
-              Write a message
-            </button>
           </div>
+          <button type="button" className="btn" onClick={() => ask({ title: "Write to the office", about: [["About", "A general question"]] })}>
+            Write a message
+          </button>
         </div>
       </section>
 
-      <section className="cream">
+      <section className="pale">
         <div className="wrap serve">
           <div>
             <h2>More than 500 businesses buy from us</h2>
@@ -86,9 +89,9 @@ export function ContactPage() {
           <SitePhoto
             slug={SLUG}
             name="clipboard"
-            alt="Someone in a freezer coat and bucket hat writing on a clipboard in the cold room"
+            alt="Hands holding a pen and clipboard over cases in the cold room"
             sizes="(max-width: 899px) 100vw, 40vw"
-            className="tall"
+            className="square"
             fallback={<DrawnRack clipboard label="A clipboard in front of cold-room racks" />}
           />
         </div>
