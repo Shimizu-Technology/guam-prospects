@@ -1,0 +1,40 @@
+{
+  "held": true,
+  "routes": ["", "lines", "delivery", "contact"],
+  "slug": "pacific-grocers",
+  "businessName": "Pacific Grocers",
+  "shortName": "Pacific Grocers",
+  "structure": "edge-shelf-inquiry",
+  "preloadFonts": ["fraunces-latin-standard-normal", "dm-sans-latin-wght-normal"],
+  "theme": {
+    "navy": "#0A3E87",
+    "marine": "#092B5C",
+    "cyan": "#0B93D3",
+    "tagYellow": "#F6D448",
+    "stucco": "#F5F3EC",
+    "stone": "#EAE6DA",
+    "paper": "#FAF9F4",
+    "ink": "#17202B",
+    "muted": "#495360"
+  },
+  "imagery": {
+    "hero": {
+      "image": "warehouse",
+      "mobileImage": "warehouse-phone",
+      "alt": "Pacific Grocers Barrigada warehouse in daylight with Matson ocean containers at the loading dock, two white Isuzu delivery trucks on the concrete ramp with yellow curbs, and the Pacific Grocers entrance sign under blue Guam sky."
+    }
+  },
+  "signatureMoment": {
+    "name": "The gap on the shelf",
+    "description": "An edge-to-edge sunlit store shelf stocked with unbranded goods and one open gap. Typing what ran out writes onto the yellow shelf tag under the gap and opens a single-item inquiry to Pacific Grocers without implying stock."
+  },
+  "system": {
+    "name": "Store shelves and shelf-rail tags",
+    "elements": [
+      "Edge-to-edge stocked store shelf with one empty gap",
+      "Yellow shelf-rail tag serving directly as the item inquiry input",
+      "Monumental typographic shelf rows for published brands",
+      "Guam and Saipan warehouse ledges with live UTC+10 open status"
+    ]
+  }
+}

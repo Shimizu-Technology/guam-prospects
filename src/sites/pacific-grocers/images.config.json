@@ -1,0 +1,14 @@
+{
+  "warehouse": {
+    "file": "dsc00632-hero.jpg",
+    "kind": "photo",
+    "widths": [800, 1280, 1600, 2240],
+    "extract": { "left": 0, "top": 0, "width": 2240, "height": 1120 }
+  },
+  "warehouse-phone": {
+    "file": "dsc00632-hero.jpg",
+    "kind": "photo",
+    "widths": [480, 780, 1120],
+    "extract": { "left": 520, "top": 20, "width": 1680, "height": 1120 }
+  }
+}
