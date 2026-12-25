@@ -176,9 +176,19 @@ export function AskSheet({
   const [reply, setReply] = useState(() => remembered.get(conceptKey())?.reply ?? "");
   const [preview, setPreview] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  const previewed = useRef(false);
 
   useEffect(() => {
-    if (preview) previewRef.current?.focus();
+    if (!preview) {
+      // Back from the message lands on the button that opened it, not on the page body.
+      if (previewed.current) previewButton.current?.focus();
+      return;
+    }
+    previewed.current = true;
+    // Start the message at its first line, not wherever the form was scrolled to.
+    previewRef.current?.closest(".kit-panel-body")?.scrollTo(0, 0);
+    previewRef.current?.focus({ preventScroll: true });
   }, [preview]);
 
   const message = [...about.map(([label, value]) => `${label}: ${value}`), "", text, "", `${business} · ${reply}`].join("\n").trim();
@@ -227,16 +237,18 @@ export function AskSheet({
             <span>{questionLabel}</span>
             <textarea rows={3} required value={text} onChange={(e) => setText(e.target.value)} />
           </label>
-          <label className="kit-field">
-            <span>{nameLabel}</span>
-            <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
-          </label>
-          <label className="kit-field">
-            <span>Phone or email for the reply</span>
-            <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
-          </label>
+          <div className="kit-pair">
+            <label className="kit-field">
+              <span>{nameLabel}</span>
+              <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+            </label>
+            <label className="kit-field">
+              <span>Phone or email for the reply</span>
+              <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+            </label>
+          </div>
           <div className="kit-actions">
-            <button type="submit" className="kit-button">
+            <button ref={previewButton} type="submit" className="kit-button">
               Preview message
             </button>
           </div>
