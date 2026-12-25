@@ -38,12 +38,11 @@ export interface Shown {
   painted: boolean;
 }
 
-/** What is on the table at time t: two paintings, how much of the later one is laid over the earlier, and how much of the earlier is left. */
+/** What is on the table at time t: two paintings, and how far the earlier one has given way to the later. */
 interface Scene {
   under: number;
   over: number;
   mix: number;
-  left: number;
 }
 
 const ease = (f: number) => {
@@ -56,8 +55,8 @@ function sceneAt(t: number, ready: readonly number[]): Scene {
   const under = ready.filter((i) => i <= t).at(-1) ?? ready[0] ?? 0;
   const over = ready.find((i) => i >= t) ?? under;
   const f = over > under ? (t - under) / (over - under) : 0;
-  // The later one is fully down before the earlier one goes, so nothing behind them shows through.
-  return { under, over, mix: ease(f / 0.7), left: 1 - ease((f - 0.7) / 0.3) };
+  // Each table holds still near its own hour and changes in between.
+  return { under, over, mix: ease((f - 0.2) / 0.6) };
 }
 
 /**
@@ -89,7 +88,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     const timer = window.setTimeout(() => setPainted(true), 200);
     return () => window.clearTimeout(timer);
   }, [first, painted]);
-  const scene = first ? { under: hour, over: hour, mix: 0, left: 1 } : sceneAt(t, ready);
+  const scene = first ? { under: hour, over: hour, mix: 0 } : sceneAt(t, ready);
   const shown = scene.mix < 0.5 ? scene.under : scene.over;
   // The wall darkens with the light, so type on it turns pale at the same moment.
   const from = Number(hourAt(scene.under).dark);
@@ -133,7 +132,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   }
 
   const opacity = (i: number) => {
-    if (i === scene.under) return scene.left;
+    if (i === scene.under) return 1 - scene.mix;
     return i === scene.over ? scene.mix : 0;
   };
 
@@ -141,21 +140,23 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     <div className="mbi-picture" data-waiting={!here || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall }}>
       <Sky t={t} picture={picture} hint={!touched} />
       {painted && <Brushwork picture={picture} />}
-      {HOURS.map(
-        (item, i) =>
-          wanted(i) && (
-            <Painting
-              key={`${picture}-${item.id}`}
-              name={`${picture}-${i}`}
-              alt={i === shown ? item.picture : ""}
-              width={w}
-              height={h}
-              priority={i === hour ? "high" : "low"}
-              opacity={opacity(i)}
-              onReady={() => setLoaded((was) => new Set(was).add(`${picture}-${i}`))}
-            />
-          ),
-      )}
+      <div className="mbi-tables">
+        {HOURS.map(
+          (item, i) =>
+            wanted(i) && (
+              <Painting
+                key={`${picture}-${item.id}`}
+                name={`${picture}-${i}`}
+                alt={i === shown ? item.picture : ""}
+                width={w}
+                height={h}
+                priority={i === hour ? "high" : "low"}
+                opacity={opacity(i)}
+                onReady={() => setLoaded((was) => new Set(was).add(`${picture}-${i}`))}
+              />
+            ),
+        )}
+      </div>
       <div
         className="mbi-window"
         role="slider"

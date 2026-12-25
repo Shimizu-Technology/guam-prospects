@@ -167,12 +167,21 @@
     background: #7a4a12;
   }
   .mbi-picture > picture > img,
+  .mbi-tables,
+  .mbi-tables img,
   .mbi-sky {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     user-select: none;
+  }
+  /* Two paintings add up to one, so the room stays solid and the glass stays clear while they change. */
+  .mbi-tables {
+    isolation: isolate;
+  }
+  .mbi-tables img {
+    mix-blend-mode: plus-lighter;
   }
   .mbi-brushwork {
     position: absolute;
