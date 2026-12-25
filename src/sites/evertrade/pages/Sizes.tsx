@@ -208,7 +208,7 @@ function Dishers() {
           const r = 21 * Math.cbrt(d.ounces / 4.667) * 1.25;
           const one = item(d.id);
           return (
-            <button key={d.id} type="button" onClick={() => ask(subjectOf(one))} aria-label={`Ask about disher number ${d.no}, ${one.size}`}>
+            <button key={d.id} type="button" onClick={() => ask(subjectOf(one))} aria-label={`Ask about disher #${d.no} ${one.size}`}>
               <svg viewBox="-30 -130 60 131" aria-hidden="true">
                 <path className="disher-steel" d={`M-2.4 ${-r - 30}H2.4V${-r}H-2.4Z`} />
                 <path className="disher-steel" d={`M2.4 ${-r - 26}H8.4V${-r - 7}Q8.4 ${-r - 2} ${r * 0.5} ${-r - 2}`} fill="none" />
@@ -218,7 +218,7 @@ function Dishers() {
                 <path className="disher-lip" d={`M${-r - 1.5} ${-r}H${r + 1.5}`} />
                 <path className="disher-shine" d={`M${-r * 0.7} ${-r * 0.86}A${r * 0.74} ${r * 0.74} 0 0 0 ${-r * 0.2} ${-r * 0.3}`} />
               </svg>
-              <b>#{d.no}</b>
+              <b>#{d.no}</b>{" "}
               <span>{one.size}</span>
             </button>
           );
