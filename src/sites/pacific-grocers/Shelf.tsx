@@ -61,7 +61,7 @@ export function Shelf({
         mobileName="shelf-phone"
         priority
         className="pg-shelf-picture"
-        alt="A drawing of a packed store shelf: ribbed cans, soy sauce bottles, noodle packs, cartons and rice sacks in plain wrappers. In the middle of one row there is a gap, with rings left in the dust where something stood."
+        alt="A drawing of a packed store shelf: ribbed cans, soy sauce bottles, noodle packs, cartons and rice sacks in plain wrappers. In the middle of one row there is a gap, with one can rolled over at the back."
       />
       <div className="pg-shelf-dim" aria-hidden="true" />
       <div className="pg-gap" aria-hidden="true">

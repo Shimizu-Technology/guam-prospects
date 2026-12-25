@@ -91,15 +91,16 @@ export function answerTo(typed: string, rested = false): Answer {
   return { kind: items.length > 1 ? "many" : "found", items };
 }
 
-const sizesOf = (items: PublishedItem[]) => formatList([...new Set(items.map((item) => (item.unitShown === "Can" ? "single can" : item.unitShown.replace(/ (?:can|bottle)$/, ""))))]);
+/** The sizes shown for these items. Empty when the ads gave none. */
+const sizesOf = (items: PublishedItem[]) => formatList([...new Set(items.map((item) => item.unitShown.replace(/ (?:can|bottle)$/, "")).filter(Boolean))]);
 
 /** "Clorox Toilet Bowl Cleaner, 24 fl oz". Past three items it's how many there are, and in what sizes. */
 function nameWithSize(items: PublishedItem[]): string {
   const [first] = items;
   if (!first) return "";
-  const sizes = sizesOf(items);
-  if (items.length <= 3) return `${first.brand} ${formatList(items.map((item) => item.short))}, ${sizes}`;
-  return `${items.length} ${first.brand} ${first.category === "Beverages" ? "drinks" : "items"}, ${sizes}`;
+  const sizes = sizesOf(items) && `, ${sizesOf(items)}`;
+  if (items.length <= 3) return `${first.brand} ${formatList(items.map((item) => item.short))}${sizes}`;
+  return `${items.length} ${first.brand} ${first.category === "Beverages" ? "drinks" : "items"}${sizes}`;
 }
 
 function named(text: string): { kind: "items"; items: PublishedItem[] } | { kind: "half" } | { kind: "other" } {

@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { Art } from "./Art";
 import { WritingLine } from "./Tag";
@@ -30,7 +30,7 @@ function Facing({ item, withBrand, onAsk }: { item: PublishedItem; withBrand: bo
             {withBrand && `${item.brand} `}
             {item.short}
           </span>
-          <span className="pg-facing-unit">{item.rest}</span>
+          {item.rest && <span className="pg-facing-unit">{item.rest}</span>}
           <span className="pg-facing-ask">Ask</span>
         </span>
       </button>
@@ -38,18 +38,15 @@ function Facing({ item, withBrand, onAsk }: { item: PublishedItem; withBrand: bo
   );
 }
 
-/** The empty place at the end of a row. Alone in a row (two across on phones, four beyond that) it needs no height to match. */
+/** A yellow card that fills the rest of the row, shelf and rail. Alone in a row (two across on phones, four beyond that) it needs no shelf. */
 function Gap({ children, after, ask = "Ask us", onClick }: { children: string; after: number; ask?: string; onClick: () => void }) {
   return (
     <li className="pg-facing pg-facing-gap" data-alone-2={after % 2 === 0} data-alone-4={after % 4 === 0}>
       <button type="button" onClick={onClick}>
-        <span className="pg-facing-deck" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
         <span className="pg-facing-tag">
-          <span className="pg-facing-name">{children}</span>
+          <span className="pg-facing-name" style={{ "--longest": Math.max(...children.split(/\s+/).map((word) => word.length)) } as CSSProperties}>
+            {children}
+          </span>
           <span className="pg-facing-unit">We supply far more than we show.</span>
           <span className="pg-facing-ask">{ask}</span>
         </span>

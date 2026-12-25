@@ -219,7 +219,7 @@ label("i-chicken", 520, 120, (w, h, x) => pack(w, h, x, "Chicken Vienna", INK.am
 // Juice bottles: a sleeve from shoulder to foot, the name in two lines, fruit all the way round, a checked edge.
 const sleeve = (w, h, x, { base, dark, foot, on, check, lines, fruit, wide }) => r(0, 0, w, h, base) + r(0, 0, w, 1.4, "#fff", 'opacity="0.5"') +
   many(3, (k) => e(x + (k - 1) * 75.3, 96, 40, 34, "url(#glow)") + food(fruit, x + (k - 1) * 75.3, 122, wide)) + set("tall", "AriZona", x, 17, 9.6, on, { w: 50, loose: 3 }) + lines.map((t, i) => set("changa", t, x, 39 + i * 20, 17, "#fffaf0", { w: 57, shade: dark, drop: 0.09 })).join("") +
-  set("wide", "FRUIT JUICE COCKTAIL", x, 66.4, 3.3, on, { w: 54 }) + r(0, 119, w, 22, foot) + many(41, (i) => r(i * 5.6, 119 + (i % 2) * 2.8, 5.6, 2.8, check)) + set("wide", "20 FL OZ", x, 135, 5.4, check);
+  r(0, 119, w, 22, foot) + many(41, (i) => r(i * 5.6, 119 + (i % 2) * 2.8, 5.6, 2.8, check)) + set("wide", "20 FL OZ", x, 135, 5.4, check);
 label("i-punch", 226, 141, (w, h, x) => sleeve(w, h, x, { base: "#7b1f9a", dark: "#3d0a52", foot: "#4d1066", on: "#ffd34a", check: "#ffd34a", lines: ["FRUIT", "PUNCH"], fruit: "grapes", wide: 52 }));
 label("i-melon", 226, 141, (w, h, x) => sleeve(w, h, x, { base: "#cf1f1c", dark: "#6b0b0d", foot: "#17120f", on: "#fff3d6", check: "#fff3d6", lines: ["WATER", "MELON"], fruit: "melon", wide: 70 }));
 label("i-mango", 226, 141, (w, h, x) => sleeve(w, h, x, { base: "#eda415", dark: "#a3390f", foot: "#5c4a9c", on: "#7a2608", check: "#fff3d6", lines: ["MUCHO", "MANGO"], fruit: "mango", wide: 62 }));

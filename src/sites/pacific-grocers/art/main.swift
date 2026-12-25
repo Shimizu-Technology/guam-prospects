@@ -57,7 +57,6 @@ func stock(_ rows: [Row], y: Float, from: Float, side: Float, seed: Int, limit: 
 let brandBlue = paint(0x0b4596, 0.28, spec: 0.05), white = paint(0xe9edf2, 0.35), channel = paint(0xf4f6f8, 0.22, spec: 0.06)
 let deckSteel = mat(Mat(color: hex(0xd3dbe6), rough: 0.36, spec: 0.05, kind: 3)), perforated = mat(Mat(color: hex(0x2f6fc4), rough: 0.55, spec: 0.03, kind: 4)), upright = paint(0xc6cfdb, 0.4), slot = paint(0x101a2c, 0.9)
 let tagW = wrap("tag-white", 0.5), tagY = wrap("tag-yellow", 0.5)
-var dust: [V4] = [V4()]
 
 func shelfCase(_ x: Float, decks: [Float], top: Float, tags: Bool = true, hush: Float = 0) {
   fixed(panel(V3(-x, decks.min()! - 4, back - 1), V3(2 * x, 0, 0), V3(0, top - decks.min()! + 4, 0)), perforated)
@@ -85,8 +84,8 @@ func store(gapHalf: Float = 16.2) {
   stock([Row(item: vinegar, facings: 2), Row(item: tenBean, facings: 1), Row(item: soyGallon, facings: 1), Row(item: riceR, facings: 1), Row(item: towel, facings: 2), Row(item: bleach, facings: 2), Row(item: tenBean, facings: 2), Row(item: riceB, facings: 1)], y: -pitch, from: 0.2, side: 1, seed: 6)
   stock([Row(item: riceB, facings: 2), Row(item: flour, facings: 2), Row(item: riceR, facings: 2)], y: -2 * pitch - 4, from: 0.2, side: -1, seed: 7)
   stock([Row(item: riceR, facings: 1), Row(item: flour, facings: 2), Row(item: riceB, facings: 3)], y: -2 * pitch - 4, from: 0.2, side: 1, seed: 8)
-  // what was here left its rings in the dust
-  dust = [V4()]; for row in 0..<4 { for k in -1...1 { dust.append(V4(Float(k) * 9.4, -5.6 - Float(row) * 9.3, 4.15, 0)) } }; dust[0].x = Float(dust.count - 1)
+  // one can from next door has rolled over at the back of the gap, behind anything that comes to stand there
+  put(coco, V3(-12.6, 3.72, -40.5), turn: 0.95, tip: .pi / 2)
 }
 
 // ---------- renderer ----------
@@ -120,13 +119,13 @@ func render(_ name: String, _ win: V4, px: Float, eye: V3 = V3(0, 25, 128), cuto
   for (k, p) in placed.enumerated() { let s = slotOf[p.part.mesh]!; let a = simd_float3x3(V3(p.m.columns.0.x, p.m.columns.0.y, p.m.columns.0.z), V3(p.m.columns.1.x, p.m.columns.1.y, p.m.columns.1.z), V3(p.m.columns.2.x, p.m.columns.2.y, p.m.columns.2.z)); let n = a.inverse
     gi.append(GInst(n0: V4(n.columns.0, 0), n1: V4(n.columns.1, 0), n2: V4(n.columns.2, 0), vs: UInt32(vs[s]), ix: UInt32(ix[s]), mat: UInt32(p.part.mat), seed: UInt32(k)))
     var d = MTLAccelerationStructureInstanceDescriptor(); d.accelerationStructureIndex = UInt32(s); d.mask = p.mask; d.options = .opaque; func c(_ v: V4) -> MTLPackedFloat3 { MTLPackedFloat3Make(v.x, v.y, v.z) }; d.transformationMatrix.columns = (c(p.m.columns.0), c(p.m.columns.1), c(p.m.columns.2), c(p.m.columns.3)); mi.append(d) }
-  let MI = gpu.makeBuffer(bytes: mi, length: mi.count * MemoryLayout<MTLAccelerationStructureInstanceDescriptor>.stride)!, GI = gpu.makeBuffer(bytes: gi, length: gi.count * MemoryLayout<GInst>.stride)!, MA = gpu.makeBuffer(bytes: mats, length: mats.count * MemoryLayout<Mat>.stride)!, DU = gpu.makeBuffer(bytes: dust, length: dust.count * 16)!
+  let MI = gpu.makeBuffer(bytes: mi, length: mi.count * MemoryLayout<MTLAccelerationStructureInstanceDescriptor>.stride)!, GI = gpu.makeBuffer(bytes: gi, length: gi.count * MemoryLayout<GInst>.stride)!, MA = gpu.makeBuffer(bytes: mats, length: mats.count * MemoryLayout<Mat>.stride)!
   let id = MTLInstanceAccelerationStructureDescriptor(); id.instancedAccelerationStructures = prims; id.instanceCount = mi.count; id.instanceDescriptorBuffer = MI; let top = build(id)
   var u = GUni(); u.eye = V4(eye, 0); u.win = V4(win.x, win.y, 1 / px, 0); u.w = UInt32(w); u.h = UInt32(h); u.cutout = cutout ? 1 : 0; u.gap = gap; u.seed = UInt32(truncatingIfNeeded: name.utf8.reduce(7) { ($0 &* 31) &+ Int($1) })
   var sum = [V4](repeating: V4(), count: w * h); let fresh = gpu.makeBuffer(length: w * h * 16, options: .storageModeShared)!, got = fresh.contents().bindMemory(to: V4.self, capacity: w * h)
   let band = max(16, min(256, 240_000 / w)); var done = 0 // short jobs, so the machine stays usable
   while done < spp { let n = min(4, spp - done); u.sample = UInt32(done); u.spp = UInt32(n); var y = 0, tries = 0
-    while y < h { let rows = min(band, h - y); let c = queue.makeCommandBuffer()!, e = c.makeComputeCommandEncoder()!; e.setComputePipelineState(pso); e.setBytes(&u, length: MemoryLayout<GUni>.stride, index: 0); e.setAccelerationStructure(top, bufferIndex: 1); e.setBuffer(GI, offset: 0, index: 2); e.setBuffer(V, offset: 0, index: 3); e.setBuffer(I, offset: 0, index: 4); e.setBuffer(fresh, offset: 0, index: 5); var o = UInt32(y); e.setBytes(&o, length: 4, index: 6); e.setBuffer(MA, offset: 0, index: 7); e.setBuffer(DU, offset: 0, index: 8); e.setTexture(wrappers, index: 0)
+    while y < h { let rows = min(band, h - y); let c = queue.makeCommandBuffer()!, e = c.makeComputeCommandEncoder()!; e.setComputePipelineState(pso); e.setBytes(&u, length: MemoryLayout<GUni>.stride, index: 0); e.setAccelerationStructure(top, bufferIndex: 1); e.setBuffer(GI, offset: 0, index: 2); e.setBuffer(V, offset: 0, index: 3); e.setBuffer(I, offset: 0, index: 4); e.setBuffer(fresh, offset: 0, index: 5); var o = UInt32(y); e.setBytes(&o, length: 4, index: 6); e.setBuffer(MA, offset: 0, index: 7); e.setTexture(wrappers, index: 0)
       for p in prims { e.useResource(p, usage: .read) }; e.dispatchThreads(MTLSize(width: w, height: rows, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1)); e.endEncoding(); c.commit(); c.waitUntilCompleted()
       if let er = c.error { tries += 1; if tries > 60 { print("GPU", er); exit(1) }; usleep(400_000); continue }
       for i in y * w..<(y + rows) * w { sum[i] += got[i] }; y += rows; tries = 0 }
@@ -139,7 +138,7 @@ func render(_ name: String, _ win: V4, px: Float, eye: V3 = V3(0, 25, 128), cuto
 }
 
 for want in args.dropFirst(6) {
-  placed = []; dust = [V4()]; let bits = want.split(separator: ":").map(String.init)
+  placed = []; let bits = want.split(separator: ":").map(String.init)
   switch bits[0] {
   case "wide": store(); render("shelf-wide", V4(-125, 56, 125, -50), px: density)
   case "phone": store(); render("shelf-phone", V4(-42, 58, 42, -84), px: density)
@@ -159,7 +158,7 @@ for want in args.dropFirst(6) {
       else { stand("armour-treet", -10.6); stand("armour-premium-luncheon", -10.6, 8.6); stand("armour-beef-stew", -10.6, 17.2); stand("armour-vienna-original", 5.2, rows: 2); stand("armour-vienna-chicken", 5.2, 12, rows: 2); for x in [Float(-1.6), 5.2, 12] { stand("armour-potted-meat", x, 24, rows: 2) } }
       render("fill-mix-" + name, V4(-17, 30, 17, -2), px: density, cutout: true) }
   case "solo": // one of each, standing in the same gap under the same light
-    for f in featured() where bits.count < 2 || bits[1] == f.id { placed = []; store(); dust = [V4()]; put(f.item, V3(0, 0, front - f.item.d / 2), turn: f.item.w == f.item.d ? 0 : -0.16, subject: true)
+    for f in featured() where bits.count < 2 || bits[1] == f.id { placed = []; store(); put(f.item, V3(0, 0, front - f.item.d / 2), turn: f.item.w == f.item.d ? 0 : -0.16, subject: true)
       let half = f.item.w / 2 + 2.4; render("solo-" + f.id, V4(-half, f.item.h + 2.2, half, -1.4), px: density, cutout: true) }
   case "week": // seven days: five full, one short, one missing
     let phone = bits.count > 1; let s: Float = phone ? 13 : 23, w: Float = phone ? 11.6 : 20; shelfCase(150, decks: [0, 38], top: 80, tags: false); let full = kraft(w, 27, 20), half = kraft(w, 12, 20)

@@ -48,7 +48,7 @@ float bumpH(constant Mat &m, float3 p, uint seed) {
 kernel void trace(uint2 grid [[thread_position_in_grid]], constant Uni &U [[buffer(0)]], instance_acceleration_structure scene [[buffer(1)]],
                   device const Inst *insts [[buffer(2)]], device const Vert *verts [[buffer(3)]], device const uint *idx [[buffer(4)]],
                   device float4 *accum [[buffer(5)]], constant uint &row0 [[buffer(6)]], constant Mat *mats [[buffer(7)]],
-                  constant float4 *dust [[buffer(8)]], texture2d_array<float> labels [[texture(0)]]) {
+                  texture2d_array<float> labels [[texture(0)]]) {
   uint2 px = grid + uint2(0, row0); if (px.x >= U.w || px.y >= U.h) return;
   constexpr sampler smp(filter::linear, address::repeat);
   intersector<triangle_data, instancing> isect; isect.assume_geometry_type(geometry_type::triangle);
@@ -106,14 +106,7 @@ kernel void trace(uint2 grid [[thread_position_in_grid]], constant Uni &U [[buff
         float4 s = labels.sample(smp, t, uint(m.tex), level(0)); float3 lin = select(pow((s.rgb + 0.055) / 1.055, 2.4), s.rgb / 12.92, s.rgb <= 0.04045);
         lin = max(lin, 0.012); float k = s.a * show; col = mix(col, lin * 0.92, k); if (k > 0.5) { metal = false; spec = max(0.045, m.spec); }
       }
-      if (m.kind == 3) { // steel deck, dusty where nothing has stood in front of it
-        float d = 0.75 + 0.8 * fbm(P * 0.35 + 4.0, 4) + 0.3 * vnoise(P * 5.0); float clean = 0, line = 0;
-        for (int i = 0; i < int(dust[0].x); i++) { float4 f = dust[i + 1]; float2 q = float2(P.x - f.x, P.z - f.y); q.x += 0.12 * (vnoise(P * 1.7 + i * 7.0) - 0.5); float dist = length(q) - f.z; clean = max(clean, 1 - smoothstep(-0.10, 0.10, dist)); line = max(line, (1 - smoothstep(0.0, 0.42, abs(dist - 0.16))) ); }
-        if (dust[0].x > 0 && abs(P.y) < 0.6) {
-          float zone = (1 - smoothstep(15.0, 19.0, abs(P.x))) * smoothstep(-50.0, -36.0, P.z) ; float amt = saturate(d * 0.72 * (1 - clean) + line * 0.5 * (1 - clean)) * zone * step(abs(P.y), 0.6);
-          col = mix(col, float3(0.20, 0.165, 0.12), amt * 0.90); rough = mix(rough, 0.95, amt); spec *= 1 - 0.85 * amt; if (clean > 0.5) { col = mix(col, float3(0.74, 0.80, 0.90), 0.85 * zone); rough = 0.2; }
-        }
-      } else if (m.kind == 4) { // perforated panel
+      if (m.kind == 4) { // perforated panel
         float2 g = fract(P.xy / 2.54) - 0.5; float d = length(g) * 2.54; if (d < 0.34) { col *= 0.12; spec = 0; } else if (d < 0.46) col *= 1.25;
       } else if (m.kind == 5) { col *= 0.93 + 0.14 * vnoise(float3(po.x * 0.7, po.y * 9.0, po.z * 0.7)); }
       if (m.kind == 6) { float g = fbm(po * m.scale * 1.7 + float(in.seed % 53) * 2.7, 4) - 0.47; col *= max(0.1, 1 + 2.4 * m.box.x * g); } // uneven color, never flat

@@ -18,9 +18,11 @@ export function makeItemAsk(item: PublishedItem): AskDraft {
     about: [
       ["Brand", item.brand],
       ["Item", item.name],
-      ["Unit", item.unitShown],
+      ...(item.unitShown ? ([["Unit", item.unitShown]] as [string, string][]) : []),
     ],
-    question: `Do you have ${item.brand} ${item.name} in stock, and how many come in a case?`,
+    question: item.unitShown
+      ? `Do you have ${item.brand} ${item.name} in stock, and how many come in a case?`
+      : `Do you have ${item.brand} ${item.name} in stock? What size is the can, and how many come in a case?`,
   };
 }
 
@@ -32,7 +34,7 @@ export function makeSizeAsk(what: string, sizes: string, asked: string): AskDraf
       ["Looking for", what],
       ["Size", asked.replace(/^an? /, "")],
     ],
-    question: `Do you carry ${what} in ${asked}? I saw the ${sizes} on your site.`,
+    question: `Do you carry ${what} in ${asked}? ${sizes ? `I saw the ${sizes} on your site.` : "What size is the one on your site?"}`,
   };
 }
 

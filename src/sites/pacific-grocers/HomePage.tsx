@@ -25,12 +25,14 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
   Clorox: [["clorox-toilet-bowl-bleach"]],
 };
 
+/** With the word on the line after it: "Two match vienna." */
+const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
 const HEADINGS: Record<TagState, string> = {
   empty: "What ran out?",
   writing: "What ran out?",
   looking: "What ran out?",
   found: "Is this it?",
-  many: "Which one?",
+  many: "",
   size: "Do you carry",
   asking: "Do you carry",
 };
@@ -49,8 +51,8 @@ const named = (item: PublishedItem) => `${item.brand} ${item.short}`;
 function spokenFor(state: TagState, answer: Answer, heard: string): string {
   if (state === "asking" && answer.kind === "question" && answer.near) return `We’ve featured ${named(answer.near)}. You can ask if we carry ${heard}.`;
   if (state === "asking") return `${heard} isn’t one of the items we’ve featured. You can ask if we carry it.`;
-  if (state === "found" && answer.kind === "found" && answer.items[0]) return `${answer.items[0].brand} ${answer.items[0].name}, ${answer.items[0].unitShown}, is one we’ve featured.`;
-  if (state === "many" && answer.kind === "many") return `We’ve featured ${answer.items.length} of these${answer.items.length < 5 ? `: ${formatList(answer.items.map((item) => item.short))}` : ""}.`;
+  if (state === "found" && answer.kind === "found" && answer.items[0]) return `${answer.items[0].brand} ${answer.items[0].name}${answer.items[0].unitShown && `, ${answer.items[0].unitShown},`} is one we’ve featured.`;
+  if (state === "many" && answer.kind === "many") return `${answer.items.length} of our featured items match ${heard}${answer.items.length < 5 ? `: ${formatList(answer.items.map((item) => item.short))}` : ""}. Which one?`;
   if (state === "size" && answer.kind === "size") return `We’ve featured ${answer.featured}. Ask about ${answer.asked}.`;
   return "";
 }
@@ -118,7 +120,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         <Shelf state={state} picture={picture} likely={likely} onArrive={onArrive} reaching={focused || wanted.length > 0}>
           <form className="pg-tag" data-state={state} onSubmit={submit}>
             <div className="pg-tag-ask">
-              <h1 id="pg-title">{HEADINGS[state]}</h1>
+              <h1 id="pg-title">{state === "many" && answer.kind === "many" ? `${COUNTS[answer.items.length] ?? answer.items.length} match` : HEADINGS[state]}</h1>
               <WritingLine
                 value={written}
                 onChange={write}
@@ -147,8 +149,8 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               )}
               {state === "many" && answer.kind === "many" && (
                 <p>
-                  <strong>{answer.items.length === 2 ? "We’ve featured both." : `We’ve featured ${answer.items.length} of these.`}</strong>
-                  {answer.items.length < 5 ? `${formatList(answer.items.map((item) => item.short))}.` : "See them side by side, or ask for something else."}
+                  <strong>Which one?</strong>
+                  {answer.items.length < 5 ? `We’ve featured ${formatList(answer.items.map((item) => item.short))}.` : "See the ones we’ve featured side by side, or ask for something else."}
                 </p>
               )}
               {state === "size" && answer.kind === "size" && (

@@ -898,17 +898,35 @@
     font: 400 1.0625rem/1 var(--d-font-display);
     color: var(--blue);
   }
-  & .pg-facing-unit {
-    margin-bottom: 11px;
+  & .pg-facing-unit,
+  & .pg-facing-name:has(+ .pg-facing-ask) {
+    margin-bottom: 12px;
   }
-  @media (max-width: 699px) {
-    & .pg-facing-gap[data-alone-2="true"] {
-      --deck: 58px;
+  /* The last place in a row is one yellow card, from above the shelf to the bottom of the rail. */
+  & .pg-facing-gap {
+    /* As tall as the shorter things beside it. No shelf, no space above. */
+    --lift: calc(var(--deck) * 0.3);
+    background: linear-gradient(transparent calc(var(--deck) - 24px), #c3d0e4 0, #eef3fa var(--deck), var(--rail) 0);
+    & .pg-facing-tag {
+      container-type: inline-size;
+      margin-top: var(--lift);
+      padding-top: 16px;
+      border-color: transparent;
+      border-top-width: 0;
+      background: linear-gradient(#ffdc45, var(--yellow) 26px) padding-box;
+      box-shadow: none;
+      color: var(--blue);
     }
-  }
-  & .pg-facing-gap .pg-facing-tag {
-    background: var(--yellow) padding-box;
+    /* As large as its longest word allows, so the card reads as a sign. */
+    & .pg-facing-name {
+      max-width: 9em;
+      font: 400 clamp(1.375rem, min(11.5cqi, 100cqi / (var(--longest) * 0.56)), 5rem) / 0.98 var(--d-font-display);
+      letter-spacing: -0.01em;
+      overflow-wrap: anywhere;
+    }
     & .pg-facing-unit {
+      margin-top: 10px;
+      font-size: 1.0625rem;
       color: var(--ink);
     }
     & .pg-facing-ask {
@@ -916,37 +934,18 @@
       color: #fff;
     }
   }
-  & .pg-facing-gap .pg-facing-deck {
-    align-items: flex-end;
-    gap: 6px;
-    padding-bottom: 5px;
-    /* a film of dust on the steel, and two rows of clean rounds where the cans stood */
-    background:
-      linear-gradient(90deg, transparent, rgb(74 92 128 / 0.3) 30%, rgb(74 92 128 / 0.3) 70%, transparent) 50% 100% / min(100%, 330px) 24px no-repeat,
-      var(--steel);
-    & i {
-      position: relative;
-      width: 46px;
-      height: 10px;
-      margin-bottom: -2px;
-      &,
-      &::before {
-        border-radius: 50%;
-        background: #e6edf7;
-        box-shadow: 0 0 2px 1px rgb(74 92 128 / 0.22);
-      }
-      &::before {
-        content: "";
-        position: absolute;
-        inset: -9px 4px auto;
-        height: 7px;
-      }
-      &:first-child::before {
-        translate: 3px;
-      }
-      &:last-child::before {
-        translate: -3px;
-      }
+  @container (max-width: 260px) {
+    & .pg-facing-gap .pg-facing-name {
+      font-size: min(19cqi, 100cqi / (var(--longest) * 0.54));
+    }
+  }
+  & .pg-bay[data-brand="Armour"] .pg-facing-gap {
+    --lift: calc(var(--deck) * 0.13);
+  }
+  @media (max-width: 699px) {
+    & .pg-facing-gap[data-alone-2="true"] {
+      --deck: 0px;
+      background: var(--rail);
     }
   }
   @media (hover: hover) {
@@ -1451,24 +1450,11 @@
         background: linear-gradient(transparent calc(var(--deck) - 24px), #c3d0e4 0, #eef3fa var(--deck), var(--rail) 0);
       }
     }
-    & .pg-facing-gap {
-      &[data-alone-4="true"] {
-        --deck: 58px;
-      }
-      /* A gap that runs on past one facing keeps a normal tag; the rest of the rail stays bare. */
-      & .pg-facing-tag {
-        background: linear-gradient(90deg, var(--yellow) calc(var(--facing) - 10px), var(--rail) 0) padding-box;
-        box-shadow: none;
-      }
-      & .pg-facing-name,
-      & .pg-facing-unit {
-        max-width: calc(var(--facing) - 40px);
-      }
-      & .pg-facing-deck {
-        justify-content: flex-start;
-        padding-left: calc(var(--facing) / 2 - 72px);
-        background-position: 0 100%, 0 0;
-        background-size: var(--facing) 24px, auto;
+    & .pg-facings:not([data-count="5"]) .pg-facing-gap[data-alone-4="true"] {
+      --deck: 0px;
+      &,
+      &::before {
+        background: var(--rail);
       }
     }
     /* Four bottles and the gap: three and two here, all five across once there's room. */
