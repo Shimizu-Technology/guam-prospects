@@ -14,7 +14,7 @@
   "copy": {
     "heroEyebrow": "Luen Fung Enterprises · Tamuning, Guam",
     "wordmarkSub": "Enterprises · Est. 1972",
-    "lookupLede": "Every line from the Luen Fung product list, with its pack size and the desk that quotes it. Ask for a case price without calling around.",
+    "lookupLede": "Every line from the Luen Fung product list, with its pack size. Ask for a case price without calling around.",
     "deliveryBand": {
       "headline": "Free delivery.",
       "accent": "All over Guam.",
@@ -30,7 +30,7 @@
       "catalogSearch": "Name, brand or item no.",
       "lookup": "Try shrimp or 961620",
       "adminPicker": "Shrimp, rice, item no.",
-      "specialTitle": "December seafood specials",
+      "specialTitle": "Monthly specials",
       "phone": "(671) 555-0100",
       "contact": "(671) 555-0100 or chef@…",
       "businessName": "e.g., Harbor Grill Tamuning",
@@ -237,7 +237,7 @@
       "id": "sales",
       "name": "Purchases & Retail Sales",
       "shortLabel": "Sales Desk",
-      "handles": "Case pricing, stock availability, frozen/dry/non-food quotes, and Tamuning walk-in orders.",
+      "handles": "Purchases and retail sales: frozen, dry goods and non-food.",
       "categories": [
         "Frozen",
         "Dry Goods",
@@ -253,7 +253,7 @@
       "id": "produce",
       "name": "Produce & Chilled",
       "shortLabel": "Produce Desk",
-      "handles": "Chilled fruits, vegetables, and franchise produce & ice cream inquiries.",
+      "handles": "Produce, chilled and ice cream questions.",
       "categories": [
         "Produce & Chilled",
         "Ice Cream"
@@ -261,28 +261,28 @@
       "email": "produce@luenfungent.com",
       "phone": "+1 671-646-7072",
       "whatsapp": "",
-      "location": "Harmon Distribution Center",
-      "hours": "Mon–Fri 8:00 AM – 5:00 PM · Sat 8:00 AM – 1:00 PM"
+      "location": "",
+      "hours": ""
     },
     {
       "id": "accounting",
       "name": "Accounting & Billing",
       "shortLabel": "Accounting",
-      "handles": "Invoices, monthly statements, payments, and wholesale account credit setup.",
+      "handles": "Accounting questions, invoices and payments.",
       "categories": [
         "Accounting"
       ],
       "email": "accounting@luenfungent.com",
       "phone": "+1 671-646-7072",
       "whatsapp": "",
-      "location": "Tamuning Main Office",
-      "hours": "Mon–Fri 8:00 AM – 5:00 PM"
+      "location": "",
+      "hours": ""
     },
     {
       "id": "general",
       "name": "General Inquiries & Main Office",
       "shortLabel": "Main Office",
-      "handles": "New wholesale accounts, delivery scheduling, and any question that spans departments.",
+      "handles": "General inquiries and purchases, or any question you aren't sure where to send.",
       "categories": [
         "General"
       ],
@@ -303,7 +303,7 @@
       "mapQuery": "FQQR+33V, Tamuning, 96913, Guam",
       "phone": "+1 671-646-7072",
       "email": "main@luenfungent.com",
-      "notes": "Walk-in customers welcome during operating hours. USDA-approved facility on Guam."
+      "notes": "Walk-in customers welcome during operating hours."
     },
     {
       "id": "harmon",
@@ -312,8 +312,8 @@
       "island": "Guam",
       "address": "Harmon, Tamuning, Guam",
       "mapQuery": "GR28+93 Tamuning, Guam",
-      "phone": "+1 671-646-7072",
-      "email": "produce@luenfungent.com",
+      "phone": "",
+      "email": "",
       "notes": "Dedicated distribution center for franchise produce and ice cream lines."
     },
     {
@@ -324,8 +324,8 @@
       "address": "Garapan, Saipan, CNMI",
       "mapQuery": "5PW9+CW Garapan, Saipan, CNMI",
       "phone": "",
-      "email": "main@luenfungent.com",
-      "notes": "Serving hospitality, retail, and foodservice customers in Saipan and the Northern Mariana Islands."
+      "email": "",
+      "notes": "Serving restaurants, supermarkets and hotels in the Mariana Islands."
     }
   ],
   "accountCategories": [
@@ -344,7 +344,7 @@
     {
       "year": "2022",
       "title": "Fifty years",
-      "body": "Luen Fung marked its 50th jubilee, 1972 to 2022.",
+      "body": "The 50th jubilee badge, 1972 to 2022.",
       "image": "badge-50th",
       "imageAlt": "Luen Fung 50th Jubilee badge, 1972 to 2022"
     },
@@ -448,7 +448,7 @@
         "id": "deliver",
         "place": "talofofo",
         "label": "Restaurants and hotels",
-        "detail": "Free delivery all over Guam, from Yigo to Umatac."
+        "detail": "Free delivery to restaurants and hotels all over Guam."
       }
     ],
     "offMapNote": "Saipan location · Garapan, CNMI"
