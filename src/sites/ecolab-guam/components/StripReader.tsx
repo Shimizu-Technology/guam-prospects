@@ -48,7 +48,7 @@ export function StripReader({ mode, readingIndex, onReadingChange, onAsk }: Stri
       title: `Ask Ecolab Guam about ${spec.productName}`,
       about: [
         ["Product", spec.productName],
-        ["EPA Reg. No.", spec.epaRegNo],
+        ["EPA Reg. No.", spec.epaRegNo.replace(/^EPA Reg\. No\.\s*/i, "")],
         ["Pack / Code", spec.packCode],
         ["Strip reading", `${reading.ppmLabel} (${spec.stationLabel})`],
       ],
@@ -289,7 +289,7 @@ export function StripReader({ mode, readingIndex, onReadingChange, onAsk }: Stri
           />
 
           {/* Active position marker pointing cleanly down to selected swatch */}
-          <g style={{ transform: `translateX(${markerX}px)`, transition: "transform 160ms ease-out" }}>
+          <g key={mode} style={{ transform: `translateX(${markerX}px)`, transition: "transform 100ms ease-out" }}>
             <circle cx="0" cy="136" r="6" fill={reading.padHex} stroke={isOut ? "#C81E2B" : "#0A2240"} strokeWidth="2" />
             <polygon points="-7,162 7,162 0,151" fill={isOut ? "#C81E2B" : "#0A2240"} />
           </g>

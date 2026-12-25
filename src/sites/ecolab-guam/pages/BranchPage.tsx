@@ -19,7 +19,7 @@ export function BranchPage({ onAsk }: { onAsk: (payload: AskPayload) => void }) 
 
             {/* Technical Routing Plate SVG — strictly sourced from f2 and f3 */}
             <svg
-              viewBox="0 0 460 154"
+              viewBox="0 0 460 162"
               role="img"
               aria-label="Contact routing diagram showing local Harmon branch telephone 671-648-5221 and fax 671-648-5220 at 193 Rojas Street, Harmon Industrial Park alongside the 24/7/365 U.S. customer service line 1-800-352-5326."
               style={{
@@ -31,36 +31,36 @@ export function BranchPage({ onAsk }: { onAsk: (payload: AskPayload) => void }) 
                 borderRadius: "4px",
               }}
             >
-              <line x1="230" y1="14" x2="230" y2="140" stroke="rgba(124,196,255,0.28)" strokeWidth="1" strokeDasharray="3 3" />
-              <text x="18" y="30" fill="#7CC4FF" fontSize="10" fontWeight="600" fontFamily="IBM Plex Mono, monospace" letterSpacing="0.06em">
-                LOCAL · HARMON BRANCH
+              <line x1="234" y1="14" x2="234" y2="148" stroke="rgba(124,196,255,0.28)" strokeWidth="1" strokeDasharray="3 3" />
+              <text x="16" y="30" fill="#7CC4FF" fontSize="11" fontWeight="600" fontFamily="IBM Plex Mono, monospace" letterSpacing="0.05em">
+                LOCAL · HARMON
               </text>
-              <text x="18" y="58" fill="#FFFFFF" fontSize="18" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+              <text x="16" y="60" fill="#FFFFFF" fontSize="19" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
                 (671) 648-5221
               </text>
-              <text x="18" y="78" fill="#9EC0E6" fontSize="10.5" fontFamily="IBM Plex Mono, monospace">
+              <text x="16" y="81" fill="#9EC0E6" fontSize="11.5" fontFamily="IBM Plex Mono, monospace">
                 FAX (671) 648-5220
               </text>
-              <text x="18" y="106" fill="#D3E1F1" fontSize="10.5" fontFamily="IBM Plex Sans, sans-serif">
-                193 Rojas St., Harmon Industrial Park
+              <text x="16" y="112" fill="#E2EEFA" fontSize="11.5" fontFamily="IBM Plex Sans, sans-serif">
+                193 Rojas St., Harmon Ind. Park
               </text>
-              <text x="18" y="124" fill="#9EC0E6" fontSize="10" fontFamily="IBM Plex Mono, monospace">
-                P.O. Box 9183 · Tamuning, GU 96931
+              <text x="16" y="132" fill="#9EC0E6" fontSize="11" fontFamily="IBM Plex Mono, monospace">
+                P.O. Box 9183, Tamuning
               </text>
 
-              <text x="248" y="30" fill="#FCA5A5" fontSize="10" fontWeight="600" fontFamily="IBM Plex Mono, monospace" letterSpacing="0.06em">
-                NATIONAL · 24/7/365 U.S.
+              <text x="250" y="30" fill="#FCA5A5" fontSize="11" fontWeight="600" fontFamily="IBM Plex Mono, monospace" letterSpacing="0.05em">
+                24/7/365 U.S. LINE
               </text>
-              <text x="248" y="58" fill="#FFFFFF" fontSize="18" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+              <text x="250" y="60" fill="#FFFFFF" fontSize="19" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
                 1-800-352-5326
               </text>
-              <text x="248" y="78" fill="#C2D4E8" fontSize="10.5" fontFamily="IBM Plex Sans, sans-serif">
+              <text x="250" y="81" fill="#C2D4E8" fontSize="11.5" fontFamily="IBM Plex Sans, sans-serif">
                 Ecolab U.S. customer service
               </text>
-              <text x="248" y="106" fill="#9EC0E6" fontSize="10" fontFamily="IBM Plex Sans, sans-serif">
+              <text x="250" y="112" fill="#9EC0E6" fontSize="11.5" fontFamily="IBM Plex Sans, sans-serif">
                 Confirm Guam after-hours
               </text>
-              <text x="248" y="122" fill="#9EC0E6" fontSize="10" fontFamily="IBM Plex Sans, sans-serif">
+              <text x="250" y="130" fill="#9EC0E6" fontSize="11.5" fontFamily="IBM Plex Sans, sans-serif">
                 dispatch directly with Harmon.
               </text>
             </svg>

@@ -82,7 +82,7 @@ export function ProgramsPage({ onAsk }: { onAsk: (payload: AskPayload) => void }
                 id="eg-program-search"
                 type="search"
                 className="eg-search-input"
-                placeholder="Oasis 146, 6117781, 1677-52-541, SMARTPOWER…"
+                placeholder="Oasis 146, 6117781, 1677-52-541…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -233,7 +233,9 @@ export function ProgramsPage({ onAsk }: { onAsk: (payload: AskPayload) => void }
                             title: `Ask Guam branch: ${item.name}`,
                             about: [
                               ["Product / Program", item.name],
-                              ...(item.epaRegNo ? ([["EPA Reg. No.", item.epaRegNo]] as [string, string][]) : []),
+                              ...(item.epaRegNo
+                                ? ([["EPA Reg. No.", item.epaRegNo.replace(/^EPA Reg\. No\.\s*/i, "")]] as [string, string][])
+                                : []),
                               ["Pack / Scope", item.packOrScope],
                               ["Station", `${pad.code} · ${pad.label}`],
                             ],

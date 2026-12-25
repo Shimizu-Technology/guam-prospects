@@ -47,8 +47,7 @@ export function HomePage({ onAsk }: { onAsk: (payload: AskPayload) => void }) {
                 What did your strip read?
               </h1>
               <p className="eg-hero-lede">
-                Match your dishmachine chlorine or third-sink quat strip against the Ecolab product label, then call or
-                ask the Harmon branch on Guam.
+                Compare your dishmachine chlorine or third-sink quat strip against the Ecolab label, then call Harmon.
               </p>
 
               {/* Station selector */}
@@ -260,7 +259,9 @@ export function HomePage({ onAsk }: { onAsk: (payload: AskPayload) => void }) {
                           title: `Ask about ${item.name}`,
                           about: [
                             ["Product / Program", item.name],
-                            ...(item.epaRegNo ? ([["EPA Reg. No.", item.epaRegNo]] as [string, string][]) : []),
+                            ...(item.epaRegNo
+                              ? ([["EPA Reg. No.", item.epaRegNo.replace(/^EPA Reg\. No\.\s*/i, "")]] as [string, string][])
+                              : []),
                             ["Pack / Scope", item.packOrScope],
                           ],
                           question: `Is ${item.name} available locally through Ecolab Guam at Harmon?`,

@@ -92,7 +92,7 @@ export function RangesPage({ onAsk }: { onAsk: (payload: AskPayload) => void }) 
                       title: "Ask about Low Temp Dishmachine Sanitizer",
                       about: [
                         ["Product", "Low Temp Dishmachine Sanitizer"],
-                        ["EPA Reg. No.", "EPA Reg. No. 1677-52-541"],
+                        ["EPA Reg. No.", "1677-52-541"],
                         ["Product No.", "8000016 · 5 US gal (18.9 L)"],
                       ],
                       question: "Is Low Temp Dishmachine Sanitizer (Product No. 8000016) stocked at the Harmon branch?",
@@ -161,7 +161,7 @@ export function RangesPage({ onAsk }: { onAsk: (payload: AskPayload) => void }) 
                       title: "Ask about Oasis™ 146 Multi-Quat Sanitizer",
                       about: [
                         ["Product", "Oasis™ 146 Multi-Quat Sanitizer"],
-                        ["EPA Reg. No.", "EPA Reg. No. 1677-198"],
+                        ["EPA Reg. No.", "1677-198"],
                         ["Pick codes", "6117781 / 6100536 / 6117718 / 6102194"],
                       ],
                       question: "Which Oasis 146 pack sizes are stocked locally at the Harmon branch?",
@@ -211,7 +211,7 @@ export function RangesPage({ onAsk }: { onAsk: (payload: AskPayload) => void }) 
                     title: "Ask about Sink & Surface Cleaner Sanitizer",
                     about: [
                       ["Product", "Sink & Surface Cleaner Sanitizer"],
-                      ["EPA Reg. No.", "EPA Reg. No. 1677-260"],
+                      ["EPA Reg. No.", "1677-260"],
                       ["Pick codes", "6102048 (2×2 L) · 6102047 (4×1 gal) · 6102046 (1×2.5 gal)"],
                     ],
                     question: "Is Sink & Surface Cleaner Sanitizer (EPA Reg. No. 1677-260) stocked at Harmon?",
