@@ -70,9 +70,12 @@ function entryFor(text: string): Entry {
   return entry;
 }
 
-/** 3 for the word itself, 2 for the start of one, 1 for two words typed as one, 0 for no match. */
-function closeness({ tokens, singles, joined }: Entry, word: string): number {
+/** 4 for the word itself, 3 for its singular or plural, 2 for the start of one, 1 for two words typed as one, 0 for no match. */
+function closeness({ tokens, singles, joined }: Entry, word: string, finished = false): number {
+  if (tokens.includes(word)) return 4;
   if (singles.has(single(word))) return 3;
+  // The T in "T-bone" is not the start of "Tyson".
+  if (finished && /^\p{L}$/u.test(word)) return 0;
   if (tokens.some((t) => t.startsWith(word))) return 2;
   const unit = UNITS[word];
   if (unit && tokens.some((t) => /^\d/.test(t) && t.endsWith(unit))) return 2;
@@ -113,7 +116,7 @@ export function searchItems<T>(items: readonly T[], query: string, textOf: (item
   const every = (list: string[]) =>
     ranked(items, (item) => {
       const entry = entryFor(textOf(item));
-      const scores = list.map((w) => closeness(entry, w));
+      const scores = list.map((w, i) => closeness(entry, w, i + 1 < list.length));
       return scores.includes(0) ? 0 : scores.reduce((sum, n) => sum + n, 0);
     });
 
@@ -127,8 +130,8 @@ export function searchItems<T>(items: readonly T[], query: string, textOf: (item
   const near = items.flatMap((item) => {
     const entry = entryFor(textOf(item));
     let total = 0;
-    for (const word of asked) {
-      if (closeness(entry, word) > 0) continue;
+    for (const [i, word] of asked.entries()) {
+      if (closeness(entry, word, i + 1 < asked.length) > 0) continue;
       const needed = slipsTo(entry, word);
       if (needed === null) return [];
       total += needed;
