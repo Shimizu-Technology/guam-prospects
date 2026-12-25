@@ -1,10 +1,30 @@
 import { useId } from "react";
 import { CREAM, ESPRESSO } from "../data";
 
-/** Break a café's name into the lines that let it print largest. */
-function fit(name: string, width: number, max: number): { rows: string[]; size: number } {
+interface Fit {
+  rows: string[];
+  size: number;
+}
+
+/** A word cut into even pieces of at most `most` letters, hyphenated. */
+function chop(word: string, most: number): string[] {
+  const n = Math.ceil(word.length / most);
+  const each = Math.ceil(word.length / n);
+  return Array.from({ length: n }, (_, i) => word.slice(i * each, (i + 1) * each) + (i < n - 1 ? "-" : ""));
+}
+
+/** Break a café's name into the lines that let it print largest, and break a word before it gets too small to read. */
+function fit(name: string, width: number, max: number): Fit {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  let best = { rows: words, size: 0 };
+  const whole = lay(words, width, max);
+  if (whole.size >= max * 0.45) return whole;
+  return [12, 10, 9, 8, 7]
+    .map((most) => lay(words.flatMap((word) => chop(word, most)), width, max))
+    .reduce((best, next) => (next.size > best.size ? next : best), whole);
+}
+
+function lay(words: string[], width: number, max: number): Fit {
+  let best: Fit = { rows: words, size: 0 };
   for (const limit of new Set(words.flatMap((_, i) => words.slice(i).map((__, j) => words.slice(i, i + j + 1).join(" ").length)))) {
     const rows: string[] = [];
     for (const word of words) {

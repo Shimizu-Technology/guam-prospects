@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Band } from "./art/Cup";
 import { MachineDrawing } from "./art/Machine";
@@ -48,7 +48,7 @@ function LayerDetail({ layer }: { layer: Layer }) {
                 <span className="tbs-pick-name">{p.name}</span>
                 <span className="tbs-pick-meta">
                   {p.brand}
-                  {p.pack && ` · ${p.pack}`}
+                  {` · ${p.pack || "Ask for sizes"}`}
                 </span>
                 <span className="tbs-pick-ask">Ask</span>
               </button>
@@ -57,9 +57,15 @@ function LayerDetail({ layer }: { layer: Layer }) {
         })}
       </ul>
       {brands.length > 3 && <p className="tbs-detail-brands">{brands.join(", ")}</p>}
-      <Link className="tbs-go" to={`/archway/range?layer=${layer.id}`}>
-        See all {total} {layer.noun}
-      </Link>
+      {total > layer.first.length ? (
+        <Link className="tbs-go" to={`/archway/range?layer=${layer.id}`}>
+          See all {total} {layer.noun}
+        </Link>
+      ) : (
+        <Link className="tbs-go" to="/archway/range">
+          See everything we carry
+        </Link>
+      )}
     </>
   );
 }
@@ -119,6 +125,32 @@ const LABELS = {
   ),
 } as Record<BandId, Lettering>;
 
+/**
+ * A layer low on a phone opens below the screen. Bring its description and first two items up,
+ * and leave everything where it is when they can already be seen.
+ */
+function reveal(button: HTMLElement, detail: HTMLElement) {
+  const items = detail.querySelectorAll("li");
+  const first = items[0] ?? detail.querySelector(".tbs-detail-line");
+  const enough = items[1] ?? detail.querySelector(".tbs-go") ?? first;
+  if (!first || !enough || first.getBoundingClientRect().bottom <= window.innerHeight) return;
+  const short = enough.getBoundingClientRect().bottom + 20 - window.innerHeight;
+  const room = button.getBoundingClientRect().top - 12;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollBy({ top: Math.min(short, room), behavior: still ? "instant" : "smooth" });
+}
+
+/** Up and Down step through the layers, whatever is open between them. */
+function step(e: KeyboardEvent<HTMLDivElement>) {
+  const buttons = [...e.currentTarget.querySelectorAll<HTMLElement>(".tbs-band-button")];
+  const at = buttons.indexOf(e.target as HTMLElement);
+  if (at < 0) return;
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: buttons.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  buttons[to]?.focus();
+}
+
 /** The opening: a drink that comes apart. Phones open the gap in place; wide screens pull the layer out. */
 export function Drink() {
   const wide = useWide();
@@ -146,14 +178,42 @@ export function Drink() {
     const moved = held.button.getBoundingClientRect().top - held.top;
     if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
     delete drink.dataset.swap;
+    const detail = open && document.getElementById(`tbs-detail-${open}`);
+    if (detail) reveal(held.button, detail);
   }, [open, wide]);
 
+  const detail = (id: BandId) => {
+    const { title, body } = detailFor(id);
+    const { count } = LABELS[id];
+    return (
+      <div
+        key={id}
+        className="tbs-detail"
+        id={`tbs-detail-${id}`}
+        data-for={id}
+        data-open={id === open || undefined}
+        role="region"
+        aria-label={title}
+        inert={id !== open}
+      >
+        <div className="tbs-detail-clip">
+          <div className="tbs-detail-inner">
+            <h2>
+              {title}
+              {count !== undefined && <span>{count}</span>}
+            </h2>
+            {body}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="tbs-drink" data-open={open ?? undefined} ref={root}>
+    <div className="tbs-drink" data-open={open ?? undefined} ref={root} onKeyDown={step}>
       {ORDER.map((id, i) => {
         const isOpen = id === open;
-        const { label, on, count, hint } = LABELS[id];
-        const detail = detailFor(id);
+        const { label, on, hint } = LABELS[id];
         const color = LAYERS.find((l) => l.id === id)?.color;
         return (
           <div
@@ -173,20 +233,12 @@ export function Drink() {
               <span className="sr-only">{hint}</span>
               <Band id={id} label={label} on={on} open={isOpen} />
             </button>
-            <div className="tbs-detail" id={`tbs-detail-${id}`} role="region" aria-label={detail.title} inert={!isOpen}>
-              <div className="tbs-detail-clip">
-                <div className="tbs-detail-inner">
-                  <h2>
-                    {detail.title}
-                    {count !== undefined && <span>{count}</span>}
-                  </h2>
-                  {detail.body}
-                </div>
-              </div>
-            </div>
+            {!wide && detail(id)}
           </div>
         );
       })}
+      {/* Beside the drink, the contents come after all seven layers, so Tab goes layer to layer. */}
+      {wide && ORDER.map(detail)}
     </div>
   );
 }

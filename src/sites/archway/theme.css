@@ -353,10 +353,8 @@
     visibility: hidden;
     transition: visibility 0s 380ms;
   }
-  .tbs-band[data-state="open"] {
-    .tbs-detail {
-      grid-template-rows: 1fr;
-    }
+  .tbs-detail[data-open] {
+    grid-template-rows: 1fr;
     .tbs-detail-clip {
       visibility: visible;
       transition: none;
@@ -373,7 +371,7 @@
     transition: none;
   }
   /* The frappe domes up into the space under the lid. */
-  .tbs-band[data-band="cups"] .tbs-detail-inner {
+  .tbs-detail[data-for="cups"] .tbs-detail-inner {
     padding-bottom: 104px;
   }
   .tbs-detail-line {
@@ -760,9 +758,9 @@
     top: 0;
     z-index: 20;
     margin-inline: calc(var(--side) * -1);
-    padding: 8px var(--side);
+    padding: 10px var(--side) 14px;
+    border-bottom: 1px solid rgb(42 21 11 / 0.28);
     background: var(--cream);
-    box-shadow: 0 1px 0 rgb(42 21 11 / 0.14);
   }
   .tbs-search {
     position: relative;
@@ -1012,19 +1010,26 @@
 
   /* ---------- Printing ---------- */
   .tbs-try {
+    padding-block: 32px var(--gap);
     background: var(--matcha);
-    overflow: clip;
-  }
-  .tbs-try-grid {
-    display: grid;
-    gap: 16px;
-    padding-block: 32px 36px;
+    h2 {
+      margin-top: 30px;
+      font: 600 1.0625rem/1.4 var(--d-font-sans);
+      letter-spacing: 0;
+    }
   }
   .tbs-try-copy {
     label {
-      display: block;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0 16px;
       margin: 20px 0 8px;
       font-weight: 700;
+      span {
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
     }
     input {
       width: 100%;
@@ -1045,17 +1050,10 @@
     }
   }
   .tbs-printable {
-    padding-block: var(--gap);
-    background: #d8caa4;
-    h2 + p {
-      margin-top: 14px;
-    }
-    ul {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 34px 16px;
-      margin-top: 36px;
-    }
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 34px 16px;
+    margin-top: 22px;
     button {
       display: block;
       width: 100%;
@@ -1076,6 +1074,9 @@
       margin: 14px 0 6px;
       font: 800 1.1875rem/1.1 var(--d-font-display);
       letter-spacing: -0.025em;
+    }
+    em {
+      color: inherit;
     }
     @media (max-width: 699px) {
       li:last-child {
@@ -1132,44 +1133,74 @@
   .tbs-makers {
     padding-block: var(--gap);
     background: #e3dfd4;
-    h2 + p {
-      margin-top: 14px;
-    }
-    li[data-found] {
-      box-shadow: -10px 0 0 #e3dfd4, -16px 0 0 var(--raspberry);
-    }
     ul {
-      margin-top: 30px;
       border-top: 2px solid var(--espresso);
     }
     li {
-      padding: 20px 0 22px;
       border-bottom: 1px solid var(--k-line);
+      &[data-found] {
+        box-shadow: -10px 0 0 #e3dfd4, -16px 0 0 var(--raspberry);
+      }
+      button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        width: 100%;
+        min-height: 68px;
+        padding: 10px 0;
+        border: 0;
+        background: none;
+      }
     }
-    h3 {
-      font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem);
+    strong {
+      font: 800 clamp(1.5rem, 1.1rem + 1.8vw, 2.75rem) / 1.05 var(--d-font-display);
+      letter-spacing: -0.03em;
     }
-    li > div {
+    em {
+      flex: none;
+      color: var(--raspberry);
+      font-style: normal;
+      font-weight: 700;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+  }
+  .tbs-makers-grid {
+    display: grid;
+    gap: 34px;
+  }
+  .tbs-need {
+    > div {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 14px;
-    }
-    button {
-      min-height: 50px;
-      padding: 0 12px;
+      margin: 20px 0 16px;
       border: 2px solid var(--espresso);
       border-radius: 10px;
+      overflow: hidden;
+    }
+    button {
+      min-height: 54px;
+      padding: 0 10px;
+      border: 0;
       background: none;
       font-weight: 700;
       text-align: center;
-      transition: background-color 140ms ease, color 140ms ease;
-      &:active {
+      & + button {
+        border-left: 2px solid var(--espresso);
+      }
+      &[aria-pressed="true"] {
         background: var(--espresso);
         color: var(--cream);
       }
+      &:focus-visible {
+        outline-offset: -6px;
+        outline-color: currentColor;
+      }
     }
   }
+
   /* ---------- Contact ---------- */
   .tbs-contact {
     background: var(--mango);
@@ -1270,10 +1301,15 @@
       justify-content: center;
       white-space: nowrap;
       @media (max-width: 699px) {
-        &:nth-child(2),
-        &:nth-child(4),
-        &:nth-child(8) {
+        &:not(:first-child, :nth-child(5), :nth-child(6), :last-child) {
           visibility: hidden;
+        }
+        /* An hour is narrow here, so the two labels read away from each other. */
+        &:nth-child(5) {
+          justify-content: flex-end;
+        }
+        &:nth-child(6) {
+          justify-content: flex-start;
         }
       }
       &:first-child {
@@ -1352,9 +1388,9 @@
     .tbs-printable button:hover em {
       text-decoration-thickness: 3px;
     }
-    .tbs-makers button:hover {
-      background: var(--espresso);
-      color: var(--cream);
+    .tbs-need button[aria-pressed="false"]:hover,
+    .tbs-makers li button:hover {
+      background: rgb(42 21 11 / 0.07);
     }
     .tbs-picks button:hover .tbs-pick-name {
       text-decoration: underline;
@@ -1384,13 +1420,24 @@
       grid-area: auto;
       text-align: right;
     }
-    .tbs-list > header {
-      padding: 32px 190px 34px 32px;
+    .tbs-list {
+      margin-top: 56px;
+      &:first-of-type {
+        margin-top: 24px;
+      }
+      > header {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 196px;
+        padding: 26px 190px 30px 32px;
+      }
     }
     .tbs-list-pack {
       right: 34px;
-      width: 124px;
-      height: 176px;
+      bottom: 14px;
+      width: 112px;
+      height: 168px;
     }
     .tbs-footer-cup {
       right: var(--side);
@@ -1409,22 +1456,13 @@
         width: 100%;
       }
     }
-    .tbs-makers li {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: center;
-      > div {
-        grid-template-columns: repeat(3, 118px);
-        margin: 0;
-      }
-    }
-    .tbs-printable ul {
+    .tbs-printable {
       grid-template-columns: repeat(5, 1fr);
       gap: 0;
-      margin-top: 48px;
-    }
-    .tbs-printable svg {
-      padding: 0 12%;
+      margin-top: 28px;
+      svg {
+        padding: 0 11%;
+      }
     }
     .tbs-printed,
     .tbs-works-art {
@@ -1533,7 +1571,7 @@
       opacity: 0;
       pointer-events: none;
     }
-    .tbs-band[data-state="open"] .tbs-detail {
+    .tbs-detail[data-open] {
       opacity: 1;
       pointer-events: auto;
       transition: opacity 260ms ease;
@@ -1542,7 +1580,7 @@
       transition: none;
     }
     .tbs-detail-inner,
-    .tbs-band[data-band="cups"] .tbs-detail-inner {
+    .tbs-detail[data-for="cups"] .tbs-detail-inner {
       padding: 0;
       h2 {
         display: flex;
@@ -1562,6 +1600,18 @@
       align-items: center;
       gap: 40px;
       padding-block: 64px 48px;
+    }
+    .tbs-try {
+      padding-block: 44px 72px;
+    }
+    .tbs-try-copy {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(32px, 5vw, 72px);
+      align-items: end;
+      label {
+        margin-top: 0;
+      }
     }
     .tbs-machine {
       display: grid;
@@ -1742,8 +1792,7 @@
         margin-top: 44px;
       }
     }
-    .tbs-print-grid,
-    .tbs-try-grid {
+    .tbs-print-grid {
       grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
       align-items: center;
       gap: 56px;
@@ -1813,7 +1862,7 @@
     }
     .tbs-range-tools {
       margin-inline: 0;
-      padding-inline: 0;
+      padding: 16px 0 20px;
     }
     .tbs-chips {
       display: none;
@@ -1857,8 +1906,17 @@
         font-size: clamp(3.4rem, 5vw, 5.2rem);
       }
     }
-    .tbs-makers li {
-      padding: 22px 0;
+    .tbs-makers-grid {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: clamp(48px, 7vw, 112px);
+      align-items: start;
+    }
+    .tbs-need {
+      position: sticky;
+      top: 32px;
+    }
+    .tbs-makers li button {
+      min-height: 80px;
     }
     .tbs-contact-grid {
       padding-block: 64px var(--gap);

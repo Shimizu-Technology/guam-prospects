@@ -17,7 +17,7 @@ export function askProduct(p: Product): Ask {
       ["Item", p.name],
       ["Brand", p.brand],
       ["Kind", layerById[p.layer].name],
-      ["Size", p.pack || "Not listed yet"],
+      ["Size", p.pack || "Ask for sizes"],
     ],
     question: p.pack
       ? "What’s the price, and do you have it now?"

@@ -2,7 +2,7 @@ import { PrintedOne } from "../art/Printed";
 import { useAsk } from "../ask";
 import { BUSINESS } from "../data";
 
-const HOURS = ["8am", "9", "10", "11", "12pm", "1", "2", "3", "4pm"];
+const HOURS = ["8am", "9", "10", "11", "12pm", "1pm", "2", "3", "4pm"];
 
 export function ContactPage() {
   const ask = useAsk();

@@ -13,7 +13,10 @@ export interface Product {
   pack: string;
 }
 
-export const PRODUCTS = raw as Product[];
+/** Keep "3-gallon" and "8 oz" in one piece when a line wraps. */
+const hold = (size: string) => size.replace(/(\d)-(?=gallon)/g, "$1-\u2060").replace(/(\d)–(?=\d)/g, "$1–\u2060").replace(/(\d) (?=(?:lb|oz|kg|g|gallon)\b)/g, "$1\u00a0");
+
+export const PRODUCTS = (raw as Product[]).map((p) => ({ ...p, pack: hold(p.pack) }));
 
 export interface Layer {
   id: LayerId;
@@ -28,7 +31,7 @@ export interface Layer {
   /** Text color that reads on `color`. */
   on: string;
   line: string;
-  /** Four items to show first, chosen to cover the brands. */
+  /** Four or five items to show first, chosen to cover the brands. */
   first: string[];
 }
 
@@ -88,6 +91,7 @@ export const LAYERS: Layer[] = [
       "100-crushed-strawberry",
       "100-crushed-strawberry-banana",
       "mango-passion-lotus-fruit-fusion-concentrate",
+      "strawberry-lotus-fruit-fusion-concentrate",
     ],
   },
   {

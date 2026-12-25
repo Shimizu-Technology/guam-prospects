@@ -22,8 +22,8 @@ function Row({ p, branded }: { p: Product; branded?: boolean }) {
       <button type="button" className="tbs-row" onClick={() => ask(askProduct(p))}>
         <span className="tbs-row-name">{p.name}</span>
         <span className="tbs-row-pack">
-          {(branded || p.group !== p.brand) && p.layer !== "syrup" && <b>{p.brand}</b>}
-          {p.pack && <span>{p.pack}</span>}
+          {(branded || (p.group !== p.brand && p.layer !== "syrup")) && <b>{p.brand}</b>}
+          {(p.pack || branded) && <span>{p.pack || "Ask for sizes"}</span>}
         </span>
         <span className="tbs-row-ask">Ask</span>
       </button>
@@ -88,7 +88,7 @@ function Leads({ leads }: { leads: Lead[] }) {
         );
         const about = lead.ask;
         return (
-          <li key={lead.title}>
+          <li key={`${lead.title} ${lead.action}`}>
             {about ? (
               <button type="button" onClick={() => ask(about)}>
                 {inside}
@@ -245,7 +245,7 @@ export function RangePage() {
 
             {LAYERS.map((l) => {
               const inLayer = found.filter((p) => p.layer === l.id);
-              return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} onAll={few ? () => pick(l.id) : undefined} />;
+              return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
             })}
 
             {!q.trim() && !layer && (

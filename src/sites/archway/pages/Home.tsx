@@ -116,7 +116,7 @@ export function HomePage() {
           </h2>
           <div>
             <p>
-              We’ve supplied the islands since 1996, and we also distribute to the CNMI, Palau and the Federated States of Micronesia.
+              On Guam since 1996. We also distribute to the CNMI, Palau and the Federated States of Micronesia.
             </p>
             <a className="tbs-button" href={BUSINESS.tel}>
               Call {BUSINESS.phone}

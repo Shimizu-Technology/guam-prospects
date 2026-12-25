@@ -24,6 +24,18 @@ export function askPartner(name: string): Ask {
 
 export const makerId = (name: string) => fold(name).replace(/ /g, "-");
 
+const PRICE: Lead = {
+  title: "Prices",
+  action: "Ask for a price",
+  ask: {
+    title: "Ask for a price",
+    about: [["Looking for", "A price"]],
+    question: "What’s the price of … ?",
+  },
+  keys: "prices pricing cost",
+  also: "list how much wholesale",
+};
+
 const LEADS: Lead[] = [
   ...PARTNERS.map((name) => ({
     title: name,
@@ -48,7 +60,18 @@ const LEADS: Lead[] = [
       question: "Do you carry boba or other bubble tea supplies?",
     },
     keys: "boba bubble tapioca pearls",
-    also: "tea milk supplies",
+    also: "tea milk supplies straws",
+  },
+  {
+    title: "Straws",
+    action: "Ask if we carry it",
+    ask: {
+      title: "Ask about straws",
+      about: [["Looking for", "Straws"]],
+      question: "Do you carry straws, and which kinds?",
+    },
+    keys: "straws",
+    also: "paper plastic boba bubble tea smoothie drinking",
   },
   {
     title: "Cups & printing",
@@ -65,6 +88,25 @@ const LEADS: Lead[] = [
     also: "coffee espresso tea rapid turbo commercial",
   },
   {
+    title: "Machines & service",
+    action: "Ask if we can get it",
+    to: "/archway/machines#another",
+    keys: "grinders ice refrigerators fridges freezers juicers dispensers kettles scales toasters dishwashers warmers",
+    also: "coffee espresso bean machines makers commercial",
+  },
+  {
+    title: "Spend over $50 and delivery on Guam is free",
+    action: "Ask about delivery",
+    ask: {
+      title: "Ask about delivery",
+      about: [["Delivery", "Free on Guam over $50"]],
+      question: "We’re in … What day could you deliver?",
+    },
+    keys: "delivery deliver delivered shipping ship",
+    also: "free guam minimum order cost",
+  },
+  PRICE,
+  {
     title: "Contact",
     action: "Phone, address and hours",
     to: "/archway/contact",
@@ -74,7 +116,7 @@ const LEADS: Lead[] = [
 ];
 
 /** "5 lb", "5lb" and "3-gallon" are one word, so a size never matches part of another number. */
-const joinSizes = (text: string) => text.replace(/(\d)[\s-]*(lb|oz|kg|gallon|gal)s?\b/gi, (_, n: string, unit: string) => `${n}${unit.toLowerCase().slice(0, 3)}`);
+const joinSizes = (text: string) => text.replace(/(\d)[\s\u2060-]*(lb|oz|kg|gallon|gal)s?\b/gi, (_, n: string, unit: string) => `${n}${unit.toLowerCase().slice(0, 3)}`);
 
 const KIND: Record<Product["layer"], string> = {
   frappe: "frappe powder mix",
@@ -84,8 +126,11 @@ const KIND: Record<Product["layer"], string> = {
   syrup: "torani flavoring",
 };
 
+/** Their product page lists Super Crema as "Espresso Bean", which its name leaves out. */
+const ALSO: Record<string, string> = { "lavazza-super-crema": "espresso bean" };
+
 const TEXT = new Map(
-  PRODUCTS.map((p) => [p, joinSizes(`${p.name} ${p.brand} ${p.group} ${KIND[p.layer]} ${p.pack.replace(/,[^,]*cup each/, "")}`)]),
+  PRODUCTS.map((p) => [p, joinSizes(`${p.name} ${p.brand} ${p.group} ${KIND[p.layer]} ${p.pack.replace(/,[^,]*cup each/, "")} ${ALSO[p.id] ?? ""}`)]),
 );
 const textOf = (p: Product) => TEXT.get(p) ?? "";
 
@@ -103,6 +148,13 @@ export function find(query: string): Found {
   const q = joinSizes(query);
   const words = fold(q).split(" ").filter(Boolean);
   if (words.length === 0) return { items: PRODUCTS, leads: [] };
+
+  // "matcha price" is a search for matcha by someone who wants the price.
+  const rest = words.filter((w) => !/^(price|prices|pricing|cost|costs)$/.test(w));
+  if (rest.length > 0 && rest.length < words.length) {
+    const found = find(rest.join(" "));
+    if (found.items.length > 0) return { items: found.items, leads: [PRICE, ...found.leads] };
+  }
 
   const items = PRODUCTS.filter((p) => words.every((w) => has(textOf(p), w)));
   const leads = LEADS.filter(
