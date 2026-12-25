@@ -5,6 +5,7 @@
   "businessName": "American Bakery",
   "shortName": "American Bakery",
   "structure": "one-loaf-board",
+  "preloadFonts": ["besley-latin-wght-normal", "libre-franklin-latin-wght-normal"],
   "theme": {
     "crumb": "#FBF1DE",
     "crust": "#7A4420",
