@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { useLocation, useNavigationType, useSearchParams } from "react-router";
 import { GoodArt } from "./art";
 import { SHIP, ShipDrawing } from "./art/Ship";
@@ -8,6 +8,9 @@ import { GOODS, HOLDS, PAPER_LINE, SOURCE_LINE, goodOf, holdOf, isHold, many, sa
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const glide = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const quick = (t: number) => 1 - (1 - t) ** 3;
+/** Where the opening picture starts on a phone, in drawing units: past the stem, with the anchor still in view. */
+const START = 74;
+const home = (el: HTMLElement) => (el.clientWidth < 700 ? (START * el.scrollWidth) / SHIP.width : 0);
 const centerOf = (good: Good) => holdOf(good.hold).x - SHIP.left + good.x + (good.w * good.s) / 2;
 
 type Trip = "jump" | "quick" | "glide";
@@ -31,10 +34,12 @@ export function Cutaway() {
   const view = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const trip = useRef(0);
+  /** Where the current trip ends, so quick taps on an edge arrow add up. */
+  const goal = useRef(0);
   /** True while the scroll is where a button, key or link put it, so its hold is already known. */
   const aimed = useRef(false);
   const later = useRef(0);
-  const drag = useRef<{ x: number; from: number; moved: boolean; last: number; speed: number } | null>(null);
+  const drag = useRef<{ x: number; from: number; moved: boolean; last: number; at: number; speed: number } | null>(null);
 
   const unit = () => (view.current?.scrollWidth ?? SHIP.width) / SHIP.width;
 
@@ -45,6 +50,7 @@ export function Cutaway() {
     trip.current = 0;
     aimed.current = aim;
     const to = Math.max(0, Math.min(el.scrollWidth - el.clientWidth, center - el.clientWidth / 2));
+    goal.current = to;
     let from = el.scrollLeft;
     if (how === "jump" || still() || Math.abs(to - from) < 2) {
       el.scrollLeft = to;
@@ -67,14 +73,15 @@ export function Cutaway() {
     trip.current = requestAnimationFrame(step);
   }, []);
 
-  /** A hold that fits is centered; a wider one opens at its forward bulkhead. */
+  /** A hold that fits is centered; a wider one opens at its forward bulkhead. The last goes right to the stern when that fits. */
   const goToHold = useCallback(
     (id: HoldId, how?: Trip) => {
       const el = view.current;
       if (!el) return;
       const { x, w } = holdOf(id);
       const u = unit();
-      if (id === "frozen") travel(0, how);
+      if (id === "frozen") travel(home(el) + el.clientWidth / 2, how);
+      else if (id === "paper" && (SHIP.left + SHIP.width - x + 36) * u <= el.clientWidth) travel(el.scrollWidth, how);
       else if ((w + 40) * u <= el.clientWidth) travel((x - SHIP.left + w / 2) * u, how);
       else travel((x - SHIP.left - 20) * u + el.clientWidth / 2, how);
     },
@@ -83,7 +90,7 @@ export function Cutaway() {
 
   // Arriving, Back, Forward and links from elsewhere move the ship. Addresses we wrote ourselves don't.
   const seen = useRef("");
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (seen.current === key) return;
     const first = seen.current === "";
     seen.current = key;
@@ -100,7 +107,8 @@ export function Cutaway() {
       setParams(
         () => {
           const next = new URLSearchParams();
-          if (hold !== "frozen") next.set("hold", hold);
+          const at = goodOf(item)?.hold ?? hold;
+          if (at !== "frozen") next.set("hold", at);
           if (item) next.set("item", item);
           return next;
         },
@@ -129,13 +137,18 @@ export function Cutaway() {
   function onScroll() {
     const el = view.current;
     if (!el) return;
-    const start = el.scrollLeft < 8;
-    const end = el.scrollLeft > el.scrollWidth - el.clientWidth - 8;
+    const start = el.scrollLeft < home(el) + 16;
+    const end = el.scrollLeft > el.scrollWidth - el.clientWidth - 16;
     if (start !== ends.start || end !== ends.end) setEnds({ start, end });
     if (aimed.current) return;
-    const mid = (el.scrollLeft + Math.min(el.clientWidth / 2, 420)) / unit() + SHIP.left;
-    const at = [...HOLDS].reverse().find((hold) => mid >= hold.x - 18) ?? HOLDS[0]!;
-    if (at.id !== here.hold) look(at.id, null);
+    // The hold filling most of the view is the one named below, and a pick lasts while it can be seen.
+    const from = el.scrollLeft / unit() + SHIP.left;
+    const to = from + el.clientWidth / unit();
+    const seen = ({ x, w }: { x: number; w: number }) => Math.min(to, x + w) - Math.max(from, x);
+    const at = HOLDS.reduce((most, hold) => (seen(hold) > seen(most) ? hold : most));
+    const chosen = goodOf(here.item);
+    const kept = chosen && centerOf(chosen) > from - SHIP.left && centerOf(chosen) < to - SHIP.left ? chosen.id : null;
+    if (at.id !== here.hold || kept !== here.item) look(at.id, kept);
   }
   useEffect(
     () => () => {
@@ -155,7 +168,7 @@ export function Cutaway() {
   function onDown(e: PointerEvent<HTMLDivElement>) {
     stop();
     if (e.pointerType !== "mouse" || e.button !== 0) return;
-    drag.current = { x: e.clientX, from: e.currentTarget.scrollLeft, moved: false, last: e.clientX, speed: 0 };
+    drag.current = { x: e.clientX, from: e.currentTarget.scrollLeft, moved: false, last: e.clientX, at: e.timeStamp, speed: 0 };
   }
   function onMove(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current;
@@ -168,23 +181,26 @@ export function Cutaway() {
     if (!d.moved) return;
     d.speed = d.speed * 0.6 + (d.last - e.clientX) * 0.4;
     d.last = e.clientX;
+    d.at = e.timeStamp;
     e.currentTarget.scrollLeft = d.from - (e.clientX - d.x);
   }
   function onUp(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     if (!d) return;
     delete e.currentTarget.dataset.dragging;
-    if (d.moved && !still() && Math.abs(d.speed) > 2) {
+    // Let go on the move and it glides on. Held still first, it stays.
+    if (d.moved && !still() && Math.abs(d.speed) > 2 && e.timeStamp - d.at < 80) {
       travel(e.currentTarget.scrollLeft + e.currentTarget.clientWidth / 2 + d.speed * 8, "glide", false);
     }
     // The click that ends a drag comes right after this; let it see that it was a drag.
     window.setTimeout(() => (drag.current = null));
   }
 
-  /** The first tap picks a thing, and a second asks about it. */
+  /** A tap hangs the Ask tag on a thing, and a tap on whatever wears the tag asks about it. */
   function pick(good: Good) {
     if (drag.current?.moved) return;
-    if (here.item === good.id) {
+    if (good.id === tagged) {
+      setHere({ hold: good.hold, item: good.id });
       write(good.hold, good.id, true);
       ask(askFood(good));
       return;
@@ -217,11 +233,13 @@ export function Cutaway() {
 
   const hold = holdOf(here.hold);
   const mine = goodOf(here.item);
-  /** Most of a screen along, so something stays in sight. */
+  // With nothing picked, the first thing in the hold wears the tag, to show that they can all be asked about.
+  const tagged = here.item ?? GOODS.find((good) => good.hold === here.hold)?.id;
+  /** One screen along, less a sliver to keep your place. */
   function along(by: 1 | -1) {
     const el = view.current;
     if (!el) return;
-    travel(el.scrollLeft + el.clientWidth / 2 + by * el.clientWidth * 0.8, "glide", false);
+    travel((trip.current ? goal.current : el.scrollLeft) + el.clientWidth / 2 + by * (el.clientWidth - 12), "glide", false);
   }
 
   return (
@@ -255,6 +273,7 @@ export function Cutaway() {
               >
                 <GoodArt good={good} />
                 <span>{good.name}</span>
+                {good.id === tagged && <b className="qd-tag">Ask</b>}
               </button>
             ))}
           </div>
@@ -283,11 +302,14 @@ export function Cutaway() {
               PAPER_LINE
             ) : mine ? (
               <>
-                <strong>{mine.name}.</strong> Ask if {many(mine.name) ? "they’re" : "it’s"} in this week.
+                <span className="qd-line">
+                  <strong>{mine.name}.</strong> {many(mine.name) ? "Are they" : "Is it"} in this week?
+                </span>{" "}
+                <span className="qd-line">{SOURCE_LINE}</span>
               </>
             ) : (
               <>
-                {SOURCE_LINE} <span className="qd-line">Tap one and ask if it’s in this week.</span>
+                <span className="qd-line">Tap a food to ask if it’s in this week.</span> <span className="qd-line">{SOURCE_LINE}</span>
               </>
             )}
           </p>

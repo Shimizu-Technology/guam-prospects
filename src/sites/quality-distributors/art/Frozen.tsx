@@ -375,32 +375,32 @@ export function Waffles() {
   );
 }
 
-/** Three burritos, one cut open. 220 x 120. */
-export function Burritos() {
-  const wrap = "M12 28C10 14 20 4 36 4L150 0C166 0 174 10 174 26C174 42 166 52 150 52L36 56C20 56 12 44 12 28Z";
-  const one = (x: number, y: number, r: number, cut = false) => (
-    <At key={y} x={x} y={y} r={r}>
-      <Rim d={wrap} />
-      <Shape d={wrap} w={2.5} />
-      <Fill d="M20 40C60 44 120 40 172 34C170 46 162 52 150 52L36 56C26 56 20 50 20 40Z" f={PALE} />
-      <Line d="M44 5C40 22 48 38 40 55M60 4C90 18 120 30 172 34" w={1.5} />
-      <Fill d={flecks(Math.round(y) + 3, 11, 100, 16, 54, 9, 7, 1.6, 0.4)} f={MID} />
-      <Line d="M54 10L140 7" s={ICE} w={3} />
-      {cut && (
-        <>
-          <Shape d="M150 0C166 0 176 12 176 26C176 42 166 53 150 53C136 53 128 40 128 26C128 12 136 0 150 0Z" w={2.4} />
-          <Shape d="M151 7C163 7 169 16 169 26C169 38 162 46 151 46C141 46 135 37 135 26C135 16 141 7 151 7Z" f={RED} w={1.4} />
-          <Fill d={flecks(21, 10, 152, 27, 10, 13, 8, 2.4)} f={WHITE} />
-          <Fill d={flecks(4, 8, 152, 27, 11, 14, 6, 2)} f={INK} />
-        </>
-      )}
+/** Drumsticks in a pile: pale skin, red where it's cut away from the bone. 216 x 122. */
+export function Chicken() {
+  const bone = "M66 27L25 30C22 19 7 21 8 33C-1 37 2 51 13 50C16 60 29 57 28 46L66 47Z";
+  const meat = "M52 25C66 21 78 10 98 4C130 -5 164 10 168 40C171 68 142 84 112 78C90 74 72 58 54 50C46 44 45 30 52 25Z";
+  const leg = (x: number, y: number, r: number) => (
+    <At key={x} x={x} y={y} r={r}>
+      <Rim d={bone} />
+      <Rim d={meat} />
+      <Shape d={bone} w={2.4} />
+      <Fill d="M12 46C24 44 40 42 62 42V47L28 46C28 56 16 58 12 46Z" f={PALE} />
+      <Shape d={meat} f={BLUSH} w={2.6} />
+      <Fill d="M52 25C62 23 70 17 78 12C70 26 70 44 80 62C70 57 62 53 54 50C46 44 45 30 52 25Z" f={RED} />
+      <Fill d={many(5, (t) => swell(54 + t * 18, 27 - t * 9, 51 + t * 16, 38, 56 + t * 18, 49 + t * 9, 1.1))} f={DEEP} />
+      <Fill d="M166 30C176 66 142 84 112 78C98 75 88 68 78 62C104 68 148 66 166 30Z" f={RED} />
+      <Fill d="M166 30C176 66 142 84 112 78C98 75 88 68 78 62C104 68 148 66 166 30Z" f={DEEPS} />
+      <Fill d={many(9, (t) => swell(92 + t * 58, 58 + Math.sin(t * 3) * 5 - t * 8, 98 + t * 56, 50 - t * 4, 102 + t * 52, 40 - t * 4, 1))} f={DEEP} o={0.8} />
+      <Fill d={flecks(Math.round(x) + 11, 13, 122, 28, 30, 13, 4, 1.2, 0.3)} f={RED} />
+      <Line d="M92 15C104 9 118 7 130 9" s={WHITE} w={4} />
+      <Shape d={meat} f="none" w={2.6} />
     </At>
   );
   return (
     <>
-      {one(34, 6, -3)}
-      {one(4, 38, 2)}
-      {one(36, 64, 1, true)}
+      {leg(48, 2, 8)}
+      {leg(2, 22, -6)}
+      {leg(44, 40, 1)}
     </>
   );
 }

@@ -2,10 +2,11 @@ import type { CSSProperties } from "react";
 import { useSearchParams } from "react-router";
 import { GoodArt } from "../art";
 import { askFood, askHold, askWords, useAsk } from "../ask";
-import { HOLDS, PAPER_LINE, SOURCE_LINE, find, goodOf, holdOf, inHold, isGood, isHold, said, type Food, type HoldId } from "../data";
+import { HOLDS, PAPER_LINE, SOURCE_LINE, goodOf, holdOf, inHold, isGood, isHold, said, type Food, type HoldId } from "../data";
+import { find, type Found } from "../search";
 
-/** Drawn foods stand on shelves. The rest are names on the same white boards. */
-function Foods({ foods }: { foods: Food[] }) {
+/** Drawn foods stand on shelves. The rest are names on the same white boards, folded away when `fold` says so. */
+function Foods({ foods, fold }: { foods: Food[]; fold?: { label: string; open: boolean; toggle: () => void } }) {
   const ask = useAsk();
   const drawn = foods.filter(isGood);
   const named = foods.filter((food) => !isGood(food));
@@ -25,7 +26,12 @@ function Foods({ foods }: { foods: Food[] }) {
           ))}
         </ul>
       )}
-      {(grouped ? groups : named.length > 0 ? [undefined] : []).map((group) => (
+      {fold && (
+        <button type="button" className="qd-more" aria-expanded={fold.open} onClick={fold.toggle}>
+          {fold.open ? "Show fewer" : `See ${named.length} more ${fold.label}`}
+        </button>
+      )}
+      {fold && !fold.open ? null : (grouped ? groups : named.length > 0 ? [undefined] : []).map((group) => (
         <div key={group ?? "all"} className="qd-names">
           {grouped && <h3 className="qd-h3">{group}</h3>}
           <ul>
@@ -68,8 +74,9 @@ export function HoldsPage() {
   const only = isHold(wanted) ? wanted : null;
   const query = params.get("q") ?? "";
   const words = query.trim();
+  const opened = (params.get("more") ?? "").split(".").filter(isHold);
 
-  function change(next: { hold?: HoldId | null; q?: string }, replace = false) {
+  function change(next: { hold?: HoldId | null; q?: string; more?: HoldId[] }, replace = false) {
     setParams(
       (now) => {
         const to = new URLSearchParams(now);
@@ -79,13 +86,15 @@ export function HoldsPage() {
         else to.delete("hold");
         if (q) to.set("q", q);
         else to.delete("q");
+        if (next.more?.length) to.set("more", next.more.join("."));
+        else if (next.more) to.delete("more");
         return to;
       },
       { replace },
     );
   }
 
-  const { foods: found, closest, hold: nearest } = words ? find(words) : { foods: [], closest: [], hold: undefined };
+  const { foods: found, closest, hold: nearest, dish, supplies }: Found = words ? find(words) : { foods: [], closest: [] };
   const shown = only ? found.filter((food) => food.hold === only) : found;
   const elsewhere = shown.length === 0 ? found[0] : undefined;
   const paperOnly = shown.length > 0 && shown.every((food) => food.hold === "paper");
@@ -165,25 +174,26 @@ export function HoldsPage() {
           {found.length === 0 && (
             <div className="qd-wrap qd-none">
               <h2 className="qd-h2">We don’t have “{words}” listed. Ask us.</h2>
-              <button type="button" className="qd-btn" onClick={() => ask(askWords(words, nearest))}>
+              <button type="button" className="qd-btn" onClick={() => ask(askWords(words))}>
                 Ask about “{words}”
               </button>
               {nearest?.id === "paper" ? (
                 <p>{PAPER_LINE}</p>
-              ) : closest.length > 0 ? (
-                <>
-                  <p>The closest we’ve supplied:</p>
-                  <Foods foods={closest} />
-                </>
               ) : (
-                nearest && (
-                  <p>
-                    It would be with the {nearest.asked}.{" "}
+                <>
+                  {supplies && <p>Our lists only cover food and paper products.</p>}
+                  {closest.length > 0 && (
+                    <>
+                      <p>{dish ? `For ${dish}, we’ve supplied:` : "The closest we’ve supplied:"}</p>
+                      <Foods foods={closest} />
+                    </>
+                  )}
+                  {nearest && (
                     <button type="button" className="qd-link" onClick={() => change({ hold: nearest.id, q: "" })}>
-                      See what we’ve supplied
+                      See the {nearest.asked} we’ve supplied
                     </button>
-                  </p>
-                )
+                  )}
+                </>
               )}
             </div>
           )}
@@ -201,14 +211,18 @@ export function HoldsPage() {
                 {hold.id === "paper" ? (
                   <Paper />
                 ) : (
-                  <div>
-                    <Foods foods={only || rest < 8 ? foods : foods.filter(isGood)} />
-                    {!only && rest >= 8 && (
-                      <button type="button" className="qd-more" onClick={() => change({ hold: hold.id })}>
-                        See {rest} more {hold.asked === "frozen food" ? "frozen foods" : hold.asked}
-                      </button>
-                    )}
-                  </div>
+                  <Foods
+                    foods={foods}
+                    fold={
+                      only || rest < 8
+                        ? undefined
+                        : {
+                            label: hold.id === "frozen" ? "frozen foods" : hold.asked,
+                            open: opened.includes(hold.id),
+                            toggle: () => change({ more: opened.includes(hold.id) ? opened.filter((id) => id !== hold.id) : [...opened, hold.id] }, true),
+                          }
+                    }
+                  />
                 )}
               </div>
             </section>

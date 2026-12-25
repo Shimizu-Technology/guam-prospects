@@ -1,15 +1,10 @@
+import { Link } from "react-router";
 import { Chart } from "../art/Chart";
 import { Pitch, Shirt } from "../art/Club";
 import { MeatTin, RiceSack, Tin } from "../art/Dry";
 import { RED } from "../art/ink";
 import { Cutaway } from "../Cutaway";
-
-const TEAMS = [
-  ["Men", "white"],
-  ["Women", "red"],
-  ["Masters", "navy"],
-  ["Youth", "white"],
-] as const;
+import { BASE } from "../data";
 
 /** One for each season: luncheon meat, rice, and a plain tin or two between. */
 const GIVEN = ["meat", "sack", "tin", "red", "meat", "tin", "sack"] as const;
@@ -26,23 +21,24 @@ export function HomePage() {
         <div className="qd-wrap">
           <div>
             <h2 id="qd-isles" className="qd-h2">
-              Guam’s restaurants, hotels and shops buy from us.
+              By 2011, one of the largest food wholesalers on Guam and Saipan
             </h2>
             <p>
-              So do supermarkets and other wholesalers. By 2011, our 23rd year on Guam, we were one of the largest food wholesalers on Guam and
-              Saipan.
+              That was our 23rd year on Guam, and we were supplying restaurants, hotels, shops, supermarkets and other wholesalers.
             </p>
+            <Link to={`${BASE}/holds`} className="qd-btn">
+              Find an item
+            </Link>
           </div>
           <Chart />
           <div>
-            <h3 className="qd-h3">Imported meat, and meat for export</h3>
+            <h3 className="qd-h3">Our USDA listings</h3>
             <p>
-              The U.S. Department of Agriculture has listed our Harmon address for imported meat and poultry since October 2017, and for export
-              certification since August 2018. If your order needs either, say so when you ask.
+              The USDA lists our Harmon address for imported meat and poultry (since October 2017) and export certification (since August
+              2018).
             </p>
           </div>
         </div>
-        <Chart laid />
       </section>
 
       <section className="qd-marks" aria-labelledby="qd-marks">
@@ -80,16 +76,21 @@ export function HomePage() {
             <path className="qd-waves" d="M262 12H352M300 24H400M246 36H318M290 50H392M220 62H300M268 76H400M170 88H262M300 90H372" />
             <path d="M250 0C232 34 190 74 60 100" />
           </svg>
+          <svg className="qd-stem" data-phone="" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path d="M400 0H392C388 40 362 82 60 100H400Z" />
+            <path className="qd-waves" d="M396 62H400M378 74H400M340 84H400M250 94H380" />
+            <path d="M392 0C388 40 362 82 60 100" />
+          </svg>
         </div>
       </section>
 
       <section className="qd-tins" aria-labelledby="qd-tins">
         <div className="qd-wrap">
           <h2 id="qd-tins" className="qd-h2">
-            Twenty-one holiday seasons in a row.
+            Holiday food for the Salvation Army
           </h2>
           <p>
-            Every holiday season through November 2022, we gave food to the Salvation Army’s Guam pantry, including luncheon meat and rice.
+            For 21 holiday seasons in a row, through November 2022, we gave food to its Guam pantry, including luncheon meat and rice.
             We’ve also supported <span className="qd-nowrap">Make-A-Wish</span> and the American Red Cross.
           </p>
         </div>
@@ -121,18 +122,18 @@ export function HomePage() {
         <div className="qd-wrap">
           <div>
             <h2 id="qd-club" className="qd-h2">
-              We sponsor a football club, too.
+              There’s a football club with our name, too.
             </h2>
-            <p>Quality Distributors FC plays in the Guam Football Association, in white, red and navy blue.</p>
+            <p>
+              Quality Distributors FC is in the Guam Football Association, with men’s, women’s, masters and youth teams. The club’s colors are
+              white, red and navy blue.
+            </p>
           </div>
-          <ul>
-            {TEAMS.map(([team, color]) => (
-              <li key={team}>
-                <Shirt color={color} />
-                {team}
-              </li>
-            ))}
-          </ul>
+          <div className="qd-kit" aria-hidden="true">
+            <Shirt color="white" />
+            <Shirt color="red" />
+            <Shirt color="navy" />
+          </div>
         </div>
       </section>
     </>

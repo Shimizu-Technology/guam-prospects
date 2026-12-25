@@ -40,35 +40,21 @@ function Rose() {
   );
 }
 
-const LAID = "translate(196 262) rotate(55) translate(-100 -640)";
-const LEANT = "translate(100 470) rotate(22) translate(-100 -640)";
+const LEAN = "translate(100 512) rotate(14) translate(-100 -640)";
 
-/** Guam, Rota, Tinian and Saipan at their true distances, leaning over to fit a phone and laid on its side for wide screens. */
-export function Chart({ laid }: { laid?: boolean }) {
-  const names: [string, number, number, string?][] = laid
-    ? [
-        ["Guam", 158, 366],
-        ["Harmon", 262, 190, "qd-chart-here"],
-        ["Rota", 430, 312, "qd-chart-small"],
-        ["Tinian", 716, 130, "qd-chart-small"],
-        ["Saipan", 796, 268],
-      ]
-    : [
-        ["Guam", 150, 566],
-        ["Harmon", 196, 470, "qd-chart-here"],
-        ["Rota", 282, 364, "qd-chart-small"],
-        ["Tinian", 442, 122, "qd-chart-small"],
-        ["Saipan", 500, 24],
-      ];
+const NAMES: { name: string; x: number; y: number; kind?: string; end?: boolean }[] = [
+  { name: "Guam", x: 170, y: 604 },
+  { name: "Harmon", x: 192, y: 500, kind: "qd-chart-here" },
+  { name: "Rota", x: 340, y: 372, kind: "qd-chart-small" },
+  { name: "Tinian", x: 456, y: 136, kind: "qd-chart-small", end: true },
+  { name: "Saipan", x: 506, y: 46, end: true },
+];
+
+/** Guam, Rota, Tinian and Saipan at their true distances, leaning a little so the chain fits a phone. */
+export function Chart() {
   return (
-    <svg
-      className="qd-chart"
-      data-laid={laid || undefined}
-      viewBox={laid ? "60 96 880 300" : "0 -14 690 600"}
-      role="img"
-      aria-label="Chart from Guam in the south, past Rota and Tinian, to Saipan in the north"
-    >
-      <g transform={laid ? LAID : LEANT}>
+    <svg className="qd-chart" viewBox="0 -6 620 632" role="img" aria-label="Chart from Guam in the south, past Rota and Tinian, to Saipan in the north">
+      <g transform={LEAN}>
         {[GUAM, SAIPAN, ROTA, TINIAN].map((d) => (
           <Water key={d} d={d} />
         ))}
@@ -81,12 +67,15 @@ export function Chart({ laid }: { laid?: boolean }) {
         ))}
         <circle cx={103.8} cy={644.3} r={6} fill={WHITE} stroke={INK} strokeWidth={3} />
       </g>
-      <Line d={laid ? "M198 258L256 190" : "M111 473L188 464"} w={1.8} />
-      <g transform={laid ? "translate(560 340) rotate(55)" : "translate(560 440) rotate(22)"}>
+      <Line d="M109 514L184 494" w={1.8} />
+      <g transform="translate(505 424) rotate(14) scale(1.5)">
         <Rose />
+        <text className="qd-chart-north" y={-54} textAnchor="middle">
+          N
+        </text>
       </g>
-      {names.map(([name, x, y, kind]) => (
-        <text key={name} x={x} y={y} className={kind ?? "qd-chart-name"}>
+      {NAMES.map(({ name, x, y, kind, end }) => (
+        <text key={name} x={x} y={y} className={kind} textAnchor={end ? "end" : undefined}>
           {name}
         </text>
       ))}

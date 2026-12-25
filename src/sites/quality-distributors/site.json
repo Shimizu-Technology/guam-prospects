@@ -8,6 +8,10 @@
     "holds",
     "contact"
   ],
+  "preloadFonts": [
+    "roboto-serif-condensed-black",
+    "instrument-sans-latin-wght-normal"
+  ],
   "structure": "full-bleed-cutaway-hull",
   "theme": {
     "white": "#FFFFFF",
