@@ -24,6 +24,8 @@ export interface Item {
   notice?: { days: number; from?: string };
   /** Sold ready made in the shop. */
   stocked?: string;
+  /** The menu it came from, for a name the bakery lists on two of them. */
+  twin?: "Cakes" | "Pies";
   /** Other names people type. */
   also: string;
 }
@@ -33,7 +35,7 @@ export interface Group {
   note?: string;
   art?: BreadArtName;
   /** A photo kept beside the list. */
-  photo?: "ube";
+  photo?: "ube" | "haupia";
   items: Item[];
 }
 
@@ -92,6 +94,12 @@ const GROUP_ALSO: Partial<Record<Category, string>> = {
 /** The home page says these are sold in the shop. */
 const STOCKED = new Set(["Cupcakes", "Jelly Rolls"]);
 
+/** Every cake comes in the four sizes, so "9 inch" and "8 x 12" find them. */
+const CAKE_SIZES = "9 in round 8x12 in 12x16 in 18x24 in sheet";
+
+/** The menu writes 4"; people also type 4 in, 4 inch and 4-inch, and the search reads all three as one. */
+const inches = (full: string) => (/\d(?=")/.test(full) ? full.replace(/(\d)"/g, "$1 in") : "");
+
 const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
@@ -104,11 +112,12 @@ function split(full: string): { name: string; options?: string } {
   return withIt ? { name: withIt[1]!, options: `With ${withIt[2]!.toLowerCase()}` } : { name: full };
 }
 
-function group(category: Category, title: string, page: Page, extra: Partial<Pick<Group, "note" | "art">> & { lead?: Lead } = {}): Group {
+function group(category: Category, title: string, page: Page, extra: Partial<Pick<Group, "note" | "art" | "photo">> & { lead?: Lead } = {}): Group {
   return {
     title,
     note: extra.note,
     art: extra.art,
+    photo: extra.photo,
     items: menu[category].map((full) => {
       const cake = (cakes as Record<string, Cake>)[full];
       return {
@@ -121,7 +130,8 @@ function group(category: Category, title: string, page: Page, extra: Partial<Pic
         about: category === "Pies" ? undefined : cake?.about,
         notice: category !== "Pies" && cake?.days ? { days: cake.days, from: cake.from } : undefined,
         stocked: STOCKED.has(full) ? "Yes, in many flavors and designs" : undefined,
-        also: [ALSO[full], GROUP_ALSO[category]].filter(Boolean).join(" "),
+        twin: full.startsWith("Cheesecake") ? (category === "Pies" ? "Pies" : "Cakes") : undefined,
+        also: [ALSO[full], GROUP_ALSO[category], inches(full), page === "cakes" && cake && category !== "Pies" ? CAKE_SIZES : ""].filter(Boolean).join(" "),
       };
     }),
   };
@@ -177,7 +187,7 @@ export const bands: Record<Page, Band[]> = {
       label: "Cakes",
       ground: "wall",
       groups: [
-        group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy. Other fillings and frostings are available." }),
+        group("Chiffon cakes", "Chiffon cakes", "cakes", { photo: "haupia", note: "Light and airy. Other fillings and frostings are available." }),
         group("Ultimate cakes", "Ultimate cakes", "cakes", { note: "Richer and creamier. Order the larger sizes ahead." }),
         group("Additional cakes", "More cakes", "cakes"),
         group("Specialty cakes", "For a party", "cakes"),
@@ -247,9 +257,9 @@ export const kitchenBreads: { item: Item; label: string }[] = [
   ["Hot Dog Buns", "Hot dog buns"],
   ["Slider Buns", "Slider buns"],
   ["Hoagies", "Hoagies"],
-  ['French Rolls 4"', "French rolls, 4 in"],
-  ['French Rolls 6"', "French rolls, 6 in"],
-  ['French Bread 12"', "French bread, 12 in"],
+  ['French Rolls 4"', "French rolls, 4\u00a0in"],
+  ['French Rolls 6"', "French rolls, 6\u00a0in"],
+  ['French Bread 12"', "French bread, 12\u00a0in"],
   ["Dinner Rolls (Plain)", "Dinner rolls"],
   ["Texas Toast", "Texas toast"],
   ["Whole Wheat", "Whole wheat"],
@@ -258,5 +268,5 @@ export const kitchenBreads: { item: Item; label: string }[] = [
 /** "3 days for 8 × 12 in and larger" */
 export function noticeText({ notice }: Item): string | null {
   if (!notice) return null;
-  return `${notice.days} days ahead${notice.from ? ` for ${notice.from} in and larger` : ", any size"}`;
+  return `${notice.days} days ahead${notice.from ? ` for ${notice.from}\u00a0in and larger` : ", any size"}`;
 }

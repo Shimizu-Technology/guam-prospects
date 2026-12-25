@@ -44,6 +44,11 @@ export function orderClockAt(today: number, minutes: number): OrderClock {
   return { today, minutes, phase, orderDay, breadDay: orderDay + 1 };
 }
 
+/** A time on the slider. The track ends at closing, and 8:00 pm there is still that day's last order. */
+export function sliderClock(day: number, minutes: number): OrderClock {
+  return { ...orderClockAt(day, Math.min(minutes, CLOSES - 1)), minutes };
+}
+
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
 

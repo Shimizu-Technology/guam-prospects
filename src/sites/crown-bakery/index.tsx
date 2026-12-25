@@ -6,8 +6,9 @@ import { ConceptShell } from "../../kit/ConceptShell";
 import { Ask } from "./Ask";
 import { SiteFooter, Storefront } from "./Frame";
 import { Home } from "./Home";
-import { orderClockAt } from "./order-clock";
+import { sliderClock } from "./order-clock";
 import { Breads, Cakes, Donuts, NotFound, Visit } from "./Pages";
+import { sliderDays } from "./opening";
 import site from "./site.json";
 import { lightAt, ShopContext, useGuamClock, type Asking, type Shop, type Trial } from "./state";
 import "./theme.css";
@@ -20,9 +21,9 @@ export default function CrownBakery() {
   const [asking, setAsking] = useState<Asking | null>(null);
   const page = useLocation().pathname.replace(/^\/[^/]+\/?/, "").replace(/\/$/, "");
   const home = page === "";
-  // A tried time that has since gone by falls back to now.
-  const trying = home && trial && (trial.day > now.today || (trial.day === now.today && trial.minutes > now.minutes)) ? trial : null;
-  const shown = useMemo(() => (trying ? orderClockAt(trying.day, trying.minutes) : now), [trying, now]);
+  // A day the slider no longer offers (the shop has closed, or midnight has passed) falls back to now.
+  const trying = home && trial && sliderDays(now).includes(trial.day) ? trial : null;
+  const shown = useMemo(() => (trying ? sliderClock(trying.day, trying.minutes) : now), [trying, now]);
 
   const shop = useMemo<Shop>(
     () => ({

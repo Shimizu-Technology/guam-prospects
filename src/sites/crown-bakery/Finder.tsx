@@ -1,7 +1,8 @@
 import { ChevronRight, Search, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { BreadArt } from "./BreadArt";
+import { CakeTop } from "./CakeTop";
 import { BASE, Photo } from "./Frame";
 import { bands, find, noticeText, pages, type Group, type Item, type Page } from "./menu";
 import { artisan } from "./opening";
@@ -11,9 +12,15 @@ import { useShop } from "./state";
 const LONG = 10;
 const SHORT = 6;
 
+const PICTURE = {
+  ube: "Ube cream being piped onto purple-glazed donuts, with a row topped in toasted coconut",
+  haupia: "Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava",
+};
+
 function Row({ item, side, detail }: { item: Item; side?: string | null; detail?: string }) {
   const { ask } = useShop();
-  const under = [item.options, noticeText(item)].filter(Boolean).join(". ");
+  const from = item.twin && `On the ${item.twin.toLowerCase()} menu`;
+  const under = [from, item.options, noticeText(item)].filter(Boolean).join(". ");
   return (
     <li>
       <button type="button" onClick={() => ask({ kind: "item", item })}>
@@ -35,6 +42,11 @@ function GroupList({ group }: { group: Group }) {
   const long = group.items.length > LONG && !open;
   const { line, ticket } = artisan(now);
   const lead = group.items[0]?.lead === "artisan";
+  // Beside a short list the photo stands on its right; a long one takes it under the title, so the rows keep both columns.
+  const tucked = group.items.length > LONG;
+  const photo = group.photo && (
+    <Photo name={group.photo} alt={PICTURE[group.photo]} sizes={tucked ? "(max-width: 699px) 100vw, 330px" : "(max-width: 699px) 100vw, 420px"} fallback={group.photo === "ube" ? <BreadArt name="donut" /> : <CakeTop w={9} h={9} round />} />
+  );
   return (
     <section className="cb-group">
       <div className="cb-group-head">
@@ -45,8 +57,9 @@ function GroupList({ group }: { group: Group }) {
           </p>
         )}
         {group.art && <BreadArt name={group.art} className="cb-group-art" />}
+        {tucked && photo}
       </div>
-      <div className={group.photo && "cb-group-pair"}>
+      <div className={photo && !tucked ? "cb-group-pair" : undefined}>
         <ul className="cb-rows" data-short={long || undefined}>
           {group.items.map((item) => (
             <Row key={item.id} item={item} side={lead ? ticket[0] : null} />
@@ -57,21 +70,14 @@ function GroupList({ group }: { group: Group }) {
             {group.items.length - SHORT} more {group.title === "Specialty" ? "specialty donuts" : group.title.toLowerCase()}
           </button>
         )}
-        {group.photo && (
-          <Photo
-            name={group.photo}
-            alt="Ube cream being piped onto purple-glazed donuts, with a row topped in toasted coconut"
-            sizes="(max-width: 699px) 100vw, 420px"
-            fallback={<BreadArt name="donut" />}
-          />
-        )}
+        {!tucked && photo}
       </div>
     </section>
   );
 }
 
 /** Jump links, a search that stays in reach until the list ends, and everything on the page. Each line opens one question. */
-export function Finder({ page }: { page: Page }) {
+export function Finder({ page, children }: { page: Page; /** Set between the search and the lists. */ children?: ReactNode }) {
   const { ask } = useShop();
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
@@ -84,6 +90,17 @@ export function Finder({ page }: { page: Page }) {
   const others = words
     ? (Object.keys(pages) as Page[]).filter((key) => key !== page).map((key) => ({ key, hits: find(key, words) })).filter(({ hits }) => hits.length > 0)
     : [];
+  // What stands between the search and the lists is for reading, so the search waits until it has gone by.
+  const between = useRef<HTMLDivElement>(null);
+  const [loose, setLoose] = useState(children !== undefined);
+  const reading = children !== undefined && !words;
+  useEffect(() => {
+    if (!reading || !between.current) return;
+    // Everything below the screen counts as seen, so a jump link that skips right past it is noticed too.
+    const seen = new IntersectionObserver(([entry]) => entry && setLoose(entry.isIntersecting), { rootMargin: "-100px 0px 1000000px 0px" });
+    seen.observe(between.current);
+    return () => seen.disconnect();
+  }, [reading]);
   const jumps: [string, string][] = bands[page].length > 1 ? bands[page].map((b) => [b.id, b.label]) : [];
 
   function type(next: string) {
@@ -113,7 +130,7 @@ export function Finder({ page }: { page: Page }) {
         Search the {items.length} {noun}
       </label>
       <div ref={top} />
-      <div className="cb-search">
+      <div className="cb-search" data-loose={(reading && loose) || undefined}>
         <div className="cb-wrap">
           <div className="cb-search-box">
             <Search size={20} aria-hidden="true" />
@@ -130,6 +147,7 @@ export function Finder({ page }: { page: Page }) {
         {words ? `${found.length} found` : "Pick an item to ask about it."}
       </p>
 
+      {reading && <div ref={between}>{children}</div>}
       {!words &&
         bands[page].map((band) => (
           <div key={band.id} id={band.id} className={`cb-band ${band.ground === "dark" ? "on-dark" : ""}`} data-ground={band.ground}>
@@ -138,7 +156,7 @@ export function Finder({ page }: { page: Page }) {
                 name={band.photo}
                 className="cb-band-photo"
                 alt="Cream horns in paper sleeves, dipped in chocolate with sprinkles and nuts"
-                sizes="(max-width: 699px) 100vw, 460px"
+                sizes="(max-width: 999px) 100vw, 460px"
                 fallback={<BreadArt name="ensaymada" />}
               />
             )}

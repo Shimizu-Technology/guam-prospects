@@ -65,7 +65,7 @@ export interface Trial {
 export interface Shop {
   /** The real time on Guam. */
   now: OrderClock;
-  /** What the slider is showing: the real time until someone moves it. It may be a time tomorrow. */
+  /** What the slider is showing: the real time until someone moves it. It may be earlier today, or a time tomorrow. */
   shown: OrderClock;
   trial: Trial | null;
   setTrial: (trial: Trial | null) => void;

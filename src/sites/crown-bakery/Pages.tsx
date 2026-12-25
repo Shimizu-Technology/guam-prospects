@@ -1,10 +1,11 @@
 import { Link } from "react-router";
 import { ShopArt } from "./Awning";
 import { BreadArt, type BreadArtName } from "./BreadArt";
+import { CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
 import { Finder } from "./Finder";
 import { BASE, CALL, Photo } from "./Frame";
-import { artisan, breadHoliday, dayName, holidayNote } from "./opening";
+import { artisan, breadHoliday, dayName, doorsNote, holidayNote } from "./opening";
 import { CLOSES, doors, holidayOn, longDate, nextDonut, weekday } from "./order-clock";
 import site from "./site.json";
 import { useShop } from "./state";
@@ -19,10 +20,11 @@ export function Breads() {
     <>
       <section className="cb-wrap cb-intro cb-intro-breads">
         <div>
-          <h1>Most breads are in the shop every day.</h1>
+          <h1>Most breads are in the shop daily.</h1>
           <p>
+            Some are baked in small numbers.{" "}
             {holiday !== null
-              ? `${holidayNote(holiday, now.today)}, so call before you order.`
+              ? `Order by 2 pm, with a deposit, and your bread is guaranteed for the next day. ${holidayNote(holiday, now.today)}, so call to check pickup days.`
               : `Order by 2 ${dayName(now.orderDay, now.today)}, with a deposit, and your bread is guaranteed for ${weekday(now.breadDay)}.`}{" "}
             Only the four artisan breads have to be ordered.
           </p>
@@ -47,7 +49,7 @@ export function Donuts() {
     <>
       <section className="cb-wrap cb-intro cb-intro-donuts">
         <div>
-          <h1>{ahead === 0 ? `${next.name} is made today.` : `${next.name} is next, ${ahead === 1 ? "tomorrow" : `on ${weekday(next.day)}`}.`}</h1>
+          <h1>{ahead === 0 ? `${next.name} is made today.` : ahead === 1 ? `${next.name} is made tomorrow.` : `${next.name} is next, on ${weekday(next.day)}.`}</h1>
           <p>
             Maple bacon donuts are made on Sunday and Wednesday, ube on Tuesday and Thursday.{holiday && ` ${holidayNote(next.day, now.today)}, so call first.`}
           </p>
@@ -64,46 +66,11 @@ export function Donuts() {
 /** The bakery's notice for each size: which cakes need days, and what else needs notice. */
 const LARGER = "3 days for the Ultimate cakes, Sponge Cake, Tiramisu and Ube Cheesecake, 4 for Cheesecake. Custom designs need notice too";
 const SIZES = [
-  { name: "9 in round", w: 9, h: 9, round: true, serves: "8–12", short: "Most flavors, ready made", stock: "Most flavors, ready made", ahead: "3 days for German Chocolate and Ube Cheesecake. Custom designs need notice too" },
-  { name: "8 × 12 in", w: 12, h: 8, round: false, serves: "16–20", short: "Usually some, in the most popular flavors", stock: "Usually some, in the most popular flavors", ahead: LARGER },
-  { name: "12 × 16 in", w: 16, h: 12, round: false, serves: "30–40", short: "Usually some, in chiffon", stock: "Usually some, in chiffon", ahead: LARGER },
-  { name: "18 × 24 in", w: 24, h: 18, round: false, serves: "60–80", short: "Order ahead, any flavor", stock: undefined, ahead: "Every flavor needs notice, chiffon included. 3 days for the Ultimate cakes, Sponge Cake, Tiramisu and Ube Cheesecake, 4 for Cheesecake" },
+  { name: "9\u00a0in\u00a0round", w: 9, h: 9, round: true, serves: "8–12", short: "Most flavors, ready made", stock: "Most flavors, ready made", ahead: "3 days for German Chocolate and Ube Cheesecake. Custom designs need notice too" },
+  { name: "8\u00a0×\u00a012\u00a0in", w: 12, h: 8, round: false, serves: "16–20", short: "Usually some, in the most popular flavors", stock: "Usually some, in the most popular flavors", ahead: LARGER },
+  { name: "12\u00a0×\u00a016\u00a0in", w: 16, h: 12, round: false, serves: "30–40", short: "Usually some, in chiffon", stock: "Usually some, in chiffon", ahead: LARGER },
+  { name: "18\u00a0×\u00a024\u00a0in", w: 24, h: 18, round: false, serves: "60–80", short: "Every flavor needs notice", stock: undefined, ahead: "Every flavor needs notice, chiffon included. 3 days for the Ultimate cakes, Sponge Cake, Tiramisu and Ube Cheesecake, 4 for Cheesecake" },
 ];
-
-/** A cake from above at 10 units to the inch, piped the way their Haupia cake is finished: a plain top and a shell border. */
-export function CakeTop({ w, h, round }: { w: number; h: number; round: boolean }) {
-  const W = w * 10;
-  const H = h * 10;
-  const dots: [number, number][] = [];
-  if (round) {
-    for (let i = 0; i < 26; i++) dots.push([W / 2 + Math.cos((i / 26) * Math.PI * 2) * (W / 2 - 5), H / 2 + Math.sin((i / 26) * Math.PI * 2) * (H / 2 - 5)]);
-  } else {
-    const nx = Math.round((W - 10) / 10);
-    const ny = Math.round((H - 10) / 10);
-    for (let i = 0; i <= nx; i++) dots.push([5 + ((W - 10) * i) / nx, 5], [5 + ((W - 10) * i) / nx, H - 5]);
-    for (let i = 1; i < ny; i++) dots.push([5, 5 + ((H - 10) * i) / ny], [W - 5, 5 + ((H - 10) * i) / ny]);
-  }
-  return (
-    <svg viewBox={`-6 -6 ${W + 12} ${H + 14}`} aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="cb-shell" cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#fffdf4" />
-          <stop offset="0.6" stopColor="#f3e6c0" />
-          <stop offset="1" stopColor="#cdb67c" />
-        </radialGradient>
-        <linearGradient id="cb-icing" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fffdf3" />
-          <stop offset="1" stopColor="#f1e4bd" />
-        </linearGradient>
-      </defs>
-      {round ? <circle cx={W / 2} cy={H / 2 + 4} r={W / 2 + 4} fill="#0c3b2a" opacity="0.25" /> : <rect x="-3" y="1" width={W + 6} height={H + 6} rx="5" fill="#0c3b2a" opacity="0.25" />}
-      {round ? <circle cx={W / 2} cy={H / 2} r={W / 2} fill="url(#cb-icing)" /> : <rect width={W} height={H} rx="4" fill="url(#cb-icing)" />}
-      {dots.map(([x, y], i) => (
-        <circle key={i} cx={Math.round(x * 10) / 10} cy={Math.round(y * 10) / 10} r="6" fill="url(#cb-shell)" />
-      ))}
-    </svg>
-  );
-}
 
 export function Cakes() {
   const { ask, now } = useShop();
@@ -117,7 +84,7 @@ export function Cakes() {
           <h1>Need a cake {shut ? "tomorrow" : "today"}?</h1>
           <p>
             {holiday ? `${shut ? "Tomorrow" : "Today"} is ${holiday}, so call first. ` : doors(now) === "closed" ? "The shop opens at 6 am. " : ""}
-            Most flavors are there ready made, as 9-inch rounds. Pick one out and they can write on it. Cupcakes and jelly rolls are in the shop too.
+            Most flavors are ready made as <span className="cb-nowrap">9-inch</span> rounds. Pick one out and they can write on it.{!holiday && " Cupcakes and jelly rolls are in the shop too."}
           </p>
           {doors(now) !== "closed" && (
             <a className="cb-button" href={`tel:${CALL.tel}`}>
@@ -128,16 +95,18 @@ export function Cakes() {
       </section>
       <section className="cb-sizes on-dark" aria-labelledby="cb-feeding">
         <div className="cb-wrap">
-          <h2 id="cb-feeding">How many are you feeding?</h2>
-          <p>Drawn to the same scale, with the servings on top.</p>
+          <div className="cb-sizes-head">
+            <h2 id="cb-feeding">How many are you feeding?</h2>
+            <p>Drawn to the same scale, with about how many each one serves.</p>
+          </div>
           <ul>
             {SIZES.map((s) => (
               <li key={s.name}>
-                <button type="button" onClick={() => ask({ kind: "size", size: s.name, servings: `${s.serves.replace("–", " to ")} people`, stock: s.stock, ahead: s.ahead })}>
+                <button type="button" onClick={() => ask({ kind: "size", size: s.name, servings: `About ${s.serves.replace("–", " to ")} people`, stock: s.stock, ahead: s.ahead })}>
                   <span className="cb-cake" style={{ "--cb-in": s.w } as React.CSSProperties}>
                     <CakeTop {...s} />
                     <span className="cb-cake-serves">
-                      <span className="cb-sr">Serves </span>
+                      <span className="cb-sr">Serves about </span>
                       {s.serves}
                     </span>
                   </span>
@@ -150,24 +119,30 @@ export function Cakes() {
           </ul>
         </div>
       </section>
+      <Finder page="cakes">
       <section className="cb-ordering" id="ordering">
-        <div className="cb-wrap cb-ordering-grid">
-          <Photo name="guamcake" alt="Round cake printed with the Guam flag, edged in red piping" sizes="(max-width: 699px) 60vw, 380px" fallback={<CakeTop w={9} h={9} round />} />
+        <div className="cb-wrap">
+          <h2>Ordering a cake</h2>
           <div className="cb-ordering-text">
-            <h2>Ordering a cake</h2>
-            <h3>Have these ready</h3>
-            <p>Your name and number, the day and time you’ll pick it up, the size or how many people, the flavor, the words and their color, and any design you have in mind.</p>
-            <h3>A picture on top</h3>
-            <p>Send the picture and place the order at least 24 hours ahead. Some flavors and sizes need longer. A same-day print may be possible for a rush fee, if there’s staff for it.</p>
-            <h3>Deposit and delivery</h3>
-            <p>The deposit is 50% when you order, in the shop or online. Cakes can be delivered for a fee based on distance, with advance notice.</p>
+            <div>
+              <h3>Have these ready</h3>
+              <p>Your name and number, the day and time you’ll pick it up, the size or how many people, the flavor, the words and their color, and any design you have in mind.</p>
+            </div>
+            <div>
+              <h3>A picture on top</h3>
+              <p>Send the picture and place the order at least 24 hours ahead. Some flavors and sizes need longer. A same-day print may be possible for a rush fee, if there’s staff for it.</p>
+            </div>
+            <div>
+              <h3>Deposit and delivery</h3>
+              <p>The deposit is 50% when you order, in the shop or online. Cakes can be delivered for a fee based on distance, with advance notice.</p>
+            </div>
             <a className="cb-textlink" href={`mailto:${site.contact.cakeEmail}`}>
               {site.contact.cakeEmail}
             </a>
           </div>
         </div>
       </section>
-      <Finder page="cakes" />
+      </Finder>
     </>
   );
 }
@@ -176,7 +151,6 @@ const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponen
 
 export function Visit() {
   const { now } = useShop();
-  const state = doors(now);
   const bread = breadHoliday(now);
   return (
     <>
@@ -197,7 +171,7 @@ export function Visit() {
       <section className="cb-window cb-numbers on-dark">
         <div className="cb-wrap cb-numbers-grid">
           <div>
-            <h2>{state === "open" ? "Open now, until 8 pm" : state === "holiday" ? `It’s ${holidayOn(now.today)}` : "Closed now, opens at 6 am"}</h2>
+            <h2>{doorsNote(now)}</h2>
             <p>6 am to 8 pm, every day, including most holidays. On a big holiday, call before you come.</p>
           </div>
           <div>
@@ -231,7 +205,7 @@ export function Visit() {
           </li>
           <li>
             <strong>Be sure of it</strong> Order by 2 pm with a deposit, and your bread is guaranteed for the next day.{" "}
-            {bread !== null ? `${holidayNote(bread, now.today)}, so call first.` : `Order by 2 ${dayName(now.orderDay, now.today)} for ${longDate(now.breadDay)}.`}
+            {bread !== null ? `${holidayNote(bread, now.today)}, so call to check pickup days.` : `Order by 2 ${dayName(now.orderDay, now.today)} for ${longDate(now.breadDay)}.`}
           </li>
           <li>
             <strong>Artisan takes two days</strong> Baguettes, sourdough boules, ciabatta and plain bagels have to be ordered. {artisan(now).line}

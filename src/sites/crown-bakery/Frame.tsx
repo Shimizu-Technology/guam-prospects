@@ -3,6 +3,7 @@ import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { Canopy, Shade, Valance } from "./Awning";
+import { breadHoliday, doorsNote } from "./opening";
 import { doors } from "./order-clock";
 import site from "./site.json";
 import { useFirstPaint, useShop } from "./state";
@@ -31,13 +32,11 @@ function Wordmark() {
   );
 }
 
-const STATUS = { open: "Open now, until 8 pm", closed: "Closed now, opens at 6 am", holiday: "Holiday today: call first" } as const;
-
 /** The shopfront: sign board on top, awning under it, and the menu lettered on the valance. */
 export function Storefront({ tall }: { tall: boolean }) {
   const { shown, now, trial } = useShop();
   const state = doors(now);
-  const status = STATUS[state];
+  const status = doorsNote(now);
   return (
     <header className="cb-front" data-tall={tall || undefined} data-stir={trial === null ? undefined : shown.phase === "after-cutoff" ? "late" : "early"}>
       <div className="cb-sign">
@@ -74,12 +73,14 @@ export function Storefront({ tall }: { tall: boolean }) {
 const CLOSING: Record<string, string> = { donuts: "Ask about a dozen.", cakes: "Ask about a cake." };
 
 export function SiteFooter({ page }: { page: string }) {
+  const { now } = useShop();
+  const bread = breadHoliday(now) === null ? "Order by 2 pm to be sure of bread." : "Call to check pickup days.";
   return (
     <footer className="cb-footer on-dark">
       <div className="cb-footer-stripe" aria-hidden="true" />
       <div className="cb-wrap cb-footer-grid">
         <p className="cb-footer-line">
-          {CLOSING[page] ?? "Order bread by 2 pm."}
+          {CLOSING[page] ?? bread}
           <a href={`tel:${CALL.tel}`}>{CALL.label}</a>
         </p>
         <nav aria-label="Pages, again">
