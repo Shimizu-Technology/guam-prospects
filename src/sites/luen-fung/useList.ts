@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { searchItems } from "../../kit/search";
-import { textOf, type Line } from "./find";
+import { readAhead, textOf, type Line } from "./find";
 import { wordsFor, type CatalogItem } from "./sort";
 
 let lines: Line[] | null = null;
@@ -10,8 +10,10 @@ let loading: Promise<Line[]> | null = null;
 function warm(all: Line[]) {
   let from = 0;
   const step = () => {
-    searchItems(all.slice(from, from + 120), "zq", textOf);
-    from += 120;
+    const some = all.slice(from, from + 80);
+    some.forEach(readAhead);
+    searchItems(some, "zq", textOf);
+    from += 80;
     if (from < all.length) window.setTimeout(step, 16);
   };
   window.setTimeout(step, 900);
@@ -31,7 +33,7 @@ export function loadList(): Promise<Line[]> {
     (error: unknown) => {
       loading = null;
       throw error;
-    },
+    }
   );
   return loading;
 }
@@ -45,7 +47,7 @@ export function useList(needed: boolean): { list: Line[] | null; failed: boolean
     let here = true;
     loadList().then(
       (all) => here && setList(all),
-      () => here && setFailed(true),
+      () => here && setFailed(true)
     );
     return () => {
       here = false;

@@ -1,10 +1,10 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ASK_PRODUCE, askAbout, askIfCarried, useAsk } from "./ask";
 import { BASE, TEL } from "./facts";
 import { Painted, type Lettering } from "./Painted";
 import { readPack, spellOut } from "./plain";
-import { PLACES, isKind, placeById, type Place, type PlaceId } from "./sort";
+import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import { findLines, type Found, type Line } from "./find";
 import { useList } from "./useList";
 import meta from "./catalog-meta.json";
@@ -64,7 +64,9 @@ function Rows({ lines, visit }: { lines: Line[]; visit: string }) {
             openedTo.set(visit, next);
             setShown(next);
             // Keyboard and screen reader users carry on from the first new line.
-            requestAnimationFrame(() => list.current?.children[shown]?.querySelector("button")?.focus({ preventScroll: true }));
+            requestAnimationFrame(() =>
+              list.current?.children[shown]?.querySelector("button")?.focus({ preventScroll: true })
+            );
           }}
         >
           Show {Math.min(MORE, rest)} more of {lines.length.toLocaleString("en-US")}
@@ -74,22 +76,92 @@ function Rows({ lines, visit }: { lines: Line[]; visit: string }) {
   );
 }
 
+/** Where a row of words runs past the edge, shows only the ones that fit whole, and which side has more. */
+function useWholeWords(row: RefObject<HTMLElement | null>, changes: unknown) {
+  useEffect(() => {
+    const el = row.current;
+    const strip = el?.parentElement;
+    if (!el || !strip) return;
+    const fit = () => {
+      const { scrollLeft, clientWidth, scrollWidth } = el;
+      const runsOn = scrollWidth > clientWidth + 2;
+      const before = runsOn && scrollLeft > 4;
+      const after = runsOn && scrollLeft + clientWidth < scrollWidth - 4;
+      // Leave room for the arrow on a side that has more.
+      const left = scrollLeft + (before ? 18 : 0);
+      const right = scrollLeft + clientWidth - (after ? 18 : 0);
+      const whole = (Array.from(el.children) as HTMLElement[]).filter(
+        (c) => c.offsetWidth > 0 && c.offsetLeft >= left - 4 && c.offsetLeft + c.offsetWidth <= right + 4
+      );
+      const first = whole[0];
+      const last = whole[whole.length - 1];
+      strip.toggleAttribute("data-before", before);
+      strip.toggleAttribute("data-after", after);
+      el.style.setProperty("--from", before && first ? `${first.offsetLeft - scrollLeft - 1}px` : "0px");
+      el.style.setProperty("--to", after && last ? `${last.offsetLeft + last.offsetWidth - scrollLeft + 1}px` : "100%");
+    };
+    fit();
+    const size = new ResizeObserver(fit);
+    size.observe(el);
+    void document.fonts.ready.then(fit);
+    el.addEventListener("scroll", fit, { passive: true });
+    return () => {
+      size.disconnect();
+      el.removeEventListener("scroll", fit);
+    };
+  }, [row, changes]);
+}
+
+function Kinds({ place, kind, pick }: { place: Place; kind: Kind | undefined; pick: (id: string | null) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [all, setAll] = useState(false);
+  useWholeWords(row, place.id);
+  return (
+    <div className="lf-strip">
+      <div
+        className="lf-kinds"
+        role="group"
+        aria-label={`Narrow ${place.name}`}
+        ref={row}
+        data-long={place.kinds.length > 10}
+        data-all={all}
+      >
+        <button type="button" aria-pressed={!kind} onClick={() => pick(null)}>
+          All
+        </button>
+        {place.kinds.map((k) => (
+          <button key={k.id} type="button" aria-pressed={k === kind} onClick={() => pick(k.id)}>
+            {k.label}
+          </button>
+        ))}
+        <button type="button" className="lf-kinds-more" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? "Fewer" : "More"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function WordRow({ current }: { current: PlaceId | "all" | "" }) {
-  const row = useRef<HTMLElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const here = row.current?.querySelector<HTMLElement>("[aria-current]");
-    if (row.current) row.current.scrollLeft = here ? here.offsetLeft - (row.current.clientWidth - here.offsetWidth) / 2 : 0;
+    if (row.current)
+      row.current.scrollLeft = here ? here.offsetLeft - (row.current.clientWidth - here.offsetWidth) / 2 : 0;
   }, [current]);
+  useWholeWords(row, current);
   return (
-    <nav className="lf-words" aria-label="Words on the truck" ref={row}>
-      <Link to={`${BASE}/list`} aria-current={current === "all" ? "true" : undefined}>
-        The whole list
-      </Link>
-      {PLACES.map((p) => (
-        <Link key={p.id} to={`${BASE}/list?under=${p.id}`} aria-current={p.id === current ? "true" : undefined}>
-          {p.name}
+    <nav className="lf-strip" aria-label="Words on the truck">
+      <div className="lf-words" ref={row}>
+        <Link to={`${BASE}/list`} aria-current={current === "all" ? "true" : undefined}>
+          The whole list
         </Link>
-      ))}
+        {PLACES.map((p) => (
+          <Link key={p.id} to={`${BASE}/list?under=${p.id}`} aria-current={p.id === current ? "true" : undefined}>
+            {p.name}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }
@@ -146,8 +218,17 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
   const kind = place?.kinds.find((k) => k.id === view.kind);
 
   const inPlace = useMemo(() => (list && place ? list.filter((l) => l.places.includes(place.id)) : []), [list, place]);
-  const { found, match, matched } = useMemo<Found>(() => (list && query ? findLines(list, query) : { found: [], match: "all", matched: "" }), [list, query]);
-  const lines = query ? found : kind ? inPlace.filter((l) => isKind(l.description, kind)) : place ? inPlace : (list ?? []);
+  const { found, match, as } = useMemo<Found>(
+    () => (list && query ? findLines(list, query) : { found: [], match: "all", as: "" }),
+    [list, query]
+  );
+  const lines = query
+    ? found
+    : kind
+      ? inPlace.filter((l) => isKind(l.description, kind))
+      : place
+        ? inPlace
+        : (list ?? []);
 
   function pick(id: string | null) {
     const next = new URLSearchParams(params);
@@ -161,7 +242,8 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
     if (!list) return "Bringing up the list…";
     if (query) {
       if (match === "all") return `${count(found.length)} for “${query}”`;
-      if (match === "spelling") return `Nothing spelled “${query}”. ${found.length === 1 ? "This is" : "These are"} the closest.`;
+      if (match === "spelling") return `Nothing spelled “${query}”. Showing “${as}”: ${count(found.length)}.`;
+      if (match === "part") return `No exact match for “${query}”.${found.length > 0 ? " Closest:" : ""}`;
       return `Nothing on the list for “${query}”.`;
     }
     if (kind) return `${lines.length.toLocaleString("en-US")} of ${count(inPlace.length)}.`;
@@ -173,23 +255,21 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
     <div className="lf-cargo" data-asked={query !== ""} inert={still}>
       <WordRow current={query ? "" : (place?.id ?? "all")} />
       <header className="lf-cargo-head">
-        {query ? <h1 className="lf-sr">Search the list</h1> : <Heading place={place}>{place ? place.name : "The whole list"}</Heading>}
+        {query ? (
+          <h1 className="lf-sr">Search the list</h1>
+        ) : (
+          <Heading place={place}>{place ? place.name : "The whole list"}</Heading>
+        )}
         <p className="lf-cargo-note" role="status">
           {says()}
         </p>
-      </header>
-      {place && place.kinds.length > 0 && (
-        <div className="lf-kinds" role="group" aria-label={`Narrow ${place.name}`}>
-          <button type="button" aria-pressed={!kind} onClick={() => pick(null)}>
-            All
+        {match !== "all" && found.length > 0 && (
+          <button type="button" className="lf-ask-too" onClick={() => ask(askIfCarried(query))}>
+            Ask if we carry “{query}”
           </button>
-          {place.kinds.map((k) => (
-            <button key={k.id} type="button" aria-pressed={k === kind} onClick={() => pick(k.id)}>
-              {k.label}
-            </button>
-          ))}
-        </div>
-      )}
+        )}
+      </header>
+      {place && place.kinds.length > 0 && <Kinds key={place.id} place={place} kind={kind} pick={pick} />}
       {place?.id === "produce" && (
         <p className="lf-aside">
           These are frozen. We carry chilled fruits and vegetables too, but the list doesn’t show them.{" "}
@@ -207,22 +287,18 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
         </div>
       )}
       {!list && !failed && <Coming />}
-      {list && query && match !== "all" && (
+      {list && query && found.length === 0 && (
         <div className="lf-none">
-          <p>{match === "spelling" ? "Not what you meant?" : "The list may not have everything. Ask us, or try the name on the box."}</p>
+          <p>The list may not have everything. Ask us, or try the name on the box.</p>
           <button type="button" className="lf-button" onClick={() => ask(askIfCarried(query))}>
             Ask if we carry it
           </button>
         </div>
       )}
-      {match === "part" && (
-        <h2 className="lf-closest">
-          {found.length === 1 ? "This one matches" : `These ${found.length.toLocaleString("en-US")} match`} “{matched}”
-        </h2>
-      )}
       {lines.length > 0 && <Rows key={`${view.visit}|${query}`} visit={`${view.visit}|${query}`} lines={lines} />}
       <p className="lf-cargo-foot">
-        {place && "The sorting under these words was done for this site. Our own list only says frozen, dry or non-food. "}
+        {place &&
+          "The sorting under these words was done for this site. Our own list only says frozen, dry or non-food. "}
         The list doesn’t show prices or what’s in stock. Ask about an item, or call <a href={TEL}>646-7072</a>.
       </p>
     </div>

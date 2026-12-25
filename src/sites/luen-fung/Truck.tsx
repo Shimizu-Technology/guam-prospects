@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { Cargo, type View } from "./Cargo";
-import { runDoor } from "./door";
+import { runDoor, runTime } from "./door";
 import { BASE, COMPANY, TEL } from "./facts";
 import { Painted, type Lettering } from "./Painted";
 import type { WordId } from "./sort";
@@ -79,10 +79,20 @@ function Sign() {
   );
 }
 
-const sameView = (a: View, b: View) => a.typed === b.typed && a.under === b.under && a.kind === b.kind && a.visit === b.visit;
+const sameView = (a: View, b: View) =>
+  a.typed === b.typed && a.under === b.under && a.kind === b.kind && a.visit === b.visit;
 
-/** Where the home page was scrolled to when the door last went up, which is where Back returns to. */
-let leftAt = 0;
+/** Where each visit was scrolled to when the door last moved, so Back and Forward return to the same place. */
+const leftAt = new Map<string, number>();
+
+/** A door on the move: where it's taking the page, and how to stop it. */
+interface Run {
+  to: number;
+  drop: number;
+  stop: () => number;
+}
+
+const place = (el: Element | null | undefined) => el?.getBoundingClientRect().top ?? 0;
 
 /**
  * The truck, shut on the home page and open on the list. It's one component on both, so the door
@@ -100,7 +110,6 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   // What's written on the rail changes once the door is moving, or once it has landed.
   const [saysOpen, setSaysOpen] = useState(open);
 
-  const yard = useRef<HTMLDivElement>(null);
   const bumper = useRef<HTMLDivElement>(null);
   const opening = useRef<HTMLDivElement>(null);
   const sign = useRef<HTMLDivElement>(null);
@@ -108,14 +117,27 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   const roll = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const was = useRef(open);
-  const finish = useRef<(() => void) | null>(null);
+  const run = useRef<Run | null>(null);
+  const visit = useRef(key);
+  // The last place the visitor scrolled to. By the time the door hears about a move, the page has already changed height.
+  const scrolled = useRef(0);
+  useEffect(() => {
+    const note = () => {
+      if (!run.current) scrolled.current = window.scrollY;
+    };
+    note();
+    window.addEventListener("scroll", note, { passive: true });
+    return () => window.removeEventListener("scroll", note);
+  }, []);
 
   // What's typed shows at once; the address follows it.
   const inAddress = params.get("q") ?? "";
   const [typed, setTyped] = useState(inAddress);
   const sent = useRef(inAddress);
   useEffect(() => {
-    if (inAddress === sent.current) return;
+    // Typing runs ahead of the page. Only the newest address counts.
+    if (inAddress === sent.current || inAddress !== (new URLSearchParams(window.location.search).get("q") ?? ""))
+      return;
     sent.current = inAddress;
     setTyped(inAddress);
   }, [inAddress]);
@@ -123,9 +145,12 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   function type(value: string) {
     setTyped(value);
     sent.current = value;
-    const typing = params.has("q");
-    // The first letter is a step Back can undo. The rest rewrite it.
-    void navigate(value || home ? `${pathname}?q=${encodeURIComponent(value)}` : pathname, { replace: typing, preventScrollReset: true });
+    // The first letter is a step Back can undo. The rest rewrite it, however fast they come.
+    const typing = new URLSearchParams(window.location.search).has("q");
+    void navigate(value || home ? `${pathname}?q=${encodeURIComponent(value)}` : pathname, {
+      replace: typing,
+      preventScrollReset: true,
+    });
   }
 
   const view: View = { typed, under: params.get("under"), kind: params.get("kind"), visit: key };
@@ -133,89 +158,120 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   if (open && !sameView(seen, view)) setSeen(view);
 
   useLayoutEffect(() => {
+    const last = visit.current;
+    visit.current = key;
     if (was.current === open) return;
     was.current = open;
-    finish.current?.();
-    finish.current = null;
-    const el = { sign: sign.current, bar: bar.current, roll: roll.current, box: opening.current, yard: yard.current, bumper: bumper.current };
-    if (!el.sign || !el.bar || !el.roll || !el.box || !el.yard || !el.bumper) return;
+    const el = {
+      sign: sign.current,
+      bar: bar.current,
+      roll: roll.current,
+      box: opening.current,
+      bumper: bumper.current,
+    };
+    const page = el.box?.closest<HTMLElement>(".kit-root");
+    const stage = page?.parentElement;
+    if (!el.sign || !el.bar || !el.roll || !el.box || !el.bumper || !page || !stage) return;
+    const { box } = el;
+    const cargo = box.querySelector<HTMLElement>(".lf-cargo");
 
-    const from = window.scrollY;
-    const top = el.box.getBoundingClientRect().top + from;
-    let to = 0;
-    if (open) {
-      if (home) {
-        // Typing with a phone keyboard up: bring the results to the top of what's left of the screen.
-        const small = matchMedia("(pointer: coarse)").matches || window.innerHeight < 620;
-        to = small ? top : Math.min(from, top);
-      }
-      leftAt = from;
-    } else if (cameBack) to = leftAt;
-    if (to !== from) window.scrollTo({ top: to, behavior: "instant" });
+    // Where everything is on the screen this instant, mid-run or not.
+    const turned = run.current;
+    const from = turned ? turned.to : scrolled.current;
+    const seenAt = { box: place(box), cargo: place(cargo) };
+    const start = turned ? turned.stop() : open ? 0 : 1;
+    run.current = null;
+    leftAt.set(last, from);
 
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // Going back to somewhere further down the home page: there's no door on the screen to watch.
-    if (still || to > top) {
-      setSaysOpen(open);
-      if (!open) setShut(true);
-      return;
-    }
+    const top = place(box) + window.scrollY;
+    // Typing with a phone keyboard up: bring the results just past the name, to the top of what's left of the screen.
+    const small = matchMedia("(pointer: coarse)").matches || window.innerHeight < 620;
+    const to = cameBack ? (leftAt.get(key) ?? 0) : open && home ? (small ? top + 6 : Math.min(from, top)) : 0;
 
     el.sign.hidden = false;
     const height = el.sign.offsetHeight;
     el.sign.hidden = true;
-    // Where the opening was on the screen, and where it is now. The truck rolls the difference.
-    const before = open ? top - from : Math.max(0, top - from);
-    // Followed from further down the page: the door had already gone by.
-    if (before < height * -0.5) {
+    const rail = el.bar.offsetHeight;
+
+    // How far the page is scrolled with the door in it, now and at the end. Past the rail, only the list is scrolled.
+    const now = turned ? top - seenAt.box : open ? from : Math.min(from, top);
+    const then = open ? Math.min(to, top) : to;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || now > top + height * 0.5 || then > top + height * 0.5) {
+      // Nobody is looking at the door.
       setSaysOpen(open);
+      if (!open) setShut(true);
+      const go = () => window.scrollTo({ top: to, behavior: "instant" });
+      go();
+      requestAnimationFrame(() => requestAnimationFrame(go));
       return;
     }
-    const after = top - to;
-    const rolled = after - before;
-    const moves: Animation[] = [];
-    const rolling: KeyframeAnimationOptions = { duration: 300, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" };
-    if (rolled > 0) moves.push(el.yard.animate([{ transform: `translateY(${-rolled}px)` }, { transform: "none" }], rolling));
-    const cargo = el.box.querySelector<HTMLElement>(".lf-cargo");
-    el.box.style.overflow = "clip";
-    // The list keeps its place on the screen while the door comes down over it.
-    if (!open && cargo && from > to) {
-      cargo.style.marginTop = `${to - from}px`;
-      if (rolled > 0) moves.push(cargo.animate([{ transform: `translateY(${rolled}px)` }, { transform: "none" }], rolling));
+
+    // While the door moves, the page is held at the top behind a frame the size of the screen, and slid by hand.
+    stage.style.cssText = `height:${window.innerHeight}px;overflow:clip`;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    const time = runTime(open, start);
+    const slide: KeyframeAnimationOptions = {
+      duration: Math.min(300, time),
+      easing: "cubic-bezier(0.3, 0.7, 0.3, 1)",
+      fill: "both",
+    };
+    const moves = [
+      page.animate([{ transform: `translateY(${-now}px)` }, { transform: `translateY(${-then}px)` }], slide),
+    ];
+    box.style.overflow = "clip";
+    if (cargo) {
+      // The list keeps its place on the screen. The door goes by over it.
+      const home = top + rail;
+      const ends = open ? home - to : seenAt.cargo;
+      const starts = turned && Math.abs(seenAt.cargo - ends) < window.innerHeight ? seenAt.cargo : ends;
+      moves.push(
+        cargo.animate(
+          [{ transform: `translateY(${starts - home + now}px)` }, { transform: `translateY(${ends - home + then}px)` }],
+          slide
+        )
+      );
     }
-    if (open) {
-      el.bumper.hidden = false;
-      el.bumper.style.cssText = `position:absolute;inset:${el.box.offsetTop + height + el.bar.offsetHeight}px 0 auto;margin:0`;
-      moves.push(el.bumper.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(14px)" }], { duration: 150, easing: "ease-in", fill: "forwards" }));
-    }
+    const drop = turned?.drop ?? Math.max(80, window.innerHeight - (top - Math.max(now, then)) - height - rail);
+    el.bumper.hidden = false;
+    el.bumper.style.cssText = `position:absolute;inset:${box.offsetTop + height + rail}px 0 auto`;
     const turn = open ? window.setTimeout(() => setSaysOpen(true), 110) : 0;
-    const floor = Math.max(0, window.innerHeight - el.bar.offsetHeight - (open ? before : after));
     const tidy = () => {
       window.clearTimeout(turn);
       for (const m of moves) m.cancel();
-      if (cargo) cargo.style.marginTop = "";
-      if (el.box) el.box.style.overflow = "";
-      if (open && el.bumper) {
-        el.bumper.hidden = true;
-        el.bumper.style.cssText = "";
+      stage.style.cssText = "";
+      box.style.overflow = "";
+      if (el.bumper) el.bumper.style.cssText = "";
+    };
+    const stop = runDoor(
+      { sign: el.sign, bar: el.bar, roll: el.roll, bumper: el.bumper, height, drop },
+      open,
+      start,
+      () => {
+        run.current = null;
+        tidy();
+        if (el.bumper) el.bumper.hidden = open;
+        // The door has landed: in one step, the page becomes the shut truck underneath it.
+        if (!open)
+          flushSync(() => {
+            setShut(true);
+            setSaysOpen(false);
+          });
+        scrolled.current = to;
+        window.scrollTo({ top: to, behavior: "instant" });
       }
+    );
+    run.current = {
+      to,
+      drop,
+      stop: () => {
+        tidy();
+        if (el.bumper) el.bumper.hidden = true;
+        return stop();
+      },
     };
-    const stop = runDoor({ sign: el.sign, bar: el.bar, roll: el.roll, height, floor }, open, () => {
-      finish.current = null;
-      tidy();
-      // The door has landed: in one step, the page becomes the shut truck underneath it.
-      if (!open)
-        flushSync(() => {
-          setShut(true);
-          setSaysOpen(false);
-        });
-    });
-    finish.current = () => {
-      tidy();
-      stop();
-    };
-  }, [open, home, cameBack]);
-  useEffect(() => () => finish.current?.(), []);
+  }, [open, home, cameBack, key]);
+  useEffect(() => () => void run.current?.stop(), []);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -225,7 +281,7 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
 
   return (
     <>
-      <div className="lf-yard" data-shut={shut} ref={yard}>
+      <div className="lf-yard" data-shut={shut}>
         <div className="lf-truck">
           <div className="lf-lintel">
             <i className="lf-lamp" />
@@ -262,7 +318,13 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
                     Close
                   </Link>
                 ) : (
-                  <Link to={`${BASE}/list`} className="lf-handle" onPointerEnter={get} onPointerDown={get} onFocus={get}>
+                  <Link
+                    to={`${BASE}/list`}
+                    className="lf-handle"
+                    onPointerEnter={get}
+                    onPointerDown={get}
+                    onFocus={get}
+                  >
                     <span className="lf-wide-only">See all {meta.total.toLocaleString("en-US")} items</span>
                     <span className="lf-phone-only">See all</span>
                   </Link>

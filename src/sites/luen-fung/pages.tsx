@@ -63,7 +63,12 @@ export function HomeBelow() {
       <section className="lf-home-place" aria-labelledby="lf-place-title">
         <div className="lf-wrap lf-home-place-grid">
           <div className="lf-photo">
-            <SitePhoto slug="luen-fung" name="building" alt="The cab of a Luen Fung truck beside the company’s pink building, with its yellow stairway and blue metal upper floor." sizes="(min-width: 1000px) 50vw, 100vw" />
+            <SitePhoto
+              slug="luen-fung"
+              name="building"
+              alt="The cab of a Luen Fung truck beside the company’s pink building, with its yellow stairway and blue metal upper floor."
+              sizes="(min-width: 1000px) 50vw, 100vw"
+            />
           </div>
           <div className="lf-home-place-say">
             <h2 id="lf-place-title">Look for the pink building with the blue top</h2>
@@ -88,40 +93,46 @@ export function AboutPage() {
             <span className="lf-sr">Since 1972</span>
           </h1>
           <p className="lf-lead">
-            We started in Tamuning in 1972 as a wholesaler and distributor of general merchandise. We serve hotels, restaurants, supermarkets and other stores
-            throughout Guam and the Micronesian Islands.
+            We started in Tamuning in 1972 as a wholesaler and distributor of general merchandise. We serve hotels,
+            restaurants, supermarkets and other stores throughout Guam and the Micronesian Islands.
           </p>
         </div>
         <div className="lf-photo lf-since-photo">
-          <SitePhoto slug="luen-fung" name="forklift" alt="A worker drives a red forklift beside a blue pallet of boxes, under the blue beams of the warehouse." sizes="(min-width: 1000px) 53vw, 100vw" />
+          <SitePhoto
+            slug="luen-fung"
+            name="forklift"
+            alt="A worker drives a red forklift beside a blue pallet of boxes, under the blue beams of the warehouse."
+            sizes="(min-width: 1000px) 53vw, 100vw"
+          />
         </div>
       </section>
-      <section className="lf-load" aria-label="About us">
-        <div className="lf-wrap">
-          <div className="lf-stack">
-            <div className="lf-carton lf-carton-top">
-              <div className="lf-label">
-                <h2>USDA approved</h2>
-                <p>Our Guam locations include a USDA-approved facility.</p>
-              </div>
-            </div>
-            <div className="lf-carton lf-carton-low">
-              <div className="lf-label">
-                <h2>Over 140 people</h2>
-                <p>That’s all of us on Guam and Saipan: drivers, dispatchers, pullers, mechanics, purchasing, sales and the office.</p>
-              </div>
-            </div>
-            <div className="lf-carton lf-carton-big">
-              <div className="lf-label">
-                <h2>What we bring in</h2>
-                <p>Dry canned goods, frozen meat and seafood, chilled fruits and vegetables. They come from the mainland U.S., Australia and Southeast Asia.</p>
-              </div>
-            </div>
-            <div className="lf-pallet" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </div>
+      <section className="lf-racks" aria-label="Our warehouse">
+        <div className="lf-photo lf-racks-photo">
+          <SitePhoto
+            slug="luen-fung"
+            name="warehouse"
+            alt="An aisle in the warehouse. Cartons are stacked on orange racks several levels high, and a loaded blue pallet waits on the floor."
+            sizes="(min-width: 1000px) 50vw, 100vw"
+          />
+        </div>
+        <div className="lf-shelves">
+          <div>
+            <h2>What we bring in</h2>
+            <p>
+              Dry canned goods, frozen meat and seafood, chilled fruits and vegetables. They come from the mainland
+              U.S., Australia and Southeast Asia.
+            </p>
+          </div>
+          <div>
+            <h2>Over 140 people</h2>
+            <p>
+              That’s all of us on Guam and Saipan: drivers, dispatchers, pullers, mechanics, purchasing, sales and the
+              office.
+            </p>
+          </div>
+          <div>
+            <h2>USDA approved</h2>
+            <p>Our Guam locations include a USDA-approved facility.</p>
           </div>
         </div>
       </section>
@@ -164,7 +175,11 @@ export function ContactPage() {
           <div className="lf-today">
             <h2>{now.day}</h2>
             <p className="lf-today-time">{now.hours}</p>
-            <p>{now.says}</p>
+            <p>
+              {now.says.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </p>
             <address>
               {ADDRESS[0]}
               <br />
@@ -203,7 +218,12 @@ export function ContactPage() {
       </section>
       <section className="lf-find-us" aria-labelledby="lf-find-us-title">
         <div className="lf-photo">
-          <SitePhoto slug="luen-fung" name="sign" alt="The Luen Fung Enterprises corporate office sign on a blue metal wall, above white windows." sizes="(min-width: 1000px) 62vw, 100vw" />
+          <SitePhoto
+            slug="luen-fung"
+            name="sign"
+            alt="The Luen Fung Enterprises corporate office sign on a blue metal wall, above white windows."
+            sizes="(min-width: 1000px) 62vw, 100vw"
+          />
         </div>
         <div className="lf-find-us-say">
           <h2 id="lf-find-us-title">Come to the main office</h2>

@@ -18,6 +18,7 @@ const PHRASES: [typed: RegExp, word: string][] = [
   [/\bpeeled (?:and|&|n) deveined\b|\bp ?[&/] ?d\b|\bpnd\b/g, "1peeled"],
   [/\bskin[- ]?on\b|\bskn?[-/]on\b/g, "1skinon"],
   [/\bskin[- ]?(?:off|less)\b|\bskls\b/g, "1skinoff"],
+  [/\bhalf (?:and|&|n) half\b/g, "1halfhalf"],
   [/\bbone[- ]?in\b|\bb\/in?\b/g, "1bonein"],
   [/\bbone[- ]?(?:less|out)\b|\bbnls\b/g, "1boneless"],
 ];
@@ -42,6 +43,7 @@ export function tradeMarks(d: string): string {
     [shrimp && /[-/ ]S[-/]ON\b/.test(d), "1shellon"],
     // Peeled shrimp has its shell off.
     [shrimp && /\bP[&/]D\b/.test(d), "1peeled 1shelloff"],
+    [/HALF & HALF/.test(d), "1halfhalf"],
     [/\bT-ON\b/.test(d), "1tailon"],
     [/\bT-OFF\b/.test(d), "1tailoff"],
     [/\bSKI?N?-ON\b|\bSKIN ON\b/.test(d) || /^FISH.* S-ON\b/.test(d), "1skinon"],
