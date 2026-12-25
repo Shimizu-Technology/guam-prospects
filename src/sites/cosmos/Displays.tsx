@@ -9,6 +9,7 @@ function Hibiscus({ x, y, s = 1, c = "#e2344a", dark = "#a81a33", a = 0 }: { x: 
         <g key={turn} transform={`rotate(${turn})`}>
           <path d="M0 2C-16-8-25-26-16-38-9-45-3-39 0-42 4-39 10-45 17-37 25-25 15-8 0 2Z" fill={c} />
           <path d="M0 2C15-8 25-25 17-37 14-41 11-42 8-42 12-28 8-12 0 2Z" fill={dark} fillOpacity=".38" />
+          <path d="M-14-13C-20-25-18-34-10-38" stroke="#fff" strokeOpacity=".7" strokeWidth="2.600" strokeLinecap="round" fill="none" />
           <path d="M0 0L-7-19 0-15 7-19Z" fill={dark} />
         </g>
       ))}
@@ -92,9 +93,41 @@ function Trays({ x, count }: { x: number; count: number }) {
   });
 }
 
+/** The flared shape on the front of the base: sky, sea, a palm and a proa. */
+const FLARE = "M250 638Q242 634 244 646C248 676 280 690 280 722C280 758 262 790 256 822H444C438 790 420 758 420 722C420 690 452 676 456 646Q458 634 450 638Z";
+function PalmSeal() {
+  return (
+    <>
+      <path d={FLARE} fill="#1b2766" stroke="#1b2766" strokeWidth="22" strokeLinejoin="round" />
+      <path d={FLARE} fill="#d8203a" stroke="#d8203a" strokeWidth="9" strokeLinejoin="round" />
+      <clipPath id="cz-flare">
+        <path d={FLARE} />
+      </clipPath>
+      <g clipPath="url(#cz-flare)">
+        <path d="M240 630H460V784H240Z" fill="#9fdcf5" />
+        <path d="M240 630H330C318 690 330 740 300 784H240Z" fill="#fff" fillOpacity=".3" />
+        <path d="M240 768H460V830H240Z" fill="#1c6fb5" />
+        <path d="M240 768H460V773H240Z" fill="#fff" fillOpacity=".55" />
+        <path d="M300 764V716C318 730 326 748 328 764Z" fill="#fff" />
+        <path d="M286 768H334Q326 780 310 780T286 768Z" fill="#7a3a1a" />
+        <path d="M344 690C354 724 356 770 388 830H404C368 772 362 726 354 688Z" fill="#8a4a22" />
+        <path d="M349 688C359 724 362 770 396 830H404C368 772 362 726 354 688Z" fill="#5c2c12" />
+        {[-104, -62, -24, 22, 60, 100].map((a, i) => (
+          <g key={a} transform={`translate(349 690) rotate(${a})`}>
+            <path d="M0 0C-13-14-14-34 0-54C14-34 13-14 0 0Z" fill={i % 2 ? "#2aa35c" : "#1f8a4c"} />
+            <path d="M0 0C-13-14-14-34 0-54Z" fill="#fff" fillOpacity=".22" />
+          </g>
+        ))}
+        <circle cx="345" cy="693" r="5" fill="#5c2c12" />
+        <circle cx="355" cy="694" r="5" fill="#5c2c12" />
+      </g>
+    </>
+  );
+}
+
 export function Endcap({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 700 796" role="img" aria-label="Drawing of a store display under a sign reading Biba Mes CHamoru: stacked SkyFlakes tubs between trays of Best Foods jars, on a bamboo base with hibiscus and leaves">
+    <svg className={className} viewBox="0 0 700 900" role="img" aria-label="Drawing of a store display under a sign reading Biba Mes CHamoru: stacked SkyFlakes tubs between trays of Best Foods jars, on a bamboo base with a palm and a proa in the shape of a Guam seal, ringed with hibiscus">
       <Leaf x={250} y={150} a={-58} s={1.05} />
       <Leaf x={450} y={150} a={58} s={1.05} />
       <Leaf x={290} y={122} a={-26} s={0.82} c="#2aa35c" />
@@ -113,23 +146,28 @@ export function Endcap({ className }: { className?: string }) {
       ))}
       <Trays x={32} count={3} />
       <Trays x={488} count={4} />
-      <Bamboo x={20} y={628} w={660} h={168} n={20} />
+      <Bamboo x={20} y={628} w={660} h={272} n={20} />
       <path d="M20 628H680V638H20Z" fill="#000" fillOpacity=".3" />
-      <Leaf x={232} y={738} a={-78} s={0.66} />
-      <Leaf x={468} y={738} a={78} s={0.66} />
-      <Leaf x={270} y={712} a={-44} s={0.52} c="#2aa35c" />
-      <Leaf x={430} y={712} a={44} s={0.52} c="#2aa35c" />
-      <Hibiscus x={242} y={722} s={0.98} a={-30} />
-      <Hibiscus x={458} y={722} s={0.98} a={40} />
-      <Hibiscus x={312} y={740} s={1.02} c="#f7629b" dark="#c02c69" a={12} />
-      <Hibiscus x={390} y={740} s={1.04} c="#ffb01f" dark="#d9720f" a={-14} />
-      <Hibiscus x={350} y={692} s={0.92} a={5} />
+      <PalmSeal />
+      <Leaf x={226} y={826} a={-96} s={0.5} />
+      <Leaf x={474} y={826} a={96} s={0.5} />
+      <Leaf x={262} y={850} a={-140} s={0.44} c="#2aa35c" />
+      <Leaf x={438} y={850} a={140} s={0.44} c="#2aa35c" />
+      <Leaf x={350} y={852} a={180} s={0.36} />
+      <Hibiscus x={242} y={758} s={0.92} a={-30} />
+      <Hibiscus x={458} y={758} s={0.92} a={24} />
+      <Hibiscus x={214} y={802} s={0.84} c="#f7629b" dark="#c02c69" a={-12} />
+      <Hibiscus x={486} y={802} s={0.84} c="#f7629b" dark="#c02c69" a={30} />
+      <Hibiscus x={258} y={830} s={0.94} a={10} />
+      <Hibiscus x={442} y={830} s={0.94} a={-20} />
+      <Hibiscus x={316} y={846} s={0.9} c="#f7629b" dark="#c02c69" a={-6} />
+      <Hibiscus x={382} y={846} s={0.92} c="#ffc21f" dark="#e0800f" a={18} />
     </svg>
   );
 }
 
 const RED = "#df2b33";
-const BLUE = "#9cbccb";
+const BLUE = "#a9cfe2";
 const WHITE = "#ffffff";
 /** Bunches along the top of the board, big balloons first so the small ones sit in front. */
 const BALLOONS: [x: number, y: number, r: number, c: string][] = [
@@ -173,7 +211,7 @@ const BALLOONS: [x: number, y: number, r: number, c: string][] = [
 ];
 
 /** Three steps of cartons, three jugs on each, and the sign that said which one it was. */
-function Bank({ x, sign, card }: { x: number; sign: string; card: string }) {
+function Bank({ x, sign, card, jug }: { x: number; sign: string; card: string; jug: string }) {
   return (
     <>
       {[392, 524, 656].map((floor) => (
@@ -182,7 +220,7 @@ function Bank({ x, sign, card }: { x: number; sign: string; card: string }) {
             <Case key={k} x={x + k * 112} y={floor} w={112} h={floor === 656 ? 68 : 132} />
           ))}
           {[0, 1, 2].map((k) => (
-            <use key={k} href="#cz-p-omo" x={x + k * 112 + 10} y={floor - 125} width="92" height="126" />
+            <use key={k} href={jug} x={x + k * 112 + 10} y={floor - 125} width="92" height="126" />
           ))}
         </g>
       ))}
@@ -195,28 +233,51 @@ function Bank({ x, sign, card }: { x: number; sign: string; card: string }) {
   );
 }
 
+/** A front loader, with the sign that said what it was there for. */
+function Washer() {
+  return (
+    <>
+      <rect x="396" y="226" width="208" height="200" fill="#000" fillOpacity=".3" />
+      <rect x="392" y="220" width="208" height="200" fill="#d8203a" />
+      <path d="M392 220H600V226H392Z" fill="#fff" fillOpacity=".35" />
+      <SignText t="Win a" x={496} y={256} w={150} cap={34} fill="#ffffff" edge="#d8203a" />
+      <SignText t="washing" x={496} y={317} w={176} cap={38} fill="#fadb05" edge="#d8203a" />
+      <SignText t="machine" x={496} y={378} w={176} cap={38} fill="#fadb05" edge="#d8203a" />
+      <path d="M402 440L414 426H586L598 440Z" fill="#fff" />
+      <path d="M402 440H598V724H402Z" fill="#f3f6fb" />
+      <path d="M580 440H598V724H580Z" fill="#c3ccdb" />
+      <path d="M402 440H598V488H402Z" fill="#dde4ee" />
+      <path d="M402 487H598V491H402Z" fill="#9aa6bc" />
+      <rect x="416" y="451" width="58" height="26" rx="3" fill="#fff" />
+      <path d="M424 465H466" stroke="#9aa6bc" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="500" cy="464" r="17" fill="#8d99b0" />
+      <circle cx="498" cy="462" r="14" fill="#fff" />
+      <path d="M498 462L507 453" stroke="#24337a" strokeWidth="4" strokeLinecap="round" />
+      <path d="M534 464h.01M552 464h.01M570 464h.01" stroke="#24337a" strokeWidth="9" strokeLinecap="round" />
+      <circle cx="500" cy="602" r="84" fill="#8d99b0" />
+      <circle cx="497" cy="599" r="82" fill="#fff" />
+      <circle cx="497" cy="599" r="66" fill="#9aa6bc" />
+      <circle cx="497" cy="599" r="60" fill="#1b2766" />
+      <path d="M438 612C460 598 476 622 497 612S538 600 556 612A60 60 0 0 1 438 612Z" fill="#7fc4ec" />
+      <path d="M438 612C460 598 476 622 497 612S538 600 556 612" stroke="#fff" strokeOpacity=".8" strokeWidth="4" fill="none" />
+      <path d="M452 588Q460 558 490 551" stroke="#fff" strokeOpacity=".8" strokeWidth="8" strokeLinecap="round" fill="none" />
+      <rect x="564" y="584" width="17" height="34" rx="5" fill="#6f7c96" />
+      <path d="M402 700H598V703H402Z" fill="#c3ccdb" />
+    </>
+  );
+}
+
 export function DetergentDisplay({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 1000 760" role="img" aria-label="Drawing of a store display: OMO detergent stacked on cartons either side of a washing machine, with red, white and blue balloons along the board behind">
-      <path d="M44 140H956V724H44Z" fill="#5d6d55" />
-      <path d="M44 140H956V152H44Z" fill="#fff" fillOpacity=".16" />
+    <svg className={className} viewBox="0 0 1000 760" role="img" aria-label="Drawing of a store display: OMO detergent stacked on cartons, Ultrafast on the left and Lavender on the right, either side of a washing machine under a sign reading Win a washing machine, with red, white and blue balloons along the board behind">
+      <path d="M44 140H956V724H44Z" fill="#24337a" />
+      <path d="M44 140H956V150H44Z" fill="#6d7cc4" />
       {BALLOONS.map(([x, y, r, c]) => (
         <Ball key={`${x}-${y}`} x={x} y={y} r={r} c={c} />
       ))}
-      <Bank x={56} sign="Ultrafast" card="#bfe0f5" />
-      <Bank x={608} sign="Lavender" card="#ffc9dc" />
-      {/* the washing machine in the middle */}
-      <path d="M412 452Q412 436 428 434L572 434Q588 436 588 452V482H412Z" fill="#dfe4ec" />
-      <path d="M404 480H596V724H404Z" fill="#f6f8fb" />
-      <path d="M560 480H596V724H560Z" fill="#c6cedb" />
-      <path d="M404 480H596V490H404Z" fill="#c6cedb" />
-      <path d="M418 504H548V506H418Z" fill="#aab4c5" />
-      {[446, 474].map((cx) => (
-        <circle key={cx} cx={cx} cy="458" r="8" fill="#aab4c5" />
-      ))}
-      <circle cx="548" cy="458" r="13" fill="#8e9ab0" />
-      <circle cx="546" cy="456" r="9" fill="#f6f8fb" />
-      <use href="#cz-p-omo" x="426" y="236" width="148" height="203" />
+      <Bank x={48} sign="Ultrafast" card="#bfe0f5" jug="#cz-p-omo" />
+      <Bank x={616} sign="Lavender" card="#dcc8fb" jug="#cz-jug-lavender" />
+      <Washer />
       <path d="M30 722H970V750H30Z" fill="#1b1c22" />
       <path d="M90 734H210V750H90ZM440 734H560V750H440ZM790 734H910V750H790Z" fill="#000" />
     </svg>

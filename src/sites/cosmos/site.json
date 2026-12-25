@@ -32,7 +32,7 @@
   },
   "system": {
     "name": "The plain pack",
-    "description": "A plain drawn pack for every brand, in one stretching typeface. Packs are the navigation, the list, the phone numbers and the empty state.",
+    "description": "A plain drawn pack for every brand, in one stretching typeface. Packs are the navigation, the list and the empty state, and the phone numbers stand on the same shelves.",
     "aisles": [
       "Candy and gum",
       "Breakfast and pantry",
@@ -40,5 +40,6 @@
       "Cleaning and laundry"
     ]
   },
-  "structure": "name-wall"
+  "structure": "name-wall",
+  "preloadFonts": ["anybody-latin-standard-normal", "hanken-grotesk-latin-wght-normal"]
 }

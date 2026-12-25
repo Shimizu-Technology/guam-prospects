@@ -1,25 +1,21 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { ChevronRight, Search, X } from "lucide-react";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { AskContext, askBrand, askItem, askMissing, askOlder, askWanted, useAsk, type Question } from "./ask";
+import { answerLine, AskContext, askItem, askOlder, askThing, mainAsk, useAsk, type Question } from "./ask";
 import { DetergentDisplay, Endcap } from "./Displays";
 import { find } from "./find";
 import { AISLES, CONTACT, type AisleId, type Brand, type Posted } from "./names";
-import { NameBar, Pack, PackDefs } from "./Packs";
+import { NumberShelf, Pack, PackDefs } from "./Packs";
 import { sizeOf } from "./sizes";
 import { Stage } from "./Stage";
 import site from "./site.json";
 import "./theme.css";
 
 const HOME = "/cosmos";
-const PHONES = [
-  { phone: "(671) 477-5973", c: "#e0332e", ink: "#ffffff" },
-  { phone: "(671) 477-5974", c: "#ffffff", ink: "#24337a" },
-  { phone: "(671) 477-5975", c: "#fadb05", ink: "#24337a" },
-];
+const PHONES = ["(671) 477-5973", "(671) 477-5974", "(671) 477-5975"];
 const tel = (phone: string) => `tel:+1${phone.replace(/\D/g, "")}`;
 
 function Mark() {
@@ -106,15 +102,6 @@ function PackRow({ ids }: { ids: string[] }) {
   );
 }
 
-function Award() {
-  return (
-    <section className="cz-award">
-      <h2>Best in Market Execution</h2>
-      <p>An award Cosmos won in September 2023 at the Unilever Singapore Conference, for its Best Foods “Make Taste Not Waste” campaign.</p>
-    </section>
-  );
-}
-
 function Home() {
   return (
     <>
@@ -135,17 +122,16 @@ function Home() {
         </figure>
         <div>
           <h2>Seen at Pay-Less</h2>
-          <p>You’ll find Cosmos products at stores including <span className="cz-keep">Pay-Less</span> and <span className="cz-keep">Don Don Donki</span>.</p>
+          <p>You’ll find Cosmos products at stores including <span className="cz-keep">Pay-Less</span> and <span className="cz-keep">Don Don Donki</span>. Its Best Foods campaign won a Unilever award in 2023.</p>
           <Link className="cz-button" to={`${HOME}/displays`}>
-            See the displays
+            See the displays and the award
           </Link>
         </div>
       </section>
-      <Award />
       <section className="cz-call">
         <h2>Rather talk to someone?</h2>
-        <a href={tel(CONTACT.phone)} aria-label={`Call ${CONTACT.phone}`} className="cz-bar">
-          <NameBar text={CONTACT.phone} c="#e0332e" ink="#ffffff" stretch={1.5} />
+        <a href={tel(CONTACT.phone)} aria-label={`Call ${CONTACT.phone}`} className="cz-number">
+          <NumberShelf text={CONTACT.phone} />
         </a>
         <p>
           Cosmos takes orders and delivery questions by phone and at <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
@@ -157,7 +143,33 @@ function Home() {
 
 /* ---------- every name, as a list ---------- */
 
-function BrandEntry({ brand, items }: { brand: Brand; items: Posted[] }) {
+const MIDDLE = "(min-width: 760px)";
+const WIDE = "(min-width: 1140px)";
+function onResize(change: () => void) {
+  const queries = [MIDDLE, WIDE].map((query) => window.matchMedia(query));
+  for (const query of queries) query.addEventListener("change", change);
+  return () => queries.forEach((query) => query.removeEventListener("change", change));
+}
+const columnsNow = () => (window.matchMedia(WIDE).matches ? 3 : window.matchMedia(MIDDLE).matches ? 2 : 1);
+
+interface Group {
+  brand: Brand;
+  items: Posted[];
+}
+/** Roughly how tall an entry comes out, in rows. */
+const tall = ({ items }: Group) => 1.7 + items.reduce((sum, item) => sum + (item.size ? 1.55 : 1), 0);
+
+/** Columns read top to bottom, broken where they come out most even. */
+function inColumns(groups: Group[], count: number): Group[][] {
+  if (count < 2 || groups.length <= count) return groups.length > 1 && count > 1 ? groups.map((group) => [group]) : [groups];
+  const [first] = [...Array(groups.length - count + 1).keys()]
+    .map((n) => [groups.slice(0, n + 1), ...inColumns(groups.slice(n + 1), count - 1)])
+    .map((columns) => ({ columns, most: Math.max(...columns.map((column) => column.reduce((sum, group) => sum + tall(group), 0))) }))
+    .sort((a, b) => a.most - b.most);
+  return first?.columns ?? [groups];
+}
+
+function BrandEntry({ brand, items }: Group) {
   const ask = useAsk();
   return (
     <li className="cz-entry">
@@ -175,13 +187,6 @@ function BrandEntry({ brand, items }: { brand: Brand; items: Posted[] }) {
               </button>
             </li>
           ))}
-          {items.length === 0 && (
-            <li>
-              <button type="button" onClick={() => ask(askBrand(brand.name))}>
-                <span>Ask which products are in</span>
-              </button>
-            </li>
-          )}
         </ul>
       </div>
     </li>
@@ -247,11 +252,13 @@ function Brands() {
   const query = text.trim();
   const found = useMemo(() => find(query), [query]);
   const { kind, older } = found;
-  const only = kind === "item" ? found.brands[0] : undefined;
+  const said = answerLine(found);
+  const main = mainAsk(found, query);
+  const columns = useSyncExternalStore(onResize, columnsNow);
   const shownAisle = query ? undefined : aisle;
   const sections = AISLES.filter((a) => !shownAisle || a.id === shownAisle)
     .map((a) => {
-      const brands = found.brands.filter((brand) => brand.aisle === a.id);
+      const brands = [...found.brands, ...found.family].filter((brand) => brand.aisle === a.id);
       // The brands in the picture come first, so the list starts with what you just saw.
       const place = (brand: Brand) => (a.packs.includes(brand.id) ? a.packs.indexOf(brand.id) : a.packs.length);
       if (!query) brands.sort((x, y) => place(x) - place(y) || x.name.localeCompare(y.name));
@@ -285,9 +292,10 @@ function Brands() {
 
   return (
     <>
+      <div className="cz-top">
       <section className="cz-title">
         <h1>Every name</h1>
-        <p>Products Cosmos has posted on Facebook, by brand. Pick one to ask if it’s in.</p>
+        <p>From Cosmos’s own pictures, 2023 to 2026. Stock changes, so pick a product and ask if it’s in.</p>
       </section>
       <div className="cz-find">
         <form
@@ -320,17 +328,22 @@ function Brands() {
           )}
         </div>
       </div>
+      </div>
       <div id="cz-list" className="cz-list">
-        <p role="status" className={query ? "cz-found" : "cz-sr"}>
-          {kind !== "all" && found.brands.length > 0 && (found.near ? `Closest to “${query}”:` : only ? "" : `${count} for “${query}”`)}
-        </p>
-        {only && (
+        <div className={query && (found.read || (kind === "wall" && count > 0)) ? "cz-found" : "cz-sr"}>
+          <p role="status">{found.read ? `Showing ${found.read} for “${query}”.` : kind === "wall" ? `${count} for “${query}”` : ""}</p>
+          {found.read && (
+            <button type="button" className="cz-aside" onClick={() => ask(askThing(`“${query}”`))}>
+              Not it? Ask about “{query}”
+            </button>
+          )}
+        </div>
+        {kind === "item" && (
           <div className="cz-wanted">
-            <h2>
-              {only.name} is here. Ask about {found.wanted}.
-            </h2>
-            <button type="button" className="cz-button" onClick={() => ask(askWanted(only.name, found.wanted))}>
-              Ask about {found.wanted.length < 20 ? found.wanted : "it"}
+            <h2>{said.title}</h2>
+            <p>{said.line}</p>
+            <button type="button" className="cz-button" onClick={() => ask(main.question)}>
+              Ask about {main.label}
             </button>
           </div>
         )}
@@ -340,11 +353,15 @@ function Brands() {
               <h2 id={`cz-${a.id}`}>{a.title}</h2>
               {!query && <PackRow ids={a.packs} />}
             </div>
-            <ul className="cz-entries" data-few={!query && !shownAisle ? "" : undefined}>
-              {a.groups.map((group) => (
-                <BrandEntry key={group.brand.id} {...group} />
+            <div className="cz-entries" data-few={!query && !shownAisle ? "" : undefined}>
+              {inColumns(a.groups, columns === 3 && a.groups.length === 4 ? 4 : columns).map((column, i) => (
+                <ul key={i}>
+                  {column.map((group) => (
+                    <BrandEntry key={group.brand.id} {...group} />
+                  ))}
+                </ul>
               ))}
-            </ul>
+            </div>
             {!query && !shownAisle && a.groups.length > 4 && (
               <button type="button" className="cz-button cz-more" data-quiet="" onClick={() => pickAisle(a.id)}>
                 All {a.groups.length} in {a.title.toLowerCase()}
@@ -358,10 +375,10 @@ function Brands() {
               <Pack id="carton" />
             </span>
             <div>
-              <h2>{kind === "none" ? `No ${found.name} here` : found.name}</h2>
-              <p>{kind === "none" ? "The sales team can tell you if they can get it." : "Cosmos shows Diversey on its home page but hasn’t posted its products. Ask what they can get."}</p>
-              <button type="button" className="cz-button" onClick={() => ask(askMissing(found.name))}>
-                Ask about {found.name.length > 22 ? "it" : found.name}
+              <h2>{said.title}</h2>
+              <p>{said.line}</p>
+              <button type="button" className="cz-button" onClick={() => ask(main.question)}>
+                Ask about {main.label}
               </button>
               {found.guess && (
                 <button type="button" className="cz-aside" onClick={() => type(found.guess?.name ?? "")}>
@@ -374,7 +391,7 @@ function Brands() {
         {query && older.length > 0 && (
           <section className="cz-older-list" aria-labelledby="cz-older">
             <h2 id="cz-older">From an older catalog</h2>
-            <p>{kind === "older" ? `Cosmos hasn’t posted “${query}” lately. Pick one to ask if they still carry it.` : "Pick one to ask if they still carry it."}</p>
+            <p>Cosmos listed {older.length > 1 ? "these" : "this"} online some time between 2014 and 2020. Pick one to ask if they still carry it.</p>
             <ul>
               {visibleOlder.map((name) => (
                 <li key={name}>
@@ -412,7 +429,7 @@ function Displays() {
       <section className="cz-floor" data-floor="pale">
         <div>
           <h2>{"And at Don\u00a0Don\u00a0Donki"}</h2>
-          <p>OMO liquid detergent went on display in April 2025.</p>
+          <p>OMO liquid detergent went on display in April 2025. The washing machine was the prize: buying a bottle gave shoppers a chance to win it.</p>
         </div>
         <DetergentDisplay className="cz-detergent" />
       </section>
@@ -429,7 +446,13 @@ function Displays() {
           </button>
         </div>
       </section>
-      <Award />
+      <section className="cz-award">
+        <h2>Best in Market Execution</h2>
+        <div>
+          <p>Unilever gave Cosmos this award at its Singapore conference in September 2023, for the Best Foods “Make Taste Not Waste” campaign.</p>
+          <p>Market execution is the work done inside the store: getting a product onto the shelf, on display and in front of shoppers.</p>
+        </div>
+      </section>
     </>
   );
 }
@@ -444,14 +467,28 @@ function Contact() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const typed = name.trim().replace(/\s+/g, " ");
     setEmpty(!typed);
     if (!typed) return field.current?.focus();
-    const { kind, brands, near, wanted, name: meant } = find(typed);
-    const [brand] = brands;
-    if (!brand || brands.length > 1 || near) return ask(askMissing(meant));
-    ask(kind === "item" ? askWanted(brand.name, wanted) : askBrand(brand.name));
+    ask(mainAsk(find(typed), typed).question);
   }
+
+  /* The same answer the wall gives, in a sentence. */
+  const typed = name.trim().replace(/\s+/g, " ");
+  const found = useMemo(() => find(typed), [typed]);
+  const said = answerLine(found);
+  const [brand] = found.brands;
+  const [item] = (brand && found.posted.get(brand.id)) ?? [];
+  let heard = "";
+  if (found.kind === "wall" && brand)
+    heard =
+      found.brands.length > 1
+        ? `${found.brands.length} names: ${found.brands.slice(0, 4).map((one) => one.name).join(", ")}${found.brands.length > 4 ? " and more" : ""}.`
+        : item && found.asked.get(brand.id) === 1
+          ? `${brand.name} is here: ${item.name}${item.size ? `, ${item.size}` : ""}.`
+          : `${brand.name} is here.`;
+  else if (found.kind === "older") heard = `${said.title}: ${found.older.slice(0, 3).join(", ")}${found.older.length > 3 ? ` and ${found.older.length - 3} more` : ""}.`;
+  else if (found.kind === "item" && found.older.length > 1) heard = `${said.title} An older catalog (2014 to 2020) had ${found.older.length} like that.`;
+  else if (found.kind !== "all") heard = found.kind === "none" ? `${said.title}. ${said.line}` : `${said.title} ${said.line}`.trim();
 
   return (
     <>
@@ -463,10 +500,10 @@ function Contact() {
         <div>
         <p className="cz-lines">All three lines take orders and questions.</p>
         <ul>
-          {PHONES.map(({ phone, c, ink }) => (
+          {PHONES.map((phone) => (
             <li key={phone}>
-              <a href={tel(phone)} aria-label={`Call ${phone}`} className="cz-bar">
-                <NameBar text={phone} c={c} ink={ink} stretch={1.45} />
+              <a href={tel(phone)} aria-label={`Call ${phone}`} className="cz-number">
+                <NumberShelf text={phone} />
               </a>
             </li>
           ))}
@@ -476,7 +513,7 @@ function Contact() {
       <section className="cz-write">
         <form noValidate onSubmit={submit}>
           <h2>
-            <label htmlFor="cz-which">Or write. Which brand?</label>
+            <label htmlFor="cz-which">Or write. Which product?</label>
           </h2>
           <div>
             <input id="cz-which" ref={field} type="text" required maxLength={60} autoComplete="off" aria-invalid={empty} aria-describedby="cz-which-note" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Lipton" />
@@ -485,8 +522,26 @@ function Contact() {
             </button>
           </div>
           <p id="cz-which-note" role="alert">
-            {empty && !name.trim() ? "Type a brand first." : ""}
+            {empty && !typed ? "Type a product or a brand first." : ""}
           </p>
+          {typed && (
+            <div className="cz-heard">
+              <p role="status">
+                {found.read && `Showing ${found.read} for “${typed}”. `}
+                {heard}
+              </p>
+              {found.read && (
+                <button type="button" className="cz-aside" onClick={() => ask(askThing(`“${typed}”`))}>
+                  Not it? Ask about “{typed}”
+                </button>
+              )}
+              {found.guess && (
+                <button type="button" className="cz-aside" onClick={() => setName(found.guess?.name ?? "")}>
+                  Did you mean {found.guess.name}?
+                </button>
+              )}
+            </div>
+          )}
         </form>
         <dl>
           <div>

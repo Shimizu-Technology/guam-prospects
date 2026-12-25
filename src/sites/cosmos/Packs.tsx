@@ -5,12 +5,11 @@ import { sizeOf } from "./sizes";
 /*
  * Every pack is drawn here from plain shapes. A pack carries its brand's name in the site's own
  * typeface and nothing else of the brand's: no logo, lettering, mascot or label design.
- * Light always comes from the upper left. Units: a tall pack is about 200 high.
+ * Light always comes from the upper left, in hard-edged shapes, and lettering goes on last so no shine crosses it. Units: a tall pack is about 200 high.
  */
 
 const NAVY = "#1b2766";
 const WHITE = "#ffffff";
-const CREAM = "#fff3d6";
 
 /** Every pack once, as a symbol, with the light and shade they share. Everything else on the page points here. */
 export function PackDefs() {
@@ -55,19 +54,11 @@ export function PackDefs() {
           <stop offset=".62" stopColor="#e9ecf1" />
           <stop offset="1" stopColor="#6b7280" />
         </linearGradient>
-        <radialGradient id="cz-ball" cx=".34" cy=".28" r=".8">
-          <stop offset="0" stopColor="#fff" stopOpacity=".75" />
-          <stop offset=".22" stopColor="#fff" stopOpacity=".2" />
-          <stop offset=".5" stopColor="#000" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity=".45" />
-        </radialGradient>
-        <linearGradient id="cz-glint" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".75" />
-          <stop offset=".7" stopColor="#fff" stopOpacity=".28" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
         <symbol id="cz-tub" viewBox="0 0 184 94">
           <CrackerTub />
+        </symbol>
+        <symbol id="cz-jug-lavender" viewBox="0 0 140 192">
+          <Jug lavender />
         </symbol>
         {Object.entries(PACKS).map(([id, drawing]) => (
           <symbol key={id} id={`cz-p-${id}`} viewBox={`0 0 ${sizeOf(id).w} ${sizeOf(id).h}`} style={{ overflow: "visible" }}>
@@ -129,11 +120,17 @@ const dots = (points: (readonly [number, number])[]) => points.map(([x, y]) => `
 
 /* ---------- small things printed or poured ---------- */
 
-export function Ball({ x, y, r, c }: { x: number; y: number; r: number; c: string }) {
+/** The shaded side of a round thing: from its upper right, round the bottom, to its lower left. */
+const shadeOf = (x: number, y: number, r: number, squash = 1) =>
+  `M${x + r * 0.82} ${y - r * 0.57 * squash}A${r} ${r * squash} 0 0 1 ${x - r * 0.57} ${y + r * 0.82 * squash}A${r * 1.18} ${r * 1.18 * squash} 0 0 0 ${x + r * 0.82} ${y - r * 0.57 * squash}Z`;
+
+/** Candy, cereal and balloons: flat color, one hard shadow, one hard highlight. */
+export function Ball({ x, y, r, c, shine = 0.85 }: { x: number; y: number; r: number; c: string; shine?: number }) {
   return (
     <>
       <circle cx={x} cy={y} r={r} fill={c} />
-      <circle cx={x} cy={y} r={r} fill="url(#cz-ball)" />
+      <path d={shadeOf(x, y, r)} fill="#141c52" fillOpacity=".26" />
+      <ellipse cx={x - r * 0.36} cy={y - r * 0.42} rx={r * 0.27} ry={r * 0.15} fill="#fff" fillOpacity={shine} transform={`rotate(-38 ${x - r * 0.36} ${y - r * 0.42})`} />
     </>
   );
 }
@@ -141,7 +138,8 @@ function Lentil({ x, y, r, c, a = 0 }: { x: number; y: number; r: number; c: str
   return (
     <g transform={`rotate(${a} ${x} ${y})`}>
       <ellipse cx={x} cy={y} rx={r} ry={r * 0.7} fill={c} />
-      <ellipse cx={x} cy={y} rx={r} ry={r * 0.7} fill="url(#cz-ball)" />
+      <path d={shadeOf(x, y, r, 0.7)} fill="#141c52" fillOpacity=".26" />
+      <path d={`M${x - r * 0.62} ${y - r * 0.16}Q${x - r * 0.4} ${y - r * 0.46} ${x} ${y - r * 0.5}`} stroke="#fff" strokeOpacity=".85" strokeWidth={r * 0.15} strokeLinecap="round" fill="none" />
     </g>
   );
 }
@@ -171,7 +169,7 @@ function Square({ x, y, s, c, a, marks }: { x: number; y: number; s: number; c: 
 /* ---------- cartons ---------- */
 
 /** A carton seen from slightly right of front. The face is w-18 wide, starting at y=9. */
-function Carton({ w, h, c, side, children, y = 0 }: { w: number; h: number; c: string; side?: string; children?: ReactNode; y?: number }) {
+function Carton({ w, h, c, side, children, label, y = 0 }: { w: number; h: number; c: string; side?: string; children?: ReactNode; label?: ReactNode; y?: number }) {
   const f = w - 17;
   return (
     <g transform={y ? `translate(0 ${y})` : undefined}>
@@ -186,25 +184,24 @@ function Carton({ w, h, c, side, children, y = 0 }: { w: number; h: number; c: s
       <rect y="9" width={f} height={h - 9} fill="url(#cz-face)" />
       <path d={`M0 9.6H${f}`} stroke="#fff" strokeOpacity=".6" strokeWidth="1.2" />
       <path d={`M${f} 9V${h}`} stroke="#fff" strokeOpacity=".28" strokeWidth="1" />
+      {label && <g transform="translate(0 9)">{label}</g>}
     </g>
   );
 }
 
 function CerealBox({ c, side, lines, ink, children, panel }: { c: string; side?: string; lines: string[]; ink: string; children: ReactNode; panel?: string }) {
   return (
-    <Carton w={132} h={198} c={c} side={side}>
+    <Carton w={132} h={198} c={c} side={side} label={<Label lines={lines} x={57.5} y={lines.length > 2 ? 54 : 52} w={99} h={lines.length > 2 ? 86 : lines.length > 1 ? 72 : 48} fill={ink} />}>
       {panel && <path d="M0 112Q58 92 115 112V190H0Z" fill={panel} />}
       {children}
-      <Label lines={lines} x={57.5} y={lines.length > 2 ? 58 : 52} w={99} h={lines.length > 2 ? 90 : lines.length > 1 ? 72 : 48} fill={ink} />
     </Carton>
   );
 }
 
 function PancakeBox() {
   return (
-    <Carton w={132} h={194} c="#d92f3a">
-      <rect y="88" width="115" height="100" fill={CREAM} />
-      <Label lines={["Betty", "Crocker"]} x={57.5} y={46} w={99} h={64} fill={WHITE} />
+    <Carton w={132} h={194} c="#ffdf3d" side="#e0a800" label={<Label lines={["Betty", "Crocker"]} x={57.5} y={45} w={93} h={56} fill={WHITE} />}>
+      <path d="M0 10Q57 2 115 10V82Q57 90 0 82Z" fill="#cf2436" />
       <ellipse cx="57" cy="170" rx="50" ry="11" fill="#c9d3ea" />
       <ellipse cx="57" cy="167" rx="50" ry="10" fill="#fff" />
       {[158, 148, 138, 128].map((y, i) => (
@@ -225,9 +222,8 @@ function PancakeBox() {
 function TeaBoxes() {
   const box = (y: number, x: number, c: string) => (
     <g transform={`translate(${x} ${y})`}>
-      <Carton w={186} h={88} c={c} side="#c8331f">
+      <Carton w={186} h={88} c={c} side="#c8331f" label={<Label lines={["Lipton"]} x={70} y={33} w={122} h={38} fill="#a3221a" />}>
         <path d="M0 68H170" stroke="#c8331f" strokeWidth="9" />
-        <Label lines={["Lipton"]} x={70} y={33} w={122} h={38} fill="#a3221a" />
       </Carton>
     </g>
   );
@@ -248,19 +244,29 @@ function TeaBoxes() {
 function SoapBoxes() {
   return (
     <>
-      <g>
-        <path d="M22 28C22 10 34 4 74 4s56 5 56 24-10 24-56 24S22 47 22 28Z" fill="#dfe6f2" />
-        <path d="M24 24C26 8 40 5 75 5s50 5 53 18c1 15-14 20-53 20S23 38 24 24Z" fill="#fff" />
-        <path d="M44 23c4-8 14-9 32-9s28 2 31 8c0 8-10 10-31 10s-33-1-32-9Z" fill="#eef2f9" />
-        <path d="M44 23c4-8 14-9 32-9s28 2 31 8" fill="none" stroke="#c3cee2" strokeWidth="2" />
-        <path d="M34 17c5-6 14-8 26-8" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
-      </g>
-      {[44, 94, 144].map((y, i) => (
+      {[4, 64, 124].map((y, i) => (
         <g key={y} transform={`translate(${i === 1 ? 5 : 0} 0)`}>
-          <Carton w={156} h={56} y={y - 4} c={i === 1 ? "#cfe3f7" : "#ffffff"} side="#8fb4dd">
-            <path d="M139 0V60H112C122 40 118 18 104 0Z" fill={i === 1 ? "#ffffff" : "#9cc3ea"} />
-            <Label lines={["Dove"]} x={57} y={24} w={86} h={27} fill="#1f3f8c" />
+          <Carton w={156} h={68} y={y} c={i === 1 ? "#cfe3f7" : "#ffffff"} side="#8fb4dd" label={<Label lines={["Dove"]} x={i === 2 ? 33 : 55} y={i === 2 ? 30 : 29} w={i === 2 ? 50 : 86} h={i === 2 ? 26 : 31} fill="#1f3f8c" />}>
+            <path d="M139 0V60H114C122 40 118 18 106 0Z" fill={i === 1 ? "#ffffff" : "#9cc3ea"} />
           </Carton>
+        </g>
+      ))}
+      {/* a bar out of its box, lying in front */}
+      <ellipse cx="114" cy="191" rx="50" ry="5" fill="#141c52" fillOpacity=".3" />
+      <path d="M64 162C64 176 62 193 82 193H144C164 193 162 176 162 162Z" fill="#b5c6de" />
+      <path d="M82 144H144C166 144 168 178 144 178H82C58 178 60 144 82 144Z" fill="#fff" />
+      <path d="M150 145C168 150 166 178 144 178H82C74 178 70 174 67 170C100 176 146 172 150 145Z" fill="#dbe5f2" />
+      <path d="M78 152Q84 149 104 149" stroke="#b5c6de" strokeWidth="3" strokeLinecap="round" fill="none" />
+      {(
+        [
+          [140, 142, 10],
+          [156, 149, 6],
+          [126, 146, 5],
+        ] as const
+      ).map(([x, y, r]) => (
+        <g key={x}>
+          <circle cx={x} cy={y} r={r} fill="#d9f1fc" stroke="#5fa3cf" strokeWidth="1.800" />
+          <circle cx={x - r * 0.35} cy={y - r * 0.35} r={r * 0.25} fill="#fff" />
         </g>
       ))}
     </>
@@ -289,8 +295,8 @@ function MayoJar() {
       <path d={body} fill="#fbf1d2" />
       <path d="M10 68H114V146H10Z" fill="#ffd21c" />
       <path d="M10 68H114V73H10ZM10 141H114V146H10Z" fill="#2447b8" />
-      <Label lines={["Best", "Foods"]} x={62} y={107} w={82} h={51} fill="#1d3a9c" />
       <path d={body} fill="url(#cz-round)" />
+      <Label lines={["Best", "Foods"]} x={62} y={107} w={82} h={51} fill="#1d3a9c" />
       <path d="M26 44Q22 48 22 58V60" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" strokeOpacity=".9" />
     </>
   );
@@ -303,8 +309,8 @@ function SpreadJar() {
       <Lid x={14} y={0} w={90} h={35} c="#fbfaf5" />
       <path d={body} fill="#4a2010" />
       <path d="M12.600 72C16 84 17 94 17 104S16 128 12 140H106C102 128 101 114 101 104S102 84 105.400 72Z" fill="#fffaf0" />
-      <Label lines={["Nutella"]} x={59} y={105} w={74} h={34} fill="#a11d1d" />
       <path d={body} fill="url(#cz-round)" />
+      <Label lines={["Nutella"]} x={59} y={105} w={74} h={34} fill="#a11d1d" />
       <path d="M22 46Q18 50 19 60" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" strokeOpacity=".7" />
     </>
   );
@@ -317,8 +323,8 @@ function JellyJars() {
       <g transform={`translate(${x} ${y})`}>
         <path d={body} fill="#f7ecc0" />
         <path d="M4 40H114V78H4Z" fill="#1f56c0" />
-        <Label lines={["Vaseline"]} x={59} y={59} w={94} h={22} fill={WHITE} />
         <path d={body} fill="url(#cz-round)" />
+        <Label lines={["Vaseline"]} x={59} y={59} w={94} h={22} fill={WHITE} />
         <Lid x={2} y={0} w={114} h={26} c="#3f86e0" />
       </g>
     );
@@ -332,25 +338,29 @@ function JellyJars() {
 }
 
 function CrackerTub() {
+  const body = "M6 20H176L168 86Q167 92 160 92H22Q15 92 14 86Z";
   return (
     <>
-      <path d="M6 20H176L168 86Q167 92 160 92H22Q15 92 14 86Z" fill="#1b7f83" />
-      <path d="M13 34H169L165 74H17Z" fill="#f7f5ee" />
-      <Label lines={["Sky", "Flakes"]} x={66} y={54} w={82} h={34} fill="#0d5359" gap={4} />
+      <path d={body} fill="#1f2a78" />
+      <path d="M12 68H170L168 86Q167 92 160 92H22Q15 92 14 86Z" fill="#fff" />
+      <path d={Array.from({ length: 10 }, (_, i) => `M${15 + i * 16} 68h8v24h-8Z`).join("")} fill="#d8263a" />
       {[
-        { cx: 138, cy: 58, a: 10 },
-        { cx: 130, cy: 50, a: -8 },
+        { cx: 146, cy: 52, a: 14 },
+        { cx: 136, cy: 46, a: -8 },
       ].map(({ cx, cy, a }) => (
         <g key={cx} transform={`rotate(${a} ${cx} ${cy})`}>
-          <rect x={cx - 17} y={cy - 16} width="36" height="36" rx="3" fill="#000" fillOpacity=".22" />
-          <rect x={cx - 18} y={cy - 18} width="36" height="36" rx="3" fill="#f0c878" stroke="#cf9540" strokeWidth="1.6" strokeDasharray="4 2.500" />
-          <path d={dots([-9, 0, 9].flatMap((u) => [-9, 0, 9].map((v) => [cx + u, cy + v] as const)))} stroke="#b87a2a" strokeWidth="3.4" strokeLinecap="round" />
+          <rect x={cx - 16} y={cy - 15} width="34" height="34" rx="3" fill="#000" fillOpacity=".3" />
+          <rect x={cx - 17} y={cy - 17} width="34" height="34" rx="3" fill="#f3d08a" />
+          <path d={`M${cx + 17} ${cy - 17}V${cy + 17}H${cx - 17}Z`} fill="#cf9540" fillOpacity=".4" />
+          <path d={dots([-9, 0, 9].flatMap((u) => [-9, 0, 9].map((v) => [cx + u, cy + v] as const)))} stroke="#a9702a" strokeWidth="3.4" strokeLinecap="round" />
         </g>
       ))}
-      <path d="M6 20H176L168 86Q167 92 160 92H22Q15 92 14 86Z" fill="url(#cz-matte)" />
-      <path d="M0 10Q0 2 8 2H174Q182 2 182 10V22H0Z" fill="#f2953a" />
+      <path d={body} fill="url(#cz-matte)" />
+      <path d="M0 10Q0 2 8 2H174Q182 2 182 10V22H0Z" fill="#2f55d4" />
       <path d="M0 10Q0 2 8 2H174Q182 2 182 10V22H0Z" fill="url(#cz-matte)" />
-      <path d="M6 5H176" stroke="#fff" strokeOpacity=".65" strokeWidth="2" strokeLinecap="round" />
+      <path d="M0 19H182V23H0Z" fill="#d8263a" />
+      <path d="M6 5.500H176" stroke="#fff" strokeOpacity=".65" strokeWidth="2" strokeLinecap="round" />
+      <Label lines={["SkyFlakes"]} x={66} y={46} w={100} h={30} fill={WHITE} />
     </>
   );
 }
@@ -384,25 +394,26 @@ function Bottle({ shape, c, cap, name, ink, band, lines }: { shape: BottleShape;
       {shape !== "upside" && <path d={`M${k[0] + 2} ${k[1] + 13}H${k[0] + k[2] - 2}`} stroke="#000" strokeOpacity=".25" strokeWidth="1.5" />}
       <path d={body} fill={c} />
       {band && <path d={`M${w / 2 - 25} ${middle - 66}h50v132h-50Z`} fill={band} />}
-      <Label lines={lines ?? [name]} x={w / 2} y={middle} w={lines ? 120 : 122} h={lines ? 44 : 31} fill={ink} turn={-90} gap={6} />
       <path d={body} fill="url(#cz-round)" />
+      <Label lines={lines ?? [name]} x={w / 2} y={middle} w={lines ? 120 : 122} h={lines ? 44 : 31} fill={ink} turn={-90} gap={6} />
     </>
   );
 }
 
-function PumpBottle() {
+function PumpBottle({ c, pump, panel, lines, ink }: { c: string; pump: string; panel: string; lines: string[]; ink: string }) {
   const body = "M8 82Q8 62 26 60H64Q82 62 82 82V186Q82 198 70 198H20Q8 198 8 186Z";
+  const nozzle = "M8 14Q6 4 18 4H52Q60 4 60 12V22H30Q22 22 20 17L10 21Z";
   return (
     <>
-      <path d="M41 20h8v26h-8Z" fill="url(#cz-metal)" />
-      <path d="M8 14Q6 4 18 4H52Q60 4 60 12V22H30Q22 22 20 17L10 21Z" fill="#fff" />
-      <path d="M8 14Q6 4 18 4H52Q60 4 60 12V22H30Q22 22 20 17L10 21Z" fill="url(#cz-down)" />
-      <rect x="29" y="42" width="32" height="20" rx="4" fill="#fff" />
+      <path d="M41 20h8v26h-8Z" fill={pump} />
+      <path d={nozzle} fill={pump} />
+      <path d={nozzle} fill="url(#cz-down)" />
+      <rect x="29" y="42" width="32" height="20" rx="4" fill={pump} />
       <rect x="29" y="42" width="32" height="20" rx="4" fill="url(#cz-round)" />
-      <path d={body} fill="#f79a4b" />
-      <path d="M8 96H82V176H8Z" fill="#fff6e6" />
-      <Label lines={["St.", "Ives"]} x={45} y={136} w={60} h={56} fill="#1f6b4a" gap={7} />
+      <path d={body} fill={c} />
+      <path d="M8 98Q45 88 82 98V166Q45 176 8 166Z" fill={panel} />
       <path d={body} fill="url(#cz-round)" />
+      <Label lines={lines} x={45} y={132} w={lines.length > 1 ? 60 : 68} h={lines.length > 1 ? 50 : 34} fill={ink} gap={7} />
     </>
   );
 }
@@ -417,8 +428,8 @@ function SprayCan({ c, cap, lines, ink, band }: { c: string; cap: string; lines:
       <rect x="2" y="52" width="76" height="6" rx="3" fill="url(#cz-metal)" />
       <rect x="4" y="57" width="72" height="134" fill={c} />
       {band && <path d="M4 150Q40 136 76 150V191H4Z" fill={band} />}
-      <Label lines={lines} x={40} y={lines.length > 1 ? 104 : 102} w={62} h={lines.length > 1 ? 66 : 50} fill={ink} />
       <rect x="4" y="57" width="72" height="134" fill="url(#cz-round)" />
+      <Label lines={lines} x={40} y={lines.length > 1 ? 104 : 102} w={62} h={lines.length > 1 ? 66 : 50} fill={ink} />
       <rect x="2" y="190" width="76" height="7" rx="3" fill="url(#cz-metal)" />
     </>
   );
@@ -433,28 +444,30 @@ function BodySpray() {
       <path d={body} fill="#23222b" />
       <path d="M4 132L56 104V122L4 150Z" fill="#f2542d" />
       <path d="M4 156L56 128V134L4 162Z" fill="#f2542d" />
-      <Label lines={["Axe"]} x={30} y={74} w={40} h={42} fill={WHITE} />
       <path d={body} fill="url(#cz-round)" />
+      <Label lines={["Axe"]} x={30} y={74} w={40} h={42} fill={WHITE} />
     </>
   );
 }
 
-function Jug() {
+function Jug({ lavender = false }: { lavender?: boolean }) {
   // The handle is a real opening: whatever stands behind the jug shows through.
-  const body = "M58 34H104C122 44 134 62 134 92V176Q134 192 118 192H22Q6 192 6 176V120C6 78 28 48 58 34ZM32 116C32 88 42 70 58 60C66 56 70 62 67 69C60 84 58 98 57 114Q56 122 48 122H38Q32 122 32 116Z";
+  const hole = "M32 116C32 88 42 70 58 60C66 56 70 62 67 69C60 84 58 98 57 114Q56 122 48 122H38Q32 122 32 116Z";
+  const outline = "M58 34H104C122 44 134 62 134 92V176Q134 192 118 192H22Q6 192 6 176V120C6 78 28 48 58 34Z";
   return (
     <>
-      <rect x="60" y="0" width="42" height="35" rx="6" fill="#fff" />
+      <rect x="60" y="0" width="42" height="35" rx="6" fill={lavender ? "#8d62d6" : "#fff"} />
       <path d="M67 6V32M74 6V32M81 6V32M88 6V32M95 6V32" stroke="#1b2766" strokeOpacity=".25" strokeWidth="2" />
       <rect x="60" y="0" width="42" height="35" rx="6" fill="url(#cz-round)" />
-      <path d={body} fillRule="evenodd" fill="#df2b33" />
-      <path d={body} fillRule="evenodd" fill="url(#cz-matte)" />
-      <path d="M32 116C32 88 42 70 58 60C66 56 70 62 67 69" fill="none" stroke="#7c0f18" strokeWidth="4" />
-      <path d="M57 114C58 98 60 84 67 69" stroke="#ff9a94" strokeWidth="2.500" fill="none" />
-      <path d="M22 134Q70 116 126 126V178Q70 186 22 178Z" fill="#fff" />
-      <Label lines={["OMO"]} x={75} y={153} w={84} h={36} fill="#1f3fa8" />
-      <path d="M80 48C102 54 116 70 119 98" stroke="#fff" strokeOpacity=".7" strokeWidth="6" strokeLinecap="round" fill="none" />
-      <path d="M14 126C14 102 22 82 34 66" stroke="#fff" strokeOpacity=".5" strokeWidth="5" strokeLinecap="round" fill="none" />
+      <path d={outline + hole} fillRule="evenodd" fill="#df2b33" />
+      <path d={outline + hole} fillRule="evenodd" fill="url(#cz-matte)" />
+      {/* the thickness of the handle, on its lit side only */}
+      <path d="M32 116C32 88 42 70 58 60C64 57 68 60 68 65C52 72 41 90 40 122H38Q32 122 32 116Z" fill="#9c1420" />
+      <path d="M22 134Q70 116 126 126V178Q70 186 22 178Z" fill={lavender ? "#e3d4fa" : "#fff"} />
+      {lavender && <path d="M22 168Q70 176 126 168V178Q70 186 22 178Z" fill="#8d62d6" />}
+      <path d="M84 47C104 54 117 69 121 94L114 95C110 74 100 61 82 53Z" fill="#fff" fillOpacity=".75" />
+      <path d="M12 122C13 100 20 82 31 68L36 72C26 86 20 102 19 122Z" fill="#fff" fillOpacity=".5" />
+      <Label lines={["OMO"]} x={75} y={lavender ? 149 : 153} w={84} h={lavender ? 32 : 36} fill="#1f3fa8" />
     </>
   );
 }
@@ -469,24 +482,25 @@ function BowlCleaner() {
       <path d="M4 14L20 0Q25-3 30 2L46 15L28 34L6 24Q0 20 4 14Z" fill="url(#cz-down)" />
       <path d={body} fill="#12a3a8" />
       <path d="M8 108Q50 94 92 108V178Q50 188 8 178Z" fill="#d9ea4e" />
-      <Label lines={["Lime-", "A-Way"]} x={50} y={143} w={68} h={48} fill="#0b4d59" />
       <path d={body} fill="url(#cz-round)" />
+      <Label lines={["Lime-", "A-Way"]} x={50} y={143} w={68} h={48} fill="#0b4d59" />
     </>
   );
 }
 
 /* ---------- bags and wrappers ---------- */
 
-function Bag({ c, w = 126, h = 184, children, hole = false, window: pane }: { c: string; w?: number; h?: number; children: ReactNode; hole?: boolean; window?: string }) {
+function Bag({ c, w = 126, h = 184, children, label, hole = false, window: pane, top: seal = c }: { c: string; w?: number; h?: number; children?: ReactNode; label: ReactNode; hole?: boolean; window?: string; top?: string }) {
   const body = `M3 16C-1 ${h * 0.3} -1 ${h * 0.7} 3 ${h - 15}H${w - 3}C${w + 1} ${h * 0.7} ${w + 1} ${h * 0.3} ${w - 3} 16Z`;
   const top = `M1 3${teeth(1, w - 1, 3, -3, 18)}V17H1Z`;
   const bottom = `M1 ${h - 3}${teeth(1, w - 1, h - 3, 3, 18)}V${h - 16}H1Z`;
   const folds = [0.14, 0.3, 0.46, 0.63, 0.8, 0.92];
   return (
     <>
-      <path d={top} fill={c} />
+      <path d={top} fill={seal} />
       <path d={bottom} fill={c} />
       <path d={body} fill={c} />
+      {seal !== c && <path d={`M2 16H${w - 2}V34Q${w * 0.76} 24 ${w / 2} 30T2 32Z`} fill={seal} />}
       {pane && <path d={`M10 ${h * 0.55}Q${w / 2} ${h * 0.46} ${w - 10} ${h * 0.55}V${h - 24}Q${w / 2} ${h - 18} 10 ${h - 24}Z`} fill={pane} />}
       {children}
       <path d={body} fill="url(#cz-matte)" />
@@ -501,12 +515,13 @@ function Bag({ c, w = 126, h = 184, children, hole = false, window: pane }: { c:
       ))}
       <path d={`M9 ${h * 0.24}C6 ${h * 0.4} 6 ${h * 0.56} 9 ${h * 0.72}C14 ${h * 0.56} 14 ${h * 0.4} 9 ${h * 0.24}Z`} fill="#fff" fillOpacity=".6" />
       {hole && <path d={`M${w / 2 - 13} 9.500a4 4 0 0 1 4-4h5a4.500 4.500 0 0 1 8 0h5a4 4 0 0 1 0 8h-18a4 4 0 0 1-4-4Z`} fill={NAVY} />}
+      {label}
     </>
   );
 }
 
 /** A flow-wrapped bar with crimped ends. */
-function Wrapper({ w, h, c, x = 0, y = 0, children }: { w: number; h: number; c: string; x?: number; y?: number; children: ReactNode }) {
+function Wrapper({ w, h, c, x = 0, y = 0, label, children }: { w: number; h: number; c: string; x?: number; y?: number; label: ReactNode; children?: ReactNode }) {
   const zig = (at: number, dir: 1 | -1) => {
     const n = 6;
     let d = "";
@@ -526,20 +541,41 @@ function Wrapper({ w, h, c, x = 0, y = 0, children }: { w: number; h: number; c:
       <path d={`M15 2L26 ${h * 0.3}L15 ${h * 0.5}ZM15 ${h * 0.6}L24 ${h * 0.8}L15 ${h - 2}Z`} fill="#fff" fillOpacity=".24" />
       <path d={`M${w - 15} 2L${w - 27} ${h * 0.4}L${w - 15} ${h * 0.6}ZM${w - 15} ${h * 0.65}L${w - 24} ${h * 0.85}L${w - 15} ${h - 2}Z`} fill="#000" fillOpacity=".17" />
       <path d={`M26 ${h * 0.14}Q${w / 2} ${h * 0.07} ${w - 34} ${h * 0.14}`} stroke="#fff" strokeOpacity=".75" strokeWidth={h * 0.055} strokeLinecap="round" fill="none" />
+      {label}
     </g>
   );
 }
 
-function Bars({ colors, name, ink, w = 178, stripe }: { colors: string[]; name: string; ink: string; w?: number; stripe?: string }) {
+function Bars({ colors, name, ink, w = 178, stripe, from = 0 }: { colors: string[]; name: string; ink: string; w?: number; stripe?: string; from?: number }) {
   const h = 46;
   return (
     <>
       {colors.map((c, i) => (
-        <Wrapper key={i} w={w} h={h} c={c} x={[3, 9, 0, 6][i]} y={2 + i * (h + 2)}>
+        <Wrapper key={i} w={w} h={h} c={c} x={[3, 9, 0, 6][i]} y={2 + (i + from) * (h + 2)} label={<Label lines={[name]} x={w / 2} y={stripe ? h / 2 - 5 : h / 2 + 1} w={w - 58} h={stripe ? 20 : 24} fill={ink} />}>
           {stripe && <path d={`M17 ${h - 13}H${w - 17}V${h - 6}H17Z`} fill={stripe} />}
-          <Label lines={[name]} x={w / 2} y={stripe ? h / 2 - 5 : h / 2 + 1} w={w - 58} h={stripe ? 20 : 24} fill={ink} />
         </Wrapper>
       ))}
+    </>
+  );
+}
+
+/** Three wrapped bars, and one bitten open on top: chocolate, caramel, peanuts, nougat. */
+function PeanutBars() {
+  return (
+    <>
+      <path d="M20 14Q20 6 30 6H128L122 13L130 20L121 28L129 36L122 48H30Q20 48 20 40Z" fill="#4a2413" />
+      <path d="M20 14Q20 6 30 6H128L124 11H32Q26 11 25 16V42Q20 42 20 38Z" fill="#8a5232" />
+      <path d="M122 13L130 20L121 28L129 36L122 48L158 44Q166 27 156 11L128 6Z" fill="#4a2413" />
+      <path d="M124 15L132 20L124 27L131 35L125 43L153 40Q159 27 151 15Z" fill="#f1dcae" />
+      <path d="M124 15L132 20L126 25.500L157 25Q157 20 151 15Z" fill="#d98f35" />
+      {[
+        [136, 20],
+        [147, 21],
+      ].map(([x, y]) => (
+        <ellipse key={x} cx={x} cy={y} rx="5.500" ry="4" fill="#f7e6bd" stroke="#a5672a" strokeWidth="1.500" />
+      ))}
+      <path d="M34 20Q70 14 112 19M34 34Q70 29 112 33" stroke="#8a5232" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <Bars colors={["#6b3a1e", "#5c3018", "#6b3a1e"]} name="Snickers" ink="#ffffff" stripe="#d98f35" from={1} />
     </>
   );
 }
@@ -547,9 +583,7 @@ function Bars({ colors, name, ink, w = 178, stripe }: { colors: string[]; name: 
 function CupPacks() {
   const one = (y: number, x: number) => (
     <g transform={`translate(${x} ${y})`}>
-      <Wrapper w={136} h={78} c="#f47a1f">
-        <Label lines={["Reese’s"]} x={68} y={40} w={92} h={34} fill="#fff" />
-      </Wrapper>
+      <Wrapper w={136} h={78} c="#f47a1f" label={<Label lines={["Reese’s"]} x={68} y={40} w={92} h={34} fill="#fff" />} />
     </g>
   );
   const cup = (x: number, y: number) => {
@@ -583,9 +617,9 @@ function Rolls() {
       <path d="M12 8L3 4M12 16L1 14M12 24L1 25M12 32L2 36M168 8L177 4M168 16L179 14M168 24L179 25M168 32L178 36" stroke="#8d97ab" strokeWidth="1.500" />
       <rect x="11" y="1" width="158" height="42" rx="7" fill={c} />
       <path d="M11 1H40V43H18Q11 43 11 36Z" fill={end} />
-      <Label lines={["Mentos"]} x={104} y={22} w={106} h={24} fill={ink} />
       <rect x="11" y="1" width="158" height="42" rx="7" fill="url(#cz-down)" />
-      <path d="M20 7H158" stroke="#fff" strokeOpacity=".7" strokeWidth="3" strokeLinecap="round" />
+      <path d="M20 6H158" stroke="#fff" strokeOpacity=".7" strokeWidth="2.500" strokeLinecap="round" />
+      <Label lines={["Mentos"]} x={104} y={23} w={106} h={23} fill={ink} />
     </g>
   );
   return (
@@ -598,26 +632,36 @@ function Rolls() {
   );
 }
 
-function Twists() {
-  const one = (y: number, x: number, c: string, ink: string) => (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M40 24L6 2Q-2 22 4 30Q-3 40 8 54L40 34ZM132 24L166 2Q174 22 168 30Q175 40 164 54L132 34Z" fill={c} />
-      <path d="M40 26L10 10M40 28L4 28M40 32L10 48" stroke="#fff" strokeOpacity=".6" strokeWidth="2.500" />
-      <path d="M132 26L162 10M132 28L168 28M132 32L162 48" stroke="#000" strokeOpacity=".22" strokeWidth="2.500" />
-      <path d="M40 10Q86 -5 132 10Q142 29 132 48Q86 63 40 48Q30 29 40 10Z" fill={c} />
-      <Label lines={["Starburst"]} x={86} y={30} w={82} h={26} fill={ink} />
-      <path d="M40 10Q86 -5 132 10Q142 29 132 48Q86 63 40 48Q30 29 40 10Z" fill="url(#cz-down)" />
-      <path d="M40 12L52 22L38 24ZM40 46L54 38L38 34Z" fill="#fff" fillOpacity=".4" />
-      <path d="M132 12L118 22L134 25ZM132 46L120 40L134 33Z" fill="#000" fillOpacity=".18" />
-      <path d="M52 11Q86 2 116 10" stroke="#fff" strokeOpacity=".8" strokeWidth="3.500" strokeLinecap="round" fill="none" />
+/** A square chew in waxed paper, its ends folded in. */
+function Chew({ x, y, a, c }: { x: number; y: number; a: number; c: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${a})`}>
+      <path d="M-15-12L15-15L18 14L-13 17Z" fill={NAVY} fillOpacity=".28" transform="translate(1.500 3)" />
+      <path d="M-15-14L15-15L16 14L-15 15Z" fill={c} />
+      <path d="M-15-14L-4 0L-15 15ZM15-15L5 0L16 14Z" fill="#fff" fillOpacity=".42" />
+      <path d="M-15 15L-4 0L5 0L16 14Z" fill={NAVY} fillOpacity=".2" />
+      <path d="M-15-14L-4 0M15-15L5 0M-4 0H5" stroke="#fff" strokeOpacity=".8" strokeWidth="1.500" />
     </g>
   );
+}
+
+function ChewBag() {
   return (
-    <>
-      {one(122, 0, "#ef4b7b", WHITE)}
-      {one(62, 6, "#ffcf1f", "#8c2b12")}
-      {one(2, 1, "#f4742a", WHITE)}
-    </>
+    <Bag c="#ffcb1f" label={<Label lines={["Starburst"]} x={63} y={62} w={104} h={42} fill="#c21f4b" />}>
+      <path d="M2 112Q40 94 63 104T124 98V170H2Z" fill="#f47aa8" />
+      {(
+        [
+          [26, 124, -14, "#f4742a"],
+          [60, 118, 10, "#ef4b7b"],
+          [95, 124, -8, "#ffd93b"],
+          [40, 150, 18, "#e3342f"],
+          [78, 150, -12, "#f4742a"],
+          [104, 150, 16, "#ef4b7b"],
+        ] as const
+      ).map(([x, y, a, c]) => (
+        <Chew key={`${x}`} x={x} y={y} a={a} c={c} />
+      ))}
+    </Bag>
   );
 }
 
@@ -630,39 +674,53 @@ function GumStack() {
       <path d="M144 8L152 1V30L144 38Z" fill="url(#cz-side)" />
       <rect y="8" width="144" height="30" fill={c} />
       <path d="M118 8H144V38H106Z" fill={stripe} />
-      <Label lines={["Trident"]} x={54} y={23} w={88} h={18} fill={WHITE} />
       <rect y="8" width="144" height="30" fill="url(#cz-face)" />
+      <Label lines={["Trident"]} x={54} y={23} w={88} h={18} fill={WHITE} />
     </g>
   );
   return (
     <>
-      {slab(154, 0, "#1667b8", "#8fd3f4")}
-      {slab(123, 6, "#e23f6d", "#7ed07c")}
-      {slab(92, 1, "#1667b8", "#8fd3f4")}
-      {slab(61, 5, "#5a6ad0", "#ffffff")}
-      {slab(30, 0, "#1b9a86", "#d6f3ea")}
-      {slab(0, 6, "#1667b8", "#8fd3f4")}
+      {slab(154, 0, "#12824f", "#a8e08a")}
+      {slab(123, 6, "#d93a68", "#7ed07c")}
+      {slab(92, 1, "#12824f", "#a8e08a")}
+      {slab(61, 5, "#1667b8", "#8fd3f4")}
+      {slab(30, 0, "#12824f", "#a8e08a")}
+      {slab(0, 6, "#2a9f8b", "#d6f3ea")}
     </>
   );
 }
 
-function BlisterPack() {
-  const pieces = [0, 1, 2, 3].flatMap((r) => [0, 1, 2].map((k) => [18 + k * 31, 80 + r * 27] as const));
+/** Slim black packs, the top one slid open on its tray of gum. */
+function GumPacks() {
+  const pack = (y: number, x: number) => (
+    <g key={y} transform={`translate(${x} ${y})`}>
+      <path d="M0 9L12 1H156L144 9Z" fill="#4a4c5a" />
+      <path d="M144 9L156 1V37L144 46Z" fill="#0c0c12" />
+      <rect y="9" width="144" height="37" fill="#1c1c25" />
+      <path d="M0 9H144L122 20H0Z" fill="#fff" fillOpacity=".09" />
+      <path d="M118 46L132 9H144V46Z" fill="#7fd3f2" />
+      <path d="M110 46L124 9H128L114 46Z" fill="#d9f3fd" />
+      <path d="M0 9.600H144" stroke="#fff" strokeOpacity=".5" strokeWidth="1.200" />
+      <Label lines={["Dentyne"]} x={56} y={28} w={92} h={20} fill={WHITE} />
+    </g>
+  );
+  const pieces = [0, 1, 2, 3, 4, 5].map((i) => 16 + i * 22);
   return (
     <>
-      <path d="M8 6L98 0Q104 0 104 6V182L98 188Z" fill="#7d8ba6" />
-      <rect y="4" width="98" height="188" rx="6" fill="#e8f3fb" />
-      <path d="M0 10Q0 4 6 4H92Q98 4 98 10V66Q49 80 0 66Z" fill="#1aa0d8" />
-      <Label lines={["Dentyne"]} x={49} y={37} w={80} h={32} fill={WHITE} />
-      {(
-        [
-          ["#8ea6c0", 1, 2],
-          ["#ffffff", 0, 0],
-        ] as const
-      ).map(([c, dx, dy]) => (
-        <path key={c} d={pieces.map(([x, y]) => `M${x - 8 + dx} ${y - 1 + dy}h15`).join("")} stroke={c} strokeWidth="20" strokeLinecap="butt" />
+      <path d="M2 24L16 4H154L142 24Z" fill="#dfe6ef" />
+      <path d="M2 24H142V32H2Z" fill="#aab6c8" />
+      <path d="M142 24L154 4V12L142 32Z" fill="#8794aa" />
+      {pieces.map((x) => (
+        <g key={x}>
+          <path d={`M${x - 6} 20L${x + 2} 8H${x + 16}L${x + 9} 20Z`} fill="#8fa0ba" transform="translate(1.500 2.500)" />
+          <path d={`M${x - 6} 20L${x + 2} 7H${x + 16}L${x + 9} 20Z`} fill="#fff" />
+          <path d={`M${x - 6} 20H${x + 9}V23H${x - 6}Z`} fill="#c9d6e8" />
+        </g>
       ))}
-      <rect y="4" width="98" height="188" rx="6" fill="url(#cz-face)" />
+      {pack(26, 2)}
+      {pack(66, 6)}
+      {pack(106, 0)}
+      {pack(146, 4)}
     </>
   );
 }
@@ -675,7 +733,7 @@ function FoilBalls() {
       <circle cx={x} cy={y} r="21" fill="#dda02c" />
       <path d={`M${x - 20} ${y - 5}l10-7 6 8-9 9zM${x - 4} ${y - 20}l12 3-4 11-10-2zM${x + 9} ${y - 5}l11 2-3 12-9-4zM${x - 6} ${y + 6}l12-1 2 13-11 2z`} fill="#ffe08a" fillOpacity=".85" />
       <path d={`M${x + 4} ${y - 8}l8-6 7 8-10 5zM${x - 15} ${y + 7}l8-2 1 12-8-4z`} fill="#9a6410" fillOpacity=".6" />
-      <circle cx={x} cy={y} r="21" fill="url(#cz-ball)" />
+      <path d={shadeOf(x, y, 21)} fill="#5a2c06" fillOpacity=".45" />
       <ellipse cx={x} cy={y - 7} rx="8" ry="5.500" fill="#fff6df" />
     </g>
   );
@@ -704,29 +762,31 @@ function StandUpPouch() {
       <path d="M1.500 118C40 96 92 100 129 124V176Q130 186 118 188Q65 198 12 188Q0 186 0 176Z" fill="#ffd34d" />
       <path d="M53 11a5 5 0 0 1 5-5h14a5 5 0 0 1 0 10H58a5 5 0 0 1-5-5Z" fill={NAVY} />
       <path d="M4 25H126M4 29H126" stroke="#000" strokeOpacity=".2" strokeWidth="1.500" />
-      <Label lines={["TropiGo", "Hawai’i"]} x={65} y={68} w={104} h={56} fill={WHITE} gap={7} />
       <g transform="translate(40 146)">
         <path d="M-3-26C-12-40-20-38-24-34-16-34-10-30-6-22ZM2-26C2-42 8-48 14-50 12-42 12-34 8-24ZM0-26C-4-42-8-46-12-50-12-40-10-32-4-24Z" fill="#23803f" />
         <ellipse cx="0" cy="4" rx="21" ry="28" fill="#f2922b" />
         <path d="M-17-12L14 24M-20 0L4 30M-8-22L20 10M17-12L-14 24M20 0L-4 30M8-22L-20 10" stroke="#a9560f" strokeWidth="1.800" />
-        <ellipse cx="0" cy="4" rx="21" ry="28" fill="url(#cz-ball)" />
+        <path d="M14-17C27 0 22 32 0 32C-6 32-11 29-15 24C4 26 16 8 14-17Z" fill="#8c3c06" fillOpacity=".38" />
+        <path d="M-15-4Q-14-14-7-19" stroke="#fff" strokeOpacity=".85" strokeWidth="3.500" strokeLinecap="round" fill="none" />
       </g>
       <g transform="translate(90 156)">
         <path d="M-25 6C-26-14-10-26 8-22 24-18 28 0 20 14 12 26-22 26-25 6Z" fill="#f0503c" />
-        <path d="M-25 6C-26-14-10-26 8-22 24-18 28 0 20 14 12 26-22 26-25 6Z" fill="url(#cz-ball)" />
+        <path d="M-25 6C-27-6-22-15-15-19C-18 0-6 14 23 8C18 24-22 27-25 6Z" fill="#ffb02e" />
+        <path d="M22-6C27 14 8 26-10 21C8 20 20 10 22-6Z" fill="#7c1420" fillOpacity=".34" />
+        <path d="M-9-13Q-2-18 7-16" stroke="#fff" strokeOpacity=".85" strokeWidth="3.500" strokeLinecap="round" fill="none" />
         <path d="M6-22C10-32 20-34 28-30 24-22 14-20 6-22Z" fill="#23803f" />
       </g>
       <path d="M4 172Q65 160 126 172" stroke="#000" strokeOpacity=".14" strokeWidth="2" fill="none" />
       <path d={body} fill="url(#cz-matte)" />
-      <path d="M12 40C9 70 9 110 11 150C17 112 18 72 12 40Z" fill="#fff" fillOpacity=".5" />
+      <path d="M9 40C6 70 6 110 8 150C12 112 13 72 9 40Z" fill="#fff" fillOpacity=".5" />
+      <Label lines={["TropiGo", "Hawai’i"]} x={66} y={68} w={100} h={56} fill={WHITE} gap={7} />
     </>
   );
 }
 
 function BurgerBag() {
   return (
-    <Bag c="#7a4bc2" hole window="#ffd9e6">
-      <Label lines={["eFrutti"]} x={63} y={60} w={98} h={42} fill={WHITE} />
+    <Bag c="#7a4bc2" hole window="#ffd9e6" label={<Label lines={["eFrutti"]} x={63} y={60} w={94} h={42} fill={WHITE} />}>
       <g transform="translate(63 128)">
         <ellipse cx="0" cy="26" rx="40" ry="6" fill="#000" fillOpacity=".16" />
         <path d="M-36 12H36V16Q36 26 24 26H-24Q-36 26-36 16Z" fill="#e79a3c" />
@@ -734,10 +794,23 @@ function BurgerBag() {
         <rect x="-37" y="-2" width="74" height="9" rx="4" fill="#d8323a" />
         <path d="M-37-8H37V-1H-37Z" fill="#ffd21c" />
         <path d="M-36-9Q-36-32 0-32T36-9Z" fill="#f0a948" />
-        <path d="M-36-9Q-36-32 0-32T36-9Z" fill="url(#cz-down)" />
+        <path d="M36-9Q36-32 6-32Q24-26 22-9Z" fill="#a85a14" fillOpacity=".4" />
         <path d="M-25-19Q-16-27-2-27" stroke="#fff" strokeOpacity=".9" strokeWidth="3.500" strokeLinecap="round" fill="none" />
       </g>
     </Bag>
+  );
+}
+
+/** A sugared gummy figure: head, arms out, feet apart. */
+function Gummy({ x, y, a, c }: { x: number; y: number; a: number; c: string }) {
+  const body = "M0-24A9.500 9.500 0 0 1 8-9L16-11Q20-10 19-6T14-2L9 0V8L14 17Q14 22 9 22T2 17L0 13L-2 17Q-4 22-9 22T-14 17L-9 8V0L-14-2Q-19-2-19-6T-16-11L-8-9A9.500 9.500 0 0 1 0-24Z";
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${a})`}>
+      <path d={body} fill={NAVY} fillOpacity=".22" transform="translate(1.500 3)" />
+      <path d={body} fill={c} />
+      <path d="M8-9L16-11Q20-10 19-6T14-2L9 0V8L14 17Q14 22 9 22T2 17L3 0Q4-6 4-10Q8-14 6-21Q12-15 8-9Z" fill={NAVY} fillOpacity=".24" />
+      <path d={dots([[-4, -17], [2, -14], [-13, -7], [-4, -4], [2, 2], [-5, 7], [-8, 17], [7, 16], [13, -6], [4, 9]])} stroke="#fff" strokeOpacity=".92" strokeWidth="2.600" strokeLinecap="round" />
+    </g>
   );
 }
 
@@ -792,17 +865,19 @@ const CEREAL_SPOTS: [number, number, number][] = [
 const PACKS: Record<string, ReactNode> = {
   carton: <PlainCarton />,
   lysol: <SprayCan c="#1f8fd6" cap="#ffffff" lines={["Lysol"]} ink={WHITE} band="#ffd21c" />,
-  "air-wick": <SprayCan c="#d9c8f2" cap="#8a5bd0" lines={["Air", "Wick"]} ink="#4b2a93" band="#a9d88a" />,
+  "air-wick": <SprayCan c="#3f9a3f" cap="#7440a8" lines={["Air", "Wick"]} ink={WHITE} band="#c9b2ea" />,
   omo: <Jug />,
   "lime-a-way": <BowlCleaner />,
   tresemme: <Bottle shape="square" c="#26232b" cap="#0f0e12" name="TRESemmé" ink={WHITE} />,
-  sunsilk: <Bottle shape="round" c="#f7629b" cap="#ffd21c" name="Sunsilk" ink={WHITE} />,
-  "cream-silk": <Bottle shape="upside" c="#6b3fb8" cap="#ecdcff" name="Cream Silk" lines={["Cream", "Silk"]} ink={WHITE} />,
+  sunsilk: <Bottle shape="round" c="#ef3f8f" cap="#f98dbb" name="Sunsilk" ink={WHITE} />,
+  "cream-silk": <Bottle shape="upside" c="#f1eef2" cap="#e5246b" name="Cream Silk" lines={["Cream", "Silk"]} ink="#6b2a86" />,
   suave: <Bottle shape="tapered" c="#c21f45" cap="#ffffff" name="Suave" ink={WHITE} />,
   dove: <SoapBoxes />,
   vaseline: <JellyJars />,
   axe: <BodySpray />,
-  "st-ives": <PumpBottle />,
+  "st-ives": <Bottle shape="upside" c="#7cc142" cap="#ffffff" name="St. Ives" ink={NAVY} band="#ffffff" />,
+  lifebuoy: <PumpBottle c="#ffffff" pump="#d9202e" panel="#d9202e" lines={["Life", "buoy"]} ink={WHITE} />,
+  snickers: <PeanutBars />,
   "best-foods": <MayoJar />,
   nutella: <SpreadJar />,
   lipton: <TeaBoxes />,
@@ -816,7 +891,7 @@ const PACKS: Record<string, ReactNode> = {
       </CerealBox>
   ),
   "lucky-charms": (
-      <CerealBox c="#2f9e4f" lines={["Lucky", "Charms"]} ink={WHITE} panel="#f7fbe9">
+      <CerealBox c="#cc2348" lines={["Lucky", "Charms"]} ink="#ffe27a" panel="#fff6e6">
         {scatter(CEREAL_SPOTS, (x, y, a, i) =>
           i % 2 ? <Lentil x={x} y={y} r={15} c={turnOf(["#f59ac0", "#8fb8f2", "#ffd76a"], i)} a={a} /> : <Square x={x} y={y} s={24} c="#e2b266" a={a} marks="dots" />,
         )}
@@ -830,29 +905,28 @@ const PACKS: Record<string, ReactNode> = {
       </CerealBox>
   ),
   "cocoa-puffs": (
-      <CerealBox c="#f7a52c" lines={["Cocoa", "Puffs"]} ink="#4a2010">
+      <CerealBox c="#5a2a19" lines={["Cocoa", "Puffs"]} ink={WHITE} panel="#f3b04a">
         {scatter([...CEREAL_SPOTS, [10, 170, 0], [57, 182, 0]], (x, y, _a, i) => (
-          <Ball x={x} y={y - 2} r={19} c={i % 2 ? "#6b351b" : "#4a2010"} />
+          <Ball x={x} y={y - 2} r={19} c={i % 2 ? "#8a4a26" : "#6b351b"} />
         ))}
       </CerealBox>
   ),
   "golden-grahams": (
-      <CerealBox c="#1f56c0" lines={["Golden", "Grahams"]} ink="#ffd86b">
+      <CerealBox c="#ffc928" lines={["Golden", "Grahams"]} ink="#5a2d91" panel="#fff3d0">
         {scatter(CEREAL_SPOTS, (x, y, a) => (
           <Square x={x} y={y} s={33} c="#e8ab45" a={a} marks="dots" />
         ))}
       </CerealBox>
   ),
   "cinnamon-toast-crunch": (
-      <CerealBox c="#c2401f" lines={["Cinnamon", "Toast", "Crunch"]} ink="#fff3d6">
+      <CerealBox c="#ffffff" side="#d9592a" lines={["Cinnamon", "Toast", "Crunch"]} ink="#c8401c" panel="#e8743a">
         {scatter(CEREAL_SPOTS, (x, y, a) => (
           <Square x={x} y={y + 8} s={34} c="#e9b877" a={a} marks="lines" />
         ))}
       </CerealBox>
   ),
   "chex-mix": (
-      <Bag c="#d8323a" w={130} h={188} window="#fff0cf">
-        <Label lines={["Chex", "Mix"]} x={65} y={58} w={98} h={60} fill={WHITE} gap={7} />
+      <Bag c="#0f7fcb" w={130} h={188} window="#fff0cf" label={<Label lines={["Chex", "Mix"]} x={65} y={60} w={92} h={60} fill={WHITE} gap={7} />}>
         <Square x={34} y={134} s={27} c="#e8b765" a={12} marks="dots" />
         <Square x={98} y={146} s={27} c="#8a4a20" a={-16} marks="dots" />
         <g fill="none" stroke="#a65a1e" strokeWidth="6.500" strokeLinecap="round">
@@ -862,24 +936,21 @@ const PACKS: Record<string, ReactNode> = {
       </Bag>
   ),
   "mms": (
-      <Bag c="#5b2c17">
-        <Label lines={["M&M’s"]} x={63} y={66} w={100} h={50} fill={WHITE} />
+      <Bag c="#5b2c17" label={<Label lines={["M&M’s"]} x={64} y={66} w={96} h={50} fill={WHITE} />}>
         {scatter(PILE, (x, y, a, i) => (
           <Lentil x={x} y={y} r={18} c={turnOf(CANDY, i * 5 + 1)} a={a} />
         ))}
       </Bag>
   ),
   skittles: (
-      <Bag c="#e0332e">
-        <Label lines={["Skittles"]} x={63} y={64} w={102} h={46} fill={WHITE} />
+      <Bag c="#d3222f" label={<Label lines={["Skittles"]} x={64} y={64} w={98} h={46} fill={WHITE} />}>
         {scatter([...PILE, [24, 112, 0], [100, 106, 0]], (x, y, _a, i) => (
           <Ball x={x} y={y - 2} r={i % 2 ? 14 : 16} c={turnOf(["#ffd21c", "#38a34a", "#7a4bc2", "#f58a1f"], i)} />
         ))}
       </Bag>
   ),
   trolli: (
-      <Bag c="#f0418a" hole window="#fff6c9">
-        <Label lines={["Trolli"]} x={63} y={60} w={100} h={46} fill={WHITE} />
+      <Bag c="#57b9e8" hole window="#fff6c9" label={<Label lines={["Trolli"]} x={64} y={60} w={94} h={46} fill="#b01260" />}>
         {[
           ["M22 146C30 118 46 150 56 126S82 132 78 150", "#38a34a", "#ffd21c"],
           ["M48 156C60 134 76 156 88 132S108 122 104 144", "#e3342f", "#f58a1f"],
@@ -894,20 +965,15 @@ const PACKS: Record<string, ReactNode> = {
       </Bag>
   ),
   "sour-patch-kids": (
-      <Bag c="#b8d432" hole>
-        <Label lines={["Sour", "Patch", "Kids"]} x={63} y={67} w={94} h={78} fill="#1f5a2c" gap={6} />
+      <Bag c="#ffe23d" top="#2c8fdd" hole label={<Label lines={["Sour", "Patch", "Kids"]} x={64} y={73} w={88} h={72} fill="#1d6b34" gap={6} />}>
         {scatter(
           [
-            [28, 140, -14],
-            [62, 146, 6],
-            [97, 138, 18],
+            [27, 142, -12],
+            [63, 146, 4],
+            [99, 141, 14],
           ],
           (x, y, a, i) => (
-            <g transform={`rotate(${a} ${x} ${y})`}>
-              <path d={`M${x - 14} ${y + 16}V${y - 4}A14 14 0 0 1 ${x + 14} ${y - 4}V${y + 16}Q${x} ${y + 21} ${x - 14} ${y + 16}Z`} fill={turnOf(["#e3342f", "#2f7fe0", "#f58a1f"], i)} />
-              <path d={`M${x - 14} ${y + 16}V${y - 4}A14 14 0 0 1 ${x + 14} ${y - 4}V${y + 16}Q${x} ${y + 21} ${x - 14} ${y + 16}Z`} fill="url(#cz-matte)" />
-              <path d={([[-7, -5], [1, -11], [8, -3], [-3, 3], [5, 9], [-8, 11], [10, 14], [1, 16], [0, -3]] as const).map(([u, v]) => `M${x + u} ${y + v - 1.6}l1.6 1.6-1.6 1.6-1.6-1.6Z`).join("")} fill="#fff" fillOpacity=".9" />
-            </g>
+            <Gummy x={x} y={y} a={a} c={turnOf(["#e3342f", "#2f7fe0", "#38a34a"], i)} />
           ),
         )}
       </Bag>
@@ -919,33 +985,19 @@ const PACKS: Record<string, ReactNode> = {
   kinder: <Bars colors={["#ffffff", "#ffffff", "#ffffff", "#ffffff"]} name="Kinder" ink="#d8432a" stripe="#f58a1f" />,
   reeses: <CupPacks />,
   mentos: <Rolls />,
-  starburst: <Twists />,
+  starburst: <ChewBag />,
   trident: <GumStack />,
-  dentyne: <BlisterPack />,
+  dentyne: <GumPacks />,
   "ferrero-rocher": <FoilBalls />,
 };
 
-/** A phone number, worn as a candy bar: flat color, crimped ends, nothing across the digits. */
-export function NameBar({ text, c, ink, stretch = 1 }: { text: string; c: string; ink: string; stretch?: number }) {
-  const w = 420 * stretch;
-  const h = 88;
-  const end = 30;
-  const zig = Array.from({ length: 7 }, (_, i) => `L${i % 2 ? 0 : 7} ${((i + 1) * h) / 8}`).join("");
-  const crimp = `M0 0${zig}L0 ${h}H${end}V0Z`;
-  const fold = `M${end} 0L${end + 20} ${h * 0.24}L${end} ${h * 0.44}ZM${end} ${h * 0.56}L${end + 16} ${h * 0.78}L${end} ${h}Z`;
+/** A phone number standing on a shelf of the wall. */
+export function NumberShelf({ text }: { text: string }) {
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
-      <path d={`M${end} 0H${w - end}V${h}H${end}Z`} fill={c} />
-      <path d={`M${end} ${h - 13}H${w - end}V${h}H${end}Z`} fill={NAVY} fillOpacity=".16" />
-      {[undefined, `translate(${w} 0) scale(-1 1)`].map((flip) => (
-        <g key={flip ?? "left"} transform={flip}>
-          <path d={crimp} fill={c} />
-          <path d={crimp} fill={NAVY} fillOpacity=".2" />
-          <path d={`M13 0V${h}M21 0V${h}`} stroke={NAVY} strokeOpacity=".28" strokeWidth="2.5" />
-          <path d={fold} fill={NAVY} fillOpacity=".13" />
-        </g>
-      ))}
-      <Label lines={[text]} x={w / 2} y={42} w={w - 124} h={44} fill={ink} />
+    <svg viewBox="0 0 620 98" aria-hidden="true" focusable="false">
+      <Word t={text} x={310} y={41} w={612} cap={56} fill="currentColor" />
+      <path d="M0 86H620V90H0Z" fill="#6d7cc4" />
+      <path d="M0 90H620V98H0Z" fill="#18225c" />
     </svg>
   );
 }
