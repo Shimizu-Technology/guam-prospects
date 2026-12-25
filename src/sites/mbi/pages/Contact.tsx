@@ -1,10 +1,14 @@
 import { useAsk } from "../ask";
-import { ADDRESS, CNMI, GUAM } from "../hours";
+import { ADDRESS, CNMI, CNMI_MAIL, GUAM } from "../hours";
 import { Painting } from "../Painting";
+
+const PLACES = [
+  { ...GUAM, name: "Guam", island: "guam", kind: "Address", lines: [ADDRESS.street, ADDRESS.town] },
+  { ...CNMI, name: "Saipan and the Northern Marianas", island: "cnmi", kind: "Mail", lines: [CNMI_MAIL.box, CNMI_MAIL.town] },
+] as const;
 
 export function ContactPage() {
   const ask = useAsk();
-  const write = (island: "guam" | "cnmi") => ask({ title: "Write to MBI", about: [["About", "A general question"]], question: "", island });
   return (
     <>
       <div className="mbi-band" data-shows="contact">
@@ -14,30 +18,36 @@ export function ContactPage() {
         <span className="mbi-wrap">Call the island you’re on</span>
       </h1>
       <div className="mbi-contact mbi-wrap">
-        {[
-          { ...GUAM, name: "Guam", island: "guam" as const },
-          { ...CNMI, name: "Northern Marianas", island: "cnmi" as const },
-        ].map((place) => (
-          <section key={place.name}>
+        {PLACES.map((place) => (
+          <section key={place.island}>
             <h2>{place.name}</h2>
             <a className="mbi-number" href={place.tel}>
               {place.phone}
             </a>
-            <p>Fax {place.fax}</p>
-            {place.island === "guam" && (
-              <p>
-                {ADDRESS.street}
-                <br />
-                {ADDRESS.town}
-              </p>
-            )}
-            {place.island === "guam" && (
-                <a className="mbi-textlink" href="https://www.google.com/maps/search/?api=1&query=545+Chalan+Machaute+Street+Maite+Guam+96910" target="_blank" rel="noopener noreferrer">
-                  Open in Maps
-                </a>
-            )}
-            <button type="button" className="mbi-textlink" onClick={() => write(place.island)}>
-              Write a question to {place.island === "guam" ? "Guam" : "the Northern Marianas"}
+            <dl>
+              <div>
+                <dt>Fax</dt>
+                <dd>{place.fax}</dd>
+              </div>
+              <div>
+                <dt>{place.kind}</dt>
+                <dd>
+                  {place.lines[0]}
+                  <br />
+                  {place.lines[1]}
+                  {place.island === "guam" && (
+                    <>
+                      <br />
+                      <a className="mbi-textlink" href="https://www.google.com/maps/search/?api=1&query=545+Chalan+Machaute+Street+Maite+Guam+96910" target="_blank" rel="noopener noreferrer">
+                        Open in Maps
+                      </a>
+                    </>
+                  )}
+                </dd>
+              </div>
+            </dl>
+            <button type="button" className="mbi-button" onClick={() => ask({ title: "Write to MBI", about: [["About", "A general question"]], question: "", island: place.island })}>
+              Write to {place.island === "guam" ? "Guam" : "Saipan"}
             </button>
           </section>
         ))}

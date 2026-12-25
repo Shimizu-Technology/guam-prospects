@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { painting } from "./light";
 
 const hidden: CSSProperties = { display: "none" };
@@ -26,7 +26,9 @@ export function Painting({
   onReady?: () => void;
 }) {
   const { src, srcSets } = painting(name);
-  // The brush marks over the sky have no drawn version.
+  // A picture that never comes leaves the room behind it, not its description lettered over the headline.
+  const [missing, setMissing] = useState(false);
+  // The painted skies have no drawn version: Sky draws its own underneath.
   if (!src) return null;
   return (
     <picture style={{ display: "contents" }}>
@@ -43,9 +45,12 @@ export function Painting({
         fetchPriority={priority ?? "auto"}
         decoding="async"
         draggable={false}
-        style={opacity === undefined ? undefined : { opacity }}
+        style={missing ? { opacity: 0 } : opacity === undefined ? undefined : { opacity }}
         // One that fails to arrive must not hold the rest of the day back.
-        onError={onReady}
+        onError={() => {
+          setMissing(true);
+          onReady?.();
+        }}
         onLoad={onReady && ((e) => void e.currentTarget.decode().then(onReady, onReady))}
       />
     </picture>

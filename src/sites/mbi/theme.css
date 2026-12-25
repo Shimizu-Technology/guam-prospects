@@ -183,12 +183,18 @@
   .mbi-tables img {
     mix-blend-mode: plus-lighter;
   }
-  .mbi-brushwork {
+  .mbi-skies {
     position: absolute;
     overflow: hidden;
     pointer-events: none;
+    opacity: 0;
+    transition: opacity 400ms;
   }
-  .mbi-brushwork img {
+  .mbi-skies[data-in] {
+    opacity: 1;
+  }
+  .mbi-skies img {
+    position: absolute;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -274,6 +280,21 @@
     padding: 0 var(--side) 18px;
     background: var(--brown);
     box-shadow: 0 18px 30px rgb(34 16 8 / 0.4);
+  }
+  #mbi-nav .mbi-nav-wide {
+    display: none;
+  }
+  #mbi-nav .mbi-nav-call {
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    min-height: 68px;
+    color: var(--yellow);
+    font-variant-numeric: tabular-nums;
+  }
+  .mbi-nav-call span {
+    color: var(--tan);
+    font: 600 1rem/1.2 var(--d-font-sans);
   }
   #mbi-nav a {
     display: flex;
@@ -514,7 +535,7 @@
   }
   .mbi-brands p a {
     display: inline-block;
-    padding-block: 9px;
+    padding-block: 11px;
   }
 
   /* ---------- inner pages ---------- */
@@ -531,9 +552,6 @@
     object-position: 50% 60%;
   }
   /* On a phone about a third shows, so each band says which third. */
-  .mbi-band[data-shows="since"] img {
-    object-position: 53% 60%;
-  }
   .mbi-band[data-shows="contact"] img {
     object-position: 61% 60%;
   }
@@ -607,10 +625,6 @@
   .mbi-stretch > h2 {
     font-size: clamp(2.25rem, 1.5rem + 2vw, 3.5rem);
   }
-  .mbi-close {
-    margin-top: 28px;
-    font-size: clamp(2rem, 1.5rem + 1.2vw, 2.75rem);
-  }
   .mbi-kinds {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -679,6 +693,15 @@
     max-width: 36rem;
     margin-top: 14px;
   }
+  .mbi-like {
+    margin-top: clamp(28px, 3vw, 44px);
+  }
+  .mbi-like > h2 {
+    font-size: clamp(2.25rem, 1.5rem + 2vw, 3.5rem);
+  }
+  .mbi-like > .mbi-stretch {
+    margin-top: 0;
+  }
   .mbi-empty > div {
     display: flex;
     flex-wrap: wrap;
@@ -690,30 +713,53 @@
     overflow-wrap: anywhere;
   }
 
-  .mbi-about {
+  .mbi-since {
     display: grid;
-    gap: 44px;
-    padding-block: clamp(32px, 5vw, 80px) clamp(60px, 8vw, 120px);
+    background: var(--yellow);
+    border-bottom: 4px solid var(--brown);
   }
-  .mbi-about > div {
+  .mbi-since-picture {
+    background: #b98a2e;
+  }
+  .mbi-since-picture img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 70%;
+  }
+  .mbi-since-words {
     display: grid;
     gap: 16px;
-    align-content: start;
+    align-content: center;
+    padding: 24px var(--side) 36px;
+  }
+  .mbi-since-words p {
     max-width: 34rem;
   }
-  .mbi-about .mbi-lead {
+  .mbi-since h1 {
+    font-size: clamp(4rem, 1.4rem + 9vw, 11rem);
+    line-height: 0.86;
+    letter-spacing: -0.022em;
+  }
+  .mbi-since .mbi-lead {
     font-size: clamp(1.375rem, 1.2rem + 0.5vw, 1.625rem);
     font-weight: 600;
     line-height: 1.32;
   }
-  .mbi-about li {
+  .mbi-years {
     display: grid;
-    gap: 2px;
-    padding: 12px 0 18px;
+    gap: 0 28px;
+    padding-block: clamp(32px, 4.4vw, 72px) clamp(48px, 7vw, 110px);
+  }
+  .mbi-years li {
+    padding: 12px 0 22px;
     border-top: 2px solid var(--brown);
   }
-  .mbi-about li strong {
-    font: 800 clamp(3.5rem, 2.4rem + 3.4vw, 6rem) / 0.86 var(--d-font-display);
+  .mbi-years strong {
+    display: block;
+    margin-bottom: 6px;
+    font: 800 clamp(3.5rem, 2.4rem + 3.4vw, 6.5rem) / 0.86 var(--d-font-display);
     letter-spacing: -0.02em;
   }
 
@@ -733,6 +779,27 @@
   }
   .mbi-contact h2 {
     font-size: clamp(2rem, 1.5rem + 1.4vw, 3rem);
+  }
+  .mbi-contact dl {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    margin: 4px 0 10px;
+  }
+  .mbi-contact dl > div {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr;
+  }
+  .mbi-contact dt {
+    color: var(--umber);
+  }
+  .mbi-contact dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .mbi-contact dd a {
+    display: inline-flex;
+    align-items: center;
   }
   .mbi-number {
     font: 800 clamp(3.5rem, 1.6rem + 6.2vw, 7.5rem) / 0.95 var(--d-font-display);
@@ -858,6 +925,7 @@
     .mbi-apron li button {
       position: relative;
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
       gap: 0 9px;
       width: 100%;
@@ -935,9 +1003,13 @@
       text-decoration-thickness: 3px;
       text-underline-offset: 7px;
     }
-    #mbi-nav a:last-child {
+    #mbi-nav .mbi-nav-wide {
+      display: flex;
       font-weight: 700;
-      font-variant-numeric: tabular-nums;
+    }
+    #mbi-nav .mbi-nav-narrow,
+    #mbi-nav .mbi-nav-call {
+      display: none;
     }
     .mbi-brand {
       font-size: 1.75rem;
@@ -1062,21 +1134,6 @@
       color: var(--cream);
     }
 
-    .mbi-plate {
-      position: relative;
-      grid-template-columns: 1.05fr 1fr;
-      min-height: min(680px, 52vw);
-    }
-    .mbi-plate-picture {
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: 51.2%;
-    }
-    .mbi-plate-words {
-      grid-column: 2;
-      padding-left: clamp(28px, 4vw, 72px);
-    }
-
     .mbi-day ol {
       grid-template-columns: repeat(3, 1fr);
     }
@@ -1159,18 +1216,32 @@
       text-align: right;
     }
 
-    .mbi-about {
-      grid-template-columns: 1fr 1.15fr;
-      gap: 6vw;
+    .mbi-since {
+      grid-template-columns: 1.16fr 1fr;
     }
-    .mbi-about li {
-      grid-template-columns: minmax(8rem, 0.42fr) 1fr;
-      gap: 24px;
-      align-items: baseline;
+    .mbi-since-picture {
+      position: relative;
+      min-height: max(380px, 43vw);
+    }
+    .mbi-since-picture img {
+      position: absolute;
+      inset: 0;
+    }
+    .mbi-since-words {
+      padding: 32px var(--side) 40px clamp(28px, 4vw, 72px);
+    }
+    .mbi-years {
+      grid-template-columns: repeat(5, 1fr);
     }
     .mbi-contact {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 56px 48px;
+    }
+    /* The same rows on both islands, so neither side runs out early. */
+    .mbi-contact section {
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      row-gap: 10px;
     }
     .mbi-contact-note {
       grid-column: 1 / -1;
@@ -1228,6 +1299,13 @@
     .mbi-ways .mbi-hours {
       gap: 0;
     }
+    /* Wide enough for the fork, the plate and the knife. */
+    .mbi-plate-picture {
+      height: 58vw;
+    }
+    .mbi-plate img {
+      object-position: 50% 58%;
+    }
     /* Three even columns: there isn't the width to stand each name under its picture. */
     .mbi-apron ul {
       display: grid;
@@ -1256,6 +1334,20 @@
     }
   }
   @media (min-width: 1100px) {
+    .mbi-plate {
+      position: relative;
+      grid-template-columns: 1.05fr 1fr;
+      min-height: min(680px, 52vw);
+    }
+    .mbi-plate-picture {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 51.2%;
+    }
+    .mbi-plate-words {
+      grid-column: 2;
+      padding-left: clamp(28px, 4vw, 72px);
+    }
     .mbi-hint {
       font-size: 26px;
     }
@@ -1269,7 +1361,14 @@
       animation: mbi-name 480ms var(--glide) backwards;
     }
     .mbi-hint {
-      animation: mbi-hint 2.4s ease-in-out 1s 3;
+      animation:
+        mbi-hint-in 400ms ease-out,
+        mbi-hint 2.4s ease-in-out 1s 3;
+    }
+    @keyframes mbi-hint-in {
+      from {
+        opacity: 0;
+      }
     }
     @keyframes mbi-name {
       from {

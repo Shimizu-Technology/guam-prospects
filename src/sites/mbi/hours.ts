@@ -8,8 +8,10 @@ export interface Product {
   name: string;
   kinds?: string[];
   pack?: string;
-  /** Other words a buyer might type. Never shown. */
-  find?: string;
+  /** What it is, in the words a buyer types, one of each. Never shown. */
+  is: string[];
+  /** The company behind the brand, from its own site. Finds the product, never shown. */
+  maker?: string;
 }
 
 export type HourId = "before-dawn" | "breakfast" | "lunch" | "afternoon" | "dinner" | "after-closing";
@@ -20,8 +22,8 @@ export interface Hour {
   time: string;
   /** Wall behind the header is dark at this hour, so type on it goes light. */
   dark: boolean;
-  /** What stands on the table: the product, what to call it, and where it is across the desktop picture. */
-  on: { id: string; label: string; x: number; by?: string }[];
+  /** What stands on the table: the product, what to call it, and where it is across the desktop picture. `also` is asked about with it. */
+  on: { id: string; label: string; x: number; by?: string; also?: string }[];
   picture: string;
   /** Three or four words for what this hour holds. */
   gist: string;
@@ -39,7 +41,7 @@ export const HOURS: Hour[] = [
     dark: true,
     on: [
       { id: "anchor-pure-new-zealand-butter-unsalted", label: "Unsalted butter", x: 0.223 },
-      { id: "anchor-food-professionals-lamination-butter-sheets-unsalted", label: "Butter sheets for croissants", x: 0.47, by: "Anchor" },
+      { id: "anchor-food-professionals-lamination-butter-sheets-unsalted", label: "Butter sheets for croissants", x: 0.47, by: "Anchor Food Professionals" },
       { id: "anchor-whipping-cream", label: "Whipping cream", x: 0.8 },
     ],
     picture: "Butter sheets stacked between paper, a block of butter, a rolling pin and a bowl of whipped cream under a lamp before dawn",
@@ -66,11 +68,11 @@ export const HOURS: Hour[] = [
     time: "Noon",
     dark: false,
     on: [
-      { id: "ox-palm-corned-beef", label: "Corned beef", x: 0.295 },
-      { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", x: 0.602 },
-      { id: "heinz-tomato-ketchup", label: "Tomato ketchup", x: 0.81 },
+      { id: "ox-palm-corned-beef", label: "Corned beef", x: 0.255 },
+      { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", x: 0.602, also: "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese" },
+      { id: "heinz-tomato-ketchup", label: "Tomato ketchup", x: 0.789 },
     ],
-    picture: "Corned beef sliced on a board beside its open tin, a plate of spaghetti with red sauce and a bottle of ketchup at noon",
+    picture: "Corned beef sliced on a board beside its tapered can, a plate of spaghetti with red sauce and a bottle of ketchup at noon",
     gist: "Ketchup, pasta, corned beef",
     wall: "#f3cf14",
   },
@@ -80,9 +82,9 @@ export const HOURS: Hour[] = [
     time: "3 pm",
     dark: false,
     on: [
-      { id: "lays-potato-chips", label: "Potato chips", x: 0.505 },
-      { id: "t-grand-assam-black-tea", label: "Assam black tea", x: 0.727 },
-      { id: "mauna-loa-dry-roasted-macadamias-tub", label: "Roasted macadamias", x: 0.897 },
+      { id: "lays-potato-chips", label: "Potato chips", x: 0.53 },
+      { id: "t-grand-assam-black-tea", label: "Assam black tea", x: 0.695 },
+      { id: "mauna-loa-dry-roasted-macadamias-tub", label: "Roasted macadamias", x: 0.9 },
     ],
     picture: "A bowl of potato chips, a bottle and glass of black tea and a bowl of macadamias in late, orange sun",
     gist: "Chips, tea, nuts, chocolate",
@@ -94,12 +96,12 @@ export const HOURS: Hour[] = [
     time: "7 pm",
     dark: true,
     on: [
-      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.433 },
-      { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.704 },
-      { id: "outshine-fruit-bars", label: "Fruit bars", x: 0.876 },
+      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.535 },
+      { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.7235 },
+      { id: "outshine-fruit-bars", label: "Fruit bars", x: 0.9 },
     ],
-    picture: "A tray of lasagna with one square on a plate, three scoops of purple ube ice cream and two fruit bars under a warm lamp",
-    gist: "Fish, poultry, beef, ice cream",
+    picture: "A tray of lasagna with one square on a plate, a bowl of purple ube ice cream and two frosted fruit bars on a plate under a warm lamp",
+    gist: "Lasagna, fish, beef, ice cream",
     wall: "#7c4000",
   },
   {
@@ -108,11 +110,11 @@ export const HOURS: Hour[] = [
     time: "11 pm",
     dark: true,
     on: [
-      { id: "fabuloso-multi-purpose-cleaner", label: "Multi-purpose cleaner", x: 0.428 },
-      { id: "palmolive-dish-liquid", label: "Dish liquid", x: 0.648 },
-      { id: "tasters-choice-instant-coffee", label: "Instant coffee", x: 0.86 },
+      { id: "fabuloso-multi-purpose-cleaner", label: "Multi-purpose cleaner", x: 0.4 },
+      { id: "palmolive-dish-liquid", label: "Dish liquid", x: 0.537 },
+      { id: "dial-bar-soap", label: "Bar soap", x: 0.78 },
     ],
-    picture: "The table wiped down after closing: a purple jug of cleaner, green dish liquid, a folded yellow cloth and a last cup of coffee under a lit lamp",
+    picture: "The table wiped down after closing: a purple jug of cleaner, green dish liquid, a blue jug of laundry detergent, a bar of soap and a folded yellow cloth by a lit lamp",
     gist: "Dish liquid, laundry, soap",
     wall: "#6e3e00",
   },
@@ -126,7 +128,7 @@ export const countFor = (id: HourId): number => PRODUCTS.filter((p) => p.hour ==
 export const KINDS: { id: string; name: string; groups: string[] }[] = [
   { id: "meat", name: "Fish, poultry and beef", groups: ["Chilled and frozen", "Canned"] },
   { id: "dairy", name: "Butter, milk and cheese", groups: ["Butter and cream", "Milk", "Cheese"] },
-  { id: "sauces", name: "Sauces, pasta and baking mix", groups: ["Sauces", "Pasta", "Baking mix"] },
+  { id: "sauces", name: "Sauces, pasta, oats and mixes", groups: ["Sauces", "Pasta", "Oats", "Baking mix"] },
   { id: "frozen", name: "Frozen", groups: ["Pizza and meals", "Ice cream and frozen treats"] },
   { id: "drinks", name: "Drinks", groups: ["Juice", "Cold tea and water", "Coffee and creamer", "Shakes"] },
   { id: "snacks", name: "Snacks and baby food", groups: ["Chips", "Macadamias", "Chocolate and candy", "Gum", "Baby food"] },
@@ -135,4 +137,5 @@ export const KINDS: { id: string; name: string; groups: string[] }[] = [
 
 export const GUAM = { label: "MBI Guam", phone: "(671) 477-0970", tel: "tel:+16714770970", fax: "(671) 477-8418" };
 export const CNMI = { label: "MBI Northern Marianas", phone: "(670) 322-0318", tel: "tel:+16703220318", fax: "(670) 322-0317" };
+export const CNMI_MAIL = { box: "PO Box 504479", town: "Saipan, MP 96950" };
 export const ADDRESS = { street: "545 Chalan Machaute Street", town: "Maite, Guam 96910" };

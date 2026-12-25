@@ -1,17 +1,22 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import { getPrivateImage, type PrivateImage } from "../../lib/privateAssets";
 
 /** The two pictures. The panes are where the window opens onto this live sky, in picture units. */
 export const PICTURES = {
-  phone: { w: 780, h: 1100, pane: { x: 95, y: 411, w: 590, h: 322 }, horizon: 665, table: 796, bars: [390], bar: 516, body: 34 },
+  phone: { w: 780, h: 1100, pane: { x: 95, y: 411, w: 590, h: 322 }, horizon: 668, table: 796, bars: [390], bar: 516, body: 34 },
   desktop: { w: 1600, h: 680, pane: { x: 554, y: 84, w: 890, h: 326 }, horizon: 345, table: 468, bars: [851, 1148], bar: 191, body: 32 },
 } as const;
 export type PictureName = keyof typeof PICTURES;
 
+export function paneStyle(picture: PictureName): CSSProperties {
+  const { w, h, pane } = PICTURES[picture];
+  return { left: `${(pane.x / w) * 100}%`, top: `${(pane.y / h) * 100}%`, width: `${(pane.w / w) * 100}%`, height: `${(pane.h / h) * 100}%` };
+}
+
 /** Where "Drag the sun" is lettered at each hour: inside one pane, clear of the window bars and what stands in front. */
 export const HINTS: Record<PictureName, [x: number, y: number][]> = {
-  phone: [[240, 590], [242, 612], [290, 590], [530, 480], [540, 590], [500, 474]],
-  desktop: [[708, 270], [776, 288], [968, 222], [1000, 252], [1290, 278], [1246, 146]],
+  phone: [[240, 590], [242, 478], [290, 590], [530, 480], [540, 590], [488, 474]],
+  desktop: [[708, 270], [776, 150], [968, 222], [1000, 250], [1345, 262], [1246, 146]],
 };
 
 export type Rgb = [number, number, number];
@@ -33,11 +38,17 @@ const SKY: [at: number, colors: Rgb[]][] = (
   ] as [number, string][]
 ).map(([at, list]) => [at, list.split(" ").map(rgb)]);
 
+/** When each painted sky, sky-0 to sky-7, is the whole sky. */
+export const SKY_AT = SKY.map(([at]) => at);
+
 type Key = [at: number, value: number];
 /** Across the window, 0 to 1. Always left to right, so dragging one way is always later. */
-export const ACROSS: Key[] = [[0, 0.09], [1, 0.25], [2, 0.44], [3, 0.64], [4, 0.8], [5, 0.92]];
-/** Down the window, 0 at the top to 1 at the horizon. */
-export const DOWN: Key[] = [[0, 0.42], [0.45, 1.25], [0.5, 1.25], [1, 0.5], [2, 0.2], [3, 0.56], [3.45, 1.2], [3.6, 1.2], [4, 0.46], [5, 0.2]];
+export const ACROSS: Record<PictureName, Key[]> = {
+  phone: [[0, 0.115], [1, 0.25], [2, 0.41], [3, 0.61], [4, 0.8], [5, 0.9]],
+  desktop: [[0, 0.09], [1, 0.25], [2, 0.41], [3, 0.72], [4, 0.8], [5, 0.92]],
+};
+/** Down the window, 0 at the top to 1 at the horizon. At each hour the sun or moon stands clear of the window bars. */
+export const DOWN: Key[] = [[0, 0.22], [0.45, 1.25], [0.5, 1.25], [1, 0.63], [2, 0.2], [3, 0.62], [3.45, 1.2], [3.6, 1.2], [4, 0.23], [5, 0.2]];
 
 export function along(keys: Key[], t: number): number {
   for (let i = 1; i < keys.length; i += 1) {
@@ -49,8 +60,8 @@ export function along(keys: Key[], t: number): number {
 }
 
 /** The other way round: a place across the window to a time on the table. */
-export function timeAt(across: number): number {
-  return along(ACROSS.map(([t, x]) => [x, t]), across);
+export function timeAt(across: number, picture: PictureName): number {
+  return along(ACROSS[picture].map(([t, x]) => [x, t]), across);
 }
 
 export function colorsAt(t: number): Rgb[] {

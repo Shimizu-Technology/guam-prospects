@@ -5,35 +5,38 @@ const YEARS = [
   { year: "2015", text: "We become Guam’s official Heinz distributor." },
   { year: "2016", text: "The warehouse moves to Maite, into the former Pay-Less Supermarkets warehouse." },
   { year: "2024", text: "We turn 50. With Anchor, we give chef uniforms to the culinary arts program at Guam Community College." },
-  { year: "2025", text: "By June we have 15 trucks on Guam." },
+  { year: "2025", text: "15 trucks registered on Guam as of June." },
 ];
 
 export function AboutPage() {
   return (
     <>
-      <div className="mbi-band" data-shows="since">
-        <Painting name="since" width={1600} height={267} priority="high" />
-      </div>
-      <h1 className="mbi-title">
-        <span className="mbi-wrap">Since 1974</span>
-      </h1>
-      <div className="mbi-about mbi-wrap">
-        <div>
+      <div className="mbi-since">
+        <div className="mbi-since-picture">
+          <Painting
+            name="fifty"
+            alt="The same table set for a 50th birthday: a frosted cake with candles shaped like a five and a zero, plates, cups and juice in late sun"
+            width={1500}
+            height={1200}
+            sizes="(max-width: 759px) 100vw, 54vw"
+            priority="high"
+          />
+        </div>
+        <div className="mbi-since-words">
+          <h1>Since 1974</h1>
           <p className="mbi-lead">Micronesian Brokers is a full service wholesaler with its own sales, delivery and marketing teams.</p>
-          <p>
-            We sell to stores, hotels, restaurants, franchises and caterers on Guam, in the Northern Marianas and across Micronesia.
-          </p>
+          <p>We sell to stores, hotels, restaurants, franchises and caterers on Guam, in the Northern Marianas and across Micronesia.</p>
           <p>MBI is an affiliate of Jones &amp; Guerrero (J&amp;G).</p>
         </div>
-        <ol>
-          {YEARS.map(({ year, text }) => (
-            <li key={year}>
-              <strong>{year}</strong>
-              <p>{text}</p>
-            </li>
-          ))}
-        </ol>
       </div>
+      <ol className="mbi-years mbi-wrap">
+        {YEARS.map(({ year, text }) => (
+          <li key={year}>
+            <strong>{year}</strong>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ol>
     </>
   );
 }

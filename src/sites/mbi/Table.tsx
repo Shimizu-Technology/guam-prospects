@@ -1,30 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { HOURS, hourAt } from "./hours";
-import { ACROSS, along, PICTURES, timeAt, useMedia, usePicture, type PictureName } from "./light";
+import { paneStyle, PICTURES, timeAt, useMedia, usePicture, type PictureName } from "./light";
 import { Painting } from "./Painting";
 import { Sky } from "./Sky";
 
 const LAST = HOURS.length - 1;
-
-function paneStyle(picture: PictureName): CSSProperties {
-  const { w, h, pane } = PICTURES[picture];
-  return { left: `${(pane.x / w) * 100}%`, top: `${(pane.y / h) * 100}%`, width: `${(pane.w / w) * 100}%`, height: `${(pane.h / h) * 100}%` };
-}
-
-function Brushwork({ picture }: { picture: PictureName }) {
-  return (
-    <div className="mbi-brushwork" style={paneStyle(picture)}>
-      <Painting name="sky" width={890} height={326} sizes="890px" />
-    </div>
-  );
-}
 
 /** One hour, still. The bare room stands in until `painted`, so a small picture never holds up the big one. */
 export function StillTable({ hour, picture, sizes, painted }: { hour: number; picture: PictureName; sizes: string; painted: boolean }) {
   const { w, h } = PICTURES[picture];
   return (
     <div className="mbi-picture" style={{ aspectRatio: `${w} / ${h}`, background: hourAt(hour).wall }}>
-      <Sky t={hour} picture={picture} hint={false} />
+      <Sky t={hour} picture={picture} hint={false} painted={painted} />
       {painted && <Painting name={`${picture}-${hour}`} width={w} height={h} sizes={sizes} lazy />}
     </div>
   );
@@ -51,12 +38,12 @@ const ease = (f: number) => {
 };
 
 /** Only paintings that have arrived are ever shown. An hour still on its way is passed over. */
-function sceneAt(t: number, ready: readonly number[]): Scene {
+function sceneAt(t: number, ready: readonly number[], gliding: boolean): Scene {
   const under = ready.filter((i) => i <= t).at(-1) ?? ready[0] ?? 0;
   const over = ready.find((i) => i >= t) ?? under;
   const f = over > under ? (t - under) / (over - under) : 0;
-  // Each table holds still near its own hour and changes in between.
-  return { under, over, mix: ease((f - 0.2) / 0.6) };
+  // A glide to another hour dissolves gently. Under a finger one table always has the room, so the change is quick and halfway.
+  return { under, over, mix: gliding ? ease((f - 0.2) / 0.6) : ease((f - 0.46) / 0.08) };
 }
 
 /**
@@ -70,6 +57,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const [t, setT] = useState(hour);
   const [dragging, setDragging] = useState(false);
+  const [gliding, setGliding] = useState(false);
   const [touched, setTouched] = useState(false);
   const [loaded, setLoaded] = useState<ReadonlySet<string>>(new Set());
   const now = useRef(t);
@@ -88,7 +76,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     const timer = window.setTimeout(() => setPainted(true), 200);
     return () => window.clearTimeout(timer);
   }, [first, painted]);
-  const scene = first ? { under: hour, over: hour, mix: 0 } : sceneAt(t, ready);
+  const scene = first ? { under: hour, over: hour, mix: 0 } : sceneAt(t, ready, gliding);
   const shown = scene.mix < 0.5 ? scene.under : scene.over;
   // The wall darkens with the light, so type on it turns pale at the same moment.
   const from = Number(hourAt(scene.under).dark);
@@ -106,7 +94,10 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     const start = now.current;
     const span = still ? 0 : 420 + 260 * Math.abs(hour - start);
     const began = performance.now();
+    // Let go between two hours, and it settles the way it was held.
+    const fromRest = Number.isInteger(start);
     let frame = requestAnimationFrame(function step(at) {
+      if (fromRest) setGliding(true);
       const f = span === 0 ? 1 : Math.min(1, Math.max(0, at - began) / span);
       moveTo(f === 1 ? hour : start + (hour - start) * (1 - (1 - f) ** 3));
       if (f < 1) frame = requestAnimationFrame(step);
@@ -116,7 +107,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
 
   function follow(e: PointerEvent<HTMLDivElement>) {
     const box = e.currentTarget.getBoundingClientRect();
-    const asked = timeAt((e.clientX - box.left) / box.width);
+    const asked = timeAt((e.clientX - box.left) / box.width, picture);
     onHour(Math.round(asked));
     // The sun waits at the last painting that has arrived.
     const next = Math.min(ready.at(-1) ?? hour, Math.max(ready[0] ?? hour, asked));
@@ -138,8 +129,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
 
   return (
     <div className="mbi-picture" data-waiting={!here || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall }}>
-      <Sky t={t} picture={picture} hint={!touched} />
-      {painted && <Brushwork picture={picture} />}
+      <Sky t={t} picture={picture} hint={!touched && t === hour} painted={painted} all={here && moving} />
       <div className="mbi-tables">
         {HOURS.map(
           (item, i) =>
@@ -167,12 +157,13 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
         aria-valuenow={hour}
         aria-valuetext={`${hourAt(hour).name}, ${hourAt(hour).time}`}
         data-dragging={dragging || undefined}
-        style={{ ...paneStyle(picture), "--at": `${along(ACROSS, t) * 100}%` } as CSSProperties}
+        style={paneStyle(picture)}
         onKeyDown={step}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           setDragging(true);
+          setGliding(false);
           setTouched(true);
           follow(e);
         }}

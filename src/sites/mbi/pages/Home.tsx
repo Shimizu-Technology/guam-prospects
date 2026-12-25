@@ -1,19 +1,20 @@
 import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
-import { askAbout, askBrand, useAsk } from "../ask";
+import { useAsk } from "../ask";
 import { currentTable } from "../guamTime";
 import { countFor, hourAt, HOURS, productById } from "../hours";
 import { Painting } from "../Painting";
+import { askAbout, askAboutBoth } from "../message";
 import { StillTable, Table, type Shown } from "../Table";
 
-/** What the list shows from each. Abbott has no product tied to its name yet, so that one opens a question. */
-const BRANDS: { name: string; what?: string }[] = [
+/** What the list shows from each. */
+const BRANDS: { name: string; what: string }[] = [
   { name: "Heinz", what: "Tomato ketchup and BBQ sauce" },
   { name: "Ox & Palm", what: "Corned beef" },
   { name: "Fonterra", what: "Butter, cream and milk" },
   { name: "Nestlé", what: "Ice cream" },
   { name: "Colgate-Palmolive", what: "Toothpaste, dish liquid and hand wash" },
-  { name: "Abbott Nutrition" },
+  { name: "Abbott Nutrition", what: "Infant formula and nutrition shakes" },
 ];
 
 interface HomeProps {
@@ -50,12 +51,13 @@ export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
             {scene.shown === startedAt && <small> Now on Guam</small>}
           </h2>
           <ul key={now.id}>
-            {now.on.map(({ id, label, x, by }) => {
+            {now.on.map(({ id, label, x, by, also }) => {
               const p = productById(id);
+              const second = also && productById(also);
               return (
                 p && (
                   <li key={id} style={{ "--x": x } as CSSProperties}>
-                    <button type="button" onClick={() => ask(askAbout(p))}>
+                    <button type="button" onClick={() => ask(second ? askAboutBoth(label, p, second) : askAbout(p))}>
                       <strong>{label}</strong>
                       <span>{by ?? p.brand}</span>
                       <em>
@@ -130,17 +132,10 @@ export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
         <ul>
           {BRANDS.map(({ name, what }) => (
             <li key={name}>
-              {what ? (
-                <Link to={`/mbi/range?q=${encodeURIComponent(name)}`}>
-                  <strong>{name}</strong>
-                  <span>{what}</span>
-                </Link>
-              ) : (
-                <button type="button" onClick={() => ask(askBrand(name))}>
-                  <strong>{name}</strong>
-                  <span>Ask what’s in</span>
-                </button>
-              )}
+              <Link to={`/mbi/range?q=${encodeURIComponent(name)}`}>
+                <strong>{name}</strong>
+                <span>{what}</span>
+              </Link>
             </li>
           ))}
         </ul>

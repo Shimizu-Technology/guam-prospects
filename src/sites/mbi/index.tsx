@@ -6,10 +6,12 @@ import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { AskContext, type Ask, type Island } from "./ask";
+import { AskContext } from "./ask";
+import { rememberedIsland, rememberIsland, type Island } from "./island";
 import { currentTable } from "./guamTime";
 import { ADDRESS, CNMI, GUAM, hourAt } from "./hours";
 import { painting } from "./light";
+import type { Ask } from "./message";
 import { AboutPage } from "./pages/About";
 import { ContactPage } from "./pages/Contact";
 import { HomePage } from "./pages/Home";
@@ -61,11 +63,21 @@ function Header({ onWall, dark }: { onWall: boolean; dark: boolean }) {
         </button>
         <nav id="mbi-nav" data-open={open || undefined} aria-label="Main">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} onClick={() => setOpenAt(null)}>
+            <NavLink key={n.to} to={n.to} className={n.to === "/mbi/contact" ? "mbi-nav-narrow" : undefined} onClick={() => setOpenAt(null)}>
               {n.label}
             </NavLink>
           ))}
-          <a href={GUAM.tel}>{GUAM.phone}</a>
+          <Link to="/mbi/contact" className="mbi-nav-wide" onClick={() => setOpenAt(null)}>
+            Call Guam or Saipan
+          </Link>
+          {[
+            { name: "Guam", ...GUAM },
+            { name: "Saipan and the Northern Marianas", ...CNMI },
+          ].map(({ name, tel, phone }) => (
+            <a key={tel} href={tel} className="mbi-nav-call">
+              <span>{name}</span> {phone}
+            </a>
+          ))}
         </nav>
       </div>
     </header>
@@ -83,7 +95,7 @@ function Footer({ phones }: { phones: boolean }) {
               <a href={GUAM.tel}>{GUAM.phone}</a>
             </p>
             <p>
-              <span>Northern Marianas</span>
+              <span>Saipan and the Northern Marianas</span>
               <a href={CNMI.tel}>{CNMI.phone}</a>
             </p>
           </div>
@@ -116,32 +128,35 @@ function Footer({ phones }: { phones: boolean }) {
 
 const ISLANDS: { id: Island; name: string }[] = [
   { id: "guam", name: "Guam" },
-  { id: "cnmi", name: "Northern Marianas" },
+  { id: "cnmi", name: "Saipan and the Northern Marianas" },
 ];
 
-/** The shared sheet, with one question of ours at the top: which office answers. The phone number follows. */
-function AskAt({ ask, island, onIsland, onClose }: { ask: Ask; island: Island; onIsland: (island: Island) => void; onClose: () => void }) {
+/** The shared sheet, with one question of ours at the top: which office answers. The number follows, and the form waits for it. */
+function AskAt({ ask, island, onIsland, onClose }: { ask: Ask; island: Island | null; onIsland: (island: Island) => void; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const contact = island === "cnmi" ? CNMI : GUAM;
+  const office = island && (island === "cnmi" ? CNMI : GUAM);
+  const contact = office ? { label: office.label, phone: office.phone.replace(" ", "\u00a0") } : { label: "The island you pick above" };
 
   useLayoutEffect(() => {
     const place = document.createElement("div");
     root.current?.querySelector(".kit-panel-body")?.prepend(place);
     setSlot(place);
+    // Joins our question to the form below it, so the browser asks for it first.
+    root.current?.querySelector("form")?.setAttribute("id", "mbi-ask-form");
     return () => place.remove();
   }, []);
 
   return (
     <div ref={root} data-site={site.slug} className="mbi-ask">
-      <AskSheet title={ask.title} about={ask.about} question={ask.question} contact={{ label: contact.label, phone: contact.phone.replace(" ", "\u00a0") }} onClose={onClose} />
+      <AskSheet title={ask.title} about={ask.about} question={ask.question} contact={contact} onClose={onClose} />
       {slot &&
         createPortal(
           <fieldset className="mbi-island">
             <legend>Where are you?</legend>
             {ISLANDS.map(({ id, name }) => (
               <label key={id}>
-                <input type="radio" name="island" checked={island === id} onChange={() => onIsland(id)} />
+                <input type="radio" name="island" required form="mbi-ask-form" checked={island === id} onChange={() => onIsland(id)} />
                 <span>{name}</span>
               </label>
             ))}
@@ -155,13 +170,20 @@ function AskAt({ ask, island, onIsland, onClose }: { ask: Ask; island: Island; o
 export default function MbiSite() {
   const { pathname } = useLocation();
   const [ask, setAsk] = useState<Ask | null>(null);
-  const [island, setIsland] = useState<Island>("guam");
+  const [island, setIsland] = useState<Island | null>(rememberedIsland);
   const [hour, setHour] = useState(currentTable);
   const [scene, setScene] = useState<Shown>(() => ({ shown: hour, dark: hourAt(hour).dark, painted: false }));
-  const openAsk = useCallback((next: Ask) => {
-    if (next.island) setIsland(next.island);
-    setAsk(next);
+  const pickIsland = useCallback((next: Island) => {
+    setIsland(next);
+    rememberIsland(next);
   }, []);
+  const openAsk = useCallback(
+    (next: Ask) => {
+      if (next.island) pickIsland(next.island);
+      setAsk(next);
+    },
+    [pickIsland],
+  );
   const path = pathname.replace(/\/+$/, "");
   const home = path === "/mbi";
   const title = NAV.find((n) => n.to === path)?.label ?? (home ? undefined : "Page not found");
@@ -184,7 +206,7 @@ export default function MbiSite() {
           <Route path="*" element={<MissingPage />} />
         </Routes>
       </ConceptShell>
-      {ask && <AskAt ask={ask} island={island} onIsland={setIsland} onClose={() => setAsk(null)} />}
+      {ask && <AskAt ask={ask} island={island} onIsland={pickIsland} onClose={() => setAsk(null)} />}
     </AskContext>
   );
 }

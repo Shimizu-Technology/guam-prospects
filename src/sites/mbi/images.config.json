@@ -13,8 +13,19 @@
   "desktop-4": {"file": "painting-desktop-4.webp", "kind": "photo", "quality": 62, "widths": [960, 1600, 2560]},
   "desktop-5": {"file": "painting-desktop-5.webp", "kind": "photo", "quality": 62, "widths": [960, 1600, 2560]},
   "range": {"file": "painting-range.webp", "kind": "photo", "quality": 62, "widths": [1600, 2560]},
-  "since": {"file": "painting-since.webp", "kind": "photo", "quality": 62, "widths": [1600, 2560]},
+  "fifty": {"file": "painting-fifty.webp", "kind": "photo", "quality": 62, "widths": [480, 960, 1500]},
   "contact": {"file": "painting-contact.webp", "kind": "photo", "quality": 62, "widths": [1600, 2560]},
   "plate": {"file": "painting-plate.webp", "kind": "photo", "quality": 62, "widths": [480, 960, 1500]},
-  "sky": {"file": "painting-sky.webp", "kind": "photo", "quality": 45, "widths": [890]}
+  "sky-0": {"file": "painting-sky-0.webp", "kind": "photo", "quality": 58, "widths": [890, 1420]},
+  "sky-1": {"file": "painting-sky-1.webp", "kind": "photo", "quality": 58, "widths": [890, 1420]},
+  "sky-2": {"file": "painting-sky-2.webp", "kind": "photo", "quality": 58, "widths": [890, 1420]},
+  "sky-3": {"file": "painting-sky-3.webp", "kind": "photo", "quality": 58, "widths": [890, 1420]},
+  "sky-4": {"file": "painting-sky-4.webp", "kind": "photo", "quality": 58, "widths": [890, 1420]},
+  "sky-5": {"file": "painting-sky-5.webp", "kind": "photo", "quality": 58, "widths": [890, 1420]},
+  "sky-6": {"file": "painting-sky-6.webp", "kind": "photo", "quality": 58, "widths": [890, 1420]},
+  "sky-7": {"file": "painting-sky-7.webp", "kind": "photo", "quality": 58, "widths": [890, 1420]},
+  "moon": {"file": "painting-moon.webp", "kind": "photo", "quality": 70, "widths": [160]},
+  "crescent": {"file": "painting-crescent.webp", "kind": "photo", "quality": 70, "widths": [160]},
+  "sun": {"file": "painting-sun.webp", "kind": "photo", "quality": 70, "widths": [160]},
+  "glint": {"file": "painting-glint.webp", "kind": "photo", "quality": 70, "widths": [600]}
 }

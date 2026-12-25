@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { askAbout, askFor, useAsk } from "../ask";
-import { find } from "../find";
-import { HOURS, KINDS, PRODUCTS, productById, type Product } from "../hours";
+import { useAsk } from "../ask";
+import { find, type Found } from "../find";
+import { HOURS, KINDS, PRODUCTS, type Product } from "../hours";
+import { askAbout, askFor } from "../message";
 import { Painting } from "../Painting";
 
-function Row({ product: p }: { product: Product }) {
+function Row({ product: p, found }: { product: Product; found?: Found }) {
   const ask = useAsk();
   const detail = [p.kinds?.join(", "), p.pack].filter(Boolean).join(" · ");
   return (
     <li>
-      <button type="button" onClick={() => ask(askAbout(p))}>
+      <button type="button" onClick={() => ask(askAbout(p, found))}>
         <strong>{p.name}</strong>
         <span className="mbi-row-meta">
           {p.brand !== p.name && <span className="mbi-row-brand">{p.brand || "Ask which cuts and case weights"}</span>}
@@ -25,9 +26,9 @@ function Row({ product: p }: { product: Product }) {
 }
 
 /** One stretch of the list: everything of a kind, everything for an hour, or everything found. */
-function Stretch({ id, name, products }: { id?: string; name?: string; products: Product[] }) {
+function Stretch({ id, name, products, found, under }: { id?: string; name?: string; products: Product[]; found?: Found; under?: boolean }) {
   const groups = [...new Set(products.map((p) => p.group))];
-  const Group = name ? "h3" : "h2";
+  const Group = name || under ? "h3" : "h2";
   return (
     <section className="mbi-stretch" id={id} aria-label={name}>
       {name && <h2>{name}</h2>}
@@ -38,7 +39,7 @@ function Stretch({ id, name, products }: { id?: string; name?: string; products:
             {products
               .filter((p) => p.group === group)
               .map((p) => (
-                <Row key={p.id} product={p} />
+                <Row key={p.id} product={p} found={found} />
               ))}
           </ul>
         </div>
@@ -51,6 +52,7 @@ const byKind = (products: Product[]) =>
   KINDS.map((kind) => ({ kind, items: kind.groups.flatMap((group) => products.filter((p) => p.group === group)) })).filter(({ items }) => items.length > 0);
 
 const STOCK = "Stock changes, so ask if it’s in before you plan around it.";
+const EVERYTHING = `${PRODUCTS.length} of the things we carry. Ask about anything else. Stock changes, so check it’s in before you plan around it.`;
 
 export function RangePage() {
   const ask = useAsk();
@@ -62,7 +64,9 @@ export function RangePage() {
   const top = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
 
-  const { items, close } = typed ? find(PRODUCTS, typed) : { items: hour ? PRODUCTS.filter((p) => p.hour === hour.id) : PRODUCTS, close: false };
+  const found = typed ? find(PRODUCTS, typed) : undefined;
+  const items = found?.items ?? (hour ? PRODUCTS.filter((p) => p.hour === hour.id) : PRODUCTS);
+  const like = found?.like ?? [];
 
   // "Search the full list" lands with the cursor in the box, after the page itself has taken focus.
   const [wantsSearch] = useState(() => Boolean((state as { search?: boolean } | null)?.search));
@@ -81,9 +85,9 @@ export function RangePage() {
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start" });
   }, [view]);
 
-  let status = `${hour ? `${hour.name}: ${items.length}` : `All ${items.length}`} products. ${STOCK}`;
+  let status = hour ? `${hour.name}: ${items.length} of the things we carry. ${STOCK}` : EVERYTHING;
   if (typed) status = `${items.length} found for “${typed}”. ${STOCK}`;
-  if (typed && close) status = `Nothing listed for “${typed}”. ${STOCK}`;
+  if (found?.respelled) status = `No exact match for “${typed}”. Closest in our list:`;
   if (items.length === 0) status = `Nothing listed for “${typed}”.`;
 
   return (
@@ -120,7 +124,7 @@ export function RangePage() {
         <div className="mbi-wrap">
           <div className="mbi-hours" role="group" aria-label="Show everything, or one hour of the day">
             <button type="button" aria-pressed={view === "all"} onClick={() => setParams({})}>
-              <b>All</b> <span>{PRODUCTS.length} products</span>
+              <b>All</b> <span>{PRODUCTS.length} listed</span>
             </button>
             {HOURS.map((h) => (
               <button key={h.id} type="button" aria-pressed={view === h.id} onClick={() => setParams({ hour: h.id })}>
@@ -146,29 +150,24 @@ export function RangePage() {
         )}
         {items.length === 0 && (
           <div className="mbi-empty">
-            <p>We only list part of our range here.</p>
+            <p>We only list part of our range here, so ask.</p>
             <div>
               <button type="button" className="mbi-button" onClick={() => ask(askFor(typed))}>
                 Ask us about “{typed}”
               </button>
-              {["fish", "poultry", "us-beef"].map((id) => {
-                const p = productById(id);
-                return (
-                  p && (
-                    <button key={id} type="button" className="mbi-textlink" onClick={() => ask(askAbout(p))}>
-                      {p.name}
-                    </button>
-                  )
-                );
-              })}
             </div>
           </div>
         )}
-        {close && <h2 className="mbi-close">Close matches</h2>}
         {view === "all" || view === "search" ? (
-          byKind(items).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} />)
+          byKind(items).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} />)
         ) : (
           <Stretch products={items} />
+        )}
+        {like.length > 0 && (
+          <section className="mbi-like" aria-labelledby="mbi-like">
+            <h2 id="mbi-like">Not the same, but close</h2>
+            <Stretch products={like} found={found} under />
+          </section>
         )}
       </div>
     </div>
