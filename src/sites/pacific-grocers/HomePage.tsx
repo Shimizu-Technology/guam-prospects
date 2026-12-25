@@ -32,24 +32,23 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
 
   return (
     <>
-      {/* 1. First screen: sunlit shop wall, large headline in clear space, edge-to-edge stocked shelf with one gap */}
+      {/* 1. First screen: sunlit shop wall, monumental headline, tall stocked shelf with one gap */}
       <section className="pg-hero" aria-labelledby="pg-hero-title">
         <div className="pg-wrap pg-hero-head">
           <h1 id="pg-hero-title" className="pg-display pg-h1">
             What ran out on your shelf?
           </h1>
           <p className="pg-hero-sub">
-            Guam&rsquo;s wholesale food and non-food supplier. Over 5,000 products, with free local delivery,
-            emergencies included.
+            Over 30 years supplying Guam with more than 5,000 wholesale food and non-food lines.
           </p>
         </div>
 
         <div className="pg-shelf-stage">
           <div className="pg-shelf-svg-wrap pg-shelf-desktop-only">
-            <ShelfDesktop active={isActive} />
+            <ShelfDesktop active={isActive} typedItem={missingItem} />
           </div>
           <div className="pg-shelf-svg-wrap pg-shelf-mobile-only">
-            <ShelfMobile active={isActive} />
+            <ShelfMobile active={isActive} typedItem={missingItem} />
           </div>
 
           <form className="pg-tag-form" onSubmit={handleShelfSubmit}>
@@ -63,7 +62,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                   onChange={(e) => setMissingItem(e.target.value)}
                   onFocus={() => setTagFocused(true)}
                   onBlur={() => setTagFocused(false)}
-                  placeholder="Type what ran out…"
+                  placeholder="Write what ran out..."
                   aria-label="What ran out on your shelf?"
                   autoComplete="off"
                 />
@@ -89,7 +88,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </div>
       </section>
 
-      {/* 2. Second screen: real Barrigada warehouse photo at full width + free local & emergency delivery sentence */}
+      {/* 2. Second screen: full-width Barrigada warehouse photo + the one big delivery moment */}
       <section className="pg-warehouse-band pg-warehouse-captioned pg-dark" aria-label="Barrigada warehouse and Guam delivery">
         <div className="pg-warehouse-media">
           <SitePhoto
@@ -98,15 +97,14 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             mobileName="warehouse-phone"
             sizes="100vw"
             priority
-            alt="Pacific Grocers Barrigada warehouse with Matson containers at the docks, two white Isuzu delivery trucks on the ramp, and the Pacific Grocers entrance sign."
+            alt="Pacific Grocers Barrigada warehouse with Matson containers at the docks, two white Isuzu delivery trucks on the ramp, and the loading door."
             fallback={<WarehouseFallback />}
           />
         </div>
         <div className="pg-warehouse-caption">
           <div className="pg-wrap">
             <p className="pg-warehouse-quote">
-              Whether your business is at the most northern or southern end of Guam—or you need an emergency
-              delivery—we charge no delivery fees for local orders.
+              From the northern end of Guam to the south, emergency runs included, local delivery carries no fee.
             </p>
             <div className="pg-warehouse-sub">
               <span>196 Juan C. Fejeran St., Barrigada</span>
@@ -118,16 +116,16 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </div>
       </section>
 
-      {/* 3. What they publish they carry: monumental large type, not a grid of cards */}
+      {/* 3. Familiar lines in monumental type, inviting buyers to ask about the rest */}
       <section className="pg-section-paper" aria-labelledby="pg-published-heading">
         <div className="pg-wrap">
           <div className="pg-section-intro">
             <h2 id="pg-published-heading" className="pg-display pg-h2">
-              Three brands shown online, out of more than 5,000 products.
+              A few lines you&rsquo;ll recognize. Ask about the rest.
             </h2>
             <p className="pg-lead">
-              Pacific Grocers imports bulk food and non-food goods from the United States, Japan, Korea, the
-              Philippines, and other markets. Ask about case sizes and current availability on any line.
+              Pacific Grocers imports more than 5,000 food and non-food products from the United States, Japan, Korea,
+              the Philippines, and other markets. Ask Barrigada for case sizes and current availability on any line.
             </p>
           </div>
 
@@ -158,17 +156,16 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
 
           <div className="pg-brand-foot">
             <p>
-              Don&apos;t see what you buy here? Most of the 5,000+ lines are quoted directly through Barrigada or
-              Saipan.
+              Buying something else? Most of the 5,000+ lines are quoted directly through Barrigada or Saipan.
             </p>
             <Link to={`${BASE}/lines`} className="pg-text-link">
-              See all 11 listed items &amp; search →
+              Browse these 11 items &amp; search →
             </Link>
           </div>
         </div>
       </section>
 
-      {/* 4. Who they supply & support */}
+      {/* 4. Who they supply & how orders work */}
       <section className="pg-section-stucco" aria-labelledby="pg-supply-heading">
         <div className="pg-wrap pg-supply-grid">
           <div>
@@ -176,10 +173,9 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               From small hot&nbsp;dog stands to large chain supermarkets.
             </h2>
             <p className="pg-prose">
-              With over 30 years supplying wholesale food and non-food products on Guam, Pacific Grocers serves nearly
-              every kind of food business across the island.
+              For over 30 years, Pacific Grocers has supplied nearly every kind of food business across Guam.
             </p>
-            <ul className="pg-customers-flow" aria-label="Types of businesses supplied">
+            <ul className="pg-customers-grid" aria-label="Types of businesses supplied">
               {CUSTOMERS_SUPPLIED.map((kind) => (
                 <li key={kind}>{kind}</li>
               ))}
@@ -199,7 +195,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </div>
       </section>
 
-      {/* 5. Guam and Saipan: two shelves with hours and live UTC+10 open/closed status */}
+      {/* 5. Guam and Saipan: two shelves with primary phone, hours, and live UTC+10 open/closed status */}
       <section className="pg-section-navy pg-dark" aria-labelledby="pg-branches-heading">
         <div className="pg-wrap">
           <div className="pg-section-intro">
@@ -217,31 +213,26 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 <div>
                   <h3 className="pg-branch-island">{branch.island}</h3>
                   <p className="pg-branch-area">{branch.area}</p>
-                  <div className="pg-status-line">
-                    <span className="pg-status-dot" data-open={status.open} aria-hidden="true" />
-                    <span className="pg-status-text">
-                      <strong>{status.label}</strong>
-                      <span className="pg-status-sub">{status.detail}</span>
-                    </span>
+                  <div className="pg-status-line" data-open={status.open}>
+                    <strong className="pg-status-state">{status.label}</strong>
+                    <span className="pg-status-sub">{status.detail}</span>
                   </div>
                 </div>
 
                 <div>
                   <p className="pg-branch-meta">{branch.street}</p>
                   {branch.mailing && <p className="pg-branch-meta">Mailing: {branch.mailing}</p>}
-                  <div className="pg-phone-links">
-                    {branch.phones.map((phone) => (
-                      <a key={phone} href={telHref(phone)}>
-                        {phone}
-                      </a>
-                    ))}
+                  <div className="pg-phone-primary-wrap">
+                    <a href={telHref(branch.primaryPhone)} className="pg-phone-primary">
+                      {branch.primaryPhone}
+                    </a>
                   </div>
                 </div>
 
                 <dl className="pg-hours-dl">
                   {HOURS_LIST.map((row) => (
                     <div key={row.days}>
-                      <dt>{row.days}</dt>
+                      <dt>{row.fullDays}</dt>
                       <dd>{row.hours}</dd>
                     </div>
                   ))}
@@ -267,7 +258,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         <div className="pg-wrap pg-close-grid">
           <div>
             <h2 id="pg-close-heading" className="pg-display pg-h2">
-              Need a case price or an emergency run?
+              Need a case price or an urgent run?
             </h2>
             <p className="pg-prose">
               Call Barrigada or Saipan during hours, write to {CONTACT.email}, or preview a message right here.

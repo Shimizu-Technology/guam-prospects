@@ -5,7 +5,11 @@
   "businessName": "Pacific Grocers",
   "shortName": "Pacific Grocers",
   "structure": "edge-shelf-inquiry",
-  "preloadFonts": ["fraunces-latin-standard-normal", "dm-sans-latin-wght-normal"],
+  "preloadFonts": [
+    "fraunces-latin-standard-normal",
+    "dm-sans-latin-wght-normal",
+    "big-shoulders-stencil-display-latin-700-normal"
+  ],
   "theme": {
     "navy": "#0A3E87",
     "marine": "#092B5C",
@@ -14,8 +18,8 @@
     "stucco": "#F5F3EC",
     "stone": "#EAE6DA",
     "paper": "#FAF9F4",
-    "ink": "#17202B",
-    "muted": "#495360"
+    "ink": "#111A26",
+    "muted": "#283444"
   },
   "imagery": {
     "hero": {
@@ -26,15 +30,15 @@
   },
   "signatureMoment": {
     "name": "The gap on the shelf",
-    "description": "An edge-to-edge sunlit store shelf stocked with unbranded goods and one open gap. Typing what ran out writes onto the yellow shelf tag under the gap and opens a single-item inquiry to Pacific Grocers without implying stock."
+    "description": "An edge-to-edge sunlit store shelf stocked with unbranded goods and one open gap. Typing what ran out stencils onto the yellow shelf tag and places a plain question-marked carton into the gap before opening a single-item inquiry without implying stock."
   },
   "system": {
     "name": "Store shelves and shelf-rail tags",
     "elements": [
       "Edge-to-edge stocked store shelf with one empty gap",
-      "Yellow shelf-rail tag serving directly as the item inquiry input",
-      "Monumental typographic shelf rows for published brands",
-      "Guam and Saipan warehouse ledges with live UTC+10 open status"
+      "Yellow shelf-rail tag with stencil lettering serving as the inquiry input",
+      "Monumental typographic shelf rows for familiar brands",
+      "Guam and Saipan warehouse shelves with live UTC+10 open or closed rail tags"
     ]
   }
 }

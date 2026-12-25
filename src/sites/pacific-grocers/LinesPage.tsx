@@ -36,7 +36,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       about: [
         ["Brand", item.brand],
         ["Item", item.name],
-        ["Unit shown", item.unitShown],
+        ["Unit", item.unitShown],
       ],
       question: `Looking for wholesale case pack size and availability for ${item.brand} ${item.name}.`,
     });
@@ -47,17 +47,17 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       <section className="pg-page-head" aria-labelledby="pg-lines-title">
         <div className="pg-wrap">
           <h1 id="pg-lines-title" className="pg-display pg-h1">
-            What&rsquo;s listed online.
+            What we carry.
           </h1>
           <p>
-            Pacific Grocers supplies over 5,000 food and non-food products imported from the United States, Japan,
-            Korea, the Philippines, and other markets. These eleven items are the ones shown on their site—ask Pacific
-            Grocers for wholesale case pack sizes, pricing, or any item not listed below.
+            A few familiar items from more than 5,000 food and non-food products imported from the United States,
+            Japan, Korea, the Philippines, and other markets. Ask Barrigada about wholesale case sizes, pricing, or
+            anything else your kitchen or store needs.
           </p>
         </div>
       </section>
 
-      <section className="pg-section-paper" aria-label="Published product list">
+      <section className="pg-section-paper" aria-label="Featured product lines">
         <div className="pg-wrap">
           <div className="pg-lines-controls">
             <div className="pg-search-wrap">
@@ -66,8 +66,8 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 className="pg-search-input"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search items or type what ran out…"
-                aria-label="Search listed items"
+                placeholder="Search items or type what ran out..."
+                aria-label="Search items"
               />
               {query.length > 0 && (
                 <button
@@ -121,12 +121,12 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             <div className="pg-empty-shelf" role="status">
               <h2 className="pg-display pg-h3">
                 {query.trim()
-                  ? `“${query.trim()}” isn’t on this short published list.`
-                  : "No listed items match that filter."}
+                  ? `“${query.trim()}” isn’t among these 11 items.`
+                  : "No items match that filter."}
               </h2>
               <p>
-                Only eleven products are shown publicly here out of more than 5,000 food and non-food lines. You can
-                ask Pacific Grocers directly whether they carry what you need.
+                Only a small sample of Pacific Grocers&apos;s 5,000+ food and non-food lines appears here. Ask
+                Barrigada directly whether they carry what you need.
               </p>
               <div className="pg-empty-actions">
                 <button
@@ -144,7 +144,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                     setBrand("All");
                   }}
                 >
-                  Show all 11 listed items
+                  Show all 11 items
                 </button>
               </div>
             </div>

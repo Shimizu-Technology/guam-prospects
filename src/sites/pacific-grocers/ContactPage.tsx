@@ -10,74 +10,101 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       <section className="pg-page-head" aria-labelledby="pg-contact-title">
         <div className="pg-wrap">
           <h1 id="pg-contact-title" className="pg-display pg-h1">
-            Contact &amp; warehouse hours.
+            Guam and Saipan warehouses.
           </h1>
           <p>
-            Both Barrigada and Saipan follow the same Monday through Saturday hours (local time right now:{" "}
+            Both Barrigada and As Lito keep the same Monday to Saturday schedule (local time right now:{" "}
             <strong className="pg-num">{status.timeLabel}</strong>). Orders are taken by phone, email, text, or in
             person at the warehouse.
           </p>
         </div>
       </section>
 
-      <section className="pg-section-paper" aria-label="Guam and Saipan branch details">
-        <div className="pg-wrap pg-two-col">
-          {BRANCHES.map((branch) => (
-            <div key={branch.id} className="pg-contact-block">
-              <h2 className="pg-display pg-h2">
-                {branch.island} · {branch.area}
-              </h2>
-              <div className="pg-status-light">
-                <span className="pg-status-dot" data-open={status.open} aria-hidden="true" />
-                <span>
-                  {status.label} <span className="pg-status-sub">· {status.detail}</span>
-                </span>
+      {/* Two physical shelves — Guam and Saipan — each resting on its own metal price rail with an open/closed tag */}
+      <section className="pg-contact-shelves" aria-label="Guam and Saipan warehouse shelves">
+        {BRANCHES.map((branch, idx) => (
+          <article
+            key={branch.id}
+            className={`pg-contact-bay${idx === 1 ? " pg-contact-bay-alt" : ""}`}
+            aria-labelledby={`pg-branch-${branch.id}`}
+          >
+            <div className="pg-wrap pg-contact-shelf-body">
+              <div className="pg-contact-identity">
+                <h2 id={`pg-branch-${branch.id}`} className="pg-display pg-contact-island">
+                  {branch.island}
+                </h2>
+                <p className="pg-contact-area">{branch.area}</p>
+                <p className="pg-contact-street">{branch.street}</p>
+                {branch.mailing && <p className="pg-contact-detail">Mailing: {branch.mailing}</p>}
+                <p className="pg-contact-detail">{branch.note}</p>
               </div>
 
-              <p style={{ color: "var(--pg-ink)", fontWeight: 600, marginTop: 18 }}>{branch.street}</p>
-              {branch.mailing && <p>Mailing address: {branch.mailing}</p>}
-              <p>{branch.note}</p>
-
-              <div className="pg-contact-links" aria-label={`${branch.island} phone lines`}>
-                {branch.phones.map((phone) => (
-                  <a key={phone} href={telHref(phone)}>
-                    {phone}
-                  </a>
-                ))}
-              </div>
-              <p className="pg-num">Fax: {branch.fax}</p>
-              {branch.email && (
-                <div className="pg-contact-links">
-                  <a href={`mailto:${branch.email}`}>{branch.email}</a>
+              <div className="pg-contact-lines">
+                <a href={telHref(branch.primaryPhone)} className="pg-contact-primary-phone">
+                  {branch.primaryPhone}
+                </a>
+                {branch.email && (
+                  <div className="pg-contact-email-wrap">
+                    <a href={`mailto:${branch.email}`} className="pg-contact-email">
+                      {branch.email}
+                    </a>
+                  </div>
+                )}
+                <div className="pg-contact-other-block">
+                  <div className="pg-contact-other-phones" aria-label={`${branch.island} additional phone lines`}>
+                    <span className="pg-contact-other-label">
+                      {branch.otherPhones.length > 1 ? "Other lines:" : "Other line:"}
+                    </span>
+                    {branch.otherPhones.map((phone) => (
+                      <a key={phone} href={telHref(phone)} className="pg-contact-other-link">
+                        {phone}
+                      </a>
+                    ))}
+                  </div>
+                  <p className="pg-contact-fax pg-num">Fax: {branch.fax}</p>
                 </div>
-              )}
+              </div>
 
               <dl className="pg-hours-light">
                 {HOURS_LIST.map((row) => (
                   <div key={row.days}>
-                    <dt>{row.days}</dt>
+                    <dt>
+                      <span className="pg-days-full">{row.fullDays}</span>
+                      <span className="pg-days-short">{row.days}</span>
+                    </dt>
                     <dd>{row.hours}</dd>
                   </div>
                 ))}
               </dl>
             </div>
-          ))}
-        </div>
+
+            {/* Steel shelf deck lip + extruded metal price channel rail holding the live open/closed tag */}
+            <div className="pg-contact-deck" aria-hidden="true" />
+            <div className="pg-contact-rail">
+              <div className="pg-wrap pg-contact-rail-inner">
+                <div className="pg-status-tag" data-open={status.open}>
+                  <span className="pg-status-tag-state">{status.label}</span>
+                  <span className="pg-status-tag-detail pg-num">{status.detail}</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        ))}
       </section>
 
-      <section className="pg-section-stucco" aria-labelledby="pg-contact-ask-heading">
+      <section className="pg-section-navy pg-dark" aria-labelledby="pg-contact-ask-heading">
         <div className="pg-wrap pg-close-grid">
           <div>
             <h2 id="pg-contact-ask-heading" className="pg-display pg-h2">
               Prefer to write down what you need?
             </h2>
-            <p className="pg-prose">
-              Preview a message to {CONTACT.email} with your item or delivery question. Demo only—nothing is sent from
+            <p className="pg-lead" style={{ marginTop: 14 }}>
+              Preview a message to {CONTACT.email} with your item or delivery question. Demo only. Nothing is sent from
               this concept preview.
             </p>
           </div>
           <div>
-            <button type="button" className="pg-btn" onClick={() => onAsk(makeGapAsk(""))}>
+            <button type="button" className="pg-btn pg-btn-yellow" onClick={() => onAsk(makeGapAsk(""))}>
               Ask Pacific Grocers
             </button>
           </div>

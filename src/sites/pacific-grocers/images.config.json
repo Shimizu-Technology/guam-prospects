@@ -8,7 +8,7 @@
   "warehouse-phone": {
     "file": "dsc00632-hero.jpg",
     "kind": "photo",
-    "widths": [480, 780, 1120],
-    "extract": { "left": 520, "top": 20, "width": 1680, "height": 1120 }
+    "widths": [480, 780, 945],
+    "extract": { "left": 900, "top": 0, "width": 945, "height": 1180 }
   }
 }

@@ -12,11 +12,11 @@ export function DeliveryPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       <section className="pg-page-head" aria-labelledby="pg-delivery-title">
         <div className="pg-wrap">
           <h1 id="pg-delivery-title" className="pg-display pg-h1">
-            Free Guam delivery, pickup, and island freight.
+            Delivery, pickup, and island freight.
           </h1>
           <p>
-            Whether your business is at the northern or southern end of Guam—or you need an emergency delivery—Pacific
-            Grocers charges no delivery fees for local orders.
+            Dry bulk, refrigerated food, fresh produce, beverages, and non-food supplies move out of Barrigada across
+            Guam, backed by a Saipan branch and air and ocean export across Micronesia.
           </p>
         </div>
       </section>
@@ -41,9 +41,8 @@ export function DeliveryPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               On Guam, from dock to shelf.
             </h2>
             <p className="pg-prose">
-              Local deliveries cover dry bulk, refrigerated food, fresh produce, beverages, and non-food supplies out
-              of Barrigada. Walk-in and pickup customers are assisted at 196 Juan C. Fejeran St., and orders can be
-              placed with sales reps in person, by phone, or by text message.
+              Local Guam orders carry no delivery fee out of 196 Juan C. Fejeran St. Walk-in buyers are assisted at the
+              Barrigada dock during open hours, and sales reps take orders in person, by phone, or by text.
             </p>
             <div style={{ marginTop: 28 }}>
               <button
@@ -63,18 +62,12 @@ export function DeliveryPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           </div>
 
           <ul className="pg-support-list">
-            {SUPPORT_SERVICES.filter((s) => s.title !== "Free Guam local delivery").map((service) => (
+            {SUPPORT_SERVICES.map((service) => (
               <li key={service.title}>
                 <h3 className="pg-support-title">{service.title}</h3>
                 <p className="pg-support-body">{service.body}</p>
               </li>
             ))}
-            <li>
-              <h3 className="pg-support-title">Order by visit, call, or text</h3>
-              <p className="pg-support-body">
-                Sales representatives take customer orders in person, by phone call, and by text message.
-              </p>
-            </li>
           </ul>
         </div>
       </section>

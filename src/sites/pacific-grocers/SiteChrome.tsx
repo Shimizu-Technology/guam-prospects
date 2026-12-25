@@ -40,13 +40,13 @@ export function SiteChrome({
       <div className="pg-wrap pg-footer-inner">
         <div>
           <span className="pg-footer-brand">Pacific Grocers</span>
-          <span className="pg-footer-legal">{CONTACT.legalName} · Barrigada, Guam &amp; As Lito, Saipan</span>
+          <span className="pg-footer-legal">Barrigada, Guam &amp; As Lito, Saipan</span>
         </div>
         <nav className="pg-footer-nav" aria-label="Footer navigation">
           <Link to={BASE}>Home</Link>
           <Link to={`${BASE}/lines`}>What we carry</Link>
-          <Link to={`${BASE}/delivery`}>Delivery &amp; islands</Link>
-          <Link to={`${BASE}/contact`}>Contact &amp; hours</Link>
+          <Link to={`${BASE}/delivery`}>Delivery</Link>
+          <Link to={`${BASE}/contact`}>Contact</Link>
         </nav>
         <ShimizuCredit slug="pacific-grocers" className="pg-footer-credit" />
       </div>

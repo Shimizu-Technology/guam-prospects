@@ -20,7 +20,8 @@ export interface BranchInfo {
   role: string;
   street: string;
   mailing?: string;
-  phones: string[];
+  primaryPhone: string;
+  otherPhones: string[];
   fax: string;
   email?: string;
   note: string;
@@ -28,15 +29,14 @@ export interface BranchInfo {
 
 export const CONTACT = {
   businessName: "Pacific Grocers",
-  legalName: "Jae Hoon Corporation",
   email: "service@pacificgrocers.com",
   primaryPhone: "(671) 649-6976",
 } as const;
 
 export const HOURS_LIST = [
-  { days: "Monday – Friday", hours: "8:00 am – 5:00 pm" },
-  { days: "Saturday", hours: "8:00 am – 12:00 pm" },
-  { days: "Sunday", hours: "Closed" },
+  { days: "Mon – Fri", fullDays: "Monday – Friday", hours: "8:00\u00a0am – 5:00\u00a0pm" },
+  { days: "Saturday", fullDays: "Saturday", hours: "8:00\u00a0am – 12:00\u00a0pm" },
+  { days: "Sunday", fullDays: "Sunday", hours: "Closed" },
 ] as const;
 
 export const PUBLISHED_ITEMS: PublishedItem[] = [
@@ -163,20 +163,20 @@ export const SOURCING_ORIGINS = [
 
 export const SUPPORT_SERVICES = [
   {
-    title: "Free Guam local delivery",
-    body: "Whether your business is at the northern or southern end of Guam, or you need an emergency delivery, there are no delivery fees on local orders.",
+    title: "Walk-in warehouse pickup",
+    body: "Walk-in and pickup customers are assisted directly at 196 Juan C. Fejeran St. in Barrigada during open hours.",
   },
   {
-    title: "Walk-in warehouse pickup",
-    body: "Walk-in and pickup customers are assisted directly at the Barrigada warehouse during operating hours.",
+    title: "Order by visit, call, or text",
+    body: "Sales representatives take customer orders during store visits, by phone call, or by text message.",
   },
   {
     title: "Supermarket shelf merchandising",
-    body: "Merchandisers restock and organize shelves filled with Pacific Grocers merchandise for local supermarkets.",
+    body: "Merchandisers restock and organize shelves filled with Pacific Grocers lines for local supermarkets.",
   },
   {
-    title: "Pricing strategies & food sampling",
-    body: "Sales representatives provide pricing advice, and the team organizes in-store food sampling events.",
+    title: "In-store food sampling",
+    body: "The promotions team organizes food sampling events inside local retail stores.",
   },
 ] as const;
 
@@ -187,10 +187,11 @@ export const BRANCHES: BranchInfo[] = [
     area: "Barrigada",
     role: "Headquarters, main warehouse, local delivery, and walk-in pickup",
     street: "196 Juan C. Fejeran St., Barrigada, GU 96913",
-    phones: ["(671) 649-6976", "(671) 649-6977", "(671) 649-6978", "(671) 649-6979"],
+    primaryPhone: "(671) 649-6976",
+    otherPhones: ["(671) 649-6977", "(671) 649-6978", "(671) 649-6979"],
     fax: "(671) 649-6980",
     email: "service@pacificgrocers.com",
-    note: "Free island-wide delivery across Guam, including emergency deliveries, plus walk-in warehouse pickup.",
+    note: "Headquarters, main warehouse, local Guam dispatch, and walk-in pickup.",
   },
   {
     id: "saipan",
@@ -199,9 +200,10 @@ export const BRANCHES: BranchInfo[] = [
     role: "CNMI branch serving Saipan, Rota, and Tinian",
     street: "Chalan Msgr. Martinez Road, As Lito, Saipan, MP 96950",
     mailing: "PMB 717 Box 10000, Saipan, MP 96950",
-    phones: ["(670) 288-1231", "(670) 288-1238"],
+    primaryPhone: "(670) 288-1231",
+    otherPhones: ["(670) 288-1238"],
     fax: "(670) 288-1239",
-    note: "Services businesses on Saipan, Rota, and Tinian alongside Pacific Grocers export shipping to Chuuk, Kosrae, and Pohnpei.",
+    note: "CNMI branch serving Saipan, Rota, and Tinian, alongside export shipping to Chuuk, Kosrae, and Pohnpei.",
   },
 ];
 
