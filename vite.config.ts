@@ -147,6 +147,8 @@ interface SitePreload {
   fonts?: string[];
   hero?: HeroPreload;
   heroMobile?: HeroPreload;
+  /** `loadBackground` in site.json: painted at once, so a slow line shows the site's color instead of white. */
+  bg?: string;
 }
 
 /**
@@ -183,6 +185,7 @@ function sitePreloadPlugin(): Plugin {
         .filter((file): file is NonNullable<typeof file> => Boolean(file))
         .map((file) => base + file.fileName);
       if (fonts.length > 0) entry.fonts = fonts;
+      if (/^#[0-9a-f]{6}$/i.test(siteJson?.loadBackground ?? "")) entry.bg = siteJson.loadBackground;
       const preloadFor = (name: string | undefined): HeroPreload | undefined => {
         const record = name ? images[slug]?.[name] : undefined;
         if (!name || !record || record.widths.length === 0) return undefined;
@@ -218,15 +221,24 @@ function sitePreloadPlugin(): Plugin {
         if (!ctx.bundle) return html;
         const sites = collect(ctx.bundle, "/");
         if (Object.keys(sites).length === 0) return html;
-        const script =
+        const preloads =
           `(function(){var s=${JSON.stringify(sites).replace(/</g, "\\u003c")},p=location.pathname,h=document.head;` +
           `while(p.length>1&&p.charAt(p.length-1)==="/")p=p.slice(0,-1);` +
           `function l(r,u,x){var e=document.createElement("link");e.rel=r;if(u)e.href=u;if(x)for(var k in x)e[k]=x[k];h.appendChild(e)}` +
-          `for(var k in s){var b="/"+k;if(p!==b&&p.indexOf(b+"/")!==0)continue;var d=s[k];` +
+          `for(var k in s){var b="/"+k;if(p!==b&&p.indexOf(b+"/")!==0)continue;var d=s[k];window.__siteCss=d.css;if(d.bg)document.documentElement.style.backgroundColor=d.bg;` +
           `if(p===b)[d.hero,d.heroMobile].forEach(function(x){if(!x)return;var o={as:"image",type:x.type,imageSrcset:x.srcset,imageSizes:x.sizes||"100vw",fetchPriority:"high"};if(x.media)o.media=x.media;l("preload","",o)});` +
           `(d.fonts||[]).forEach(function(u){l("preload",u,{as:"font",type:"font/woff2",crossOrigin:"anonymous"})});` +
-          `d.css.forEach(function(u){l("stylesheet",u)});d.js.forEach(function(u){l("modulepreload",u)})}})();`;
-        return [{ tag: "script", children: script, injectTo: "head" }];
+          `d.css.forEach(function(u){l("preload",u,{as:"style"})});d.js.forEach(function(u){l("modulepreload",u)})}})();`;
+        // An inline script waits for every stylesheet above it, so the preloads go before the shared
+        // one. The site's own stylesheet is still attached after it, which keeps the cascade order.
+        const styles =
+          `(window.__siteCss||[]).forEach(function(u){var e=document.createElement("link");e.rel="stylesheet";e.href=u;document.head.appendChild(e)});`;
+        const firstAsset = html.search(/<(script|link)\b[^>]*(type="module"|rel="stylesheet")/);
+        if (firstAsset < 0) throw new Error("site-preload-plugin: no module script or stylesheet in index.html");
+        return {
+          html: `${html.slice(0, firstAsset)}<script>${preloads}</script>\n    ${html.slice(firstAsset)}`,
+          tags: [{ tag: "script", children: styles, injectTo: "head" }],
+        };
       },
     },
   };
