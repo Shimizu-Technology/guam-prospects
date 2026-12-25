@@ -1,0 +1,124 @@
+import { Component, lazy, Suspense, useState, type CSSProperties, type ReactNode } from "react";
+import { getPrivateImage } from "../../lib/privateAssets";
+import { SLUG } from "./data";
+import { trays, WIDE, type TrayName } from "./layout";
+
+const Traced = lazy(() => import("./Traced"));
+
+/** If the simple version can't load either, leave clean steel rather than a broken page. */
+class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/**
+ * One of the drawings made by tools/ (see tools/README.md). Without the rendered files, a build
+ * shows the same drawing traced to flat shapes, so the page is still complete.
+ */
+export function Art({
+  phone,
+  desktop,
+  alt = "",
+  sizes,
+  priority = false,
+  className,
+  style,
+  onReady,
+}: {
+  phone?: string;
+  desktop: string;
+  alt?: string;
+  sizes: string;
+  priority?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  onReady?: () => void;
+}) {
+  const wide = getPrivateImage(SLUG, desktop);
+  const tall = getPrivateImage(SLUG, phone);
+  if (!wide) {
+    return (
+      <Quiet>
+        <Suspense fallback={null}>
+          <Traced phone={phone} desktop={desktop} alt={alt} className={className} style={style} onReady={onReady} />
+        </Suspense>
+      </Quiet>
+    );
+  }
+  return (
+    <picture style={{ display: "contents" }}>
+      {tall &&
+        wide.srcSets.map((s) => (
+          <source key={`w-${s.type}`} style={{ display: "none" }} media={WIDE} type={s.type} srcSet={s.srcSet} sizes={sizes} />
+        ))}
+      {(tall ?? wide).srcSets.map((s) => (
+        <source key={s.type} style={{ display: "none" }} type={s.type} srcSet={s.srcSet} sizes={sizes} />
+      ))}
+      <img
+        src={(tall ?? wide).src}
+        alt={alt}
+        width={(tall ?? wide).width}
+        height={(tall ?? wide).height}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding="async"
+        className={className}
+        style={style}
+        onLoad={onReady}
+      />
+    </picture>
+  );
+}
+
+/** A stamped tray that sets the size of everything laid on it. */
+export function Steel({
+  phone,
+  desktop,
+  className = "",
+  sizes,
+  priority,
+  children,
+}: {
+  phone: TrayName;
+  desktop: TrayName;
+  className?: string;
+  sizes: string;
+  priority?: boolean;
+  children: ReactNode;
+}) {
+  const [a, b] = [trays[phone], trays[desktop]];
+  return (
+    <div
+      className={`steel ${className}`}
+      style={{ "--p-ratio": `${a.width} / ${a.height}`, "--d-ratio": `${b.width} / ${b.height}` } as CSSProperties}
+    >
+      <Art phone={`${phone}-tray`} desktop={`${desktop}-tray`} sizes={sizes} priority={priority} className="steel-art" />
+      {children}
+    </div>
+  );
+}
+
+/** Food in one compartment. The next picture lands on top of the last one, so there is never a gap. */
+export function Serving({ art, last, next }: { art: string; last?: string; next?: string }) {
+  const [ready, setReady] = useState(false);
+  const sizes = "(min-width: 1000px) 36vw, 58vw";
+  return (
+    <>
+      {next && next !== last && <Art phone={`phone-${next}`} desktop={`desktop-${next}`} sizes={sizes} priority className="food" style={{ opacity: 0 }} />}
+      {last && <Art phone={`phone-${last}`} desktop={`desktop-${last}`} sizes={sizes} priority className="food" />}
+      <Art
+        phone={`phone-${art}`}
+        desktop={`desktop-${art}`}
+        sizes={sizes}
+        priority
+        className={last ? `food food-lands${ready ? " is-ready" : ""}` : "food"}
+        onReady={() => setReady(true)}
+      />
+    </>
+  );
+}

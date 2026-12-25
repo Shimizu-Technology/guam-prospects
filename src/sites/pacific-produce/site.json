@@ -1,0 +1,31 @@
+{
+  "held": true,
+  "routes": ["", "list", "origins", "contact"],
+  "slug": "pacific-produce",
+  "businessName": "Pacific Produce",
+  "shortName": "Pacific Produce",
+  "structure": "cafeteria-tray",
+  "theme": {
+    "hairnet": "#a9cbe0",
+    "navy": "#0d2440",
+    "steel": "#c3c9d1",
+    "napkin": "#f7f8f6",
+    "chill": "#d9e7ef"
+  },
+  "preloadFonts": ["special-gothic-latin-standard-normal"],
+  "imagery": {
+    "hero": {
+      "image": "desktop-tray",
+      "mobileImage": "phone-tray",
+      "alt": "Drawing of a stamped steel cafeteria tray seen from above, with food in its compartments"
+    }
+  },
+  "signatureMoment": {
+    "heading": "One tray, one supplier",
+    "story": "Tap a compartment and its food changes to something else you can ask Pacific Produce for. With reduced motion the change is instant."
+  },
+  "system": [
+    { "name": "Compartments", "use": "Every list, filter and contact detail sits in a pressed compartment: meat and fish, vegetables, fruit, rice and pasta, canned goods, pantry." },
+    { "name": "Cans", "use": "Open 10 lb. cans seen from above, six to a case." }
+  ]
+}
