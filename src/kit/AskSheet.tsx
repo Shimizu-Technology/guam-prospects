@@ -144,6 +144,10 @@ export interface AskContact {
   phone?: string;
 }
 
+/** Who is asking, kept for the visit so a buyer with three questions types it once. Never stored. */
+const remembered = new Map<string, { business: string; reply: string }>();
+const conceptKey = () => window.location.pathname.split("/")[1] ?? "";
+
 /**
  * One question about one thing, with what the buyer was looking at already filled in.
  * Never a cart: no quantities, saved lists or multi-item requests. Nothing is sent.
@@ -168,8 +172,8 @@ export function AskSheet({
   onClose: () => void;
 }) {
   const [text, setText] = useState(question);
-  const [business, setBusiness] = useState("");
-  const [reply, setReply] = useState("");
+  const [business, setBusiness] = useState(() => remembered.get(conceptKey())?.business ?? "");
+  const [reply, setReply] = useState(() => remembered.get(conceptKey())?.reply ?? "");
   const [preview, setPreview] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -181,6 +185,7 @@ export function AskSheet({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    remembered.set(conceptKey(), { business, reply });
     setPreview(true);
   }
 
