@@ -10,6 +10,9 @@ import "./kit.css";
  *
  * A second step inside the sheet (the message preview) gets one more entry, so Back returns to
  * the first step before it closes the sheet.
+ *
+ * If the current entry already belongs to a sheet (the page was reloaded, or Forward came back to
+ * it), the sheet takes that entry over. A second one on top would make × and Escape look dead.
  */
 function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => void): () => void {
   const close = useRef(onClose);
@@ -18,24 +21,26 @@ function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => vo
     close.current = onClose;
     stepBack.current = onStepBack;
   });
-  const id = useId();
+  const key = useRef("");
   const leave = useRef(onClose);
   useEffect(() => {
     const state = window.history.state;
-    if (step && state?.kitSheet === id && !state.kitStep) window.history.pushState({ ...state, kitStep: true }, "");
-  }, [id, step]);
+    if (step && key.current && state?.kitSheet === key.current && !state.kitStep) window.history.pushState({ ...state, kitStep: true }, "");
+  }, [step]);
   useEffect(() => {
     let pushed = false;
     let leaving = false;
     const entries = () => (window.history.state?.kitStep ? -2 : -1);
     // Deferred so a mount that is undone at once (StrictMode) never touches history.
     const timer = window.setTimeout(() => {
-      window.history.pushState({ ...window.history.state, kitSheet: id }, "");
+      const state = window.history.state;
+      key.current = state?.kitSheet ?? `${Date.now()}-${Math.random()}`;
+      if (!state?.kitSheet) window.history.pushState({ ...state, kitSheet: key.current, kitStep: undefined }, "");
       pushed = true;
     });
     const onPop = () => {
       if (!pushed) return;
-      if (window.history.state?.kitSheet === id) {
+      if (window.history.state?.kitSheet === key.current) {
         if (!window.history.state.kitStep) stepBack.current?.();
         return;
       }
@@ -44,7 +49,7 @@ function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => vo
     };
     leave.current = () => {
       if (leaving) return;
-      if (!pushed || window.history.state?.kitSheet !== id) {
+      if (!pushed || window.history.state?.kitSheet !== key.current) {
         close.current();
         return;
       }
@@ -56,9 +61,9 @@ function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => vo
       window.clearTimeout(timer);
       window.removeEventListener("popstate", onPop);
       // Closed some other way: drop our entry, unless a link has already moved on.
-      if (pushed && !leaving && window.history.state?.kitSheet === id) window.history.go(entries());
+      if (pushed && !leaving && window.history.state?.kitSheet === key.current) window.history.go(entries());
     };
-  }, [id]);
+  }, []);
   return useCallback(() => leave.current(), []);
 }
 
@@ -223,7 +228,7 @@ export function AskSheet({
           </label>
           <label className="kit-field">
             <span>Phone or email for the reply</span>
-            <input type="text" required value={reply} onChange={(e) => setReply(e.target.value)} />
+            <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
           </label>
           <div className="kit-actions">
             <button type="submit" className="kit-button">
