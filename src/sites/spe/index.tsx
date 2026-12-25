@@ -1,0 +1,144 @@
+import { useEffect, useState } from "react";
+import { Route, Routes, useLocation } from "react-router";
+import "@fontsource-variable/jost/wght.css";
+import "./theme.css";
+import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { COMPANY, CONTACT, contact, home, missing, opening, range, store, ui, type Pair } from "./copy";
+import { SiteContext, useLanguage, useSite, type Subject } from "./lang";
+import { SiteLink } from "./SiteLink";
+import { Ask } from "./Ask";
+import { Home } from "./pages/Home";
+import { Range } from "./pages/Range";
+import { Store } from "./pages/Store";
+import { Opening } from "./pages/Opening";
+import { Contact } from "./pages/Contact";
+import { Missing } from "./pages/Missing";
+
+const NAV: [string, Pair][] = [
+  ["range", ui.range],
+  ["tokyo-mart", ui.store],
+  ["new-restaurant", ui.opening],
+  ["contact", ui.contact],
+];
+
+const TITLES: Record<string, Pair> = {
+  "": home.title,
+  range: range.title,
+  "tokyo-mart": store.title,
+  "new-restaurant": opening.title,
+  contact: contact.title,
+};
+
+export default function SpeSite() {
+  const { lang, setLang } = useLanguage();
+  const [subject, setSubject] = useState<Subject | null>(null);
+  return (
+    <SiteContext.Provider value={{ lang, setLang, ask: setSubject }}>
+      <Shell />
+      {subject && (
+        <div data-site="spe" lang={lang} className="spe-sheet">
+          <Ask subject={subject} onClose={() => setSubject(null)} />
+        </div>
+      )}
+    </SiteContext.Provider>
+  );
+}
+
+function Shell() {
+  const { lang, plain } = useSite();
+  const page = useLocation().pathname.replace(/^\/spe\/?|\/$/g, "");
+
+  // The kit's own notice and skip link are in English. Say so, and put the skip link in the page's language.
+  useEffect(() => {
+    document.querySelector(".kit-notice")?.setAttribute("lang", "en");
+    const skip = document.querySelector(".kit-skip");
+    if (skip) skip.textContent = plain(ui.skip);
+  });
+
+  return (
+    <ConceptShell slug="spe" businessName={COMPANY} themeColor="#16304a" title={plain(TITLES[page] ?? missing.title)} header={<Header key={page} />} footer={<Footer />}>
+      <Routes>
+        <Route index element={<Home />} />
+        <Route path="range" element={<Range />} />
+        <Route path="tokyo-mart" element={<Store />} />
+        <Route path="new-restaurant" element={<Opening />} />
+        <Route path="contact" element={<Contact />} />
+        <Route path="*" element={<Missing />} />
+      </Routes>
+      {lang === "ja" && <p className="spe-notice-ja">{plain(ui.notice)}</p>}
+    </ConceptShell>
+  );
+}
+
+function LanguageSwitch() {
+  const { lang, setLang, plain } = useSite();
+  return (
+    <div className="spe-lang" role="group" aria-label={plain(ui.language)}>
+      <button type="button" lang="en" aria-pressed={lang === "en"} onClick={() => setLang("en")}>
+        English
+      </button>
+      <button type="button" lang="ja" aria-pressed={lang === "ja"} onClick={() => setLang("ja")}>
+        日本語
+      </button>
+    </div>
+  );
+}
+
+function Header() {
+  const { t, plain } = useSite();
+  const [open, setOpen] = useState(false);
+  return (
+    <header
+      className="spe-header"
+      data-open={open || undefined}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        setOpen(false);
+        e.currentTarget.querySelector<HTMLElement>(".spe-menu-button")?.focus();
+      }}
+    >
+      <SiteLink to="" className="spe-name">
+        {COMPANY}
+      </SiteLink>
+      <nav id="spe-nav" aria-label={plain(ui.mainNav)}>
+        {NAV.map(([to, label]) => (
+          <SiteLink key={to} to={to} nav onClick={() => setOpen(false)}>
+            {t(label)}
+          </SiteLink>
+        ))}
+      </nav>
+      <LanguageSwitch />
+      <button type="button" className="spe-menu-button" aria-expanded={open} aria-controls="spe-nav" onClick={() => setOpen(!open)}>
+        <span className="spe-menu-lines" aria-hidden="true" />
+        <span className="spe-visually-hidden">{t(ui.menu)}</span>
+      </button>
+    </header>
+  );
+}
+
+function Footer() {
+  const { t, plain } = useSite();
+  return (
+    <footer className="spe-footer">
+      <div className="spe-footer-main">
+        <p className="spe-footer-name">{COMPANY}</p>
+        <p>
+          <a className="spe-footer-phone" href={CONTACT.phoneHref}>
+            {CONTACT.phone}
+          </a>
+        </p>
+        <p>{CONTACT.address}</p>
+      </div>
+      <nav aria-label={plain(ui.footNav)}>
+        {NAV.map(([to, label]) => (
+          <SiteLink key={to} to={to}>
+            {t(label)}
+          </SiteLink>
+        ))}
+      </nav>
+      <p className="spe-credit" lang="en">
+        <ShimizuCredit slug="spe" />
+      </p>
+    </footer>
+  );
+}

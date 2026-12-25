@@ -1,0 +1,9 @@
+{
+  "shelf": { "file": "tm-4-seasonings.png", "kind": "photo", "widths": [380], "quality": 64 },
+  "hands": { "file": "tm-express2.png", "kind": "photo", "widths": [360, 600], "quality": 60, "extract": { "left": 60, "top": 100, "width": 600, "height": 380 } },
+  "udon": { "file": "tm-principal.png", "kind": "photo", "widths": [420, 710] },
+  "bento": { "file": "tm-slide_03.jpg", "kind": "photo", "widths": [640, 1080, 1700] },
+  "sign": { "file": "tm-story1.png", "kind": "photo", "widths": [440], "quality": 64, "extract": { "left": 10, "top": 2, "width": 440, "height": 124 } },
+  "storefront": { "file": "tm-tokyoMartPicturer.png", "kind": "photo", "widths": [380, 591], "quality": 60 },
+  "warehouse": { "file": "spe-os_img01.png", "kind": "photo", "widths": [380], "quality": 64 }
+}

@@ -1,0 +1,37 @@
+{
+  "held": true,
+  "slug": "spe",
+  "businessName": "S.P.E. (Guam) Inc.",
+  "shortName": "SPE Guam",
+  "routes": ["", "range", "tokyo-mart", "new-restaurant", "contact"],
+  "preloadFonts": ["jost-latin-wght-normal", "zen-kaku-latin-500"],
+  "structure": "horizon-split-panorama",
+  "theme": {
+    "sea": "#2b639c",
+    "sky": "#f1d3c8",
+    "sign": "#f7db2e",
+    "signRed": "#cf2b3c",
+    "pale": "#a8c3dd",
+    "wall": "#ffffff",
+    "ink": "#16304a"
+  },
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "The company publishes no wholesale photo larger than 380 pixels, so the opening is an original drawing of its two routes and its Harmon warehouse."
+    }
+  },
+  "signatureMoment": {
+    "heading": "By air, by sea",
+    "interaction": "Pick an ingredient. The cut-open plane and ship leave Tokyo carrying it and arrive at the S.P.E. GUAM warehouse in Harmon. Fish only flies.",
+    "still": "Both vehicles at the Harmon end with their loads in view, and what the company does in one sentence."
+  },
+  "system": {
+    "name": "The horizon",
+    "rules": [
+      "Sky above, sea below",
+      "Every page opens with something standing on the line",
+      "Product lines stand on the line like goods on a shelf"
+    ]
+  }
+}
