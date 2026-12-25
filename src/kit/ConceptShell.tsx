@@ -1,6 +1,9 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigationType } from "react-router";
 import "./kit.css";
+
+/** Where each history entry was scrolled to, so Back returns the visitor to the same place. */
+const scrollByEntry = new Map<string, number>();
 
 /**
  * The outer frame of a bespoke concept: skip link, concept notice, and the title, theme color,
@@ -29,9 +32,11 @@ export function ConceptShell({
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  const { pathname } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  const cameBack = useNavigationType() === "POP";
   const main = useRef<HTMLElement>(null);
   const lastPath = useRef(pathname);
+  const lastKey = useRef(key);
 
   useEffect(() => {
     const previous = document.title;
@@ -51,21 +56,52 @@ export function ConceptShell({
   }, [themeColor]);
 
   useEffect(() => {
+    // The browser would scroll the old page before the new one renders. A reload still uses its own.
+    const auto = () => (window.history.scrollRestoration = "auto");
+    window.history.scrollRestoration = "manual";
+    window.addEventListener("pagehide", auto);
+    return () => {
+      auto();
+      window.removeEventListener("pagehide", auto);
+    };
+  }, []);
+
+  useEffect(() => {
+    // Between a link being followed and its page appearing, the address is already the next entry's.
+    const remember = () => {
+      if ((window.history.state?.key ?? "default") === key) scrollByEntry.set(key, window.scrollY);
+    };
+    window.addEventListener("scroll", remember, { passive: true });
+    return () => window.removeEventListener("scroll", remember);
+  }, [key]);
+
+  useEffect(() => {
     // The first load keeps the browser's own focus and scroll position.
-    if (lastPath.current === pathname) return;
+    if (lastKey.current === key) return;
+    lastKey.current = key;
+    const newPage = lastPath.current !== pathname;
     lastPath.current = pathname;
-    window.scrollTo(0, 0);
-    main.current?.focus({ preventScroll: true });
-  }, [pathname]);
+    const section = cameBack || !hash ? null : document.getElementById(decodeURIComponent(hash.slice(1)));
+    // A filter or search that changes only the address leaves the visitor where they are.
+    if (!newPage && !cameBack && !section) return;
+    const top = cameBack ? (scrollByEntry.get(key) ?? 0) : 0;
+    const go = () => (section ? section.scrollIntoView({ behavior: "instant" }) : window.scrollTo(0, top));
+    go();
+    if (newPage) main.current?.focus({ preventScroll: true });
+    if (!section && top === 0) return;
+    // A long page may not be at full height yet on the first frame.
+    const frame = requestAnimationFrame(go);
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, hash, key, cameBack]);
 
   return (
     <div className={`kit-root ${className}`} data-site={slug} style={style}>
       <a className="kit-skip" href="#content">
         Skip to content
       </a>
-      <div className="kit-notice" role="note" aria-label="Concept preview notice">
+      <aside className="kit-notice" aria-label="Concept preview notice">
         Concept by Shimizu Technology, not the official {businessName} site.
-      </div>
+      </aside>
       {header}
       <main id="content" ref={main} tabIndex={-1} className="kit-main">
         {children}

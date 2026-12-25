@@ -27,7 +27,7 @@
   },
   "signatureMoment": {
     "heading": "From cut to kitchen",
-    "story": "In Meat Minutes, chefs show how they trim tenderloin and slice smoked brisket. Planning a menu? Start with the cut, then ask sales about case weight and delivery."
+    "story": "In Meat Minutes, chefs show how they trim tenderloin and slice smoked brisket. Planning a menu? Start with the cut, then ask sales about case weight."
   },
   "system": [
     {
@@ -39,11 +39,6 @@
       "name": "Poultry",
       "ask": "Cuts and pieces per case",
       "items": ["Chicken"]
-    },
-    {
-      "name": "Seafood",
-      "ask": "Species, portion size and pack",
-      "items": ["Available species and portions"]
     },
     {
       "name": "Groceries",
@@ -58,7 +53,7 @@
     "label": "Wholesale Foods",
     "eyebrow": "Wholesale food / The Marianas",
     "headline": "Bound for",
-    "intro": "Meat, poultry, seafood and groceries for restaurants, hotels and stores.",
+    "intro": "Meat, poultry and groceries for restaurants, hotels and stores.",
     "series": "Meat Minutes",
     "seriesLink": "Watch the series on YouTube",
     "about": "Part of Triple J Enterprises, the wholesale food division supplies hotels, restaurants and grocery stores on Guam and Saipan.",
