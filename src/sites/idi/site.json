@@ -9,7 +9,7 @@
   "tagline": "Your local food wholesaler",
   "heroHeadline": "Fresh food for five islands,",
   "heroHeadlineAccent": "since 1980.",
-  "heroSubheadline": "Your local food wholesaler, serving Guam and Micronesia with produce by sea and air-flown, plus cheese, frozen, specialty, bakery and snack lines.",
+  "heroSubheadline": "Your local food wholesaler, serving Guam and Micronesia with produce, air-flown produce, cheese, frozen, specialty, bakery and snack lines.",
   "heroActions": {
     "primaryLabel": "Open the catalog",
     "primaryTo": "catalog",
@@ -21,9 +21,9 @@
     "wordmarkSub": "International Distributors · Since 1980",
     "lookupLede": "The Breads & Pastries list from IDI's own site: Le Chef Bakery, Wonder, Nature's Own, Svenhard's and Tastykake, by brand and pack. Ask for a price on any line.",
     "deliveryBand": {
-      "headline": "Sea and",
+      "headline": "Fresh and",
       "accent": "air-flown.",
-      "body": "Fresh produce comes in by sea and by air."
+      "body": "Produce and air-flown produce, each on its own price sheet."
     },
     "peopleBand": {
       "headline": "Locally",
@@ -35,7 +35,7 @@
       "catalogSearch": "Croissant, bagel, Tastykake…",
       "lookup": "Try croissant or muffin batter",
       "adminPicker": "Croissant, bagel, brand",
-      "specialTitle": "Closed Friday, January 1",
+      "specialTitle": "Early closing on Friday",
       "phone": "(671) 555-0100",
       "contact": "(671) 555-0100 or buyer@…",
       "businessName": "e.g., Hagåtña Bakery & Café",
@@ -52,11 +52,11 @@
   "shortRegion": "Five islands",
   "facts": {
     "staffSummary": "A fleet of IDI box trucks out of 151 Boman Street, Barrigada",
-    "catalogSummary": "Seven price sheets, updated as prices change",
-    "locationsSummary": "One warehouse and office in Barrigada",
+    "catalogSummary": "Seven current price sheets",
+    "locationsSummary": "Office and pick-up in Barrigada",
     "deliveryNote": "Serving Guam and Micronesia since 1980",
     "walkInNote": "Office and pick-up at 151 Boman Street, Barrigada",
-    "sourcingNote": "Fresh produce by sea and air-flown, with separate price sheets for each.",
+    "sourcingNote": "Produce and air-flown produce, with a separate price sheet for each.",
     "foundingNote": "International Distributors, Inc. has served Guam and Micronesia since 1980."
   },
   "primaryPhone": "(671) 649-1530",
@@ -354,10 +354,10 @@
     "type": "sheetBoard",
     "eyebrow": "Price sheets",
     "heading": "Seven sheets, and the day each one last changed.",
-    "lede": "This preview shows dates recorded on December 12, 2026. Choose a sheet to preview a request for the latest copy.",
-    "asOf": "2026-12-12",
-    "stampSince": "2026-12-07",
-    "stampLabel": "Dec 7–12"
+    "lede": "This preview shows dates recorded on December 25, 2026. Choose a sheet to preview a request for the latest copy.",
+    "asOf": "2026-12-25",
+    "stampSince": "2026-12-21",
+    "stampLabel": "Dec 21–25"
   },
   "system": {
     "sheetDeskId": "sales",
@@ -366,7 +366,7 @@
         "code": "PRD",
         "name": "Produce",
         "lane": "sea",
-        "updated": "2026-12-10",
+        "updated": "2026-12-22",
         "color": "#3F6B3A",
         "onColor": "#FFFFFF"
       },
@@ -374,7 +374,7 @@
         "code": "AIR",
         "name": "Air-flown produce",
         "lane": "air",
-        "updated": "2026-12-10",
+        "updated": "2026-12-23",
         "color": "#E2B23A",
         "onColor": "#1A232E"
       },
@@ -388,7 +388,7 @@
       {
         "code": "FRZ",
         "name": "Freeze",
-        "updated": "2026-11-20",
+        "updated": "2026-12-24",
         "color": "#1A232E",
         "onColor": "#FFFFFF"
       },
@@ -415,14 +415,14 @@
       }
     ],
     "lanesEyebrow": "Two lanes",
-    "lanesHeading": "Sea and air-flown.",
+    "lanesHeading": "Produce and air-flown.",
     "lanes": [
       {
         "id": "sea",
-        "code": "SEA",
-        "label": "Sea",
-        "heading": "By sea",
-        "body": "Fresh produce that comes in by sea. It has its own weekly sheet.",
+        "code": "PRD",
+        "label": "Produce",
+        "heading": "Produce",
+        "body": "Fresh produce has its own price sheet.",
         "color": "#34455B",
         "photo": {
           "image": "sea-lane",
@@ -436,7 +436,7 @@
         "code": "AIR",
         "label": "Air",
         "heading": "By air",
-        "body": "Air-flown produce has a sheet of its own, separate from the sea list.",
+        "body": "Air-flown produce has a sheet of its own, separate from the produce sheet.",
         "color": "#E2B23A",
         "boardColor": "#E2B23A"
       }
@@ -479,7 +479,7 @@
     "heading": "Your local food wholesaler.",
     "body": [
       "International Distributors has served Guam and Micronesia since 1980. Its trucks say it in one line, under the Guam flag: Locally Owned.",
-      "The office, the warehouse and the pick-up counter are all at 151 Boman Street in Barrigada."
+      "The office and the pick-up counter are at 151 Boman Street in Barrigada."
     ],
     "facts": [
       {
@@ -508,24 +508,10 @@
     "navLabel": "Updates",
     "path": "updates",
     "eyebrow": "Updates",
-    "heading": "Closures, half days and pre-orders.",
+    "heading": "Closures and half days.",
     "lede": "The dated notices IDI posts on its home page, in one list. Staff can add one from a phone in the admin preview.",
-    "placeholder": "Closed Friday, January 1",
+    "placeholder": "Early closing on Friday",
     "updates": [
-      {
-        "id": "sweet-swiss-2026",
-        "date": "",
-        "title": "Sweet Swiss 2026 Christmas Decor",
-        "status": "preorder",
-        "note": "Seasonal pre-order catalog. Ask the sales desk for a copy."
-      },
-      {
-        "id": "aui-2027",
-        "date": "",
-        "title": "AUI 2027 Valentine's Decor",
-        "status": "preorder",
-        "note": "Seasonal pre-order catalog. Ask the sales desk for a copy."
-      },
       {
         "id": "h-1231",
         "date": "2026-12-31",
@@ -551,35 +537,17 @@
         "status": "closed"
       },
       {
-        "id": "h-1127",
-        "date": "2026-11-27",
-        "title": "Black Friday",
-        "status": "open"
-      },
-      {
         "id": "h-1126",
         "date": "2026-11-26",
         "title": "Thanksgiving",
         "status": "closed"
-      },
-      {
-        "id": "h-1111",
-        "date": "2026-11-11",
-        "title": "Veterans' Day",
-        "status": "open"
-      },
-      {
-        "id": "h-1102",
-        "date": "2026-11-02",
-        "title": "All Souls' Day",
-        "status": "open"
       }
     ]
   },
   "catalogCopy": {
     "eyebrow": "Catalog",
     "heading": "Seven sheets. One list to search.",
-    "lede": "The weekly price sheets first, then the Breads & Pastries lines IDI lists by brand and pack. Ask for a price on any line.",
+    "lede": "The price sheets first, then the Breads & Pastries lines IDI lists by brand and pack. Ask for a price on any line.",
     "unit": "CS",
     "countLabel": "Items",
     "rowStyle": "pickList",
@@ -598,7 +566,7 @@
   "deskLayout": "table",
   "deskChannel": "fax",
   "locationsHeadline": {
-    "headline": "One warehouse.",
+    "headline": "One address.",
     "accent": "Five islands.",
     "lede": "Office, sales, accounting and pick-up all work out of 151 Boman Street in Barrigada.",
     "photoHeading": "Hiring: delivery driver",
