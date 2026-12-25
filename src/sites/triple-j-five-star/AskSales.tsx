@@ -89,7 +89,11 @@ export function QuestionForm({ draft, onDraft, fixed = false, onPreview }: { dra
 export function Preview({ draft, onEdit, onDone, done }: { draft: Draft; onEdit: () => void; onDone: (button: HTMLButtonElement) => void; done: string }) {
   const [island] = useIsland();
   const message = useRef<HTMLDivElement>(null);
-  useEffect(() => message.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    // Start the message at its first line, not wherever the form was scrolled to.
+    message.current?.closest(".kit-panel-body")?.scrollTo(0, 0);
+    message.current?.focus({ preventScroll: true });
+  }, []);
   return (
     <div ref={message} tabIndex={-1} className="fs-preview">
       <p>
