@@ -186,6 +186,13 @@
   outline: none;
 }
 @media (min-width: 640px) {
+  /* Side by side, so the Preview button shows without scrolling on a short laptop. */
+  .kit-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    gap: 14px;
+  }
   .kit-backdrop {
     align-items: center;
     padding: 24px;
