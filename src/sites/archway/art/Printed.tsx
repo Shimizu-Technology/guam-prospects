@@ -1,26 +1,28 @@
 import { useId } from "react";
 import { CREAM, ESPRESSO } from "../data";
 
-/** Break a café's name into at most three balanced lines. */
-function lines(name: string): string[] {
+/** Break a café's name into the lines that let it print largest. */
+function fit(name: string, width: number, max: number): { rows: string[]; size: number } {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length <= 1) return words;
-  const target = Math.max(...words.map((w) => w.length), Math.ceil(name.length / Math.min(3, words.length)));
-  const out: string[] = [];
-  for (const word of words) {
-    const last = out[out.length - 1];
-    if (last !== undefined && `${last} ${word}`.length <= target) out[out.length - 1] = `${last} ${word}`;
-    else out.push(word);
+  let best = { rows: words, size: 0 };
+  for (const limit of new Set(words.flatMap((_, i) => words.slice(i).map((__, j) => words.slice(i, i + j + 1).join(" ").length)))) {
+    const rows: string[] = [];
+    for (const word of words) {
+      const last = rows.at(-1);
+      if (last !== undefined && `${last} ${word}`.length <= limit) rows[rows.length - 1] = `${last} ${word}`;
+      else rows.push(word);
+    }
+    const longest = Math.max(...rows.map((row) => row.length));
+    const size = Math.min(max, (width / longest) * 1.62, (max * 2.5) / rows.length);
+    if (size > best.size) best = { rows, size };
   }
-  return out.length > 3 ? [...out.slice(0, 2), out.slice(2).join(" ")] : out;
+  return best;
 }
 
 /** Lettering that follows a curved surface and always fits it. */
 function Printed({ name, cx, cy, width, bend, max, fill }: { name: string; cx: number; cy: number; width: number; bend: number; max: number; fill: string }) {
   const id = useId().replace(/[^a-z0-9]/gi, "");
-  const rows = lines(name);
-  const longest = Math.max(1, ...rows.map((row) => row.length));
-  const size = Math.min(max, (width / longest) * 1.62, (max * 2.3) / Math.max(1, rows.length));
+  const { rows, size } = fit(name, width, max);
   const lead = size * 1.02;
   const start = cy - ((rows.length - 1) * lead) / 2 + size * 0.32;
   return (

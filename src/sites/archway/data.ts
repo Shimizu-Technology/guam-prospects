@@ -45,7 +45,7 @@ export const LAYERS: Layer[] = [
     noun: "powders and add-ins",
     color: "#A9B55C",
     on: ESPRESSO,
-    line: "Coffee, tea and crème bases to blend with ice, plus protein and peanut butter powder.",
+    line: "Blended coffee, tea and crème powders, plus whey protein and powdered peanut butter.",
     first: ["taro", "aiya-matcha-zen-cafe-blend", "java-chip", "tiger-spice-chai"],
   },
   {
@@ -66,7 +66,7 @@ export const LAYERS: Layer[] = [
     noun: "teas",
     color: "#D07A24",
     on: ESPRESSO,
-    line: "Iced tea sized by the gallon, and hot tea by the cup.",
+    line: "Iced tea in sizes up to 3 gallons, and boxes of tea bags.",
     first: [
       "shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20",
       "tropical-green-iced-tea-1-gallon-box-of-50",
@@ -142,7 +142,7 @@ const ORIGINALS: SyrupSet[] = [
       ["blueberry-syrup", "Blueberry", "#4B3A78"],
       ["mojito-mint-syrup", "Mojito Mint", "#6FA868"],
       ["pineapple-syrup", "Pineapple", "#F0C93F"],
-      ["creme-de-banana-syrup", "Crème de Banana", "#F3D877"],
+      ["creme-de-banana-syrup", "Creme de Banana", "#F3D877"],
       ["mango-syrup", "Mango", "#F2A02C"],
       ["passion-fruit-syrup", "Passion Fruit", "#EB8424"],
       ["peach-syrup", "Peach", "#EF9A6B"],

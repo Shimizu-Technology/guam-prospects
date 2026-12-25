@@ -15,7 +15,7 @@ export function PrintingPage() {
             <h1>Put your name on it.</h1>
             <label htmlFor="tbs-name">Type your café’s name</label>
             <input id="tbs-name" type="text" maxLength={28} autoComplete="organization" value={name} placeholder="Your café" onChange={(e) => setName(e.target.value)} />
-            <p>A quick sketch to picture it. Your real logo and colors come next.</p>
+            <p>A sketch, not a proof. Your real logo goes on the real one.</p>
           </div>
           <PrintedSet name={shown} />
         </div>

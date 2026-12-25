@@ -7,9 +7,9 @@ export function SyrupShelf() {
   return (
     <div className="tbs-shelves">
       {SHELVES.map((shelf) => (
-        <div className="tbs-shelf-row" key={shelf.length}>
+        <div className="tbs-shelf-row" data-sets={shelf.length} key={shelf.length}>
           {shelf.map((set) => (
-            <section key={set.label} aria-label={set.label} style={{ flexGrow: set.items.length }}>
+            <section key={set.label} aria-label={set.label}>
               <ul>
                 {set.items.map(([id, short, liquid]) => (
                   <li key={id}>

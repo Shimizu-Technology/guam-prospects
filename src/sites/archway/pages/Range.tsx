@@ -16,7 +16,19 @@ const fold = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f’'.]/g, "");
+    .replace(/[\u0300-\u036f’'“”,()]/g, "")
+    .replace(/\.(?!\d)/g, "")
+    // "5 lb", "5lb" and "3-gallon" are all one word, so a size never matches part of another number.
+    .replace(/(\d)[\s-]*(lb|oz|kg|gallon)s?\b/g, "$1$2");
+
+/** Every word has to appear; one that starts with a digit has to start a word. */
+function matches(p: Product, query: string): boolean {
+  const text = ` ${hay.get(p.id) ?? ""}`;
+  return fold(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => text.includes(/^\d/.test(word) ? ` ${word}` : word));
+}
 
 const EXTRA: Record<string, string> = {
   frappe: "frappe powder blended frappuccino mix",
@@ -89,15 +101,9 @@ export function RangePage() {
     setParams(out, { replace: true, preventScrollReset: true });
   }
 
-  const found = useMemo(() => {
-    const words = fold(q).split(/\s+/).filter(Boolean);
-    return PRODUCTS.filter((p) => (!layer || p.layer === layer) && words.every((w) => hay.get(p.id)?.includes(w)));
-  }, [q, layer]);
-
-  const elsewhere = useMemo(() => {
-    const words = fold(q).split(/\s+/).filter(Boolean);
-    return layer && words.length ? PRODUCTS.filter((p) => words.every((w) => hay.get(p.id)?.includes(w))).length : 0;
-  }, [q, layer]);
+  const everywhere = useMemo(() => PRODUCTS.filter((p) => matches(p, q)), [q]);
+  const found = layer ? everywhere.filter((p) => p.layer === layer) : everywhere;
+  const elsewhere = everywhere.length;
 
   const layerName = LAYERS.find((l) => l.id === layer)?.name;
 

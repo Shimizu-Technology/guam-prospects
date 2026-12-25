@@ -167,9 +167,14 @@
       color: var(--espresso);
     }
   }
-  .kit-demo,
-  .kit-message {
+  .kit-demo {
     margin-top: 14px;
+  }
+  .kit-message {
+    margin: 14px 0 18px;
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: #fff;
   }
   .kit-close {
     padding: 0;
@@ -199,7 +204,7 @@
     align-items: center;
     gap: 11px;
     min-height: 48px;
-    font: 800 1.1875rem/1 var(--d-font-display);
+    font: 800 clamp(0.9375rem, 4.8vw, 1.1875rem) / 1 var(--d-font-display);
     letter-spacing: -0.03em;
     text-decoration: none;
     white-space: nowrap;
@@ -270,6 +275,7 @@
     font-size: clamp(3rem, 15.6vw, 4.6rem);
     span {
       display: block;
+      white-space: nowrap;
     }
   }
   .tbs-hero-lede {
@@ -397,6 +403,15 @@
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
+  .tbs-detail-art {
+    margin-top: 16px;
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0;
+    }
+  }
   .tbs-find {
     margin-top: 24px;
     label {
@@ -479,8 +494,8 @@
     }
     li {
       position: relative;
-      flex: 1 0 62px;
-      max-width: 88px;
+      flex: none;
+      width: 72px;
     }
     button {
       display: block;
@@ -628,6 +643,7 @@
     margin-top: 16px;
     font: 800 clamp(2.1rem, 1.2rem + 4vw, 4.5rem) / 1.1 var(--d-font-display);
     letter-spacing: -0.045em;
+    padding-block: 4px;
     color: var(--gold);
     text-decoration: none;
     white-space: nowrap;
@@ -1070,6 +1086,9 @@
     font-weight: 700;
     text-underline-offset: 5px;
   }
+  .tbs-visit svg {
+    display: none;
+  }
   .tbs-visit address {
     white-space: nowrap;
     font: 800 clamp(1.4rem, 1.1rem + 1.6vw, 2.4rem) / 1.12 var(--d-font-display);
@@ -1156,6 +1175,9 @@
   }
 
   /* ---------- Not found ---------- */
+  &:has(.tbs-missing) .tbs-footer-cup {
+    display: none;
+  }
   .tbs-missing {
     background: var(--roast);
     color: var(--cream);
@@ -1305,6 +1327,12 @@
         color: inherit;
         font: 600 1.0625rem/1 var(--d-font-sans);
         letter-spacing: 0;
+        white-space: nowrap;
+      }
+      @media (max-width: 1199px) {
+        .tbs-nav-call {
+          display: none;
+        }
       }
       .tbs-nav-call {
         padding: 0 16px;
@@ -1331,7 +1359,7 @@
       align-self: start;
     }
     .tbs-hero h1 {
-      font-size: clamp(3.6rem, 5.9vw, 6rem);
+      font-size: clamp(3.6rem, 5.8vw, 5.5rem);
       margin-right: -60px;
     }
     .tbs-hero-lede {
@@ -1421,18 +1449,18 @@
       }
     }
     .tbs-shelves {
+      container-type: inline-size;
       max-width: 1440px;
       margin: 56px auto 0;
     }
     .tbs-shelf-row {
       overflow: visible;
-      section {
-        flex: 1 1 0;
-        min-width: 0;
-      }
+      /* Same bottle size along a shelf: what's left after the gaps, split evenly. */
       li {
-        flex: 1 1 0;
-        min-width: 0;
+        width: calc((100cqw - 2 * var(--side) - 104px) / 15);
+      }
+      &[data-sets="4"] li {
+        width: calc((100cqw - 2 * var(--side) - 165px) / 16);
       }
       & + & {
         margin-top: 44px;
@@ -1536,12 +1564,12 @@
         padding: 0;
         border: 0;
         background: none;
-        transition: transform 320ms var(--swift), opacity 200ms ease;
+        transition: transform 320ms var(--swift), filter 200ms ease;
         &[aria-pressed="true"] {
           transform: translateX(18px);
         }
         &[data-dim] {
-          opacity: 0.42;
+          filter: saturate(0.32) brightness(1.12) contrast(0.8);
         }
       }
     }
@@ -1596,6 +1624,11 @@
     }
     .tbs-makers li {
       padding: 22px 0;
+    }
+    .tbs-visit svg {
+      display: block;
+      width: 210px;
+      margin-bottom: 26px;
     }
     .tbs-contact-grid {
       grid-template-columns: minmax(0, 1.5fr) auto;

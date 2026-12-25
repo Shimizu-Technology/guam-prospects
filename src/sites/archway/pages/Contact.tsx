@@ -1,3 +1,4 @@
+import { PrintedOne } from "../art/Printed";
 import { useAsk } from "../ask";
 import { BUSINESS } from "../data";
 
@@ -10,7 +11,7 @@ export function ContactPage() {
       <section className="tbs-contact">
         <div className="tbs-wrap tbs-contact-grid">
           <div>
-            <h1>Call, write or come by.</h1>
+            <h1>Call or write. We’re in Tamuning.</h1>
             <a className="tbs-contact-phone" href={BUSINESS.tel}>
               {BUSINESS.phone}
             </a>
@@ -26,6 +27,7 @@ export function ContactPage() {
             </button>
           </div>
           <div className="tbs-visit">
+            <PrintedOne item="cups" name="147 Serenu Avenue" />
             <address>
               {BUSINESS.street}
               <br />

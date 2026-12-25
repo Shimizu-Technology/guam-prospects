@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Band } from "./art/Cup";
+import { MachineDrawing } from "./art/Machine";
+import { PrintedSet } from "./art/Printed";
 import { VIEW } from "./art/view";
 import { askProduct, useAsk } from "./ask";
 import { countIn, ESPRESSO, LAYERS, MACHINE_BRANDS, PRODUCTS, product, type BandId, type Layer } from "./data";
@@ -74,6 +76,9 @@ function detailFor(id: BandId): { title: string; body: ReactNode } {
           <Link className="tbs-go" to="/archway/printing">
             Try your café’s name on a cup
           </Link>
+          <div className="tbs-detail-art" aria-hidden="true">
+            <PrintedSet name="Your café" />
+          </div>
         </>
       ),
     };
@@ -87,8 +92,11 @@ function detailFor(id: BandId): { title: string; body: ReactNode } {
           </p>
           <p className="tbs-detail-brands">{MACHINE_BRANDS.join(", ")}</p>
           <Link className="tbs-go" to="/archway/machines">
-            Ask about a machine or a repair
+            Ask about a machine or service
           </Link>
+          <div className="tbs-detail-art" aria-hidden="true">
+            <MachineDrawing />
+          </div>
         </>
       ),
     };

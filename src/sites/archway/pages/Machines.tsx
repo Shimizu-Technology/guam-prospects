@@ -17,7 +17,7 @@ export function MachinesPage() {
       <section className="tbs-works">
         <div className="tbs-wrap tbs-works-grid">
           <div>
-            <h1>Machines, and the people who fix them.</h1>
+            <h1>Machines, and the people who service them.</h1>
             <p>
               Professional coffee machines, blenders, rapid ovens and more. We sell them, install them and service them, with factory-trained technicians.
             </p>
