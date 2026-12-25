@@ -41,17 +41,20 @@ function single(word: string): string {
 
 /** Letters added, dropped, changed or swapped with a neighbor to turn one word into the other. */
 function slips(a: string, b: string): number {
-  const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
+  let before: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i += 1) {
-    rows[i] = [i];
+    const row = [i];
     for (let j = 1; j <= b.length; j += 1) {
       const changed = a[i - 1] === b[j - 1] ? 0 : 1;
-      let best = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + changed);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) best = Math.min(best, rows[i - 2][j - 2] + 1);
-      rows[i][j] = best;
+      let best = Math.min((last[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (last[j - 1] ?? 0) + changed);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) best = Math.min(best, (before[j - 2] ?? 0) + 1);
+      row.push(best);
     }
+    before = last;
+    last = row;
   }
-  return rows[a.length][b.length];
+  return last[b.length] ?? 0;
 }
 
 type Entry = { tokens: string[]; singles: Set<string>; joined: string[] };
@@ -117,7 +120,7 @@ export function searchItems<T>(items: readonly T[], query: string, textOf: (item
   const exact = every(asked);
   if (exact.length > 0) return exact;
   for (let i = 0; i + 1 < asked.length; i += 1) {
-    const joined = every([...asked.slice(0, i), asked[i] + asked[i + 1], ...asked.slice(i + 2)]);
+    const joined = every([...asked.slice(0, i), asked.slice(i, i + 2).join(""), ...asked.slice(i + 2)]);
     if (joined.length > 0) return joined;
   }
 
