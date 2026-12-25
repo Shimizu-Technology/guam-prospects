@@ -1,0 +1,30 @@
+{
+  "held": true,
+  "routes": ["", "bread", "kitchens", "stores", "not-here"],
+  "slug": "american-bakery",
+  "businessName": "American Bakery",
+  "shortName": "American Bakery",
+  "structure": "one-loaf-board",
+  "theme": {
+    "crumb": "#FBF1DE",
+    "crust": "#7A4420",
+    "bark": "#2F180B",
+    "bakerRed": "#B54545",
+    "ringBlue": "#3F58A6",
+    "loafGold": "#E8AA4D"
+  },
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "Their own bread photos are small bagged-product shots and no loaf photo is large enough for a full-width opening, so the Pullman is drawn in code."
+    }
+  },
+  "signatureMoment": {
+    "heading": "One loaf, every cut",
+    "story": "Drag along a drawn Pullman and it comes apart into slices, thick toast, an uncut loaf, croutons and crumbs. Each cut names the real product and its published size."
+  },
+  "system": {
+    "name": "Cuts of the loaf",
+    "cuts": ["Sliced", "Thick", "Whole", "Croutons", "Crumbs"]
+  }
+}

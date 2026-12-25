@@ -1,0 +1,132 @@
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router";
+import { AskSheet } from "../../kit/AskSheet";
+import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { SitePhoto } from "../../kit/SitePhoto";
+import { AskContext, type Ask } from "./ask";
+import { BUSINESS, STORES } from "./data";
+import { BreadPage } from "./pages/Bread";
+import { HomePage } from "./pages/Home";
+import { KitchensPage } from "./pages/Kitchens";
+import { MissingPage } from "./pages/Missing";
+import { StoresPage } from "./pages/Stores";
+import site from "./site.json";
+import "./theme.css";
+
+const NAV = [
+  { to: "/american-bakery/bread", label: "Our bread" },
+  { to: "/american-bakery/kitchens", label: "For kitchens" },
+  { to: "/american-bakery/stores", label: "Stores" },
+];
+
+function Header() {
+  const { pathname } = useLocation();
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === pathname;
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpenAt(null);
+      document.getElementById("ab-menu-button")?.focus();
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [open]);
+
+  return (
+    <header className="ab-header">
+      <div className="ab-wrap ab-header-row">
+        <Link to="/american-bakery" className="ab-brand" aria-label="American Bakery, home">
+          <SitePhoto slug={site.slug} name="logo" alt="" sizes="48px" priority />
+          <span>American Bakery</span>
+        </Link>
+        <button id="ab-menu-button" type="button" className="ab-menu-button" aria-expanded={open} aria-controls="ab-nav" onClick={() => setOpenAt(open ? null : pathname)}>
+          {open ? "Close" : "Menu"}
+        </button>
+        <nav id="ab-nav" className="ab-nav" data-open={open || undefined} aria-label="Main">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} onClick={() => setOpenAt(null)}>
+              {n.label}
+            </NavLink>
+          ))}
+          <a className="ab-nav-phone" href={BUSINESS.tel}>
+            {BUSINESS.phone}
+          </a>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="ab-footer">
+      <div className="ab-wrap ab-footer-grid">
+        <div>
+          <p className="ab-motto">“Our daily bread” since 1919.</p>
+          <a className="ab-phone" href={BUSINESS.tel}>
+            {BUSINESS.phone}
+          </a>
+        </div>
+        {STORES.map((s) => (
+          <div key={s.name}>
+            <h2>{s.name}</h2>
+            <p>
+              {s.address[0]}
+              <br />
+              {s.address[1]}
+              <br />
+              {s.hours}
+            </p>
+          </div>
+        ))}
+        <nav aria-label="Footer">
+          {NAV.map((n) => (
+            <Link key={n.to} to={n.to}>
+              {n.label}
+            </Link>
+          ))}
+          <a href={BUSINESS.login}>Wholesale log in</a>
+        </nav>
+      </div>
+      <div className="ab-wrap ab-footer-base">
+        <ShimizuCredit slug={site.slug} />
+      </div>
+    </footer>
+  );
+}
+
+function Page({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <ConceptShell slug={site.slug} businessName={site.businessName} themeColor={site.theme.ringBlue} title={title} header={<Header />} footer={<Footer />}>
+      {children}
+    </ConceptShell>
+  );
+}
+
+export default function AmericanBakerySite() {
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const open = useCallback((next: Ask) => setAsk(next), []);
+  const { pathname } = useLocation();
+  // Back closes the sheet along with the page it was opened on.
+  useEffect(() => setAsk(null), [pathname]);
+
+  return (
+    <AskContext.Provider value={open}>
+      <Routes>
+        <Route index element={<Page><HomePage /></Page>} />
+        <Route path="bread" element={<Page title="Our bread"><BreadPage /></Page>} />
+        <Route path="kitchens" element={<Page title="For kitchens"><KitchensPage /></Page>} />
+        <Route path="stores" element={<Page title="Stores"><StoresPage /></Page>} />
+        <Route path="*" element={<Page title="Page not found"><MissingPage /></Page>} />
+      </Routes>
+      {ask && (
+        <div data-site={site.slug} className="kit-root ab-sheet-root">
+          <AskSheet title={ask.title} about={ask.about} question={ask.question} contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={() => setAsk(null)} />
+        </div>
+      )}
+    </AskContext.Provider>
+  );
+}
