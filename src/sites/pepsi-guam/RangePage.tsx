@@ -102,11 +102,18 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
       about: [["Product", query]],
       question: `Do you supply ${query}? If so, which sizes does it come in?`,
     });
+  // Coming from far down the list, start the new one at its top, clear of the search bar.
+  const toTop = () => {
+    const el = list.current;
+    if (el && el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).scrollMarginTop)) el.scrollIntoView({ block: "start", behavior: "instant" });
+  };
   const pick = (g: Group | null) => {
     choose(g);
-    // Coming from far down the list, start the new one at its top.
-    const top = list.current?.getBoundingClientRect().top ?? 0;
-    if (top < 0) list.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    toTop();
+  };
+  const look = (value: string) => {
+    type(value);
+    toTop();
   };
 
   const status = query
@@ -130,9 +137,9 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
             <label className="sr-only" htmlFor="pg-q">
               Look up a drink, brand or size
             </label>
-            <input id="pg-q" type="search" placeholder="Look up a drink" autoComplete="off" enterKeyHint="search" value={text} onChange={(e) => type(e.target.value)} />
+            <input id="pg-q" type="search" placeholder="Look up a drink" autoComplete="off" enterKeyHint="search" value={text} onChange={(e) => look(e.target.value)} />
             {text && (
-              <button type="button" onClick={() => type("")}>
+              <button type="button" onClick={() => look("")}>
                 Clear
               </button>
             )}
