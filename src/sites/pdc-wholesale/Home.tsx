@@ -249,7 +249,7 @@ export function HomePage() {
           <Link className="btn" to={`${BASE}/cut?kind=vegetables`}>
             Ask for prepped vegetables
           </Link>
-          <Link className="text-link" to={`${BASE}/items?shelf=vegetables`}>
+          <Link className="text-link" data-solo="" to={`${BASE}/items?shelf=vegetables`}>
             See all {countShelf("vegetables")} vegetables
           </Link>
           <NextRoom to="dry">Dry aisles</NextRoom>
@@ -341,7 +341,7 @@ export function HomePage() {
                 <a href={OFFICE.tel}>{OFFICE.phone}</a>
                 <a href={`mailto:${OFFICE.email}`}>{OFFICE.email}</a>
               </p>
-              <Link className="text-link" to={`${BASE}/contact`}>
+              <Link className="text-link" data-solo="" to={`${BASE}/contact`}>
                 Hours, address and export
               </Link>
             </div>

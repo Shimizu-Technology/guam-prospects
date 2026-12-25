@@ -5,7 +5,7 @@ export const NAME = "PDC Wholesale";
 export const BASE = `/${SLUG}`;
 
 export const OFFICE = {
-  label: "PDC office",
+  label: "the PDC office",
   phone: "(671) 472-1465",
   tel: "tel:+16714721465",
   email: "orders@pdcwholesale.com",

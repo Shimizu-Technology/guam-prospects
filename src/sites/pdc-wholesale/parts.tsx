@@ -159,6 +159,7 @@ export function NextRoom({ to, children }: { to: string; children: ReactNode }) 
 /* ---- The moment: a ripening-room door you pull up ---- */
 
 const RESTING = 0.36;
+/** As far as it goes. The bottom 110px stay in view, so the handle is always in reach. */
 const OPEN = 0.9;
 
 export function RollDoor({ mark, children, label }: { mark: string; children: ReactNode; label: string }) {
@@ -197,7 +198,7 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
   return (
     <div className="roll" ref={frame} data-dragging={dragging || undefined}>
       <div className="roll-room">{children}</div>
-      <div className="roll-door" style={{ transform: `translateY(${-lift * 100}%)` }}>
+      <div className="roll-door" style={{ transform: `translateY(max(${-lift * 100}%, 110px - 100%))` }}>
         <span className="roll-mark" aria-hidden="true">
           {mark}
         </span>

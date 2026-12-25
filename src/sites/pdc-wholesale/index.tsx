@@ -38,7 +38,7 @@ function NoRoom() {
         <Link className="btn" data-dark="" to={BASE}>
           Back to the front
         </Link>
-        <Link className="text-link" to={`${BASE}/items`}>
+        <Link className="text-link" data-solo="" to={`${BASE}/items`}>
           Find an item
         </Link>
       </div>

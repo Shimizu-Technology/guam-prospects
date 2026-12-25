@@ -19,7 +19,7 @@ function ItemRow({ item }: { item: Item }) {
             title: `Ask about ${name}`,
             about: [
               ["Item", name],
-              ["Pack", item.pack || "Not published"],
+              ...(item.pack ? ([["Pack", item.pack]] as [string, string][]) : []),
               ...(shelf ? ([["Listed under", shelf.label]] as [string, string][]) : []),
               ...(item.category === "philippine" ? ([["Order rule", "1 week ahead, 25 lb or more, can be mixed"]] as [string, string][]) : []),
             ],
@@ -242,7 +242,7 @@ export function ItemsPage() {
                   >
                     Ask about “{query}”
                   </button>
-                  <a className="text-link" href={OFFICE.tel}>
+                  <a className="text-link" data-solo="" href={OFFICE.tel}>
                     Call {OFFICE.phone}
                   </a>
                 </>
