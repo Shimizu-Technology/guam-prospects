@@ -22,13 +22,13 @@ export function ChamooritaPage() {
     <div className="story">
       <section className="meet">
         <div className="meet-photo">
-          <SitePhoto slug={SLUG} name="statue" alt="Chamoorita, a black and white cow statue, on the grass outside the Foremost office in Barrigada Heights" priority sizes="(max-width: 699px) 512px, 760px" fallback={<CowArt className="meet-art" label="Drawing of Chamoorita, the Foremost cow" />} />
+          <SitePhoto slug={SLUG} name="statue" alt="Chamoorita, a black and white cow statue, on the grass outside the Foremost office in Barrigada Heights" priority sizes="(max-width: 639px) 512px, 760px" fallback={<CowArt className="meet-art" label="Drawing of Chamoorita, the Foremost cow" />} />
           <PatchOutlines className="meet-lines" />
         </div>
         <div className="meet-text">
           <h1>Chamoorita</h1>
           <p className="meet-joke">That’s “chamorrita,” the local word for a little Chamorro girl, with a “moo” in the middle.</p>
-          <p>A child’s entry won her the name in 1984, in an islandwide contest among Guam’s public elementary schools. Today her statue greets people at our office in Barrigada Heights.</p>
+          <p>A five-year-old’s entry won her the name in 1984, in an islandwide contest among public elementary schools. The prize was a red BMX bike. Today her statue greets people at our office in Barrigada Heights.</p>
           <p>The black spots across this site are five of her patches, traced from a photo of her.</p>
         </div>
       </section>

@@ -1,9 +1,12 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { GROUPS, GUAM, GUAM_COKE, isCoke, ISLANDS, PRODUCTS, SAIPAN, type Product } from "./data";
 
 type Sheet = Omit<Parameters<typeof AskSheet>[0], "onClose">;
+
+/** Keeps Coca-Cola, low-fat and phone numbers whole at the end of a line. */
+const whole = (text: string) => text.replace(/-/g, "-\u2060").replace(/\) /g, ")\u00a0");
 
 /** Asks for what the page doesn't already say. */
 function questionFor(p: Product): string {
@@ -55,6 +58,12 @@ export function AskHost() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const closing = useRef(false);
+  // A reload with the sheet open keeps the kit's own history entry, and the sheet would then never
+  // close. Clear its mark, and count the entry so closing steps back over it too.
+  useEffect(() => {
+    const kept = window.history.state as { kitSheet?: string; extra?: number } | null;
+    if (kept?.kitSheet) window.history.replaceState({ ...kept, kitSheet: undefined, extra: (kept.extra ?? 0) + 1 }, "");
+  }, []);
   const what = params.get("ask");
   const sheet = what ? sheetFor(what) : null;
   if (!sheet) {
@@ -65,10 +74,13 @@ export function AskHost() {
     <AskSheet
       key={what}
       {...sheet}
+      title={whole(sheet.title)}
+      about={sheet.about.map(([label, value]) => [label, whole(value ?? "")])}
+      contact={{ ...sheet.contact, label: whole(sheet.contact.label), phone: whole(sheet.contact.phone ?? "") }}
       onClose={() => {
         if (closing.current) return;
         closing.current = true;
-        if ((state as { asked?: boolean } | null)?.asked) navigate(-1);
+        if ((state as { asked?: boolean } | null)?.asked) navigate(-1 - ((window.history.state as { extra?: number } | null)?.extra ?? 0));
         else {
           const next = new URLSearchParams(params);
           next.delete("ask");

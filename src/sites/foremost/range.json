@@ -63,7 +63,7 @@
   "tall": 100,
   "tint": "#a9d0ec",
   "full": "Quench purified water, 6 L",
-  "also": "bottled drinking foremost"
+  "also": "bottled drinking foremost 6l 6 liter"
  },
  {
   "id": "quench-15l",
@@ -74,7 +74,7 @@
   "tall": 98,
   "tint": "#a9d0ec",
   "full": "Quench purified water, 1.5 L",
-  "also": "bottled drinking foremost"
+  "also": "bottled drinking foremost 1.5l 1.5 liter"
  },
  {
   "id": "quench-600",
@@ -95,7 +95,8 @@
   "full": "Quench purified water, 350 mL",
   "also": "bottled drinking foremost",
   "cut": "quench-350",
-  "tall": 64
+  "tall": 64,
+  "tint": "#a9d0ec"
  },
  {
   "id": "blend-classic",
@@ -302,7 +303,7 @@
   "name": "Coke Zero Sugar",
   "pack": "",
   "kind": "Fountain beverage base",
-  "also": "coca-cola bib soda soft drink pop post mix post-mix coke",
+  "also": "coca-cola bib soda soft drink pop post mix post-mix coke sugar free no sugar",
   "unsized": true
  },
  {
@@ -327,7 +328,7 @@
   "name": "Sprite Zero",
   "pack": "",
   "kind": "Fountain beverage base",
-  "also": "bib soda soft drink pop post mix post-mix sprite zero sugar",
+  "also": "bib soda soft drink pop post mix post-mix sprite zero sugar sugar free no sugar",
   "unsized": true
  },
  {
@@ -412,7 +413,7 @@
   "name": "Coca-Cola Classic",
   "pack": "12 oz cans, 24 to a box",
   "kind": "Cans",
-  "also": "coke soda soft drink pop case canned coca-cola"
+  "also": "coke soda soft drink pop case canned coca-cola 24 pack"
  },
  {
   "id": "diet-coke-cans",
@@ -420,7 +421,7 @@
   "name": "Diet Coke",
   "pack": "12 oz cans, 24 to a box",
   "kind": "Cans",
-  "also": "coca-cola soda soft drink pop case canned coke"
+  "also": "coca-cola soda soft drink pop case canned coke 24 pack"
  },
  {
   "id": "sprite-cans",
@@ -428,7 +429,7 @@
   "name": "Sprite",
   "pack": "12 oz cans, 24 to a box",
   "kind": "Cans",
-  "also": "soda soft drink pop case canned lemon lime"
+  "also": "soda soft drink pop case canned lemon lime 24 pack"
  },
  {
   "id": "fanta-orange-cans",
@@ -436,7 +437,7 @@
   "name": "Fanta Orange",
   "pack": "12 oz cans, two 12-packs",
   "kind": "Cans",
-  "also": "soda soft drink pop case canned"
+  "also": "soda soft drink pop case canned 24 pack"
  },
  {
   "id": "fanta-strawberry-cans",
@@ -444,7 +445,7 @@
   "name": "Fanta Strawberry",
   "pack": "12 oz cans, two 12-packs",
   "kind": "Cans",
-  "also": "soda soft drink pop case canned"
+  "also": "soda soft drink pop case canned 24 pack"
  },
  {
   "id": "barqs-cans",
@@ -452,7 +453,7 @@
   "name": "Barq’s Root Beer",
   "pack": "12 oz cans, 24 to a box",
   "kind": "Cans",
-  "also": "barqs soda soft drink pop case canned rootbeer"
+  "also": "barqs soda soft drink pop case canned rootbeer 24 pack"
  },
  {
   "id": "powerade-blast-bottles",
@@ -460,7 +461,7 @@
   "name": "Powerade Mountain Blast",
   "pack": "20 oz bottles, 24 to a box",
   "kind": "Bottles",
-  "also": "case sports drink"
+  "also": "case sports drink 24 pack"
  },
  {
   "id": "powerade-punch-bottles",
@@ -468,7 +469,7 @@
   "name": "Powerade Fruit Punch",
   "pack": "20 oz bottles, 24 to a box",
   "kind": "Bottles",
-  "also": "case sports drink"
+  "also": "case sports drink 24 pack"
  },
  {
   "id": "dasani-bottles",
@@ -511,7 +512,7 @@
   "name": "Vitaminwater Zero Sugar",
   "pack": "",
   "kind": "",
-  "also": "vitamin water",
+  "also": "vitamin water sugar free no sugar",
   "unsized": true
  },
  {
@@ -520,7 +521,7 @@
   "name": "Powerade Zero Sugar",
   "pack": "",
   "kind": "",
-  "also": "sports drink",
+  "also": "sports drink sugar free no sugar",
   "unsized": true
  },
  {
@@ -547,7 +548,7 @@
   "name": "Bodyarmor Zero Sugar",
   "pack": "",
   "kind": "",
-  "also": "sports drink body armor",
+  "also": "sports drink body armor sugar free no sugar",
   "unsized": true
  },
  {

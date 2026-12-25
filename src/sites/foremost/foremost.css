@@ -124,11 +124,11 @@
   /* ---------- The hide ---------- */
   .hide { background: var(--shade); overflow: clip; }
   .hide-in { position: relative; container-type: inline-size; max-width: 1360px; margin-inline: auto; height: 191vw; }
-  .big { position: absolute; left: -15%; top: 8.4%; width: 130%; height: 53.5%; }
+  .big { position: absolute; left: -15%; top: 9%; width: 130%; height: 53.5%; }
   /* On a phone her cheek is upside down, so the widest part holds the headline. */
   .big-spot path, .grown-spot path { transform: translateY(100px) scaleY(-1); }
   .big-spot { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .big-text { position: absolute; left: 16.5%; top: 14%; width: 88cqw; color: #fff; }
+  .big-text { position: absolute; left: 16.5%; top: 12.4%; width: 88cqw; color: #fff; }
   .big h1 { font-size: 10cqw; line-height: 1.04; }
   .big p { margin-top: 3.6cqw; max-width: 76cqw; font-size: max(15px, 4.1cqw); line-height: 1.36; }
   .big .btns { margin-top: 3.8cqw; }
@@ -151,20 +151,20 @@
   .isles .spot { position: absolute; inset: 0; width: 100%; height: 100%; transition: fill 160ms ease, transform 260ms var(--ease-out); }
   .isles span { position: relative; }
   /* Guam sits inside the big patch, so its own spot is milk white. */
-  .isles .isle-home button { color: var(--spot); }
+  .isles .isle-home button:not(:active, :hover) { color: var(--spot); }
   .isles .isle-home .spot { fill: #fff; }
   .isles button:active .spot { fill: var(--red); transform: scale(0.96); }
   .isles button:active { color: #fff; }
   @media (hover: hover) {
-    .isles button:hover { color: #fff !important; }
-    .isles button:hover .spot { fill: var(--red); transform: scale(1.06); }
+    .isles button:not([data-away]):hover { color: #fff; }
+    .isles button:not([data-away]):hover .spot { fill: var(--red); transform: scale(1.06); }
   }
   .cow { position: absolute; pointer-events: none; }
   .cow img, .cow > svg:last-child { display: block; width: 100%; height: auto; }
   /* The photo of her is 490 pixels wide, so she never stands wider than 245 on a phone. */
   .hide-cow { right: 1%; bottom: 1.4%; width: 62%; max-width: 245px; }
   .hide-ground { pointer-events: none; position: absolute; right: -4%; bottom: -3.5%; width: 74%; height: 13%; fill: #d2dada; }
-  .hide-hint { position: absolute; left: var(--pad); top: 2.6%; width: 18cqw; font-weight: 750; font-size: max(14px, 4cqw); line-height: 1.2; text-wrap: balance; }
+  .hide-hint { position: absolute; left: var(--pad); top: 2.4%; width: 20cqw; font-weight: 750; font-size: max(14px, 4cqw); line-height: 1.2; text-wrap: balance; }
 
   /* The touched spot takes Guam's place. */
   .grown { position: absolute; left: -16%; top: 8%; width: 132%; height: 54.3%; }
@@ -197,8 +197,8 @@
   }
   @media (min-width: 640px) {
     .hide-in { height: min(54vw, 734px); }
-    .big { left: -9%; top: 10%; width: 65%; height: 73%; }
-    .big-text { left: 19.5%; top: 16%; width: 47cqw; }
+    .big { left: -9%; top: 8.5%; width: 67.5%; height: 75.5%; }
+    .big-text { left: 19%; top: 18.5%; width: 47cqw; }
     .big h1 { font-size: 4.75cqw; }
     .big p { margin-top: 1.6cqw; max-width: 46cqw; font-size: max(15px, 1.45cqw); }
     .big .btns { margin-top: 1.8cqw; }
@@ -214,10 +214,21 @@
   }
   @media (min-width: 640px) and (max-width: 1023px) {
     .hide-in { height: 66vw; }
-    .big { top: 11%; height: 74%; }
-    .big-text { top: 17%; }
+    .big { top: 9%; height: 76%; }
+    .big-text { top: 19%; }
     .big p { max-width: 45cqw; line-height: 1.38; }
     .hide-cow { width: 38%; }
+  }
+  @media (min-width: 640px) and (max-width: 767px) {
+    .hide-in { height: 73vw; }
+    .big { height: 73%; }
+    .big .btns a { min-height: 46px; padding: 11px 20px 8px; }
+    .isles button { width: calc(var(--dw) * 1.16); transform: translateX(-8%); font-size: 11.5px; }
+    .isles .isle-home button { transform: translate(2%, -8%); }
+    .big p { max-width: 41cqw; }
+    .hide-hint { left: 68.5%; }
+    .grown { height: 74%; }
+    .grown-text { top: 20%; }
   }
 
   /* ---------- Product cutouts ---------- */
@@ -251,7 +262,7 @@
   .own-coffee .own-art { height: auto; margin: 0 -28px; }
   .own-coffee .own-text { margin-top: 14px; }
   .own-coffee p { max-width: 40ch; }
-  .own-photo { aspect-ratio: 1.7; }
+  .own-coffee .own-photo { aspect-ratio: 1.7; max-width: 400px; margin-inline: auto; }
   .own-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; }
   .own-cans { display: flex; align-items: center; justify-content: center; gap: 6%; width: 100%; height: 100%; background: var(--spot); }
   .own-cans .cut { position: static; height: 85px; }
@@ -298,7 +309,7 @@
     .own-coffee { grid-column: 7 / 13; margin-top: 88px; }
     .own-coffee .own-art { height: 360px; margin: 0 -28px 0 0; }
     .own-coffee .own-text { margin: 0; }
-    .own-photo { height: 100%; width: 100%; aspect-ratio: auto; }
+    .own-coffee .own-photo { height: 100%; width: 100%; max-width: none; aspect-ratio: auto; }
     .own-cans .cut { height: 153px; }
     .line-also { grid-column: 1 / -1; margin-top: 64px; font-size: 1.375rem; }
   }
@@ -403,6 +414,7 @@
     appearance: none;
   }
   .find-box input::-webkit-search-cancel-button { display: none; }
+  .find-box input:placeholder-shown { padding-right: 18px; }
   .find-box input::placeholder { color: #63696c; font-weight: 400; opacity: 1; }
   .find-box button { position: absolute; left: min(100% - var(--pad), 620px + var(--pad)); top: 50%; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -52px; padding: 0; border: 0; border-radius: 50%; background: none; }
   .chips {
@@ -421,7 +433,8 @@
   .side-foremost { padding-bottom: 32px; }
   .grp { max-width: 1360px; margin-inline: auto; padding: 12px var(--pad) 26px; }
   .grp-head { display: grid; gap: 10px; margin-bottom: 20px; }
-  .grp h2 { position: relative; display: grid; justify-self: start; align-items: center; min-height: 94px; padding: 24px 50px 18px 0; color: #fff; font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem); }
+  .grp h2 { position: relative; display: grid; justify-self: start; align-items: center; min-height: 94px; padding: 24px 54px 18px 0; color: #fff; font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem); }
+  @media (max-width: 359px) { .grp h2 { font-size: 1.45rem; padding-right: 54px; white-space: nowrap; } }
   .grp h2 .spot { position: absolute; left: -70px; top: 0; width: calc(100% + 70px); height: 100%; }
   .grp h2 span { position: relative; }
   .shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
@@ -460,8 +473,18 @@
     .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) strong { grid-column: 2; align-self: end; }
     .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) .shelf-pack { grid-column: 2; align-self: start; }
     .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) .ask { grid-area: 1 / 3 / 3 / 4; align-self: center; }
+    .shelf[data-shelf="ice-cream"] .shelf-art .cut { width: 84px; height: auto !important; max-height: none; }
     .shelf[data-shelf="ice-cream"] .shelf-pack:not(.shelf-lead *) { display: none; }
     .shelf[data-shelf="ice-cream"] li:not(.shelf-lead) strong { grid-row: 1 / 3; align-self: center; }
+  }
+  @media (max-width: 639px) {
+    /* The odd carton out takes the full row instead of leaving a hole. */
+    .shelf[data-shelf="milk"] li:last-child { grid-column: 1 / -1; }
+    .shelf[data-shelf="milk"] li:last-child button { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; grid-template-rows: 1fr auto auto 1fr; }
+    .shelf[data-shelf="milk"] li:last-child .shelf-art { grid-area: 1 / 1 / 5 / 2; margin: 0; }
+    .shelf[data-shelf="milk"] li:last-child strong { grid-area: 1 / 2; align-self: end; }
+    .shelf[data-shelf="milk"] li:last-child .shelf-pack { grid-area: 2 / 2; }
+    .shelf[data-shelf="milk"] li:last-child .ask { grid-area: 3 / 2; justify-self: start; }
   }
   @media (hover: hover) {
     .shelf button:hover .spot { fill: var(--nose); }
@@ -557,8 +580,7 @@
     .years ol { grid-template-columns: repeat(12, 1fr); gap: 36px 32px; margin-top: 48px; }
     .years li { grid-column: span 5; }
     .years .years-big { grid-column: span 7; margin: 0 0 0 -40px; }
-    /* Every other patch crosses to the right, so the years read like a walk down her side. */
-    .years li:nth-child(3), .years li:nth-child(4) { grid-column: span 6; }
+    .years li:nth-child(3) { grid-column: span 7; }
     .years-big strong { font-size: 4.75rem; }
     .years-big p { font-size: 1.125rem; max-width: 34ch; }
     .years li > strong { font-size: 2.25rem; }

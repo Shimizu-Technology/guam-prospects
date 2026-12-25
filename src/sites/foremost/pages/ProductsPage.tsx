@@ -89,7 +89,6 @@ export function ProductsPage() {
   const [params, setParams] = useSearchParams();
   const ask = useAsk();
   const chips = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const fromUrl = params.get("q") ?? "";
@@ -153,7 +152,7 @@ export function ProductsPage() {
         <p>{PRODUCTS.length} products and brands. Find one, tap it, and ask us about it.</p>
       </div>
       <div ref={start} />
-      <div className="bar" ref={bar}>
+      <div className="bar">
         <div className="find-box">
           <Search size={22} aria-hidden="true" />
           <input ref={input} type="search" aria-label="Search products" placeholder="Try milk, Sprite or 5 gal" value={q} onChange={(e) => set("q", e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />

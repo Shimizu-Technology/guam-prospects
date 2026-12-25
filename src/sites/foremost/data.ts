@@ -14,7 +14,7 @@ export const GUAM_COKE = { ...GUAM, label: "Foremost Foods and Coca-Cola Guam" }
 export const SAIPAN = {
   label: "Foremost Foods, Saipan",
   phone: "(670) 235-2653",
-  address: ["Lot 1774-1 Chalan Pale Arnold Rd.", "Chalan Laulau, Saipan, MP 96950"],
+  address: ["Lot 1774-1 Chalan Pale Arnold Rd.", "Chalan Laulau, Saipan, MP\u00a096950"],
 };
 export const tel = (phone: string) => `tel:+1${phone.replace(/\D/g, "")}`;
 export const mapUrl = (address: string[]) =>

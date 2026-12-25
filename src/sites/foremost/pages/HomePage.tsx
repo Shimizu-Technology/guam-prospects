@@ -87,9 +87,9 @@ export function HomePage() {
           </div>
           <figure className="coke-photo">
             <SpotCrop shape="shoulder" turn={180}>
-              <SitePhoto slug={SLUG} name="trucks" alt="Red Coca-Cola trucks parked outside a white warehouse, with palms and a hill behind" sizes="(max-width: 899px) 430px, 700px" fallback={<span className="crop-blank" />} />
+              <SitePhoto slug={SLUG} name="trucks" alt="Red Coca-Cola trucks parked outside a white warehouse, with palms and a hill behind" sizes="(max-width: 899px) 765px, 1080px" fallback={<span className="crop-blank" />} />
             </SpotCrop>
-            <figcaption>Our trucks, from the company’s old photos</figcaption>
+            <figcaption>Our Coca-Cola trucks</figcaption>
           </figure>
           <ul className="names">
             {TOP.map((name) => (
@@ -103,7 +103,9 @@ export function HomePage() {
           <div className="coke-more">
             <p>
               <Link className="btn-white" to={`/${SLUG}/products#coca-cola`}>
-                See all {COKE_LINES.length} <Coke /> lines
+                <span>
+                  See all {COKE_LINES.length} <Coke /> lines
+                </span>
               </Link>
             </p>
             <p>We also offer dispensers and display materials.</p>

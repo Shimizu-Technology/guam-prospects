@@ -16,15 +16,15 @@ interface Place {
   d: [number, number, number];
 }
 const PLACES: Record<string, Place> = {
-  guam: { shape: "cheek", ratio: 1.3, m: [73.5, 31.5, 20.5], d: [40, 29.5, 8.4] },
-  saipan: { shape: "cheek", ratio: 1.2, m: [73, 1.2, 23], d: [55, 3, 9.6] },
-  tinian: { shape: "shoulder", turn: 180, ratio: 1.15, nudge: 0.35, m: [49.5, 0.6, 20.5], d: [46, 7, 8.4] },
-  rota: { shape: "flank", turn: -46, ratio: 1.05, m: [26, 0.4, 21], d: [36, 1.5, 8.6] },
-  palau: { shape: "flank", turn: -46, ratio: 1.05, m: [1, 56, 25], d: [2.5, 81, 9.4] },
-  yap: { shape: "cheek", flip: true, ratio: 1.15, m: [6, 67, 18], d: [17, 85, 7.4] },
-  chuuk: { shape: "shoulder", ratio: 1.1, m: [3, 76, 22], d: [32, 81.5, 9] },
-  pohnpei: { shape: "flank", turn: 46, flip: true, ratio: 1.05, m: [2, 85.6, 27], d: [45, 76, 11.5] },
-  kosrae: { shape: "cheek", turn: 90, ratio: 1.2, m: [73, 61, 20.5], d: [91.4, 64, 8.4] },
+  guam: { shape: "cheek", ratio: 1.3, m: [75, 32.6, 19], d: [43.6, 43.5, 8.8] },
+  saipan: { shape: "cheek", ratio: 1.2, m: [75, 1.2, 22.5], d: [55, 3, 9.6] },
+  tinian: { shape: "shoulder", turn: 180, ratio: 1.15, nudge: 0.35, m: [53, 0.6, 20], d: [46, 7, 8.4] },
+  rota: { shape: "flank", turn: -46, ratio: 1.05, m: [27.4, 1.1, 20.5], d: [36, 1.5, 8.6] },
+  palau: { shape: "flank", turn: -46, ratio: 1.05, m: [-3, 59.6, 28], d: [2.5, 81, 9.4] },
+  yap: { shape: "cheek", flip: true, ratio: 1.15, m: [6, 69.5, 18], d: [17, 85, 7.4] },
+  chuuk: { shape: "shoulder", ratio: 1.1, m: [3, 78.6, 21], d: [32, 81.5, 9] },
+  pohnpei: { shape: "flank", turn: 46, flip: true, ratio: 1.05, m: [2, 88.4, 27], d: [45, 76, 11.5] },
+  kosrae: { shape: "cheek", turn: 90, ratio: 1.2, m: [73, 61, 21.5], d: [91.4, 64, 8.4] },
   majuro: { shape: "shoulder", flip: true, ratio: 1.05, m: [74.5, 49.5, 24], d: [89.5, 22, 11.4] },
 };
 
