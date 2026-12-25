@@ -1487,6 +1487,13 @@
     .cb-box-grid > div {
       padding-block: 40px;
     }
+    .cb-box-grid .cb-photo {
+      align-self: stretch;
+    }
+    .cb-box-grid .cb-photo img {
+      height: 100%;
+      object-fit: cover;
+    }
     .cb-cake-grid {
       grid-template-columns: 1fr min(46%, 460px);
       gap: 48px;
@@ -1877,7 +1884,7 @@
       flex-wrap: nowrap;
     }
     .cb-footer-grid {
-      grid-template-columns: auto auto auto;
+      grid-template-columns: minmax(18rem, 23rem) auto auto;
       justify-content: space-between;
       gap: 26px 40px;
     }
@@ -1889,6 +1896,11 @@
     }
   }
 
+  @media (min-width: 1000px) and (max-width: 1199px) {
+    .cb-footer-grid {
+      grid-template-columns: 18rem auto minmax(0, 20rem);
+    }
+  }
   @media (min-width: 1000px) and (max-width: 1099px) {
     .cb-shelf-row {
       grid-template-columns: 230px 1fr;
