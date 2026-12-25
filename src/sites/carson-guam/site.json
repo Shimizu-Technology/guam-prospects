@@ -1,0 +1,31 @@
+{
+  "slug": "carson-guam",
+  "held": true,
+  "businessName": "Carson Guam Corporation",
+  "shortName": "Carson Guam",
+  "routes": ["", "ask", "address", "not-here"],
+  "structure": "guerrero-street",
+  "preloadFonts": ["anton-latin-400-normal", "archivo-latin-wght-normal"],
+  "loadBackground": "#FAF6E9",
+  "theme": {
+    "cement": "#FAF6E9",
+    "paint": "#FF531F",
+    "shadow": "#172820",
+    "sky": "#92CDE0"
+  },
+  "imagery": {
+    "hero": {
+      "image": "street",
+      "sizes": "(max-width: 649px) 231vw, (max-width: 949px) 150vw, 116vw",
+      "alt": "An imagined view of Guerrero Street with 100, 102 and 104 painted across the walls."
+    }
+  },
+  "signatureMoment": {
+    "heading": "Three numbers on Guerrero Street",
+    "story": "Move down the street from 100 to 102 to 104 for cargo, questions and the address."
+  },
+  "system": {
+    "name": "Building numbers",
+    "stops": ["100", "102", "104"]
+  }
+}
