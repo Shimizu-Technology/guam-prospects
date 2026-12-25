@@ -78,7 +78,7 @@ export const CUTS: Cut[] = [
     dishes: [
       { name: "Loco moco", watch: episode("bPvfLFFRBkU") },
     ],
-    also: "hamburger burger patty ground beef",
+    also: "hamburger hamburgers burger burgers patty ground beef",
   },
   {
     kind: "cut",
@@ -102,7 +102,7 @@ export const CUTS: Cut[] = [
     name: "Strip loin",
     said: "strip loin",
     dishes: [{ name: "Strip loin, kalbi style", watch: episode("EeUD04PYsnE") }],
-    also: "new york strip steak ny striploin sirloin korean",
+    also: "new york strip steak ny striploin korean",
   },
   {
     kind: "cut",
@@ -140,7 +140,7 @@ export const BRANDS: Brand[] = [
   { kind: "brand", id: "tyson", name: "Tyson", also: "chicken poultry wings nuggets" },
   { kind: "brand", id: "dreyers", name: "Dreyer’s", also: "dreyers ice cream dessert" },
   { kind: "brand", id: "kraft", name: "Kraft", also: "cheese mayo mayonnaise dressing" },
-  { kind: "brand", id: "hormel", name: "Hormel Foods", also: "bacon ham pepperoni pork" },
+  { kind: "brand", id: "hormel", name: "Hormel Foods", also: "spam bacon ham pepperoni pork" },
   { kind: "brand", id: "hawaii-water", name: "Hawaii Water", also: "bottled drinking" },
   { kind: "brand", id: "pampangas", name: "Pampanga’s Best", also: "pampangas tocino longganisa longanisa filipino pork" },
   { kind: "brand", id: "saags", name: "Saag’s", also: "saags sausage deli" },

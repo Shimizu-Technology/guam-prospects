@@ -20,3 +20,12 @@ export function askAbout(item: Item): Ask {
 }
 export const askTyped = (typed: string): Ask => ({ title: "Ask sales", item: typed, question: "Do you carry this? If so, what’s the price, and which pack sizes are available?" });
 export const ASK_ANYTHING: Ask = { title: "Ask sales", item: null, question: "" };
+
+/** What the buyer has written so far. Kept above the form, so going back from the preview loses nothing. */
+export interface Draft {
+  item: string;
+  text: string;
+  business: string;
+  reply: string;
+}
+export const draftOf = (ask: Ask): Draft => ({ item: ask.item ?? "", text: ask.question, business: "", reply: "" });

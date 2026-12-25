@@ -4,6 +4,38 @@
   inherits: true;
   initial-value: 0;
 }
+/* How far along the line the star has been pulled. It springs back when let go. */
+@property --fs-slide {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+/* The line's angle and stopping places, registered so the drag can read them in plain pixels. */
+@property --fs-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --fs-grip {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fs-rest {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fs-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fs-back {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 
 [data-site="triple-j-five-star"] {
   --navy: #0b1e3f;
@@ -108,6 +140,21 @@
     align-items: center;
     gap: 8px 22px;
   }
+  .fs-first {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 22px;
+  }
+  .fs-swap {
+    display: inline-grid;
+  }
+  .fs-swap > * {
+    grid-area: 1 / 1;
+  }
+  .fs-swap > [aria-hidden] {
+    visibility: hidden;
+  }
   @media (hover: hover) {
     .fs-btn:hover {
       background: #ffc848;
@@ -165,7 +212,7 @@
     color: var(--cream);
     font-weight: 600;
     text-decoration: none;
-    white-space: pre;
+    white-space: nowrap;
   }
   .fs-header nav a:last-child {
     margin-right: -9px;
@@ -175,33 +222,44 @@
     text-decoration-color: var(--gold);
     text-decoration-thickness: 3px;
     text-underline-offset: 7px;
+    text-decoration-skip-ink: none;
   }
   .fs-header .fs-wide,
-  .fs-header nav span {
+  .fs-header nav span span {
     display: none;
   }
 
   /* ------------------------------------------------------------------ stage
-     The navy side is one big slab turned to the angle of the cut. Its top edge is the gold line.
-     --rest is how far that edge sits from the middle of the stage before anyone touches it. */
+     The second side is one big slab turned to the angle of the cut. Its top edge is the gold line.
+     --rest is how far that edge sits from the middle of the stage before anyone touches it. At
+     either end the line stops while the star still has --inset between its middle and the side of
+     the picture, so it can always be pulled back. */
   .fs-stage {
     --a: 13deg;
     --turn: var(--a);
-    --reach: calc(50cqw * sin(var(--a)) + 50cqh * cos(var(--a)) + 40px);
+    --way: 1;
+    --inset: 34px;
+    --grip: 0px;
+    --half-x: (50cqw - var(--inset));
+    --half-y: (50cqh - var(--inset));
+    --end: max(-1 * (var(--half-x) - var(--way) * var(--grip) * cos(var(--a))) / sin(var(--a)), -1 * (var(--half-y) + var(--way) * var(--grip) * sin(var(--a))) / cos(var(--a)));
+    --back: min((var(--half-x) + var(--way) * var(--grip) * cos(var(--a))) / sin(var(--a)), (var(--half-y) - var(--way) * var(--grip) * sin(var(--a))) / cos(var(--a)));
     --shown: max(0, var(--fs-p));
     --hidden: max(0, -1 * var(--fs-p));
-    --edge: calc(var(--rest) + var(--shown) * (-1 * var(--reach) - var(--rest)) + var(--hidden) * (var(--reach) - var(--rest)));
+    --edge: calc(var(--rest) + var(--shown) * (var(--end) - var(--rest)) + var(--hidden) * (var(--back) - var(--rest)));
     position: relative;
     container-type: size;
     overflow: hidden;
     background: var(--navy);
-    touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
-    transition: --fs-p 460ms cubic-bezier(0.2, 0.86, 0.24, 1);
+    transition:
+      --fs-p 460ms cubic-bezier(0.2, 0.86, 0.24, 1),
+      --fs-slide 460ms cubic-bezier(0.2, 0.86, 0.24, 1);
   }
   .fs-stage[data-side="right"] {
     --turn: calc(-1 * var(--a));
+    --way: -1;
   }
   .fs-stage[data-held] {
     cursor: grabbing;
@@ -216,7 +274,8 @@
     max-width: none;
     object-fit: cover;
   }
-  .fs-slab {
+  .fs-slab,
+  .fs-rail {
     position: absolute;
     left: calc(50cqw - 1300px);
     top: 50cqh;
@@ -240,7 +299,18 @@
     height: 100cqh;
     transform: translateY(calc(-1 * var(--edge))) rotate(calc(-1 * var(--turn)));
   }
-  .fs-line {
+  /* Above both pictures, so neither the line nor the star ever goes behind the meat. */
+  .fs-rail {
+    --fs-turn: var(--turn);
+    --fs-grip: var(--grip);
+    --fs-rest: calc(var(--rest));
+    --fs-end: calc(var(--end));
+    --fs-back: calc(var(--back));
+    height: 0;
+    pointer-events: none;
+  }
+  .fs-rail::before {
+    content: "";
     position: absolute;
     left: 0;
     right: 0;
@@ -248,15 +318,35 @@
     height: 7px;
     background: var(--gold);
   }
+  /* The only part of the picture that takes a touch. Everywhere else still scrolls the page. */
   .fs-grip {
     position: absolute;
-    left: calc(50% + var(--grip, 0px));
-    top: 50%;
-    width: 50px;
+    left: calc(50% + var(--grip) + var(--fs-slide));
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    margin: -38px 0 0 -38px;
+    border-radius: 50%;
+    transform: rotate(calc(-1 * var(--turn)));
     color: var(--gold);
-    transform: translate(-50%, -52%) rotate(calc(-1 * var(--turn)));
     cursor: grab;
-    filter: drop-shadow(0 0 0 var(--navy));
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fs-grip:focus-visible {
+    outline: 3px solid var(--cream);
+    outline-offset: -7px;
+    background: rgb(7 20 44 / 0.72);
+  }
+  .fs-stage[data-held] .fs-grip {
+    cursor: grabbing;
+  }
+  .fs-grip svg {
+    width: 54px;
+    overflow: visible;
   }
   .fs-grip path {
     stroke: var(--navy);
@@ -264,8 +354,16 @@
     paint-order: stroke;
     stroke-linejoin: round;
   }
-  .fs-grip {
-    overflow: visible;
+  .fs-grip span {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    margin-top: -9px;
+    padding: 3px 9px 4px;
+    transform: translateX(-50%);
+    background: var(--navy);
+    color: var(--cream);
+    font: 700 0.9375rem/1.2 var(--d-font-sans);
   }
   .fs-over {
     position: absolute;
@@ -294,6 +392,8 @@
     color: var(--cream);
     font-size: 0.875rem;
     line-height: 1.35;
+    /* Gone by the time only a corner of the photo is left. */
+    opacity: calc(1 - 2.5 * var(--shown));
   }
 
   /* Both faces share one cell, so the text block never changes height. */
@@ -340,14 +440,13 @@
     min-height: 462px;
     max-height: 790px;
     --rest: calc(50cqh * cos(var(--a)) - 276px);
-    --grip: 41cqw;
-    --w: 152cqw;
+    --w: 105cqw;
     --x0: -14cqw;
     --y0: calc(50cqh - 296px);
     --r0: 11deg;
-    --s0: 0.6;
-    --x1: -4cqw;
-    --y1: -13cqh;
+    --s0: 0.87;
+    --x1: -1cqw;
+    --y1: -12cqh;
     --r1: -52deg;
   }
   .fs-opening .fs-photo {
@@ -378,15 +477,14 @@
 
   /* ---------------------------------------------------------------- brisket */
   .fs-brisket .fs-stage {
-    height: 720px;
+    height: clamp(560px, 100svh, 720px);
     border-top: 7px solid var(--gold);
     --rest: calc(50cqh * cos(var(--a)) - 250px);
-    --grip: -34cqw;
-    --w: 116cqw;
+    --w: 104cqw;
     --x0: 24cqw;
     --y0: calc(50cqh - 246px);
     --r0: -11deg;
-    --s0: 0.52;
+    --s0: 0.58;
     --x1: 0cqw;
     --y1: -15cqh;
     --r1: -8deg;
@@ -395,7 +493,7 @@
     left: 0;
     top: 0;
     width: 100%;
-    height: 520px;
+    height: calc(100cqh - 193px);
     object-position: 38% 0;
   }
   .fs-brisket .fs-text {
@@ -424,20 +522,28 @@
   }
   .fs-tomahawk .fs-stage {
     --a: 62deg;
-    --rest: 13cqmin;
-    --grip: -40cqmin;
+    --rest: 16cqmin;
+    --grip: -10cqmin;
   }
-  .fs-tomahawk .fs-dish {
+  .fs-tomahawk .fs-slab-face {
     background: var(--gold);
+  }
+  /* Gold needs its line drawn in something else. */
+  .fs-tomahawk .fs-rail::before {
+    background: var(--cream);
   }
   .fs-fixed {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 128cqmin;
+    width: min(102cqw, 124cqh);
     max-width: none;
     height: auto;
-    transform: translate(-42%, -47%) rotate(-20deg);
+    transform: translate(-51%, -48%) rotate(-20deg);
+  }
+  /* A navy edge keeps the gold and the cream apart when both are showing. */
+  .fs-loco .fs-stage {
+    border-top: 7px solid var(--navy);
   }
   .fs-loco .fs-dish {
     background: var(--cream);
@@ -445,9 +551,8 @@
   .fs-loco .fs-stage {
     --a: 28deg;
     --rest: calc(50cqh * cos(var(--a)) + 50cqw * sin(var(--a)) - 46cqmin);
-    --grip: -30cqw;
-    --w: 104cqmin;
-    --x0: 27cqmin;
+    --w: 100cqmin;
+    --x0: 24cqmin;
     --y0: 34cqmin;
     --r0: -14deg;
     --s0: 0.56;
@@ -457,9 +562,9 @@
   }
   .fs-plate {
     position: absolute;
-    left: 45%;
+    left: 46%;
     top: 43%;
-    width: 112cqmin;
+    width: min(98cqw, 112cqh);
     max-width: none;
     height: auto;
     transform: translate(-50%, -50%);
@@ -471,6 +576,18 @@
   }
   .fs-dish:has(.fs-drawn-dish) {
     background: var(--gold);
+  }
+  @media (max-width: 999px) {
+    .fs-opening .fs-drawn-dish {
+      left: 1cqw;
+      top: 7cqh;
+      width: 97cqw;
+    }
+    .fs-brisket .fs-drawn-dish {
+      left: 0;
+      top: 6cqh;
+      width: min(100cqw, 90cqh);
+    }
   }
   .fs-dish:has(.fs-drawn-dish) .fs-credit,
   .fs-series:has(.fs-drawn-dish) .fs-pictured {
@@ -493,13 +610,19 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 12px;
-    margin-block: 22px 26px;
+    /* Every name brings the star before it. At the start of a line that star falls outside the
+       box and is clipped, so stars only ever sit between two names. */
+    --star: clamp(17px, 2vw, 28px);
+    margin: 22px 0 26px -10px;
+    padding-left: 10px;
+    overflow-x: clip;
   }
   .fs-names li {
     display: flex;
     align-items: center;
     gap: 12px;
+    margin-left: calc(-12px - var(--star));
+    padding-right: calc(24px + var(--star));
   }
   .fs-names li button {
     min-height: 52px;
@@ -513,11 +636,8 @@
   }
   .fs-names li svg {
     flex: none;
-    width: clamp(18px, 2.2vw, 30px);
-    color: #fff6dd;
-  }
-  .fs-names li[data-long] svg {
-    display: none;
+    width: var(--star);
+    color: var(--navy);
   }
   .fs-r {
     font-size: 0.5em;
@@ -545,6 +665,7 @@
     gap: 24px;
   }
   .fs-who h2 {
+    line-height: 1.03;
     font-size: clamp(2.25rem, 1.4rem + 3.7vw, 4.25rem);
   }
   .fs-who p {
@@ -571,8 +692,7 @@
     color: #e4eaf4;
   }
   .fs-find-head a,
-  .fs-parent a,
-  .fs-askpage-note a {
+  .fs-parent a {
     padding-block: 11px;
     color: inherit;
     text-decoration: underline 2px var(--gold);
@@ -644,6 +764,10 @@
     margin-bottom: 14px;
     font-size: 1.75rem;
     line-height: 1.04;
+    overflow-wrap: anywhere;
+  }
+  .fs-list .fs-more {
+    margin-top: 44px;
   }
   .fs-list li {
     border-top: 2px solid var(--navy);
@@ -730,6 +854,7 @@
   }
   .fs-list .fs-link {
     margin-top: 18px;
+    overflow-wrap: anywhere;
   }
   .fs-none {
     display: grid;
@@ -769,6 +894,7 @@
     margin-top: 0.1em;
   }
   .fs-lead {
+    text-wrap: balance;
     max-width: 46ch;
     font-size: 1.25rem;
     line-height: 1.42;
@@ -838,53 +964,58 @@
 
   /* --------------------------------------------------------------------- ask */
   .fs-askpage {
-    position: relative;
-    overflow: hidden;
-    padding-block: 34px 0;
+    padding-block: 34px 48px;
+  }
+  .fs-askpage .fs-wrap {
+    display: grid;
+    gap: 24px;
   }
   .fs-askpage-main {
     display: grid;
-    justify-items: start;
-    gap: 20px;
+    gap: 16px;
   }
-  .fs-quick {
+  .fs-quick > p {
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .fs-quick ul {
     display: grid;
-    width: 100%;
-    max-width: 460px;
-  }
-  .fs-quick li {
-    border-top: 1px solid rgb(251 243 224 / 0.35);
-  }
-  .fs-quick :is(button, a) {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-height: 54px;
-    color: var(--cream);
-    font: 800 1.75rem/1 var(--d-font-display);
-    text-decoration: none;
-  }
-  .fs-quick a {
-    color: var(--gold);
-  }
-  .fs-askpage-note {
-    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
-    margin-top: 34px;
-    max-width: 48ch;
-    color: #e4eaf4;
+    margin-bottom: 6px;
   }
-  .fs-askpage-note h2 {
+  .fs-quick button {
+    width: 100%;
+    min-height: 52px;
+    padding: 4px 12px 7px;
+    border: 2px solid var(--gold);
     color: var(--cream);
-    font-size: 1.75rem;
+    font: 800 1.5rem/1 var(--d-font-display);
+  }
+  .fs-quick button[aria-pressed="true"] {
+    background: var(--gold);
+    color: var(--navy);
+  }
+  .fs-askpage-form {
+    --ring: var(--royal);
+    margin-inline: calc(-1 * var(--pad));
+    padding: 24px var(--pad) 26px;
+    border-top: 7px solid var(--gold);
+    background: var(--cream);
+    color: var(--navy);
+    scroll-margin-top: 12px;
   }
   .fs-askpage-art {
-    display: block;
-    width: 128%;
-    max-width: none;
-    height: auto;
-    margin: 6px 0 -8px -8%;
-    transform: rotate(-5deg);
+    display: none;
+  }
+  .fs-askpage-note a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline 2px var(--gold);
+    text-underline-offset: 5px;
   }
 
   .fs-missing {
@@ -1030,14 +1161,29 @@
   /* Small phones: the line, the headline and the button still share the first screen. */
   @media (max-width: 699px) and (max-height: 720px) {
     .fs-opening .fs-stage {
-      --w: 128cqw;
-      --rest: calc(50cqh * cos(var(--a)) - 252px);
-      --y0: calc(50cqh - 264px);
+      --w: 100cqw;
+      --rest: calc(50cqh * cos(var(--a)) - 262px);
+      --x0: -20cqw;
+      --y0: calc(50cqh - 252px);
+      --s0: 0.62;
       --y1: calc(-50cqh + 43cqw);
       --r1: -20deg;
     }
     .fs-opening h1 {
       font-size: 2.125rem;
+    }
+    /* The name bar gets its own strip here, or it would sit across a chef's face. */
+    .fs-opening .fs-photo {
+      top: calc(29px * (1 - var(--shown)));
+      height: calc(100cqh - 224px);
+    }
+    .fs-opening .fs-credit {
+      right: 0;
+    }
+    .fs-opening .fs-grip span {
+      top: auto;
+      bottom: 100%;
+      margin: 0 0 -7px;
     }
   }
   @media (max-width: 359px) {
@@ -1051,9 +1197,21 @@
     .fs-header nav {
       gap: 0;
     }
+    .fs-first {
+      flex-wrap: nowrap;
+      gap: 12px;
+      white-space: nowrap;
+    }
+    .fs-first > * {
+      padding-inline: 13px;
+      font-size: 1rem;
+    }
+    .fs-first > .fs-quiet {
+      padding: 0;
+    }
   }
   @media (min-width: 430px) {
-    .fs-header nav span {
+    .fs-header nav span span {
       display: inline;
     }
   }
@@ -1066,9 +1224,6 @@
     }
     .fs-brandmark svg {
       width: 36px;
-    }
-    .fs-names li[data-long]:not(:last-child) svg {
-      display: block;
     }
     .fs-header .fs-wide {
       display: flex;
@@ -1088,6 +1243,10 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
     }
+    .fs-loco .fs-stage {
+      border-top: 0;
+      border-left: 10px solid var(--navy);
+    }
     .fs-list ul {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1097,18 +1256,17 @@
       border-bottom: 0;
     }
     .fs-half .fs-stage {
-      height: min(50vw, 680px);
+      height: clamp(330px, min(50vw, 100svh - 262px), 680px);
     }
     .fs-opening .fs-stage {
-      --w: 980px;
+      --w: 98cqw;
       --rest: calc(50cqh * cos(var(--a)) - 300px);
-      --grip: -36cqw;
-      --x0: 14cqw;
-      --y0: calc(50cqh - 356px);
-      --s0: 0.62;
-      --r0: 6deg;
-      --x1: 4cqw;
-      --y1: -16cqh;
+      --x0: -23cqw;
+      --y0: calc(50cqh - 268px);
+      --s0: 0.47;
+      --r0: 8deg;
+      --x1: 0cqw;
+      --y1: -12cqh;
       --r1: -24deg;
     }
     .fs-opening h2,
@@ -1124,10 +1282,6 @@
     }
     .fs-names h2 {
       max-width: 40ch;
-    }
-    .fs-askpage-art {
-      width: 94%;
-      margin: 10px 3% 30px;
     }
     .fs-footer nav {
       display: flex;
@@ -1161,7 +1315,7 @@
       /* Where the line crosses the middle of the stage, measured from the left. */
       --cross: max(50cqw + 40px, 100cqw - 1080px);
       --rest: calc((50cqw - var(--cross)) * sin(var(--a)));
-      --grip: -20px;
+      --grip: 0px;
       --w: min(84cqw, 1280px);
       --x0: calc(var(--cross) - 50cqw - 158px);
       --y0: calc(50cqh - 142px);
@@ -1207,13 +1361,13 @@
       --a: 66deg;
       --cross: min(50cqw + 170px, 1105px);
       --rest: calc((var(--cross) - 50cqw) * sin(var(--a)));
-      --grip: 112px;
-      --w: min(74cqw, 1060px);
+      --grip: 0px;
+      --w: min(66cqw, 960px);
       --x0: calc(var(--cross) - 50cqw + min(250px, 18cqw));
       --y0: -190px;
       --r0: 0deg;
-      --s0: 0.5;
-      --x1: -19cqw;
+      --s0: 0.56;
+      --x1: -16.5cqw;
       --y1: -2cqh;
       --r1: 0deg;
     }
@@ -1315,23 +1469,32 @@
       font-size: 2.25rem;
     }
     .fs-askpage {
-      padding-block: 48px 96px;
+      padding-block: 56px 88px;
     }
     .fs-askpage .fs-wrap {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 96px;
+      grid-template: auto auto 1fr / 1fr minmax(0, 600px);
+      gap: 24px 80px;
     }
-    .fs-askpage-note {
-      margin-top: 24px;
+    .fs-askpage-main {
       align-content: start;
+      gap: 24px;
     }
+    .fs-quick {
+      max-width: 460px;
+    }
+    /* The picture of whichever cut is filled in. */
     .fs-askpage-art {
-      position: absolute;
-      right: 24px;
-      bottom: 40px;
-      width: min(54%, 820px);
+      grid-area: 3 / 1;
+      display: block;
+      width: 100%;
+      height: 230px;
+      object-fit: contain;
+      object-position: 0 50%;
+    }
+    .fs-askpage-form {
+      grid-area: 1 / 2 / 4 / 3;
       margin: 0;
+      padding: 30px 32px 32px;
     }
     .fs-missing {
       min-height: 560px;

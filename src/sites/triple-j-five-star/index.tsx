@@ -27,7 +27,9 @@ function Header() {
         </Link>
         <nav aria-label="Main">
           <NavLink to={`${BASE}/cuts`}>
-            Cuts<span> and brands</span>
+            <span>
+              Cuts<span> and brands</span>
+            </span>
           </NavLink>
           <NavLink to={`${BASE}/who-we-supply`} className="fs-wide">
             Who we supply
@@ -78,11 +80,23 @@ function Page({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
+/** The shared page carries a stand-in icon. This one is our gold star on navy, for as long as the site is open. */
+const ICON = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#0b1e3f" d="M0 0h32v32H0z"/><path fill="#f2b32b" d="M16 4l3 9.1h9.6l-7.7 5.7 2.9 9.1-7.8-5.6-7.8 5.6 2.9-9.1-7.7-5.7H13z"/></svg>',
+)}`;
+
 export default function FiveStarSite() {
   const [ask, setAsk] = useState<Ask | null>(null);
   const open = useCallback((next: Ask) => setAsk(next), []);
   const { pathname } = useLocation();
   useEffect(() => setAsk(null), [pathname]);
+  useEffect(() => {
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!icon) return;
+    const previous = icon.href;
+    icon.href = ICON;
+    return () => void (icon.href = previous);
+  }, []);
 
   return (
     <AskContext.Provider value={open}>

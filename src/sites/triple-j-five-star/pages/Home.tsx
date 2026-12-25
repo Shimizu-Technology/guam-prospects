@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { Art } from "../Art";
-import { askAbout, useAsk } from "../ask";
+import { ASK_ANYTHING, askAbout, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
-import { CutStage, StageText } from "../CutStage";
+import { CutStage, StageText, Swap } from "../CutStage";
 import { BASE, BRANDS, CAB, cutById, SLUG } from "../data";
 import site from "../site.json";
 import { Star } from "../Star";
@@ -20,6 +20,8 @@ function Opening() {
       <CutStage
         at={at}
         onAt={setAt}
+        label="Tenderloin, from the dish to the raw cut"
+        says={["The carved dish", "Part dish, part raw cut", "The raw tenderloin"]}
         dish={
           <>
             <SitePhoto
@@ -38,7 +40,7 @@ function Opening() {
         over={<Art name="tenderloin" lazy={false} />}
       >
         <StageText
-          cut={at === 1}
+          cut={at > 0.5}
           dishText={
             <>
               <h1>
@@ -47,9 +49,14 @@ function Opening() {
                 wholesale, for <br className="fs-br" />
                 Guam and Saipan.
               </h1>
-              <button type="button" className="fs-btn" data-next="" onClick={() => setAt(1)}>
-                See the cut
-              </button>
+              <div className="fs-first">
+                <button type="button" className="fs-btn" data-next="" onClick={() => setAt(1)}>
+                  See the raw tenderloin
+                </button>
+                <button type="button" className="fs-quiet" onClick={() => ask(ASK_ANYTHING)}>
+                  Ask sales
+                </button>
+              </div>
             </>
           }
           cutText={
@@ -82,6 +89,8 @@ function Brisket() {
         side="right"
         at={at}
         onAt={setAt}
+        label="Brisket, from the dish to the raw cut"
+        says={["The smoked dish", "Part dish, part raw cut", "The raw brisket"]}
         dish={
           <>
             <SitePhoto
@@ -99,13 +108,13 @@ function Brisket() {
         over={<Art name="brisket" />}
       >
         <StageText
-          cut={at === 1}
+          cut={at > 0.5}
           dishText={
             <>
               <h2>Smoked brisket</h2>
               <p>Seasoned, slow-smoked and sliced.</p>
               <button type="button" className="fs-btn" data-next="" onClick={() => setAt(1)}>
-                See the cut
+                See the raw brisket
               </button>
             </>
           }
@@ -132,19 +141,29 @@ function Brisket() {
 function Tomahawk() {
   const [at, setAt] = useState(0);
   const ask = useAsk();
-  const raw = at > 0.5;
+  const seared = at > 0.5;
   return (
     <section className="fs-half fs-tomahawk" aria-labelledby="tomahawk">
-      <CutStage both at={at} onAt={setAt} dish={<Art name="tomahawk-seared" className="fs-fixed" />} under={<Art name="tomahawk-raw" className="fs-fixed" />} />
+      <CutStage
+        both
+        at={at}
+        onAt={setAt}
+        label="Tomahawk, from raw to seared"
+        says={["Raw", "Half raw, half seared", "Seared"]}
+        dish={<Art name="tomahawk-raw" className="fs-fixed" />}
+        under={<Art name="tomahawk-seared" className="fs-fixed" />}
+      />
       <div className="fs-half-text">
         <h2 id="tomahawk">Tomahawk</h2>
-        <p>{CAB}. Drag the star to sear it.</p>
+        <p>
+          {CAB}. <Swap turned={seared} off="Drag the star right to sear it." on="Seared. Drag it back for raw." />
+        </p>
         <div className="fs-go">
           <button type="button" className="fs-btn" onClick={() => ask(askAbout(cutById("tomahawk")))}>
             Ask about tomahawk
           </button>
-          <button type="button" className="fs-quiet" onClick={() => setAt(raw ? -1 : 1)}>
-            {raw ? "Show it seared" : "Show it raw"}
+          <button type="button" className="fs-quiet" onClick={() => setAt(seared ? -1 : 1)}>
+            <Swap turned={seared} off="Show it seared" on="Show it raw" />
           </button>
         </div>
       </div>
@@ -155,10 +174,18 @@ function Tomahawk() {
 function LocoMoco() {
   const [at, setAt] = useState(0);
   const ask = useAsk();
-  const cut = at === 1;
+  const cut = at > 0.5;
   return (
     <section className="fs-half fs-loco" aria-labelledby="loco-moco">
-      <CutStage side="right" at={at} onAt={setAt} dish={<Art name="loco-moco" className="fs-plate" />} over={<Art name="patties" />} />
+      <CutStage
+        side="right"
+        at={at}
+        onAt={setAt}
+        label="Loco moco, from the plate to the raw patties"
+        says={["The plate", "Part plate, part raw patties", "The raw patties"]}
+        dish={<Art name="loco-moco" className="fs-plate" />}
+        over={<Art name="patties" />}
+      />
       <div className="fs-half-text">
         <h2 id="loco-moco">Loco moco</h2>
         <p>It starts with {CAB} patties.</p>
@@ -167,7 +194,7 @@ function LocoMoco() {
             Ask about patties
           </button>
           <button type="button" className="fs-quiet" onClick={() => setAt(cut ? 0 : 1)}>
-            {cut ? "Back to the plate" : "Show the patties"}
+            <Swap turned={cut} off="Show the patties" on="Back to the plate" />
           </button>
         </div>
       </div>
@@ -183,11 +210,11 @@ function Names() {
         <h2 id="names">Thirteen brands in our portfolio. Tap one to ask about price, pack size and availability.</h2>
         <ul>
           {BRANDS.map((b) => (
-            <li key={b.id} data-long={b.name.length > 20 || undefined}>
+            <li key={b.id}>
+              <Star />
               <button type="button" onClick={() => ask(askAbout(b))}>
                 <BrandName name={b.name} />
               </button>
-              <Star />
             </li>
           ))}
         </ul>
@@ -205,7 +232,7 @@ function Who() {
       <div className="fs-wrap">
         <h2 id="who">Several of Guam’s and Saipan’s top hotels, restaurants and retail grocery stores buy from us.</h2>
         <div>
-          <p>We’re also an approved supplier for military food service.</p>
+          <p>Triple J’s Institutional Food Services division is an approved supplier for military food service.</p>
           <Link className="fs-link" to={`${BASE}/who-we-supply`}>
             Who we supply
           </Link>

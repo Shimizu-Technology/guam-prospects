@@ -2,11 +2,13 @@
 /**
  * Draws the cuts. Each one is modeled as a solid, lit, and then cut into engraved lines that
  * follow its own surface: thick where light lands, gone where it doesn't. The result is plain
- * SVG paths, so it stays sharp at any size and no photo or generated picture is involved.
+ * SVG paths, so it stays sharp at any size. No generated picture is involved. The tomahawk takes
+ * its outline and marbling from a public domain photo (see photo.mjs).
  *
  *   node src/sites/triple-j-five-star/tools/engrave.mjs            every drawing
  *   node src/sites/triple-j-five-star/tools/engrave.mjs brisket    one drawing
  *   SCALE=0.5 OUT=/tmp node ...                                     quick proof
+ *   REFS=<folder> node ...                                          where the reference photos are
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -85,7 +87,9 @@ function render(scene) {
       mat[k] = surface.mat;
       phi[k] = surface.phi / (scene.pitch ?? 1);
       const gain = scene.gain ?? 1;
-      ink[k] = surface.solid ? 1.4 : smoothstep(0.02, 1.3, lit * gain) * (scene.peak?.[surface.mat] ?? 1.02) - 0.03;
+      // Flat surfaces (rice, egg, china) are one clean shape with a hard shadow, and no lines.
+      if (surface.flat !== undefined) phi[k] = 0.5;
+      ink[k] = surface.flat !== undefined ? clamp((lit - surface.flat) * 5, -1, 1.4) : surface.solid ? 1.4 : smoothstep(0.02, 1.3, lit * gain) * (scene.peak?.[surface.mat] ?? 1.02) - 0.03;
       shine[k] = spec * (surface.wet ?? 0.5);
     }
   }
@@ -247,8 +251,8 @@ function draw(name, scene) {
   const started = Date.now();
   const { W, H, mat, phi, ink, shine } = render(scene);
   const n = W * H;
-  const unit = 2 / SCALE;
-  const tolerance = scene.tolerance ?? 0.34;
+  const unit = (scene.unit ?? 1) / SCALE;
+  const tolerance = scene.tolerance ?? 0.8;
   let body = "";
   const solidAll = new Float32Array(n);
   for (let i = 0; i < n; i += 1) solidAll[i] = mat[i] >= 0 ? 1 : 0;
@@ -262,7 +266,7 @@ function draw(name, scene) {
     const soft = blur(mask, W, H);
     const flat = new Float32Array(n);
     for (let i = 0; i < n; i += 1) flat[i] = (soft[i] - 0.42) * 4;
-    body += `<path fill="${colors[0]}" d="${toPath(outlines(flat, W, H), unit, tolerance, 5)}"/>`;
+    body += `<path fill="${colors[0]}" d="${toPath(outlines(flat, W, H), unit, tolerance, scene.speck ?? 8)}"/>`;
   });
   scene.inks.forEach((colors, m) => {
     const lines = new Float32Array(n).fill(-1);
@@ -280,9 +284,9 @@ function draw(name, scene) {
       lines[i] = Math.min(ink[i] - d, inside);
       glints[i] = Math.min((shine[i] - 0.34) * 3 - d * 0.9, inside);
     }
-    body += `<path fill="${colors[1]}" d="${toPath(outlines(lines, W, H), unit, tolerance, scene.smallest ?? 2.2)}"/>`;
+    body += `<path fill="${colors[1]}" d="${toPath(outlines(lines, W, H), unit, tolerance, scene.smallest ?? 8)}"/>`;
     if (colors[2]) {
-      const d = toPath(outlines(glints, W, H), unit, tolerance, 2.5);
+      const d = toPath(outlines(glints, W, H), unit, tolerance, scene.glint ?? 8);
       if (d) body += `<path fill="${colors[2]}" d="${d}"/>`;
     }
   });

@@ -16,7 +16,11 @@ export const smin = (a, b, k) => {
 };
 export const smax = (a, b, k) => -smin(-a, -b, k);
 
-function hash(x, y, z) {
+export const ellipsoid = (x, y, z, a, b, c) => (Math.hypot(x / a, y / b, z / c) - 1) * Math.min(a, b, c);
+/** Outline distance `d2` and height distance `dy` made solid, with edges rounded by `q`. */
+export const extrude = (d2, dy, q) => Math.hypot(Math.max(d2 + q, 0), Math.max(dy + q, 0)) + Math.min(Math.max(d2 + q, dy + q), 0) - q;
+
+export function hash(x, y, z) {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483647);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;

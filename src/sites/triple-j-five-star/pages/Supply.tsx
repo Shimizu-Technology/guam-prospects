@@ -18,10 +18,10 @@ export function SupplyPage() {
       </section>
       <section className="fs-military">
         <div className="fs-wrap">
-          <h2>Approved for military food service</h2>
+          <h2>Military food service, through Triple J</h2>
           <div>
             <p>
-              Our institutional division is an approved supplier for military and military-related food service and retail operations in Guam, the Northern Mariana Islands, and Kwajalein in the Marshall
+              Triple J’s Institutional Food Services division is an approved supplier for military and military-related food service and retail operations in Guam, the Northern Mariana Islands, and Kwajalein in the Marshall
               Islands.
             </p>
             <p>Its meal services also cater to clients that include FEMA, various CNMI government agencies and first responders.</p>

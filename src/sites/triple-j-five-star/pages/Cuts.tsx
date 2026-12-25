@@ -1,9 +1,10 @@
-import { useDeferredValue, useState } from "react";
-import { searchItems } from "../../../kit/search";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Art, type ArtName } from "../Art";
 import { askAbout, askTyped, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
-import { BRANDS, CAB, CUTS, ITEMS, searchText, SERIES, shownText, type Cut, type Item } from "../data";
+import { BRANDS, CAB, CUTS, SERIES, type Cut, type Item } from "../data";
+import { find } from "../find";
+import { keep, kept } from "../kept";
 
 const DRAWN: Partial<Record<string, ArtName>> = { tenderloin: "tenderloin", brisket: "brisket", tomahawk: "tomahawk-raw", patties: "patties" };
 
@@ -35,7 +36,7 @@ function BrandRow({ item }: { item: Item }) {
   const ask = useAsk();
   return (
     <li className="fs-brand">
-      <button type="button" onClick={() => ask(askAbout(item))} aria-label={`Ask about ${item.name}`}>
+      <button type="button" onClick={() => ask(askAbout(item))} aria-label={`${item.name}, ask sales`}>
         <span>
           <BrandName name={item.name} />
         </span>
@@ -45,12 +46,21 @@ function BrandRow({ item }: { item: Item }) {
   );
 }
 
+const KEY = "five-star-search";
+const [PICTURED, PLAIN] = [CUTS.filter((c) => DRAWN[c.id]), CUTS.filter((c) => !DRAWN[c.id])];
+
+const Rows = ({ items }: { items: Item[] }) => <ul>{items.map((i) => (i.kind === "cut" ? <CutRow key={i.id} cut={i} /> : <BrandRow key={i.id} item={i} />))}</ul>;
+
 export function CutsPage() {
-  const [typed, setTyped] = useState("");
+  // Someone who looks at another page and comes back finds their search as they left it.
+  const [typed, setTyped] = useState(() => kept(KEY) ?? "");
   const query = useDeferredValue(typed).trim();
   const ask = useAsk();
-  const found = query ? searchItems(ITEMS, query, searchText) : ITEMS;
-  const named = query ? searchItems(ITEMS, query, shownText).length > 0 : true;
+  const { named, related, exact } = useMemo(() => find(query), [query]);
+  const search = (next: string) => {
+    setTyped(next);
+    keep(KEY, next);
+  };
 
   return (
     <>
@@ -74,7 +84,7 @@ export function CutsPage() {
               id="fs-search"
               type="search"
               value={typed}
-              onChange={(e) => setTyped(e.target.value)}
+              onChange={(e) => search(e.target.value)}
               placeholder="Loco moco, brisket, Tyson"
               autoComplete="off"
               autoCapitalize="none"
@@ -82,7 +92,7 @@ export function CutsPage() {
               enterKeyHint="search"
             />
             {typed && (
-              <button type="button" onClick={() => setTyped("")}>
+              <button type="button" onClick={() => search("")}>
                 Clear
               </button>
             )}
@@ -97,32 +107,38 @@ export function CutsPage() {
               <h2 id="cuts">
                 <BrandName name={CAB} /> cuts, and what chefs made with them
               </h2>
-              <ul>
-                {CUTS.map((c) => (
-                  <CutRow key={c.id} cut={c} />
-                ))}
-              </ul>
+              <Rows items={PICTURED} />
+              <h2 className="fs-more">Six more from the series</h2>
+              <Rows items={PLAIN} />
             </section>
             <section aria-labelledby="brands">
               <h2 id="brands">Brands</h2>
-              <ul>
-                {BRANDS.map((b) => (
-                  <BrandRow key={b.id} item={b} />
-                ))}
-              </ul>
+              <Rows items={BRANDS} />
             </section>
           </div>
         )}
-        {query && found.length > 0 && (
+        {query && (named.length > 0 || related.length > 0) && (
           <div className="fs-wrap">
-            <h2 className="fs-count">{named ? `${found.length} ${found.length === 1 ? "match" : "matches"}` : `For “${query}”, ask about ${found.length === 1 ? "this name" : "these"} first`}</h2>
-            <ul>{found.map((i) => (i.kind === "cut" ? <CutRow key={i.id} cut={i} /> : <BrandRow key={i.id} item={i} />))}</ul>
-            <button type="button" className="fs-link" onClick={() => ask(askTyped(query))}>
-              Not it? Ask about “{query}”
-            </button>
+            {named.length > 0 && (
+              <>
+                <h2 className="fs-count">{`${named.length} ${named.length === 1 ? "match" : "matches"}`}</h2>
+                <Rows items={named} />
+              </>
+            )}
+            {related.length > 0 && (
+              <>
+                <h2 className={named.length > 0 ? "fs-more" : "fs-count"}>{named.length > 0 ? "Also ask about" : `For “${query}”, ask about ${related.length === 1 ? "this name" : "these"} first`}</h2>
+                <Rows items={related} />
+              </>
+            )}
+            {!exact && (
+              <button type="button" className="fs-link" onClick={() => ask(askTyped(query))}>
+                Not it? Ask about “{query}”
+              </button>
+            )}
           </div>
         )}
-        {query && found.length === 0 && (
+        {query && named.length === 0 && related.length === 0 && (
           <div className="fs-wrap fs-none">
             <h2>“{query}” isn’t on this page.</h2>
             <p>We may still be able to help.</p>

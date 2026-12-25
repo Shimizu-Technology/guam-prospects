@@ -1,28 +1,20 @@
 import { useState } from "react";
+import { keep, kept } from "./kept";
 
 export type Island = "Guam" | "Saipan";
 const KEY = "five-star-island";
 
-function saved(): Island {
-  try {
-    return window.sessionStorage.getItem(KEY) === "Saipan" ? "Saipan" : "Guam";
-  } catch {
-    return "Guam";
-  }
-}
-
-/** Asked once, then remembered for the visit. */
-export function useIsland(): [Island, (next: Island) => void] {
-  const [island, set] = useState<Island>(saved);
+/** Nobody is assumed to be on either island. Asked once, then remembered for the visit. */
+export function useIsland(): [Island | null, (next: Island) => void] {
+  const [island, set] = useState<Island | null>(() => {
+    const before = kept(KEY);
+    return before === "Guam" || before === "Saipan" ? before : null;
+  });
   return [
     island,
     (next) => {
       set(next);
-      try {
-        window.sessionStorage.setItem(KEY, next);
-      } catch {
-        // Private windows can refuse storage. The choice still holds for this question.
-      }
+      keep(KEY, next);
     },
   ];
 }
