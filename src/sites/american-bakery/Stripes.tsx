@@ -13,7 +13,7 @@ export function Stripes() {
 /** The waving edge of the red band on their Pullman bag. The blue follows below it. */
 export function Flag({ edge }: { edge: "top" | "bottom" }) {
   return (
-    <svg className="ab-flag" data-edge={edge} viewBox={edge === "top" ? "0 0 1440 48" : "0 0 1440 76"} preserveAspectRatio="none" aria-hidden="true">
+    <svg className="ab-flag" data-edge={edge} viewBox={edge === "top" ? "0 -2 1440 50" : "0 0 1440 76"} preserveAspectRatio="none" aria-hidden="true">
       {edge === "top" ? (
         <path d={`M0 14 ${WAVE} V 48 H 0 Z`} />
       ) : (

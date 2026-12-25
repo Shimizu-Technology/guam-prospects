@@ -19,6 +19,15 @@ export const askAbout = (b: Bread): Ask => ({
   question: "We’d like to order this for our kitchen. How do you pack it for wholesale, and which days can you deliver?",
 });
 
+/** For something typed in the search that isn't in the list. */
+export const askFor = (what: string, baked = false): Ask => ({
+  title: `Ask about ${what}`,
+  about: [["About", `${what}, not in the online list`]],
+  question: baked
+    ? `We’d like to order ${what}. How do you pack it for wholesale, and which days can you deliver?`
+    : `Do you bake ${what.replace(/[“”]/g, "")}? If you do, how is it packed, and which days can you deliver?`,
+});
+
 export const ASK_WHOLESALE: Ask = {
   title: "Ask about wholesale",
   about: [["About", "Buying bread for our business"]],

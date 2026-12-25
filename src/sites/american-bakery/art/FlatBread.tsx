@@ -1,8 +1,8 @@
 import { useMemo } from "react";
-import { BUN, heapEdge, heapHeight, HEEL, LIGHT, loafProfile, longY, projector, seeded, uncutRows, type Camera, type Piece, type Scene, type Vec3 } from "./renderer";
+import { BUN, heapEdge, heapHeight, HEEL, LIGHT, loafProfile, longY, projector, seeded, uncutRows, type Camera, type Piece, type Scene, type Vec3 } from "./shapes";
 
 /**
- * The same scene as plain shapes, from the same geometry, for browsers without WebGL.
+ * The same scene as plain shapes, from the same geometry, for a build without the pictures.
  */
 const turn = ([x, y, z, w]: number[], [a, b, c]: Vec3): Vec3 => {
   const t = [2 * (y! * c - z! * b), 2 * (z! * a - x! * c), 2 * (x! * b - y! * a)];

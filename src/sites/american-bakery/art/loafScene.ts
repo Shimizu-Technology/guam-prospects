@@ -1,5 +1,5 @@
 import CROUTONS from "./croutons.json";
-import { HEEL, heapGrit, quatMul, quatY, quatZ, seeded, type Quat, type Scene } from "./renderer";
+import { HEEL, quatMul, quatY, quatZ, seeded, type Quat, type Scene } from "./shapes";
 
 /**
  * The long Pullman on its board. `at` runs from 0 to 4 along it: sliced, thick, whole, croutons,
@@ -45,9 +45,6 @@ export function lay(right: number, count: number, thick: number, open: number, m
   return out;
 }
 
-let grit: Float32Array | undefined;
-const heapCrumbs = () => (grit ??= heapGrit(HEAP_X, 25000));
-
 const LOOSE = (() => {
   const r = seeded(99);
   return Array.from({ length: 120 }, () => {
@@ -75,14 +72,14 @@ export function addUncut(scene: Scene, from: number, to: number, boardOnly = fal
 }
 
 /** Drops the shadows of anything too far along the board to matter. */
-function nearby({ pieces, shades, grit }: Scene, x: number): Scene {
+function nearby({ pieces, shades }: Scene, x: number): Scene {
   const index = new Map<number, number>();
   const kept = shades.filter((s, i) => {
     if (Math.abs(s.center[0] - x) - s.half[0] > 3.6) return false;
     index.set(i, index.size);
     return true;
   });
-  return { grit, shades: kept, pieces: pieces.map((p) => (p.self === undefined ? p : { ...p, self: index.get(p.self) ?? -1 })) };
+  return { shades: kept, pieces: pieces.map((p) => (p.self === undefined ? p : { ...p, self: index.get(p.self) ?? -1 })) };
 }
 
 /** One slice, or an uncut length, standing or leaning on the board. */
@@ -137,7 +134,6 @@ export function loafScene(at: number): LoafView {
   // The heap is out of sight until the far end comes into view.
   if (at > 1.4) {
     pieces.push({ mesh: "heap", pos: [HEAP_X, 0, 0], scale: [1, 1, 1], seed: 0.4, self: shades.length });
-    scene.grit = heapCrumbs();
   }
   shades.push({ center: [HEAP_X, 0.0, 0], half: [1.05, 0.4, 0.86], round: "heap" });
 

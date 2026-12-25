@@ -25,7 +25,7 @@ function Opening() {
   return (
     <section className="ab-hero">
       <div className="ab-picture">
-        <LoafStage stop={stop} onStop={setStop} label={`Drawing of bread on a long wooden board: ${cut.art}.`} />
+        <LoafStage stop={stop} onStop={setStop} label={`Bread on a long wooden board: ${cut.art}.`} />
         <div className="ab-wrap ab-hero-words">
           <h1>
             One loaf,

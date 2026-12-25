@@ -1,8 +1,8 @@
 import { bunScene } from "./bunScene";
-import { addCroutons, addLoaf, addSlice, addUncut, lay } from "./loafScene";
-import { heapGrit, quatY, type Camera, type Scene } from "./renderer";
+import { addCroutons, addLoaf, addSlice, lay } from "./loafScene";
+import { quatY, type Camera, type Scene } from "./shapes";
 
-/** The smaller pictures: one for each kind of bread that has no good photo of its own. */
+/** Plain drawings of the smaller pictures, shown only when those pictures aren't there. */
 export interface Picture {
   scene: Scene;
   camera: (aspect: number) => Camera;
@@ -27,15 +27,12 @@ export function twoLoaves(): Picture {
   return { scene: board(scene), camera: view([0.35, 0.36, 0], 0.72, 0.44, 7.6) };
 }
 
-let grit: Float32Array | undefined;
-
 /** The pile and the heap, pushed together. */
 export function croutonsAndCrumbs(): Picture {
   const scene: Scene = { pieces: [], shades: [] };
   addCroutons(scene, -1.25);
   scene.pieces.push({ mesh: "heap", pos: [1.7, 0, 0], scale: [1, 1, 1], seed: 0.4, self: scene.shades.length });
   scene.shades.push({ center: [1.7, 0, 0], half: [1.05, 0.4, 0.86], round: "heap" });
-  scene.grit = grit ??= heapGrit(1.7, 20000);
   return { scene: board(scene), camera: view([0.12, 0.15, 0], 0.74, 0.52, 11, 0.94) };
 }
 
@@ -48,15 +45,6 @@ export function mixedBuns(): Picture {
     ]),
     camera: view([0.02, 0.1, 0.16], 0.2, 0.56, 7.3, 1),
   };
-}
-
-/** One loaf for each store: the uncut one and one already opened. */
-export function twoStores(): Picture {
-  const scene: Scene = { pieces: [], shades: [] };
-  addUncut(scene, -3.22, -0.68, true);
-  addLoaf(scene, 1.75, 3.1, 0.2, { far: true });
-  lay(1.75, 8, 0.115, 1, 1.05, 1.1).forEach((l, i) => addSlice(scene, l, 0.115, 1.75 - (7 - i) * 0.115, 0.6 + i * 0.09));
-  return { scene: board(scene), camera: (aspect) => ({ target: [0, 0.42, 0], yaw: 0.3, pitch: 0.36, distance: Math.max(7.2, 23 / aspect), fov: 0.3, shift: [0, -0.06] }) };
 }
 
 /** A tray of focaccia with the near corner already portioned. */
@@ -76,3 +64,19 @@ export function focacciaSheet(): Picture {
   }
   return { scene: board(scene), camera: view([-0.15, 0.05, 0.05], 0.55, 0.62, 7.6) };
 }
+
+/** The four buns: a row on a wide screen, two by two on a phone. */
+export function bunBoard(): Picture {
+  return {
+    scene: bunScene([
+      { kind: "plain", x: -0.75, z: -0.66, size: 0.94 },
+      { kind: "seeded", x: 0.7, z: -0.7, size: 0.94 },
+      { kind: "king", x: -0.75, z: 0.62, size: 1.18 },
+      { kind: "hotdog", x: 0.7, z: 0.62, size: 0.4 },
+    ]),
+    camera: view([0, -0.05, 0], 0, 0.62, 9.6, 1),
+  };
+}
+
+export const SCENES = { loaves: twoLoaves, crumbs: croutonsAndCrumbs, buns: mixedBuns, focaccia: focacciaSheet, board: bunBoard };
+export type SceneName = keyof typeof SCENES;

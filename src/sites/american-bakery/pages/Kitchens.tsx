@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
-import { focacciaSheet } from "../art/groupScenes";
 import { Still } from "../art/Still";
 import { askAbout, ASK_WHOLESALE, useAsk } from "../ask";
 import { bread, BUSINESS } from "../data";
@@ -35,13 +34,25 @@ export function KitchensPage() {
         </div>
       </section>
 
+      <section className="ab-section ab-sheet">
+        <Still className="ab-sheet-art" image="focaccia-sheet" phone="focaccia-tall" flat="focaccia" label="A sheet of focaccia on a wooden board, cut into squares, with herbs and salt on top." sizes="(max-width: 899px) 100vw, 58vw" priority />
+        <div className="ab-wrap ab-sheet-grid">
+          <div>
+            <h2>Focaccia by the sheet</h2>
+            <p>In our stores it’s sold by the piece. Wholesale, it comes by the sheet, so you can cut it to your own size.</p>
+            <button type="button" className="ab-button" onClick={() => ask(askAbout(focaccia))}>
+              Ask about focaccia
+            </button>
+          </div>
+        </div>
+      </section>
+
       <section className="ab-section">
         <div className="ab-wrap ab-tell">
           <figure className="ab-plant">
-            <SitePhoto slug={site.slug} name="plant" alt="The upper floor and sign of the American Bakery building" sizes="(max-width: 900px) 95vw, 45vw" />
+            <SitePhoto slug={site.slug} name="plant" mobileName="plant-phone" alt="The front of the American Bakery building, with its sign over two floors of windows" sizes="(max-width: 1440px) 95vw, 1340px" />
             <figcaption>Our main store and factory on Army Drive</figcaption>
           </figure>
-          <div>
           <h2>What to tell us</h2>
           <dl>
             {TELL.map(([what, why]) => (
@@ -51,20 +62,6 @@ export function KitchensPage() {
               </div>
             ))}
           </dl>
-          </div>
-        </div>
-      </section>
-
-      <section className="ab-section ab-sheet">
-        <Still className="ab-sheet-art" make={focacciaSheet} label="Drawing of a sheet of focaccia on a wooden board, one corner cut into squares." />
-        <div className="ab-wrap ab-sheet-grid">
-          <div>
-            <h2>Focaccia by the sheet</h2>
-            <p>In our stores it’s sold by the piece. Wholesale, it comes by the sheet, so you can cut it to your own size.</p>
-            <button type="button" className="ab-button" onClick={() => ask(askAbout(focaccia))}>
-              Ask about focaccia
-            </button>
-          </div>
         </div>
       </section>
 

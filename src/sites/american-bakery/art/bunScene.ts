@@ -1,4 +1,4 @@
-import { crownAt, quatMul, quatY, seeded, type Piece, type Quat, type Scene, type Shade, type Vec3 } from "./renderer";
+import { crownAt, quatMul, quatY, seeded, type Piece, type Quat, type Scene, type Shade, type Vec3 } from "./shapes";
 
 /** Where each bun sits, as spacing along the board. The King is drawn against its published 5 inches. */
 export interface BunSpot {

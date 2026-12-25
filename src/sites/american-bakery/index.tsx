@@ -99,6 +99,9 @@ function Footer() {
         </nav>
       </div>
       <div className="ab-wrap ab-footer-base">
+        <p>
+          The breads on wooden boards are computer pictures, their crust and crumb taken from public domain photos of other bread. The bagged breads, cinnamon rolls and building are American Bakery’s own photos.
+        </p>
         <ShimizuCredit slug={site.slug} />
       </div>
       </div>

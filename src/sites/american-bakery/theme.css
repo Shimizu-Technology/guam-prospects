@@ -262,16 +262,42 @@
     cursor: grabbing;
   }
   & .ab-stage > * {
-    display: block;
-    width: 100%;
-    height: 100%;
     pointer-events: none;
   }
-  & .ab-stage-canvas {
-    opacity: 0;
+  & .ab-strip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
   }
-  & .ab-stage[data-ready] .ab-stage-canvas {
-    opacity: 1;
+  & .ab-strip img {
+    position: absolute;
+    max-width: none;
+  }
+  /* A quiet word for thumbs. It leaves once the bread has moved. */
+  & .ab-slide {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 9px var(--gutter) 5px 16px;
+    background: var(--crumb);
+    border-top-left-radius: 4px;
+    color: var(--bark);
+    font-size: 1rem;
+    font-weight: 600;
+    transition: opacity 240ms var(--ease-out);
+  }
+  & .ab-slide::before,
+  & .ab-slide::after {
+    content: "←";
+    margin-right: 7px;
+  }
+  & .ab-slide::after {
+    content: "→";
+    margin: 0 0 0 7px;
+  }
+  & .ab-slide[data-gone] {
+    opacity: 0;
   }
   & .ab-picture {
     position: relative;
@@ -405,7 +431,7 @@
     background: #fff;
     color: var(--red-ink);
   }
-  /* The one photo of the building. They publish it in black and white, so it stays that way. */
+  /* The one photo of the building. They publish it in black and white; here its grays are browns, to sit on the cream. */
   & .ab-plant:not(:has(img)) {
     display: none;
   }
@@ -413,7 +439,6 @@
     display: block;
     width: 100%;
     height: auto;
-    filter: brightness(1.16) contrast(0.98);
   }
   & .ab-plant figcaption {
     margin-top: 8px;
@@ -471,30 +496,34 @@
     pointer-events: none;
     overflow: hidden;
   }
-  & .ab-still > * {
+  & .ab-still img {
     display: block;
     width: 100%;
     height: 100%;
+    object-fit: cover;
   }
-  & .ab-still canvas {
-    opacity: 0;
-  }
-  & .ab-still canvas[data-ready] {
-    opacity: 1;
+  & .ab-flat,
+  & .ab-flat > * {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
   & .ab-buns-section {
     padding-bottom: 44px;
   }
   & .ab-buns-art {
-    height: 400px;
-    margin-top: -14px;
+    aspect-ratio: 1;
+    max-height: 640px;
+    margin-block: -34px -14px;
+  }
+  & .ab-bun {
+    display: none;
   }
   & .ab-buns {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 22px 20px;
     padding-inline: var(--gutter);
-    margin-top: -6px;
   }
   & .ab-buns p,
   & .ab-shelf li p {
@@ -619,32 +648,24 @@
   & .ab-ground {
     background: var(--wheat);
   }
-  & .ab-ground + .ab-row,
+  & .ab-ground + div .ab-row,
   & .ab-ground .ab-row {
     padding-top: 0;
-  }
-  & .ab-pair {
-    display: grid;
-    gap: 28px;
-  }
-  & .ab-group-also {
-    padding-top: 22px;
   }
   & .ab-group-head {
     display: flex;
     flex-direction: column-reverse;
   }
-  & :is(.ab-group, .ab-group-also) h2 {
+  & .ab-group h2 {
     margin-top: 14px;
     font-size: clamp(1.625rem, 1.4rem + 1vw, 2.25rem);
   }
   & .ab-group-art {
     position: relative;
-    height: 184px;
+    aspect-ratio: 3 / 2;
     margin-inline: calc(var(--gutter) * -1);
   }
   & .ab-group-art[data-photo] {
-    height: auto;
     aspect-ratio: 2 / 1;
   }
   & .ab-group-art img {
@@ -723,17 +744,31 @@
     text-underline-offset: 5px;
     cursor: pointer;
   }
-  & .ab-none {
-    max-width: 34em;
-    padding-block: 12px 40px;
+  & .ab-found {
+    padding-block: 4px 48px;
   }
-  & .ab-none h2 {
-    font-size: clamp(1.625rem, 1.4rem + 1vw, 2.25rem);
+  & .ab-found h2 {
+    margin-block: 34px 6px;
+    font-size: 1.5rem;
+  }
+  & .ab-call {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    margin-top: 14px;
+    font-size: 1.125rem;
+  }
+  & .ab-call .ab-button {
+    max-width: 100%;
     overflow-wrap: anywhere;
   }
-  & .ab-none p {
-    margin-block: 14px 24px;
-    font-size: 1.125rem;
+  & .ab-call a {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  & .ab-every {
+    margin-top: 22px;
   }
 
   /* ---------- For kitchens ---------- */
@@ -778,7 +813,7 @@
     background: var(--wheat);
   }
   & .ab-sheet-art {
-    height: 320px;
+    aspect-ratio: 525 / 411;
   }
   & .ab-sheet-grid {
     padding-top: 24px;
@@ -805,8 +840,8 @@
   & .ab-stores {
     padding-top: 26px;
   }
-  & .ab-stores-art {
-    height: 215px;
+  & .ab-stores .ab-plant {
+    margin-top: 20px;
   }
   & .ab-stores li {
     margin-top: 30px;
@@ -849,9 +884,9 @@
     font-size: 1.1875rem;
   }
   & .ab-missing-art {
-    height: 330px;
-    margin-top: -44px;
-    pointer-events: none;
+    aspect-ratio: 3 / 2;
+    max-width: 640px;
+    margin-inline: auto;
   }
 
   /* ---------- Footer ---------- */
@@ -885,6 +920,11 @@
     margin-top: 28px;
     font-size: 0.9375rem;
   }
+  & .ab-footer-base p {
+    max-width: 46em;
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
   & .ab-footer-base a {
     display: inline-flex;
     align-items: center;
@@ -911,6 +951,13 @@
   }
   & .kit-rows > div {
     align-items: baseline;
+  }
+  /* Room for the name and number on one line. */
+  @media (min-width: 380px) {
+    & .kit-rows > div {
+      grid-template-columns: 4.2rem 1fr;
+      gap: 8px;
+    }
   }
   & .kit-demo {
     margin-top: 12px;
@@ -1102,19 +1149,36 @@
     & .ab-buns-section {
       padding-bottom: 72px;
     }
+    /* The board runs the width of the window; each bun starts where its name does. */
+    & .ab-bun-board {
+      --bun: min(13.4vw, 200px);
+      margin-top: 4px;
+      background: var(--band) 0 0 / auto calc(var(--bun) * 1.86) repeat-x;
+    }
+    & .ab-bun-board:has(.ab-bun img) .ab-buns-art {
+      display: none;
+    }
     & .ab-buns-art {
       height: 430px;
-      margin-top: -30px;
+      aspect-ratio: auto;
+      margin: 0;
     }
     & .ab-buns {
       grid-template-columns: repeat(4, 1fr);
       gap: 0;
-      padding: 0;
-      margin-top: 0;
-      text-align: center;
+      max-width: 1440px;
+      margin-inline: auto;
     }
-    & .ab-buns .ab-ask {
-      margin: 0;
+    & .ab-bun:has(img) {
+      display: block;
+      height: calc(var(--bun) * 1.86);
+      margin-bottom: 14px;
+    }
+    & .ab-bun img {
+      width: calc(var(--bun) * 2.3);
+      max-width: none;
+      height: auto;
+      margin: calc(var(--bun) * -0.03) 0 0 calc(var(--bun) * (var(--wide) - 2.3) / 2);
     }
     & .ab-shelf-section {
       padding-top: 40px;
@@ -1165,7 +1229,7 @@
     & .ab-row {
       padding-block: 28px 80px;
     }
-    & .ab-ground + .ab-row,
+    & .ab-ground + div .ab-row,
     & .ab-ground .ab-row {
       padding-top: 72px;
     }
@@ -1174,7 +1238,7 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
       gap: 56px;
     }
-    & :is(.ab-group, .ab-group-also) h2 {
+    & .ab-group h2 {
       margin-top: 0;
     }
     /* The picture keeps pace with a long list beside it. */
@@ -1194,6 +1258,10 @@
     & .ab-group-art[data-photo] {
       aspect-ratio: 3 / 2;
     }
+    /* The board pictures carry clear space above the bread. */
+    & .ab-group-art:not([data-photo]):has(img) {
+      margin-top: -34px;
+    }
     & .ab-rows button {
       min-height: 68px;
       padding: 11px 0;
@@ -1201,41 +1269,7 @@
     & .ab-group-list {
       margin-top: -8px;
     }
-    /* Two short shelves side by side: pictures on top, and the shorter list gets the taller one. */
-    & .ab-pair {
-      grid-template-columns: 1fr 1fr;
-      gap: 48px;
-    }
-    & .ab-pair .ab-group {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    & .ab-pair .ab-group-head {
-      position: static;
-      flex: 1;
-      align-self: stretch;
-    }
-    & .ab-pair .ab-group-art {
-      flex: 1;
-      min-height: 300px;
-      aspect-ratio: auto;
-    }
-    & .ab-pair .ab-group-art[data-photo] {
-      flex: none;
-      min-height: 0;
-      aspect-ratio: 3 / 2;
-    }
-    & .ab-pair .ab-rows {
-      column-count: 1;
-    }
-    & .ab-group-also {
-      padding-top: 40px;
-    }
-    & .ab-group-also .ab-group-list {
-      margin-top: 4px;
-    }
-    & .ab-more {
+    & .ab-group .ab-more {
       display: none;
     }
     & .ab-footer nav {
@@ -1258,12 +1292,18 @@
       font-size: clamp(3.75rem, 6vw, 6rem);
     }
     & .ab-tell {
-      grid-template-columns: 1fr 1fr;
-      gap: 72px;
+      grid-template-columns: 1fr 2fr;
+      gap: 56px;
       align-items: start;
     }
-    & .ab-plant {
-      padding-top: 10px;
+    & .ab-tell .ab-plant {
+      grid-column: 1 / -1;
+    }
+    & .ab-tell dl {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 56px;
+      margin-top: 0;
     }
     & .ab-sheet {
       display: grid;
@@ -1271,7 +1311,8 @@
       padding: 0;
     }
     & .ab-sheet-art {
-      height: 540px;
+      height: auto;
+      aspect-ratio: 3 / 2;
     }
     & .ab-sheet-grid {
       align-self: center;
@@ -1291,22 +1332,21 @@
     & .ab-stores {
       padding-top: 32px;
     }
-    & .ab-stores-art {
-      height: clamp(300px, 27vw, 420px);
-      margin-top: 8px;
-    }
-    & .ab-stores ul {
+    & .ab-stores-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 48px;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 72px;
+      margin-top: 36px;
     }
-    & .ab-stores li + li {
-      padding-top: 0;
-      border: 0;
+    & .ab-stores .ab-plant {
+      margin-top: 0;
+    }
+    & .ab-stores li:first-child {
+      margin-top: -6px;
     }
     & .ab-office {
-      grid-template-columns: 1fr 1fr;
-      gap: 0 48px;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 0 72px;
       align-items: center;
       margin-block: 44px 72px;
       padding-top: 32px;
@@ -1329,6 +1369,12 @@
     }
     & .ab-footer-base {
       margin-top: 40px;
+    }
+  }
+
+  @media (min-width: 900px) and (pointer: fine) {
+    & .ab-slide {
+      display: none;
     }
   }
 

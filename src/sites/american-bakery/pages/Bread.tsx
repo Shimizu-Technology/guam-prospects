@@ -1,35 +1,35 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
-import { croutonsAndCrumbs, mixedBuns, twoLoaves, type Picture } from "../art/groupScenes";
+import type { SceneName } from "../art/groupScenes";
 import { Still } from "../art/Still";
-import { askAbout, useAsk } from "../ask";
+import { askAbout, askFor, useAsk } from "../ask";
 import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
 import { find } from "../search";
 import site from "../site.json";
 
 const FIRST = 3;
 
-const DRAWN: Partial<Record<GroupId, { make: () => Picture; label: string }>> = {
-  loaves: { make: twoLoaves, label: "Drawing of a wheat loaf and a white loaf, both sliced." },
-  crumbs: { make: croutonsAndCrumbs, label: "Drawing of a pile of croutons beside a heap of bread crumbs." },
-  buns: { make: mixedBuns, label: "Drawing of a King bun, a seeded bun and three hot dog buns." },
+const MADE: Partial<Record<GroupId, { image: string; flat: SceneName; label: string }>> = {
+  loaves: { image: "loaves", flat: "loaves", label: "A wheat loaf and a white loaf, both sliced." },
+  crumbs: { image: "crumbs", flat: "crumbs", label: "A pile of croutons beside a heap of bread crumbs." },
+  buns: { image: "buns-group", flat: "buns", label: "A King bun, a seeded bun and three hot dog buns." },
 };
 const PHOTOS: Partial<Record<GroupId, { name: string; alt: string; bag?: boolean }>> = {
-  rolls: { name: "butter-roll", alt: "A tray of butter rolls in its wrapper", bag: true },
+  rolls: { name: "pan-de-sal-wide", alt: "Pan de sal in its bag", bag: true },
   flat: { name: "focaccia", alt: "A round focaccia in its bag", bag: true },
   sweet: { name: "cinnamon-wide", alt: "Iced cinnamon rolls on a baking tray" },
 };
 
 function GroupPicture({ id }: { id: GroupId }) {
-  const drawn = DRAWN[id];
-  if (drawn) return <Still className="ab-group-art" make={drawn.make} label={drawn.label} />;
+  const made = MADE[id];
+  if (made) return <Still className="ab-group-art" {...made} sizes="(max-width: 899px) 100vw, 32vw" />;
   const photo = PHOTOS[id];
   if (!photo) return null;
   return (
     <figure>
       <div className="ab-group-art" data-photo={id}>
-        <SitePhoto slug={site.slug} name={photo.name} alt={photo.alt} sizes="(max-width: 900px) 100vw, 45vw" />
+        <SitePhoto slug={site.slug} name={photo.name} alt={photo.alt} sizes="(max-width: 899px) 100vw, 32vw" />
       </div>
       {photo.bag && <figcaption className="ab-photo-note">Bags may look different today.</figcaption>}
     </figure>
@@ -53,13 +53,13 @@ function Rows({ items }: { items: Bread[] }) {
   );
 }
 
-function Group({ id, whole, also, children }: { id: GroupId; whole: boolean; also?: boolean; children?: ReactNode }) {
+function Group({ id, whole }: { id: GroupId; whole: boolean }) {
   const [open, setOpen] = useState(false);
   const name = GROUPS.find((g) => g.id === id)!.name;
   const items = BREADS.filter((b) => b.group === id);
   const more = !whole && !open && items.length > FIRST + 1;
   return (
-    <section className={also ? "ab-group-also" : "ab-group"} data-more={more || undefined} aria-labelledby={`group-${id}`}>
+    <section className="ab-group" data-more={more || undefined} aria-labelledby={`group-${id}`}>
       <div className="ab-group-head">
         <h2 id={`group-${id}`}>{name}</h2>
         <GroupPicture id={id} />
@@ -71,40 +71,20 @@ function Group({ id, whole, also, children }: { id: GroupId; whole: boolean; als
             Show all {items.length} {name.toLowerCase()}
           </button>
         )}
-        {children}
       </div>
     </section>
   );
 }
 
-/** The whole list. Long shelves stand alone, short ones share a row. */
+/** The whole list, one kind to a band. */
 function Shelves() {
-  return (
-    <>
+  return GROUPS.map((g, i) => (
+    <div key={g.id} className={i % 2 ? "ab-ground" : undefined}>
       <div className="ab-wrap ab-row">
-        <Group id="loaves" whole={false} />
+        <Group id={g.id} whole={false} />
       </div>
-      <div className="ab-ground">
-        <div className="ab-wrap ab-row">
-          <Group id="buns" whole={false} />
-        </div>
-      </div>
-      <div className="ab-wrap ab-row">
-        <Group id="rolls" whole={false} />
-      </div>
-      <div className="ab-ground">
-        <div className="ab-wrap ab-row ab-pair">
-          <Group id="crumbs" whole={false} />
-          <Group id="flat" whole={false} />
-        </div>
-      </div>
-      <div className="ab-wrap ab-row">
-        <Group id="sweet" whole={false}>
-          <Group id="pies" whole={false} also />
-        </Group>
-      </div>
-    </>
-  );
+    </div>
+  ));
 }
 
 export function BreadPage() {
@@ -112,6 +92,7 @@ export function BreadPage() {
   const query = params.get("q") ?? "";
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id;
 
+  const ask = useAsk();
   const navigate = useNavigate();
   // The box keeps its own words, because the page can lag a few letters behind fast typing. Once the
   // page has caught up with the address (or Back or a link changed it), the box follows.
@@ -139,6 +120,7 @@ export function BreadPage() {
   const words = query.trim();
   const found = useMemo(() => (words ? find(words) : null), [words]);
   const count = found?.breads.length ?? 0;
+  const near = found?.closest.length ?? 0;
 
   // On a phone the kinds run off the side, so the one chosen comes into view.
   const chips = useRef<HTMLDivElement>(null);
@@ -174,7 +156,9 @@ export function BreadPage() {
       </div>
 
       <p className="ab-wrap ab-count" role="status">
-        {!count ? "" : found?.nearest ? `We don’t list “${words}”. Closest we list:` : `${count} of all ${BREADS.length} breads ${count === 1 ? "matches" : "match"} “${words}”`}
+        {count > 0 && `${count} ${count === 1 ? "bread matches" : "breads match"} “${words}”`}
+        {found && !count && !found.baked && (found.otherSize ? `We don’t list “${words}” in that size` : `We don’t list “${words}” online`)}
+        {found?.baked?.line}
       </p>
       {!found && !show && <Shelves />}
       {!found && show && (
@@ -183,20 +167,27 @@ export function BreadPage() {
         </div>
       )}
       {found && (
-        <div className="ab-wrap ab-row">
-          {count ? (
-            <Rows items={found.breads} />
-          ) : (
-            <div className="ab-none">
-              <h2>We don’t list “{words}” online</h2>
-              <p>
-                {found.baked ? "We say we bake these, but they aren’t in our online list. Call and ask:" : "Call and ask:"} <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
-              </p>
-              <button type="button" className="ab-button" onClick={showAll}>
-                Show every bread
+        <div className="ab-wrap ab-found">
+          {count > 0 && <Rows items={found.breads} />}
+          {!count && (
+            <p className="ab-call">
+              <button type="button" className="ab-button" onClick={() => ask(askFor(found.baked?.name ?? `“${words}”`, Boolean(found.baked)))}>
+                Ask about {found.baked?.name ?? `“${words}”`}
               </button>
-            </div>
+              <span>
+                or call <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
+              </span>
+            </p>
           )}
+          {near > 0 && (
+            <>
+              <h2>{found.otherSize ? "What we list" : "Closest we list"}</h2>
+              <Rows items={found.closest} />
+            </>
+          )}
+          <button type="button" className="ab-more ab-every" onClick={showAll}>
+            Show all {BREADS.length} items
+          </button>
         </div>
       )}
     </div>

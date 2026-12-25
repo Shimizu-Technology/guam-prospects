@@ -1,5 +1,6 @@
+import type { Line } from "./board";
 import type { LoafView } from "./loafScene";
-import { projector, type Camera, type Scene, type Vec3 } from "./renderer";
+import { projector, type Camera, type Scene, type Vec3 } from "./shapes";
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const along = (values: number[], at: number) => {
@@ -34,12 +35,6 @@ export function loafCamera(at: number, centers: number[], aspect: number): Camer
     fov: 0.32,
     shift: set.shift,
   };
-}
-
-/** A line of text over the picture, in pixels from the picture's top left. */
-export interface Line {
-  right: number;
-  bottom: number;
 }
 
 /** The highest points of the bread, close enough together that nothing slips between them. */

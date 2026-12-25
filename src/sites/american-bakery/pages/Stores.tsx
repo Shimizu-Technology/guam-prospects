@@ -1,6 +1,6 @@
-import { twoStores } from "../art/groupScenes";
-import { Still } from "../art/Still";
+import { SitePhoto } from "../../../kit/SitePhoto";
 import { BUSINESS, STORES } from "../data";
+import site from "../site.json";
 
 export function StoresPage() {
   return (
@@ -9,26 +9,29 @@ export function StoresPage() {
         <h1>
           Two stores, <span>open every day</span>
         </h1>
-      </div>
-      <Still className="ab-stores-art" make={twoStores} label="Drawing of two Pullman loaves on one board, the first whole and the second sliced." />
-      <div className="ab-wrap">
-        <ul>
-          {STORES.map((s) => (
-            <li key={s.name}>
-              <h2>{s.name}</h2>
-              <p>{s.what}</p>
-              <p className="ab-hours">{s.hours}</p>
-              <address>
-                {s.address[0]}
-                <br />
-                {s.address[1]}
-              </address>
-              <a href={s.map} target="_blank" rel="noopener noreferrer">
-                Get directions<span className="ab-hidden"> to the {s.name} store</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <div className="ab-stores-grid">
+          <figure className="ab-plant">
+            <SitePhoto slug={site.slug} name="plant-store" alt="The American Bakery building on Army Drive, its sign over a row of upper windows" sizes="(max-width: 899px) 95vw, 52vw" priority />
+            <figcaption>Our main store and factory on Army Drive</figcaption>
+          </figure>
+          <ul>
+            {STORES.map((s) => (
+              <li key={s.name}>
+                <h2>{s.name}</h2>
+                <p>{s.what}</p>
+                <p className="ab-hours">{s.hours}</p>
+                <address>
+                  {s.address[0]}
+                  <br />
+                  {s.address[1]}
+                </address>
+                <a href={s.map} target="_blank" rel="noopener noreferrer">
+                  Get directions<span className="ab-hidden"> to the {s.name} store</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
         <div className="ab-office">
           <h2>Office</h2>
           <address>
