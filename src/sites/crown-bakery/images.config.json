@@ -1,0 +1,11 @@
+{
+  "logo": { "file": "wide-logo.png", "kind": "logo", "widths": [320, 640, 960] },
+  "shop": { "file": "crown-photo.png", "kind": "photo", "quality": 60, "widths": [390, 700], "extract": { "left": 0, "top": 96, "width": 700, "height": 436 } },
+  "slices": { "file": "sliced-bread-small.jpg", "kind": "photo", "quality": 58, "widths": [360, 600] },
+  "challah": { "file": "challah.jpg", "kind": "photo", "quality": 58, "widths": [360, 600] },
+  "donuts": { "file": "donuts.jpg", "kind": "photo", "quality": 58, "widths": [360, 600] },
+  "ube": { "file": "ube-bae.jpg", "kind": "photo", "quality": 58, "widths": [400, 800] },
+  "horns": { "file": "cream-horns.jpg", "kind": "photo", "quality": 58, "widths": [360, 600] },
+  "haupia": { "file": "haupia.jpg", "kind": "photo", "quality": 58, "widths": [360, 600] },
+  "guamcake": { "file": "guam-cake.jpg", "kind": "photo", "quality": 58, "widths": [360, 720] }
+}

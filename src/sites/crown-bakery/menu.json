@@ -1,0 +1,162 @@
+{
+  "Loaf bread": [
+    "Pullman White",
+    "Whole Wheat",
+    "Texas Toast",
+    "Pumpernickel",
+    "Rye",
+    "9-Grain",
+    "Sourdough",
+    "Challah (Jewish braided bread)"
+  ],
+  "Buns": [
+    "Hamburger Buns",
+    "Hamburger Buns (Whole Wheat)",
+    "Hot Dog Buns",
+    "Hot Dog Buns (Whole Wheat)",
+    "Slider Buns"
+  ],
+  "Sweet breads": [
+    "Ensaymada (Plain/Blueberry)",
+    "Milkbread with Custard (Plain, Coconut, Strawberry, or Blueberry)",
+    "Cinnabun w/Cream Cheese Icing",
+    "Bread Pudding w/ Custard"
+  ],
+  "Rolls": [
+    "Dinner Rolls (Plain)",
+    "Dinner Rolls (Whole Wheat)",
+    "Butter Rolls (Plain or Whole Wheat)",
+    "Butter Rolls (w/ Butter and Sugar)",
+    "French Rolls 4\"",
+    "French Rolls 6\"",
+    "French Bread 12\"",
+    "Hoagies",
+    "Cinnamon Raisin Rolls",
+    "Cinnamon Raisin Rolls (Whole Wheat)",
+    "Pan de Sal",
+    "Pan de Leche",
+    "Raisin Rolls",
+    "Spanish Rolls",
+    "Turtle Rolls"
+  ],
+  "Artisan": [
+    "French Baguette",
+    "Sourdough Boule",
+    "Bagels (Plain)",
+    "Ciabatta"
+  ],
+  "Breakfast and savory": [
+    "Pig in a Blanket",
+    "Siopao (Chicken - mild and spicy)",
+    "Stuffed Pan de Sal",
+    "Sourdough Melt"
+  ],
+  "Donuts, classic": [
+    "Glazed",
+    "Chocolate",
+    "Sugar",
+    "Vanilla Glazed (plain or with rainbow sprinkles)",
+    "Chocolate (with rainbow sprinkles)"
+  ],
+  "Donuts, specialty": [
+    "Cinnamon Sugar",
+    "Chocolate (with Nuts or Coconut)",
+    "Vanilla Glazed (with Nuts or Coconut)",
+    "Strawberry Glazed (Plain, Sprinkles, or Coconut)",
+    "Maple (Plain or with Nuts, Sprinkles, or Coconut)",
+    "Cinnamon Swirl",
+    "Apple Fritter",
+    "Blueberry",
+    "Cherry-topped Glazed",
+    "Custard-topped Chocolate",
+    "Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)",
+    "Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)",
+    "Cocoa Pebbles (on Vanilla or Chocolated Glazed)"
+  ],
+  "Donuts, premium": [
+    "Maple Bacon - Sunday/Wednesday",
+    "Ube (with Ube Cream or Toasted Coconut) - Tuesday/Thursday"
+  ],
+  "Chiffon cakes": [
+    "Black Forest Cake",
+    "Chiffon Cake",
+    "Chocolate Chiffon Cake",
+    "Chocolate Haupia Cake",
+    "Chocolate Mousse Cake",
+    "Chocolate Strawberry Shortcake",
+    "Fresh Fruit Cake",
+    "Guava Cake",
+    "Haupia Cake",
+    "Haupia Sunrise Cake",
+    "Marble Chiffon Cake",
+    "Mocha Mousse Cake",
+    "Neapolitan Cake",
+    "Rocky Road Cake",
+    "Strawberry Mousse Cake",
+    "Strawberry Shortcake"
+  ],
+  "Ultimate cakes": [
+    "Carrot Cake",
+    "German Chocolate Cake",
+    "Oreo Cake",
+    "Pistachio Cake",
+    "Rose Garden Cake",
+    "Ultimate Chocolate Cake (No Ganache)",
+    "Ultimate Chocolate Cake with Ganache",
+    "Velvet Cake"
+  ],
+  "Additional cakes": [
+    "Cheesecake",
+    "Latiya",
+    "Sponge Cake",
+    "Tiramisu (Coffee Cake)",
+    "Ube Cheesecake"
+  ],
+  "Pies": [
+    "Apple Pie",
+    "French Apple Pie",
+    "Custard Pie",
+    "Fresh Fruit Tart",
+    "Latiya",
+    "Latiya Kafe",
+    "Lemon Meringue Pie",
+    "Oreo Peanut Butter Pie",
+    "Pecan Pie",
+    "Pumpkin Pie",
+    "Banana Cream Pie",
+    "Vanilla Boston Cream Pie",
+    "Chocolate Boston Cream Pie",
+    "Chocolate Cream Pie",
+    "Coconut Cream Pie",
+    "Cheesecake (Plain or fruit-topped)",
+    "Cheese Pies (Mango, Pumpkin, Strawberry, Blueberry)"
+  ],
+  "Turnovers": [
+    "Apple Turnover",
+    "Apple Strudel Turnover",
+    "Pumpkin Turnover"
+  ],
+  "Pastries": [
+    "Cream Horns",
+    "Cream Puffs",
+    "Eclairs",
+    "Mini Fruit Tarts"
+  ],
+  "Scones": [
+    "Blueberry Scone",
+    "Mixed Berry Scone",
+    "Cranberry Scone",
+    "Smores Scone"
+  ],
+  "Cookies": [
+    "Chocolate Sugar Cookies",
+    "Chocolate Chip Cookies (Plain or with nuts)",
+    "Crinkles (Chocolate, Red Velvet, Blue Velvet, Strawberry, Ube)",
+    "Butter Cookies",
+    "Shortbread Cookies",
+    "Peanut Butter Cookies",
+    "Vanilla Sugar Cookies",
+    "Oatmeal Raisin Cookies",
+    "Ladyfingers"
+  ]
+}
