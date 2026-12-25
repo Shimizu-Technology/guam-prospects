@@ -55,6 +55,17 @@ export function ConceptShell({
   }, [themeColor]);
 
   useEffect(() => {
+    // The browser would scroll the old page before the new one renders. A reload still uses its own.
+    const auto = () => (window.history.scrollRestoration = "auto");
+    window.history.scrollRestoration = "manual";
+    window.addEventListener("pagehide", auto);
+    return () => {
+      auto();
+      window.removeEventListener("pagehide", auto);
+    };
+  }, []);
+
+  useEffect(() => {
     const remember = () => scrollByEntry.set(key, window.scrollY);
     window.addEventListener("scroll", remember, { passive: true });
     return () => window.removeEventListener("scroll", remember);
