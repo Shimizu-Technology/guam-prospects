@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { Art } from "./Art";
@@ -8,7 +8,7 @@ import { makeGapAsk, makeItemAsk, type AskDraft } from "./ask";
 import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, searchFeaturedItems, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
 import { SOLO } from "./sizes";
-import { useSettled } from "./useSettled";
+import { useHeard, useSettled } from "./useSettled";
 import { WarehouseFallback } from "./WarehouseFallback";
 
 const BASE = "/pacific-grocers";
@@ -21,7 +21,8 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
     ["armour-potted-meat", "armour-beef-stew"],
   ],
   AriZona: [["arizona-fruit-punch"], ["arizona-watermelon"], ["arizona-mucho-mango"], ["arizona-golden-bear"]],
-  Clorox: [["clorox-toilet-bowl-bleach"]],
+  // the one we've featured, faced across the way a store would stock it
+  Clorox: Array.from({ length: 5 }, () => ["clorox-toilet-bowl-bleach"]),
 };
 
 /** Kept while the site is open, so Back from another page finds the tag as it was left. */
@@ -33,11 +34,16 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const status = useWarehouseStatus();
 
   const wanted = written.trim();
-  const matches = useMemo(() => (wanted ? searchFeaturedItems(wanted) : []), [wanted]);
+  const heard = useHeard(wanted);
+  const likely = useMemo(() => (wanted.length > 2 ? (searchFeaturedItems(wanted)[0] ?? null) : null), [wanted]);
+  const matches = useMemo(() => (heard ? searchFeaturedItems(heard) : []), [heard]);
   const found = matches[0] ?? null;
-  const state: TagState = !wanted ? "empty" : found ? "found" : "asking";
+  // The question "Is this it?" waits until the thing itself is standing there.
+  const [arrived, setArrived] = useState<string[]>([]);
+  const onArrive = useCallback((id: string) => setArrived((ids) => (ids.includes(id) ? ids : [...ids, id])), []);
+  const state: TagState = !heard ? "empty" : !found ? "asking" : arrived.includes(found.id) ? "found" : "looking";
   const spoken = useSettled(
-    state === "found" && found ? `${found.brand} ${found.name}, ${found.unitShown}, is one we’ve featured.` : state === "asking" ? `${wanted} isn’t one of the items we’ve featured. You can ask if we carry it.` : "",
+    state === "found" && found ? `${found.brand} ${found.name}, ${found.unitShown}, is one we’ve featured.` : state === "asking" ? `${heard} isn’t one of the items we’ve featured. You can ask if we carry it.` : "",
   );
 
   function write(value: string) {
@@ -46,13 +52,15 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   }
   function submit(e: FormEvent) {
     e.preventDefault();
-    onAsk(found ? makeItemAsk(found) : makeGapAsk(wanted));
+    // Enter can beat the pause, so the ask goes by what's written now.
+    const now = wanted ? searchFeaturedItems(wanted)[0] : undefined;
+    onAsk(now ? makeItemAsk(now) : makeGapAsk(wanted));
   }
 
   return (
     <>
       <section className="pg-hero" aria-labelledby="pg-title">
-        <Shelf state={state} item={found} reaching={focused || wanted.length > 0}>
+        <Shelf state={state} item={found} likely={found ?? likely} onArrive={onArrive} reaching={focused || wanted.length > 0}>
           <form className="pg-tag" data-state={state} onSubmit={submit}>
             <div className="pg-tag-ask">
               <h1 id="pg-title">{state === "found" ? "Is this it?" : state === "asking" ? "Do you carry" : "What ran out?"}</h1>
@@ -69,15 +77,16 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             <div className="pg-tag-say">
               {state === "empty" && (
                 <p>
-                  <b>Free delivery anywhere on Guam, emergency runs included.</b> Wholesale food and supplies for stores, restaurants and hotels.
+                  <b>Free local delivery anywhere on Guam, emergency runs included.</b> Wholesale food and supplies for stores, restaurants and hotels.
                 </p>
               )}
+              {state === "looking" && <p>Looking along the shelf…</p>}
               {state === "found" && found && (
                 <p>
                   <strong>
                     {found.brand} {found.name}
-                  </strong>{" "}
-                  <span className="pg-nowrap">{found.unitShown}</span>
+                  </strong>
+                  <span className="pg-nowrap"> · {found.unitShown}</span>
                 </p>
               )}
               {state === "asking" && <p>We haven’t featured this one here, but we supply far more than we show. Ask us.</p>}
@@ -86,17 +95,16 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               <button type="submit" className="pg-btn">
                 {state === "found" ? "Ask about this" : state === "asking" ? "Ask if we carry it" : "Ask us"}
               </button>
-              {state === "found" ? (
+              <a className="pg-tag-call" href={telHref(CONTACT.primaryPhone)}>
+                Call {CONTACT.primaryPhone}
+              </a>
+              {state === "found" && (
                 <span className="pg-tag-more">
                   {matches.length > 1 && <Link to={`${BASE}/lines?q=${encodeURIComponent(wanted)}`}>See all {matches.length}</Link>}
                   <button type="button" onClick={() => onAsk(makeGapAsk(wanted))}>
                     Something else
                   </button>
                 </span>
-              ) : (
-                <a className="pg-tag-call" href={telHref(CONTACT.primaryPhone)}>
-                  Call {CONTACT.primaryPhone}
-                </a>
               )}
             </div>
             <span className="pg-sr" role="status">
@@ -108,15 +116,15 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
 
       <section className="pg-brands" aria-labelledby="pg-brands-title">
         <h2 id="pg-brands-title" className="pg-wrap">
-          Three of the brands we distribute. We supply over 5,000 products, food and non-food.
+          Three brands from our 2024 and 2025 promotions, out of over 5,000 products.
         </h2>
         {BRAND_GROUPS.map((group) => (
           <Link key={group.brand} to={`${BASE}/lines?brand=${group.brand}`} className="pg-brand" data-brand={group.brand}>
             <span className="pg-brand-deck pg-wrap">
               <span className="pg-brand-name">{group.brand}</span>
               <span className="pg-brand-goods" aria-hidden="true">
-                {STACKS[group.brand].map((stack) => (
-                  <span key={stack[0]} className="pg-stack">
+                {STACKS[group.brand].map((stack, i) => (
+                  <span key={i} className="pg-stack">
                     {stack.map((id) => (
                       <span key={id} className="pg-solo" style={SOLO[id]}>
                         <Art name={`solo-${id}`} sizes="240px" />
@@ -142,7 +150,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             name="warehouse"
             mobileName="warehouse-phone"
             sizes="100vw"
-            alt="Our Barrigada warehouse under a blue sky, with two white delivery trucks on the ramp."
+            alt="Our Barrigada warehouse under a blue sky, with shipping containers backed up to it and two white delivery trucks beside the ramp."
             fallback={<WarehouseFallback />}
           />
           <h2 id="pg-yard-title" className="pg-wrap">
@@ -156,7 +164,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           </li>
           <li>
             <h3>Goes out</h3>
-            <p>Order by phone, by text, or from your sales rep when they visit. We drive it from one end of Guam to the other.</p>
+            <p>Order by phone, or through your sales rep. We drive it from one end of Guam to the other.</p>
           </li>
           <li>
             <h3>Pick it up</h3>
@@ -177,7 +185,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           </h2>
           <div className="pg-stockers">
             <h3>And we’ll stock the shelf.</h3>
-            <p>Our merchandisers restock and organize any supermarket shelf that holds our goods. Our marketing team sets up food sampling in the store, and our sales reps can talk pricing with you.</p>
+            <p>Our merchandisers restock and organize the shelves that hold our goods in local supermarkets. Our marketing team sets up food sampling in the store, and our sales reps can help you price your shelf.</p>
             <p>We’ve been at it on Guam for over 30 years.</p>
           </div>
         </div>
@@ -203,7 +211,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           </div>
         ))}
         <p className="pg-wrap pg-two-more">
-          <Link to={`${BASE}/contact`}>Hours, addresses and every line</Link>
+          <Link to={`${BASE}/contact`}>Hours, addresses and all phone numbers</Link>
         </p>
       </section>
     </>

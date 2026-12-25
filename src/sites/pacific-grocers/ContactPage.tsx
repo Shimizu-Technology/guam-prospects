@@ -57,7 +57,7 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               </a>
               <dl>
                 <div>
-                  <dt>{b.otherPhones.length > 1 ? "Other lines" : "Other line"}</dt>
+                  <dt>{b.otherPhones.length > 1 ? "Other phones" : "Other phone"}</dt>
                   <dd>
                     {b.otherPhones.map((p) => (
                       <a key={p} href={telHref(p)}>

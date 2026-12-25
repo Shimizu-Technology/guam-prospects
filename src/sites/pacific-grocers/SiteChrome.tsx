@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { AskTag } from "./AskTag";
 import { type AskDraft } from "./ask";
 import { CONTACT, telHref } from "./data";
 
@@ -27,7 +27,7 @@ function Header() {
     <header className="pg-header">
       <div className="pg-wrap">
         <Link to={BASE} className="pg-logo" aria-label="Pacific Grocers, home">
-          <SitePhoto slug="pacific-grocers" name="logo" sizes="293px" priority alt="" fallback={<span>Pacific Grocers</span>} />
+          <SitePhoto slug="pacific-grocers" name="logo" mobileName="logo-phone" sizes="360px" priority alt="" fallback={<span>Pacific Grocers</span>} />
         </Link>
         <button ref={button} type="button" className="pg-menu" aria-expanded={open} aria-controls="pg-nav" onClick={() => setOpenAt(open ? null : key)}>
           {open ? "Close" : "Menu"}
@@ -62,16 +62,7 @@ export function SiteChrome({ title, ask, onCloseAsk, children }: { title?: strin
       }
     >
       {children}
-      {ask && (
-        <AskSheet
-          title={ask.title}
-          about={ask.about}
-          contact={{ label: CONTACT.businessName, email: CONTACT.email, phone: CONTACT.primaryPhone }}
-          question={ask.question}
-          questionLabel={ask.questionLabel}
-          onClose={onCloseAsk}
-        />
-      )}
+      {ask && <AskTag ask={ask} onClose={onCloseAsk} />}
     </ConceptShell>
   );
 }

@@ -21,31 +21,37 @@ func fixed(_ m: Mesh, _ k: Int) { placed.append(Placed(part: Part(mesh: add(m), 
 
 // ---------- stock ----------
 let front: Float = -1.2, back: Float = -44, pitch: Float = 38
-struct Row { var item: Item; var facings: Int; var stack = 1; var gap: Float = 0.5; var rows = 4; var tight = false }
+struct Row { var item: Item; var facings: Int; var stack = 1; var gap: Float = 0.5; var rows = 4; var tray = false }
 
-let luncheon = tin(4.85, 2.85, 1.7, 8.6, "tin-green"), corned = tin(4.7, 2.9, 1.5, 8.4, "tin-red", taper: 0.0)
-let smallFish = can(3.4, 6, "small-blue"), tomato = can(3.75, 10.9, "can-tomato"), corn = can(3.75, 10.9, "can-corn"), peach = can(3.75, 10.9, "can-peach"), milk = can(3.75, 9.6, "can-milk"), coco = can(3.75, 10.9, "can-coco")
-let tenTomato = can(7.8, 17.4, "ten-tomato"), tenBean = can(7.8, 17.4, "ten-bean")
+
+strength = 0.85
+let corned = tin(4.7, 2.9, 1.5, 8.4, "tin-red", taper: 0.0)
+let smallFish = can(3.4, 6, "small-blue"), tomato = can(3.75, 10.9, "can-tomato", ribs: 0.13), corn = can(3.75, 10.9, "can-corn", ribs: 0.13), peach = can(3.75, 10.9, "can-peach", ribs: 0.13), milk = can(3.75, 9.6, "can-milk", ribs: 0.11), coco = can(3.75, 10.9, "can-coco", ribs: 0.13)
+let tenTomato = can(7.8, 17.4, "ten-tomato", ribs: 0.2, bare: 1.5), tenBean = can(7.8, 17.4, "ten-bean", ribs: 0.2, bare: 1.5)
 let coffee = canister(5.25, 16.6, "canister-orange", lid: 0x5d2f17), tea = canister(5.25, 16.6, "canister-teal", lid: 0xf7efd8)
 let soy = soyBottle(), oil = oilBottle(), punch = juiceBottle(0xe0303a, 0.10, "juice-red", 0xffffff), lime = juiceBottle(0xf0d040, 0.07, "juice-green", 0x15803a), hot = hotBottle(), vinegar = vinegarJug(), ketchup = squeeze()
 let nut = jar(4.3, 13, "jar-brown", fill: paint(0x9a5a26, 0.22), lid: 0xcf1f1a), mayo = jar(4.3, 13, "jar-white", fill: paint(0xf6efd6, 0.2), lid: 0xffd21f), kimchi = jar(5.2, 14.5, "jar-kimchi", fill: paint(0xb92c12, 0.2, bump: 0.5, scale: 0.8), lid: 0x15803a)
 let cupRed = cup(5.3, 8, "cup-red", lid: 0xe8e3d5), cupGreen = cup(5.3, 8, "cup-green", lid: 0xf0a410), paste = tub(6.6, 5, 10, "tub-red", lid: 0xb3130f)
-let cereal = carton(20, 29.5, 6, "box-sun", top: 0xf3701a), rings = carton(18, 26, 6, "box-pink", top: 0xd61f5c), crackers = carton(18, 23.5, 6, "box-blue", top: 0x0a2c66), teabox = carton(13.8, 7.8, 7.2, "box-tea", top: 0x0c4f2d), pasta = carton(14, 27.5, 5, "box-pasta", top: 0x07615e)
-let chipR = bag(19, 28, 8, "bag-red", seed: 3), chipO = bag(19, 28, 8, "bag-orange", seed: 5), chipG = bag(19, 28, 8, "bag-green", seed: 9), chipP = bag(18, 25, 7.5, "bag-purple", seed: 14)
+let cereal = carton(20, 29.5, 6, "box-sun", top: 0xf3701a), rings = carton(18, 26, 6, "box-pink", top: 0xd61f5c), crackers = carton(18, 23.5, 6, "box-blue", top: 0x0a2c66), brick = carton(9.4, 16.5, 6.3, "box-tea", top: 0x2a63a8), pasta = carton(14, 27.5, 5, "box-pasta", top: 0x0f4672)
+let chipR = bag(19, 28, 8, "bag-red", seed: 3), chipO = bag(19, 28, 8, "bag-orange", seed: 5), noodleG = multipack(20.5, 13, 11, "bag-green", seed: 9), noodleR = multipack(20.5, 13, 11, "bag-purple", seed: 14)
 let riceB = bag(28, 35, 10, "rice-blue", seed: 21, film: false, sag: 0.5), riceR = bag(28, 35, 10, "rice-red", seed: 25, film: false, sag: 0.5), flour = carton(12, 19.5, 9, "flour", top: 0xffffff, rough: 0.7)
-let bleach = handleJug(0xf4f6f7, "jug-blue", 0x1a5cc0), soap = handleJug(0x1c9a54, "jug-green", 0xffd21f), towel = canister(6.1, 26, "towel", lid: 0xf4f3ee)
+let bleach = handleJug(0xf4f6f7, "jug-blue", 0x1a5cc0), soyGallon = handleJug(0x451c0b, "jug-green", 0xc02a20), towel = canister(6.1, 26, "towel", lid: 0xf4f3ee)
 let cookie = canister(10, 7.5, "cookie", lid: 0x0a2c66)
+let cutCase = mat(Mat(color: hex(0xc99a62), rough: 0.85, spec: 0.03, bump: 0.05, scale: 0.35, kind: 5))
+strength = 1
 
 /// Fills one side of a deck, working away from the gap.
 func stock(_ rows: [Row], y: Float, from: Float, side: Float, seed: Int, limit: Float = 128) {
   var r = Random(seed), x = from
-  for row in rows { let it = row.item
+  for row in rows { let it = row.item; let x0 = x
     for _ in 0..<row.facings { let cx = side * (x + it.w / 2); if x > limit { return }
       var z = front - it.d / 2 - r.range(0, 0.7); var k = 0
       while z - it.d / 2 > back && k < row.rows { var yy = y
         for _ in 0..<max(1, row.stack - (k > 0 && r.next() < 0.12 ? 1 : 0)) { let loose = it.d == it.w; put(it, V3(cx + r.range(-0.18, 0.18), yy, z + r.range(-0.2, 0.2)), turn: r.range(-1, 1) * (loose ? 0.16 : 0.022)); yy += it.h }
         z -= it.d + 0.35; k += 1 }
       x += it.w + row.gap }
+    if row.tray { let a = side * (x0 - 0.25), b = side * (x - 0.15), l = min(a, b), r = max(a, b) // a shipping case, cut down to show the goods
+      fixed(slab(l, r, y, y + 3.6, front - 0.1, front + 0.25), cutCase); for e in [l, r - 0.3] { fixed(slab(e, e + 0.3, y, y + 5.4, back + 6, front + 0.1), cutCase) }; x += 0.5 }
     x += 0.5 }
 }
 let brandBlue = paint(0x0b4596, 0.28, spec: 0.05), white = paint(0xe9edf2, 0.35), channel = paint(0xf4f6f8, 0.22, spec: 0.06)
@@ -69,14 +75,14 @@ func shelfCase(_ x: Float, decks: [Float], top: Float, tags: Bool = true, hush: 
 func store(gapHalf: Float = 16.2) {
   shelfCase(150, decks: [pitch, 0, -pitch, -2 * pitch - 4], top: 2 * pitch + 20, hush: 30)
   // the deck with the gap
-  stock([Row(item: luncheon, facings: 2, stack: 3, gap: 0.35), Row(item: soy, facings: 3, gap: 0.4), Row(item: cereal, facings: 1), Row(item: rings, facings: 1), Row(item: tomato, facings: 3, stack: 3, gap: 0.2), Row(item: chipO, facings: 2, gap: -1), Row(item: mayo, facings: 2, stack: 2), Row(item: pasta, facings: 2)], y: 0, from: gapHalf, side: -1, seed: 1)
-  stock([Row(item: coffee, facings: 2, stack: 2, gap: 0.3), Row(item: punch, facings: 3, gap: 0.4), Row(item: chipR, facings: 2, gap: -1), Row(item: corn, facings: 3, stack: 3, gap: 0.2), Row(item: oil, facings: 3, gap: 0.4), Row(item: crackers, facings: 2), Row(item: kimchi, facings: 2, stack: 2), Row(item: tea, facings: 2, stack: 2)], y: 0, from: gapHalf, side: 1, seed: 2)
+  stock([Row(item: coco, facings: 2, stack: 2, gap: 0.2), Row(item: soy, facings: 3, gap: 0.4), Row(item: cereal, facings: 1), Row(item: tomato, facings: 3, stack: 2, gap: 0.2, tray: true), Row(item: chipO, facings: 1, gap: -1), Row(item: mayo, facings: 2, stack: 2), Row(item: rings, facings: 1), Row(item: pasta, facings: 2)], y: 0, from: gapHalf, side: -1, seed: 1)
+  stock([Row(item: coffee, facings: 2, stack: 2, gap: 0.3), Row(item: punch, facings: 3, gap: 0.4), Row(item: noodleR, facings: 1, stack: 2), Row(item: corn, facings: 3, stack: 2, gap: 0.2, tray: true), Row(item: oil, facings: 3, gap: 0.4), Row(item: crackers, facings: 2), Row(item: kimchi, facings: 2, stack: 2), Row(item: tea, facings: 2, stack: 2)], y: 0, from: gapHalf, side: 1, seed: 2)
   // above
-  stock([Row(item: chipG, facings: 1, gap: -1), Row(item: chipP, facings: 1, gap: -1), Row(item: cupRed, facings: 2, stack: 3, gap: 0.2), Row(item: ketchup, facings: 3), Row(item: teabox, facings: 2, stack: 3), Row(item: hot, facings: 4), Row(item: peach, facings: 3, stack: 2), Row(item: crackers, facings: 2), Row(item: lime, facings: 3), Row(item: cookie, facings: 1, stack: 3)], y: pitch, from: 0.2, side: -1, seed: 3)
-  stock([Row(item: chipP, facings: 1, gap: -1), Row(item: nut, facings: 2, stack: 2), Row(item: cupGreen, facings: 2, stack: 3, gap: 0.2), Row(item: lime, facings: 3), Row(item: coco, facings: 3, stack: 2, gap: 0.2), Row(item: paste, facings: 2, stack: 2), Row(item: rings, facings: 2), Row(item: hot, facings: 4), Row(item: milk, facings: 3, stack: 2), Row(item: chipO, facings: 2)], y: pitch, from: 0.2, side: 1, seed: 4)
+  stock([Row(item: noodleR, facings: 1, stack: 2), Row(item: cupRed, facings: 2, stack: 3, gap: 0.2), Row(item: ketchup, facings: 3), Row(item: brick, facings: 3, stack: 1), Row(item: hot, facings: 4), Row(item: peach, facings: 3, stack: 2), Row(item: crackers, facings: 2), Row(item: lime, facings: 3), Row(item: cookie, facings: 1, stack: 3)], y: pitch, from: 0.2, side: -1, seed: 3)
+  stock([Row(item: noodleG, facings: 1, stack: 2), Row(item: nut, facings: 2, stack: 2), Row(item: cupGreen, facings: 2, stack: 3, gap: 0.2), Row(item: milk, facings: 3, stack: 2, gap: 0.2, tray: true), Row(item: lime, facings: 3), Row(item: paste, facings: 2, stack: 2), Row(item: rings, facings: 2), Row(item: hot, facings: 4), Row(item: brick, facings: 3), Row(item: chipO, facings: 2)], y: pitch, from: 0.2, side: 1, seed: 4)
   // below
-  stock([Row(item: tenTomato, facings: 1, stack: 1), Row(item: vinegar, facings: 1), Row(item: tenTomato, facings: 2, stack: 1), Row(item: riceB, facings: 1), Row(item: bleach, facings: 2), Row(item: towel, facings: 2), Row(item: oil, facings: 3), Row(item: soap, facings: 2)], y: -pitch, from: 0.2, side: -1, seed: 5)
-  stock([Row(item: vinegar, facings: 2), Row(item: tenBean, facings: 1), Row(item: soap, facings: 2), Row(item: riceR, facings: 1), Row(item: towel, facings: 2), Row(item: bleach, facings: 2), Row(item: tenBean, facings: 2), Row(item: riceB, facings: 1)], y: -pitch, from: 0.2, side: 1, seed: 6)
+  stock([Row(item: tenTomato, facings: 2, stack: 1), Row(item: riceB, facings: 1), Row(item: vinegar, facings: 2), Row(item: bleach, facings: 2), Row(item: towel, facings: 2), Row(item: oil, facings: 3), Row(item: soyGallon, facings: 2)], y: -pitch, from: 0.2, side: -1, seed: 5)
+  stock([Row(item: vinegar, facings: 2), Row(item: tenBean, facings: 1), Row(item: soyGallon, facings: 1), Row(item: riceR, facings: 1), Row(item: towel, facings: 2), Row(item: bleach, facings: 2), Row(item: tenBean, facings: 2), Row(item: riceB, facings: 1)], y: -pitch, from: 0.2, side: 1, seed: 6)
   stock([Row(item: riceB, facings: 2), Row(item: flour, facings: 2), Row(item: riceR, facings: 2)], y: -2 * pitch - 4, from: 0.2, side: -1, seed: 7)
   stock([Row(item: riceR, facings: 1), Row(item: flour, facings: 2), Row(item: riceB, facings: 3)], y: -2 * pitch - 4, from: 0.2, side: 1, seed: 8)
   // what was here left its rings in the dust

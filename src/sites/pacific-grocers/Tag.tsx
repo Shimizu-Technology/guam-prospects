@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref } from "react";
+import { type CSSProperties, type ReactNode, type Ref } from "react";
 import { X } from "lucide-react";
 
 /** The line on a yellow shelf tag that you write on. The word sits in the sentence around it. */
@@ -25,7 +25,7 @@ export function WritingLine({
   children?: ReactNode;
 }) {
   return (
-    <div className="pg-line" data-written={value.length > 0} data-long={value.length > 15}>
+    <div className="pg-line" data-written={value.length > 0} data-long={value.length > 32} style={{ "--len": value.length } as CSSProperties}>
       <label className="pg-line-word" data-value={value || placeholder}>
         <input
           ref={ref}

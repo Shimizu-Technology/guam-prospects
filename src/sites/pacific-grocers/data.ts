@@ -58,7 +58,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     brand: "Armour",
     name: "Vienna Sausage Original",
     category: "Canned Meats",
-    unitShown: "6-pack (4.6 oz cans)",
+    unitShown: "6-pack",
     kinds: ["canned meat", "sausage"],
   },
   {
@@ -127,12 +127,18 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
   },
 ];
 
+/** What a buyer calls the package isn't what they're after: "cans", "a pack" and "bottles" name nothing here. A counted one ("6-pack") does. */
+const PACKAGE = /(?<![\d-]\s?)\b(?:cans?|packs?|bottles?)\b/gi;
+
+/** "Bowls" are dishes. The bowl in "Toilet Bowl Cleaner" only counts when it's written with the toilet, the cleaner or the bleach. */
+function searchText(item: PublishedItem): string {
+  const name = item.name.replace(/toilet bowl/i, "Toilet Toiletbowl");
+  return `${item.brand} ${name} ${item.category} ${item.unitShown.replace(PACKAGE, "")} ${item.kinds.join(" ")}`;
+}
+
 export function searchFeaturedItems(query: string): PublishedItem[] {
-  return searchItems(
-    PUBLISHED_ITEMS,
-    query,
-    (item) => `${item.brand} ${item.name} ${item.category} ${item.unitShown} ${item.kinds.join(" ")}`,
-  );
+  const asked = query.replace(PACKAGE, " ").replace(/\bbowl(?=\s+(?:cl|bl))/i, "toilet");
+  return /[\p{L}\d]{2}/u.test(asked) ? searchItems(PUBLISHED_ITEMS, asked, searchText) : [];
 }
 
 export const BRAND_GROUPS: BrandGroup[] = [

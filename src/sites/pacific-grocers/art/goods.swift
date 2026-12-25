@@ -24,7 +24,10 @@ let labelNames = try! JSONDecoder().decode([String].self, from: try! Data(conten
 func tile(_ n: String) -> Int32 { guard let i = labelNames.firstIndex(of: n) else { fatalError("no wrapper \(n)") }; return Int32(i) }
 func add(_ m: Mesh) -> Int { meshes.append(m); return meshes.count - 1 }
 func mat(_ m: Mat) -> Int { mats.append(m); return mats.count - 1 }
-func hex(_ v: UInt32) -> V4 { func l(_ c: UInt32) -> Float { let s = Float(c & 255) / 255; return s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4) }; return V4(l(v >> 16), l(v >> 8), l(v), 1) }
+/// Color strength for everything mixed after it is set. Stock steps back a little; featured items and the case keep full color.
+var strength: Float = 1
+func hex(_ v: UInt32) -> V4 { let c = pure(v); let g = 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z; return V4(g + (c.x - g) * strength, g + (c.y - g) * strength, g + (c.z - g) * strength, 1) }
+func pure(_ v: UInt32) -> V4 { func l(_ c: UInt32) -> Float { let s = Float(c & 255) / 255; return s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4) }; return V4(l(v >> 16), l(v >> 8), l(v), 1) }
 
 let steel = mat(Mat(color: V4(0.80, 0.80, 0.81, 1), rough: 0.27, kind: 1))
 let brass = mat(Mat(color: V4(0.90, 0.74, 0.42, 1), rough: 0.28, kind: 1))
@@ -65,19 +68,23 @@ func joined(_ list: [(Mesh, V3)]) -> Mesh { var o = Mesh(); for (m, t) in list {
 
 // ---------- tins ----------
 /// A tin of any outline: printed body, seamed rims, sunken ribbed lid.
-func tin(_ a: Float, _ b: Float, _ c: Float, _ h: Float, _ label: String, taper: Float = 0, lid: Int? = nil, pull: Bool = false) -> Item {
+func tin(_ a: Float, _ b: Float, _ c: Float, _ h: Float, _ label: String, taper: Float = 0, lid: Int? = nil, pull: Bool = false, ribs: Float = 0, bare: Float = 0) -> Item {
   let e: Float = 0.24
-  let body = loft(a - 0.06, b - 0.06, c, [V2(taper, 0.42), V2(taper * 0.5, h * 0.5), V2(0, h - 0.42)], segs: 96, v0: 0.42, v1: h - 0.42)
+  // ribs: how deep the rings pressed into the wall are; bare: steel left showing above and below the paper
+  let lo = 0.42 + bare, hi = h - 0.42 - bare
+  func wall(_ y0: Float, _ y1: Float, _ out: Float) -> [V2] { let n = max(8, Int((y1 - y0) / 0.09)); return (0...n).map { k in let y = y0 + (y1 - y0) * Float(k) / Float(n); let edge = min(1, min(y - 0.42, h - 0.42 - y) / 1.1); return V2(ribs * max(0, edge) * (0.5 - 0.5 * cos(y * 2 * .pi / 0.92)) - out, y) } }
+  let body = loft(a - 0.06, b - 0.06, c, ribs > 0 ? wall(lo, hi, 0) : [V2(taper, 0.42), V2(taper * 0.5, h * 0.5), V2(0, h - 0.42)], segs: 96, v0: lo, v1: hi)
   let m = min(a, b)
   let foot = loft(a, b, c, [V2(taper + 0.5, 0.16), V2(taper + 0.2, 0.02), V2(taper + 0.02, 0.05), V2(taper - 0.02, 0.22), V2(taper + 0.04, 0.38), V2(taper + 0.1, 0.46)], segs: 96)
   var top: [V2] = [V2(0.1, h - 0.46), V2(0.04, h - 0.38), V2(-0.03, h - 0.2), V2(0, h - 0.05), V2(0.08, h), V2(0.18, h - 0.02), V2(0.22, h - 0.14), V2(e, h - 0.42), V2(e + 0.16, h - 0.5)]
   for k in 1...5 { let t = 0.45 + (m - 0.9) * Float(k) / 6; top += [V2(t, h - 0.46), V2(t + 0.12, h - 0.38), V2(t + 0.24, h - 0.46)] }
   top.append(V2(m - 0.02, h - 0.46))
   let l = lid ?? steel; var parts = [Part(mesh: add(body), mat: wrap(label, 0.3, bump: 0.012, scale: 0.5)), Part(mesh: add(foot), mat: l), Part(mesh: add(loft(a, b, c, top, segs: 96)), mat: l)]
+  if bare > 0 { parts.append(Part(mesh: add(loft(a - 0.08, b - 0.08, c, wall(0.42, lo + 0.1, 0), segs: 96)), mat: l)); parts.append(Part(mesh: add(loft(a - 0.08, b - 0.08, c, wall(hi - 0.1, h - 0.42, 0), segs: 96)), mat: l)) }
   if pull { let ring = loft(0.8, 1.25, 0.8, [V2(0.05, h - 0.3), V2(0, h - 0.24), V2(0.1, h - 0.18), V2(0.34, h - 0.2), V2(0.4, h - 0.3)], segs: 32); parts.append(Part(mesh: add(ring), mat: l)) }
   return Item(parts: parts, w: 2 * a, h: h, d: 2 * b)
 }
-func can(_ r: Float, _ h: Float, _ label: String, lid: Int? = nil, pull: Bool = false) -> Item { tin(r, r, r, h, label, lid: lid, pull: pull) }
+func can(_ r: Float, _ h: Float, _ label: String, lid: Int? = nil, pull: Bool = false, ribs: Float = 0, bare: Float = 0) -> Item { tin(r, r, r, h, label, lid: lid, pull: pull, ribs: ribs, bare: bare) }
 
 // ---------- boxes, tubs and cups ----------
 func carton(_ w: Float, _ h: Float, _ d: Float, _ label: String, top: UInt32, rough: Float = 0.36) -> Item {
@@ -137,7 +144,7 @@ func soyBottle() -> Item { bottle([V2(3.3, 0.5), V2(3.45, 1.4), V2(3.45, 8), V2(
 func oilBottle() -> Item { bottle([V2(4.2, 0.5), V2(4.4, 1.5), V2(4.4, 9), V2(4.2, 13), V2(4.4, 17), V2(4.1, 21), V2(2.4, 25), V2(1.6, 27), V2(1.55, 28.4)], a: 4.4, b: 3.7, corner: 3.0, fill: liquid(0xf6bf35, 0.06), label: "oil", 3.6, 14.6, capR: 1.9, capH: 2.2, capC: 0xffce1c, rings: true) }
 func juiceBottle(_ c: UInt32, _ depth: Float, _ label: String, _ cp: UInt32, cloudy: UInt32? = nil) -> Item { bottle([V2(3.35, 0.5), V2(3.6, 1.6), V2(3.6, 5), V2(3.45, 9), V2(3.6, 13), V2(3.45, 15.5), V2(2.5, 18.4), V2(1.8, 20), V2(1.75, 20.9)], a: 3.6, fill: cloudy.map { paint($0, 0.14, spec: 0.055) } ?? liquid(c, depth), label: label, 5.0, 13.0, capR: 2.05, capH: 1.9, capC: cp) }
 func hotBottle() -> Item { bottle([V2(2.2, 0.4), V2(2.35, 1.2), V2(2.35, 9.6), V2(2.1, 11.2), V2(1.15, 13), V2(1.0, 15.2)], a: 2.35, fill: liquid(0xc21d10, 0.8), label: "hot", 2.2, 8.8, capR: 1.25, capH: 2.6, capC: 0xf07a18) }
-func vinegarJug() -> Item { bottle([V2(6.6, 0.6), V2(7.1, 1.8), V2(7.1, 9), V2(6.9, 13), V2(7.1, 17), V2(6.2, 21.5), V2(3.0, 25.4), V2(1.9, 27), V2(1.9, 28)], a: 7.1, b: 5.6, corner: 4.6, fill: liquid(0xf7c23a, 0.05), label: "vinegar", 5.4, 14.4, capR: 2.3, capH: 2.1, capC: 0xd61f5c, rings: true) }
+func vinegarJug() -> Item { bottle([V2(6.6, 0.6), V2(7.1, 1.8), V2(7.1, 9), V2(6.9, 13), V2(7.1, 17), V2(6.2, 21.5), V2(3.0, 25.4), V2(1.9, 27), V2(1.9, 28)], a: 7.1, b: 5.6, corner: 4.6, fill: liquid(0xf7c23a, 0.05), label: "vinegar", 5.4, 14.4, capR: 2.3, capH: 2.1, capC: 0xf0a410, rings: true) }
 func squeeze() -> Item {
   let pr = curve([V2(0.5, 0), V2(0.05, 0.7), V2(0, 5), V2(0.35, 10), V2(0.1, 14.6), V2(0.9, 17.8), V2(2.3, 19)]) + [V2(2.4, 19.1)]
   let body = loft(4.1, 2.7, 2.4, pr, segs: 96, v0: 3.4, v1: 13.4); var m = Mat(color: hex(0xc3160f), rough: 0.24, spec: 0.05); m.tex = tile("ketchup"); m.planar = 1; m.box = V4(0, 9, 13.8, 11)
@@ -202,6 +209,26 @@ func bag(_ w: Float, _ h: Float, _ t: Float, _ label: String, seed: Int, film: B
   for k in stride(from: 0, to: m.i.count, by: 3) { let a = Int(m.i[k]), b = Int(m.i[k + 1]), c = Int(m.i[k + 2]); let n = cross(m.p[b] - m.p[a], m.p[c] - m.p[a]); m.n[a] += n; m.n[b] += n; m.n[c] += n }
   m.n = m.n.map { normalize($0 + V3(0, 0, 1e-9)) }
   return Item(parts: [Part(mesh: add(m), mat: film ? wrap(label, 0.24, bump: 0.03, scale: 1.4) : wrap(label, 0.62, bump: 0.05, scale: 3.2))], w: w * 0.97, h: h, d: t)
+}
+
+/// Five packs of noodles in one printed film: a soft block, pinched between the packs, crimped at both ends.
+func multipack(_ w: Float, _ h: Float, _ d: Float, _ label: String, seed: Int) -> Item {
+  let nx = 150, ny = 130; var m = Mesh(); var rr = Random(seed); let ph = (0..<8).map { _ in rr.range(0, 6.28) }
+  func depth(_ X: Float, _ Y: Float) -> Float {
+    let end = pow(max(0, 1 - pow(abs(X) / 0.93, 9)), 0.5), roof = pow(max(0, 1 - pow(abs(Y), 9)), 0.42)
+    if abs(X) > 0.925 { return 0.10 + 0.05 * sin(X * w * 7) }
+    let lobe = pow(abs(sin((Y + 1) * 2.5 * .pi)), 0.55), pinch = 0.95 * (1 - lobe) * (0.55 + 0.45 * abs(X))
+    let near = exp(-(0.93 - abs(X)) * 9); var q = d / 2 * end * roof - pinch * end * roof
+    q += near * 0.42 * end * (sin(Y * h * 2.3 + ph[0]) + 0.6 * sin(Y * h * 4.1 + ph[1]))
+    q += 0.10 * end * roof * sin(X * 7 + ph[2] + Y * 5) * sin(Y * 9 + ph[3]) + 0.05 * end * sin(X * 23 + Y * 11 + ph[4])
+    return max(0.08, q) }
+  for side in [Float(1), -1] { let b = UInt32(m.p.count)
+    for j in 0...ny { for i in 0...nx { let X = -1 + 2 * Float(i) / Float(nx), Y = -1 + 2 * Float(j) / Float(ny); let tuck: Float = abs(X) > 0.9 ? 1 - 0.32 * min(1, (abs(X) - 0.9) / 0.06) : 1
+      m.p.append(V3(X * w / 2, h / 2 + Y * tuck * h / 2, side * depth(X, Y))); m.uv.append(V2(0.5 + X * 0.5 * side, 0.5 - Y * 0.5)); m.n.append(V3()) } }
+    let W = UInt32(nx + 1); for j in 0..<UInt32(ny) { for i in 0..<UInt32(nx) { let a = b + i + j * W; m.i += side > 0 ? [a, a + 1, a + W + 1, a, a + W + 1, a + W] : [a, a + W + 1, a + 1, a, a + W, a + W + 1] } } }
+  for k in stride(from: 0, to: m.i.count, by: 3) { let a = Int(m.i[k]), b = Int(m.i[k + 1]), c = Int(m.i[k + 2]); let n = cross(m.p[b] - m.p[a], m.p[c] - m.p[a]); m.n[a] += n; m.n[b] += n; m.n[c] += n }
+  m.n = m.n.map { normalize($0 + V3(0, 0, 1e-9)) }
+  return Item(parts: [Part(mesh: add(m), mat: wrap(label, 0.2, bump: 0.03, scale: 1.4))], w: w, h: h, d: d)
 }
 
 // ---------- the case ----------

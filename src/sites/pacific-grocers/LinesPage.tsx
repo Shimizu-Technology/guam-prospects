@@ -2,10 +2,10 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { Art } from "./Art";
 import { WritingLine } from "./Tag";
-import { useSettled } from "./useSettled";
+import { useHeard, useSettled } from "./useSettled";
 import { makeGapAsk, makeItemAsk, type AskDraft } from "./ask";
 import { BRAND_GROUPS, searchFeaturedItems, type PublishedItem } from "./data";
-import { rowHeight, SOLO } from "./sizes";
+import { rowHeight, shareOf, SOLO } from "./sizes";
 
 const BRAND_FILTERS = ["All", "Armour", "AriZona", "Clorox"] as const;
 type BrandFilter = (typeof BRAND_FILTERS)[number];
@@ -17,7 +17,7 @@ function parseBrand(value: string | null): BrandFilter {
 
 function Facing({ item, withBrand, onAsk }: { item: PublishedItem; withBrand: boolean; onAsk: (draft: AskDraft) => void }) {
   return (
-    <li className="pg-facing">
+    <li className="pg-facing" style={shareOf(item.id)}>
       <button type="button" onClick={() => onAsk(makeItemAsk(item))}>
         <span className="pg-facing-deck">
           <span className="pg-solo" style={SOLO[item.id]}>
@@ -37,11 +37,10 @@ function Facing({ item, withBrand, onAsk }: { item: PublishedItem; withBrand: bo
   );
 }
 
-/** The empty place at the end of a row. */
-function Gap({ children, after, onClick }: { children: string; after: number; onClick: () => void }) {
-  // When it starts a row of its own (two across on phones, four on tablets) it needs no height to match.
+/** The empty place at the end of a row. Alone in a row (two across on phones, four on tablets) it needs no height to match. */
+function Gap({ children, after, ask = "Ask us", onClick }: { children: string; after: number; ask?: string; onClick: () => void }) {
   return (
-    <li className="pg-facing pg-facing-gap" data-alone-2={after % 2 === 0} data-alone-4={after % 4 === 0} data-alone-5={after % 5 === 0}>
+    <li className="pg-facing pg-facing-gap" data-alone-2={after % 2 === 0} data-alone-4={after % 4 === 0}>
       <button type="button" onClick={onClick}>
         <span className="pg-facing-deck" aria-hidden="true">
           <i />
@@ -50,7 +49,7 @@ function Gap({ children, after, onClick }: { children: string; after: number; on
         </span>
         <span className="pg-facing-tag">
           <span className="pg-facing-name">{children}</span>
-          <span className="pg-facing-ask">Ask us</span>
+          <span className="pg-facing-ask">{ask}</span>
         </span>
       </button>
     </li>
@@ -61,9 +60,21 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const brand = parseBrand(searchParams.get("brand"));
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [reached, setReached] = useState(false);
 
   const wanted = query.trim();
-  const searching = wanted.length > 0;
+  const heard = useHeard(wanted);
+  const searching = heard.length > 0;
+
+  /** Typing looks everywhere, so a brand or an old search left in the address would be wrong. */
+  function write(value: string) {
+    setQuery(value);
+    if (!value || (!searchParams.has("brand") && !searchParams.has("q"))) return;
+    const params = new URLSearchParams(searchParams);
+    params.delete("brand");
+    params.delete("q");
+    setSearchParams(params, { replace: true, preventScrollReset: true });
+  }
 
   function selectBrand(next: BrandFilter) {
     const params = new URLSearchParams(searchParams);
@@ -74,29 +85,31 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   }
 
   // Typing looks through every brand, whichever one is showing, and keeps the closest first.
-  const results = useMemo(() => (searching ? searchFeaturedItems(wanted) : []), [searching, wanted]);
+  const results = useMemo(() => (searching ? searchFeaturedItems(heard) : []), [searching, heard]);
   const nothing = searching && results.length === 0;
   const groups = BRAND_GROUPS.filter((g) => brand === "All" || g.brand === brand);
-  const spoken = useSettled(!searching ? "" : nothing ? `${wanted} isn’t one of these items. You can ask if we carry it.` : `${results.length} of our featured items match ${wanted}.`);
+  const spoken = useSettled(!searching ? "" : nothing ? `${heard} isn’t one of these items. You can ask if we carry it.` : `${results.length} of our featured items match ${heard}.`);
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (nothing || !searching) onAsk(makeGapAsk(wanted));
-    else if (results.length === 1 && results[0]) onAsk(makeItemAsk(results[0]));
+    // Enter can beat the pause, so the ask goes by what's written now.
+    const now = wanted ? searchFeaturedItems(wanted) : [];
+    if (now.length === 0) onAsk(makeGapAsk(wanted));
+    else if (now.length === 1 && now[0]) onAsk(makeItemAsk(now[0]));
     else (document.activeElement as HTMLElement | null)?.blur();
   }
 
   return (
     <>
       <section className="pg-head pg-wrap" aria-labelledby="pg-lines-title">
-        <h1 id="pg-lines-title">Eleven we’ve featured</h1>
+        <h1 id="pg-lines-title">Eleven items we’ve featured</h1>
         <p>All from our 2024 and 2025 promotions, and only a small part of what we supply. If yours isn’t here, write it on the tag.</p>
       </section>
 
       <div className="pg-find">
         <form className="pg-wrap" onSubmit={submit} role="search">
           <div className="pg-find-tag">
-            <WritingLine value={query} onChange={setQuery} label="Search the featured items, or write what you need" placeholder="What do you need?" question={nothing} />
+            <WritingLine value={query} onChange={write} onFocus={() => setReached(true)} label="Search the featured items, or write what you need" placeholder="What do you need?" question={nothing} />
           </div>
           <div className="pg-find-brands" role="group" aria-label="Show one brand">
             {BRAND_FILTERS.map((b) => (
@@ -105,7 +118,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 type="button"
                 aria-pressed={!searching && brand === b}
                 onClick={() => {
-                  if (searching) setQuery("");
+                  setQuery("");
                   selectBrand(b);
                 }}
               >
@@ -119,6 +132,12 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </form>
       </div>
 
+      {/* The empty shelf is fetched as soon as the line is touched, so it's there if the answer is a question. */}
+      {reached && !nothing && (
+        <div hidden>
+          <Art name="shelf-wide" mobileName="shelf-phone" priority />
+        </div>
+      )}
       {nothing ? (
         <section className="pg-missing" aria-label="Not one of our featured items">
           <div className="pg-missing-picture">
@@ -126,11 +145,11 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           </div>
           <div className="pg-missing-tag">
             <h2>
-              Do you carry <span>{wanted}</span>?
+              Do you carry <span>{heard}</span>?
             </h2>
             <p>It isn’t one of these eleven, so we can’t say from here. Ask and find out.</p>
             <div className="pg-tag-do">
-              <button type="button" className="pg-btn" onClick={() => onAsk(makeGapAsk(wanted))}>
+              <button type="button" className="pg-btn" onClick={() => onAsk(makeGapAsk(heard))}>
                 Ask if we carry it
               </button>
               <button
@@ -149,21 +168,21 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       ) : (
         <div className="pg-unit">
           {searching ? (
-            <section aria-label="Matching items">
-              <ul className="pg-facings" style={rowHeight(results)}>
+            <section className="pg-bay pg-wrap" aria-label="Matching items" style={rowHeight(results)}>
+              <ul className="pg-facings" data-count={results.length + 1}>
                 {results.map((item) => (
                   <Facing key={item.id} item={item} withBrand onAsk={onAsk} />
                 ))}
-                <Gap after={results.length} onClick={() => onAsk(makeGapAsk(wanted))}>{`Not the ${wanted} you need?`}</Gap>
+                <Gap after={results.length} onClick={() => onAsk(makeGapAsk(heard))}>{`Not the ${heard} you need?`}</Gap>
               </ul>
             </section>
           ) : (
             groups.map((group) => (
-              <section key={group.brand} aria-labelledby={`pg-${group.brand}`}>
-                <h2 id={`pg-${group.brand}`} className="pg-wrap pg-unit-name">
+              <section key={group.brand} className="pg-bay pg-wrap" data-brand={group.brand} aria-labelledby={`pg-${group.brand}`} style={rowHeight(group.items)}>
+                <h2 id={`pg-${group.brand}`} className="pg-unit-name">
                   {group.brand}
                 </h2>
-                <ul className="pg-facings" style={rowHeight(group.items)}>
+                <ul className="pg-facings" data-count={group.items.length + 1}>
                   {group.items.map((item) => (
                     <Facing key={item.id} item={item} withBrand={false} onAsk={onAsk} />
                   ))}
@@ -173,10 +192,10 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                       onAsk({
                         title: `Ask about ${group.brand}`,
                         about: [["Brand", group.brand]],
-                        question: `Which other ${group.brand} products do you carry, and how are they packed?`,
+                        question: `Do you carry other ${group.brand} products, and how are they packed?`,
                       })
                     }
-                  >{`Another ${group.brand} product?`}</Gap>
+                  >Need a different one?</Gap>
                 </ul>
               </section>
             ))

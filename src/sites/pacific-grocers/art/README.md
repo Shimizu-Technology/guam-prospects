@@ -3,8 +3,8 @@
 Every shelf, product and carton on this site is drawn by the code in this folder. The wrappers are ours: color, shape and pattern, with no brand names and no copied labels.
 
 - `labels.mjs` draws the wrappers as SVG and packs them into one texture file.
-- `goods.swift` has the shapes: tins, bottles, bags, jugs and the rest.
-- `main.swift` stocks the shelves and sets up each picture.
+- `goods.swift` has the shapes: ribbed cans, bottles, noodle multipacks, rice sacks, jugs and the rest.
+- `main.swift` stocks the shelves and sets up each picture. Everything that isn't a featured item is 15% less saturated (`strength`, and `saturation` in `labels.mjs`).
 - `trace.metal` renders them with traced light (Mac only, on the GPU).
 - `trace.mjs` turns the finished pictures into the flat SVGs in `../traced/`.
 

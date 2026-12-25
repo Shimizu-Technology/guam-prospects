@@ -1,9 +1,20 @@
 {
   "logo": {
-    "file": "logo-main-blue.png",
+    "file": "logo-full.svg",
     "kind": "logo",
     "widths": [
-      293
+      400,
+      800,
+      1200
+    ]
+  },
+  "logo-phone": {
+    "file": "logo-name.svg",
+    "kind": "logo",
+    "widths": [
+      340,
+      680,
+      1020
     ]
   },
   "shelf-wide": {
@@ -61,13 +72,13 @@
     "widths": [
       480,
       780,
-      815
+      918
     ],
     "extract": {
-      "left": 965,
-      "top": 120,
-      "width": 815,
-      "height": 700
+      "left": 640,
+      "top": 180,
+      "width": 918,
+      "height": 760
     }
   },
   "week-wide": {

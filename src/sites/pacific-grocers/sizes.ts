@@ -20,6 +20,12 @@ export const SOLO: Record<string, CSSProperties> = Object.fromEntries(
   Object.entries(cm).map(([id, [w, h, k]]) => [id, { "--w": w + 4.8, "--h": h + 3.6, "--k": k } as CSSProperties]),
 );
 
+/** How much of a row an item takes when a whole brand stands on one shelf: its own width, but never too narrow for its tag. */
+export function shareOf(id: string): CSSProperties {
+  const [w, , k] = cm[id] ?? [0, 0, 1];
+  return { "--share": Math.max(w * k, 15) + 3 } as CSSProperties;
+}
+
 /** A row is only as tall as the tallest thing standing on it. */
 export function rowHeight(items: readonly { id: string }[]): CSSProperties {
   const tallest = Math.max(...items.map(({ id }) => (cm[id]?.[1] ?? 0) * (cm[id]?.[2] ?? 1)));
