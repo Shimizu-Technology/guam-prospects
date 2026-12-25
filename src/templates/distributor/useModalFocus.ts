@@ -45,7 +45,8 @@ export function useModalFocus(open: boolean, panelRef: RefObject<HTMLElement | n
         return;
       }
       const active = document.activeElement;
-      if (e.shiftKey && (active === first || !panel.contains(active))) {
+      const beforeFirst = active !== null && active !== first && !!(active.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (e.shiftKey && (active === first || beforeFirst || !panel.contains(active))) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && (active === last || !panel.contains(active))) {
