@@ -70,3 +70,27 @@ export function useMedia(query: string): boolean {
   );
 }
 export const usePicture = (): PictureName => (useMedia("(max-width: 759px)") ? "phone" : "desktop");
+
+const SIGNS = ["pointerdown", "pointermove", "keydown", "scroll", "wheel"] as const;
+let settled = false;
+const waiting = new Set<() => void>();
+function settle() {
+  settled = true;
+  SIGNS.forEach((sign) => window.removeEventListener(sign, settle));
+  waiting.forEach((tell) => tell());
+}
+/** False while the first painting is still arriving; true at the first sign of use, or once the page has gone quiet. */
+export function useSettled(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      if (waiting.size === 0 && !settled) {
+        SIGNS.forEach((sign) => window.addEventListener(sign, settle, { passive: true }));
+        window.setTimeout(settle, 2500);
+      }
+      waiting.add(changed);
+      return () => waiting.delete(changed);
+    },
+    () => settled,
+    () => false,
+  );
+}

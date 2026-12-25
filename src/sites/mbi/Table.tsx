@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { HOURS, hourAt } from "./hours";
-import { ACROSS, along, art, PICTURES, timeAt, useMedia, usePicture, type PictureName } from "./light";
+import { ACROSS, along, art, PICTURES, timeAt, useMedia, usePicture, useSettled, type PictureName } from "./light";
 import { Sky } from "./Sky";
 
 const LAST = HOURS.length - 1;
@@ -8,23 +8,32 @@ const LAST = HOURS.length - 1;
 /** One hour, still. Used wherever the table isn't being dragged. */
 export function StillTable({ hour, picture, alt = "", eager = false }: { hour: number; picture: PictureName; alt?: string; eager?: boolean }) {
   const { w, h } = PICTURES[picture];
+  const settled = useSettled();
   return (
     <div className="mbi-picture" style={{ aspectRatio: `${w} / ${h}` }}>
       <Sky t={hour} picture={picture} hint={false} />
-      <img src={art(`${picture}-${hour}`)} alt={alt} width={w} height={h} loading={eager ? "eager" : "lazy"} decoding="async" />
+      {(eager || settled) && <img src={art(`${picture}-${hour}`)} alt={alt} width={w} height={h} loading={eager ? "eager" : "lazy"} decoding="async" />}
     </div>
   );
 }
 
+/** The wall darkens with the light, not with the button, so type on it turns pale at the same moment. */
+function wallIsDark(t: number): boolean {
+  const i = Math.min(LAST, Math.floor(t));
+  const f = t - i;
+  const from = Number(hourAt(i).dark);
+  const to = Number(hourAt(i + 1).dark);
+  return from + (to - from) * f * f * (3 - 2 * f) > 0.4;
+}
+
 /** The table by the window. Dragging the sun, or changing `hour`, moves the light and what's on the table. */
-export function Table({ hour, onHour }: { hour: number; onHour: (hour: number) => void }) {
+export function Table({ hour, onHour, onDark }: { hour: number; onHour: (hour: number) => void; onDark: (dark: boolean) => void }) {
   const picture = usePicture();
   const { w, h, pane } = PICTURES[picture];
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const [t, setT] = useState(hour);
   const [dragging, setDragging] = useState(false);
   const [touched, setTouched] = useState(false);
-  const [all, setAll] = useState(false);
   const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
   const now = useRef(t);
   const moveTo = useCallback((next: number) => {
@@ -32,13 +41,11 @@ export function Table({ hour, onHour }: { hour: number; onHour: (hour: number) =
     setT(next);
   }, []);
 
-  // The hour on screen paints first; the other five follow once the page is quiet.
-  const firstReady = ready.size > 0;
-  useEffect(() => {
-    if (!firstReady) return;
-    const timer = window.setTimeout(() => setAll(true), 600);
-    return () => window.clearTimeout(timer);
-  }, [firstReady]);
+  const dark = wallIsDark(t);
+  useLayoutEffect(() => onDark(dark), [dark, onDark]);
+
+  // The hour on screen paints first. The other five follow once it has.
+  const all = useSettled();
 
   useEffect(() => {
     if (dragging || now.current === hour) return;
@@ -65,6 +72,7 @@ export function Table({ hour, onHour }: { hour: number; onHour: (hour: number) =
   const over = f * f * (3 - 2 * f);
   const has = (i: number) => ready.has(`${picture}-${i}`);
   const shown = (i: number): number => {
+    if (ready.size === 0) return i === hour ? 1 : 0;
     // Until a neighbor has loaded, the picture already here stays up.
     if (!has(under) && !has(under + 1)) return has(i) ? 1 : 0;
     if (i === under) return has(under) ? 1 : 0;
@@ -85,7 +93,8 @@ export function Table({ hour, onHour }: { hour: number; onHour: (hour: number) =
             aria-hidden={i === hour ? undefined : true}
             width={w}
             height={h}
-            fetchPriority={all ? "auto" : "high"}
+            fetchPriority={i === hour ? "high" : "low"}
+            decoding="async"
             draggable={false}
             style={{ opacity: shown(i) }}
             onLoad={() => setReady((was) => new Set(was).add(`${picture}-${i}`))}

@@ -71,8 +71,8 @@ export const HOURS: Hour[] = [
     dark: false,
     on: [
       { id: "lays-potato-chips", label: "Potato chips", x: 0.505 },
-      { id: "t-grand-assam-black-tea", label: "Assam black tea", x: 0.735 },
-      { id: "mauna-loa-dry-roasted-macadamias-tub", label: "Dry roasted macadamias", x: 0.895 },
+      { id: "t-grand-assam-black-tea", label: "Assam black tea", x: 0.727 },
+      { id: "mauna-loa-dry-roasted-macadamias-tub", label: "Roasted macadamias", x: 0.897 },
     ],
     picture: "A bowl of potato chips, a bottle and glass of black tea and a bowl of macadamias in late, orange sun",
   },

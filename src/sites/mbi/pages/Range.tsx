@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { searchItems } from "../../../kit/search";
+import { fold, searchItems } from "../../../kit/search";
 import { askAbout, askFor, useAsk } from "../ask";
 import { currentTable } from "../guamTime";
 import { HOURS, PRODUCTS, productById, type Hour, type Product } from "../hours";
@@ -10,6 +10,16 @@ import { StillTable } from "../Table";
 const words = (p: Product) =>
   [p.brand, p.name, p.kinds?.join(" "), p.pack, p.group, p.find, HOURS.find((h) => h.id === p.hour)?.name].filter(Boolean).join(" ");
 
+/** "Ox and Palm" and "Ox & Palm" read the same. */
+const plain = (text: string) => ` ${fold(text.replace(/\band\b/gi, " "))} `;
+
+/** "ice cream" means ice cream, not iced coffee with cream: the words as typed win when anything has them. */
+function find(query: string): Product[] {
+  const phrase = plain(query);
+  const asTyped = phrase.trim().includes(" ") ? PRODUCTS.filter((p) => plain(words(p)).includes(phrase)) : [];
+  return asTyped.length > 0 ? asTyped : searchItems(PRODUCTS, query, words);
+}
+
 function Row({ product: p }: { product: Product }) {
   const ask = useAsk();
   const detail = [p.kinds?.join(", "), p.pack].filter(Boolean).join(" · ");
@@ -18,7 +28,7 @@ function Row({ product: p }: { product: Product }) {
       <button type="button" onClick={() => ask(askAbout(p))}>
         <strong>{p.name}</strong>
         <span className="mbi-row-meta">
-          <span>{p.brand || "Ask which cuts and case weights"}</span>
+          {p.brand !== p.name && <span>{p.brand || "Ask which cuts and case weights"}</span>}
           {detail && <span>{detail}</span>}
         </span>
         <em>
@@ -63,7 +73,7 @@ export function RangePage() {
   const top = useRef<HTMLDivElement>(null);
   const hour = HOURS[picked] as Hour;
 
-  const found = searching ? searchItems(PRODUCTS, query, words) : PRODUCTS.filter((p) => p.hour === hour.id);
+  const found = searching ? find(query) : PRODUCTS.filter((p) => p.hour === hour.id);
   const byHour = HOURS.map((h) => ({ h, items: found.filter((p) => p.hour === h.id) })).filter(({ items }) => items.length > 0);
 
   // A new hour or search starts at the top of its list, if the old list was scrolled past it.

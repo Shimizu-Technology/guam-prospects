@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { askAbout, useAsk } from "../ask";
 import { currentTable } from "../guamTime";
 import { countFor, hourAt, HOURS, productById } from "../hours";
-import { art } from "../light";
+import { art, useSettled } from "../light";
 import { StillTable, Table } from "../Table";
 
 const EXCLUSIVES = [
@@ -13,15 +13,16 @@ const EXCLUSIVES = [
   { name: "Frito-Lay", what: "Exclusively distributed in the Marianas by MBI", q: "Frito-Lay" },
 ];
 
-export function HomePage({ hour, onHour }: { hour: number; onHour: (hour: number) => void }) {
+export function HomePage({ hour, onHour, dark, onDark }: { hour: number; onHour: (hour: number) => void; dark: boolean; onDark: (dark: boolean) => void }) {
   const ask = useAsk();
   const [startedAt] = useState(currentTable);
   const now = hourAt(hour);
+  const settled = useSettled();
 
   return (
     <>
-      <section className="mbi-hero" data-dark={now.dark || undefined} aria-label="The table, hour by hour">
-        <Table hour={hour} onHour={onHour} />
+      <section className="mbi-hero" data-dark={dark || undefined} aria-label="The table, hour by hour">
+        <Table hour={hour} onHour={onHour} onDark={onDark} />
         <div className="mbi-wall">
           <h1>From first bake to last mop.</h1>
           <p>Wholesale food and supplies for Guam’s hotels, restaurants and stores.</p>
@@ -48,7 +49,7 @@ export function HomePage({ hour, onHour }: { hour: number; onHour: (hour: number
                       <strong>{label}</strong>
                       <span>{p.brand}</span>
                       <em>
-                        Ask<span className="mbi-visually-hidden"> if {label.toLowerCase()} is in</span>
+                        Ask<span className="mbi-visually-hidden"> about {label}</span>
                       </em>
                     </button>
                   </li>
@@ -66,7 +67,7 @@ export function HomePage({ hour, onHour }: { hour: number; onHour: (hour: number
       </section>
 
       <section className="mbi-plate">
-        <img src={art("plate")} alt="An empty white plate on a linen cloth, with a knife and fork either side" width={1200} height={1000} loading="lazy" decoding="async" />
+        <img src={settled ? art("plate") : undefined} alt="An empty white plate on a linen cloth, with a knife and fork either side" width={1200} height={1000} loading="lazy" decoding="async" />
         <div>
           <h2>Fish, poultry, US beef.</h2>
           <p>We carry all three chilled and frozen. Tell us what’s going on the plate, and we’ll talk cuts and case weights.</p>

@@ -13,7 +13,7 @@
     "wood": "#8A4E28",
     "ube": "#6B45C9"
   },
-  "preloadFonts": ["sofia-sans-extra-condensed-latin-wght-normal", "sofia-sans-latin-wght-normal"],
+  "preloadFonts": ["sofia-sans-extra-condensed-latin-wght-normal"],
   "imagery": {
     "hero": {
       "kind": "typographic",

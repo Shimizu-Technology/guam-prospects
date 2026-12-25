@@ -1,6 +1,7 @@
 import "@fontsource-variable/sofia-sans/index.css";
 import "@fontsource-variable/sofia-sans-extra-condensed/index.css";
 import { useCallback, useEffect, useState } from "react";
+import { preload } from "react-dom";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
@@ -8,6 +9,7 @@ import { SitePhoto } from "../../kit/SitePhoto";
 import { AskContext, type Ask } from "./ask";
 import { currentTable } from "./guamTime";
 import { ADDRESS, CNMI, GUAM, hourAt } from "./hours";
+import { art } from "./light";
 import { AboutPage } from "./pages/About";
 import { ContactPage } from "./pages/Contact";
 import { HomePage } from "./pages/Home";
@@ -15,6 +17,12 @@ import { MissingPage } from "./pages/Missing";
 import { RangePage } from "./pages/Range";
 import site from "./site.json";
 import "./theme.css";
+
+// The painting for this hour is the first screen, so ask for it before React starts drawing.
+if (/^\/mbi\/?$/.test(window.location.pathname)) {
+  const picture = window.matchMedia("(max-width: 759px)").matches ? "phone" : "desktop";
+  preload(art(`${picture}-${currentTable()}`), { as: "image", fetchPriority: "high" });
+}
 
 const NAV = [
   { to: "/mbi/range", label: "What we carry" },
@@ -107,6 +115,7 @@ export default function MbiSite() {
   const { pathname } = useLocation();
   const [ask, setAsk] = useState<Ask | null>(null);
   const [hour, setHour] = useState(currentTable);
+  const [dark, setDark] = useState(() => hourAt(hour).dark);
   const openAsk = useCallback((next: Ask) => setAsk(next), []);
   const path = pathname.replace(/\/+$/, "");
   const home = path === "/mbi";
@@ -120,11 +129,11 @@ export default function MbiSite() {
         businessName={site.shortName}
         themeColor={site.theme.brown}
         title={title}
-        header={<Header onWall={home} dark={hourAt(hour).dark} />}
+        header={<Header onWall={home} dark={dark} />}
         footer={<Footer phones={path !== "/mbi/contact"} />}
       >
         <Routes>
-          <Route index element={<HomePage hour={hour} onHour={setHour} />} />
+          <Route index element={<HomePage hour={hour} onHour={setHour} dark={dark} onDark={setDark} />} />
           <Route path="range" element={<RangePage />} />
           <Route path="since-1974" element={<AboutPage />} />
           <Route path="contact" element={<ContactPage />} />
