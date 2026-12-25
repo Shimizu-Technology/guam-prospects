@@ -1,0 +1,38 @@
+{
+  "held": true,
+  "routes": ["", "lids", "sizes", "items", "contact"],
+  "slug": "evertrade",
+  "businessName": "Evertrade Hotel & Restaurant Supplies",
+  "shortName": "Evertrade",
+  "structure": "caliper-bench",
+  "theme": {
+    "bench": "#ffffff",
+    "brick": "#a61c00",
+    "amber": "#e69138",
+    "ink": "#2b0f08",
+    "slate": "#e6ebef"
+  },
+  "preloadFonts": ["national-park-latin-wght-normal"],
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "Evertrade publishes no photos of its own building or stock, only makers' product shots, so the opening is an original drawing of a lid in a caliper."
+    }
+  },
+  "signatureMoment": {
+    "heading": "Does the lid fit?",
+    "story": "Slide the caliper to a rim size Evertrade publishes. The lid resizes and the cups listed at that rim appear under it.",
+    "still": "The caliper set at 98 mm, with its cups and lids listed."
+  },
+  "system": {
+    "name": "Everything measured from one corner",
+    "scales": ["Rim in millimeters", "Bags in gallons and inches", "Boxes in inches", "Glasses in ounces", "Orders against noon"]
+  },
+  "contact": {
+    "phone": "671-648-7722",
+    "fax": "671-648-7723",
+    "email": "evertrade_psbb@hotmail.com",
+    "street": "Unit E, 311 East Harmon Industrial Park Rd",
+    "city": "Harmon, Guam 96913"
+  }
+}

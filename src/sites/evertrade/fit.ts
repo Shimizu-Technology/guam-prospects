@@ -1,0 +1,162 @@
+/**
+ * Which lid goes with which cup, only where Evertrade's own item text says so: the same rim in millimeters
+ * on both, or a lid sold by the name of the cup. Numbers are item ids in data/items.json.
+ */
+export type CupKind = "clear" | "paper" | "tub";
+export type LidKind = "flat" | "nohole" | "sipper" | "dome" | "domeclosed" | "hot";
+
+export interface Cup {
+  /** The item shown, then every version of it. */
+  id: number;
+  ids: number[];
+  size: string;
+  /** Ounces, for the drawing and to compare with what a lid is listed for. */
+  oz: number;
+  low?: number;
+  name: string;
+}
+export interface Lid {
+  /** The item shown, then every version of it. */
+  id: number;
+  ids: number[];
+  kind: LidKind;
+  name: string;
+  /** The ounces this lid is listed for. */
+  from: number;
+  to: number;
+  note?: string;
+}
+export interface Rim {
+  mm: number;
+  kind: CupKind;
+  what: string;
+  cups: Cup[];
+  lids: Lid[];
+}
+
+export const RIMS: Rim[] = [
+  {
+    mm: 80,
+    kind: "paper",
+    what: "Paper hot cup",
+    cups: [{ id: 388, ids: [388, 389], size: "8 oz", oz: 8, name: "Paper cup, white or generic" }],
+    lids: [{ id: 192, ids: [192], kind: "hot", name: "Sipper dome lid", from: 8, to: 8, note: "Listed for the 8 oz hot cup, with no rim size. Ask to be sure." }],
+  },
+  {
+    mm: 90,
+    kind: "paper",
+    what: "Paper hot cups",
+    cups: [
+      { id: 391, ids: [391, 390], size: "12 oz", oz: 12, name: "Paper cup, white or generic" },
+      { id: 392, ids: [392, 393], size: "16 oz", oz: 16, name: "Paper cup, white or generic" },
+      { id: 398, ids: [398, 394], size: "20 oz", oz: 20, name: "Paper cup, white or generic" },
+      { id: 399, ids: [399, 400], size: "24 oz", oz: 24, name: "Paper cup, white or generic" },
+    ],
+    lids: [{ id: 194, ids: [194, 196], kind: "hot", name: "Sipper dome lid, white or black", from: 12, to: 20 }],
+  },
+  {
+    mm: 92,
+    kind: "clear",
+    what: "Clear cold cups",
+    cups: [
+      { id: 12, ids: [12], size: "9 oz", oz: 9, name: "Clear plastic cup" },
+      { id: 10, ids: [10], size: "12 oz", oz: 12, name: "Clear plastic cup" },
+    ],
+    lids: [
+      { id: 17, ids: [17], kind: "flat", name: "Flat lid", from: 9, to: 12 },
+      { id: 18, ids: [18], kind: "nohole", name: "Flat lid, no hole", from: 9, to: 12 },
+    ],
+  },
+  {
+    mm: 96,
+    kind: "tub",
+    what: "Food containers",
+    cups: [
+      { id: 155, ids: [155], size: "8 oz", oz: 8, name: "Gourmet food container" },
+      { id: 157, ids: [157], size: "10 oz", oz: 10, name: "Gourmet food container" },
+      { id: 158, ids: [158], size: "16 oz", oz: 16, name: "Gourmet food container" },
+    ],
+    lids: [{ id: 166, ids: [166], kind: "nohole", name: "Flat lid", from: 8, to: 16 }],
+  },
+  {
+    mm: 98,
+    kind: "clear",
+    what: "Clear cold cups",
+    cups: [
+      { id: 7, ids: [7], size: "12–14 oz", oz: 14, low: 12, name: "Clear plastic cup" },
+      { id: 9, ids: [9], size: "16 oz", oz: 16, name: "Clear plastic cup" },
+      { id: 4, ids: [4], size: "20 oz", oz: 20, name: "Clear plastic cup" },
+      { id: 11, ids: [11], size: "24 oz", oz: 24, name: "Clear plastic cup" },
+    ],
+    lids: [
+      { id: 16, ids: [16], kind: "flat", name: "Flat lid", from: 12, to: 24 },
+      { id: 15, ids: [15], kind: "nohole", name: "Flat lid, no hole", from: 12, to: 24 },
+      { id: 14, ids: [14], kind: "sipper", name: "Straw-less sipper lid", from: 12, to: 24 },
+      { id: 197, ids: [197], kind: "dome", name: "Dome lid", from: 14, to: 24 },
+      { id: 198, ids: [198], kind: "domeclosed", name: "Dome lid, no hole", from: 14, to: 24 },
+    ],
+  },
+  {
+    mm: 107,
+    kind: "clear",
+    what: "Clear cold cup",
+    cups: [{ id: 8, ids: [8], size: "32 oz", oz: 32, name: "Clear plastic cup" }],
+    lids: [
+      { id: 19, ids: [19], kind: "flat", name: "Flat lid", from: 32, to: 32 },
+      { id: 20, ids: [20], kind: "sipper", name: "Straw-less sipper lid", from: 32, to: 32 },
+      { id: 191, ids: [191], kind: "dome", name: "Dome lid", from: 32, to: 32 },
+    ],
+  },
+];
+
+/** The rim to show: 98 mm unless another is asked for. */
+export const rimOf = (mm: number): Rim => (RIMS.find((r) => r.mm === mm) ?? RIMS.find((r) => r.mm === 98))!;
+export const covers = (lid: Lid, cup: Cup) => lid.from <= (cup.low ?? cup.oz) && lid.to >= cup.oz;
+export const listedFor = (lid: Lid) => (lid.from === lid.to ? `${lid.from} oz` : `${lid.from}–${lid.to} oz`);
+
+/** Sold by the name of the cup, with no rim size published. */
+export const BY_NAME: { title: string; pairs: { cups: number[]; lids: number[]; note?: string }[] }[] = [
+  {
+    title: "Portion cups",
+    pairs: [
+      { cups: [172], lids: [190], note: "Squat. Its lid does not fit the tall 1 oz cup." },
+      { cups: [189], lids: [188], note: "Tall. It has a lid of its own." },
+      { cups: [173], lids: [195] },
+      { cups: [180], lids: [193] },
+    ],
+  },
+  {
+    title: "Squat cup",
+    pairs: [{ cups: [177], lids: [178] }],
+  },
+  {
+    title: "Styrofoam cups",
+    pairs: [
+      { cups: [340], lids: [345] },
+      { cups: [341], lids: [344] },
+    ],
+  },
+  {
+    title: "Styrofoam food containers and bowls",
+    pairs: [
+      { cups: [353, 354], lids: [360] },
+      { cups: [355, 358], lids: [362] },
+      { cups: [359], lids: [361, 362], note: "Two lids are listed for the 12 oz. Ask which one you need." },
+      { cups: [356], lids: [363] },
+      { cups: [411], lids: [412] },
+      { cups: [410], lids: [413] },
+    ],
+  },
+];
+
+/** On the list, with no lid listed for them. */
+export const NO_LID = [401, 387, 338, 339, 342, 357];
+
+/** Cup height in millimeters, worked out from its ounces and rim. The catalog publishes no heights. */
+export function cupShape(kind: CupKind, mm: number, oz: number): { base: number; height: number } {
+  const base = mm * (kind === "tub" ? 0.8 : kind === "paper" ? 0.67 : 0.62);
+  const R = mm / 2;
+  const r = base / 2;
+  const slack = kind === "tub" ? 1.05 : kind === "paper" ? 1.14 : 1.08;
+  return { base, height: Math.round(((oz * 29574) / ((Math.PI / 3) * (R * R + R * r + r * r))) * slack) };
+}

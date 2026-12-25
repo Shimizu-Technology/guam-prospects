@@ -1,0 +1,232 @@
+import { useId, useRef, useState, type PointerEvent } from "react";
+import { cupShape, RIMS, type Cup, type CupKind, type LidKind, type Rim } from "./fit";
+
+/** A lid from above, drawn at a radius of 50 around 0,0. Fill and line colors come from CSS. */
+export function LidTop({ kind, label, code }: { kind: LidKind; label?: string; code?: string }) {
+  const id = useId();
+  const flat = kind === "flat" || kind === "nohole";
+  const dome = kind === "dome" || kind === "domeclosed";
+  return (
+    <g className="lid">
+      <circle className="lid-body" r="50" />
+      <circle className="lid-knurl" r="47.6" />
+      <circle className="lid-line" r="45.2" />
+      <circle className="lid-deep" r="43.4" />
+      {flat && (
+        <>
+          <circle className="lid-line" r="34" />
+          <circle className="lid-deep" r="32.6" />
+          {[0, 90, 180, 270].map((a) => (
+            <g key={a} transform={`rotate(${a + 45})`}>
+              <rect className="lid-press" x="-5.5" y="-41.6" width="11" height="6" rx="3" />
+            </g>
+          ))}
+          {kind === "flat" && (
+            <>
+              <circle className="lid-line" r="7.2" />
+              <path className="lid-slot" d="M-5 0H5M0 -5V5" />
+            </>
+          )}
+        </>
+      )}
+      {kind === "sipper" && (
+        <>
+          <path className="lid-line" d="M-25 -29 Q0 -44 25 -29 L17.5 -9 Q0 -16.5 -17.5 -9Z" />
+          <path className="lid-hole" d="M-15.5 -29.5 Q0 -37 15.5 -29.5 L11.5 -19.5 Q0 -24.5 -11.5 -19.5Z" />
+          <circle className="lid-line" r="34" pathLength="100" strokeDasharray="59 41" transform="rotate(-16)" />
+          <path className="lid-line" d="M-9 8 Q0 3.5 9 8 L6.6 17 Q0 14 -6.6 17Z" />
+          <circle className="lid-press" cy="-3" r="2" />
+        </>
+      )}
+      {dome && (
+        <>
+          <circle className="lid-line" r="38" />
+          <circle className="lid-line" r="27" />
+          <circle className="lid-deep" r="25.6" />
+          {kind === "dome" ? <circle className="lid-hole" r="9.5" /> : <circle className="lid-press" r="2.2" />}
+          <path className="lid-shine" d="M-33 -12 A35 35 0 0 1 -12 -33" />
+          <path className="lid-shine" d="M-20 -8.5 A21.6 21.6 0 0 1 -8.5 -20" />
+        </>
+      )}
+      {kind === "hot" && (
+        <>
+          <circle className="lid-line" r="37.5" />
+          <circle className="lid-line" r="29" />
+          <circle className="lid-deep" r="27.6" />
+          <ellipse className="lid-hole" cy="-33.2" rx="6" ry="2" />
+          <circle className="lid-hole" cx="0" cy="10" r="1.1" />
+          <path className="lid-shine" d="M-27.6 -19 A33.4 33.4 0 0 0 -31.8 -10" />
+        </>
+      )}
+      {label && (
+        <>
+          <path id={`${id}t`} d="M-20.5 0 A20.5 20.5 0 0 1 20.5 0" fill="none" />
+          <path id={`${id}b`} d="M-24.6 0 A24.6 24.6 0 0 0 24.6 0" fill="none" />
+          {kind !== "sipper" && (
+            <text className="lid-text">
+              <textPath href={`#${id}t`} startOffset="50%" textAnchor="middle">
+                {label}
+              </textPath>
+            </text>
+          )}
+          {code && (
+            <text className="lid-text lid-code">
+              <textPath href={`#${id}b`} startOffset="50%" textAnchor="middle">
+                {code}
+              </textPath>
+            </text>
+          )}
+        </>
+      )}
+    </g>
+  );
+}
+
+/** One cup from the side. The rim runs from 0,0 to mm,0 and the cup hangs down from it. */
+export function CupSide({ kind, mm, height, base }: { kind: CupKind; mm: number; height: number; base: number }) {
+  const h = height;
+  const inset = 2.6;
+  const run = (mm - base) / 2;
+  const x = (y: number) => inset + ((y - 3) / (h - 3)) * (run - inset);
+  const mirror = (pts: [number, number][]) =>
+    [...pts, ...pts.map(([px, py]) => [mm - px, py] as [number, number]).reverse()].map(([px, py]) => `${px.toFixed(2)} ${py.toFixed(2)}`).join("L");
+  if (kind === "clear") {
+    const s = 15;
+    const lip = x(s);
+    const body: [number, number][] = [
+      [inset, 3],
+      [lip - 0.4, s],
+      [lip + 0.9, s + 1.6],
+      [run, h - 6],
+      [run + 1.4, h - 4.6],
+      [run + 1.4, h],
+    ];
+    return (
+      <>
+        <path className="cup-body" d={`M${mirror(body)}Z`} />
+        <path className="cup-line" d={`M${lip - 0.4} ${s}H${mm - lip + 0.4}M${lip + 0.9} ${s + 1.6}H${mm - lip - 0.9}M${run} ${h - 6}H${mm - run}`} />
+        <rect className="cup-rim" x="0" y="0.3" width={mm} height="3" rx="1.5" />
+      </>
+    );
+  }
+  const foot = kind === "paper" ? 5 : 2.4;
+  return (
+    <>
+      <path className="cup-body" d={`M${mirror([[inset, 3], [run, h]])}Z`} />
+      <path className="cup-line" d={`M${x(h - foot)} ${h - foot}H${mm - x(h - foot)}`} />
+      {kind === "paper" && <path className="cup-seam" d={`M${mm * 0.7} 3.6L${mm * 0.7 - run * 0.45} ${h - foot}`} />}
+      <rect className="cup-rim" x="0" y="0.3" width={mm} height="3.4" rx="1.7" />
+    </>
+  );
+}
+
+/** Every cup listed at one rim, hung from the same line. */
+export function CupStack({ rim, chosen, onChoose }: { rim: Rim; chosen: number | null; onChoose: (index: number) => void }) {
+  const shapes = rim.cups.map((cup: Cup, index) => ({ cup, index, ...cupShape(rim.kind, rim.mm, cup.oz) }));
+  const tallest = Math.max(...shapes.map((s) => s.height));
+  const drawn = [...shapes].sort((a, b) => b.height - a.height);
+  return (
+    <svg
+      className="stack"
+      viewBox={`-7 0 121 ${tallest + 3}`}
+      style={{ height: `calc(var(--mm) * ${tallest + 3})` }}
+      data-kind={rim.kind}
+      role="img"
+      aria-label={`${rim.cups.map((c) => c.size).join(", ")} drawn from the side at the same ${rim.mm} millimeter rim`}
+    >
+      {drawn.map(({ cup, index, base, height }) => (
+        <g key={cup.size} className="cup" data-dim={chosen !== null && chosen !== index ? "" : undefined} data-on={chosen === index ? "" : undefined} onClick={() => onChoose(index)}>
+          <CupSide kind={rim.kind} mm={rim.mm} height={height} base={base} />
+        </g>
+      ))}
+      {shapes.map(({ cup, index, base, height }) => (
+        <g key={cup.size} className="cup-mark" data-on={chosen === index ? "" : undefined} data-dim={chosen !== null && chosen !== index ? "" : undefined} onClick={() => onChoose(index)}>
+          <path d={`M${(rim.mm + base) / 2 + 1} ${height}H${rim.mm - 8.2}`} />
+          <text x={rim.mm - 7} y={height + 1.9}>
+            {cup.size}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+const TICKS = Array.from({ length: 701 }, (_, i) => `M${i} 0V${i % 10 === 0 ? 5.4 : i % 5 === 0 ? 3.8 : 2.4}`).join("");
+const INCHES = Array.from({ length: 221 }, (_, i) => `M${(i * 25.4) / 8} 14V${i % 8 === 0 ? 10.2 : i % 4 === 0 ? 11.4 : 12.4}`).join("");
+const TENS = Array.from({ length: 70 }, (_, i) => (i + 1) * 10);
+
+export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | null; onMove: (mm: number) => void; onDrop: () => void }) {
+  const svg = useRef<SVGSVGElement>(null);
+  const [held, setHeld] = useState(false);
+  const at = live ?? mm;
+
+  function read(e: PointerEvent) {
+    const box = svg.current!.getBoundingClientRect();
+    return ((e.clientX - box.left) / box.width) * 707 - 7;
+  }
+  return (
+    <svg
+      ref={svg}
+      className="beam-scale"
+      viewBox="-7 0 707 14"
+      aria-hidden="true"
+      data-held={held ? "" : undefined}
+      onPointerDown={(e) => {
+        const to = read(e);
+        if (to > 118) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setHeld(true);
+        onMove(to);
+      }}
+      onPointerMove={(e) => held && onMove(read(e))}
+      onPointerUp={() => {
+        setHeld(false);
+        onDrop();
+      }}
+      onPointerCancel={() => {
+        setHeld(false);
+        onDrop();
+      }}
+    >
+      <path className="beam-tick" d={TICKS} />
+      <path className="beam-tick" d={INCHES} />
+      {TENS.map((n) => (
+        <text key={n} x={n} y="9.3" textAnchor="middle" className="beam-number">
+          {n}
+        </text>
+      ))}
+      {RIMS.map((r) => (
+        <path key={r.mm} className="beam-stop" d={`M${r.mm} 0l-1.3 -0.2h2.6zM${r.mm} 0V6.4`} />
+      ))}
+      <g className="slide" style={{ transform: `translateX(${at}px)` }}>
+        <rect className="slide-body" x="-31" y="1.6" width="38" height="10.8" rx="1.6" />
+        <path className="slide-grip" d="M2 4.2V9.8M3.6 4.2V9.8M5.2 4.2V9.8" />
+        <text className="slide-read" x="-2" y="9.4" textAnchor="end">
+          {Math.round(at)} mm
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+/** The lid held between the jaws, with the other published rims as hairlines from the same corner. */
+export function LidInJaws({ rim, kind, code, live }: { rim: Rim; kind: LidKind; code: string; live: number | null }) {
+  return (
+    <svg className="plan" viewBox="-7 -108 121 108" role="img" aria-label={`A ${rim.mm} millimeter lid held between the jaws of a caliper`}>
+      {RIMS.filter((r) => r.mm > rim.mm).map((r) => (
+        <circle key={r.mm} className="ring" cx={r.mm / 2} cy={-r.mm / 2} r={r.mm / 2} />
+      ))}
+      <g className="held" style={{ transform: `scale(${rim.mm / 100})` }}>
+        <g transform="translate(50 -50)">
+          <LidTop kind={kind} label={`${rim.mm} mm`} code={code} />
+        </g>
+      </g>
+      <path className="jaw" d="M0 0V-76H-1.6Q-7 -66 -7 -50V0Z" />
+      <path className="jaw-edge" d="M-0.7 0V-76M-4.4 0V-53" />
+      <g className="slide" style={{ transform: `translateX(${live ?? rim.mm}px)` }}>
+        <path className="jaw" d="M0 0V-76H1.6Q7 -66 7 -50V0Z" />
+        <path className="jaw-edge" d="M0.7 0V-76M4.4 0V-53" />
+      </g>
+    </svg>
+  );
+}

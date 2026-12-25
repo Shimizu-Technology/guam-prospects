@@ -1,0 +1,209 @@
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { Beam, CupStack, LidInJaws, LidTop } from "../Caliper";
+import { covers, listedFor, RIMS, rimOf } from "../fit";
+import { GlassBench } from "../GlassBench";
+import { BASE, codeOf, CONTACT, GROUPS, item, ITEMS } from "../lib";
+import { BagNest } from "../Nest";
+import { HoursScale, Row, Stops } from "../parts";
+import { pairSubject } from "../pairs";
+
+const count = (n: number, one: string) => `${["no", "one", "two", "three", "four", "five"][n]} ${one}${n === 1 ? "" : "s"}`;
+
+const caseOf = (id: number) => (item(id).pack ?? "").replace(/ \(.*/, "");
+
+function Bench() {
+  const [params, setParams] = useSearchParams();
+  const rim = rimOf(Number(params.get("rim")));
+  const [cupAt, setCupAt] = useState<number | null>(null);
+  const [lidAt, setLidAt] = useState(0);
+  const [live, setLive] = useState<number | null>(null);
+  const cup = cupAt === null ? null : (rim.cups[cupAt] ?? null);
+  const lid = (rim.lids[lidAt] ?? rim.lids[0])!;
+
+  function pick(mm: number) {
+    if (mm === rim.mm) return;
+    setCupAt(null);
+    setLidAt(0);
+    setParams({ rim: String(mm) }, { replace: true, preventScrollReset: true });
+  }
+  function slide(mm: number) {
+    const at = Math.min(109, Math.max(77, mm));
+    setLive(at);
+    pick(RIMS.reduce((a, b) => (Math.abs(b.mm - at) < Math.abs(a.mm - at) ? b : a)).mm);
+  }
+
+  return (
+    <section className="bench" data-sliding={live === null ? undefined : ""}>
+      <div className="wide bench-top">
+        <div className="bench-say">
+          <h1>
+            Does the <span>lid fit?</span>
+          </h1>
+          <p>Evertrade supplies Guam's restaurants and hotels. Pick a rim size to see which of its cups and lids go together.</p>
+          <Stops label="Rim size" name="rim" unit="mm" options={RIMS.map((r) => ({ value: r.mm, text: String(r.mm) }))} value={rim.mm} onChange={pick} />
+        </div>
+        <LidInJaws rim={rim} kind={lid.kind} code={codeOf(lid.id)} live={live} />
+      </div>
+      <div className="beam">
+        <div className="wide">
+          <Beam mm={rim.mm} live={live} onMove={slide} onDrop={() => setLive(null)} />
+        </div>
+      </div>
+      <div className="answer">
+        <div className="wide answer-grid">
+          <CupStack rim={rim} chosen={cupAt} onChoose={(i) => setCupAt(cupAt === i ? null : i)} />
+          <div className="answer-lists">
+            <h2 aria-live="polite">
+              {rim.mm} mm: {count(rim.cups.length, "cup")}, {count(rim.lids.length, "lid")}
+            </h2>
+            <div className="answer-cols">
+              <div>
+                <h3>{rim.what}</h3>
+                <ul className="rows">
+                  {rim.cups.map((c, i) => (
+                    <Row
+                      key={c.size}
+                      size={c.size}
+                      name={c.ids.map(codeOf).join(", ")}
+                      lines={caseOf(c.id)}
+                      subject={pairSubject(c.ids, `${rim.mm} mm`)}
+                      chosen={cupAt === i}
+                      onChoose={() => setCupAt(cupAt === i ? null : i)}
+                    />
+                  ))}
+                </ul>
+              </div>
+              <div className="answer-lids">
+                <h3>{cup ? `Lids for the ${cup.size}` : rim.lids.length === 1 ? "The lid" : "Lids"}</h3>
+                <ul className="rows">
+                  {rim.lids.map((l, i) => {
+                    const off = cup !== null && !covers(l, cup);
+                    return (
+                      <Row
+                        key={l.name}
+                        name={l.name}
+                        art={
+                          <svg className="row-lid" viewBox="-52 -52 104 104" aria-hidden="true">
+                            <LidTop kind={l.kind} />
+                          </svg>
+                        }
+                        lines={
+                          <span className="codes">
+                            <span>{codeOf(l.id)}</span>
+                            <span>{caseOf(l.id)}</span>
+                          </span>
+                        }
+                        note={l.note ?? (off ? `Listed for ${listedFor(l)}. Ask about the ${cup.size}.` : `For ${listedFor(l)}`)}
+                        dim={off}
+                        subject={pairSubject(l.ids, `${rim.mm} mm`)}
+                        chosen={lidAt === i}
+                        onChoose={() => setLidAt(i)}
+                      />
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+            <p className="answer-foot">
+              <Link to={`${BASE}/lids`}>See every cup and lid on one chart</Link>
+              <small>Rims are drawn to scale. Cup heights are worked out from the ounces.</small>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Finder() {
+  const go = useNavigate();
+  const [text, setText] = useState("");
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    go(`${BASE}/items${text.trim() ? `?q=${encodeURIComponent(text.trim())}` : ""}`);
+  }
+  return (
+    <section className="finder">
+      <div className="wide finder-grid">
+        <div>
+          <h2>{ITEMS.length} items, by size, name or code</h2>
+          <form onSubmit={submit} role="search" className="find">
+            <label htmlFor="home-find">What do you need?</label>
+            <div>
+              <input id="home-find" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="9x9 bagasse, 5112, tongs" enterKeyHint="search" autoComplete="off" />
+              <button type="submit">Find it</button>
+            </div>
+          </form>
+          <p className="finder-names">
+            Names on the list:{" "}
+            {["Libbey", "Cambro", "Karat", "3M", "Dart", "Prestige", "El Dorado", "Spring Grove", "Wetnap"].map((b, i) => (
+              <span key={b}>
+                {i > 0 && ", "}
+                <Link to={`${BASE}/items?q=${encodeURIComponent(b)}`}>{b}</Link>
+              </span>
+            ))}
+            .
+          </p>
+        </div>
+        <ul className="finder-groups">
+          {GROUPS.map((g) => (
+            <li key={g.id}>
+              <Link to={`${BASE}/items?in=${g.id}`}>
+                <span>{g.count}</span>
+                {g.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export function Home() {
+  return (
+    <>
+      <Bench />
+      <section className="noon">
+        <div className="wide">
+          <div className="noon-say">
+            <h2>Order before noon, get it the same day</h2>
+            <p>Orders after 12 PM are delivered the next day.</p>
+            <a className="button" href={CONTACT.tel}>
+              Call {CONTACT.phone}
+            </a>
+          </div>
+          <HoursScale />
+        </div>
+      </section>
+      <GlassBench />
+      <section className="corner">
+        <div className="wide corner-grid">
+          <div className="corner-say">
+            <h2>Bags, boxes and pans, measured the same way</h2>
+            <p>Everything starts from the same corner, so you can see what's bigger and by how much.</p>
+            <ul className="corner-links">
+              {[
+                ["bags", "Trash bags", "4 to 55 gallons"],
+                ["boxes", "Hinged takeout boxes", "5″ to 9″"],
+                ["pans", "Steam table and foil pans", "Full down to ⅙"],
+                ["dishers", "Dishers", "#6 to #30"],
+                ["boards", "Cutting boards", "12 × 18″ to 18 × 24″"],
+              ].map(([to, name, span]) => (
+                <li key={to}>
+                  <Link to={`${BASE}/sizes#${to}`}>
+                    <b>{name}</b>
+                    <span>{span}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <BagNest value="33 gal" />
+        </div>
+      </section>
+      <Finder />
+    </>
+  );
+}
