@@ -142,7 +142,7 @@ func jar(_ r: Float, _ h: Float, _ label: String, fill: Int, lid: UInt32) -> Ite
 }
 func soyBottle() -> Item { bottle([V2(3.3, 0.5), V2(3.45, 1.4), V2(3.45, 8), V2(3.4, 14), V2(3.1, 17.4), V2(1.9, 21), V2(1.35, 23.5), V2(1.3, 25.4)], a: 3.45, fill: liquid(0x9a4a18, 0.17), label: "soy", 4.2, 12.6, capR: 1.6, capH: 2.6, capC: 0xc8201c) }
 func oilBottle() -> Item { bottle([V2(4.2, 0.5), V2(4.4, 1.5), V2(4.4, 9), V2(4.2, 13), V2(4.4, 17), V2(4.1, 21), V2(2.4, 25), V2(1.6, 27), V2(1.55, 28.4)], a: 4.4, b: 3.7, corner: 3.0, fill: liquid(0xf6bf35, 0.06), label: "oil", 3.6, 14.6, capR: 1.9, capH: 2.2, capC: 0xffce1c, rings: true) }
-func juiceBottle(_ c: UInt32, _ depth: Float, _ label: String, _ cp: UInt32, cloudy: UInt32? = nil) -> Item { bottle([V2(3.35, 0.5), V2(3.6, 1.6), V2(3.6, 5), V2(3.45, 9), V2(3.6, 13), V2(3.45, 15.5), V2(2.5, 18.4), V2(1.8, 20), V2(1.75, 20.9)], a: 3.6, fill: cloudy.map { paint($0, 0.14, spec: 0.055) } ?? liquid(c, depth), label: label, 5.0, 13.0, capR: 2.05, capH: 1.9, capC: cp) }
+func juiceBottle(_ c: UInt32, _ depth: Float, _ label: String, _ cp: UInt32) -> Item { bottle([V2(3.35, 0.5), V2(3.6, 1.6), V2(3.6, 5), V2(3.45, 9), V2(3.6, 13), V2(3.45, 15.5), V2(2.5, 18.4), V2(1.8, 20), V2(1.75, 20.9)], a: 3.6, fill: liquid(c, depth), label: label, 5.0, 13.0, capR: 2.05, capH: 1.9, capC: cp) }
 func hotBottle() -> Item { bottle([V2(2.2, 0.4), V2(2.35, 1.2), V2(2.35, 9.6), V2(2.1, 11.2), V2(1.15, 13), V2(1.0, 15.2)], a: 2.35, fill: liquid(0xc21d10, 0.8), label: "hot", 2.2, 8.8, capR: 1.25, capH: 2.6, capC: 0xf07a18) }
 func vinegarJug() -> Item { bottle([V2(6.6, 0.6), V2(7.1, 1.8), V2(7.1, 9), V2(6.9, 13), V2(7.1, 17), V2(6.2, 21.5), V2(3.0, 25.4), V2(1.9, 27), V2(1.9, 28)], a: 7.1, b: 5.6, corner: 4.6, fill: liquid(0xf7c23a, 0.05), label: "vinegar", 5.4, 14.4, capR: 2.3, capH: 2.1, capC: 0xf0a410, rings: true) }
 func squeeze() -> Item {
@@ -178,18 +178,6 @@ func handleJug(_ c: UInt32, _ label: String, _ cp: UInt32) -> Item {
   var k = Mat(color: hex(c), rough: 0.36, spec: 0.045); k.tex = tile(label); k.planar = 1; k.box = V4(-0.3, 8.4, 11.6, 11.4)
   let cc = cap(2.05, 23.2, 2.1, cp); meshes[cc.mesh].p = meshes[cc.mesh].p.map { $0 + V3(-2.2, 0, 0) }
   return Item(parts: [Part(mesh: add(m), mat: mat(k)), cc], w: 15.4, h: 25.3, d: 10)
-}
-func cleaner() -> Item { // a plain bowl-cleaner bottle: flat body, neck bent to one side
-  let pr = curve([V2(0.5, 0), V2(0.05, 0.8), V2(0, 6), V2(0.15, 12), V2(0.7, 16), V2(1.55, 18.6), V2(1.75, 21), V2(1.8, 22)], 10)
-  func bend(_ m: Mesh) -> Mesh { // follows an arc, then runs straight
-    var m = m; let R: Float = 7.5, most: Float = 0.85
-    for k in m.p.indices where m.p[k].y > 16.5 { let t = m.p[k].y - 16.5, g = min(most, t / R), over = max(0, t - most * R), x = m.p[k].x
-      m.p[k] = V3(-R * (1 - cos(g)) - over * sin(g) + x * cos(g), 16.5 + R * sin(g) + over * cos(g) + x * sin(g), m.p[k].z); let n = m.n[k]; m.n[k] = V3(n.x * cos(g) - n.y * sin(g), n.y * cos(g) + n.x * sin(g), n.z) }
-    return m }
-  var k = Mat(color: hex(0x0f6f8f), rough: 0.3, spec: 0.045); k.tex = tile("i-cleaner"); k.planar = 1; k.box = V4(0, 8.6, 16, 13)
-  let nozzle = loft(1.35, 1.35, 1.35, [V2(-0.28, 21.2), V2(-0.35, 21.4), V2(-0.35, 23.4), V2(-0.1, 23.9), V2(0.5, 24.4), V2(0.7, 26.4), V2(0.85, 26.7), V2(1.34, 26.8)])
-  var body = loft(4.3, 2.7, 2.6, pr, segs: 110); for q in body.p.indices { let s = body.p[q]; let y = s.y; if y > 14 { let t = min(1, (y - 14) / 6); body.p[q].x = s.x * (1 - 0.42 * t) } }
-  return Item(parts: [Part(mesh: add(bend(body)), mat: mat(k)), Part(mesh: add(bend(nozzle)), mat: paint(0xf4f6f6, 0.3))], w: 9.6, h: 25, d: 5.4)
 }
 
 // ---------- bags ----------

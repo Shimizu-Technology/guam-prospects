@@ -89,22 +89,6 @@ func store(gapHalf: Float = 16.2) {
   dust = [V4()]; for row in 0..<4 { for k in -1...1 { dust.append(V4(Float(k) * 9.4, -5.6 - Float(row) * 9.3, 4.15, 0)) } }; dust[0].x = Float(dust.count - 1)
 }
 
-// ---------- the company's own featured items, in plain wrappers ----------
-func six(_ c: Item) -> Item { var o = Item(parts: [], w: c.w * 3 + 0.2, h: c.h * 2, d: c.d); for j in 0..<2 { for i in -1...1 { for p in c.parts { var m = meshes[p.mesh]; m.p = m.p.map { $0 + V3(Float(i) * (c.w + 0.06), Float(j) * c.h, 0) }; o.parts.append(Part(mesh: add(m), mat: p.mat)) } } }; return o }
-struct Featured { var id: String; var item: Item; var across: Int; var stack: Int; var gap: Float }
-func featured() -> [Featured] { [
-  Featured(id: "armour-treet", item: tin(4.85, 2.85, 1.7, 8.6, "i-treet", pull: true), across: 3, stack: 3, gap: 0.5),
-  Featured(id: "armour-premium-luncheon", item: tin(4.85, 2.85, 1.7, 8.6, "i-premium", pull: true), across: 3, stack: 3, gap: 0.5),
-  Featured(id: "armour-potted-meat", item: can(3.2, 4.3, "i-potted", pull: true), across: 4, stack: 5, gap: 0.7),
-  Featured(id: "armour-vienna-original", item: six(can(3.4, 6, "i-vienna", pull: true)), across: 1, stack: 2, gap: 0),
-  Featured(id: "armour-vienna-chicken", item: six(can(3.4, 6, "i-chicken", pull: true)), across: 1, stack: 2, gap: 0),
-  Featured(id: "armour-beef-stew", item: can(4.3, 11.2, "i-stew", pull: true), across: 3, stack: 2, gap: 0.9),
-  Featured(id: "arizona-fruit-punch", item: juiceBottle(0, 0, "i-punch", 0xffffff, cloudy: 0xcf2230), across: 4, stack: 1, gap: 0.4),
-  Featured(id: "arizona-watermelon", item: juiceBottle(0, 0, "i-melon", 0x15803a, cloudy: 0xee6472), across: 4, stack: 1, gap: 0.4),
-  Featured(id: "arizona-mucho-mango", item: juiceBottle(0, 0, "i-mango", 0xf3701a, cloudy: 0xf39a1b), across: 4, stack: 1, gap: 0.4),
-  Featured(id: "arizona-golden-bear", item: tin(3.35, 3.35, 3.35, 19, "i-lemonade", pull: true), across: 4, stack: 1, gap: 0.7),
-  Featured(id: "clorox-toilet-bowl-bleach", item: cleaner(), across: 3, stack: 1, gap: 0.7)] }
-
 // ---------- renderer ----------
 struct GUni { var eye = V4(), win = V4(); var w: UInt32 = 0, h: UInt32 = 0, sample: UInt32 = 0, spp: UInt32 = 0, cutout: UInt32 = 0, seed: UInt32 = 0; var gap: Float = 0, p1: Float = 0 }
 struct GInst { var n0 = V4(), n1 = V4(), n2 = V4(); var vs: UInt32 = 0, ix: UInt32 = 0, mat: UInt32 = 0, seed: UInt32 = 0 }
@@ -164,9 +148,16 @@ for want in args.dropFirst(6) {
     for f in featured() where bits.count < 2 || bits[1] == f.id { placed = []; store(); let step = f.item.w + f.gap; var r = Random(9)
       for row in 0..<(f.item.d > 7 ? 2 : 3) { for k in 0..<f.across { for s in 0..<f.stack { put(f.item, V3((Float(k) - Float(f.across - 1) / 2) * step + r.range(-0.12, 0.12), Float(s) * f.item.h, front - f.item.d / 2 - Float(row) * (f.item.d + 0.4)), turn: r.range(-0.03, 0.03), subject: true) } } }
       render("fill-" + f.id, V4(-17, 30, 17, -2), px: density, cutout: true) }
-  case "solo": // one of each, by itself
-    for f in featured() where bits.count < 2 || bits[1] == f.id { placed = []; put(f.item, V3(0, 0, -f.item.d / 2), turn: f.item.w == f.item.d ? 0 : -0.16, subject: true)
-      fixed(panel(V3(-60, -0.02, 40), V3(120, 0, 0), V3(0, 0, -100)), white); let half = f.item.w / 2 + 2.4; render("solo-" + f.id, V4(-half, f.item.h + 2.2, half, -1.4), px: density, eye: V3(0, 17, 120), cutout: true) }
+  case "mix": // a whole brand in the gap, for a word that means all of it
+    let all = Dictionary(uniqueKeysWithValues: featured().map { ($0.id, $0.item) })
+    for name in ["arizona", "armour"] where bits.count < 2 || bits[1] == name { placed = []; store(); var r = Random(12)
+      func stand(_ id: String, _ x: Float, _ y: Float = 0, rows: Int = 3) { let it = all[id]!; for row in 0..<rows { put(it, V3(x + r.range(-0.1, 0.1), y, front - it.d / 2 - Float(row) * (it.d + 0.4)), turn: r.range(-0.03, 0.03), subject: true) } }
+      if name == "arizona" { for (k, id) in ["arizona-fruit-punch", "arizona-watermelon", "arizona-mucho-mango", "arizona-golden-bear"].enumerated() { stand(id, (Float(k) - 1.5) * 7.65) } }
+      else { stand("armour-treet", -10.6); stand("armour-premium-luncheon", -10.6, 8.6); stand("armour-beef-stew", -10.6, 17.2); stand("armour-vienna-original", 5.2, rows: 2); stand("armour-vienna-chicken", 5.2, 12, rows: 2); for x in [Float(-1.6), 5.2, 12] { stand("armour-potted-meat", x, 24, rows: 2) } }
+      render("fill-mix-" + name, V4(-17, 30, 17, -2), px: density, cutout: true) }
+  case "solo": // one of each, standing in the same gap under the same light
+    for f in featured() where bits.count < 2 || bits[1] == f.id { placed = []; store(); dust = [V4()]; put(f.item, V3(0, 0, front - f.item.d / 2), turn: f.item.w == f.item.d ? 0 : -0.16, subject: true)
+      let half = f.item.w / 2 + 2.4; render("solo-" + f.id, V4(-half, f.item.h + 2.2, half, -1.4), px: density, cutout: true) }
   case "week": // seven days: five full, one short, one missing
     let phone = bits.count > 1; let s: Float = phone ? 13 : 23, w: Float = phone ? 11.6 : 20; shelfCase(150, decks: [0, 38], top: 80, tags: false); let full = kraft(w, 27, 20), half = kraft(w, 12, 20)
     for k in 0..<6 { let x = (Float(k) - 3) * s; put(k < 5 ? full : half, V3(x, 0, front - 10.4), turn: [0.01, -0.02, 0.015, -0.01, 0.02, -0.03][k]) }

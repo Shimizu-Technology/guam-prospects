@@ -10,6 +10,8 @@ export function useSettled<T>(value: T, ms = 700): T {
   return settled;
 }
 
+const HEARD_MS = 320;
+
 /**
  * What the shelf answers to. It waits for a short pause, longer while there are only one or two
  * letters, so "rice" is never answered at "r". Clearing the line is heard at once.
@@ -19,7 +21,7 @@ export function useHeard(typed: string): string {
   if (!typed && heard) setHeard("");
   useEffect(() => {
     if (!typed) return;
-    const id = window.setTimeout(() => setHeard(typed), typed.length < 3 ? 900 : 320);
+    const id = window.setTimeout(() => setHeard(typed), typed.length < 3 ? 900 : HEARD_MS);
     return () => window.clearTimeout(id);
   }, [typed]);
   return typed ? heard : "";

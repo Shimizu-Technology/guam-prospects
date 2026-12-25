@@ -1,5 +1,5 @@
 import { Art } from "./Art";
-import { makeGapAsk, type AskDraft } from "./ask";
+import { makeOfficeAsk, type AskDraft } from "./ask";
 import { BRANCHES, telHref } from "./data";
 import { useWarehouseStatus } from "./hours";
 
@@ -70,10 +70,12 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                   <dt>Fax</dt>
                   <dd>{b.fax}</dd>
                 </div>
-                <div>
-                  <dt>Address</dt>
-                  <dd>{b.street}</dd>
-                </div>
+                {b.street && (
+                  <div>
+                    <dt>Address</dt>
+                    <dd>{b.street}</dd>
+                  </div>
+                )}
                 {b.mailing && (
                   <div>
                     <dt>Mail</dt>
@@ -89,13 +91,11 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                   </div>
                 )}
               </dl>
+              <button type="button" className="pg-btn" onClick={() => onAsk(makeOfficeAsk(b))}>
+                Ask {b.island}
+              </button>
             </div>
           ))}
-        </div>
-        <div className="pg-wrap pg-week-ask">
-          <button type="button" className="pg-btn" onClick={() => onAsk(makeGapAsk(""))}>
-            Write us a question
-          </button>
         </div>
       </section>
     </>

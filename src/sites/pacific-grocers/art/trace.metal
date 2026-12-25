@@ -104,7 +104,7 @@ kernel void trace(uint2 grid [[thread_position_in_grid]], constant Uni &U [[buff
         float2 t = uv; float show = 1;
         if (m.planar == 1) { t = float2((po.x - m.box.x) / m.box.z + 0.5, 0.5 - (po.y - m.box.y) / m.box.w); show = no.z > 0.35 && all(t > 0) && all(t < 1) ? 1.0 : 0.0; }
         float4 s = labels.sample(smp, t, uint(m.tex), level(0)); float3 lin = select(pow((s.rgb + 0.055) / 1.055, 2.4), s.rgb / 12.92, s.rgb <= 0.04045);
-        lin = max(lin, 0.012); float k = s.a * show; col = mix(col, lin * 0.92, k); if (k > 0.5) { metal = false; spec = 0.045; }
+        lin = max(lin, 0.012); float k = s.a * show; col = mix(col, lin * 0.92, k); if (k > 0.5) { metal = false; spec = max(0.045, m.spec); }
       }
       if (m.kind == 3) { // steel deck, dusty where nothing has stood in front of it
         float d = 0.75 + 0.8 * fbm(P * 0.35 + 4.0, 4) + 0.3 * vnoise(P * 5.0); float clean = 0, line = 0;

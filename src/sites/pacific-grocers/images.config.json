@@ -195,6 +195,22 @@
       560
     ]
   },
+  "fill-mix-arizona": {
+    "file": "art/fill-mix-arizona.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-mix-armour": {
+    "file": "art/fill-mix-armour.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
   "solo-armour-treet": {
     "file": "art/solo-armour-treet.png",
     "kind": "photo",

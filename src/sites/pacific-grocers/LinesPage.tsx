@@ -4,8 +4,9 @@ import { Art } from "./Art";
 import { WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { makeGapAsk, makeItemAsk, type AskDraft } from "./ask";
-import { BRAND_GROUPS, searchFeaturedItems, type PublishedItem } from "./data";
-import { rowHeight, shareOf, SOLO } from "./sizes";
+import { listFor } from "./answer";
+import { BRAND_GROUPS, type PublishedItem } from "./data";
+import { rowHeight, SOLO } from "./sizes";
 
 const BRAND_FILTERS = ["All", "Armour", "AriZona", "Clorox"] as const;
 type BrandFilter = (typeof BRAND_FILTERS)[number];
@@ -17,7 +18,7 @@ function parseBrand(value: string | null): BrandFilter {
 
 function Facing({ item, withBrand, onAsk }: { item: PublishedItem; withBrand: boolean; onAsk: (draft: AskDraft) => void }) {
   return (
-    <li className="pg-facing" style={shareOf(item.id)}>
+    <li className="pg-facing">
       <button type="button" onClick={() => onAsk(makeItemAsk(item))}>
         <span className="pg-facing-deck">
           <span className="pg-solo" style={SOLO[item.id]}>
@@ -27,9 +28,9 @@ function Facing({ item, withBrand, onAsk }: { item: PublishedItem; withBrand: bo
         <span className="pg-facing-tag">
           <span className="pg-facing-name">
             {withBrand && `${item.brand} `}
-            {item.name}
+            {item.short}
           </span>
-          <span className="pg-facing-unit">{item.unitShown}</span>
+          <span className="pg-facing-unit">{item.rest}</span>
           <span className="pg-facing-ask">Ask</span>
         </span>
       </button>
@@ -37,7 +38,7 @@ function Facing({ item, withBrand, onAsk }: { item: PublishedItem; withBrand: bo
   );
 }
 
-/** The empty place at the end of a row. Alone in a row (two across on phones, four on tablets) it needs no height to match. */
+/** The empty place at the end of a row. Alone in a row (two across on phones, four beyond that) it needs no height to match. */
 function Gap({ children, after, ask = "Ask us", onClick }: { children: string; after: number; ask?: string; onClick: () => void }) {
   return (
     <li className="pg-facing pg-facing-gap" data-alone-2={after % 2 === 0} data-alone-4={after % 4 === 0}>
@@ -85,7 +86,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   }
 
   // Typing looks through every brand, whichever one is showing, and keeps the closest first.
-  const results = useMemo(() => (searching ? searchFeaturedItems(heard) : []), [searching, heard]);
+  const results = useMemo(() => (searching ? listFor(heard) : []), [searching, heard]);
   const nothing = searching && results.length === 0;
   const groups = BRAND_GROUPS.filter((g) => brand === "All" || g.brand === brand);
   const spoken = useSettled(!searching ? "" : nothing ? `${heard} isn’t one of these items. You can ask if we carry it.` : `${results.length} of our featured items match ${heard}.`);
@@ -93,7 +94,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   function submit(e: FormEvent) {
     e.preventDefault();
     // Enter can beat the pause, so the ask goes by what's written now.
-    const now = wanted ? searchFeaturedItems(wanted) : [];
+    const now = wanted ? listFor(wanted) : [];
     if (now.length === 0) onAsk(makeGapAsk(wanted));
     else if (now.length === 1 && now[0]) onAsk(makeItemAsk(now[0]));
     else (document.activeElement as HTMLElement | null)?.blur();
@@ -101,7 +102,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
 
   return (
     <>
-      <section className="pg-head pg-wrap" aria-labelledby="pg-lines-title">
+      <section className="pg-head pg-wrap" data-tucked={nothing} aria-labelledby="pg-lines-title">
         <h1 id="pg-lines-title">Eleven items we’ve featured</h1>
         <p>All from our 2024 and 2025 promotions, and only a small part of what we supply. If yours isn’t here, write it on the tag.</p>
       </section>
@@ -109,7 +110,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       <div className="pg-find">
         <form className="pg-wrap" onSubmit={submit} role="search">
           <div className="pg-find-tag">
-            <WritingLine value={query} onChange={write} onFocus={() => setReached(true)} label="Search the featured items, or write what you need" placeholder="What do you need?" question={nothing} />
+            <WritingLine value={query} onChange={write} onFocus={() => setReached(true)} label="Search the featured items, or write what you need" placeholder="What do you need?" />
           </div>
           <div className="pg-find-brands" role="group" aria-label="Show one brand">
             {BRAND_FILTERS.map((b) => (
@@ -139,7 +140,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </div>
       )}
       {nothing ? (
-        <section className="pg-missing" aria-label="Not one of our featured items">
+        <section className="pg-missing" data-found="none" aria-label="Not one of our featured items">
           <div className="pg-missing-picture">
             <Art name="shelf-wide" mobileName="shelf-phone" />
           </div>

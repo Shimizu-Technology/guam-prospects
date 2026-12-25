@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Art } from "./Art";
-import { type PublishedItem } from "./data";
 
-/** What the visitor has written on the tag: nothing, something we've featured (looking, until its picture is here), or something to ask about. */
-export type TagState = "empty" | "looking" | "found" | "asking";
+/**
+ * What the visitor has written on the tag: nothing, half a word, something we've featured (looking,
+ * until its picture is here), several of them, the wrong size of one, or something to ask about.
+ */
+export type TagState = "empty" | "writing" | "looking" | "found" | "many" | "size" | "asking";
 
-/** One product, standing in the gap once it has arrived. */
+/** One product, or one of each from a brand, standing in the gap once it has arrived. */
 function Goods({ id, on, onArrive }: { id: string; on: boolean; onArrive: (id: string) => void }) {
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -34,22 +36,24 @@ function Goods({ id, on, onArrive }: { id: string; on: boolean; onArrive: (id: s
  */
 export function Shelf({
   state,
-  item,
+  picture,
   likely,
   onArrive,
   reaching,
   children,
 }: {
   state: TagState;
-  item: PublishedItem | null;
+  /** The drawing that answers what's written. */
+  picture: string | null;
   /** The best match for what's typed so far. Only its picture is fetched, ahead of the answer. */
-  likely: PublishedItem | null;
+  likely: string | null;
   onArrive: (id: string) => void;
   reaching: boolean;
   children: ReactNode;
 }) {
   const [fetched, setFetched] = useState<string[]>([]);
-  if (likely && !fetched.includes(likely.id)) setFetched([...fetched, likely.id]);
+  if (likely && !fetched.includes(likely)) setFetched([...fetched, likely]);
+  const shown = state === "found" || state === "many" || state === "size" ? picture : null;
   return (
     <div className="pg-shelf" data-state={state} data-reaching={reaching}>
       <Art
@@ -62,7 +66,7 @@ export function Shelf({
       <div className="pg-shelf-dim" aria-hidden="true" />
       <div className="pg-gap" aria-hidden="true">
         {fetched.map((id) => (
-          <Goods key={id} id={id} on={state === "found" && item?.id === id} onArrive={onArrive} />
+          <Goods key={id} id={id} on={shown === id} onArrive={onArrive} />
         ))}
       </div>
       {children}
