@@ -61,7 +61,9 @@ function Footer() {
             <br />
             Coca-Cola Beverage Co. (Guam), Inc.
             <br />
-            {GUAM.address.join(", ")}
+            {GUAM.address[0]}
+            <br />
+            {GUAM.address[1]}
           </p>
           <nav aria-label="Footer">
             {NAV.map((n) => (

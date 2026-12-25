@@ -48,7 +48,11 @@ export function ChamooritaPage() {
       <section className="visit">
         <div>
           <h2>Find her in Barrigada Heights</h2>
-          <address>{GUAM.address.join(", ")}</address>
+          <address>
+            {GUAM.address[0]}
+            <br />
+            {GUAM.address[1]}
+          </address>
           <p className="btns">
             <Link className="btn-red" to={`/${SLUG}/products`}>
               Find a product
