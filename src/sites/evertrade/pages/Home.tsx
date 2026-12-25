@@ -42,7 +42,7 @@ function Bench() {
           <p>Evertrade supplies Guam's restaurants and hotels. Pick a rim size to see which cups and lids go together.</p>
           <Stops label="Rim size, mm" className="rims" name="rim" options={RIMS.map((r) => ({ value: r.mm, text: String(r.mm) }))} value={rim.mm} onChange={pick} />
         </div>
-        <LidInJaws rim={rim} kind={lid.kind} code={codeOf(lid.id)} stamp={!lid.noRim} live={live} />
+        <LidInJaws rim={rim} kind={lid.kind} code={codeOf(lid.id)} stamp={!lid.noRim} live={live} onMove={slide} onDrop={() => setLive(null)} />
       </div>
       <div className="beam">
         <div className="wide">
@@ -101,7 +101,7 @@ function Bench() {
                         code={codeOf(l.id)}
                         note={<Tight>{`${packOf(item(l.id))} · ${fitNote(l, rim)}`}</Tight>}
                         dim={off}
-                        subject={pairSubject(l.ids, l.noRim ? undefined : `${rim.mm} mm`)}
+                        subject={pairSubject(l.ids, l.noRim ? undefined : `${rim.mm} mm`, cup !== null && !off && !l.note)}
                         chosen={lidAt === i}
                         onChoose={() => setLidAt(i)}
                       />
@@ -208,7 +208,10 @@ export function Home() {
               ))}
             </ul>
           </div>
-          <BagNest value="33 gal" />
+          <figure className="nest-fig">
+            <BagNest value="33 gal" to={(key) => `${BASE}/sizes?gal=${/\d+/.exec(key)![0]}#bags`} />
+            <figcaption className="fine">Trash bags, lying flat. Tap one for its codes.</figcaption>
+          </figure>
         </div>
       </section>
       <Finder />

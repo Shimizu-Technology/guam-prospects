@@ -263,9 +263,21 @@ export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | 
 }
 
 /** The lid held between the jaws, with the other published rims as hairlines from the same corner. */
-export function LidInJaws({ rim, kind, code, stamp, live }: { rim: Rim; kind: LidKind; code: string; stamp: boolean; live: number | null }) {
+export function LidInJaws({ rim, kind, code, stamp, live, onMove, onDrop }: { rim: Rim; kind: LidKind; code: string; stamp: boolean; live: number | null; onMove: (mm: number) => void; onDrop: () => void }) {
+  const plan = useRef<SVGSVGElement>(null);
+  /** How far from the jaw's edge it was taken hold of, in millimeters, so it never jumps to the pointer. */
+  const [grip, setGrip] = useState<number | null>(null);
+  function read(e: PointerEvent) {
+    const box = plan.current!.getBoundingClientRect();
+    return ((e.clientX - box.left) / box.width) * 121 - 7;
+  }
+  function drop() {
+    if (grip === null) return;
+    setGrip(null);
+    onDrop();
+  }
   return (
-    <svg className="plan" viewBox="-7 -108 121 108" role="img" aria-label={stamp ? `A ${rim.mm} millimeter lid held between the jaws of a caliper` : `The lid listed for the ${rim.cups[0]?.size} cup, in a caliper set to the ${rim.mm} millimeter rim of the cup`}>
+    <svg ref={plan} className="plan" viewBox="-7 -108 121 108" role="img" aria-label={stamp ? `A ${rim.mm} millimeter lid held between the jaws of a caliper` : `The lid listed for the ${rim.cups[0]?.size} cup, in a caliper set to the ${rim.mm} millimeter rim of the cup`}>
       {RIMS.filter((r) => r.mm > rim.mm).map((r) => (
         <circle key={r.mm} className="ring" cx={r.mm / 2} cy={-r.mm / 2} r={r.mm / 2} />
       ))}
@@ -276,7 +288,18 @@ export function LidInJaws({ rim, kind, code, stamp, live }: { rim: Rim; kind: Li
       </g>
       <path className="jaw" d="M0 0V-76H-1.6Q-7 -66 -7 -50V0Z" />
       <path className="jaw-edge" d="M-0.7 0V-76M-4.4 0V-53" />
-      <g className="slide" style={{ transform: `translateX(${live ?? rim.mm}px)` }}>
+      <g
+        className="slide jaw-hold"
+        style={{ transform: `translateX(${live ?? rim.mm}px)` }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setGrip(read(e) - rim.mm);
+        }}
+        onPointerMove={(e) => grip !== null && onMove(read(e) - grip)}
+        onPointerUp={drop}
+        onPointerCancel={drop}
+      >
+        <rect className="jaw-hit" x="-9" y="-80" width="22" height="80" />
         <path className="jaw" d="M0 0V-76H1.6Q7 -66 7 -50V0Z" />
         <path className="jaw-edge" d="M0.7 0V-76M4.4 0V-53" />
       </g>

@@ -2,7 +2,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { BASE, codesAsked, CONTACT, noteOf, packOf, rowName, subjectOf, useAsk, variantOf, type Item, type Subject } from "./lib";
+import { BASE, bagGap, codesAsked, CONTACT, noteOf, packOf, rowName, subjectOf, useAsk, variantOf, type Item, type Subject } from "./lib";
 
 export function Wordmark() {
   return (
@@ -91,7 +91,7 @@ export function Keep({ children }: { children: string }) {
 
 /** Sizes hold together too: "12–14 oz" never breaks at its dash. */
 export function Tight({ children }: { children: string }) {
-  return children.split(/(\d[\d.,½¼¾⅔]*(?:–\d[\d.,]*)? (?:oz|mm|gal)\b)/).map((bit, i) =>
+  return children.split(/(\d[\d.,½¼¾⅔]*(?:–\d[\d.,]*)? (?:oz|mm|gal|mic|mil)\b)/).map((bit, i) =>
     i % 2 ? (
       <span key={i} className="keep">
         {bit}
@@ -192,15 +192,20 @@ export function ItemRow({ one, size = one.size, name = rowName(one), asked = "",
   const [view, setView] = useState<"none" | "wanted" | "all">(wanted.length ? "wanted" : "none");
   const open = view !== "none";
   const shown = view === "wanted" ? wanted : codes;
-  const note = noteOf(one);
+  const gap = bagGap(one);
+  const note = noteOf(one) || gap;
   const many = codes.length > 1;
+  const about = subjectOf(one);
+  if (without) about.question = `Do you have this in ${without}? What does it cost?`;
+  // The codes a search asked for come first in the question too, and one alone needs no choosing.
+  if (about.pick && wanted.length) about.pick.of.sort((a, b) => Number(wanted.some(([, c]) => c === b.code)) - Number(wanted.some(([, c]) => c === a.code)));
   return (
     <Row
       size={size}
       name={name}
-      detail={note ? { text: note, always: one.group === "cups" || one.group === "lids" } : undefined}
+      detail={note ? { text: note, always: gap !== "" || one.group === "cups" || one.group === "lids" } : undefined}
       pack={packOf(one)}
-      subject={without ? { ...subjectOf(one), question: `Do you have this in ${without}? What does it cost?` } : subjectOf(one)}
+      subject={wanted.length === 1 ? variantOf(one, ...wanted[0]!) : about}
       code={
         many ? (
           <button type="button" className="row-codes" aria-expanded={open} onClick={() => setView(view === "all" ? "none" : "all")}>
@@ -294,11 +299,14 @@ export function HoursScale() {
   const showing = now.hour >= 8 && now.hour <= 17;
   const today = DAYS.find((d) => d.on.includes(now.day));
   const late = today && now.hour >= 12;
+  const time = `It's ${clock(now.hour)} on Guam`;
   const status = !today
     ? "It's Sunday on Guam, and no Sunday hours are published."
-    : now.hour < 12
-      ? `It's ${clock(now.hour)} on Guam, before the noon cutoff.`
-      : `It's ${clock(now.hour)} on Guam, past today's noon cutoff.${late && now.day === 6 ? " No Sunday hours are published, so ask which day." : ""}`;
+    : now.hour < today.from
+      ? `${time}. Evertrade opens at ${clock(today.from)}, and the same-day cutoff is noon.`
+      : now.hour < 12
+        ? `${time}, before the noon cutoff.`
+        : `${time}, past today's noon cutoff${now.hour >= today.to ? `, and Evertrade closed at ${clock(today.to)}` : ""}.${late && now.day === 6 ? " No Sunday hours are published, so ask which day." : ""}`;
   return (
     <div className="hours">
       <div className="hours-chart">
@@ -319,13 +327,12 @@ export function HoursScale() {
                   <i className="before" style={{ left: pct(d.from), width: `calc(${pct(12)} - ${pct(d.from)})` }}>
                     {d === DAYS[0] && "Same day"}
                   </i>
-                  {d.on[0] === 6 ? (
-                    <i className="which" style={{ left: pct(12) }}>
+                  <i className="after" style={{ left: pct(12), width: `calc(${pct(d.to)} - ${pct(12)})` }}>
+                    {d === DAYS[0] && "Next day"}
+                  </i>
+                  {d.on[0] === 6 && (
+                    <i className="which" style={{ left: pct(d.to) }}>
                       Ask which day
-                    </i>
-                  ) : (
-                    <i className="after" style={{ left: pct(12), width: `calc(${pct(d.to)} - ${pct(12)})` }}>
-                      {d === DAYS[0] && "Next day"}
                     </i>
                   )}
                   {showing && d === today && <b style={{ left: pct(now.hour) }} />}

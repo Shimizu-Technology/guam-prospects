@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Route, Routes, useLocation } from "react-router";
-import { AskSheet } from "../../kit/AskSheet";
+import { AskSheet, Sheet } from "../../kit/AskSheet";
 import { ConceptShell } from "../../kit/ConceptShell";
 import { AskContext, CONTACT, glue, type Subject } from "./lib";
-import { Footer, Header } from "./parts";
+import { Code, Footer, Header } from "./parts";
 import { Contact, NotHere } from "./pages/Contact";
 import { Home } from "./pages/Home";
 import { Items } from "./pages/Items";
@@ -13,6 +13,38 @@ import site from "./site.json";
 import "./theme.css";
 
 const TITLES: Record<string, string> = { lids: "Cup and lid chart", sizes: "Sizes", items: "All items", contact: "Contact" };
+
+/** One item with many codes: pick one, then ask about it. Back leaves this sheet, and that opens the question. */
+function PickSheet({ subject, onDone }: { subject: Subject; onDone: (next: Subject | null) => void }) {
+  const next = useRef<Subject | null>(null);
+  const { kind, of } = subject.pick!;
+  function pick(to: Subject) {
+    next.current = to;
+    window.history.back();
+  }
+  return (
+    <Sheet title={glue(`Which ${subject.name}?`)} onClose={() => onDone(next.current)}>
+      <p className="pick-say">
+        {of.length} {kind} are listed. Pick the one you need.
+      </p>
+      <ul className="variants">
+        {of.map((one) => (
+          <li key={one.label + one.code}>
+            <button type="button" onClick={() => pick(one.subject)}>
+              <span>{one.label}</span>
+              <b>
+                <Code>{one.code}</Code>
+              </b>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="pick-any" onClick={() => pick({ ...subject, pick: undefined })}>
+        Not sure yet? Ask about {of.length === 2 ? "both" : `all ${of.length}`} {kind}
+      </button>
+    </Sheet>
+  );
+}
 
 export default function Evertrade() {
   const [subject, setSubject] = useState<Subject | null>(null);
@@ -29,7 +61,8 @@ export default function Evertrade() {
           <Route path="*" element={<NotHere />} />
         </Routes>
       </AskContext.Provider>
-      {subject && (
+      {subject?.pick && <PickSheet subject={subject} onDone={setSubject} />}
+      {subject && !subject.pick && (
         <AskSheet
           title={glue(`Ask about ${subject.name}`)}
           about={subject.rows}

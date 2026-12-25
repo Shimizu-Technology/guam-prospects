@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router";
-import { codeOf, item, ITEMS, packOf, subjectOf, useAsk, variantOf, type Item } from "../lib";
+import { Link, useSearchParams } from "react-router";
+import { bagGap, codeOf, item, ITEMS, packOf, subjectOf, useAsk, variantOf, type Item } from "../lib";
 import { BagNest, BoardNest, BoxNest } from "../Nest";
 import { Code, ItemRow, Row, Stops } from "../parts";
 
@@ -8,8 +8,12 @@ import { Code, ItemRow, Row, Stops } from "../parts";
 
 const GALLONS = ["4–5 gal", "7–10 gal", "12–16 gal", "33 gal", "45 gal", "55 gal"];
 
+/** A link can open a section at one size: ?gal=55#bags. */
+const asked = (options: string[], start: string | null) => options.find((o) => start && o.startsWith(start) && !/\d/.test(o.charAt(start.length)));
+
 function Bags() {
-  const [gal, setGal] = useState("33 gal");
+  const [params] = useSearchParams();
+  const [gal, setGal] = useState(() => asked(GALLONS, params.get("gal")) ?? "33 gal");
   const bags = ITEMS.filter((i) => i.group === "bags" && i.size === gal);
   return (
     <section id="bags" className="measure narrow" data-ground="white">
@@ -18,23 +22,25 @@ function Bags() {
           <h2>Trash bags</h2>
           <Stops label="Gallons" className="thirds" name="gal" options={GALLONS.map((g) => ({ value: g, text: g.replace(" gal", "") }))} value={gal} onChange={setGal} />
         </div>
-        <BagNest value={gal} onChange={setGal} />
+        <figure className="nest-fig">
+          <BagNest value={gal} onChange={setGal} />
+          <figcaption className="fine">{gal === "4–5 gal" ? "4 to 5 gal sizes aren't listed, so it isn't drawn." : "Bags are drawn lying flat."}</figcaption>
+        </figure>
         <div className="measure-list">
           <h3>{gal}</h3>
           <ul className="rows">
             {bags.map((b) => {
               const film = /[\d.]+ mi[cl]$/.exec(b.title)?.[0];
               const kind = b.title.replace("Trash bag, ", "").replace(`, ${film}`, "");
-              const code = codeOf(b.id);
               return (
                 <Row
                   key={b.id}
                   size={b.detail ?? "–"}
                   name={`${kind.charAt(0).toUpperCase() + kind.slice(1)}${film ? `, ${film}` : ""}`}
-                  detail={b.detail ? undefined : { text: "Dimensions not listed. Ask.", always: true }}
-                  code={<Code>{code}</Code>}
+                  detail={b.detail ? undefined : { text: bagGap(b), always: true }}
+                  code={<Code>{codeOf(b.id)}</Code>}
                   pack={packOf(b)}
-                  subject={b.detail ? subjectOf(b) : { ...subjectOf(b), question: `What are the dimensions of the ${code}? What does it cost, and do you have it now?` }}
+                  subject={subjectOf(b)}
                 />
               );
             })}
@@ -50,12 +56,13 @@ function Bags() {
 const INCHES = ["5″", "6″", "7″", "8″", "9″"];
 const MATERIALS: [string, RegExp][] = [
   ["Compostable bagasse", /bagasse/],
-  ["Clear plastic", /plastic/],
+  ["Plastic", /plastic/],
   ["Styrofoam", /styrofoam/],
 ];
 
 function Boxes() {
-  const [inch, setInch] = useState("9″");
+  const [params] = useSearchParams();
+  const [inch, setInch] = useState(() => asked(INCHES, params.get("box")) ?? "9″");
   const hinged = ITEMS.filter((i) => i.title.startsWith("Hinged container") && i.size?.startsWith(inch));
   return (
     <section id="boxes" className="measure" data-ground="slate" data-flip="">
@@ -66,7 +73,7 @@ function Boxes() {
         </div>
         <figure className="nest-fig">
           <BoxNest value={inch} onChange={setInch} parts={hinged.some((h) => /3 compartments/.test(h.title)) ? 3 : 1} />
-          <figcaption className="fine">Boxes listed with one number are drawn square.</figcaption>
+          <figcaption className="fine">{inch === "9″" && "The 9 × 6″ box isn't square, so it isn't drawn. "}Boxes listed with one number are drawn square.</figcaption>
         </figure>
         <div className="measure-list">
           {MATERIALS.map(([name, test]) => {
@@ -77,7 +84,7 @@ function Boxes() {
                 {found.length ? (
                   <ul className="rows">
                     {found.map((h) => (
-                      <Row key={h.id} size={h.size} name={/(\d compartments?)/.exec(h.title)![1]} code={<Code>{codeOf(h.id)}</Code>} pack={packOf(h)} subject={subjectOf(h)} />
+                      <Row key={h.id} size={h.size} name={`${/(\d compartments?)/.exec(h.title)![1]}${h.title.includes("clear") ? ", clear" : ""}`} code={<Code>{codeOf(h.id)}</Code>} pack={packOf(h)} subject={subjectOf(h)} />
                     ))}
                   </ul>
                 ) : (
@@ -213,7 +220,7 @@ function Pans() {
         <p className="fine">
           A dash means that size isn't on Evertrade's list.
         </p>
-        <h3 className="foil-head">Aluminum pans, by the case</h3>
+        <h3 className="foil-head" id="foil">Aluminum pans, by the case</h3>
         <ul className="rows two">
           {foil.map((p) => (
             <ItemRow key={p.id} one={p} size={p.size ?? "Oval"} name={p.size ? p.title.replace(/^Aluminum (pan, (full|half), |pan |rectangle )/, "").replace(", full", "").replace(/^./, (c) => c.toUpperCase()) : "Pan"} />

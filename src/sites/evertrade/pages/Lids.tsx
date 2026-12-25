@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CupFamily, LidTop } from "../Caliper";
 import { ASK_WHICH, BY_NAME, fitNote, NO_LID, RIMS, thing } from "../fit";
@@ -6,7 +6,10 @@ import { BASE, codeOf, CONTACT, item, packOf, subjectOf, useAsk, type Subject } 
 import { Tight } from "../parts";
 import { GENERIC, pairSubject, versionOf } from "../pairs";
 
-function Entry({ size, name, codes, note, subject }: { size?: string; name: string; codes: [code: string, version?: string][]; note?: ReactNode; subject: Subject }) {
+/** The case pack, short enough for a column on the wall print: "1,000/cs". */
+const shortPack = (id: number) => (packOf(item(id)) || "Ask").replace(/ per case$/, "/cs").replace(/ packs of /, " × ");
+
+function Entry({ id, size, name, codes, note, subject }: { id: number; size?: string; name: string; codes: [code: string, version?: string][]; note?: ReactNode; subject: Subject }) {
   const ask = useAsk();
   return (
     <li>
@@ -23,6 +26,9 @@ function Entry({ size, name, codes, note, subject }: { size?: string; name: stri
           ))}
         </span>
         {note && <span className="entry-note">{note}</span>}
+        <span className="entry-count" aria-hidden="true">
+          {shortPack(id)}
+        </span>
         <span className="entry-ask">Ask</span>
       </button>
     </li>
@@ -33,7 +39,7 @@ const pack = (id: number) => <span className="pack">{packOf(item(id)) || "Ask ab
 
 const cupEntry = (id: number, question?: string) => {
   const it = item(id);
-  return <Entry key={id} size={it.size} name={it.title} codes={[[codeOf(id)]]} note={pack(id)} subject={{ ...subjectOf(it), question }} />;
+  return <Entry key={id} id={id} size={it.size} name={it.title} codes={[[codeOf(id)]]} note={pack(id)} subject={{ ...subjectOf(it), ...(question && { question }) }} />;
 };
 /** How many a lid comes by, then what it fits. The wall print keeps only the fit. */
 const lidNote = (id: number, fit?: string) => (
@@ -42,14 +48,16 @@ const lidNote = (id: number, fit?: string) => (
     {fit && (
       <>
         <span className="pack"> · </span>
-        <Tight>{fit}</Tight>
+        <span className="fit">
+          <Tight>{fit}</Tight>
+        </span>
       </>
     )}
   </>
 );
-const lidEntry = (id: number, note?: string, question?: string) => {
+const lidEntry = (id: number, note?: string) => {
   const it = item(id);
-  return <Entry key={id} name={it.title} codes={[[codeOf(id)]]} note={lidNote(id, note)} subject={{ ...subjectOf(it), question }} />;
+  return <Entry key={id} id={id} name={it.title} codes={[[codeOf(id)]]} note={lidNote(id, note)} subject={subjectOf(it)} />;
 };
 
 /** The parts of the chart that aren't sorted by rim. */
@@ -59,6 +67,13 @@ export function Lids() {
   const [params, setParams] = useSearchParams();
   const wanted = params.get("set") ?? "";
   const set = wanted === "all" || MORE.some(([id]) => id === wanted) || RIMS.some((r) => String(r.mm) === wanted) ? wanted : "98";
+
+  // A link to one part goes to it. A phone shows only that part, so it stays at the top.
+  useEffect(() => {
+    if (wanted && window.matchMedia("(min-width: 700px)").matches) document.getElementById(`set-${wanted}`)?.scrollIntoView();
+    // Only on arrival: picking a part here scrolls by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** A phone shows one part at a time. A wide screen shows all of it and goes to the part picked. */
   function pick(id: string) {
@@ -72,7 +87,8 @@ export function Lids() {
       <div className="wide chart-head">
         <h1>Cup and lid chart</h1>
         <div>
-          <p>Every match here is one Evertrade's own item list gives. Where the list isn't clear, it says to ask.</p>
+          <p className="chart-from">From Evertrade's October 2024 list</p>
+          <p>Every match here is one that list gives. Where it isn't clear, the chart says to ask.</p>
           <button type="button" className="button" onClick={() => window.print()}>
             Print it for the wall
           </button>
@@ -123,7 +139,7 @@ export function Lids() {
               <h3>{thing(r) === "cup" ? (r.cups.length > 1 ? "Cups" : "Cup") : "Containers"}</h3>
               <ul className="entries-rim">
                 {r.cups.map((c) => (
-                  <Entry key={c.size} size={c.size} name={c.name} codes={c.ids.map((id) => [codeOf(id), c.ids.length > 1 ? versionOf(id) : undefined])} note={pack(c.id)} subject={pairSubject(c.ids, `${r.mm} mm`)} />
+                  <Entry key={c.size} id={c.id} size={c.size} name={c.name} codes={c.ids.map((id) => [codeOf(id), c.ids.length > 1 ? versionOf(id) : undefined])} note={pack(c.id)} subject={pairSubject(c.ids, `${r.mm} mm`)} />
                 ))}
               </ul>
             </div>
@@ -131,7 +147,7 @@ export function Lids() {
               <h3>{r.lids.length === 1 ? "Lid" : "Lids"}</h3>
               <ul>
                 {r.lids.map((l) => (
-                  <Entry key={l.name} name={l.name} codes={[[codeOf(l.id)]]} note={lidNote(l.id, fitNote(l, r))} subject={pairSubject(l.ids, l.noRim ? undefined : `${r.mm} mm`)} />
+                  <Entry key={l.name} id={l.id} name={l.name} codes={[[codeOf(l.id)]]} note={lidNote(l.id, fitNote(l, r))} subject={pairSubject(l.ids, l.noRim ? undefined : `${r.mm} mm`)} />
                 ))}
               </ul>
             </div>
@@ -197,7 +213,7 @@ export function Lids() {
               <div key={p.cups.join()} className="chart-pair" data-ask="">
                 <p>{p.say}</p>
                 <ul>{p.cups.map((id) => cupEntry(id, `Which lid fits the ${codeOf(id)}?`))}</ul>
-                <ul>{p.lids.map((id) => lidEntry(id, undefined, `Which of your containers does the ${codeOf(id)} fit?`))}</ul>
+                <ul>{p.lids.map((id) => lidEntry(id))}</ul>
               </div>
             ))}
           </div>

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { GLASSES, sketch } from "./glasses";
 import { codeOf, item, subjectOf, useAsk } from "./lib";
 
@@ -31,19 +31,28 @@ export function GlassBench() {
     center(DRAWN.list.findIndex((g) => g.id === 307), "auto");
   }, []);
 
-  function step(by: number) {
-    const next = Math.min(DRAWN.list.length - 1, Math.max(0, chosen + by));
+  function choose(index: number) {
+    const next = Math.min(DRAWN.list.length - 1, Math.max(0, index));
     setChosen(next);
     center(next, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+    return next;
+  }
+  const step = (by: number) => choose(chosen + by);
+  /** The shelf is one stop for the Tab key. Arrows, Home and End move along it. */
+  function keys(e: KeyboardEvent<HTMLDivElement>) {
+    const to = { ArrowRight: chosen + 1, ArrowDown: chosen + 1, ArrowLeft: chosen - 1, ArrowUp: chosen - 1, Home: 0, End: DRAWN.list.length - 1 }[e.key];
+    if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    list.current!.querySelectorAll("button")[choose(to)]!.focus({ preventScroll: true });
   }
 
   return (
-    <section className="glasses">
+    <section className="glasses" id="glasses">
       <div className="wide glasses-say">
         <h2>36 Libbey glasses, lined up by ounces</h2>
         <p>They run from 1 oz to 34 oz. The Grande II has no ounces listed, so it stands at the end. These are sketches of each kind of glass, not Libbey's patterns.</p>
       </div>
-      <div className="shelf" ref={list} role="group" aria-label="Libbey glasses by ounces" tabIndex={-1}>
+      <div className="shelf" ref={list} role="radiogroup" aria-label="Libbey glasses by ounces" tabIndex={-1} onKeyDown={keys}>
         <div className="shelf-in" style={{ width: `calc(var(--g) * ${DRAWN.width})` }}>
           {DRAWN.list.map((g, i) => {
             const one = item(g.id);
@@ -51,7 +60,9 @@ export function GlassBench() {
               <button
                 key={g.id}
                 type="button"
-                aria-pressed={i === chosen}
+                role="radio"
+                aria-checked={i === chosen}
+                tabIndex={i === chosen ? 0 : -1}
                 aria-label={`${one.size ?? "Ounces not listed"}, ${one.title}`}
                 onClick={() => setChosen(i)}
                 style={{ width: `calc(var(--g) * ${g.slot + 26})` }}

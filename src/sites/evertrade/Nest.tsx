@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 
 /** Flat things drawn to scale from one corner, with an inch rule up the side and along the bottom. */
 interface Flat {
@@ -15,6 +16,7 @@ function Nest({
   shapes,
   value,
   onChange,
+  to,
   across,
   up,
   every,
@@ -28,6 +30,8 @@ function Nest({
   shapes: Flat[];
   value?: string;
   onChange?: (key: string) => void;
+  /** Where a shape leads, when a tap opens another page. */
+  to?: (key: string) => string;
   /** Inches shown on each rule. */
   across: number;
   up: number;
@@ -52,19 +56,30 @@ function Nest({
   const ordered = [...shapes].sort((a, b) => rank[state(a)] - rank[state(b)] || b.w * b.h - a.w * a.h);
   const font = t * 0.54;
   const covered = (s: Flat) => chosen && state(s) === "plain" && s.h - labelAt(s, font) < chosen.h && s.w - s.label.length * font * 0.55 < chosen.w;
+  const shape = (s: Flat) => (
+    <>
+      <rect className="flat-hit" y={-s.h} width={s.w} height={s.h} />
+      {draw(s, state(s))}
+      {!covered(s) && (
+        <text className="flat-label" data-light={state(s) !== "plain" || light ? "" : undefined} x={s.w - (labelIn?.(s, state(s)) ?? t * 0.28)} y={-s.h + labelAt(s, font)} textAnchor="end" fontSize={font}>
+          {s.label}
+        </text>
+      )}
+    </>
+  );
   return (
-    <svg className={`nest ${className}`} viewBox={`${-t} ${-up - t * 0.5} ${across + t * 1.5} ${up + t * 1.5}`} role="img" aria-label={label}>
-      {ordered.map((s) => (
-        <g key={s.key} className="flat" data-state={state(s)} onClick={onChange && (() => onChange(s.key))}>
-          <rect className="flat-hit" y={-s.h} width={s.w} height={s.h} />
-          {draw(s, state(s))}
-          {!covered(s) && (
-            <text className="flat-label" data-light={state(s) !== "plain" || light ? "" : undefined} x={s.w - (labelIn?.(s, state(s)) ?? t * 0.28)} y={-s.h + labelAt(s, font)} textAnchor="end" fontSize={font}>
-              {s.label}
-            </text>
-          )}
-        </g>
-      ))}
+    <svg className={`nest ${className}`} viewBox={`${-t} ${-up - t * 0.5} ${across + t * 1.5} ${up + t * 1.5}`} role={to ? "group" : "img"} aria-label={label}>
+      {ordered.map((s) =>
+        to ? (
+          <Link key={s.key} className="flat" data-state={state(s)} to={to(s.key)} aria-label={`${s.key} trash bags`}>
+            {shape(s)}
+          </Link>
+        ) : (
+          <g key={s.key} className="flat" data-state={state(s)} data-tap={onChange && ""} onClick={onChange && (() => onChange(s.key))}>
+            {shape(s)}
+          </g>
+        ),
+      )}
       <path className="rule" d={`M${-t} ${-up - t * 0.5}H0V0H${across + t * 0.5}V${t}H${-t}Z`} />
       <path
         className="rule-tick"
@@ -121,13 +136,14 @@ function Bag({ w, h, state }: Flat & { state: State }) {
     </>
   );
 }
-export function BagNest({ value, onChange }: { value: string; onChange?: (key: string) => void }) {
+export function BagNest({ value, onChange, to }: { value: string; onChange?: (key: string) => void; to?: (key: string) => string }) {
   return (
     <Nest
       className="nest-bags"
       shapes={BAGS}
       value={value}
       onChange={onChange}
+      to={to}
       across={44}
       up={60}
       every={12}

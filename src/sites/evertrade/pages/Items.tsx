@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigationType, useSearchParams } from "react-router";
-import { CONTACT, GROUPS, ITEMS, search, useAsk } from "../lib";
+import { Link, useNavigationType, useSearchParams } from "react-router";
+import { BASE, CONTACT, drawnFor, GROUPS, ITEMS, search, useAsk } from "../lib";
 import { ItemRow } from "../parts";
 
 const inside = (name: string) => name.toLowerCase().replace("libbey", "Libbey");
@@ -17,7 +17,8 @@ export function Items() {
   }, [moved, asked]);
   const query = typing.trim();
   const group = GROUPS.find((g) => g.id === params.get("in"));
-  const { found, without } = useMemo(() => (query ? search(query, group?.id) : { found: ITEMS.filter((i) => i.group === group?.id), without: "" }), [query, group?.id]);
+  const { found, without, say } = useMemo((): ReturnType<typeof search> => (query ? search(query, group?.id) : { found: ITEMS.filter((i) => i.group === group?.id), without: "" }), [query, group?.id]);
+  const drawn = useMemo(() => drawnFor(found), [found]);
   const open = !query && !group;
 
   function set(next: { q?: string; in?: string }, replace = false) {
@@ -72,6 +73,12 @@ export function Items() {
             {open ? "A few of each kind. Open one to see all of it." : `${found.length} ${found.length === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${group ? ` in ${inside(group.name)}` : query && found.length > 1 ? ", closest first" : ""}`}
           </p>
           {without && found.length > 0 && <p className="items-without">The list doesn't say “{without}” for {found.length === 1 ? "this" : "these"}. Ask to be sure.</p>}
+          {say && <p className="items-without">{say}</p>}
+          {!open && drawn && (
+            <Link className="items-drawn" to={`${BASE}${drawn.to}`}>
+              {drawn.say}
+            </Link>
+          )}
           {!open && found.length === 0 && (
             <div className="items-none">
               <h2>Nothing listed for “{query}”</h2>
