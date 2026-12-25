@@ -10,8 +10,8 @@ export interface Found {
   exact: boolean;
 }
 
-/** Foods that change what's being asked for. "Fish burger" is not a question about beef patties. */
-const ELSEWHERE = /\b(fish|shrimp|prawns?|salmon|tuna|mahi|squid|crab|lobster|clams?|seafood|tofu|vegan|veggie|lamb|goat|duck|turkey)\b/;
+/** Foods that change what's being asked for. "Fish burger" is not a question about beef patties, and corned beef is not one of these cuts. */
+const ELSEWHERE = /\b(fish|shrimp|prawns?|salmon|tuna|mahi|squid|crab|lobster|clams?|seafood|tofu|vegan|veggie|lamb|goat|duck|turkey|corned)\b/;
 /** Words that say how, or how much, but not what. */
 const DESCRIBING = new Set("a an and the of for with in case cases box pack bulk frozen fresh whole sliced ground boneless bone raw cooked smoked grilled best good price prices foods food famous meat steak roast".split(" "));
 

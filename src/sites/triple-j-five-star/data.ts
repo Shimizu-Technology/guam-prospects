@@ -21,6 +21,8 @@ export interface Cut {
   dishes: Dish[];
   /** Other words a kitchen would type. */
   also: string;
+  /** A choice the videos show, so sales can answer in one go. */
+  choice?: string;
 }
 
 export interface Brand {
@@ -69,6 +71,7 @@ export const CUTS: Cut[] = [
       { name: "Two-bone tomahawk", watch: episode("tTO-bmGQ7bo") },
     ],
     also: "steak bone in rib eye ribeye",
+    choice: "One bone or two?",
   },
   {
     kind: "cut",
@@ -127,6 +130,7 @@ export const CUTS: Cut[] = [
     said: "short rib",
     dishes: [{ name: "Short rib bourguignon", watch: episode("MTu0ozeAbdM") }],
     also: "short ribs braise",
+    choice: "Bone-in or boneless?",
   },
 ];
 

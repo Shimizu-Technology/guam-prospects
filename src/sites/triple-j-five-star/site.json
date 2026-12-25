@@ -12,7 +12,7 @@
     "royal": "#1858A8",
     "gold": "#F2B32B",
     "cream": "#FBF3E0",
-    "beef": "#CF3A34"
+    "beef": "#A82C31"
   },
   "imagery": {
     "hero": {
@@ -20,17 +20,12 @@
       "mobileImage": "tenderloin-phone",
       "alt": "Two chefs in tall white hats carve a seared beef tenderloin at a wooden board",
       "sizes": "1280px"
-    },
-    "brisket": {
-      "image": "brisket",
-      "mobileImage": "brisket-phone",
-      "alt": "A gloved hand on a cutting board beside two thick pieces of smoked brisket with black bark"
     }
   },
   "signatureMoment": {
     "heading": "The plate, then the case",
-    "story": "Each dish from Meat Minutes slides away along a gold cut line to show the raw cut, and the same button then asks sales about it.",
-    "still": "The gold line rests partway across, with the dish on one side and the raw cut on the other."
+    "story": "A gold star pulls a gold line across each dish, and the raw cut takes its place. Asking sales about it is one tap at any point.",
+    "still": "The gold line rests partway across, with the dish on one side and the first of the raw cut on the other."
   },
   "system": {
     "name": "Dish, cut, question",

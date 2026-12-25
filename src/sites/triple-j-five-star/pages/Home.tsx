@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
-import { Art } from "../Art";
-import { ASK_ANYTHING, askAbout, useAsk } from "../ask";
+import { Art, Spread } from "../Art";
+import { askAbout, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
-import { CutStage, StageText, Swap } from "../CutStage";
+import { CutStage, StageText, Way } from "../CutStage";
 import { BASE, BRANDS, CAB, cutById, SLUG } from "../data";
 import site from "../site.json";
 import { Star } from "../Star";
 
-const { hero, brisket: brisketPhoto } = site.imagery;
+const { hero } = site.imagery;
 
 function Opening() {
   const [at, setAt] = useState(0);
-  const ask = useAsk();
-  const cut = cutById("tenderloin");
+  const turned = at > 0.5;
+  const way = <Way phone="up" wide="right" />;
   return (
     <section className="fs-opening" aria-label="Tenderloin">
       <CutStage
@@ -22,6 +22,7 @@ function Opening() {
         onAt={setAt}
         label="Tenderloin, from the dish to the raw cut"
         says={["The carved dish", "Part dish, part raw cut", "The raw tenderloin"]}
+        way={way}
         dish={
           <>
             <SitePhoto
@@ -32,16 +33,21 @@ function Opening() {
               sizes={hero.sizes}
               priority
               className="fs-photo"
-              fallback={<Art name="tenderloin-seared" className="fs-drawn-dish" lazy={false} />}
+              fallback={<Spread lazy={false} />}
             />
             <p className="fs-credit">Hyatt Regency Guam chefs, Meat Minutes</p>
           </>
         }
-        over={<Art name="tenderloin" lazy={false} />}
+        under={<Art name="tenderloin" className="fs-fixed" lazy={false} />}
       >
         <StageText
-          cut={at > 0.5}
-          dishText={
+          className="fs-text"
+          turned={turned}
+          cut={cutById("tenderloin")}
+          see="See it raw"
+          back="See the dish"
+          onTurn={() => setAt(turned ? 0 : 1)}
+          before={
             <>
               <h1>
                 Meat and <br className="fs-br" />
@@ -49,28 +55,13 @@ function Opening() {
                 wholesale, for <br className="fs-br" />
                 Guam and Saipan.
               </h1>
-              <div className="fs-first">
-                <button type="button" className="fs-btn" data-next="" onClick={() => setAt(1)}>
-                  See the raw tenderloin
-                </button>
-                <button type="button" className="fs-quiet" onClick={() => ask(ASK_ANYTHING)}>
-                  Ask sales
-                </button>
-              </div>
+              <p>Drag the star {way} for the raw cut.</p>
             </>
           }
-          cutText={
+          after={
             <>
               <h2>Tenderloin</h2>
-              <div className="fs-back">
-                <p>{CAB}</p>
-                <button type="button" className="fs-quiet" onClick={() => setAt(0)}>
-                  Back to the dish
-                </button>
-              </div>
-              <button type="button" className="fs-btn" data-next="" onClick={() => ask(askAbout(cut))}>
-                Ask about tenderloin
-              </button>
+              <p>{CAB}</p>
             </>
           }
         />
@@ -81,55 +72,37 @@ function Opening() {
 
 function Brisket() {
   const [at, setAt] = useState(0);
-  const ask = useAsk();
-  const cut = cutById("brisket");
+  const turned = at > 0.5;
+  const way = <Way phone="up" wide="left" />;
   return (
     <section className="fs-brisket" aria-label="Brisket">
       <CutStage
         side="right"
         at={at}
         onAt={setAt}
-        label="Brisket, from the dish to the raw cut"
-        says={["The smoked dish", "Part dish, part raw cut", "The raw brisket"]}
-        dish={
-          <>
-            <SitePhoto
-              slug={SLUG}
-              name={brisketPhoto.image}
-              mobileName={brisketPhoto.mobileImage}
-              alt={brisketPhoto.alt}
-              sizes="1280px"
-              className="fs-photo"
-              fallback={<Art name="brisket-smoked" className="fs-drawn-dish" />}
-            />
-            <p className="fs-credit">From Meat Minutes</p>
-          </>
-        }
-        over={<Art name="brisket" />}
+        label="Brisket, from smoked to raw"
+        says={["Smoked and sliced", "Part smoked, part raw", "Raw"]}
+        way={way}
+        dish={<Art name="brisket-smoked" className="fs-fixed" />}
+        under={<Art name="brisket" className="fs-fixed" />}
       >
         <StageText
-          cut={at > 0.5}
-          dishText={
+          className="fs-text"
+          turned={turned}
+          cut={cutById("brisket")}
+          see="See it raw"
+          back="See it smoked"
+          onTurn={() => setAt(turned ? 0 : 1)}
+          before={
             <>
               <h2>Smoked brisket</h2>
-              <p>Seasoned, slow-smoked and sliced.</p>
-              <button type="button" className="fs-btn" data-next="" onClick={() => setAt(1)}>
-                See the raw brisket
-              </button>
+              <p>Seasoned, slow-smoked and sliced. Drag the star {way} to see it raw.</p>
             </>
           }
-          cutText={
+          after={
             <>
               <h2>Brisket</h2>
-              <div className="fs-back">
-                <p>{CAB}</p>
-                <button type="button" className="fs-quiet" onClick={() => setAt(0)}>
-                  Back to the dish
-                </button>
-              </div>
-              <button type="button" className="fs-btn" data-next="" onClick={() => ask(askAbout(cut))}>
-                Ask about brisket
-              </button>
+              <p>{CAB}. Drag the star back to see it smoked.</p>
             </>
           }
         />
@@ -140,64 +113,79 @@ function Brisket() {
 
 function Tomahawk() {
   const [at, setAt] = useState(0);
-  const ask = useAsk();
-  const seared = at > 0.5;
+  const turned = at > 0.5;
   return (
-    <section className="fs-half fs-tomahawk" aria-labelledby="tomahawk">
+    <section className="fs-half fs-tomahawk" aria-label="Tomahawk">
       <CutStage
         both
         at={at}
         onAt={setAt}
         label="Tomahawk, from raw to seared"
         says={["Raw", "Half raw, half seared", "Seared"]}
+        way="right"
         dish={<Art name="tomahawk-raw" className="fs-fixed" />}
         under={<Art name="tomahawk-seared" className="fs-fixed" />}
       />
-      <div className="fs-half-text">
-        <h2 id="tomahawk">Tomahawk</h2>
-        <p>
-          {CAB}. <Swap turned={seared} off="Drag the star right to sear it." on="Seared. Drag it back for raw." />
-        </p>
-        <div className="fs-go">
-          <button type="button" className="fs-btn" onClick={() => ask(askAbout(cutById("tomahawk")))}>
-            Ask about tomahawk
-          </button>
-          <button type="button" className="fs-quiet" onClick={() => setAt(seared ? -1 : 1)}>
-            <Swap turned={seared} off="Show it seared" on="Show it raw" />
-          </button>
-        </div>
-      </div>
+      <StageText
+        className="fs-half-text"
+        turned={turned}
+        cut={cutById("tomahawk")}
+        see="See it seared"
+        back="See it raw"
+        onTurn={() => setAt(turned ? -1 : 1)}
+        before={
+          <>
+            <h2>Tomahawk</h2>
+            <p>{CAB}. Drag the star right to sear it.</p>
+          </>
+        }
+        after={
+          <>
+            <h2>Tomahawk</h2>
+            <p>{CAB}. Drag the star left to see it raw.</p>
+          </>
+        }
+      />
     </section>
   );
 }
 
 function LocoMoco() {
   const [at, setAt] = useState(0);
-  const ask = useAsk();
-  const cut = at > 0.5;
+  const turned = at > 0.5;
   return (
-    <section className="fs-half fs-loco" aria-labelledby="loco-moco">
+    <section className="fs-half fs-loco" aria-label="Loco moco">
       <CutStage
         side="right"
         at={at}
         onAt={setAt}
         label="Loco moco, from the plate to the raw patties"
         says={["The plate", "Part plate, part raw patties", "The raw patties"]}
-        dish={<Art name="loco-moco" className="fs-plate" />}
-        over={<Art name="patties" />}
+        way="up"
+        dish={<Art name="loco-moco" className="fs-fixed" />}
+        under={<Art name="loco-raw" className="fs-fixed" />}
       />
-      <div className="fs-half-text">
-        <h2 id="loco-moco">Loco moco</h2>
-        <p>It starts with {CAB} patties.</p>
-        <div className="fs-go">
-          <button type="button" className="fs-btn" onClick={() => ask(askAbout(cutById("patties")))}>
-            Ask about patties
-          </button>
-          <button type="button" className="fs-quiet" onClick={() => setAt(cut ? 0 : 1)}>
-            <Swap turned={cut} off="Show the patties" on="Back to the plate" />
-          </button>
-        </div>
-      </div>
+      <StageText
+        className="fs-half-text"
+        turned={turned}
+        cut={cutById("patties")}
+        thing="patties"
+        see="See the patties"
+        back="See the plate"
+        onTurn={() => setAt(turned ? 0 : 1)}
+        before={
+          <>
+            <h2>Loco moco</h2>
+            <p>It starts with {CAB} patties. Drag the star up to see them.</p>
+          </>
+        }
+        after={
+          <>
+            <h2>Beef patties</h2>
+            <p>{CAB}. Drag the star down for the plate.</p>
+          </>
+        }
+      />
     </section>
   );
 }
@@ -207,7 +195,7 @@ function Names() {
   return (
     <section className="fs-names" aria-labelledby="names">
       <div className="fs-wrap">
-        <h2 id="names">Thirteen brands in our portfolio. Tap one to ask about price, pack size and availability.</h2>
+        <h2 id="names">Thirteen brands from our portfolio. Pick one to ask about price, pack size and availability.</h2>
         <ul>
           {BRANDS.map((b) => (
             <li key={b.id}>

@@ -22,7 +22,7 @@ function Header() {
         <Link to={BASE} className="fs-brandmark">
           <Star />
           <span>
-            Triple J Five Star <small>Wholesale Foods</small>
+            <b>Triple J</b> <b>Five Star</b> <small>Wholesale Foods</small>
           </span>
         </Link>
         <nav aria-label="Main">
@@ -31,7 +31,7 @@ function Header() {
               Cuts<span> and brands</span>
             </span>
           </NavLink>
-          <NavLink to={`${BASE}/who-we-supply`} className="fs-wide">
+          <NavLink to={`${BASE}/who-we-supply`} className="fs-supply-link">
             Who we supply
           </NavLink>
           <NavLink to={`${BASE}/ask`}>Ask</NavLink>

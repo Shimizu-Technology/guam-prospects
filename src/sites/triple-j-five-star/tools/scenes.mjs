@@ -1,6 +1,7 @@
-import { CRUST, FACE, FAT, GOLDFAT, RAW, ROSE } from "./inks.mjs";
-import { locoMoco } from "./loco-moco.mjs";
-import { cells, clamp, dot, ellipsoid, fbm, noise, norm, smax, smin, smoothstep } from "./math.mjs";
+import { FACE, FAT, RAW } from "./inks.mjs";
+import { grindBump, grindSurface } from "./grind.mjs";
+import { locoMoco, locoRaw } from "./loco-moco.mjs";
+import { clamp, dot, ellipsoid, fbm, noise, norm, smax, smin, smoothstep } from "./math.mjs";
 import { ROASTS } from "./roasts.mjs";
 import { STEAKS } from "./steaks.mjs";
 
@@ -47,7 +48,7 @@ function filet(p) {
 function grain(u, v, edge, seed) {
   if (edge > -0.03 + 0.022 * noise(u * 9, v * 9, seed)) return { mat: 2, phi: edge * 60, tone: 0.98, wet: 0.3 };
   const web = Math.abs(fbm(u * 6 + seed, v * 6, 4, 3)) < 0.02 + 0.012 * noise(u * 9, v * 9, 1) && noise(u * 5, v * 5, seed) > -0.25;
-  return { mat: web ? 2 : 1, solid: web, phi: (v * 0.86 + u * 0.4) * 44 + 1.7 * fbm(u * 4, v * 4, seed, 2), tone: 1.02 + 0.2 * noise(u * 6, v * 6, 3), gloss: 26, wet: 0.45 };
+  return { mat: web ? 2 : 1, hatch: 0, tone: 0.86, add: 0.2 * fbm(u * 5, v * 11, seed, 3), gloss: 26, wet: 0.45 };
 }
 
 const tenderloin = {
@@ -101,30 +102,34 @@ function patty([x, y, z], [cx, cy, cz, r, tilt]) {
   const q = 0.13;
   return Math.hypot(Math.max(d2 + q, 0), Math.max(dy + q, 0)) + Math.min(Math.max(d2 + q, dy + q), 0) - q;
 }
-const grind = (x, y, z) => 0.03 * fbm(x * 8, y * 8, z * 8, 2) - 0.016 * smoothstep(0.55, 0.1, cells(x * 7, y * 7, z * 7));
 const patties = {
   width: 1100,
   height: 644,
-  tolerance: 1.25,
-  smallest: 14,
+  tolerance: 2.1,
+  smallest: 30,
   camera: { eye: [0, 5.6, 6.6], target: [0.05, 0.08, 0.05], zoom: 2.3 },
   near: 6,
   far: 11,
   step: 0.6,
   inks: [RAW, FACE, FAT],
-  map: (p) => Math.min(...PATTIES.map((q) => patty(p, q))) + grind(...p),
-  surface([x, y, z], n) {
-    const strand = fbm(x * 3.4, y * 3.4, z * 3.4, 3);
-    const fleck = cells(x * 6.5 + 3 + noise(x * 9, z * 9), y * 7, z * 9 + noise(x * 9, z * 9, 4)) < 0.2 + 0.17 * noise(x * 4, y * 4, z * 4);
-    return { mat: fleck ? 2 : n[1] > 0.45 ? 1 : 0, solid: false, phi: strand * 21 + (x * 0.4 + z * 0.9) * 9, tone: fleck ? 1.15 : 0.96 + 0.35 * fbm(x * 5, y * 5, z * 5, 2), gloss: 30, wet: 0.6 };
-  },
+  map: (p) => Math.min(...PATTIES.map((q) => patty(p, q))) + grindBump(...p),
+  surface: grindSurface,
+};
+
+/** The thick, cut end faces left, so it's the end that shows first beside the gold line. */
+const flip = ([x, y, z]) => [-x, y, z];
+const loinView = {
+  ...tenderloin,
+  camera: { ...tenderloin.camera, eye: flip(tenderloin.camera.eye), target: flip(tenderloin.camera.target) },
+  map: (p) => tenderloin.map(flip(p)),
+  surface: (p) => tenderloin.surface(flip(p)),
 };
 
 export const SCENES = {
-  tenderloin,
-  "tenderloin-seared": { ...tenderloin, inks: [CRUST, ROSE, GOLDFAT] },
+  tenderloin: loinView,
   patties,
   ...ROASTS,
   ...STEAKS,
   "loco-moco": locoMoco,
+  "loco-raw": locoRaw,
 };

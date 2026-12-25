@@ -44,7 +44,7 @@
   --gold: #f2b32b;
   --cream: #fbf3e0;
   --soft: #c9d4e6;
-  --beef: #cf3a34;
+  --beef: #a82c31;
 
   --d-font-display: "Grenze", "Rockwell Condensed", Georgia, serif;
   --d-font-sans: "Hanken Grotesk Variable", "Helvetica Neue", sans-serif;
@@ -111,7 +111,7 @@
     align-items: center;
     justify-content: center;
     min-height: 54px;
-    padding: 8px 26px;
+    padding: 8px 24px;
     background: var(--gold);
     color: var(--navy);
     font: 700 1.125rem/1.2 var(--d-font-sans);
@@ -138,13 +138,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 22px;
-  }
-  .fs-first {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 22px;
+    gap: 8px 20px;
   }
   .fs-swap {
     display: inline-grid;
@@ -187,6 +181,9 @@
     text-decoration: none;
     white-space: nowrap;
   }
+  .fs-brandmark b {
+    font-weight: inherit;
+  }
   .fs-brandmark svg {
     width: 30px;
     color: var(--gold);
@@ -208,14 +205,15 @@
     align-items: center;
     min-height: 44px;
     min-width: 44px;
-    padding-inline: 9px;
+    justify-content: center;
+    padding-inline: 8px;
     color: var(--cream);
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
   }
   .fs-header nav a:last-child {
-    margin-right: -9px;
+    margin-right: -8px;
   }
   .fs-header nav a[aria-current="page"] {
     text-decoration: underline;
@@ -224,9 +222,25 @@
     text-underline-offset: 7px;
     text-decoration-skip-ink: none;
   }
-  .fs-header .fs-wide,
   .fs-header nav span span {
     display: none;
+  }
+  /* The name takes two lines on a phone, so all three pages fit beside it. */
+  @media (max-width: 559px) {
+    .fs-brandmark b {
+      display: block;
+    }
+    .fs-brandmark small {
+      display: none;
+    }
+    .fs-header nav {
+      gap: 0;
+    }
+  }
+  @media (max-width: 384px) {
+    .fs-header .fs-supply-link {
+      display: none;
+    }
   }
 
   /* ------------------------------------------------------------------ stage
@@ -238,18 +252,22 @@
     --a: 13deg;
     --turn: var(--a);
     --way: 1;
-    --inset: 34px;
+    --inset: 56px;
+    /* Where the star sits along the line at rest, and where it ends up at the far end. */
     --grip: 0px;
+    --far: var(--grip);
     --half-x: (50cqw - var(--inset));
     --half-y: (50cqh - var(--inset));
-    --end: max(-1 * (var(--half-x) - var(--way) * var(--grip) * cos(var(--a))) / sin(var(--a)), -1 * (var(--half-y) + var(--way) * var(--grip) * sin(var(--a))) / cos(var(--a)));
+    --end: max(-1 * (var(--half-x) - var(--way) * var(--far) * cos(var(--a))) / sin(var(--a)), -1 * (var(--half-y) + var(--way) * var(--far) * sin(var(--a))) / cos(var(--a)));
     --back: min((var(--half-x) + var(--way) * var(--grip) * cos(var(--a))) / sin(var(--a)), (var(--half-y) - var(--way) * var(--grip) * sin(var(--a))) / cos(var(--a)));
     --shown: max(0, var(--fs-p));
     --hidden: max(0, -1 * var(--fs-p));
+    --spot: calc(var(--grip) + var(--shown) * (var(--far) - var(--grip)));
     --edge: calc(var(--rest) + var(--shown) * (var(--end) - var(--rest)) + var(--hidden) * (var(--back) - var(--rest)));
     position: relative;
     container-type: size;
-    overflow: hidden;
+    /* Clip, not hidden: nothing can scroll the star out from under a finger. */
+    overflow: clip;
     background: var(--navy);
     user-select: none;
     -webkit-user-select: none;
@@ -289,7 +307,7 @@
     position: absolute;
     inset: 0;
     background: var(--navy);
-    overflow: hidden;
+    overflow: clip;
   }
   .fs-under {
     position: absolute;
@@ -302,7 +320,7 @@
   /* Above both pictures, so neither the line nor the star ever goes behind the meat. */
   .fs-rail {
     --fs-turn: var(--turn);
-    --fs-grip: var(--grip);
+    --fs-grip: var(--spot);
     --fs-rest: calc(var(--rest));
     --fs-end: calc(var(--end));
     --fs-back: calc(var(--back));
@@ -321,7 +339,7 @@
   /* The only part of the picture that takes a touch. Everywhere else still scrolls the page. */
   .fs-grip {
     position: absolute;
-    left: calc(50% + var(--grip) + var(--fs-slide));
+    left: calc(50% + var(--spot) + var(--fs-slide));
     top: 0;
     display: grid;
     place-items: center;
@@ -354,34 +372,27 @@
     paint-order: stroke;
     stroke-linejoin: round;
   }
-  .fs-grip span {
+  .fs-grip > span {
     position: absolute;
     left: 50%;
-    top: 100%;
-    margin-top: -9px;
+    bottom: 100%;
+    margin-bottom: -7px;
     padding: 3px 9px 4px;
+    white-space: nowrap;
     transform: translateX(-50%);
     background: var(--navy);
     color: var(--cream);
     font: 700 0.9375rem/1.2 var(--d-font-sans);
   }
-  .fs-over {
+  /* The same spot on both sides of the line, so one picture turns into the other. */
+  .fs-fixed {
     position: absolute;
-    left: 50cqw;
-    top: 50cqh;
-    width: 0;
-    height: 0;
-    pointer-events: none;
-    transform: translate(calc(var(--x0) + (var(--x1) - var(--x0)) * var(--fs-p)), calc(var(--y0) + (var(--y1) - var(--y0)) * var(--fs-p)))
-      rotate(calc(var(--r0) + (var(--r1) - var(--r0)) * var(--fs-p))) scale(calc(var(--s0) + (1 - var(--s0)) * var(--fs-p)));
-    will-change: transform;
-  }
-  .fs-over img {
-    position: absolute;
+    left: calc(50cqw + var(--x));
+    top: calc(50cqh + var(--y));
     width: var(--w);
     max-width: none;
     height: auto;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%) rotate(var(--r, 0deg));
   }
   .fs-credit {
     position: absolute;
@@ -396,18 +407,25 @@
     opacity: calc(1 - 2.5 * var(--shown));
   }
 
-  /* Both faces share one cell, so the text block never changes height. */
   .fs-text {
     position: absolute;
     display: grid;
+    gap: 16px;
+    /* The words may pass over the line, but never take the star from a finger. */
     pointer-events: none;
+  }
+  .fs-text button {
+    pointer-events: auto;
+  }
+  /* Both wordings share one cell, so the text block never changes height. */
+  .fs-faces {
+    display: grid;
   }
   .fs-face {
     grid-area: 1 / 1;
     align-self: end;
     display: grid;
-    justify-items: start;
-    gap: 14px;
+    gap: 10px;
     visibility: hidden;
     opacity: 0;
     transition:
@@ -417,21 +435,15 @@
   .fs-face[data-on] {
     visibility: visible;
     opacity: 1;
-    pointer-events: auto;
     transition: opacity 200ms linear 170ms;
   }
-  .fs-back {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    column-gap: 16px;
-    width: 100%;
-    margin-block: -6px;
-  }
   .fs-face p {
-    font-size: 1.1875rem;
+    max-width: 38ch;
+    font-size: 1.125rem;
     line-height: 1.35;
+  }
+  .fs-broad {
+    display: none;
   }
 
   /* ---------------------------------------------------------------- opening */
@@ -439,23 +451,19 @@
     height: calc(100svh - var(--hd) - 46px);
     min-height: 462px;
     max-height: 790px;
-    --rest: calc(50cqh * cos(var(--a)) - 276px);
-    --w: 105cqw;
-    --x0: -14cqw;
-    --y0: calc(50cqh - 296px);
-    --r0: 11deg;
-    --s0: 0.87;
-    --x1: -1cqw;
-    --y1: -12cqh;
-    --r1: -52deg;
+    --rest: calc(50cqh * cos(var(--a)) - 318px);
+    --grip: -16px;
+    --w: 92cqw;
+    /* It glides to the middle as the line lets it out. */
+    --x: calc(-6cqw + var(--shown) * 6cqw);
+    --y: calc(50cqh - 209px - 30cqw - var(--shown) * 110px);
+    --r: calc(-10deg - var(--shown) * 16deg);
   }
   .fs-opening .fs-photo {
     left: 0;
     top: 0;
     width: 100%;
-    height: calc(100cqh - 214px);
-    max-height: 560px;
-    object-position: 68% 0;
+    height: auto;
   }
   .fs-opening .fs-text {
     left: var(--pad);
@@ -463,43 +471,36 @@
     bottom: 22px;
   }
   .fs-opening h1 {
-    font-size: clamp(2.125rem, 10.2vw, 3.25rem);
+    font-size: clamp(2.125rem, 9.4vw, 3.25rem);
   }
   .fs-opening h2,
   .fs-brisket h2 {
     font-size: clamp(2.625rem, 13.6vw, 5rem);
     line-height: 0.9;
   }
-  .fs-opening .fs-face > .fs-btn,
-  .fs-brisket .fs-face > .fs-btn {
-    width: 100%;
-  }
 
   /* ---------------------------------------------------------------- brisket */
   .fs-brisket .fs-stage {
-    height: clamp(560px, 100svh, 720px);
+    height: clamp(560px, 100svh, 700px);
     border-top: 7px solid var(--gold);
-    --rest: calc(50cqh * cos(var(--a)) - 250px);
+    --a: 24deg;
+    --rest: calc(50cqh * cos(var(--a)) - max(320px, 480px - 35cqw));
+    --grip: -28cqw;
+    --far: 0px;
     --w: 104cqw;
-    --x0: 24cqw;
-    --y0: calc(50cqh - 246px);
-    --r0: -11deg;
-    --s0: 0.58;
-    --x1: 0cqw;
-    --y1: -15cqh;
-    --r1: -8deg;
-  }
-  .fs-brisket .fs-photo {
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: calc(100cqh - 193px);
-    object-position: 38% 0;
+    --x: 0cqw;
+    --y: calc(-50cqh + 62cqw - 22px);
   }
   .fs-brisket .fs-text {
     left: var(--pad);
     right: var(--pad);
     bottom: 26px;
+  }
+  .fs-dish:has(> .fs-fixed, > .fs-spread) {
+    background: var(--cream);
+  }
+  .fs-dish:has(> .fs-spread) .fs-credit {
+    display: none;
   }
 
   /* --------------------------------------------------- tomahawk + loco moco */
@@ -508,90 +509,36 @@
   }
   .fs-half-text {
     display: grid;
-    gap: 14px;
+    gap: 16px;
     padding: 26px var(--pad) 44px;
   }
   .fs-half h2 {
     font-size: clamp(3rem, 15vw, 4.5rem);
     line-height: 0.88;
   }
-  .fs-half-text p {
-    max-width: 34ch;
-    font-size: 1.1875rem;
-    line-height: 1.35;
-  }
   .fs-tomahawk .fs-stage {
     --a: 62deg;
-    --rest: 16cqmin;
-    --grip: -10cqmin;
+    --rest: 21cqmin;
+    --grip: -31cqmin;
+    --far: 6cqmin;
+    --w: min(118cqw, 146cqh);
+    --x: 3cqw;
+    --y: 4cqh;
+    --r: -20deg;
+  }
+  .fs-tomahawk .fs-dish {
+    background: var(--navy);
   }
   .fs-tomahawk .fs-slab-face {
-    background: var(--gold);
-  }
-  /* Gold needs its line drawn in something else. */
-  .fs-tomahawk .fs-rail::before {
-    background: var(--cream);
-  }
-  .fs-fixed {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: min(102cqw, 124cqh);
-    max-width: none;
-    height: auto;
-    transform: translate(-51%, -48%) rotate(-20deg);
-  }
-  /* A navy edge keeps the gold and the cream apart when both are showing. */
-  .fs-loco .fs-stage {
-    border-top: 7px solid var(--navy);
-  }
-  .fs-loco .fs-dish {
     background: var(--cream);
   }
   .fs-loco .fs-stage {
     --a: 28deg;
-    --rest: calc(50cqh * cos(var(--a)) + 50cqw * sin(var(--a)) - 46cqmin);
-    --w: 100cqmin;
-    --x0: 24cqmin;
-    --y0: 34cqmin;
-    --r0: -14deg;
-    --s0: 0.56;
-    --x1: 0cqw;
-    --y1: 0cqh;
-    --r1: 0deg;
-  }
-  .fs-plate {
-    position: absolute;
-    left: 46%;
-    top: 43%;
-    width: min(98cqw, 112cqh);
-    max-width: none;
-    height: auto;
-    transform: translate(-50%, -50%);
-  }
-  .fs-drawn-dish {
-    position: absolute;
-    max-width: none;
-    height: auto;
-  }
-  .fs-dish:has(.fs-drawn-dish) {
-    background: var(--gold);
-  }
-  @media (max-width: 999px) {
-    .fs-opening .fs-drawn-dish {
-      left: 1cqw;
-      top: 7cqh;
-      width: 97cqw;
-    }
-    .fs-brisket .fs-drawn-dish {
-      left: 0;
-      top: 6cqh;
-      width: min(100cqw, 90cqh);
-    }
-  }
-  .fs-dish:has(.fs-drawn-dish) .fs-credit,
-  .fs-series:has(.fs-drawn-dish) .fs-pictured {
-    display: none;
+    --rest: calc(50cqh * cos(var(--a)) + 50cqw * sin(var(--a)) - 50cqmin);
+    --w: min(102cqw, 124cqh);
+    --x: 0px;
+    --y: 0px;
+    border-top: 7px solid var(--gold);
   }
 
   /* ------------------------------------------------------------------ names */
@@ -923,20 +870,39 @@
     margin-top: 14px;
   }
   .fs-series-pic {
+    background: var(--cream);
+  }
+  .fs-spread {
     position: relative;
-    aspect-ratio: 780 / 512;
-    overflow: hidden;
-    background: var(--gold);
+    aspect-ratio: 780 / 560;
+    overflow: clip;
   }
-  .fs-series-pic .fs-photo {
-    inset: 0;
+  .fs-spread img {
+    position: absolute;
+    height: auto;
+  }
+  .fs-spread img:nth-child(1) {
+    left: 0;
+    top: 0;
+    width: 56%;
+  }
+  .fs-spread img:nth-child(2) {
+    right: 1%;
+    top: 5%;
+    width: 48%;
+  }
+  .fs-spread img:nth-child(3) {
+    left: 13%;
+    bottom: 0;
+    width: 76%;
+  }
+  /* What the opening shows in a build without the photo. */
+  .fs-opening .fs-spread {
+    position: absolute;
+    right: 0;
+    top: 0;
     width: 100%;
-    height: 100%;
-  }
-  .fs-series-pic .fs-drawn-dish {
-    left: 6%;
-    top: 14%;
-    width: 88%;
+    max-width: 640px;
   }
   .fs-series-text {
     display: grid;
@@ -983,6 +949,9 @@
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     margin-bottom: 6px;
+  }
+  .fs-quick li {
+    display: grid;
   }
   .fs-quick button {
     width: 100%;
@@ -1142,14 +1111,44 @@
     outline: 3px solid var(--k-focus);
     outline-offset: 2px;
   }
+  .fs-field {
+    margin-bottom: 14px;
+  }
+  .fs-field .kit-field {
+    margin-bottom: 0;
+  }
+  .fs-missed {
+    margin-top: 5px;
+    color: #92202a;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .fs-field [aria-invalid] {
+    border-color: #92202a;
+    box-shadow: 0 0 0 1px #92202a;
+  }
+  .fs-islands [aria-invalid] + span {
+    border-color: #92202a;
+  }
+  .fs-islands .fs-missed {
+    grid-column: 1 / -1;
+  }
   .fs-preview {
     outline: none;
   }
-  .kit-message {
+  /* The kit dresses these inside its own sheet. The Ask page shows them on the page itself. */
+  .fs-askpage .kit-message {
     margin: 12px 0 16px;
+    padding: 14px;
+    border: 1px solid var(--k-line);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
-  .kit-demo {
+  .fs-askpage .kit-demo {
     margin-top: 12px;
+    color: var(--k-muted);
+    font-size: 0.9375rem;
   }
   .kit-button {
     font-size: 1.125rem;
@@ -1161,56 +1160,43 @@
   /* Small phones: the line, the headline and the button still share the first screen. */
   @media (max-width: 699px) and (max-height: 720px) {
     .fs-opening .fs-stage {
-      --w: 100cqw;
-      --rest: calc(50cqh * cos(var(--a)) - 262px);
-      --x0: -20cqw;
-      --y0: calc(50cqh - 252px);
-      --s0: 0.62;
-      --y1: calc(-50cqh + 43cqw);
-      --r1: -20deg;
+      --rest: calc(50cqh * cos(var(--a)) - 268px);
+      --grip: -34px;
+      --w: calc(82cqw + var(--shown) * 10cqw);
+      --x: calc(-13cqw + var(--shown) * 13cqw);
+      --y: calc(50cqh - 186px - 30cqw - var(--shown) * 16px);
     }
     .fs-opening h1 {
-      font-size: 2.125rem;
-    }
-    /* The name bar gets its own strip here, or it would sit across a chef's face. */
-    .fs-opening .fs-photo {
-      top: calc(29px * (1 - var(--shown)));
-      height: calc(100cqh - 224px);
-    }
-    .fs-opening .fs-credit {
-      right: 0;
-    }
-    .fs-opening .fs-grip span {
-      top: auto;
-      bottom: 100%;
-      margin: 0 0 -7px;
+      font-size: 2rem;
     }
   }
-  @media (max-width: 359px) {
-    .fs-brandmark {
-      gap: 7px;
-      font-size: 1.1875rem;
+  @media (max-width: 374px) {
+    .fs-brisket .fs-stage {
+      --rest: calc(50cqh * cos(var(--a)) - 262px);
+      --grip: -16cqw;
+      --y: calc(-50cqh + 62cqw - 30px);
     }
-    .fs-brandmark svg {
-      width: 24px;
-    }
-    .fs-header nav {
-      gap: 0;
-    }
-    .fs-first {
+    .fs-go {
       flex-wrap: nowrap;
       gap: 12px;
       white-space: nowrap;
     }
-    .fs-first > * {
-      padding-inline: 13px;
-      font-size: 1rem;
+    .fs-go > * {
+      padding-inline: 12px;
+      font-size: 0.9875rem;
     }
-    .fs-first > .fs-quiet {
+    .fs-go > .fs-quiet {
       padding: 0;
     }
+    /* The longest name fits its line. */
+    .fs-names li button {
+      font-size: 1.5625rem;
+    }
+    .fs-quick button {
+      font-size: 1.3125rem;
+    }
   }
-  @media (min-width: 430px) {
+  @media (min-width: 560px) {
     .fs-header nav span span {
       display: inline;
     }
@@ -1225,19 +1211,8 @@
     .fs-brandmark svg {
       width: 36px;
     }
-    .fs-header .fs-wide {
-      display: flex;
-    }
     .fs-header nav a {
       padding-inline: 14px;
-    }
-    .fs-opening .fs-face > .fs-btn,
-    .fs-brisket .fs-face > .fs-btn {
-      width: auto;
-    }
-    .fs-back {
-      justify-content: flex-start;
-      margin: 0;
     }
     .fs-pair {
       display: grid;
@@ -1245,7 +1220,7 @@
     }
     .fs-loco .fs-stage {
       border-top: 0;
-      border-left: 10px solid var(--navy);
+      border-left: 7px solid var(--gold);
     }
     .fs-list ul {
       display: grid;
@@ -1255,19 +1230,32 @@
     .fs-list li:last-child {
       border-bottom: 0;
     }
+    /* Both rows of buttons line up, however long the words above them run. */
+    .fs-half {
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    .fs-half-text {
+      grid-template-rows: 1fr auto;
+    }
+    .fs-half .fs-face {
+      align-self: start;
+    }
+    .fs-half h2 {
+      font-size: clamp(3.5rem, 6.6vw, 4.5rem);
+    }
     .fs-half .fs-stage {
       height: clamp(330px, min(50vw, 100svh - 262px), 680px);
     }
     .fs-opening .fs-stage {
-      --w: 98cqw;
-      --rest: calc(50cqh * cos(var(--a)) - 300px);
-      --x0: -23cqw;
-      --y0: calc(50cqh - 268px);
-      --s0: 0.47;
-      --r0: 8deg;
-      --x1: 0cqw;
-      --y1: -12cqh;
-      --r1: -24deg;
+      --rest: calc(50cqh * cos(var(--a)) - 372px);
+      --w: 80cqw;
+      --x: calc(-8cqw + var(--shown) * 8cqw);
+      --y: calc(50cqh - 382px - var(--shown) * 60px);
+    }
+    .fs-opening .fs-photo {
+      height: 530px;
+      object-position: 62% 0;
     }
     .fs-opening h2,
     .fs-brisket h2 {
@@ -1275,10 +1263,10 @@
     }
     .fs-brisket .fs-stage {
       --w: 760px;
-      --rest: calc(50cqh * cos(var(--a)) - 318px);
-      --x0: 25cqw;
-      --y0: calc(50cqh - 318px);
-      --x1: 6cqw;
+      --a: 16deg;
+      --rest: calc(50cqh * cos(var(--a)) - 336px);
+      --grip: -30cqw;
+      --y: calc(-50cqh + 206px);
     }
     .fs-names h2 {
       max-width: 40ch;
@@ -1304,8 +1292,12 @@
     --pad: 40px;
     font-size: 1.125rem;
 
-    .fs-br {
+    .fs-br,
+    .fs-broad {
       display: inline;
+    }
+    .fs-narrow {
+      display: none;
     }
     .fs-opening .fs-stage {
       height: calc(100svh - var(--hd) - 30px);
@@ -1315,22 +1307,25 @@
       /* Where the line crosses the middle of the stage, measured from the left. */
       --cross: max(50cqw + 40px, 100cqw - 1080px);
       --rest: calc((50cqw - var(--cross)) * sin(var(--a)));
-      --grip: 0px;
-      --w: min(84cqw, 1280px);
-      --x0: calc(var(--cross) - 50cqw - 158px);
-      --y0: calc(50cqh - 142px);
-      --r0: 1deg;
-      --s0: 0.66;
-      --x1: 5cqw;
-      --y1: 12cqh;
-      --r1: -14deg;
+      /* Up beside the pillar, clear of both chefs. */
+      --grip: calc(80px - 50cqh);
+      --far: 0px;
+      --w: min(74cqw, 1090px);
+      --x: 9cqw;
+      --y: calc(50cqh - 206px);
+      --r: 0deg;
     }
     .fs-opening .fs-photo {
       left: auto;
       right: min(0px, calc(50cqw - 840px));
       width: 1280px;
       height: 720px;
-      max-height: none;
+    }
+    .fs-opening .fs-spread {
+      right: max(0px, calc(50cqw - 700px));
+      top: 24px;
+      width: 52cqw;
+      max-width: 820px;
     }
     .fs-opening .fs-text {
       left: max(var(--pad), calc(50cqw - 640px));
@@ -1339,8 +1334,11 @@
       bottom: auto;
       width: 580px;
     }
-    .fs-opening .fs-face {
-      gap: 20px;
+    .fs-text {
+      gap: 22px;
+    }
+    .fs-face {
+      gap: 16px;
     }
     .fs-opening .fs-credit {
       left: auto;
@@ -1359,31 +1357,17 @@
     .fs-brisket .fs-stage {
       height: 700px;
       --a: 66deg;
-      --cross: min(50cqw + 170px, 1105px);
+      --cross: min(50cqw + 110px, 1020px);
       --rest: calc((var(--cross) - 50cqw) * sin(var(--a)));
-      --grip: 0px;
-      --w: min(66cqw, 960px);
-      --x0: calc(var(--cross) - 50cqw + min(250px, 18cqw));
-      --y0: -190px;
-      --r0: 0deg;
-      --s0: 0.56;
-      --x1: -16.5cqw;
-      --y1: -2cqh;
-      --r1: 0deg;
-    }
-    .fs-brisket .fs-photo {
-      left: min(0px, calc(50cqw - 870px));
-      width: 1280px;
-      height: 720px;
-      max-height: none;
+      --grip: -220px;
+      --w: min(70cqw, 1000px);
+      --x: -15cqw;
+      --y: 0px;
     }
     .fs-brisket .fs-text {
-      left: calc(var(--cross) + 24px);
+      left: calc(var(--cross) + 84px);
       right: var(--pad);
       bottom: 56px;
-    }
-    .fs-brisket .fs-face {
-      gap: 20px;
     }
     .fs-brisket h2 {
       font-size: clamp(4.25rem, 7vw, 6.5rem);

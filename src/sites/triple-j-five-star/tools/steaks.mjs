@@ -1,5 +1,5 @@
-import { BONE, CRUST, FACE, FAT, GOLDFAT, RAW, ROSE } from "./inks.mjs";
-import { clamp, extrude, fbm, mix, noise, smin, smoothstep } from "./math.mjs";
+import { BONE, BROWNFAT, CRUST, FACE, FAT, PINK, RAW } from "./inks.mjs";
+import { clamp, extrude, fbm, noise, smin, smoothstep } from "./math.mjs";
 import { RIBEYE, steakFace } from "./photo.mjs";
 
 /** A steak lying flat: x runs right, -z runs up the face. A little loose, never machined. */
@@ -11,8 +11,8 @@ function slab(face, half) {
   };
 }
 
-/** Raw, cut face up. `run` is the direction the muscle fibers lie in. */
-function rawFace(face, { run = [0.5, 0.86], pitch = 40, half = 0.17 } = {}) {
+/** Raw, cut face up. */
+function rawFace(face, { half = 0.17 } = {}) {
   return ([x, y, z]) => {
     const v = -z;
     const d = face.edge(x, v);
@@ -21,35 +21,39 @@ function rawFace(face, { run = [0.5, 0.86], pitch = 40, half = 0.17 } = {}) {
       const white = fat > 0.45 || fbm(x * 3, v * 3, y * 6 + 4, 2) > 0.16;
       return { mat: white ? 2 : 0, phi: y * 58 + noise(x * 3, v * 3), tone: 0.95, gloss: 24, wet: 0.45 };
     }
-    if (fat > 0.5) return { mat: 2, solid: fat < 0.8 && d < -0.12, phi: d * 30 + 1.2 * fbm(x * 3, v * 3, 7, 2), tone: 1.1, gloss: 24, wet: 0.3 };
+    if (fat > 0.5) return { mat: 2, phi: d * 30 + 1.2 * fbm(x * 3, v * 3, 7, 2), tone: 1.1, gloss: 24, wet: 0.3 };
     return {
       mat: 1,
-      phi: (x * run[0] + v * run[1]) * pitch + 2.6 * fbm(x * 1.5, v * 1.5, 6, 3),
-      tone: 1.02 + 0.24 * fbm(x * 4, v * 4, 2, 2) - 0.25 * smoothstep(0.42, 0.5, fat),
+      hatch: 0,
+      tone: 0.86,
+      add: 0.3 * fbm(x * 4, v * 9, 2, 3) - 0.14 * smoothstep(0.3, 0.5, fat),
       gloss: 40,
       wet: 0.7,
     };
   };
 }
 
-/** Seared hard and even, with one set of quiet grill marks. */
-function searedFace(face, { half = 0.17, run = [0.5, 0.86], pitch = 40 } = {}) {
+/** How close a point is to one set of grill bars. */
+const bars = (at) => 1 - smoothstep(0.07, 0.13, Math.abs(at - Math.floor(at) - 0.5));
+
+/** Seared: a dark crust in tones, a clear crosshatch from the grill, and a bright browned fat edge. */
+function searedFace(face, { half = 0.17 } = {}) {
   return ([x, y, z]) => {
     const v = -z;
     const d = face.edge(x, v);
     const fat = face.fat(x, v);
     if (y < half - 0.07 && d > -0.07) {
       // The edge never touched the grill, so it still shows pink between the two crusts.
-      const rim = fbm(x * 3, v * 3, y * 6 + 4, 2) > 0.12;
-      const pink = !rim && Math.abs(y + 0.03) < half * 0.55 + 0.03 * noise(x * 5, v * 5, 2);
-      return { mat: rim ? 2 : pink ? 1 : 0, phi: y * 58 + noise(x * 3, v * 3), tone: pink ? 1.25 : 0.8, gloss: 20, wet: 0.5 };
+      const rim = fbm(x * 3, v * 3, y * 6 + 4, 2) > 0.2;
+      const pink = !rim && Math.abs(y + 0.03) < half * 0.62 + 0.03 * noise(x * 5, v * 5, 2);
+      return { mat: rim ? 2 : pink ? 1 : 0, hatch: 0, tone: pink ? 1.2 : 0.95, add: 0.12 * noise(x * 6, y * 20, v * 6), gloss: 20, wet: 0.5 };
     }
-    const at = (x * 0.8 + v * 0.6) * 2.5 + 0.05 * noise(x * 3, v * 3, 3);
-    const mark = 1 - smoothstep(0.055, 0.12, Math.abs(at - Math.floor(at) - 0.5));
-    const crust = fbm(x * 7, v * 7, 3, 3);
-    const line = (x * run[0] + v * run[1]) * pitch + 3.2 * fbm(x * 1.8, v * 1.8, 6, 3);
-    if (fat > 0.7 + 0.2 * smoothstep(-0.12, -0.3, d)) return { mat: 2, phi: line, tone: mix(0.8, 0.45, mark) + 0.4 * crust, gloss: 26, wet: 0.7 };
-    return { mat: 0, phi: line, tone: mix(0.82, 0.42, mark) + 0.55 * crust, gloss: 18, wet: 1 - 0.6 * mark };
+    const wobble = 0.05 * noise(x * 3, v * 3, 3);
+    const mark = Math.max(bars((x * 0.8 + v * 0.6) * 2.3 + wobble), bars((x * 0.6 - v * 0.8) * 2.3 + wobble + 0.3));
+    const crust = fbm(x * 6, v * 6, 3, 4);
+    if (d > -0.1 - 0.05 * noise(x * 4, v * 4, 9) && fat > 0.35) return { mat: 2, hatch: 0, tone: 1, add: 0.3 * crust - 0.35 * mark, gloss: 26, wet: 0.7 };
+    if (fat > 0.62) return { mat: 2, hatch: 0, tone: 0.62, add: 0.4 * crust - 0.5 * mark, gloss: 26, wet: 0.7 };
+    return { mat: 0, hatch: 0, tone: 0.72, add: 0.42 * crust - 0.55 * mark, gloss: 18, wet: 1.1 - mark };
   };
 }
 
@@ -109,8 +113,8 @@ function tomahawk(cooked) {
 const tomahawkView = {
   width: 1500,
   height: 918,
-  tolerance: 1.1,
-  smallest: 11,
+  tolerance: 1.25,
+  smallest: 16,
   camera: { eye: [1.05, 8.6, 5.0], target: [1.08, 0, -0.2], zoom: 2.26 },
   near: 7.5,
   far: 11.8,
@@ -120,5 +124,5 @@ const tomahawkView = {
 
 export const STEAKS = {
   "tomahawk-raw": { ...tomahawkView, inks: [RAW, FACE, FAT, BONE], surface: tomahawk(false) },
-  "tomahawk-seared": { ...tomahawkView, inks: [CRUST, ROSE, GOLDFAT, BONE], surface: tomahawk(true) },
+  "tomahawk-seared": { ...tomahawkView, inks: [CRUST, PINK, BROWNFAT, BONE], surface: tomahawk(true) },
 };

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { askAbout, useAsk } from "./ask";
+import type { Cut } from "./data";
 import { starMoved, useStarMoved } from "./star-cue";
 import { Star } from "./Star";
 
@@ -15,8 +17,8 @@ interface Hold {
   on: boolean;
 }
 
-/** How close the star's middle may get to the edge of the picture. Matches --inset in the theme. */
-const INSET = 34;
+/** How close the star's middle may get to the edge, so 28px stays clear beside it. Matches --inset in the theme. */
+const INSET = 56;
 const within = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 
 /**
@@ -32,9 +34,9 @@ export function CutStage({
   onAt,
   label,
   says,
+  way,
   dish,
   under,
-  over,
   children,
 }: {
   className?: string;
@@ -47,11 +49,11 @@ export function CutStage({
   label: string;
   /** What's showing at the start, partway and at the end. */
   says: [string, string, string];
+  /** The direction on the star's tag. */
+  way: ReactNode;
   dish: ReactNode;
   /** Painted on the second side, holding still while the line passes over it. */
-  under?: ReactNode;
-  /** The raw cut, riding on the line. */
-  over?: ReactNode;
+  under: ReactNode;
   children?: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -115,7 +117,7 @@ export function CutStage({
       setHeld(true);
       el.dataset.held = "";
     }
-    const { along, across, grip, rest, end, back } = layout();
+    const { along, across, rest, end, back } = layout();
     const halfWide = Math.max(0, el.clientWidth / 2 - INSET);
     const halfTall = Math.max(0, el.clientHeight / 2 - INSET);
     const spot: Point = [within(h.star[0] + moved[0], -halfWide, halfWide), within(h.star[1] + moved[1], -halfTall, halfTall)];
@@ -124,7 +126,8 @@ export function CutStage({
     h.drift = 0.7 * h.drift - ((e.clientX - h.last[0]) * across[0] + (e.clientY - h.last[1]) * across[1]);
     h.last = [e.clientX, e.clientY];
     el.style.setProperty("--fs-p", String(h.p));
-    el.style.setProperty("--fs-slide", `${spot[0] * along[0] + spot[1] * along[1] - grip}px`);
+    // The star's own place on the line changes as the line moves, so it's read after that.
+    el.style.setProperty("--fs-slide", `${spot[0] * along[0] + spot[1] * along[1] - layout().grip}px`);
   }
 
   function up(e: PointerEvent<HTMLDivElement>) {
@@ -145,10 +148,12 @@ export function CutStage({
   }
 
   function key(e: KeyboardEvent<HTMLDivElement>) {
+    // The line leans, so on a stage that opens from the right the star goes up and to the left.
+    const right = side === "left" ? 0.25 : -0.25;
     const next: Record<string, number> = {
-      ArrowRight: at + 0.25,
+      ArrowRight: at + right,
+      ArrowLeft: at - right,
       ArrowUp: at + 0.25,
-      ArrowLeft: at - 0.25,
       ArrowDown: at - 0.25,
       PageUp: at + 0.5,
       PageDown: at - 0.5,
@@ -173,10 +178,11 @@ export function CutStage({
       onDragStart={(e) => e.preventDefault()}
     >
       <div className="fs-dish">{dish}</div>
-      <div className="fs-slab" aria-hidden={under ? undefined : true}>
-        <div className="fs-slab-face">{under && <div className="fs-under">{under}</div>}</div>
+      <div className="fs-slab">
+        <div className="fs-slab-face">
+          <div className="fs-under">{under}</div>
+        </div>
       </div>
-      {over && <div className="fs-over">{over}</div>}
       <div ref={rail} className="fs-rail">
         <div
           className="fs-grip"
@@ -197,7 +203,7 @@ export function CutStage({
           }}
         >
           <Star />
-          {cued && <span aria-hidden="true">Drag</span>}
+          {cued && <span aria-hidden="true">Drag {way}</span>}
         </div>
       </div>
       {children}
@@ -215,25 +221,40 @@ export function Swap({ on, off, turned }: { off: ReactNode; on: ReactNode; turne
   );
 }
 
-/** Dish and cut wording share one spot, so the next step is always under the same thumb. */
-export function StageText({ cut, dishText, cutText }: { cut: boolean; dishText: ReactNode; cutText: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const before = useRef(cut);
-  useEffect(() => {
-    if (before.current === cut) return;
-    before.current = cut;
-    // The button that was pressed has just left, so its replacement takes the focus.
-    const lost = document.activeElement === document.body || box.current?.contains(document.activeElement);
-    if (lost) box.current?.querySelector<HTMLElement>(`[data-face="${cut ? "cut" : "dish"}"] [data-next]`)?.focus({ preventScroll: true });
-  }, [cut]);
+/**
+ * The words that go with a stage. The question comes first and stays put, whichever side is
+ * showing. The quieter control moves the line. Both wordings share one spot, so nothing jumps.
+ */
+export function StageText({ className, turned, before, after, cut, thing = cut.said, see, back, onTurn }: { className: string; turned: boolean; before: ReactNode; after: ReactNode; cut: Cut; thing?: string; see: string; back: string; onTurn: () => void }) {
+  const ask = useAsk();
   return (
-    <div ref={box} className="fs-text">
-      <div className="fs-face" data-face="dish" data-on={!cut || undefined} inert={cut}>
-        {dishText}
+    <div className={className}>
+      <div className="fs-faces">
+        <div className="fs-face" data-on={!turned || undefined}>
+          {before}
+        </div>
+        <div className="fs-face" data-on={turned || undefined}>
+          {after}
+        </div>
       </div>
-      <div className="fs-face" data-face="cut" data-on={cut || undefined} inert={!cut}>
-        {cutText}
+      <div className="fs-go">
+        <button type="button" className="fs-btn" onClick={() => ask(askAbout(cut))}>
+          Ask about {thing}
+        </button>
+        <button type="button" className="fs-quiet" onClick={onTurn}>
+          <Swap turned={turned} off={see} on={back} />
+        </button>
       </div>
     </div>
+  );
+}
+
+/** The line lies flatter on a phone, so the star goes another way there. */
+export function Way({ phone, wide }: { phone: string; wide: string }) {
+  return (
+    <>
+      <span className="fs-narrow">{phone}</span>
+      <span className="fs-broad">{wide}</span>
+    </>
   );
 }

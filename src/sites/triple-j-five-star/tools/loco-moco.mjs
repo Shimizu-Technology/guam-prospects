@@ -1,5 +1,6 @@
-import { CRUST, GRAVY, PLATE, RICE, WHITE, YOLK } from "./inks.mjs";
-import { clamp, ellipsoid, extrude, fbm, hash, mix, noise, smin, smoothstep } from "./math.mjs";
+import { CRUST, FACE, FAT, GRAVY, PLATE, RAW, RICE, RIM, WHITE, YOLK } from "./inks.mjs";
+import { grindBump, grindSurface } from "./grind.mjs";
+import { ellipsoid, extrude, fbm, hash, noise, smax, smin, smoothstep } from "./math.mjs";
 
 /* A diner plate: a scoop of rice, a seared patty leaning on it, gravy poured over, an egg on top. */
 const PLATE_R = 1.95;
@@ -9,12 +10,12 @@ function plate([x, y, z]) {
   return (extrude(r - PLATE_R, Math.abs(y + 0.36 - lift) - 0.035, 0.03)) * 0.85;
 }
 
-/** One scoop packed with short grains, each its own little capsule. */
+/** One scoop of short grain rice: plump little grains, pressed together. */
 const SCOOP = [-0.72, -0.34, -0.3];
-const CELL = 0.115;
+const CELL = 0.094;
 function rice(x, y, z) {
   const dome = ellipsoid(x - SCOOP[0], y - SCOOP[1], z - SCOOP[2], 0.92, 0.82, 0.86);
-  if (dome > 0.12) return dome - 0.05;
+  if (dome > 0.1) return dome - 0.04;
   const xi = Math.floor(x / CELL);
   const yi = Math.floor(y / CELL);
   const zi = Math.floor(z / CELL);
@@ -30,11 +31,13 @@ function rice(x, y, z) {
         const h = hash(a + 7, b + 5, c + 3) * Math.PI;
         const e = (hash(a + 2, b + 9, c + 11) - 0.5) * 1.1;
         const [dx, dy, dz] = [Math.cos(h) * Math.cos(e), Math.sin(e), Math.sin(h) * Math.cos(e)];
-        const t = clamp((x - px) * dx + (y - py) * dy + (z - pz) * dz, -0.062, 0.062);
-        const d = Math.hypot(x - px - dx * t, y - py - dy * t, z - pz - dz * t) - 0.036;
+        // Along the grain, then across it: about twice as long as it is wide.
+        const l = (x - px) * dx + (y - py) * dy + (z - pz) * dz;
+        const w = Math.hypot(x - px - dx * l, y - py - dy * l, z - pz - dz * l);
+        const d = (Math.hypot(l / 0.076, w / 0.043) - 1) * 0.043;
         if (d < best) best = d;
       }
-  return Math.min(best, dome + 0.07);
+  return Math.min(best, dome + 0.034);
 }
 
 /** Leans a point into the patty's own flat plane. */
@@ -50,20 +53,15 @@ function patty(x, y, z) {
   const d2 = Math.hypot(u, v) - 0.95 - 0.035 * noise(u * 3, v * 3, 2) - 0.03 * noise(u * 8, v * 8, 4);
   return extrude(d2, Math.abs(w) - 0.13, 0.08) + 0.026 * fbm(x * 9, y * 9, z * 9, 2);
 }
-/** Gravy lies over most of the patty, runs off the front, and pools on the plate. */
+/** Gravy coats the patty like a sheet, slides off the front in two wide folds, and pools on the plate. */
 function gravy(x, y, z) {
   const [u, w, v] = pattySpace(x, y, z);
   const a = Math.atan2(v, u);
-  const reach = 0.72 + 0.1 * Math.sin(a * 3 + 0.8) + 0.07 * Math.sin(a * 5 + 2);
-  const over = extrude(Math.hypot(u, v) - reach, Math.abs(w - 0.15) - 0.045, 0.04);
-  const run = [[0.35, 0.2], [1.5, 0.16], [2.25, 0.13]].map(([at, wide]) => {
-    const ru = Math.cos(at);
-    const rv = Math.sin(at);
-    const t = clamp(u * ru + v * rv, 0.5, 1.02);
-    return Math.max(Math.hypot(u - ru * t, v - rv * t, (w - 0.15 + 0.34 * smoothstep(0.86, 1.04, t)) * 1.4) - wide, w - 0.2);
-  });
-  const pool = ellipsoid(x - 0.42, y + 0.3, z - 0.46, 1.28 + 0.12 * noise(x * 1.7, z * 1.7, 4), 0.07, 1.02 + 0.12 * noise(x * 2, z * 2, 8));
-  return Math.min(smin(over, Math.min(...run), 0.08), pool);
+  const fold = (at, wide) => Math.exp(-(((a - at) / wide) ** 2));
+  const reach = 0.76 + 0.05 * Math.sin(a * 3 + 0.8) + 0.04 * Math.sin(a * 5 + 2) + 0.75 * fold(2.05, 0.36) + 0.5 * fold(0.42, 0.16);
+  const coat = smax(extrude(Math.hypot(u, v) - 0.97, Math.abs(w) - 0.15, 0.11) - 0.045, Math.hypot(u, v) - reach, 0.05);
+  const pool = ellipsoid(x - 0.42, y + 0.3, z - 0.5, 1.26 + 0.1 * noise(x * 1.7, z * 1.7, 4), 0.07, 1.0 + 0.1 * noise(x * 2, z * 2, 8));
+  return smin(smax(coat, -w - 0.3, 0.04), pool, 0.12);
 }
 function eggWhite(x, y, z) {
   const [u, w, v] = pattySpace(x, y, z);
@@ -78,7 +76,7 @@ function yolk(x, y, z) {
 }
 const parts = [(p) => plate(p), (p) => rice(...p), (p) => patty(...p), (p) => gravy(...p), (p) => eggWhite(...p), (p) => yolk(...p)];
 
-export const locoMoco = {
+const view = {
   width: 1400,
   height: 1000,
   camera: { eye: [0, 6.0, 6.3], target: [0, -0.12, 0.06], zoom: 1.88 },
@@ -86,7 +84,10 @@ export const locoMoco = {
   far: 11.5,
   step: 0.7,
   light: [-0.6, 0.95, 0.35],
-  inks: [PLATE, RICE, CRUST, GRAVY, WHITE, YOLK],
+};
+export const locoMoco = {
+  ...view,
+  inks: [PLATE, RICE, CRUST, GRAVY, WHITE, YOLK, RIM],
   map: (p) => Math.min(...parts.map((part) => part(p))),
   surface(p) {
     const [x, y, z] = p;
@@ -95,18 +96,34 @@ export const locoMoco = {
     const r = Math.hypot(x, z);
     switch (mat) {
       case 0: {
-        const band = r > PLATE_R - 0.27 && r < PLATE_R - 0.08;
-        const line = Math.abs(r - (PLATE_R - 0.36)) < 0.016;
-        return { mat, flat: band || line ? 9 : 0.42, tone: 1, gloss: 90, wet: 0 };
+        const band = r > PLATE_R - 0.15 && r < PLATE_R - 0.07;
+        const line = Math.abs(r - (PLATE_R - 0.22)) < 0.014;
+        return { mat: band || line ? 6 : mat, hatch: 0, tone: 1, gloss: 90, wet: 0 };
       }
-      case 1: return { mat, flat: 0.5, tone: 1, gloss: 12, wet: 0 };
+      case 1: return { mat, hatch: 0, tone: 1, gloss: 12, wet: 0 };
       case 2: {
         const pit = fbm(x * 8, y * 8, z * 8, 3);
-        return { mat, phi: (x * 0.35 + z * 0.94) * 26 + 3 * fbm(x * 3, z * 3, 1, 2), tone: 0.7 + 0.8 * pit, gloss: 16, wet: 0.7 };
+        return { mat, hatch: 0, tone: 1, add: -0.06 + 0.5 * pit, gloss: 16, wet: 0.7 };
       }
-      case 3: return { mat, flat: mix(0.62, 0.95, 0.5 + 0.5 * noise(x * 1.5, z * 1.5, 3)), tone: 1, gloss: 26, wet: 1.3 };
-      case 4: return { mat, flat: 0.44, tone: 1, gloss: 40, wet: 0 };
-      default: return { mat, flat: 0.36, tone: 1.1, gloss: 34, wet: 1.2 };
+      case 3: return { mat, hatch: 0, tone: 1, gloss: 26, wet: 1.3 };
+      case 4: return { mat, hatch: 0, tone: 1, gloss: 40, wet: 0 };
+      default: return { mat, hatch: 0, tone: 1.1, gloss: 34, wet: 1.2 };
     }
   },
+};
+
+/**
+ * The same view before it's cooked: raw patties, with the top one lying exactly where the
+ * cooked one sits, so the gold line can turn one into the other.
+ */
+const UNDER = [[-0.86, -0.46, -0.42, 0.95]];
+const rawPatty = (x, y, z, [cx, cy, cz, r]) => extrude(Math.hypot(x - cx, z - cz) - r - 0.035 * noise(x * 2.4 + cx, z * 2.4, cy), Math.abs(y - cy) - 0.15, 0.12);
+export const locoRaw = {
+  ...view,
+  light: [0.5, 0.95, 0.1],
+  tolerance: 1.7,
+  smallest: 24,
+  inks: [RAW, FACE, FAT],
+  map: ([x, y, z]) => Math.min(patty(x, y, z) - 0.02, ...UNDER.map((q) => rawPatty(x, y, z, q))) + grindBump(x, y, z),
+  surface: grindSurface,
 };

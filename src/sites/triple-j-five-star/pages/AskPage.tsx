@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Art, type ArtName } from "../Art";
 import { ASK_ANYTHING, askAbout, draftOf } from "../ask";
@@ -6,15 +6,32 @@ import { Preview, QuestionForm } from "../AskSales";
 import { BASE, cutById, HEAD_OFFICE } from "../data";
 
 const DRAWN: [id: string, art: ArtName][] = [["tenderloin", "tenderloin"], ["brisket", "brisket"], ["tomahawk", "tomahawk-raw"], ["patties", "patties"]];
-const QUICK = DRAWN.map(([id, art]) => ({ cut: cutById(id), ask: askAbout(cutById(id)), art }));
-const USUAL = QUICK[0]?.ask.question ?? "";
+const QUICK = DRAWN.map(([id, art]) => ({ cut: cutById(id), item: askAbout(cutById(id)).item ?? "", art }));
+
+/** The preview gets a history entry of its own, so the phone's Back button returns to the form. */
+const STEP = "fsPreview";
+function usePreview() {
+  const [on, set] = useState(false);
+  useEffect(() => {
+    const pop = () => set(false);
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
+  return {
+    on,
+    open: () => {
+      if (!window.history.state?.[STEP]) window.history.pushState({ ...window.history.state, [STEP]: true }, "");
+      set(true);
+    },
+    back: () => window.history.back(),
+  };
+}
 
 export function AskPage() {
   const [draft, setDraft] = useState(() => draftOf(ASK_ANYTHING));
-  const [preview, setPreview] = useState(false);
+  const preview = usePreview();
   const sheet = useRef<HTMLDivElement>(null);
-  const picked = QUICK.find((q) => q.ask.item === draft.item);
-  const toTop = () => sheet.current?.scrollIntoView({ block: "nearest" });
+  const picked = QUICK.find((q) => q.item === draft.item);
 
   return (
     <section className="fs-askpage">
@@ -25,15 +42,15 @@ export function AskPage() {
           <div className="fs-quick">
             <p id="quick">Fill in a cut</p>
             <ul aria-labelledby="quick">
-              {QUICK.map(({ cut, ask }) => (
+              {QUICK.map(({ cut, item }) => (
                 <li key={cut.id}>
                   <button
                     type="button"
-                    aria-pressed={draft.item === ask.item}
+                    aria-pressed={draft.item === item}
                     onClick={() => {
-                      setPreview(false);
+                      if (preview.on) preview.back();
                       // A question they've already written stays theirs.
-                      setDraft({ ...draft, item: ask.item ?? "", text: draft.text || USUAL });
+                      setDraft({ ...draft, item, text: draft.text || null });
                     }}
                   >
                     {cut.name}
@@ -47,14 +64,14 @@ export function AskPage() {
           </div>
         </div>
         <div ref={sheet} className="fs-askpage-form">
-          {preview ? (
+          {preview.on ? (
             <Preview
               draft={draft}
               done="Ask another"
-              onEdit={() => setPreview(false)}
+              onEdit={preview.back}
               onDone={() => {
-                setDraft({ ...draft, item: "", text: "" });
-                setPreview(false);
+                setDraft({ ...draft, item: "", text: null });
+                preview.back();
               }}
             />
           ) : (
@@ -62,16 +79,16 @@ export function AskPage() {
               draft={draft}
               onDraft={setDraft}
               onPreview={() => {
-                setPreview(true);
-                toTop();
+                preview.open();
+                requestAnimationFrame(() => sheet.current?.scrollIntoView({ block: "nearest" }));
               }}
             />
           )}
         </div>
-        <Art name={picked?.art ?? "tenderloin"} className="fs-askpage-art" />
+        <Art key={picked?.art} name={picked?.art ?? "tenderloin"} className="fs-askpage-art" />
         <p className="fs-askpage-note">
           <a href={HEAD_OFFICE} target="_blank" rel="noopener noreferrer">
-            Call Triple J’s head office
+            Head office contact page
           </a>
         </p>
       </div>

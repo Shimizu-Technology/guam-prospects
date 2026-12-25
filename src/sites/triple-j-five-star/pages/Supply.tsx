@@ -1,6 +1,5 @@
-import { SitePhoto } from "../../../kit/SitePhoto";
-import { Art } from "../Art";
-import { DIVISIONS, SERIES, SLUG } from "../data";
+import { Spread } from "../Art";
+import { DIVISIONS, SERIES } from "../data";
 
 export function SupplyPage() {
   return (
@@ -30,18 +29,11 @@ export function SupplyPage() {
       </section>
       <section className="fs-series">
         <div className="fs-series-pic">
-          <SitePhoto
-            slug={SLUG}
-            name="chefs"
-            alt="Two Hyatt Regency Guam chefs at work on a tenderloin during a Meat Minutes episode"
-            sizes="780px"
-            className="fs-photo"
-            fallback={<Art name="tomahawk-seared" className="fs-drawn-dish" />}
-          />
+          <Spread />
         </div>
         <div className="fs-series-text">
           <h2>Meat Minutes</h2>
-          <p>Our video series follows Guam chefs as they cook with Certified Angus Beef®. <span className="fs-pictured">Pictured: chefs from Hyatt Regency Guam.</span></p>
+          <p>Our video series follows Guam chefs as they cook with Certified Angus Beef®.</p>
           <a className="fs-link" href={SERIES} target="_blank" rel="noopener noreferrer">
             Watch on YouTube
           </a>

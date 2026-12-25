@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Draws the cuts. Each one is modeled as a solid, lit, and then cut into engraved lines that
- * follow its own surface: thick where light lands, gone where it doesn't. The result is plain
- * SVG paths, so it stays sharp at any size. No generated picture is involved. The tomahawk takes
- * its outline and marbling from a public domain photo (see photo.mjs).
+ * Draws the cuts. Each one is modeled as a solid, lit, and then printed in a few flat tones, the
+ * way a woodblock is: one shape per tone, dark to light. The result is plain SVG paths, so it
+ * stays sharp at any size. No generated picture is involved. The tomahawk takes its outline and
+ * marbling from a public domain photo (see photo.mjs).
  *
  *   node src/sites/triple-j-five-star/tools/engrave.mjs            every drawing
  *   node src/sites/triple-j-five-star/tools/engrave.mjs brisket    one drawing
- *   SCALE=0.5 OUT=/tmp node ...                                     quick proof
+ *   SCALE=0.4 OUT=/tmp node ...                                     quick proof
  *   REFS=<folder> node ...                                          where the reference photos are
  */
 import fs from "node:fs";
@@ -16,7 +16,7 @@ import { SCENES } from "./scenes.mjs";
 import { clamp, dot, norm, sub, add, mul, cross, smoothstep } from "./math.mjs";
 
 const only = process.argv.slice(2);
-const SCALE = Number(process.env.SCALE ?? 1);
+const SCALE = Number(process.env.SCALE ?? 0.7);
 const OUT = process.env.OUT ?? path.resolve(import.meta.dirname, "../art");
 
 function render(scene) {
@@ -32,7 +32,6 @@ function render(scene) {
   const light = norm(scene.light ?? [-0.55, 0.95, 0.5]);
   const n = W * H;
   const mat = new Int8Array(n).fill(-1);
-  const phi = new Float32Array(n);
   const ink = new Float32Array(n);
   const shine = new Float32Array(n);
   const map = scene.map;
@@ -85,15 +84,13 @@ function render(scene) {
       lit = clamp(lit * surface.tone * (0.55 + 0.45 * ao), 0, 1.2);
       const k = py * W + px;
       mat[k] = surface.mat;
-      phi[k] = surface.phi / (scene.pitch ?? 1);
-      const gain = scene.gain ?? 1;
-      // Flat surfaces (rice, egg, china) are one clean shape with a hard shadow, and no lines.
-      if (surface.flat !== undefined) phi[k] = 0.5;
-      ink[k] = surface.flat !== undefined ? clamp((lit - surface.flat) * 5, -1, 1.4) : surface.solid ? 1.4 : smoothstep(0.02, 1.3, lit * gain) * (scene.peak?.[surface.mat] ?? 1.02) - 0.03;
+      // Each surface is a stack of flat tones. Lines only appear where one tone turns into the next.
+      const f = (surface.phi ?? 0) - Math.floor(surface.phi ?? 0);
+      ink[k] = lit + (surface.add ?? 0) + (surface.hatch ?? 0.2) * (0.5 - Math.abs(f - 0.5) * 2);
       shine[k] = spec * (surface.wet ?? 0.5);
     }
   }
-  return { W, H, mat, phi, ink, shine };
+  return { W, H, mat, ink, shine };
 }
 
 /** Closed outlines of a field's zero level, by marching squares. */
@@ -249,7 +246,7 @@ function blur(field, W, H) {
 
 function draw(name, scene) {
   const started = Date.now();
-  const { W, H, mat, phi, ink, shine } = render(scene);
+  const { W, H, mat, ink, shine } = render(scene);
   const n = W * H;
   const unit = (scene.unit ?? 1) / SCALE;
   const tolerance = scene.tolerance ?? 0.8;
@@ -258,38 +255,22 @@ function draw(name, scene) {
   for (let i = 0; i < n; i += 1) solidAll[i] = mat[i] >= 0 ? 1 : 0;
   const everything = blur(solidAll, W, H);
 
-  scene.inks.forEach((colors, m) => {
+  const paint = (color, field, smallest) => {
+    const d = toPath(outlines(field, W, H), unit, tolerance, smallest);
+    if (d) body += `<path fill="${color}" d="${d}"/>`;
+  };
+  const layers = scene.inks.map((tones, m) => {
     const mask = new Float32Array(n);
-    let used = false;
-    for (let i = 0; i < n; i += 1) if (mat[i] === m) { mask[i] = 1; used = true; }
-    if (!used) return;
-    const soft = blur(mask, W, H);
-    const flat = new Float32Array(n);
-    for (let i = 0; i < n; i += 1) flat[i] = (soft[i] - 0.42) * 4;
-    body += `<path fill="${colors[0]}" d="${toPath(outlines(flat, W, H), unit, tolerance, scene.speck ?? 8)}"/>`;
+    for (let i = 0; i < n; i += 1) mask[i] = mat[i] === m ? 1 : 0;
+    return { tones, soft: blur(mask, W, H) };
   });
-  scene.inks.forEach((colors, m) => {
-    const lines = new Float32Array(n).fill(-1);
-    const glints = new Float32Array(n).fill(-1);
-    const mask = new Float32Array(n);
-    let used = false;
-    for (let i = 0; i < n; i += 1) if (mat[i] === m) { mask[i] = 1; used = true; }
-    if (!used) return;
-    const soft = blur(mask, W, H);
-    for (let i = 0; i < n; i += 1) {
-      if (soft[i] <= 0.01) continue;
-      const inside = Math.min((soft[i] - 0.5) * 4, (everything[i] - 0.6) * 4);
-      const f = phi[i] - Math.floor(phi[i]);
-      const d = Math.abs(f - 0.5) * 2;
-      lines[i] = Math.min(ink[i] - d, inside);
-      glints[i] = Math.min((shine[i] - 0.34) * 3 - d * 0.9, inside);
-    }
-    body += `<path fill="${colors[1]}" d="${toPath(outlines(lines, W, H), unit, tolerance, scene.smallest ?? 8)}"/>`;
-    if (colors[2]) {
-      const d = toPath(outlines(glints, W, H), unit, tolerance, scene.glint ?? 8);
-      if (d) body += `<path fill="${colors[2]}" d="${d}"/>`;
-    }
-  });
+  // The darkest tone of everything first, a hair too big, so no ground shows between two surfaces.
+  for (const { tones, soft } of layers) paint(tones.colors[0], soft.map((v) => (v - 0.42) * 4), scene.speck ?? 8);
+  for (const { tones, soft } of layers) {
+    const inside = soft.map((v, i) => Math.min((v - 0.5) * 4, (everything[i] - 0.55) * 4));
+    tones.at.forEach((level, t) => paint(tones.colors[t + 1], inside.map((v, i) => Math.min(v, (ink[i] - level) * 6)), scene.smallest ?? 9));
+    if (tones.glint) paint(tones.glint, inside.map((v, i) => Math.min(v, (shine[i] - (tones.shine ?? 0.4)) * 4)), scene.glint ?? 9);
+  }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.round(W * unit)} ${Math.round(H * unit)}">${body}</svg>\n`;
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, `${name}.svg`), svg);

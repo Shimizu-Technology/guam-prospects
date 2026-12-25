@@ -8,7 +8,7 @@ import { keep, kept } from "../kept";
 
 const DRAWN: Partial<Record<string, ArtName>> = { tenderloin: "tenderloin", brisket: "brisket", tomahawk: "tomahawk-raw", patties: "patties" };
 
-function CutRow({ cut }: { cut: Cut }) {
+function CutRow({ cut, word }: { cut: Cut; word?: string }) {
   const ask = useAsk();
   const art = DRAWN[cut.id];
   return (
@@ -25,18 +25,18 @@ function CutRow({ cut }: { cut: Cut }) {
         </p>
       </div>
       {art && <Art name={art} />}
-      <button type="button" className="fs-ask" onClick={() => ask(askAbout(cut))} aria-label={`Ask about ${cut.said}`}>
+      <button type="button" className="fs-ask" onClick={() => ask(askAbout(cut, word))} aria-label={`Ask about ${cut.said}`}>
         Ask
       </button>
     </li>
   );
 }
 
-function BrandRow({ item }: { item: Item }) {
+function BrandRow({ item, word }: { item: Item; word?: string }) {
   const ask = useAsk();
   return (
     <li className="fs-brand">
-      <button type="button" onClick={() => ask(askAbout(item))} aria-label={`${item.name}, ask sales`}>
+      <button type="button" onClick={() => ask(askAbout(item, word))} aria-label={`${item.name} Ask sales`}>
         <span>
           <BrandName name={item.name} />
         </span>
@@ -49,7 +49,8 @@ function BrandRow({ item }: { item: Item }) {
 const KEY = "five-star-search";
 const [PICTURED, PLAIN] = [CUTS.filter((c) => DRAWN[c.id]), CUTS.filter((c) => !DRAWN[c.id])];
 
-const Rows = ({ items }: { items: Item[] }) => <ul>{items.map((i) => (i.kind === "cut" ? <CutRow key={i.id} cut={i} /> : <BrandRow key={i.id} item={i} />))}</ul>;
+/** `word` is the search that led here, when the names themselves don't say it. */
+const Rows = ({ items, word }: { items: Item[]; word?: string }) => <ul>{items.map((i) => (i.kind === "cut" ? <CutRow key={i.id} cut={i} word={word} /> : <BrandRow key={i.id} item={i} word={word} />))}</ul>;
 
 export function CutsPage() {
   // Someone who looks at another page and comes back finds their search as they left it.
@@ -68,11 +69,11 @@ export function CutsPage() {
         <div className="fs-wrap">
           <h1>Start with the dish. Ask for the cut.</h1>
           <p>
-            Ten cuts from{" "}
+            Ten beef items from{" "}
             <a href={SERIES} target="_blank" rel="noopener noreferrer">
               Meat Minutes
             </a>
-            , our video series with Guam chefs, and the thirteen brands in our portfolio. It isn’t a stock list, so ask us what’s in.
+            , our video series with Guam chefs, and the thirteen brands from our portfolio. It isn’t a stock list, so ask us what’s in.
           </p>
         </div>
       </section>
@@ -128,7 +129,7 @@ export function CutsPage() {
             {related.length > 0 && (
               <>
                 <h2 className={named.length > 0 ? "fs-more" : "fs-count"}>{named.length > 0 ? "Also ask about" : `For “${query}”, ask about ${related.length === 1 ? "this name" : "these"} first`}</h2>
-                <Rows items={related} />
+                <Rows items={related} word={query} />
               </>
             )}
             {!exact && (
