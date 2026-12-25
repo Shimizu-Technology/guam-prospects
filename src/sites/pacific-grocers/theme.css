@@ -1643,7 +1643,7 @@
       }
     }
     & .pg-brand-name {
-      font-size: min(7.9vw, 6.7rem);
+      font-size: min(6.6vw, 5.6rem);
     }
     & .pg-shelf {
       --u: calc(100vw / 168);
