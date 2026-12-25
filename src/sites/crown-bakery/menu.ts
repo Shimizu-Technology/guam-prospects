@@ -22,6 +22,8 @@ export interface Item {
   /** What a cake is made of, and the notice it needs. */
   about?: string;
   notice?: { days: number; from?: string };
+  /** Sold ready made in the shop. */
+  stocked?: string;
   /** Other names people type. */
   also: string;
 }
@@ -30,8 +32,8 @@ export interface Group {
   title: string;
   note?: string;
   art?: BreadArtName;
-  /** "rows" run down with a line each. "names" sit two or more across. */
-  layout: "rows" | "names";
+  /** A photo kept beside the list. */
+  photo?: "ube";
   items: Item[];
 }
 
@@ -53,6 +55,9 @@ const ALSO: Record<string, string> = {
   "Whole Wheat": "wheat bread brown bread sandwich loaf",
   "Texas Toast": "thick sliced bread",
   "Pumpernickel": "dark rye black bread",
+  "Pan Tosta": "pantosta toast",
+  "Jelly Rolls": "jellyroll swiss roll",
+  "Cupcakes": "cup cake",
   "9-Grain": "nine grain multigrain seeded bread",
   "Sourdough": "sour dough bread loaf",
   "Challah (Jewish braided bread)": "challa hallah egg bread",
@@ -84,6 +89,9 @@ const GROUP_ALSO: Partial<Record<Category, string>> = {
   "Specialty cakes": "birthday party",
 };
 
+/** The home page says these are sold in the shop. */
+const STOCKED = new Set(["Cupcakes", "Jelly Rolls"]);
+
 const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
@@ -96,12 +104,11 @@ function split(full: string): { name: string; options?: string } {
   return withIt ? { name: withIt[1]!, options: `With ${withIt[2]!.toLowerCase()}` } : { name: full };
 }
 
-function group(category: Category, title: string, page: Page, extra: Partial<Pick<Group, "note" | "art" | "layout">> & { lead?: Lead } = {}): Group {
+function group(category: Category, title: string, page: Page, extra: Partial<Pick<Group, "note" | "art">> & { lead?: Lead } = {}): Group {
   return {
     title,
     note: extra.note,
     art: extra.art,
-    layout: extra.layout ?? "rows",
     items: menu[category].map((full) => {
       const cake = (cakes as Record<string, Cake>)[full];
       return {
@@ -113,6 +120,7 @@ function group(category: Category, title: string, page: Page, extra: Partial<Pic
         lead: extra.lead ?? null,
         about: category === "Pies" ? undefined : cake?.about,
         notice: category !== "Pies" && cake?.days ? { days: cake.days, from: cake.from } : undefined,
+        stocked: STOCKED.has(full) ? "Yes, in many flavors and designs" : undefined,
         also: [ALSO[full], GROUP_ALSO[category]].filter(Boolean).join(" "),
       };
     }),
@@ -137,13 +145,13 @@ export const bands: Record<Page, Band[]> = {
       id: "artisan",
       label: "Artisan",
       ground: "dark",
-      groups: [group("Artisan", "Artisan", "breads", { lead: "artisan", art: "boule", note: "These four ferment and proof longer, so they have to be ordered two days ahead." })],
+      groups: [group("Artisan", "Artisan", "breads", { lead: "artisan", art: "boule", note: "These four ferment and proof longer, so they have to be ordered." })],
     },
     {
       id: "buns",
       label: "Buns and rolls",
       ground: "wall",
-      groups: [group("Buns", "Buns", "breads", { lead: "next", art: "buns" }), group("Rolls", "Rolls", "breads", { lead: "next", art: "pandesal", layout: "names" })],
+      groups: [group("Buns", "Buns", "breads", { lead: "next", art: "buns" }), group("Rolls", "Rolls", "breads", { lead: "next", art: "pandesal" })],
     },
     {
       id: "sweet",
@@ -160,7 +168,7 @@ export const bands: Record<Page, Band[]> = {
       id: "donuts",
       label: "Donuts",
       ground: "wall",
-      groups: [{ title: "On their own days", layout: "rows", items: premium }, group("Donuts, classic", "Classic", "donuts"), group("Donuts, specialty", "Specialty", "donuts")],
+      groups: [{ title: "On their own days", photo: "ube", items: premium }, group("Donuts, classic", "Classic", "donuts"), group("Donuts, specialty", "Specialty", "donuts")],
     },
   ],
   cakes: [
@@ -172,38 +180,47 @@ export const bands: Record<Page, Band[]> = {
         group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy. Other fillings and frostings are available." }),
         group("Ultimate cakes", "Ultimate cakes", "cakes", { note: "Richer and creamier. Order the larger sizes ahead." }),
         group("Additional cakes", "More cakes", "cakes"),
-        group("Specialty cakes", "For a party", "cakes", { layout: "names" }),
+        group("Specialty cakes", "For a party", "cakes"),
       ],
     },
-    { id: "pies", label: "Pies", ground: "cream", groups: [group("Pies", "Pies", "cakes", { layout: "names" })] },
+    { id: "pies", label: "Pies", ground: "cream", groups: [group("Pies", "Pies", "cakes")] },
     {
       id: "pastries",
       label: "Pastries",
       ground: "dark",
       photo: "horns",
       groups: [
-        group("Pastries", "Pastries", "cakes", { layout: "names" }),
-        group("Turnovers", "Turnovers", "cakes", { layout: "names" }),
-        group("Scones", "Scones", "cakes", { layout: "names" }),
+        group("Pastries", "Pastries", "cakes"),
+        group("Turnovers", "Turnovers", "cakes"),
+        group("Scones", "Scones", "cakes"),
       ],
     },
-    { id: "cookies", label: "Cookies", ground: "crest", groups: [group("Cookies", "Cookies", "cakes", { layout: "names" })] },
+    { id: "cookies", label: "Cookies", ground: "crest", groups: [group("Cookies", "Cookies", "cakes")] },
   ],
 };
 
-export const pages: Record<Page, { label: string; noun: string; items: Item[] }> = {
-  breads: { label: "breads", noun: "breads", items: bands.breads.flatMap((b) => b.groups.flatMap((g) => g.items)) },
-  donuts: { label: "donuts", noun: "donuts", items: bands.donuts.flatMap((b) => b.groups.flatMap((g) => g.items)) },
-  cakes: { label: "cakes and pastries", noun: "cakes, pies, pastries and cookies", items: bands.cakes.flatMap((b) => b.groups.flatMap((g) => g.items)) },
+export const pages: Record<Page, { label: string; noun: string; example: string; items: Item[] }> = {
+  breads: { label: "breads", noun: "breads", example: "Try pan de sal", items: bands.breads.flatMap((b) => b.groups.flatMap((g) => g.items)) },
+  donuts: { label: "donuts", noun: "donuts", example: "Try maple bacon", items: bands.donuts.flatMap((b) => b.groups.flatMap((g) => g.items)) },
+  cakes: { label: "cakes and pastries", noun: "cakes, pies, pastries and cookies", example: "Try carrot cake", items: bands.cakes.flatMap((b) => b.groups.flatMap((g) => g.items)) },
 };
 
-/** Closest first, by name; then anything that has the words in its description ("cherry", "walnuts"). */
+/**
+ * Things called by the words typed come first ("rye" is Rye before it's a dark rye), then their
+ * other names, then anything with the words in its description ("cherry", "walnuts").
+ */
 export function find(page: Page, query: string): Item[] {
   const { items, label } = pages[page];
+  const called = (item: Item) => item.full;
   const named = (item: Item) => `${item.full} ${item.also} ${item.group} ${label}`;
   const all = searchItems(items, query, (item) => `${named(item)} ${item.about ?? ""}`);
-  const byName = new Set(searchItems(items, query, named));
-  return [...all.filter((item) => byName.has(item)), ...all.filter((item) => !byName.has(item))];
+  const tiers = [new Set(searchItems(items, query, called)), new Set(searchItems(items, query, named))];
+  const tier = (item: Item) => tiers.findIndex((set) => set.has(item) && all.includes(item));
+  const typed = query.trim().toLowerCase().replace(/s$/, "");
+  const exact = (item: Item) => (item.name.toLowerCase().replace(/s$/, "") === typed ? 0 : 1);
+  const first = all.filter((item) => tier(item) === 0).sort((a, b) => exact(a) - exact(b));
+  const second = all.filter((item) => tier(item) === 1);
+  return [...first, ...second, ...all.filter((item) => tier(item) < 0)];
 }
 
 const pick = (page: Page, full: string) => pages[page].items.find((item) => item.full === full)!;

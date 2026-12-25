@@ -23,7 +23,7 @@
   },
   "signatureMoment": {
     "heading": "Order by two",
-    "story": "The opening sentence reads Guam's clock and says whether the shop is open and which day an order now is guaranteed for. Slide the time past 2 pm and the light moves under the awning, the cloth stirs, and every day on the shelves moves on by one."
+    "story": "The opening reads Guam's clock and says how long is left to order bread for tomorrow. Slide the time past the 2 pm cutoff and the light moves under the awning, the cloth stirs, and the breads on the shelves show their next pickup day."
   },
   "system": {
     "name": "Bread days",

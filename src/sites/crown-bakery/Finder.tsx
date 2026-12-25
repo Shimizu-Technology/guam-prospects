@@ -4,10 +4,11 @@ import { Link, useSearchParams } from "react-router";
 import { BreadArt } from "./BreadArt";
 import { BASE, Photo } from "./Frame";
 import { bands, find, noticeText, pages, type Group, type Item, type Page } from "./menu";
-import { holidayOn, shortDate } from "./order-clock";
+import { artisan } from "./opening";
 import { useShop } from "./state";
 
-/** On a phone, a long group shows this many until it's opened. The search always covers all of them. */
+/** On a phone, a group longer than this shows its first six until it's opened. Search covers all of them. */
+const LONG = 10;
 const SHORT = 6;
 
 function Row({ item, side, detail }: { item: Item; side?: string | null; detail?: string }) {
@@ -31,51 +32,66 @@ function Row({ item, side, detail }: { item: Item; side?: string | null; detail?
 function GroupList({ group }: { group: Group }) {
   const { now } = useShop();
   const [open, setOpen] = useState(false);
-  const long = group.layout === "rows" && group.items.length > SHORT + 1 && !open;
-  const side = (item: Item) => (item.lead !== "artisan" ? null : holidayOn(now.artisanDay) ? "Call first" : `Ready ${shortDate(now.artisanDay)}`);
+  const long = group.items.length > LONG && !open;
+  const { line, ticket } = artisan(now);
+  const lead = group.items[0]?.lead === "artisan";
   return (
     <section className="cb-group">
       <div className="cb-group-head">
         <h2>{group.title}</h2>
-        {group.note && <p>{group.note}</p>}
+        {group.note && (
+          <p>
+            {group.note} {lead && line}
+          </p>
+        )}
         {group.art && <BreadArt name={group.art} className="cb-group-art" />}
       </div>
-      <div>
-        <ul className={`cb-${group.layout}`} data-short={long || undefined}>
+      <div className={group.photo && "cb-group-pair"}>
+        <ul className="cb-rows" data-short={long || undefined}>
           {group.items.map((item) => (
-            <Row key={item.id} item={item} side={side(item)} />
+            <Row key={item.id} item={item} side={lead ? ticket[0] : null} />
           ))}
         </ul>
         {long && (
           <button type="button" className="cb-textlink cb-more" onClick={() => setOpen(true)}>
-            {group.items.length - SHORT} more {group.title.toLowerCase()}
+            {group.items.length - SHORT} more {group.title === "Specialty" ? "specialty donuts" : group.title.toLowerCase()}
           </button>
+        )}
+        {group.photo && (
+          <Photo
+            name={group.photo}
+            alt="Ube cream being piped onto purple-glazed donuts, with a row topped in toasted coconut"
+            sizes="(max-width: 699px) 100vw, 420px"
+            fallback={<BreadArt name="donut" />}
+          />
         )}
       </div>
     </section>
   );
 }
 
-/** Jump links, a search that stays in reach, and everything on the page. Each line opens one question. */
-export function Finder({ page, more }: { page: Page; more?: [id: string, label: string] }) {
+/** Jump links, a search that stays in reach until the list ends, and everything on the page. Each line opens one question. */
+export function Finder({ page }: { page: Page }) {
   const { ask } = useShop();
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const top = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const { noun, items } = pages[page];
+  const { noun, items, example } = pages[page];
   const words = query.trim();
   const found = words ? find(page, words) : [];
   const others = words
     ? (Object.keys(pages) as Page[]).filter((key) => key !== page).map((key) => ({ key, hits: find(key, words) })).filter(({ hits }) => hits.length > 0)
     : [];
-  const jumps: [string, string][] = [...(bands[page].length > 1 ? bands[page].map((b): [string, string] => [b.id, b.label]) : []), ...(more ? [more] : [])];
+  const jumps: [string, string][] = bands[page].length > 1 ? bands[page].map((b) => [b.id, b.label]) : [];
 
   function type(next: string) {
     // Replaces this page's own entry, so Back leaves the page instead of undoing letters.
     setParams(next ? { q: next } : {}, { replace: true });
-    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ behavior: "instant" });
+    // The box goes to the top of the screen, so the first results clear a phone keyboard.
+    const mark = top.current;
+    if (next && mark && (mark.getBoundingClientRect().top < 0 || window.matchMedia("(max-width: 699px)").matches)) requestAnimationFrame(() => window.scrollTo({ top: window.scrollY + mark.getBoundingClientRect().top, behavior: "instant" }));
   }
   function clear() {
     type("");
@@ -83,7 +99,7 @@ export function Finder({ page, more }: { page: Page; more?: [id: string, label: 
   }
 
   return (
-    <div className="cb-finder" ref={top}>
+    <div className="cb-finder" data-searching={words ? "" : undefined}>
       {jumps.length > 0 && (
         <nav className="cb-wrap cb-jumps" aria-label="On this page">
           {jumps.map(([to, label]) => (
@@ -93,14 +109,15 @@ export function Finder({ page, more }: { page: Page; more?: [id: string, label: 
           ))}
         </nav>
       )}
+      <label className="cb-wrap cb-search-label" htmlFor={id}>
+        Search the {items.length} {noun}
+      </label>
+      <div ref={top} />
       <div className="cb-search">
         <div className="cb-wrap">
-          <label htmlFor={id}>
-            Search the {items.length} {noun}
-          </label>
           <div className="cb-search-box">
             <Search size={20} aria-hidden="true" />
-            <input ref={input} id={id} type="search" autoComplete="off" spellCheck={false} enterKeyHint="search" value={query} onChange={(e) => type(e.target.value)} />
+            <input ref={input} id={id} type="search" autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder={example} value={query} onChange={(e) => type(e.target.value)} />
             {query && (
               <button type="button" onClick={clear} aria-label="Clear search">
                 <X size={20} aria-hidden="true" />
@@ -110,7 +127,7 @@ export function Finder({ page, more }: { page: Page; more?: [id: string, label: 
         </div>
       </div>
       <p className="cb-wrap cb-count" role="status">
-        {words ? `${found.length} found` : "Tap a name to ask about it."}
+        {words ? `${found.length} found` : "Pick an item to ask about it."}
       </p>
 
       {!words &&
@@ -121,7 +138,7 @@ export function Finder({ page, more }: { page: Page; more?: [id: string, label: 
                 name={band.photo}
                 className="cb-band-photo"
                 alt="Cream horns in paper sleeves, dipped in chocolate with sprinkles and nuts"
-                sizes="(max-width: 699px) 100vw, 300px"
+                sizes="(max-width: 699px) 100vw, 460px"
                 fallback={<BreadArt name="ensaymada" />}
               />
             )}

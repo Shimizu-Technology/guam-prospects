@@ -44,6 +44,13 @@
   color: var(--ink);
   font: 400 1.125rem/1.5 var(--d-font-sans);
 }
+/* A small phone still gets the call button on its first screen: less cloth, shorter photos. */
+@media (max-width: 699px) and (max-height: 620px) {
+  [data-site="crown-bakery"] {
+    --cb-canopy: 54px;
+    --cb-bread-h: 70px;
+  }
+}
 @media (min-width: 700px) {
   [data-site="crown-bakery"] {
     --cb-w: calc(100vw / 7.5);
@@ -324,11 +331,11 @@
 
   /* ---------- Opening ---------- */
   .cb-hero {
-    padding-bottom: 26px;
+    padding-bottom: 22px;
   }
   .cb-hero-grid {
     display: grid;
-    gap: 20px;
+    gap: 16px;
   }
   /* The counter behind the awning: their own bread, in the shade of the cloth. */
   .cb-counter {
@@ -342,17 +349,18 @@
     border-bottom: 7px solid #a9874e;
     box-shadow: 0 1px 0 #6f522a, 0 10px 14px -4px rgb(4 30 20 / 0.35);
   }
+  /* Only the scallops' own shade: the crusts read right up to the cloth. */
   .cb-counter::after {
     content: "";
     position: absolute;
     inset: 0 0 auto;
-    height: calc(var(--cb-w) * 0.95);
-    background: linear-gradient(rgb(5 26 17 / 0.82) 30%, rgb(5 26 17 / 0.34) 62%, transparent);
+    height: calc(var(--cb-w) * 0.62);
+    background: linear-gradient(rgb(5 26 17 / 0.62) 45%, transparent);
     pointer-events: none;
   }
   .cb-counter .cb-photo img,
   .cb-counter .cb-photo .cb-photo-art {
-    height: calc(var(--cb-w) * 0.42 + 122px);
+    height: calc(var(--cb-w) * 0.42 + var(--cb-bread-h, 122px));
     object-fit: cover;
   }
   .cb-counter .cb-photo:first-child img {
@@ -368,102 +376,130 @@
   }
   .cb-hero-text {
     display: grid;
-    gap: 14px;
+    gap: 10px;
   }
   .cb-sentence {
-    font-size: clamp(2.15rem, 9.9vw, 3.4rem);
-    line-height: 1;
-    letter-spacing: -0.025em;
-    word-spacing: -0.04em;
-    text-wrap: pretty;
+    font-size: clamp(1.75rem, 9vw, 3.3rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
   }
-  .cb-sentence strong {
-    font-weight: 800;
+  .cb-kicker {
+    display: block;
+    margin-bottom: 6px;
+    font: 600 1.125rem/1.3 var(--d-font-sans);
+    letter-spacing: 0;
   }
   .cb-terms {
-    font-size: 1.0625rem;
-    line-height: 1.42;
-  }
-  /* From 960 px the sign says this. */
-  @media (min-width: 960px) {
-    .cb-terms-hours {
-      display: none;
-    }
+    line-height: 1.35;
   }
   .cb-call {
     width: 100%;
   }
 
   .cb-rail {
-    display: grid;
-    gap: 6px;
-    margin-top: 4px;
+    /* The thumb's width, and the 2 pm mark: the same sums the browser uses to place a range thumb. */
+    --tw: 94px;
+    --run: calc(100% - var(--tw));
+    --cut: calc(var(--tw) / 2 + var(--run) * 0.571429);
     font-size: 1rem;
+    line-height: 1.25;
   }
-  .cb-rail-title {
-    color: var(--quiet);
+  .cb-rail-top {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cb-rail-top button {
+    flex: none;
+  }
+  @media (max-width: 359px) {
+    .cb-rail-top {
+      font-size: 0.9375rem;
+    }
   }
   .cb-rail-days {
     display: grid;
-    grid-template-columns: 57.143% 1fr;
+    grid-template-columns: var(--cut) 1fr;
+    font-size: 0.9375rem;
+  }
+  .cb-rail-days p + p {
+    padding-left: 10px;
+  }
+  .cb-rail-days strong {
+    display: block;
     font: 700 1.35rem/1.1 var(--d-font-display);
   }
-  .cb-rail[data-late] .cb-rail-days span:first-child,
-  .cb-rail:not([data-late]) .cb-rail-days span:last-child {
-    color: #5f6a5c;
-    font-weight: 500;
+  /* The side the thumb isn't on steps back. */
+  .cb-rail[data-late] .cb-rail-days p:first-child,
+  .cb-rail:not([data-late]) .cb-rail-days p:last-child {
+    color: #56645a;
   }
-  .cb-rail-days span:last-child {
-    padding-left: 10px;
+  .cb-rail[data-late] .cb-rail-days p:first-child strong,
+  .cb-rail:not([data-late]) .cb-rail-days p:last-child strong {
+    font-weight: 500;
   }
   .cb-rail-track {
     position: relative;
-    height: 40px;
+    height: 48px;
+    margin-top: 2px;
   }
-  .cb-rail-early,
-  .cb-rail-late {
+  .cb-rail-bar {
+    --from: calc(var(--tw) / 2 * min(1, var(--cb-from) * 1000) + var(--run) * var(--cb-from));
     position: absolute;
-    top: 13px;
-    height: 14px;
+    inset: 18px 0;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #bcc5b1 0 var(--from), #1f7456 var(--from) var(--cut), #f6ecc9 var(--cut));
+    box-shadow: inset 0 0 0 1px rgb(17 71 52 / 0.4);
   }
-  .cb-rail-early {
-    left: 0;
-    width: 57.143%;
-    border-radius: 7px 0 0 7px;
-    background: linear-gradient(#3f9c7e, #1f7456 45%, #114734);
-  }
-  .cb-rail-late {
-    right: 0;
-    width: 42.857%;
-    border-radius: 0 7px 7px 0;
-    background: linear-gradient(#fffdf2, #f3e8c6 45%, #c9b784);
-    box-shadow: inset 0 0 0 1px rgb(17 71 52 / 0.35);
-  }
+  /* Taller than the thumb, so it still shows with the thumb on top of it. */
   .cb-rail-two {
     position: absolute;
-    left: 57.143%;
-    top: 4px;
-    bottom: 4px;
+    left: var(--cut);
+    top: 0;
+    bottom: 0;
     width: 4px;
     margin-left: -2px;
     background: var(--lamp);
   }
-  /* Hours already gone. */
-  .cb-rail-gone {
+  .cb-rail-thumb {
     position: absolute;
-    left: 0;
-    top: 13px;
-    width: var(--cb-from);
-    height: 14px;
-    border-radius: 7px 0 0 7px;
-    background: repeating-linear-gradient(115deg, #b9c4b0 0 5px, #d9dccb 5px 10px);
+    left: calc(var(--run) * var(--cb-at));
+    top: 6px;
+    z-index: 1;
+    display: flex;
+    width: var(--tw);
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 2px solid var(--crown);
+    border-radius: 18px;
+    background: linear-gradient(#fffdf2, #efe4b0);
+    box-shadow: 0 3px 6px rgb(4 30 20 / 0.35);
+    font: 700 1.0625rem/1 var(--d-font-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  /* Grips: it's something to drag. */
+  .cb-rail-thumb::before,
+  .cb-rail-thumb::after {
+    content: "";
+    border-block: 4px solid transparent;
+  }
+  .cb-rail-thumb::before {
+    border-right: 5px solid var(--crown);
+  }
+  .cb-rail-thumb::after {
+    border-left: 5px solid var(--crown);
   }
   .cb-rail input {
     position: absolute;
-    top: -4px;
-    left: calc(var(--cb-from) - 22px);
-    width: calc(100% - var(--cb-from) + 44px);
-    min-width: 66px;
+    inset: 0 0 0 auto;
+    z-index: 2;
+    width: calc(100% - var(--run) * var(--cb-from));
     height: 48px;
     margin: 0;
     opacity: 0;
@@ -471,56 +507,34 @@
     touch-action: pan-y;
   }
   .cb-rail input::-webkit-slider-thumb {
-    width: 44px;
+    width: 94px;
     height: 48px;
   }
   .cb-rail input::-moz-range-thumb {
-    width: 44px;
+    width: 94px;
     height: 48px;
     border: 0;
   }
-  .cb-rail-knob {
-    position: absolute;
-    left: var(--cb-at);
-    top: 4px;
-    width: 32px;
-    height: 32px;
-    margin-left: -16px;
-    border: 3px solid var(--crown);
-    border-radius: 50%;
-    background: radial-gradient(circle at 36% 30%, #fffdf2, #efe4b0 70%, #cdbb7a);
-    box-shadow: 0 3px 7px rgb(4 30 20 / 0.4);
-    pointer-events: none;
-  }
-  .cb-rail input:focus-visible ~ .cb-rail-knob {
+  .cb-rail-track:has(input:focus-visible) .cb-rail-thumb {
     outline: 3px solid var(--awning);
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
   .cb-rail-hours {
     position: relative;
-    height: 1.4em;
-    line-height: 1.4;
+    height: 1.3em;
   }
   .cb-rail-hours span {
     position: absolute;
   }
   .cb-rail-hours span:nth-child(2) {
-    left: 57.143%;
+    left: var(--cut);
     color: #a52a20;
     font-weight: 700;
+    white-space: nowrap;
     transform: translateX(-50%);
   }
   .cb-rail-hours span:nth-child(3) {
     right: 0;
-  }
-  .cb-rail-help {
-    display: flex;
-    min-height: 44px;
-    align-items: center;
-    color: var(--quiet);
-  }
-  .cb-rail-help .cb-textlink {
-    color: var(--ink);
   }
 
   /* ---------- The window: breads on shelves ---------- */
@@ -626,6 +640,11 @@
     color: var(--crown);
     font-weight: 800;
   }
+  .cb-ticket small {
+    display: block;
+    padding-top: 3px;
+    font: 600 0.9375rem/1.1 var(--d-font-sans);
+  }
   .cb-window-foot {
     max-width: 46rem;
     margin-top: 44px;
@@ -675,6 +694,17 @@
   }
 
   /* ---------- The donut box ---------- */
+  /* Home shows the front of the striped box; the donuts page shows the rows behind it. */
+  .cb-box .cb-photo img,
+  .cb-rows-of-donuts img {
+    aspect-ratio: 600 / 310;
+    object-fit: cover;
+    object-position: 50% 100%;
+  }
+  .cb-rows-of-donuts img {
+    aspect-ratio: 600 / 235;
+    object-position: 50% 30%;
+  }
   .cb-box {
     background: var(--cream);
   }
@@ -702,11 +732,6 @@
     .cb-cake-today .cb-photo {
       margin-inline: calc(var(--cb-gutter) * -1);
     }
-    .cb-box .cb-photo img {
-      aspect-ratio: 6 / 5;
-      object-fit: cover;
-      object-position: 50% 90%;
-    }
     .cb-cake-today .cb-photo img {
       aspect-ratio: 5 / 4;
       object-fit: cover;
@@ -714,8 +739,8 @@
     }
   }
   .cb-days {
-    --cb-wide: 1.72fr;
-    --cb-thin: 0.8fr;
+    --cb-wide: minmax(0, 1.72fr);
+    --cb-thin: minmax(42px, 0.8fr);
     display: grid;
   }
   .cb-days li {
@@ -823,27 +848,38 @@
   .cb-intro-cakes {
     padding-bottom: 0;
   }
-  .cb-pair {
-    display: grid;
-    grid-template-columns: 5fr 6fr;
-    align-items: end;
-  }
   @media (max-width: 699px) {
-    .cb-pair,
-    .cb-intro-cakes .cb-photo {
+    .cb-intro-cakes {
+      padding-bottom: 32px;
+    }
+    .cb-ordering .cb-photo img {
+      aspect-ratio: 5 / 4;
+      object-fit: cover;
+    }
+    .cb-intro .cb-photo {
       margin-inline: calc(var(--cb-gutter) * -1);
     }
   }
-  @media (max-width: 699px) {
-    .cb-intro-cakes img {
-      aspect-ratio: 5 / 3;
-      object-fit: cover;
-      object-position: 50% 24%;
-    }
+  /* Four breads on a board, two by two. */
+  .cb-counter-art {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 14px;
+    align-items: end;
   }
+  .cb-counter-art img {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 0 7%;
+    border-bottom: 8px solid #a9874e;
+    box-shadow: 0 1px 0 #6f522a;
+  }
+
   .cb-nowrap {
     white-space: nowrap;
   }
+
   /* ---------- Finding things ---------- */
   .cb-finder {
     padding-top: 30px;
@@ -852,12 +888,14 @@
   .cb-jumps {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 22px;
+    gap: 0 18px;
     margin-bottom: 6px;
   }
   .cb-jumps a {
     display: inline-flex;
+    min-width: 44px;
     min-height: 44px;
+    justify-content: center;
     align-items: center;
     font: 700 1.2rem/1 var(--d-font-display);
     text-decoration: underline;
@@ -873,9 +911,8 @@
     background: var(--wall);
     box-shadow: 0 1px 0 rgb(17 71 52 / 0.22);
   }
-  .cb-search label {
+  .cb-search-label {
     display: block;
-    margin-bottom: 6px;
     font-weight: 600;
   }
   .cb-search-box {
@@ -897,6 +934,10 @@
     background: var(--sign);
     font: 500 1.125rem/1 var(--d-font-sans);
   }
+  .cb-search-box input::placeholder {
+    color: #56645a;
+    opacity: 1;
+  }
   .cb-search-box input::-webkit-search-cancel-button {
     display: none;
   }
@@ -916,7 +957,6 @@
   .cb-band {
     --cb-rule: rgb(17 71 52 / 0.3);
     padding-block: 40px;
-    scroll-margin-top: 96px;
   }
   .cb-ordering {
     scroll-margin-top: 20px;
@@ -942,8 +982,17 @@
     aspect-ratio: 2 / 1;
     object-fit: cover;
   }
+  @media (max-width: 699px) {
+    /* Room to bring the first results to the top of the screen. */
+    .cb-finder[data-searching] {
+      min-height: 100dvh;
+    }
+  }
   .cb-group + .cb-group {
     padding-top: 44px;
+  }
+  .cb-group-head h2 {
+    font-size: clamp(2.4rem, 3.9vw, 3.2rem);
   }
   .cb-group-head {
     display: grid;
@@ -962,6 +1011,13 @@
     border-bottom: 1px solid var(--cb-rule, rgb(17 71 52 / 0.3));
   }
   @media (max-width: 699px) {
+    .cb-group .cb-photo {
+      margin: 18px calc(var(--cb-gutter) * -1) 0;
+    }
+    .cb-group .cb-photo img {
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+    }
     .cb-rows[data-short] li:nth-child(n + 7) {
       display: none;
     }
@@ -988,7 +1044,7 @@
     gap: 2px;
   }
   .cb-item-name {
-    font: 600 1.35rem/1.12 var(--d-font-display);
+    font: 500 1.3rem/1.12 var(--d-font-display);
   }
   .cb-item-more {
     font-size: 1rem;
@@ -998,27 +1054,6 @@
     flex: none;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-  }
-  /* Short names sit side by side instead of a line each. */
-  .cb-names {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 20px;
-  }
-  .cb-names li button {
-    min-height: 48px;
-    align-items: flex-start;
-    padding: 8px 0;
-  }
-  .cb-names li svg {
-    display: none;
-  }
-  .cb-names .cb-item-name {
-    font-size: 1.25rem;
-    text-decoration: underline;
-    text-decoration-color: var(--cb-rule);
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 5px;
   }
   .cb-more {
     margin-top: 6px;
@@ -1117,9 +1152,6 @@
   .cb-ordering-grid {
     display: grid;
     gap: 28px;
-  }
-  .cb-ordering .cb-photo {
-    max-width: 300px;
   }
   .cb-ordering-text {
     max-width: 40rem;
@@ -1237,7 +1269,17 @@
       font-size: 1.15rem;
     }
     .cb-rail-days {
-      font-size: 1rem;
+      font-size: 0.875rem;
+    }
+    .cb-rail-days strong {
+      font-size: 1.2rem;
+    }
+    .cb-day-made {
+      font-size: 1.05rem;
+    }
+    .cb-day-name,
+    .cb-day-off {
+      font-size: 0.875rem;
     }
     .cb-logo {
       width: 214px;
@@ -1284,6 +1326,9 @@
       gap: 48px;
       align-items: end;
     }
+    .cb-shop-grid {
+      align-items: start;
+    }
     .cb-box-grid {
       align-items: center;
     }
@@ -1312,15 +1357,18 @@
       grid-template-columns: 1fr min(52%, 620px);
       gap: 48px;
     }
-    .cb-intro-cakes {
-      grid-template-columns: 1fr min(42%, 420px);
-      gap: 48px;
+    .cb-intro-cakes > div:first-child {
+      grid-template-columns: 1fr 1.1fr;
+      gap: 18px 48px;
+      align-items: start;
+    }
+    .cb-intro-cakes h1 {
+      grid-row: span 2;
     }
     .cb-intro > div:first-child {
       padding-bottom: 48px;
     }
-    .cb-intro .cb-photo,
-    .cb-pair {
+    .cb-intro .cb-photo {
       align-self: end;
     }
     .cb-days li {
@@ -1335,9 +1383,6 @@
     .cb-day-note,
     .cb-day-off {
       font-size: 1.125rem;
-    }
-    .cb-names {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .cb-more {
       display: none;
@@ -1383,9 +1428,6 @@
       grid-template-columns: min(36%, 380px) 1fr;
       gap: 56px;
       align-items: start;
-    }
-    .cb-ordering .cb-photo {
-      max-width: none;
     }
     .cb-numbers-grid {
       grid-template-columns: 1.25fr 0.8fr 1fr;
@@ -1456,11 +1498,11 @@
     }
     .cb-hero-grid {
       grid-template-columns: minmax(0, 1fr) min(44%, 540px);
-      gap: 20px 56px;
+      gap: 14px 56px;
     }
     .cb-counter {
       order: 1;
-      min-height: calc(var(--cb-w) * 0.42 + 326px);
+      min-height: calc(var(--cb-w) * 0.42 + 300px);
     }
     /* The photos fill the counter down to its ledge, however long the sentence runs. */
     .cb-counter .cb-photo {
@@ -1478,8 +1520,24 @@
       padding-top: 24px;
     }
     .cb-sentence {
-      font-size: clamp(3.1rem, 4.5vw, 3.9rem);
-      line-height: 1;
+      font-size: clamp(3rem, 4.4vw, 3.8rem);
+    }
+    .cb-kicker {
+      margin-bottom: 10px;
+      font-size: 1.25rem;
+    }
+    .cb-group-pair {
+      display: grid;
+      grid-template-columns: 1fr min(46%, 420px);
+      gap: 40px;
+      align-items: start;
+    }
+    .cb-group-pair .cb-rows {
+      columns: 1;
+    }
+    .cb-group-pair .cb-photo img {
+      aspect-ratio: 5 / 4;
+      object-fit: cover;
     }
     .cb-rail {
       grid-column: 1 / -1;
@@ -1487,12 +1545,11 @@
     }
     .cb-shelf-row {
       display: grid;
-      grid-template-columns: 250px 1fr;
+      grid-template-columns: 270px 1fr;
       gap: 48px;
     }
-    .cb-shelf-head h2,
-    .cb-group-head h2 {
-      font-size: clamp(2.5rem, 3.6vw, 2.9rem);
+    .cb-shelf-head h2 {
+      font-size: clamp(2.3rem, 3.3vw, 2.7rem);
     }
     .cb-shelf-head {
       align-content: end;
@@ -1501,7 +1558,7 @@
     }
     .cb-group {
       display: grid;
-      grid-template-columns: 250px 1fr;
+      grid-template-columns: 270px 1fr;
       gap: 0 48px;
       align-items: start;
     }
@@ -1609,4 +1666,13 @@
     opacity: 0;
     transform: translateY(-8px);
   }
+}
+
+/* Where a photo is missing, its drawing stands whole: none of the photo crops apply. */
+[data-site="crown-bakery"] .cb-photo .cb-photo-art img {
+  position: static;
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
 }

@@ -11,8 +11,8 @@ export type BreadArtName =
 
 /** Width and height of each drawing, so nothing moves as they load. */
 const SIZE: Record<BreadArtName, [number, number]> = {
-  pullman: [1200, 581], rye: [1200, 399], pandesal: [1200, 467], baguette: [1200, 366], boule: [1200, 562],
-  ciabatta: [1200, 561], bagels: [1200, 647], buns: [1200, 476], ensaymada: [1200, 473], pig: [1200, 432], donut: [1200, 558],
+  pullman: [1200, 581], rye: [1200, 399], pandesal: [1200, 504], baguette: [1200, 366], boule: [1200, 562],
+  ciabatta: [1200, 538], bagels: [1200, 647], buns: [1200, 476], ensaymada: [1200, 473], pig: [1200, 432], donut: [1200, 558],
 };
 
 export function BreadArt({ name, className, eager = false }: { name: BreadArtName; className?: string; eager?: boolean }) {

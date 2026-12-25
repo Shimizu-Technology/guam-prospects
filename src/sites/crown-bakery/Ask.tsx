@@ -1,86 +1,213 @@
-import { AskSheet } from "../../kit/AskSheet";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Sheet } from "../../kit/AskSheet";
+import { CALL } from "./Frame";
 import { noticeText } from "./menu";
-import { clockTime, CUTOFF, donutOn, doors, holidayOn, longDate, nextShopDay, weekday } from "./order-clock";
+import { artisan, breadHoliday, dayName, holidayNote } from "./opening";
+import { donutOn, doors, longDate, nextShopDay, weekday } from "./order-clock";
 import site from "./site.json";
 import { useShop, type Asking } from "./state";
 
-const PHONE = "(671) 734-4826";
-const shop = { label: "Crown Bakery", email: site.contact.email, phone: PHONE };
-const cakes = { label: "Cake orders", email: site.contact.cakeEmail, phone: PHONE };
+const shop = { label: "Crown Bakery", email: site.contact.email };
+const cakes = { label: "Cake orders", email: site.contact.cakeEmail };
+const DEPOSIT: Row = ["Deposit", "50% when you order, in the shop or online"];
 
 type Row = [label: string, value: string];
 const an = (text: string) => (/^(8|11|18)\b|^[aeiou]/i.test(text) ? `an ${text}` : `a ${text}`);
 
-/** One question about one thing. The kit's sheet shows a preview; nothing is sent. */
-export function Ask({ about, onClose }: { about: Asking; onClose: () => void }) {
-  const { now, shown, trial } = useShop();
-  const sheet = (title: string, rows: Row[], question: string, contact = shop) => (
-    <AskSheet title={title} about={rows} contact={contact} question={question} nameLabel="Name or business" onClose={onClose} />
-  );
+interface Question {
+  title: string;
+  rows: Row[];
+  text: string;
+  /** Extra guidance over the question box. */
+  hint?: string;
+  /** Asks for the day and time in a field of its own. */
+  when?: boolean;
+  to?: { label: string; email: string };
+}
 
+const CallShop = ({ quiet }: { quiet?: boolean }) => (
+  <a className="kit-button" data-quiet={quiet ? "" : undefined} href={`tel:${CALL.tel}`}>
+    Call {CALL.label}
+  </a>
+);
+
+/** One question about one thing, with a call link beside it. It shows a preview; nothing is sent. */
+function Form({ title, rows, text, hint, when = false, to = shop, onClose }: Question & { onClose: () => void }) {
+  const [question, setQuestion] = useState(text);
+  const [day, setDay] = useState("");
+  const [name, setName] = useState("");
+  const [reply, setReply] = useState("");
+  const [preview, setPreview] = useState(false);
+  const shownPreview = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (preview) shownPreview.current?.focus();
+  }, [preview]);
+
+  const lines = [title.replace(/^Ask about/, "About"), ...rows.map(([label, value]) => `${label}: ${value}`), ...(when ? [`Pickup: ${day}`] : [])];
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setPreview(true);
+  };
+
+  return (
+    <Sheet title={title} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
+      {preview ? (
+        <div ref={shownPreview} tabIndex={-1} style={{ outline: "none" }}>
+          <p>
+            <strong>Demo only. Nothing was sent.</strong> This is the message {to.label} would get:
+          </p>
+          <p className="kit-message">{[...lines, "", question, "", `${name} · ${reply}`].join("\n")}</p>
+          <div className="kit-actions">
+            <CallShop />
+            <button type="button" className="kit-button" data-quiet="" onClick={() => window.history.back()}>
+              Edit
+            </button>
+            <button type="button" className="kit-button" data-quiet="" onClick={onClose}>
+              Done
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={submit}>
+          <dl className="kit-rows">
+            {[...rows, ["Goes to", `${to.label} · ${to.email}`] as Row].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {when && (
+            <label className="kit-field">
+              <span>Pickup day and time</span>
+              <input type="text" required autoComplete="off" placeholder="Saturday, 3 pm" value={day} onChange={(e) => setDay(e.target.value)} />
+            </label>
+          )}
+          <label className="kit-field">
+            <span>{hint ?? "Your question"}</span>
+            <textarea rows={3} required value={question} onChange={(e) => setQuestion(e.target.value)} />
+          </label>
+          <label className="kit-field">
+            <span>Name or business</span>
+            <input type="text" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="kit-field">
+            <span>Phone or email for the reply</span>
+            <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+          </label>
+          <div className="kit-actions">
+            <button type="submit" className="kit-button">
+              Preview message
+            </button>
+            <CallShop quiet />
+          </div>
+          <p className="kit-demo">Demo only. Nothing is sent.</p>
+        </form>
+      )}
+    </Sheet>
+  );
+}
+
+/** "Ask about ube donuts" */
+function donutTitle(name: string): string {
+  if (/dozen$/i.test(name)) return "the half-half dozen";
+  const kept = /Pebbles$/.test(name) ? name : name.toLowerCase();
+  if (/donuts$/.test(kept)) return kept;
+  return /(fritter|swirl)$/.test(kept) ? `${kept}s` : `${kept} donuts`;
+}
+
+function useQuestion(about: Asking): Question {
+  const { now, shown } = useShop();
   if (about.kind === "supply") {
-    return sheet(
-      "Ask about regular orders",
-      [["About", "Bread for a restaurant, hotel or store"]],
-      "We’d like to order bread regularly. Can you tell me how your buns and rolls are packed, and what a regular order would cost?",
-    );
+    return {
+      title: "Ask about regular orders",
+      rows: [["About", "Bread for a restaurant, hotel or store"]],
+      text: "We’d like to order bread regularly. Can you tell me how your buns and rolls are packed, and what a regular order would cost?",
+    };
   }
   if (about.kind === "search") {
-    return sheet(`Ask about “${about.words}”`, [["Looking for", about.words]], `Do you make ${about.words}, and how far ahead should I order?`);
+    return { title: `Ask about “${about.words}”`, rows: [["Looking for", about.words]], text: `Do you make ${about.words}, and how far ahead should I order?` };
   }
   if (about.kind === "size") {
-    return sheet(
-      `Ask about ${an(about.size)} cake`,
-      [["Serves", about.servings], ...(about.stock === "Order ahead" ? [] : ([["In the shop", about.stock]] as Row[])), ["To order", about.ahead], ["Deposit", "50% when you order"]],
-      `I need ${an(about.size)} cake for (date and time). Which flavors can you do, and what would it cost?`,
-      cakes,
-    );
+    return {
+      title: `Ask about ${an(about.size.replace(/ in\b/, "-inch"))} cake`,
+      rows: [["Serves", about.servings], ...(about.stock ? ([["In the shop", about.stock]] as Row[]) : []), ["Order ahead", about.ahead], DEPOSIT],
+      when: true,
+      hint: "Your question, with the flavor and any words for the cake",
+      text: "Can you have it ready by then, and what would it cost?",
+      to: cakes,
+    };
   }
 
   const { item } = about;
-  const title = `Ask about ${item.name}${/^(Dinner Rolls|Butter Rolls|Chocolate|Vanilla Glazed|Hamburger Buns|Hot Dog Buns|Cinnamon Raisin Rolls|Ultimate Chocolate Cake)$/.test(item.name) && item.options ? ` (${item.options})` : ""}`;
-  const choice: Row[] = item.options && !title.includes("(") && !item.days ? [["Comes as", item.options]] : [];
-
-  if (item.page === "cakes") {
-    const cake = item.about !== undefined || item.group === "For a party";
-    if (!cake) return sheet(title, [["From", item.group], ...choice], "I need these for (date). How far ahead should I order, and what would they cost?");
-    const notice = noticeText(item);
-    return sheet(
-      title,
-      [...(item.about ? ([["Made of", item.about]] as Row[]) : choice), ["Notice", notice ?? (item.about ? "Most flavors are ready made at 9 in. Ask about larger sizes" : "Ask the shop")], ["Deposit", "50% when you order"]],
-      "I need this for (date and time), for (number) people, with (words) written on it. What would it cost?",
-      cakes,
-    );
-  }
   if (item.page === "donuts") {
     const next = item.days ? [0, 1, 2, 3, 4, 5, 6].map((n) => nextShopDay(now) + n).find((day) => donutOn(day)?.toLowerCase() === item.name.toLowerCase()) : undefined;
-    return sheet(
+    const title = `Ask about ${donutTitle(item.name)}`;
+    if (next === undefined) return { title, rows: item.options ? [["Comes as", item.options]] : [], when: true, text: "I’d like a box of these. Do I need to order ahead?" };
+    return {
       title,
-      [...choice, ...(next === undefined ? [] : ([["Made on", item.days![0] === 0 ? "Sunday and Wednesday" : "Tuesday and Thursday"], ["Next", longDate(next)]] as Row[]))],
-      next === undefined ? "I’d like a box of these for (date). Do I need to order ahead?" : `I’d like a box of these on ${weekday(next)}. Do I need to order ahead?`,
-    );
+      rows: [["Made on", item.days![0] === 0 ? "Sunday and Wednesday" : "Tuesday and Thursday"], ["Next", `${next === now.today ? "Today, " : ""}${longDate(next)}`]],
+      text: `I’d like a box of these ${next === now.today ? "today" : `on ${weekday(next)}`}. Do I need to order ahead?`,
+    };
   }
 
-  const at = trial === null ? null : `at ${clockTime(shown.minutes)}${shown.today > now.today ? " tomorrow" : ""}`;
-  const by = at ?? (now.minutes < CUTOFF ? "by 2 pm today" : "by 2 pm tomorrow");
-  if (item.lead === "artisan") {
-    const day = longDate(shown.artisanDay);
-    const holiday = holidayOn(shown.artisanDay);
-    return sheet(
+  const twin = /^(Dinner Rolls|Butter Rolls|Hamburger Buns|Hot Dog Buns|Cinnamon Raisin Rolls|Ultimate Chocolate Cake)$/.test(item.name) && item.options;
+  const title = `Ask about ${item.name}${twin ? ` (${item.options})` : ""}`;
+  const choice: Row[] = item.options && !twin ? [["Comes as", item.options]] : [];
+
+  if (item.page === "cakes") {
+    if (item.about === undefined) {
+      const stocked = item.stocked ? ([["In the shop", item.stocked]] as Row[]) : [];
+      const party = item.group === "For a party" && !item.stocked;
+      return {
+        title,
+        rows: [...stocked, ...(stocked.length ? [] : choice), ...(party ? [DEPOSIT] : [])],
+        when: true,
+        text: "How far ahead should I order, and what would it cost?",
+        to: party ? cakes : shop,
+      };
+    }
+    return {
       title,
-      [...choice, ["Order", `Two days ahead, with a deposit`], [`Ordered ${at ?? "now"}`, `Ready ${day}`], ...(holiday ? ([["Call first", `That’s ${holiday}`]] as Row[]) : [])],
-      `Can I order this for pickup on ${day}? How much is the deposit?`,
-    );
+      rows: [["Made of", item.about], ["Order ahead", noticeText(item) ?? "Most flavors are ready made at 9 in. Ask about larger sizes"], DEPOSIT],
+      when: true,
+      hint: "Your question, with how many people and any words for the cake",
+      text: "Can you have it ready by then, and what would it cost?",
+      to: cakes,
+    };
+  }
+
+  if (item.lead === "artisan") {
+    const { day, holiday, check } = artisan(now, shown);
+    const closed = shown.phase === "after-close";
+    return {
+      title,
+      rows: [
+        ...choice,
+        ["Order", "Two days ahead, with a deposit"],
+        [closed ? "Order tomorrow" : "Pickup", `${closed ? "For " : ""}${longDate(day)}${closed ? "" : " at the earliest"}`],
+        ...(holiday !== null ? ([["Call first", holidayNote(holiday, now.today)]] as Row[]) : check ? ([["Past 2 pm", "Call to check the date"]] as Row[]) : []),
+      ],
+      text: `Can I order this for pickup on ${longDate(day)}? How much is the deposit?`,
+    };
   }
   if (item.lead === "next") {
     const day = longDate(shown.breadDay);
-    const holiday = holidayOn(shown.breadDay);
-    const today = doors(now) === "closed" ? "" : `Do you have this in the shop today? If not, can I`;
-    return sheet(
+    const holiday = breadHoliday(shown);
+    return {
       title,
-      [...choice, ["In the shop", "Most breads are, every day"], ["To be sure", `Order ${by}, with a deposit, for ${day}`], ...(holiday ? ([["Call first", `That’s ${holiday}`]] as Row[]) : [])],
-      `${today || "Can I"} order it for pickup on ${day}?`,
-    );
+      rows: [
+        ...choice,
+        ["In the shop", "Most breads are, every day"],
+        ["To be sure", `Order by 2 pm ${dayName(shown.orderDay, now.today)}, with a deposit, for ${day}`],
+        ...(holiday !== null ? ([["Call first", holidayNote(holiday, now.today)]] as Row[]) : []),
+      ],
+      text: `${doors(now) === "closed" ? "Can I" : "Do you have this in the shop today? If not, can I"} order it for pickup on ${day}?`,
+    };
   }
-  return sheet(title, [...choice, ["From", "Breakfast and savory"]], "Do you have these in the shop today, or should I order ahead?");
+  return { title, rows: [...choice, ["From", item.group]], text: "Do you have this in the shop today, or should I order ahead?" };
+}
+
+export function Ask({ about, onClose }: { about: Asking; onClose: () => void }) {
+  return <Form {...useQuestion(about)} onClose={onClose} />;
 }

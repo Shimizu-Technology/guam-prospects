@@ -52,17 +52,23 @@ export function useFirstPaint(): boolean {
 
 export type Asking =
   | { kind: "item"; item: Item }
-  | { kind: "size"; size: string; servings: string; stock: string; ahead: string }
+  | { kind: "size"; size: string; servings: string; stock?: string; ahead: string }
   | { kind: "supply" }
   | { kind: "search"; words: string };
+
+/** A time tried on the slider. */
+export interface Trial {
+  day: number;
+  minutes: number;
+}
 
 export interface Shop {
   /** The real time on Guam. */
   now: OrderClock;
   /** What the slider is showing: the real time until someone moves it. It may be a time tomorrow. */
   shown: OrderClock;
-  trial: number | null;
-  setTrial: (minutes: number | null) => void;
+  trial: Trial | null;
+  setTrial: (trial: Trial | null) => void;
   ask: (about: Asking) => void;
 }
 

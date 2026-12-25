@@ -23,6 +23,7 @@
     "Bread Pudding w/ Custard"
   ],
   "Rolls": [
+    "Pan de Sal",
     "Dinner Rolls (Plain)",
     "Dinner Rolls (Whole Wheat)",
     "Butter Rolls (Plain or Whole Wheat)",
@@ -33,7 +34,6 @@
     "Hoagies",
     "Cinnamon Raisin Rolls",
     "Cinnamon Raisin Rolls (Whole Wheat)",
-    "Pan de Sal",
     "Pan de Leche",
     "Raisin Rolls",
     "Spanish Rolls",
@@ -49,7 +49,8 @@
     "Pig in a Blanket",
     "Siopao (Chicken - mild and spicy)",
     "Stuffed Pan de Sal",
-    "Sourdough Melt"
+    "Sourdough Melt",
+    "Pan Tosta"
   ],
   "Donuts, classic": [
     "Glazed",
@@ -114,6 +115,8 @@
     "Ube Cheesecake"
   ],
   "Specialty cakes": [
+    "Cupcakes",
+    "Jelly Rolls",
     "Cupcake cakes",
     "Jumbo cupcakes",
     "Mini cakes",

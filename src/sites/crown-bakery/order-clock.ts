@@ -2,7 +2,8 @@
  * The bakery's published bread rule, in one place:
  *  - most breads are sold in the shop, open 6 am to 8 pm every day
  *  - an order with a deposit by 2 pm guarantees bread for pickup the next day
- *  - artisan breads have to be ordered two days ahead
+ *  - artisan breads have to be ordered two days ahead, with no cutoff time given
+ *    (see `artisan` in opening.ts)
  *
  * Every answer uses Guam's clock (UTC+10 all year, no daylight saving), whatever the
  * visitor's own device says. A day is a plain count of days since January 1, 1970.
@@ -11,6 +12,7 @@ const GUAM_OFFSET_MS = 10 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const OPENS = 6 * 60;
+/** An order at 2:00 on the dot still counts: "up to 2pm". */
 export const CUTOFF = 14 * 60;
 export const CLOSES = 20 * 60;
 
@@ -26,8 +28,6 @@ export interface OrderClock {
   orderDay: number;
   /** The day an order made now is guaranteed for. Most breads are also in the shop without one. */
   breadDay: number;
-  /** Earliest pickup for artisan bread. */
-  artisanDay: number;
 }
 
 export function orderClock(instant: Date): OrderClock {
@@ -39,9 +39,9 @@ export function orderClock(instant: Date): OrderClock {
 /** The same answer for a chosen time of day, used by the slider. */
 export function orderClockAt(today: number, minutes: number): OrderClock {
   const phase: Phase =
-    minutes < OPENS ? "before-open" : minutes < CUTOFF ? "before-cutoff" : minutes < CLOSES ? "after-cutoff" : "after-close";
-  const orderDay = minutes < CUTOFF ? today : today + 1;
-  return { today, minutes, phase, orderDay, breadDay: orderDay + 1, artisanDay: orderDay + 2 };
+    minutes < OPENS ? "before-open" : minutes <= CUTOFF ? "before-cutoff" : minutes < CLOSES ? "after-cutoff" : "after-close";
+  const orderDay = minutes <= CUTOFF ? today : today + 1;
+  return { today, minutes, phase, orderDay, breadDay: orderDay + 1 };
 }
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
@@ -76,11 +76,6 @@ export function shortDate(day: number): string {
 export function clockTime(minutes: number): string {
   const hour = Math.floor(minutes / 60);
   return `${hour % 12 || 12}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`;
-}
-
-/** "tomorrow" when it is, otherwise the weekday. */
-export function relativeDay(day: number, today: number): string {
-  return day === today + 1 ? "tomorrow" : weekday(day);
 }
 
 /** Whole days from January 1, 1970 to a date. */

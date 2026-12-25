@@ -49,7 +49,7 @@ export function Storefront({ tall }: { tall: boolean }) {
           {CALL.label}
         </a>
       </div>
-      {state !== "open" && <p className="cb-shut">{status}</p>}
+      {!tall && state !== "open" && <p className="cb-shut">{status}</p>}
       <div className="cb-awning">
         <Canopy />
         <span className="cb-sunpatch" />
