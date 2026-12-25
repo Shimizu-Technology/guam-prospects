@@ -51,12 +51,13 @@ export function HomePage() {
 
       <section className="tbs-shelf" aria-labelledby="shelf-title">
         <div className="tbs-wrap tbs-shelf-head">
-          <h2 id="shelf-title">The whole Torani shelf</h2>
+          <h2 id="shelf-title">Thirty-one from Torani.</h2>
           <p>
-            Fifteen original flavors, sixteen Puremade and sugar free. Pick one to ask about it. If your flavor isn’t here,{" "}
+            15 original syrups, 13 Puremade and sugar free, and 3 sauces. Pick a bottle to ask about it.
+          </p>
             <button
               type="button"
-              className="tbs-inline"
+              className="tbs-go"
               onClick={() =>
                 ask({
                   title: "Ask for another flavor",
@@ -65,10 +66,8 @@ export function HomePage() {
                 })
               }
             >
-              ask and we’ll source it
+              Ask us to source another flavor
             </button>
-            .
-          </p>
         </div>
         <SyrupShelf />
       </section>
@@ -76,7 +75,7 @@ export function HomePage() {
       <section className="tbs-print" aria-labelledby="print-title">
         <div className="tbs-wrap tbs-print-grid">
           <div>
-            <h2 id="print-title">Your name on every one that leaves.</h2>
+            <h2 id="print-title">Your name on every cup that leaves.</h2>
             <p>Custom printing on disposable cups, tumblers, napkins, java jackets and other packaging.</p>
             <Link className="tbs-button" to="/archway/printing">
               Try your café’s name
@@ -91,23 +90,23 @@ export function HomePage() {
           <SitePhoto
             slug={site.slug}
             name={site.imagery.machine.image}
-            mobileName={site.imagery.machine.mobileImage}
             alt={site.imagery.machine.alt}
+            sizes="(min-width: 768px) 60vw, 100vw"
             fallback={<MachineDrawing className="tbs-machine-drawing" />}
           />
         </div>
-        <div className="tbs-wrap tbs-machine-copy">
+        <div className="tbs-machine-copy">
           <h2 id="machine-title">And the machine that makes it.</h2>
-          <p>Sold, installed and serviced by factory-trained technicians.</p>
-          <ul>
-            {MACHINE_BRANDS.map((b) => (
-              <li key={b}>{b}</li>
-            ))}
-          </ul>
+          <p>We sell and install them, and factory-trained technicians service them.</p>
           <Link className="tbs-button" data-tone="gold" to="/archway/machines">
             Ask about a machine
           </Link>
         </div>
+        <ul className="tbs-machine-makers">
+          {MACHINE_BRANDS.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </ul>
       </section>
 
       <section className="tbs-deliver" aria-labelledby="deliver-title">

@@ -109,7 +109,9 @@ function Footer() {
           <p>
             {BUSINESS.street}, {BUSINESS.town}
             <br />
-            Monday to Friday, 8 to 4. Closed 12 to 1.
+            {BUSINESS.hours}
+            <br />
+            {BUSINESS.lunch}
           </p>
           <nav aria-label="Footer">
             {NAV.map((n) => (
@@ -140,9 +142,6 @@ function Page({ title, children }: { title?: string; children: ReactNode }) {
 export default function ArchwaySite() {
   const [ask, setAsk] = useState<Ask | null>(null);
   const open = useCallback((next: Ask) => setAsk(next), []);
-  const { pathname } = useLocation();
-  // Back closes the sheet along with the page it was opened on.
-  useEffect(() => setAsk(null), [pathname]);
 
   return (
     <AskContext.Provider value={open}>
@@ -160,7 +159,7 @@ export default function ArchwaySite() {
             title={ask.title}
             about={ask.about}
             question={ask.question}
-            contact={{ label: BUSINESS.name, email: BUSINESS.email, phone: `+1 ${BUSINESS.phone}` }}
+            contact={{ label: BUSINESS.name, email: BUSINESS.email, phone: BUSINESS.phone }}
             onClose={() => setAsk(null)}
           />
         </div>

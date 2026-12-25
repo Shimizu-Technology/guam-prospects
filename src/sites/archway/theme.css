@@ -50,8 +50,8 @@
     text-wrap: balance;
   }
   h1 {
-    font-size: clamp(2.75rem, 1.5rem + 5.2vw, 5.75rem);
-    line-height: 0.94;
+    font-size: clamp(2.1rem, 0.85rem + 7.8vw, 2.95rem);
+    line-height: 0.96;
     letter-spacing: -0.045em;
   }
   h2 {
@@ -291,7 +291,7 @@
   .tbs-drink {
     position: relative;
     width: min(100%, 430px);
-    margin: 58px auto 0;
+    margin: 68px auto 0;
   }
   .tbs-band {
     position: relative;
@@ -333,6 +333,14 @@
     outline-offset: -6px;
     border-radius: 12px;
   }
+  /* The straw stands in the drink and the lid slides up it. When either is pulled away on its own, the straw goes with the lid. */
+  .tbs-straw-out,
+  .tbs-drink[data-open="cups"] .tbs-straw-in {
+    display: none;
+  }
+  .tbs-drink[data-open="cups"] .tbs-straw-out {
+    display: inline;
+  }
   .tbs-detail {
     display: grid;
     grid-template-rows: 0fr;
@@ -359,6 +367,14 @@
     h2 {
       display: none;
     }
+  }
+  .tbs-drink[data-swap] .tbs-detail,
+  .tbs-drink[data-swap] .tbs-detail-clip {
+    transition: none;
+  }
+  /* The frappe domes up into the space under the lid. */
+  .tbs-band[data-band="cups"] .tbs-detail-inner {
+    padding-bottom: 104px;
   }
   .tbs-detail-line {
     font-weight: 500;
@@ -464,13 +480,40 @@
     margin-top: 16px;
     max-width: 36em;
   }
+  .tbs-shelf-head .tbs-go {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
   .tbs-shelves {
-    margin-top: 40px;
+    margin-top: 22px;
+  }
+  .tbs-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+    margin-bottom: 14px;
+    padding-inline: var(--side);
+    button {
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      background: none;
+      font-weight: 700;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 5px;
+    }
+    span {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
   }
   .tbs-shelf-row {
     display: flex;
     overflow-x: auto;
     padding: 14px var(--side) 0;
+    scroll-padding-inline: var(--side);
     scrollbar-width: none;
     overscroll-behavior-x: contain;
     &::-webkit-scrollbar {
@@ -557,8 +600,7 @@
       font-size: 1.125rem;
     }
     ul {
-      margin: 26px 0 28px;
-      font: 800 1.625rem/1.32 var(--d-font-display);
+      font: 800 1.375rem/1.32 var(--d-font-display);
       letter-spacing: -0.03em;
       color: var(--gold);
     }
@@ -567,9 +609,6 @@
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 390 / 400;
-    object-fit: cover;
-    object-position: 50% 40%;
   }
   .tbs-machine-drawing {
     display: block;
@@ -578,7 +617,17 @@
     padding: 40px 0 0;
   }
   .tbs-machine-copy {
-    padding-block: 32px var(--gap);
+    padding: 34px var(--side) 0;
+    .tbs-button {
+      margin-top: 24px;
+    }
+  }
+  .tbs-machine-makers {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 6px 32px;
+    padding: 34px var(--side) var(--gap);
   }
 
   /* ---------- Delivery ---------- */
@@ -673,12 +722,17 @@
     background: var(--espresso);
     font-size: 0.9375rem;
     a {
-      display: inline-block;
-      padding-block: 10px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
       font-weight: 700;
     }
-    span {
-      padding-block: 4px;
+    > span {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 0.3em;
+      min-height: 44px;
     }
   }
 
@@ -696,17 +750,24 @@
   .tbs-mini {
     display: none;
   }
+  .tbs-search-label {
+    display: block;
+    margin-top: 18px;
+    font-weight: 600;
+  }
   .tbs-range-tools {
-    margin-top: 22px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin-inline: calc(var(--side) * -1);
+    padding: 8px var(--side);
+    background: var(--cream);
+    box-shadow: 0 1px 0 rgb(42 21 11 / 0.14);
   }
   .tbs-search {
     position: relative;
-    label {
-      display: block;
-      margin-bottom: 8px;
-      font-weight: 600;
-    }
     input {
+      display: block;
       width: 100%;
       min-height: 54px;
       padding: 10px 76px 10px 16px;
@@ -731,9 +792,10 @@
     }
   }
   .tbs-chips {
+    position: relative;
     display: flex;
     gap: 8px;
-    margin: 14px calc(var(--side) * -1) 0;
+    margin: 4px calc(var(--side) * -1) 0;
     padding: 4px var(--side);
     overflow-x: auto;
     scrollbar-width: none;
@@ -790,6 +852,38 @@
       }
     }
   }
+  .tbs-leads {
+    margin-top: 14px;
+    border-top: 2px solid var(--espresso);
+    button,
+    a {
+      display: grid;
+      grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+      align-items: center;
+      gap: 4px 18px;
+      width: 100%;
+      min-height: 68px;
+      padding: 12px 0;
+      border: 0;
+      border-bottom: 1px solid var(--k-line);
+      background: none;
+      text-decoration: none;
+    }
+    strong {
+      font: 800 1.375rem/1.1 var(--d-font-display);
+      letter-spacing: -0.02em;
+    }
+    span {
+      justify-self: end;
+      color: var(--raspberry);
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: right;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+  }
   .tbs-all {
     display: none;
   }
@@ -799,6 +893,14 @@
     bottom: 16px;
     width: 94px;
     height: 134px;
+  }
+  .tbs-group[data-few] {
+    margin-top: 8px;
+    .tbs-go {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
   }
   .tbs-group {
     margin-top: 30px;
@@ -830,6 +932,7 @@
     border-bottom: 1px solid var(--k-line);
     background: none;
     font-variant-numeric: tabular-nums;
+    scroll-margin-top: 150px;
   }
   .tbs-row-name {
     font-size: 1.0625rem;
@@ -842,7 +945,7 @@
     font-size: 0.9688rem;
     b {
       font-weight: 600;
-      &::after {
+      &:not(:last-child)::after {
         content: " · ";
       }
     }
@@ -904,16 +1007,6 @@
     strong {
       font: 800 1.25rem/1.2 var(--d-font-display);
       letter-spacing: -0.02em;
-    }
-    span {
-      grid-row: 2;
-      font-size: 0.9688rem;
-      &:empty {
-        display: none;
-      }
-    }
-    em {
-      grid-area: 1 / 2 / span 2;
     }
   }
 
@@ -984,10 +1077,31 @@
       font: 800 1.1875rem/1.1 var(--d-font-display);
       letter-spacing: -0.025em;
     }
-    li:last-child {
-      grid-column: 1 / -1;
-      width: calc(50% - 8px);
-      justify-self: center;
+    @media (max-width: 699px) {
+      li:last-child {
+        grid-column: 1 / -1;
+        button {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          grid-template-rows: 1fr auto auto 1fr;
+          column-gap: 16px;
+          padding: 0;
+          border-bottom: 3px solid var(--espresso);
+          text-align: left;
+        }
+        svg {
+          grid-area: 1 / 1 / span 4;
+          border: 0;
+        }
+        span {
+          grid-area: 2 / 2;
+          margin: 0 0 6px;
+          font-size: 1.5rem;
+        }
+        em {
+          grid-area: 3 / 2;
+        }
+      }
     }
   }
 
@@ -1018,6 +1132,12 @@
   .tbs-makers {
     padding-block: var(--gap);
     background: #e3dfd4;
+    h2 + p {
+      margin-top: 14px;
+    }
+    li[data-found] {
+      box-shadow: -10px 0 0 #e3dfd4, -16px 0 0 var(--raspberry);
+    }
     ul {
       margin-top: 30px;
       border-top: 2px solid var(--espresso);
@@ -1050,14 +1170,6 @@
       }
     }
   }
-  .tbs-works-photo {
-    display: block;
-    width: 100%;
-    height: clamp(320px, 52vw, 720px);
-    object-fit: cover;
-    object-position: 50% 45%;
-  }
-
   /* ---------- Contact ---------- */
   .tbs-contact {
     background: var(--mango);
@@ -1068,8 +1180,11 @@
     padding-block: 34px var(--gap);
   }
   .tbs-contact-phone {
-    display: block;
-    margin-top: 26px;
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 56px;
+    margin-top: 20px;
     font: 800 clamp(2.2rem, 1.1rem + 5vw, 5.5rem) / 1.1 var(--d-font-display);
     letter-spacing: -0.05em;
     color: var(--raspberry);
@@ -1102,12 +1217,10 @@
     }
   }
   .tbs-day {
-    margin-top: 32px;
+    margin-top: 58px;
   }
   .tbs-day-bar {
     display: flex;
-    overflow: hidden;
-    border-radius: 10px;
     span {
       display: flex;
       flex-basis: 0;
@@ -1119,14 +1232,30 @@
       color: var(--cream);
       font: 800 clamp(1.25rem, 0.9rem + 1.9vw, 2.5rem) / 1 var(--d-font-display);
       letter-spacing: -0.03em;
+      &:first-child {
+        border-radius: 10px 0 0 10px;
+      }
+      &:last-child {
+        border-radius: 0 10px 10px 0;
+      }
     }
     [data-lunch] {
+      position: relative;
       justify-content: center;
       padding: 0;
       background: var(--gold);
       color: var(--espresso);
-      font-size: clamp(1rem, 0.5rem + 1.2vw, 1.5rem);
-      writing-mode: vertical-rl;
+      font-size: clamp(1.125rem, 0.5rem + 1.2vw, 1.5rem);
+      b {
+        font-weight: inherit;
+      }
+      /* Too narrow to letter on a phone: the word sits over its hour. */
+      @media (max-width: 699px) {
+        b {
+          position: absolute;
+          bottom: calc(100% + 8px);
+        }
+      }
     }
   }
   .tbs-day-ticks {
@@ -1136,13 +1265,22 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     span {
-      width: 1.5em;
-      text-align: center;
+      width: 0;
+      display: flex;
+      justify-content: center;
+      white-space: nowrap;
+      @media (max-width: 699px) {
+        &:nth-child(2),
+        &:nth-child(4),
+        &:nth-child(8) {
+          visibility: hidden;
+        }
+      }
       &:first-child {
-        text-align: left;
+        justify-content: flex-start;
       }
       &:last-child {
-        text-align: right;
+        justify-content: flex-end;
       }
     }
   }
@@ -1259,8 +1397,8 @@
       width: 340px;
       bottom: -60px;
     }
-    .tbs-day-bar [data-lunch] {
-      writing-mode: horizontal-tb;
+    .tbs-day {
+      margin-top: 32px;
     }
     .tbs-missing .tbs-wrap {
       grid-template-columns: 300px 1fr;
@@ -1285,10 +1423,6 @@
       gap: 0;
       margin-top: 48px;
     }
-    .tbs-printable li:last-child {
-      grid-column: auto;
-      width: auto;
-    }
     .tbs-printable svg {
       padding: 0 12%;
     }
@@ -1299,33 +1433,25 @@
     }
   }
 
-  @media (min-width: 1024px) {
-    font-size: 1.125rem;
-
-    .tbs-header-row {
-      min-height: 76px;
-    }
-    .tbs-brand {
-      font-size: 1.5rem;
-    }
-    .tbs-mark {
-      width: 46px;
-      height: 46px;
-    }
+  /* Tablets and up: the layer slides out and its contents sit beside the drink. */
+  @media (min-width: 768px) {
     .tbs-menu-button {
       display: none;
+    }
+    .tbs-brand {
+      font-size: 1.0625rem;
     }
     .tbs-nav {
       display: flex;
       position: static;
       align-items: center;
-      gap: clamp(18px, 2.2vw, 34px);
+      gap: clamp(14px, 2vw, 22px);
       a {
         min-height: 44px;
         padding: 0;
         background: none;
         color: inherit;
-        font: 600 1.0625rem/1 var(--d-font-sans);
+        font: 600 0.9688rem/1 var(--d-font-sans);
         letter-spacing: 0;
         white-space: nowrap;
       }
@@ -1334,52 +1460,52 @@
           display: none;
         }
       }
-      .tbs-nav-call {
-        padding: 0 16px;
-        border-radius: 10px;
-        background: var(--gold);
-        color: var(--espresso);
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-      }
     }
 
-    /* Three columns: the promise, the drink, what's in the layer you pulled out. */
+    h1 {
+      font-size: clamp(3.25rem, 1.6rem + 3.6vw, 5.75rem);
+    }
     .tbs-hero-grid {
       display: grid;
-      --drink: clamp(330px, min(33vw, 51svh), 500px);
-      --between: clamp(28px, 3.6vw, 64px);
-      --drink-top: 58px;
-      grid-template-columns: minmax(0, 1fr) var(--drink) minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
+      --drink: clamp(330px, 46vw, 420px);
+      --between: clamp(40px, 6vw, 72px);
+      --drink-top: 98px;
+      --panel: calc(100vw - 2 * var(--side) - var(--drink) - var(--between));
+      grid-template-columns: var(--drink) minmax(0, 1fr);
       column-gap: var(--between);
-      padding-block: 44px 36px;
+      padding-block: 34px 44px;
     }
     .tbs-hero-copy {
-      align-self: start;
+      grid-column: 1 / -1;
     }
     .tbs-hero h1 {
-      font-size: clamp(3.6rem, 5.8vw, 5.5rem);
-      margin-right: -60px;
-    }
-    .tbs-hero-lede {
-      margin-top: 24px;
-      font-size: 1.5rem;
+      font-size: clamp(3.6rem, 8vw, 5.1rem);
+      span {
+        display: inline;
+      }
     }
     .tbs-hero-more {
-      grid-area: 2 / 1;
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--between);
+      align-items: end;
       > p {
-        margin-top: 18px;
+        margin: 0;
       }
     }
     .tbs-find {
-      margin-top: 36px;
+      margin: 0;
     }
     .tbs-drink {
-      grid-area: 1 / 2 / span 2;
       width: 100%;
-      margin: var(--drink-top) 0 30px;
-      align-self: start;
+      margin: var(--drink-top) 0 44px;
+    }
+    .tbs-drink[data-open="frappe"] .tbs-straw-in {
+      display: none;
+    }
+    .tbs-drink[data-open="frappe"] .tbs-straw-out {
+      display: inline;
     }
     .tbs-band {
       position: static;
@@ -1403,7 +1529,7 @@
       top: calc(var(--drink-top) * -1);
       left: calc(100% + var(--between));
       display: block;
-      width: calc((min(100vw, 1440px) - 2 * var(--side) - var(--drink) - 2 * var(--between)) / 2);
+      width: var(--panel);
       opacity: 0;
       pointer-events: none;
     }
@@ -1415,7 +1541,8 @@
     .tbs-detail-clip {
       transition: none;
     }
-    .tbs-detail-inner {
+    .tbs-detail-inner,
+    .tbs-band[data-band="cups"] .tbs-detail-inner {
       padding: 0;
       h2 {
         display: flex;
@@ -1425,6 +1552,149 @@
         margin-bottom: 14px;
         font-size: clamp(2.1rem, 2.9vw, 3rem);
       }
+    }
+
+    .tbs-shelf-row li {
+      width: 84px;
+    }
+    .tbs-print-grid {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      align-items: center;
+      gap: 40px;
+      padding-block: 64px 48px;
+    }
+    .tbs-machine {
+      display: grid;
+      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+      grid-template-rows: auto auto;
+    }
+    .tbs-machine-art {
+      grid-area: 1 / 2;
+      align-self: start;
+    }
+    .tbs-machine-copy {
+      grid-area: 1 / 1 / span 2;
+      align-self: center;
+      padding: 56px clamp(28px, 4vw, 64px) 56px max(var(--side), calc((100vw - 1440px) / 2 + var(--side)));
+      h2 {
+        font-size: clamp(2.5rem, 4.4vw, 4.4rem);
+      }
+      p {
+        max-width: 24em;
+      }
+    }
+    .tbs-machine-makers {
+      grid-area: 2 / 2;
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      justify-content: start;
+      gap: 4px clamp(24px, 3.4vw, 56px);
+      padding: 34px var(--side) 56px 0;
+      white-space: nowrap;
+      font-size: clamp(1.25rem, 2.1vw, 2rem) !important;
+    }
+    .tbs-deliver-grid {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 48px;
+      align-items: end;
+    }
+    .tbs-contact-grid {
+      grid-template-columns: minmax(0, 1.5fr) auto;
+      align-items: end;
+      gap: 48px;
+      padding-block: 48px 64px;
+    }
+    .tbs-visit svg {
+      display: block;
+      width: clamp(170px, 22vw, 210px);
+      margin-bottom: 26px;
+    }
+    .tbs-contact-phone {
+      font-size: clamp(2.6rem, 6vw, 5.5rem);
+    }
+    .tbs-visit address {
+      font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+    }
+    .tbs-about-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      column-gap: 48px;
+      dl {
+        grid-area: 1 / 2 / span 2;
+      }
+      ul {
+        align-self: end;
+      }
+    }
+  }
+
+  @media (min-width: 1024px) {
+    font-size: 1.125rem;
+
+    .tbs-header-row {
+      min-height: 76px;
+    }
+    .tbs-brand {
+      font-size: 1.5rem;
+    }
+    .tbs-mark {
+      width: 46px;
+      height: 46px;
+    }
+    .tbs-nav {
+      gap: clamp(18px, 2.2vw, 34px);
+      a {
+        font-size: 1.0625rem;
+      }
+      .tbs-nav-call {
+        padding: 0 16px;
+        border-radius: 10px;
+        background: var(--gold);
+        color: var(--espresso);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    /* Three columns: the promise, the drink, what's in the layer you pulled out. */
+    .tbs-hero-grid {
+      --drink: clamp(300px, min(33vw, 49svh), 500px);
+      --between: clamp(28px, 3.6vw, 64px);
+      /* Room for the straw, which grows with the drink. */
+      --drink-top: calc(var(--drink) * 0.167 - 6px);
+      --panel: calc((min(100vw, 1440px) - 2 * var(--side) - var(--drink) - 2 * var(--between)) / 2);
+      grid-template-columns: minmax(0, 1fr) var(--drink) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      padding-block: 36px 24px;
+    }
+    .tbs-hero-copy {
+      grid-column: 1;
+      align-self: start;
+    }
+    .tbs-hero h1 {
+      font-size: clamp(3.6rem, 5.8vw, 5.5rem);
+      margin-right: -60px;
+      span {
+        display: block;
+      }
+    }
+    .tbs-hero-lede {
+      margin-top: 24px;
+      font-size: 1.5rem;
+    }
+    .tbs-hero-more {
+      grid-area: 2 / 1;
+      display: block;
+      > p {
+        margin-top: 18px;
+      }
+    }
+    .tbs-find {
+      margin-top: 32px;
+    }
+    .tbs-drink {
+      grid-area: 1 / 2 / span 2;
+      margin-bottom: 30px;
+      align-self: start;
     }
     .tbs-picks {
       margin-top: 18px;
@@ -1442,11 +1712,17 @@
     .tbs-shelf-head {
       display: grid;
       grid-template-columns: 1.1fr 1fr;
-      gap: 60px;
+      gap: 0 60px;
       align-items: end;
+      h2 {
+        grid-row: span 2;
+      }
       p {
         margin: 0;
       }
+    }
+    .tbs-jumps {
+      display: none;
     }
     .tbs-shelves {
       container-type: inline-size;
@@ -1472,51 +1748,6 @@
       align-items: center;
       gap: 56px;
       padding-block: 72px 56px;
-    }
-    .tbs-machine {
-      min-height: 720px;
-      display: flex;
-      align-items: center;
-    }
-    .tbs-machine-art {
-      position: absolute;
-      inset: 0;
-      &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(90deg, rgb(21 10 5 / 0.94) 0%, rgb(21 10 5 / 0.8) 32%, rgb(21 10 5 / 0) 62%);
-      }
-      img {
-        height: 100%;
-        aspect-ratio: auto;
-        object-position: 60% 45%;
-      }
-    }
-    .tbs-machine-drawing {
-      position: absolute;
-      right: 0;
-      bottom: 40px;
-      width: 58%;
-      z-index: 1;
-    }
-    .tbs-machine-copy {
-      position: relative;
-      z-index: 2;
-      h2,
-      p {
-        max-width: 9.5em;
-      }
-      p {
-        max-width: 24em;
-        font-size: 1.25rem;
-      }
-      ul {
-        columns: 2;
-        width: 27rem;
-        font-size: 1.75rem;
-        white-space: nowrap;
-      }
     }
     .tbs-deliver-grid {
       grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
@@ -1577,8 +1808,12 @@
       position: relative;
       z-index: 10;
     }
-    .tbs-range-tools {
+    .tbs-search-label {
       margin-top: 0;
+    }
+    .tbs-range-tools {
+      margin-inline: 0;
+      padding-inline: 0;
     }
     .tbs-chips {
       display: none;
@@ -1625,25 +1860,18 @@
     .tbs-makers li {
       padding: 22px 0;
     }
-    .tbs-visit svg {
-      display: block;
-      width: 210px;
-      margin-bottom: 26px;
-    }
     .tbs-contact-grid {
-      grid-template-columns: minmax(0, 1.5fr) auto;
-      align-items: end;
       padding-block: 64px var(--gap);
     }
     .tbs-about-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
       column-gap: 72px;
-      dl {
-        grid-area: 1 / 2 / span 2;
-      }
-      ul {
-        align-self: end;
-      }
+    }
+  }
+
+  /* A phone on its side has no height to give to a sticky bar. */
+  @media (max-height: 480px) {
+    .tbs-range-tools {
+      position: static;
     }
   }
 

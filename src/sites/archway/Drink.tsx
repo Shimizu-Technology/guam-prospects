@@ -1,5 +1,5 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router";
 import { Band } from "./art/Cup";
 import { MachineDrawing } from "./art/Machine";
 import { PrintedSet } from "./art/Printed";
@@ -19,7 +19,7 @@ function overlap(i: number): string {
   return here && above ? pct(VIEW[here].top - VIEW[above].bottom) : "0";
 }
 
-const WIDE = "(min-width: 1024px)";
+const WIDE = "(min-width: 768px)";
 
 function useWide() {
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
@@ -88,7 +88,7 @@ function detailFor(id: BandId): { title: string; body: ReactNode } {
       body: (
         <>
           <p className="tbs-detail-line">
-            Coffee machines, blenders and rapid ovens: sold, installed and serviced by factory-trained technicians.
+            Coffee machines, blenders and rapid ovens. We sell and install them, and factory-trained technicians service them.
           </p>
           <p className="tbs-detail-brands">{MACHINE_BRANDS.join(", ")}</p>
           <Link className="tbs-go" to="/archway/machines">
@@ -122,12 +122,34 @@ const LABELS = {
 /** The opening: a drink that comes apart. Phones open the gap in place; wide screens pull the layer out. */
 export function Drink() {
   const wide = useWide();
-  const [picked, setPicked] = useState<BandId | null>(null);
+  const [params, setParams] = useSearchParams();
+  const root = useRef<HTMLDivElement>(null);
+  const tapped = useRef<{ button: HTMLElement; top: number } | null>(null);
+  // The open layer lives in the address, so Back puts the last one back.
+  const picked = ORDER.find((id) => id === params.get("layer"));
   const open = picked ?? (wide ? "coffee" : null);
   const at = open ? ORDER.indexOf(open) : -1;
 
+  function pick(id: BandId, button: HTMLElement) {
+    if (wide && id === open) return;
+    tapped.current = { button, top: button.getBoundingClientRect().top };
+    setParams(id === open ? {} : { layer: id }, { preventScrollReset: true });
+  }
+
+  // On a phone the layer above shuts as this one opens. Shut it at once and hold the tapped layer where the thumb is.
+  useLayoutEffect(() => {
+    const drink = root.current;
+    const held = tapped.current;
+    tapped.current = null;
+    if (!drink || !held || wide) return;
+    drink.dataset.swap = "";
+    const moved = held.button.getBoundingClientRect().top - held.top;
+    if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
+    delete drink.dataset.swap;
+  }, [open, wide]);
+
   return (
-    <div className="tbs-drink" data-open={open ?? undefined}>
+    <div className="tbs-drink" data-open={open ?? undefined} ref={root}>
       {ORDER.map((id, i) => {
         const isOpen = id === open;
         const { label, on, count, hint } = LABELS[id];
@@ -146,7 +168,7 @@ export function Drink() {
               className="tbs-band-button"
               aria-expanded={isOpen}
               aria-controls={`tbs-detail-${id}`}
-              onClick={() => setPicked(isOpen && !wide ? null : id)}
+              onClick={(e) => pick(id, e.currentTarget)}
             >
               <span className="sr-only">{hint}</span>
               <Band id={id} label={label} on={on} open={isOpen} />

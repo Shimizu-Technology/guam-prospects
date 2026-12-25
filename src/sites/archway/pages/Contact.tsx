@@ -2,7 +2,7 @@ import { PrintedOne } from "../art/Printed";
 import { useAsk } from "../ask";
 import { BUSINESS } from "../data";
 
-const HOURS = ["8", "9", "10", "11", "12", "1", "2", "3", "4"];
+const HOURS = ["8am", "9", "10", "11", "12pm", "1", "2", "3", "4pm"];
 
 export function ContactPage() {
   const ask = useAsk();
@@ -31,7 +31,7 @@ export function ContactPage() {
             </button>
           </div>
           <div className="tbs-visit">
-            <PrintedOne item="cups" name="147 Serenu Avenue" />
+            <PrintedOne item="cups" name="Since 1996" />
             <address>
               {BUSINESS.street}
               <br />
@@ -46,11 +46,13 @@ export function ContactPage() {
 
       <section className="tbs-hours" aria-labelledby="hours-title">
         <div className="tbs-wrap">
-          <h2 id="hours-title">Open 8 to 4 on weekdays. Lunch is 12 to 1.</h2>
-          <div className="tbs-day" role="img" aria-label="Open 8 to 12, closed 12 to 1, open 1 to 4">
+          <h2 id="hours-title">Open 8am to 4pm on weekdays, except lunch.</h2>
+          <div className="tbs-day" role="img" aria-label="Open 8am to 12pm, closed 12pm to 1pm, open 1pm to 4pm">
             <div className="tbs-day-bar">
               <span style={{ flexGrow: 4 }}>Open</span>
-              <span style={{ flexGrow: 1 }} data-lunch="">Lunch</span>
+              <span style={{ flexGrow: 1 }} data-lunch="">
+                <b>Lunch</b>
+              </span>
               <span style={{ flexGrow: 3 }}>Open</span>
             </div>
             <div className="tbs-day-ticks">
@@ -59,7 +61,7 @@ export function ContactPage() {
               ))}
             </div>
           </div>
-          <p>Monday to Friday. Closed Saturday and Sunday.</p>
+          <p>Closed for lunch from 12pm to 1pm, and on Saturday and Sunday.</p>
         </div>
       </section>
 
@@ -69,7 +71,7 @@ export function ContactPage() {
           <dl>
             <div>
               <dt>The Beverage Source</dt>
-              <dd>Specialty drinks and equipment, wholesale, since 1996.</dd>
+              <dd>Distributor of specialty drinks and equipment since 1996.</dd>
             </div>
             <div>
               <dt>Infusion Coffee &amp; Tea</dt>

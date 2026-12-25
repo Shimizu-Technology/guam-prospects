@@ -98,7 +98,7 @@ export const LAYERS: Layer[] = [
     noun: "syrups and sauces",
     color: "#A3173A",
     on: CREAM,
-    line: "All Torani: original, Puremade, zero sugar and sugar free, plus three sauces.",
+    line: "Torani: 15 original syrups, 13 Puremade and sugar free, and 3 sauces.",
     first: ["puremade-vanilla-syrup", "brown-sugar-cinnamon-syrup", "passion-fruit-syrup", "puremade-dark-chocolate-sauce"],
   },
 ];
@@ -116,6 +116,8 @@ export const BUSINESS = {
   name: "The Beverage Source",
   phone: "(671) 647-5683",
   tel: "tel:+16716475683",
+  hours: "Monday to Friday, 8am to 4pm",
+  lunch: "Closed for lunch, 12pm to 1pm",
   email: "info@archwayinc.biz",
   street: "147 Serenu Avenue",
   town: "Tamuning, Guam 96913",
@@ -124,16 +126,26 @@ export const BUSINESS = {
 
 export const MACHINE_BRANDS = ["Rancilio", "Egro", "Wilbur Curtis", "Robot Coupe", "Turbo Chef", "Turbo Air"];
 
-/** Liquid colors for the drawn syrup bottles. An illustration of the flavor, not a product claim. */
+/** On their home page as brands, with no items listed. */
+export const PARTNERS = ["Karat", "Tea Zone", "KAV", "Ramar"];
+
+export type BottleShape = "original" | "puremade" | "sauce";
+
 export interface SyrupSet {
   label: string;
+  /** On the jump links. */
+  short: string;
+  shape: BottleShape;
   cap: string;
+  /** Liquid colors illustrate the flavor; they aren't a product claim. */
   items: [id: string, short: string, liquid: string][];
 }
 
 const ORIGINALS: SyrupSet[] = [
   {
     label: "Original syrups",
+    short: "Original",
+    shape: "original",
     cap: "#DDB15F",
     items: [
       ["watermelon", "Watermelon", "#E2435A"],
@@ -158,6 +170,8 @@ const ORIGINALS: SyrupSet[] = [
 const THE_REST: SyrupSet[] = [
   {
     label: "Puremade syrups",
+    short: "Puremade",
+    shape: "puremade",
     cap: "#A3173A",
     items: [
       ["puremade-vanilla-syrup", "Vanilla", "#E6DFB4"],
@@ -170,6 +184,8 @@ const THE_REST: SyrupSet[] = [
   },
   {
     label: "Puremade zero sugar",
+    short: "Zero sugar",
+    shape: "puremade",
     cap: "#F7F2E2",
     items: [
       ["puremade-zero-sugar-vanilla-syrup", "Vanilla", "#E9E3BF"],
@@ -179,6 +195,8 @@ const THE_REST: SyrupSet[] = [
   },
   {
     label: "Sugar free",
+    short: "Sugar free",
+    shape: "original",
     cap: "#A9B55C",
     items: [
       ["sugar-free-vanilla-syrup", "Vanilla", "#E4DDB2"],
@@ -189,6 +207,8 @@ const THE_REST: SyrupSet[] = [
   },
   {
     label: "Puremade sauces",
+    short: "Sauces",
+    shape: "sauce",
     cap: "#D07A24",
     items: [
       ["puremade-caramel-sauce", "Caramel", "#A2520F"],

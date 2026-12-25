@@ -103,6 +103,10 @@ function Frappe({ clip }: { clip: string }) {
     <>
       <Glass y0={y0} y1={y1} />
       <TopFace y={y0} fill="#C9D184" />
+      {/* Back rim of the straw's hole is on the lid; the straw itself goes down into the swirl. */}
+      <g className="tbs-straw-in">
+        <Straw id="in" bottom={10} />
+      </g>
       {/* The blended swirl that sits under the lid. */}
       <path d="M84 4C76 -26 112 -42 142 -42C150 -70 196 -82 224 -76C238 -104 288 -92 292 -66C330 -66 352 -46 350 -30C384 -26 408 -10 396 6C370 26 110 28 84 4Z" fill="#C3CC78" />
       <path d="M142 -42C160 -30 210 -24 262 -30C306 -36 344 -34 350 -30C384 -26 408 -10 396 6C388 13 330 21 240 21C150 21 96 14 84 4C80 -14 104 -30 142 -42Z" fill="#B2BD63" />
@@ -217,18 +221,22 @@ function Syrup({ clip }: { clip: string }) {
   );
 }
 
-/** The lid and straw: cups and printing. */
+/** The lid: cups and printing. The straw stands in the drink, so the lid slides up it. */
 function Lid() {
   const rim = half(0) + GLASS + 5;
   return (
     <>
-      <path d="M70 -14C74 -74 122 -112 190 -118L290 -118C358 -112 406 -74 410 -14Z" fill="#fff" opacity={0.34} />
-      <path d="M70 -14C74 -74 122 -112 190 -118L290 -118C358 -112 406 -74 410 -14" fill="none" stroke="#fff" strokeWidth={4} opacity={0.85} />
+      <g className="tbs-straw-out">
+        <Straw id="out" bottom={64} />
+        <path d="M-13 38H13V64H-13Z" transform={STRAW} fill="#A9B55C" opacity={0.85} />
+      </g>
+      <path d="M70 -14C74 -74 122 -112 190 -118L290 -118C358 -112 406 -74 410 -14L432 -26A196 26.5 0 0 1 48 -26L70 -14Z" fill="#fff" opacity={0.34} />
+      <path d="M70 -14C74 -74 122 -112 190 -118M290 -118C358 -112 406 -74 410 -14" fill="none" stroke="#fff" strokeWidth={4} opacity={0.85} />
       <path d="M92 -30C98 -68 130 -94 168 -102" fill="none" stroke="#fff" strokeWidth={10} strokeLinecap="round" opacity={0.75} />
       <path d="M382 -34C378 -56 364 -76 344 -88" fill="none" stroke="#fff" strokeWidth={5} strokeLinecap="round" opacity={0.6} />
-      <ellipse cx={240} cy={-118} rx={52} ry={8} fill="#2A150B" opacity={0.2} />
-      <ellipse cx={240} cy={-118} rx={52} ry={8} fill="none" stroke="#fff" strokeWidth={4} />
-      <Straw />
+      {/* The hole: its back edge stops either side of the straw, its front edge passes in front. */}
+      <path d="M188 -118A52 8 0 0 1 232 -125.9M276 -123.8A52 8 0 0 1 292 -118" fill="none" stroke="#fff" strokeWidth={4} />
+      <path d="M188 -118A52 8 0 0 0 292 -118" fill="none" stroke="#fff" strokeWidth={4} />
       <path d={`M${CX - rim} -26A${rim} ${rim * TILT} 0 0 0 ${CX + rim} -26L${CX + rim} 6A${rim} ${rim * TILT} 0 0 1 ${CX - rim} 6Z`} fill="#F7F2E2" />
       <path d={`M${CX - rim} -2A${rim} ${rim * TILT} 0 0 0 ${CX + rim} -2L${CX + rim} 6A${rim} ${rim * TILT} 0 0 1 ${CX - rim} 6Z`} fill="#CBBF9E" />
       <path d={`M${CX - rim} -26A${rim} ${rim * TILT} 0 0 0 ${CX + rim} -26`} fill="none" stroke="#fff" strokeWidth={3} />
@@ -237,21 +245,27 @@ function Lid() {
   );
 }
 
-export function Straw({ top = -196 }: { top?: number }) {
-  const h = -112 - top;
+const STRAW = "translate(240 -40) rotate(9)";
+const STRAW_TOP = -158;
+
+function Straw({ id, bottom }: { id: string; bottom: number }) {
+  const clip = `tbs-straw-${id}`;
+  const h = bottom - STRAW_TOP;
   return (
-    <g transform="translate(252 -112) rotate(9)">
-      <rect x={-13} y={-h} width={26} height={h} fill="#F7F2E2" />
-      {Array.from({ length: Math.ceil(h / 34) + 1 }, (_, i) => (
-        <path key={i} d={`M-13 ${-h + i * 34}L13 ${-h + i * 34 - 14}V${-h + i * 34 + 3}L-13 ${-h + i * 34 + 17}Z`} fill="#A3173A" clipPath="url(#tbs-straw)" />
-      ))}
-      <rect x={-13} y={-h} width={5} height={h} fill="#fff" opacity={0.55} />
-      <rect x={6} y={-h} width={7} height={h} fill="#2A150B" opacity={0.16} />
-      <ellipse cx={0} cy={-h} rx={13} ry={4.4} fill="#E9DFC4" />
-      <ellipse cx={0} cy={-h} rx={8.6} ry={2.6} fill="#2A150B" opacity={0.55} />
-      <clipPath id="tbs-straw">
-        <rect x={-13} y={-h} width={26} height={h} />
+    <g transform={STRAW}>
+      <clipPath id={clip}>
+        <rect x={-13} y={STRAW_TOP} width={26} height={h} />
       </clipPath>
+      <rect x={-13} y={STRAW_TOP} width={26} height={h} fill="#F7F2E2" />
+      <g clipPath={`url(#${clip})`} fill="#A3173A">
+        {Array.from({ length: Math.ceil(h / 34) + 1 }, (_, i) => (
+          <path key={i} d={`M-13 ${STRAW_TOP + i * 34}l26 -14v17l-26 14Z`} />
+        ))}
+      </g>
+      <rect x={-13} y={STRAW_TOP} width={5} height={h} fill="#fff" opacity={0.55} />
+      <rect x={6} y={STRAW_TOP} width={7} height={h} fill="#2A150B" opacity={0.16} />
+      <ellipse cx={0} cy={STRAW_TOP} rx={13} ry={4.4} fill="#E9DFC4" />
+      <ellipse cx={0} cy={STRAW_TOP} rx={8.6} ry={2.6} fill="#2A150B" opacity={0.55} />
     </g>
   );
 }

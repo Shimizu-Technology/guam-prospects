@@ -50,46 +50,89 @@ interface Named {
   name: string;
 }
 
+/** Insulated tumbler: painted steel, a bare rim and foot, a clear lid with a slide. */
 function Tumbler({ name }: Named) {
   return (
     <g>
-      <path d="M610 34L596 300" stroke={CREAM} strokeWidth={20} strokeLinecap="round" />
-      <path d="M606 34L592 300" stroke="#A3173A" strokeWidth={5} strokeLinecap="round" opacity={0.85} />
-      <path d="M506 172H726L700 546Q699 562 682 562H550Q533 562 532 546Z" fill="#fff" opacity={0.5} />
-      <path d="M514 226H718L697 544Q696 556 682 556H550Q537 556 536 544Z" fill="#D07A24" />
-      <path d="M514 226C550 246 580 236 616 246C652 254 690 236 718 226L716 262C680 284 650 262 616 276C580 288 546 262 517 270Z" fill="#8F4A10" />
-      <g fill="#fff" stroke="#fff" strokeLinejoin="round" strokeWidth={5}>
-        <path d="M556 246L588 236L612 252L580 264Z" opacity={0.6} />
-        <path d="M556 252L578 268L578 300L556 284Z" opacity={0.28} />
-        <path d="M584 268L612 257L612 288L584 300Z" opacity={0.16} />
-        <path d="M640 250L668 244L690 258L662 268Z" opacity={0.6} />
-        <path d="M640 256L660 272L660 300L640 284Z" opacity={0.28} />
-        <path d="M666 273L690 263L690 290L666 300Z" opacity={0.16} />
-      </g>
-      <path d="M528 190L550 548" stroke="#fff" strokeWidth={10} opacity={0.5} strokeLinecap="round" />
-      <path d="M694 190H726L700 546Q699 562 682 562H664Z" fill={ESPRESSO} opacity={0.14} />
-      <path d="M494 150Q494 142 502 142H730Q738 142 738 150V172Q738 180 730 180H502Q494 180 494 172Z" fill="#fff" />
-      <path d="M494 164H738V172Q738 180 730 180H502Q494 180 494 172Z" fill="#CBBF9E" />
-      <Printed name={name} cx={614} cy={404} width={140} bend={5} max={50} fill={CREAM} />
+      <path d="M512 96Q513 84 526 84H702Q715 84 716 96L720 124H508Z" fill="#fff" opacity={0.62} />
+      <path d="M512 96Q513 84 526 84H702Q715 84 716 96" fill="none" stroke="#fff" strokeWidth={4} />
+      <path d="M578 72H650Q656 72 656 78V88H572V78Q572 72 578 72Z" fill={ESPRESSO} />
+      <path d="M580 76H604V84H580Z" fill="#fff" opacity={0.3} />
+      <path d="M502 122H726V146H504Z" fill="#CFCBC0" />
+      <path d="M502 122H726V129H502Z" fill="#fff" opacity={0.8} />
+      <path d="M690 122H726V146H690Z" fill={ESPRESSO} opacity={0.2} />
+      <path d="M504 144H724C722 250 712 330 700 420L690 530H538L528 420C516 330 506 250 504 144Z" fill="#A3173A" />
+      <path d="M664 144H724C722 250 712 330 700 420L690 530H646C658 400 666 270 664 144Z" fill={ESPRESSO} opacity={0.26} />
+      <path d="M522 160H540C542 260 550 340 558 420L566 514H554L544 420C532 340 524 260 522 160Z" fill="#fff" opacity={0.4} />
+      <path d="M538 528H690L688 556Q687 564 678 564H550Q541 564 540 556Z" fill="#CFCBC0" />
+      <path d="M538 528H690V534H538Z" fill="#fff" opacity={0.7} />
+      <path d="M650 528H690L688 556Q687 564 678 564H646Z" fill={ESPRESSO} opacity={0.2} />
+      <Printed name={name} cx={612} cy={320} width={148} bend={5} max={54} fill={CREAM} />
     </g>
   );
 }
 
-function PaperCup({ name }: Named) {
+function Cup() {
   return (
-    <g>
+    <>
       <path d="M150 116H470L432 548Q430 566 412 566H208Q190 566 188 548Z" fill={CREAM} />
       <path d="M398 116H470L432 548Q430 566 412 566H366Z" fill={ESPRESSO} opacity={0.1} />
       <path d="M166 116H190L222 566H208Q190 566 188 548Z" fill="#fff" opacity={0.85} />
-      <path d="M158 206C250 226 372 226 462 206L441 446C368 464 252 464 179 446Z" fill="#8C6829" />
-      <path d="M392 217C420 214 444 210 462 206L441 446C420 451 396 455 370 457Z" fill={ESPRESSO} opacity={0.18} />
-      <path d="M176 210L200 214L218 454L196 450Z" fill="#fff" opacity={0.2} />
-      <path d="M158 206C250 226 372 226 462 206L461 216C372 236 250 236 159 216Z" fill="#D0A860" />
+    </>
+  );
+}
+
+function CupLid() {
+  return (
+    <>
       <path d="M138 84Q138 74 148 74H472Q482 74 482 84V110Q482 122 470 122H150Q138 122 138 110Z" fill={ESPRESSO} />
       <path d="M160 74L170 42Q172 34 182 34H438Q448 34 450 42L460 74Z" fill="#4A2A18" />
       <path d="M160 74L170 42Q172 34 182 34H214L204 74ZM138 84Q138 74 148 74H190V122H150Q138 122 138 110Z" fill="#fff" opacity={0.14} />
       <ellipse cx={384} cy={48} rx={18} ry={5} fill="#160A04" />
-      <Printed name={name} cx={310} cy={336} width={216} bend={11} max={74} fill={CREAM} />
+    </>
+  );
+}
+
+/** Disposable cup: bare paper, printed straight onto the side. */
+function PaperCup({ name }: Named) {
+  return (
+    <g>
+      <Cup />
+      <path d="M187 540C250 556 372 556 433 540L432 548Q430 566 412 566H208Q190 566 188 548Z" fill="#A3173A" />
+      <CupLid />
+      <Printed name={name} cx={310} cy={322} width={222} bend={11} max={78} fill="#A3173A" />
+    </g>
+  );
+}
+
+const RIDGES = Array.from({ length: 21 }, (_, i) => i / 20);
+
+/** The corrugated sleeve that goes around a paper cup. */
+function Sleeve({ name }: Named) {
+  return (
+    <g>
+      <path d="M158 206C250 226 372 226 462 206L441 446C368 464 252 464 179 446Z" fill="#A97C3A" />
+      <g stroke={ESPRESSO} strokeWidth={3} opacity={0.13}>
+        {RIDGES.map((t) => {
+          const dip = 60 * t * (1 - t);
+          return <path key={t} d={`M${158 + 304 * t} ${206 + dip}L${179 + 262 * t} ${446 + dip}`} />;
+        })}
+      </g>
+      <path d="M392 217C420 214 444 210 462 206L441 446C420 451 396 455 370 457Z" fill={ESPRESSO} opacity={0.18} />
+      <path d="M158 206C250 226 372 226 462 206L461 216C372 236 250 236 159 216Z" fill="#D0A860" />
+      <Printed name={name} cx={310} cy={336} width={216} bend={11} max={74} fill={ESPRESSO} />
+    </g>
+  );
+}
+
+/** Java jacket on its own: an open ring, with the cup it fits only sketched in. */
+function Jacket({ name }: Named) {
+  return (
+    <g>
+      <path d="M150 116H470L432 548Q430 566 412 566H208Q190 566 188 548Z" fill="#fff" opacity={0.28} />
+      <path d="M150 116H470L432 548Q430 566 412 566H208Q190 566 188 548Z" fill="none" stroke={ESPRESSO} strokeWidth={4} strokeDasharray="3 11" strokeLinecap="round" opacity={0.6} />
+      <path d="M158 206C250 186 372 186 462 206C372 226 250 226 158 206Z" fill="#6B4E1C" />
+      <Sleeve name={name} />
     </g>
   );
 }
@@ -103,18 +146,6 @@ function Napkin({ name }: Named) {
       <path d="M0 0H105V150H0Z" fill={ESPRESSO} opacity={0.04} />
       <path d="M10 10H200V140H10Z" fill="none" stroke={ESPRESSO} strokeWidth={2} strokeDasharray="2 5" opacity={0.35} />
       <Printed name={name} cx={105} cy={75} width={140} bend={0} max={40} fill="#A3173A" />
-    </g>
-  );
-}
-
-function Jacket({ name }: Named) {
-  return (
-    <g>
-      <path d="M158 206C250 184 372 184 462 206L441 446C368 428 252 428 179 446Z" fill="#6B4E1C" />
-      <path d="M158 206C250 226 372 226 462 206L441 446C368 464 252 464 179 446Z" fill="#8C6829" />
-      <path d="M392 217C420 214 444 210 462 206L441 446C420 451 396 455 370 457Z" fill={ESPRESSO} opacity={0.18} />
-      <path d="M176 210L200 214L218 454L196 450Z" fill="#fff" opacity={0.2} />
-      <Printed name={name} cx={310} cy={336} width={216} bend={11} max={74} fill={CREAM} />
     </g>
   );
 }
@@ -134,13 +165,15 @@ function Bag({ name }: Named) {
   );
 }
 
-/** Paper cup in a java jacket, clear tumbler and napkin, all carrying one name. */
+/** Paper cup in a java jacket, steel tumbler and napkin, all carrying one name. */
 export function PrintedSet({ name }: Named) {
   return (
-    <svg viewBox="60 0 920 600" role="img" aria-label={`Drawing of a paper cup, a tumbler and a napkin printed with “${name}”`} className="tbs-printed">
+    <svg viewBox="60 0 920 600" role="img" aria-label={`Drawing of a paper cup in a java jacket, a tumbler and a napkin printed with “${name}”`} className="tbs-printed">
       <ellipse cx={510} cy={566} rx={430} ry={24} fill={ESPRESSO} opacity={0.16} />
       <Tumbler name={name} />
-      <PaperCup name={name} />
+      <Cup />
+      <CupLid />
+      <Sleeve name={name} />
       <g transform="translate(752 424) rotate(-7)">
         <Napkin name={name} />
       </g>
@@ -152,7 +185,7 @@ const ITEMS = {
   cups: { Art: PaperCup, box: "128 62 364 506" },
   tumblers: { Art: Tumbler, box: "434 62 364 502" },
   napkins: { Art: Napkin, box: "-28 -212 266 369" },
-  jackets: { Art: Jacket, box: "120 -64 380 528" },
+  jackets: { Art: Jacket, box: "128 62 364 506" },
   packaging: { Art: Bag, box: "-14 -9 292 405" },
 } as const;
 

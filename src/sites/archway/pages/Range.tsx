@@ -1,53 +1,28 @@
-import { useMemo, type CSSProperties } from "react";
-import { useSearchParams } from "react-router";
+import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } from "react";
+import { Link, useSearchParams } from "react-router";
 import { askProduct, useAsk } from "../ask";
 import { Pack } from "../art/Packs";
-import { countIn, LAYERS, PRODUCTS, type Layer, type Product } from "../data";
+import { countIn, LAYERS, PARTNERS, product, PRODUCTS, type Layer, type Product } from "../data";
 import { DrinkFilter } from "../Drink";
+import { askPartner, find, type Lead } from "../find";
 
-const PARTNERS = [
-  { name: "Karat", what: "Disposable cups and packaging" },
-  { name: "Tea Zone", what: "Boba and bubble tea supplies" },
-  { name: "KAV", what: "" },
-  { name: "Ramar", what: "" },
-];
-
-const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f’'“”,()]/g, "")
-    .replace(/\.(?!\d)/g, "")
-    // "5 lb", "5lb" and "3-gallon" are all one word, so a size never matches part of another number.
-    .replace(/(\d)[\s-]*(lb|oz|kg|gallon)s?\b/g, "$1$2");
-
-/** Every word has to appear; one that starts with a digit has to start a word. */
-function matches(p: Product, query: string): boolean {
-  const text = ` ${hay.get(p.id) ?? ""}`;
-  return fold(query)
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => text.includes(/^\d/.test(word) ? ` ${word}` : word));
-}
-
-const EXTRA: Record<string, string> = {
-  frappe: "frappe powder blended frappuccino mix",
-  coffee: "coffee beans espresso",
-  tea: "tea",
-  smoothie: "smoothie base fruit",
-  syrup: "syrup sauce flavoring flavor",
+/** Phones and tablets open on a few from each layer; one tap shows the rest. */
+const ROOMY = "(min-width: 1024px)";
+const subscribe = (change: () => void) => {
+  const query = window.matchMedia(ROOMY);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
 };
+const isRoomy = () => window.matchMedia(ROOMY).matches;
 
-const hay = new Map(PRODUCTS.map((p) => [p.id, fold(`${p.name} ${p.brand} ${p.group} ${p.pack} ${EXTRA[p.layer]}`)]));
-
-function Row({ p }: { p: Product }) {
+function Row({ p, branded }: { p: Product; branded?: boolean }) {
   const ask = useAsk();
   return (
     <li>
       <button type="button" className="tbs-row" onClick={() => ask(askProduct(p))}>
         <span className="tbs-row-name">{p.name}</span>
         <span className="tbs-row-pack">
-          {p.group !== p.brand && p.layer !== "syrup" && <b>{p.brand}</b>}
+          {(branded || p.group !== p.brand) && p.layer !== "syrup" && <b>{p.brand}</b>}
           {p.pack && <span>{p.pack}</span>}
         </span>
         <span className="tbs-row-ask">Ask</span>
@@ -59,7 +34,7 @@ function Row({ p }: { p: Product }) {
 /** True when the business lists no size for anything in the group. */
 const unsized = (items: Product[], group: string) => items.filter((p) => p.group === group).every((p) => !p.pack);
 
-function LayerList({ layer, items }: { layer: Layer; items: Product[] }) {
+function LayerList({ layer, items, onAll }: { layer: Layer; items: Product[]; onAll?: () => void }) {
   const present = [...new Set(items.map((p) => p.group))];
   const groups = (layer.groups ?? present).filter((g) => present.includes(g));
   return (
@@ -69,7 +44,19 @@ function LayerList({ layer, items }: { layer: Layer; items: Product[] }) {
         <p>{layer.line}</p>
         <Pack id={layer.id} className="tbs-list-pack" />
       </header>
-      {groups.map((g) => (
+      {onAll && (
+        <div className="tbs-group" data-few="">
+          <ul>
+            {layer.first.map((id) => (
+              <Row key={id} p={product(id)} branded />
+            ))}
+          </ul>
+          <button type="button" className="tbs-go" onClick={onAll}>
+            See all {items.length} {layer.noun}
+          </button>
+        </div>
+      )}
+      {!onAll && groups.map((g) => (
         <div key={g} className="tbs-group" data-compact={unsized(items, g) || undefined}>
           <h3>
             {g} {unsized(items, g) && <small>Ask for sizes</small>}
@@ -87,40 +74,102 @@ function LayerList({ layer, items }: { layer: Layer; items: Product[] }) {
   );
 }
 
+/** Where to go for something the business sells or services but doesn't list item by item. */
+function Leads({ leads }: { leads: Lead[] }) {
+  const ask = useAsk();
+  return (
+    <ul className="tbs-leads">
+      {leads.map((lead) => {
+        const inside = (
+          <>
+            <strong>{lead.title}</strong>
+            <span>{lead.action}</span>
+          </>
+        );
+        const about = lead.ask;
+        return (
+          <li key={lead.title}>
+            {about ? (
+              <button type="button" onClick={() => ask(about)}>
+                {inside}
+              </button>
+            ) : (
+              <Link to={lead.to ?? "/archway/contact"}>{inside}</Link>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function RangePage() {
   const ask = useAsk();
+  const roomy = useSyncExternalStore(subscribe, isRoomy);
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
-  const layer = LAYERS.find((l) => l.id === params.get("layer"))?.id ?? "";
+  const layer = LAYERS.find((l) => l.id === params.get("layer"));
 
-  function update(next: { q?: string; layer?: string }) {
-    const merged = { q, layer, ...next };
+  function go(next: { q?: string; layer?: string }, replace: boolean) {
+    const merged = { q, layer: layer?.id ?? "", ...next };
     const out = new URLSearchParams();
     if (merged.q) out.set("q", merged.q);
     if (merged.layer) out.set("layer", merged.layer);
-    setParams(out, { replace: true, preventScrollReset: true });
+    setParams(out, { replace, preventScrollReset: true });
   }
+  // Typing edits one entry; picking a layer adds one, so Back undoes it.
+  const type = (text: string) => go({ q: text }, true);
+  const pick = (id: string) => {
+    if (id !== (layer?.id ?? "")) go({ layer: id }, false);
+  };
 
-  const everywhere = useMemo(() => PRODUCTS.filter((p) => matches(p, q)), [q]);
-  const found = layer ? everywhere.filter((p) => p.layer === layer) : everywhere;
-  const elsewhere = everywhere.length;
+  const { items, leads } = useMemo(() => find(q), [q]);
+  const found = layer ? items.filter((p) => p.layer === layer.id) : items;
+  const nowhere = items.length === 0 && leads.length === 0;
+  const few = !roomy && !layer && !q.trim();
 
-  const layerName = LAYERS.find((l) => l.id === layer)?.name;
+  // A new list starts at its top, not wherever the last one was scrolled to.
+  const results = useRef<HTMLDivElement>(null);
+  const tools = useRef<HTMLDivElement>(null);
+  const showing = `${q}|${layer?.id ?? ""}`;
+  const shown = useRef(showing);
+  useEffect(() => {
+    if (shown.current === showing) return;
+    shown.current = showing;
+    const bar = tools.current?.getBoundingClientRect().bottom ?? 0;
+    const top = results.current?.getBoundingClientRect().top ?? 0;
+    if (top < bar - 1) window.scrollBy({ top: top - bar, behavior: "instant" });
+  }, [showing]);
+
+  // The chosen layer's chip can sit past the edge of a phone.
+  const chips = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = chips.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row && chip) row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: "instant" });
+  }, [layer]);
+
+  let count = found.length === 1 ? "1 item" : `${found.length} items`;
+  if (layer) count += ` in ${layer.name.toLowerCase()}`;
+  if (q) count += ` for “${q}”`;
+  if (found.length === 0 && leads.length > 0) count = `“${q}” isn’t on the item list. Try this:`;
 
   return (
     <div className="tbs-range">
       <div className="tbs-wrap tbs-range-grid">
         <div className="tbs-range-side">
           <h1>What we carry</h1>
-          <DrinkFilter value={layer} onPick={(id) => update({ layer: id })} />
-          <button type="button" className="tbs-inline tbs-all" disabled={!layer} onClick={() => update({ layer: "" })}>
+          <DrinkFilter value={layer?.id ?? ""} onPick={pick} />
+          <button type="button" className="tbs-inline tbs-all" disabled={!layer} onClick={() => pick("")}>
             {layer ? `Show all ${PRODUCTS.length}` : "Pick a layer to narrow the list"}
           </button>
         </div>
         <div className="tbs-range-main">
-          <div className="tbs-range-tools">
+          <label className="tbs-search-label" htmlFor="tbs-q">
+            Search by item, brand or size
+          </label>
+          <div className="tbs-range-tools" ref={tools}>
             <div className="tbs-search">
-              <label htmlFor="tbs-q">Search by item, brand or size</label>
               <input
                 id="tbs-q"
                 type="search"
@@ -128,94 +177,94 @@ export function RangePage() {
                 autoComplete="off"
                 value={q}
                 placeholder="Matcha, Lavazza, 5 lb…"
-                onChange={(e) => update({ q: e.target.value })}
+                onChange={(e) => type(e.target.value)}
               />
               {q && (
-                <button type="button" onClick={() => { update({ q: "" }); document.getElementById("tbs-q")?.focus(); }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    type("");
+                    document.getElementById("tbs-q")?.focus();
+                  }}
+                >
                   Clear
                 </button>
               )}
             </div>
-            <div className="tbs-chips" role="group" aria-label="Filter by layer">
-              <button type="button" aria-pressed={!layer} onClick={() => update({ layer: "" })}>
-                All {PRODUCTS.length}
+            <div className="tbs-chips" ref={chips} role="group" aria-label="Filter by layer">
+              <button type="button" aria-pressed={!layer} onClick={() => pick("")}>
+                All
               </button>
               {LAYERS.map((l) => (
-                <button key={l.id} type="button" aria-pressed={layer === l.id} onClick={() => update({ layer: layer === l.id ? "" : l.id })}>
+                <button key={l.id} type="button" aria-pressed={layer?.id === l.id} onClick={() => pick(layer?.id === l.id ? "" : l.id)}>
                   <i style={{ background: l.color }} />
                   {l.name} {countIn(l.id)}
                 </button>
               ))}
             </div>
-            <p className="tbs-count" role="status">
-              {found.length === 1 ? "1 item" : `${found.length} items`}
-              {layerName && ` in ${layerName.toLowerCase()}`}
-              {q && ` for “${q}”`}
-            </p>
           </div>
 
-          {found.length === 0 ? (
-            <div className="tbs-empty">
-              <h2>Nothing listed for “{q}”.</h2>
-              {elsewhere > 0 ? (
-                <>
-                  <p>
-                    There {elsewhere === 1 ? "is 1 match" : `are ${elsewhere} matches`} outside {layerName?.toLowerCase()}.
-                  </p>
-                  <button type="button" className="tbs-button" onClick={() => update({ layer: "" })}>
-                    Search every layer
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p>If you need a syrup, frappe powder or tea flavor that isn’t on this list, we’ll source it for you.</p>
-                  <button
-                    type="button"
-                    className="tbs-button"
-                    onClick={() =>
-                      ask({
-                        title: `Ask about “${q}”`,
-                        about: [["Looking for", q], ["On the list", "No"]],
-                        question: `Do you have ${q}, or can you source it?`,
-                      })
-                    }
-                  >
-                    Ask about “{q}”
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
-            LAYERS.map((l) => {
-              const items = found.filter((p) => p.layer === l.id);
-              return items.length > 0 && <LayerList key={l.id} layer={l} items={items} />;
-            })
-          )}
+          <div ref={results}>
+            <p className="tbs-count" role="status">
+              {count}
+            </p>
+            {leads.length > 0 && <Leads leads={leads} />}
 
-          <aside className="tbs-more">
-            <h2>Four more brands to ask about</h2>
-            <p>These are among our partner brands, but their items aren’t on this list.</p>
-            <ul>
-              {PARTNERS.map(({ name, what }) => (
-                <li key={name}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      ask({
-                        title: `Ask about ${name}`,
-                        about: [["Brand", name], ...(what ? ([["Kind", what]] as [string, string][]) : [])],
-                        question: `Which ${name} items do you carry, and what sizes do they come in?`,
-                      })
-                    }
-                  >
-                    <strong>{name}</strong>
-                    <span>{what}</span>
-                    <em>Ask</em>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </aside>
+            {found.length === 0 && items.length > 0 && (
+              <div className="tbs-empty">
+                <h2>
+                  No “{q}” in {layer?.name.toLowerCase()}.
+                </h2>
+                <p>
+                  There {items.length === 1 ? "is 1 match" : `are ${items.length} matches`} in the other layers.
+                </p>
+                <button type="button" className="tbs-button" onClick={() => pick("")}>
+                  Search every layer
+                </button>
+              </div>
+            )}
+            {nowhere && (
+              <div className="tbs-empty">
+                <h2>Nothing listed for “{q}”.</h2>
+                <p>If you need a syrup, frappe powder or tea flavor that isn’t on this list, we’ll source it for you.</p>
+                <button
+                  type="button"
+                  className="tbs-button"
+                  onClick={() =>
+                    ask({
+                      title: `Ask about “${q}”`,
+                      about: [["Looking for", q], ["On the list", "No"]],
+                      question: `Do you have ${q}, or can you source it?`,
+                    })
+                  }
+                >
+                  Ask about “{q}”
+                </button>
+              </div>
+            )}
+
+            {LAYERS.map((l) => {
+              const inLayer = found.filter((p) => p.layer === l.id);
+              return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} onAll={few ? () => pick(l.id) : undefined} />;
+            })}
+
+            {!q.trim() && !layer && (
+              <aside className="tbs-more">
+                <h2>Four more brands to ask about</h2>
+                <p>These are among our partner brands, but their items aren’t on this list.</p>
+                <ul>
+                  {PARTNERS.map((name) => (
+                    <li key={name}>
+                      <button type="button" onClick={() => ask(askPartner(name))}>
+                        <strong>{name}</strong>
+                        <em>Ask what we carry</em>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            )}
+          </div>
         </div>
       </div>
     </div>
