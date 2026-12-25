@@ -1,4 +1,4 @@
-// Draws the tray and its food. Usage: see draw.sh.
+// Draws the trays, the can, the containers and the cold store. Usage: see draw.sh.
 import Foundation
 import Metal
 import simd
@@ -15,14 +15,13 @@ let args = CommandLine.arguments
 let here = URL(fileURLWithPath: args[1]), outDir = URL(fileURLWithPath: args[2]), spp = Int(args[3])!, density = Float(args[4])!
 let layouts = try JSONDecoder().decode([String: Layout].self, from: Data(contentsOf: here.appendingPathComponent("../tray.json")))
 let gpu = MTLCreateSystemDefaultDevice()!, queue = gpu.makeCommandQueue()!
-/// Colors, bumps and shine of the scans, then the printed carton faces. One layer each.
+/// The printed carton faces, one layer each.
 let side = 2048
-func layers(_ srgb: Bool) -> MTLTexture { let d = MTLTextureDescriptor(); d.textureType = .type2DArray; d.pixelFormat = srgb ? .rgba8Unorm_srgb : .rgba8Unorm; d.width = side; d.height = side; d.arrayLength = 8; d.usage = .shaderRead; d.storageMode = .shared; return gpu.makeTexture(descriptor: d)! }
-let colorMap = layers(true), normalMap = layers(false), roughMap = layers(false)
+func layers() -> MTLTexture { let d = MTLTextureDescriptor(); d.textureType = .type2DArray; d.pixelFormat = .rgba8Unorm_srgb; d.width = side; d.height = side; d.arrayLength = 8; d.usage = .shaderRead; d.storageMode = .shared; return gpu.makeTexture(descriptor: d)! }
+let colorMap = layers()
 func fill(_ t: MTLTexture, _ layer: Int, _ draw: (CGContext) -> Void) {
   var px = [UInt8](repeating: 255, count: side * side * 4); let c = CGContext(data: &px, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
   draw(c); t.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, slice: layer, withBytes: px, bytesPerRow: side * 4, bytesPerImage: side * side * 4) }
-func picture(_ t: MTLTexture, _ layer: Int, _ file: URL) { let s = CGImageSourceCreateWithURL(file as CFURL, nil)!; let i = CGImageSourceCreateImageAtIndex(s, 0, nil)!; let raw = i.copy(colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!) ?? i; fill(t, layer) { $0.draw(raw, in: CGRect(x: 0, y: 0, width: side, height: side)) } }
 let lib = try gpu.makeLibrary(source: String(contentsOf: here.appendingPathComponent("kernel.metal"), encoding: .utf8), options: nil)
 let pso = try gpu.makeComputePipelineState(function: lib.makeFunction(name: "trace")!)
 
@@ -63,7 +62,7 @@ func render(_ name: String, _ meshes: [Mesh], _ placed: [Placed], win: SIMD4<Flo
   let band = max(32, min(256, 160_000 / w)); var done = 0
   while done < spp {
     let n = min(2, spp - done); u.sample = UInt32(done); u.spp = UInt32(n); var y = 0, tries = 0
-    while y < h { let rows = min(band, h - y); let c = queue.makeCommandBuffer()!, e = c.makeComputeCommandEncoder()!; e.setComputePipelineState(pso); e.setBytes(&u, length: MemoryLayout<GUni>.stride, index: 0); e.setAccelerationStructure(top, bufferIndex: 1); e.setBuffer(GI, offset: 0, index: 2); e.setBuffer(V, offset: 0, index: 3); e.setBuffer(I, offset: 0, index: 4); e.setBuffer(fresh, offset: 0, index: 5); e.setBuffer(UB, offset: 0, index: 7); e.setTexture(colorMap, index: 0); e.setTexture(normalMap, index: 1); e.setTexture(roughMap, index: 2)
+    while y < h { let rows = min(band, h - y); let c = queue.makeCommandBuffer()!, e = c.makeComputeCommandEncoder()!; e.setComputePipelineState(pso); e.setBytes(&u, length: MemoryLayout<GUni>.stride, index: 0); e.setAccelerationStructure(top, bufferIndex: 1); e.setBuffer(GI, offset: 0, index: 2); e.setBuffer(V, offset: 0, index: 3); e.setBuffer(I, offset: 0, index: 4); e.setBuffer(fresh, offset: 0, index: 5); e.setBuffer(UB, offset: 0, index: 7); e.setTexture(colorMap, index: 0)
       for p in prims { e.useResource(p, usage: .read) }; e.band(w, rows, from: y); e.endEncoding(); c.commit(); c.waitUntilCompleted()
       if let er = c.error { tries += 1; if tries > 60 { print("GPU error", er); exit(1) }; usleep(400_000); continue }
       for i in y * w..<(y + rows) * w { sum[i] += got[i] }; y += rows; tries = 0 }
@@ -79,20 +78,14 @@ extension MTLComputeCommandEncoder {
   /// One band of the picture, so no single GPU job runs long.
   func band(_ w: Int, _ h: Int, from y: Int) { var o = UInt32(y); setBytes(&o, length: 4, index: 6); dispatchThreads(MTLSize(width: w, height: h, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1)) }
 }
-func matrix(_ b: Body) -> simd_float4x4 { var m = simd_float4x4(b.rot); m.columns.3 = SIMD4(b.pos.x, b.pos.y, b.pos.z, 1); return m }
 func plane(_ s: Float) -> Mesh { Mesh(p: [V3(-s, -s, 0), V3(s, -s, 0), V3(s, s, 0), V3(-s, s, 0)], n: Array(repeating: V3(0, 0, 1), count: 4), i: [0, 1, 2, 0, 2, 3]) }
 
 for want in args.dropFirst(5) {
   let part = want.split(separator: "/").map(String.init); guard let layout = layouts[part[0]] else { scene(want); continue }
-  let tray = Tray(layout), u = layout.unitsPerCm; let base = [tray.mesh(layout.width < 700 ? 0.028 : 0.04), plane(400)]
+  let tray = Tray(layout), u = layout.unitsPerCm; let base = [tray.mesh(layout.stamps != nil || layout.width < 700 ? 0.026 : 0.04), plane(400)]
   let still = [Placed(mesh: 0, mat: 0, m: matrix_identity_float4x4, seed: 0), Placed(mesh: 1, mat: 1, m: matrix_identity_float4x4, seed: 0)]
   let eye = V3(0, 0, layout.width < 700 ? 88 : 112)
   if part[1] == "tray" {
     render(want, base, still, win: SIMD4(-layout.width / 2 / u, layout.height / 2 / u, 1 / (u * density), tray.rim), w: Int(layout.width * density), h: Int(layout.height * density), eye: eye)
-  } else if let food = foods[part[1]] {
-    var r = Random(part[1].utf8.reduce(11) { ($0 &* 31) &+ Int($1) } &+ (layout.width < 700 ? 0 : 5)); let t = Date(); let (m, b) = food.build(tray, food.well, &r); print(" settled \(b.count) in", Int(-t.timeIntervalSinceNow), "s")
-    let w = layout.wells[food.well]!, pad: Float = layout.width < 700 ? 6 : 11
-    let x = w.x - pad, y = w.y - pad, W = w.w + 2 * pad, H = w.h + 2 * pad
-    render(want, base + m, still + b.map { Placed(mesh: $0.mesh + 2, mat: $0.mat, m: matrix($0), seed: $0.seed, tint: $0.tint) }, win: SIMD4((x - layout.width / 2) / u, (layout.height / 2 - y) / u, 1 / (u * density), tray.rim), w: Int(W * density), h: Int(H * density), eye: eye)
   } else { print("unknown", want) }
 }

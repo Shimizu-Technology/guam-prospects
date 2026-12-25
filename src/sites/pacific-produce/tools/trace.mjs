@@ -107,7 +107,7 @@ function simplify(pts, tol) {
 
 for (const file of fs.readdirSync(dir).sort()) {
   const name = path.parse(file).name;
-  if (/tray$|^phone-|-phone$|-tall$|^name$/.test(name)) continue; // trays are drawn by Traced.tsx; phones use the wide picture
+  if (/tray$|^phone-|-phone$|-tall$|^(name|can)$/.test(name)) continue; // trays are drawn by Traced.tsx; phones use the wide picture
   const width = /^(store|origin)/.test(name) ? 280 : 96;
   const { data, info } = await sharp(path.join(dir, file)).resize({ width }).median(3).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const n = info.width * info.height;

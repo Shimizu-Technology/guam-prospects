@@ -12,6 +12,14 @@ export interface Well {
   flat?: boolean;
 }
 
+/** Letters pressed into the steel. */
+export interface Stamp {
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+}
+
 /** From this width the tray turns on its side. */
 export const WIDE = "(min-width: 1000px)";
 

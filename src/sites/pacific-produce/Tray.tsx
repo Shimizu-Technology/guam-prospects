@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Serving, Steel } from "./art";
 import { useAsk } from "./ask";
-import { ITEMS, SLUG, WELLS, type WellId } from "./data";
+import { ITEMS, packOf, SLUG, WELLS, type WellId } from "./data";
 import { place } from "./layout";
 
 interface Served {
@@ -53,11 +53,10 @@ export function Tray() {
       <Steel phone="phone" desktop="desktop" className="tray" sizes="100vw" priority>
         <div className="tray-text on-steel" style={place(["phone", "text"], ["desktop", "text"])}>
           <h1>
-            One tray,
-            <br />
+            One tray, <br />
             one supplier.
           </h1>
-          <p>Frozen meats, fresh produce and canned goods for Guam’s kitchens<span className="and-stores"> and stores</span>.</p>
+          <p>Frozen meats, fresh produce and canned goods for Guam’s kitchens and stores.</p>
         </div>
 
         {WELLS.map((w) => {
@@ -96,11 +95,16 @@ export function Tray() {
               </button>
             </li>
           ))}
+          {picked && (
+            <li className="see-all">
+              <Link to={`/${SLUG}/list`}>See all {ITEMS.length}</Link>
+            </li>
+          )}
         </ul>
         <div className="slip">
           <div className="slip-name" role="status">
             <strong>{item ? item.name : "Tap a food to ask"}</strong>
-            <span>{item ? (item.pack ?? "Ask for case sizes") : "Tap it again to change it"}</span>
+            <span>{item ? packOf(item) : "Tap again to change it"}</span>
           </div>
           {item ? (
             <button type="button" className="button" onClick={() => ask(item)}>

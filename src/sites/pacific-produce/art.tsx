@@ -17,8 +17,8 @@ class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
 }
 
 /**
- * One of the drawings made by tools/ (see tools/README.md). Without the rendered files, a build
- * shows the same drawing traced to flat shapes, so the page is still complete.
+ * One of the pictures made by tools/ (see tools/README.md). Without the finished files, a build
+ * shows the same picture traced to flat shapes, so the page is still complete.
  */
 export function Art({
   phone,
@@ -75,7 +75,7 @@ export function Art({
   );
 }
 
-/** A stamped tray that sets the size of everything laid on it. */
+/** A stamped tray that sets the size of everything laid on it. Plain steel color shows until the drawing arrives, so text on it can always be read. */
 export function Steel({
   phone,
   desktop,
@@ -95,9 +95,16 @@ export function Steel({
   return (
     <div
       className={`steel ${className}`}
-      style={{ "--p-ratio": `${a.width} / ${a.height}`, "--d-ratio": `${b.width} / ${b.height}` } as CSSProperties}
+      style={
+        {
+          "--p-ratio": `${a.width} / ${a.height}`,
+          "--d-ratio": `${b.width} / ${b.height}`,
+          "--p-corner": `${(a.radius / a.width) * 100}cqw`,
+          "--d-corner": `${(b.radius / b.width) * 100}cqw`,
+        } as CSSProperties
+      }
     >
-      <Art phone={`${phone}-tray`} desktop={`${desktop}-tray`} sizes={sizes} priority={priority} className="steel-art" />
+      <Art phone={phone === desktop ? undefined : `${phone}-tray`} desktop={`${desktop}-tray`} sizes={sizes} priority={priority} className="steel-art" />
       {children}
     </div>
   );

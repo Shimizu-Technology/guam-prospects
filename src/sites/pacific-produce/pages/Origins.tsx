@@ -1,20 +1,40 @@
 import { Link } from "react-router";
-import { Art } from "../art";
+import { Art, Steel } from "../art";
 import { useAsk } from "../ask";
 import { SLUG } from "../data";
+import { place, type TrayName } from "../layout";
 import { Page } from "../parts";
 
-function AskLine({ name }: { name: string }) {
+const HALF = "(min-width: 760px) 46vw, 100vw";
+
+function AskLine({ about }: { about: string }) {
   const ask = useAsk();
-  const lower = name.toLowerCase();
   return (
-    <button type="button" className="button" onClick={() => ask({ name, question: `What ${lower} can you supply? What case sizes, and what does a case cost?` })}>
-      Ask about {lower}
+    <button
+      type="button"
+      className="button"
+      onClick={() => ask({ name: about.charAt(0).toUpperCase() + about.slice(1), question: `What ${about} can you supply? What case sizes, and what does a case cost?` })}
+    >
+      Ask about {about}
     </button>
   );
 }
 
-const HALF = "(min-width: 760px) 46vw, 100vw";
+/** One tray under each container. A compartment opens that part of the food list. */
+function Lines({ tray, lines }: { tray: TrayName; lines: { id: string; name: string; find: string }[] }) {
+  return (
+    <Steel phone={tray} desktop={tray} className="lines" sizes={HALF}>
+      {lines.map((l) => (
+        <Link key={l.id} to={`/${SLUG}/list?${l.find}`} className="pick" style={place([tray, l.id], [tray, l.id])}>
+          <span>
+            {l.name}
+            <span className="sr-only"> on the food list</span>
+          </span>
+        </Link>
+      ))}
+    </Steel>
+  );
+}
 
 /** Two containers with their doors open, Asia on the left and the United States on the right, the way they sit either side of Guam. */
 export default function Origins() {
@@ -27,25 +47,33 @@ export default function Origins() {
           <section aria-labelledby="from-asia">
             <Art desktop="origin-asia" sizes={HALF} priority className="container" alt="Drawing of an open refrigerated container stacked with cartons marked seafood." />
             <h2 id="from-asia">Asia</h2>
-            <div className="asks">
-              <AskLine name="Seafood" />
-            </div>
+            <Lines tray="fromAsia" lines={[{ id: "seafood", name: "Seafood", find: "q=seafood" }]} />
+            <AskLine about="seafood" />
           </section>
           <section aria-labelledby="from-us">
             <Art desktop="origin-us" sizes={HALF} className="container" alt="Drawing of an open refrigerated container stacked with cartons marked beef, chicken and pork." />
             <h2 id="from-us">The United States</h2>
-            <div className="asks">
-              <AskLine name="Beef" />
-              <AskLine name="Chicken" />
-              <AskLine name="Pork" />
-            </div>
+            <Lines
+              tray="fromUs"
+              lines={[
+                { id: "beef", name: "Beef", find: "group=protein&q=beef" },
+                { id: "chicken", name: "Chicken", find: "group=protein&q=chicken" },
+                { id: "pork", name: "Pork", find: "group=protein&q=pork" },
+              ]}
+            />
+            <AskLine about="beef, chicken and pork" />
           </section>
         </div>
       </div>
       <section className="both" aria-labelledby="from-both">
         <div className="both-text">
           <h2 id="from-both">Canned goods from both</h2>
-          <AskLine name="Canned goods" />
+          <div>
+            <Link to={`/${SLUG}/list?group=canned`} className="text-link">
+              See them on the list
+            </Link>
+            <AskLine about="canned goods" />
+          </div>
         </div>
         <Art phone="origin-cans-phone" desktop="origin-cans" sizes="100vw" className="can-row" />
       </section>

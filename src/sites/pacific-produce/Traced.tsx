@@ -1,5 +1,5 @@
 import { useEffect, useId, type CSSProperties } from "react";
-import { trays, type TrayName, type Well } from "./layout";
+import { trays, type Stamp, type TrayName, type Well } from "./layout";
 import traced from "./traced.json";
 
 type Drawing = { w: number; h: number; layers: string[][] };
@@ -41,6 +41,11 @@ function PlainTray({ name, className }: { name: TrayName; className: string }) {
           </g>
         );
       })}
+      {("stamps" in tray ? (tray.stamps as Stamp[]) : []).map((s) => (
+        <text key={s.text} x={s.x} y={s.y} fontSize={s.size} fontWeight={600} letterSpacing={s.size * 0.07} fill="#76818e" style={{ fontStretch: "88%" }}>
+          {s.text}
+        </text>
+      ))}
     </svg>
   );
 }

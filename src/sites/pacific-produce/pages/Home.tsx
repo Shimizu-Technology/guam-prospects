@@ -45,10 +45,13 @@ export function Cans() {
       {CANS.map(({ art, short, item }) => (
         <li key={item.id}>
           <button type="button" onClick={() => ask(item)}>
-            <Art desktop={`can-${art}`} sizes="(min-width: 1000px) 15vw, (min-width: 760px) 30vw, 46vw" />
+            <Art desktop={`can-${art}`} sizes="(min-width: 1000px) 19vw, (min-width: 760px) 30vw, 34vw" />
             <span>
               <span className="sr-only">Ask about </span>
               {short}
+            </span>
+            <span className="can-ask" aria-hidden="true">
+              Ask
             </span>
           </button>
         </li>
@@ -67,12 +70,16 @@ export default function Home() {
       <section className="by-can" aria-labelledby="by-can">
         <div className="by-can-text">
           <h2 id="by-can">Cans by the case.</h2>
-          <p>Ask for these by the case: 10 lb. size cans, six to a case.</p>
+          <p>Big kitchen cans, 10 lb. size, six to a case.</p>
+          <Link to={`/${SLUG}/list?group=canned`} className="text-link">
+            See all {ITEMS.filter((it) => it.group === "canned").length} canned goods
+          </Link>
         </div>
         <Cans />
       </section>
       <section className="cold" aria-labelledby="cold">
         <Art phone="store-tall" desktop="store-wide" sizes="100vw" className="racks" alt="Drawing of a cold store: wrapped pallets and cartons on steel racks, an insulated door, and cooling fans above it." />
+        <p className="drawn">A drawing, not a photo of their building.</p>
         <div className="cold-text">
           <h2 id="cold">Cold storage in Harmon.</h2>
           <div>

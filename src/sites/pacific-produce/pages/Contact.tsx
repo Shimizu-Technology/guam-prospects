@@ -22,10 +22,10 @@ export default function Contact() {
           </section>
           <section className="slot on-steel" style={at("email")}>
             <h2>Email</h2>
-            <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+            <a href={`mailto:${CONTACT.email}`} className="one-line">{CONTACT.email}</a>
           </section>
           <section className="slot on-steel" style={at("visit")}>
-            <h2>Harmon</h2>
+            <h2>Visit</h2>
             <a href={map} target="_blank" rel="noopener noreferrer">
               {CONTACT.street}
               <br />
@@ -35,14 +35,15 @@ export default function Contact() {
           <section className="slot on-steel" style={at("post")}>
             <h2>Mail and fax</h2>
             <p>
-              {CONTACT.mail}, {CONTACT.mailTown}
+              {CONTACT.mail}, <br className="only-wide" />
+              {CONTACT.mailTown}
               <br />
               Fax {CONTACT.fax}
             </p>
           </section>
         </Steel>
         <p className="contact-next">
-          Not sure what to ask for? <Link to={`/${SLUG}/list`}>Start with the food list</Link>
+          Not sure what to ask for? <Link to={`/${SLUG}/list`}>Start with the food list</Link>, or see <Link to={`/${SLUG}/origins`}>where it comes from</Link>.
         </p>
       </div>
     </Page>

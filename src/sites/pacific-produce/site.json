@@ -25,7 +25,7 @@
     "hero": {
       "image": "desktop-tray",
       "mobileImage": "phone-tray",
-      "alt": "Drawing of a stamped steel cafeteria tray seen from above, with food in its compartments"
+      "alt": "A drawn steel cafeteria tray seen from above, with photos of real food in its compartments"
     }
   },
   "signatureMoment": {
@@ -35,11 +35,11 @@
   "system": [
     {
       "name": "Compartments",
-      "use": "Every list, filter and contact detail sits in a pressed compartment: meat and fish, vegetables, fruit, rice and pasta, canned goods, pantry."
+      "use": "Every list, filter and contact detail sits in a pressed compartment: meat and fish, vegetables, fruit, pasta and oatmeal, canned goods, pantry. The container for each origin gets a tray too."
     },
     {
       "name": "Cans",
-      "use": "Open 10 lb. cans seen from above, six to a case."
+      "use": "Big kitchen cans, 10 lb. size, seen from above with photos of what’s inside."
     }
   ]
 }

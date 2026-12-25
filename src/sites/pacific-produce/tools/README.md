@@ -1,18 +1,18 @@
-# How the pictures are drawn
+# How the pictures are made
 
-Everything is modeled and lit in code. No photo or generated image goes in. The apples and bananas start from 3D scans of real fruit; every other shape and surface is written here.
+The steel is drawn: trays, cans, cartons, containers, the cold store and the name plate are modeled and lit in code. The food is photos of real food, cut out and set into the drawn steel. No generated image goes in. The photos aren't the business's own, and the footer says so.
 
-- `geometry.swift`: distance fields to meshes, and the small physics step that lets food settle in a compartment
-- `foods.swift`: each food's shape and how it is served
-- `scans.swift`: reads the scanned fruit
-- `scenes.swift`: the open 10 lb. cans
-- `stores.swift`: the cold store, the two open containers, the shelf of plain cans and the name plate
+- `geometry.swift`: distance fields to meshes, and the tray itself
+- `can.swift`: an open 10 lb. size can, empty
+- `stores.swift`: the letters pressed into the trays, the cold store, the two open containers, the shelf of closed cans and the name plate
 - `kernel.metal`: the path tracer and the surface of each material, under one warm light from the upper left
 - `main.swift`: loads `../tray.json`, renders, and writes PNGs
+- `set.py`: matches each photo's light and color to the tray, then adds contact shadows, thrown shadows and a hint of the food's color in the steel. Rigatoni, popcorn and the open cans are filled to the wall with one uncut photo
+- `trace.mjs`: the flat version a build shows when the finished pictures are missing
 
-`../tray.json` holds the compartments for the renderer and the page alike. Change a compartment there and its foods need drawing again.
+`../tray.json` holds the compartments and the pressed letters for the renderer and the page alike. Change a compartment there and its foods need setting again.
 
-1. Download two scans from Poly Haven as glTF with 2K textures, one folder each: [`food_apple_01`](https://polyhaven.com/a/food_apple_01) by Oliver Harries and [`bananas`](https://polyhaven.com/a/bananas) by Alexander Shulha. Both are CC0 (public domain).
-2. `SCANS=<their folder> ./draw.sh <output>` needs a Mac with Metal and takes about an hour. For a quick look, compile as in the script and pass fewer samples: `pp-art . out 60 1.5 desktop/franks`.
-3. Convert the PNGs to WebP under the site's private `assets-src/art/`, then run `npm run images -- pacific-produce`.
-4. `node trace.mjs <output>` updates `traced.json`, the flat version a build shows when the private images are missing.
+1. `./draw.sh <output>` needs a Mac with Metal and takes about ten minutes. For a quick look, compile as in the script and pass fewer samples: `pp-art . out 40 1.5 desktop/tray`.
+2. `python set.py <cutouts> <output>` needs OpenCV and NumPy. The cutouts, the photos they came from, and each one's page, author and license are kept with the site's private sources, not here.
+3. Convert the PNGs to WebP under the private `assets-src/art/`, then run `npm run images -- pacific-produce`.
+4. `node trace.mjs <output>` updates `traced.json`.

@@ -13,7 +13,7 @@ function Plate() {
   return (
     <picture style={{ display: "contents" }}>
       {plate.srcSets.map((s) => (
-        <source key={s.type} type={s.type} srcSet={s.srcSet} sizes="(min-width: 1000px) 216px, 142px" />
+        <source key={s.type} type={s.type} srcSet={s.srcSet} sizes="(min-width: 1000px) 216px, (min-width: 375px) 142px, 116px" />
       ))}
       <img src={plate.src} alt="" width={plate.width} height={plate.height} className="plate-art" />
     </picture>
@@ -35,15 +35,13 @@ export function Page({ title, name, children }: { title?: string; name: string; 
           </Link>
           <nav aria-label="Main">
             <NavLink to={`${home}/list`}>Food list</NavLink>
-            <NavLink to={`${home}/origins`} className="top-wide">
+            <NavLink to={`${home}/origins`} className="top-origins">
               Where it comes from
             </NavLink>
-            <NavLink to={`${home}/contact`} className="top-contact">
-              Contact
-            </NavLink>
+            <NavLink to={`${home}/contact`}>Contact</NavLink>
             <a href={tel(CONTACT.phone)} aria-label={`Call ${CONTACT.phone}`}>
               <span className="top-call">Call</span>
-              <span className="top-wide">{CONTACT.phone}</span>
+              <span className="top-number">{CONTACT.phone}</span>
             </a>
           </nav>
         </header>
@@ -69,7 +67,7 @@ export function Page({ title, name, children }: { title?: string; name: string; 
             </nav>
           </div>
           <p className="foot-note">
-            <span>The pictures on this site are computer drawings, not photos. The apples and bananas were drawn from 3D scans of real fruit by Poly Haven.</span>
+            <span>The food in the trays and open cans is from photos of real food, not Pacific Produce’s own. The trays, cans, cartons, containers and cold store are computer drawings.</span>
             <ShimizuCredit slug={SLUG} />
           </p>
         </footer>

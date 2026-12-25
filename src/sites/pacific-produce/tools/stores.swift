@@ -1,4 +1,4 @@
-// The cold store, the two open containers, the row of plain cans and the name plate.
+// The cold store, the two open containers, the row of plain cans, the letters pressed into the trays and the name plate.
 import CoreText
 import Foundation
 import simd
@@ -28,6 +28,8 @@ func cartonFace(_ k: Int) {
     var size = s * 0.42; var l = line(cartonFaces[k], lettering(size, weight: 700, width: 88), color); let w0 = CTLineGetTypographicBounds(l, nil, nil, nil)
     if w0 > Double(W * 0.86) { size *= W * 0.86 / CGFloat(w0); l = line(cartonFaces[k], lettering(size, weight: 700, width: 88), color) }
     let w = CGFloat(CTLineGetTypographicBounds(l, nil, nil, nil)); c.textPosition = CGPoint(x: (W - w) / 2, y: s * 0.40); CTLineDraw(l, c)
+    // The source calls the meats frozen. It doesn't say so for the seafood.
+    if k == 0 { return }
     let sub = line("KEEP FROZEN", lettering(s * 0.115, weight: 600, width: 100), color, spacing: s * 0.008); c.textPosition = CGPoint(x: (W - CGFloat(CTLineGetTypographicBounds(sub, nil, nil, nil))) / 2, y: s * 0.215); CTLineDraw(sub, c)
   }
 }
@@ -110,6 +112,24 @@ func canShelf(_ n: Int) -> ([Mesh], [Placed]) {
   return (s.m, s.out)
 }
 
+/// How deep each letter is pressed, from 0 on the flat to 1 inside a stroke, with soft shoulders.
+final class Letters: @unchecked Sendable {
+  let q: Float, W: Int, H: Int, half: V2; var depth: [Float]
+  init(_ l: Layout, _ stamps: [Stamp]) {
+    let u = l.unitsPerCm, q = u < 20 ? Float(64) : 40; self.q = q; half = V2(l.width, l.height) / (2 * u); let W = Int(l.width / u * q), H = Int(l.height / u * q); self.W = W; self.H = H
+    var px = [UInt8](repeating: 0, count: W * H); let k = CGFloat(q / u)
+    let c = CGContext(data: &px, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
+    for s in stamps { let t = line(s.text, lettering(CGFloat(s.size) * k, weight: 600, width: 88), gray(1), spacing: CGFloat(s.size) * k * 0.07); c.textPosition = CGPoint(x: CGFloat(s.x) * k, y: CGFloat(H) - CGFloat(s.y) * k); CTLineDraw(t, c)
+      print(" stamp", s.text, "ends at", s.x + Float(CTLineGetTypographicBounds(t, nil, nil, nil) / k)) }
+    var soft = px.map { Float($0) / 255 }
+    for _ in 0..<2 { for (dx, dy) in [(1, 0), (0, 1)] { let from = soft; soft.withUnsafeMutableBufferPointer { b in nonisolated(unsafe) let o = b
+      DispatchQueue.concurrentPerform(iterations: H - 2) { j in let y = j + 1; for x in 1..<W - 1 { let i = x + W * y, d = dx + W * dy; o[i] = from[i] * 0.5 + (from[i - d] + from[i + d]) * 0.25 } } } } }
+    depth = soft
+  }
+  func at(_ p: V2) -> Float { let x = min(max((p.x + half.x) * q - 0.5, 0), Float(W) - 1.001), y = min(max((half.y - p.y) * q - 0.5, 0), Float(H) - 1.001); let i = Int(x), j = Int(y), a = x - Float(i), b = y - Float(j)
+    return mixf(mixf(depth[i + W * j], depth[i + 1 + W * j], a), mixf(depth[i + W * (j + 1)], depth[i + 1 + W * (j + 1)], a), b) }
+}
+
 /// The name, stamped into a small steel plate. Pure type, sunk a little and filled with dark enamel.
 func namePlate(_ w: Float, _ h: Float) -> ([Mesh], [Placed]) {
   let q: Float = 48, W = Int(w * q), H = Int(h * q); var px = [UInt8](repeating: 0, count: W * H)
@@ -130,7 +150,7 @@ func namePlate(_ w: Float, _ h: Float) -> ([Mesh], [Placed]) {
 
 func scene(_ name: String) {
   let cold = V3(0.90, 1.0, 1.09)
-  if name.hasPrefix("can-") { let (m, p) = canScene(String(name.dropFirst(4))); let s: Float = 16.4, w = Int(400 * density)
+  if name == "can" { let (m, p) = emptyCan(); let s: Float = 16.4, w = Int(400 * density)
     render(name, m, p, win: SIMD4(-s / 2, s / 2, s / Float(w), 2.1), w: w, h: w, eye: V3(0, 0, 70)); return }
   func shot(_ k: ([Mesh], [Placed]), _ wide: Float, _ W: Float, _ H: Float, cx: Float = 0, top: Float, z: Float = 3.6, eye: V3, exposure: Float = 1, tint: V3 = V3(1, 1, 1), light: V3 = V3(-0.42, 0.62, 0.75)) {
     let w = Int(wide * density); render(name, k.0, k.1, win: SIMD4(cx - W / 2, top, W / Float(w), z), w: w, h: Int(Float(w) * H / W), eye: eye, exposure: exposure, light: light, tint: tint) }

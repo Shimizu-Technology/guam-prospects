@@ -1,23 +1,31 @@
 {
   "phone": {
-    "width": 390, "height": 498, "unitsPerCm": 15, "radius": 34,
+    "width": 390, "height": 517, "unitsPerCm": 15, "radius": 34,
     "wells": {
       "text": { "x": 13, "y": 13, "w": 364, "h": 156, "r": 26, "flat": true },
       "protein": { "x": 13, "y": 181, "w": 214, "h": 164, "r": 30 },
       "vegetable": { "x": 239, "y": 181, "w": 138, "h": 164, "r": 30 },
       "fruit": { "x": 13, "y": 357, "w": 164, "h": 128, "r": 30 },
       "starch": { "x": 189, "y": 357, "w": 188, "h": 128, "r": 30 }
-    }
+    },
+    "stamps": [
+      { "text": "HARMON INDUSTRIAL PARK, GUAM", "x": 26, "y": 504.5, "size": 12 },
+      { "text": "MORE THAN 55 YEARS", "x": 243, "y": 504.5, "size": 12 }
+    ]
   },
   "desktop": {
     "width": 1256, "height": 690, "unitsPerCm": 28, "radius": 62,
     "wells": {
-      "text": { "x": 24, "y": 24, "w": 456, "h": 642, "r": 48, "flat": true },
+      "text": { "x": 24, "y": 24, "w": 456, "h": 536, "r": 48, "flat": true },
       "protein": { "x": 502, "y": 24, "w": 432, "h": 354, "r": 54 },
       "vegetable": { "x": 956, "y": 24, "w": 276, "h": 354, "r": 54 },
       "fruit": { "x": 502, "y": 400, "w": 312, "h": 266, "r": 54 },
       "starch": { "x": 836, "y": 400, "w": 396, "h": 266, "r": 54 }
-    }
+    },
+    "stamps": [
+      { "text": "HARMON INDUSTRIAL PARK, GUAM", "x": 52, "y": 617, "size": 23 },
+      { "text": "MORE THAN 55 YEARS", "x": 52, "y": 650, "size": 23 }
+    ]
   },
   "listPhone": {
     "width": 390, "height": 168, "unitsPerCm": 15, "radius": 30,
@@ -42,21 +50,35 @@
     }
   },
   "contactPhone": {
-    "width": 390, "height": 640, "unitsPerCm": 15, "radius": 34,
+    "width": 390, "height": 570, "unitsPerCm": 15, "radius": 34,
     "wells": {
-      "call": { "x": 13, "y": 13, "w": 364, "h": 206, "r": 26, "flat": true },
-      "email": { "x": 13, "y": 229, "w": 364, "h": 112, "r": 24, "flat": true },
-      "visit": { "x": 13, "y": 351, "w": 364, "h": 150, "r": 24, "flat": true },
-      "post": { "x": 13, "y": 511, "w": 364, "h": 116, "r": 24, "flat": true }
+      "call": { "x": 13, "y": 13, "w": 364, "h": 200, "r": 26, "flat": true },
+      "email": { "x": 13, "y": 223, "w": 364, "h": 94, "r": 24, "flat": true },
+      "visit": { "x": 13, "y": 327, "w": 364, "h": 110, "r": 24, "flat": true },
+      "post": { "x": 13, "y": 447, "w": 364, "h": 110, "r": 24, "flat": true }
     }
   },
   "contactDesktop": {
-    "width": 1256, "height": 520, "unitsPerCm": 28, "radius": 62,
+    "width": 1256, "height": 376, "unitsPerCm": 28, "radius": 62,
     "wells": {
-      "call": { "x": 24, "y": 24, "w": 604, "h": 472, "r": 48, "flat": true },
-      "email": { "x": 650, "y": 24, "w": 582, "h": 150, "r": 40, "flat": true },
-      "visit": { "x": 650, "y": 196, "w": 582, "h": 150, "r": 40, "flat": true },
-      "post": { "x": 650, "y": 368, "w": 582, "h": 128, "r": 40, "flat": true }
+      "call": { "x": 24, "y": 24, "w": 560, "h": 328, "r": 48, "flat": true },
+      "email": { "x": 606, "y": 24, "w": 290, "h": 164, "r": 40, "flat": true },
+      "post": { "x": 918, "y": 24, "w": 314, "h": 164, "r": 40, "flat": true },
+      "visit": { "x": 606, "y": 210, "w": 626, "h": 142, "r": 40, "flat": true }
+    }
+  },
+  "fromAsia": {
+    "width": 390, "height": 80, "unitsPerCm": 15, "radius": 28,
+    "wells": {
+      "seafood": { "x": 12, "y": 12, "w": 366, "h": 56, "r": 20, "flat": true }
+    }
+  },
+  "fromUs": {
+    "width": 390, "height": 80, "unitsPerCm": 15, "radius": 28,
+    "wells": {
+      "beef": { "x": 12, "y": 12, "w": 119, "h": 56, "r": 20, "flat": true },
+      "chicken": { "x": 135.5, "y": 12, "w": 119, "h": 56, "r": 20, "flat": true },
+      "pork": { "x": 259, "y": 12, "w": 119, "h": 56, "r": 20, "flat": true }
     }
   }
 }

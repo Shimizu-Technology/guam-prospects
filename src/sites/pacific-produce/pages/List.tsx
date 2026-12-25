@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Art, Steel } from "../art";
 import { useAsk } from "../ask";
-import { findItems, GROUPS, ITEMS, type Group, type GroupId, type Item } from "../data";
+import { closest, CONTACT, findItems, GROUPS, ITEMS, onlyFlavor, packOf, SLUG, tel, type Group, type GroupId, type Item } from "../data";
 import { place } from "../layout";
 import { Page } from "../parts";
 
@@ -11,8 +11,6 @@ const FIRST = 6;
 
 /** Groups opened on a phone, kept so Back brings back the same page. */
 const opened = new Set<GroupId>();
-
-const packOf = (it: Item) => it.pack ?? (it.group === "canned" || it.group === "pantry" ? "Ask for case sizes" : undefined);
 
 function Rows({ items, short = false }: { items: Item[]; short?: boolean }) {
   const ask = useAsk();
@@ -23,7 +21,7 @@ function Rows({ items, short = false }: { items: Item[]; short?: boolean }) {
           <button type="button" onClick={() => ask(it)}>
             <span className="row-name">
               {it.name}
-              {packOf(it) && <span className="row-pack">{packOf(it)}</span>}
+              <span className="row-pack">{packOf(it)}</span>
             </span>
             <span className="row-ask" aria-hidden="true">
               Ask
@@ -92,6 +90,9 @@ export default function List() {
 
   const searching = query.trim() !== "";
   const shown = searching && found.length === 0 ? elsewhere : found;
+  // Nothing real by that name: show what's nearest, under the offer to ask.
+  const missed = searching && (shown.length === 0 || onlyFlavor(shown, query));
+  const near = useMemo(() => (missed ? closest(query) : []), [missed, query]);
 
   return (
     <Page name="list" title="Food list">
@@ -139,27 +140,54 @@ export default function List() {
 
       <div className="results" id="results">
         <p className="sr-only" role="status">
-          {searching || picked ? `${shown.length} ${shown.length === 1 ? "food" : "foods"} shown` : ""}
+          {missed ? `Not on this list. ${near.length} close.` : searching || picked ? `${shown.length} ${shown.length === 1 ? "food" : "foods"} found` : ""}
         </p>
         {searching ? (
-          found.length > 0 ? (
-            <Rows items={found} />
-          ) : elsewhere.length > 0 && picked ? (
-            <>
+          <>
+            {found.length === 0 && elsewhere.length > 0 && picked && (
               <p className="results-note">
                 Nothing in {picked.short.toLowerCase()} matches “{query.trim()}”. Found elsewhere on the list:
               </p>
-              <Rows items={elsewhere} />
-            </>
-          ) : (
-            <div className="none">
-              <h2>“{query.trim()}” isn’t on this list.</h2>
-              <p>Pacific Produce may still be able to help. Send the question with the name filled in.</p>
-              <button type="button" className="button" onClick={() => ask({ name: query.trim() })}>
-                Ask about “{query.trim()}”
-              </button>
-            </div>
-          )
+            )}
+            {missed ? (
+              <>
+                <div className="none">
+                  <h2>“{query.trim()}” isn’t on this list.</h2>
+                  <p>Pacific Produce may still be able to help. Ask, or call with the item and quantity.</p>
+                  <div className="none-ask">
+                    <button type="button" className="button" onClick={() => ask({ name: query.trim() })}>
+                      Ask about “{query.trim()}”
+                    </button>
+                    <a href={tel(CONTACT.phone)} className="text-link">
+                      {CONTACT.phone}
+                    </a>
+                  </div>
+                </div>
+                {near.length > 0 && (
+                  <section aria-labelledby="near">
+                    <h3 id="near">Closest on this list</h3>
+                    <Rows items={near} />
+                  </section>
+                )}
+                {shown.length > 0 && (
+                  <section aria-labelledby="flavor">
+                    <h3 id="flavor">Only as a flavor</h3>
+                    <Rows items={shown} />
+                  </section>
+                )}
+              </>
+            ) : (
+              <>
+                <Rows items={shown} />
+                <p className="not-it">
+                  Not it?{" "}
+                  <button type="button" className="text-link" onClick={() => ask({ name: query.trim() })}>
+                    Ask about “{query.trim()}”
+                  </button>
+                </p>
+              </>
+            )}
+          </>
         ) : (
           GROUPS.filter((g) => !picked || g.id === picked.id).map((g) => {
             return (
@@ -173,6 +201,11 @@ export default function List() {
             );
           })
         )}
+        <p className="list-next">
+          <Link to={`/${SLUG}/origins`} className="text-link">
+            Where it comes from
+          </Link>
+        </p>
       </div>
     </Page>
   );
