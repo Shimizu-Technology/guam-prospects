@@ -1,0 +1,409 @@
+/**
+ * The sticker as a real sheet: a small WebGL mesh that rolls around a cylinder as it is pulled.
+ * Everything is in sticker widths, with the sticker's center at 0,0 and y pointing down.
+ * It draws only while something moves.
+ */
+
+/** The canvas is this many stickers wide, so the curl has room to follow a finger. */
+export const ROOM = 1.9;
+
+const VERT = `
+attribute vec2 p;
+uniform vec2 dir; uniform float start, line, radius, pass;
+varying vec2 uv; varying float turned, u; varying vec2 lit;
+const float PI = 3.14159265;
+void main() {
+  float t = dot(p, dir) - start;
+  u = line - t;
+  float to = t, z = 0.0;
+  turned = 0.0;
+  if (u > 0.0) {
+    turned = u / radius;
+    if (turned < PI) { to = line - radius * sin(turned); z = radius * (1.0 - cos(turned)); }
+    else {
+      float over = u - PI * radius;
+      to = line + over * (1.0 - 0.10 * over);
+      z = 2.0 * radius + 0.22 * over * over;
+      turned = PI - 0.44 * over;
+    }
+  }
+  vec2 at = p + dir * (to - t);
+  uv = p + 0.5; lit = p;
+  if (pass < 0.5) at += vec2(0.006, 0.012);
+  else if (pass < 2.5 && pass > 1.5) at += vec2(0.30, 0.52) * z + vec2(0.004, 0.008);
+  else at *= 1.0 + 0.22 * z;
+  gl_Position = vec4(at.x * 2.0 / ${ROOM.toFixed(1)}, -at.y * 2.0 / ${ROOM.toFixed(1)}, 0.0, 1.0);
+}`;
+
+/* Passes: 0 contact shadow, 1 the part still stuck, 2 shadow of the lifted part, 3 the curl's face, 4 its paper back. */
+const FRAG = `
+precision highp float;
+uniform sampler2D art, light;
+uniform vec2 dir; uniform float pass, hasLight, line, radius;
+varying vec2 uv; varying float turned, u; varying vec2 lit;
+float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float fibre(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+/* white vinyl under this surface's light, so darker print keeps its color and picks up the shine */
+vec3 lay(vec3 color) {
+  vec3 fall = hasLight > 0.5 ? texture2D(light, lit / 1.16 + 0.5).rgb : vec3(0.80 + 0.10 * (-lit.x - lit.y));
+  float grey = dot(fall, vec3(0.3333));
+  return color * min(mix(vec3(grey), fall, 0.55) * 1.13, vec3(1.0)) + vec3(max(grey - 0.84, 0.0) * 0.45);
+}
+void main() {
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+  if (pass < 1.5 && u > 0.005) discard;
+  if (pass > 1.5 && u <= 0.0) discard;
+  if (pass < 0.5) { gl_FragColor = vec4(0.05, 0.0, 0.0, 1.0) * texture2D(art, uv, 2.6).a * 0.42; return; }
+  if (pass > 1.5 && pass < 2.5) {
+    /* the near half of the roll hides behind the far half; drawing both would darken twice */
+    if (turned < 1.5708) discard;
+    float lift = clamp(u * 2.2, 0.0, 1.0);
+    gl_FragColor = vec4(0.06, 0.01, 0.0, 1.0) * texture2D(art, uv, 2.5 + 2.2 * lift).a * mix(0.40, 0.30, lift) * smoothstep(1.5708 * radius, 4.2 * radius, u); return;
+  }
+  vec4 ink = texture2D(art, uv);
+  float a = ink.a;
+  if (a < 0.004) discard;
+  vec3 color = ink.rgb / a;
+  vec3 L = normalize(vec3(-0.50, -0.62, 0.72));
+  if (pass < 1.5) {
+    color = lay(color);
+    /* where the sheet starts to lift it catches the light */
+    color += 0.10 * smoothstep(0.10, 0.0, -u) * step(0.02, line);
+    gl_FragColor = vec4(color, 1.0) * a; return;
+  }
+  vec3 n = vec3(-dir * sin(turned), cos(turned));
+  if (pass < 3.5) {
+    if (turned > 1.5708) discard;
+    float d = max(dot(n, L), 0.0) / 0.72;
+    float shine = pow(max(dot(n, normalize(L + vec3(0, 0, 1))), 0.0), 38.0);
+    /* it leaves the surface in the surface's light and turns into its own */
+    vec3 off = color * (0.34 + 0.62 * d) + shine * 0.55;
+    gl_FragColor = vec4(mix(lay(color) + 0.10 * step(0.02, line), off, smoothstep(0.0, 0.9, turned)), 1.0) * a; return;
+  }
+  if (turned <= 1.5708) discard;
+  n = -n;
+  float d = max(dot(n, L), 0.0) / 0.72;
+  float g = fibre(uv * vec2(240.0, 90.0)) * 0.5 + fibre(uv * 420.0) * 0.5;
+  vec3 paper = vec3(0.985, 0.970, 0.930) - 0.045 * g;
+  paper = mix(paper, paper * (0.55 + 0.45 * color), 0.17);
+  gl_FragColor = vec4(paper * (0.40 + 0.60 * min(d, 1.08)), 1.0) * a;
+}`;
+
+const GRID = 44;
+/** The sticker waits with one corner already up. */
+const REST = { x: -0.74, y: 0.67, line: 0.13 };
+
+type Phase = "rest" | "drag" | "pull" | "back" | "fly" | "gone";
+
+export interface PeelHooks {
+  /** The sheet has come free. */
+  onFree: () => void;
+  onDrawn?: () => void;
+}
+
+const image = (src: string) =>
+  new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+
+export class PeelEngine {
+  private gl: WebGLRenderingContext;
+  private at: Record<string, WebGLUniformLocation | null> = {};
+  private art: WebGLTexture | null = null;
+  private light: WebGLTexture | null = null;
+  /** Points around the sticker's edge, to find where a pull in any direction starts. */
+  private rim: [number, number][] = [];
+  private phase: Phase = "gone";
+  private dir = { x: REST.x, y: REST.y };
+  private line = REST.line;
+  private want = REST.line;
+  private grab = { x: 0, y: 0 };
+  private hand = { x: 0, y: 0 };
+  private clock = 0;
+  private since = 0;
+  private from = 0;
+  private frame = 0;
+  private load = 0;
+  private dead = false;
+  private canvas: HTMLCanvasElement;
+  private hooks: PeelHooks;
+
+  static create(canvas: HTMLCanvasElement, hooks: PeelHooks): PeelEngine | null {
+    const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, depth: false, powerPreference: "low-power" });
+    if (!gl) return null;
+    try {
+      return new PeelEngine(canvas, gl, hooks);
+    } catch {
+      return null;
+    }
+  }
+
+  private constructor(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, hooks: PeelHooks) {
+    this.canvas = canvas;
+    this.gl = gl;
+    this.hooks = hooks;
+    const program = gl.createProgram();
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, VERT],
+      [gl.FRAGMENT_SHADER, FRAG],
+    ] as const) {
+      const shader = gl.createShader(type);
+      if (!shader) throw new Error("no shader");
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "shader");
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("link");
+    gl.useProgram(program);
+    for (const name of ["dir", "start", "line", "radius", "pass", "art", "light", "hasLight"]) this.at[name] = gl.getUniformLocation(program, name);
+
+    const points: number[] = [];
+    const index: number[] = [];
+    for (let y = 0; y <= GRID; y += 1) for (let x = 0; x <= GRID; x += 1) points.push(x / GRID - 0.5, y / GRID - 0.5);
+    for (let y = 0; y < GRID; y += 1)
+      for (let x = 0; x < GRID; x += 1) {
+        const i = y * (GRID + 1) + x;
+        index.push(i, i + 1, i + GRID + 1, i + 1, i + GRID + 2, i + GRID + 1);
+      }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW);
+    const p = gl.getAttribLocation(program, "p");
+    gl.enableVertexAttribArray(p);
+    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1i(this.at.art ?? null, 0);
+    gl.uniform1i(this.at.light ?? null, 1);
+  }
+
+  /** Put a new sticker down. */
+  async show(artSrc: string, lightSrc: string | null): Promise<void> {
+    const load = (this.load += 1);
+    const [art, light] = await Promise.all([image(artSrc), lightSrc ? image(lightSrc).catch(() => null) : null]);
+    if (this.dead || load !== this.load) return;
+    const size = 1024;
+    const flat = document.createElement("canvas");
+    flat.width = flat.height = size;
+    const ctx = flat.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(art, 0, 0, size, size);
+    this.rim = this.findRim(flat);
+    this.art = this.texture(this.art, 0, flat, true);
+    if (light) this.light = this.texture(this.light, 1, light, false);
+    this.gl.uniform1f(this.at.hasLight ?? null, light ? 1 : 0);
+    this.canvas.style.transform = "";
+    this.canvas.style.opacity = "";
+    this.phase = "rest";
+    this.dir = { x: REST.x, y: REST.y };
+    this.line = this.want = REST.line;
+    this.draw();
+    this.hooks.onDrawn?.();
+  }
+
+  private texture(old: WebGLTexture | null, unit: number, source: TexImageSource, mip: boolean): WebGLTexture | null {
+    const { gl } = this;
+    if (old) gl.deleteTexture(old);
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, mip);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    return tex;
+  }
+
+  private findRim(source: HTMLCanvasElement): [number, number][] {
+    const n = 64;
+    const small = document.createElement("canvas");
+    small.width = small.height = n;
+    const ctx = small.getContext("2d");
+    if (!ctx) return [];
+    ctx.drawImage(source, 0, 0, n, n);
+    const { data } = ctx.getImageData(0, 0, n, n);
+    const rim: [number, number][] = [];
+    for (let y = 0; y < n; y += 1) {
+      const row = Array.from({ length: n }, (_, x) => (data[(y * n + x) * 4 + 3] ?? 0) > 100);
+      const left = row.indexOf(true);
+      if (left < 0) continue;
+      rim.push([left / n - 0.5, (y + 0.5) / n - 0.5], [(row.lastIndexOf(true) + 1) / n - 0.5, (y + 0.5) / n - 0.5]);
+    }
+    return rim;
+  }
+
+  /** Where the sticker begins and how far it runs along the current pull. */
+  private span(): { start: number; reach: number } {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const [x, y] of this.rim) {
+      const t = x * this.dir.x + y * this.dir.y;
+      if (t < lo) lo = t;
+      if (t > hi) hi = t;
+    }
+    return { start: lo, reach: hi - lo };
+  }
+
+  get busy(): boolean {
+    return this.phase === "pull" || this.phase === "fly";
+  }
+
+  down(x: number, y: number): void {
+    if (this.phase !== "rest" && this.phase !== "back") return;
+    this.grab = { x, y };
+    this.hand = { x, y };
+    this.phase = "drag";
+    this.wake();
+  }
+
+  move(x: number, y: number): void {
+    if (this.phase === "drag") this.hand = { x, y };
+  }
+
+  up(): void {
+    if (this.phase !== "drag") return;
+    const { reach } = this.span();
+    if (this.line < reach * 0.34) return this.settle("back");
+    // Past the hard part it keeps coming by itself, from where the hand let go.
+    this.settle("pull");
+    this.since = 0.56 * 0.28;
+    this.from = (this.line - 0.1 * reach * 0.72) / 0.9;
+  }
+
+  /** The same pull, done for you: tap, Enter or Space. */
+  pull(): void {
+    if (this.phase === "gone" || this.busy) return;
+    this.settle("pull");
+  }
+
+  private settle(phase: Phase): void {
+    this.phase = phase;
+    this.since = 0;
+    this.from = this.line;
+    this.wake();
+  }
+
+  private wake(): void {
+    if (this.frame || this.dead) return;
+    this.clock = performance.now();
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  private tick = (now: number): void => {
+    this.frame = 0;
+    const dt = Math.min(now - this.clock, 40) / 1000;
+    this.clock = now;
+    this.since += dt;
+    const { reach } = this.span();
+    const radius = this.radius();
+
+    if (this.phase === "drag") {
+      const mx = this.hand.x - this.grab.x;
+      const my = this.hand.y - this.grab.y;
+      const far = Math.hypot(mx, my);
+      if (far > 0.03) {
+        const turn = 1 - Math.exp(-dt * 14);
+        const x = this.dir.x + (mx / far - this.dir.x) * turn;
+        const y = this.dir.y + (my / far - this.dir.y) * turn;
+        const n = Math.hypot(x, y) || 1;
+        // Opposite pulls would pass through zero; step around it.
+        this.dir = n < 0.05 ? { x: -this.dir.y, y: this.dir.x } : { x: x / n, y: y / n };
+      }
+      const depth = Math.max(0, this.grab.x * this.dir.x + this.grab.y * this.dir.y - this.span().start);
+      // The first bit of a pull only strains against the glue.
+      const free = Math.max(0, far - 0.05);
+      const ease = Math.min(1, free / 0.4);
+      this.want = REST.line * (1 - ease) + far * 0.35 * (1 - ease) + ease * ((far + Math.PI * radius) / 2 + Math.min(depth, 0.45) * ease);
+      // Glue lets go in small catches rather than smoothly.
+      const phase = (this.line * 7) % 1;
+      const grip = 0.55 + 0.45 * Math.abs(phase * 2 - 1);
+      this.line += (this.want - this.line) * (1 - Math.exp(-dt * 26 * grip));
+      if (this.line > reach * 0.57) this.settle("fly");
+    } else if (this.phase === "pull") {
+      const k = Math.min(1, this.since / 0.56);
+      // A held breath, then it goes.
+      const e = k < 0.28 ? 0.10 * Math.sin((k / 0.28) * (Math.PI / 2)) : 0.10 + 0.90 * ((k - 0.28) / 0.72) ** 1.7;
+      this.line = this.from + (reach * 0.72 - this.from) * e;
+      if (k >= 1) this.settle("fly");
+    } else if (this.phase === "back") {
+      const e = 1 - Math.exp(-this.since * 11);
+      this.line = this.from + (REST.line - this.from) * e;
+      const turn = 1 - Math.exp(-dt * 7);
+      const x = this.dir.x + (REST.x - this.dir.x) * turn;
+      const y = this.dir.y + (REST.y - this.dir.y) * turn;
+      const n = Math.hypot(x, y) || 1;
+      this.dir = { x: x / n, y: y / n };
+      if (this.since > 0.7) {
+        this.phase = "rest";
+        this.line = REST.line;
+        this.dir = { x: REST.x, y: REST.y };
+      }
+    } else if (this.phase === "fly") {
+      const k = Math.min(1, this.since / 0.62);
+      this.line = this.from + (reach * 1.18 - this.from) * (1 - (1 - Math.min(1, k * 2.4)) ** 2);
+      // Off it comes: along the pull, then down.
+      const w = this.canvas.clientWidth / ROOM;
+      const x = this.dir.x * w * 0.75 * k;
+      const y = (this.dir.y * 0.45 * k + 1.5 * k * k) * w;
+      this.canvas.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${(this.dir.x * 38 * k * k).toFixed(2)}deg)`;
+      this.canvas.style.opacity = String(k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4);
+      if (k >= 1) {
+        this.phase = "gone";
+        this.clear();
+        this.hooks.onFree();
+        return;
+      }
+    }
+    this.draw();
+    if (this.phase !== "rest" && this.phase !== "gone") this.frame = requestAnimationFrame(this.tick);
+  };
+
+  private radius(): number {
+    const k = Math.min(1, this.line / 0.55);
+    return 0.038 + 0.062 * k * k * (3 - 2 * k);
+  }
+
+  resize(): void {
+    const px = Math.round(this.canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 2));
+    if (px && this.canvas.width !== px) {
+      this.canvas.width = this.canvas.height = px;
+      this.gl.viewport(0, 0, px, px);
+    }
+    if (this.phase !== "gone") this.draw();
+  }
+
+  private clear(): void {
+    this.gl.clearColor(0, 0, 0, 0);
+    this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+  }
+
+  private draw(): void {
+    const { gl } = this;
+    if (!this.art) return;
+    this.clear();
+    gl.uniform2f(this.at.dir ?? null, this.dir.x, this.dir.y);
+    gl.uniform1f(this.at.start ?? null, this.span().start);
+    gl.uniform1f(this.at.line ?? null, this.line);
+    gl.uniform1f(this.at.radius ?? null, this.radius());
+    for (let pass = 0; pass < 5; pass += 1) {
+      gl.uniform1f(this.at.pass ?? null, pass);
+      gl.drawElements(gl.TRIANGLES, GRID * GRID * 6, gl.UNSIGNED_SHORT, 0);
+    }
+  }
+
+  destroy(): void {
+    this.dead = true;
+    cancelAnimationFrame(this.frame);
+    // The context itself is left to the browser: StrictMode mounts this canvas twice.
+  }
+}

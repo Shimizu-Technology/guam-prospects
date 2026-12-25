@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press } from "react";
+import { useAsk } from "./ask";
+import { askSheet } from "./asks";
+import { AS_OF, SHEETS, short, type Sheet } from "./data";
+import { Surface, useStill } from "./parts";
+import { PeelEngine, ROOM } from "./peel/engine";
+import { lightFor } from "./peel/light";
+import { Sticker } from "./peel/Sticker";
+import { STICKERS } from "./peel/stickers";
+import shapes from "./stickers/shapes.json";
+
+/** What is printed under the sticker, cut to the same shape. */
+function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still: boolean }) {
+  const ask = useAsk();
+  const [first, rest] = sheet.id === "lechef" ? ["Le Chef", "bakery price sheet"] : [sheet.name, "price sheet"];
+  return (
+    <div className="label" data-still={still || undefined} data-sheet={sheet.id} inert={hidden} style={{ "--print": sheet.print, "--shape": `url("${STICKERS[sheet.id]}")` } as CSSProperties}>
+      {!still && (
+        <svg viewBox="0 0 1000 1000" aria-hidden="true">
+          <path d={shapes[sheet.id]} transform="translate(8 8) scale(.984)" fill="#fffdf6" />
+          <path d={shapes[sheet.id]} transform="translate(45 45) scale(.91)" fill="none" stroke="var(--print)" strokeWidth="5" strokeDasharray="3 15" strokeLinecap="round" />
+        </svg>
+      )}
+      <div className="label-text">
+        <h2>
+          {first}
+          <span> {rest}</span>
+        </h2>
+        <p>
+          Last changed {sheet.changed}, as of {AS_OF}.
+        </p>
+        <button type="button" className="press" onClick={() => ask(askSheet(sheet))}>
+          Ask for today&rsquo;s sheet
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Peel({ sheet, onPeeled }: { sheet: Sheet; onPeeled: (byKeyboard: boolean) => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const engine = useRef<PeelEngine | null>(null);
+  const [live, setLive] = useState(false);
+  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const byKeyboard = useRef(false);
+  const done = useRef(onPeeled);
+  useEffect(() => {
+    done.current = onPeeled;
+  });
+  const light = lightFor(sheet.art);
+
+  useEffect(() => {
+    const node = canvas.current;
+    if (!node) return;
+    const made = PeelEngine.create(node, { onFree: () => done.current(byKeyboard.current), onDrawn: () => setLive(true) });
+    engine.current = made;
+    if (!made) return;
+    const watch = new ResizeObserver(() => made.resize());
+    // The flat sticker is already on screen; the live one takes over once the page has settled.
+    const start = () => {
+      made.resize();
+      watch.observe(node);
+      void made.show(STICKERS[sheet.id], light).catch(() => {});
+    };
+    // Safari has no idle callback.
+    const canIdle = typeof window.requestIdleCallback === "function";
+    const idle = canIdle ? window.requestIdleCallback(start, { timeout: 900 }) : setTimeout(start, 200);
+    return () => {
+      if (canIdle) window.cancelIdleCallback(idle as number);
+      else clearTimeout(idle as number);
+      watch.disconnect();
+      made.destroy();
+      engine.current = null;
+    };
+  }, [sheet.id, light]);
+
+  const place = (e: Press) => {
+    const box = canvas.current?.getBoundingClientRect();
+    if (!box) return { x: 0, y: 0 };
+    const w = box.width / ROOM;
+    return { x: (e.clientX - box.left - box.width / 2) / w, y: (e.clientY - box.top - box.height / 2) / w };
+  };
+  const pull = (keyboard: boolean) => {
+    byKeyboard.current = keyboard;
+    if (engine.current && live) engine.current.pull();
+    else done.current(keyboard);
+  };
+  const handlers = {
+    onPointerDown: (e: Press<HTMLElement>) => {
+      if (e.button !== 0) return;
+      press.current = { x: e.clientX, y: e.clientY, moved: false };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const at = place(e);
+      engine.current?.down(at.x, at.y);
+    },
+    onPointerMove: (e: Press<HTMLElement>) => {
+      const p = press.current;
+      if (!p) return;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 7) p.moved = true;
+      const at = place(e);
+      engine.current?.move(at.x, at.y);
+    },
+    onPointerUp: () => engine.current?.up(),
+    // The page took the gesture over to scroll.
+    onPointerCancel: () => {
+      engine.current?.up();
+      press.current = null;
+    },
+  };
+  const onClick = (e: { detail: number }) => {
+    const dragged = press.current?.moved;
+    press.current = null;
+    if (!dragged) pull(e.detail === 0);
+  };
+
+  return (
+    <div className="peel" data-live={live || undefined}>
+      <Sticker id={sheet.id} light={light} className="peel-flat" />
+      <canvas ref={canvas} aria-hidden="true" />
+      <button type="button" className="peel-hit" aria-label={`Peel the ${sheet.name} sticker`} {...handlers} onClick={onClick} />
+      {/* The lifted corner can be pulled any way; the rest of the sticker still lets the page scroll. */}
+      <span className="peel-corner" aria-hidden="true" {...handlers} onClick={onClick} />
+    </div>
+  );
+}
+
+/** The opening: one food surface edge to edge, one sticker on it. */
+export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet) => void }) {
+  const still = useStill();
+  const [peeled, setPeeled] = useState<string | null>(null);
+  const [last, setLast] = useState<Sheet | null>(null);
+  const [touched, setTouched] = useState(false);
+  const spot = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const off = peeled === sheet.id;
+
+  const go = useCallback(
+    (next: Sheet) => {
+      setTouched(true);
+      setPeeled(null);
+      if (next.id === sheet.id) return;
+      setLast(sheet);
+      onSheet(next);
+    },
+    [sheet, onSheet],
+  );
+  const step = (by: number) => go(SHEETS[(SHEETS.indexOf(sheet) + by + SHEETS.length) % SHEETS.length] ?? sheet);
+
+  const onPeeled = useCallback(
+    (keyboard: boolean) => {
+      setPeeled(sheet.id);
+      setTouched(true);
+      if (keyboard) requestAnimationFrame(() => spot.current?.querySelector<HTMLElement>(".label button")?.focus());
+    },
+    [sheet.id],
+  );
+
+  // Once someone is looking through the sheets, have the next picture ready.
+  const next = SHEETS[(SHEETS.indexOf(sheet) + 1) % SHEETS.length];
+
+  return (
+    <section
+      className="stage"
+      aria-label="Price sheets"
+      data-still={still || undefined}
+      onPointerDown={(e) => {
+        const on = e.target as Element;
+        swipe.current = e.pointerType === "touch" && !on.closest("button, a, .peel-corner") ? { x: e.clientX, y: e.clientY } : null;
+      }}
+      onPointerUp={(e) => {
+        const from = swipe.current;
+        swipe.current = null;
+        if (!from) return;
+        const dx = e.clientX - from.x;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > 2 * Math.abs(e.clientY - from.y)) step(dx < 0 ? 1 : -1);
+      }}
+    >
+      <div className="stage-art">
+        {last && last.id !== sheet.id && (
+          <div className="stage-was" style={{ background: last.ground }} key={`was-${last.id}`}>
+            <Surface sheet={last} priority />
+          </div>
+        )}
+        <div className="stage-now" data-turn={last ? "" : undefined} style={{ background: sheet.ground }} key={sheet.id}>
+          <Surface sheet={sheet} priority />
+        </div>
+      </div>
+
+      <div className="stage-words">
+        <h1>
+          Your local food <br className="wide-only" />
+          wholesaler.
+        </h1>
+        <p>Seven current price sheets. {still ? "Pick one" : "Peel a sticker"} and ask for today&rsquo;s.</p>
+      </div>
+
+      <div className="spot" ref={spot} key={sheet.id} data-turn={last ? "" : undefined}>
+        <Label sheet={sheet} hidden={!still && !off} still={still} />
+        {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : !off && <Peel sheet={sheet} onPeeled={onPeeled} />}
+      </div>
+
+      <div className="tray">
+        <p aria-live="polite">
+          <b>{sheet.name}</b> <span>changed </span>
+          {short(sheet.changed)}, as of {short(AS_OF)}.
+        </p>
+        <div className="tray-row" role="group" aria-label="Choose a price sheet">
+          {SHEETS.map((s) => (
+            <button key={s.id} type="button" aria-label={s.name} aria-pressed={s.id === sheet.id} onClick={() => go(s)}>
+              <Sticker id={s.id} />
+            </button>
+          ))}
+        </div>
+      </div>
+      {touched && next && (
+        <div hidden className="stage-next">
+          <Surface sheet={next} priority />
+        </div>
+      )}
+    </section>
+  );
+}

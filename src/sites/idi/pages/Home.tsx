@@ -1,0 +1,102 @@
+import { useCallback, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { SitePhoto } from "../../../kit/SitePhoto";
+import { useAsk } from "../ask";
+import { askIsland } from "../asks";
+import { Desks, Holidays } from "../Hours";
+import { ADDRESS, BREADS, COMPANY, HOME, ISLANDS, SALES, SHEETS, sheetById, SLUG, type Sheet } from "../data";
+import { Page, Surface } from "../parts";
+import { Sticker } from "../peel/Sticker";
+import { Stage } from "../Stage";
+
+const croissant = sheetById("lechef") as Sheet;
+
+export function HomePage() {
+  const ask = useAsk();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [sheet, setSheet] = useState<Sheet>(() => sheetById(params.get("sheet")) ?? (SHEETS[0] as Sheet));
+  const [word, setWord] = useState("");
+
+  const choose = useCallback((next: Sheet) => {
+    setSheet(next);
+    // Keeps the sheet in the address for Back and for sharing, without adding steps to Back.
+    window.history.replaceState(window.history.state, "", `${HOME}?sheet=${next.id}`);
+  }, []);
+
+  return (
+    <Page sheet={sheet}>
+      <Stage sheet={sheet} onSheet={choose} />
+
+      <section className="trucks">
+        <SitePhoto
+          slug={SLUG}
+          name="trucks"
+          mobileName="truck-phone"
+          alt="IDI's white delivery trucks outside the blue and white warehouse marked 151. The side of the front truck shows fruit and vegetables, the IDI logo and phone number, and a Guam flag over the words Locally Owned."
+          className="trucks-photo"
+        />
+        <div className="id-wrap trucks-words">
+          <h2>&ldquo;Locally Owned.&rdquo; It&rsquo;s on our trucks.</h2>
+          <p>
+            {COMPANY} has been serving Guam and Micronesia since 1980. Find us at {ADDRESS[0]} in Barrigada.
+          </p>
+        </div>
+      </section>
+
+      <section className="islands">
+        <div className="id-wrap">
+          <h2>We serve customers on five islands.</h2>
+          <p>Tap yours to ask our sales team how to order.</p>
+        </div>
+        <ul className="liner">
+          {ISLANDS.map((name) => (
+            <li key={name} data-island={name}>
+              <button type="button" onClick={() => ask(askIsland(name))} aria-label={`Ask about buying from ${name}`}>
+                <Sticker id={name} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="bake" style={{ background: croissant.ground, color: croissant.ink }}>
+        <Surface sheet={croissant} wideOnly />
+        <div className="id-wrap bake-words">
+          <h2>{BREADS.length} breads and pastries, by brand and pack.</h2>
+          <form
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              navigate(`${HOME}/breads${word.trim() ? `?q=${encodeURIComponent(word.trim())}` : ""}`);
+            }}
+          >
+            <label htmlFor="bake-find">Find an item</label>
+            <div>
+              <input id="bake-find" type="search" value={word} onChange={(e) => setWord(e.target.value)} placeholder="Croissant, bagel, hot dog buns" enterKeyHint="search" />
+              <button type="submit" className="press">
+                Find it
+              </button>
+            </div>
+          </form>
+          <Link to={`${HOME}/breads`} className="go">
+            See the whole list
+          </Link>
+        </div>
+      </section>
+
+      <section className="visit id-wrap">
+        <div>
+          <h2>Picking up? Come after 9.</h2>
+          <p>The office opens at 7, but pick-up keeps its own hours.</p>
+          <Holidays />
+        </div>
+        <Desks />
+        <p className="visit-call">
+          <span>Call sales</span>
+          <a href={SALES.tel}>{SALES.phone}</a>
+        </p>
+      </section>
+    </Page>
+  );
+}

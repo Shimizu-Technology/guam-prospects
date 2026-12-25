@@ -1,19 +1,26 @@
-import siteData from "./site.json";
-import catalogMeta from "./catalog-meta.json";
+import "@fontsource/bagel-fat-one/latin-400.css";
+import "@fontsource-variable/gabarito/wght.css";
+import { lazy } from "react";
+import { Route, Routes } from "react-router";
+import { AskProvider } from "./ask";
+import { HomePage } from "./pages/Home";
 import "./theme.css";
-import { DistributorApp } from "../../templates/distributor/DistributorApp";
-import { topBarStackFrame } from "../../templates/distributor/frames/topBarStack";
-import type { CatalogData, CatalogMeta, DistributorSiteConfig } from "../../templates/distributor/types";
 
-const site = siteData as DistributorSiteConfig;
-
-async function loadCatalog(): Promise<CatalogData> {
-  const mod = await import("./catalog.json");
-  return mod.default as CatalogData;
-}
+const SheetsPage = lazy(() => import("./pages/Sheets"));
+const BreadsPage = lazy(() => import("./pages/Breads"));
+const ContactPage = lazy(() => import("./pages/Contact"));
+const MissingPage = lazy(() => import("./pages/Missing"));
 
 export default function IdiSite() {
   return (
-    <DistributorApp site={site} frame={topBarStackFrame} basePath="/idi" catalogMeta={catalogMeta as CatalogMeta} loadCatalog={loadCatalog} />
+    <AskProvider>
+      <Routes>
+        <Route index element={<HomePage />} />
+        <Route path="sheets" element={<SheetsPage />} />
+        <Route path="breads" element={<BreadsPage />} />
+        <Route path="contact" element={<ContactPage />} />
+        <Route path="*" element={<MissingPage />} />
+      </Routes>
+    </AskProvider>
   );
 }
