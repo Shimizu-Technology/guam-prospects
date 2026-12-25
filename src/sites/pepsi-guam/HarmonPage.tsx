@@ -9,9 +9,9 @@ const ACCOUNT: AskRequest = {
   question: "We'd like to start buying from you. What do you need from us, and which days do you deliver?",
 };
 const EXPORT: AskRequest = {
-  title: "Ask about shipping off island",
-  about: [["About", "Pepsi and Gatorade, shipped off Guam"]],
-  question: "Do you ship to us, and how would we order? We're in:",
+  title: "Off-island shipping",
+  about: [["About", "Shipping off Guam"]],
+  question: "Do you ship off Guam, and how would we order?",
 };
 
 export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void }) {

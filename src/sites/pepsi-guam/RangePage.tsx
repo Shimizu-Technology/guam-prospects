@@ -2,31 +2,36 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { BoxLine, Tank } from "./art/BackRoom";
 import { Glass } from "./art/Glass";
+import { IceBag } from "./art/IceBag";
+import { LABELS } from "./art/labels";
 import { LIQUIDS } from "./art/liquids";
 import { OnePack } from "./art/Packs";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { DRINKS, findDrinks, GROUPS, PRODUCTS, type Group, type Product } from "./data";
+import { DRINKS, findDrinks, GROUPS, PRODUCTS, withFlavor, type Group, type Product } from "./data";
 import type { AskRequest } from "./index";
 
 function Picture({ item, dark }: { item: Product; dark: boolean }) {
-  const liquid = LIQUIDS[item.liquid ?? "water"];
   switch (item.art) {
     case "bottle":
-      return <OnePack kind="bottle" liquid={liquid} cap={item.id === "pepsi-20oz" ? "pepsi" : "rootBeer"} />;
     case "can":
-      return <OnePack kind="can" metal={item.id === "diet-dr-pepper-cans" ? "diet" : "punch"} />;
+      return <OnePack kind={item.art} label={item.label!} />;
     case "tank":
       return <Tank />;
+    case "ice":
+      return <IceBag />;
     case "box":
     case "base": {
-      const drink = DRINKS.find((d) => d.productId === item.id)!;
-      return <BoxLine color={drink.color} dark={drink.dark} hose={drink.hose} bagInBox={drink.bagInBox} chosen={false} boxOnly />;
+      const { color, dark: shade } = DRINKS.find((d) => d.productId === item.id) ?? LABELS[item.label!];
+      return <BoxLine color={color} dark={shade} hose={color} bagInBox={item.art === "box"} chosen={false} boxOnly />;
     }
     default:
-      return <Glass liquid={liquid} fill={item.art === "ice" ? "ice" : "drink"} from={52} dark={dark} lite />;
+      return <Glass liquid={LIQUIDS[item.liquid ?? "water"]} from={52} dark={dark} lite />;
   }
 }
+
+/** The fountain comes second, so it is in sight on a phone. The page itself still runs front to back. */
+const FILTERS = [...GROUPS].sort((a, b) => Number(b.id === "fountain") - Number(a.id === "fountain"));
 
 function Rows({ items, onAsk, dark = false }: { items: Product[]; onAsk: Ask; dark?: boolean }) {
   return (
@@ -91,7 +96,8 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
   const { text, type, show, choose } = useLookup();
   const list = useRef<HTMLDivElement>(null);
   const query = text.trim();
-  const { hits, nearest } = findDrinks(query);
+  const { hits, missing } = findDrinks(query);
+  const askThis: Ask = (item) => onAsk(query ? withFlavor(item, query) : item);
   const inFilter = (p: Product) => !show || p.group === show;
   const found = hits.filter(inFilter);
   const elsewhere = GROUPS.map((g) => ({ ...g, n: hits.filter((p) => p.group === g.id).length })).filter((g) => show && g.id !== show && g.n > 0);
@@ -100,8 +106,10 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
     onAskAbout({
       title: `Ask about ${query}`,
       about: [["Product", query]],
-      question: `Do you supply ${query}? If so, which sizes does it come in?`,
+      question: `Do you have ${query}${missing?.before ? " in now" : ""}? If so, how does it come, and in what sizes?`,
     });
+  // Someone looking in cans and bottles should know when the answer only runs through a fountain.
+  const onlyFountain = (items: Product[]) => show !== undefined && show !== "fountain" && items.length > 0 && items.every((p) => p.group === "fountain");
   // Coming from far down the list, start the new one at its top, clear of the search bar.
   const toTop = () => {
     const el = list.current;
@@ -117,8 +125,10 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
   };
 
   const status = query
-    ? nearest
-      ? `${nearest.asked} isn't on our list. The nearest is below.`
+    ? missing
+      ? missing.before
+        ? `We've supplied ${query} before. Ask if it's in.`
+        : `We haven't listed ${query} here. Ask us.`
       : `${found.length} ${found.length === 1 ? "drink" : "drinks"} for ${query}${label ? ` in ${label}` : ""}`
     : "";
 
@@ -146,9 +156,9 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
           </div>
           <div className="pg-filters" role="group" aria-label="Show">
             <button type="button" aria-pressed={!show} onClick={() => pick(null)}>
-              Everything here
+              All<span className="sr-only"> on this list</span>
             </button>
-            {GROUPS.map((g) => (
+            {FILTERS.map((g) => (
               <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => pick(g.id)}>
                 {g.label}
               </button>
@@ -165,13 +175,14 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
         {query ? (
           <section className="pg-group" aria-label="What we found">
             <div className="pg-wrap">
-              {found.length > 0 && <Rows items={found} onAsk={onAsk} />}
+              {found.length > 0 && <Rows items={found} onAsk={askThis} />}
 
               {found.length === 0 && elsewhere.length > 0 && (
                 <div className="pg-none">
                   <h2>
                     Nothing for &ldquo;{query}&rdquo; under {label}.
                   </h2>
+                  {onlyFountain(hits) && <p>What we&rsquo;ve listed is for the fountain.</p>}
                   <div>
                     {elsewhere.map((g) => (
                       <button key={g.id} type="button" className="pg-btn" onClick={() => pick(g.id)}>
@@ -195,32 +206,25 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
                 </p>
               )}
 
-              {nearest && (
+              {missing && (
                 <>
                   <div className="pg-none">
-                    <h2>{nearest.asked} isn&rsquo;t on our list.</h2>
-                    <p>This is the nearest we have:</p>
+                    <h2>{missing.before ? "We’ve supplied that before. Ask if it’s in." : `We haven’t listed ${query} here. Ask us.`}</h2>
+                    <p>{missing.note ? `${missing.note} ` : ""}This isn&rsquo;t everything we supply.</p>
+                    <div>
+                      <button type="button" className="pg-btn" onClick={askFor}>
+                        Ask about {query.length > 24 ? "it" : query}
+                      </button>
+                    </div>
                   </div>
-                  <Rows items={nearest.items} onAsk={onAsk} />
-                  <p className="pg-also">
-                    Set on {query}?{" "}
-                    <button type="button" onClick={askFor}>
-                      Ask us about it
-                    </button>
-                  </p>
+                  {missing.items.length > 0 && (
+                    <div className="pg-instead">
+                      <h3>{missing.label}</h3>
+                      {onlyFountain(missing.items) && <p>For the fountain, not {label === "Cans & bottles" ? "cans or bottles" : `under ${label}`}.</p>}
+                      <Rows items={missing.items} onAsk={askThis} />
+                    </div>
+                  )}
                 </>
-              )}
-
-              {!nearest && hits.length === 0 && (
-                <div className="pg-none">
-                  <h2>&ldquo;{query}&rdquo; isn&rsquo;t on our list.</h2>
-                  <p>This isn&rsquo;t everything we supply, so it&rsquo;s worth asking.</p>
-                  <div>
-                    <button type="button" className="pg-btn" onClick={askFor}>
-                      Ask about {query.length > 24 ? "it" : query}
-                    </button>
-                  </div>
-                </div>
               )}
             </div>
           </section>
@@ -235,7 +239,15 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
                     <h2 id={`pg-g-${g.id}`}>{g.title}</h2>
                     {g.note && <p>{g.note}</p>}
                   </div>
-                  <Rows items={PRODUCTS.filter((p) => p.group === g.id)} onAsk={onAsk} dark={g.id === "harmon"} />
+                  <div>
+                    <Rows items={PRODUCTS.filter((p) => p.group === g.id && !p.apart)} onAsk={onAsk} dark={g.id === "local"} />
+                    {g.id === "local" && (
+                      <>
+                        <h2 className="pg-apart">Water and ice</h2>
+                        <Rows items={PRODUCTS.filter((p) => p.apart)} onAsk={onAsk} dark />
+                      </>
+                    )}
+                  </div>
                 </div>
               </section>
             );

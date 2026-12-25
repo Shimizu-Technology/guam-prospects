@@ -43,21 +43,11 @@ const ICE_SUNK = [
   [270, 372, 62, 0.8, 0.6, 0.9],
   [172, 388, 66, 0.5, 1.2, 0.1],
 ] as const;
-const ICE_PILE = [
-  [130, 566, 70, 0.5, 0.4, 0.1], [206, 560, 74, 0.9, 0.9, 0.6], [272, 568, 66, 0.6, -0.5, 0.3],
-  [118, 500, 72, 1.1, 0.5, 0.9], [188, 494, 70, 0.5, 1.0, -0.3], [262, 498, 76, 0.8, 0.4, 0.5],
-  [290, 436, 66, 0.4, 0.7, 0.2], [150, 430, 76, 0.7, 0.8, 0.4], [222, 424, 72, 1.2, 0.2, -0.6],
-  [108, 366, 66, 0.6, 0.3, 0.7], [186, 358, 74, 0.45, 0.6, 0.1], [266, 364, 76, 0.95, 1.1, 0.35],
-  [140, 292, 76, 0.8, 0.5, -0.25], [216, 286, 72, 0.6, 0.9, 0.8], [288, 296, 68, 1.0, -0.4, 0.1],
-  [104, 224, 68, 0.5, 0.8, 0.45], [178, 216, 76, 0.9, 0.35, 0.15], [256, 222, 74, 0.55, 0.65, -0.5],
-  [300, 170, 62, 0.8, 0.5, 0.3], [134, 150, 74, 0.7, 1.0, 0.6], [212, 146, 78, 0.5, 0.45, -0.15],
-  [172, 92, 70, 0.95, 0.7, 0.35], [250, 92, 68, 0.6, -0.8, 0.2],
-] as const;
 
-type Cube = readonly [number, number, number, number, number, number];
+export type Cube = readonly [number, number, number, number, number, number];
 
 /** `wet` runs from 0, above the drink, to 1, well under it. */
-function Ice({ at, tint, deep, wet, line = "#fff" }: { at: Cube; tint: string; deep: string; wet: number; line?: string }) {
+export function Ice({ at, tint, deep, wet, line = "#fff" }: { at: Cube; tint: string; deep: string; wet: number; line?: string }) {
   const [x, ...rest] = at;
   const faces = cube(CX + (x - CX) * 1.1, ...rest);
   const edge = at[2] * 0.13;
@@ -89,7 +79,6 @@ function Ice({ at, tint, deep, wet, line = "#fff" }: { at: Cube; tint: string; d
  */
 export function Glass({
   liquid,
-  fill = "drink",
   pour = false,
   dark = false,
   seed = 7,
@@ -98,7 +87,6 @@ export function Glass({
   lite = false,
 }: {
   liquid: Liquid;
-  fill?: "drink" | "ice";
   pour?: boolean;
   dark?: boolean;
   seed?: number;
@@ -144,7 +132,6 @@ export function Glass({
   const inside = `M${wallL(RIM_Y)} ${RIM_Y}L${r1(wallL(HEEL_Y - 14))} ${HEEL_Y - 14}Q${r1(wallL(HEEL_Y))} ${HEEL_Y + 2} ${r1(wallL(HEEL_Y) + 18)} ${HEEL_Y + 6}Q${CX} ${HEEL_Y + 20} ${r1(wallR(HEEL_Y) - 18)} ${HEEL_Y + 6}Q${r1(wallR(HEEL_Y))} ${HEEL_Y + 2} ${r1(wallR(HEEL_Y - 14))} ${HEEL_Y - 14}L${wallR(RIM_Y)} ${RIM_Y}Z`;
   const edgeInk = dark ? "#dcebfb" : "#2b3d59";
   const headBottom = LEVEL + liquid.head;
-  const isIce = fill === "ice";
   const clear = liquid.body < 0.5;
   const clearOnLight = clear && !dark;
   const still = liquid.head === 0;
@@ -154,9 +141,6 @@ export function Glass({
       <defs>
         <clipPath id={`${id}in`}>
           <path d={inside} />
-        </clipPath>
-        <clipPath id={`${id}pile`}>
-          <path d={`M${wallL(RIM_Y)} -40V${RIM_Y}L${r1(wallL(HEEL_Y - 14))} ${HEEL_Y - 14}Q${CX} ${HEEL_Y + 30} ${r1(wallR(HEEL_Y - 14))} ${HEEL_Y - 14}L${wallR(RIM_Y)} ${RIM_Y}V-40Z`} />
         </clipPath>
         <clipPath id={`${id}drink`}>
           <path d={`M0 ${LEVEL}A${levelX} 21 0 0 0 400 ${LEVEL}V690H0Z`} />
@@ -218,8 +202,8 @@ export function Glass({
           <stop offset="1" stopColor={liquid.deep} />
         </linearGradient>
         <radialGradient id={`${id}cast`}>
-          <stop offset="0" stopColor={isIce ? "#bcd6f2" : liquid.glow} stopOpacity="0.6" />
-          <stop offset="1" stopColor={isIce ? "#bcd6f2" : liquid.glow} stopOpacity="0" />
+          <stop offset="0" stopColor={liquid.glow} stopOpacity="0.6" />
+          <stop offset="1" stopColor={liquid.glow} stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}shadow`}>
           <stop offset="0" stopColor="#0a1222" stopOpacity="0.75" />
@@ -235,20 +219,11 @@ export function Glass({
       <ellipse cx={CX} cy={RIM_Y} rx={RIM_X - 2} ry="24" fill={dark ? "#9fc0ea" : "#c9d8ea"} fillOpacity={dark ? 0.12 : 0.3} stroke={edgeInk} strokeOpacity="0.55" strokeWidth="2.5" />
       <path d={`M${wallL(RIM_Y)} ${RIM_Y}A${RIM_X - WALL} 18 0 0 1 ${wallR(RIM_Y)} ${RIM_Y}`} fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="2" />
 
-      {isIce && (
-        <g clipPath={url("pile")}>
-          <path d={inside} fill="#c4d9ef" opacity="0.4" />
-          {ICE_PILE.map((at, i) => (
-            <Ice key={i} at={at} tint="#d5e6f7" deep="#8fb0d6" wet={0} />
-          ))}
-        </g>
-      )}
       <g clipPath={url("in")}>
-        {!isIce && pour && !clear && (
+        {pour && !clear && (
           <path d={`M${CX - 9} ${LEVEL}Q${CX} ${HEEL_Y} ${CX - 11} ${HEEL_Y}H${CX + 11}Q${CX} ${HEEL_Y} ${CX + 9} ${LEVEL}Z`} fill={url("stream")} />
         )}
         <g className={pour ? "pg-rise" : undefined}>
-        {!isIce && (
           <g opacity={liquid.body}>
             <g clipPath={url("drink")}>
               <rect x="0" y={LEVEL - 4} width="400" height={BASE_Y - LEVEL} fill={url("body")} />
@@ -256,9 +231,6 @@ export function Glass({
               <rect x="0" y={LEVEL - 4} width="400" height={BASE_Y - LEVEL} fill={url("low")} />
             </g>
           </g>
-        )}
-        {!isIce && (
-          <>
             {ICE_SUNK.map((at, i) => (
               <Ice key={i} at={at} tint={clearOnLight ? "#8ea6be" : clear ? "#fff" : liquid.glow} deep={clearOnLight ? "#fff" : liquid.deep} line={clearOnLight ? "#7d95ae" : "#fff"} wet={clear ? 0.35 + i * 0.1 : 0.6 + i * 0.12} />
             ))}
@@ -275,10 +247,8 @@ export function Glass({
             <g clipPath={url("drink")}>
               <rect x="0" y={LEVEL} width="400" height="190" fill={url("close")} opacity={liquid.body * 0.62} />
             </g>
-          </>
-        )}
 
-        {!still && !isIce && (
+        {!still && (
           <g>
             <path
               d={`M${CX - levelX - 2} ${LEVEL - 4}A${levelX + 2} 21 0 0 1 ${CX + levelX + 2} ${LEVEL - 4}L${CX + levelX} ${headBottom - 6}Q${CX + levelX * 0.72} ${headBottom + 13} ${CX + levelX * 0.42} ${headBottom + 14}T${CX + 14} ${headBottom + 21}T${CX - levelX * 0.4} ${headBottom + 13}T${CX - levelX} ${headBottom - 8}Z`}
@@ -294,7 +264,7 @@ export function Glass({
             ))}
           </g>
         )}
-        {still && !isIce && (
+        {still && (
           <path d={`M${CX - levelX} ${LEVEL}A${levelX} 21 0 0 0 ${CX + levelX} ${LEVEL}`} fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="3" />
         )}
         </g>
@@ -322,9 +292,7 @@ export function Glass({
         d={`M${r1(CX - half(HEEL_Y) + 4)} ${HEEL_Y - 4}Q${CX} ${HEEL_Y + 42} ${r1(CX + half(HEEL_Y) - 4)} ${HEEL_Y - 4}L${CX + BASE_X} ${BASE_Y - 14}Q${CX + BASE_X - 1} ${BASE_Y} ${CX + BASE_X - 16} ${BASE_Y + 5}Q${CX} ${BASE_Y + 21} ${CX - BASE_X + 16} ${BASE_Y + 5}Q${CX - BASE_X + 1} ${BASE_Y} ${CX - BASE_X} ${BASE_Y - 14}Z`}
         fill={url("heel")}
       />
-      {!isIce && (
-        <path d={`M${CX - BASE_X + 24} ${HEEL_Y + 26}Q${CX} ${HEEL_Y + 54} ${CX + BASE_X - 24} ${HEEL_Y + 26}Q${CX} ${HEEL_Y + 36} ${CX - BASE_X + 24} ${HEEL_Y + 26}Z`} fill={liquid.glow} opacity={0.4 + liquid.body * 0.35} />
-      )}
+      <path d={`M${CX - BASE_X + 24} ${HEEL_Y + 26}Q${CX} ${HEEL_Y + 54} ${CX + BASE_X - 24} ${HEEL_Y + 26}Q${CX} ${HEEL_Y + 36} ${CX - BASE_X + 24} ${HEEL_Y + 26}Z`} fill={liquid.glow} opacity={0.4 + liquid.body * 0.35} />
       <path d={`M${CX - BASE_X + 12} ${BASE_Y - 10}Q${CX} ${BASE_Y + 11} ${CX + BASE_X - 12} ${BASE_Y - 10}`} fill="none" stroke="#fff" strokeOpacity="0.95" strokeWidth="4" strokeLinecap="round" />
       <path d={`M${CX - BASE_X + 6} ${HEEL_Y + 12}L${CX - BASE_X + 12} ${BASE_Y - 20}`} stroke="#fff" strokeOpacity="0.8" strokeWidth="5" strokeLinecap="round" />
       <path d={`M${CX + BASE_X - 6} ${HEEL_Y + 12}L${CX + BASE_X - 12} ${BASE_Y - 20}`} stroke={edgeInk} strokeOpacity="0.35" strokeWidth="5" strokeLinecap="round" />

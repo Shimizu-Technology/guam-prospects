@@ -23,8 +23,9 @@ const TITLES: Record<string, string | undefined> = {
 };
 
 function requestFor(p: Product): AskRequest {
-  const kind = p.packed ? "Pack" : p.id === "gatorade" ? "Flavors" : "Kind";
-  return { title: `Ask about ${p.name}`, about: [["Product", p.name], [kind, p.detail]], question: p.question };
+  const kind = p.packed ? "Pack" : p.id === "gatorade" ? "Flavor" : "Kind";
+  const detail = p.detail.replace(/\.? ?(Ask|Launched) .*$/, "");
+  return { title: `Ask about ${p.name}`, about: detail ? [["Product", p.name], [kind, detail]] : [["Product", p.name]], question: p.question };
 }
 
 function NotFound() {

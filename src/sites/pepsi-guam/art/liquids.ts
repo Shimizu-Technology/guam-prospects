@@ -10,6 +10,7 @@ export const LIQUIDS = {
   lemonLime: { deep: "#b9cbcf", glow: "#ffffff", top: "#eaf3f2", foam: "#ffffff", foamShade: "#a9bccb", head: 10, body: 0.34, fizz: 210 },
   lemonade: { deep: "#efd65a", glow: "#fff3a0", top: "#f8e784", foam: "#fffbe0", foamShade: "#e3cf74", head: 0, body: 0.86, fizz: 12 },
   punch: { deep: "#a30a14", glow: "#f2402f", top: "#d0202a", foam: "#ffd0c8", foamShade: "#e06a62", head: 0, body: 0.92, fizz: 10 },
+  orange: { deep: "#e0660a", glow: "#ffb04a", top: "#f28a24", foam: "#ffe6c8", foamShade: "#e6a566", head: 12, body: 0.88, fizz: 110 },
   tea: { deep: "#8a3a08", glow: "#f0982c", top: "#c56a16", foam: "#ffe7bd", foamShade: "#d79a48", head: 0, body: 0.9, fizz: 6 },
   water: { deep: "#a9c8e8", glow: "#ffffff", top: "#e3f1ff", foam: "#ffffff", foamShade: "#bcd6f0", head: 0, body: 0.26, fizz: 14 },
   raspberryTea: { deep: "#6e1a1c", glow: "#d2573a", top: "#93302a", foam: "#ffd9cc", foamShade: "#cf7a66", head: 0, body: 0.9, fizz: 6 },

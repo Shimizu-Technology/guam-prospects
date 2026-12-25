@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Link } from "react-router";
 import { BoxLine, Tank } from "./art/BackRoom";
@@ -7,8 +8,9 @@ import { Valve } from "./art/Valve";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
 import { Plate } from "./Plate";
+import { DRINKS, product, type Drink } from "./data";
+import { useArrowKeys } from "./useArrowKeys";
 import { at, useCounter } from "./useCounter";
-import { product, type Drink } from "./data";
 
 const slotStyle = (slot: number, drink: Drink) =>
   ({ "--slot": slot, "--c": drink.color, "--cd": drink.dark }) as CSSProperties;
@@ -19,6 +21,9 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
   const [poured, setPoured] = useState(false);
   const item = product(drink.productId);
   const slots = [-3, -2, -1, 0, 1, 2, 3].map((d) => slot + d);
+
+  const section = useRef<HTMLElement>(null);
+  const place = `${DRINKS.indexOf(drink) + 1} of ${DRINKS.length}`;
 
   // A sideways swipe moves one drink along, like the taps do.
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -31,6 +36,15 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
     setPoured(true);
     choose(to);
   };
+  const step = (by: 1 | -1) => {
+    // Focus on a nozzle or a box goes along with the drink, before the old one slides out of reach.
+    const focus = document.activeElement;
+    if (focus instanceof HTMLElement && focus.dataset.slot) {
+      focus.closest(".pg-rail")?.querySelector<HTMLElement>(`[data-slot="${slot + by}"]`)?.focus({ preventScroll: true });
+    }
+    pick(slot + by);
+  };
+  useArrowKeys(section, step);
   const onPointerUp = (e: PointerEvent) => {
     const from = swipe.current;
     swipe.current = null;
@@ -38,7 +52,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
     const dx = e.clientX - from.x;
     if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(e.clientY - from.y) * 1.5) return;
     swiped.current = true;
-    pick(slot + (dx < 0 ? 1 : -1));
+    step(dx < 0 ? 1 : -1);
   };
   const tap = (to: number) => {
     if (swiped.current) {
@@ -55,6 +69,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
 
   return (
     <section
+      ref={section}
       className="pg-counter"
       data-side={behind ? "behind" : "front"}
       data-turned={turned || undefined}
@@ -75,10 +90,12 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
         </h1>
         <div className="pg-counter-say">
           {behind ? (
-            <p>This box and this CO2 feed the nozzle out front. Pick another box to change the drink.</p>
+            <p>
+              {drink.bagInBox ? "This box and this CO2 feed the nozzle out front." : "Ask us how this base is packed and hooked up."} Pick another box to change the drink.
+            </p>
           ) : (
             <>
-              <p>Fountain syrup, CO2, cans and bottles, and the drinks we fill in Harmon.</p>
+              <p>Fountain syrup, CO2, cans and bottles, and the drinks we bottle on Guam.</p>
               <p className="pg-too">On Guam, we supply Dr&nbsp;Pepper too.</p>
             </>
           )}
@@ -117,7 +134,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
               return (
                 <div key={s} className="pg-station" data-near={near(s)} data-side={sideOf(s)} style={slotStyle(s, d)}>
                   <Valve className="pg-valve" />
-                  <button type="button" className="pg-plate" aria-pressed={s === slot} aria-label={`Pour ${d.name}`} onClick={() => tap(s)}>
+                  <button type="button" className="pg-plate" data-slot={s} aria-pressed={s === slot} aria-label={`Pour ${d.name}`} onClick={() => tap(s)}>
                     <Plate drink={d} />
                   </button>
                 </div>
@@ -141,6 +158,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
                   key={s}
                   type="button"
                   className="pg-boxline"
+                  data-slot={s}
                   data-near={near(s)}
                   data-side={sideOf(s)}
                   aria-pressed={s === slot}
@@ -160,8 +178,15 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
               );
             })}
           </div>
+          <span className="pg-tank-pipe" />
           <Tank className="pg-tank" />
         </div>
+
+        {([-1, 1] as const).map((by) => (
+          <button key={by} type="button" className="pg-step" data-by={by} aria-label={`${by < 0 ? "Previous" : "Next"} drink, ${at(slot + by).name}`} onClick={() => step(by)}>
+            {by < 0 ? <ChevronLeft size={30} strokeWidth={3} aria-hidden="true" /> : <ChevronRight size={30} strokeWidth={3} aria-hidden="true" />}
+          </button>
+        ))}
       </div>
 
       <div className="pg-lip">
@@ -169,13 +194,15 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
           <div className="pg-chosen" aria-live="polite">
             <p>
               <strong>{drink.name}</strong>
-              <span>{item.detail}</span>
+              <span>
+                <b>{place}</b>
+                {drink.bagInBox ? item.detail : "Beverage base"}
+              </span>
             </p>
             <AskButton item={item} onAsk={onAsk} />
           </div>
           {behind ? (
             <div className="pg-gas">
-              <Tank className="pg-gas-tank" />
               <p>CO2 for fountain systems</p>
               <AskButton item={product("co2")} onAsk={onAsk} line />
             </div>

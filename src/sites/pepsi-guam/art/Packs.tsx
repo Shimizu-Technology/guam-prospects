@@ -1,10 +1,46 @@
 import { useId, useMemo } from "react";
 import { r1, seeded } from "./draw";
 import type { Liquid } from "./Glass";
+import { LABELS, type Label, type LabelName } from "./labels";
+import { LIQUIDS } from "./liquids";
 
 /** Outline of a 20 oz bottle, 150 wide by 500 tall, centred on x = 75. */
 const BOTTLE =
   "M56 46H94V70C94 92 104 104 118 124C134 146 140 166 140 194V236C140 248 133 254 133 264V352C133 362 140 368 140 380V462Q140 482 130 490Q120 497 106 490Q96 484 86 492Q75 499 64 492Q54 484 44 490Q30 497 20 490Q10 482 10 462V380C10 368 17 362 17 352V264C17 254 10 248 10 236V194C10 166 16 146 32 124C46 104 56 92 56 70Z";
+
+/** The band across a bottle or can: one color, shaded round, and the name if there is room to read it. */
+function Band({ id, label, top, bottom, left, named }: { id: string; label: Label; top: number; bottom: number; left: number; named: boolean }) {
+  const right = 150 - left;
+  const middle = (top + bottom) / 2 + 9;
+  const longest = Math.max(...label.lines.map((line) => line.length));
+  const size = Math.min(label.lines.length > 1 ? 36 : 50, 236 / longest);
+  return (
+    <g>
+      <path d={`M${left} ${top}Q75 ${top + 14} ${right} ${top}V${bottom}Q75 ${bottom + 14} ${left} ${bottom}Z`} fill={label.color} />
+      <path d={`M${left} ${top}Q75 ${top + 14} ${right} ${top}V${bottom}Q75 ${bottom + 14} ${left} ${bottom}Z`} fill={`url(#${id}round)`} />
+      <path d={`M${left} ${top}Q75 ${top + 14} ${right} ${top}M${left} ${bottom}Q75 ${bottom + 14} ${right} ${bottom}`} stroke="#fff" strokeOpacity="0.6" strokeWidth="2.5" fill="none" />
+      {named &&
+        label.lines.map((line, i) => (
+          <text key={line} x="75" y={middle + (i - (label.lines.length - 1) / 2) * size * 0.92 + size * 0.34} textAnchor="middle" className="pg-band-name" fontSize={size}>
+            {line}
+          </text>
+        ))}
+    </g>
+  );
+}
+
+function RoundDefs({ id }: { id: string }) {
+  return (
+    <linearGradient id={`${id}round`} x1="0" x2="1">
+      <stop offset="0" stopColor="#050a18" stopOpacity="0.55" />
+      <stop offset="0.12" stopColor="#050a18" stopOpacity="0.1" />
+      <stop offset="0.2" stopColor="#fff" stopOpacity="0.34" />
+      <stop offset="0.3" stopColor="#fff" stopOpacity="0" />
+      <stop offset="0.72" stopColor="#050a18" stopOpacity="0.08" />
+      <stop offset="1" stopColor="#050a18" stopOpacity="0.6" />
+    </linearGradient>
+  );
+}
 
 function BottleDefs({ id, liquid, cap }: { id: string; liquid: Liquid; cap: [string, string] }) {
   return (
@@ -38,7 +74,7 @@ function BottleDefs({ id, liquid, cap }: { id: string; liquid: Liquid; cap: [str
   );
 }
 
-function BottleArt({ id, liquid, seed }: { id: string; liquid: Liquid; seed: number }) {
+function BottleArt({ id, liquid, seed, label, named }: { id: string; liquid: Liquid; seed: number; label: Label; named: boolean }) {
   const beads = useMemo(() => {
     const rand = seeded(seed);
     return Array.from({ length: 34 }, () => ({ x: r1(16 + rand() * 118), y: r1(150 + rand() * 320), r: r1(0.9 + rand() ** 3 * 3) }));
@@ -49,13 +85,11 @@ function BottleArt({ id, liquid, seed }: { id: string; liquid: Liquid; seed: num
       <path d="M58 78H92C95 94 106 107 118 124C134 146 140 166 140 194V236C140 248 133 254 133 264V352C133 362 140 368 140 380V462Q140 482 130 490Q120 497 106 490Q96 484 86 492Q75 499 64 492Q54 484 44 490Q30 497 20 490Q10 482 10 462V380C10 368 17 362 17 352V264C17 254 10 248 10 236V194C10 166 16 146 32 124C44 107 55 94 58 78Z" fill={`url(#${id}drink)`} />
       <path d={BOTTLE} fill={`url(#${id}low)`} />
       <ellipse cx="75" cy="79" rx="17" ry="3.5" fill={liquid.foam} />
-      {/* Grip rings and feet */}
-      {[258, 280, 302, 324, 346].map((y) => (
-        <path key={y} d={`M17 ${y}Q75 ${y + 9} 133 ${y}`} stroke="#fff" strokeOpacity="0.2" strokeWidth="3" fill="none" />
-      ))}
+      {/* Band, shoulder and feet */}
+      <Band id={id} label={label} top={256} bottom={354} left={16} named={named} />
       <path d="M14 194Q75 206 136 194M14 384Q75 396 136 384" stroke="#000" strokeOpacity="0.35" strokeWidth="4" fill="none" />
       <path d="M44 488Q40 452 54 430M106 488Q110 452 96 430M75 495V446" stroke={liquid.glow} strokeOpacity="0.6" strokeWidth="4" fill="none" strokeLinecap="round" />
-      {beads.map((b, i) => (
+      {beads.filter((b) => !named || Math.abs(b.y - 314) > 34).map((b, i) => (
         <circle key={i} cx={b.x} cy={b.y} r={b.r} fill="#fff" opacity={b.r > 2 ? 0.55 : 0.35} />
       ))}
       {/* Tall strip light in the cooler door */}
@@ -96,11 +130,11 @@ function CanDefs({ id, metal }: { id: string; metal: [string, string, string] })
   );
 }
 
-/** A 12 oz can with nothing printed on it, 150 by 262. */
-function CanArt({ id, seed }: { id: string; seed: number }) {
+/** A 12 oz can, bare metal but for its band. 150 by 262. */
+function CanArt({ id, seed, label, named }: { id: string; seed: number; label: Label; named: boolean }) {
   const beads = useMemo(() => {
     const rand = seeded(seed);
-    return Array.from({ length: 46 }, () => ({ x: r1(10 + rand() * 130), y: r1(40 + rand() * 190), r: r1(0.9 + rand() ** 4 * 4.2) }));
+    return Array.from({ length: 30 }, () => ({ x: r1(10 + rand() * 130), y: r1(40 + rand() * 190), r: r1(0.9 + rand() ** 4 * 4.2) }));
   }, [seed]);
   return (
     <g>
@@ -110,7 +144,8 @@ function CanArt({ id, seed }: { id: string; seed: number }) {
       <ellipse cx="75" cy="12" rx="52" ry="8" fill="#dfe6ee" stroke="#76869b" strokeWidth="2.5" />
       <ellipse cx="75" cy="13" rx="42" ry="5" fill="#a9b6c6" />
       <path d="M10 34Q75 48 140 34M10 232Q75 248 140 232" stroke="#000" strokeOpacity="0.3" strokeWidth="1.6" fill="none" />
-      {beads.map((b, i) => (
+      <Band id={id} label={label} top={70} bottom={196} left={10} named={named} />
+      {beads.filter((b) => !named || Math.abs(b.y - 142) > 34).map((b, i) => (
         <g key={i}>
           <circle cx={b.x} cy={r1(b.y + b.r * 0.35)} r={b.r} fill="#000" opacity="0.22" />
           <circle cx={b.x} cy={b.y} r={b.r} fill="#fff" opacity="0.6" />
@@ -120,87 +155,74 @@ function CanArt({ id, seed }: { id: string; seed: number }) {
   );
 }
 
-const CAPS = { pepsi: ["#2b62d8", "#0f2f80"], rootBeer: ["#7a4a22", "#3a200b"] } as const;
-const METALS = { diet: ["#e4e9ee", "#b9a3a4", "#7a3d42"], punch: ["#ff6a58", "#d8202a", "#8d0d16"] } as const;
+const METAL: [string, string, string] = ["#f2f6fa", "#b4c0ce", "#5f6d81"];
+
+function Defs({ id, kind, label }: { id: string; kind: "bottle" | "can"; label: Label }) {
+  return (
+    <>
+      <RoundDefs id={id} />
+      {kind === "bottle" ? <BottleDefs id={id} liquid={LIQUIDS[label.liquid]} cap={[label.color, label.dark]} /> : <CanDefs id={id} metal={METAL} />}
+    </>
+  );
+}
+
+function One({ id, kind, label, seed, named }: { id: string; kind: "bottle" | "can"; label: Label; seed: number; named: boolean }) {
+  return kind === "bottle" ? (
+    <BottleArt id={id} liquid={LIQUIDS[label.liquid]} seed={seed} label={label} named={named} />
+  ) : (
+    <CanArt id={id} seed={seed} label={label} named={named} />
+  );
+}
 
 /** One bay of the cooler: bottles three across, or cans three across and two high, with more cold ones behind. */
-export function Bay(props: { kind: "bottle"; liquid: Liquid; cap: keyof typeof CAPS; seed: number } | { kind: "can"; metal: keyof typeof METALS; seed: number }) {
+export function Bay({ kind, label: name, seed }: { kind: "bottle" | "can"; label: LabelName; seed: number }) {
   const id = useId().replace(/[^a-z0-9]/gi, "");
-  const across = [-1, 0, 1, 2, 3];
+  const label = LABELS[name];
+  const across = [0, 1, 2];
+  /* Only in the gaps, never over the edge of the bay, where the next drink would cut them off */
+  const behind = [1, 2];
+  const rows = kind === "bottle" ? [32] : [269, 14];
   return (
     <svg className="pg-bay-art" viewBox="0 -26 474 566" aria-hidden="true" focusable="false">
       <defs>
-        {props.kind === "bottle" ? (
-          <>
-            <BottleDefs id={id} liquid={props.liquid} cap={[...CAPS[props.cap]]} />
-            <g id={`${id}one`}>
-              <BottleArt id={id} liquid={props.liquid} seed={props.seed} />
-            </g>
-          </>
-        ) : (
-          <>
-            <CanDefs id={id} metal={[...METALS[props.metal]]} />
-            <g id={`${id}one`}>
-              <CanArt id={id} seed={props.seed} />
-            </g>
-          </>
-        )}
-        <linearGradient id={`${id}far`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#e6f2ff" stopOpacity="0.62" />
-          <stop offset="0.6" stopColor="#8db6e6" stopOpacity="0.7" />
-          <stop offset="1" stopColor="#5487c4" stopOpacity="0.8" />
-        </linearGradient>
+        <Defs id={id} kind={kind} label={label} />
+        <g id={`${id}one`}>
+          <One id={id} kind={kind} label={label} seed={seed} named />
+        </g>
+        <g id={`${id}far`}>
+          <One id={id} kind={kind} label={label} seed={seed} named={false} />
+        </g>
         <radialGradient id={`${id}foot`}>
           <stop offset="0" stopColor="#0a1c3c" stopOpacity="0.55" />
           <stop offset="1" stopColor="#0a1c3c" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {props.kind === "bottle" ? (
-        <>
-          <g>
-            {across.map((i) => (
-              <use key={i} href={`#${id}one`} transform={`translate(${i * 158 - 68} 12) scale(0.96)`} />
-            ))}
-          </g>
-          <rect y="-26" width="474" height="566" fill={`url(#${id}far)`} />
-          {across.map((i) => (
-            <g key={i}>
-              <ellipse cx={i * 158 + 81} cy="528" rx="80" ry="11" fill={`url(#${id}foot)`} />
-              <use href={`#${id}one`} transform={`translate(${i * 158 + 6} 32)`} />
-            </g>
+      {/* The ones behind sink into the same cold air in every bay, so the shelf reads as one cooler */}
+      <g opacity="0.34">
+        {behind.flatMap((i) => rows.map((y) => <use key={`${i}${y}`} href={`#${id}far`} transform={`translate(${i * 158 - 68} ${y - 16}) scale(0.96)`} />))}
+      </g>
+      {across.map((i) => (
+        <g key={i}>
+          <ellipse cx={i * 158 + 81} cy="528" rx="80" ry="11" fill={`url(#${id}foot)`} />
+          {rows.map((y) => (
+            <use key={y} href={`#${id}one`} transform={`translate(${i * 158 + 6} ${y})`} />
           ))}
-        </>
-      ) : (
-        <>
-          {across.map((i) => (
-            <g key={i}>
-              <ellipse cx={i * 158 + 81} cy="528" rx="80" ry="11" fill={`url(#${id}foot)`} />
-              <use href={`#${id}one`} transform={`translate(${i * 158 + 6} 269)`} />
-              <use href={`#${id}one`} transform={`translate(${i * 158 + 6} 16)`} />
-            </g>
-          ))}
-        </>
-      )}
+        </g>
+      ))}
     </svg>
   );
 }
 
-/** One container on its own, for the list. */
-export function OnePack(props: { kind: "bottle"; liquid: Liquid; cap: keyof typeof CAPS } | { kind: "can"; metal: keyof typeof METALS }) {
+/** One container on its own, for the list. Its name is beside it, so the band is left plain. */
+export function OnePack({ kind, label: name }: { kind: "bottle" | "can"; label: LabelName }) {
   const id = useId().replace(/[^a-z0-9]/gi, "");
-  return props.kind === "bottle" ? (
-    <svg viewBox="0 4 150 500" aria-hidden="true" focusable="false">
+  const label = LABELS[name];
+  return (
+    <svg viewBox={kind === "bottle" ? "0 4 150 500" : "0 0 150 264"} aria-hidden="true" focusable="false">
       <defs>
-        <BottleDefs id={id} liquid={props.liquid} cap={[...CAPS[props.cap]]} />
+        <Defs id={id} kind={kind} label={label} />
       </defs>
-      <BottleArt id={id} liquid={props.liquid} seed={3} />
-    </svg>
-  ) : (
-    <svg viewBox="0 0 150 264" aria-hidden="true" focusable="false">
-      <defs>
-        <CanDefs id={id} metal={[...METALS[props.metal]]} />
-      </defs>
-      <CanArt id={id} seed={3} />
+      <One id={id} kind={kind} label={label} seed={3} named={false} />
     </svg>
   );
 }
