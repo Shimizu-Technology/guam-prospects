@@ -2,7 +2,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { BASE, CONTACT, noteOf, packOf, rowName, subjectOf, useAsk, variantOf, type Item, type Subject } from "./lib";
+import { BASE, codesAsked, CONTACT, noteOf, packOf, rowName, subjectOf, useAsk, variantOf, type Item, type Subject } from "./lib";
 
 export function Wordmark() {
   return (
@@ -89,6 +89,19 @@ export function Keep({ children }: { children: string }) {
   );
 }
 
+/** Sizes hold together too: "12–14 oz" never breaks at its dash. */
+export function Tight({ children }: { children: string }) {
+  return children.split(/(\d[\d.,½¼¾⅔]*(?:–\d[\d.,]*)? (?:oz|mm|gal)\b)/).map((bit, i) =>
+    i % 2 ? (
+      <span key={i} className="keep">
+        {bit}
+      </span>
+    ) : (
+      bit
+    ),
+  );
+}
+
 /** Size first, then what it is and its code, with the case pack under the size. Every list on the site uses this row. */
 export function Row({
   size,
@@ -113,7 +126,7 @@ export function Row({
   subject: Subject;
   art?: ReactNode;
   dim?: boolean;
-  note?: string;
+  note?: ReactNode;
   /** Rows that also change a drawing. */
   chosen?: boolean;
   onChoose?: () => void;
@@ -123,13 +136,13 @@ export function Row({
   const [sold, ...rest] = (pack ?? "").split(", ");
   const inside = (
     <>
-      {art ?? <span className="row-size">{size}</span>}
+      {art ?? <span className="row-size">{size && <Tight>{size}</Tight>}</span>}
       {(name || detail) && (
         <span className="row-name">
-          {name}
+          {name && <Tight>{name}</Tight>}
           {detail && (
             <span className="row-detail" data-always={detail.always ? "" : undefined}>
-              {detail.text}
+              <Tight>{detail.text}</Tight>
             </span>
           )}
         </span>
@@ -171,16 +184,14 @@ export function Code({ children }: { children: string }) {
   ));
 }
 
-const flat = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-/** Any item on the list. One with several codes opens to show each, and opens itself when one was searched for. */
-export function ItemRow({ one, size = one.size, name = rowName(one), asked = "" }: { one: Item; size?: string; name?: string; asked?: string }) {
+/** Any item on the list. One with several codes opens to show each, and opens at the ones a search asked for. */
+export function ItemRow({ one, size = one.size, name = rowName(one), asked = "", without = "" }: { one: Item; size?: string; name?: string; asked?: string; without?: string }) {
   const ask = useAsk();
   const codes = one.codes ?? [];
-  const hunted = flat(asked);
-  const hit = hunted.length > 2 && codes.some(([label, code]) => flat(code).startsWith(hunted) || (/^[A-Z][a-z]+$/.test(label) && asked.toLowerCase().split(/\s+/).includes(label.toLowerCase())));
-  const [flipped, setFlipped] = useState(false);
-  const open = hit !== flipped;
+  const wanted = codesAsked(one, asked);
+  const [view, setView] = useState<"none" | "wanted" | "all">(wanted.length ? "wanted" : "none");
+  const open = view !== "none";
+  const shown = view === "wanted" ? wanted : codes;
   const note = noteOf(one);
   const many = codes.length > 1;
   return (
@@ -189,10 +200,11 @@ export function ItemRow({ one, size = one.size, name = rowName(one), asked = "" 
       name={name}
       detail={note ? { text: note, always: one.group === "cups" || one.group === "lids" } : undefined}
       pack={packOf(one)}
-      subject={subjectOf(one)}
+      subject={without ? { ...subjectOf(one), question: `Do you have this in ${without}? What does it cost?` } : subjectOf(one)}
       code={
         many ? (
-          <button type="button" className="row-codes" aria-expanded={open} onClick={() => setFlipped(!flipped)}>
+          <button type="button" className="row-codes" aria-expanded={open} onClick={() => setView(view === "all" ? "none" : "all")}>
+            {view === "wanted" && `${wanted.length} of `}
             {codes.length} codes
           </button>
         ) : (
@@ -203,7 +215,7 @@ export function ItemRow({ one, size = one.size, name = rowName(one), asked = "" 
         many &&
         open && (
           <ul className="variants">
-            {codes.map(([label, code]) => (
+            {shown.map(([label, code]) => (
               <li key={label + code}>
                 <button type="button" onClick={() => ask(variantOf(one, label, code))}>
                   <span>{label}</span>

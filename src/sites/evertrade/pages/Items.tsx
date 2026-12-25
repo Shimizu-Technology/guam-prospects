@@ -17,7 +17,7 @@ export function Items() {
   }, [moved, asked]);
   const query = typing.trim();
   const group = GROUPS.find((g) => g.id === params.get("in"));
-  const found = useMemo(() => (query ? search(query, group?.id) : ITEMS.filter((i) => i.group === group?.id)), [query, group?.id]);
+  const { found, without } = useMemo(() => (query ? search(query, group?.id) : { found: ITEMS.filter((i) => i.group === group?.id), without: "" }), [query, group?.id]);
   const open = !query && !group;
 
   function set(next: { q?: string; in?: string }, replace = false) {
@@ -71,6 +71,7 @@ export function Items() {
           <p className="items-count" role="status">
             {open ? "A few of each kind. Open one to see all of it." : `${found.length} ${found.length === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${group ? ` in ${inside(group.name)}` : query && found.length > 1 ? ", closest first" : ""}`}
           </p>
+          {without && found.length > 0 && <p className="items-without">The list doesn't say “{without}” for {found.length === 1 ? "this" : "these"}. Ask to be sure.</p>}
           {!open && found.length === 0 && (
             <div className="items-none">
               <h2>Nothing listed for “{query}”</h2>
@@ -89,7 +90,7 @@ export function Items() {
               {group && !query && <h2>{group.name}</h2>}
               <ul className="rows">
                 {found.map((i) => (
-                  <ItemRow key={`${i.id}${query}`} one={i} asked={query} />
+                  <ItemRow key={`${i.id}${query}`} one={i} asked={query} without={without} />
                 ))}
               </ul>
             </section>

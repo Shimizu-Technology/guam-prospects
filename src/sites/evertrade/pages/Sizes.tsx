@@ -117,6 +117,44 @@ function Pans() {
   const code = (label: string) => steam.codes!.find(([l]) => l === label)?.[1];
   const about = (label: string, found: string) => ask(variantOf(steam, label, found));
   const foil = FOIL.map(item);
+  const share = (f: (typeof FRACTIONS)[number]) => (
+    <>
+      <svg viewBox="-1 -1 106 66" aria-hidden="true">
+        <rect className="pan-full" width="104" height="64" rx="5" />
+        <path className="pan-cut" d={`${Array.from({ length: f.cols - 1 }, (_, i) => `M${(104 / f.cols) * (i + 1)} 0V64`).join("")}${Array.from({ length: f.rows - 1 }, (_, i) => `M0 ${(64 / f.rows) * (i + 1)}H104`).join("")}`} />
+        <rect className="pan-part" x="4" y={64 - 64 / f.rows + 4} width={104 / f.cols - 8} height={64 / f.rows - 8} rx="3.5" />
+      </svg>
+      <span className="pan-share">{f.cols === 1 ? f.key : `1/${f.cols * f.rows}`}</span>
+    </>
+  );
+  function cell(f: (typeof FRACTIONS)[number], d: (typeof DEPTHS)[number]) {
+    const label = `${f.key}, ${d.text} deep`;
+    const found = code(label);
+    if (!found)
+      return (
+        <span className="pan-none" role="img" aria-label="Not listed">
+          –
+        </span>
+      );
+    const holes = code(`${label}, perforated`);
+    const w = 104 / f.cols;
+    const h = d.inches * 8;
+    return (
+      <>
+        <button type="button" onClick={() => about(label, found)} aria-label={`Ask about ${found}, ${label}`}>
+          <svg viewBox={`-1 -1 106 ${h + 3}`} aria-hidden="true">
+            <path className="pan-side" d={`M0 1.5H${w}M2.5 1.5L5 ${h - 3}Q5.4 ${h} 8.4 ${h}H${w - 8.4}Q${w - 5.4} ${h} ${w - 5} ${h - 3}L${w - 2.5} 1.5`} />
+          </svg>
+          {found}
+        </button>
+        {holes && (
+          <button type="button" className="pan-holes" onClick={() => about(`${label}, perforated`, holes)}>
+            {holes} <small>perforated</small>
+          </button>
+        )}
+      </>
+    );
+  }
   return (
     <section id="pans" className="measure pans" data-ground="brick">
       <div className="wide">
@@ -124,18 +162,14 @@ function Pans() {
           <h2>Steam table pans</h2>
           <p>How much of a full pan each one takes, and how deep it sits. Tap a code to ask.</p>
         </div>
+        {/* Wide: sizes across, depths down. */}
         <table className="pan-table">
           <thead>
             <tr>
               <td />
               {FRACTIONS.map((f) => (
                 <th key={f.key} scope="col">
-                  <svg viewBox="-1 -1 106 66" aria-hidden="true">
-                    <rect className="pan-full" width="104" height="64" rx="5" />
-                    <path className="pan-cut" d={`${Array.from({ length: f.cols - 1 }, (_, i) => `M${(104 / f.cols) * (i + 1)} 0V64`).join("")}${Array.from({ length: f.rows - 1 }, (_, i) => `M0 ${(64 / f.rows) * (i + 1)}H104`).join("")}`} />
-                    <rect className="pan-part" x="4" y={64 - 64 / f.rows + 4} width={104 / f.cols - 8} height={64 / f.rows - 8} rx="3.5" />
-                  </svg>
-                  <span>{f.cols === 1 ? f.key : `1/${f.cols * f.rows}`}</span>
+                  {share(f)}
                 </th>
               ))}
             </tr>
@@ -146,34 +180,32 @@ function Pans() {
                 <th scope="row">
                   {d.text} <span>deep</span>
                 </th>
-                {FRACTIONS.map((f) => {
-                  const label = `${f.key}, ${d.text} deep`;
-                  const found = code(label);
-                  const holes = code(`${label}, perforated`);
-                  const w = 104 / f.cols;
-                  const h = d.inches * 8;
-                  return (
-                    <td key={f.key}>
-                      {found ? (
-                        <>
-                          <button type="button" onClick={() => about(label, found)} aria-label={`Ask about ${found}, ${label}`}>
-                            <svg viewBox={`-1 -1 106 ${h + 3}`} aria-hidden="true">
-                              <path className="pan-side" d={`M0 1.5H${w}M2.5 1.5L5 ${h - 3}Q5.4 ${h} 8.4 ${h}H${w - 8.4}Q${w - 5.4} ${h} ${w - 5} ${h - 3}L${w - 2.5} 1.5`} />
-                            </svg>
-                            {found}
-                          </button>
-                          {holes && (
-                            <button type="button" className="pan-holes" onClick={() => about(`${label}, perforated`, holes)}>
-                              {holes} <small>perforated</small>
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        <span role="img" aria-label="Not listed">–</span>
-                      )}
-                    </td>
-                  );
-                })}
+                {FRACTIONS.map((f) => (
+                  <td key={f.key}>{cell(f, d)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {/* A phone turns it, so every code has room for a thumb. */}
+        <table className="pan-table" data-turned="">
+          <thead>
+            <tr>
+              <td />
+              {DEPTHS.map((d) => (
+                <th key={d.text} scope="col">
+                  {d.text} <span>deep</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {FRACTIONS.map((f) => (
+              <tr key={f.key}>
+                <th scope="row">{share(f)}</th>
+                {DEPTHS.map((d) => (
+                  <td key={d.text}>{cell(f, d)}</td>
+                ))}
               </tr>
             ))}
           </tbody>

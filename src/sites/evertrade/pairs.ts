@@ -1,5 +1,10 @@
 import { codeOf, item, subjectOf, type Subject } from "./lib";
 
+/** What tells two codes of one paper cup apart. */
+export const versionOf = (id: number) => (/white$/i.test(item(id).title) ? "white" : /generic$/i.test(item(id).title) ? "generic" : "");
+/** The list calls the second one "Generic" and gives no color for it. */
+export const GENERIC = "Generic cups have no color listed.";
+
 /** White and generic versions of one cup are one question. */
 export function pairSubject(ids: number[], rim?: string): Subject {
   const kinds = ids.map(item);

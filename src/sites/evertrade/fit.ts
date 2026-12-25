@@ -41,7 +41,7 @@ export const RIMS: Rim[] = [
     mm: 80,
     kind: "paper",
     what: "Paper hot cup",
-    cups: [{ id: 388, ids: [388, 389], size: "8 oz", oz: 8, name: "Paper cup, white or generic" }],
+    cups: [{ id: 388, ids: [388, 389], size: "8 oz", oz: 8, name: "Paper cup" }],
     lids: [{ id: 192, ids: [192], kind: "hot", name: "Sipper dome lid", from: 8, to: 8, noRim: true, note: "Listed for the 8 oz hot cup, with no rim size. Ask to be sure." }],
   },
   {
@@ -49,10 +49,10 @@ export const RIMS: Rim[] = [
     kind: "paper",
     what: "Paper hot cups",
     cups: [
-      { id: 391, ids: [391, 390], size: "12 oz", oz: 12, name: "Paper cup, white or generic" },
-      { id: 392, ids: [392, 393], size: "16 oz", oz: 16, name: "Paper cup, white or generic" },
-      { id: 398, ids: [398, 394], size: "20 oz", oz: 20, name: "Paper cup, white or generic" },
-      { id: 399, ids: [399, 400], size: "24 oz", oz: 24, name: "Paper cup, white or generic" },
+      { id: 391, ids: [391, 390], size: "12 oz", oz: 12, name: "Paper cup" },
+      { id: 392, ids: [392, 393], size: "16 oz", oz: 16, name: "Paper cup" },
+      { id: 398, ids: [398, 394], size: "20 oz", oz: 20, name: "Paper cup" },
+      { id: 399, ids: [399, 400], size: "24 oz", oz: 24, name: "Paper cup" },
     ],
     lids: [{ id: 194, ids: [194, 196], kind: "hot", name: "Sipper dome lid, white or black", from: 12, to: 20 }],
   },
@@ -115,6 +115,9 @@ export const RIMS: Rim[] = [
 export const rimOf = (mm: number): Rim => (RIMS.find((r) => r.mm === mm) ?? RIMS.find((r) => r.mm === 98))!;
 /** The 96 mm items are food containers, not cups. */
 export const thing = (rim: Rim) => (rim.kind === "tub" ? "food container" : "cup");
+const COUNTS = ["no", "one", "two", "three", "four", "five"];
+/** "four cup sizes, one lid": a size can have a white and a generic code. */
+export const tally = (rim: Rim) => `${COUNTS[rim.cups.length]} ${thing(rim).replace("food ", "")} size${rim.cups.length === 1 ? "" : "s"}, ${COUNTS[rim.lids.length]} lid${rim.lids.length === 1 ? "" : "s"}`;
 export const covers = (lid: Lid, cup: Cup) => lid.from <= (cup.low ?? cup.oz) && lid.to >= cup.oz;
 /** What to say beside a lid: its listed sizes, and any cup at the same rim that the listing leaves out. */
 export function fitNote(lid: Lid, rim: Rim): string {

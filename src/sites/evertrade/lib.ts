@@ -53,6 +53,9 @@ export interface Subject {
   question?: string;
 }
 
+/** "12–14 oz" and "98 mm" stay whole at the end of a line. For plain text, like a sheet's title. */
+export const glue = (text: string) => text.replace(/(\d)–(?=\d)/g, "$1\u2060–\u2060").replace(/(\d) (?=(?:oz|mm|gal|in)\b)/g, "$1\u00a0");
+
 export const codeText = (codes: Item["codes"] = []) => codes.map(([label, code]) => (label ? `${label}: ${code}` : code)).join(", ");
 
 const lower = (text: string) => (/^(PVC|T-shirt|Fold|Philippine)/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
@@ -62,17 +65,21 @@ export function nameOf(one: Item, size = one.size): string {
   const said = one.title.toLowerCase();
   // Glass names are names: Old Fashioned, Super Mug.
   const name = one.group === "glass" ? one.title : lower(one.title);
-  const plain = size && size.length < 12 && !size.includes(",") && !/^(full|half|2\/3|[½])/i.test(size) && !said.includes(size.toLowerCase().replace(/ (tall|oz)$/, ""));
+  const plain = size && size.length < 12 && !size.includes(",") && !size.includes("overall") && !/^(full|half|2\/3|[½])/i.test(size) && !said.includes(size.toLowerCase().replace(/ (tall|oz)$/, ""));
   return plain ? `${size} ${name}` : name;
 }
 
+/** A pack the list prints without saying what it means, like "1612/4". */
+const unclear = (one: Item) => /^(.+)\. Ask about the case pack\.$/.exec(one.pack ?? "")?.[1];
+
 export function subjectOf(one: Item, size = one.size): Subject {
   const rows: [string, string][] = [["Item", one.title]];
+  const odd = unclear(one);
   if (size) rows.push(["Size", size]);
-  if (one.pack) rows.push(["Sold as", one.pack]);
+  if (one.pack) rows.push(["Sold as", odd ? `${odd}, as listed` : one.pack]);
   if (one.codes?.length) rows.push([one.codes.length > 1 ? "Codes" : "Code", codeText(one.codes)]);
   if (one.detail) rows.push(["Listed note", one.detail]);
-  return { name: nameOf(one, size), rows };
+  return { name: nameOf(one, size), rows, ...(odd && { question: `The list says ${odd}. How many come in a case? What does it cost, and do you have it now?` }) };
 }
 
 /** One size or color of an item that has several codes. */
@@ -133,8 +140,8 @@ const ALSO: [RegExp, string][] = [
   [/^Hair net/, "hairnet"],
   [/^Bouffant cap/, "hair cover"],
   [/^Trash bag/, "trashbag garbage bag rubbish bag can liner bin liner"],
-  [/^PVC film wrap/, "plastic wrap cling wrap cling film food wrap"],
-  [/^Meat film wrap/, "plastic wrap cling wrap"],
+  [/^PVC film wrap/, "plastic wrap cling wrap cling film food wrap saran wrap"],
+  [/^Meat film wrap/, "plastic wrap cling wrap saran wrap"],
   [/^Pallet stretch wrap/, "shrink wrap"],
   [/^Aluminum foil/, "tin foil tinfoil"],
   [/^Aluminum (pan|oval|rectangle)/, "foil pan catering pan disposable pan"],
@@ -154,6 +161,14 @@ const ALSO: [RegExp, string][] = [
   [/^Frying pan/, "skillet fry pan"],
   [/^Cutting board/, "chopping board"],
   [/^Hinged container/, "clamshell to go box togo box takeout box take out box"],
+  [/^Hinged container.*3 compartments/, "plate lunch box bento box"],
+  [/^Hinged container, bagasse/, "biodegradable box compostable box"],
+  [/^Gourmet food container|^Microwavable round/, "deli container deli cup deli tub"],
+  [/^Colossal straw/, "boba straw smoothie straw bubble tea straw wide straw"],
+  [/^Beverage napkin/, "cocktail napkin bar napkin"],
+  [/tambo broom/, "walis tambo soft broom"],
+  [/^Coconut stick broom/, "walis tingting"],
+  [/^Stainless steel (sponge|scrubber)/, "steel wool"],
   [/^Fold-To-Go/, "takeout box take out box"],
   [/ontainer and lid/, "to go container togo container takeout container meal prep"],
   [/food (container|bowl)/, "soup container soup bowl to go"],
@@ -185,12 +200,103 @@ const OWN = new Map(ITEMS.map((one) => [one.id, plain(`${one.title} ${one.size ?
 /** A lid or a dispenser goes with something else, so it follows that thing unless it was asked for. */
 const goesWith = (one: Item) => (one.group === "lids" ? "lid" : one.title.startsWith("Dispenser for") ? "dispenser" : "");
 
-/** Closest first, from the kit. Among those, an item's own name beats another name for it. */
-export function search(query: string, group = ""): Item[] {
-  const found = searchItems(group ? ITEMS.filter((one) => one.group === group) : ITEMS, typed(query), (one) => TEXT.get(one.id)!);
+/** One name for a code, however it's typed: "ckc16" is C-KC16. */
+export const flat = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+const CODES = new Map(ITEMS.map((one) => [one.id, (one.codes ?? []).flatMap(([, code]) => [code, ...code.split(/, | or |[()]/)]).map(flat)]));
+
+/** A fraction asked for by itself: "1/6 pan", not the half in "5 1/2 oz". */
+const PART = /(?<!\d ?)1\/[2-9](?!\d)/;
+const PARTS: [RegExp, string][] = [
+  [/\bhalf\b/i, "1/2"],
+  [/\bthird\b/i, "1/3"],
+  [/\bquarter\b/i, "1/4"],
+  [/\bsixth\b/i, "1/6"],
+  [/\bninth\b/i, "1/9"],
+];
+const partIn = (query: string) => PART.exec(typed(query))?.[0] ?? PARTS.find(([word]) => word.test(query))?.[1];
+
+/** Words the kit's spelling help would turn into another word: wool to wood, fuel to full, whisk to whiskey. */
+const LEFT_OUT: Record<string, RegExp> = { whisk: /^whiske?y/ };
+function meant(one: Item, words: string[]): boolean {
+  const tokens = plain(TEXT.get(one.id)!).split(" ");
+  const joined = tokens.join("");
+  return words.every((word) => {
+    if (LEFT_OUT[word]) return tokens.some((t) => t.startsWith(word) && !LEFT_OUT[word]!.test(t));
+    if (word.length !== 4 || /\d/.test(word) || joined.includes(word)) return true;
+    // At four letters, one letter dropped, added or swapped is a slip. One changed is another word.
+    return tokens.some((t) => {
+      if (t.length === 4) return [0, 1, 2].some((i) => word.slice(0, i) + word[i + 1] + word[i] + word.slice(i + 2) === t);
+      const [long, short] = t.length > 4 ? [t, word] : [word, t];
+      return long.length === short.length + 1 && [...long].some((_, i) => long.slice(0, i) + long.slice(i + 1) === short);
+    });
+  });
+}
+
+/** The kit never forgives a wrong first letter, and these are dropped often. */
+const spelled = (query: string) => query.replace(/\bnife\b/gi, "knife").replace(/\bk?nives\b/gi, "knife").replace(/\brench\b/gi, "wrench");
+const wordsOf = (query: string) => plain(query).trim().split(" ").filter(Boolean);
+const singular = (word: string) => (word.length > 3 ? word.replace(/s$/, "") : word);
+
+/** Closest first, from the kit. An exact code leads, then an item's own name, then another name for it. */
+function find(query: string, group: string): Item[] {
+  const pool = group ? ITEMS.filter((one) => one.group === group) : ITEMS;
+  const words = wordsOf(query);
+  const code = flat(query);
+  let found = searchItems(pool, typed(query), (one) => TEXT.get(one.id)!).filter((one) => meant(one, words));
+  const part = PART.exec(typed(query))?.[0];
+  if (part) {
+    const cut = new RegExp(`(?<!\\d ?)${part}(?!\\d)`);
+    const having = found.filter((one) => cut.test(TEXT.get(one.id)!));
+    if (having.length) found = having;
+  }
   const asked = plain(query);
-  const words = asked.split(" ").map((word) => (word.length > 3 ? word.replace(/s$/, "") : word));
-  const after = (one: Item) => (goesWith(one) && !asked.includes(goesWith(one)) ? 2 : 0) + (words.every((word) => OWN.get(one.id)!.includes(word)) ? 0 : 1);
-  const lidless = asked.includes("lid") ? (one: Item) => (one.group === "lids" ? 0 : 4) : () => 0;
-  return found.map((one) => ({ one, place: after(one) + lidless(one) })).sort((a, b) => a.place - b.place).map(({ one }) => one);
+  const named = words.map(singular);
+  const own = (one: Item) => named.every((word) => OWN.get(one.id)!.includes(word));
+  // The name of a whole kind ("kitchen") brings that kind, unless items carry the word themselves.
+  if (!found.some(own)) {
+    const kinds = searchItems(data.groups, query, (g) => g.name).filter((g) => words.every((word) => word.length > 3 || flat(g.name).includes(word)));
+    if (kinds.length && kinds.length < 3) found = [...found, ...pool.filter((one) => kinds.some((g) => g.id === one.group) && !found.includes(one))];
+  }
+  const steam = (one: Item) => (part && one.title.startsWith("Steam table pan") && !/board|thick/i.test(query) ? 0 : 1);
+  const place = (one: Item) => {
+    if (code.length > 1 && CODES.get(one.id)!.includes(code)) return -9;
+    const follows = goesWith(one) && !asked.includes(goesWith(one)) ? 4 : 0;
+    const lidless = asked.includes("lid") && one.group !== "lids" ? 8 : 0;
+    return follows + lidless + (own(one) ? 0 : 2) + (part ? steam(one) * 2 : 0);
+  };
+  return found.map((one) => ({ one, at: place(one) })).sort((a, b) => a.at - b.at).map(({ one }) => one);
+}
+
+/** Sizes, colors and the like, which can be dropped when nothing on the list has them. */
+const EXTRA = /^(x*small|medium|large|x?large|xl|xxl|jumbo|mini|open|deep|shallow|black|white|red|blue|green|yellow|brown|clear|c-?fold|heavy|duty|light|[\d.x]+|oz|gal|gallon|mm|inch|in)$/;
+
+/** What was found, and any word the list doesn't carry for it ("nitrile gloves medium"). */
+export function search(query: string, group = ""): { found: Item[]; without: string } {
+  const asked = spelled(query);
+  const found = find(asked, group);
+  if (found.length) return { found, without: "" };
+  const all = asked.split(/\s+/);
+  const kept = all.filter((word) => !EXTRA.test(word.toLowerCase()));
+  if (!kept.length || kept.length === all.length) return { found, without: "" };
+  return { found: find(kept.join(" "), group), without: all.filter((word) => !kept.includes(word)).join(" ") };
+}
+
+const LETTERS: Record<string, string> = { s: "small", m: "medium", l: "large", xl: "x large" };
+/** The codes of an item that a search asked for: "1/3 pan" is the two third-size pans. None when it asked for all of them. */
+export function codesAsked(one: Item, query: string): [string, string][] {
+  const codes = one.codes ?? [];
+  const code = flat(query);
+  if (codes.length < 2 || !code) return [];
+  const byCode = code.length > 2 ? codes.filter(([, c]) => flat(c).startsWith(code)) : [];
+  if (byCode.length) return byCode;
+  const asked = spelled(query);
+  const part = partIn(asked);
+  let left = part ? codes.filter(([label]) => PART.exec(typed(label))?.[0] === part) : codes;
+  if (!left.length) left = codes;
+  const spaced = (text: string) => ` ${plain(text).replace(/(\d)x(?=\d)/g, "$1 ").trim()} `;
+  for (const word of spaced(asked.replace(PART, "")).trim().split(" ").filter(Boolean)) {
+    const having = left.filter(([label]) => spaced(label).includes(` ${LETTERS[word] ?? word} `));
+    if (having.length) left = having;
+  }
+  return left.length < codes.length ? left : [];
 }

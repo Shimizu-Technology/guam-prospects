@@ -1,14 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Beam, CupStack, LidInJaws, LidTop } from "../Caliper";
-import { covers, listedFor, RIMS, rimOf, thing } from "../fit";
+import { covers, fitNote, RIMS, rimOf, tally } from "../fit";
 import { GlassBench } from "../GlassBench";
 import { BASE, codeOf, CONTACT, GROUPS, item, ITEMS, packOf } from "../lib";
 import { BagNest } from "../Nest";
-import { HoursScale, Row, Stops } from "../parts";
-import { pairSubject } from "../pairs";
-
-const count = (n: number, one: string) => `${["no", "one", "two", "three", "four", "five"][n]} ${one}${n === 1 ? "" : "s"}`;
+import { HoursScale, Row, Stops, Tight } from "../parts";
+import { GENERIC, pairSubject, versionOf } from "../pairs";
 
 function Bench() {
   const [params, setParams] = useSearchParams();
@@ -18,6 +16,7 @@ function Bench() {
   const [lidAt, setLidAt] = useState(0);
   const [live, setLive] = useState<number | null>(null);
   const cup = cupAt === null ? null : (rim.cups[cupAt] ?? null);
+  const many = rim.cups.length > 1;
   const lid = (rim.lids[lidAt] ?? rim.lids[0])!;
 
   function pick(next: number) {
@@ -52,14 +51,20 @@ function Bench() {
       </div>
       <div className="answer">
         <div className="wide answer-grid" style={{ ["--rim" as string]: rim.mm }}>
-          <CupStack rim={rim} chosen={cupAt} onChoose={(i) => setCupAt(cupAt === i ? null : i)} />
+          <CupStack rim={rim} chosen={cupAt} onChoose={(i) => many && setCupAt(cupAt === i ? null : i)} />
           <div className="answer-lists">
             <h2 aria-live="polite">
-              {rim.mm} mm: {count(rim.cups.length, thing(rim))}, {count(rim.lids.length, "lid")}
+              <span className="keep">{rim.mm} mm:</span> {tally(rim).split(", ")[0]}, <span className="keep">{tally(rim).split(", ")[1]}</span>
             </h2>
             <div className="answer-cols">
               <div className="answer-cups">
                 <h3>{rim.what}</h3>
+                {(many || rim.kind === "paper") && (
+                  <p className="cue">
+                    {many && "Tap one to check lids. "}
+                    {rim.kind === "paper" && GENERIC}
+                  </p>
+                )}
                 <ul className="rows">
                   {rim.cups.map((c, i) => (
                     <Row
@@ -67,20 +72,20 @@ function Bench() {
                       size={c.size}
                       code={c.ids.map((id) => (
                         <span key={id}>
-                          {codeOf(id)}
-                          {c.ids.length > 1 && <small> {item(id).title.split(", ")[1]}</small>}
+                          <span className="keep">{codeOf(id)}</span>
+                          {c.ids.length > 1 && <small> {versionOf(id)}</small>}
                         </span>
                       ))}
                       pack={packOf(item(c.id))}
                       subject={pairSubject(c.ids, `${rim.mm} mm`)}
                       chosen={cupAt === i}
-                      onChoose={() => setCupAt(cupAt === i ? null : i)}
+                      onChoose={many ? () => setCupAt(cupAt === i ? null : i) : undefined}
                     />
                   ))}
                 </ul>
               </div>
               <div className="answer-lids">
-                <h3>{cup ? `Lids for the ${cup.size}` : rim.lids.length === 1 ? "The lid" : "Lids"}</h3>
+                <h3>{cup ? <Tight>{`Lids for the ${cup.size}`}</Tight> : rim.lids.length === 1 ? "The lid" : "Lids"}</h3>
                 <ul className="rows">
                   {rim.lids.map((l, i) => {
                     const off = cup !== null && !covers(l, cup);
@@ -94,7 +99,7 @@ function Bench() {
                           </svg>
                         }
                         code={codeOf(l.id)}
-                        note={off ? `Listed for ${listedFor(l)}. Ask about the ${cup.size}.` : (l.note ?? `For ${listedFor(l)}`)}
+                        note={<Tight>{`${packOf(item(l.id))} · ${fitNote(l, rim)}`}</Tight>}
                         dim={off}
                         subject={pairSubject(l.ids, l.noRim ? undefined : `${rim.mm} mm`)}
                         chosen={lidAt === i}
@@ -144,16 +149,21 @@ function Finder() {
             ))}
           </ul>
         </div>
-        <ul className="finder-groups">
-          {GROUPS.map((g) => (
-            <li key={g.id}>
-              <Link to={`${BASE}/items?in=${g.id}`}>
-                <span>{g.count}</span>
-                {g.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div>
+          <ul className="finder-groups">
+            {GROUPS.map((g) => (
+              <li key={g.id}>
+                <Link to={`${BASE}/items?in=${g.id}`}>
+                  {g.name}
+                  <span>{g.count}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link className="finder-all" to={`${BASE}/items`}>
+            See all {GROUPS.length} kinds
+          </Link>
+        </div>
       </div>
     </section>
   );

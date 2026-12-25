@@ -44,7 +44,7 @@
 {"id":53,"group":"gloves","title":"Grill and oven mitts","size":"13″, 17″","pack":"Sold by the pair","codes":[["13″","SOM13"],["17″","SOM17"]]},
 {"id":54,"group":"knives","title":"Chef's knife, assorted handles (Japan)","size":"12″","detail":"Brown, green, red or white handle"},
 {"id":55,"group":"cleaning","title":"Cotton mop head","size":"#16, #24","pack":"Sold each, 1 dozen per case","codes":[["#16","16 BCT cotton"],["#24","24 BCT cotton"]]},
-{"id":56,"group":"flatware","title":"Carving knife","size":"12⅞″","detail":"Wave cut, hollow handle, one piece, silver-plated stainless steel","codes":[["","124"]]},
+{"id":56,"group":"flatware","title":"Carving knife","size":"12⅞″ overall","detail":"Wave cut, hollow handle, one piece, silver-plated stainless steel","codes":[["","124"]]},
 {"id":57,"group":"cleaning","title":"Rayon mop head","size":"#16, #24","pack":"Sold each, 1 dozen per case","codes":[["#16","16 BCT rayon"],["#24","24 BCT rayon"]]},
 {"id":58,"group":"flatware","title":"Dinner knife, Regal","size":"8¾″","detail":"Extra heavy weight stainless steel, mirror polish","codes":[["","1400W"]]},
 {"id":59,"group":"takeout","title":"Microwavable rectangular container and lid (China)","size":"12, 28, 30 oz","pack":"150 per case","detail":"The 30 oz has 2 compartments","codes":[["12 oz","IM-FC1012B_CN"],["28 oz","IM-FC1028B_CN"],["30 oz, 2 compartments","IM-FC1030B 2C-CN"]]},
@@ -340,7 +340,7 @@
 {"id":369,"group":"cleaning","title":"Grill and broiler brush, brass bristle","pack":"Sold each","codes":[["","4203"]]},
 {"id":370,"group":"cleaning","title":"Grill and oven brush with scraper","codes":[["","GB8704"]]},
 {"id":371,"group":"cleaning","title":"Griddle scraper","pack":"Sold each","codes":[["","2013"]]},
-{"id":372,"group":"cleaning","title":"Griddle screen","pack":"10/20 pack","codes":[["","GS1020"]]},
+{"id":372,"group":"cleaning","title":"Griddle screen","pack":"10/20 pack. Ask about the case pack.","codes":[["","GS1020"]]},
 {"id":373,"group":"cleaning","title":"Wire tap brush with scraper","codes":[["","927"]]},
 {"id":374,"group":"cleaning","title":"Oven brush and scraper","pack":"Sold each","codes":[["","100B"]]},
 {"id":375,"group":"cleaning","title":"Jumbo block brush","pack":"Sold each","codes":[["","410"]]},
@@ -396,8 +396,8 @@
 {"id":431,"group":"bags2","title":"T-shirt bag, white","size":"S","pack":"1,000 per case","detail":"8 × 4 × 16","codes":[["","TB-S"]]},
 {"id":432,"group":"bags2","title":"T-shirt bag, biodegradable","size":"L","pack":"1,000 per case","detail":"11 × 6 × 21","codes":[["","TB-L (BIO)(#5)"]],"tags":["bio"]},
 {"id":433,"group":"bags2","title":"T-shirt bag, clear","size":"L","pack":"4,050 per case (9 packs of 450)","detail":"11.5 × 6.5 × 21","codes":[["","703111"]]},
-{"id":434,"group":"bags2","title":"Produce bag roll, 12 mic","size":"11 × 14","pack":"1612/4 per case","codes":[["","PR-111412"]]},
+{"id":434,"group":"bags2","title":"Produce bag roll, 12 mic","size":"11 × 14","pack":"1612/4. Ask about the case pack.","codes":[["","PR-111412"]]},
 {"id":435,"group":"bags2","title":"Produce bag, LDPE, 1.25 mil","pack":"4 rolls per case, 208 per roll","codes":[["","PR-11171.25"]]},
-{"id":436,"group":"bags2","title":"Produce bag roll, 12 mic","size":"11 × 17","pack":"1328/4 per case","codes":[["","PR-111712"]]}
+{"id":436,"group":"bags2","title":"Produce bag roll, 12 mic","size":"11 × 17","pack":"1328/4. Ask about the case pack.","codes":[["","PR-111712"]]}
 ]
 }

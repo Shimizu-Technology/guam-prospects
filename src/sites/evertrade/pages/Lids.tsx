@@ -3,19 +3,23 @@ import { Link, useSearchParams } from "react-router";
 import { CupFamily, LidTop } from "../Caliper";
 import { ASK_WHICH, BY_NAME, fitNote, NO_LID, RIMS, thing } from "../fit";
 import { BASE, codeOf, CONTACT, item, packOf, subjectOf, useAsk, type Subject } from "../lib";
-import { pairSubject } from "../pairs";
+import { Tight } from "../parts";
+import { GENERIC, pairSubject, versionOf } from "../pairs";
 
-function Entry({ size, name, codes, note, subject }: { size?: string; name: string; codes: string[]; note?: ReactNode; subject: Subject }) {
+function Entry({ size, name, codes, note, subject }: { size?: string; name: string; codes: [code: string, version?: string][]; note?: ReactNode; subject: Subject }) {
   const ask = useAsk();
   return (
     <li>
       <button type="button" className="entry" onClick={() => ask(subject)}>
         <span className="entry-name">
-          {size && <b>{size}</b>} <span>{name}</span>
+          {size && <b className="keep">{size}</b>} <span>{name}</span>
         </span>
         <span className="entry-code">
-          {codes.map((code) => (
-            <span key={code}>{code}</span>
+          {codes.map(([code, version]) => (
+            <span key={code}>
+              {code}
+              {version && <small> {version}</small>}
+            </span>
           ))}
         </span>
         {note && <span className="entry-note">{note}</span>}
@@ -29,11 +33,23 @@ const pack = (id: number) => <span className="pack">{packOf(item(id)) || "Ask ab
 
 const cupEntry = (id: number, question?: string) => {
   const it = item(id);
-  return <Entry key={id} size={it.size} name={it.title} codes={[codeOf(id)]} note={pack(id)} subject={{ ...subjectOf(it), question }} />;
+  return <Entry key={id} size={it.size} name={it.title} codes={[[codeOf(id)]]} note={pack(id)} subject={{ ...subjectOf(it), question }} />;
 };
+/** How many a lid comes by, then what it fits. The wall print keeps only the fit. */
+const lidNote = (id: number, fit?: string) => (
+  <>
+    {pack(id)}
+    {fit && (
+      <>
+        <span className="pack"> · </span>
+        <Tight>{fit}</Tight>
+      </>
+    )}
+  </>
+);
 const lidEntry = (id: number, note?: string, question?: string) => {
   const it = item(id);
-  return <Entry key={id} name={it.title} codes={[codeOf(id)]} note={note ?? pack(id)} subject={{ ...subjectOf(it), question }} />;
+  return <Entry key={id} name={it.title} codes={[[codeOf(id)]]} note={lidNote(id, note)} subject={{ ...subjectOf(it), question }} />;
 };
 
 /** The parts of the chart that aren't sorted by rim. */
@@ -66,7 +82,7 @@ export function Lids() {
       <nav className="lineup" aria-label="Parts of this chart">
         <div className="wide lineup-rims">
           {RIMS.map((r) => (
-            <button key={r.mm} type="button" aria-pressed={set === String(r.mm)} onClick={() => pick(String(r.mm))} style={{ flexGrow: r.mm }} aria-label={`${r.mm} millimeter rim`}>
+            <button key={r.mm} type="button" aria-pressed={set === String(r.mm)} onClick={() => pick(String(r.mm))} style={{ flexGrow: r.mm, ["--rim" as string]: r.mm }} aria-label={`${r.mm} millimeter rim`}>
               <svg viewBox={`0 0 ${r.mm} ${r.mm}`} aria-hidden="true">
                 <g transform={`translate(${r.mm / 2} ${r.mm / 2}) scale(${r.mm / 100})`}>
                   <LidTop kind={r.lids[0]!.kind} />
@@ -98,13 +114,16 @@ export function Lids() {
               <h2 id={`rim-${r.mm}`}>
                 {r.mm} <small>mm</small>
               </h2>
-              <p>{r.what}</p>
+              <p>
+                {r.what}
+                {r.kind === "paper" && <small>{GENERIC}</small>}
+              </p>
             </div>
             <div>
               <h3>{thing(r) === "cup" ? (r.cups.length > 1 ? "Cups" : "Cup") : "Containers"}</h3>
               <ul className="entries-rim">
                 {r.cups.map((c) => (
-                  <Entry key={c.size} size={c.size} name={c.name} codes={c.ids.map(codeOf)} note={pack(c.id)} subject={pairSubject(c.ids, `${r.mm} mm`)} />
+                  <Entry key={c.size} size={c.size} name={c.name} codes={c.ids.map((id) => [codeOf(id), c.ids.length > 1 ? versionOf(id) : undefined])} note={pack(c.id)} subject={pairSubject(c.ids, `${r.mm} mm`)} />
                 ))}
               </ul>
             </div>
@@ -112,7 +131,7 @@ export function Lids() {
               <h3>{r.lids.length === 1 ? "Lid" : "Lids"}</h3>
               <ul>
                 {r.lids.map((l) => (
-                  <Entry key={l.name} name={l.name} codes={[codeOf(l.id)]} note={fitNote(l, r)} subject={pairSubject(l.ids, l.noRim ? undefined : `${r.mm} mm`)} />
+                  <Entry key={l.name} name={l.name} codes={[[codeOf(l.id)]]} note={lidNote(l.id, fitNote(l, r))} subject={pairSubject(l.ids, l.noRim ? undefined : `${r.mm} mm`)} />
                 ))}
               </ul>
             </div>

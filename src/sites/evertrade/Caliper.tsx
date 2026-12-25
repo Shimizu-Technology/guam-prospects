@@ -1,4 +1,4 @@
-import { useId, useState, type PointerEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { cupShape, RIMS, type Cup, type CupKind, type LidKind, type Rim } from "./fit";
 
 /** A lid from above, drawn at a radius of 50 around 0,0. Fill and line colors come from CSS. */
@@ -178,6 +178,25 @@ const TENS = Array.from({ length: 70 }, (_, i) => (i + 1) * 10);
 export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | null; onMove: (mm: number) => void; onDrop: () => void }) {
   const [held, setHeld] = useState(false);
   const at = live ?? mm;
+  const box = useRef<HTMLDivElement>(null);
+  /** Where the screen cuts the ruler off, in millimeters. */
+  const [cut, setCut] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const measure = () => {
+      const scale = [...el.children].map((svg) => svg.getBoundingClientRect()).find((r) => r.width > 0);
+      if (scale) setCut(((document.documentElement.clientWidth - scale.left) / scale.width) * 707 - 7);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  /** A number shows only whole: clear of the slide (from its left end to its right) and of the screen's edge. */
+  const whole = (n: number, digit: number, left: number) => {
+    const half = (String(n).length * digit) / 2 + 1.6;
+    return n + half < cut && (n + half < at - left || n - half > at + 7);
+  };
   const hold = {
     onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
       const to = read(e);
@@ -201,10 +220,10 @@ export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | 
   }
   const reading = `${Math.round(at)} mm`;
   return (
-    <>
+    <div ref={box} className="beam-box">
       <svg className="beam-scale" data-tall="" viewBox="-7 0 707 21" aria-hidden="true" {...hold}>
         <path className="beam-tick" d={TICKS_TALL} />
-        {TENS.filter((n) => n % 20 === 0 && n < 400).map((n) => (
+        {TENS.filter((n) => n % 20 === 0 && whole(n, 3.5, 42)).map((n) => (
           <text key={n} x={n} y="15.6" textAnchor="middle" className="beam-number">
             {n}
           </text>
@@ -223,7 +242,7 @@ export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | 
       <svg className="beam-scale" viewBox="-7 0 707 14" aria-hidden="true" {...hold}>
         <path className="beam-tick" d={TICKS} />
         <path className="beam-tick" d={INCHES} />
-        {TENS.map((n) => (
+        {TENS.filter((n) => whole(n, 2.3, 31)).map((n) => (
           <text key={n} x={n} y="9.3" textAnchor="middle" className="beam-number">
             {n}
           </text>
@@ -239,7 +258,7 @@ export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | 
           </text>
         </g>
       </svg>
-    </>
+    </div>
   );
 }
 

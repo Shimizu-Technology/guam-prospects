@@ -21,6 +21,7 @@ function Nest({
   label,
   draw,
   labelAt,
+  labelIn,
   light,
   className = "",
 }: {
@@ -36,6 +37,8 @@ function Nest({
   draw: (shape: Flat, state: State) => ReactNode;
   /** How far down from the top of the shape its name sits, in inches. */
   labelAt: (shape: Flat, line: number) => number;
+  /** How far in from the right its name ends, when the usual place is taken. */
+  labelIn?: (shape: Flat, state: State) => number | undefined;
   /** White lettering, for dark boards. */
   light?: boolean;
   className?: string;
@@ -56,7 +59,7 @@ function Nest({
           <rect className="flat-hit" y={-s.h} width={s.w} height={s.h} />
           {draw(s, state(s))}
           {!covered(s) && (
-            <text className="flat-label" data-light={state(s) !== "plain" || light ? "" : undefined} x={s.w - t * 0.28} y={-s.h + labelAt(s, font)} textAnchor="end" fontSize={font}>
+            <text className="flat-label" data-light={state(s) !== "plain" || light ? "" : undefined} x={s.w - (labelIn?.(s, state(s)) ?? t * 0.28)} y={-s.h + labelAt(s, font)} textAnchor="end" fontSize={font}>
               {s.label}
             </text>
           )}
@@ -101,39 +104,20 @@ const BAGS: Flat[] = [
   { key: "55 gal", w: 36, h: 60, label: "55 gal" },
 ];
 
-/** A bag gathered at the top, inside the size it lies flat at. */
+/** An empty liner lying flat: open at the top, creased where it was folded, sealed along the bottom. */
 function Bag({ w, h, state }: Flat & { state: State }) {
-  const c = w / 2;
-  const neck = 2.1;
-  const y = (part: number) => n(-h * part);
-  const top = h * 0.855;
-  const side = (d: 1 | -1) => ({
-    shoulder: `${n(c + d * c)} ${n(-h * 0.8)} ${n(c + d * neck * 2.6)} ${n(-top + 0.6)} ${n(c + d * neck)} ${n(-top)}`,
-    flare: `${n(c + d * neck * 1.1)} ${n(-top - h * 0.05)} ${n(c + d * neck * 2.5)} ${n(-h * 0.95)} ${n(c + d * neck * 2.3)} ${n(-h + 0.5)}`,
-  });
-  const r = side(1);
-  const lip = neck * 4.6;
-  const ruffle = [0, 1, 2, 3].map((i) => `q${n(-lip / 8)} ${i % 2 ? 1.3 : -1.1} ${n(-lip / 4)} 0`).join("");
-  const outline =
-    `M1 0H${n(w - 1)}Q${w} 0 ${w} -1V${y(0.7)}C${r.shoulder}C${r.flare}${ruffle}` +
-    `C${n(c - neck * 2.5)} ${n(-h * 0.95)} ${n(c - neck * 1.1)} ${n(-top - h * 0.05)} ${n(c - neck)} ${n(-top)}` +
-    `C${n(c - neck * 2.6)} ${n(-top + 0.6)} 0 ${n(-h * 0.8)} 0 ${y(0.7)}V-1Q0 0 1 0Z`;
-  const folds = [-0.78, -0.46, -0.16, 0.2, 0.5, 0.8]
-    .map((f) => `M${n(c + f * neck)} ${n(-top + 0.3)}Q${n(c + f * neck * 2)} ${n(-h * 0.8)} ${n(c + f * c * 0.86)} ${y(0.66 - Math.abs(f) * 0.05 + (f * 10) % 3 * 0.02)}`)
-    .join("");
-  const frill = [-0.6, 0, 0.6].map((f) => `M${n(c + f * neck)} ${n(-top - 0.4)}L${n(c + f * neck * 2.6)} ${n(-h + 1.4)}`).join("");
+  const mouth = 1.5;
   return (
     <>
-      {state === "chosen" && <path className="flat-extent" d={`M0 ${-h}H${w}V0`} />}
-      <path className="flat-body" d={outline} />
+      <path className="flat-body" d={`M0 ${-h}H${w}V-0.7Q${w} 0 ${n(w - 0.7)} 0H0.7Q0 0 0 -0.7Z`} />
       {state === "chosen" && (
         <>
-          <path className="flat-line" d={`${folds}${frill}`} />
-          <path className="flat-tie" d={`M${n(c - neck - 0.15)} ${n(-top)}H${n(c + neck + 0.15)}`} />
-          <path className="flat-line" d={`M0.2 -1.9H${n(w - 0.2)}`} />
-          <path className="flat-stitch" d={`M0.6 -1.1H${n(w - 0.6)}`} />
+          <path className="flat-mouth" d={`M0 ${-h}H${w}V${n(-h + mouth)}H0Z`} />
+          <path className="flat-crease" d={[1 / 4, 1 / 2, 3 / 4].map((part) => `M${n(w * part)} ${n(-h + mouth)}V-2.4`).join("")} />
         </>
       )}
+      <path className="flat-seal" d={`M0 -2.4H${w}`} />
+      {state === "chosen" && <path className="flat-stitch" d={`M0.5 -1.2H${n(w - 0.5)}`} />}
     </>
   );
 }
@@ -147,7 +131,7 @@ export function BagNest({ value, onChange }: { value: string; onChange?: (key: s
       across={44}
       up={60}
       every={12}
-      labelAt={(s) => s.h * 0.34}
+      labelAt={(_, line) => line * 1.35 + 1.7}
       draw={(s, state) => <Bag {...s} state={state} />}
       label="Trash bags from one corner: 24 by 24, 24 by 33, 33 by 40, 40 by 48 and 36 by 60 inches lying flat"
     />
@@ -188,7 +172,9 @@ export function BoxNest({ value, onChange, parts }: { value: string; onChange: (
       across={9.6}
       up={9.6}
       every={1}
-      labelAt={(_, line) => line * 1.5}
+      labelAt={(s, line) => (s.key === value ? line * 1.5 + 0.3 : line * (s.w === 5 ? 0.35 : 1.5))}
+      // The 5 inch name stands beside its corner mark, clear of the compartment walls.
+      labelIn={(s, state) => (state === "chosen" ? 0.7 : state === "inside" && s.w === 5 ? 1.3 : undefined)}
       draw={(s, state) => <Box {...s} state={state} parts={parts} />}
       label={`Takeout boxes from one corner, 5, 6, 7, 8 and 9 inches. ${value} is drawn open, with ${parts === 3 ? "three compartments" : "one compartment"}`}
     />

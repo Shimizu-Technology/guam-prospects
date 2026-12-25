@@ -42,7 +42,7 @@
 40|gloves|Grill and oven mitts|13″, 17″|Sold by the pair||13″=SOM13; 17″=SOM17
 41|knives|Chef's knife, assorted handles (Japan)|12″||Brown, green, red or white handle|-
 42|cleaning|Cotton mop head|#16, #24|Sold each, 1 dozen per case||#16=16 BCT cotton; #24=24 BCT cotton
-43|flatware|Carving knife|12⅞″||Wave cut, hollow handle, one piece, silver-plated stainless steel|
+43|flatware|Carving knife|12⅞″ overall||Wave cut, hollow handle, one piece, silver-plated stainless steel|
 44|cleaning|Rayon mop head|#16, #24|Sold each, 1 dozen per case||#16=16 BCT rayon; #24=24 BCT rayon
 45|flatware|Dinner knife, Regal|8¾″||Extra heavy weight stainless steel, mirror polish|
 46|takeout|Microwavable rectangular container and lid (China)|12, 28, 30 oz|150 per case|The 30 oz has 2 compartments|12 oz=IM-FC1012B_CN; 28 oz=IM-FC1028B_CN; 30 oz, 2 compartments=IM-FC1030B 2C-CN
@@ -338,7 +338,7 @@
 336|cleaning|Grill and broiler brush, brass bristle||Sold each||
 337|cleaning|Grill and oven brush with scraper||||
 338|cleaning|Griddle scraper||Sold each||
-339|cleaning|Griddle screen||10/20 pack||
+339|cleaning|Griddle screen||10/20 pack. Ask about the case pack.||
 340|cleaning|Wire tap brush with scraper||||
 341|cleaning|Oven brush and scraper||Sold each||
 342|cleaning|Jumbo block brush||Sold each||
@@ -394,6 +394,6 @@
 392|bags2|T-shirt bag, white|S|1,000 per case|8 × 4 × 16|
 393|bags2|T-shirt bag, biodegradable|L|1,000 per case|11 × 6 × 21|
 394|bags2|T-shirt bag, clear|L|4,050 per case (9 packs of 450)|11.5 × 6.5 × 21|
-395|bags2|Produce bag roll, 12 mic|11 × 14|1612/4 per case||
+395|bags2|Produce bag roll, 12 mic|11 × 14|1612/4. Ask about the case pack.||
 396|bags2|Produce bag, LDPE, 1.25 mil||4 rolls per case, 208 per roll||
-397|bags2|Produce bag roll, 12 mic|11 × 17|1328/4 per case||
+397|bags2|Produce bag roll, 12 mic|11 × 17|1328/4. Ask about the case pack.||
