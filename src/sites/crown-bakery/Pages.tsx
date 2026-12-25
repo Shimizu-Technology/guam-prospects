@@ -111,7 +111,7 @@ export function Cakes() {
           <h1>Need a cake {shut ? "tomorrow" : "today"}?</h1>
           <p>
             {holiday ? `${shut ? "Tomorrow" : "Today"} is ${holiday}, so call first. ` : doors(now) === "closed" ? "The shop opens at 6 am. " : ""}
-            Most flavors are there ready made, as 9-inch rounds. Pick one out and they can write on it.
+            Most flavors are there ready made, as 9-inch rounds. Pick one out and they can write on it. Cupcakes and jelly rolls are in the shop too.
           </p>
           {doors(now) !== "closed" && (
             <a className="cb-button" href={`tel:${CALL.tel}`}>
