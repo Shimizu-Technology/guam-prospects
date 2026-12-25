@@ -13,7 +13,7 @@ import site from "./site.json";
 import { lightAt, ShopContext, useGuamClock, type Asking, type Shop, type Trial } from "./state";
 import "./theme.css";
 
-const TITLES: Record<string, string> = { "": "Order by 2 to be sure of bread tomorrow", breads: "Breads", donuts: "Donuts", cakes: "Cakes, pies and pastries", visit: "Visit" };
+const TITLES: Record<string, string> = { "": "Bread, donuts and cakes in Barrigada", breads: "Breads", donuts: "Donuts", cakes: "Cakes, pies and pastries", visit: "Visit" };
 
 export default function CrownBakery() {
   const now = useGuamClock();

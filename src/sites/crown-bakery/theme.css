@@ -94,8 +94,8 @@
     line-height: 1.01;
   }
   h2 {
-    font-size: clamp(2.1rem, 1.55rem + 2.2vw, 3.4rem);
-    line-height: 1.03;
+    font-size: clamp(1.9rem, 1.35rem + 2.4vw, 3.4rem);
+    line-height: 1.04;
   }
   p {
     margin: 0;
@@ -365,8 +365,6 @@
   .cb-counter {
     position: relative;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 3px;
     margin-inline: calc(var(--cb-gutter) * -1);
     margin-top: calc(var(--cb-w) * -0.42);
     background: var(--window);
@@ -384,14 +382,11 @@
   }
   .cb-counter .cb-photo img,
   .cb-counter .cb-photo .cb-photo-art {
-    height: calc(var(--cb-w) * 0.42 + var(--cb-bread-h, 84px));
+    height: calc(var(--cb-w) * 0.42 + var(--cb-bread-h, 134px));
     object-fit: cover;
   }
-  .cb-counter .cb-photo:first-child img {
-    object-position: 40% 78%;
-  }
-  .cb-counter .cb-photo:last-child img {
-    object-position: 50% 62%;
+  .cb-counter .cb-photo img {
+    object-position: 50% 42%;
   }
   .cb-counter .cb-photo-art {
     aspect-ratio: auto;
@@ -404,7 +399,7 @@
     gap: 10px;
   }
   .cb-sentence {
-    font-size: clamp(1.6rem, 8.3vw, 3.3rem);
+    font-size: clamp(2.1rem, 9.7vw, 3.3rem);
     line-height: 1.02;
     letter-spacing: -0.02em;
   }
@@ -726,6 +721,20 @@
     font: 600 0.9375rem/1.1 var(--d-font-sans);
     white-space: normal;
   }
+  .cb-shelf[data-everyday] .cb-ticket {
+    width: 176px;
+  }
+  .cb-shelf[data-everyday] .cb-ticket-day {
+    padding-inline: 8px;
+    font-size: 1.0625rem;
+    line-height: 1.12;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .cb-shelf[data-everyday] .cb-ticket small {
+    line-height: 1.2;
+    text-wrap: balance;
+  }
   .cb-window-foot {
     max-width: 46rem;
     margin-top: 44px;
@@ -812,11 +821,6 @@
     .cb-box .cb-photo,
     .cb-cake-today .cb-photo {
       margin-inline: calc(var(--cb-gutter) * -1);
-    }
-    .cb-cake-today .cb-photo img {
-      aspect-ratio: 5 / 4;
-      object-fit: cover;
-      object-position: 50% 24%;
     }
   }
   .cb-days {
@@ -944,20 +948,45 @@
       margin-inline: calc(var(--cb-gutter) * -1);
     }
   }
-  /* Four breads on a board, two by two. */
-  .cb-counter-art {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    row-gap: 14px;
-    align-items: end;
+  /* One of their photos on the counter under the awning, the way Home has it. */
+  .cb-lead {
+    position: relative;
+    order: -1;
+    margin-top: calc(var(--cb-w) * -0.42 - 40px);
+    background: var(--window);
+    border-bottom: 7px solid #a9874e;
+    box-shadow: 0 1px 0 #6f522a, 0 10px 14px -4px rgb(4 30 20 / 0.35);
   }
-  .cb-counter-art img {
-    display: block;
-    width: 100%;
-    height: auto;
-    padding: 0 7%;
-    border-bottom: 8px solid #a9874e;
-    box-shadow: 0 1px 0 #6f522a;
+  .cb-lead::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--cb-w) * 0.62);
+    background: linear-gradient(rgb(5 26 17 / 0.62) 45%, transparent);
+    pointer-events: none;
+  }
+  .cb-lead img,
+  .cb-lead .cb-photo-art {
+    height: calc(var(--cb-w) * 0.42 + 134px);
+    object-fit: cover;
+    object-position: 50% 28%;
+  }
+  .cb-lead .cb-photo-art {
+    aspect-ratio: auto;
+    align-items: end;
+    padding: 0 20% 6px;
+  }
+  /* Taken under cold light: warmed to sit with the others. */
+  .cb-sliced > picture > img,
+  .cb-sliced > img {
+    object-position: 50% 62%;
+    filter: sepia(0.25) saturate(1.45) brightness(1.02) contrast(0.93);
+  }
+  /* The cake's lettering is at the very top of the picture: it slides down until the cloth hangs clear of it. */
+  .cb-topped > picture > img,
+  .cb-topped > img {
+    height: calc(var(--cb-w) * 0.42 + 156px);
+    object-position: 50% 10px;
   }
 
   .cb-nowrap {
@@ -986,6 +1015,14 @@
     text-decoration-thickness: 2px;
     text-underline-offset: 6px;
   }
+  @media (max-width: 699px) {
+    .cb-jumps {
+      gap: 0 13px;
+    }
+    .cb-jumps a {
+      font-size: 1.1rem;
+    }
+  }
   /* The search stays at the top of the screen for as long as the lists run. */
   .cb-search {
     position: sticky;
@@ -994,10 +1031,6 @@
     padding-block: 10px;
     background: var(--wall);
     box-shadow: 0 1px 0 rgb(17 71 52 / 0.22);
-  }
-  /* While something else stands between it and the lists, it scrolls away with the page. */
-  .cb-search[data-loose] {
-    position: relative;
   }
   .cb-search-label {
     display: block;
@@ -1087,6 +1120,10 @@
     gap: 8px;
     margin-bottom: 14px;
   }
+  /* Home has just shown this cake. Until there's a column to spare, the lists come first. */
+  .cb-group-head .cb-photo {
+    display: none;
+  }
   .cb-group-art {
     width: 210px;
     height: auto;
@@ -1101,9 +1138,6 @@
   @media (max-width: 699px) {
     .cb-group .cb-photo {
       margin: 18px calc(var(--cb-gutter) * -1) 0;
-    }
-    .cb-group-head .cb-photo {
-      margin-block: 6px 0;
     }
     .cb-group .cb-photo img {
       aspect-ratio: 3 / 2;
@@ -1142,8 +1176,18 @@
     font-size: 1rem;
     line-height: 1.3;
   }
+  .cb-item-art {
+    flex: none;
+    width: 76px;
+    height: auto;
+    margin-right: -4px;
+  }
+  .cb-group[data-drawn] li button {
+    gap: 12px;
+  }
   .cb-item-side {
     flex: none;
+    margin-left: auto;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -1238,7 +1282,7 @@
     line-height: 1.3;
   }
   .cb-ordering {
-    padding-block: 28px 12px;
+    padding-block: 36px 40px;
     background: var(--wall);
   }
   .cb-ordering-text {
@@ -1406,7 +1450,7 @@
     }
     .cb-counter .cb-photo img,
     .cb-counter .cb-photo .cb-photo-art {
-      height: calc(var(--cb-w) * 0.42 + 176px);
+      height: calc(var(--cb-w) * 0.42 + 190px);
     }
     .cb-call {
       width: fit-content;
@@ -1461,20 +1505,24 @@
       align-items: start;
     }
     .cb-intro-breads,
-    .cb-intro-donuts {
+    .cb-intro-donuts,
+    .cb-intro-cakes {
       grid-template-columns: 1fr min(52%, 620px);
       gap: 48px;
     }
-    .cb-intro-cakes > div:first-child {
-      grid-template-columns: 1fr 1.1fr;
-      gap: 18px 48px;
-      align-items: start;
-    }
-    .cb-intro-cakes h1 {
-      grid-row: span 2;
-    }
     .cb-intro > div:first-child {
       padding-bottom: 48px;
+    }
+    .cb-intro .cb-lead {
+      order: 0;
+      min-height: calc(var(--cb-w) * 0.42 + 200px);
+      margin-bottom: 28px;
+    }
+    .cb-item-art {
+      width: 92px;
+    }
+    .cb-group[data-drawn] li button {
+      min-height: 84px;
     }
     /* The donuts fill their side of the page down to the week under them. */
     .cb-intro .cb-photo {
@@ -1532,13 +1580,8 @@
       object-fit: cover;
       object-position: 50% 30%;
     }
-    .cb-group-head:has(.cb-photo) {
-      grid-template-columns: 1fr 45%;
-      grid-template-rows: auto 1fr;
-      column-gap: 48px;
-    }
-    .cb-group-head .cb-photo {
-      grid-area: 1 / 2 / span 2;
+    .cb-group-head .cb-photo img {
+      aspect-ratio: 1;
     }
     .cb-sizes {
       --cb-inch: calc((min(100vw, 1240px + var(--cb-gutter) * 2) - var(--cb-gutter) * 2 - 96px) / 65.8);
@@ -1612,6 +1655,26 @@
       white-space: nowrap;
     }
   }
+  /* Where the columns are narrow, an artisan bread's day goes under its name. */
+  @media (max-width: 379px), (min-width: 700px) and (max-width: 1199px) {
+    .cb-group[data-drawn] li button {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0 14px;
+      align-content: center;
+    }
+    .cb-group[data-drawn] li button > :is(img, svg) {
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+    .cb-group[data-drawn] .cb-item {
+      grid-area: 1 / 2;
+    }
+    .cb-group[data-drawn] .cb-item-side {
+      grid-area: 2 / 2;
+      margin: 2px 0 0;
+    }
+  }
   /* Between a phone and a desktop the address and the headlines need more of the row. */
   @media (min-width: 700px) and (max-width: 999px) {
     .cb-numbers-grid {
@@ -1631,11 +1694,9 @@
       font-size: 0.875rem;
       white-space: nowrap;
     }
-    .cb-counter-art {
-      align-content: center;
-    }
     .cb-intro-breads,
-    .cb-intro-donuts {
+    .cb-intro-donuts,
+    .cb-intro-cakes {
       grid-template-columns: 1fr 45%;
       gap: 36px;
     }
@@ -1669,20 +1730,47 @@
       gap: 14px;
       padding-bottom: 28px;
     }
-    /* One row, so the whole size chart under it fits the first screen. */
+    .cb-intro .cb-lead {
+      margin-top: calc(var(--cb-w) * -0.42 - 24px);
+    }
+    .cb-intro-breads {
+      grid-template-columns: 1fr min(44%, 500px);
+    }
+    /* Short enough that the whole size chart under it fits the first screen. */
+    .cb-intro-cakes {
+      grid-template-columns: 1fr 300px;
+      gap: 40px;
+    }
+    .cb-intro-cakes {
+      padding-top: 14px;
+    }
     .cb-intro-cakes > div:first-child {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: 18px 44px;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px 40px;
       align-items: center;
-      padding-bottom: 20px;
+      padding-bottom: 16px;
     }
     .cb-intro-cakes h1 {
-      grid-row: auto;
+      align-self: end;
       white-space: nowrap;
     }
-    .cb-intro-breads .cb-counter-art {
-      max-width: 480px;
-      justify-self: end;
+    .cb-intro-cakes p {
+      grid-area: 1 / 2 / span 2;
+    }
+    .cb-intro-cakes .cb-button {
+      align-self: start;
+    }
+    .cb-intro-cakes .cb-lead {
+      min-height: 0;
+      margin-top: calc(var(--cb-w) * -0.42 - 14px);
+      margin-bottom: 0;
+    }
+    .cb-group[data-drawn] li button {
+      min-height: 96px;
+      column-gap: 18px;
+    }
+    .cb-item-art {
+      width: 128px;
     }
     .cb-hero {
       padding-bottom: 24px;
@@ -1724,8 +1812,8 @@
     }
     .cb-sizes {
       /* The largest cake fills what the first screen has left. */
-      --cb-inch: clamp(12px, 1.72vh, calc((min(100vw, 1240px + var(--cb-gutter) * 2) - var(--cb-gutter) * 2 - 96px) / 65.8));
-      padding: 22px 0 16px;
+      --cb-inch: clamp(12px, 1.6vh, calc((min(100vw, 1240px + var(--cb-gutter) * 2) - var(--cb-gutter) * 2 - 96px) / 65.8));
+      padding: 20px 0 12px;
     }
     .cb-sizes-head {
       max-width: 62%;
@@ -1736,13 +1824,10 @@
       justify-content: space-between;
     }
     .cb-size {
-      min-height: 62px;
+      min-height: 67px;
     }
-    .cb-group-head:has(.cb-photo) {
-      grid-template-columns: 1fr;
-    }
-    .cb-group-head:has(.cb-photo) .cb-photo {
-      grid-area: auto;
+    .cb-group-head .cb-photo {
+      display: block;
       margin-top: 10px;
     }
     .cb-rail {
@@ -1801,6 +1886,19 @@
     }
     .cb-credit {
       grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 1000px) and (max-width: 1099px) {
+    .cb-shelf-row {
+      grid-template-columns: 230px 1fr;
+      gap: 32px;
+    }
+    .cb-ticket > span {
+      padding-inline: 6px;
+    }
+    .cb-item-art {
+      width: 92px;
     }
   }
 

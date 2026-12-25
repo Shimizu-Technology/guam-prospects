@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { Canopy, Shade, Valance } from "./Awning";
-import { breadHoliday, doorsNote } from "./opening";
+import { closing, doorsNote } from "./opening";
 import { doors } from "./order-clock";
 import site from "./site.json";
 import { useFirstPaint, useShop } from "./state";
@@ -74,13 +74,12 @@ const CLOSING: Record<string, string> = { donuts: "Ask about a dozen.", cakes: "
 
 export function SiteFooter({ page }: { page: string }) {
   const { now } = useShop();
-  const bread = breadHoliday(now) === null ? "Order by 2 pm to be sure of bread." : "Call to check pickup days.";
   return (
     <footer className="cb-footer on-dark">
       <div className="cb-footer-stripe" aria-hidden="true" />
       <div className="cb-wrap cb-footer-grid">
         <p className="cb-footer-line">
-          {CLOSING[page] ?? bread}
+          {CLOSING[page] ?? closing(now)}
           <a href={`tel:${CALL.tel}`}>{CALL.label}</a>
         </p>
         <nav aria-label="Pages, again">

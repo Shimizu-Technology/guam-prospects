@@ -1,12 +1,12 @@
 import { ChevronRight } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { Link } from "react-router";
 import { BreadArt } from "./BreadArt";
 import { CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
 import { BASE, CALL, Photo } from "./Frame";
 import { artisanShelf, everydayShelf, kitchenBreads, pages } from "./menu";
-import { artisan, breadHoliday, breadTicket, dayName, holidayNote, opening, sliderDay, sliderDays, sliderRest, sliderSides, tryAt, type Ticket } from "./opening";
+import { artisan, breadHoliday, breadTicket, cakeHoliday, dayName, holidayNote, opening, sliderDays, sliderRest, sliderSides, switchTo, tryAt, type Ticket } from "./opening";
 import { clockTime, CLOSES, CUTOFF, doors, holidayOn, nextShopDay, OPENS, weekday } from "./order-clock";
 import site from "./site.json";
 import { useShop } from "./state";
@@ -18,15 +18,14 @@ const KNOB = 22;
 const along = (minutes: number) => (minutes - OPENS) / (CLOSES - OPENS);
 
 /**
- * One whole shop day, 6 to 8, cut at 2 pm. It opens on the first day whose cutoff is still ahead,
- * and the switch over it changes the day. Every part of the track answers a finger. Moving it
- * changes the light, the sentence and the shelves; until then the page stays on the real time.
+ * One whole shop day, 6 to 8, cut at 2 pm. It rests on the real time, or on tomorrow's opening once
+ * the shop has closed. The switch and the knob set the same one time, and the light, the sentence
+ * and every ticket read it, so the page always describes a single order.
  */
 function DayRail() {
   const { now, shown, trial, setTrial } = useShop();
-  const [picked, setPicked] = useState<number | null>(null);
   const days = sliderDays(now);
-  const day = trial?.day ?? (picked !== null && days.includes(picked) ? picked : sliderDay(now));
+  const day = trial?.day ?? days[0];
   const live = day === now.today;
   const value = trial?.minutes ?? sliderRest(now, day);
   const late = value > CUTOFF;
@@ -43,11 +42,12 @@ function DayRail() {
   function choose(minutes: number) {
     if (live && minutes === now.minutes) setTrial(null);
     else setTrial({ day, minutes });
-    setPicked(day);
   }
   /** Keys move it in fives, and it can always come to rest on this very minute. */
   function step(raw: number) {
     if (raw === value) return;
+    // Home, End and the page keys go where they say. Only single steps stop at this minute.
+    if (Math.abs(raw - value) > 1) return choose(Math.round(raw / 5) * 5);
     const next = Math.min(CLOSES, Math.max(OPENS, (raw < value ? Math.floor(raw / 5) : Math.ceil(raw / 5)) * 5));
     const crossed = live && (next - now.minutes) * (value - now.minutes) < 0;
     choose(crossed ? now.minutes : next);
@@ -58,27 +58,19 @@ function DayRail() {
     const minutes = OPENS + Math.round((at * (CLOSES - OPENS)) / 5) * 5;
     choose(live && Math.abs(minutes - now.minutes) < 5 ? now.minutes : minutes);
   }
-  function change(next: number) {
-    setPicked(next);
-    if (trial) setTrial({ day: next, minutes: trial.minutes });
-  }
-  function reset() {
-    setPicked(null);
-    setTrial(null);
-  }
 
   return (
     <div className="cb-rail" style={{ "--cb-at": along(value) } as CSSProperties} data-late={late || undefined}>
       <div className="cb-rail-top">
         <div className="cb-switch" role="group" aria-label="Which day you order">
           {days.map((d) => (
-            <button key={d} type="button" aria-pressed={d === day} onClick={() => change(d)}>
+            <button key={d} type="button" aria-pressed={d === day} onClick={() => d !== day && setTrial(switchTo(now, d, value))}>
               <span>Order {d > now.today + 1 ? weekday(d).slice(0, 3) : dayName(d, now.today)}</span>
             </button>
           ))}
         </div>
         {trial ? (
-          <button type="button" className="cb-textlink" onClick={reset}>
+          <button type="button" className="cb-textlink" onClick={() => setTrial(null)}>
             Back to now
           </button>
         ) : (
@@ -177,10 +169,10 @@ function useSteady(trying: boolean) {
   return text;
 }
 
-function Shelf({ rows, ticket: [day, condition] }: { rows: typeof everydayShelf; ticket: Ticket }) {
+function Shelf({ rows, ticket: [day, condition], everyday }: { rows: typeof everydayShelf; ticket: Ticket; everyday?: boolean }) {
   const { ask } = useShop();
   return (
-    <ul className="cb-shelf">
+    <ul className="cb-shelf" data-everyday={everyday || undefined}>
       {rows.map(({ item, short, art }) => (
         <li key={item.id}>
           <button type="button" onClick={() => ask({ kind: "item", item })}>
@@ -210,14 +202,14 @@ export function Home() {
   const holiday = breadHoliday(shown);
   const firm = artisan(now, shown);
   const cakeDay = nextShopDay(now);
+  const cakeNear = cakeHoliday(now);
   return (
     <>
       <div ref={zone}>
         <section className="cb-hero" aria-label="Bread today and tomorrow">
           <div className="cb-wrap cb-hero-grid">
             <div className="cb-counter">
-              <Photo name="challah" alt="Braided challah with sesame on a baking tray" sizes="(max-width: 999px) 49vw, 440px" priority fallback={<BreadArt name="pullman" eager />} />
-              <Photo name="slices" alt="Slices of dark pumpernickel fanned out beside a lighter loaf on a wooden board" sizes="(max-width: 999px) 49vw, 440px" priority fallback={<BreadArt name="buns" eager />} />
+              <Photo name="challah" alt="Braided challah with sesame on a baking tray" sizes="(max-width: 999px) 100vw, 620px" priority fallback={<BreadArt name="pullman" eager />} />
             </div>
             <div className="cb-hero-text" ref={text}>
               <h1 className="cb-sentence">
@@ -257,13 +249,14 @@ export function Home() {
           <div className="cb-wrap">
             <div className="cb-shelf-row">
               <div className="cb-shelf-head">
-                <h2 id="cb-loaves">{holiday === null ? "Order by 2 to be sure" : "Call first for bread"}</h2>
+                <h2 id="cb-loaves">{holiday === null ? "Order by 2 to be sure" : holiday === shown.today ? "Call first for bread" : "Call about pickup days"}</h2>
                 <p>
-                  With a deposit by 2 pm, your bread is guaranteed for the next day.{" "}
-                  {holiday === null ? "Or come in and see what’s on the shelves." : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
+                  {holiday === null
+                    ? "With a deposit by 2 pm, your bread is guaranteed for the next day. Or come in and see what’s on the shelves."
+                    : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
                 </p>
               </div>
-              <Shelf rows={everydayShelf} ticket={breadTicket(now, shown)} />
+              <Shelf everyday rows={everydayShelf} ticket={breadTicket(now, shown)} />
             </div>
             <div className="cb-shelf-row">
               <div className="cb-shelf-head">
@@ -299,7 +292,7 @@ export function Home() {
           <div>
             <h2>Need a cake {shut ? "tomorrow" : "today"}?</h2>
             <p>
-              {holidayOn(cakeDay) && `${holidayNote(cakeDay, now.today)}, so call first. `}
+              {holidayOn(cakeDay) ? `${holidayNote(cakeDay, now.today)}, so call first. ` : cakeNear !== null && `${holidayNote(cakeNear, now.today)}, so call to check pickup days. `}
               Most flavors are in the shop as <span className="cb-nowrap">9-inch</span> rounds, enough for about 8 to 12 people. Pick one out and they can write on it.
             </p>
             <Link className="cb-button" to={`${BASE}/cakes`}>
@@ -322,7 +315,7 @@ export function Home() {
           <ul>
             {kitchenBreads.map(({ item, label }) => (
               <li key={item.id}>
-                <button type="button" onClick={() => ask({ kind: "item", item })}>
+                <button type="button" onClick={() => ask({ kind: "item", item, kitchen: true })}>
                   {label}
                   <ChevronRight size={20} aria-hidden="true" />
                 </button>

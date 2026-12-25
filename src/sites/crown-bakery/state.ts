@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import type { Item } from "./menu";
+import type { Item, Page } from "./menu";
 import { orderClock, type OrderClock } from "./order-clock";
 
 /** Guam's clock, refreshed as each minute turns and when the tab comes back into view. */
@@ -51,10 +51,10 @@ export function useFirstPaint(): boolean {
 }
 
 export type Asking =
-  | { kind: "item"; item: Item }
-  | { kind: "size"; size: string; servings: string; stock?: string; ahead: string }
+  | { kind: "item"; item: Item; /** Asked from the kitchen list, so the question is how many and which days. */ kitchen?: boolean }
+  | { kind: "size"; size: string; servings: string; stock?: string; ahead: string; /** Days of notice the slowest flavor needs. */ notice: number }
   | { kind: "supply" }
-  | { kind: "search"; words: string };
+  | { kind: "search"; words: string; page: Page };
 
 /** A time tried on the slider. */
 export interface Trial {

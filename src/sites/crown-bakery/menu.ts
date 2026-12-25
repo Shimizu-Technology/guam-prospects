@@ -22,6 +22,8 @@ export interface Item {
   /** What a cake is made of, and the notice it needs. */
   about?: string;
   notice?: { days: number; from?: string };
+  /** Decorated to order: a theme, or a photo printed on top. */
+  custom?: boolean;
   /** Sold ready made in the shop. */
   stocked?: string;
   /** The menu it came from, for a name the bakery lists on two of them. */
@@ -35,7 +37,7 @@ export interface Group {
   note?: string;
   art?: BreadArtName;
   /** A photo kept beside the list. */
-  photo?: "ube" | "haupia";
+  photo?: "ube" | "guamcake";
   items: Item[];
 }
 
@@ -79,6 +81,8 @@ const ALSO: Record<string, string> = {
   "Pan de Sal": "pandesal",
   "Pan de Leche": "pandeleche milk roll",
   "Velvet Cake": "red velvet",
+  "Dinner Rolls (Plain)": "dinner roll",
+  "Dinner Rolls (Whole Wheat)": "dinner roll",
   "Fresh Fruit Tart": "fruit pie",
   "Eclairs": "eclair",
   "Tiramisu (Coffee Cake)": "tiramisu",
@@ -86,6 +90,7 @@ const ALSO: Record<string, string> = {
 };
 const GROUP_ALSO: Partial<Record<Category, string>> = {
   "Chiffon cakes": "birthday wedding graduation party",
+  Rolls: "roll",
   "Ultimate cakes": "birthday wedding graduation party",
   "Additional cakes": "birthday party",
   "Specialty cakes": "birthday party",
@@ -143,6 +148,22 @@ const premium: Item[] = [
   { id: "ube", full: "Ube (with Ube Cream or Toasted Coconut)", name: "Ube", options: "With ube cream or toasted coconut, Tuesday and Thursday", group: "On their own days", lead: null, page: "donuts", days: [2, 4], also: "purple yam" },
 ];
 
+/** Their "Specialty Cakes and Customization", first in its list as it is on their page. */
+const custom: Item = {
+  id: "custom-and-photo-cakes",
+  full: "Custom and photo cakes",
+  name: "Custom and photo cakes",
+  options: "For your theme or occasion, or with your photo printed on top",
+  group: "For a party",
+  lead: null,
+  page: "cakes",
+  custom: true,
+  also:
+    "customized personalized special design decorated theme themed picture print printed edible image character cartoon superhero princess unicorn dinosaur " +
+    "number age name logo company sports team flag birthday wedding anniversary graduation baby shower christening",
+};
+const party = group("Specialty cakes", "For a party", "cakes", { photo: "guamcake" });
+
 export const bands: Record<Page, Band[]> = {
   breads: [
     {
@@ -155,7 +176,7 @@ export const bands: Record<Page, Band[]> = {
       id: "artisan",
       label: "Artisan",
       ground: "dark",
-      groups: [group("Artisan", "Artisan", "breads", { lead: "artisan", art: "boule", note: "These four ferment and proof longer, so they have to be ordered." })],
+      groups: [group("Artisan", "Artisan", "breads", { lead: "artisan", note: "These four ferment and proof longer, so they have to be ordered." })],
     },
     {
       id: "buns",
@@ -187,10 +208,10 @@ export const bands: Record<Page, Band[]> = {
       label: "Cakes",
       ground: "wall",
       groups: [
-        group("Chiffon cakes", "Chiffon cakes", "cakes", { photo: "haupia", note: "Light and airy. Other fillings and frostings are available." }),
+        group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy. Other fillings and frostings are available." }),
         group("Ultimate cakes", "Ultimate cakes", "cakes", { note: "Richer and creamier. Order the larger sizes ahead." }),
         group("Additional cakes", "More cakes", "cakes"),
-        group("Specialty cakes", "For a party", "cakes"),
+        { ...party, items: [custom, ...party.items] },
       ],
     },
     { id: "pies", label: "Pies", ground: "cream", groups: [group("Pies", "Pies", "cakes")] },
@@ -221,7 +242,8 @@ export const pages: Record<Page, { label: string; noun: string; example: string;
  */
 export function find(page: Page, query: string): Item[] {
   const { items, label } = pages[page];
-  const called = (item: Item) => item.full;
+  // An option isn't a name: "red velvet" is the Velvet Cake before it's a flavor of crinkles.
+  const called = (item: Item) => item.name;
   const named = (item: Item) => `${item.full} ${item.also} ${item.group} ${label}`;
   const all = searchItems(items, query, (item) => `${named(item)} ${item.about ?? ""}`);
   const tiers = [new Set(searchItems(items, query, called)), new Set(searchItems(items, query, named))];

@@ -1,7 +1,7 @@
 import { ChevronRight, Search, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { BreadArt } from "./BreadArt";
+import { BreadArt, type BreadArtName } from "./BreadArt";
 import { CakeTop } from "./CakeTop";
 import { BASE, Photo } from "./Frame";
 import { bands, find, noticeText, pages, type Group, type Item, type Page } from "./menu";
@@ -9,28 +9,34 @@ import { artisan } from "./opening";
 import { useShop } from "./state";
 
 /** On a phone, a group longer than this shows its first six until it's opened. Search covers all of them. */
-const LONG = 10;
+const LONG = 8;
 const SHORT = 6;
+const MORE: Record<string, string> = { Specialty: "specialty donuts", "For a party": "for a party" };
+
+/** The four artisan breads are few enough to draw beside their names. */
+const DRAWN: Record<string, BreadArtName> = { "French Baguette": "baguette", "Sourdough Boule": "boule", Ciabatta: "ciabatta", Bagels: "bagels" };
 
 const PICTURE = {
   ube: "Ube cream being piped onto purple-glazed donuts, with a row topped in toasted coconut",
-  haupia: "Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava",
+  guamcake: "Round cake with the Guam flag printed on top, edged in red piping",
 };
 
-function Row({ item, side, detail }: { item: Item; side?: string | null; detail?: string }) {
+function Row({ item, side, detail, art }: { item: Item; side?: string | null; detail?: string; art?: BreadArtName }) {
   const { ask } = useShop();
   const from = item.twin && `On the ${item.twin.toLowerCase()} menu`;
   const under = [from, item.options, noticeText(item)].filter(Boolean).join(". ");
   return (
     <li>
       <button type="button" onClick={() => ask({ kind: "item", item })}>
+        {art && <BreadArt name={art} className="cb-item-art" />}
         <span className="cb-item">
           <span className="cb-item-name">{item.name}</span>
           {(detail || under) && " "}
           {detail && <span className="cb-item-more">{detail}</span>}
           {under && <span className="cb-item-more">{under}</span>}
         </span>
-        {side ? <span className="cb-item-side">{side}</span> : <ChevronRight size={20} aria-hidden="true" />}
+        {side && <span className="cb-item-side">{side}</span>}
+        <ChevronRight size={20} aria-hidden="true" />
       </button>
     </li>
   );
@@ -43,12 +49,12 @@ function GroupList({ group }: { group: Group }) {
   const { line, ticket } = artisan(now);
   const lead = group.items[0]?.lead === "artisan";
   // Beside a short list the photo stands on its right; a long one takes it under the title, so the rows keep both columns.
-  const tucked = group.items.length > LONG;
+  const tucked = group.items.length > SHORT;
   const photo = group.photo && (
     <Photo name={group.photo} alt={PICTURE[group.photo]} sizes={tucked ? "(max-width: 699px) 100vw, 330px" : "(max-width: 699px) 100vw, 420px"} fallback={group.photo === "ube" ? <BreadArt name="donut" /> : <CakeTop w={9} h={9} round />} />
   );
   return (
-    <section className="cb-group">
+    <section className="cb-group" data-drawn={lead || undefined}>
       <div className="cb-group-head">
         <h2>{group.title}</h2>
         {group.note && (
@@ -62,12 +68,12 @@ function GroupList({ group }: { group: Group }) {
       <div className={photo && !tucked ? "cb-group-pair" : undefined}>
         <ul className="cb-rows" data-short={long || undefined}>
           {group.items.map((item) => (
-            <Row key={item.id} item={item} side={lead ? ticket[0] : null} />
+            <Row key={item.id} item={item} side={lead ? ticket[0] : null} art={lead ? DRAWN[item.name] : undefined} />
           ))}
         </ul>
         {long && (
           <button type="button" className="cb-textlink cb-more" onClick={() => setOpen(true)}>
-            {group.items.length - SHORT} more {group.title === "Specialty" ? "specialty donuts" : group.title.toLowerCase()}
+            {group.items.length - SHORT} more {MORE[group.title] ?? group.title.toLowerCase()}
           </button>
         )}
         {!tucked && photo}
@@ -77,7 +83,7 @@ function GroupList({ group }: { group: Group }) {
 }
 
 /** Jump links, a search that stays in reach until the list ends, and everything on the page. Each line opens one question. */
-export function Finder({ page, children }: { page: Page; /** Set between the search and the lists. */ children?: ReactNode }) {
+export function Finder({ page, children }: { page: Page; /** How to order, set after the first band of lists and reached from the jump row. */ children?: ReactNode }) {
   const { ask } = useShop();
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
@@ -90,18 +96,7 @@ export function Finder({ page, children }: { page: Page; /** Set between the sea
   const others = words
     ? (Object.keys(pages) as Page[]).filter((key) => key !== page).map((key) => ({ key, hits: find(key, words) })).filter(({ hits }) => hits.length > 0)
     : [];
-  // What stands between the search and the lists is for reading, so the search waits until it has gone by.
-  const between = useRef<HTMLDivElement>(null);
-  const [loose, setLoose] = useState(children !== undefined);
-  const reading = children !== undefined && !words;
-  useEffect(() => {
-    if (!reading || !between.current) return;
-    // Everything below the screen counts as seen, so a jump link that skips right past it is noticed too.
-    const seen = new IntersectionObserver(([entry]) => entry && setLoose(entry.isIntersecting), { rootMargin: "-100px 0px 1000000px 0px" });
-    seen.observe(between.current);
-    return () => seen.disconnect();
-  }, [reading]);
-  const jumps: [string, string][] = bands[page].length > 1 ? bands[page].map((b) => [b.id, b.label]) : [];
+  const jumps: [string, string][] = bands[page].length > 1 ? bands[page].flatMap((b, i): [string, string][] => [[b.id, b.label], ...(i === 0 && children ? ([["ordering", "Ordering"]] as [string, string][]) : [])]) : [];
 
   function type(next: string) {
     // Replaces this page's own entry, so Back leaves the page instead of undoing letters.
@@ -130,7 +125,7 @@ export function Finder({ page, children }: { page: Page; /** Set between the sea
         Search the {items.length} {noun}
       </label>
       <div ref={top} />
-      <div className="cb-search" data-loose={(reading && loose) || undefined}>
+      <div className="cb-search">
         <div className="cb-wrap">
           <div className="cb-search-box">
             <Search size={20} aria-hidden="true" />
@@ -147,10 +142,10 @@ export function Finder({ page, children }: { page: Page; /** Set between the sea
         {words ? `${found.length} found` : "Pick an item to ask about it."}
       </p>
 
-      {reading && <div ref={between}>{children}</div>}
       {!words &&
-        bands[page].map((band) => (
-          <div key={band.id} id={band.id} className={`cb-band ${band.ground === "dark" ? "on-dark" : ""}`} data-ground={band.ground}>
+        bands[page].map((band, i) => (
+          <Fragment key={band.id}>
+          <div id={band.id} className={`cb-band ${band.ground === "dark" ? "on-dark" : ""}`} data-ground={band.ground}>
             {band.photo && (
               <Photo
                 name={band.photo}
@@ -166,6 +161,8 @@ export function Finder({ page, children }: { page: Page; /** Set between the sea
               ))}
             </div>
           </div>
+          {i === 0 && children}
+          </Fragment>
         ))}
 
       {found.length > 0 && (
@@ -188,7 +185,7 @@ export function Finder({ page, children }: { page: Page; /** Set between the sea
           ))}
           <div className="cb-empty-actions">
             {found.length === 0 && (
-              <button type="button" className="cb-button" onClick={() => ask({ kind: "search", words })}>
+              <button type="button" className="cb-button" onClick={() => ask({ kind: "search", words, page })}>
                 Ask the bakery about it
               </button>
             )}

@@ -43,6 +43,19 @@ export function breadHoliday(clock: OrderClock): number | null {
   return holidayFrom(placedOn(clock), clock.breadDay);
 }
 
+/** The first big holiday a cake could run into: from the day it's ordered through the days of notice it needs. */
+export function cakeHoliday(clock: OrderClock, notice = 1): number | null {
+  const placed = placedOn(clock);
+  return holidayFrom(placed, placed + notice);
+}
+
+/** The bread rule at this hour, in one line. It closes every page that sells bread. */
+export function closing(clock: OrderClock): string {
+  if (breadHoliday(clock) !== null) return "Call to check pickup days.";
+  const by = clock.orderDay === clock.today ? `${NB}2` : `${NB}2 tomorrow`;
+  return `Order by${by} to be sure of bread${NB}${dayName(clock.breadDay, clock.today)}.`;
+}
+
 /** Ordering is a guarantee, never a requirement, so this stands under every ordinary headline. */
 const IN_SHOP = "Most breads are in the shop daily. Some are baked in small numbers.";
 
@@ -120,7 +133,8 @@ export function tryAt(now: OrderClock, chosen: OrderClock): Opening {
 /** The ticket on a shelf: the day in large type, and what it depends on under it. */
 export type Ticket = [day: string, condition: string];
 
-const callFirst = (holiday: number): Ticket => ["Call first", `${shortDate(holiday)} is ${holidayOn(holiday)}`];
+const about = (holiday: number) => `${shortDate(holiday)} is ${holidayOn(holiday)}`;
+const callFirst = (holiday: number): Ticket => ["Call first", about(holiday)];
 
 /** While a time is being tried, every ticket depends on that time: "if ordered at 6:25 pm". */
 function ifOrdered(now: OrderClock, shown: OrderClock): string {
@@ -129,13 +143,17 @@ function ifOrdered(now: OrderClock, shown: OrderClock): string {
   return shown.today === now.today ? `if ordered at${NB}${time}` : `if ordered ${weekday(shown.today).slice(0, 3)}${NB}${time}`;
 }
 
+/** Everyday bread is on the shelves without an order, so its ticket says that first and the guarantee second. */
 export function breadTicket(now: OrderClock, shown: OrderClock): Ticket {
   const holiday = breadHoliday(shown);
-  if (holiday !== null) return callFirst(holiday);
-  if (shown !== now) return [`Ready ${shortDate(shown.breadDay)}`, ifOrdered(now, shown)];
+  if (holiday === shown.today) return callFirst(holiday);
+  if (holiday !== null) return [MOST_DAYS, `Call first: ${about(holiday)}`];
+  const sure = `Sure for ${shortDate(shown.breadDay).replace(" ", NB)}`;
+  if (shown !== now) return [MOST_DAYS, `${sure} ${ifOrdered(now, shown)}`];
   const by = shown.orderDay === now.today ? "" : ` ${dayName(shown.orderDay, now.today)}`;
-  return [`Ready ${shortDate(shown.breadDay)}`, `if ordered by${NB}2${by}`];
+  return [MOST_DAYS, `${sure} if ordered by${NB}2${by}`];
 }
+const MOST_DAYS = "In the shop most days";
 
 export interface Artisan {
   /** Two days after the day it's ordered. The bakery publishes no cutoff time for these. */
@@ -183,11 +201,16 @@ export function sliderDays(now: OrderClock): [number, number] {
   return [first, first + 1];
 }
 
-/** The day it opens on: the first one whose 2 pm is still ahead, so there's always a cutoff left to cross. */
-export const sliderDay = (now: OrderClock): number => now.orderDay;
-
 /** Where the thumb rests before anybody moves it: the real time today, opening time on any other day. */
 export const sliderRest = (now: OrderClock, day: number): number => (day === now.today ? Math.min(CLOSES, Math.max(OPENS, now.minutes)) : OPENS);
+
+/**
+ * The time each tab of the switch stands for. The first is the real time, which is no trial at all.
+ * The second carries the time showing over to the next day, or starts at opening if that's past 2.
+ */
+export function switchTo(now: OrderClock, day: number, showing: number): { day: number; minutes: number } | null {
+  return day === sliderDays(now)[0] ? null : { day, minutes: showing > CUTOFF ? OPENS : showing };
+}
 
 /** What the two sides of the 2 pm mark say. An order on or next to a big holiday is one to call about. */
 export function sliderSides(day: number): [before: [string, string], after: [string, string]] {
