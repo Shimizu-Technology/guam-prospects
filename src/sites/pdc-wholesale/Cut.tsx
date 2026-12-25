@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { fullName, loadItems, shelfOf, SLUG, type Item } from "./data";
-import { DrawnPanel } from "./Drawn";
+import { DrawnCrate, DrawnSaw } from "./Drawn";
 import { useAsk } from "./hooks";
 
 /** Only the services PDC publishes. */
@@ -55,7 +55,7 @@ export function CutPage() {
             alt={kind === "meat" ? "Gloved hands guiding a frozen bone-in cut through a bandsaw" : "Bags of chopped lettuce printed with the PDC Wholesale logo in a blue crate"}
             sizes="(max-width: 899px) 190vw, 100vw"
             priority
-            fallback={<DrawnPanel tone={kind === "meat" ? "steel" : "crate"} label={kind === "meat" ? "Stainless wall of the meat plant" : "A blue produce crate"} />}
+            fallback={kind === "meat" ? <DrawnSaw /> : <DrawnCrate />}
           />
         </div>
         <div className="cut-card ribs soft">

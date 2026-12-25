@@ -205,8 +205,6 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
         <button
           type="button"
           className="roll-pull"
-          aria-pressed={isOpen}
-          aria-label={label}
           onPointerDown={start}
           onPointerMove={move}
           onPointerUp={end}
@@ -215,7 +213,10 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
             if (!drag.current?.moved) setLift(isOpen ? RESTING : OPEN);
           }}
         >
-          <span aria-hidden="true">{isOpen ? "Pull it down" : "Pull it up"}</span>
+          <span>
+            {isOpen ? "Pull it down" : "Pull it up"}
+            <span className="sr">: {label}</span>
+          </span>
         </button>
       </div>
       <span className="roll-head" aria-hidden="true" />

@@ -30,7 +30,7 @@ function ItemRow({ item }: { item: Item }) {
         <span className="item-name">
           {item.brand && name !== item.name && <b>{item.brand} </b>}
           {item.name}
-          {item.note && <i>{item.note}</i>}
+          {item.note && item.category !== "philippine" && <i>{item.note}</i>}
         </span>
         <span className="item-pack">{item.pack}</span>
         <span className="item-ask">Ask</span>

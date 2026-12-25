@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { BASE, countRoom, countShelf, OFFICE, ROOMS, SLUG, TOTAL, type Room } from "./data";
 import { CutDrawing, type CutName } from "./Cuts";
-import { DrawnAisle, DrawnDoors, DrawnPanel, DrawnTrucks } from "./Drawn";
+import { DrawnAisle, DrawnBananas, DrawnCrate, DrawnDoors, DrawnRack, DrawnSaw, DrawnTrucks } from "./Drawn";
 import { useAsk, useRoomLinks } from "./hooks";
 import { NextRoom, RollDoor, ShelfList } from "./parts";
 import { Scene } from "./Scene";
@@ -81,18 +81,18 @@ export function HomePage() {
 
       <section className="floor ripening" id="ripening">
         <div className="wrap ripening-in">
-          <RollDoor mark="B2" label="Ripening room door B2">
+          <RollDoor mark="B2" label="ripening room door B2">
             <SitePhoto
               slug={SLUG}
               name="bananas"
               alt="A forklift carrying a pallet of Dole Premium Bananas through the warehouse"
               sizes="(max-width: 899px) 180vw, 60vw"
-              fallback={<DrawnPanel tone="door" label="A stack of banana cases" />}
+              fallback={<DrawnBananas />}
             />
           </RollDoor>
           <div className="ripening-text">
             <h2>Three rooms just for ripening bananas</h2>
-            <p>They’re the yellow doors, B1 to B3. The cases on the forklift are Dole Premium Bananas, 40&nbsp;lb each. Tell us how many cases you go through and how ripe you like them.</p>
+            <p>They’re the yellow doors, B1 to B3. The bananas are Dole Premium, in 40&nbsp;lb cases. Tell us how many cases you go through and how ripe you like them.</p>
             <button
               type="button"
               className="btn"
@@ -148,7 +148,7 @@ export function HomePage() {
                 alt="Cold-room racks holding cases of Golden Russet potatoes above pallets of onions in red mesh sacks"
                 sizes="(max-width: 899px) 100vw, 40vw"
                 className="tall"
-                fallback={<DrawnPanel tone="wall" label="Cold-room wall" />}
+                fallback={<DrawnRack label="Cold-room racks with cases above and sacks of onions below" />}
               />
             </div>
             <ShelfList room={room("cold")} />
@@ -164,7 +164,7 @@ export function HomePage() {
             name="meat"
             alt="Gloved hands guiding a frozen bone-in cut through a bandsaw"
             sizes="(max-width: 699px) 190vw, 100vw"
-            fallback={<DrawnPanel tone="steel" label="Stainless wall of the meat plant" />}
+            fallback={<DrawnSaw />}
           />
         </div>
         <div className="wrap split">
@@ -236,7 +236,7 @@ export function HomePage() {
             name="lettuce"
             alt="Chopped lettuce sealed in clear bags printed with the PDC Wholesale logo, packed in a blue crate"
             sizes="(max-width: 899px) 100vw, 50vw"
-            fallback={<DrawnPanel tone="crate" label="A blue produce crate" />}
+            fallback={<DrawnCrate />}
           />
         </div>
         <div className="veg-text">

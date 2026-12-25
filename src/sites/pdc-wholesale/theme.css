@@ -279,20 +279,11 @@
   .wide-only {
     display: none;
   }
-  .panel {
+  .drawn {
+    display: block;
     width: 100%;
     height: 100%;
-    min-height: inherit;
-    background: repeating-linear-gradient(to right, transparent 0 78px, rgb(0 0 0 / 0.16) 78px 80px, rgb(255 255 255 / 0.14) 80px 81px) #b7c3c4;
-  }
-  .panel[data-tone="crate"] {
-    background-color: #0d6c8b;
-  }
-  .panel[data-tone="wall"] {
-    background-color: #b9ae98;
-  }
-  .panel[data-tone="door"] {
-    background-color: #b57a35;
+    font-family: var(--d-font-sans);
   }
 
   /* Opening */
@@ -300,12 +291,12 @@
     display: flex;
     flex-direction: column;
     height: calc(100svh - var(--hd) - 46px);
-    min-height: 540px;
+    min-height: 440px;
     background: var(--night);
   }
   .hero .scene {
     flex: 1 1 0;
-    min-height: 300px;
+    min-height: 230px;
   }
   .hero-strip {
     display: grid;
@@ -547,9 +538,10 @@
     aspect-ratio: 4 / 5;
     object-fit: cover;
   }
-  .split-text .panel,
-  .serve .panel {
-    min-height: 320px;
+  .split-text .drawn,
+  .serve .drawn {
+    height: auto;
+    aspect-ratio: 4 / 5;
   }
   .shelves {
     align-self: start;
@@ -694,7 +686,7 @@
     color: #fff;
   }
   .veg-photo img,
-  .veg-photo .panel {
+  .veg-photo .drawn {
     display: block;
     width: 100%;
     height: 112vw;
@@ -931,7 +923,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 40% 48%;
+    object-position: 52% 48%;
   }
   .cut-card {
     display: grid;
@@ -1080,7 +1072,7 @@
     background: #dce3e6;
   }
   .about-photo,
-  .about > .panel {
+  .about > .drawn {
     display: block;
     width: 100%;
     height: 74vw;
@@ -1174,11 +1166,7 @@
       height: calc(100svh - var(--hd) - 29px);
     }
   }
-  @media (min-width: 700px) {
-    --pad: 40px;
-    --hd: 68px;
-    font-size: 1.125rem;
-
+  @media (min-width: 700px) and (min-aspect-ratio: 1) {
     .scene-in {
       left: calc((100cqw - var(--w)) * var(--fx));
       top: calc((100cqh - var(--w) / var(--ar)) * var(--fy));
@@ -1189,6 +1177,12 @@
     .phone-only {
       display: none;
     }
+  }
+  @media (min-width: 700px) {
+    --pad: 40px;
+    --hd: 68px;
+    font-size: 1.125rem;
+
     .hero-strip {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
@@ -1336,7 +1330,7 @@
       grid-template-columns: 1fr 1fr;
     }
     .veg-photo img,
-    .veg-photo .panel {
+    .veg-photo .drawn {
       height: min(100svh, 72vw);
       max-height: 900px;
     }
@@ -1433,7 +1427,7 @@
       max-height: none;
     }
     .cut-photo img {
-      object-position: 47% 50%;
+      object-position: 64% 50%;
     }
     .cut-card {
       position: relative;
@@ -1469,7 +1463,8 @@
       font-size: clamp(1.5rem, 2.4vw, 2.125rem);
       padding: 14px 0 8px;
     }
-    .about-photo {
+    .about-photo,
+    .about > .drawn {
       height: auto;
       max-height: 620px;
       aspect-ratio: 1920 / 692;

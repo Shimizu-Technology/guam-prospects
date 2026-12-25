@@ -160,7 +160,7 @@ export function hoursNow(now = new Date()) {
   const day = guam.getUTCDay();
   const hour = guam.getUTCHours();
   const weekday = day >= 1 && day <= 5;
-  if (weekday && hour >= 8 && hour < 17) return { open: true, text: "Open now until 5:00 pm" };
-  if (weekday && hour < 8) return { open: false, text: "Opens at 8:00 am today" };
-  return { open: false, text: day === 5 || day === 6 ? "Opens Monday at 8:00 am" : "Opens tomorrow at 8:00 am" };
+  if (weekday && hour >= 8 && hour < 17) return { open: true, text: "Normally open right now, until 5:00 pm" };
+  if (weekday && hour < 8) return { open: false, text: "Normally opens at 8:00 am today" };
+  return { open: false, text: day === 5 || day === 6 ? "Normally opens Monday at 8:00 am" : "Normally opens tomorrow at 8:00 am" };
 }

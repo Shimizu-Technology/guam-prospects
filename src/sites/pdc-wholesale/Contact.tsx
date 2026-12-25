@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { hoursNow, OFFICE, SLUG } from "./data";
-import { DrawnPanel, DrawnTrucks } from "./Drawn";
+import { DrawnRack, DrawnSign, DrawnTrucks } from "./Drawn";
 import { useAsk } from "./hooks";
 import { Scene } from "./Scene";
 
@@ -89,7 +89,7 @@ export function ContactPage() {
             alt="Someone in a freezer coat and bucket hat writing on a clipboard in the cold room"
             sizes="(max-width: 899px) 100vw, 40vw"
             className="tall"
-            fallback={<DrawnPanel tone="wall" label="Cold-room wall" />}
+            fallback={<DrawnRack clipboard label="A clipboard in front of cold-room racks" />}
           />
         </div>
       </section>
@@ -98,7 +98,7 @@ export function ContactPage() {
         <div className="wrap split">
           <h2>Shipping past Guam</h2>
           <div>
-            <p>PDC ships to the CNMI, the Federated States of Micronesia and the Marshall Islands. Compliance is handled in-house, including the Buy American Act.</p>
+            <p>We ship to the CNMI, the Federated States of Micronesia and the Marshall Islands. We handle compliance in-house, including the Buy American Act.</p>
             <button
               type="button"
               className="btn"
@@ -123,7 +123,7 @@ export function ContactPage() {
           alt="The PDC Wholesale sign on Mendioka Street, with latte stones and palms on either side and the warehouse behind"
           sizes="(max-width: 699px) 200vw, 100vw"
           className="about-photo"
-          fallback={<DrawnPanel tone="door" label="PDC Wholesale sign" />}
+          fallback={<DrawnSign />}
         />
         <div className="wrap split">
           <h2>
