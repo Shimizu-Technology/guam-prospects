@@ -1,33 +1,38 @@
 {
   "held": true,
-  "routes": ["", "programs", "ranges", "branch"],
+  "routes": [
+    "",
+    "products",
+    "ranges",
+    "contact"
+  ],
   "slug": "ecolab-guam",
   "businessName": "Ecolab (Guam) LLC",
   "shortName": "Ecolab Guam",
-  "structure": "strip-index-ledger",
+  "structure": "edge-to-edge-color-chart",
   "theme": {
-    "paper": "#FFFFFF",
-    "labIce": "#F1F5F9",
-    "navy": "#0A2240",
-    "ecolabBlue": "#006BD3",
-    "quatRed": "#C81E2B",
-    "barTeal": "#1B7A72"
+    "paper": "#FDFCF9",
+    "ink": "#0B2545",
+    "blue": "#0062C4",
+    "bench": "#E8EEF1",
+    "chlorine": "#77689F",
+    "quat": "#6FA064"
   },
   "imagery": {
     "hero": {
       "kind": "typographic",
-      "reason": "Ecolab (Guam) LLC publishes no local Guam branch photographs; parent corporate marketing stock photos and trademarked logos are excluded in favor of an interactive drawn sanitizer test strip and technical dishroom schematic."
+      "reason": "No photos of the Guam office or crew are published, so the opening is a drawn test strip lying across its own color chart."
     }
   },
   "signatureMoment": {
     "heading": "What did your strip read?",
-    "interaction": "Interactive colorimetric sanitizer test strip comparing low-temp dishmachine chlorine (50–200 ppm, target 100 ppm, EPA Reg. No. 1677-52-541) and third-sink Oasis 146 quat (150–400 / 200–400 ppm, 1-minute contact time, EPA Reg. No. 1677-198) readings against exact product label limits."
+    "interaction": "Slide the paper strip across the color chart until its pad matches. The strip prints what that reading means against the published range. Two tests, two color scales."
   },
   "system": {
-    "name": "Six-pad reagent strip index",
+    "name": "The strip",
     "pads": [
       "Dish machine",
-      "Sinks & surfaces",
+      "Sinks and surfaces",
       "Bar",
       "Laundry",
       "Hands",
