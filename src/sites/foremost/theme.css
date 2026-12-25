@@ -1,0 +1,25 @@
+@import "@fontsource/dela-gothic-one/latin-400.css";
+@import "@fontsource-variable/overpass/wght.css";
+
+[data-site="foremost"] {
+  --spot: #121214;
+  --milk: #ffffff;
+  --shade: #e6ebeb;
+  --nose: #f3c9cf;
+  --red: #e81820;
+  --muted: #4c5154;
+
+  --d-font-display: "Dela Gothic One", "Arial Black", sans-serif;
+  --d-font-sans: "Overpass Variable", "Trebuchet MS", sans-serif;
+  --d-brand: var(--spot);
+
+  --k-ink: var(--spot);
+  --k-muted: var(--muted);
+  --k-line: rgb(18 18 20 / 0.2);
+  --k-accent: var(--red);
+  --k-on-accent: #ffffff;
+  --k-focus: var(--spot);
+  --k-radius: 14px;
+  --k-notice-bg: var(--milk);
+  --k-notice-ink: var(--spot);
+}

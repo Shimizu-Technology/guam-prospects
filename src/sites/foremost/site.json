@@ -1,0 +1,30 @@
+{
+  "slug": "foremost",
+  "held": true,
+  "routes": ["", "products", "chamoorita", "contact"],
+  "businessName": "Foremost Foods / Coca-Cola Beverage Co. (Guam)",
+  "shortName": "Foremost",
+  "theme": {
+    "spot": "#121214",
+    "milk": "#ffffff",
+    "shade": "#e6ebeb",
+    "nose": "#f3c9cf",
+    "red": "#e81820"
+  },
+  "imagery": {
+    "hero": {
+      "image": "cow",
+      "alt": "Chamoorita, the black and white fiberglass cow outside Foremost’s Barrigada Heights office"
+    }
+  },
+  "signatureMoment": {
+    "name": "Ten spots, ten islands",
+    "still": "All ten islands are named on the hide",
+    "stops": ["Guam", "Saipan", "Tinian", "Rota", "Palau", "Yap", "Chuuk", "Pohnpei", "Kosrae", "Majuro"]
+  },
+  "system": {
+    "name": "Chamoorita’s patches",
+    "shapes": ["shoulder", "flank", "rump", "cheek", "knee"]
+  },
+  "structure": "hide-map"
+}

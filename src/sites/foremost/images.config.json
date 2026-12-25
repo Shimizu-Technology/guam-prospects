@@ -1,0 +1,359 @@
+{
+  "logo": {
+    "file": "foremost-logo.png",
+    "kind": "logo",
+    "widths": [
+      160,
+      320
+    ]
+  },
+  "cow": {
+    "file": "foremost-hq-chamoorita-exterior.jpg",
+    "kind": "photo",
+    "widths": [
+      490
+    ],
+    "quality": 66,
+    "extract": {
+      "left": 190,
+      "top": 95,
+      "width": 490,
+      "height": 530
+    }
+  },
+  "statue": {
+    "file": "foremost-hq-chamoorita-exterior.jpg",
+    "kind": "photo",
+    "widths": [
+      640,
+      1024
+    ],
+    "quality": 58
+  },
+  "warehouse": {
+    "file": "foremost-hq-solar-aerial.jpg",
+    "kind": "photo",
+    "widths": [
+      640,
+      1024
+    ],
+    "quality": 60
+  },
+  "warehouse-phone": {
+    "file": "foremost-hq-solar-aerial.jpg",
+    "kind": "photo",
+    "widths": [
+      537
+    ],
+    "quality": 60,
+    "extract": {
+      "left": 230,
+      "top": 0,
+      "width": 537,
+      "height": 537
+    }
+  },
+  "team": {
+    "file": "foremost-staff-35yrs.jpg",
+    "kind": "photo",
+    "widths": [
+      640,
+      1000
+    ],
+    "quality": 60
+  },
+  "milk-whole-quart": {
+    "file": "foremost-uht-milk-lineup.jpg",
+    "kind": "photo",
+    "widths": [
+      150
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 225,
+      "top": 510,
+      "width": 150,
+      "height": 305
+    }
+  },
+  "milk-lowfat-quart": {
+    "file": "foremost-uht-milk-lineup.jpg",
+    "kind": "photo",
+    "widths": [
+      150
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 675,
+      "top": 515,
+      "width": 150,
+      "height": 305
+    }
+  },
+  "milk-whole-gallon": {
+    "file": "foremost-uht-milk-lineup.jpg",
+    "kind": "photo",
+    "widths": [
+      265
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 1075,
+      "top": 535,
+      "width": 265,
+      "height": 285
+    }
+  },
+  "milk-lowfat-gallon": {
+    "file": "foremost-uht-milk-lineup.jpg",
+    "kind": "photo",
+    "widths": [
+      265
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 335,
+      "top": 1095,
+      "width": 265,
+      "height": 270
+    }
+  },
+  "milk-lowfat-250": {
+    "file": "foremost-uht-milk-lineup.jpg",
+    "kind": "photo",
+    "widths": [
+      140
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 930,
+      "top": 1060,
+      "width": 140,
+      "height": 295
+    }
+  },
+  "quench-6l": {
+    "file": "foremost-popup-quench.png",
+    "kind": "photo",
+    "widths": [
+      165
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 145,
+      "top": 635,
+      "width": 165,
+      "height": 305
+    }
+  },
+  "quench-15l": {
+    "file": "foremost-popup-quench.png",
+    "kind": "photo",
+    "widths": [
+      100
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 575,
+      "top": 640,
+      "width": 100,
+      "height": 295
+    }
+  },
+  "quench-600": {
+    "file": "foremost-popup-quench.png",
+    "kind": "photo",
+    "widths": [
+      110
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 965,
+      "top": 640,
+      "width": 110,
+      "height": 300
+    }
+  },
+  "blend-classic": {
+    "file": "foremost-popup-blend.png",
+    "kind": "photo",
+    "widths": [
+      125
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 200,
+      "top": 325,
+      "width": 125,
+      "height": 170
+    }
+  },
+  "blend-cappuccino": {
+    "file": "foremost-popup-blend.png",
+    "kind": "photo",
+    "widths": [
+      125
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 485,
+      "top": 325,
+      "width": 125,
+      "height": 170
+    }
+  },
+  "blend-mocha": {
+    "file": "foremost-popup-blend.png",
+    "kind": "photo",
+    "widths": [
+      120
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 205,
+      "top": 598,
+      "width": 120,
+      "height": 170
+    }
+  },
+  "blend-espresso": {
+    "file": "foremost-popup-blend.png",
+    "kind": "photo",
+    "widths": [
+      125
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 487,
+      "top": 598,
+      "width": 125,
+      "height": 170
+    }
+  },
+  "super-vanilla": {
+    "file": "foremost-popup-supercoffee.png",
+    "kind": "photo",
+    "widths": [
+      115
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 150,
+      "top": 310,
+      "width": 115,
+      "height": 330
+    }
+  },
+  "super-mocha": {
+    "file": "foremost-popup-supercoffee.png",
+    "kind": "photo",
+    "widths": [
+      115
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 437,
+      "top": 310,
+      "width": 115,
+      "height": 330
+    }
+  },
+  "tub-banana": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      440
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 38,
+      "top": 560,
+      "width": 440,
+      "height": 290
+    }
+  },
+  "tub-vanilla": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      435
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 520,
+      "top": 565,
+      "width": 435,
+      "height": 260
+    }
+  },
+  "tub-chocolate": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      445
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 985,
+      "top": 568,
+      "width": 445,
+      "height": 255
+    }
+  },
+  "tub-mint": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      435
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 45,
+      "top": 1172,
+      "width": 435,
+      "height": 262
+    }
+  },
+  "tub-rocky": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      440
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 520,
+      "top": 1168,
+      "width": 440,
+      "height": 268
+    }
+  },
+  "tub-strawberry": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      432
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 996,
+      "top": 1168,
+      "width": 432,
+      "height": 268
+    }
+  },
+  "tub-cookies": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      445
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 530,
+      "top": 1782,
+      "width": 445,
+      "height": 250
+    }
+  }
+}

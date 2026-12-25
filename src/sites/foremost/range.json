@@ -1,0 +1,539 @@
+[
+ {
+  "id": "milk-whole-quart",
+  "group": "milk",
+  "name": "Whole milk, quart",
+  "pack": "32 fl oz (946 mL) carton",
+  "cut": "milk-whole-quart",
+  "tall": 78,
+  "tint": "#1f3f9d",
+  "full": "Foremost whole milk, quart",
+  "also": "uht ultra pasteurized"
+ },
+ {
+  "id": "milk-whole-gallon",
+  "group": "milk",
+  "name": "Whole milk, gallon pack",
+  "pack": "Four quart cartons",
+  "cut": "milk-whole-gallon",
+  "tall": 76,
+  "tint": "#1f3f9d",
+  "full": "Foremost whole milk, gallon pack",
+  "also": "uht ultra pasteurized"
+ },
+ {
+  "id": "milk-lowfat-quart",
+  "group": "milk",
+  "name": "1% low-fat milk, quart",
+  "pack": "32 fl oz (946 mL) carton",
+  "cut": "milk-lowfat-quart",
+  "tall": 78,
+  "tint": "#45bfbb",
+  "full": "Foremost 1% low-fat milk, quart",
+  "also": "uht ultra pasteurized"
+ },
+ {
+  "id": "milk-lowfat-gallon",
+  "group": "milk",
+  "name": "1% low-fat milk, gallon pack",
+  "pack": "Four quart cartons",
+  "cut": "milk-lowfat-gallon",
+  "tall": 76,
+  "tint": "#45bfbb",
+  "full": "Foremost 1% low-fat milk, gallon pack",
+  "also": "uht ultra pasteurized"
+ },
+ {
+  "id": "milk-lowfat-250",
+  "group": "milk",
+  "name": "1% low-fat milk, 250 mL",
+  "pack": "Single carton, 8.5 fl oz",
+  "cut": "milk-lowfat-250",
+  "tall": 62,
+  "tint": "#45bfbb",
+  "full": "Foremost 1% low-fat milk, 250 mL",
+  "also": "uht ultra pasteurized"
+ },
+ {
+  "id": "quench-6l",
+  "group": "water",
+  "name": "Quench 6 L",
+  "pack": "1.6 gal jug with a handle",
+  "cut": "quench-6l",
+  "tall": 100,
+  "tint": "#a9d0ec",
+  "full": "Quench purified water, 6 L"
+ },
+ {
+  "id": "quench-15l",
+  "group": "water",
+  "name": "Quench 1.5 L",
+  "pack": "Bottle",
+  "cut": "quench-15l",
+  "tall": 98,
+  "tint": "#a9d0ec",
+  "full": "Quench purified water, 1.5 L"
+ },
+ {
+  "id": "quench-600",
+  "group": "water",
+  "name": "Quench 600 mL",
+  "pack": "20 oz bottle",
+  "cut": "quench-600",
+  "tall": 80,
+  "tint": "#a9d0ec",
+  "full": "Quench purified water, 600 mL"
+ },
+ {
+  "id": "quench-350",
+  "group": "water",
+  "name": "Quench 350 mL",
+  "pack": "Bottle",
+  "full": "Quench purified water, 350 mL",
+  "mark": "350 mL"
+ },
+ {
+  "id": "blend-classic",
+  "group": "coffee",
+  "name": "Blend Classic",
+  "pack": "8.1 fl oz (240 mL) can",
+  "cut": "blend-classic",
+  "tall": 52,
+  "tint": "#c4691d",
+  "full": "Blend iced coffee, Classic"
+ },
+ {
+  "id": "blend-cappuccino",
+  "group": "coffee",
+  "name": "Blend Cappuccino",
+  "pack": "8.1 fl oz (240 mL) can",
+  "cut": "blend-cappuccino",
+  "tall": 52,
+  "tint": "#e8d3a0",
+  "full": "Blend iced coffee, Cappuccino"
+ },
+ {
+  "id": "blend-mocha",
+  "group": "coffee",
+  "name": "Blend Mocha",
+  "pack": "8.1 fl oz (240 mL) can",
+  "cut": "blend-mocha",
+  "tall": 52,
+  "tint": "#74391a",
+  "full": "Blend iced coffee, Mocha"
+ },
+ {
+  "id": "blend-espresso",
+  "group": "coffee",
+  "name": "Blend Espresso",
+  "pack": "8.1 fl oz (240 mL) can",
+  "cut": "blend-espresso",
+  "tall": 52,
+  "tint": "#7b6f2f",
+  "full": "Blend iced coffee, Espresso"
+ },
+ {
+  "id": "super-vanilla",
+  "group": "coffee",
+  "name": "Super Coffee Vanilla Latte",
+  "pack": "Single bottle",
+  "cut": "super-vanilla",
+  "tall": 78,
+  "tint": "#d9b66c"
+ },
+ {
+  "id": "super-mocha",
+  "group": "coffee",
+  "name": "Super Coffee Mocha Latte",
+  "pack": "Single bottle",
+  "cut": "super-mocha",
+  "tall": 78,
+  "tint": "#8a5a3c"
+ },
+ {
+  "id": "super-protein",
+  "group": "coffee",
+  "name": "Super Coffee Protein+",
+  "pack": "Single serve, 1 g sugar",
+  "mark": "25 g protein"
+ },
+ {
+  "id": "indulgence-banana",
+  "group": "ice-cream",
+  "name": "Banana Susana",
+  "pack": "Tub. A Guam favorite",
+  "cut": "tub-banana",
+  "tall": 66,
+  "tint": "#e81820",
+  "also": "indulgence",
+  "unsized": true,
+  "full": "Indulgence Banana Susana ice cream",
+  "lead": true
+ },
+ {
+  "id": "indulgence-vanilla",
+  "group": "ice-cream",
+  "name": "Vanilla",
+  "pack": "Tub",
+  "cut": "tub-vanilla",
+  "tall": 66,
+  "tint": "#e81820",
+  "also": "indulgence",
+  "unsized": true,
+  "full": "Indulgence Vanilla ice cream"
+ },
+ {
+  "id": "indulgence-chocolate",
+  "group": "ice-cream",
+  "name": "Chocolate",
+  "pack": "Tub",
+  "cut": "tub-chocolate",
+  "tall": 66,
+  "tint": "#e81820",
+  "also": "indulgence",
+  "unsized": true,
+  "full": "Indulgence Chocolate ice cream"
+ },
+ {
+  "id": "indulgence-mint",
+  "group": "ice-cream",
+  "name": "Mint Chocolate Chip",
+  "pack": "Tub",
+  "cut": "tub-mint",
+  "tall": 66,
+  "tint": "#e81820",
+  "also": "indulgence",
+  "unsized": true,
+  "full": "Indulgence Mint Chocolate Chip ice cream"
+ },
+ {
+  "id": "indulgence-rocky",
+  "group": "ice-cream",
+  "name": "Rocky Road",
+  "pack": "Tub",
+  "cut": "tub-rocky",
+  "tall": 66,
+  "tint": "#e81820",
+  "also": "indulgence",
+  "unsized": true,
+  "full": "Indulgence Rocky Road ice cream"
+ },
+ {
+  "id": "indulgence-strawberry",
+  "group": "ice-cream",
+  "name": "Strawberry",
+  "pack": "Tub",
+  "cut": "tub-strawberry",
+  "tall": 66,
+  "tint": "#e81820",
+  "also": "indulgence",
+  "unsized": true,
+  "full": "Indulgence Strawberry ice cream"
+ },
+ {
+  "id": "indulgence-cookies",
+  "group": "ice-cream",
+  "name": "Cookies N’ Cream",
+  "pack": "Tub",
+  "cut": "tub-cookies",
+  "tall": 66,
+  "tint": "#e81820",
+  "also": "indulgence",
+  "unsized": true,
+  "full": "Indulgence Cookies N’ Cream ice cream"
+ },
+ {
+  "id": "crystal-creamery",
+  "group": "dairy",
+  "name": "Crystal Creamery",
+  "pack": "Dairy",
+  "unsized": true
+ },
+ {
+  "id": "mccolls",
+  "group": "dairy",
+  "name": "McColl’s",
+  "pack": "Dairy",
+  "unsized": true
+ },
+ {
+  "id": "freal",
+  "group": "dairy",
+  "name": "f’real",
+  "pack": "Shakes",
+  "also": "freal blender",
+  "unsized": true
+ },
+ {
+  "id": "coke-fountain",
+  "group": "fountain",
+  "name": "Coca-Cola Classic",
+  "pack": "5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": "coke bib soda"
+ },
+ {
+  "id": "diet-coke-fountain",
+  "group": "fountain",
+  "name": "Diet Coke",
+  "pack": "5 gal and 2.5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": "coca-cola bib soda"
+ },
+ {
+  "id": "coke-zero-fountain",
+  "group": "fountain",
+  "name": "Coke Zero Sugar",
+  "pack": "",
+  "kind": "Fountain syrup",
+  "also": "coca-cola bib soda",
+  "unsized": true
+ },
+ {
+  "id": "cherry-coke-fountain",
+  "group": "fountain",
+  "name": "Cherry Coke",
+  "pack": "5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": "coca-cola bib soda"
+ },
+ {
+  "id": "sprite-fountain",
+  "group": "fountain",
+  "name": "Sprite",
+  "pack": "5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": " bib soda"
+ },
+ {
+  "id": "sprite-zero-fountain",
+  "group": "fountain",
+  "name": "Sprite Zero",
+  "pack": "",
+  "kind": "Fountain syrup",
+  "also": " bib soda",
+  "unsized": true
+ },
+ {
+  "id": "mello-yello-fountain",
+  "group": "fountain",
+  "name": "Mello Yello",
+  "pack": "2.5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": " bib soda"
+ },
+ {
+  "id": "powerade-blast-fountain",
+  "group": "fountain",
+  "name": "Powerade Mountain Blast",
+  "pack": "5 gal and 2.5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": " bib soda"
+ },
+ {
+  "id": "powerade-punch-fountain",
+  "group": "fountain",
+  "name": "Powerade Fruit Punch",
+  "pack": "5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": " bib soda"
+ },
+ {
+  "id": "vitaminwater-fountain",
+  "group": "fountain",
+  "name": "Vitaminwater XXX",
+  "pack": "2.5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": " bib soda"
+ },
+ {
+  "id": "gold-peak-sweet",
+  "group": "fountain",
+  "name": "Gold Peak sweet black tea",
+  "pack": "",
+  "kind": "Tea concentrate",
+  "also": "iced tea",
+  "unsized": true
+ },
+ {
+  "id": "gold-peak-southern",
+  "group": "fountain",
+  "name": "Gold Peak Southern style sweet tea",
+  "pack": "",
+  "kind": "Tea concentrate",
+  "also": "iced tea",
+  "unsized": true
+ },
+ {
+  "id": "fuze-lemon",
+  "group": "fountain",
+  "name": "Fuze sweet lemon tea",
+  "pack": "",
+  "kind": "Tea concentrate",
+  "also": "iced tea",
+  "unsized": true
+ },
+ {
+  "id": "co2",
+  "group": "fountain",
+  "name": "Carbon dioxide (CO2)",
+  "pack": "",
+  "kind": "Gas for fountain systems",
+  "also": "co2 gas cylinder tank",
+  "unsized": true
+ },
+ {
+  "id": "coke-cans",
+  "group": "packaged",
+  "name": "Coca-Cola Classic",
+  "pack": "12 oz cans, 24 to a box",
+  "kind": "Cans",
+  "also": "coke"
+ },
+ {
+  "id": "diet-coke-cans",
+  "group": "packaged",
+  "name": "Diet Coke",
+  "pack": "12 oz cans, 24 to a box",
+  "kind": "Cans",
+  "also": "coca-cola"
+ },
+ {
+  "id": "fanta-orange-cans",
+  "group": "packaged",
+  "name": "Fanta Orange",
+  "pack": "12 oz cans, two 12-packs",
+  "kind": "Cans",
+  "also": ""
+ },
+ {
+  "id": "fanta-strawberry-cans",
+  "group": "packaged",
+  "name": "Fanta Strawberry",
+  "pack": "12 oz cans, two 12-packs",
+  "kind": "Cans",
+  "also": ""
+ },
+ {
+  "id": "barqs-cans",
+  "group": "packaged",
+  "name": "Barq’s Root Beer",
+  "pack": "12 oz cans, 24 to a box",
+  "kind": "Cans",
+  "also": "barqs"
+ },
+ {
+  "id": "powerade-blast-bottles",
+  "group": "packaged",
+  "name": "Powerade Mountain Blast",
+  "pack": "20 oz bottles, 24 to a box",
+  "kind": "Bottles",
+  "also": ""
+ },
+ {
+  "id": "powerade-punch-bottles",
+  "group": "packaged",
+  "name": "Powerade Fruit Punch",
+  "pack": "20 oz bottles, 24 to a box",
+  "kind": "Bottles",
+  "also": ""
+ },
+ {
+  "id": "dasani-bottles",
+  "group": "packaged",
+  "name": "Dasani",
+  "pack": "20 oz bottles",
+  "kind": "Bottles",
+  "also": "water"
+ },
+ {
+  "id": "minute-maid-oj",
+  "group": "packaged",
+  "name": "Minute Maid orange juice",
+  "pack": "",
+  "kind": "Chilled juice",
+  "also": "",
+  "unsized": true
+ },
+ {
+  "id": "paradise-sun",
+  "group": "more",
+  "name": "Paradise Sun",
+  "pack": "",
+  "kind": "",
+  "also": "juice tea",
+  "unsized": true
+ },
+ {
+  "id": "fresca",
+  "group": "more",
+  "name": "Fresca",
+  "pack": "",
+  "kind": "",
+  "also": "",
+  "unsized": true
+ },
+ {
+  "id": "vitaminwater-zero-sugar",
+  "group": "more",
+  "name": "Vitaminwater Zero Sugar",
+  "pack": "",
+  "kind": "",
+  "also": "",
+  "unsized": true
+ },
+ {
+  "id": "powerade-zero-sugar",
+  "group": "more",
+  "name": "Powerade Zero Sugar",
+  "pack": "",
+  "kind": "",
+  "also": "",
+  "unsized": true
+ },
+ {
+  "id": "smartwater",
+  "group": "more",
+  "name": "Smartwater",
+  "pack": "",
+  "kind": "",
+  "also": "water",
+  "unsized": true
+ },
+ {
+  "id": "bodyarmor",
+  "group": "more",
+  "name": "Bodyarmor",
+  "pack": "",
+  "kind": "",
+  "also": "sports drink",
+  "unsized": true
+ },
+ {
+  "id": "bodyarmor-zero-sugar",
+  "group": "more",
+  "name": "Bodyarmor Zero Sugar",
+  "pack": "",
+  "kind": "",
+  "also": "sports drink",
+  "unsized": true
+ },
+ {
+  "id": "topo-chico-sabores",
+  "group": "more",
+  "name": "Topo Chico Sabores",
+  "pack": "",
+  "kind": "",
+  "also": "sparkling water",
+  "unsized": true
+ },
+ {
+  "id": "seagrams",
+  "group": "more",
+  "name": "Seagram’s",
+  "pack": "",
+  "kind": "",
+  "also": "ginger ale mixers",
+  "unsized": true
+ }
+]
