@@ -10,6 +10,7 @@
   "businessName": "Pacific Produce",
   "shortName": "Pacific Produce",
   "structure": "cafeteria-tray",
+  "loadBackground": "#243b4b",
   "theme": {
     "slab": "#243b4b",
     "ink": "#10222e",

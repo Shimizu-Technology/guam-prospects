@@ -1255,6 +1255,15 @@
     display: none;
   }
 }
+/* On a tall window the footer reaches the bottom. */
+[data-site="pacific-produce"]:is(.page-contact, .page-missing) {
+  display: flex;
+  flex-direction: column;
+
+  & > .foot {
+    flex: 1 0 auto;
+  }
+}
 [data-site="pacific-produce"].page-contact .foot :is(.foot-call, address) {
   display: none;
 }
