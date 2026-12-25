@@ -1,339 +1,209 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { Pencil, X } from "lucide-react";
 import { SitePhoto } from "../../kit/SitePhoto";
-import {
-  BRANCHES,
-  BRAND_GROUPS,
-  CONTACT,
-  EXPORT_ISLANDS,
-  HOURS_LIST,
-  formatList,
-  searchFeaturedItems,
-  telHref,
-} from "./data";
-import { useWarehouseStatus } from "./hours";
-import { ShelfDesktop } from "./ShelfDesktop";
-import { ShelfMobile } from "./ShelfMobile";
+import { Art } from "./Art";
+import { Shelf, useSettled, type TagState } from "./Shelf";
+import { WritingLine } from "./Tag";
 import { makeGapAsk, makeItemAsk, type AskDraft } from "./ask";
+import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, searchFeaturedItems, telHref, type PublishedItem } from "./data";
+import { useWarehouseStatus } from "./hours";
+import { SOLO } from "./sizes";
 import { WarehouseFallback } from "./WarehouseFallback";
 
 const BASE = "/pacific-grocers";
 
+/** How each brand's featured items stand on its shelf, top one first. */
+const STACKS: Record<PublishedItem["brand"], string[][]> = {
+  Armour: [
+    ["armour-treet", "armour-premium-luncheon"],
+    ["armour-vienna-chicken", "armour-vienna-original"],
+    ["armour-potted-meat", "armour-beef-stew"],
+  ],
+  AriZona: [["arizona-fruit-punch"], ["arizona-watermelon"], ["arizona-mucho-mango"], ["arizona-golden-bear"]],
+  Clorox: [["clorox-toilet-bowl-bleach"]],
+};
+
+/** Kept while the site is open, so Back from another page finds the tag as it was left. */
+let lastWritten = "";
+
 export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
-  const [missingItem, setMissingItem] = useState("");
-  const [tagFocused, setTagFocused] = useState(false);
+  const [written, setWritten] = useState(lastWritten);
+  const [focused, setFocused] = useState(false);
   const status = useWarehouseStatus();
 
-  const trimmed = missingItem.trim();
-  const hasTyped = trimmed.length > 0;
-  const isActive = tagFocused || hasTyped;
+  const wanted = written.trim();
+  const matches = useMemo(() => (wanted ? searchFeaturedItems(wanted) : []), [wanted]);
+  const found = matches[0] ?? null;
+  const state: TagState = !wanted ? "empty" : found ? "found" : "asking";
+  const spoken = useSettled(
+    state === "found" && found ? `${found.brand} ${found.name}, ${found.unitShown}, is one we’ve featured.` : state === "asking" ? `${wanted} isn’t one of the items we’ve featured. You can ask if we carry it.` : "",
+  );
 
-  const matches = useMemo(() => (hasTyped ? searchFeaturedItems(trimmed) : []), [hasTyped, trimmed]);
-  const topMatch = matches[0] ?? null;
-  const showQuestionCarton = hasTyped && matches.length === 0;
-
-  function handleShelfSubmit(e: FormEvent) {
+  function write(value: string) {
+    lastWritten = value;
+    setWritten(value);
+  }
+  function submit(e: FormEvent) {
     e.preventDefault();
-    if (topMatch) {
-      onAsk(makeItemAsk(topMatch));
-      return;
-    }
-    onAsk(makeGapAsk(missingItem));
+    onAsk(found ? makeItemAsk(found) : makeGapAsk(wanted));
   }
 
   return (
     <>
-      {/* 1. First screen: sunlit shop wall, monumental headline, stocked wholesale shelf with one gap */}
-      <section className="pg-hero" aria-labelledby="pg-hero-title">
-        <div className="pg-wrap pg-hero-head">
-          <h1 id="pg-hero-title" className="pg-display pg-h1">
-            What ran out on your shelf?
-          </h1>
-          <p className="pg-hero-sub">
-            Over 30 years supplying Guam with over 5,000 wholesale food and non-food products.
-          </p>
-        </div>
-
-        <div className="pg-shelf-stage">
-          <div className="pg-shelf-svg-wrap pg-shelf-desktop-only">
-            <ShelfDesktop active={isActive} typedItem={missingItem} showQuestionCarton={showQuestionCarton} />
-          </div>
-          <div className="pg-shelf-svg-wrap pg-shelf-mobile-only">
-            <ShelfMobile active={isActive} typedItem={missingItem} showQuestionCarton={showQuestionCarton} />
-          </div>
-
-          <form className="pg-tag-form" onSubmit={handleShelfSubmit}>
-            <div className="pg-rail">
-              <div className="pg-tag-slot" data-idle={!isActive}>
-                <div className="pg-tag-paper">
-                  <Pencil className="pg-tag-pencil" size={17} strokeWidth={2.2} aria-hidden="true" />
-                  <div className="pg-tag-input-wrap">
-                    {!isActive && <span className="pg-tag-caret" aria-hidden="true" />}
-                    <input
-                      id="pg-shelf-tag"
-                      type="text"
-                      className="pg-tag-input"
-                      value={missingItem}
-                      onChange={(e) => setMissingItem(e.target.value)}
-                      onFocus={() => setTagFocused(true)}
-                      onBlur={() => setTagFocused(false)}
-                      placeholder="Type what ran out…"
-                      aria-label="What ran out on your shelf?"
-                      autoComplete="off"
-                    />
-                  </div>
-                  {missingItem.length > 0 && (
-                    <button
-                      type="button"
-                      className="pg-tag-clear"
-                      onClick={() => setMissingItem("")}
-                      aria-label="Clear shelf tag"
-                    >
-                      <X size={20} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              </div>
+      <section className="pg-hero" aria-labelledby="pg-title">
+        <Shelf state={state} item={found} reaching={focused || wanted.length > 0}>
+          <form className="pg-tag" data-state={state} onSubmit={submit}>
+            <div className="pg-tag-ask">
+              <h1 id="pg-title">{state === "found" ? "Is this it?" : state === "asking" ? "Do you carry" : "What ran out?"}</h1>
+              <WritingLine
+                value={written}
+                onChange={write}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                label="What ran out? Type an item."
+                placeholder="Type it here"
+                question={state === "asking"}
+              />
             </div>
-
-            {topMatch ? (
-              <div className="pg-shelf-action pg-shelf-matched" role="status" aria-live="polite">
-                <div className="pg-match-card">
-                  <div className="pg-match-meta">
-                    <span className="pg-match-kicker">Featured item</span>
-                    <strong className="pg-match-title">
-                      {topMatch.brand} {topMatch.name}
-                    </strong>
-                    <div className="pg-match-subrow">
-                      <span className="pg-match-unit pg-num">{topMatch.unitShown}</span>
-                      {matches.length > 1 && (
-                        <Link
-                          to={`${BASE}/lines?q=${encodeURIComponent(trimmed)}`}
-                          className="pg-match-more"
-                        >
-                          See all {matches.length} matches →
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="pg-btn pg-match-ask"
-                    onClick={() => onAsk(makeItemAsk(topMatch))}
-                  >
-                    Ask
+            <div className="pg-tag-say">
+              {state === "empty" && (
+                <p>
+                  <b>Free delivery anywhere on Guam, emergency runs included.</b> Wholesale food and supplies for stores, restaurants and hotels.
+                </p>
+              )}
+              {state === "found" && found && (
+                <p>
+                  <strong>
+                    {found.brand} {found.name}
+                  </strong>{" "}
+                  <span className="pg-nowrap">{found.unitShown}</span>
+                </p>
+              )}
+              {state === "asking" && <p>We haven’t featured this one here, but we supply far more than we show. Ask us.</p>}
+            </div>
+            <div className="pg-tag-do">
+              <button type="submit" className="pg-btn">
+                {state === "found" ? "Ask about this" : state === "asking" ? "Ask if we carry it" : "Ask us"}
+              </button>
+              {state === "found" ? (
+                <span className="pg-tag-more">
+                  {matches.length > 1 && <Link to={`${BASE}/lines?q=${encodeURIComponent(wanted)}`}>See all {matches.length}</Link>}
+                  <button type="button" onClick={() => onAsk(makeGapAsk(wanted))}>
+                    Something else
                   </button>
-                </div>
-
-                <button
-                  type="button"
-                  className="pg-brand-ask pg-general-ask"
-                  onClick={() => onAsk(makeGapAsk(missingItem))}
-                >
-                  Or ask about another line for “{trimmed}”
-                </button>
-              </div>
-            ) : (
-              <div className="pg-shelf-action">
-                {showQuestionCarton && (
-                  <p className="pg-unlisted-note" role="status">
-                    “{trimmed}” isn’t among these 11 featured items.
-                  </p>
-                )}
-                <button type="submit" className="pg-btn">
-                  {hasTyped ? "Ask if Pacific Grocers carries it" : "Ask Pacific Grocers"}
-                </button>
-              </div>
-            )}
+                </span>
+              ) : (
+                <a className="pg-tag-call" href={telHref(CONTACT.primaryPhone)}>
+                  Call {CONTACT.primaryPhone}
+                </a>
+              )}
+            </div>
+            <span className="pg-sr" role="status">
+              {spoken}
+            </span>
           </form>
-        </div>
+        </Shelf>
       </section>
 
-      {/* 2. Second screen: full-width Barrigada warehouse photo + the one big delivery moment */}
-      <section className="pg-warehouse-band pg-warehouse-captioned pg-dark" aria-label="Barrigada warehouse and Guam delivery">
-        <div className="pg-warehouse-media">
+      <section className="pg-brands" aria-labelledby="pg-brands-title">
+        <h2 id="pg-brands-title" className="pg-wrap">
+          Three of the brands we distribute. We supply over 5,000 products, food and non-food.
+        </h2>
+        {BRAND_GROUPS.map((group) => (
+          <Link key={group.brand} to={`${BASE}/lines?brand=${group.brand}`} className="pg-brand" data-brand={group.brand}>
+            <span className="pg-brand-deck pg-wrap">
+              <span className="pg-brand-name">{group.brand}</span>
+              <span className="pg-brand-goods" aria-hidden="true">
+                {STACKS[group.brand].map((stack) => (
+                  <span key={stack[0]} className="pg-stack">
+                    {stack.map((id) => (
+                      <span key={id} className="pg-solo" style={SOLO[id]}>
+                        <Art name={`solo-${id}`} sizes="240px" />
+                      </span>
+                    ))}
+                  </span>
+                ))}
+              </span>
+            </span>
+            <span className="pg-rail">
+              <span className="pg-wrap">
+                <span className="pg-rail-tag">{group.items.length === 1 ? "See the one we’ve featured" : `See the ${group.items.length} we’ve featured`}</span>
+              </span>
+            </span>
+          </Link>
+        ))}
+      </section>
+
+      <section className="pg-yard" id="delivery" aria-labelledby="pg-yard-title">
+        <div className="pg-yard-photo">
           <SitePhoto
             slug="pacific-grocers"
             name="warehouse"
             mobileName="warehouse-phone"
             sizes="100vw"
-            priority
-            alt="Pacific Grocers Barrigada warehouse under Guam sky with two white Isuzu delivery trucks parked on the yellow-curbed concrete ramp."
+            alt="Our Barrigada warehouse under a blue sky, with two white delivery trucks on the ramp."
             fallback={<WarehouseFallback />}
           />
+          <h2 id="pg-yard-title" className="pg-wrap">
+            In by container, out by truck.
+          </h2>
         </div>
-        <div className="pg-warehouse-caption">
-          <div className="pg-wrap">
-            <p className="pg-warehouse-quote">
-              From the northern end of Guam to the south, emergency runs included, local delivery carries no fee.
-            </p>
-            <div className="pg-warehouse-sub">
-              <span>196 Juan C. Fejeran St., Barrigada</span>
-              <Link to={`${BASE}/delivery`} className="pg-text-link">
-                Delivery, pickup, and outer islands →
-              </Link>
+        <ul className="pg-yard-tags pg-wrap">
+          <li>
+            <h3>Comes in</h3>
+            <p>We import from makers and distributors in the United States, Japan, Korea, the Philippines and other countries.</p>
+          </li>
+          <li>
+            <h3>Goes out</h3>
+            <p>Order by phone, by text, or from your sales rep when they visit. We drive it from one end of Guam to the other.</p>
+          </li>
+          <li>
+            <h3>Pick it up</h3>
+            <p>Walk-in and pickup customers are welcome at the Barrigada warehouse.</p>
+          </li>
+          <li>
+            <h3>Ships on</h3>
+            <p>We export by air cargo and by sea to {formatList(EXPORT_ISLANDS)}.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section className="pg-who" aria-labelledby="pg-who-title">
+        <div className="pg-wrap">
+          <h2 id="pg-who-title" className="pg-grow">
+            <span>From small hot dog stands,</span> <span>cafes and bakeries,</span> <span>gas stations, caterers,</span> <span>restaurants, hotels,</span> <span>food retailers on base</span> <span>and grocery stores</span>{" "}
+            <span>to large chain</span> <span>supermarkets.</span>
+          </h2>
+          <div className="pg-stockers">
+            <h3>And we’ll stock the shelf.</h3>
+            <p>Our merchandisers restock and organize any supermarket shelf that holds our goods. Our marketing team sets up food sampling in the store, and our sales reps can talk pricing with you.</p>
+            <p>We’ve been at it on Guam for over 30 years.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="pg-two" aria-labelledby="pg-two-title">
+        <h2 id="pg-two-title" className="pg-sr">
+          Guam and Saipan
+        </h2>
+        {BRANCHES.map((branch) => (
+          <div key={branch.id} className="pg-island">
+            <div className="pg-wrap pg-island-deck">
+              <h3>{branch.island}</h3>
+              <a href={telHref(branch.primaryPhone)}>{branch.primaryPhone}</a>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Familiar lines in monumental type, inviting buyers to ask about the rest */}
-      <section className="pg-section-paper" aria-labelledby="pg-published-heading">
-        <div className="pg-wrap">
-          <div className="pg-section-intro">
-            <h2 id="pg-published-heading" className="pg-display pg-h2">
-              A few lines you’ll recognize. Ask about the rest.
-            </h2>
-            <p className="pg-lead">
-              Pacific Grocers supplies over 5,000 food and non-food products in bulk. They import from manufacturers
-              and distributors in the United States, Japan, Korea, the Philippines, and other markets.
-            </p>
-          </div>
-
-          <ul className="pg-brand-list">
-            {BRAND_GROUPS.map((group) => (
-              <li key={group.brand} className="pg-brand-row">
-                <h3 className="pg-brand-name">{group.brand}</h3>
-                <p className="pg-brand-items">{group.summary}</p>
-                <button
-                  type="button"
-                  className="pg-brand-ask"
-                  onClick={() =>
-                    onAsk({
-                      title: `Ask about ${group.brand}`,
-                      about: [
-                        ["Brand", group.brand],
-                        ["Category", group.category],
-                      ],
-                      question: `Looking for current availability and wholesale case details for ${group.brand} lines.`,
-                    })
-                  }
-                >
-                  Ask about {group.brand}
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          <div className="pg-brand-foot">
-            <p>
-              These 11 items come from 2024 and 2025 promotions. Buying something else? The rest is a question away.
-            </p>
-            <Link to={`${BASE}/lines`} className="pg-text-link">
-              See these 11 featured items and search →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Who they supply: one large running Fraunces sentence + one service sentence & link to Delivery */}
-      <section className="pg-section-stucco" aria-labelledby="pg-supply-heading">
-        <div className="pg-wrap">
-          <div className="pg-supply-head">
-            <h2 id="pg-supply-heading" className="pg-display pg-h2">
-              From small hot&nbsp;dog stands to large chain supermarkets.
-            </h2>
-            <div className="pg-supply-link-col">
-              <p className="pg-lead">
-                Pacific Grocers backs local orders with free Guam delivery, Barrigada walk-in pickup, supermarket shelf
-                merchandising, and in-store food sampling.
-              </p>
-              <Link to={`${BASE}/delivery`} className="pg-text-link">
-                Delivery, pickup, and store support →
-              </Link>
-            </div>
-          </div>
-
-          <p className="pg-customers-sentence">
-            For over 30 years, they have supplied grocery stores, supermarkets, gas stations, bakeries, cafes,
-            restaurants, hotels, catering businesses, and military base food retailers across Guam.
-          </p>
-        </div>
-      </section>
-
-      {/* 5. Guam and Saipan: two shelves with primary phone, hours, and usual-hours status */}
-      <section className="pg-section-navy pg-dark" aria-labelledby="pg-branches-heading">
-        <div className="pg-wrap">
-          <div className="pg-section-intro">
-            <h2 id="pg-branches-heading" className="pg-display pg-h2">
-              Guam and Saipan, open Saturday mornings too.
-            </h2>
-            <p className="pg-clock-line pg-num">
-              Local time on Guam and Saipan right now: <strong>{status.timeLabel}</strong>. {status.holidayNote}
-            </p>
-          </div>
-
-          <div className="pg-branch-shelves">
-            {BRANCHES.map((branch) => (
-              <div key={branch.id} className="pg-branch-shelf">
-                <div>
-                  <h3 className="pg-branch-island">{branch.island}</h3>
-                  <p className="pg-branch-area">{branch.area}</p>
-                  <div className="pg-status-line" data-open={status.open}>
-                    <strong className="pg-status-state">{status.stateLabel}</strong>
-                    <span className="pg-status-sub">
-                      {status.detail} · {status.holidayNote}
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="pg-branch-meta">{branch.street}</p>
-                  {branch.mailing && <p className="pg-branch-meta">Mailing: {branch.mailing}</p>}
-                  <div className="pg-phone-primary-wrap">
-                    <a href={telHref(branch.primaryPhone)} className="pg-phone-primary">
-                      {branch.primaryPhone}
-                    </a>
-                  </div>
-                </div>
-
-                <dl className="pg-hours-dl">
-                  {HOURS_LIST.map((row) => (
-                    <div key={row.days}>
-                      <dt>{row.fullDays}</dt>
-                      <dd>{row.hours}</dd>
-                    </div>
-                  ))}
-                </dl>
+            <div className="pg-rail">
+              <div className="pg-wrap">
+                <p className="pg-rail-tag" data-open={status.open}>
+                  <strong>{status.open ? "Usually open now" : "Usually closed now"}</strong> <span className="pg-nowrap">{status.detail}</span>
+                </p>
               </div>
-            ))}
-          </div>
-
-          <div className="pg-export-strip">
-            <p>
-              From Guam, Pacific Grocers exports by air cargo and ocean freight to {formatList(EXPORT_ISLANDS)}.
-            </p>
-            <Link to={`${BASE}/contact`} className="pg-text-link">
-              All phone lines and addresses →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. Quiet closing contact section */}
-      <section className="pg-section-close" aria-labelledby="pg-close-heading">
-        <div className="pg-wrap pg-close-grid">
-          <div>
-            <h2 id="pg-close-heading" className="pg-display pg-h2">
-              Need a case price or an urgent run?
-            </h2>
-            <p className="pg-prose">
-              Call Barrigada or Saipan during hours, write to {CONTACT.email} with questions, or preview a message
-              right here.
-            </p>
-            <div className="pg-close-contacts">
-              <a href={telHref(CONTACT.primaryPhone)}>{CONTACT.primaryPhone}</a>
-              <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
             </div>
           </div>
-
-          <div>
-            <button type="button" className="pg-btn" onClick={() => onAsk(makeGapAsk(missingItem))}>
-              Ask Pacific Grocers
-            </button>
-          </div>
-        </div>
+        ))}
+        <p className="pg-wrap pg-two-more">
+          <Link to={`${BASE}/contact`}>Hours, addresses and every line</Link>
+        </p>
       </section>
     </>
   );

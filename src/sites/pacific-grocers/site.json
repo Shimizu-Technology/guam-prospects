@@ -1,44 +1,45 @@
 {
   "held": true,
-  "routes": ["", "lines", "delivery", "contact"],
+  "routes": [
+    "",
+    "lines",
+    "contact"
+  ],
   "slug": "pacific-grocers",
   "businessName": "Pacific Grocers",
   "shortName": "Pacific Grocers",
-  "structure": "edge-shelf-inquiry",
+  "structure": "shelf-with-a-gap",
   "preloadFonts": [
-    "fraunces-latin-standard-normal",
-    "dm-sans-latin-wght-normal",
-    "big-shoulders-stencil-display-latin-700-normal"
+    "changa-one-latin-400-normal",
+    "sofia-sans-latin-wght-normal"
   ],
   "theme": {
-    "navy": "#0A3E87",
-    "marine": "#092B5C",
-    "cyan": "#0B93D3",
-    "tagYellow": "#F6D448",
-    "stucco": "#F5F3EC",
-    "stone": "#EAE6DA",
-    "paper": "#FAF9F4",
-    "ink": "#111A26",
-    "muted": "#283444"
+    "blue": "#0A3E87",
+    "deep": "#072A61",
+    "rail": "#1450AD",
+    "panel": "#2560B8",
+    "tagYellow": "#FFD21F",
+    "paper": "#FFFFFF",
+    "ink": "#0B1C38"
   },
   "imagery": {
     "hero": {
-      "image": "warehouse",
-      "mobileImage": "warehouse-phone",
-      "alt": "Pacific Grocers Barrigada warehouse under Guam sky with two white Isuzu delivery trucks parked on the yellow-curbed concrete ramp."
+      "image": "shelf-wide",
+      "mobileImage": "shelf-phone",
+      "alt": "A drawing of a packed store shelf in plain bright wrappers, with one gap in the middle and rings left in the dust."
     }
   },
   "signatureMoment": {
     "name": "The gap on the shelf",
-    "description": "An edge-to-edge sunlit wholesale shelf stocked with unbranded bulk goods and one open gap. Typing what ran out matches featured items under the steel rail first, or drops a plain question-marked kraft carton into the gap for anything unlisted."
+    "description": "Write what ran out on the yellow tag. The lights drop everywhere but the gap. If it is one of the eleven featured items, a plain version slides forward from the back of the shelf. If not, the gap stays and the tag becomes the question: Do you carry it? With reduced motion each state is simply there."
   },
   "system": {
-    "name": "Wholesale shelves and shelf-rail tags",
+    "name": "Shelves, price rails and yellow tags",
     "elements": [
-      "Edge-to-edge wholesale shelf stocked with 5-gallon jugs, shrink-wrapped can trays, stitched rice sacks, number-10 tins, taped kraft cases, and clear bottles",
-      "Yellow shelf-rail writing tag on the home opening and featured-items search rail",
-      "Steel price rail divider with freight tag between Guam local delivery and outer-island export sections",
-      "Guam and Saipan branch shelves with usual-hours rail tags"
+      "A modeled and lit shelf of unbranded goods, drawn from code in art/",
+      "Brand names standing on price rails beside plain versions of the featured items",
+      "Featured items as facings on a store unit, each row ending in a gap to ask about",
+      "Opening hours as cartons: five tall, one short, and a gap for Sunday"
     ]
   }
 }

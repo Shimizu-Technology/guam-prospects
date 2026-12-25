@@ -2,30 +2,274 @@
   "logo": {
     "file": "logo-main-blue.png",
     "kind": "logo",
-    "widths": [293]
+    "widths": [
+      293
+    ]
+  },
+  "shelf-wide": {
+    "file": "art/shelf-wide.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      1000,
+      1400,
+      1900,
+      2352
+    ],
+    "extract": {
+      "left": 574,
+      "top": 28,
+      "width": 2352,
+      "height": 1365
+    }
+  },
+  "shelf-phone": {
+    "file": "art/shelf-phone.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      480,
+      780,
+      1050
+    ],
+    "extract": {
+      "left": 105,
+      "top": 30,
+      "width": 1050,
+      "height": 2100
+    }
   },
   "warehouse": {
     "file": "dsc00632-hero.jpg",
     "kind": "photo",
-    "widths": [800, 1280, 1600, 2230],
-    "extract": { "left": 0, "top": 0, "width": 2230, "height": 1030 }
+    "widths": [
+      800,
+      1280,
+      1600,
+      2230
+    ],
+    "extract": {
+      "left": 0,
+      "top": 0,
+      "width": 2230,
+      "height": 1030
+    }
   },
   "warehouse-phone": {
     "file": "dsc00632-hero.jpg",
     "kind": "photo",
-    "widths": [480, 780, 815],
-    "extract": { "left": 965, "top": 120, "width": 815, "height": 755 }
+    "widths": [
+      480,
+      780,
+      815
+    ],
+    "extract": {
+      "left": 965,
+      "top": 120,
+      "width": 815,
+      "height": 700
+    }
   },
-  "delivery-trucks": {
-    "file": "dsc00632-hero.jpg",
+  "week-wide": {
+    "file": "art/week-wide.png",
     "kind": "photo",
-    "widths": [800, 1210],
-    "extract": { "left": 930, "top": 380, "width": 1210, "height": 485 }
+    "widths": [
+      1000,
+      1400,
+      1980
+    ],
+    "extract": {
+      "left": 330,
+      "top": 0,
+      "width": 1980,
+      "height": 418
+    },
+    "quality": 60
   },
-  "delivery-trucks-phone": {
-    "file": "dsc00632-hero.jpg",
+  "week-phone": {
+    "file": "art/week-phone.png",
     "kind": "photo",
-    "widths": [480, 700],
-    "extract": { "left": 970, "top": 410, "width": 700, "height": 450 }
+    "widths": [
+      480,
+      780,
+      1196
+    ],
+    "quality": 60
+  },
+  "fill-armour-treet": {
+    "file": "art/fill-armour-treet.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-armour-premium-luncheon": {
+    "file": "art/fill-armour-premium-luncheon.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-armour-potted-meat": {
+    "file": "art/fill-armour-potted-meat.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-armour-vienna-original": {
+    "file": "art/fill-armour-vienna-original.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-armour-vienna-chicken": {
+    "file": "art/fill-armour-vienna-chicken.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-armour-beef-stew": {
+    "file": "art/fill-armour-beef-stew.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-arizona-fruit-punch": {
+    "file": "art/fill-arizona-fruit-punch.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-arizona-watermelon": {
+    "file": "art/fill-arizona-watermelon.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-arizona-mucho-mango": {
+    "file": "art/fill-arizona-mucho-mango.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-arizona-golden-bear": {
+    "file": "art/fill-arizona-golden-bear.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "fill-clorox-toilet-bowl-bleach": {
+    "file": "art/fill-clorox-toilet-bowl-bleach.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      560
+    ]
+  },
+  "solo-armour-treet": {
+    "file": "art/solo-armour-treet.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
+  },
+  "solo-armour-premium-luncheon": {
+    "file": "art/solo-armour-premium-luncheon.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
+  },
+  "solo-armour-potted-meat": {
+    "file": "art/solo-armour-potted-meat.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
+  },
+  "solo-armour-vienna-original": {
+    "file": "art/solo-armour-vienna-original.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
+  },
+  "solo-armour-vienna-chicken": {
+    "file": "art/solo-armour-vienna-chicken.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
+  },
+  "solo-armour-beef-stew": {
+    "file": "art/solo-armour-beef-stew.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
+  },
+  "solo-arizona-fruit-punch": {
+    "file": "art/solo-arizona-fruit-punch.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
+  },
+  "solo-arizona-watermelon": {
+    "file": "art/solo-arizona-watermelon.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
+  },
+  "solo-arizona-mucho-mango": {
+    "file": "art/solo-arizona-mucho-mango.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
+  },
+  "solo-arizona-golden-bear": {
+    "file": "art/solo-arizona-golden-bear.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
+  },
+  "solo-clorox-toilet-bowl-bleach": {
+    "file": "art/solo-clorox-toilet-bowl-bleach.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      600
+    ]
   }
 }

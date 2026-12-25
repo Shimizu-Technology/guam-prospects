@@ -1,24 +1,23 @@
 import { Link } from "react-router";
+import { Art } from "./Art";
 
 const BASE = "/pacific-grocers";
 
 export function NotFoundPage() {
   return (
-    <section className="pg-section-paper" aria-labelledby="pg-404-title">
-      <div className="pg-wrap">
-        <h1 id="pg-404-title" className="pg-display pg-h1">
-          That shelf isn’t here.
-        </h1>
-        <p className="pg-prose">
-          The page you asked for isn’t part of this Pacific Grocers concept. Start from the home shelf or browse the
-          items we’ve featured.
-        </p>
-        <div className="pg-empty-actions" style={{ marginTop: 28 }}>
+    <section className="pg-missing" aria-labelledby="pg-404-title">
+      <div className="pg-missing-picture">
+        <Art name="shelf-wide" mobileName="shelf-phone" priority />
+      </div>
+      <div className="pg-missing-tag">
+        <h1 id="pg-404-title">Nothing on this shelf.</h1>
+        <p>That page isn’t here. Start from the front, or look at what we’ve featured.</p>
+        <div className="pg-tag-do">
           <Link to={BASE} className="pg-btn">
-            Back to home shelf
+            Go to the front
           </Link>
-          <Link to={`${BASE}/lines`} className="pg-text-link">
-            Featured items →
+          <Link to={`${BASE}/lines`} className="pg-quiet">
+            Featured items
           </Link>
         </div>
       </div>

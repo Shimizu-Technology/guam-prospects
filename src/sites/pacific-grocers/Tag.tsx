@@ -1,0 +1,60 @@
+import { type ReactNode, type Ref } from "react";
+import { X } from "lucide-react";
+
+/** The line on a yellow shelf tag that you write on. The word sits in the sentence around it. */
+export function WritingLine({
+  value,
+  onChange,
+  onFocus,
+  onBlur,
+  label,
+  placeholder,
+  question = false,
+  ref,
+  children,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  label: string;
+  placeholder: string;
+  /** Ends the line with a question mark, once the tag has become the question. */
+  question?: boolean;
+  ref?: Ref<HTMLInputElement>;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="pg-line" data-written={value.length > 0} data-long={value.length > 15}>
+      <label className="pg-line-word" data-value={value || placeholder}>
+        <input
+          ref={ref}
+          type="text"
+          size={1}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          placeholder={placeholder}
+          aria-label={label}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="go"
+          maxLength={60}
+        />
+      </label>
+      {question && (
+        <span className="pg-line-mark" aria-hidden="true">
+          ?
+        </span>
+      )}
+      {value && (
+        <button type="button" className="pg-line-clear" onClick={() => onChange("")} aria-label="Clear">
+          <X size={24} strokeWidth={2.6} aria-hidden="true" />
+        </button>
+      )}
+      {children}
+    </div>
+  );
+}
