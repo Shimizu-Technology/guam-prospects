@@ -2,7 +2,9 @@ import { BreadRenderer, type Camera, type Scene } from "./renderer";
 
 interface Surface {
   canvas: HTMLCanvasElement;
+  /** Null until `ready` settles, and after it if WebGL can't be used. */
   renderer: BreadRenderer | null;
+  ready: Promise<void>;
 }
 
 /**
@@ -15,14 +17,17 @@ export function surface(kind: "stage" | "still"): Surface {
   const have = surfaces[kind];
   if (have) return have;
   const canvas = document.createElement("canvas");
-  const made: Surface = { canvas, renderer: BreadRenderer.create(canvas) };
+  const open = async () => {
+    made.renderer = await BreadRenderer.create(canvas);
+  };
+  const made: Surface = { canvas, renderer: null, ready: Promise.resolve() };
+  made.ready = open();
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     made.renderer = null;
   });
   canvas.addEventListener("webglcontextrestored", () => {
-    made.renderer = BreadRenderer.create(canvas);
-    window.dispatchEvent(new Event("resize"));
+    made.ready = open().then(() => void window.dispatchEvent(new Event("resize")));
   });
   surfaces[kind] = made;
   return made;

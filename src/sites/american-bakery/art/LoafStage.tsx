@@ -62,8 +62,12 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
     };
     wake.current = run;
 
-    const begin = () => {
-      const { canvas, renderer } = surface("stage");
+    let gone = false;
+    const begin = async () => {
+      const stage = surface("stage");
+      await stage.ready;
+      if (gone) return;
+      const { canvas, renderer } = stage;
       if (renderer) {
         canvas.className = "ab-stage-canvas";
         box.appendChild(canvas);
@@ -85,8 +89,9 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
     const redraw = () => started && paint();
     window.addEventListener("resize", redraw);
     // The words come first; the loaf follows as soon as they're on screen.
-    const later = setTimeout(begin, 30);
+    const later = setTimeout(() => void begin(), 30);
     return () => {
+      gone = true;
       clearTimeout(later);
       cancelAnimationFrame(frame);
       watch.disconnect();

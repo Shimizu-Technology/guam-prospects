@@ -349,11 +349,20 @@ export class BreadRenderer {
   private shadeTex: WebGLTexture;
 
   /** Null when the browser can't do it; the caller shows the flat drawing instead. */
-  static create(canvas: HTMLCanvasElement): BreadRenderer | null {
+  /** Compiles off the main thread where the browser can, so a first visit stays responsive. */
+  static async create(canvas: HTMLCanvasElement): Promise<BreadRenderer | null> {
     const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power" });
     if (!gl) return null;
     try {
-      return new BreadRenderer(gl);
+      const made = new BreadRenderer(gl);
+      const parallel = gl.getExtension("KHR_parallel_shader_compile");
+      if (parallel) {
+        while (!gl.isContextLost() && !gl.getProgramParameter(made.program, parallel.COMPLETION_STATUS_KHR)) {
+          await new Promise((next) => setTimeout(next, 16));
+        }
+      }
+      made.finish();
+      return made;
     } catch (error) {
       console.warn(error);
       return null;
@@ -374,15 +383,18 @@ export class BreadRenderer {
       gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
+    this.program = program;
+    this.shadeTex = gl.createTexture();
+  }
+
+  private finish() {
+    const { gl, program } = this;
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       const logs = (gl.getAttachedShaders(program) ?? []).map((s) => gl.getShaderInfoLog(s)).join("\n");
       throw new Error(logs || "link");
     }
-    this.program = program;
     for (const name of ["uViewProj", "uEye", "uOcc", "uOccCount", "uLight"]) this.loc[name] = gl.getUniformLocation(program, name);
-    const tex = gl.createTexture();
-    this.shadeTex = tex;
-    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.bindTexture(gl.TEXTURE_2D, this.shadeTex);
     for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);

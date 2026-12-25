@@ -75,7 +75,7 @@ export const BREADS: Bread[] = [
   { name: "Sungrain Whole Wheat", pack: "16 oz loaf", group: "loaves", also: "whole grain 16oz" },
 
   { name: "Croutons", pack: "16 oz bag", group: "crumbs", also: "salad soup 16oz" },
-  { name: "Bread Crumbs", pack: "16 oz bag", group: "crumbs", also: "breading breadcrumbs panko 16oz" },
+  { name: "Bread Crumbs", pack: "16 oz bag", group: "crumbs", also: "breading breadcrumbs 16oz" },
 
   { name: "Hamburger Buns", pack: "6 to a pack, 12 oz", group: "buns", also: "burger plain" },
   { name: "Hamburger Buns with Seeds", pack: "6 to a pack", group: "buns", also: "burger sesame seeded" },
