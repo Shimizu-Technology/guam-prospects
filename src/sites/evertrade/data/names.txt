@@ -1,0 +1,399 @@
+# index in facts.json products | group | title | size | pack | detail | codes (blank = the single code in the source; label=code; ...)
+0|knives|Chef's knife, assorted handles (China)|10″||Black, blue, green, purple, red, tan, white or yellow handle|-
+1|takeout|Hinged container, bagasse, 1 compartment|9″ × 9″|200 per case|Compostable bagasse|
+2|cups|Clear plastic cup|20 oz|1,000 per case (20 sleeves of 50)|98 mm rim. Lids sold separately|
+3|gloves|Vinyl gloves, powder free|S, M, L|100 per box, 10 boxes per case||Small=FP-GV1006; Medium=GE-Vinyl-M; Large=GE-Vinyl-L
+4|gloves|Latex exam gloves|S, XL|100 per box, 10 boxes per case||Small=FP-GL1016; X-Large=PF-GL1019
+5|cups|Clear plastic cup|12–14 oz|1,000 per case (20 sleeves of 50)|98 mm rim. Lids sold separately|
+6|cups|Clear plastic cup|32 oz|300 per case (12 sleeves of 25)|107 mm rim. Lids sold separately|
+7|cups|Clear plastic cup|16 oz|1,000 per case (20 sleeves of 50)|98 mm rim. Lids sold separately|
+8|cups|Clear plastic cup|12 oz|1,000 per case (20 sleeves of 50)|92 mm rim. Lids sold separately|
+9|cups|Clear plastic cup|24 oz|600 per case (12 sleeves of 50)|98 mm rim. Lids sold separately|
+10|cups|Clear plastic cup|9 oz|1,000 per case (20 sleeves of 50)|92 mm rim. Lids sold separately|
+11|gloves|Poly food handling gloves||500 per box, 20 boxes per case||
+12|lids|Straw-less sipper lid|98 mm|1,000 per case (20 sleeves of 50)|For 12–24 oz plastic cups|
+13|lids|Flat lid, no hole|98 mm|1,000 per case (20 sleeves of 50)|For 12–24 oz plastic cups|
+14|lids|Flat lid|98 mm|1,000 per case (20 sleeves of 50)|For 12–24 oz plastic cups|
+15|lids|Flat lid|92 mm|1,000 per case (20 sleeves of 50)|For 9–12 oz plastic cups|
+16|lids|Flat lid, no hole|92 mm|1,000 per case (20 sleeves of 50)|For 9–12 oz cups|
+17|lids|Flat lid|107 mm|500 per case (10 sleeves of 50)|For 32 oz cups|
+18|lids|Straw-less sipper lid|107 mm|1,000 per case (20 sleeves of 50)|For 32 oz cups|
+19|takeout|Hinged container, bagasse, 3 compartments|8″ × 8″|200 per case|Compostable bagasse|
+20|takeout|Hinged container, bagasse, 1 compartment|8″ × 8″|200 per case|Compostable bagasse|
+21|takeout|Hinged container, bagasse, 3 compartments|9″ × 9″|200 per case|Compostable bagasse|
+22|takeout|Hinged container, bagasse, 1 compartment|9″ × 6″|200 per case|Compostable bagasse|
+23|takeout|Hinged container, bagasse, 1 compartment|6″ × 6″|500 per case|Compostable bagasse|
+24|plates|Round plate, bagasse, 1 compartment|6″|1,000 per case (20 sleeves of 50)||
+25|plates|Round plate, bagasse, 1 compartment|7″|1,000 per case (20 sleeves of 50)||
+26|knives|Cutting board rack|||
+27|plates|Round plate, bagasse, 1 compartment|9″|500 per case (10 sleeves of 50)||
+28|plates|Round plate, bagasse, 3 compartments|9″|500 per case (10 sleeves of 50)||
+29|plates|Round plate, bagasse, 1 compartment|10″|500 per case (10 sleeves of 50)||
+30|gloves|Blue vinyl gloves, powder free|M, L|100 per box, 10 boxes per case||Medium=GN103-BM; Large=GN103-BL
+31|gloves|Nitrile gloves, powder free||100 per box, 10 boxes per case||-
+32|knives|Cutting board, medium density|12 × 18 × ½″|||Green=PER1218MG; Tan=PER1218MT; Blue=PER1218MB; White=PER1218MD; Red=PER1218MR; Yellow=PER1218MY
+33|knives|Cutting board, medium density|15 × 20 × ½″|||Green=PER1520MG; Red=PER1520MR; White=PER1520MD; Tan=PER1520MTN; Blue=PER1520MBL; Yellow=PER1520MDY
+34|knives|Cutting board, medium density|18 × 24 × ½″|||Green=PER1824MG; Red=PER1824MR; White=PER1824MD; Tan=PER1824TN; Blue=PER1824BL; Yellow=PER1824DY
+35|knives|Cutting board|12 × 18 × ¾″|||White=PEM1218MD; Tan=PEM1218MTN
+36|knives|Cutting board, medium density|15 × 20 × ¾″|||Tan=PEM1520MTN
+37|knives|Chef's knife, assorted handles (Japan)|10″||Black, green, red, white or yellow handle|-
+38|gloves|Housekeeping gloves|M, L|1 pair, 12 dozen per case||Medium=7444782M; Large=77872
+39|knives|Chef's knife, assorted handles (China)|12″||Black, blue, green, red, tan, white or yellow handle|-
+40|gloves|Grill and oven mitts|13″, 17″|Sold by the pair||13″=SOM13; 17″=SOM17
+41|knives|Chef's knife, assorted handles (Japan)|12″||Brown, green, red or white handle|-
+42|cleaning|Cotton mop head|#16, #24|Sold each, 1 dozen per case||#16=16 BCT cotton; #24=24 BCT cotton
+43|flatware|Carving knife|12⅞″||Wave cut, hollow handle, one piece, silver-plated stainless steel|
+44|cleaning|Rayon mop head|#16, #24|Sold each, 1 dozen per case||#16=16 BCT rayon; #24=24 BCT rayon
+45|flatware|Dinner knife, Regal|8¾″||Extra heavy weight stainless steel, mirror polish|
+46|takeout|Microwavable rectangular container and lid (China)|12, 28, 30 oz|150 per case|The 30 oz has 2 compartments|12 oz=IM-FC1012B_CN; 28 oz=IM-FC1028B_CN; 30 oz, 2 compartments=IM-FC1030B 2C-CN
+47|flatware|Dinner knife, Swedish Modern|8¼″||Wave cut, heavy weight stainless steel, satin handles|
+48|takeout|Microwavable round container and lid (China)|16, 32 oz|150 per case||16 oz=IM-FC4016B_CN; 32 oz=IM-FC4032B_CN
+49|takeout|Microwavable rectangular container and lid, black (Taiwan)|12, 24, 30, 38 oz|150 per case|The 30 oz has 2 compartments|12 oz=IM-FC1012B_T; 24 oz=IM-FC1024B_T; 38 oz=IM-FC1038B_T; 30 oz, 2 compartments=IM-FC1030B-2C_T
+50|takeout|Microwavable round container and lid, black (Taiwan)|24, 48 oz|150 per case||24 oz=IM-FC4024B_T; 48 oz=IM-FC4048B_T
+51|flatware|Dinner knife, Pebble|8½″||Heavy weight 18/0 stainless steel, mirror polish|
+52|knives|Jumbo steak knife, wooden handle|5″||Rounded tip, stainless steel, hardwood handle|
+53|flatware|Dinner knife, Windsor|8⅜″||Wave cut, heavy weight stainless steel, mirror polish|
+54|flatware|Dinner knife, Dominion|7⅞″||Wave cut, medium weight stainless steel, mirror polish|
+55|knives|Paring knife (Japan)|3″||Molybdenum stainless steel, brown ABS handle|
+56|knives|Paring knife (China)|3″||Straight edge, molybdenum stainless steel, black handle|
+57|knives|Boning knife, red|6″|||
+58|knives|Butcher sharpening steel|10, 12, 14″||Magnetized fine cut, tempered steel|PC12010/12/14
+59|knives|Cleaver|6″, 9″||Molybdenum stainless steel|
+60|tools|Spatula turner, stiff|8 × 2¾″||14¾″ overall, stainless steel|
+61|knives|Cook's knife (Japan)|8″||Molybdenum stainless steel|
+62|knives|Cook's knife (China)|8″||Molybdenum stainless steel, polypropylene handle|
+63|knives|Slicer knife (China)|10, 12, 14″||Molybdenum stainless steel, polypropylene handle|PC15410CH /12CH /14CH
+64|knives|Scimitar knife|12″||Molybdenum stainless steel, ABS handle|
+65|knives|Bread knife|10″, 12″||Molybdenum stainless steel, ABS handle|
+66|knives|Butcher knife|10″||Molybdenum stainless steel, ABS handle|
+67|knives|Steak knife, ABS handle|5″||Full wave cut, stainless steel|
+68|knives|Steak knife, hardwood handle|4¾″||Full wave cut, stainless steel|
+69|plates|Plastic fork, white||1,000 per case (10 bags of 100)|Medium weight|
+70|plates|Plastic spoon, white||1,000 per case (10 bags of 100)|Medium weight|
+71|pans|Aluminum oval pan||50 per case||
+72|pans|Aluminum pan, half, shallow|Half|100 per case||
+73|pans|Aluminum pan, half, medium|Half|100 per case||
+74|pans|Aluminum oval pan||25 per case||
+75|pans|Aluminum pan, full, medium|Full|50 per case||
+76|pans|Aluminum pan, half, deep, Prestige|Half|100 per case||
+77|pans|Aluminum pan, full, deep|Full|50 per case||
+78|pans|Aluminum pan, half, deep, Western|Half|100 per case||
+79|pans|Aluminum rectangle roaster|⅔|50 per case||
+80|pans|Aluminum pan cover, full|Full|50 per case||
+81|bags|Trash bag, biodegradable, black, 16 mic|33 gal|250 per case|33 × 40″|
+82|bags|Trash bag, biodegradable, natural, 16 mic|33 gal|250 per case|33 × 40″|
+83|bags|Trash bag, biodegradable, black, 16 mic|12–16 gal|500 per case|24 × 33″|
+84|bags|Trash bag, biodegradable, black, 19 mic|45 gal|200 per case|40 × 48″|
+85|bags|Trash bag, biodegradable, natural|45 gal|250 per case|40 × 48″|
+86|bags|Trash bag, biodegradable, natural, 6 mic|7–10 gal|1,000 per case|24 × 24″|
+87|bags|Trash bag, biodegradable, natural, 17 mic|55 gal|200 per case||
+88|bags|Trash bag, biodegradable, natural, 17 mic|55 gal|200 per case||
+89|bags|Trash bag, biodegradable, natural, 17 mic|55 gal|200 per case||
+90|bags|Trash bag, natural, 24 mic|33 gal|250 per case|33 × 40″|
+91|bags|Trash bag, natural, 16 mic|33 gal|250 per case|33 × 40″|
+92|bags|Trash bag, natural, 22 mic|55 gal|200 per case|36 × 60″|
+93|bags|Trash bag, natural, 6 mic|4–5 gal|2,000 per case||
+94|bags|Trash bag, natural, 19 mic|45 gal|250 per case|40 × 48″|
+95|bags|Trash bag, clear, 0.50 mil|12–16 gal|500 per case|24 × 33″|
+96|bags|Trash bag, clear, 8 mic|12–16 gal|1,000 per case|24 × 33″|
+97|bags|Trash bag, clear, 2.0 mil|45 gal|125 per case||
+98|tools|Refrigerator and freezer thermometer|−20 to 80°F|Sold each||
+99|tools|Refrigerator and freezer thermometer|−40 to 80°F|Sold each||
+100|tools|Digital thermometer, thin probe, red|||
+101|tools|Pocket test thermometer|0–220°F|Sold each||
+102|tools|Digital thermometer, dual temp, thick probe|||
+103|tools|Oven thermometer|50–550°F|||
+104|tools|Candy and fry thermometer, 12″|50–550°F|Sold each||
+105|tools|Candy, jelly and deep fry thermometer|||
+106|tools|Pocket test thermometer|50–550°F|||
+107|tools|High heat rubber spatula, plate scraper|16″|Sold each||
+108|tools|Square end turner, wood handle||Sold each|Stainless steel|
+109|tools|Hamburger turner, long handle|19.5″|Sold each||
+110|tools|Turner, wood handle|5″ × 6″|Sold each||
+111|tools|Perforated turner, plastic handle|||
+112|tools|Stiff turner, wood handle|3 × 8|Sold each|Stainless steel|
+113|tools|Perforated turner|||
+114|tools|Perforated turner, wood handle||Sold each||
+115|straws|Frill toothpick, assorted colors|2.75″|10 boxes per case||
+116|straws|Frill toothpick, assorted colors|3.75″|1,000 per box, 10 boxes per case||
+117|straws|Toothpick, regular, cello wrap||1,000 per box, 12 boxes per case||
+118|straws|Sword picks||1,000 per box, 10 boxes per case||
+119|straws|Toothpick, mint, cello wrap||1,000 per box, 12 boxes per case||
+120|straws|Cocktail parasols||144 per box, 10 boxes per case||
+121|tools|Tong, plastic, scalloped grip|6″|Sold each, 1 dozen per box||Black=6TGS110; Beige=6TGS133
+122|tools|Tong, Cambro|6″|Sold each||Beige=TG6/133; Black=TG6/110
+123|tools|Tong, plastic, scalloped grip|9″|Sold each, 1 dozen per box||Black=9TGS110; Beige=9TGS133
+124|tools|Tong, Cambro|9″|Sold each||Beige=TG9/133; Black=TG9/110
+125|tools|Tong, stainless steel, extra heavy|9½″|Sold each||
+126|takeout|Gourmet food container|8 oz|500 per case (20 sleeves of 25)|96 mm rim|
+127|tools|Tong, stainless steel|9½″|||Black=5511BK; Green=5511GR
+128|takeout|Gourmet food container|10 oz|500 per case (20 sleeves of 25)|96 mm rim|
+129|takeout|Gourmet food container|16 oz|500 per case (20 sleeves of 25)|96 mm rim|
+130|takeout|Fold-To-Go box, kraft|30 oz|450 per case (9 sleeves of 50)||
+131|takeout|Fold-To-Go box, kraft|48 oz|300 per case (6 sleeves of 50)||
+132|takeout|Fold-To-Go box, kraft|76 oz|200 per case (4 sleeves of 50)||
+133|takeout|Fold-To-Go box, kraft|110 oz|160 per case (4 sleeves of 40)||
+134|tools|Tong, stainless steel, extra heavy|12″|||
+135|tools|Tong, stainless steel, seven colors|12″|||Blue=5512BL; White=5512WH; Green=5512GR; Yellow=5512YL; Black=5512BK; Red=5512RD; Tan=5512TN
+136|tools|Tong, plastic, scalloped grip|12″|||Beige=12TGS133
+137|lids|Flat lid for gourmet food containers|96 mm|1,000 per case (20 sleeves of 50)||
+138|pans|Frying pan, non-stick, Eagleware|8, 10, 12, 14″||U.S. made|8″=SEW1020; 10″=SEW1025; 12″=SEW1030; 14″=SEW1035
+139|plates|Plastic knife, white||1,000 per case (10 bags of 100)|Medium weight|
+140|wraps|PVC film wrap|12, 18, 24″||Prestige is one of the brands listed. Ask for 24″ codes|12 × 1000=121; 12 × 2000, Prestige=122P; 12 × 3000=123F; 18 × 1000=181F; 18 × 2000=182; 18 × 2000, Prestige=182P; 18 × 3000=183F
+141|wraps|Meat film wrap|15, 17, 18″|||15 × 5000=MWL15; 17 × 5000=MWL17; 18 × 5000=MWL18
+142|wraps|Pallet stretch wrap||||4 × 18 × 1000, 115 gauge=HW18115GE or HW18115WP; 4 × 18 × 1500, 90 gauge=HW1890WP or HW1890GE
+143|cups|Portion cup, squat|1 oz||Lids sold separately|
+144|cups|Portion cup, clear|2 oz|2,500 per case|Lids sold separately|
+145|wraps|Aluminum foil|12, 18, 24″||Ask about pop-up and interfolded sheets too|12 × 200, 12 per case=216; 12 × 1000=221; 12 × 1000, El Dorado=244; 18 × 1000=281; 18 × 1000, El Dorado=293; 18 × 500, Spring Grove, heavy duty=297; 24 × 1000, standard duty=241; 24 × 1000, heavy duty=242
+146|plates|Paper plate|9″|1,200 per case (8 packs of 150)||
+147|paper|Toilet tissue, 2 ply|500 sheets|96 rolls per case||KG046
+148|cups|Squat plastic cup|9 oz|1,000 per case (20 sleeves of 50)|Dart|
+149|lids|Lid for 9 oz squat plastic cup|9 oz|1,000 per case (10 sleeves of 100)||
+150|plates|Bamboo chopsticks, paper wrapped|9″|1,000 per case (20 bags of 50)||
+151|cups|Portion cup, clear, Karat|4 oz|2,500 per case|Lids sold separately|
+152|plates|Plastic fork, bulk box||1,000 per box|Medium weight|
+153|plates|Plastic spoon, bulk box||1,000 per box|Medium weight|
+154|paper|Jumbo toilet tissue roll|1000 ft|12 per case||JS-JRT1000
+155|plates|Cutlery kit, white||250 kits|Poly wrapped: knife, fork, soup spoon and single-ply napkin|
+156|plates|Plastic spork||1,000 per case (10 sleeves of 100)|Medium weight|
+157|plates|Wooden spoon||1,000||
+158|plates|Wooden fork||1,000||
+159|lids|Lid for 1 oz tall portion cup|1 oz tall|2,500 per case||
+160|cups|Portion cup, tall, clear|1 oz|2,500 per case||
+161|lids|Lid for 1 oz squat portion cup|1, 1.5, 2 oz|2,500 per case|Does not fit the 1 oz tall portion cup|
+162|lids|Dome lid|107 mm|500 per case (10 sleeves of 50)|For 32 oz plastic cups|
+163|lids|Sipper dome lid for 8 oz hot cup|8 oz|1,000 per case (20 sleeves of 50)||
+164|lids|Lid for 4 oz portion cup|4 oz|2,500 per case||
+165|lids|Sipper dome lid, white|90 mm|1,000 lids|For 12–20 oz hot cups|
+166|lids|Lid for 2 oz portion cup|2 oz|2,500 per case||
+167|lids|Sipper dome lid, black|90 mm|1,000 lids|For 12–20 oz hot cups|
+168|lids|Dome lid|98 mm|1,000 lids|For 14–24 oz plastic cups|
+169|lids|Dome lid, no hole|98 mm|1,000 lids|For 14–24 oz plastic cups|
+170|paper|Dispenser napkin||10,000 per case (20 packs of 500)||
+171|paper|Dispenser napkin, tall fold, Karat||10,000 per case (20 × 500)||
+172|paper|Dinner napkin, white, 2-ply|15″ × 17″|3,000 per case (20 bags of 150)||
+173|paper|Dispenser napkin, interfold, white, 2-ply|8″ × 6.5″|6,000 per case (24 × 250)||
+174|paper|Beverage napkin||||
+175|paper|Beverage napkin, custom or blank, 2-ply|10″|30 packs of 100 per case||KN-B1010-2W, KN-10002
+176|paper|Off-fold napkin, white|12″ × 13″|6,000 per case (24 bags of 250)||
+177|paper|Dispenser for interfold napkins||Sold each||
+178|paper|Moist towelette, Wetnap||1,000 per case||
+179|paper|Jumbo paper towel roll, white|750 ft|6 per case||
+180|paper|Multifold paper towel||4,008 per case (12 packs of 334)||
+181|paper|Single fold paper towel, Karat||4,000 per case (16 × 250)||
+182|paper|Jumbo paper towel roll, kraft brown|750 ft|6 rolls per case||
+183|paper|Dispenser for single fold paper towels, white||Sold each, 16 per carton||
+184|paper|Dispenser for roll towels, manual autocut, smoke||Sold each||
+185|straws|Flexible straw, paper wrapped|7.75″|10,000 per case (25 boxes of 400)||Black=C9091(black); Clear=C9091
+186|straws|Giant straw, paper wrapped|10.25″|1,200 per case (4 packs of 300)||Black=C9125 black; Clear=C9125
+187|straws|Stirrer straw, Karat|5.25″|10,000 per carton||Black=C9101(Black); Red=C9101(Red)
+188|straws|Stirrer straw, Karat|7.75″|5,000 per carton (10 boxes of 500)||Black=C9100(Black); Red=C9100(Red)
+189|straws|Paper stir straw, unwrapped|5.25″|5,000 per case (10 boxes of 500)||Black and white=KE-C9451; Red and white=KE-C9452
+190|straws|Giant paper straw, wrapped, red and white spiral|10.25″|1,200 per case (4 bags of 300)||
+191|straws|Jumbo paper straw, wrapped, white|7.75″|2,000 per case (4 bags of 500)||
+192|straws|Colossal straw, mixed, poly wrapped|9″|1,600 per case (40 × 40)||
+193|straws|Coffee stirrer, flat plastic, red with white stripe|5″|10 boxes of 750 per case||
+194|gloves|Bib apron, full size||Sold each||White=BIA1; Green=BIA3GR; Red=BIA7R; Black, 3 pockets=BIA9BLK3
+195|gloves|Disposable plastic apron|28 × 46|10 packs of 100 per case||
+196|gloves|Vinyl apron, full||Sold each||
+197|gloves|Cook's hat, oversea cap||100 per box, 10 boxes per case||
+198|gloves|Pleated chef hat|12″|25 per box||
+199|gloves|Bouffant cap, white|21″|1,000 per case (10 × 100)||
+200|gloves|Hair net, black||144 per box||
+201|tumblers|Tumbler, Cambro Newport|10, 12, 16, 22 oz|Sold each, 36 per case||10 oz=NT 10; 12 oz=NT12152; 16 oz=NT16152; 22 oz=NT20152
+202|tumblers|Tumbler, Cambro Colorware, clear|12, 16, 20 oz|Sold each||12 oz=1200P152; 16 oz=1600P152; 20 oz=2000P-152
+203|tumblers|Tumbler, Cambro Laguna, clear|12 oz|Sold each, 36 per case||
+204|tumblers|Tumbler, Cambro, blue|16 oz|Sold each, 72 per case||
+205|tumblers|Tumbler, Cambro, ruby red|16 oz|Sold each, 72 per case||
+206|pans|Aluminum pan, full, shallow|Full|50 per case||
+207|bags2|White paper bag|#2|500 per pack||
+208|bags2|White paper bag|#4|500 per pack||
+209|bags2|White paper bag|#6|500 per pack||
+210|bags2|Brown paper bag|#2|500 per pack||
+211|bags2|Brown paper bag|#4|500 per pack||
+212|bags2|Brown paper bag|#6|500 per pack||
+213|bags2|Brown paper bag|#8|500 per pack||
+214|wraps|Parchment pan liner, full sheet|16 × 24|1,000 per case||
+215|wraps|Parchment pan liner, half sheet|12 × 16|1,000 per case||
+216|cleaning|Angle broom, plastic bristle||Sold each, 4 per case||
+217|cleaning|Coconut stick broom||Sold each||
+218|cleaning|Philippine tambo broom||||
+219|cleaning|Red plastic dust pan||Sold each||
+220|cleaning|Lobby dust pan||Sold each||
+221|flatware|Teaspoon, Dominion||By the dozen||
+222|flatware|Spoon, Dominion||By the dozen||
+223|flatware|Iced tea spoon, Dominion||By the dozen||
+224|flatware|Fork, Dominion||By the dozen||
+225|flatware|Salad fork, Dominion||||
+226|flatware|Teaspoon, Pebbled||By the dozen||
+227|flatware|Spoon, Pebbled||By the dozen||
+228|flatware|Salad fork, Pebbled||By the dozen||
+229|flatware|Dinner fork, Pebbled||By the dozen||
+230|flatware|Cream soup spoon, Pebbled||By the dozen||
+231|flatware|Bowl, Pebbled|8″|Sold each||
+232|flatware|Teaspoon, Regal||By the dozen||
+233|flatware|Spoon, Regal||By the dozen||
+234|flatware|Dinner fork, Regal||By the dozen||
+235|flatware|Salad fork, Regal||By the dozen||
+236|flatware|Teaspoon, Swedish Modern||3 dozen per box||
+237|flatware|Spoon, Swedish Modern||By the dozen||
+238|flatware|Iced tea spoon, Swedish Modern||By the dozen||
+239|flatware|Fork, Swedish Modern||By the dozen||
+240|flatware|Dinner fork, Windsor||By the dozen||
+241|flatware|Dessert spoon, Windsor||By the dozen||
+242|flatware|Demitasse teaspoon, Windsor||||
+243|tools|Disher #30, black|1¼ oz|Sold each||
+244|tools|Disher #10, cream|3¾ oz|Sold each||
+245|tools|Disher #6, white|4⅔ oz|Sold each||
+246|tools|Disher #12, green|3¼ oz|Sold each||
+247|tools|Disher #24, red|1¾ oz|Sold each||
+248|tools|Disher #8, gray|4 oz|Sold each||
+249|glass|Old Fashioned, Nob Hill|7¾ oz|By the dozen, 4 dozen per case||
+250|glass|Hi-Ball|8 oz|By the dozen, 4 dozen per case||
+251|glass|Tall whiskey (shot)|1 oz|By the dozen, 6 dozen per case||
+252|glass|Beverage glass|12½ oz|4 dozen per case||
+253|glass|Collins, Esquire|12 oz|By the dozen, 3 dozen per case||
+254|glass|Super Mug|34 oz|Sold each, 12 per case||
+255|glass|Gibraltar cooler|16 oz|By the dozen||
+256|glass|Juice glass|5 oz|By the dozen||
+257|glass|Split glass|6 oz|By the dozen||
+258|glass|Goblet|10½ oz|By the dozen, 2 dozen per case||
+259|glass|Old Fashioned|10¼ oz|3 dozen per case||
+260|glass|Tequila shooter|2 oz|By the dozen, 6 dozen per case||
+261|glass|Hi-Ball|8 oz|By the dozen, 4 dozen per case||
+262|glass|Rocks, Everest|12 oz|By the dozen, 3 dozen per case||
+263|glass|Champagne|5½ oz|By the dozen||
+264|glass|Mug|12 oz|By the dozen, 2 dozen per case||
+265|glass|Squall|15 oz|By the dozen, 1 dozen per case||
+266|glass|Beverage glass|12 oz|By the dozen||
+267|glass|Cooler, Everest|14 oz|By the dozen||
+268|glass|Old Fashioned|7¾ oz|By the dozen, 3 dozen per case||
+269|glass|Tall wine|6½ oz|By the dozen||
+270|glass|Brandy, Embassy|9 oz|By the dozen, 2 dozen per case||
+271|glass|Hi-Ball|9 oz|By the dozen, 3 dozen per case||
+272|glass|Rocks|9 oz|By the dozen, 3 dozen per case||
+273|glass|Pint, HT|16 oz|By the dozen, 2 dozen per case||
+274|glass|English Hi-Ball|14½ oz|By the dozen, 4 dozen per case||
+275|glass|Goblet|10 oz|By the dozen||
+276|glass|Cocktail glass|6 oz|By the dozen||
+277|glass|Mug|16 oz|By the dozen, 1 dozen per case||
+278|glass|Flute|8 oz|By the dozen||
+279|glass|Wine, BLT Contour|16 oz|By the dozen||
+280|glass|Grande II||By the dozen, 1 dozen per case||
+281|glass|Maxim mug|21 oz|1 dozen per case||
+282|glass|Flare pilsner|12 oz|||
+283|glass|Shot glass, 2 oz cap line|2 oz|||
+284|glass|Wine, BLT Contour|16 oz|By the dozen, 1 dozen per case||
+285|tools|Chicken feet ice tongs, stainless steel||||
+286|tools|Spaghetti tongs, stainless steel||Sold each||
+287|tools|Salad tongs, clear plastic||Sold each||
+288|tumblers|Pitcher, Camwear, amber|60 oz|Sold each||
+289|tumblers|Pitcher, plastic|64 oz|Sold each||
+290|tumblers|Pitcher, Camwear, clear|60 oz|Sold each||
+291|tumblers|Pitcher, tall Cambro, clear|60 oz|Sold each||
+292|takeout|Hinged container, clear plastic, 1 compartment|8″|2 packs of 125 per case||
+293|takeout|Hinged container, plastic, 1 compartment|6″|500 per case||
+294|takeout|Hinged container, clear plastic, 1 compartment|9″|2 packs of 100 per case||
+295|takeout|Hinged container, clear plastic, 1 compartment|5″|500 per case||
+296|takeout|Hinged container, plastic, 1 compartment|7″|250 per case||
+297|takeout|Nacho tray, plastic, 3 compartments||4 packs of 63||
+298|takeout|Tray, plastic, 3 compartments|8″|200 per case||
+299|takeout|Bento box|6.5 × 4 × 1|100 per pack||
+300|takeout|Bento box, small|5.5 × 3 × 1|100 per pack||
+301|cleaning|Scrub sponge, 3M||Sold each, 20 per box||
+302|cleaning|Stainless steel sponge, Alegacy||12 per box, 6 boxes per case||
+303|cleaning|Stainless steel scrubber, 3M||12 per box||
+304|cleaning|Scouring pad, medium, green||20 per box||
+305|cleaning|Scouring pad, white, Scotch-Brite||20 per box||
+306|cleaning|Scouring pad, heavy duty||12 per box||
+307|cups|Styrofoam cup|6 oz|40 packs of 25||
+308|cups|Styrofoam cup|8 oz|40 packs of 25||
+309|cups|Styrofoam cup|12 oz|1,000 per case||
+310|cups|Styrofoam cup|16 oz|500 per case||
+311|cups|Styrofoam cup, Convermex|24 oz|500 per case||
+312|lids|Lid with straw hole for 16 oz styrofoam cup|16 oz|1,000 per case||
+313|lids|Lid with straw hole for 12 oz styrofoam cup|12 oz|1,000 per case||
+314|takeout|Hinged container, styrofoam, 1 compartment|5″|500 per case||
+315|takeout|Hinged container, styrofoam, 1 compartment|6″|500 per case||
+316|takeout|Hinged container, styrofoam, 1 compartment|8″|200 per case||
+317|takeout|Hinged container, styrofoam, 3 compartments|8″|200 per case||
+318|takeout|Hinged container, styrofoam, 1 compartment|9″|200 per case||
+319|takeout|Hinged container, styrofoam, 3 compartments|9″|200 per case||
+320|takeout|Styrofoam food container, squat|4 oz|1,000 per case||
+321|takeout|Styrofoam food container, squat|6 oz|1,000 per case||
+322|takeout|Styrofoam food container|8 oz|40 packs of 25||
+323|takeout|Styrofoam food container|32 oz|20 packs of 25||
+324|takeout|Styrofoam food container|24 oz|20 packs of 25||
+325|takeout|Styrofoam food container|16 oz|20 packs of 25||
+326|takeout|Styrofoam food container|12 oz|20 packs of 25||
+327|lids|Lid for 4 oz and 6 oz styrofoam food containers|4, 6 oz|1,000 per case||
+328|lids|Lid for 12 oz styrofoam food container|12 oz|1,000 per case||
+329|lids|Lid for 8, 12 and 16 oz styrofoam food containers|8, 12, 16 oz|1,000 per case||
+330|lids|Lid for 32 oz styrofoam food container|32 oz|500 per case||
+331|tools|Can opener blade, #1 (screw)||Sold each||
+332|tools|Countertop can opener, #1||||
+333|tools|Knife holder part for #1 can opener||Sold each||
+334|tools|Manual can opener, easy turn||Sold each||White=92412WH or 92417WH; Red=92413RD
+335|cleaning|Grill brick|4 × 4 × 8|12 per case||
+336|cleaning|Grill and broiler brush, brass bristle||Sold each||
+337|cleaning|Grill and oven brush with scraper||||
+338|cleaning|Griddle scraper||Sold each||
+339|cleaning|Griddle screen||10/20 pack||
+340|cleaning|Wire tap brush with scraper||||
+341|cleaning|Oven brush and scraper||Sold each||
+342|cleaning|Jumbo block brush||Sold each||
+343|cleaning|Economy triple glass brush, black||Sold each||
+344|tools|Squeeze bottle, mustard|12 oz|||
+345|tools|Squeeze bottle, clear, wide mouth|16 oz|Sold each||
+346|tools|Squeeze bottle, clear|12 oz|||
+347|tools|Squeeze bottle, clear, wide mouth|24 oz|Sold each||
+348|tools|Squeeze bottle, ketchup|8 oz|||
+349|tools|Squeeze bottle, mustard|8 oz|||
+350|tools|Squeeze bottle, ketchup|12 oz|||
+351|tools|Squeeze bottle, clear|8 oz|||
+352|cleaning|Wooden mop handle||Sold each||
+353|cleaning|Fiberglass mop handle||||
+354|cups|Paper cup, white|4 oz|1,000 per case (20 sleeves of 50)|Lids sold separately|
+355|cups|Paper cup, white|8 oz|1,000 per case (20 sleeves of 50)|80 mm rim. Lids sold separately|
+356|cups|Paper cup, generic|8 oz|1,000 per case (20 sleeves of 50)|80 mm rim. Lids sold separately|
+357|cups|Paper cup, generic|12 oz|1,000 per case (20 sleeves of 50)|90 mm rim. Lids sold separately|
+358|cups|Paper cup, white|12 oz|1,000 per case (20 sleeves of 50)|90 mm rim. Lids sold separately|
+359|cups|Paper cup, white|16 oz|1,000 per case (20 sleeves of 50)|90 mm rim. Lids sold separately|
+360|cups|Paper cup, generic|16 oz|1,000 per case (20 sleeves of 50)|90 mm rim. Lids sold separately|
+361|cups|Paper cup, generic|20 oz|600 per case (12 sleeves of 50)|90 mm rim. Lids sold separately|
+362|plates|Foam plate|9″|500 per case||
+363|plates|Foam plate|6″|8 packs of 125|Dart|
+364|plates|Foam plate, 3 compartments|9″|500 per case||
+365|cups|Paper cup, white|20 oz|600 per case (12 sleeves of 50)|90 mm rim. Lids sold separately|
+366|cups|Paper cup, white|24 oz|500 per case (20 sleeves of 25)|90 mm rim. Lids sold separately|
+367|cups|Paper cup, generic|24 oz|500 per case (20 sleeves of 25)|90 mm rim. Lids sold separately|
+368|cups|Paper cup, white|2 oz|2,000 per case||
+369|pans|Steam table pan|Full, ½, ⅓, ¼, ⅙|||Full, 2½″ deep=88002; Full, 4″ deep=88004; Full, 4″ deep, perforated=8004P; Full, 6″ deep=88006; ½, 2½″ deep=88122; ½, 6″ deep=88126; ⅓, 4″ deep=88134; ⅓, 6″ deep=88136; ¼, 6″ deep=88146; ⅙, 4″ deep=88164
+370|tools|Food portioner|2, 3, 4, 8 oz||Handle color varies by size|2 oz=5742; 3 oz=5743; 3 oz, perforated=5743P; 4 oz=5744; 4 oz, perforated=5724P; 8 oz=5748
+371|takeout|Styrofoam food bowl|32 oz|300 per case||
+372|takeout|Styrofoam food bowl|22 oz|500 per case||
+373|lids|Lid for 22 oz styrofoam food bowl|22 oz|||
+374|lids|Lid for 32 oz styrofoam food bowl|32 oz|300 per case||
+375|tools|Cocktail shaker|16 oz|||
+376|tools|Cocktail shaker|30 oz|||
+377|tools|Cocktail shaker|30 oz|||
+378|tools|Salt and pepper shaker|2 oz|Sold each||
+379|tools|Cheese shaker, plastic|6 oz|||
+380|tools|Tin skimmer|7″, 9″|Sold each||7″=1307; 9″=1309
+381|tools|Wire skimmer, round|8″|Sold each||
+382|tools|Fine mesh skimmer, reinforced, round|6.5″|Sold each||
+383|tools|Fine mesh skimmer, reinforced, square|6.5″ × 6.5″|Sold each||
+384|tools|Noodle strainer, Alegacy||Sold each||
+385|tools|Noodle basket strainer||||
+386|bags2|T-shirt bag, biodegradable|XL|500 per case|12 × 7 × 22|
+387|bags2|T-shirt bag, biodegradable|M|1,000 per case|10 × 5 × 19|
+388|bags2|T-shirt bag, biodegradable, 20 mic|XXL|500 per case|14 × 7 × 29|
+389|bags2|T-shirt bag, white|XL|500 per case|12 × 7 × 22|
+390|bags2|T-shirt bag, white|M|1,000 per case|10 × 5 × 19|
+391|bags2|T-shirt bag, biodegradable|S|2,000 per case|6 × 4 × 15|
+392|bags2|T-shirt bag, white|S|1,000 per case|8 × 4 × 16|
+393|bags2|T-shirt bag, biodegradable|L|1,000 per case|11 × 6 × 21|
+394|bags2|T-shirt bag, clear|L|4,050 per case (9 packs of 450)|11.5 × 6.5 × 21|
+395|bags2|Produce bag roll, 12 mic|11 × 14|1612/4 per case||
+396|bags2|Produce bag, LDPE, 1.25 mil||4 rolls per case, 208 per roll||
+397|bags2|Produce bag roll, 12 mic|11 × 17|1328/4 per case||
