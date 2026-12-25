@@ -1,53 +1,43 @@
-import { Spot } from "../art/art";
+import { Link } from "react-router";
+import { Patch, type PatchName } from "../art/art";
+import { GUAM, ISLANDS, mapUrl, SAIPAN, SLUG, tel } from "../data";
 import { useAsk } from "../useAsk";
-import { GUAM, ISLANDS, mapUrl, SAIPAN, tel } from "../data";
+
+function Office({ place, patch, heading: Heading, office }: { place: string; patch: PatchName; heading: "h1" | "h2"; office: { phone: string; address: string[]; fax?: string } }) {
+  return (
+    <Patch name={patch} className={`office office-${place.toLowerCase()} on-dark`}>
+      <Heading>Call {place}</Heading>
+      <a className="phone" href={tel(office.phone)}>
+        {office.phone}
+      </a>
+      <address>
+        {office.address.map((l) => (
+          <span key={l}>{l}</span>
+        ))}
+      </address>
+      {office.fax && <p>Fax {office.fax}</p>}
+      <a className="more" href={mapUrl(office.address)} target="_blank" rel="noopener noreferrer">
+        Open in Maps
+      </a>
+    </Patch>
+  );
+}
 
 export function ContactPage() {
   const ask = useAsk();
   return (
     <div className="contact">
       <section className="offices">
-        <div className="office office-guam on-dark">
-          <Spot shape="shoulder" />
-          <div>
-            <h1>Call Guam</h1>
-            <a className="phone" href={tel(GUAM.phone)}>
-              {GUAM.phone}
-            </a>
-            <address>
-              {GUAM.address.map((l) => (
-                <span key={l}>{l}</span>
-              ))}
-            </address>
-            <p>Fax {GUAM.fax}</p>
-            <a className="more" href={mapUrl(GUAM.address)} target="_blank" rel="noopener noreferrer">
-              Open in Maps
-            </a>
-          </div>
-        </div>
-        <div className="office office-saipan on-dark">
-          <Spot shape="cheek" />
-          <div>
-            <h2>Call Saipan</h2>
-            <a className="phone" href={tel(SAIPAN.phone)}>
-              {SAIPAN.phone}
-            </a>
-            <address>
-              {SAIPAN.address.map((l) => (
-                <span key={l}>{l}</span>
-              ))}
-            </address>
-            <a className="more" href={mapUrl(SAIPAN.address)} target="_blank" rel="noopener noreferrer">
-              Open in Maps
-            </a>
-          </div>
-        </div>
+        <Office place="Guam" patch="shoulder" heading="h1" office={GUAM} />
+        <Office place="Saipan" patch="cheekDown" heading="h2" office={SAIPAN} />
       </section>
 
       <section className="where">
         <div>
           <h2>Or write to us</h2>
-          <p>Ask about one product from the list, or start here.</p>
+          <p>
+            Ask about <Link to={`/${SLUG}/products`}>one product from the list</Link>, or start here.
+          </p>
           <p className="btns">
             <button type="button" className="btn-red" onClick={() => ask("general")}>
               Ask a question
@@ -60,7 +50,7 @@ export function ContactPage() {
             {ISLANDS.filter((i) => i.id !== "guam").map((i) => (
               <li key={i.id}>
                 <button type="button" onClick={() => ask(`island:${i.id}`)}>
-                  {i.name}
+                  <span>{i.name}</span>
                 </button>
               </li>
             ))}

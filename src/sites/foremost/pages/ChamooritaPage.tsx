@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
-import { Coke, CowArt, PatchOutlines, Spot, type SpotShape } from "../art/art";
+import { Coke, CowArt, Patch, PatchOutlines, type PatchName } from "../art/art";
 import { GUAM, mapUrl, SLUG } from "../data";
 
-const STORY: { year: string; text: ReactNode; spot?: { shape: SpotShape; flip?: boolean; turn?: number } }[] = [
-  { year: "1949", text: "A dairy plant opens at Marbo, near Andersen Air Force Base. It makes milk and ice cream for the military under the Blue Seal label.", spot: { shape: "cheek" } },
+const STORY: { year: string; text: ReactNode; patch?: PatchName }[] = [
+  { year: "1949", text: "International Dairy Supply Co. is awarded a contract for milk and ice cream for the military on Guam, under the Blue Seal label.", patch: "shoulder" },
   { year: "1950", text: "Governor Carlton Skinner asks that the people of Guam be able to buy it too." },
-  { year: "1961", text: "The company takes on the Foremost F." },
-  { year: "1976", text: <>Foremost Foods becomes a <Coke /> distributor.</> },
-  { year: "1979", text: "Chamoorita arrives, to make drinking milk enticing to children.", spot: { shape: "cheek", flip: true, turn: 180 } },
-  { year: "1984", text: "An islandwide elementary school contest gives her a name." },
-  { year: "1988", text: <>Foremost wins the <Coke /> franchise for Guam and sets up <Coke /> Beverage Co. (Guam), Inc.</>, spot: { shape: "cheek" } },
-  { year: "1991", text: "Foremost UHT milk goes on sale." },
-  { year: "2013", text: "The company moves to Barrigada Heights. Production ends at the Tamuning plant, and partner plants in the U.S. mainland and Asia take over certain products.", spot: { shape: "cheek", flip: true, turn: 180 } },
+  { year: "1961", text: "The Foremost F replaces the Blue Seal label." },
+  { year: "1976", text: <>Foremost Foods becomes a non-exclusive distributor for <Coke />.</> },
+  { year: "1979", text: "A cow with no name starts appearing in Foremost’s print ads, to make drinking milk enticing to children.", patch: "cheekDown" },
+  { year: "1984", text: "An islandwide contest among public elementary schools gives her one: Chamoorita." },
+  { year: "1988", text: <>Foremost wins the franchise rights, and <Coke /> Beverage Co. (Guam), Inc. is formed.</>, patch: "rumpFlip" },
+  { year: "1991", text: "Foremost UHT milk is launched." },
+  { year: "2013", text: "The company moves to Barrigada Heights, where Chamoorita stands outside.", patch: "kneeSide" },
   { year: "2023", text: "Solar panels go up on the warehouse roof." },
 ];
 
@@ -22,26 +22,33 @@ export function ChamooritaPage() {
     <div className="story">
       <section className="meet">
         <div className="meet-photo">
-          <SitePhoto slug={SLUG} name="statue" alt="Chamoorita on the grass outside the Foremost office in Barrigada Heights" priority sizes="100vw" fallback={<CowArt className="meet-art" label="Drawing of Chamoorita, the Foremost cow" />} />
+          <SitePhoto slug={SLUG} name="statue" alt="Chamoorita, a black and white cow statue, on the grass outside the Foremost office in Barrigada Heights" priority sizes="(max-width: 699px) 512px, 760px" fallback={<CowArt className="meet-art" label="Drawing of Chamoorita, the Foremost cow" />} />
           <PatchOutlines className="meet-lines" />
         </div>
         <div className="meet-text">
           <h1>Chamoorita</h1>
-          <p>She’s been the Foremost cow since 1979, and kids in Guam’s elementary schools named her in 1984. Today she greets everyone who comes to our office in Barrigada Heights.</p>
-          <p>The black spots across this site are her five patches, traced from a photo of her.</p>
+          <p className="meet-joke">That’s “chamorrita,” the local word for a little Chamorro girl, with a “moo” in the middle.</p>
+          <p>A child’s entry won her the name in 1984, in an islandwide contest among Guam’s public elementary schools. Today her statue greets people at our office in Barrigada Heights.</p>
+          <p>The black spots across this site are five of her patches, traced from a photo of her.</p>
         </div>
       </section>
 
       <section className="years">
-        <h2>From one dairy to ten islands</h2>
+        <h2>From Blue Seal to ten islands</h2>
         <ol>
-          {STORY.map((s) => (
-            <li key={s.year} className={s.spot ? "years-big on-dark" : undefined}>
-              {s.spot && <Spot {...s.spot} />}
-              <strong>{s.year}</strong>
-              <p>{s.text}</p>
-            </li>
-          ))}
+          {STORY.map((s) => {
+            const body = (
+              <>
+                <strong>{s.year}</strong>
+                <p>{s.text}</p>
+              </>
+            );
+            return (
+              <li key={s.year} className={s.patch ? "years-big on-dark" : undefined}>
+                {s.patch ? <Patch name={s.patch}>{body}</Patch> : body}
+              </li>
+            );
+          })}
         </ol>
       </section>
 

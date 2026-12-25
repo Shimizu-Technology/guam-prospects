@@ -1,3 +1,4 @@
+import { searchItems } from "../../kit/search";
 import type { CutName } from "./art/art";
 import rangeJson from "./range.json";
 
@@ -8,6 +9,8 @@ export const GUAM = {
   fax: "(671) 649-9746",
   address: ["161 U.S. Army Juan C. Fejeran St.", "Barrigada Heights, Guam 96913"],
 };
+/** Foremost and Coca-Cola Guam answer the same number. */
+export const GUAM_COKE = { ...GUAM, label: "Foremost Foods and Coca-Cola Guam" };
 export const SAIPAN = {
   label: "Foremost Foods, Saipan",
   phone: "(670) 235-2653",
@@ -33,8 +36,6 @@ export interface Product {
   /** Height on the shelf, as a percentage of the tallest pack. */
   tall?: number;
   tint?: string;
-  /** Set in a spot when the company shows no photo of this item. */
-  mark?: string;
   /** Takes a double-width place on the shelf. */
   lead?: boolean;
   also?: string;
@@ -57,29 +58,19 @@ export const GROUPS: Group[] = [
   { id: "water", side: "foremost", short: "Water", title: "Water", note: "Quench, Foremost’s purified water." },
   { id: "coffee", side: "foremost", short: "Coffee", title: "Iced coffee", note: "Foremost Blend in cans, and Super Coffee." },
   { id: "ice-cream", side: "foremost", short: "Ice cream", title: "Ice cream", note: "Indulgence, Foremost’s premium ice cream. Ask us about tub sizes." },
-  { id: "dairy", side: "foremost", short: "Dairy & shakes", title: "Dairy and shakes", note: "Three more brands we carry. Ask which items we bring in." },
-  { id: "fountain", side: "coke", short: "Fountain", title: "Fountain", note: "Syrup, tea concentrate and gas for a drinks fountain." },
+  { id: "dairy", side: "foremost", short: "Dairy & shakes", title: "Dairy and shakes", note: "Three more brands we carry. Tap one to ask which items we bring in." },
+  { id: "fountain", side: "coke", short: "Fountain", title: "Fountain", note: "Syrup, beverage base, tea concentrate and gas for a drinks fountain." },
   { id: "packaged", side: "coke", short: "Cans & bottles", title: "Cans and bottles" },
-  { id: "more", side: "coke", short: "More brands", title: "More brands", note: "Also on our Coca-Cola brand list." },
+  { id: "more", side: "coke", short: "More brands", title: "More brands", note: "Also on our Coca-Cola brand list. Tap a name to ask about sizes." },
 ];
 
-const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f'’.]/g, "")
-    .replace(/[^a-z0-9%]+/g, " ")
-    .trim();
-
+const searchText = (p: Product) => [p.name, p.full, p.kind, p.pack, p.also].filter(Boolean).join(" ");
 export function searchProducts(query: string, group: GroupId | null): Product[] {
-  const words = fold(query).split(" ").filter(Boolean);
-  return PRODUCTS.filter((p) => {
-    if (group && p.group !== group) return false;
-    const g = GROUPS.find((x) => x.id === p.group);
-    const text = fold(`${p.name} ${p.full ?? ""} ${p.kind ?? ""} ${p.pack} ${p.also ?? ""} ${g?.title} ${g?.short}`);
-    return words.every((w) => text.includes(w));
-  });
+  return searchItems(group ? PRODUCTS.filter((p) => p.group === group) : PRODUCTS, query, searchText);
 }
+
+export const isCoke = (p: Product) => GROUPS.find((g) => g.id === p.group)?.side === "coke";
+export const COKE_LINES = PRODUCTS.filter(isCoke);
 
 export interface Island {
   id: string;

@@ -1,12 +1,24 @@
 import { useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
-import { GROUPS, GUAM, ISLANDS, PRODUCTS, SAIPAN } from "./data";
+import { GROUPS, GUAM, GUAM_COKE, isCoke, ISLANDS, PRODUCTS, SAIPAN, type Product } from "./data";
 
 type Sheet = Omit<Parameters<typeof AskSheet>[0], "onClose">;
 
+/** Asks for what the page doesn't already say. */
+function questionFor(p: Product): string {
+  if (p.group === "fountain") return "We’d like this for our fountain. How do we order it, and what does it cost?";
+  if (p.group === "dairy") return "Which items do you bring in, and in what sizes?";
+  if (p.unsized) return "What sizes can we get, and what do they cost?";
+  if (/24 to a box|two 12-packs/.test(p.pack)) return "What does a box cost, and when can you deliver?";
+  return "What does a case cost, and how many come in it?";
+}
+
 function sheetFor(what: string): Sheet | null {
   if (what === "general") return { title: "Ask Foremost", about: [["About", "A general question"]], contact: GUAM };
+  if (what === "dispensers") {
+    return { title: "Dispensers and displays", about: [["About", "Dispensers and display materials"]], contact: GUAM_COKE, question: "", questionLabel: "What do you have in mind?" };
+  }
   if (what.startsWith("find:")) {
     const name = what.slice(5).slice(0, 80);
     return { title: `Ask about “${name}”`, about: [["Looking for", name]], contact: GUAM, question: "Do you carry this?" };
@@ -33,8 +45,8 @@ function sheetFor(what: string): Sheet | null {
       ["Line", product.kind || group?.title || ""],
       ["Size", product.unsized ? "Not sure yet" : product.pack],
     ],
-    contact: GUAM,
-    question: product.unsized ? "What sizes can we get, and how do we order?" : "Can we get this, and how many come in a case?",
+    contact: isCoke(product) ? GUAM_COKE : GUAM,
+    question: questionFor(product),
   };
 }
 

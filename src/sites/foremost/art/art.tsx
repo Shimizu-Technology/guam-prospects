@@ -3,6 +3,7 @@ import { SitePhoto } from "../../../kit/SitePhoto";
 import { SLUG } from "../data";
 import cowJson from "./cow.json";
 import cutJson from "./cutouts.json";
+import patchJson from "./patches.json";
 
 export type SpotShape = keyof typeof cowJson.spots;
 const { spots, cow } = cowJson;
@@ -18,17 +19,42 @@ export function Spot({ shape, turn = 0, flip = false, className = "" }: { shape:
   );
 }
 
+export type PatchName = keyof typeof patchJson;
+
+/**
+ * A patch that holds text. Each patch knows the largest rectangle that fits inside it, and the
+ * grid gives the text exactly that space, so words can't run off the black at any width.
+ */
+export function Patch({ name, className = "", children }: { name: PatchName; className?: string; children: ReactNode }) {
+  const { shape, m, safe } = patchJson[name];
+  const [x0 = 0, y0 = 0, x1 = 100, y1 = 100] = safe;
+  return (
+    <div
+      className={`patch ${className}`}
+      style={{
+        gridTemplateColumns: `${x0}fr minmax(0, ${x1 - x0}fr) ${100 - x1}fr`,
+        gridTemplateRows: `${y0}fr ${y1 - y0}fr ${100 - y1}fr`,
+      }}
+    >
+      <svg className="spot" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d={spots[shape as SpotShape].d} transform={`matrix(${m.join(" ")})`} />
+      </svg>
+      <div className="patch-text">{children}</div>
+    </div>
+  );
+}
+
 /** The name in plain type, kept on one line. */
 export const Coke = () => <span className="nowrap">Coca-Cola</span>;
 
 /** Crops whatever is inside to one of the patches. */
-export function SpotCrop({ shape, flip = false, className = "", children }: { shape: SpotShape; flip?: boolean; className?: string; children: ReactNode }) {
+export function SpotCrop({ shape, flip = false, turn = 0, className = "", children }: { shape: SpotShape; flip?: boolean; turn?: 0 | 180; className?: string; children: ReactNode }) {
   const id = `crop${useId().replace(/\W/g, "")}`;
   return (
     <div className={className} style={{ clipPath: `url(#${id})` }}>
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
         <clipPath id={id} clipPathUnits="objectBoundingBox">
-          <path d={spots[shape].d} transform={flip ? "translate(1 0) scale(-.01 .01)" : "scale(.01)"} />
+          <path d={spots[shape].d} transform={`${flip ? "translate(1 0) scale(-1 1) " : ""}${turn ? "rotate(180 .5 .5) " : ""}scale(.01)`} />
         </clipPath>
       </svg>
       {children}
@@ -46,7 +72,7 @@ export function Cutout({ name, alt, tint, className = "", style }: { name: CutNa
     </svg>
   );
   return (
-    <span className={`cut ${className}`} style={{ aspectRatio: `${c.w} / ${c.h}`, ...style }}>
+    <span className={`cut ${className}`} style={{ aspectRatio: `${c.w} / ${c.h}`, "--ch": c.h, "--cw": c.w, ...style } as CSSProperties}>
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
         <clipPath id={id} clipPathUnits="objectBoundingBox">
           <path d={c.d} transform={`translate(0 1) scale(${1 / (c.w * c.k)} ${-1 / (c.h * c.k)})`} />
@@ -93,7 +119,10 @@ export function Cow({ alt, className = "", sizes }: { alt: string; className?: s
   return (
     <div className={`cow ${className}`}>
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-        <clipPath id={id} clipPathUnits="objectBoundingBox">
+        <clipPath id={`${id}l`} clipPathUnits="objectBoundingBox">
+          <path d={cow.clean} transform={`scale(${1 / BOX.w} ${1 / BOX.h}) translate(${-BOX.x} ${-BOX.y})`} />
+        </clipPath>
+        <clipPath id={id} clipPathUnits="objectBoundingBox" clipPath={`url(#${id}l)`}>
           <path d={cow.body} transform={`scale(${1 / BOX.w} ${1 / BOX.h}) translate(${-BOX.x} ${-BOX.y})`} />
         </clipPath>
       </svg>

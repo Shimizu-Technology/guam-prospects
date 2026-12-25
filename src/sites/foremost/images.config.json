@@ -39,29 +39,6 @@
     ],
     "quality": 60
   },
-  "warehouse-phone": {
-    "file": "foremost-hq-solar-aerial.jpg",
-    "kind": "photo",
-    "widths": [
-      537
-    ],
-    "quality": 60,
-    "extract": {
-      "left": 230,
-      "top": 0,
-      "width": 537,
-      "height": 537
-    }
-  },
-  "team": {
-    "file": "foremost-staff-35yrs.jpg",
-    "kind": "photo",
-    "widths": [
-      640,
-      1000
-    ],
-    "quality": 60
-  },
   "milk-whole-quart": {
     "file": "foremost-uht-milk-lineup.jpg",
     "kind": "photo",
@@ -133,45 +110,45 @@
     }
   },
   "quench-6l": {
-    "file": "foremost-popup-quench.png",
+    "file": "foremost-quench-6l.png",
     "kind": "photo",
     "widths": [
-      165
+      216
     ],
-    "quality": 68,
+    "quality": 74,
     "extract": {
-      "left": 145,
-      "top": 635,
-      "width": 165,
-      "height": 305
+      "left": 167,
+      "top": 5,
+      "width": 216,
+      "height": 424
     }
   },
   "quench-15l": {
-    "file": "foremost-popup-quench.png",
+    "file": "foremost-quench-15l.png",
     "kind": "photo",
     "widths": [
-      100
+      118
     ],
-    "quality": 68,
+    "quality": 74,
     "extract": {
-      "left": 575,
-      "top": 640,
-      "width": 100,
-      "height": 295
+      "left": 216,
+      "top": 6,
+      "width": 118,
+      "height": 419
     }
   },
   "quench-600": {
-    "file": "foremost-popup-quench.png",
+    "file": "foremost-quench-600.png",
     "kind": "photo",
     "widths": [
-      110
+      122
     ],
-    "quality": 68,
+    "quality": 74,
     "extract": {
-      "left": 965,
-      "top": 640,
-      "width": 110,
-      "height": 300
+      "left": 214,
+      "top": 4,
+      "width": 122,
+      "height": 422
     }
   },
   "blend-classic": {
@@ -262,98 +239,150 @@
     "file": "foremost-popup-indulgence.jpg",
     "kind": "photo",
     "widths": [
-      440
+      410
     ],
-    "quality": 68,
+    "quality": 74,
     "extract": {
-      "left": 38,
-      "top": 560,
-      "width": 440,
-      "height": 290
+      "left": 53,
+      "top": 577,
+      "width": 410,
+      "height": 257
     }
   },
   "tub-vanilla": {
     "file": "foremost-popup-indulgence.jpg",
     "kind": "photo",
     "widths": [
-      435
+      402
     ],
-    "quality": 68,
+    "quality": 74,
     "extract": {
-      "left": 520,
-      "top": 565,
-      "width": 435,
-      "height": 260
+      "left": 536,
+      "top": 583,
+      "width": 402,
+      "height": 227
     }
   },
   "tub-chocolate": {
     "file": "foremost-popup-indulgence.jpg",
     "kind": "photo",
     "widths": [
-      445
+      412
     ],
-    "quality": 68,
+    "quality": 74,
     "extract": {
-      "left": 985,
-      "top": 568,
-      "width": 445,
-      "height": 255
+      "left": 1002,
+      "top": 583,
+      "width": 412,
+      "height": 222
     }
   },
   "tub-mint": {
     "file": "foremost-popup-indulgence.jpg",
     "kind": "photo",
     "widths": [
-      435
+      405
     ],
-    "quality": 68,
+    "quality": 74,
     "extract": {
-      "left": 45,
-      "top": 1172,
-      "width": 435,
-      "height": 262
+      "left": 59,
+      "top": 1188,
+      "width": 405,
+      "height": 230
     }
   },
   "tub-rocky": {
     "file": "foremost-popup-indulgence.jpg",
     "kind": "photo",
     "widths": [
-      440
+      421
     ],
-    "quality": 68,
+    "quality": 74,
     "extract": {
-      "left": 520,
-      "top": 1168,
-      "width": 440,
-      "height": 268
+      "left": 524,
+      "top": 1185,
+      "width": 421,
+      "height": 230
     }
   },
   "tub-strawberry": {
     "file": "foremost-popup-indulgence.jpg",
     "kind": "photo",
     "widths": [
-      432
+      410
     ],
-    "quality": 68,
+    "quality": 74,
     "extract": {
-      "left": 996,
-      "top": 1168,
-      "width": 432,
-      "height": 268
+      "left": 1002,
+      "top": 1185,
+      "width": 410,
+      "height": 235
     }
   },
   "tub-cookies": {
     "file": "foremost-popup-indulgence.jpg",
     "kind": "photo",
     "widths": [
-      445
+      409
     ],
-    "quality": 68,
+    "quality": 74,
     "extract": {
-      "left": 530,
-      "top": 1782,
-      "width": 445,
-      "height": 250
+      "left": 547,
+      "top": 1795,
+      "width": 409,
+      "height": 222
     }
+  },
+  "quench-350": {
+    "file": "foremost-quench-350.png",
+    "kind": "photo",
+    "widths": [
+      140
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 205,
+      "top": 7,
+      "width": 140,
+      "height": 416
+    }
+  },
+  "super-protein": {
+    "file": "foremost-supercoffee-proteinplus.jpg",
+    "kind": "photo",
+    "widths": [
+      190
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 215,
+      "top": 735,
+      "width": 190,
+      "height": 470
+    }
+  },
+  "trucks": {
+    "file": "coke-guam-old-warehouse.webp",
+    "kind": "photo",
+    "widths": [
+      860,
+      1300
+    ],
+    "quality": 58,
+    "extract": {
+      "left": 470,
+      "top": 440,
+      "width": 1540,
+      "height": 500
+    }
+  },
+  "blend": {
+    "file": "foremost-blend-in-hand.jpg",
+    "kind": "photo",
+    "widths": [
+      480,
+      800
+    ],
+    "quality": 58
   }
 }

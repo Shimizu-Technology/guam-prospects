@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { Coke, Cow, Spot, type SpotShape } from "../art/art";
 import { useAsk } from "../useAsk";
-import { GUAM, HOME_ISLAND, ISLANDS, SAIPAN, SLUG, tel, type Island } from "../data";
+import { GUAM, ISLANDS, SAIPAN, SLUG, tel, type Island } from "../data";
 
 /** Left, top and width of each spot, as a percentage of the hide: phone, then desktop. */
 interface Place {
@@ -16,15 +16,16 @@ interface Place {
   d: [number, number, number];
 }
 const PLACES: Record<string, Place> = {
-  saipan: { shape: "cheek", ratio: 1.2, m: [70, 1, 25], d: [55, 3, 9.6] },
-  tinian: { shape: "shoulder", turn: 180, ratio: 1.15, nudge: 0.35, m: [43, 0.9, 21], d: [46, 7, 8.4] },
-  rota: { shape: "flank", turn: -46, ratio: 1.05, m: [17, 0.9, 22], d: [36, 1.5, 8.6] },
-  palau: { shape: "flank", turn: -46, ratio: 1.05, m: [2, 54.5, 25], d: [2.5, 81, 9.4] },
-  yap: { shape: "cheek", flip: true, ratio: 1.15, m: [4, 65.5, 20], d: [17, 85, 7.4] },
-  chuuk: { shape: "shoulder", ratio: 1.1, m: [3, 76, 24], d: [32, 81.5, 9] },
-  pohnpei: { shape: "flank", turn: 46, flip: true, ratio: 1.05, m: [3, 88.5, 27], d: [45, 76, 11.5] },
-  kosrae: { shape: "cheek", turn: 90, ratio: 1.2, m: [77, 61.6, 20], d: [91.4, 64, 8.4] },
-  majuro: { shape: "shoulder", flip: true, ratio: 1.05, m: [77, 48.6, 26], d: [89.5, 22, 11.4] },
+  guam: { shape: "cheek", ratio: 1.3, m: [73.5, 31.5, 20.5], d: [40, 29.5, 8.4] },
+  saipan: { shape: "cheek", ratio: 1.2, m: [73, 1.2, 23], d: [55, 3, 9.6] },
+  tinian: { shape: "shoulder", turn: 180, ratio: 1.15, nudge: 0.35, m: [49.5, 0.6, 20.5], d: [46, 7, 8.4] },
+  rota: { shape: "flank", turn: -46, ratio: 1.05, m: [26, 0.4, 21], d: [36, 1.5, 8.6] },
+  palau: { shape: "flank", turn: -46, ratio: 1.05, m: [1, 56, 25], d: [2.5, 81, 9.4] },
+  yap: { shape: "cheek", flip: true, ratio: 1.15, m: [6, 67, 18], d: [17, 85, 7.4] },
+  chuuk: { shape: "shoulder", ratio: 1.1, m: [3, 76, 22], d: [32, 81.5, 9] },
+  pohnpei: { shape: "flank", turn: 46, flip: true, ratio: 1.05, m: [2, 85.6, 27], d: [45, 76, 11.5] },
+  kosrae: { shape: "cheek", turn: 90, ratio: 1.2, m: [73, 61, 20.5], d: [91.4, 64, 8.4] },
+  majuro: { shape: "shoulder", flip: true, ratio: 1.05, m: [74.5, 49.5, 24], d: [89.5, 22, 11.4] },
 };
 
 function place({ m, d, ratio }: Place): CSSProperties {
@@ -121,19 +122,17 @@ export function HideMap() {
               <Link className="btn-red" to={`/${SLUG}/products`}>
                 Find a product
               </Link>
-              <button type="button" className="big-guam" onClick={(e) => show(HOME_ISLAND, e.currentTarget)}>
-                Guam
-              </button>
             </div>
           </div>
         </div>
         <Spot shape="flank" turn={-40} className="hide-ground" />
+        <p className="hide-hint">Pick your island</p>
         <ul className="isles" aria-label="Islands we supply">
           {ISLANDS.map((island) => {
             const p = PLACES[island.id];
             if (!p) return null;
             return (
-              <li key={island.id}>
+              <li key={island.id} className={island.id === "guam" ? "isle-home" : undefined}>
                 <button type="button" style={place(p)} data-away={open?.island.id === island.id ? "" : undefined} onClick={(e) => show(island, e.currentTarget)}>
                   <Spot shape={p.shape} flip={p.flip} turn={p.turn} />
                   <span style={p.nudge ? { top: `${p.nudge}em` } : undefined}>{island.name}</span>
@@ -143,8 +142,7 @@ export function HideMap() {
           })}
         </ul>
         {open && <Grown key={open.island.id} island={open.island} from={open.from} onClose={close} />}
-        <Cow className="hide-cow" alt="Chamoorita, the black and white cow statue outside our Barrigada Heights office" sizes="(max-width: 639px) 80vw, 520px" />
-        <p className="hide-hint">Pick your island.</p>
+        <Cow className="hide-cow" alt="Chamoorita, the black and white cow statue outside our Barrigada Heights office" sizes="490px" />
       </div>
     </section>
   );
