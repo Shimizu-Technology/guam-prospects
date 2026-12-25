@@ -19,10 +19,15 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
   const [reply, setReply] = useState("");
   const [preview, setPreview] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  const previewed = useRef(false);
   const officesRef = useRef<HTMLFieldSetElement>(null);
   const missingId = useId();
   useEffect(() => {
-    if (preview) previewRef.current?.focus();
+    if (preview) {
+      previewed.current = true;
+      previewRef.current?.focus();
+    } else if (previewed.current) previewButton.current?.focus();
   }, [preview]);
 
   const byPhone = branch !== null && !branch.email;
@@ -138,7 +143,7 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
               <input type="text" required autoComplete="off" value={reply} onChange={(e) => setReply(e.target.value)} />
             </label>
             <div className="kit-actions">
-              <button type="submit" className="kit-button" onClick={check}>
+              <button ref={previewButton} type="submit" className="kit-button" onClick={check}>
                 Preview message
               </button>
             </div>
