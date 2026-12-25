@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Lays lettering and arrows on the floor of each photo, in that photo's own perspective,
- * and writes the outlines to ../paint.json. Coordinates are pixels of the original photo.
+ * and writes the outlines to ../paint.json, with the patch of floor each one covers so the wear
+ * in Scene.tsx can lie in the same perspective. Coordinates are pixels of the original photo.
  *
  * Needs opentype.js and Overpass (SIL OFL) as a .woff, neither of which ships with the site:
  *   npm i --prefix /tmp/paint opentype.js @fontsource/overpass
@@ -21,6 +22,18 @@ const font = opentype.parse(file.buffer.slice(file.byteOffset, file.byteOffset +
 function floorQuad([vx, vy], near, far, left, right) {
   const k = (far - vy) / (near - vy);
   return [[vx + (left - vx) * k, far], [vx + (right - vx) * k, far], [right, near], [left, near]];
+}
+
+const cross = ([a, b], [c, d], [e, f], [g, h]) => {
+  const den = (a - c) * (f - h) - (b - d) * (e - g);
+  const p = a * d - b * c, q = e * h - f * g;
+  return [(p * (e - g) - (a - c) * q) / den, (p * (f - h) - (b - d) * q) / den];
+};
+/** A rectangle on the floor seen from a corner: `along` is where its base runs to on the horizon, `away` where its sides run to. */
+function cornerQuad({ along, away, from, to, depth }) {
+  const bl = from, br = [to, from[1] + ((along[1] - from[1]) / (along[0] - from[0])) * (to - from[0])];
+  const tl = [0, 1].map((i) => bl[i] + (away[i] - bl[i]) * depth);
+  return [tl, cross(tl, along, br, away), br, bl];
 }
 
 /** Projective map from the unit square to a quad (top-left, top-right, bottom-right, bottom-left). */
@@ -69,10 +82,19 @@ const specs = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(im
 const out = {};
 for (const [name, marks] of Object.entries(specs)) {
   out[name] = marks.map((m) => {
-    const quad = m.quad ?? floorQuad(m.vp ?? DOORS, m.near, m.far, m.left, m.right);
-    return m.text ? word(m.text, quad) : m.arrow ? arrow(quad) : bar(quad);
-  }).join("");
+    const quad = m.quad ?? (m.along ? cornerQuad(m) : floorQuad(m.vp ?? DOORS, m.near, m.far, m.left, m.right));
+    return { d: m.text ? word(m.text, quad) : m.arrow ? arrow(quad) : bar(quad), quad: quad.map((p) => p.map(Math.round)), long: m.text ? m.text.length * 0.42 : 0.7 };
+  });
 }
 const target = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../paint.json");
 fs.writeFileSync(target, `${JSON.stringify(out, null, 1)}\n`);
-console.log(Object.entries(out).map(([k, v]) => `${k} ${v.length}b`).join(", "));
+console.log(Object.entries(out).map(([k, v]) => `${k} ${JSON.stringify(v).length}b`).join(", "));
+
+// The four pork cuts, lettered flat. Cuts.tsx slices the letters.
+const cuts = Object.fromEntries(["Menudo", "Pancit", "Steak", "Bulgogi"].map((name) => {
+  const lines = polylines(font.getPath(name.toUpperCase(), 0, 0, 100, { letterSpacing: 0.01 }).commands);
+  const xs = lines.flat().map((p) => p[0]), ys = lines.flat().map((p) => p[1]);
+  const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
+  return [name, { d: lines.map((l) => "M" + l.map(([x, y]) => `${(x - x0).toFixed(1)} ${(y - y0).toFixed(1)}`).join("L") + "Z").join(""), width: Math.ceil(Math.max(...xs) - x0), height: Math.ceil(Math.max(...ys) - y0) }];
+}));
+fs.writeFileSync(path.resolve(path.dirname(target), "cuts.json"), `${JSON.stringify(cuts, null, 1)}\n`);

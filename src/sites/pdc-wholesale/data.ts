@@ -64,7 +64,7 @@ export const ROOMS: Room[] = [
       { id: "pork", label: "Pork" },
       { id: "poultry", label: "Poultry and lamb" },
       { id: "seafood", label: "Seafood" },
-      { id: "philippine", label: "Fresh Philippine fish" },
+      { id: "philippine", label: "Fresh Philippine seafood" },
     ],
   },
   {
@@ -87,6 +87,8 @@ export const ROOMS: Room[] = [
 
 const COUNTS: Record<string, number> = meta.byCategory;
 export const TOTAL = meta.total;
+/** In a sentence: the printed catalog changes, and the bananas aren't in it. */
+export const ABOUT_TOTAL = `more than ${Math.floor((TOTAL - 1) / 100) * 100}`;
 export const countShelf = (id: string) => COUNTS[id] ?? 0;
 export const countRoom = (room: Room) => room.shelves.reduce((sum, shelf) => sum + countShelf(shelf.id), 0);
 
@@ -99,59 +101,6 @@ export const loadItems = () => import("./catalog.json").then((module) => module.
 /** "Snickers Pods" by Mars stays "Mars Snickers Pods"; "Mars Pods" by Mars doesn't become "Mars Mars Pods". */
 export function fullName(item: Item) {
   return item.brand && !item.name.toLowerCase().startsWith(item.brand.toLowerCase()) ? `${item.brand} ${item.name}` : item.name;
-}
-
-const normalize = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/['’]/g, "")
-    .replace(/(\d)([a-z])/g, "$1 $2")
-    .replace(/[^a-z0-9.]+/g, " ")
-    .trim();
-
-/** What a buyer might type for something the catalog spells another way. */
-const ALSO: [pattern: RegExp, words: string][] = [
-  [/bokchoy/, "bok choy pechay"],
-  [/galunggong/, "galonggong gallonggong round scad"],
-  [/talakitok/, "talikitok travali jack"],
-  [/tanigue/, "wahu mackerel"],
-  [/portabell/, "portobello"],
-  [/daikon|lobok/, "radish"],
-  [/sherbert/, "sherbet"],
-  [/^br | baskin/, "br"],
-  [/homegrown/, "home grown"],
-  [/franks/, "hot dog hotdog"],
-  [/striploin/, "strip loin steak"],
-  [/lapu lapu/, "grouper"],
-];
-
-export interface IndexedItem extends Item {
-  hay: string;
-}
-
-export function indexItems(items: Item[]): IndexedItem[] {
-  return items.map((item) => {
-    const shelf = shelfOf(item.category);
-    const base = normalize(`${item.name} ${item.brand} ${item.pack} ${shelf?.label ?? ""} ${item.note ?? ""}`);
-    const extra = ALSO.filter(([pattern]) => pattern.test(base)).map(([, words]) => words).join(" ");
-    return { ...item, hay: ` ${base} ${extra}` };
-  });
-}
-
-/** Every word has to start a word in the line. Plurals match their singular. */
-export function searchItems(items: IndexedItem[], query: string) {
-  const words = normalize(query)
-    .split(" ")
-    .filter((word) => word && word !== "and" && word !== "x");
-  if (words.length === 0) return items;
-  const forms = words.map((word) => {
-    const list = [word];
-    if (word.length > 3 && word.endsWith("ies")) list.push(`${word.slice(0, -3)}y`);
-    if (word.length > 4 && word.endsWith("es")) list.push(word.slice(0, -2));
-    if (word.length > 3 && word.endsWith("s")) list.push(word.slice(0, -1));
-    return list.map((form) => ` ${form}`);
-  });
-  return items.filter((item) => forms.every((list) => list.some((form) => item.hay.includes(form))));
 }
 
 /** Guam keeps UTC+10 all year. Posted hours: Monday to Friday, 8 to 5. */

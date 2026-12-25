@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { getPrivateImage } from "../../lib/privateAssets";
@@ -41,7 +41,7 @@ function DoorMenu({ onClose }: { onClose: () => void }) {
   }, []);
   return (
     <div className="menu-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panel} className="menu ribs soft" role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1}>
+      <div ref={panel} className="menu ribs" role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1}>
         <button type="button" className="menu-close" onClick={onClose}>
           Close
         </button>
@@ -70,8 +70,32 @@ function DoorMenu({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** On a long page the header is soon far behind. This is its bottom slat, once the opening has scrolled away. */
+function SlimBar({ onMenu }: { onMenu: () => void }) {
+  const { pathname } = useLocation();
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const opening = document.querySelector("[data-site='pdc-wholesale'] .hero") ?? document.querySelector("[data-site='pdc-wholesale'] .hd");
+    if (!opening) return;
+    const watch = new IntersectionObserver(([entry]) => setPast(entry ? !entry.isIntersecting && entry.boundingClientRect.top < 0 : false));
+    watch.observe(opening);
+    return () => watch.disconnect();
+  }, [pathname]);
+  return (
+    <div className="slim ribs" data-on={past || undefined} inert={!past}>
+      <Link to={`${BASE}/items`}>Find an item</Link>
+      <button type="button" aria-haspopup="dialog" onClick={onMenu}>
+        Menu
+      </button>
+    </div>
+  );
+}
+
 export function Header() {
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  // The search box stays at the top of its own page, so it doesn't need the bar.
+  const searching = pathname.replace(/\/$/, "") === `${BASE}/items`;
   return (
     <header className="hd ribs">
       <Logo />
@@ -85,6 +109,7 @@ export function Header() {
       <button type="button" className="hd-menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         Menu
       </button>
+      {!searching && <SlimBar onMenu={() => setOpen(true)} />}
       {open && <DoorMenu onClose={() => setOpen(false)} />}
     </header>
   );
@@ -96,7 +121,7 @@ export function Footer() {
       <div className="wrap ft-in">
         <p className="ft-name">
           {NAME}
-          <span>Pay-Less Distribution Center, the wholesale division of Pay-Less Markets, Inc.</span>
+          <span>Payless Distribution Center, the wholesale division of Pay-Less Markets, Inc.</span>
         </p>
         <address>
           <a href={OFFICE.tel}>{OFFICE.phone}</a>
@@ -117,7 +142,7 @@ export function Footer() {
       </div>
       <div className="wrap ft-end">
         <ShimizuCredit slug={SLUG} />
-        <span>Not the official {NAME} site. Products and packs are from their published catalog.</span>
+        <span>Not the official {NAME} site.</span>
       </div>
     </footer>
   );
@@ -181,12 +206,12 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
       from.moved = true;
       setDragging(true);
     }
-    if (from.moved) setLift(Math.min(OPEN, Math.max(0.12, from.lift + by / frame.current.clientHeight)));
+    if (from.moved) setLift(Math.min(OPEN, Math.max(0, from.lift + by / frame.current.clientHeight)));
   }
   function end() {
     if (drag.current?.moved) {
       // Let go past halfway and it runs the rest of the way, like the real thing.
-      setLift((now) => (now > 0.55 ? OPEN : now < 0.24 ? 0.12 : now));
+      setLift((now) => (now > 0.55 ? OPEN : now < 0.2 ? 0 : now));
       // The click that follows a drag isn't a tap.
       setTimeout(() => (drag.current = null), 0);
     } else {
@@ -206,6 +231,7 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
         <button
           type="button"
           className="roll-pull"
+          aria-expanded={isOpen}
           onPointerDown={start}
           onPointerMove={move}
           onPointerUp={end}

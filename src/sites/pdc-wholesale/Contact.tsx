@@ -21,7 +21,7 @@ export function ContactPage() {
         image="truck"
         width={2048}
         height={1365}
-        focus={[0.6, 0.78]}
+        focus={[0.5, 0.6]}
         phoneFocus={[0.98, 0.7]}
         className="scene-truck"
         priority
@@ -75,7 +75,7 @@ export function ContactPage() {
       <section className="cream">
         <div className="wrap serve">
           <div>
-            <h2>More than 500 businesses buy from PDC</h2>
+            <h2>More than 500 businesses buy from us</h2>
             <p>They’re on Guam and across Micronesia:</p>
             <ul className="serves">
               {SERVES.map((who) => (

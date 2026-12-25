@@ -1,11 +1,14 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { countRoom, countShelf, fullName, indexItems, loadItems, OFFICE, ROOMS, searchItems, shelfOf, TOTAL, type IndexedItem, type Item } from "./data";
+import { ABOUT_TOTAL, countRoom, fullName, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
+import { findItems, namedBrand } from "./find";
 import { useAsk } from "./hooks";
 
 const FIRST = 8;
+/** Enough to scan on a search. The rest is one tap away. */
+const FIRST_FOUND = 40;
 
-function ItemRow({ item }: { item: Item }) {
+function ItemRow({ item, showShelf }: { item: Item; showShelf?: boolean }) {
   const ask = useAsk();
   const name = fullName(item);
   const shelf = shelfOf(item.category);
@@ -30,7 +33,7 @@ function ItemRow({ item }: { item: Item }) {
         <span className="item-name">
           {item.brand && name !== item.name && <b>{item.brand} </b>}
           {item.name}
-          {item.note && item.category !== "philippine" && <i>{item.note}</i>}
+          {showShelf ? <i>{[shelf?.label, item.note].filter(Boolean).join(". ")}</i> : item.note && item.category !== "philippine" && <i>{item.note}</i>}
         </span>
         <span className="item-pack">{item.pack}</span>
         <span className="item-ask">Ask</span>
@@ -46,7 +49,7 @@ export function ItemsPage() {
   const roomId = params.get("room") ?? "";
   const [text, setText] = useState(params.get("q") ?? "");
   const query = useDeferredValue(text.trim());
-  const [items, setItems] = useState<IndexedItem[] | null>(null);
+  const [items, setItems] = useState<Item[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [opened, setOpened] = useState<string[]>([]);
   const results = useRef<HTMLDivElement>(null);
@@ -54,7 +57,7 @@ export function ItemsPage() {
   useEffect(() => {
     let live = true;
     loadItems().then(
-      (list) => live && setItems(indexItems(list)),
+      (list) => live && setItems(list),
       () => live && setFailed(true),
     );
     return () => {
@@ -80,13 +83,19 @@ export function ItemsPage() {
     () => ROOMS.filter((room) => !roomId || room.id === roomId).flatMap((room) => room.shelves.filter((shelf) => !shelfId || shelf.id === shelfId)),
     [roomId, shelfId],
   );
-  const found = useMemo(() => {
-    if (!items) return [];
-    const matches = searchItems(items, query);
-    return shelves.map((shelf) => ({ shelf, items: matches.filter((item) => item.category === shelf.id) })).filter((group) => group.items.length > 0);
-  }, [items, query, shelves]);
-  const count = found.reduce((sum, group) => sum + group.items.length, 0);
-  const everywhere = useMemo(() => (items && query && count === 0 ? searchItems(items, query).length : 0), [items, query, count]);
+  const brand = namedBrand(query);
+  // While someone is searching, the closest item comes first, whatever shelf it's on.
+  const { list: matches, close } = useMemo(() => findItems(items ?? [], query), [items, query]);
+  const ranked = useMemo(() => {
+    const ids = new Set(shelves.map((shelf) => shelf.id));
+    return matches.filter((item) => ids.has(item.category));
+  }, [matches, shelves]);
+  const byShelf = useMemo(
+    () => (query ? [] : shelves.map((shelf) => ({ shelf, items: ranked.filter((item) => item.category === shelf.id) })).filter((group) => group.items.length > 0)),
+    [query, shelves, ranked],
+  );
+  const count = ranked.length;
+  const everywhere = query && count === 0 ? matches.length : 0;
   const filtered = Boolean(shelfId || roomId);
   const where = shelfOf(shelfId)?.label ?? ROOMS.find((room) => room.id === roomId)?.name;
 
@@ -106,7 +115,7 @@ export function ItemsPage() {
     <div className="cream items">
       <div className="wrap items-head">
         <h1>Find an item</h1>
-        <p>{TOTAL} items, sorted by the room they belong in. Touch one to ask about it. Everything is available while supplies last.</p>
+        <p>We list {ABOUT_TOTAL} items by the room they belong in. Pick an item to ask about it. Everything is available while supplies last.</p>
       </div>
       <div className="finder">
         <form className="wrap" role="search" onSubmit={(e) => e.preventDefault()}>
@@ -155,7 +164,7 @@ export function ItemsPage() {
             All rooms <span className="num">{TOTAL}</span>
           </button>
           {ROOMS.map((room) => (
-            <div key={room.id}>
+            <div key={room.id} role="group" aria-label={room.name}>
               <button type="button" className="rooms-room" aria-current={roomId === room.id || undefined} onClick={() => go({ room: room.id })}>
                 {room.name} <span className="num">{countRoom(room)}</span>
               </button>
@@ -164,7 +173,7 @@ export function ItemsPage() {
                   {room.shelves.map((shelf) => (
                     <li key={shelf.id}>
                       <button type="button" aria-current={shelfId === shelf.id || undefined} onClick={() => go({ shelf: shelf.id })}>
-                        {shelf.label} <span className="num">{countShelf(shelf.id)}</span>
+                        {shelf.label.replace("Philippine seafood", "Philippine")}
                       </button>
                     </li>
                   ))}
@@ -179,8 +188,10 @@ export function ItemsPage() {
               ? "The list didn’t load. Reload the page, or call the office."
               : !items
                 ? "Getting the list…"
+                : brand
+                  ? `${brand} isn’t in the printed catalog`
                 : query || filtered
-                  ? `${count} ${count === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${where ? ` in ${where}` : ""}`
+                  ? `${count} ${count === 1 ? "item" : "items"}${query ? ` ${close ? "close to" : "for"} “${query}”` : ""}${where ? ` in ${where}` : ""}`
                   : `${count} items`}
             {(query || filtered) && items && (
               <button
@@ -195,12 +206,27 @@ export function ItemsPage() {
               </button>
             )}
           </p>
-          {found.map(({ shelf, items: list }) => {
-            const all = Boolean(query || shelfId) || opened.includes(shelf.id) || list.length <= FIRST + 2;
+          {query && count > 0 && (
+            <>
+              <h2 className="sr">Closest first</h2>
+              <ul className="item-list found">
+                {(opened.includes(`q:${query}`) ? ranked : ranked.slice(0, FIRST_FOUND)).map((item) => (
+                  <ItemRow key={item.id} item={item} showShelf />
+                ))}
+              </ul>
+              {count > FIRST_FOUND && !opened.includes(`q:${query}`) && (
+                <button type="button" className="more" onClick={() => setOpened((now) => [...now, `q:${query}`])}>
+                  Show all {count}
+                </button>
+              )}
+            </>
+          )}
+          {byShelf.map(({ shelf, items: list }) => {
+            const all = Boolean(shelfId) || opened.includes(shelf.id) || list.length <= FIRST + 2;
             return (
               <section key={shelf.id} aria-labelledby={`shelf-${shelf.id}`}>
                 <h2 id={`shelf-${shelf.id}`}>{shelf.label}</h2>
-                {shelf.id === "philippine" && <p className="rule">Order a week ahead, 25 lb or more. You can mix the fish. Subject to availability.</p>}
+                {shelf.id === "philippine" && <p className="rule">Order a week ahead, 25 lb or more. You can mix items. Subject to availability.</p>}
                 <ul className="item-list">
                   {(all ? list : list.slice(0, FIRST)).map((item) => (
                     <ItemRow key={item.id} item={item} />
@@ -214,7 +240,22 @@ export function ItemsPage() {
               </section>
             );
           })}
-          {items && count === 0 && (
+          {items && brand && (
+            <div className="none">
+              <h2>
+                PDC names <span className="nowrap">{brand}</span> among its brands
+              </h2>
+              <p>The printed catalog doesn’t list its items, so ask the office about it.</p>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => ask({ title: `Ask about ${brand}`, about: [["Brand", brand]], question: `Which ${brand} items can I get, and in what case sizes?` })}
+              >
+                Ask about {brand}
+              </button>
+            </div>
+          )}
+          {items && count === 0 && !brand && (
             <div className="none">
               <h2>{everywhere > 0 ? `No “${query}” in ${where ?? "this room"}` : `“${query}” isn’t in the catalog`}</h2>
               {everywhere > 0 ? (

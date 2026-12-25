@@ -39,11 +39,14 @@ const SHELF = {
 /** Keyed by the name (and brand) in the research list. */
 const FIXES = {
   // HOFO is how the duck is dressed, not who packs it.
-  "Duck HOFO|HOFO": { brand: "" },
-  // Volume tiers, printed in the name rather than as a pack size.
-  "Pork Butt Boneless (Full Case 10+ Cases)|": { name: "Pork Butt Boneless (Full Case)", pack: "10+ cases" },
-  "Pork Spareribs 50cs+|Skiba": { name: "Pork Spareribs", pack: "50+ cases" },
-  "Chicken Leg Quarters Pallet|Tyson": { name: "Chicken Leg Quarters (Pallet)", pack: "20#" },
+  // The page prints some lines again for bigger orders. Those are order volumes, not packs,
+  // so each is one item here, with the volume as something to ask about.
+  "Duck HOFO|HOFO": { brand: "", note: "Ask about 5 or more cases" },
+  "Pork Butt Boneless (Full Case 10+ Cases)|": { name: "Pork Butt Boneless", pack: "", note: "Ask about 10 or more cases" },
+  "Pork Spareribs|Skiba": { note: "Ask about 50 or more cases" },
+  "Pork Spareribs 50cs+|Skiba": { drop: true },
+  "Chicken Leg Quarters|Tyson": { note: "Ask about a pallet" },
+  "Chicken Leg Quarters Pallet|Tyson": { drop: true },
   // Pack sizes that don't fit the rest of their range on the printed page: left for the buyer to ask.
   "Jamocha Almond Fudge|Baskin-Robbins": { pack: "" },
   "Choco Bar|Violet Crumble": { pack: "" },
@@ -71,8 +74,9 @@ function tidyPack(pack) {
   return spaced.replace(/^(\d+)\/(\d+)-([\d.]+ \w+)$/, "$1 × $2 × $3").replace(/^(\d+)\/(\d)/, "$1 × $2").replace(/(\d)-(\d)/, "$1–$2");
 }
 
-const items = facts.products.map((p, i) => {
+const items = facts.products.flatMap((p, i) => {
   const fix = FIXES[`${p.name}|${p.brand}`] ?? {};
+  if (fix.drop) return [];
   let shelf = fix.shelf ?? SHELF[p.category];
   if (!shelf) throw new Error(`No shelf for ${p.category}`);
   let { name, pack, brand } = { name: p.name, pack: p.pack, brand: p.brand, ...fix };
@@ -81,10 +85,11 @@ const items = facts.products.map((p, i) => {
     shelf = "philippine";
     name = name.replace(/^FP /, "").replace(/ \(Fresh Philippine\)$/, "");
     pack = "";
-    note = "Fresh, 1 week ahead";
+    note = "Order 1 week ahead";
   }
   if (shelf === "drinks" && p.brand.startsWith("The Homegrown")) shelf = "juice";
   brand = brand.replace(/^Kings Hawaiian$/, "King's Hawaiian");
+  name = name.replace(/\bSherbert\b/, "Sherbet").replace(/\bPortabell[ao]\b/, "Portobello");
   pack = tidyPack(pack);
   return { id: i + 1, name, brand, pack, category: shelf, ...(note ? { note } : {}) };
 });
@@ -96,7 +101,19 @@ for (const item of items) {
   seen.set(key, item.id);
 }
 
-const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../catalog.json");
+const siteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+// The short list on the cutting form is written by hand. Every name on it has to be in the catalog.
+const bases = JSON.parse(fs.readFileSync(path.join(siteDir, "bases.json"), "utf8"));
+const stems = (text) => text.toLowerCase().replace(/[.,()/-]/g, " ").split(/\s+/).filter(Boolean).map((w) => w.replace(/(?<=o)es$|s$/, ""));
+for (const [shelf, names] of Object.entries(bases)) {
+  if (new Set(names).size !== names.length) throw new Error(`Repeated on the cutting form: ${shelf}`);
+  for (const name of names) {
+    if (!items.some((item) => item.category === shelf && stems(name).every((w) => stems(item.name).includes(w)))) throw new Error(`Not in the catalog: ${shelf}, ${name}`);
+  }
+}
+
+const out = path.join(siteDir, "catalog.json");
 const body = items.map((item) => `  ${JSON.stringify(item)}`).join(",\n");
 fs.writeFileSync(out, `{\n "importedAt": "${facts.checked}",\n "items": [\n${body}\n ]\n}\n`);
 console.log(`${items.length} items`);

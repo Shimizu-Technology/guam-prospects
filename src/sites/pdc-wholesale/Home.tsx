@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { BASE, countRoom, countShelf, OFFICE, ROOMS, SLUG, TOTAL, type Room } from "./data";
-import { CutDrawing, type CutName } from "./Cuts";
+import { ABOUT_TOTAL, BASE, countRoom, countShelf, OFFICE, ROOMS, SLUG, type Room } from "./data";
+import { CutWord, type CutName } from "./Cuts";
 import { DrawnAisle, DrawnBananas, DrawnCrate, DrawnDoors, DrawnRack, DrawnSaw, DrawnTrucks } from "./Drawn";
 import { useAsk, useRoomLinks } from "./hooks";
 import { NextRoom, RollDoor, ShelfList } from "./parts";
@@ -54,20 +54,18 @@ export function HomePage() {
           image="doors"
           width={1365}
           height={2048}
-          focus={[0.5, 0.6]}
+          focus={[0.5, 0.74]}
           phoneFocus={[0.5, 0.9]}
           marks="doorsWide"
           phoneMarks="doorsPhone"
           priority
-          sizes="(max-width: 699px) 112vw, 100vw"
+          sizes="(max-width: 699px) 112vw, (orientation: portrait) 100vw, 62vw"
           alt="PDC Wholesale's three banana ripening rooms in Dededo, behind yellow roll-up doors marked B1, B2 and B3. B1 is raised, with banana cases stacked inside."
           drawn={<DrawnDoors />}
         />
         <div className="hero-strip">
-          <h1>
-            <span className="sr">Walk in. </span>
-            Wholesale food for Guam’s hotels, restaurants and stores. Walk the building, or look up any of {TOTAL} items.
-          </h1>
+          <h1>Wholesale food for Guam’s hotels, restaurants and stores</h1>
+          <p>Walk the building, or search {ABOUT_TOTAL} items.</p>
           <div className="hero-go">
             <Link className="btn" to={`${BASE}/items`}>
               Find an item
@@ -92,7 +90,7 @@ export function HomePage() {
           </RollDoor>
           <div className="ripening-text">
             <h2>Three rooms just for ripening bananas</h2>
-            <p>They’re the yellow doors, B1 to B3. The bananas are Dole Premium, in 40&nbsp;lb cases. Tell us how many cases you go through and how ripe you like them.</p>
+            <p>They’re the yellow doors, B1 to B3. Dole Premium bananas come in 40&nbsp;lb cases. Tell us how many cases you go through, and ask about ripeness.</p>
             <button
               type="button"
               className="btn"
@@ -103,7 +101,7 @@ export function HomePage() {
                     ["Item", "Dole Premium Bananas"],
                     ["Case", "40 lb"],
                   ],
-                  question: "How ripe can you send them, and what’s the case price?",
+                  question: "How ripe are they when they go out, and what’s the case price? We go through about ",
                 })
               }
             >
@@ -119,16 +117,16 @@ export function HomePage() {
           image="cold"
           width={2048}
           height={1365}
-          focus={[0.5, 0.92]}
-          phoneFocus={[0.37, 1]}
+          focus={[0.5, 1]}
+          phoneFocus={[0.33, 1]}
           marks="cold"
-          sizes="(max-width: 699px) 220vw, 100vw"
+          sizes="(max-width: 699px) 180vw, (max-width: 899px) 130vw, 100vw"
           alt="A cold-storage aisle with egg cases stacked three racks high and cartons of juice on the right"
           drawn={
             <DrawnAisle
               width={2048}
               height={1365}
-              vanish={[860, 760]}
+              vanish={[312, 790]}
               sides={["left", "right"]}
               floor="#5b5d58"
               wall="#b9ae98"
@@ -138,72 +136,73 @@ export function HomePage() {
           }
         />
         <div className="cream">
-          <div className="wrap split">
-            <div className="split-text">
+          <div className="wrap stock">
+            <div className="stock-text">
               <h2 id="cold-title">19,000 square feet of cold storage</h2>
               <p>Potatoes, onions, eggs, juice, and the berries that come in by air. The freezer lines are here too, from corn on the cob to ice cream by the gallon.</p>
+              <ShelfList room={room("cold")} />
+            </div>
+            <div className="stock-photo">
               <SitePhoto
                 slug={SLUG}
                 name="potatoes"
                 alt="Cold-room racks holding cases of Golden Russet potatoes above pallets of onions in red mesh sacks"
-                sizes="(max-width: 899px) 100vw, 40vw"
-                className="tall"
+                sizes="(max-width: 899px) 100vw, 42vw"
                 fallback={<DrawnRack label="Cold-room racks with cases above and sacks of onions below" />}
               />
             </div>
-            <ShelfList room={room("cold")} />
           </div>
           <NextRoom to="meat">Meat plant</NextRoom>
         </div>
       </section>
 
       <section id="meat" className="meat" aria-labelledby="meat-title">
-        <div className="meat-photo">
-          <SitePhoto
-            slug={SLUG}
-            name="meat"
-            alt="Gloved hands guiding a frozen bone-in cut through a bandsaw"
-            sizes="(max-width: 699px) 190vw, 100vw"
-            fallback={<DrawnSaw />}
-          />
-        </div>
-        <div className="wrap split">
-          <div className="split-text">
+        <div className="meat-top">
+          <div className="meat-photo">
+            <SitePhoto
+              slug={SLUG}
+              name="meat"
+              alt="Gloved hands guiding a frozen bone-in cut through a bandsaw"
+              sizes="(max-width: 899px) 190vw, 100vw"
+              fallback={<DrawnSaw />}
+            />
+          </div>
+          <div className="meat-text">
             <h2 id="meat-title">The saw is in the building</h2>
             <p>Our USDA-certified meat plant runs more than 50,000&nbsp;lb a month. It portions, makes specialty cuts, repacks, and prepares private label to your spec.</p>
-            <Link className="btn" to={`${BASE}/cut`}>
+            <ShelfList room={room("meat")} only={["beef", "pork", "poultry", "seafood"]} />
+            <Link className="btn" data-dark="" to={`${BASE}/cut`}>
               Ask for a cut
             </Link>
           </div>
-          <div>
-            <h3>Boneless pork butt already comes four ways</h3>
-            <ul className="cuts">
-              {PORK_CUTS.map((cut) => (
-                <li key={cut}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      ask({
-                        title: `Ask about ${cut.toLowerCase()} cut`,
-                        about: [["Item", `Pork Butt Boneless (${cut} Cut)`]],
-                        question: "Is this available, and what’s the case price?",
-                      })
-                    }
-                  >
-                    <CutDrawing cut={cut} />
-                    {cut}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <ShelfList room={room("meat")} only={["beef", "pork", "poultry", "seafood"]} />
-          </div>
+        </div>
+        <div className="wrap four">
+          <h3>Boneless pork butt already comes four ways. Pick one to ask.</h3>
+          <ul>
+            {PORK_CUTS.map((cut) => (
+              <li key={cut}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    ask({
+                      title: `Ask about ${cut.toLowerCase()} cut`,
+                      about: [["Item", `Pork Butt Boneless (${cut} Cut)`]],
+                      question: "Is this available, and what’s the case price?",
+                    })
+                  }
+                >
+                  <CutWord cut={cut} />
+                  <span className="sr">{cut} cut</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
       <section className="fish" aria-labelledby="fish-title">
         <div className="wrap">
-          <h2 id="fish-title">Fresh Philippine fish, ordered a week ahead</h2>
+          <h2 id="fish-title">Fresh Philippine seafood, ordered a week ahead</h2>
           <ul>
             {FISH.map((name) => (
               <li key={name}>
@@ -225,20 +224,11 @@ export function HomePage() {
               </li>
             ))}
           </ul>
-          <p>The order has to come to 25&nbsp;lb or more, and you can mix the fish to get there. It all depends on what’s available. Touch one to ask.</p>
+          <p>The order has to come to 25&nbsp;lb or more, and you can mix items to get there. It all depends on what’s available. Pick one to ask.</p>
         </div>
       </section>
 
       <section id="veg" className="veg" aria-labelledby="veg-title">
-        <div className="veg-photo">
-          <SitePhoto
-            slug={SLUG}
-            name="lettuce"
-            alt="Chopped lettuce sealed in clear bags printed with the PDC Wholesale logo, packed in a blue crate"
-            sizes="(max-width: 899px) 100vw, 50vw"
-            fallback={<DrawnCrate />}
-          />
-        </div>
         <div className="veg-text">
           <h2 id="veg-title">Let us do the chopping</h2>
           <p>The vegetable line trims, preps and custom-labels. These bags are chopped lettuce, packed under our own name.</p>
@@ -252,8 +242,17 @@ export function HomePage() {
           <Link className="text-link" data-solo="" to={`${BASE}/items?shelf=vegetables`}>
             See all {countShelf("vegetables")} vegetables
           </Link>
-          <NextRoom to="dry">Dry aisles</NextRoom>
         </div>
+        <div className="veg-photo">
+          <SitePhoto
+            slug={SLUG}
+            name="lettuce"
+            alt="Chopped lettuce sealed in clear bags printed with the PDC Wholesale logo, packed in a blue crate"
+            sizes="(max-width: 899px) 100vw, 50vw"
+            fallback={<DrawnCrate />}
+          />
+        </div>
+        <NextRoom to="dry">Dry aisles</NextRoom>
       </section>
 
       <section id="dry" aria-labelledby="dry-title">
@@ -297,23 +296,23 @@ export function HomePage() {
                 </li>
               ))}
             </ul>
-            <p className="aside">
-              Milk-Bone, Meow Mix and Suntory BOSS Coffee are key brands here too. Their items aren’t in the printed catalog, so{" "}
+            <div className="aside">
+              <p>PDC names Milk-Bone, Meow Mix and Suntory BOSS Coffee among its key brands too. Their items aren’t in the printed catalog.</p>
               <button
                 type="button"
                 className="text-link"
+                data-solo=""
                 onClick={() =>
                   ask({
                     title: "Ask about a brand",
                     about: [["Brands", "Milk-Bone, Meow Mix, Suntory BOSS Coffee"]],
-                    question: "Which items do you carry from ",
+                    question: "Which items can I get from ",
                   })
                 }
               >
-                ask what’s available
+                Ask what’s available
               </button>
-              .
-            </p>
+            </div>
           </div>
           <NextRoom to="docks">Docks</NextRoom>
         </div>
@@ -324,11 +323,11 @@ export function HomePage() {
           image="fleet"
           width={1356}
           height={1356}
-          focus={[0.5, 0.98]}
-          phoneFocus={[0.45, 1]}
+          focus={[0.5, 0.84]}
+          phoneFocus={[0.3, 0.92]}
           marks="docks"
           pale
-          sizes="(max-width: 699px) 120vw, 100vw"
+          sizes="(max-width: 699px) 130vw, 100vw"
           alt="PDC Wholesale refrigerated trucks lined up in the yard below a limestone cliff"
           drawn={<DrawnTrucks />}
         />

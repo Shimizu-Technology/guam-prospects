@@ -1,79 +1,64 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { fullName, loadItems, shelfOf, SLUG, type Item } from "./data";
+import bases from "./bases.json";
+import { SLUG } from "./data";
 import { DrawnCrate, DrawnSaw } from "./Drawn";
 import { useAsk } from "./hooks";
 
-/** Only the services PDC publishes. */
+/** Only the services PDC publishes. bases.json lists each cut or vegetable once; the catalog build checks every one is in the catalog. */
 const KINDS = {
   meat: {
     label: "Meat",
-    shelves: ["beef", "pork", "poultry"],
+    shelves: [
+      { label: "Beef", names: bases.beef },
+      { label: "Pork", names: bases.pork },
+      { label: "Poultry and lamb", names: bases.poultry },
+    ],
     work: ["portioned", "in a specialty cut", "repacked", "prepared for private label"],
-    prompt: "Size, thickness or weight per piece, fat, pack size, how much a week",
+    prompt: "Good to include: size, thickness or weight per piece, fat, pack size, how much a week.",
   },
   vegetables: {
     label: "Vegetables",
-    shelves: ["vegetables"],
+    shelves: [{ label: "Vegetables", names: bases.vegetables }],
     work: ["trimmed", "prepped", "with a custom label"],
-    prompt: "Chop size, bag size, how much a week",
+    prompt: "Good to include: chop size, bag size, how much a week.",
   },
 } as const;
 type Kind = keyof typeof KINDS;
+
+/** "Beef: Chuck roll" has to say beef. "Party wings" and "Ground pork" already say enough. */
+const inFull = (shelf: string, name: string) => (/^(Beef|Pork)$/.test(shelf) && !name.toLowerCase().includes(shelf.toLowerCase()) ? `${shelf} ${name.replace(/^[A-Z](?!t\.)/, (c) => c.toLowerCase())}` : name);
 
 export function CutPage() {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
   const kind: Kind = params.get("kind") === "vegetables" ? "vegetables" : "meat";
   const { shelves, work, prompt } = KINDS[kind];
-  const [items, setItems] = useState<Item[]>([]);
   const [picked, setPicked] = useState<Record<Kind, string>>({ meat: "", vegetables: "" });
   const [how, setHow] = useState<Record<Kind, string>>({ meat: KINDS.meat.work[0], vegetables: KINDS.vegetables.work[0] });
-
-  useEffect(() => {
-    let live = true;
-    loadItems().then(
-      (list) => live && setItems(list),
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  const groups = useMemo(() => shelves.map((id) => ({ id, label: shelfOf(id)?.label ?? id, items: items.filter((item) => item.category === id) })), [items, shelves]);
-  const item = items.find((entry) => String(entry.id) === picked[kind]);
+  const item = picked[kind];
 
   return (
     <>
       <section className="cut-top">
-        <div className="cut-photo">
-          <SitePhoto
-            slug={SLUG}
-            name={kind === "meat" ? "meat" : "lettuce"}
-            alt={kind === "meat" ? "Gloved hands guiding a frozen bone-in cut through a bandsaw" : "Bags of chopped lettuce printed with the PDC Wholesale logo in a blue crate"}
-            sizes="(max-width: 899px) 190vw, 100vw"
-            priority
-            fallback={kind === "meat" ? <DrawnSaw /> : <DrawnCrate />}
-          />
+        <div className="cut-kinds" role="group" aria-label="What to prepare" data-kind={kind}>
+          {(Object.keys(KINDS) as Kind[]).map((id) => (
+            <button key={id} type="button" aria-pressed={id === kind} onClick={() => setParams(id === "meat" ? {} : { kind: id }, { replace: true, preventScrollReset: true })}>
+              <SitePhoto slug={SLUG} name={id === "meat" ? "meat" : "lettuce"} alt="" sizes="(max-width: 899px) 130vw, 90vw" priority fallback={id === "meat" ? <DrawnSaw /> : <DrawnCrate />} />
+              <span>{KINDS[id].label}</span>
+            </button>
+          ))}
         </div>
-        <div className="cut-card ribs soft">
+        <div className="cut-card">
           <h1>Tell us how you want it cut</h1>
-          <div className="cut-kinds" role="group" aria-label="What to prepare">
-            {(Object.keys(KINDS) as Kind[]).map((id) => (
-              <button key={id} type="button" aria-pressed={id === kind} onClick={() => setParams(id === "meat" ? {} : { kind: id }, { replace: true, preventScrollReset: true })}>
-                {KINDS[id].label}
-              </button>
-            ))}
-          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
               ask({
-                title: item ? `${fullName(item)}, ${how[kind]}` : `${KINDS[kind].label}, ${how[kind]}`,
+                title: `${item || KINDS[kind].label}, ${how[kind]}`,
                 about: [
-                  ["Start with", item ? fullName(item) : `Not sure yet (${KINDS[kind].label.toLowerCase()})`],
+                  ["Start with", item || `Not sure yet (${KINDS[kind].label.toLowerCase()})`],
                   ["We want it", how[kind]],
                 ],
                 question: "",
@@ -82,13 +67,13 @@ export function CutPage() {
           >
             <label>
               <span>Start with</span>
-              <select value={picked[kind]} onChange={(e) => setPicked((now) => ({ ...now, [kind]: e.target.value }))}>
+              <select value={item} onChange={(e) => setPicked((now) => ({ ...now, [kind]: e.target.value }))}>
                 <option value="">I’m not sure yet</option>
-                {groups.map((group) => (
-                  <optgroup key={group.id} label={group.label}>
-                    {group.items.map((entry) => (
-                      <option key={entry.id} value={entry.id}>
-                        {fullName(entry)}
+                {shelves.map((shelf) => (
+                  <optgroup key={shelf.label} label={shelf.label}>
+                    {shelf.names.map((name) => (
+                      <option key={name} value={inFull(shelf.label, name)}>
+                        {inFull(shelf.label, name)}
                       </option>
                     ))}
                   </optgroup>
@@ -107,7 +92,7 @@ export function CutPage() {
               Write the details
             </button>
           </form>
-          <p>Good to include: {prompt.charAt(0).toLowerCase() + prompt.slice(1)}.</p>
+          <p>{prompt}</p>
         </div>
       </section>
 
@@ -130,7 +115,7 @@ export function CutPage() {
           <dl>
             <div>
               <dt>Meat plant</dt>
-              <dd>USDA-certified, at 370 Mendioka St. in Dededo. More than 50,000 lb a month. USDA establishment M6202+P6202, for meat and poultry processing.</dd>
+              <dd>USDA-certified, at 370 Mendioka St. in Dededo. More than 50,000&nbsp;lb a month. USDA establishment M6202+P6202, for meat and poultry processing.</dd>
             </div>
             <div>
               <dt>Vegetable line</dt>
