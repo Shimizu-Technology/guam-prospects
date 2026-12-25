@@ -1,25 +1,29 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { searchItems } from "../../../kit/search";
 import { Art, Steel } from "../art";
 import { useAsk } from "../ask";
-import { GROUPS, ITEMS, searchText, type Group, type GroupId, type Item } from "../data";
+import { findItems, GROUPS, ITEMS, type Group, type GroupId, type Item } from "../data";
 import { place } from "../layout";
 import { Page } from "../parts";
 
-/** How many of each group show before a compartment is picked. */
+/** How many of each group a phone shows before "Show all". A wide screen shows every row. */
 const FIRST = 6;
 
-function Rows({ items }: { items: Item[] }) {
+/** Groups opened on a phone, kept so Back brings back the same page. */
+const opened = new Set<GroupId>();
+
+const packOf = (it: Item) => it.pack ?? (it.group === "canned" || it.group === "pantry" ? "Ask for case sizes" : undefined);
+
+function Rows({ items, short = false }: { items: Item[]; short?: boolean }) {
   const ask = useAsk();
   return (
-    <ul className="rows">
+    <ul className={short ? "rows is-short" : "rows"}>
       {items.map((it) => (
         <li key={it.id}>
           <button type="button" onClick={() => ask(it)}>
             <span className="row-name">
               {it.name}
-              {it.pack && <span className="row-pack">{it.pack}</span>}
+              {packOf(it) && <span className="row-pack">{packOf(it)}</span>}
             </span>
             <span className="row-ask" aria-hidden="true">
               Ask
@@ -28,6 +32,29 @@ function Rows({ items }: { items: Item[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
+  const [open, setOpen] = useState(() => opened.has(group.id));
+  const box = useRef<HTMLDivElement>(null);
+  const all = ITEMS.filter((it) => it.group === group.id);
+  const short = !whole && !open && all.length > FIRST;
+  const show = () => {
+    opened.add(group.id);
+    setOpen(true);
+    // Carry on from the first new row.
+    requestAnimationFrame(() => box.current?.querySelectorAll<HTMLElement>(".rows button")[FIRST]?.focus({ preventScroll: true }));
+  };
+  return (
+    <div ref={box}>
+      <Rows items={all} short={short} />
+      {short && (
+        <button type="button" className="text-link show-all" onClick={show}>
+          Show all {all.length} {group.noun}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -43,9 +70,9 @@ export default function List() {
   const picked = GROUPS.find((g) => g.id === params.get("group"));
   const found = useMemo(() => {
     const pool = picked ? ITEMS.filter((it) => it.group === picked.id) : ITEMS;
-    return query.trim() ? searchItems(pool, query, searchText) : pool;
+    return query.trim() ? findItems(pool, query) : pool;
   }, [picked, query]);
-  const elsewhere = useMemo(() => (picked && query.trim() && found.length === 0 ? searchItems(ITEMS, query, searchText) : []), [picked, query, found]);
+  const elsewhere = useMemo(() => (picked && query.trim() && found.length === 0 ? findItems(ITEMS, query) : []), [picked, query, found]);
 
   const type = (q: string) => {
     const next = new URLSearchParams(params);
@@ -70,7 +97,7 @@ export default function List() {
     <Page name="list" title="Food list">
       <div className="counter list-top">
         <h1>What can go on your tray</h1>
-        <p>{ITEMS.length} foods you can ask Pacific Produce for. Pick a compartment or search.</p>
+        <p>{ITEMS.length} foods to start from. Pick a compartment or search, then ask about the one you need.</p>
         <Steel phone="listPhone" desktop="listDesktop" className="picker" sizes="100vw" priority>
           {GROUPS.map((g) => (
             <button
@@ -107,6 +134,7 @@ export default function List() {
             </button>
           )}
         </form>
+        <p className="finder-note">A sample from public supply records, not everything they carry. Confirm pack sizes when you ask.</p>
       </div>
 
       <div className="results" id="results">
@@ -134,21 +162,13 @@ export default function List() {
           )
         ) : (
           GROUPS.filter((g) => !picked || g.id === picked.id).map((g) => {
-            const all = ITEMS.filter((it) => it.group === g.id);
             return (
               <section key={g.id} className="group" aria-labelledby={`group-${g.id}`}>
                 <div className="group-head">
                   <GroupArt group={g} />
                   <h2 id={`group-${g.id}`}>{g.name}</h2>
                 </div>
-                <div>
-                  <Rows items={picked ? all : all.slice(0, FIRST)} />
-                  {!picked && all.length > FIRST && (
-                    <button type="button" className="text-link" onClick={() => pick(g.id)}>
-                      See all {all.length} {g.noun}
-                    </button>
-                  )}
-                </div>
+                <GroupRows group={g} whole={Boolean(picked)} />
               </section>
             );
           })

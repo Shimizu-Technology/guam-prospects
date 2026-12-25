@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useState, type CSSProperties, type ReactNode } from "react";
 import { getPrivateImage } from "../../lib/privateAssets";
-import { SLUG } from "./data";
+import { SLUG, type WellId } from "./data";
 import { trays, WIDE, type TrayName } from "./layout";
 
 const Traced = lazy(() => import("./Traced"));
@@ -103,22 +103,23 @@ export function Steel({
   );
 }
 
+/** How wide each compartment is drawn, so the browser fetches a picture that fits. */
+const WELL_SIZES = {
+  protein: "(min-width: 1000px) 36vw, 58vw",
+  vegetable: "(min-width: 1000px) 24vw, 39vw",
+  fruit: "(min-width: 1000px) 27vw, 45vw",
+  starch: "(min-width: 1000px) 34vw, 52vw",
+};
+
 /** Food in one compartment. The next picture lands on top of the last one, so there is never a gap. */
-export function Serving({ art, last, next }: { art: string; last?: string; next?: string }) {
+export function Serving({ well, art, last, next }: { well: WellId; art: string; last?: string; next?: string }) {
   const [ready, setReady] = useState(false);
-  const sizes = "(min-width: 1000px) 36vw, 58vw";
+  const food = (name: string) => ({ phone: `phone-${name}`, desktop: `desktop-${name}`, sizes: WELL_SIZES[well], priority: true });
   return (
     <>
-      {next && next !== last && <Art phone={`phone-${next}`} desktop={`desktop-${next}`} sizes={sizes} priority className="food" style={{ opacity: 0 }} />}
-      {last && <Art phone={`phone-${last}`} desktop={`desktop-${last}`} sizes={sizes} priority className="food" />}
-      <Art
-        phone={`phone-${art}`}
-        desktop={`desktop-${art}`}
-        sizes={sizes}
-        priority
-        className={last ? `food food-lands${ready ? " is-ready" : ""}` : "food"}
-        onReady={() => setReady(true)}
-      />
+      {next && next !== last && <Art {...food(next)} className="food" style={{ opacity: 0 }} />}
+      {last && <Art {...food(last)} className="food" />}
+      <Art {...food(art)} className={last ? `food food-lands${ready ? " is-ready" : ""}` : "food"} onReady={() => setReady(true)} />
     </>
   );
 }

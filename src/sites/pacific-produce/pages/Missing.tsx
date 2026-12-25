@@ -8,7 +8,7 @@ export default function Missing() {
   return (
     <Page name="missing" title="Page not found">
       <div className="counter">
-        <Steel phone="phone" desktop="desktop" className="tray" sizes="100vw" priority>
+        <div className="service"><Steel phone="phone" desktop="desktop" className="tray" sizes="100vw" priority>
           <div className="tray-text on-steel" style={place(["phone", "text"], ["desktop", "text"])}>
             <h1>Nothing on this tray.</h1>
             <p>That page doesn’t exist.</p>
@@ -16,7 +16,7 @@ export default function Missing() {
               Open the food list
             </Link>
           </div>
-        </Steel>
+        </Steel></div>
       </div>
     </Page>
   );

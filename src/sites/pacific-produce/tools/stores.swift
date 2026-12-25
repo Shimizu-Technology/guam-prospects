@@ -1,0 +1,147 @@
+// The cold store, the two open containers, the row of plain cans and the name plate.
+import CoreText
+import Foundation
+import simd
+import CoreGraphics
+
+// ---------- lettering, in the site's own typeface ----------
+func lettering(_ size: CGFloat, weight: Double, width: Double) -> CTFont {
+  let file = here.appendingPathComponent("../../../../node_modules/@fontsource-variable/special-gothic/files/special-gothic-latin-standard-normal.woff2")
+  let base = (CTFontManagerCreateFontDescriptorsFromURL(file as CFURL) as! [CTFontDescriptor])[0]
+  return CTFontCreateWithFontDescriptor(CTFontDescriptorCreateCopyWithAttributes(base, [kCTFontVariationAttribute: [2003265652: weight, 2003072104: width]] as CFDictionary), size, nil)
+}
+func line(_ text: String, _ font: CTFont, _ color: CGColor, spacing: CGFloat = 0) -> CTLine {
+  CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font, NSAttributedString.Key(kCTForegroundColorAttributeName as String): color, NSAttributedString.Key(kCTKernAttributeName as String): spacing]))
+}
+func gray(_ v: CGFloat, _ a: CGFloat = 1) -> CGColor { CGColor(red: v, green: v, blue: v, alpha: a) }
+
+/// The printed end of a carton. The texture is square; the carton end is 4 by 2.7, so everything is drawn stretched to suit.
+let cartonFaces = ["SEAFOOD", "BEEF", "CHICKEN", "PORK"]
+func cartonFace(_ k: Int) {
+  let board: [[CGFloat]] = [[0.93, 0.95, 0.96], [0.76, 0.58, 0.39], [0.93, 0.94, 0.94], [0.79, 0.62, 0.43]], ink: [[CGFloat]] = [[0.05, 0.27, 0.43], [0.42, 0.07, 0.06], [0.05, 0.27, 0.43], [0.42, 0.07, 0.06]]
+  let s = CGFloat(side), wide: CGFloat = 4.0 / 2.7
+  fill(colorMap, 2 + k) { c in
+    c.setFillColor(CGColor(red: board[k][0], green: board[k][1], blue: board[k][2], alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: s, height: s))
+    let color = CGColor(red: ink[k][0], green: ink[k][1], blue: ink[k][2], alpha: 1)
+    c.scaleBy(x: 1 / wide, y: 1); let W = s * wide
+    c.setFillColor(color); c.fill(CGRect(x: 0, y: s * 0.10, width: W, height: s * 0.05))
+    var size = s * 0.42; var l = line(cartonFaces[k], lettering(size, weight: 700, width: 88), color); let w0 = CTLineGetTypographicBounds(l, nil, nil, nil)
+    if w0 > Double(W * 0.86) { size *= W * 0.86 / CGFloat(w0); l = line(cartonFaces[k], lettering(size, weight: 700, width: 88), color) }
+    let w = CGFloat(CTLineGetTypographicBounds(l, nil, nil, nil)); c.textPosition = CGPoint(x: (W - w) / 2, y: s * 0.40); CTLineDraw(l, c)
+    let sub = line("KEEP FROZEN", lettering(s * 0.115, weight: 600, width: 100), color, spacing: s * 0.008); c.textPosition = CGPoint(x: (W - CGFloat(CTLineGetTypographicBounds(sub, nil, nil, nil))) / 2, y: s * 0.215); CTLineDraw(sub, c)
+  }
+}
+
+// ---------- building blocks: x along the aisle, y up, z toward the eye. One unit is 10 cm. ----------
+func boxMesh(_ b: V3, _ r: Float) -> Mesh { meshed(-b - 0.15, b + 0.15, max(0.045, min(b.x, min(b.y, b.z)) / 22)) { sdBox($0, b, r) } }
+/// A printed face, one unit each way from its middle, looking toward the eye.
+func faceMesh() -> Mesh { Mesh(p: [V3(-1, -1, 0), V3(1, -1, 0), V3(1, 1, 0), V3(-1, 1, 0)], n: Array(repeating: V3(0, 0, 1), count: 4), i: [0, 1, 2, 0, 2, 3], uv: [V2(0, 1), V2(1, 1), V2(1, 0), V2(0, 0)]) }
+
+struct Set {
+  var m: [Mesh] = [], out: [Placed] = [], r = Random(4242)
+  let carton = 0, block = 1, wall = 2, face = 3, can = 4, fan = 5, ring = 6
+  init() {
+    m = [boxMesh(V3(2.0, 1.35, 1.5), 0.05), boxMesh(V3(1, 1, 1), 0.03), plane(400), faceMesh()]
+    // a closed 10 lb. size can: ribbed body, a rolled seam top and bottom
+    m.append(meshed(V3(-1.0, -1.05, -1.0), V3(1.0, 1.05, 1.0), 0.022) { p in let l = length(V2(p.x, p.z)), y = abs(p.y); let rib = 0.014 * sin(p.y * 26) * smooth(0.52, 0.44, y)
+      let body = max(l - 0.775 - rib, y - 0.86), seam = length(V2(l - 0.79, y - 0.865)) - 0.030; return min(body, seam) * 0.9 })
+    // one fan: a hub and five pitched blades, axis along z
+    m.append(meshed(V3(-1.0, -1.0, -0.2), V3(1.0, 1.0, 0.2), 0.03) { p in let l = length(V2(p.x, p.y)), a = atan2(p.y, p.x); let k = a * 5 / (2 * .pi) + l * 0.25; let b = (k - floor(k) - 0.5) * 2 * .pi / 5 * max(l, 0.2)
+      return min(max(l - 0.24, abs(p.z) - 0.14), max(max(abs(p.z - b * 0.35) - 0.025, abs(b) - 0.36), l - 0.92)) * 0.6 })
+    // its guard: rings and spokes
+    m.append(meshed(V3(-1.15, -1.15, -0.2), V3(1.15, 1.15, 0.2), 0.022) { p in let l = length(V2(p.x, p.y)), a = atan2(p.y, p.x); var d = length(V2(l - 1.02, p.z)) - 0.075; for q: Float in [0.28, 0.48, 0.68, 0.86] { d = min(d, length(V2(l - q, p.z - 0.08)) - 0.016) }
+      let w = (a / (2 * .pi) * 8 - floor(a / (2 * .pi) * 8) - 0.5) * 2 * .pi / 8 * l; return min(d, max(length(V2(w, p.z - 0.06)) - 0.018, l - 1.02)) })
+  }
+  mutating func put(_ mesh: Int, _ mat: UInt32, _ p: V3, _ c: V3 = V3(1, 1, 1), scale s: V3 = V3(1, 1, 1), turn a: Float = 0, about: V3 = V3(0, 1, 0), w: Float = 1) {
+    var k = simd_float4x4(simd_quatf(angle: a, axis: about)) * simd_float4x4(diagonal: SIMD4(s.x, s.y, s.z, 1)); k.columns.3 = SIMD4(p.x, p.y, p.z, 1); out.append(Placed(mesh: mesh, mat: mat, m: k, seed: r.next(), tint: SIMD4(c.x, c.y, c.z, w))) }
+  mutating func slab(_ c: V3, _ h: V3, _ col: V3, _ mat: UInt32 = 51) { put(block, mat, c, col, scale: h) }
+  /// A carton with its seam of tape and a blank paper label, or a printed end.
+  mutating func box(_ x: Float, _ y: Float, _ z: Float, _ c: V3, mat: UInt32 = 50, printed: Int? = nil) { let t = r.range(-0.03, 0.03); put(carton, mat, V3(x, y + 1.35, z), c, turn: t)
+    if let k = printed { put(face, 61, V3(x + 1.506 * sin(t), y + 1.35, z + 1.506 * cos(t)), V3(Float(2 + k), 0, 0), scale: V3(1.94, 1.29, 1), turn: t) }
+    else { put(block, 54, V3(x, y + 1.35, z + 1.5), c * 1.18, scale: V3(0.22, 1.36, 0.015), turn: t); put(block, 54, V3(x - 1.0, y + 0.75, z + 1.505), V3(0.86, 0.87, 0.88), scale: V3(0.55, 0.3, 0.012), turn: t) } }
+  mutating func pallet(_ x: Float, _ y: Float) { for q in 0..<3 { slab(V3(x - 4.7 + Float(q) * 4.7, y + 0.5, -0.6), V3(0.5, 0.42, 3.9), V3(0.44, 0.33, 0.22), 50) }; slab(V3(x, y + 1.06, -0.6), V3(5.6, 0.13, 4.0), V3(0.50, 0.38, 0.26), 50) }
+}
+
+/// Racks either side of the door, cooler units on the wall above it.
+func coldStore() -> ([Mesh], [Placed]) {
+  var s = Set(); let W: Float = 25.2, tiers: [Float] = [1.6, 13.2, 24.4], bays = 7
+  let steelBlue = V3(0.05, 0.12, 0.20), beam = V3(0.60, 0.68, 0.74), kraft = V3(0.50, 0.35, 0.21), white = V3(0.78, 0.81, 0.83), pale = V3(0.42, 0.57, 0.68), panel = V3(0.72, 0.78, 0.82)
+  s.put(s.wall, 56, V3(0, 0, -9), panel); s.slab(V3(0, -1.0, 4), V3(300, 1.0, 40), V3(0.27, 0.32, 0.36), 52); s.slab(V3(0, 0.6, -8.8), V3(300, 0.6, 0.35), V3(0.35, 0.40, 0.44))
+  for b in 0...bays { let x = (Float(b) - Float(bays) / 2) * W; for z: Float in [3.6, -5.6] { s.slab(V3(x, 20, z), V3(0.42, 22, 0.42), steelBlue) }; for k in 0..<8 { s.slab(V3(x, 3 + Float(k) * 5, -1), V3(0.16, 0.16, 4.4), steelBlue) } }
+  for b in 0..<bays where b != bays / 2 { let x0 = (Float(b) - Float(bays) / 2) * W + 0.42
+    for (ti, y) in tiers.enumerated() { if ti > 0 { s.slab(V3(x0 + W / 2 - 0.42, y - 0.75, 3.7), V3(W / 2 - 0.42, 0.55, 0.22), beam); s.slab(V3(x0 + W / 2 - 0.42, y - 0.12, -1), V3(W / 2 - 0.42, 0.06, 4.4), beam * 0.6) }
+      for half in 0..<2 { let px = x0 + 6.7 + Float(half) * 12.1, floor = y + 1.2; let kind = (b * 5 + ti * 3 + half * 2) % 5; s.pallet(px, y); let wrapped = kind == 1 || kind == 3; let c = [kraft, white, kraft, pale, white][kind]; let rows = wrapped ? 3 : 2 + kind % 2
+        for j in 0..<rows { for i in 0..<(!wrapped && j == rows - 1 && rows > 2 ? 2 : 3) { for d in 0..<2 { let q = c * s.r.range(0.92, 1.05); let x = px - 4.05 + Float(i) * (wrapped ? 4.01 : 4.08), y = floor + Float(j) * 2.71, z: Float = 1.6 - Float(d) * 3.05
+          if wrapped { s.put(s.carton, 55, V3(x, y + 1.35, z), q) } else { s.box(x, y, z, q) } } } } } } }
+  // the door bay
+  let doorW: Float = 7.2; s.slab(V3(0, 11, -8.7), V3(doorW + 0.7, 11.4, 0.35), V3(0.50, 0.57, 0.62)); s.slab(V3(-0.2, 10.8, -8.1), V3(doorW, 10.6, 0.45), V3(0.84, 0.88, 0.90)); s.slab(V3(-doorW + 1.4, 11, -7.4), V3(0.16, 1.5, 0.16), V3(0.10, 0.13, 0.16)); s.slab(V3(-0.2, 2.2, -7.62), V3(doorW - 0.3, 1.9, 0.04), V3(0.45, 0.50, 0.54), 54)
+  s.slab(V3(0, 22.8, -7.8), V3(doorW + 3.6, 0.35, 0.35), V3(0.42, 0.48, 0.53))
+  // one evaporator, three fans, iced along its lower edge
+  let ey: Float = 30.6; s.slab(V3(0, ey, -5.6), V3(10.6, 3.3, 2.7), V3(0.80, 0.84, 0.86)); s.slab(V3(0, ey - 3.6, -5.6), V3(10.9, 0.3, 3.0), V3(0.66, 0.72, 0.76))
+  for x: Float in [-6.9, 0, 6.9] { s.put(s.block, 51, V3(x, ey, -2.92), V3(0.020, 0.028, 0.036), scale: V3(2.75, 2.75, 0.05)); s.put(s.fan, 51, V3(x, ey, -2.6), V3(0.36, 0.41, 0.46), scale: V3(2.7, 2.7, 1.2), turn: x, about: V3(0, 0, 1)); s.put(s.ring, 51, V3(x, ey, -2.4), V3(0.72, 0.78, 0.82), scale: V3(2.75, 2.75, 2)) }
+  // a pallet waiting at the door, wrapped
+  s.pallet(2.6, 0); for j in 0..<4 { for i in 0..<3 { for d in 0..<2 { s.put(s.carton, 55, V3(2.6 - 4.01 + Float(i) * 4.01, 1.2 + 1.35 + Float(j) * 2.71, 1.6 - Float(d) * 3.05), (j % 2 == 0 ? white : pale) * s.r.range(0.94, 1.04)) } } }
+  return (s.m, s.out)
+}
+
+/// The back of a refrigerated container, doors open, stacked with cartons.
+func container(_ kinds: [Int]) -> ([Mesh], [Placed]) {
+  for k in 0..<4 { cartonFace(k) }
+  var s = Set(); let hw: Float = 13.2, hh: Float = 10.6, deep: Float = 14; let shell = V3(0.80, 0.84, 0.86), post = V3(0.70, 0.75, 0.78)
+  s.slab(V3(0, 0, -deep * 2), V3(hw + 1, hh + 1, 0.2), shell); for x: Float in [-1, 1] { s.slab(V3(x * (hw + 0.35), 0, -deep), V3(0.35, hh + 1, deep), shell); s.slab(V3(x * (hw + 0.75), 0, 0.1), V3(0.80, hh + 1.4, 0.5), post) }
+  for y: Float in [-1, 1] { s.slab(V3(0, y * (hh + 0.35), -deep), V3(hw + 0.7, 0.35, deep), y < 0 ? V3(0.55, 0.60, 0.64) : shell); s.slab(V3(0, y * (hh + 0.75), 0.1), V3(hw + 1.5, 0.75, 0.5), post) }
+  // the ribbed floor's ends
+  for i in 0..<44 { s.slab(V3(-hw + 0.3 + Float(i) * 0.6, -hh + 0.16, -2), V3(0.12, 0.16, 2.3), V3(0.62, 0.66, 0.69)) }
+  // doors folded back, each with two lock rods
+  for x: Float in [-1, 1] { let a: Float = 0.20; let mid = V3(x * (hw + 1.5 + 3.1), 0, 1.4 + 0.5); s.put(s.block, 51, mid, V3(0.86, 0.89, 0.91), scale: V3(3.2, hh + 1.1, 0.38), turn: x * a); for q: Float in [-1.2, 1.35] { let p = mid + V3(q, 0, 0.72 - x * q * sin(a)); s.put(s.block, 51, p, V3(0.45, 0.50, 0.54), scale: V3(0.13, hh + 1.0, 0.13)); for y: Float in [-0.72, 0, 0.72] { s.put(s.block, 51, p + V3(0, y * hh, -0.1), V3(0.38, 0.43, 0.47), scale: V3(0.36, 0.32, 0.2)) } } }
+  // six across, seven high, the top row short
+  for j in 0..<7 { for i in 0..<6 { if j == 6 && (i == 4 || i == 5) { continue }; let k = kinds[i * kinds.count / 6]; let board = [V3(0.78, 0.82, 0.84), V3(0.50, 0.34, 0.20), V3(0.78, 0.80, 0.80), V3(0.54, 0.38, 0.22)][k]
+    s.box(-10.4 + Float(i) * 4.16, -hh + 0.34 + Float(j) * 2.72, -2.6 + s.r.range(-0.10, 0.10), board * s.r.range(0.95, 1.03), printed: k) } }
+  for i in 0..<6 { let k = kinds[i * kinds.count / 6]; for j in 5..<7 { s.box(-10.4 + Float(i) * 4.16, -hh + 0.34 + Float(j) * 2.72, -5.9, [V3(0.78, 0.82, 0.84), V3(0.50, 0.34, 0.20), V3(0.78, 0.80, 0.80), V3(0.54, 0.38, 0.22)][k], printed: k) } }
+  return (s.m, s.out)
+}
+
+/// Closed cans on a steel shelf. No labels, because they stand for all of them.
+func canShelf(_ n: Int) -> ([Mesh], [Placed]) {
+  var s = Set(); let step: Float = 1.63; let x0 = -Float(n - 1) / 2 * step
+  for d in 0..<2 { for i in 0..<n { s.put(s.can, 40, V3(x0 + (Float(i) + Float(d) * 0.5) * step + s.r.range(-0.02, 0.02), 0.895, -Float(d) * 1.45), turn: s.r.range(0, 6)) } }
+  for i in 0..<n - 1 where i % 7 != 5 && i % 7 != 6 { s.put(s.can, 40, V3(x0 + (Float(i) + 0.5) * step, 0.895 + 1.79, -0.4 + s.r.range(-0.05, 0.05)), turn: s.r.range(0, 6)) }
+  s.slab(V3(0, -0.13, -0.8), V3(60, 0.13, 1.9), V3(0.6, 0.63, 0.65), 40)
+  return (s.m, s.out)
+}
+
+/// The name, stamped into a small steel plate. Pure type, sunk a little and filled with dark enamel.
+func namePlate(_ w: Float, _ h: Float) -> ([Mesh], [Placed]) {
+  let q: Float = 48, W = Int(w * q), H = Int(h * q); var px = [UInt8](repeating: 0, count: W * H)
+  let c = CGContext(data: &px, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
+  let l = line("Pacific Produce", lettering(CGFloat(h * q) * 0.60, weight: 620, width: 101), gray(1), spacing: 1.5); let lw = CGFloat(CTLineGetTypographicBounds(l, nil, nil, nil)); c.textPosition = CGPoint(x: (CGFloat(W) - lw) / 2, y: CGFloat(H) * 0.31); CTLineDraw(l, c)
+  // distance to the letters' edge, measured over a small window: positive inside
+  let reach = 6; func ink(_ x: Int, _ y: Int) -> Float { x < 0 || y < 0 || x >= W || y >= H ? 0 : Float(px[x + W * y]) / 255 }
+  var depth = [Float](repeating: 0, count: W * H)
+  depth.withUnsafeMutableBufferPointer { b in nonisolated(unsafe) let o = b
+    DispatchQueue.concurrentPerform(iterations: H) { y in for x in 0..<W { var s: Float = 0, n: Float = 0; for j in -reach...reach { for i in -reach...reach { let g = exp(-Float(i * i + j * j) / 2.4); s += g * ink(x + i, y + j); n += g } }; o[x + W * y] = smooth(0.25, 0.70, s / n) } } }
+  func at(_ p: V2) -> Float { let x = min(max((p.x + w / 2) * q - 0.5, 0), Float(W) - 1.001), y = min(max((h / 2 - p.y) * q - 0.5, 0), Float(H) - 1.001); let i = Int(x), j = Int(y), a = x - Float(i), b = y - Float(j); return mixf(mixf(depth[i + W * j], depth[i + 1 + W * j], a), mixf(depth[i + W * (j + 1)], depth[i + 1 + W * (j + 1)], a), b) }
+  func height(_ p: V2) -> Float { let e = -sdRect(p, V2(w, h) / 2 - 0.02, h * 0.22); return 0.5 + 0.05 * exp(-pow((e - 0.13) / 0.06, 2)) - (e < 0.09 ? (0.09 - e) * (0.09 - e) * 22 : 0) - 0.13 * at(p) }
+  let st: Float = 1 / 40; let nx = Int(w / st) + 1, ny = Int(h / st) + 1; var m = Mesh()
+  for y in 0..<ny { for x in 0..<nx { let p = V2(-w / 2 + Float(x) * st, -h / 2 + Float(y) * st), e: Float = 0.012; m.p.append(V3(p.x, p.y, height(p))); m.n.append(normalize(V3(height(p - V2(e, 0)) - height(p + V2(e, 0)), height(p - V2(0, e)) - height(p + V2(0, e)), 2 * e))) } }
+  for y in 0..<ny - 1 { for x in 0..<nx - 1 { let p = V2(-w / 2 + (Float(x) + 0.5) * st, -h / 2 + (Float(y) + 0.5) * st); if sdRect(p, V2(w, h) / 2 - 0.02, h * 0.22) > 0 { continue }; let a = UInt32(x + nx * y), b = a + 1, c = a + UInt32(nx), d = c + 1; m.i += [a, b, d, a, d, c] } }
+  return ([m, plane(400)], [Placed(mesh: 0, mat: 57, m: matrix_identity_float4x4, seed: 0.3), Placed(mesh: 1, mat: 1, m: matrix_identity_float4x4, seed: 0)])
+}
+
+func scene(_ name: String) {
+  let cold = V3(0.90, 1.0, 1.09)
+  if name.hasPrefix("can-") { let (m, p) = canScene(String(name.dropFirst(4))); let s: Float = 16.4, w = Int(400 * density)
+    render(name, m, p, win: SIMD4(-s / 2, s / 2, s / Float(w), 2.1), w: w, h: w, eye: V3(0, 0, 70)); return }
+  func shot(_ k: ([Mesh], [Placed]), _ wide: Float, _ W: Float, _ H: Float, cx: Float = 0, top: Float, z: Float = 3.6, eye: V3, exposure: Float = 1, tint: V3 = V3(1, 1, 1), light: V3 = V3(-0.42, 0.62, 0.75)) {
+    let w = Int(wide * density); render(name, k.0, k.1, win: SIMD4(cx - W / 2, top, W / Float(w), z), w: w, h: Int(Float(w) * H / W), eye: eye, exposure: exposure, light: light, tint: tint) }
+  switch name {
+  case "store-wide": shot(coldStore(), 1440, 112, 38, top: 37.2, eye: V3(0, 17, 120), exposure: 0.74, tint: cold)
+  case "store-tall": shot(coldStore(), 480, 44, 38, cx: 7, top: 37.2, eye: V3(7, 17, 95), exposure: 0.74, tint: cold)
+  case "origin-asia": shot(container([0]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
+  case "origin-us": shot(container([1, 2, 3]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
+  case "origin-cans": shot(canShelf(27), 1256, 40, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 60))
+  case "origin-cans-phone": shot(canShelf(9), 390, 13.4, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 40))
+  case "name": let w: Float = 12.4, h: Float = 2.4; render(name, namePlate(w, h).0, namePlate(w, h).1, win: SIMD4(-w / 2, h / 2, w / Float(Int(208 * density)), 0.5), w: Int(208 * density), h: Int(Float(Int(208 * density)) * h / w), eye: V3(0, 0, 60))
+  default: print("unknown", name)
+  }
+}

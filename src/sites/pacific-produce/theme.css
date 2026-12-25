@@ -1,28 +1,102 @@
-/* Pacific Produce: steel, hairnet blue, navy ink, and the food brings the rest of the color. */
+/* Pacific Produce: a steel tray on a dark kitchen counter. The food brings the color. */
+/* System fonts stretched to the site font's own widths, so nothing moves when it arrives. */
+@font-face {
+  font-family: "PP Text";
+  font-weight: 400 500;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 93.8%;
+  ascent-override: 107.7%;
+  descent-override: 30.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "PP Text";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 91.1%;
+  ascent-override: 110.9%;
+  descent-override: 31.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "PP Text R";
+  font-weight: 400 500;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 104.0%;
+  ascent-override: 97.1%;
+  descent-override: 27.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "PP Text R";
+  font-weight: 600 700;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 101.5%;
+  ascent-override: 99.5%;
+  descent-override: 28.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "PP Head";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 105.8%;
+  ascent-override: 95.5%;
+  descent-override: 27.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "PP Head R";
+  font-weight: 600 700;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 119.9%;
+  ascent-override: 84.2%;
+  descent-override: 24.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "PP Tray";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 85.0%;
+  ascent-override: 118.8%;
+  descent-override: 34.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "PP Tray R";
+  font-weight: 600 700;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 96.5%;
+  ascent-override: 104.7%;
+  descent-override: 30.1%;
+  line-gap-override: 0%;
+}
 [data-site="pacific-produce"] {
-  --d-font-display: "Special Gothic Variable", "Arial Nova", "Helvetica Neue", sans-serif;
-  --d-font-sans: var(--d-font-display);
-  --hairnet: #a9cbe0;
-  --chill: #d9e7ef;
-  --napkin: #f7f8f6;
-  --navy: #0d2440;
-  --ink-2: #3a4c62;
-  --line: rgb(13 36 64 / 0.2);
+  --d-font-display: "Special Gothic Variable", "PP Head", "PP Head R", sans-serif;
+  --d-font-sans: "Special Gothic Variable", "PP Text", "PP Text R", sans-serif;
+  --slab: #243b4b;
+  --cool: #e3e9ec;
+  --paper: #f7f8f7;
+  --ink: #10222e;
+  --ink-2: #40525e;
+  --blue: #0b4f7d;
+  --line: rgb(16 34 46 / 0.2);
   --side: clamp(16px, 4vw, 72px);
 
-  --k-bg: var(--napkin);
-  --k-ink: var(--navy);
+  --k-bg: var(--paper);
+  --k-ink: var(--ink);
   --k-muted: var(--ink-2);
   --k-line: var(--line);
-  --k-accent: var(--navy);
+  --k-accent: var(--blue);
   --k-on-accent: #fff;
-  --k-focus: var(--navy);
+  --k-focus: var(--ink);
   --k-radius: 16px;
-  --k-notice-bg: var(--navy);
+  --k-notice-bg: var(--ink);
   --k-notice-ink: #fff;
 
-  background: var(--napkin);
-  color: var(--navy);
+  background: var(--paper);
+  color: var(--ink);
   font: 400 1.0625rem/1.5 var(--d-font-sans);
 }
 [data-site="pacific-produce"] :is(h1, h2) {
@@ -35,10 +109,10 @@
   text-wrap: balance;
 }
 [data-site="pacific-produce"] h1 {
-  font-size: clamp(2.375rem, 1.6rem + 3.6vw, 4.75rem);
+  font-size: clamp(2.25rem, 1.8rem + 2vw, 3.625rem);
 }
 [data-site="pacific-produce"] h2 {
-  font-size: clamp(2rem, 1.5rem + 2.3vw, 3.75rem);
+  font-size: clamp(1.875rem, 1.6rem + 1.2vw, 2.875rem);
 }
 [data-site="pacific-produce"] p {
   margin: 0;
@@ -57,10 +131,10 @@
   cursor: pointer;
 }
 [data-site="pacific-produce"] :focus-visible {
-  outline: 3px solid var(--navy);
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
-[data-site="pacific-produce"] :is(.cold, .foot) :focus-visible {
+[data-site="pacific-produce"] :is(.cold, .foot, .top, .choices, .origins-top, .list-top, .finder) :focus-visible {
   outline-color: #fff;
 }
 
@@ -75,15 +149,13 @@
     min-height: 48px;
     padding: 10px 24px;
     border-radius: 14px;
-    background: var(--navy);
+    background: var(--blue);
     color: #fff;
     font-weight: 700;
     font-size: 1.0625rem;
     line-height: 1.2;
-    transition: transform 140ms var(--ease-out);
-  }
-  & .button:active {
-    transform: scale(0.97);
+    text-decoration: none;
+    white-space: nowrap;
   }
   & .text-link {
     display: inline-flex;
@@ -104,22 +176,36 @@
     gap: 12px;
     padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
     height: 52px;
-    background: var(--hairnet);
+    background: var(--slab);
+    color: #fff;
   }
   & .name {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    font-weight: 700;
-    font-stretch: 112%;
-    font-size: 1.25rem;
-    letter-spacing: -0.02em;
     text-decoration: none;
+  }
+  & .plate-art {
+    display: block;
+    width: 142px;
+    height: auto;
+    aspect-ratio: 208 / 40;
+  }
+  & .plate {
+    padding: 5px 11px 6px;
+    border-radius: 7px;
+    background: linear-gradient(160deg, #dfe3e6, #b7bfc6);
+    box-shadow: inset 0 0 0 1px #f1f3f4, inset 0 -1px 0 2px #97a1aa;
+    color: #17303f;
+    font-weight: 700;
+    font-size: 0.9375rem;
+    line-height: 1;
+    text-shadow: 0 1px 0 #f4f6f7;
     white-space: nowrap;
   }
   & .top nav {
     display: flex;
-    gap: 18px;
+    gap: 14px;
   }
   & .top nav a {
     display: inline-flex;
@@ -129,6 +215,10 @@
     font-size: 1rem;
     text-decoration: none;
     white-space: nowrap;
+  }
+  & .top nav a:last-child {
+    padding-inline: 9px;
+    margin-inline: -9px;
   }
   & .top nav a[aria-current="page"] {
     text-decoration: underline;
@@ -141,10 +231,20 @@
 
   /* ---------- the tray ---------- */
   & .counter {
-    background: var(--hairnet);
+    overflow: clip;
+    background: var(--slab);
     padding: 0 8px 14px;
+    color: #fff;
+  }
+  & .service {
+    position: relative;
+    container-type: inline-size;
+    width: 100%;
+    max-width: 560px;
+    margin-inline: auto;
   }
   & .steel {
+    color: var(--ink);
     position: relative;
     container-type: inline-size;
     aspect-ratio: var(--p-ratio);
@@ -157,9 +257,9 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 1.2cqw 1.4cqw rgb(13 36 64 / 0.3)) drop-shadow(0 0.3cqw 0.3cqw rgb(13 36 64 / 0.35));
+    filter: drop-shadow(0 1.2cqw 1.4cqw rgb(8 18 26 / 0.5)) drop-shadow(0 0.3cqw 0.3cqw rgb(8 18 26 / 0.5));
   }
-  & :is(.tray-text, .well, .slip-space, .pick, .slot) {
+  & :is(.tray-text, .well, .pick, .slot) {
     position: absolute;
     left: var(--px);
     top: var(--py);
@@ -171,16 +271,16 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 2cqw 7.4cqw;
+    padding: 2cqw 6.4cqw;
   }
   & .tray-text h1 {
-    font-size: 9.6cqw;
+    font-size: 9.2cqw;
     line-height: 0.98;
   }
   & .tray-text p {
     margin-top: 2cqw;
-    font-size: max(14px, 3.95cqw);
-    line-height: 1.32;
+    font-size: max(16px, 4.1cqw);
+    line-height: 1.25;
   }
 
   & .well {
@@ -199,9 +299,9 @@
   & .well::after {
     content: "";
     position: absolute;
-    inset: 0.5cqw;
-    border-radius: calc(var(--pr) - 0.5cqw);
-    border: 0.75cqw solid var(--navy);
+    inset: 0;
+    border-radius: var(--pr);
+    border: 0.85cqw solid var(--blue);
     opacity: 0;
     transition: opacity 180ms ease;
   }
@@ -220,11 +320,30 @@
     opacity: 1;
   }
 
-  & .slip-space {
-    top: auto;
-    bottom: calc(100% - var(--py) - var(--ph));
-    height: auto;
-    display: contents;
+  & .order {
+    padding: 12px 6px 4px;
+  }
+  & .choices {
+    display: flex;
+    gap: 8px;
+  }
+  & .choices li {
+    flex: 1 1 auto;
+  }
+  & .choices button {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 1px solid rgb(255 255 255 / 0.42);
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  & .choices button[aria-pressed="true"] {
+    border-color: #fff;
+    background: #fff;
+    color: var(--ink);
   }
   & .slip {
     display: flex;
@@ -232,7 +351,8 @@
     justify-content: space-between;
     gap: 12px;
     background: #fff;
-    box-shadow: 0 1px 2px rgb(13 36 64 / 0.35), 0 4px 14px rgb(13 36 64 / 0.18);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgb(8 18 26 / 0.35), 0 4px 14px rgb(8 18 26 / 0.18);
   }
   & .slip-name strong {
     display: block;
@@ -266,10 +386,10 @@
     min-width: 0;
     height: 54px;
     padding: 0 18px;
-    border: 2px solid var(--navy);
+    border: 2px solid var(--blue);
     border-radius: 14px;
     background: #fff;
-    color: var(--navy);
+    color: var(--ink);
     font: 500 1.0625rem/1 var(--d-font-sans);
   }
   & input[type="search"]::placeholder {
@@ -292,9 +412,10 @@
   /* ---------- cans ---------- */
   & .by-can {
     padding: clamp(48px, 7vw, 96px) var(--side) clamp(56px, 8vw, 112px);
-    background: var(--hairnet);
+    background: var(--cool);
   }
   & .by-can-text p {
+    text-wrap: balance;
     margin-top: 12px;
     max-width: 30em;
   }
@@ -304,28 +425,23 @@
     gap: 26px 14px;
     margin: 32px -4px 0;
   }
-  & :is(.cans button, .dish) {
+  & .cans button {
     display: block;
     width: 100%;
     font-weight: 700;
     line-height: 1.2;
   }
-  & :is(.cans, .round) :is(img, svg) {
+  & .cans :is(img, svg) {
     display: block;
     width: 100%;
     height: auto;
     aspect-ratio: 1;
     margin-bottom: 12px;
-    filter: drop-shadow(0 10px 10px rgb(13 36 64 / 0.32)) drop-shadow(0 2px 2px rgb(13 36 64 / 0.3));
-    transition: transform 200ms var(--ease-out);
+    filter: drop-shadow(0 10px 10px rgb(8 18 26 / 0.32)) drop-shadow(0 2px 2px rgb(8 18 26 / 0.3));
   }
-  & :is(.cans button, .dish):active :is(img, svg) {
-    transform: scale(0.98);
-  }
-
   /* ---------- cold store ---------- */
   & .cold {
-    background: var(--navy);
+    background: var(--ink);
     color: #fff;
   }
   & .racks {
@@ -347,8 +463,8 @@
 
   /* ---------- foot ---------- */
   & .foot {
-    padding: 48px var(--side) max(28px, env(safe-area-inset-bottom));
-    background: var(--navy);
+    padding: 32px var(--side) max(28px, env(safe-area-inset-bottom));
+    background: var(--ink);
     color: #fff;
   }
   & :is(.cold) + .foot {
@@ -388,9 +504,12 @@
     gap: 6px;
     margin-top: 36px;
     font-size: 0.9375rem;
-    color: #c5d6e4;
+    color: #c9d5dd;
   }
   & .foot-note a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: #fff;
     text-decoration: underline;
     text-underline-offset: 4px;
@@ -399,23 +518,24 @@
   /* ---------- list ---------- */
   & .list-top,
   & .origins-top {
-    padding: 20px 16px 18px;
+    padding: 20px var(--side) 18px;
   }
   & :is(.list-top, .origins-top) p {
     margin: 12px 0 18px;
-    max-width: 34em;
+    max-width: 46em;
+    text-wrap: balance;
   }
   & .picker {
     width: calc(100% + 16px);
     margin-inline: -8px;
-    max-width: 640px;
+    max-width: none;
   }
   & .pick {
     display: grid;
     place-items: center;
-    padding: 0 3cqw;
+    padding: 0 4.8cqw;
     font-weight: 700;
-    font-size: max(14px, 4cqw);
+    font-size: clamp(14px, 4cqw, 21px);
     line-height: 1.1;
     text-align: center;
   }
@@ -425,7 +545,7 @@
     inset: 12% 7%;
     z-index: -1;
     border-radius: calc(var(--pr) * 0.62);
-    background: var(--navy);
+    background: var(--blue);
     opacity: 0;
     transition: opacity 160ms ease;
   }
@@ -443,7 +563,13 @@
     top: 0;
     z-index: 5;
     padding: 10px var(--side);
-    background: var(--hairnet);
+    background: var(--slab);
+    color: #fff;
+  }
+  & .finder-note {
+    margin-top: 8px;
+    font-size: 0.9375rem;
+    line-height: 1.3;
   }
   & .finder form {
     display: flex;
@@ -460,7 +586,7 @@
   }
   & .results {
     padding: 28px var(--side) 72px;
-    scroll-margin-top: 76px;
+    scroll-margin-top: 124px;
     min-height: 70vh;
   }
   & .results-note {
@@ -539,60 +665,45 @@
     overflow-wrap: anywhere;
   }
 
-  /* ---------- origins: one side, the other side, and what comes from both ---------- */
-  & .side {
-    padding: 44px var(--side) 52px;
-  }
-  & .side.is-asia {
-    background: var(--chill);
-  }
-  & :is(.side, .both) p {
-    margin-top: 12px;
-    max-width: 26em;
-  }
-  & .side h2 {
-    font-size: clamp(2.375rem, 1.6rem + 3.4vw, 4.5rem);
-  }
-  & .dishes {
+  /* ---------- origins: two open containers, then a shelf of cans that belongs to both ---------- */
+  & .sides {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px 14px;
-    margin-top: 28px;
+    gap: 44px;
+    margin-top: 30px;
   }
-  & .dish {
-    align-self: start;
-  }
-  & .dish:first-child:not(.round) {
-    grid-column: 1 / -1;
-  }
-  & .dish :is(img, svg) {
+  & .container {
     display: block;
     width: 100%;
     height: auto;
-    margin-bottom: 10px;
+    aspect-ratio: 720 / 488;
   }
-  & .dish:not(.round) :is(img, svg) {
-    aspect-ratio: 468 / 376;
-    object-fit: cover;
-    border-radius: 13.5% / 16.8%;
-    box-shadow: 0 8px 16px rgb(13 36 64 / 0.24);
-    transition: transform 200ms var(--ease-out);
+  & .sides h2 {
+    margin: 18px 0 14px;
+  }
+  & .asks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  & .asks .button {
+    background: #fff;
+    color: var(--ink);
   }
   & .both {
-    --seam: 50%;
-    padding: 48px 12px 56px;
-    background: linear-gradient(90deg, var(--chill) var(--seam), var(--napkin) var(--seam));
-    text-align: center;
+    padding-top: 52px;
+    background: linear-gradient(var(--cool) calc(100% - 26px), #aab4bb calc(100% - 26px));
   }
-  & .both p {
-    margin: 26px auto 0;
-    font-weight: 600;
-  }
-  & .both-cans {
+  & .both-text {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin-top: 28px;
+    justify-items: start;
+    gap: 18px;
+    padding: 0 var(--side) 34px;
+  }
+  & .can-row {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 390 / 133;
   }
 
   /* ---------- contact ---------- */
@@ -606,10 +717,12 @@
     margin-bottom: 0.8cqw;
   }
   & .slot a {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
     font-weight: 700;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
+    text-decoration: none;
   }
   & .slot :is(a, p) {
     font-size: max(16px, 4.6cqw);
@@ -636,6 +749,7 @@
     text-wrap: balance;
   }
   & .contact-next a {
+    padding-block: 13px;
     font-weight: 700;
   }
 
@@ -654,35 +768,25 @@
   }
 }
 
-/* ---------- phone tray: the slip lies in the last compartment and stays in thumb reach ---------- */
+/* ---------- phone: the choices and the slip sit on the counter, clear of the food ---------- */
 @media (max-width: 999px) {
   [data-site="pacific-produce"] {
-    & .tray {
-      display: flex;
-      flex-direction: column;
-    }
-    & .tray .slip {
-      position: sticky;
-      bottom: calc(8px + env(safe-area-inset-bottom));
-      z-index: 4;
-      height: 16.4cqw;
-      min-height: 60px;
-      margin: auto 5.6cqw 4.6cqw;
-      padding: 0 2cqw 0 4cqw;
-      border-radius: 4.4cqw;
+    & .slip {
+      min-height: 66px;
+      margin-top: 10px;
+      padding: 8px 9px 8px 16px;
+      border-radius: 16px;
     }
     & .slip-name strong {
-      font-size: max(16px, 4.5cqw);
+      font-size: 1.125rem;
     }
     & .slip-name span {
-      font-size: max(14px, 3.75cqw);
+      font-size: 1rem;
     }
     & .slip .button {
-      min-height: 46px;
-      padding: 8px 22px;
-      border-radius: 3cqw;
+      padding-inline: 20px;
     }
-    & .choices {
+    & .rows.is-short li:nth-child(n + 7) {
       display: none;
     }
   }
@@ -698,6 +802,13 @@
     & .foot-main {
       grid-template-columns: 1.6fr 1.2fr auto;
       align-items: start;
+    }
+    & .foot-note > :last-child {
+      flex: none;
+    }
+    & .sides {
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
     }
     & .foot-note {
       display: flex;
@@ -718,8 +829,11 @@
       height: 64px;
       padding-inline: 28px;
     }
-    & .name {
-      font-size: 1.625rem;
+    & .plate-art {
+      width: 216px;
+    }
+    & .plate {
+      font-size: 1.25rem;
     }
     & .top nav {
       gap: 32px;
@@ -737,11 +851,16 @@
       aspect-ratio: var(--d-ratio);
       max-width: none;
     }
-    & .tray {
+    & .show-all,
+    & .top-call {
+      display: none;
+    }
+    & .service {
+      max-width: none;
       /* As big as the window allows, and never so tall that the food drops off the screen. */
       width: min(100%, max(976px, calc((100svh - 104px) * 1.8203)));
     }
-    & :is(.tray-text, .well, .slip-space, .pick, .slot) {
+    & :is(.tray-text, .well, .pick, .slot) {
       left: var(--dx);
       top: var(--dy);
       width: var(--dw);
@@ -749,14 +868,17 @@
       border-radius: var(--dr);
     }
     & .steel-art {
-      filter: drop-shadow(0 0.7cqw 0.8cqw rgb(13 36 64 / 0.3)) drop-shadow(0 0.15cqw 0.15cqw rgb(13 36 64 / 0.35));
+      filter: drop-shadow(0 0.7cqw 0.8cqw rgb(8 18 26 / 0.5)) drop-shadow(0 0.15cqw 0.15cqw rgb(8 18 26 / 0.5));
     }
     & .tray-text {
       justify-content: flex-start;
-      padding: 4.4cqw 3.3cqw 0 4cqw;
+      padding: 3.6cqw 2.6cqw 0 3.4cqw;
     }
     & .tray-text h1 {
-      font-size: 3.95cqw;
+      font-family: "Special Gothic Variable", "PP Tray", "PP Tray R", sans-serif;
+      font-size: 4.7cqw;
+      font-stretch: 92%;
+      letter-spacing: -0.03em;
     }
     & .tray-text p {
       margin-top: 1.5cqw;
@@ -764,25 +886,26 @@
       line-height: 1.4;
     }
     & .well::after {
-      inset: 0.3cqw;
-      border-width: 0.32cqw;
-      border-radius: calc(var(--dr) - 0.3cqw);
+      border-width: 0.4cqw;
+      border-radius: var(--dr);
     }
-    & .slip-space {
+    & .order {
+      position: absolute;
+      left: var(--dx);
+      top: var(--dy);
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 0 2.9cqw 3.2cqw 3.3cqw;
-      pointer-events: none;
-      top: var(--dy);
-      bottom: auto;
+      width: var(--dw);
       height: var(--dh);
+      padding: 0 2.5cqw 2.9cqw 2.7cqw;
+      color: var(--ink);
+      pointer-events: none;
     }
-    & .slip-space > * {
+    & .order > * {
       pointer-events: auto;
     }
     & .slip {
-      order: 2;
       padding: 1.1cqw 1.1cqw 1.1cqw 1.5cqw;
       border-radius: 1.4cqw;
     }
@@ -798,27 +921,18 @@
     }
     & .choices {
       display: grid;
+      gap: 0;
       margin: 0 0.7cqw 0.8cqw;
     }
     & .choices button {
-      min-height: 44px;
-      font-size: max(15px, 1.35cqw);
+      padding: 0;
+      border: 0;
+      font-size: max(16px, 1.45cqw);
       font-weight: 500;
       text-align: left;
     }
-    @container (max-width: 1150px) {
-      & .tray-text {
-        padding-top: 3.5cqw;
-      }
-      & .tray-text p {
-        margin-top: 1cqw;
-        line-height: 1.32;
-      }
-      & .choices {
-        margin-bottom: 0;
-      }
-    }
     & .choices button[aria-pressed="true"] {
+      background: none;
       font-weight: 700;
       text-decoration: underline;
       text-decoration-thickness: 2px;
@@ -831,18 +945,24 @@
       align-items: start;
     }
     & .by-can {
-      display: grid;
-      grid-template-columns: 4fr 8fr;
-      gap: 56px;
-      align-items: start;
+      padding-block: 72px 80px;
+    }
+    & .by-can-text {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 40px;
     }
     & .by-can-text p {
-      max-width: 18em;
-      margin-top: 18px;
+      margin: 0;
     }
     & .cans {
-      gap: 40px 36px;
-      margin: 0;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 32px;
+      margin: 36px 0 0;
+    }
+    & .cans button {
+      text-align: center;
     }
     & .racks {
       aspect-ratio: 112 / 38;
@@ -850,7 +970,7 @@
     & .cold-text {
       grid-template-columns: 5fr 6fr;
       gap: 72px;
-      padding-block: 72px 88px;
+      padding-block: 64px 48px;
     }
 
     & .list-top,
@@ -866,8 +986,18 @@
       padding: 0 1cqw;
       font-size: max(15px, 1.5cqw);
     }
+    & .finder {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
     & .finder form {
-      max-width: 720px;
+      flex: 0 1 620px;
+    }
+    & .finder-note {
+      flex: 1 1 0;
+      margin: 0;
+      max-width: 30em;
     }
     & .results {
       padding-top: 48px;
@@ -903,42 +1033,21 @@
     }
 
     & .sides {
-      display: grid;
-      grid-template-columns: 38% 62%;
-    }
-    & .side {
-      display: flex;
-      flex-direction: column;
-      padding: 56px clamp(28px, 3.4vw, 64px) 72px;
-    }
-    & .side.is-asia {
-      padding-left: var(--side);
-    }
-    & .side:last-child {
-      padding-right: var(--side);
-    }
-    & .side p {
-      min-height: 3.2em;
-    }
-    & .dishes {
-      gap: 24px 20px;
-    }
-    /* One big tray with two half-size ones beside it, so both sides end level. */
-    & .side:last-child .dishes {
-      grid-template-columns: 2.06fr 1fr;
-    }
-    & .side:last-child .dish:first-child {
-      grid-column: 1;
-      grid-row: 1 / 3;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(28px, 4vw, 72px);
+      padding-bottom: 36px;
     }
     & .both {
-      --seam: 38%;
-      padding: 12px var(--side) 80px;
+      padding-top: 64px;
     }
-    & .both-cans {
-      max-width: 860px;
-      margin: 32px auto 0;
-      gap: 28px;
+    & .both-text {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 40px;
+    }
+    & .can-row {
+      aspect-ratio: 1256 / 144;
     }
 
     & .contact-tray {
@@ -978,6 +1087,20 @@
   initial-value: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
+  [data-site="pacific-produce"] {
+    & .button {
+      transition: transform 140ms var(--ease-out);
+    }
+    & .button:active {
+      transform: scale(0.97);
+    }
+    & .cans :is(img, svg) {
+      transition: transform 200ms var(--ease-out);
+    }
+    & .cans button:active :is(img, svg) {
+      transform: scale(0.98);
+    }
+  }
   [data-site="pacific-produce"] .food-lands.is-ready {
     -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--spread) - 22%), transparent var(--spread));
     mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--spread) - 22%), transparent var(--spread));
@@ -994,7 +1117,7 @@
     }
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-site="pacific-produce"] :is(.cans button, .dish):hover :is(img, svg) {
+    [data-site="pacific-produce"] .cans button:hover :is(img, svg) {
       transform: translateY(-4px);
     }
   }
@@ -1016,11 +1139,15 @@
       text-decoration-thickness: 4px;
     }
     & .button:hover {
-      background: #1c3d63;
+      background: #0d639c;
     }
   }
 }
 @media (max-width: 999px) {
+  [data-site="pacific-produce"].page-missing .tray-text h1 {
+    font-size: 7.2cqw;
+    white-space: nowrap;
+  }
   [data-site="pacific-produce"] .only-wide {
     display: none;
   }
@@ -1033,16 +1160,27 @@
 [data-site="pacific-produce"].page-contact .foot :is(.foot-call, address) {
   display: none;
 }
-@media (max-width: 359px) {
+@media (max-width: 374px) {
   [data-site="pacific-produce"] {
-    & .top nav {
-      gap: 12px;
+    & h2 {
+      font-size: 1.5rem;
     }
-    & .name {
-      font-size: 1.0625rem;
+    & .top nav .top-contact,
+    & .and-stores {
+      display: none;
+    }
+    & .top nav {
+      gap: 18px;
     }
     & .tray-text h1 {
-      font-size: 8.6cqw;
+      font-size: 8.2cqw;
+    }
+    & .choices {
+      gap: 5px;
+    }
+    & .choices button {
+      padding: 0 2px;
+      font-size: 0.9375rem;
     }
     & .slot h1 {
       font-size: 7.4cqw;
@@ -1052,7 +1190,8 @@
     }
     & .slot :is(a, p),
     & .slot-call > p:last-child {
-      font-size: 14px;
+      font-size: 15px;
+      line-height: 1.25;
     }
     & .slot .phones {
       margin: 0;

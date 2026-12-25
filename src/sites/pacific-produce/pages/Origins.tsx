@@ -1,60 +1,53 @@
 import { Link } from "react-router";
 import { Art } from "../art";
 import { useAsk } from "../ask";
-import { item, SLUG } from "../data";
+import { SLUG } from "../data";
 import { Page } from "../parts";
 
-function Dish({ art, id, label, sizes }: { art: string; id: string; label: string; sizes: string }) {
+function AskLine({ name }: { name: string }) {
   const ask = useAsk();
+  const lower = name.toLowerCase();
   return (
-    <button type="button" className={art.startsWith("can-") ? "dish round" : "dish"} onClick={() => ask(item(id))}>
-      <Art desktop={art} sizes={sizes} />
-      <span>
-        <span className="sr-only">Ask about </span>
-        {label}
-      </span>
+    <button type="button" className="button" onClick={() => ask({ name, question: `What ${lower} can you supply? What case sizes, and what does a case cost?` })}>
+      Ask about {lower}
     </button>
   );
 }
 
-const BIG = "(min-width: 1000px) 34vw, 92vw";
-const SMALL = "(min-width: 1000px) 17vw, 46vw";
-const CAN = "(min-width: 1000px) 17vw, 34vw";
+const HALF = "(min-width: 760px) 46vw, 100vw";
 
-/** Asia on the left, the United States on the right, the way they sit either side of Guam. */
+/** Two containers with their doors open, Asia on the left and the United States on the right, the way they sit either side of Guam. */
 export default function Origins() {
   return (
     <Page name="origins" title="Where it comes from">
       <div className="counter origins-top">
         <h1>Where it comes from</h1>
-        <p>Seafood from one side of the Pacific. Beef, chicken and pork from the other. Canned goods from both.</p>
-      </div>
-      <div className="sides">
-        <section className="side is-asia" aria-labelledby="from-asia">
-          <h2 id="from-asia">Asia</h2>
-          <p>Seafood. Ask for yours by name.</p>
-          <div className="dishes">
-            <Dish art="desktop-fish" id="fish-sticks" label="Fish sticks" sizes={BIG} />
-          </div>
-        </section>
-        <section className="side" aria-labelledby="from-us">
-          <h2 id="from-us">The United States</h2>
-          <p>Beef, chicken and pork.</p>
-          <div className="dishes">
-            <Dish art="desktop-patties" id="beef-patties" label="Beef patties" sizes={BIG} />
-            <Dish art="desktop-wings" id="chicken-wings-frozen" label="Chicken wings" sizes={SMALL} />
-            <Dish art="desktop-ham" id="pullman-ham-cooked" label="Pullman ham" sizes={SMALL} />
-          </div>
-        </section>
+        <p>Pacific Produce’s main lines: beef, chicken and pork from the United States. Seafood from Asia. Canned goods from both.</p>
+        <div className="sides">
+          <section aria-labelledby="from-asia">
+            <Art desktop="origin-asia" sizes={HALF} priority className="container" alt="Drawing of an open refrigerated container stacked with cartons marked seafood." />
+            <h2 id="from-asia">Asia</h2>
+            <div className="asks">
+              <AskLine name="Seafood" />
+            </div>
+          </section>
+          <section aria-labelledby="from-us">
+            <Art desktop="origin-us" sizes={HALF} className="container" alt="Drawing of an open refrigerated container stacked with cartons marked beef, chicken and pork." />
+            <h2 id="from-us">The United States</h2>
+            <div className="asks">
+              <AskLine name="Beef" />
+              <AskLine name="Chicken" />
+              <AskLine name="Pork" />
+            </div>
+          </section>
+        </div>
       </div>
       <section className="both" aria-labelledby="from-both">
-        <h2 id="from-both">Canned goods, both</h2>
-        <div className="both-cans">
-          <Dish art="can-pineapple-can" id="sliced-pineapple" label="Sliced pineapple" sizes={CAN} />
-          <Dish art="can-tomato" id="tomato-sauce" label="Tomato sauce" sizes={CAN} />
-          <Dish art="can-olives" id="olives-pitted" label="Pitted olives" sizes={CAN} />
+        <div className="both-text">
+          <h2 id="from-both">Canned goods from both</h2>
+          <AskLine name="Canned goods" />
         </div>
-        <p>Need to know which side a can, a fruit or a vegetable came from? Ask when you call.</p>
+        <Art phone="origin-cans-phone" desktop="origin-cans" sizes="100vw" className="can-row" />
       </section>
       <section className="cold" aria-labelledby="harmon">
         <div className="cold-text">

@@ -1,81 +1,62 @@
 {
   "phone": {
-    "width": 390,
-    "height": 676,
-    "unitsPerCm": 15,
-    "radius": 34,
+    "width": 390, "height": 498, "unitsPerCm": 15, "radius": 34,
     "wells": {
-      "text": {"x": 13, "y": 13, "w": 364, "h": 168, "r": 26, "flat": true},
-      "protein": {"x": 13, "y": 193, "w": 214, "h": 212, "r": 30},
-      "vegetable": {"x": 239, "y": 193, "w": 138, "h": 212, "r": 30},
-      "fruit": {"x": 13, "y": 417, "w": 164, "h": 152, "r": 30},
-      "starch": {"x": 189, "y": 417, "w": 188, "h": 152, "r": 30},
-      "slip": {"x": 13, "y": 581, "w": 364, "h": 82, "r": 24, "flat": true}
+      "text": { "x": 13, "y": 13, "w": 364, "h": 156, "r": 26, "flat": true },
+      "protein": { "x": 13, "y": 181, "w": 214, "h": 164, "r": 30 },
+      "vegetable": { "x": 239, "y": 181, "w": 138, "h": 164, "r": 30 },
+      "fruit": { "x": 13, "y": 357, "w": 164, "h": 128, "r": 30 },
+      "starch": { "x": 189, "y": 357, "w": 188, "h": 128, "r": 30 }
     }
   },
   "desktop": {
-    "width": 1256,
-    "height": 690,
-    "unitsPerCm": 28,
-    "radius": 62,
+    "width": 1256, "height": 690, "unitsPerCm": 28, "radius": 62,
     "wells": {
-      "text": {"x": 24, "y": 24, "w": 430, "h": 642, "r": 48, "flat": true},
-      "protein": {"x": 476, "y": 24, "w": 446, "h": 354, "r": 54},
-      "vegetable": {"x": 944, "y": 24, "w": 288, "h": 354, "r": 54},
-      "fruit": {"x": 476, "y": 400, "w": 324, "h": 266, "r": 54},
-      "starch": {"x": 822, "y": 400, "w": 410, "h": 266, "r": 54}
+      "text": { "x": 24, "y": 24, "w": 456, "h": 642, "r": 48, "flat": true },
+      "protein": { "x": 502, "y": 24, "w": 432, "h": 354, "r": 54 },
+      "vegetable": { "x": 956, "y": 24, "w": 276, "h": 354, "r": 54 },
+      "fruit": { "x": 502, "y": 400, "w": 312, "h": 266, "r": 54 },
+      "starch": { "x": 836, "y": 400, "w": 396, "h": 266, "r": 54 }
     }
   },
   "listPhone": {
-    "width": 390,
-    "height": 168,
-    "unitsPerCm": 15,
-    "radius": 30,
+    "width": 390, "height": 168, "unitsPerCm": 15, "radius": 30,
     "wells": {
-      "protein": {"x": 12.0, "y": 12, "w": 119, "h": 70, "r": 20, "flat": true},
-      "vegetable": {"x": 135.5, "y": 12, "w": 119, "h": 70, "r": 20, "flat": true},
-      "fruit": {"x": 259.0, "y": 12, "w": 119, "h": 70, "r": 20, "flat": true},
-      "starch": {"x": 12.0, "y": 86, "w": 119, "h": 70, "r": 20, "flat": true},
-      "canned": {"x": 135.5, "y": 86, "w": 119, "h": 70, "r": 20, "flat": true},
-      "pantry": {"x": 259.0, "y": 86, "w": 119, "h": 70, "r": 20, "flat": true}
+      "protein": { "x": 12, "y": 12, "w": 119, "h": 70, "r": 20, "flat": true },
+      "vegetable": { "x": 135.5, "y": 12, "w": 119, "h": 70, "r": 20, "flat": true },
+      "fruit": { "x": 259, "y": 12, "w": 119, "h": 70, "r": 20, "flat": true },
+      "starch": { "x": 12, "y": 86, "w": 119, "h": 70, "r": 20, "flat": true },
+      "canned": { "x": 135.5, "y": 86, "w": 119, "h": 70, "r": 20, "flat": true },
+      "pantry": { "x": 259, "y": 86, "w": 119, "h": 70, "r": 20, "flat": true }
     }
   },
   "listDesktop": {
-    "width": 1200,
-    "height": 118,
-    "unitsPerCm": 28,
-    "radius": 40,
+    "width": 1200, "height": 118, "unitsPerCm": 28, "radius": 40,
     "wells": {
-      "protein": {"x": 18, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true},
-      "vegetable": {"x": 213, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true},
-      "fruit": {"x": 408, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true},
-      "starch": {"x": 603, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true},
-      "canned": {"x": 798, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true},
-      "pantry": {"x": 993, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true}
+      "protein": { "x": 18, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true },
+      "vegetable": { "x": 213, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true },
+      "fruit": { "x": 408, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true },
+      "starch": { "x": 603, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true },
+      "canned": { "x": 798, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true },
+      "pantry": { "x": 993, "y": 18, "w": 189, "h": 82, "r": 26, "flat": true }
     }
   },
   "contactPhone": {
-    "width": 390,
-    "height": 640,
-    "unitsPerCm": 15,
-    "radius": 34,
+    "width": 390, "height": 640, "unitsPerCm": 15, "radius": 34,
     "wells": {
-      "call": {"x": 13, "y": 13, "w": 364, "h": 206, "r": 26, "flat": true},
-      "email": {"x": 13, "y": 229, "w": 364, "h": 112, "r": 24, "flat": true},
-      "visit": {"x": 13, "y": 351, "w": 364, "h": 150, "r": 24, "flat": true},
-      "post": {"x": 13, "y": 511, "w": 364, "h": 116, "r": 24, "flat": true}
+      "call": { "x": 13, "y": 13, "w": 364, "h": 206, "r": 26, "flat": true },
+      "email": { "x": 13, "y": 229, "w": 364, "h": 112, "r": 24, "flat": true },
+      "visit": { "x": 13, "y": 351, "w": 364, "h": 150, "r": 24, "flat": true },
+      "post": { "x": 13, "y": 511, "w": 364, "h": 116, "r": 24, "flat": true }
     }
   },
   "contactDesktop": {
-    "width": 1256,
-    "height": 520,
-    "unitsPerCm": 28,
-    "radius": 62,
+    "width": 1256, "height": 520, "unitsPerCm": 28, "radius": 62,
     "wells": {
-      "call": {"x": 24, "y": 24, "w": 604, "h": 472, "r": 48, "flat": true},
-      "email": {"x": 650, "y": 24, "w": 582, "h": 150, "r": 40, "flat": true},
-      "visit": {"x": 650, "y": 196, "w": 582, "h": 150, "r": 40, "flat": true},
-      "post": {"x": 650, "y": 368, "w": 582, "h": 128, "r": 40, "flat": true}
+      "call": { "x": 24, "y": 24, "w": 604, "h": 472, "r": 48, "flat": true },
+      "email": { "x": 650, "y": 24, "w": 582, "h": 150, "r": 40, "flat": true },
+      "visit": { "x": 650, "y": 196, "w": 582, "h": 150, "r": 40, "flat": true },
+      "post": { "x": 650, "y": 368, "w": 582, "h": 128, "r": 40, "flat": true }
     }
   }
 }

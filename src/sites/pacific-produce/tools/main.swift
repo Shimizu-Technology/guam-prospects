@@ -15,6 +15,14 @@ let args = CommandLine.arguments
 let here = URL(fileURLWithPath: args[1]), outDir = URL(fileURLWithPath: args[2]), spp = Int(args[3])!, density = Float(args[4])!
 let layouts = try JSONDecoder().decode([String: Layout].self, from: Data(contentsOf: here.appendingPathComponent("../tray.json")))
 let gpu = MTLCreateSystemDefaultDevice()!, queue = gpu.makeCommandQueue()!
+/// Colors, bumps and shine of the scans, then the printed carton faces. One layer each.
+let side = 2048
+func layers(_ srgb: Bool) -> MTLTexture { let d = MTLTextureDescriptor(); d.textureType = .type2DArray; d.pixelFormat = srgb ? .rgba8Unorm_srgb : .rgba8Unorm; d.width = side; d.height = side; d.arrayLength = 8; d.usage = .shaderRead; d.storageMode = .shared; return gpu.makeTexture(descriptor: d)! }
+let colorMap = layers(true), normalMap = layers(false), roughMap = layers(false)
+func fill(_ t: MTLTexture, _ layer: Int, _ draw: (CGContext) -> Void) {
+  var px = [UInt8](repeating: 255, count: side * side * 4); let c = CGContext(data: &px, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+  draw(c); t.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, slice: layer, withBytes: px, bytesPerRow: side * 4, bytesPerImage: side * side * 4) }
+func picture(_ t: MTLTexture, _ layer: Int, _ file: URL) { let s = CGImageSourceCreateWithURL(file as CFURL, nil)!; let i = CGImageSourceCreateImageAtIndex(s, 0, nil)!; let raw = i.copy(colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!) ?? i; fill(t, layer) { $0.draw(raw, in: CGRect(x: 0, y: 0, width: side, height: side)) } }
 let lib = try gpu.makeLibrary(source: String(contentsOf: here.appendingPathComponent("kernel.metal"), encoding: .utf8), options: nil)
 let pso = try gpu.makeComputePipelineState(function: lib.makeFunction(name: "trace")!)
 
@@ -30,9 +38,10 @@ func tone(_ c: V3) -> V3 {
 }
 func srgb(_ v: Float) -> UInt8 { let c = max(0, min(1, v)); return UInt8(max(0, min(255, (c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1 / 2.4) - 0.055) * 255 + 0.5))) }
 
-func render(_ name: String, _ meshes: [Mesh], _ placed: [Placed], win: SIMD4<Float>, w: Int, h: Int, eye: V3, ortho: Bool = false, alpha: Bool = true, exposure: Float = 1.0, light: V3 = V3(-0.62, 0.66, 0.80)) {
+func render(_ name: String, _ meshes: [Mesh], _ placed: [Placed], win: SIMD4<Float>, w: Int, h: Int, eye: V3, ortho: Bool = false, alpha: Bool = true, exposure: Float = 1.0, light: V3 = V3(-0.62, 0.66, 0.80), tint: V3 = V3(1, 1, 1)) {
   let t0 = Date(); var vb: [Float] = [], ib: [UInt32] = [], vs: [Int] = [], ix: [Int] = []
   for m in meshes { vs.append(vb.count / 6); ix.append(ib.count); for j in 0..<m.p.count { vb += [m.p[j].x, m.p[j].y, m.p[j].z, m.n[j].x, m.n[j].y, m.n[j].z] }; ib += m.i }
+  var ub: [Float] = []; for m in meshes { ub += m.uv.isEmpty ? [Float](repeating: 0, count: m.p.count * 2) : m.uv.flatMap { [$0.x, $0.y] } }; let UB = gpu.makeBuffer(bytes: ub, length: ub.count * 4)!
   let V = gpu.makeBuffer(bytes: vb, length: vb.count * 4)!, I = gpu.makeBuffer(bytes: ib, length: ib.count * 4)!
   let prims: [MTLAccelerationStructure] = meshes.indices.map { k in
     let g = MTLAccelerationStructureTriangleGeometryDescriptor(); g.vertexBuffer = V; g.vertexBufferOffset = vs[k] * 24; g.vertexStride = 24; g.vertexFormat = .float3; g.indexBuffer = I; g.indexBufferOffset = ix[k] * 4; g.indexType = .uint32; g.triangleCount = meshes[k].i.count / 3; g.opaque = true
@@ -54,14 +63,14 @@ func render(_ name: String, _ meshes: [Mesh], _ placed: [Placed], win: SIMD4<Flo
   let band = max(32, min(256, 160_000 / w)); var done = 0
   while done < spp {
     let n = min(2, spp - done); u.sample = UInt32(done); u.spp = UInt32(n); var y = 0, tries = 0
-    while y < h { let rows = min(band, h - y); let c = queue.makeCommandBuffer()!, e = c.makeComputeCommandEncoder()!; e.setComputePipelineState(pso); e.setBytes(&u, length: MemoryLayout<GUni>.stride, index: 0); e.setAccelerationStructure(top, bufferIndex: 1); e.setBuffer(GI, offset: 0, index: 2); e.setBuffer(V, offset: 0, index: 3); e.setBuffer(I, offset: 0, index: 4); e.setBuffer(fresh, offset: 0, index: 5)
+    while y < h { let rows = min(band, h - y); let c = queue.makeCommandBuffer()!, e = c.makeComputeCommandEncoder()!; e.setComputePipelineState(pso); e.setBytes(&u, length: MemoryLayout<GUni>.stride, index: 0); e.setAccelerationStructure(top, bufferIndex: 1); e.setBuffer(GI, offset: 0, index: 2); e.setBuffer(V, offset: 0, index: 3); e.setBuffer(I, offset: 0, index: 4); e.setBuffer(fresh, offset: 0, index: 5); e.setBuffer(UB, offset: 0, index: 7); e.setTexture(colorMap, index: 0); e.setTexture(normalMap, index: 1); e.setTexture(roughMap, index: 2)
       for p in prims { e.useResource(p, usage: .read) }; e.band(w, rows, from: y); e.endEncoding(); c.commit(); c.waitUntilCompleted()
       if let er = c.error { tries += 1; if tries > 60 { print("GPU error", er); exit(1) }; usleep(400_000); continue }
       for i in y * w..<(y + rows) * w { sum[i] += got[i] }; y += rows; tries = 0 }
     done += n
   }
   var px = [UInt8](repeating: 0, count: w * h * 4)
-  for i in 0..<w * h { let s = sum[i] / Float(spp); let al = max(0, min(1, s.w)); if al < 0.002 { continue }; let c = tone(V3(s.x, s.y, s.z) / al * exposure); px[i * 4] = UInt8(Float(srgb(c.x)) * al); px[i * 4 + 1] = UInt8(Float(srgb(c.y)) * al); px[i * 4 + 2] = UInt8(Float(srgb(c.z)) * al); px[i * 4 + 3] = UInt8(al * 255 + 0.5) }
+  for i in 0..<w * h { let s = sum[i] / Float(spp); let al = max(0, min(1, s.w)); if al < 0.002 { continue }; let c = tone(V3(s.x, s.y, s.z) / al * exposure * tint); px[i * 4] = UInt8(Float(srgb(c.x)) * al); px[i * 4 + 1] = UInt8(Float(srgb(c.y)) * al); px[i * 4 + 2] = UInt8(Float(srgb(c.z)) * al); px[i * 4 + 3] = UInt8(al * 255 + 0.5) }
   let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
   let file = outDir.appendingPathComponent(name.replacingOccurrences(of: "/", with: "-") + ".png"); let dst = CGImageDestinationCreateWithURL(file as CFURL, UTType.png.identifier as CFString, 1, nil)!; CGImageDestinationAddImage(dst, ctx.makeImage()!, nil); CGImageDestinationFinalize(dst)
   print(name, "\(w)x\(h)", String(format: "%.0fs", -t0.timeIntervalSinceNow))

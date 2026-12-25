@@ -39,7 +39,7 @@ func sdEllipsoid(_ p: V3, _ r: V3) -> Float { let k0 = length(p / r), k1 = lengt
 func sdDisc(_ p: V3, _ r: Float, _ h: Float, _ e: Float) -> Float { let d = V2(length(V2(p.x, p.y)) - r + e, abs(p.z) - h + e); return min(max(d.x, d.y), 0) + length(max(d, V2())) - e }
 func sdRect(_ p: V2, _ b: V2, _ r: Float) -> Float { let q = abs(p) - b + r; return length(max(q, V2())) + min(max(q.x, q.y), 0) - r }
 
-struct Mesh { var p: [V3] = []; var n: [V3] = []; var i: [UInt32] = [] }
+struct Mesh { var p: [V3] = []; var n: [V3] = []; var i: [UInt32] = []; var uv: [V2] = [] }
 
 /// Naive surface nets: turns any distance function into a smooth closed mesh.
 func meshed(_ lo: V3, _ hi: V3, _ step: Float, _ f: @escaping (V3) -> Float) -> Mesh {

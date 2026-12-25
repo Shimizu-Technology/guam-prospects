@@ -1,18 +1,26 @@
 {
   "held": true,
-  "routes": ["", "list", "origins", "contact"],
+  "routes": [
+    "",
+    "list",
+    "origins",
+    "contact"
+  ],
   "slug": "pacific-produce",
   "businessName": "Pacific Produce",
   "shortName": "Pacific Produce",
   "structure": "cafeteria-tray",
   "theme": {
-    "hairnet": "#a9cbe0",
-    "navy": "#0d2440",
+    "slab": "#243b4b",
+    "ink": "#10222e",
+    "blue": "#0b4f7d",
     "steel": "#c3c9d1",
-    "napkin": "#f7f8f6",
-    "chill": "#d9e7ef"
+    "cool": "#e3e9ec",
+    "paper": "#f7f8f7"
   },
-  "preloadFonts": ["special-gothic-latin-standard-normal"],
+  "preloadFonts": [
+    "special-gothic-latin-standard-normal"
+  ],
   "imagery": {
     "hero": {
       "image": "desktop-tray",
@@ -22,10 +30,16 @@
   },
   "signatureMoment": {
     "heading": "One tray, one supplier",
-    "story": "Tap a compartment and its food changes to something else you can ask Pacific Produce for. With reduced motion the change is instant."
+    "story": "Tap a compartment to ask about the food in it. Tap again and it changes to something else on the list. With reduced motion the change is instant."
   },
   "system": [
-    { "name": "Compartments", "use": "Every list, filter and contact detail sits in a pressed compartment: meat and fish, vegetables, fruit, rice and pasta, canned goods, pantry." },
-    { "name": "Cans", "use": "Open 10 lb. cans seen from above, six to a case." }
+    {
+      "name": "Compartments",
+      "use": "Every list, filter and contact detail sits in a pressed compartment: meat and fish, vegetables, fruit, rice and pasta, canned goods, pantry."
+    },
+    {
+      "name": "Cans",
+      "use": "Open 10 lb. cans seen from above, six to a case."
+    }
   ]
 }
