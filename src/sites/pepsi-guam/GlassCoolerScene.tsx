@@ -15,234 +15,431 @@ const SHELF_META: Record<CoolerShelf, { label: string; rangeQuery: string }> = {
   gatorade: { label: "Gatorade", rangeQuery: "/pepsi-guam/range?group=gatorade" },
 };
 
+/** Simple, correct 20 oz PET bottle: cap, smooth rounded shoulders, plain label band, cylindrical shading, one highlight. */
+function CoolerBottle({
+  x,
+  shelfY,
+  body,
+  cap,
+  band,
+  bandEdge,
+  back = false,
+}: {
+  x: number;
+  shelfY: number;
+  body: string;
+  cap: string;
+  band: string;
+  bandEdge?: string;
+  back?: boolean;
+}) {
+  const w = 31;
+  const h = 92;
+  const y = shelfY - h;
+  return (
+    <g opacity={back ? 0.28 : 1}>
+      <rect x={x + 10} y={y} width="11" height="7.5" rx="1.8" fill={cap} />
+      <rect x={x + 9} y={y + 7.5} width="13" height="2.4" rx="1" fill={cap} opacity="0.82" />
+      <path
+        d={`M ${x + 11} ${y + 9.5} L ${x + 20} ${y + 9.5} C ${x + 21} ${y + 18}, ${x + w} ${y + 22}, ${x + w} ${y + 35} L ${x + w} ${shelfY - 4} C ${x + w} ${shelfY}, ${x + w - 4} ${shelfY}, ${x + w * 0.5} ${shelfY} C ${x + 4} ${shelfY}, ${x} ${shelfY}, ${x} ${shelfY - 4} L ${x} ${y + 35} C ${x} ${y + 22}, ${x + 10} ${y + 18}, ${x + 11} ${y + 9.5} Z`}
+        fill={body}
+      />
+      <rect x={x + 0.5} y={y + 44} width={w - 1} height="26" fill={band} />
+      {bandEdge && (
+        <>
+          <rect x={x + 0.5} y={y + 44} width={w - 1} height="2.2" fill={bandEdge} />
+          <rect x={x + 0.5} y={y + 67.8} width={w - 1} height="2.2" fill={bandEdge} />
+        </>
+      )}
+      {!back && (
+        <>
+          {/* Cylindrical side edge shading */}
+          <path
+            d={`M ${x + 11} ${y + 9.5} L ${x + 20} ${y + 9.5} C ${x + 21} ${y + 18}, ${x + w} ${y + 22}, ${x + w} ${y + 35} L ${x + w} ${shelfY - 4} C ${x + w} ${shelfY}, ${x + w - 4} ${shelfY}, ${x + w * 0.5} ${shelfY} C ${x + 4} ${shelfY}, ${x} ${shelfY}, ${x} ${shelfY - 4} L ${x} ${y + 35} C ${x} ${y + 22}, ${x + 10} ${y + 18}, ${x + 11} ${y + 9.5} Z`}
+            fill="url(#pg-c-cyl)"
+          />
+          {/* One clean vertical highlight */}
+          <path
+            d={`M ${x + 7.2} ${y + 30} L ${x + 7.2} ${shelfY - 7}`}
+            stroke="#FFFFFF"
+            strokeOpacity="0.52"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+    </g>
+  );
+}
+
+/** Simple, correct 12 oz aluminum can: tapered silver rim, cylinder, plain label band, cylindrical shading, one highlight. */
+function CoolerCan({
+  x,
+  shelfY,
+  body,
+  band,
+  back = false,
+}: {
+  x: number;
+  shelfY: number;
+  body: string;
+  band: string;
+  back?: boolean;
+}) {
+  const w = 28;
+  const h = 64;
+  const y = shelfY - h;
+  return (
+    <g opacity={back ? 0.28 : 1}>
+      <path
+        d={`M ${x + 3.5} ${y + 2.5} L ${x + w - 3.5} ${y + 2.5} L ${x + w} ${y + 8} L ${x} ${y + 8} Z`}
+        fill="#DCE4EE"
+        stroke="#8899B0"
+        strokeWidth="0.7"
+      />
+      <rect x={x + 3} y={y} width={w - 6} height="3" rx="1.2" fill="#F4F8FC" stroke="#7E8FA6" strokeWidth="0.6" />
+      <rect x={x} y={y + 7.5} width={w} height={h - 7.5} rx="2" fill={body} />
+      <rect x={x + 0.5} y={y + 22} width={w - 1} height="22" fill={band} />
+      {!back && (
+        <>
+          <rect x={x} y={y + 7.5} width={w} height={h - 7.5} rx="2" fill="url(#pg-c-cyl)" />
+          <line
+            x1={x + 6.5}
+            y1={y + 11}
+            x2={x + 6.5}
+            y2={shelfY - 5}
+            stroke="#FFFFFF"
+            strokeOpacity="0.5"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+    </g>
+  );
+}
+
+/** Wide-mouth sports bottle with smooth rounded shoulders, plain label band, rich saturated color, one highlight. */
+function CoolerSportsBottle({
+  x,
+  shelfY,
+  body,
+  cap,
+  band,
+  back = false,
+}: {
+  x: number;
+  shelfY: number;
+  body: string;
+  cap: string;
+  band: string;
+  back?: boolean;
+}) {
+  const w = 31;
+  const h = 88;
+  const y = shelfY - h;
+  return (
+    <g opacity={back ? 0.28 : 1}>
+      <rect x={x + 7.5} y={y} width="16" height="9" rx="2" fill={cap} />
+      <rect x={x + 7} y={y + 9} width="17" height="2.4" rx="1" fill={cap} opacity="0.82" />
+      <path
+        d={`M ${x + 8.5} ${y + 11} L ${x + 22.5} ${y + 11} C ${x + 24} ${y + 19}, ${x + w} ${y + 23}, ${x + w} ${y + 36} C ${x + w} ${y + 46}, ${x + w - 2} ${y + 52}, ${x + w - 2} ${y + 57} C ${x + w - 2} ${y + 63}, ${x + w} ${y + 68}, ${x + w} ${y + 82} C ${x + w} ${shelfY}, ${x + w - 4} ${shelfY}, ${x + w * 0.5} ${shelfY} C ${x + 4} ${shelfY}, ${x} ${shelfY}, ${x} ${y + 82} C ${x} ${y + 68}, ${x + 2} ${y + 63}, ${x + 2} ${y + 57} C ${x + 2} ${y + 52}, ${x} ${y + 46}, ${x} ${y + 36} C ${x} ${y + 23}, ${x + 7} ${y + 19}, ${x + 8.5} ${y + 11} Z`}
+        fill={body}
+      />
+      <rect x={x + 1.4} y={y + 44} width={w - 2.8} height="22" fill={band} />
+      {!back && (
+        <>
+          <path
+            d={`M ${x + 8.5} ${y + 11} L ${x + 22.5} ${y + 11} C ${x + 24} ${y + 19}, ${x + w} ${y + 23}, ${x + w} ${y + 36} C ${x + w} ${y + 46}, ${x + w - 2} ${y + 52}, ${x + w - 2} ${y + 57} C ${x + w - 2} ${y + 63}, ${x + w} ${y + 68}, ${x + w} ${y + 82} C ${x + w} ${shelfY}, ${x + w - 4} ${shelfY}, ${x + w * 0.5} ${shelfY} C ${x + 4} ${shelfY}, ${x} ${shelfY}, ${x} ${y + 82} C ${x} ${y + 68}, ${x + 2} ${y + 63}, ${x + 2} ${y + 57} C ${x + 2} ${y + 52}, ${x} ${y + 46}, ${x} ${y + 36} C ${x} ${y + 23}, ${x + 7} ${y + 19}, ${x + 8.5} ${y + 11} Z`}
+            fill="url(#pg-c-cyl)"
+          />
+          <path
+            d={`M ${x + 7.2} ${y + 30} L ${x + 7.2} ${shelfY - 7}`}
+            stroke="#FFFFFF"
+            strokeOpacity="0.52"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+    </g>
+  );
+}
+
+const SHELF_1_BOTTLES = [
+  { body: "#0F3080", cap: "#0F3080", band: "#1E56CC", bandEdge: "#6EA3F7" },
+  { body: "#0F3080", cap: "#0F3080", band: "#1E56CC", bandEdge: "#6EA3F7" },
+  { body: "#0F3080", cap: "#0F3080", band: "#1E56CC", bandEdge: "#6EA3F7" },
+  { body: "#5E2708", cap: "#EFE4D0", band: "#F3E6CE", bandEdge: "#8C4212" },
+  { body: "#5E2708", cap: "#EFE4D0", band: "#F3E6CE", bandEdge: "#8C4212" },
+  { body: "#5E2708", cap: "#EFE4D0", band: "#F3E6CE", bandEdge: "#8C4212" },
+  { body: "#097D70", cap: "#104A44", band: "#15B39E", bandEdge: "#073E38" },
+  { body: "#097D70", cap: "#104A44", band: "#15B39E", bandEdge: "#073E38" },
+  { body: "#097D70", cap: "#104A44", band: "#15B39E", bandEdge: "#073E38" },
+];
+
+const SHELF_2_CANS = [
+  { body: "#7D1027", band: "#EFEFF2" },
+  { body: "#7D1027", band: "#EFEFF2" },
+  { body: "#7D1027", band: "#EFEFF2" },
+  { body: "#C9171F", band: "#940E14" },
+  { body: "#C9171F", band: "#940E14" },
+  { body: "#C9171F", band: "#940E14" },
+  { body: "#821B4D", band: "#D44880" },
+  { body: "#821B4D", band: "#D44880" },
+  { body: "#CC5314", band: "#F59C3D" },
+  { body: "#CC5314", band: "#F59C3D" },
+];
+
+const SHELF_3_SPORTS = [
+  { body: "#0066CC", cap: "#E6600C", band: "#FFFFFF" }, // Cool Blue
+  { body: "#0066CC", cap: "#E6600C", band: "#FFFFFF" }, // Cool Blue
+  { body: "#CC1426", cap: "#E6600C", band: "#FFFFFF" }, // Fruit Punch
+  { body: "#CC1426", cap: "#E6600C", band: "#FFFFFF" }, // Fruit Punch
+  { body: "#7FA800", cap: "#E6600C", band: "#FFFFFF" }, // Lemon-Lime
+  { body: "#E35E08", cap: "#E6600C", band: "#FFFFFF" }, // Orange
+  { body: "#198BD1", cap: "#E6600C", band: "#E6F6FF" }, // Glacier Freeze
+  { body: "#D42A4E", cap: "#E6600C", band: "#FFE8ED" }, // Glacier Cherry
+  { body: "#263448", cap: "#18202C", band: "#E6600C" }, // Zero
+];
+
+const SHELF_4_HARMON = [
+  { body: "#BD1324", cap: "#FFFFFF", band: "#F7ECEE", bandEdge: "#8F0D1B" },
+  { body: "#BD1324", cap: "#FFFFFF", band: "#F7ECEE", bandEdge: "#8F0D1B" },
+  { body: "#BD1324", cap: "#FFFFFF", band: "#F7ECEE", bandEdge: "#8F0D1B" },
+  { body: "#A64F0E", cap: "#C42525", band: "#FAEDCE", bandEdge: "#C42525" },
+  { body: "#A64F0E", cap: "#C42525", band: "#FAEDCE", bandEdge: "#C42525" },
+  { body: "#A64F0E", cap: "#C42525", band: "#FAEDCE", bandEdge: "#C42525" },
+  { body: "#7CB9E8", cap: "#174EA6", band: "#174EA6", bandEdge: "#AED9FA" },
+  { body: "#7CB9E8", cap: "#174EA6", band: "#174EA6", bandEdge: "#AED9FA" },
+  { body: "#7CB9E8", cap: "#174EA6", band: "#174EA6", bandEdge: "#AED9FA" },
+];
+
 export function GlassCoolerScene({ onAskProduct }: GlassCoolerSceneProps) {
   const [activeShelf, setActiveShelf] = useState<CoolerShelf | null>(null);
 
   return (
     <section className="pg-cooler-section" aria-labelledby="pg-cooler-heading">
       <div className="pg-wrap pg-cooler-stage">
-        {/* Left: Drawn commercial glass-door reach-in beverage cooler */}
+        {/* Left: Tall commercial reach-in glass-door beverage cooler (aligned with heading, taller than text) */}
         <div className="pg-cooler-art-wrap">
           <svg
             className="pg-cooler-svg"
-            viewBox="0 0 420 530"
+            viewBox="0 0 420 630"
             role="img"
-            aria-label="Commercial glass-door beverage cooler stocked with bottles, cans, and Gatorade sports drinks"
+            aria-label="Commercial glass-door beverage cooler stocked full with 20 oz bottles, 12 oz cans, Gatorade, and Harmon-bottled drinks"
           >
             <defs>
               <linearGradient id="pg-c-frame" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#1E2736" />
-                <stop offset="12%" stopColor="#38455C" />
-                <stop offset="50%" stopColor="#263144" />
-                <stop offset="88%" stopColor="#3B4961" />
-                <stop offset="100%" stopColor="#18202E" />
+                <stop offset="0%" stopColor="#1A2230" />
+                <stop offset="14%" stopColor="#323F54" />
+                <stop offset="50%" stopColor="#212B3B" />
+                <stop offset="86%" stopColor="#354359" />
+                <stop offset="100%" stopColor="#141B27" />
               </linearGradient>
 
               <linearGradient id="pg-c-door-rim" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#94A3B8" />
-                <stop offset="22%" stopColor="#EEF4FA" />
-                <stop offset="55%" stopColor="#BAC7D8" />
-                <stop offset="85%" stopColor="#F4F8FC" />
-                <stop offset="100%" stopColor="#7C8BA1" />
+                <stop offset="0%" stopColor="#8898AE" />
+                <stop offset="20%" stopColor="#EBF2FA" />
+                <stop offset="54%" stopColor="#B6C4D6" />
+                <stop offset="84%" stopColor="#F2F7FC" />
+                <stop offset="100%" stopColor="#728299" />
               </linearGradient>
 
+              {/* Cool crisp interior depth so rich bottle & can colors stand out clearly */}
               <linearGradient id="pg-c-interior" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#F5FAFF" />
-                <stop offset="48%" stopColor="#E4F1FD" />
-                <stop offset="100%" stopColor="#CEE4F7" />
-              </linearGradient>
-
-              <linearGradient id="pg-c-glass-glare" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.46" />
-                <stop offset="26%" stopColor="#FFFFFF" stopOpacity="0.14" />
-                <stop offset="30%" stopColor="#FFFFFF" stopOpacity="0" />
-                <stop offset="68%" stopColor="#FFFFFF" stopOpacity="0" />
-                <stop offset="82%" stopColor="#FFFFFF" stopOpacity="0.12" />
-                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.24" />
+                <stop offset="0%" stopColor="#E6F0FA" />
+                <stop offset="50%" stopColor="#D3E4F4" />
+                <stop offset="100%" stopColor="#BDD4E9" />
               </linearGradient>
 
               <linearGradient id="pg-c-chrome" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#65748A" />
-                <stop offset="32%" stopColor="#FFFFFF" />
-                <stop offset="70%" stopColor="#9EADC2" />
-                <stop offset="100%" stopColor="#4F5D72" />
+                <stop offset="0%" stopColor="#5D6D84" />
+                <stop offset="34%" stopColor="#FFFFFF" />
+                <stop offset="72%" stopColor="#94A4BA" />
+                <stop offset="100%" stopColor="#465469" />
               </linearGradient>
 
-              <radialGradient id="pg-c-frost" cx="50%" cy="100%" r="72%">
-                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.42" />
-                <stop offset="55%" stopColor="#D8ECFC" stopOpacity="0.14" />
-                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-              </radialGradient>
+              {/* Slight, subtle glass door reflection (does not wash out drinks behind it) */}
+              <linearGradient id="pg-c-glass-ref" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+                <stop offset="34%" stopColor="#FFFFFF" stopOpacity="0.06" />
+                <stop offset="38%" stopColor="#FFFFFF" stopOpacity="0" />
+                <stop offset="74%" stopColor="#FFFFFF" stopOpacity="0" />
+                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.1" />
+              </linearGradient>
 
-              <filter id="pg-c-shadow" x="-10%" y="-6%" width="120%" height="116%">
-                <feDropShadow dx="0" dy="14" stdDeviation="12" floodColor="#142340" floodOpacity="0.2" />
+              {/* Subtle cylindrical volume shading applied over bottles & cans */}
+              <linearGradient id="pg-c-cyl" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#0E1729" stopOpacity="0.26" />
+                <stop offset="22%" stopColor="#FFFFFF" stopOpacity="0.14" />
+                <stop offset="68%" stopColor="#0E1729" stopOpacity="0.04" />
+                <stop offset="100%" stopColor="#0E1729" stopOpacity="0.34" />
+              </linearGradient>
+
+              <filter id="pg-c-shadow" x="-10%" y="-5%" width="120%" height="112%">
+                <feDropShadow dx="0" dy="14" stdDeviation="11" floodColor="#101C33" floodOpacity="0.22" />
               </filter>
+
+              <clipPath id="pg-c-pane-clip">
+                <rect x="52" y="80" width="316" height="446" rx="2.5" />
+              </clipPath>
             </defs>
 
             {/* Ground shadow */}
-            <ellipse cx="210" cy="512" rx="176" ry="12" fill="#142340" opacity="0.22" />
+            <ellipse cx="210" cy="614" rx="180" ry="11" fill="#101C33" opacity="0.22" />
 
             <g filter="url(#pg-c-shadow)">
               {/* Outer matte charcoal cabinet */}
-              <rect x="24" y="14" width="372" height="492" rx="12" fill="url(#pg-c-frame)" />
+              <rect x="20" y="6" width="380" height="602" rx="10" fill="url(#pg-c-frame)" />
 
-              {/* Top illuminated chiller fascia (plain ice-blue LED glow, no copied trademarks) */}
-              <rect x="40" y="26" width="340" height="32" rx="4" fill="#13254C" />
-              <rect x="44" y="30" width="332" height="24" rx="2.5" fill="#1B3E8F" />
-              <rect x="44" y="30" width="332" height="9" rx="2" fill="#FFFFFF" opacity="0.16" />
-              <rect x="58" y="38" width="12" height="8" rx="1" fill="#D11F26" />
-              <rect x="74" y="38" width="6" height="8" rx="1" fill="#FFFFFF" />
-              <rect x="84" y="38" width="12" height="8" rx="1" fill="#5B8FF2" />
-              {/* Tiny digital cold temp indicator */}
-              <rect x="320" y="34" width="44" height="16" rx="2" fill="#0B1326" />
-              <circle cx="330" cy="42" r="2.6" fill="#52C4FF" />
-              <rect x="338" y="39" width="18" height="6" rx="1.5" fill="#9BD8FF" opacity="0.7" />
+              {/* Clean dark chiller header fascia (no 3-stripe mark) */}
+              <rect x="36" y="20" width="348" height="34" rx="4" fill="#12213F" />
+              <rect x="40" y="24" width="340" height="26" rx="2.5" fill="#1A3673" />
+              <rect x="40" y="24" width="340" height="8" rx="2" fill="#FFFFFF" opacity="0.14" />
+              {/* Subtle cold temperature readout */}
+              <rect x="322" y="29" width="46" height="16" rx="2" fill="#0B1324" />
+              <circle cx="332" cy="37" r="2.6" fill="#52C4FF" />
+              <rect x="340" y="34" width="20" height="6" rx="1.5" fill="#9FD8FF" opacity="0.78" />
 
-              {/* Brushed aluminum glass door frame */}
-              <rect x="38" y="68" width="344" height="366" rx="6" fill="url(#pg-c-door-rim)" stroke="#607087" strokeWidth="1.2" />
+              {/* Brushed aluminum door frame */}
+              <rect x="36" y="64" width="348" height="478" rx="5" fill="url(#pg-c-door-rim)" stroke="#5B6B82" strokeWidth="1.2" />
 
-              {/* Cold illuminated cabinet interior */}
-              <rect x="52" y="82" width="316" height="338" rx="3" fill="url(#pg-c-interior)" />
-              {/* Vertical side LED light strips */}
-              <rect x="54" y="86" width="5" height="330" rx="2" fill="#FFFFFF" opacity="0.92" />
-              <rect x="361" y="86" width="5" height="330" rx="2" fill="#FFFFFF" opacity="0.92" />
+              {/* Illuminated interior */}
+              <rect x="52" y="80" width="316" height="446" rx="2.5" fill="url(#pg-c-interior)" />
+              {/* Subtle interior recessed side & top depth shadows */}
+              <rect x="52" y="80" width="316" height="10" fill="#14233B" opacity="0.14" />
+              <rect x="52" y="80" width="12" height="446" fill="#14233B" opacity="0.12" />
+              <rect x="356" y="80" width="12" height="446" fill="#14233B" opacity="0.12" />
+              {/* Side LED strips */}
+              <rect x="53" y="84" width="3.5" height="438" rx="1.5" fill="#FFFFFF" opacity="0.9" />
+              <rect x="363.5" y="84" width="3.5" height="438" rx="1.5" fill="#FFFFFF" opacity="0.9" />
 
-              {/* ===== SHELF 1: 20 OZ BOTTLES (Pepsi cobalt, A&W amber, Baja Blast teal) ===== */}
-              <g opacity={activeShelf && activeShelf !== "bottles" ? 0.55 : 1}>
-                {activeShelf === "bottles" && (
-                  <rect x="54" y="86" width="312" height="92" fill="#FFFFFF" opacity="0.52" />
-                )}
-                {[
-                  { x: 74, c1: "#123482", c2: "#3367D6", cap: "#143382" },
-                  { x: 112, c1: "#123482", c2: "#3367D6", cap: "#143382" },
-                  { x: 150, c1: "#123482", c2: "#3367D6", cap: "#143382" },
-                  { x: 194, c1: "#6A320C", c2: "#B86624", cap: "#F4EFE6" },
-                  { x: 232, c1: "#6A320C", c2: "#B86624", cap: "#F4EFE6" },
-                  { x: 276, c1: "#0E8577", c2: "#34C9AE", cap: "#184F4A" },
-                  { x: 314, c1: "#0E8577", c2: "#34C9AE", cap: "#184F4A" },
-                ].map((b, i) => (
-                  <g key={i}>
-                    <rect x={b.x + 8} y="97" width="12" height="7" rx="1.5" fill={b.cap} />
-                    <path
-                      d={`M ${b.x + 9} 104 L ${b.x + 19} 104 L ${b.x + 27} 122 L ${b.x + 27} 170 Q ${b.x + 14} 174 ${b.x + 1} 170 L ${b.x + 1} 122 Z`}
-                      fill={b.c1}
+              <g clipPath="url(#pg-c-pane-clip)">
+                {/* ===== SHELF 1: FULL ROW OF 20 OZ BOTTLES ===== */}
+                <g opacity={activeShelf && activeShelf !== "bottles" ? 0.5 : 1}>
+                  {activeShelf === "bottles" && (
+                    <rect x="52" y="80" width="316" height="114" fill="#FFFFFF" opacity="0.34" />
+                  )}
+                  {/* Recessed back-row silhouettes for true stocked depth */}
+                  {SHELF_1_BOTTLES.map((b, i) => (
+                    <CoolerBottle
+                      key={`s1b-${i}`}
+                      x={47 + i * 33.5}
+                      shelfY={184}
+                      body={b.body}
+                      cap={b.cap}
+                      band={b.band}
+                      back
                     />
-                    <path
-                      d={`M ${b.x + 10} 106 L ${b.x + 15} 106 L ${b.x + 10} 168 L ${b.x + 4} 168 L ${b.x + 4} 122 Z`}
-                      fill={b.c2}
-                      opacity="0.72"
+                  ))}
+                  {/* Full front row shoulder-to-shoulder */}
+                  {SHELF_1_BOTTLES.map((b, i) => (
+                    <CoolerBottle
+                      key={`s1-${i}`}
+                      x={60 + i * 33.2}
+                      shelfY={190}
+                      body={b.body}
+                      cap={b.cap}
+                      band={b.band}
+                      bandEdge={b.bandEdge}
                     />
-                    <line x1={b.x + 6} y1="122" x2={b.x + 6} y2="164" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="2.2" strokeLinecap="round" />
-                  </g>
-                ))}
-                {/* Wire shelf rail with recessed shadow */}
-                <rect x="54" y="179" width="312" height="5" fill="#182A4A" opacity="0.09" />
-                <rect x="54" y="172" width="312" height="7" rx="1.5" fill="#8C9DB5" />
-                <line x1="54" y1="173.5" x2="366" y2="173.5" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="1.2" />
+                  ))}
+                  <rect x="52" y="197" width="316" height="7" fill="#14233B" opacity="0.13" />
+                  <rect x="52" y="190" width="316" height="8" fill="#8294AC" />
+                  <line x1="52" y1="191.5" x2="368" y2="191.5" stroke="#FFFFFF" strokeOpacity="0.82" strokeWidth="1.4" />
+                </g>
+
+                {/* ===== SHELF 2: FULL ROW OF 12 OZ CANS ===== */}
+                <g opacity={activeShelf && activeShelf !== "cans" ? 0.5 : 1}>
+                  {activeShelf === "cans" && (
+                    <rect x="52" y="198" width="316" height="104" fill="#FFFFFF" opacity="0.34" />
+                  )}
+                  {SHELF_2_CANS.map((c, i) => (
+                    <CoolerCan key={`s2b-${i}`} x={50 + i * 30.2} shelfY={290} body={c.body} band={c.band} back />
+                  ))}
+                  {SHELF_2_CANS.map((c, i) => (
+                    <CoolerCan key={`s2-${i}`} x={60 + i * 30} shelfY={296} body={c.body} band={c.band} />
+                  ))}
+                  <rect x="52" y="303" width="316" height="7" fill="#14233B" opacity="0.13" />
+                  <rect x="52" y="296" width="316" height="8" fill="#8294AC" />
+                  <line x1="52" y1="297.5" x2="368" y2="297.5" stroke="#FFFFFF" strokeOpacity="0.82" strokeWidth="1.4" />
+                </g>
+
+                {/* ===== SHELF 3: FULL ROW OF GATORADE SPORTS BOTTLES ===== */}
+                <g opacity={activeShelf && activeShelf !== "gatorade" ? 0.5 : 1}>
+                  {activeShelf === "gatorade" && (
+                    <rect x="52" y="304" width="316" height="114" fill="#FFFFFF" opacity="0.34" />
+                  )}
+                  {SHELF_3_SPORTS.map((g, i) => (
+                    <CoolerSportsBottle
+                      key={`s3b-${i}`}
+                      x={47 + i * 33.5}
+                      shelfY={406}
+                      body={g.body}
+                      cap={g.cap}
+                      band={g.band}
+                      back
+                    />
+                  ))}
+                  {SHELF_3_SPORTS.map((g, i) => (
+                    <CoolerSportsBottle
+                      key={`s3-${i}`}
+                      x={60 + i * 33.2}
+                      shelfY={412}
+                      body={g.body}
+                      cap={g.cap}
+                      band={g.band}
+                    />
+                  ))}
+                  <rect x="52" y="419" width="316" height="7" fill="#14233B" opacity="0.13" />
+                  <rect x="52" y="412" width="316" height="8" fill="#8294AC" />
+                  <line x1="52" y1="413.5" x2="368" y2="413.5" stroke="#FFFFFF" strokeOpacity="0.82" strokeWidth="1.4" />
+                </g>
+
+                {/* ===== SHELF 4: FULL ROW OF HARMON LOCAL DRINKS ===== */}
+                <g opacity={activeShelf ? 0.62 : 1}>
+                  {SHELF_4_HARMON.map((h, i) => (
+                    <CoolerBottle
+                      key={`s4b-${i}`}
+                      x={47 + i * 33.5}
+                      shelfY={518}
+                      body={h.body}
+                      cap={h.cap}
+                      band={h.band}
+                      back
+                    />
+                  ))}
+                  {SHELF_4_HARMON.map((h, i) => (
+                    <CoolerBottle
+                      key={`s4-${i}`}
+                      x={60 + i * 33.2}
+                      shelfY={524}
+                      body={h.body}
+                      cap={h.cap}
+                      band={h.band}
+                      bandEdge={h.bandEdge}
+                    />
+                  ))}
+                </g>
+
+                {/* Slight, crisp glass door reflection */}
+                <rect x="52" y="80" width="316" height="446" fill="url(#pg-c-glass-ref)" />
+                <polygon points="52,80 156,80 52,238" fill="#FFFFFF" opacity="0.14" />
+                <polygon points="222,80 254,80 102,526 70,526" fill="#FFFFFF" opacity="0.09" />
               </g>
 
-              {/* ===== SHELF 2: 12 OZ CANS (Diet Dr Pepper burgundy, Hawaiian Punch red, Teas/Juice) ===== */}
-              <g opacity={activeShelf && activeShelf !== "cans" ? 0.55 : 1}>
-                {activeShelf === "cans" && (
-                  <rect x="54" y="182" width="312" height="78" fill="#FFFFFF" opacity="0.52" />
-                )}
-                {[
-                  { x: 74, c: "#8F1830", hi: "#C93654" },
-                  { x: 108, c: "#8F1830", hi: "#C93654" },
-                  { x: 142, c: "#8F1830", hi: "#C93654" },
-                  { x: 180, c: "#D11F26", hi: "#F25056" },
-                  { x: 214, c: "#D11F26", hi: "#F25056" },
-                  { x: 248, c: "#D11F26", hi: "#F25056" },
-                  { x: 286, c: "#9D2B59", hi: "#D15083" },
-                  { x: 320, c: "#D96626", hi: "#F2944B" },
-                ].map((can, i) => (
-                  <g key={i}>
-                    {/* Aluminum top rim */}
-                    <rect x={can.x + 2} y="198" width="24" height="4" rx="1.5" fill="#DCE5F0" stroke="#8595AB" strokeWidth="0.7" />
-                    {/* Plain color-keyed can cylinder */}
-                    <rect x={can.x} y="202" width="28" height="50" rx="3" fill={can.c} />
-                    <rect x={can.x + 4} y="203" width="7" height="48" fill={can.hi} opacity="0.7" />
-                    <line x1={can.x + 6} y1="205" x2={can.x + 6} y2="249" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
-                  </g>
-                ))}
-                <rect x="54" y="259" width="312" height="5" fill="#182A4A" opacity="0.09" />
-                <rect x="54" y="252" width="312" height="7" rx="1.5" fill="#8C9DB5" />
-                <line x1="54" y1="253.5" x2="366" y2="253.5" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="1.2" />
-              </g>
+              {/* Door pane inner trim border */}
+              <rect x="52" y="80" width="316" height="446" rx="2.5" fill="none" stroke="#64758D" strokeWidth="1.2" />
 
-              {/* ===== SHELF 3: GATORADE WIDE-MOUTH SPORTS BOTTLES (7 vibrant colors) ===== */}
-              <g opacity={activeShelf && activeShelf !== "gatorade" ? 0.55 : 1}>
-                {activeShelf === "gatorade" && (
-                  <rect x="54" y="262" width="312" height="82" fill="#FFFFFF" opacity="0.52" />
-                )}
-                {[
-                  { x: 70, c: "#1482D4", hi: "#4BB4F7" },   // Cool Blue
-                  { x: 110, c: "#D12230", hi: "#F25C68" },  // Fruit Punch
-                  { x: 150, c: "#A4C914", hi: "#D7F250" },  // Lemon-Lime
-                  { x: 190, c: "#E86E14", hi: "#FA9F48" },  // Orange
-                  { x: 230, c: "#5BBCE6", hi: "#9BE0FC" },  // Glacier Freeze
-                  { x: 270, c: "#D9E4F0", hi: "#FFFFFF" },  // Glacier Cherry
-                  { x: 310, c: "#6B82A3", hi: "#A7B9D4" },  // Zero
-                ].map((g, i) => (
-                  <g key={i}>
-                    {/* Wide sports cap */}
-                    <rect x={g.x + 6} y="271" width="18" height="8" rx="2" fill="#E86A14" />
-                    {/* Tapered grip sports bottle */}
-                    <path
-                      d={`M ${g.x + 7} 279 L ${g.x + 23} 279 L ${g.x + 30} 296 L ${g.x + 28} 312 L ${g.x + 30} 335 Q ${g.x + 15} 339 ${g.x} 335 L ${g.x + 2} 312 L ${g.x} 296 Z`}
-                      fill={g.c}
-                      stroke="#60738C"
-                      strokeOpacity="0.35"
-                      strokeWidth="0.9"
-                    />
-                    <path
-                      d={`M ${g.x + 5} 295 L ${g.x + 12} 295 L ${g.x + 11} 334 L ${g.x + 4} 334 Z`}
-                      fill={g.hi}
-                      opacity="0.62"
-                    />
-                    <line x1={g.x + 7} y1="296" x2={g.x + 7} y2="331" stroke="#FFFFFF" strokeOpacity="0.65" strokeWidth="2.2" strokeLinecap="round" />
-                  </g>
-                ))}
-                <rect x="54" y="343" width="312" height="5" fill="#182A4A" opacity="0.09" />
-                <rect x="54" y="336" width="312" height="7" rx="1.5" fill="#8C9DB5" />
-                <line x1="54" y1="337.5" x2="366" y2="337.5" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="1.2" />
-              </g>
+              {/* Vertical brushed chrome door pull handle */}
+              <rect x="40" y="232" width="10" height="136" rx="5" fill="url(#pg-c-chrome)" stroke="#4C5C73" strokeWidth="1" />
+              <rect x="42.5" y="246" width="2.5" height="108" rx="1.2" fill="#FFFFFF" opacity="0.74" />
 
-              {/* ===== SHELF 4: HARMON LOCAL CHILLED ROW (Punch, Tea, Water) ===== */}
-              <g opacity={activeShelf ? 0.65 : 1}>
-                {[
-                  { x: 78, c: "#C41B2B", hi: "#EB4F5D" },
-                  { x: 118, c: "#C41B2B", hi: "#EB4F5D" },
-                  { x: 162, c: "#A85414", hi: "#DB8732" },
-                  { x: 202, c: "#A85414", hi: "#DB8732" },
-                  { x: 248, c: "#A4D2F4", hi: "#FFFFFF" },
-                  { x: 288, c: "#A4D2F4", hi: "#FFFFFF" },
-                  { x: 326, c: "#A4D2F4", hi: "#FFFFFF" },
-                ].map((h, i) => (
-                  <g key={i}>
-                    <rect x={h.x + 8} y="352" width="12" height="6" rx="1.5" fill="#F4F7FB" stroke="#9AA9BE" strokeWidth="0.7" />
-                    <path
-                      d={`M ${h.x + 9} 358 L ${h.x + 19} 358 L ${h.x + 26} 372 L ${h.x + 26} 412 Q ${h.x + 14} 416 ${h.x + 2} 412 L ${h.x + 2} 372 Z`}
-                      fill={h.c}
-                    />
-                    <line x1={h.x + 7} y1="372" x2={h.x + 7} y2="408" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="2.2" strokeLinecap="round" />
-                  </g>
-                ))}
-              </g>
-
-              {/* Clear glass pane specular glare & subtle chilled condensation at bottom corners */}
-              <rect x="52" y="82" width="316" height="338" rx="3" fill="url(#pg-c-glass-glare)" />
-              <rect x="52" y="320" width="316" height="100" rx="3" fill="url(#pg-c-frost)" />
-              <polygon points="52,82 170,82 52,250" fill="#FFFFFF" opacity="0.22" />
-              <polygon points="210,82 260,82 110,420 62,420" fill="#FFFFFF" opacity="0.13" />
-              {/* Vertical chrome door pull handle */}
-              <rect x="42" y="196" width="10" height="114" rx="5" fill="url(#pg-c-chrome)" stroke="#536378" strokeWidth="1" />
-              <rect x="44" y="210" width="2.5" height="86" rx="1.2" fill="#FFFFFF" opacity="0.72" />
-
-              {/* Lower compressor vent louver deck */}
-              <rect x="40" y="446" width="340" height="46" rx="4" fill="#141C2B" />
-              {[454, 463, 472, 481].map((ly) => (
-                <line key={ly} x1="54" y1={ly} x2="366" y2={ly} stroke="#36445C" strokeWidth="3" strokeLinecap="round" />
+              {/* Lower compressor louver deck */}
+              <rect x="36" y="554" width="348" height="42" rx="4" fill="#131B2A" />
+              {[563, 572, 581, 590].map((ly) => (
+                <line key={ly} x1="50" y1={ly} x2="370" y2={ly} stroke="#334157" strokeWidth="3" strokeLinecap="round" />
               ))}
             </g>
           </svg>
@@ -250,8 +447,8 @@ export function GlassCoolerScene({ onAskProduct }: GlassCoolerSceneProps) {
           {/* Accessible shelf selector buttons right over the 3 main cooler shelves */}
           <div className="pg-cooler-hits" role="group" aria-label="Highlight a cooler shelf">
             {(["bottles", "cans", "gatorade"] as CoolerShelf[]).map((shelf, i) => {
-              const tops = [16.5, 34.5, 49.5];
-              const heights = [16.5, 14.5, 15.5];
+              const tops = [13.5, 31.8, 48.8];
+              const heights = [17.2, 16.0, 17.2];
               const isSelected = activeShelf === shelf;
               return (
                 <button
@@ -271,14 +468,14 @@ export function GlassCoolerScene({ onAskProduct }: GlassCoolerSceneProps) {
           </div>
         </div>
 
-        {/* Right: A few names beside the cooler + one clear link to the full searchable list */}
+        {/* Right: Clean product rows (Name, size, case count, Ask) lined up with top of cooler */}
         <div className="pg-cooler-copy">
           <h2 id="pg-cooler-heading" className="pg-h2">
             For the cooler.
           </h2>
           <p className="pg-cooler-lede">
-            Pepsi Guam Bottling stocks Guam coolers with PepsiCo cans and 20 oz bottles, Gatorade, and Keurig Dr
-            Pepper lines—including Dr Pepper, A&amp;W Root Beer, and Hawaiian Punch.
+            Cans, 20 oz bottles, and Gatorade stocked for Guam coolers, from Pepsi and A&amp;W Root Beer to Diet Dr
+            Pepper and Hawaiian Punch.
           </p>
 
           <ul className="pg-cooler-list">

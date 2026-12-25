@@ -87,8 +87,8 @@ export function HarmonPage({ onAskProduct, onAsk }: HarmonPageProps) {
               {BUSINESS.exportMarkets[BUSINESS.exportMarkets.length - 1]}.
             </p>
             <p className="pg-body-copy">
-              In the Northern Mariana Islands, sister company {BUSINESS.sisterCompany}—a subsidiary of Mid Pacific
-              Distributors, Inc.—distributes Pepsi alongside its other brands.
+              In the Northern Mariana Islands, sister company {BUSINESS.sisterCompany}, a subsidiary of Mid Pacific
+              Distributors, Inc., distributes Pepsi alongside its other brands.
             </p>
 
             <div className="pg-inline-actions">
@@ -123,7 +123,7 @@ export function HarmonPage({ onAskProduct, onAsk }: HarmonPageProps) {
           </h2>
           <p className="pg-served-copy">
             Pepsi Guam Bottling supplies supermarkets, convenience stores, military installations, and dining rooms
-            across the island—including {BUSINESS.participatingRetail.join(", ")}, and restaurants such as{" "}
+            across the island, including {BUSINESS.participatingRetail.join(", ")}, and restaurants such as{" "}
             {BUSINESS.participatingDining.join(", ")}.
           </p>
         </div>

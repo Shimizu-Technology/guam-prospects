@@ -25,6 +25,7 @@ export function FountainPage({ onAskProduct, onAsk }: FountainPageProps) {
         onSelect={setSelectedId}
         onToggleSide={setSide}
         onAskProduct={onAskProduct}
+        showPhoneFountainLink={false}
         headingBehind={{
           line1: "Behind the counter.",
           line2: "The rack, hoses & gas.",
@@ -32,7 +33,7 @@ export function FountainPage({ onAskProduct, onAsk }: FountainPageProps) {
         }}
         headingFront={{
           line1: "Front of the counter.",
-          line2: "Every valve on the wall.",
+          line2: "Every nozzle on the wall.",
           sub: "Each nozzle connects straight through the wall to its syrup box and CO2 supply behind the counter.",
         }}
       />
@@ -44,9 +45,9 @@ export function FountainPage({ onAskProduct, onAsk }: FountainPageProps) {
               Syrups, bases &amp; CO2.
             </h2>
             <p className="pg-section-lede">
-              Commercial fountain lines supplied on Guam—including four 5-gallon bag-in-box syrups, three beverage
-              bases, and CO2 gas. Ask the Harmon office for current availability, unlisted base pack sizes, and
-              dispenser service terms.
+              Commercial fountain lines supplied on Guam: four 5-gallon bag-in-box syrups, three beverage bases, and
+              CO2 gas. Ask the Harmon office for current availability, unlisted base pack sizes, and dispenser service
+              terms.
             </p>
           </div>
 
@@ -55,11 +56,7 @@ export function FountainPage({ onAskProduct, onAsk }: FountainPageProps) {
               <li key={item.id} className="pg-ledger-row">
                 <div className="pg-ledger-main">
                   <p className="pg-row-name">{item.name}</p>
-                  <p className="pg-row-meta">
-                    {item.brand}
-                    {item.pack ? ` · ${item.pack}` : ` · ${item.category}`}
-                  </p>
-                  {item.guamNote && <p className="pg-row-note">{item.guamNote}</p>}
+                  <p className="pg-row-meta">{item.pack ?? item.category}</p>
                 </div>
                 <button type="button" className="pg-row-ask" onClick={() => onAskProduct(item)}>
                   Ask
@@ -83,7 +80,7 @@ export function FountainPage({ onAskProduct, onAsk }: FountainPageProps) {
                     title: "Ask about fountain setup & CO2",
                     about: [
                       ["Plant", BUSINESS.shortAddress],
-                      ["Topic", "Fountain equipment, BIB refills & CO2 swaps"],
+                      ["Topic", "Fountain equipment, 5-gallon bag-in-box refills & CO2 swaps"],
                     ],
                     question:
                       "We're setting up or servicing a commercial soda fountain on Guam. Can you share equipment options, CO2 cylinder swaps, and delivery terms?",

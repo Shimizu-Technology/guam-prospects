@@ -6,7 +6,7 @@ import { HarmonPage } from "./HarmonPage";
 import { HomePage } from "./HomePage";
 import { SiteFrame, type AskRequest } from "./Layout";
 import { RangePage } from "./RangePage";
-import { ASK_CONTACT, BUSINESS, type ProductLine } from "./data";
+import { ASK_CONTACT, type ProductLine } from "./data";
 import "./theme.css";
 
 function pageTitleFor(pathname: string): string | undefined {
@@ -51,12 +51,11 @@ export default function PepsiGuamSite() {
   const [ask, setAsk] = useState<AskRequest | null>(null);
 
   function handleAskProduct(product: ProductLine) {
-    const about: [string, string][] = [
-      ["Product", product.name],
-      ["Brand", product.brand],
-    ];
+    const about: [string, string][] = [["Product", product.name]];
     if (product.pack) {
       about.push(["Format", product.pack]);
+    } else {
+      about.push(["Type", product.category]);
     }
     if (product.seal) {
       about.push(["Local seal", "2026 Guam Product Seal"]);
@@ -68,20 +67,8 @@ export default function PepsiGuamSite() {
     });
   }
 
-  function handleAskGeneral() {
-    setAsk({
-      title: "Ask Pepsi Guam Bottling",
-      about: [
-        ["Plant", BUSINESS.shortAddress],
-        ["Phone", BUSINESS.phone],
-      ],
-      question:
-        "We'd like to ask about wholesale beverage supply, fountain syrups and CO2, or Harmon-bottled drinks for our business on Guam.",
-    });
-  }
-
   return (
-    <SiteFrame title={pageTitleFor(pathname)} onAskGeneral={handleAskGeneral}>
+    <SiteFrame title={pageTitleFor(pathname)}>
       <Routes>
         <Route index element={<HomePage onAskProduct={handleAskProduct} onAsk={setAsk} />} />
         <Route path="fountain" element={<FountainPage onAskProduct={handleAskProduct} onAsk={setAsk} />} />

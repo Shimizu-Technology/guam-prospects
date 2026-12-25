@@ -19,17 +19,17 @@
     "blue": "#143382",
     "red": "#D11F26",
     "backroom": "#2C241E",
-    "ink": "#111827"
+    "ink": "#0E1525"
   },
   "imagery": {
     "hero": {
       "kind": "typographic",
-      "reason": "No cleared Harmon plant, fleet, or equipment photos are published; full-bleed original illustration of the stainless soda fountain, behind-the-counter BIB rack and CO2 tank, Harmon bottling line, and glass-door cooler carries the site."
+      "reason": "No cleared Harmon plant, fleet, or equipment photos are published; full-bleed original illustration of the close-up soda fountain pour, behind-the-counter syrup rack and CO2 tank, Harmon bottling line, and glass-door cooler carries the site."
     }
   },
   "signatureMoment": {
     "heading": "Front of the counter, behind the counter",
-    "story": "An edge-to-edge stainless soda fountain turns around in under 700ms into a warm back-of-house stockroom where each 5-gallon bag-in-box carton lines up directly behind its nozzle alongside the CO2 cylinder."
+    "story": "A close-up stainless soda fountain pouring over ice glides between flavors and turns around in under 700ms into a warm backroom stockroom where 5-gallon bag-in-box cartons and fountain beverage bases connect by braided hoses to the CO2 tank."
   },
   "system": {
     "name": "Counter wall, Harmon bottling line, and glass cooler",

@@ -4,12 +4,12 @@ export interface ProductLine {
   id: string;
   name: string;
   shortName: string;
-  brand: string;
+  /** Consumer brand when distinct; empty for generic fountain bases. */
+  brand?: string;
   group: ProductGroup;
   category: string;
-  /** Exact verified format only — never repeat "Ask about pack" on every row. */
+  /** Exact verified format/size/case count only. */
   pack?: string;
-  guamNote?: string;
   seal?: boolean;
   defaultQuestion: string;
 }
@@ -18,8 +18,8 @@ export interface CounterValve {
   id: string;
   productId: string;
   shortLabel: string;
+  labelLines?: [string, string];
   name: string;
-  brand: string;
   pack: string;
   isFiveGalBib: boolean;
   phoneFeatured?: boolean;
@@ -30,7 +30,6 @@ export interface CounterValve {
   liquidHighlight: string;
   foam: string;
   hoseColor: string;
-  guamNote?: string;
 }
 
 export interface HarmonItem {
@@ -86,108 +85,104 @@ export const ASK_CONTACT = {
 };
 
 /**
- * Six desktop nozzles mapped 1-to-1 to the six boxes directly behind the counter wall.
- * Phone uses the three featured 5-gallon bag-in-box lines: Pepsi-Cola, Dr Pepper, and Mountain Dew.
+ * Six desktop fountain lines mapped 1-to-1 to the six boxes behind the counter wall.
+ * Ordered so the four 5-gallon bag-in-box lines sit together on the left and the two
+ * fountain beverage bases sit together beside the CO2 cylinder; on the front close-up,
+ * starting on Pepsi-Cola places Mountain Dew to the left and Dr Pepper to the right.
  */
 export const COUNTER_VALVES: CounterValve[] = [
+  {
+    id: "v4",
+    productId: "mountain-dew-bib",
+    shortLabel: "MTN DEW",
+    name: "Mountain Dew",
+    pack: "5-gallon bag-in-box",
+    isFiveGalBib: true,
+    phoneFeatured: true,
+    accent: "#2C7D14",
+    accentDark: "#1B520B",
+    liquid: "#2F6B04",
+    liquidMid: "#7FC710",
+    liquidHighlight: "#E3FF5C",
+    foam: "#F3FFD4",
+    hoseColor: "#6CC92C",
+  },
   {
     id: "v1",
     productId: "pepsi-bib",
     shortLabel: "PEPSI",
     name: "Pepsi-Cola",
-    brand: "Pepsi",
     pack: "5-gallon bag-in-box",
     isFiveGalBib: true,
     phoneFeatured: true,
-    accent: "#163B94",
-    accentDark: "#0E2663",
-    liquid: "#240E05",
-    liquidMid: "#5B270E",
-    liquidHighlight: "#A85626",
-    foam: "#EAD2B8",
+    accent: "#14378A",
+    accentDark: "#0B2259",
+    liquid: "#0F0401",
+    liquidMid: "#3E1405",
+    liquidHighlight: "#9E3E11",
+    foam: "#E8C6A2",
     hoseColor: "#2C62DC",
-  },
-  {
-    id: "v2",
-    productId: "sugar-free-cola-base",
-    shortLabel: "NO SUGAR",
-    name: "Sugar-Free Cola Base",
-    brand: "PepsiCo",
-    pack: "Fountain beverage base",
-    isFiveGalBib: false,
-    accent: "#465872",
-    accentDark: "#2C384B",
-    liquid: "#210F07",
-    liquidMid: "#4E2614",
-    liquidHighlight: "#914E2D",
-    foam: "#E6D5C3",
-    hoseColor: "#7592B8",
   },
   {
     id: "v3",
     productId: "dr-pepper-bib",
     shortLabel: "DR PEPPER",
     name: "Dr Pepper",
-    brand: "Dr Pepper",
     pack: "5-gallon bag-in-box",
     isFiveGalBib: true,
     phoneFeatured: true,
-    accent: "#8E162E",
-    accentDark: "#5A0B1B",
-    liquid: "#380913",
-    liquidMid: "#7A182D",
-    liquidHighlight: "#C43350",
-    foam: "#F0CFD6",
+    accent: "#8A142C",
+    accentDark: "#540A19",
+    liquid: "#190207",
+    liquidMid: "#62091C",
+    liquidHighlight: "#C92444",
+    foam: "#F0C5CF",
     hoseColor: "#CF2F4E",
-    guamNote: "Supplied on Guam by Pepsi Guam Bottling",
-  },
-  {
-    id: "v4",
-    productId: "mountain-dew-bib",
-    shortLabel: "MTN DEW",
-    name: "Mountain Dew",
-    brand: "Mountain Dew",
-    pack: "5-gallon bag-in-box",
-    isFiveGalBib: true,
-    phoneFeatured: true,
-    accent: "#3A9419",
-    accentDark: "#24610D",
-    liquid: "#77B814",
-    liquidMid: "#AEE629",
-    liquidHighlight: "#E9FF82",
-    foam: "#F3FFD1",
-    hoseColor: "#6CC92C",
   },
   {
     id: "v5",
     productId: "mug-root-beer-bib",
     shortLabel: "MUG",
     name: "Mug Root Beer",
-    brand: "Mug",
     pack: "5-gallon bag-in-box",
     isFiveGalBib: true,
-    accent: "#9C5016",
-    accentDark: "#63300A",
-    liquid: "#341606",
-    liquidMid: "#7A3B14",
-    liquidHighlight: "#C67736",
-    foam: "#F5E2C8",
+    accent: "#944913",
+    accentDark: "#5C2B08",
+    liquid: "#180601",
+    liquidMid: "#5B2407",
+    liquidHighlight: "#BD611E",
+    foam: "#F7E2C2",
     hoseColor: "#D17E32",
+  },
+  {
+    id: "v2",
+    productId: "sugar-free-cola-base",
+    shortLabel: "SUGAR-FREE",
+    labelLines: ["SUGAR-FREE", "COLA"],
+    name: "Sugar-Free Cola Beverage Base",
+    pack: "Fountain beverage base",
+    isFiveGalBib: false,
+    accent: "#3D4E66",
+    accentDark: "#243040",
+    liquid: "#110502",
+    liquidMid: "#421808",
+    liquidHighlight: "#944219",
+    foam: "#E6CBB0",
+    hoseColor: "#7592B8",
   },
   {
     id: "v6",
     productId: "lemon-lime-base",
     shortLabel: "LEMON-LIME",
-    name: "Lemon-Lime Base",
-    brand: "PepsiCo",
+    name: "Lemon-Lime Sweetened Beverage Base",
     pack: "Fountain beverage base",
     isFiveGalBib: false,
-    accent: "#11875B",
-    accentDark: "#0A573A",
-    liquid: "#A6DFC6",
-    liquidMid: "#D4F5E6",
-    liquidHighlight: "#FFFFFF",
-    foam: "#F2FFF9",
+    accent: "#0E7A52",
+    accentDark: "#084D33",
+    liquid: "#3F9472",
+    liquidMid: "#A2E3C8",
+    liquidHighlight: "#F4FFF9",
+    foam: "#FFFFFF",
     hoseColor: "#2BC288",
   },
 ];
@@ -209,28 +204,28 @@ export const HARMON_ITEMS: HarmonItem[] = [
     productId: "chamorro-punch",
     name: "Chamorro Punch",
     sentence: "Local fruit punch bottled at the Harmon plant.",
-    vesselColor: "#C81E2E",
+    vesselColor: "#C41828",
   },
   {
     id: "chamorro-cha",
     productId: "chamorro-cha",
     name: "Chamorro Cha Lemon Tea",
     sentence: "Created on Guam in March 2015 for Mes Chamorro.",
-    vesselColor: "#B86016",
+    vesselColor: "#B55A12",
   },
   {
     id: "hanom-water",
     productId: "hanom-water",
     name: "Hanom & Tropicool Water",
     sentence: "Drinking water bottled locally in Harmon.",
-    vesselColor: "#4694D4",
+    vesselColor: "#2570BA",
   },
   {
     id: "packaged-ice",
     productId: "packaged-ice",
     name: "Packaged Ice",
     sentence: "Bagged at the plant for island kitchens and coolers.",
-    vesselColor: "#7BB5E0",
+    vesselColor: "#4D92CC",
   },
 ];
 
@@ -244,19 +239,19 @@ export const COOLER_HIGHLIGHTS = [
   {
     id: "diet-dr-pepper-cans",
     name: "Diet Dr Pepper",
-    detail: "12 oz cans · 24 per box · Keurig Dr Pepper line on Guam",
+    detail: "12 oz cans · 24 per box",
     shelf: "cans" as const,
   },
   {
     id: "aw-root-beer-20oz",
     name: "A&W Root Beer",
-    detail: "20 oz bottles · 24 per box · Keurig Dr Pepper line on Guam",
+    detail: "20 oz bottles · 24 per box",
     shelf: "bottles" as const,
   },
   {
     id: "hawaiian-punch-cans",
     name: "Hawaiian Punch Original Red",
-    detail: "12 oz cans · 24 per box · Keurig Dr Pepper line on Guam",
+    detail: "12 oz cans · 24 per box",
     shelf: "cans" as const,
   },
   {
@@ -269,14 +264,14 @@ export const COOLER_HIGHLIGHTS = [
 
 /**
  * All 26 verified product lines from facts.json.
- * No invented codes, no repeated "Ask about pack" filler.
+ * Every row shows name, verified size/case count (or product type when unstated), and Ask.
  */
 export const PRODUCTS: ProductLine[] = [
   // --- Fountain & CO2 (8) ---
   {
     id: "pepsi-bib",
     name: "Pepsi-Cola (Fountain Syrup)",
-    shortName: "Pepsi-Cola BIB",
+    shortName: "Pepsi-Cola fountain syrup",
     brand: "Pepsi",
     group: "fountain",
     category: "Fountain syrup",
@@ -286,18 +281,17 @@ export const PRODUCTS: ProductLine[] = [
   {
     id: "dr-pepper-bib",
     name: "Dr Pepper (Fountain Syrup)",
-    shortName: "Dr Pepper BIB",
+    shortName: "Dr Pepper fountain syrup",
     brand: "Dr Pepper",
     group: "fountain",
     category: "Fountain syrup",
     pack: "5-gallon bag-in-box",
-    guamNote: "Keurig Dr Pepper line supplied on Guam",
     defaultQuestion: "We'd like to ask about 5-gallon bag-in-box Dr Pepper fountain syrup availability for our Guam restaurant.",
   },
   {
     id: "mountain-dew-bib",
     name: "Mountain Dew (Fountain Syrup)",
-    shortName: "Mountain Dew BIB",
+    shortName: "Mountain Dew fountain syrup",
     brand: "Mountain Dew",
     group: "fountain",
     category: "Fountain syrup",
@@ -307,7 +301,7 @@ export const PRODUCTS: ProductLine[] = [
   {
     id: "mug-root-beer-bib",
     name: "Mug Root Beer (Fountain Syrup)",
-    shortName: "Mug Root Beer BIB",
+    shortName: "Mug Root Beer fountain syrup",
     brand: "Mug",
     group: "fountain",
     category: "Fountain syrup",
@@ -317,47 +311,42 @@ export const PRODUCTS: ProductLine[] = [
   {
     id: "sugar-free-cola-base",
     name: "Sugar-Free Cola Beverage Base",
-    shortName: "Sugar-Free Cola Base",
-    brand: "PepsiCo",
+    shortName: "Sugar-Free Cola Beverage Base",
     group: "fountain",
     category: "Fountain beverage base",
-    defaultQuestion: "We'd like to ask about Sugar-Free Cola fountain base pack size and availability.",
+    defaultQuestion: "We'd like to ask about Sugar-Free Cola Beverage Base pack size and availability.",
   },
   {
     id: "lemon-lime-base",
     name: "Lemon-Lime Sweetened Beverage Base",
-    shortName: "Lemon-Lime Base",
-    brand: "PepsiCo",
+    shortName: "Lemon-Lime Beverage Base",
     group: "fountain",
     category: "Fountain beverage base",
-    defaultQuestion: "We'd like to ask about Lemon-Lime sweetened fountain base pack size and availability.",
+    defaultQuestion: "We'd like to ask about Lemon-Lime Sweetened Beverage Base pack size and availability.",
   },
   {
     id: "yellow-lemonade-base",
     name: "Yellow Lemonade Beverage Base",
-    shortName: "Yellow Lemonade Base",
-    brand: "PepsiCo",
+    shortName: "Yellow Lemonade Beverage Base",
     group: "fountain",
     category: "Fountain beverage base",
-    defaultQuestion: "We'd like to ask about Yellow Lemonade fountain base pack size and availability.",
+    defaultQuestion: "We'd like to ask about Yellow Lemonade Beverage Base pack size and availability.",
   },
   {
     id: "co2-fountain",
     name: "Carbon Dioxide (CO2) for Fountain Systems",
     shortName: "Fountain CO2",
-    brand: "Pepsi Guam Bottling",
     group: "fountain",
     category: "Fountain gas",
     pack: "Bulk or cylinder CO2",
     defaultQuestion: "We'd like to ask about commercial CO2 supply, cylinder sizes, and swap schedules for our fountain system.",
   },
 
-  // --- Filled in Harmon — 2026 Guam Product Seal (4) ---
+  // --- Filled in Harmon (4) ---
   {
     id: "chamorro-punch",
     name: "Chamorro Punch",
     shortName: "Chamorro Punch",
-    brand: "Pepsi Guam Bottling",
     group: "harmon",
     category: "Local fruit punch",
     seal: true,
@@ -367,11 +356,9 @@ export const PRODUCTS: ProductLine[] = [
     id: "chamorro-cha",
     name: "Chamorro Cha Lemon Tea",
     shortName: "Chamorro Cha Lemon Tea",
-    brand: "Pepsi Guam Bottling",
     group: "harmon",
     category: "Local iced tea",
     pack: "Single-serve PET bottle",
-    guamNote: "Created on Guam in March 2015",
     seal: true,
     defaultQuestion: "We'd like to ask about Chamorro Cha Lemon Tea bottle size, case count, and wholesale pricing.",
   },
@@ -379,7 +366,6 @@ export const PRODUCTS: ProductLine[] = [
     id: "hanom-water",
     name: "Locally Bottled Drinking Water (Hanom / Tropicool)",
     shortName: "Hanom & Tropicool Water",
-    brand: "Pepsi Guam Bottling",
     group: "harmon",
     category: "Bottled water",
     seal: true,
@@ -389,7 +375,6 @@ export const PRODUCTS: ProductLine[] = [
     id: "packaged-ice",
     name: "Locally Packaged Ice",
     shortName: "Packaged Ice",
-    brand: "Pepsi Guam Bottling",
     group: "harmon",
     category: "Packaged ice",
     seal: true,
@@ -399,45 +384,42 @@ export const PRODUCTS: ProductLine[] = [
   // --- Cooler: Cans, 20 oz Bottles, Tea & Juice (7) ---
   {
     id: "pepsi-20oz",
-    name: "Pepsi (20 oz Bottles)",
+    name: "Pepsi",
     shortName: "Pepsi 20 oz",
     brand: "Pepsi",
     group: "cooler",
     category: "Carbonated soft drink",
-    pack: "20 oz bottles · 24 per box",
+    pack: "20 oz plastic bottles · 24 per box",
     defaultQuestion: "We'd like to ask about Pepsi 20 oz bottles (24 per box) pricing and delivery for our cooler.",
   },
   {
     id: "diet-dr-pepper-cans",
-    name: "Diet Dr Pepper (12 oz Cans)",
+    name: "Diet Dr Pepper",
     shortName: "Diet Dr Pepper 12 oz",
     brand: "Dr Pepper",
     group: "cooler",
     category: "Carbonated soft drink",
     pack: "12 oz cans · 12-pack, 2 per box (24 cans)",
-    guamNote: "Keurig Dr Pepper line supplied on Guam",
     defaultQuestion: "We'd like to ask about Diet Dr Pepper 12 oz cans (24 per box) availability and wholesale pricing.",
   },
   {
     id: "aw-root-beer-20oz",
-    name: "A&W Root Beer (20 oz Bottles)",
+    name: "A&W Root Beer",
     shortName: "A&W Root Beer 20 oz",
     brand: "A&W",
     group: "cooler",
     category: "Carbonated soft drink",
-    pack: "20 oz bottles · 24 per box",
-    guamNote: "Keurig Dr Pepper line supplied on Guam",
+    pack: "20 oz plastic bottles · 24 per box",
     defaultQuestion: "We'd like to ask about A&W Root Beer 20 oz bottles (24 per box) availability and pricing.",
   },
   {
     id: "hawaiian-punch-cans",
-    name: "Hawaiian Punch Original Red (12 oz Cans)",
+    name: "Hawaiian Punch Original Red",
     shortName: "Hawaiian Punch 12 oz",
     brand: "Hawaiian Punch",
     group: "cooler",
     category: "Fruit drink",
     pack: "12 oz cans · 24 per box",
-    guamNote: "Keurig Dr Pepper line supplied on Guam",
     defaultQuestion: "We'd like to ask about Hawaiian Punch Original Red 12 oz cans (24 per box) availability and pricing.",
   },
   {

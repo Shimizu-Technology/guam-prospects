@@ -13,12 +13,12 @@ interface HomePageProps {
 
 export function HomePage({ onAskProduct, onAsk }: HomePageProps) {
   const [side, setSide] = useState<CounterSide>("front");
-  // Start on Dr Pepper so the Guam-specific Keurig Dr Pepper story is unmistakable on first load
-  const [selectedId, setSelectedId] = useState<CounterSelection>("v3");
+  // Start on Pepsi-Cola centered between cropped Mountain Dew (left) and Dr Pepper (right)
+  const [selectedId, setSelectedId] = useState<CounterSelection>("v1");
 
   return (
     <>
-      {/* ==================== 1. FULL-BLEED COUNTER WALL (FRONT ↔ BEHIND) ==================== */}
+      {/* ==================== 1. FULL-BLEED COUNTER WALL (FRONT / BEHIND) ==================== */}
       <CounterWall
         side={side}
         selectedId={selectedId}
@@ -27,13 +27,13 @@ export function HomePage({ onAskProduct, onAsk }: HomePageProps) {
         onAskProduct={onAskProduct}
       />
 
-      {/* ==================== 2. FILLED IN HARMON (WIDE MOVING BOTTLING LINE) ==================== */}
+      {/* ==================== 2. FILLED IN HARMON (TALL BOTTLES ON THE LINE) ==================== */}
       <HarmonBottlingScene onAskProduct={onAskProduct} onAsk={onAsk} />
 
       {/* ==================== 3. FOR THE COOLER (GLASS-DOOR COOLER + HIGHLIGHTS) ==================== */}
       <GlassCoolerScene onAskProduct={onAskProduct} />
 
-      {/* ==================== 4. QUIET CLOSING SECTION (STORY, EXPORTS & CONTACT) ==================== */}
+      {/* ==================== 4. ONE CLOSING SECTION (STORY, EXPORTS & CONTACT) ==================== */}
       <section className="pg-closing" aria-labelledby="pg-closing-heading">
         <div className="pg-wrap pg-closing-grid">
           <div className="pg-closing-story">

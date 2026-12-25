@@ -36,7 +36,7 @@ export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
   const filtered = PRODUCTS.filter((item) => {
     if (group !== "all" && item.group !== group) return false;
     if (!needle) return true;
-    const hay = `${item.name} ${item.brand} ${item.category} ${item.pack ?? ""} ${item.guamNote ?? ""} ${item.seal ? "2026 guam product seal harmon" : ""}`.toLowerCase();
+    const hay = `${item.name} ${item.brand ?? ""} ${item.category} ${item.pack ?? ""} ${item.seal ? "2026 guam product seal harmon" : ""}`.toLowerCase();
     return needle.split(/\s+/).every((tok) => hay.includes(tok));
   });
 
@@ -87,7 +87,7 @@ export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
                 id="pg-range-search"
                 type="search"
                 className="pg-search-input"
-                placeholder="Search Dr Pepper, Gatorade, ice…"
+                placeholder="Search Dr Pepper, Gatorade, ice..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -107,7 +107,7 @@ export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
           <p className="pg-results-count" aria-live="polite">
             Showing {filtered.length} of {PRODUCTS.length} lines
             {group !== "all" ? ` in ${GROUP_LABELS[group]}` : ""}
-            {query.trim() ? ` matching “${query.trim()}”` : ""}.
+            {query.trim() ? ` matching "${query.trim()}"` : ""}.
           </p>
 
           {filtered.length > 0 ? (
@@ -117,10 +117,9 @@ export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
                   <div className="pg-ledger-main">
                     <p className="pg-row-name">{item.name}</p>
                     <p className="pg-row-meta">
-                      {item.brand} · {item.pack ?? item.category}
+                      {item.pack ?? item.category}
                       {item.seal ? " · 2026 Guam Product Seal" : ""}
                     </p>
-                    {item.guamNote && <p className="pg-row-note">{item.guamNote}</p>}
                   </div>
                   <button type="button" className="pg-row-ask" onClick={() => onAskProduct(item)}>
                     Ask
@@ -130,7 +129,7 @@ export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
             </ul>
           ) : (
             <div className="pg-empty-state">
-              <h2 className="pg-h3">No line matches “{query.trim()}”.</h2>
+              <h2 className="pg-h3">No line matches &ldquo;{query.trim()}&rdquo;.</h2>
               <p>
                 Only published lines from Pepsi Guam Bottling are listed here. If you&apos;re looking for another
                 flavor, bottle size, or case pack, ask the Harmon office directly.
@@ -160,7 +159,7 @@ export function RangePage({ onAskProduct, onAsk }: RangePageProps) {
                     })
                   }
                 >
-                  Ask about “{query.trim() || "another item"}”
+                  Ask about &ldquo;{query.trim() || "another item"}&rdquo;
                 </button>
               </div>
             </div>
