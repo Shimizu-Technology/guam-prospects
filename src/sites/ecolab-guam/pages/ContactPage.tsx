@@ -1,29 +1,32 @@
-import type { CSSProperties } from "react";
-import { useAsk } from "../ask";
+import { askAboutPad, useAsk } from "../ask";
 import { Branch } from "../components/Branch";
-import { START, TESTS } from "../data";
+import { LongStrip, PadFace } from "../components/PadStrip";
 
 export function ContactPage() {
-  const { ask } = useAsk();
+  const ask = useAsk();
   return (
     <div className="eg-contact">
       <Branch as="h1" />
-      <div className="eg-contact-bench">
-        <div className="eg-contact-ask" style={{ "--pad": TESTS.quat.readings[START]?.color } as CSSProperties}>
-          <span className="eg-stop-pad" aria-hidden="true" />
-          <div>
-            <h2>Rather write it down?</h2>
-            <p>Say which product or machine it’s about, and how to reach you.</p>
-            <button
-              type="button"
-              className="eg-button"
-              onClick={() => ask({ title: "Ask Ecolab Guam", about: [["Office", "Harmon"]], question: "" })}
-            >
-              Write a question
-            </button>
-          </div>
+      <section className="eg-write">
+        <div className="eg-places-head">
+          <h2>Rather write it down?</h2>
+          <p>Pick what it’s about, then say which product or machine and how to reach you.</p>
         </div>
-      </div>
+        <LongStrip>
+          {(pad) => (
+            <button type="button" aria-label={`Ask about ${pad.inAsk}`} onClick={() => ask(askAboutPad(pad))}>
+              <PadFace pad={pad} />
+            </button>
+          )}
+        </LongStrip>
+        <button
+          type="button"
+          className="eg-link"
+          onClick={() => ask({ title: "Ask Ecolab Guam", about: [["Office", "Harmon"]], question: "" })}
+        >
+          Ask about something else
+        </button>
+      </section>
     </div>
   );
 }

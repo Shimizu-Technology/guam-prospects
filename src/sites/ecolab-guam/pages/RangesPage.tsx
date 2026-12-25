@@ -1,9 +1,54 @@
 import { TapedSheet, TileWall } from "../components/WallSheet";
-import { BRANCH } from "../data";
+import { BRANCH, OTHER_PRODUCT, TESTS } from "../data";
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const HALVES = [
+  ["Mon", "Tue", "Wed", "Thu"],
+  ["Fri", "Sat", "Sun"],
+];
+const TESTS_A_DAY = [0, 1, 2];
+
+function Log({ days }: { days: string[] }) {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Day</th>
+          <th scope="col">Time</th>
+          <th scope="col">Machine</th>
+          <th scope="col">Sink</th>
+          <th scope="col">Initials</th>
+        </tr>
+      </thead>
+      {days.map((day) => (
+        <tbody key={day}>
+          {TESTS_A_DAY.map((n) => (
+            <tr key={n}>
+              {n === 0 && (
+                <th scope="rowgroup" rowSpan={TESTS_A_DAY.length}>
+                  {day}
+                </th>
+              )}
+              <td />
+              <td />
+              <td />
+              <td />
+            </tr>
+          ))}
+        </tbody>
+      ))}
+      {days.length < 4 && (
+        <tbody>
+          <tr className="eg-log-notes">
+            <td colSpan={5}>Notes</td>
+          </tr>
+        </tbody>
+      )}
+    </table>
+  );
+}
 
 export function RangesPage() {
+  const { chlorine, quat } = TESTS;
   return (
     <TileWall className="eg-ranges">
       <div className="eg-print-bar">
@@ -16,62 +61,67 @@ export function RangesPage() {
       <TapedSheet className="eg-sheet-full">
         <h1>Sanitizer ranges</h1>
 
-        <section className="eg-field" data-test="chlorine">
-          <h2>Dish machine, chlorine strip</h2>
-          <p className="eg-field-number">
-            100 <span>ppm</span>
-          </p>
-          <p className="eg-field-limit">Never below 50. Never above 200.</p>
-          <p>
-            Low Temp Dishmachine Sanitizer, EPA Reg. No. 1677-52-541. For automatic dispensing systems. Don’t use it on
-            silver or silverplate.
-          </p>
-        </section>
+        <div className="eg-fields">
+          <section className="eg-field" data-test="chlorine">
+            <h2>Low-temp dish machine, chlorine strip</h2>
+            <p>
+              {chlorine.product}, <span className="eg-reg">{chlorine.reg}</span>
+            </p>
+            <p className="eg-field-number">
+              100 <span>ppm</span>
+            </p>
+            <p className="eg-field-limit">Never below 50. Never above 200.</p>
+            <p>Let dishes air dry, or rinse them with drinking water. Don’t use it on silver or silver plate.</p>
+            <p>For automatic dispensing systems. High-temp machines sanitize with heat, so this range isn’t for them.</p>
+          </section>
 
-        <section className="eg-field" data-test="quat">
-          <h2>Third sink, quat strip</h2>
-          <p className="eg-field-number">
-            200–400 <span>ppm</span>
-          </p>
-          <p className="eg-field-limit">Allow at least 1 minute of contact.</p>
+          <section className="eg-field" data-test="quat">
+            <h2>Third sink, quat strip</h2>
+            <p>
+              {quat.product}, <span className="eg-reg">{quat.reg}</span>
+            </p>
+            <p className="eg-field-number">
+              200–400 <span>ppm</span>
+            </p>
+            <p className="eg-field-limit">At least 1 minute. Drain, air dry, no rinse.</p>
+            <p>
+              150 covers E.&nbsp;coli and S.&nbsp;aureus only. Raise it to 200 for Listeria, Salmonella and the rest on the
+              label.
+            </p>
+            <p>For water up to 500 ppm hardness, or up to 400 ppm hardness at a reading of 150.</p>
+          </section>
+        </div>
+
+        <section className="eg-steps">
+          <h2>Out of range?</h2>
+          <ol>
+            <li>Stop.</li>
+            <li>Dish machine: adjust the sanitizer dispenser. Third sink: mix a fresh sink.</li>
+            <li>Test again.</li>
+          </ol>
           <p>
-            Oasis™ 146 Multi-Quat Sanitizer, EPA Reg. No. 1677-198. From 150 ppm it covers E.&nbsp;coli and S.&nbsp;aureus, but not
-            the full list, which includes Listeria and Salmonella.
+            Need help? Ecolab Guam,{" "}
+            <a href={BRANCH.phoneHref} className="eg-reg">
+              {BRANCH.phone}
+            </a>
           </p>
         </section>
 
         <section className="eg-log">
-          <h2>What the strip read this week</h2>
-          <table>
-            <thead>
-              <tr>
-                <td />
-                {DAYS.map((d) => (
-                  <th key={d} scope="col">
-                    {d}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {["Dish machine", "Third sink"].map((row) => (
-                <tr key={row}>
-                  <th scope="row">{row}</th>
-                  {DAYS.map((d) => (
-                    <td key={d} />
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <h2>
+            Test log, ppm <span>Week of</span>
+          </h2>
+          <div>
+            {HALVES.map((days) => (
+              <Log key={days[0]} days={days} />
+            ))}
+          </div>
         </section>
 
-        <div className="eg-sheet-foot">
-          <p>
-            Out of range? Call Ecolab Guam, <a href={BRANCH.phoneHref}>{BRANCH.phone}</a>.
-          </p>
-          <p>Match your strip to the chart on your own test kit. The product label and your health inspector decide.</p>
-        </div>
+        <p className="eg-sheet-foot">
+          Read the strip against the chart that came with your test kit. {OTHER_PRODUCT} The product label and your health
+          inspector decide.
+        </p>
       </TapedSheet>
     </TileWall>
   );

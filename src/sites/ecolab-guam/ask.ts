@@ -1,5 +1,5 @@
-import { useCallback } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { createContext, useContext } from "react";
+import type { Pad } from "./data";
 
 export interface AskAbout {
   title: string;
@@ -7,20 +7,12 @@ export interface AskAbout {
   question: string;
 }
 
-/**
- * The open question lives in the history entry, so the phone's Back button closes the sheet
- * instead of leaving the page.
- */
-export function useAsk() {
-  const navigate = useNavigate();
-  const { pathname, search, hash, state } = useLocation();
-  const current = (state as { ask?: AskAbout } | null)?.ask ?? null;
+/** Opens the question sheet. The kit's sheet handles the phone's Back button itself. */
+export const AskContext = createContext<(next: AskAbout) => void>(() => {});
+export const useAsk = () => useContext(AskContext);
 
-  const ask = useCallback(
-    (next: AskAbout) => void navigate({ pathname, search, hash }, { state: { ask: next }, preventScrollReset: true }),
-    [navigate, pathname, search, hash],
-  );
-  const close = useCallback(() => void navigate(-1), [navigate]);
-
-  return { current, ask, close };
-}
+export const askAboutPad = (pad: Pad): AskAbout => ({
+  title: `Ask about ${pad.inAsk}`,
+  about: [["About", pad.name]],
+  question: `What do you have on Guam for ${pad.inAsk}?`,
+});

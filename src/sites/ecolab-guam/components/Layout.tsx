@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { AskSheet } from "../../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../../kit/ConceptShell";
-import { useAsk } from "../ask";
+import { AskContext, type AskAbout } from "../ask";
 import { BASE, BRANCH } from "../data";
 
 const NAV = [
@@ -11,8 +11,24 @@ const NAV = [
   { to: `${BASE}/contact`, label: "Contact" },
 ];
 
+/** The kit's reply field has no autocomplete of its own, and it comes back each time the message is edited. */
+function useReplyAutocomplete(open: boolean) {
+  useEffect(() => {
+    if (!open) return;
+    const fill = () =>
+      document
+        .querySelectorAll(".kit-panel input:not([autocomplete])")
+        .forEach((input) => input.setAttribute("autocomplete", "email"));
+    fill();
+    const watch = new MutationObserver(fill);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [open]);
+}
+
 export function Layout({ title, page }: { title?: string; page: ReactNode }) {
-  const { current, close } = useAsk();
+  const [current, setCurrent] = useState<AskAbout | null>(null);
+  useReplyAutocomplete(current !== null);
 
   return (
     <ConceptShell
@@ -51,14 +67,14 @@ export function Layout({ title, page }: { title?: string; page: ReactNode }) {
         </footer>
       }
     >
-      {page}
+      <AskContext value={setCurrent}>{page}</AskContext>
       {current && (
         <AskSheet
           title={current.title}
           about={current.about}
           question={current.question}
           contact={{ label: BRANCH.name, phone: BRANCH.phone }}
-          onClose={close}
+          onClose={() => setCurrent(null)}
         />
       )}
     </ConceptShell>
