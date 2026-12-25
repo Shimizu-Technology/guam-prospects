@@ -1,4 +1,5 @@
 {
+  "routes": ["", "catalog", "contact", "specials", "locations", "account", "admin"],
   "slug": "luen-fung",
   "structure": "top-bar-stack",
   "preloadFonts": ["big-shoulders-display-latin-800-normal"],

@@ -9,4 +9,6 @@ declare module "virtual:showcase" {
   export const showcase: import("./pages/showcaseFixtures").ShowcaseEntry[];
 }
 
-declare const __FIVE_STAR_PREVIEW__: boolean;
+declare module "virtual:sites" {
+  export const sites: { slug: string; load: () => Promise<{ default: import("react").ComponentType }> }[];
+}

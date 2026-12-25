@@ -1,4 +1,5 @@
 {
+  "routes": ["", "catalog", "updates", "contact", "locations", "account", "admin"],
   "slug": "idi",
   "structure": "top-bar-stack",
   "businessName": "International Distributors",

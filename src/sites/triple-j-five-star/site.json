@@ -1,4 +1,6 @@
 {
+  "held": true,
+  "routes": ["", "catalog", "contact", "about"],
   "slug": "triple-j-five-star",
   "businessName": "Triple J Five Star Wholesale Foods",
   "shortName": "Triple J Five Star",

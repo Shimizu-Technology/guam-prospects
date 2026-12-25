@@ -6,9 +6,8 @@ import { defineConfig, type Plugin } from "vite";
 import type { OutputBundle } from "rollup";
 import { readStudioData, renderStudioIndex, STUDIO_DIR, STUDIO_FONTS } from "./scripts/concept-index.ts";
 import { assertPublicSafe, readShowcase, SHOWCASE_DIR, showcaseFiles } from "./scripts/showcase.ts";
+import { BUILD_DIR, includedSites, isExcluded } from "./scripts/sites.ts";
 
-// A local review can include held concepts. The deploy directory always stays public-only.
-const includeFiveStar = process.env.FIVE_STAR_PREVIEW === "1" && !process.env.NETLIFY;
 const PRIVATE_ASSETS_DIR = path.resolve(__dirname, "assets-private");
 const VIRTUAL_ID = "virtual:private-assets";
 const RESOLVED_VIRTUAL_ID = "\0" + VIRTUAL_ID;
@@ -34,7 +33,7 @@ function scanPrivateAssets(): Record<string, string[]> {
   for (const entry of fs.readdirSync(PRIVATE_ASSETS_DIR, { withFileTypes: true })) {
     // `_studio/` holds the private index data; only studioIndexPlugin reads it, and it never ships as-is.
     if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name.startsWith("_")) continue;
-    if (entry.name.toLowerCase() === "triple-j-five-star" && !includeFiveStar) continue;
+    if (isExcluded(entry.name)) continue;
     const slugDir = path.join(PRIVATE_ASSETS_DIR, entry.name);
     const files = fs
       .readdirSync(slugDir, { withFileTypes: true })
@@ -77,7 +76,7 @@ function privateAssetsPlugin(): Plugin {
         if (!req.url) return next();
         const safeRel = path.normalize(decodeURIComponent(req.url)).replace(/^(\.\.(\/|\\|$))+/, "");
         const filePath = path.join(PRIVATE_ASSETS_DIR, safeRel);
-        if (!includeFiveStar && path.relative(PRIVATE_ASSETS_DIR, filePath).split(path.sep)[0]?.toLowerCase() === "triple-j-five-star") {
+        if (isExcluded(path.relative(PRIVATE_ASSETS_DIR, filePath).split(path.sep)[0] ?? "")) {
           res.statusCode = 404;
           return res.end();
         }
@@ -109,6 +108,25 @@ function privateAssetsPlugin(): Plugin {
           fs.copyFileSync(path.join(PRIVATE_ASSETS_DIR, slug, file), path.join(destDir, file));
         }
       }
+    },
+  };
+}
+
+/** `virtual:sites`: one lazy route per included concept, so adding a site never edits shared files. */
+const SITES_ID = "virtual:sites";
+
+function sitesPlugin(): Plugin {
+  return {
+    name: "sites-plugin",
+    resolveId(id) {
+      return id === SITES_ID ? "\0" + SITES_ID : null;
+    },
+    load(id) {
+      if (id !== "\0" + SITES_ID) return null;
+      const entries = includedSites().map(
+        ({ slug }) => `{ slug: ${JSON.stringify(slug)}, load: () => import(${JSON.stringify(`/src/sites/${slug}/index.tsx`)}) }`,
+      );
+      return `export const sites = [${entries.join(", ")}];`;
     },
   };
 }
@@ -332,10 +350,9 @@ function fontLicenses(): Plugin {
 }
 
 export default defineConfig({
-  define: { __FIVE_STAR_PREVIEW__: JSON.stringify(includeFiveStar) },
-  plugins: [fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin()],
+  plugins: [sitesPlugin(), fontLicenses(), react(), tailwindcss(), privateAssetsPlugin(), sitePreloadPlugin(), studioIndexPlugin(), showcasePlugin()],
   build: {
-    outDir: includeFiveStar ? "shots/private-preview" : "dist",
+    outDir: BUILD_DIR,
     target: "es2022",
     chunkSizeWarningLimit: 650,
     rollupOptions: {

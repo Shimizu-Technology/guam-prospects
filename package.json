@@ -16,6 +16,7 @@
     "assets": "node scripts/assets.mjs",
     "assets:luen-fung": "node scripts/fetch-assets-luen-fung.mjs",
     "assets:idi": "node scripts/fetch-assets-idi.mjs",
+    "images": "node scripts/build-images.mjs",
     "shots": "node scripts/shots.mjs",
     "check": "npm run typecheck && npm run lint && npm run design:check && npm run build && npm run hygiene",
     "studio": "node scripts/studio.mjs"

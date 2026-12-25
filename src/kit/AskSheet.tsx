@@ -1,0 +1,140 @@
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { useModalFocus } from "../templates/distributor/useModalFocus";
+import "./kit.css";
+
+/** An accessible modal: a bottom sheet on phones, a centered panel from 640px. */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const headingId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  useModalFocus(true, panel, onClose);
+  useEffect(() => {
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+  return (
+    <div
+      className="kit-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div ref={panel} className="kit-panel" role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1}>
+        <div className="kit-panel-head">
+          <h2 id={headingId}>{title}</h2>
+          <button type="button" className="kit-close" onClick={onClose} aria-label="Close">
+            <X size={22} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="kit-panel-body">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export interface AskContact {
+  /** Only a name, email or phone the business itself publishes. */
+  label: string;
+  email?: string;
+  phone?: string;
+}
+
+/**
+ * One question about one thing, with what the buyer was looking at already filled in.
+ * Never a cart: no quantities, saved lists or multi-item requests. Nothing is sent.
+ */
+export function AskSheet({
+  title,
+  about,
+  contact,
+  question = "",
+  questionLabel = "Your question",
+  onClose,
+}: {
+  title: string;
+  /** What the buyer is asking about, as label and value pairs. */
+  about: [label: string, value: string][];
+  contact: AskContact;
+  question?: string;
+  questionLabel?: string;
+  onClose: () => void;
+}) {
+  const [text, setText] = useState(question);
+  const [business, setBusiness] = useState("");
+  const [reply, setReply] = useState("");
+  const [preview, setPreview] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (preview) previewRef.current?.focus();
+  }, [preview]);
+
+  const message = [...about.map(([label, value]) => `${label}: ${value}`), "", text, "", `${business} · ${reply}`].join("\n").trim();
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setPreview(true);
+  }
+
+  return (
+    <Sheet title={title} onClose={onClose}>
+      {preview ? (
+        <div ref={previewRef} tabIndex={-1} style={{ outline: "none" }}>
+          <p>
+            <strong>Demo only. Nothing was sent.</strong> This is the message {contact.label} would get:
+          </p>
+          <p className="kit-message">{message}</p>
+          <div className="kit-actions">
+            {contact.phone && (
+              <a className="kit-button" href={`tel:${contact.phone.replace(/[^+\d]/g, "")}`}>
+                Call {contact.phone}
+              </a>
+            )}
+            <button type="button" className="kit-button" data-quiet="" onClick={() => setPreview(false)}>
+              Edit
+            </button>
+            <button type="button" className="kit-button" data-quiet="" onClick={onClose}>
+              Done
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={submit}>
+          <dl className="kit-rows">
+            {about.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+            <div>
+              <dt>Goes to</dt>
+              <dd>{[contact.label, contact.email ?? contact.phone].filter(Boolean).join(" · ")}</dd>
+            </div>
+          </dl>
+          <label className="kit-field">
+            <span>{questionLabel}</span>
+            <textarea rows={3} required value={text} onChange={(e) => setText(e.target.value)} />
+          </label>
+          <label className="kit-field">
+            <span>Your business</span>
+            <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+          </label>
+          <label className="kit-field">
+            <span>Phone or email for the reply</span>
+            <input type="text" required value={reply} onChange={(e) => setReply(e.target.value)} />
+          </label>
+          <div className="kit-actions">
+            <button type="submit" className="kit-button">
+              Preview message
+            </button>
+          </div>
+          <p className="kit-demo">Demo only. Nothing is sent.</p>
+        </form>
+      )}
+    </Sheet>
+  );
+}

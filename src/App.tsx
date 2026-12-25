@@ -1,11 +1,10 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
+import { sites } from "virtual:sites";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ShimizuLanding } from "./pages/ShimizuLanding";
 
-const LuenFungSite = lazy(() => import("./sites/luen-fung"));
-const IdiSite = lazy(() => import("./sites/idi"));
-const FiveStarSite = __FIVE_STAR_PREVIEW__ ? lazy(() => import("./sites/triple-j-five-star")) : null;
+const SITE_ROUTES = sites.map(({ slug, load }) => ({ slug, Site: lazy(load) }));
 
 function SiteLoadingFallback() {
   return (
@@ -24,9 +23,9 @@ export function App() {
     <Suspense fallback={<SiteLoadingFallback />}>
       <Routes>
         <Route path="/" element={<ShimizuLanding />} />
-        <Route path="/luen-fung/*" element={<LuenFungSite />} />
-        <Route path="/idi/*" element={<IdiSite />} />
-        {FiveStarSite && <Route path="/triple-j-five-star/*" element={<FiveStarSite />} />}
+        {SITE_ROUTES.map(({ slug, Site }) => (
+          <Route key={slug} path={`/${slug}/*`} element={<Site />} />
+        ))}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>

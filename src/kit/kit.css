@@ -1,0 +1,195 @@
+/*
+ * Shared parts for bespoke concepts. A site sets the --k-* roles on its root element and
+ * restyles freely; these rules only hold the behaviour every concept needs to get right.
+ */
+:where(.kit-root) {
+  --k-bg: #ffffff;
+  --k-ink: #16181d;
+  --k-muted: #4d525c;
+  --k-line: rgb(22 24 29 / 0.22);
+  --k-accent: #16181d;
+  --k-on-accent: #ffffff;
+  --k-focus: #16181d;
+  --k-radius: 4px;
+  --k-font: var(--d-font-sans);
+  --k-font-display: var(--d-font-display);
+  --k-notice-bg: #16181d;
+  --k-notice-ink: #ffffff;
+  min-height: 100dvh;
+}
+.kit-skip {
+  position: absolute;
+  left: 12px;
+  top: 8px;
+  z-index: 100;
+  padding: 12px 16px;
+  background: var(--k-accent);
+  color: var(--k-on-accent);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.kit-skip:focus {
+  transform: none;
+}
+.kit-notice {
+  background: var(--k-notice-bg);
+  color: var(--k-notice-ink);
+  padding: max(6px, env(safe-area-inset-top)) 16px 6px;
+  text-align: center;
+  font: 500 12px/1.4 var(--k-font);
+}
+.kit-main:focus {
+  outline: none;
+}
+.kit-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.55);
+}
+.kit-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  background: var(--k-bg);
+  color: var(--k-ink);
+  font-family: var(--k-font);
+  border-radius: var(--k-radius) var(--k-radius) 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  outline: none;
+}
+.kit-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--k-line);
+}
+.kit-panel-head h2 {
+  margin: 0;
+  font: 700 1.5rem/1.1 var(--k-font-display);
+  overflow-wrap: anywhere;
+}
+.kit-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px 0 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.kit-panel-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 20px 20px;
+}
+.kit-rows {
+  margin: 0 0 16px;
+  border-top: 1px solid var(--k-line);
+}
+.kit-rows > div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--k-line);
+}
+.kit-rows dt {
+  color: var(--k-muted);
+  font-size: 0.875rem;
+}
+.kit-rows dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.kit-field {
+  display: block;
+  margin-bottom: 14px;
+}
+.kit-field > span {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.kit-field :is(input, select, textarea) {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--k-ink);
+  border-radius: var(--k-radius);
+  background: var(--k-bg);
+  color: var(--k-ink);
+  /* Under 16px, iOS zooms the page when the field gets focus. */
+  font: 400 1rem/1.4 var(--k-font);
+}
+.kit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.kit-button {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--k-accent);
+  border-radius: var(--k-radius);
+  background: var(--k-accent);
+  color: var(--k-on-accent);
+  font: 700 1rem/1.2 var(--k-font);
+  text-align: center;
+  cursor: pointer;
+}
+.kit-button[data-quiet] {
+  border-color: var(--k-ink);
+  background: transparent;
+  color: var(--k-ink);
+}
+.kit-demo {
+  margin: 12px 0 0;
+  color: var(--k-muted);
+  font-size: 0.875rem;
+}
+.kit-message {
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid var(--k-line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.kit-panel :focus-visible,
+.kit-skip:focus-visible {
+  outline: 3px solid var(--k-focus);
+  outline-offset: 2px;
+}
+@media (min-width: 640px) {
+  .kit-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+  .kit-panel {
+    border-radius: var(--k-radius);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kit-panel {
+    animation: kit-rise 220ms var(--ease-out);
+  }
+  @keyframes kit-rise {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+}
