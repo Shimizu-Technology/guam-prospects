@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { CONTACT, EXPORT_ISLANDS, SOURCING_ORIGINS, SUPPORT_SERVICES, telHref } from "./data";
+import { CONTACT, EXPORT_ISLANDS, SUPPORT_SERVICES, formatList, telHref } from "./data";
 import { type AskDraft } from "./ask";
 import { WarehouseFallback } from "./WarehouseFallback";
 
@@ -10,25 +10,31 @@ export function DeliveryPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   return (
     <>
       <section className="pg-page-head" aria-labelledby="pg-delivery-title">
-        <div className="pg-wrap">
+        <div className="pg-wrap pg-page-head-grid">
           <h1 id="pg-delivery-title" className="pg-display pg-h1">
             Delivery, pickup, and island freight.
           </h1>
-          <p>
-            Dry bulk, refrigerated food, fresh produce, beverages, and non-food supplies move out of Barrigada across
-            Guam, backed by a Saipan branch and air and ocean export across Micronesia.
-          </p>
+          <div className="pg-page-head-aside">
+            <p className="pg-page-head-copy">
+              Over 5,000 wholesale food and non-food products move out of the Barrigada warehouse across Guam, backed
+              by free local delivery and a branch in Saipan.
+            </p>
+            <a href={telHref(CONTACT.primaryPhone)} className="pg-head-phone">
+              Call Barrigada: <span className="pg-nowrap">{CONTACT.primaryPhone}</span>
+            </a>
+          </div>
         </div>
       </section>
 
-      <section className="pg-warehouse-band pg-dark" aria-label="Barrigada warehouse dock">
-        <div className="pg-warehouse-media">
+      <section className="pg-delivery-photo-band pg-dark" aria-label="Pacific Grocers delivery trucks at Barrigada warehouse">
+        <div className="pg-delivery-media">
           <SitePhoto
             slug="pacific-grocers"
-            name="warehouse"
-            mobileName="warehouse-phone"
+            name="delivery-trucks"
+            mobileName="delivery-trucks-phone"
             sizes="100vw"
-            alt="Pacific Grocers Barrigada warehouse with shipping containers and white Isuzu delivery trucks."
+            priority
+            alt="Two white Isuzu delivery trucks parked on the yellow-curbed concrete ramp outside the Pacific Grocers Barrigada warehouse."
             fallback={<WarehouseFallback />}
           />
         </div>
@@ -38,11 +44,11 @@ export function DeliveryPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         <div className="pg-wrap pg-two-col">
           <div>
             <h2 id="pg-guam-service-heading" className="pg-display pg-h2">
-              On Guam, from dock to shelf.
+              On Guam, from warehouse to shelf.
             </h2>
             <p className="pg-prose">
-              Local Guam orders carry no delivery fee out of 196 Juan C. Fejeran St. Walk-in buyers are assisted at the
-              Barrigada dock during open hours, and sales reps take orders in person, by phone, or by text.
+              Local Guam orders carry no delivery fee out of the Barrigada warehouse, including emergency runs. Walk-in
+              pickup is in Barrigada during open hours, and sales reps take orders in person, by phone, or by text.
             </p>
             <div style={{ marginTop: 28 }}>
               <button
@@ -72,16 +78,26 @@ export function DeliveryPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         </div>
       </section>
 
+      {/* Steel shelf deck + extruded price rail with yellow stencil tag between Guam & islands sections */}
+      <div className="pg-contact-deck" aria-hidden="true" />
+      <div className="pg-contact-rail">
+        <div className="pg-wrap pg-contact-rail-inner">
+          <div className="pg-status-tag pg-freight-tag">
+            <span className="pg-status-tag-state">Air cargo &amp; ocean freight</span>
+            <span className="pg-status-tag-detail">From Guam to {formatList(EXPORT_ISLANDS)}</span>
+          </div>
+        </div>
+      </div>
+
       <section className="pg-section-navy pg-dark" aria-labelledby="pg-islands-heading">
         <div className="pg-wrap pg-two-col">
           <div>
             <h2 id="pg-islands-heading" className="pg-display pg-h2">
-              Saipan, the CNMI, and Micronesia.
+              Saipan branch and island exports.
             </h2>
             <p className="pg-lead" style={{ marginTop: 16 }}>
-              Beyond Guam, Pacific Grocers operates a branch in As Lito, Saipan, servicing{" "}
-              {EXPORT_ISLANDS.cnmi.join(", ")}, and exports by air cargo and ocean freight to{" "}
-              {EXPORT_ISLANDS.fsm.join(", ")}.
+              Pacific Grocers operates a branch in As Lito, Saipan. From Guam, they export goods by air cargo and ocean
+              freight to {formatList(EXPORT_ISLANDS)}.
             </p>
             <div style={{ marginTop: 28 }}>
               <button
@@ -89,8 +105,8 @@ export function DeliveryPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 className="pg-btn pg-btn-yellow"
                 onClick={() =>
                   onAsk({
-                    title: "Ask about CNMI or FSM export",
-                    about: [["Destinations", "Saipan, Rota, Tinian, Chuuk, Kosrae, Pohnpei"]],
+                    title: "Ask about island exports",
+                    about: [["Destinations", formatList(EXPORT_ISLANDS)]],
                     question: "Looking for wholesale supply and air cargo or ocean freight details for our island.",
                   })
                 }
@@ -100,24 +116,35 @@ export function DeliveryPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             </div>
           </div>
 
-          <div>
-            <h3 className="pg-h3" style={{ color: "#ffffff" }}>
-              Where goods are imported from
-            </h3>
+          <div className="pg-import-col">
+            <h3 className="pg-h3">Where goods are imported from</h3>
             <p className="pg-lead" style={{ marginTop: 12 }}>
-              Pacific Grocers imports food and non-food goods from manufacturers and distributors in the United States,
-              Japan, Korea, the Philippines, and other markets, then offers them in bulk.
+              Pacific Grocers supplies over 5,000 food and non-food products in bulk. They import from manufacturers
+              and distributors in the United States, Japan, Korea, the Philippines, and other markets.
             </p>
-            <ul className="pg-origin-list" style={{ borderTopColor: "rgba(255,255,255,0.45)" }}>
-              {SOURCING_ORIGINS.map((origin) => (
-                <li
-                  key={origin}
-                  style={{ color: "#ffffff", borderBottomColor: "rgba(255,255,255,0.18)" }}
-                >
-                  {origin}
-                </li>
-              ))}
-            </ul>
+            <dl className="pg-dispatch-dl">
+              <div>
+                <dt>Guam warehouse</dt>
+                <dd>
+                  <a href={telHref(CONTACT.primaryPhone)}>{CONTACT.primaryPhone}</a>
+                </dd>
+              </div>
+              <div>
+                <dt>Saipan branch</dt>
+                <dd>
+                  <a href={telHref(CONTACT.saipanPhone)}>{CONTACT.saipanPhone}</a>
+                </dd>
+              </div>
+              <div>
+                <dt>Monday – Friday</dt>
+                <dd>8:00 am – 5:00 pm</dd>
+              </div>
+              <div>
+                <dt>Saturday</dt>
+                <dd>8:00 am – 12:00 pm</dd>
+              </div>
+            </dl>
+            <p className="pg-dispatch-note">Usual hours. Call ahead on holidays.</p>
           </div>
         </div>
       </section>
@@ -129,7 +156,7 @@ export function DeliveryPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             <div className="pg-close-contacts">
               <a href={telHref(CONTACT.primaryPhone)}>{CONTACT.primaryPhone}</a>
               <Link to={`${BASE}/contact`} className="pg-text-link">
-                See both locations &amp; hours →
+                See both locations and hours →
               </Link>
             </div>
           </div>

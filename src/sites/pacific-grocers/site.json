@@ -25,20 +25,20 @@
     "hero": {
       "image": "warehouse",
       "mobileImage": "warehouse-phone",
-      "alt": "Pacific Grocers Barrigada warehouse in daylight with Matson ocean containers at the loading dock, two white Isuzu delivery trucks on the concrete ramp with yellow curbs, and the Pacific Grocers entrance sign under blue Guam sky."
+      "alt": "Pacific Grocers Barrigada warehouse under Guam sky with two white Isuzu delivery trucks parked on the yellow-curbed concrete ramp."
     }
   },
   "signatureMoment": {
     "name": "The gap on the shelf",
-    "description": "An edge-to-edge sunlit store shelf stocked with unbranded goods and one open gap. Typing what ran out stencils onto the yellow shelf tag and places a plain question-marked carton into the gap before opening a single-item inquiry without implying stock."
+    "description": "An edge-to-edge sunlit wholesale shelf stocked with unbranded bulk goods and one open gap. Typing what ran out matches featured items under the steel rail first, or drops a plain question-marked kraft carton into the gap for anything unlisted."
   },
   "system": {
-    "name": "Store shelves and shelf-rail tags",
+    "name": "Wholesale shelves and shelf-rail tags",
     "elements": [
-      "Edge-to-edge stocked store shelf with one empty gap",
-      "Yellow shelf-rail tag with stencil lettering serving as the inquiry input",
-      "Monumental typographic shelf rows for familiar brands",
-      "Guam and Saipan warehouse shelves with live UTC+10 open or closed rail tags"
+      "Edge-to-edge wholesale shelf stocked with 5-gallon jugs, shrink-wrapped can trays, stitched rice sacks, number-10 tins, taped kraft cases, and clear bottles",
+      "Yellow shelf-rail writing tag on the home opening and featured-items search rail",
+      "Steel price rail divider with freight tag between Guam local delivery and outer-island export sections",
+      "Guam and Saipan branch shelves with usual-hours rail tags"
     ]
   }
 }

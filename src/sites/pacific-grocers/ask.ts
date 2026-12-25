@@ -1,8 +1,23 @@
+import { type PublishedItem } from "./data";
+
 export interface AskDraft {
   title: string;
   about: [label: string, value: string][];
   question: string;
   questionLabel?: string;
+}
+
+export function makeItemAsk(item: PublishedItem): AskDraft {
+  return {
+    title: `Ask about ${item.name}`,
+    about: [
+      ["Brand", item.brand],
+      ["Item", item.name],
+      ["Unit", item.unitShown],
+    ],
+    question: `Looking for current availability and wholesale case pack details for ${item.brand} ${item.name}.`,
+    questionLabel: "Your question",
+  };
 }
 
 export function makeGapAsk(rawItem: string): AskDraft {
@@ -17,7 +32,7 @@ export function makeGapAsk(rawItem: string): AskDraft {
   }
   return {
     title: "Ask Pacific Grocers",
-    about: [["Topic", "Product availability & delivery"]],
+    about: [["Topic", "Product availability and delivery"]],
     question: "Checking whether you carry an item and how to set up delivery or pickup.",
     questionLabel: "What are you looking for?",
   };

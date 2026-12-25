@@ -1,7 +1,7 @@
 /**
  * Clean architectural illustration shown only when git-ignored private warehouse photos
  * are absent (such as in public CI builds). Echoes the Barrigada warehouse silhouette,
- * Matson container dock, delivery trucks, yellow ramp curbs, and Guam sky.
+ * shipping containers, delivery trucks, yellow ramp curbs, and Guam sky.
  */
 export function WarehouseFallback() {
   return (
@@ -10,7 +10,7 @@ export function WarehouseFallback() {
       viewBox="0 0 1200 600"
       preserveAspectRatio="xMidYMid slice"
       role="img"
-      aria-label="Illustration of the Pacific Grocers Barrigada warehouse with shipping containers and delivery trucks at the ramp."
+      aria-label="Illustration of the Pacific Grocers Barrigada warehouse with shipping containers and two white delivery trucks at the ramp."
     >
       <defs>
         <linearGradient id="pg-sky" x1="0" y1="0" x2="0" y2="1">
@@ -24,7 +24,7 @@ export function WarehouseFallback() {
       <polygon points="140,290 1080,220 1130,245 1130,275 140,320" fill="#8b7362" />
       {/* Yard asphalt */}
       <rect y="355" width="1200" height="245" fill="#464a4f" />
-      {/* Dock containers */}
+      {/* Shipping containers */}
       <rect x="115" y="295" width="185" height="82" fill="#e8e5db" stroke="#b9b4a6" />
       <rect x="308" y="286" width="175" height="92" fill="#7c3329" />
       {/* Two white Isuzu delivery trucks */}

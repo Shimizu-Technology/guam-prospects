@@ -1,9 +1,13 @@
+import { searchItems } from "../../kit/search";
+
 export interface PublishedItem {
   id: string;
   brand: "Armour" | "AriZona" | "Clorox";
   name: string;
   category: "Canned Meats" | "Beverages" | "Household & Cleaning";
   unitShown: string;
+  /** Plain buyer terms describing what the item truly is (never another brand's name). */
+  kinds: string[];
 }
 
 export interface BrandGroup {
@@ -17,7 +21,6 @@ export interface BranchInfo {
   id: "guam" | "saipan";
   island: string;
   area: string;
-  role: string;
   street: string;
   mailing?: string;
   primaryPhone: string;
@@ -29,8 +32,10 @@ export interface BranchInfo {
 
 export const CONTACT = {
   businessName: "Pacific Grocers",
+  tagline: "Brands you Trust by People you Trust",
   email: "service@pacificgrocers.com",
-  primaryPhone: "(671) 649-6976",
+  primaryPhone: "(671) 649-6978",
+  saipanPhone: "(670) 288-1231",
 } as const;
 
 export const HOURS_LIST = [
@@ -46,6 +51,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Treet Luncheon Meat",
     category: "Canned Meats",
     unitShown: "Can",
+    kinds: ["canned meat", "luncheon meat"],
   },
   {
     id: "armour-potted-meat",
@@ -53,6 +59,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Potted Meat",
     category: "Canned Meats",
     unitShown: "3 oz can",
+    kinds: ["canned meat"],
   },
   {
     id: "armour-vienna-original",
@@ -60,6 +67,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Vienna Sausage Original",
     category: "Canned Meats",
     unitShown: "6-pack (4.6 oz cans)",
+    kinds: ["canned meat", "sausage"],
   },
   {
     id: "armour-vienna-chicken",
@@ -67,6 +75,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Chicken Vienna Sausage",
     category: "Canned Meats",
     unitShown: "6-pack",
+    kinds: ["canned meat", "sausage"],
   },
   {
     id: "armour-premium-luncheon",
@@ -74,6 +83,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Premium Luncheon Meat",
     category: "Canned Meats",
     unitShown: "Can",
+    kinds: ["canned meat", "luncheon meat"],
   },
   {
     id: "armour-beef-stew",
@@ -81,6 +91,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Beef Stew",
     category: "Canned Meats",
     unitShown: "Can",
+    kinds: ["canned meat", "stew"],
   },
   {
     id: "arizona-fruit-punch",
@@ -88,6 +99,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Fruit Punch Fruit Juice Cocktail (Tall Boy)",
     category: "Beverages",
     unitShown: "20 fl oz bottle",
+    kinds: ["juice drink", "beverage", "cold drink"],
   },
   {
     id: "arizona-watermelon",
@@ -95,6 +107,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Watermelon Fruit Juice Cocktail (Tall Boy)",
     category: "Beverages",
     unitShown: "20 fl oz bottle",
+    kinds: ["juice drink", "beverage", "cold drink"],
   },
   {
     id: "arizona-mucho-mango",
@@ -102,6 +115,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Mucho Mango Fruit Juice Cocktail (Tall Boy)",
     category: "Beverages",
     unitShown: "20 fl oz bottle",
+    kinds: ["juice drink", "beverage", "cold drink"],
   },
   {
     id: "arizona-golden-bear",
@@ -109,6 +123,7 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Jack Nicklaus Golden Bear Lite Lemonade Strawberry",
     category: "Beverages",
     unitShown: "22 fl oz can",
+    kinds: ["juice drink", "lemonade", "beverage", "cold drink"],
   },
   {
     id: "clorox-toilet-bowl-bleach",
@@ -116,8 +131,17 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     name: "Toilet Bowl Cleaner with Bleach (Rain Clean)",
     category: "Household & Cleaning",
     unitShown: "24 fl oz bottle",
+    kinds: ["cleaner", "cleaning", "bleach", "household cleaner"],
   },
 ];
+
+export function searchFeaturedItems(query: string): PublishedItem[] {
+  return searchItems(
+    PUBLISHED_ITEMS,
+    query,
+    (item) => `${item.brand} ${item.name} ${item.category} ${item.unitShown} ${item.kinds.join(" ")}`,
+  );
+}
 
 export const BRAND_GROUPS: BrandGroup[] = [
   {
@@ -142,33 +166,14 @@ export const BRAND_GROUPS: BrandGroup[] = [
   },
 ];
 
-export const CUSTOMERS_SUPPLIED = [
-  "Grocery stores",
-  "Supermarkets",
-  "Gas stations",
-  "Bakeries",
-  "Cafes",
-  "Restaurants",
-  "Hotels",
-  "Catering businesses",
-  "Military base food retailers",
-] as const;
-
-export const SOURCING_ORIGINS = [
-  "United States",
-  "Japan",
-  "Korea",
-  "The Philippines",
-] as const;
-
 export const SUPPORT_SERVICES = [
   {
     title: "Walk-in warehouse pickup",
-    body: "Walk-in and pickup customers are assisted directly at 196 Juan C. Fejeran St. in Barrigada during open hours.",
+    body: "Walk-in and pickup customers are assisted at the Barrigada warehouse at 196 Juan C. Fejeran St. during open hours.",
   },
   {
     title: "Order by visit, call, or text",
-    body: "Sales representatives take customer orders during store visits, by phone call, or by text message.",
+    body: "Sales representatives take customer orders during in-person visits, by phone call, or by text message.",
   },
   {
     title: "Supermarket shelf merchandising",
@@ -176,7 +181,7 @@ export const SUPPORT_SERVICES = [
   },
   {
     title: "In-store food sampling",
-    body: "The promotions team organizes food sampling events inside local retail stores.",
+    body: "The marketing team organizes and sets up food sampling events inside local retail stores.",
   },
 ] as const;
 
@@ -185,32 +190,33 @@ export const BRANCHES: BranchInfo[] = [
     id: "guam",
     island: "Guam",
     area: "Barrigada",
-    role: "Headquarters, main warehouse, local delivery, and walk-in pickup",
     street: "196 Juan C. Fejeran St., Barrigada, GU 96913",
-    primaryPhone: "(671) 649-6976",
-    otherPhones: ["(671) 649-6977", "(671) 649-6978", "(671) 649-6979"],
+    primaryPhone: "(671) 649-6978",
+    otherPhones: ["(671) 649-6976", "(671) 649-6977", "(671) 649-6979"],
     fax: "(671) 649-6980",
     email: "service@pacificgrocers.com",
-    note: "Headquarters, main warehouse, local Guam dispatch, and walk-in pickup.",
+    note: "Headquarters, main warehouse, free Guam delivery, walk-in pickup, and air and ocean exports to Saipan, Chuuk, Kosrae, and Pohnpei.",
   },
   {
     id: "saipan",
     island: "Saipan",
     area: "As Lito",
-    role: "CNMI branch serving Saipan, Rota, and Tinian",
     street: "Chalan Msgr. Martinez Road, As Lito, Saipan, MP 96950",
     mailing: "PMB 717 Box 10000, Saipan, MP 96950",
     primaryPhone: "(670) 288-1231",
     otherPhones: ["(670) 288-1238"],
     fax: "(670) 288-1239",
-    note: "CNMI branch serving Saipan, Rota, and Tinian, alongside export shipping to Chuuk, Kosrae, and Pohnpei.",
+    note: "Pacific Grocers branch in As Lito, Saipan.",
   },
 ];
 
-export const EXPORT_ISLANDS = {
-  cnmi: ["Saipan", "Rota", "Tinian"],
-  fsm: ["Chuuk", "Kosrae", "Pohnpei"],
-} as const;
+export const EXPORT_ISLANDS = ["Saipan", "Chuuk", "Kosrae", "Pohnpei"] as const;
+
+export function formatList(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
 
 export function telHref(phone: string): string {
   const digits = phone.replace(/\D/g, "");

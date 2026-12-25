@@ -8,20 +8,27 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   return (
     <>
       <section className="pg-page-head" aria-labelledby="pg-contact-title">
-        <div className="pg-wrap">
+        <div className="pg-wrap pg-page-head-grid">
           <h1 id="pg-contact-title" className="pg-display pg-h1">
-            Guam and Saipan warehouses.
+            Guam and Saipan.
           </h1>
-          <p>
-            Both Barrigada and As Lito keep the same Monday to Saturday schedule (local time right now:{" "}
-            <strong className="pg-num">{status.timeLabel}</strong>). Orders are taken by phone, email, text, or in
-            person at the warehouse.
-          </p>
+          <div className="pg-page-head-aside">
+            <p className="pg-page-head-copy">
+              Sales reps take orders in person, by phone, or by text. Walk-in pickup is in Barrigada. Email{" "}
+              <a href={`mailto:${CONTACT.email}`} className="pg-inline-link">
+                {CONTACT.email}
+              </a>{" "}
+              with questions.
+            </p>
+            <p className="pg-head-time pg-num">
+              Local time right now: <strong>{status.timeLabel}</strong>. {status.holidayNote}
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Two physical shelves — Guam and Saipan — each resting on its own metal price rail with an open/closed tag */}
-      <section className="pg-contact-shelves" aria-label="Guam and Saipan warehouse shelves">
+      {/* Two physical shelves — Guam and Saipan — each resting on its own metal price rail with a usual-hours tag */}
+      <section className="pg-contact-shelves" aria-label="Guam and Saipan locations">
         {BRANCHES.map((branch, idx) => (
           <article
             key={branch.id}
@@ -48,6 +55,7 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                     <a href={`mailto:${branch.email}`} className="pg-contact-email">
                       {branch.email}
                     </a>
+                    <span className="pg-contact-email-note"> (for questions)</span>
                   </div>
                 )}
                 <div className="pg-contact-other-block">
@@ -78,13 +86,15 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               </dl>
             </div>
 
-            {/* Steel shelf deck lip + extruded metal price channel rail holding the live open/closed tag */}
+            {/* Steel shelf deck lip + extruded metal price channel rail holding the usual-hours tag */}
             <div className="pg-contact-deck" aria-hidden="true" />
             <div className="pg-contact-rail">
               <div className="pg-wrap pg-contact-rail-inner">
                 <div className="pg-status-tag" data-open={status.open}>
-                  <span className="pg-status-tag-state">{status.label}</span>
-                  <span className="pg-status-tag-detail pg-num">{status.detail}</span>
+                  <span className="pg-status-tag-state">{status.stateLabel}</span>
+                  <span className="pg-status-tag-detail pg-num">
+                    {status.detail} · {status.holidayNote}
+                  </span>
                 </div>
               </div>
             </div>

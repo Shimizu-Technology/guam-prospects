@@ -11,9 +11,9 @@ import { type AskDraft } from "./ask";
 
 const ROUTE_TITLES: Record<string, string | undefined> = {
   "": undefined,
-  lines: "What we carry",
+  lines: "A few we’ve featured",
   delivery: "Delivery",
-  contact: "Contact",
+  contact: "Guam and Saipan",
 };
 
 export default function PacificGrocersSite() {

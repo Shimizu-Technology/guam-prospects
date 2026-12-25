@@ -2,10 +2,14 @@ import { useEffect, useState } from "react";
 
 export interface WarehouseStatus {
   open: boolean;
-  label: string;
+  /** Always qualified as usual hours so holidays are never misrepresented. */
+  stateLabel: string;
   detail: string;
+  holidayNote: string;
   timeLabel: string;
 }
+
+const HOLIDAY_NOTE = "Call ahead on holidays.";
 
 /**
  * Both Guam and Saipan observe Chamorro Standard Time (UTC+10) year-round
@@ -28,30 +32,67 @@ export function getWarehouseStatus(now: Date = new Date()): WarehouseStatus {
 
   if (day >= 1 && day <= 5) {
     if (mins >= 480 && mins < 1020) {
-      return { open: true, label: "Open now", detail: "Closes at 5:00\u00a0pm", timeLabel };
+      return {
+        open: true,
+        stateLabel: "Usual hours · Open",
+        detail: "Closes at 5:00\u00a0pm",
+        holidayNote: HOLIDAY_NOTE,
+        timeLabel,
+      };
     }
     if (mins < 480) {
-      return { open: false, label: "Closed now", detail: "Opens today at 8:00\u00a0am", timeLabel };
+      return {
+        open: false,
+        stateLabel: "Usual hours · Closed",
+        detail: "Opens today at 8:00\u00a0am",
+        holidayNote: HOLIDAY_NOTE,
+        timeLabel,
+      };
     }
     return {
       open: false,
-      label: "Closed now",
+      stateLabel: "Usual hours · Closed",
       detail: day === 5 ? "Opens Saturday at 8:00\u00a0am" : "Opens tomorrow at 8:00\u00a0am",
+      holidayNote: HOLIDAY_NOTE,
       timeLabel,
     };
   }
 
   if (day === 6) {
     if (mins >= 480 && mins < 720) {
-      return { open: true, label: "Open now", detail: "Closes at 12:00\u00a0pm", timeLabel };
+      return {
+        open: true,
+        stateLabel: "Usual hours · Open",
+        detail: "Closes at 12:00\u00a0pm",
+        holidayNote: HOLIDAY_NOTE,
+        timeLabel,
+      };
     }
     if (mins < 480) {
-      return { open: false, label: "Closed now", detail: "Opens today at 8:00\u00a0am", timeLabel };
+      return {
+        open: false,
+        stateLabel: "Usual hours · Closed",
+        detail: "Opens today at 8:00\u00a0am",
+        holidayNote: HOLIDAY_NOTE,
+        timeLabel,
+      };
     }
-    return { open: false, label: "Closed now", detail: "Opens Monday at 8:00\u00a0am", timeLabel };
+    return {
+      open: false,
+      stateLabel: "Usual hours · Closed",
+      detail: "Opens Monday at 8:00\u00a0am",
+      holidayNote: HOLIDAY_NOTE,
+      timeLabel,
+    };
   }
 
-  return { open: false, label: "Closed now", detail: "Opens Monday at 8:00\u00a0am", timeLabel };
+  return {
+    open: false,
+    stateLabel: "Usual hours · Closed",
+    detail: "Opens Monday at 8:00\u00a0am",
+    holidayNote: HOLIDAY_NOTE,
+    timeLabel,
+  };
 }
 
 export function useWarehouseStatus(): WarehouseStatus {
