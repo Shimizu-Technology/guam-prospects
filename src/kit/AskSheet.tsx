@@ -144,6 +144,10 @@ export interface AskContact {
   phone?: string;
 }
 
+/** Who is asking, kept for the visit so a buyer with three questions types it once. Never stored. */
+const remembered = new Map<string, { business: string; reply: string }>();
+const conceptKey = () => window.location.pathname.split("/")[1] ?? "";
+
 /**
  * One question about one thing, with what the buyer was looking at already filled in.
  * Never a cart: no quantities, saved lists or multi-item requests. Nothing is sent.
@@ -168,19 +172,30 @@ export function AskSheet({
   onClose: () => void;
 }) {
   const [text, setText] = useState(question);
-  const [business, setBusiness] = useState("");
-  const [reply, setReply] = useState("");
+  const [business, setBusiness] = useState(() => remembered.get(conceptKey())?.business ?? "");
+  const [reply, setReply] = useState(() => remembered.get(conceptKey())?.reply ?? "");
   const [preview, setPreview] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  const previewed = useRef(false);
 
   useEffect(() => {
-    if (preview) previewRef.current?.focus();
+    if (!preview) {
+      // Back from the message lands on the button that opened it, not on the page body.
+      if (previewed.current) previewButton.current?.focus();
+      return;
+    }
+    previewed.current = true;
+    // Start the message at its first line, not wherever the form was scrolled to.
+    previewRef.current?.closest(".kit-panel-body")?.scrollTo(0, 0);
+    previewRef.current?.focus({ preventScroll: true });
   }, [preview]);
 
   const message = [...about.map(([label, value]) => `${label}: ${value}`), "", text, "", `${business} · ${reply}`].join("\n").trim();
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    remembered.set(conceptKey(), { business, reply });
     setPreview(true);
   }
 
@@ -222,16 +237,18 @@ export function AskSheet({
             <span>{questionLabel}</span>
             <textarea rows={3} required value={text} onChange={(e) => setText(e.target.value)} />
           </label>
-          <label className="kit-field">
-            <span>{nameLabel}</span>
-            <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
-          </label>
-          <label className="kit-field">
-            <span>Phone or email for the reply</span>
-            <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
-          </label>
+          <div className="kit-pair">
+            <label className="kit-field">
+              <span>{nameLabel}</span>
+              <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+            </label>
+            <label className="kit-field">
+              <span>Phone or email for the reply</span>
+              <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+            </label>
+          </div>
           <div className="kit-actions">
-            <button type="submit" className="kit-button">
+            <button ref={previewButton} type="submit" className="kit-button">
               Preview message
             </button>
           </div>
