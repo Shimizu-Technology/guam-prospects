@@ -2,19 +2,12 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router";
 import { searchItems } from "../../../kit/search";
 import { useAsk } from "../ask";
-import { askBread, askSheet, askWord } from "../asks";
-import { BREAD_GROUPS, BREADS, breadText, HINTS, HOME, sheetById, SHEETS, type Bread, type Sheet } from "../data";
+import { askBread, askLoaf, askSheet, askWord } from "../asks";
+import { BREAD_GROUPS, BREADS, breadText, HOME, sheetById, SHEETS, type Bread, type Sheet, whereElse } from "../data";
 import { Page, Strip } from "../parts";
 import { Sticker } from "../peel/Sticker";
 
 const lechef = sheetById("lechef") as Sheet;
-
-/** A sheet to point at when the word isn't a bread or a pastry. */
-function hintFor(query: string): Sheet | undefined {
-  const words = query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-  const hit = words.length > 0 && HINTS.find((h) => words.some((w) => searchItems(h.words, w, (x) => x).length > 0));
-  return hit ? sheetById(hit.sheet) : undefined;
-}
 
 function Row({ bread }: { bread: Bread }) {
   const ask = useAsk();
@@ -32,8 +25,26 @@ function Row({ bread }: { bread: Bread }) {
   );
 }
 
-function Elsewhere({ query, sheet }: { query: string; sheet?: Sheet }) {
+function Elsewhere({ query, where }: { query: string; where: ReturnType<typeof whereElse> }) {
   const ask = useAsk();
+  if (where === "bakery")
+    return (
+      <div className="elsewhere">
+        <Sticker id="lechef" />
+        <div>
+          <p>We don&rsquo;t list {query}. Ask sales, or ask for the Le Chef bakery sheet.</p>
+          <div className="elsewhere-two">
+            <button type="button" className="press" onClick={() => ask(askLoaf(query))}>
+              Ask sales
+            </button>
+            <button type="button" className="press" onClick={() => ask(askSheet(lechef))}>
+              Ask for the bakery sheet
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  const sheet = where && sheetById(where);
   if (sheet)
     return (
       <div className="elsewhere" style={{ "--print": sheet.print } as CSSProperties}>
@@ -56,7 +67,7 @@ function Elsewhere({ query, sheet }: { query: string; sheet?: Sheet }) {
         </p>
         <div className="elsewhere-three">
           {SHEETS.filter((s) => ["produce", "freeze", "specialty"].includes(s.id)).map((s) => (
-            <button key={s.id} type="button" onClick={() => ask(askSheet(s))} aria-label={`Ask for today's ${s.inline} sheet`}>
+            <button key={s.id} type="button" onClick={() => ask(askSheet(s))} aria-label={`Ask for today’s ${s.inline} sheet`}>
               <Sticker id={s.id} />
             </button>
           ))}
@@ -74,7 +85,7 @@ export function BreadsPage() {
   const [query, setQuery] = useState(params.get("q") ?? "");
   const typed = query.trim();
   const found = useMemo(() => searchItems(BREADS, typed, breadText), [typed]);
-  const hint = useMemo(() => (typed ? hintFor(typed) : undefined), [typed]);
+  const where = useMemo(() => (typed ? whereElse(typed) : undefined), [typed]);
 
   const type = (next: string) => {
     setQuery(next);
@@ -90,7 +101,7 @@ export function BreadsPage() {
       <div className="find">
         <div className="id-wrap" role="search">
           <label htmlFor="find">Find an item</label>
-          <input id="find" type="search" value={query} onChange={(e) => type(e.target.value)} placeholder="Croissant, bagel, buns" autoComplete="off" enterKeyHint="search" />
+          <input id="find" type="search" value={query} onChange={(e) => type(e.target.value)} placeholder="Croissant, bagel" autoComplete="off" enterKeyHint="search" />
           {typed && (
             <button type="button" className="find-clear" onClick={() => type("")}>
               Clear
@@ -111,7 +122,7 @@ export function BreadsPage() {
                 ))}
               </ul>
             )}
-            {(found.length === 0 || hint) && <Elsewhere query={typed} sheet={hint} />}
+            {(found.length === 0 || (where && where !== "bakery")) && <Elsewhere query={typed} where={where} />}
           </>
         ) : (
           BREAD_GROUPS.map((g) => (

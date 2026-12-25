@@ -33,7 +33,7 @@ export function HomePage() {
           slug={SLUG}
           name="trucks"
           mobileName="truck-phone"
-          alt="IDI's white delivery trucks outside the blue and white warehouse marked 151. The side of the front truck shows fruit and vegetables, the IDI logo and phone number, and a Guam flag over the words Locally Owned."
+          alt="IDI’s white delivery trucks outside the blue and white warehouse marked 151. The side of the front truck shows fruit and vegetables, the IDI logo and phone number, and a Guam flag over the words Locally Owned."
           className="trucks-photo"
         />
         <div className="id-wrap trucks-words">
@@ -73,7 +73,7 @@ export function HomePage() {
           >
             <label htmlFor="bake-find">Find an item</label>
             <div>
-              <input id="bake-find" type="search" value={word} onChange={(e) => setWord(e.target.value)} placeholder="Croissant, bagel, buns" enterKeyHint="search" />
+              <input id="bake-find" type="search" value={word} onChange={(e) => setWord(e.target.value)} placeholder="Croissant, bagel" enterKeyHint="search" />
               <button type="submit" className="press">
                 Find it
               </button>

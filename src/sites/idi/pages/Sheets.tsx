@@ -19,15 +19,13 @@ export function SheetsPage() {
         {SHEETS.map((s) => (
           <li key={s.id} style={{ "--on": s.ink, background: s.ground } as CSSProperties} data-sheet={s.id}>
             <Surface sheet={s} wideOnly priority={s.id === "produce"} />
+            <Sticker id={s.id} light={lightFor(s.art)} lazy />
             <div className="id-wrap band">
-              <Sticker id={s.id} light={lightFor(s.art)} lazy />
-              <div>
-                <h2>{s.name}</h2>
-                <p>
-                  {short(s.changed)}, as of {short(AS_OF)}
-                </p>
-              </div>
-              <button type="button" className="press" onClick={() => ask(askSheet(s))} aria-label={`Ask for today's ${s.inline} sheet`}>
+              <h2>{s.name}</h2>
+              <p>
+                {short(s.changed)}, as of {short(AS_OF)}
+              </p>
+              <button type="button" className="press" onClick={() => ask(askSheet(s))} aria-label={`Ask for today’s ${s.inline} sheet`}>
                 Ask for today&rsquo;s
               </button>
             </div>

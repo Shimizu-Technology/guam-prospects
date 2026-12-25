@@ -3,7 +3,7 @@ import { useAsk } from "./ask";
 import { askSheet } from "./asks";
 import { AS_OF, SHEETS, short, type Sheet } from "./data";
 import { Surface, useStill } from "./parts";
-import { PeelEngine, ROOM } from "./peel/engine";
+import { PeelEngine, ROOM, type Rest } from "./peel/engine";
 import { lightFor } from "./peel/light";
 import { Sticker } from "./peel/Sticker";
 import { STICKERS } from "./peel/stickers";
@@ -37,22 +37,29 @@ function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still:
   );
 }
 
-function Peel({ sheet, onPeeled }: { sheet: Sheet; onPeeled: (byKeyboard: boolean) => void }) {
+/** The chef's hat lifts at its brim: the usual corner would fold over the end of "Le Chef". */
+const RESTS: Partial<Record<Sheet["id"], Rest>> = { lechef: { x: -0.96, y: 0.28, line: 0.075 } };
+
+function Peel({ sheet, loose, onLoose, onGone }: { sheet: Sheet; loose: boolean; onLoose: (byKeyboard: boolean) => void; onGone: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<PeelEngine | null>(null);
   const [live, setLive] = useState(false);
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const byKeyboard = useRef(false);
-  const done = useRef(onPeeled);
+  const say = useRef({ onLoose, onGone });
   useEffect(() => {
-    done.current = onPeeled;
+    say.current = { onLoose, onGone };
   });
   const light = lightFor(sheet.art);
 
   useEffect(() => {
     const node = canvas.current;
     if (!node) return;
-    const made = PeelEngine.create(node, { onFree: () => done.current(byKeyboard.current), onDrawn: () => setLive(true) });
+    const made = PeelEngine.create(node, {
+      onLoose: () => say.current.onLoose(byKeyboard.current),
+      onGone: () => say.current.onGone(),
+      onDrawn: () => setLive(true),
+    });
     engine.current = made;
     if (!made) return;
     const watch = new ResizeObserver(() => made.resize());
@@ -60,7 +67,7 @@ function Peel({ sheet, onPeeled }: { sheet: Sheet; onPeeled: (byKeyboard: boolea
     const start = () => {
       made.resize();
       watch.observe(node);
-      void made.show(STICKERS[sheet.id], light).catch(() => {});
+      void made.show(STICKERS[sheet.id], light, RESTS[sheet.id]).catch(() => {});
     };
     // Safari has no idle callback.
     const canIdle = typeof window.requestIdleCallback === "function";
@@ -83,7 +90,10 @@ function Peel({ sheet, onPeeled }: { sheet: Sheet; onPeeled: (byKeyboard: boolea
   const pull = (keyboard: boolean) => {
     byKeyboard.current = keyboard;
     if (engine.current && live) engine.current.pull();
-    else done.current(keyboard);
+    else {
+      onLoose(keyboard);
+      onGone();
+    }
   };
   const handlers = {
     onPointerDown: (e: Press<HTMLElement>) => {
@@ -91,19 +101,18 @@ function Peel({ sheet, onPeeled }: { sheet: Sheet; onPeeled: (byKeyboard: boolea
       press.current = { x: e.clientX, y: e.clientY, moved: false };
       e.currentTarget.setPointerCapture(e.pointerId);
       const at = place(e);
-      engine.current?.down(at.x, at.y);
+      engine.current?.down(at.x, at.y, e.timeStamp);
     },
     onPointerMove: (e: Press<HTMLElement>) => {
       const p = press.current;
       if (!p) return;
       if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 7) p.moved = true;
       const at = place(e);
-      engine.current?.move(at.x, at.y);
+      engine.current?.move(at.x, at.y, e.timeStamp);
     },
-    onPointerUp: () => engine.current?.up(),
-    // The page took the gesture over to scroll.
-    onPointerCancel: () => {
-      engine.current?.up();
+    onPointerUp: (e: Press<HTMLElement>) => engine.current?.up(e.timeStamp),
+    onPointerCancel: (e: Press<HTMLElement>) => {
+      engine.current?.up(e.timeStamp);
       press.current = null;
     },
   };
@@ -114,12 +123,22 @@ function Peel({ sheet, onPeeled }: { sheet: Sheet; onPeeled: (byKeyboard: boolea
   };
 
   return (
-    <div className="peel" data-live={live || undefined}>
+    <div className="peel" data-live={live || undefined} data-loose={loose || undefined}>
       <Sticker id={sheet.id} light={light} className="peel-flat" />
       <canvas ref={canvas} aria-hidden="true" />
-      <button type="button" className="peel-hit" aria-label={`Peel the ${sheet.name} sticker`} {...handlers} onClick={onClick} />
-      {/* The lifted corner can be pulled any way; the rest of the sticker still lets the page scroll. */}
-      <span className="peel-corner" aria-hidden="true" {...handlers} onClick={onClick} />
+      {!loose && (
+        <>
+          {/* Only the sticker itself takes a drag. The picture around it still scrolls the page. */}
+          <button type="button" className="peel-hit" style={{ clipPath: `url(#cut-${sheet.id})` }} aria-label={`Peel the ${sheet.name} sticker`} {...handlers} onClick={onClick} />
+          <svg className="peel-ring" viewBox="0 0 1000 1000" aria-hidden="true">
+            <clipPath id={`cut-${sheet.id}`} clipPathUnits="objectBoundingBox">
+              <path d={shapes[sheet.id]} transform="scale(.001)" />
+            </clipPath>
+            <path d={shapes[sheet.id]} />
+            <path d={shapes[sheet.id]} />
+          </svg>
+        </>
+      )}
     </div>
   );
 }
@@ -127,7 +146,9 @@ function Peel({ sheet, onPeeled }: { sheet: Sheet; onPeeled: (byKeyboard: boolea
 /** The opening: one food surface edge to edge, one sticker on it. */
 export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet) => void }) {
   const still = useStill();
+  /** The sticker that has come loose, and the one that has left the picture. */
   const [peeled, setPeeled] = useState<string | null>(null);
+  const [gone, setGone] = useState<string | null>(null);
   const [last, setLast] = useState<Sheet | null>(null);
   const [touched, setTouched] = useState(false);
   const spot = useRef<HTMLDivElement>(null);
@@ -138,6 +159,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
     (next: Sheet) => {
       setTouched(true);
       setPeeled(null);
+      setGone(null);
       if (next.id === sheet.id) return;
       setLast(sheet);
       onSheet(next);
@@ -146,7 +168,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   );
   const step = (by: number) => go(SHEETS[(SHEETS.indexOf(sheet) + by + SHEETS.length) % SHEETS.length] ?? sheet);
 
-  const onPeeled = useCallback(
+  const onLoose = useCallback(
     (keyboard: boolean) => {
       setPeeled(sheet.id);
       setTouched(true);
@@ -165,7 +187,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
       data-still={still || undefined}
       onPointerDown={(e) => {
         const on = e.target as Element;
-        swipe.current = e.pointerType === "touch" && !on.closest("button, a, .peel-corner") ? { x: e.clientX, y: e.clientY } : null;
+        swipe.current = e.pointerType === "touch" && !on.closest("button, a") ? { x: e.clientX, y: e.clientY } : null;
       }}
       onPointerUp={(e) => {
         const from = swipe.current;
@@ -196,7 +218,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
 
       <div className="spot" ref={spot} key={sheet.id} data-turn={last ? "" : undefined}>
         <Label sheet={sheet} hidden={!still && !off} still={still} />
-        {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : !off && <Peel sheet={sheet} onPeeled={onPeeled} />}
+        {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : gone !== sheet.id && <Peel sheet={sheet} loose={off} onLoose={onLoose} onGone={() => setGone(sheet.id)} />}
       </div>
 
       <div className="tray">

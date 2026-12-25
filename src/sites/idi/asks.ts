@@ -31,6 +31,12 @@ export const askBread = (b: Bread): Ask => ({
   question: "What does this cost, and is it available now?",
 });
 
+export const askLoaf = (word: string): Ask => ({
+  title: `Ask about ${word}`,
+  about: [["Looking for", word]],
+  question: `Do you carry ${word}? If you do, please send me the price and the pack.`,
+});
+
 export const askWord = (word: string): Ask => ({
   title: "Ask sales",
   about: [["Looking for", word]],

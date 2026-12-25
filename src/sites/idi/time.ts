@@ -59,7 +59,7 @@ export const PICKUP: Desk = {
 const POSTED = [
   { date: "2026-12-24", name: "Christmas Eve", half: true },
   { date: "2026-12-25", name: "Christmas Day", half: false },
-  { date: "2026-12-31", name: "New Year's Eve", half: true },
+  { date: "2026-12-31", name: "New Year’s Eve", half: true },
 ];
 
 export const comingUp = (today: string) => POSTED.filter((d) => d.date >= today);
@@ -79,13 +79,13 @@ export function deskStatus(desk: Desk, now: GuamNow): { open: boolean | null; te
   const posted = POSTED.find((d) => d.date === now.date);
   if (posted && !posted.half) return { open: false, text: `Closed today, ${posted.name}` };
   if (posted) {
-    // The posted half day gives one set of hours, 7 am to 12 pm, and says nothing about pick-up.
-    if (desk.id === "pickup") return { open: null, text: "Half day today. Call for pick-up times" };
+    // The posted half day gives one set of hours, 7 am to 12 pm. Outside them nobody is there; inside them it doesn't say when pick-up runs.
     const open = now.minutes >= at(7) && now.minutes < at(12);
+    if (desk.id === "pickup" && open) return { open: null, text: "Half day today. Call for pick-up times" };
     return { open, text: open ? "Open now, half day until 12 pm" : "Closed now. Half day today, 7 am to 12 pm" };
   }
   // Nothing is posted for January 1, so the page doesn't guess.
-  if (now.date.endsWith("-01-01")) return { open: null, text: "It's New Year's Day. Call before you come" };
+  if (now.date.endsWith("-01-01")) return { open: null, text: "It’s New Year’s Day. Call before you come" };
   const span = now.weekday === 0 ? null : now.weekday === 6 ? desk.saturday : desk.weekday;
   if (span && now.minutes >= span[0] && now.minutes < span[1]) return { open: true, text: `Usually open now, until ${clock(span[1])}` };
   if (span && now.minutes < span[0]) return { open: false, text: `Usually closed now, opens at ${clock(span[0])}` };

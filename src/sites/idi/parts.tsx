@@ -97,15 +97,15 @@ export function Page({ title, sheet, children }: { title?: string; sheet?: Sheet
   );
 }
 
-/** One of the seven food pictures. Without the private files, its flat color stands in. */
-export function Surface({ sheet, wideOnly = false, priority = false, sizes = "100vw" }: { sheet: Sheet; wideOnly?: boolean; priority?: boolean; sizes?: string }) {
+/** One of the seven food pictures. `tall` says which screens get the upright one. Without the private files, its flat color stands in. */
+export function Surface({ sheet, wideOnly = false, priority = false, sizes = "100vw", tall = "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)" }: { sheet: Sheet; wideOnly?: boolean; priority?: boolean; sizes?: string; tall?: string }) {
   const wide = getPrivateImage(SLUG, `${sheet.art}-wide`);
   const phone = wideOnly ? null : getPrivateImage(SLUG, `${sheet.art}-phone`);
   if (!wide) return null;
   return (
     <picture>
       {phone?.srcSets.map((s) => (
-        <source key={s.type} media="(max-width: 699px), (max-width: 1100px) and (orientation: portrait)" type={s.type} srcSet={s.srcSet} sizes="100vw" />
+        <source key={s.type} media={tall} type={s.type} srcSet={s.srcSet} sizes="100vw" />
       ))}
       {wide.srcSets.map((s) => (
         <source key={s.type} type={s.type} srcSet={s.srcSet} sizes={sizes} />
@@ -129,7 +129,7 @@ export function Surface({ sheet, wideOnly = false, priority = false, sizes = "10
 export function Strip({ sheet, title, children }: { sheet: Sheet; title: string; children?: ReactNode }) {
   return (
     <div className="strip" data-sheet={sheet.id}>
-      <Surface sheet={sheet} wideOnly priority />
+      <Surface sheet={sheet} priority tall="(max-width: 559px)" />
       <div className="id-wrap strip-text">
         <h1>{title}</h1>
         {children}

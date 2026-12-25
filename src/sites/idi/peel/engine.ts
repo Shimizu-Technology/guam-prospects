@@ -6,6 +6,8 @@
 
 /** The canvas is this many stickers wide, so the curl has room to follow a finger. */
 export const ROOM = 1.9;
+/** Empty space kept around the art, so a blurred shadow never meets the edge of its own picture. */
+const PAD = 1.25;
 
 const VERT = `
 attribute vec2 p;
@@ -28,7 +30,7 @@ void main() {
     }
   }
   vec2 at = p + dir * (to - t);
-  uv = p + 0.5; lit = p;
+  uv = p / ${PAD} + 0.5; lit = p;
   if (pass < 0.5) at += vec2(0.006, 0.012);
   else if (pass < 2.5 && pass > 1.5) at += vec2(0.30, 0.52) * z + vec2(0.004, 0.008);
   else at *= 1.0 + 0.22 * z;
@@ -44,6 +46,15 @@ varying vec2 uv; varying float turned, u; varying vec2 lit;
 float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float fibre(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+/* the sticker's outline out of focus: a ring of soft samples, wider the higher the sheet is */
+float blur(float level, float wide) {
+  float sum = texture2D(art, uv, level).a * 2.0;
+  for (int i = 0; i < 8; i++) {
+    float t = float(i) * 0.7854 + 0.35;
+    sum += texture2D(art, uv + vec2(cos(t), sin(t)) * wide * (i / 2 * 2 == i ? 1.0 : 0.55), level).a;
+  }
+  return sum * 0.1;
+}
 /* white vinyl under this surface's light, so darker print keeps its color and picks up the shine */
 vec3 lay(vec3 color) {
   vec3 fall = hasLight > 0.5 ? texture2D(light, lit / 1.16 + 0.5).rgb : vec3(0.80 + 0.10 * (-lit.x - lit.y));
@@ -54,12 +65,12 @@ void main() {
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
   if (pass < 1.5 && u > 0.005) discard;
   if (pass > 1.5 && u <= 0.0) discard;
-  if (pass < 0.5) { gl_FragColor = vec4(0.05, 0.0, 0.0, 1.0) * texture2D(art, uv, 2.6).a * 0.42; return; }
+  if (pass < 0.5) { gl_FragColor = vec4(0.05, 0.0, 0.0, 1.0) * blur(2.2, 0.006) * 0.42; return; }
   if (pass > 1.5 && pass < 2.5) {
     /* the near half of the roll hides behind the far half; drawing both would darken twice */
     if (turned < 1.5708) discard;
     float lift = clamp(u * 2.2, 0.0, 1.0);
-    gl_FragColor = vec4(0.06, 0.01, 0.0, 1.0) * texture2D(art, uv, 2.5 + 2.2 * lift).a * mix(0.40, 0.30, lift) * smoothstep(1.5708 * radius, 4.2 * radius, u); return;
+    gl_FragColor = vec4(0.06, 0.01, 0.0, 1.0) * blur(2.4 + 1.4 * lift, 0.010 + 0.042 * lift) * mix(0.38, 0.27, lift) * smoothstep(1.5708 * radius, 4.6 * radius, u); return;
   }
   vec4 ink = texture2D(art, uv);
   float a = ink.a;
@@ -75,6 +86,8 @@ void main() {
   vec3 n = vec3(-dir * sin(turned), cos(turned));
   if (pass < 3.5) {
     if (turned > 1.5708) discard;
+    /* past here the sheet stands on edge and would show as a hairline beside the fold */
+    a *= 1.0 - smoothstep(0.55, 1.15, turned);
     float d = max(dot(n, L), 0.0) / 0.72;
     float shine = pow(max(dot(n, normalize(L + vec3(0, 0, 1))), 0.0), 38.0);
     /* it leaves the surface in the surface's light and turns into its own */
@@ -90,15 +103,32 @@ void main() {
   gl_FragColor = vec4(paper * (0.40 + 0.60 * min(d, 1.08)), 1.0) * a;
 }`;
 
-const GRID = 44;
-/** The sticker waits with one corner already up. */
-const REST = { x: -0.74, y: 0.67, line: 0.13 };
+const GRID = 52;
+/** How a sticker waits: with one corner already up. */
+export interface Rest {
+  x: number;
+  y: number;
+  line: number;
+}
+const REST: Rest = { x: -0.74, y: 0.67, line: 0.13 };
+
+/** Seconds: the sheet comes up, then leaves. A flick skips the slow start. */
+const PULL = 0.36;
+const FLICK = 0.17;
+const FLY = 0.4;
+/** This far into leaving, whatever is underneath can be used. */
+const LOOSE = 0.08;
+/** Sticker widths a second that count as a flick, and the least distance one covers. */
+const FLICK_SPEED = 1.2;
+const FLICK_MIN = 0.07;
 
 type Phase = "rest" | "drag" | "pull" | "back" | "fly" | "gone";
 
 export interface PeelHooks {
-  /** The sheet has come free. */
-  onFree: () => void;
+  /** The sheet is off its spot, so what's under it can be used. */
+  onLoose: () => void;
+  /** It has left the picture. */
+  onGone: () => void;
   onDrawn?: () => void;
 }
 
@@ -118,11 +148,16 @@ export class PeelEngine {
   /** Points around the sticker's edge, to find where a pull in any direction starts. */
   private rim: [number, number][] = [];
   private phase: Phase = "gone";
+  private rest = REST;
   private dir = { x: REST.x, y: REST.y };
   private line = REST.line;
   private want = REST.line;
   private grab = { x: 0, y: 0 };
   private hand = { x: 0, y: 0 };
+  /** The last moments of the finger's path, to judge how fast it was going when it let go. */
+  private trail: { x: number; y: number; at: number }[] = [];
+  private flick = false;
+  private loose = false;
   private clock = 0;
   private since = 0;
   private from = 0;
@@ -183,7 +218,7 @@ export class PeelEngine {
 
     const points: number[] = [];
     const index: number[] = [];
-    for (let y = 0; y <= GRID; y += 1) for (let x = 0; x <= GRID; x += 1) points.push(x / GRID - 0.5, y / GRID - 0.5);
+    for (let y = 0; y <= GRID; y += 1) for (let x = 0; x <= GRID; x += 1) points.push((x / GRID - 0.5) * PAD, (y / GRID - 0.5) * PAD);
     for (let y = 0; y < GRID; y += 1)
       for (let x = 0; x < GRID; x += 1) {
         const i = y * (GRID + 1) + x;
@@ -203,7 +238,7 @@ export class PeelEngine {
   }
 
   /** Put a new sticker down. */
-  async show(artSrc: string, lightSrc: string | null): Promise<void> {
+  async show(artSrc: string, lightSrc: string | null, rest: Rest = REST): Promise<void> {
     const load = (this.load += 1);
     const [art, light] = await Promise.all([image(artSrc), lightSrc ? image(lightSrc).catch(() => null) : null, this.ready]);
     if (this.dead || load !== this.load) return;
@@ -212,7 +247,8 @@ export class PeelEngine {
     flat.width = flat.height = size;
     const ctx = flat.getContext("2d");
     if (!ctx) return;
-    ctx.drawImage(art, 0, 0, size, size);
+    const wide = size / PAD;
+    ctx.drawImage(art, (size - wide) / 2, (size - wide) / 2, wide, wide);
     this.rim = this.findRim(flat);
     this.art = this.texture(this.art, 0, flat, true);
     if (light) this.light = this.texture(this.light, 1, light, false);
@@ -220,8 +256,9 @@ export class PeelEngine {
     this.canvas.style.transform = "";
     this.canvas.style.opacity = "";
     this.phase = "rest";
-    this.dir = { x: REST.x, y: REST.y };
-    this.line = this.want = REST.line;
+    this.rest = rest;
+    this.dir = { x: rest.x, y: rest.y };
+    this.line = this.want = rest.line;
     this.draw();
     this.hooks.onDrawn?.();
   }
@@ -255,7 +292,8 @@ export class PeelEngine {
       const row = Array.from({ length: n }, (_, x) => (data[(y * n + x) * 4 + 3] ?? 0) > 100);
       const left = row.indexOf(true);
       if (left < 0) continue;
-      rim.push([left / n - 0.5, (y + 0.5) / n - 0.5], [(row.lastIndexOf(true) + 1) / n - 0.5, (y + 0.5) / n - 0.5]);
+      const at = ((y + 0.5) / n - 0.5) * PAD;
+      rim.push([(left / n - 0.5) * PAD, at], [((row.lastIndexOf(true) + 1) / n - 0.5) * PAD, at]);
     }
     return rim;
   }
@@ -276,25 +314,42 @@ export class PeelEngine {
     return this.phase === "pull" || this.phase === "fly";
   }
 
-  down(x: number, y: number): void {
+  down(x: number, y: number, at: number): void {
     if (this.phase !== "rest" && this.phase !== "back") return;
     this.grab = { x, y };
     this.hand = { x, y };
+    this.trail = [{ x, y, at }];
     this.phase = "drag";
     this.wake();
   }
 
-  move(x: number, y: number): void {
-    if (this.phase === "drag") this.hand = { x, y };
+  move(x: number, y: number, at: number): void {
+    if (this.phase !== "drag") return;
+    this.hand = { x, y };
+    this.trail.push({ x, y, at });
+    while (this.trail.length > 2 && at - (this.trail[0]?.at ?? at) > 90) this.trail.shift();
   }
 
-  up(): void {
+  up(at: number): void {
     if (this.phase !== "drag") return;
     const { reach } = this.span();
-    if (this.line < reach * 0.34) return this.settle("back");
+    const mx = this.hand.x - this.grab.x;
+    const my = this.hand.y - this.grab.y;
+    const far = Math.hypot(mx, my);
+    const from = this.trail[0];
+    const last = this.trail[this.trail.length - 1];
+    // A hand that stopped before letting go isn't flicking.
+    const moving = from && last && at - last.at < 70;
+    const speed = moving ? Math.hypot(last.x - from.x, last.y - from.y) / Math.max((last.at - from.at) / 1000, 0.016) : 0;
+    const flick = far > FLICK_MIN && speed > FLICK_SPEED;
+    // Judged by the hand, not by how far the curl has caught up with it.
+    if (!flick && far < 0.42 && this.line < reach * 0.34) return this.settle("back");
+    if (flick) this.dir = { x: mx / far, y: my / far };
     // Past the hard part it keeps coming by itself, from where the hand let go.
     this.settle("pull");
-    this.since = 0.56 * 0.28;
+    this.flick = flick;
+    if (flick) return;
+    this.since = PULL * 0.28;
     this.from = (this.line - 0.1 * reach * 0.72) / 0.9;
   }
 
@@ -306,6 +361,7 @@ export class PeelEngine {
 
   private settle(phase: Phase): void {
     this.phase = phase;
+    if (phase !== "fly") this.flick = false;
     this.since = 0;
     this.from = this.line;
     this.wake();
@@ -319,7 +375,8 @@ export class PeelEngine {
 
   private tick = (now: number): void => {
     this.frame = 0;
-    const dt = Math.min(now - this.clock, 40) / 1000;
+    // A dropped frame should cost a step, not slow the whole pull down.
+    const dt = Math.min(now - this.clock, 120) / 1000;
     this.clock = now;
     this.since += dt;
     const { reach } = this.span();
@@ -341,33 +398,38 @@ export class PeelEngine {
       // The first bit of a pull only strains against the glue.
       const free = Math.max(0, far - 0.05);
       const ease = Math.min(1, free / 0.4);
-      this.want = REST.line * (1 - ease) + far * 0.35 * (1 - ease) + ease * ((far + Math.PI * radius) / 2 + Math.min(depth, 0.45) * ease);
+      this.want = this.rest.line * (1 - ease) + far * 0.35 * (1 - ease) + ease * ((far + Math.PI * radius) / 2 + Math.min(depth, 0.45) * ease);
       // Glue lets go in small catches rather than smoothly.
       const phase = (this.line * 7) % 1;
       const grip = 0.55 + 0.45 * Math.abs(phase * 2 - 1);
       this.line += (this.want - this.line) * (1 - Math.exp(-dt * 26 * grip));
       if (this.line > reach * 0.57) this.settle("fly");
     } else if (this.phase === "pull") {
-      const k = Math.min(1, this.since / 0.56);
-      // A held breath, then it goes.
-      const e = k < 0.28 ? 0.10 * Math.sin((k / 0.28) * (Math.PI / 2)) : 0.10 + 0.90 * ((k - 0.28) / 0.72) ** 1.7;
+      const k = Math.min(1, this.since / (this.flick ? FLICK : PULL));
+      // A held breath, then it goes. A flick is already going.
+      const e = this.flick ? k : k < 0.28 ? 0.10 * Math.sin((k / 0.28) * (Math.PI / 2)) : 0.10 + 0.90 * ((k - 0.28) / 0.72) ** 1.7;
       this.line = this.from + (reach * 0.72 - this.from) * e;
       if (k >= 1) this.settle("fly");
     } else if (this.phase === "back") {
       const e = 1 - Math.exp(-this.since * 11);
-      this.line = this.from + (REST.line - this.from) * e;
+      this.line = this.from + (this.rest.line - this.from) * e;
       const turn = 1 - Math.exp(-dt * 7);
-      const x = this.dir.x + (REST.x - this.dir.x) * turn;
-      const y = this.dir.y + (REST.y - this.dir.y) * turn;
+      const x = this.dir.x + (this.rest.x - this.dir.x) * turn;
+      const y = this.dir.y + (this.rest.y - this.dir.y) * turn;
       const n = Math.hypot(x, y) || 1;
       this.dir = { x: x / n, y: y / n };
       if (this.since > 0.7) {
         this.phase = "rest";
-        this.line = REST.line;
-        this.dir = { x: REST.x, y: REST.y };
+        this.line = this.rest.line;
+        this.dir = { x: this.rest.x, y: this.rest.y };
       }
     } else if (this.phase === "fly") {
-      const k = Math.min(1, this.since / 0.62);
+      const k = Math.min(1, this.since / FLY);
+      if (!this.loose && this.since > LOOSE) {
+        this.loose = true;
+        this.hooks.onLoose();
+        if (this.dead) return;
+      }
       this.line = this.from + (reach * 1.18 - this.from) * (1 - (1 - Math.min(1, k * 2.4)) ** 2);
       // Off it comes: along the pull, then down.
       const w = this.canvas.clientWidth / ROOM;
@@ -378,7 +440,7 @@ export class PeelEngine {
       if (k >= 1) {
         this.phase = "gone";
         this.clear();
-        this.hooks.onFree();
+        this.hooks.onGone();
         return;
       }
     }
