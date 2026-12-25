@@ -37,8 +37,8 @@ const GROUPS = {
   gloves: "Gloves, aprons and hats",
   cleaning: "Cleaning",
 };
-const FRACTIONS = { "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅙": "1/6", "⅜": "3/8", "⅞": "7/8" };
-const plain = (s) => s.replace(/[½⅓⅔¼¾⅙⅜⅞]/g, (f) => ` ${FRACTIONS[f]}`).replace(/(\d),(\d{3})/g, "$1$2");
+const FRACTIONS = { "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅙": "1/6", "⅑": "1/9", "⅜": "3/8", "⅞": "7/8" };
+const plain = (s) => s.replace(/[½⅓⅔¼¾⅙⅑⅜⅞]/g, (f) => ` ${FRACTIONS[f]}`).replace(/(\d),(\d{3})/g, "$1$2");
 const numbers = (s) => plain(s).match(/\d*\.?\d+/g) ?? [];
 const squash = (s) => s.replace(/\s+/g, "");
 

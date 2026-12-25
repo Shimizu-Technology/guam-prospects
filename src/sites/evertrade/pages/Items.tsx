@@ -3,119 +3,113 @@ import { useNavigationType, useSearchParams } from "react-router";
 import { CONTACT, GROUPS, ITEMS, search, useAsk } from "../lib";
 import { ItemRow } from "../parts";
 
+const inside = (name: string) => name.toLowerCase().replace("libbey", "Libbey");
+
 export function Items() {
   const [params, setParams] = useSearchParams();
   const ask = useAsk();
   const asked = params.get("q") ?? "";
   // The field keeps its own text so typing never waits on the address bar. Back and forward set it.
-  const [query, setQuery] = useState(asked);
+  const [typing, setTyping] = useState(asked);
   const moved = useNavigationType() === "POP";
   useEffect(() => {
-    if (moved) setQuery(asked);
+    if (moved) setTyping(asked);
   }, [moved, asked]);
-  const group = GROUPS.some((g) => g.id === params.get("in")) ? params.get("in")! : "";
-  const found = useMemo(() => search(query, group), [query, group]);
-  const open = !query.trim() && !group;
+  const query = typing.trim();
+  const group = GROUPS.find((g) => g.id === params.get("in"));
+  const found = useMemo(() => (query ? search(query, group?.id) : ITEMS.filter((i) => i.group === group?.id)), [query, group?.id]);
+  const open = !query && !group;
 
   function set(next: { q?: string; in?: string }, replace = false) {
-    if (next.q !== undefined) setQuery(next.q);
-    const merged = { q: query, in: group, ...next };
-    const clean = Object.fromEntries(Object.entries(merged).filter(([, v]) => v));
-    setParams(clean, { replace, preventScrollReset: true });
+    if (next.q !== undefined) setTyping(next.q);
+    const merged = { q: typing, in: group?.id ?? "", ...next };
+    setParams(Object.fromEntries(Object.entries(merged).filter(([, v]) => v)), { replace, preventScrollReset: true });
   }
-  function openGroup(id: string) {
+  /** A kind opens at its top; Back returns to where it was picked. */
+  function pick(id: string) {
     set({ in: id });
     window.scrollTo(0, 0);
   }
 
   return (
-    <div className="items">
+    <div className="items" data-open={open ? "" : undefined}>
       <div className="items-head">
         <div className="wide">
           <h1>All {ITEMS.length} items</h1>
-          <div className="items-tools">
-            <div className="items-search">
-              <label htmlFor="find">Size, name or code</label>
-              <input id="find" type="search" value={query} onChange={(e) => set({ q: e.target.value }, true)} placeholder="16 oz, half pan, KE-BHC99" autoComplete="off" autoCapitalize="off" spellCheck={false} />
-              {query && (
-                <button type="button" onClick={() => set({ q: "" }, true)}>
-                  Clear
-                </button>
-              )}
-            </div>
-            <div className="items-select">
-              <label htmlFor="group">Kind</label>
-              <select id="group" value={group} onChange={(e) => set({ in: e.target.value })}>
-                <option value="">Everything</option>
-                {GROUPS.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name} ({g.count})
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="items-search">
+            <label htmlFor="find">Size, name or code</label>
+            <input id="find" type="search" value={typing} onChange={(e) => set({ q: e.target.value }, true)} placeholder="16 oz lid, hotel pan, KE-BHC99" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" />
+            {typing && (
+              <button type="button" onClick={() => set({ q: "" }, true)}>
+                Clear
+              </button>
+            )}
           </div>
         </div>
       </div>
       <div className="wide items-grid">
         <ul className="items-rail" aria-label="Kinds of item">
-          <li>
-            <button type="button" aria-pressed={!group} onClick={() => set({ in: "" })}>
+          <li className="items-everything">
+            <button type="button" aria-pressed={!group} onClick={() => pick("")}>
               Everything <span>{ITEMS.length}</span>
             </button>
           </li>
           {GROUPS.map((g) => (
             <li key={g.id}>
-              <button type="button" aria-pressed={group === g.id} onClick={() => set({ in: g.id })}>
+              <button type="button" aria-pressed={group === g} onClick={() => pick(g.id)}>
                 {g.name} <span>{g.count}</span>
               </button>
             </li>
           ))}
         </ul>
         <div className="items-list">
+          {!open && group && (
+            <button type="button" className="items-back" onClick={() => pick("")}>
+              {query ? "Look in every kind" : `All ${GROUPS.length} kinds`}
+            </button>
+          )}
           <p className="items-count" role="status">
-            {open ? "A few of each kind. Open one to see all of it." : `${found.length} ${found.length === 1 ? "item" : "items"}${query.trim() ? ` for “${query.trim()}”` : ""}`}
+            {open ? "A few of each kind. Open one to see all of it." : `${found.length} ${found.length === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${group ? ` in ${inside(group.name)}` : query && found.length > 1 ? ", closest first" : ""}`}
           </p>
-          {found.length === 0 && (
+          {!open && found.length === 0 && (
             <div className="items-none">
-              <h2>Nothing listed for “{query.trim()}”</h2>
-              <p>
-                Try just the size, or part of the code.{" "}
-                {group && (
-                  <button type="button" onClick={() => set({ in: "" })}>
-                    Look in every kind
-                  </button>
-                )}
-              </p>
+              <h2>Nothing listed for “{query}”</h2>
+              <p>Try just the size, or part of the code.</p>
               <button
                 type="button"
                 className="button"
-                onClick={() => ask({ name: `“${query.trim()}”`, rows: [["Looking for", query.trim()]], question: "Do you carry this? I couldn't find it on the list." })}
+                onClick={() => ask({ name: `“${query}”`, rows: [["Looking for", query]], question: "Do you carry this? I couldn't find it on the list." })}
               >
                 Ask Evertrade if they carry it
               </button>
             </div>
           )}
-          {GROUPS.map((g) => {
-            const rows = found.filter((i) => i.group === g.id);
-            if (!rows.length) return null;
-            const shown = open ? rows.slice(0, 3) : rows;
-            return (
-              <section key={g.id} className="items-group" aria-labelledby={`g-${g.id}`}>
+          {!open && found.length > 0 && (
+            <section className="items-group">
+              {group && !query && <h2>{group.name}</h2>}
+              <ul className="rows">
+                {found.map((i) => (
+                  <ItemRow key={`${i.id}${query}`} one={i} asked={query} />
+                ))}
+              </ul>
+            </section>
+          )}
+          {open &&
+            GROUPS.map((g) => (
+              <section key={g.id} className="items-group items-taste" aria-labelledby={`g-${g.id}`}>
                 <h2 id={`g-${g.id}`}>{g.name}</h2>
                 <ul className="rows">
-                  {shown.map((i) => (
-                    <ItemRow key={i.id} one={i} />
-                  ))}
+                  {ITEMS.filter((i) => i.group === g.id)
+                    .slice(0, 3)
+                    .map((i) => (
+                      <ItemRow key={i.id} one={i} />
+                    ))}
                 </ul>
-                {open && rows.length > shown.length && (
-                  <button type="button" className="items-more" onClick={() => openGroup(g.id)}>
-                    All {rows.length} in {g.name.toLowerCase().replace("libbey", "Libbey")}
-                  </button>
-                )}
+                <button type="button" className="items-more" onClick={() => pick(g.id)}>
+                  All {g.count} in {inside(g.name)}
+                </button>
               </section>
-            );
-          })}
+            ))}
           <p className="items-end">
             This is the list Evertrade published in October 2024. To check an item today, call <a href={CONTACT.tel}>{CONTACT.phone}</a>.
           </p>

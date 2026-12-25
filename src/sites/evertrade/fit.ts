@@ -25,6 +25,8 @@ export interface Lid {
   from: number;
   to: number;
   note?: string;
+  /** The lid's own listing gives no rim, only the cup. */
+  noRim?: boolean;
 }
 export interface Rim {
   mm: number;
@@ -40,7 +42,7 @@ export const RIMS: Rim[] = [
     kind: "paper",
     what: "Paper hot cup",
     cups: [{ id: 388, ids: [388, 389], size: "8 oz", oz: 8, name: "Paper cup, white or generic" }],
-    lids: [{ id: 192, ids: [192], kind: "hot", name: "Sipper dome lid", from: 8, to: 8, note: "Listed for the 8 oz hot cup, with no rim size. Ask to be sure." }],
+    lids: [{ id: 192, ids: [192], kind: "hot", name: "Sipper dome lid", from: 8, to: 8, noRim: true, note: "Listed for the 8 oz hot cup, with no rim size. Ask to be sure." }],
   },
   {
     mm: 90,
@@ -76,7 +78,7 @@ export const RIMS: Rim[] = [
       { id: 157, ids: [157], size: "10 oz", oz: 10, name: "Gourmet food container" },
       { id: 158, ids: [158], size: "16 oz", oz: 16, name: "Gourmet food container" },
     ],
-    lids: [{ id: 166, ids: [166], kind: "nohole", name: "Flat lid", from: 8, to: 16 }],
+    lids: [{ id: 166, ids: [166], kind: "nohole", name: "Flat lid", from: 8, to: 16, note: "For the 96 mm gourmet food containers" }],
   },
   {
     mm: 98,
@@ -111,42 +113,60 @@ export const RIMS: Rim[] = [
 
 /** The rim to show: 98 mm unless another is asked for. */
 export const rimOf = (mm: number): Rim => (RIMS.find((r) => r.mm === mm) ?? RIMS.find((r) => r.mm === 98))!;
+/** The 96 mm items are food containers, not cups. */
+export const thing = (rim: Rim) => (rim.kind === "tub" ? "food container" : "cup");
 export const covers = (lid: Lid, cup: Cup) => lid.from <= (cup.low ?? cup.oz) && lid.to >= cup.oz;
+/** What to say beside a lid: its listed sizes, and any cup at the same rim that the listing leaves out. */
+export function fitNote(lid: Lid, rim: Rim): string {
+  if (lid.note) return lid.note;
+  const left = rim.cups.filter((cup) => !covers(lid, cup)).map((cup) => cup.size);
+  return left.length ? `Listed for ${listedFor(lid)}. Ask about the ${left.join(" and ")}.` : `For ${listedFor(lid)}`;
+}
 export const listedFor = (lid: Lid) => (lid.from === lid.to ? `${lid.from} oz` : `${lid.from}–${lid.to} oz`);
 
-/** Sold by the name of the cup, with no rim size published. */
-export const BY_NAME: { title: string; pairs: { cups: number[]; lids: number[]; note?: string }[] }[] = [
+/** Sold by the name of the cup, with no rim size published. The lid's title and its text agree. */
+export const BY_NAME: { id: string; title: string; short: string; pairs: { cups: number[]; lids: number[]; note?: string }[] }[] = [
   {
+    id: "portion",
     title: "Portion cups",
+    short: "Portion cups",
     pairs: [
-      { cups: [172], lids: [190], note: "Squat. Its lid does not fit the tall 1 oz cup." },
-      { cups: [189], lids: [188], note: "Tall. It has a lid of its own." },
+      { cups: [172], lids: [190], note: "Squat. Does not fit the tall 1 oz cup." },
+      { cups: [189], lids: [188], note: "For the tall 1 oz cup only" },
       { cups: [173], lids: [195] },
       { cups: [180], lids: [193] },
     ],
   },
   {
-    title: "Squat cup",
-    pairs: [{ cups: [177], lids: [178] }],
-  },
-  {
-    title: "Styrofoam cups",
+    id: "foam",
+    title: "Styrofoam and squat cups",
+    short: "Styrofoam cups",
     pairs: [
       { cups: [340], lids: [345] },
       { cups: [341], lids: [344] },
+      { cups: [177], lids: [178] },
     ],
   },
   {
-    title: "Styrofoam food containers and bowls",
+    id: "bowls",
+    title: "Styrofoam bowls and soup containers",
+    short: "Foam bowls",
     pairs: [
-      { cups: [353, 354], lids: [360] },
-      { cups: [355, 358], lids: [362] },
-      { cups: [359], lids: [361, 362], note: "Two lids are listed for the 12 oz. Ask which one you need." },
-      { cups: [356], lids: [363] },
       { cups: [411], lids: [412] },
       { cups: [410], lids: [413] },
+      { cups: [356], lids: [363], note: "Matched by size only. Ask to be sure." },
     ],
   },
+];
+
+/**
+ * The lid's title gives these sizes, but its text names other cups (4J6, 6J6, 8SJ20, 12SJ20, 16MJ20),
+ * so no match is claimed.
+ */
+export const ASK_WHICH: { cups: number[]; lids: number[]; say: string }[] = [
+  { cups: [353, 354], lids: [360], say: "Ask which lid. The 6JL is listed for 4J6 and 6J6." },
+  { cups: [355, 358], lids: [362], say: "Ask which lid. The 20JL is listed for 8SJ20, 12SJ20 and 16MJ20." },
+  { cups: [359], lids: [361, 362], say: "Ask which lid. The 12JL is listed for a 12 oz styrofoam cup, the 20JL for 8SJ20, 12SJ20 and 16MJ20." },
 ];
 
 /** On the list, with no lid listed for them. */

@@ -40,8 +40,8 @@ export function GlassBench() {
   return (
     <section className="glasses">
       <div className="wide glasses-say">
-        <h2>36 Libbey glasses, from 1 oz to 34 oz</h2>
-        <p>Tap one for its case pack and code. These are sketches of each kind of glass, sized by the ounces.</p>
+        <h2>36 Libbey glasses, lined up by ounces</h2>
+        <p>They run from 1 oz to 34 oz. The Grande II has no ounces listed, so it stands at the end. These are sketches of each kind of glass, not Libbey's patterns.</p>
       </div>
       <div className="shelf" ref={list} role="group" aria-label="Libbey glasses by ounces" tabIndex={-1}>
         <div className="shelf-in" style={{ width: `calc(var(--g) * ${DRAWN.width})` }}>
@@ -60,8 +60,10 @@ export function GlassBench() {
                   {g.art.handle && <path className="glass-handle" d={g.art.handle} />}
                   {g.art.stand && <path className="glass-body" d={g.art.stand} />}
                   <path className="glass-body" d={g.art.body} />
-                  <path className="glass-shine" d={g.art.shine} />
+                  <path className="glass-heavy" d={g.art.heavy} />
                   <path className="glass-line" d={g.art.lines} />
+                  <path className="glass-rim" d={g.art.rim} />
+                  <path className="glass-shine" d={g.art.shine} />
                 </svg>
                 <span className="shelf-oz">{g.oz ? one.size!.replace(" oz", "") : "?"}</span>
               </button>
@@ -86,7 +88,7 @@ export function GlassBench() {
         <p className="glass-name">
           <b>{glass.title}</b>
           <span>
-            {glass.pack ?? "Ask about the case pack"} · {codeOf(glass.id)}
+            <strong>{codeOf(glass.id)}</strong> {glass.pack ?? "Ask about the case pack"}
           </span>
         </p>
         <button type="button" className="button" onClick={() => ask(subjectOf(glass))}>

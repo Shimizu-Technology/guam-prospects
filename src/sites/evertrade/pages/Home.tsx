@@ -1,16 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Beam, CupStack, LidInJaws, LidTop } from "../Caliper";
-import { covers, listedFor, RIMS, rimOf } from "../fit";
+import { covers, listedFor, RIMS, rimOf, thing } from "../fit";
 import { GlassBench } from "../GlassBench";
-import { BASE, codeOf, CONTACT, GROUPS, item, ITEMS } from "../lib";
+import { BASE, codeOf, CONTACT, GROUPS, item, ITEMS, packOf } from "../lib";
 import { BagNest } from "../Nest";
 import { HoursScale, Row, Stops } from "../parts";
 import { pairSubject } from "../pairs";
 
 const count = (n: number, one: string) => `${["no", "one", "two", "three", "four", "five"][n]} ${one}${n === 1 ? "" : "s"}`;
-
-const caseOf = (id: number) => (item(id).pack ?? "").replace(/ \(.*/, "");
 
 function Bench() {
   const [params, setParams] = useSearchParams();
@@ -42,10 +40,10 @@ function Bench() {
           <h1>
             Does the <span>lid fit?</span>
           </h1>
-          <p>Evertrade supplies Guam's restaurants and hotels. Pick a rim size to see which of its cups and lids go together.</p>
-          <Stops label="Rim size" name="rim" unit="mm" options={RIMS.map((r) => ({ value: r.mm, text: String(r.mm) }))} value={rim.mm} onChange={pick} />
+          <p>Evertrade supplies Guam's restaurants and hotels. Pick a rim size to see which cups and lids go together.</p>
+          <Stops label="Rim size, mm" className="rims" name="rim" options={RIMS.map((r) => ({ value: r.mm, text: String(r.mm) }))} value={rim.mm} onChange={pick} />
         </div>
-        <LidInJaws rim={rim} kind={lid.kind} code={codeOf(lid.id)} live={live} />
+        <LidInJaws rim={rim} kind={lid.kind} code={codeOf(lid.id)} stamp={!lid.noRim} live={live} />
       </div>
       <div className="beam">
         <div className="wide">
@@ -53,22 +51,27 @@ function Bench() {
         </div>
       </div>
       <div className="answer">
-        <div className="wide answer-grid">
+        <div className="wide answer-grid" style={{ ["--rim" as string]: rim.mm }}>
           <CupStack rim={rim} chosen={cupAt} onChoose={(i) => setCupAt(cupAt === i ? null : i)} />
           <div className="answer-lists">
             <h2 aria-live="polite">
-              {rim.mm} mm: {count(rim.cups.length, "cup")}, {count(rim.lids.length, "lid")}
+              {rim.mm} mm: {count(rim.cups.length, thing(rim))}, {count(rim.lids.length, "lid")}
             </h2>
             <div className="answer-cols">
-              <div>
+              <div className="answer-cups">
                 <h3>{rim.what}</h3>
                 <ul className="rows">
                   {rim.cups.map((c, i) => (
                     <Row
                       key={c.size}
                       size={c.size}
-                      name={c.ids.map((id) => (c.ids.length > 1 ? `${codeOf(id)} ${item(id).title.split(", ")[1]}` : codeOf(id))).join(", ")}
-                      lines={caseOf(c.id)}
+                      code={c.ids.map((id) => (
+                        <span key={id}>
+                          {codeOf(id)}
+                          {c.ids.length > 1 && <small> {item(id).title.split(", ")[1]}</small>}
+                        </span>
+                      ))}
+                      pack={packOf(item(c.id))}
                       subject={pairSubject(c.ids, `${rim.mm} mm`)}
                       chosen={cupAt === i}
                       onChoose={() => setCupAt(cupAt === i ? null : i)}
@@ -90,15 +93,10 @@ function Bench() {
                             <LidTop kind={l.kind} />
                           </svg>
                         }
-                        lines={
-                          <span className="codes">
-                            <span>{codeOf(l.id)}</span>
-                            <span>{caseOf(l.id)}</span>
-                          </span>
-                        }
-                        note={l.note ?? (off ? `Listed for ${listedFor(l)}. Ask about the ${cup.size}.` : `For ${listedFor(l)}`)}
+                        code={codeOf(l.id)}
+                        note={off ? `Listed for ${listedFor(l)}. Ask about the ${cup.size}.` : (l.note ?? `For ${listedFor(l)}`)}
                         dim={off}
-                        subject={pairSubject(l.ids, `${rim.mm} mm`)}
+                        subject={pairSubject(l.ids, l.noRim ? undefined : `${rim.mm} mm`)}
                         chosen={lidAt === i}
                         onChoose={() => setLidAt(i)}
                       />
@@ -108,7 +106,7 @@ function Bench() {
               </div>
             </div>
             <p className="answer-foot">
-              <Link to={`${BASE}/lids`}>See every cup and lid on one chart</Link>
+              <Link to={`${BASE}/lids?set=${rim.mm}`}>See every cup and lid on one chart</Link>
               <small>Rims are drawn to scale. Cup heights are worked out from the ounces.</small>
             </p>
           </div>
@@ -137,16 +135,14 @@ function Finder() {
               <button type="submit">Find it</button>
             </div>
           </form>
-          <p className="finder-names">
-            Names on the list:{" "}
-            {["Libbey", "Cambro", "Karat", "3M", "Dart", "Prestige", "El Dorado", "Spring Grove", "Wetnap"].map((b, i) => (
-              <span key={b}>
-                {i > 0 && ", "}
+          <h3 className="finder-by">Or by brand</h3>
+          <ul className="finder-names">
+            {["Libbey", "Cambro", "Karat", "3M", "Dart", "Prestige", "El Dorado", "Spring Grove", "Wetnap"].map((b) => (
+              <li key={b}>
                 <Link to={`${BASE}/items?q=${encodeURIComponent(b)}`}>{b}</Link>
-              </span>
+              </li>
             ))}
-            .
-          </p>
+          </ul>
         </div>
         <ul className="finder-groups">
           {GROUPS.map((g) => (
@@ -171,7 +167,7 @@ export function Home() {
         <div className="wide">
           <div className="noon-say">
             <h2>Order before noon, get it the same day</h2>
-            <p>Orders after 12 PM are delivered the next day.</p>
+            <p>Orders after 12 PM are delivered the next day. After noon on Saturday, ask which day.</p>
             <a className="button" href={CONTACT.tel}>
               Call {CONTACT.phone}
             </a>
@@ -189,7 +185,7 @@ export function Home() {
               {[
                 ["bags", "Trash bags", "4 to 55 gallons"],
                 ["boxes", "Hinged takeout boxes", "5″ to 9″"],
-                ["pans", "Steam table and foil pans", "Full down to ⅙"],
+                ["pans", "Steam table and foil pans", "Full down to 1/9"],
                 ["dishers", "Dishers", "#6 to #30"],
                 ["boards", "Cutting boards", "12 × 18″ to 18 × 24″"],
               ].map(([to, name, span]) => (

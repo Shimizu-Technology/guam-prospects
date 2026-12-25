@@ -78,7 +78,7 @@
 76|pans|Aluminum pan, half, deep, Prestige|Half|100 per case||
 77|pans|Aluminum pan, full, deep|Full|50 per case||
 78|pans|Aluminum pan, half, deep, Western|Half|100 per case||
-79|pans|Aluminum rectangle roaster|⅔|50 per case||
+79|pans|Aluminum rectangle roaster|2/3|50 per case||
 80|pans|Aluminum pan cover, full|Full|50 per case||
 81|bags|Trash bag, biodegradable, black, 16 mic|33 gal|250 per case|33 × 40″|
 82|bags|Trash bag, biodegradable, natural, 16 mic|33 gal|250 per case|33 × 40″|
@@ -139,12 +139,12 @@
 137|lids|Flat lid for gourmet food containers|96 mm|1,000 per case (20 sleeves of 50)||
 138|pans|Frying pan, non-stick, Eagleware|8, 10, 12, 14″||U.S. made|8″=SEW1020; 10″=SEW1025; 12″=SEW1030; 14″=SEW1035
 139|plates|Plastic knife, white||1,000 per case (10 bags of 100)|Medium weight|
-140|wraps|PVC film wrap|12, 18, 24″||Prestige is one of the brands listed. Ask for 24″ codes|12 × 1000=121; 12 × 2000, Prestige=122P; 12 × 3000=123F; 18 × 1000=181F; 18 × 2000=182; 18 × 2000, Prestige=182P; 18 × 3000=183F
+140|wraps|PVC film wrap|12, 18, 24″|||12 × 1000=121; 12 × 2000, Prestige=122P; 12 × 3000=123F; 18 × 1000=181F; 18 × 2000=182; 18 × 2000, Prestige=182P; 18 × 3000=183F; 24 × 2000=142
 141|wraps|Meat film wrap|15, 17, 18″|||15 × 5000=MWL15; 17 × 5000=MWL17; 18 × 5000=MWL18
 142|wraps|Pallet stretch wrap||||4 × 18 × 1000, 115 gauge=HW18115GE or HW18115WP; 4 × 18 × 1500, 90 gauge=HW1890WP or HW1890GE
 143|cups|Portion cup, squat|1 oz||Lids sold separately|
 144|cups|Portion cup, clear|2 oz|2,500 per case|Lids sold separately|
-145|wraps|Aluminum foil|12, 18, 24″||Ask about pop-up and interfolded sheets too|12 × 200, 12 per case=216; 12 × 1000=221; 12 × 1000, El Dorado=244; 18 × 1000=281; 18 × 1000, El Dorado=293; 18 × 500, Spring Grove, heavy duty=297; 24 × 1000, standard duty=241; 24 × 1000, heavy duty=242
+145|wraps|Aluminum foil|12, 18, 24″||Rolls, and pop-up or interfolded sheets|12 × 200, 12 per case=216; 12 × 1000=221; 12 × 1000, El Dorado=244; 18 × 1000=281; 18 × 1000, El Dorado=293; 18 × 500, Spring Grove, heavy duty=297; 24 × 1000, standard duty=241; 24 × 1000, heavy duty=242; Sheets, 9 × 10¾″, 500 per box=632SG; Sheets, 12 × 10¾″, 500 per box=635
 146|plates|Paper plate|9″|1,200 per case (8 packs of 150)||
 147|paper|Toilet tissue, 2 ply|500 sheets|96 rolls per case||KG046
 148|cups|Squat plastic cup|9 oz|1,000 per case (20 sleeves of 50)|Dart|
@@ -187,7 +187,7 @@
 185|straws|Flexible straw, paper wrapped|7.75″|10,000 per case (25 boxes of 400)||Black=C9091(black); Clear=C9091
 186|straws|Giant straw, paper wrapped|10.25″|1,200 per case (4 packs of 300)||Black=C9125 black; Clear=C9125
 187|straws|Stirrer straw, Karat|5.25″|10,000 per carton||Black=C9101(Black); Red=C9101(Red)
-188|straws|Stirrer straw, Karat|7.75″|5,000 per carton (10 boxes of 500)||Black=C9100(Black); Red=C9100(Red)
+188|straws|Stirrer straw, Karat|7.75″|5,000 per carton (10 boxes of 500)|Its listing gives both 7.75″ and 7.5″|Black=C9100(Black); Red=C9100(Red)
 189|straws|Paper stir straw, unwrapped|5.25″|5,000 per case (10 boxes of 500)||Black and white=KE-C9451; Red and white=KE-C9452
 190|straws|Giant paper straw, wrapped, red and white spiral|10.25″|1,200 per case (4 bags of 300)||
 191|straws|Jumbo paper straw, wrapped, white|7.75″|2,000 per case (4 bags of 500)||
@@ -242,12 +242,12 @@
 240|flatware|Dinner fork, Windsor||By the dozen||
 241|flatware|Dessert spoon, Windsor||By the dozen||
 242|flatware|Demitasse teaspoon, Windsor||||
-243|tools|Disher #30, black|1¼ oz|Sold each||
-244|tools|Disher #10, cream|3¾ oz|Sold each||
-245|tools|Disher #6, white|4⅔ oz|Sold each||
-246|tools|Disher #12, green|3¼ oz|Sold each||
-247|tools|Disher #24, red|1¾ oz|Sold each||
-248|tools|Disher #8, gray|4 oz|Sold each||
+243|tools|Disher #30, black|1¼ oz|Sold each|Ice cream disher|
+244|tools|Disher #10, cream|3¾ oz|Sold each|Ice cream disher|
+245|tools|Disher #6, white|4⅔ oz|Sold each|Ice cream disher|
+246|tools|Disher #12, green|3¼ oz|Sold each|Ice cream disher|
+247|tools|Disher #24, red|1¾ oz|Sold each|Ice cream disher|
+248|tools|Disher #8, gray|4 oz|Sold each|Ice cream disher|
 249|glass|Old Fashioned, Nob Hill|7¾ oz|By the dozen, 4 dozen per case||
 250|glass|Hi-Ball|8 oz|By the dozen, 4 dozen per case||
 251|glass|Tall whiskey (shot)|1 oz|By the dozen, 6 dozen per case||
@@ -326,10 +326,10 @@
 324|takeout|Styrofoam food container|24 oz|20 packs of 25||
 325|takeout|Styrofoam food container|16 oz|20 packs of 25||
 326|takeout|Styrofoam food container|12 oz|20 packs of 25||
-327|lids|Lid for 4 oz and 6 oz styrofoam food containers|4, 6 oz|1,000 per case||
-328|lids|Lid for 12 oz styrofoam food container|12 oz|1,000 per case||
-329|lids|Lid for 8, 12 and 16 oz styrofoam food containers|8, 12, 16 oz|1,000 per case||
-330|lids|Lid for 32 oz styrofoam food container|32 oz|500 per case||
+327|lids|Lid for 4 oz and 6 oz styrofoam food containers|4, 6 oz|1,000 per case|Listed for 4J6 and 6J6|
+328|lids|Lid for 12 oz styrofoam food container|12 oz|1,000 per case|Listed for a 12 oz styrofoam cup|
+329|lids|Lid for 8, 12 and 16 oz styrofoam food containers|8, 12, 16 oz|1,000 per case|Listed for 8SJ20, 12SJ20 and 16MJ20|
+330|lids|Lid for 32 oz styrofoam food container|32 oz|500 per case|Listed for a 32 oz styrofoam cup|
 331|tools|Can opener blade, #1 (screw)||Sold each||
 332|tools|Countertop can opener, #1||||
 333|tools|Knife holder part for #1 can opener||Sold each||
@@ -368,7 +368,7 @@
 366|cups|Paper cup, white|24 oz|500 per case (20 sleeves of 25)|90 mm rim. Lids sold separately|
 367|cups|Paper cup, generic|24 oz|500 per case (20 sleeves of 25)|90 mm rim. Lids sold separately|
 368|cups|Paper cup, white|2 oz|2,000 per case||
-369|pans|Steam table pan|Full, ½, ⅓, ¼, ⅙|||Full, 2½″ deep=88002; Full, 4″ deep=88004; Full, 4″ deep, perforated=8004P; Full, 6″ deep=88006; ½, 2½″ deep=88122; ½, 6″ deep=88126; ⅓, 4″ deep=88134; ⅓, 6″ deep=88136; ¼, 6″ deep=88146; ⅙, 4″ deep=88164
+369|pans|Steam table pan|Full to 1/9|||Full, 2½″ deep=88002; Full, 4″ deep=88004; Full, 4″ deep, perforated=8004P; Full, 6″ deep=88006; ½, 2½″ deep=88122; ½, 6″ deep=88126; ⅓, 4″ deep=88134; ⅓, 6″ deep=88136; ¼, 6″ deep=88146; ⅙, 4″ deep=88164; ⅙, 6″ deep=88166; ⅑, 4″ deep=88194
 370|tools|Food portioner|2, 3, 4, 8 oz||Handle color varies by size|2 oz=5742; 3 oz=5743; 3 oz, perforated=5743P; 4 oz=5744; 4 oz, perforated=5724P; 8 oz=5748
 371|takeout|Styrofoam food bowl|32 oz|300 per case||
 372|takeout|Styrofoam food bowl|22 oz|500 per case||

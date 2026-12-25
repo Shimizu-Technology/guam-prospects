@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { BASE, CONTACT, subjectOf, useAsk, type Item, type Subject } from "./lib";
+import { BASE, CONTACT, noteOf, packOf, rowName, subjectOf, useAsk, variantOf, type Item, type Subject } from "./lib";
 
 export function Wordmark() {
   return (
@@ -89,21 +89,27 @@ export function Keep({ children }: { children: string }) {
   );
 }
 
-/** Size first, then what it is, then how it's packed and its code. Every list on the site uses this row. */
+/** Size first, then what it is and its code, with the case pack under the size. Every list on the site uses this row. */
 export function Row({
   size,
   name,
-  lines,
+  detail,
+  code,
+  pack,
   subject,
   art,
   dim,
   note,
   chosen,
   onChoose,
+  more,
 }: {
   size?: string;
-  name: string;
-  lines?: ReactNode;
+  name?: string;
+  /** Said beside the name when there's room. `always` keeps it on a phone. */
+  detail?: { text: string; always?: boolean };
+  code?: ReactNode;
+  pack?: string;
   subject: Subject;
   art?: ReactNode;
   dim?: boolean;
@@ -111,62 +117,105 @@ export function Row({
   /** Rows that also change a drawing. */
   chosen?: boolean;
   onChoose?: () => void;
+  more?: ReactNode;
 }) {
   const ask = useAsk();
+  const [sold, ...rest] = (pack ?? "").split(", ");
   const inside = (
     <>
       {art ?? <span className="row-size">{size}</span>}
-      <span className="row-text">
+      {(name || detail) && (
         <span className="row-name">
-          <Keep>{name}</Keep>
+          {name}
+          {detail && (
+            <span className="row-detail" data-always={detail.always ? "" : undefined}>
+              {detail.text}
+            </span>
+          )}
         </span>
-        {lines && <span className="row-lines">{lines}</span>}
-        {note && <span className="row-note">{note}</span>}
-      </span>
+      )}
+      {code && <span className="row-code">{code}</span>}
+      {pack && (
+        <span className="row-pack">
+          {sold}
+          {rest.length > 0 && <span>, {rest.join(", ")}</span>}
+        </span>
+      )}
+      {note && <span className="row-note">{note}</span>}
     </>
   );
   return (
-    <li className="row" data-dim={dim ? "" : undefined} data-on={chosen ? "" : undefined}>
+    <li className="row" data-dim={dim ? "" : undefined} data-on={chosen ? "" : undefined} data-nosize={!art && !size ? "" : undefined}>
       {onChoose ? (
         <button type="button" className="row-main" aria-pressed={chosen} onClick={onChoose}>
           {inside}
         </button>
       ) : (
-        <span className="row-main">{inside}</span>
+        <div className="row-main">{inside}</div>
       )}
       <button type="button" className="row-ask" onClick={() => ask(subject)} aria-label={`Ask about ${subject.name}`}>
         Ask
       </button>
+      {more}
     </li>
   );
 }
 
-export function Codes({ codes }: { codes?: Item["codes"] }) {
-  if (!codes?.length) return null;
-  return (
-    <span className="codes">
-      {codes.map(([label, code]) => (
-        <span key={label + code}>
-          {label && <em>{label} </em>}
-          {code}
-        </span>
-      ))}
-    </span>
-  );
+/** A code holds together at the end of a line instead of breaking at its hyphens. */
+export function Code({ children }: { children: string }) {
+  return children.split(" ").map((word, i) => (
+    <Fragment key={i}>
+      {i > 0 && " "}
+      <span className="keep">{word}</span>
+    </Fragment>
+  ));
 }
 
-export function ItemRow({ one, size = one.size, name = one.title }: { one: Item; size?: string; name?: string }) {
+const flat = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Any item on the list. One with several codes opens to show each, and opens itself when one was searched for. */
+export function ItemRow({ one, size = one.size, name = rowName(one), asked = "" }: { one: Item; size?: string; name?: string; asked?: string }) {
+  const ask = useAsk();
+  const codes = one.codes ?? [];
+  const hunted = flat(asked);
+  const hit = hunted.length > 2 && codes.some(([label, code]) => flat(code).startsWith(hunted) || (/^[A-Z][a-z]+$/.test(label) && asked.toLowerCase().split(/\s+/).includes(label.toLowerCase())));
+  const [flipped, setFlipped] = useState(false);
+  const open = hit !== flipped;
+  const note = noteOf(one);
+  const many = codes.length > 1;
   return (
     <Row
       size={size}
       name={name}
+      detail={note ? { text: note, always: one.group === "cups" || one.group === "lids" } : undefined}
+      pack={packOf(one)}
       subject={subjectOf(one)}
-      lines={
-        <>
-          {one.pack && <span>{one.pack}</span>}
-          {one.detail && <span>{one.detail}</span>}
-          <Codes codes={one.codes} />
-        </>
+      code={
+        many ? (
+          <button type="button" className="row-codes" aria-expanded={open} onClick={() => setFlipped(!flipped)}>
+            {codes.length} codes
+          </button>
+        ) : (
+          codes[0] && <Code>{codes[0][1]}</Code>
+        )
+      }
+      more={
+        many &&
+        open && (
+          <ul className="variants">
+            {codes.map(([label, code]) => (
+              <li key={label + code}>
+                <button type="button" onClick={() => ask(variantOf(one, label, code))}>
+                  <span>{label}</span>
+                  <b>
+                    <Code>{code}</Code>
+                  </b>
+                  <i>Ask</i>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
       }
     />
   );
@@ -180,6 +229,7 @@ export function Stops<T extends string | number>({
   value,
   onChange,
   unit,
+  className = "",
 }: {
   label: string;
   name: string;
@@ -187,9 +237,10 @@ export function Stops<T extends string | number>({
   value: T;
   onChange: (value: T) => void;
   unit?: string;
+  className?: string;
 }) {
   return (
-    <fieldset className="stops">
+    <fieldset className={`stops ${className}`}>
       <legend>{label}</legend>
       <div className="stops-row">
         {options.map((o) => (
@@ -230,11 +281,12 @@ export function HoursScale() {
   const [now] = useState(guamNow);
   const showing = now.hour >= 8 && now.hour <= 17;
   const today = DAYS.find((d) => d.on.includes(now.day));
+  const late = today && now.hour >= 12;
   const status = !today
     ? "It's Sunday on Guam, and no Sunday hours are published."
     : now.hour < 12
       ? `It's ${clock(now.hour)} on Guam, before the noon cutoff.`
-      : `It's ${clock(now.hour)} on Guam, past today's noon cutoff.`;
+      : `It's ${clock(now.hour)} on Guam, past today's noon cutoff.${late && now.day === 6 ? " No Sunday hours are published, so ask which day." : ""}`;
   return (
     <div className="hours">
       <div className="hours-chart">
@@ -255,9 +307,15 @@ export function HoursScale() {
                   <i className="before" style={{ left: pct(d.from), width: `calc(${pct(12)} - ${pct(d.from)})` }}>
                     {d === DAYS[0] && "Same day"}
                   </i>
-                  <i className="after" style={{ left: pct(12), width: `calc(${pct(d.to)} - ${pct(12)})` }}>
-                    {d === DAYS[0] && "Next day"}
-                  </i>
+                  {d.on[0] === 6 ? (
+                    <i className="which" style={{ left: pct(12) }}>
+                      Ask which day
+                    </i>
+                  ) : (
+                    <i className="after" style={{ left: pct(12), width: `calc(${pct(d.to)} - ${pct(12)})` }}>
+                      {d === DAYS[0] && "Next day"}
+                    </i>
+                  )}
                   {showing && d === today && <b style={{ left: pct(now.hour) }} />}
                 </span>
               </dd>

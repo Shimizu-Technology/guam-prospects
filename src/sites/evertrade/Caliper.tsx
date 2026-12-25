@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type PointerEvent } from "react";
+import { useId, useState, type PointerEvent } from "react";
 import { cupShape, RIMS, type Cup, type CupKind, type LidKind, type Rim } from "./fit";
 
 /** A lid from above, drawn at a radius of 50 around 0,0. Fill and line colors come from CSS. */
@@ -62,7 +62,7 @@ export function LidTop({ kind, label, code }: { kind: LidKind; label?: string; c
         <>
           <path id={`${id}t`} d="M-20.5 0 A20.5 20.5 0 0 1 20.5 0" fill="none" />
           <path id={`${id}b`} d="M-24.6 0 A24.6 24.6 0 0 0 24.6 0" fill="none" />
-          {kind !== "sipper" && (
+          {kind !== "sipper" && label !== " " && (
             <text className="lid-text">
               <textPath href={`#${id}t`} startOffset="50%" textAnchor="middle">
                 {label}
@@ -128,8 +128,8 @@ export function CupStack({ rim, chosen, onChoose }: { rim: Rim; chosen: number |
   return (
     <svg
       className="stack"
-      viewBox={`-7 0 121 ${tallest + 3}`}
-      style={{ height: `calc(var(--mm) * ${tallest + 3})` }}
+      viewBox={`-7 0 ${rim.mm + 14} ${tallest + 3}`}
+      style={{ width: `calc(var(--mm) * ${rim.mm + 14})`, height: `calc(var(--mm) * ${tallest + 3})` }}
       data-kind={rim.kind}
       role="img"
       aria-label={`${rim.cups.map((c) => c.size).join(", ")} drawn from the side at the same ${rim.mm} millimeter rim`}
@@ -143,6 +143,9 @@ export function CupStack({ rim, chosen, onChoose }: { rim: Rim; chosen: number |
         <g key={cup.size} className="cup-mark" data-on={chosen === index ? "" : undefined} data-dim={chosen !== null && chosen !== index ? "" : undefined} onClick={() => onChoose(index)}>
           <path d={`M${(rim.mm + base) / 2 + 1} ${height}H${rim.mm - 8.2}`} />
           <text x={rim.mm - 7} y={height + 1.9}>
+            {cup.size}
+          </text>
+          <text className="cup-in" x={rim.mm / 2} y={height - (rim.kind === "paper" ? 6.6 : rim.kind === "clear" ? 7.2 : 4)} textAnchor="middle">
             {cup.size}
           </text>
         </g>
@@ -168,72 +171,88 @@ export function CupFamily({ rim }: { rim: Rim }) {
 
 const TICKS = Array.from({ length: 701 }, (_, i) => `M${i} 0V${i % 10 === 0 ? 5.4 : i % 5 === 0 ? 3.8 : 2.4}`).join("");
 const INCHES = Array.from({ length: 221 }, (_, i) => `M${(i * 25.4) / 8} 14V${i % 8 === 0 ? 10.2 : i % 4 === 0 ? 11.4 : 12.4}`).join("");
+/** The phone's ruler is half again as tall, with every other ten marked, so a thumb can hold it. */
+const TICKS_TALL = Array.from({ length: 401 }, (_, i) => `M${i} 0V${i % 10 === 0 ? 7.4 : i % 5 === 0 ? 5 : 3.2}`).join("");
 const TENS = Array.from({ length: 70 }, (_, i) => (i + 1) * 10);
 
 export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | null; onMove: (mm: number) => void; onDrop: () => void }) {
-  const svg = useRef<SVGSVGElement>(null);
   const [held, setHeld] = useState(false);
   const at = live ?? mm;
+  const hold = {
+    onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
+      const to = read(e);
+      if (to > 118) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setHeld(true);
+      onMove(to);
+    },
+    onPointerMove: (e: PointerEvent) => held && onMove(read(e)),
+    onPointerUp: drop,
+    onPointerCancel: drop,
+  };
 
+  function drop() {
+    setHeld(false);
+    onDrop();
+  }
   function read(e: PointerEvent) {
-    const box = svg.current!.getBoundingClientRect();
+    const box = e.currentTarget.getBoundingClientRect();
     return ((e.clientX - box.left) / box.width) * 707 - 7;
   }
+  const reading = `${Math.round(at)} mm`;
   return (
-    <svg
-      ref={svg}
-      className="beam-scale"
-      viewBox="-7 0 707 14"
-      aria-hidden="true"
-      data-held={held ? "" : undefined}
-      onPointerDown={(e) => {
-        const to = read(e);
-        if (to > 118) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setHeld(true);
-        onMove(to);
-      }}
-      onPointerMove={(e) => held && onMove(read(e))}
-      onPointerUp={() => {
-        setHeld(false);
-        onDrop();
-      }}
-      onPointerCancel={() => {
-        setHeld(false);
-        onDrop();
-      }}
-    >
-      <path className="beam-tick" d={TICKS} />
-      <path className="beam-tick" d={INCHES} />
-      {TENS.map((n) => (
-        <text key={n} x={n} y="9.3" textAnchor="middle" className="beam-number">
-          {n}
-        </text>
-      ))}
-      {RIMS.map((r) => (
-        <path key={r.mm} className="beam-stop" d={`M${r.mm} 0l-1.3 -0.2h2.6zM${r.mm} 0V6.4`} />
-      ))}
-      <g className="slide" style={{ transform: `translateX(${at}px)` }}>
-        <rect className="slide-body" x="-31" y="1.6" width="38" height="10.8" rx="1.6" />
-        <path className="slide-grip" d="M2 4.2V9.8M3.6 4.2V9.8M5.2 4.2V9.8" />
-        <text className="slide-read" x="-2" y="9.4" textAnchor="end">
-          {Math.round(at)} mm
-        </text>
-      </g>
-    </svg>
+    <>
+      <svg className="beam-scale" data-tall="" viewBox="-7 0 707 21" aria-hidden="true" {...hold}>
+        <path className="beam-tick" d={TICKS_TALL} />
+        {TENS.filter((n) => n % 20 === 0 && n < 400).map((n) => (
+          <text key={n} x={n} y="15.6" textAnchor="middle" className="beam-number">
+            {n}
+          </text>
+        ))}
+        {RIMS.map((r) => (
+          <path key={r.mm} className="beam-stop" d={`M${r.mm} 0V9`} />
+        ))}
+        <g className="slide" style={{ transform: `translateX(${at}px)` }}>
+          <rect className="slide-body" x="-42" y="2.4" width="49" height="16.2" rx="2.2" />
+          <path className="slide-grip" d="M1.4 6.4V14.6M3.2 6.4V14.6M5 6.4V14.6" />
+          <text className="slide-read" x="-2.4" y="13.7" textAnchor="end">
+            {reading}
+          </text>
+        </g>
+      </svg>
+      <svg className="beam-scale" viewBox="-7 0 707 14" aria-hidden="true" {...hold}>
+        <path className="beam-tick" d={TICKS} />
+        <path className="beam-tick" d={INCHES} />
+        {TENS.map((n) => (
+          <text key={n} x={n} y="9.3" textAnchor="middle" className="beam-number">
+            {n}
+          </text>
+        ))}
+        {RIMS.map((r) => (
+          <path key={r.mm} className="beam-stop" d={`M${r.mm} 0l-1.3 -0.2h2.6zM${r.mm} 0V6.4`} />
+        ))}
+        <g className="slide" style={{ transform: `translateX(${at}px)` }}>
+          <rect className="slide-body" x="-31" y="1.6" width="38" height="10.8" rx="1.6" />
+          <path className="slide-grip" d="M2 4.2V9.8M3.6 4.2V9.8M5.2 4.2V9.8" />
+          <text className="slide-read" x="-2" y="9.4" textAnchor="end">
+            {reading}
+          </text>
+        </g>
+      </svg>
+    </>
   );
 }
 
 /** The lid held between the jaws, with the other published rims as hairlines from the same corner. */
-export function LidInJaws({ rim, kind, code, live }: { rim: Rim; kind: LidKind; code: string; live: number | null }) {
+export function LidInJaws({ rim, kind, code, stamp, live }: { rim: Rim; kind: LidKind; code: string; stamp: boolean; live: number | null }) {
   return (
-    <svg className="plan" viewBox="-7 -108 121 108" role="img" aria-label={`A ${rim.mm} millimeter lid held between the jaws of a caliper`}>
+    <svg className="plan" viewBox="-7 -108 121 108" role="img" aria-label={stamp ? `A ${rim.mm} millimeter lid held between the jaws of a caliper` : `The lid listed for the ${rim.cups[0]?.size} cup, in a caliper set to the ${rim.mm} millimeter rim of the cup`}>
       {RIMS.filter((r) => r.mm > rim.mm).map((r) => (
         <circle key={r.mm} className="ring" cx={r.mm / 2} cy={-r.mm / 2} r={r.mm / 2} />
       ))}
       <g className="held" style={{ transform: `scale(${rim.mm / 100})` }}>
         <g transform="translate(50 -50)">
-          <LidTop kind={kind} label={`${rim.mm} mm`} code={code} />
+          <LidTop kind={kind} label={stamp ? `${rim.mm} mm` : " "} code={code} />
         </g>
       </g>
       <path className="jaw" d="M0 0V-76H-1.6Q-7 -66 -7 -50V0Z" />

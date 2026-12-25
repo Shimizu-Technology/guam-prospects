@@ -1,5 +1,7 @@
 import { createContext, useContext } from "react";
+import { searchItems } from "../../kit/search";
 import data from "./data/items.json";
+import { covers, RIMS } from "./fit";
 import site from "./site.json";
 
 export const BASE = "/evertrade";
@@ -27,8 +29,8 @@ export const ITEMS = (() => {
     if (!place.has(family)) place.set(family, i);
   });
   const amount = (one: Item) => {
-    const n = normalize(one.size ?? "").match(/^(\d+)?(?: ?(\d)\/(\d))?/);
-    return Number(n?.[1] ?? 0) + (n?.[2] ? Number(n[2]) / Number(n[3]) : 0);
+    const [, whole, part] = /^(\d*\.?\d*)([½⅓⅔¼¾⅙⅜⅞])?/.exec(one.size ?? "") ?? [];
+    return Number(whole || 0) + (part ? { "½": 1 / 2, "⅓": 1 / 3, "⅔": 2 / 3, "¼": 1 / 4, "¾": 3 / 4, "⅙": 1 / 6, "⅜": 3 / 8, "⅞": 7 / 8 }[part]! : 0);
   };
   const rank = (one: Item) => (one.group === "bags" ? 0 : (place.get(one.group + one.title) ?? 0));
   return [...all].sort((a, b) => rank(a) - rank(b) || amount(a) - amount(b));
@@ -53,51 +55,142 @@ export interface Subject {
 
 export const codeText = (codes: Item["codes"] = []) => codes.map(([label, code]) => (label ? `${label}: ${code}` : code)).join(", ");
 
+const lower = (text: string) => (/^(PVC|T-shirt|Fold|Philippine)/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
+
+/** "16 oz clear plastic cup", but never the same size or the same word twice. */
+export function nameOf(one: Item, size = one.size): string {
+  const said = one.title.toLowerCase();
+  // Glass names are names: Old Fashioned, Super Mug.
+  const name = one.group === "glass" ? one.title : lower(one.title);
+  const plain = size && size.length < 12 && !size.includes(",") && !/^(full|half|2\/3|[½])/i.test(size) && !said.includes(size.toLowerCase().replace(/ (tall|oz)$/, ""));
+  return plain ? `${size} ${name}` : name;
+}
+
 export function subjectOf(one: Item, size = one.size): Subject {
   const rows: [string, string][] = [["Item", one.title]];
   if (size) rows.push(["Size", size]);
   if (one.pack) rows.push(["Sold as", one.pack]);
   if (one.codes?.length) rows.push([one.codes.length > 1 ? "Codes" : "Code", codeText(one.codes)]);
   if (one.detail) rows.push(["Listed note", one.detail]);
-  return { name: size && size.length < 12 ? `${size} ${one.title.charAt(0).toLowerCase()}${one.title.slice(1)}` : one.title, rows };
+  return { name: nameOf(one, size), rows };
 }
+
+/** One size or color of an item that has several codes. */
+export function variantOf(one: Item, label: string, code: string): Subject {
+  const known = one.title.toLowerCase().includes(label.toLowerCase());
+  return {
+    name: known ? lower(one.title) : `${lower(one.title)}, ${/^[A-Z][a-z]/.test(label) ? lower(label) : label}`,
+    rows: [["Item", one.title], ["Which", label], ...(one.pack ? [["Sold as", one.pack] as [string, string]] : []), ["Code", code]],
+  };
+}
+
+/** What a row says about an item besides its name. The rest waits in the question. */
+const TOLD = /(^|\. )(Lids sold separately|Compostable bagasse|Ice cream disher)/g;
+export const noteOf = (one: Item) => one.detail?.replace(TOLD, "").replace(/^(For .*oz) plastic cups$/, "$1 cups").trim() ?? "";
+/** The size stands beside a lid's name in a row, so the name leaves it out. */
+export const rowName = (one: Item) => (one.group === "lids" ? one.title.replace(/ for (?:[\d, ]|and )+oz /, " for ").replace(/ 4 oz and 6 oz /, " ") : one.title);
+/** The case pack without its sleeves: "1,000 per case". */
+export const packOf = (one: Item) => (one.pack ?? "").replace(/ \(.*\)/, "").replace(/^(\d+) (?:packs|boxes) of (\d+)/, "$1 × $2");
 
 export const AskContext = createContext<(subject: Subject) => void>(() => {});
 export const useAsk = () => useContext(AskContext);
 
 /* ---------- Search ---------- */
 
-/** "20 oz", "20oz" and `9 x 9"` all have to find the same rows. */
-export function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[½⅓⅔¼¾⅙⅜⅞]/g, (f) => ` ${{ "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅙": "1/6", "⅜": "3/8", "⅞": "7/8" }[f]}`)
-    .replace(/[″"'’,()]/g, "")
-    .replace(/styrofoam/g, "styrofoam foam")
-    .replace(/(\d)\s*[×x]\s*(?=\d)/g, "$1x")
-    .replace(/gallons?/g, "gal")
-    .replace(/(\d)\s+(oz|mm|gal|mic|mil|ft)\b/g, "$1$2")
-    .replace(/\s+/g, " ")
-    .trim();
+const FRACTIONS: Record<string, [plain: string, word: string]> = {
+  "½": ["1/2", "half"],
+  "⅓": ["1/3", "third"],
+  "⅔": ["2/3", ""],
+  "¼": ["1/4", "quarter"],
+  "¾": ["3/4", ""],
+  "⅙": ["1/6", "sixth"],
+  "⅑": ["1/9", "ninth"],
+  "⅜": ["3/8", ""],
+  "⅞": ["7/8", ""],
+};
+const DECIMALS: Record<string, string> = { "½": ".5", "¼": ".25", "¾": ".75" };
+
+/** Sizes as they are typed: 9″ × 9″ is 9x9, 12–24 oz is 12 oz and 24 oz, 5½ is 5 1/2 and 5.5. */
+function typed(text: string): string {
+  const spread = text.replace(/((?:\d+(?:, |–| and |, and ))+)(\d+) (oz|gal|mm)/g, (whole, first: string, last: string, unit: string) =>
+    [whole, ...first.match(/\d+/g)!, last].join(` ${unit} `),
+  );
+  const decimals = [...spread.matchAll(/(\d+)([½¼¾])( oz)?/g)].map(([, n, f, unit = ""]) => `${n}${DECIMALS[f!]}${unit}`);
+  return `${spread.replace(/(\d?)([½⅓⅔¼¾⅙⅑⅜⅞])/g, (_, n: string, f: string) => (n ? `${n} ${FRACTIONS[f]![0]}` : FRACTIONS[f]!.join(" ")))} ${decimals.join(" ")}`
+    .replace(/[″"]/g, "")
+    .replace(/\s*×\s*/g, "x");
 }
 
-const ALSO: Record<string, string> = {
-  takeout: "to-go togo clamshell box",
-  bags: "garbage",
-  flatware: "flatware cutlery",
-  glass: "glass glasses libbey",
-};
-const HAY = new Map(
+/** Other names a kitchen uses for the same thing. */
+const ALSO: [RegExp, string][] = [
+  [/^Paper cup.*(80|90) mm rim/, "coffee cup hot cup to go cup"],
+  [/^Clear plastic cup/, "cold cup"],
+  [/^Sipper dome lid/, "coffee lid coffee cup lid hot cup lid"],
+  [/^Portion cup/, "sauce cup ramekin souffle cup condiment cup dipping cup finadene cup"],
+  [/^Lid for .*portion cup/, "sauce cup lid ramekin lid souffle cup lid"],
+  [/^Toilet tissue|^Jumbo toilet tissue/, "toilet paper bathroom tissue bath tissue tp"],
+  [/paper towel/i, "hand towel papertowel"],
+  [/^Hair net/, "hairnet"],
+  [/^Bouffant cap/, "hair cover"],
+  [/^Trash bag/, "trashbag garbage bag rubbish bag can liner bin liner"],
+  [/^PVC film wrap/, "plastic wrap cling wrap cling film food wrap"],
+  [/^Meat film wrap/, "plastic wrap cling wrap"],
+  [/^Pallet stretch wrap/, "shrink wrap"],
+  [/^Aluminum foil/, "tin foil tinfoil"],
+  [/^Aluminum (pan|oval|rectangle)/, "foil pan catering pan disposable pan"],
+  [/^Aluminum pan, full/, "full size"],
+  [/^Aluminum rectangle/, "two thirds"],
+  [/^Aluminum pan, half/, "half size 1/2"],
+  [/^Parchment/, "baking paper baking sheet liner"],
+  [/^Steam table pan/, "hotel pan steam pan chafing pan insert pan half pan third pan quarter pan sixth pan ninth pan full pan 1/2 1/3 1/4 1/6 1/9 stainless"],
+  [/^Disher/, "ice cream scoop scooper food scoop"],
+  [/^Food portioner/, "spoodle portion spoon"],
+  [/^(Super Mug|Mug|Maxim mug)/, "beer mug beer glass"],
+  [/^(Pint|Flare pilsner)/, "beer glass"],
+  [/^Cocktail glass/, "martini glass"],
+  [/^(Wine|Tall wine)/, "wine glass"],
+  [/^Champagne|^Flute/, "champagne glass"],
+  [/^Tequila shooter|^Tall whiskey/, "shot glass"],
+  [/^Frying pan/, "skillet fry pan"],
+  [/^Cutting board/, "chopping board"],
+  [/^Hinged container/, "clamshell to go box togo box takeout box take out box"],
+  [/^Fold-To-Go/, "takeout box take out box"],
+  [/ontainer and lid/, "to go container togo container takeout container meal prep"],
+  [/food (container|bowl)/, "soup container soup bowl to go"],
+  [/^Cutlery kit/, "utensil set cutlery set"],
+  [/^Plastic (fork|spoon|knife|spork)|^Wooden (fork|spoon)/, "disposable cutlery utensil"],
+  [/^Housekeeping gloves/, "rubber gloves cleaning gloves"],
+  [/[Ss]crub|[Ss]couring|sponge/, "scrubber sponge scrub pad"],
+  [/^T-shirt bag/, "tshirt bag plastic bag shopping bag grocery bag"],
+  [/paper bag/, "lunch bag"],
+  [/[Ss]tirrer|stir straw/, "coffee stirrer"],
+  [/^Pleated chef hat|^Cook's hat/, "chef hat"],
+  [/^Flat lid$|^Flat lid, no hole/, "cold cup lid"],
+];
+const BY_GROUP: Record<string, string> = { glass: "glass glasses glassware libbey", flatware: "silverware flatware cutlery" };
+
+/** Every size of cup a lid is listed for, so "16 oz lid" finds the 98 mm lid. */
+const CUP_SIZES = new Map(RIMS.flatMap((rim) => rim.lids.flatMap((lid) => lid.ids.map((id) => [id, rim.cups.filter((cup) => covers(lid, cup)).map((cup) => typed(cup.size)).join(" ")] as const))));
+
+const TEXT = new Map(
   ITEMS.map((one) => {
-    const group = GROUPS.find((g) => g.id === one.group);
-    return [one.id, normalize([one.size, one.title, one.detail, one.pack, codeText(one.codes), group?.name, ALSO[one.group], one.tags?.join(" ")].join(" "))];
+    const also = ALSO.filter(([test]) => test.test(`${one.title} ${one.detail ?? ""}`)).map(([, words]) => words);
+    const parts = [one.title, one.size, codeText(one.codes), noteOf(one), one.tags?.includes("foam") && "foam", ...also, BY_GROUP[one.group], CUP_SIZES.get(one.id), /^Hinged.*[^×]$/.test(one.title) && !one.size!.includes("×") && `${parseInt(one.size!)}x${parseInt(one.size!)}`];
+    return [one.id, typed(parts.filter(Boolean).join(" "))];
   }),
 );
 
+const plain = (text: string) => typed(text).toLowerCase().replace(/[^a-z0-9.]+/g, " ");
+const OWN = new Map(ITEMS.map((one) => [one.id, plain(`${one.title} ${one.size ?? ""} ${codeText(one.codes)}`)]));
+/** A lid or a dispenser goes with something else, so it follows that thing unless it was asked for. */
+const goesWith = (one: Item) => (one.group === "lids" ? "lid" : one.title.startsWith("Dispenser for") ? "dispenser" : "");
+
+/** Closest first, from the kit. Among those, an item's own name beats another name for it. */
 export function search(query: string, group = ""): Item[] {
-  const words = normalize(query)
-    .split(" ")
-    .filter(Boolean)
-    .map((w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
-  return ITEMS.filter((one) => (!group || one.group === group) && words.every((w) => HAY.get(one.id)!.includes(w)));
+  const found = searchItems(group ? ITEMS.filter((one) => one.group === group) : ITEMS, typed(query), (one) => TEXT.get(one.id)!);
+  const asked = plain(query);
+  const words = asked.split(" ").map((word) => (word.length > 3 ? word.replace(/s$/, "") : word));
+  const after = (one: Item) => (goesWith(one) && !asked.includes(goesWith(one)) ? 2 : 0) + (words.every((word) => OWN.get(one.id)!.includes(word)) ? 0 : 1);
+  const lidless = asked.includes("lid") ? (one: Item) => (one.group === "lids" ? 0 : 4) : () => 0;
+  return found.map((one) => ({ one, place: after(one) + lidless(one) })).sort((a, b) => a.place - b.place).map(({ one }) => one);
 }

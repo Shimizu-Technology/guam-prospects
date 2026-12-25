@@ -76,6 +76,10 @@ export interface Sketch {
   /** Stem and foot. */
   stand?: string;
   shine: string;
+  /** The thick glass at the bottom. */
+  heavy: string;
+  /** The inside of the rim. */
+  rim: string;
 }
 
 export function sketch(shape: Shape, oz: number | null): Sketch {
@@ -93,7 +97,8 @@ export function sketch(shape: Shape, oz: number | null): Sketch {
     const floor = shape === "shot" || shape === "rocks" || shape === "nob" ? h * 0.14 : h * 0.07;
     const at = (y: number) => b / 2 + ((t - b) / 2) * (y / h);
     const body = `M${n(c - t / 2)} ${n(-h)}L${n(c - b / 2)} -3Q${n(c - b / 2)} 0 ${n(c - b / 2 + 3)} 0H${n(c + b / 2 - 3)}Q${n(c + b / 2)} 0 ${n(c + b / 2)} -3L${n(c + t / 2)} ${n(-h)}Z`;
-    let lines = `M${n(c - at(floor) + 3)} ${n(-floor)}Q${n(c)} ${n(-floor + 5)} ${n(c + at(floor) - 3)} ${n(-floor)}`;
+    const heavy = `M${n(c - at(floor) + 2.6)} ${n(-floor)}Q${n(c)} ${n(-floor + 6)} ${n(c + at(floor) - 2.6)} ${n(-floor)}L${n(c + b / 2 - 2)} -2.4H${n(c - b / 2 + 2)}Z`;
+    let lines = "";
     if (shape === "facet") {
       const y = h * 0.74;
       lines += `M${n(c - at(y))} ${n(-y)}H${n(c + at(y))}`;
@@ -108,16 +113,17 @@ export function sketch(shape: Shape, oz: number | null): Sketch {
     }
     if (shape === "shot" && (oz ?? 0) >= 2) lines += `M${n(c - at(h * 0.8))} ${n(-h * 0.8)}H${n(c + at(h * 0.8))}`;
     const shine = `M${n(c - at(h * 0.86) + 8)} ${n(-h * 0.86)}L${n(c - at(h * 0.34) + 8)} ${n(-h * 0.34)}`;
-    return { width: w, height: h, body, lines, shine };
+    return { width: w, height: h, body, lines, shine, heavy, rim: `M${n(c - at(h - 3.4))} ${n(-h + 3.4)}H${n(c + at(h - 3.4))}` };
   }
 
   if (shape === "mug") {
     const body = `M${n(c - t / 2)} ${n(-h)}L${n(c - b / 2)} -4Q${n(c - b / 2)} 0 ${n(c - b / 2 + 4)} 0H${n(c + b / 2 - 4)}Q${n(c + b / 2)} 0 ${n(c + b / 2)} -4L${n(c + t / 2)} ${n(-h)}Z`;
     const x = c + b / 2 - 1;
     const handle = `M${n(x - 1)} ${n(-h * 0.8)}H${n(x + h * 0.16)}Q${n(x + h * 0.3)} ${n(-h * 0.8)} ${n(x + h * 0.3)} ${n(-h * 0.62)}V${n(-h * 0.42)}Q${n(x + h * 0.3)} ${n(-h * 0.2)} ${n(x + h * 0.12)} ${n(-h * 0.2)}H${n(x)}`;
-    let lines = `M${n(c - b / 2 + 4)} ${n(-h * 0.1)}Q${n(c)} ${n(-h * 0.06)} ${n(c + b / 2 - 4)} ${n(-h * 0.1)}`;
+    const heavy = `M${n(c - b / 2 + 2.6)} ${n(-h * 0.12)}Q${n(c)} ${n(-h * 0.07)} ${n(c + b / 2 - 2.6)} ${n(-h * 0.12)}V-2.4H${n(c - b / 2 + 2.6)}Z`;
+    let lines = "";
     for (const f of [-0.56, -0.2, 0.2, 0.56]) lines += `M${n(c + (f * t) / 2)} ${n(-h * 0.72)}L${n(c + (f * b) / 2)} ${n(-h * 0.18)}`;
-    return { width: w + h * 0.3, height: h, body, lines, handle, shine: `M${n(c - t / 2 + 8)} ${n(-h * 0.88)}L${n(c - b / 2 + 8)} ${n(-h * 0.24)}` };
+    return { width: w + h * 0.3, height: h, body, lines, handle, heavy, rim: `M${n(c - t / 2)} ${n(-h + 3.4)}H${n(c + t / 2)}`, shine: `M${n(c - t / 2 + 8)} ${n(-h * 0.88)}L${n(c - b / 2 + 8)} ${n(-h * 0.24)}` };
   }
 
   // Footed glasses: a bowl, a stem and a foot.
@@ -143,5 +149,8 @@ export function sketch(shape: Shape, oz: number | null): Sketch {
     `M${n(c - w2)} ${n(-s)}Q${n(c - 2.6)} ${n(-s * 0.45)} ${n(c - 5)} -5Q${n(c - foot * 0.6)} -3 ${n(c - foot)} -1.4V0H${n(c + foot)}V-1.4Q${n(c + foot * 0.6)} -3 ${n(c + 5)} -5Q${n(c + 2.6)} ${n(-s * 0.45)} ${n(c + w2)} ${n(-s)}Z`;
   const slant = shape === "cocktail" ? 0.3 : shape === "coupe" ? 0.08 : shape === "squall" || shape === "pilsner" ? 0.12 : 0;
   const shine = `M${n(c - top * 0.74)} ${n(-h + 9)}L${n(c - top * (0.74 - slant))} ${n(-h + (h - s) * 0.42)}`;
-  return { width: w, height: h, body, lines: "", stand, shine };
+  const lean = (bowl[0]![0] - bowl[1]![0]) / Math.max(1, bowl[0]![1] - bowl[1]![1]);
+  const lip = bowl[0]![0] - Math.max(-0.4, lean) * 3.4;
+  const heavy = `M${n(c - foot)} -1.4H${n(c + foot)}V0H${n(c - foot)}Z`;
+  return { width: w, height: h, body, lines: "", stand, shine, heavy, rim: `M${n(c - lip)} ${n(-h + 3.4)}H${n(c + lip)}` };
 }

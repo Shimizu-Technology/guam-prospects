@@ -1,67 +1,98 @@
-import { CupFamily, LidTop } from "../Caliper";
-import { BY_NAME, listedFor, NO_LID, RIMS } from "../fit";
-import { BASE, codeOf, codeText, CONTACT, item, subjectOf, useAsk, type Subject } from "../lib";
-import { pairSubject } from "../pairs";
-import { Keep } from "../parts";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { CupFamily, LidTop } from "../Caliper";
+import { ASK_WHICH, BY_NAME, fitNote, NO_LID, RIMS, thing } from "../fit";
+import { BASE, codeOf, CONTACT, item, packOf, subjectOf, useAsk, type Subject } from "../lib";
+import { pairSubject } from "../pairs";
 
-function Entry({ size, name, code, pack, note, subject }: { size?: string; name: string; code: string; pack?: string; note?: ReactNode; subject: Subject }) {
+function Entry({ size, name, codes, note, subject }: { size?: string; name: string; codes: string[]; note?: ReactNode; subject: Subject }) {
   const ask = useAsk();
   return (
     <li>
       <button type="button" className="entry" onClick={() => ask(subject)}>
         <span className="entry-name">
-          {size && <b>{size}</b>} {name}
+          {size && <b>{size}</b>} <span>{name}</span>
         </span>
         <span className="entry-code">
-          <Keep>{code}</Keep>
+          {codes.map((code) => (
+            <span key={code}>{code}</span>
+          ))}
         </span>
-        <span className="entry-pack">
-          <span className="pack">{pack}</span>
-          {note && <em>{note}</em>}
-        </span>
+        {note && <span className="entry-note">{note}</span>}
         <span className="entry-ask">Ask</span>
       </button>
     </li>
   );
 }
-const one = (id: number, note?: string) => {
+
+const pack = (id: number) => <span className="pack">{packOf(item(id)) || "Ask about the case pack"}</span>;
+
+const cupEntry = (id: number, question?: string) => {
   const it = item(id);
-  return <Entry key={id} size={it.group === "lids" ? undefined : it.size} name={it.title} code={codeText(it.codes)} pack={it.pack ?? "Ask about the case pack"} note={note} subject={subjectOf(it)} />;
+  return <Entry key={id} size={it.size} name={it.title} codes={[codeOf(id)]} note={pack(id)} subject={{ ...subjectOf(it), question }} />;
+};
+const lidEntry = (id: number, note?: string, question?: string) => {
+  const it = item(id);
+  return <Entry key={id} name={it.title} codes={[codeOf(id)]} note={note ?? pack(id)} subject={{ ...subjectOf(it), question }} />;
 };
 
+/** The parts of the chart that aren't sorted by rim. */
+const MORE: [id: string, name: string][] = [...BY_NAME.map((set) => [set.id, set.short] as [string, string]), ["ask", "Ask which lid"], ["none", "No lid listed"]];
+
 export function Lids() {
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get("set") ?? "";
+  const set = wanted === "all" || MORE.some(([id]) => id === wanted) || RIMS.some((r) => String(r.mm) === wanted) ? wanted : "98";
+
+  /** A phone shows one part at a time. A wide screen shows all of it and goes to the part picked. */
+  function pick(id: string) {
+    setParams({ set: id }, { replace: true, preventScrollReset: true });
+    if (window.matchMedia("(min-width: 700px)").matches) document.getElementById(`set-${id}`)?.scrollIntoView();
+  }
+  const away = (...ids: string[]) => (set === "all" || ids.includes(set) ? undefined : "");
+
   return (
     <div className="chart">
       <div className="wide chart-head">
         <h1>Cup and lid chart</h1>
         <div>
-          <p>Every match here is one Evertrade's own item list gives: the same rim on the cup and the lid, or a lid sold by the cup's name.</p>
+          <p>Every match here is one Evertrade's own item list gives. Where the list isn't clear, it says to ask.</p>
           <button type="button" className="button" onClick={() => window.print()}>
             Print it for the wall
           </button>
         </div>
       </div>
 
-      <nav className="lineup" aria-label="Rim sizes on this chart">
-        <div className="wide">
+      <nav className="lineup" aria-label="Parts of this chart">
+        <div className="wide lineup-rims">
           {RIMS.map((r) => (
-            <a key={r.mm} href={`#rim-${r.mm}`} style={{ flexGrow: r.mm }}>
+            <button key={r.mm} type="button" aria-pressed={set === String(r.mm)} onClick={() => pick(String(r.mm))} style={{ flexGrow: r.mm }} aria-label={`${r.mm} millimeter rim`}>
               <svg viewBox={`0 0 ${r.mm} ${r.mm}`} aria-hidden="true">
                 <g transform={`translate(${r.mm / 2} ${r.mm / 2}) scale(${r.mm / 100})`}>
                   <LidTop kind={r.lids[0]!.kind} />
                 </g>
               </svg>
               <span>{r.mm}</span>
-            </a>
+            </button>
           ))}
+        </div>
+        <div className="lineup-more">
+          <div className="wide">
+            {MORE.map(([id, name]) => (
+              <button key={id} type="button" aria-pressed={set === id} onClick={() => pick(id)}>
+                {name}
+              </button>
+            ))}
+            <button type="button" className="lineup-all" aria-pressed={set === "all"} onClick={() => pick("all")}>
+              Whole chart
+            </button>
+          </div>
         </div>
       </nav>
 
       <div className="wide chart-rims">
         {RIMS.map((r) => (
-          <section key={r.mm} className="chart-rim" aria-labelledby={`rim-${r.mm}`}>
+          <section key={r.mm} className="chart-rim" id={`set-${r.mm}`} data-away={away(String(r.mm))} aria-labelledby={`rim-${r.mm}`}>
             <div className="chart-dial">
               <CupFamily rim={r} />
               <h2 id={`rim-${r.mm}`}>
@@ -70,10 +101,10 @@ export function Lids() {
               <p>{r.what}</p>
             </div>
             <div>
-              <h3>Cups</h3>
-              <ul>
+              <h3>{thing(r) === "cup" ? (r.cups.length > 1 ? "Cups" : "Cup") : "Containers"}</h3>
+              <ul className="entries-rim">
                 {r.cups.map((c) => (
-                  <Entry key={c.size} size={c.size} name={c.name} code={c.ids.map((id) => codeOf(id)).join(", ")} pack={item(c.id).pack} subject={pairSubject(c.ids, `${r.mm} mm`)} />
+                  <Entry key={c.size} size={c.size} name={c.name} codes={c.ids.map(codeOf)} note={pack(c.id)} subject={pairSubject(c.ids, `${r.mm} mm`)} />
                 ))}
               </ul>
             </div>
@@ -81,7 +112,7 @@ export function Lids() {
               <h3>{r.lids.length === 1 ? "Lid" : "Lids"}</h3>
               <ul>
                 {r.lids.map((l) => (
-                  <Entry key={l.name} name={l.name} code={codeOf(l.id)} pack={item(l.id).pack} note={l.note ?? <span className="keep">For {listedFor(l)}</span>} subject={pairSubject(l.ids, `${r.mm} mm`)} />
+                  <Entry key={l.name} name={l.name} codes={[codeOf(l.id)]} note={fitNote(l, r)} subject={pairSubject(l.ids, l.noRim ? undefined : `${r.mm} mm`)} />
                 ))}
               </ul>
             </div>
@@ -119,28 +150,42 @@ export function Lids() {
       </section>
 
       <div className="wide chart-named">
-        <div className="chart-named-head">
+        <div className="chart-named-head" data-away={away(...BY_NAME.map((group) => group.id))}>
           <h2>Sold by name, not by rim</h2>
           <p>No rim size is published for these. The lid is listed for the cup by name.</p>
         </div>
-        {BY_NAME.map((set) => (
-          <section key={set.title} className="chart-set">
-            <h3>{set.title}</h3>
+        {BY_NAME.map((group) => (
+          <section key={group.id} className="chart-set" id={`set-${group.id}`} data-away={away(group.id)}>
+            <h3>{group.title}</h3>
             <div>
-              {set.pairs.map((p) => (
-                <div key={p.cups.join() + p.lids.join()} className="chart-pair">
-                  <ul>{p.cups.map((id) => one(id))}</ul>
-                  <ul>{p.lids.map((id, i) => one(id, i === 0 ? p.note : undefined))}</ul>
+              {group.pairs.map((p) => (
+                <div key={p.cups.join()} className="chart-pair">
+                  <ul>{p.cups.map((id) => cupEntry(id))}</ul>
+                  <ul>{p.lids.map((id) => lidEntry(id, p.note))}</ul>
                 </div>
               ))}
             </div>
           </section>
         ))}
-        <section className="chart-set">
-          <h3>No lid listed</h3>
+        <div className="chart-named-head" data-away={away("ask", "none")}>
+          <h2>Ask before you order</h2>
+          <p>For these the list isn't clear, or gives no lid.</p>
+        </div>
+        <section className="chart-set" id="set-ask" data-away={away("ask")}>
+          <h3>Size matches, code doesn't</h3>
           <div>
-            <ul className="chart-none">{NO_LID.map((id) => one(id))}</ul>
+            {ASK_WHICH.map((p) => (
+              <div key={p.cups.join()} className="chart-pair" data-ask="">
+                <p>{p.say}</p>
+                <ul>{p.cups.map((id) => cupEntry(id, `Which lid fits the ${codeOf(id)}?`))}</ul>
+                <ul>{p.lids.map((id) => lidEntry(id, undefined, `Which of your containers does the ${codeOf(id)} fit?`))}</ul>
+              </div>
+            ))}
           </div>
+        </section>
+        <section className="chart-set" id="set-none" data-away={away("none")}>
+          <h3>No lid listed</h3>
+          <ul className="chart-none">{NO_LID.map((id) => cupEntry(id, "Is there a lid for this?"))}</ul>
         </section>
         <p className="chart-end">
           Not here? <Link to={`${BASE}/items`}>Search all the items</Link> or call <a href={CONTACT.tel}>{CONTACT.phone}</a>.

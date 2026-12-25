@@ -42,7 +42,7 @@ export function Contact() {
         <div className="wide">
           <div className="noon-say">
             <h2>Open six days. Noon is the cutoff.</h2>
-            <p>Order before 12 PM for same-day delivery. Later orders are delivered the next day.</p>
+            <p>Order before 12 PM for same-day delivery. Later orders are delivered the next day. After noon on Saturday, ask which day.</p>
           </div>
           <HoursScale />
         </div>
