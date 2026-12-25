@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { getPrivateImage } from "../../lib/privateAssets";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { SLUG } from "./data";
 import { wear } from "./floor";
@@ -56,7 +57,7 @@ export function Scene({
   alt: string;
   sizes?: string;
   priority?: boolean;
-  /** The ground is light, so it's toned down where the word goes, or the paint wouldn't show. */
+  /** The ground is light, so it's toned down where the word goes, or the paint wouldn't show. The drawn ground is dark already. */
   pale?: boolean;
   className?: string;
   /** Shown when the photo isn't in the build. */
@@ -71,7 +72,7 @@ export function Scene({
     "--pfy": phoneFocus[1],
   } as CSSProperties;
   return (
-    <div className={`scene ${className}`} data-pale={pale || undefined} style={vars}>
+    <div className={`scene ${className}`} data-pale={(pale && !!getPrivateImage(SLUG, image)) || undefined} style={vars}>
       <div className="scene-in">
         <SitePhoto slug={SLUG} name={image} alt={alt} sizes={sizes} priority={priority} className="scene-img" fallback={drawn} />
         {marks && <Paint name={marks} width={width} height={height} className={phoneMarks ? "wide-only" : ""} />}

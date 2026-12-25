@@ -529,7 +529,7 @@
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: fill;
+    object-fit: cover;
     filter: saturate(1.12) brightness(1.06);
   }
   .roll-drawn {
@@ -1582,6 +1582,10 @@
     }
     .aisles a {
       border-bottom: 0;
+    }
+    .shelves[data-pairs] li:last-child:nth-child(odd),
+    .aisles li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
     .aisles b {
       font-size: inherit;

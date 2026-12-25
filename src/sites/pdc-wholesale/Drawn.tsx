@@ -115,7 +115,7 @@ export function DrawnTrucks() {
       <rect width="1356" height="1356" fill="#c9d6d4" />
       <path d="M0 130 240 60 620 110 900 50 1356 100v900H0z" fill="#5d7246" />
       <path d="M0 330 300 260 700 350 1050 280 1356 340v660H0z" fill="#48603a" />
-      <rect y="980" width="1356" height="376" fill="#a39b8b" />
+      <rect y="980" width="1356" height="376" fill="#4f4c45" />
       {[90, 610, 1056].map((x, i) => (
         <g key={x}>
           <rect x={x} y={i ? 520 : 600} width={i ? 400 : 420} height={i ? 370 : 310} fill="#f5f4ee" stroke="#8f8a7e" strokeWidth="10" />
