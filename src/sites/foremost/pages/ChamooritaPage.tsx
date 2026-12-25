@@ -2,18 +2,18 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { Coke, CowArt, Patch, PatchOutlines, type PatchName } from "../art/art";
-import { GUAM, mapUrl, SLUG } from "../data";
+import { GUAM, mapUrl, SLUG } from "../places";
 
 const STORY: { year: string; text: ReactNode; patch?: PatchName }[] = [
-  { year: "1949", text: "International Dairy Supply Co. is awarded a contract for milk and ice cream for the military on Guam, under the Blue Seal label.", patch: "shoulder" },
+  { year: "1949", text: "International Dairy Supply Co. is awarded a contract for milk and ice cream for the military on Guam, under the Blue Seal label.", patch: "y1949" },
   { year: "1950", text: "Governor Carlton Skinner asks that the people of Guam be able to buy it too." },
   { year: "1961", text: "The Foremost F replaces the Blue Seal label." },
   { year: "1976", text: <>Foremost Foods becomes a non-exclusive distributor for <Coke />.</> },
-  { year: "1979", text: "A cow with no name starts appearing in Foremost’s print ads, to make drinking milk enticing to children.", patch: "cheekDown" },
+  { year: "1979", text: "A cow with no name starts appearing in Foremost’s print ads, to make drinking milk enticing to children.", patch: "y1979" },
   { year: "1984", text: "An islandwide contest among public elementary schools gives her one: Chamoorita." },
-  { year: "1988", text: <>Foremost wins the franchise rights, and <Coke /> Beverage Co. (Guam), Inc. is formed.</>, patch: "rumpFlip" },
+  { year: "1988", text: <>Foremost wins the franchise rights, and <Coke /> Beverage Co. (Guam), Inc. is formed.</>, patch: "y1988" },
   { year: "1991", text: "Foremost UHT milk is launched." },
-  { year: "2013", text: "The company moves to Barrigada Heights, where Chamoorita stands outside.", patch: "kneeSide" },
+  { year: "2013", text: "The company moves to Barrigada Heights, where Chamoorita stands outside.", patch: "y2013" },
   { year: "2023", text: "Solar panels go up on the warehouse roof." },
 ];
 
@@ -34,7 +34,7 @@ export function ChamooritaPage() {
       </section>
 
       <section className="years">
-        <h2>From Blue Seal to ten islands</h2>
+        <h2>From Blue Seal to ten places across Micronesia</h2>
         <ol>
           {STORY.map((s) => {
             const body = (

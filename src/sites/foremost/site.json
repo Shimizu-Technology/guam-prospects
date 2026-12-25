@@ -18,8 +18,8 @@
     }
   },
   "signatureMoment": {
-    "name": "Ten spots, ten islands",
-    "still": "All ten islands are named on the hide",
+    "name": "Ten spots, ten places",
+    "still": "All ten places are named on the hide",
     "stops": ["Guam", "Saipan", "Tinian", "Rota", "Palau", "Yap", "Chuuk", "Pohnpei", "Kosrae", "Majuro"]
   },
   "system": {

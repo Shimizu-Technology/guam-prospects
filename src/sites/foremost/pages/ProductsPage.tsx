@@ -1,9 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps } from "react";
 import { Search, X } from "lucide-react";
 import { useLocation, useSearchParams } from "react-router";
-import { Coke, Cutout, Spot, type SpotShape } from "../art/art";
-import { GROUPS, isCoke, PRODUCTS, searchProducts, type Group, type GroupId, type Product } from "../data";
+import { Coke, Patch, Spot, type SpotShape } from "../art/art";
+import type { Cutout as Pack } from "../art/Cutout";
+import { GROUPS, insteadOf, isCoke, searchProducts, type Group, type GroupId, type Product } from "../data";
 import { useAsk } from "../useAsk";
+
+// The outlines are the heaviest part of the page, so the words and the search box don't wait for them.
+const Outlined = lazy(() => import("../art/Cutout").then((m) => ({ default: m.Cutout })));
+const Cutout = (props: ComponentProps<typeof Pack>) => (
+  <Suspense fallback={null}>
+    <Outlined {...props} />
+  </Suspense>
+);
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
 
@@ -70,17 +79,22 @@ function Names({ items }: { items: Product[] }) {
 }
 
 function Section({ group, items }: { group: Group; items: Product[] }) {
-  const named = group.id === "dairy" || group.id === "more";
+  const packs = items.filter((p) => p.cut);
+  const names = group.id === "more" ? items : group.id === "dairy" ? items.filter((p) => !p.cut) : [];
   return (
     <section className="grp" aria-labelledby={`g-${group.id}`}>
       <div className="grp-head">
         <h2 id={`g-${group.id}`}>
-          <Spot shape="cheek" flip={group.side === "coke"} />
-          <span>{group.title}</span>
+          <Patch name={group.id} hug>
+            {group.title}
+          </Patch>
         </h2>
         {group.note && <p>{group.note}</p>}
       </div>
-      {named ? <Names items={items} /> : items.some((p) => p.cut) ? <Shelf items={items} /> : <Rows items={items} />}
+      {packs.length > 0 && <Shelf items={packs} />}
+      {group.id === "dairy" && names.length > 0 && <p className="grp-also">We also carry two dairy brands. Tap one to ask which items we bring in.</p>}
+      {names.length > 0 && <Names items={names} />}
+      {packs.length === 0 && names.length === 0 && <Rows items={items} />}
     </section>
   );
 }
@@ -103,8 +117,9 @@ export function ProductsPage() {
   }
   const typed = q.trim();
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
-  const found = searchProducts(typed, show);
-  const elsewhere = show && typed && found.length === 0 ? searchProducts(typed, null) : [];
+  const { items: found, near } = searchProducts(typed, show);
+  const elsewhere = show && typed && found.length === 0 ? searchProducts(typed, null).items : [];
+  const instead = insteadOf(typed);
 
   function set(key: "q" | "show", value: string) {
     if (key === "q") setQ(value);
@@ -149,7 +164,7 @@ export function ProductsPage() {
     <div className="products" data-searching={typed ? "" : undefined}>
       <div className="find">
         <h1>What we supply</h1>
-        <p>{PRODUCTS.length} products and brands. Find one, tap it, and ask us about it.</p>
+        <p>Find a product, tap it, and ask us about it.</p>
       </div>
       <div ref={start} />
       <div className="bar">
@@ -175,7 +190,7 @@ export function ProductsPage() {
         </div>
       </div>
       <p className="count" role="status">
-        {typed || show ? (found.length === 0 ? "No matches" : `${found.length} ${found.length === 1 ? "match" : "matches"}`) : ""}
+        {typed || show ? (found.length === 0 ? "No matches" : near ? `No exact match for “${typed}”. The closest we list:` : `${found.length} ${found.length === 1 ? "match" : "matches"}`) : ""}
       </p>
 
       {found.length === 0 && (
@@ -192,10 +207,10 @@ export function ProductsPage() {
             </>
           ) : (
             <>
-              <p>The list isn’t everything. Ask us and we’ll tell you if we carry it.</p>
+              {instead ? <p>{instead} Don’t see a size or flavor? Ask us.</p> : <p>The list isn’t everything. Ask us and we’ll tell you if we carry it.</p>}
               <p className="btns">
-                <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
-                  Ask about “{typed.length > 24 ? `${typed.slice(0, 24)}…` : typed}”
+                <button type="button" className="btn-red" onClick={() => ask(instead ? "general" : `find:${typed}`)}>
+                  {instead ? "Ask us" : `Ask about “${typed.length > 24 ? `${typed.slice(0, 24)}…` : typed}”`}
                 </button>
                 <button
                   type="button"
@@ -218,6 +233,12 @@ export function ProductsPage() {
         ? found.length > 0 && (
             <div className="hits">
               <Rows items={found} thumbs />
+              <p>
+                Don’t see a size or flavor?{" "}
+                <button type="button" onClick={() => ask("general")}>
+                  Ask us
+                </button>
+              </p>
               {found.some(isCoke) && (
                 <p>
                   Questions about <Coke /> lines go to Foremost and <Coke /> Guam. They share one number.

@@ -1,14 +1,11 @@
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { SitePhoto } from "../../../kit/SitePhoto";
-import { SLUG } from "../data";
+import { SLUG } from "../places";
 import cowJson from "./cow.json";
-import cutJson from "./cutouts.json";
 import patchJson from "./patches.json";
 
 export type SpotShape = keyof typeof cowJson.spots;
 const { spots, cow } = cowJson;
-const cuts = cutJson;
-export type CutName = keyof typeof cutJson;
 
 /** One of Chamoorita's own patches, traced from the company's photo of her. Stretches to its box. */
 export function Spot({ shape, turn = 0, flip = false, className = "" }: { shape: SpotShape; turn?: number; flip?: boolean; className?: string }) {
@@ -22,25 +19,28 @@ export function Spot({ shape, turn = 0, flip = false, className = "" }: { shape:
 export type PatchName = keyof typeof patchJson;
 
 /**
- * A patch that holds text. Each patch knows the largest rectangle that fits inside it, and the
- * grid gives the text exactly that space, so words can't run off the black at any width.
+ * A patch that holds text. Each patch knows a rectangle that fits inside it, and the grid gives
+ * the text exactly that space, so words can't run off the black at any width. With `hug`, the
+ * patch keeps her own proportions and grows from a one-line heading.
  */
-export function Patch({ name, className = "", children }: { name: PatchName; className?: string; children: ReactNode }) {
-  const { shape, m, safe } = patchJson[name];
+export function Patch({ name, className = "", hug = false, children }: { name: PatchName; className?: string; hug?: boolean; children: ReactNode }) {
+  const { shape, m, safe, ratio } = patchJson[name];
   const [x0 = 0, y0 = 0, x1 = 100, y1 = 100] = safe;
+  const Box = hug ? "span" : "div";
   return (
-    <div
-      className={`patch ${className}`}
+    <Box
+      className={`patch ${hug ? "patch-hug " : ""}${className}`}
       style={{
         gridTemplateColumns: `${x0}fr minmax(0, ${x1 - x0}fr) ${100 - x1}fr`,
         gridTemplateRows: `${y0}fr ${y1 - y0}fr ${100 - y1}fr`,
+        ...(hug && { aspectRatio: ratio, transform: `translateX(-${x0}%)` }),
       }}
     >
       <svg className="spot" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path d={spots[shape as SpotShape].d} transform={`matrix(${m.join(" ")})`} />
       </svg>
-      <div className="patch-text">{children}</div>
-    </div>
+      <Box className="patch-text">{children}</Box>
+    </Box>
   );
 }
 
@@ -59,27 +59,6 @@ export function SpotCrop({ shape, flip = false, turn = 0, className = "", childr
       </svg>
       {children}
     </div>
-  );
-}
-
-/** A product cut out of the company's own product sheet, or its solid outline when there's no photo. */
-export function Cutout({ name, alt, tint, className = "", style }: { name: CutName; alt: string; tint?: string; className?: string; style?: CSSProperties }) {
-  const id = `cut${useId().replace(/\W/g, "")}`;
-  const c = cuts[name];
-  const outline = (
-    <svg viewBox={`0 0 ${c.w} ${c.h}`} role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true} className="cut-shape">
-      <path d={c.d} transform={`translate(0 ${c.h}) scale(${1 / c.k} ${-1 / c.k})`} fill={tint} />
-    </svg>
-  );
-  return (
-    <span className={`cut ${className}`} style={{ aspectRatio: `${c.w} / ${c.h}`, "--ch": c.h, "--cw": c.w, ...style } as CSSProperties}>
-      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-        <clipPath id={id} clipPathUnits="objectBoundingBox">
-          <path d={c.d} transform={`translate(0 1) scale(${1 / (c.w * c.k)} ${-1 / (c.h * c.k)})`} />
-        </clipPath>
-      </svg>
-      <SitePhoto slug={SLUG} name={name} alt={alt} sizes={`${c.w}px`} style={{ clipPath: `url(#${id})` }} fallback={outline} />
-    </span>
   );
 }
 
@@ -115,18 +94,9 @@ export function CowArt({ label, className }: { label?: string; className?: strin
 
 /** The real statue, cut out of the company's photo. */
 export function Cow({ alt, className = "", sizes }: { alt: string; className?: string; sizes: string }) {
-  const id = `cow${useId().replace(/\W/g, "")}`;
   return (
     <div className={`cow ${className}`}>
-      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-        <clipPath id={`${id}l`} clipPathUnits="objectBoundingBox">
-          <path d={cow.clean} transform={`scale(${1 / BOX.w} ${1 / BOX.h}) translate(${-BOX.x} ${-BOX.y})`} />
-        </clipPath>
-        <clipPath id={id} clipPathUnits="objectBoundingBox" clipPath={`url(#${id}l)`}>
-          <path d={cow.body} transform={`scale(${1 / BOX.w} ${1 / BOX.h}) translate(${-BOX.x} ${-BOX.y})`} />
-        </clipPath>
-      </svg>
-      <SitePhoto slug={SLUG} name="cow" alt={alt} sizes={sizes} priority style={{ clipPath: `url(#${id})` }} fallback={<CowArt label={alt} />} />
+      <SitePhoto slug={SLUG} name="cow" alt={alt} sizes={sizes} priority fallback={<CowArt label={alt} />} />
     </div>
   );
 }

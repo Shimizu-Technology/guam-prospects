@@ -3,23 +3,17 @@
     "file": "foremost-logo.png",
     "kind": "logo",
     "widths": [
-      160,
-      320
+      200,
+      400
     ]
   },
   "cow": {
-    "file": "foremost-hq-chamoorita-exterior.jpg",
+    "file": "foremost-cow-cutout.png",
     "kind": "photo",
     "widths": [
       490
     ],
-    "quality": 66,
-    "extract": {
-      "left": 190,
-      "top": 95,
-      "width": 490,
-      "height": 530
-    }
+    "quality": 50
   },
   "statue": {
     "file": "foremost-hq-chamoorita-exterior.jpg",
@@ -384,5 +378,173 @@
       800
     ],
     "quality": 58
+  },
+  "freal-strawberry-banana": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      190
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 191,
+      "top": 693,
+      "width": 190,
+      "height": 274
+    }
+  },
+  "freal-mango": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      188
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 668,
+      "top": 694,
+      "width": 188,
+      "height": 274
+    }
+  },
+  "freal-acai": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      181
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 1146,
+      "top": 695,
+      "width": 181,
+      "height": 277
+    }
+  },
+  "freal-chocolate": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      184
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 194,
+      "top": 1471,
+      "width": 184,
+      "height": 273
+    }
+  },
+  "freal-vanilla": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      180
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 669,
+      "top": 1473,
+      "width": 180,
+      "height": 272
+    }
+  },
+  "freal-snickers": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      191
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 1142,
+      "top": 1472,
+      "width": 191,
+      "height": 275
+    }
+  },
+  "freal-mint": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      187
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 193,
+      "top": 1963,
+      "width": 187,
+      "height": 274
+    }
+  },
+  "freal-pb-cup": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      187
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 668,
+      "top": 1962,
+      "width": 187,
+      "height": 273
+    }
+  },
+  "freal-oreo": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      187
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 1143,
+      "top": 1956,
+      "width": 187,
+      "height": 283
+    }
+  },
+  "freal-cake": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      181
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 432,
+      "top": 2521,
+      "width": 181,
+      "height": 270
+    }
+  },
+  "freal-mystery": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      177
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 912,
+      "top": 2518,
+      "width": 177,
+      "height": 272
+    }
+  },
+  "quench-20oz": {
+    "file": "foremost-quench-20oz.png",
+    "kind": "photo",
+    "widths": [
+      132
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 209,
+      "top": 6,
+      "width": 132,
+      "height": 418
+    }
   }
 }

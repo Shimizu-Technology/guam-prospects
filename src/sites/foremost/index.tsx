@@ -1,17 +1,24 @@
-import { Link, NavLink, Route, Routes, useLocation } from "react-router";
-import type { ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { CowArt, Spot } from "./art/art";
-import { AskHost } from "./ask";
-import { GUAM, SAIPAN, SLUG, tel } from "./data";
-import { ChamooritaPage } from "./pages/ChamooritaPage";
-import { ContactPage } from "./pages/ContactPage";
+import { GUAM, SAIPAN, SLUG, tel } from "./places";
 import { HomePage } from "./pages/HomePage";
 import { ProductsPage } from "./pages/ProductsPage";
 import site from "./site.json";
 import "./theme.css";
 import "./foremost.css";
+
+// These load on their own, so the opening and the product search show fast on a slow phone.
+const later = {
+  ask: () => import("./ask"),
+  cow: () => import("./pages/ChamooritaPage"),
+  contact: () => import("./pages/ContactPage"),
+};
+const AskHost = lazy(() => later.ask().then((m) => ({ default: m.AskHost })));
+const ChamooritaPage = lazy(() => later.cow().then((m) => ({ default: m.ChamooritaPage })));
+const ContactPage = lazy(() => later.contact().then((m) => ({ default: m.ContactPage })));
 
 const NAV = [
   { to: "products", label: "Products" },
@@ -81,10 +88,15 @@ function Footer() {
 }
 
 function Page({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+  const [params] = useSearchParams();
   return (
     <ConceptShell slug={SLUG} businessName={site.shortName} themeColor="#ffffff" title={title} className={className} header={<Header />} footer={<Footer />}>
       {children}
-      <AskHost />
+      {params.has("ask") && (
+        <Suspense fallback={null}>
+          <AskHost />
+        </Suspense>
+      )}
     </ConceptShell>
   );
 }
@@ -110,6 +122,11 @@ function NotFound() {
 }
 
 export default function Foremost() {
+  // Fetch the other pages once this one has settled, so the first tap doesn't wait.
+  useEffect(() => {
+    const timer = window.setTimeout(() => Object.values(later).forEach((load) => void load().catch(() => {})), 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <Routes>
       <Route index element={<Page><HomePage /></Page>} />

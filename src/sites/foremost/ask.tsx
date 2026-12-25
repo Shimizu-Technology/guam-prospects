@@ -1,7 +1,8 @@
 import { useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
-import { GROUPS, GUAM, GUAM_COKE, isCoke, ISLANDS, PRODUCTS, SAIPAN, type Product } from "./data";
+import { GROUPS, isCoke, PRODUCTS, type Product } from "./data";
+import { EITHER, GUAM, GUAM_COKE, ISLANDS, officesFor } from "./places";
 
 type Sheet = Omit<Parameters<typeof AskSheet>[0], "onClose">;
 
@@ -11,7 +12,7 @@ const whole = (text: string) => text.replace(/-/g, "-\u2060").replace(/\) /g, ")
 /** Asks for what the page doesn't already say. */
 function questionFor(p: Product): string {
   if (p.group === "fountain") return "We’d like this for our fountain. How do we order it, and what does it cost?";
-  if (p.group === "dairy") return "Which items do you bring in, and in what sizes?";
+  if (p.group === "dairy" && !p.cut) return "Which items do you bring in, and in what sizes?";
   if (p.unsized) return "What sizes can we get, and what do they cost?";
   if (/24 to a box|two 12-packs/.test(p.pack)) return "What does a box cost, and when can you deliver?";
   return "What does a case cost, and how many come in it?";
@@ -29,10 +30,11 @@ function sheetFor(what: string): Sheet | null {
   if (what.startsWith("island:")) {
     const island = ISLANDS.find((i) => i.id === what.slice(7));
     if (!island) return null;
+    const offices = officesFor(island.id);
     return {
       title: `Ordering in ${island.name}`,
-      about: [["Island", island.name]],
-      contact: island.id === "saipan" ? SAIPAN : GUAM,
+      about: [["Place", island.name]],
+      contact: offices.length > 1 ? EITHER : (offices[0] ?? GUAM),
       question: "",
       questionLabel: "What do you need there?",
     };
@@ -70,7 +72,7 @@ export function AskHost() {
       {...sheet}
       title={whole(sheet.title)}
       about={sheet.about.map(([label, value]) => [label, whole(value ?? "")])}
-      contact={{ ...sheet.contact, label: whole(sheet.contact.label), phone: whole(sheet.contact.phone ?? "") }}
+      contact={{ ...sheet.contact, label: whole(sheet.contact.label), phone: sheet.contact.phone && whole(sheet.contact.phone) }}
       onClose={() => {
         if (closing.current) return;
         closing.current = true;

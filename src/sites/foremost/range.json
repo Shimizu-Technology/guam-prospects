@@ -8,7 +8,7 @@
   "tall": 78,
   "tint": "#1f3f9d",
   "full": "Foremost whole milk, quart",
-  "also": "uht ultra pasteurized foremost shelf stable carton"
+  "also": "uht ultra pasteurized foremost shelf stable carton dairy"
  },
  {
   "id": "milk-whole-gallon",
@@ -19,7 +19,7 @@
   "tall": 76,
   "tint": "#1f3f9d",
   "full": "Foremost whole milk, gallon pack",
-  "also": "uht ultra pasteurized foremost shelf stable carton four pack"
+  "also": "uht ultra pasteurized foremost shelf stable carton four pack 1 gal dairy"
  },
  {
   "id": "milk-lowfat-quart",
@@ -30,7 +30,7 @@
   "tall": 78,
   "tint": "#45bfbb",
   "full": "Foremost 1% low-fat milk, quart",
-  "also": "uht ultra pasteurized foremost shelf stable carton"
+  "also": "uht ultra pasteurized foremost shelf stable carton dairy"
  },
  {
   "id": "milk-lowfat-gallon",
@@ -41,7 +41,7 @@
   "tall": 76,
   "tint": "#45bfbb",
   "full": "Foremost 1% low-fat milk, gallon pack",
-  "also": "uht ultra pasteurized foremost shelf stable carton four pack"
+  "also": "uht ultra pasteurized foremost shelf stable carton four pack 1 gal dairy"
  },
  {
   "id": "milk-lowfat-250",
@@ -52,7 +52,7 @@
   "tall": 62,
   "tint": "#45bfbb",
   "full": "Foremost 1% low-fat milk, 250 mL",
-  "also": "uht ultra pasteurized foremost shelf stable carton"
+  "also": "uht ultra pasteurized foremost shelf stable carton dairy"
  },
  {
   "id": "quench-6l",
@@ -80,11 +80,22 @@
   "id": "quench-600",
   "group": "water",
   "name": "Quench 600 mL",
-  "pack": "20 oz bottle",
+  "pack": "20.3 fl oz bottle",
   "cut": "quench-600",
   "tall": 80,
   "tint": "#a9d0ec",
   "full": "Quench purified water, 600 mL",
+  "also": "bottled drinking foremost"
+ },
+ {
+  "id": "quench-20oz",
+  "group": "water",
+  "name": "Quench 20 oz",
+  "pack": "591 mL bottle",
+  "cut": "quench-20oz",
+  "tall": 80,
+  "tint": "#a9d0ec",
+  "full": "Quench purified water, 20 oz",
   "also": "bottled drinking foremost"
  },
  {
@@ -258,6 +269,138 @@
   "full": "Indulgence Cookies N’ Cream ice cream"
  },
  {
+  "id": "freal-strawberry-banana",
+  "group": "dairy",
+  "name": "Strawberry Banana",
+  "full": "f’real Strawberry Banana smoothie",
+  "pack": "Smoothie",
+  "cut": "freal-strawberry-banana",
+  "tall": 88,
+  "tint": "#e58fa0",
+  "also": "freal shake shakes blender frozen cup",
+  "unsized": true
+ },
+ {
+  "id": "freal-mango",
+  "group": "dairy",
+  "name": "Mango",
+  "full": "f’real Mango smoothie",
+  "pack": "Smoothie",
+  "cut": "freal-mango",
+  "tall": 88,
+  "tint": "#f0a63c",
+  "also": "freal shake shakes blender frozen cup",
+  "unsized": true
+ },
+ {
+  "id": "freal-acai",
+  "group": "dairy",
+  "name": "Acai Berry Blast",
+  "full": "f’real Acai Berry Blast smoothie",
+  "pack": "Smoothie",
+  "cut": "freal-acai",
+  "tall": 88,
+  "tint": "#7a3a78",
+  "also": "freal shake shakes blender frozen cup",
+  "unsized": true
+ },
+ {
+  "id": "freal-chocolate",
+  "group": "dairy",
+  "name": "Chocolate Chill",
+  "full": "f’real Chocolate Chill milkshake",
+  "pack": "Milkshake",
+  "cut": "freal-chocolate",
+  "tall": 88,
+  "tint": "#6b4027",
+  "also": "freal shake shakes blender frozen cup milk shake",
+  "unsized": true
+ },
+ {
+  "id": "freal-vanilla",
+  "group": "dairy",
+  "name": "Vanilla Bliss",
+  "full": "f’real Vanilla Bliss milkshake",
+  "pack": "Milkshake",
+  "cut": "freal-vanilla",
+  "tall": 88,
+  "tint": "#e9d9a8",
+  "also": "freal shake shakes blender frozen cup milk shake",
+  "unsized": true
+ },
+ {
+  "id": "freal-snickers",
+  "group": "dairy",
+  "name": "Snickers",
+  "full": "f’real Snickers milkshake",
+  "pack": "Milkshake",
+  "cut": "freal-snickers",
+  "tall": 88,
+  "tint": "#5a3420",
+  "also": "freal shake shakes blender frozen cup milk shake",
+  "unsized": true
+ },
+ {
+  "id": "freal-mint",
+  "group": "dairy",
+  "name": "Cool Mint Chip",
+  "full": "f’real Cool Mint Chip milkshake",
+  "pack": "Milkshake",
+  "cut": "freal-mint",
+  "tall": 88,
+  "tint": "#8ccdb0",
+  "also": "freal shake shakes blender frozen cup milk shake",
+  "unsized": true
+ },
+ {
+  "id": "freal-pb-cup",
+  "group": "dairy",
+  "name": "PB Cup",
+  "full": "f’real PB Cup milkshake",
+  "pack": "Milkshake",
+  "cut": "freal-pb-cup",
+  "tall": 88,
+  "tint": "#d98a2b",
+  "also": "freal shake shakes blender frozen cup milk shake peanut butter cup",
+  "unsized": true
+ },
+ {
+  "id": "freal-oreo",
+  "group": "dairy",
+  "name": "Oreo Cookies ’N Cream",
+  "full": "f’real Oreo Cookies ’N Cream milkshake",
+  "pack": "Milkshake",
+  "cut": "freal-oreo",
+  "tall": 88,
+  "tint": "#2f4f9e",
+  "also": "freal shake shakes blender frozen cup milk shake cookies and cream",
+  "unsized": true
+ },
+ {
+  "id": "freal-cake",
+  "group": "dairy",
+  "name": "Birthday Cake Batter",
+  "full": "f’real Birthday Cake Batter milkshake",
+  "pack": "Milkshake",
+  "cut": "freal-cake",
+  "tall": 88,
+  "tint": "#e3a9c4",
+  "also": "freal shake shakes blender frozen cup milk shake",
+  "unsized": true
+ },
+ {
+  "id": "freal-mystery",
+  "group": "dairy",
+  "name": "Mystery",
+  "full": "f’real Mystery milkshake",
+  "pack": "Milkshake",
+  "cut": "freal-mystery",
+  "tall": 88,
+  "tint": "#6f6f8f",
+  "also": "freal shake shakes blender frozen cup milk shake",
+  "unsized": true
+ },
+ {
   "id": "crystal-creamery",
   "group": "dairy",
   "name": "Crystal Creamery",
@@ -272,14 +415,6 @@
   "pack": "Dairy",
   "unsized": true,
   "also": "dairy mccoll"
- },
- {
-  "id": "freal",
-  "group": "dairy",
-  "name": "f’real",
-  "pack": "Shakes",
-  "also": "freal milkshake milk shake blender frozen",
-  "unsized": true
  },
  {
   "id": "coke-fountain",
@@ -348,12 +483,36 @@
   "also": "bib soda soft drink pop post mix post-mix"
  },
  {
+  "id": "fanta-punch-fountain",
+  "group": "fountain",
+  "name": "Fanta Fruit Punch",
+  "pack": "5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": "bib soda soft drink pop post mix post-mix"
+ },
+ {
+  "id": "mm-punch-fountain",
+  "group": "fountain",
+  "name": "Minute Maid Fruit Punch",
+  "pack": "2.5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": "bib post mix post-mix juice"
+ },
+ {
+  "id": "mm-lemonade-fountain",
+  "group": "fountain",
+  "name": "Minute Maid Lemonade",
+  "pack": "2.5 gal bag-in-box",
+  "kind": "Fountain syrup",
+  "also": "bib post mix post-mix juice"
+ },
+ {
   "id": "powerade-blast-fountain",
   "group": "fountain",
   "name": "Powerade Mountain Blast",
   "pack": "5 gal and 2.5 gal bag-in-box",
   "kind": "Fountain syrup",
-  "also": "bib soda soft drink pop post mix post-mix sports"
+  "also": "bib post mix post-mix sports"
  },
  {
   "id": "powerade-punch-fountain",
@@ -361,7 +520,7 @@
   "name": "Powerade Fruit Punch",
   "pack": "5 gal bag-in-box",
   "kind": "Fountain syrup",
-  "also": "bib soda soft drink pop post mix post-mix sports"
+  "also": "bib post mix post-mix sports"
  },
  {
   "id": "vitaminwater-fountain",
@@ -369,7 +528,7 @@
   "name": "Vitaminwater XXX",
   "pack": "2.5 gal bag-in-box",
   "kind": "Fountain syrup",
-  "also": "bib soda soft drink pop post mix post-mix vitamin water"
+  "also": "bib post mix post-mix vitamin water"
  },
  {
   "id": "gold-peak-sweet",
@@ -399,6 +558,15 @@
   "unsized": true
  },
  {
+  "id": "fuze-raspberry",
+  "group": "fountain",
+  "name": "Fuze sweet raspberry tea",
+  "pack": "",
+  "kind": "Tea concentrate",
+  "also": "iced tea bib fuse",
+  "unsized": true
+ },
+ {
   "id": "co2",
   "group": "fountain",
   "name": "Carbon dioxide (CO2)",
@@ -406,6 +574,14 @@
   "kind": "Gas for fountain systems",
   "also": "co2 gas carbonation cylinder tank fountain",
   "unsized": true
+ },
+ {
+  "id": "dispensers",
+  "group": "fountain",
+  "name": "Dispensers and displays",
+  "pack": "",
+  "kind": "Drink dispensers and display materials",
+  "also": "dispenser fountain machine soda machine drink machine equipment rack"
  },
  {
   "id": "coke-cans",
@@ -424,6 +600,14 @@
   "also": "coca-cola soda soft drink pop case canned coke 24 pack"
  },
  {
+  "id": "coke-zero-packaged",
+  "group": "packaged",
+  "name": "Coke Zero Sugar",
+  "pack": "",
+  "also": "coca-cola soda soft drink pop coke sugar free no sugar",
+  "unsized": true
+ },
+ {
   "id": "sprite-cans",
   "group": "packaged",
   "name": "Sprite",
@@ -432,12 +616,20 @@
   "also": "soda soft drink pop case canned lemon lime 24 pack"
  },
  {
+  "id": "sprite-zero-packaged",
+  "group": "packaged",
+  "name": "Sprite Zero",
+  "pack": "",
+  "also": "soda soft drink pop lemon lime zero sugar sugar free no sugar",
+  "unsized": true
+ },
+ {
   "id": "fanta-orange-cans",
   "group": "packaged",
   "name": "Fanta Orange",
   "pack": "12 oz cans, two 12-packs",
   "kind": "Cans",
-  "also": "soda soft drink pop case canned 24 pack"
+  "also": "soda soft drink pop case canned 24 pack 12 pack"
  },
  {
   "id": "fanta-strawberry-cans",
@@ -445,7 +637,7 @@
   "name": "Fanta Strawberry",
   "pack": "12 oz cans, two 12-packs",
   "kind": "Cans",
-  "also": "soda soft drink pop case canned 24 pack"
+  "also": "soda soft drink pop case canned 24 pack 12 pack"
  },
  {
   "id": "barqs-cans",
@@ -557,7 +749,7 @@
   "name": "Topo Chico Sabores",
   "pack": "",
   "kind": "",
-  "also": "sparkling water",
+  "also": "sparkling water soda water seltzer",
   "unsized": true
  },
  {
@@ -566,7 +758,7 @@
   "name": "Seagram’s",
   "pack": "",
   "kind": "",
-  "also": "ginger ale mixers",
+  "also": "ginger ale mixers club soda water seltzer tonic",
   "unsized": true
  }
 ]

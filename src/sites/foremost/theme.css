@@ -1,6 +1,13 @@
 @import "@fontsource/dela-gothic-one/latin-400.css";
 @import "@fontsource-variable/overpass/wght.css";
 
+/* Overpass draws its middle dot with no width, so the space after it closes up. Take that one from the display font. */
+@font-face {
+  font-family: "Foremost Dot";
+  src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+B7;
+}
+
 [data-site="foremost"] {
   --spot: #121214;
   --milk: #ffffff;
@@ -10,7 +17,7 @@
   --muted: #4c5154;
 
   --d-font-display: "Dela Gothic One", "Arial Black", sans-serif;
-  --d-font-sans: "Overpass Variable", "Trebuchet MS", sans-serif;
+  --d-font-sans: "Foremost Dot", "Overpass Variable", "Trebuchet MS", sans-serif;
   --d-brand: var(--spot);
 
   --k-ink: var(--spot);

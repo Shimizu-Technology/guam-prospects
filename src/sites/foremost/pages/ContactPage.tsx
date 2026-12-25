@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Patch, type PatchName } from "../art/art";
-import { GUAM, ISLANDS, mapUrl, SAIPAN, SLUG, tel } from "../data";
+import { GUAM, ISLANDS, mapUrl, SAIPAN, SLUG, tel } from "../places";
 import { useAsk } from "../useAsk";
 
 function Office({ place, patch, heading: Heading, office }: { place: string; patch: PatchName; heading: "h1" | "h2"; office: { phone: string; address: string[]; fax?: string } }) {
@@ -28,8 +28,8 @@ export function ContactPage() {
   return (
     <div className="contact">
       <section className="offices">
-        <Office place="Guam" patch="shoulder" heading="h1" office={GUAM} />
-        <Office place="Saipan" patch="cheekDown" heading="h2" office={SAIPAN} />
+        <Office place="Guam" patch="guam" heading="h1" office={GUAM} />
+        <Office place="Saipan" patch="saipan" heading="h2" office={SAIPAN} />
       </section>
 
       <section className="where">
@@ -45,9 +45,9 @@ export function ContactPage() {
           </p>
         </div>
         <div>
-          <h3>Ordering on another island? Pick yours.</h3>
+          <h3>Ordering outside Guam and Saipan? Pick your place.</h3>
           <ul>
-            {ISLANDS.filter((i) => i.id !== "guam").map((i) => (
+            {ISLANDS.filter((i) => i.id !== "guam" && i.id !== "saipan").map((i) => (
               <li key={i.id}>
                 <button type="button" onClick={() => ask(`island:${i.id}`)}>
                   <span>{i.name}</span>
