@@ -1937,8 +1937,7 @@
     *,
     *::before,
     *::after {
-      transition-duration: 0.01ms !important;
-      transition-delay: 0s !important;
+      transition: none !important;
     }
   }
 }
