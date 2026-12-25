@@ -513,7 +513,6 @@
   }
   & .ab-buns-art {
     aspect-ratio: 1;
-    max-height: 640px;
     margin-block: -34px -14px;
   }
   & .ab-bun {
