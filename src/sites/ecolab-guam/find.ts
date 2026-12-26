@@ -212,11 +212,11 @@ export function namedIn(text: string): Name[] {
 }
 
 /** Set when nothing was typed but one thing's own name, or its code. */
-export function onlyNames(query: string): (Name & { code?: string }) | undefined {
+export function onlyNames(query: string): Name | undefined {
   const asked = query.trim();
   if (/^#?[\d\s-]+$/.test(asked)) {
     const found = CODES.get(digits(asked));
-    return found?.length === 1 ? { p: found[0]!, says: found[0]!.name, code: asked.replace("#", "") } : undefined;
+    return found?.length === 1 ? { p: found[0]!, says: found[0]!.name } : undefined;
   }
   const key = keyOf(pieces(corrected(asked)));
   return NAMES.get(key) ?? NAMES.get(RUN_ON.get(key.replace(/ /g, "")) ?? "");

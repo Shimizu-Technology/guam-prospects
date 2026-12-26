@@ -1004,6 +1004,11 @@
     --strip: 282px;
   }
 }
+@media (min-width: 1000px) and (max-width: 1239px) and (min-height: 741px) {
+  .eg-chart {
+    --strip: 374px;
+  }
+}
 @media (min-width: 1000px) and (max-width: 1239px) and (max-height: 740px) {
   .eg-chart {
     --strip: 358px;
@@ -1600,6 +1605,7 @@
 }
 .eg-products-head p {
   max-width: 36em;
+  text-wrap: pretty;
   margin-top: 14px;
 }
 .eg-finder {

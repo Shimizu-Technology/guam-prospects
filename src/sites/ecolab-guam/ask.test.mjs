@@ -57,6 +57,8 @@ const REQUESTS = [
   ["Need 2 cs 6117781 delivered to Agat by Wed", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product", "Label says"]],
   ["need oasis 146 1 gal", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product", "Label says"]],
   ["Oasis 146 64 oz", WHOLE, []],
+  ["oaisis 146", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product", "Label says"]],
+  ["6113961", "Ask about Ultra San™", ["Product", "Label says"]],
   ["2.5 gal orange force and stainless spray", WHOLE, []],
   ["I need a quote for hand soap, floor cleaner and oasis 146 for my cafe in tamuning", WHOLE, []],
   ["4 cases of oasis 146 and 2 pails ultra san delivered to tumon by friday", "Ask about Ultra San™", ["Product", "Label says"]],
@@ -77,6 +79,7 @@ for (const engine of ["chromium", "webkit"]) {
         assert.doesNotMatch(await page.locator(".eg-results").innerText(), /\bmatch(?:es)?\b(?! that wording)/i, "no result claims to be a match");
         await page.getByRole("button", { name: button, exact: true }).first().click();
         assert.equal(await question(page).inputValue(), typed);
+        assert.equal(await page.locator(".kit-suggest").count(), 1, "a plain question is offered");
         assert.deepEqual(await page.locator(".kit-rows dt").allInnerTexts(), [...rows, "Goes to"]);
         await fillIn(page);
         const message = await preview(page);
@@ -97,8 +100,27 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
+    test("a plain question is offered, and is added only with a tap", async () => {
+      const plain = "Is Oasis™ 146 Multi-Quat Sanitizer available on Guam, and what does it cost?";
+      const page = await open(engine, products("oasis 146"));
+      const ask = page.getByRole("button", { name: "Ask about Oasis™ 146 Multi-Quat Sanitizer", exact: true });
+      await ask.click();
+      assert.equal(await question(page).inputValue(), "oasis 146");
+      await page.locator(".kit-suggest").click();
+      assert.equal(await question(page).inputValue(), `oasis 146\n${plain}`);
+      assert.equal(await page.locator(".kit-suggest").count(), 0);
+      await close(page);
+      // Nothing typed: the box opens with it.
+      await page.getByRole("button", { name: "Clear" }).click();
+      await ask.click();
+      assert.equal(await question(page).inputValue(), plain);
+      assert.equal(await page.locator(".kit-suggest").count(), 0);
+      await page.close();
+    });
+
     test("the whole request can be sent before any one item in it", async () => {
       const page = await open(engine, products("hand soap, floor cleaner and oasis 146"));
+      await page.locator(".eg-row").first().waitFor();
       const names = await page.locator(".eg-results button").evaluateAll((all) => all.map((b) => b.getAttribute("aria-label") ?? b.innerText));
       assert.equal(names[0], WHOLE);
       assert.equal(await page.locator(".eg-row").count(), 3);
@@ -108,6 +130,7 @@ for (const engine of ["chromium", "webkit"]) {
     test("never mix is on the page for everyone, and 911 comes first once it's happened", async () => {
       const page = await open(engine, products());
       const never = page.getByText("Never mix chemicals.");
+      await never.waitFor();
       assert.equal(await never.isVisible(), true);
       await search(page, "4 cases of oasis 146 and 2 pails ultra san");
       assert.equal(await never.isVisible(), true);
@@ -124,7 +147,7 @@ for (const engine of ["chromium", "webkit"]) {
     test("a draft belongs to the request it was written for", async () => {
       const page = await open(engine, products());
       await search(page, "orange force for 3 kitchens");
-      await page.getByRole("button", { name: /^Ask about Orange Force/ }).click();
+      await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
       await question(page).fill("My own words about orange force");
       await fillIn(page);
       await preview(page);
@@ -132,28 +155,28 @@ for (const engine of ["chromium", "webkit"]) {
 
       // Another request for the same thing starts with its own words.
       await search(page, "orange force price in Yigo");
-      await page.getByRole("button", { name: /^Ask about Orange Force/ }).click();
+      await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
       assert.equal(await question(page).inputValue(), "orange force price in Yigo");
       assert.equal(await page.getByLabel("Your business").inputValue(), "Test Kitchen", "who is asking is typed once");
       await close(page);
 
       // The first one is still there after an accidental close.
       await search(page, "orange force for 3 kitchens");
-      await page.getByRole("button", { name: /^Ask about Orange Force/ }).click();
+      await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
       assert.equal(await question(page).inputValue(), "My own words about orange force");
 
       // Done with it means done with it.
       await preview(page);
       await page.getByRole("button", { name: "Done" }).click();
       await page.locator(".kit-panel").waitFor({ state: "detached" });
-      await page.getByRole("button", { name: /^Ask about Orange Force/ }).click();
+      await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
       assert.equal(await question(page).inputValue(), "orange force for 3 kitchens");
       await page.close();
     });
 
     test("Edit goes back to the same words", async () => {
       const page = await open(engine, products("bleach for 2 machines"));
-      await page.getByRole("button", { name: "Ask about Ultra San™" }).click();
+      await page.getByRole("button", { name: "Ask about Ultra San™", exact: true }).click();
       await question(page).fill("Changed words");
       await fillIn(page);
       await preview(page);
@@ -183,7 +206,7 @@ for (const engine of ["chromium", "webkit"]) {
       await search(page, "6117718");
       await box(page).press("Enter");
       await question(page).waitFor();
-      assert.equal(await question(page).inputValue(), "Is 6117718, Oasis™ 146 Multi-Quat Sanitizer, available on Guam, and what does it cost?");
+      assert.equal(await question(page).inputValue(), "6117718");
       await page.close();
     });
 
@@ -198,7 +221,7 @@ for (const engine of ["chromium", "webkit"]) {
       });
       await box(page).pressSequentially("orange force price", { delay: 20 });
       assert.ok((await page.evaluate(() => window.writes)) <= 2, "written once or twice, not 18 times");
-      await page.getByRole("button", { name: /^Ask about Orange Force/ }).click();
+      await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
       await question(page).waitFor();
       assert.equal(new URL(page.url()).searchParams.get("q"), "orange force price");
       await page.reload();

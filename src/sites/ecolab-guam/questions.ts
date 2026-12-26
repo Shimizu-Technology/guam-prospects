@@ -1,12 +1,12 @@
 import type { Pad, Product, StripTest } from "./data.ts";
-import { namedIn, onlyNames } from "./find.ts";
+import { namedIn } from "./find.ts";
 import { needs } from "./needs.ts";
 import { ruledOut } from "./ruled-out.ts";
 
 /*
- * What the question sheet opens with. Whatever was typed is the question, letter for letter. The rows
- * beside it are only what was tapped. When nothing was typed but a product's own name or code, the
- * question is a plain one about price and stock.
+ * What the question sheet opens with. Whatever was typed is the question, letter for letter, and
+ * nothing is added to it. The rows beside it are only what was tapped. A plain question is offered under
+ * the box, and is the question itself when nothing was typed.
  */
 
 export interface AskAbout {
@@ -15,6 +15,8 @@ export interface AskAbout {
   about: [label: string, value: string][];
   question: string;
   questionLabel?: string;
+  /** A plain question to add with a tap, when the box holds only what was typed. */
+  suggest?: string;
 }
 
 export interface Pack {
@@ -32,12 +34,14 @@ function plainQuestion(p: Product, name?: string): string {
   return `${p.be ?? "Is"} ${p.name} available on Guam, and what ${p.be?.startsWith("Are") ? "do they" : "does it"} cost?`;
 }
 
+const asTyped = (typed: string, plain: string) => (typed ? { question: typed, suggest: plain } : { question: plain });
+
 /** The Ask button on a row, or one of its packs. */
 export function askAboutProduct(p: Product, typed = "", pack?: Pack): AskAbout {
   // One thing named inside the row, like Lime-A-Way or a model, is what this is about.
   const inside = typed ? namedIn(ruledOut(typed).rest).filter((n) => n.p === p && n.says !== p.name) : [];
   const name = inside.length === 1 ? inside[0]!.says : undefined;
-  const only = onlyNames(typed);
+  const plain = plainQuestion(p, name);
   return {
     title: `Ask about ${name ?? p.inAsk ?? p.name}`,
     about: [
@@ -46,18 +50,23 @@ export function askAboutProduct(p: Product, typed = "", pack?: Pack): AskAbout {
       ...(p.caution ? [p.caution] : []),
       ...(p.id !== "ultra-san" && needs(typed).includes("silver") ? [SILVER] : []),
     ],
-    question: typed && only?.p !== p ? typed : plainQuestion(p, only?.code ? `${pack?.code ?? only.code}, ${p.name},` : name),
+    ...asTyped(typed, plain),
   };
 }
 
 export const askAboutStrips = (typed: string): AskAbout => ({
   title: "Ask about test strips",
   about: [["About", "Test strips"]],
-  question: typed || "Which test strips fit our sanitizer?",
+  ...asTyped(typed, "Which test strips fit our sanitizer?"),
 });
 
-/** What was typed, and nothing else. */
-export const askAnything = (typed = ""): AskAbout => ({ title: "Ask a question", about: [], question: typed });
+/** The whole request, with no item. Price is offered only when there's something to buy. */
+export const askAnything = (typed = "", priced = false): AskAbout => ({
+  title: "Ask a question",
+  about: [],
+  question: typed,
+  suggest: typed ? (priced ? "What does this cost, and is it available on Guam?" : "Can you call me back about this?") : undefined,
+});
 
 export const askAboutPad = (pad: Pad): AskAbout => ({
   title: `Ask about ${pad.inAsk}`,

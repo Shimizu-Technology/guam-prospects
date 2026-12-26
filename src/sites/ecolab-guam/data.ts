@@ -61,7 +61,7 @@ export const WET = "Keep dishes fully immersed in the sanitizer for at least 1 m
 const DRY = "Let dishes air dry, or rinse them with drinking water."; // f15
 export const FRESH = "Mix a fresh sink as soon as the water is dirty or diluted."; // f16
 export const NOT_ENOUGH =
-  "150 is a label rate for a narrower use. Listeria, Salmonella and E. coli O157:H7 are listed only at 200 to 400 ppm."; // f16
+  "150 is a label rate for a narrower use. It leaves out Listeria, Salmonella and E.\u00a0coli\u00a0O157:H7."; // f16
 export const RANGE_USED =
   "This sheet uses 200 to 400 because the label’s longer list of germs, with Listeria, Salmonella and E. coli O157:H7, needs it."; // f11 f16
 export const HARDNESS = "For water up to 500 ppm hardness."; // f16
@@ -438,14 +438,10 @@ export const SHARED_CODE = {
   items: [
     {
       id: "sink-surface",
-      pack: "4 × 1 gal",
-      label: "Sink & Surface Cleaner Sanitizer, 4 × 1 gal",
       flag: "6102047 is also printed for empty wipe canisters. Say which one you want.",
     },
     {
       id: "dry-wipe",
-      pack: "6 empty canisters",
-      label: "Empty canisters for dry wipes, 6 in a pack",
       flag: "6102047 is also printed for Sink & Surface Cleaner Sanitizer, 4 × 1 gal. Say which one you want.",
     },
   ],

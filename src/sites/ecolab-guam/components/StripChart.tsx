@@ -131,6 +131,7 @@ export function StripChart({ test }: { test: StripTest }) {
   const numbers = useRef<HTMLDivElement>(null);
   const below = useRef<HTMLDivElement>(null);
   const later = useRef(0);
+  const tapped = useRef<{ x: number; y: number; time: number; moved: boolean }>(null);
   useEffect(() => () => window.clearTimeout(later.current), [test.id]);
 
   const position = index ?? PARKED;
@@ -138,7 +139,11 @@ export function StripChart({ test }: { test: StripTest }) {
   const side = !reading ? "both" : position < 3 ? "right" : "left";
   const [from, to] = paperEnds(position);
 
-  function choose(i: number) {
+  function choose(i: number, { detail, clientX: x, clientY: y, timeStamp: time }: MouseEvent) {
+    // The page may just have come up under a slow double tap. The same spot again so soon is the same tap.
+    const { current: last } = tapped;
+    if (detail > 0 && last?.moved && time - last.time < 1000 && Math.hypot(x - last.x, y - last.y) < 24) return;
+    tapped.current = { x, y, time, moved: false };
     setIndex(i);
     setAsked(0);
     window.clearTimeout(later.current);
@@ -147,12 +152,14 @@ export function StripChart({ test }: { test: StripTest }) {
 
   /**
    * On a short phone the answer starts under the screen, so just enough of it comes up to read what to
-   * do. It waits for a double tap to finish, so the second tap can't land on another number.
+   * do. It waits for a double tap to finish.
    */
   function showAnswer() {
     const act = below.current?.querySelector("[data-on] .eg-act");
     const under = act ? act.getBoundingClientRect().bottom + 8 - window.innerHeight : 0;
-    if (under > 0) window.scrollBy({ top: under, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    if (under <= 0) return;
+    if (tapped.current) tapped.current.moved = true;
+    window.scrollBy({ top: under, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
   /** The arrows walk along the numbers the way they look. Enter or Space chooses one, like a tap. */
@@ -183,7 +190,7 @@ export function StripChart({ test }: { test: StripTest }) {
         </div>
         <div ref={numbers} className="eg-bands" role="group" aria-label={`What your ${test.strip.toLowerCase()} read, in ppm`} onKeyDown={onKeyDown}>
           {test.readings.map((r, i) => (
-            <button key={i} type="button" className="eg-band" data-ink={r.ink} aria-pressed={i === index} style={{ "--i": i } as CSSProperties} onClick={() => choose(i)}>
+            <button key={i} type="button" className="eg-band" data-ink={r.ink} aria-pressed={i === index} style={{ "--i": i } as CSSProperties} onClick={(e) => choose(i, e.nativeEvent)}>
               <span className="eg-mark">
                 <Mark r={r} />
               </span>

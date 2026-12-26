@@ -219,7 +219,7 @@ export function ProductsPage() {
             {found.shared && <p>Ecolab’s bar sheet prints {SHARED_CODE.code} for both of these. Tap the pack you mean.</p>}
             {/* The whole request, before any one item in it. */}
             <div className="eg-actions">
-              <button type="button" className={found.understood ? "eg-link" : "eg-button"} onClick={() => ask(askAnything(typed))}>
+              <button type="button" className={found.understood ? "eg-link" : "eg-button"} onClick={() => ask(askAnything(typed, found.needs.every((n) => n === "delivery") && (found.rows.length > 0 || found.strips)))}>
                 Send my question to {BRANCH.name}
               </button>
               <button type="button" className="eg-link" onClick={() => search("")}>

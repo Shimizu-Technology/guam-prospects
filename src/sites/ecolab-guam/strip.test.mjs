@@ -47,6 +47,22 @@ const layout = (page) =>
     };
     return { bands: [...document.querySelectorAll(".eg-band")].map(box), chart: box(document.querySelector(".eg-chart")), lane: box(document.querySelector(".eg-lane")), marks: [...document.querySelectorAll(".eg-band > *")].map(box) };
   });
+/** Waits until the page has stopped scrolling. */
+const settled = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) => {
+        let last = window.scrollY;
+        let still = 0;
+        const look = () => {
+          still = window.scrollY === last ? still + 1 : 0;
+          last = window.scrollY;
+          if (still > 8) done();
+          else setTimeout(look, 30);
+        };
+        look();
+      }),
+  );
 const inside = (b, x, y) => x >= b.left && x < b.right && y >= b.top && y < b.bottom;
 
 for (const engine of ["chromium", "webkit"]) {
@@ -103,17 +119,19 @@ for (const engine of ["chromium", "webkit"]) {
           const { page, chosen, tap } = await open(engine, width, id);
           await page.locator(".eg-chart").evaluate((el) => el.getBoundingClientRect().bottom > window.innerHeight && el.scrollIntoView({ block: "center" }));
           for (const before of [-1, 0, 2, 3, 5]) {
-            const at = await layout(page);
             if (before >= 0) {
-              const b = at.bands[before];
+              const b = (await layout(page)).bands[before];
               await tap(b.left + 20, (b.top + b.bottom) / 2);
-              await page.waitForTimeout(350);
+              await page.waitForTimeout(300);
+              await settled(page);
             }
-            const { left, right, top, bottom } = at.lane;
+            const { left, right, top, bottom } = (await layout(page)).lane;
             for (const across of [0.002, 0.1, 0.3, 0.5, 0.7, 0.9, 0.99]) {
               for (const down of [0.02, 0.15, 0.4, 0.6, 0.8, 0.97]) {
                 const point = [left + (right - left) * across, top + (bottom - top) * down];
-                if (point[1] > SIZES[width] - 1 || (await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("a, button"), point))) continue;
+                // The last few pixels are this browser's own scrollbar once the page has moved.
+                if (width < 1000 && before >= 0 && point[0] > width - 16) continue;
+                if (point[1] > SIZES[width] - 1 || point[1] < 1 || (await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("a, button"), point))) continue;
                 await tap(...point);
                 assert.equal(await chosen(), before, `tap at ${point} after ${before}`);
               }
@@ -132,18 +150,17 @@ for (const engine of ["chromium", "webkit"]) {
           for (const [i, b] of at.bands.entries()) {
             assert.ok(b.bottom <= SIZES[width] + 0.5, `number ${i} ends at ${b.bottom}`);
             assert.ok(b.bottom - b.top >= 44 && b.right - b.left >= 44);
-            for (const wait of [0, 90, 200]) {
+            for (const wait of [0, 90, 350]) {
               const other = at.bands[(i + 3) % 6];
               await tap(other.left + 20, (other.top + other.bottom) / 2);
               await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
               assert.equal(await chosen(), i, "first tap");
-              if (wait < 200 || width >= 390) {
-                await page.waitForTimeout(wait);
-                await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
-                assert.equal(await chosen(), i, "second tap");
-              }
+              await page.waitForTimeout(wait);
+              await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+              assert.equal(await chosen(), i, "second tap, even once the page has come up under it");
               // A short phone brings the answer up. Nothing on the page changes size or place.
-              await page.waitForTimeout(700);
+              await page.waitForTimeout(400);
+              await settled(page);
               assert.deepEqual(await place(), still, "the page's own layout moved");
               await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
               assert.deepEqual(await layout(page).then((l) => l.bands), at.bands, "the numbers stay put");
@@ -282,6 +299,8 @@ test("right after a tap, the number and what to do are on the screen, on every s
           for (let i = 0; i < 6; i += 1) {
             const at = `${engine} ${width} × ${height}, ${id}, number ${i}`;
             await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+            // On its side, the next number can come up at the very spot of the last tap. Not a double tap.
+            if (height < 500) await page.waitForTimeout(1100);
             await page.locator(".eg-band").nth(i).click();
             // Nearly always inside a second. A busy machine gets longer.
             await page.waitForFunction(

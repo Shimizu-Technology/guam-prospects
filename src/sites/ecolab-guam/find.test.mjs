@@ -13,16 +13,15 @@ const codesOf = (p) => (p.packs ?? []).filter((k) => k.code && k.code !== SHARED
 
 /**
  * Everything the page can open for what was typed. The question is always what was typed, to the letter,
- * unless that was only the thing's own name or code. No pack, size, amount or date is worked out from it.
+ * and a plain one is offered beside it. No pack, size, amount or date is worked out from the words.
  */
 function honest(typed) {
   const found = find(typed);
   assert.ok(found, `"${typed}" should not show everything`);
-  const only = onlyNames(typed);
   const sheets = [...found.rows.map((p) => [p.id, ask.askAboutProduct(p, typed)]), ["strips", ask.askAboutStrips(typed)], ["own words", ask.askAnything(typed)]];
   for (const [id, about] of sheets) {
-    if (only?.p.id === id) assert.match(about.question, /^(?:Is|Are|Which|What|Do) .*\?$/, typed);
-    else assert.equal(about.question, typed, `${typed}, ${id}`);
+    assert.equal(about.question, typed, `${typed}, ${id}`);
+    assert.match(about.suggest, /^(?:Is|Are|Which|What|Do|Can) .*\?$/, typed);
     const labels = about.about.map(([label]) => label);
     for (const label of labels) assert.ok(["Product", "Program", "About", "Label says", "For use on"].includes(label), `${typed}, ${id}: ${label}`);
   }
@@ -908,16 +907,14 @@ test("what people type finds what it should", () => {
 
 /* ---------- Every product, name, pack and code ---------- */
 
-test("every name, brand, model and code finds its row first, and asks one plain question", () => {
+test("every name, brand, model and code finds its row first, and Enter asks about it", () => {
   let codes = 0;
   for (const p of PRODUCTS) {
     for (const name of [p.name, ...(p.names ?? []), ...(p.models ?? [])]) {
       const plain = name.replace(/[™&()-]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
       for (const typed of [name, plain]) {
         assert.equal(honest(typed).rows[0]?.id, p.id, typed);
-        const { question } = ask.askAboutProduct(p, typed);
-        assert.notEqual(question, typed);
-        assert.match(question, /\?$/);
+        assert.equal(onlyNames(typed)?.p.id, p.id, typed);
       }
       for (const typed of [`do you have ${name}`, `2 cases of ${name}`, `only ${name}`, `${name} please`]) assert.equal(honest(typed).rows[0]?.id, p.id, typed);
     }
@@ -925,7 +922,7 @@ test("every name, brand, model and code finds its row first, and asks one plain 
       codes += 1;
       for (const typed of [code, `#${code}`, code.replace(/^(\d{4})/, "$1 ")]) {
         assert.deepEqual(rowsOf(honest(typed)), [p.id], typed);
-        assert.ok(ask.askAboutProduct(p, typed).question.includes(p.name), typed);
+        assert.equal(onlyNames(typed)?.p.id, p.id, typed);
       }
       for (const typed of [`order ${code}`, `price for ${code}`, `can you deliver ${code} to Harmon?`]) assert.deepEqual(rowsOf(honest(typed)), [p.id], typed);
     }
@@ -946,9 +943,6 @@ test("a pack is in the message only when that pack was tapped", () => {
       assert.equal(honest(`${p.name} ${size}`).rows[0], p);
     }
   }
-  // One code typed, another pack tapped: the question is about the one tapped.
-  const oasis = PRODUCTS.find((p) => p.id === "oasis-146");
-  assert.match(ask.askAboutProduct(oasis, "6117781", { size: "6 × 64 oz", code: "6102194" }).question, /^Is 6102194, /);
 });
 
 test("a specific name beats its family", () => {
@@ -1190,7 +1184,8 @@ test("nothing typed, or only the company's name, shows everything", () => {
 
 test("browsing without a search asks one plain question about every product", () => {
   for (const p of PRODUCTS) {
-    const { question, about } = ask.askAboutProduct(p);
+    const { question, about, suggest } = ask.askAboutProduct(p);
+    assert.equal(suggest, undefined);
     assert.match(question, /^(?:Is|Are|Which|What|Do) .*\?$/);
     assert.equal(about[0][1], p.name);
   }
