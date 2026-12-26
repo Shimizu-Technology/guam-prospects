@@ -671,6 +671,9 @@ html:not([data-qd]) body::after {
   .qd-none .qd-foods {
     width: 100%;
   }
+  .qd-hold .qd-h2 + p {
+    margin-top: 6px;
+  }
   .qd-answer {
     display: grid;
     justify-items: start;
@@ -1264,8 +1267,11 @@ html:not([data-qd]) body::after {
     }
     .qd-tin-row {
       grid-template-columns: repeat(7, 1fr);
-      gap: 0 10px;
+      gap: 14px 0;
       margin-top: 0;
+    }
+    .qd-tin-row svg:nth-child(-n + 14) {
+      border-bottom: 5px solid var(--ink);
     }
     .qd-foot-main {
       grid-template-columns: minmax(0, 1fr) auto auto;

@@ -16,7 +16,8 @@ const { outputFiles } = await build({
 });
 const { goodOf, find, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
-const CLOSEST = "These come closest. Your question goes as you typed it.";
+const CLOSEST = "These come closest.";
+const AS_TYPED = "Your question goes as you typed it.";
 const CANT_TELL = "We can’t tell from here. Ask us.";
 /** The page's own headings. None of them says what we have, or that anything matched. */
 const HEADINGS = [/^\d+ items?$/, CLOSEST, "We couldn’t match that wording. Ask us.", "Ask us that.", CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
@@ -58,6 +59,7 @@ function rules(text, found) {
   }
   const { heading, line = "", also = "" } = sayFound(found);
   if (!HEADINGS.some((one) => (one instanceof RegExp ? one.test(heading) : one === heading))) wrong.push(`headed “${heading}”`);
+  if ((heading === CLOSEST) !== line.startsWith(AS_TYPED)) wrong.push(`headed “${heading}”, with “${line}”`);
   if (`${heading} ${line} ${also}`.split("Ask us").length > 2) wrong.push(`says “Ask us” twice: ${heading} ${line} ${also}`);
   return wrong;
 }
@@ -127,7 +129,7 @@ function sayings() {
   for (const [typed, count] of Object.entries(counts)) {
     checked += 1;
     const { heading: said, line } = sayFound(find(typed));
-    miss(typed, [said !== (count ? `${count} item${count > 1 ? "s" : ""}` : CLOSEST) && `headed “${said}”`, line && `says “${line}”`].filter(Boolean));
+    miss(typed, [said !== (count ? `${count} item${count > 1 ? "s" : ""}` : CLOSEST) && `headed “${said}”`, line !== (count ? undefined : AS_TYPED) && `says “${line}”`].filter(Boolean));
   }
   for (const [typed, place] of [["where is your beef from", undefined], ["where are your eggs from", undefined], ["where are you", "place"], ["where is your warehouse", "place"], ["wheres your office", "place"], ["What are your warehouse hours?", undefined], ["is the warehouse open on Sunday", undefined]]) {
     checked += 1;
@@ -239,7 +241,7 @@ pinaple can | match | Canned pineapple
 rice by Friday | match | Rice
 2 cases of bacon and 3 cases of rice | match | Sliced bacon
 oxtail | closest | Stewing beef
-kelaguen | dish | Chicken | Possible ingredients from our 2007 to 2014 orders:
+kelaguen | dish | Chicken | Your question goes as you typed it. Possible ingredients from our 2007 to 2014 orders:
 soap | supplies | | Our lists only cover food.
 napkins | paper
 i have a peanut allergy, are the cookies safe | need | !Cookies, !Peanut butter
@@ -928,10 +930,10 @@ can you hold 10 cases of rice until Monday | question | Rice
 which is better for soup, chicken thighs or quarters | question | Chicken thighs, Chicken quarters
 peaches in syrup | closest | Produce, !Imitation maple syrup
 sardines in oil | closest | Canned goods, !Salad oil
-pineapple in juice | closest | Canned pineapple, !Orange juice
+pineapple in juice | match | Canned pineapple, !Orange juice
 hipon at isda | match | Shrimp, Breaded shrimp, Cod fillets
-chada yan leche | match | Eggs, Liquid eggs, Milk
-running low on fries and ketchup | match | French fries, Ketchup
+chada yan leche | match | Eggs, Milk
+running low on fries and ketchup | closest | French fries, Ketchup
 drinks but no energy drinks | closest | Sports drinks, !Energy drinks
 cheese, but not cream cheese | need | Cheese, !Cream cheese
 crab legs not lobster | need | !Lobster

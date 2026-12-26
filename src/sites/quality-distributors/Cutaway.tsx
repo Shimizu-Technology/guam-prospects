@@ -17,10 +17,10 @@ const lastOf = (el: HTMLElement) => el.scrollWidth - el.clientWidth;
 function whole(el: HTMLElement): [number, number][] {
   const zero = el.getBoundingClientRect().left - el.scrollLeft;
   return Array.from(el.querySelectorAll(".qd-good > span, .qd-draft"), (part) => {
-    // The letters, without the space around them.
+    // The letters of a name, without the space around them. (Safari can't measure drawn lettering that way.)
     const words = document.createRange();
     words.selectNodeContents(part);
-    const { left, right } = words.getBoundingClientRect();
+    const { left, right } = (part instanceof SVGElement ? part : words).getBoundingClientRect();
     return [left - zero, right - zero];
   });
 }
@@ -151,7 +151,11 @@ export function Cutaway() {
     if (!el) return;
     moor(el);
     // The names are wider or narrower in our own type.
-    void document.fonts.ready.then(() => moor(el));
+    void document.fonts.ready.then(() => {
+      moor(el);
+      first.current.of = 0;
+      if (aimed.current && !trip.current) el.scrollLeft = near(el, el.scrollLeft);
+    });
   }, []);
 
   // Arriving, Back, Forward and links from elsewhere move the ship. Addresses we wrote ourselves don't.

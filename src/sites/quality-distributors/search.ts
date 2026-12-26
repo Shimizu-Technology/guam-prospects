@@ -580,5 +580,5 @@ export function sayFound({ kind, foods, whole, answer, paper }: Found): { headin
   if (kind === "need") return { heading: "We can’t tell from here. Ask us." };
   if (!some) return { heading: "We couldn’t match that wording. Ask us.", line: kind === "supplies" ? "Our lists only cover food." : undefined };
   if (whole) return { heading: `${foods.length} ${foods.length === 1 ? "item" : "items"}`, also };
-  return { heading: "These come closest. Your question goes as you typed it.", line: kind === "dish" ? "Possible ingredients from our 2007 to 2014 orders:" : undefined, also };
+  return { heading: "These come closest.", line: `Your question goes as you typed it.${kind === "dish" ? " Possible ingredients from our 2007 to 2014 orders:" : ""}`, also };
 }

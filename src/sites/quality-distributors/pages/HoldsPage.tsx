@@ -253,8 +253,11 @@ export function HoldsPage() {
           <section className="qd-hold" data-hold={shown.length ? "found" : (elsewhere?.hold ?? found.hold?.id ?? "found")}>
             {shown.length > 0 ? (
               <div className="qd-wrap qd-found">
-                <h2 className="qd-h2">{say.heading}</h2>
-                {say.also && <p>{say.also}</p>}
+                <div>
+                  <h2 className="qd-h2">{say.heading}</h2>
+                  {say.line && <p>{say.line}</p>}
+                  {say.also && <p>{say.also}</p>}
+                </div>
                 <Foods foods={shown} found={found} />
                 <div>
                   {others > 0 && (
@@ -281,11 +284,13 @@ export function HoldsPage() {
               </div>
             ) : (
               <div className="qd-wrap qd-none">
-                <h2 className="qd-h2">{say.heading}</h2>
+                <div>
+                  <h2 className="qd-h2">{say.heading}</h2>
+                  {say.line && <p>{say.line}</p>}
+                  {say.also && <p>{say.also}</p>}
+                </div>
                 {found.answer && <Known answer={found.answer} />}
                 <AskTyped found={found} />
-                {say.also && <p>{say.also}</p>}
-                {say.line && <p>{say.line}</p>}
                 {found.foods.length > 0 && <Foods foods={found.foods} found={found} />}
                 {found.hold && found.hold.id !== "paper" && (
                   <button type="button" className="qd-link" onClick={() => change({ hold: found.hold!.id, q: "" })}>
