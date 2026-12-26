@@ -210,8 +210,9 @@ function lookUp(asked: string[], exactly = false): Answer | undefined {
   const near = headed(asked);
   if (near.length > 0) return show("closest", near);
   const flavor = guided(asked, true);
-  if (flavor) return answer(flavor, asked);
+  // "Yogurt strawberry" is a yogurt.
   const first = bare.length > 1 ? named(bare.slice(0, -1)) : [];
+  if (flavor) return first.length > 0 ? show("closest", first.slice(0, 4)) : answer(flavor, asked);
   return first.length > 0 && !WORDS.has(bare.at(-1)!) ? show("closest", first.slice(0, 4)) : undefined;
 }
 
@@ -372,7 +373,9 @@ export function find(query: string): Found {
   const vague = sentence && !asking && !["match", "near", "start", "paper", "dish"].includes(hit?.kind ?? "none");
   if (hit && hit.kind !== "none" && !vague) return { ...base, ...(sentence ? { thing: core } : {}), ...hit };
   // A whole question that names nothing we know of is a question, not an item.
-  if (sentence && !asking) return { ...base, kind: "question", foods: mentioned(coreOf(core).asked) };
+  if (sentence && (!asking || count(thing) > 2 || /^(?:that|this|it|them|those|these)$/i.test(thing))) return { ...base, kind: "question", foods: mentioned(coreOf(plain).asked) };
+  // Nor can a long line be the name of something.
+  if (!sentence && count(thing) > 4 && !hit) return { ...base, kind: "question", sentence: true };
   return { ...base, ...hit };
 }
 
@@ -408,7 +411,7 @@ export function sayFound({ kind, thing, foods, read, sized, need, rest, answer: 
   }
   if (kind === "start") return { heading: `Starting with “${thing}”` };
   if (kind === "question") return { heading: "Ask us that.", line: known || foods.length === 0 ? undefined : `Is it about ${foods.length === 1 ? said(title!) : "one of these"}?` };
-  if (kind === "need") return { heading: `Ask us about ${need} ${rest ?? "food"}.`, line: foods.length > 0 ? `Our order list doesn’t say if ${foods.length > 1 || many(title!) ? "these are" : "this is"} ${need}.` : `Our order list doesn’t record what’s ${need}.` };
+  if (kind === "need") return { heading: need!.startsWith("without") ? `Ask us about ${rest ?? "food"} ${need}.` : `Ask us about ${need} ${rest ?? "food"}.`, line: foods.length > 0 ? `Our order list doesn’t say if ${foods.length > 1 || many(title!) ? "these are" : "this is"} ${need}.` : `Our order list doesn’t record what’s ${need}.` };
   if (kind === "near") return { heading: `Close to “${thing}”`, line: `${foods.length === 1 ? `${title} ${many(title!) ? "are" : "is"}` : "These are"} on our list, but no order says all of that. Ask us.` };
   const heading = `We don’t have “${thing}” listed. Ask us.`;
   if (kind === "closest") return { heading, line: "The closest from our 2007 to 2014 orders:" };
@@ -430,5 +433,6 @@ export function beyond(food: Food, found: Found): boolean {
   const { thing, read } = found;
   if (read && !/\d/.test(thing) && thing.split(" ").length <= tokensOf(food.name).length) return false;
   const known = new Set(tokensOf(food.name));
+  if (tokensOf(thing).join("") === [...known].join("")) return false;
   return !broad(found) && !tokensOf(thing).every((word) => known.has(word));
 }

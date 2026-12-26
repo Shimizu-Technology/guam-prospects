@@ -441,6 +441,168 @@ dish sponge | supplies
 birthday cake | closest | Pastries
 frozen lasagna | match | Lasagna
 hashbrown | closest | French fries
+# Typed fresh in round 4, once everything above passed
+could you tell me if you have whole turkeys | match | Whole turkey
+we're opening a cafe in Tumon and need coffee and creamer | match | Coffee
+what kind of cheese do you guys carry? | match | Cheese
+is there any lobster on island right now | match | Lobster
+I'm trying to find beef short ribs for a bbq | match | Beef short ribs
+who can deliver eggs every week | question | Eggs
+do you have anything vegetarian for school lunches | need
+hey do you guys still sell orange juice | match | Orange juice
+how much for 5 cases of french fries | match | French fries
+which shrimp do you carry | match | Shrimp
+got any ham? | match | Ham
+please send me prices for pork chops and pork loin | match | Pork chops
+can we get rice delivered to Mangilao | question | Rice
+do you stock paper cups | paper
+I need a quote for ground beef | match | Ground beef
+beef ribeye 112A | match | Beef ribeye
+10/12 ct shrimp peeled deveined | match | Shrimp
+chicken leg quarters 40# | closest | Eight-cut chicken
+pork loin 4/10 lb | match | Pork loin
+ground beef 73/27 10 lb chub | match | Ground beef
+bacon 18/22 layflat | match | Sliced bacon
+cod loins 4-5 oz | closest | Cod fillets
+frozen cod 10# | match | Cod fillets
+t bone 14oz | match | T-bone steaks
+wings 40# case | match | Chicken wings
+fries 3/8" 6/5 lb | match | French fries
+egg large grade AA 15 dz | match | Eggs
+flour 50# | match | Flour
+certified halal beef | need | Beef rib
+nut free snacks | need | !Granola bars
+is your chicken halal certified? | need | Chicken
+wheat free bread | need | !Dinner rolls
+low salt ham | need | Ham
+organic milk | need | Milk
+any keto options | need
+do you have msg free seasoning | need
+egg free mayo | need | !Eggs
+brocolli | closest | Produce
+hamburgr | dish | Beef patties
+tortillia | match | Tortillas
+buttr | match | Butter
+salmn filet | match | Salmon fillets
+panckakes | closest | Waffles
+cofee | match | Coffee
+granolla bars | match | Granola bars
+mashmallow | hold
+turky breast | match | Turkey breast
+baboy | match | Sliced bacon
+karne ng baka | match | Beef rib
+may bacon ba kayo | match | Sliced bacon
+itlog na maalat | near | Eggs
+sinigang | dish | Pork spareribs
+pancit canton | closest | Pasta
+kadon pika | dish | Chicken
+estufao | dish | Chicken
+chalakiles | dish | Chicken
+niyok | hold
+do you take phone orders | question
+can I talk to somebody about a big order | question
+do you have a warehouse I can visit | question
+are you guys closed on Liberation Day | question
+is there a delivery fee | question
+do you offer net 30 terms | question
+how long does an order take | question
+hi, what's the price on chicken wings | match | Chicken wings
+we run a food truck and are looking for tortillas | match | Tortillas
+do you have pollock fillets 4 oz | match | Pollock fillets
+does anyone there sell canned pineapple | match | Canned pineapple
+can u send me a list of your seafood | match | Shrimp
+do yall got syrup | match | Imitation maple syrup
+is haddock available | match | Haddock
+is oxtail something you can get | question
+my usual supplier is out of eggs, do you have any | match | Eggs
+do you have fresh eggs or liquid eggs | match | Eggs
+need waffles asap | match | Waffles
+salmon 6oz portions | closest | Salmon fillets
+beef patties 4/1 | match | Beef patties
+shrimp 26/30 p&d tail on | closest | Shrimp
+bacon, eggs, rice | match | Sliced bacon
+milk 1/2 pint | match | Milk
+IQF chicken tenderloins 2/5 lb | match | Chicken tenderloins
+flour, 25 lb | match | Flour
+peanut butter 5 lb tub | match | Peanut butter
+sugar 4/10# bags | match | Sugar
+kosher salt | need
+kosher hot dogs | need
+allergen free snacks | need | !Candy
+diabetic friendly drinks | need
+is the ice cream dairy free | need
+do you carry low fat yogurt | match | Yogurt
+no pork options | need
+pork spair ribs | match | Pork spareribs
+lasagnia | match | Lasagna
+halibit | match | Halibut steaks
+mustrd | match | Mustard
+raisons | match | Raisins
+catfsh | match | Catfish fillets
+crossants | closest | Pastries
+chedder cheese | match | Cheese
+hipon | match | Shrimp
+bigas 50 lb | match | Rice
+manok wings | match | Chicken wings
+chicharon | closest | Potato chips
+tocino | closest | Diced pork
+fina'denne' | dish | Produce
+apigigi | closest | Pastries
+do you deliver on Sundays | question
+who is your sales rep for hotels | question
+can we become a customer online | question
+do you accept EBT | question
+are you still the Navy's supplier | question
+do you ship to Rota | question
+what time does the warehouse open | question
+is there a discount for churches | question
+do you have boneless ribeye 13 up | match | Beef ribeye
+what's the cost of a case of cod | match | Cod fillets
+hello, looking for a supplier of eggs for our bakery | match | Eggs
+we go through 30 lbs of bacon a week, can you supply that | question | Sliced bacon
+do you have enough chicken wings for a super bowl party | match | Chicken wings
+can you match costco's price on milk | question | Milk
+is there a limit on how much rice I can buy | question | Rice
+what do you have for breakfast buffets | question
+got any deals on steak | match | Beef ribeye
+how long do your eggs last | question | Eggs
+are your eggs local | question | Eggs
+anybody there have dinner rolls | match | Dinner rolls
+pork butt bone in 8 lb | closest | Pork loin
+ribeye steak 1" thick | match | Beef ribeye
+rice jasmine 50# | closest | Rice
+butter 36/1 lb | match | Butter
+yogurt 24/6oz strawberry | closest | Yogurt
+beef patty 1/3 lb | match | Beef patties
+fz crab legs 10/12 | near | Crab legs
+chix tenders 5# | match | Chicken tenderloins
+gluten-free or vegan desserts | need
+do u have anything without peanuts | need
+nut-free granola bars | need | !Granola bars
+halal lamb | need
+is the turkey kosher | need | Turkey breast
+low-sodium canned goods | need | Canned goods
+letuce | closest | Produce
+pinapple | match | Canned pineapple
+porkchops | match | Pork chops
+icecream | hold
+hot dog bunz | closest | Dinner rolls
+applesause | match | Canned applesauce
+mannok | match | Chicken
+katne | match | Beef rib
+lechon | closest | Pork loin
+adobong manok | dish | Chicken
+tamales gisu | none
+suman | none
+mantika | closest | Shortening
+do you have parking for a truck | question
+can someone call me back | question
+do you do catering | question
+how old is your company | question
+do i need a business license to buy | question
+can i return a case | question
+do you have a freezer truck | question
+who owns quality distributors | question
 `;
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);

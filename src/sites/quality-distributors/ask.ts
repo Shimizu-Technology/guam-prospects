@@ -54,9 +54,10 @@ export function askWords(found: Found): Ask {
   const { kind, typed, thing, sentence, need, rest, bare, foods } = found;
   if (kind === "question") return { title: "Ask us a question", about: [], question: bare ?? typed };
   if (kind === "need") {
-    const title = `Ask about ${need}${rest ? ` ${rest}` : " food"}`;
+    const of = need!.startsWith("without") ? `${rest ?? "food"} ${need}` : `${need} ${rest ?? "food"}`;
+    const title = `Ask about ${of}`;
     if (sentence) return { title, about: [], question: typed };
-    if (!rest) return { title, about: [], question: `Do you carry ${thing}${fold(thing) === fold(need ?? "") ? " food" : ""}?` };
+    if (!rest) return { title, about: [], question: `Do you carry ${fold(thing) === fold(need ?? "") ? of : thing}?` };
     const some = /s$/.test(rest) && !/ss$/.test(rest) ? "Are any of your" : "Is any of your";
     return { title, about: [["Looking for", thing]], question: foods.length > 0 ? `${some} ${rest} ${need}?` : `Do you carry ${thing}?` };
   }
