@@ -160,6 +160,10 @@ const remembered = new Map<string, { business: string; reply: string }>();
  * everything the sheet opened with, so a new search or another item always starts with its own words.
  */
 const drafts = new Map<string, string>();
+/** The sheets whose picked item was taken off, kept like the drafts so reopening one doesn't bring it back. */
+const takenOff = new Set<string>();
+/** Rows that say who gets the message or where it goes. They stay when the picked item comes off. */
+const STAYS = /^(?:island|office|store|branch|company|for|to|deliver\w*|ship\w*)\b/i;
 const conceptKey = () => window.location.pathname.split("/")[1] ?? "";
 
 /**
@@ -175,6 +179,7 @@ export function AskSheet({
   messageLabel,
   suggest,
   nameLabel = "Your business",
+  removable = true,
   onClose,
 }: {
   title: string;
@@ -189,6 +194,8 @@ export function AskSheet({
   suggest?: string;
   /** Use "Name or business" where shoppers ask too. */
   nameLabel?: string;
+  /** The buyer can take the picked item off the message. Set false when the rows are choices they made themselves, such as a cut they built. */
+  removable?: boolean;
   onClose: () => void;
 }) {
   // The key the sheet opened with, even if the site changes its props while it's open.
@@ -197,6 +204,10 @@ export function AskSheet({
   const [business, setBusiness] = useState(() => remembered.get(conceptKey())?.business ?? "");
   const [reply, setReply] = useState(() => remembered.get(conceptKey())?.reply ?? "");
   const [preview, setPreview] = useState(false);
+  // A buyer who rewrites the question ("no brisket, just Kraft") can take the item they tapped off the message.
+  const [off, setOff] = useState(() => takenOff.has(draftKey));
+  const picked = removable ? about.filter(([label]) => !STAYS.test(label)) : [];
+  const rows = off ? about.filter((row) => !picked.includes(row)) : about;
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
@@ -214,12 +225,20 @@ export function AskSheet({
     previewRef.current?.focus({ preventScroll: true });
   }, [preview]);
 
-  const message = [...about.map(([label, value]) => `${label}: ${value}`), "", ...(messageLabel ? [messageLabel] : []), text, "", `${business} · ${reply}`].join("\n").trim();
+  const message = [...rows.map(([label, value]) => `${label}: ${value}`), "", ...(messageLabel ? [messageLabel] : []), text, "", `${business} · ${reply}`].join("\n").trim();
 
   function write(value: string) {
     setText(value);
     if (value === question) drafts.delete(draftKey);
     else drafts.set(draftKey, value);
+  }
+
+  function takeOff(next: boolean) {
+    setOff(next);
+    if (next) takenOff.add(draftKey);
+    else takenOff.delete(draftKey);
+    // The button that was tapped is gone, so carry on in the box.
+    box.current?.focus();
   }
 
   function addSuggestion() {
@@ -235,7 +254,7 @@ export function AskSheet({
   }
 
   return (
-    <Sheet title={title} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
+    <Sheet title={off ? "Ask a question" : title} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
       {preview ? (
         <div ref={previewRef} tabIndex={-1} style={{ outline: "none" }}>
           <p>
@@ -251,16 +270,28 @@ export function AskSheet({
             <button type="button" className="kit-button" data-quiet="" onClick={() => window.history.back()}>
               Edit
             </button>
-            <DoneButton onDone={() => drafts.delete(draftKey)} />
+            <DoneButton
+              onDone={() => {
+                drafts.delete(draftKey);
+                takenOff.delete(draftKey);
+              }}
+            />
           </div>
         </div>
       ) : (
         <form onSubmit={submit}>
           <dl className="kit-rows">
-            {about.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
+            {rows.map((row) => (
+              <div key={row[0]} data-remove={row === picked[0] || undefined}>
+                <dt>{row[0]}</dt>
+                <dd>{row[1]}</dd>
+                {row === picked[0] && (
+                  <dd>
+                    <button type="button" className="kit-remove" onClick={() => takeOff(true)} aria-label={`Remove ${row[1]} from the message`}>
+                      Remove
+                    </button>
+                  </dd>
+                )}
               </div>
             ))}
             <div>
@@ -271,6 +302,11 @@ export function AskSheet({
               </dd>
             </div>
           </dl>
+          {off && picked.length > 0 && (
+            <button type="button" className="kit-suggest" onClick={() => takeOff(false)}>
+              Put back &ldquo;{picked[0][1]}&rdquo;
+            </button>
+          )}
           <label className="kit-field">
             <span>{questionLabel}</span>
             <textarea ref={box} name="question" rows={3} required value={text} onChange={(e) => write(e.target.value)} />
