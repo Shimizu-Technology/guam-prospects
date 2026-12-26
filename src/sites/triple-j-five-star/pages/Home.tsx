@@ -36,7 +36,7 @@ function Opening() {
           />
         }
         under={<SitePhoto slug={SLUG} name={hero.raw} mobileName={hero.mobileRaw} alt={hero.rawAlt} sizes={hero.sizes} className="fs-photo" fallback={<Art name="tenderloin" className="fs-fixed" lazy={false} />} />}
-        credit={FILMED && "Hyatt Regency Guam chefs, Meat Minutes"}
+        credit={FILMED && (turned ? "Meat Minutes" : "Hyatt Regency Guam chefs, Meat Minutes")}
       >
         <StageText
           className="fs-text"
@@ -129,7 +129,12 @@ function Pairs() {
           before={
             <>
               <h2>Smoked brisket</h2>
-              <p>{CAB}, seasoned and slow-smoked.</p>
+              <p>
+                {CAB}, seasoned and slow-smoked.{" "}
+                <Watch id="brisket" dish="Smoked brisket">
+                  Watch the smoked brisket
+                </Watch>
+              </p>
             </>
           }
           after={
@@ -153,7 +158,12 @@ function Pairs() {
             before={
               <>
                 <h2>Grilled strip loin</h2>
-                <p>{CAB}, kalbi style.</p>
+                <p>
+                  {CAB}, kalbi style.{" "}
+                  <Watch id="strip" dish="Strip loin, kalbi style">
+                    Watch the grilled strip loin
+                  </Watch>
+                </p>
               </>
             }
             after={

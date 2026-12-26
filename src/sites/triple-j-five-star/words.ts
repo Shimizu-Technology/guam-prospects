@@ -116,6 +116,8 @@ put("delmonico|spencer steak", { is: "other", close: ["ribeye"] });
 put("baby back rib|baby back|back rib|spare rib|sparerib|pork rib|st louis rib|rib tip|riblet|rack of rib|dino rib|beef back rib|plate rib", { is: "other", close: ["short-rib"] });
 put("kraft paper|kraft bag|kraft box|kraft container|kraft bowl|brown kraft", { is: "other" });
 put("pork belly|belly|pork chop|chop|pork loin|pork shoulder|pork butt|pork cutlet|pulled pork|ground pork|pork hock|pork leg|lechon|suckling pig|whole pig|roast pig|pig|chicken foot|chicken feet|chicken liver|gizzard|chicken gizzard|chicken bone", { is: "other" });
+put("vienna sausage|vienna", { is: "other", close: ["saags"] });
+put("california roll|cali roll", { is: "other" });
 put("macaroni|elbow macaroni|ice cream sandwich|ice cream bar|ice cream cake", { is: "other" });
 put("saag paneer|palak paneer", { is: "other" });
 put("turkey hot dog|chicken hot dog|veggie hot dog|vegan hot dog|turkey frank|turkey dog", { is: "other", close: ["nathans"] });
@@ -155,6 +157,15 @@ put(
     "in stock|stock|available|availability|buy|buying|order|ordering|sell|sells|sold|carry|supply|bulk|wholesale|find|search|show|give|made|use|used|" +
     "ng|na|ba|kayo|po|may|meron|mayroon|mayron|magkano|ang|sa|para|pang|gusto|ko|namin|kami|wala|ni|sang|yan|yung|un|guaha|guaha hao|hao|hamyo|kao|gi|ya|yan",
   { is: "plain" },
+);
+put("strictly|solely|exclusively", { is: "plain" });
+put("supplier|new supplier|switch supplier|switching supplier|change supplier|changing supplier", { is: "plain" });
+/* How a butcher trims it. "No chain" is a way to buy tenderloin, not a "no" to it. */
+put(
+  "chain|chain on|chain off|no chain|without chain|without the chain|chain removed|side muscle|side muscle on|side muscle off|no side muscle|without side muscle|" +
+    "lip on|lip off|no lip|without lip|without the lip|lipless|cap on|cap off|no cap|fat cap on|fat cap off|no fat cap|fat cap|deckle|deckle on|deckle off|no deckle|silver skin off|no silver skin|silverskin off|no silverskin|" +
+    "denuded|fully denuded|peeled|untrimmed|frenched",
+  { is: "spec" },
 );
 put("lb|lbs|pound|kilo|kg|case|cs|ctn|carton|box|bx|bag|tray|dozen|doz|piece|pcs|pc|pack|package|pallet|slab|rack|can|bottle|jar|tin|gallon|gal", { is: "unit" });
 put("one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|half|half a|couple|a couple|a couple of|few|a few", { is: "number" });
@@ -211,7 +222,7 @@ for (const [id, names] of [
   ["simplot", "simplot"],
   ["hereford", "hereford"],
   ["pauls", "pauls|paul"],
-  ["california-sunshine", "california sunshine milk|california sunshine|sunshine milk|california milk"],
+  ["california-sunshine", "california sunshine milk|california sunshine|sunshine milk|california milk|california|cali sunshine|cali milk|cali"],
   ["tyson", "tyson|tyson foods"],
   ["dreyers", "dreyers|dreyer"],
   ["kraft", "kraft|kraft foods"],
@@ -225,7 +236,7 @@ for (const [id, names] of [
 
 /* ---------------------------------------------------------------- the ten cuts, last so nothing overwrites them */
 cut("tenderloin", "tenderloin|beef tenderloin|tenderloin steak|tenderloin roast|tender loin");
-cut("tenderloin", "psmo|eye fillet");
+cut("tenderloin", "psmo|pismo|whole psmo|whole pismo|eye fillet");
 cut("tenderloin", "filet|fillet|fillet steak|filet steak|beef filet|beef fillet|filet mignon|chateaubriand");
 cut("brisket", "brisket|beef brisket");
 cut("tomahawk", "tomahawk|tomahawk steak|beef tomahawk|tomahawk chop");
@@ -233,6 +244,7 @@ put("tomahawk ribeye|tomahawk rib eye|tomahawk ribeye steak", { is: "cut", ids: 
 cut("patties", "beef patty|patty|beef burger patty|burger patty|hamburger patty");
 cut("patties", "burgers|hamburgers|beef burgers");
 put("patty melt|cheeseburgers|smash burgers|bacon cheeseburgers|bacon burgers", { is: "cut", ids: ["patties"], loose: true });
+cut("ribeye", "ribeye cap off|rib eye cap off|ribeye cap on|rib eye cap on");
 cut("rib-roast", "ribeye roast|rib eye roast|rib roast|standing rib roast|beef rib roast");
 cut("rib-roast", "prime rib|prime rib roast");
 put("ribeye|rib eye|ribeye steak|rib eye steak|beef ribeye|rib steak", { is: "cut", ids: ["ribeye", "rib-roast"], near: ["tomahawk"] });

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { askAbout, useAsk } from "./ask";
 import type { Cut } from "./data";
 import { Star } from "./Star";
@@ -11,19 +11,38 @@ interface Hold {
   star: Point;
   p: number;
   last: Point;
-  /** Smoothed travel across the line, so a flick and a change of mind both count. */
+  /** A finger goes sideways only, since up and down are how it scrolls. A mouse can go any way. */
+  touch: boolean;
+  /** Smoothed travel toward the cut, so a flick and a change of mind both count. */
   drift: number;
   on: boolean;
 }
 
 /** How close the star's middle may get to the edge, so 28px stays clear beside it. Matches --inset in the theme. */
 const INSET = 56;
+/** Once a buyer has moved one star, by hand or with "See it raw", they know, and every picture drops its hint. */
+let known = false;
+const waiting = new Set<() => void>();
+const useKnown = () =>
+  useSyncExternalStore(
+    (tell) => {
+      waiting.add(tell);
+      return () => waiting.delete(tell);
+    },
+    () => known,
+    () => false,
+  );
+const learn = () => {
+  known = true;
+  waiting.forEach((tell) => tell());
+};
+
 const within = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 
 /**
  * The dish, the cut, and the gold line between them. `--fs-p` runs the whole stage: 0 is at rest
- * with the dish whole and the cut just coming in, and 1 is all cut. The star is the handle. It stays
- * under the finger, the line follows at its own angle, and letting go finishes the move.
+ * with the dish whole and the cut just coming in, and 1 is all cut. The star is the handle. It goes
+ * with the finger, the line follows at its own angle, and letting go finishes the move.
  */
 export function CutStage({
   className = "",
@@ -58,13 +77,11 @@ export function CutStage({
   const hold = useRef<Hold | null>(null);
   const dragged = useRef(false);
   const [held, setHeld] = useState(false);
-  /** The tag goes once this star has been moved. The other pictures keep theirs, since each one goes its own way. */
-  const [moved, setMoved] = useState(false);
-  const [start] = useState(at);
-  // "See it raw" moves it too, and a tag pointing off the picture would be wrong.
-  if (!moved && at !== start) setMoved(true);
-  /** The line leans differently on a phone, so the way the star goes is read from the page. */
-  const [rises, setRises] = useState(false);
+  const told = useKnown();
+
+  useEffect(() => {
+    if (at > 0) learn();
+  }, [at]);
 
   useEffect(() => {
     const el = stage.current;
@@ -77,21 +94,8 @@ export function CutStage({
     return () => window.clearTimeout(timer);
   }, [at, held]);
 
-  useLayoutEffect(() => {
-    const el = stage.current;
-    if (!el) return;
-    const look = () => {
-      const [sideways, upward] = layout().across;
-      setRises(Math.abs(upward) > Math.abs(sideways));
-    };
-    const watch = new ResizeObserver(look);
-    watch.observe(el);
-    look();
-    return () => watch.disconnect();
-  }, []);
-
   function go(next: number) {
-    setMoved(true);
+    learn();
     onAt(within(next, 0, 1));
   }
 
@@ -100,7 +104,21 @@ export function CutStage({
     const css = getComputedStyle(rail.current as Element);
     const px = (name: string) => parseFloat(css.getPropertyValue(name));
     const turn = (px("--fs-turn") * Math.PI) / 180;
-    return { along: [Math.cos(turn), Math.sin(turn)] as Point, across: [-Math.sin(turn), Math.cos(turn)] as Point, grip: px("--fs-grip"), rest: px("--fs-rest"), end: px("--fs-end") };
+    const along: Point = [Math.cos(turn), Math.sin(turn)];
+    const across: Point = [-Math.sin(turn), Math.cos(turn)];
+    const rest = px("--fs-rest");
+    const end = px("--fs-end");
+    // How far from the left the star is at each end of its trip.
+    const from = px("--fs-from") * along[0] + rest * across[0];
+    const to = px("--fs-to") * along[0] + end * across[0];
+    return { along, across, grip: px("--fs-grip"), rest, end, from, to, high: px("--fs-high") };
+  }
+
+  /** How far a movement went toward the cut. */
+  function toward(h: Hold, [x, y]: Point) {
+    if (h.touch) return side === "left" ? x : -x;
+    const { across } = layout();
+    return -(x * across[0] + y * across[1]);
   }
 
   function down(e: PointerEvent<HTMLDivElement>) {
@@ -119,6 +137,7 @@ export function CutStage({
       star: [star.left + star.width / 2 - middle[0], star.top + star.height / 2 - middle[1]],
       p: Number(getComputedStyle(el).getPropertyValue("--fs-p")),
       last: finger,
+      touch: e.pointerType !== "mouse",
       drift: 0,
       on: false,
     };
@@ -130,20 +149,29 @@ export function CutStage({
     if (!h || !el || h.id !== e.pointerId) return;
     const moved: Point = [e.clientX - h.finger[0], e.clientY - h.finger[1]];
     if (!h.on) {
-      if (Math.hypot(...moved) < 6) return;
+      const x = Math.abs(moved[0]);
+      const y = Math.abs(moved[1]);
+      if (h.touch ? x < 10 || x <= y : Math.hypot(x, y) < 6) return;
       h.on = true;
       dragged.current = true;
       setHeld(true);
       el.dataset.held = "";
     }
-    const { along, across, rest, end } = layout();
+    h.drift = 0.7 * h.drift + toward(h, [e.clientX - h.last[0], e.clientY - h.last[1]]);
+    h.last = [e.clientX, e.clientY];
+    const { along, across, rest, end, from, to, high } = layout();
+    if (h.touch) {
+      // The finger sets how far across the star is, and the star keeps to its own diagonal.
+      h.p = within((h.star[0] + moved[0] - from) / (to - from), 0, 1);
+      el.style.setProperty("--fs-p", String(h.p));
+      el.style.setProperty("--fs-slide", "0px");
+      return;
+    }
     const halfWide = Math.max(0, el.clientWidth / 2 - INSET);
     const halfTall = Math.max(0, el.clientHeight / 2 - INSET);
-    const spot: Point = [within(h.star[0] + moved[0], -halfWide, halfWide), within(h.star[1] + moved[1], -halfTall, halfTall)];
+    const spot: Point = [within(h.star[0] + moved[0], -halfWide, halfWide), within(h.star[1] + moved[1], -high, halfTall)];
     const edge = within(spot[0] * across[0] + spot[1] * across[1], end, rest);
     h.p = (rest - edge) / (rest - end);
-    h.drift = 0.7 * h.drift - ((e.clientX - h.last[0]) * across[0] + (e.clientY - h.last[1]) * across[1]);
-    h.last = [e.clientX, e.clientY];
     el.style.setProperty("--fs-p", String(h.p));
     // The star's own place on the line changes as the line moves, so it's read after that.
     el.style.setProperty("--fs-slide", `${spot[0] * along[0] + spot[1] * along[1] - layout().grip}px`);
@@ -153,11 +181,14 @@ export function CutStage({
     const h = hold.current;
     if (!h || h.id !== e.pointerId) return;
     hold.current = null;
-    if (!h.on) return;
-    setHeld(false);
+    if (h.on) setHeld(false);
+    // The browser took the finger to scroll with. The picture goes back as it was.
     if (e.type === "pointercancel") return;
-    const { across } = layout();
-    const travel = -((e.clientX - h.finger[0]) * across[0] + (e.clientY - h.finger[1]) * across[1]);
+    const moved: Point = [e.clientX - h.finger[0], e.clientY - h.finger[1]];
+    // A short nudge up or down isn't a tap.
+    if (h.touch && (Math.abs(moved[1]) > 6 || Math.abs(moved[0]) >= 10)) dragged.current = true;
+    if (!h.on) return;
+    const travel = toward(h, moved);
     // The last thing the finger did decides. If it had stopped, the whole drag does.
     const way = Math.abs(h.drift) > 4 ? h.drift : travel;
     if (Math.abs(travel) < 12) return;
@@ -207,7 +238,7 @@ export function CutStage({
           className="fs-grip"
           role="slider"
           tabIndex={0}
-          aria-orientation={rises ? "vertical" : "horizontal"}
+          aria-orientation="horizontal"
           aria-label={label}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -223,9 +254,13 @@ export function CutStage({
           }}
         >
           <Star />
-          {!moved && <span aria-hidden="true">Drag {rises ? "up" : side === "left" ? "right" : "left"} for the raw cut</span>}
         </div>
       </div>
+      {!told && (
+        <p className="fs-hint" aria-hidden="true">
+          Drag {side === "left" ? "right" : "left"} for the raw cut
+        </p>
+      )}
       {credit && <p className="fs-credit">{credit}</p>}
       {children}
     </div>

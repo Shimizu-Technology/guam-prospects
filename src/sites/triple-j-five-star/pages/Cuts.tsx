@@ -82,17 +82,23 @@ const Rows = ({ items, near, typed, alone }: { items: Item[]; near?: (item: Item
 
 /** What this page has, never what the company doesn't. */
 const UNSURE = "We can’t tell from here.";
-const CLOSE = "These come closest. Your question goes as you typed it.";
+const CLOSE = "These come closest.";
+const AS_TYPED = "Your question goes as you typed it.";
+/** An order we can't read isn't a dead end. */
+const AS_WRITTEN = "Send this to sales as you wrote it.";
+const and = new Intl.ListFormat("en", { type: "conjunction" });
 /** The sentence says something we don't know, so it may not ask for what we matched. */
 const UNREAD = "We may have read that wrong, so we haven’t guessed.";
 const NOT_HERE = "The search didn’t load.";
 /** The one way on from any of those. */
 const CHECK = "Ask sales to check this request";
 const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
-function heading({ named, closest, whole, unsure, allCab, noBeef, missing }: Found) {
+function heading({ named, closest, whole, unsure, allCab, noBeef, missing, asWritten }: Found) {
   if (noBeef) return "Leaving out beef, these are our other brands.";
-  if (named.length + closest.length === 0) return allCab ? `Every cut listed here is ${CAB}.` : unsure ? UNSURE : missing ? "We haven’t listed that here." : "We couldn’t match that wording.";
-  if (!whole) return CLOSE;
+  if (named.length + closest.length === 0) return allCab ? `Every cut listed here is ${CAB}.` : asWritten ? AS_WRITTEN : unsure ? UNSURE : missing ? "We haven’t listed that here." : "We couldn’t match that wording.";
+  if (named.length === 0) return CLOSE;
+  // Their own words may say more than we can read, but the thing they named comes first.
+  if (!whole && named.length <= 3) return and.format(named.map((i) => (i.kind === "brand" ? i.short : i.name)));
   return named.length === 1 ? (named[0] as Item).name : count(named.length);
 }
 /** What they asked about these rows that nothing here can answer. */
@@ -129,7 +135,7 @@ function Results({ query, find, anyway, onAnyway }: { query: string; find: Find;
     if (anyway) top.current?.focus();
   }, [anyway]);
   const found = useMemo(() => find(query), [find, query]);
-  const { typed, named, closest, whole, order, also, cooking, missing, start, see } = found;
+  const { typed, named, closest, whole, order, left, also, cooking, missing, start, see } = found;
   const some = named.length + closest.length > 0;
   const near = (item: Item) => !named.includes(item);
   if (found.asksFirst && !anyway)
@@ -155,19 +161,21 @@ function Results({ query, find, anyway, onAnyway }: { query: string; find: Find;
         <>
           <h2 ref={top} tabIndex={-1} className="fs-count">{heading(found)}</h2>
           {whole && named.length === 1 && <p className="fs-diet">{count(1)}</p>}
+          {!whole && <p className="fs-diet">{AS_TYPED}</p>}
           {notes(found).map((note) => (
             <p key={note} className="fs-diet">
               {note} Ask us.
             </p>
           ))}
+          {left.length > 0 && <p className="fs-diet">Left out, as you asked: {left.map((i) => (i.kind === "brand" ? i.short : i.name)).join(", ")}</p>}
           {also.length > 0 && <p className="fs-diet">Also in your question: {also.join(", ")}</p>}
           {order && (
             <button type="button" className="fs-btn fs-order" onClick={() => ask(askFor(typed))}>
               Ask about this whole order
             </button>
           )}
-          <Rows items={whole ? named : [...named, ...closest]} typed={typed} near={near} alone={cooking} />
-          {whole && closest.length > 0 && (
+          <Rows items={named.length > 0 ? named : closest} typed={typed} near={near} alone={cooking} />
+          {named.length > 0 && closest.length > 0 && (
             <>
               <h2 className="fs-more">Close to it</h2>
               <Rows items={closest} typed={typed} near={near} alone={cooking} />

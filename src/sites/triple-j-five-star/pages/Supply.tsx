@@ -1,7 +1,6 @@
 import { Art, Frame } from "../Art";
 import { cutById, DIVISIONS, SERIES, SLUG } from "../data";
 import { getPrivateImage } from "../../../lib/privateAssets";
-import { Star } from "../Star";
 
 /** One episode for each of the first four cuts. */
 const EPISODES = [["tenderloin", 1], ["brisket", 0], ["tomahawk", 1], ["patties", 0]].flatMap(([id, n]) => cutById(id as string).dishes[n as number] ?? []);
@@ -44,9 +43,7 @@ export function SupplyPage() {
             <>
               <Frame name="ribs-carved" className="fs-series-photo" />
               {/* The same line as on the home page, holding still. */}
-              <span className="fs-series-line">
-                <Star />
-              </span>
+              <span className="fs-series-line" />
             </>
           ) : (
             <Art name="tomahawk-grilled" className="fs-series-art" />

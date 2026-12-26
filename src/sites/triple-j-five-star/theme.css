@@ -64,6 +64,11 @@
   inherits: false;
   initial-value: 0px;
 }
+@property --fs-high {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 @property --fs-from {
   syntax: "<length>";
   inherits: false;
@@ -367,14 +372,17 @@
     --inset: 56px;
     --half-x: (50cqw - var(--inset));
     --half-y: (50cqh - var(--inset));
+    /* How near the top it may go. A credit up there needs more. */
+    --top: var(--inset);
+    --half-top: (50cqh - var(--top));
     /* Where the star waits, measured from the middle of the picture. The line runs through it. */
     --sx: 0px;
     --sy: 0px;
     --rest: (var(--sy) * cos(var(--a)) - var(--way) * var(--sx) * sin(var(--a)));
     --grip: (var(--sx) * cos(var(--a)) + var(--way) * var(--sy) * sin(var(--a)));
     /* It ends up in the far top corner, which leaves the least of the dish behind. */
-    --far: (var(--way) * (var(--half-x) * cos(var(--a)) - var(--half-y) * sin(var(--a))));
-    --end: max(-1 * (var(--half-x) - var(--way) * var(--far) * cos(var(--a))) / sin(var(--a)), -1 * (var(--half-y) + var(--way) * var(--far) * sin(var(--a))) / cos(var(--a)));
+    --far: (var(--way) * (var(--half-x) * cos(var(--a)) - var(--half-top) * sin(var(--a))));
+    --end: max(-1 * (var(--half-x) - var(--way) * var(--far) * cos(var(--a))) / sin(var(--a)), -1 * (var(--half-top) + var(--way) * var(--far) * sin(var(--a))) / cos(var(--a)));
     --shown: var(--fs-p);
     --spot: calc(var(--grip) + var(--shown) * (var(--far) - var(--grip)));
     --edge: calc(var(--rest) + var(--shown) * (var(--end) - var(--rest)));
@@ -451,6 +459,7 @@
     --fs-end: calc(var(--end));
     --fs-from: calc(var(--grip));
     --fs-to: calc(var(--far));
+    --fs-high: calc(var(--half-top));
     height: 0;
     pointer-events: none;
   }
@@ -463,7 +472,7 @@
     height: 7px;
     background: var(--gold);
   }
-  /* The only part of the picture that takes a touch. Everywhere else still scrolls the page. */
+  /* The only part of the picture that takes a touch, and only sideways. Up and down always scroll the page. */
   .fs-grip {
     position: absolute;
     left: calc(50% + var(--spot) + var(--fs-slide));
@@ -478,7 +487,7 @@
     color: var(--gold);
     cursor: grab;
     pointer-events: auto;
-    touch-action: none;
+    touch-action: pan-y;
     -webkit-tap-highlight-color: transparent;
   }
   .fs-grip:focus-visible {
@@ -505,16 +514,24 @@
     paint-order: stroke;
     stroke-linejoin: round;
   }
-  .fs-grip > span {
+  /* Which way the star goes. It sits in a corner with no meat in it, and it never takes a touch. */
+  .fs-hint {
     position: absolute;
-    left: calc(100% - 6px);
-    padding: 3px 9px 4px;
-    white-space: nowrap;
-    /* The gold edge keeps the tag whole where it hangs over the navy side. */
-    border: 1px solid var(--gold);
+    left: 0;
+    top: 0;
+    padding: 5px 12px 6px;
     background: var(--navy);
     color: var(--cream);
     font: 700 0.9375rem/1.2 var(--d-font-sans);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .fs-stage[data-side="left"] .fs-hint {
+    left: auto;
+    right: 0;
+  }
+  .fs-stage[data-held] .fs-hint {
+    visibility: hidden;
   }
   /* The same spot on both sides of the line, so one picture turns into the other. */
   .fs-fixed {
@@ -578,12 +595,14 @@
     height: calc(100svh - 46px - var(--hd) - 52px);
     min-height: 470px;
     max-height: 790px;
-    /* Steep enough to pass over the jar in front of the first chef and still show the carved tenderloin. */
-    --a: 25deg;
+    /* Flat enough that the roast on the board stays in the picture. */
+    --a: 12deg;
+    --top: 84px;
     /* The words need this much, and the photo gets the rest, but never so tall that a chef falls off its side. */
     --words: clamp(260px, 63.5cqw, 284px);
     --drop: ((100cqw - var(--inset)) * tan(var(--a)));
-    --star: (min(100cqh - var(--words) + 22px, 114cqw) - var(--drop));
+    /* The line of words under the star, then the headline. */
+    --star: min(100cqh - var(--words) - 72px, 114cqw - var(--drop));
     --sx: (var(--inset) - 50cqw);
     --sy: (var(--star) - 50cqh);
     --w: min(126cqw, 1.3 * (100cqh - var(--words)));
@@ -596,14 +615,18 @@
   .fs-opening .fs-photo {
     /* Down to where the line leaves the picture. On a short phone more of the photo's width shows, so both chefs and the food always do. */
     height: calc(var(--star) + var(--drop));
-    object-position: 49% 100%;
+    object-position: 60% 0;
   }
-  /* Words on navy, so they need no edge. */
-  .fs-opening .fs-grip > span {
-    border: 0;
+  /* On the navy, under the star. */
+  .fs-opening .fs-stage .fs-hint {
+    left: var(--pad);
+    right: auto;
+    top: calc(var(--star) + 40px);
+    padding: 0;
   }
   .fs-opening .fs-under .fs-photo {
-    object-position: 50% 30%;
+    /* As tall as the dish was, so it's never blown up to fill the words' side too. */
+    object-position: 0 50%;
   }
   /* The raw cut takes the dish's place exactly: it stops at the line the star rests on, and the words keep their navy. */
   .fs-opening .fs-under:has(.fs-photo) {
@@ -631,10 +654,17 @@
     font-size: clamp(2.75rem, 11.2vw, 3.25rem);
     line-height: 0.92;
   }
-  .fs-opening h2,
   .fs-show h2 {
     font-size: 2.25rem;
     line-height: 0.96;
+  }
+  /* The cut's name takes the headline's place, larger. */
+  .fs-opening h2 {
+    font-size: clamp(3.25rem, 17vw, 4.5rem);
+    line-height: 0.9;
+  }
+  .fs-opening .fs-face + .fs-face {
+    align-self: start;
   }
   .fs-dish:has(> .fs-drawn, > .fs-spread) {
     background: var(--cream);
@@ -689,8 +719,9 @@
   .fs-tomahawk .fs-stage {
     --tall: min(100vw, 545px);
     --a: 34deg;
-    --sx: max(-33cqw, var(--inset) - 50cqw);
-    --sy: min(37cqh, 50cqh - var(--inset));
+    /* Clear of the chef's face, with room to go left. */
+    --sx: 5cqw;
+    --sy: 11.2cqh;
   }
   .fs-two {
     border-top: 7px solid var(--gold);
@@ -725,12 +756,6 @@
     right: 0;
     padding-inline: 12px;
   }
-  /* The tag goes on whichever side of the star has no food behind it. */
-  .fs-brisket .fs-grip > span {
-    left: auto;
-    right: calc(100% - 6px);
-  }
-
   /* ------------------------------------------------------------------ names */
   .fs-names {
     --ring: var(--navy);
@@ -741,7 +766,7 @@
   .fs-names h2 {
     max-width: 22ch;
     font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
-    line-height: 1.02;
+    line-height: 1.07;
   }
   .fs-names ul {
     display: flex;
@@ -767,8 +792,9 @@
     white-space: nowrap;
     letter-spacing: -0.015em;
     text-align: left;
-    text-decoration: underline 0.055em;
-    text-underline-offset: 0.13em;
+    /* Under the tails of p, y and g, not through them. */
+    text-decoration: underline max(2px, 0.045em);
+    text-underline-offset: 0.27em;
     text-decoration-skip-ink: auto;
   }
   .fs-names li svg {
@@ -803,7 +829,7 @@
     gap: 24px;
   }
   .fs-who h2 {
-    line-height: 1.03;
+    line-height: 1.07;
     font-size: clamp(2.25rem, 1.4rem + 3.7vw, 4.25rem);
   }
   .fs-who p {
@@ -1124,21 +1150,6 @@
     transform: rotate(25deg);
     transform-origin: 50% 0;
     pointer-events: none;
-  }
-  .fs-series-line svg {
-    position: absolute;
-    left: 50%;
-    top: -3px;
-    width: 54px;
-    overflow: visible;
-    color: var(--gold);
-    transform: translate(-50%, -50%) rotate(-25deg);
-  }
-  .fs-series-line path {
-    stroke: var(--navy);
-    stroke-width: 9;
-    paint-order: stroke;
-    stroke-linejoin: round;
   }
   .fs-series-art {
     align-self: center;
@@ -1534,20 +1545,11 @@
     .fs-opening h1 {
       font-size: 2.125rem;
     }
-    .fs-opening h2,
     .fs-show h2 {
       font-size: 2rem;
     }
   }
-  /* Two short lines under the star, on the navy side, so the tag is never on the food. */
   @media (max-width: 699px) {
-    .fs-opening .fs-grip > span {
-      left: 2px;
-      top: calc(100% - 6px);
-      width: 6rem;
-      padding: 0;
-      white-space: normal;
-    }
     /* Who filmed it has a line of its own, above both hats. */
     .fs-opening .fs-photo {
       top: 27px;
@@ -1573,10 +1575,6 @@
     }
   }
   @media (max-width: 374px) {
-    /* Its first line stays clear of the star's tag. */
-    .fs-opening h1 {
-      font-size: 2.125rem;
-    }
     /* The first line would run under Ask. */
     .fs-cut:has(.fs-thumb) .fs-dishes {
       margin-top: 0;
@@ -1657,7 +1655,6 @@
     .fs-opening h1 {
       font-size: 3.5rem;
     }
-    .fs-opening h2,
     .fs-show h2 {
       font-size: 2.75rem;
     }
@@ -1665,14 +1662,20 @@
       min-height: 640px;
       --words: 262px;
       --a: 6deg;
-      --star: (100cqh - var(--words) - 44px);
+      --star: (100cqh - var(--words) - 72px);
       --w: 106cqw;
       --x: calc(var(--wait) * -70cqw);
       --y: calc(-50cqh + (1 - var(--wait)) * (100cqh - var(--words)) * 0.5 + var(--wait) * (var(--star) + 28px));
       --r: calc(-20deg + var(--wait) * 26deg);
     }
     .fs-opening .fs-photo {
-      object-position: 62% 100%;
+      object-position: 62% 0;
+    }
+    /* Clear of the first chef's hat, which nearly touches the top. */
+    .fs-opening .fs-credit {
+      left: auto;
+      right: 0;
+      padding-inline: 12px;
     }
     .fs-names h2 {
       max-width: 40ch;
@@ -1721,6 +1724,13 @@
       height: 720px;
       object-position: 50% 0;
     }
+    /* The whole width of the frame, from where the line crosses the middle. Never larger than it was filmed. */
+    .fs-opening .fs-under .fs-photo {
+      left: calc(var(--cross) - 170px);
+      right: auto;
+      width: auto;
+      height: 100%;
+    }
     .fs-opening .fs-spread {
       right: max(0px, calc(50cqw - 700px));
       top: 24px;
@@ -1753,14 +1763,23 @@
       font-size: clamp(4.75rem, 7vw, 6rem);
       line-height: 0.88;
     }
-    .fs-opening h2,
     .fs-show h2 {
       font-size: 3.5rem;
       line-height: 0.92;
     }
-    .fs-opening .fs-grip > span {
+    .fs-opening .fs-stage .fs-hint {
       left: auto;
-      right: calc(100% - 6px);
+      right: calc(50cqw - var(--sx) + 44px);
+      top: calc(50cqh + var(--sy) - 11px);
+    }
+    .fs-opening .fs-face + .fs-face {
+      gap: 20px;
+    }
+    .fs-opening h2 {
+      font-size: clamp(5.5rem, 8.4vw, 7.5rem);
+    }
+    .fs-opening h2 + p {
+      font-size: 1.75rem;
     }
 
     .fs-jump {
@@ -1981,7 +2000,7 @@
     }
     .fs-who .fs-wrap {
       grid-template-columns: 1.9fr 1fr;
-      align-items: end;
+      align-items: start;
       gap: 72px;
     }
     .fs-names {
@@ -2021,8 +2040,8 @@
     .fs-opening h1 {
       font-size: 2.125rem;
     }
-    /* No room for the tag beside the headline. "See it raw" says it too. */
-    .fs-opening .fs-grip > span {
+    /* No room for the hint beside the headline. "See it raw" says it too. */
+    .fs-opening .fs-stage .fs-hint {
       display: none;
     }
     .fs-opening .fs-credit {
