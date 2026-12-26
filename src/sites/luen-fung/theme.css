@@ -642,6 +642,8 @@
   flex: none;
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 9px;
   font: 400 1.125rem/1 var(--d-font-display);
