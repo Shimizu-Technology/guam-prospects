@@ -1,11 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { useLocation, useNavigationType } from "react-router";
+import { useLocation, useNavigate, useNavigationType } from "react-router";
+import { CrashGuard } from "./CrashGuard";
 import "./kit.css";
 // Loaded with the page, not with the first sheet: it has to see the tap that opens that sheet.
 import "../templates/distributor/useModalFocus";
 
 /** Where each history entry was scrolled to, so Back returns the visitor to the same place. */
 const scrollByEntry = new Map<string, number>();
+
+/** A section's id from the address. A stray "%" there isn't an error worth stopping for. */
+function sectionName(hash: string): string {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return hash.slice(1);
+  }
+}
 
 /** The entry last shown. Kept outside the component because a site may mount a shell per page. */
 let shown: { key: string; pathname: string; search: string; hash: string } | null = null;
@@ -40,6 +50,7 @@ export function ConceptShell({
   const { pathname, search, hash, key } = useLocation();
   const cameBack = useNavigationType() === "POP";
   const main = useRef<HTMLElement>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const previous = document.title;
@@ -84,7 +95,7 @@ export function ConceptShell({
     const before = shown;
     shown = { key, pathname, search, hash };
     if (before?.key === key) return;
-    const named = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    const named = hash ? document.getElementById(sectionName(hash)) : null;
     if (!before) {
       // The first load keeps the browser's own focus and scroll position. But the browser looked for a
       // linked section before the page was there, so a link straight to one has to be followed here.
@@ -130,7 +141,9 @@ export function ConceptShell({
       </aside>
       {header}
       <main id="content" ref={main} tabIndex={-1} className="kit-main">
-        {children}
+        <CrashGuard place={pathname + search} onStartOver={() => navigate(pathname, { replace: true })}>
+          {children}
+        </CrashGuard>
       </main>
       {footer}
     </div>
