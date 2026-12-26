@@ -1764,6 +1764,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["we spilled a case, need more udon", "noodles · close"],
   ["quit the udon", "nothing · diet"],
   ["we don't have any use for udon", "nothing · diet"],
+  ["please order udon for somebody that cares", "nothing · diet"],
 ];
 
 /** One thing, however it is written. */
