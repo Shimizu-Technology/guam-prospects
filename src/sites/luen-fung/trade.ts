@@ -34,6 +34,8 @@ export const withoutParts = (query: string) =>
 
 const OPPOSITES: [asked: RegExp, isnt: string][] = [
   [/\b1headoff\b/, "1headon"],
+  // Nobody can say what H/O stands for, so it goes when head-on does.
+  [/\b1headoff\b/, "1ho"],
   [/\b1headon\b/, "1headoff"],
   [/\b1shelloff\b|\b1peeled\b|\bpeeled\b/, "1shellon"],
   [/\b1shellon\b|\bunpeeled\b/, "1peeled"],

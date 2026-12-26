@@ -10,8 +10,8 @@ const OPEN = `General hours: ${HOURS.map((h) => `${h.days}, ${h.time.replace(/^C
 const OFFICE = `Main office, Tamuning: ${ADDRESS.join(", ")}. Walk-ins are welcome.`;
 const REACH = `Main office, Tamuning: 646-7072 · ${EMAIL}`;
 
-const DELIVERY = /\b(?:deliver(?:y|ies|ed|ing|s)?|drivers?|shipping|shipped|ship(?! biscuits?\b))\b/;
-const HOURS_ASKED = /\b(?:open(?! (?:a|an|our|my)\b)|(?<!\b(?:just|we|i|newly|recently) )opened(?! (?:a|an|our|my)\b)|opens|opening|close|closed|closes|closing|hours|holidays?)\b/;
+const DELIVERY = /\b(?:deliver(?:y|ies|ed|ing|s)?|drivers?|drop(?:ping|ped)?[- ]?offs?(?= (?:in|at|to|on|for (?:me|us|free)|days?|times?|service)\b)|shipping|shipped|ship(?! biscuits?\b))\b/;
+const HOURS_ASKED = /\b(?:open(?! (?:a|an|our|my)\b)|(?<!\b(?:just|we|i|newly|recently) )opened(?! (?:a|an|our|my)\b)|opens|(?<!\b(?:we|i|we're|we are|i'm|i am|were|im) (?:just |now |newly )?)opening(?! (?:a|an|our|my|up|soon|next|this|in)\b)|close|closed|closes|closing|hours|holidays?)\b/;
 const WHERE =
   /\b(?:walk[- ]?ins?|pick(?:ed|ing)?[- ]?ups?|(?:i|we|people|customers|someone) (?:just )?come (?:in|by|over)|^come in$|visit|located|locations?|address|directions? to|warehouses?|distribution cent(?:er|re)|office|parking|where (?:in \w+ )?(?:are|r) (?:you|u|ya)|sell to (?:the )?(?:public|anyone|individuals?)|open to (?:the )?public|where is your)\b/;
 /** What's left of an hours question once "open" is out of it. */
@@ -19,7 +19,7 @@ const WHEN = /\b(?:(?:what|which) (?:times?|days?)|times?|days?|when|how late|ho
 const CONTACT = /\b(?:e-?mails?(?: address(?:es)?)?|phone(?: numbers?)?|telephone|contact|call you|reach you|whatsapp)\b/;
 /** Questions they publish nothing about. */
 const UNPUBLISHED =
-  /\b(?:on sale|sales?(?! rep)|specials?|discounts?|deals?|promos?|promotions?|hiring|hire|jobs?|careers?|apply|application|accounts?|credit|minimums?|cut[- ]?offs?|payments?|pay|paying|invoices?|refunds?|returns?|exchange|samples?|catalog(?:ue)?s?|managers?|wholesale (?:price|account)s?|membership|(?<!\b(?:no|not|without|non|except|but) )retail(?! (?:pack|size|box|bag)\w*)|cater(?:ing)?|repairs?)\b/;
+  /\b(?:on sale|sales?(?! rep)|specials?|discounts?|deals?|promos?|promotions?|hiring|hire|jobs?|careers?|apply|application|accounts?|credit|(?:take|accept)(?:ing)? (?:cash|checks?|cheques?|cards?|visa|mastercard|amex|venmo|paypal|zelle|apple pay|debit)|(?:by|with|in) (?:(?:a|my|our) )?(?:cards?|checks?|cash)|net (?:\d{2}|terms|days)|payment terms|minimums?|cut[- ]?offs?|payments?|pay|paying|invoices?|refunds?|returns?|exchange|samples?|catalog(?:ue)?s?|managers?|wholesale (?:price|account)s?|membership|(?<!\b(?:no|not|without|non|except|but) )retail(?! (?:pack|size|box|bag)\w*)|cater(?:ing)?|repairs?)\b/;
 const ASKED = [DELIVERY, HOURS_ASKED, WHERE, CONTACT, UNPUBLISHED];
 
 /** The desks with an address of their own, by the words a buyer has for them. */
@@ -29,6 +29,8 @@ const DESKS: [asked: RegExp, label: (typeof EMAILS)[number]["label"]][] = [
   [/\b(?:retail sales|sales|retail)\b/, "Retail sales"],
 ];
 
+/** A place that's only where they are, or where they think we sell: "from the Tumon hotel", "opening a cafe in Yigo", "do you sell ice in Harmon". */
+const SITED = /\b(?:from|open(?:ed|ing)?|located|based|this is|here)\b|\b(?:do|does|did|can|are|is|got|have)\b.*\b(?:sell|have|carry|stock|selling|buy|find)\b/;
 /** When they come, how much it takes, and how often: none of it is published. */
 const TIMES = /\b(?:hours|times?|when|how (?:soon|fast|long|early|late))\b/;
 const TERMS = /\b(?:minimums?|cut[- ]?offs?|schedules?|days?|how often|routes?|fees?|charges?|same[- ]day|next[- ]day|weekends?|saturdays?|sundays?|holidays?)\b/;
@@ -86,6 +88,6 @@ export function serviceIn(typed: string): Service | null {
   }
   if (has(WHERE)) facts.push(OFFICE);
   if (has(CONTACT)) facts.push(REACH);
-  if (facts.length === 0) facts.push(asked.length > 0 ? CANT_TELL : /\bguam\b/.test(text) && !ON_GUAM.test(text.replace(/\bguam\b/g, " ")) ? "" : DELIVERS);
+  if (facts.length === 0) facts.push(asked.length > 0 ? CANT_TELL : SITED.test(text) || (/\bguam\b/.test(text) && !ON_GUAM.test(text.replace(/\bguam\b/g, " "))) ? "" : DELIVERS);
   return { facts: facts.filter(Boolean), rest };
 }

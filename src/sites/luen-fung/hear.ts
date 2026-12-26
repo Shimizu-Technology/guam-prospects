@@ -20,7 +20,16 @@ const HAVE =
   "(?:have|got|get|carry|carrying|sell|selling|stock|stocking|offer|supply|bring in|order|buy|purchase|find|see|like|try|to|give me|send me|quote me|tell me|sell me|get me|deliver|ship|the|a price (?:on|for))";
 const WHAT = "(?:is|are|does|do|would|will|for|the|your|price|prices|pricing|cost|costs|rate|of|on|about|a|an|it|be|kinds?|types?|brands?|sizes?|sorts?|available|today|current|you|u|we|charge|charging|got|have|carry|sell|stock|asking)";
 const CASES_OF = "case|box|bag|pack|carton|sack";
+/** The end of a message: "please call back", "let me know when it's ready". It's to us, and never something to find. */
+const BYE =
+  "(?:(?:and|so|also|then|please|pls|plz|just|kindly) )*(?:(?:can|could|would|will) (?:you|u|ya|someone|somebody|sales) )?(?:please |pls )?(?:" +
+  "(?:call|text|e-?mail|ring|phone|message|contact|get back to|reply to|hit)(?: (?:me|us|back|up|asap|today|tomorrow|soon|anytime|first|please|pls|thanks|when (?:it.?s |they.?re |its |you can|you get a chance|possible)?(?:ready|in)?|if (?:any|you have) questions?|with (?:a |the |your )?(?:price|prices|total|quote|availability)|to confirm|at (?:this number|\\d[\\d -]*)))+|" +
+  "let (?:me|us) know(?: (?:asap|soon|please|pls|today|tomorrow|thanks|when (?:it.?s |they.?re |its |you can|possible)?(?:ready|in)?|if (?:that|this|it|you)(?:.?s| is| can)?(?: (?:ok|okay|possible|works|available|do it|help))?|(?:the|your) (?:price|prices|total|cost|availability)|how much))*|" +
+  "(?:many |much )?thanks?(?: (?:you|u|again|in advance|so much|a lot|much|very much|everyone|all|guys|team|po))*|(?:see|talk to) (?:you|ya|u)(?: (?:soon|then|later|tomorrow))*|talk soon|have a (?:good|great|nice|blessed) (?:day|one|weekend|night)|cheers|(?:much )?appreciated?(?: (?:it|you|your help))?|god bless|take care|regards|best regards|sincerely|(?:looking forward|waiting) (?:to|for) (?:hearing from you|your (?:reply|call)))";
+export const SAYS_BYE = new RegExp(`^${BYE}$`);
 const OPENERS = [
+  "(?:(?:can|could|may) (?:i|we) )?mix (?:and|&|n) match(?: (?:some|different|the|a few|cases|boxes|bags|flavors|kinds|types))*(?: (?:of|with|on))?",
+  "(?:(?:can|could|would|will) (?:you|u|ya)(?: guys)? )?(?:please |pls )?(?:quote|price) (?:me|us)(?: (?:a|some))?(?: (?:price|prices|quote|pricing))?(?: (?:on|for|of))?",
   "(?:how'?s it going|how are (?:you|u|ya)(?: (?:doing|guys|all|today))*|what'?s up|(?:sorry|hate) to bother (?:you|u)|hope (?:you|all)[a-z' ]{1,20} well)",
   "what (?:do|would|did) (?:you|u|ya)(?: guys| all)? (?:recommend|suggest)(?: for)?",
   "(?:any chance (?:you|u|ya)(?: guys)?(?: (?:have|got|carry|sell))?|let me (?:get|have)|wanna (?:try|get|order|buy)|gimme|lemme get|uh+|um+|reordering|set aside)",
@@ -52,6 +61,8 @@ const TO = "(?:delivered |shipped |sent )?to (?:my|our|the) (?:restaurant|store|
 const SPOT = "(?:restaurant|store|hotel|house|kitchen|shop|bakery|cafe|school|church|cafeteria|food truck|truck|snack bar|snack shack|shack|stand|front desk|bar|resort|market|daycare|office|crew|staff|team|customers|family|kids|menu)";
 const EVENT = "(?:party|fiesta|wedding|event|birthday|baptism|christening|graduation|potluck|bbq|barbecue|funeral|rosary|reunion|fundraiser|luncheon|lunch|dinner|breakfast|brunch|baking|holidays?|weekend|typhoon|storm|rush|quinceanera|shower|banquet|picnic|camp)";
 const CLOSERS = [
+  BYE,
+  "(?:by|at|before|around|after|no later than) (?:about |around )?(?:\\d{1,2}(?::\\d{2})? ?(?:am|pm|a\\.m\\.?|p\\.m\\.?|o'?clock)|\\d{1,2}:\\d{2}|noon|midnight|lunch(?:time)?|closing|opening|dinner|breakfast)",
   "when(?:ever)? (?:you|u|ya) (?:get|have) (?:a|the) (?:chance|time|minute)|when(?:ever)? (?:you|u|ya) can|with (?:the|my|our) next (?:delivery|order)|(?:next|this|last) (?:month|week|weekend|time|year)|(?:like|as) (?:last time|before|always|usual)|(?:we|i) (?:got|had|bought|ordered)(?: (?:before|last (?:time|week|month)))?",
   "(?:to|on|with) (?:(?:my|our|the) )?order",
   "(?:too|as well|also|lol|haha+|hehe|rn|pls|so much|naman|lang|po|ba|kayo|or something(?: (?:similar|like (?:that|it)))?|(?:and|&) stuff|if possible|if you can|for (?:me|us))",

@@ -15,6 +15,9 @@ export const SHOW_IT = "Show what we matched";
 export const MORE = "More from the list";
 export const items = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`;
 
+/** Over the whole list, the way their own page puts it. */
+export const WHOLE_LIST = (n: number) => `${items(n)} we may carry, in the order we print them.`;
+
 /** A few of a buyer's words, to name a part of an order in a sentence. The heading has all of them. */
 const short = (name: string) => (name.length > 40 ? `“${[...name].slice(0, 38).join("")}…”` : name);
 const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
@@ -51,8 +54,9 @@ function order(parts: OrderPart[]): string {
 }
 
 /** What the list says about the thing that was asked for. */
-export function heading({ kind, lines, parts, produce, missed }: Found): string {
+export function heading({ kind, lines, parts, produce, missed, browse }: Found): string {
   if (missed) return missedSays(missed);
+  if (browse) return WHOLE_LIST(lines.length);
   if (kind === "order") return parts.some((p) => p.kind === "unsure") ? CANT_TELL : order(parts);
   if (kind === "all") return items(lines.length);
   if (kind === "closest") return CLOSEST;
