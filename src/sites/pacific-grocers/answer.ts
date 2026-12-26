@@ -865,7 +865,10 @@ const INSTEAD = /\b(?:instead|rather|actually|(?:change|switch|swap) (?:it|that|
  */
 export function movedOn(text: string, id: string): boolean {
   const { line, tokens, named } = requestIn(text);
-  if ([...refusedIn(tokens)].some((item) => item.id === id) || unreadNo(line, tokens)) return true;
+  if ([...refusedIn(tokens)].some((item) => item.id === id)) return true;
+  // "Nut free please" is about what's in it, and "no invoice needed" is about the invoice.
+  const itself = line.replace(/\b(?:no|not at|can['’]?t do)\s+(?!(?:thanks?|thank|need|longer|more|way|good|go|use|interest|deal|it|this|that|these|those|one|sir|maam|ma['’]am|po|sorry)\b)[\p{L}-]+/giu, " ");
+  if (unreadNo(itself, tokensOf(itself)) && !dietIn(line, tokens, named) && !asksClaim(text)) return true;
   const other = INSTEAD.test(line);
   const goods = tokens.filter((token) => !token.refused && (token.role === "known" || (token.role === "unknown" && !token.half && (other || token.words.some(isGoods)))));
   return goods.length > 0 && !named.some((run) => run.items.some((item) => item.id === id)) && !itemsFor(new Set(goods.flatMap((token) => token.words))).some((item) => item.id === id);

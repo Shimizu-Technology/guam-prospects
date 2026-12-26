@@ -24,8 +24,7 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
     ["armour-potted-meat", "armour-beef-stew"],
   ],
   AriZona: [["arizona-fruit-punch"], ["arizona-watermelon"], ["arizona-mucho-mango"], ["arizona-golden-bear"]],
-  // Faced up across a phone, as a store would. On a desk it shares the shelf, and one is enough.
-  Clorox: [["clorox-toilet-bowl-bleach"], ["clorox-toilet-bowl-bleach"], ["clorox-toilet-bowl-bleach"]],
+  Clorox: [["clorox-toilet-bowl-bleach"]],
 };
 
 const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];

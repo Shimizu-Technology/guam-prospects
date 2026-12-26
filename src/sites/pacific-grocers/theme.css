@@ -565,10 +565,12 @@
     & .pg-brand[data-brand="AriZona"] {
       --cm: calc((100vw - 32px) / 35);
     }
+    /* One bottle, under its name and in the middle of its shelf, as on Featured items. */
     & .pg-brand[data-brand="Clorox"] {
-      --cm: calc((100vw - 32px) / 35);
+      --cm: calc((100vw - 32px) / 42);
       & .pg-brand-goods {
-        justify-content: space-around;
+        justify-content: center;
+        margin-top: 0;
       }
     }
   }
@@ -1592,9 +1594,6 @@
     }
     & .pg-brand-goods {
       justify-content: flex-start;
-    }
-    & .pg-brand[data-brand="Clorox"] .pg-stack + .pg-stack {
-      display: none;
     }
     & .pg-brand .pg-rail-tag {
       white-space: nowrap;
