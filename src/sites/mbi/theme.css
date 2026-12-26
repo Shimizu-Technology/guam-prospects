@@ -1197,7 +1197,7 @@
       position: static;
     }
     .mbi-wall h1 {
-      font-size: 6.1vw;
+      font-size: 5.75vw;
       line-height: 0.84;
     }
     .mbi-wall > p {
@@ -1216,12 +1216,12 @@
     .mbi-wall .mbi-hours {
       grid-template-columns: repeat(3, auto);
       justify-content: start;
-      gap: 2px 0.6vw;
-      margin: 0.7vw 0 0 -10px;
+      gap: 0 0.6vw;
+      margin: 0.45vw 0 0 -10px;
     }
     .mbi-hours button {
       align-items: flex-start;
-      min-height: 46px;
+      min-height: 44px;
       padding: 3px 10px;
       border-radius: 3px;
     }
