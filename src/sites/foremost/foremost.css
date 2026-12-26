@@ -162,6 +162,8 @@
   .isles .isle-home button:not(:active, :hover) { color: var(--spot); }
   .isles .isle-home .spot { fill: #fff; }
   .isles .isle-home button:focus-visible { outline-color: #fff; }
+  /* The button can hang over the patch's edge, so its white ring carries a black one. */
+  .big .btns a:focus-visible { box-shadow: 0 0 0 9px var(--spot); }
   /* An open place needs the room, so Guam steps aside. */
   .hide[data-open] .isle-home button { left: 53%; top: 46.5%; }
   .isle-home button { transition: left 260ms var(--ease-out), top 260ms var(--ease-out); }
@@ -254,7 +256,8 @@
     .big p { max-width: 45cqw; line-height: 1.38; }
     .hide-cow { width: 36%; }
     .grown-text { top: 23.5%; }
-    .hide[data-open] .isle-home button { left: 42.4%; top: 34%; }
+    .grown-text p { max-width: 36.5cqw; }
+    .hide[data-open] .isle-home button { left: 43.6%; top: 34%; }
     .grown-row { gap: 0 20px; font-size: 16px; }
     .grown-row .btn-white { min-height: 46px; padding-inline: 18px; }
   }
@@ -268,7 +271,7 @@
     .hide-hint { left: 68.5%; }
     .grown-text { gap: 6px 0; }
     .grown-text p { font-size: 15px; }
-    .grown-row { font-size: 15px; }
+    .grown-row { gap: 0 16px; font-size: 15px; }
     .grown-row .btn-white { padding-inline: 16px; }
   }
 
