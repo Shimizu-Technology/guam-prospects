@@ -177,9 +177,9 @@ const JAPANESE_FOODS =
   "ごま|胡麻|ぜらちん|化学調味料|うま味調味料|保存料|添加物|にんにく|玉ねぎ|ねぎ|きのこ|もも|りんご|きうい|ばなな|やまいも|山芋";
 const AFTER_FOOD = "(?:類|製品|成分|粉|肉|由来|入り|えきす)?(?:など)?(?:を|が|は|も|の)?";
 const J_AVOID = new RegExp(
-  `(${JAPANESE_FOODS})${AFTER_FOOD}\\s?(?:抜き|ぬき|抜いて|無し|なし|無(?=$|\\s|の)|ふりー|不使用|未使用|除去|不可|ng|以外|除(?:いて|いた|く)|避け|食べ(?:られ)?(?:ない|ません|ず|れない|れません)|` +
+  `(${JAPANESE_FOODS})${AFTER_FOOD}\\s?(?:抜き|ぬき|抜いて|無し|なし|無(?=$|\\s|の)|ふりー|不使用|未使用|除去|不可|ng|以外|除(?:いて|いた|く)|避け|で(?:蕁麻疹|じんましん|かゆ|発疹)|にあた(?:る|り|った)|食べ(?:られ)?(?:ない|ません|ず|れない|れません)|` +
     "使(?:わない|わず|いません|って(?:い)?(?:ない|ません)|用し(?:ない|て(?:い)?(?:ない|ません)))|含(?:まない|まず|みません|まれ(?:ない|ません|て(?:い)?(?:ない|ません))|んで(?:い)?(?:ない|ません))|" +
-    "入って(?:い)?(?:ない|ません)|入れ(?:ない|ず)|苦手|だめ|駄目|いらない|いりません|要(?:らない|りません)|不要)|のん(えっぐ|みるく|ちーず|ばたー|ぽーく)",
+    "入って(?:い)?(?:ない|ません)|入れ(?:ない|ず)|苦手|だめ|駄目|いらない|いりません|要(?:らない|りません)|不要|嫌い|きらい|結構です|けっこうです|遠慮|控え|(?:外|はず)(?:して|し\\S?て)|(?:に|は)?合(?:わない|いません))|のん(えっぐ|みるく|ちーず|ばたー|ぽーく)",
 );
 const J_CONTENTS = new RegExp(`(${JAPANESE_FOODS})${AFTER_FOOD}(?:入って(?:い)?(?:ます|る)|含(?:まれて(?:い)?(?:ます|る)|みます|まれます|んで(?:い)?(?:ます|る))|使(?:って|われて|用して)(?:い)?(?:ます|る))(?:の)?(?:か|\\?)`);
 const J_SUITABLE = /あれるぎ|あれるげん|ぐるてん|はらー?る|はらーむ|むすりむ|いすらむ|こーしゃ|こしゃー|びーがん|ゔぃーがん|べじたりあん|菜食|精進|せりあっく|不耐/;
@@ -347,6 +347,8 @@ const HARMLESS = [
   /\b(?:cant|cannot|can not|couldnt) (?:find|see|remember|wait|tell|you)\b/g,
   /\bwhy (?:dont|doesnt|isnt|arent|do you not|is there no)\b/g,
   /\bdo you not\b|\bwhether or not\b|\bor not\b|\bif not\b/g,
+  // "すみません", "うどんはありませんか" and "醤油が足りない" order or ask; none of them refuses
+  /すみません|かもしれ(?:ない|ません)|(?:あり|くれ|もらえ|いただけ|頂け|でき|出来|売って)ませんか|(?:は|が|って|も)ないですか|足り(?:ない|ません|なくて)/g,
   /\b(?:out of|out for|out to|sold out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
   /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
   /\b(?:fat|sugar|salt|caffeine|duty|toll|lead|acid|powder|latex)[\s-]free\b|\bno (?:sugar|salt|fat|sodium)\b/g,
@@ -354,12 +356,13 @@ const HARMLESS = [
   /\bhold (?:the |my |our |that |this )?(?:order|line|phone|call|delivery|door)\b|\bhold (?:\w+ ){1,4}(?:until|till|til|for)\b|\bforget (?:the last|my last|what|to|how|which|the name)\b|\balready (?:have|got) (?:an? )?(?:account|order|invoice|quote|login)\b/g,
   /\b(?:sick|tired) of (?:waiting|driving|calling|looking|searching|paying)\b|\bdidnt (?:get|receive|sell out)\b/g,
   /\bzero (?:sugar|fat|sodium|salt|calories?|caffeine)\b/g,
+  /\b(?:done|finished|through) with (?:my|the|our) (?:order|list|shopping|form)\b/g,
   /\bnot only\b|\bnothing else\b|\bno name\b|\bnon[\s-]?stick\b/g,
 ];
 const SAYS_NO = new RegExp(
   "\\b(?:no|not|nope|nah|without|minus|except|excepting|exclud\\w*|omit\\w*|avoid\\w*|skip\\w*|never|nothing|none|neither|nor|nix|ditch|sans|hates?|dislikes?|detests?|refuse\\w*|banned|forbidden|cant|cannot|dont|doesnt|wont|isnt|arent|shouldnt|mustnt|" +
-    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing|one)? (?:\\w+ )?but|all (?:\\w+ )?but|stay(?:ing)? away from|steer clear of|hold the|forget|(?:sick|tired) of|already (?:have|got|carry|stock)|(?:have|got) (?:plenty|enough)|didnt (?:sell|like|want|move|work|care)|(?<=(?:^|[,;.|] ?|with |want |need |and |have ) ?)zero (?=[a-z])|free|out|leave off|left off|take off|86(?:d| the| on)|(?<![\\d./$-] ?)86 (?!cases?|cs|ctns?|cartons?|box|boxes|bags?|bibs?|doz\\w*|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|lbs?|pounds?|kg|kilos?|oz|ounces?|gal\\w*|liters?|l|ml|ct|count|proof|more|of|x|in|inch\\w*|ft|each)(?=[a-z])|hold(?:ing)? off on|(?:discontinu|forgo|forego)\\w*|excl|dropping|(?<=(?:^|[,;.|]|please|now|and) ?)(?:pause|pausing|stopping|ban|banning|stop(?! by| at| in| sign| light| watch)|cut(?= the | out ))(?= [a-z])|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth)|stop (?:sending|the|all|my|our|ordering)|replace|swap|switch|munga|taya|ti ya-?hu|pass on|quit|prefer (?:\\w+ ){1,3}(?:to|over)|nobody|no one|(?:keep|leave|take) (?:\\w+ ){1,3}(?:off|out)|(?<![.\\d])0 (?=[a-z])|walang|wala|bawal|ayaw|huwag|" +
-    "makes? \\w+ (?:sick|ill)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|\\? ?no\\b|(?<=[a-z]) ?[-:=] ?0(?![\\d.])|ない|ません|以外|不要",
+    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing|one)? (?:\\w+ )?but|all (?:\\w+ )?but|stay(?:ing)? away from|steer clear of|hold the|forget|(?:sick|tired) of|already (?:have|got|carry|stock)|(?:have|got) (?:plenty|enough)|didnt (?:sell|like|want|move|work|care)|(?<=(?:^|[,;.|] ?|with |want |need |and |have ) ?)zero (?=[a-z])|free|out|leave off|left off|take off|86(?:d| the| on)|(?<![\\d./$-] ?)86 (?!cases?|cs|ctns?|cartons?|box|boxes|bags?|bibs?|doz\\w*|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|lbs?|pounds?|kg|kilos?|oz|ounces?|gal\\w*|liters?|l|ml|ct|count|proof|more|of|x|in|inch\\w*|ft|each)(?=[a-z])|hold(?:ing)? off on|(?:discontinu|forgo|forego)\\w*|excl|dropping|(?<=(?:^|[,;.|]|please|now|and) ?)(?:pause|pausing|stopping|ban|banning|stop(?! by| at| in| sign| light| watch)|cut(?= the | out ))(?= [a-z])|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth)|stop (?:sending|the|all|my|our|ordering)|replace|swap|switch(?:ing|ed)? (?:away )?from|switch|(?:done|finished|fed up|through) with|off (?:the|my|our) (?:menu|list|order)|nada|hard pass|stopped (?:using|buying|ordering|carrying|selling|stocking|serving)|(?:lose|strike|void|deduct) (?:the|that|those|all)|negative on|munga|taya|ti ya-?hu|iranai|irimasen|kirai|nigate|nuite|nuki|pass on|quit|prefer (?:\\w+ ){1,3}(?:to|over)|nobody|no one|(?:keep|leave|take) (?:\\w+ ){1,3}(?:off|out)|(?<![.\\d])0 (?=[a-z])|walang|wala|bawal|ayaw|huwag|" +
+    "makes? \\w+ (?:sick|ill)|upsets? (?:my|his|her|their|our)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|\\? ?no\\b|(?<=[a-z]) ?[-:=] ?0(?![\\d.])|ない|ません|以外|不要",
   "u",
 );
 
@@ -375,6 +378,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
     const printed = name.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").trim();
     if (printed && typed.includes(printed) && SAYS_NO.test(printed)) typed = typed.replaceAll(printed, " | ");
   }
+  // "keep the shrimp out of the gyoza". Not "keep the milk out of the sun".
+  typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");
   for (const harmless of HARMLESS) typed = typed.replace(harmless, " | ");
   return SAYS_NO.test(typed);
 }
