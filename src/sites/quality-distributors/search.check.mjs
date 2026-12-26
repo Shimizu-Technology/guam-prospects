@@ -134,7 +134,7 @@ function sayings() {
     const { heading: said, line } = sayFound(find(typed));
     miss(typed, [said !== (count ? `${count} item${count > 1 ? "s" : ""}` : CLOSEST) && `headed “${said}”`, line !== (count ? undefined : AS_TYPED) && `says “${line}”`].filter(Boolean));
   }
-  for (const [typed, want] of [["Do you have shrimp in stock?", "2 items in past orders"], ["any milk in this week", "3 items in past orders"], ["shrimp", "2 items"], ["soy sauce", "That’s not listed in our past orders. Ask us."], ["cornish hen", "We couldn’t match that wording. Ask us."]]) {
+  for (const [typed, want] of [["Do you have shrimp in stock?", "2 items in past orders"], ["any milk in this week", "3 items in past orders"], ["shrimp", "2 items"], ["soy sauce", "That’s not listed in our past orders. Ask us."], ["cornish hen", "We couldn’t match that wording. Ask us."], ["no shrimp", LEFT_ALL], ["no eggs for me", LEFT_ALL], ["swap bacon for ham", LEFT], ["meat -pork", LEFT], ["vinegar", "That’s not listed in our past orders. Ask us."], ["tofu", "That’s not listed in our past orders. Ask us."], ["trigger: shellfish", INGREDIENTS], ["halal beef", INGREDIENTS], ["hello", "That’s one for our sales team."], ["cancel my order", "That’s one for our sales team."], ["bone-in", "1 item"]]) {
     checked += 1;
     miss(typed, sayFound(find(typed)).heading === want ? [] : [`headed “${sayFound(find(typed)).heading}”`]);
   }
@@ -201,6 +201,39 @@ function leaveOut() {
   }
 }
 const LEFT_OUT = new Set("beef bacon shrimp chicken lobster crab cod milk butter cheese egg pasta cereal candy pork salmon halibut catfish pollock haddock trout fish turkey ham rice flour tuna pineapple bean raisin cookie mustard ketchup yogurt potato tortilla lasagna okra waffle pastry muffin".split(" "));
+
+/** The other ways people say no. What they rule out is never listed, whoever it's for, with a second food or in the middle of an order. */
+const NOES =
+  "scratch the @ this time|we're all set on @|hold off on the @|everything except for the @|please don't put any @ in the order|@ isn't something we want|we've got plenty of @, skip it|take @ off my order|not a single case of @|zero @|count me out for @|my crew won't touch @|we stopped buying @|@ is banned here|absolutely no @|definitely not @|under no circumstances @|we're done with @|@ makes my dad sick|@ gives me hives|I'd rather not get @|never @ again|@? nah|@ we can do without|don't bother with @|we quit serving @|get rid of the @|not @, please|you can keep the @|@ is a hard no|86 @|cancel the @|drop the @|stop sending us @|no more @|no need @|@ no|munga @|taya @|ti ya-hu @|ayaw ko ng @|no need for @|@ is out|@ are a no-go|no thanks on the @|w/o @|n0 @|nothing but @".split("|").slice(0, -1);
+const OURS = [["ham", /^ham$/i], ["lobster", /lobster/i], ["corned beef", /corned/i], ["okra", /okra/i], ["yogurt", /yogurt/i], ["butter", /^butter/i], ["turkey", /turkey/i], ["shrimp", /shrimp/i], ["pork", /pork|bacon|^ham$/i]];
+function noes() {
+  for (const say of NOES)
+    OURS.forEach(([name, is], i) => {
+      const [other, alsoIs] = OURS[(i + 3) % OURS.length];
+      const one = say.replace("@", name);
+      for (const [typed, gone] of [[one, [is]], [`${one} for me`, [is]], [say.replace("@", `${name} or ${other}`), [is, alsoIs]], [`2 cases rice, ${one}, 3 cases of candy`, [is]], [`${one}. need 4 cases pasta`, [is]]]) {
+        checked += 1;
+        const found = find(typed);
+        const wrong = rules(typed, found);
+        const there = found.foods.filter((food) => gone.some((one) => one.test(food.name)));
+        if (there.length > 0) wrong.push(`${there.map((food) => food.name)} shouldn't be there`);
+        if (/^\d/.test(sayFound(found).heading)) wrong.push(`headed “${sayFound(found).heading}”`);
+        miss(typed, wrong);
+      }
+    });
+}
+
+/** Characters nobody expects, and a very long order: every word still goes. */
+function oddWords() {
+  const order = Array.from({ length: 48 }, (_, i) => `${i + 2} cases ${["chicken", "rice", "tofu", "egg rolls", "milk", "crème brûlée"][i % 6]}`).join(", ") + ", no shrimp, gate code is by the blue door";
+  if (order.length < 1000) miss("the long order", [`only ${order.length} characters`]);
+  const long = `${order}${" and ring twice".repeat(Math.ceil((1200 - order.length) / 15) + 1)}`;
+  for (const typed of [long, "jalapeño & piña 🍍", "¿tiene camarón?", "chicken ½ case – “fresh”", "冷凍エビ 5箱", "shrimp\u00a0and\u00a0eggs", "<b>milk</b> & \"eggs\"", "100% juice @ $5/#10", "no🦐", "rice\n\nno shrimp\n3 cases eggs", "\\ milk \\n", "eggs\t2 cs\tmilk", "&amp; milk", "?q=milk&hold=dry", "%F0 milk", "null", "undefined", "0", "...", "!!!"]) {
+    checked += 1;
+    miss(typed.slice(0, 60), rules(typed, find(typed)));
+  }
+  if (find(long).foods.some((food) => /shrimp/i.test(food.name))) miss("the long order", ["shows shrimp"]);
+}
 
 /** Every food with something else said about it. Whatever it is, the message has to say it too. */
 const LEFTOVERS = "for 300 people|without shells|every week|by Friday|and rice|contain peanuts|to Saipan|not frozen|no salt added|halal|6/#10|2%|80/20|at a lower price|next month|low sodium|from Australia|for my daughter’s party|instead of beef|10 cases".split("|");
@@ -1099,6 +1132,95 @@ Can you quote beef ribeye for a hotel banquet? | match | Beef ribeye
 Any canned crushed pineapple in stock this week? | match | Canned pineapple
 Looking for frozen shrimp and crab legs for a Saturday buffet | match | Shrimp, Breaded shrimp, Crab legs
 Do you have boneless skinless chicken breast for Tuesday? | near | Chicken breasts
+# Round 7: every search in the reports
+neither beef nor pork | need
+not interested in pork | need
+prefer chicken to pork | closest | Chicken, !Pork loin, !Sliced bacon
+86 shrimp | need
+cancel the bacon | need
+drop the bacon | need
+swap bacon for ham | closest | Ham, !Sliced bacon
+stop sending us milk | need
+no more chicken | need
+no need rice | need
+pork no | need
+munga babui | need
+taya babui | need
+ti ya-hu babui | need
+ayaw ko ng manok | need
+no need for shrimp | need
+pork is out, chicken only | closest | Chicken, !Pork loin
+No more beef | need
+prawns are a no-go | need
+no thanks on the milk | need
+2 cases chicken 1 case shrimp 3 bags rice | match | Chicken
+Do you have shrimp in stock? | match | Shrimp
+trigger: shellfish | need
+soy sauce | hold
+vinegar | hold
+tofu | hold
+hello | question
+bacon? no | need
+chicken yes, pork no | closest | Chicken, !Pork loin
+swap the milk for coffee | closest | Coffee, !Milk
+replace rice with pasta | closest | Pasta, !Rice
+swap rice for pasta | closest | Pasta, !Rice
+prefer salmon over cod | closest | Salmon fillets, !Cod fillets
+beef, no pork | closest | Beef rib, !Pork loin
+no bacon, just rice | closest | Rice, !Sliced bacon
+no rasins | need
+without rasins | need
+rice, no soy sauce | need
+crab legs, not lobster | closest | Crab legs, !Lobster
+seafood, but not shrimp | closest | Cod fillets, !Shrimp, !Breaded shrimp
+wings, no skin | closest | Chicken wings
+chicken, no Tyson | need
+chicken, no rush | closest | Chicken
+never frozen fish | closest | Haddock, !Cod fillets
+substitute ham for bacon | need
+no more than 5 cases of beef | closest | Beef rib
+why don't you have rice | question | Rice
+2 cases shrimp, 1 case tofu, 3 cases diapers | closest | Shrimp
+5 cases bacon 2 cases romaine 1 case fairy dust | closest | Sliced bacon, Produce
+no noodles, just rice | closest | Rice, !Pasta
+no oysters, just shrimp | closest | Shrimp
+rice, no brown rice | closest | Rice
+no eggs for me | need
+no pork or beef for us | need
+no pork, just egg rolls | need
+wings -bacon | closest | Chicken wings, !Sliced bacon
+w/out eggs | need
+nothing but beef | closest | Beef rib
+anything but beef | need
+I do not eat meat | need
+pork free sausage | need
+cancel my order | question
+stop delivery to Saipan | question
+need rice but pork is a no go | closest | Rice, !Pork loin
+2 cases rice, zero ham, 3 cases of candy | closest | Rice, !Ham
+zero sugar drinks | need
+# What's printed on an order line
+chicken not breaded | closest | Chicken, !Chicken nuggets, !Chicken tenderloins, !Chicken wings
+chicken, no breading | closest | Chicken, !Chicken nuggets, !Chicken tenderloins, !Chicken wings
+shrimp not breaded | closest | Shrimp, !Breaded shrimp
+fish not frozen | closest | Haddock, !Cod fillets, !Salmon fillets
+beef not cooked | closest | Beef rib, !Beef top round, !Corned beef
+turkey not sliced | closest | Turkey roast, !Turkey breast
+beef not bone-in | match | Beef ribeye, !Beef short ribs
+wings not raw | need
+meat but nothing smoked | need
+bone-in | match | Beef short ribs
+bone in beef | match | Beef short ribs
+boneless | match | Beef ribeye
+breaded | match | Chicken wings
+sliced | match | Sliced bacon
+peeled | match | Shrimp
+# A minus sign
+meat -pork | closest | Beef rib, !Pork loin, !Sliced bacon, !Ham
+seafood -shrimp | closest | Cod fillets, !Shrimp, !Breaded shrimp
+fish -cod | closest | Salmon fillets, !Cod fillets
+chicken -wings | closest | Chicken, !Chicken wings
+beef -bacon | closest | Beef rib, !Sliced bacon
 `;
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);
@@ -1107,6 +1229,8 @@ check("rice ".repeat(600).trim(), { kind: find("rice ".repeat(600)).kind });
 check("chickenrice".repeat(280), { kind: "none" });
 leftovers();
 leaveOut();
+noes();
+oddWords();
 sayings();
 everyday();
 slipsOfTheFinger();

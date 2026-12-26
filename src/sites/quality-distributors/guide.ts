@@ -312,6 +312,7 @@ export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" }[] =
   {
     about: /\b(?:deliver|delivers|delivered|delivery|deliveries|delivering|shipping|shipment|ship (?:to|it|them|this|orders?)|you ship|freight|saipan|tinian|cnmi|palau|chuuk|yap|pohnpei|kosrae|kwajalein|marshall islands)\b/,
   },
+  { about: /\b(?:cancel\w*|change|changing|track\w*|where(?:s| is)|status of|update|updating|late with) (?:my|our|the|an?|this|that|yesterdays|todays) (?:\w+ )?(?:order|account|invoice)s?\b/ },
   { about: /\b(?:pick ?up|picking up|will call|walk ins?|walk in|come by|drop by|come in|stop by|visit)\b/ },
   {
     about: /\b(?:accounts?|credit|net 30|net thirty|payment|pay (?:by|with|in|on|for)|cash|credit card|invoices?|invoicing|tax|license|sign up|register|apply|application|become a (?:customer|distributor|dealer)|set up (?:an?|our))\b/,
@@ -329,6 +330,13 @@ export const ABOUT_OURS = /^(?:is|are|does|do|was|were|where does|where is|where
 export const UNWANTED = /(?:(?:,\s*)?\bbut\s+)?\b(?:not|without|no|except(?: for)?|instead of|rather than)\s+(?:any\s+|the\s+)?(?!\d|have\b|carry\b|sell\b|sure\b|only\b|just\b)(?=\S)/i;
 /** Other ways to say "no", each put as "no" and the food, or as the food they do want and then "no". Read in this order. */
 export const LEAVE_OUT: [RegExp, string][] = [
+  // Who it's for, and that it's an order, say nothing about the food: "no eggs for me".
+  [/(?<=\S) (?:for (?:me|us)|(?:in|on|from) (?:the|my|our|this) order)(?=(?: please| thanks?| thank you)?\s*(?:$|[,.;!?\n]))/gi, ""],
+  // "We're all set on rice", "zero ham", "get rid of the eggs"
+  [
+    /\b(?:(?:we|i)(?:['’]?(?:re|m)| are| am) (?:all )?(?:set|good|covered|fine|done|finished|through|over)(?: (?:on|for|with|ordering|buying))|(?:please )?hold off(?: on)?|(?:get|getting|got) rid of|(?:count|leave) (?:me|us) out (?:for|on|of)|(?:(?:we|i)(?:['’]?ve| have)? )?(?:stopped|quit|gave up|given up)(?: (?:on|buying|ordering|serving|using|selling|eating|getting|taking|carrying))?|not (?:even )?(?:a|one)(?: single)? (?:case|box|bag|piece|pound|ounce|bit|slice|can|one) of|zero(?! (?:sugar|cal\w*|carbs?|fat|trans|sodium|salt)\b)|(?:you|u) (?:can|may) keep) (?:any |all |the |your |that )*(?=\S)/gi,
+    "no ",
+  ],
   // "W/o", "w/out", "n0 shrimp" and "wings -bacon"
   [/\bw\s?\/\s?o(?:ut)?\b/gi, "without"],
   [/\bn0(?= )/gi, "no"],
@@ -344,15 +352,15 @@ export const LEAVE_OUT: [RegExp, string][] = [
   // "Neither beef nor pork"
   [/\bneither (?:the |any )*/gi, "no "],
   // "Pork is out, chicken only", "prawns are a no-go". "Chicken is out, need 5 cases" has run out of it.
-  [/\b((?:[^\s,.;:]+ ){0,2}?[^\s,.;:]+) (?:is|are) (?:a )?(?:no[ -]?go|off the (?:table|menu|list)|off[ -]limits|a no|not (?:wanted|needed|allowed|ok|okay|welcome|for us))\b/gi, "no $1"],
-  [/\b((?:[^\s,.;:]+ ){0,2}?[^\s,.;:]+) (?:is|are) out\b(?! of)(?=.*\b(?:only|just|instead)\b)/gi, "no $1"],
+  [/\b((?:(?!(?:but|and|need|want|just|only|so|because|please|the|our|my)\b)[^\s,.;:]+ ){0,4}?(?!(?:it|that|this|they|these|which)\b)[^\s,.;:]+) (?:is|are) (?:a )?(?:(?:hard |big |firm )?(?:no[ -]?go|no|nope|pass)\b|off the (?:table|menu|list)|off[ -]limits|a no|not (?:wanted|needed|allowed|ok|okay|welcome|for us))\b/gi, "no $1"],
+  [/\b((?:(?!(?:but|and|need|want|just|only|so|because|please|the|our|my)\b)[^\s,.;:]+ ){0,4}?(?!(?:it|that|this|they|these|which)\b)[^\s,.;:]+) (?:is|are) out\b(?! of)(?=.*\b(?:only|just|instead)\b)/gi, "no $1"],
   // "Pork no", "bacon? no thanks"
   [/\b([^\s,.;:?!]+(?: [^\s,.;:?!]+)?)\s?[?:,-]?\s?\bno(?:pe)?(?: thanks?| thank you| way| po| please)?[.!]*(?=\s*(?:$|[,;]))/gi, "no $1"],
   [/\b(?:(?:keep|leave|leaving|left|keeping) (?:out|off)|(?:take|taking) (?:out|off)(?= the| all| any)) (?:any |all |the )*(?=\S)/gi, "no "],
   [/\b(?:keep|leave|leaving|keeping|take|taking|cut|cross|strike|scratch) (?:any |all |the |my |our )*((?:[^\s,.;]+ ){0,3}?[^\s,.;]+) (?:out|off)\b(?: of (?:it|this|that|them|there|the \w+|my \w+|our \w+)| (?:the|my|our) (?:list|order))?/gi, "no $1"],
   [/\b(?:nothing|none|not anything) (?:with|that has|that have|that contains?|containing|has|made (?:with|from|of)|of|in) (?:any |all |the )*([^,.;]+?)(?: in (?:it|them))?(?=[,.;]|$)/gi, "no $1"],
   [
-    /\b(?:omit|omitting|avoid|avoiding|skip|skipping|exclude|excluding|excepting|minus|hold the|nix|lose the|ditch|forget|86|eighty[ -]six|cancel|remove|scratch|drop(?! ?off| ?ship)|cut out|pass on|(?:stop|quit) (?:sending|ordering|buying|giving|bringing|with)?(?: us| me)?|hates?|dislikes?|sans|besides|(?:any|every)thing (?:but|except|besides|other than)|all but|other than|apart from|aside from|stay(?:ing)? away from|steer(?:ing)? clear of|sick of|tired of|not (?:(?:a )?(?:big )?fans? of|into|keen on|interested in|looking for|after)|no (?:need (?:for|of)|need|interest in|use for|thanks? (?:on|to|for)|longer (?:want|need|ordering|buying))|free (?:of|from)|munga|taya['’]?|ti ya['’]?-?hu|ayaw(?: ko| namin| kami)?|huwag(?: po)?(?: ang| ng)?|walang|wala|bawal(?: ang)?|hindi)(?: (?:ng|sa|ang|yo['’]?|any|all|the|more|our|my))* (?=\S)/gi,
+    /\b(?:omit|omitting|avoid|avoiding|skip|skipping|exclude|excluding|excepting|minus|hold the|nix|lose the|ditch|forget|86|eighty[ -]six|cancel|remove|scratch|drop(?! ?off| ?ship)|cut out|pass on|(?:stop|quit) (?:sending|ordering|buying|giving|bringing|with)?(?: us| me)?|hates?|dislikes?|sans|besides|(?:any|every)thing (?:but|except(?: for)?|besides|other than)|all but|other than|apart from|aside from|stay(?:ing)? away from|steer(?:ing)? clear of|sick of|tired of|not (?:(?:a )?(?:big )?fans? of|into|keen on|interested in|looking for|after)|no (?:need (?:for|of)|need|interest in|use for|thanks? (?:on|to|for)|longer (?:want|need|ordering|buying))|free (?:of|from)|munga|taya['’]?|ti ya['’]?-?hu|ayaw(?: ko| namin| kami)?|huwag(?: po)?(?: ang| ng)?|walang|wala|bawal(?: ang)?|hindi)(?: (?:ng|sa|ang|yo['’]?|any|all|the|more|our|my))* (?=\S)/gi,
     "no ",
   ],
   [/\bno more (?!than\b)(?!.*\b(?:need|order|left|send|until)\b)(?=\S)/gi, "no "],
@@ -373,9 +381,9 @@ export const NEVER_A_CHOICE = new Set("shellfish nut peanut almond walnut cashew
 
 /** What a buyer can't do without and the orders don't record, so it's never a match. Foods to leave out are read by the kit. */
 export const NEEDS =
-  /\b(?:organic|non gmo|(?:gmo|sugar|salt|sodium|grain|hormone|antibiotic|cage) ?free|no (?:added )?(?:salt|sugar|hormones?|antibiotics?)(?: added)?|without (?:added )?(?:salt|sugar)|(?:low|reduced|lower|less) (?:sodium|salt|sugar|carb|calorie|cholesterol)|sugarless|keto(?: friendly)?|diabetic(?: friendly)?|free range|grass fed|unsalted|unsweetened)\b/;
+  /\b(?:organic|non gmo|(?:gmo|sugar|salt|sodium|grain|hormone|antibiotic|cage) ?free|no (?:added )?(?:salt|sugar|hormones?|antibiotics?)(?: added)?|without (?:added )?(?:salt|sugar)|(?:low|reduced|lower|less) (?:sodium|salt|sugar|carb|calorie|cholesterol)|sugarless|zero (?:sugar|cal\w*|carbs?|fat|sodium|salt)|keto(?: friendly)?|diabetic(?: friendly)?|free range|grass fed|unsalted|unsweetened)\b/;
 /** With one of these the ordinary food is no use, so it isn't offered at all. */
-export const NOT_WITHOUT = /\b(?:keto|diabetic|(?:sugar|grain) ?free|sugarless|no sugar|without sugar)\b/;
+export const NOT_WITHOUT = /\b(?:keto|diabetic|(?:sugar|grain) ?free|sugarless|(?:no|zero) sugar|without sugar)\b/;
 /** Our own foods that the kit's list of foods to leave out doesn't have. */
 export const OWN = new Set(
   "pasta noodle cereal rice candy cookie raisin muffin pastry waffle bread tortilla lasagna enchilada burrito sandwich meatloaf okra bean potato yogurt ketchup halibut catfish pollock haddock trout cod creamer chili spam pugas bigas batatas".split(" "),

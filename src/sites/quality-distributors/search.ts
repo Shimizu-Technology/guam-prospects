@@ -464,7 +464,7 @@ export function find(query: string): Found {
   // "Cage free" and "no salt added" are needs, and those are read further on.
   const { rest, out } = without(aimed(plain).replace(new RegExp(NEEDS, "gi"), " "));
   // "Any milk in this week?" asks what's in, not what's in the milk.
-  const [asTyped, asRead] = [typed, plain].map((text) => dietRequest(text.replace(/\bin (this|next) week\b/gi, "$1 week"), { names: NAMES, isFood }));
+  const [asTyped, asRead] = [typed, plain].map((text) => dietRequest(text.replace(/\bin (this|next) week\b/gi, "$1 week").replace(/ in (?:the|my|our|this) order\b/gi, ""), { names: NAMES, isFood }));
   const diet = asTyped ?? asRead ?? null;
   const base = { typed: raw, sentence: isSentence(typed) };
   if (diet && (diet.kind !== "avoid" || FOR_A_DIET.test(typed) || diet.foods.some((word) => NEVER_A_CHOICE.has(single(word))))) {
@@ -485,6 +485,8 @@ export function find(query: string): Found {
   const wanted = rest ? found.foods.filter((food) => !isLeftOut(food, ruled, rest, diet)) : [];
   // "No pork, just egg rolls": nobody can say from here what's in those.
   const foods = diet?.foods.some((word) => !isFood(word)) ? wanted.filter((food) => !MADE_OF_MORE.test(food.name)) : wanted;
+  // They're still part of the order, so they're named beside the rest.
+  const others = [...(unplaced(rest, found) ?? []), ...wanted.filter((food) => !foods.includes(food)).map((food) => said(food.name))];
   // How it's cut, kept or flavored isn't a food we've left out: "wings, no skin".
   const asides = ruled.every((words) => words.every((word) => ASIDE.has(word) || SIZES.has(word)));
   const isOne = !asides && ruled.some((words) => ENTRIES.some(({ food }) => isRuled(food, words)));
@@ -492,7 +494,7 @@ export function find(query: string): Found {
   if (asks || found.kind === "need") return { ...found, ...base, foods, many: severalIn(rest) };
   if (found.kind === "paper" || found.kind === "supplies") return { ...found, ...base };
   const no = foods.length > 0 ? (isOne ? "out" : undefined) : wanted.length > 0 || asides ? "unsure" : "out";
-  return { ...base, kind: foods.length > 0 ? "closest" : "need", no, foods, many: severalIn(rest), others: unplaced(rest, found) };
+  return { ...base, kind: foods.length > 0 ? "closest" : "need", no, foods, many: severalIn(rest), others: others.length > 0 ? others : undefined };
 }
 
 /** Asked whether a food contains another, the food they ask about is shown and the other never is. */
