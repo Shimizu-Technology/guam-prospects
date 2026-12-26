@@ -1,120 +1,62 @@
 import type { Pad, Product, StripTest } from "./data.ts";
-import { SHARED_CODE } from "./data.ts";
-import { packOf, QUANTITY, type Found } from "./find.ts";
+import { namedIn, onlyNames } from "./find.ts";
+import { needs } from "./needs.ts";
 import { ruledOut } from "./ruled-out.ts";
-import { sized } from "./sizes.ts";
-import { plain, single } from "./spelling.ts";
 
 /*
- * The message to the office. There are two kinds:
- *
- * - Every word typed is already on the sheet (the product's name, its code, its pack, how many):
- *   one plain question.
- * - Anything is left over: what was typed, letter for letter, is the message. Nothing is rewritten
- *   and nothing is added. The item it was asked beside goes on its own row.
+ * What the question sheet opens with. Whatever was typed is the question, letter for letter. The rows
+ * beside it are only what was tapped. When nothing was typed but a product's own name or code, the
+ * question is a plain one about price and stock.
  */
 
-/** One question about one thing, ready to preview. */
 export interface AskAbout {
   title: string;
-  /** What it's about, line by line, in the message. */
+  /** What was tapped, and any limit on its label. */
   about: [label: string, value: string][];
   question: string;
-  /** Which of several. */
-  pick?: { label: string; row: string; options: string[]; chosen?: string };
-  /** One line the buyer can fill in. */
-  line?: { label: string; row: string; hint?: string; unit?: string; required?: boolean };
+  questionLabel?: string;
 }
 
-export const NOT_SURE = "Not sure yet";
+export interface Pack {
+  size: string;
+  code?: string;
+}
 
-/** The only words that can be dropped without losing anything. */
-const FILLER = new Set("a an the do does you u have got carry sell any some please pls i we need want can could get buy me us of hi hello".split(" "));
-
-
-const caution = (p: Product): [string, string][] => (p.caution ? [p.caution] : []);
-const packLabel = (k: { size: string; code?: string }) => (k.code ? `${k.size} (${k.code})` : k.size);
-const PACK = { label: "Which pack?", row: "Pack" };
 const SILVER: [string, string] = ["Label says", "Ultra San™ is not for silver or silver plate."];
 
-/** The model or product inside this row that was typed out, longest first: ES-2000HT before ES-2000. */
-function named(p: Product, typed: string): string | undefined {
-  const names = [...(p.models ?? []), ...(p.names ?? [])].sort((a, b) => b.length - a.length);
-  const flat = (text: string) => plain(text).replace(/ /g, "");
-  const said = typed.toLowerCase();
-  return names.find((name) => new RegExp(String.raw`(?<![a-z\d])${[...flat(name)].join("[^a-z\\d]*")}(?![a-z\d])`).test(said.replace(/[™®]/g, "")));
-}
-
-/** Words of what was typed that this sheet doesn't already say. */
-function leftOver(typed: string, says: string, { size, code, count }: { size?: boolean; code?: string; count?: string }): string[] {
-  let rest = typed;
-  if (count) rest = rest.replace(count, " ");
-  if (code) rest = rest.replace(new RegExp(`#?${[...code.replace(/\D/g, "")].join("[\\s-]?")}`), " ");
-  if (size) rest = sized(rest).rest;
-  const words = plain(rest).split(" ").filter((w) => w && !FILLER.has(w));
-  const printed = plain(says).split(" ");
-  // "es2000" is ES-2000.
-  if (words.join("") === plain(says.split("\n")[0]!).replace(/ /g, "")) return [];
-  return words.filter((w) => !printed.some((t) => t === w || single(t) === single(w)));
-}
-
 function plainQuestion(p: Product, name?: string): string {
-  if (name) {
-    const model = p.models?.includes(name);
-    return p.program ? `Do you run ${name} on Guam, and what does it cost?` : `Is ${model ? "the " : ""}${name} available on Guam, and what does it cost?`;
-  }
+  if (name) return `Is ${p.models?.includes(name) ? `the ${name}` : name} available on Guam, and what does it cost?`;
   if (p.program) return p.program.replace(/\?$/, ", and what does it cost?");
   if (p.models) return `Which ${p.inAsk} do you have on Guam, and what do they cost?`;
   if (p.inAsk) return `What do you have on Guam for ${p.inAsk}, and what does it cost?`;
   return `${p.be ?? "Is"} ${p.name} available on Guam, and what ${p.be?.startsWith("Are") ? "do they" : "does it"} cost?`;
 }
 
-export function askAboutProduct(p: Product, typed = "", found: Found | null = null): AskAbout {
-  const name = named(p, ruledOut(typed).rest);
-  const packs = (p.packs ?? []).map(packLabel);
-  const pack = found ? packOf(p, found) : undefined;
-  const count = typed.match(QUANTITY)?.length === 1 ? typed.match(QUANTITY)![0].replace(/\s+of$/i, "") : undefined;
-  const says = [name ?? p.name, p.name, name && p.names?.includes(name) ? "" : (p.inAsk ?? ""), p.reg ?? ""].join("\n");
-  // The code printed for two things isn't beside either pack, so it gets a line of its own.
-  const shared = !!pack && !!found?.codes.includes(SHARED_CODE.code) && SHARED_CODE.items.some((i) => i.id === p.id);
-  const left = typed ? leftOver(typed, `${says}\n${pack?.size ?? ""}`, { size: !!pack && !!found?.size, code: shared ? SHARED_CODE.code : pack?.code, count }) : [];
-  const own = left.length > 0;
-  const reg = p.reg && /1677/.test(typed) ? [["EPA Reg. No.", p.reg.replace(/^.*\s/, "")] as [string, string]] : [];
-
+/** The Ask button on a row, or one of its packs. */
+export function askAboutProduct(p: Product, typed = "", pack?: Pack): AskAbout {
+  // One thing named inside the row, like Lime-A-Way or a model, is what this is about.
+  const inside = typed ? namedIn(ruledOut(typed).rest).filter((n) => n.p === p && n.says !== p.name) : [];
+  const name = inside.length === 1 ? inside[0]!.says : undefined;
+  const only = onlyNames(typed);
   return {
     title: `Ask about ${name ?? p.inAsk ?? p.name}`,
     about: [
-      [p.program ? "Program" : "Product", name && p.names?.includes(name) && !p.name.includes(name) ? `${name} (${p.name})` : p.name],
-      ...(name && p.models?.includes(name) ? [["Model", name] as [string, string]] : []),
-      ...reg,
-      ...(shared && !pack.code ? [["Code", SHARED_CODE.code] as [string, string]] : []),
-      ...(count && !own ? [["How many", count] as [string, string]] : []),
-      ...(packs.length === 1 && (!found?.size || pack) ? [["Pack", packs[0]!] as [string, string]] : []),
-      ...caution(p),
-      ...(found?.needs.includes("silver") && p.id !== "ultra-san" ? [SILVER] : []),
+      [p.program ? "Program" : "Product", name && p.models ? `${name} dish machine` : (name ?? p.name)],
+      ...(pack ? [["Pack", pack.code ? `${pack.size} (${pack.code})` : pack.size] as [string, string]] : []),
+      ...(p.caution ? [p.caution] : []),
+      ...(p.id !== "ultra-san" && needs(typed).includes("silver") ? [SILVER] : []),
     ],
-    // A size that isn't on the list stays in the buyer's words, with no listed pack beside it.
-    pick: packs.length > 1 && (!found?.size || pack || !own) ? { ...PACK, options: [...packs, NOT_SURE], chosen: pack && packLabel(pack) } : undefined,
-    question: own ? typed : plainQuestion(p, name),
+    question: typed && only?.p !== p ? typed : plainQuestion(p, only?.code ? `${pack?.code ?? only.code}, ${p.name},` : name),
   };
 }
-
-/** One code, two things: the buyer says which. */
-export const askAboutSharedCode = (typed: string): AskAbout => ({
-  title: `Ask about ${SHARED_CODE.code}`,
-  about: [["Code", SHARED_CODE.code]],
-  pick: { label: "Which one do you mean?", row: "Item", options: [...SHARED_CODE.items.map((i) => i.label), NOT_SURE] },
-  question: leftOver(typed, "", { code: SHARED_CODE.code }).length > 0 ? typed : `Is ${SHARED_CODE.code} available on Guam, and what does it cost?`,
-});
 
 export const askAboutStrips = (typed: string): AskAbout => ({
   title: "Ask about test strips",
   about: [["About", "Test strips"]],
-  line: { label: "Sanitizer you use (optional)", row: "We use" },
-  question: leftOver(typed, "test strips", {}).length > 0 ? typed : "Which test strips fit our sanitizer, and what do they cost?",
+  question: typed || "Which test strips fit our sanitizer?",
 });
 
-/** Their words, and nothing else. */
+/** What was typed, and nothing else. */
 export const askAnything = (typed = ""): AskAbout => ({ title: "Ask a question", about: [], question: typed });
 
 export const askAboutPad = (pad: Pad): AskAbout => ({
@@ -131,28 +73,6 @@ export const askAboutReading = (test: StripTest): AskAbout => ({
     ["Product", test.product],
     ["Label says", test.caution],
   ],
-  line: {
-    label: "What your kit read, ppm",
-    row: "Reading",
-    hint: "Between two numbers? Type both.",
-    unit: "ppm",
-    required: true,
-  },
-  question: "What should we do at this reading?",
+  question: "",
+  questionLabel: "What did your kit read, and what do you need to know?",
 });
-
-/** Above their words in the message, so it's plain whose they are. */
-export const FROM_SITE = "Question from the website:";
-
-/** The message as the office would get it. */
-export function messageFor(ask: AskAbout, said: { pick?: string; line?: string; question: string; from: string }): string {
-  const line = said.line?.trim();
-  const unit = ask.line?.unit;
-  const rows = [
-    ...(ask.line?.required ? [[ask.line.row, unit && line && !new RegExp(`${unit}$`, "i").test(line) ? `${line} ${unit}` : (line ?? "")]] : []),
-    ...ask.about,
-    ...(ask.pick && said.pick ? [[ask.pick.row, said.pick]] : []),
-    ...(ask.line && !ask.line.required && line ? [[ask.line.row, line]] : []),
-  ];
-  return [...rows.map(([label, value]) => `${label}: ${value}`), "", FROM_SITE, said.question.trim(), "", said.from].join("\n").trim();
-}

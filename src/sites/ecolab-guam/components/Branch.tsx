@@ -1,7 +1,8 @@
 import { BRANCH } from "../data";
+import { GuamArt } from "./PadArt";
 
 /** The two phone lines, told apart. */
-export function PhoneLines() {
+function PhoneLines() {
   return (
     <div className="eg-lines">
       <div>
@@ -16,19 +17,22 @@ export function PhoneLines() {
   );
 }
 
-/** The address, and the lines beside it. */
-export function Branch() {
+/** The address, and the two lines printed on a strip. */
+export function Branch({ as: Heading = "h2" }: { as?: "h1" | "h2" }) {
   return (
-    <section className="eg-branch" aria-labelledby="branch">
-      <div>
-        <h2 id="branch">
-          {BRANCH.street},
-          <br />
-          {BRANCH.area}
-        </h2>
-        <p className="eg-mail">Mail: {BRANCH.mail}</p>
+    <section className="eg-office">
+      <Heading>
+        {BRANCH.street},
+        <br />
+        {BRANCH.area}
+      </Heading>
+      <p className="eg-mail">Mail: {BRANCH.mail}</p>
+      <div className="eg-office-strip">
+        <span className="eg-stop-pad">
+          <GuamArt />
+        </span>
+        <PhoneLines />
       </div>
-      <PhoneLines />
     </section>
   );
 }

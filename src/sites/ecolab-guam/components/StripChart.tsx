@@ -129,6 +129,9 @@ export function StripChart({ test }: { test: StripTest }) {
     setAsked(0);
   }
   const numbers = useRef<HTMLDivElement>(null);
+  const below = useRef<HTMLDivElement>(null);
+  const later = useRef(0);
+  useEffect(() => () => window.clearTimeout(later.current), [test.id]);
 
   const position = index ?? PARKED;
   const reading = index === null ? undefined : test.readings[index];
@@ -138,6 +141,18 @@ export function StripChart({ test }: { test: StripTest }) {
   function choose(i: number) {
     setIndex(i);
     setAsked(0);
+    window.clearTimeout(later.current);
+    later.current = window.setTimeout(showAnswer, 280);
+  }
+
+  /**
+   * On a short phone the answer starts under the screen, so just enough of it comes up to read what to
+   * do. It waits for a double tap to finish, so the second tap can't land on another number.
+   */
+  function showAnswer() {
+    const act = below.current?.querySelector("[data-on] .eg-act");
+    const under = act ? act.getBoundingClientRect().bottom + 8 - window.innerHeight : 0;
+    if (under > 0) window.scrollBy({ top: under, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
   /** The arrows walk along the numbers the way they look. Enter or Space chooses one, like a tap. */
@@ -198,9 +213,9 @@ export function StripChart({ test }: { test: StripTest }) {
         </div>
       </div>
 
-      {/* Every answer keeps its place here, so choosing one never moves the page. */}
+      {/* Every answer keeps its place here, so choosing one never changes the page's height. */}
       {stacked && (
-        <div className="eg-below">
+        <div ref={below} className="eg-below">
           <div className="eg-answer" data-on={reading ? undefined : ""} inert={!!reading}>
             <Waiting test={test} asked={asked} note />
           </div>

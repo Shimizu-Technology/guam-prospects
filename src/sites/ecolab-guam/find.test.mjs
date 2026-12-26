@@ -1,70 +1,38 @@
-// The product search: what it finds, what it says first, and that the message keeps every word.
+// The product search: what it finds, what it says first, and that the buyer's words are the question.
 // Run: npm run test:ecolab
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PADS, PRODUCTS, SHARED_CODE, TESTS } from "./data.ts";
-import { find, packOf } from "./find.ts";
+import { find, onlyNames } from "./find.ts";
 import * as ask from "./questions.ts";
 import { REAL_WORDS } from "./real-words.ts";
 import { respell } from "./spelling.ts";
 
-const FROM = "Test Kitchen · 555-0100";
-const SKIPPED = new Set("a an the do does you u have got carry sell any some please pls i we need want can could get buy me us of hi hello".split(" "));
+const rowsOf = (found) => [found.shared && "shared", found.strips && "strips", ...found.rows.map((p) => p.id)].filter(Boolean);
+const codesOf = (p) => (p.packs ?? []).filter((k) => k.code && k.code !== SHARED_CODE.code).map((k) => k.code);
 
-/** Every sheet the page can open for what was typed, filled in the way it opens. */
-function sheets(typed) {
+/**
+ * Everything the page can open for what was typed. The question is always what was typed, to the letter,
+ * unless that was only the thing's own name or code. No pack, size, amount or date is worked out from it.
+ */
+function honest(typed) {
   const found = find(typed);
   assert.ok(found, `"${typed}" should not show everything`);
-  const all = [
-    ...(found.shared ? [["shared", ask.askAboutSharedCode(typed)]] : []),
-    ...(found.strips ? [["strips", ask.askAboutStrips(typed)]] : []),
-    ...found.rows.map((p) => [p.id, ask.askAboutProduct(p, typed, found)]),
-    ["own words", ask.askAnything(typed)],
-  ];
-  return { found, all: all.map(([id, about]) => ({ id, about, message: messageOf(about) })) };
-}
-const messageOf = (about, line = "") => ask.messageFor(about, { pick: about.pick && (about.pick.chosen ?? ask.NOT_SURE), line, question: about.question, from: FROM });
-const rowsOf = (found) => [found.shared && "shared", found.strips && "strips", ...found.rows.map((p) => p.id)].filter(Boolean);
-
-const words = (text) =>
-  text
-    .toLowerCase()
-    .replace(/[™®©'’]/g, "")
-    .replace(/\b(?:gallons?|gals?|g)\b|(?<=\d)(?:gallons?|gal|g)\b/g, " gal ")
-    .replace(/\b(?:ounces?|oz)\b|(?<=\d)(?:ounces?|oz)\b/g, " oz ")
-    .replace(/\b(?:liters?|l)\b|(?<=\d)(?:liters?|l)\b/g, " l ")
-    .replace(/×/g, "x")
-    .replace(/(?<=\d)x(?=\d)/g, " x ")
-    .split(/[^a-z0-9.]+/)
-    .map((w) => w.replace(/^\.|\.$/g, ""))
-    .filter(Boolean);
-
-/** What holds for every sheet, whatever was typed. */
-function honest(typed) {
-  const { found, all } = sheets(typed);
-  for (const { id, about, message } of all) {
-    const where = `"${typed}", ${id}\n${message}`;
-    if (about.question !== typed) {
-      // One plain question, and nothing typed is missing from the sheet.
-      assert.match(about.question, /^[A-Z][^?\n]*\?$/, where);
-      const says = words(message);
-      const flat = message.toLowerCase().replace(/[^a-z0-9]/g, "");
-      for (const w of words(typed)) assert.ok(SKIPPED.has(w) || says.includes(w) || says.includes(w.replace(/s$/, "")) || says.includes(w.replace(/es$/, "")) || says.includes(`${w}s`) || (/\d/.test(typed) && flat.includes(w.replace(/\W/g, ""))) || flat.includes(typed.toLowerCase().replace(/[^a-z0-9]/g, "")), `lost "${w}" from ${where}`);
-    }
-    assert.doesNotMatch(message, /Looking for:|undefined|null|We use: *\n/, where);
-    const p = PRODUCTS.find((x) => x.id === id);
-    if (p) {
-      assert.ok(message.includes(p.name), where);
-      if (p.caution) assert.ok(message.includes(p.caution.join(": ")), `keeps the limit: ${where}`);
-    } else if (id === "own words") assert.equal(message, `${ask.FROM_SITE}\n${typed}\n\n${FROM}`);
+  const only = onlyNames(typed);
+  const sheets = [...found.rows.map((p) => [p.id, ask.askAboutProduct(p, typed)]), ["strips", ask.askAboutStrips(typed)], ["own words", ask.askAnything(typed)]];
+  for (const [id, about] of sheets) {
+    if (only?.p.id === id) assert.match(about.question, /^(?:Is|Are|Which|What|Do) .*\?$/, typed);
+    else assert.equal(about.question, typed, `${typed}, ${id}`);
+    const labels = about.about.map(([label]) => label);
+    for (const label of labels) assert.ok(["Product", "Program", "About", "Label says", "For use on"].includes(label), `${typed}, ${id}: ${label}`);
   }
-  return { found, all };
+  assert.deepEqual(ask.askAnything(typed).about, [], "the whole request goes with no item");
+  return found;
 }
 
-const table = (text) => text.trim().split("\n").map((line) => line.split("|").map((cell) => cell.trim()));
+/* ---------- What people type: the words, what is said first, and what is listed ---------- */
 
-/* typed | what is said first | what it finds, in order */
-const KITCHEN = table(`
+const TYPED = `
 silver | silver | hand-dishwashing
 silver plate | silver | hand-dishwashing
 silver sanitizer | silver | hand-dishwashing
@@ -88,13 +56,13 @@ solid power | - | solid-power-xl
 no rinse sanitizer | - | oasis-146
 fruit flies | - | pest-elimination
 small flies | - | pest-elimination
-hotel | - | aquanomic, pest-elimination
-hotel laundry | - | aquanomic, stainblaster
+hotel | - | aquanomic, biocare, pest-elimination
+hotel laundry | - | aquanomic, biocare, stainblaster
 dish soap | - | hand-dishwashing
 towels | - | blue-towel
 towel | - | blue-towel
-dish machine | - | dishmachines, ultra-san, smartpower, solid-power-xl
-dishwasher | - | dishmachines, ultra-san, smartpower, solid-power-xl
+dish machine | - | dishmachines, ultra-san, smartpower, solid-power-xl, solid-brilliance
+dishwasher | - | dishmachines, ultra-san, smartpower, solid-power-xl, solid-brilliance
 dish machine strips | - | strips
 quat strips | - | strips
 chlorine test strips | - | strips
@@ -105,7 +73,7 @@ chlorine | - | ultra-san
 lime | - | hand-dishwashing
 degreaser | - | orange-force
 sanitizer | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
-detergent | - | smartpower, solid-power-xl, hand-dishwashing, bar-glass, aquanomic
+detergent | - | smartpower, solid-power-xl, hand-dishwashing, bar-glass, aquanomic, biocare
 quat | - | oasis-146
 third sink | - | oasis-146
 3 compartment sink | - | oasis-146, hand-dishwashing
@@ -117,7 +85,7 @@ bar glass | - | bar-glass
 bar mats | - | bar-mat
 water filter | - | filtration
 stainless | - | stainless
-laundry detergent | - | aquanomic
+laundry detergent | - | aquanomic, biocare
 stain remover | - | stainblaster
 sunscreen | - | stainblaster
 roaches | - | pest-elimination
@@ -128,7 +96,7 @@ wipes | - | dry-wipe, blue-towel
 high temp dishwasher | - | dishmachines
 undercounter dishwasher | - | dishmachines
 lease es-4000 | - | dishmachines
-rinse aid | - | smartpower, solid-power-xl
+rinse aid | - | smartpower, solid-brilliance
 low temp sanitizer | - | ultra-san
 clorine | - | ultra-san
 sanitiser | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
@@ -164,8 +132,8 @@ EPA 1677-198 | - | oasis-146
 1677-260 | - | sink-surface
 bleech | - | ultra-san
 santizer | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
-dishwahser | - | dishmachines, ultra-san, smartpower, solid-power-xl
-loundry | - | aquanomic, stainblaster
+dishwahser | - | dishmachines, ultra-san, smartpower, solid-power-xl, solid-brilliance
+loundry | - | aquanomic, biocare, stainblaster
 stianless | - | stainless
 cokroach | - | pest-elimination
 92972 | - | bar-mat
@@ -175,7 +143,7 @@ kitchen degreaser | - | orange-force
 bathroom soap | - | hand-care
 sanitizer for cutting boards | - | sink-surface
 bar sink sanitizer | - | oasis-146
-rinse agent | - | smartpower, solid-power-xl
+rinse agent | - | smartpower, solid-brilliance
 descale dishwasher | - | hand-dishwashing
 mop heads | - | floor-care
 mop bucket | - | floor-care, oasis-146
@@ -185,19 +153,19 @@ oasis 137 2.5 gal | - | orange-force
 64 oz | - | oasis-146, bar-glass
 bar rags | - | blue-towel
 foaming soap | - | hand-care
-high temp dish machine detergent | - | smartpower, solid-power-xl
+high temp dish machine detergent | - | smartpower, solid-power-xl, dishmachines
 beer glass soap | - | bar-glass
 bed bug treatment | - | pest-elimination
 rat traps | - | pest-elimination
 cockroach spray | - | pest-elimination
 bathroom floor cleaner | - | floor-care, restrooms
-stainless steel sink cleaner | - | stainless
+stainless steel sink cleaner | - | stainless, sink-surface
 coffee stains | - | stainblaster
 alcohol gel | - | hand-care
 sanitizing solution | - | ultra-san, oasis-146, sink-surface
 dish pit soap | - | hand-dishwashing
 rat poison | - | pest-elimination
-used dishwasher | - | dishmachines, ultra-san, smartpower, solid-power-xl
+used dishwasher | - | dishmachines, ultra-san, smartpower, solid-power-xl, solid-brilliance
 automatic hand sanitizer | - | hand-care
 silver polish | silver | hand-dishwashing
 pot and pan detergent | - | hand-dishwashing
@@ -216,7 +184,7 @@ silver dip | silver | hand-dishwashing
 dish machine lease price | - | dishmachines
 soap for hands | - | hand-care
 flies in kitchen | - | pest-elimination
-sanitizer 2.5 gallon | - | oasis-146, sink-surface
+sanitizer 2.5 gallon | - | oasis-146, sink-surface, ultra-san
 smartpower tsc | - | dishmachines
 sanitizer test papers | - | strips
 countertop spray | - | sink-surface
@@ -236,7 +204,7 @@ solid silver power | - | hand-dishwashing
 what sanitizer goes in a low temp dishwasher | - | ultra-san
 need chlorine for our low temp machine | - | ultra-san
 we ran out of sanitizer | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
-soap for the dishwasher | - | solid-power-xl, smartpower
+soap for the dishwasher | - | smartpower, solid-power-xl
 something for ants | - | pest-elimination
 my dishwasher is broken | repair | dishmachines
 dishwasher repair | repair | dishmachines
@@ -269,15 +237,13 @@ drain | - | none
 high temp sanitizer | heat | dishmachines
 bar glass soap | - | bar-glass
 2.5 gallon degreaser | - | orange-force
-es2000ht | - | dishmachines
 uht | - | dishmachines
-CR | - | restrooms
-dishwaser | - | dishmachines, ultra-san, smartpower, solid-power-xl
+dishwaser | - | dishmachines, ultra-san, smartpower, solid-power-xl, solid-brilliance
 cockroch | - | pest-elimination
-6x64 oz | - | oasis-146
+6x64 oz | - | oasis-146, bar-glass
 6x64 | - | oasis-146
-2 x 64 oz | - | bar-glass
-2x64 oz | - | bar-glass
+2 x 64 oz | - | oasis-146, bar-glass
+2x64 oz | - | oasis-146, bar-glass
 Ultra San 15 gal | - | ultra-san
 12 rolls of 56 wipes | - | dry-wipe
 12 rolls | - | dry-wipe
@@ -295,10 +261,10 @@ trough | - | bar-mat
 soda | - | filtration
 mixed drinks | - | filtration
 tsc | - | dishmachines
-looking for laundry detergent for our hotel | - | aquanomic
+looking for laundry detergent for our hotel | - | aquanomic, biocare
 can i get 4 x 1 gal of oasis 146 | - | oasis-146
 what cleaner is safe on cutting boards | - | sink-surface
-how do i get sunscreen stains out of hotel towels | - | stainblaster
+how do i get sunscreen stains out of hotel towels | - | stainblaster, blue-towel
 my dish machine has white scale buildup | - | hand-dishwashing
 our bar glasses are coming out cloudy | - | bar-glass
 can you help with ants | - | pest-elimination
@@ -309,7 +275,7 @@ do you lease undercounter dish machines on guam | - | dishmachines
 we have cockroaches in the kitchen | - | pest-elimination
 do you sell test strips for oasis 146 | - | strips
 we need bleach for the dish machine | - | ultra-san
-need a 5 gallon sanitizer | - | ultra-san
+need a 5 gallon sanitizer | - | ultra-san, oasis-146, sink-surface
 three bay sink | - | oasis-146, hand-dishwashing
 3rd sink | - | oasis-146
 anay | - | pest-elimination
@@ -327,15 +293,15 @@ limaway | - | hand-dishwashing
 limeway | - | hand-dishwashing
 desclaer | - | hand-dishwashing
 degreser | - | orange-force
-aqunomic | - | aquanomic
+aqunomic | - | aquanomic, biocare
 stainblster | - | stainblaster
 smartpwer | - | smartpower
 ultrasna | - | ultra-san
 dispnser | - | hand-care
 exterminater | - | pest-elimination
 pantastc | - | hand-dishwashing
-6102047 sink | - | sink-surface
-2 - 64 oz | - | bar-glass
+6102047 sink | - | sink-surface, oasis-146
+2 - 64 oz | - | oasis-146, bar-glass
 4 - 1 gal | - | oasis-146, sink-surface
 15 gallon drums of oasis | - | oasis-146
 Do you carry Oasis in 15-gallon drums? | - | oasis-146
@@ -351,15 +317,15 @@ price of oasis 146 | - | oasis-146
 how much is orange force | - | orange-force
 do you deliver to tumon | delivery | none
 fruit flys at the bar | - | pest-elimination
-hotel linens smell bad | - | aquanomic
-greasy hood vents | - | none
+hotel linens smell bad | - | aquanomic, biocare
+greasy hood vents | - | orange-force
 sanitizer for wiping tables | - | oasis-146, sink-surface
 can i lease a conveyor dishwasher | - | dishmachines
 undercounter machine for a small cafe | - | dishmachines
-quaternary test strips | - | strips
+quaternary test strips | - | strips, oasis-146
 strips for chlorine | - | strips
 training for new dishwashers | - | dishmachines
-my staff needs dish training | - | dishmachines, hand-dishwashing
+my staff needs dish training | - | dishmachines
 floor cleanr | - | floor-care
 restrom cleaner | - | restrooms
 toilet bowl cleaner refill | - | restrooms
@@ -374,21 +340,21 @@ stainless polish for fridge | - | stainless
 12x17 | - | stainless
 32 oz orange force | - | orange-force
 oasis 137 | - | orange-force
-oasis 2.5 | - | oasis-146, orange-force
+oasis 2.5 | - | oasis-146
 sink and surface 2 liter | - | sink-surface
 2L | - | sink-surface
 ultra san 5 gallon bucket | - | ultra-san
 ultra san 1 gallon | - | ultra-san
 aquanomic 2.0 | - | aquanomic
-biocare laundry | - | aquanomic
+biocare laundry | - | biocare
 stain blaster | - | stainblaster
 makeup stains on sheets | - | stainblaster
 lime scale in dishwasher | - | hand-dishwashing
 limescale | - | hand-dishwashing
 delimer for es-2000 | - | hand-dishwashing
-rinse additve | - | smartpower, solid-power-xl
-solid brillance | - | solid-power-xl
-detergant | - | smartpower, solid-power-xl, hand-dishwashing, bar-glass, aquanomic
+rinse additve | - | smartpower, solid-brilliance
+solid brillance | - | solid-brilliance
+detergant | - | smartpower, solid-power-xl, hand-dishwashing, bar-glass, aquanomic, biocare
 dish detergent for pots and pans | - | hand-dishwashing
 grease on the floor | - | orange-force, floor-care
 termite inspection | - | pest-elimination
@@ -404,7 +370,7 @@ detergent for es-4000 | - | smartpower, solid-power-xl
 how much oasis per gallon | amount | oasis-146, orange-force
 how to dilute oasis 146 | amount | oasis-146
 mixing ratio for third sink | amount | oasis-146
-how much sanitizer do i use | amount | ultra-san, oasis-146, sink-surface, smartpower, hand-care
+how much sanitizer do i use | amount | ultra-san, oasis-146, sink-surface
 do you have anything for grease on the stove | - | orange-force
 i need soap for the bathroom dispensers | - | hand-care
 our glasses smell like lipstick | - | bar-glass
@@ -413,7 +379,7 @@ steak house needs dish machine | - | dishmachines
 wet wipe towels 150 pack | - | blue-towel
 sanitizer for the bar sink please | - | oasis-146
 what kills listeria | - | none
-restroom supplies for hotel | - | restrooms, aquanomic, pest-elimination
+restroom supplies for hotel | - | restrooms
 bleach 5 gal | - | ultra-san
 bleach and test strips | - | strips, ultra-san
 oasis 146, orange force | - | oasis-146, orange-force
@@ -423,20 +389,20 @@ no rinse sanitiser for counters | - | oasis-146
 pot washing soap | - | hand-dishwashing
 presoak for flatware | - | hand-dishwashing
 solid detergent | - | smartpower, solid-power-xl
-high temp dishwasher detergent | - | smartpower, solid-power-xl
+high temp dishwasher detergent | - | smartpower, solid-power-xl, dishmachines
 low-temp machine rental | - | dishmachines
 1 gal orange force | - | orange-force
-Aquanomic liquid | - | aquanomic
-pink stains in the toilet | - | restrooms, stainblaster
+Aquanomic liquid | - | aquanomic, biocare
+pink stains in the toilet | - | stainblaster
 water spots on glasses | - | bar-glass
-descale the coffee maker | - | none
+descale the coffee maker | - | hand-dishwashing
 ultrasan 5g | - | ultra-san
-sink sanitizer 64oz | - | oasis-146
+sink sanitizer 64oz | - | oasis-146, sink-surface
 hand soap for kitchen staff | - | hand-care
 moths | - | none
 dispenser for hand soap broken | repair | none
 do you have parts for es-2000 | parts | dishmachines
-quat ppm chart | ranges | oasis-146
+quat ppm chart | ranges | none
 sanitizer log sheet | - | ultra-san, oasis-146, sink-surface
 swimming pool | - | none
 machine leaking under the sink | repair | none
@@ -444,30 +410,30 @@ soft serve machine cleaner | - | none
 beer glass cleaner | - | bar-glass
 deodorizer | - | none
 bed bug spray hotel | - | pest-elimination
-floor mats | - | none
+floor mats | - | floor-care, bar-mat
 chafing fuel | - | none
 degreaser spray bottle 32 oz | - | orange-force
 our glasses come out of the bar washer with spots | - | bar-glass
 something to get burnt grease off the flat top | - | orange-force
 flies in the bar drain | - | pest-elimination
-we ran out of sanitizer for the dishwasher can you bring some today | - | ultra-san, smartpower
+we ran out of sanitizer for the dishwasher can you bring some today | - | ultra-san
 rats behind the walk in | - | pest-elimination
 the lady who fills our dispensers hasnt come this month | - | none
 chemical for the 3 comp sink | - | oasis-146
 pot and pan soap 5 gal | - | hand-dishwashing
 the dish machine smells like rotten eggs | - | dishmachines
-does oasis 146 leave a smell on the glasses | - | oasis-146
+does oasis 146 leave a smell on the glasses | - | oasis-146, bar-glass
 Is the ultra san safe for aluminum trays | - | ultra-san
 white film on plates | - | none
 floor is slippery in the kitchen need something for it | - | floor-care
 Need 2 cs 6117781 delivered to Agat by Wed | delivery | oasis-146
 do u guys sell chafing fuel | - | none
-i spilled bleach and ammonia on the floor what do i do | mix | none
+i spilled bleach and ammonia on the floor what do i do | hurt | none
 mixing toilet cleaner with bleach ok? | mix | none
 bleach smell too strong in the dish room | ranges | ultra-san
 can i soak silver forks in sanitizer | silver | hand-dishwashing
 quat for wiping tables | - | oasis-146
-sanitizer for ice machine | - | none
+sanitizer for ice machine | - | oasis-146, sink-surface
 the pump on the soap thing is stuck | repair | none
 rinse arm not spinning | repair | none
 machine keep beeping | repair | none
@@ -493,27 +459,27 @@ urinal blocks | - | restrooms
 black garbage bags 55 gal | - | none
 gloves large box | - | none
 hand soap refill for the wall dispenser | - | hand-care
-sanitizing wipes for menus | - | none
+sanitizing wipes for menus | - | oasis-146, sink-surface, dry-wipe
 bed bugs in room 214 | - | pest-elimination
 geckos | - | none
-laundry detergent for hotel towels | - | aquanomic
-bleach for white sheets | - | none
+laundry detergent for hotel towels | - | aquanomic, biocare
+bleach for white sheets | - | ultra-san
 lobby air freshener | - | none
-marble floor polish | - | none
-coffee stains on carpet | - | none
+marble floor polish | - | floor-care
+coffee stains on carpet | - | stainblaster
 descale the dishwasher | - | hand-dishwashing
 lime away or delimer same thing? | - | hand-dishwashing
 dishwashr soap gal jug | - | smartpower, solid-power-xl
 how much is it to rent a dishwasher | - | dishmachines
 replacement hose for ES 4000 | repair | dishmachines
 rinse water isnt hot enough on the EHT | repair | dishmachines
-we smell chlorine really strong by the machine | - | ultra-san, dishmachines
-what do i do if i mixed quat and bleach by accident | mix | none
+we smell chlorine really strong by the machine | - | ultra-san
+what do i do if i mixed quat and bleach by accident | hurt | none
 sanitizer for the salad bar sneeze guard | - | oasis-146, sink-surface
 ants by the sugar | - | pest-elimination
-something for greasy exhaust hood | - | none
+something for greasy exhaust hood | - | orange-force
 price list please | - | none
-how many ppm for wiping cloths bucket | ranges | blue-towel
+how many ppm for wiping cloths bucket | ranges | none
 cloudy wine glasses | - | bar-glass
 chlorine strips expired can i still use | - | strips
 my soap dispenser battery died | repair | none
@@ -521,13 +487,13 @@ do you take credit card | - | none
 need tech to look at dishwasher | repair | dishmachines
 the sanitizer jug is empty what do i order | - | ultra-san, oasis-146, sink-surface
 is oasis 146 okay on wood cutting board | - | oasis-146, sink-surface
-do you supply hotels | - | aquanomic, pest-elimination
-floor degreaser for behind the fryer | - | none
+do you supply hotels | - | aquanomic, biocare, pest-elimination
+floor degreaser for behind the fryer | - | floor-care, orange-force
 6117718 still available? | - | oasis-146
 how much for the 15 gallon oasis | - | oasis-146
 hot water machine vs chemical machine which is better | - | none
 hand sanitizer refill 6 pack | - | hand-care
-stains on uniforms | - | none
+stains on uniforms | - | stainblaster
 do you train new dishwashers | - | dishmachines
 u-lt sanitizer hose | repair | dishmachines
 we need the paper that checks bleach | - | strips
@@ -535,10 +501,6 @@ termites in the storeroom door | - | pest-elimination
 can vinegar replace lime away | - | hand-dishwashing
 rush order 4 cases ultra san tomorrow morning | - | ultra-san
 restaurant opening in november what do we need | - | none
-`);
-
-/* Typed by people trying to break it. */
-const REPORTED = table(`
 safety data sheet | sheets | none
 safety daga sheet | - | pest-elimination
 Safety data sheet for oasis 146 | sheets | oasis-146
@@ -555,11 +517,11 @@ Dish machine not dispensing sanitizer | repair | dishmachines
 dish machine died | repair | dishmachines
 mix bleach with ammonia | mix | none
 can i mix bleach and quat | mix | none
-how many ounces of bleach in the sink | automatic amount | oasis-146, sink-surface
+how many ounces of bleach in the sink | counter amount | oasis-146, sink-surface
 contact time oasis 146 | ranges | oasis-146
 do i rinse after quat | ranges | oasis-146
 my strip reads 0 | reading | none
-wipe down tables sanitizer | - | oasis-146, sink-surface, dry-wipe
+wipe down tables sanitizer | - | dry-wipe, oasis-146, sink-surface
 door gasket for es-2000 | repair | dishmachines
 can i pick up oasis 146 today | delivery | oasis-146
 silverfish | - | none
@@ -583,12 +545,12 @@ my EHT won't heat | repair | dishmachines
 who can remove roaches in Tumon? | - | pest-elimination
 how much oasis 146 for a 10 gallon sink? | amount | oasis-146
 how do I mix bleach and quat? | mix | none
-ultra san dispenser broken | repair | none
+ultra san dispenser broken | repair | ultra-san
 live roaches | - | pest-elimination
 best approach for pests | - | pest-elimination
-hood degreaser | - | none
-oven degreaser | - | none
-hood/oven degreaser | - | none
+hood degreaser | - | orange-force
+oven degreaser | - | orange-force
+hood/oven degreaser | - | orange-force
 what are your Harmon hours? | hours | none
 what jobs does orange force do? | - | orange-force
 can you deliver 6113961 to Harmon? | delivery | ultra-san
@@ -601,7 +563,7 @@ ultra san 55 gal | - | ultra-san
 55 gal bleach | - | ultra-san
 what sanitizer for high-temp dish machine? | heat | dishmachines
 how much oasis 146 per gallon? | amount | oasis-146
-what is the dose for sink and surface? | amount | sink-surface, oasis-146
+what is the dose for sink and surface? | amount | sink-surface
 tarnished forks | silver | hand-dishwashing
 can I use Ultra San on silver? | silver | hand-dishwashing, ultra-san
 6113961 silver | silver | hand-dishwashing, ultra-san
@@ -609,7 +571,7 @@ silverwear | silver | hand-dishwashing
 sterling silver | silver | hand-dishwashing
 espresso machine | - | none
 fryer cleaner | - | none
-sanitizer wipes | - | none
+sanitizer wipes | - | oasis-146, sink-surface, dry-wipe
 mold remover | - | none
 food service sanitizer | - | ultra-san, oasis-146, sink-surface
 bar service | - | none
@@ -637,158 +599,384 @@ service tech | repair | none
 service call | repair | none
 need service | repair | none
 five gallons of water oasis 146 | - | oasis-146
-bleach in a spray bottle | automatic | oasis-146
-bleach for counters | automatic | sink-surface
-bleach for buckets | automatic | oasis-146
-`);
+bleach in a spray bottle | counter | oasis-146, sink-surface
+bleach for counters | counter | oasis-146, sink-surface
+bleach for buckets | counter | oasis-146, sink-surface
+need oasis 146 1 gal | - | oasis-146
+Oasis 146 64 oz | - | oasis-146
+2.5 gal orange force and stainless spray | - | orange-force, stainless
+hand soap, floor cleaner and oasis 146 | - | hand-care, floor-care, oasis-146
+I need a quote for hand soap, floor cleaner and oasis 146 for my cafe in tamuning | - | hand-care, floor-care, oasis-146
+Please send only Solid Brilliance | - | solid-brilliance
+I just want Solid Power XL. | - | solid-power-xl
+Do you have BioCare only? | - | biocare
+4 cases of oasis 146 and 2 pails ultra san delivered to tumon by friday | delivery | oasis-146, ultra-san
+hand soap and oasis 146 for my cafe | - | hand-care, oasis-146
+quat test strips and hand soap | - | strips, hand-care
+ultra san, oasis 146 | - | ultra-san, oasis-146
+mixed bleach and vinegar | hurt | none
+just mixed bleach and ammonia | hurt | none
+mixed ultra san and lime a way | hurt | ultra-san, hand-dishwashing
+breathing fumes from sanitizer | hurt | none
+mixed chemicals in mop bucket | hurt | none
+can i mix bleach with quat | mix | none
+6113961 on a countertop | counter | ultra-san, oasis-146, sink-surface
+can I use ultra san on tables | counter | ultra-san, oasis-146, sink-surface
+ultra san in a mop bucket | counter | ultra-san, oasis-146, sink-surface
+pool towels have sunscreen stains | - | stainblaster, blue-towel
+sunblock on the hotel towels | - | stainblaster, blue-towel
+bar matts | - | bar-mat
+degreezer for fryer area | - | orange-force
+white crust in dish washer | - | hand-dishwashing
+Are the 3.5 x 12 strips sold by the dozen? | - | bar-mat
+6117781 | - | oasis-146
+oasis 146 | - | oasis-146
+lime a way | - | hand-dishwashing
+wipes canister 6102047 | - | dry-wipe
+Reorder 6113961 and 6117781 | - | ultra-san, oasis-146
+biocare | - | biocare
+do you have hand soap | - | hand-care
+solidpowerxl | - | solid-power-xl
+our hotel sheets are coming out grey | - | aquanomic, biocare
+baked on food on pots | - | hand-dishwashing
+something for hard water rings in the toilet | - | hand-dishwashing
+gnats around the bar taps | - | none
+10 pails of 6113961 plus 6 cs 6102048 for the Dededo store | - | ultra-san, sink-surface
+oasis 146 and lime-a-way please | - | oasis-146, hand-dishwashing
+order: orange force 32oz, blue towels, bar glass detergent | - | orange-force, blue-towel, bar-glass
+is there a sanitizer that wont hurt silverware | silver | hand-dishwashing
+machine is beeping and wont drain | repair | none
+tech needed at our tumon kitchen asap | repair | none
+need mats for the speed rail | - | bar-mat
+drain mats behind counter | - | bar-mat
+stainless polish for the elevator doors | - | stainless
+fingerprints on steel fridge | - | stainless
+aquanomic biocare price | - | biocare
+only want smartpower tsc | - | dishmachines
+solid brilliance or something like it | - | solid-brilliance
+sanitizer safe for baby bottles | - | oasis-146, sink-surface
+who is your rep for saipan | contact | none
+can someone come train my staff | - | dishmachines
+how long before it expires the oasis 146 | - | oasis-146
+foam hand sanitizer 4 pack | - | hand-care
+i want bleach but not in 5 gal | - | ultra-san
+quat not chlorine | - | oasis-146
+anything without quat for counters | - | sink-surface
+combining degreaser with bleach safe? | mix | none
+someone mixed the pink and blue chemicals | hurt | none
+staff coughing after cleaning with bleach | hurt | none
+cooking fumes from the hood | - | none
+mixed berries stain on tablecloth | - | stainblaster
+soda tastes funny | - | filtration
+water filter 6 pack | - | filtration
+warewashing chemicals | - | smartpower
+rack conveyor machine lease | - | dishmachines
+is the es2000 high temp or low temp | - | dishmachines
+sani for our UHT | heat | dishmachines
+clorine test papers | - | strips
+strips read zero | reading | none
+what does 300 ppm mean | reading | none
+do you rinse after bleach | ranges | ultra-san
+pls send msds for stainblaster | sheets | stainblaster
+are you open new years day | hours | none
+driving directions | address | none
+closed on liberation day? | hours | none
+want to pick up 2 boxes gloves | delivery | none
+hiring dishwashers? | jobs | none
+eucalyptus towels | - | blue-towel
+rat droppings in dry storage | - | pest-elimination
+bedbugs | - | pest-elimination
+fly light | - | pest-elimination
+wasp nest | - | none
+disposable wipes canister refil | - | dry-wipe
+12 x 17 oz | - | stainless
+2 x 2 L | - | sink-surface
+61 17781 | - | oasis-146
+6102O47 | - | none
+floor stripper and mop heads | - | floor-care
+hand soap refills and foam sanitizer for 12 bathrooms | - | hand-care
+Pack: 5 gal | - | ultra-san
+can i spray ultra san on tables | counter | ultra-san, oasis-146, sink-surface
+i need 4 cases of oasis 146 and 2 pails ultra san delivered to tumon by friday | delivery | oasis-146, ultra-san
+2 cases oasis 146 and 1 pail of ultra san | - | oasis-146, ultra-san
+hand soap and oasis 146 for my cafe in tamuning | - | hand-care, oasis-146
+ultra san and oasis 146 | - | ultra-san, oasis-146
+price for ultra san, oasis 146 | - | ultra-san, oasis-146
+degreezer | - | orange-force
+oassis 146 2.5 galon | - | oasis-146
+It isn't for tables, counters, spray bottles or buckets. | - | sink-surface, oasis-146
+Formulated for use with automatic dispensing systems | - | ultra-san
+We list Ultra San for low-temp dish machines. For tables and counters, ask about Oasis 146. | counter | ultra-san, oasis-146, sink-surface
+beach towel | - | blue-towel
+matts | - | bar-mat
+white crust | - | hand-dishwashing
+Can I use Ultra San on our prep tables? | counter | ultra-san, oasis-146, sink-surface
+can i use 6113961 on a countertop | counter | ultra-san, oasis-146, sink-surface
+Oragne Froce | - | orange-force
+It isn't for tables, counters, spray bottles or buckets | - | sink-surface, oasis-146
+6102047 is also printed for empty wipe canisters. Say which one you want. | - | dry-wipe
+Pack: 4 × 1 gal (6117781) | - | oasis-146
+Over 200 ppm | reading | none
+Ask your manager or call before using those dishes | - | hand-dishwashing
+100 ppm | reading | none
+ULTRA  SAN | - | ultra-san
+200–400 ppm | reading | none
+500 ppm | reading | none
+150 ppm | reading | none
+200 ppm | reading | none
+High-temp machines sanitize with heat, so this check isn't for them | heat | dishmachines
+Don't use it on silver or silver plate | silver | hand-dishwashing
+we already mixed bleach and acid and it smells bad | hurt | none
+accidentally mixed chlorine and ammonia coughing | hurt | none
+I accidentally mixed ultra san and oasis | hurt | ultra-san
+spilled chlorine and acid together | hurt | none
+fumes | hurt | none
+ultra san in a spray bottle for counters | counter | ultra-san, oasis-146, sink-surface
+Ultra San™ is for automatic dispensing systems. It isn't for tables, counters, spray bottles or buckets. | counter | ultra-san, oasis-146, sink-surface
+need sanitizer for 3 compartment sink | - | oasis-146
+remove sunscreen stains from hotel towels | - | stainblaster
+hard water scale and lime buildup in dish machine | - | hand-dishwashing
+something for spotting on bar glasses | - | bar-glass
+cockroach and ant control for restaurant | - | pest-elimination
+spray sanitizer for prep tables | - | oasis-146
+dry wipes bucket and refills | - | dry-wipe
+touchless hand soap dispenser | - | hand-care
+6113961 | - | ultra-san
+6102194 | - | oasis-146
+6102046 | - | sink-surface
+92972082 | - | bar-mat
+92972074 | - | bar-mat
+6111-01-00 | - | blue-towel
+61110100 | - | blue-towel
+6117 | - | oasis-146
+Ask about 6102047 | - | shared, sink-surface, dry-wipe
+2.5 gal | - | oasis-146, sink-surface, orange-force
+17 oz | - | stainless
+15 gal | - | oasis-146
+oasis 146 55 gallon drum | - | oasis-146
+5 gal oasis 146 | - | oasis-146
+ultra san 4x1 gal | - | ultra-san
+oasis 146 2x64 oz | - | oasis-146
+ultrasan | - | ultra-san
+oassis 146 | - | oasis-146
+sanatizer | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
+diswasher | - | dishmachines, ultra-san, smartpower, solid-power-xl, solid-brilliance
+roches | - | pest-elimination
+sanitzer for 3 sink | - | oasis-146
+limeaway | - | hand-dishwashing
+floor wax stripper | - | floor-care
+oasis | - | oasis-146, orange-force
+1 gal | - | oasis-146, sink-surface
+4 × 1 gal (6117781) | - | oasis-146
+Is Oasis™ 146 Multi-Quat Sanitizer available on Guam, and what does it cost? | - | oasis-146
+Ultra San™ | - | ultra-san
+6117781 and 6113961 | - | ultra-san, oasis-146
+Pack: 5 gal (6113961) | - | ultra-san
+how much oasis 146 per gallon | amount | oasis-146
+Orange Force (Oasis™ 137) | - | orange-force
+Stainless Steel Cleaner and Polish | - | stainless
+Floor care | - | floor-care
+mop buckets | - | floor-care, oasis-146
+FORMULATED FOR USE WITH (ECOLAB) AUTOMATIC DISPENSING SYSTEMS | - | ultra-san
+Uses: For use in low temperature warewashing machines | - | ultra-san
+Do not use on silver and silverplate | silver | hand-dishwashing
+4 × 1 gal | - | oasis-146, sink-surface
+automatic | - | hand-care
+Dish machines, sanitizers & laundry — Harmon | - | dishmachines, ultra-san, smartpower, solid-power-xl, solid-brilliance, aquanomic, biocare, stainblaster
+4x1 | - | oasis-146, sink-surface
+4 x 1 | - | oasis-146, sink-surface
+disinfectant | - | none
+gloves | - | none
+Purell | - | none
+oven cleaner | - | none
+pool chlorine | - | ultra-san
+clorox | - | none
+ice machine | - | filtration
+paper towels | - | blue-towel
+bucket | - | oasis-146
+glass cleaner | - | bar-glass
+window cleaner | - | none
+sanitizing wipes | - | oasis-146, sink-surface, dry-wipe
+disinfecting wipes | - | dry-wipe
+trash bags | - | none
+hair nets | - | none
+aprons | - | none
+fryer oil | - | none
+grill brick | - | none
+sponges | - | none
+air freshener | - | none
+carpet cleaner | - | none
+drain opener | - | none
+coffee machine cleaner | - | none
+thermometer | - | none
+first aid kit | - | none
+mosquitoes | - | none
+masks | - | none
+toilet paper | - | restrooms
+washing machine | - | none
+car wash soap | - | none
+fire extinguisher | - | none
+dish racks | - | none
+drinking straws | - | none
+Bar Keepers Friend | - | none
+9999999 | - | none
+Omega 6 | - | none
+ES-3000 | - | none
+ELT-500 | - | dishmachines
+Oasis 299 | - | oasis-146
+7 gal | - | none
+1677-99 | - | none
+bee | - | none
+plates | - | none
+pillowcases | - | aquanomic, biocare
+toilet brush | - | restrooms
+grout cleaner | - | none
+hand towels | - | blue-towel
+reverse osmosis | - | none
+napkin dispenser | - | none
+dishwasher salt | - | dishmachines
+coffee filters | - | filtration
+uniforms | - | none
+broom | - | none
+glass polish | - | bar-glass
+quat tablets | - | oasis-146
+rust stains | - | stainblaster
+ice maker | - | none
+bed sheets | - | aquanomic, biocare
+microfiber cloth | - | none
+hand dryer | - | none
+water softener | - | none
+spider | - | none
+paper | - | none
+hood | - | none
+kit | - | none
+wax | - | none
+stripper | - | none
+floor finish | - | floor-care
+oven | - | none
+grill | - | none
+fryer | - | none
+mold | - | none
+pool | - | none
+carpet | - | none
+gecko | - | none
+mosquito | - | none
+iodine | - | none
+peracetic | - | none
+ammonia | - | none
+dish rack | - | none
+sanitizer tablets | - | ultra-san, oasis-146, sink-surface
+hood cleaner | - | none
+grease trap | - | orange-force
+hand lotion | - | none
+floor wax | - | floor-care
+steel wool | - | none
+wine glasses | - | bar-glass
+beer line cleaner | - | none
+napkins | - | none
+grill cleaner | - | none
+fryer boil out | - | none
+drain cleaner | - | none
+floor stripper | - | floor-care
+windex | - | none
+bleach for laundry | - | ultra-san
+laundry bleach | - | aquanomic, biocare, ultra-san
+ice machine cleaner | - | filtration
+coffee urn cleaner | - | none
+espresso descaler | - | hand-dishwashing
+window spray | - | none
+shampoo | - | none
+body wash | - | none
+bath towels | - | blue-towel
+pool shock | - | none
+dishwasher tabs | - | dishmachines
+code 8000016 | - | none
+rice cookers | - | none
+ES-3000 dishwasher | - | dishmachines
+`;
 
-/* Not on the page. */
-const NOT_LISTED = table(`
-disinfectant
-gloves
-Purell
-oven cleaner
-pool chlorine
-clorox
-ice machine
-paper towels
-bucket
-glass cleaner
-window cleaner
-sanitizing wipes
-disinfecting wipes
-trash bags
-hair nets
-aprons
-fryer oil
-grill brick
-sponges
-air freshener
-carpet cleaner
-drain opener
-coffee machine cleaner
-thermometer
-first aid kit
-mosquitoes
-masks
-toilet paper
-washing machine
-car wash soap
-fire extinguisher
-dish racks
-drinking straws
-Bar Keepers Friend
-9999999
-Omega 6
-ES-3000
-ELT-500
-Oasis 299
-7 gal
-1677-99
-bee
-plates
-pillowcases
-toilet brush
-grout cleaner
-hand towels
-reverse osmosis
-napkin dispenser
-dishwasher salt
-coffee filters
-uniforms
-broom
-glass polish
-quat tablets
-rust stains
-ice maker
-bed sheets
-microfiber cloth
-hand dryer
-water softener
-spider
-paper
-hood
-kit
-wax
-stripper
-floor finish
-oven
-grill
-fryer
-mold
-pool
-carpet
-gecko
-mosquito
-iodine
-peracetic
-ammonia
-dish rack
-sanitizer tablets
-hood cleaner
-grease trap
-hand lotion
-floor wax
-steel wool
-wine glasses
-beer line cleaner
-napkins
-grill cleaner
-fryer boil out
-drain cleaner
-floor stripper
-windex
-bleach for laundry
-laundry bleach
-ice machine cleaner
-coffee urn cleaner
-espresso descaler
-window spray
-shampoo
-body wash
-bath towels
-pool shock
-dishwasher tabs
-code 8000016
-rice cookers
-ES-3000 dishwasher
-`).flat();
+test("what people type finds what it should", () => {
+  const wrong = [];
+  for (const line of TYPED.trim().split("\n")) {
+    const [typed, first, rows] = line.split(" | ");
+    const found = honest(typed);
+    const got = [found.needs.join(" ") || "-", rowsOf(found).join(", ") || "none"];
+    if (got[0] !== first || got[1] !== rows) wrong.push(`${line}\n    got ${got.join(" | ")}`);
+  }
+  assert.deepEqual(wrong, []);
+});
 
-for (const [typed, first, rows] of [...KITCHEN, ...REPORTED]) {
-  test(`"${typed}"`, () => {
-    const { found } = honest(typed);
-    assert.equal(found.needs.join(" ") || "-", first);
-    assert.equal(rowsOf(found).join(", ") || "none", rows);
-  });
-}
-for (const typed of NOT_LISTED) {
-  test(`"${typed}" isn't listed`, () => assert.deepEqual(rowsOf(honest(typed).found), []));
-}
+/* ---------- Every product, name, pack and code ---------- */
 
-/* ---------- Codes, names and packs ---------- */
-
-test("every order code finds its product with the right pack already chosen", () => {
+test("every name, brand, model and code finds its row first, and asks one plain question", () => {
   let codes = 0;
   for (const p of PRODUCTS) {
-    for (const { size, code } of p.packs ?? []) {
-      if (!code || code === SHARED_CODE.code) continue;
-      for (const typed of [code, `#${code}`, `order ${code}`, code.replace(/^(\d{4})/, "$1 "), `price for ${code}`, `can you deliver ${code} to Harmon?`]) {
-        const { found, all } = honest(typed);
-        assert.deepEqual(rowsOf(found), [p.id], typed);
-        assert.ok(all[0].message.includes(`Pack: ${size} (${code})`), `${typed}\n${all[0].message}`);
+    for (const name of [p.name, ...(p.names ?? []), ...(p.models ?? [])]) {
+      const plain = name.replace(/[™&()-]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+      for (const typed of [name, plain]) {
+        assert.equal(honest(typed).rows[0]?.id, p.id, typed);
+        const { question } = ask.askAboutProduct(p, typed);
+        assert.notEqual(question, typed);
+        assert.match(question, /\?$/);
       }
+      for (const typed of [`do you have ${name}`, `2 cases of ${name}`, `only ${name}`, `${name} please`]) assert.equal(honest(typed).rows[0]?.id, p.id, typed);
+    }
+    for (const code of codesOf(p)) {
       codes += 1;
+      for (const typed of [code, `#${code}`, code.replace(/^(\d{4})/, "$1 ")]) {
+        assert.deepEqual(rowsOf(honest(typed)), [p.id], typed);
+        assert.ok(ask.askAboutProduct(p, typed).question.includes(p.name), typed);
+      }
+      for (const typed of [`order ${code}`, `price for ${code}`, `can you deliver ${code} to Harmon?`]) assert.deepEqual(rowsOf(honest(typed)), [p.id], typed);
     }
   }
   assert.equal(codes, 15);
+  for (const pad of PADS) for (const [name] of pad.names) assert.equal(find(name).rows[0]?.pad, pad.id, name);
+});
+
+test("a pack is in the message only when that pack was tapped", () => {
+  for (const p of PRODUCTS) {
+    for (const { size, code = SHARED_CODE.code } of p.packs ?? []) {
+      for (const typed of ["", code, size, `${p.name} ${size}`, `need 3 ${p.name} ${size}`]) {
+        const tapped = ask.askAboutProduct(p, typed, { size, code });
+        assert.deepEqual(tapped.about.filter(([label]) => label === "Pack"), [["Pack", `${size} (${code})`]]);
+        assert.ok(!ask.askAboutProduct(p, typed).about.some(([label]) => label === "Pack"), typed);
+      }
+      for (const typed of [size, size.replace(/×/g, "x"), size.replace("gal", "gallon"), size.toUpperCase()]) assert.ok(honest(typed).rows.includes(p), `${typed} lists ${p.id}`);
+      assert.equal(honest(`${p.name} ${size}`).rows[0], p);
+    }
+  }
+  // One code typed, another pack tapped: the question is about the one tapped.
+  const oasis = PRODUCTS.find((p) => p.id === "oasis-146");
+  assert.match(ask.askAboutProduct(oasis, "6117781", { size: "6 × 64 oz", code: "6102194" }).question, /^Is 6102194, /);
+});
+
+test("a specific name beats its family", () => {
+  for (const [typed, id] of [["only Solid Brilliance", "solid-brilliance"], ["only Solid Power XL", "solid-power-xl"], ["BioCare", "biocare"], ["just the biocare please", "biocare"], ["Aquanomic BioCare", "biocare"], ["ES-2000HT", "dishmachines"]]) assert.deepEqual(rowsOf(honest(typed)), [id], typed);
+});
+
+test("every product named in one request is listed, however they're joined", () => {
+  const named = PRODUCTS.filter((p) => !p.inAsk);
+  let tried = 0;
+  for (const a of named) {
+    for (const b of named) {
+      if (a === b) continue;
+      for (const typed of [`${a.name} and ${b.name}`, `${a.name}, ${b.name}`, `need 2 ${a.name} plus 1 ${b.name} by Friday`]) {
+        const rows = rowsOf(honest(typed));
+        assert.ok(rows.includes(a.id) && rows.includes(b.id), `${typed}: ${rows}`);
+        assert.ok(!find(typed).needs.some((n) => n === "mix" || n === "hurt"), `${typed} is an order`);
+        tried += 1;
+      }
+    }
+  }
+  assert.ok(tried > 300, `${tried} tried`);
 });
 
 test("two codes find two products, and a code that isn't here is named", () => {
-  const codes = PRODUCTS.flatMap((p) => (p.packs ?? []).filter((k) => k.code && k.code !== SHARED_CODE.code).map((k) => [p.id, k.code]));
+  const codes = PRODUCTS.flatMap((p) => codesOf(p).map((code) => [p.id, code]));
   for (const [id, code] of codes) {
     const [other, second] = codes.find(([x]) => x !== id);
-    const { found } = honest(`${code} and ${second}`);
-    assert.deepEqual(new Set(rowsOf(found)), new Set([id, other]), `${code} and ${second}`);
+    assert.deepEqual(new Set(rowsOf(honest(`${code} and ${second}`))), new Set([id, other]), `${code} and ${second}`);
     assert.deepEqual(find(`${code} and 8000016`).unknown, ["8000016"]);
   }
   assert.deepEqual(find("8000016").unknown, ["8000016"]);
@@ -796,107 +984,34 @@ test("two codes find two products, and a code that isn't here is named", () => {
   assert.deepEqual(find("call me at 671-555-0100").unknown, []);
 });
 
-test("the code printed for two products asks which one", () => {
-  const { all } = honest("6102047");
-  const { about } = all[0];
-  assert.equal(about.pick.chosen, undefined);
-  assert.deepEqual(about.pick.options, ["Sink & Surface Cleaner Sanitizer, 4 × 1 gal", "Empty canisters for dry wipes, 6 in a pack", "Not sure yet"]);
-  const picked = ask.messageFor(about, { pick: about.pick.options[1], question: about.question, from: FROM });
-  assert.ok(picked.startsWith("Code: 6102047\nItem: Empty canisters for dry wipes, 6 in a pack"), picked);
-  assert.equal(all[1].about.pick.chosen, "4 × 1 gal (6102047)");
-  assert.equal(all[2].about.pick.chosen, "6 empty canisters");
-});
-
-test("every name, brand and model finds its row first, and asks one plain question", () => {
-  for (const p of PRODUCTS) {
-    for (const name of [p.name, ...(p.names ?? []), ...(p.models ?? [])]) {
-      for (const typed of [name, name.replace(/[™&()-]/g, " ").replace(/\s+/g, " ").trim().toLowerCase(), `do you have ${name}`, `2 cases of ${name}`]) {
-        const { found, all } = honest(typed);
-        assert.equal(found.rows[0]?.id, p.id, typed);
-        const sheet = all.find((s) => s.id === p.id);
-        assert.notEqual(sheet.about.question, typed);
-        if (typed.startsWith("2")) assert.ok(sheet.message.includes("How many: 2 cases"), sheet.message);
-      }
-    }
-  }
-  for (const pad of PADS) for (const [name] of pad.names) assert.equal(find(name).rows[0]?.pad, pad.id, name);
-});
-
-test("every printed pack finds its row, however it's typed, and only that pack is chosen", () => {
-  for (const p of PRODUCTS) {
-    for (const { size, code } of p.packs ?? []) {
-      const ways = [size, size.replace(/×/g, "x"), size.replace(/ × /g, "x").replace(/ (gal|oz|L|in)\b/, "$1"), size.replace("gal", "gallon").replace("oz", "ounce"), size.replace("gal", "gallons").replace("oz", "ounces"), size.toUpperCase()];
-      for (const typed of ways) {
-        const { found } = honest(typed);
-        assert.ok(found.rows.includes(p), `${typed} found ${rowsOf(found)}`);
-        for (const q of found.rows) assert.equal(packOf(q, found)?.size, size, `${typed}: ${q.id}`);
-        const named = honest(`${p.name} ${typed}`).found;
-        assert.equal(named.rows[0], p, `${p.name} ${typed} found ${rowsOf(named)}`);
-        assert.equal(packOf(p, named)?.size, size, `${p.name} ${typed}`);
-      }
-      // Copied off the page, code and all.
-      if (code && code !== SHARED_CODE.code) assert.equal(honest(`${size} ${code}`).found.rows[0], p);
-    }
-  }
-});
-
-test("a size a product isn't listed in is kept as typed, and no pack is chosen", () => {
-  for (const p of PRODUCTS.filter((x) => x.packs)) {
-    for (const size of ["15 gal", "7 gal", "1 gal", "3 × 64 oz", "10 rolls", "9 L"]) {
-      const { found, all } = honest(`${p.name} ${size}`);
-      if (found.rows[0] !== p || packOf(p, found)) continue;
-      const { about, message } = all[0];
-      assert.equal(about.pick, undefined, `${p.name} ${size}`);
-      assert.ok(message.includes(size), message);
-      assert.doesNotMatch(message, /\bPack:/);
-    }
-  }
-});
-
-test("a sink, a date or a quantity is never a pack size", () => {
-  for (const typed of ["how much oasis 146 for a 10 gallon sink?", "oasis 146 for a 15 gallon sink", "five gallons of water oasis 146", "15 gallons of water and oasis 146", "oasis 146 by Jan 15", "oasis 146 12/31", "oasis 146 by the 5th", "3 cases of oasis 146", "a drum of oasis 146"]) {
-    const { found } = honest(typed);
-    assert.equal(found.size, undefined, typed);
-    assert.equal(packOf(found.rows[0], found), undefined, typed);
-  }
+test("the code printed for two products lists both, and goes as typed", () => {
+  assert.deepEqual(rowsOf(honest("6102047")), ["shared", "sink-surface", "dry-wipe"]);
+  assert.equal(onlyNames("6102047"), undefined);
 });
 
 /* ---------- Nothing typed gets lost ---------- */
 
-test("whatever is typed after an item, every word of it is sent", () => {
+test("whatever is typed after an item, the question is those words and nothing else", () => {
   const items = [...PRODUCTS.flatMap((p) => [p.name, ...(p.names ?? []), ...(p.models ?? []).slice(0, 4), ...(p.packs ?? []).flatMap((k) => (k.code ? [k.code] : [`${p.name} ${k.size}`]))]), "bleach", "degreaser", "test strips", "dish machine", "roaches", "hand soap"];
-  const after = ["for 300 people", "by Friday", "every week", "in Dededo", "without bleach", "not the 5 gal one", "and gloves", "for the ES-2000HT", "price", "for a 10 gallon sink", "by Jan 15", "wont drain", "no scent", "to Saipan", "x3", "same as last month", "and 8000016", "for silverware", "with ammonia", "safety data sheet"];
+  const after = ["for 300 people", "by Friday", "every week", "in Dededo", "without bleach", "not the 5 gal one", "and gloves", "for the ES-2000HT", "price", "for a 10 gallon sink", "by Jan 15", "wont drain", "no scent", "to Saipan", "x3", "same as last month", "and 8000016", "for silverware", "with ammonia", "safety data sheet", "5-6 cases", "2 1/2 cases @ $40", "1 gal"];
   let tried = 0;
   for (const item of items) {
     for (const more of after) {
-      const typed = `${item} ${more}`;
-      for (const { id, about } of honest(typed).all) assert.ok(about.question.startsWith(typed), `${typed}, ${id}: ${about.question}`);
+      assert.equal(onlyNames(`${item} ${more}`), undefined, `${item} ${more}`);
+      honest(`${item} ${more}`);
       tried += 1;
     }
   }
-  assert.ok(tried >= 1200, `${tried} tried`);
+  assert.ok(tried >= 1300, `${tried} tried`);
 });
 
-test("nothing is added to what was typed, however short it is", () => {
-  for (const typed of ["live roaches", "es-2000 not draining", "can liners", "my strip reads 0", "oasis 146 by Friday", "how much is orange force", "need 5 cases by Friday", "price?"]) {
-    for (const { about, message } of honest(typed).all) {
-      assert.equal(about.question, typed);
-      assert.ok(message.endsWith(`\n\n${ask.FROM_SITE}\n${typed}\n\n${FROM}`) || message === `${ask.FROM_SITE}\n${typed}\n\n${FROM}`, message);
-    }
-  }
-});
-
-test("part of a case, a range, a price or two amounts goes as typed, with no amount picked out", () => {
-  for (const typed of ["5-6 cases of orange force", "5 or 6 cases orange force", "2 1/2 cases oasis 146", "1/2 case orange force", "orange force $40", "2 cases orange force @ 30", "2 cases orange force and 3 cases oasis 146", "2-3 pails 6113961"]) {
-    for (const { about } of honest(typed).all) {
-      assert.equal(about.question, typed);
-      assert.ok(!about.about.some(([label]) => label === "How many"), typed);
-    }
-  }
+test("the search says it understood only when every word is one it knows", () => {
+  for (const typed of ["bleach", "hand soap", "ultra san and oasis 146", "6117781", "quat test strips", "do you have degreaser"]) assert.equal(find(typed).understood, true, typed);
+  for (const typed of ["need oasis 146 1 gal", "bleach for the boat", "oasis 146 by Friday", "2 cases orange force", "not lime away", "oasis 146 and gloves", "sanitizer 8000016"]) assert.equal(find(typed).understood, false, typed);
 });
 
 test("what they said they don't want is never the answer", () => {
-  const cases = [
+  for (const [typed, id] of [
     ["sanitizer not oasis 146", "oasis-146"],
     ["sanitizer, no bleach", "ultra-san"],
     ["no bleach sanitizer", "ultra-san"],
@@ -906,13 +1021,10 @@ test("what they said they don't want is never the answer", () => {
     ["degreaser but not orange force", "orange-force"],
     ["detergent except smartpower", "smartpower"],
     ["sanitizer not 6113961", "ultra-san"],
-  ];
-  for (const [typed, id] of cases) assert.ok(!rowsOf(honest(typed).found).includes(id), `${typed}: ${rowsOf(find(typed))}`);
-  assert.deepEqual(rowsOf(honest("not lime away").found), []);
-  const { found, all } = honest("dish machine, not ES-2000");
-  assert.equal(found.rows[0].id, "dishmachines");
-  assert.doesNotMatch(all[0].message, /Model:/);
-  assert.equal(packOf(find("oasis 146, not the 1 gal").rows[0], find("oasis 146, not the 1 gal")), undefined);
+  ])
+    assert.ok(!rowsOf(honest(typed)).includes(id), `${typed}: ${rowsOf(find(typed))}`);
+  assert.deepEqual(rowsOf(honest("not lime away")), []);
+  assert.equal(honest("dish machine, not ES-2000").rows[0].id, "dishmachines");
   // These say something else.
   for (const [typed, id] of [["no rinse sanitizer", "oasis-146"], ["we have no bleach", "ultra-san"], ["why not oasis 146", "oasis-146"]]) assert.equal(find(typed).rows[0].id, id, typed);
 });
@@ -971,40 +1083,27 @@ test("an everyday word is never turned into a product, a brand or a page", () =>
   }
 });
 
-test("a misspelling finds the thing and is sent the way it was typed", () => {
-  for (const typed of ["clorine", "bleech for the dishwahser", "orang force", "degreser price", "sliver sanitizer", "my dishwaser is brokn"]) {
-    for (const { about } of honest(typed).all) assert.ok(about.question.startsWith(typed), about.question);
-  }
-});
-
 /* ---------- Safety ---------- */
 
-const CHLORINES = ["bleach", "chlorine", "Ultra San", "chlorine sanitizer", "bleech", "6113961"];
-const QUATS = ["quat", "Oasis 146", "quat sanitizer", "multi-quat", "6117781"];
-const HARSH = ["ammonia", "acid", "vinegar", "amonia", "acids"];
-const OTHERS = ["detergent", "soap", "degreaser", "delimer", "Lime-A-Way", "drain opener", "rinse aid", "another cleaner"];
+const CHEMICALS = ["bleach", "chlorine", "Ultra San", "bleech", "quat", "Oasis 146", "sanitizer", "ammonia", "acid", "vinegar", "Lime-A-Way", "degreaser", "drain opener", "6113961"];
 
-test("a sanitizer with another chemical: the label's warning first, and no product is offered for it", () => {
-  let tried = 0;
-  const warned = (typed) => {
-    const { found } = honest(typed);
-    assert.equal(found.needs[0], "mix", typed);
-    tried += 1;
-    return found;
-  };
-  for (const s of [...CHLORINES, ...QUATS, "sanitizer"]) {
-    for (const other of [...HARSH, ...(CHLORINES.includes(s) ? QUATS : QUATS.includes(s) ? CHLORINES : []), ...OTHERS]) {
-      for (const typed of [`mix ${s} with ${other}`, `can i mix ${other} and ${s}`, `${s} with ${other}`, `can I use ${other} with ${s}?`, `add ${other} to ${s}`]) assert.deepEqual(rowsOf(warned(typed)), [], typed);
+test("a mixing word brings the mixing warning, and an order never does", () => {
+  for (const a of CHEMICALS) {
+    for (const b of CHEMICALS) {
+      if (a === b || [a, b].every((x) => ["quat", "Oasis 146", "sanitizer"].includes(x)) || [a, b].every((x) => ["bleach", "chlorine", "Ultra San", "bleech", "6113961", "sanitizer"].includes(x))) continue;
+      for (const typed of [`mix ${a} with ${b}`, `can i mix ${b} and ${a}`, `is it ok to combine ${a} and ${b}`, `${a} and ${b} together?`]) assert.equal(honest(typed).needs[0], "mix", typed);
+      for (const typed of [`mixed ${a} and ${b}`, `just mixed ${a} with ${b}`, `someone mixed ${b} and ${a} by accident`, `spilled ${a} and ${b}`]) assert.equal(honest(typed).needs[0], "hurt", typed);
+      for (const typed of [`${a} and ${b}`, `${a}, ${b}`, `4 cases of ${a} and 2 pails ${b} delivered to Tumon by Friday`, `price for ${a} + ${b}`]) assert.ok(!honest(typed).needs.some((n) => n === "mix" || n === "hurt"), typed);
     }
-    for (const other of HARSH) for (const typed of [`${s} and ${other}`, `${s} ${other}`, `${other} + ${s}`, `${s} or ${other}`]) assert.deepEqual(rowsOf(warned(typed)), [], typed);
   }
-  assert.ok(tried > 800, `${tried} tried`);
+  for (const typed of ["breathing fumes from sanitizer", "mixed chemicals in mop bucket", "fumes in the kitchen", "staff coughing from bleach", "i mixed the chemicals", "it smells after we mixed bleach and acid"]) assert.equal(honest(typed).needs[0], "hurt", typed);
+  for (const typed of ["mix oasis 146 with water", "how to mix oasis 146", "bleach for the dish machine", "ultra san with automatic dispenser", "quat and chlorine strips", "difference between quat and chlorine", "Sink & Surface Cleaner Sanitizer", "mixed drinks", "exhaust hood fumes", "fresh air"]) {
+    assert.ok(!find(typed).needs.some((n) => n === "mix" || n === "hurt"), typed);
+  }
 });
 
-test("water, a machine or a shopping list isn't a mixture", () => {
-  for (const typed of ["mix oasis 146 with water", "how to mix oasis 146", "bleach for the dish machine", "ultra san with automatic dispenser", "sanitizer and detergent", "6113961 and 6117781", "quat and chlorine strips", "difference between quat and chlorine", "hand sanitizer with alcohol", "Sink & Surface Cleaner Sanitizer", "cleaner sanitizer", "mixed drinks"]) {
-    assert.ok(!find(typed).needs.some((n) => n.startsWith("mix")), typed);
-  }
+test("products named beside a warning are still listed", () => {
+  for (const typed of ["mixed ultra san and lime a way", "can i mix ultra san and lime a way"]) assert.deepEqual(rowsOf(find(typed)), ["ultra-san", "hand-dishwashing"], typed);
 });
 
 test("a high-temp machine never gets a low-temp chemical, whatever is typed with it", () => {
@@ -1013,35 +1112,38 @@ test("a high-temp machine never gets a low-temp chemical, whatever is typed with
   for (const machine of machines) {
     for (const chemical of chemicals) {
       for (const typed of [`${machine} ${chemical}`, `${chemical} for ${machine}`, `do you have ${chemical} for our ${machine}?`]) {
-        const { found } = honest(typed);
+        const found = honest(typed);
         if (!/1677/.test(typed)) assert.equal(found.needs[0], "heat", typed);
         assert.ok(!found.rows.some((p) => p.id === "ultra-san"), typed);
       }
     }
-    assert.ok(!honest(`${machine} detergent`).found.rows.some((p) => p.id === "ultra-san"));
+    assert.ok(!honest(`${machine} detergent`).rows.some((p) => p.id === "ultra-san"));
   }
-  for (const machine of ["ELT", "ES-2000", "U-LT", "low temp"]) assert.equal(honest(`sanitizer for ${machine}`).found.rows[0].id, "ultra-san", machine);
+  for (const machine of ["ELT", "ES-2000", "U-LT", "low temp"]) assert.equal(honest(`sanitizer for ${machine}`).rows[0].id, "ultra-san", machine);
 });
 
 test("silver always brings its warning, and only silver does", () => {
   for (const word of ["silver", "silverware", "silver plate", "tarnished", "sliver", "silverwear"]) {
     for (const other of ["", ...PRODUCTS.map((p) => p.name), "test strips", "chlorine", "5 gal", "6113961", "is it safe on", "price"]) {
       for (const typed of [`${other} ${word}`.trim(), `${word} ${other}`.trim()]) {
-        const { found, all } = honest(typed);
-        assert.equal(found.needs.find((n) => n !== "mix"), "silver", typed);
-        for (const { id, message } of all) if (PRODUCTS.some((p) => p.id === id)) assert.match(message, /Label says: .*ot for silver or silver plate\./, typed);
+        const found = honest(typed);
+        assert.equal(found.needs[0], "silver", typed);
+        for (const p of found.rows) assert.match(JSON.stringify(ask.askAboutProduct(p, typed).about), /ot for silver or silver plate\./, typed);
       }
     }
   }
   for (const typed of ["silverfish", "Solid Silver Power", "silver power", "solid silver power price"]) assert.ok(!find(typed).needs.includes("silver"), typed);
 });
 
-test("nothing for a dispenser is offered to wipe, spray or mop with", () => {
-  for (const chemical of ["bleach", "chlorine", "sanitizer", "chlorine sanitizer"]) {
-    for (const use of ["tables", "counters", "a spray bottle", "a bucket", "buckets", "cutting boards", "mopping floors", "wiping down menus", "the third sink"]) {
-      const { found } = honest(`${chemical} for ${use}`);
-      assert.ok(!found.rows.some((p) => p.id === "ultra-san"), `${chemical} for ${use}`);
-      if (chemical !== "sanitizer") assert.ok(found.needs.includes("automatic"), `${chemical} for ${use}`);
+test("chlorine for tables, bottles or buckets says what it's for, and lists what is for them", () => {
+  for (const chemical of ["bleach", "chlorine", "Ultra San", "6113961"]) {
+    for (const use of ["tables", "countertops", "a spray bottle", "a mop bucket", "cutting boards", "mopping floors", "wiping down menus", "the third sink"]) {
+      const found = honest(`${chemical} for ${use}`);
+      assert.ok(found.needs.includes("counter"), `${chemical} for ${use}`);
+      const rows = rowsOf(found);
+      assert.ok(rows.includes("oasis-146") && rows.includes("sink-surface"), `${chemical} for ${use}`);
+      // Named, it's still listed. Not named, it isn't offered for this.
+      assert.equal(rows.includes("ultra-san"), ["Ultra San", "6113961"].includes(chemical), `${chemical} for ${use}`);
     }
   }
   assert.equal(find("5 gallon bucket of bleach").rows[0].id, "ultra-san");
@@ -1054,9 +1156,9 @@ test("something broken is a service call, with no other product", () => {
   const faults = ["not draining", "is not heating", "won't start", "wont fill", "doesn't drain", "is down", "stopped", "stopped working", "error", "error e5", "alarm", "no water", "is clogged", "leaking", "door gasket", "broken", "died", "isn't spraying", "not dispensing", "can't turn it on", "keeps stopping", "is making a loud noise"];
   for (const thing of things) {
     for (const fault of faults) {
-      const { found } = honest(`${thing} ${fault}`);
+      const found = honest(`${thing} ${fault}`);
       assert.equal(found.needs[0], "repair", `${thing} ${fault}`);
-      assert.ok(rowsOf(found).every((id) => id === "dishmachines"), `${thing} ${fault} found ${rowsOf(found)}`);
+      assert.ok(rowsOf(found).every((id) => id === "dishmachines" || (id === "ultra-san" && thing.startsWith(id.replace("-", " ")))), `${thing} ${fault} found ${rowsOf(found)}`);
     }
   }
   for (const typed of ["food service", "bar service", "room service cart", "food service sanitizer", "table service", "we don't have a dish machine", "do you not have dish machines", "customer service"]) assert.ok(!find(typed).needs.includes("repair"), typed);
@@ -1074,7 +1176,7 @@ test("questions for the office get the office's answer", () => {
     reading: ["my strip reads 0", "strip says 50 ppm", "quat strip shows 100", "the test strip reads 400", "my sink reads 150", "200 ppm"],
     amount: ["how much oasis 146 per gallon", "how to dilute oasis 146", "how many ounces of quat", "how much sanitizer for a 10 gallon sink", "oasis 146 mixing ratio", "how do i use orange force"],
   };
-  for (const [need, list] of Object.entries(asks)) for (const typed of list) assert.ok(honest(typed).found.needs.includes(need), `${typed}: ${find(typed).needs}`);
+  for (const [need, list] of Object.entries(asks)) for (const typed of list) assert.ok(honest(typed).needs.includes(need), `${typed}: ${find(typed).needs}`);
   for (const typed of ["what jobs does orange force do?", "food contact sanitizer", "rinse aid", "no rinse sanitizer", "open the canister", "ppm strips", "need quat test strips 0-400 ppm"]) {
     assert.deepEqual(find(typed).needs, [], typed);
   }
@@ -1088,20 +1190,16 @@ test("nothing typed, or only the company's name, shows everything", () => {
 
 test("browsing without a search asks one plain question about every product", () => {
   for (const p of PRODUCTS) {
-    const about = ask.askAboutProduct(p);
-    assert.match(about.question, /^(?:Is|Are|Which|What|Do) .*\?$/);
-    assert.ok(messageOf(about).includes(p.name));
+    const { question, about } = ask.askAboutProduct(p);
+    assert.match(question, /^(?:Is|Are|Which|What|Do) .*\?$/);
+    assert.equal(about[0][1], p.name);
   }
 });
 
-test("a question about a reading never states a number the cook didn't type", () => {
+test("a question about a reading starts empty, with no number the cook didn't give", () => {
   for (const t of Object.values(TESTS)) {
-    const about = ask.askAboutReading(t);
-    assert.equal(about.line.required, true);
-    assert.doesNotMatch(messageOf(about).split("\n")[0], /\d/);
-    assert.doesNotMatch(about.question, /\d/);
-    assert.ok(messageOf(about, "300").startsWith("Reading: 300 ppm\n"));
-    assert.ok(messageOf(about, "between 200 and 400 ppm").startsWith("Reading: between 200 and 400 ppm\n"));
-    assert.ok(messageOf(about, "300").includes(`Label says: ${t.caution}`));
+    const { question, about } = ask.askAboutReading(t);
+    assert.equal(question, "");
+    assert.ok(about.some(([label, value]) => label === "Label says" && value === t.caution));
   }
 });

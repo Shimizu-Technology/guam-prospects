@@ -360,7 +360,7 @@
   flex: 1;
   background: var(--speck), var(--band-color);
   background-blend-mode: soft-light, normal;
-  transition: background-color 180ms ease calc(var(--i) * 20ms);
+  transition: background-color 120ms ease calc(var(--i) * 12ms);
 }
 .eg-bands {
   position: absolute;
@@ -378,7 +378,7 @@
   text-align: left;
   touch-action: manipulation;
   /* The number's own color changes with the band's, so it's never pale on pale. */
-  transition: color 180ms ease calc(var(--i) * 20ms);
+  transition: color 120ms ease calc(var(--i) * 12ms);
 }
 .eg-band[data-ink="light"] {
   color: #ffffff;
@@ -458,7 +458,7 @@
   mask: var(--pad-shape) 0 0 / 100% 100%;
   transition:
     top 300ms var(--ease-out),
-    background-color 220ms ease;
+    background-color 180ms ease;
 }
 /* Nothing chosen: the whole end of an unused strip, above the first number. */
 @media (max-width: 999px) {
@@ -597,7 +597,31 @@
   color: var(--soft);
 }
 
-/* A phone with its browser bars showing: tighten so the answer still fits. */
+/* A phone's whole screen: what to do shows under the last number. */
+@media (max-width: 599px) and (max-height: 900px) {
+  .eg-hero-head {
+    padding-top: 8px;
+  }
+  .eg-hero h1 {
+    font-size: 9.7vw;
+  }
+  .eg-what {
+    margin-bottom: 5px;
+  }
+  .eg-hint {
+    margin-top: 6px;
+  }
+  .eg-switch {
+    margin-block: 0 8px;
+  }
+  .eg-chart {
+    --dock: 47px;
+  }
+  .eg-below {
+    padding-top: 12px;
+  }
+}
+/* With its browser bars showing: tighter still. */
 @media (max-width: 599px) and (max-height: 740px) {
   .eg-hero h1 {
     font-size: 8vw;
@@ -641,16 +665,24 @@
 @media (max-width: 599px) and (max-height: 600px) {
   .eg-what {
     margin-bottom: 2px;
-    font-size: 0;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .eg-header {
+    height: 48px;
+  }
+  .eg-hero-head {
+    padding-top: 5px;
   }
   .eg-hint {
     margin-top: 2px;
+    line-height: 1.25;
   }
   .eg-chart {
-    --dock: 42px;
+    --dock: 40px;
   }
   .eg-switch button {
-    padding-block: 4px 11px;
+    padding-block: 3px 10px;
   }
 }
 
@@ -815,7 +847,7 @@
     height: auto;
     transition:
       left 240ms var(--ease-out),
-      background-color 220ms ease;
+      background-color 180ms ease;
   }
   .eg-print {
     position: absolute;
@@ -913,7 +945,7 @@
     font-size: clamp(18px, 1.42cqw, 23px);
   }
   .eg-print :is(.eg-why, .eg-for) {
-    font-size: clamp(17px, 1.22cqw, 20px);
+    font-size: clamp(17.5px, 1.36cqw, 21px);
   }
   .eg-print:not([data-side="both"]) .eg-why {
     margin-top: 0;
@@ -1007,6 +1039,7 @@
 }
 .eg-places-head p {
   max-width: 34em;
+  text-wrap: balance;
   margin-top: 14px;
 }
 .eg-long {
@@ -1144,8 +1177,8 @@
 
 @media (min-width: 860px) {
   .eg-places {
-    margin-top: 72px;
-    padding-block: 88px 64px;
+    margin-top: 56px;
+    padding-block: 64px 64px;
   }
   .eg-places-head {
     display: grid;
@@ -1155,7 +1188,7 @@
   }
   .eg-long {
     grid-template-columns: repeat(6, 1fr);
-    margin-top: 48px;
+    margin-top: 32px;
     padding-inline: var(--edge) calc(var(--edge) * 1.6);
   }
   .eg-long::before {
@@ -1180,28 +1213,43 @@
   .eg-long .eg-stop-name {
     font-size: clamp(20px, 1.95vw, 28px);
   }
+  /* A slip of paper hung from the open pad, so the words are read as that pad's. */
   .eg-stop-text {
-    display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    gap: 72px;
-    min-height: 240px;
-    padding-top: 40px;
+    --one: calc((100% - var(--edge) * 2.6) / 6);
+    width: calc(var(--one) * 4 - 10px);
+    min-height: 292px;
+    margin-left: calc(var(--edge) + var(--one) * min(var(--at), 2));
+    padding: 30px 32px 28px;
+    border-top: 10px solid var(--pad);
+    background: var(--fiber), var(--paper);
+    box-shadow:
+      0 0 1px rgb(20 20 40 / 0.4),
+      0 14px 28px rgb(15 25 50 / 0.12);
   }
   .eg-stop-text h3 {
     display: none;
   }
   .eg-stop-sentence {
     margin: 0;
-    font: 500 clamp(1.8rem, 2.9vw, 2.9rem) / 1.14 var(--d-font-display);
-    letter-spacing: -0.02em;
+    font: 500 clamp(1.45rem, 1.95vw, 2rem) / 1.2 var(--d-font-display);
+    letter-spacing: -0.015em;
     text-wrap: pretty;
   }
+  .eg-stop-side {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 36px;
+    margin-top: 12px;
+  }
   .eg-stop-side ul {
-    margin-block: 0 26px;
+    margin: 0;
   }
   .eg-stop-side li {
-    border-bottom: 1px solid var(--rule);
-    font-size: 20px;
+    font-size: 19px;
+  }
+  .eg-stop-side li + li {
+    border-top: 1px solid var(--rule);
   }
 }
 
@@ -1254,47 +1302,30 @@
   overflow: visible;
   transform: translateX(-50%);
 }
-.eg-sinks-steel {
-  fill: #b9c6cc;
-}
-.eg-sinks-front {
-  fill: #d3dde1;
-}
-.eg-sinks-basin {
-  fill: #93a3ab;
-}
-.eg-sinks-tap {
-  fill: none;
-  stroke: #a6b5bc;
-  stroke-width: 12;
-  stroke-linecap: round;
+.eg-sinks-cut {
+  filter: drop-shadow(0 1.5px 2px rgb(20 10 40 / 0.38));
 }
 .eg-sinks-plate {
-  fill: #fdfcf9;
+  fill: var(--paper);
 }
 .eg-sinks-line {
   fill: none;
-  stroke: #cfd8dc;
-  stroke-width: 3;
+  stroke-width: 4;
 }
-.eg-sinks-suds {
-  fill: #ffffff;
+.eg-sinks-tap {
+  fill: none;
+  stroke: #8698a1;
+  stroke-width: 13;
+  stroke-linecap: round;
 }
-.eg-sinks-water {
-  fill: rgb(92 147 184 / 0.62);
+.eg-sinks-tap + path {
+  fill: #8698a1;
 }
-.eg-sinks-water[data-rinse] {
-  fill: rgb(178 211 228 / 0.62);
-}
-.eg-sinks-water[data-third] {
-  fill: rgb(124 168 117 / 0.55);
-}
-.eg-sinks-strip {
-  fill: #fdfcf9;
-  filter: drop-shadow(2px 3px 3px rgb(15 25 50 / 0.25));
-}
-.eg-sinks-pad {
-  fill: #7ca875;
+.eg-sinks-shine {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
 .eg-sheet-small {
   justify-self: center;
@@ -1691,6 +1722,7 @@
 }
 .eg-heads-up p {
   max-width: 40em;
+  text-wrap: pretty;
   margin-top: 8px;
 }
 .eg-heads-up .eg-actions,
@@ -1701,22 +1733,25 @@
 .eg-heads-up .eg-actions:empty {
   display: none;
 }
+.eg-results-head .eg-actions {
+  row-gap: 0;
+}
 .eg-results-head .eg-actions .eg-button {
   margin-top: 0;
 }
-/* Two chemicals that must not meet. */
-.eg-heads-up[data-need^="mix"] {
+/* Two chemicals that must not meet, or already have. */
+.eg-heads-up:is([data-need="hurt"], [data-need="mix"]) {
   background: var(--ink);
   color: #ffffff;
 }
-.eg-heads-up[data-need^="mix"] .eg-link {
+.eg-heads-up:is([data-need="hurt"], [data-need="mix"]) .eg-link {
   color: #ffffff;
 }
-.eg-heads-up[data-need^="mix"] .eg-button {
+.eg-heads-up:is([data-need="hurt"], [data-need="mix"]) .eg-button {
   background: #ffffff;
   color: var(--ink);
 }
-.eg-heads-up[data-need^="mix"] :focus-visible {
+.eg-heads-up:is([data-need="hurt"], [data-need="mix"]) :focus-visible {
   outline-color: #ffffff;
 }
 .eg-results-head {
@@ -1724,12 +1759,6 @@
 }
 .eg-results-head p {
   margin-top: 6px;
-}
-.eg-more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 28px;
-  padding: 18px var(--edge) 64px;
 }
 .eg-strips {
   padding-block: 12px 28px;
@@ -1771,20 +1800,6 @@
 .eg-quiet {
   color: var(--soft);
 }
-.eg-row dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 26px;
-}
-.eg-row dl > div {
-  display: flex;
-  gap: 9px;
-  padding-block: 2px;
-}
-.eg-row dd {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
 .eg-packs,
 .eg-row-name p {
   grid-column: 1 / 3;
@@ -1802,9 +1817,47 @@
     margin-top: 0;
   }
 }
+/* Each pack is a button of its own. */
+.eg-packs ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 6px 8px;
+  margin-block: 6px 2px;
+}
+.eg-packs button {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 5px 12px 6px;
+  background: var(--bench);
+  text-align: left;
+  line-height: 1.2;
+}
+.eg-packs b {
+  color: var(--blue);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The code that was typed. */
+.eg-packs [data-typed] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+@media (hover: hover) {
+  .eg-packs button:hover {
+    background: var(--ink);
+    color: #ffffff;
+  }
+  .eg-packs button:hover b {
+    color: #ffffff;
+  }
+}
 .eg-ask {
   grid-area: 1 / 2;
   align-self: start;
+  min-width: 68px;
   min-height: 48px;
   border-radius: 3px;
   box-shadow: inset 0 0 0 1.5px var(--blue);
@@ -1927,28 +1980,12 @@
   .eg-row h3 {
     font-size: 26px;
   }
-  .eg-row dl {
-    display: block;
-    padding-top: 3px;
-  }
-  .eg-row dl > div {
-    justify-content: space-between;
-  }
 }
 
 /* ---------- Branch, contact, missing page ---------- */
-.eg-branch {
-  display: grid;
-  gap: 32px;
-  padding: 64px var(--edge) 56px;
-}
-.eg-branch :is(h1, h2) {
-  font-size: clamp(1.6rem, 8.5vw, 2.6rem);
-}
 .eg-mail {
   margin-top: 18px;
   text-wrap: balance;
-  color: var(--soft);
 }
 .eg-lines {
   display: grid;
@@ -1976,15 +2013,14 @@
   background: var(--blue);
   color: #ffffff;
 }
-.eg-office > :is(h1, p) {
+.eg-office > :is(h1, h2, p) {
   padding-inline: var(--edge);
 }
-.eg-office h1 {
+.eg-office :is(h1, h2) {
   font-size: clamp(1.6rem, 8.5vw, 2.6rem);
 }
 .eg-office .eg-mail {
   margin-top: 14px;
-  color: #ffffff;
 }
 /* The strip again: the pad at its tip, the tail off the edge, the answer printed on it. */
 .eg-office-strip {
@@ -2072,19 +2108,10 @@
   }
 }
 @media (min-width: 860px) {
-  .eg-branch :is(h1, h2) {
-    font-size: clamp(2.6rem, 4.9vw, 5.2rem);
-  }
-  .eg-branch {
-    grid-template-columns: 1.3fr 1fr;
-    align-items: end;
-    gap: 72px;
-    padding-block: 112px 96px;
-  }
   .eg-office {
     padding-block: 64px 80px;
   }
-  .eg-office h1 {
+  .eg-office :is(h1, h2) {
     font-size: clamp(3rem, 6.2vw, 7rem);
   }
   .eg-office-strip {
@@ -2158,8 +2185,8 @@
     line-height: 1.3;
   }
   .eg-sheet-full h1 {
-    margin: 0 0 6pt;
-    font-size: 28pt;
+    margin: 0 0 5pt;
+    font-size: 26pt;
   }
   .eg-fields,
   .eg-log-halves {
@@ -2201,8 +2228,8 @@
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 0 20pt;
-    margin-top: 9pt;
-    padding-top: 6pt;
+    margin-top: 7pt;
+    padding-top: 5pt;
     border-top: 5pt solid #000000;
   }
   .eg-steps h2,
@@ -2223,8 +2250,8 @@
     color: #000000;
   }
   .eg-log {
-    margin-top: 9pt;
-    padding-top: 6pt;
+    margin-top: 7pt;
+    padding-top: 5pt;
     border-top: 5pt solid #000000;
   }
   .eg-log-halves {
@@ -2238,7 +2265,7 @@
     border-color: #000000;
   }
   .eg-log :is(th, td) {
-    height: 18.5pt;
+    height: 15.5pt;
     border-color: #000000;
     font-size: 11pt;
   }
@@ -2246,7 +2273,7 @@
     border-color: #000000;
   }
   .eg-log .eg-log-notes td {
-    height: 55.5pt;
+    height: 46.5pt;
   }
   .eg-log thead th {
     border-color: #000000;
@@ -2270,29 +2297,4 @@
 }
 [data-site="ecolab-guam"] .kit-rows dd {
   white-space: pre-line;
-}
-/* Which pack: one line each, easy to hit with a thumb. */
-.eg-pick {
-  margin: 0 0 14px;
-  padding: 0;
-  border: 0;
-}
-.eg-pick legend {
-  margin-bottom: 4px;
-  padding: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-.eg-pick label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  border-bottom: 1px solid var(--rule);
-  cursor: pointer;
-}
-.eg-pick input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--blue);
 }

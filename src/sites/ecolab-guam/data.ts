@@ -61,7 +61,7 @@ export const WET = "Keep dishes fully immersed in the sanitizer for at least 1 m
 const DRY = "Let dishes air dry, or rinse them with drinking water."; // f15
 export const FRESH = "Mix a fresh sink as soon as the water is dirty or diluted."; // f16
 export const NOT_ENOUGH =
-  "The label lists Listeria, Salmonella and E. coli O157:H7 only at 200 to 400 ppm."; // f16
+  "150 is a label rate for a narrower use. Listeria, Salmonella and E. coli O157:H7 are listed only at 200 to 400 ppm."; // f16
 export const RANGE_USED =
   "This sheet uses 200 to 400 because the label’s longer list of germs, with Listeria, Salmonella and E. coli O157:H7, needs it."; // f11 f16
 export const HARDNESS = "For water up to 500 ppm hardness."; // f16
@@ -79,7 +79,7 @@ export const TESTS: Record<TestId, StripTest> = {
     reg: "Reg. No. 1677-52",
     note: "High-temp machines sanitize with heat, so this check isn’t for them.",
     // Between two numbers, the one farther from 100 is always the safer answer. Past 200 is over the label.
-    between: "Between two numbers? Tap the one farther from 100. Past 200? Tap Over 200.",
+    between: "From 51 to 99, tap 50. From 101 to 199, tap 200. Past 200, tap Over 200.",
     caution: "For automatic dispensing systems. Not for silver or silver plate.",
     readings: [
       { mark: "0", color: "#F1EDE6", ink: "dark", act: "Stop and adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${ASK_FIRST}`, out: true },
@@ -102,7 +102,7 @@ export const TESTS: Record<TestId, StripTest> = {
     reg: "Reg. No. 1677-198",
     note: FRESH,
     // Under 200 needs a fresh sink, 200 to 400 is all handled the same way, and past 400 is over the label.
-    between: "Between two numbers? Tap the lower one. Past 400? Tap Over 400.",
+    between: "From 151 to 199, tap 150. From 201 to 399, tap 200. Past 400, tap Over 400.",
     caution: "At 200 to 400 ppm, for water up to 500 ppm hardness.",
     readings: [
       { mark: "0", color: "#F3B63F", ink: "dark", act: "Stop and prepare fresh sanitizer at 200\u00a0ppm.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
@@ -121,7 +121,7 @@ export const OTHER_PRODUCT = "Using another product? Follow its label.";
 export const COLORS_NOTE = "Colors are decoration only.";
 
 export const WHO = "Ecolab’s Guam office, in Harmon."; // f2
-export const WHAT_WE_DO = "Ask about dish machines, sanitizers and laundry."; // f8 f12
+export const WHAT_WE_DO = "Dish machines, sanitizers and laundry."; // f8 f12
 
 export const AVAILABILITY =
   "The Harmon office will tell you what’s available on Guam.";
@@ -194,7 +194,7 @@ export const PADS: Pad[] = [
     sentence: "Detergents, stain removers and dispensing equipment for hotels that wash their own linens.", // f12
     names: [
       ["Aquanomic™ 2.0 Low-Temp Laundry", "aquanomic"],
-      ["Aquanomic™ BioCare Solid Laundry", "aquanomic"],
+      ["Aquanomic™ BioCare Solid Laundry", "biocare"],
       ["StainBlaster™", "stainblaster"],
     ],
     more: "See the laundry products",
@@ -269,10 +269,14 @@ export const PRODUCTS: Product[] = [
   {
     id: "solid-power-xl",
     pad: "dish-machine",
-    name: "Solid Power™ XL and Solid Brilliance",
-    be: "Are",
-    what: "Solid detergent and rinse additive for dish machines.",
-    names: ["Solid Power™ XL", "Solid Brilliance"],
+    name: "Solid Power™ XL",
+    what: "Solid detergent for dish machines.",
+  },
+  {
+    id: "solid-brilliance",
+    pad: "dish-machine",
+    name: "Solid Brilliance",
+    what: "Solid rinse additive for dish machines.",
   },
   {
     id: "dishmachines",
@@ -396,10 +400,14 @@ export const PRODUCTS: Product[] = [
   {
     id: "aquanomic",
     pad: "laundry",
-    name: "Aquanomic™ 2.0 Low-Temp and BioCare",
-    be: "Are",
-    what: "Two commercial laundry programs. 2.0 Low-Temp comes solid or liquid, and BioCare comes solid.", // f12
-    names: ["Aquanomic™ 2.0 Low-Temp", "Aquanomic™ BioCare"],
+    name: "Aquanomic™ 2.0 Low-Temp Laundry",
+    what: "Commercial laundry program, solid or liquid.", // f12
+  },
+  {
+    id: "biocare",
+    pad: "laundry",
+    name: "Aquanomic™ BioCare Solid Laundry",
+    what: "Commercial laundry program, solid.", // f12
   },
   {
     id: "stainblaster",

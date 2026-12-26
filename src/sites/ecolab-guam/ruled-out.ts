@@ -1,5 +1,5 @@
 import { PRODUCTS } from "./data.ts";
-import { corrected, plain, tokens } from "./spelling.ts";
+import { corrected, tokens } from "./spelling.ts";
 import { WORDS } from "./words.ts";
 
 /*
@@ -22,7 +22,7 @@ const rule = (words: string, id?: string) => {
 };
 for (const p of PRODUCTS) {
   // A row that covers several things loses only the one that was ruled out.
-  for (const name of [...(p.names ?? []), ...(p.models ?? [])]) rule(name, plain(p.name).includes(plain(name)) ? p.id : undefined);
+  for (const name of [...(p.names ?? []), ...(p.models ?? [])]) rule(name);
   for (const words of [p.name, ...WORDS[p.id]!.is]) rule(words, p.names || p.models ? undefined : p.id);
   for (const { code } of p.packs ?? []) if (code) rule(code, p.packs!.length === 1 ? p.id : undefined);
 }

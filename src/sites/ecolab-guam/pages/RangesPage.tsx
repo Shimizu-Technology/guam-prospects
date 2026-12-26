@@ -67,7 +67,7 @@ export function RangesPage() {
               <p>Stop if it reads under 50 or over 200.</p>
               <p>Adjust the dispenser. Test again.</p>
             </div>
-            <p>Test the final rinse periodically. From 50 to 200 but not at 100? Adjust the dispenser toward 100. Then test again.</p>
+            <p>Test the final rinse periodically. At 50 to 99, or 101 to 200? Adjust the dispenser toward 100. Then test again.</p>
             <p>Let dishes air dry, or rinse them with drinking water. Don’t use it on silver or silver plate.</p>
             <p>For automatic dispensing systems. High-temp machines sanitize with heat, so this range isn’t for them.</p>
           </section>
@@ -93,13 +93,6 @@ export function RangesPage() {
           </section>
         </div>
 
-        <div className="eg-print-bar">
-          <p>One letter-size page, with a week’s log. It prints in black to save ink.</p>
-          <button type="button" className="eg-button" onClick={() => window.print()}>
-            Print the sheet
-          </button>
-        </div>
-
         <section className="eg-steps">
           <h2>Out of range?</h2>
           <ol>
@@ -118,6 +111,13 @@ export function RangesPage() {
             </a>
           </p>
         </section>
+
+        <div className="eg-print-bar">
+          <p>One letter-size page, with a week’s log. It prints in black to save ink.</p>
+          <button type="button" className="eg-button" onClick={() => window.print()}>
+            Print the sheet
+          </button>
+        </div>
 
         <section className="eg-log">
           <h2>

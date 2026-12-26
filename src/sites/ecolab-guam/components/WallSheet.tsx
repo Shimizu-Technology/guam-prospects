@@ -16,47 +16,94 @@ export function TapedSheet({ children, className = "" }: { children: ReactNode; 
   );
 }
 
-/** The three sinks under the sheet, cut open, with a strip dipped in the third. */
+const SINKS = [
+  { x: 34, water: "#4f8fb8" },
+  { x: 218, water: "#9cc3d6" },
+  { x: 402, water: "#7ca875" },
+];
+/** Cut by hand, so no edge is quite straight. */
+const basin = (x: number, top: number) => `M${x + 1} ${top}l81-1 82 1.500 1 ${165 - top}c0 12-7 19-19 19.500l-63-1-64 .8c-12 0-19-7-19.500-19Z`;
+
+/** The three sinks under the sheet, cut from paper like the pads: wash, rinse, and a strip dipped in the third. */
 export function Sinks() {
   return (
     <svg className="eg-sinks" viewBox="0 0 600 200" aria-hidden="true">
+      <defs>
+        <filter id="eg-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="9" result="noise" />
+          <feColorMatrix in="noise" values="0 0 0 0 0  0 0 0 0 0.02  0 0 0 0 0.1  0 0 0 0.5 -0.19" result="speck" />
+          <feComposite in="speck" in2="SourceAlpha" operator="in" result="cut" />
+          <feMerge>
+            <feMergeNode in="SourceGraphic" />
+            <feMergeNode in="cut" />
+          </feMerge>
+        </filter>
+        <linearGradient id="eg-steel" x2="0" y2="1">
+          <stop stopColor="#dbe3e6" />
+          <stop offset="1" stopColor="#b9c6cc" />
+        </linearGradient>
+        <radialGradient id="eg-damp" cx=".5" cy=".42" r=".72">
+          <stop offset=".6" stopColor="#140a28" stopOpacity="0" />
+          <stop offset="1" stopColor="#140a28" stopOpacity=".24" />
+        </radialGradient>
+        {SINKS.map(({ x }) => (
+          <clipPath key={x} id={`eg-basin-${x}`}>
+            <path d={basin(x, 70)} />
+          </clipPath>
+        ))}
+      </defs>
+
       {/* Taps, one between each pair. */}
       {[208, 392].map((x) => (
-        <g key={x}>
-          <path d={`M${x} 64V26a20 20 0 0 1 20-20h8a18 18 0 0 1 18 18v10`} className="eg-sinks-tap" />
-          <path d={`M${x - 15} 66v-9a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v9Z`} className="eg-sinks-steel" />
+        <g key={x} className="eg-sinks-cut">
+          <path d={`M${x} 64V27a21 21 0 0 1 21-21h6a19 19 0 0 1 19 19v11`} className="eg-sinks-tap" />
+          <path d={`M${x - 17} 66l1.500-13 31-.5 1.500 13.500Z`} />
+          <path d={`M${x - 3.5} 48V27a24 24 0 0 1 10-19`} className="eg-sinks-shine" />
         </g>
       ))}
-      <path d="M-2000 78h4600v140h-4600z" className="eg-sinks-front" />
-      {[34, 218, 402].map((x) => (
-        <path key={x} d={`M${x} 70h164v96a18 18 0 0 1-18 18h-128a18 18 0 0 1-18-18Z`} className="eg-sinks-basin" />
+
+      <path d="M-2000 74h4600v140h-4600z" fill="url(#eg-steel)" />
+      {SINKS.map(({ x, water }) => (
+        <g key={x}>
+          <path d={basin(x, 70)} fill="#5f717b" filter="url(#eg-grain)" />
+          <g clipPath={`url(#eg-basin-${x})`}>
+            <path d={`M${x - 4} 102q22-4 44-1t44-1 44 1 44-1v92h-176Z`} fill={water} filter="url(#eg-grain)" />
+          </g>
+        </g>
       ))}
-      {/* Wash, rinse, and what the strip tests. */}
-      <circle cx="116" cy="124" r="42" className="eg-sinks-plate" />
-      <circle cx="116" cy="124" r="27" className="eg-sinks-line" />
-      <circle cx="286" cy="128" r="38" className="eg-sinks-plate" />
-      <circle cx="286" cy="128" r="24" className="eg-sinks-line" />
-      <circle cx="322" cy="136" r="34" className="eg-sinks-plate" />
-      <circle cx="322" cy="136" r="21" className="eg-sinks-line" />
-      <g transform="rotate(9 500 90)">
-        <path d="M480 -14h38v158h-38z" className="eg-sinks-strip" />
-        <path d="M485 104h28v34h-28z" className="eg-sinks-pad" />
-      </g>
-      <path d="M38 104h156v62a14 14 0 0 1-14 14H52a14 14 0 0 1-14-14Z" className="eg-sinks-water" />
-      <path d="M222 104h156v62a14 14 0 0 1-14 14H236a14 14 0 0 1-14-14Z" className="eg-sinks-water" data-rinse="" />
-      <path d="M406 104h156v62a14 14 0 0 1-14 14H420a14 14 0 0 1-14-14Z" className="eg-sinks-water" data-third="" />
+
+      {/* Plates standing in the water. */}
       {[
-        [52, 104, 11],
-        [70, 99, 15],
-        [92, 104, 12],
-        [150, 103, 12],
-        [168, 98, 14],
-        [184, 105, 9],
-      ].map(([x, y, r]) => (
-        <circle key={x} cx={x} cy={y} r={r} className="eg-sinks-suds" />
+        { x: 98, y: 134, r: 38, color: "#4f8fb8" },
+        { x: 137, y: 139, r: 34, color: "#4f8fb8" },
+        { x: 284, y: 134, r: 38, color: "#9cc3d6" },
+        { x: 323, y: 139, r: 34, color: "#9cc3d6" },
+      ].map(({ x, y, r, color }) => (
+        <g key={x} className="eg-sinks-cut">
+          <circle cx={x} cy={y} r={r} className="eg-sinks-plate" />
+          <circle cx={x} cy={y} r={r * 0.66} className="eg-sinks-line" stroke={color} />
+        </g>
       ))}
-      <path d="M-2000 64h4600v14h-4600z" className="eg-sinks-steel" />
-      <path d="M38 64h156v14H38zM222 64h156v14H222zM406 64h156v14H406z" className="eg-sinks-basin" />
+      {/* Suds, cut in one piece. */}
+      <path
+        className="eg-sinks-plate eg-sinks-cut"
+        d="M40 110c-4-12 8-20 17-14 3-13 21-15 27-4 8-8 20-5 22 4 8-7 19-4 21 4 7-10 22-9 26 1 8-9 23-5 24 6 8 0 13 7 9 13-7 6-15 3-19-2-6 7-17 7-22 0-6 7-18 7-23-1-6 6-17 6-22-1-7 8-20 7-25-1-9 8-30 7-35-5Z"
+      />
+      {SINKS.map(({ x }) => (
+        <path key={x} d={basin(x, 70)} fill="url(#eg-damp)" />
+      ))}
+      <g transform="rotate(8 498 90)" className="eg-sinks-cut">
+        <path d="M479-22l39 .5.8 170-39.300-.6Z" className="eg-sinks-plate" />
+        <path d="M483 103l31-.6.8 39-31.300.5Z" fill="#7ca875" filter="url(#eg-grain)" />
+      </g>
+      {/* The water covers the pad, a little. */}
+      <path d="M405 102q22-4 44-1t44-1 44 1 27-1v40h-159Z" fill="#7ca875" opacity=".28" />
+
+      {/* The rim, with its lit edge. */}
+      <g className="eg-sinks-cut">
+        <path d="M-2000 62h4600v13l-2034 .5-1-6-163 .4-1 5.600-20-.3-1-5.500-163 .6-1 5.200-19-.3-1-5.500-163 .5-1 5.300-2031-.5Z" fill="#cdd8dc" />
+      </g>
+      <path d="M-2000 63.500h4600" stroke="#fdfcf9" strokeWidth="2" />
     </svg>
   );
 }

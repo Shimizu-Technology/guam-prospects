@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
+import { AskSheet } from "../../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../../kit/ConceptShell";
 import { AskContext } from "../ask";
 import { BASE, BRANCH } from "../data";
 import type { AskAbout } from "../questions";
-import { AskForm } from "./AskForm";
 
 const NAV = [
   { to: `${BASE}/products`, label: "Products" },
@@ -53,7 +53,7 @@ export function Layout({ title, page }: { title?: string; page: ReactNode }) {
       }
     >
       <AskContext value={setCurrent}>{page}</AskContext>
-      {current && <AskForm ask={current} onClose={() => setCurrent(null)} />}
+      {current && <AskSheet {...current} contact={{ label: BRANCH.name, phone: BRANCH.phone }} messageLabel="Question from the website:" onClose={() => setCurrent(null)} />}
     </ConceptShell>
   );
 }

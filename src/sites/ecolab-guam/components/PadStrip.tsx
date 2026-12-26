@@ -82,7 +82,7 @@ export function PadStrip() {
           </button>
         )}
       </LongStrip>
-      <div id="pad-text" className="eg-stop-text" role="tabpanel" aria-labelledby={`tab-${open.id}`}>
+      <div id="pad-text" className="eg-stop-text" role="tabpanel" aria-labelledby={`tab-${open.id}`} style={{ "--at": PADS.indexOf(open), "--pad": open.color } as CSSProperties}>
         <div>
           <h3>{open.name}</h3>
           <p className="eg-stop-sentence">{open.sentence}</p>

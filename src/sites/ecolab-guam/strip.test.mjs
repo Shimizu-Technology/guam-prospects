@@ -125,23 +125,28 @@ for (const engine of ["chromium", "webkit"]) {
 
         test(`${width}, ${id}: every number can be seen, is never covered, and answers a single or a double tap`, async () => {
           const { page, chosen, tap } = await open(engine, width, id);
-          const place = () => page.evaluate(() => [window.scrollY, document.querySelector(".eg-chart").getBoundingClientRect().top, document.querySelector(".eg-note").getBoundingClientRect().top]);
+          const place = () => page.evaluate(() => [document.querySelector(".eg-chart").getBoundingClientRect().top, document.querySelector(".eg-note").getBoundingClientRect().top].map((y) => Math.round(y + window.scrollY)));
           const at = await layout(page);
           const still = await place();
           for (const mark of at.marks) assert.ok(mark.bottom <= SIZES[width] + 0.5 && mark.top >= 0, `on the first screen: ${JSON.stringify(mark)}`);
           for (const [i, b] of at.bands.entries()) {
             assert.ok(b.bottom <= SIZES[width] + 0.5, `number ${i} ends at ${b.bottom}`);
             assert.ok(b.bottom - b.top >= 44 && b.right - b.left >= 44);
-            for (const wait of [0, 90, 400]) {
+            for (const wait of [0, 90, 200]) {
               const other = at.bands[(i + 3) % 6];
               await tap(other.left + 20, (other.top + other.bottom) / 2);
               await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
               assert.equal(await chosen(), i, "first tap");
-              await page.waitForTimeout(wait);
-              await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
-              assert.equal(await chosen(), i, "second tap");
+              if (wait < 200 || width >= 390) {
+                await page.waitForTimeout(wait);
+                await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+                assert.equal(await chosen(), i, "second tap");
+              }
+              // A short phone brings the answer up. Nothing on the page changes size or place.
+              await page.waitForTimeout(700);
+              assert.deepEqual(await place(), still, "the page's own layout moved");
+              await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
               assert.deepEqual(await layout(page).then((l) => l.bands), at.bands, "the numbers stay put");
-              assert.deepEqual(await place(), still, "the page moved");
             }
           }
           await page.close();
@@ -256,6 +261,64 @@ test("choosing the other test starts blank", async () => {
     await page.locator('.eg-switch button[aria-pressed="true"]', { hasText: "Quat" }).waitFor();
     assert.equal(await chosen(), -1);
     assert.equal(await page.locator(".eg-chart[data-read]").count(), 0);
+    await page.close();
+  }
+});
+
+test("right after a tap, the number and what to do are on the screen, on every short phone", async () => {
+  for (const engine of ["chromium", "webkit"]) {
+    for (const [width, height] of [
+      [320, 568],
+      [320, 640],
+      [360, 640],
+      [375, 667],
+      [390, 664],
+      [390, 844],
+      [844, 390],
+    ]) {
+      for (const id of Object.keys(TESTS)) {
+        for (const reducedMotion of width === 320 ? ["no-preference", "reduce"] : ["no-preference"]) {
+          const { page, chosen } = await open(engine, width, id, { height, reducedMotion });
+          for (let i = 0; i < 6; i += 1) {
+            const at = `${engine} ${width} × ${height}, ${id}, number ${i}`;
+            await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+            await page.locator(".eg-band").nth(i).click();
+            // Nearly always inside a second. A busy machine gets longer.
+            await page.waitForFunction(
+              () => {
+                const inView = (el) => el && el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().bottom <= window.innerHeight;
+                return inView(document.querySelector("[data-on] .eg-number")) && inView(document.querySelector("[data-on] .eg-act"));
+              },
+              undefined,
+              { timeout: 5000 },
+            ).catch(() => assert.fail(`${at}: the answer is off the screen`));
+            assert.equal(await chosen(), i, at);
+            if (height > 500) assert.ok((await page.locator(".eg-band").nth(i).boundingBox()).y >= 0, `${at}: the number tapped is still in view`);
+          }
+          await page.close();
+        }
+      }
+    }
+  }
+});
+
+test("the wall sheet prints on one letter page, down to its last line", async () => {
+  for (const width of [390, 1280]) {
+    const page = await browsers.chromium.newPage({ viewport: { width, height: 844 } });
+    await page.goto(`${base}/ecolab-guam/ranges`, { waitUntil: "load" });
+    await page.locator(".eg-sheet-foot").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    for (const how of [{ preferCSSPageSize: true }, { format: "Letter", margin: { top: "0.5in", right: "0.5in", bottom: "0.5in", left: "0.5in" } }]) {
+      const pdf = (await page.pdf(how)).toString("latin1");
+      assert.deepEqual([...pdf.matchAll(/\/Count (\d+)/g)].map((m) => m[1]), ["1"], `from ${width}`);
+    }
+    // Laid out at the paper's own width: everything down to the last caution fits, with room for another browser's fonts.
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: "print" });
+    const foot = page.locator(".eg-sheet-foot");
+    assert.match(await foot.innerText(), /health inspector decide\.$/);
+    const { y, height } = await foot.boundingBox();
+    assert.ok(y + height <= 960 - 14, `from ${width}: the last line ends at ${y + height} of 960`);
     await page.close();
   }
 });
