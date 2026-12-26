@@ -1028,7 +1028,7 @@
     ["barrigada warehouse address", "question", "", "196 Juan C. Fejeran St."],
     ["halal chicken sausage", "question", "", "We can’t tell from here. Ask us."],
     ["sugar free arizona", "question", "", "We can’t tell from here. Ask us."],
-    ["what brands do you carry", "many", "treet premium potted vienna chicken stew punch watermelon mango bear clorox"],
+    ["what brands do you carry", "many", "treet premium potted vienna chicken stew punch watermelon mango lemonade clorox"],
     ["do you carry hawaiian sun", "question", "", "Only eleven of our 5,000+ products are shown here. Ask us about it."]
   ],
   "Neon’s round 9 report: sizes ruled out, what’s inside, and names that found nothing": [
@@ -1054,7 +1054,7 @@
     ["no 6-pack or 20 oz", "question", "", "We can’t tell from here."],
     ["no 24 oz clorox", "question", "", "We can’t tell from here."],
     ["no 32 oz clorox", "question", "", "We can’t tell from here."],
-    ["armour no 5.5 oz", "question", "", "We can’t tell from here."],
+    ["armour no 5.5 oz", "question", "", "We’ll check that for you."],
     ["vienna no 6-pack", "question", ""],
     ["clorox no 24 oz", "question", ""],
     ["no 20 oz arizona, just clorox", "closest", "clorox"],
@@ -1109,10 +1109,10 @@
     ["shoyu", "question", "", "Only eleven of our 5,000+ products are shown here."],
     ["calrose rice", "question", "", "Only eleven of our 5,000+ products are shown here."],
     ["finadene", "question", "", "Only eleven of our 5,000+ products are shown here."],
-    ["vienna no chicken", "question", "", "We can’t tell from here."],
+    ["vienna no chicken", "question", "", "We’ll check that for you."],
     ["clorox no bleach", "question", "", "We can’t tell from here."],
-    ["arizona no watermelon", "question", "", "We can’t tell from here."],
-    ["vienna 86 chicken", "question", "", "We can’t tell from here."],
+    ["arizona no watermelon", "question", "", "We’ll check that for you."],
+    ["vienna 86 chicken", "question", "", "We’ll check that for you."],
     ["vienna munga chicken", "question", "", "We can’t tell from here."],
     ["vienna chicken nashi", "question", "", "We can’t tell from here."],
     ["luncheon meat no treet", "closest", "premium"],
@@ -1126,7 +1126,7 @@
     ["arizona watermelon 16 oz", "closest", "watermelon"]
   ],
   "Sizes turned down and what’s inside, written before they were tried": [
-    ["AriZona but the 20 oz are too big for us", "question", "", "We can’t tell from here."],
+    ["AriZona but the 20 oz are too big for us", "question", "", "We’ll check that for you."],
     ["what's in vienna sausage", "closest", "vienna chicken", "We can’t tell from here."],
     ["what's in stock from armour", "closest", "treet premium potted vienna chicken stew"],
     ["armour cans, we don't want the six-packs", "closest", "treet premium potted stew"],

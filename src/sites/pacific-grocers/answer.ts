@@ -1,6 +1,6 @@
 import { dietRequest, saysNo } from "../../kit/diet.ts";
 import { splitOrder } from "../../kit/order.ts";
-import { unsureWords } from "../../kit/plain.ts";
+import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { fold } from "../../kit/search.ts";
 import { agrees, comesIn, takeAmounts, TAKEN, type Amount } from "./amounts.ts";
 import { AS_TYPED, formatList, nameOf, PUBLISHED_ITEMS, type PublishedItem } from "./data.ts";
@@ -108,8 +108,6 @@ function ruledOut(line: string): { thing: [from: number, to: number]; all: [from
 }
 /** "No treet left", "we don't have any stew left": the shelf's empty, and they want it back. */
 const RUN_OUT = /\b(?:no|not|don['’]?t|haven['’]?t|do not)\b(?![^,;.\n]*\b(?:room|space|use|need|interest|appetite|love)\b)(?=[^,;.\n]{1,40}\bleft\b(?! (?:off|out)\b))/gi;
-/** "Treet is out", with nothing else said. After a comma it could mean leave it out. */
-const IS_OUT = /^([^,;.\n]+\b(?:is|are|all)) out[.!\s]*$/i;
 const RESTOCK = String.raw`[,;.!]+\s*(?:(?:and|so|please|pls|can|could|may|i|we|you|u|just|gonna|gotta|would|id|i['’]d|we['’]d|like|to)\s+)*(?:need|want|send|bring|get|order|restock|reorder|give|another|more|looking for|\d)\b`;
 /** Ways to say the shelf is empty. The words in the groups say only that, so they can't turn anything down: "Treet is out, need 3 cases", "no more treet on my shelf, need 5". */
 const EMPTY_SHELF = [
@@ -158,13 +156,15 @@ const FREE_DELIVERY = /\b(deliver\w*(?:\s+\S+){0,2}?)\s+free\b(?!\s+(?:of|from)\
  */
 function unreadNo(line: string, tokens: Token[]): boolean {
   const left = withoutRead(line, tokens).replace(/^((?:is|are|was|were|has|have|did)\b[^,;]*)\bdiscontinued\b/i, "$1");
-  return PASSING.test(left) || NONE.test(left) || saysNo(left.replace(FREE_DELIVERY, "$1").replace(RUN_OUT, "").replace(IS_OUT, "$1"), PRINTED);
+  return PASSING.test(left) || NONE.test(left) || saysNo(left.replace(FREE_DELIVERY, "$1").replace(RUN_OUT, ""), PRINTED);
 }
 /** The line without each "no" we did read, and what it ruled out. */
 function withoutRead(line: string, tokens: Token[]): string {
   let left = line;
   const drop = (from: number, to: number) => (left = left.slice(0, from) + " ".repeat(to - from) + left.slice(to));
-  const named = (refused: Token[]) => refused.some((t) => t.role === "known" || refusedSize(t)) && !refused.some((t) => t.role === "unknown");
+  // It's read only when each word of it takes something of ours away.
+  const takes = (t: Token) => t.words.some((word) => PUBLISHED_ITEMS.some((item) => findsBy(item, word)));
+  const named = (refused: Token[]) => refused.some((t) => t.role === "known" || refusedSize(t)) && !refused.some((t) => t.role === "unknown" || (t.role === "known" && !takes(t)));
   for (const { thing, all } of ruledOut(line)) if (named(tokens.filter((t) => t.start >= thing[0] && t.end <= thing[1]))) drop(all[0] - (/\bbut\s+$/i.exec(line.slice(0, all[0]))?.[0].length ?? 0), all[1]);
   for (const [i, token] of tokens.entries()) {
     if (token.refused || !(NEGATIONS.has(token.words[0] ?? "") || token.words[0] === "but")) continue;
@@ -215,7 +215,7 @@ const NOWHERE = new Set("nobody somebody cares noone none now others other trash
 const FOR_WHOM = new Set(
   ("typhoon typhoons hurricane storm supplies supply stocking kit kits emergency shipment shipments shipping expiration expiry program programs project sari station stations apartment apartments condo condos villa villas barracks dorm dorms golf course courses football soccer softball baseball basketball volleyball league camping camp camps hike hiking race marathon " +
     "airport airline airlines cruise tour tours bus buses van dive diving jobsite construction site sites worksite clubhouse pavilion park parks library museum temple mosque chapel convent parish nursing care center centers centre camper luau memorial retreat seminar training workshop orientation ceremony parade inauguration homecoming prom exam exams semester " +
-    "household cleaning crew shift night breakroom pantry shelf shelves aisle display dock forklift trailer reefer hospital ward caregiver senior seniors veterans troops soldiers sailors airmen students teachers nurses guard guards fishermen divers surfers players neighbors coworkers cousin cousins auntie uncle nana tata mama papa grandma grandpa mother father mom dad wife husband son daughter brother sister " +
+    "household housekeeping driver cleaning crew shift night breakroom pantry shelf shelves aisle display dock forklift trailer reefer hospital ward caregiver senior seniors veterans troops soldiers sailors airmen students teachers nurses guard guards fishermen divers surfers players neighbors coworkers cousin cousins auntie uncle nana tata mama papa grandma grandpa mother father mom dad wife husband son daughter brother sister " +
     "commissary exchange px bx nex karaoke tenant tenants landlord renters rate rates box boxes lanai backyard garage office teachers lounge gate area loading hardware mall flyer flyers asked asks").split(" "),
 );
 /** Whole ways of asking with a word in them that means something else in other company. The first group, where there is one, stays. */
@@ -233,7 +233,6 @@ const PLAIN_ASKING = [
   /\b(?:have|got)(?![^,;.\n]*\b(?:room|space|use|need|interest|appetite|love)\b)( [^,;.\n]{1,40}?) left\b(?=\s*(?:$|[?,;.\n]))/gi,
   /\bhold(?= \d+ (?:cases?|cs|cans|bottles|packs?|pallets?)\b)/gi,
   /^((?:is|are|was|were|has|have|did)\b[^,;]*)\bdiscontinued\b/gi,
-  IS_OUT,
   FREE_DELIVERY,
 ];
 const insideOf = (typed: string) => asksInside(typed, (word) => knownAs(fold(word)) !== undefined && !BRANDS.includes(knownAs(fold(word)) ?? ""));
@@ -415,6 +414,8 @@ const DRINKS = new Set("drink beverage juice fruit cocktail cold tall boy".split
 /** Only the kind of thing: "beverages", "canned meats". Inside a longer request it doesn't name our four drinks. */
 const isKind = (words: ReadonlySet<string>) => [...words].every((word) => DRINKS.has(word) || word === "canned" || word === "meat") && !(words.has("tall") && words.has("boy"));
 
+const findsBy = (item: PublishedItem, word: string) => (LINES[item.id]?.may ?? "").split(" ").includes(word);
+
 function itemsFor(words: ReadonlySet<string>): PublishedItem[] {
   if (words.size === 0) return [];
   const has = (word: string) => words.has(word);
@@ -464,7 +465,8 @@ function refusedIn(tokens: Token[]): Set<PublishedItem> {
     const brand = PUBLISHED_ITEMS.filter((item) => words.has(item.brand.toLowerCase()));
     const rest = [...words].filter((word) => !BRANDS.includes(word));
     const exact = rest.join() === "meat" ? itemsFor(new Set(["armour", "meat"])) : itemsFor(words);
-    const loose = PUBLISHED_ITEMS.filter((item) => rest.some((word) => fold(item.name).split(" ").includes(word)));
+    // Whatever can find an item can turn it down: "regular" is the Original, and "light" is the Lite.
+    const loose = PUBLISHED_ITEMS.filter((item) => rest.some((word) => findsBy(item, word)));
     const spoken = rest.length === 0 ? brand : exact.length > 0 ? exact : [...brand, ...loose];
     const packed = (words.size > 0 ? spoken : PUBLISHED_ITEMS).filter((item) => sizes.some((size) => packedAs(item, size)));
     // "No 20 oz mango" is that one bottle. A size none of them comes in takes all of what they named.
@@ -543,7 +545,7 @@ function narrow(tokens: Token[], given: Named[]): { runs: Named[]; unclear: bool
       continue;
     }
     const { run: kept } = put;
-    used.add(word);
+    if (kept || packs.length > 0) used.add(word);
     if (kept) {
       if (runs.some((run) => wider(kept, run))) drop([kept]);
       drop(runs.filter((run) => wider(run, kept)));
@@ -714,7 +716,7 @@ export function answerTo(typed: string, rested = false): Answer {
   if (words.length === 0) return guess;
   // The word they're in the middle of isn't a strange one yet.
   if (!rested && words.length === 1 && fold(typed).endsWith(words[0] ?? "") && /[\p{L}\p{N}]$/u.test(typed)) return { kind: "writing", likely: [] };
-  return { kind: "question", said: MISREAD, aside: true, guess: surer(typed) ?? guess };
+  return { kind: "question", said: MISREAD, aside: true, guess: surely(line, tokens) };
 }
 /** What a sentence is about, when that's one or two things we show and the answer so far says only that eleven are here. */
 function mentioned(answer: Answer, line: string, tokens: Token[]): PublishedItem[] {
@@ -722,13 +724,14 @@ function mentioned(answer: Answer, line: string, tokens: Token[]): PublishedItem
   const items = PUBLISHED_ITEMS.filter((item) => runsIn(tokens.map((t) => (t.role === "unknown" ? { ...t, role: "context" as const } : t))).some((run) => run.items.length <= 2 && !run.near && run.items.includes(item)));
   return items.length <= 2 ? items : [];
 }
-/** "Last time you sent chicken vienna, wrong. Need regular vienna": what's plainly asked for stands apart from the rest of what's named. */
-function surer(typed: string): Answer | null {
-  const pieces = typed.split(/[,;.!?\n]+/).map((piece) => piece.trim()).filter((piece) => namedIn(tokensOf(piece)).length > 0);
-  const plainly = pieces.filter((piece) => ORDERS.test(piece) && !unreadNo(piece, tokensOf(piece)) && unsure(piece, tokensOf(piece)).length === 0);
-  if (plainly.length === 0 || plainly.length === pieces.length) return null;
-  const answer = guessFor(plainly.join(", "), true);
-  return "items" in answer ? answer : null;
+/** What "Show what we matched" may bring out: only the pieces that read plainly on their own, and nothing they turned down anywhere in the line. Often that's nothing. */
+function surely(line: string, tokens: Token[]): Answer | undefined {
+  const holds = (part: string) => namedIn(tokensOf(part)).length > 0;
+  const parts = partsToShow(splitOrder(line, { names: PRINTED }), holds).filter((part) => !unreadNo(part, tokensOf(part)) && unsure(part, tokensOf(part)).length === 0);
+  if (parts.length === 0) return undefined;
+  const answer = guessFor(parts.join("\n"), true);
+  const refused = refusedIn(tokens);
+  return "items" in answer && !answer.items.some((item) => refused.has(item)) ? answer : undefined;
 }
 function guessFor(typed: string, rested: boolean): Answer {
   const { says, whole, tokens, line, unclear, ...request } = requestIn(typed);
@@ -817,7 +820,7 @@ function alsoIn(typed: string, tokens: Token[], named: Named[]): string[] {
     // "Calrose rice for Rosa" is the rice. Without a word we know for goods, only a thing with an amount, or a plain line of a list, is one.
     const sure = goods.findIndex((token) => !token.words[0] || isGoods(token.words[0]));
     const plain = within.every(({ token }) => token.role !== "context") && goods.length < 4 && (within.some(({ token }) => token.amount || /^\d/.test(token.typed)) || (parts.length > 2 && !goods.some((token) => /^\p{Lu}/u.test(token.typed))));
-    if (goods.length === 0 || (sure < 0 && !plain)) continue;
+    if (goods.length === 0 || (sure < 0 && (!plain || goods.some((token) => FOR_WHOM.has(token.words[0] ?? ""))))) continue;
     const beside = (a?: Token, b?: Token) => a !== undefined && b !== undefined && !tokens.some((t) => t.start >= a.end && t.end <= b.start && t.role === "context" && t.words[0] !== "with");
     let [first, last] = sure < 0 ? [0, goods.length - 1] : [sure, sure];
     while (beside(goods[first - 1], goods[first])) first--;
