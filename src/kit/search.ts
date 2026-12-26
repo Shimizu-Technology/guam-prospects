@@ -10,7 +10,8 @@ const REAL_WORDS = new Set(
 
 /** Everyday words in a request. They're never a misspelled product ("leave" isn't "loaf", "couple" isn't "coupe"). A product with the word in its name still matches. */
 const EVERYDAY = new Set(
-  ("about after again allow also always amount another anyone anything around asap away back been before behind being below best better between both bring " +
+  ("cheap cheaper cheapest whichever either whatever wherever brunch breakfast wedding fiesta " +
+    "about after again allow also always amount another anyone anything around asap away back been before behind being below best better between both bring " +
     "budget business call called came card care carry cash catch change charge check children church class clean clear close closed come cost could couple " +
     "customer daily date days deal deliver delivery different dine dinner does done door down drive drop during each early easy else email employee enough " +
     "even event ever every everyone everything extra family fast feed feel fill find fine first five folks follow food forget form four free fresh friday " +
