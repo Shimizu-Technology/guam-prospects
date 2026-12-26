@@ -1,6 +1,6 @@
 import { saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
-import { unsureWords } from "../../kit/plain";
+import { partsToShow, unsureWords } from "../../kit/plain";
 import { claimsIn, claimsOn, needIn, type Need } from "./claims";
 import { PRICED, SAYS_BYE, UNSURE_HOW_MANY, hear } from "./hear";
 import { serviceIn } from "./service";
@@ -1936,24 +1936,39 @@ function settle(all: Line[], typed: string, found: Found, rest: string[] | undef
   const isnt = /\d{4}/.test(typed) && read.parts.length === 0 ? opposites(typed) : [];
   if (isnt.length > 0 && shown.some((l) => isnt.some((mark) => readLine(l).marks.has(mark)))) return { ...NOTHING, facts: read.facts, kind: "unsure", no: true };
   if (!rest) return read;
-  /** What to do with a sentence that may mean something else. One about a cut, or something being too heavy, could be a no to rows it matched, so those aren't offered at all. */
-  const mayBe = (): Found =>
-    /(?<!\b(?:mop|shower|ox|turkey|pork|beef|fish|chicken|pig|pigs|taco|soup|egg|pastry|pasta|lobster|marrow|neck|back|hard|soft|tortilla|salmon|yellow|garlic|lettuce|cabbage) )\b(?:heads?|tails?|shells?|skins?|bones?)\b(?![- ]?(?:on|off|in|less)\b)|\btoo (?:[a-z]+)\b|\blast time\b/.test(typed.toLowerCase())
-      ? { ...NOTHING, facts: read.facts, kind: "unsure", no: read.no }
-      : { ...read, guess: true, kind: read.kind === "all" ? "closest" : read.kind };
-  if (TOGETHER.test(plainText(rest.join(", ")).replace(/'/g, ""))) return mayBe();
+  // A piece holds an item when a word of it is on a line that was found, past how it comes: "large", "cases".
+  const holds = (part: string) => (part.toLowerCase().match(/[a-z\d]+/g) ?? []).map((w) => [w, single(w)]).some((w) => !w.some((x) => HOW.has(x) || FILLER.has(x) || isEveryday(x)) && shown.some((l) => w.some((x) => readLine(l).words.has(x) || readLine(l).raw.has(x) || readLine(l).brand.has(x) || l.itemNumber.endsWith(x))));
   // A part with nothing under it can't show what they meant to leave out.
   const empty = new Set(read.parts.length > 0 ? rest.filter((part) => read.parts.some((p) => p.lines.length === 0 && (p.typed === part || needOf(p.typed, pages)?.rest === part || ruledOut(p.typed, pages).rest === part))) : []);
   // HORN OF PLENTY, EASY OFF and LEE CHEUNG WO are only brands.
   turned ??= [...new Set(pages.every.map((l) => l.brand.toLowerCase()))].filter((b) => /\b(?:plenty|enough|off|out|wo|no|not|less|free|go|back|over|stop|cut)\b/.test(b) && b.includes(" "));
   const clear = (part: string) => asTyped((turned ?? []).reduce((text, brand) => text.replaceAll(brand, " "), part.toLowerCase())).replace(/\b1[a-z]+\b/g, " ").replace(KNOWN_TOGETHER, " ");
+  /** What to do with a sentence that may mean something else: only the pieces that read plainly by themselves can be shown when they ask, and never a line another piece is about. */
+  const mayBe = (): Found => {
+    const nothing: Found = { ...NOTHING, facts: read.facts, kind: "unsure", no: read.no };
+    // One about a cut, or something being too heavy, could be a no to any row it matched.
+    if (/(?<!\b(?:mop|shower|ox|turkey|pork|beef|fish|chicken|pig|pigs|taco|soup|egg|pastry|pasta|lobster|marrow|neck|back|hard|soft|tortilla|salmon|yellow|garlic|lettuce|cabbage) )\b(?:heads?|tails?|shells?|skins?|bones?)\b(?![- ]?(?:on|off|in|less)\b)|\btoo (?:[a-z]+)\b|\blast time\b/.test(typed.toLowerCase())) return nothing;
+    const pieces = clausesOf(typed, pages).map((c) => c.typed);
+    const plainly = partsToShow(pieces, holds).filter((piece) => !TOGETHER.test(plainText(piece).replace(/'/g, "")) && unsureWords(clear(piece), knows(pages, clear(piece)), [clear(piece)], holds).length === 0);
+    if (plainly.length === 0) return nothing;
+    // "Oxtail, actually make that milk" and "is oxtail worth it, I doubt it": a piece about the one before it could be about any of them.
+    if (pieces.some((piece) => /\b(?:make|change|switch) (?:it|that|them|those)\b|\bactually\b/i.test(piece) || (!holds(piece) && unsureWords(clear(piece), knows(pages, clear(piece)), [clear(piece)], () => true).length > 0))) return nothing;
+    const others = pieces.filter((piece) => !plainly.includes(piece) && holds(piece)).flatMap((piece) => { const its = lookUp(pages.every, pages, hear(withoutDate(piece)).core, false); return its ? its.found : []; });
+    const again = search(all, plainly.join(", "));
+    const keep = (l: Line) => !others.includes(l);
+    const lines = again.lines.filter(keep);
+    const close = again.close.filter(keep);
+    const parts = again.parts.map((p) => ({ ...p, lines: p.lines.filter(keep) }));
+    if (lines.length + close.length + parts.flatMap((p) => p.lines).length === 0) return nothing;
+    delete again.rest;
+    return { ...again, lines, close, parts, facts: read.facts, no: read.no, guess: true, kind: again.kind === "all" ? "closest" : again.kind };
+  };
+  if (TOGETHER.test(plainText(rest.join(", ")).replace(/'/g, ""))) return mayBe();
   // "Our school is doing a fun run, need 4 cases of paper towels": who they are names nothing on the list, and the rest says plainly what they need.
   const wanted = rest.filter((part) => !empty.has(part));
   const chat = empty.size > 0 && wanted.some((part) => ASKED_FOR.test(part.toLowerCase()));
   const nothing = new Set([...empty].map(clear));
   const plain = (chat ? wanted : rest).map((part) => part.replace(BEFORE_ASKING, (all, before: string) => (UNSETTLED.test(before) || saysNo(before) || lookUp(pages.every, pages, hear(before).core, false)?.exact ? all : all.slice(before.length)))).map(clear).filter((part) => /[a-z]/i.test(part));
-  // A piece holds an item when a word of it is on a line that was found, past how it comes: "large", "cases".
-  const holds = (part: string) => (part.toLowerCase().match(/[a-z\d]+/g) ?? []).map((w) => [w, single(w)]).some((w) => !w.some((x) => HOW.has(x) || FILLER.has(x) || isEveryday(x)) && shown.some((l) => w.some((x) => readLine(l).words.has(x) || readLine(l).raw.has(x) || readLine(l).brand.has(x) || l.itemNumber.endsWith(x))));
   const strange = unsureWords(plain.join(", "), knows(pages, plain.join(" ")), plain, (part) => !nothing.has(part) && holds(part));
   return strange.length > 0 ? mayBe() : read;
 }
@@ -1966,10 +1981,10 @@ const UNSETTLED = /\b(?:why|who|whoever|how|after|when|whenever|before|since|bec
 /** Words that are plain by themselves and aren't together: "spare us the oxtail", "credit us for the rice", "the rice can wait". */
 const TOGETHER = /\b(?:budget on|last time (?:you|we|they|i|it)|(?:do|does|did) (?:we|i|it|she|he) look like|(?:its?|is|are|was) (?:garbage|trash|rubbish)|(?:pulled|scrubbed|bump(?:ed)?|struck|wiped|erased?|taken) (?:[a-z]+ ){0,3}(?:from|off)|(?!(?:cheap|bigg|small|larg|few|oth|lat|soon|earli)er)[a-z]+er than|kidding|joking|(?:list|menu|order|truck) bar|(?:the|my|our|a) dogs?|already|expired|returns?|hated|clash\w*|demand|in the (?:bin|garbage|trash)|out of the (?:[a-z]+ ){0,3}business|can (?:stay|sit)|replacements? for|substitutes? for|alternatives? (?:to|for)|last thing (?:we|i|you|they|anyone|anybody)|take a hike|complain\w*|withh[eo]ld\w*|retir(?:ed?|ing)|(?:we|i|were|im|are|am|is|been) (?:cutting|fine|return)|spare (?:us|me)|credit (?:us|me)|(?:wrapped|fed|gave|give|given|giving) up|up with|out of (?:our|my) (?!country|kitchen|store)|can wait|contracts? (?:is|with)|with (?:another|a different) (?:company|supplier|vendor)|(?:tastes?|smells?|looks?|went|gone) (?:off|bad|old|funny|weird)|returns?(?: the| my| our| this| these)|(?:freezer|fridge|cooler|storage|shelf|shelves) (?:is|are) (?:packed|full))\b/;
 /** Words that could turn a sentence around, but not in these. */
-const KNOWN_TOGETHER = /^(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,!]+(?:its|it's|it’s|this is|im|i'm) [a-z]+ (?:from|at|with|of)\b|^(?:yo|bruh|bro|sup)\b|^(?:(?:hi|hello|hey) )?(?:its|it.?s|this is|im|i.?m) (?:tony|ben|joe|john|mike|mark|dave|chris|jay|james|ken|kevin|ray|rob|ron|sam|tom|vince|frank|jesse|jose|juan|pedro|carlos|maria|mary|anna|ann|jen|jenny|joy|grace|liz|lisa|linda|tina|rose|rita|kim|lee|min|yuki|ken|kenji|mei|lin|leo|eric|alex|danny|eddie|george|paul|peter|steve|tess|dee|doris|jackie|marie|carmen|teresa)\b|\b(?:my|our) (?:lola|lolo|tita|tito|nana|nino|nina|saina|kuya)\b|^(?:i.?m|we.?re|i am|we are) (?:a|an|the) (?:[a-z]+ ){0,2}(?:chef|cook|caterer|baker|manager|owner|buyer|teacher|coach)\b|\b(?:the )?(?:spec|spec sheet|label|photos?|pictures?) (?:for|of) (?:the )?|\bclean(?:s|ing)? (?:[a-z]+ ){1,2}off\b|\b(?:beat|match) (?:this|that|the|their|my) price\b|\b(?:best|better|good|great) prices?\b|(?<=\bdo (?:you|u|yall|y.all|ya)(?: guys)? have [a-z ]{3,40}) yet\b|\bcare packages?\b|\b(?:any|a) chance (?:(?:i|we|you|u) (?:can|could|have|got|get|carry)|of getting)\b|\bforgot to (?:order|add|get|ask (?:for|about))\b|\bfollow(?:ing)? up on (?:my|our|the|an) order\b|\bcall (?:me|us) back about\b|\bput on (?:the |my |our )?(?=[a-z]+$)|^add(?:ing)? to (?:(?:my|our|the|last week.?s|yesterday.?s|today.?s) )?order\b|\b(?:swing|stop|come|drop) by (?=for\b|and (?:get|grab|pick))|(?<!\b(?:is|are|was|were|it|its|save|saved|saving) )\bfor (?:a|an|my|our|his|her) (?:(?!(?:old|last|other|former|closed|cancell?ed|no|not|never|less|dead|over|refund|return|credit|while|change|bit|reason|long|laugh|joke|loss)\b)[a-z]+ ){0,2}(?!(?:old|last|other|refund|return|credit|while|change|bit|reason|laugh|joke|loss|trash|bin|birds)\b)[a-z]+[.!?]*$|\bfor (?:(?:a|an|the|my|our|his|her|this|that) )?(?:(?!(?:old|last|other|former|closed|cancell?ed|no|not|never|less|dead|over)\b)[a-z]+ ){0,2}(?:party|fiesta|wedding|birthday|dinner|lunch|breakfast|brunch|menu|night|troops|soldiers|tournament|festival|picnic|banquet|shower|reunion|fundraiser|potluck|bbq|cookout|event|camp|game|church|school|team|crew|staff|snack bar|snack shack|food truck)\b|\b(?:uh+|um+|alot|a lot|wanna|gimme|lemme|let me (?:get|have|grab)|re-?order(?:ing)?|dishwashers?|poke)\b|\b(?:(?:set aside|drop off)(?= \d| a | some))|^(?:we|i) (?:sell|serve|make|run|own|cook)\b|\b(?:throw in|gonna|lol|haha|rn|(?:just|newly|recently) opened|(?:run|runn?ing|ran|getting) (?:super |very |really |so )?(?:low|short|out) (?:on|of)(?! (?:patience|reasons))|(?:you|u|ya)(?: guys)? still (?:have|carry|sell|stock|got|get)|we (?:sell|serve|make) (?=[a-z ]+ (?:and|so) (?:we )?(?:need|want))|(?:baby )?back ribs?|(?:less|low|lower|reduced) (?:sodium|salt|sugar|fat)|light (?:soy|sauce|meat|beer|syrup)|trash bags?|garbage bags?|trash can liners?|to[- ]go|take[- ]?out|bone out|cut up|hard shells?|low mein|deep dish|upside down|point end|(?:un)?till? (?=(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|next)|(?:can|could|pls|please) (?:(?:you|u)(?: please)? )?hold (?=\d)|al purpose|(?:do|did) (?:you|u) still (?:have|carry|sell|stock|get))\b/gi;
+const KNOWN_TOGETHER = /^(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,!]+(?:its|it's|it’s|this is|im|i'm) [a-z]+ (?:from|at|with|of)\b|^(?:yo|bruh|bro|sup)\b|^(?:(?:hi|hello|hey) )?(?:its|it.?s|this is|im|i.?m) (?:tony|ben|joe|john|mike|mark|dave|chris|jay|james|ken|kevin|ray|rob|ron|sam|tom|vince|frank|jesse|jose|juan|pedro|carlos|maria|mary|anna|ann|jen|jenny|joy|grace|liz|lisa|linda|tina|rose|rita|kim|lee|min|yuki|ken|kenji|mei|lin|leo|eric|alex|danny|eddie|george|paul|peter|steve|tess|dee|doris|jackie|marie|carmen|teresa)\b|\b(?:my|our) (?:lola|lolo|tita|tito|nana|nino|nina|saina|kuya)\b|^(?:i.?m|we.?re|i am|we are) (?:a|an|the) (?:[a-z]+ ){0,2}(?:chef|cook|caterer|baker|manager|owner|buyer|teacher|coach)\b|\b(?:the )?(?:spec|spec sheet|label|photos?|pictures?) (?:for|of) (?:the )?|\bclean(?:s|ing)? (?:[a-z]+ ){1,2}off\b|\b(?:beat|match) (?:this|that|the|their|my) price\b|\b(?:best|better|good|great) prices?\b|(?<=\bdo (?:you|u|yall|y.all|ya)(?: guys)? have [a-z ]{3,40}) yet\b|\bcare packages?\b|\b(?:any|a) chance (?:(?:i|we|you|u) (?:can|could|have|got|get|carry)|of getting)\b|\bforgot to (?:order|add|get|ask (?:for|about))\b|\bfollow(?:ing)? up on (?:my|our|the|an) order\b|\bcall (?:me|us) back about\b|\bput on (?:the |my |our )?(?=[a-z]+$)|^add(?:ing)? to (?:(?:my|our|the|last week.?s|yesterday.?s|today.?s) )?order\b|\b(?:swing|stop|come|drop) by (?=for\b|and (?:get|grab|pick))|(?<!\b(?:is|are|was|were|it|its|save|saved|saving) )\bfor (?:a|an|my|our|his|her) (?:(?!(?:old|last|other|former|closed|cancell?ed|no|not|never|less|dead|over|refund|return|credit|while|change|bit|reason|long|laugh|joke|loss)\b)[a-z]+ ){0,2}(?!(?:old|last|other|refund|return|credit|while|change|bit|reason|laugh|joke|loss|trash|bin|birds)\b)[a-z]+[.!?]*$|\bfor (?:(?:a|an|the|my|our|his|her|this|that) )?(?:(?!(?:old|last|other|former|closed|cancell?ed|no|not|never|less|dead|over)\b)[a-z]+ ){0,2}(?:party|fiesta|wedding|birthday|dinner|lunch|breakfast|brunch|menu|night|troops|soldiers|tournament|festival|picnic|banquet|shower|reunion|fundraiser|potluck|bbq|cookout|event|camp|game|church|school|team|crew|staff|snack bar|snack shack|food truck)\b|\b(?:uh+|um+|alot|a lot|wanna|gimme|lemme|let me (?:get|have|grab)|re-?order(?:ing)?|dishwashers?|poke)\b|\b(?:(?:set aside|drop off)(?= \d| a | some))|^(?:we|i) (?:sell|serve|make|run|own|cook)\b|\b(?:throw in|gonna|lol|haha|rn|(?:just|newly|recently) opened|(?:run|runn?ing|ran|getting) (?:super |very |really |so )?(?:low|short|out) (?:on|of)(?! (?:patience|reasons))|(?:you|u|ya)(?: guys)? still (?:have|carry|sell|stock|got|get)|we (?:sell|serve|make) (?=[a-z ]+ (?:and|so) (?:we )?(?:need|want))|(?:baby )?back ribs?|(?:less|low|lower|reduced) (?:sodium|salt|sugar|fat)|light (?:soy|sauce|meat|beer|syrup)|trash bags?|garbage bags?|(?:trash|garbage)(?: can)? liners?|to[- ]go|take[- ]?out|bone out|cut up|hard shells?|low mein|deep dish|upside down|point end|(?:un)?till? (?=(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|next)|(?:can|could|pls|please) (?:(?:you|u)(?: please)? )?hold (?=\d)|al purpose|(?:do|did) (?:you|u) still (?:have|carry|sell|stock|get))\b/gi;
 function search(all: Line[], typed: string): Searched {
   const pages = bookOf(all);
-  const reading = byName(all, pages, typed.trim().replace(/\s+/g, " ")) ? null : readNoes(typed, (before) => printsRegular(before, pages));
+  const reading = byName(all, pages, typed.trim().replace(/\s+/g, " ")) ? null : readNoes(typed, (before) => printsRegular(before, pages), (a, b, only) => together(a, b, only, pages));
   const text = reading?.text ?? typed;
   if (reading?.unsure) return { ...NOTHING, kind: "unsure", no: true };
   const found = searchFor(all, text, reading?.noes ?? []);
@@ -1991,6 +2006,15 @@ const BROWSES =
   /^(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,!.]*)?(?:(?:so |ok )?what(?:s| all| else| (?:kinds?|types?|sorts?) of (?:things|stuff|food|products|items)| (?:products|items|things|stuff|flavou?rs|brands|kinds|types|sizes|foods?))? (?:(?:do|can|could) (?:you|u|ya|yall|i|we)(?: (?:guys|all))? )?(?:sell|have|carry|offer|stock|supply|got|get|available|buy|order|distribute)(?: (?:here|there|from you|for sale|available|in stock))?|(?:(?:can|could|may) (?:i|we) )?(?:(?:show|see|view|browse|look at|send)(?: (?:me|us))? )?(?:(?:the|your|a|all|full|whole|entire|complete|product|item|price|food) )*(?:menu|catalog(?:ue)?|list|products?|items?|everything|inventory|all|stuff))[ ?.!]*$/;
 /** "Something cheaper than", "a better one than". */
 const OTHER_THAN = /^(.*?)\b(?:(?:something|anything|some|any|one|ones|a brand|brands|options?) )?(?:(?:a (?:bit|little|lot)|that(?:.?s| is)|much|way) )*(?:cheaper|less expensive|less pricey|lower(?: priced| price)?|better(?: priced)?|other|milder|different) than (?:the |our |my |your )?(.+?)[?.! ]*$/;
+/** "Soy sauce, Kikkoman only": one thing, when both are on a line. With nothing at all for the second, none of the first is what they want. */
+function together(a: string, b: string, only: string, pages: Book): "one" | "two" | "none" {
+  const words = (text: string) => hear(withoutMany(text.replace(HOW_MANY, " "))).core;
+  if (!words(a) || !words(b)) return "two";
+  const both = lookUp(pages.every, pages, `${words(a)} ${words(b)}`, false);
+  if (both && both.found.length > 0 && both.exact) return "one";
+  const [other, thing] = [only === a ? b : a, only].map((text) => some(lookUp(pages.every, pages, words(text), false)));
+  return other && !thing ? "none" : "two";
+}
 /** Whether a line prints REGULAR for the last thing typed: bacon, or pork hock. */
 function printsRegular(before: string, pages: Book): boolean {
   const { words } = takeApart(hear(before.split(/[,;\n]/).filter((part) => /[a-z]{3}/.test(part)).at(-1) ?? "").core);

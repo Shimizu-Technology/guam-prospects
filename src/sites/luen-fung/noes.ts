@@ -57,6 +57,10 @@ const LITES = spanning(listOf(LIGHT));
 const REGULAR = new RegExp(`(?:^|(?<=[a-z0-9)])[ \\t]*[,;:.(\\n–—]+[ \\t\\n]*|(?<=[a-z0-9)])[ \\t]+-+[ \\t]+|(?<=[a-z0-9)])[ \\t]+(?=(?:[a-z]+ ){1,4}only\\b))${SOFT}${PLAIN}${DONE}`, "g");
 const BUT_NO = new RegExp(`(?<=[a-z0-9)])(?<!\\b(?:anything|nothing|everything|all|any))[ ,;\\t\\n]*[ ,;\\t\\n]but +(?:(?:please|pls|just|definitely|also|with|i|we) +)*(?=(?:no|not|without|minus|leave out|skip|hold|don'?t|do not|never)\\b)`, "g");
 
+/** "Only" covers the whole of what it's said about: "soy sauce, Kikkoman only", "rice, just jasmine", "strictly Kikkoman, soy sauce". */
+const ONLY_FIRST = /^((?:(?:and|but|please|pls) )*(?:only|just|strictly|exclusively|nothing but)(?: the| in)? )(?=[a-z])/;
+const ONLY_LAST = /( +(?:only|strictly|exclusively|please only|only please))$/;
+
 export type Is = (line: Line) => boolean;
 export interface No {
   /** Where it is in the reading, so it goes with the item it's on. */
@@ -82,7 +86,7 @@ export interface Reading {
 const printed = (l: Line) => `${l.description} ${l.packSize}`.toUpperCase();
 
 /** Puts every "how it comes" no with its item. `regular` says whether the list has a line that prints REGULAR for what's before it. */
-export function readNoes(typed: string, regular: (before: string) => boolean): Reading {
+export function readNoes(typed: string, regular: (before: string) => boolean, together: (a: string, b: string, only: string) => "one" | "two" | "none"): Reading {
   // Same length, so every place in one is the same place in the other.
   const text = typed.toLowerCase().replace(/[’‘`]/g, "'").replace(/\r/g, " ");
   // "Rice, any brand except X", "shrimp, all sizes bar 16/20" is a no to that one of them.
@@ -138,6 +142,34 @@ export function readNoes(typed: string, regular: (before: string) => boolean): R
   const listed = (before: string) => /\b(?:no|not|without|minus) [^;:.\n]*$/.test(before);
   take(REGULAR, (_, before, more) => (!/[a-z]{3}/.test(before) || (more && listed(before)) ? null : regular(before) ? { read: " regular" } : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   take(/\b(?:regular|normal) (?=(soy sauce|shoyu|sodas?|colas?|coke|pepsi|sprite|milk|mayo(?:nnaise)?|ketchup|coffee|salt|syrup)\b)/g, (thing) => (regular(thing) ? null : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
+  let never = false;
+  const asked = [...same.matchAll(/(?:(?! - )[^,;\n])+/g)].map((m) => ({ from: m.index + (m[0].length - m[0].trimStart().length), text: m[0].trim() })).filter((p) => /[a-z]/.test(p.text));
+  for (const [i, b] of asked.entries()) {
+    const only = b.text.match(ONLY_FIRST) ?? b.text.match(ONLY_LAST);
+    const isFirst = i === 0;
+    const other = asked[isFirst ? 1 : i - 1];
+    if (!only?.[1] || !other || ONLY_FIRST.test(other.text) || ONLY_LAST.test(other.text)) continue;
+    const thing = b.text.replace(only[1], "").trim();
+    const [first, second] = isFirst ? [b, other] : [other, b];
+    // "Only oxtail, 2 cases rice" is two things to send.
+    if (!/[a-z]{3}/.test(thing) || /\b(?:no|not|without)\b/.test(b.text) || /^\d/.test(isFirst ? other.text : thing)) continue;
+    const gap: [number, number] = [first.from + first.text.length, second.from];
+    const said: [number, number] = ONLY_FIRST.test(b.text) ? [b.from, b.from + only[1].length] : [b.from + b.text.length - only[1].length, b.from + b.text.length];
+    if (!free(first.from, second.from + second.text.length)) continue;
+    const both = isFirst ? together(thing, other.text, thing) : together(other.text, thing, thing);
+    if (both === "none") never = true;
+    if (both !== "one") continue;
+    if (said[0] === gap[1]) spans.push({ from: gap[0], to: said[1], read: " ", own: false, said: "" });
+    else if (said[1] === gap[0]) spans.push({ from: said[0], to: gap[1], read: " ", own: false, said: "" });
+    else spans.push({ from: gap[0], to: gap[1], read: " ", own: false, said: "" }, { from: said[0], to: said[1], read: "", own: false, said: "" });
+  }
+  // "Pork belly and oxtail only" is just the two of them.
+  for (const b of asked) {
+    const only = b.text.match(ONLY_LAST)?.[1];
+    const end = b.from + b.text.length;
+    if (only && free(end - only.length, end)) spans.push({ from: end - only.length, to: end, read: "", own: false, said: "" });
+  }
+  for (const m of same.matchAll(/\b(?:strictly|exclusively)(?= [a-z])|(?<=[a-z] )(?:strictly|exclusively)\b/g)) if (free(m.index, m.index + m[0].length)) spans.push({ from: m.index, to: m.index + m[0].length, read: "only", own: false, said: "" });
   // "Shrimp but no shell" and "beef, but please no liver" are a no after a comma.
   for (const m of same.matchAll(BUT_NO)) if (free(m.index, m.index + m[0].length)) spans.push({ from: m.index, to: m.index + m[0].length, read: ", ", own: false, said: "" });
   for (const [a, b] of anyBut) if (free(a, b)) spans.push({ from: a, to: b, read: "without", own: false, said: "" });
@@ -177,5 +209,5 @@ export function readNoes(typed: string, regular: (before: string) => boolean): R
       .replace(/^[\s,;:]+|[\s,;:]+$/g, "");
   };
   const start = spans[0]?.from === 0 && spans[0].is ? same.slice(spans[0].to) : "";
-  return { text: out, unsure: /^[ ,]*[a-z ]+ (?:or|nor) [a-z ]+$/.test(start), noes, cuts, typedFor };
+  return { text: out, unsure: never || /^[ ,]*[a-z ]+ (?:or|nor) [a-z ]+$/.test(start), noes, cuts, typedFor };
 }

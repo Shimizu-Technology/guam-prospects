@@ -17,7 +17,10 @@ interface Run {
 }
 /** A finger or mouse on the handle. */
 interface Pull {
+  x: number;
   y: number;
+  /** It went sideways first, so it isn't a pull on the door, wherever it goes next. */
+  aside?: boolean;
   /** Once it's moving the door: how far up the door was, how tall it is, and how to move it. */
   door?: { from: number; height: number; set: (p: number) => void };
   /** When and where it was first pressed. */
@@ -25,6 +28,9 @@ interface Pull {
   /** The last few places it was, to tell a flick from a slow pull. */
   trail: { y: number; t: number }[];
 }
+
+/** How far a finger goes before it's a pull and not a press. */
+const SURE = 10;
 
 const place = (el: Element | null | undefined) => el?.getBoundingClientRect().top ?? 0;
 const high = (el: Element) => el.getBoundingClientRect().height;
@@ -291,6 +297,15 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     return () => window.removeEventListener("dragstart", no, true);
   }, []);
 
+  /** The browser took the touch for something else, so the door goes back to where it was. */
+  function putBack() {
+    const held = pull.current;
+    pull.current = null;
+    if (!held?.door || !run.current) return;
+    const { to } = run.current;
+    swing(open, () => to);
+  }
+
   /** The hand is off it, however that came about. */
   function letGo(at?: { y: number; t: number }) {
     const held = pull.current;
@@ -318,7 +333,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
       pulled.current = false;
       if (e.button !== 0 || !e.isPrimary) return;
       const at = { y: e.clientY, t: e.timeStamp };
-      pull.current = { y: e.clientY, began: at, trail: [at] };
+      pull.current = { x: e.clientX, y: e.clientY, began: at, trail: [at] };
       // From here on every move and the release come to the handle, wherever the pointer gets to.
       if (e.currentTarget.isConnected) e.currentTarget.setPointerCapture(e.pointerId);
     },
@@ -328,10 +343,17 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
       // Nothing is pressed, so the release was missed: it isn't being held.
       if (e.buttons === 0) return letGo({ y: e.clientY, t: e.timeStamp });
       if (!held.door) {
-        if (Math.abs(e.clientY - held.y) < 7) return;
+        const along = Math.abs(e.clientY - held.y);
+        const across = Math.abs(e.clientX - held.x);
+        if (held.aside || Math.max(along, across) < SURE) return;
+        // The door only goes up and down.
+        if (across >= along) {
+          held.aside = true;
+          return;
+        }
         pulled.current = true;
         // From here the door moves with the hand, so it doesn't jump the few pixels it took to be sure.
-        held.y += Math.sign(e.clientY - held.y) * 7;
+        held.y += Math.sign(e.clientY - held.y) * SURE;
         take(held);
       }
       if (!held.door) return;
@@ -346,8 +368,8 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
         pulled.current = true;
       letGo({ y: e.clientY, t: e.timeStamp });
     },
-    onPointerCancel: () => letGo(),
-    onLostPointerCapture: () => letGo(),
+    onPointerCancel: putBack,
+    onLostPointerCapture: putBack,
     onClick: (e: MouseEvent<HTMLElement>) => {
       if (pulled.current && e.detail > 0) {
         // The end of a pull, not a press.

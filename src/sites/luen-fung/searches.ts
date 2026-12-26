@@ -1543,6 +1543,31 @@ export const UNSEEN_10: [typed: string, never: RegExp][] = [
   ["crab sticks no, real crab yes", /IMIT|IMMIT|SURIMI/],
 ];
 NOT_THESE.push(...UNSEEN_10);
+/** "Only", "just" and "strictly" cover the whole of it, and what may have been a no never comes back. */
+NOT_THESE.push(
+  ["rice only, shrimp can wait", /SHRIMP/],
+  ["shrimp can wait, rice only", /SHRIMP/],
+  ["the shrimp can wait but we need rice", /SHRIMP/],
+  ["we burned through our budget on oxtail, 2 cases rice", /TAILS/],
+  ["2 cases rice, last time you sent shrimp", /SHRIMP/],
+  ["soy sauce, kikkoman only", /^(?!SOY SAUCE)|SUPERIOR/],
+  ["kikkoman, soy sauce only", /^(?!SOY SAUCE)|SUPERIOR/],
+  ["strictly kikkoman, soy sauce", /^(?!SOY SAUCE)|SUPERIOR/],
+  ["rice, jasmine only", /^(?!RICE JASMINE)/],
+  ["just jasmine, rice", /^(?!RICE JASMINE)/],
+  ["rice\nstrictly jasmine", /^(?!RICE JASMINE)/],
+  ["noodles, udon only", /^(?!.*UDON)/],
+  ["chicken, wings only", /^(?!CHICKEN .*WING)/],
+  ["beef, just the oxtail", /^(?!BEEF NZ TAILS)/],
+  ["shrimp, strictly head off", /H-ON|H\/O/],
+  ["soda, coke only", /./],
+);
+SEARCHES.push(
+  ["soy sauce, kikkoman only", /^SOY SAUCE/, { n: 19 }],
+  ["beef, just the oxtail", /^BEEF NZ TAILS/, { n: 1 }],
+  ["pork belly and oxtail only", /^PORK BELL/, { parts: [/PORK BELL/, /TAILS/], says: /both/ }],
+  ["only oxtail, 2 cases rice", /TAILS/, { near: true, parts: [/TAILS/, /RICE/], says: /both/ }],
+);
 CHATTY.push(
   "good morning po, magkano ang isang case ng pork belly",
   "hey can i get 3 cs of chix leg qtrs and a case of cabbage by thursday",

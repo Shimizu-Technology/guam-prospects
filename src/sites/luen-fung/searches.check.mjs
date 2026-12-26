@@ -128,8 +128,9 @@ function spoken(typed, a) {
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     const lost = letters(typed).find((w) => !has.has(w));
+    // When it may have been read wrong, only the pieces that read plainly are there to see.
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
-    if (lost && !a.no) return `lost “${lost}” from the order`;
+    if (lost && !a.no && !a.guess) return `lost “${lost}” from the order`;
   }
   if (a.missed && !a.missed.every((w) => letters(typed).join(" ").includes(w.slice(0, 4)))) return `missed “${a.missed}”`;
   const line = shown(a)[0];
@@ -345,7 +346,9 @@ const KIT_NO = [...readFileSync(path.join(here, "../../../scripts/plain-check.mj
 const OURS = ["oxtail", "jasmine rice", "pork belly", "soy sauce", "napkins", "tilapia"];
 group("a sentence that might be a no shows nothing until it's asked for", [...KIT_NO, ...REFUSALS].flatMap((s) => OURS.map((x) => [s.replaceAll("X", x), x])), ([typed, x]) =>
   tryOne(typed, (a) => { const l = visible(a).find((l) => !/^less X/.test(typed) && findLines(all, x).lines.includes(l)); return l ? `shows ${row(l)}` : ""; }));
-const held = CHATTY.filter((typed) => findLines(all, typed).guess);
+group("and what they can ask to see never has it either", [...KIT_NO, ...REFUSALS].flatMap((s) => OURS.map((x) => [s.replaceAll("X", x), x])), ([typed, x]) =>
+  tryOne(typed, (a) => { const l = shown(a).find((l) => !/^less X/.test(typed) && findLines(all, x).lines.includes(l)); return l ? `shows ${row(l)}` : ""; }));
+const held = CHATTY.filter((typed) => { const a = findLines(all, typed); return a.guess || (a.kind === "unsure" && shown(a).length === 0); });
 group(`orders the way people text them: ${held.length} of ${CHATTY.length} wait for a tap`, [held], (list) => (list.length * 20 > CHATTY.length ? list.join(" | ") : ""));
 group("no to a size, a cut, a kind or a number", NOT_THESE, ([typed, never]) => tryOne(typed, (a) => { const l = shows(a, never); return l ? `shows ${row(l)}` : ""; }));
 
