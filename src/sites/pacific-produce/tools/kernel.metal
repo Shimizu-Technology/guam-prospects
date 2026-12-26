@@ -88,7 +88,7 @@ Mat material(uint m, float3 p, float3 n, float s, float4 tint) {
     case STEEL: {
       float scr = vnoise(float3(p.x * 0.9, p.y * 60, 2)); float smudge = fbm(float3(p.xy * 0.22, 4), 3);
       r.isMetal = true; r.metal = float3(0.80, 0.805, 0.805) * (0.93 + 0.07 * scr); r.rough = 0.23 + 0.10 * smudge;
-      r.metal *= 1 - 0.56 * smoothstep(1.965, 1.930, p.z) * smoothstep(1.895, 1.905, p.z) * smoothstep(0.86, 0.97, n.z); break; } // the letters hold a little wear
+break; }
     case CANMETAL: r.isMetal = true; r.metal = float3(0.82, 0.80, 0.76); r.rough = 0.27; break;
     case TABLE: r.color = float3(0.018, 0.045, 0.070); r.rough = 0.6; break;
     case CARTON: { float f = vnoise(p * float3(0.5, 6, 6)); r.color = tint.rgb * (0.94 + 0.08 * f); r.rough = 0.75; break; }
@@ -154,6 +154,8 @@ kernel void trace(uint2 grid [[thread_position_in_grid]],
       if (bounce == 0 && m == TABLE && U.alphaTable == 1) { alpha = 0; }
       float3 P = ry.origin + ry.direction * h.distance;
       Mat mt = material(m, po, no, in.seed, in.tint);
+      // letters pressed into a tray are filled with dark enamel, so they read at any size
+      if (m == STEEL) { float w0 = 1 - bc.x - bc.y; float ink = uvs[in.vertexStart + i0][0] * w0 + uvs[in.vertexStart + i1][0] * bc.x + uvs[in.vertexStart + i2][0] * bc.y; mt.metal *= mix(float3(1), float3(0.13, 0.17, 0.21), smoothstep(0.35, 0.65, ink)); mt.rough = mix(mt.rough, 0.5, ink); }
       // bump, in object space
       float e = m == STEEL ? 0.006 : 0.012; float b0 = bumpH(m, po, in.seed, in.tint);
       float3 g = float3(bumpH(m, po + float3(e,0,0), in.seed, in.tint), bumpH(m, po + float3(0,e,0), in.seed, in.tint), bumpH(m, po + float3(0,0,e), in.seed, in.tint)) - b0; g /= e;

@@ -20,14 +20,14 @@ function Plate() {
   );
 }
 
-export function Page({ title, name, children }: { title?: string; name: string; children: ReactNode }) {
+export function Page({ title, name, className = "", children }: { title?: string; name: string; className?: string; children: ReactNode }) {
   return (
     <ConceptShell
       slug={SLUG}
       businessName="Pacific Produce"
       themeColor="#243b4b"
       title={title}
-      className={`pp page-${name}`}
+      className={`pp page-${name} ${className}`}
       header={
         <header className="top">
           <Link to={home} className="name" aria-label="Pacific Produce, home">
@@ -67,7 +67,7 @@ export function Page({ title, name, children }: { title?: string; name: string; 
             </nav>
           </div>
           <p className="foot-note">
-            <span>The food in the trays and open cans is from photos of real food, not Pacific Produce’s own. The trays, cans, cartons, containers and cold store are computer drawings.</span>
+            <span>The food in the trays and open cans is from photos of real food, not Pacific Produce’s own. The name plate, trays, cans, cartons, containers and cold store are computer drawings.</span>
             <ShimizuCredit slug={SLUG} />
           </p>
         </footer>

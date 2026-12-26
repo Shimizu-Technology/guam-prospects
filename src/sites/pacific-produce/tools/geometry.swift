@@ -111,12 +111,12 @@ struct Tray {
         if d > 0.9 && w.flat && min(w.b.x, w.b.y) > 2.6 { h -= 0.045 * smooth(1.0, 1.25, d) }
       }
     }
-    if let s = letters { h -= 0.085 * s.at(p) }
+    if let s = letters { h -= 0.03 * s.at(p) }
     return max(h, -0.2)
   }
   func mesh(_ step: Float) -> Mesh {
     let nx = Int(half.x * 2 / step) + 3, ny = Int(half.y * 2 / step) + 3; var m = Mesh()
-    m.p = [V3](repeating: V3(), count: nx * ny); m.n = m.p
+    m.p = [V3](repeating: V3(), count: nx * ny); m.n = m.p; if letters != nil { m.uv = [V2](repeating: V2(), count: nx * ny) }
     let o = V2(-half.x - step, -half.y - step); let e: Float = 0.012
     m.p.withUnsafeMutableBufferPointer { a in m.n.withUnsafeMutableBufferPointer { b in
       nonisolated(unsafe) let P = a, N = b
@@ -125,6 +125,8 @@ struct Tray {
         N[x + nx * y] = normalize(V3(height(q - V2(e, 0)) - height(q + V2(e, 0)), height(q - V2(0, e)) - height(q + V2(0, e)), 2 * e))
       } }
     } }
+    // where the enamel goes
+    if let s = letters { for j in m.p.indices { m.uv[j] = V2(s.at(V2(m.p[j].x, m.p[j].y)), 0) } }
     for y in 0..<ny - 1 { for x in 0..<nx - 1 {
       let q = o + (V2(Float(x), Float(y)) + 0.5) * step; if outline(q) > 0 { continue }
       let a = UInt32(x + nx * y), b = a + 1, c = a + UInt32(nx), d = c + 1; m.i += [a, b, d, a, d, c]

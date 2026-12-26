@@ -7,31 +7,43 @@ import { Page } from "../parts";
 
 const HALF = "(min-width: 760px) 46vw, 100vw";
 
-function AskLine({ about }: { about: string }) {
+/** Opens the question about a whole line of food. */
+function useAskLine() {
   const ask = useAsk();
+  return (about: string) =>
+    ask({ name: about.charAt(0).toUpperCase() + about.slice(1), question: `What ${about} can you supply? What case sizes, and what does a case cost?` });
+}
+
+function AskLine({ about }: { about: string }) {
+  const ask = useAskLine();
   return (
-    <button
-      type="button"
-      className="button"
-      onClick={() => ask({ name: about.charAt(0).toUpperCase() + about.slice(1), question: `What ${about} can you supply? What case sizes, and what does a case cost?` })}
-    >
+    <button type="button" className="button" onClick={() => ask(about)}>
       Ask about {about}
     </button>
   );
 }
 
-/** One tray under each container. A compartment opens that part of the food list. */
-function Lines({ tray, lines }: { tray: TrayName; lines: { id: string; name: string; find: string }[] }) {
+/** One tray under each container. A compartment opens that part of the food list, or the question when the list has nothing from there. */
+function Lines({ tray, lines }: { tray: TrayName; lines: { id: string; name: string; find?: string }[] }) {
+  const ask = useAskLine();
   return (
     <Steel phone={tray} desktop={tray} className="lines" sizes={HALF}>
-      {lines.map((l) => (
-        <Link key={l.id} to={`/${SLUG}/list?${l.find}`} className="pick" style={place([tray, l.id], [tray, l.id])}>
-          <span>
+      {lines.map((l) => {
+        const at = place([tray, l.id], [tray, l.id]);
+        return l.find ? (
+          <Link key={l.id} to={`/${SLUG}/list?${l.find}`} className="pick" style={at}>
+            <span>
+              {l.name}
+              <span className="sr-only"> on the food list</span>
+            </span>
+          </Link>
+        ) : (
+          <button key={l.id} type="button" className="pick" style={at} onClick={() => ask(l.name.toLowerCase())}>
+            <span className="sr-only">Ask about </span>
             {l.name}
-            <span className="sr-only"> on the food list</span>
-          </span>
-        </Link>
-      ))}
+          </button>
+        );
+      })}
     </Steel>
   );
 }
@@ -47,7 +59,7 @@ export default function Origins() {
           <section aria-labelledby="from-asia">
             <Art desktop="origin-asia" sizes={HALF} priority className="container" alt="Drawing of an open refrigerated container stacked with cartons marked seafood." />
             <h2 id="from-asia">Asia</h2>
-            <Lines tray="fromAsia" lines={[{ id: "seafood", name: "Seafood", find: "q=seafood" }]} />
+            <Lines tray="fromAsia" lines={[{ id: "seafood", name: "Seafood" }]} />
             <AskLine about="seafood" />
           </section>
           <section aria-labelledby="from-us">

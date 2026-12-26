@@ -9,8 +9,8 @@
       "starch": { "x": 189, "y": 357, "w": 188, "h": 128, "r": 30 }
     },
     "stamps": [
-      { "text": "HARMON INDUSTRIAL PARK, GUAM", "x": 26, "y": 504.5, "size": 12 },
-      { "text": "MORE THAN 55 YEARS", "x": 243, "y": 504.5, "size": 12 }
+      { "text": "HARMON INDUSTRIAL PARK, GUAM", "x": 24, "y": 505, "size": 12.6 },
+      { "text": "MORE THAN 55 YEARS", "x": 239, "y": 505, "size": 12.6 }
     ]
   },
   "desktop": {

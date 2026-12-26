@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { ArrowRight } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { Art } from "../art";
 import { useAsk } from "../ask";
@@ -20,7 +21,7 @@ function LookUp() {
         <form role="search" onSubmit={go}>
           <label htmlFor="home-search">{ITEMS.length} foods to start from</label>
           <div className="search">
-            <input id="home-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bacon, romaine" autoComplete="off" />
+            <input id="home-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bacon, romaine" autoComplete="off" maxLength={80} />
             <button type="submit" className="button">
               Search
             </button>
@@ -29,7 +30,13 @@ function LookUp() {
         <ul className="shelf-links">
           {GROUPS.map((g) => (
             <li key={g.id}>
-              <Link to={`/${SLUG}/list?group=${g.id}`}>{g.name}</Link>
+              <Link to={`/${SLUG}/list?group=${g.id}`}>
+                {g.name}
+                <span className="shelf-count">
+                  {ITEMS.filter((it) => it.group === g.id).length}
+                  <ArrowRight size={20} strokeWidth={2.4} aria-hidden="true" />
+                </span>
+              </Link>
             </li>
           ))}
         </ul>

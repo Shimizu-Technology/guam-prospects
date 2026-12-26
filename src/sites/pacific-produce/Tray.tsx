@@ -43,10 +43,11 @@ export function Tray() {
 
   const picked = WELLS.find((w) => w.id === state.picked);
   const item = picked?.servings[state.served[picked.id].now]!.item;
-  // Before anything is picked, the row names what's on the tray. After that, what else could go in the same compartment.
-  const choices = picked
-    ? picked.servings.map((s, index) => ({ ...s, well: picked.id, index }))
-    : WELLS.map((w) => ({ ...w.servings[state.served[w.id].now]!, well: w.id, index: state.served[w.id].now }));
+  // The first tap picks the food in view. The next one changes it.
+  const tap = (id: WellId) => {
+    const { now } = state.served[id];
+    serve(id, state.picked === id ? (now + 1) % WELLS.find((w) => w.id === id)!.servings.length : now);
+  };
 
   return (
     <div className="service">
@@ -70,9 +71,8 @@ export function Tray() {
               className="well"
               style={place(["phone", w.id], ["desktop", w.id], [6, 11])}
               data-picked={isPicked || undefined}
-              // The first tap picks the food in view. The next one changes it.
               aria-label={isPicked ? `${w.name}: ${w.servings[now]!.short}. Change to ${w.servings[next]!.short}` : `${w.name}: ${w.servings[now]!.short}. Pick`}
-              onClick={() => serve(w.id, isPicked ? next : now)}
+              onClick={() => tap(w.id)}
             >
               <Serving
                 key={now}
@@ -87,35 +87,38 @@ export function Tray() {
       </Steel>
 
       <div className="order" style={place(["phone", "text"], ["desktop", "text"])}>
-        <ul className="choices" aria-label={picked ? `${picked.name}, choices` : "On the tray now"}>
-          {choices.map((c) => (
-            <li key={c.item.id}>
-              <button type="button" aria-pressed={picked ? c.index === state.served[c.well].now : false} onClick={() => serve(c.well, c.index)}>
-                {c.short}
-              </button>
-            </li>
-          ))}
-          {picked && (
-            <li className="see-all">
-              <Link to={`/${SLUG}/list`}>See all {ITEMS.length}</Link>
-            </li>
-          )}
+        {/* A name does the same as its picture. Each keeps room for its longest name, so nothing moves when it changes. */}
+        <ul className="choices" aria-label="On the tray now">
+          {WELLS.map((w) => {
+            const { now } = state.served[w.id];
+            return (
+              <li key={w.id}>
+                <button type="button" aria-pressed={state.picked === w.id} onClick={() => tap(w.id)}>
+                  {w.servings.map((s, index) => (
+                    <span key={s.art} aria-hidden={index !== now} data-now={index === now || undefined}>
+                      {s.short}
+                    </span>
+                  ))}
+                </button>
+              </li>
+            );
+          })}
         </ul>
         <div className="slip">
           <div className="slip-name" role="status">
             <strong>{item ? item.name : "Tap a food to ask"}</strong>
             <span>{item ? packOf(item) : "Tap again to change it"}</span>
           </div>
-          {item ? (
+          {item && (
             <button type="button" className="button" onClick={() => ask(item)}>
               Ask<span className="sr-only"> about {item.name}</span>
             </button>
-          ) : (
-            <Link to={`/${SLUG}/list`} className="button">
-              See all {ITEMS.length}
-            </Link>
           )}
         </div>
+        <p className="see-all">
+          <span>Pack sizes here are examples from public supply records.</span>
+          <Link to={`/${SLUG}/list`}>See all {ITEMS.length}</Link>
+        </p>
       </div>
     </div>
   );

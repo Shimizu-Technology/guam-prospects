@@ -24,8 +24,8 @@
   ],
   "imagery": {
     "hero": {
-      "image": "desktop-tray",
-      "mobileImage": "phone-tray",
+      "image": "phone-tray",
+      "media": "(max-width: 999px)",
       "alt": "A drawn steel cafeteria tray seen from above, with photos of real food in its compartments"
     }
   },

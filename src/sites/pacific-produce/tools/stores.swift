@@ -96,8 +96,8 @@ func container(_ kinds: [Int]) -> ([Mesh], [Placed]) {
   for i in 0..<44 { s.slab(V3(-hw + 0.3 + Float(i) * 0.6, -hh + 0.16, -2), V3(0.12, 0.16, 2.3), V3(0.62, 0.66, 0.69)) }
   // doors folded back, each with two lock rods
   for x: Float in [-1, 1] { let a: Float = 0.20; let mid = V3(x * (hw + 1.5 + 3.1), 0, 1.4 + 0.5); s.put(s.block, 51, mid, V3(0.86, 0.89, 0.91), scale: V3(3.2, hh + 1.1, 0.38), turn: x * a); for q: Float in [-1.2, 1.35] { let p = mid + V3(q, 0, 0.72 - x * q * sin(a)); s.put(s.block, 51, p, V3(0.45, 0.50, 0.54), scale: V3(0.13, hh + 1.0, 0.13)); for y: Float in [-0.72, 0, 0.72] { s.put(s.block, 51, p + V3(0, y * hh, -0.1), V3(0.38, 0.43, 0.47), scale: V3(0.36, 0.32, 0.2)) } } }
-  // six across, seven high, the top row short
-  for j in 0..<7 { for i in 0..<6 { if j == 6 && (i == 4 || i == 5) { continue }; let k = kinds[i * kinds.count / 6]; let board = [V3(0.78, 0.82, 0.84), V3(0.50, 0.34, 0.20), V3(0.78, 0.80, 0.80), V3(0.54, 0.38, 0.22)][k]
+  // six across, seven high
+  for j in 0..<7 { for i in 0..<6 { let k = kinds[i * kinds.count / 6]; let board = [V3(0.78, 0.82, 0.84), V3(0.50, 0.34, 0.20), V3(0.78, 0.80, 0.80), V3(0.54, 0.38, 0.22)][k]
     s.box(-10.4 + Float(i) * 4.16, -hh + 0.34 + Float(j) * 2.72, -2.6 + s.r.range(-0.10, 0.10), board * s.r.range(0.95, 1.03), printed: k) } }
   for i in 0..<6 { let k = kinds[i * kinds.count / 6]; for j in 5..<7 { s.box(-10.4 + Float(i) * 4.16, -hh + 0.34 + Float(j) * 2.72, -5.9, [V3(0.78, 0.82, 0.84), V3(0.50, 0.34, 0.20), V3(0.78, 0.80, 0.80), V3(0.54, 0.38, 0.22)][k], printed: k) } }
   return (s.m, s.out)
@@ -122,7 +122,7 @@ final class Letters: @unchecked Sendable {
     for s in stamps { let t = line(s.text, lettering(CGFloat(s.size) * k, weight: 600, width: 88), gray(1), spacing: CGFloat(s.size) * k * 0.07); c.textPosition = CGPoint(x: CGFloat(s.x) * k, y: CGFloat(H) - CGFloat(s.y) * k); CTLineDraw(t, c)
       print(" stamp", s.text, "ends at", s.x + Float(CTLineGetTypographicBounds(t, nil, nil, nil) / k)) }
     var soft = px.map { Float($0) / 255 }
-    for _ in 0..<2 { for (dx, dy) in [(1, 0), (0, 1)] { let from = soft; soft.withUnsafeMutableBufferPointer { b in nonisolated(unsafe) let o = b
+    do { for (dx, dy) in [(1, 0), (0, 1)] { let from = soft; soft.withUnsafeMutableBufferPointer { b in nonisolated(unsafe) let o = b
       DispatchQueue.concurrentPerform(iterations: H - 2) { j in let y = j + 1; for x in 1..<W - 1 { let i = x + W * y, d = dx + W * dy; o[i] = from[i] * 0.5 + (from[i - d] + from[i + d]) * 0.25 } } } } }
     depth = soft
   }

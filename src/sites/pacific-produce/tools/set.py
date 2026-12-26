@@ -1,14 +1,14 @@
 """
 Sets photos of real food into the drawn steel: light and color matched, a shadow under every piece,
 and a hint of the food's color in the metal. See README.md.
-Usage: python set.py <folder of cutouts> <folder of drawings>
+Usage: python set.py <folder of cutouts> <folder of drawings> [only these pictures]
 """
-import json, math, random, sys
+import json, math, sys
 from pathlib import Path
 import cv2
 import numpy as np
 
-CUTS, DRAWN = Path(sys.argv[1]), Path(sys.argv[2])
+CUTS, DRAWN, ONLY = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
 TRAYS = json.loads((Path(__file__).parent / "../tray.json").read_text())
 FINE = 2  # drawn at twice the size, then halved
 _cuts = {}
@@ -59,6 +59,8 @@ def write(name, linear):
 
 
 def serve(name, tray, scene):
+    if ONLY and name not in ONLY:
+        return
     density, margin = (2.5, 11) if tray == "desktop" else (3.5, 6)
     well, d, (cw, ch), img = steel(tray, scene["well"], density, margin)
     wide = TRAYS["desktop"]["wells"][scene["well"]]  # foods are laid out for this one
@@ -109,6 +111,8 @@ def serve(name, tray, scene):
 
 def fill(name, tray, well, photo, inset, radius, **g):
     """A compartment full to the wall: the photo itself, shaded where the wall stands over it."""
+    if ONLY and name not in ONLY:
+        return
     density, margin = (2.5, 11) if tray == "desktop" else (3.5, 6)
     w, d, (cw, ch), img = steel(tray, well, density, margin)
     u = d * w["w"] / TRAYS["desktop"]["wells"][well]["w"]
@@ -132,6 +136,8 @@ def fill(name, tray, well, photo, inset, radius, **g):
 
 def can(name, photo, **g):
     """A photo of the contents under the rim of the drawn can."""
+    if ONLY and name not in ONLY:
+        return
     n, r = 1500, 0.4535
     im = grade(cv2.resize(cut(photo)[..., :3], (n, n), interpolation=cv2.INTER_AREA), **g)
     yy, xx = np.mgrid[:n, :n].astype(np.float32) - n / 2 + 0.5
@@ -150,42 +156,28 @@ def at(name, x, y, w, r=0, **more):
     return dict(cut=name, x=x, y=y, w=w, r=r, **more)
 
 
-def scatter(names, scale, rx, ry, n, seed, **more):
-    """Loose pieces round the edge of a heap, so it doesn't end in a line."""
-    rand, out = random.Random(seed), []
-    for k in range(n):
-        t = rand.uniform(0, 2 * math.pi)
-        c, s = math.cos(t), math.sin(t)
-        far = rand.choice([0.90, 0.95, 0.97, 1, 1, 1.03, 1.05]) if k < n * 0.93 else rand.uniform(1.06, 1.12)
-        name = rand.choice(names)
-        x, y = (math.copysign(abs(v) ** (2 / 2.7), v) * half * far for v, half in ((c, rx), (s, ry)))
-        out.append((far, at(name, x, y, cut(name).shape[1] * scale * rand.uniform(0.9, 1.1), rand.uniform(-50, 50), **more)))
-    return [p for _, p in sorted(out, key=lambda q: -q[0])]
-
-
 # Positions and widths are in the desktop tray's own units, from the middle of the compartment.
 FOODS = {
     "bacon": dict(well="protein", h=8, grade=dict(wb=(1.0, 1.06, 1.14), exp=1.42, sat=0.86), pieces=[
         at("bacon-1", -4, -46, 326), at("bacon-2", 6, -86, 322, -3), at("bacon-3", -3, 20, 328, 6), at("bacon-4", 3, 78, 330, 4)]),
     "wings": dict(well="protein", h=16, grade=dict(wb=(0.98, 1.02, 1.08), sat=0.88), pieces=[at("wings", 0, 2, 312)]),
     "broccoli": dict(well="vegetable", h=16, grade=dict(exp=1.06, sat=0.84), pieces=[at("broccoli", 0, 0, 222)]),
-    "tomatoes": dict(well="vegetable", h=18, grade=dict(exp=0.92, sat=0.9), pieces=[at("tomatoes", -2, 4, 262, -76)]),
+    "tomatoes": dict(well="vegetable", h=9, grade=dict(exp=0.92, sat=0.9), pieces=[at("tomatoes", -2, 4, 262, -76)]),
     "watermelon": dict(well="fruit", h=13, grade=dict(wb=(1.02, 1, 0.95), sat=0.95), pieces=[
         at("watermelon-1", -68, -26, 108, -10), at("watermelon-2", 74, -26, 98), at("watermelon-3", 6, -52, 96, 30),
         at("watermelon-4", -16, 42, 112, 6), at("watermelon-5", 72, 48, 100, -8)]),
     "grapes": dict(well="fruit", h=16, grade=dict(exp=1.12), pieces=[at("grapes", 2, 0, 222, turned=True)]),
-    "oats": dict(well="starch", h=9, grade=dict(wb=(1, 1, 0.97), exp=0.92), pieces=[at("oats", 0, 0, 306)] + scatter(
-        [f"flake-{i}" for i in range(1, 18)], 306 / 4100, 133, 82, 150, 5, h=3, grade=dict(exp=0.8, wb=(1, 0.97, 0.9)))),
+    "oatmeal": dict(well="starch", h=12, grade=dict(wb=(1.02, 1, 0.96), exp=0.86), pieces=[at("oatmeal", 0, -1, 204)]),
+    "macaroni": dict(well="starch", h=17, grade=dict(wb=(0.93, 1.05, 1.06), exp=1.16, sat=0.70), pieces=[at("macaroni", 0, -2, 246, 2)]),
 }
 
 for food, scene in FOODS.items():
     serve(food, "desktop", scene)
     serve(food, "phone", scene)
-# a wider picture for the food list
+# pictures for the food list, all in the same shape of tray
 serve("tomatoes-wide", "desktop", {**FOODS["tomatoes"], "well": "fruit", "pieces": [at("tomatoes", 0, -6, 238, 8)]})
+serve("macaroni-wide", "desktop", {**FOODS["macaroni"], "well": "fruit", "pieces": [at("macaroni", 0, -2, 210, 2)]})
 fill("popcorn", "desktop", "fruit", "popcorn", 17, 40)
-for tray, inset, radius in (("desktop", 17, 40), ("phone", 8, 24)):
-    fill("rigatoni", tray, "starch", "rigatoni", inset, radius, wb=(1, 1, 1.04), exp=1.1)
 can("chili", "chili", wb=(1, 1, 1.05), exp=0.98, sat=0.88)
 can("peanut-butter", "peanut-butter", wb=(1, 1.02, 1.02), sat=0.88)
 can("tomato", "tomato-sauce", exp=1.15, sat=0.95)
