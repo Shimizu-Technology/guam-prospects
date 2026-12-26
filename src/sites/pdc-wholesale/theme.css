@@ -1060,8 +1060,44 @@
     margin-top: 10px;
     font-weight: 600;
   }
+  .results-count[data-none] {
+    min-height: 0;
+    margin: 0;
+  }
+  .none .text-link + .text-link {
+    margin-top: -8px;
+  }
   .results section {
     padding-top: 36px;
+  }
+  /* A phone's list of shelves: a name and a count, until it's tapped */
+  .results section h2:has(button) {
+    padding-bottom: 0;
+  }
+  .results section h2 button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 52px;
+    padding-top: 4px;
+    text-align: left;
+  }
+  .results section[data-shut] {
+    padding-top: 0;
+  }
+  .results section[data-shut] h2 {
+    border-bottom: 1px solid var(--rule);
+    font-size: 1.25rem;
+  }
+  .results section:not([data-shut]) + [data-shut] {
+    margin-top: 28px;
+    border-top: 4px solid;
+  }
+  .results section h2 .num {
+    font-weight: 400;
+    font-size: 1.0625rem;
   }
   .results section h2 {
     padding-bottom: 8px;
@@ -1624,12 +1660,13 @@
     /* Side by side, so the photo is tall enough to show B1 whole and the floor in front of it */
     .hero {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) min(62vw, calc((100svh - var(--hd) - 29px) * 1.22));
+      grid-template-columns: minmax(0, 1fr) min(60vw, calc((100svh - var(--hd) - 29px) * 1.22));
     }
     .hero .hero-strip {
       order: -1;
       align-content: end;
-      padding: calc(var(--hd) + 32px) clamp(24px, 4vw, 72px) clamp(24px, 6vh, 64px) var(--edge);
+      padding: calc(var(--hd) + 32px) 32px clamp(24px, 6vh, 64px) var(--edge);
+      container-type: inline-size;
     }
     .hero .scene {
       height: 100%;
@@ -1982,7 +2019,7 @@
       gap: 12px;
       align-items: center;
       width: 100%;
-      min-height: 36px;
+      min-height: 44px;
       padding: 3px 8px 0;
       text-align: left;
     }
@@ -2109,6 +2146,18 @@
     }
     .rooms button:not([aria-current]):hover {
       background: rgb(15 35 39 / 0.1);
+    }
+  }
+  /* Beside the photo, sized so "for Guam's hotels," always holds one line */
+  @media (min-width: 700px) and (min-aspect-ratio: 1) {
+    .hero .hero-strip h1 {
+      font-size: clamp(2rem, 12.2cqi, 4.5rem);
+      line-height: 1;
+    }
+  }
+  @media (min-width: 1700px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) min(54vw, calc((100svh - var(--hd) - 29px) * 1.22));
     }
   }
   @media (max-width: 359px) {

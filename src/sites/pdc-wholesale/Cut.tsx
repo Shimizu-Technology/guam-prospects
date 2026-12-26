@@ -1,33 +1,51 @@
-import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { useEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { askCut, change, type Order } from "./asks";
-import { KINDS, kindOf, type Kind } from "./cutting";
+import { askCut, BLANK, change, type Order } from "./asks";
+import { KINDS, kindOf, kindsOf, type Kind } from "./cutting";
 import { SLUG } from "./data";
 import { DrawnCrate, DrawnFloor, DrawnSaw } from "./Drawn";
 import { useAsk } from "./hooks";
 import { Scene } from "./Scene";
 
-const BLANK: Order = { item: "", way: "", size: "", keep: "", week: "", typed: "" };
 const KEEP = ["Chilled", "Frozen", "Either"];
+
+/** What was on the form, by its place in the history, so leaving and coming back doesn't empty it. */
+const kept = new Map<string, Record<Kind, Order>>();
+let last: Record<Kind, Order> | undefined;
+let lastKind: Kind = "meat";
 
 export function CutPage() {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
-  const kind: Kind = params.get("kind") === "vegetables" ? "vegetables" : "meat";
+  const [startKind] = useState(lastKind);
+  const said = params.get("kind") ?? (params.size === 0 ? startKind : "meat");
+  const kind: Kind = said === "vegetables" ? "vegetables" : "meat";
   const { groups, ways } = KINDS[kind];
+  const { key } = useLocation();
   const [orders, setOrders] = useState<Record<Kind, Order>>(() => {
-    const start = { meat: { ...BLANK }, vegetables: { ...BLANK } };
-    // A link from the list says what to start with, and sometimes how.
-    const [item, how] = [params.get("item") ?? "", params.get("how")];
+    const before = kept.get(key);
+    if (before) return before;
+    const [item, how, of] = [params.get("item") ?? "", params.get("how"), params.get("of") ?? ""];
+    if (!item && !how && !of && last) return last;
+    // A link from the list says what to start with, and sometimes how. The other side of the form stays.
+    const start = { meat: BLANK, vegetables: BLANK, ...last };
+    start[kind] = { ...BLANK };
     if (kindOf(item) === kind) start[kind].item = item;
     if (KINDS[kind].ways.some(({ id }) => id === how)) start[kind].way = how ?? "";
     start[kind].size = params.get("size") ?? "";
     start[kind].typed = params.get("for") ?? "";
+    if (kindsOf(of, kind).length > 0) start[kind].of = of;
     return start;
   });
+  useEffect(() => {
+    kept.set(key, orders);
+    last = orders;
+    lastKind = kind;
+  }, [key, orders, kind]);
   const order = orders[kind];
   const set = (next: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: change(now[kind], next) }));
+  const which = order.of ? kindsOf(order.of, kind) : [];
   const example = (ways.find(({ id }) => id === order.way) ?? ways[0])?.size ?? "";
 
   return (
@@ -35,7 +53,7 @@ export function CutPage() {
       <section className="cut-top">
         <div className="cut-kinds" role="group" aria-label="What to prepare" data-kind={kind}>
           {(Object.keys(KINDS) as Kind[]).map((id) => (
-            <button key={id} type="button" aria-pressed={id === kind} onClick={() => setParams(id === "meat" ? {} : { kind: id }, { replace: true, preventScrollReset: true })}>
+            <button key={id} type="button" aria-pressed={id === kind} onClick={() => setParams({ kind: id }, { replace: true, preventScrollReset: true })}>
               <SitePhoto slug={SLUG} name={id === "meat" ? "meat" : "lettuce"} alt="" sizes="(max-width: 899px) 130vw, 90vw" priority fallback={id === "meat" ? <DrawnSaw /> : <DrawnCrate />} />
               <span>{KINDS[id].label}</span>
             </button>
@@ -53,10 +71,17 @@ export function CutPage() {
             <label className="cut-field">
               <span>Start with</span>
               <select value={order.item} onChange={(e) => set({ item: e.target.value })}>
-                <option value="">I’m not sure yet</option>
+                <option value="">{which.length > 0 ? `Which ${order.of}? Not sure yet` : "I’m not sure yet"}</option>
+                {which.length > 0 && (
+                  <optgroup label={`${order.of[0]?.toUpperCase()}${order.of.slice(1)}`}>
+                    {which.map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </optgroup>
+                )}
                 {groups.map((group) => (
                   <optgroup key={group.label} label={group.label}>
-                    {group.names.map((name) => (
+                    {group.names.filter((name) => !which.includes(name)).map((name) => (
                       <option key={name}>{name}</option>
                     ))}
                   </optgroup>
@@ -67,7 +92,7 @@ export function CutPage() {
               <legend>We want it</legend>
               {ways.map(({ id, label }) => (
                 <label key={id}>
-                  <input type="radio" name="way" checked={id === order.way} onChange={() => set({ way: id })} />
+                  <input type="radio" name="way" checked={id === order.way} onChange={() => set({ way: id })} onClick={() => id === order.way && set({ way: "" })} />
                   <span>{label}</span>
                 </label>
               ))}
@@ -86,7 +111,7 @@ export function CutPage() {
                   </legend>
                   {KEEP.map((keep) => (
                     <label key={keep}>
-                      <input type="radio" name="keep" checked={keep === order.keep} onChange={() => set({ keep })} />
+                      <input type="radio" name="keep" checked={keep === order.keep} onChange={() => set({ keep })} onClick={() => keep === order.keep && set({ keep: "" })} />
                       <span>{keep}</span>
                     </label>
                   ))}
@@ -96,7 +121,7 @@ export function CutPage() {
                 <span>
                   How much a week <small>a guess is fine</small>
                 </span>
-                <input type="text" autoComplete="off" placeholder="Like 40 lb" value={order.week} onChange={(e) => set({ week: e.target.value })} />
+                <input type="text" autoComplete="off" placeholder={kind === "meat" ? "Like 40 lb" : "Like 16 bags"} value={order.week} onChange={(e) => set({ week: e.target.value })} />
               </label>
             </div>
             <button type="submit" className="btn">

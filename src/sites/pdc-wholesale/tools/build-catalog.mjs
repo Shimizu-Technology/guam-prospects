@@ -41,12 +41,12 @@ const FIXES = {
   // HOFO is how the duck is dressed, not who packs it. Catalog page 3 prints it twice: "30# | 6ct" and "30# | 6ct | 5+ cases".
   // Lines printed again for bigger orders are order volumes, not packs, so each is one item here.
   // Boneless pork butt, uncut, is printed only as a "Full Case 10+ Cases".
-  "Duck HOFO|HOFO": { brand: "", note: "Also sold at 5+ cases" },
+  "Duck HOFO|HOFO": { brand: "", note: "Also sold at 5+ cases", volume: { cases: 5 } },
   "Duck HOFO 5+ cases|HOFO": { drop: true },
-  "Pork Butt Boneless (Full Case 10+ Cases)|": { name: "Pork Butt Boneless", pack: "Full Case 10+ Cases", note: "Ask about smaller amounts" },
-  "Pork Spareribs|Skiba": { note: "Also sold at 50+ cases" },
+  "Pork Butt Boneless (Full Case 10+ Cases)|": { name: "Pork Butt Boneless", pack: "Full Case 10+ Cases", note: "Ask about smaller amounts", volume: { cases: 10, only: true } },
+  "Pork Spareribs|Skiba": { note: "Also sold at 50+ cases", volume: { cases: 50 } },
   "Pork Spareribs 50cs+|Skiba": { drop: true },
-  "Chicken Leg Quarters|Tyson": { note: "Also sold by the pallet" },
+  "Chicken Leg Quarters|Tyson": { note: "Also sold by the pallet", volume: { pallet: true } },
   "Chicken Leg Quarters Pallet|Tyson": { drop: true },
   // Pack sizes that don't fit the rest of their range on the printed page: left for the buyer to ask.
   "Jamocha Almond Fudge|Baskin-Robbins": { pack: "" },
@@ -92,7 +92,7 @@ const items = facts.products.flatMap((p, i) => {
   brand = brand.replace(/^Kings Hawaiian$/, "King's Hawaiian");
   name = name.replace(/\bSherbert\b/, "Sherbet").replace(/\bPortabell[ao]\b/, "Portobello");
   pack = tidyPack(pack);
-  return { id: i + 1, name, brand, pack, category: shelf, ...(note ? { note } : {}) };
+  return { id: i + 1, name, brand, pack, category: shelf, ...(note ? { note } : {}), ...(fix.volume ? { volume: fix.volume } : {}) };
 });
 
 const seen = new Map();

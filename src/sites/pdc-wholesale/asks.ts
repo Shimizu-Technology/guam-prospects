@@ -1,9 +1,10 @@
 import { fold } from "../../kit/search";
-import { cutBase, cutLink, KINDS, type Kind } from "./cutting";
+import { cutBase, cutLink, KINDS, kindsOf, type Kind } from "./cutting";
 import { fullName, type Item } from "./data";
-import { namedBrand, printed, type Found } from "./find";
+import { atVolume, namedBrand, printed, proves, type Found, type Why } from "./find";
 import type { Ask } from "./hooks";
-import { hasSize, readSizes } from "./sizes";
+import type { Amount, Request } from "./request";
+import { folded, stem } from "./words";
 
 /**
  * Every message a buyer can start from a search or the cutting form. It carries what they typed and picked,
@@ -12,63 +13,99 @@ import { hasSize, readSizes } from "./sizes";
 
 export const FISH_RULE = "1 week ahead, 25 lb or more, can be mixed";
 export const FISH_QUESTION = "How soon can you get this, and what’s the price per pound?";
+type Rows = [label: string, value: string][];
 
-const FILLER = /^(a|an|and|of|the|for|with|x|in|size|sizes|case|cases|pack|packs)$/;
-const stem = (word: string) => word.replace(/(?<=[oxz]|ch|sh)es$|(?<!s)s$/, "").replace(/ies?$|y$/, "i");
-/** Did they type something the item's own name and pack don't say? */
-export function saysMore(item: Item, query: string): boolean {
-  const { sizes, rest } = readSizes(query);
-  if (sizes.some((size) => !hasSize(printed(item), size))) return true;
-  const has = fold(printed(item)).split(" ").map(stem);
-  const run = fold(printed(item)).replace(/ /g, "");
-  return fold(rest).split(" ").some((word) => word && !FILLER.test(word) && !has.includes(stem(word)) && !run.includes(word));
+const plural = (n: number | undefined, unit: string) => (n === 1 ? unit : unit === "box" ? "boxes" : unit === "bunch" ? "bunches" : `${unit}s`);
+/** "10 cases", "a pallet", "16 bags a week", or just "12" */
+function amountText({ n, unit, every, less }: Amount, full = false): string {
+  const many = (less ? "fewer than " : "") + (!unit ? `${n ?? ""}` : n === undefined ? `a ${unit}` : n === 0.5 ? `half a ${unit}` : `${n} ${full ? "full " : ""}${plural(n, unit)}`);
+  return every ? `${many} a ${every}` : many;
 }
 
-export function askItem(item: Item, query = "", found?: Pick<Found, "list" | "why" | "guess">): Ask {
+const FILLER = /^(a|an|and|or|of|the|for|with|x|in|size|sizes|count|pack|packs)$/;
+/** Did they type something the item's own name and pack don't say? Any size counts, so it always reaches PDC. */
+export function saysMore(item: Item, { text, sizes }: Request): boolean {
+  if (sizes.length > 0) return true;
+  const has = folded(printed(item)).split(" ").map(stem);
+  const run = folded(printed(item)).replace(/ /g, "");
+  return folded(text).split(" ").some((word) => word && !FILLER.test(word) && !has.includes(stem(word)) && !(word.length > 3 && run.includes(word)));
+}
+
+/** The day, the island and how many, which belong in any message. */
+const extras = ({ amount, when, where }: Request): Rows => [
+  ...(amount ? ([["Quantity", amountText(amount).replace(/^f/, "F")]] as Rows) : []),
+  ...(when ? ([["Needed", when]] as Rows) : []),
+  ...(where ? ([["Deliver to", where]] as Rows) : []),
+];
+
+export function askItem(item: Item, found?: Found): Ask {
   const name = fullName(item);
   const base = cutBase(item);
-  const typed = query.trim();
   const fish = item.category === "philippine";
-  const other = Boolean(typed && found && found.why && found.why !== "name" && !found.list.includes(item));
-  const carry = Boolean(typed) && !found?.guess && saysMore(item, typed);
-  const tenCases = /10\+ cases/i.test(item.pack);
+  const request = found?.request.text ? found.request : undefined;
+  const why: Why | undefined = found?.near.find(({ list }) => list.includes(item))?.why;
+  const typed = request && `“${request.text}”`;
+  const amount = request?.amount;
+  const carry = Boolean(request) && !(found?.guess && request?.sizes.length === 0) && request !== undefined && saysMore(item, request);
+  const offer = atVolume(item, amount);
+  const only = item.volume?.only ? item.volume.cases : undefined;
+
+  function question(): string {
+    const quote = amount?.unit || amount?.n ? `can you quote ${amountText(amount)}` : "what’s the price";
+    const then = fish && !amount ? ", how soon can you get it, and what’s the price per pound?" : `, and ${quote}?`;
+    if (request?.diet && !proves(item, request.diet)) return `I’m looking for ${typed}. Can you confirm this is ${request.diet}${then}`;
+    if (why === "confirm") return `I’m looking for ${typed}. Can you confirm this matches${then}`;
+    if (why === "size") return `I’m looking for ${typed}. ${item.pack ? "Do you have it in that size" : "Can you do that"}${then}`;
+    if (why === "total") return `I’m looking for ${typed}. Is that what the whole case comes to${then}`;
+    if (why === "close") return `I’m looking for ${typed}. Is this the closest you have${then}`;
+    if (why === "dish") return `This is for ${request?.text}. Is it available${then}`;
+    if (found?.asked && base) return `I’m looking for ${typed}. Can you prepare it that way${then}`;
+    if (amount && offer) {
+      if (only) return `Can you quote ${amountText(amount, true)} of ${saysMore(item, request) ? name : request.text}?`;
+      return amount.unit === "pallet" ? `Is this available by the pallet, and what’s the price for ${amountText(amount)}?` : `Is this available at ${amountText(amount)}, and what’s the price at that volume?`;
+    }
+    if (only && amount?.unit === "case") return amount.less ? `Can we order fewer than ${amount.n} cases, and what’s the price?` : `Your list has this at ${only}+ cases. Can we order ${amountText(amount)}, and what’s the price?`;
+    if (amount) return `Can you quote ${amountText(amount)} of ${name}?`;
+    if (fish) return FISH_QUESTION;
+    if (only) return `Is this available, and what’s the price for ${only} full cases or more?`;
+    return item.pack ? "Is this available, and what’s the case price?" : "Is this available, how is it packed, and what’s the price?";
+  }
+  const after = [request?.when && `We need it ${request.when.replace(/^\w+(?=day$)/i, (day) => (/^(to|by|on)/i.test(day) ? day : `by ${day}`))}.`, request?.where && `It’s going to ${request.where}.`].filter(Boolean);
   return {
     title: `Ask about ${name}`,
     about: [
       ["Item", name],
-      ...(item.pack ? ([["Pack", item.pack]] as [string, string][]) : []),
-      ...(fish ? ([["Order rule", FISH_RULE]] as [string, string][]) : []),
-      ...(carry ? ([["Searched for", typed]] as [string, string][]) : []),
+      ...(item.pack ? ([["Pack", item.pack]] as Rows) : []),
+      ...(offer && !only ? ([["Offer", item.volume?.pallet ? "Sold by the pallet" : `${item.volume?.cases}+ cases`]] as Rows) : []),
+      ...(fish ? ([["Order rule", FISH_RULE]] as Rows) : []),
+      ...(request ? extras(request) : []),
+      ...(carry && request ? ([["Searched for", request.text]] as Rows) : []),
     ],
-    cut: base && cutLink(base, undefined, undefined, { words: carry ? typed : "" }),
-    question: other
-      ? found?.why === "size"
-        ? `I’m looking for “${typed}”. Do you have it in that size, and what’s the price?`
-        : `I’m looking for “${typed}”. Is this the closest you have, and what’s the price?`
-      : fish
-        ? FISH_QUESTION
-        : tenCases
-          ? "Is this available, and can we order fewer than 10 cases?"
-          : item.pack
-            ? "Is this available, and what’s the case price?"
-            : "Is this available, how is it packed, and what’s the price?",
+    cut: base && cutLink(base, undefined, undefined, { words: carry ? request?.text : "" }),
+    question: [question(), ...after].join(" "),
   };
 }
 
-export const askSource = (query: string): Ask => ({
-  title: query ? `Ask about “${query}”` : "Ask us to source something",
-  about: [["Looking for", query || "Something not in the catalog"]],
-  question: query ? `I didn’t see “${query}” in your catalog. Can you source it for us?` : "I’m looking for something that isn’t in your catalog. Can you source it for us?",
-});
+/** When the list has no answer: their words, and a question that fits them. */
+export function askSource({ request }: Pick<Found, "request">): Ask {
+  const { text, topic, diet, words } = request;
+  if (topic) return { title: topic.title, about: [["Asking about", text], ...extras(request).filter(([label]) => label !== "Asking about")], question: topic.question };
+  if (!text) return { title: "Ask us to source something", about: [["Looking for", "Something not on this list"]], question: "I’m looking for something I couldn’t find on your list. Can you source it for us?" };
+  return {
+    title: `Ask about “${text}”`,
+    about: [["Looking for", text], ...extras(request)],
+    question: diet && !words ? `Which of your items are ${diet}?` : `I couldn’t find “${text}” on your list. Do you have it, or can you source it for us?`,
+  };
+}
 
-export function askBrand(query: string): Ask | undefined {
+export function askBrand(query: string, { request }: Pick<Found, "request">): Ask | undefined {
   const brand = namedBrand(query);
   if (!brand) return undefined;
-  const asked = fold(query);
+  const asked = fold(request.text);
   const more = !fold(brand).includes(asked) && !asked.replace(/ /g, "").startsWith(fold(brand).replace(/ /g, "").slice(0, 8));
   return {
     title: `Ask about ${brand}`,
-    about: [["Brand", brand], ...(more ? ([["Searched for", query.trim()]] as [string, string][]) : [])],
+    about: [["Brand", brand], ...extras(request), ...(more ? ([["Searched for", request.text]] as Rows) : [])],
     question: `Which ${brand} items can I get, and in what case sizes?`,
   };
 }
@@ -82,30 +119,48 @@ export interface Order {
   week: string;
   /** What they typed on the list before coming here. Dropped once they change the item or the way. */
   typed: string;
+  /** "Shredded lettuce" says lettuce, but not which. */
+  of: string;
 }
+export const BLANK: Order = { item: "", way: "", size: "", keep: "", week: "", typed: "", of: "" };
 
 /** A changed choice clears what depended on it. */
 export function change(order: Order, next: Partial<Order>): Order {
   const now = { ...order, ...next };
-  if ((next.item !== undefined && next.item !== order.item) || (next.way !== undefined && next.way !== order.way)) now.typed = "";
+  // Saying which lettuce doesn't take back "shredded lettuce". Any other change of item does.
+  const which = Boolean(next.item && !order.item && order.of && fold(next.item).includes(fold(order.of).replace(/s$/, "")));
+  if ((next.item !== undefined && next.item !== order.item && !which) || (next.way !== undefined && next.way !== order.way)) now.typed = "";
   // A blend isn't a size, and a size isn't a blend.
   if (next.way !== undefined && (next.way === "grind") !== (order.way === "grind")) now.size = "";
   return now;
 }
 
+/** "16 bags weekly" is 16 bags a week. */
+function readWeek(typed: string) {
+  const week = typed.trim().replace(/[\s,]*\b(?:(?:a|per|each|every) ?(?:week|wk)|weekly)\b\.?$/i, "").trim();
+  const unit = /\b(bag|case|box|tray|sack|tub|carton|pack|head|crate)(?:e?s)?\b/i.exec(week)?.[1]?.toLowerCase();
+  // Only when it reads as an amount: "not sure" goes along as they wrote it.
+  return { week, unit, amount: /^\d/.test(week) ? week : "" };
+}
+
 export function askCut(kind: Kind, order: Order): Ask {
   const way = KINDS[kind].ways.find(({ id }) => id === order.way);
-  const rows: [string, string][] = [
-    ["Start with", order.item || `Not sure yet (${KINDS[kind].label.toLowerCase()})`],
+  const { week, unit, amount } = readWeek(order.week);
+  const which = order.of && !order.item && kindsOf(order.of, kind).length > 0 ? order.of : "";
+  const rows: Rows = [
+    ["Start with", order.item || (which ? `${which[0]?.toUpperCase()}${which.slice(1)}, not sure which` : `Not sure yet (${KINDS[kind].label.toLowerCase()})`)],
     ["We want it", way ? (way.ours ?? way.label) : "Not sure yet"],
     [order.way === "grind" ? "Blend" : kind === "meat" ? "Size or weight" : "Size", order.size.trim()],
     ["Chilled or frozen", order.keep],
-    ["A week", order.week.trim()],
+    ["A week", week],
     ["Searched for", order.typed],
   ];
+  const price = amount && unit ? `can you quote ${amount} a week? How much does a ${unit} weigh?` : amount ? `can you quote ${amount} a week?` : kind === "meat" ? "what’s the price per pound?" : "what’s the price, and how is it packed?";
+  const ask = order.item && way ? "" : order.item ? "What can you do with this, and " : which ? `Which ${which} would you use, and ` : "What would you suggest, and ";
+  const done = price.startsWith("can") ? `C${price.slice(1)}` : `Can you do this, and ${price}`;
   return {
     title: order.item ? `${order.item}, cut to order` : `${KINDS[kind].label}, cut to order`,
     about: rows.filter(([, value]) => value),
-    question: order.item && way ? "Can you do this, and what’s the price per pound?" : order.item ? "What can you do with this, and what’s the price per pound?" : "What would you suggest, and what’s the price per pound?",
+    question: ask ? ask + price : done,
   };
 }

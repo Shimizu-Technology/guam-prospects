@@ -76,7 +76,7 @@ export function ContactPage() {
       <section className="pale">
         <div className="wrap serve">
           <div>
-            <h2>More than 500 businesses buy from us</h2>
+            <h2>500+ businesses buy from us</h2>
             <p>They’re on Guam and across Micronesia:</p>
             <ul className="serves">
               {SERVES.map((who) => (

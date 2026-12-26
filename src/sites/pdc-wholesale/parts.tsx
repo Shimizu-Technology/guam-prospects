@@ -5,7 +5,7 @@ import { SitePhoto } from "../../kit/SitePhoto";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { useModalFocus } from "../../templates/distributor/useModalFocus";
 import { BASE, countShelf, NAME, OFFICE, SLUG, type Room } from "./data";
-import { useMenu, useScrolledPast } from "./hooks";
+import { openMenu, useMenu, useMenuStep, useScrolledPast } from "./hooks";
 
 /* ---- Header: a door that's been rolled up. The menu is the same door coming down. ---- */
 
@@ -43,7 +43,8 @@ function Logo() {
 
 function DoorMenu({ onClose }: { onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
-  useModalFocus(true, panel, onClose);
+  const leave = useMenuStep(onClose);
+  useModalFocus(true, panel, leave);
   useEffect(() => {
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
@@ -52,16 +53,16 @@ function DoorMenu({ onClose }: { onClose: () => void }) {
     };
   }, []);
   return (
-    <div className="menu-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="menu-back" onClick={(e) => e.target === e.currentTarget && leave()}>
       <div ref={panel} className="menu ribs" role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1}>
-        <button type="button" className="menu-close" onClick={onClose}>
+        <button type="button" className="menu-close" onClick={leave}>
           Close
         </button>
         <nav aria-label="Rooms">
           <ul className="menu-rooms">
             {WALK.map(([id, name]) => (
               <li key={id}>
-                <Link to={`${BASE}#${id}`} onClick={onClose}>
+                <Link to={`${BASE}#${id}`} replace onClick={onClose}>
                   {name}
                 </Link>
               </li>
@@ -70,7 +71,7 @@ function DoorMenu({ onClose }: { onClose: () => void }) {
           <ul className="menu-pages">
             {PAGES.map((page) => (
               <li key={page.to}>
-                <Link to={page.to} onClick={onClose}>
+                <Link to={page.to} replace onClick={onClose}>
                   {page.label}
                 </Link>
               </li>
@@ -98,7 +99,7 @@ function SlimBar() {
           </NavLink>
         ))}
       </nav>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button type="button" aria-haspopup="dialog" onClick={(e) => openMenu(e, setOpen)}>
         Menu
       </button>
     </div>
@@ -120,7 +121,7 @@ export function Header() {
           </NavLink>
         ))}
       </nav>
-      <button type="button" className="hd-menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button type="button" className="hd-menu" aria-haspopup="dialog" aria-expanded={open} onClick={(e) => openMenu(e, setOpen)}>
         Menu
       </button>
       {!searching && <SlimBar />}

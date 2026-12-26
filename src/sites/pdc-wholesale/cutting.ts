@@ -92,13 +92,24 @@ export function readVerb(query: string) {
   return verb && { rest: all.filter((word) => !VERBS.some(([typed]) => typed.test(word))).join(" "), meat: verb[1], vegetables: verb[2] };
 }
 
-/** Their own words go along too, so "sliced onions" doesn't arrive as "shredded or sliced". */
-export function cutLink(base: string, verb?: { meat: string; vegetables: string }, kind: Kind = kindOf(base) ?? "meat", more: { words?: string; size?: string } = {}) {
+/**
+ * Their own words go along too, so "sliced onions" doesn't arrive as "shredded or sliced".
+ * `of` is for "shredded lettuce": the form asks which lettuce.
+ */
+export function cutLink(base: string, verb?: { meat: string; vegetables: string }, kind: Kind = kindOf(base) ?? "meat", more: { words?: string; size?: string; of?: string } = {}) {
   const params = new URLSearchParams();
   if (kind === "vegetables") params.set("kind", kind);
   if (base) params.set("item", base);
+  else if (more.of) params.set("of", more.of);
   if (verb) params.set("how", verb[kind]);
   if (more.size) params.set("size", more.size);
   if (more.words) params.set("for", more.words.trim());
   return `${BASE}/cut?${params}`;
+}
+
+/** The names on the form that are a kind of this: "lettuce" is six of them. */
+export function kindsOf(what: string, kind: Kind): string[] {
+  const has = words(what);
+  if (has.length === 0 || !has[0]) return [];
+  return KINDS[kind].groups.flatMap(({ names }) => names).filter((name) => has.every((word) => words(name).includes(word)));
 }

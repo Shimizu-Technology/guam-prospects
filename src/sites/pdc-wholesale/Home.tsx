@@ -69,9 +69,10 @@ export function HomePage() {
             <Link className="btn" to={`${BASE}/items`}>
               Find an item
             </Link>
-            <a className="btn" data-line="" href="#ripening">
+            {/* A step the router knows, so Back returns here. */}
+            <Link className="btn" data-line="" to={`${BASE}#ripening`}>
               Look around
-            </a>
+            </Link>
           </div>
         </div>
       </section>

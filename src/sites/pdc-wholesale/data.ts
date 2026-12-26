@@ -22,6 +22,8 @@ export interface Item {
   pack: string;
   category: string;
   note?: string;
+  /** An order size the catalog lists for this item. "only" means it lists no smaller one. */
+  volume?: { cases?: number; pallet?: boolean; only?: boolean };
 }
 
 export interface Shelf {
@@ -92,7 +94,10 @@ export const SHELVES = ROOMS.flatMap((room) => room.shelves.map((shelf) => ({ ..
 export const shelfOf = (id: string) => SHELVES.find((shelf) => shelf.id === id);
 
 /** Loaded only by the pages that list items, so the front page stays light. */
-export const loadItems = () => import("./catalog.json").then((module) => module.default.items as Item[]);
+export const loadItems = () => import("./catalog.json").then((module) => (loaded = module.default.items as Item[]));
+let loaded: Item[] | null = null;
+/** Already here on the way back, so the list is at full height when the page looks for its old place. */
+export const itemsNow = () => loaded;
 
 /** "Snickers Pods" by Mars stays "Mars Snickers Pods"; "Mars Pods" by Mars doesn't become "Mars Mars Pods". */
 export function fullName(item: Item) {
