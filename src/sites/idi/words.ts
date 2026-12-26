@@ -29,6 +29,9 @@ export const PAIRS: [RegExp, string][] = [
   [/\b(do|did|are|is|will|can) (you|they|we) not (?=(?:have|carry|sell|stock|offer|open|get|deliver|ship)\b)/g, "$1 $2 "],
   [/\bif (you|u|yall|they) (?:dont|do not) (?=(?:have|carry|sell|stock|got)\b)/g, "if $1 "],
   // Run out, so they want more.
+  [/\b(?:have|got) no ((?:[a-z]+ ){1,4}?)(?:at (?:home|the (?:shop|store|house|restaurant|office))|in the (?:house|kitchen|freezer|fridge|pantry))\b/g, "$1"],
+  // Any will do, so it adds nothing to look for.
+  [/\b(?:(?:we|i) )?(?:dont|do not) (?:really )?(?:care|mind) (?:about )?(?:which|what) (?:size|brand|kind|type|flavor|one|pack)s?\b/g, " "],
   [/\bno more ((?:[a-z]+ ){1,4}?)(?:on|in|at) (?:my|the|our) (?:shelf|shelves|freezer|cooler|store|shop|kitchen|rack|stockroom)\b/g, "$1"],
   [/\b(?:no more|no|not any|dont have any(?: more)?|(?:almost |nearly |all )?out of) (?!(?:room|space|use|time|need|money|budget)\b)((?:[a-z]+ ){1,4}?)left\b(?! out)/g, "$1"],
   [/\b(?:(?:we|i|weve|ive) )?(?:have |has |got |have got )all the ([a-z]+(?: [a-z]+){0,3}?) (?:we|i|they) (?:need|want|can (?:use|sell))\b/g, "without $1 ; need"],

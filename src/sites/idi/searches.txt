@@ -1501,3 +1501,33 @@ cookies all kinds, peanut butter is the exception | Peanut butter cookie |  | as
 ixnay on the muffins, scones instead | Chocolate muffin; Banana nut muffin; Blueberry muffin; Chocolate scone; Blueberry scone | *batters | asks first
 3 cases bagels, 2 cases danish, the danish got squished | Plain bagel; Everything bagel; Blueberry bagel; Apple danish; Bear claw danish |  | asks first
 the danish got squished, send bagels | Apple danish; Bear claw danish; Plain bagel; Everything bagel; Blueberry bagel |  | asks first
+
+# Ordinary orders that mention what they don't need, and what ran out
+need wonder hot dog buns, no delivery we will pick up | Hot dog buns |  |
+looking for blueberry muffins for my hotel, we don't have an account yet | Blueberry muffin | Blueberry muffin batter |
+hi looking for croissants, don't care which size | *croissants | *croissant doughs |
+tray | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
+trays | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
+we don't have any blueberry bagels left | Blueberry bagel |  |
+no more muffins on the shelf | *muffins | *batters |
+C&H cheesecake |  | *cheesecakes |
+still have cheesecake? | *cheesecakes |  |
+can your driver drop 2 cases of cheesecake at the back gate |  | *cheesecakes |
+drop 2 cases of muffins from the order |  |  | can’t tell
+drop the muffins, send scones | *scones |  |
+no more cheesecake on my shelf, need 5 cases | *cheesecakes |  |
+If you don't have cheesecake, the pita is fine |  | *cheesecakes |
+switch us to cheesecake please | *cheesecakes |  |
+switch muffins to scones | *scones |  |
+we don't have any room left for cheesecake |  |  | can’t tell
+2 cases croissants, no chocolate 1 case chocolate muffins | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant; Chocolate muffin | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Double chocolate chip muffin batter |
+bagels & scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+we have no croissants at home, need more | *croissants | *croissant doughs |
+we have no blueberry bagels at home, need plain bagels |  |  | can’t tell
+have no muffin batter in the freezer | *batters |  |
+we have no nuts at home |  |  | can’t tell
+bagels, have no blueberry | Plain bagel; Everything bagel |  |
+do you have no bagels |  |  | can’t tell
+muffins but have no batter | *muffins |  | asks first
+bagels, we don't really care what brand | *bagels |  |
+don't care which kind, need muffins | *muffins | *batters |
