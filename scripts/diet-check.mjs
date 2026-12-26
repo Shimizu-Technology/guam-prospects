@@ -25,6 +25,7 @@ const YES = {
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
 const NO = [
+  "do you not have pork", "why do you not have shrimp",
   "red food coloring", "natural food coloring 1 gal", "keep the milk out of the sun", "keep the freezer door out", "keep the rice out until noon", "leave the boxes out front", "no red cups", "no color cups", "nothing with a logo",
   "is there shrimp in stock", "is there milk in gallons", "blue 2 cases", "yellow 5 gal bucket", "gatorade yellow 6 pack", "red 40 oz cups", "any nuts in bulk", "any nuts in 5 lb bags", "any eggs in Saipan", "is there milk on the truck", "red cups 40 count", "blue 1 inch tape",
   "does anyone have eggs", "does your store have nuts", "does Payless have soy sauce", "does it have milk tea",
