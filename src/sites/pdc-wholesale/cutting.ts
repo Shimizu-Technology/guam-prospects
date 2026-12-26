@@ -17,6 +17,8 @@ export interface Way {
   label: string;
   /** An example for the size box. */
   size: string;
+  /** The same thing said by the buyer, in their message. */
+  ours?: string;
 }
 
 export const KINDS = {
@@ -29,7 +31,7 @@ export const KINDS = {
       { id: "grind", label: "Ground, or a custom blend", size: "chuck and brisket, 80/20" },
       { id: "special", label: "A specialty cut", size: "bone in, tied, 5 lb each" },
       { id: "repack", label: "Repacked", size: "5 lb packs" },
-      { id: "label", label: "Under your label", size: "1 lb packs with our label" },
+      { id: "label", label: "Under your label", ours: "Under our label", size: "1 lb packs with our label" },
     ] as Way[],
   },
   vegetables: {
@@ -39,7 +41,7 @@ export const KINDS = {
       { id: "dice", label: "Chopped or diced", size: "1 inch pieces" },
       { id: "shred", label: "Shredded or sliced", size: "1/4 inch strips" },
       { id: "trim", label: "Trimmed or peeled", size: "ends off, left whole" },
-      { id: "label", label: "Bagged with your label", size: "2 inch pieces" },
+      { id: "label", label: "Bagged with your label", ours: "Bagged with our label", size: "2 inch pieces" },
     ] as Way[],
   },
 } as const;
@@ -61,6 +63,12 @@ const AS_IS = /patties|franks|links|ham\b|corned|sprouts|celeriac|ruffle|tails|f
 export function cutBase(item: Item): string | undefined {
   const shelf = SHELVES[item.category];
   if (!shelf || AS_IS.test(item.name)) return undefined;
+  // "Short ribs (whole loin cut)" is short ribs. What's in brackets only decides when the name alone can't.
+  const main = item.name.replace(/\(.*\)/, "");
+  if (main !== item.name) {
+    const plain = cutBase({ ...item, name: main });
+    if (plain) return plain;
+  }
   const has = new Set(words(`${item.name} ${item.category === "poultry" && !/duck|turkey|lamb/i.test(item.name) ? "chicken" : ""}`));
   return KINDS[shelf.kind].groups
     .filter(({ label }) => shelf.animals.includes(label))
@@ -84,10 +92,13 @@ export function readVerb(query: string) {
   return verb && { rest: all.filter((word) => !VERBS.some(([typed]) => typed.test(word))).join(" "), meat: verb[1], vegetables: verb[2] };
 }
 
-export function cutLink(base: string, verb?: { meat: string; vegetables: string }, kind: Kind = kindOf(base) ?? "meat") {
+/** Their own words go along too, so "sliced onions" doesn't arrive as "shredded or sliced". */
+export function cutLink(base: string, verb?: { meat: string; vegetables: string }, kind: Kind = kindOf(base) ?? "meat", more: { words?: string; size?: string } = {}) {
   const params = new URLSearchParams();
   if (kind === "vegetables") params.set("kind", kind);
   if (base) params.set("item", base);
   if (verb) params.set("how", verb[kind]);
+  if (more.size) params.set("size", more.size);
+  if (more.words) params.set("for", more.words.trim());
   return `${BASE}/cut?${params}`;
 }

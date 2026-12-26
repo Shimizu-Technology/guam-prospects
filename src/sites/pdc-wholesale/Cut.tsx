@@ -1,20 +1,14 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { askCut, change, type Order } from "./asks";
 import { KINDS, kindOf, type Kind } from "./cutting";
 import { SLUG } from "./data";
 import { DrawnCrate, DrawnFloor, DrawnSaw } from "./Drawn";
 import { useAsk } from "./hooks";
 import { Scene } from "./Scene";
 
-interface Order {
-  item: string;
-  way: string;
-  size: string;
-  keep: string;
-  week: string;
-}
-const blank = (kind: Kind): Order => ({ item: "", way: KINDS[kind].ways[0]?.id ?? "", size: "", keep: "", week: "" });
+const BLANK: Order = { item: "", way: "", size: "", keep: "", week: "", typed: "" };
 const KEEP = ["Chilled", "Frozen", "Either"];
 
 export function CutPage() {
@@ -23,17 +17,18 @@ export function CutPage() {
   const kind: Kind = params.get("kind") === "vegetables" ? "vegetables" : "meat";
   const { groups, ways } = KINDS[kind];
   const [orders, setOrders] = useState<Record<Kind, Order>>(() => {
-    const start = { meat: blank("meat"), vegetables: blank("vegetables") };
+    const start = { meat: { ...BLANK }, vegetables: { ...BLANK } };
     // A link from the list says what to start with, and sometimes how.
     const [item, how] = [params.get("item") ?? "", params.get("how")];
     if (kindOf(item) === kind) start[kind].item = item;
     if (KINDS[kind].ways.some(({ id }) => id === how)) start[kind].way = how ?? "";
+    start[kind].size = params.get("size") ?? "";
+    start[kind].typed = params.get("for") ?? "";
     return start;
   });
   const order = orders[kind];
-  const set = (change: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: { ...now[kind], ...change } }));
-  const way = ways.find(({ id }) => id === order.way) ?? ways[0];
-  const example = way?.size ?? "";
+  const set = (next: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: change(now[kind], next) }));
+  const example = (ways.find(({ id }) => id === order.way) ?? ways[0])?.size ?? "";
 
   return (
     <>
@@ -52,18 +47,7 @@ export function CutPage() {
             key={kind}
             onSubmit={(e) => {
               e.preventDefault();
-              const rows: [string, string][] = [
-                ["Start with", order.item || `Not sure yet (${KINDS[kind].label.toLowerCase()})`],
-                ["We want it", way?.label ?? ""],
-                [order.way === "grind" ? "Blend" : kind === "meat" ? "Size or weight" : "Size", order.size.trim()],
-                ["Keep it", order.keep],
-                ["A week", order.week.trim()],
-              ];
-              ask({
-                title: order.item || `${KINDS[kind].label}, cut to order`,
-                about: rows.filter(([, value]) => value),
-                question: order.item ? "Can you do this, and what’s the price per pound?" : "What would you suggest for this, and what’s the price per pound?",
-              });
+              ask(askCut(kind, order));
             }}
           >
             <label className="cut-field">

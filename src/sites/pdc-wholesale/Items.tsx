@@ -1,8 +1,8 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
-import { cutBase, cutLink } from "./cutting";
+import { askBrand, askItem, askSource } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, fullName, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
-import { findItems, namedBrand } from "./find";
+import { findItems, namedBrand, type Found } from "./find";
 import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
 
 const FIRST = 8;
@@ -11,29 +11,16 @@ const FIRST_FOUND = 40;
 /** Shelves the plant or the vegetable line can cut from, and which side of the form that is. */
 const CUTTABLE: Record<string, string> = { beef: "", pork: "", poultry: "", vegetables: "?kind=vegetables" };
 
-function ItemRow({ item, showShelf, ask }: { item: Item; showShelf?: boolean; ask: (ask: Ask) => void }) {
+function ItemRow({ item, showShelf, query = "", found, ask }: { item: Item; showShelf?: boolean; query?: string; found?: Found; ask: (ask: Ask) => void }) {
   const name = fullName(item);
   const shelf = shelfOf(item.category);
-  const base = cutBase(item);
   const under = [showShelf && shelf?.label, (showShelf || item.category !== "philippine") && item.note].filter(Boolean).join(". ");
   return (
     <li>
       <button
         type="button"
         className="item"
-        onClick={() =>
-          ask({
-            title: `Ask about ${name}`,
-            about: [
-              ["Item", name],
-              ...(item.pack ? ([["Pack", item.pack]] as [string, string][]) : []),
-              ...(shelf ? ([["Listed under", shelf.label]] as [string, string][]) : []),
-              ...(item.category === "philippine" ? ([["Order rule", "1 week ahead, 25 lb or more, can be mixed"]] as [string, string][]) : []),
-            ],
-            cut: base && cutLink(base),
-            question: item.pack ? "Is this available, and what’s the case price?" : "What sizes does this come in, and what’s the price?",
-          })
-        }
+        onClick={() => ask(askItem(item, query, found))}
       >
         <span className="item-name">
           {item.brand && name !== item.name && <b>{item.brand} </b>}
@@ -47,18 +34,12 @@ function ItemRow({ item, showShelf, ask }: { item: Item; showShelf?: boolean; as
   );
 }
 
-const sourceIt = (query: string): Ask => ({
-  title: query ? `Ask about “${query}”` : "Ask us to source something",
-  about: [["Looking for", query || "Something not in the catalog"]],
-  question: query ? `I didn’t see “${query}” in your catalog. Can you source it for us?` : "I’m looking for something that isn’t in your catalog. Can you source it for us?",
-});
-
 /** PDC's own offer, at the end of every search. */
 function Source({ query, ask }: { query: string; ask: (ask: Ask) => void }) {
   return (
     <p className="source">
       Don’t see it? We’ll source it for you.{" "}
-      <button type="button" className="text-link" data-solo="" onClick={() => ask(sourceIt(query))}>
+      <button type="button" className="text-link" data-solo="" onClick={() => ask(askSource(query))}>
         Ask for {query ? `“${query}”` : "something else"}
       </button>
     </p>
@@ -148,17 +129,20 @@ export function ItemsPage() {
   );
   const brand = namedBrand(query);
   // While someone is searching, the closest item comes first, whatever shelf it's on.
-  const { list: matches, close, flavorOnly, cut, asked } = useMemo(() => findItems(items ?? [], query), [items, query]);
-  const ranked = useMemo(() => {
+  const found = useMemo(() => findItems(items ?? [], query), [items, query]);
+  const { list: matches, why, guess, cut, asked } = found;
+  const [ranked, near] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
-    return matches.filter((item) => ids.has(item.category));
-  }, [matches, shelves]);
+    const here = (list: Item[]) => list.filter((item) => ids.has(item.category));
+    return [here(found.list), here(found.near)];
+  }, [found, shelves]);
   const byShelf = useMemo(
     () => (query ? [] : shelves.map((shelf) => ({ shelf, items: ranked.filter((item) => item.category === shelf.id) })).filter((group) => group.items.length > 0)),
     [query, shelves, ranked],
   );
   const count = ranked.length;
   const everywhere = query && count === 0 ? matches.length : 0;
+  const nearElsewhere = query && count + near.length + matches.length === 0 ? found.near.length : 0;
   const filtered = Boolean(shelfId || roomId);
   const where = shelfOf(shelfId)?.label ?? ROOMS.find((room) => room.id === roomId)?.name;
 
@@ -320,7 +304,9 @@ export function ItemsPage() {
                 : brand
                   ? `${brand} ${brand.includes(" and ") ? "aren’t" : "isn’t"} in the printed catalog`
                 : query || filtered
-                  ? `${count} ${count === 1 ? "item" : "items"}${query ? ` ${close ? "close to" : "for"} “${query}”` : ""}${where ? ` in ${where}` : ""}`
+                  ? query && count === 0
+                    ? `No “${query}” in ${where ?? "the catalog"}`
+                    : `${count} ${count === 1 ? "item" : "items"}${query ? ` ${guess === "spelling" ? "spelled like" : guess === "start" ? "starting with" : "for"} “${query}”` : ""}${where ? ` in ${where}` : ""}`
                   : `${count} items`}
             {(query || filtered) && items && (
               <button
@@ -337,12 +323,7 @@ export function ItemsPage() {
               </button>
             )}
           </p>
-          {query && count > 0 && flavorOnly && (
-            <p className="say">
-              We don’t list plain {query.toLowerCase()}. These have it in the name.
-            </p>
-          )}
-          {query && count > 0 && asked && cut && (
+          {query && count + near.length > 0 && asked && cut && (
             <div className="say" data-cut="">
               <p>
                 {asked.kind === "meat" ? "Our meat plant cuts to your spec." : "Our vegetable line trims and preps."} Start with {asked.what}:
@@ -355,7 +336,7 @@ export function ItemsPage() {
               <h2 className="sr">Closest first</h2>
               <ul className="item-list found">
                 {(opened.includes(`q:${query}`) ? ranked : ranked.slice(0, FIRST_FOUND)).map((item) => (
-                  <ItemRow key={item.id} item={item} showShelf ask={ask} />
+                  <ItemRow key={item.id} item={item} showShelf query={query} found={found} ask={ask} />
                 ))}
               </ul>
               {count > FIRST_FOUND && !opened.includes(`q:${query}`) && (
@@ -363,15 +344,30 @@ export function ItemsPage() {
                   Show all {count}
                 </button>
               )}
-              {cut && !asked && (
-                <div className="cut-too">
-                  <span>Need it cut?</span>
-                  <CutLinks cut={cut} />
-                </div>
-              )}
-              <Source query={flavorOnly || close ? query : ""} ask={ask} />
             </>
           )}
+          {query && count + near.length > 0 && cut && !asked && (
+            <div className="cut-too">
+              <span>Need it cut?</span>
+              <CutLinks cut={cut} />
+            </div>
+          )}
+          {query && near.length > 0 && everywhere === 0 && (
+            <section className="near" aria-labelledby="near-title">
+              <h2 id="near-title">{why === "size" ? "Other sizes, or no size printed" : why === "close" ? "Not the same, but close" : "Only in the name or flavor"}</h2>
+              <ul className="item-list">
+                {(opened.includes(`n:${query}`) ? near : near.slice(0, FIRST)).map((item) => (
+                  <ItemRow key={item.id} item={item} showShelf query={query} found={found} ask={ask} />
+                ))}
+              </ul>
+              {near.length > FIRST && !opened.includes(`n:${query}`) && (
+                <button type="button" className="more" onClick={() => setOpened((now) => [...now, `n:${query}`])}>
+                  Show all {near.length}
+                </button>
+              )}
+            </section>
+          )}
+          {query && count + near.length > 0 && everywhere === 0 && <Source query={count === 0 ? query : ""} ask={ask} />}
           {byShelf.map(({ shelf, items: list }) => {
             const all = Boolean(shelfId) || opened.includes(shelf.id) || list.length <= FIRST + 2;
             return (
@@ -408,19 +404,19 @@ export function ItemsPage() {
               <button
                 type="button"
                 className="btn"
-                onClick={() => ask({ title: `Ask about ${brand}`, about: [["Brand", brand]], question: `Which ${brand} items can I get, and in what case sizes?` })}
+                onClick={() => ask(askBrand(query) ?? askSource(query))}
               >
                 Ask about {brand}
               </button>
             </div>
           )}
-          {items && count === 0 && !brand && (
+          {items && count === 0 && (near.length === 0 || everywhere > 0) && !brand && (
             <div className="none">
-              <h2>{everywhere > 0 ? `No “${query}” in ${where ?? "this part"}` : `“${query}” isn’t in the catalog`}</h2>
-              {everywhere > 0 ? (
+              <h2>{everywhere + nearElsewhere > 0 ? `No “${query}” in ${where ?? "this part"}` : `“${query}” isn’t in the catalog`}</h2>
+              {everywhere + nearElsewhere > 0 ? (
                 <>
                   <p>
-                    There {everywhere === 1 ? "is 1 match" : `are ${everywhere} matches`} in the rest of the list.
+                    {everywhere === 0 ? "There’s something close" : everywhere === 1 ? "There is 1 match" : `There are ${everywhere} matches`} in the rest of the list.
                   </p>
                   <button type="button" className="btn" onClick={() => go({})}>
                     Look everywhere
@@ -431,7 +427,7 @@ export function ItemsPage() {
                   <p>
                     <b>Don’t see it? We’ll source it for you.</b> We’ll carry over what you typed.
                   </p>
-                  <button type="button" className="btn" onClick={() => ask(sourceIt(query))}>
+                  <button type="button" className="btn" onClick={() => ask(askSource(query))}>
                     Ask about “{query}”
                   </button>
                   <a className="text-link" data-solo="" href={OFFICE.tel}>

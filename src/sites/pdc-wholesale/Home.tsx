@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { FISH_QUESTION, FISH_RULE } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, countShelf, OFFICE, ROOMS, SLUG, type Room } from "./data";
 import { CutWord, type CutName } from "./Cuts";
 import { DrawnAisle, DrawnBananas, DrawnCrate, DrawnDoors, DrawnRack, DrawnSaw, DrawnTrucks } from "./Drawn";
@@ -99,7 +100,7 @@ export function HomePage() {
                     ["Item", "Dole Premium Bananas"],
                     ["Case", "40 lb"],
                   ],
-                  question: "How ripe are they when they go out, and what’s the case price? We’d want them every week.",
+                  question: "How ripe are they when they go out, and what’s the case price?",
                 })
               }
             >
@@ -216,9 +217,9 @@ export function HomePage() {
                       title: `Ask about ${FISH_SHORT[name] ?? name}`,
                       about: [
                         ["Item", `${name}, fresh Philippine`],
-                        ["Order rule", "1 week ahead, 25 lb or more, can be mixed"],
+                        ["Order rule", FISH_RULE],
                       ],
-                      question: "Can you get this for next week, and what’s the price per pound?",
+                      question: FISH_QUESTION,
                     })
                   }
                 >

@@ -1068,6 +1068,12 @@
     border-bottom: 4px solid;
     font-size: clamp(1.75rem, 1.4rem + 1.3vw, 2.5rem);
   }
+  /* What's only close sits under its own heading, quieter than a match */
+  .results .near h2 {
+    padding-bottom: 6px;
+    border-bottom-width: 2px;
+    font-size: 1.375rem;
+  }
   .rule {
     padding: 12px 0 4px;
   }
@@ -2006,6 +2012,7 @@
     .rooms [aria-current] {
       background: var(--night);
       color: #fff;
+      --ring: #fff;
     }
     .cut-top {
       display: grid;
