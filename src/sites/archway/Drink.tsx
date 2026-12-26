@@ -20,7 +20,7 @@ function overlap(i: number): string {
 }
 
 /** On wide screens the drink comes apart inside this much room, in pixels above and below where it stands shut. */
-const ROOM = { up: 36, down: 52 };
+const ROOM = { up: 36, down: 44 };
 
 /** Where one layer sits when layer `at` is held at `y`: the rest move off it, and never past the room there is. */
 function place(i: number, at: number, y: number): number {

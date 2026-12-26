@@ -15,8 +15,12 @@ export function SyrupShelf() {
   // The group they jumped to, or slid to since.
   const [at, setAt] = useState<string>();
   const idle = useRef(0);
-  function slid(e: UIEvent<HTMLElement>) {
+  // The shelves they've slid to the end of.
+  const [ended, setEnded] = useState<Record<number, boolean>>({});
+  function slid(e: UIEvent<HTMLElement>, i: number) {
     const row = e.currentTarget;
+    const end = row.scrollLeft + row.clientWidth > row.scrollWidth - 24;
+    if (end !== (ended[i] ?? false)) setEnded({ ...ended, [i]: end });
     window.clearTimeout(idle.current);
     idle.current = window.setTimeout(() => {
       const middle = window.innerWidth / 2;
@@ -41,22 +45,27 @@ export function SyrupShelf() {
           </button>
         ))}
       </div>
-      {SHELVES.map((shelf) => (
-        <div className="tbs-shelf-row" data-sets={shelf.length} key={shelf.length} onScroll={slid}>
-          {shelf.map((set) => (
-            <section key={set.label} id={setId(set.short)} data-set={set.short} aria-label={set.label}>
-              <ul>
-                {set.items.map(([id, short, liquid]) => (
-                  <li key={id}>
-                    <button type="button" aria-label={`Ask about ${product(id).name}`} onClick={() => ask(askProduct(product(id)))}>
-                      <Bottle name={short} liquid={liquid} cap={set.cap} shape={set.shape} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <h3>{set.label}</h3>
-            </section>
-          ))}
+      {SHELVES.map((shelf, i) => (
+        <div className="tbs-shelf-one" key={shelf.length}>
+          <div className="tbs-shelf-row" data-sets={shelf.length} data-more={!ended[i] || undefined} onScroll={(e) => slid(e, i)}>
+            {shelf.map((set) => (
+              <section key={set.label} id={setId(set.short)} data-set={set.short} aria-label={set.label}>
+                <ul>
+                  {set.items.map(([id, short, liquid]) => (
+                    <li key={id}>
+                      <button type="button" aria-label={`Ask about ${product(id).name}`} onClick={() => ask(askProduct(product(id)))}>
+                        <Bottle name={short} liquid={liquid} cap={set.cap} shape={set.shape} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <h3>{set.label}</h3>
+              </section>
+            ))}
+          </div>
+          <p className="tbs-shelf-slide" data-done={ended[i] || undefined} aria-hidden="true">
+            Slide for more →
+          </p>
         </div>
       ))}
     </div>

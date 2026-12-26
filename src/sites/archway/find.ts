@@ -932,8 +932,8 @@ export function find(query: string, typed = query.trim()): Found {
   // "taro matcha vanilla" is too, when nothing here is two of them at once.
   const names = (w: string) => !kindOf(w) && !measures(w) && !WEAK.has(w) && !MACHINES.has(w) && !GOODS.has(w) && PRODUCTS.some((p) => hit(tokens(p).name, w, true));
   const run: string[] = [];
-  for (let i = 0; i < core.length; ) {
-    const rest = core.slice(i).join(" ");
+  for (let i = 0; listed.length === 1 && core.length < 40 && i < core.length; ) {
+    const rest = core.slice(i, i + 8).join(" ");
     const one = PHRASE_NAMES.find((name) => `${rest} `.startsWith(`${name} `)) ?? core[i]!;
     run.push(one);
     i += one.split(" ").length;
@@ -968,6 +968,7 @@ export function find(query: string, typed = query.trim()): Found {
   let heading: string | undefined;
   let relatedTitle: string | undefined;
   let missing: string[] | undefined;
+  let nearly = false;
   if (diabetic) {
     // Show the ones sold as sugar free, under the name they're sold by, and pass the question on.
     const light = PRODUCTS.filter((p) => p.group === "Sugar Free Syrups" || p.group === "Puremade Zero Sugar");
@@ -986,6 +987,11 @@ export function find(query: string, typed = query.trim()): Found {
     const near = look(rest);
     const named = near.items.length > 0 ? near.items : listed.length > 1 ? [...new Set(listed.flatMap((part) => look(about(read(part).all)).items))] : [];
     items = (rest.length > 0 ? near.items : diets.length > 0 ? PRODUCTS : []).filter(sourced);
+    // "Coffee without caffeine": no coffee here says it's free of it. These two say decaf in their names, which is as near as the list gets.
+    if (items.length === 0 && diets.length === 1 && diets[0] === "caffeinefree" && foods.length === 0 && facts.length === 0) {
+      items = near.items.filter((p) => p.layer === "coffee" && hit(tokens(p).name, "decaf", true) && !out(p));
+      nearly = items.length > 0;
+    }
     related = [];
     if (items.length === 0) {
       leads.length = 0;
@@ -1097,7 +1103,7 @@ export function find(query: string, typed = query.trim()): Found {
     items,
     related,
     leads: once,
-    understood: accounts(items),
+    understood: !nearly && accounts(items),
     heading,
     left,
     careful,

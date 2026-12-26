@@ -333,7 +333,8 @@ export function Band({ id, label, on, lettered = true, open, below = false }: { 
   const clip = `tbs-clip-${id}`;
   const line = `tbs-line-${id}`;
   const text = below ? `${label} below ↓` : label;
-  const usual = id === "cups" ? 25 : id === "machines" ? 28 : id === "frappe" ? 35 : 37;
+  // The small cup puts the count beside the name, and the frappe layer has the longest one.
+  const usual = id === "cups" ? 25 : id === "machines" ? 28 : id === "frappe" ? (open === undefined ? 31 : 35) : 37;
   // Smaller with the cue on it, so it stays clear of the minus.
   const size = below ? Math.min(usual, (usual * (id === "machines" || id === "cups" ? 21 : 10.2)) / text.length) : usual;
   return (

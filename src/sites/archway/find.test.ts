@@ -271,6 +271,19 @@ const FRESH_9: Case[] = [
   c("rancilio gasket and 3 bags dek", 1, { maker: "rancilio" }), c("taro, matcha, oat milk, tapioca", 3), c("turbo air fridge repair and napkins", 0, { maker: "turbo-air" }), c("wilbur curtis filters", 0, { maker: "wilbur-curtis" }), c("egro tablets, 2 cs gran espresso", 1, { maker: "egro" }), c("closed on thanksgiving?", 0, { to: "/archway/contact" }), c("pickup at your shop today", 0), c("cups 12oz white no logo", 0, { lines: 0 }), c("coffee for church, 100 people", 10),
 ];
 
+/** Every search named in Neon's round 8 review that isn't above. */
+const NEON_8: Case[] = [
+  c("java chip no milk", 0, { near: 0 }), c("thai tea no milk", 0, { near: 0 }), c("chocolate sauce no milk", 0, { near: 0 }), c("matcha no coconut", 0, { near: 0 }), c("protein no milk", 0, { near: 0 }),
+  c("coffee without caffeine", 2, { near: 0, has: ["lavazza-dek-decaf-espresso", "decaf-colombian-supremo"] }), c("no caffeine coffee", 2, { near: 0 }), c("tea no caffeine", 2, { near: 0 }),
+  c("lavazza super crema, shangri-la 3 gallon iced tea, and rancilio service", 3, { has: ["lavazza-super-crema", "shangri-la-natural-black-iced-tea-3-gallon-box-of-20", "shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20"], maker: "rancilio" }),
+  c("3 cases dr smoothie mango, 2 bags taro, and custom 16oz cups", 2, { has: ["100-crushed-mango", "taro"], to: "/archway/printing" }), c("2 cases lavazza super crema whole bean for Tamuning cafe, need by Friday", 1, { first: "lavazza-super-crema" }),
+  c("walang gatas", 0, { near: 0 }), c("sin azucar", 0, { near: 0 }), c("-hazelnut", 0, { near: 0 }), c("syrup -hazelnut", 0, { near: 0 }), c("milk allergy", 0, { near: 0 }), c("soy allergy", 0, { near: 0 }), c("coconut allergy", 0, { near: 0 }), c("tree nut free", 0, { near: 0 }), c("keto", 0, { near: 0 }),
+  c("frappe no peanuts", 0, { near: 0 }), c("frappe without milk", 0, { near: 0 }), c("syrup no hazelnut", 24), c("coffee no sulfites", 0, { near: 0 }), c("syrup no red 40", 0, { near: 0 }),
+  c("coffee not lavazza", 6), c("coffee no mountanos", 5), c("lavazza no decaf", 3, { near: 0 }), c("tea not shangri-la", 11), c("vanilla no sugar free", 3, { near: 0 }), c("caramel no sugar free", 4, { near: 0 }),
+  c("toranni vanila", 3), c("frape", 20), c("capuccine", 4), c("columbian", 2), c("smothie", 5), c("cinnimon", 1), c("Wilbur Curtis", 0, { to: "/archway/machines#wilbur-curtis" }), c("Turbo Chef", 0, { to: "/archway/machines#turbo-chef" }), c("espresso grinder", 0, { maker: "" }),
+  c("custom cups", 0, { to: "/archway/printing" }), c("tumblers", 0, { to: "/archway/printing" }), c("lavender", 0, { near: 0 }), c("deliver to dededo", 0, { to: "/archway/contact" }), c("deliver to saipan", 0, { to: "/archway/contact" }), c("deliver to tokyo", 0, { lines: 1 }),
+];
+
 /** What the page says, word for word. */
 const SAYS: [q: string, says: string][] = [
   ["matcha no milk", "Our Green Tea Matcha lists milk and coconut. Ask us for one without milk."],
@@ -312,7 +325,7 @@ const UNLISTED: Case[] = [
 
 /** Searches the items account for word by word, and searches with something more in them. */
 const UNDERSTOOD = "matcha|3 cases of taro|2 bags of black label 5 lb ground|2 cases vanilla syrup and 1 case taro|vanilla syrup|do you have taro|earl grey|torani|5 lb|green tea|decaf|lavaza|coffee, no Lavazza|3 gallon|vanilla, vanilla bean|sugar free".split("|");
-const MORE = "how much is taro|taro by 1/5|taro and rice|matcha for 40 people|2 cases of 5 lb taro|taro @ $20|sugar free chocolate|taro, straws|vanilla syrup asap|taro 🙏|5 cases taro 2 cases romaine|3 cases taro and eggs|2 cases taro and 100 straws".split("|");
+const MORE = "how much is taro|taro by 1/5|taro and rice|matcha for 40 people|2 cases of 5 lb taro|taro @ $20|sugar free chocolate|taro, straws|coffee without caffeine|vanilla syrup asap|taro 🙏|5 cases taro 2 cases romaine|3 cases taro and eggs|2 cases taro and 100 straws".split("|");
 
 /** The message as the sheet's preview writes it, down to the sender's line. */
 const FROM = "Test Café · 671-555-0142";
@@ -480,7 +493,7 @@ function generated(fail: Fail): string[] {
 /** One line for each thing that's wrong. Empty when the search does what it should. */
 export function check(): { cases: number; messages: number; lost: number; wrong: string[] } {
   const wrong: string[] = [];
-  const all = [...REVIEWS, ...SENTENCES, ...LATER, ...ROUND_5, ...FRESH, ...SHORT, ...ROUND_6, ...FRESH_7, ...ROUND_8, ...FRESH_8, ...ROUND_9, ...FRESH_9, ...UNLISTED];
+  const all = [...REVIEWS, ...SENTENCES, ...LATER, ...ROUND_5, ...FRESH, ...SHORT, ...ROUND_6, ...FRESH_7, ...ROUND_8, ...FRESH_8, ...ROUND_9, ...FRESH_9, ...NEON_8, ...UNLISTED];
   const note = (q: string, what: string) => wrong.push(`“${q}”: ${what}`);
   const made = generated(note);
   // Everyday words are never a misspelling of something here.

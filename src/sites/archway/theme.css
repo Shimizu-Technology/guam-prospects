@@ -610,8 +610,9 @@ html:has([data-site="archway"] .tbs-drink) {
     &::-webkit-scrollbar {
       display: none;
     }
-    & + & {
-      margin-top: 30px;
+    /* The shelf fades where it goes on past the edge. */
+    &[data-more] {
+      mask-image: linear-gradient(to right, #000 calc(100% - 72px), rgb(0 0 0 / 0.18));
     }
     section {
       flex: 1 0 auto;
@@ -654,6 +655,29 @@ html:has([data-site="archway"] .tbs-drink) {
       font: 600 0.9375rem/1.3 var(--d-font-sans);
       letter-spacing: 0;
       white-space: nowrap;
+    }
+  }
+
+  .tbs-shelf-one + .tbs-shelf-one {
+    margin-top: 26px;
+  }
+  .tbs-shelf-slide {
+    margin-top: 2px;
+    padding-inline: var(--side);
+    color: var(--gold);
+    font-weight: 700;
+    text-align: right;
+    transition: opacity 200ms ease;
+    &[data-done] {
+      opacity: 0;
+    }
+  }
+
+  /* Beside the shelf's name, where there's room for both. */
+  @media (min-width: 380px) {
+    .tbs-shelf-slide {
+      margin-top: -1.5em;
+      pointer-events: none;
     }
   }
 
@@ -919,6 +943,15 @@ html:has([data-site="archway"] .tbs-drink) {
       height: 20px;
       clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+    }
+  }
+  @media (min-width: 640px) {
+    .tbs-chips {
+      flex-wrap: wrap;
+      gap: 6px;
+      button {
+        padding-inline: 10px 12px;
+      }
     }
   }
   .tbs-related {
@@ -1359,9 +1392,6 @@ html:has([data-site="archway"] .tbs-drink) {
     li {
       padding-block: 2px;
       border: 0;
-    }
-    .tbs-need-photo {
-      display: none;
     }
     > [role="group"] {
       display: grid;
@@ -1951,7 +1981,7 @@ html:has([data-site="archway"] .tbs-drink) {
       --panel: calc((min(100vw, 1440px) - 2 * var(--side) - var(--drink) - 2 * var(--between)) / 2);
       grid-template-columns: minmax(0, 1fr) var(--drink) minmax(0, 1fr);
       grid-template-rows: auto 1fr;
-      padding-block: 36px 24px;
+      padding-block: 22px 24px;
     }
     .tbs-hero-copy {
       grid-area: 1 / 1;
@@ -2033,17 +2063,21 @@ html:has([data-site="archway"] .tbs-drink) {
       max-width: 1440px;
       margin: 56px auto 0;
     }
+    .tbs-shelf-slide {
+      display: none;
+    }
+    .tbs-shelf-one + .tbs-shelf-one {
+      margin-top: 44px;
+    }
     .tbs-shelf-row {
       overflow: visible;
+      mask-image: none;
       /* Same bottle size along a shelf: what's left after the gaps, split evenly. */
       li {
         width: calc((100cqw - 2 * var(--side) - 104px) / 15);
       }
       &[data-sets="4"] li {
         width: calc((100cqw - 2 * var(--side) - 165px) / 16);
-      }
-      & + & {
-        margin-top: 44px;
       }
     }
     .tbs-print-grid {
@@ -2117,12 +2151,6 @@ html:has([data-site="archway"] .tbs-drink) {
     .tbs-range-tools {
       margin-inline: 0;
       padding: 16px 0 20px;
-      /* Lets go of the top before the list runs out, so it never hangs over the last of the page. */
-      margin-bottom: 340px;
-      + div {
-        display: flow-root;
-        margin-top: -340px;
-      }
     }
     .tbs-chips {
       display: none;
@@ -2174,19 +2202,6 @@ html:has([data-site="archway"] .tbs-drink) {
     .tbs-need {
       position: sticky;
       top: 32px;
-      .tbs-need-photo {
-        display: block;
-        margin-top: 28px;
-        &:empty {
-          display: none;
-        }
-        img {
-          display: block;
-          width: 100%;
-          height: auto;
-          border-radius: 10px;
-        }
-      }
     }
     .tbs-makers li button {
       min-height: 80px;

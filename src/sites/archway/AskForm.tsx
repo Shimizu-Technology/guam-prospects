@@ -50,11 +50,11 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     message.current?.focus({ preventScroll: true });
   }, [preview]);
 
-  /** Is the last line of the box our plain question, word for word? */
-  const endsWithOurs = (text: string) => ours !== undefined && (text === ours || text.endsWith(`\n${ours}`));
+  /** Where our plain question still stands, word for word, and only once. */
+  const whereOurs = (text: string) => (ours !== undefined && text.indexOf(ours) === text.lastIndexOf(ours) ? text.indexOf(ours) : -1);
 
   function write(next: typeof draft) {
-    if (!endsWithOurs(next.question)) added.delete(key);
+    if (whereOurs(next.question) < 0) added.delete(key);
     setDraft(next);
     if (next.question === question && !Object.values(next.values).some(Boolean)) drafts.delete(key);
     else drafts.set(key, next);
@@ -66,8 +66,12 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
       takenOff.add(key);
       // Our own question asks about that item, so it goes too. Their words never do, even when they're the same.
       const before = draft.question;
-      if (ours && added.has(key) && endsWithOurs(before)) {
-        const after = before.slice(0, -ours.length).trimEnd();
+      const at = whereOurs(before);
+      if (ours && added.has(key) && at >= 0) {
+        // What they wrote around it stays, on the same line or not. Only the space beside our question goes with it.
+        const rest = before.slice(at + ours.length);
+        const lead = before.slice(0, at);
+        const after = rest.trim() === "" ? lead.trimEnd() : lead + rest.replace(/^\s+/, "");
         cut.set(key, { before, after });
         write({ ...draft, question: after });
       }

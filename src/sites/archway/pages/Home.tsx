@@ -29,7 +29,7 @@ function FindItem() {
     >
       <label htmlFor="tbs-find">Looking for one thing? Search all&nbsp;{PRODUCTS.length}.</label>
       <div>
-        <SearchBox id="tbs-find" name="q" box={box} value={typed} placeholder="Matcha, decaf, vanilla…" onChange={setTyped} onEnter={(el) => el.form?.requestSubmit()} />
+        <SearchBox id="tbs-find" name="q" box={box} value={typed} placeholder="Matcha, decaf…" onChange={setTyped} onEnter={(el) => el.form?.requestSubmit()} />
         <button type="submit">Search</button>
       </div>
     </form>

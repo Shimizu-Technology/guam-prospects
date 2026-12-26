@@ -113,7 +113,7 @@ export const LAYERS: Layer[] = [
     noun: "smoothie bases",
     color: "#F6BC45",
     on: ESPRESSO,
-    line: "Dr. Smoothie 100% Crushed by the bottle, and Lotus Energy fruit concentrate by the jug.",
+    line: "Dr. Smoothie 100% Crushed in 46 oz bottles, 6 per case. Lotus Energy fruit concentrate in half-gallon jugs.",
     first: [
       "100-crushed-mango",
       "100-crushed-strawberry",

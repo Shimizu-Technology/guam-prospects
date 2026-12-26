@@ -1,8 +1,8 @@
 import "@fontsource/solway/latin-500.css";
 import "@fontsource/solway/latin-800.css";
 import "@fontsource-variable/figtree/index.css";
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Link, NavLink, Route, Routes, useLocation } from "react-router";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { EmptyCup } from "./art/EmptyCup";
@@ -33,25 +33,38 @@ const Emblem = () => (
 );
 
 function Header() {
-  const { pathname } = useLocation();
-  const [openAt, setOpenAt] = useState<string | null>(null);
-  const open = openAt === pathname;
+  const at = useLocation();
+  const { pathname } = at;
+  const state = at.state as { menu?: true } | null;
+  const navigate = useNavigate();
+  // The open menu is an entry of its own, so Back on a phone closes it instead of leaving the page.
+  const open = state?.menu === true;
+  const closing = useRef(false);
+  useEffect(() => {
+    closing.current = false;
+  }, [at.key]);
+  const shut = useCallback(() => {
+    // Two quick taps on Close are still one Back.
+    if (closing.current) return;
+    closing.current = true;
+    navigate(-1);
+  }, [navigate]);
 
   useEffect(() => {
     if (!open) return;
     const close = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setOpenAt(null);
+      shut();
       document.getElementById("tbs-menu-button")?.focus();
     };
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
-  }, [open]);
+  }, [open, shut]);
 
   return (
     <header className="tbs-header">
       <div className="tbs-wrap tbs-header-row">
-        <Link to="/archway" className="tbs-brand" aria-label="The Beverage Source, home">
+        <Link to="/archway" replace={open} className="tbs-brand" aria-label="The Beverage Source, home">
           The Beverage Source
         </Link>
         <button
@@ -60,13 +73,23 @@ function Header() {
           className="tbs-menu-button"
           aria-expanded={open}
           aria-controls="tbs-nav"
-          onClick={() => setOpenAt(open ? null : pathname)}
+          onClick={() => (open ? shut() : navigate(at, { state: { ...state, menu: true }, preventScrollReset: true }))}
         >
           {open ? "Close" : "Menu"}
         </button>
         <nav id="tbs-nav" className="tbs-nav" data-open={open || undefined} aria-label="Main">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} style={{ "--band": n.color, "--on": n.on } as CSSProperties} onClick={() => setOpenAt(null)}>
+            <NavLink
+              key={n.to}
+              to={n.to}
+              replace={open}
+              style={{ "--band": n.color, "--on": n.on } as CSSProperties}
+              onClick={(e) => {
+                if (!open || n.to !== pathname) return;
+                e.preventDefault();
+                shut();
+              }}
+            >
               {n.label}
             </NavLink>
           ))}

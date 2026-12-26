@@ -230,118 +230,121 @@ export function RangePage() {
           <label className="tbs-search-label" htmlFor="tbs-q">
             Search by item, brand or size
           </label>
-          <div className="tbs-range-tools" ref={tools}>
-            <div className="tbs-search">
-              <SearchBox
-                id="tbs-q"
-                box={input}
-                value={typed}
-                placeholder="Matcha, Lavazza, 5 lb…"
-                onChange={setTyped}
-                onEnter={(el) => {
-                  settle();
-                  // The keyboard covers half of a phone.
-                  if (!roomy) el.blur();
-                }}
-              />
-              {typed && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTyped("");
-                    input.current?.focus();
+          {/* The bar stays with the list, and lets go where the list ends. */}
+          <div className="tbs-range-list">
+            <div className="tbs-range-tools" ref={tools}>
+              <div className="tbs-search">
+                <SearchBox
+                  id="tbs-q"
+                  box={input}
+                  value={typed}
+                  placeholder="Matcha, Lavazza, 5 lb…"
+                  onChange={setTyped}
+                  onEnter={(el) => {
+                    settle();
+                    // The keyboard covers half of a phone.
+                    if (!roomy) el.blur();
                   }}
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-            <div className="tbs-chips" ref={chips} role="group" aria-label="Filter by layer">
-              <button type="button" aria-pressed={!layer} onClick={() => pick("")}>
-                All
-              </button>
-              {LAYERS.map((l) => (
-                <button key={l.id} type="button" aria-pressed={layer?.id === l.id} onClick={() => pick(layer?.id === l.id ? "" : l.id)}>
-                  <i style={{ background: l.color }} />
-                  {l.name} {countIn(l.id)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div ref={results}>
-            {box && (
-              <div className="tbs-empty" data-close={found.length + close.length > 0 || undefined} role="status">
-                <h2>{line}</h2>
-                {unread && <p>Try a word or a size, like matcha or 5 lb.</p>}
-                {source && <p>If you need a syrup, frappe powder or tea flavor that isn’t on this list, we’ll source it for you.</p>}
-                <button type="button" className="tbs-button" onClick={() => ask(only ? askPartner(only, q) : askThis(q))}>
-                  {only ? `Ask about ${only}` : "Ask us about this"}
-                </button>
-                {unread && (
-                  <button type="button" className="tbs-inline" onClick={() => setTyped("")}>
-                    Show all {PRODUCTS.length} items
+                />
+                {typed && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTyped("");
+                      input.current?.focus();
+                    }}
+                  >
+                    Clear
                   </button>
                 )}
               </div>
-            )}
-            {!box && (
-              <p className="tbs-count" role="status">
-                {line}
-              </p>
-            )}
-            {leads.length > 0 && <Leads leads={leads} />}
-            {left.length > 0 && items.length + related.length > 0 && (
-              <p className="tbs-also">
-                We left out {left.join(", ").replace(/, (?=[^,]*$)/, " and ")}
-                {careful && ", and items whose pages don’t print ingredients"}.
-              </p>
-            )}
-            {notes.map((note) => (
-              <p key={note} className="tbs-also">
-                {note}
-              </p>
-            ))}
-            {missing.length > 0 && <p className="tbs-also">Also in your question: {missing.join(", ")}.</p>}
-            {found.length + close.length > 0 && <p className="tbs-allergy">Allergy or diet? Check with us before you order.</p>}
-
-            {found.length === 0 && items.length > 0 && (
-              <div className="tbs-empty">
-                <h2>
-                  Nothing in {layer?.name.toLowerCase()}.
-                </h2>
-                <p>
-                  There {items.length === 1 ? "is 1 item" : `are ${items.length} items`} in the other layers.
-                </p>
-                <button type="button" className="tbs-button" onClick={() => pick("")}>
-                  Search every layer
+              <div className="tbs-chips" ref={chips} role="group" aria-label="Filter by layer">
+                <button type="button" aria-pressed={!layer} onClick={() => pick("")}>
+                  All
                 </button>
+                {LAYERS.map((l) => (
+                  <button key={l.id} type="button" aria-pressed={layer?.id === l.id} onClick={() => pick(layer?.id === l.id ? "" : l.id)}>
+                    <i style={{ background: l.color }} />
+                    {l.name} {countIn(l.id)}
+                  </button>
+                ))}
               </div>
-            )}
-            {layers.map((l) => {
-              const inLayer = found.filter((p) => p.layer === l.id);
-              return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} close={isClose("items")} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
-            })}
+            </div>
 
-            {close.length > 0 && <Related items={close} q={q} title={relatedTitle ?? (items.length > 0 ? "Related" : "Closest")} close={isClose("related")} />}
+            <div ref={results}>
+              {box && (
+                <div className="tbs-empty" data-close={found.length + close.length > 0 || undefined} role="status">
+                  <h2>{line}</h2>
+                  {unread && <p>Try a word or a size, like matcha or 5 lb.</p>}
+                  {source && <p>If you need a syrup, frappe powder or tea flavor that isn’t on this list, we’ll source it for you.</p>}
+                  <button type="button" className="tbs-button" onClick={() => ask(only ? askPartner(only, q) : askThis(q))}>
+                    {only ? `Ask about ${only}` : "Ask us about this"}
+                  </button>
+                  {unread && (
+                    <button type="button" className="tbs-inline" onClick={() => setTyped("")}>
+                      Show all {PRODUCTS.length} items
+                    </button>
+                  )}
+                </div>
+              )}
+              {!box && (
+                <p className="tbs-count" role="status">
+                  {line}
+                </p>
+              )}
+              {leads.length > 0 && <Leads leads={leads} />}
+              {left.length > 0 && items.length + related.length > 0 && (
+                <p className="tbs-also">
+                  We left out {left.join(", ").replace(/, (?=[^,]*$)/, " and ")}
+                  {careful && ", and items whose pages don’t print ingredients"}.
+                </p>
+              )}
+              {notes.map((note) => (
+                <p key={note} className="tbs-also">
+                  {note}
+                </p>
+              ))}
+              {missing.length > 0 && <p className="tbs-also">Also in your question: {missing.join(", ")}.</p>}
+              {found.length + close.length > 0 && <p className="tbs-allergy">Allergy or diet? Check with us before you order.</p>}
 
-            {!q && !layer && (
-              <aside className="tbs-more">
-                <h2>Four more brands to ask about</h2>
-                <p>These are among our partner brands, but their items aren’t on this list.</p>
-                <ul>
-                  {PARTNERS.map((name) => (
-                    <li key={name}>
-                      <button type="button" onClick={() => ask(askPartner(name))}>
-                        <strong>{name}</strong>
-                        <em>Ask what we carry</em>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </aside>
-            )}
+              {found.length === 0 && items.length > 0 && (
+                <div className="tbs-empty">
+                  <h2>
+                    Nothing in {layer?.name.toLowerCase()}.
+                  </h2>
+                  <p>
+                    There {items.length === 1 ? "is 1 item" : `are ${items.length} items`} in the other layers.
+                  </p>
+                  <button type="button" className="tbs-button" onClick={() => pick("")}>
+                    Search every layer
+                  </button>
+                </div>
+              )}
+              {layers.map((l) => {
+                const inLayer = found.filter((p) => p.layer === l.id);
+                return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} close={isClose("items")} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
+              })}
+
+              {close.length > 0 && <Related items={close} q={q} title={relatedTitle ?? (items.length > 0 ? "Related" : "Closest")} close={isClose("related")} />}
+
+            </div>
           </div>
+          {!q && !layer && (
+            <aside className="tbs-more">
+              <h2>Four more brands to ask about</h2>
+              <p>These are among our partner brands, but their items aren’t on this list.</p>
+              <ul>
+                {PARTNERS.map((name) => (
+                  <li key={name}>
+                    <button type="button" onClick={() => ask(askPartner(name))}>
+                      <strong>{name}</strong>
+                      <em>Ask what we carry</em>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )}
         </div>
       </div>
     </div>
