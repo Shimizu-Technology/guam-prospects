@@ -4,7 +4,7 @@ import { dietRequest, saysNo } from "../src/kit/diet.ts";
 const YES = {
   "muffins −walnuts": "walnut", "muffins –walnuts": "walnut",
   "strawberry reaction smoothie base": "", "egg reaction, need muffins": "egg",
-  "rice instead of pork": "pork", "chicken rather than pork": "pork", "instead of beef, chicken": "beef",
+  "rice instead of pork": "pork", "chicken rather than pork": "pork", "instead of beef, chicken": "beef", "if no nuts, muffins are fine": "nut", "Instead of shrimp, crab legs": "shrimp", "instead of beef, pork loin": "beef", "hi, instead of bacon, ham please": "bacon", "instead of shrimp, crab or lobster, send fish": "shrimp crab lobster",
   "neither beef nor pork": "beef pork", "gyoza, no pig": "pork", "pig free gyoza": "pork", "we dont eat pig": "pork", "no swine please": "pork", "not interested in pork": "pork", "prefer chicken to pork": "pork", "86 shrimp": "shrimp", "cancel the bacon": "bacon", "drop the bacon": "bacon", "swap bacon for ham": "bacon", "replace the bacon with ham": "bacon", "stop sending us milk": "milk", "no more chicken": "chicken", "no need rice, no pork": "pork", "pork no": "pork", "munga babui": "babui", "taya' babui": "babui", "ti ya-hu babui": "babui", "ayaw ko ng manok": "manok", "trigger: shellfish": "shellfish",
   "muffins w/out nuts": "nut", "muffins w/ out nuts": "nut", "n0 nuts": "nut", "croissants -chocolate": "chocolate", "croissants neither almond nor chocolate": "almond chocolate", "g.f. muffins": "", "muffins sans nuts": "nut",
   "no need for shrimp": "shrimp", "pork is out, chicken only": "pork", "No more beef": "beef", "prawns are a no-go": "prawn", "no thanks on the milk": "milk", "pork is off the table": "pork", "we don't need any eggs": "egg",
