@@ -28,6 +28,8 @@ export const HINTS: readonly Hint[] = [
   { ask: "bbq, barbecue, barbeque, fiesta", foods: "chicken pork-spareribs beef-short-ribs chicken-quarters", dish: true, flavor: true },
   { ask: "sandwich bread, sandwich loaf, pan tosta, tosta", foods: "dinner-rolls" },
   { ask: "adobong manok, tinola, tinolang manok", foods: "chicken chicken-thighs eight-cut-chicken", dish: true },
+  { ask: "empanada", foods: "ground-beef flour", dish: true },
+  { ask: "eskabeche, escabeche", foods: "cod salmon-fillets produce", dish: true },
   { ask: "sinigang, sisig, pork adobo", foods: "pork-spareribs diced-pork pork-loin", dish: true },
   { ask: "bulgogi, tapa, tapsilog", foods: "beef-ribeye beef-top-round", dish: true },
   { ask: "fish taco", foods: "tortillas cod", dish: true },
@@ -99,7 +101,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "sour cream", foods: "cream-cheese yogurt" },
   { ask: "evaporated milk, condensed milk, canned milk", foods: "dry-milk" },
   { ask: "margarine, ghee", foods: "butter" },
-  { ask: "lard, mantika, crisco", foods: "shortening" },
+  { ask: "lard, manteca, mantika, crisco", foods: "shortening" },
   {
     ask: "american cheese, swiss cheese, mozzarella, mozzarella cheese, parmesan, parmesan cheese, feta, cottage cheese, ricotta, provolone, monterey jack, pepper jack, colby jack, blue cheese, brie, gouda, sliced cheese, shredded cheese, cheese slice, cheese stick, pizza cheese, cheese sauce, nacho cheese, queso",
     foods: "cheese",
@@ -244,7 +246,7 @@ export const ASKING = new RegExp(
       "(?:does )?(?:anyone|anybody|someone|your (?:store|company|warehouse))(?: there| here)? (?:have|sell|carry|stock)",
       "(?:do|does|did|can|could|would|will) (?:you|u|ya|yall|i|we|they)(?: guys| all| still| also| currently| ever| usually| normally)* (?:have|has|sell|carry|stock|get|got|buy|order|supply|offer|purchase|find|keep)",
       "(?:have|has) you got|you got|you have|yall got|got|guaha|guaha hamyu",
-      "(?:meron|mayroon|may)(?: ba)?(?: kayong| kayo ng| kayo| po)?(?: ba)?",
+      "(?:meron|mayroon|may)(?: po)?(?: ba)?(?: kayong| kayo ng| kayo| po)?(?: ba)?",
       "(?:magkano|kuanto)(?: po)?(?: ba)?(?: ang| i)?",
       "(?:i|we|im|were|id|wed)(?: am| are| do| just| also| currently| really| will| would)* (?:need|want|like|have to buy|looking for|look for|looking to (?:buy|order|get)|searching for|trying to (?:find|get|buy))(?: to (?:buy|order|get|find))?",
       "(?:is|are) there any",
@@ -262,50 +264,46 @@ export const ANY_OF = /^(?:any|some) /;
 export const ENDING = / (?:please|pls|po|thanks|thank you|ty|this week|right now|now|in stock|on hand|in the (?:freezer|warehouse|store)|available|on island|(?:on|in) guam|price|prices|pricing|cost|for sale|(?:do|can|would) (?:you|u|yall|i|we)(?: guys)?(?: still| usually| currently)? (?:have|carry|sell|stock|offer|supply|get|order|buy)|you (?:have|got|carry|sell)|there|ba|kayo|cost)$/;
 export const ENDS_ASKING = / (?:in stock|on hand|available|(?:do|can|would) (?:you|u|yall|i|we)(?: guys)?(?: still| usually| currently)? (?:have|carry|sell|stock|offer|supply|get|order|buy)|you (?:have|got|carry|sell)|this week|in this week|on island)(?: (?:right now|now|today|please|this week|currently))*$/;
 /** Who, when and how often. Left out of the match, never out of the message. */
-export const CONTEXT = / (?:(?:for|by|before|until|till|every|each|next|per|to (?:serve|feed|use|make|cook)) .+|asap|today|tomorrow|tonight|weekly|daily|monthly|a (?:week|month|day)|wholesale|on (?:mon|tues|wednes|thurs|fri|satur|sun)day)$/;
-export const WHEN = /\b(?:today|tonight|tomorrow|asap|week|weekly|month|monthly|day|daily|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/;
+export const CONTEXT = / (?:instead of .+|(?:for|by|before|until|till|every|each|next|per|to (?:serve|feed|use|make|cook)) .+|asap|today|tomorrow|tonight|weekly|daily|monthly|a (?:week|month|day)|wholesale|on (?:mon|tues|wednes|thurs|fri|satur|sun)day)$/;
 export const STARTS_LIKE_ONE = new RegExp(`^${HELLO}(?:do|does|did|can (?:you|u|i|we|they|someone|somebody|anyone|anybody|your|my|the|this|it|people)|could|would|will|is|are|was|have you|what|whats|which|where|wheres|when|whens|who|whos|how|hows|why|need|looking|searching|want|i|im|we|were|you|any|got|tell|send|meron|mayroon|may|magkano|kuanto|guaha)\\b`);
 
 /** What a question can be about when it isn't a food. The first that fits is used. `answer` is something we publish. */
-export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call"; bare?: Record<string, string> }[] = [
+export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" }[] = [
   {
     about: /\b(?:where (?:are|is|r) (?:you|u|your|yall|the (?:warehouse|office|store|shop))|wheres your|located|location|address|directions|warehouse|office|your store|store located)\b/,
     answer: "place",
-    bare: { address: "What’s your address?", location: "Where are you located?", directions: "How do we get to you?", warehouse: "Where’s your warehouse?" },
   },
   {
     about: /\b(?:who (?:handles|do i|do we|can i|should i|should we|is (?:my|our|the|your)|to)|contact|telephone|phone number|your (?:phone|number|email)|call you|email|e mail|speak (?:to|with)|talk to|sales (?:rep|person|team|contact|manager)|salesman)\b/,
     answer: "call",
-    bare: { contact: "Who should we contact?", email: "What’s your email address?", "phone number": "What’s your phone number?" },
   },
   {
     about: /\b(?:deliver|delivers|delivered|delivery|deliveries|delivering|shipping|shipment|ship (?:to|it|them|this|orders?)|you ship|freight|saipan|tinian|cnmi|palau|chuuk|yap|pohnpei|kosrae|kwajalein|marshall islands)\b/,
-    bare: { delivery: "Do you deliver?", shipping: "Do you ship orders?", saipan: "Do you supply Saipan?" },
   },
-  { about: /\b(?:pick ?up|picking up|will call|walk ins?|walk in|come by|drop by|come in|stop by|visit)\b/, bare: { pickup: "Can we pick up an order?", "pick up": "Can we pick up an order?", "will call": "Do you have will call?" } },
+  { about: /\b(?:pick ?up|picking up|will call|walk ins?|walk in|come by|drop by|come in|stop by|visit)\b/ },
   {
     about: /\b(?:hours|open (?:on|today|now|tomorrow|late|at|until|sat\w*|sun\w*|mon\w*|week\w*|to the public)|(?:you|u|store|warehouse|office) open|opening (?:hours?|times?)|closed|closing|what time|when do you)\b/,
-    bare: { hours: "What are your hours?" },
   },
   {
     about: /\b(?:accounts?|credit|net 30|net thirty|payment|pay (?:by|with|in|on|for)|cash|credit card|invoices?|invoicing|tax|license|sign up|register|apply|application|become a (?:customer|distributor|dealer)|set up (?:an?|our))\b/,
-    bare: { account: "How do we open an account?", accounts: "How do we open an account?", credit: "Do you offer credit?", payment: "How can we pay?" },
   },
   {
     about: /\b(?:minimums?|moq|smallest order|lead times?|cut ?off|how (?:soon|fast|long|often)|how do (?:i|we|you) (?:order|buy|place|pay|get|sign|become|open|start)|how to order|place an order|order online|online|website|catalogu?e?s?|price ?lists?|product list|brochure|samples?|discounts?|returns?|refunds?|exchange|(?:phone|online|email|text|small|large|big|bulk|special) orders?|take orders?|split cases?|break cases?|broken cases?)\b/,
-    bare: { minimum: "Is there a minimum order?", "minimum order": "Is there a minimum order?", moq: "Is there a minimum order?", catalog: "Can you send a catalog?", "price list": "Can you send a price list?", samples: "Can we get samples?" },
   },
-  { about: /\b(?:(?<!food )trucks?|drivers?|parking|loading dock|call (?:me|us) back|jobs?|hiring|careers?|work for you|sponsor|sponsorship|donate|donation|football|soccer)\b/, bare: { jobs: "Are you hiring?", careers: "Are you hiring?" } },
+  { about: /\b(?:(?<!food )trucks?|drivers?|parking|loading dock|call (?:me|us) back|jobs?|hiring|careers?|work for you|sponsor|sponsorship|donate|donation|football|soccer)\b/ },
   { about: /^(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|day)|thanks?|thank you|si yuus maase)$|\b(?:retail|households?|individuals?|the public|(?:supply|serve|sell to|work with) (?:\w+ )?(?:schools?|restaurants?|hotels?|stores?|shops?|churches|caterers|families|people|everyone|anyone|the military|the navy|the base))\b|^(?:what (?:do|can) (?:you|u|yall)(?: guys)? (?:have|sell|carry|do|offer|supply)|whats (?:in|available|new|good)|what (?:is|are) (?:in|available|your|the best)|whats .*this week|whats your)\b/ },
 ];
 /** Says something about how our food is graded or where it's from, and isn't a food itself. */
 export const ABOUT_OURS = /^(?:is|are|does|do|was|were|where does|where is|where are|how (?:old|fresh)) (?:your|the|this|these|all|it|that)\b/;
 
+/** "Not frozen", "without shells", "instead of beef": what they don't want. It's no part of a match. */
+export const UNWANTED = /\b(?:not|without|no|instead of|rather than) (?:any |the )?(\w+)/;
+
 /** What a buyer can't do without. The orders don't record any of these, so nothing here is ever a match. */
 export const NEEDS =
-  /\b(?:without (?:any )?(?:nuts?|peanuts?|gluten|dairy|milk|eggs?|pork|msg|soy|wheat|shellfish|sugar)|halal|kosher|organic|vegan|vegetarian|plant based|meatless|(?:gluten|glutin|dairy|lactose|nut|peanut|tree nut|sugar|egg|soy|wheat|shellfish|allergen|pork|msg|gmo|salt|sodium|grain|hormone|antibiotic|nitrate|cage) ?free|glutenfree|gf|non dairy|nondairy|non gmo|no (?:msg|salt|sugar|pork|nuts|gluten|dairy|added sugar)|(?:low|reduced|lower|less) (?:sodium|salt|sugar|carb|calorie|cholesterol)|sugarless|keto(?: friendly)?|diabetic(?: friendly)?|free range|grass fed|allergy friendly|unsalted|unsweetened)\b/;
+  /\b(?:c(?:o)?eliac|\w+ intoleran(?:t|ce)|\w+ allerg(?:y|ies|ic)|allerg(?:y|ies|ic|en|ens)(?: \w+)?|free (?:of|from) \w+|contains? (?:any )?\w+|without (?:any )?(?:nuts?|peanuts?|gluten|dairy|milk|eggs?|pork|msg|soy|wheat|shellfish|sugar)|halal|kosher|organic|vegan|vegetarian|plant based|meatless|(?:gluten|glutin|dairy|lactose|nut|peanut|tree nut|sugar|egg|soy|wheat|shellfish|allergen|pork|msg|gmo|salt|sodium|grain|hormone|antibiotic|nitrate|cage) ?free|glutenfree|gf|non dairy|nondairy|non gmo|no (?:msg|salt|sugar|pork|nuts|gluten|dairy|added sugar|added salt)(?: added)?|(?:low|reduced|lower|less) (?:sodium|salt|sugar|carb|calorie|cholesterol)|sugarless|keto(?: friendly)?|diabetic(?: friendly)?|free range|grass fed|allergy friendly|unsalted|unsweetened)\b/;
 /** With one of these the ordinary food is no use, or worse, so it isn't offered at all. */
-export const NOT_WITHOUT = /\b(?:without|vegan|vegetarian|plant based|meatless|non ?dairy|keto|diabetic|gf|no (?:nuts|gluten|dairy|pork|msg)|(?:gluten|glutin|dairy|lactose|nut|peanut|egg|soy|wheat|shellfish|allergen|pork|msg|sugar|grain) ?free|glutenfree|sugarless)\b/;
+export const NOT_WITHOUT = /\b(?:co?eliac|intoleran\w*|allerg\w*|free (?:of|from)|without|vegan|vegetarian|plant based|meatless|non ?dairy|keto|diabetic|gf|no (?:nuts|gluten|dairy|pork|msg)|(?:gluten|glutin|dairy|lactose|nut|peanut|egg|soy|wheat|shellfish|allergen|pork|msg|sugar|grain) ?free|glutenfree|sugarless)\b/;
 export const NEED_NOISE = /^(?:certified|food|foods|options?|products?|items?|stuff|meals?|friendly|cert|certificate|things?|anything|everything)$/;
 /** Words that don't narrow anything down. */
 export const NOISE = new Set("deal special discount food cut kind type sort selection option product item stuff brand good best cheap cheapest quality wholesale bulk supplier supply restaurant hotel commercial foodservice service order".split(" "));
@@ -316,7 +314,7 @@ export const SIZES = new Set(
   "lb lbs pound oz ounce kg kilo gram g ml liter ltr gal gallon ct count dozen doz pk pack pc piece inch in case cs bulk large medium small big mini jumbo extra xl xxl thick thin size sized family individual single serve each unit quart qt pint half up down over under avg average choice select usda prime grade aa ivp iqf iw cvp vac vacuum lip on certified trimmed untrimmed denuded portioned loose layer foodservice chub layflat dz ea shingle shingled layout catch weight boxed bagged count".split(" "),
 );
 /** These turn a food into something else, so nothing near it is worth offering. */
-export const NOT_THE_SAME = new Set("non no not without free vegan vegetarian meatless plant based imitation mock fake impossible beyond substitute alternative dairyless eggless sugarless".split(" "));
+export const NOT_THE_SAME = new Set("non free vegan vegetarian meatless plant based imitation mock fake impossible beyond substitute alternative dairyless eggless sugarless".split(" "));
 /** Cuts and shapes at the end: "halibut fillet" is still halibut. */
 export const SHAPES = new Set("fillet filet steak piece strip stick slice cube portion chunk nugget meat loin dip".split(" "));
 /** How it's cut, kept or raised. The orders say something else, or nothing, so the food is close and no more. */

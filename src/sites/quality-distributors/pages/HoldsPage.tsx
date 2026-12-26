@@ -70,13 +70,8 @@ function Paper({ found }: { found?: Found }) {
 /** Their own words, sent as they are. */
 function AskTyped({ found, link }: { found: Found; link?: boolean }) {
   const ask = useAsk();
-  const label = found.bare
-    ? `Ask “${found.bare}”`
-    : found.kind === "question"
-      ? "Ask this question"
-      : found.sentence
-        ? "Ask it as you typed it"
-        : `Ask about “${found.thing}”`;
+  const short = !found.sentence && found.typed.split(" ").length < 5;
+  const label = found.kind === "question" ? "Ask this question" : short ? `Ask about “${found.typed}”` : "Ask it as you typed it";
   return (
     <button type="button" className={link ? "qd-link" : "qd-btn"} onClick={() => ask(askWords(found))}>
       {label}

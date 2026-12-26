@@ -1,14 +1,14 @@
 import { fold } from "../../kit/search";
-import { FOODS, HOLDS, PAPER_LINE, holdOf, inHold, many, said, type Food, type Hold } from "./data";
+import { FOODS, HOLDS, PAPER_LINE, holdOf, inHold, said, type Food, type Hold } from "./data";
 import {
   ABOUT_OURS, ANY_OF, ASIDE, ASKING, ASKING_IF, BUSINESS, CONTEXT, ENDING, ENDS_ASKING, HINTS, NEEDS, NEED_NOISE, NOISE, NOT_THE_SAME, NOT_WITHOUT, PACK, PACKS_LAST, SAME_WORDS, SHAPES, SIZES,
-  STARTS_LIKE_ONE, VAGUE, type Hint,
+  STARTS_LIKE_ONE, UNWANTED, VAGUE, type Hint,
 } from "./guide";
 
 /**
  * A match is a food the orders name, by that name or another word for exactly the same thing.
  * Anything looser is a suggestion, and the page says so. What was typed is only ever tidied to find
- * a match: `typed` and `thing` are the buyer's own words, and they're what the message carries.
+ * a match: `typed` and `thing` are the buyer's own words, and `typed` is what the message carries.
  */
 export interface Found {
   /**
@@ -30,13 +30,8 @@ export interface Found {
   read?: string;
   /** They gave a size, grade or pack, which the orders don't show. */
   sized?: boolean;
-  /** "halal", and the rest of what they asked for without it. */
-  need?: string;
-  rest?: string;
   /** What we publish that answers a question. */
   answer?: "place" | "call";
-  /** A question for a topic typed on its own: "delivery". */
-  bare?: string;
 }
 
 const single = (word: string) =>
@@ -108,6 +103,12 @@ function mentioned(asked: string[]): Food[] {
     }
   }
   return [];
+}
+
+/** Foods whose own printed name is in there somewhere, when that name is more than one word. */
+function printed(full: string[]): Food[] {
+  const text = ` ${full.join(" ")} `;
+  return ENTRIES.filter(({ phrases }) => phrases[0]!.length > 1 && text.includes(` ${phrases[0]!.join(" ")} `)).map(({ food }) => food);
 }
 
 function guided(asked: string[], flavors: boolean): Hint | undefined {
@@ -337,6 +338,16 @@ function heard(typed: string): { thing: string; asking: boolean } {
 }
 
 export function find(query: string): Found {
+  const unwanted = UNWANTED.exec(fold(query));
+  const found = look(query);
+  if (!unwanted || found.kind === "need" || found.foods.length === 0) return found;
+  // Looked for without the part they don't want, and close at best: the orders can't confirm what isn't there.
+  const rest = look(fold(query).replace(unwanted[0], " "));
+  const foods = (rest.foods.length > 0 ? rest : found).foods.filter((food) => !tokensOf(food.name).includes(single(unwanted[1]!)));
+  return { ...found, kind: found.kind === "question" ? "question" : foods.length > 0 ? "closest" : "none", foods, hold: undefined, read: undefined, sized: undefined };
+}
+
+function look(query: string): Found {
   const typed = query.trim().replace(/\s+/g, " ");
   const { keys } = split(typed);
   const plain = keys.replace(/_/g, " ").replace(/\s+/g, " ").trim();
@@ -351,15 +362,15 @@ export function find(query: string): Found {
   if (all) return { ...base, kind: "match", foods: inHold(all.id) };
 
   const topic = BUSINESS.find(({ about }) => about.test(plain));
-  const bare = topic?.bare?.[plain];
-  const lone = topic && !sentence && !bare ? search(thing) : undefined;
+  const lone = topic && !sentence ? search(thing) : undefined;
   if (topic && !(lone && lone.kind === "match")) {
-    const foods = mentioned(coreOf(plain).asked.filter((word) => word !== "food"));
-    return { ...base, kind: "question", foods, answer: topic.answer, ...(bare ? { bare } : {}) };
+    const own = printed(tokensOf(plain));
+    const foods = own.length > 0 ? own : mentioned(coreOf(plain).asked.filter((word) => word !== "food"));
+    return { ...base, kind: "question", foods, answer: topic.answer };
   }
 
   const need = NEEDS.exec(plain)?.[0];
-  if (need && !/\bfat free\b/.test(need)) return needed(base, need);
+  if (need && !/\bfat free\b/.test(need)) return needed(base, plain, need);
   if (ABOUT_OURS.test(plain) && !ENDS_ASKING.test(keys)) return { ...base, kind: "question", foods: mentioned(coreOf(plain).asked) };
 
   const context = split(thing).keys.replace(CONTEXT, "");
@@ -371,7 +382,14 @@ export function find(query: string): Found {
   if (before.length > 0) return { ...base, kind: "match", foods: before, thing: before[0]!.name.toLowerCase(), sentence: true };
   // Someone asking "do you take phone orders" isn't after a phone.
   const vague = sentence && !asking && !["match", "near", "start", "paper", "dish"].includes(hit?.kind ?? "none");
-  if (hit && hit.kind !== "none" && !vague) return { ...base, ...(sentence ? { thing: core } : {}), ...hit };
+  const passed = hit?.kind !== "match" && printed(tokensOf(plain)).some((food) => !hit?.foods.includes(food));
+  if (hit && hit.kind !== "none" && !vague && !passed) return { ...base, ...(sentence ? { thing: core } : {}), ...hit };
+  // Whatever else was said, a food they named is worth showing. It's only close, since the rest wasn't looked at.
+  const known = printed(tokensOf(plain));
+  if (known.length > 0 || !coreOf(plain).asked.some((word) => NOT_THE_SAME.has(word))) {
+    const foods = known.length > 0 ? known : mentioned(coreOf(plain).asked);
+    if (foods.length > 0) return { ...base, kind: sentence && !asking ? "question" : "closest", foods };
+  }
   // A whole question that names nothing we know of is a question, not an item.
   if (sentence && (!asking || count(thing) > 2 || /^(?:that|this|it|them|those|these)$/i.test(thing))) return { ...base, kind: "question", foods: mentioned(coreOf(plain).asked) };
   // Nor can a long line be the name of something.
@@ -379,60 +397,67 @@ export function find(query: string): Found {
   return { ...base, ...hit };
 }
 
-/** Halal, gluten free and the like: the need goes with every question, and is never swapped for the ordinary thing. */
-function needed(base: Found, need: string): Found {
-  const { raw } = split(base.thing);
-  const words = need.split(" ");
-  const flat = raw.map((word) => fold(word));
-  // Find the typed words that make up the need: "gluten-free" is one, "gluten free" two.
-  let own = "";
-  let rest = raw;
-  for (let i = 0; i < raw.length && !own; i += 1) {
-    for (let j = i + 1; j <= raw.length; j += 1) {
-      if (flat.slice(i, j).join(" ").trim() !== words.join(" ")) continue;
-      own = raw.slice(i, j).join(" ").replace(/[,?.!]+$/, "");
-      rest = [...raw.slice(0, i), ...raw.slice(j)];
-      break;
-    }
-  }
-  const left = rest.filter((word) => !NEED_NOISE.test(fold(word)) && !/^(?:is|are|your|you|do|the|that|and|or|for|any|a|with)$/.test(fold(word)));
-  const found = left.length > 0 && !NOT_WITHOUT.test(need) ? search(left.join(" ").replace(CONTEXT, "")) : undefined;
-  const foods = found && (found.kind === "match" || found.kind === "near") ? found.foods : [];
-  return { ...base, kind: "need", need: own || need, foods, rest: left.length > 0 ? left.join(" ").replace(/[,?.!]+$/, "") : undefined };
+/** Halal, gluten free and the like. Our orders don't record these, and with an allergy the ordinary food isn't offered at all. */
+function needed(base: Found, plain: string, need: string): Found {
+  if (NOT_WITHOUT.test(plain)) return { ...base, kind: "need" };
+  const left = fold(base.thing).replace(need, " ").trim().replace(CONTEXT, "").split(" ").filter((word) => word && !SAYS_NOTHING.has(word) && !NEED_NOISE.test(word));
+  const found = left.length > 0 ? search(left.join(" ")) : undefined;
+  // "Do the cookies contain peanuts" is no reason to show peanut butter.
+  const avoid = need.startsWith("contain") ? tokensOf(need).slice(1) : [];
+  const foods = found && ["match", "near"].includes(found.kind) ? found.foods.filter((food) => !tokensOf(food.name).some((word) => avoid.includes(word))) : [];
+  return { ...base, kind: "need", foods };
 }
 
-/** What the results say above the foods. */
-export function sayFound({ kind, thing, foods, read, sized, need, rest, answer: known }: Found): { heading: string; line?: string } {
+/** What the results say above the foods. The heading counts and quotes, and never says what we do or don't have. */
+export function sayFound({ kind, thing, foods, read, sized, answer }: Found): { heading: string; line?: string } {
+  const words = read && !/\d/.test(thing) ? read : thing;
   const paper = foods.length > 0 && foods.every((food) => food.hold === "paper");
-  const title = foods.length === 1 ? foods[0]!.name : undefined;
-  if (kind === "match") {
-    const line = [read && `You typed “${thing}”.`, sized && !paper && "The orders don’t show sizes, grades or packs. Yours goes in the question."].filter(Boolean).join(" ") || undefined;
-    return { heading: read && title ? title : `“${read && !/\d/.test(thing) ? read : thing}”`, line };
+  if (kind === "question") return { heading: "Ask us that.", line: answer || foods.length === 0 ? undefined : `Is it about ${foods.length === 1 ? said(foods[0]!.name) : "one of these"}?` };
+  if (kind === "match" || kind === "start") {
+    const line = [read && `You typed “${thing}”.`, sized && !paper && "The orders don’t show sizes, grades or packs. Yours goes in the question."].filter(Boolean).join(" ");
+    return { heading: `${foods.length} ${foods.length === 1 ? "match" : "matches"} for “${words}”`, line: line || undefined };
   }
-  if (kind === "start") return { heading: `Starting with “${thing}”` };
-  if (kind === "question") return { heading: "Ask us that.", line: known || foods.length === 0 ? undefined : `Is it about ${foods.length === 1 ? said(title!) : "one of these"}?` };
-  if (kind === "need") return { heading: need!.startsWith("without") ? `Ask us about ${rest ?? "food"} ${need}.` : `Ask us about ${need} ${rest ?? "food"}.`, line: foods.length > 0 ? `Our order list doesn’t say if ${foods.length > 1 || many(title!) ? "these are" : "this is"} ${need}.` : `Our order list doesn’t record what’s ${need}.` };
-  if (kind === "near") return { heading: `Close to “${thing}”`, line: `${foods.length === 1 ? `${title} ${many(title!) ? "are" : "is"}` : "These are"} on our list, but no order says all of that. Ask us.` };
-  const heading = `We don’t have “${thing}” listed. Ask us.`;
-  if (kind === "closest") return { heading, line: "The closest from our 2007 to 2014 orders:" };
-  if (kind === "dish") return { heading, line: "Possible ingredients from our 2007 to 2014 orders:" };
-  if (kind === "paper") return { heading, line: PAPER_LINE };
-  if (kind === "supplies") return { heading, line: "Our lists only cover food." };
-  if (kind === "none") return { heading: `We couldn’t match “${thing}”. Ask us.` };
-  return { heading };
+  const line =
+    kind === "need"
+      ? "We can’t tell from here. Ask us."
+      : kind === "dish"
+        ? "Possible ingredients from our 2007 to 2014 orders:"
+        : kind === "paper"
+          ? PAPER_LINE
+          : kind === "supplies"
+            ? "Our lists only cover food."
+            : foods.length > 0
+              ? "From our 2007 to 2014 orders:"
+              : undefined;
+  return { heading: foods.length > 0 ? `Closest matches for “${thing}”` : "We couldn’t match that wording. Ask us.", line };
 }
 
-/** "Steak" or "seafood" only says which part of the list they came from. */
-export function broad({ thing, foods }: Found): boolean {
-  const words = tokensOf(thing).filter((word) => !NOISE.has(word));
-  return foods.length > 2 && ENTRIES.filter(({ phrases }) => phrases.some((phrase) => same(words, phrase))).length > 2;
-}
+/** The only words a message can leave out: a short question about a food already says them. */
+const SAYS_NOTHING = new Set("a an the of and do does you your have has carry sell got any some please i we need want me is are there in stock available this week hi hello".split(" "));
+const PACKED = /^(?:case|box|bag|can|carton|tray|sack|bottle|jar|tub|pack)(?:s|es)?$/;
 
-/** The words they used that a food's own name doesn't already say. */
-export function beyond(food: Food, found: Found): boolean {
-  const { thing, read } = found;
-  if (read && !/\d/.test(thing) && thing.split(" ").length <= tokensOf(food.name).length) return false;
-  const known = new Set(tokensOf(food.name));
-  if (tokensOf(thing).join("") === [...known].join("")) return false;
-  return !broad(found) && !tokensOf(thing).every((word) => known.has(word));
+/**
+ * Accounts for every word typed: it's in the food's own name, it's the amount, or it's one of the few that say nothing.
+ * Anything else is left over, and then the message is what they typed. Slips and other names for a food are left over too.
+ */
+export function unsaid(food: Food, found?: Found): { left: boolean; amount?: string } {
+  if (!found) return { left: false };
+  const raw = found.typed.split(" ");
+  const words = (text: string) => fold(text).split(" ").filter(Boolean);
+  const name = words(food.name).map(single);
+  let amount: string | undefined;
+  const others: string[] = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    if (!amount && others.length === 0 && /^\d+$/.test(raw[i]!) && PACKED.test(raw[i + 1]?.toLowerCase() ?? "")) {
+      amount = `${raw[i]} ${raw[i + 1]}`;
+      i += 1;
+    } else if (/[\d%#$&+]/.test(raw[i]!)) return { left: true };
+    else others.push(...words(raw[i]!).filter((word) => !SAYS_NOTHING.has(word)).map(single));
+  }
+  const last = others.at(-1);
+  const begun = found.kind === "start" && last !== undefined && name.some((word) => word.startsWith(last)) ? others.slice(0, -1) : others;
+  // "Rib eye" is ribeye.
+  const joined = name.some((_, i) => name.some((__, j) => name.slice(i, j + 1).join("") === begun.join("")));
+  const all = joined || begun.every((word) => name.includes(word));
+  return { left: !all, amount };
 }

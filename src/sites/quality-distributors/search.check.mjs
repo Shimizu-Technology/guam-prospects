@@ -14,9 +14,13 @@ const { outputFiles } = await build({
   format: "esm",
   logLevel: "error",
 });
-const { find, sayFound, beyond, broad, askFood, askWords, FOODS, HINTS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { find, sayFound, askFood, askWords, FOODS, HINTS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
-const SEND = "Please send what you have, the case size and the price.";
+const SHORT = /^(?:Is|Are) .+ in this week\? Please send what you have, the case size and the price\.$/;
+/** The page's own headings. None of them says what we have. */
+const HEADINGS = [/^\d+ match(?:es)? for “.+”$/, /^Closest matches for “.+”$/, /^We couldn’t match that wording\. Ask us\.$/, /^Ask us that\.$/];
+/** Written out here and not read from the code, so a word added there by mistake shows up as lost. */
+const FILLER = new Set("a an the of and do does you your have has carry sell got any some please i we need want me is are there in stock available this week hi hello".split(" "));
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
 const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", question, "", "Test Kitchen · 555-0100"].join("\n").trim();
 
@@ -24,26 +28,50 @@ const misses = [];
 let checked = 0;
 const miss = (typed, wrong) => wrong.length > 0 && misses.push(`${typed}\n    ${wrong.join("\n    ")}`);
 
+const plainly = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'");
+const one = (word) => word.replace(/(?<=\w{2})(?:(?<=o|ch|sh|x)es|s)$/, "").replace(/ie$/, "y");
+/**
+ * Typed words that are in neither the message nor its rows. When the question is ours only the rows count, so "price"
+ * in our own sentence can't stand in for theirs. A word still being typed may be the start of one in the food's name.
+ */
+function lost(typed, ask, begun) {
+  if (ask.question === typed) return [];
+  const text = plainly(ask.about.map(([, value]) => value).join(" "));
+  const words = text.split(/[^a-z0-9#%$/'"]+/).map(one);
+  const joined = words.join("");
+  const mine = plainly(typed)
+    .split(/\s+/)
+    .map((word) => word.replace(/^[^\w#%$]+|[^\w#%$"']+$/g, ""))
+    .filter((word) => word && !FILLER.has(word));
+  if (mine.length > 0 && joined.includes(one(mine.join("").replace(/[^a-z0-9]/g, "")))) return [];
+  return mine.filter((word, i) => !text.split(/\s+/).includes(word) && !word.split(/[^a-z0-9]+/).every((part) => words.includes(one(part)) || (begun && i === mine.length - 1 && words.some((name) => name.startsWith(part)))));
+}
+
+let messages = 0;
+let dropped = 0;
 /** What has to be true of every message, whatever was typed. */
-function rules(typed, found) {
+function rules(text, found) {
+  const typed = text.trim();
   const wrong = [];
-  const words = askWords(found);
-  const all = [[undefined, words], ...found.foods.slice(0, 8).map((food) => [food, askFood(food, found)])];
+  const all = [[undefined, askWords(found)], ...found.foods.map((food) => [food, askFood(food, found)])];
   for (const [food, ask] of all) {
-    const text = preview(ask);
+    messages += 1;
     const where = food ? `${food.name}: ` : "";
-    if (/if not|listed from|undefined|do you have (?:do|can (?:i|you|we)|what|where|how|is|need)\b/i.test(text)) wrong.push(`${where}writes “${ask.question}”`);
-    if (/^Ask about (?:do|can (?:i|you|we)|what|where|how|is|are|need|looking)\b/i.test(ask.title)) wrong.push(`${where}titled “${ask.title}”`);
-    if (food && food.hold !== "paper" && !text.includes(`Asking about: ${food.name}`)) wrong.push(`${where}isn't named in the message`);
-    const wider = food && broad(found);
-    if (found.sentence && !found.bare && !wider && !["closest", "near"].includes(found.kind) && !text.includes(typed)) wrong.push(`${where}lost the sentence: “${ask.question}”`);
-    if (!food && !found.bare && !text.includes(found.sentence ? typed : found.thing)) wrong.push(`lost their words: “${ask.question}”`);
-    if (food && beyond(food, found) && !found.sentence && !wider && /\d/.test(typed) && food.hold !== "paper" && !text.includes(found.thing)) wrong.push(`${where}lost a size: “${ask.question}”`);
-    if (["question", "need"].includes(found.kind) && text.includes(SEND)) wrong.push(`${where}asks for a case size`);
-    if (found.kind === "need" && !text.toLowerCase().includes(found.need.toLowerCase())) wrong.push(`${where}lost ${found.need}`);
+    const gone = lost(typed, ask, found.kind === "start");
+    dropped += gone.length;
+    if (gone.length > 0) wrong.push(`${where}lost ${gone.join(", ")}: “${ask.question}”`);
+    const paper = food?.hold === "paper" && ask.question.startsWith("Do you sell paper products?");
+    const short = food && SHORT.test(ask.question);
+    // Their words as typed or our one short question, and never a mix.
+    if (!paper && !short && ask.question !== typed) wrong.push(`${where}rewrote it: “${ask.question}”`);
+    if (!preview(ask).includes(`\n\n${ask.question}\n\n`) && !preview(ask).startsWith(`${ask.question}\n\n`)) wrong.push(`${where}preview differs`);
+    if (ask.about.some(([label]) => !["Asking about", "Quantity"].includes(label))) wrong.push(`${where}has a row it shouldn't`);
+    if (food && food.hold !== "paper" && ask.about[0]?.[1] !== food.name) wrong.push(`${where}isn't named in the message`);
+    const title = food && !(food.hold === "paper" && !paper) ? /^Ask about / : /^Ask a question$/;
+    if (!title.test(ask.title)) wrong.push(`${where}titled “${ask.title}”`);
   }
   const { heading } = sayFound(found);
-  if (found.sentence && heading.includes(typed) && typed !== found.thing) wrong.push(`headed “${heading}”`);
+  if (!HEADINGS.some((one) => one.test(heading))) wrong.push(`headed “${heading}”`);
   return wrong;
 }
 
@@ -58,8 +86,8 @@ function check(typed, { kind, names = [], not = [], line, question }) {
   if (["frozen", "chilled", "dry", "paper"].includes(line)) {
     if (found.hold?.id !== line) wrong.push(`${found.hold?.id ?? "no"} hold, not ${line}`);
   } else if (line && sayFound(found).line !== line) wrong.push(`says “${sayFound(found).line}”`);
-  const asked = (found.foods[0] ? askFood(found.foods[0], found) : askWords(found)).question.replaceAll("\n\n", " ").replace(SEND, "+").trim();
-  if (question && asked !== question) wrong.push(`asks “${asked}”`);
+  const asked = found.foods[0] ? askFood(found.foods[0], found) : askWords(found);
+  if (question && (question === "short") !== (asked.question !== typed)) wrong.push(`asks “${asked.question}”`);
   miss(typed, wrong);
 }
 
@@ -96,86 +124,123 @@ function catalog() {
   }
 }
 
+/** Every food with something else said about it. Whatever it is, the message has to say it too. */
+const LEFTOVERS = "for 300 people|without shells|every week|by Friday|and rice|contain peanuts|to Saipan|not frozen|no salt added|halal|6/#10|2%|80/20|at a lower price|next month|low sodium|from Australia|for my daughter’s party|instead of beef|10 cases".split("|");
+function leftovers() {
+  for (const { name } of FOODS)
+    for (const left of LEFTOVERS)
+      for (const typed of [`${name.toLowerCase()} ${left}`, `do you have ${name.toLowerCase()} ${left}?`, `${left} ${name.toLowerCase()}`]) {
+        // "And rice milk" isn't about milk, and nobody wants ground beef instead of beef.
+        if (typed.startsWith("and rice") || (left.endsWith("beef") && /beef/i.test(name))) continue;
+        checked += 1;
+        const found = find(typed);
+        const wrong = rules(typed, found);
+        // An allergy, or something that isn't it at all, is no reason to offer the ordinary food.
+        if (!found.foods.some((food) => food.name === name) && !(left === "contain peanuts" && name === "Peanut butter")) wrong.push(`${name} is missing`);
+        miss(typed, wrong);
+      }
+}
+
 /**
- * typed | kind | foods, first ones in order, "!" for one that mustn't be there | what the page says, or the hold it points to | the question
- * The question is the one for the first food, or for the words themselves when there are no foods. "+" stands for the
- * line asking for the case size and price.
+ * typed | kind | foods, first ones in order, "!" for one that mustn't be there | what the page says, or the hold it points to | short or typed
+ * "short" is our own question for the first food, "typed" is what they wrote.
  */
 const CASES = `
+# Which message: ours when the food's row says it all, theirs when any word is left over
+shrimp | match | Shrimp | | short
+Do you have shrimp? | match | Shrimp | | short
+do you have any chicken wings in stock this week? | match | Chicken wings | | short
+10 cases of ground beef | match | Ground beef | | short
+rib eye | match | Beef ribeye | | short
+chick | start | Chicken | | short
+potatos | match | Potatoes | | short
+prawns | match | Shrimp | | typed
+grond beef | match | Ground beef | | typed
+steak | match | Beef ribeye | | typed
+halal chicken | need | Chicken | We can’t tell from here. Ask us. | typed
+do you have 21/25 shrimp? | match | Shrimp | | typed
+rice by Friday | match | Rice | | typed
+2 cases of bacon and 3 cases of rice | match | Sliced bacon | | typed
+oxtail | closest | Stewing beef | From our 2007 to 2014 orders: | typed
+kelaguen | dish | Chicken | Possible ingredients from our 2007 to 2014 orders: | typed
+soap | supplies | | Our lists only cover food.
+napkins | paper | | Ask us about paper products.
+i have a peanut allergy, are the cookies safe | need | !Cookies, !Peanut butter
+do the cookies contain peanuts | need | Cookies, !Peanut butter
 # The buyer's words reach the message unchanged
-do you have 21/25 shrimp? | match | Shrimp | | do you have 21/25 shrimp? +
-Do you have 80/20 ground beef | match | Ground beef | | Do you have 80/20 ground beef +
-do you have 2% milk? | match | Milk | | do you have 2% milk? +
-Do you have 1/2 gallon milk? | match | Milk | | Do you have 1/2 gallon milk? +
-do you have 6/#10 canned pineapple? | match | Canned pineapple | | do you have 6/#10 canned pineapple? +
-80/20 ground beef | match | Ground beef | | Is ground beef in this week? We’re looking for “80/20 ground beef”. +
-ground beef 80/20 | match | Ground beef | | Is ground beef in this week? We’re looking for “ground beef 80/20”. +
-shrimp 16/20 | match | Shrimp | | Is shrimp in this week? We’re looking for “shrimp 16/20”. +
-lobster tails 6 oz | match | Lobster | | Is lobster in this week? We’re looking for “lobster tails 6 oz”. +
-10 cases of bacon | match | Sliced bacon | | Is sliced bacon in this week? We’re looking for “10 cases of bacon”. +
+do you have 21/25 shrimp? | match | Shrimp
+Do you have 80/20 ground beef | match | Ground beef
+do you have 2% milk? | match | Milk
+Do you have 1/2 gallon milk? | match | Milk
+do you have 6/#10 canned pineapple? | match | Canned pineapple
+80/20 ground beef | match | Ground beef
+ground beef 80/20 | match | Ground beef
+shrimp 16/20 | match | Shrimp
+lobster tails 6 oz | match | Lobster
+10 cases of bacon | match | Sliced bacon
 2% | match | Milk
 # Questions that aren't about finding a food go through word for word
-do you deliver to Saipan | question | | | do you deliver to Saipan
-do you deliver to tamuning | question | | | do you deliver to tamuning
-where are you located | question | | | where are you located
-what are your hours | question | | | what are your hours
-How do I open an account? | question | | | How do I open an account?
-who handles pricing | question | | | who handles pricing
-who do i talk to about pricing for my hotel | question | | | who do i talk to about pricing for my hotel
-is your beef USDA choice | question | Beef rib | | is your beef USDA choice
-Can I pick up butter today? | question | Butter | | Can I pick up butter today?
-do you have a minimum order | question | | | do you have a minimum order
-minimum order | question | | | Is there a minimum order?
-delivery | question | | | Do you deliver?
-account | question | | | How do we open an account?
-do you supply schools | question | | | do you supply schools
-what do you have | question | | | what do you have
-is there parking | question | | | is there parking
-where does your beef come from | question | Beef rib | | where does your beef come from
+do you deliver to Saipan | question
+do you deliver to tamuning | question
+where are you located | question
+what are your hours | question
+How do I open an account? | question
+who handles pricing | question
+who do i talk to about pricing for my hotel | question
+is your beef USDA choice | question | Beef rib
+Can I pick up butter today? | question | Butter
+do you have a minimum order | question
+minimum order | question
+delivery | question
+account | question
+do you supply schools | question
+what do you have | question
+is there parking | question
+where does your beef come from | question | Beef rib
 # Needs aren't optional
-halal | need | | Our order list doesn’t record what’s halal. | Do you carry halal food?
-kosher | need | | | Do you carry kosher food?
-gluten free | need | | | Do you carry gluten free food?
-vegan | need | | | Do you carry vegan food?
-vegetarian | need | | | Do you carry vegetarian food?
-dairy free | need | | | Do you carry dairy free food?
-sugar free | need | | | Do you carry sugar free food?
-plant based | need | | | Do you carry plant based food?
-pork free | need | | | Do you carry pork free food?
-halal chicken | need | Chicken | Our order list doesn’t say if these are halal. | Is any of your chicken halal?
-Do you carry halal chicken? | need | Chicken | | Do you carry halal chicken?
-kosher beef | need | Beef rib | | Is any of your beef rib kosher?
-low sodium bacon | need | Sliced bacon | Our order list doesn’t say if this is low sodium. | Is any of your sliced bacon low sodium?
+halal | need
+kosher | need
+gluten free | need
+vegan | need
+vegetarian | need
+dairy free | need
+sugar free | need
+plant based | need
+pork free | need
+halal chicken | need | Chicken
+Do you carry halal chicken? | need | Chicken
+kosher beef | need | Beef rib
+low sodium bacon | need | Sliced bacon
 unsalted butter | need | Butter
 butter unsalted 1 lb | need | Butter
-gluten-free waffles | need | !Waffles | | Do you carry gluten-free waffles?
-peanut-free cookies | need | !Cookies | | Do you carry peanut-free cookies?
-lactose-free milk | need | !Milk | | Do you carry lactose-free milk?
+gluten-free waffles | need | !Waffles
+peanut-free cookies | need | !Cookies
+lactose-free milk | need | !Milk
 lactose free milk | need | !Milk
-gluten free pasta | need | !Pasta | | Do you carry gluten free pasta?
+gluten free pasta | need | !Pasta
 non-dairy milk | need | !Milk
 vegan burger | need | !Beef patties
 fat free milk | match | Milk
 low fat milk | match | Milk
 # Whole questions still find the food
-need frozen shrimp for a restaurant | match | Shrimp | | need frozen shrimp for a restaurant +
-looking for crab legs for hotel buffet | match | Crab legs | | looking for crab legs for hotel buffet +
-what beef cuts do you have | match | Beef rib, Beef loin | | Is beef rib in this week? +
-any bacon in stock this week | match | Sliced bacon | | any bacon in stock this week +
-where can i buy rice wholesale | match | Rice | | where can i buy rice wholesale +
+need frozen shrimp for a restaurant | match | Shrimp
+looking for crab legs for hotel buffet | match | Crab legs
+what beef cuts do you have | match | Beef rib, Beef loin
+any bacon in stock this week | match | Sliced bacon
+where can i buy rice wholesale | match | Rice
 turkey for thanksgiving | match | Turkey breast, Turkey roast, Whole turkey
-can I order milk and eggs | match | Milk | | can I order milk and eggs +
-do you have paper towels and napkins | paper | | | do you have paper towels and napkins +
+can I order milk and eggs | match | Milk
+do you have paper towels and napkins | paper
 do you sell rice in bulk | match | Rice
 what frozen foods do you carry | match | Beef rib
-meron ba kayong bigas | match | Rice | | meron ba kayong bigas +
+meron ba kayong bigas | match | Rice
 magkano ang manok | match | Chicken
 we need 20 cases of ground beef 80/20 for a wedding | match | Ground beef
 can you get me ribeye steaks by friday? | match | Beef ribeye
-do you have soju | none | | | do you have soju
+do you have soju | none
 # Spelling and trade short forms
-grond beef | match | Ground beef, !Beef rib | You typed “grond beef”. | Is ground beef in this week? +
-choice ribeye 12 up | match | Beef ribeye | | Is beef ribeye in this week? We’re looking for “choice ribeye 12 up”. +
+grond beef | match | Ground beef, !Beef rib | You typed “grond beef”.
+choice ribeye 12 up | match | Beef ribeye
 ribeye lip on 0x1 | match | Beef ribeye
 chicken breast 6oz ivp | match | Chicken breasts
 chix | match | Chicken
@@ -184,7 +249,7 @@ bnls chicken thighs | match | Chicken thighs
 b/s chicken breast | near | Chicken breasts
 cream chese | match | Cream cheese
 spagetti | closest | Pasta
-potatos | match | Potatoes | | Are potatoes in this week? +
+potatos | match | Potatoes
 beef tenderlion | match | Beef tenderloin
 sasage | match | Pork sausage
 srimp | match | Shrimp
@@ -196,19 +261,19 @@ lobstr | match | Lobster
 sausge | match | Pork sausage
 chick | start | Chicken, !Beef chuck
 ribey | start | Beef ribeye
-rib eye | match | Beef ribeye | | Is beef ribeye in this week? +
+rib eye | match | Beef ribeye
 # Once led to the wrong food
-#10 can | match | Canned goods, !Candy | | Are canned goods in this week? We’re looking for “#10 can”. +
+#10 can | match | Canned goods, !Candy
 #10 can tomatoes | closest | Canned goods, !Produce
 bbq ribs | closest | Pork spareribs, !Chicken
-sandwich | match | Sandwiches, !Tortillas | | Are sandwiches in this week? +
+sandwich | match | Sandwiches, !Tortillas
 titiyas | closest | Tortillas, !Beef fajita strips
-chicken kelaguen | dish | Chicken, !Shrimp, !Beef top round | | Is chicken in this week? We’re making chicken kelaguen. +
-kelaguen | dish | Chicken | Possible ingredients from our 2007 to 2014 orders: | Is chicken in this week? We’re making kelaguen. +
+chicken kelaguen | dish | Chicken, !Shrimp, !Beef top round
+kelaguen | dish | Chicken
 pan tosta | closest | Dinner rolls
 25 lb bag | none
 # One order has to say all of it
-raw breaded chicken wings | near | Chicken wings | Chicken wings are on our list, but no order says all of that. Ask us. | Are chicken wings in this week? +
+raw breaded chicken wings | near | Chicken wings
 raw chicken wings | match | Chicken wings
 breaded chicken wings | match | Chicken wings
 cooked chicken quarters | near | Chicken quarters
@@ -220,7 +285,7 @@ frozen waffles | near | Waffles
 smoked turkey | near | Turkey breast
 chicken thighs bone in | near | Chicken thighs
 # From the reviews
-oxtail | closest | Stewing beef | The closest from our 2007 to 2014 orders: | Is stewing beef in this week? +
+oxtail | closest | Stewing beef
 snow crab | closest | Crab legs
 mahimahi | closest | Salmon fillets
 cigarettes | supplies
@@ -559,7 +624,7 @@ is there a discount for churches | question
 do you have boneless ribeye 13 up | match | Beef ribeye
 what's the cost of a case of cod | match | Cod fillets
 hello, looking for a supplier of eggs for our bakery | match | Eggs
-we go through 30 lbs of bacon a week, can you supply that | question | Sliced bacon
+we go through 30 lbs of bacon a week, can you supply that | closest | Sliced bacon
 do you have enough chicken wings for a super bowl party | match | Chicken wings
 can you match costco's price on milk | question | Milk
 is there a limit on how much rice I can buy | question | Rice
@@ -603,17 +668,77 @@ do i need a business license to buy | question
 can i return a case | question
 do you have a freezer truck | question
 who owns quality distributors | question
+# Typed fresh once every message was built this way
+eggs for a school of 400 kids | match | Eggs
+do you have bacon that isn't smoked | closest | Sliced bacon
+chicken wings but not breaded | closest | Chicken wings
+we need lobster on the 14th | match | Lobster
+cheapest rice you have | match | Rice
+4 bags of rice and 2 cases of eggs | match | Rice
+is it ok to order just one case of butter | question | Butter
+shrimp under $9 a pound | match | Shrimp
+do you have waffles like Eggo | closest | Waffles
+butter from New Zealand | closest | Butter
+ham for Christmas | match | Ham
+steaks thicker than an inch | closest | Beef ribeye
+what sizes do your chicken breasts come in | question | Chicken breasts
+beef ribeye never frozen | closest | Beef ribeye
+milk that lasts longest | closest | Milk
+crab legs, lobster and shrimp for a buffet | match | Crab legs
+no pork please, just chicken | need
+nut allergy | need | !Peanut butter
+allergic to shellfish what fish do you have | need | !Shrimp
+does the bread contain milk | need | !Milk
+no added sugar cereal | need | Cereal
+halal certified beef patties for 200 | need | Beef patties
+kosher chicken every week | need | Chicken
+reduced sodium ham | need | Ham
+celiac safe pasta | need
+free of soy | need
+liquid eggs 2 lb carton | match | Liquid eggs
+coffee 42/2.5 oz | match | Coffee
+pasta penne 2/10# | closest | Pasta
+raisins 144 ct | match | Raisins
+yogurt 4 oz cups | closest | Yogurt
+granola bars variety 96ct | closest | Granola bars
+pork chop center cut 8oz | closest | Pork chops
+turkey breast skin on | near | Turkey breast
+flour tortilla 10 inch | closest | Tortillas
+chiken wngs | match | Chicken wings
+sirimp | match | Shrimp
+creem cheese | match | Cream cheese
+beef pattys | match | Beef patties
+mayonaise | hold
+katnen babui | match | Sliced bacon
+uhang fresko | closest | Shrimp
+gatas | match | Milk
+manteca | closest | Shortening
+kadun guihan | closest | Cod fillets
+eskabeche | dish | Cod fillets
+empanada | dish | Ground beef
+meron po ba kayong manok | match | Chicken
+do you deliver chicken to Yigo | question | Chicken
+price list please | question
+what's your fax number | question
+do you price match | question
+can I pay with a check | question
+is Harmon where I pick up | question
+do you have Thanksgiving hours | question
+can a food truck buy from you | question
+do your drivers unload | question
+how do I complain about an order | question
 `;
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);
 catalog();
+leftovers();
 for (const text of CASES.split("\n").filter((one) => one && !one.startsWith("# "))) {
   const [typed, kind, foods = "", line, question] = text.split("|").map((part) => part.trim() || undefined);
   const names = foods.split(", ").filter(Boolean);
   check(typed, { kind, names: names.filter((name) => !name.startsWith("!")), not: names.filter((name) => name.startsWith("!")).map((name) => name.slice(1)), line, question });
 }
 
-console.log(`${checked - misses.length} of ${checked} right`);
+console.log(`${checked - misses.length} of ${checked} searches right. ${messages} messages, ${dropped} words lost.`);
 if (misses.length > 0) {
   console.log(misses.join("\n"));
   process.exitCode = 1;
