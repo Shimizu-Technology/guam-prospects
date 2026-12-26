@@ -11,7 +11,8 @@
  * 4. One letter wrong, missing or doubled in a one-word name, and dates beside an item. See slips.mjs.
  * 5. Kinds of drink beside everyday uses, and two items at once. See uses.mjs.
  * 6. A "no" in words no list has: nothing is listed until they ask. See misread.mjs.
- * 7. Places and their offices, who gets an edited message, foods, flavors and sugar left out, and odd or very long text. See orders.mjs.
+ * 7. Every size as an order says it, each "no" with its own item, and our items beside groceries. See sizes.mjs.
+ * 8. Places and their offices, who gets an edited message, foods, flavors and sugar left out, and odd or very long text. See orders.mjs.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { answer, done, PRODUCTS, searchProducts } from "./load.mjs";
@@ -19,6 +20,7 @@ import { leftTest, ruledTest, typedTest } from "./typed.mjs";
 import { dateTest, slipTest } from "./slips.mjs";
 import { pairTest, useTest } from "./uses.mjs";
 import { misreadTest } from "./misread.mjs";
+import { eachTest, sizeTest } from "./sizes.mjs";
 import { avoidTest, longTest, noTest, outTest, placeTest } from "./orders.mjs";
 
 const file = new URL("searches.json", import.meta.url);
@@ -83,4 +85,4 @@ for (const want of cases) {
 }
 console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
 const notTyped = typedTest([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
-await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + placeTest() + outTest() + avoidTest() + noTest() + longTest() + misreadTest(cases));
+await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + sizeTest() + eachTest() + placeTest() + outTest() + avoidTest() + noTest() + longTest() + misreadTest(cases));

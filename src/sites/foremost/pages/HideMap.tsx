@@ -124,7 +124,7 @@ export function HideMap() {
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
   const [params, setParams] = useSearchParams();
-  const opener = useRef<HTMLButtonElement | null>(null);
+  const isles = useRef<HTMLUListElement>(null);
   const from = useRef<DOMRect | undefined>(undefined);
   // The open place lives in the address (?place=...), so the phone's Back button closes it first.
   const open = islandFor(params.get("place"));
@@ -133,7 +133,6 @@ export function HideMap() {
 
   function show(island: Island, button: HTMLButtonElement) {
     if (open?.id === island.id) return close();
-    opener.current = button;
     // The spot they touch now is their place, whatever an earlier inquiry said.
     pickPlace(null);
     from.current = button.getBoundingClientRect();
@@ -163,7 +162,8 @@ export function HideMap() {
   const after = Boolean(open && last.current && last.current !== open.id);
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (wasOpen.current && !open) opener.current?.focus({ preventScroll: true });
+    // Back to the spot it grew from, even when they opened it before going to another page.
+    if (wasOpen.current && !open) isles.current?.querySelector<HTMLButtonElement>(`[data-isle="${last.current}"]`)?.focus({ preventScroll: true });
     wasOpen.current = Boolean(open);
     last.current = open?.id;
   }, [open]);
@@ -186,7 +186,7 @@ export function HideMap() {
           </div>
         </div>
         <p className="hide-hint">Pick a spot to find an office.</p>
-        <ul className="isles" aria-label="Places we supply">
+        <ul ref={isles} className="isles" aria-label="Places we supply">
           {ISLANDS.map((island) => {
             const p = PLACES[island.id];
             if (!p) return null;
@@ -194,6 +194,7 @@ export function HideMap() {
               <li key={island.id} className={island.id === "guam" ? "isle-home" : undefined}>
                 <button
                   type="button"
+                  data-isle={island.id}
                   style={place(p)}
                   aria-expanded={open?.id === island.id}
                   aria-controls={open?.id === island.id ? "place" : undefined}

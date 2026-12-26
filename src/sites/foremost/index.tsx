@@ -76,6 +76,7 @@ function Dial() {
   return (
     <a className="hd-dial" href={tel(office.phone)} aria-label={`Call ${office.office}, ${office.phone}`}>
       {receiver}
+      <span>{office.office.replace(" office", "")}</span>
     </a>
   );
 }

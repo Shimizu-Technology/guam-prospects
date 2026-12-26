@@ -102,17 +102,28 @@
   /* A phone gets the receiver alone. */
   .hd-dial { display: none; flex: none; place-items: center; width: 44px; height: 44px; margin-right: -8px; color: #c8121a; }
   @media (max-width: 759px) {
-    .hd-dial { display: grid; }
-    .hd { gap: 2px; }
-    .hd nav a { padding-inline: 7.5px; }
+    .hd-dial { display: grid; align-content: center; }
+    /* The office it will call, under the receiver. */
+    .hd-dial span { font-size: 0.75rem; font-weight: 750; line-height: 1.1; }
+    .hd-dial:has(span) svg { width: 18px; height: 18px; }
+    .hd { gap: 4px; }
+    .hd nav { gap: 6px; }
+    .hd nav a { padding-inline: 8px; }
   }
-  @media (max-width: 374px) {
-    .hd { gap: 0; }
-    .hd-logo img { height: 40px; }
-    .hd nav a { padding-inline: 3.5px; }
-  }
-  @media (max-width: 359px) {
+  @media (max-width: 389px) {
+    .hd-logo img { height: 42px; }
     .hd nav a { font-size: 0.9375rem; }
+  }
+  @media (max-width: 374px) { .hd-logo img { height: 39px; } }
+  @media (max-width: 359px) {
+    .hd { gap: 0; padding-inline: 13px 6px; }
+    .hd-logo img { height: 33px; }
+    .hd nav { padding-left: 6px; }
+    /* No room for the office's name here without crowding the menu. */
+    .hd-dial span { display: none; }
+    .hd-dial:has(span) svg { width: 21px; height: 21px; }
+    .hd nav a[aria-current="page"] .spot { transform: scale(1.02, 1.1); }
+    .hd nav a { padding-inline: 7px; font-size: 0.875rem; }
   }
   @media (min-width: 760px) {
     .hd { gap: 20px; padding-block: 10px; }
@@ -203,8 +214,13 @@
   .hide-cow { right: 3.5%; bottom: 1.4%; width: 62%; max-width: 245px; }
   .hide-hint { position: absolute; left: var(--pad); top: 2.4%; width: 24cqw; font-weight: 750; font-size: max(14px, 4cqw); line-height: 1.2; text-wrap: balance; }
 
-  /* On a phone the open patch reaches the hint, and it has been followed by then. */
-  @media (max-width: 639px) { .hide[data-open] .hide-hint { visibility: hidden; } }
+  @media (max-width: 639px) {
+    /* The hint takes a line of its own, so every spot is wide enough for its name. */
+    .hide { padding-top: 26px; }
+    .hide-hint { left: 18px; top: -18px; width: max-content; font-size: max(14px, min(4cqw, 17px)); }
+    /* The open patch reaches the hint, and it has been followed by then. */
+    .hide[data-open] .hide-hint { visibility: hidden; }
+  }
 
   /* The touched spot takes the headline's place. */
   /* Only the words take taps, so the places around its edge stay in reach. */
@@ -248,10 +264,12 @@
     .big h1 { font-size: 8.3cqw; }
     .big-text { top: 13%; }
     .big-spot path { transform: matrix(1.1242, -0.0681, -0.2304, -1.0107, -6.095, 107.6113); }
-    /* The hint takes a line of its own, so every spot is wide enough for its name. */
-    .hide { padding-top: 26px; }
-    .hide-hint { left: 18px; top: -18px; width: max-content; font-size: 14px; }
     .isles button { left: var(--sx); width: var(--sw); }
+    /* Palau, Yap and Chuuk stand clear of each other. */
+    .isles li:nth-child(5) button { left: 2.4%; top: 62.2%; width: 23.6%; }
+    .isles li:nth-child(6) button { top: 72.2%; height: 44px; aspect-ratio: auto !important; }
+    .isles li:nth-child(7) button { top: 80%; }
+    .isles li:nth-child(8) button { top: 89%; }
   }
   @media (max-width: 359px) {
     .grown-text { top: 9.5%; gap: 3px 0; }
@@ -607,10 +625,26 @@
   .side-coke .grp h3 .patch { color: var(--spot); }
   .side-coke .grp h3 .spot { fill: #fff; }
   .side-coke .ask { color: #fff; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+  .rows .rows-sizes { padding: 10px 0 2px; }
+  .rows .rows-sizes button { min-height: 44px; padding: 2px 0; }
+  /* The can and the trucks, before the names. */
+  .coke-row { max-width: 1360px; margin-inline: auto; padding: 18px var(--pad) 22px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 16px; align-items: start; }
+  .coke-row figure:has(.crop-blank) { display: none; }
+  .coke-row button { display: grid; justify-items: start; gap: 2px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+  .coke-row strong { font-weight: 800; line-height: 1.25; }
+  .coke-row :is(.shelf-pack, figcaption) { color: #c9cfd1; font-size: 1rem; line-height: 1.35; }
+  .coke-row :is(.coke-can, .coke-trucks) { position: relative; width: 100%; height: 40vw; max-height: 220px; margin-bottom: 10px; }
+  .coke-trucks { background: #34363b; }
+  .coke-trucks img { width: 100%; height: 100%; object-fit: cover; }
+  .coke-can { display: flex; justify-content: center; }
+  .coke-can .spot { position: absolute; left: 0; top: 12%; width: 100%; height: 80%; fill: var(--shade); transition: fill 160ms ease; }
+  .coke-can .cut { position: relative; height: 100%; transition: transform 220ms var(--ease-out); }
+  .hits-half + .hits-half { margin-top: 36px; }
+  .hits-half > h2 { margin-bottom: 10px; font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem); }
   .hits { max-width: 1360px; margin-inline: auto; padding: 8px var(--pad) 72px; }
   .hits > p { margin-top: 20px; max-width: 46ch; color: var(--muted); }
   .hits > .hits-say { margin: 2px 0 16px; color: var(--spot); }
-  .hits > .hits-also { margin: 34px 0 10px; color: var(--spot); font: 700 1.0625rem/1.4 var(--d-font-sans); letter-spacing: 0; }
+  .hits-also { margin: 34px 0 10px; color: var(--spot); font: 700 1.0625rem/1.4 var(--d-font-sans); letter-spacing: 0; }
   .hits > p a, .none p a { color: inherit; font-weight: 750; text-underline-offset: 4px; white-space: nowrap; }
   .hits > .btns { margin-bottom: 20px; }
   .hits > p button { min-height: 44px; padding: 0; border: 0; background: none; color: #c8121a; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
@@ -632,19 +666,32 @@
     .shelf[data-shelf="dairy"] .shelf-art .spot { left: 14%; width: 72%; }
   }
   @media (max-width: 639px) {
+    /* Milk is rows too, so every carton and its Ask show early. */
+    .shelf[data-shelf="milk"] { display: block; border-top: 2px solid var(--spot); }
+    .shelf[data-shelf="milk"] li { border-bottom: 1px solid #12121447; }
+    .shelf[data-shelf="milk"] button { grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 14px; align-content: center; min-height: 84px; padding: 8px 0 7px; }
+    .shelf[data-shelf="milk"] .shelf-art { grid-area: 1 / 1 / 3 / 2; height: 68px; margin: 0; align-self: center; align-items: center; }
+    .shelf[data-shelf="milk"] .shelf-art .cut { height: 68px !important; }
+    .shelf[data-shelf="milk"] .shelf-art .spot { top: 0; height: 100%; }
+    .shelf[data-shelf="milk"] strong { grid-column: 2; align-self: end; }
+    .shelf[data-shelf="milk"] .shelf-pack { grid-column: 2; align-self: start; }
+    .shelf[data-shelf="milk"] .ask { grid-area: 1 / 3 / 3 / 4; align-self: center; }
     /* The odd pack out takes the full row instead of leaving a hole. */
-    .shelf:is([data-shelf="milk"], [data-shelf="water"]) li:last-child { grid-column: 1 / -1; }
-    .shelf:is([data-shelf="milk"], [data-shelf="water"]) li:last-child button { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; grid-template-rows: 1fr auto auto 1fr; }
-    .shelf:is([data-shelf="milk"], [data-shelf="water"]) li:last-child .shelf-art { grid-area: 1 / 1 / 5 / 2; margin: 0; }
-    .shelf:is([data-shelf="milk"], [data-shelf="water"]) li:last-child strong { grid-area: 1 / 2; align-self: end; }
-    .shelf:is([data-shelf="milk"], [data-shelf="water"]) li:last-child .shelf-pack { grid-area: 2 / 2; }
-    .shelf:is([data-shelf="milk"], [data-shelf="water"]) li:last-child .ask { grid-area: 3 / 2; justify-self: start; }
+    .shelf[data-shelf="water"] li:last-child { grid-column: 1 / -1; }
+    .shelf[data-shelf="water"] li:last-child button { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; grid-template-rows: 1fr auto auto 1fr; }
+    .shelf[data-shelf="water"] li:last-child .shelf-art { grid-area: 1 / 1 / 5 / 2; margin: 0; }
+    .shelf[data-shelf="water"] li:last-child strong { grid-area: 1 / 2; align-self: end; }
+    .shelf[data-shelf="water"] li:last-child .shelf-pack { grid-area: 2 / 2; }
+    .shelf[data-shelf="water"] li:last-child .ask { grid-area: 3 / 2; justify-self: start; }
   }
   @media (hover: hover) {
     .shelf button:hover .spot { fill: var(--nose); }
     .shelf button:hover .cut { transform: translateY(-6px); }
     .rows button:hover strong { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 6px; }
     .tap button:hover { text-decoration-thickness: 5px; }
+    .coke-row button:hover .spot { fill: var(--nose); }
+    .coke-row button:hover .cut { transform: translateY(-6px); }
+    .coke-row button:hover strong { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 6px; }
   }
   @media (min-width: 640px) and (max-width: 899px) {
     .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -689,6 +736,8 @@
     .shelf[data-shelf="ice-cream"] .shelf-lead .ask { text-decoration-color: var(--red); text-decoration-thickness: 3px; }
     .shelf[data-shelf="ice-cream"] .shelf-lead strong { font-size: 1.375rem; }
     .grp { padding-block: 10px 36px; }
+    .coke-row { grid-template-columns: minmax(0, 320px) minmax(0, 560px); gap: 40px; }
+    .coke-row :is(.coke-can, .coke-trucks) { height: 300px; max-height: none; }
     .grp-head { grid-template-columns: auto 1fr; align-items: center; gap: 28px; margin-bottom: 10px; }
     .rows { columns: 2; column-gap: 64px; border-top: 0; }
     .rows li { break-inside: avoid; }
@@ -767,10 +816,17 @@
   .office .patch-text { gap: 4px; }
   .office h1, .office h2 { font-size: clamp(1.75rem, 11cqi, 3.5rem); }
   .office address span { display: block; }
+  .office-last { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
   .phone { font: 400 clamp(1.25rem, 9.6cqi, 3.4rem) / 1.3 var(--disp); color: #fff; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
   .office .letters { font-weight: 750; }
   .phone { padding-bottom: 2px; border-bottom: 4px solid var(--red); min-height: 44px; margin-bottom: 8px; }
   .office-guam { width: 118vw; margin-left: -6vw; }
+  @media (max-width: 639px) {
+    /* Her patch ends soon after the last line, so Saipan's number is on the first screen too. */
+    .office-guam { grid-template-rows: 11fr 69fr 20fr !important; }
+    .office-guam .patch-text { gap: 2px; }
+  }
+  @media (max-width: 359px) { .office-guam { grid-template-rows: 11fr 64fr 25fr !important; } }
   .office-saipan { width: 112vw; margin: 24px 0 0 -4vw; }
   .where { max-width: 1360px; margin-inline: auto; padding: 56px var(--pad) 72px; display: grid; gap: 48px; }
   .where h2 { font-size: clamp(1.45rem, 0.85rem + 1.7vw, 2.6rem); }

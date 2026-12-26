@@ -3,7 +3,7 @@ import { splitOrder } from "../../kit/order";
 import { unsureWords } from "../../kit/plain";
 import { isCoke, PRODUCTS, type Product } from "./data";
 import { ISLANDS, listed, type Island, type Side } from "./places";
-import { ASKING, CROWD, FILLER, phrases, plain, sameSize, single, slips, takeSizes, type Sizes } from "./words";
+import { ASKING, CROWD, FILLER, phrases, plain, sameSize, single, slips, TAGALOG, takeSizes, type Sizes } from "./words";
 
 /**
  * Finds what a buyer means. Product, size and container decide what matches and in what order.
@@ -111,7 +111,7 @@ const CAT_WORDS = new Set([...CATS.map(([name]) => name), "drink", "beverage"]);
 const LIST: Entry[] = PRODUCTS.map((p) => {
   const packed = takeSizes(said(`${p.name} , ${p.pack}`));
   const name = takeSizes(said(p.name)).rest;
-  const words = [...wordsIn(name), ...wordsIn(p.full ?? ""), ...wordsIn(p.also ?? ""), ...(/^(?:super-protein|core-power)$/.test(p.id) ? ["protein"] : [])];
+  const words = [...wordsIn(name), ...wordsIn(p.full ?? ""), ...wordsIn(p.also ?? ""), ...(/^(?:super-protein|core-power)$/.test(p.id) ? ["protein"] : []), ...(/^(?:Sprite|Powerade|Vitaminwater|Bodyarmor)(?!.*\bZero\b)/.test(p.name) ? ["notzero"] : [])];
   return {
     p,
     words: new Set(words),
@@ -183,7 +183,7 @@ const TOUCHY = new Set(["mug", "crush", "prime", "squirt", "starry", "horizon", 
 
 const ALCOHOL = /\b(?:beers?|wines?|gin|vodka|rum|whiske?y|bourbon|scotch|tequila|liquors?|spirits|soju|sake|champagne|prosecco|brandy|cognac|alcohol(?:ic)?|budweiser|bud light|heineken|coronas?|coors|miller|modelo|san miguel|asahi|sapporo|kirin|stella artois|white claw|hard seltzer|cocktails?)\b/;
 /** Things a kitchen or store buys from someone else. Some share a word with a drink. */
-const ELSEWHERE = /\b(?:(?:potato|tortilla|corn|chocolate|banana) chips?|milk chocolate|(?:hot|baking) (?:chocolate|cocoa)|(?:pancake|maple|chocolate|simple|corn) syrup|k ?cups?|coffee (?:filters?|beans?|grounds?|machines?|makers?|tables?|mugs?|cups?|pods?)|espresso machines?|(?:paper|plastic|foam|hot|cold|solo|to go|styrofoam) cups?|filters?|towels?|scoops?|cones?|crackers?|bread|straws?|lids?|napkins?|heaters?|hoses?|pitchers?|candy|candies|cereal|extract|sauces?|makers?|spoons?|detergent|softener|trays?|holders?|signs?|shirts?|chicken|beef|pork|fish|tuna|shrimp|spam|cake mix|cookie dough|gum|sticks?|stirrers?|(?:tea|garbage|trash|plastic|paper) bags?|(?:chocolate|candy|granola|protein|energy) bars?|coconut (?:milk|water)|freezers?|ice ?cream (?:sandwich(?:es)?|cakes?|cones?|bars?|scoops?|machines?|makers?)|bowls?|dressing|soup|crates?|frothers?|eggs?|rice|noodles?|pasta|ketchup|mustard|mayo|flour|salt|pepper(?!mint)|oil|bagged ice|ice (?:cubes?|bags?|machines?|makers?)|bags? of ice|vending|soap|bleach|toilet paper|gloves|foil|vegetables?|lettuce|onions?|potato(?:es)?|fries|pizza|burgers?|buns?|gasoline|propane|butane|water ?melons?|vitamins|seeds?|snacks?|nuts?|jerky|baby formula|formula|diapers|dog food|cat food)\b/;
+const ELSEWHERE = /\b(?:(?:potato|tortilla|corn|(?<!mint )chocolate|banana) chips?|milk chocolate|(?:hot|baking) (?:chocolate|cocoa)|(?:pancake|maple|chocolate|simple|corn) syrup|k ?cups?|coffee (?:filters?|beans?|grounds?|machines?|makers?|tables?|mugs?|cups?|pods?)|espresso machines?|(?:paper|plastic|foam|hot|cold|solo|to go|styrofoam) cups?|filters?|towels?|scoops?|cones?|crackers?|bread|straws?|lids?|napkins?|heaters?|hoses?|pitchers?|candy|candies|cereal|extract|sauces?|makers?|spoons?|detergent|softener|trays?|holders?|signs?|shirts?|chicken|beef|pork|fish|tuna|shrimp|spam|cake mix|cookie dough|gum|sticks?|stirrers?|(?:tea|garbage|trash|plastic|paper) bags?|(?:chocolate|candy|granola|protein|energy) bars?|coconut (?:milk|water)|freezers?|ice ?cream (?:sandwich(?:es)?|cakes?|cones?|bars?|scoops?|machines?|makers?)|bowls?|dressing|soup|crates?|frothers?|eggs?|rice|noodles?|pasta|ketchup|mustard|mayo|flour|salt|pepper(?!mint)|oil|bagged ice|ice (?:cubes?|bags?|machines?|makers?)|bags? of ice|vending|soap|bleach|toilet paper|gloves|foil|vegetables?|lettuce|onions?|potato(?:es)?|fries|pizza|burgers?|buns?|gasoline|propane|butane|water ?melons?|vitamins|seeds?|snacks?|nuts?|jerky|baby formula|formula|diapers|dog food|cat food)\b/;
 const INGREDIENT = /^(?:(?:white|brown|cane|raw|powdered) )?(?:sugar|cocoa|honey|fruit|ice|chips?|blender|cups?|flavou?ring|energy bars?)$/;
 const DAIRY = /\b(?:(?:coffee )?creamers?|halfandhalf|coffee ?mate|buttermilk|butter|margarine|(?:cream |cottage |string |shredded |sliced )?chee?se|cheddar|mozzarella|parmesan|yogh?urts?|chobani|yoplait|dannon|sour cream|(?:heavy |light )?(?:whipp(?:ing|ed)|heavy|table) cream|whipped topping|kefir|custard|ghee|cream)\b/;
 const PLANT_MILK = /\b(?:oat|almond|soya?|coconut|rice|cashew|hemp|pea|plant(?: based)?|non ?dairy|dairy ?free|vegan|silk|oatly) ?(?:milks?|beverages?|drinks?|creamers?)?\b/;
@@ -191,7 +191,7 @@ const DAIRY_SAY = "We carry two dairy brands, Crystal Creamery and McColl’s. T
 export const CANT_TELL = "We can’t tell from here. Ask us.";
 /** A different thing from the plain one: peach tea isn't lemon tea. */
 const VARIANT = new Set(
-  ("peach lime lemon mango grape orange pineapple cherry raspberry watermelon coconut vanilla chocolate strawberry banana diet zero light green black sweet unsweetened caffeinefree skim twopercent percent goat evaporated condensed powder powdered dry malted glass mexican nitro spring alkaline flavored flavoured sparkling peppermint hazelnut caramel pecan coffee blue red purple pink white yellow lemonade apple guava calamansi passion cranberry kiwi melon pomegranate butter espresso cinnamon matcha ube taro pistachio " +
+  ("notzero peach lime lemon mango grape orange pineapple cherry raspberry watermelon coconut vanilla chocolate strawberry banana diet zero light green black sweet unsweetened caffeinefree skim twopercent percent goat evaporated condensed powder powdered dry malted glass mexican nitro spring alkaline flavored flavoured sparkling peppermint hazelnut caramel pecan coffee blue red purple pink white yellow lemonade apple guava calamansi passion cranberry kiwi melon pomegranate butter espresso cinnamon matcha ube taro pistachio " +
     "tropical cola tonic concentrate decaf half pint aluminum plastic tallboy tallboys tall slim gun tower rack cooler fridge refrigerator dispensing sweetened light life float honey ginger spicy max energy instant ground hot").split(" "),
 );
 /** Said of a drink, but not a drink. */
@@ -310,7 +310,7 @@ const notThere = (line: string) => [...PLACE_WORDS, ...SHARED_WORDS, ...REGION_W
 });
 /** The places a message names, read again as they edit it. */
 export function placesIn(text: string): Island[] {
-  const line = phrases(correct(plain(text)));
+  const line = phrases(correct(plain(text.replace(COMPANY, " us "))));
   const { rest, loose } = ruleOut(line);
   // "Please do not send this to Saipan" picks no office. Neither does any other "no" that isn't about a product.
   return loose || notThere(line) ? [] : takePlaces(rest).places;
@@ -339,21 +339,38 @@ const runningOut = (text: string) => {
     // "We prefer Diet Coke" names one thing. "Prefer Coke to Sprite" names two.
     .replace(/\bprefer\b(?!.*\b(?:to|over|than)\b)|\bswitch to\b/gi, " ")
     // "Drop the Coke at our store" and "do you have enough Sprite" want it.
+    .replace(/\b(?:weekly|monthly|daily|regular|a) drop (?=of\b)/gi, "delivery ")
     .replace(/\bdrop (?=(?:the|my|our) .*\b(?:at|to|off|by)\b)|\byou (?:have|got) (?:enough|plenty)\b/gi, " ");
   const more = /(?<!\b(?:have|has|had|got|is|are|were|we[’']?re|there[’']?s) )\bno more\b/i.test(text) && !WANTS_MORE.test(text) && !/\bleft\b/i.test(text) ? only : only.replace(/\bno more\b/gi, " ");
   const left = more.replace(/\bno\b(?=(?: \S+){0,4} left\b)/gi, " ");
   return WANTS_MORE.test(left) ? left.replace(/\b(is|are|were|was|all) out\b(?! of)/gi, "$1") : left;
 };
 /** Ways of saying no that the kit's last check doesn't know yet. */
-const OFF = /\b(?:is|are) off (?:the|our|my) \w+|\b(?:no longer|nashi|nuki|fed up with|hard pass|had enough|(?<!you )have enough|too much|plenty|enough already|nobody|no ?one|upsets?|stomach|hives|gross|yuck|reacts?|reaction)\b|なし|無し|ナシ|抜き|ぬき|ヌキ/i;
+const OFF = /\b(?:can|could|should|may) (?:just )?stay\b|\b(?:is|are) off (?:the|our|my) \w+|\b(?:no longer|nashi|nuki|fed up with|hard pass|had enough|(?<!you )have enough|too much|plenty|enough already|nobody|no ?one|upsets?|stomach|hives|gross|yuck|reacts?|reaction)\b|なし|無し|ナシ|抜き|ぬき|ヌキ/i;
 /** Marks that say no, and lists after a "no": "soda 🚫 Sprite", "soda -sprite", "no Fanta/Sprite" and "(no Sprite, Fanta)" leave out all of them. */
 const NO_LIST = "(?:no|not|without|minus|skip|except|hold|avoid)\\b";
 const orList = (s: string) => s.replace(/\s*[/,]\s*(?:(?:or|and|nor)\b\s*)?/g, " or ");
 /** "Milk that doesn't need a fridge" rules nothing out. */
 const NO_FRIDGE = /\b(?:doesn[’']?t|don[’']?t|not|no) (?:need(?:ing)? )?(?:for )?(?:a |the |any )?(?:fridge|refrigerat\w+)(?: (?:needed|required))?\b/gi;
+const NO_AMOUNT = /\b(?:0|zero) (?:cases?|cs|box(?:es)?|tubs?|bibs?|cans?|bottles?|packs?|cartons?|jugs?)(?: of)? (?=[a-z])/gi;
+const ZERO_NAMED = /\b(?:coke|cola|sprite|powerade|vitamin ?water|body ?armou?r)$/i;
+/** "Coke 5, Sprite 0" wants five Cokes and no Sprite. "5 cases of Fanta, Sprite Zero" is Sprite Zero. */
+const noneOf = (text: string) => {
+  let none = false;
+  const left = text.replace(/(^|[,;\n]) *([a-z’'][a-z’' ]*?) (0|zero)(?= *(?:[,;.\n]|$))/gi, (all, mark: string, what: string, n: string, at: number) => {
+    if (!/[1-9]/.test(text) || (n === "zero" && ZERO_NAMED.test(what)) || (!mark && !/[,;\n]\s*[a-z][^,;\n]*\d/i.test(text.slice(at + all.length)))) return all;
+    none = true;
+    return `${mark} no ${what},`;
+  });
+  return none ? left.replace(/([a-z]) x? ?\d+(?= *(?:[,;.\n]|$))/gi, "$1") : left;
+};
 const spellOut = (typed: string) => {
   const text = typed
     .replace(NO_FRIDGE, "shelf stable")
+    // "Sprite x0", "sprite none", "ice cream 0" beside other amounts, and "0 cases sprite".
+    .replace(NO_AMOUNT, "no ")
+    .replace(/(^|[,;\n]|\d(?: ?(?:cases?|cs|boxe?s?|tubs?|bibs?|cans|bottles))?|\band\b)( *)([a-z’'][a-z’'%. ]*?)[ :=-]*(?:\bx ?0|\bnone|[-:=] ?(?:0|zero) (?:cases?|cs|boxe?s?|tubs?|bibs?|cans|bottles))(?= *(?:[,;.\n]|$))/gi, "$1$2 no $3, ")
+    .replace(/^.*[,;\n].*$/s, noneOf)
     // "Sprite? No. Barq's cans" and "Sprite - 0" are a no to the Sprite.
     .replace(/([a-z’'][a-z’' ]*?) ?(?:\? ?no(?=\s*(?:[.,!;\n]|$))|[-:=] ?0(?![\d.]| ?(?:sugar|cal)))[.,!;]?/gi, " no $1, ");
   return (
@@ -647,6 +664,7 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
       continue;
     }
     ruled = true;
+    const paused = rest.at(-1) === ",";
     if (/^(?:but|and|,)$/.test(rest.at(-1) ?? "")) rest.pop();
     i += size;
     // The "no" carries through "or", "and" and a list: "no A, B or C". A comma alone carries it to another of the
@@ -669,6 +687,11 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
     let listed = false;
     /** How many words join the next thing to the "no". */
     const join = (): number => {
+      const joined = /^(?:,|and)$/.test(words[i] ?? "") ? nameEnd(i + (/^n?or$|^and$/.test(words[i + 1] ?? "") ? 2 : 1)) : 0;
+      // "Whole milk not 1% and Sprite not zero": the Sprite has its own "not", so this one ends before it.
+      if (joined && wants && NOT.test(words[joined] ?? "")) return 0;
+      // "Sprite not zero and Coke Zero": the "not" was only about which Sprite.
+      if (joined && wants && !paused && words[i] === "and" && head.names.some((w) => !VARIANT.has(w)) && first.split(" ").every((w) => VARIANT.has(w)) && read(words.slice(i + 1, joined).join(" ")).names.some((w) => !VARIANT.has(w) && NAMES.has(w))) return 0;
       if (JOINS.test(words[i] ?? "")) return nameEnd(i + 1) ? 1 : 0;
       if (words[i] !== ",") return 0;
       if (/^n?or$/.test(words[i + 1] ?? "") || (listed && words[i + 1] === "and")) return nameEnd(i + 2) ? 2 : 0;
@@ -689,6 +712,8 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
       // "No fountain syrup" is all of it. "No Sprite cans, only syrup" is the cans.
       if (i === from || /\b(?:only|just|instead)\b/.test(line)) while (isForm(words[i])) i += 1;
       if (i === from) while (/^[\d.]+$/.test(words[i] ?? "")) i += 1;
+      // "No bottled water" is the water, in bottles.
+      if (i > from && words.slice(from, i).every((w) => isForm(w)) && isName(words[i])) i = runEnd(i);
       if (i === from || (/^[\d.]+$/.test(words[i - 1] ?? "") && !isName(words[from]) && !/^(?:,|or|nor|and)$/.test(words[i] ?? ","))) i += 1;
       const what = words.slice(from, i).join(" ");
       first ||= what || "?";
@@ -703,11 +728,20 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
         continue;
       }
       if (a.names.length > 0) for (const cat of a.cats) kinds.add(cat);
-      const out = (a: Asked) => LIST.filter((e) => a.names.every((w) => e.shows.has(w)) && a.cats.every((c) => inCat(e, c)) && a.forms.every((f) => formFit(e, f) === "yes" || (POUR.includes(f) && e.p.group === "fountain" && e.form !== "gas")) && a.sizes.every((s) => sizeFit(e, s) === "yes") && a.loose.every((n) => looseFit(e, n) === "yes"));
+      // "Sprite not zero" is about the Sprite. Coke Zero is still wanted.
+      const about = first === what && !paused && a.cats.length === 0 && a.names.length > 0 && a.names.every((w) => VARIANT.has(w)) ? read(rest.join(" ").split(LISTED).at(-1) ?? "").names.filter((w) => !VARIANT.has(w) && !RANGE_NAME.test(w)) : [];
+      const all = (a: Asked) => LIST.filter((e) => a.names.every((w) => e.shows.has(w)) && a.cats.every((c) => inCat(e, c)) && a.forms.every((f) => formFit(e, f) === "yes" || (POUR.includes(f) && e.p.group === "fountain" && e.form !== "gas")) && a.sizes.every((s) => sizeFit(e, s) === "yes") && a.loose.every((n) => looseFit(e, n) === "yes"));
+      const out = (a: Asked) => {
+        const found = all(a);
+        const own = found.filter((e) => about.every((w) => e.words.has(w)));
+        return own.length > 0 ? own : found;
+      };
       // "No Fanta Sprite Barq's" is three things, not one with all three names.
       const each = out(a).length > 0 ? out(a) : what.split(" ").map(read).filter((w) => !nothing(w)).flatMap(out);
       if (each.length === 0) unread.push(what);
       for (const e of each) gone.add(e.p);
+      // Vitaminwater is out with the water.
+      if (a.cats.includes("water") && a.names.length === 0) for (const e of LIST) if (e.words.has("vitaminwater") && a.forms.every((f) => formFit(e, f) !== "no")) gone.add(e.p);
       // Nobody can say what's in the Mystery one.
       if (each.length > 0 && a.names.some((w) => FLAVOR.test(w))) for (const p of named("freal-mystery")) gone.add(p);
     } while (join());
@@ -827,7 +861,9 @@ function unlisted(query: string, a: Asked, whole: Hits): string | undefined {
   if (!size || a.sizes.length > 1 || size.ml < 0 || !found || a.names.length + a.cats.length === 0) return undefined;
   const right = LIST.filter((e) => a.names.every((w) => e.words.has(w)) && a.cats.every((c) => inCat(e, c)));
   const own = right.some((e) => full(e, a)) ? right.filter((e) => full(e, a)) : right;
-  if (own.length === 0 || own.some((e) => sizeFit(e, size) !== "no")) return undefined;
+  // Read from their own words again: a row that has that size means we do list it. "40 liters a week" is how much they use.
+  const [typed] = takeSizes(found[0]).sizes;
+  if (!typed || typed.ml > 19000 || own.length === 0 || [size, typed].some((s) => own.some((e) => sizeFit(e, s) !== "no"))) return undefined;
   const [first] = whole.close.length > 0 ? whole.close : own.map((e) => e.p);
   const name = a.names.length === 0 ? CAT_NAMES.get(a.cats[0] ?? "") : first?.name.replace("Coca-Cola Classic", "Coke").replace(/,? \d.*$|, .*$/, "");
   const unit = UNIT_NAMES.find(([test]) => test.test(found[2] ?? ""))?.[1];
@@ -919,6 +955,42 @@ const ZEROS = "coke|coca[ -]?cola|cherry coke|sprite|powerade|vitamin ?water|bod
 const zeroFirst = (typed: string) =>
   typed.replace(/\b0(?= sugar\b)/gi, "zero").replace(/\b(?:zro|zeo|zer0|zeero|zerro|zeroo)\b/gi, "zero").replace(new RegExp(`^((?:.*\\b(?:of|need|want|have|some|get|cases?|bibs?|boxes|\\d+) )?)zero (${ZEROS})\\b(?!.*(?:,|\\b(?:but|just|only|instead|left)\\b))`, "i"), "$1$2 zero");
 
+/** The two companies' legal names. The "Coca-Cola" and the "Guam" in them are neither a drink nor a place to deliver to. */
+const COMPANY = /\b(?:coca[ -]?cola beverage(?: co(?:mpany|rp)?\b\.?)?|foremost foods?\b)(?:,? inc\b\.?)?(?: ?\((?:guam|micronesia)\)| (?:guam|micronesia)(?= ?(?:[,.;]|$)))?(?:,? inc\b\.?)?/gi;
+const withoutCompany = (typed: string) => {
+  const rest = typed.replace(COMPANY, " us ");
+  return rest !== typed && !nothing(read(correct(phrases(plain(rest))))) ? rest : typed;
+};
+/** "Why no Sprite Zero cans?" asks about them. "No sugar Coke and regular Sprite" is Coke Zero and Sprite. "5 Coke at 3 Sprite" is Tagalog for "and". */
+const asked = (typed: string) =>
+  (/\b(?:po|namin|kailangan|kayo|pabili|meron|mayroon|gusto)\b/i.test(typed) ? typed.replace(/ at (?=\d)/gi, ", ") : typed)
+    .replace(/^\s*(?:why|how come)(?: (?:is|are) there| do (?:you|u) have| have you(?: got)?)? no (?=[^,.;]*$)/i, "do you have ")
+    .replace(new RegExp(`\\b(?:no|zero)[ -]sugar (coke|coca[ -]?cola|sprite|powerade)\\b(?= *(?:,|and\\b|plus\\b|&))`, "gi"), "$1 zero");
+/** Groceries we don't sell, typed in a row with things we do: "coke sprite milk eggs bread". */
+const GROCERY = /^(?:peanut butter|cream cheese|sour cream|whipped cream|toilet paper|paper towels?|paper plates?|eggs?|breads?|butter|cheese|rice|flour|cereals?|yogh?urts?|bacon|ham|sausages?|chicken|beef|pork|fish|tuna|spam|vegetables?|veggies|noodles|pasta|oil|tofu|potato(?:es)?|onions?|ketchup|mayo|honey|jam|jelly|salt|oatmeal|napkins?|meats?|chips)$/;
+/** Puts a comma around each of those, so our items are found and the rest is named. "Milk crates" and "butter pecan" stay whole. */
+function apart(typed: string): string {
+  const words = typed.split(/\s+/).filter(Boolean);
+  if (typed.includes("\n") || words.length < 2) return typed;
+  const bare = (w = "") => w.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9%]+$/g, "");
+  const runs: { text: string; kind: "food" | "ours" | "join" | "word" }[] = [];
+  for (let i = 0; i < words.length; ) {
+    const [one = "", two = ""] = [words[i], words[i + 1]];
+    const pair = /[a-z]$/i.test(one) && GROCERY.test(`${bare(one)} ${bare(two)}`);
+    const food = pair || GROCERY.test(bare(one));
+    // "Rocky Road" is ours, and so is the "Orange" after a Fanta. An orange by itself isn't.
+    const name = !food && /[a-z]$/i.test(one) && isHead(phrases(correct(plain(`${one} ${two}`))));
+    const kind = food ? "food" : name || (runs.at(-1)?.kind === "ours" && NAMES.has(single(bare(one)))) ? "ours" : /^(?:and|or|plus|n|&|x?\d+|cases?|cs|of|the|some|need|want|get|order|for)$/i.test(bare(one)) || !bare(one) ? "join" : isHead(phrases(correct(plain(one)))) ? "ours" : "word";
+    runs.push({ text: pair || name ? `${one} ${two}` : one, kind });
+    i += pair || name ? 2 : 1;
+  }
+  if (!runs.some(({ kind }) => kind === "ours")) return typed;
+  const stops = (i: number) => /[^a-z0-9%]$/i.test(runs[i]?.text ?? ".");
+  const alone = runs.map(({ kind }, i) => kind === "food" && (stops(i - 1) || runs[i - 1]?.kind !== "word") && (stops(i) || runs[i + 1]?.kind !== "word"));
+  const touching = (i: number) => !stops(i) && /food|ours/.test(runs[i]?.kind ?? "") && /food|ours/.test(runs[i + 1]?.kind ?? "") && (alone[i] || alone[i + 1]);
+  return runs.map(({ text }, i) => `${text}${touching(i) ? "," : ""}`).join(" ");
+}
+
 const answers = new Map<string, Found>();
 /** The page, the inquiry and the preview ask about the same words, so the last few answers are kept. */
 export function searchProducts(typed: string): Found {
@@ -926,7 +998,7 @@ export function searchProducts(typed: string): Found {
   if (known) return known;
   readings.clear();
   if (answers.size > 7) answers.clear();
-  const text = zeroFirst(typed);
+  const text = zeroFirst(apart(asked(withoutCompany(typed))));
   const found = guarded(text, sure(text, findOrder(text) ?? findNear(text)));
   answers.set(typed, found);
   return found;
@@ -957,11 +1029,12 @@ const OURS = new Set([
   ...NAMES, ...CAT_WORDS, ...VARIANT, ...FORM_WORDS.split(" "), RIVAL,
   ...[...PLACE_WORDS, ...SHARED_WORDS, ...REGION_WORDS].flatMap(([test]) => test.source.match(/[a-z]{3,}/g) ?? []),
   // Names in two pieces, other names for what we supply, and what stores and kitchens say about it.
+  TAGALOG, "cok coek koke gatas tubig dairy choc restocking install installed installing mostly fixed lookin boba",
   "body armor armour lyte power aid mc colls f real b i b u h t wholemilk rootbeer sugarless vitamin mineral skim nonfat condensed unsweet tallboy caffeine kosher halal passover fizzy bubbly float snowcone snow halo scoop scoops " +
     "leak leaks leaking repair fridge convenience hospital marathon typhoon shelter mess hall supplies ebeye kwajalein hanom lechi leche joeten hilton " +
     "smart largest cow cows costco costcos cleanup worth question creamer creamers creme mlk broken rental patients mayor mayors mother email current headstart program k that everything anything " +
     "construction reopening camp league softball baseball basketball volleyball soccer practice daughter daughters son sons father wife husband cousin cousins " +
-    "fast isang yet she he deposit opened lets rn lol haha yo bro sis btw lmk ty tysm gonna tryna grab checking confirm confirming update status yesterday earlier recently newly homes household astumbo gathering thirsty hungry appreciate appreciated " +
+    "fast yet she he deposit opened lets rn lol haha yo bro sis btw lmk ty tysm gonna tryna grab checking confirm confirming update status yesterday earlier recently newly homes household astumbo gathering thirsty hungry appreciate appreciated " +
     "expiry expiration refilled refilling uh uhh um says volunteered volunteering recyclable direct directly live living visiting arriving cooking topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition barcode receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donate donation donations happy sharing split shave space bill setup latte lattes " +
     "requesting governor governors reply charge exist sweeter sweetest answered working work fit married forgot fix craving lunchboxes lunchbox walk pictures picture freshest process pax",
 ].flatMap((line) => line.toLowerCase().replace(/['’]/g, "").match(/[a-z]+/g) ?? []));
@@ -971,6 +1044,8 @@ const isOurs = (word: string) => OURS.has(word) || OURS.has(single(word));
 const CHATTY = [
   /^(?:(?:hi|hello|hey|hafa adai|good \w+)[,!.]? )?(?:it[’']?s|this is|i[’']?m) (?=[A-Z][a-z]+ (?:from|at|with)\b)[A-Za-z]+/i,
   /\b(?:swing|drop|stop|come|pass) by\b/gi,
+  /\b(?:setting|acting) up\b/gi,
+  /\b(?:you|u|yall)(?: guys)? still (?=(?:got|have|carry|sell)\b)/gi,
   /\b(?:running|run) (?=an? |our )/gi,
   /\bfollow(?:ing)? up on\b/gi,
   /\bdropped (?:off )?at\b/gi,
@@ -1206,7 +1281,7 @@ function look(text: string, it: Wanted, out: Found): Found {
   const firsts = written.length > 1 && whole.items.length > 0 && written.every((part) => read(part).names.length + read(part).cats.length > 0) ? eachPart(written, rival?.brand).map(({ items }) => items[0]) : [];
   const several = firsts.length > 1 && firsts.every(Boolean) && (firsts.every((p) => p && !whole.items.includes(p)) || (new Set(firsts).size > 1 && (written.every((part) => read(part).sizes.length > 0) || written.every((part, i) => LIST.some((e) => e.p === firsts[i] && full(e, read(part)))) || (whole.items.every((p) => p.flavors) && !a.names.includes("protein")))));
   if (whole.items.length > 0 && !several) return settle(whole);
-  const parts = written.length > 1 ? written : split(written[0] ?? query);
+  const parts = written.length > 1 ? written.flatMap((part) => (match(read(part), true).items.length > 0 ? part : split(part))) : split(written[0] ?? query);
   if (parts.length > 1) {
     const answers = eachPart(parts, rival?.brand);
     const lists = answers.map(rowsOf).filter((rows) => rows.length > 0);

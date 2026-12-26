@@ -34,7 +34,7 @@ export function plain(text: string): string {
     .replace(/\bcan (?=(?:you|u|ya|i|we|it|they|someone|anyone)\b)/g, "").replace(/\b(i|we|you|u|they|that|who|someone) can\b/g, "$1")
     .replace(/\b(?:fl|fluid) ?(?=oz|ounce)/g, "")
     // Names typed apart or run together, before spelling is looked at.
-    .replace(/\bu h t\b/g, "uht").replace(/\bwholemilk\b/g, "whole milk").replace(/\bmlk\b/g, "milk").replace(/\bpower ?aide?\b/g, "powerade").replace(/\bmc ?colls?\b/g, "mccolls")
+    .replace(/\bu h t\b/g, "uht").replace(/\bwholemilk\b/g, "whole milk").replace(/\bmlk\b/g, "milk").replace(/\b(?:cok|coek|koke)\b/g, "coke").replace(/\bpower ?aide?\b/g, "powerade").replace(/\bmc ?colls?\b/g, "mccolls")
     .replace(/\s+/g, " ").trim();
 }
 
@@ -63,8 +63,10 @@ const PHRASES: [RegExp, string][] = [
   [/\bsnicker\b/g, "snickers"],
   [/\bsweetened(?! condensed)\b/g, "sweet"],
   [/\bmint choc(?:olate)? chip\b|\bchocolate mint(?: chip)?\b/g, "mint chocolate chip"],
-  // Water and milk in CHamoru.
-  [/\bhanom\b/g, "water"], [/\ble(?:chi|che)\b/g, "milk"],
+  // "Sprite regular" and "regular Sprite" aren't the Zero one.
+  [/\b(?:regular|normal|original|full sugar) (sprite|powerade|vitaminwater|bodyarmor)\b(?! zero)/g, "$1 notzero"],
+  // Water and milk in CHamoru and Tagalog.
+  [/\b(?:hanom|tubig)\b/g, "water"], [/\b(?:le(?:chi|che)|gatas)\b/g, "milk"],
   [/\blemon ?(?:and )?lime\b/g, "lemonlime"], [/\b(?:fruit ?)?punch\b/g, "fruitpunch"],
   [/\broot ?beers?\b/g, "rootbeer"], [/\bginger ?ales?\b/g, "gingerale"], [/\bginger ?beers?\b/g, "gingerbeer"],
   [/\bice ?creams?\b/g, "icecream"], [/\b(?:iced?|cold|canned) coffees?\b/g, "coffee"], [/\b(?:iced?|cold) teas?\b/g, "tea"],
@@ -116,7 +118,11 @@ export function takeSizes(text: string): Sizes {
   };
   out.rest = text
     .replace(/\b\d+ g protein\b/g, "protein")
-    .replace(/\b(?:cases?|box(?:es)?|flats?|packs?) of (\d+)\b/g, (_, n: string) => count(n))
+    // "Case of 24" is a count. "Case of 12 oz" is a size, and so is "case of 16.9 oz".
+    .replace(new RegExp(`\\b(?:cases?|box(?:es)?|flats?|packs?) of (\\d+)\\b(?!\\.\\d| ?-?(?:${UNIT})\\b)`, "g"), (_, n: string) => count(n))
+    // "2 x 5 gal" is two boxes, and "x 6" after an item is how many to bring.
+    .replace(/\b\d+ pack (?=[\d.]+ gal)/g, " ")
+    .replace(/(?<=[a-z] )x \d+(?= ,|$)/g, " ")
     .replace(/\b(\d+) (?:to|per|in|a) (?:a |the )?(?:case|box|flat)\b/g, (_, n: string) => count(n))
     .replace(/\b(\d+) (?:packs?|pks?|ct|counts?|pcs?|pieces?)\b/g, (_, n: string) => count(n))
     .replace(/\b(\d+) dozens?\b/g, (_, n: string) => count(String(Number(n) * 12)))
@@ -163,6 +169,8 @@ export function slips(a: string, b: string): number {
 
 /** The few of those that only ask. Any other word below still counts as left over. */
 export const ASKING = new Set("a an the of and or plus is are do does you u ya your i we have has got get carry sell need want can please some any case box pallet flat pack drink beverage ,".split(" "));
+/** Hello, please and thank you in Tagalog and CHamoru, and the small words around them. The ways of saying no aren't here, so those still stop a guess. */
+export const TAGALOG = "po opo ho buenas salamat maraming magandang umaga hapon tanghali gabi kuya ate si yuus maase kami namin kayo ba ng ang sa para mga meron mayroon kailangan pabili isang magkano";
 /** Words of a question that say nothing about the product. They never pick a row. */
 export const FILLER = new Set(
   ("a an the any some of for in on at to by from with and or , is are am be been was it its this that these those there here do does did you your yours u ya we our ours us i im id ive me my mine they them he she could would will should may might must " +
@@ -172,5 +180,5 @@ export const FILLER = new Set(
     "order orders ordered ordering reorder buy buying purchase purchasing deliver delivers delivered delivery deliveries ship ships shipped shipping shipment pick pickup up drop off out over into per each every " +
     "case cases box boxes flat flats pallet pallets pack packs packed package packages packaging pk refill refills restock supplier suppliers distributor distributors vendor " +
     "today tomorrow tonight monday tuesday wednesday thursday friday saturday sunday week weeks weekly weekend month months monthly day days daily year next asap urgent soon before after until till " +
-    "restaurant restaurants store stores shop shops hotel hotels school schools cafeteria canteen kitchen bar bars cafe cafes diner truck event events party parties wedding fiesta office church mart market mom pop kids kid child children students staff customers guests team business company work home house small smaller smallest large larger largest big bigger biggest little mini single individual medium size new fresh cold chilled frozen real full empty extra non regular normal standard whatever no not yes ok okay right sure etc ie eg vs versus use used using make making made rent rental lease repair repairs repaired fix fixed fixing broken service serviced install installed installation maintenance leaking leaks leak handle handles working work works part parts replacement replace one two three four five six ten x").split(" "),
+    "restaurant restaurants store stores shop shops hotel hotels school schools cafeteria canteen kitchen bar bars cafe cafes diner truck event events party parties wedding fiesta office church mart market mom pop kids kid child children students staff customers guests team business company work home house small smaller smallest large larger largest big bigger biggest little mini single individual medium size new fresh cold chilled frozen real full empty extra non regular normal standard whatever no not yes ok okay right sure etc ie eg vs versus use used using make making made rent rental lease repair repairs repaired fix fixed fixing broken service serviced install installed installation maintenance leaking leaks leak handle handles working work works part parts replacement replace one two three four five six ten x " + TAGALOG).split(" "),
 );

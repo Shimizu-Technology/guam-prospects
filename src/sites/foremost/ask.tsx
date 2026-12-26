@@ -91,6 +91,25 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const seen = useRef(false);
   const picker = useId();
 
+  // Tapping Ask on an item always opens that item. Removing it lasts until they close this, and through a reload.
+  useEffect(
+    () => () => {
+      if (!takenOff.delete(request)) return;
+      const gone = cut.get(request);
+      cut.delete(request);
+      if (gone && gone.after === (drafts.get(request) ?? "")) {
+        drafts.set(request, gone.before);
+        ours.set(request, gone.start);
+      } else if (!drafts.get(request)?.trim()) {
+        drafts.delete(request);
+        ours.delete(request);
+      }
+      decisions.delete(request);
+      keepDraft(request);
+    },
+    [request],
+  );
+
   useEffect(() => {
     if (!preview) {
       // Back from the message lands on the button that opened it.
@@ -195,7 +214,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
                   shown.current?.focus({ preventScroll: true });
                 }}
               >
-                Send it to {other} too
+                Include {other} in this preview
               </button>
             </div>
           )}

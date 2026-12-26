@@ -4,21 +4,56 @@ import { packLine, type Product } from "../data";
 import { contactsFor, tel, WHO, whole, type Island, type Side } from "../places";
 import { useAsk } from "../useAsk";
 
+/** One line for each name. "Diet Coke" comes in two sizes of syrup, so its name stands once, over both. */
+export function Named({ items }: { items: Product[] }) {
+  const ask = useAsk();
+  const names = [...new Set(items.map((p) => p.name))];
+  return (
+    <ul className="rows">
+      {names.map((name) => {
+        const sizes = items.filter((p) => p.name === name);
+        return sizes.length > 1 ? (
+          <li key={name} className="rows-sizes">
+            <strong>{name}</strong>
+            {sizes.map((p) => (
+              <button key={p.id} type="button" onClick={() => ask(p.id)}>
+                <span className="rows-text">
+                  <span className="sr-only">{name}, </span>
+                  <span>{packLine(p)}</span>
+                </span>
+                <span className="ask">Ask</span>
+              </button>
+            ))}
+          </li>
+        ) : (
+          sizes.map((p) => <Row key={p.id} item={p} onAsk={ask} />)
+        );
+      })}
+    </ul>
+  );
+}
+
+function Row({ item: p, thumbs = false, onAsk }: { item: Product; thumbs?: boolean; onAsk: (id: string) => void }) {
+  return (
+    <li>
+      <button type="button" onClick={() => onAsk(p.id)}>
+        <span className="rows-text">
+          <strong>{thumbs ? (p.full ?? p.name) : p.name}</strong>
+          <span>{packLine(p)}</span>
+        </span>
+        {thumbs && p.cut && <Cutout name={p.cut} tint={p.tint} alt="" className="rows-cut" />}
+        <span className="ask">Ask</span>
+      </button>
+    </li>
+  );
+}
+
 export function Rows({ items, thumbs = false }: { items: Product[]; thumbs?: boolean }) {
   const ask = useAsk();
   return (
     <ul className="rows">
       {items.map((p) => (
-        <li key={p.id}>
-          <button type="button" onClick={() => ask(p.id)}>
-            <span className="rows-text">
-              <strong>{thumbs ? (p.full ?? p.name) : p.name}</strong>
-              <span>{packLine(p)}</span>
-            </span>
-            {thumbs && p.cut && <Cutout name={p.cut} tint={p.tint} alt="" className="rows-cut" />}
-            <span className="ask">Ask</span>
-          </button>
-        </li>
+        <Row key={p.id} item={p} thumbs={thumbs} onAsk={ask} />
       ))}
     </ul>
   );

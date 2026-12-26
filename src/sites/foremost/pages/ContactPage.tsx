@@ -16,10 +16,12 @@ function Office({ patch, heading: Heading, office }: { patch: PatchName; heading
           <span key={l}>{l}</span>
         ))}
       </address>
-      <p>Fax {office.fax}</p>
-      <a className="more" href={mapUrl(office.address)} target="_blank" rel="noopener noreferrer">
-        Open in Maps
-      </a>
+      <p className="office-last">
+        <span>Fax {office.fax}</span>
+        <a className="more" href={mapUrl(office.address)} target="_blank" rel="noopener noreferrer">
+          Open in Maps
+        </a>
+      </p>
     </Patch>
   );
 }

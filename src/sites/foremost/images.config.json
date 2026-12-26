@@ -547,5 +547,19 @@
       "width": 132,
       "height": 418
     }
+  },
+  "coke-can": {
+    "file": "coke-guam-can-12oz.jpg",
+    "kind": "photo",
+    "widths": [
+      326
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 245,
+      "top": 272,
+      "width": 326,
+      "height": 641
+    }
   }
 }

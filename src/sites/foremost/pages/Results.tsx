@@ -2,7 +2,7 @@
 import { Link } from "react-router";
 import { Spot } from "../art/art";
 import type { Product } from "../data";
-import { CANT_TELL, firstOf, headline, NOT_LISTED, sideOf, WE_SUPPLY, type Found } from "../find";
+import { CANT_TELL, firstOf, headline, NOT_LISTED, sideOf, sideOfItem, WE_SUPPLY, type Found } from "../find";
 import { aboutPlace, GUAM, ISLANDS, SAIPAN, SLUG, tel, whole, type Island, type Office as OfficeAddress } from "../places";
 import { useAsk, useKeep } from "../useAsk";
 import { Office, Rows } from "./Rows";
@@ -19,6 +19,29 @@ function Address({ office }: { office: OfficeAddress }) {
       <a href={tel(office.phone)}>{whole(office.phone)}</a> ({whole(office.letters)})
     </p>
   );
+}
+
+/** The rows, each company's under its own name when both are here. The CO2 is for the fountain, so it sits with Coca-Cola. */
+function Grouped({ items, close }: { items: Product[]; close: Product[] }) {
+  const half = (p: Product) => (sideOfItem(p) === "foremost" ? "Foremost" : "Coca-Cola");
+  const halves = [...new Set([...items, ...close].map(half))];
+  const Also = halves.length > 1 ? "h3" : "h2";
+  return halves.map((name) => {
+    const own = items.filter((p) => half(p) === name);
+    const near = close.filter((p) => half(p) === name);
+    return (
+      <section key={name} className="hits-half">
+        {halves.length > 1 && <h2>{name}</h2>}
+        {own.length > 0 && <Rows items={own} thumbs />}
+        {near.length > 0 && (
+          <>
+            {items.length > 0 && <Also className="hits-also">Ask us about these</Also>}
+            <Rows items={near} thumbs />
+          </>
+        )}
+      </section>
+    );
+  });
 }
 
 export function Results({ found: f, typed, place, onAll, onShow }: { found: Found; typed: string; place?: Island; onAll: () => void; onShow: () => void }) {
@@ -104,13 +127,7 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
       )}
       {f.missing.length > 0 && <p className="hits-say">Also in your question: {f.missing.join(", ")}.</p>}
       {(onlyClose || several) && <div className="btns">{askThis}</div>}
-      {f.items.length > 0 && <Rows items={f.items} thumbs />}
-      {f.close.length > 0 && (
-        <>
-          {f.items.length > 0 && <h2 className="hits-also">Ask us about these</h2>}
-          <Rows items={f.close} thumbs />
-        </>
-      )}
+      <Grouped items={f.items} close={f.close} />
       {[...f.items, ...f.close].some(ordered) && <p>{SUPPLIED}</p>}
       {!onlyClose && !several && (
         <p>
