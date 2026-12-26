@@ -1,9 +1,9 @@
-import { noticeText, type Item } from "./menu";
+import { noticeText, type Item, type Page } from "./menu";
+import { dayIn } from "./days";
 import { dayName, holidayNote } from "./opening";
 import { donutDays, doors, holidayToday, longDate, nextShopDay, weekday, type OrderClock } from "./order-clock";
-import { rule, type Subject } from "./rules";
-import { cakeNamed, leftOver, read, type Read } from "./search";
-import { sizeFor } from "./sizes";
+import { limitLines, rule, type Subject } from "./rules";
+import { cakeNamed, find, isCake, read } from "./search";
 import site from "./site.json";
 import type { Asking } from "./state";
 
@@ -18,11 +18,18 @@ const TWINS = { Cakes: "Cakes. The pies menu has a cheesecake too", Pies: "Pies.
 const PHOTO: Row = ["Photo", "Printed on any cake size. Send it and order at least 24 hours ahead, longer for some flavors and sizes. A same-day print may be possible for a rush fee, if there’s staff for it"];
 const TERMS: Row = ["Regular orders", "Ask the bakery about days and terms"];
 const DELIVERY: Row = ["Delivery", "Cakes can be delivered for a fee based on distance, with advance notice"];
-/** Words that make a question one for the cake address. Anything else goes to the shop. */
+/** Words that make a question one for the cake address. On the cakes page, so do the cake policies. */
 const ABOUT_CAKE = /cake|photo|picture|foto|birthday|wedding|decorat|frosting|filling|icing|fondant|topper|tres leches|gateau|torte|mousse|theme|sheet|tier|feed|serv/i;
-/** A custom cake has no notice of its own on the menu, only "advance notice", so its holidays are counted like the slowest one's. */
-export const CUSTOM: Subject = { name: "A custom cake", page: "cakes", custom: true, notice: { days: 4, from: "8 × 12" } };
+const CAKE_POLICY = /deposit|refund|cancel|\bpay|deliver|notice|ahead|advance|custom/i;
+/** What a custom cake is to `rule`: it needs notice, and the menu gives no number. */
+export const CUSTOM: Subject = { name: "Custom cakes", page: "cakes", custom: true };
 const an = (text: string) => (/^(8|11|18)\b|^[aeiou]/i.test(text) ? `an ${text}` : `a ${text}`);
+
+/** The plain questions. One is in the box when they tapped something and typed nothing; after a search it's only offered under the box. */
+const COST = "How far ahead should I order, and what would it cost?";
+const REGULAR = "How do regular orders work, and what would it cost?";
+const BREAD_COST = "What does it cost, and do I need to order ahead?";
+const DONUT_COST = "What do these cost, and do I need to order ahead?";
 
 export interface Question {
   title: string;
@@ -30,28 +37,20 @@ export interface Question {
   rows: Row[];
   /** On a cake, the bakery's terms, folded into one line. */
   terms?: Row[];
-  /** What the bakery needs besides the title and the buyer's own words. */
+  /** What tells the item apart, when its name alone doesn't. */
   send?: Row[];
-  /** What's in the box: their search exactly as typed, or a plain question when they only named the item. */
+  /** What's in the box: everything they typed, exactly as typed, or a plain question when they only tapped. */
   text: string;
-  hint?: string;
-  example?: string;
-  /** Asks for the day and time in a field of its own. A cake made to order needs one; anything else can leave it out. */
-  when?: "needed" | "optional";
-  /** The bakery's own list for a cake order. A size or a flavor already picked isn't asked again. */
-  cake?: { size?: boolean; flavor?: boolean; custom?: boolean };
-  size?: string;
-  flavor?: string;
-  /** The day they typed, for the day field. */
-  day?: string;
-  photo?: boolean;
+  /** A plain question to add with a tap, when the box holds their own words. */
+  suggest?: string;
+  /** Has a field for the day. It can always be left empty. */
+  when?: boolean;
+  /** Has the bakery's own list for a cake order. A size already tapped isn't asked again. */
+  cake?: { size?: boolean; flavor?: boolean };
   /** The first line of the message, when it isn't the title. */
   subject?: string;
   /** The address it goes to. The shop's own, unless it's a cake order. */
   to: string;
-  /** What `rule` needs to check their day, and the day itself when the sheet has no field for it. */
-  item?: Subject;
-  asked?: number;
 }
 
 /** "Ask about ube donuts" */
@@ -68,158 +67,95 @@ function titleOf(item: Item): string {
 }
 /** The options are in the title when two items share a name. */
 const twin = (item: Item) => (item.double || item.name === "Ultimate Chocolate Cake") && item.options;
+/** A cake decorated to order, though it isn't on the list of flavors. */
+const madeToOrder = (item: Item) => item.group === "For a party" && !item.stocked;
 
-/**
- * What a search puts on an item's sheet. If the item, an amount and the form's own fields say all of it, the
- * box keeps its plain question. If anything is left over, even one word, their whole text goes in as typed.
- */
-function carry(item: Item, typed: string | undefined, now: OrderClock): { read: Read; text: string; amount?: string } | null {
-  if (!typed?.trim()) return null;
-  const said = read(item.page, typed, now);
-  const title = titleOf(item);
-  const fields = item.page === "cakes" && (item.about || item.custom);
-  if (fields) {
-    const moved = [...(said.day?.day !== undefined ? said.day.spots : []), said.size ? said.sizeWords : ""];
-    const rest = moved.reduce((text, words) => (words ? text.replace(words, " ") : text), said.typed).replace(/\b(?:for|on|at)\s*$/i, "").replace(/\bphoto\b/i, " ");
-    return { read: said, text: leftOver(rest, title, "cakes") ? said.typed : "" };
-  }
-  const bare = said.amount ? said.typed.replace(said.amount, " ") : said.typed;
-  if (leftOver(bare, title, item.page)) return { read: said, text: said.typed };
-  return { read: said, text: "", amount: said.amount };
+/** Which of the bakery's two addresses a question goes to. */
+function addressFor(page: Page, typed: string, now: OrderClock): string {
+  if (page !== "cakes") return /\bcakes?\b/i.test(typed) && !/cake donut/i.test(typed) ? CAKE_EMAIL : SHOP_EMAIL;
+  const { people, size, photo } = read("cakes", typed, now);
+  if (ABOUT_CAKE.test(typed) || people > 0 || size || photo || cakeNamed(typed)) return CAKE_EMAIL;
+  const [first] = find("cakes", typed, now).rows;
+  return CAKE_POLICY.test(typed) && (!first || isCake(first)) ? CAKE_EMAIL : SHOP_EMAIL;
 }
 
 /** What a sheet says and asks. It always answers for the real time, whatever the slider on Home is showing. */
 export function question(about: Asking, now: OrderClock): Question {
-  /** On and before a big holiday, every sheet says so. */
-  const callFirst = (item: Subject, day?: number): Row[] => {
-    const { holiday, donut, conflict } = rule({ item, day, at: now });
-    // Their own day already says it.
-    if (conflict === "holiday" || conflict === "eve") return [];
-    const near = holiday ?? donut?.holiday ?? null;
-    return near === null ? [] : [["Call first", `${holidayNote(near, now.today)}. Check pickup days before you order`]];
-  };
-  if (about.kind === "supply") {
-    const typed = about.typed?.trim();
-    return {
-      title: "Ask about regular orders",
-      rows: [["For", "A restaurant, hotel or store"], TERMS, ...callFirst({ lead: "next" })],
-      text: typed ?? "",
-      hint: "How many, and which days?",
-      example: "20 dozen hamburger buns a week, on Monday and Thursday",
-      to: SHOP_EMAIL,
-    };
-  }
-  if (about.kind === "search") {
-    const typed = about.words.trim();
-    const cake = about.page === "cakes" ? ABOUT_CAKE.test(typed) || read("cakes", typed, now).people > 0 || !!cakeNamed(typed) : /\bcakes?\b/i.test(typed) && !/cake donut/i.test(typed);
-    return { title: "Ask a question", subject: "", rows: callFirst(about.page === "cakes" ? CUSTOM : { lead: "next" }), text: typed, to: cake ? CAKE_EMAIL : SHOP_EMAIL };
-  }
+  const typed = (about.kind === "search" ? about.words : about.typed)?.trim();
+  /** Their own words, whole, whenever there are any. */
+  const ask = (plain: string, offer = plain) => (typed ? { text: typed, suggest: offer } : { text: plain });
+
+  if (about.kind === "supply") return { title: "Ask about regular orders", rows: [["For", "A restaurant, hotel or store"], TERMS], ...ask(REGULAR), to: SHOP_EMAIL };
+  if (about.kind === "search") return { title: "Ask a question", subject: "", rows: [], text: typed!, to: addressFor(about.page, typed!, now) };
   if (about.kind === "size") {
-    const said = about.typed?.trim() ? read("cakes", about.typed, now) : null;
-    const flavor = about.typed ? cakeNamed(about.typed) : undefined;
     return {
       title: `Ask about ${an(about.size.replace(/\u00a0in\b/, "-\u2060inch"))} cake`,
-      rows: [["Serves", about.servings], ...(about.stock ? ([["In the shop", about.stock]] as Row[]) : []), ...callFirst(CUSTOM)],
+      rows: [["Serves", about.servings], ...(about.stock ? ([["In the shop", about.stock]] as Row[]) : [])],
       terms: [["Order ahead", about.ahead], PHOTO, DELIVERY, DEPOSIT],
-      when: "needed",
-      day: said?.day?.words,
+      when: true,
       cake: { flavor: true },
-      size: about.size,
-      flavor: flavor?.name,
-      photo: said?.photo,
-      text: said ? said.typed : "",
-      example: "A unicorn theme. What would it cost?",
+      ...ask(COST),
       to: CAKE_EMAIL,
-      item: { page: "cakes" },
     };
   }
 
   const { item } = about;
   const title = titleOf(item);
-  const said = carry(item, about.typed, now);
-  const asked = said?.read.day?.day;
   const choice: Row[] = item.options && !twin(item) ? [["Comes as", item.options]] : [];
-  const amount: Row[] = said?.amount ? [["How many", said.amount]] : [];
 
   if (item.page === "cakes") {
     const menus = item.twin ? ([["Menu", TWINS[item.twin]]] as Row[]) : [];
-    const send: Row[] = [...(item.twin ? ([["Menu", item.twin]] as Row[]) : []), ...amount];
-    const size = said ? (said.read.size ?? sizeFor(said.read.people))?.name : undefined;
-    const form = { size, day: said?.read.day?.words, photo: said?.read.photo, text: said?.text ?? "", when: "needed" as const, to: CAKE_EMAIL };
-    if (item.custom) {
-      const flavor = said ? cakeNamed(said.read.typed) : undefined;
-      return {
-        title,
-        rows: [["Custom", "Decorated for your theme or occasion. Order ahead"], ...callFirst(CUSTOM)],
-        terms: [PHOTO, DELIVERY, DEPOSIT],
-        ...form,
-        cake: { size: true, flavor: true, custom: true },
-        flavor: flavor?.name,
-        hint: "The theme, or what’s in the photo",
-        example: "A unicorn with a gold horn, like the picture I’ll send",
-        item: { ...CUSTOM, notice: undefined },
-      };
-    }
+    const send: Row[] = item.twin ? [["Menu", item.twin]] : [];
+    if (item.custom) return { title, rows: [["Custom", "Decorated for your theme or occasion. Order ahead"], PHOTO], terms: [DELIVERY, DEPOSIT], when: true, cake: { size: true, flavor: true }, ...ask(COST), to: CAKE_EMAIL };
     if (item.about) {
       return {
         title,
-        rows: [...menus, ["Made of", item.about], ["Order ahead", noticeText(item) ?? "Most flavors are ready made at 9 in. Ask about larger sizes"], ...callFirst(item)],
+        rows: [...menus, ["Made of", item.about], ["Order ahead", noticeText(item) ?? "Most flavors are ready made at 9 in. Ask about larger sizes"]],
         terms: [PHOTO, DELIVERY, DEPOSIT],
         send,
-        ...form,
+        when: true,
         cake: { size: true },
-        example: "Candles on the side. What would it cost?",
-        item,
+        ...ask(COST),
+        to: CAKE_EMAIL,
       };
     }
     const stocked = item.stocked ? ([["In the shop", item.stocked]] as Row[]) : [];
-    const rows = [...menus, ...stocked, ...(stocked.length ? [] : choice), ...amount, ...callFirst(item)];
-    if (item.group === "For a party" && !item.stocked) {
-      return { title, rows: [...rows, DELIVERY, DEPOSIT], send, when: "needed", cake: {}, day: said?.read.day?.words, text: said?.text ?? "", hint: "How many, with any flavor, theme and wording", example: "24, chocolate, blue and white for a baby shower", to: CAKE_EMAIL, item: { ...CUSTOM, name: item.name, notice: undefined } };
-    }
-    return { title, rows, send, when: "optional", day: said?.read.day?.words, text: said?.text || "How far ahead should I order, and what would it cost?", to: SHOP_EMAIL, item };
+    const rows = [...menus, ...stocked, ...(stocked.length ? [] : choice)];
+    if (madeToOrder(item)) return { title, rows: [...rows, DELIVERY, ...(isCake(item) ? [DEPOSIT] : [])], send, when: true, ...ask(COST), to: CAKE_EMAIL };
+    return { title, rows, send, when: true, ...ask(COST), to: SHOP_EMAIL };
   }
 
-  const yours: Row[] = asked === undefined ? [] : [["Your day", longDate(asked)]];
-  const base = { title, send: amount, to: SHOP_EMAIL, item, asked };
   if (item.page === "donuts") {
-    const box = said?.amount || /dozen/i.test(item.name) ? "" : "I’d like a box of these";
-    if (!item.days) {
-      return { ...base, rows: [...(item.options && !item.double ? ([["Comes as", item.options]] as Row[]) : []), ...amount, ...yours, ...callFirst(item, asked)], when: "optional", day: asked === undefined ? undefined : said!.read.day!.words, asked: undefined, text: said?.text || `${box && `${box}. `}Do I need to order ahead?` };
-    }
-    const next = rule({ item, at: now }).donut!;
-    const on = `${next.day === now.today ? "Today, " : ""}${longDate(next.day)}`;
-    const text = next.holiday !== null ? `Are you open ${dayName(next.day, now.today) === weekday(next.day) ? `on ${weekday(next.day)}` : dayName(next.day, now.today)}, and will you have these?` : `${box ? `${box} ${next.day === now.today ? "today" : `on ${weekday(next.day)}`}` : `Can I pick these up ${next.day === now.today ? "today" : `on ${weekday(next.day)}`}`}${box ? "." : "?"} Do I need to order ahead?`;
-    return { ...base, rows: [["Made on", donutDays(item.days)], ...(yours.length ? yours : ([["Next", on]] as Row[])), ...amount, ...callFirst(item, asked)], text: said?.text || text };
+    if (!item.days) return { title, rows: item.options && !item.double ? [["Comes as", item.options]] : [], when: true, ...ask(DONUT_COST), to: SHOP_EMAIL };
+    const { day, holiday } = rule({ item, at: now }).donut!;
+    const on = day === now.today ? "today" : `on ${weekday(day)}`;
+    const text = holiday !== null ? `Are you open ${dayName(day, now.today) === "tomorrow" ? "tomorrow" : on}, and will you have these?` : `Can I pick these up ${on}, or do I need to order ahead?`;
+    return { title, rows: [["Made on", donutDays(item.days)], ["Next", `${day === now.today ? "Today, " : ""}${longDate(day)}`]], ...ask(text, DONUT_COST), to: SHOP_EMAIL };
   }
 
   const vegan: Row[] = item.vegan ? [["On the menu", "Marked vegan-friendly"]] : [];
-  if (about.kitchen) {
-    return { ...base, rows: [...choice, ...vegan, ["For", "A kitchen"], TERMS, ...callFirst({ lead: "next" })], send: [["For", "A kitchen"]], text: "", hint: "How many, and which days?", example: "6 dozen, every Monday and Thursday" };
-  }
+  if (about.kitchen) return { title, rows: [...choice, ...vegan, ["For", "A kitchen"], TERMS], send: [["For", "A kitchen"]], ...ask(REGULAR), to: SHOP_EMAIL };
   const { holiday, promise, earliest, check, placed } = rule({ item, at: now });
-  const call = callFirst(item, asked);
-  const open = doors(now) === "open";
   const first: Row[] = item.lead === "artisan" ? [["Order", "Two days ahead, with a deposit"]] : item.lead === "next" ? [IN_SHOP] : [["From", item.group]];
   const promised: Row[] =
     holiday !== null
       ? []
       : promise
-        ? [[`Order by 2 pm${promise.by === now.today ? "" : " tomorrow"}`, `With a deposit, it’s guaranteed for ${longDate(promise.day)}`]]
+        ? [[`${weekday(promise.day)} pickup`, `Order with a deposit by 2 pm ${promise.by === now.today ? "today" : weekday(promise.by)}, and it’s guaranteed`]]
         : earliest !== null
           ? [["Earliest pickup", `${longDate(earliest)}${check ? ". It’s past 2 pm, so call to check" : placed > now.today ? ", if you order tomorrow" : ""}`]]
           : [];
-  const stock = open ? "Do you have this in the shop today?" : holidayToday(now) ? "Are you open today?" : "";
+  const stock = doors(now) === "open" ? "Do you have this in the shop today?" : holidayToday(now) ? "Are you open today?" : "";
   const day = promise?.day ?? earliest;
   const text =
     holiday !== null
       ? `${item.lead === "artisan" ? "" : `${stock} `}Which days can I pick this up around ${holidayNote(holiday, now.today).split(" is ")[1]}?`
       : day === null
-        ? open
+        ? stock
           ? `${stock} Or should I order ahead?`
           : `Will you have this in the shop ${dayName(nextShopDay(now), now.today)}, or should I order ahead?`
         : `${promise && stock ? `${stock} If not, can I order it` : "Can I order this"} for pickup on ${longDate(day)}?`;
-  return { ...base, rows: [...choice, ...vegan, ...amount, ...first, ...promised, ...yours, ...call], text: said?.text || text.trim() };
+  return { title, rows: [...choice, ...vegan, ...first, ...promised], ...ask(text.trim(), BREAD_COST), to: SHOP_EMAIL };
 }
 
 /** What the buyer filled in. */
@@ -230,13 +166,37 @@ export interface Answers {
   flavor?: string;
   wording?: string;
   photo?: boolean;
-  name: string;
-  reply: string;
 }
 
-/** The message as it would arrive: what it's about, their answers, their words, and how to reach them. */
-export function message({ title, subject, send = [], cake, to }: Question, { question: words, day = "", size = "", flavor = "", wording = "", photo, name, reply }: Answers): string {
-  const lines = [...send, [cake ? "Pickup or delivery" : "Pickup", day], ...(cake?.size || !cake ? [["Size", size]] : []), ["Flavor", flavor], ["Wording and color", wording], ["Photo", photo ? `I’ll email it to ${to}` : ""]]
+/**
+ * What to know about their day, in the bakery's own rules. It stands beside the form and again over
+ * the message, and never goes into it. A field they filled in comes first, then their own words.
+ */
+export function cautions(about: Asking, now: OrderClock, { question: words, day: when = "", size: picked = "", flavor = "", photo }: Answers): string[] {
+  const typed = (about.kind === "search" ? about.words : about.typed)?.trim();
+  // The plain question this sheet opened with isn't something they said.
+  const theirs = typed || words !== question(about, now).text ? words : "";
+  const page = about.kind === "item" ? about.item.page : about.kind === "search" ? about.page : about.kind === "size" ? "cakes" : "breads";
+  const said = read(page, theirs, now);
+  const day = dayIn(when, now)?.day ?? said.day?.day;
+  const order = { day, size: (about.kind === "size" ? about.size : picked) || said.size?.name, photo: photo || said.photo, at: now };
+
+  if (about.kind === "search") {
+    const { rows, dates } = find(page, theirs, now);
+    if (rows.length > 0 && day !== undefined) return dates;
+    return limitLines([page === "cakes" ? CUSTOM : page === "breads" ? { lead: "next" } : {}], { ...order, size: undefined }).filter((line) => day === undefined || !/^(?:Custom|The cutoff)/.test(line));
+  }
+  if (about.kind === "supply") return limitLines([{ lead: "next" }], order);
+  if (about.kind === "item" && !about.item.custom && !madeToOrder(about.item)) return limitLines([about.kitchen ? { lead: "next" } : about.item], order);
+  // A flavor named on a custom cake or a size brings its own days.
+  const named = cakeNamed(flavor || theirs);
+  const self: Subject = about.kind === "size" ? { name: "This size", page: "cakes" } : { ...CUSTOM, name: about.item.custom ? CUSTOM.name : about.item.name };
+  return limitLines(named?.notice ? [named, self] : [self], order);
+}
+
+/** The message as it would arrive: the item, what they filled in, their words, and how to reach them. */
+export function message({ title, subject, send = [], cake, to }: Question, { question: words, day = "", size = "", flavor = "", wording = "", photo, name, reply }: Answers & { name: string; reply: string }): string {
+  const lines = [...send, [cake ? "Pickup or delivery" : "Pickup", day], ["Size", size], ["Flavor", flavor], ["Wording and color", wording], ["Photo", photo ? `I’ll email it to ${to}` : ""]]
     .filter(([, value]) => value!.trim())
     .map(([label, value]) => `${label}: ${value}`);
   const about = subject ?? title.replace(/^Ask about/, "About");

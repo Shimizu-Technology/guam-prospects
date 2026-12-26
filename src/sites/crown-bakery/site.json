@@ -23,7 +23,7 @@
   },
   "signatureMoment": {
     "heading": "Order by two",
-    "story": "The opening reads Guam's clock and says how long is left to order bread for tomorrow. Slide the time past the 2 pm cutoff and the light moves under the awning, the cloth stirs, and the breads on the shelves show their next pickup day."
+    "story": "The opening reads Guam's clock and leads with the day you'd pick up your bread. Slide the order time past the 2 pm cutoff and every ticket on the shelves below moves to its next pickup day."
   },
   "system": {
     "name": "Bread days",

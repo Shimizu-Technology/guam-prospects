@@ -4,9 +4,8 @@ import { BreadArt } from "./BreadArt";
 import { CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
 import { Finder } from "./Finder";
-import { BASE, CakeToday, CALL, Photo } from "./Frame";
-import { artisan, BREAD, callDay, dayName, DONUT_DAYS, donutHeadline, doorsNote, holidayNote } from "./opening";
-import { longDate, weekday } from "./order-clock";
+import { BASE, CakeToday, CALL, FindLink, Photo } from "./Frame";
+import { artisan, BREAD, callDay, dayName, DONUT_DAYS, donutHeadline, doorsNote, holidayNote, promiseTerms } from "./opening";
 import { rule } from "./rules";
 import site from "./site.json";
 import { aboutSize, SIZES } from "./sizes";
@@ -14,7 +13,7 @@ import { useShop } from "./state";
 
 export function Breads() {
   const { now } = useShop();
-  const { holiday, promise } = rule({ item: BREAD, at: now });
+  const { holiday } = rule({ item: BREAD, at: now });
   // On the day itself, and the night before it, what's on the shelves isn't something to promise.
   const shutDay = callDay(now);
   const call = shutDay === null ? null : dayName(shutDay, now.today);
@@ -29,7 +28,7 @@ export function Breads() {
               ? call
                 ? `${holidayNote(shutDay!, now.today)}, so check what’s on the shelves and which days you can pick up.`
                 : `${holidayNote(holiday, now.today)}, so call to check pickup days.`
-              : `Order by 2 ${dayName(promise!.by, now.today)}, with a deposit, and your bread is guaranteed for ${weekday(promise!.day)}.`}{" "}
+              : promiseTerms(now)}{" "}
             Order the four artisan breads two days ahead.
           </p>
         </div>
@@ -47,20 +46,18 @@ export function Breads() {
 
 export function Donuts() {
   const { now } = useShop();
-  const { headline, note } = donutHeadline(now);
   return (
     <>
       <section className="cb-wrap cb-intro cb-intro-donuts">
         <div>
-          <h1>{headline}</h1>
-          <p>
-            {DONUT_DAYS}{note && ` ${note}`}
-          </p>
-          <p>Crown Bakery says its donuts have been voted Best Donuts in PDN Pika’s Best of Guam for 10 years running.</p>
+          <h1>{donutHeadline(now)}</h1>
+          <p>{DONUT_DAYS}</p>
+          <FindLink />
         </div>
         <Photo name="donuts" className="cb-rows-of-donuts" alt="Sprinkled, chocolate, purple and orange glazed donuts packed in rows" sizes="(max-width: 699px) 100vw, 600px" priority fallback={<BreadArt name="donut" />} />
       </section>
       <WeekStrip now={now} />
+      <p className="cb-wrap cb-award">Crown Bakery says its donuts have been voted Best Donuts in PDN Pika’s Best of Guam for 10 years running.</p>
       <Finder page="donuts" />
     </>
   );
@@ -134,7 +131,7 @@ const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponen
 
 export function Visit() {
   const { now } = useShop();
-  const { holiday: bread, promise } = rule({ item: BREAD, at: now });
+  const { holiday: bread } = rule({ item: BREAD, at: now });
   return (
     <>
       <section className="cb-wrap cb-visit">
@@ -188,7 +185,7 @@ export function Visit() {
           </li>
           <li>
             <strong>Be sure of it</strong>{" "}
-            {bread !== null ? `${holidayNote(bread, now.today)}, so call to check pickup days.` : `Order by 2 pm with a deposit, and your bread is guaranteed for the next day. Order by 2 ${dayName(promise!.by, now.today)} for ${longDate(promise!.day)}.`}
+            {bread !== null ? `${holidayNote(bread, now.today)}, so call to check pickup days.` : `Bread ordered by 2 pm is for the next day. ${promiseTerms(now)}`}
           </li>
           <li>
             <strong>Artisan takes two days</strong> Baguettes, sourdough boules, ciabatta and plain bagels ferment and proof longer. {artisan(now).line}

@@ -6,8 +6,6 @@ export interface DayTyped {
   day?: number;
   /** Each piece of the text that names a day or a time, to keep dates from being read as amounts. */
   spots: string[];
-  /** What a pickup field should say: "Friday, 3 pm". Today and tomorrow become a date, so they can't drift past midnight. */
-  words: string;
 }
 
 const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
@@ -38,15 +36,14 @@ const KINDS: [RegExp, (words: string, now: OrderClock) => number | undefined][] 
   [/\beaster(?: sunday)?\b/gi, (_, { today }) => nextHoliday(/Easter/, today)],
   [new RegExp(`\\b${MONTH}\\.?\\s\\d{1,2}(?:st|nd|rd|th)?\\b|\\b\\d{1,2}(?:st|nd|rd|th)?\\s(?:of )?${MONTH}\\b`, "gi"), (words, { today }) => dayNumber(today, Number(/\d+/.exec(words)![0]), MONTHS.findIndex((m) => new RegExp(`\\b${m}`, "i").test(words)) + 1)],
   [/\b(?:1[0-2]|0?[1-9])\/(?:3[01]|[12]\d|0?[1-9])(?:\/\d{2,4})?\b(?!\s*(?:dozen|doz|cup|sheet|pan|size|cake|lb|pound|off))/g, (words, { today }) => dayNumber(today, Number(words.split("/")[1]), Number(words.split("/")[0]))],
-  [/\b(?:the )?\d{1,2}(?:st|nd|rd|th)\b(?!\s*(?:birthday|b-?day|bday|anniversary|grade))/gi, (words, { today }) => dayNumber(today, Number(/\d+/.exec(words)![0]))],
+  // "The 30th" is a date. "My mom's 40th", "her 21st" and "70th" are ages.
+  [/(?<!(?:['’]s|\b(?:my|her|his|our|their|your|happy|a|moms?|dads?|sons?|sisters?|brothers?|daughters?|wifes?|husbands?|(?:grand?)?(?:ma|pa)s?|mamas?|papas?|nanas?|lolas?|lolos?|friends?|kids?))\s+)\b(?:the )?(?:3[01]|[12]\d|0?[1-9])(?:st|nd|rd|th)\b(?!\s*(?:birthday|b-?day|bday|anniversary|grade|wedding))/gi, (words, { today }) => dayNumber(today, Number(/\d+/.exec(words)![0]))],
   [RELATIVE, (words, { today }) => relativeDay(words, today)],
   [new RegExp(`\\b${WEEKDAY}\\b(?!['’]s)`, "gi"), (words, now) => {
     const first = nextShopDay(now);
     return first + ((DAYS.indexOf(words.slice(0, 2).toLowerCase()) - weekdayIndex(first) + 7) % 7);
   }],
 ];
-
-const capital = (text: string) => text.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
 
 /** Reads the day out of what somebody typed. Null when there isn't one. */
 export function dayIn(text: string, now: OrderClock): DayTyped | null {
@@ -65,9 +62,7 @@ export function dayIn(text: string, now: OrderClock): DayTyped | null {
   const [only] = days;
   const day = days.size === 1 ? only : undefined;
   const time = TIME.exec(rest)?.[0];
-  const named = spots.find(({ at }) => /\d/.test(at)) ?? spots[0]!;
-  const words = day === undefined ? "" : [dated(capital(named.at.toLowerCase().replace(/^the (?=\d)/, "")), now), time?.replace(/^(?:at|by|around|in the)\s+/i, "")].filter(Boolean).join(", ");
-  return { day, spots: [...spots.map(({ at }) => at), ...(time ? [time] : [])], words };
+  return { day, spots: [...spots.map(({ at }) => at), ...(time ? [time] : [])] };
 }
 
 /** "Tomorrow 3 pm" becomes "Sunday, December 27, 3 pm". A weekday or a date stays as they wrote it. */

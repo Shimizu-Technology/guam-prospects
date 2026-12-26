@@ -44,6 +44,11 @@
   color: var(--ink);
   font: 400 1.125rem/1.5 var(--d-font-sans);
 }
+@media (max-width: 699px) and (max-height: 700px) {
+  [data-site="crown-bakery"] {
+    --cb-bread-h: 140px;
+  }
+}
 /* A small phone still gets the call button on its first screen: less cloth, shorter photos. */
 @media (max-width: 699px) and (max-height: 620px) {
   [data-site="crown-bakery"] {
@@ -376,11 +381,11 @@
 
   /* ---------- Opening ---------- */
   .cb-hero {
-    padding-bottom: 22px;
+    padding-bottom: 34px;
   }
   .cb-hero-grid {
     display: grid;
-    gap: 8px;
+    gap: 18px;
   }
   /* The counter behind the awning: their own bread, in the shade of the cloth. */
   .cb-counter {
@@ -403,7 +408,7 @@
   }
   .cb-counter .cb-photo img,
   .cb-counter .cb-photo .cb-photo-art {
-    height: calc(var(--cb-w) * 0.42 + var(--cb-bread-h, 118px));
+    height: calc(var(--cb-w) * 0.42 + var(--cb-bread-h, 220px));
     object-fit: cover;
   }
   /* One whole turn of the braid, its end, and the edge of the tray. */
@@ -418,7 +423,10 @@
   .cb-hero-text {
     display: grid;
     align-content: start;
-    gap: 10px;
+    gap: 12px;
+  }
+  .cb-hero-text .cb-call {
+    margin-top: 4px;
   }
   .cb-sentence {
     font-size: clamp(2.1rem, 9.7vw, 3.3rem);
@@ -450,22 +458,6 @@
       gap: 12px;
     }
   }
-  /* It looks like the search box it opens. */
-  .cb-find {
-    display: flex;
-    width: 100%;
-    max-width: 34rem;
-    height: 52px;
-    align-items: center;
-    gap: 12px;
-    padding-inline: 16px;
-    border: 2px solid var(--crown);
-    border-radius: 3px;
-    background: var(--sign);
-    font: 500 1.125rem/1 var(--d-font-sans);
-    text-align: left;
-    cursor: pointer;
-  }
   .cb-act-pair .cb-button {
     padding-inline: clamp(12px, 1.6vw, 26px);
   }
@@ -482,27 +474,6 @@
     --at: calc(var(--knob) / 2 + var(--run) * var(--cb-at));
     font-size: 1rem;
     line-height: 1.25;
-  }
-  .cb-rail-days {
-    display: grid;
-    grid-template-columns: var(--cut) 1fr;
-    font-size: 0.9375rem;
-  }
-  .cb-rail-days p + p {
-    padding-left: 10px;
-  }
-  .cb-rail-days strong {
-    display: block;
-    font: 700 1.35rem/1.1 var(--d-font-display);
-  }
-  /* The side the knob isn't on steps back. */
-  .cb-rail[data-late] .cb-rail-days p:first-child,
-  .cb-rail:not([data-late]) .cb-rail-days p:last-child {
-    color: #56645a;
-  }
-  .cb-rail[data-late] .cb-rail-days p:first-child strong,
-  .cb-rail:not([data-late]) .cb-rail-days p:last-child strong {
-    font-weight: 500;
   }
   /* The time rides over the track on a flag, so nothing ever stands on the 2 pm mark. */
   .cb-rail-flag {
@@ -614,6 +585,31 @@
   .cb-rail-hours span:nth-child(3) {
     right: 0;
   }
+  /* ---------- The slider, on the ledge over the shelves it changes ---------- */
+  .cb-try {
+    padding-block: 18px 20px;
+    background: var(--crest);
+  }
+  .cb-try-head {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .cb-try-head h2 {
+    font-size: 1.5rem;
+  }
+  .cb-try-head button {
+    flex: none;
+  }
+  /* Its own room, so a longer line never moves the shelves while the knob is dragged. */
+  .cb-try-says {
+    min-height: 3.9em;
+    margin-top: 10px;
+    font: 600 1.25rem/1.3 var(--d-font-display);
+    text-wrap: balance;
+  }
   /* ---------- The window: breads on shelves ---------- */
   .cb-window {
     background:
@@ -621,26 +617,6 @@
       var(--window);
     color: #f6eed0;
     padding: 56px 0 60px;
-  }
-  /* While a time is being tried, it stays pinned over the shelves with the way back beside it. */
-  .cb-trying {
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    margin: -40px 0 34px;
-    background: var(--crest);
-    color: var(--ink);
-    font: 700 1.125rem/1.15 var(--d-font-display);
-  }
-  .cb-trying > div {
-    display: flex;
-    min-height: 52px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .cb-trying button {
-    flex: none;
   }
   .cb-shelf-row + .cb-shelf-row {
     margin-top: 52px;
@@ -809,9 +785,12 @@
   }
   @media (max-width: 699px) {
     .cb-box .cb-photo,
-    .cb-shop .cb-photo,
-    .cb-cake-today .cb-photo {
+    .cb-shop .cb-photo {
       margin-inline: calc(var(--cb-gutter) * -1);
+    }
+    .cb-cake-today .cb-photo {
+      width: min(250px, 72%);
+      margin-inline: auto;
     }
   }
   .cb-days {
@@ -856,6 +835,16 @@
   }
   .cb-days li:not([data-made])[aria-current] {
     box-shadow: inset 0 5px currentColor;
+  }
+  .cb-days-line {
+    padding-block: 14px 0;
+    font-weight: 600;
+  }
+  .cb-box .cb-days-line {
+    padding-bottom: 16px;
+  }
+  .cb-award {
+    padding-top: 22px;
   }
   .cb-days [aria-current] .cb-day-name {
     padding-bottom: 3px;
@@ -1106,8 +1095,13 @@
     padding-top: 6px;
   }
   .cb-note {
+    max-width: calc(46rem + 2 * var(--cb-gutter));
+    margin-inline: 0;
     font-weight: 600;
     text-wrap: pretty;
+  }
+  .cb-note p + p {
+    margin-top: 4px;
   }
   .cb-count[data-answer] + .cb-note {
     padding-top: 8px;
@@ -1184,11 +1178,19 @@
     .cb-group[data-photo] {
       display: grid;
     }
+    /* Their cake photo is a small file, so on a phone it stays small enough to be sharp. */
+    .cb-group:has(> .cb-photo-guamcake) {
+      grid-template-columns: 1fr 46%;
+      align-items: end;
+    }
+    .cb-group:has(> .cb-photo-guamcake) > .cb-group-list {
+      grid-column: 1 / -1;
+    }
     .cb-group .cb-photo-guamcake {
-      margin-block: 4px 20px;
+      margin: 0;
     }
     .cb-group .cb-photo-guamcake img {
-      aspect-ratio: 6 / 5;
+      aspect-ratio: 1;
       object-position: 50% 45%;
     }
     /* The fan of slices closes the list, down to the green band. */
@@ -1232,18 +1234,10 @@
     font-size: 1rem;
     line-height: 1.3;
   }
-  /* The ones people come for stand out. The rest, and every note, step back. */
-  .cb-group li[data-known] .cb-item-name {
-    font-size: 1.75rem;
-    font-weight: 700;
-    letter-spacing: -0.012em;
-  }
+  /* The names carry the list. Every note steps back. */
   .cb-group .cb-item-more {
     font-size: 0.9375rem;
     opacity: 0.82;
-  }
-  .cb-group li[data-known] button {
-    padding-block: 12px;
   }
   .cb-choices {
     display: grid;
@@ -1309,6 +1303,9 @@
   }
 
   .cb-serves {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     padding-top: 12px;
   }
   /* On a phone these lists are a name and a count until they're opened. */
@@ -1404,19 +1401,19 @@
     display: grid;
     gap: 0 12px;
   }
+  .cb-known {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .cb-known legend {
+    padding: 4px 0 8px;
+    font: 700 1.25rem/1.1 var(--d-font-display);
+  }
   @media (min-width: 700px) {
     .cb-pair {
-      grid-auto-columns: 1fr;
-      grid-auto-flow: column;
+      grid-template-columns: 1fr 1fr;
       align-items: end;
-    }
-    /* Half a column wide, so the label keeps to one line. Its example shows the day and time. */
-    .cb-pair .cb-long {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
     }
   }
   .cb-select {
@@ -1655,12 +1652,6 @@
       padding-inline: 8px;
       font-size: 1.15rem;
     }
-    .cb-rail-days {
-      font-size: 0.875rem;
-    }
-    .cb-rail-days strong {
-      font-size: 1.2rem;
-    }
     .cb-day-made {
       font-size: 1.05rem;
     }
@@ -1854,6 +1845,10 @@
     .cb-rows {
       columns: 2;
       column-gap: 48px;
+    }
+    /* An odd one out in a short list runs the full width, so both columns end level. */
+    .cb-group .cb-rows[data-odd] > li:last-child {
+      column-span: all;
     }
     .cb-rows > li {
       break-inside: avoid;
@@ -2114,9 +2109,6 @@
     .cb-intro-cakes p {
       max-width: 44em;
     }
-    .cb-intro-cakes .cb-find {
-      max-width: 26rem;
-    }
     .cb-intro-cakes .cb-lead {
       min-height: 0;
       margin-top: calc(var(--cb-w) * -0.42 - 6px);
@@ -2162,11 +2154,6 @@
     .cb-sentence {
       font-size: clamp(2.6rem, 3.4vw, 3.4rem);
     }
-    .cb-rail-days strong {
-      display: inline;
-      font-size: 1.25rem;
-      line-height: 1;
-    }
     .cb-kicker {
       margin-bottom: 10px;
       font-size: 1.25rem;
@@ -2192,9 +2179,23 @@
     .cb-size {
       min-height: 70px;
     }
-    .cb-rail {
-      grid-column: 1 / -1;
-      order: 2;
+    .cb-try > .cb-wrap {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      align-items: center;
+      gap: 0 40px;
+    }
+    .cb-try-head {
+      display: grid;
+      justify-content: start;
+      gap: 0;
+    }
+    .cb-try-head h2 {
+      font-size: 1.7rem;
+    }
+    .cb-try-says {
+      grid-column: 2;
+      min-height: 1.3em;
     }
     .cb-shelf-row {
       display: grid;

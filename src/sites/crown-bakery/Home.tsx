@@ -1,14 +1,14 @@
 import { ChevronRight } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { Link } from "react-router";
 import { ShopArt } from "./Awning";
 import { BreadArt } from "./BreadArt";
 import { CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
-import { BASE, CALL, Jump, Photo } from "./Frame";
+import { BASE, CALL, Photo } from "./Frame";
 import { artisanShelf, everydayShelf, kitchenBreads, pages } from "./menu";
-import { artisan, breadHoliday, breadTicket, cakeHoliday, callDay, dayName, holidayNote, opening, sliderDay, sliderRest, sliderSides, tryAt, type Ticket } from "./opening";
-import { clockTime, CLOSES, CUTOFF, doors, holidayOn, LAST, nextShopDay, OPENS } from "./order-clock";
+import { artisan, breadHoliday, breadTicket, cakeHoliday, callDay, dayName, holidayNote, isPast, opening, pickupAt, sliderDay, sliderRest, tryAt, type Ticket } from "./opening";
+import { clockTime, CLOSES, CUTOFF, doors, holidayOn, LAST, nextShopDay, OPENS, orderClockAt } from "./order-clock";
 import site from "./site.json";
 import { useShop } from "./state";
 
@@ -20,17 +20,15 @@ const along = (minutes: number) => (minutes - OPENS) / (CLOSES - OPENS);
 
 /**
  * One whole shop day, 6 to 8, cut at 2 pm. It rests on the real time, or on tomorrow's opening once
- * the shop has closed. The light, the sentence and every ticket read the time it shows, so the page
- * always describes a single order.
+ * the shop has closed. The line under it and every ticket on the shelves read the time it shows.
  */
 function DayRail() {
-  const { now, shown, trial, setTrial } = useShop();
+  const { now, trial, setTrial } = useShop();
   const day = sliderDay(now);
   const live = day === now.today;
   const value = trial?.minutes ?? sliderRest(now);
   const late = value > CUTOFF;
-  const [before, after] = sliderSides(day);
-  const [says, when] = late ? after : before;
+  const says = pickupAt(orderClockAt(day, value));
   const track = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   /** Where a finger went down, until it moves sideways and becomes a drag. */
@@ -63,13 +61,6 @@ function DayRail() {
 
   return (
     <div className="cb-rail" style={{ "--cb-at": along(value) } as CSSProperties} data-late={late || undefined}>
-      <div className="cb-rail-days" aria-hidden="true">
-        {[before, after].map(([label, answer]) => (
-          <p key={label}>
-            {label} <strong>{answer}</strong>
-          </p>
-        ))}
-      </div>
       <div className="cb-rail-flag" data-long={flag.length > 5 || undefined} aria-hidden="true">
         <span>
           {flag} <b>{clockTime(value)}</b>
@@ -111,7 +102,7 @@ function DayRail() {
           step={1}
           value={value}
           aria-label={`Time you order ${name}`}
-          aria-valuetext={`${clockTime(value)}. ${says} ${when}`}
+          aria-valuetext={`${clockTime(value)}. ${says}`}
           onChange={(e) => step(Number(e.target.value))}
         />
       </div>
@@ -120,14 +111,11 @@ function DayRail() {
         <span>2 pm cutoff</span>
         <span>8 pm</span>
       </div>
-      <p className="cb-sr" role="status">
-        {trial && shown !== now ? `${says} ${when}` : ""}
-      </p>
     </div>
   );
 }
 
-/** The chosen time holds from the slider to the end of the shelves; past that, everything is live again. */
+/** The chosen time holds from the slider to the end of the shelves. Past that, everything is live again. */
 function useTrialZone(zone: RefObject<HTMLDivElement | null>) {
   const { trial, setTrial } = useShop();
   const trying = trial !== null;
@@ -141,20 +129,6 @@ function useTrialZone(zone: RefObject<HTMLDivElement | null>) {
   }, [trying, setTrial, zone]);
 }
 
-/** A shorter sentence would pull the slider up from under the finger, so the text keeps the most height it has had. */
-function useSteady(trying: boolean) {
-  const text = useRef<HTMLDivElement>(null);
-  const held = useRef(0);
-  useLayoutEffect(() => {
-    const box = text.current;
-    if (!box) return;
-    if (!trying) box.style.minHeight = "";
-    held.current = trying ? Math.max(held.current, box.offsetHeight) : box.offsetHeight;
-    if (trying) box.style.minHeight = `${held.current}px`;
-  });
-  return text;
-}
-
 function Shelf({ rows, ticket: [day, condition] }: { rows: typeof everydayShelf; ticket: Ticket }) {
   const { ask } = useShop();
   return (
@@ -162,7 +136,7 @@ function Shelf({ rows, ticket: [day, condition] }: { rows: typeof everydayShelf;
       {rows.map(({ item, short, art }) => (
         <li key={item.id}>
           <button type="button" onClick={() => ask({ kind: "item", item })}>
-            <BreadArt name={art} className="cb-bread" />
+            <BreadArt name={art} className="cb-bread" now />
             <span className="cb-ledge">
               <span className="cb-ticket">
                 <span className="cb-ticket-name">{short}</span>{" "}
@@ -182,77 +156,71 @@ export function Home() {
   const { shown, trial, setTrial, ask, now } = useShop();
   const zone = useRef<HTMLDivElement>(null);
   useTrialZone(zone);
-  const text = useSteady(trial !== null);
-  const says = trial === null ? opening(now) : tryAt(now, shown);
+  const says = opening(now);
   const shut = doors(now) === "closed" && now.minutes >= CLOSES;
   const holiday = breadHoliday(shown);
   const firm = artisan(now, shown);
-  const call = callDay(shown) !== null;
+  const doorsDay = callDay(shown);
   const cakeDay = nextShopDay(now);
   const cakeNear = cakeHoliday(now);
   return (
     <>
+      <section className="cb-hero" aria-label="Bread today and tomorrow">
+        <div className="cb-wrap cb-hero-grid">
+          <div className="cb-counter">
+            <Photo name="challah" alt="Braided challah with sesame on a baking tray" sizes="(max-width: 999px) 100vw, 620px" priority fallback={<BreadArt name="pullman" eager />} />
+          </div>
+          <div className="cb-hero-text">
+            <h1 className="cb-sentence">
+              <span className="cb-kicker">{says.kicker}</span> {says.headline}
+            </h1>
+            <p className="cb-terms">{says.line}</p>
+            {says.action === "call" ? (
+              <a className="cb-button cb-call" href={`tel:${CALL.tel}`}>
+                Call {CALL.label}
+              </a>
+            ) : (
+              <Link className="cb-button cb-call" to={`${BASE}/breads`}>
+                See the breads
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
+
       <div ref={zone}>
-        <section className="cb-hero" aria-label="Bread today and tomorrow">
-          <div className="cb-wrap cb-hero-grid">
-            <div className="cb-counter">
-              <Photo name="challah" alt="Braided challah with sesame on a baking tray" sizes="(max-width: 999px) 100vw, 620px" priority fallback={<BreadArt name="pullman" eager />} />
-            </div>
-            <div className="cb-hero-text" ref={text}>
-              <h1 className="cb-sentence">
-                <span className="cb-kicker">{says.kicker}</span> {says.headline}
-              </h1>
-              <p className="cb-terms">{says.line}</p>
-              <div className="cb-act">
-                {says.action === "call" ? (
-                  <a className="cb-button cb-call" href={`tel:${CALL.tel}`}>
-                    Call {CALL.label}
-                  </a>
-                ) : (
-                  <Link className="cb-button cb-call" to={`${BASE}/breads`}>
-                    See the breads
-                  </Link>
-                )}
-                {trial === null ? (
-                  <Jump className="cb-textlink" to="kitchen">
-                    Buying for a kitchen?
-                  </Jump>
-                ) : (
-                  <button
-                    type="button"
-                    className="cb-textlink"
-                    onClick={() => {
-                      setTrial(null);
-                      zone.current?.querySelector<HTMLElement>(".cb-rail input")?.focus({ preventScroll: true });
-                    }}
-                  >
-                    Back to now
-                  </button>
-                )}
-              </div>
+        <section className="cb-try" aria-labelledby="cb-try">
+          <div className="cb-wrap">
+            <div className="cb-try-head">
+              <h2 id="cb-try">Try another order time</h2>
+              {trial !== null && (
+                <button
+                  type="button"
+                  className="cb-textlink"
+                  onClick={() => {
+                    setTrial(null);
+                    zone.current?.querySelector<HTMLElement>(".cb-rail input")?.focus({ preventScroll: true });
+                  }}
+                >
+                  Back to now
+                </button>
+              )}
             </div>
             <DayRail />
+            <p className="cb-try-says" role="status">
+              {trial === null ? "Slide it to see which day you’d pick up." : tryAt(now, shown)}
+            </p>
           </div>
         </section>
 
         <section className="cb-window on-dark" aria-labelledby="cb-loaves" data-trial={trial !== null || undefined}>
-          {trial !== null && (
-            <div className="cb-trying">
-              <div className="cb-wrap">
-                <span>{says.kicker}</span>
-                <button type="button" className="cb-textlink" onClick={() => setTrial(null)}>
-                  Back to now
-                </button>
-              </div>
-            </div>
-          )}
           <div className="cb-wrap">
             <div className="cb-shelf-row">
               <div className="cb-shelf-head">
-                <h2 id="cb-loaves">{call ? "Call first for bread" : "On the shelves"}</h2>
+                <h2 id="cb-loaves">{doorsDay !== null && holiday !== null ? "Call first for bread" : trial !== null ? `${isPast(now, shown) ? "If you’d ordered" : "If you order"} at ${clockTime(shown.minutes)}` : "On the shelves"}</h2>
                 <p>
-                  {!call && "Most breads are in the shop daily. "}
-                  {holiday === null ? "Order by 2 pm with a deposit, and yours is guaranteed for the next day." : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
+                  {doorsDay === null ? "Most breads are in the shop daily. " : holiday === null && `${holidayNote(doorsDay, now.today)}, so call before you come. `}
+                  {holiday === null ? "With a deposit, yours is guaranteed for the day on its ticket." : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
                 </p>
               </div>
               <Shelf rows={everydayShelf} ticket={breadTicket(now, shown)} />

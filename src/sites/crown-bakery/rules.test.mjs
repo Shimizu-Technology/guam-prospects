@@ -8,10 +8,10 @@ import { createServer } from "vite";
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", logLevel: "error", optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => vite.close());
 const load = (file) => vite.ssrLoadModule(`/src/sites/crown-bakery/${file}`);
-const { rule, conflictLine, crossed } = await load("rules.ts");
+const { rule, holidayLine, limitLines, crossed } = await load("rules.ts");
 const { CLOSES, CUTOFF, holidayOn, longDate, orderClock, orderClockAt, shortDate, weekday, weekdayIndex } = await load("order-clock.ts");
 const say = await load("opening.ts");
-const { question, CUSTOM } = await load("question.ts");
+const { question, cautions, message } = await load("question.ts");
 const { pages, custom } = await load("menu.ts");
 const { SIZES, aboutSize } = await load("sizes.ts");
 const { dayIn, dated } = await load("days.ts");
@@ -30,7 +30,9 @@ const CARROT = item("cakes", "Carrot Cake");
 const MAPLE = item("donuts", "Maple Bacon");
 const UBE = item("donuts", "Ube (with Ube Cream or Toasted Coconut)");
 const [NINE, EIGHT, TWELVE, EIGHTEEN] = SIZES.map(({ name }) => name);
-const conflict = (it, asked, at, more = {}) => rule({ item: it, day: asked, at: guam(at), ...more }).conflict;
+/** Everything in the way of a day, by kind. */
+const kinds = (it, asked, at, more = {}) => rule({ item: it, day: asked, at: guam(at), ...more }).limits.map(({ kind }) => kind).join(" ");
+const lines = (it, asked, at, more = {}) => limitLines([it], { day: asked, at: guam(at), ...more }).map(plain);
 
 test("the promise: by 2:00 pm for the next day, from 2:01 for the day after", () => {
   const promise = (at) => Object.values(rule({ item: PULLMAN, at: guam(at) }).promise).map((d) => plain(longDate(d)));
@@ -65,18 +67,30 @@ test("cake notice follows the flavor and the size", () => {
 test("a day that can't work is named with the bakery's rule, and one that can isn't", () => {
   const today = day("2027-01-11");
   const M10 = "2027-01-11T10:00:00";
-  for (const it of [GERMAN, UBE_CHEESECAKE]) assert.deepEqual([today, today + 1, today + 2, today + 3].map((d) => conflict(it, d, M10, { size: NINE })), ["too-soon", "too-soon", "too-soon", null]);
-  assert.deepEqual([conflict(CARROT, today, M10, { size: NINE }), conflict(CARROT, today + 1, M10, { size: EIGHT })], [null, "too-soon"]);
-  assert.deepEqual([conflict(PULLMAN, today, M10), conflict(PULLMAN, today + 1, M10), conflict(PULLMAN, today + 1, "2027-01-11T15:00:00"), conflict(PULLMAN, today, "2027-01-11T20:00:00")], [null, null, "late", "closed"]);
-  assert.deepEqual([conflict(BAGUETTE, today + 1, M10), conflict(BAGUETTE, today + 2, M10), conflict(BAGUETTE, today + 2, "2027-01-11T15:00:00")], ["too-soon", null, "check"]);
-  assert.equal(conflict(MAPLE, today, M10), "not-made");
-  assert.equal(conflict(MAPLE, day("2026-12-16"), "2026-12-16T20:01:00"), "closed");
-  assert.equal(conflict(custom, today, M10, { photo: true }), "photo");
-  assert.equal(conflict(custom, today + 1, M10), "notice");
-  assert.equal(conflict(PULLMAN, day("2027-01-01"), "2026-12-31T10:00:00"), "holiday");
-  assert.equal(conflict(UBE, day("2026-12-31"), "2026-12-30T21:00:00"), "eve");
-  assert.equal(plain(conflictLine({ item: GERMAN, day: today, at: guam(M10) })), "German Chocolate Cake needs 3 days, any size, so Thursday, January 14 at the earliest.");
-  assert.equal(plain(conflictLine({ item: MAPLE, day: day("2026-12-16"), at: guam("2026-12-16T20:01:00") })), "The shop has closed for today. The next day for maple bacon is Sunday, December 20.");
+  for (const it of [GERMAN, UBE_CHEESECAKE]) assert.deepEqual([today, today + 1, today + 2, today + 3].map((d) => kinds(it, d, M10, { size: NINE })), ["too-soon", "too-soon", "too-soon", ""]);
+  assert.deepEqual([kinds(CARROT, today, M10, { size: NINE }), kinds(CARROT, today + 1, M10, { size: EIGHT })], ["", "too-soon"]);
+  assert.deepEqual([kinds(PULLMAN, today, M10), kinds(PULLMAN, today + 1, M10), kinds(PULLMAN, today + 1, "2027-01-11T15:00:00"), kinds(PULLMAN, today, "2027-01-11T20:00:00")], ["", "", "late", "closed"]);
+  assert.deepEqual([kinds(BAGUETTE, today + 1, M10), kinds(BAGUETTE, today + 2, M10), kinds(BAGUETTE, today + 2, "2027-01-11T15:00:00")], ["too-soon", "", "check"]);
+  assert.equal(kinds(MAPLE, today, M10), "not-made");
+  assert.equal(kinds(MAPLE, day("2026-12-16"), "2026-12-16T20:01:00"), "closed not-made");
+  assert.equal(kinds(custom, today + 1, M10, { photo: true }), "notice photo");
+  assert.equal(kinds(PULLMAN, day("2027-01-01"), "2026-12-31T10:00:00"), "holiday");
+  assert.equal(kinds(UBE, day("2026-12-31"), "2026-12-30T21:00:00"), "holiday");
+});
+
+test("two limits at once are both said, and a holiday is never guaranteed", () => {
+  const NEW_YEAR = "Friday, January 1 is New Year’s Day. The shop is open most holidays, so call first.";
+  assert.deepEqual(lines(GERMAN, day("2027-01-01"), "2026-12-31T10:00:00"), [NEW_YEAR, "Any size needs 3 days, so Sunday, January 3 at the earliest."]);
+  assert.deepEqual(lines(PULLMAN, day("2026-12-31"), "2026-12-30T15:00:00"), [NEW_YEAR, "The cutoff for Thursday was 2 pm today."]);
+  assert.deepEqual(lines(BAGUETTE, day("2026-12-30"), "2026-12-29T20:30:00"), [NEW_YEAR, "Artisan breads take two days, so Friday, January 1 at the earliest."]);
+  assert.deepEqual(lines(UBE, day("2026-12-30"), "2026-12-29T20:30:00"), [NEW_YEAR, "Made on Tuesday and Thursday. Next is Thursday, December 31."]);
+});
+
+test("a size nobody picked isn't said to need days", () => {
+  const monday = day("2026-12-28");
+  assert.deepEqual(lines(CARROT, monday, "2026-12-26T17:41:00"), ["Sizes from 8 × 12 need 3 days, so Tuesday, December 29 at the earliest."]);
+  assert.deepEqual(lines(CARROT, monday, "2026-12-26T17:41:00", { size: TWELVE }), ["This size needs 3 days, so Tuesday, December 29 at the earliest."]);
+  assert.deepEqual(lines(CARROT, monday, "2026-12-26T17:41:00", { size: NINE }), []);
 });
 
 test("2 pm and closing are passed only when they really are", () => {
@@ -97,103 +111,124 @@ function daysIn(text, at) {
 }
 const named = (d, at) => (d === at.today ? "today" : d === at.today + 1 ? "tomorrow" : weekday(d));
 
-/** One moment: every surface on every page, for every item and size, against the one rule. */
-function sweep(at, trouble) {
-  const when = `${plain(longDate(at.today))} ${Math.floor(at.minutes / 60)}:${String(at.minutes % 60).padStart(2, "0")}`;
-  const check = (ok, text) => ok || trouble.push(`${when}: ${text}`);
-  const bread = rule({ item: say.BREAD, at });
-  const { by, day: sure } = bread.promise;
-
-  const surfaces = { ...say.opening(at), closing: say.closing(at), ticket: say.breadTicket(at, at).join(" ") };
-  const everything = Object.values(surfaces).join(" ");
-  // On the day itself and the eve, the page says to call before it says anything else.
-  if (bread.holiday !== null || holidayOn(at.today + 1)) check(/call/i.test(surfaces.headline), surfaces.headline);
-  if (bread.holiday !== null) check(!/guaranteed/i.test(everything) && /Call/.test(surfaces.closing) && /^Call first/.test(surfaces.ticket), everything);
-  else {
-    check(plain(surfaces.ticket).startsWith(`Guaranteed ${plain(shortDate(sure))}`), surfaces.ticket);
-    check(plain(surfaces.closing).includes(`${named(sure, at)}’s bread`) && (by === at.today || /tomorrow for/.test(surfaces.closing)), surfaces.closing);
-    if (!/call/i.test(surfaces.headline)) check(plain(surfaces.headline).includes(`${named(sure, at)}’s bread`), surfaces.headline);
-  }
-  if (!holidayOn(at.today)) check(!/^(?:It|That)’s [A-Z]/.test(surfaces.headline), surfaces.headline);
-  if (at.minutes < 360 || at.minutes >= CLOSES) check(!/order now|open until/i.test(everything), everything);
-
-  // The slider at this same time says the same as the page.
-  const other = orderClockAt(at.today, at.minutes);
-  const tried = say.tryAt(at, other);
-  if (bread.holiday === null) check(plain(tried.headline).includes(`${named(sure, at)}’s bread`), tried.headline);
-  check(!/sure of|you’re sure/i.test(`${tried.headline} ${tried.line}`), tried.headline);
-  if (/guaranteed/i.test(`${tried.headline} ${tried.line}`)) check(bread.holiday === null && /by 2/.test(plain(tried.headline)), tried.headline);
-  const [before, late] = say.sliderSides(at.today);
-  const at2 = rule({ item: say.BREAD, at: orderClockAt(at.today, CUTOFF) });
-  check(at2.holiday !== null ? before[1] === "Call first" : before[1] === weekday(at2.promise.day), before.join(" "));
-  check(at.minutes <= CUTOFF || at.minutes >= CLOSES || (bread.holiday !== null ? late[1] === "Call first" : late[1] === weekday(sure)), late.join(" "));
-
-  const firm = rule({ item: BAGUETTE, at });
-  for (const shown of [at, other]) {
-    const art = say.artisan(at, shown);
-    check(art.day === firm.earliest, `artisan ${art.line}`);
-    if (firm.holiday !== null) check(/call first/i.test(art.line + art.ticket.join(" ")), art.line);
-    else check(art.ticket[0].endsWith(shortDate(firm.earliest)) && firm.check === /call to check/.test(art.ticket[1]) && firm.check === /call to check/.test(art.line), art.ticket.join(" "));
-  }
-
-  // The donut strip, the headline and the two sheets name the same days, with the same care.
-  const week = say.donutWeek(at);
-  const head = say.donutHeadline(at);
-  const next = week.find(({ made }) => made);
-  check(!!next.note === /call first/i.test(head.headline), `${next.note} / ${head.headline}`);
-  check(head.headline.toLowerCase().includes(next.made.toLowerCase()), head.headline);
-  for (const it of [MAPLE, UBE]) {
-    const own = rule({ item: it, at }).donut;
-    const cell = week.find(({ day: d }) => d === own.day);
-    check(cell?.made?.toLowerCase() === it.name.toLowerCase() && !!cell.note === (own.holiday !== null), `${it.name} strip`);
-    const sheet = question({ kind: "item", item: it }, at);
-    check(daysIn(sheet.rows.map(([, v]) => v).join(" "), at).includes(own.day), `${it.name} sheet`);
-    if (own.holiday !== null) check(sheet.rows.some(([l]) => l === "Call first") && /Are you open/.test(sheet.text), `${it.name} sheet has no caution`);
-  }
-
-  for (const { items } of Object.values(pages)) {
-    for (const it of items) {
-      const sheet = question({ kind: "item", item: it }, at);
-      const rows = sheet.rows.map((row) => row.join(": ")).join("\n");
-      const own = rule({ item: it, at });
-      const kind = it.custom ? rule({ item: CUSTOM, at }) : own;
-      check(sheet.rows.some(([label]) => label === "Call first") === (kind.holiday !== null || (own.donut?.holiday ?? null) !== null), `${it.full}: ${rows}`);
-      check(/guaranteed/i.test(rows) === (it.lead === "next" && own.holiday === null), `${it.full} promises`);
-      const says = daysIn(`${rows} ${sheet.text}`, at);
-      const right = own.promise?.day ?? own.earliest ?? own.donut?.day;
-      if (it.page === "breads" && own.holiday !== null) check(!/guaranteed|for pickup on/.test(rows + sheet.text), `${it.full} on a holiday: ${sheet.text}`);
-      else if (says.length > 0) check(says.every((d) => d === right), `${it.full}: ${rows} | ${sheet.text}`);
-      check(!/order now/i.test(rows), rows);
-      // Their day, for today, tomorrow and the two after, at every size: the sheet and the search give the rule's own line.
-      if (at.minutes % 30 === 0) {
-        for (const size of it.about || it.custom ? [undefined, ...SIZES.map(({ name }) => name)] : [undefined]) {
-          for (const [n, word] of ["today", "tomorrow"].entries()) {
-            const typed = `${size ? plain(size).replace(" in", " inch").replace(" × ", "x") : ""} ${it.custom ? "photo cake" : it.full.replace(/ \(.*/, "")} ${word}`.trim();
-            const asked = question({ kind: "item", item: it, typed }, at);
-            const theirs = asked.when ? dayIn(asked.day ?? "", at)?.day : asked.asked;
-            check(theirs === at.today + n, `${typed}: the sheet has ${asked.day ?? asked.asked}`);
-            if (size) check(asked.size === size, `${typed}: size ${asked.size}`);
-            const line = conflictLine({ item: asked.item, size: asked.size, photo: asked.photo, day: theirs, at });
-            const direct = conflictLine({ item: it.custom || (it.group === "For a party" && !it.stocked) ? { ...CUSTOM, name: asked.item.name, notice: undefined } : { ...it, name: asked.item.name }, size, photo: it.custom, day: at.today + n, at });
-            check(line === direct, `${typed}: ${line} / ${direct}`);
-            if (it.notice && !it.notice.from) check(line, `${typed} has no caution`);
-          }
-        }
-      }
-    }
-  }
+/** The bakery's rules worked out again here, from the published words and a calendar, so the site is checked against something else. */
+function truth(it, { size, day: asked, at }) {
+  const placed = at.minutes < CLOSES ? at.today : at.today + 1;
+  const order = at.minutes <= CUTOFF ? at.today : at.today + 1;
+  const large = size && !size.startsWith("9");
+  const needs = it.lead === "artisan" ? 2 : it.notice ? (it.notice.from && size && !large ? 0 : it.notice.days) : 0;
+  const slow = it.lead === "next" ? 1 : needs || (it.custom || size?.startsWith("18") ? 4 : 0);
+  let next = placed;
+  if (it.days) while (!it.days.includes(weekdayIndex(next))) next++;
+  const first = it.lead === "next" ? order + 1 : it.days ? next : placed + slow;
+  const made = !it.days || it.days.includes(weekdayIndex(asked ?? next));
+  const near = (pickup) => { for (let d = Math.min(pickup, Math.max(placed, pickup - slow)); d <= pickup + 1; d++) if (holidayOn(d)) return d; return null; };
+  const late = it.lead === "next" && asked > at.today && asked < first;
+  const early = needs > 0 && asked < placed + needs;
+  const closed = asked === at.today && at.minutes >= CLOSES;
+  const proposed = asked === undefined ? [first] : [asked, ...(late ? [first] : []), ...(early ? [placed + needs] : []), ...(it.days && (!made || closed) ? [next] : [])];
+  return { first, order, placed, needs, late, early, made, closed, holiday: proposed.map(near).find((h) => h !== null) ?? null };
 }
+/** A line that names its item, without the name. */
+const bare = (line) => plain(line).replace(/^[A-Z][^.:]*?: (?=[a-z])/, "").replace(/^./, (c) => c.toUpperCase());
 
-test("every surface agrees, for every item, every half hour from December 23 to January 3 and through a plain week", () => {
-  const trouble = [];
-  const spans = [[day("2026-12-23"), day("2027-01-03")], [day("2027-01-11"), day("2027-01-17")]];
-  let moments = 0;
-  for (const [from, to] of spans) for (let d = from; d <= to; d++) for (let minutes = 0; minutes < 1440; minutes += 30) {
-    sweep(orderClockAt(d, minutes), trouble);
-    sweep(orderClockAt(d, minutes + 1), trouble);
-    moments += 2;
+/** The times the three reports used, and both sides of each change on the clock from December 29 to January 2. */
+const MOMENTS = [
+  ..."2026-12-26T10:00 2026-12-26T11:05 2026-12-26T13:45 2026-12-26T14:00 2026-12-26T14:01 2026-12-26T17:30 2026-12-26T17:41 2026-12-26T19:59 2026-12-26T20:00 2026-12-26T20:30 2027-01-12T10:30 2027-01-12T14:00 2027-01-12T14:01 2027-01-13T17:30 2027-01-13T20:00 2027-01-13T21:15 2027-01-14T05:15 2027-07-04T10:30 2027-11-25T10:30".split(" ").map((at) => guam(`${at}:00`)),
+  ...[0, 1, 2, 3, 4].flatMap((d) => [0, 359, 360, 630, 840, 841, 900, 1199, 1200, 1230].map((minutes) => orderClockAt(day("2026-12-29") + d, minutes))),
+];
+const FIVE = [[PULLMAN], [BAGUETTE], [UBE], [GERMAN], [item("cakes", "Chiffon Cake"), EIGHTEEN], [CARROT, TWELVE], [CARROT]];
+
+test("one date rule: search, the item's sheet, the general sheet and Preview agree with the calendar, for every day asked", () => {
+  let checks = 0;
+  for (const at of MOMENTS) for (const [it, size] of FIVE) for (let n = 0; n <= 6; n++) {
+    const asked = at.today + n;
+    const words = n === 0 ? "today" : n === 1 ? "tomorrow" : plain(longDate(asked));
+    const typed = `${size ? `${plain(size).replace(" × ", "x").replace(" in", "")} ` : ""}${it.full.replace(/ \(.*/, "")} ${words}`;
+    const where = `${plain(longDate(at.today))} ${at.minutes}: ${typed}`;
+    const { rows, dates } = find(it.page, typed, at);
+    assert.ok(rows.includes(it), where);
+    const about = { kind: "item", item: it, typed };
+    const sheet = cautions(about, at, { question: typed });
+    const general = cautions({ kind: "search", page: it.page, words: typed }, at, { question: typed });
+    // Preview prints the same lines, and nothing of ours is in the message.
+    assert.equal(message(question(about, at), { question: typed, name: "Ana", reply: "1" }), `${question(about, at).title.replace("Ask about", "About")}\n\nQuestion from the website:\n${typed}\n\nAna · 1`);
+    // Tapped fields say it too: the same day and size, with no words typed.
+    if (question(about, at).when) assert.deepEqual(cautions({ kind: "item", item: it }, at, { question: question({ kind: "item", item: it }, at).text, day: words, size }), sheet, where);
+    assert.deepEqual(general, dates, where);
+    const right = truth(it, { size, day: asked, at });
+    for (const line of sheet) assert.ok(dates.some((other) => bare(other) === plain(line)), `${where}: ${line} / ${dates}`);
+    const said = sheet.map(plain).join(" ");
+    checks++;
+    assert.equal(said.includes("so call first"), right.holiday !== null, `${where}: ${said}`);
+    if (right.holiday !== null) assert.ok(said.includes(plain(holidayLine(right.holiday))), `${where}: ${said}`);
+    // The only day ever called guaranteed is the promised one, and never one on or next to a big holiday.
+    const sure = /guaranteed for (\w+day, \w+ \d+)/.exec(said)?.[1];
+    if (/guaranteed/.test(said)) assert.ok(sure === plain(longDate(right.first)) && ![-1, 0, 1].some((d) => holidayOn(right.first + d)), `${where}: ${said}`);
+    assert.equal(/at the earliest/.test(said), right.early, `${where}: ${said}`);
+    if (right.early) assert.ok(said.includes(`${right.needs === 2 ? "two" : right.needs} days, so ${plain(longDate(right.placed + right.needs))} at the earliest`), `${where}: ${said}`);
+    assert.equal(/The cutoff for/.test(said), !!right.late, `${where}: ${said}`);
+    if (right.late && ![-1, 0, 1].some((d) => holidayOn(right.first + d))) assert.ok(said.includes(`guaranteed for ${plain(longDate(right.first))}`), `${where}: ${said}`);
+    assert.equal(/Made on/.test(said), !!it.days && (!right.made || right.closed), `${where}: ${said}`);
+    assert.equal(/has closed/.test(said), right.closed, `${where}: ${said}`);
   }
-  assert.deepEqual([...new Set(trouble)].slice(0, 12), [], `${trouble.length} of ${moments} moments`);
+  assert.ok(checks > 1500, String(checks));
+});
+
+test("with no day asked: the headline, footer, slider, tickets, strip, sheets and pages agree with the calendar", () => {
+  for (const at of MOMENTS) {
+    const where = `${plain(longDate(at.today))} ${at.minutes}`;
+    const bread = truth(PULLMAN, { at });
+    const open = say.opening(at);
+    const page = plain([...Object.values(open), say.closing(at), say.tryAt(at, at), say.pickupAt(at), ...say.breadTicket(at, at)].join(" "));
+    if (bread.holiday !== null) {
+      assert.doesNotMatch(page, /guaranteed|pickup:/i, where);
+      for (const text of [open.headline, say.closing(at), say.tryAt(at, at), say.pickupAt(at), say.breadTicket(at, at)[0]]) assert.match(text, /call/i, where);
+    } else {
+      const promise = `${weekday(bread.first)} pickup`;
+      for (const text of [say.closing(at), say.tryAt(at, at), say.pickupAt(at), say.promiseTerms(at), ...(/Call/.test(open.headline) ? [] : [open.headline])]) assert.ok(plain(text).includes(promise), `${where}: ${text}`);
+      for (const text of [say.closing(at), say.promiseTerms(at)]) assert.ok(plain(text).includes(`by 2 pm ${bread.order === at.today ? "today" : weekday(bread.order)}`), `${where}: ${text}`);
+      assert.equal(plain(say.breadTicket(at, at)[0]), `Guaranteed ${plain(shortDate(bread.first))}`);
+    }
+    const firm = truth(BAGUETTE, { at });
+    const art = say.artisan(at);
+    assert.equal(art.day, firm.first);
+    assert.equal(art.ticket[0], firm.holiday === null ? `Earliest ${shortDate(firm.first)}` : "Call first", where);
+    const ube = truth(UBE, { at });
+    const { days: week, lines: notes } = say.donutWeek(at);
+    const cell = week.find((one) => one.day === ube.first);
+    assert.deepEqual([cell.made, cell.call], ["Ube", ube.holiday !== null], where);
+    // The holiday and the day before it are both marked, and one line says why.
+    for (const one of week) assert.equal(one.call, holidayOn(one.day) !== null || holidayOn(one.day + 1) !== null, where);
+    assert.equal(notes.length > 0, week.some(({ call }) => call), where);
+    const first = week.find(({ made }) => made);
+    assert.equal(/Call first/.test(say.donutHeadline(at)), first.call, where);
+    for (const [it, size] of FIVE) {
+      const about = { kind: "item", item: it };
+      const sheet = question(about, at);
+      const right = truth(it, { at, size });
+      const lines = cautions(about, at, { question: sheet.text, size }).map(plain);
+      assert.deepEqual(lines, right.holiday === null ? [] : [plain(holidayLine(right.holiday))], `${where} ${it.full}`);
+      const rows = plain(`${sheet.rows.flat().join(" ")} ${sheet.text}`);
+      if (right.holiday !== null) assert.doesNotMatch(rows, /guaranteed/, where);
+      else if (it.lead === "next") assert.ok(rows.includes(`${weekday(right.first)} pickup Order with a deposit`) && rows.includes(plain(longDate(right.first))), `${where}: ${rows}`);
+      else if (it.lead === "artisan" || it.days) assert.ok(rows.includes(plain(longDate(right.first))), `${where}: ${rows}`);
+    }
+    // The general sheet for bread carries the same caution.
+    assert.equal(cautions({ kind: "search", page: "breads", words: "naan" }, at, { question: "naan" }).length > 0, bread.holiday !== null, where);
+  }
+});
+
+test("every item, at every one of those times, never promises a day it can't", () => {
+  for (const at of MOMENTS) for (const { items } of Object.values(pages)) for (const it of items) {
+    // Cupcake cakes and cake pops are decorated to order, like a custom cake.
+    const { holiday } = truth({ ...it, custom: it.custom || (it.group === "For a party" && !it.stocked) }, { at });
+    const about = { kind: "item", item: it };
+    const sheet = question(about, at);
+    const all = plain(`${sheet.rows.flat().join(" ")} ${sheet.text} ${cautions(about, at, { question: sheet.text }).join(" ")}`);
+    assert.equal(/so call first/.test(all), holiday !== null, `${it.full} ${at.minutes}: ${all}`);
+    assert.equal(/guaranteed/.test(all), it.lead === "next" && holiday === null, all);
+  }
 });
 
 test("the slider, at every five minutes of the day, for every real hour", () => {
@@ -202,15 +237,15 @@ test("the slider, at every five minutes of the day, for every real hour", () => 
     const on = say.sliderDay(now);
     for (let minutes = 360; minutes < CLOSES; minutes += 5) {
       const shown = orderClockAt(on, minutes);
-      const { promise, check } = rule({ item: say.BREAD, at: shown });
-      const said = plain(Object.values(say.tryAt(now, shown)).join(" "));
-      assert.ok(said.includes(`${named(promise.day, now)}’s bread`), said);
-      assert.equal(check, false);
-      const ticket = plain(say.breadTicket(now, shown).join(" "));
-      assert.match(ticket, new RegExp(`Guaranteed ${plain(shortDate(promise.day))} (?:if ordered|order) by 2`));
+      const { promise } = rule({ item: say.BREAD, at: shown });
+      const said = plain(say.tryAt(now, shown));
       const past = on === now.today && minutes < now.minutes;
+      const gone = past && now.minutes > CUTOFF && minutes <= CUTOFF;
+      if (gone) assert.match(said, /^Orders in by 2 are for tomorrow\. It’s .* now, so yours is for Friday\.$/);
+      else assert.ok(said.includes(`${weekday(promise.day)} pickup: order bread by 2 pm`), said);
+      assert.match(plain(say.breadTicket(now, shown).join(" ")), new RegExp(`Guaranteed ${plain(shortDate(promise.day))} (?:if ordered|order) by 2`));
       if (minutes > CUTOFF) assert.match(say.artisan(now, shown).ticket[1], /call to check/);
-      if (minutes > CUTOFF && !past) assert.match(said, /That’s past 2\. Order by 2/);
+      if (minutes > CUTOFF && !past) assert.match(said, /^That’s past 2\. /);
     }
   }
 });
@@ -221,17 +256,18 @@ test("the lines the graders caught", () => {
     assert.equal(say.holidayNote(say.callDay(now), now.today), right);
     assert.ok(!Object.values(say.opening(now)).join(" ").includes(wrong));
   }
-  assert.deepEqual(Object.values(say.donutHeadline(guam("2026-12-30T21:00:00"))), ["Usually ube on Thursdays. Call first tomorrow.", "Friday is New Year’s Day."]);
-  for (const eve of ["2026-12-24", "2026-12-31", "2027-07-20", "2026-11-25"]) assert.match(say.donutWeek(guam(`${eve}T11:00:00`))[0].note, /call first/i, eve);
-  assert.equal(plain(say.opening(guam("2027-01-15T15:00:00")).headline), "Order by 2 tomorrow for Sunday’s bread.");
-  assert.equal(plain(say.opening(guam("2027-01-11T05:45:00")).headline), "Order by 2 for tomorrow’s bread.");
+  assert.equal(say.donutHeadline(guam("2026-12-30T21:00:00")), "Usually ube on Thursdays. Call first tomorrow.");
+  assert.deepEqual(say.donutWeek(guam("2026-12-26T17:41:00")).lines.map(plain), ["Friday, January 1 is New Year’s Day. Call first for Thursday and Friday."]);
+  const late = say.opening(guam("2026-12-26T17:41:00"));
+  assert.deepEqual([late.headline, late.line].map(plain), ["Monday pickup: order bread by 2 pm Sunday.", "With a deposit, it’s guaranteed. Open until 8. Call to check what’s left."]);
+  assert.equal(plain(say.opening(guam("2027-01-11T05:45:00")).headline), "Tuesday pickup: order bread by 2 pm today.");
 });
 
 test("a typed day is a real day", () => {
   const now = guam("2026-12-31T21:00:00"); // A Thursday, closed.
   const on = (text) => { const found = dayIn(text, now); return found?.day === undefined ? null : plain(longDate(found.day)); };
   assert.deepEqual(["today", "for tomorrow", "Friday", "thursday 3 pm", "wenesday", "Jan 15", "1/2", "by the 5th", "new year's eve", "christmas", "Thursday, December 31", "Friday January 1"].map(on), ["Thursday, December 31", "Friday, January 1", "Friday, January 1", "Thursday, January 7", "Wednesday, January 6", "Friday, January 15", "Saturday, January 2", "Tuesday, January 5", "Thursday, December 31", "Saturday, December 25", "Thursday, December 31", "Friday, January 1"]);
-  assert.deepEqual(["every monday", "next friday", "monday and thursday", "this weekend", "7th birthday", "rye"].map(on), [null, null, null, null, null, null]);
+  assert.deepEqual(["every monday", "next friday", "monday and thursday", "this weekend", "7th birthday", "rye", "my mom's 30th", "for her 21st", "sister's 12th", "70th", "my dads 60th"].map(on), Array(11).fill(null));
   assert.equal(plain(dated("Tomorrow 3 pm", now)), "Friday, January 1, 3 pm");
   assert.equal(plain(dated("Pickup tomorrow morning", now)), "Pickup Friday, January 1, morning");
   assert.equal(dated("Saturday, 3 pm", now), "Saturday, 3 pm");
@@ -241,8 +277,8 @@ test("search answers a question about opening on a holiday with the holiday, and
   const eve = guam("2026-12-31T10:00:00");
   for (const page of Object.keys(pages)) {
     for (const query of ["are you open tomorrow?", "Are you open on New Year's Day", "holiday hours", "open jan 1?"]) {
-      const { heading, rows, note } = find(page, query, eve);
-      assert.deepEqual([rows.length, note], [0, undefined]);
+      const { heading, rows, notes } = find(page, query, eve);
+      assert.deepEqual([rows.length, notes], [0, []]);
       if (!/holiday hours/.test(query)) assert.match(plain(heading), /^Tomorrow is New Year’s Day\. The shop is open most holidays, so call first\.$/);
     }
   }
@@ -263,8 +299,13 @@ test("Guam's clock is the same on a device set anywhere", () => {
   assert.deepEqual([seen[0].minutes, seen[0].phase], [80, "before-open"]);
 });
 
-test("a size on its own checks its day too", () => {
+test("a size on its own checks its day too, and a photo's rule is said whenever the day is close", () => {
   const at = guam("2027-01-11T10:00:00");
-  const asked = question({ ...aboutSize(SIZES[3]), typed: "cake for 70 tomorrow" }, at);
-  assert.equal(conflictLine({ item: asked.item, size: asked.size, day: dayIn(asked.day, at).day, at }), "Cakes this size need advance notice, so ask how much.");
+  const typed = "cake for 70 tomorrow";
+  assert.deepEqual(cautions({ ...aboutSize(SIZES[3]), typed }, at, { question: typed }).map(plain), ["This size needs advance notice, so ask how much."]);
+  const PHOTO = /^For a photo cake, send the order and the picture at least 24 hours ahead\. Some flavors and sizes need longer\. A same-day print may be possible for a rush fee, if there’s staff for it\.$/;
+  for (const words of ["photo cake today", "photo cake by tomorrow morning", "photo cake wednesday"]) {
+    assert.ok(find("cakes", words, at).dates.some((line) => PHOTO.test(line)), words);
+    assert.ok(cautions({ kind: "item", item: custom, typed: words }, at, { question: words }).some((line) => PHOTO.test(line)), words);
+  }
 });

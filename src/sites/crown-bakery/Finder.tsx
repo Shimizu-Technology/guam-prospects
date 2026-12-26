@@ -6,7 +6,7 @@ import { CakeTop } from "./CakeTop";
 import { BASE, Jump, Photo, SEARCH_ID } from "./Frame";
 import { bands, FILLINGS, FROSTINGS, noticeText, pages, type Group, type Item, type Page } from "./menu";
 import { artisan } from "./opening";
-import { find } from "./search";
+import { CLOSEST, find, NO_MATCH } from "./search";
 import { aboutSize } from "./sizes";
 import { useShop, type Asking } from "./state";
 
@@ -42,7 +42,7 @@ function Row({ item, side, detail, art, usual }: { item: Item; side?: string | n
   const notice = noticeText(item);
   const under = [from, item.options, notice?.replace(/\u00a0/g, " ") !== usual && notice].filter(Boolean).join(". ");
   return (
-    <li data-known={item.known || undefined}>
+    <li>
       <button type="button" onClick={() => ask({ kind: "item", item })}>
         {art && <BreadArt name={art} className="cb-item-art" />}
         <span className="cb-item">
@@ -83,6 +83,18 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
       fallback={group.photo === "ube" ? <BreadArt name="donut" /> : group.photo === "slices" ? <BreadArt name="rye" /> : <CakeTop w={9} h={9} round />}
     />
   );
+  const choices = group.choices && (
+    <dl className="cb-choices">
+      <div>
+        <dt>Fillings</dt>
+        <dd>{capital(FILLINGS)}</dd>
+      </div>
+      <div>
+        <dt>Frostings</dt>
+        <dd>{capital(FROSTINGS)}</dd>
+      </div>
+    </dl>
+  );
   if (group.folds && phone) {
     return (
       <section className="cb-group cb-fold">
@@ -92,9 +104,19 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
             <ChevronDown size={24} aria-hidden="true" />
           </button>
         </h2>
-        <ul id={list} className="cb-rows" hidden={folded}>
-          {!folded && group.items.map((item) => <Row key={item.id} item={item} usual={group.usual} />)}
-        </ul>
+        <div id={list} hidden={folded}>
+          {!folded && (
+            <>
+              {group.note && <p>{group.note}</p>}
+              <ul className="cb-rows">
+                {group.items.map((item) => (
+                  <Row key={item.id} item={item} usual={group.usual} />
+                ))}
+              </ul>
+              {choices}
+            </>
+          )}
+        </div>
       </section>
     );
   }
@@ -111,7 +133,7 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
       </div>
       {tucked && photo}
       <div className={photo && !tucked ? "cb-group-pair" : "cb-group-list"}>
-        <ul className="cb-rows" data-short={long || undefined}>
+        <ul className="cb-rows" data-short={long || undefined} data-odd={(group.items.length <= 5 && group.items.length % 2 === 1) || undefined}>
           {group.items.map((item) => (
             <Row key={item.id} item={item} side={lead ? ticket[0] : null} usual={group.usual} art={lead ? DRAWN[item.name] : undefined} />
           ))}
@@ -123,18 +145,7 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
         )}
         {!tucked && photo}
       </div>
-      {group.choices && (
-        <dl className="cb-choices">
-          <div>
-            <dt>Fillings</dt>
-            <dd>{capital(FILLINGS)}</dd>
-          </div>
-          <div>
-            <dt>Frostings</dt>
-            <dd>{capital(FROSTINGS)}</dd>
-          </div>
-        </dl>
-      )}
+      {choices}
     </section>
   );
 }
@@ -158,10 +169,10 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const { noun, items, example } = pages[page];
   const words = useDeferredValue(query).trim();
-  const { rows, heading, note, serves, regular, only } = find(page, words, now);
+  const { rows, heading, dates, notes, sizes, regular, only } = find(page, words, now);
   // Under a list from the menu, the note is about everything that isn't on it.
-  const after = only && rows.length > 0 && !!note;
-  const others = words && !only ? (Object.keys(pages) as Page[]).filter((key) => key !== page).map((key) => ({ key, hits: find(key, words, now) })).filter(({ hits }) => hits.count > 0 && !hits.only) : [];
+  const after = only && rows.length > 0;
+  const others = words && !only ? (Object.keys(pages) as Page[]).filter((key) => key !== page).map((key) => ({ key, hits: find(key, words, now) })).filter(({ hits }) => hits.rows.length > 0 && !hits.close && !hits.only) : [];
   const jumps: [string, string][] =
     bands[page].length > 1 ? bands[page].flatMap((b): [string, string][] => [...(b.label ? ([[b.id, b.label]] as [string, string][]) : []), ...(b.then && children ? ([["ordering", "Ordering"]] as [string, string][]) : [])]) : [];
 
@@ -240,9 +251,15 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         </div>
       </div>
       <p className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
-        {words ? (rows.length === 0 && others.length > 0 && !note ? `Closest matches for “${words}”` : heading) : "Pick an item to ask about it."}
+        {words ? (heading === NO_MATCH && others.length > 0 ? CLOSEST : heading) : "Pick an item to ask about it."}
       </p>
-      {words && note && !after && <p className="cb-wrap cb-note">{note}</p>}
+      {words && !after && dates.length + notes.length > 0 && (
+        <div className="cb-wrap cb-note">
+          {[...dates, ...notes].map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      )}
       {!words &&
         bands[page].map((band) => (
           <Fragment key={band.id}>
@@ -266,11 +283,13 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
           </Fragment>
         ))}
 
-      {serves && (
+      {sizes.length > 0 && (
         <div className="cb-wrap cb-serves">
-          <button type="button" className="cb-button" onClick={() => askHere(aboutSize(serves))}>
-            {serves.name}, serves about {serves.serves.replace("–", " to ")}
-          </button>
+          {sizes.map((s) => (
+            <button key={s.name} type="button" className={sizes.length === 1 ? "cb-button" : "cb-button cb-button-line"} onClick={() => askHere(aboutSize(s))}>
+              {s.name}, serves about {s.serves.replace("–", " to ")}
+            </button>
+          ))}
         </div>
       )}
       {words && regular && (
@@ -287,17 +306,17 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
               <Row key={item.id} item={item} detail={item.about} />
             ))}
           </ul>
-          {after && <p className="cb-note">{note}</p>}
+          {after && notes.length > 0 && <p className="cb-note">{notes.join(" ")}</p>}
         </div>
       )}
       {words && (
         <div className="cb-wrap cb-empty">
-          <button type="button" className={rows.length > 0 || serves || regular ? "cb-button cb-button-line" : "cb-button"} onClick={() => askHere({ kind: "search", words, page })}>
+          <button type="button" className={rows.length > 0 || sizes.length > 0 || regular ? "cb-button cb-button-line" : "cb-button"} onClick={() => askHere({ kind: "search", words, page })}>
             Ask the bakery
           </button>
           {others.map(({ key, hits }) => (
             <Link key={key} className="cb-elsewhere" to={`${BASE}/${key}?q=${encodeURIComponent(words)}`}>
-              {hits.count === 1 ? hits.rows[0]!.name : `${hits.count} matches`} in {pages[key].label}
+              {hits.rows.length === 1 ? hits.rows[0]!.name : `${hits.rows.length} items`} in {pages[key].label}
               <ChevronRight size={20} aria-hidden="true" />
             </Link>
           ))}

@@ -1,4 +1,4 @@
-import { clockTime, CLOSES, CUTOFF, donutDays, doors, holidayOn, holidayToday, longDate, nextShopDay, OPENS, orderClockAt, shortDate, weekday, type OrderClock } from "./order-clock.ts";
+import { clockTime, CUTOFF, donutDays, doors, holidayOn, holidayToday, longDate, nextShopDay, OPENS, shortDate, weekday, weekdayIndex, type OrderClock } from "./order-clock.ts";
 import { rule, type Subject } from "./rules.ts";
 
 /** Joins "by 2" and "at 6" so a line never ends between the two. */
@@ -50,10 +50,16 @@ export function callDay(now: OrderClock): number | null {
   return holidayOn(next) ? next : null;
 }
 
-/** "Order by 2 tomorrow for Monday’s bread." The days are named from the real today, whatever time is being tried. */
+/** "Monday pickup: order bread by 2 pm Sunday." It leads with the day they'd collect it. */
 function promiseLine(at: OrderClock, today: number): string {
   const { by, day } = rule({ item: BREAD, at }).promise!;
-  return `Order by${NB}2${by === at.today && at.today === today ? "" : ` ${dayName(by, today)}`} for ${dayName(day, today)}’s bread.`;
+  return `${weekday(day)} pickup: order bread by 2${NB}pm ${by === today ? "today" : weekday(by)}.`;
+}
+
+/** The whole rule with its days in it, for the pages that explain it. */
+export function promiseTerms(now: OrderClock): string {
+  const { by, day } = rule({ item: BREAD, at: now }).promise!;
+  return `${weekday(day)} pickup: order with a deposit by 2${NB}pm ${by === now.today ? "today" : weekday(by)}, and it’s guaranteed.`;
 }
 
 /** The bread rule at this hour, in one line. It closes every page that sells bread. */
@@ -75,6 +81,7 @@ export function opening(now: OrderClock): Opening {
   }
   const holiday = holidayOn(today + 1) ? today + 1 : breadHoliday(now);
   const kicker = state === "open" ? `${time}. Open until${NB}8.` : phase === "before-open" ? `${time}. Opens at${NB}6.` : holiday === today + 1 ? `${time}. Closed now.` : `${time}. Closed until 6${NB}am.`;
+  const after = phase === "after-cutoff";
   if (holiday !== null) {
     // The night before, the first question is whether the shop opens at all.
     const come = phase === "after-close" && holiday === today + 1;
@@ -82,36 +89,24 @@ export function opening(now: OrderClock): Opening {
   }
   const left = CUTOFF - minutes;
   if (state === "open" && left >= 0 && left <= 30) {
-    return { kicker, headline: `${left === 0 ? "Last minute" : `${left} ${left === 1 ? "minute" : "minutes"} left`} to order tomorrow’s bread.`, line: TERMS, action };
+    return { kicker, headline: `${left === 0 ? "Last minute" : `${left} ${left === 1 ? "minute" : "minutes"} left`} to order for ${weekday(today + 1)} pickup.`, line: TERMS, action };
   }
-  return { kicker, headline: promiseLine(now, today), line: phase === "after-cutoff" ? `Today, most breads are in the shop until${NB}8.` : TERMS, action };
+  return { kicker: after ? `${time}. Open now.` : kicker, headline: promiseLine(now, today), line: after ? `With a deposit, it’s guaranteed. Open until${NB}8. Call to check what’s left.` : TERMS, action };
 }
 
 /** Whether a time tried on the slider has already gone by. */
 export const isPast = (now: OrderClock, chosen: OrderClock) => chosen.today === now.today && chosen.minutes < now.minutes;
 
-/** What the page would say at a time chosen on the slider. */
-export function tryAt(now: OrderClock, chosen: OrderClock): Opening {
-  const past = isPast(now, chosen);
-  const kicker = `${past ? "If you’d ordered" : "If you order"} at ${clockTime(chosen.minutes)}${chosen.today > now.today ? ` ${dayName(chosen.today, now.today)}` : ""}`;
-  const action = doors(now) === "closed" ? "breads" : "call";
-  const holiday = breadHoliday(chosen);
-  if (holiday !== null) {
-    // The line above has just named the day, so it isn't "tomorrow" twice.
-    return { kicker, headline: `${holiday === chosen.today ? `That’s ${holidayOn(holiday)}` : holidayNote(holiday, now.today)}. Call to check pickup days.`, line: HOLIDAYS, action };
+/** What an order at the time on the slider would be for, in a line. */
+export function tryAt(now: OrderClock, shown: OrderClock): string {
+  const holiday = breadHoliday(shown);
+  if (holiday !== null) return `${holidayNote(holiday, now.today)}. Call to check pickup days.`;
+  const { promise, past2 } = rule({ item: BREAD, at: shown });
+  if (isPast(now, shown) && now.minutes > CUTOFF && !past2) {
+    const then = rule({ item: BREAD, at: now });
+    return `Orders in by${NB}2 are for ${dayName(promise!.day, now.today)}. It’s ${clockTime(now.minutes)} now, so ${then.holiday === null ? `yours is for ${weekday(then.promise!.day)}` : "call to check pickup days"}.`;
   }
-  const { promise, past2 } = rule({ item: BREAD, at: chosen });
-  const gone = past && now.minutes > CUTOFF && !past2;
-  if (gone) {
-    const ahead = breadHoliday(now);
-    return {
-      kicker,
-      headline: `By${NB}2, it was ${dayName(promise!.day, now.today)}’s bread.`,
-      line: ahead === null ? `It’s ${clockTime(now.minutes)} now. ${promiseLine(now, now.today)}` : `It’s ${clockTime(now.minutes)} now. ${holidayNote(ahead, now.today)}, so call to check pickup days.`,
-      action,
-    };
-  }
-  return { kicker, headline: past2 ? `That’s past${NB}2. ${promiseLine(chosen, now.today)}` : promiseLine(chosen, now.today), line: TERMS, action };
+  return `${past2 ? `That’s past${NB}2. ` : ""}${promiseLine(shown, now.today)}`;
 }
 
 /** The ticket on a shelf: the day in large type, and what it depends on under it. */
@@ -155,38 +150,41 @@ export const sliderDay = (now: OrderClock): number => nextShopDay(now);
 /** Where the thumb rests before anybody moves it: the real time today, opening time tomorrow. */
 export const sliderRest = (now: OrderClock): number => (sliderDay(now) === now.today ? Math.max(OPENS, now.minutes) : OPENS);
 
-/** What the two sides of the 2 pm mark say. An order on or next to a big holiday is one to call about. */
-export function sliderSides(day: number): [before: [string, string], after: [string, string]] {
-  const side = (label: string, minutes: number): [string, string] => {
-    const { holiday, promise } = rule({ item: BREAD, at: orderClockAt(day, minutes) });
-    return holiday === null ? [`${label}, for`, weekday(promise!.day)] : [`${label}, for ${weekday(promise!.day)}`, "Call first"];
-  };
-  return [side("Order by 2 pm", CUTOFF), side("After 2", CLOSES - 1)];
+/** What an order at this time is for, in two words. */
+export function pickupAt(at: OrderClock): string {
+  const { holiday, promise } = rule({ item: BREAD, at });
+  return holiday === null ? `${weekday(promise!.day)} pickup` : "Call first";
 }
 
-/** Each of the next seven shop days, with the donut made on it. */
-export function donutWeek(now: OrderClock): { day: number; made: string | null; note: string }[] {
-  return Array.from({ length: 7 }, (_, i) => {
-    const day = nextShopDay(now) + i;
-    const item = DAY_DONUTS.find((donut) => rule({ item: donut, day, at: now }).donut!.made);
-    const near = item ? rule({ item, day, at: now }).donut!.holiday : null;
-    return { day, made: item?.name ?? null, note: near !== null ? (holidayOn(day) ? `${holidayOn(day)}, call first` : "Call first") : "" };
+/**
+ * Each of the next seven shop days, with the donut made on it. A big holiday and the day before it
+ * are ones to call about, and a line under the strip says why.
+ */
+export function donutWeek(now: OrderClock): { days: { day: number; made: string | null; call: boolean }[]; lines: string[] } {
+  const first = nextShopDay(now);
+  const near = (day: number) => holidayOn(day) !== null || holidayOn(day + 1) !== null;
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const day = first + i;
+    return { day, made: DAY_DONUTS.find((donut) => donut.days!.includes(weekdayIndex(day)))?.name ?? null, call: near(day) };
   });
+  const holidays = Array.from({ length: 8 }, (_, i) => first + i).filter((day) => holidayOn(day));
+  const lines = holidays.map((holiday) => {
+    const call = [holiday - 1, holiday].filter((day) => days.some((cell) => cell.day === day));
+    return `${longDate(holiday)} is ${holidayOn(holiday)}. Call first for ${call.map(weekday).join(" and ")}.`;
+  });
+  return { days, lines };
 }
 
 /**
  * The donut heading. The two days are the usual ones, but which holidays the shop opens isn't
  * published, so on a big holiday or the day before one nothing is said to be made.
  */
-export function donutHeadline(now: OrderClock): { headline: string; note: string } {
+export function donutHeadline(now: OrderClock): string {
   const { item, donut } = DAY_DONUTS.map((item) => ({ item, donut: rule({ item, at: now }).donut! })).sort((a, b) => a.donut.day - b.donut.day)[0]!;
   const { day, holiday } = donut;
-  if (holiday !== null) {
-    const when = day - now.today <= 1 ? dayName(day, now.today) : `for ${weekday(day)}`;
-    return { headline: `Usually ${item.name!.toLowerCase()} on ${weekday(day)}s. Call first ${when}.`, note: `${holidayNote(holiday, now.today)}.` };
-  }
   const ahead = day - now.today;
-  return { headline: ahead <= 1 ? `${item.name} is made ${dayName(day, now.today)}.` : `${item.name} is next, on ${weekday(day)}.`, note: "" };
+  if (holiday !== null) return `Usually ${item.name!.toLowerCase()} on ${weekday(day)}s. Call first ${ahead <= 1 ? dayName(day, now.today) : `for ${weekday(day)}`}.`;
+  return ahead <= 1 ? `${item.name} is made ${dayName(day, now.today)}.` : `${item.name} is next, on ${weekday(day)}.`;
 }
 
 /** "Maple bacon donuts are made on Sunday and Wednesday, ube on Tuesday and Thursday." */

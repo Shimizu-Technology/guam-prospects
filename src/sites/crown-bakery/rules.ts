@@ -9,7 +9,7 @@ import { CLOSES, CUTOFF, donutDays, holidayOn, longDate, nextShopDay, weekday, w
  *  - a bread order with a deposit by 2 pm is guaranteed for pickup the next day
  *  - the four artisan breads take two days
  *  - some cakes take 3 or 4 days, some only from 8 × 12 in up. Custom and large cakes need notice, with no number given
- *  - a photo cake needs its picture 24 hours ahead
+ *  - a photo cake needs its order and picture 24 hours ahead, some longer. A same-day print depends on staff, for a rush fee
  *  - maple bacon donuts are made Sunday and Wednesday, ube Tuesday and Thursday
  *  - the shop is open "most holidays", and doesn't say which
  */
@@ -27,15 +27,20 @@ export interface Order {
   at: OrderClock;
 }
 
-/** Why the asked-for day may not work. */
-export type Conflict = "closed" | "holiday" | "not-made" | "too-soon" | "check" | "eve" | "late" | "notice" | "photo";
+/** What stands in the way of a day. More than one can be true at once, and then all of them are said. */
+export type Kind = "holiday" | "closed" | "not-made" | "too-soon" | "check" | "late" | "photo" | "notice";
+export interface Limit {
+  kind: Kind;
+  /** The bakery's rule in one line, with the days it leads to. */
+  text: string;
+}
 
 export interface Rule {
   /** The day the order counts from: today until the shop closes, then tomorrow. */
   placed: number;
   /** After 2 pm and before 8. */
   past2: boolean;
-  /** Days ahead the bakery asks for. Null when it gives no number. */
+  /** Days ahead the bakery asks for at this size. Null when it gives no number, or when only some sizes need days and none is picked. */
   notice: number | null;
   /** The first day that notice allows. */
   earliest: number | null;
@@ -43,27 +48,21 @@ export interface Rule {
   promise: { by: number; day: number } | null;
   /** Artisan bread ordered after 2 pm: two days may not be enough, so the shop has to say. */
   check: boolean;
-  /** The first big holiday between ordering and picking up. */
+  /** The big holiday the first possible pickup runs into. Then nothing is promised, and the page says to call first. */
   holiday: number | null;
-  /** For a donut with its own days: the day in question, and whether it's one of them. */
-  donut: { day: number; made: boolean; /** A big holiday on that day or the one after it. Then nothing says it's made. */ holiday: number | null } | null;
-  conflict: Conflict | null;
-}
-
-/** The first big holiday between two days, both counted. */
-function holidayFrom(first: number, last: number): number | null {
-  for (let day = first; day <= last; day++) if (holidayOn(day)) return day;
-  return null;
+  /** For a donut with its own days: the next one from now, and the big holiday it runs into. */
+  donut: { day: number; holiday: number | null } | null;
+  /** Everything to know about the day they asked for, or about the first possible one when they gave none. */
+  limits: Limit[];
 }
 
 const isRound = (size: string) => size.startsWith("9");
 const isLargest = (size: string) => size.startsWith("18");
+/** Custom and the largest cakes need notice, and the menu gives no number. Their holidays are counted like the slowest cake's. */
+const UNSAID = 4;
 
-function noticeFor({ lead, notice }: Subject, size?: string): number | null {
-  if (lead === "artisan") return 2;
-  if (!notice) return null;
-  return !notice.from || (size && !isRound(size)) ? notice.days : null;
-}
+/** "Friday, January 1 is New Year’s Day. The shop is open most holidays, so call first." */
+export const holidayLine = (holiday: number) => `${longDate(holiday)} is ${holidayOn(holiday)}. The shop is open most holidays, so call first.`;
 
 export function rule({ item = {}, size, photo, day, at }: Order): Rule {
   const { today, minutes } = at;
@@ -71,68 +70,79 @@ export function rule({ item = {}, size, photo, day, at }: Order): Rule {
   const past2 = minutes > CUTOFF && minutes < CLOSES;
   const by = minutes <= CUTOFF ? today : today + 1;
   const promise = item.lead === "next" ? { by, day: by + 1 } : null;
-  const notice = noticeFor(item, size);
+  const sized = !item.notice?.from || (size !== undefined && !isRound(size));
+  const notice = item.lead === "artisan" ? 2 : item.notice && sized ? item.notice.days : null;
   const earliest = notice === null ? null : placed + notice;
   const check = item.lead === "artisan" && past2;
+  const onRequest = !!item.custom || (size !== undefined && isLargest(size));
 
-  // A size not picked yet could still be one that needs days, so its holidays count too.
-  const reach = Math.max(by + 1, placed + (notice ?? item.notice?.days ?? 0));
-  const holiday = holidayFrom(placed, reach) ?? (day !== undefined && holidayOn(day) ? day : null);
+  /** The days the bakery works on it. A size not picked yet could still be one that needs days. */
+  const work = item.lead === "next" ? 1 : (notice ?? (size === undefined ? item.notice?.days : undefined) ?? (onRequest ? UNSAID : 0));
+  /** The first big holiday from the day the work would start to the day after pickup. */
+  const near = (pickup: number): number | null => {
+    for (let on = Math.min(pickup, Math.max(placed, pickup - work)); on <= pickup + 1; on++) if (holidayOn(on)) return on;
+    return null;
+  };
 
   let donut: Rule["donut"] = null;
   if (item.days) {
-    let on = day ?? placed;
-    while (day === undefined && !item.days.includes(weekdayIndex(on))) on++;
-    donut = { day: on, made: item.days.includes(weekdayIndex(on)), holiday: holidayFrom(on, on + 1) };
+    let on = placed;
+    while (!item.days.includes(weekdayIndex(on))) on++;
+    donut = { day: on, holiday: near(on) };
   }
+  const first = promise?.day ?? donut?.day ?? placed + work;
+  const holiday = near(first);
+  const found = { placed, past2, notice, earliest, promise, check, holiday, donut };
+  if (day === undefined) return { ...found, limits: holiday === null ? [] : [{ kind: "holiday", text: holidayLine(holiday) }] };
 
-  const conflict = (): Conflict | null => {
-    if (day === undefined) return null;
-    if (day === today && minutes >= CLOSES) return "closed";
-    if (holidayOn(day)) return "holiday";
-    if (donut && !donut.made) return "not-made";
-    if (donut && donut.holiday !== null) return "eve";
-    if (earliest !== null && day < earliest) return "too-soon";
-    if (check && day === earliest) return "check";
-    if (promise && day > today && day < promise.day) return "late";
-    if (photo && day === today) return "photo";
-    if ((item.custom || (size && isLargest(size))) && day <= today + 1) return "notice";
-    return null;
-  };
-  return { placed, past2, notice, earliest, promise, check, holiday, donut, conflict: conflict() };
+  const limits: Limit[] = [];
+  /** Every day these lines name is checked for a holiday, not only the one they asked for. */
+  const named = [day];
+  const closed = day === today && minutes >= CLOSES;
+  const made = !item.days || item.days.includes(weekdayIndex(day));
+  if (closed) limits.push({ kind: "closed", text: "The shop has closed for today." });
+  if (donut && (closed || !made)) {
+    named.push(donut.day);
+    limits.push({ kind: "not-made", text: `Made on ${donutDays(item.days!)}. Next is ${donut.day === today ? "today" : longDate(donut.day)}.` });
+  }
+  const days = notice ?? (size === undefined ? item.notice?.days : undefined);
+  if (days !== undefined && day < placed + days) {
+    named.push(placed + days);
+    const needs = item.lead === "artisan" ? "Artisan breads take two days" : `${notice === null ? `Sizes from ${item.notice!.from} need` : item.notice!.from ? "This size needs" : "Any size needs"} ${days} days`;
+    limits.push({ kind: "too-soon", text: `${needs}, so ${longDate(placed + days)} at the earliest.` });
+  } else if (onRequest && day < placed + UNSAID) {
+    limits.push({ kind: "notice", text: `${item.custom ? "Custom cakes need" : "This size needs"} advance notice, so ask how much.` });
+  }
+  if (check && day === earliest) limits.push({ kind: "check", text: `Artisan breads take two days, and it’s past 2 pm. Call to check ${weekday(day)}.` });
+  if (promise && day > today && day < promise.day) {
+    named.push(promise.day);
+    limits.push({ kind: "late", text: `The cutoff for ${weekday(day)} was 2 pm today.${near(promise.day) === null ? ` Order by 2 pm tomorrow, with a deposit, and it’s guaranteed for ${longDate(promise.day)}.` : ""}` });
+  }
+  if (photo && day <= placed + 2) {
+    limits.push({ kind: "photo", text: "For a photo cake, send the order and the picture at least 24 hours ahead. Some flavors and sizes need longer. A same-day print may be possible for a rush fee, if there’s staff for it." });
+  }
+  const ahead = named.map(near).find((on) => on !== null) ?? null;
+  if (ahead !== null) limits.unshift({ kind: "holiday", text: holidayLine(ahead) });
+  return { ...found, limits };
 }
 
-/** The bakery's rule for a day that may not work, in one line. Their day stays as they wrote it, and this stands beside it. */
-export function conflictLine(order: Order): string | null {
-  const { item = {}, size, day, at } = order;
-  const found = rule(order);
-  const name = item.name ?? "This";
-  const next = item.days && rule({ item, at }).donut!.day;
-  const nextMade = next ? ` The next day for ${name.toLowerCase()} is ${next === at.today ? "today" : longDate(next)}.` : "";
-  switch (found.conflict) {
-    case "closed":
-      return `The shop has closed for today.${nextMade}`;
-    case "holiday":
-      return `${longDate(day!)} is ${holidayOn(day!)}. The shop is open most holidays, so call first.`;
-    case "eve":
-      return `${longDate(day! + 1)} is ${holidayOn(day! + 1)}, so call before you come.`;
-    case "not-made":
-      return `${name} is made on ${donutDays(item.days!)}.${nextMade}`;
-    case "too-soon":
-      return item.lead === "artisan"
-        ? `Artisan breads take two days, so ${longDate(found.earliest!)} at the earliest.`
-        : `${name} needs ${found.notice} days${item.notice?.from ? " at this size" : ", any size"}, so ${longDate(found.earliest!)} at the earliest.`;
-    case "check":
-      return `Artisan breads take two days, and it’s past 2 pm. Call to check ${weekday(day!)}.`;
-    case "late":
-      return `The cutoff for ${weekday(day!)} was 2 pm today. Order by 2 pm tomorrow, with a deposit, and it’s guaranteed for ${longDate(found.promise!.day)}.`;
-    case "photo":
-      return "A photo cake needs its picture at least 24 hours ahead. A same-day print may be possible for a rush fee.";
-    case "notice":
-      return size && isLargest(size) ? "Cakes this size need advance notice, so ask how much." : "Custom cakes need advance notice, so ask how much.";
-    default:
-      return null;
+/** These say themselves what they're about, or are about the whole shop. */
+const NAMES_ITSELF = /^(?:Artisan|Custom|For a photo|The shop)/;
+const list = (names: string[]) => (names.length > 3 ? `${names[0]}, ${names[1]} and ${names.length - 2} more` : names.join(", ").replace(/, ([^,]*)$/, " and $1"));
+
+/** The same lines for several items at once. When a line isn't true of all of them, it names the ones it's about. */
+export function limitLines(items: Subject[], order: Omit<Order, "item">): string[] {
+  const about = new Map<string, string[]>();
+  let holiday: string | undefined;
+  for (const item of items) {
+    for (const { kind, text } of rule({ ...order, item }).limits) {
+      if (kind === "holiday") holiday ??= text;
+      else about.set(text, [...new Set([...(about.get(text) ?? []), item.name ?? ""])]);
+    }
   }
+  const all = new Set(items.map(({ name }) => name)).size;
+  const lines = [...about].map(([text, names]) => (names.length === all || NAMES_ITSELF.test(text) ? text : `${list(names)}: ${text[0]!.toLowerCase()}${text.slice(1)}`));
+  return holiday ? [holiday, ...lines] : lines;
 }
 
 /** Whether 2 pm or closing time went by between two moments. */

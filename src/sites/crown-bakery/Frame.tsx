@@ -1,4 +1,3 @@
-import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
@@ -131,6 +130,23 @@ export function Jump({ to, className, onClick, children }: { to: string; classNa
 /** The search box on Breads, Donuts and Cakes. There's one to a page. */
 export const SEARCH_ID = "cb-find";
 
+/** Straight to the search box, ready to type. */
+export function FindLink() {
+  return (
+    <button
+      type="button"
+      className="cb-textlink"
+      onClick={() => {
+        const box = document.getElementById(SEARCH_ID);
+        box?.closest(".cb-search")?.previousElementSibling?.scrollIntoView();
+        box?.focus({ preventScroll: true });
+      }}
+    >
+      Find a flavor
+    </button>
+  );
+}
+
 /** "Need a cake today?" and what to do about it, at the top of the Cakes page. */
 export function CakeToday() {
   const { ask, now } = useShop();
@@ -147,18 +163,6 @@ export function CakeToday() {
         {holiday ? `${holidayNote(day, now.today)}, so call${shut ? " after 6 am" : ""} to check they’re open. ` : near !== null ? `${holidayNote(near, now.today)}, so call to check pickup days. ` : early ? "The shop opens at 6 am. " : ""}
         Most flavors are ready made as <span className="cb-nowrap">9-inch</span> rounds. Pick one out and they can write on it.{!holiday && " Cupcakes and jelly rolls are in the shop too."}
       </p>
-      <button
-        type="button"
-        className="cb-find"
-        onClick={() => {
-          const box = document.getElementById(SEARCH_ID);
-          box?.closest(".cb-search")?.previousElementSibling?.scrollIntoView();
-          box?.focus({ preventScroll: true });
-        }}
-      >
-        <Search size={20} aria-hidden="true" />
-        Find a flavor
-      </button>
       <div className="cb-act cb-act-pair">
         {!shut && (
           <a className="cb-button" href={`tel:${CALL.tel}`}>
@@ -168,6 +172,7 @@ export function CakeToday() {
         <button type="button" className={shut ? "cb-button" : "cb-textlink"} onClick={() => ask({ kind: "item", item: customCake })}>
           Ask about a custom cake
         </button>
+        <FindLink />
       </div>
     </>
   );

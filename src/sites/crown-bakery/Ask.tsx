@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
-import { dated, dayIn } from "./days";
+import { dated } from "./days";
 import { clockTime, type OrderClock } from "./order-clock";
-import { question, message } from "./question";
-import { conflictLine, crossed } from "./rules";
-import { cakeNamed } from "./search";
+import { cautions, message, question } from "./question";
+import { crossed } from "./rules";
 import { SIZES } from "./sizes";
 import { useShop, type Asking } from "./state";
 
@@ -18,7 +17,7 @@ const CallShop = ({ quiet }: { quiet?: boolean }) => (
 /** Who is asking, kept for the visit so nobody types it twice. Never stored. */
 const asker = { name: "", reply: "" };
 
-/** What they've typed on a sheet. Anything left out still shows what the sheet suggests. */
+/** What they've filled in on a sheet. Nothing here is ever filled in for them. */
 interface Draft {
   words?: string;
   day?: string;
@@ -49,7 +48,7 @@ function clearHeading(form: HTMLFormElement | null) {
 function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
   const { now } = useShop();
   const about = question(asking, now);
-  const { title, rows, terms, text, hint, example, when, cake, to } = about;
+  const { title, rows, terms, text, suggest, when, cake, to } = about;
   const key = draftKey(asking);
   const [draft, setDraft] = useState<Draft>(() => drafts.get(key) ?? {});
   function edit(change: Draft) {
@@ -57,16 +56,15 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
     drafts.set(key, next);
     setDraft(next);
   }
-  // Until they change a field it follows the clock: an open sheet moves its own date at 2 and at 8.
-  const { words = text, day = about.day ?? "", size = about.size ?? "", flavor = about.flavor ?? "", wording = "", photo = about.photo ?? false } = draft;
+  // Until they change it, the plain question follows the clock: an open sheet moves its own date at 2 and at 8.
+  const { words = text, day = "", size = "", flavor = "", wording = "", photo = false } = draft;
+  const answers = { question: words, day, size, flavor, wording, photo };
   const [opened] = useState(now);
   const gone = draft.words === undefined ? null : crossed(draft.since ?? opened, now);
   // The 2 pm cutoff is about bread.
-  const passed = gone === "cutoff" && !(about.item?.lead || asking.kind === "supply") ? null : gone;
-  // The bakery's own rule for the day they asked for. It stands beside the day and never changes it.
-  const named = cake?.flavor ? cakeNamed(flavor) : undefined;
-  const item = named ? { ...about.item, name: named.name, notice: named.notice } : about.item;
-  const conflict = conflictLine({ item, size, photo, day: when ? dayIn(day, now)?.day : about.asked, at: now });
+  const passed = gone === "cutoff" && !(asking.kind === "supply" || (asking.kind === "item" && asking.item.lead)) ? null : gone;
+  // The bakery's own rules for the day they asked for. They stand beside the day and never change it.
+  const beside = cautions(asking, now, answers);
   const [name, setName] = useState(asker.name);
   const [reply, setReply] = useState(asker.reply);
   const [preview, setPreview] = useState(false);
@@ -108,35 +106,20 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
     fixDay();
     setPreview(true);
   };
-  const pickup = when && (
-    <label className="kit-field">
-      <span>
-        {cake ? (
-          <>
-            Pickup or delivery<span className="cb-long">, day and time</span>
-          </>
-        ) : (
-          "Pickup day and time"
-        )}
-        {when === "optional" && ", if you know it"}
-      </span>
-      <input type="text" required={when === "needed"} autoComplete="off" placeholder={cake ? "Pickup, Saturday 3 pm" : "Saturday, 3 pm"} value={day} onChange={(e) => edit({ day: e.target.value })} onBlur={fixDay} />
-    </label>
-  );
-  const flavorField = (
-    <label className="kit-field">
-      <span>Flavor</span>
-      <input type="text" required autoComplete="off" placeholder="Carrot cake" value={flavor} onChange={(e) => edit({ flavor: e.target.value })} />
-    </label>
-  );
-  const beside = (conflict || passed) && (
+  const box = useRef<HTMLTextAreaElement>(null);
+  function addSuggestion() {
+    edit({ words: `${words.trimEnd()}\n${suggest}`, since: now });
+    // The button goes once it's used, so the next thing to do is the box.
+    box.current?.focus();
+  }
+  const caution = (beside.length > 0 || passed) && (
     <div className="cb-moved" role="status">
-      {conflict && <p>{conflict}</p>}
+      {beside.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
       {passed && <p>{`It’s ${clockTime(now.minutes)} now, and ${passed === "cutoff" ? "the 2 pm cutoff has passed" : "the shop has closed"}. Check your question still fits.`}</p>}
     </div>
   );
-  // On a cake that already has its size and flavor, the box is for anything extra.
-  const extra = cake && (cake.size || cake.flavor) && !cake.custom;
 
   return (
     <Sheet title={title} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
@@ -145,8 +128,8 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
           <p>
             <strong>Demo only. Nothing was sent.</strong> This message would go to <strong className="cb-address">{to}</strong>
           </p>
-          {beside}
-          <p className="kit-message">{message(about, { question: words, day, size, flavor, wording, photo, name, reply })}</p>
+          {caution}
+          <p className="kit-message">{message(about, { ...answers, name, reply })}</p>
           <div className="kit-actions">
             <CallShop />
             <button type="button" className="kit-button" data-quiet="" onClick={() => {
@@ -193,52 +176,60 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
               </details>
             )}
           </div>
-          {!when && beside}
-          {pickup && (cake?.size || cake?.flavor) ? (
-            <div className="cb-pair">
-              {pickup}
-              {cake.size ? (
-                <label className="kit-field cb-select">
-                  <span>Size and servings</span>
-                  <select required value={size} onChange={(e) => edit({ size: e.target.value })}>
-                    <option value="" disabled>
-                      Pick one
-                    </option>
-                    {SIZES.map((s) => (
-                      <option key={s.name} value={s.name}>
-                        {s.name}, {s.serves}
-                      </option>
-                    ))}
-                    <option>Not sure yet</option>
-                  </select>
-                </label>
-              ) : (
-                flavorField
-              )}
-            </div>
-          ) : (
-            pickup
-          )}
-          {when && beside}
-          {cake && (cake.size || cake.flavor) && (
-            <>
-              <div className="cb-pair" data-wide="">
-                {cake.size && cake.flavor && flavorField}
-                <label className="kit-field">
-                  <span>Wording and color, if any</span>
-                  <input type="text" autoComplete="off" placeholder="Happy 7th, in pink" value={wording} onChange={(e) => edit({ wording: e.target.value })} />
-                </label>
-              </div>
-              <label className="cb-check">
-                <input type="checkbox" checked={photo} onChange={(e) => edit({ photo: e.target.checked })} />
-                <span>I’ll email a photo to print on top</span>
-              </label>
-            </>
-          )}
           <label className="kit-field">
-            <span>{text || !(extra || hint) ? "Your question" : extra ? "Anything else, if you need it" : hint}</span>
-            <textarea rows={extra ? 2 : 3} required={!extra} placeholder={example} value={words} onChange={(e) => edit({ words: e.target.value, since: now })} />
+            <span>Your question</span>
+            <textarea ref={box} rows={3} required value={words} onChange={(e) => edit({ words: e.target.value, since: now })} />
           </label>
+          {suggest && !words.includes(suggest) && (
+            <button type="button" className="kit-suggest" onClick={addSuggestion}>
+              Add “{suggest}”
+            </button>
+          )}
+          {/* Beside whatever named the day: their words, or the field for it. */}
+          {!day && caution}
+          {when && (
+            <fieldset className="cb-known">
+              <legend>If you know it</legend>
+              <div className="cb-pair">
+                <label className="kit-field">
+                  <span>{cake ? "Pickup or delivery day" : "Pickup day and time"}</span>
+                  <input type="text" autoComplete="off" placeholder={cake ? "Pickup, Saturday 3 pm" : "Saturday, 3 pm"} value={day} onChange={(e) => edit({ day: e.target.value })} onBlur={fixDay} />
+                </label>
+                {cake?.size && (
+                  <label className="kit-field cb-select">
+                    <span>Size and servings</span>
+                    <select value={size} onChange={(e) => edit({ size: e.target.value })}>
+                      <option value="">Not sure yet</option>
+                      {SIZES.map((s) => (
+                        <option key={s.name} value={s.name}>
+                          {s.name}, {s.serves}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {cake?.flavor && (
+                  <label className="kit-field">
+                    <span>Flavor</span>
+                    <input type="text" autoComplete="off" placeholder="Carrot cake" value={flavor} onChange={(e) => edit({ flavor: e.target.value })} />
+                  </label>
+                )}
+                {cake && (
+                  <label className="kit-field">
+                    <span>Wording and color</span>
+                    <input type="text" autoComplete="off" placeholder="Happy 7th, in pink" value={wording} onChange={(e) => edit({ wording: e.target.value })} />
+                  </label>
+                )}
+              </div>
+              {day && caution}
+              {cake && (
+                <label className="cb-check">
+                  <input type="checkbox" checked={photo} onChange={(e) => edit({ photo: e.target.checked })} />
+                  <span>I’ll email a photo to print on top</span>
+                </label>
+              )}
+            </fieldset>
+          )}
           <div className="kit-pair">
             <label className="kit-field">
               <span>Name or business</span>

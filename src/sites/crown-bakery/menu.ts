@@ -33,8 +33,6 @@ export interface Item {
   also: string;
   /** What else it can be found by: its kind, its sizes, vegan-friendly. */
   tags: string;
-  /** One of the names people know the bakery by, set larger in its list. */
-  known?: boolean;
   /** Another item on the page has the same name, so its options tell them apart. */
   double?: boolean;
 }
@@ -71,6 +69,7 @@ type Cake = { about: string; days?: number; from?: string };
 
 /** Spellings and kitchen words for things on the menu. Nothing here is a claim. */
 const ALSO: Record<string, string> = {
+  "Glazed": "plain",
   "Pullman White": "white bread sandwich loaf",
   "Whole Wheat": "wheat bread brown bread sandwich loaf",
   "Texas Toast": "thick toast bread",
@@ -146,8 +145,6 @@ const VEGAN = new Set([
   "Ciabatta",
 ]);
 
-/** Set larger, so a long list has somewhere to start: the breads on the home page's shelf and in its text, and the plain donuts. */
-const KNOWN = new Set(["Pullman White", "Hamburger Buns", "Hot Dog Buns", "Pan de Sal", "Hoagies", "Ensaymada (Plain/Blueberry)", "Siopao (Chicken - mild and spicy)", "Pan Tosta", "Glazed", "Half-Half dozen (half glazed, half chocolate)", "Apple Fritter"]);
 
 /** The home page says these are sold in the shop. */
 const STOCKED = new Set(["Cupcakes", "Jelly Rolls"]);
@@ -194,7 +191,6 @@ function group(category: Category, title: string, page: Page, extra: Partial<Pic
         twin: full.startsWith("Cheesecake") ? (category === "Pies" ? "Pies" : "Cakes") : undefined,
         vegan: page === "breads" && VEGAN.has(full),
         double: menu[category].filter((other) => split(other).name === split(full).name).length > 1 || (page === "donuts" && split(full).name === "Chocolate") || split(full).name === "Vanilla Glazed",
-        known: KNOWN.has(full),
         also: ALSO[full] ?? "",
         tags: [KIND[category], PAGE_KIND[page], page === "breads" && title.toLowerCase(), page === "breads" && VEGAN.has(full) && "vegan friendly", inches(full), page === "cakes" && cake && category !== "Pies" ? CAKE_SIZES : ""].filter(Boolean).join(" "),
       };
@@ -204,8 +200,8 @@ function group(category: Category, title: string, page: Page, extra: Partial<Pic
 
 /** The published names carry the days ("Maple Bacon - Sunday/Wednesday"); the page shows them on their own. */
 const premium: Item[] = [
-  { id: "maple-bacon", full: "Maple Bacon", name: "Maple Bacon", options: "Sunday and Wednesday", known: true, group: "On their own days", lead: null, page: "donuts", days: [0, 3], also: "", tags: "donut doughnut sunday wednesday" },
-  { id: "ube", full: "Ube (with Ube Cream or Toasted Coconut)", name: "Ube", options: "With ube cream or toasted coconut, Tuesday and Thursday", known: true, group: "On their own days", lead: null, page: "donuts", days: [2, 4], also: "purple yam", tags: "donut doughnut tuesday thursday" },
+  { id: "maple-bacon", full: "Maple Bacon", name: "Maple Bacon", options: "Sunday and Wednesday", group: "On their own days", lead: null, page: "donuts", days: [0, 3], also: "", tags: "donut doughnut sunday wednesday" },
+  { id: "ube", full: "Ube (with Ube Cream or Toasted Coconut)", name: "Ube", options: "With ube cream or toasted coconut, Tuesday and Thursday", group: "On their own days", lead: null, page: "donuts", days: [2, 4], also: "purple yam", tags: "donut doughnut tuesday thursday" },
 ];
 
 /** Their "Specialty Cakes and Customization", first in its list as it is on their page. */
@@ -218,7 +214,6 @@ export const custom: Item = {
   lead: null,
   page: "cakes",
   custom: true,
-  known: true,
   tags: "cake party",
   also:
     "custom customized personalized special design decorated theme themed picture print printed edible image character cartoon superhero princess unicorn dinosaur " +
@@ -271,14 +266,14 @@ export const bands: Record<Page, Band[]> = {
       id: "cakes",
       label: "Cakes",
       ground: "cream",
-      groups: [group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy, with your choice of filling and frosting on many of them.", choices: true })],
+      groups: [group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy, with your choice of filling and frosting on many of them.", choices: true, folds: true })],
     },
     {
       id: "more-cakes",
       ground: "wall",
       then: true,
       groups: [
-        group("Ultimate cakes", "Ultimate cakes", "cakes", { note: "Richer and creamier, and the menu’s “ideal choice for tiered cakes”. Order 8\u00a0×\u00a012\u00a0in and larger 3 days ahead.", usual: "3 days ahead for 8 × 12 in and larger" }),
+        group("Ultimate cakes", "Ultimate cakes", "cakes", { note: "Richer and creamier, and the menu’s “ideal choice for tiered cakes”. Order 8\u00a0×\u00a012\u00a0in and larger 3 days ahead.", usual: "3 days ahead for 8 × 12 in and larger", folds: true }),
         group("Additional cakes", "More cakes", "cakes"),
       ],
     },

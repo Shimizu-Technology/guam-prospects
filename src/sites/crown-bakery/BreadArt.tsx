@@ -15,8 +15,8 @@ const SIZE: Record<BreadArtName, [number, number]> = {
   ciabatta: [1200, 538], bagels: [1200, 647], buns: [1200, 476], ensaymada: [1200, 473], pig: [1200, 432], donut: [1200, 558], pie: [1200, 625],
 };
 
-export function BreadArt({ name, className, eager = false }: { name: BreadArtName; className?: string; eager?: boolean }) {
+export function BreadArt({ name, className, eager = false, now = false }: { name: BreadArtName; className?: string; /** On the first screen. */ eager?: boolean; /** Just under it: fetched as soon as that screen is drawn, before anybody scrolls. */ now?: boolean }) {
   const [width, height] = SIZE[name];
   const painted = useFirstPaint();
-  return <img className={className} src={eager || painted ? files[`./art/${name}.svg`] : undefined} width={width} height={height} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />;
+  return <img className={className} src={eager || painted ? files[`./art/${name}.svg`] : undefined} width={width} height={height} alt="" loading={eager || now ? "eager" : "lazy"} decoding="async" />;
 }

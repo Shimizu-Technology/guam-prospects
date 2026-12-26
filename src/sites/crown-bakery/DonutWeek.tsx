@@ -4,32 +4,40 @@ import { shortDate, weekday, type OrderClock } from "./order-clock";
 /**
  * The next seven days as stripes off the side of the donut box: wide on the days a special donut
  * is made, narrow between them. It starts from today, or from tomorrow once the shop has closed.
+ * A big holiday and the day before it are marked, and a line under the strip says why.
  */
 export function WeekStrip({ now }: { now: OrderClock }) {
-  const days = donutWeek(now);
+  const { days, lines } = donutWeek(now);
   // Today needs room for its own name, even with nothing special on.
-  const width = (day: number, made: string | null) => (made ? "var(--cb-wide)" : day === now.today ? "minmax(54px, 1fr)" : "var(--cb-thin)");
+  const width = (day: number, made: string | null, call: boolean) => (made ? "var(--cb-wide)" : day === now.today || call ? "minmax(54px, 1fr)" : "var(--cb-thin)");
   return (
-    <ol className="cb-days" style={{ gridTemplateColumns: days.map(({ day, made }) => width(day, made)).join(" ") }}>
-      {days.map(({ day, made, note }) => {
-        const today = day === now.today;
-        return (
-          <li key={day} data-made={made ?? undefined} aria-current={today ? "date" : undefined}>
-            {made ? (
-              <>
-                <span className="cb-day-made">{made}</span>
-                <span className="cb-day-name">{today ? "Today" : shortDate(day)}</span>
-                {note && <span className="cb-day-note">{note}</span>}
-              </>
-            ) : (
-              <span className={today ? "cb-day-name" : "cb-day-off"}>
-                <span className="cb-sr">{today ? "Today" : weekday(day)}: neither</span>
-                <span aria-hidden="true">{today ? "Today" : weekday(day).slice(0, 3)}</span>
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      <ol className="cb-days" style={{ gridTemplateColumns: days.map(({ day, made, call }) => width(day, made, call)).join(" ") }}>
+        {days.map(({ day, made, call }) => {
+          const today = day === now.today;
+          return (
+            <li key={day} data-made={made ?? undefined} data-call={call || undefined} aria-current={today ? "date" : undefined}>
+              {made ? (
+                <>
+                  <span className="cb-day-made">{made}</span>
+                  <span className="cb-day-name">{today ? "Today" : shortDate(day)}</span>
+                </>
+              ) : (
+                <span className={today ? "cb-day-name" : "cb-day-off"}>
+                  <span className="cb-sr">{today ? "Today" : weekday(day)}: neither</span>
+                  <span aria-hidden="true">{today ? "Today" : call ? shortDate(day) : weekday(day).slice(0, 3)}</span>
+                </span>
+              )}
+              {call && <span className="cb-day-note">Call first</span>}
+            </li>
+          );
+        })}
+      </ol>
+      {lines.map((line) => (
+        <p key={line} className="cb-wrap cb-days-line">
+          {line}
+        </p>
+      ))}
+    </>
   );
 }
