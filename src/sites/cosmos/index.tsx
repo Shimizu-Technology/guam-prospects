@@ -9,7 +9,7 @@ import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loo
 import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
-import { find, only, shownIf, type Found } from "./find";
+import { only, shownIf, useFind, type Found } from "./found";
 import { AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./names";
 import { NumberShelf, Pack, PackDefs } from "./Packs";
 import { drawingOf, sizeOf } from "./sizes";
@@ -161,18 +161,45 @@ interface Group {
   items: Posted[];
   found: Found;
 }
-/** Roughly how tall an entry comes out, in rows. */
-const tall = ({ items }: Group) => 1.7 + items.reduce((sum, item) => sum + (item.size ? 1.55 : 1), 0);
+/** About how tall an entry comes out on a computer. The drawing sets the least it can be. */
+const tall = ({ brand, items }: Group) =>
+  Math.max(168, 95 + (brand.last ? 86 : 0) + items.reduce((sum, item) => sum + 48 + (item.name.length > 28 ? 28 : 0) + (item.size ? 24 : 0) + (item.last ? 24 : 0), 0));
 
-/** Columns read top to bottom, broken where they come out most even. */
+/** Columns that end at much the same height. Within each one, brands keep their order. */
 function inColumns(groups: Group[], count: number): Group[][] {
   if (count < 2 || groups.length <= count) return groups.length > 1 && count > 1 ? groups.map((group) => [group]) : [groups];
-  const [first] = [...Array(groups.length - count + 1).keys()]
-    .map((n) => [groups.slice(0, n + 1), ...inColumns(groups.slice(n + 1), count - 1)])
-    .map((columns) => ({ columns, most: Math.max(...columns.map((column) => column.reduce((sum, group) => sum + tall(group), 0))) }))
-    .sort((a, b) => a.most - b.most);
-  return first?.columns ?? [groups];
+  const highs = groups.map(tall);
+  const sums = Array<number>(count).fill(0);
+  const at = Array<number>(groups.length).fill(0);
+  // The tallest go first, each to the shortest column.
+  for (const i of [...groups.keys()].sort((x, y) => highs[y]! - highs[x]!)) {
+    at[i] = sums.indexOf(Math.min(...sums));
+    sums[at[i]!]! += highs[i]!;
+  }
+  // Then any two trade places while that evens things out.
+  const uneven = () => Math.max(...sums) - Math.min(...sums);
+  for (let better = true; better; ) {
+    better = false;
+    for (let i = 0; i < groups.length; i += 1)
+      for (let j = i + 1; j < groups.length; j += 1) {
+        const [x, y] = [at[i]!, at[j]!];
+        const by = highs[j]! - highs[i]!;
+        if (x === y) continue;
+        const before = uneven();
+        sums[x]! += by;
+        sums[y]! -= by;
+        if (uneven() < before) {
+          [at[i], at[j]] = [y, x];
+          better = true;
+        } else {
+          sums[x]! -= by;
+          sums[y]! += by;
+        }
+      }
+  }
+  return each(at).map((column) => groups.filter((_, i) => at[i] === column));
 }
+const each = (all: number[]) => [...new Set(all)];
 
 function Items({ brand, items, found }: Group) {
   const ask = useAsk();
@@ -316,7 +343,8 @@ function Brands() {
 
   const query = text.trim();
   const onlyTapped = tapped !== undefined && picked === tapped.id && query === tapped.name;
-  const found = useMemo(() => ({ ...only(shownIf(find(query), showing), picked), ...(onlyTapped && { typed: "" }) }), [query, picked, onlyTapped, showing]);
+  const find = useFind(query);
+  const found = useMemo(() => ({ ...only(shownIf(find(query), showing), picked), ...(onlyTapped && { typed: "" }) }), [find, query, picked, onlyTapped, showing]);
   // The tabs change with the search, though the row stays as wide.
   const tabs = AISLES.filter(({ id }) => found.brands.some((brand) => brand.aisle === id));
   const count = tabs.length;
@@ -591,7 +619,8 @@ function Contact() {
 
   const typed = name.trim();
   const [showing, setShowing] = useState("");
-  const found = useMemo(() => only(shownIf(find(typed), showing), picked), [typed, picked, showing]);
+  const find = useFind(typed);
+  const found = useMemo(() => only(shownIf(find(typed), showing), picked), [find, typed, picked, showing]);
 
   function submit(e?: FormEvent) {
     e?.preventDefault();

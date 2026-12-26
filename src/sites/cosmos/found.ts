@@ -1,0 +1,110 @@
+import { useEffect, useState } from "react";
+import { BRANDS, type Brand, type Posted } from "./names";
+import { OLDER } from "./older";
+
+/*
+ * What a search comes back with. Reading the words takes a lot of them, so that part (find.ts) loads by
+ * itself once the page is up. Until it's in, the wall stands, a tap works, and typed words can be sent.
+ */
+
+export type Kind = "all" | "match" | "close" | "older" | "none" | "diet" | "service" | "display" | "principal" | "unsure" | "guess";
+export interface Found {
+  kind: Kind;
+  /** What's left standing. */
+  brands: Brand[];
+  /** Each brand's products, the ones asked for first. */
+  posted: Map<string, Posted[]>;
+  /** How many of those were asked for. Missing when the whole brand was. */
+  asked: Map<string, number>;
+  /** Full names from the older catalog that were asked for. */
+  older: string[];
+  /** The rest of what that catalog had under a brand standing alone. */
+  more: string[];
+  /** Part of what they asked for isn't here, or may not be. */
+  missed: boolean;
+  /** Some typed word is more than the item, an order amount and the small words around it: a date, a place, a price. */
+  left: boolean;
+  /** They said what they don't want, so nothing is named for them until they tap it. */
+  ruled: boolean;
+  /** They typed the brand's or the item's name, so the message can say which it is. */
+  named: boolean;
+  /** What was matched in a sentence that may mean something else. Nothing of it shows until they ask to see it. */
+  guess?: Found;
+  /** An item typed by its own name, without its brand: "Milky Way". Or the name on Cosmos's home page. */
+  called?: string;
+  /** They asked by size, so what else the brand has is "Other sizes". */
+  sized: boolean;
+  /** Parts of an order that found nothing. */
+  also: string[];
+  /** All they asked for, when it's names Cosmos hasn't shown: Tide. */
+  unlisted: string[];
+  /** Typed before the search was in, or it never came. Nothing has been read yet. */
+  waiting?: "loading" | "failed";
+  /** They tapped this one. */
+  picked?: boolean;
+  /** A misspelling was read as something close. */
+  read: boolean;
+  /** Something else here they may have meant. An offer, never the answer. */
+  offer?: { say: string; id: string };
+  typed: string;
+}
+
+export const olderOf = (brand: Brand) => OLDER.filter(({ under }) => under === brand.id).map(({ name }) => name);
+
+/** Every brand, before anything has been asked. */
+export const START: Found = { kind: "all", brands: BRANDS, posted: new Map(BRANDS.map((brand) => [brand.id, brand.posted])), asked: new Map(), older: [], more: [], missed: false, left: false, ruled: false, named: false, sized: false, also: [], unlisted: [], read: false, typed: "" };
+
+type Find = (typed: string) => Found;
+let loaded: Find | undefined;
+let loading: Promise<void> | undefined;
+let tries = 0;
+/** Safari remembers a file that failed and won't fetch it again, so a second try asks for it under another address. */
+function again(): Promise<{ find: Find }> {
+  const file = document.querySelector<HTMLLinkElement>('link[rel="modulepreload"][href*="/find-"]')?.href;
+  return tries > 0 && file ? (import(/* @vite-ignore */ `${file}?${tries}`) as Promise<{ find: Find }>) : import("./find");
+}
+const load = () =>
+  (loading ??= again().then(
+    ({ find }) => {
+      loaded = find;
+    },
+    () => {
+      // The next letter typed tries again.
+      tries += 1;
+      loading = undefined;
+    },
+  ));
+const waiting = (why: Found["waiting"]): Find => (typed) => (typed ? { ...START, waiting: why, left: !BRANDS.some(({ name }) => name === typed), typed } : START);
+const wait = waiting("loading");
+const failed = waiting("failed");
+
+/** The search, as soon as it's in. Words that are already there fetch it at once. */
+export function useFind(typed: string): Find {
+  const [find, setFind] = useState<Find>(() => loaded ?? wait);
+  useEffect(() => {
+    if (find !== wait && find !== failed) return;
+    let live = true;
+    const fetch = () => void load().then(() => live && setFind(() => loaded ?? failed));
+    const soon = window.setTimeout(fetch, typed ? 0 : 600);
+    return () => {
+      live = false;
+      window.clearTimeout(soon);
+    };
+    // Only new words try again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed]);
+  return find;
+}
+
+/** One of several matches, picked. The text stays, and only that brand is left standing. */
+export function only(found: Found, id: string | null): Found {
+  const brand = id ? BRANDS.find((one) => one.id === id) : undefined;
+  if (!brand || (found.kind === "all" && !found.typed)) return found;
+  // Tapping one is asking to see it.
+  if (found.guess) return only(found.guess, id);
+  const older = found.older.filter((name) => olderOf(brand).includes(name));
+  return { ...found, kind: found.kind === "diet" ? "diet" : "match", picked: true, left: found.left || found.kind === "none", brands: [brand], older, more: found.kind === "diet" || (found.left && !found.waiting) ? found.more : olderOf(brand).filter((name) => !older.includes(name)), offer: undefined };
+}
+
+/** What a doubtful sentence matched, once they've asked to see it for those very words. */
+export const shownIf = (found: Found, words: string): Found => (found.guess && words !== "" && words === found.typed ? found.guess : found);

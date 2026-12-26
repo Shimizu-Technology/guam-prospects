@@ -9,6 +9,7 @@
  * Names alone: every product's own name is that product, as an exact item, alone and after an order amount.
  * Kept: no typed word, line break or space is lost, however long or odd the text.
  * Everyday words: none of the common ones is "corrected" into a product.
+ * Sentences: one that may mean no lists nothing, and an everyday order (orders.txt) goes straight through.
  * By hand: each line of searches.txt, as `typed | what matched | packs | older names | rows | button`.
  */
 import { readFileSync } from "node:fs";
@@ -448,9 +449,21 @@ function sentences() {
     const { name } = BRANDS.find((brand) => brand.id === id);
     for (const say of [...SENTENCES, ...ALTERNATIVES, ...NOT_PLAIN]) check(say.replaceAll("X", name), (found) => !shows({ ...found, guess: undefined }).some((one) => one.includes(name)), "may be turned down");
   }
-  for (const typed of PLAIN) check(typed, (found) => !/^(?:guess|unsure)$/.test(found.kind), "is a plain search or order");
+  for (const typed of [...PLAIN, ...lines("orders.txt")]) check(typed, (found) => !/^(?:guess|unsure)$/.test(found.kind), "is a plain search or order");
   for (const typed of ["everything except candy", "candy other than chocolate", "gum no mint", "Anything but Mentos"]) check(typed, (found) => found.kind === "match", "isn't about a label");
   for (const typed of ["halal candy", "peanut allergy", "vegan gummies", "candy free from nuts", "3 cases Lipton, no peanuts please"]) check(typed, (found) => found.kind === "diet", "is about a label");
+  // What's in it or left out of it: only a printed name can say so.
+  const inside = ["sugar", "fragrance", "scent", "perfume", "caffeine", "bleach", "dye", "sulfates", "parabens", "alcohol", "ammonia", "chlorine", "palm oil", "artificial colors", "sodium"];
+  const things = ["candy", "gum", "soap", "tea", "detergent", "shampoo", "toilet cleaner", "Dove", "Lipton", "OMO", "Air Wick", "hand sanitizer"];
+  const claims = [...inside.flatMap((one) => [`X no ${one}`, `X without ${one}`, `${one} free X`, `${one}-free X please`, `X that doesn't have ${one}`]), "unscented X", "decaf X", "sugarless X", "hypoallergenic X", "X for sensitive skin"];
+  for (const thing of things) for (const say of claims) check(say.replace("X", thing), (found) => found.brands.length === 0 && (found.older.every((name) => /sugar free|unsweetened/i.test(name)) && (found.older.length === 0 || /sugar/.test(say))), "can't be told from a name");
+  for (const typed of ["sugar free gum", "Stride Sugar Free Spearmint", "Halls no sugar"]) check(typed, (found) => found.older.length > 0, "is printed on it");
+  // A "no" in a sign, in Japanese, in Korean or in Chinese.
+  for (const { name } of BRANDS) {
+    for (const say of ["X 👎", "👎 X", "X なし", "X抜き", "X いらない", "X 없이", "不要 X", "X 嫌"]) check(say.replace("X", name), (found) => found.brands.length + found.older.length === 0, "is a no");
+    for (const say of ["X お願いします", "X 주세요"]) check(say.replace("X", name), (found) => shows(found).some((one) => one.includes(name)), "is a yes");
+  }
+  check("Sealed Air", (found) => found.kind === "principal" && found.called === "Diversey", "is the company behind Diversey");
 }
 
 /** By every way in, the question is exactly what was typed. And no answer claims a match. */

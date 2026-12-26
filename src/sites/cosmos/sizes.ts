@@ -1,4 +1,4 @@
-import type { Found } from "./find";
+import type { Found } from "./found";
 import type { Brand } from "./names";
 
 /** Each pack drawing's width and height. A tall pack is about 200 high. */

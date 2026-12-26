@@ -5,15 +5,14 @@ import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { askItem, askOlder, askText, DATED, loose, mainAsk, otherTitle, said, SHOW, status, useAsk } from "./ask";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
-import { find, only as onlyThat, shownIf, type Found } from "./find";
+import { only as onlyThat, shownIf, useFind, type Found } from "./found";
 import { fitText } from "./fit";
-import { alone, frontWall, gather, roomToSay, stockWall, STRIP, THUMB, type Arrangement } from "./layout";
+import { alone, frontWall, gather, openWall, roomToSay, stockWall, STRIP, THUMB, type Arrangement } from "./layout";
 import { BRANDS, byId, type Brand } from "./names";
 import { Pack } from "./Packs";
 import { drawingOf, sizeOf } from "./sizes";
 
 const ORDER = BRANDS.map((brand) => brand.id);
-const LEDGES = 12;
 const PROMPT = "Say the name";
 
 interface Room {
@@ -153,7 +152,8 @@ export function Stage() {
 
   const query = text.trim();
   const typed = tapped ? "" : query;
-  const found = useMemo(() => ({ ...onlyThat(shownIf(find(query), showing), picked), typed }), [query, picked, typed, showing]);
+  const find = useFind(query);
+  const found = useMemo(() => ({ ...onlyThat(shownIf(find(query), showing), picked), typed }), [find, query, picked, typed, showing]);
   const { kind, brands, older } = found;
   const clearing = kind !== "all";
   const only = clearing && brands.length === 1 ? brands[0] : undefined;
@@ -224,10 +224,10 @@ export function Stage() {
   const stock = useMemo(() => stockWall(ORDER, room.width), [room.width]);
   /** Every name fits above the counter, or the first shelves do and the rest are one tap away. */
   const short = stock.height > room.height + 10;
-  const wall = useMemo(() => {
-    if (!short) return stock;
-    return full ? { ...stock, height: stock.height + 9 + STRIP } : frontWall(ORDER, room.width, room.height);
-  }, [short, full, stock, room]);
+  const front = useMemo(() => (short ? frontWall(ORDER, room.width, room.height) : stock), [short, stock, room]);
+  const open = useMemo(() => (short ? openWall(ORDER, front, room.width) : stock), [short, front, stock, room.width]);
+  const wall = full ? open : front;
+  const ledges = Math.max(12, open.floors.length);
 
   const shown: Arrangement = useMemo(() => {
     if (!clearing) return wall;
@@ -276,8 +276,9 @@ export function Stage() {
       if (e.metaKey || e.ctrlKey || e.altKey || document.activeElement !== document.body) return;
       if (/^[a-z0-9]$/i.test(e.key)) input.current?.focus({ preventScroll: true });
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Before an open sheet hears it, or the Escape that closes the sheet would clear the search as well.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
   function submit(e?: FormEvent) {
@@ -294,24 +295,32 @@ export function Stage() {
     else if (step?.wallOpened) navigate(-1);
     else navigate({ search: "" }, { replace: true });
   }
-  const front = useMemo(() => (short ? [...frontWall(ORDER, room.width, room.height).spots.keys()].length : 0), [short, room]);
   const wasFull = useRef(full);
   useEffect(() => {
     if (wasFull.current === full || clearing) return;
     wasFull.current = full;
     // On to the first pack that wasn't there before, or back to the button.
-    if (full) list.current?.children[front]?.querySelector("button")?.focus({ preventScroll: true });
-    else {
+    if (full) {
+      const next = list.current?.children[front.spots.size]?.querySelector("button");
+      next?.focus({ preventScroll: true });
+      // It's still on its way up, so where it will stand is worked out from the shelf. Only the keyboard needs to be shown it.
+      const spot = open.spots.get(ORDER[front.spots.size] ?? "");
+      if (!next?.matches(":focus-visible") || !spot || !region.current || !counter.current) return;
+      const foot = region.current.getBoundingClientRect().top + open.floors.find((floor) => floor > spot.y)! + 12;
+      window.scrollBy({ top: Math.max(0, foot - (window.innerHeight - counter.current.offsetHeight)), behavior: "instant" });
+    } else {
       window.scrollTo(0, 0);
       toggle.current?.focus({ preventScroll: true });
     }
-  }, [full, clearing, front]);
+  }, [full, clearing, front, open]);
 
   const main = mainAsk(found);
   const answerText = said(found);
   const several = clearing && brands.length > 1;
   const told = status(found, 3);
-  let line = `Cosmos supplies Guam’s stores, hotels and kitchens. ${SOURCE}`;
+  // A phone says who Cosmos supplies over the first shelf, where it's read first.
+  const above = room.width < 760 && roomToSay(room.height);
+  let line = `${above ? "Tap a pack or type a name." : "Cosmos supplies Guam’s stores, hotels and kitchens."} ${SOURCE}`;
   if (answerText && answered) line = found.also.length > 0 ? told : packed && only ? SOURCE : "Keep typing, or clear it to restock the wall.";
   else if (only) line = room.low ? told || SOURCE : `${told} ${SOURCE}`.trim();
   else if (told) line = told;
@@ -330,52 +339,22 @@ export function Stage() {
         {told}
       </p>
       <div ref={sizer} className="cz-sizer" aria-hidden="true" />
-      <form ref={counter} className="cz-counter" role="search" onSubmit={submit}>
-        <div className="cz-status">
-          <p>{line}</p>
-          {several && older.length > 0 && (
-            <Link className="cz-aside" to={`brands?q=${encodeURIComponent(query)}`}>
-              See the older names
-            </Link>
-          )}
-          {(several || loose(found)) && (
-            <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
-              {main.button}
-            </button>
-          )}
-        </div>
-        <div ref={field} className="cz-field" data-long={long || undefined} onClick={(e) => e.target === e.currentTarget && input.current?.focus()}>
-          <Search className="cz-mark" strokeWidth={3} aria-hidden="true" onClick={() => input.current?.focus()} />
-          <span>
-            {!text && <i aria-hidden="true" />}
-            <Field field={input} aria-label="Type a brand or a product" placeholder={PROMPT} value={text} long={long} style={long ? undefined : { fontSize: lettering.size, fontStretch: `${lettering.stretch}%` }} onText={type} onEnter={submit} />
-          </span>
-          {text && (
-            <button
-              type="button"
-              className="cz-clear"
-              aria-label="Clear and restock the wall"
-              onClick={() => {
-                clear();
-                if (window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
-              }}
-            >
-              <X size={30} strokeWidth={2.5} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </form>
+      {!clearing && (
+        <button type="button" className="cz-skip" onClick={() => input.current?.focus({ preventScroll: true })}>
+          Skip the packs and type a name
+        </button>
+      )}
       <div ref={region} className="cz-wall" data-clear={clearing || undefined} style={{ height: shown.height }}>
-        {Array.from({ length: LEDGES }, (_, i) => {
+        {Array.from({ length: ledges }, (_, i) => {
           const y = shown.floors[i];
           const last = clearing && (wide || tight || brands.length > 1) && i === shown.floors.length - 1;
           return <span key={i} className="cz-ledge" aria-hidden="true" style={{ transform: `translateY(${y ?? shown.height + 40}px)`, opacity: y === undefined || last ? 0 : 1 }} />;
         })}
-        {!clearing && roomToSay(room.height) && <p className="cz-say">Tap a pack or type a name</p>}
+        {!clearing && roomToSay(room.height) && <p className="cz-say">{above ? "Supplying Guam’s stores and hotels" : "Tap a pack or type a name"}</p>}
         <ul ref={list} className="cz-packs" aria-label="Brands">
           {BRANDS.map((brand, i) => {
             const spot = shown.spots.get(brand.id);
-            const home = wall.spots.get(brand.id) ?? stock.spots.get(brand.id)!;
+            const home = wall.spots.get(brand.id) ?? open.spots.get(brand.id)!;
             const { w, h } = sizeOf(brand.id);
             // The button is a thumb wide and tall even when the pack isn't.
             const slim = (scale: number) => Math.max(0, (THUMB / scale - w) / 2);
@@ -477,6 +456,41 @@ export function Stage() {
           </button>
         )}
       </div>
+      <form ref={counter} className="cz-counter" role="search" onSubmit={submit}>
+        <div className="cz-status">
+          <p>{line}</p>
+          {several && older.length > 0 && (
+            <Link className="cz-aside" to={`brands?q=${encodeURIComponent(query)}`}>
+              See the older names
+            </Link>
+          )}
+          {(several || loose(found)) && (
+            <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
+              {main.button}
+            </button>
+          )}
+        </div>
+        <div ref={field} className="cz-field" data-long={long || undefined} onClick={(e) => e.target === e.currentTarget && input.current?.focus()}>
+          <Search className="cz-mark" strokeWidth={3} aria-hidden="true" onClick={() => input.current?.focus()} />
+          <span>
+            {!text && <i aria-hidden="true" />}
+            <Field field={input} aria-label="Type a brand or a product" placeholder={PROMPT} value={text} long={long} style={long ? undefined : { fontSize: lettering.size, fontStretch: `${lettering.stretch}%` }} onText={type} onEnter={submit} />
+          </span>
+          {text && (
+            <button
+              type="button"
+              className="cz-clear"
+              aria-label="Clear and restock the wall"
+              onClick={() => {
+                clear();
+                if (window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
+              }}
+            >
+              <X size={30} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </form>
     </section>
   );
 }

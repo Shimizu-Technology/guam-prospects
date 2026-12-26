@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { olderOf, type Found } from "./find";
+import { olderOf, type Found } from "./found";
 import { fullName, type Brand, type Posted } from "./names";
 
 export interface Question {
@@ -106,6 +106,7 @@ export function status(found: Found, most = Infinity): string {
   const { kind, brands, older, typed, picked, also } = found;
   // Tapped and never typed: there's nothing to answer.
   if (!typed) return "";
+  if (found.waiting && !picked) return found.waiting === "failed" ? "The search didn’t load. Type again to retry, or ask Cosmos as you typed it." : "Loading the search. You can ask Cosmos without it, as you typed it.";
   if (kind === "all") return `That wording didn’t match a brand here. ${SEND}`;
   const rest = also.length > most + 1 ? `${also.slice(0, most).join(", ")} and ${also.length - most} more` : also.join(", ");
   const others = also.length > 0 ? `Also in your question: ${rest}.` : "";

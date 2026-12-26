@@ -136,6 +136,32 @@ export function frontWall(ids: string[], full: number, height: number, shelves =
   return { spots, floors, height: (floors[floors.length - 1] ?? 0) + LEDGE + STRIP };
 }
 
+/** "Show all": the shelves already in view stay as they are, and the rest carry on below at about the same height. */
+export function openWall(ids: string[], front: Arrangement, full: number): Arrangement {
+  const gap = 13;
+  const edge = side(full);
+  const width = full - edge * 2;
+  const least = THUMB / (full < 760 ? 0.62 : 0.7);
+  const scales = [...front.spots.values()].map(({ scale }) => scale);
+  const usual = scales.reduce((a, b) => a + b, 0) / scales.length;
+  const rest = ids.slice(front.spots.size);
+  const off = (rows: string[][]) => Math.max(...rows.map((row) => Math.abs(Math.log(width / span(row, gap, least) / usual))));
+  const [rows = [rest]] = [...Array(Math.min(12, rest.length)).keys()].map((n) => split(rest, n + 1, gap, least)).sort((a, b) => off(a) - off(b));
+  const spots = new Map(front.spots);
+  const floors = [...front.floors];
+  for (const row of rows) {
+    const scale = width / span(row, gap, least);
+    const floor = floors[floors.length - 1]! + LEDGE + 6 + HEADROOM * scale;
+    let x = edge + gap * scale;
+    for (const id of row) {
+      spots.set(id, { x: x + ((room(id, least) - sizeOf(id).w) / 2) * scale, y: floor - sizeOf(id).h * scale, scale });
+      x += (room(id, least) + gap) * scale;
+    }
+    floors.push(floor);
+  }
+  return { spots, floors, height: floors[floors.length - 1]! + LEDGE + STRIP };
+}
+
 /** The packs left after a search, as large as the space allows, standing on the counter. */
 export function gather(ids: string[], width: number, height: number): Arrangement {
   const gap = 22;
