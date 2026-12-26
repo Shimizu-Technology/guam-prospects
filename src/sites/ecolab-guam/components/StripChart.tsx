@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { useAsk } from "../ask";
-import { amount, BASE, BRANCH, TESTS, type Reading, type StripTest } from "../data";
+import { amount, BASE, BRANCH, LOG_IT, TESTS, type Reading, type StripTest } from "../data";
 import { askAboutReading } from "../questions";
 
 const LAST = 5;
@@ -30,10 +30,12 @@ function useStacked() {
   return stacked;
 }
 
-function Uses({ test }: { test: StripTest }) {
+/** What it's for and its limits, as one quiet block. */
+function Uses({ test, note }: { test: StripTest; note?: boolean }) {
   return (
     <p className="eg-for">
       For <b>{test.short}</b> {test.where}
+      {note && test.note && ` ${test.note}`}
     </p>
   );
 }
@@ -46,12 +48,18 @@ function Call({ now }: { now?: boolean }) {
   );
 }
 
-/** The number, with "Under" or "Over" set smaller so it all stays on one line. */
+/** The number or interval, with its words set smaller so it all stays on one line. */
 function Mark({ r }: { r: Reading }) {
   return (
     <>
       {r.past && <small>{r.past} </small>}
       {r.mark}
+      {r.to && (
+        <>
+          <small> to </small>
+          {r.to}
+        </>
+      )}
     </>
   );
 }
@@ -67,11 +75,10 @@ function Waiting({ test, asked, note }: { test: StripTest; asked: number; note?:
         <p className="eg-act" key={asked} data-asked={asked ? "" : undefined}>
           Tap the number you got.
         </p>
-        <p className="eg-why">{test.between}</p>
+        <p className="eg-why">{LOG_IT}</p>
       </div>
       <div className="eg-col">
-        <Uses test={test} />
-        {note && test.note && <p className="eg-for">{test.note}</p>}
+        <Uses test={test} note={note} />
         <div className="eg-acts">
           <Call />
           <Link className="eg-link" to={`${BASE}/ranges`}>
@@ -95,7 +102,9 @@ function Answer({ test, reading }: { test: StripTest; reading: Reading }) {
         <Uses test={test} />
       </div>
       <div className="eg-col">
-        <p className="eg-why">{reading.why}</p>
+        <p className="eg-why" data-long={reading.why.length > 200 ? "" : undefined}>
+          {reading.why}
+        </p>
         <div className="eg-acts">
           <Call now={reading.out} />
           <button type="button" className="eg-link" onClick={() => ask(askAboutReading(test))}>
@@ -159,14 +168,22 @@ export function StripChart({ test }: { test: StripTest }) {
     const under = act ? act.getBoundingClientRect().bottom + 8 - window.innerHeight : 0;
     if (under <= 0) return;
     if (tapped.current) tapped.current.moved = true;
-    window.scrollBy({ top: under, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    window.scrollBy({
+      top: under,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
   }
 
   /** The arrows walk along the numbers the way they look. Enter or Space chooses one, like a tap. */
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const all = [...numbers.current!.querySelectorAll("button")];
     const at = all.indexOf(e.target as HTMLButtonElement);
-    const to: Record<string, number> = { [stacked ? "ArrowDown" : "ArrowRight"]: at + 1, [stacked ? "ArrowUp" : "ArrowLeft"]: at - 1, Home: 0, End: LAST };
+    const to: Record<string, number> = {
+      [stacked ? "ArrowDown" : "ArrowRight"]: at + 1,
+      [stacked ? "ArrowUp" : "ArrowLeft"]: at - 1,
+      Home: 0,
+      End: LAST,
+    };
     if (to[e.key] === undefined) return;
     e.preventDefault();
     all[to[e.key]!]?.focus();
@@ -181,16 +198,30 @@ export function StripChart({ test }: { test: StripTest }) {
         style={{ "--p": position, "--from": from, "--to": to, "--pad": reading?.color ?? BLANK } as CSSProperties}
       >
         <p className="eg-unit">
-          <b>{test.short}, </b>ppm <span>{test.machine}</span>
+          <b>{test.short}, </b>ppm
         </p>
         <div className="eg-colors-behind" aria-hidden="true">
           {test.readings.map((r, i) => (
             <i key={i} style={{ "--band-color": r.color, "--i": i } as CSSProperties} />
           ))}
         </div>
-        <div ref={numbers} className="eg-bands" role="group" aria-label={`What your ${test.strip.toLowerCase()} read, in ppm`} onKeyDown={onKeyDown}>
+        <div
+          ref={numbers}
+          className="eg-bands"
+          role="group"
+          aria-label={`What your ${test.strip.toLowerCase()} read, in ppm`}
+          onKeyDown={onKeyDown}
+        >
           {test.readings.map((r, i) => (
-            <button key={i} type="button" className="eg-band" data-ink={r.ink} aria-pressed={i === index} style={{ "--i": i } as CSSProperties} onClick={(e) => choose(i, e.nativeEvent)}>
+            <button
+              key={i}
+              type="button"
+              className="eg-band"
+              data-ink={r.ink}
+              aria-pressed={i === index}
+              style={{ "--i": i } as CSSProperties}
+              onClick={(e) => choose(i, e.nativeEvent)}
+            >
               <span className="eg-mark">
                 <Mark r={r} />
               </span>
@@ -203,7 +234,8 @@ export function StripChart({ test }: { test: StripTest }) {
         <div
           className="eg-lane"
           onClick={(e) => {
-            if (!(e.target as Element).closest("a, button") && window.getSelection()?.isCollapsed !== false) setAsked((n) => n + 1);
+            if (!(e.target as Element).closest("a, button") && window.getSelection()?.isCollapsed !== false)
+              setAsked((n) => n + 1);
           }}
         >
           {/* A new test, or a turned tablet, gets a new strip, so the old pad never slides across the new words. */}
@@ -212,7 +244,12 @@ export function StripChart({ test }: { test: StripTest }) {
             <span className="eg-pad" aria-hidden="true" />
             {/* The words ride along with the pad and fade in when they change sides. */}
             {!stacked && (
-              <div className="eg-print" data-side={side} data-wide={index === 0 || index === LAST ? "" : undefined} key={side}>
+              <div
+                className="eg-print"
+                data-side={side}
+                data-wide={index === 0 || index === LAST ? "" : undefined}
+                key={side}
+              >
                 {reading ? <Answer test={test} reading={reading} /> : <Waiting test={test} asked={asked} />}
               </div>
             )}

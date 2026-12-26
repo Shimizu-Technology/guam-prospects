@@ -1,15 +1,18 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { PadArt } from "../components/PadArt";
-import { AVAILABILITY, BASE, BRANCH, PADS, PRODUCTS, SHARED_CODE, type Product } from "../data";
+import { AVAILABILITY, BASE, BRANCH, EMERGENCY, PADS, PRODUCTS, SHARED_CODE, type Product } from "../data";
 import { find, onlyNames, type Found } from "../find";
 import type { Need } from "../needs";
 import { askAboutProduct, askAboutStrips, askAnything } from "../questions";
 
 const digits = (code: string) => code.replace(/\D/g, "");
 
-function Row({ p, typed }: { p: Product; typed?: string }) {
+/** The first row with packs says what tapping one does, for phones, where the line at the top is far away. */
+const firstWithPacks = (rows: Product[]) => rows.find((p) => p.packs);
+
+function Row({ p, typed, closest, hint }: { p: Product; typed?: string; closest?: boolean; hint?: boolean }) {
   const ask = useAsk();
   const here = useLocation().hash === `#${p.id}`;
   const shared = SHARED_CODE.items.find((i) => i.id === p.id);
@@ -33,10 +36,11 @@ function Row({ p, typed }: { p: Product; typed?: string }) {
       </div>
       {p.packs && (
         <div className="eg-packs">
+          {hint && <p className="eg-packs-hint">Tap a pack to include its code.</p>}
           <ul>
-            {p.packs.map(({ size, code = SHARED_CODE.code }) => (
+            {p.packs.map(({ size, code = SHARED_CODE.code, also }) => (
               <li key={size}>
-                <button type="button" aria-label={`Ask about ${p.name}, ${size}, code ${code}`} data-typed={typed && digits(typed).includes(digits(code)) ? "" : undefined} onClick={() => ask(askAboutProduct(p, typed, { size, code }))}>
+                <button type="button" aria-label={`Ask about ${p.name}, ${size}, code ${code}`} data-typed={typed && digits(typed).includes(digits(code)) ? "" : undefined} onClick={() => ask(askAboutProduct(p, typed, { size, code, also }, closest))}>
                   <span>{size}</span> <b>{code}</b>
                 </button>
               </li>
@@ -45,34 +49,68 @@ function Row({ p, typed }: { p: Product; typed?: string }) {
           {(p.note ?? shared) && <p>{p.note ?? shared!.flag}</p>}
         </div>
       )}
-      <button type="button" className="eg-ask" aria-label={`Ask about ${p.inAsk ?? p.name}`} onClick={() => ask(askAboutProduct(p, typed))}>
+      <button type="button" className="eg-ask" aria-label={`Ask about ${p.inAsk ?? p.name}`} onClick={() => ask(askAboutProduct(p, typed, undefined, closest))}>
         Ask
       </button>
     </li>
   );
 }
 
-const Call = ({ quiet }: { quiet?: boolean }) => (
-  <a className={quiet ? "eg-link" : "eg-button"} href={BRANCH.phoneHref}>
-    Call {quiet && "Harmon "}
-    {BRANCH.phone}
+const Call = () => (
+  <a className="eg-button" href={BRANCH.phoneHref}>
+    Call {BRANCH.phone}
   </a>
 );
 
 const STRIP = { to: BASE, says: "Tap your number on the strip check" };
 const RANGES = { to: `${BASE}/ranges`, says: "See the ranges" };
+const SINK = { to: `${BASE}?test=quat`, says: "Check a third sink reading" };
 const CONTACT = { to: `${BASE}/contact`, says: "Address and phone" };
 
-/** The two sanitizers' own labels, on mixing. */
-const LABELS = "Ultra San™’s label says to mix it only with water. Mixed with ammonia, acids, detergents or other chemicals, it releases chlorine gas. Oasis™ 146’s label says: Do not mix with anything but water."; // f15 f16
+/** From the three sanitizers' own labels. */
+const LABELS = "Ultra San™ or bleach with ammonia, acids, detergents or other cleaners makes chlorine gas. So does Sink & Surface with bleach. Their labels say to mix them only with water."; // f15 f16, and the label for 1677-260
+
+/**
+ * Above the results whatever is typed, because no search can spot every dangerous question. When this
+ * one did, it's the answer: larger, with the two numbers as buttons and no question form.
+ */
+function Never({ hurt }: { hurt: boolean }) {
+  return (
+    <section className="eg-never" data-hurt={hurt ? "" : undefined} aria-label="Chemical safety">
+      <p>
+        <b>Never mix chemicals. Use water only.</b>
+      </p>
+      <p className="eg-never-steps">
+        Splashed, swallowed or breathed in? Fresh air. Rinse eyes 15 to 20 minutes. Call the label’s emergency line,{" "}
+        <a href={EMERGENCY.href}>{EMERGENCY.line}</a>, or <a href="tel:911">911</a>.
+      </p>
+      {hurt && (
+        <>
+          <div className="eg-actions">
+            <a className="eg-button" href="tel:911">
+              Call 911
+            </a>
+            <a className="eg-button" href={EMERGENCY.href}>
+              Call {EMERGENCY.line}
+            </a>
+          </div>
+          <p>
+            Then the Harmon office: <a href={BRANCH.phoneHref}>{BRANCH.phone}</a>
+          </p>
+          <p>Have the label with you. If someone swallowed it, don’t make them vomit unless you’re told to.</p>
+        </>
+      )}
+    </section>
+  );
+}
 
 /** What to say first for each need: the line, a second line, and where to go. */
-const SAYS: Record<Need, { title: string; text?: ReactNode; urgent?: true; link?: { to: string; says: string } }> = {
-  hurt: { title: "Get everyone to fresh air and call 911.", text: LABELS },
+const SAYS: Record<Exclude<Need, "hurt">, { title: string; text?: ReactNode; urgent?: true; link?: { to: string; says: string } }> = {
   mix: { title: "Don’t mix them.", text: LABELS, urgent: true },
   silver: { title: "Ultra San™ is not for silver or silver plate.", text: "Ask Harmon which product is." },
   heat: { title: "High-temp dish machines sanitize with heat.", text: "The hot final rinse does it. Ask Harmon what yours needs, with the model if you know it." },
   counter: { title: "We list Ultra San™ for low-temp dish machines.", text: "For tables and counters, ask about Oasis™ 146." },
+  sink: { title: "For the third sink, ask about Oasis™ 146.", text: "We list Ultra San™ for low-temp dish machines.", link: SINK },
   repair: { title: "Something broken? Call first.", urgent: true },
   sheets: { title: "Need a safety data sheet?", text: "They aren’t on this site. Ask Harmon for the one you need." },
   jobs: { title: "Looking for work?", text: "Openings aren’t listed here. Ask the Harmon office." },
@@ -89,18 +127,11 @@ const SAYS: Record<Need, { title: string; text?: ReactNode; urgent?: true; link?
 /** What has to be read before the results: what's safe, what fits, and who to call. */
 function HeadsUp({ found }: { found: Found }) {
   return found.needs.map((need) => {
+    if (need === "hurt") return null;
     const { title, text, urgent, link } = SAYS[need];
     return (
       <div key={need} className="eg-heads-up" data-need={need}>
         <h2>{title}</h2>
-        {need === "hurt" && (
-          <div className="eg-actions">
-            <a className="eg-button" href="tel:911">
-              Call 911
-            </a>
-            <Call quiet />
-          </div>
-        )}
         {text && <p>{text}</p>}
         {(urgent || link) && (
           <div className="eg-actions">
@@ -129,10 +160,18 @@ export function ProductsPage() {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   const results = useRef<HTMLDivElement>(null);
-  const field = useRef<HTMLInputElement>(null);
-  const typed = query.trim();
+  const field = useRef<HTMLTextAreaElement>(null);
+  /** What was typed, letter for letter, spaces and line breaks included. */
+  const typed = query.trim() ? query : "";
   /** Null shows everything. */
   const found = useMemo(() => find(query), [query]);
+  const hurt = !!found?.needs.includes("hurt");
+  /** One line tall until there's more, for a whole order pasted in. */
+  useLayoutEffect(() => {
+    const el = field.current!;
+    el.style.height = "";
+    if (el.scrollHeight > el.clientHeight + 4) el.style.height = `${el.scrollHeight + 3}px`;
+  }, [query]);
   /** The address follows the typing after a pause, not letter by letter. */
   const later = useRef(0);
   const unsaved = useRef<string | null>(null);
@@ -146,7 +185,7 @@ export function ProductsPage() {
 
   function search(next: string) {
     setQuery(next);
-    unsaved.current = next.trim();
+    unsaved.current = next.trim() ? next : "";
     window.clearTimeout(later.current);
     later.current = window.setTimeout(save, 250);
     // Typing from far down the list would otherwise leave the results above the screen.
@@ -158,27 +197,28 @@ export function ProductsPage() {
       <div className="eg-products-head">
         <h1>Products</h1>
         <div>
-          <p>{AVAILABILITY} <span className="eg-wide">Tap a pack size and its order code to ask about that pack.</span></p>
-          <p className="eg-never">
-            <b>Never mix chemicals.</b> Bleach with ammonia, acids or other cleaners makes toxic gas.
-          </p>
+          <p>{AVAILABILITY} <span className="eg-wide">Tap a pack to include its code.</span></p>
         </div>
       </div>
       <div className="eg-finder">
         <div className="eg-search">
           <label htmlFor="product-search">Search by name, job or code</label>
-          <input
+          <textarea
             ref={field}
             id="product-search"
-            type="search"
+            rows={1}
             value={query}
             onChange={(e) => search(e.target.value)}
             onKeyDown={(e) => {
-              // One product's own name or code goes straight to asking about it.
-              const only = e.key === "Enter" && onlyNames(typed);
-              if (!only) return;
+              // Shift and Enter is a new line. Enter alone searches, and an Enter that picks a word on a Japanese or Korean keyboard is neither.
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
               save();
-              ask(askAboutProduct(only.p, typed));
+              // One product's own name or code goes straight to asking about it.
+              const only = onlyNames(typed);
+              if (only) ask(askAboutProduct(only.p, typed));
+              // The results are already there, under a phone's keyboard.
+              else if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
             }}
             autoComplete="off"
             enterKeyHint="search"
@@ -207,20 +247,31 @@ export function ProductsPage() {
         )}
       </div>
       <p className="eg-sr" role="status">
-        {found && [...found.needs.map((n) => SAYS[n].title), heading(found)].join(" ")}
+        {hurt && "Fresh air. Rinse eyes 15 to 20 minutes. Call 911."}
+        {found && !hurt && [...found.needs.map((n) => n !== "hurt" && SAYS[n].title), heading(found)].filter(Boolean).join(" ")}
       </p>
 
       <div ref={results} className="eg-results">
-        {found && <HeadsUp found={found} />}
-        {found && (
+        {found?.needs[0] === "mix" && <HeadsUp found={found} />}
+        <Never hurt={hurt} />
+        {found && found.needs[0] !== "mix" && <HeadsUp found={found} />}
+        {hurt && (
+          <div className="eg-results-head">
+            <button type="button" className="eg-link" onClick={() => search("")}>
+              Show everything
+            </button>
+          </div>
+        )}
+        {found && !hurt && (
           <div className="eg-results-head">
             <h2>{heading(found)}</h2>
             {found.unknown.length > 0 && <p>We couldn’t match {found.unknown.join(" or ")}.</p>}
+            {found.also.length > 0 && <p>Also in your question: {found.also.join(", ")}.</p>}
             {found.shared && <p>Ecolab’s bar sheet prints {SHARED_CODE.code} for both of these. Tap the pack you mean.</p>}
             {/* The whole request, before any one item in it. */}
             <div className="eg-actions">
               <button type="button" className={found.understood ? "eg-link" : "eg-button"} onClick={() => ask(askAnything(typed, found.needs.every((n) => n === "delivery") && (found.rows.length > 0 || found.strips)))}>
-                Send my question to {BRANCH.name}
+                Review my question
               </button>
               <button type="button" className="eg-link" onClick={() => search("")}>
                 Show everything
@@ -254,8 +305,8 @@ export function ProductsPage() {
               <div className="eg-group-items">
                 <h2>{pad.name}</h2>
                 <ul>
-                  {PRODUCTS.filter((p) => p.pad === pad.id).map((p) => (
-                    <Row key={p.id} p={p} />
+                  {PRODUCTS.filter((p) => p.pad === pad.id).map((p, _, all) => (
+                    <Row key={p.id} p={p} hint={p === firstWithPacks(all)} />
                   ))}
                 </ul>
               </div>
@@ -265,7 +316,7 @@ export function ProductsPage() {
         {found && found.rows.length > 0 && (
           <ul className="eg-found">
             {found.rows.map((p) => (
-              <Row key={p.id} p={p} typed={typed} />
+              <Row key={p.id} p={p} typed={typed} closest={!found.understood} hint={p === firstWithPacks(found.rows)} />
             ))}
           </ul>
         )}

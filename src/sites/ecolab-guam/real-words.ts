@@ -133,6 +133,8 @@ wanters wants wardrooms warerooms wart warts wases washy wasp wasping wasps wast
 watery wats watt watts waver wavers waxer waxers weter weters whippings whit whits wice wide wides wife wifes wifing
 wile wiles wiling wime wimping wine wines wining wiped wiper wipers wire wires wiring wirings wise wish wishes
 wishing wising wite wites wits wive wives wiving writ writs
+both bash batch batches bathe bats bate beth bench benches beech belch beachy guess guesses gust gusts cram creak creamy crease poll polls polo
+poor poop poof pooh sift sifts softy sort sorts server servers swerve serge taster tasty tasted tate
 `
     .trim()
     .split(/\s+/),

@@ -3,7 +3,7 @@ import { Branch } from "../components/Branch";
 import { PadStrip } from "../components/PadStrip";
 import { StripChart, TestSwitch } from "../components/StripChart";
 import { Sinks, TapedSheet, TileWall } from "../components/WallSheet";
-import { AVAILABILITY, BASE, COLORS_NOTE, OTHER_PRODUCT, TESTS, WHAT_WE_DO, WHO, type TestId } from "../data";
+import { BASE, COLORS_NOTE, OTHER_PRODUCT, TESTS, WHAT_WE_DO, WHO, type TestId } from "../data";
 
 export function HomePage() {
   const [params, setParams] = useSearchParams();
@@ -30,10 +30,9 @@ export function HomePage() {
               <b>{WHO}</b> {WHAT_WE_DO}
             </p>
             <h1>What did your strip read?</h1>
-            <div className="eg-hint">
-              <p className="eg-how">Match your kit’s chart, then tap the number.</p>
-              <p className="eg-colors">{COLORS_NOTE}</p>
-            </div>
+            <p className="eg-hint">
+              <b>Match your kit’s chart, then tap the number.</b> {COLORS_NOTE}
+            </p>
           </div>
           <TestSwitch value={id} onChange={choose} />
         </div>
@@ -53,7 +52,6 @@ export function HomePage() {
       <section className="eg-places">
         <div className="eg-places-head">
           <h2>What do you need help with?</h2>
-          <p>{AVAILABILITY}</p>
         </div>
         <PadStrip />
       </section>
@@ -62,7 +60,7 @@ export function HomePage() {
         <TapedSheet className="eg-sheet-small">
           <p className="eg-sheet-place">Low-temp dish machine</p>
           <p className="eg-sheet-number">
-            100 <span>ppm</span>
+            100 <span>ppm target</span>
           </p>
           <p>{TESTS.chlorine.product}</p>
           <p className="eg-sheet-place">Third sink</p>

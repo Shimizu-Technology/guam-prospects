@@ -153,6 +153,10 @@ for (const engine of ["chromium", "webkit"]) {
             for (const wait of [0, 90, 350]) {
               const other = at.bands[(i + 3) % 6];
               await tap(other.left + 20, (other.top + other.bottom) / 2);
+              // A short phone brings that answer up first. Then the next number is tapped where it stands.
+              await page.waitForTimeout(350);
+              await settled(page);
+              await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
               await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
               assert.equal(await chosen(), i, "first tap");
               await page.waitForTimeout(wait);
@@ -226,6 +230,24 @@ test("the strip's words can be selected without setting or losing a reading", as
   assert.match(await page.evaluate(() => window.getSelection().toString()), /below the label/);
   assert.equal(await chosen(), 0);
   await page.close();
+});
+
+test("each number says its whole interval, and the answer says the same one", async () => {
+  const wanted = { chlorine: ["0", "Under 50", "50 to 99", "100", "101 to 200", "Over 200"], quat: ["0", "Under 150", "150 to 199", "200 to 399", "400", "Over 400"] };
+  const words = (text) => text.replace(/\s+/g, " ").trim();
+  for (const width of [390, 1280]) {
+    for (const id of Object.keys(TESTS)) {
+      const { page } = await open("chromium", width, id, { reducedMotion: "reduce" });
+      for (const [i, says] of wanted[id].entries()) {
+        const band = page.locator(".eg-band").nth(i);
+        assert.ok(words(await band.innerText()).startsWith(says), `${id} ${i}: ${words(await band.innerText())}`);
+        await band.click();
+        await page.waitForTimeout(200);
+        assert.equal(words(await page.locator(".eg-print .eg-number, .eg-answer[data-on] .eg-number").first().innerText()), `${says} ppm`);
+      }
+      await page.close();
+    }
+  }
 });
 
 test("before a number is chosen, the pad is off the scale", async () => {

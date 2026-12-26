@@ -260,15 +260,11 @@
 }
 .eg-hint {
   margin-top: 9px;
+  font-size: 16px;
   line-height: 1.35;
 }
-.eg-how {
-  font-size: min(16.5px, 4.3vw);
+.eg-hint b {
   font-weight: 600;
-}
-.eg-colors {
-  margin-top: 1px;
-  font-size: 16px;
 }
 .eg-switch {
   display: grid;
@@ -323,7 +319,7 @@
 .eg-chart {
   --row: clamp(48px, calc((100svh - 620px) / 6), 74px);
   /* Room before the first number, where the pad waits. */
-  --dock: 52px;
+  --dock: 44px;
   --paper-width: clamp(88px, 26vw, 116px);
   position: relative;
   height: calc(var(--dock) + var(--row) * 6);
@@ -340,9 +336,6 @@
 .eg-unit b {
   font-size: 17px;
   font-weight: 700;
-}
-.eg-unit span {
-  display: block;
 }
 /* Phones have less room, and say it elsewhere or not at all. */
 @media (max-width: 999px) {
@@ -411,6 +404,10 @@
 }
 .eg-number small {
   font-size: 0.7em;
+}
+/* The "to" in "50 to 99". */
+:is(.eg-mark, .eg-number) small:not(:first-child) {
+  margin-inline: 0.12em;
 }
 .eg-word {
   padding-top: 5px;
@@ -576,6 +573,12 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* What to do is strong. The limits under it are one smaller block. */
+.eg-below .eg-for,
+.eg-below + .eg-sr + .eg-note {
+  color: var(--soft);
+  font-size: 15.5px;
+}
 .eg-below .eg-call {
   justify-content: center;
   width: 100%;
@@ -615,7 +618,7 @@
     margin-block: 0 8px;
   }
   .eg-chart {
-    --dock: 47px;
+    --dock: 42px;
   }
   .eg-below {
     padding-top: 12px;
@@ -632,7 +635,7 @@
   }
   .eg-chart {
     --row: 44px;
-    --dock: 46px;
+    --dock: 40px;
   }
   .eg-number {
     font-size: 34px;
@@ -678,20 +681,21 @@
     line-height: 1.2;
   }
   .eg-header {
-    height: 48px;
+    height: 44px;
   }
   .eg-hero-head {
-    padding-top: 5px;
+    padding-top: 3px;
   }
   .eg-hint {
-    margin-top: 2px;
-    line-height: 1.25;
+    margin-top: 1px;
+    font-size: 15px;
+    line-height: 1.22;
   }
   .eg-chart {
-    --dock: 40px;
+    --dock: 34px;
   }
   .eg-switch button {
-    padding-block: 3px 10px;
+    padding-block: 1px 9px;
   }
 }
 
@@ -738,18 +742,13 @@
   }
   .eg-what {
     margin-bottom: 8px;
-    font-size: 18px;
+    font-size: 17px;
+    white-space: nowrap;
   }
   .eg-hint {
-    display: flex;
-    gap: 0 14px;
     margin-top: 12px;
     font-size: clamp(17px, 1.5vw, 19px);
     white-space: nowrap;
-  }
-  .eg-hint p {
-    margin: 0;
-    font-size: inherit;
   }
   .eg-switch {
     flex: none;
@@ -776,7 +775,7 @@
 
   /* The numbers run along the top, above the paper, so they show on the shortest laptop. */
   .eg-chart {
-    --num: clamp(34px, 3.3vw, 60px);
+    --num: clamp(29px, 2.85vw, 54px);
     --cell: calc(var(--num) + 62px);
     --strip: 352px;
     container-type: inline-size;
@@ -796,7 +795,7 @@
     font: 600 clamp(20px, 2vw, 32px)/1 var(--d-font-display);
     line-height: calc(var(--num) * 1.05);
   }
-  .eg-unit :is(b, span) {
+  .eg-unit b {
     display: none;
   }
   .eg-colors-behind {
@@ -1026,6 +1025,19 @@
     font-size: 40px;
   }
 }
+/* The one long answer keeps clear of the paper's edges. */
+@media (min-width: 1000px) and (max-height: 830px) {
+  .eg-print .eg-why[data-long] {
+    font-size: 16px;
+    line-height: 1.32;
+  }
+}
+@media (min-width: 1000px) and (max-height: 740px) {
+  .eg-print .eg-why[data-long] {
+    font-size: 15px;
+    line-height: 1.28;
+  }
+}
 @media (min-width: 1000px) and (prefers-reduced-motion: no-preference) {
   /* Just long enough for the pad to clear the space the words go in. */
   .eg-print:not([data-side="both"]) {
@@ -1227,13 +1239,15 @@
   .eg-long .eg-stop-name {
     font-size: clamp(20px, 1.95vw, 28px);
   }
-  /* A slip of paper hung from the open pad, so the words are read as that pad's. */
+  /* A second sheet the length of the strip, in the open pad's color: what's in it, then the button. */
   .eg-stop-text {
-    --one: calc((100% - var(--edge) * 2.6) / 6);
-    width: calc(var(--one) * 4 - 10px);
-    min-height: 292px;
-    margin-left: calc(var(--edge) + var(--one) * min(var(--at), 2));
-    padding: 30px 32px 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 18px 64px;
+    min-height: 226px;
+    margin-right: calc(var(--edge) * 1.6 - 22px);
+    padding: 26px 32px 24px var(--edge);
     border-top: 10px solid var(--pad);
     background: var(--fiber), var(--paper);
     box-shadow:
@@ -1244,26 +1258,31 @@
     display: none;
   }
   .eg-stop-sentence {
+    max-width: 38em;
     margin: 0;
     font: 500 clamp(1.45rem, 1.95vw, 2rem) / 1.2 var(--d-font-display);
     letter-spacing: -0.015em;
     text-wrap: pretty;
   }
   .eg-stop-side {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: 36px;
-    margin-top: 12px;
+    display: contents;
   }
   .eg-stop-side ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 36px;
     margin: 0;
-  }
-  .eg-stop-side li {
     font-size: 19px;
   }
-  .eg-stop-side li + li {
-    border-top: 1px solid var(--rule);
+  .eg-stop-side .eg-actions {
+    grid-area: 1 / 2 / 3;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: center;
+    text-align: center;
+  }
+  .eg-stop-side .eg-actions .eg-link {
+    justify-content: center;
   }
 }
 
@@ -1317,10 +1336,22 @@
   transform: translateX(-50%);
 }
 .eg-sinks-cut {
-  filter: drop-shadow(0 1.5px 2px rgb(20 10 40 / 0.38));
+  filter: drop-shadow(0 1px 0.5px rgb(20 10 40 / 0.4)) drop-shadow(0 3px 4px rgb(20 10 40 / 0.32));
 }
 .eg-sinks-plate {
   fill: var(--paper);
+}
+/* The pads' cut edge: a sliver of paper showing round it, and a dark line just inside. */
+.eg-sinks-lip {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 7;
+  stroke-linejoin: round;
+}
+.eg-sinks-edge {
+  fill: none;
+  stroke: rgb(20 10 40 / 0.34);
+  stroke-width: 2;
 }
 .eg-sinks-line {
   fill: none;
@@ -1488,6 +1519,31 @@
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
+.eg-warn {
+  padding: 14px 18px 16px;
+  background: #fff3d6;
+}
+.eg-warn b {
+  font: 600 21px/1.15 var(--d-font-display);
+  letter-spacing: -0.02em;
+}
+.eg-warn p {
+  text-wrap: balance;
+}
+.eg-warn p + p {
+  margin-top: 4px;
+}
+.eg-warn a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+/* A thumb's worth of room round the emergency numbers, without moving a line. */
+:is(.eg-warn, .eg-never p) a {
+  margin-inline: -5px;
+  padding: 12px 5px;
+}
 .eg-steps {
   margin-top: 28px;
 }
@@ -1595,6 +1651,35 @@
     font-size: clamp(3.3rem, 7.6vw, 4.2rem);
   }
 }
+/* The warning sits under the shorter of the two, on the wall and on paper. */
+@media print, (min-width: 720px) {
+  /* Name, product, number and stop slip sit level across the two; the warning ends level with the longer one. */
+  .eg-fields {
+    grid-template-rows: repeat(5, auto) 1fr;
+    row-gap: 0;
+  }
+  .eg-field {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: 1 / 6;
+    align-content: start;
+  }
+  .eg-field[data-test="quat"] {
+    grid-row: 1 / 7;
+    grid-column: 2;
+  }
+  .eg-field[data-test="quat"] > :last-child {
+    grid-row: 5 / 7;
+  }
+  .eg-field h2 + p .eg-reg {
+    display: block;
+  }
+  .eg-warn {
+    display: grid;
+    align-content: center;
+    margin-top: 12px;
+  }
+}
 @media (min-width: 860px) {
   .eg-ranges {
     padding: 48px var(--edge) 104px;
@@ -1634,23 +1719,24 @@
   margin-bottom: 4px;
   font-weight: 650;
 }
-.eg-search input {
+.eg-search textarea {
+  display: block;
   width: 100%;
   height: 52px;
-  padding-inline: 16px;
+  max-height: 156px;
+  padding: 12px 16px;
+  resize: none;
   border: 1.5px solid var(--ink);
   border-radius: 3px;
   background: #ffffff;
   font-size: 19px;
+  line-height: 25px;
 }
-.eg-search input::placeholder {
+.eg-search textarea::placeholder {
   color: var(--soft);
   opacity: 1;
 }
-.eg-search input::-webkit-search-cancel-button {
-  display: none;
-}
-.eg-search input:not(:placeholder-shown) {
+.eg-search textarea:not(:placeholder-shown) {
   padding-right: 84px;
 }
 .eg-search button {
@@ -1721,6 +1807,43 @@
 .eg-heads-up {
   padding-inline: var(--edge);
 }
+/* Above every result, and never in its way. */
+.eg-never {
+  padding: 10px var(--edge) 12px;
+  border-bottom: 1px solid var(--rule);
+  background: #fff3d6;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.eg-never b {
+  font-weight: 700;
+}
+.eg-never a:not(.eg-button) {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.eg-never[data-hurt] {
+  padding-block: 20px 22px;
+  background: var(--ink);
+  color: #ffffff;
+}
+.eg-never[data-hurt] .eg-never-steps {
+  margin-block: 8px 16px;
+  font: 600 clamp(1.55rem, 3vw, 2.3rem) / 1.14 var(--d-font-display);
+  letter-spacing: -0.015em;
+}
+.eg-never[data-hurt] .eg-button {
+  background: #ffffff;
+  color: var(--ink);
+}
+.eg-never[data-hurt] .eg-actions + p {
+  margin-top: 14px;
+}
+.eg-never[data-hurt] :focus-visible {
+  outline-color: #ffffff;
+}
 /* What has to be read first, on its own ground. */
 .eg-heads-up {
   padding-block: 18px 20px;
@@ -1754,19 +1877,19 @@
 .eg-results-head .eg-actions .eg-button {
   margin-top: 0;
 }
-/* Two chemicals that must not meet, or already have. */
-.eg-heads-up:is([data-need="hurt"], [data-need="mix"]) {
+/* Two chemicals that must not meet. */
+.eg-heads-up[data-need="mix"] {
   background: var(--ink);
   color: #ffffff;
 }
-.eg-heads-up:is([data-need="hurt"], [data-need="mix"]) .eg-link {
+.eg-heads-up[data-need="mix"] .eg-link {
   color: #ffffff;
 }
-.eg-heads-up:is([data-need="hurt"], [data-need="mix"]) .eg-button {
+.eg-heads-up[data-need="mix"] .eg-button {
   background: #ffffff;
   color: var(--ink);
 }
-.eg-heads-up:is([data-need="hurt"], [data-need="mix"]) :focus-visible {
+.eg-heads-up[data-need="mix"] :focus-visible {
   outline-color: #ffffff;
 }
 .eg-results-head {
@@ -1832,6 +1955,16 @@
     margin-top: 0;
   }
 }
+.eg-packs .eg-packs-hint {
+  margin-top: 6px;
+  color: var(--ink);
+  font-size: 16px;
+}
+@media (min-width: 860px) {
+  .eg-packs-hint {
+    display: none;
+  }
+}
 /* Each pack is a button of its own. */
 .eg-packs ul {
   display: grid;
@@ -1885,6 +2018,47 @@
     color: #ffffff;
   }
 }
+@media (min-width: 720px) {
+  .eg-group {
+    display: grid;
+    grid-template-columns: calc(var(--edge) + 116px) minmax(0, 1fr);
+  }
+  /* One strip from top to bottom, with no shadow where the groups meet. */
+  .eg-group-pad {
+    height: auto;
+    margin: 0;
+    padding: 0;
+    background: var(--fiber), linear-gradient(90deg, #f0ede6, var(--paper) 14% 80%, #e6e2d9);
+    box-shadow: 3px 0 9px rgb(15 25 50 / 0.14);
+    clip-path: inset(0 -16px 0 0);
+  }
+  .eg-group-pad .eg-stop-pad {
+    position: sticky;
+    top: 124px;
+    width: auto;
+    height: auto;
+    aspect-ratio: 8 / 7;
+    margin: 40px 16px 32px var(--edge);
+  }
+  .eg-group-items {
+    padding: 36px var(--edge) 56px clamp(32px, 4vw, 72px);
+  }
+  .eg-group h2 {
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0;
+    font-size: 48px;
+    padding-bottom: 12px;
+  }
+  /* One row doesn't need a whole group's room. */
+  .eg-group:has(.eg-row:only-child) .eg-group-items {
+    padding-block: 24px 26px;
+  }
+  .eg-group:has(.eg-row:only-child) .eg-stop-pad {
+    margin-block: 28px 24px;
+  }
+}
 @media (min-width: 860px) {
   .eg-products-head {
     display: grid;
@@ -1933,43 +2107,23 @@
   .eg-group {
     scroll-margin-top: calc(110px - 16px - var(--hdr));
   }
-  .eg-group {
-    display: grid;
-    grid-template-columns: calc(var(--edge) + 116px) minmax(0, 1fr);
-  }
-  /* One strip from top to bottom, with no shadow where the groups meet. */
-  .eg-group-pad {
-    height: auto;
-    margin: 0;
-    padding: 0;
-    background: var(--fiber), linear-gradient(90deg, #f0ede6, var(--paper) 14% 80%, #e6e2d9);
-    box-shadow: 3px 0 9px rgb(15 25 50 / 0.14);
-    clip-path: inset(0 -16px 0 0);
-  }
   .eg-group-pad .eg-stop-pad {
-    position: sticky;
     top: 142px;
-    width: auto;
-    height: auto;
-    aspect-ratio: 8 / 7;
-    margin: 40px 16px 32px var(--edge);
-  }
-  .eg-group-items {
-    padding: 36px var(--edge) 56px clamp(32px, 4vw, 72px);
-  }
-  .eg-group h2 {
-    display: block;
-    width: auto;
-    height: auto;
-    margin: 0;
-    font-size: 48px;
-    padding-bottom: 12px;
   }
   .eg-strips {
     padding-block: 20px 28px;
   }
   .eg-heads-up {
     padding-block: 28px 30px;
+  }
+  .eg-never:not([data-hurt]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 28px;
+    font-size: 17px;
+  }
+  .eg-never[data-hurt] {
+    padding-block: 32px 34px;
   }
   .eg-results-head {
     padding-top: 32px;
@@ -1991,6 +2145,17 @@
   }
   .eg-row-name {
     max-width: 38em;
+  }
+  /* The Ask button stays near what it asks about, on the widest screen too. */
+  .eg-found {
+    max-width: calc(1080px + var(--edge) * 2);
+  }
+  .eg-group-items ul {
+    max-width: 1080px;
+  }
+  .eg-group:has(.eg-row:only-child) .eg-row {
+    padding-block: 14px;
+    border: 0;
   }
   .eg-row h3 {
     font-size: 26px;
@@ -2147,6 +2312,10 @@
   }
   .eg-office-strip .eg-lines a {
     font-size: clamp(2.6rem, 4.6vw, 5rem);
+    line-height: 1.15;
+  }
+  .eg-office-strip .eg-lines p {
+    margin-top: 10px;
   }
   .eg-office-strip .eg-lines div + div a {
     font-size: clamp(1.7rem, 2.2vw, 2.4rem);
@@ -2200,13 +2369,16 @@
     line-height: 1.3;
   }
   .eg-sheet-full h1 {
-    margin: 0 0 5pt;
-    font-size: 26pt;
+    margin: 0 0 4pt;
+    font-size: 23pt;
   }
   .eg-fields,
   .eg-log-halves {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20pt;
+    gap: 5pt 20pt;
+  }
+  .eg-fields {
+    row-gap: 0;
   }
   .eg-field[data-test] {
     padding: 7pt 0 0;
@@ -2217,17 +2389,23 @@
   .eg-field h2 {
     font-size: 15pt;
   }
+  .eg-field h2 br {
+    display: none;
+  }
+  .eg-field h2 + p .eg-reg {
+    display: inline;
+  }
   .eg-field p {
-    margin-top: 3pt;
+    margin-top: 2pt;
     line-height: 1.3;
   }
   .eg-field .eg-field-number {
-    margin-top: 5pt;
-    font-size: 44pt;
+    margin-top: 3pt;
+    font-size: 39pt;
   }
   .eg-field .eg-field-limit {
     margin-block: 3pt 5pt;
-    font-size: 15pt;
+    font-size: 13.5pt;
   }
   .eg-field-stop {
     margin-block: 4pt;
@@ -2239,25 +2417,42 @@
   .eg-field-stop p:first-child {
     font-size: 14pt;
   }
+  .eg-warn {
+    padding: 4pt 7pt 5pt;
+    margin-top: 5pt;
+    border: 1.5pt solid #000000;
+    background: none;
+  }
+  .eg-warn b {
+    font-size: 14pt;
+  }
+  .eg-warn p + p {
+    margin-top: 1pt;
+    text-wrap: wrap;
+  }
   .eg-steps {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0 20pt;
-    margin-top: 7pt;
+    gap: 0 10pt;
+    margin-top: 5pt;
     padding-top: 5pt;
     border-top: 5pt solid #000000;
   }
   .eg-steps h2,
   .eg-log h2 {
-    font-size: 19pt;
+    font-size: 18pt;
   }
   .eg-steps ol {
     grid-row: 1 / 3;
     grid-column: 2;
     margin: 0;
+    font-size: 10pt;
   }
   .eg-steps p {
-    margin-top: 3pt;
+    max-width: 10em;
+    margin-top: 1pt;
+    font-size: 10pt;
+    line-height: 1.25;
     font-weight: 700;
   }
   .eg-steps a {
@@ -2280,7 +2475,7 @@
     border-color: #000000;
   }
   .eg-log :is(th, td) {
-    height: 15.5pt;
+    height: 15pt;
     border-color: #000000;
     font-size: 11pt;
   }
@@ -2288,7 +2483,7 @@
     border-color: #000000;
   }
   .eg-log .eg-log-notes td {
-    height: 46.5pt;
+    height: 45pt;
   }
   .eg-log thead th {
     border-color: #000000;

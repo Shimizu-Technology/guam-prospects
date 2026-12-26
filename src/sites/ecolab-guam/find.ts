@@ -1,7 +1,8 @@
+import { splitOrder } from "../../kit/order.ts";
 import { PRODUCTS, SHARED_CODE, type Product } from "./data.ts";
 import { brokenRow, byHand, FOR_THE_OFFICE, highTemp, needs, reading, type Need } from "./needs.ts";
 import { ruledOut } from "./ruled-out.ts";
-import { hasSize } from "./sizes.ts";
+import { hasSize, withoutSize } from "./sizes.ts";
 import { corrected, plain, single, tokens } from "./spelling.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
@@ -22,7 +23,7 @@ const AROUND = new Set(
     "few find first found full gal gallon get getting give go goes going good got great guam guy had happen harmon has have havent having heavy hello help here hey hi how id if ill im industrial instead into is isnt it its ive jug just keep kind know last left let lets like list little long look looking lot lots made make making many maybe me might month more morning most much must my " +
     "need needed needs next night not now of off offer office often ok okay old one only onto open option order ordering other our out oz pack pail per piece place please pls possible price pricing product products professional put quick quote ran really recommend refill regular replace replacement restaurant right run running safe safely said same say see sell selling send set several shop should show size some somebody someone something soon " +
     "sort start still stock stocked stop store stuff such supplies supply supplier sure take tell than thank thanks that thats the their them then there these they thing things think this those though through till today together tomorrow tonight too try trying two type until up urgent us use used using usually very via want wanted wants was way we week well went were weve what whats when where which while who why will within without wont work working works would x yes yesterday yet you your " +
-    "asap bottle box carton carry dirty duty guest guests hafa adai kitchen kitchens staffs lb taste tasting smell smells smelly stink stinks white cloudy spotty streaky film residue buildup ring mark haze hazy sticky slimy greasy new pit cartridge alcohol drinking lipstick spot washer table log appliance streak").split(" ").map(single),
+    "asap bottle box carton carry dirty duty guest guests hafa adai kitchen kitchens staffs lb taste tasting smell smells smelly stink stinks white cloudy spotty streaky film residue ring mark haze hazy sticky slimy greasy new pit cartridge alcohol drinking lipstick spot washer table log appliance streak").split(" ").map(single),
 );
 const JOINS = new Set(["and", "or", "plus", "n"]);
 /** What comes after these says where it's for, not what it is. */
@@ -80,7 +81,8 @@ interface Span {
 function cut(part: string): { spans: Span[]; strange: string[] } {
   let place = false;
   const words: { w: string; place: boolean }[] = [];
-  for (const w of tokens(part)) {
+  for (const w of tokens(corrected(part))) {
+    if (JOINS.has(w)) continue;
     if (FOR.has(w) && !KNOWN.has(w)) place = words.length > 0;
     else if (KNOWN.has(w) || !AROUND.has(w)) words.push({ w, place });
   }
@@ -143,29 +145,24 @@ function partRows({ spans, strange }: ReturnType<typeof cut>): Group[] {
   return groups.sort((a, b) => best(b) - best(a)).map((g) => g.rows);
 }
 
-/** Names with an "and" in them aren't two things. */
-const parts = (text: string) => {
-  const list: string[] = [];
-  for (const part of text.replace(/\b(sink|pots?|spray) (?:&|and|n) (surface|pans?|wipe)\b/gi, "$1 $2").split(/[,;/+&]|\.\s/)) {
-    let now: string[] = [];
-    for (const word of part.split(" ")) {
-      if (JOINS.has(word.toLowerCase())) {
-        list.push(now.join(" "));
-        now = [];
-      } else now.push(word);
-    }
-    list.push(now.join(" "));
-  }
-  return list.filter((p) => p.trim());
-};
+/** A whole order, one item at a time. Names with an "and" in them aren't two things. */
+const parts = (text: string) =>
+  splitOrder(text.replace(/\b(sink|pots?|spray) (?:&|and|n) (surface|pans?|wipe)\b/gi, "$1 $2").replace(/(?<=\s)n(?=\s)/gi, "and"), { names: PRODUCTS.map((p) => p.name) });
 
-function search(text: string): { ids: string[]; clear: boolean } {
-  const right = corrected(text);
-  const cuts = parts(right).map(cut);
-  const rows = cuts.map(partRows);
-  const groups = rows.flat();
-  /** Every word known, and one thing for each part. */
-  const clear = cuts.every((c) => c.strange.length === 0) && rows.every((r) => r.length === 1);
+/** "3 cases of", "20 ctn", "2 boxes", "x3": how many, which is the buyer's to say. */
+const COUNT =
+  /(?<![\p{L}\p{N}.,/-])(?:\d{1,4}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|half an?)\s?(?:cases?|cs|ctns?|cartons?|box(?:es)?|bx|ea|each|pcs|pieces?|packs?|pks?|pails?|buckets?|drums?|jugs?|bottles?|rolls?|dozens?|dz|doz)(?:\s+of)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])x\s?\d{1,3}(?![\p{L}\p{N}])|^\s*\d{1,3}\s*x?\s+(?=\p{L}{3})(?!(?:comp|bay|basin|sink|rack|door|tank|gal|inch|liter)\p{L}*)/giu;
+
+/** One item of the request: the codes in it, and the rows its words find. */
+function readPart(part: string) {
+  const code = findCodes(part);
+  const words = cut(code.rest.replace(COUNT, " "));
+  return { part, code, words, groups: partRows(words) };
+}
+type Part = ReturnType<typeof readPart>;
+
+function search(read: Part[], text: string): string[] {
+  const groups = read.flatMap((r) => r.groups);
   const order = [...PRODUCTS.map((p) => p.id), "strips"];
   // "Bleach" goes with a test strip. It isn't one.
   for (const g of groups) if ((g.get("strips") ?? 0) < 10) g.delete("strips");
@@ -173,14 +170,14 @@ function search(text: string): { ids: string[]; clear: boolean } {
   const named = groups.find((g) => Math.max(...g.values()) >= 20);
   for (const g of groups) if (named && g !== named && [...g.keys()].some((id) => named.has(id))) for (const id of g.keys()) if (!named.has(id)) g.delete(id);
   const ids = groups.flatMap((g) => [...g].sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0])).map(([id]) => id));
-  if (ids.length > 0) return { ids: [...new Set(ids)], clear };
+  if (ids.length > 0) return [...new Set(ids)];
   // Still typing: "oas", "pest eli".
   const start = plain(text);
-  const starting = start.length < 3 || AROUND.has(start) || FOR.has(start) || NOT_A_START.has(start) ? [] : PRODUCTS.filter((p) => [p.name, ...(p.names ?? []), ...(p.models ?? []), ...WORDS[p.id]!.is].some((t) => plain(t).startsWith(start)));
-  return { ids: starting.map((p) => p.id), clear: false };
+  if (start.length < 3 || start.length > 40 || AROUND.has(start) || FOR.has(start) || NOT_A_START.has(start)) return [];
+  return PRODUCTS.filter((p) => [p.name, ...(p.names ?? []), ...(p.models ?? []), ...WORDS[p.id]!.is].some((t) => plain(t).startsWith(start))).map((p) => p.id);
 }
 /** Whole words of their own that only start like something here. */
-const NOT_A_START = new Set("man mix mixed line large high hard cut war wait train soft speed count cloud single touch term bath bed bee blue can car deli dip drain dry egg fab food fruit gas hot kit low mac metal mini multi pant pep ramen rest rin san sheet sing small spa spot sun tow wash wet".split(" "));
+const NOT_A_START = new Set("man mix mixed line large high hard cut war wait train soft speed count cloud single touch term bath bed bee blue can car deli dip drain dry egg fab food fruit gas hot kit low mac metal mini multi pant pep pool guest beach ramen rest rin san sheet sing small spa spot sun tow wash wet".split(" "));
 
 /** Every whole order code and EPA number in the text, and what is left without them. */
 function findCodes(query: string) {
@@ -198,7 +195,7 @@ function findCodes(query: string) {
   for (const code of CODES.keys()) take(new RegExp(String.raw`#?(?<![\d-])${[...code].join("[\\s-]?")}(?![\d]|-\d)`), CODES.get(code)!);
   // The rest of the long numbers, except phone numbers, dates and the postal code.
   const unknown = (rest.replace(/\(?\b671\)?[\s.-]*\d{3}[\s.-]?\d{4}\b|\b\d{3}-\d{4}\b|\b(?:19|20)\d\d-\d{1,2}-\d{1,2}\b|\b969\d\d\b|\b1?-?800-\d{3}-\d{4}\b/g, " ").match(/(?<![\d.-])(?:\d{5,}(?:-\d+)*|\d{3,}(?:-\d+)+)(?![\d])/g) ?? []) as string[];
-  return { rows: [...new Set(rows)], unknown, rest: rest.replace(/#/g, " ").replace(/\s+/g, " ").trim() };
+  return { rows: [...new Set(rows)], unknown, rest: rest.replace(/#/g, " ").replace(/[^\S\n]+/g, " ").trim() };
 }
 const CODES = new Map<string, Product[]>([[SHARED_CODE.code, SHARED_CODE.items.map((i) => byId(i.id))]]);
 for (const p of PRODUCTS) for (const { code } of p.packs ?? []) if (code && code !== SHARED_CODE.code) CODES.set(digits(code), [p]);
@@ -207,7 +204,7 @@ for (const p of PRODUCTS) for (const { code } of p.packs ?? []) if (code && code
 export function namedIn(text: string): Name[] {
   const { rest, rows } = findCodes(text);
   const found: Name[] = rows.map((p) => ({ p, says: p.name }));
-  for (const part of parts(corrected(rest))) for (const { key } of cut(part).spans) if (NAMES.has(key) && !NAMES.get(key)!.kind) found.push(NAMES.get(key)!);
+  for (const part of parts(rest)) for (const { key } of cut(part).spans) if (NAMES.has(key) && !NAMES.get(key)!.kind) found.push(NAMES.get(key)!);
   return found.filter((a, i) => found.findIndex((b) => b.says === a.says) === i);
 }
 
@@ -233,69 +230,92 @@ export interface Found {
   shared: boolean;
   /** Codes that aren't on this page, as typed. */
   unknown: string[];
+  /** Items in the request that found nothing, as typed, when others did. */
+  also: string[];
   /** Every word typed is accounted for. */
   understood: boolean;
 }
 
-const NAMES_US = new Set(["ecolab", "product", "guam", "harmon"]);
 /** The only words that can go by without changing the request. */
 const PLAIN = new Set("a an the do does you u have got carry sell any some please pls i we need want can could get buy me us of hi hello and or for".split(" "));
+/** Who, when and where. An order says these too, and they aren't something to look for. */
+const AROUND_AN_ORDER = new Set(
+  ("po ref account attn chef manager monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun weekend january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec am pm noon morning afternoon " +
+    "tumon tamuning dededo yigo hagatna agana barrigada mangilao yona talofofo inarajan merizo umatac agat piti asan sinajana ordot chalan pago mongmong toto maite saipan tinian rota deliver delivery pickup ship drop leave back door gate loading dock call text email").split(" ").map(single),
+);
+const nothingToFind = ({ part, code }: Part) =>
+  (code.rows.length === 0 && code.unknown.length > 0) || (!/[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u.test(part) && tokens(code.rest.replace(COUNT, " ")).every((w) => AROUND.has(w) || FOR.has(w) || PLAIN.has(w) || AROUND_AN_ORDER.has(w) || /^\d+$/.test(w))) || needs(part).length > 0;
+/** The item as it was typed, without the amount. A long one is only the start of it: the whole of it is in the question. */
+const short = (part: string) => {
+  const says = part.replace(COUNT, " ").replace(/\s+/g, " ").replace(/^[\s,.;:-]+|[\s,.;:!?-]+$/g, "") || part;
+  return says.length > 40 ? `${says.slice(0, 40).replace(/\s\S*$/, "")}…` : says;
+};
 
-/** Null when nothing was asked, which shows everything. */
+/** Null when nothing was asked, which shows everything. Any mark at all is a question. */
 export function find(query: string): Found | null {
-  const asked = query.trim().replace(/\s+/g, " ");
-  if (!asked || tokens(asked).every((w) => NAMES_US.has(w))) return null;
+  const asked = query.trim().replace(/[^\S\n]+/g, " ");
+  if (!asked) return null;
 
   const need = needs(asked);
   const { ids: refused, rest: wish } = ruledOut(asked);
-  const code = findCodes(wish);
+  const read = parts(wish).map(readPart);
   const text = reading(asked);
   const named = namedIn(wish).map(({ p }) => p);
   const low = (p: Product) => p.id === "ultra-san";
+  let unknown = [...new Set(read.flatMap((r) => r.code.unknown))];
 
   let rows = named;
   let strips = false;
-  let shared = code.rows.length > 1 && digits(wish).includes(SHARED_CODE.code);
-  let clear = false;
-  if (need.includes("repair")) rows = [...(brokenRow(text) ? [byId(brokenRow(text)!)] : []), ...named];
+  let shared = false;
+  let also: string[] = [];
+  let found = false;
+  if (need.includes("hurt") || need.includes("mix")) rows = [];
+  else if (need.includes("repair")) rows = [...(brokenRow(text) ? [byId(brokenRow(text)!)] : []), ...named];
   else if (need.includes("silver")) rows = [byId("hand-dishwashing"), ...named];
   else if (need.includes("heat")) rows = [byId("dishmachines"), ...named];
   else if (need.includes("counter")) rows = [...named, byId("oasis-146"), byId("sink-surface")];
+  else if (need.includes("sink")) rows = [...named, byId("oasis-146")];
   else if (!need.some((n) => FOR_THE_OFFICE.has(n))) {
     // "Safety data sheet" isn't a bed sheet.
-    const found = search(need.includes("sheets") ? code.rest.replace(/\b(?:m?sds|(?:safety|spec|tech|technical|data|product|info)(?: data)? (?:sheets?|info\w*))\b/gi, " ") : code.rest);
-    clear = found.clear || code.rest === "";
-    strips = found.ids.includes("strips");
-    const ids = found.ids.filter((id) => id !== "strips");
+    const looking = need.includes("sheets") ? parts(wish.replace(/\b(?:m?sds|(?:safety|spec|tech|technical|data|product|info)(?: data)? (?:sheets?|info\w*))\b/gi, " ")).map(readPart) : read;
+    const ids = search(looking, looking.map((r) => r.code.rest).join(" "));
+    found = true;
+    strips = ids.includes("strips");
     // "6102047 canisters" says which of the two.
-    const meant = code.rows.filter((p) => ids.includes(p.id));
-    rows = [...new Set([...(shared && meant.length > 0 ? meant : code.rows), ...ids.map(byId)])];
-    shared &&= meant.length !== 1;
+    const both = looking.find((r) => r.code.rows.length > 1 && digits(r.part).includes(SHARED_CODE.code));
+    const meant = both ? both.code.rows.filter((p) => ids.includes(p.id)) : [];
+    shared = !!both && meant.length !== 1;
+    const codes = looking.flatMap((r) => (r === both && meant.length > 0 ? meant : r.code.rows));
+    rows = [...new Set([...codes, ...ids.filter((id) => id !== "strips").map(byId)])];
     if (rows.length === 0 && !strips) {
       const start = digits(asked);
       const typing = start.length >= 4 && start === asked.replace(/[\s#-]/g, "");
       rows = PRODUCTS.filter((p) => p.packs?.some((k) => (typing ? k.code && digits(k.code).startsWith(start) : hasSize(asked, k.size))));
-      if (typing && rows.length > 0) code.unknown.length = 0;
-    }
+      if (typing && rows.length > 0) unknown = [];
+    } else also = [...new Set(looking.filter((r) => r.groups.every((g) => g.size === 0) && r.code.rows.length === 0 && !nothingToFind(r)).map((r) => short(r.part)))];
   }
   if (need.includes("ranges") && !/\b(?:strips?|paper|kit)\b/.test(text)) strips = false;
-  if (/\b(?:test|testing) (?:strips?|paper|kit)\b|\b(?:chlorine|quat) strips?\b/.test(text) && !need.includes("reading")) strips = true;
+  if (/\b(?:test|testing) (?:strips?|paper|kit)\b|\b(?:chlorine|quat) strips?\b/.test(text) && !need.some((n) => n === "reading" || n === "mix" || n === "hurt")) strips = true;
 
   const hot = highTemp(text);
   const hands = byHand(text) && !named.some(low);
-  rows = [...new Set(rows)].filter((p) => !refused.has(p.id) && !(low(p) && (hot || hands)));
+  rows = [...new Set(rows)].filter((p) => !refused.has(p.id) && !(low(p) && (hot || hands || need.includes("silver"))));
   // A size only decides the order. It never picks a pack.
   const fits = (p: Product) => Number(!!p.packs?.some((k) => hasSize(asked, k.size)));
   rows.sort((a, b) => fits(b) - fits(a));
 
-  const understood = need.length === 0 && refused.size === 0 && wish === asked && code.unknown.length === 0 && clear && allSaid(code.rest, rows, strips);
-  return { asked, rows, strips, needs: need, shared, unknown: code.unknown, understood };
+  const understood = found && need.length === 0 && refused.size === 0 && wish === asked && unknown.length === 0 && also.length === 0 && read.length > 0 && read.every((r) => allSaid(r, rows, strips));
+  return { asked, rows, strips, needs: need, shared, unknown, also, understood };
 }
 
-/** Is every word one these rows are listed under? */
-function allSaid(text: string, rows: Product[], strips: boolean) {
+/** Is every word one these rows are listed under? How many, and a pack printed on the row, are fine too. A size or a brand that isn't there is not. */
+function allSaid({ code, words, groups }: Part, rows: Product[], strips: boolean) {
+  if (groups.length > 1 || (groups.length === 0 && code.rows.length === 0) || OTHER_BRANDS.test(code.rest)) return false;
   const shown = new Set([...rows.map((p) => p.id), ...(strips ? ["strips"] : [])]);
-  const spans = parts(corrected(text)).flatMap((part) => cut(part).spans);
-  const said = new Set(spans.filter((s) => [...s.rows.keys()].some((id) => shown.has(id))).flatMap((s) => s.key.split(" ")));
-  return tokens(corrected(text)).every((w) => PLAIN.has(w) || said.has(w) || spans.some((s) => RUN_ON.has(w) && s.key === RUN_ON.get(w)));
+  const said = new Set(words.spans.filter((s) => [...s.rows.keys()].some((id) => shown.has(id))).flatMap((s) => s.key.split(" ")));
+  const mine = rows.filter((p) => code.rows.includes(p) || groups.some((g) => g.has(p.id)));
+  const rest = mine.flatMap((p) => p.packs ?? []).reduce((t, k) => withoutSize(t, k.size), code.rest).replace(COUNT, " ");
+  return tokens(corrected(rest)).every((w) => PLAIN.has(w) || said.has(w) || words.spans.some((s) => RUN_ON.has(w) && s.key === RUN_ON.get(w)));
 }
+/** Found as what it is, but not what's on the row. */
+const OTHER_BRANDS = /\bclo?rox\b/i;

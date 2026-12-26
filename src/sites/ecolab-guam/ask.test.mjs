@@ -52,9 +52,9 @@ async function close(page) {
 const squash = (text) => text.replace(/\s+/g, " ");
 
 // The search, the button that opens its sheet, and the rows the sheet shows. Nothing else is worked out from the words.
-const WHOLE = "Send my question to Ecolab Guam";
+const WHOLE = "Review my question";
 const REQUESTS = [
-  ["Need 2 cs 6117781 delivered to Agat by Wed", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product", "Label says"]],
+  ["Need 2 cs 6117781 delivered to Agat by Wed", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product", "Code 6117781", "Label says"]],
   ["need oasis 146 1 gal", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product", "Label says"]],
   ["Oasis 146 64 oz", WHOLE, []],
   ["oaisis 146", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product", "Label says"]],
@@ -62,18 +62,30 @@ const REQUESTS = [
   ["2.5 gal orange force and stainless spray", WHOLE, []],
   ["I need a quote for hand soap, floor cleaner and oasis 146 for my cafe in tamuning", WHOLE, []],
   ["4 cases of oasis 146 and 2 pails ultra san delivered to tumon by friday", "Ask about Ultra San™", ["Product", "Label says"]],
-  ["sliver sanitizer for the banquet", "Ask about hand dishwashing", ["Product", "Label says"]],
+  ["sliver sanitizer for the banquet", "Ask about hand dishwashing", ["Closest item listed", "Silver"]],
   ["live roaches & heat damage, no data", WHOLE, []],
   ["can i mix bleach with vinegar", WHOLE, []],
   ["es-2000 wont drain, water on floor", "Ask about dish machines", ["Product"]],
   ["test strips for Oasis 146 by Friday", "Ask about test strips", ["About"]],
+  ["  two lines,\n  spaces kept  ", WHOLE, []],
+  ["clorox", "Ask about Ultra San™", ["Closest item listed", "Label says"]],
+  ["Harmon", WHOLE, []],
+  ["消毒液", WHOLE, []],
+  ["세제 있어요?", WHOLE, []],
+  ["??!🧽", WHOLE, []],
+  ["Ecolab product", WHOLE, []],
+  ["2", WHOLE, []],
+  ["👨‍👩‍👧 𩸽 𠮷 % ((( \\ __proto__", WHOLE, []],
+  ["constructor", WHOLE, []],
+  [`${"3 cases napkins, 2 boxes gloves, ".repeat(40)}4 cases orange force, NO substitutes, call before 6 am`, WHOLE, []],
+  ["x".repeat(3000), WHOLE, []],
   ["forklift parts “today” 5'6\"", WHOLE, []],
 ];
 
 for (const engine of ["chromium", "webkit"]) {
   describe(engine, { concurrency: 2 }, () => {
     for (const [typed, button, rows] of REQUESTS) {
-      test(`"${typed}" is sent as typed`, async () => {
+      test(`"${typed.slice(0, 60)}" is sent as typed`, async () => {
         const page = await open(engine, products());
         await search(page, typed);
         assert.doesNotMatch(await page.locator(".eg-results").innerText(), /\bmatch(?:es)?\b(?! that wording)/i, "no result claims to be a match");
@@ -95,7 +107,7 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(await question(page).inputValue(), "need oasis 146 1 gal");
       await fillIn(page);
       const message = squash(await preview(page));
-      assert.match(message, /Pack: 6 × 64 oz \(6102194\)/);
+      assert.match(message, /Pack: 6 × 64 oz \(6102194\) Ecolab also prints this code for 2 × 64 oz\. Which one is it\?/);
       assert.doesNotMatch(message, /4 × 1 gal/);
       await page.close();
     });
@@ -127,21 +139,106 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
-    test("never mix is on the page for everyone, and 911 comes first once it's happened", async () => {
+    test("a blank search asks an empty question, with ours to add", async () => {
+      const page = await open(engine, `${base}/ecolab-guam/contact`);
+      await page.getByRole("button", { name: "Ask about something else" }).click();
+      assert.equal(await question(page).inputValue(), "");
+      await page.locator(".kit-suggest").click();
+      assert.equal(await question(page).inputValue(), "What do you have on Guam, and what does it cost?");
+      await page.close();
+    });
+
+    test("the item tapped comes off the message, and goes back", async () => {
+      const page = await open(engine, products("orange force for 3 kitchens"));
+      await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
+      await page.getByRole("button", { name: /^Remove .* from the message$/ }).click();
+      await fillIn(page);
+      const without = await preview(page);
+      assert.doesNotMatch(without, /Product:/);
+      assert.ok(without.includes("orange force for 3 kitchens"));
+      await page.getByRole("button", { name: "Edit" }).click();
+      await page.getByRole("button", { name: /^Put back/ }).click();
+      assert.match(await preview(page), /Product: Orange Force/);
+      await page.close();
+    });
+
+    test("Enter searches, Shift and Enter starts a line, and the box grows to hold an order", async () => {
       const page = await open(engine, products());
-      const never = page.getByText("Never mix chemicals.");
-      await never.waitFor();
-      assert.equal(await never.isVisible(), true);
-      await search(page, "4 cases of oasis 146 and 2 pails ultra san");
-      assert.equal(await never.isVisible(), true);
+      const tall = () => box(page).evaluate((el) => el.clientHeight);
+      const one = await tall();
+      await box(page).pressSequentially("2 ultra san");
+      await box(page).press("Shift+Enter");
+      await box(page).pressSequentially("3 orange force");
+      await box(page).press("Shift+Enter");
+      await box(page).pressSequentially("eggs");
+      await box(page).press("Enter");
+      assert.equal(await box(page).inputValue(), "2 ultra san\n3 orange force\neggs");
+      assert.ok((await tall()) > one + 20, "taller");
+      assert.equal(await box(page).evaluate((el) => el.scrollHeight <= el.clientHeight + 4), true, "nothing is hidden");
+      assert.equal(await page.locator(".eg-row").count(), 2);
+      assert.ok(await page.getByText("Also in your question: eggs.").isVisible());
+      await page.getByRole("button", { name: "Clear" }).click();
+      assert.equal(await tall(), one);
+      await page.close();
+    });
+
+    test("the safety lines are above the results, whatever is typed", async () => {
+      const page = await open(engine, products());
+      const block = page.locator(".eg-never");
+      for (const typed of ["", "bleach", "hello", "4 cases of oasis 146 and 2 pails ultra san", "🍜", "bleach and ammonia"]) {
+        await search(page, typed);
+        assert.equal(
+          squash(await block.innerText()),
+          "Never mix chemicals. Use water only. Splashed, swallowed or breathed in? Fresh air. Rinse eyes 15 to 20 minutes. Call the label’s emergency line, 1-800-328-0026, or 911.",
+          typed,
+        );
+        assert.equal(await block.locator("a[href='tel:+18003280026']").count(), 1);
+        const { top, row } = await page.evaluate(() => ({ top: document.querySelector(".eg-never").getBoundingClientRect().bottom, row: document.querySelector(".eg-row")?.getBoundingClientRect().top ?? Infinity }));
+        assert.ok(top <= row, "above the rows");
+      }
+      await page.close();
+    });
+
+    test("two chemicals get the warning first and nothing to buy", async () => {
+      const page = await open(engine, products("mix bleach and Sink & Surface"));
+      assert.equal(await heading(page).innerText(), "Don’t mix them.");
+      assert.equal(await page.locator(".eg-row, .eg-strips").count(), 0);
+      assert.equal(await page.getByRole("button", { name: WHOLE }).count(), 1, "the question can still go");
+      await search(page, "Ultra San + Lime-A-Way");
       assert.equal(await page.locator(".eg-heads-up").count(), 0, "an order is only an order");
-      await search(page, "mixed ultra san and lime a way");
-      assert.equal(await heading(page).innerText(), "Get everyone to fresh air and call 911.");
-      const calls = await page.locator(".eg-heads-up a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
-      assert.equal(calls[0], "tel:911");
-      assert.match(calls[1], /^tel:.*6485221$/);
       assert.equal(await page.locator(".eg-row").count(), 2);
       await page.close();
+    });
+
+    test("someone hurt sees 911, the label's line, then Harmon, and nothing to buy or fill in", async () => {
+      for (const typed of ["I accidentally mixed bleach and Lime-A-Way", "Got ultra san in my eye", "Can't breathe"]) {
+        const page = await open(engine, products(typed));
+        const block = page.locator(".eg-never[data-hurt]");
+        await block.waitFor();
+        const calls = await block.locator(".eg-button, .eg-actions ~ p a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+        assert.deepEqual(calls, ["tel:911", "tel:+18003280026", "tel:+16716485221"]);
+        assert.equal(await page.locator(".eg-row, .eg-strips, .eg-heads-up").count(), 0);
+        assert.equal(await page.getByRole("button", { name: WHOLE }).count(), 0);
+        assert.equal(await page.getByRole("button", { name: /^Ask/ }).count(), 0);
+        await page.close();
+      }
+    });
+
+    test("Back right after a tap lands on the form or the results, never a blank page", async () => {
+      for (const wait of [20, 50, 300, 750]) {
+        const page = await open(engine, products());
+        await search(page, "orange force");
+        await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
+        await page.waitForTimeout(wait);
+        await page.goBack({ waitUntil: "commit" }).catch(() => {});
+        await page.waitForTimeout(700);
+        assert.equal(new URL(page.url()).pathname, "/ecolab-guam/products", `${wait} ms`);
+        assert.equal(await box(page).inputValue(), "orange force", `${wait} ms`);
+        const form = await question(page).isVisible().catch(() => false);
+        if (form) assert.equal(await question(page).inputValue(), "orange force");
+        else assert.equal(await page.locator(".eg-row").count(), 1, `${wait} ms`);
+        await page.close();
+      }
     });
 
     test("a draft belongs to the request it was written for", async () => {

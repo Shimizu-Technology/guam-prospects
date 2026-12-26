@@ -16,6 +16,7 @@ const SPELLINGS: [RegExp, string][] = [
   [/\bbar ?mats?\b/g, "bar mat"],
   [/\becolab(?=[a-z])/g, "ecolab "],
   [/\bfoaming\b/g, "foam"],
+  [/\bclo?rox\b/g, "bleach"],
   [/([a-z])(?=\d)|(\d)(?=[a-z])/g, "$1$2 "],
   [/\bthree\b/g, "3"],
   [/\b3 (?:comp|compartments|bay|basin)\b/g, "3 compartment"],
@@ -126,7 +127,7 @@ export function respell(word: string): string {
 
 /** What was typed with its slips put right, for finding things only. */
 export function corrected(asked: string): string {
-  const words = asked.split(" ");
+  const words = asked.split(/[^\S\n]/);
   const bare = words.map(plain);
   // "ultra sn", "ulta san", "smart powr": two halves that only make sense together.
   for (let i = 0; i + 1 < words.length; i += 1) {

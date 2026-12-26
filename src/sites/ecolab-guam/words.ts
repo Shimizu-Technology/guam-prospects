@@ -27,7 +27,7 @@ export const WORDS: Record<string, Words> = {
   },
   "oasis-146": {
     is: [
-      "oasis 146 multi quat sanitizer", "oasis", "oasis 146", "146", "multi quat", "quat", "quaternary", "quaternary ammonium", "sanitizer", "no rinse", "no rinse sanitizer", "sanitizer concentrate", "third sink", "3 compartment sink", "3 compartment", "3 sink",
+      "oasis 146 multi quat sanitizer", "oasis", "oasis 146", "146", "multi quat", "quat", "quaternary", "quaternary ammonium", "sanitizer", "no rinse", "no rinse sanitizer", "sanitizer concentrate", "third sink", "third compartment", "3rd compartment", "3rd sink", "3 compartment sink", "3 compartment", "3 sink", "soft serve machine", "ice cream machine",
       "sink sanitizer", "bar sink sanitizer", "mop bucket sanitizer", "bucket sanitizer", "sanitizer bucket", "bar sink", "spray and wipe", "food contact sanitizer", "surface sanitizer", "sanitizer spray", "manual sanitizer",
     ],
     also: ["floor", "mop", "mop bucket", "sink", "spray", "concentrate", "food contact", "surface"],
@@ -40,12 +40,12 @@ export const WORDS: Record<string, Words> = {
     is: [
       "hand dishwashing", "dishwashing", "dish soap", "dish detergent", "dishwashing soap", "dishwashing liquid", "dishwashing detergent", "hand dish soap", "hand dish detergent", "manual dishwashing", "dish liquid", "pot", "pan", "pots and pans", "delimer", "descaler", "lime", "lime remover", "lime scale", "scale remover", "lime scale remover", "calcium", "calcium remover", "hard water", "hard water stain", "hard water scale", "crust",
       "pantastic", "lime a way", "solid lime a way", "dip it", "dip it xp", "solid silver power", "silver power", "scout", "presoak", "dish",
-      "dish machine scale", "dish machine lime", "dish machine delimer", "dish machine descaler",
+      "dish machine scale", "dish machine lime", "dish machine delimer", "dish machine descaler", "dish machine buildup", "buildup",
     ],
     also: ["detergent", "soap", "warewashing", "sink soap", "3 compartment sink", "manual"],
   },
   "orange-force": {
-    is: ["orange force", "orange force oasis 137", "oasis 137", "137", "degreaser", "grease", "grease remover", "grease cleaner", "multi surface", "multi surface cleaner", "multi purpose cleaner", "all purpose cleaner", "greasy soil", "orange cleaner"],
+    is: ["orange force", "orange force oasis 137", "oasis 137", "137", "degreaser", "grease", "grease remover", "grease cleaner", "multi surface", "multi surface cleaner", "multi purpose cleaner", "all purpose cleaner", "greasy soil", "orange cleaner", "grease buildup"],
     also: ["cleaner", "oasis", "smoke", "surface"],
   },
   stainless: {
@@ -77,16 +77,16 @@ export const WORDS: Record<string, Words> = {
     also: ["strip"],
   },
   filtration: {
-    is: ["water filtration", "water filter", "filter", "filtration", "water", "water treatment", "water quality", "soda", "soda water", "mixed drink", "better ice"],
+    is: ["water filtration", "water filter", "filter", "filtration", "water", "water treatment", "water quality", "soda", "soda water", "mixed drink", "better ice", "ice taste", "water taste", "chlorine taste"],
     also: ["ice", "ice machine", "ice machine filter", "water filter ice machine", "filter ice machine", "ice machine water filter", "ice filter", "soda filter", "bar"],
   },
   aquanomic: {
     is: ["aquanomic", "aquanomic 2 0", "aquanomic low temp", "aquanomic 2 0 low temp", "laundry", "laundry detergent", "laundry soap", "laundry chemicals", "low temp laundry", "hotel laundry", "hotel", "linen", "linen detergent", "hotel sheet", "bed sheet", "bedsheet", "pillowcase", "on premise laundry", "opl", "fabric softener"],
-    also: ["detergent", "low temp", "resort", "laundry dispenser", "laundry equipment", "chemicals"],
+    also: ["detergent", "low temp", "resort", "laundry dispenser", "laundry equipment", "chemicals", "pool towel", "bath towel", "hotel towel", "guest towel", "beach towel"],
   },
   biocare: {
     is: ["aquanomic", "aquanomic biocare", "biocare", "biocare solid laundry", "laundry", "laundry detergent", "laundry soap", "laundry chemicals", "hotel laundry", "hotel", "linen", "linen detergent", "hotel sheet", "bed sheet", "bedsheet", "pillowcase", "on premise laundry", "opl", "fabric softener"],
-    also: ["detergent", "resort", "laundry dispenser", "laundry equipment", "chemicals"],
+    also: ["detergent", "resort", "laundry dispenser", "laundry equipment", "chemicals", "pool towel", "bath towel", "hotel towel", "guest towel", "beach towel"],
   },
   stainblaster: {
     is: ["stainblaster", "stain", "stain remover", "laundry stain remover", "spot remover", "sunscreen", "sunscreen stain", "sunscreen stain remover", "sunblock", "sunblock stain"],

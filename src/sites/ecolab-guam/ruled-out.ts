@@ -7,7 +7,7 @@ import { WORDS } from "./words.ts";
  * it, and gives back the request without it, for matching only.
  */
 
-const NOT = String.raw`\b(?:but not|anything but|everything but|other than|except(?: for)?|instead of|rather than|without|not)\s+`;
+const NOT = String.raw`\b(?:but not|anything but|everything but|other than|except(?: for)?|instead of|rather than|without|nothing with|omit|avoid|skip|leave out|not)\s+`;
 const NO = String.raw`(?<!\b(?:we|i|have|has|got|is|are|theres|there's|there)\s)\bno\s+(?!rinse\b(?! aid| additive| agent))`;
 const THE = String.raw`(?:(?:the|any|a|an|our|your|in|from)\s+){0,2}`;
 const SIZE = /^\d+(?:\.\d+)?\s*-?\s*(?:g|gal|gals|gallons?|oz|ounces?|l|liters?)\b(?:\s+(?:ones?|sizes?|packs?|pails?|bottles?|jugs?))?/i;
@@ -30,10 +30,19 @@ for (const p of PRODUCTS) {
 export function ruledOut(query: string, { no = true } = {}): { ids: Set<string>; rest: string } {
   const ids = new Set<string>();
   let rest = query;
+  // "Keep the bleach out", "chlorine-free".
+  for (const around of [/\b(?:keep|leave)\s+(?:the\s+|any\s+)?([\w -]{3,40}?)\s+out\b/gi, /(?<!\bis )\b(?!hands?\b|touch\b)([a-z]{3,}(?: \d{2,3})?)[ -]free\b/gi]) {
+    rest = rest.replace(around, (all, said: string) => {
+      const found = RULES.get(same(corrected(said)));
+      if (!found) return all;
+      for (const id of found) ids.add(id);
+      return " ";
+    });
+  }
   const start = new RegExp(`(?<!\\bwhy\\s)(?:${no ? `${NOT}|${NO}` : NOT})${THE}`, "gi");
   for (let m = start.exec(rest); m; m = start.exec(rest)) {
     const after = rest.slice(m.index + m[0].length);
-    const words = after.match(/^[^,;.?!]*/)![0].split(" ").slice(0, 6);
+    const words = after.match(/^[^,;.?!\n]*/)![0].split(" ").slice(0, 6);
     let cut = SIZE.exec(after)?.[0].length ?? 0;
     for (let n = words.length; n > 0 && cut === 0; n -= 1) {
       const said = words.slice(0, n).join(" ");
@@ -47,5 +56,5 @@ export function ruledOut(query: string, { no = true } = {}): { ids: Set<string>;
     rest = `${rest.slice(0, m.index)} ${after.slice(cut)}`;
     start.lastIndex = m.index;
   }
-  return { ids, rest: rest.replace(/\s+/g, " ").replace(/[\s,;]+$/, "").trim() };
+  return { ids, rest: rest.replace(/[^\S\n]+/g, " ").replace(/[\s,;]+$/, "").trim() };
 }

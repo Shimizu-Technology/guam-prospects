@@ -19,6 +19,8 @@ export type TestId = "chlorine" | "quat";
 export interface Reading {
   /** What the band is marked with, in ppm. */
   mark: string;
+  /** The top of the interval, when the band is one. Any number a kit can give has its own button. */
+  to?: string;
   /** "Under" or "Over", when the band is everything past that number. */
   past?: "Under" | "Over";
   /** A plain word beside the mark, where the number is a limit or a target. */
@@ -40,30 +42,28 @@ export interface StripTest {
   product: string;
   /** The product’s name as the kitchen says it, for the answer itself. */
   short: string;
-  /** Where that product is used, in as few words as fit beside the strip. */
-  machine: string;
   /** Where that product is used and its limits, read straight after its name. */
   where: string;
   reg: string;
   note?: string;
-  /** Which number to tap when the kit's reading falls between two of these. */
-  between: string;
   /** The product’s limit, kept with any question about a reading. */
   caution: string;
   readings: Reading[];
 }
 
-/** "50 ppm", "Over 200 ppm". */
-export const amount = (r: Reading) => `${r.past ? `${r.past}\u00a0` : ""}${r.mark}\u00a0ppm`;
+/** "100 ppm", "50 to 99 ppm", "Over 200 ppm". */
+export const amount = (r: Reading) => `${r.past ? `${r.past}\u00a0` : ""}${r.mark}${r.to ? ` to ${r.to}` : ""}\u00a0ppm`;
 
 const ASK_FIRST = "Ask your manager or call before using those dishes.";
 export const WET = "Keep dishes fully immersed in the sanitizer for at least 1 minute."; // f16
 const DRY = "Let dishes air dry, or rinse them with drinking water."; // f15
 export const FRESH = "Mix a fresh sink as soon as the water is dirty or diluted."; // f16
-export const NOT_ENOUGH =
-  "150 is a label rate for a narrower use. It leaves out Listeria, Salmonella and E.\u00a0coli\u00a0O157:H7."; // f16
+export const LOG_IT = "Log the number your kit shows.";
+/** Why 150 is a stop here, though the label has directions for it. */
 export const RANGE_USED =
-  "This sheet uses 200 to 400 because the label’s longer list of germs, with Listeria, Salmonella and E. coli O157:H7, needs it."; // f11 f16
+  "The label allows 150 for E.\u00a0coli and Staph, in water up to 400\u00a0ppm hardness. This sheet uses 200 to 400, which also covers Listeria, Salmonella and E.\u00a0coli\u00a0O157:H7."; // f11 f16
+/** Before the third sink, on hard, nonporous items. */
+export const FIRST = ["Remove food.", "Wash with detergent.", "Rinse with drinking water.", "Then sanitize."]; // f16
 export const HARDNESS = "For water up to 500 ppm hardness."; // f16
 
 export const TESTS: Record<TestId, StripTest> = {
@@ -74,19 +74,16 @@ export const TESTS: Record<TestId, StripTest> = {
     strip: "Chlorine strip",
     product: "Ultra San™",
     short: "Ultra San™",
-    machine: "low-temp dish machine",
     where: "in a low-temp dish machine with an automatic dispensing system. Don’t use it on silver or silver plate.",
     reg: "Reg. No. 1677-52",
     note: "High-temp machines sanitize with heat, so this check isn’t for them.",
-    // Between two numbers, the one farther from 100 is always the safer answer. Past 200 is over the label.
-    between: "From 51 to 99, tap 50. From 101 to 199, tap 200. Past 200, tap Over 200.",
     caution: "For automatic dispensing systems. Not for silver or silver plate.",
     readings: [
       { mark: "0", color: "#F1EDE6", ink: "dark", act: "Stop and adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${ASK_FIRST}`, out: true },
       { mark: "50", past: "Under", color: "#DAD3E0", ink: "dark", act: "Stop and adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${ASK_FIRST}`, out: true },
-      { mark: "50", word: "lowest", color: "#B5A8C8", ink: "dark", act: "Adjust the dispenser toward 100. Then test again.", why: `50 is the lowest the label allows. ${DRY}` },
+      { mark: "50", to: "99", word: "low", color: "#B5A8C8", ink: "dark", act: "Adjust the dispenser toward 100. Then test again.", why: `50 is the lowest the label allows. ${DRY} ${LOG_IT}` },
       { mark: "100", word: "target", color: "#685990", ink: "light", act: "Let dishes air dry, or rinse them with drinking water.", why: "100 is the label’s target." },
-      { mark: "200", word: "highest", color: "#46397A", ink: "light", act: "Adjust the dispenser toward 100. Then test again.", why: `200 is the highest the label allows. ${DRY}` },
+      { mark: "101", to: "200", word: "high", color: "#46397A", ink: "light", act: "Adjust the dispenser toward 100. Then test again.", why: `200 is the highest the label allows. ${DRY} ${LOG_IT}` },
       { mark: "200", past: "Over", color: "#211B44", ink: "light", act: "Stop and adjust the dispenser.", why: `The label’s highest is 200. Test the rinse again. ${ASK_FIRST}`, out: true },
     ],
   },
@@ -97,19 +94,15 @@ export const TESTS: Record<TestId, StripTest> = {
     strip: "Quat strip",
     product: "Oasis™ 146 Multi-Quat Sanitizer",
     short: "Oasis™ 146",
-    machine: "third sink",
-    where: "in the third sink, after dishes are washed and rinsed. For water up to 500 ppm hardness.",
+    where: "in the third sink, after food is removed and dishes are washed with detergent and rinsed.",
     reg: "Reg. No. 1677-198",
-    note: FRESH,
-    // Under 200 needs a fresh sink, 200 to 400 is all handled the same way, and past 400 is over the label.
-    between: "From 151 to 199, tap 150. From 201 to 399, tap 200. Past 400, tap Over 400.",
     caution: "At 200 to 400 ppm, for water up to 500 ppm hardness.",
     readings: [
       { mark: "0", color: "#F3B63F", ink: "dark", act: "Stop and prepare fresh sanitizer at 200\u00a0ppm.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
       { mark: "150", past: "Under", color: "#D6B747", ink: "dark", act: "Stop and prepare fresh sanitizer at 200\u00a0ppm.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
-      { mark: "150", word: "aim for 200", color: "#A9B25A", ink: "dark", act: "Stop and prepare fresh sanitizer at 200\u00a0ppm.", why: `${NOT_ENOUGH} Test the new sink. ${ASK_FIRST}`, out: true },
-      { mark: "200", word: "in range", color: "#7CA875", ink: "dark", act: WET, why: `Drain thoroughly and air dry. No rinse. ${FRESH}` },
-      { mark: "400", word: "highest", color: "#2B7063", ink: "light", act: WET, why: `Drain thoroughly and air dry. No rinse. ${FRESH} 400 is the highest the label allows.` },
+      { mark: "150", to: "199", word: "low", color: "#A9B25A", ink: "dark", act: "Stop and prepare fresh sanitizer at 200\u00a0ppm.", why: `${RANGE_USED} Test the new sink. ${ASK_FIRST}`, out: true },
+      { mark: "200", to: "399", word: "in range", color: "#7CA875", ink: "dark", act: WET, why: `Drain thoroughly and air dry. No rinse. ${FRESH} ${HARDNESS} ${LOG_IT}` },
+      { mark: "400", word: "highest", color: "#2B7063", ink: "light", act: WET, why: `Drain thoroughly and air dry. No rinse. ${FRESH} 400 is the highest the label allows, ${HARDNESS.replace("For", "for")}` },
       { mark: "400", past: "Over", color: "#14434C", ink: "light", act: "Stop and prepare fresh sanitizer at 200\u00a0ppm.", why: `The label’s highest is 400. Test the new sink. ${ASK_FIRST}`, out: true },
     ],
   },
@@ -121,7 +114,10 @@ export const OTHER_PRODUCT = "Using another product? Follow its label.";
 export const COLORS_NOTE = "Colors are decoration only.";
 
 export const WHO = "Ecolab’s Guam office, in Harmon."; // f2
-export const WHAT_WE_DO = "Dish machines, sanitizers and laundry."; // f8 f12
+export const WHAT_WE_DO = "Dish machines, sanitizers and laundry. Ask Harmon which ones are on Guam."; // f8 f12
+
+/** All three sanitizers' labels: water only, 15 to 20 minutes, and the emergency medical line. */
+export const EMERGENCY = { line: "1-800-328-0026", href: "tel:+18003280026" } as const;
 
 export const AVAILABILITY =
   "The Harmon office will tell you what’s available on Guam.";
@@ -220,8 +216,8 @@ export const PADS: Pad[] = [
     color: "#8A7156",
     sentence: "Commercial programs for cockroaches, rodents, flies, bed bugs, ants and termites. Ask whether they run on Guam.", // f13
     names: [
-      ["FoodProtect", "pest-elimination"],
-      ["HotelProtect", "pest-elimination"],
+      ["Food Protect", "pest-elimination"],
+      ["Hotel Protect", "pest-elimination"],
       ["Ecolab Pest Intelligence", "pest-elimination"],
     ],
     more: "See the pest programs",
@@ -240,7 +236,8 @@ export interface Product {
   reg?: string;
   /** Model names, each kept on one line. */
   models?: string[];
-  packs?: { size: string; code?: string }[];
+  /** `also` is another pack Ecolab has printed for the same code. */
+  packs?: { size: string; code?: string; also?: string }[];
   note?: string;
   /** For a service rather than something in a box: the question that fits it. */
   program?: string;
@@ -284,7 +281,7 @@ export const PRODUCTS: Product[] = [
     name: "Dish machines",
     inAsk: "dish machines",
     what: "Low-temp and high-temp, in single-rack, double-rack, conveyor and undercounter types. Ask about leasing and staff training. Models include", // f8 f9
-    models: ["ELT", "EHT", "ES-2000", "ES-2000HT", "ES-4000", "SMARTPOWER TSC", "Omega 5", "U-HT", "U-LT", "EC-LW"],
+    models: ["ELT", "EHT", "ES-2000", "ES-2000HT", "ES 4000", "SMARTPOWER TSC", "Omega 5", "U-HT", "U-LT", "EC-LW"],
   },
   {
     id: "oasis-146",
@@ -294,19 +291,20 @@ export const PRODUCTS: Product[] = [
     reg: "EPA Reg. No. 1677-198",
     caution: ["Label says", "At 200 to 400 ppm, for water up to 500 ppm hardness."], // f16
     packs: [
-      { size: "4 × 1 gal", code: "6117781" },
-      { size: "6 × 64 oz", code: "6102194" },
+      { size: "4 × 1 gal", code: "6117781", also: "1 gal" },
+      { size: "6 × 64 oz", code: "6102194", also: "2 × 64 oz" },
       { size: "1 × 2.5 gal", code: "6100536" },
       { size: "15 gal", code: "6117718" },
     ],
-    note: "Confirm the pack with Harmon before you order.",
+    // The product page and the bar sheet differ on one, the page and an older Oasis sheet on the other.
+    note: "Ecolab prints two packs for two of these: 6102194 is 6 × 64 oz or 2 × 64 oz, and 6117781 is 4 × 1 gal or 1 gal. Confirm the pack with Harmon before you order.",
   },
   {
     id: "sink-surface",
     pad: "sinks",
     name: "Sink & Surface Cleaner Sanitizer",
-    what: "Cleans and sanitizes hard, nonporous food-contact surfaces.", // f14 f17
-    caution: ["For use on", "Hard, nonporous food-contact surfaces."],
+    what: "Cleans and sanitizes hard, nonporous food-contact surfaces. Never mix it with bleach: that makes chlorine gas.", // f14 f17, and its EPA label
+    caution: ["Label says", "For hard, nonporous food-contact surfaces. Do not mix with bleach or other chlorinated products. It makes chlorine gas."],
     reg: "EPA Reg. No. 1677-260",
     packs: [
       { size: "2 × 2 L", code: "6102048" },
@@ -319,8 +317,8 @@ export const PRODUCTS: Product[] = [
     pad: "sinks",
     name: "Hand dishwashing",
     inAsk: "hand dishwashing",
-    what: "Detergents, presoaks and delimers: Pantastic, Lime-A-Way, Solid Lime-A-Way, Dip-It XP, Solid Silver Power and Scout.", // f14
-    names: ["Pantastic", "Lime-A-Way", "Solid Lime-A-Way", "Dip-It XP", "Solid Silver Power", "Scout"],
+    what: "Detergents, presoaks and delimers: PanTastic, Lime-A-Way, Solid Lime-A-Way, Dip-It XP, Solid Silver Power and Scout.", // f14
+    names: ["PanTastic", "Lime-A-Way", "Solid Lime-A-Way", "Dip-It XP", "Solid Silver Power", "Scout"],
   },
   {
     id: "orange-force",
@@ -426,9 +424,9 @@ export const PRODUCTS: Product[] = [
     id: "pest-elimination",
     pad: "pests",
     name: "Pest Elimination",
-    what: "FoodProtect, HotelProtect and Ecolab Pest Intelligence, for cockroaches, rodents, large and small flies, bed bugs, ants and termites. Ask whether they run on Guam.", // f13
+    what: "Food Protect, Hotel Protect and Ecolab Pest Intelligence, for cockroaches, rodents, large and small flies, bed bugs, ants and termites. Ask whether they run on Guam.", // f13
     program: "Do you run this on Guam?",
-    names: ["FoodProtect", "HotelProtect", "Ecolab Pest Intelligence"],
+    names: ["Food Protect", "Hotel Protect", "Ecolab Pest Intelligence"],
   },
 ];
 
