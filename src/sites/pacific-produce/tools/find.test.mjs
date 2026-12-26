@@ -4,6 +4,7 @@
  *
  * find.cases.txt: search = lines that match ~ close ones ^ flavor only. "-" means nothing at all.
  * hear.cases.txt: search = kind | lines that match ~ close ones.
+ * orders.cases.txt: order = lines shown | what's named as not found.
  *   kind is foods, list, need, question or none.
  * The first match has to come first. An id can be cut short as long as it's still one item.
  */
@@ -174,6 +175,74 @@ for (const it of items) {
   if (/size can/.test(it.pack ?? "")) for (const text of [`#10 can ${name}`, `number 10 cans of ${name}`, `6/#10 ${name}`]) check(ids(hear(text).matches).includes(it.id), `"${text}" loses its can`);
 }
 check(find("").matches.length === items.length && find("  ").matches.length === items.length, "an empty search is the whole list");
+
+/* 8. Whole orders. */
+for (const line of read("./orders.cases.txt")) {
+  const at = line.lastIndexOf(" = ");
+  const query = line.slice(0, at).replaceAll("\\n", "\n");
+  const [want, others = ""] = line.slice(at + 3).split("|").map((part) => part.trim());
+  const got = hear(query);
+  const show = `${got.kind} | ${ids(got.matches).join(" ")} ~ ${ids(got.near).join(" ")} | ${(got.unlisted ?? []).join(", ")}`;
+  if (want === "need") {
+    check(got.kind === "need", `${JSON.stringify(query)}: ${show}`);
+    continue;
+  }
+  const only = want.startsWith("only ");
+  const names = want.replace(/^only /, "").split(/\s+/);
+  const said = (got.unlisted ?? []).map((name) => name.toLowerCase());
+  const named = others.split(/\s+/).filter(Boolean);
+  check(names.every((name) => ids(rows(got)).some((id) => id.startsWith(name))), `${JSON.stringify(query)}: ${show}`);
+  check(!only || ids(rows(got)).every((id) => names.some((name) => id.startsWith(name))), `${JSON.stringify(query)} shows more: ${show}`);
+  check(named.every((name) => said.some((s) => s.includes(name))) && said.every((s) => named.some((name) => s.includes(name))), `${JSON.stringify(query)} names: ${show}`);
+}
+
+/* 9. Orders made from the list: every separator, or none, with amounts, days and one food that isn't here. */
+let seed = 2026;
+const roll = (n) => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n);
+};
+const pick = (of) => of[roll(of.length)];
+const NOT_HERE = ["eggs", "milk", "white bread", "tofu", "lobster tails", "paper towels", "soy sauce", "kangkong", "garlic", "shrimp", "ketchup", "white sugar", "butter", "salmon", "cream cheese", "ube", "coffee", "salt"];
+const JOINS = [", ", " and ", "\n", " & ", " + ", "; ", ", and ", "\n- ", " "];
+const COUNTS = [() => "", () => `${1 + roll(9)} cases `, () => `${1 + roll(9)} cs `, () => `${10 + roll(40)} lb `, () => `${1 + roll(9)} `, () => `${1 + roll(4)} boxes of `, () => "two cases of "];
+const ENDS = ["", " by Friday", " for Monday", " starting Monday", " for Jan 9", ", need it tomorrow", " by the 5th", "\nThanks,\nMaria", " please"];
+for (let k = 0; k < 1800; k += 1) {
+  const chosen = [];
+  for (let n = 2 + roll(5); chosen.length < n; ) {
+    const it = pick(items);
+    if (!chosen.includes(it)) chosen.push(it);
+  }
+  const join = JOINS[k % JOINS.length];
+  const style = roll(3);
+  const amount = () => (style === 0 ? "" : style === 1 ? COUNTS[1]() : join === " " ? COUNTS[1 + roll(3)]() : pick(COUNTS)());
+  const parts = chosen.map((it) => amount() + it.name.toLowerCase());
+  const other = roll(2) ? pick(NOT_HERE) : null;
+  if (other) parts.splice(1 + roll(parts.length - 1), 0, amount() + other);
+  const text = parts.join(join) + pick(ENDS);
+  const got = hear(text);
+  const said = got.unlisted ?? [];
+  check(got.kind === "foods" && chosen.every((it) => rows(got).includes(it)), `${JSON.stringify(text)} misses ${chosen.filter((it) => !rows(got).includes(it)).map((it) => it.name).join("; ")}`);
+  check(other ? said.length === 1 && other.split(" ").every((w) => said[0].toLowerCase().includes(w)) : said.length === 0, `${JSON.stringify(text)} names ${said.join(", ") || "nothing"}`);
+}
+
+/* 10. Nothing typed may stop the page. */
+const ODD = ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "[", "*", "+", "?", "constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "(".repeat(3000), "1 ".repeat(1500), "bacon ".repeat(500)];
+for (const odd of ODD) {
+  for (const text of [odd, `bacon ${odd}`, `2 cs ${odd}, 3 cs bacon`, `bacon\n${odd}\nromaine`, `no ${odd}`, `${odd} free`, `96% ${odd}`]) {
+    let got = null;
+    try {
+      got = hear(text);
+    } catch {
+      /* counted below */
+    }
+    check(got && rows(got).every((it) => it?.id), `${text.slice(0, 40)} breaks the search`);
+  }
+}
+const long = `${"5 cases bananas for the dining room, ".repeat(40)}2 cases romaine and 3 lobster tails, no substitutions`;
+check(long.length > 1200 && ids(rows(hear(long))).includes(idFor("romaine")), "the end of a long order is lost");
 
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);

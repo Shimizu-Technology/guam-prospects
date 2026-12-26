@@ -4,10 +4,10 @@ The steel is drawn: trays, cans, cartons, containers, the cold store and the nam
 
 - `geometry.swift`: distance fields to meshes, and the tray itself
 - `can.swift`: an open 10 lb. size can, empty
-- `stores.swift`: the letters pressed into the trays, the cold store, the two open containers, the shelf of closed cans and the name plate
+- `stores.swift`: the letters pressed into the trays, the cold store, the two open containers, the shelf of closed cans and the blank name plate (the name on it is live type)
 - `kernel.metal`: the path tracer and the surface of each material, under one warm light from the upper left
 - `main.swift`: loads `../tray.json`, renders, and writes PNGs
-- `set.py`: matches each photo's light and color to the tray, then adds contact shadows, thrown shadows and a hint of the food's color in the steel. Popcorn and the open cans are filled to the wall with one uncut photo
+- `set.py`: matches each photo's light and color to the tray, then adds contact shadows, thrown shadows and a hint of the food's color in the steel. Only the open cans are filled to the wall
 - `trace.mjs`: the flat version a build shows when the finished pictures are missing
 
 `../tray.json` holds the compartments and the pressed letters for the renderer and the page alike. Change a compartment there and its foods need setting again.
@@ -25,6 +25,6 @@ The steel is drawn: trays, cans, cartons, containers, the cold store and the nam
 2. Printed claims, like "96% fat-free" and "25% less salt", find the lines that print them.
 3. `find()` matches the rest to names, sizes and states. A search about price, delivery or containers with no food in it is a question.
 
-The question box holds exactly what they typed, a food's own name included (`../ask.tsx`). The plain question is only offered under the box, or opens it when they typed nothing. `leftover` says the rows don't account for every word or number typed, and `several` says there's more than one food. Either one puts the Ask button above the rows. The page never says "match".
+The question box holds exactly what they typed, a food's own name included (`../ask.tsx`). The plain question is only offered under the box, or opens it when they typed nothing. `leftover` says the rows don't account for every word or number typed, and `several` says there's more than one food. Either one puts the Ask button above the rows. An order is split at line breaks, commas, "and", "&", "+", each new amount, and where a second listed name begins. A part that finds nothing is tried again with only its food words, and if it still finds nothing it goes in `unlisted`, which the page prints as "Also in your question". `leftOut` keeps a food they ruled out ("omit", "avoid", "nothing with") off the page, and "carrots, no celery" shows the carrots only when both are fresh. The page never says "match".
 
-`node find.test.mjs` builds searches from every name, word and size in `../items.json`, tries every ingredient word in the ways people leave it out, puts every food in an order with amounts, dates and a second food, then reads `find.cases.txt` and `hear.cases.txt`. Each line of `hear.cases.txt` is `search = kind | matches ~ close`. When a search goes wrong, add it there first. If the shared reader misreads a food to leave out, fix it there, not here.
+`node find.test.mjs` builds searches from every name, word and size in `../items.json`, tries every ingredient word in the ways people leave it out, puts every food in an order with amounts, dates and a second food, then reads `find.cases.txt`, `hear.cases.txt` and `orders.cases.txt` (whole orders: `order = the first names of its foods | the words named as not found`). Each line of `hear.cases.txt` is `search = kind | matches ~ close`. When a search goes wrong, add it there first. If the shared reader misreads a food to leave out, fix it there, not here.

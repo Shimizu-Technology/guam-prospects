@@ -109,31 +109,6 @@ def serve(name, tray, scene):
     write(f"{tray}-{name}", img)
 
 
-def fill(name, tray, well, photo, inset, radius, **g):
-    """A compartment full to the wall: the photo itself, shaded where the wall stands over it."""
-    if ONLY and name not in ONLY:
-        return
-    density, margin = (2.5, 11) if tray == "desktop" else (3.5, 6)
-    w, d, (cw, ch), img = steel(tray, well, density, margin)
-    u = d * w["w"] / TRAYS["desktop"]["wells"][well]["w"]
-    im = cut(photo)[..., :3]
-    z = max(cw / im.shape[1], ch / im.shape[0])
-    im = cv2.resize(im, None, fx=z, fy=z, interpolation=cv2.INTER_AREA)
-    top, left = (im.shape[0] - ch) // 2, (im.shape[1] - cw) // 2
-    food = grade(im[top : top + ch, left : left + cw], **g) ** 2.2
-    yy, xx = np.mgrid[:ch, :cw].astype(np.float32)
-
-    def inside(dx, dy):  # distance to the edge of the filling, positive inside
-        qx = np.abs(xx - cw / 2 - dx) - (w["w"] / 2 - inset - radius) * d
-        qy = np.abs(yy - ch / 2 - dy) - (w["h"] / 2 - inset - radius) * d
-        return radius * d - np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - np.minimum(np.maximum(qx, qy), 0)
-
-    wall = np.clip(1 - inside(9 * u, 11 * u) / (17 * u), 0, 1) ** 1.3 * 0.6
-    seam = np.clip(1 - inside(0, 0) / (7 * u), 0, 1) ** 1.5 * 0.7
-    m = np.clip(inside(0, 0) + 0.5, 0, 1)[..., None]
-    write(f"{tray}-{name}", img * (1 - m) + food * ((1 - wall) * (1 - seam))[..., None] * m)
-
-
 def can(name, photo, **g):
     """A photo of the contents under the rim of the drawn can."""
     if ONLY and name not in ONLY:
@@ -160,16 +135,15 @@ def at(name, x, y, w, r=0, **more):
 FOODS = {
     "bacon": dict(well="protein", h=8, grade=dict(wb=(1.0, 1.06, 1.14), exp=1.42, sat=0.86), pieces=[
         at("bacon-1", -4, -46, 326), at("bacon-2", 6, -86, 322, -3), at("bacon-3", -3, 20, 328, 6), at("bacon-4", 3, 78, 330, 4)]),
-    "wings": dict(well="protein", h=15, grade=dict(wb=(0.97, 1.0, 1.06), exp=1.0, sat=0.78), pieces=[
-        at("wings-top", -20, -78, 156, -14), at("wings-mid", 112, -40, 158, 14), at("wings-low", 32, 55, 226, -4), at("wings-drum", -106, 14, 148, -14)]),
+    "wings": dict(well="protein", h=15, grade=dict(wb=(1.0, 1.02, 1.04), exp=1.12, sat=0.86), pieces=[at("wings", 0, 2, 352, 3)]),
     "broccoli": dict(well="vegetable", h=16, grade=dict(exp=1.06, sat=0.84), pieces=[at("broccoli", 0, 0, 222)]),
     "tomatoes": dict(well="vegetable", h=9, grade=dict(exp=0.92, sat=0.9), pieces=[at("tomatoes", -2, 4, 262, -76)]),
     "watermelon": dict(well="fruit", h=13, grade=dict(wb=(1.02, 1, 0.95), sat=0.95), pieces=[
         at("watermelon-1", -68, -26, 108, -10), at("watermelon-2", 74, -26, 98), at("watermelon-3", 6, -52, 96, 30),
         at("watermelon-4", -16, 42, 112, 6), at("watermelon-5", 72, 48, 100, -8)]),
     "grapes": dict(well="fruit", h=16, grade=dict(exp=1.12), pieces=[at("grapes", 2, 0, 222, turned=True)]),
-    "oatmeal": dict(well="starch", h=19, grade=dict(wb=(1.05, 0.99, 0.90), exp=0.95, sat=1.0), pieces=[at("oatmeal-mound", 0, -3, 216, -4)]),
-    "macaroni": dict(well="starch", h=17, grade=dict(wb=(0.93, 1.05, 1.06), exp=1.16, sat=0.70), pieces=[at("macaroni", 0, -2, 246, 2)]),
+    "rice": dict(well="starch", h=15, grade=dict(wb=(1.03, 1.0, 0.93), exp=0.84, sat=1.06), pieces=[at("rice", 0, 0, 234, 2)]),
+    "macaroni": dict(well="starch", h=17, grade=dict(wb=(0.93, 1.05, 1.06), exp=1.16, sat=0.70), pieces=[at("macaroni", 0, -2, 231, 2)]),
 }
 
 for food, scene in FOODS.items():
@@ -177,8 +151,8 @@ for food, scene in FOODS.items():
     serve(food, "phone", scene)
 # pictures for the food list, all in the same shape of tray
 serve("tomatoes-wide", "desktop", {**FOODS["tomatoes"], "well": "fruit", "pieces": [at("tomatoes", 0, -6, 238, 8)]})
-serve("macaroni-wide", "desktop", {**FOODS["macaroni"], "well": "fruit", "pieces": [at("macaroni", 0, -2, 210, 2)]})
-fill("popcorn", "desktop", "fruit", "popcorn", 17, 40)
+serve("macaroni-wide", "desktop", {**FOODS["macaroni"], "well": "fruit", "pieces": [at("macaroni", 0, -2, 198, 2)]})
+serve("popcorn", "desktop", dict(well="fruit", h=14, grade=dict(wb=(1.0, 1.0, 1.03), exp=0.98, sat=0.92), pieces=[at("popcorn", 0, 0, 236, 4)]))
 can("chili", "chili", wb=(1, 1, 1.05), exp=0.98, sat=0.88)
 can("peanut-butter", "peanut-butter", wb=(1, 1.02, 1.02), sat=0.88)
-can("tomato", "tomato-sauce", exp=1.15, sat=0.95)
+can("tomato", "tomato-sauce", wb=(1.0, 0.72, 0.62), exp=0.72, sat=1.0)

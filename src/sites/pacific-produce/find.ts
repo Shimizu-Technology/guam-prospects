@@ -122,7 +122,8 @@ const ABSENT_FOODS = new Set(
     marinara marshmallow mayonnaise mint miso molasses mozzarella mung mussel mutton nectarine nori nut nutella nutmeg octopus okra oregano oyster papaya paprika parmesan parsley parsnip passionfruit pastrami pecan penne pepperoni perch persimmon
     pesto pickle pigeon pine pinto pistachio plantain plum polenta pollock pomegranate popsicle prawn pretzel prosciutto provolone prune pumpkin quail quinoa rabbit radish raspberry relish rhubarb ricotta rosemary rum rutabaga rye saffron sage sake
     salmon salt sardine sausage sauerkraut scallop seaweed semolina sesame shallot shellfish shrimp smelt snapper sole sorbet soy spaghetti spam spinach sprout squash squid sriracha strawberry sugar sunflower swai swordfish syrup tabasco tahini tamarind tangerine
-    tapioca taro tarragon tempeh thyme tilapia tobacco trout truffle tuna turmeric turnip urchin veal venison vermicelli vodka walnut wasabi water without whiskey whisky yam yeast zucchini`),
+    tapioca taro tarragon tempeh thyme tilapia tobacco trout truffle tuna turmeric turnip urchin veal venison vermicelli vodka walnut wasabi water without whiskey whisky yam yeast zucchini
+    ube kangkong calamansi ampalaya malunggay pechay sitaw`),
 );
 /** Real words for everything else, so none is read as a slip of the keyboard. */
 const PLAIN_WORDS = new Set(
@@ -174,6 +175,7 @@ const WRITTEN: [RegExp, string][] = [
   [/(?<=\d) ?ctns?\b|\bctns?\b/g, " carton"],
   [/\b(?:half|1\/2)(?: an?| of an?)? (?=cases?\b|box(?:es)?\b|cartons?\b)/g, " "],
   [/\bcukes?\b/g, "cucumber"],
+  [/\bqtrs?\b/g, "quarter"],
   [/\bpork n beans?\b/g, "pork and beans"],
   [/\bcorn starch\b/g, "cornstarch"],
   [/\bcorn(?= beef\b)/g, "corned"],
@@ -392,7 +394,7 @@ const NEXT: [string, string[]][] = [
   ["tomato soup", ["soup-bowls-ready-to-eat-variety-pack"]], ["mushroom soup", ["soup-bowls-ready-to-eat-variety-pack"]], ["vegetable soup", ["soup-bowls-ready-to-eat-variety-pack"]],
   ["vegetable base", ["beef-base", "chicken-base"]], ["vegetable broth", ["beef-base", "chicken-base"]], ["chicken bouillon", ["chicken-base"]], ["beef bouillon", ["beef-base"]],
   ["chili without bean", ["chili-con-carne"]], ["kidney bean", ["chili-with-beans", "pork-and-beans"]], ["black bean", ["pork-and-beans", "chili-with-beans"]], ["pinto bean", ["pork-and-beans", "chili-with-beans"]], ["navy bean", ["pork-and-beans"]], ["refried bean", ["pork-and-beans", "chili-with-beans"]], ["white bean", ["pork-and-beans"]], ["baked bean", ["pork-and-beans", "chili-with-beans"]], ["lima bean", ["cut-green-beans-frozen"]], ["coffee bean", []], ["bean sprout", []], ["soy bean", []], ["mung bean", []], ["jelly bean", []], ["vanilla bean", []],
-  ["black pepper", []], ["white pepper", []], ["ground pepper", []], ["cayenne pepper", []], ["pepper mill", []], ["hot pepper", []], ["salt pepper", []], ["chili pepper", []], ["pepper spray", []],
+  ["black pepper", []], ["dr pepper", []], ["white pepper", []], ["ground pepper", []], ["cayenne pepper", []], ["pepper mill", []], ["hot pepper", []], ["salt pepper", []], ["chili pepper", []], ["pepper spray", []],
   ["red onion", ["green-onions-siboyas-chamorro"]], ["yellow onion", ["green-onions-siboyas-chamorro"]], ["white onion", ["green-onions-siboyas-chamorro"]], ["sweet onion", ["green-onions-siboyas-chamorro"]], ["onion ring", []], ["chive", ["green-onions-siboyas-chamorro"]], ["shallot", ["green-onions-siboyas-chamorro"]], ["leek", ["green-onions-siboyas-chamorro"]],
   ["dried mango", []], ["ice cube", []], ["breakfast", ["oatmeal-regular", "bacon-pre-cooked", "pork-link-sausage"]], ["breakfast sausage", ["pork-link-sausage", "portuguese-sausage"]], ["cereal", ["oatmeal-regular"]], ["granola", ["oatmeal-regular"]],
   ["seltzer water", []], ["honeydew melon", ["honeydew"]], ["frozen berry", []], ["frozen fruit", ["fruit-cocktail", "sliced-peaches", "sliced-pineapple"]], ["fried rice", ["brown-rice-enriched"]], ["cauliflower rice", []], ["rice noodle", []], ["cup", []], ["paper cup", []], ["green tea", []],
@@ -869,7 +871,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
   /** Works out what was meant, then looks it up. */
   function meaning(asTyped: string): Heard<T> {
-    const query = asOneName(asTyped);
+    const query = leftOut(asOneName(asTyped));
     const typed = query.trim().replace(/\s+/g, " ");
     const nothing: Heard<T> = { kind: "none", matches: [], near: [] };
     const low = written(typed);
@@ -905,6 +907,13 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     if (heard.kind === "foods" && found.matches.length + found.near.length === 0) return nothing;
     return found;
   }
+
+  /** "Omit celery", "cancel the bananas", "anything besides ham": all of them say what not to show, so they read as "without". */
+  const leftOut = (query: string) =>
+    query.replace(RULES_OUT, (all, after: string) => {
+      const next = split(written(after)).filter((w) => !FILLER.has(w)).slice(0, 3);
+      return next.some((w) => (foods.has(single(w)) && !describes(single(w))) || ABSENT_FOODS.has(single(w))) ? ` without ${after}` : all;
+    });
 
   /**
    * "Carrots, no celery": both are fresh produce, so the carrots can be shown and the celery never is.
@@ -973,6 +982,8 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   /** What they called something that isn't here, without its amount or its day: "2 flats of eggs by Friday" is "eggs". */
   function calledIt(raw: string): string | null {
     const text = raw.replace(DETAILS, " ").trim();
+    const pair = PAIR.exec(text);
+    if (pair) return pair[0];
     const amount = STARTS_WITH_AMOUNT.test(text);
     const runs: string[][] = [[]];
     for (const token of text.replace(/[()[\]"“”]/g, " ").split(/\s+/)) {
@@ -1049,7 +1060,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
           last.raw += ` ${piece.raw}`;
           last.low += ` ${piece.low}`;
         }
-      } else if (namesFood(piece.low) || calledIt(piece.raw)) parts.push({ ...piece });
+      } else if (/\p{L}{2}|\P{ASCII}/u.test(piece.raw) && (namesFood(piece.low) || calledIt(piece.raw))) parts.push({ ...piece });
     }
     // "Chicken and beef base" is two bases.
     parts.forEach((part, i) => {
@@ -1173,7 +1184,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const real = takeSizes(text).sizes.length > 0 || said.some((w) => foods.has(single(w)) || w in UNIT || w in STATES || BOXES.has(single(w)) || !describes(w) || (w !== "free" && lines.some((l) => l.printed.has(single(w)))));
     if (!real) return { ...nothing, kind: talk || SUPPLIER.test(low) ? "question" : "none" };
 
-    const still = !typing || !low.endsWith(text.trim().split(" ").at(-1)!) ? " " : "";
+    const still = !typing || /(?:^|\s)\S$/.test(text.trimEnd()) || !low.endsWith(text.trim().split(" ").at(-1)!) ? " " : "";
     const found = closest(text, find(text.trim() + still));
     const plain = said.map(single);
     const shown = new Set([...found.matches, ...found.near, ...found.flavor]);
@@ -1190,7 +1201,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 /** Too small to carry anything. Words like "no", "without", "for", "every" and "price" are never in here. */
 const SMALL_WORDS = new Set(list("a an the some any of and or please do does you u have has got i we need want can get is are there your sell carry"));
 
-const NOT_STATE = /[,;]?\s*\b(?:but )?(?:not|never|non|isn['’]?t|aren['’]?t)[ -](?:been |previously )?(frozen|fresh|canned|tinned)\b/gi;
+const NOT_STATE = /[,;]?\s*\b(?:but )?(?:not|never|non|isn['’]?t|aren['’]?t|don['’]?t (?:need|want)(?: it| them| any)?)[ -](?:been |previously )?(frozen|fresh|canned|tinned)\b/gi;
 const DAY = /\b(?:today|tonight|tomorrow|tmr|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|satur|sun)(?:day)?s?|(?:every|each|per|a|next|this) (?:day|week|month)|weekly|monthly|daily|asap|weekend)\b/;
 const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 
@@ -1205,14 +1216,19 @@ const PACKED = "cases?|cs|c\\/s|ctns?|cartons?|boxe?s?|bx|bags?|sacks?|cans?|jar
 /** Where a new amount starts: "5 cases bacon | 2 cases romaine | 3 honeydews". */
 const NEW_AMOUNT = new RegExp(`\\s+(?=(?:a )?(?:\\d+(?:[./]\\d+)?|${COUNT_WORDS})(?: ?(?:-|to|x) ?\\d+)?(?! ?-?(?:in|inch|inches|percent)\\b| ?%)(?: ?-?(?:${PACKED}|${units}|#)(?![\\p{L}\\d])| (?!(?:to|per|or|x|and|a|by|am|pm|${units}|${PACKED})\\b)(?=\\p{L}{3,}))|x ?\\d{1,3}\\b(?! ?(?:\\d|/)))`, "iu");
 const STARTS_WITH_AMOUNT = new RegExp(`^\\W*(?:a )?(?:\\d+(?:[./]\\d+)?|${COUNT_WORDS})(?: ?(?:-|to) ?\\d+)? ?(?:x |(?:${PACKED}|${units})\\b|(?=\\p{L}{3,}))`, "iu");
-/** Phone numbers, emails and street addresses in an order. */
-const DETAILS = /\+?1?[ -]?\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b|\b\d{3}-\d{4}\b|\S+@\S+\.\S+|\b\d+ (?:[\p{L}.]+ ){1,5}(?:road|rd|street|st|avenue|ave|blvd|boulevard|drive|dr|highway|hwy|way|lane|ln)\b\.?/giu;
+/** Phone numbers, emails and street addresses in an order. "20 cases of Dr Pepper" and "5 cases either way" aren't addresses. */
+const DETAILS = new RegExp(
+  `\\+?1?[ -]?\\(?\\b\\d{3}\\)?[ .-]\\d{3}[ .-]\\d{4}\\b|\\b\\d{3}-\\d{4}\\b|\\S+@\\S+\\.\\S+|\\b\\d+ (?!(?:${PACKED}|${units})\\b)(?:[\\p{L}.]+ ){1,5}(?:road|rd|street|st|avenue|ave|blvd|boulevard|highway|hwy|drive|dr(?! ?pepper)|lane|ln)\\b\\.?`,
+  "giu",
+);
 const GOODBYE = /^\W*(?:thanks?|thank you|thx|ty|regards|best regards|sincerely|cheers|mahalo|si yuus maase|salamat)\b/;
 /** One food, with a joining word in its name. */
 const JOINED = /\b(?:pork (?:and|n) beans*|mac(?:aroni)? (?:and )?cheese|mac and cheese|salt and pepper|peanut butter and jelly)\b/;
+const PAIR = /\b(?:mac(?:aroni)?|salt|peanut butter)\s*(?:and|&|n)\s*(?:cheese|pepper|jelly)\b/i;
 const COUNTED = new Set(list("pcs loave btls bn hd case cs c/s ctn dozen doz dz piece pc ea head bunch tray flat pallet crate loaf loaves roll bx btl pk pkg couple half few lot qty quantity x"));
 /** What an order says besides its foods. */
 const NOTES = new Set(list(`confirm confirmed confirmation substitution substitute sub advise invoice receipt po attn attention chef kitchen name note notes signature sign signed gate dock door back front side entrance rear leave driver receive receiving contact ready order
+  dont doesnt cant wont either
   lunch dinner supper brunch whatever whichever anyway
   text reply respond response let know if out possible okay ok yes sure total each same usual standing first last mr mrs ms manager mgr dear sir maam team everyone guys morning again new plus also bring drop dropoff off arrive earlier later before between week order# pls plz thx ty regards sincerely`));
 /** What a buyer says a food should look like. The records don't, and it's no reason to miss the food. */
@@ -1222,7 +1238,9 @@ const LOOKS = new Set(list("big large small medium jumbo extra tiny ripe unripe 
 const HEADS = new Set(list("fruit bean sausage melon lettuce cabbage onion pea potato pepper apple rice oil juice sugar sauce syrup butter noodle"));
 
 /** "No celery", and everything after it up to the next line, sentence or amount. */
-const LEAVE_OUT = /(?:,\s*)?\b(?:but )?(?:no|not|without|except(?: for)?|minus|hold the|skip the|leave out(?: the)?)\s+((?:(?!\n|[.;]|\d|\bbut\b).)+)/g;
+const LEAVE_OUT = /(?:,\s*)?\b(?:but )?(?:no|not|without|except(?: for)?|minus|hold the|skip the|leave out(?: the)?)\s+((?:(?!\n|[.;]|\d|,?\s*\b(?:but|just|only|add|want)\b).)+)/g;
+/** Other ways to say what to leave out. The next few words decide whether it's a food. */
+const RULES_OUT = /\b(?:nothing with|omit|avoid|exclud(?:e|ing)|other than|besides|apart from|aside from|instead of|in place of|no more|(?:don['’]?t|do not|didn['’]?t) (?:send|need|include|add|give|bring|put)(?: me| us)?|cancel|take off|stop|drop|remove|skip|leave off)\s+((?:(?:the|any|all|my|our)\s+)?(?:[\p{L}-]+\s*){1,3})/giu;
 
 /** A claim some records print, and the printed wordings close to it. */
 const CLAIMS: Record<string, string[]> = table({

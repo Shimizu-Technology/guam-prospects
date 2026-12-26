@@ -44,9 +44,9 @@ struct Set {
   let carton = 0, block = 1, wall = 2, face = 3, can = 4, fan = 5, ring = 6
   init() {
     m = [boxMesh(V3(2.0, 1.35, 1.5), 0.05), boxMesh(V3(1, 1, 1), 0.03), plane(400), faceMesh()]
-    // a closed 10 lb. size can: ribbed body, a rolled seam top and bottom
+    // a closed 10 lb. size can: ribbed body, a rolled seam top and bottom, and the welded seam down one side
     m.append(meshed(V3(-1.0, -1.05, -1.0), V3(1.0, 1.05, 1.0), 0.022) { p in let l = length(V2(p.x, p.z)), y = abs(p.y); let rib = 0.014 * sin(p.y * 26) * smooth(0.52, 0.44, y)
-      let body = max(l - 0.775 - rib, y - 0.86), seam = length(V2(l - 0.79, y - 0.865)) - 0.030; return min(body, seam) * 0.9 })
+      let body = max(l - 0.775 - rib, y - 0.86), seam = length(V2(l - 0.79, y - 0.865)) - 0.030, weld = max(max(abs(p.x) - 0.035, abs(l - 0.775) - 0.022), max(y - 0.86, -p.z)); return min(min(body, seam), weld) * 0.9 })
     // one fan: a hub and five pitched blades, axis along z
     m.append(meshed(V3(-1.0, -1.0, -0.2), V3(1.0, 1.0, 0.2), 0.03) { p in let l = length(V2(p.x, p.y)), a = atan2(p.y, p.x); let k = a * 5 / (2 * .pi) + l * 0.25; let b = (k - floor(k) - 0.5) * 2 * .pi / 5 * max(l, 0.2)
       return min(max(l - 0.24, abs(p.z) - 0.14), max(max(abs(p.z - b * 0.35) - 0.025, abs(b) - 0.36), l - 0.92)) * 0.6 })
@@ -105,10 +105,17 @@ func container(_ kinds: [Int]) -> ([Mesh], [Placed]) {
 
 /// Closed cans on a steel shelf. No labels, because they stand for all of them.
 /// A wide shelf runs off both ends with gaps on top. A short one is a tidy stack, every can whole.
+/// Each one is turned and leans its own way, so no two catch the light alike, and there's daylight between them.
 func canShelf(_ n: Int, whole: Bool = false) -> ([Mesh], [Placed]) {
-  var s = Set(); let step: Float = 1.63; let x0 = -Float(n - 1) / 2 * step
-  for d in 0..<2 { for i in 0..<n - (whole ? d : 0) { s.put(s.can, 40, V3(x0 + (Float(i) + Float(d) * 0.5) * step + s.r.range(-0.02, 0.02), 0.895, -Float(d) * 1.45), turn: s.r.range(0, 6)) } }
-  for i in 0..<n - 1 where whole || (i % 7 != 5 && i % 7 != 6) { s.put(s.can, 40, V3(x0 + (Float(i) + 0.5) * step, 0.895 + 1.79, -0.4 + s.r.range(-0.05, 0.05)), turn: s.r.range(0, 6)) }
+  var s = Set(); let step: Float = 1.70; let x0 = -Float(n - 1) / 2 * step
+  func can(_ x: Float, _ y: Float, _ z: Float) {
+    let shade = s.r.range(0.78, 1.08), warm = s.r.range(-0.03, 0.03), lean = s.r.range(-0.075, 0.075), across = s.r.range(0, 1) > 0.5
+    s.put(s.can, 40, V3(x, y, z), V3(shade + warm, shade, shade - warm), turn: s.r.range(0, 6.28)); let k = s.out.count - 1
+    s.out[k].m = s.out[k].m * simd_float4x4(1); var tilt = simd_float4x4(simd_quatf(angle: across ? lean : lean * 0.5, axis: V3(0, 1, 0)) * simd_quatf(angle: -abs(lean) * 0.6, axis: V3(1, 0, 0))); tilt.columns.3 = SIMD4(0, 0, 0, 1)
+    let at = s.out[k].m.columns.3; s.out[k].m.columns.3 = SIMD4(0, 0, 0, 1); s.out[k].m = tilt * s.out[k].m; s.out[k].m.columns.3 = at }
+  let bare: Swift.Set<Int> = [4, 5, 11, 17, 18, 19, 23]
+  for i in 0..<n { can(x0 + Float(i) * step + s.r.range(-0.02, 0.02), 0.895, s.r.range(-0.12, 0.12)) }
+  for i in 0..<n - 1 where whole || !bare.contains(i) { can(x0 + (Float(i) + 0.5) * step + s.r.range(-0.03, 0.03), 0.895 + 1.79, s.r.range(-0.12, 0.12)) }
   s.slab(V3(0, -0.13, -0.8), V3(60, 0.13, 1.9), V3(0.6, 0.63, 0.65), 40)
   return (s.m, s.out)
 }
@@ -131,18 +138,9 @@ final class Letters: @unchecked Sendable {
     return mixf(mixf(depth[i + W * j], depth[i + 1 + W * j], a), mixf(depth[i + W * (j + 1)], depth[i + 1 + W * (j + 1)], a), b) }
 }
 
-/// The name, stamped into a small steel plate. Pure type, sunk a little and filled with dark enamel.
+/// The small steel plate the name sits on. The page sets the name on it in live type, so it stays sharp at every size.
 func namePlate(_ w: Float, _ h: Float) -> ([Mesh], [Placed]) {
-  let q: Float = 48, W = Int(w * q), H = Int(h * q); var px = [UInt8](repeating: 0, count: W * H)
-  let c = CGContext(data: &px, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
-  let l = line("Pacific Produce", lettering(CGFloat(h * q) * 0.60, weight: 620, width: 101), gray(1), spacing: 1.5); let lw = CGFloat(CTLineGetTypographicBounds(l, nil, nil, nil)); c.textPosition = CGPoint(x: (CGFloat(W) - lw) / 2, y: CGFloat(H) * 0.31); CTLineDraw(l, c)
-  // distance to the letters' edge, measured over a small window: positive inside
-  let reach = 6; func ink(_ x: Int, _ y: Int) -> Float { x < 0 || y < 0 || x >= W || y >= H ? 0 : Float(px[x + W * y]) / 255 }
-  var depth = [Float](repeating: 0, count: W * H)
-  depth.withUnsafeMutableBufferPointer { b in nonisolated(unsafe) let o = b
-    DispatchQueue.concurrentPerform(iterations: H) { y in for x in 0..<W { var s: Float = 0, n: Float = 0; for j in -reach...reach { for i in -reach...reach { let g = exp(-Float(i * i + j * j) / 2.4); s += g * ink(x + i, y + j); n += g } }; o[x + W * y] = smooth(0.25, 0.70, s / n) } } }
-  func at(_ p: V2) -> Float { let x = min(max((p.x + w / 2) * q - 0.5, 0), Float(W) - 1.001), y = min(max((h / 2 - p.y) * q - 0.5, 0), Float(H) - 1.001); let i = Int(x), j = Int(y), a = x - Float(i), b = y - Float(j); return mixf(mixf(depth[i + W * j], depth[i + 1 + W * j], a), mixf(depth[i + W * (j + 1)], depth[i + 1 + W * (j + 1)], a), b) }
-  func height(_ p: V2) -> Float { let e = -sdRect(p, V2(w, h) / 2 - 0.02, h * 0.22); return 0.5 + 0.05 * exp(-pow((e - 0.13) / 0.06, 2)) - (e < 0.09 ? (0.09 - e) * (0.09 - e) * 22 : 0) - 0.13 * at(p) }
+  func height(_ p: V2) -> Float { let e = -sdRect(p, V2(w, h) / 2 - 0.02, h * 0.22); return 0.5 + 0.05 * exp(-pow((e - 0.13) / 0.06, 2)) - (e < 0.09 ? (0.09 - e) * (0.09 - e) * 22 : 0) }
   let st: Float = 1 / 40; let nx = Int(w / st) + 1, ny = Int(h / st) + 1; var m = Mesh()
   for y in 0..<ny { for x in 0..<nx { let p = V2(-w / 2 + Float(x) * st, -h / 2 + Float(y) * st), e: Float = 0.012; m.p.append(V3(p.x, p.y, height(p))); m.n.append(normalize(V3(height(p - V2(e, 0)) - height(p + V2(e, 0)), height(p - V2(0, e)) - height(p + V2(0, e)), 2 * e))) } }
   for y in 0..<ny - 1 { for x in 0..<nx - 1 { let p = V2(-w / 2 + (Float(x) + 0.5) * st, -h / 2 + (Float(y) + 0.5) * st); if sdRect(p, V2(w, h) / 2 - 0.02, h * 0.22) > 0 { continue }; let a = UInt32(x + nx * y), b = a + 1, c = a + UInt32(nx), d = c + 1; m.i += [a, b, d, a, d, c] } }
@@ -160,8 +158,8 @@ func scene(_ name: String) {
   case "store-tall": shot(coldStore(), 480, 44, 38, cx: 7, top: 37.2, eye: V3(7, 17, 95), exposure: 0.74, tint: cold)
   case "origin-asia": shot(container([0]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
   case "origin-us": shot(container([1, 2, 3]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
-  case "origin-cans": shot(canShelf(27), 1256, 40, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 60))
-  case "origin-cans-phone": shot(canShelf(8, whole: true), 390, 13.4, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 40))
+  case "origin-cans": shot(canShelf(26), 1256, 40, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 60))
+  case "origin-cans-phone": shot(canShelf(8, whole: true), 390, 14.0, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 40))
   case "name": let w: Float = 12.4, h: Float = 2.4; render(name, namePlate(w, h).0, namePlate(w, h).1, win: SIMD4(-w / 2, h / 2, w / Float(Int(208 * density)), 0.5), w: Int(208 * density), h: Int(Float(Int(208 * density)) * h / w), eye: V3(0, 0, 60))
   default: print("unknown", name)
   }

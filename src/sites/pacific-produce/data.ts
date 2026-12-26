@@ -71,7 +71,7 @@ export const WELLS: { id: WellId; servings: Serving[] }[] = [
   { id: "protein", servings: [serve("bacon", "Bacon", "bacon-pre-cooked"), serve("wings", "Chicken wings", "chicken-wings-frozen")] },
   { id: "vegetable", servings: [serve("broccoli", "Broccoli", "broccoli"), serve("tomatoes", "Tomatoes", "tomatoes")] },
   { id: "fruit", servings: [serve("watermelon", "Watermelon", "watermelon"), serve("grapes", "Grapes", "red-seedless-grapes")] },
-  { id: "starch", servings: [serve("oatmeal", "Oatmeal", "oatmeal-regular"), serve("macaroni", "Macaroni", "macaroni")] },
+  { id: "starch", servings: [serve("rice", "Brown rice", "brown-rice-enriched"), serve("macaroni", "Macaroni", "macaroni")] },
 ];
 
 /** Lines published as "10 lb. size can, 6 per case". */
@@ -91,11 +91,29 @@ export const PICTURES: Record<string, string> = Object.fromEntries([
 export const SOURCE = "These foods and pack sizes come from public supply records, not Pacific Produce’s own catalog. Ask what’s available today.";
 
 /** A line with no size here. Some records print one that can't be read with certainty, so this never says there is none. */
-const NO_PACK = "Listed. Ask for the pack size";
+const NO_PACK = "Ask for the pack size";
 export const packOf = (it: Item) => it.pack ?? NO_PACK;
 
+/** Most of the meats are printed "10% less fat". It tells nobody which one to pick, so it only shows when fat is what they asked about. */
+const saysOf = (it: Item, typed: string) => (it.says !== "10% less fat" ? it.says : /\b(?:fat|lean|less)/i.test(typed) ? "Listed as “10% less fat”" : undefined);
+
 /** What the public record prints about a line besides its name. */
-export const recordOf = (it: Item) => [it.pack, it.says].filter(Boolean).join(" · ");
+export const recordOf = (it: Item, typed = "") => [it.pack, saysOf(it, typed)].filter(Boolean).join(" · ");
 
 /** The same line where it stands alone, in the Ask sheet. */
-export const recordLine = (it: Item) => [it.says, packOf(it)].filter(Boolean).join(" · ");
+export const recordLine = (it: Item, typed = "") => [saysOf(it, typed), packOf(it)].filter(Boolean).join(" · ");
+
+/**
+ * Where a search lives. The words go in the address, so Back, a reload and a shared link bring the same
+ * results. Some browsers and servers refuse a very long address, so past that the whole order is kept with
+ * the page's history instead. It's never cut.
+ */
+export function searchPlace(text: string, group: string | null): { search: string; state: { typed: true; text?: string } } {
+  const params = new URLSearchParams();
+  if (group) params.set("group", group);
+  const words = text.trim();
+  const fits = encodeURIComponent(words).length <= 1800;
+  if (words && fits) params.set("q", words);
+  return { search: params.toString(), state: fits ? { typed: true } : { typed: true, text: words } };
+}
+export const searchText = (params: URLSearchParams, state: unknown) => params.get("q") ?? (state as { text?: string } | null)?.text ?? "";

@@ -1,11 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { GroupArt, Steel } from "../art";
 import { useAsk } from "../ask";
-import { CONTACT, GROUPS, hear, ITEMS, recordOf, SLUG, SOURCE, tel, type Group, type GroupId, type Item } from "../data";
+import { CONTACT, GROUPS, hear, ITEMS, recordOf, searchPlace, searchText, SLUG, SOURCE, tel, type Group, type GroupId, type Item } from "../data";
 import { type Heard, type State } from "../find";
 import { place } from "../layout";
 import { Page } from "../parts";
+import { SearchBox } from "../SearchBox";
 
 /** How many of each group a phone shows before "Show all". A wide screen shows every row. */
 const FIRST = 6;
@@ -17,17 +18,17 @@ const opened = new Set<GroupId>();
 const stateOf = (it: Item, typed: string): State | undefined =>
   it.state && /\b(?:fresh|frozen|canned|tinned|raw)\b/i.test(typed) && !new RegExp(it.state === "canned" ? "can" : it.state, "i").test(`${it.name} ${recordOf(it)}`) ? it.state : undefined;
 
-/** `typed` is the search that found them. It goes in the message, as it is, with the row they pick. */
-function Rows({ items, short = false, typed = "" }: { items: Item[]; short?: boolean; typed?: string }) {
+/** `typed` is the search that found them. It goes in the message, as it is, with the row they pick. `closest` rows are only near it, and the message says so. */
+function Rows({ items, short = false, typed = "", closest = false }: { items: Item[]; short?: boolean; typed?: string; closest?: boolean }) {
   const ask = useAsk();
   return (
     <ul className={short ? "rows is-short" : "rows"}>
       {items.map((it) => {
         const state = stateOf(it, typed);
-        const record = [recordOf(it), state && state[0]!.toUpperCase() + state.slice(1)].filter(Boolean).join(" · ");
+        const record = [recordOf(it, typed), state && state[0]!.toUpperCase() + state.slice(1)].filter(Boolean).join(" · ");
         return (
           <li key={it.id}>
-            <button type="button" onClick={() => ask({ item: it, typed })}>
+            <button type="button" onClick={() => ask({ item: it, typed, closest })}>
               <span className="row-name">
                 {it.name}
                 {record && <span className="row-pack">{record}</span>}
@@ -46,7 +47,7 @@ function Rows({ items, short = false, typed = "" }: { items: Item[]; short?: boo
 /** Said once for a whole set of rows, not on every line. */
 function NoSize({ items }: { items: Item[] }) {
   if (items.every((it) => it.pack)) return null;
-  return <p className="no-size">{items.some((it) => it.pack) ? "Where no size shows, ask for the pack size." : "Ask for the pack sizes."}</p>;
+  return <p className="no-size">{items.some((it) => it.pack) ? "Where no size shows, ask for the pack size." : items.length === 1 ? "Ask for the pack size." : "Ask for the pack sizes."}</p>;
 }
 
 function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
@@ -61,7 +62,7 @@ function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
     requestAnimationFrame(() => box.current?.querySelectorAll<HTMLElement>(".rows button")[FIRST]?.focus({ preventScroll: true }));
   };
   return (
-    <div ref={box}>
+    <div ref={box} className={all.length > 10 ? undefined : "is-few"}>
       <NoSize items={all} />
       <Rows items={all} short={short} />
       {short && (
@@ -88,11 +89,17 @@ function published(typed: string): ReactNode {
 const NOTHING = "We couldn’t match that wording. Ask us.";
 const CLOSEST = "These come closest. Your question goes as you typed it.";
 
+/** Every food they named that has no row, in their own words. It only says it was read, not whether they have it. */
+const alsoAsked = (names: string[] = []) => (names.length > 0 ? `Also in your question: ${names.join(", ")}.` : "");
+
+/** The heading over a search with no rows. It's also what a screen reader hears. */
+const missed = (kind: Heard<Item>["kind"]) => (kind === "need" ? "We can’t tell from here. Ask Pacific Produce." : kind === "question" ? "That’s one for Pacific Produce." : NOTHING);
+
 /** Shown when a search has no rows. None of these say what a food is or isn't. */
 function Miss({ kind, typed, call, onAsk }: { kind: Heard<Item>["kind"]; typed: string; call: ReactNode; onAsk: () => void }) {
   return (
     <div className="none">
-      <h2>{kind === "need" ? "We can’t tell from here. Ask Pacific Produce." : kind === "question" ? "That’s one for Pacific Produce." : NOTHING}</h2>
+      <h2>{missed(kind)}</h2>
       {kind === "question" && <p>{published(typed)}</p>}
       {kind === "none" && <p>These {ITEMS.length} foods are only examples. Your question goes as you typed it.</p>}
       <div className="none-ask">
@@ -113,7 +120,7 @@ function useSearch() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const how = useNavigationType();
-  const inAddress = { text: params.get("q") ?? "", group: params.get("group") };
+  const inAddress = { text: searchText(params, location.state), group: params.get("group") };
   const [now, setNow] = useState(inAddress);
   const [seen, setSeen] = useState(location.key);
   const timer = useRef(0);
@@ -126,10 +133,8 @@ function useSearch() {
 
   const save = ({ text, group }: typeof now, replace: boolean) => {
     window.clearTimeout(timer.current);
-    const next = new URLSearchParams();
-    if (group) next.set("group", group);
-    if (text.trim()) next.set("q", text.trim());
-    if (next.toString() !== params.toString()) setParams(next, { replace, preventScrollReset: true, state: { typed: true } });
+    const { search, state } = searchPlace(text, group);
+    if (search !== params.toString() || (state.text ?? "") !== ((location.state as { text?: string } | null)?.text ?? "")) setParams(new URLSearchParams(search), { replace, preventScrollReset: true, state });
   };
   const latest = useRef(save);
   useEffect(() => {
@@ -158,7 +163,9 @@ export default function List() {
   const ask = useAsk();
   const typed = search.text.trim();
   const picked = GROUPS.find((g) => g.id === search.group);
-  const heard = useMemo(() => hear(search.text), [search.text]);
+  // A long order takes a moment to read, and the box never waits for it.
+  const reading = useDeferredValue(search.text);
+  const heard = useMemo(() => hear(reading), [reading]);
   const searching = heard.kind !== "list";
 
   const pick = (id: GroupId | null) => {
@@ -169,7 +176,7 @@ export default function List() {
   };
 
   /** Clears the words first, then the group. */
-  const box = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const clear = () => {
     if (search.text) {
       search.go("", search.group);
@@ -198,6 +205,28 @@ export default function List() {
     return () => watch.disconnect();
   }, []);
 
+  // A group's name stops under the search while its rows go by. When its rows run out it leaves, rather than sitting half behind the strip.
+  useEffect(() => {
+    if (searching) return;
+    let frame = 0;
+    const look = () => {
+      frame = 0;
+      const edge = finder.current!.getBoundingClientRect().bottom;
+      for (const head of document.querySelectorAll<HTMLElement>(".group-name")) head.toggleAttribute("data-gone", head.getBoundingClientRect().top < edge - 6);
+    };
+    const later = () => {
+      frame ||= requestAnimationFrame(look);
+    };
+    look();
+    window.addEventListener("scroll", later, { passive: true });
+    window.addEventListener("resize", later);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", later);
+      window.removeEventListener("resize", later);
+    };
+  }, [searching, picked]);
+
   const here = (items: Item[]) => (picked ? items.filter((it) => it.group === picked.id) : items);
   const matches = here(heard.matches);
   const elsewhere = heard.matches.filter((it) => !matches.includes(it));
@@ -209,6 +238,8 @@ export default function List() {
   const empty = searching && heard.kind !== "foods";
   const total = heard.matches.length;
   const found = heard.leftover ? CLOSEST : `${total} ${total === 1 ? "item" : "items"}`;
+  const also = alsoAsked(heard.unlisted);
+  const closest = Boolean(heard.leftover);
   const shownRows = searching ? [...matches, ...elsewhere, ...near] : [];
   const askTyped = () => ask({ typed });
   const call = (
@@ -235,18 +266,7 @@ export default function List() {
           <label htmlFor="list-search" className="sr-only">
             Search the food list
           </label>
-          <input
-            ref={box}
-            id="list-search"
-            type="search"
-            value={search.text}
-            onChange={(e) => search.type(e.target.value)}
-            onBlur={search.settle}
-            placeholder={picked ? `Search ${picked.short.toLowerCase()}` : "Search all foods"}
-            autoComplete="off"
-            enterKeyHint="search"
-            maxLength={500}
-          />
+          <SearchBox ref={box} id="list-search" value={search.text} onChange={search.type} onBlur={search.settle} placeholder={picked ? `Search ${picked.short.toLowerCase()}` : "Search all foods"} />
           {(search.text || picked) && (
             <button type="button" className="clear" onClick={clear}>
               {search.text ? "Clear" : "Show all"}
@@ -279,13 +299,14 @@ export default function List() {
               ? `${ITEMS.filter((it) => it.group === picked.id).length} foods`
               : ""
             : empty
-              ? NOTHING
-              : found}
+              ? missed(heard.kind)
+              : `${found} ${also}`.trim()}
         </p>
         {searching ? (
           <>
             {empty && <Miss kind={heard.kind} typed={typed} call={call} onAsk={askTyped} />}
             {!empty && <h2 className={heard.leftover ? "found is-said" : "found"}>{found}</h2>}
+            {!empty && also && <p className="also">{also}</p>}
             {!empty && askFirst && (
               <div className="none-ask ask-first">
                 <button type="button" className="button" onClick={askTyped}>
@@ -295,18 +316,18 @@ export default function List() {
               </div>
             )}
             {matches.length > 0 && picked && <h3>In {picked.short.toLowerCase()}</h3>}
-            {matches.length > 0 && <Rows items={matches} typed={typed} />}
+            {matches.length > 0 && <Rows items={matches} typed={typed} closest={closest} />}
             {elsewhere.length > 0 && picked && (
               <section aria-labelledby="elsewhere">
-                <h3 id="elsewhere">{matches.length > 0 ? "Elsewhere on the list" : `Not in ${picked.short.toLowerCase()}. Found elsewhere on the list:`}</h3>
-                <Rows items={elsewhere} typed={typed} />
+                <h3 id="elsewhere">{matches.length > 0 ? "Elsewhere on the list" : "Found elsewhere on the list"}</h3>
+                <Rows items={elsewhere} typed={typed} closest={closest} />
               </section>
             )}
-            {near.length > 0 && all && <Rows items={near} typed={typed} />}
+            {near.length > 0 && all && <Rows items={near} typed={typed} closest />}
             {near.length > 0 && !all && (
               <section aria-labelledby="near">
                 <h3 id="near">Not the same, but close</h3>
-                <Rows items={near} typed={typed} />
+                <Rows items={near} typed={typed} closest />
               </section>
             )}
             <NoSize items={shownRows} />
@@ -323,8 +344,8 @@ export default function List() {
         ) : (
           GROUPS.filter((g) => !picked || g.id === picked.id).map((g) => (
             <section key={g.id} className="group" aria-labelledby={`group-${g.id}`}>
-              <div className="group-head">
-                <GroupArt group={g} sizes="(min-width: 1000px) 24vw, 30vw" />
+              <div className="group-head group-name">
+                <GroupArt group={g} sizes="(min-width: 1000px) 260px, 104px" />
                 <h2 id={`group-${g.id}`}>{g.name}</h2>
               </div>
               <GroupRows group={g} whole={Boolean(picked)} />

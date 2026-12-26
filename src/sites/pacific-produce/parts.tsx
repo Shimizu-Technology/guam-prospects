@@ -6,7 +6,7 @@ import { CONTACT, SLUG, tel } from "./data";
 
 const home = `/${SLUG}`;
 
-/** The name, stamped into a small steel plate. Without the drawing, the same thing in plain type. */
+/** The name on a small steel plate. The plate is drawn, and the name is live type on it, so it's sharp at every size. */
 function Plate() {
   const plate = getPrivateImage(SLUG, "name");
   const src = plate?.src;
@@ -17,12 +17,15 @@ function Plate() {
   }, [src]);
   if (!plate) return <span className="plate">Pacific Produce</span>;
   return (
-    <picture style={{ display: "contents" }}>
-      {plate.srcSets.map((s) => (
-        <source key={s.type} type={s.type} srcSet={s.srcSet} sizes="(min-width: 1000px) 216px, (min-width: 375px) 142px, 116px" />
-      ))}
-      <img ref={img} alt="" width={plate.width} height={plate.height} className="plate-art" />
-    </picture>
+    <span className="plate-drawn">
+      <picture style={{ display: "contents" }}>
+        {plate.srcSets.map((s) => (
+          <source key={s.type} type={s.type} srcSet={s.srcSet} sizes="(min-width: 1000px) 216px, (min-width: 375px) 142px, 116px" />
+        ))}
+        <img ref={img} alt="" width={plate.width} height={plate.height} className="plate-art" />
+      </picture>
+      <span>Pacific Produce</span>
+    </span>
   );
 }
 
@@ -73,7 +76,19 @@ export function Page({ title, name, className = "", children }: { title?: string
             </nav>
           </div>
           <p className="foot-note">
-            <span>The food in the trays and open cans is from photos of real food, not Pacific Produce’s own. The name plate, trays, cans, cartons, containers and cold store are computer drawings.</span>
+            <span>The food in the trays and open cans is from photos of real food, not Pacific Produce’s own. The name plate, trays, cans, cartons, containers and cold store are computer drawings.{" "}
+              <span className="foot-credit">
+                Tomato sauce photo: Momcilostokanovic,{" "}
+                <a href="https://commons.wikimedia.org/wiki/File:Kuvani_paradajz.jpg" target="_blank" rel="noopener noreferrer">
+                  Wikimedia Commons
+                </a>
+                ,{" "}
+                <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">
+                  CC BY-SA 4.0
+                </a>
+                , cropped and recolored.
+              </span>
+            </span>
             <ShimizuCredit slug={SLUG} />
           </p>
         </footer>
