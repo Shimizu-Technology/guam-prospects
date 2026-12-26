@@ -512,8 +512,8 @@
     padding-bottom: 44px;
   }
   & .ab-buns-art {
-    aspect-ratio: 1;
-    margin-block: -34px -14px;
+    aspect-ratio: 1518 / 1100;
+    margin-block: 0 -14px;
   }
   & .ab-bun {
     display: none;
@@ -814,10 +814,22 @@
     background: var(--wheat);
   }
   & .ab-sheet-art {
-    aspect-ratio: 525 / 411;
+    aspect-ratio: 4 / 3;
   }
   & .ab-sheet-grid {
-    padding-top: 24px;
+    padding-top: 10px;
+  }
+  & .ab-sheet h2 {
+    margin-top: 26px;
+  }
+  & .ab-sheet p.ab-sheet-note {
+    max-width: none;
+    margin: 0;
+    color: var(--soft);
+    font-size: 0.9375rem;
+  }
+  & .ab-sheet:not(:has(img)) .ab-sheet-note {
+    display: none;
   }
   & .ab-sheet p {
     max-width: 28em;
@@ -933,6 +945,10 @@
     text-decoration: underline;
     text-underline-offset: 4px;
   }
+  & .ab-footer-base .ab-photo-credit a {
+    display: inline;
+    white-space: nowrap;
+  }
 
   /* The inquiry is a slice: crust along the top edge. */
   & .kit-panel {
@@ -1047,6 +1063,13 @@
       grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
       gap: 0 32px;
       align-items: start;
+    }
+    & .ab-group-head {
+      flex-direction: column;
+      gap: 12px;
+    }
+    & .ab-group h2 {
+      margin-top: 0;
     }
     & :is(.ab-group-art, .ab-group-art[data-photo]) {
       width: 100%;
@@ -1171,11 +1194,12 @@
     & .ab-buns-section {
       padding-bottom: 72px;
     }
-    /* The board runs the width of the window; each bun starts where its name does. */
+    /* One board the width of the window; each bun starts where its name does. */
     & .ab-bun-board {
       --bun: min(13.4vw, 200px);
       margin-top: 4px;
-      background: var(--band) 0 0 / auto calc(var(--bun) * 1.86) repeat-x;
+      background: var(--band) center top / max(100vw, calc(var(--bun) * 12.245)) auto no-repeat;
+      overflow-x: clip;
     }
     & .ab-bun-board:has(.ab-bun img) .ab-buns-art {
       display: none;
@@ -1193,14 +1217,14 @@
     }
     & .ab-bun:has(img) {
       display: block;
-      height: calc(var(--bun) * 1.86);
-      margin-bottom: 14px;
+      height: calc(var(--bun) * 2.105);
+      margin-bottom: -16px;
     }
     & .ab-bun img {
       width: calc(var(--bun) * 2.3);
       max-width: none;
       height: auto;
-      margin: calc(var(--bun) * -0.03) 0 0 calc(var(--bun) * (var(--wide) - 2.3) / 2);
+      margin-left: calc(var(--bun) * (var(--wide) - 2.3) / 2);
     }
     & .ab-shelf-section {
       padding-top: 40px;
@@ -1290,10 +1314,6 @@
     & .ab-group[data-few] .ab-rows {
       column-count: 1;
     }
-    /* The board pictures carry clear space above the bread. */
-    & .ab-group-art:not([data-photo]):has(img) {
-      margin-top: -34px;
-    }
     & .ab-rows button {
       min-height: 68px;
       padding: 11px 0;
@@ -1337,19 +1357,26 @@
       gap: 0 56px;
       margin-top: 0;
     }
+    /* One long board across the window, the sheet at one end and squares at the other. */
     & .ab-sheet {
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      padding: 0;
+      padding-block: 0 72px;
     }
     & .ab-sheet-art {
       height: auto;
-      aspect-ratio: 3 / 2;
+      aspect-ratio: 4 / 1;
     }
-    & .ab-sheet-grid {
-      align-self: center;
-      padding-top: 0;
-      padding-left: 64px;
+    & .ab-sheet-text {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 0 56px;
+      align-items: start;
+      margin-top: 40px;
+    }
+    & .ab-sheet h2 {
+      margin-top: 0;
+    }
+    & .ab-sheet-text p {
+      margin-top: 4px;
     }
     & .ab-account-grid {
       grid-template-columns: 1fr 1.25fr 1.25fr;

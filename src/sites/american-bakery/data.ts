@@ -141,7 +141,7 @@ export const CUTS: Cut[] = [
     main: bread("Pullman, Regular"),
     size: "24 oz loaf",
     note: "Our signature white bread. We call it “the first to sell out” at local supermarkets.",
-    art: "a long white loaf, its near end cut into slices that lean in a row",
+    art: "a white loaf cut into thick slices, standing in a row on the board",
   },
   {
     id: "thick",
@@ -149,7 +149,7 @@ export const CUTS: Cut[] = [
     main: bread("Texas Toast, Regular"),
     size: "24 oz loaf",
     note: "Cut thick, for toast.",
-    art: "a golden loaf with thick yellow slices leaning on it",
+    art: "a golden loaf with three thick slices leaning in front of it",
   },
   {
     id: "whole",
@@ -157,7 +157,7 @@ export const CUTS: Cut[] = [
     main: bread("Texas Toast, Uncut Loaf"),
     size: "Whole loaf",
     note: "Not sliced, so you cut it as thick as you like.",
-    art: "a long golden loaf with a domed top in five joined sections, not cut anywhere",
+    art: "a long golden loaf with a row of domes along its top, not cut anywhere",
   },
   {
     id: "croutons",

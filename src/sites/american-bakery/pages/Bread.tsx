@@ -11,9 +11,9 @@ import site from "../site.json";
 const FIRST = 3;
 
 const MADE: Partial<Record<GroupId, { image: string; flat: SceneName; label: string }>> = {
-  loaves: { image: "loaves", flat: "loaves", label: "A wheat loaf and a white loaf, both sliced." },
+  loaves: { image: "loaves", flat: "loaves", label: "A wheat loaf with half of it cut into slices." },
   crumbs: { image: "crumbs", flat: "crumbs", label: "A pile of croutons beside a heap of bread crumbs." },
-  buns: { image: "buns-group", flat: "buns", label: "A King bun, a seeded bun and three hot dog buns." },
+  buns: { image: "buns-group", flat: "buns", label: "A large seeded bun, a smaller seeded bun and three hot dog buns." },
 };
 const PHOTOS: Partial<Record<GroupId, { name: string; alt: string; bag?: boolean }>> = {
   rolls: { name: "pan-de-sal-wide", alt: "Pan de sal in its bag", bag: true },

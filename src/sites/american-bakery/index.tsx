@@ -99,8 +99,10 @@ function Footer() {
         </nav>
       </div>
       <div className="ab-wrap ab-footer-base">
-        <p>
-          The breads on wooden boards are computer pictures, their crust and crumb taken from public domain photos of other bread. The bagged breads, cinnamon rolls and building are American Bakery’s own photos.
+        <p className="ab-photo-credit">
+          The breads on wooden boards are photos of other bread, set on a board we drew. The bagged breads, cinnamon rolls and building are American Bakery’s own photos. Croutons by{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:13-09-01-kochtreffen-wien-Bi-frie-002.jpg">Bi-frie</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>) and hot dog buns by{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:New_England_style_hot_dog_bun.jpg">Joy</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), both cut out and recolored.
         </p>
         <ShimizuCredit slug={site.slug} />
       </div>

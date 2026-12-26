@@ -35,14 +35,17 @@ export function KitchensPage() {
       </section>
 
       <section className="ab-section ab-sheet">
-        <Still className="ab-sheet-art" image="focaccia-sheet" phone="focaccia-tall" flat="focaccia" label="A sheet of focaccia on a wooden board, cut into squares, with herbs and salt on top." sizes="(max-width: 899px) 100vw, 58vw" priority />
+        <Still className="ab-sheet-art" image="focaccia-sheet" phone="focaccia-tall" flat="focaccia" label="A long wooden board with a large piece of focaccia at one end and two cut squares at the other." sizes="100vw" priority />
         <div className="ab-wrap ab-sheet-grid">
-          <div>
+          <p className="ab-sheet-note">This is another baker’s focaccia. Ask us how ours is topped.</p>
+          <div className="ab-sheet-text">
             <h2>Focaccia by the sheet</h2>
-            <p>In our stores it’s sold by the piece. Wholesale, it comes by the sheet, so you can cut it to your own size.</p>
-            <button type="button" className="ab-button" onClick={() => ask(askAbout(focaccia))}>
-              Ask about focaccia
-            </button>
+            <div>
+              <p>In our stores it’s sold by the piece. Wholesale, it comes by the sheet, so you can cut it to your own size.</p>
+              <button type="button" className="ab-button" onClick={() => ask(askAbout(focaccia))}>
+                Ask about focaccia
+              </button>
+            </div>
           </div>
         </div>
       </section>

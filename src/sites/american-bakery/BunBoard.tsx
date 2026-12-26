@@ -13,7 +13,7 @@ const BUNS = [
   { image: "bun-king", wide: 1.25, bread: bread("King Hamburger Buns") },
   { image: "bun-dogs", wide: 1.62, bread: bread("Hot Dog Buns") },
 ];
-const LABEL = "Four buns on a wooden board: a plain hamburger bun, a seeded hamburger bun, a larger King bun and three hot dog buns.";
+const LABEL = "Four kinds of bun on a wooden board: a plain hamburger bun, a seeded hamburger bun, a larger seeded King bun and three hot dog buns side by side.";
 
 /** The four buns on the same board, each named under where it sits. */
 export function BunBoard() {

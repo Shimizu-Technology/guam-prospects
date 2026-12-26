@@ -1,7 +1,7 @@
 import data from "./board.json";
 
 /**
- * The long board, photographed square on in our own renderer (see the vault's render folder), so
+ * One long board with photos of real bread set on it (see the vault's render folder), drawn square on, so
  * sliding along it is a plain move of one strip. Everything here is in loaf units: 1 is the height
  * of a slice. x runs right, and heights in the JSON run up.
  */

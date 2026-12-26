@@ -19,12 +19,12 @@
     "hero": {
       "image": "wide-1",
       "mobileImage": "tall-0",
-      "alt": "A long white sandwich loaf on a wooden board, the front half cut into slices"
+      "alt": "A white loaf cut into thick slices, standing in a row on a wooden board"
     }
   },
   "signatureMoment": {
     "heading": "One loaf, every cut",
-    "story": "Drag along a wooden board and the loaf goes from thin slices to thick toast, an uncut loaf, croutons and crumbs. Each cut names the real product and its published size."
+    "story": "Drag along a wooden board and the loaf goes from slices to thick toast, an uncut loaf, croutons and crumbs. Each cut names the real product and its published size."
   },
   "system": {
     "name": "Cuts of the loaf",
