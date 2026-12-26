@@ -44,6 +44,8 @@ export function refused(check: (group: string, what: string, got: string, want: 
         const inRomaji = latin && latin.length > 3 && ids(latin).length ? ROMAJI.map((frame) => [frame, latin] as const) : [];
         for (const [frame, no] of [...(lang === "en" ? ENGLISH : JAPANESE).map((text) => [text, w] as const), ...inRomaji]) {
           if (frame.includes("{n}") && !n) continue;
+          // "お米とごはん、やっぱりお米だけ" is one thing twice, so it still asks for rice.
+          if (frame.includes("やっぱり") && [no, x].every((word) => /^(?:お?米|お?こめ|ごはん|ご飯)$/.test(word))) continue;
           if (frame.includes("{w}less") && !/^[a-z ]+$/i.test(no)) continue;
           const query = frame.replace("{w}", no).replace("{x}", x).replace("{y}", y).replace("{n}", n ?? "").replaceAll("{w}", no).replaceAll("{x}", x);
           const { found: shown, held = [], other: rest } = search(query);

@@ -1812,6 +1812,11 @@ html:has([data-site="spe"]) {
     overflow-wrap: anywhere;
   }
 }
+/* Over the whole list, when that is what they asked to see. */
+.spe-browse {
+  margin: 0;
+  padding: 0 var(--pad) 20px;
+}
 
 /* ---------- Tokyo Mart ---------- */
 .spe-walk {
