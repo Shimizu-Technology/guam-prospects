@@ -86,6 +86,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
             contact={{ label: CONTACT.label, email: CONTACT.email, phone: CONTACT.phone }}
             question={typed || plain}
             suggest={plain}
+            typed={Boolean(typed)}
             messageLabel="Question from the website:"
             onClose={close}
           />

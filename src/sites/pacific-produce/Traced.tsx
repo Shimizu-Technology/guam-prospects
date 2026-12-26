@@ -79,7 +79,7 @@ export default function Traced({
   return (
     <svg
       viewBox={`0 0 ${drawing.w} ${drawing.h}`}
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio={className?.includes("is-can") ? "xMidYMid meet" : "xMidYMid slice"}
       className={className}
       style={style}
       {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}
