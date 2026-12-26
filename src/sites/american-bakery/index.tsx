@@ -144,7 +144,7 @@ export default function AmericanBakerySite() {
       </Routes>
       {ask && (
         <div data-site={site.slug} className="kit-root ab-sheet-root">
-          <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone.replace("-", "-\u2060") }} onClose={() => setAsk(null)} />
+          <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={() => setAsk(null)} />
         </div>
       )}
     </AskContext.Provider>
