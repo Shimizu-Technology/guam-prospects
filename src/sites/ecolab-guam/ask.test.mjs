@@ -206,6 +206,28 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
+    test("Enter pressed before the search arrives still counts, unless more was typed", async () => {
+      for (const more of ["", "9"]) {
+        const page = await open(engine, "about:blank", 1280);
+        let let_go;
+        const held = new Promise((r) => (let_go = r));
+        await page.route(/\/search(?:-[\w-]+)?\.(?:ts|js)/, async (route) => (await held, route.continue()));
+        await page.goto(products(), { waitUntil: "load" });
+        await search(page, "6117718");
+        await box(page).press("Enter");
+        if (more) await box(page).pressSequentially(more);
+        let_go();
+        if (more) {
+          await page.locator("[data-waiting]").waitFor({ state: "detached" });
+          assert.equal(await page.locator(".kit-panel").count(), 0);
+        } else {
+          await question(page).waitFor();
+          assert.equal(await question(page).inputValue(), "6117718");
+        }
+        await page.close();
+      }
+    });
+
     test("a pack that was tapped is on the message, and only that one", async () => {
       const page = await open(engine, products("need oasis 146 1 gal"));
       await page.getByRole("button", { name: "Ask about Oasis™ 146 Multi-Quat Sanitizer, 6 × 64 oz, code 6102194" }).click();

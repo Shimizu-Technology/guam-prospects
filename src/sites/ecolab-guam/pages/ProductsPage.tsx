@@ -297,8 +297,23 @@ export function ProductsPage() {
   }
   useEffect(() => () => window.clearTimeout(later.current), []);
 
+  /** Enter was pressed before the search arrived. It counts when it does, if nothing else was typed since. */
+  const entered = useRef(false);
+  /** One product's own name or code goes straight to asking about it. */
+  function enter(by: Search) {
+    const only = by.onlyNames(typed);
+    if (only) ask(by.askAboutProduct(only.p, typed));
+    return !!only;
+  }
+  useEffect(() => {
+    if (search && entered.current) enter(search);
+    entered.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the search arrives
+  }, [search]);
+
   function type(next: string) {
     load();
+    entered.current = false;
     setQuery(next);
     setShown(false);
     unsaved.current = next.trim() ? next : "";
@@ -331,11 +346,10 @@ export function ProductsPage() {
               if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
               e.preventDefault();
               save();
-              // One product's own name or code goes straight to asking about it.
-              const only = search?.onlyNames(typed);
-              if (only) ask(search!.askAboutProduct(only.p, typed));
+              entered.current = !search;
+              if (search && enter(search)) return;
               // The results are already there, under a phone's keyboard.
-              else if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
+              if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
             }}
             autoComplete="off"
             enterKeyHint="search"
