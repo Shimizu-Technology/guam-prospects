@@ -157,7 +157,7 @@ export const US = new Set("pepsi cola guam bottling company office harmon tamuni
 export const US_ASKED = "phone, telephone, number, hour, address, location, direction, map, job, hiring, career, email, contact, opening, closing";
 
 /** Said around a request. Dropping one of these changes nothing. "No", "for", "every" and the like are never here. */
-export const FILLER = new Set("myself should a an the i im id we us me my our you your do does have has got need want would like please pls plz thanks thank hi hello hey hafa adai any some of is are there it get buy order looking find carry sell supply could show see".split(" "));
+export const FILLER = new Set("myself should a an the i im id we us me my our you your do does have has got need want would like please pls plz thanks thank thx ty tysm tnx lol hi hello hey hafa adai any some of is are there it get buy order looking find carry sell supply could show see".split(" "));
 
 /** Words that ask, place or time something. They stay in the message, but they don't say it is about another product. */
 export const AROUND = new Set(

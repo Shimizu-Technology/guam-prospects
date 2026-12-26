@@ -3,6 +3,7 @@ import { splitOrder } from "../../kit/order";
 import { unsureWords } from "../../kit/plain";
 import { LISTED, PRODUCTS, product, type Product } from "./data";
 import type { AskRequest } from "./index";
+import { inTheirWords, requestFor } from "./ask";
 import { ADDRESS, AROUND, DIET, DIET_CLOSE, FILLER, LEFT_OUT, FOR_WHAT, NEEDS, NOT_A_SLIP, NOT_THESE, OTHERS, SERVICE, TALK, TOO_PLAIN, TROUBLE, US, US_ASKED, WORDS } from "./names";
 
 /*
@@ -515,24 +516,6 @@ function strays(tokens: Token[], covered: Set<number>, level: number): boolean {
   if (asked >= 0 && asked < first && tokens.slice(0, asked).some((_, i) => odd(i))) return true;
   return [...covered].some((i) => odd(i + 1) || ((level === 1 || /^(?:soda|drink|beverage|pop)$/.test(tokens[i]!.w)) && odd(i - 1)));
 }
-/* ---------- The message ---------- */
-
-/** When they typed our own question word for word, it is theirs, so it isn't offered and Remove leaves it be. */
-const theirs = (typed: string | undefined, ours: string) => ({ question: typed || ours, suggest: typed && (typed === ours || typed.endsWith(`\n${ours}`)) ? undefined : ours, typed: Boolean(typed) });
-
-/**
- * With nothing typed the box opens with our question. Otherwise it holds their words, and ours is one tap away.
- * `near` is a row they tapped that isn't quite what they typed, so the message says so.
- */
-export function requestFor(item: Product, typed?: string, near = false): AskRequest {
-  const about: [string, string][] = [[near ? "Closest item listed" : "Product", item.name]];
-  if (item.id === "gatorade-2025") about.push(["Flavors", item.detail]);
-  else if (/\d (?:oz|together)|\d-gallon/.test(item.detail)) about.push(["Pack", item.detail]);
-  return { title: `Ask about ${item.name}`, about, ...theirs(typed, item.question) };
-}
-
-/** Their words, about no drink in particular. */
-const inTheirWords = (question: string, suggest: string): AskRequest => ({ title: "Ask a question", about: [], ...theirs(question, suggest) });
 const PRICE = "Do you have this now, and what would it cost us?";
 const PRICES = "Do you have these now, and what would they cost us?";
 const FITS = "Do you have a drink that fits this, and what would it cost us?";

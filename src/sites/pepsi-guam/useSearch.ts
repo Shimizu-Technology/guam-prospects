@@ -1,0 +1,42 @@
+import { useEffect, useState } from "react";
+import type { Found } from "./lookup";
+
+/*
+ * The search knows a lot of words, so it comes on its own, just after the page. The box works from the start:
+ * whatever is typed before the search arrives stays there, and is looked up when it does.
+ */
+type LookUp = (text: string) => Found;
+let ready: LookUp | undefined;
+let coming: Promise<void> | undefined;
+const load = () =>
+  (coming ??= import("./lookup").then(
+    (m) => {
+      ready = m.lookUp;
+    },
+    (error: unknown) => {
+      coming = undefined;
+      throw error;
+    },
+  ));
+
+/** The search, once it's here. `failed` when it couldn't be fetched; the next letter typed tries again. */
+export function useSearch(query: string): { lookUp?: LookUp; failed: boolean } {
+  const [state, setState] = useState({ here: ready !== undefined, failed: false });
+  useEffect(() => {
+    if (state.here) return;
+    let gone = false;
+    const get = () =>
+      load().then(
+        () => !gone && setState({ here: true, failed: false }),
+        () => !gone && setState({ here: false, failed: true }),
+      );
+    // With nothing typed yet, the page finishes drawing first.
+    const wait = query ? 0 : window.setTimeout(get, 400);
+    if (query) void get();
+    return () => {
+      gone = true;
+      window.clearTimeout(wait);
+    };
+  }, [query, state.here]);
+  return { lookUp: ready, failed: state.failed };
+}

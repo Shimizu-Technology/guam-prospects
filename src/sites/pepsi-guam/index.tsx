@@ -7,7 +7,7 @@ import { HomePage } from "./HomePage";
 import { SiteFrame } from "./Layout";
 import { RangePage } from "./RangePage";
 import { ASK_CONTACT, type Product } from "./data";
-import { requestFor } from "./lookup";
+import { requestFor } from "./ask";
 import "./theme.css";
 
 export interface AskRequest {

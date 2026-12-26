@@ -1622,7 +1622,7 @@ hi sorry quick one, is hanom water yours | ~ hanom-water
 hey there just opened a poke shop in tamuning, how do we get set up with pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
 is there any way to get dr pepper syrup before the weekend | ~ dr-pepper-bib
 mom needs ice for her booth at the chamorro village wednesday | ~ ice
-5 cs pepsi 5 cs dew 2 cs crush thx | ~ pepsi-20oz pepsi-cans dew-cans orange-crush-cans strawberry-crush-cans // baja-blast
+5 cs pepsi 5 cs dew 2 cs crush thx | = pepsi-20oz pepsi-cans dew-cans orange-crush-cans strawberry-crush-cans // baja-blast
 do you have cold drinks for a beach bbq tomorrow | ~ 32 rows
 ask the driver to bring 2 extra bags of ice pls | ~ ice
 got a call saying you carry gatorade is that true | ~ gatorade gatorade-2025

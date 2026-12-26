@@ -11,7 +11,9 @@ import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
 import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, pastOrders, whenOrdered, type Group, type Product } from "./data";
 import type { AskRequest } from "./index";
-import { lookUp, requestFor, type Found } from "./lookup";
+import { inTheirWords, requestFor } from "./ask";
+import type { Found } from "./lookup";
+import { useSearch } from "./useSearch";
 import { useStripEdges } from "./useStripEdges";
 
 function Picture({ item, dark }: { item: Product; dark: boolean }) {
@@ -189,7 +191,7 @@ function useLookup() {
  * Nothing matched, or a question for a person: their words can still go to us, by phone or as they typed them.
  * With `onShow` something did match, but the sentence may have meant the opposite, so they choose whether to look.
  */
-function NoRows({ found, onAskAbout, onShow }: { found: Found; onAskAbout: (r: AskRequest) => void; onShow?: () => void }) {
+function NoRows({ found, title, onAskAbout, onShow }: { found: Found; title?: string; onAskAbout: (r: AskRequest) => void; onShow?: () => void }) {
   return (
     <div className="pg-none">
       {found.card === "address" ? (
@@ -198,7 +200,7 @@ function NoRows({ found, onAskAbout, onShow }: { found: Found; onAskAbout: (r: A
           <p>{BUSINESS.city}</p>
         </>
       ) : (
-        <h2>{onShow ? DOUBT : found.card === "call" ? "Call us, or ask." : noMatch(found)}</h2>
+        <h2>{title ? title : onShow ? DOUBT : found.card === "call" ? "Call us, or ask." : noMatch(found)}</h2>
       )}
       <div data-call={found.card !== undefined || undefined}>
         <button type="button" className={found.card ? "pg-btn pg-btn-line" : "pg-btn"} onClick={() => onAskAbout(found.ask!)}>
@@ -225,6 +227,9 @@ function NoRows({ found, onAskAbout, onShow }: { found: Found; onAskAbout: (r: A
 const UNSURE = "We can’t tell from here. Ask us.";
 const noMatch = (found: Found) =>
   found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
+const NO_SEARCH = "The search didn’t load. Ask us.";
+/** An empty box, or a search that isn't here yet. */
+const NOTHING: Found = { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [] };
 const DOUBT = "We may have read that wrong, so we haven’t guessed.";
 
 export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void }) {
@@ -235,7 +240,9 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const strip = useRef<HTMLDivElement>(null);
   useStripEdges(strip);
   const query = text.trim();
-  const found = lookUp(query);
+  const { lookUp, failed } = useSearch(query);
+  const found = query && lookUp ? lookUp(query) : NOTHING;
+  const waiting = query !== "" && !lookUp;
   // Asking to see the matches holds for those words only. Another search closes them again.
   const [shownFor, setShownFor] = useState<string>();
   const doubt = found.doubt === true && shownFor !== query;
@@ -313,7 +320,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const without = found.without ? `We left out ${found.without}.` : "";
   const heading = found.rest ? without : near ? `These come closest${under}.` : count;
   const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [near && "Your question goes as you typed it.", without].filter(Boolean).join(" ");
-  const status = !query ? "" : doubt ? DOUBT : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : noMatch(found);
+  const status = !query || waiting ? (failed && query ? NO_SEARCH : "") : doubt ? DOUBT : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : noMatch(found);
 
   return (
     <div className="pg-drinks">
@@ -402,7 +409,13 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             </div>
           </section>
         )}
-        {found.searched ? (
+        {waiting ? (
+          <section className="pg-group" aria-label="What we found">
+            <div className="pg-wrap">
+              {failed ? <NoRows title={NO_SEARCH} found={{ ...NOTHING, ask: inTheirWords(query, "Do you have this now, and what would it cost us?") }} onAskAbout={askAbout} /> : <p className="pg-past">Looking…</p>}
+            </div>
+          </section>
+        ) : found.searched ? (
           <section className="pg-group" aria-label="What we found">
             <div className="pg-wrap">
               {doubt ? (
