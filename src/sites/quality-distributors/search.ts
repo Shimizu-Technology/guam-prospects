@@ -472,8 +472,12 @@ const TURNS = new Set("go back less hold stay stays over was off down out cut cu
 /** Ours, as they're written: "skinless", "ribs", "manok". */
 const OURS = new Set([...WORDS, ...[...FOODS.flatMap((food) => [food.name, food.aka, food.says ?? ""]), ...HINTS.map((hint) => hint.ask), "buffalo tiger idaho russet gulf pacific atlantic alaskan angus wagyu choco norte na trying percent center eggo spair scampi aged porkchop porkchops"].flatMap((text) => fold(text).split(" "))].filter((word) => !TURNS.has(word)));
 /** "Tail off", "over 100 people", "any left" and "is it ok to order" turn nothing around. */
+const CHATTY =
+  /\bby any chance\b|\bany chance (?:of|you|u)\b|\bwhen (?:you|u) (?:get|have) a (?:chance|minute|sec)\b|\blet me know\b|\bswing by\b|\bhook (?:me|us) up with\b|\bchecking (?:on|in)\b|\bfollowing up (?:on|about)\b|\bhappen to (?=have|carry|sell|stock)|\bsorry to bother(?: you)?\b|\b(?:its|it['’]s|this is) \w+ (?:from|at|with)\b|\brunning an?\b|\b(?:gonna|going to) (?=need|want|order)|^(?:hey |hi )?yo\b|\brn$|\bwhen (?:you|u)['’]?ll\b|\bsnack shack\b|\bhungry (?=teen|kids|people|crew|guests|boys|girls)|\bmam\b|\b(?:lol|lmao|(?:ha){2,}h?|(?:he){2,}|omg|btw|fyi|ppl)\b/gi;
 const HARMLESS =
-  /\b(?:skin|tail|cap|head|shell|lip|bone)[ -]?(?:on|off|in)\b|\b(?:over|down) (?=\d)|(?<=\d )(?:down|over)\b|\bbaby back\b|\bspare(?=[ -]?ribs?\b)|\bno more than (?=\d)|\bright now\b|\b(?:whichever|whatever)(?: is|['’]?s)? (?:cheaper|cheapest|cheap|fresher|best|available)\b|\bis it ok(?:ay)? to\b|\bis there a limit on\b|\b(?:we are |we['’]?re )?running low on\b|\bwe go through\b|(?<=\bdo (?:you|u|yall|you guys) )still\b|(?<=\bany\b[^,.;]{1,30})\bleft\b|\bis (?:fine|good|ok|okay)$|^\W*but\b|\bbut\W*$|\bbut (?=double|just|need|we need)|\bto[- ]go (?=box|cont|cup|bag|tray)|\btake[- ]?out (?=box|cont|cup|bag|tray)|\bout of(?=.*\bdo you have\b)|(?<=\bsupply )that\b|\bthat (?=lasts|comes)|\balready (?=cooked|sliced|cut|breaded)/gi;
+  /\b(?:skin|tail|cap|head|shell|lip|bone)[ -]?(?:on|off|in)\b|\b(?:over|down) (?=\d)|(?<=\d )(?:down|over)\b|\bbaby back\b|\bspare(?=[ -]?ribs?\b)|\bno more than (?=\d)|\bright now\b|\b(?:whichever|whatever)(?: is|['’]?s)? (?:cheaper|cheapest|cheap|fresher|best|available)\b|\bis it ok(?:ay)? to\b|\bis there a limit on\b|\b(?:we are |we['’]?re )?running low on\b|\bwe go through\b|(?<=\bdo (?:you|u|yall|you guys) )still\b|(?<=\bany\b[^,.;]{1,30})\bleft\b|\bis (?:fine|good|ok|okay)$|^\W*but\b|\bbut\W*$|\bbut (?=double|just|need|we need)|\bto[- ]go (?=box|cont|cup|bag|tray)|\btake[- ]?out (?=box|cont|cup|bag|tray)|\bout of(?=.*\bdo you have\b)|(?<=\bsupply )that\b|\bthat (?=lasts|comes)|\balready (?=cooked|sliced|cut|breaded|baked|made)/gi;
+/** Asking and counting in Japanese. */
+const JAPANESE = /ありますか|ありませんか|あります|ください|下さい|お願いします|お願い|欲しいです|欲しい|ほしい|いくらですか|いくら|ですか|です|在庫|値段|価格|注文|冷凍|冷蔵|ケース|パック|キロ|ポンド|今週|来週|明日|今日|まで|[箱個本袋枚缶とをがはのに、。]/g;
 /** Verbs and the like. A real word is never taken for one of ours with a slip in it: "breaking" isn't breading. */
 const isReal = (word: string) => [word, word.replace(/(?:ing|ed)$/, ""), word.replace(/(?:ing|ed)$/, "e"), word.replace(/(.)\1(?:ing|ed)$/, "$1")].some((one) => one.length > 1 && EVERYDAY.has(one));
 /** Words in it that a plain search or order wouldn't have. A slip we can put right isn't one. */
@@ -482,25 +486,64 @@ function strange(text: string): string[] {
   const clean = asked(text)
     .replace(/\bb\/s\b/gi, "boneless skinless")
     .replace(/\bp ?& ?d\b/gi, "peeled deveined")
+    .replace(CHATTY, " ")
     .replace(HARMLESS, " ")
     .replace(/[a-z]+/gi, (word) => {
       const low = word.toLowerCase();
       if (OURS.has(low)) return word;
       if (isReal(low)) {
-        verbs.push(...(/^stays?$/.test(low) ? [low] : unsureWords(low, () => false)));
+        verbs.push(...unsureWords(low, () => false));
         return word;
       }
       const known = tokensOf(low);
       return known.length > 0 && known.every((one) => OURS.has(one)) ? known.join(" ") : (spelled(single(low)).find((one) => FOOD_WORDS.has(one) && slips(single(low), one) === 1) ?? word);
     });
+  // Whatever they say stays, stays away. And Japanese we can't read beside a food could say anything.
+  verbs.push(...(clean.match(/\bstays?\b/gi) ?? []), ...(clean.replace(JAPANESE, "").match(/[\u3040-\u30ff\u3400-\u9fff]+/g) ?? []));
   if (verbs.length > 0) return verbs;
   return unsureWords(clean, (word) => OURS.has(word) || (!isReal(word) && WORDS.has(single(word)) && !TURNS.has(word)), splitOrder(clean, { names: WITH_AND }), (part) => mentioned(coreOf(part).asked, true).length > 0);
 }
 
+/** "We need", "do you carry", "please send": what comes next is what they're after. */
+const WANTS =
+  /\b(?:needs?|wants?|(?:wanna|want to|like to|trying to|hoping to|love to) (?:try|get|order|buy|have|grab)|(?:please|pls|just|and|also|can (?:you|u|yall)) (?:send|bring|add|quote|do|get)|send|gimme|(?:give|get|bring|send) (?:me|us)|orders? (?:of|for)|(?:looking|asking|searching) for|(?:you|u|ya|yall)(?: guys)?(?: all| still)? (?:have|got|carry|sell|stock|do)|prices? (?:on|for|of)|specials on|get (?:more|some))\s+(?:enough )?/gi;
+/** Said first, any of these turns "need" around: "nobody needs", "the last thing I need", "if I wanted". */
+const DOUBT = /\b(?:no|not|nobody|never|no one|none|last|why|who|stop|quit|don['’]?t|doesn['’]?t|didn['’]?t|hardly|rarely|used|thought|wish|if|until|without|longer|instead|supposed|pretend|keep|keeps|wrong|mistake|less|sick|tired|hates?|to have)\b/i;
+/**
+ * Do they plainly ask for every food they name? "Our fryer's finally fixed so send nuggets" does, whatever else it says.
+ * A food named any other way beside words we don't know, "the ham has to go", still isn't guessed at.
+ */
+function plainlyAsked(text: string): boolean {
+  let asks = false;
+  for (const clause of asked(text).split(/[,.;!?]+(?!\d)|\s(?:so|because|cause|cuz|since)\s/i)) {
+    const names = (part: string) => mentioned(coreOf(part).asked, true).length > 0 || Boolean(guided(coreOf(part).asked, false)?.foods);
+    const odd = strange(clause).length > 0;
+    const want = [...clause.matchAll(WANTS)].find((one) => names(clause.slice(one.index + one[0].length)));
+    if (!names(clause)) {
+      // "Send ham. Actually, bin it": it could be the ham.
+      if (odd && /\b(?:it|that|them|those)\b/i.test(clause)) return false;
+      continue;
+    }
+    // The rest of a list: "need rice, flour and sugar".
+    if (!want && asks && !odd) continue;
+    if (!want) return false;
+    asks = true;
+    if (!odd) continue;
+    const before = clause.slice(0, want.index);
+    // What it's for can be anything: "okra for gumbo".
+    const after = clause.slice(want.index + want[0].length).replace(/\s(?:for|at)\s.*$/i, "");
+    if (names(before) || DOUBT.test(before) || !names(after) || strange(want[0] + after).length > 0) return false;
+  }
+  return asks;
+}
+
+/** "The last thing I need is ham": every word is an ordinary one, and it's still a no. */
+const TURNED = /\b(?:last thing|nobody|no one|never(?! frozen)|why would|stop|pretend|(?:do|did) (?:you|u) have to)\b/i;
+
 /** A search as we read it. When it could mean something else, nothing is listed and they can ask to see what we'd have shown. */
 export function find(query: string): Found {
   const { rest, ...found } = reading(query);
-  if (found.kind === "start" || found.no === "ingredients" || !(found.foods.length > 0 || found.hold) || strange(rest ?? found.typed).length === 0) return found;
+  if (found.kind === "start" || found.no === "ingredients" || !(found.foods.length > 0 || found.hold) || (!TURNED.test(found.typed) && (strange(rest ?? found.typed).length === 0 || plainlyAsked(rest ?? found.typed)))) return found;
   // Hours, delivery and the like go to the sales team either way.
   if (found.kind === "question") return { ...found, foods: [], hold: undefined };
   if (found.foods.length === 0 && found.kind !== "paper") return { ...found, hold: undefined };

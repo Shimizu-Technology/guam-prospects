@@ -41,11 +41,11 @@ export const askHold = (hold: Hold): Ask => ({
 export const askAnything: Ask = { title: "Ask a question", about: [], question: "" };
 
 /** What they typed and nothing else, with no food chosen. */
-export const askWords = ({ typed, kind }: Found): Ask => ({
+export const askWords = ({ typed, kind }: Pick<Found, "typed"> & Partial<Found>): Ask => ({
   ...askAnything,
   question: typed,
   typed: true,
-  suggest: ["question", "need", "supplies"].includes(kind) ? undefined : "Do you have any this week?",
+  suggest: !kind || ["question", "need", "supplies"].includes(kind) ? undefined : "Do you have any this week?",
 });
 
 export const AskContext = createContext<(ask: Ask) => void>(() => {});

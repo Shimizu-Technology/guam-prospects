@@ -3,7 +3,8 @@ import { useNavigationType, useSearchParams } from "react-router";
 import { GoodArt } from "../art";
 import { BoxContext, askFood, askHold, askWords, useAsk } from "../ask";
 import { CONTACT, HOLDS, PAPER_LINE, goodOf, holdOf, inHold, isGood, isHold, said, type Food, type HoldId } from "../data";
-import { find, sayFound, type Found } from "../search";
+import { useSearch } from "../loadSearch";
+import type { Found } from "../search";
 
 /** Drawn foods stand on shelves. The rest are names on the same white boards, folded away when `fold` says so. */
 function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { label: string; open: boolean; toggle: () => void } }) {
@@ -68,7 +69,7 @@ function Paper() {
 }
 
 /** Their own words, sent as they are. */
-function AskTyped({ found, link }: { found: Found; link?: boolean }) {
+function AskTyped({ found, link }: { found: Pick<Found, "typed"> & Partial<Found>; link?: boolean }) {
   const ask = useAsk();
   const short = !found.typed.includes("\n") && !found.sentence && found.typed.split(" ").length < 5;
   // A number stays on the line with what it counts.
@@ -182,7 +183,8 @@ export function HoldsPage() {
   }, [params]);
 
   const words = query.trim();
-  const first = words ? find(words) : undefined;
+  const { search, late } = useSearch(query);
+  const first = words ? search?.find(words) : undefined;
   // What we'd only be guessing at stays closed until they ask for it, and a new search closes it again.
   const found = first?.guess && guessed ? first.guess : first;
   const matched = found?.kind === "match" || found?.kind === "start";
@@ -193,7 +195,7 @@ export function HoldsPage() {
   const elsewhere = shown.length === 0 ? found?.foods[0] : undefined;
   const see = found && !found.no && found.foods.length === 0 ? (found.hold ?? (tab ? holdOf(tab) : undefined)) : undefined;
   const away = elsewhere && `${elsewhere.name}: in the ${holdOf(elsewhere.hold).name.toLowerCase()} hold.`;
-  const say = found && sayFound(matched ? { ...found, foods: shown } : found);
+  const say = found && search?.sayFound(matched ? { ...found, foods: shown } : found);
 
   function pickTab(id: HoldId | null) {
     if (tab !== id) change({ hold: id });
@@ -331,6 +333,14 @@ export function HoldsPage() {
                 )}
               </div>
             )}
+          </section>
+        ) : words ? (
+          // The search isn't here yet, or didn't load. What they typed is safe, and can be asked either way.
+          <section className="qd-hold" data-hold="found" aria-busy={!late}>
+            <div className="qd-wrap qd-none">
+              <h2 className="qd-h2">{late ? "Search didn’t load. Ask us." : "Looking…"}</h2>
+              <AskTyped found={{ typed: words }} />
+            </div>
           </section>
         ) : (
           HOLDS.filter((hold) => !tab || hold.id === tab).map((hold) => {

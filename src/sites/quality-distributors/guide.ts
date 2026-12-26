@@ -339,6 +339,9 @@ export const LEAVE_OUT: [RegExp, string][] = [
     /\b(?:(?:we|i)(?:['’]?(?:re|m)| are| am) (?:all )?(?:set|good|covered|fine|done|finished|through|over)(?: (?:on|for|with|ordering|buying))|(?:please )?hold off(?: on)?|(?:get|getting|got) rid of|(?:count|leave) (?:me|us) out (?:for|on|of)|(?:(?:we|i)(?:['’]?ve| have)? )?(?:stopped|quit|gave up|given up)(?: (?:on|buying|ordering|serving|using|selling|eating|getting|taking|carrying))?|not (?:even )?(?:a|one)(?: single)? (?:case|box|bag|piece|pound|ounce|bit|slice|can|one) of|zero(?! (?:sugar|cal\w*|carbs?|fat|trans|sodium|salt)\b)|(?:you|u) (?:can|may) keep) (?:any |all |the |your |that )*(?=\S)/gi,
     "no ",
   ],
+  // "Chicken なし", "❌ bacon"
+  [/([a-z][a-z ]*?)\s*(?:なし|無し|抜き|ぬき)/gi, "no $1 "],
+  [/(?:[❌✖✕🚫👎]\ufe0f?|(?<=^|\s)×)\s*(?=[a-z])/giu, "no "],
   // "W/o", "w/out", "n0 shrimp" and "wings -bacon"
   [/\bw\s?\/\s?o(?:ut)?\b/gi, "without"],
   [/\bn0(?= )/gi, "no"],

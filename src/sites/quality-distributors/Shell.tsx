@@ -6,7 +6,7 @@ import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { Hatches } from "./art/Marks";
 import { AskContext, BoxContext, askAnything, askWords, useAsk, type Ask, type Box } from "./ask";
 import { BASE, CONTACT } from "./data";
-import { find } from "./search";
+import { searchNow } from "./loadSearch";
 
 const TITLES: Record<string, string | undefined> = { "": undefined, holds: "Find an item", contact: "Contact" };
 
@@ -15,7 +15,7 @@ function Footer({ page }: { page: string }) {
   const box = useContext(BoxContext);
   function write() {
     const typed = box.current?.typed();
-    ask(typed ? askWords(find(typed)) : askAnything);
+    ask(typed ? askWords(searchNow()?.find(typed) ?? { typed }) : askAnything);
   }
   return (
     <footer className="qd-foot">
