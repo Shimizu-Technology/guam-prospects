@@ -138,6 +138,14 @@
   /* Under 16px, iOS zooms the page when the field gets focus. */
   font: 400 1rem/1.4 var(--k-font);
 }
+/* Grows with a long request, so an added question is never below the edge of the box. */
+.kit-field textarea {
+  max-height: 40vh;
+  field-sizing: content;
+}
+.kit-field textarea[rows="3"] {
+  min-height: calc(4.2em + 22px);
+}
 .kit-actions {
   display: flex;
   flex-wrap: wrap;
@@ -164,6 +172,21 @@
   color: var(--k-ink);
 }
 /* Two classes: a site's own paragraph reset must not strip these. */
+.kit-suggest {
+  display: block;
+  min-height: 44px;
+  margin: -4px 0 8px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .kit-panel .kit-demo {
   margin: 12px 0 0;
   color: var(--k-muted);
