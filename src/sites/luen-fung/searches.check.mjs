@@ -318,6 +318,17 @@ const without = [...new Set(all.flatMap((l) => { const [first, ...more] = l.desc
 group("a word left out of its own shelf never shows, spelled right or wrong", without.flatMap(([thing, word]) => [[thing, word, word], [thing, word, word.length > 6 ? word.slice(0, 3) + word[4] + word[3] + word.slice(5) : word]].map(([t, w, as], i) => [[`${t}, no ${as}`, `2 cases ${t} (no ${as}), 1 case oxtail`, `${t} without ${as} for us`][(i + w.length) % 3], w])), ([typed, word]) =>
   tryOne(typed, (a) => { const l = shows(a, new RegExp(`(?<!W/O |W/OUT |LESS |NON-|CLAM )\\b${word}\\b`, "i")); return l ? `shows ${row(l)}` : ""; }));
 
+/** Every brand, against the lines it's on, alone and in threes. */
+const ofBrand = [...Map.groupBy(all.filter((l) => /[a-z]{3}/i.test(l.brand)), (l) => l.brand)].map(([brand, lines]) => ({ brand, lines, thing: lines[0].description.split(/[^A-Za-z]+/).find((w) => w.length > 2)?.toLowerCase() ?? "food" }));
+group("every brand said no to is never shown for its own things", ofBrand.flatMap(({ brand, lines, thing }, i) => [[`${thing}, no ${brand.toLowerCase()}`, lines], [`${lines[0].description.toLowerCase()} but not ${brand.toLowerCase()}`, lines], [`2 cases ${thing} without ${brand.toLowerCase()}, 1 case oxtail`, lines]].filter((_, k) => k === i % 3 || k === 0)), ([typed, lines]) =>
+  tryOne(typed, (a) => { const l = shown(a).find((s) => lines.includes(s) && !/TAILS/.test(s.description)); return l ? `shows ${row(l)}` : ""; }));
+group("three brands said no to in one breath, none shown", ofBrand.map((b, i) => [b, ofBrand[(i + 1) % ofBrand.length], ofBrand[(i + 7) % ofBrand.length]]), ([a, b, c]) =>
+  tryOne(`${a.thing}, no ${a.brand.toLowerCase()}, ${b.brand.toLowerCase()}${[" or ", ", ", " and ", ", and "][a.brand.length % 4]}${c.brand.toLowerCase()}`, (found) => { const l = shown(found).find((s) => [a, b, c].some((x) => x.lines.includes(s))); return l ? `shows ${row(l)}` : ""; }));
+/** Three kinds of the same thing, left out together. */
+const kinds = [...Map.groupBy(all.flatMap((l) => { const [first, second] = l.description.split(/[^A-Z]+/).filter((w) => w.length > 3 && !/^(?:GLUTEN|VEGETARIAN|RETAIL|LESS|LIGHT|STICK|MEAT)$/.test(w)); return first && second && first !== second ? [[first, second]] : []; }), ([first]) => first)].map(([first, l]) => [first, [...new Set(l.map(([, second]) => second))]]).filter(([, l]) => l.length > 2);
+group("three kinds of a thing said no to in one breath, none shown", kinds.flatMap(([first, l]) => l.map((_, i) => [first, [l[i], l[(i + 1) % l.length], l[(i + 2) % l.length]]])), ([first, three]) =>
+  tryOne(`${first}, no ${three[0]}, ${three[1]}${[" or ", ", or ", " nor "][three[0].length % 3]}${three[2]}`.toLowerCase(), (a) => { const l = shown(a).find((s) => three.some((w) => new RegExp(`(?<!W/O |W/OUT |LESS |NON-)\\b${w}\\b(?! LESS)`).test(s.description))); return l ? `shows ${row(l)}` : ""; }));
+
 /* ---- anything a keyboard can type ---- */
 
 const ODD = ["🍜", "udon 🍜", "🙏🏽", "👨‍👩‍👧 rice", "🇬🇺", "𩸽", "𠮷", "%", "%E0%A4%A", "(((", "\\", "[a-z", "*", "constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "constructor, rice", "no constructor", "oxtail, __proto__, rice", "虾", "魚", "Ñ".repeat(40), "a".repeat(3000), "oxtail ".repeat(420).trim(), "rice, ".repeat(300), "\n\n\n", "- - -", ",,,", "and", "or", "hello", "the"];
