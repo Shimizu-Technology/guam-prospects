@@ -58,7 +58,7 @@ const ROMAJI = new Set("tamago butaniku buta gyuniku niku toriniku tori ebi kani
 /** Real words one or two slips away from a food. "no batter" isn't "no butter". */
 const NOT_FOODS = new Set("better batter bitter butler daily floor clamp turnkey scallion addition additional gelato chopping".split(" "));
 
-const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
+const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "neither", "nor", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes", "show", "shows", "give", "list"]);
 const NEGATED = new Set(["dont", "doesnt", "cant", "cannot", "wont", "didnt", "isnt", "shouldnt", "mustnt", "arent"]);
 /** Words that can stand between "no" and the food. */
@@ -77,7 +77,11 @@ function fold(text: string): string[] {
     .replace(/[\u0300-\u036f]/g, "")
     .normalize("NFC")
     .toLowerCase()
-    .replace(/\bw\s?\/\s?o\b/g, "without")
+    .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
+    // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
+    .replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ")
+    .replace(/\bn0(?= )/g, "no")
+    .replace(/\bg\.\s?f\b\.?/g, "gf")
     .replace(/['’‘`´]/g, "")
     .replace(/\bf+r+e+\b/g, "free")
     .replace(/\bp(?:ea)?nut?s?\b/g, "peanut")
@@ -347,7 +351,7 @@ const SAYS_NO = new RegExp(
  * list no items, say "We can't tell from here. Ask us." and send their text. Showing the food they ruled out is the worst answer there is.
  */
 export function saysNo(text: string, names: Iterable<string> = []): boolean {
-  let typed = ` ${text.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o\b/g, "without").replace(/\s+/g, " ").trim()} `;
+  let typed = ` ${text.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no").replace(/\s+/g, " ").trim()} `;
   for (const name of names) {
     const printed = name.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").trim();
     if (printed && typed.includes(printed) && SAYS_NO.test(printed)) typed = typed.replaceAll(printed, " | ");
