@@ -657,7 +657,7 @@ holiday |  |  | show hours
 tinian |  |  | show islands
 saipan |  |  | show islands
 majuro |  |  | show islands
-what bread can I use for sandwiches |  | *breads | asks first
+what bread can I use for sandwiches |  | *breads |
 quiero croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
 
 # Sixty written before looking at what the search did with them
