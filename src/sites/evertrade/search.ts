@@ -1273,7 +1273,7 @@ const RULES_OUT_NOTHING = [
 const NOT_CODE = /(?<!^\s*)(?<!\bitem )\b(?:not|no|without|except|minus|other than|instead of|anything but)\s+(?:the\s+|any\s+)?([a-z\d][\w()-]*\d[\w()-]*)((?:\s*(?:,\s*)?\b(?:or|nor)\s+[a-z\d][\w()-]*)*)(?!\s*(?:oz|ounce|mm|in\b|inch|gal|"))/gi;
 const wholeCode = (word: string) => flat(word).length > 3 && KNOWN.code(word);
 /** Other ways to say no that the shared check doesn't have. */
-const MORE_NO = /\bhold (?:the|any)\b(?! (?:order|delivery))|\b(?:itch\w*|rash\w*|hives|react\w*|sensitiv\w*|away from|switch\w* from|tired of|done with|get rid of|anti|ban|bans|quit|quitting|stopped|phas\w* out|against|lose the|scrap the|drop the|noo+|bad|worse|useless|awful|illegal|outlawed|complain\w*|forget|steer clear|hold off|hard pass|pass on|out of the question|aside|problems?|issues?|trouble|needs? to go|other \w+ than|any kind bar)\b|\boff (?:of )?(?:foam|styrofoam|plastic|latex|paper)\b|\b(?:all|any|every)(?: the| of the| your)? [a-z]+ but\b/i;
+const MORE_NO = /\bhold (?:the|any)\b(?! (?:order|delivery))|\b(?:itch\w*|rash\w*|hives|react\w*|sensitiv\w*|away from|(?:switch|chang|mov|swap|go|going|convert|transition)\w* (?:[^\n;.]{0,60} )?from(?! (?:you|u|yall|evertrade|them)\b)|tired of|done with|get rid of|anti|ban|bans|quit|quitting|stopped|phas\w* out|against|lose the|scrap the|drop the|noo+|bad|worse|useless|awful|illegal|outlawed|complain\w*|forget|steer clear|hold off|hard pass|pass on|out of the question|aside|problems?|issues?|trouble|needs? to go|other \w+ than|any kind bar)\b|\boff (?:of )?(?:foam|styrofoam|plastic|latex|paper)\b|\b(?:all|any|every)(?: the| of the| your)? [a-z]+ but\b/i;
 /** "Foamless", "non-latex", "nofoam". Not "stainless" or "strawless". */
 const LESS = /\b(?:no(?:n[- ]?)?([a-z]{3,})|([a-z]+)[- ]?less)\b/gi;
 /** "Gloves -latex", the way a search engine takes it. A dash that starts a line is only a list. */
@@ -1608,6 +1608,8 @@ export function search(query: string, group = ""): Answer {
   if (isName(typed) || /^[\w-]+$/.test(typed) || !unsureIn(ruledOut(typed).text).length) return answer;
   return { raw, core: typed, found: [], near: [], more: [], head: HELD, left: true, held: answer };
 }
+/** "Switch us to paper cups" asks for paper cups. */
+const SWITCH = /\b(?:switch|chang)(?:e|ing)? (?:(?:us|me|everything) )?(?:over )?to (?=[a-z\d])/gi;
 /** `found` holds only what has all of it. */
 function matchedBy(query: string, group = ""): Answer {
   const raw = query.trim();
@@ -1616,7 +1618,10 @@ function matchedBy(query: string, group = ""): Answer {
   // Long pastes are matched on their first 6,000 letters. What's sent is always all of it.
   const typed = raw.slice(0, 6000);
   if (isName(typed)) return own(oneThing(typed, group));
-  const { text, outs, unsure } = ruledOut(typed);
+  const ruled = ruledOut(typed);
+  const { outs, unsure } = ruled;
+  // The words keep their places, so what's ruled out still lines up.
+  const text = ruled.text.replace(SWITCH, (all) => " ".repeat(all.length));
   // A "no" we can't read lists nothing at all. Showing what they ruled out is the worst answer there is.
   if (unsure) {
     const about = service(read(typed));
