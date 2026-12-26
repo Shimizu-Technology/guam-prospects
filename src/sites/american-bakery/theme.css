@@ -1058,6 +1058,10 @@
 
   /* A tablet has room for a small picture with its first breads beside it. */
   @media (min-width: 640px) and (max-width: 899px) {
+    & .ab-ground .ab-row,
+    & .ab-ground + div .ab-row {
+      padding-top: 36px;
+    }
     & .ab-group {
       display: grid;
       grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
@@ -1071,9 +1075,11 @@
     & .ab-group h2 {
       margin-top: 0;
     }
-    & :is(.ab-group-art, .ab-group-art[data-photo]) {
+    & .ab-group-art {
       width: 100%;
       margin-inline: 0;
+    }
+    & .ab-group-art[data-photo] {
       aspect-ratio: 5 / 4;
     }
   }
@@ -1210,7 +1216,7 @@
       margin: 0;
     }
     & .ab-buns {
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: minmax(0, 0.92fr) repeat(2, minmax(0, 1.08fr)) calc(var(--bun) * 1.59);
       gap: 0 36px;
       max-width: 1440px;
       margin-inline: auto;
