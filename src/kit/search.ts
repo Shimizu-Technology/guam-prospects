@@ -8,6 +8,25 @@ const REAL_WORDS = new Set(
     "towel tray trash tuna turkey vinegar wafer water wine wing wipe wrap yeast yogurt").split(" "),
 );
 
+/** Everyday words in a request. They're never a misspelled product ("leave" isn't "loaf", "couple" isn't "coupe"). A product with the word in its name still matches. */
+const EVERYDAY = new Set(
+  ("cheap cheaper cheapest whichever either whatever wherever brunch breakfast wedding fiesta " +
+    "about after again allow also always amount another anyone anything around asap away back been before behind being below best better between both bring " +
+    "budget business call called came card care carry cash catch change charge check children church class clean clear close closed come cost could couple " +
+    "customer daily date days deal deliver delivery different dine dinner does done door down drive drop during each early easy else email employee enough " +
+    "even event ever every everyone everything extra family fast feed feel fill find fine first five folks follow food forget form four free fresh friday " +
+    "friend from full game gather getting girl give glad goes going gone good great group grow guest half hall hand happen happy hard have hear heavy help " +
+    "here high hold holiday home hope hotel hour house however hungry idea into item january just keep kids kind kitchen know large last late later learn " +
+    "least leave left less letter light like line list little live local long look lose lots love lunch made make making many maybe mean meet member mind " +
+    "mine minute monday money month more morning most move much must name near need never next nice night none note nothing number offer office often okay " +
+    "once only open order other over paid part party people pick pickup place plan play please plenty price problem question quick quote ready really " +
+    "receive regular rent repeat reply rest restaurant right road room rush safe same saturday save school seat seen sell send serve service serving share " +
+    "ship shipping shop short should show side sign since size slow small some someone something soon sorry sort staff stand start stay still stock stop " +
+    "store street such sunday supply sure table take talk team tell than thank that their them then there these they thing think this those thursday time " +
+    "today together tomorrow tonight town travel truck tuesday under until upon used using usual very visit wait walk want warm wednesday week weekend " +
+    "weekly well went were what when where which while whole will wish with without wonder work world would write year yesterday your").split(" "),
+);
+
 /** Words that start like another food but aren't it. Typing one more letter ("waterm") still finds the longer word. */
 const FALSE_STARTS: Record<string, RegExp> = {
   butter: /^butter(?:nut|scotch|milk)/, can: /^can(?!s$|ned$|ner)/, corn: /^corned/, cup: /^cupcake/, egg: /^eggplant/, ham: /^hamburger/, ice: /^iceberg/,
@@ -102,7 +121,7 @@ function closeness({ tokens, singles, joined }: Entry, word: string, finished = 
 
 /** Spelling slips needed to reach a word in this entry, or null. Numbers and sizes never bend. */
 function slipsTo({ tokens, joined }: Entry, word: string): number | null {
-  if (word.length < 4 || /\d/.test(word) || REAL_WORDS.has(word) || REAL_WORDS.has(single(word))) return null;
+  if (word.length < 4 || /\d/.test(word) || REAL_WORDS.has(word) || REAL_WORDS.has(single(word)) || EVERYDAY.has(word) || EVERYDAY.has(single(word))) return null;
   const allowed = word.length >= 7 ? 2 : 1;
   let best = allowed + 1;
   for (const target of [...tokens, ...joined]) {
