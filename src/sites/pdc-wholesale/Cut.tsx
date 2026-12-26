@@ -150,7 +150,7 @@ export function CutPage() {
       </section>
 
       <section className="floor who" aria-labelledby="who-title">
-        <Scene image="floor" width={1365} height={718} focus={[0.5, 0.62]} phoneFocus={[0.5, 0.62]} marks="cut" sizes="(max-width: 699px) 130vw, 100vw" className="scene-cut" alt="" drawn={<DrawnFloor />} />
+        <Scene image="floor" width={1365} height={718} focus={[0.5, 0.76]} phoneFocus={[0.5, 0.62]} marks="cut" sizes="(max-width: 699px) 130vw, 100vw" className="scene-cut" alt="" drawn={<DrawnFloor />} />
         <div className="wrap">
           <h2 id="who-title">Who does the cutting</h2>
           <div className="who-two">

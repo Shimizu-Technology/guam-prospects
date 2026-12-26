@@ -166,8 +166,8 @@ function search(items: Item[], query: string, typed: string): Found {
   const named = sentences.length > 1 ? sentences.map((one) => findOne(items, readRequest(one), typed)).find(some) : undefined;
   if (named) return { ...named, over: true, request };
   // "Do you deliver to Yigo and is there a fee": the part with an answer gets it.
-  const topic = [...parts, ...sentences].map((part) => readRequest(part).topic).find(Boolean);
-  if (topic) return { ...nothing, request: { ...request, topic: { ...topic, answer: topic.call ? topic.answer : `${topic.answer} The rest is one for the office.`, call: true } } };
+  const topic = [...query.split(SPLIT), ...sentences].map((part) => readRequest(part).topic).find(Boolean);
+  if (topic) return { ...nothing, request: { ...request, topic: { ...topic, answer: topic.call ? topic.answer : `${topic.answer} ${/\b(?:fees?|charges?|cost)\b/i.test(query) ? "The fee" : "The rest"} is one for the office.`, call: true } } };
   return ABOUT_SERVICE.test(query) ? { ...nothing, request: { ...request, topic: { title: OFFICE_ONE, answer: "", call: true } } } : nothing;
 }
 
