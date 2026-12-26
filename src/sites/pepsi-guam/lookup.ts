@@ -72,6 +72,7 @@ const plain = (typed: string) =>
     .replace(/(\d) ?[–—] ?(?=\d)/g, "$1-")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(/(^|[\s,(])-(?=[a-z][a-z&]|7[ -]?up|co2)/g, "$1no ")
     .replace(/['’‘`™®©]/g, "")
     .replace(/\ba ?(?:&|\+|and|n) ?w\b/g, "aw")
     .replace(/\bseven[ -]?up\b|\b7[ -]?up\b/g, "7up")
@@ -84,7 +85,8 @@ const plain = (typed: string) =>
     .replace(/\bpost[ -]mix\b/g, "postmix")
     .replace(/\blemon ?lime\b/g, "lemon lime")
     .replace(/\b(?:(?:non|de)[ -]?|(?:no|zero|without) )caff?ein(?:e|ated)\b/g, "caffeine free")
-    .replace(/\bw\/o\b/g, "without")
+    .replace(/\bw ?\/ ?o(?:ut)?\b/g, "without")
+    .replace(/\bn0(?= )/g, "no")
     .replace(/\bw\/ ?/g, "with ")
     .replace(/ n (?=[a-z\d])/g, " and ")
     .replace(/\bhi[ -]?c\b/g, "hic")
@@ -481,6 +483,13 @@ function markOut(all: Token[]): void {
   }
 }
 
+/** Words that look like a "no" and aren't: "you don't have Pepsi?", a CO2 tank swap, and a buyer leaving Coke. */
+const ASKING = [
+  /\b(?:you|u|ya|yall|guys) (?:dont|do not|no longer|cant|wont) (?:have|carry|sell|got|get|stock)\b/g,
+  /\b(?:co2|tank|cylinder) (?:tank )?swap\b|\bswap (?:out )?(?:a |an |the |my |our |one )?(?:empty )?(?:co2|tank|cylinder)\b/g,
+  /\bswitch(?:ing)? (?:over )?from (?:coke|coca cola)\b/g,
+];
+
 /** Ways to turn a drink down that the kit reads only beside a food. Always "can't tell", so a wrong guess hides a row and never shows one. */
 const DROPPED = /\b(?:off (?:the )?(?:table|menu|list|limit)|sin (?=[a-z])|done with|tired of|sick of|had enough|pass on|stop(?:ped)? (?:selling|carrying|buying|ordering|sending|bringing|getting|with)|non|nobody|no one|swap (?:the |out )|replac(?:e|ing)|leave (?:the )?(?:\S+ ){1,3}(?:off|out)|no longer|cancel|scratch|remove|drop the|cut the|lose the|less(?! than)|fewer|(?<!dont )forget (?:the|about))\b/;
 
@@ -501,9 +510,8 @@ function unreadNo(all: Token[]): boolean {
   const named = new Set(all.map((t) => t.not));
   const done = (t: Token) => (t.not !== undefined && read.has(t.not)) || (t.no !== undefined && t.no.every((n) => read.has(n) || !named.has(n)));
   const rest = all.map((t) => (t.t === "sep" ? "," : done(t) ? "" : (t.fix ?? t.w))).join(" ");
-  // "You don't have Pepsi?" is asking for it.
   if (DROPPED.test(rest)) return true;
-  return saysNo(rest.replace(/\b(?:you|u|ya|yall|guys) (?:dont|do not|no longer|cant|wont) (?:have|carry|sell|got|get|stock)\b/g, ""), NAMES);
+  return saysNo(ASKING.reduce((left, asking) => left.replace(asking, " "), rest.replace(/ +/g, " ")), NAMES);
 }
 
 /* ---------- The search ---------- */
