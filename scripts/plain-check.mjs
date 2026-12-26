@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "X can stay in your freezer", "can the X order", "they are out, X too",
   "I don't care for X", "don't care about X",
   "any kind execpt X", "any of them accept X", "goodbye X", "I still have X, no thanks",
   "who asked for X", "who asked for X bar soap", "that X won't work for us",
@@ -23,6 +24,8 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "the grocery store was out, need X", "can the public buy X", "can the X make it by Friday", "can the X be delivered tomorrow",
+  "we have no X at home, need more", "X without a deposit",
   "need X, no delivery we will pick up", "looking for X for my hotel, we don't have an account yet", "hi looking for X, don't care which size", "dont care what brand, 2 cs X",
   "kao guaha X", "deliver 5 cases X to Santa Rita, no gate pass needed", "2 pallets of mixed X",
   "Palm X", "C&H X", "Arm & Hammer X", "Mott's X", "Ballpark X", "4 bg X", "5 pkg frozen X", "no problem if frozen, need X",
