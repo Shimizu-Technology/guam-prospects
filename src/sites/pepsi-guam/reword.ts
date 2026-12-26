@@ -68,7 +68,7 @@ const DROPS = /^drop/;
 
 /** Said of the drink, after it: "Pepsi is a no". */
 const SAID_OF =
-  /^(.*\S) (?:(?:is|are|was) )?(?:(?:a |an )?(?:hard |big |definite )?no(?: ?go| thanks| thank you| way)?|not (?:needed|wanted|necessary|required|included)|(?:isnt|arent|wasnt) (?:needed|wanted|necessary|happening|included)(?: anymore)?|no longer (?:needed|wanted|necessary)|(?:we|i) (?:dont|do not|wont) (?:need|want|like|carry|sell|use)(?: any| anymore)?|off (?:the|our) (?:list|menu|table|order)(?: now)?|excluded|can wait|(?:can|has to|have to|gotta|needs to) go|cancell?ed)( (?:this|next) (?:time|week|month|order|round))?(?: (?:please|pls|thanks))?$/;
+  /^(.*?\S) (?:(?:is|are|was) )?(?:(?:a |an )?(?:hard |big |definite )?no(?: ?go| thanks| thank you| way)?|not (?:needed|wanted|necessary|required|included)|(?:isnt|arent|wasnt) (?:needed|wanted|necessary|happening|included)(?: anymore)?|no longer (?:needed|wanted|necessary)|(?:we|i) (?:dont|do not|wont) (?:need|want|like|carry|sell|use)(?: any| anymore)?|off (?:the|our) (?:list|menu|table|order)(?: now)?|excluded|can wait|(?:can|has to|have to|gotta|needs to) go|cancell?ed)( (?:this|next) (?:time|week|month|order|round))?(?: (?:please|pls|thanks))?$/;
 
 export function rewords(tools: Tools) {
   /** The longest run of drinks at the front of `text`, and where it ends. */
@@ -237,6 +237,7 @@ export function rewords(tools: Tools) {
         const what = take(rest);
         return !had && what && !/^ (?:left|here|in|on hand)\b/.test(rest.slice(what.length)) ? "no " : whole;
       })
+      .replace(/\bnone of the (?=regular|normal|diet)/g, "no ")
       .replace(/\bnothing (?=(.+))/g, (whole, rest: string) => (take(rest) ? "no " : whole))
       .replace(/\b(no (?:\w+ ){1,3}?)(?:is |are )?(?:needed|necessary|required|wanted)\b/g, "$1")
       .replace(/\b(?:no need for|dont need(?: any)?|do not need(?: any)?) (?=(?:deliver|ship|pick)\w*\b)/g, "no ")

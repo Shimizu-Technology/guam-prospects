@@ -139,6 +139,7 @@ const plain = (typed: string) =>
     .replace(/\bpop[ -]up\b/g, "popup")
     .replace(/\b(?:drop|stop|swing|pass)(?:ping)? by\b/g, "come by")
     .replace(/\bdrop(?:ping|ped)? (?:it |them |us )?off(?= (?:\d|the\b|some\b|an?\b|at\b|my\b|our\b)|$)/g, "deliver")
+    .replace(/\bdropped(?: off)? (?=(?:at|to|by|in|on)\b)/g, "delivered ")
     .replace(/\b(on|off|near) base\b/g, "$1 island")
     .replace(/\bmom(?: and | ?& ?| n )pop\b/g, "mom")
     .replace(/\b(figur(?:e|ing)|find(?:ing)?|check(?:ing)?|help(?:ing)?|try(?:ing)?|rent(?:ing)?) (?:me |us )?out\b/g, "$1")
@@ -791,7 +792,7 @@ const AGAINST = /\bfor (?:someone|somebody|anyone|anybody) else\b|\bcount (?:me|
 function doubtful(all: Token[], typed = ""): boolean {
   let text = typed;
   // Something was ruled out and read, so only what's left of it counts: "Dew, no Pepsi" is "dew".
-  if (!typed || all.some((t) => t.not)) text = all.filter((t) => !t.not && !t.no && t.w !== "but").map((t) => (t.t === "sep" ? "," : t.t === "qty" ? `1 ${t.w}` : t.w === "can" ? "cans" : (t.fix ?? t.w))).join(" ").replace(/ ,/g, ",").replace(/\bi (?:said|say)\b/g, "").replace(/\bkeep (?=\S)|\b(?:is|are|was) (?:fine|ok|okay|good|great)\b/g, "");
+  if (!typed || all.some((t) => t.not)) text = all.filter((t) => !t.not && !t.no && t.w !== "but").map((t) => (t.t === "sep" ? "," : t.t === "qty" ? `1 ${t.w}` : t.w === "can" ? "cans" : (t.fix ?? t.w))).join(" ").replace(/ ,/g, ",").replace(/\bi (?:said|say)\b/g, "").replace(/\bkeep (?=\S)|\binstead\b|\b(?:is|are|was) (?:fine|ok|okay|good|great)\b/g, "");
   else text = plain(typed);
   text = STILL_ASKING.reduce((left, asking) => left.replace(asking, " "), spelled(text).replace(/\bcould (?=(?:i|we|you|u)\b)/g, "can ").replace(/\b(cotwo|tanks?|cylinders?) (?:swaps?|exchange)\b/g, "$1 refill"));
   if (AGAINST.test(text)) return true;
@@ -841,6 +842,17 @@ const CHANGE = /\b(?:cancel|swap|switch|replac|chang|exchang|substitut|remov|ins
 
 /** Words that say hello or ask, never the name of something to buy. */
 const CHAT = new Set("now today available stock cost price how much what when which again too also still will be good morning afternoon evening pm am po yo sup sir maam bro lol thx ty hiya heyy hi hello mix swing by true right correct waiting first time order ordering that this is it get deal r u could would may i we you own a pickup possible hey boss yes sorry quick one hoping hope help you whats up hows it going im new".split(" "));
+/** A thing to buy that isn't on the list, such as "eggs" or "3 bags of rice". A name, a day or how the night went isn't one. */
+const DAY = /^(?:today|tonight|tomorrow|tmrw|tmr|(?:mon|tues?|wed|wednes|thurs?|fri|satur|sat|sun)(?:day)?|week|weekend|month|morning|noon|afternoon|evening|night|am|pm)$/;
+function goods({ all }: Part): boolean {
+  if (tells(all)) return false;
+  const left = all.filter((t) => t.t !== "sep" && !(t.t === "word" && (CHAT.has(t.w) || FILLER.has(t.w))));
+  if (left.some((t) => t.t === "qty") || (left[0]?.t !== "word" && left.length > 1)) return true;
+  const own = /^(?:our|my|we|i|he|she|they|it|its|his|her|their|the)$/.test(all[0]?.w ?? "") && all.some((t) => /^(?:take|takes|is|are|was|use|uses|start|starts|run|runs|need|needs|like|likes|has|have|work|works|hold|holds|love|loves)$/.test(t.w));
+  if (own || left.some((t) => DAY.test(t.w) || t.t === "number")) return false;
+  const things = left.filter((t) => t.t === "word" && !AROUND.has(t.w) && !TALK.has(t.w));
+  return things.some((t) => FOODS.has(t.w) || THINGS.has(t.w)) || anywhere(things, others).size > 0 || (things.length > 0 && left.length < 4 && !things.some((t) => /(?:ed|ing|ly)$/.test(t.w)));
+}
 /** "We're getting ready to open a second store" tells us something. "5 bags of rice" asks for it. */
 const tells = (part: Token[]) => part.filter((t) => t.t === "word").length > 3 && !part.some((t) => t.t !== "word" || PACK.has(t.w) || t.w === "case" || t.w === "need" || t.w === "want");
 
@@ -903,7 +915,7 @@ function search({ text, change, who }: Reworded, asTyped: string, marked: (all: 
 
   // Any part of an order with no row of its own is named, so nothing they asked for goes quiet.
   const answered = new Set(answers.flatMap((a) => a.matches.flatMap((m) => [...m.covered].map((i) => a.tokens[i]!))));
-  const lost = parts.length > 1 ? parts.filter((part) => part.all.some((t, i) => t.t === "word" && !t.not && !t.no && kept.includes(t) && !CHAT.has(t.w) && !(t.w === "can" && /^(?:i|we|you|u)$/.test(part.all[i + 1]?.w ?? "")) && !(part.all.some((u) => u.not) && (AROUND.has(t.w) || t.w === "all"))) && !part.all.some((t) => answered.has(t)) && !tells(part.all)).map((part) => inTheirSpelling(part.text, typed)).filter((part) => part !== "") : [];
+  const lost = parts.length > 1 ? parts.filter((part) => part.all.some((t, i) => t.t === "word" && !t.not && !t.no && kept.includes(t) && !CHAT.has(t.w) && !(t.w === "can" && /^(?:i|we|you|u)$/.test(part.all[i + 1]?.w ?? "")) && !(part.all.some((u) => u.not) && (AROUND.has(t.w) || t.w === "all"))) && !part.all.some((t) => answered.has(t)) && goods(part)).map((part) => inTheirSpelling(part.text, typed)).filter((part) => part !== "") : [];
   const found: Found = { searched: true, exact, hits, beside, several, unsure: false, lost, without: leftOut(out, gone), showing: showing(out, gone, hits) };
   if (exact && !several) return found;
   if (hits.length === 0) {
