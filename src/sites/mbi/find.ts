@@ -45,7 +45,7 @@ const HOLDER = new Set(["bottle", "can", "jar", "tub", "carton"]);
 /* ---------- fish, poultry and US beef are listed without cuts or species ---------- */
 const CUT = new Set(
   ("thigh wing breast drumstick leg quarter feet foot gizzard liver tender tenderloin fillet filet loin sirloin ribeye rib eye short brisket chuck shank flank skirt striploin " +
-    "new york round ground patty steak roast stew strip cut whole half boneless skinless bone in skin on frozen fresh chilled raw cube cubed sliced diced minced lean us usa american").split(" "),
+    "new york round ground patty steak roast stew strip cut whole half boneless skinless bone in skin on frozen fresh chilled raw cube cubed sliced diced minced lean us usa american usda choice prime grade").split(" "),
 );
 const KINDS_OF: [Set<string>, string][] = [
   [new Set(["chicken", "poultry"]), "poultry"],
