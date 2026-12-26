@@ -269,9 +269,11 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
 
   // How many, or how near. Never what they are.
   const near = !found.exact && hits.length > 0;
-  const heading = near ? `These come closest${under}.` : `${hits.length} ${hits.length === 1 ? "item" : "items"}${under}`;
-  const asTyped = "Your question goes as you typed it.";
-  const status = !query ? "" : found.hits.length > 0 ? (near ? `${heading} ${asTyped}` : heading) : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us.";
+  const count = `${hits.length} ${hits.length === 1 ? "item" : "items"}${under}`;
+  const without = found.without ? `We left out ${found.without}.` : "";
+  const heading = found.rest ? without : near ? `These come closest${under}.` : count;
+  const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [near && "Your question goes as you typed it.", without].filter(Boolean).join(" ");
+  const status = !query ? "" : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us.";
 
   return (
     <div className="pg-drinks">
@@ -366,7 +368,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               {found.hits.length > 0 ? (
                 <div className="pg-answer">
                   <h2 className="pg-answer-name">{heading}</h2>
-                  {near && <p>{asTyped}</p>}
+                  {asTyped && <p>{asTyped}</p>}
                   {hits.length > 0 && <p className="pg-past">{pastOrders(hits.map((h) => h.item))}</p>}
                   {found.lost.length > 0 && <p className="pg-unplaced">Also in your question: {found.lost.join(", ").replace(/[.,;!?\s]+$/, "")}.</p>}
                   {found.ask && (
@@ -394,7 +396,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               )}
               {beside.length > 0 && (
                 <div className="pg-instead">
-                  <h3>Not the same, but close</h3>
+                  <h3>{found.unsure ? "“Sugar-free” or “Zero” in the name" : "Not the same, but close"}</h3>
                   <p className="pg-past">{pastOrders(beside.map((h) => h.item))}</p>
                   <Rows items={beside.map((h) => h.item)} onAsk={ask} found />
                 </div>

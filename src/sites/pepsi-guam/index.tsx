@@ -16,6 +16,8 @@ export interface AskRequest {
   question: string;
   /** Our own question, offered under the box when the box holds what they typed. */
   suggest?: string;
+  /** The box holds what they typed. Our question, when it opens with that, is ours to take off again. */
+  typed?: boolean;
 }
 
 const TITLES: Record<string, string | undefined> = {
@@ -68,7 +70,7 @@ export default function PepsiGuamSite() {
         <Route path="harmon" element={<HarmonPage onAskAbout={open} />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {ask && <AskSheet title={ask.title} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.suggest ?? ask.question} messageLabel="Question from the website:" onClose={() => setAsk(null)} />}
+      {ask && <AskSheet title={ask.title} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.typed ? ask.suggest : ask.question} messageLabel="Question from the website:" onClose={() => setAsk(null)} />}
     </SiteFrame>
   );
 }

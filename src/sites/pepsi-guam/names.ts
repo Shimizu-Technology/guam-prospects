@@ -102,9 +102,9 @@ export const WORDS: Record<string, Words> = {
 
   "diet-pepsi-3gal": DIET_PEPSI,
   "diet-pepsi-5gal": DIET_PEPSI,
-  "pepsi-free": { names: "pepsi free", must: "pepsi free, caffeine free pepsi, pepsi caffeine free, decaf pepsi", near: "caffeine free pepsi, pepsi caffeine free, decaf pepsi" },
-  "pepsi-free-diet": { names: "pepsi free", must: "pepsi free diet, diet pepsi free, caffeine free diet pepsi, diet caffeine free pepsi", near: "caffeine free diet pepsi, diet caffeine free pepsi, diet pepsi free", beside: ["sugar-free-cola-base", "diet-dr-pepper-cans"] },
-  "caffeine-free-cola": { must: "caffeine free, decaf, no caffeine, without caffeine", kinds: `caffeine free, sugar free, ${COLA}`, loose: "decaf, no caffeine, without caffeine", beside: ["sugar-free-cola-base"] },
+  "pepsi-free": { names: "pepsi free", must: "pepsi free" },
+  "pepsi-free-diet": { names: "pepsi free", must: "pepsi free diet, diet pepsi free", near: "diet pepsi free", beside: ["sugar-free-cola-base", "diet-dr-pepper-cans"] },
+  "caffeine-free-cola": { must: "caffeine free", kinds: `caffeine free, sugar free, ${COLA}` },
   "wild-cherry": { names: "wild cherry pepsi, cherry pepsi, pepsi wild cherry, pepsi cherry, wild cherry", kinds: "fountain", must: "wild cherry, cherry pepsi, pepsi cherry, cherry cola", loose: "syrup, cherry cola", beside: ["pepsi-bib"] },
   "code-red": { names: `code red, ${DEW}`, kinds: "fountain", must: "code red", loose: "syrup", beside: ["dew-bib", "dew-cans"] },
   "gatorade-bib": { names: GATORADE, poured: true, loose: "syrup", beside: ["gatorade"] },
@@ -153,7 +153,7 @@ export const FILLER = new Set("a an the i im id we us me my our you your do does
 
 /** Words that ask, place or time something. They stay in the message, but they don't say it is about another product. */
 export const AROUND = new Set(
-  "wedding party event fiesta christening rosary barbecue bbq birthday christmas fundraiser january february march april june july august september october november december keg kegs pallet pallets for in at to from by with without on per every each next this that these those now today tonight tomorrow asap monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun week weekly weekend month monthly year day daily morning available availability stock price cost much many how what which who when where why except excluding minus besides omit avoid nothing leave out keep skip come comes came will be been was were if not no yes deliver delivery delivered ship shipping pickup again also too still please urgent bulk wholesale cheap cheaper cheapest best new other else all more most less big small large cold contain contains made make has size flavor kind type brand sizes options option available carry include included including between so just only ever usually jug case box food clean purified fresh"
+  "wedding party event fiesta christening rosary barbecue bbq birthday christmas fundraiser january february march april june july august september october november december keg kegs pallet pallets for in at to from by with without on per every each next this that these those now today tonight tomorrow asap monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun week weekly weekend month monthly year day daily morning available availability stock price cost much many how what which who when where why but except save quote estimate assorted mixed variety various excluding minus besides omit avoid nothing leave out keep skip come comes came will be been was were if not no yes deliver delivery delivered ship shipping pickup again also too still please urgent bulk wholesale cheap cheaper cheapest best new other else all more most less big small large cold contain contains made make has size flavor kind type brand sizes options option available carry include included including between so just only ever usually jug case box food clean purified fresh"
     .split(" "),
 );
 
