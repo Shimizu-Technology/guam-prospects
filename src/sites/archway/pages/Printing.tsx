@@ -56,7 +56,7 @@ export function PrintingPage() {
         <ul className="tbs-printable">
           {items.map(({ item, label }) => (
             <li key={item} data-picked={item === picked || undefined}>
-              <button type="button" onClick={() => ask(askPrint(label, name.trim()))}>
+              <button type="button" onClick={() => ask(askPrint(label, name.trim(), params.get("for") ?? ""))}>
                 <PrintedOne item={item} name={shown} />
                 <span>{label}</span>
                 <em>Ask</em>

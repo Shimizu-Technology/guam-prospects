@@ -25,7 +25,7 @@ function Row({ p, branded, q = "" }: { p: Product; branded?: boolean; q?: string
         <span className="tbs-row-pack">
           {(branded || (p.group !== p.brand && p.layer !== "syrup")) && <b>{p.brand}</b>}
           {(p.pack || branded) && <span>{p.pack || "Ask for sizes"}</span>}
-          {p.milk && <span>Its page lists milk</span>}
+          {p.milk && <span className="tbs-row-milk">Its page lists milk</span>}
         </span>
         <span className="tbs-row-ask">Ask</span>
       </button>
@@ -41,7 +41,7 @@ function LayerList({ layer, items, q, top, onAll }: { layer: Layer; items: Produ
   // The group with the item they named comes first.
   const groups = (layer.groups ?? present).filter((g) => present.includes(g)).sort((a, b) => Number(b === top?.group) - Number(a === top?.group));
   return (
-    <section className="tbs-list" style={{ "--layer": layer.color, "--on": layer.on } as CSSProperties} aria-labelledby={`list-${layer.id}`}>
+    <section className="tbs-list" data-short={q !== "" || undefined} style={{ "--layer": layer.color, "--on": layer.on } as CSSProperties} aria-labelledby={`list-${layer.id}`}>
       <header>
         <h2 id={`list-${layer.id}`}>{layer.name}</h2>
         <p>{layer.line}</p>
@@ -263,13 +263,18 @@ export function RangePage() {
 
           <div ref={results}>
             {box && (
-              <div className="tbs-empty" role="status">
+              <div className="tbs-empty" data-close={found.length + close.length > 0 || undefined} role="status">
                 <h2>{line}</h2>
                 {unread && <p>Try a word or a size, like matcha or 5 lb.</p>}
                 {source && <p>If you need a syrup, frappe powder or tea flavor that isn’t on this list, we’ll source it for you.</p>}
-                <button type="button" className="tbs-button" onClick={() => (unread ? setTyped("") : ask(askThis(q)))}>
-                  {unread ? `Show all ${PRODUCTS.length} items` : "Ask us about this"}
+                <button type="button" className="tbs-button" onClick={() => ask(askThis(q))}>
+                  Ask us about this
                 </button>
+                {unread && (
+                  <button type="button" className="tbs-inline" onClick={() => setTyped("")}>
+                    Show all {PRODUCTS.length} items
+                  </button>
+                )}
               </div>
             )}
             {!box && (
@@ -278,6 +283,7 @@ export function RangePage() {
               </p>
             )}
             {leads.length > 0 && <Leads leads={leads} />}
+            {found.length + close.length > 0 && <p className="tbs-allergy">Allergy or diet? Check with us before you order.</p>}
 
             {found.length === 0 && items.length > 0 && (
               <div className="tbs-empty">

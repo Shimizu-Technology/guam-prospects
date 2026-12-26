@@ -13,7 +13,7 @@ const drafts = new Map<string, { question: string; values: Record<string, string
  * One question about one thing. Nothing is sent.
  */
 export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
-  const { title, about, fields = [], hint, question } = ask;
+  const { title, about, fields = [], hint, question, suggest } = ask;
   const [key] = useState(() => JSON.stringify([title, about, question]));
   const [draft, setDraft] = useState(() => drafts.get(key) ?? { question, values: {} });
   const [business, setBusiness] = useState(() => sender?.business || ask.business || "");
@@ -21,6 +21,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const [preview, setPreview] = useState(false);
   const message = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const previewed = useRef(false);
 
   useEffect(() => {
@@ -97,8 +98,21 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
           <label className="kit-field">
             <span>Your question</span>
             {hint && <small>{hint}</small>}
-            <textarea name="question" rows={3} required value={draft.question} onChange={(e) => write({ ...draft, question: e.target.value })} />
+            <textarea ref={box} name="question" rows={3} required value={draft.question} onChange={(e) => write({ ...draft, question: e.target.value })} />
           </label>
+          {suggest && !draft.question.includes(suggest) && (
+            <button
+              type="button"
+              className="kit-suggest"
+              onClick={() => {
+                write({ ...draft, question: [draft.question.trimEnd(), suggest].filter(Boolean).join("\n") });
+                // The button goes once it's used, so the next thing to do is the box.
+                box.current?.focus();
+              }}
+            >
+              Add “{suggest}”
+            </button>
+          )}
           <div className="kit-pair">
             <label className="kit-field">
               <span>Your business</span>

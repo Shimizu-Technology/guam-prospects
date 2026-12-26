@@ -1,6 +1,5 @@
 import { createContext, useContext } from "react";
 import { fold } from "../../kit/search";
-import { onlyNames } from "./account";
 import { layerById, type Product } from "./data";
 
 /** A box of its own beside the question. Left empty, it isn't in the message. */
@@ -14,6 +13,8 @@ export interface Ask {
   about: [label: string, value: string][];
   /** Their text as they typed it, one whole question of ours, or nothing. */
   question: string;
+  /** A plain question of ours they can add with one tap. It's never added for them. */
+  suggest?: string;
   fields?: Field[];
   /** What to write, said beside the box and never in it. */
   hint?: string;
@@ -38,17 +39,16 @@ export const QUESTION = "Ask a question";
 /** What they typed is the message, to the letter. */
 export const askThis = (typed: string): Ask => ({ title: QUESTION, about: [], question: typed });
 
-/** One item, with whatever they typed to find it. Only a search for the item's own name starts with our question. */
-export function askProduct(p: Product, typed = ""): Ask {
-  const usual = p.pack ? "What’s the price, and do you have it now?" : "What sizes does this come in, how many to a case, and what’s the price?";
-  return {
-    title: `Ask about ${p.name}`,
-    about: [["Item", p.name], ["Brand", p.brand], ["Kind", layerById[p.layer].name], ...(p.pack ? [["Size", p.pack] as [string, string]] : [])],
-    question: onlyNames(typed, [p.name, p.brand]) ? usual : typed,
-  };
-}
+/** The box opens with exactly what they typed, and offers our plain question under it. Only when they typed nothing is ours in the box. */
+export const opening = (typed: string, usual: string): Pick<Ask, "question" | "suggest"> => (typed ? { question: typed, suggest: usual || undefined } : { question: usual });
 
-export const askPartner = (name: string): Ask => ({ title: `Ask about ${name}`, about: [["Brand", name]], question: `Which ${name} items do you carry, and what sizes do they come in?` });
+export const askProduct = (p: Product, typed = ""): Ask => ({
+  title: `Ask about ${p.name}`,
+  about: [["Item", p.name], ["Brand", p.brand], ["Kind", layerById[p.layer].name], ...(p.pack ? [["Size", p.pack] as [string, string]] : []), ...(p.milk ? [["Its page lists", "Milk"] as [string, string]] : [])],
+  ...opening(typed, p.pack ? "What’s the price, and do you have it now?" : "What sizes does this come in, how many to a case, and what’s the price?"),
+});
+
+export const askPartner = (name: string, typed = ""): Ask => ({ title: `Ask about ${name}`, about: [["Brand", name]], ...opening(typed, `Which ${name} items do you carry, and what sizes do they come in?`) });
 
 export const makerId = (name: string) => fold(name).replace(/ /g, "-");
 
@@ -69,13 +69,13 @@ export function askMaker(maker: string, label?: Need, typed = ""): Ask {
   const need = NEEDS.find((n) => n.label === label);
   const other = maker === ANOTHER;
   const about: Ask["about"] = [["Maker", other ? "Not one of the six listed" : maker], ...(need ? [["Need", need.label] as [string, string]] : [])];
+  const quote = need?.label === "Quote";
   const field: Field = other ? { label: "Machine", required: !typed } : { label: "Model" };
-  if (typed || !need) return { title: other ? QUESTION : `Ask about ${maker}`, about, fields: [field], question: typed };
   return {
-    title: need.title(maker),
+    title: need ? need.title(maker) : other ? QUESTION : `Ask about ${maker}`,
     about,
-    fields: other || need.label !== "Quote" ? [field] : [],
-    hint: need.hint,
-    question: other && need.label === "Quote" ? "Can you get this machine, and what does it cost?" : need.question,
+    fields: quote && !other ? [] : [field],
+    hint: need?.hint,
+    ...opening(typed, other && quote ? "Can you get this machine, and what does it cost?" : (need?.question ?? "")),
   };
 }

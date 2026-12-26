@@ -72,7 +72,7 @@ export function MachinesPage() {
           <ul>
             {ROWS.map((r) => (
               <li key={r.id} id={r.id} data-found={r.id === found || undefined}>
-                <button type="button" onClick={() => ask(askMaker(r.maker, label, !found || r.id === found ? typed : ""))}>
+                <button type="button" onClick={() => ask(askMaker(r.maker, label, typed))}>
                   <strong>{r.name}</strong>
                   <em>{need?.row ?? "Ask"}</em>
                 </button>

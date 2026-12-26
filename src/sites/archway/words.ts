@@ -125,8 +125,8 @@ const LOOSELY = new RegExp(`\\b(?:a |some )?(?:${SOME})(?: more)? of (?=[a-z])`,
 /** Without the characters nobody can see, and with every kind of dash as a hyphen. */
 export const visible = (text: string) => text.replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ");
 
-/** One spelling, one spacing and one set of units, before anything is looked up. */
-export function tidy(text: string): string[] {
+/** One spelling, one spacing and one set of units, before anything is looked up. How many they want is left out unless `amounts` keeps it. */
+export function tidy(text: string, amounts = false): string[] {
   let folded = space(
     fold(
       visible(text)
@@ -143,12 +143,12 @@ export function tidy(text: string): string[] {
     .replace(/\b[a-z]+\b/g, (word) => NUMBERS[word] ?? word)
     .replace(/\bhalf (?=gal|pound|lb)/g, "0p5")
     // "Box of 24 pouches" is a size.
-    .replace(QUANTITY, (all, at: number, whole: string) => (/\b(?:box|case|pack|bag) of $/.test(whole.slice(0, at)) ? all : ""))
-    .replace(LOOSELY, "")
+    .replace(QUANTITY, (all, at: number, whole: string) => (/\b(?:box|case|pack|bag) of $/.test(whole.slice(0, at)) || amounts ? all : ""))
+    .replace(LOOSELY, amounts ? "$&" : "")
     // "2x caramel syrup"
-    .replace(/^(?:x ?\d+|\d+ ?x) (?=[a-z])/, "")
+    .replace(/^(?:x ?\d+|\d+ ?x) (?=[a-z])/, amounts ? "$&" : "")
     // "earl grey 2 boxes", "super crema x3".
-    .replace(/([a-z]) (?:\d+ (?:cases|boxes|bags|bottles|jugs|jars|cartons|pouches|cans|units)|x ?\d+|\d+ ?x)$/, "$1")
+    .replace(/([a-z]) (?:\d+ (?:cases|boxes|bags|bottles|jugs|jars|cartons|pouches|cans|units)|x ?\d+|\d+ ?x)$/, amounts ? "$&" : "$1")
     .replace(/\b(?:box|case|pack|bag)(?:es|s)? of (\d+)\b/g, (all, n: string) => `${all.startsWith("box") ? "box " : all.startsWith("case") ? "case " : ""}${n}ct`)
     .replace(/\b(\d+) (jars? |bags? |bottles? )?(?:per|a|to a) (case|box)\b/g, "$1ct $2$3")
     .replace(/(\d) ?([a-z]+)\b/g, (all, n: string, word: string) => (unit(word) ? `${n}${unit(word)}` : all))
