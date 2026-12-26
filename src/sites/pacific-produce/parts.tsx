@@ -78,15 +78,12 @@ export function Page({ title, name, className = "", children }: { title?: string
           <p className="foot-note">
             <span>The food in the trays and open cans is from photos of real food, not Pacific Produce’s own. The name plate, trays, cans, cartons, containers and cold store are computer drawings.{" "}
               <span className="foot-credit">
-                Tomato sauce photo: Momcilostokanovic,{" "}
                 <a href="https://commons.wikimedia.org/wiki/File:Kuvani_paradajz.jpg" target="_blank" rel="noopener noreferrer">
-                  Wikimedia Commons
+                  Tomato sauce photo: Momcilostokanovic
                 </a>
-                ,{" "}
                 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">
-                  CC BY-SA 4.0
+                  CC BY-SA 4.0, cropped and recolored
                 </a>
-                , cropped and recolored.
               </span>
             </span>
             <ShimizuCredit slug={SLUG} />

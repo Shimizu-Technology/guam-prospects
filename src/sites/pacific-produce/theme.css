@@ -177,8 +177,7 @@
   }
   & .plate-drawn {
     position: relative;
-    display: grid;
-    place-items: center;
+    display: block;
     width: var(--plate, 142px);
     aspect-ratio: 208 / 40;
   }
@@ -189,7 +188,10 @@
     height: 100%;
   }
   & .plate-drawn > span {
-    position: relative;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
     color: #17303f;
     font-weight: 640;
     font-stretch: 101%;
@@ -329,6 +331,7 @@
     top: 100%;
     left: 0;
     right: 0;
+    margin-top: -0.55cqw;
     height: 4.4cqw;
     font-weight: 700;
     font-size: clamp(14px, 4.1cqw, 21px);
@@ -599,7 +602,7 @@
   & .cold-text {
     display: grid;
     gap: 18px;
-    padding: 32px var(--side) 56px;
+    padding: 32px var(--side) 48px;
   }
   & .cold-text p {
     max-width: 36em;
@@ -611,7 +614,7 @@
     display: block;
     width: 100%;
     height: auto;
-    border-radius: 34px;
+    border-radius: 9.5% / 12.5%;
   }
 
   /* ---------- foot ---------- */
@@ -672,7 +675,9 @@
   }
 
   & .foot-credit {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 20px;
   }
 
   /* ---------- list ---------- */
@@ -796,8 +801,7 @@
     background: var(--paper);
     font-size: 1.375rem;
   }
-  & .group-name[data-gone],
-  & .group-name[data-gone] h2 {
+  & .group-name h2[data-gone] {
     opacity: 0;
   }
   & .group .no-size {
@@ -944,7 +948,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 24px;
+    gap: 16px 24px;
   }
   & .can-row {
     display: block;
@@ -1093,6 +1097,18 @@
 }
 @media (min-width: 760px) {
   [data-site="pacific-produce"] {
+    &.page-home .cold-text {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 16px 36px;
+    }
+    &.page-home .cold-food {
+      grid-area: 1 / 1 / 3 / 2;
+      border-radius: 9.5% / 12.5%;
+    }
+    &.page-home .cold-text > :is(h2, div) {
+      grid-column: 2;
+    }
     /* The opening tray and the list's turn on their side here. */
     & .steel.is-early {
       aspect-ratio: var(--d-ratio);
@@ -1120,6 +1136,7 @@
       border-radius: calc(var(--dr) - var(--ring));
     }
     & .well-name {
+      margin-top: -0.55cqw;
       height: 2.6cqw;
       font-size: clamp(15px, 1.55cqw, 24px);
       line-height: 2.5cqw;
@@ -1426,13 +1443,6 @@
     }
     &.page-home .cold-text h2 {
       align-self: end;
-    }
-    &.page-home .cold-food {
-      grid-area: 1 / 1 / 3 / 2;
-      border-radius: 60px;
-    }
-    &.page-home .cold-text > :is(h2, div) {
-      grid-column: 2;
     }
 
     & .list-top,

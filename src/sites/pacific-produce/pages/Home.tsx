@@ -107,8 +107,8 @@ export default function Home() {
               See where the food comes from
             </Link>
           </div>
+          <Art desktop="desktop-bacon" sizes="(min-width: 1000px) 50vw, 100vw" className="cold-food" />
         </div>
-        <Art desktop="desktop-wings" sizes="(min-width: 1000px) 44vw, 100vw" className="cold-food" />
       </section>
     </Page>
   );

@@ -212,7 +212,7 @@ export default function List() {
     const look = () => {
       frame = 0;
       const edge = finder.current!.getBoundingClientRect().bottom;
-      for (const head of document.querySelectorAll<HTMLElement>(".group-name")) head.toggleAttribute("data-gone", head.getBoundingClientRect().top < edge - 6);
+      for (const head of document.querySelectorAll<HTMLElement>(".group-name h2")) head.toggleAttribute("data-gone", head.getBoundingClientRect().top < edge - 6);
     };
     const later = () => {
       frame ||= requestAnimationFrame(look);
