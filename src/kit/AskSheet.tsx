@@ -162,6 +162,10 @@ const remembered = new Map<string, { business: string; reply: string }>();
 const drafts = new Map<string, string>();
 /** The sheets whose picked item was taken off, kept like the drafts so reopening one doesn't bring it back. */
 const takenOff = new Set<string>();
+/** The sheets where our plain question is in the box because the buyer tapped Add, or because the box opened with it. A buyer can type the same words. */
+const added = new Set<string>();
+/** What Remove cut from the box, and what it left, so Put back can restore it exactly if nothing changed in between. */
+const cut = new Map<string, { before: string; after: string }>();
 /** Rows that say who gets the message or where it goes. They stay when the picked item comes off. */
 const STAYS = /^(?:island|office|store|branch|company|for|to|deliver\w*|ship\w*)\b/i;
 const conceptKey = () => window.location.pathname.split("/")[1] ?? "";
@@ -228,32 +232,56 @@ export function AskSheet({
   const message = [...rows.map(([label, value]) => `${label}: ${value}`), "", ...(messageLabel ? [messageLabel] : []), text, "", `${business} · ${reply}`].join("\n").trim();
 
   function write(value: string) {
+    if (!suggest || !endsWithOurs(value)) added.delete(draftKey);
     setText(value);
     if (value === question) drafts.delete(draftKey);
     else drafts.set(draftKey, value);
+  }
+
+  /** True when the last line of the box is our plain question, word for word. */
+  function endsWithOurs(value: string): boolean {
+    return suggest !== undefined && (value === suggest || value.endsWith(`\n${suggest}`));
   }
 
   function takeOff(next: boolean) {
     setOff(next);
     if (next) {
       takenOff.add(draftKey);
-      // Our plain question says "this", so it leaves with the item. The buyer's own words never do.
-      if (suggest && (text === suggest || text.endsWith(`\n${suggest}`))) write(text.slice(0, -suggest.length).trimEnd());
+      // Our plain question says "this", so it leaves with the item. The buyer's own words never do, even when they're the same.
+      if (suggest && endsWithOurs(text) && (added.has(draftKey) || text === question)) {
+        const after = text.slice(0, -suggest.length).trimEnd();
+        cut.set(draftKey, { before: text, after });
+        write(after);
+      }
+    } else {
+      takenOff.delete(draftKey);
+      const gone = cut.get(draftKey);
+      if (gone?.after === text) {
+        write(gone.before);
+        if (gone.before !== question) added.add(draftKey);
+      }
+      cut.delete(draftKey);
     }
-    else takenOff.delete(draftKey);
     // The button that was tapped is gone, so carry on in the box.
     box.current?.focus();
   }
 
   function addSuggestion() {
     write([text.trimEnd(), suggest].filter(Boolean).join("\n"));
+    added.add(draftKey);
     // The button goes once it's used, so the next thing to do is the box.
     box.current?.focus();
   }
 
+  /** Kept as they type, so Back before the preview doesn't lose it. */
+  function remember(next: { business: string; reply: string }) {
+    setBusiness(next.business);
+    setReply(next.reply);
+    remembered.set(conceptKey(), next);
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault();
-    remembered.set(conceptKey(), { business, reply });
     setPreview(true);
   }
 
@@ -278,6 +306,8 @@ export function AskSheet({
               onDone={() => {
                 drafts.delete(draftKey);
                 takenOff.delete(draftKey);
+                added.delete(draftKey);
+                cut.delete(draftKey);
               }}
             />
           </div>
@@ -323,11 +353,11 @@ export function AskSheet({
           <div className="kit-pair">
             <label className="kit-field">
               <span>{nameLabel}</span>
-              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => remember({ business: e.target.value, reply })} />
             </label>
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => remember({ business, reply: e.target.value })} />
             </label>
           </div>
           <div className="kit-actions">
