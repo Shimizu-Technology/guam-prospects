@@ -4,8 +4,8 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import { Patch, Spot, type SpotShape } from "../art/art";
 import { Cutout } from "../art/LazyCutout";
 import { GROUPS, packLine, PRODUCTS, type Group, type Product } from "../data";
-import { firstOf, searchProducts, sideOf, type Found } from "../find";
-import { aboutPlace, contactsFor, ISLANDS, tel, whole, type Island, type Side } from "../places";
+import { CANT_TELL, firstOf, searchProducts, sideOf, type Found } from "../find";
+import { aboutPlace, contactsFor, GUAM, ISLANDS, SAIPAN, tel, whole, type Island, type Office, type Side } from "../places";
 import { pickPlace, useAsk, useKeep, usePlace } from "../useAsk";
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
@@ -103,27 +103,28 @@ function Section({ group, items, children }: { group: Group; items: Product[]; c
   );
 }
 
-const ASK_FOR = { form: "Ask how it’s packed:", size: "Ask about sizes:", count: "Ask how many come in a case:" };
 const matches = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
-const short = (text: string, most = 28) => (text.length > most ? `${text.slice(0, most).trimEnd()}…` : text);
+const NO_MATCH = "We couldn’t match that wording. Ask us.";
 const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
 
-/** The line above the rows. It never repeats a whole sentence back. */
-function headline(f: Found): string {
-  if (f.kind === "rival" || f.kind === "sister") return `No “${f.brand}” on this list.`;
-  if (f.kind === "close") return "No exact match. The closest we list:";
-  if (f.kind === "ask") return f.say ?? ASK_FOR[f.askFor ?? "size"];
-  return f.kind === "flavor" && f.say ? f.say : matches(f.items.length);
+/** How many rows, or that they're only close. It never says what an item is or isn't. A long search isn't read back. */
+const headline = (f: Found, typed: string) => `${f.items.length > 0 ? matches(f.items.length) : "Closest matches"}${typed.length > 40 ? "" : ` for “${typed}”`}`;
+
+function Address({ office }: { office: Office }) {
+  return (
+    <p>
+      {office.town}: {office.address.join(", ")}
+      <br />
+      <a href={tel(office.phone)}>{whole(office.phone)}</a> ({whole(office.letters)})
+    </p>
+  );
 }
-/** The brand’s own say, or what else to know about these rows. */
-const aside = (f: Found) => (f.kind === "sister" ? `It’s a Coca-Cola brand, so ask us if we can bring it in. ${f.say}` : f.kind === "flavor" || f.kind === "ask" ? undefined : f.say);
 
 function Results({ found: f, typed, place, onAll }: { found: Found; typed: string; place?: Island; onAll: () => void }) {
   const ask = useAsk();
-  const wordy = f.sentence || f.subject.length > 40;
   const askThis = (
     <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
-      {wordy ? "Ask your question" : `Ask about “${short(f.subject)}”`}
+      Ask a question
     </button>
   );
 
@@ -135,12 +136,16 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
         <p>{one ? aboutPlace(one) : f.places.length === ISLANDS.length ? "We supply ten places. Pick yours to ask about ordering." : "We supply all of these. Pick yours to ask about ordering."}</p>
         {one ? (
           <>
-            <p>
-              <GoesTo place={one} side="both" />
-            </p>
+            {one.id === "guam" || one.id === "saipan" ? (
+              <Address office={one.id === "guam" ? GUAM : SAIPAN} />
+            ) : (
+              <p>
+                <GoesTo place={one} side="both" />
+              </p>
+            )}
             <p className="btns">
               <button type="button" className="btn-red" onClick={() => ask(`island:${one.id}`)}>
-                Ask about ordering
+                Ask a question
               </button>
             </p>
           </>
@@ -158,11 +163,18 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
       </div>
     );
   }
-  if (f.items.length + f.ask.length + f.close.length === 0) {
+  if (!firstOf(f)) {
     return (
       <div className="none">
-        <h2>{!wordy ? `No match for “${f.subject}”.` : f.say ? "Ask us about that." : "We couldn’t match that wording."}</h2>
-        <p>{f.say ?? (wordy ? "Try a product name, like milk or Sprite, or send us the question as you typed it." : "The list isn’t everything. Ask us and we’ll tell you if we carry it.")}</p>
+        <h2>{f.offices ? "Our offices" : f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL ? CANT_TELL : NO_MATCH}</h2>
+        {f.say && f.say !== CANT_TELL && <p>{f.say}</p>}
+        {f.offices ? (
+          [GUAM, SAIPAN].map((office) => <Address key={office.town} office={office} />)
+        ) : (
+          <p>
+            <GoesTo place={place} side="both" />
+          </p>
+        )}
         <p className="btns">
           {askThis}
           <button type="button" className="btn-line" onClick={onAll}>
@@ -173,30 +185,26 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
       </div>
     );
   }
-  const note = aside(f);
-  const more = f.kind !== "ask" && f.ask.length > 0;
   return (
     <div className="hits">
-      {note && <p className="hits-say">{note}</p>}
-      {f.kind === "sister" && <div className="btns">{askThis}</div>}
+      {(f.sister || f.say) && (
+        <p className="hits-say">
+          {f.sister && `${f.sister} is a Coca-Cola brand too, so ask us about it.`} {f.say}
+        </p>
+      )}
+      {f.sister && <div className="btns">{askThis}</div>}
       {f.items.length > 0 && <Rows items={f.items} thumbs />}
       {f.close.length > 0 && (
         <>
-          {f.items.length > 0 && <p className="hits-also">Also close:</p>}
+          {f.items.length > 0 && <h2 className="hits-also">Closest matches</h2>}
           <Rows items={f.close} thumbs />
         </>
       )}
-      {f.ask.length > 0 && (
-        <>
-          {more && <h2 className="hits-also">{ASK_FOR[f.askFor ?? "size"]}</h2>}
-          <Rows items={f.ask} thumbs />
-        </>
-      )}
-      {f.kind !== "sister" && (
+      {!f.sister && (
         <p>
-          {f.kind === "match" || f.kind === "flavor" ? "Don’t see a size or flavor?" : "Not what you need?"}{" "}
+          Not what you need?{" "}
           <button type="button" onClick={() => ask(`find:${typed}`)}>
-            {wordy ? "Ask your question" : `Ask about “${short(f.subject)}”`}
+            Ask a question
           </button>
         </p>
       )}
@@ -325,7 +333,7 @@ export function ProductsPage() {
         </p>
       )}
       <p className="count" role="status" data-plain={found && firstOf(found) && found.kind !== "place" ? undefined : ""}>
-        {!found ? "" : found.kind === "place" ? "Places we supply" : firstOf(found) ? headline(found) : "No matches"}
+        {!found ? "" : found.kind === "place" ? "Places we supply" : firstOf(found) ? headline(found, typed) : "No matches"}
       </p>
       {found ? (
         <Results

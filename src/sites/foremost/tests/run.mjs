@@ -5,9 +5,12 @@
  *
  * 1. From the list: every name, size, container and other name finds its own item, first where only one item fits.
  * 2. From searches.json: what buyers type, with what the page says and what the message carries.
+ * 3. No lost words: for all of those, and for items joined to things no row can show, every word
+ *    typed is in the finished message, whichever row the buyer taps. See lost.mjs.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { answer, done, PRODUCTS, searchProducts } from "./load.mjs";
+import { lostWords } from "./lost.mjs";
 
 const file = new URL("searches.json", import.meta.url);
 const cases = JSON.parse(readFileSync(file, "utf8"));
@@ -50,11 +53,11 @@ const seen = new Set();
 const fresh = made.filter(({ search, id }) => !seen.has(`${search}|${id}`) && seen.add(`${search}|${id}`));
 for (const { search, id, how } of fresh) {
   const f = searchProducts(search);
-  const rows = [...f.items, ...f.ask].map((p) => p.id);
+  const rows = [...f.items, ...f.close].map((p) => p.id);
   const at = rows.indexOf(id);
   if (how === "first" ? at === 0 : at >= 0) continue;
   failed += 1;
-  console.log(`✗ ${search}: ${id} is ${at < 0 ? `missing (${f.kind}, ${rows[0] ?? f.close[0]?.id ?? "nothing"})` : `row ${at + 1}, after ${rows[0]}`}`);
+  console.log(`✗ ${search}: ${id} is ${at < 0 ? `missing (${f.kind}, ${rows[0] ?? "nothing"})` : `row ${at + 1}, after ${rows[0]}`}`);
 }
 console.log(`${fresh.length - failed} of ${fresh.length} searches made from the list find their own item`);
 
@@ -68,4 +71,5 @@ for (const want of cases) {
   console.log(`✗ ${want.search}: ${wrong.map((key) => `${key} is ${JSON.stringify(got[key])}, not ${JSON.stringify(want[key])}`).join("; ")}`);
 }
 console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
-await done(failed + wrongs);
+const lost = lostWords([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
+await done(failed + wrongs + lost);

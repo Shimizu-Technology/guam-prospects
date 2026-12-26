@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Sheet } from "../../kit/AskSheet";
 import { contactsFor, islandFor, ISLANDS, tel, whole } from "./places";
-import { sheetFor, type Sheet as Inquiry } from "./sheet";
+import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
 import { pickPlace, usePlace } from "./useAsk";
 
 /** Who is asking, so a buyer with three questions types it once. Gone when the page closes. */
@@ -34,8 +34,7 @@ function Form({ inquiry, onClose }: { inquiry: Inquiry; onClose: () => void }) {
 
   const place = islandFor(placeId);
   const contacts = contactsFor(place, inquiry.side);
-  const about = place ? [...inquiry.about, ["Place", place.name] as const] : inquiry.about;
-  const message = [...about.map(([label, value]) => `${label}: ${value}`), "", text, "", `${business} · ${reply}`].join("\n").trim();
+  const message = messageOf(inquiry.about, place?.name, text, `${business} · ${reply}`);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -115,7 +114,7 @@ function Form({ inquiry, onClose }: { inquiry: Inquiry; onClose: () => void }) {
           </dl>
           <label className="kit-field">
             <span>{inquiry.questionLabel ?? "Your question"}</span>
-            <textarea rows={2} required value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea rows={inquiry.question.length > 90 ? 4 : 2} required value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <div className="kit-pair">
             <label className="kit-field">

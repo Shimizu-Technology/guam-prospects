@@ -57,6 +57,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bcookies? ?(?:and|n|in) ?cream\b/g, "cookiesncream"],
   [/\brocky ?r(?:oa)?ds?\b/g, "rockyroad"],
   [/\b(?:peanut ?butter|pb) cups?\b|\bpeanut ?butter\b/g, "pb cup"],
+  [/\bsweetened(?! condensed)\b/g, "sweet"],
   [/\bmint choc(?:olate)? chip\b|\bchocolate mint(?: chip)?\b/g, "mint chocolate chip"],
   [/\blemon ?(?:and )?lime\b/g, "lemonlime"], [/\b(?:fruit ?)?punch\b/g, "fruitpunch"],
   [/\broot ?beers?\b/g, "rootbeer"], [/\bginger ?ales?\b/g, "gingerale"], [/\bginger ?beers?\b/g, "gingerbeer"],
@@ -72,7 +73,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bbags? ?(?:in|n) ?(?:a |the )?box(?:es)?\b|\bb i b\b|\bbibs\b/g, "bib"],
   [/\bpost ?mix\b/g, "syrup"],
   [/\b(?:soda ?waters?|club ?sodas?|seltzers?(?: waters?)?)\b/g, "seltzer"],
-  [/\bsparkling(?: mineral)?(?: waters?)?\b|\bcarbonated(?: waters?)?\b|\bmineral waters?\b/g, "sparkling"],
+  [/\bsparkling(?: mineral)?(?: waters?)?\b|\b(?:carbonated|fizzy)(?: waters?)?\b|\bmineral waters?\b/g, "sparkling"],
   [/\bhalf (?:and|n) half\b/g, "halfandhalf"],
   [/\bnon ?alcoholic\b/g, " "],
   [/\b(?:for )?(?:a )?(?:party|group|crowd|staff|team|crew) of \d+\b|\b(?:for )?\d+ (?:people|guests|persons?|pax|students|kids|employees)\b/g, " "],
@@ -99,12 +100,10 @@ export interface Sizes {
   /** A number with no unit: "dasani 16.9". */
   loose: number[];
   gallons: boolean;
-  /** An amount to order, like "20 cases", which isn't a pack size. */
-  amount: boolean;
   rest: string;
 }
 export function takeSizes(text: string): Sizes {
-  const out: Sizes = { sizes: [], counts: [], loose: [], gallons: /\bgal(?:lon)?s?\b/.test(text), amount: false, rest: "" };
+  const out: Sizes = { sizes: [], counts: [], loose: [], gallons: /\bgal(?:lon)?s?\b/.test(text), rest: "" };
   const count = (n: string) => {
     out.counts.push(Number(n));
     return " ";
@@ -116,10 +115,7 @@ export function takeSizes(text: string): Sizes {
     .replace(/\b(\d+) (?:packs?|pks?|ct|counts?|pcs?|pieces?)\b/g, (_, n: string) => count(n))
     .replace(/\b(\d+) dozens?\b/g, (_, n: string) => count(String(Number(n) * 12)))
     .replace(/\bdozens?\b/g, () => count("12"))
-    .replace(/\b(\d+) (cases?|box(?:es)?|flats?|pallets?|orders?|units?|bags?|bibs?|tanks?|cylinders?|tubs?|cups?|jugs?)\b/g, (_, n: string, what: string) => {
-      if (Number(n) > 1) out.amount = true;
-      return ` ${what} `;
-    })
+    .replace(/\b(\d+) (cases?|box(?:es)?|flats?|pallets?|orders?|units?|bags?|bibs?|tanks?|cylinders?|tubs?|cups?|jugs?)\b/g, (_, _n: string, what: string) => ` ${what} `)
     .replace(SIZE, (whole, n: string | undefined, unit: string) => {
       const each = mlOf(unit);
       // A loose "l" or "g" is a letter, not a size.
