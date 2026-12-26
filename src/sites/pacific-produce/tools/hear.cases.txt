@@ -449,3 +449,7 @@ beef patties beef stew meat = foods | beef-patties beef-stew
 chicken wings chicken patties = foods | chicken-wings chicken-patties
 corn corned beef hash = foods | whole-kernel mini-corn corned-beef-hash
 corn and corned beef = foods | whole-kernel mini-corn corned-beef corned-beef-hash
+chicken not beef = need
+sausage, not pork = need
+豚肉抜き = need
+is there pork in the chili = need
