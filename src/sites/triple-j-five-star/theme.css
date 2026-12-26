@@ -1496,6 +1496,10 @@
     }
   }
   @media (max-width: 374px) {
+    /* The first line would run under Ask. */
+    .fs-dishes {
+      margin-top: 0;
+    }
     .fs-header nav a:first-child {
       justify-content: end;
       margin-left: -8px;
@@ -1930,15 +1934,15 @@
       left: auto;
       padding-inline: 12px;
     }
-    .fs-go {
+    .fs-opening .fs-go {
       flex-wrap: nowrap;
       gap: 14px;
       white-space: nowrap;
     }
-    .fs-go > .fs-btn {
+    .fs-opening .fs-go > .fs-btn {
       padding-inline: 14px;
     }
-    .fs-go > .fs-quiet {
+    .fs-opening .fs-go > .fs-quiet {
       padding: 0;
     }
     .fs-show .fs-stage {
