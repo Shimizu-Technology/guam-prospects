@@ -1745,7 +1745,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["udon kudasai, soba wa yamete okimasu", "nothing · diet"],
   ["give the nori a miss", "nothing · diet"],
   ["nori wa ikura desu", "seaweed · close"],
-  ["kome wa hitsuyou desu, nori wa ikura desu ka", "seaweed · close"],
+  ["kome wa hitsuyou desu, nori wa ikura desu ka", "rice seaweed · close"],
   ["nori wa 5 hako desu, kome kudasai", "seaweed rice · close"],
   ["ikura 2 kg", "fish frozen-fish"],
   ["nori to ikura", "seaweed fish frozen-fish"],
