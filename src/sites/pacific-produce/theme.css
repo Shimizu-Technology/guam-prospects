@@ -1519,6 +1519,10 @@
   }
 }
 @media (max-width: 999px) {
+  [data-site="pacific-produce"].page-missing .tray-text {
+    justify-content: center;
+    padding-block: 0;
+  }
   [data-site="pacific-produce"].page-missing .tray-text a {
     margin-block: -9px;
   }
@@ -1603,7 +1607,6 @@
       display: block;
       padding: 10px 8px 0;
       font-size: 0.9375rem;
-      text-wrap: balance;
       font-weight: 700;
       line-height: 1.3;
     }

@@ -114,7 +114,10 @@ export function Tray() {
         {touched && `${item.name}. ${packOf(item)}`}
       </p>
       {/* Pressed into the steel, and said here on the smallest phones. */}
-      <p className="stamped">Harmon Industrial Park, Guam. More than 55 years.</p>
+      <p className="stamped">
+        Harmon Industrial Park, Guam. <br />
+        More than 55 years.
+      </p>
       <p className="see-all">
         <span>{SOURCE}</span>
         <Link to={`/${SLUG}/list`}>See all {ITEMS.length} foods</Link>
