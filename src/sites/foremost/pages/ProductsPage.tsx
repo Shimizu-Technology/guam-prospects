@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } fr
 import { Patch, Spot, type SpotShape } from "../art/art";
 import { Cutout } from "../art/LazyCutout";
 import { GROUPS, packLine, PRODUCTS, type Group, type Product } from "../data";
-import { CANT_TELL, firstOf, NOT_LISTED, searchProducts, sideOf, WE_SUPPLY, type Found } from "../find";
+import { CANT_TELL, firstOf, MISREAD, NOT_LISTED, searchProducts, sideOf, WE_SUPPLY, type Found } from "../find";
 import { aboutPlace, contactsFor, GUAM, ISLANDS, listed, SAIPAN, SLUG, tel, WHO, whole, type Island, type Office as OfficeAddress, type Side } from "../places";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
 
@@ -121,6 +121,7 @@ function headline(f: Found): string {
   if (f.items.length > 0) return f.items.length === 1 ? "1 item" : `${f.items.length} items`;
   // One line stands over the rows. When we can't tell, that's the one.
   if (f.close.length > 0) return f.head ?? (f.say === CANT_TELL ? CANT_TELL : CLOSEST);
+  if (f.held) return MISREAD;
   if (f.offices) return "Our offices";
   if (f.cow) return "Chamoorita";
   if (f.say && NOT_LISTED.test(f.say)) return f.say;
@@ -137,10 +138,11 @@ function Address({ office }: { office: OfficeAddress }) {
   );
 }
 
-function Results({ found: f, typed, place, onAll }: { found: Found; typed: string; place?: Island; onAll: () => void }) {
+function Results({ found: f, typed, place, onAll, onShow }: { found: Found; typed: string; place?: Island; onAll: () => void; onShow: () => void }) {
   const ask = useAsk();
   const cow = useKeep()(`/${SLUG}/chamoorita`);
-  const several = f.parts.length + f.missing.length > 1;
+  const { parts, missing } = f.held ?? f;
+  const several = parts.length + missing.length > 1;
   const askThis = (
     <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
       {several ? "Ask about this whole request" : "Ask a question"}
@@ -186,7 +188,7 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
     return (
       <div className="none">
         <h2>{headline(f)}</h2>
-        {f.say && f.say !== CANT_TELL && <p>{NOT_LISTED.test(f.say) ? WE_SUPPLY : f.say}</p>}
+        {f.say && f.say !== CANT_TELL && !f.held && <p>{NOT_LISTED.test(f.say) ? WE_SUPPLY : f.say}</p>}
         {f.cow ? (
           <p>
             She’s the Foremost cow. <Link to={cow}>Read how she got her name</Link>.
@@ -200,8 +202,8 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
         )}
         <p className="btns">
           {askThis}
-          <button type="button" className="btn-line" onClick={onAll}>
-            See the whole list
+          <button type="button" className="btn-line" onClick={f.held ? onShow : onAll}>
+            {f.held ? "Show what we matched" : "See the whole list"}
           </button>
         </p>
         <Spot shape="cheek" />
@@ -268,7 +270,11 @@ export function ProductsPage() {
   }
   const typed = q.trim();
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
-  const found = typed ? searchProducts(typed) : null;
+  const answer = typed ? searchProducts(typed) : null;
+  // A sentence we may have misread shows no item until they ask to see what matched. A new search closes it again.
+  const [opened, setOpened] = useState<string | null>(null);
+  const count = useRef<HTMLParagraphElement>(null);
+  const found = answer?.held && opened === typed ? answer.held : answer;
   /** The search names another place, and that's the one its question will say. */
   const elsewhere = found && (found.far || (found.places.length > 0 && !(found.places.length === 1 && found.places[0]?.id === place?.id)));
 
@@ -280,6 +286,7 @@ export function ProductsPage() {
   }
   function set(value: string) {
     setQ(value);
+    setOpened(null);
     sendSoon(() => change((next) => (value ? next.set("q", value) : next.delete("q"))));
   }
   /** The first filter is a step of its own, so Back returns to the whole list and Forward brings the filter back. */
@@ -403,7 +410,7 @@ export function ProductsPage() {
           </button>
         </p>
       )}
-      <p className="count" role="status" data-plain={found && firstOf(found) && found.kind !== "place" ? undefined : ""}>
+      <p ref={count} tabIndex={-1} className="count" role="status" data-plain={found && firstOf(found) && found.kind !== "place" ? undefined : ""}>
         {found && headline(found)}
       </p>
       {found ? (
@@ -411,6 +418,10 @@ export function ProductsPage() {
           found={found}
           typed={typed}
           place={found.far ? undefined : place}
+          onShow={() => {
+            setOpened(typed);
+            count.current?.focus({ preventScroll: true });
+          }}
           onAll={() => {
             setQ("");
             dropWaiting();

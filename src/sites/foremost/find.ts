@@ -1,5 +1,6 @@
 import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
+import { unsureWords } from "../../kit/plain";
 import { isCoke, PRODUCTS, type Product } from "./data";
 import { ISLANDS, listed, type Island, type Side } from "./places";
 import { ASKING, CROWD, FILLER, phrases, plain, sameSize, single, slips, takeSizes, type Sizes } from "./words";
@@ -35,6 +36,8 @@ export interface Found {
   cow?: boolean;
   /** Whose product they named, even when no row is shown for it. */
   named?: Side;
+  /** What we matched in a sentence we may have misread. It waits behind a button. */
+  held?: Found;
 }
 
 /* ---------- The list, in the same words as a search ---------- */
@@ -332,12 +335,12 @@ const LEAVE_OUT: [RegExp, string][] = [
 /** "We have no more Coke", "no Sprite left" and "Coke is out, need 5 cases" are asking for it. "No more Coke" alone isn't. "No caffeine" is a name here, and a machine "not working" is a repair. */
 const WANTS_MORE = /\b(?:need|order|send|until|than)\b/i;
 const runningOut = (text: string) => {
-  const only = text.replace(NO_FRIDGE, " ").replace(/\bnothing but\b/gi, "only").replace(/\b(?:no|without|zero) caffeine\b/gi, "caffeine free").replace(/\b(?:not|isn[’']?t|doesn[’']?t|won[’']?t) work(?:ing)?\b/gi, " ")
+  const only = text.replace(NO_FRIDGE, " ").replace(/\bnothing but\b/gi, "only").replace(/\b(?:no|without|zero) caffeine\b/gi, "caffeine free").replace(/\b(?:not|isn[’']?t|doesn[’']?t|won[’']?t) work(?:ing)?\b/gi, (all) => (/\b(?:machines?|dispensers?|fountains?|guns?|taps?|pumps?|coolers?|displays?|co2)\b/i.test(text) ? " " : all))
     // "We prefer Diet Coke" names one thing. "Prefer Coke to Sprite" names two.
     .replace(/\bprefer\b(?!.*\b(?:to|over|than)\b)|\bswitch to\b/gi, " ")
     // "Drop the Coke at our store" and "do you have enough Sprite" want it.
     .replace(/\bdrop (?=(?:the|my|our) .*\b(?:at|to|off|by)\b)|\byou (?:have|got) (?:enough|plenty)\b/gi, " ");
-  const more = /^\s*no more\b/i.test(text) && !WANTS_MORE.test(text) && !/\bleft\b/i.test(text) ? only : only.replace(/\bno more\b/gi, " ");
+  const more = /(?<!\b(?:have|has|had|got|is|are|were|we[’']?re|there[’']?s) )\bno more\b/i.test(text) && !WANTS_MORE.test(text) && !/\bleft\b/i.test(text) ? only : only.replace(/\bno more\b/gi, " ");
   const left = more.replace(/\bno\b(?=(?: \S+){0,4} left\b)/gi, " ");
   return WANTS_MORE.test(left) ? left.replace(/\b(is|are|were|was|all) out\b(?! of)/gi, "$1") : left;
 };
@@ -924,7 +927,7 @@ export function searchProducts(typed: string): Found {
   readings.clear();
   if (answers.size > 7) answers.clear();
   const text = zeroFirst(typed);
-  const found = sure(text, findOrder(text) ?? findNear(text));
+  const found = guarded(text, sure(text, findOrder(text) ?? findNear(text)));
   answers.set(typed, found);
   return found;
 }
@@ -942,6 +945,40 @@ function sure(typed: string, found: Found): Found {
   if (!it.unsure && it.flavors.length > 0 && f.kind === "close" && !f.head && f.say !== CANT_TELL) return { ...f, head: `We left out ${listed(it.flavors.map((what) => AS_SAID.reduce((s, [from, to]) => s.replace(from, to), what)))}.`, say: f.say ?? (it.flavors.some((what) => read(what).names.length > 0) ? "Ask us about ingredients." : undefined) };
   if (!it.unsure) return f;
   return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, say: CANT_TELL, named: sideOf(f) };
+}
+
+export const MISREAD = "We may have read that wrong, so we haven’t guessed.";
+/** Every word of ours and of the brands we answer for. */
+const OURS = new Set([
+  ...PRODUCTS.flatMap((p) => `${p.name} ${p.full ?? ""} ${p.also ?? ""} ${p.kind ?? ""} ${p.pack} ${p.flavors ?? ""}`),
+  // Two words run together too: "cocacola", "rockyroad", "redbull".
+  ...[...PRODUCTS.map((p) => p.name), ...[...RIVALS, ...SISTERS].flatMap((b) => b.names)].flatMap((name) => [name, plain(name).replaceAll(" ", "")]),
+  "cocacola",
+  ...NAMES, ...CAT_WORDS, ...VARIANT, ...FORM_WORDS.split(" "), RIVAL,
+  ...[...PLACE_WORDS, ...SHARED_WORDS, ...REGION_WORDS].flatMap(([test]) => test.source.match(/[a-z]{3,}/g) ?? []),
+  // Names in two pieces, other names for what we supply, and what stores and kitchens say about it.
+  "body armor armour lyte power aid mc colls f real b i b u h t wholemilk rootbeer sugarless vitamin mineral skim nonfat condensed unsweet tallboy caffeine kosher halal passover fizzy bubbly float snowcone snow halo scoop scoops " +
+    "leak leaks leaking repair fridge convenience hospital marathon typhoon shelter mess hall supplies ebeye kwajalein hanom lechi leche joeten hilton " +
+    "smart largest cow cows costco costcos cleanup worth question creamer creamers creme mlk broken rental patients mayor mayors mother email current headstart program k that everything anything " +
+    "construction reopening camp league softball baseball basketball volleyball soccer practice daughter daughters son sons father wife husband cousin cousins",
+].flatMap((line) => line.toLowerCase().replace(/['’]/g, "").match(/[a-z]+/g) ?? []));
+const isOurs = (word: string) => OURS.has(word) || OURS.has(single(word));
+/** The other way round from every "no" we know: a word that isn't about finding or ordering, beside something of ours, might mean anything. */
+function guarded(typed: string, f: Found): Found {
+  // One word by itself is a search, however it's spelled.
+  if (!firstOf(f) || /^[a-z0-9'’.-]+$/i.test(typed.trim())) return f;
+  const it = ask(typed.trim());
+  // A "but" in front of what they ruled out has done its work.
+  const text = (it.ruled ? it.rest.replace(/\bbut\b/g, " ") : runningOut(spellOut(typed)).replace(/\bleft\b/gi, (all) => (/\bno\b[^.,\n]* left\b/i.test(typed) ? " " : all))).replace(/\bcaffeine[ -]?free\b/gi, "caffeine");
+  // Their own slips only: "desani" is Dasani, but the kit also tries each word one letter off, and that isn't a second chance.
+  const slipped = new Set((text.toLowerCase().match(/[a-z]+/g) ?? []).filter((word) => spell(word) !== word && OURS.has(spell(word))));
+  // "Zero Sprite" is a name here. "Zero Banana Susana" is a no.
+  const zero = [...f.items, ...f.close].some((p) => /\bzero\b/i.test(p.name));
+  const knows = (word: string) => (isOurs(word) && (zero || !/^zeros?$/.test(word))) || slipped.has(word) || (it.need && /^(?:allerg\w*|intoleran\w*|celiac|vegan|gluten|lactose|contains?)$/.test(word));
+  // "Coke and I are through": a part with a person or a verb in it is a sentence, never the name of an item we don't have.
+  const about = (part: string) => /\b(?:i|im|we|they|he|she|is|are|was|were)\b/i.test(part) || !nothing(read(correct(phrases(plain(part)))));
+  if (unsureWords(text, knows, partsOf(text), about).length === 0) return f;
+  return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, head: undefined, say: MISREAD, named: sideOf(f), held: f };
 }
 
 const AMOUNTS = /\b(?:\d+|an?|one|two|three|four|five|six|ten)\s?(?:cases?|cs|ctns?|cartons?|box(?:es)?|bx|bags?|bibs?|packs?|pallets?|bottles?|cans?|tubs?|jugs?|tanks?)\b/gi;

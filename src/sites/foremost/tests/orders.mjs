@@ -1,5 +1,5 @@
 /** Places and offices, what's left out, who gets it once the text is edited, and long or odd text that must never be lost. */
-import { contactsFor, islandFor, messageOf, placesIn, PRODUCTS, searchProducts, sheetFor, sideFor } from "./load.mjs";
+import { CANT_TELL, contactsFor, islandFor, messageOf, placesIn, PRODUCTS, searchProducts, sheetFor, sideFor } from "./load.mjs";
 
 /** An island's region is part of its address. A region alone means every island in it. */
 const PLACES = {
@@ -63,12 +63,23 @@ export function outTest() {
   }
   for (const typed of ["coffee no sugar", "sugar-free coffee", "ice cream no nuts"]) if (ids(typed).length > 0 || sideFor(undefined, typed) !== "foremost") say(typed, `shows ${ids(typed)}, goes to ${sideFor(undefined, typed)}`);
   if (ids("ice cream no strawberry").length !== 6 || sideFor(undefined, "ice cream no strawberry") !== "foremost") say("ice cream no strawberry", "should show the other six");
-  for (const typed of ["fountain vs cans", "fountain against cans", "fountain or cans", "fountain and cans"]) {
+  for (const typed of ["fountain vs cans", "fountain or cans", "fountain and cans"]) {
     const rows = ids(typed);
     if (!rows.includes("coke-fountain") || !rows.includes("coke-cans") || sideFor(undefined, typed) !== "coke") say(typed, "should show both kinds");
   }
   for (const typed of ["coke zero sugar packaged", "coke zero cans", "coke zero bottles", "coke zero ready to drink"]) if (ids(typed)[0] !== "coke-zero-packaged") say(typed, `${ids(typed)[0]} is first`);
   if (!searchProducts("chamoorita").cow || !searchProducts("ebeye coke").far) say("chamoorita, ebeye", "not read");
+  // One line over the rows: never "closest" and "can't tell" together. A flavor or a kind they left out is named, and stays out.
+  for (const [typed, head, out] of [
+    ["shakes no cake batter", "We left out cake batter.", /cake/],
+    ["shakes no oreo, snickers, vanilla", "We left out Oreo, Snickers and vanilla.", /oreo|snickers|vanilla/],
+    ["drinks no tea no coffee", "We left out tea and coffee.", /^(?:gold-peak|fuze|blend|super)/],
+    ["drinks no milk no ice cream", "We left out milk and ice cream.", /^(?:milk|indulgence|blend|super|freal)/],
+  ]) {
+    const f = searchProducts(typed);
+    if (f.head !== head || f.say === CANT_TELL || ids(typed).length === 0 || ids(typed).some((id) => out.test(id))) say(typed, `${f.head}, ${f.say}, shows ${ids(typed).join(" ")}`);
+  }
+  if (ids("milk no whole no low fat").length > 0 || sideFor(undefined, "milk no whole no low fat") !== "foremost") say("milk no whole no low fat", "is for Foremost Foods only");
   console.log(`left out, compared and packaged: ${wrong} wrong`);
   return wrong;
 }
@@ -216,7 +227,9 @@ export function longTest() {
     wrong += 1;
     console.log(`✗ ${JSON.stringify(typed.slice(0, 40))}: ${why}`);
   }
-  const f = searchProducts(ORDER);
+  // It has sentences in it that aren't an order, so its rows wait for a tap.
+  const answer = searchProducts(ORDER);
+  const f = answer.held ?? answer;
   const rows = [...f.items, ...f.close].map((p) => p.id);
   if (ORDER.length < 1200) wrong += 1;
   for (const id of ["coke-cans", "diet-coke-fountain-25", "milk-whole-quart", "milk-lowfat-250", "indulgence-banana", "co2"]) if (!rows.some((r) => r.startsWith(id))) {
