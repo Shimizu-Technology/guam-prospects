@@ -47,7 +47,7 @@ const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen cel
 const NOT_SUITABLE = new Set(["vegas", "began", "energy", "alleged", "glutes", "median", "muslin", "hind", "jean", "jeans", "jains"]);
 
 const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
-const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "contain", "contains", "include", "includes"]);
+const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes"]);
 const NEGATED = new Set(["dont", "doesnt", "cant", "cannot", "wont", "didnt", "isnt", "shouldnt", "mustnt", "arent"]);
 /** Words that can stand between "no" and the food. */
 const BETWEEN = new Set(["any", "added", "a", "an", "the", "of", "kind", "type", "trace", "traces", "tree", "real", "from", "ng", "sa", "na", "to"]);
@@ -97,7 +97,8 @@ function oneSlip(a: string, b: string): boolean {
 function near(word: string, target: string): boolean {
   if (word[0] !== target[0] || word.length < 5 || NOT_SUITABLE.has(word)) return false;
   if (oneSlip(word, target)) return true;
-  if (target.length < 7) return false;
+  // "meatleaf" and "meatloas" are meatloaf, not meatless.
+  if (target.length < 7 || target === "meatless") return false;
   for (let i = 1; i <= word.length; i++) {
     if (oneSlip(word.slice(0, i) + word.slice(i + 1), target)) return true;
     if (oneSlip(word.slice(0, i) + (target[i] ?? "") + word.slice(i), target)) return true;
@@ -171,7 +172,7 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (word === "any" && /\bin (?:the|your|this|that|these|those|it|them)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
     // "does pepsi have aspartame"
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
-    // "don't eat pork", "can't have dairy", "do not want fish"
+    // "don't eat pork", "can't have dairy", "we don't serve pork"
     if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next)) avoid = takeFrom(i + 2) || avoid;
     // "anything but shrimp", "all meat but pork", "other than pork"
     if ((word === "but" && [words[i - 1], words[i - 2]].some((before) => /^(?:all|(?:any|every)(?:thing)?)$/.test(before ?? ""))) || (word === "than" && words[i - 1] === "other")) avoid = takeFrom(i + 1) || avoid;
