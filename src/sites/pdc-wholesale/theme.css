@@ -1037,31 +1037,45 @@
     grid-column: 1 / -1;
   }
   /* Once the opening is gone it's one slim row, and the list gets the screen. */
-  .finder [data-past] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 7.25rem) auto;
-    padding-block: 6px;
+  @media (max-width: 699px) {
+    .finder [data-past] {
+      grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 30vw, 7.5rem) auto;
+      padding-block: 6px;
+    }
+    .finder [data-past] textarea {
+      height: 48px;
+      padding: 13px 44px 6px 12px;
+      font-size: 1.0625rem;
+    }
+    .finder [data-past] select {
+      grid-column: auto;
+      padding: 3px 24px 0 9px;
+      background-position: right 8px center !important;
+      background-size: 13px 8px !important;
+      font-size: 0.9375rem;
+      text-overflow: ellipsis;
+    }
+    .finder [data-past] .find-box {
+      grid-column: auto;
+    }
+    .finder [data-past] .find-clear {
+      right: 0;
+    }
+    .finder [data-past] .find-menu {
+      padding-inline: 6px 2px;
+    }
+    .finder [data-past] textarea:placeholder-shown {
+      padding-right: 4px;
+    }
+    .finder [data-past] textarea {
+      max-height: 4.25rem;
+    }
   }
-  .finder [data-past] textarea {
-    height: 48px;
-    padding: 13px 44px 6px 12px;
-    font-size: 1.0625rem;
-  }
-  .finder [data-past] select {
-    grid-column: auto;
-    padding: 3px 30px 0 10px;
-    background-position: right 9px center !important;
-    background-size: 13px 8px !important;
-    font-size: 0.9375rem;
-    text-overflow: ellipsis;
-  }
-  .finder [data-past] .find-box {
-    grid-column: auto;
-  }
-  .finder [data-past] .find-clear {
-    right: 0;
-  }
-  .finder [data-past] .find-menu {
-    padding-inline: 6px 2px;
+  @media (max-width: 359px) {
+    .finder [data-past] textarea {
+      padding-left: 8px;
+      font-size: 1rem;
+    }
   }
   .finder textarea::placeholder {
     color: #5c696b;

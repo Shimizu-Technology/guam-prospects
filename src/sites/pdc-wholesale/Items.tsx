@@ -316,7 +316,7 @@ export function ItemsPage() {
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder="Item, brand or pack"
+              placeholder={past ? "Find an item" : "Item, brand or pack"}
               value={text}
               onChange={(e) => type(e.target.value)}
               onKeyDown={(e) => {
