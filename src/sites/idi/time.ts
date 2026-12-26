@@ -61,11 +61,11 @@ const DAYS: [RegExp, string, string][] = [
   [/\bgood friday\b/, "Good Friday", ""],
   [/\beaster\b/, "Easter", ""],
 ];
-/** A day they asked about that IDI hasn't posted, so the usual hours aren't the answer. */
-export function notPosted(typed: string, today: string): string | null {
+/** A day they asked about by name, and whether IDI has posted it. On either, the usual hours aren't the answer. */
+export function askedDay(typed: string, today: string): { name: string; posted: boolean } | null {
   const text = typed.toLowerCase().replace(/['’‘`]/g, "");
   const day = DAYS.find(([re]) => re.test(text));
-  return day && !comingUp(today).some((d) => day[2] !== "" && d.date.endsWith(day[2])) ? day[1] : null;
+  return day ? { name: day[1], posted: comingUp(today).some((d) => day[2] !== "" && d.date.endsWith(day[2])) } : null;
 }
 
 export function clock(minutes: number): string {

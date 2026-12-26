@@ -289,7 +289,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
           Your local food <br className="wide-only" />
           wholesaler.
         </h1>
-        <p>Seven price sheets. {still ? "Choose one below and ask for it." : off ? "Ask for it, or choose another." : `Choose one below, then tap ${flat ? "" : "or drag "}the big sticker to ask for it.`}</p>
+        <p>{off && !still ? "Ask for it, or choose another." : `Seven price sheets. Choose one below${still ? " and ask for it." : `, then tap ${flat ? "" : "or drag "}the big sticker to ask for it.`}`}</p>
       </div>
 
       <div className="tray">

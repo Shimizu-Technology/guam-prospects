@@ -1,5 +1,5 @@
 import { useGuamNow } from "../../kit/guam-clock";
-import { comingUp, deskStatus, longDate, notPosted, OFFICE, PICKUP, pickupUnsaid } from "./time";
+import { askedDay, comingUp, deskStatus, longDate, OFFICE, PICKUP, pickupUnsaid } from "./time";
 
 /** Office and pick-up, each with what to expect right now on Guam's clock. */
 export function Desks() {
@@ -48,10 +48,25 @@ export function RightNow() {
   );
 }
 
-/** The usual hours, unless they asked about a day IDI hasn't posted. */
+/** The usual hours, unless they asked about a holiday. A posted one leads; for any other they need to call. */
 export function DesksFor({ typed }: { typed: string }) {
-  const day = notPosted(typed, useGuamNow().date);
-  return day ? <p className="unposted">We haven&rsquo;t posted hours for {day}. Call Sales.</p> : <Desks />;
+  const day = askedDay(typed, useGuamNow().date);
+  if (!day)
+    return (
+      <>
+        <Desks />
+        <Holidays />
+      </>
+    );
+  return (
+    <>
+      {day.posted ? <Holidays /> : null}
+      <p className={day.posted ? undefined : "unposted"}>
+        We haven&rsquo;t posted {day.posted && "pick-up "}hours for {day.name}. Call Sales.
+      </p>
+      {day.posted ? null : <Holidays />}
+    </>
+  );
 }
 
 /** "Come after 9", unless the next pick-up day is one IDI hasn't given pick-up hours for. */

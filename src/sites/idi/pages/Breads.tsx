@@ -5,7 +5,7 @@ import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
 import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, changed, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
 import { find, type Found, type Help } from "../find";
 import { FindBox } from "../FindBox";
-import { DesksFor, Holidays } from "../Hours";
+import { DesksFor } from "../Hours";
 import { Page, Strip } from "../parts";
 import { Sticker } from "../peel/Sticker";
 
@@ -59,7 +59,6 @@ function Answer({ help, typed }: { help: Help; typed: string }) {
           <a href={SALES.tel}>{SALES.phone}</a>
         </p>
         <DesksFor typed={typed} />
-        <Holidays />
         {more}
       </div>
     );

@@ -643,7 +643,7 @@
     --under: 20px;
     --dy: 0.12;
   }
-  [data-site="idi"] .stage:has([data-sheet="air"].stage-now) {
+  [data-site="idi"] .stage:has(:is([data-sheet="air"], [data-sheet="lechef"]).stage-now) {
     --dy: 0.3;
   }
   [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
@@ -682,6 +682,12 @@
   }
   [data-site="idi"] .stage:has([data-sheet="lechef"].stage-now) {
     --dy: 0.26;
+  }
+  [data-site="idi"] .label[data-sheet="specialty"]:not([data-still]) .label-text {
+    gap: 2px;
+  }
+  [data-site="idi"] .label[data-sheet="specialty"]:not([data-still]) .press {
+    min-height: 44px;
   }
   [data-site="idi"] .tray p b {
     display: block;
@@ -1437,6 +1443,9 @@ html:has([data-site="idi"] .find) {
 /* Today's hours come before the picture on a phone. Wider screens have the full tables in view soon enough. */
 [data-site="idi"] .yard-now {
   margin-top: 14px;
+}
+[data-site="idi"] .yard .yard-now a {
+  min-height: 44px;
 }
 [data-site="idi"] .right-now {
   display: grid;
