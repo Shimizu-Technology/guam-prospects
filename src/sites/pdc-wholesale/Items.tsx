@@ -63,6 +63,9 @@ function Source({ pick, unsure }: { pick: () => void; unsure?: boolean }) {
   );
 }
 
+const howMany = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
+/** "Red", "red and white", "red, white and green". */
+const listed = (words: string[]) => [...new Set(words)].join(", ").replace(/, ([^,]+)$/, " and $1");
 const CLOSEST = "These come closest. Your question goes as you typed it.";
 const UNSURE = "We can’t tell from here. Ask us.";
 
@@ -166,7 +169,7 @@ export function ItemsPage() {
   const brand = namedBrand(query);
   // While someone is searching, the closest item comes first, whatever shelf it's on.
   const found = useMemo(() => findItems(items ?? [], query), [items, query]);
-  const { list: matches, over, cut, asked, request, unsure, rest, going, also } = found;
+  const { list: matches, over, cut, asked, request, unsure, rest, going, also, several, without } = found;
   const [ranked, near] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
     const here = (list: Item[]) => list.filter((item) => ids.has(item.category));
@@ -365,6 +368,13 @@ export function ItemsPage() {
           ))}
         </nav>
         <div ref={results} id="pdc-results" className="results" tabIndex={-1} role="group" aria-label="Results">
+          {query && !none && several && (
+            <p className="whole-order">
+              <button type="button" className="btn" data-dark="" onClick={source}>
+                Ask about this whole order
+              </button>
+            </p>
+          )}
           <p className="results-count" role="status" data-none={(none && Boolean(query)) || undefined}>
             <span className={none && query ? "sr" : undefined}>
               {failed
@@ -375,13 +385,17 @@ export function ItemsPage() {
                     ? topic.title
                   : brand
                     ? `${brand} ${brand.includes(" and ") ? "aren’t" : "isn’t"} in the printed catalog`
-                  : unsure && query
+                  : unsure && query && count + near.length === 0
                     ? UNSURE
+                  : query && without && without.length > 0 && count + near.length > 0
+                    ? `${count > 0 ? `${howMany(count)}. ` : ""}We left out ${listed(without)} by name.${unsure ? " Ask us about ingredients or allergies." : ""}`
+                  : unsure && query
+                    ? `${howMany(count)} that ${count === 1 ? "says" : "say"} so. Ask us about ingredients or allergies.`
                   : query && count + near.length === 0
                     ? `We couldn’t match that wording${where ? ` in ${where}` : ""}. Ask us.`
                   : query && (count === 0 || over)
                     ? CLOSEST
-                  : `${count} ${count === 1 ? "item" : "items"}${where ? ` in ${where}` : ""}`}
+                  : `${howMany(count)}${where ? ` in ${where}` : ""}`}
             </span>
             {(query || filtered) && items && !(none && query) && showAll}
           </p>

@@ -152,6 +152,14 @@ export interface Order {
   /** What they typed on the list. It's the question, and they can change it. */
   typed: string;
 }
+/** The same link with the question as it stands in the sheet, even when they've emptied it. Undefined leaves it out. */
+export function withDraft(to: string, draft: string | undefined) {
+  const [page = "", asked = ""] = to.split("?");
+  const params = new URLSearchParams(asked);
+  if (draft === undefined) params.delete("for");
+  else params.set("for", draft);
+  return `${page}?${params}`;
+}
 /** The form as a link from the list opens it. */
 export function startCut(params: URLSearchParams, blank: Order): { kind: Kind; order: Order } {
   const kind: Kind = params.get("kind") === "vegetables" ? "vegetables" : "meat";

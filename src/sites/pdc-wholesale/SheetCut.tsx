@@ -1,12 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
+import { withDraft } from "./cutting";
+import { leftFor, sheetStep, type Ask } from "./hooks";
 
 /**
  * "Need it cut? Cut to order", as one more row in the question sheet. The shared sheet has no place for a link,
  * so this adds the row to its list, and again each time the buyer comes back from the preview.
+ * What's in the question box goes along as it stands now, not as it was in the search.
  */
-export function SheetCut({ to }: { to: string }) {
+export function SheetCut({ ask, to }: { ask: Ask; to: string }) {
   const navigate = useNavigate();
   const here = useRef<HTMLSpanElement>(null);
   const [rows, setRows] = useState<Element | null>(null);
@@ -32,8 +35,11 @@ export function SheetCut({ to }: { to: string }) {
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey) return;
                   e.preventDefault();
-                  // Takes the sheet's own step in the history, so Back from the form lands on the list.
-                  navigate(to, { replace: true });
+                  const draft = rows.closest("form")?.querySelector("textarea")?.value;
+                  const step = sheetStep();
+                  if (step) leftFor.set(step, ask);
+                  // Our own plain question is about the item as it comes, so it stays behind.
+                  navigate(withDraft(to, draft === ask.suggest ? undefined : draft));
                 }}
               >
                 Cut to order

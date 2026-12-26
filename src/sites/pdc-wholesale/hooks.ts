@@ -1,6 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 
+/**
+ * The question sheet a buyer left for the cutting form, by the sheet's own step in the history. Back lands on that step,
+ * and the sheet opens again as they left it: the shared sheet keeps their words, and this keeps what it was about.
+ */
+export const leftFor = new Map<string, Ask>();
+export const sheetStep = (): string | undefined => window.history.state?.kitSheet;
+
 /** One question about one thing. */
 export interface Ask {
   title: string;

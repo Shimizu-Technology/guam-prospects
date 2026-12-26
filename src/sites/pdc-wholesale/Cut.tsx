@@ -40,7 +40,7 @@ export function CutPage() {
   const order = orders[kind];
   const set = (next: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: { ...now[kind], ...next } }));
   // Once their search is on the form its box stays, even while it's empty.
-  const [carried, setCarried] = useState(false);
+  const [carried, setCarried] = useState(params.has("for"));
   if (order.typed && !carried) setCarried(true);
   const picked = ways.filter(({ id }) => order.ways.includes(id));
   const example = (picked[0] ?? ways[0])?.size ?? "";
@@ -137,9 +137,9 @@ export function CutPage() {
             {(order.typed || carried) && (
               <label className="cut-field">
                 <span>
-                  Your question <small>from your search</small>
+                  Your question <small>as you typed it</small>
                 </span>
-                <input type="text" autoComplete="off" value={order.typed} onChange={(e) => set({ typed: e.target.value })} />
+                <textarea rows={2} autoComplete="off" value={order.typed} onChange={(e) => set({ typed: e.target.value })} />
               </label>
             )}
             <button type="submit" className="btn">

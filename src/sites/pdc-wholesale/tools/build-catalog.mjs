@@ -36,7 +36,7 @@ const SHELF = {
   Beverages: "drinks",
 };
 
-/** Keyed by the name (and brand) in the research list. */
+/** Keyed by the name and brand in the research list, and the pack where two lines share a name. */
 const FIXES = {
   // HOFO is how the duck is dressed, not who packs it. Catalog page 3 prints it twice: "30# | 6ct" and "30# | 6ct | 5+ cases".
   // Lines printed again for bigger orders are order volumes, not packs, so each is one item here.
@@ -51,6 +51,9 @@ const FIXES = {
   // Pack sizes that don't fit the rest of their range on the printed page: left for the buyer to ask.
   "Jamocha Almond Fudge|Baskin-Robbins": { pack: "" },
   "Choco Bar|Violet Crumble": { pack: "" },
+  // The words under these two say one thing and the wrapper in the picture another. The words stay.
+  "Peanut Butter Single|M&M's": { note: "Ask us to confirm which one" },
+  "Coconut Water Pulp|C2O|12/1L": { note: "Ask us to confirm which one" },
   // Not a line in the printed catalog: it's on the cases in their own warehouse photo.
   "Premium Bananas|Dole": { shelf: "bananas", note: "Not listed in the printed catalog" },
   "FP Galonggong (Fresh Philippine)|": { name: "Galunggong" },
@@ -76,7 +79,7 @@ function tidyPack(pack) {
 }
 
 const items = facts.products.flatMap((p, i) => {
-  const fix = FIXES[`${p.name}|${p.brand}`] ?? {};
+  const fix = FIXES[`${p.name}|${p.brand}|${p.pack}`] ?? FIXES[`${p.name}|${p.brand}`] ?? {};
   if (fix.drop) return [];
   let shelf = fix.shelf ?? SHELF[p.category];
   if (!shelf) throw new Error(`No shelf for ${p.category}`);

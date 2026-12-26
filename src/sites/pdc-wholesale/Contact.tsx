@@ -1,5 +1,6 @@
 import { useGuamNow } from "../../kit/guam-clock";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { asking } from "./asks";
 import { hoursNow, OFFICE, SLUG } from "./data";
 import { DrawnRack, DrawnSign, DrawnTrucks } from "./Drawn";
 import { useAsk } from "./hooks";
@@ -108,7 +109,7 @@ export function ContactPage() {
                 ask({
                   title: "Ask about export",
                   about: [["About", "Shipping to the CNMI, FSM or Marshall Islands"]],
-                  question: "Do you ship to our island, and what’s the smallest order you’ll send?",
+                  ...asking("", "Do you ship to our island, and what’s the smallest order you’ll send?"),
                 })
               }
             >

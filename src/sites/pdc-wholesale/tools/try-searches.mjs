@@ -13,9 +13,9 @@ import { fileURLToPath } from "node:url";
 import * as cases from "./searches.mjs";
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const contents = 'export * from "./find"; export * from "./asks"; export { fullName } from "./data"; export { startCut } from "./cutting";';
+const contents = 'export * from "./find"; export * from "./asks"; export { fullName } from "./data"; export { startCut, withDraft } from "./cutting";';
 const { outputFiles } = await build({ stdin: { contents, resolveDir: site }, bundle: true, format: "esm", write: false, external: ["react", "react-router"] });
-const { askBrand, askCut, askItem, askSource, BLANK, findItems, fullName, isClosest, namedBrand, startCut } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { askBrand, askCut, askItem, askSource, BLANK, findItems, fullName, isClosest, namedBrand, startCut, withDraft } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const { items } = JSON.parse(fs.readFileSync(path.join(site, "catalog.json"), "utf8"));
 
 const rows = (ask) => ask.about.map(([label, value]) => `${label}: ${value}`).join("\n");
@@ -77,7 +77,7 @@ const headingOf = (typed, found) => (found.unsure ? "unsure" : found.request.top
 function tryOne([typed, want, extra]) {
   const found = findItems(items, typed);
   const { list, near, guess, cut, asked } = found;
-  const { not, has, cut: link, first: lead, over, also } = extra instanceof RegExp ? { cut: extra } : (extra ?? {});
+  const { not, has, cut: link, first: lead, over, also, never, several } = extra instanceof RegExp ? { cut: extra } : (extra ?? {});
   const to = (cut ?? []).map(({ name }) => name).join(", ");
   const heading = headingOf(typed, found);
   const problems = [];
@@ -91,6 +91,8 @@ function tryOne([typed, want, extra]) {
   if (lead) need(list[0] && lead.test(label(list[0])), "wrong first result");
   if (over !== undefined) need(Boolean(found.over) === over, over ? "should say these come closest" : "should be plain items");
   if (also) need(also.test(found.also?.join(" + ") ?? ""), `should name what it left out, not ${found.also?.join(" + ")}`);
+  if (several !== undefined) need(Boolean(found.several) === several, several ? "should offer to ask about the whole order" : "is only one thing");
+  if (never) need(![list, ...near.map((group) => group.list)].flat().some((item) => never.test(label(item))), `shows ${[list, ...near.map((group) => group.list)].flat().filter((item) => never.test(label(item))).slice(0, 2).map(label).join(", ")}`);
   if (link) need(link.test(to), `cut link: ${to}`);
   if (not) need(!list.some((item) => not.test(label(item))), `counts ${list.filter((item) => not.test(label(item))).slice(0, 2).map(label).join(", ")}`);
   const groups = [list, ...near.map((group) => group.list)].flat();
@@ -219,6 +221,13 @@ else {
     }
   });
   count("The cutting form", () => {
+    // From the sheet, the question goes along as it stands now
+    const { cut } = askItem(items.find(({ name }) => /Ribeye/.test(name)), "2 cases rib-eye for Friday");
+    for (const [draft, typed, box] of [["Change to 3 cases for Monday & no Friday?\n#2 only", "Change to 3 cases for Monday & no Friday?\n#2 only", true], ["", "", true], [undefined, "", false]]) {
+      const params = new URL(withDraft(cut, draft), "https://x").searchParams;
+      const { order } = startCut(params, BLANK);
+      report([order.typed !== typed && `says ${order.typed}`, order.item !== "Beef ribeye" && `starts with ${order.item}`, params.has("for") !== box && "wrong box"].filter(Boolean), `the draft ${JSON.stringify(draft)}`);
+    }
     for (const [what, link, kind, picked, says, question] of CUTS) {
       const problems = [];
       let order = BLANK;

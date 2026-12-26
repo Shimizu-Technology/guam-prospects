@@ -343,7 +343,9 @@ const SLASHED = "(?:0?[1-9]|1[0-2])/(?:0?[1-9]|[12]\\d|3[01])(?:/(?:20)?\\d\\d)?
 export const WHEN = new RegExp(`\\b(?:(?:needed |deliver(?:y|ed)? )?(?:by|for|before|on|until|till|from|starting) )?(?:every |each )?(?:${DAYS})\\b|\\b(?:by|before|on|for|until|till|from|due) ${SLASHED}`, "i");
 /** A bare "12/31", which is only a day when nothing on the list has that size. */
 export const MAYBE_DAY = new RegExp(`^${SLASHED}$`);
-const PLACES = "saipan|tinian|rota|cnmi|palau|koror|yap|chuuk|pohnpei|kosrae|majuro|kwajalein|ebeye|marshall islands|the marshalls|fsm|micronesia|tumon|tamuning|dededo|yigo|mangilao|barrigada|hag[aå]t[nñ]a|agana|hagatna|agat|santa rita|merizo|inarajan|talofofo|yona|piti|asan|sinajana|harmon|guam|andersen|hawaii|manila";
+const PLACES = "marshalls|rmi|northern marianas|saipan|tinian|rota|cnmi|palau|koror|yap|chuuk|pohnpei|kosrae|majuro|kwajalein|ebeye|marshall islands|the marshalls|fsm|micronesia|tumon|tamuning|dededo|yigo|mangilao|barrigada|hag[aå]t[nñ]a|agana|hagatna|agat|santa rita|merizo|inarajan|talofofo|yona|piti|asan|sinajana|harmon|guam|andersen|hawaii|manila";
+/** An island or a village typed on its own is a question about getting it there. */
+export const WHERE_ALONE = new RegExp(`^\\s*(${PLACES})\\s*[?.!]*\\s*$`, "i");
 export const WHERE = new RegExp(`\\b(?:(?:deliver(?:y|ed|s)?|ship(?:ping|ped|ment)?|sent|send)\\s+)?(?:to|in|for|on)\\s+(${PLACES})\\b|\\b(?:deliver(?:y|ed)?|ship(?:ping|ped)?)\\s+(${PLACES})\\b`, "i");
 
 /**
@@ -352,7 +354,7 @@ export const WHERE = new RegExp(`\\b(?:(?:deliver(?:y|ed|s)?|ship(?:ping|ped|men
  */
 export const DIET = /\b((?:sugar|salt|sodium|fat|caffeine|calorie|preservative|cage|hormone|antibiotic)s?[ -]?free|keto|organic|non[ -]?gmo|sugarless|zero sugar|low[ -](?:sodium|salt|carb|sugar|calorie|fat)(?! milk)|unsalted|unsweetened|decaf(?:feinated)?|diabetics?|sf|gf)\b/i;
 export const DIET_PROOF: [need: RegExp, printed: RegExp][] = [
-  [/gluten|^gf|celiac|coeliac/, /\bGF\b|gluten free/i],
+  [/gluten|\bgf\b|celiac|coeliac/, /\bGF\b|gluten free/i],
   [/^(sugar|sf$|zero sugar|unsweetened)/, /\bSF\b|zero sugar|sugar free|unsweetened/i],
   [/^low sugar/, /\bSF\b|(?:zero|low|less|reduced) sugar|sugar free|unsweetened/i],
   [/^(salt|sodium) free|^unsalted/, /unsalted|salt free|no salt/i],
@@ -378,9 +380,9 @@ export const leanWords = (text: string) =>
 
 /** The three places PDC says it ships to, and the islands in each. It doesn't say which islands, so neither do we. */
 const SHIPS_TO: [place: RegExp, group: string][] = [
-  [/saipan|tinian|\brota\b|cnmi/i, "the CNMI"],
+  [/saipan|tinian|\brota\b|cnmi|marianas/i, "the CNMI"],
   [/yap|chuuk|pohnpei|kosrae|fsm|micronesia/i, "the Federated States of Micronesia"],
-  [/majuro|kwajalein|ebeye|marshall/i, "the Marshall Islands"],
+  [/majuro|kwajalein|ebeye|marshall|\brmi\b/i, "the Marshall Islands"],
 ];
 const ON_GUAM = /guam|tumon|tamuning|dededo|yigo|mangilao|barrigada|hag[aå]t|agana|agat|santa rita|merizo|inarajan|talofofo|yona|piti|asan|sinajana|harmon|andersen/i;
 const HOURS = "The office is open Monday to Friday, 8:00 am to 5:00 pm. It’s closed Saturday and Sunday.";
@@ -401,12 +403,13 @@ const topic = (title: string, answer: string): Topic => ({ title, answer, call: 
 export function shipping(where?: string): Topic {
   if (!where) return topic("Delivery", "We run 17 delivery vehicles, and we ship to the CNMI, the Federated States of Micronesia and the Marshall Islands. Ask us about cost, days and smallest orders.");
   const group = SHIPS_TO.find(([place]) => place.test(where))?.[1];
-  if (group) return topic(`Shipping to ${where}`, /cnmi|fsm|marshall|micronesia/i.test(where) ? `We ship to ${group}. Ask us about cost and smallest orders.` : `We ship to ${group}. Ask us about ${where}.`);
+  if (group) return topic(`Shipping to ${where}`, /cnmi|marianas|fsm|marshall|rmi|micronesia/i.test(where) ? `We ship to ${group}. Ask us about cost and smallest orders.` : `We ship to ${group}. Ask us about ${where}.`);
   if (ON_GUAM.test(where)) return topic(`Delivery to ${where}`, `We run 17 delivery vehicles. Ask us about delivery to ${where}, days and smallest orders.`);
   return topic(`Shipping to ${where}`, `We can’t tell from here whether we ship to ${where}. Ask us.`);
 }
 const PHONE = "Call (671) 472-1465 or write to orders@pdcwholesale.com.";
 export const TOPICS: [asks: RegExp, about: (where?: string) => Topic][] = [
+  [/^(?:hi |hello |so |ok )*(?:how|where) (?:do|can|could|does|would|should|to)(?: (?:i|we|you|one|someone|a restaurant|a store))?(?: (?:go about|start))?(?: (?:to|place|placing|make|put in|send|send in|submit))*(?: (?:an?|my|our|the))?(?: (?:new|first))? (?:orders?|ordering|buy)(?: (?:from|with) (?:you|pdc|here|yall|you guys))?(?: (?:online|here|things?|items?|food|stuff|groceries|wholesale|by phone|by email|please))*$|^(?:how to order|ordering|(?:i|we)? ?(?:want|need|like|would like|d like)? ?(?:to )?(?:place|make|put in) an? orders?|(?:i|we) (?:want|need|would like|d like) to order|(?:can|do) (?:i|we) (?:place an )?order (?:online|here|by phone|by email|by text|on (?:this|the|your) (?:site|website)))$/, () => ({ title: "How to order", answer: "Call (671) 472-1465 or email orders@pdcwholesale.com to order.", call: true })],
   [/\b(?:jobs?|hiring|careers?|employment|vacanc(?:y|ies)|work (?:for|with|at) (?:you|u|pdc))\b|\bapply (?:for|to)\b/, () => topic("Jobs", OFFICE_ONE)],
   [/\b(?:open(?:ing)?|set up|start|get|new|create|have|make|apply for|need|your|an?) (?:up )?(?:an? |our )?(?:new |wholesale |customer |business |credit )*accounts?\b|^(?:wholesale |credit )?accounts?$|\bcredit (?:terms|application|line)\b|^credit$|\bnet 30\b|\bpayment terms\b|\b(?:customer )?portal\b|\blog ?in\b/, () => topic("Accounts", "If you have an account, the customer portal is linked on our Contact page. For a new one, ask the office.")],
   [/\b(?:what time|(?:your|business|office|store|opening|pdc|what|the) hours|hours of operation|closing time|opening time)\b|^(?:hours?|open|closed|open (?:now|today))$|\b(?:are|r|is) (?:you|u|yall|pdc|the (?:office|warehouse|store)|we) (?:guys )?(?:open|closed)\b|\bwhen (?:do|does|are|is) (?:you|u|pdc|the (?:office|warehouse|store)) (?:open|close)/, () => topic("Hours", HOURS)],

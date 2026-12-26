@@ -6,9 +6,10 @@ import type { Ask } from "./hooks";
 /**
  * Every message a buyer can start from a search or the cutting form. The rows hold the item they picked and what they
  * chose on the form, and nothing worked out from their words. If they typed anything, that's the question, exactly as
- * typed, and a plain one of ours is only offered under it. Our question opens the box when they typed nothing.
+ * typed, and a plain one of ours is only offered under it. Our question opens the box when they typed nothing, and
+ * the sheet is told it's ours, so it leaves with the item when they take that off.
  */
-const asking = (typed: string, plain: string) => (typed.trim() ? { question: typed.trim(), suggest: plain } : { question: plain });
+export const asking = (typed: string, plain: string) => ({ question: typed.trim() || plain, suggest: plain });
 
 export const FISH_RULE = "1 week ahead, 25 lb or more, can be mixed";
 export const FISH_QUESTION = "How soon can you get this, and what’s the price per pound?";
@@ -20,7 +21,9 @@ export function askItem(item: Item, typed = "", closest = false): Ask {
   const base = cutBase(item);
   const fish = item.category === "philippine";
   const only = item.volume?.only ? item.volume.cases : undefined;
-  const plain = fish
+  const plain = /confirm which/i.test(item.note ?? "")
+    ? "Can you confirm which one this is, and what’s the case price?"
+    : fish
     ? FISH_QUESTION
     : only
       ? `Is this available, and what’s the price for ${only} full cases or more?`

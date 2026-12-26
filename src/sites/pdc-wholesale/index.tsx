@@ -10,7 +10,7 @@ import { CutPage } from "./Cut";
 import { BASE, NAME, OFFICE, SLUG } from "./data";
 import { HomePage } from "./Home";
 import { ItemsPage } from "./Items";
-import { AskContext, MenuContext, type Ask } from "./hooks";
+import { AskContext, leftFor, MenuContext, sheetStep, type Ask } from "./hooks";
 import { Footer, Header } from "./parts";
 import { SheetCut } from "./SheetCut";
 import "./theme.css";
@@ -53,6 +53,14 @@ export default function PdcWholesale() {
   const ask = useCallback((next: Ask) => setAsking({ ...next, on: page }), [page]);
   // Leaving the page (by the sheet's own link to the cutting form) closes the sheet for good.
   if (asking && asking.on !== page) setAsking(null);
+  // Back from the cutting form: the sheet they left is still the newest step here, so it opens as it was.
+  const { key } = useLocation();
+  const [at, setAt] = useState(key);
+  if (at !== key) {
+    setAt(key);
+    const left = leftFor.get(sheetStep() ?? "");
+    if (left) setAsking({ ...left, on: page });
+  }
   const [open, setOpen] = useState(false);
   const menu = useMemo(() => ({ open, setOpen }), [open]);
   return (
@@ -78,7 +86,7 @@ export default function PdcWholesale() {
             contact={{ label: OFFICE.label, email: OFFICE.email, phone: OFFICE.phone }}
             onClose={() => setAsking(null)}
           />
-          {asking.cut && <SheetCut to={asking.cut} />}
+          {asking.cut && <SheetCut ask={asking} to={asking.cut} />}
           </>
         )}
       </ConceptShell>

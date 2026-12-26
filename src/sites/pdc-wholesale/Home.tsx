@@ -1,6 +1,7 @@
-import { Link } from "react-router";
+import { useEffect } from "react";
+import { Link, useLocation, useNavigationType } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { FISH_QUESTION, FISH_RULE } from "./asks";
+import { asking, FISH_QUESTION, FISH_RULE } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, countShelf, OFFICE, ROOMS, SLUG, type Room } from "./data";
 import { CutWord, type CutName } from "./Cuts";
 import { DrawnAisle, DrawnBananas, DrawnCrate, DrawnDoors, DrawnRack, DrawnSaw, DrawnTrucks } from "./Drawn";
@@ -44,6 +45,12 @@ const FISH_SHORT: Record<string, string> = {
 
 export function HomePage() {
   const ask = useAsk();
+  // "Look around" lands on the door, and so does the keyboard. Tab goes on from there.
+  const { hash, key } = useLocation();
+  const came = useNavigationType() !== "POP";
+  useEffect(() => {
+    if (came && hash === "#ripening") document.querySelector<HTMLElement>(".ripening .roll-pull")?.focus({ preventScroll: true });
+  }, [came, hash, key]);
 
   return (
     <>
@@ -100,7 +107,7 @@ export function HomePage() {
                     ["Item", "Dole Premium Bananas"],
                     ["Case", "40 lb"],
                   ],
-                  question: "How ripe are they when they go out, and what’s the case price?",
+                  ...asking("", "How ripe are they when they go out, and what’s the case price?"),
                 })
               }
             >
@@ -188,7 +195,7 @@ export function HomePage() {
                     ask({
                       title: `Ask about ${cut.toLowerCase()} cut`,
                       about: [["Item", `Pork Butt Boneless (${cut} Cut)`]],
-                      question: "Is this available, how is it packed, and what’s the price?",
+                      ...asking("", "Is this available, how is it packed, and what’s the price?"),
                     })
                   }
                 >
@@ -219,7 +226,7 @@ export function HomePage() {
                         ["Item", `${name}, fresh Philippine`],
                         ["Order rule", FISH_RULE],
                       ],
-                      question: FISH_QUESTION,
+                      ...asking("", FISH_QUESTION),
                     })
                   }
                 >
@@ -318,7 +325,7 @@ export function HomePage() {
                   ask({
                     title: "Ask about a brand",
                     about: [["Brands", "Milk-Bone, Meow Mix, Suntory BOSS Coffee"]],
-                    question: "Which of their items can I get, and in what case sizes?",
+                    ...asking("", "Which of their items can I get, and in what case sizes?"),
                   })
                 }
               >

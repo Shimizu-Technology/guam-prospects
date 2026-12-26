@@ -4,6 +4,7 @@
  *   first result: a pattern for the first item listed. null: nothing comes up. "brand": PDC names it, with no items. "topic": a question for the office.
  *   "unsure": an allergy, a diet or a food to leave out. Or { why, near }: nothing counts, and what's near sits under that heading.
  *   extra: a pattern for the cutting link, or { not, cut, has, over, first }: what may not be listed, the link, a heading that has to be there too,
+ *   never: what may not be shown anywhere, near or not. several: whether it offers to ask about the whole order.
  *   whether it says these come closest, and what leads under "We can't tell from here".
  */
 const near = (why) => (want) => ({ near: want, why });
@@ -65,7 +66,7 @@ export const KEPT = [
   // Sixty written before the site had answered any of them
   ["you guys got any brisket left? need 3 for a party saturday", /Brisket/], ["2 bxs lemons", /^Lemon/], ["one pallet of coconut water for the hotel", /Coconut Water/],
   ["6 cases oj, thursday am", /Orange Juice/], ["price on snickers", /Snickers/], ["snickers 36ct", /Snickers/], ["what flavors of ice cream do you have", /Ice Cream|Baskin|Lucerne/],
-  ["pork belly skin on", confirm(/Pork Belly/)], ["pork belly for lechon", /Pork Belly/], ["lechon", null], ["thin cut ribeye for bulgogi", /Ribeye/, /ribeye/], ["pork chops", /Pork Chop/],
+  ["pork belly skin on", "unsure"], ["pork belly for lechon", /Pork Belly/], ["lechon", null], ["thin cut ribeye for bulgogi", /Ribeye/, /ribeye/], ["pork chops", /Pork Chop/],
   ["boneless chicken thigh 10 cs", /Thighs Boneless/], ["frozen shrimp 5 lb bag", confirm(/Shrimp/)], ["do you have organic bananas", diet(/Bananas/)],
   ["is your ground beef fresh or frozen", confirm(/Ground Beef/)], ["where does your beef come from", /Beef/, { over: true }], ["tomatoes roma 25 lb", size(/Roma/)], ["cherry tomatos", /Tomato Cherry/],
   ["avocados 48 ct", size(/Avocado/)], ["mangoes and papayas", /Mango/], ["papaya", /Papaya/], ["pineapple", /Pineapple/], ["pineaple", /Pineapple/], ["cilantro", /Cilantro/],
@@ -104,6 +105,45 @@ export const KEPT = [
   // Odd characters and words that mean something to a computer
   ...["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "constructor", "__proto__", "toString", "hasOwnProperty", "[a-z]*+?", "hello", "x".repeat(3000)].map((typed) => [typed, null]),
   ["eggs 🍜", /Eggs/], ["<pls> \"eggs\" & ½ case romaine", /Romaine/, { has: close(/Eggs/) }], ["eggs constructor", /Eggs/, { over: true }],
+  // Ruled out, in the words of this list, misspelled, "for us", with a second one after "or", and inside an order
+  ["2 cases bagels (no blueberry), 3 cases romaine", "unsure", { first: /Plain Bagels/, never: /Blueberry/, several: true }], ["bagels no bluebery for us", "unsure", { first: /Plain Bagels/, never: /Blueberry/ }], ["yogurt no strawbery", "unsure", { first: /Vanilla/, never: /Strawberry|Assorted/ }],
+  ["cookies no rasins", "unsure"], ["bread without pumpernikel", "unsure"], ["sauce no haupea", "unsure"], ["apples no granny smith", "unsure"], ["no lamb", "unsure"], ["no more tripe", "unsure"], ["no kimchi", "unsure"], ["we never buy spam", "unsure"],
+  ["cheese no colbi", /Lucerne/, { never: /Colby/ }], ["chicken, no Tysn", /Chicken/, { never: /Tyson/ }], ["chicken, omit Tyson", /Chicken/, { never: /Tyson/ }], ["chicken avoid Tyson for me", /Chicken/, { never: /Tyson/ }], ["Tyson-free chicken", /Chicken/, { never: /Tyson/ }],
+  ["beef, leave out ribeye", /Beef/, { never: /Ribeye/ }], ["beef but leave out the tripe please", /Beef/, { never: /Tripe/ }], ["fish but no tillapia", /Tuna/, { never: /Tilapia/ }], ["romaine, no icebreg", /Romaine/, { never: /Iceberg/ }],
+  ["lettuce hold the iceberg", /Lettuce/, { never: /Iceberg/ }], ["lettuce -iceberg", /Lettuce/, { never: /Iceberg/ }], ["steak skip the sirloin", /Ribeye/, { never: /Sirloin/ }], ["mushrooms not shitake", /Mushroom/, { never: /Shiitake/ }], ["onions, neither red nor white", /Onion Yellow/, { never: /Red|White/ }],
+  ["2 cases romaine, no iceberg, 5 cases eggs", /Romaine/, { never: /Iceberg/, over: false, several: true }], ["pork is banned here, need beef", /Beef/, { never: /Pork/ }], ["no chuck or brisqet, only ribeye", /Ribeye/, { never: /Chuck|Brisket/ }], ["chicken with no wings or thighs for us", /Chicken/, { never: /Wing|Thigh/ }],
+  ["romaine but pass on the hearts", /Romaine/, { never: /Hearts/ }], ["hard pass on oxtail, short ribs yes", /Short Ribs/, { never: /Oxtail/ }], ["squash cept kabocha", /Squash/, { never: /Kabocha/ }], ["we've had enough lamb, what else for a roast", "unsure", { never: /Lamb/ }],
+  ["ice cream, anything except vanilla please", /Baskin/, { never: /Vanilla/ }], ["need 4 cs potatoes, nothing sweet", /Potato/, { never: /Sweet/ }], ["3 cases cabbage (not the red one) and 2 cases carrots", /Cabbage Green/, { never: /Cabbage Red/, several: true }], ["eggs but not XL", /Large Eggs/, { never: /XL/ }],
+  ["mints but def not peppermint", /Spearmint/, { never: /Peppermint/ }], ["skip any mackerel, all other philippine fish ok", /Hasa/, { never: /Mackerel/ }], ["my guests cant do pork so what meat do you have", "unsure", { never: /Pork/ }], ["fresh herbs. nix the cilantro", /Basil/, { never: /Cilantro/ }],
+  ["no rasberries or blackberrys for us, blueberries only", "unsure", { first: /Blueberr/, never: /Raspberr|Blackberr/ }], ["hold the lettuce, we need 3 cases of eggs", "unsure", { first: /Eggs/, never: /Lettuce/ }], ["86 the tripe, send oxtail", /Oxtail/, { never: /Tripe/ }], ["swap romaine for iceberg", /Iceberg/, { never: /Romaine/ }],
+  ["Doritos no. Lays no. Orion ok", "unsure"], ["fruit, no nuts", "unsure", { first: /Apple/ }], ["fruit for a nut allergy", "unsure"], ["shrimp no head", confirm(/Shrimp/), { never: /Head On/ }], ["grapes no seeds", /Seedless/],
+  ["beef ribs but keep the short ribs off my order", /Back Ribs/, { never: /Short/ }], ["shrimp but nada cooked", /Shrimp/, { never: /Cooked/ }], ["chix wings nt the drumettes", /Wings/, { never: /Drumette/ }], ["greens, zero kale", /./, { never: /Kale/ }], ["mushrooms -portobello -shiitake", /Mushroom/, { never: /Portobello|Shiitake/ }],
+  ["fish fillet -tilapia", /Mahi/, { never: /Tilapia/ }], ["need dressing that is not ranch", /Dressing/, { never: /Ranch/ }], ["no orion no heartland chips", /Juantonio/, { never: /Orion|Heartland/ }], ["tomatoes nix roma", /Tomato/, { never: /Roma/ }], ["candy but we are done with skittles", /./, { never: /Skittles/ }], ["pork ribs any but st louis", /Ribs/, { never: /St Louis/ }],
+  ["ice cream w/out any baskin", /Lucerne/, { never: /Baskin/ }], ["gimme all the squash you got, just not butternut or kabocha pls", close(/Squash/), { never: /Butternut|Kabocha/ }], ["your cheapest rice, not the 50 lb", "unsure"], ["apples (granny smith excluded)", "unsure"], ["nothing from franz", "unsure"],
+  // Sugar, salt and fat: only what the name says itself
+  ...["drinks no sugar", "drinks without sugar", "zero sugar drinks"].map((typed) => [typed, /Zero Sugar/, { never: /^(?!.*Zero Sugar)/, over: false }]), ["gum no sugar", /SF/, { never: /^(?!.*SF)/ }], ["gum without sugar", /SF/, { never: /^(?!.*SF)/ }],
+  ...["candy no sugar", "coffee no sugar", "coffee without sugar", "milk no fat", "milk without fat", "pork no fat", "cookies no sugar", "no sugar snap peas"].map((typed) => [typed, "unsure"]),
+  // The "no" first, and more than one thing after it
+  ["no thighs chicken", /Chicken/, { never: /Thigh/ }], ["no wings or thighs chicken", /Chicken/, { never: /Thigh|Wings/ }], ["no red onions", /Onion White/, { never: /Red/ }], ["no iceberg lettuce", /Lettuce/, { never: /Iceberg/ }], ["no beef ribs", "unsure"],
+  ...["bell pepper without red or green", "bell pepper no red and green", "bell pepper no red no green"].map((typed) => [typed, /Bell Pepper (Orange|Yellow)/, { never: /Red|Green/ }]), ["bell pepper except red", /Bell Pepper/, { never: /Red/ }], ["bell pepper no green", /Bell Pepper/, { never: /Green/ }],
+  // Trade shorthand: IQF is frozen, and HOFO is head on, feet on
+  ["chicken not frozen", confirm(/Chicken/), { never: /IQF/ }], ["seafood not frozen", /Hasa Hasa/, { never: /Frozen/, has: confirm(/Dungeness/) }], ["duck no head", "unsure"], ["duck without feet", "unsure"], ["duck headless", "unsure"], ["duck no feet for us", "unsure"],
+  ["shrimp headless", confirm(/Shrimp/), { never: /Head On/ }], ["shrimp no shell", /PND/, { never: /Head On/ }], ["shrimp shell off", /PND/, { never: /Head On/ }],
+  ["berries no strawberry", "unsure", { first: /Blackberry/, never: /Strawberr/ }], ["fruit no mango", "unsure", { first: /Apple/, never: /Mango/ }],
+  // An island on its own
+  ...["saipan", "Ebeye", "cnmi", "marshall islands", "palau", "Yap?", "rota", "tinian", "pohnpei", "chuuk", "kosrae", "majuro", "fsm", "tumon"].map((typed) => [typed, "topic"]),
+  ["pork no bone", /Boneless/, { never: /Bone.?In/i }], ["pork butt without bone", /Boneless/], ["pork no ribs", /Pork/, { never: /Ribs/ }], ["pork butt not menudo", /Pork Butt/, { never: /Menudo/ }], ["chicken no skin", /Skinless/], ["chicken no breast", /Chicken/, { never: /Breast/ }], ["beef no ground", /Beef/, { never: /Ground/ }],
+  ["beef no ribs", /Beef/, { never: /Ribs/ }], ["beef no tripe", /Beef/, { never: /Tripe/ }], ["beef without oxtail", /Beef/, { never: /Oxtail/ }], ["fish no mackerel", /Tuna/, { never: /Mackerel/ }], ["lapu lapu no brown", /Red Seniorita/, { never: /Brown/ }], ["strawberry no driscolls", /Strawberr/, { never: /^Driscolls/ }], ["cheese no cheddar", /Lucerne/, { never: /Cheddar/ }], ["drinks no coffee", /C2O/, { never: /Coffee/ }],
+  // A "no" that rules nothing out
+  ["5 cases eggs, no substitutions", /Eggs/, { also: /no substitutions/ }], ["if you don't have ribeye, send striploin", /Ribeye/, {}], ["do you not have pork belly", /Pork Belly/], ["no more beef, need 5 cases", /Beef/], ["eggs not sure how many", /Eggs/], ["free range eggs", confirm(/Eggs/)],
+  ["do you have enough eggs for 5 cases", close(/Eggs/)], ["hold my order until Friday", "topic"], ["I prefer large eggs", /Large Eggs/],
+  // Said one way, and never shown the other
+  ["rice instead of pork", /Calrose/, { never: /Pork/ }], ["rice rather than pork", /Calrose/, { never: /Pork/ }], ["skin-on chicken thighs", "unsure", { never: /Skinless/ }], ["chicken thighs with skin", "unsure"], ["bone-in ribeye", "unsure"], ["bone-in pork butt", /Bone In/, { never: /Boneless/ }], ["boneless pork chops", /Boneless/, { never: /Bone-In/ }],
+  ["frozen ribeye", /Frozen/, { never: /Chilled/ }], ["chilled ribeye", /Chilled/, { never: /Frozen/ }], ["fresh tuna", null], ["whole tilapia", /Whole/, { never: /Fillet/ }], ["tilapia fillet", /Fillet/, { never: /Whole/ }], ["sliced swiss cheese", /Sliced/, { never: /Chunk/ }], ["swiss cheese chunk", /Chunk/, { never: /Sliced/ }],
+  // How to order, and more than one thing at once
+  ...["how do I order", "how to order", "How do I place an order?", "I want to order", "how can we order from you"].map((typed) => [typed, "topic"]), ["how do i order rice", /Calrose/],
+  ["2 cases chicken thighs and 10 lb onions", /Thighs/, { several: true }], ["chicken thighs", /Thigh/, { several: false }], ["No chicken. Only onions,  2 × 5 lb!", "unsure", { never: /Chicken/ }], ["Change to 3 cases for Monday, no Friday delivery!", "topic"], ["chicken no pork", "unsure"], ["2 cases rib-eye for Friday", /Ribeye/, /ribeye/],
+  ["chikcen", /Chicken/], ["bawang", /^Garlic/], ["pugas", /Calrose/], ["hipon", /Shrimp/], ["asparagus", /Asparagus/, /Asparagus/], ["broccoli", /Broccoli/, /Broccoli/], ["pork butt", /Pork Butt/, /butt/], ["peanut butter mms", /Peanut Butter Single/],
   ["ribs without bones", "unsure"], ["seafood no shellfish", "unsure"], ["snacks no nuts", "unsure"],
   // For the office
   ["is there a fee", "topic"], ["do you deliver to Yigo and is there a fee", "topic"], ["minimum order for delivery", "topic"], ["when is my order arriving", "topic"], ["minimum order for galunggong", /Galunggong/], ["what is your delivery fee", "topic"],
@@ -120,10 +160,12 @@ export const MESSAGES = [
   // Nothing typed: a plain question of ours
   ["", /XL Eggs/, "", PACKED], ["", /^Sukarne Beef Ribeye/, "", LOOSE], ["", /^Galunggong/, FISH, HOW_SOON],
   // Anything typed, down to an item's own name: that's the question
-  ["ribeye", /^Sukarne Beef Ribeye/, "", LOOSE], ["Cal Sunshine XL Eggs", /XL Eggs/, "", PACKED], ["do you have eggs?", /XL Eggs/, "", PACKED], ["1 case of eggs please", /XL Eggs/, "", PACKED], ["C2O 12 x 1L", /C2O.*1 L/, "", PACKED],
+  ["ribeye", /^Sukarne Beef Ribeye/, "", LOOSE], ["Cal Sunshine XL Eggs", /XL Eggs/, "", PACKED], ["do you have eggs?", /XL Eggs/, "", PACKED], ["1 case of eggs please", /XL Eggs/, "", PACKED], ["C2O 12 x 1L", /C2O.*1 L/, "", "Can you confirm which one this is, and what’s the case price?"],
   ["banana 40#", /Dole/, "", PACKED], ["50 lb calrose rice", /1 × 50 lb/, "", PACKED], ["5 cases of romaine", /^Lettuce Romaine$/, "", LOOSE], ["40 lbs of ribeye", /^Sukarne Beef Ribeye/, "", LOOSE], ["25 lb of galunggong", /^Galunggong/, FISH, HOW_SOON],
   ["2 cases of chicken wings and 3 cases of rice", /Party Wings IQF ED/, "", PACKED], ["2 cases of chicken wings and 3 cases of rice", /1 × 50 lb/, "", PACKED], ["ribs without bones", /Spareribs/, "Also sold: At 50+ cases", LOOSE],
   ["Milk-Bone", null, "Brand: Milk-Bone", "Which Milk-Bone items can I get, and in what case sizes?"], ["Milk-Bone for Friday", null, "Brand: Milk-Bone", "Which Milk-Bone items can I get, and in what case sizes?"],
+  // The words under these two and the wrapper in the picture don't agree
+  ["", /Peanut Butter Single \[48/, "", "Can you confirm which one this is, and what’s the case price?"], ["coconut water pulp", /Coconut Water Pulp \[12 × 1 L/, "", "Can you confirm which one this is, and what’s the case price?"],
   ["bangus", null, "", SOURCE], ["halal chicken", null, "", SOURCE], ["do you deliver to saipan", null, "", SOURCE],
 ];
 

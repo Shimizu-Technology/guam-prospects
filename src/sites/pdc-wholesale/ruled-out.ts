@@ -22,31 +22,35 @@ export interface RuledOut {
 const NOT_A_THING = "(?!\\s*(?:\\.? ?#?\\d|(?:sure|rush|hurry|worries|problem|idea|clue|later|longer|yet|less|more than|if|only|too|so|very|overly|have|today|tomorrow|tonight|until|till|before|after|on|else|need to|substitut\\w*|subs|swaps?|replacements?|partials?|back ?orders?|exceptions?|receipts?|signature|invoices?|raw|cooked)\\b))";
 const DONT = "(?:do not|does not|did not|will not|don['’]?t|doesn['’]?t|won['’]?t|didn['’]?t)";
 /** "Pass on the hearts", "we've had enough lamb", "hold the iceberg": a no without the word. */
-const SOFTER = "(?:a )?(?:hard )?pass(?:ing)? on|(?:(?:(?:i|we)(?:['’]ve|ve)? )?(?:had|got)|(?:i|we) have) (?:more than )?enough(?: of)?|(?:sick|tired|done|fed up|over it) with|['’]?cept(?: for)?|hold(?: off on)?(?= the| any)";
+const SOFTER = "(?:a )?(?:hard )?pass(?:ing)? on|(?:(?:(?:i|we)(?:['’]ve|ve)? )?(?:had|got)|(?:i|we) have) (?:more than )?enough(?: of)?|(?:sick|tired|done|fed up|over it) with|['’]?cept(?: for)?|nada|nt(?= )|(?<=(?:^|[,;(]|\\b(?:with|and|but))\\s*)zero(?= (?!sugar|carb|cal|fat|salt|sodium))|hold(?: off on)?(?= the| any)";
 const LEAD = [
-  SOFTER, `no more${NOT_A_THING}`, "no need for", `(?:no|not)\\b${NOT_A_THING}`, "without", "neither", "w\\/o", "minus", "except(?:ing)?(?: for)?", "exclud(?:e|es|ing)", "omit(?:s|ting)?", "avoid(?:s|ing)?", "skip(?:ping)?", "(?:leave|leaving|take) (?:out|off)(?= )", "ditch", "nix",
+  SOFTER, `no more${NOT_A_THING}`, "no need for", `(?:no|not)\\b${NOT_A_THING}`, "without", "neither", "w\\/ ?o(?:ut)?", "n0(?= )", "(?<=[\\s(]|^)-(?=[a-z]{3})", "86(?= (?:the |any |all )?[a-z]{4})", "cancel", "remove", "scratch", "drop(?= (?:the|all|any))", "(?:stop|quit) (?:sending|ordering|buying)(?: us| me)?", "not interested in", "munga", "taya", "ti ya-?hu", "minus", "except(?:ing)?(?: for)?", "exclud(?:e|es|ing)", "omit(?:s|ting)?", "avoid(?:s|ing)?", "skip(?:ping)?", "(?:leave|leaving|take) (?:out|off)(?= )", "ditch", "nix",
   "other than", "apart from", "aside from", "(?<=\\S )besides", "instead of", "rather than", "(?<=\\b(?:any|every)(?:thing)? )but", "(?<=\\b(?:all|any|every)(?: [a-z]+)? )but", "never(?: (?:buy|want|use|eat|like|order|get|take|serve|sell))?", "sans", "nor", "hates?", "dislikes?", "can(?:['’]?t|not| not) (?:stand|do|use|sell|serve)",
   `${DONT} (?:want|like|need|eat|use|send|give|include|add|bring|put|take|buy|get|order|show|sell|serve)(?: me| us)?`, "(?<!(?:not|n['’]?t) )forget(?: about)?", "sick of", "tired of", "(?:that|which) (?:isn['’]?t|aren['’]?t|is not|are not)", "(?:is|are)n['’]?t from",
 ].join("|");
 /** What ends it: a comma, or the start of what they do want. */
-const STOP = "$|[,;.?!()\\n]|\\s+(?:but|just|only|need|give|send|want|i|we|instead|for|with|please|pls|then|because|since|thanks?|thank you|delivered|by|to|here|and (?:\\d+|send|need|give|i|we))\\b|\\s+(?:and )?\\d+ ?(?:cases?|cs|box(?:es)?|bags?|sacks?|lbs?|pounds?|pallets?)\\b";
-const SAID = new RegExp(`(?:[\\s,(]|^)(?:(?:but|and|just|with|or|i|we|they|that|which|please|pls) )*(?:${LEAD})(?![a-z-])\\s*((?:[^,;.?!()\\n]+(?:, ?[^,;.?!()\\n\\d]+)*,? (?:or|nor) [^,;.?!()\\n]+?|[^,;.?!()\\n]*?))(?=${STOP})`, "i");
+const STOP = "$|[,;.?!()\\n]|\\s+-(?=[a-z]{3})|\\s+(?:no|not|without|but|just|only|need|give|send|want|i|we|instead|for|with|please|pls|then|because|since|thanks?|thank you|delivered|by|to|here|and (?:\\d+|send|need|give|i|we))\\b|\\s+(?:and )?\\d+ ?(?:cases?|cs|box(?:es)?|bags?|sacks?|lbs?|pounds?|pallets?)\\b";
+const SAID = new RegExp(`(?:[\\s,(]|^)(?:(?:but|and|just|with|or|i|we|they|that|which|please|pls) )*(?:${LEAD})(?:(?<=-)|(?![a-z-]))\\s*((?:[^,;.?!()\\n]+(?:, ?[^,;.?!()\\n\\d]+)*,? (?:or|nor) [^,;.?!()\\n]+?|[^,;.?!()\\n]*?))(?=${STOP})`, "i");
 /** "Tyson-free", "pork is banned here", "leave the iceberg out". */
 const AROUND = [
   /\b(?:keep|leave|take|leaving|keeping) (?:the |any |all )?([a-z][a-z ]*?) (?:out|off)\b/i,
   /\b([a-z'’]+)[ -]free\b(?! (?:range|delivery|shipping|samples?|pickup|of)\b)/i,
+  /\b(?:swap|replace|switch|trade) (?:out )?(?:the |my |our )?([a-z][a-z ]*?) (?:for|with)\b/i,
+  /(?:^|[,.;\n]\s*)([a-z'’][a-z'’ ]*?)[?,:]? no(?= ?(?:$|[,.;!\n]))/i,
   /\b([a-z'’]+(?: [a-z'’]+)?) (?:is|are) (?:a |all )?(?:no[ -]?go|banned|forbidden|off (?:the table|limits)|not (?:wanted|allowed|ok|okay|needed|welcome))\b(?: here)?/i,
 ];
-const SOFT = new RegExp(`(?:^|[\\s,(])(?:${SOFTER})(?![a-z-])`, "i");
+const SOFT = new RegExp(`(?:^|[\\s,(])(?:${SOFTER})(?![a-z-])|\\b(?:keep|leave) (?:the |any )?[a-z ]+? off\\b`, "i");
+/** Last in "no thighs chicken", it's the food itself. */
+const FOOD_LAST = /^(?:chicken|beef|pork|duck|turkey|lamb|fish|seafood|meat|shrimps?|prawns?|onions?|lettuces?|peppers?|cheeses?|potato(?:es)?|cabbages?|mushrooms?|squash|tomato(?:es)?|apples?|grapes?|carrots?|rice|yogurts?|gum|chips|cookies|candy|eggs?|juices?|drinks?|bread|bagels?|chocolates?|cream|berries|fruits?|vegetables)$/;
 const SMALL = /^(?:the|a|an|any|ones?|from|of|kinds?|types?|that|those|these|this|your|my|our|added|extra|in|it|them|anything|brands?|stuff|things?|items?|really|made|by|me|us|all|more|some|other|like|x|for|named|called)$/;
 const HOT = /\b(?:spicy|hot|spiced)\b/i;
 /** How they want it, or how the order goes. None of these is a food to leave out. */
-const HOW = /\b(?:not|never|no) (?:raw|cooked|cut|sliced|chopped|(?:too|so|very|overly) [a-z]+)\b|\b(?:no|don['’]?t|do not) (?:substitut\w*|subs|swaps?|replace\w*|partials?|back ?orders?|exceptions?|receipts?|signature|invoices?|call|text|email|deliver\w*|drop|ring|leave (?:it|them))\b|\bcan['’]?t (?:decide|get|reach|come|pick up|open|log|sign|make)\b|\bfree range\b/gi;
+const HOW = /\b(?:not|never|no) (?:raw|cooked|cut|sliced|chopped|(?:too|so|very|overly) [a-z]+)\b|\b(?:no|don['’]?t|do not) (?:substitut\w*|subs|swaps?|replace\w*|partials?|back ?orders?|exceptions?|receipts?|signature|invoices?|call|text|email|deliver\w*|drop|ring|leave (?:it|them))\b|\bcan['’]?t (?:decide|get|reach|come|pick up|open|log|sign|make)\b|\bif (?:it|you|they|that)?(?:['’]?s|['’]?re| is| are)? ?(?:run |all |sold )?out\b(?: of (?:it|them|stock|that))?|\bfree range\b|\bprefer(?!.*\b(?:to|over|than)\b)/gi;
 
 /** `find` gives the word on the list for one they typed, or nothing. */
 export function ruledOut(query: string, find: (word: string) => string, names: string[]): RuledOut {
   const none = { left: query, fixed: query, out: [], mild: false, unread: false };
-  const nay = (text: string) => saysNo(text.replace(HOW, " ").replace(new RegExp(DIET.source, "gi"), " "), names);
+  const nay = (text: string) => saysNo(text.replace(/\bsugar (?=snap|bab)/gi, "").replace(HOW, " ").replace(new RegExp(`${DIET.source}|\\bgluten[ -]?free\\b`, "gi"), " "), names);
   if (!nay(query) && !SOFT.test(query)) return none;
   // "Ginger, Turmeric & Lime" is one name, comma and all.
   let left = names.filter((name) => /[^\w\s'’-]/.test(name) && query.toLowerCase().includes(name.toLowerCase())).sort((a, b) => b.length - a.length)
@@ -75,12 +79,19 @@ export function ruledOut(query: string, find: (word: string) => string, names: s
     return all && body.trim() !== "";
   };
   for (let turn = 0; turn < 40; turn += 1) {
-    const around = AROUND.map((pattern) => pattern.exec(left.replace(new RegExp(DIET.source, "gi"), (same) => "_".repeat(same.length)))).find(Boolean);
+    const around = AROUND.map((pattern) => pattern.exec(left.replace(new RegExp(`${DIET.source}|\\b(?:gluten|wheat|dairy|nut|peanut|egg|soy)[ -]?free\\b`, "gi"), (same) => "_".repeat(same.length)))).find(Boolean);
     const said = around ?? SAID.exec(left);
     if (!said) break;
     // "Hold the order until Friday" isn't about food.
     if (!read(said[1] ?? "") && !/^\W*(?:and |please )*hold\b/i.test(said[0])) unread = true;
     left = `${left.slice(0, said.index)} , ${left.slice(said.index + said[0].length)}`;
+  }
+  // "No thighs chicken", "no red onions": the cut or the color is what they don't want, and the food is.
+  const last = out[out.length - 1];
+  const food = last?.[last.length - 1] ?? "";
+  if (last && last.length > 1 && !unread && FOOD_LAST.test(food) && !/[a-z]{3}/i.test(left.replace(/\b(?:\d+ ?(?:cases?|cs|lbs?|bags?|boxes)|please|pls)\b/gi, ""))) {
+    last.pop();
+    left = `${food} ${left}`;
   }
   left = left
     .replace(/\(\s*,?\s*\)?|\)/g, " ")

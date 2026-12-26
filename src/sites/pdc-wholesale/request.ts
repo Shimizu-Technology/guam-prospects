@@ -1,5 +1,5 @@
 import { hasUnit, readSizes, type Size } from "./sizes";
-import { DIET, folded, LOCAL, shipping, TOPICS, WHEN, WHERE, type Topic } from "./words";
+import { DIET, folded, LOCAL, shipping, TOPICS, WHEN, WHERE, WHERE_ALONE, type Topic } from "./words";
 
 /** How many they want. "10 cases" isn't a size, and "a pallet" isn't a name. */
 export interface Amount {
@@ -10,6 +10,10 @@ export interface Amount {
   less?: boolean;
 }
 
+/** What a listing has to say itself, in its own name. */
+const TRAITS = ["boneless", "skinless", "bone in", "skin on", "cooked"] as const;
+export type Trait = (typeof TRAITS)[number];
+
 /** How a search is read to find things. It never becomes the message: that's what they typed. */
 export interface Request {
   /** Every word, as typed. */
@@ -19,7 +23,7 @@ export interface Request {
   /** The same, ready to match: no sizes, no diet, no "fresh". */
   words: string;
   /** "Without bones", "no skin", "cooked": only a listing that says so itself will do. */
-  must: ("boneless" | "skinless" | "cooked")[];
+  must: Trait[];
   /** "Raw": never one that's printed as cooked. */
   raws: boolean;
   sizes: Size[];
@@ -37,12 +41,12 @@ const LEAD_IN = new RegExp(
   `^\\s*(?:${[
     "(?:hi|hello|hey|good (?:morning|afternoon)|h[aå]fa adai)\\b[ ,!.]*(?:there|pdc)?",
     "(?:do|did|does|can|could|would|will) (?:you|u|we|i|pdc|y'?all)(?: guys)?(?: please)?(?: (?:have|carry|sell|stock|supply|get|got|do|make|bring in|order|buy|offer|deliver|ship|source|find|quote|send|give|need|want|like))?(?: (?:me|us))?(?: a (?:quote|price))?(?: (?:for|on|to))?(?: any| some)?",
-    "(?:i|we)(?:'m| am|'re| are|'d| would)? ?(?:like|need|want|looking for|after|trying to find|in need of|have to (?:get|find)|gotta get|am|are)(?: to (?:order|buy|get|find|ask about|know))?(?: any| some)?",
+    "(?:i|we)(?:'m| am|'re| are|'d| would)? ?(?:like|need|want|prefer|looking for|after|trying to find|in need of|have to (?:get|find)|gotta get|am|are)(?: to (?:order|buy|get|find|ask about|know))?(?: any| some)?",
     "(?:what|which) (?:kinds?|types?|brands?|sorts?|sizes?|flavou?rs?) of",
     "(?:what(?:'s| is| are)|whats) in (?:the|your)",
     "how much (?:is|are|does|do|for|would)(?: (?:a|an|the|your|one))?",
     "(?:what(?:'s| is| are)|whats) (?:the |your )?(?:price|cost|prices)(?: (?:of|for|on))?(?: (?:a|an|the|your))?",
-    "(?:the )?(?:price|cost|quote|pricing|prices)(?: check)? (?:of|for|on)(?: (?:a|an|the|your))?",
+    "(?:the )?(?:price|cost|quote|pricing|prices)(?: check)?(?: per (?:lb|pound|case|kilo|kg|piece))? (?:of|for|on)(?: (?:a|an|the|your))?",
     "(?:is|are) (?:there|the|your)(?: any| some)?",
     "(?:where|how) (?:can|do) (?:i|we) (?:get|buy|find|order)(?: some| any)?",
     "(?:looking for|need|want|get me|give me|got|any|have any|buy|order|show me|find|please|quote|i'?ll take|send(?: me| us)?)(?: any| some)?",
@@ -51,7 +55,7 @@ const LEAD_IN = new RegExp(
   ].join("|")})(?=\\s|$)[ ,:]*`,
   "i",
 );
-const TAIL = /[\s,]*(?:\?+|!+|\.+|\bplease\b|\bpls\b|\bthank(?:s| you)\b|\b(?:in stock|available|for sale|on hand|right now|left)\b|\b(?:prices?|pricing|cost|quote|how much)\b|\bfor (?:my|our|a|the) (?:restaurant|store|hotel|cafe|café|kitchen|shop|business|party|event|fiesta)\b|\band delivery\b|\b(?:by|per) (?:the )?case\b|\bdo (?:you|u)(?: guys)? (?:have|carry|sell|stock)\b|\bdelivered\b)$/i;
+const TAIL = /[\s,]*(?:\?+|!+|\.+|\bplease\b|\bpls\b|\bthank(?:s| you)\b|\b(?:in stock|available|for sale|on hand|right now|left)\b|\b(?:prices?|pricing|cost|quote|how much)(?: per (?:lb|pound|case|kilo|kg|piece))?\b|\bfor (?:my|our|a|the) (?:restaurant|store|hotel|cafe|café|kitchen|shop|business|party|event|fiesta)\b|\band delivery\b|\b(?:by|per) (?:the )?case\b|\bdo (?:you|u)(?: guys)? (?:have|carry|sell|stock)\b|\bdelivered\b)$/i;
 
 const NUMBERS: Record<string, number> = { half: 0.5, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, twenty: 20, fifty: 50 };
 const CONTAINER: Record<string, string> = { cs: "case", cse: "case", case: "case", boxe: "box", box: "box", bx: "box", bag: "bag", sack: "sack", can: "can", bottle: "bottle", tray: "tray", carton: "carton", tub: "tub", jar: "jar", head: "head", bunch: "bunch", bunche: "bunch", crate: "crate", unit: "unit", piece: "piece", pc: "piece" };
@@ -75,10 +79,11 @@ export function readRequest(query: string): Request {
   take(EVERY);
   // "For 300 people" is how many are coming, not a count on a pack.
   take(/\b(?:for|to feed|feeds|serves) (?:about |around |up to |at least )?\d+(?:\s?-\s?\d+)? (?!(?:lbs?|oz|ct|kgs?|cases?|g)\b)[a-z]+$/i);
-  const where = take(WHERE);
+  const alone = WHERE_ALONE.exec(raw);
+  const where = alone ?? take(WHERE);
   // "Next Friday May 15" is said twice.
   while (take(WHEN));
-  const place = (where?.[1] ?? where?.[2])?.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/^(Fsm|Cnmi)$/, (all) => all.toUpperCase());
+  const place = (where?.[1] ?? where?.[2])?.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/^(Fsm|Cnmi|Rmi)$/, (all) => all.toUpperCase());
   for (let last = ""; last !== text; ) {
     last = text;
     text = text.replace(TAIL, "").trim();
@@ -113,7 +118,7 @@ export function readRequest(query: string): Request {
   text = text.replace(/^of\s+/i, "").trim();
 
   const asked = folded(text);
-  const onlyPlace = place && /^((do|does|can|could|will|would|is|are|how|much|what|whats|the|a|you|u|we|i|it|pdc|guys|to|for|cost|price|s|need|ship|send|deliver|delivery|shipping|minimum|order|smallest)( |$))*$/.test(asked);
+  const onlyPlace = Boolean(alone) || (place && /^((do|does|can|could|will|would|is|are|how|much|what|whats|the|a|you|u|we|i|it|pdc|guys|to|for|cost|price|s|need|ship|send|deliver|delivery|shipping|minimum|order|smallest)( |$))*$/.test(asked));
   const topic = (TOPICS.find(([asks]) => asks.test(folded(raw)) || asks.test(asked))?.[1] ?? (onlyPlace ? shipping : undefined))?.(place);
 
   // Getting it there isn't part of its name.
@@ -170,7 +175,7 @@ export function readRequest(query: string): Request {
     raw: query.trim(),
     text: onlyPlace ? raw.replace(/\?+$/, "") : text || raw,
     words,
-    must: (["boneless", "skinless", "cooked"] as const).filter((one) => new RegExp(`\\b${one}\\b`).test(words)),
+    must: TRAITS.filter((one) => new RegExp(`\\b${one}\\b`).test(words)),
     raws: /\braw\b/.test(words) && !/\braw energy\b/.test(words),
     sizes,
     amount,
