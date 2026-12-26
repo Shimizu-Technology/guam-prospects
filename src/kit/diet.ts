@@ -31,7 +31,7 @@ const FOODS = new Set(
     "egg milk dairy cheese butter cream lactose whey casein soy soya soybean wheat gluten flour barley rye oat corn yeast " +
     "peanut nut almond walnut pecan pistachio cashew hazelnut macadamia coconut sesame mustard celery sulfite sulphite msg " +
     "meat pork ham bacon lard beef chicken poultry turkey duck lamb gelatin sausage onion garlic mushroom pineapple chocolate alcohol " +
-    "aspartame sucralose saccharin stevia splenda xylitol sorbitol nitrate nitrite preservative additive dye colorant carrageenan bpa " +
+    "aspartame sucralose saccharin stevia splenda xylitol sorbitol nitrate nitrite preservative additive dye colorant carrageenan bpa fructose " +
     // Tagalog and Ilocano
     "baboy baka manok hipon isda alimango pusit itlog gatas keso mani toyo trigo karne " +
     // CHamoru
@@ -39,18 +39,20 @@ const FOODS = new Set(
 );
 
 /** Nobody shops for these, so "does pepsi have aspartame" can only be about what's in it. "Does your store have eggs" is about stock. */
-const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg".split(" "));
+const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg fructose".split(" "));
 
 const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
   "vegan vegetarian pescatarian gluten gf meatless muslim islamic jewish hindu jain passover ramadan").split(" ");
 /** Real words one slip away from a word above. */
-const NOT_SUITABLE = new Set(["vegas", "began", "energy", "alleged", "glutes", "median", "muslin", "hind", "jean", "jeans", "jains"]);
+const NOT_SUITABLE = new Set(["alley", "alleys", "valley", "gallery", "vegas", "began", "energy", "alleged", "glutes", "median", "muslin", "hind", "jean", "jeans", "jains"]);
 
 const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes"]);
 const NEGATED = new Set(["dont", "doesnt", "cant", "cannot", "wont", "didnt", "isnt", "shouldnt", "mustnt", "arent"]);
 /** Words that can stand between "no" and the food. */
 const BETWEEN = new Set(["any", "added", "a", "an", "the", "of", "kind", "type", "trace", "traces", "tree", "real", "from", "ng", "sa", "na", "to"]);
+/** Something here "has eggs" when it stocks them. */
+const PLACES = new Set("store shop market supermarket warehouse branch location office company bakery place truck island guam saipan tinian rota harmon tamuning dededo barrigada tumon".split(" "));
 const JOIN = new Set(["or", "and", "nor", "at", "o", "tree"]);
 /** After "free": the buyer means no charge. */
 const FREE_OF_CHARGE = new Set(["delivery", "shipping", "sample", "pickup", "range", "refill", "charge", "trial", "gift", "parking", "on", "with", "cooler", "dispenser"]);
@@ -64,7 +66,11 @@ function fold(text: string): string[] {
     .replace(/\bw\s?\/\s?o\b/g, "without")
     .replace(/['’‘`´]/g, "")
     .replace(/\bf+r+e+\b/g, "free")
+    .replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|withouth|wthout|withought)\b/g, "without")
     .replace(/\bwhole[\s-]?(wheat|grain)/g, "$1")
+    // "no red 40", "without yellow dye 5". Not "red 40 oz cups".
+    .replace(/\b(no|without|avoid|any) (?:red|yellow|blue) (?:dye )?(?:#|no\.? ?|number )?(?:40|[1-6])\b(?! ?(?:oz|lb|ct|gal|pack|case|inch))/g, "$1 dye")
+    .replace(/\b(?:high[\s-]fructose )?corn syrup\b|\bhfcs\b/g, "fructose")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
     .split(" ")
@@ -159,8 +165,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
 
   words.forEach((word, i) => {
     const next = words[i + 1] ?? "";
-    // "no shellfish", "without pork or beef". Not "no 10 can", "no more beef" or "no eggs left": those are running out.
-    if (NO.has(word) && next !== "more" && !words.slice(i, i + 5).includes("left")) avoid = takeFrom(i + 1) || avoid;
+    // "no shellfish", "without pork or beef", "zero nuts". Not "coke zero, milk". Not "no 10 can", "no more beef" or "no eggs left": those are running out.
+    if (NO.has(word) && (word !== "zero" || i === 0 || /^(?:with|has|have|contains?|and|or|wants?|needs?)$/.test(words[i - 1] ?? "")) && next !== "more" && !words.slice(i, i + 5).includes("left")) avoid = takeFrom(i + 1) || avoid;
     // "chicken, not pork", "ham, not salami". Not "fresh, not frozen tuna" or "rice, not sushi rice".
     if (word === "not" && (FOODS.has(single(next)) || (food[i + 1] && !food[i + 2]))) avoid = takeFrom(i + 1) || avoid;
     // "hotdogs that aren't pork". Not "why isn't chicken on your list".
@@ -175,6 +181,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (/^(?:has|have)$/.test(word) && i <= 4 && /^(?:which|what)$/.test(words[0] ?? "") && !words.slice(1, i).some((between) => /^(?:do|does|you|we|i|they|stores?|shops?|brands?|sizes?|days?|times?|locations?)$/.test(between))) contents = takeFrom(i + 1) || contents;
     // "do your rolls have milk in them"
     if (/^(?:has|have|got)$/.test(word) && /\bin (?:it|them|those|these)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
+    // "does the peanut butter cookie have milk", "does the shake have nuts". Not "does your store have eggs" or "does the Harmon branch have eggs".
+    if (word === "have" && words[0] === "does" && i <= 7 && (food.slice(1, i).some(Boolean) || /^(?:the|this|that)$/.test(words[1] ?? "")) && !words.slice(1, i).some((between) => PLACES.has(between))) contents = takeFrom(i + 1) || contents;
     // "does pepsi have aspartame"
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "we don't serve pork"
