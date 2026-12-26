@@ -292,7 +292,7 @@
     }
   }
   /* Episodes under a cut's name. Each has its 44px to tap, and the words sit at the near side of it, so the lines read as one short list. */
-  @media (max-width: 559px) {
+  @media (max-width: 559px), (min-width: 700px) and (max-width: 999px) {
     .fs-dishes {
       display: grid;
       grid-template-columns: auto 1fr;
@@ -672,6 +672,9 @@
   /* At rest the end of the cut shows behind the star. Then it moves to the middle. */
   .fs-brisket .fs-under .fs-drawn {
     transform: translate(calc((1 - var(--shown)) * 5cqw), calc((1 - var(--shown)) * 28cqh)) scale(calc(1.22 - 0.22 * var(--shown)));
+  }
+  .fs-tomahawk .fs-under .fs-drawn {
+    transform: translate(calc((1 - var(--shown)) * 60cqw), calc((1 - var(--shown)) * 42cqh));
   }
   /* The credit is for the photo, so it goes with it when a drawing takes over. */
   .fs-brisket .fs-credit,
