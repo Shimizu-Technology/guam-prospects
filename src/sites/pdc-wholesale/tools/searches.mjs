@@ -87,6 +87,7 @@ export const KEPT = [
   ["I need 4 cases of chicken thighs, boneless only, by 3/7.", /Wayne Farms/, { not: /Bone-In/ }], ["pork without bone", /Boneless/, { not: /Bone.?In|Ribs|Hock|Feet|Shank/i }], ["pork no bone", /Boneless/, { not: /Bone.?In|Ribs|Hock|Feet|Shank/i }],
   ["boneless ribs", "unsure"], ["chicken breast without skin", /Skinless/, { not: /Diced|Ground/ }], ["boneless pork no skin", "unsure"], ["cookies, nothing with chocolate", "unsure"], ["cookies, no chocolate", "unsure"],
   ["chips not spicy", "unsure", { first: /Orion/, not: /Wasabi|Mala|Habanero|Chili/ }], ["I need tomatoes and red onions, no garlic", "unsure", { first: /Tomato/, not: /Garlic|Ketchup/ }], ["romaine and garlic, no onions", "unsure", { first: /Romaine/, not: /Onion/ }],
+  ["ice cream without red dye", "unsure", { first: /./ }], ["chicken, no tyson please", /Chicken/, { not: /Tyson/, over: false }],
   ["ribs without bones", "unsure"], ["seafood no shellfish", "unsure"], ["snacks no nuts", "unsure"],
   // For the office
   ["is there a fee", "topic"], ["do you deliver to Yigo and is there a fee", "topic"], ["minimum order for delivery", "topic"], ["when is my order arriving", "topic"], ["minimum order for galunggong", /Galunggong/], ["what is your delivery fee", "topic"],

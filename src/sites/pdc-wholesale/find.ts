@@ -142,6 +142,7 @@ export function findItems(items: Item[], query: string): Found {
   return out.doubt ? { ...found, near: [], unsure: true } : found;
 }
 
+const REQUEST_ENDS = /^(?:please|pls|thanks?|ones?|kind|type|brand|stuff|things?|items?)$/;
 const UNWANTED = /^(.*[a-z].*?)[\s,]+(?:but |and |just |with )*(?:no|not|except(?: for)?|without|minus|other than|but)\s+(?!(?:sure|later|if|more|less)\b)([^,;.?!]+)/i;
 /** "Chicken, no Tyson", "strawberries but not Driscolls", "chips, not spicy": what they don't want is never the answer. */
 function ruledOut(items: Item[], query: string): { allowed: Item[]; asked: string; doubt?: boolean } {
@@ -151,8 +152,8 @@ function ruledOut(items: Item[], query: string): { allowed: Item[]; asked: strin
     const unwanted = folded(said[2] ?? "").split(" ").filter((word) => word.length > 2 && vocab(items).has(word));
     const left = allowed.filter((item) => (hot ? !SPICY.test(printed(item)) : unwanted.length === 0 || !unwanted.every((word) => has(item, word))));
     if (left.length === allowed.length) break;
-    // A listing that doesn't say it's hot may still be.
-    doubt ||= hot;
+    // A listing that doesn't say it's hot may still be. And "red dye" is more than the red we can check.
+    doubt ||= hot || folded(said[2] ?? "").split(" ").some((word) => word.length > 2 && !FILLER.test(word) && !REQUEST_ENDS.test(word) && !vocab(items).has(word));
     [allowed, asked] = [left, `${said[1]}${asked.slice(said[0].length)}`];
   }
   return { allowed, asked, doubt };
