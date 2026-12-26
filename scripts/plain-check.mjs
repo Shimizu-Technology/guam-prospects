@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "no need for a quote on X, just milk", "no need to quote X", "no need to quote X wings", "no need to send a quote for X", "no quote needed on X", "no need to deliver X, just milk", "no need to ship the X", "dont send over X", "can you drop 2 cs X from my order", "can you drop X", "can you drop 2 cs X",
   "can the blueberry X order", "can the hot dog X order", "can the blueberry X ship", "can the big X purchase", "can the muffin X order", "can the bacon X order", "can the hot dog X ship friday", "can the hot dog X order for friday", "can the blueberry X order please",
   "nobody misses your X", "we used to love X but not anymore", "do we have to order X", "do we really have to order X early", "we won't miss your X", "do you still make X? we used to love those, not now",
   "X can stay in your freezer", "can the X order", "they are out, X too",
@@ -26,6 +27,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "we ran out of X, can u drop 6 cs", "X, not too expensive", "X, not too fatty", "no smaller than 14 lb X", "sorry for the late notice, 2 cs X tomorrow", "looking to switch suppliers for X", "could you send over pricing for 2 cases of X", "send over 3 cs X", "X, no quote needed", "dont need a quote, 2 cs X", "no need to quote me, 2 cs X", "no need for a quote, just send X", "no need to deliver, X 2 cs we pick up", "no need to send an invoice for this, 2 cs X",
   "can the public order X", "can the general public purchase X",
   "what time does X come out", "when does the X sell out",
   "I love your X, do I have to order ahead?", "do i have to order X in advance?", "do you still make X? my kids used to love those", "my uncle is visiting from the states and misses your X", "do you have any X ready to pick up right now for a last minute party?",
