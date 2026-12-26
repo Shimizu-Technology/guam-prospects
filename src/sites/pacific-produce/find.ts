@@ -5,6 +5,8 @@
  * and `leftover` says the rows don't account for everything they typed. Checked by find.test.mjs.
  */
 import { dietRequest, saysNo } from "../../kit/diet.ts";
+import { splitOrder } from "../../kit/order.ts";
+import { unsureWords } from "../../kit/plain.ts";
 import { withoutHeadings, withoutNoes, withoutSwaps, type Refused } from "./order.ts";
 
 export type State = "fresh" | "frozen" | "canned";
@@ -62,6 +64,8 @@ export interface Heard<T> {
   refused?: boolean;
   /** The matches whose rows say everything they typed about that food, amounts and dates aside. */
   exact?: T[];
+  /** Words that make this more than a plain search or order. The page asks before it shows any rows, because one of them may mean "no". */
+  unsure?: string[];
   /** They asked for seafood that has no row. */
   seafood?: boolean;
 }
@@ -865,6 +869,21 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
   /** The way in from the page. */
   function hear(query: string): Heard<T> {
+    const heard = answered(query);
+    const unsure = heard.kind === "foods" ? unread(heard.rest ?? query) : [];
+    return unsure.length > 0 ? { ...heard, unsure } : heard;
+  }
+
+  /** What the kit can't tell is plain searching or ordering, once the headings, the phone numbers, the thanks and every "no" we could read are out. */
+  function unread(rest: string): string[] {
+    const own = (word: string) => !TURNS.has(word) && (foods.has(word) || foods.has(single(word)) || (word.length > 3 && !known(word) && !known(single(word)) && meant(single(word), false).every((m) => m.split(" ").every((w) => foods.has(w)))) || NAMED.has(word));
+    const lines = rest.replace(DETAILS, " ").split("\n");
+    const bye = lines.findIndex((line, i) => i > 0 && GOODBYE.test(line.toLowerCase()));
+    const said = lines.slice(0, bye < 0 ? undefined : bye).join("\n");
+    return unsureWords(said, own, splitOrder(said, { names: items.map((it) => it.name) }), (part) => wordsOf(part).some((w) => vocabulary.has(w)));
+  }
+
+  function answered(query: string): Heard<T> & { rest?: string } {
     const heard = meaning(query);
     if (heard.kind !== "foods" && heard.kind !== "none") return heard;
     const sea = (heard.unlisted ?? (heard.matches.length === 0 && !heard.refused ? [query] : [])).some((name) => wordsOf(name).some((w) => SEAFOOD.has(w)) && !wordsOf(name).some((w) => OTHER.has(w)));
@@ -905,7 +924,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   }
 
   /** Works out what was meant, then looks it up. */
-  function meaning(asTyped: string): Heard<T> {
+  function meaning(asTyped: string): Heard<T> & { rest?: string } {
     const named = asOneName(asTyped.replace(NOT_PACKED, (all) => (/\b(?:water|syrup|juice)\b/i.test(asTyped.replace(all, " ")) ? " " : all)));
     const headed = withoutHeadings(named, { isFood: labelIsFood, saysNo: (text) => ruledSomethingOut(written(text)) || dietRequest(text, { names: printed, isFood }) !== null });
     const swaps = withoutSwaps((headed.trim() ? headed : named).replace(/\bchili with beans\b/gi, "chili beans"), (food) => !readable(food));
@@ -916,7 +935,11 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     if (!asTyped.trim() || wholeList(low)) return { ...nothing, kind: "list", matches: [...items] };
     const states = notState(query);
     const noes = withoutNoes(states.rest, (food, whole) => !readable(food) || /^\s*in\b/.test(food) || !ruledSomethingOut(written(whole)));
-    if (swaps.refused.length + noes.refused.length > 0) return carryOn(noes.wanted, [...swaps.refused, ...noes.refused], states.out) ?? { ...nothing, kind: "need" };
+    if (swaps.refused.length + noes.refused.length > 0) {
+      const found = carryOn(noes.wanted, [...swaps.refused, ...noes.refused], states.out);
+      return found ? { ...found, rest: noes.wanted } : { ...nothing, kind: "need" };
+    }
+    const read = states.rest;
     // First of all, what has to be left out. No food is safe to suggest for it. "Not frozen" is about how it comes, not what's in it.
     if (dietRequest(typed.replace(NOT_STATE, " "), { names: printed, isFood }) || asksLabel(low)) return { ...nothing, kind: "need" };
 
@@ -945,13 +968,13 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
         .filter((part) => !split(part).some((w) => w in CLAIMS) && wordsOf(part).some((w) => foods.has(w) && !describes(w)))
         .flatMap((part) => lookUp(part, part, false).matches)
         .filter((it) => !own.includes(it));
-      return { kind: "foods", ...found, matches: [...new Set([...found.matches, ...others])], several: others.length > 0, leftover: order };
+      return { kind: "foods", rest: read, ...found, matches: [...new Set([...found.matches, ...others])], several: others.length > 0, leftover: order };
     }
 
     const allowed = (its: T[]) => its.filter((it) => !out.has(it));
     const heard = lookUp(query, rest, rest === low && !/\s$/.test(query));
     // "Beef, not stew meat": what they ruled out isn't named back to them either.
-    const found = { ...heard, matches: allowed(heard.matches), near: allowed(heard.near), ...(heard.unlisted && { unlisted: heard.unlisted.filter((name) => !ruledSomethingOut(written(name))) }) };
+    const found = { ...heard, rest: read, matches: allowed(heard.matches), near: allowed(heard.near), ...(heard.unlisted && { unlisted: heard.unlisted.filter((name) => !ruledSomethingOut(written(name))) }) };
     if (heard.kind === "foods" && found.matches.length + found.near.length === 0) return nothing;
     return found;
   }
@@ -1444,3 +1467,7 @@ const ALLERGENS = new Set(list("nut peanut almond cashew walnut pecan pistachio 
 const SEAFOOD = new Set(list("seafood shellfish fish shrimp prawn salmon mahi squid crab lobster tilapia cod pollock snapper mackerel sardine catfish halibut swai trout scallop clam octopus oyster mussel calamari grouper flounder sole bass herring anchovy guihan isda hipon uhang pusit"));
 /** After another food, these are one thing with it: "coconut milk", "garlic bread". */
 const SECOND = new Set(list("milk bread cheese sauce oil juice paste powder cream noodle water soda butter roll jam jelly tea cake soup chip"));
+/** Words that can turn a sentence around, even when they're also in the name of some food or cut. */
+const TURNS = new Set(list("go back less hold stay over was off out drop left leave keep toss can wait rest strip trim gum"));
+/** Everyday words on this list's own rows, and in the island's names for them. */
+const NAMED = new Set(list("siboyas chamorro oj value dew ahi napa garbanzo mandarin star snow stix qtr qtrs o ty hormel stroganoff wellington kamba chandiha aga finu pipinu pina ripoyu maies ilotes llotes donne mames tumates dangkolo sibuyas bigas saging kamatis katne guihan isda mannok manok babui baboy"));
