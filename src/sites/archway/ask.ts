@@ -89,3 +89,6 @@ export function askMaker(maker: string, label?: Need, typed = ""): Ask {
     ...opening(typed, other && quote ? "Can you get this machine, and what does it cost?" : (need?.question ?? "")),
   };
 }
+
+/** The title for an item they asked what's in. Its row has what its own page says. */
+export const ASKED = "You asked about";

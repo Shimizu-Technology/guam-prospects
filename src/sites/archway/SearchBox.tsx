@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from "react";
+import { loadSearch } from "./search";
 
 /**
  * One line tall until an order is pasted into it, then as tall as the order, up to a third of the screen.
@@ -40,6 +41,7 @@ export function SearchBox({
       autoCapitalize="none"
       value={value}
       placeholder={placeholder}
+      onFocus={() => void loadSearch().catch(() => undefined)}
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={(e) => {
         if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;

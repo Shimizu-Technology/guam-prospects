@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
-import { askPartner, askProduct, askThis, useAsk } from "../ask";
+import { ASKED, askPartner, askProduct, askThis, useAsk } from "../ask";
 import { Pack } from "../art/Packs";
 import { countIn, LAYERS, PARTNERS, product, PRODUCTS, warnings, type Layer, type Product } from "../data";
 import { DrinkFilter } from "../Drink";
-import { ASKED, find, type Found, type Lead } from "../find";
+import type { Found, Lead } from "../find";
+import { loadSearch, searching } from "../search";
 import { SearchBox } from "../SearchBox";
 
 /** Phones and tablets open on a few from each layer; one tap shows the rest. */
@@ -40,6 +41,11 @@ function Row({ p, branded, q = "", closest }: { p: Product; branded?: boolean; q
 
 /** What a sentence we may have misread shows: no name, no count and no kind. */
 const UNSURE: Found = { items: [], related: [], leads: [], understood: false, heading: "We may have read that wrong, so we haven’t guessed." };
+
+const EVERYTHING: Found = { items: PRODUCTS, related: [], leads: [], understood: true };
+/** Their words are in the box and the address already, so nothing is lost while the search loads, or if it never does. */
+const LOADING: Found = { items: [], related: [], leads: [], understood: true, heading: "Searching…" };
+const FAILED: Found = { items: [], related: [], leads: [], understood: false, heading: "The search didn’t load. Ask us." };
 
 /** True when the business lists no size for anything in the group. */
 const unsized = (items: Product[], group: string) => items.filter((p) => p.group === group).every((p) => !p.pack);
@@ -180,7 +186,20 @@ export function RangePage() {
     if (id !== (layer?.id ?? "")) go({ layer: id }, false);
   };
 
-  const answer = useMemo(() => find(q), [q]);
+  const [search, setSearch] = useState(searching);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (search) return;
+    let here = true;
+    loadSearch().then(
+      (found) => here && setSearch(found),
+      () => here && setFailed(true),
+    );
+    return () => {
+      here = false;
+    };
+  }, [search, q]);
+  const answer = useMemo(() => (search ? search.find(q) : q === "" ? EVERYTHING : failed ? FAILED : LOADING), [search, failed, q]);
   // A sentence that may mean anything shows nothing of what it matched until they ask. A new search closes it again.
   const [opened, setOpened] = useState<string>();
   if (opened !== undefined && opened !== q) setOpened(undefined);
@@ -226,7 +245,7 @@ export function RangePage() {
   else if (items.length + related.length === 0) line = "We couldn’t match that wording. Ask us.";
   else if (!understood) line = "These come closest. Your question goes as you typed it.";
   // Whenever the list isn't the whole answer, the first thing under the search is a way to send it.
-  const box = q !== "" && ((items.length === 0 && leads.length === 0) || partners.length > 0 || !understood) && !leads.some((lead) => lead.ask?.question === q);
+  const box = q !== "" && answer !== LOADING && ((items.length === 0 && leads.length === 0) || partners.length > 0 || !understood) && !leads.some((lead) => lead.ask?.question === q);
   const only = partners.length === 1 ? partners[0] : undefined;
   // An item they were shown because nothing was quite it says so in the message too. One with an allergy beside it just says what it is.
   const isClose = (from: "items" | "related") => (p: Product) => q !== "" && !named?.has(p) && relatedTitle !== ASKED && (from === "related" || !understood);

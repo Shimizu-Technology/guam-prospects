@@ -2,7 +2,7 @@ import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { unsureWords } from "../../kit/plain";
 import { foodOf, holds, LABEL_PHRASES, LABEL_WORDS, printedFact, printsAll } from "./contents";
-import { askThis, makerId, type Ask } from "./ask";
+import { ASKED, askThis, makerId, type Ask } from "./ask";
 import { LAYERS, MACHINE_BRANDS, PARTNERS, PRODUCTS, type LayerId, type Product } from "./data";
 import { EVERYDAY } from "./everyday";
 import { fold } from "../../kit/search";
@@ -641,8 +641,6 @@ const SUGARLESS = words("sugarfree zerosugar");
 const SUGAR_FREE = /\b(?:sugar[- ]?free|zero[- ]sugar|no sugar(?! added)|without (?:any )?sugar|sugarless|skinny|s\/?f)\b/gi;
 /** Said of one item in a list, so the "sugar free" before it isn't about this one. */
 const REGULAR = /\b(?:regular|normal|full[- ]sugar|with sugar)\b/i;
-/** The title for an item they asked what's in. Its row has what its own page says. */
-export const ASKED = "You asked about";
 /** How a need reads before the thing: "a gluten-free taro". */
 const NEED = table({
   vegan: "vegan", glutenfree: "gluten-free", caffeinefree: "caffeine-free", lactosefree: "lactose-free", fatfree: "fat-free", noaddedsugar: "no-sugar-added", dairyfree: "dairy-free", nutfree: "nut-free", soyfree: "soy-free", halal: "halal", kosher: "kosher",
@@ -829,7 +827,7 @@ const SAYABLE = new Set(
 /** These say something about a thing as easily as they name one: "taro is history", "return the taro". */
 for (const w of words("history return returns refund refunds exchange used second double spare lease leasing")) SAYABLE.delete(w);
 /** Plain only of a machine: "the grinder is dead" asks for a repair, and "the java chip is dead to us" doesn't. */
-const ABOUT_MACHINES = new Set([...SERVICE, ...FAULTS, ...words("used second double spare lease leasing clean yesterday screen touch says bottom top emergency preventive coup f breaker breakers circuit fuse past degrees temperature gauge display button buttons hose valve pedal squeal squeals squeaking vibrating vibrates funny been dull like")]);
+const ABOUT_MACHINES = new Set([...SERVICE, ...FAULTS, ...words("used second double spare lease leasing clean yesterday screen touch says bottom top emergency preventive coup f breaker breakers circuit fuse past degrees temperature gauge display button buttons hose valve pedal squeal squeals squeaking vibrating vibrates funny been since dull like")]);
 /** Plain only when the sentence was read as what someone can't have. */
 const ABOUT_DIET = words("no not non without any contain contains containing free allergy allergies allergic allergen intolerant intolerance sensitive sensitivity celiac safe avoid ok okay anything something added");
 
@@ -837,7 +835,7 @@ const ABOUT_DIET = words("no not non without any contain contains containing fre
 const nearlyOurs = (word: string) => word.length > 4 && !EVERYDAY.has(word) && !FILLER.has(word) && !BREAKS.has(word) && ITEM_WORDS.some((w) => w[0] === word[0] && slips(word, w) === 1);
 
 /** How people text. None of these says anything about the thing itself. */
-const CHAT = words("omg lol yo hi hii hey hello heyy sup aight bet kiddo kiddos bridal her his yesterday morning gonna wanna gotta thx surprise wassup finally opened talked yay isang lets whichever chance rn dunno lil mascot excited ppl tooth availability");
+const CHAT = words("omg lol yo hi hii hey hello heyy sup aight bet kiddo kiddos bridal her his yesterday morning gonna wanna gotta thx surprise wassup finally opened talked yay isang lets whichever chance rn dunno lil mascot excited ppl tooth availability swing strong stronger strongest bold");
 /** Safe whole, though a word in them isn't. */
 const CHATTY = [
   /\b(?:it['’]?s|this is|i['’]?m) \p{L}+ (?=(?:from|with|at|over at)\b)|^(?:hi|hey|hello) (?:it['’]?s|this is) \p{L}+(?=,)/giu,
@@ -854,7 +852,8 @@ const ASKED_IN_JAPANESE = /抹茶|珈琲|コーヒー|紅茶|緑茶|お茶|煎�
 /** The words of a search that aren't plain searching or ordering, part by part. */
 function doubtful(query: string): string[] {
   const lines = ruledOut(listing(visible(query).replace(/[^\S\n]+/g, " ").trim()).replace(DATES, " ").replace(PRICED, " ")).text;
-  return splitOrder(lines.slice(0, 1500), { names: NAMES }).flatMap((part) => {
+  const said = CHATTY.reduce((left, safe) => left.replace(safe, " "), lines.slice(0, 5000));
+  return splitOrder(said, { names: NAMES }).flatMap((part) => {
     const heard = read(part).all;
     // "Taro 0" and "0 taro".
     if (/(?:^|\s)0(?=\s|$)/.test(part)) return ["0"];
@@ -870,12 +869,11 @@ function doubtful(query: string): string[] {
     const knows = (word: string) => CHAT.has(word) || (machine && ABOUT_MACHINES.has(word)) || (faulty && (BREAKS.has(word) || word === "up" || (word === "down" && /\b(?:is|are|went|goes|been) down\b/i.test(part)))) || (diet && ABOUT_DIET.has(word)) || tidy(word).every((w) => SAYABLE.has(w) || SAYABLE.has(single(w))) || (typed.has(word) && nearlyOurs(word));
     const goods = heard.some((w) => GOODS.has(w) || PRINT.has(w));
     // Nothing here is 25 letters long, and trying every spelling of it would hold up the page.
-    const said = part.replace(/[a-z]{25,}/gi, "qz").replace(SUGAR_FREE, " ").replace(/\bloose (?=tea|leaf|or\b)/gi, "").replace(/(\p{L})\1{2,}/gu, "$1");
-    // A few strange words with an amount are an item that isn't listed. Without one they're a remark: "taro, meh".
+    const short = part.replace(/[a-z]{25,}/gi, "qz").replace(SUGAR_FREE, " ").replace(/\bloose (?=tea|leaf|or\b)/gi, "").replace(/(\p{L})\1{2,}/gu, "$1");
     // However many words are in its name, it's one item: "can you hold 3 cases of vanilla syrup" is said of any of them.
-    const one = said.replace(/\b100 ?%/g, " ").replace(/\p{L}+(?:\s+\p{L}+)+/gu, (run) =>
+    const plain = short.replace(/\b100 ?%/g, " ").replace(/\p{L}+(?:\s+\p{L}+)+/gu, (run) =>
       run.split(/\s+/).map((w) => (FLAVOR_WORDS.has(w.toLowerCase()) || FLAVOR_WORDS.has(single(w.toLowerCase())) || w.toLowerCase() in KINDS || /^(?:crushed|earl|grey|java|super|gran)$/i.test(w) ? "item" : w)).join(" ").replace(/\bitem(?: items?)+\b/g, "item"));
-    const plain = CHATTY.reduce((left, safe) => left.replace(safe, " "), one);
+    // A few strange words with an amount are an item that isn't listed. Without one they're a remark: "taro, meh".
     return unsureWords(plain, knows, [plain], () => item || machine || goods || !/\d/.test(part)).filter((word) => !(faulty && / makes?\b/.test(word)));
   });
 }
