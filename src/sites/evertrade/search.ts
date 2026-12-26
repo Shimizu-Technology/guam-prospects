@@ -1032,7 +1032,7 @@ const RULES_OUT_NOTHING = [
 const NOT_CODE = /(?<!^\s*)(?<!\bitem )\b(?:not|no|without|except|minus|other than|instead of|anything but)\s+(?:the\s+|any\s+)?([a-z\d][\w()-]*\d[\w()-]*)((?:\s*(?:,\s*)?\b(?:or|nor)\s+[a-z\d][\w()-]*)*)(?!\s*(?:oz|ounce|mm|in\b|inch|gal|"))/gi;
 const wholeCode = (word: string) => flat(word).length > 3 && KNOWN.code(word);
 /** Other ways to say no that the shared check doesn't have. */
-const MORE_NO = /\bhold (?:the|any)\b(?! (?:order|delivery))|\b(?:itch\w*|rash\w*|hives|react\w*|sensitiv\w*|away from|switch\w* from|tired of|done with|get rid of|anti|ban|bans|quit|quitting|stopped|phas\w* out|against|lose the|scrap the|drop the|noo+|bad|worse|useless|awful|illegal|outlawed|complain\w*|forget|steer clear|pass on|aside|problems?|issues?|trouble|needs? to go|other \w+ than|any kind bar)\b|\boff (?:of )?(?:foam|styrofoam|plastic|latex|paper)\b|\b(?:all|any|every)(?: the| of the| your)? [a-z]+ but\b/i;
+const MORE_NO = /\bhold (?:the|any)\b(?! (?:order|delivery))|\b(?:itch\w*|rash\w*|hives|react\w*|sensitiv\w*|away from|switch\w* from|tired of|done with|get rid of|anti|ban|bans|quit|quitting|stopped|phas\w* out|against|lose the|scrap the|drop the|noo+|bad|worse|useless|awful|illegal|outlawed|complain\w*|forget|steer clear|hold off|hard pass|pass on|out of the question|aside|problems?|issues?|trouble|needs? to go|other \w+ than|any kind bar)\b|\boff (?:of )?(?:foam|styrofoam|plastic|latex|paper)\b|\b(?:all|any|every)(?: the| of the| your)? [a-z]+ but\b/i;
 /** "Foamless", "non-latex", "nofoam". Not "stainless" or "strawless". */
 const LESS = /\b(?:no(?:n[- ]?)?([a-z]{3,})|([a-z]+)[- ]?less)\b/gi;
 /** "Gloves -latex", the way a search engine takes it. A dash that starts a line is only a list. */
@@ -1043,11 +1043,12 @@ const SAID_OK = /^(?:only|just|fine|ok|okay|good|preferred|prefer|preferably|ple
 const aboutWhat = (word: string) => [word, single(word)].some((one) => DESCRIBING.has(one.toLowerCase()) || BRAND.test(one.toLowerCase()) || /^(?:dome|sipper)$/i.test(one));
 /** A "no" in what's left that nothing above could read. */
 function stillNo(text: string): boolean {
-  let left = text;
+  // A dash that starts a line is only a list: "-forks 2 cs".
+  let left = text.replace(/^[ \t]*[-*•–]+[ \t]*/gm, "");
   for (const pattern of RULES_OUT_NOTHING) left = left.replace(pattern, " ");
   if (MORE_NO.test(left) || [...left.matchAll(MINUS)].some((hit) => aboutWhat(hit[1] ?? hit[2]!)) || [...left.matchAll(LESS)].some((hit) => !/^(?:straw|stem|stick)$/i.test(hit[1] ?? hit[2]!) && !VOCABULARY.has(single(hit[0].toLowerCase())) && VOCABULARY.has(single((hit[1] ?? hit[2]!).toLowerCase())))) return true;
   // "Styrofoam is illegal now": a line about a material that names nothing to buy. It could be for or against.
-  const lines = left.split(/[\n,;:&+]|\. | - /).map((line) => line.toLowerCase().split(/\s+/).flatMap((word) => (wholeCode(word) ? [word] : word.split(/[^a-z0-9']+/).filter(Boolean).map(single))));
+  const lines = left.split(/[\n,;:&+]|\. | - |\b(?:but|so|because|cause|since)\b/i).map((line) => line.toLowerCase().split(/\s+/).flatMap((word) => (wholeCode(word) ? [word] : word.split(/[^a-z0-9']+/).filter(Boolean).map(single))));
   const names = (word: string) => KIND.test(word) || LID_WORD.test(word) || wholeCode(word);
   if (lines.some((line) => line.some(names)) && lines.some((line) => !line.some(names) && line.some(aboutWhat) && line.some((word) => !/\d/.test(word) && !SAID_OK.test(word) && !QUIET.has(word) && !VOCABULARY.has(word) && !DESCRIBING.has(word) && !BRAND.test(word) && !respell(word)))) return true;
   return saysNo(left.replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|withou|withouth|wthout|with out|exept|excpet)\b/gi, "without"));
