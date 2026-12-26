@@ -2,6 +2,10 @@
 import { splitOrder } from "../src/kit/order.ts";
 
 const CASES = {
+  "butter 5 lb cheese 10 lb": ["butter 5 lb", "cheese 10 lb"],
+  "butter 5 lb cheese 10 lb ham 2 lb": ["butter 5 lb", "cheese 10 lb", "ham 2 lb"],
+  "ribeye 12 oz steak 10 lb": ["ribeye 12 oz steak 10 lb"],
+  "bacon 1 lb pack 10 lb": ["bacon 1 lb pack 10 lb"],
   "2 cases oxtail, 1 case 16/20 shrimp": ["2 cases oxtail", "1 case 16/20 shrimp"],
   "31/40 shrimp and jasmine rice": ["31/40 shrimp", "jasmine rice"],
   "oxtail, 21/25 shrimp, rice": ["oxtail", "21/25 shrimp", "rice"],
