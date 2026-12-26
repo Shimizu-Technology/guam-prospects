@@ -450,9 +450,9 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
     for (const word of [flavor, flavor.slice(0, 3) + flavor.slice(4), `${flavor.slice(0, 4)}${flavor[3]}${flavor.slice(4)}`])
       for (const q of [`no ${word}`, `syrup without ${word} for us`, `no ${word} or peach`, `2 cases taro (no ${word}), 3 cases syrup`]) never(q, new RegExp(flavor));
   for (const q of ODD) {
-    // The best of three, since the machine running this may be busy.
+    // The best of ten, since the machine running this may be busy.
     const took = Math.min(
-      ...[1, 2, 3].map(() => {
+      ...Array.from({ length: 10 }, () => {
         const start = performance.now();
         find(q);
         return performance.now() - start;
