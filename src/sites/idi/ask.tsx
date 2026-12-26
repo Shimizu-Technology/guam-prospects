@@ -53,6 +53,8 @@ export function AskProvider({ children }: { children: ReactNode }) {
     }
     setAsk(null);
   }, []);
+  const fields = () => [...(sheet.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("textarea, input") ?? [])];
+  const settled = () => fields().forEach((f) => f.setCustomValidity(""));
   const back = ask && again.get(nameOf(ask));
   return (
     <AskContext value={open}>
@@ -62,10 +64,26 @@ export function AskProvider({ children }: { children: ReactNode }) {
           ref={sheet}
           data-site={SLUG}
           className="kit-root id-sheet"
-          onSubmitCapture={() => (words.current = sheet.current?.querySelector("textarea")?.value ?? "")}
-          onClickCapture={(e) => (done.current = (e.target as HTMLElement).closest("button")?.textContent === "Done")}
+          onSubmitCapture={(e) => {
+            // Only spaces is the same as nothing.
+            const empty = fields().find((f) => f.required && !f.value.trim());
+            if (empty) {
+              e.preventDefault();
+              e.stopPropagation();
+              empty.setCustomValidity(empty.name === "question" ? "Type your question first." : "Please fill this in.");
+              empty.reportValidity();
+              return;
+            }
+            words.current = sheet.current?.querySelector("textarea")?.value ?? "";
+          }}
+          onInputCapture={settled}
+          onClickCapture={(e) => {
+            settled();
+            done.current = (e.target as HTMLElement).closest("button")?.textContent === "Done";
+          }}
+          onKeyDownCapture={settled}
         >
-          <AskSheet title={nameOf(ask) + "\u200b".repeat(back?.times ?? 0)} about={ask.about} question={back?.words || ask.question} messageLabel={ask.typed ? "Question from the website:" : undefined} suggest={ask.suggest} contact={SALES} onClose={close} />
+          <AskSheet title={nameOf(ask) + "\u200b".repeat(back?.times ?? 0)} about={ask.about} question={back?.words || ask.question} messageLabel={ask.typed ? "Question from the website:" : undefined} suggest={ask.suggest} typed={Boolean(back?.words || ask.typed?.trim())} contact={SALES} onClose={close} />
         </div>
       )}
     </AskContext>

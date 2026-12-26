@@ -19,6 +19,9 @@ export function ContactPage() {
             <a href="#hours" onClick={() => requestAnimationFrame(() => document.getElementById("hours")?.focus({ preventScroll: true }))}>
               All hours
             </a>
+            <a href={SALES.tel} aria-label={`Call Sales, ${SALES.phone}`}>
+              Call Sales
+            </a>
           </div>
         </div>
         <SitePhoto slug={SLUG} name="yard" alt="IDI’s warehouse, marked 151, behind a delivery truck with the company’s name, sales phone and fax numbers on its side." className="yard-photo" sizes="(min-width: 700px) 57vw, 100vw" priority />

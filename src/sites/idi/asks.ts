@@ -19,7 +19,7 @@ export const askSheet = (s: Sheet, typed = ""): Ask => ({
   title: `Ask about the ${s.inline} sheet`,
   about: [
     ["Price sheet", s.name],
-    ["Last changed", `${s.changed}, as of ${AS_OF}`],
+    [s.dated[0], `${s.dated[1]}, as of ${AS_OF}`],
   ],
   ...question(typed, `Please send me the current ${s.inline} price sheet.`),
 });

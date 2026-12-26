@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
-import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, changed, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
+import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, dated, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
 import type { Found, Help } from "../find";
 import { FindBox } from "../FindBox";
 import { DesksFor } from "../Hours";
@@ -76,7 +76,7 @@ function Answer({ help, typed }: { help: Help; typed: string }) {
   if (help === "sheets")
     return (
       <div className="answer">
-        <p>There are seven price sheets, each with the date it last changed.</p>
+        <p>There are seven price sheets, each with its own date.</p>
         <Link to={`${HOME}/sheets`} className="go">
           See the seven sheets
         </Link>
@@ -117,7 +117,7 @@ function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: 
       <Sticker id={sheet.id} />
       <div>
         <h3>{sheet.name} price sheet</h3>
-        <p>{changed(sheet)}</p>
+        <p>{dated(sheet)}</p>
         <button type="button" className="press" onClick={() => open(askSheet(sheet, typed))}>
           Ask about this sheet
         </button>

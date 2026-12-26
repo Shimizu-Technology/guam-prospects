@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from "react";
 import { useAsk } from "./ask";
 import { askSheet } from "./asks";
-import { AS_OF, changed, SHEETS, short, type Sheet } from "./data";
+import { AS_OF, dated, SHEETS, short, type Sheet } from "./data";
 import { Surface, useStill } from "./parts";
 import { ROOM, type PeelEngine, type Rest } from "./peel/engine";
 import { lightFor } from "./peel/light";
@@ -30,10 +30,12 @@ function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still:
         </h2>
         <p>
           <span className="label-big">
-            Last changed {sheet.changed}, <span className="label-date">as of {AS_OF}.</span>
+            {sheet.dated[0]} {sheet.dated[1]}, <span className="label-date">as of {AS_OF}.</span>
           </span>
           <span className="label-small">
-            <span>Changed {short(sheet.changed)},</span> <span>as of {short(AS_OF)}</span>
+            <span>
+              {sheet.dated[0]} {short(sheet.dated[1])},
+            </span> <span>as of {short(AS_OF)}</span>
           </span>
         </p>
         <button type="button" className="press" onClick={() => ask(askSheet(sheet))}>
@@ -202,6 +204,8 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const off = peeled === sheet.id;
   /** A sheet chosen while one was peeled: its address waits until that step has been taken back. */
   const waiting = useRef<Sheet | null>(null);
+  /** Counts the times a sticker was put back. Each gets a new one, so an old peel still playing can't take it away again. */
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     const onPop = () => {
@@ -209,9 +213,12 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
       const next = waiting.current;
       waiting.current = null;
       if (next) return onSheet(next);
-      if (id === null && spot.current?.querySelector(".label")?.contains(document.activeElement)) requestAnimationFrame(() => spot.current?.querySelector<HTMLElement>(".peel-hit")?.focus({ preventScroll: true }));
       setPeeled(id);
       setGone(id);
+      if (id !== null) return;
+      setRound((n) => n + 1);
+      const at = document.activeElement;
+      if (at === null || at === document.body || spot.current?.contains(at)) requestAnimationFrame(() => spot.current?.querySelector<HTMLElement>(".peel-hit")?.focus({ preventScroll: true }));
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -289,12 +296,16 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
           Your local food <br className="wide-only" />
           wholesaler.
         </h1>
-        <p>{off && !still ? "Ask for it, or choose another." : `Seven price sheets. Choose one below${still ? " and ask for it." : `, then tap ${flat ? "" : "or drag "}the big sticker to ask for it.`}`}</p>
+        {/* Both lines keep their place, so the headline above doesn't move when the sticker comes off. */}
+        <div className="stage-intro">
+          <p data-off={(off && !still) || undefined}>{`Seven price sheets. Choose one below${still ? " and ask for it." : `, then tap ${flat ? "" : "or drag "}the big sticker to ask for it.`}`}</p>
+          <p data-off={!off || still || undefined}>Ask for it, or choose another.</p>
+        </div>
       </div>
 
       <div className="tray">
         <p aria-live="polite">
-          <b>{sheet.name}.</b> <span>{changed(sheet)}</span>
+          <b>{sheet.name}.</b> <span>{dated(sheet)}</span>
         </p>
         {/* One stop for Tab, before the sticker it changes. Arrow keys move between the seven. */}
         <div className="tray-row" role="radiogroup" aria-label="Choose a price sheet" onKeyDown={onArrow}>
@@ -309,7 +320,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
 
       <div className="spot" ref={spot} key={sheet.id} data-turn={last ? "" : undefined}>
         <Label sheet={sheet} hidden={!still && !off} still={still} />
-        {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : gone !== sheet.id && <Peel sheet={sheet} loose={off} onLoose={onLoose} onGone={() => setGone(sheet.id)} onFlat={setFlat} />}
+        {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : gone !== sheet.id && <Peel key={round} sheet={sheet} loose={off} onLoose={onLoose} onGone={() => setGone(sheet.id)} onFlat={setFlat} />}
       </div>
       {touched && next && (
         <div hidden className="stage-next">

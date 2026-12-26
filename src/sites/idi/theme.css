@@ -275,6 +275,15 @@
 [data-site="idi"] .stage-words h1 {
   font-size: min(13.4vw, 7.4svh, 62px);
 }
+[data-site="idi"] .stage-intro {
+  display: grid;
+}
+[data-site="idi"] .stage-intro > p {
+  grid-area: 1 / 1;
+}
+[data-site="idi"] .stage-intro > [data-off] {
+  visibility: hidden;
+}
 [data-site="idi"] .stage-words p {
   max-width: 21em;
   margin-top: 10px;
@@ -1034,8 +1043,9 @@
 }
 /* The lid sits so its whole ring pull shows, above the sticker on phones and beside it on wide screens */
 [data-site="idi"] .bands [data-sheet="specialty"] {
-  --k: 96px;
-  --ox: 0.78;
+  /* The picture has to reach past the right edge: (1 - ox) * iw * k is more than the 90px behind the sticker's middle */
+  --k: 108px;
+  --ox: 0.77;
   --oy: 0.63;
   --cy: 64%;
 }
@@ -1453,6 +1463,7 @@ html:has([data-site="idi"] .find) {
 }
 [data-site="idi"] .yard .yard-now a {
   min-height: 44px;
+  margin-right: 22px;
 }
 [data-site="idi"] .right-now {
   display: grid;
