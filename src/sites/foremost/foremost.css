@@ -128,15 +128,19 @@
   .hide-in { position: relative; container-type: inline-size; max-width: 1360px; margin-inline: auto; height: 191vw; }
   .big { position: absolute; left: -15%; top: 9%; width: 130%; height: 53.5%; }
   /* On a phone her cheek is upside down, so the widest part holds the headline. */
-  .big-spot path, .grown-spot path { transform: translateY(100px) scaleY(-1); }
+  .big-spot path { transform: translateY(100px) scaleY(-1); }
   .big-spot { position: absolute; inset: 0; width: 100%; height: 100%; }
   .big-text { position: absolute; left: 16.8%; top: 12.4%; width: 88cqw; color: #fff; }
   .big h1 { font-size: 8.7cqw; line-height: 1.05; }
   .big p { margin-top: 3.2cqw; max-width: 74cqw; font-size: max(15px, 4.1cqw); line-height: 1.36; }
   .big .btns { margin-top: 3.8cqw; }
-  .big-text { transition: visibility 0s 160ms; }
-  .big-spot { transition: visibility 0s 420ms; }
-  .hide[data-open] :is(.big-text, .big-spot) { visibility: hidden; }
+  /* The headline leaves first. The black patch stays until the red one has landed over it. */
+  .hide[data-open] :is(.big-text, .big-spot) { opacity: 0; visibility: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    .big-text { transition: opacity 160ms ease; }
+    .hide[data-open] .big-text { transition: opacity 110ms ease, visibility 0s 110ms; }
+    .hide[data-open] .big-spot { transition: opacity 120ms 400ms ease, visibility 0s 520ms; }
+  }
   .isles button {
     position: absolute;
     left: var(--mx);
@@ -150,11 +154,17 @@
     color: #fff;
     font: 400 max(12.5px, 3.4cqw) / 1 var(--disp);
   }
+  /* Above the open panel, so no place is ever half covered. */
+  .isles button { z-index: 1; }
   .isles .spot { position: absolute; inset: 0; width: 100%; height: 100%; transition: fill 160ms ease, transform 260ms var(--ease-out); }
-  .isles span { position: relative; }
+  .isles span { position: absolute; transform: translate(-50%, -50%); }
   /* Guam sits inside the big patch, so its own spot is milk white. */
   .isles .isle-home button:not(:active, :hover) { color: var(--spot); }
   .isles .isle-home .spot { fill: #fff; }
+  .isles .isle-home button:focus-visible { outline-color: #fff; }
+  /* An open place needs the room, so Guam steps aside. */
+  .hide[data-open] .isle-home button { left: 53%; top: 46.5%; }
+  .isle-home button { transition: left 260ms var(--ease-out), top 260ms var(--ease-out); }
   .isles button:active .spot { fill: var(--red); transform: scale(0.96); }
   .isles button:active { color: #fff; }
   @media (hover: hover) {
@@ -169,45 +179,50 @@
   .hide-ground { pointer-events: none; position: absolute; right: -6%; bottom: -1.2%; width: 76%; height: 6.5%; background: radial-gradient(closest-side, #12121452, #1212142b 45%, #12121400); }
   .hide-hint { position: absolute; left: var(--pad); top: 2.4%; width: 24cqw; font-weight: 750; font-size: max(14px, 4cqw); line-height: 1.2; text-wrap: balance; }
 
-  /* The touched spot takes Guam's place. */
+  /* The touched spot takes the headline's place. */
   /* Only the words take taps, so the places around its edge stay in reach. */
-  .grown, .grown-spot { pointer-events: none; }
+  .grown, .red-spot { pointer-events: none; }
   .grown-text > * { pointer-events: auto; }
-  .grown { position: absolute; left: -16%; top: 8%; width: 132%; height: 54.3%; }
-  .grown-spot { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--red); transform-origin: 0 0; }
-  .grown-text { position: absolute; left: 17%; top: 20%; width: 80cqw; color: #fff; display: grid; justify-items: start; gap: 2.6cqw 0; }
-  .grown-text h2 { font-size: 12.5cqw; outline: none; }
-  .grown-text p { max-width: 74cqw; font-size: max(17px, 4.3cqw); line-height: 1.4; }
-  .grown-text > * { animation: rise 240ms 180ms var(--ease-out) backwards; }
+  .grown { position: absolute; left: -14%; top: 8.5%; width: 134%; height: 55%; }
+  .red-spot { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--red); transform-origin: 0 0; }
+  .red-spot.on-wide { display: none; }
+  .grown-text { position: absolute; left: 14.95%; top: 12.5%; width: max-content; max-width: 88cqw; color: #fff; display: grid; justify-items: start; gap: 2.6cqw 0; }
+  .grown-text h2 { font-size: 13cqw; line-height: 1.02; outline: none; }
+  .grown-text p { max-width: 80cqw; font-size: max(16px, 4.1cqw); line-height: 1.36; }
+  .grown[data-flies] .grown-text { animation: foremost-rise 200ms 280ms var(--ease-out) backwards; }
   .isles button[data-away] { color: var(--spot); }
   .isles button[data-away] .spot { fill: transparent; }
-  .grown-act { display: flex; flex-wrap: wrap; align-items: center; gap: 0 26px; }
-  .grown-links { display: grid; justify-items: start; }
-  .grown a, .grown-close {
+  .grown-row { display: flex; align-items: center; gap: 0 min(24px, 4.4cqw); font-size: min(17px, 4.1cqw); }
+  .grown-row .btn-white { font-size: inherit; padding-inline: min(22px, 4.4cqw); }
+  .grown-row a, .grown-close {
     display: inline-flex;
-    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 44px;
     min-height: 44px;
     padding: 0;
     border: 0;
     background: none;
     color: #fff;
+    font-size: inherit;
     font-weight: 750;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 5px;
+    line-height: 1.3;
+    text-align: left;
+    white-space: nowrap;
+    text-decoration: none;
   }
-  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .grown-row a:not(:has(span)), .grown-row span, .grown-close { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .grown-row small { font-size: 0.875em; font-weight: 600; line-height: 1.2; }
 
   @media (max-width: 359px) {
     .hide-in { height: 208vw; }
     .big p { line-height: 1.3; }
     .hide-hint { left: 14px; font-size: 13.5px; }
-    .grown-text { top: 17%; gap: 2cqw 0; }
-    .grown-text h2 { font-size: 11.5cqw; }
-    .grown-text p { font-size: 15px; line-height: 1.35; }
-    .grown-text .btn-white { min-height: 46px; padding: 10px 16px 8px; font-size: 1rem; }
-    .grown-act { gap: 0 18px; }
-    .grown-links a { min-height: 38px; }
+    .grown-text { top: 11%; }
+    .grown-text h2 { font-size: 12cqw; }
+    .grown-text p { font-size: 15px; }
+    .grown-row { font-size: 15px; }
+    .grown-row .btn-white { min-height: 46px; }
   }
   @media (min-width: 640px) {
     .hide-in { height: min(54vw, 734px); }
@@ -217,14 +232,19 @@
     .big p { margin-top: 1.6cqw; max-width: 43cqw; font-size: max(15px, 1.45cqw); }
     .big .btns { margin-top: 1.8cqw; }
     .isles button { left: var(--dx); top: var(--dy); width: var(--dw); font-size: max(12px, 1.35cqw); }
-    .hide-cow { right: 8%; bottom: 2.5%; width: 36%; max-width: 490px; }
-    .hide-ground { right: 5%; bottom: -1.5%; width: 41%; height: 11%; }
+    .hide-cow { right: 12%; bottom: 2.5%; width: 35%; max-width: 490px; }
+    .hide-ground { right: 9%; bottom: -1.5%; width: 41%; height: 11%; }
     .hide-hint { left: 66.5%; top: 9.5%; width: 30cqw; font-size: max(15px, 1.4cqw); }
-    .big-spot path, .grown-spot path { transform: none; }
-    .grown { left: -9.5%; top: 9%; width: 66%; height: 75%; }
-    .grown-text { left: 20%; top: 18.5%; width: 46cqw; gap: 1.6cqw 0; }
-    .grown-text h2 { font-size: 7.4cqw; }
+    .big-spot path { transform: none; }
+    .grown { left: -9%; top: 7%; width: 72%; height: 73%; }
+    .red-spot.on-wide { display: block; }
+    .red-spot.on-phone { display: none; }
+    .grown-text { left: 17.7%; top: 22%; gap: max(8px, 1.1cqw) 0; }
+    .grown-text h2 { font-size: 6cqw; }
     .grown-text p { max-width: 42cqw; font-size: max(16px, 1.6cqw); }
+    .grown-row { gap: 0 24px; font-size: 18px; }
+    .grown-row .btn-white { padding-inline: 22px; }
+    .hide[data-open] .isle-home button { left: 47.5%; top: 46%; }
   }
   @media (min-width: 640px) and (max-width: 1023px) {
     .hide-in { height: 66vw; }
@@ -232,7 +252,11 @@
     .big-text { top: 17%; }
     .grown-text { top: 18%; }
     .big p { max-width: 45cqw; line-height: 1.38; }
-    .hide-cow { width: 38%; }
+    .hide-cow { width: 36%; }
+    .grown-text { top: 23.5%; }
+    .hide[data-open] .isle-home button { left: 42.4%; top: 34%; }
+    .grown-row { gap: 0 20px; font-size: 16px; }
+    .grown-row .btn-white { min-height: 46px; padding-inline: 18px; }
   }
   @media (min-width: 640px) and (max-width: 767px) {
     .hide-in { height: 73vw; }
@@ -242,8 +266,10 @@
     .isles .isle-home button { transform: translate(2%, -8%); }
     .big p { max-width: 41cqw; }
     .hide-hint { left: 68.5%; }
-    .grown { height: 74%; }
-    .grown-text { top: 15%; }
+    .grown-text { gap: 6px 0; }
+    .grown-text p { font-size: 15px; }
+    .grown-row { font-size: 15px; }
+    .grown-row .btn-white { padding-inline: 16px; }
   }
 
   /* ---------- Product cutouts ---------- */
@@ -312,9 +338,9 @@
     .own-art { height: 400px; }
     .own-milk { grid-column: 1 / 8; margin-top: 40px; }
     .own-milk .own-art { height: 380px; }
-    .own-milk .spot { left: -14%; width: 88%; }
+    .own-milk .spot { left: -14%; width: 92%; height: 100%; }
     .own-milk .cut:nth-of-type(1) { left: 8%; height: 72%; }
-    .own-milk .cut:nth-of-type(2) { left: 60%; right: auto; height: 82%; }
+    .own-milk .cut:nth-of-type(2) { left: 49%; right: auto; height: 82%; }
     .own-ice { grid-column: 8 / 13; margin-top: -20px; align-self: end; }
     .own-ice .own-art { height: 340px; }
     .own-ice .spot { right: -14%; width: 104%; }
@@ -339,8 +365,8 @@
   .coke-in { background: var(--spot); padding: 20px var(--pad) 56px; margin-top: -1px; }
   .coke-head p { max-width: 46ch; margin-top: 16px; }
   .coke-photo { margin: 26px calc(var(--pad) * -1) 0; }
-  .coke-photo > div { aspect-ratio: 1.72; max-height: 250px; width: 108%; margin-left: -4%; }
-  .coke-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 12% 50%; }
+  .coke-photo > div { aspect-ratio: 1.72; width: 108%; max-width: 640px; margin-left: -4%; }
+  .coke-photo img { width: 100%; height: 100%; object-fit: cover; }
   .coke-photo figcaption { margin-top: 10px; padding-inline: var(--pad); font-size: 1rem; color: #c9cfd1; }
   .crop-blank { display: block; width: 100%; height: 100%; background: var(--red); }
   .crop-blank svg { display: block; width: 62%; margin: 0 0 0 22%; transform: translateY(16%); }
@@ -363,7 +389,7 @@
   @media (min-width: 900px) {
     .coke-in { padding: 24px max(var(--pad), calc((100vw - 1360px) / 2 + var(--pad))) 112px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 0 56px; align-items: center; }
     .coke-photo { margin: 0 -40px 0 0; }
-    .coke-photo > div { width: 100%; margin: 0; aspect-ratio: 1.72; max-height: none; }
+    .coke-photo > div { width: 100%; max-width: none; margin: 0; }
     .coke-photo figcaption { padding-left: 22%; }
     .names { grid-column: 1 / -1; column-gap: 56px; margin-top: 48px; }
     .names strong { font-size: 1.375rem; }
@@ -403,20 +429,24 @@
   .ft-small nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-underline-offset: 4px; }
   .ft-credit a { padding: 12px 0; text-underline-offset: 4px; text-decoration: underline; }
   .ft-cow { position: absolute; right: -84px; bottom: -118px; width: 215px; }
+  /* Her patches are the footer's own black, so a pale edge holds them together. */
+  .ft-cow .cow-dark { stroke: #aab3b5; stroke-width: 3.5; paint-order: stroke; }
   @media (hover: hover) { .ft a:hover { text-decoration: underline; } }
   @media (min-width: 900px) {
     .ft-in { padding-top: 88px; min-height: 420px; }
     .ft-call { display: flex; gap: 64px; }
     .ft-small { margin-top: 56px; }
-    .ft-cow { right: 24px; bottom: -190px; width: 400px; }
+    .ft-cow { right: -170px; bottom: -312px; width: 520px; }
   }
 
   /* ---------- Products ---------- */
   .find { padding: 32px var(--pad) 4px; max-width: 1360px; margin-inline: auto; }
   .find h1, .none h2, .lost h1 { font-size: clamp(2.4rem, 1.5rem + 4vw, 4.75rem); }
   .find p { margin-top: 14px; }
+  .for { max-width: 1360px; margin-inline: auto; padding: 2px var(--pad) 6px; }
+  .for button { min-width: 44px; min-height: 44px; padding: 0 4px; border: 0; background: none; font-weight: 800; color: #c8121a; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
   .products[data-searching] .find { display: none; }
-  .bar { position: sticky; top: 0; z-index: 20; padding-top: 12px; background: var(--milk); }
+  .bar { position: sticky; top: 0; z-index: 20; padding-top: 12px; background: var(--milk); transition: background-color 160ms ease; }
   .find-box { position: relative; max-width: 1360px; margin-inline: auto; padding-inline: var(--pad); }
   .find-box > svg { position: absolute; left: calc(var(--pad) + 17px); top: 50%; transform: translateY(-50%); pointer-events: none; }
   .find-box input {
@@ -449,6 +479,13 @@
   .chips::-webkit-scrollbar { display: none; }
   .chips button { flex: none; min-height: 44px; padding: 9px 16px 7px; border: 0; border-radius: 24px 18px 25px 17px / 20px 26px 18px 24px; background: var(--shade); font-weight: 700; }
   .chips button[aria-pressed="true"] { background: var(--spot); color: #fff; }
+  /* Over the Coca-Cola half, the bar takes its black. */
+  .bar[data-dark] { background: var(--spot); color: #fff; }
+  .bar[data-dark] .find-box > svg, .bar[data-dark] .find-box button { color: var(--spot); }
+  .bar[data-dark] input { border-color: #fff; }
+  .bar[data-dark] .chips button { background: #34363b; }
+  .bar[data-dark] .chips button[aria-pressed="true"] { background: #fff; color: var(--spot); }
+  .bar .find-box button:focus-visible { outline-color: var(--spot); outline-offset: -5px; }
   .count { max-width: 1360px; margin-inline: auto; padding: 4px var(--pad) 0; font-weight: 700; }
   .count:empty { padding: 0; }
   .side { scroll-margin-top: 120px; }
@@ -460,7 +497,7 @@
   .grp-also { margin: 26px 0 14px; }
   .shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
   .shelf button { display: grid; justify-items: start; gap: 2px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
-  .shelf-art { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 172px; margin-bottom: 12px; }
+  .shelf-art { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 160px; margin-bottom: 10px; }
   .shelf-art .spot { position: absolute; left: 2%; top: 10%; width: 94%; height: 80%; fill: var(--shade); transition: fill 160ms ease; }
   .shelf-art .cut { position: relative; max-width: 100%; transition: transform 220ms var(--ease-out); }
   .shelf strong { font-weight: 800; line-height: 1.25; }
@@ -468,7 +505,7 @@
   .ask { display: inline-flex; align-items: center; min-height: 32px; font-weight: 800; color: #c8121a; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
   .rows, .tap { border-top: 2px solid currentColor; }
   .rows li { border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent); }
-  .rows button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 62px; padding: 10px 0 8px; border: 0; background: none; text-align: left; }
+  .rows button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 8px 0 6px; border: 0; background: none; text-align: left; }
   .rows-text { flex: 1; min-width: 0; display: grid; line-height: 1.35; }
   .rows-text span { opacity: 0.84; font-size: 1rem; }
   .rows strong { font-weight: 800; font-size: 1.125rem; line-height: 1.25; }
@@ -483,21 +520,26 @@
   .side-note, .hits > p { text-wrap: pretty; }
   .hits { max-width: 1360px; margin-inline: auto; padding: 8px var(--pad) 72px; }
   .hits > p { margin-top: 20px; max-width: 46ch; color: var(--muted); }
+  .hits > .hits-say { margin: 2px 0 16px; color: var(--spot); }
   .hits > p button { min-height: 44px; padding: 0; border: 0; background: none; color: #c8121a; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
-  /* Coffee and ice cream are short lists of near-identical packs: rows on a phone, a shelf on a desk. */
+  /* Coffee, ice cream and shakes are lists of near-identical packs: rows on a phone, a shelf on a desk. */
   @media (max-width: 899px) {
-    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) { display: block; border-top: 2px solid var(--spot); }
-    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) li { border-bottom: 1px solid #12121447; }
-    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) button { grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 14px; align-content: center; min-height: 74px; padding: 8px 0 7px; }
-    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) .shelf-art { grid-area: 1 / 1 / 3 / 2; height: 58px; margin: 0; align-self: center; align-items: center; }
-    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) .shelf-art .cut { height: 58px !important; }
-    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) .shelf-art .spot { top: 0; height: 100%; }
-    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) strong { grid-column: 2; align-self: end; }
-    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) .shelf-pack { grid-column: 2; align-self: start; }
-    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"]) .ask { grid-area: 1 / 3 / 3 / 4; align-self: center; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) { display: block; border-top: 2px solid var(--spot); }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) li { border-bottom: 1px solid #12121447; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) button { grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 14px; align-content: center; min-height: 74px; padding: 8px 0 7px; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) .shelf-art { grid-area: 1 / 1 / 3 / 2; height: 58px; margin: 0; align-self: center; align-items: center; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) .shelf-art .cut { height: 58px !important; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) .shelf-art .spot { top: 0; height: 100%; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) strong { grid-column: 2; align-self: end; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) .shelf-pack { grid-column: 2; align-self: start; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) .ask { grid-area: 1 / 3 / 3 / 4; align-self: center; }
     .shelf[data-shelf="ice-cream"] .shelf-art .cut { width: 84px; height: auto !important; max-height: none; }
     .shelf[data-shelf="ice-cream"] .shelf-pack:not(.shelf-lead *) { display: none; }
     .shelf[data-shelf="ice-cream"] li:not(.shelf-lead) strong { grid-row: 1 / 3; align-self: center; }
+    .shelf[data-shelf="dairy"] button { min-height: 58px; padding-block: 5px 4px; grid-template-columns: 84px minmax(0, 1fr) auto; line-height: 1.2; }
+    .shelf[data-shelf="dairy"] .shelf-art { height: 48px; }
+    .shelf[data-shelf="dairy"] .shelf-art .cut { height: 48px !important; }
+    .shelf[data-shelf="dairy"] .shelf-art .spot { left: 14%; width: 72%; }
   }
   @media (max-width: 639px) {
     /* The odd pack out takes the full row instead of leaving a hole. */
@@ -518,11 +560,6 @@
     .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .shelf:is([data-shelf="milk"], [data-shelf="water"]) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   }
-  /* Eleven cups, three to a row on a phone. */
-  .shelf[data-shelf="dairy"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px; }
-  .shelf[data-shelf="dairy"] .shelf-art { height: 128px; margin-bottom: 8px; }
-  @media (max-width: 359px) { .shelf[data-shelf="dairy"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 640px) and (max-width: 899px) { .shelf[data-shelf="dairy"] { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   @media (min-width: 900px) {
     .find { padding-top: 56px; }
     .find h1 { font-size: clamp(3rem, 4.4vw, 4.75rem); }
@@ -538,8 +575,9 @@
     .shelf[data-shelf="coffee"] li { grid-column: span 3; }
     .shelf[data-shelf="coffee"] li:nth-child(n + 5) { grid-column: span 4; }
     .shelf[data-shelf="coffee"] .shelf-art { height: 200px; }
-    .shelf[data-shelf="coffee"] .shelf-art .cut { height: 78% !important; }
-    .shelf[data-shelf="coffee"] li:nth-child(n + 5) .shelf-art { height: 300px; }
+    .shelf[data-shelf="coffee"] .shelf-art .cut { height: 80% !important; }
+    /* The bottles stand a head above the cans, no more. */
+    .shelf[data-shelf="coffee"] li:nth-child(n + 5) .shelf-art { height: 224px; }
     .shelf[data-shelf="coffee"] li:nth-child(n + 5) .shelf-art .cut { height: 92% !important; }
     .shelf[data-shelf="ice-cream"] { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
     .shelf[data-shelf="ice-cream"] .shelf-art { height: 190px; }
@@ -630,7 +668,7 @@
   .where p { margin-top: 10px; }
   .where p a { text-underline-offset: 4px; text-decoration-thickness: 2px; font-weight: 700; }
   .where .btns { margin-top: 20px; }
-  .where h3 { font-size: 1.25rem; }
+  .where h3 { font-size: 1.25rem; line-height: 1.22; }
   .where ul { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 12px; }
   .where li button { min-height: 48px; padding: 0; border: 0; background: none; font: 400 1.5rem/1.2 var(--disp); }
   .where li span { display: block; padding-bottom: 3px; border-bottom: 3px solid var(--red); }
@@ -673,3 +711,6 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 }
+
+/* Outside the block above: browsers ignore keyframes nested in a rule. */
+@keyframes foremost-rise { from { opacity: 0; transform: translateY(8px); } }

@@ -1,6 +1,7 @@
 {
   "slug": "foremost",
   "held": true,
+  "preloadFonts": ["dela-gothic-one-latin-400-normal", "overpass-latin-wght-normal"],
   "routes": ["", "products", "chamoorita", "contact"],
   "businessName": "Foremost Foods / Coca-Cola Beverage Co. (Guam)",
   "shortName": "Foremost",

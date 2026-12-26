@@ -7,11 +7,11 @@ import patchJson from "./patches.json";
 export type SpotShape = keyof typeof cowJson.spots;
 const { spots, cow } = cowJson;
 
-/** One of Chamoorita's own patches, traced from the company's photo of her. Stretches to its box. */
-export function Spot({ shape, turn = 0, flip = false, className = "" }: { shape: SpotShape; turn?: number; flip?: boolean; className?: string }) {
+/** One of Chamoorita's own patches, traced from the company's photo of her. Stretches to its box. With `m`, the turned patch is fitted to the box exactly. */
+export function Spot({ shape, turn = 0, flip = false, m, className = "" }: { shape: SpotShape; turn?: number; flip?: boolean; m?: number[]; className?: string }) {
   return (
     <svg className={`spot ${className}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path d={spots[shape].d} transform={`rotate(${turn} 50 50)${flip ? " translate(100 0) scale(-1 1)" : ""}`} />
+      <path d={spots[shape].d} transform={m ? `matrix(${m.join(" ")})` : `rotate(${turn} 50 50)${flip ? " translate(100 0) scale(-1 1)" : ""}`} />
     </svg>
   );
 }
@@ -81,7 +81,7 @@ export function CowArt({ label, className }: { label?: string; className?: strin
         <path d={cow.udder} />
       </g>
       <path d={cow.nostril} fill="#b98591" />
-      <g fill="#121214">
+      <g fill="#121214" className="cow-dark">
         {[cow.ear, cow.kneeFar, cow.hoofFar, cow.hoofNear, cow.hindFar, cow.hindNear, ...Object.values(spots).map((s) => s.photo)].map((d) => (
           <path key={d.slice(0, 24)} d={d} />
         ))}

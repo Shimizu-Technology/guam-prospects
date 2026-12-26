@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Patch, type PatchName } from "../art/art";
 import { GUAM, ISLANDS, mapUrl, SAIPAN, SLUG, tel } from "../places";
-import { useAsk } from "../useAsk";
+import { useAsk, useKeep } from "../useAsk";
 
 function Office({ place, patch, heading: Heading, office }: { place: string; patch: PatchName; heading: "h1" | "h2"; office: { phone: string; address: string[]; fax?: string } }) {
   return (
@@ -25,6 +25,7 @@ function Office({ place, patch, heading: Heading, office }: { place: string; pat
 
 export function ContactPage() {
   const ask = useAsk();
+  const keep = useKeep();
   return (
     <div className="contact">
       <section className="offices">
@@ -36,7 +37,7 @@ export function ContactPage() {
         <div>
           <h2>Or write to us</h2>
           <p>
-            Ask about <Link to={`/${SLUG}/products`}>one product from the list</Link>, or start here.
+            Ask about <Link to={keep(`/${SLUG}/products`)}>one product from the list</Link>, or start here.
           </p>
           <p className="btns">
             <button type="button" className="btn-red" onClick={() => ask("general")}>

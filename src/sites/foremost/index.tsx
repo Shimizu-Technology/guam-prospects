@@ -4,6 +4,7 @@ import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { CowArt, Spot } from "./art/art";
 import { GUAM, SAIPAN, SLUG, tel } from "./places";
+import { useKeep } from "./useAsk";
 import { HomePage } from "./pages/HomePage";
 import { ProductsPage } from "./pages/ProductsPage";
 import site from "./site.json";
@@ -27,6 +28,7 @@ const NAV = [
 ];
 
 function Header() {
+  const keep = useKeep();
   return (
     <header className="hd">
       <Link to={`/${SLUG}`} className="hd-logo" aria-label="Foremost, home">
@@ -34,7 +36,7 @@ function Header() {
       </Link>
       <nav aria-label="Main">
         {NAV.map((n) => (
-          <NavLink key={n.to} to={`/${SLUG}/${n.to}`}>
+          <NavLink key={n.to} to={keep(`/${SLUG}/${n.to}`)}>
             <Spot shape="cheek" />
             <span>{n.label}</span>
           </NavLink>
@@ -49,6 +51,7 @@ function Header() {
 
 function Footer() {
   const { pathname } = useLocation();
+  const keep = useKeep();
   return (
     <footer className="ft on-dark">
       <div className="ft-in">
@@ -74,7 +77,7 @@ function Footer() {
           </p>
           <nav aria-label="Footer">
             {NAV.map((n) => (
-              <Link key={n.to} to={`/${SLUG}/${n.to}`}>
+              <Link key={n.to} to={keep(`/${SLUG}/${n.to}`)}>
                 {n.label}
               </Link>
             ))}

@@ -5,24 +5,25 @@ import { Coke, CowArt, HideEdge, Spot, SpotCrop } from "../art/art";
 import { Cutout } from "../art/Cutout";
 import { COKE_LINES } from "../data";
 import { SLUG } from "../places";
-import { useAsk } from "../useAsk";
+import { useAsk, useKeep } from "../useAsk";
 
 /** The names buyers ask for first. The rest are one tap away. */
 const TOP = ["Coca-Cola Classic", "Diet Coke", "Coke Zero Sugar", "Sprite", "Fanta Orange", "Barq’s Root Beer", "Powerade Mountain Blast", "Dasani"];
-const FORMS: Record<string, string> = { Cans: "cans", Bottles: "bottles" };
+const FORMS: Record<string, string> = { Cans: "cans", Bottles: "bottles", packaged: "cans or bottles" };
 const formsOf = (name: string) => {
-  const forms = [...new Set(COKE_LINES.filter((p) => p.name === name).map((p) => FORMS[p.kind ?? ""] ?? p.group))].join(", ");
+  const forms = [...new Set(COKE_LINES.filter((p) => p.name === name).map((p) => FORMS[p.kind ?? ""] ?? FORMS[p.group] ?? p.group))].join(", ");
   return forms.charAt(0).toUpperCase() + forms.slice(1);
 };
 
 function OwnLine({ className, to, title, text, link, children }: { className: string; to: string; title: string; text: ReactNode; link: string; children: ReactNode }) {
+  const keep = useKeep();
   return (
     <article className={`own ${className}`}>
       <div className="own-art">{children}</div>
       <div className="own-text">
         <h3>{title}</h3>
         <p>{text}</p>
-        <Link className="more" to={`/${SLUG}/products?show=${to}`}>
+        <Link className="more" to={keep(`/${SLUG}/products?show=${to}`)}>
           {link}
         </Link>
       </div>
@@ -33,12 +34,13 @@ function OwnLine({ className, to, title, text, link, children }: { className: st
 /** Home, under the opening. */
 export function Halves() {
   const ask = useAsk();
+  const keep = useKeep();
   return (
     <>
       <section className="line">
         <h2 className="line-title">The Foremost half</h2>
         <OwnLine className="own-milk" to="milk" title="Milk" text={<>Whole and <span className="nowrap">1% low-fat</span>, ultra-pasteurized. Quarts, four-quart packs and 250&nbsp;mL cartons.</>} link="See milk">
-          <Spot shape="shoulder" />
+          <Spot shape="cheek" flip />
           <Cutout name="milk-whole-gallon" tint="#1f3f9d" alt="Pack of four Foremost whole milk quarts" />
           <Cutout name="milk-lowfat-quart" tint="#45bfbb" alt="Foremost 1% low-fat milk quart" />
         </OwnLine>
@@ -70,7 +72,7 @@ export function Halves() {
           </SpotCrop>
         </OwnLine>
         <p className="line-also">
-          We also carry <Link to={`/${SLUG}/products?show=dairy`}>f’real shakes, Crystal Creamery and McColl’s</Link>.
+          We also carry <Link to={keep(`/${SLUG}/products?show=dairy`)}>f’real shakes, Crystal Creamery and McColl’s</Link>.
         </p>
       </section>
 
@@ -87,14 +89,14 @@ export function Halves() {
           </div>
           <figure className="coke-photo">
             <SpotCrop shape="shoulder" turn={180}>
-              <SitePhoto slug={SLUG} name="trucks" alt="Red Coca-Cola trucks parked outside a white warehouse, with palms and a hill behind" sizes="(max-width: 899px) 765px, 1080px" fallback={<span className="crop-blank" />} />
+              <SitePhoto slug={SLUG} name="trucks" alt="Two red Coca-Cola trucks parked under a large Enjoy Coca-Cola sign on a pale warehouse wall" sizes="(max-width: 640px) 108vw, 640px" fallback={<span className="crop-blank" />} />
             </SpotCrop>
             <figcaption>Coca-Cola trucks in an earlier photo</figcaption>
           </figure>
           <ul className="names">
             {TOP.map((name) => (
               <li key={name}>
-                <Link to={`/${SLUG}/products?q=${encodeURIComponent(name.replace("’", ""))}`}>
+                <Link to={keep(`/${SLUG}/products?q=${encodeURIComponent(name.replace("’", ""))}`)}>
                   <strong>{name}</strong> <span>{formsOf(name)}</span>
                 </Link>
               </li>
@@ -102,7 +104,7 @@ export function Halves() {
           </ul>
           <div className="coke-more">
             <p>
-              <Link className="btn-white" to={`/${SLUG}/products#coca-cola`}>
+              <Link className="btn-white" to={keep(`/${SLUG}/products#coca-cola`)}>
                 <span>
                   See the <Coke /> list
                 </span>
@@ -125,7 +127,7 @@ export function Halves() {
           <p>Barrigada Heights has a large ambient warehouse, temperature-controlled cold storage and 15 trucks. Solar panels went on the roof in 2023.</p>
           <p>We supply restaurants, stores, the U.S. military and Government of Guam agencies.</p>
           <p className="btns">
-            <Link className="btn-black" to={`/${SLUG}/contact`}>
+            <Link className="btn-black" to={keep(`/${SLUG}/contact`)}>
               Contact us
             </Link>
           </p>

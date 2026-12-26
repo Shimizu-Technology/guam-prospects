@@ -1,31 +1,36 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Coke, Cow, Spot, type SpotShape } from "../art/art";
-import { useAsk } from "../useAsk";
-import { ISLANDS, officesFor, SLUG, tel, type Island } from "../places";
+import { useAsk, useKeep } from "../useAsk";
+import { islandFor, ISLANDS, officesFor, SLUG, tel, type Island } from "../places";
 
 /** Left, top and width of each spot, as a percentage of the hide: phone, then desktop. */
 interface Place {
   shape: SpotShape;
   turn?: number;
   flip?: boolean;
+  /** Turns the patch and fits it to its box, for places with longer names. */
+  fit?: number[];
   ratio: number;
-  /** Moves the name to the widest part of the spot, in em. */
-  nudge?: number;
+  /** The roomiest point inside the patch, in percent. The name is centered on it. */
+  at: [number, number];
   m: [number, number, number];
   d: [number, number, number];
 }
+const KNEE_FLIP = [-0.3901, -0.8865, -0.7838, 0.5937, 108.8953, 69.6868];
+const KNEE_UP = [0.5002, 0.6909, -1.0051, 0.4628, 72.9289, -7.4521];
+const SHOULDER = [-0.5305, 0.8757, -1.0131, -0.5574, 117.1462, 31.1785];
 const PLACES: Record<string, Place> = {
-  guam: { shape: "cheek", ratio: 1.3, m: [75, 32.6, 19], d: [43.6, 43.5, 8.8] },
-  saipan: { shape: "cheek", ratio: 1.2, m: [75, 1.2, 22.5], d: [55, 3, 9.6] },
-  tinian: { shape: "shoulder", turn: 180, ratio: 1.15, nudge: 0.35, m: [53, 0.6, 20], d: [46, 7, 8.4] },
-  rota: { shape: "flank", turn: -46, ratio: 1.05, m: [28.6, 1.1, 20.5], d: [36, 1.5, 8.6] },
-  palau: { shape: "flank", turn: -46, ratio: 1.05, m: [6.6, 59.8, 26], d: [4, 81, 9.4] },
-  yap: { shape: "cheek", flip: true, ratio: 1.15, m: [6, 69.5, 18], d: [17, 85, 7.4] },
-  chuuk: { shape: "shoulder", ratio: 1.1, m: [3, 78.6, 21], d: [32, 81.5, 9] },
-  pohnpei: { shape: "flank", turn: 46, flip: true, ratio: 1.05, m: [6, 88.4, 25], d: [45, 76, 11.5] },
-  kosrae: { shape: "cheek", turn: 90, ratio: 1.2, m: [73, 61, 21.5], d: [90, 65.5, 8.9] },
-  majuro: { shape: "shoulder", flip: true, ratio: 1.05, m: [74.5, 49.5, 24], d: [87, 22, 11] },
+  guam: { shape: "cheek", ratio: 1.3, at: [50, 58], m: [75, 32.6, 19], d: [42, 42.5, 8.8] },
+  saipan: { shape: "cheek", ratio: 1.2, at: [48, 54], m: [75, 1.2, 22.5], d: [55, 3, 9.6] },
+  tinian: { shape: "shoulder", turn: 180, ratio: 1.15, at: [50, 62], m: [53, 0.6, 20], d: [46, 7, 8.4] },
+  rota: { shape: "knee", fit: KNEE_UP, ratio: 1.2, at: [52, 50], m: [29.5, 0.8, 18.5], d: [36, 1.5, 8.6] },
+  palau: { shape: "knee", fit: KNEE_FLIP, ratio: 1.2, at: [52, 58], m: [5, 62.4, 20.5], d: [3, 83.5, 9.4] },
+  yap: { shape: "cheek", flip: true, ratio: 1.15, at: [52, 58], m: [6, 71.9, 16.5], d: [17, 85, 7.4] },
+  chuuk: { shape: "shoulder", ratio: 1.1, at: [48, 38], m: [3.2, 79.9, 20], d: [32, 81.5, 9] },
+  pohnpei: { shape: "knee", fit: KNEE_UP, ratio: 1.2, at: [52, 50], m: [6, 87.9, 23.5], d: [45, 76, 11.5] },
+  kosrae: { shape: "cheek", turn: 90, ratio: 1.2, at: [48, 46], m: [73, 61, 21.5], d: [90, 65.5, 8.9] },
+  majuro: { shape: "shoulder", flip: true, ratio: 1.05, at: [50, 38], m: [74.5, 49.5, 24], d: [87, 22, 11] },
 };
 
 function place({ m, d, ratio }: Place): CSSProperties {
@@ -36,65 +41,73 @@ function place({ m, d, ratio }: Place): CSSProperties {
   } as CSSProperties;
 }
 
-function Grown({ island, from, onClose }: { island: Island; from?: DOMRect; onClose: () => void }) {
+/** The red patch: one shape on a phone, another on a wide screen. */
+const Red = ({ className }: { className: string }) => (
+  <>
+    <Spot shape="shoulder" m={SHOULDER} className={`red-spot on-phone ${className}`} />
+    <Spot shape="cheek" className={`red-spot on-wide ${className}`} />
+  </>
+);
+
+const about = ({ id, area }: Island) => (id === "guam" || id === "saipan" ? area : `One of the ten places we supply${area ? `, in ${area}` : ""}.`);
+
+function Grown({ island, from, after, onClose }: { island: Island; from?: DOMRect; after: boolean; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
+  const text = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const ask = useAsk();
+  const keep = useKeep();
   const offices = officesFor(island.id);
-  const home = island.id === "guam" || island.id === "saipan";
 
   useEffect(() => {
     const el = box.current;
-    if (!el) return;
+    if (!el || !text.current) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     heading.current?.focus({ preventScroll: true });
-    // From the lowest spots on a phone, the name can open above the screen.
-    if ((heading.current?.getBoundingClientRect().top ?? 0) < 0) heading.current?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+    // From the lowest spots on a phone, the panel can open above the screen. Bring all of it back.
+    const { top, bottom } = text.current.getBoundingClientRect();
+    const spare = 20;
+    const by = top < spare ? top - spare : bottom > window.innerHeight - spare ? Math.min(bottom - window.innerHeight + spare, top - spare) : 0;
+    if (by !== 0) window.scrollBy({ top: by, behavior: still ? "instant" : "smooth" });
     if (still || !from) return;
     // The spot starts exactly over the one that was touched, then grows into the open panel.
     const to = el.getBoundingClientRect();
-    const spot = el.querySelector(".grown-spot");
-    spot?.animate(
-      [
-        {
-          transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`,
-        },
-        { transform: "none" },
-      ],
-      { duration: 420, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
-    );
+    for (const spot of el.querySelectorAll(".grown-spot")) {
+      spot.animate(
+        [
+          { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+          { transform: "none" },
+        ],
+        { duration: 420, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
+      );
+    }
   }, [island.id, from]);
 
   return (
-    <div
-      ref={box}
-      className="grown"
-      role="group"
-      aria-label={island.name}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
-      }}
-    >
-      <Spot shape="cheek" className="grown-spot" />
-      <div className="grown-text on-dark">
+    <div ref={box} id="place" className="grown" data-flies={from ? "" : undefined} role="group" aria-label={island.name}>
+      {after && <Red className="under-spot" />}
+      <Red className="grown-spot" />
+      <div ref={text} className="grown-text on-dark">
         <h2 ref={heading} tabIndex={-1}>
           {island.name}
         </h2>
-        <p>{home ? island.area : `${island.area ? `${island.area}. ` : ""}One of ten places we supply across Micronesia.`}</p>
-        <div className="grown-act">
+        <p>{about(island)}</p>
+        <div className="grown-row">
           <button type="button" className="btn-white" onClick={() => ask(`island:${island.id}`)}>
             Ask about ordering
           </button>
+          <Link to={keep(`/${SLUG}/products`)}>See products</Link>
+        </div>
+        <div className="grown-row">
+          {offices.map((office) => (
+            <a key={office.phone} href={tel(office.phone)}>
+              {offices.length > 1 && <small>{office.label.split(", ")[1]}</small>}
+              <span>{office.phone}</span>
+            </a>
+          ))}
           <button type="button" className="grown-close" onClick={onClose}>
             Close
           </button>
-        </div>
-        <div className="grown-links">
-          {offices.map((office) => (
-            <a key={office.phone} href={tel(office.phone)}>
-              {offices.length > 1 ? `${office.label.split(", ")[1]}\u00a0${office.phone}` : office.phone}
-            </a>
-          ))}
         </div>
       </div>
     </div>
@@ -109,10 +122,12 @@ export function HideMap() {
   const opener = useRef<HTMLButtonElement | null>(null);
   const from = useRef<DOMRect | undefined>(undefined);
   // The open place lives in the address (?place=...), so the phone's Back button closes it first.
-  const open = ISLANDS.find((i) => i.id === params.get("place"));
+  const open = islandFor(params.get("place"));
+  const asking = params.has("ask");
   const opened = (state as { opened?: boolean } | null)?.opened === true;
 
   function show(island: Island, button: HTMLButtonElement) {
+    if (open?.id === island.id) return close();
     opener.current = button;
     from.current = button.getBoundingClientRect();
     // Going from one place to the next keeps a single step to go back.
@@ -122,10 +137,28 @@ export function HideMap() {
     if (opened) navigate(-1);
     else setParams({}, { replace: true, preventScrollReset: true });
   }
+  // Escape works from anywhere on the page. An inquiry on top closes first.
+  const leave = useRef(close);
+  useEffect(() => {
+    leave.current = close;
+  });
+  const isOpen = Boolean(open);
+  useEffect(() => {
+    if (!isOpen || asking) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) leave.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isOpen, asking]);
+
+  const last = useRef<string | undefined>(undefined);
+  const after = Boolean(open && last.current && last.current !== open.id);
   const wasOpen = useRef(false);
   useEffect(() => {
     if (wasOpen.current && !open) opener.current?.focus({ preventScroll: true });
     wasOpen.current = Boolean(open);
+    last.current = open?.id;
   }, [open]);
 
   return (
@@ -153,15 +186,22 @@ export function HideMap() {
             if (!p) return null;
             return (
               <li key={island.id} className={island.id === "guam" ? "isle-home" : undefined}>
-                <button type="button" style={place(p)} data-away={open?.id === island.id ? "" : undefined} onClick={(e) => show(island, e.currentTarget)}>
-                  <Spot shape={p.shape} flip={p.flip} turn={p.turn} />
-                  <span style={p.nudge ? { top: `${p.nudge}em` } : undefined}>{island.name}</span>
+                <button
+                  type="button"
+                  style={place(p)}
+                  aria-expanded={open?.id === island.id}
+                  aria-controls={open?.id === island.id ? "place" : undefined}
+                  data-away={open?.id === island.id ? "" : undefined}
+                  onClick={(e) => show(island, e.currentTarget)}
+                >
+                  <Spot shape={p.shape} flip={p.flip} turn={p.turn} m={p.fit} />
+                  <span style={{ left: `${p.at[0]}%`, top: `${p.at[1]}%` }}>{island.name}</span>
                 </button>
               </li>
             );
           })}
         </ul>
-        {open && <Grown key={open.id} island={open} from={from.current} onClose={close} />}
+        {open && <Grown key={open.id} island={open} from={from.current} after={after} onClose={close} />}
         <Cow className="hide-cow" alt="Chamoorita, the black and white cow statue outside our Barrigada Heights office" sizes="490px" />
       </div>
     </section>

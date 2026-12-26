@@ -3,7 +3,9 @@ import { Search, X } from "lucide-react";
 import { useLocation, useSearchParams } from "react-router";
 import { Coke, Patch, Spot, type SpotShape } from "../art/art";
 import type { Cutout as Pack } from "../art/Cutout";
-import { GROUPS, insteadOf, isCoke, searchProducts, type Group, type GroupId, type Product } from "../data";
+import { GROUPS, isCoke, type Group, type GroupId, type Product } from "../data";
+import { searchProducts } from "../find";
+import { islandFor } from "../places";
 import { useAsk } from "../useAsk";
 
 // The outlines are the heaviest part of the page, so the words and the search box don't wait for them.
@@ -37,9 +39,15 @@ function Shelf({ items }: { items: Product[] }) {
   );
 }
 
-function detail(p: Product) {
-  if (p.pack) return p.group === "fountain" ? `${p.pack} syrup` : p.pack;
-  return p.kind || "Ask about sizes";
+const FORM: Partial<Record<GroupId, string>> = { fountain: "Fountain", packaged: "Cans or bottles" };
+/** The same drink comes for a fountain and in cans, so a search says which one each row is. */
+function detail(p: Product, searching: boolean) {
+  const form = searching ? FORM[p.group] : undefined;
+  if (p.id === "dispensers" || p.id === "co2") return p.kind ?? "";
+  const size = p.pack ? (p.group === "fountain" ? `${p.pack} syrup` : p.pack) : "";
+  if (form && size) return p.group === "fountain" ? `${form}, ${size}` : size;
+  if (form) return p.group === "packaged" && p.kind ? p.kind : p.kind ? `${form}, ${p.kind.replace(/^Fountain /, "").toLowerCase()}` : form;
+  return size || p.kind || "Ask about sizes";
 }
 
 function Rows({ items, thumbs = false }: { items: Product[]; thumbs?: boolean }) {
@@ -51,7 +59,7 @@ function Rows({ items, thumbs = false }: { items: Product[]; thumbs?: boolean })
           <button type="button" onClick={() => ask(p.id)}>
             <span className="rows-text">
               <strong>{thumbs ? (p.full ?? p.name) : p.name}</strong>
-              <span>{detail(p)}</span>
+              <span>{detail(p, thumbs)}</span>
             </span>
             {thumbs && p.cut && <Cutout name={p.cut} tint={p.tint} alt="" className="rows-cut" />}
             <span className="ask">Ask</span>
@@ -117,10 +125,16 @@ export function ProductsPage() {
   }
   const typed = q.trim();
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
-  const { items: found, near } = searchProducts(typed, show);
-  const elsewhere = show && typed && found.length === 0 ? searchProducts(typed, null).items : [];
-  const instead = insteadOf(typed);
+  const { items: found, near, say, flavor } = searchProducts(typed, show);
+  const elsewhere = show && typed && found.length === 0 ? searchProducts(typed, null) : null;
+  const short = typed.length > 24 ? `${typed.slice(0, 24)}…` : typed;
+  const place = islandFor(params.get("place"));
 
+  function drop(...keys: string[]) {
+    const next = new URLSearchParams(window.location.search);
+    keys.forEach((key) => next.delete(key));
+    setParams(next, { replace: true, state: { own: true } });
+  }
   function set(key: "q" | "show", value: string) {
     if (key === "q") setQ(value);
     // Read the live address: params can be one render behind when typing or tapping fast.
@@ -147,6 +161,21 @@ export function ProductsPage() {
     if (window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
   }, [typed, show]);
 
+  // The bar takes the dark ground while the Coca-Cola half is under it.
+  const [dark, setDark] = useState(false);
+  const half = useRef<HTMLDivElement>(null);
+  const listing = !typed;
+  useEffect(() => {
+    const el = half.current;
+    if (!el) return;
+    const watch = new IntersectionObserver(([entry]) => setDark(Boolean(entry?.isIntersecting)), { rootMargin: "0px 0px -96% 0px" });
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      setDark(false);
+    };
+  }, [listing, show]);
+
   const sides = (["foremost", "coke"] as const).map((side) => ({
     side,
     groups: GROUPS.filter((g) => g.side === side)
@@ -167,7 +196,7 @@ export function ProductsPage() {
         <p>Find a product, tap it, and ask us about it.</p>
       </div>
       <div ref={start} />
-      <div className="bar">
+      <div className={dark ? "bar on-dark" : "bar"} data-dark={dark ? "" : undefined}>
         <div className="find-box">
           <Search size={22} aria-hidden="true" />
           <input ref={input} type="search" aria-label="Search products" placeholder="Try milk, Sprite or 5 gal" value={q} onChange={(e) => set("q", e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
@@ -189,16 +218,24 @@ export function ProductsPage() {
           {GROUPS.map((g) => chip(g.id, g.short))}
         </div>
       </div>
+      {place && (
+        <p className="for">
+          Your questions will say <strong>{place.name}</strong>.{" "}
+          <button type="button" onClick={() => drop("place")}>
+            Clear
+          </button>
+        </p>
+      )}
       <p className="count" role="status">
-        {typed || show ? (found.length === 0 ? "No matches" : near ? `No exact match for “${typed}”. The closest we list:` : `${found.length} ${found.length === 1 ? "match" : "matches"}`) : ""}
+        {typed || show ? (found.length === 0 ? "No matches" : say ? `No “${typed}” on this list.` : flavor ? `“${typed}” is only a flavor here:` : near ? `No exact match for “${typed}”. The closest we list:` : `${found.length} ${found.length === 1 ? "match" : "matches"}`) : ""}
       </p>
 
       {found.length === 0 && (
         <div className="none">
           <h2>No “{typed}” on this list.</h2>
-          {elsewhere.length > 0 ? (
+          {elsewhere && elsewhere.items.length > 0 ? (
             <>
-              <p>There {elsewhere.length === 1 ? "is 1 match" : `are ${elsewhere.length} matches`} in our other lines.</p>
+              <p>{elsewhere.near ? "There’s something close" : `There ${elsewhere.items.length === 1 ? "is 1 match" : `are ${elsewhere.items.length} matches`}`} in our other lines.</p>
               <p className="btns">
                 <button type="button" className="btn-red" onClick={() => set("show", "")}>
                   Search everything
@@ -207,17 +244,17 @@ export function ProductsPage() {
             </>
           ) : (
             <>
-              {instead ? <p>{instead} Don’t see a size or flavor? Ask us.</p> : <p>The list isn’t everything. Ask us and we’ll tell you if we carry it.</p>}
+              <p>The list isn’t everything. Ask us and we’ll tell you if we carry it.</p>
               <p className="btns">
-                <button type="button" className="btn-red" onClick={() => ask(instead ? "general" : `find:${typed}`)}>
-                  {instead ? "Ask us" : `Ask about “${typed.length > 24 ? `${typed.slice(0, 24)}…` : typed}”`}
+                <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
+                  Ask about “{short}”
                 </button>
                 <button
                   type="button"
                   className="btn-line"
                   onClick={() => {
                     setQ("");
-                    setParams({}, { replace: true, state: { own: true } });
+                    drop("q", "show");
                   }}
                 >
                   See the whole list
@@ -232,11 +269,12 @@ export function ProductsPage() {
       {typed
         ? found.length > 0 && (
             <div className="hits">
+              {say && <p className="hits-say">{say}</p>}
               <Rows items={found} thumbs />
               <p>
-                Don’t see a size or flavor?{" "}
-                <button type="button" onClick={() => ask("general")}>
-                  Ask us
+                {near ? "Not what you need?" : "Don’t see a size or flavor?"}{" "}
+                <button type="button" onClick={() => ask(`find:${typed}`)}>
+                  Ask about “{short}”
                 </button>
               </p>
               {found.some(isCoke) && (
@@ -249,7 +287,7 @@ export function ProductsPage() {
         : sides.map(
             ({ side, groups }) =>
               groups.length > 0 && (
-                <div key={side} id={side === "coke" ? "coca-cola" : "foremost"} className={`side side-${side}${side === "coke" ? " on-dark" : ""}`}>
+                <div key={side} ref={side === "coke" ? half : undefined} id={side === "coke" ? "coca-cola" : "foremost"} className={`side side-${side}${side === "coke" ? " on-dark" : ""}`}>
                   {side === "coke" && (
                     <p className="side-note">
                       <Coke /> lines we supply. Your question goes to Foremost and <Coke /> Guam, who share one number.

@@ -359,15 +359,15 @@
     "file": "coke-guam-old-warehouse.webp",
     "kind": "photo",
     "widths": [
-      860,
-      1540
+      640,
+      907
     ],
     "quality": 58,
     "extract": {
-      "left": 470,
-      "top": 440,
-      "width": 1540,
-      "height": 500
+      "left": 366,
+      "top": 490,
+      "width": 907,
+      "height": 527
     }
   },
   "blend": {

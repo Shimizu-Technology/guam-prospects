@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { Coke, CowArt, Patch, PatchOutlines, type PatchName } from "../art/art";
 import { GUAM, mapUrl, SLUG } from "../places";
+import { useKeep } from "../useAsk";
 
 const STORY: { year: string; text: ReactNode; patch?: PatchName }[] = [
   { year: "1949", text: "International Dairy Supply Co. is awarded a contract for milk and ice cream for the military on Guam, under the Blue Seal label.", patch: "y1949" },
@@ -18,6 +19,7 @@ const STORY: { year: string; text: ReactNode; patch?: PatchName }[] = [
 ];
 
 export function ChamooritaPage() {
+  const keep = useKeep();
   return (
     <div className="story">
       <section className="meet">
@@ -61,7 +63,7 @@ export function ChamooritaPage() {
             {GUAM.address[1]}
           </address>
           <p className="btns">
-            <Link className="btn-red" to={`/${SLUG}/products`}>
+            <Link className="btn-red" to={keep(`/${SLUG}/products`)}>
               Find a product
             </Link>
             <a className="btn-line" href={mapUrl(GUAM.address)} target="_blank" rel="noopener noreferrer">

@@ -159,7 +159,7 @@
   "name": "Super Coffee Vanilla Latte",
   "pack": "Single bottle",
   "cut": "super-vanilla",
-  "tall": 78,
+  "tall": 62,
   "tint": "#d9b66c",
   "also": "coffee latte"
  },
@@ -169,7 +169,7 @@
   "name": "Super Coffee Mocha Latte",
   "pack": "Single bottle",
   "cut": "super-mocha",
-  "tall": 78,
+  "tall": 62,
   "tint": "#8a5a3c",
   "also": "coffee latte"
  },
@@ -180,7 +180,7 @@
   "pack": "25 g protein, 1 g sugar",
   "also": "protein coffee",
   "cut": "super-protein",
-  "tall": 78,
+  "tall": 62,
   "tint": "#a8745a"
  },
  {
@@ -277,7 +277,7 @@
   "cut": "freal-strawberry-banana",
   "tall": 88,
   "tint": "#e58fa0",
-  "also": "freal shake shakes blender frozen cup",
+  "also": "freal shake shakes frozen",
   "unsized": true
  },
  {
@@ -289,7 +289,7 @@
   "cut": "freal-mango",
   "tall": 88,
   "tint": "#f0a63c",
-  "also": "freal shake shakes blender frozen cup",
+  "also": "freal shake shakes frozen",
   "unsized": true
  },
  {
@@ -301,7 +301,7 @@
   "cut": "freal-acai",
   "tall": 88,
   "tint": "#7a3a78",
-  "also": "freal shake shakes blender frozen cup",
+  "also": "freal shake shakes frozen",
   "unsized": true
  },
  {
@@ -313,7 +313,7 @@
   "cut": "freal-chocolate",
   "tall": 88,
   "tint": "#6b4027",
-  "also": "freal shake shakes blender frozen cup milk shake",
+  "also": "freal shake shakes frozen milk shake",
   "unsized": true
  },
  {
@@ -325,7 +325,7 @@
   "cut": "freal-vanilla",
   "tall": 88,
   "tint": "#e9d9a8",
-  "also": "freal shake shakes blender frozen cup milk shake",
+  "also": "freal shake shakes frozen milk shake",
   "unsized": true
  },
  {
@@ -337,7 +337,7 @@
   "cut": "freal-snickers",
   "tall": 88,
   "tint": "#5a3420",
-  "also": "freal shake shakes blender frozen cup milk shake",
+  "also": "freal shake shakes frozen milk shake",
   "unsized": true
  },
  {
@@ -349,7 +349,7 @@
   "cut": "freal-mint",
   "tall": 88,
   "tint": "#8ccdb0",
-  "also": "freal shake shakes blender frozen cup milk shake",
+  "also": "freal shake shakes frozen milk shake",
   "unsized": true
  },
  {
@@ -361,7 +361,7 @@
   "cut": "freal-pb-cup",
   "tall": 88,
   "tint": "#d98a2b",
-  "also": "freal shake shakes blender frozen cup milk shake peanut butter cup",
+  "also": "freal shake shakes frozen milk shake peanut butter cup cups",
   "unsized": true
  },
  {
@@ -373,7 +373,7 @@
   "cut": "freal-oreo",
   "tall": 88,
   "tint": "#2f4f9e",
-  "also": "freal shake shakes blender frozen cup milk shake cookies and cream",
+  "also": "freal shake shakes frozen milk shake cookies and cream",
   "unsized": true
  },
  {
@@ -385,7 +385,7 @@
   "cut": "freal-cake",
   "tall": 88,
   "tint": "#e3a9c4",
-  "also": "freal shake shakes blender frozen cup milk shake",
+  "also": "freal shake shakes frozen milk shake",
   "unsized": true
  },
  {
@@ -397,7 +397,7 @@
   "cut": "freal-mystery",
   "tall": 88,
   "tint": "#6f6f8f",
-  "also": "freal shake shakes blender frozen cup milk shake",
+  "also": "freal shake shakes frozen milk shake",
   "unsized": true
  },
  {
@@ -438,7 +438,7 @@
   "name": "Coke Zero Sugar",
   "pack": "",
   "kind": "Fountain beverage base",
-  "also": "coca-cola bib soda soft drink pop post mix post-mix coke sugar free no sugar",
+  "also": "coca-cola bib soda soft drink pop post mix post-mix coke sugar free no sugar syrup",
   "unsized": true
  },
  {
@@ -463,7 +463,7 @@
   "name": "Sprite Zero",
   "pack": "",
   "kind": "Fountain beverage base",
-  "also": "bib soda soft drink pop post mix post-mix sprite zero sugar sugar free no sugar",
+  "also": "bib soda soft drink pop post mix post-mix sprite zero sugar sugar free no sugar syrup",
   "unsized": true
  },
  {
@@ -581,7 +581,7 @@
   "name": "Dispensers and displays",
   "pack": "",
   "kind": "Drink dispensers and display materials",
-  "also": "dispenser fountain machine soda machine drink machine equipment rack"
+  "also": "dispenser fountain machine soda machine drink machine equipment rack beverage dispenser"
  },
  {
   "id": "coke-cans",
@@ -749,7 +749,7 @@
   "name": "Topo Chico Sabores",
   "pack": "",
   "kind": "",
-  "also": "sparkling water soda water seltzer",
+  "also": "sparkling water",
   "unsized": true
  },
  {
@@ -758,7 +758,7 @@
   "name": "Seagram’s",
   "pack": "",
   "kind": "",
-  "also": "ginger ale mixers club soda water seltzer tonic",
+  "also": "ginger ale mixers",
   "unsized": true
  }
 ]
