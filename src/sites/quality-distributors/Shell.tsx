@@ -81,7 +81,9 @@ export function Shell({ children }: { children: ReactNode }) {
                   {CONTACT.name}
                 </Link>
                 <nav aria-label="Main">
-                  <NavLink to={`${BASE}/holds`}>Find an item</NavLink>
+                  <NavLink to={`${BASE}/holds`} aria-label="Find an item">
+                    Find<span className="qd-long">&nbsp;an item</span>
+                  </NavLink>
                   <NavLink to={`${BASE}/contact`}>Contact</NavLink>
                   <a className="qd-head-phone" href={CONTACT.phoneHref} aria-label={`Call ${CONTACT.phone}`}>
                     <span>{CONTACT.phone}</span>

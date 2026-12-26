@@ -13,6 +13,8 @@ export interface Hint {
   supplies?: boolean;
   /** Says how a thing tastes or what it's packed in, so a food named after it wins: "teriyaki chicken" is chicken. */
   flavor?: boolean;
+  /** An order line cut short could be this, so nobody can say it isn't there. */
+  cut?: boolean;
 }
 
 export const HINTS: readonly Hint[] = [
@@ -78,7 +80,9 @@ export const HINTS: readonly Hint[] = [
   { ask: "ground chicken, ground turkey, ground pork, ground lamb", hold: "frozen" },
   { ask: "ground meat, minced meat", foods: "ground-beef" },
   { ask: "lamb, lamb chop, goat, veal, mutton, venison, bison, rabbit, rack of lamb", hold: "frozen" },
-  { ask: "duck, goose, quail, cornish hen, game hen, pheasant", hold: "frozen" },
+  { ask: "duck, goose, quail, pheasant", hold: "frozen" },
+  // One order line is cut short at "CORNISH H", so nobody can say it isn't there.
+  { ask: "cornish hen, game hen, cornish game hen", hold: "frozen", cut: true },
   { ask: "whole chicken, fryer chicken, roaster chicken, roasting chicken, rotisserie chicken, chicken leg, drumstick, chicken drumstick, chicken leg quarter, leg quarter, chicken piece, fried chicken", foods: "eight-cut-chicken chicken-quarters chicken" },
   { ask: "chicken feet, chicken liver, chicken gizzard, gizzard, chicken heart, chicken neck, chicken skin", hold: "frozen" },
   { ask: "karaage, chicken karaage", foods: "chicken-thighs chicken-tenderloins" },
@@ -174,11 +178,12 @@ export const HINTS: readonly Hint[] = [
   { ask: "gum, chukulati, lollipop, chocolate bar, chocolate, milk chocolate, dark chocolate, jelly bean, snicker, kit kat, m m, reese, skittle, twix, gummy, chewing gum", foods: "candy", flavor: true },
   { ask: "hard candy", foods: "candy" },
   { ask: "red bull, monster, monster energy, rockstar", foods: "energy-drinks" },
-  { ask: "gatorade, powerade, electrolyte, electrolyte drink", foods: "sports-drinks" },
+  { ask: "gatorade, powerade, fruit punch, electrolyte, electrolyte drink", foods: "sports-drinks" },
   { ask: "cola, coke, coca cola, diet coke, pepsi, sprite, 7up, 7 up, root beer, ginger ale, tonic, tonic water, club soda, sparkling water, seltzer, soda water, soda can", foods: "carbonated-drinks" },
   { ask: "bottled water, drinking water, purified water, mineral water, water bottle", foods: "spring-water" },
   { ask: "apple juice, grape juice, cranberry juice, pineapple juice, tomato juice, mango juice, fruit juice, juice box, lemon juice, lime juice, calamansi juice, orange concentrate, juice concentrate", foods: "orange-juice" },
-  { ask: "lemonade, smoothie, kombucha, fruit punch, hawaiian punch, soda syrup, drink mix, tea, iced tea, ice tea, green tea, bubble tea, boba, milk tea, swiss miss, matcha, tea bag, hot chocolate, hot cocoa", hold: "dry" },
+  { ask: "lemonade, smoothie, kombucha, hawaiian punch, tea, iced tea, ice tea, green tea, bubble tea, boba, milk tea, swiss miss, matcha, tea bag, hot chocolate, hot cocoa", hold: "dry" },
+  { ask: "drink mix, soda syrup, beverage base", hold: "dry", cut: true },
   { ask: "espresso, espresso bean, cappuccino, latte, decaf, decaf coffee, coffee bean, instant coffee, ground coffee, cold brew, iced coffee, kona coffee", foods: "coffee" },
   { ask: "beer, wine, red wine, white wine, cooking wine, liquor, alcohol, vodka, rum, whiskey, sake, soju, shochu, tequila, champagne, gin, brandy, caviar, saffron, truffle, foie gras, escargot, quinoa, protein bar, vitamin, supplement, energy bar" },
 
@@ -196,7 +201,7 @@ export const HINTS: readonly Hint[] = [
 ];
 
 /** The orders that say boneless are the ones without bones. */
-export const BONELESS = /\b(?:without|with no|no|w\/?o) (?:the |any )?bones?\b(?! broth)/gi;
+export const BONELESS = /\b(?:(?:without|with no|no|w\/?o) (?:the |any )?bones?\b(?! broth)(?:[ -]in\b)?|not bone[ -]in\b)/gi;
 /** Kitchen shorthand, other languages and spellings, in the words the lists use. Only for finding a match: the buyer's own words are kept. */
 export const SAME_WORDS: readonly [RegExp, string][] = [
   [/\bb ?s\b|\bbnls sknls\b/g, "boneless skinless"],
@@ -225,6 +230,9 @@ export const SAME_WORDS: readonly [RegExp, string][] = [
   [/\bma?nn?ok\b/g, "chicken"],
   [/\bsugger\b/g, "sugar"],
   [BONELESS, "boneless"],
+  [/\bbone in\b/g, "bonein"],
+  [/\b(?:non|un) breaded\b/g, "unbreaded"],
+  [/\bbreading\b/g, "breaded"],
   [/\bp ?(?:and )?d\b/g, "peeled deveined"],
   [/\b(bun|wing|rib|egg|chip|nugget|tender)z\b/g, "$1s"],
   [/\bmaalat\b/g, "salted"],
@@ -319,16 +327,47 @@ export const ABOUT_OURS = /^(?:is|are|does|do|was|were|where does|where is|where
 
 /** "Not frozen", "without shells", "instead of beef": what comes next is what they don't want, so it's never the answer. */
 export const UNWANTED = /(?:(?:,\s*)?\bbut\s+)?\b(?:not|without|no|except(?: for)?|instead of|rather than)\s+(?:any\s+|the\s+)?(?!\d|have\b|carry\b|sell\b|sure\b|only\b|just\b)(?=\S)/i;
-/** Other ways to say "no": "keep the dairy out", "nothing with shrimp", "omit the wings", "don't send bacon". */
+/** Other ways to say "no", each put as "no" and the food, or as the food they do want and then "no". Read in this order. */
 export const LEAVE_OUT: [RegExp, string][] = [
-  [/\b(?:keep|leave|leaving|keeping) (?:out |off )(?:any |all |the )*(?=\S)/gi, "no "],
-  [/\b(?:keep|leave|leaving|keeping|take) (?:any |all |the )*((?:[^\s,.;]+ ){0,3}?[^\s,.;]+) (?:out|off)\b(?: of (?:it|this|that|them|there|the \w+|my \w+|our \w+))?/gi, "no $1"],
+  // "W/o", "w/out", "n0 shrimp" and "wings -bacon"
+  [/\bw\s?\/\s?o(?:ut)?\b/gi, "without"],
+  [/\bn0(?= )/gi, "no"],
+  [/(^|\s)-(?=[a-z]{3})/gi, "$1no "],
+  // "Swap bacon for ham", "prefer chicken to pork": one goes and the other is what they're after.
+  [/\b(?:swap|replace|switch|trade|change)(?: out)?(?: from)? (?:any |all |the |my |our |that )*([^,.;]+?) (?:for|with|to) (?=\S)/gi, "no $1, just "],
+  [/\bprefer(?:s|red)? ([^,;]+?) (?:to|over|instead of|rather than) (?:any |all |the )*(?=\S)/gi, "$1, no "],
+  [/\bprefer(?:s|red)? (?=\S)/gi, "just "],
+  // "Nothing but beef" is only beef.
+  [/\b(?:nothing|none) (?:but|except|other than) (?=\S)/gi, "just "],
+  // "Bacon that isn't smoked", "never frozen"
+  [/\b(?:(?:that|which) (?:is|are|was|were)(?:n['’]?t| not)|never) (?=(?:frozen|breaded|smoked|cooked|raw|sliced|thawed|precooked|boneless|bone)\b)/gi, "not "],
+  // "Neither beef nor pork"
+  [/\bneither (?:the |any )*/gi, "no "],
+  // "Pork is out, chicken only", "prawns are a no-go". "Chicken is out, need 5 cases" has run out of it.
+  [/\b((?:[^\s,.;:]+ ){0,2}?[^\s,.;:]+) (?:is|are) (?:a )?(?:no[ -]?go|off the (?:table|menu|list)|off[ -]limits|a no|not (?:wanted|needed|allowed|ok|okay|welcome|for us))\b/gi, "no $1"],
+  [/\b((?:[^\s,.;:]+ ){0,2}?[^\s,.;:]+) (?:is|are) out\b(?! of)(?=.*\b(?:only|just|instead)\b)/gi, "no $1"],
+  // "Pork no", "bacon? no thanks"
+  [/\b([^\s,.;:?!]+(?: [^\s,.;:?!]+)?)\s?[?:,-]?\s?\bno(?:pe)?(?: thanks?| thank you| way| po| please)?[.!]*(?=\s*(?:$|[,;]))/gi, "no $1"],
+  [/\b(?:(?:keep|leave|leaving|left|keeping) (?:out|off)|(?:take|taking) (?:out|off)(?= the| all| any)) (?:any |all |the )*(?=\S)/gi, "no "],
+  [/\b(?:keep|leave|leaving|keeping|take|taking|cut|cross|strike|scratch) (?:any |all |the |my |our )*((?:[^\s,.;]+ ){0,3}?[^\s,.;]+) (?:out|off)\b(?: of (?:it|this|that|them|there|the \w+|my \w+|our \w+)| (?:the|my|our) (?:list|order))?/gi, "no $1"],
   [/\b(?:nothing|none|not anything) (?:with|that has|that have|that contains?|containing|has|made (?:with|from|of)|of|in) (?:any |all |the )*([^,.;]+?)(?: in (?:it|them))?(?=[,.;]|$)/gi, "no $1"],
-  [/\b(?:omit|omitting|avoid|avoiding|skip|skipping|exclude|excluding|minus|hold the|nix|lose the|(?:any|every)thing (?:but|except|besides|other than)|other than|apart from|aside from|stay(?:ing)? away from|steer(?:ing)? clear of|not (?:a fan of|into|keen on)|free (?:of|from)) (?:any |all |the )*(?=\S)/gi, "no "],
-  [/\b(?:do not|don['’]?t|does not|doesn['’]?t|never) (?:want|need|send|include|add|bring|like|give (?:me|us)|put(?: in)?) (?:me |us )?(?:any |all |the )*(?=\S)/gi, "no "],
+  [
+    /\b(?:omit|omitting|avoid|avoiding|skip|skipping|exclude|excluding|excepting|minus|hold the|nix|lose the|ditch|forget|86|eighty[ -]six|cancel|remove|scratch|drop(?! ?off| ?ship)|cut out|pass on|(?:stop|quit) (?:sending|ordering|buying|giving|bringing|with)?(?: us| me)?|hates?|dislikes?|sans|besides|(?:any|every)thing (?:but|except|besides|other than)|all but|other than|apart from|aside from|stay(?:ing)? away from|steer(?:ing)? clear of|sick of|tired of|not (?:(?:a )?(?:big )?fans? of|into|keen on|interested in|looking for|after)|no (?:need (?:for|of)|need|interest in|use for|thanks? (?:on|to|for)|longer (?:want|need|ordering|buying))|free (?:of|from)|munga|taya['’]?|ti ya['’]?-?hu|ayaw(?: ko| namin| kami)?|huwag(?: po)?(?: ang| ng)?|walang|wala|bawal(?: ang)?|hindi)(?: (?:ng|sa|ang|yo['’]?|any|all|the|more|our|my))* (?=\S)/gi,
+    "no ",
+  ],
+  [/\bno more (?!than\b)(?!.*\b(?:need|order|left|send|until)\b)(?=\S)/gi, "no "],
+  [/\b(?:(?:do not|don['’]?t|does not|doesn['’]?t|won['’]?t|will not|never) (?:want|need|send|include|add|bring|like|use|take|serve|give|put(?: in)?)|can(?:['’]?t| ?not) (?:do|use|stand|take|serve)) (?:me |us )?(?:any |all |the |more )*(?=\S)/gi, "no "],
 ];
-/** They like one sort and not another. The kit reads these as foods to leave out. */
-export const CHOICE = /(?:\bbut(?: with)? (?:not?|without)|,\s*not)\s/i;
+/** It says "no" and could mean either one: "substitute ham for bacon". */
+export const EITHER_WAY = /\bsubstitut\w* \S.* (?:for|with|by)\b/i;
+/** Left out for an allergy, a diet or a faith, by how it's put. */
+export const FOR_A_DIET = /\bfree\b(?! (?:delivery|shipping|sample|range))|(?<!bone|skin|seed)less\b|\bnon[ -]?\w|\b(?:eat|eats|eating|consume|touch|allerg\w*|intoleran\w*|diet\w*|relig\w*)\b|\b(?:can(?:['’]?t| ?not)|cannot) have\b/i;
+/** Foods made of several things. Nobody can say from here that the one they ruled out isn't in them. */
+export const MADE_OF_MORE = /breaded|nugget|chicken tenderloin|sausage|waffle|pastr|muffin|roll|toast|crust|tortilla|lasagna|enchilada|burrito|sandwich|meatloaf|canned (?:goods|chili)|candy|cookie|granola|dressing|sauce|cereal|pasta|chips/i;
+/** Asked for one shellfish left out, the others aren't offered in its place. */
+export const SHELLFISH = /shrimp|lobster|crab/i;
+/** Whether it's in, and not what it is. */
+export const STOCK = /\b(?:in stock|on hand|available|availability|in this week|do (?:you|u|ya|yall)(?: guys)?(?: still| currently)? have|have you got|you got|got any|is there|are there)\b/i;
 /** Left out for an allergy, a diet or a faith, however it's put. */
 export const NEVER_A_CHOICE = new Set("shellfish nut peanut almond walnut cashew pecan pistachio hazelnut macadamia sesame soy soya soybean wheat gluten dairy lactose casein whey meat gelatin lard alcohol msg sulfite sulphite nitrate nitrite".split(" "));
 
@@ -359,7 +398,9 @@ export const NOT_THE_SAME = new Set("non free vegan vegetarian meatless plant ba
 /** Cuts and shapes at the end: "halibut fillet" is still halibut. */
 export const SHAPES = new Set("fillet filet steak piece strip stick slice cube portion chunk nugget meat loin dip".split(" "));
 /** How it's cut, kept or raised. The orders say something else, or nothing, so the food is close and no more. */
-export const ASIDE = new Set("bone boneless skin skinless on off fresh raw cooked dried smoked sliced diced shredded chopped whole breaded unbreaded peeled deveined marinated seasoned frozen chilled fully pre precooked local salted grade a deli tail head shell".split(" "));
+export const ASIDE = new Set("bone bonein boneless skin skinless on off fresh raw cooked dried smoked sliced diced shredded chopped whole breaded unbreaded peeled deveined marinated seasoned frozen chilled fully pre precooked local salted grade a deli tail head shell".split(" "));
+/** On an order line, but too plain a word to mean it by itself. */
+export const TOO_PLAIN = new Set("bone full low off light dark whole fat cap".split(" "));
 /** Packs named at the end: "ketchup packets" is ketchup. */
 export const PACKS_LAST = new Set("bag box can tin jar packet pouch bottle tub case pack sachet carton sack tray crate".split(" "));
 /** Too broad to lead anywhere from the end of a longer name: a sushi roll isn't a dinner roll. */

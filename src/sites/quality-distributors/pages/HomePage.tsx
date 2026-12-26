@@ -33,8 +33,7 @@ export function HomePage() {
           <div>
             <h3 className="qd-h3">Our USDA listings</h3>
             <p>
-              The USDA lists our Harmon address for imported meat and poultry (since October 2017) and export certification (since August
-              2018).
+              The USDA lists our Harmon address for imported products (since October 2017) and export certification (since August 2018).
             </p>
           </div>
           <Chart />

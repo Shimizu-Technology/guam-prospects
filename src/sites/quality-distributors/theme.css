@@ -238,10 +238,10 @@ html:not([data-qd]) body::after {
       margin-right: -10px;
     }
   }
-  /* The narrowest phones have no room beside the two links. The number opens the footer and the Contact page. */
+  /* The narrowest phones say "Find", so the call button fits beside it. */
   @media (max-width: 389px) {
-    .qd-head-phone {
-      display: none !important;
+    .qd-long {
+      display: none;
     }
   }
 
@@ -531,14 +531,17 @@ html:not([data-qd]) body::after {
   .qd-tin-row {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 0 5px;
+    gap: 10px 0;
     margin-top: 30px;
   }
   .qd-tin-row svg {
     display: block;
     width: 100%;
-    position: relative;
-    z-index: 1;
+    padding-inline: 2px;
+    box-sizing: border-box;
+  }
+  .qd-tin-row svg:nth-child(-n + 14) {
+    border-bottom: 4px solid var(--ink);
   }
 
   /* Club */
@@ -603,28 +606,30 @@ html:not([data-qd]) body::after {
   .qd-search {
     position: relative;
   }
-  .qd-search input {
+  .qd-search textarea {
+    display: block;
     width: 100%;
-    height: 50px;
-    padding: 0 84px 0 14px;
+    min-height: 50px;
+    max-height: 8.2em;
+    padding: 11px 84px 11px 14px;
     border: 2px solid var(--ink);
     border-radius: 0;
     background: #fff;
     color: var(--ink);
-    font: 500 1.0625rem/1 var(--d-font-sans);
+    font: 500 1.0625rem/1.42 var(--d-font-sans);
     appearance: none;
+    resize: none;
+    field-sizing: content;
   }
-  .qd-search input::-webkit-search-cancel-button {
-    display: none;
-  }
-  .qd-search input::placeholder {
+  .qd-search textarea::placeholder {
     color: var(--slate);
     opacity: 1;
   }
   .qd-search button {
     position: absolute;
-    inset: 3px 3px 3px auto;
+    inset: 3px 3px auto auto;
     min-width: 64px;
+    height: 44px;
     border: 0;
     background: none;
     font-weight: 700;
@@ -742,9 +747,6 @@ html:not([data-qd]) body::after {
     font-weight: 600;
     line-height: 1.3;
   }
-  .qd-wide {
-    display: none;
-  }
 
   .qd-names {
     margin-top: 26px;
@@ -818,8 +820,7 @@ html:not([data-qd]) body::after {
   }
   .kit-panel:has(.kit-message) .qd-source,
   /* Once a food is taken off the message, nothing here still talks about it. */
-  .kit-panel:not(:has([data-remove])) .qd-source,
-  .kit-suggest ~ .kit-suggest {
+  .kit-panel:not(:has([data-remove])) .qd-source {
     display: none;
   }
 
@@ -1089,9 +1090,6 @@ html:not([data-qd]) body::after {
 }
 @media (min-width: 700px) {
   [data-site="quality-distributors"] {
-    .qd-wide {
-      display: inline;
-    }
     .qd-from {
       font-size: 0.9375rem;
     }
@@ -1176,10 +1174,19 @@ html:not([data-qd]) body::after {
     .qd-marks li p {
       max-width: 27rem;
     }
+    /* The words beside three full shelves */
+    .qd-tins .qd-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: clamp(32px, 6vw, 96px);
+      align-items: center;
+    }
     .qd-tin-row {
-      grid-template-columns: repeat(21, 1fr);
-      gap: 0 3px;
-      margin-top: 44px;
+      gap: 14px 0;
+      margin-top: 0;
+    }
+    .qd-tin-row svg:nth-child(-n + 14) {
+      border-bottom-width: 5px;
     }
     .qd-pitch circle {
       display: inline;
@@ -1188,9 +1195,17 @@ html:not([data-qd]) body::after {
       margin-top: 0;
     }
     .qd-club .qd-wrap {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      grid-template-columns: minmax(0, 1fr) clamp(250px, 27vw, 380px);
+      gap: 32px 48px;
       align-items: center;
-      padding-block: 96px;
+      padding-block: 36px;
+    }
+    .qd-club .qd-h2 {
+      font-size: clamp(1.7rem, 2.75vw, 2.5rem);
+    }
+    .qd-club p {
+      max-width: 40rem;
+      margin-top: 10px;
     }
 
     .qd-names ul {
@@ -1214,6 +1229,12 @@ html:not([data-qd]) body::after {
     .qd-shelves .qd-art {
       width: calc(100% - 36px);
       height: 128px;
+    }
+    /* On one line each, so a shelf is one straight board */
+    .qd-shelves span {
+      padding-inline: 0;
+      font-size: clamp(0.8125rem, 1.75vw, 0.9375rem);
+      white-space: nowrap;
     }
     /* One or two drawings keep the size they'd have in a full row, and the names start beside them */
     .qd-foods[data-few] {
@@ -1260,21 +1281,6 @@ html:not([data-qd]) body::after {
     }
     .qd-names ul {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    /* The words beside three full shelves */
-    .qd-tins .qd-wrap {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-      gap: clamp(40px, 6vw, 96px);
-      align-items: center;
-    }
-    .qd-tin-row {
-      grid-template-columns: repeat(7, 1fr);
-      gap: 14px 0;
-      margin-top: 0;
-    }
-    .qd-tin-row svg:nth-child(-n + 14) {
-      border-bottom: 5px solid var(--ink);
     }
     .qd-foot-main {
       grid-template-columns: minmax(0, 1fr) auto auto;

@@ -118,7 +118,7 @@ export function HoldsPage() {
   }, [params, wentBack]);
   useEffect(() => () => window.clearTimeout(later.current), []);
 
-  const box = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLDivElement>(null);
   /** True from a visitor's own change until the page has shown it. Back and Forward keep their old place. */
@@ -177,17 +177,17 @@ export function HoldsPage() {
   const words = query.trim();
   const found = words ? find(words) : undefined;
   const matched = found?.kind === "match" || found?.kind === "start";
-  // A suggestion can come from any hold, so no single one is marked as the place it came from.
-  const tab = found && !matched ? null : only;
-  const shown = found && matched ? found.foods.filter((food) => !tab || food.hold === tab) : [];
-  const others = found && matched ? found.foods.length - shown.length : 0;
-  const elsewhere = shown.length === 0 && matched ? found?.foods[0] : undefined;
+  const tab = only;
+  // A hold narrows what the search found. It never starts the search over, so whatever they left out stays out.
+  const shown = found ? found.foods.filter((food) => !tab || food.hold === tab) : [];
+  const others = found ? found.foods.length - shown.length : 0;
+  const elsewhere = shown.length === 0 ? found?.foods[0] : undefined;
+  const see = found && !found.no && found.foods.length === 0 ? (found.hold ?? (tab ? holdOf(tab) : undefined)) : undefined;
   const away = elsewhere && `${elsewhere.name}: in the ${holdOf(elsewhere.hold).name.toLowerCase()} hold.`;
   const say = found && sayFound(matched ? { ...found, foods: shown } : found);
 
   function pickTab(id: HoldId | null) {
-    if (tab === id && !(found && !matched)) return;
-    change(found && !matched ? { hold: id, q: "" } : { hold: id });
+    if (tab !== id) change({ hold: id });
   }
 
   return (
@@ -203,17 +203,19 @@ export function HoldsPage() {
             <label className="sr-only" htmlFor="qd-q">
               Search for a food or supply
             </label>
-            <input
+            <textarea
               ref={box}
               id="qd-q"
-              type="search"
+              // One line for a food, and as many as it takes for a pasted order.
+              rows={Math.min(4, query.split("\n").length)}
               enterKeyHint="search"
               autoComplete="off"
               placeholder="Try chicken or prawns"
               value={query}
               onChange={(e) => type(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
                 settle();
                 // Out of the way of the results.
                 if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
@@ -241,7 +243,9 @@ export function HoldsPage() {
               </button>
             ))}
           </div>
-          <p className="qd-from">Food from our 2007 to 2014 military orders<span className="qd-wide">, grouped for browsing</span></p>
+          <p className="qd-from">
+            Food from our <span className="qd-nowrap">2007 to 2014 military orders,</span> grouped for browsing
+          </p>
         </div>
       </div>
 
@@ -251,7 +255,7 @@ export function HoldsPage() {
       <div ref={results}>
         {found && say ? (
           <section className="qd-hold" data-hold={shown.length ? "found" : (elsewhere?.hold ?? found.hold?.id ?? "found")}>
-            {shown.length > 0 ? (
+            {matched && shown.length > 0 ? (
               <div className="qd-wrap qd-found">
                 <div>
                   <h2 className="qd-h2">{say.heading}</h2>
@@ -272,7 +276,7 @@ export function HoldsPage() {
                   </p>
                 </div>
               </div>
-            ) : elsewhere ? (
+            ) : matched && elsewhere ? (
               <div className="qd-wrap qd-none">
                 <h2 className="qd-h2">
                   {away}
@@ -292,10 +296,16 @@ export function HoldsPage() {
                 </div>
                 {found.answer && <Known answer={found.answer} />}
                 <AskTyped found={found} />
-                {found.foods.length > 0 && <Foods foods={found.foods} found={found} />}
-                {found.hold && found.hold.id !== "paper" && (
-                  <button type="button" className="qd-link" onClick={() => change({ hold: found.hold!.id, q: "" })}>
-                    See the {found.hold.asked} we’ve supplied
+                {shown.length > 0 && <Foods foods={shown} found={found} />}
+                {away && <p>{away}</p>}
+                {others > 0 && (
+                  <button type="button" className="qd-link" onClick={() => change({ hold: null })}>
+                    See {others} {shown.length > 0 ? "more " : ""}outside {holdOf(tab ?? "frozen").name}
+                  </button>
+                )}
+                {see && see.id !== "paper" && (
+                  <button type="button" className="qd-link" onClick={() => change({ hold: see.id, q: "" })}>
+                    See the {see.asked} we’ve supplied
                   </button>
                 )}
               </div>

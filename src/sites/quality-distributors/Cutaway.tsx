@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type TouchEvent } from "react";
 import { useLocation, useNavigationType, useSearchParams } from "react-router";
 import { GoodArt } from "./art";
 import { SHIP, ShipDrawing } from "./art/Ship";
@@ -14,28 +14,31 @@ const unitOf = (el: HTMLElement) => (el.querySelector(".qd-ship-art")?.getBoundi
 const START = 60;
 const lastOf = (el: HTMLElement) => el.scrollWidth - el.clientWidth;
 /** What the edge of the screen mustn't cut: each food's name, and the draft marks on the bow. From the bow to where each begins and ends. */
-function whole(el: HTMLElement): [number, number][] {
+const whole = (el: HTMLElement) => Array.from(el.querySelectorAll(".qd-good > span, .qd-draft"), (part) => edges(el, part));
+function edges(el: HTMLElement, part: Element): [number, number] {
   const zero = el.getBoundingClientRect().left - el.scrollLeft;
-  return Array.from(el.querySelectorAll(".qd-good > span, .qd-draft"), (part) => {
-    // The letters of a name, without the space around them. (Safari can't measure drawn lettering that way.)
-    const words = document.createRange();
-    words.selectNodeContents(part);
-    const { left, right } = (part instanceof SVGElement ? part : words).getBoundingClientRect();
-    return [left - zero, right - zero];
-  });
+  // The letters of a name, without the space around them. (Safari can't measure drawn lettering that way.)
+  const words = document.createRange();
+  words.selectNodeContents(part);
+  const { left, right } = (part instanceof SVGElement ? part : words).getBoundingClientRect();
+  return [left - zero, right - zero];
 }
+const nameOf = (el: HTMLElement, id: string) => edges(el, el.querySelector(`[data-id="${id}"] > span`)!);
+/** Does either edge of the screen cut one? */
+const cuts = (names: [number, number][], at: number, wide: number, spare: number) =>
+  names.some(([left, right]) => (left - spare < at && right + spare > at) || (left - spare < at + wide && right + spare > at + wide));
 /** The nearest place to stop between two others where neither edge of the screen cuts one, with room to spare if there is any. */
 function clear(el: HTMLElement, to: number, from: number, until: number): number | undefined {
   const wide = el.clientWidth;
   const names = whole(el);
   const [low, high] = [Math.max(0, from), Math.min(lastOf(el), until)];
   for (const spare of [6, 3, 1]) {
-    const cut = (at: number) => names.some(([left, right]) => (left - spare < at && right + spare > at) || (left - spare < at + wide && right + spare > at + wide));
+    const cut = (at: number) => cuts(names, at, wide, spare);
     for (let by = 0; by <= Math.max(high - to, to - low); by += 1) for (const at of [to + by, to - by]) if (at >= low && at <= high && !cut(at)) return at;
   }
   return undefined;
 }
-const near = (el: HTMLElement, to: number) => clear(el, to, to - 30, to + 30) ?? clear(el, to, to - 130, to + 130) ?? to;
+const near = (el: HTMLElement, to: number) => clear(el, to, to - 30, to + 30) ?? clear(el, to, to - 130, to + 130) ?? clear(el, to, 0, lastOf(el)) ?? to;
 /** The far end is the stern, less whatever would leave a name cut there. */
 function moor(el: HTMLElement) {
   const hull = el.firstElementChild as HTMLElement;
@@ -58,7 +61,7 @@ const Swipe = () => (
   </span>
 );
 
-type Trip = "jump" | "quick" | "glide";
+type Trip = "jump" | "quick" | "ease" | "glide";
 
 /**
  * The opening: one long drawing you travel along. It is a plain sideways scroller, so touch,
@@ -89,6 +92,9 @@ export function Cutaway() {
   /** True while the scroll is where a button, key or link put it, so its hold is already known. */
   const aimed = useRef(false);
   const later = useRef(0);
+  const calm = useRef(0);
+  /** A finger is on the ship. */
+  const held = useRef(false);
   /** The first place to stop, at this width. */
   const first = useRef({ of: 0, at: 0 });
   /** Coasting after a drag. A tap then only stops the ship. */
@@ -121,8 +127,8 @@ export function Cutaway() {
       from = Math.max(to - reach, Math.min(to + reach, from));
       el.scrollLeft = from;
     }
-    const time = how === "quick" ? 220 : Math.min(1150, 420 + Math.abs(to - from) * 0.42);
-    const curve = how === "quick" ? quick : glide;
+    const time = how !== "glide" ? 240 : Math.min(1150, 420 + Math.abs(to - from) * 0.42);
+    const curve = how !== "glide" ? quick : glide;
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, Math.max(0, now - start) / time);
@@ -140,11 +146,26 @@ export function Cutaway() {
     const u = unitOf(el);
     if (id === "frozen") return near(el, el.clientWidth < 700 ? START * u : 0);
     const from = (w + 40) * u <= el.clientWidth ? (x - SHIP.left + w / 2) * u - el.clientWidth / 2 : (x - SHIP.left - 20) * u;
-    return near(el, Math.max(0, Math.min(lastOf(el), from)));
+    // Paper's one name is at the far side of its hold, so that hold is seen from as far on as it takes to read it.
+    const at = id === "paper" ? Math.max(from, nameOf(el, "paper-products")[1] + 10 - el.clientWidth) : from;
+    return near(el, Math.max(0, Math.min(lastOf(el), at)));
   }, []);
   const goToHold = useCallback((id: HoldId, how?: Trip) => travel(restOf(id) + (view.current?.clientWidth ?? 0) / 2, how), [restOf, travel]);
 
-  const toFood = useCallback((good: Good, how?: Trip) => travel(centerOf(good) * (view.current ? unitOf(view.current) : 1), how), [travel]);
+  /** A food is brought to the middle, or as near to it as leaves every name whole. All of it stays in view, or its name does. */
+  const toFood = useCallback(
+    (good: Good, how?: Trip) => {
+      const el = view.current;
+      if (!el) return;
+      const wide = el.clientWidth;
+      const [center, half] = [centerOf(good) * unitOf(el), (good.w * good.s * unitOf(el)) / 2];
+      const [left, right] = nameOf(el, good.id);
+      const to = Math.max(0, Math.min(lastOf(el), center - wide / 2));
+      const at = clear(el, to, Math.max(center + half, right) - wide, Math.min(center - half, left)) ?? clear(el, to, right - wide, left) ?? to;
+      travel(at + wide / 2, how);
+    },
+    [travel],
+  );
 
   useLayoutEffect(() => {
     const el = view.current;
@@ -208,9 +229,20 @@ export function Cutaway() {
     if (id !== hold.id || mine) write(id, null, id === hold.id);
   }
 
+  /** However the ship was moved, it comes to rest where every name is whole. */
+  function rest() {
+    window.clearTimeout(calm.current);
+    calm.current = window.setTimeout(() => {
+      const el = view.current;
+      if (!el || trip.current || held.current || drag.current?.moved || !cuts(whole(el), el.scrollLeft, el.clientWidth, 0.5)) return;
+      travel(near(el, el.scrollLeft) + el.clientWidth / 2, "ease", aimed.current);
+    }, 130);
+  }
+
   function onScroll() {
     const el = view.current;
     if (!el) return;
+    rest();
     // Nothing to pick lies forward of the first view. The other way it's the stern.
     if (first.current.of !== el.clientWidth) first.current = { of: el.clientWidth, at: restOf("frozen") };
     const start = el.scrollLeft <= first.current.at + 8;
@@ -260,6 +292,7 @@ export function Cutaway() {
     () => () => {
       cancelAnimationFrame(trip.current);
       window.clearTimeout(later.current);
+      window.clearTimeout(calm.current);
     },
     [],
   );
@@ -298,11 +331,17 @@ export function Cutaway() {
     delete e.currentTarget.dataset.dragging;
     // Let go on the move and it glides on. Held still first, it stays.
     if (d.moved && !still() && Math.abs(d.speed) > 2 && e.timeStamp - d.at < 80) {
-      travel(e.currentTarget.scrollLeft + e.currentTarget.clientWidth / 2 + d.speed * 8, "glide", false);
+      const el = e.currentTarget;
+      travel(near(el, Math.max(0, Math.min(lastOf(el), el.scrollLeft + d.speed * 8))) + el.clientWidth / 2, "glide", false);
       coasting.current = true;
-    }
+    } else if (d.moved) rest();
     // The click that ends a drag comes right after this; let it see that it was a drag.
     window.setTimeout(() => (drag.current = null));
+  }
+
+  function letGo(e: TouchEvent) {
+    held.current = e.touches.length > 0;
+    rest();
   }
 
   /** One tap asks. The tag stays on the food when the question is closed. */
@@ -373,6 +412,9 @@ export function Cutaway() {
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
+          onTouchStart={() => (held.current = true)}
+          onTouchEnd={letGo}
+          onTouchCancel={letGo}
         >
           <div className="qd-hull">
             <ShipDrawing />

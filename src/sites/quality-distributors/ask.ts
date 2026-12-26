@@ -6,13 +6,13 @@ export interface Ask {
   title: string;
   about: [string, string][];
   question: string;
-  /** Ours to offer beside their own words. It's theirs to add. */
+  /** Our own plain question, always, so the sheet knows which words are ours. Beside theirs it's only offered. */
   suggest?: string;
   /** For the buyer to read beside the form. It isn't part of the message. */
   note?: string;
 }
 
-/** One food. Whatever they typed is the question, exactly, and ours is only offered. With nothing typed, it's ours. */
+/** One food. Whatever they typed is the question, exactly, and ours is only offered. With nothing typed it's ours, and Remove takes it out. */
 export function askFood(food: Food, found?: Found): Ask {
   if (food.hold === "paper") return askHold(holdOf("paper"));
   // More than one thing asked for: no row for one of them.
@@ -20,8 +20,10 @@ export function askFood(food: Food, found?: Found): Ask {
   const ours = `${many(food.name) ? "Are" : "Is"} ${said(food.name)} in this week?`;
   return {
     title: `Ask about ${said(food.name)}`,
-    about: [["Asking about", food.name]],
-    ...(found ? { question: found.typed, suggest: ours } : { question: ours }),
+    // What's only near what they typed doesn't go as if they'd asked for it.
+    about: [[found && ["near", "closest"].includes(found.kind) && !found.no ? "Closest item listed" : "Asking about", food.name]],
+    question: found?.typed ?? ours,
+    suggest: ours,
     note: SOURCE_NOTE,
   };
 }
@@ -30,6 +32,7 @@ export const askHold = (hold: Hold): Ask => ({
   title: `Ask about ${hold.asked}`,
   about: [["Asking about", hold.asked[0]!.toUpperCase() + hold.asked.slice(1)]],
   question: hold.question,
+  suggest: hold.question,
 });
 
 export const askAnything: Ask = { title: "Ask a question", about: [], question: "" };
