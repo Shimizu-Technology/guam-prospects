@@ -1406,7 +1406,8 @@ function helloIn(text: string, pages: Book): string {
   const opening = text.match(/^([^\d]{2,80}?)(?=\s\d{1,3}(?: ?x)?\s+[a-z]{2,}|\s\d{1,3}x\s)/i)?.[1] ?? "";
   if (!opening || byName(pages.every, pages, text) || saysNo(opening) || UNSETTLED.test(opening) || TOGETHER.test(opening.toLowerCase())) return "";
   const only = !hear(opening).core || isTalk(opening, pages) || (/\b(?:need|needs|want|wants|send|order|add|bring|get)(?: (?:me|us))?$/i.test(opening) && !lookUp(pages.every, pages, hear(opening).core, false)?.exact);
-  if (!only) return "";
+  // "Need 2 oxtail 1 beef tongue": the asking goes with the oxtail.
+  if (!only || takeApart(opening).words.every((w) => WANTING.has(w) || FILLER.has(w))) return "";
   const rest = text.slice(opening.length).trim();
   return splitOrder(rest).flatMap((part) => byQuantity(part, pages)).length > 1 ? opening : "";
 }

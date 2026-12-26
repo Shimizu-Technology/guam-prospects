@@ -626,8 +626,8 @@ const ROUND_7: Search[] = [
   ["looking for 2 cases boneless chicken thighs, 1 case oyster sauce, 3 cases 12 oz clear cups, deliver to Dededo restaurant", /^CHICKEN THIGH/, { parts: [/^CHICKEN THIGHMEAT/, /^SAUCE OYSTER/, /CLEAR.*12 ?oz/i, null], facts: DELIVERS }],
   ["4 cases chicken karaage, 2 cases gyoza, 3 cases edamame, 1 case sesame oil, deliver to Yigo", /KARAAGE/, { parts: [/KARAAGE/, /GYOZA/, /EDAMAME/, /SESAME/, null], facts: DELIVERS }],
   ["oxtail\n2 cs rice\n16/20 shrimp", OXTAIL, { parts: [OXTAIL, /^RICE/, SHRIMP_16] }],
-  ["morning! 2 cases butter 1 case flour", null, { parts: [/BUTTER/, /FLOUR/] }],
-  ["my boss says we need 2 cases oxtail 1 case rice", null, { parts: [/TAILS/, /RICE/] }],
+  ["morning! 2 cases butter 1 case flour", null, { parts: [null, /BUTTER/, /FLOUR/] }],
+  ["my boss says we need 2 cases oxtail 1 case rice", null, { parts: [null, /TAILS/, /RICE/] }],
   ["oxtail, rice, no peanuts", null, { parts: [null, null], says: /^We can’t tell from here/ }],
   // Reading a request
   ["Deliver rice to Dededo", /^RICE/, { every: /^RICE/, facts: DELIVERS }],
