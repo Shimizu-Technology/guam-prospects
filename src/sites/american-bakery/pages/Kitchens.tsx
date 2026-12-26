@@ -1,8 +1,10 @@
 import { Link } from "react-router";
 import { Drawing } from "../art/Drawing";
 import { paintSheet } from "../art/scenes";
-import { askAbout, ASK_WHOLESALE, useAsk } from "../ask";
+import { askAbout, askWholesale, useAsk, WHOLESALE_QUESTIONS } from "../ask";
 import { bread, BUSINESS } from "../data";
+import { SitePhoto } from "../../../kit/SitePhoto";
+import site from "../site.json";
 
 const TELL = [
   ["Which bread", "The name from our list, or what you’re serving it with."],
@@ -20,9 +22,9 @@ export function KitchensPage() {
         <div className="ab-wrap ab-k-open-grid">
           <h1>Bread for your kitchen, from ours</h1>
           <div>
-            <p>We welcome wholesale orders from stores and restaurants. Our bread is already used by restaurants, schools and hotels, in the local community and on military bases.</p>
+            <p>We welcome wholesale orders from stores and restaurants. Our bread is used by restaurants, schools and hotels, in the local community and on military bases.</p>
             <div className="ab-k-actions">
-              <button type="button" className="ab-button" onClick={() => ask(ASK_WHOLESALE)}>
+              <button type="button" className="ab-button" onClick={() => ask(askWholesale())}>
                 Ask about wholesale
               </button>
               <a className="ab-phone" href={BUSINESS.tel}>
@@ -49,6 +51,10 @@ export function KitchensPage() {
       <section className="ab-section ab-tell-section">
         <div className="ab-wrap ab-tell">
           <h2>What to tell us</h2>
+          <figure className="ab-tell-photo">
+            <SitePhoto slug={site.slug} name="croutons" alt="Croutons in their clear bag with a red and a blue stripe" sizes="(max-width: 899px) 70vw, 30vw" />
+            <figcaption className="ab-photo-note">Croutons, 16 oz bag. The bag may look different today.</figcaption>
+          </figure>
           <dl>
             {TELL.map(([what, why]) => (
               <div key={what}>
@@ -57,6 +63,18 @@ export function KitchensPage() {
               </div>
             ))}
           </dl>
+          <div className="ab-samples">
+            <h3>Or start with a question</h3>
+            <ul>
+              {WHOLESALE_QUESTIONS.map((q) => (
+                <li key={q}>
+                  <button type="button" onClick={() => ask(askWholesale(q))}>
+                    {q}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 

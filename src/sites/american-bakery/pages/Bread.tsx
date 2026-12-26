@@ -76,12 +76,15 @@ function Group({ id, whole }: { id: GroupId; whole: boolean }) {
 
 const NOTE = <p className="ab-wrap ab-photo-note">Bags and packs in our photos may look different today.</p>;
 
-/** The whole list, one kind to a band. */
+/** The whole list, one kind to a band. The two shortest, at the end, share theirs. */
 function Shelves() {
-  return GROUPS.map((g, i) => (
-    <div key={g.id} className={i % 2 ? "ab-ground" : undefined}>
-      <div className="ab-wrap ab-row">
-        <Group id={g.id} whole={false} />
+  const bands = [...GROUPS.slice(0, -2).map((g) => [g]), GROUPS.slice(-2)];
+  return bands.map((band, i) => (
+    <div key={band[0]!.id} className={i % 2 ? "ab-ground" : undefined}>
+      <div className="ab-wrap ab-row" data-pair={band.length > 1 || undefined}>
+        {band.map((g) => (
+          <Group key={g.id} id={g.id} whole={false} />
+        ))}
       </div>
     </div>
   ));
@@ -247,16 +250,14 @@ export function BreadPage() {
       {!found && show && PHOTOS[show] && NOTE}
       {found && (
         <div className="ab-wrap ab-found">
-          {found.ask && (
-            <p className="ab-call">
-              <button type="button" className="ab-button" onClick={() => openAsk(askSearch(words))}>
-                Ask a question
-              </button>
-              <span>
-                or call <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
-              </span>
-            </p>
-          )}
+                    <p className="ab-call">
+            <button type="button" className="ab-button" onClick={() => openAsk(askSearch(words))}>
+              Ask a question
+            </button>
+            <span>
+              or call <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
+            </span>
+          </p>
           {found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} />}
           {found.breads.length > 0 && found.near.length > 0 && <h2>Not the same, but close</h2>}
           {found.near.length > 0 && <Rows items={found.near} closest typed={words} open={openAsk} />}

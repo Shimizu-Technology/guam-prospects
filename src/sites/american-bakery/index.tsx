@@ -87,18 +87,22 @@ function Header() {
 }
 
 function Footer() {
+  // The Stores page ends with both addresses and the phone number, so its footer doesn't start over.
+  const short = useLocation().pathname.replace(/\/$/, "").endsWith("/stores");
   return (
     <footer>
       <Stripes />
-      <div className="ab-footer">
+      <div className="ab-footer" data-short={short || undefined}>
       <div className="ab-wrap ab-footer-grid">
         <div>
           <p className="ab-motto">“Our daily bread” since 1919.</p>
-          <a className="ab-phone" href={BUSINESS.tel}>
-            {BUSINESS.phone}
-          </a>
+          {!short && (
+            <a className="ab-phone" href={BUSINESS.tel}>
+              {BUSINESS.phone}
+            </a>
+          )}
         </div>
-        {STORES.map((s) => (
+        {!short && STORES.map((s) => (
           <div key={s.name}>
             <h2>{s.name}</h2>
             <p>
@@ -172,7 +176,7 @@ export default function AmericanBakerySite() {
       </Routes>
       {ask && (
         <div data-site={site.slug} className="kit-root ab-sheet-root" onInvalidCapture={sayWhatsMissing}>
-          <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={() => setAsk(null)} />
+          <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} typed={ask.typed} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={() => setAsk(null)} />
         </div>
       )}
     </AskContext.Provider>

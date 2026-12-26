@@ -18,14 +18,17 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
   const canvas = useRef<HTMLCanvasElement>(null);
   const first = useRef(stop);
   /** Set by the drawing: send the loaf to a step, or hold it under a finger. */
-  const send = useRef<(to: number) => void>(() => undefined);
+  const send = useRef<(to: number, near?: number) => void>(() => undefined);
   const hold = useRef<(at: number) => void>(() => undefined);
-  const where = useRef(stop);
+  /** The step the loaf was last sent to. */
+  const sent = useRef(stop);
   const drag = useRef<{ x: number; at: number; id: number } | null>(null);
   const [touched, setTouched] = useState(() => kept.get("dragged") === "yes");
 
   useEffect(() => {
-    if (!drag.current) send.current(stop);
+    if (drag.current || sent.current === stop) return;
+    sent.current = stop;
+    send.current(stop);
   }, [stop]);
 
   useEffect(() => {
@@ -44,7 +47,6 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
 
     const paint = () => {
       if (!size.w) return;
-      where.current = at;
       const d = el.width / size.w;
       c.setTransform(d, 0, 0, d, 0, 0);
       c.clearRect(0, 0, size.w, size.h);
@@ -56,6 +58,8 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
       last = now;
       let more = false;
       if (held !== null) {
+        // Never further behind the hand than the step the words are on.
+        at = clamp(at, held - 0.5, held + 0.5);
         at = still.matches ? Math.round(held) : Math.abs(held - at) < 0.002 ? held : at + (held - at) * (1 - Math.exp(-dt * 18));
         more = at !== held && !still.matches;
       } else {
@@ -72,10 +76,13 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
       last = 0;
       frame = requestAnimationFrame(tick);
     };
-    send.current = (to) => {
+    // The name, the facts and the button have already changed, so the step they're about shows at once,
+    // and only its last bit of settling is seen.
+    send.current = (to, near = to ? 0.24 : 0.12) => {
       held = null;
-      const far = Math.abs(to - at);
-      trip = { from: at, to, start: 0, time: still.matches || far < 0.001 ? 1 : 460 + 420 * far ** 0.75 };
+      at = still.matches ? to : clamp(at, to - near, to + near);
+      trip = { from: at, to, start: 0, time: still.matches || Math.abs(to - at) < 0.001 ? 1 : 420 };
+      paint();
       run();
     };
     hold.current = (to) => {
@@ -127,7 +134,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
 
   function down(e: PointerEvent<HTMLDivElement>) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    drag.current = { x: e.clientX, at: where.current, id: e.pointerId };
+    drag.current = { x: e.clientX, at: stop, id: e.pointerId };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent<HTMLDivElement>) {
@@ -149,13 +156,14 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
     const far = e.clientX - d.x;
-    if (Math.abs(far) < 6) return send.current(stop);
+    if (Math.abs(far) < 6) return;
     const to = clamp(d.at + far / clamp(e.currentTarget.clientWidth * 0.32, 100, 230), 0, LAST);
     // A short flick is enough to reach the next step.
     const from = Math.round(d.at), near = Math.round(to);
     const next = near === from && Math.abs(far) > 24 ? clamp(from + Math.sign(far), 0, LAST) : near;
+    sent.current = next;
     onStop(next);
-    send.current(next);
+    send.current(next, 0.5);
   }
 
   return (

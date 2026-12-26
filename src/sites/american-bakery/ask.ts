@@ -5,8 +5,10 @@ export interface Ask {
   title: string;
   about: [string, string][];
   question: string;
-  /** A question they can add with one tap, when the box opens with what they typed. */
+  /** Our plain question. The sheet offers it, and takes it out along with the bread it asks about. */
   suggest?: string;
+  /** The question is what they typed, so Remove never takes it out, even when it matches ours. */
+  typed?: boolean;
 }
 
 export const AskContext = createContext<(ask: Ask) => void>(() => undefined);
@@ -27,7 +29,8 @@ export const askAbout = (b: Bread, typed?: string, closest = false): Ask => {
       ["Listed as", b.pack],
     ],
     question: typed ?? plain,
-    suggest: typed ? plain : undefined,
+    suggest: plain,
+    typed: !!typed,
   };
 };
 
@@ -36,11 +39,17 @@ export const askSearch = (typed: string): Ask => ({
   title: "Ask a question",
   about: [],
   question: typed,
+  typed: true,
   suggest: "What does this cost wholesale, and is it in stock?",
 });
 
-export const ASK_WHOLESALE: Ask = {
+/** What new wholesale customers need to know first, and the page doesn't say. */
+export const WHOLESALE_QUESTIONS = ["What’s the smallest order?", "Which days do you deliver?", "How do we set up a wholesale account?"];
+
+/** An empty box, or one of the questions above once it's tapped. */
+export const askWholesale = (question = ""): Ask => ({
   title: "Ask about wholesale",
-  about: [["About", "Buying bread for our business"]],
-  question: "We’d like to start ordering. What’s the minimum, which days do you deliver, and how do we set up an account?",
-};
+  about: [],
+  question,
+  suggest: question || "What’s the smallest order, and which days do you deliver?",
+});

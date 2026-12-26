@@ -11,7 +11,7 @@ export function StoresPage() {
         </h1>
         <div className="ab-stores-grid">
           <figure className="ab-plant">
-            <SitePhoto slug={site.slug} name="plant-store" alt="The American Bakery building on Army Drive, its sign over a row of upper windows" sizes="(max-width: 899px) 95vw, 52vw" priority />
+            <SitePhoto slug={site.slug} name="plant-store" alt="The American Bakery building on Army Drive, its sign over a row of upper windows" sizes="(max-width: 899px) 95vw, 440px" priority />
             <figcaption>Our main store and factory on Army Drive</figcaption>
           </figure>
           <ul>

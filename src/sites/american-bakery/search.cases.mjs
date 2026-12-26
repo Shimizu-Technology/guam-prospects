@@ -6,7 +6,6 @@
  *      line the page says, and a second line when the bakery publishes an answer
  *      = breads           (every word describes them, in order)
  *      ~ breads           (the closest, in order)
- *      ask                (the page also offers the whole search as a question)
  * 2. Every bread's own name finds it first.
  * 3. A diet word never shows a bread.
  * 4. A date is never a size or a count.
@@ -16,7 +15,8 @@
  * 8. The size typed comes first, and an amount is never a size.
  * 9. "3 cases of" and "every Friday" leave a bread they named an exact one.
  * 10. A bread they ruled out is never shown, however they said it.
- * 11. No character or word stops the search, and anything typed gets a way to ask.
+ *     "Seeds", "24 oz" and "wheat bread" can be ruled out too, and a "no" nobody listed shows no bread at all.
+ * 11. No character or word stops the search.
  * 12. In a long order, every bread is shown and everything else is named.
  * 13. What the bakery doesn't publish gets one plain line, never something that sounds like an answer.
  */
@@ -45,7 +45,6 @@ const describe = (typed) => {
     f.rest,
     f.breads.length && `= ${names(f.breads)}`,
     f.near.length && `~ ${names(f.near)}`,
-    f.ask && "ask",
   ]
     .filter(Boolean)
     .join("\n");
@@ -194,7 +193,8 @@ for (const b of BREADS) {
 }
 
 /* 10. Ruled out. */
-const RULED_OUT = ["no @", "do not send @", "don't send @", "don’t want any @", "never @", "omit @", "omit the @", "avoid @", "leave out @", "leave out the @", "leave the @ out", "keep the @ out", "keep @ out", "nothing with @", "without @", "skip the @", "hold the @", "exclude @", "minus @", "please no @", "@-free", "anything but @", "hello, no @ please"];
+const RULED_OUT = ["no @", "do not send @", "don't send @", "don’t want any @", "never @", "omit @", "omit the @", "avoid @", "leave out @", "leave out the @", "leave the @ out", "keep the @ out", "keep @ out", "nothing with @", "without @", "skip the @", "hold the @", "exclude @", "minus @", "please no @", "@-free", "anything but @", "hello, no @ please",
+  "86 the @", "cancel the @", "cancel @", "remove @", "remove the @", "drop the @", "scratch the @", "take off the @", "stop sending @", "no longer need @", "we no longer want the @", "not interested in @", "0 @", "zero @", "other than @", "apart from @", "aside from the @", "rather than @", "lose the @", "get rid of the @", "we can't serve @", "can't use @", "won't eat @", "we don't like @", "nobody eats @", "huwag @", "huwag po ang @", "ayaw ko ng @", "walang @", "-@", "w/o @", "w/out @", "n0 @", "no more @", "none of the @", "neither @", "quit sending @", "pass on the @", "ditch the @", "not @", "definitely not @", "the @ is a no", "@ not needed", "@ is off the list", "@ are out", "no @ for me", "no @ for us", "hate @", "no need for @", "delete @ from the order"];
 for (const [i, b] of BREADS.entries()) {
   const n = b.name.toLowerCase().replace(/, 4-pack$/, "");
   const other = BREADS[(i * 11 + 20) % BREADS.length];
@@ -208,14 +208,64 @@ for (const [i, b] of BREADS.entries()) {
       return [f, [...f.breads, ...f.near]];
     };
     const said = no.replace("@", () => n);
-    const [alone, left] = shown(said);
-    check(said, !left.some((x) => x.name.replace(/, 4-pack$/, "").toLowerCase() === n) && alone.ask, `Ruled out ${b.name}:`);
+    const [, left] = shown(said);
+    check(said, !left.some((x) => x.name.replace(/, 4-pack$/, "").toLowerCase() === n), `Ruled out ${b.name}:`);
     if (!apart) continue;
     for (const typed of [`${said}, just ${other.name.toLowerCase()}`, `${other.name.toLowerCase()}, ${said}`, `10 ${other.name.toLowerCase()} but ${said}`]) {
       const [f, both] = shown(typed);
       check(typed, !both.some((x) => x.name.replace(/, 4-pack$/, "").toLowerCase() === n), `Ruled out ${b.name}:`);
       if (f.line !== "We can’t tell from here. Ask us.") check(typed, both.includes(other), `Still wants ${other.name}:`);
     }
+  }
+}
+
+/* 10b. The same for a kind, a size and what's on it, with "for me", a second bread after "or", and inside an order. */
+const SAID_NO = [
+  "let's not do @","steer clear of @","@ can go","leave @ for another time","strike the @","we've had enough @","please withhold the @","forget the @","@ don't sell here","no use for @","swear off @","pull the @","keep the @ to yourself","I'd rather die than eat @","@ gives us trouble, skip","anything save for @","all except for @","we're allergic to waste so no @","kill the @","@ isn't wanted","can live without @","shouldn't include @","less @","@? no thanks","negative on the @","void the @","halt @","won't be needing @","had it with @","don't bother with @",
+  "we're good on @","all set on @","enough of the @ already","take the @ off my order","the @ didn't sell, leave it","please lose the @","@ is a hard no","@ - no","no way on the @","under no circumstances @","we've moved on from @","the kids refuse @","I'm over @","cut the @","cut out @","knock off the @","@ gets the boot","axe the @","spare me the @","@ should come off","anything except for @","what else besides @","everything minus @","@ excluded","@ not included","sold my last @, don't restock","never again @","@ nyet","nix on @","we do not carry @ anymore","@ is unnecessary","stay off @","@, forget it","can you leave off @","leave @ off","@ must not be in the box","not a single @","not one @","@? nah","ix-nay on the @",
+  "leave @ for the other guys","swap out the @","can we ditch @","no need of @","we stopped using @","@ got sent back last time","our chef won't touch @","the @ has to go","keep it @ free","please take away the @","I would skip @","not keen on @","@ isn't selling","let's drop @","minus any @","no to the @","never mind the @","we're cutting @","@ aren't for us","cross off the @","hold back the @","do not include any @ whatsoever","anything besides @","we can do without @","we don't stock @ anymore","don't put @ in","forgo the @","wala nang @","scrap that @","@ not this time",
+];
+const called = (test) => BREADS.filter(test).map((b) => b.name);
+const COVERS = {
+  brioche: ["Brioche Buns"],
+  "taro rolls": ["Taro Rolls"],
+  "pan de leche": called((b) => b.name.startsWith("Pan de Leche")),
+  "wheat hot dog buns": ["Wheat Hot Dog Buns"],
+  seeds: ["Hamburger Buns with Seeds", "King Hamburger Buns"],
+  "wheat bread": ["Wheat Bread", "Wheat Bread, Regular"],
+  "sliced wheat bread": ["Wheat Bread", "Wheat Bread, Regular", "Sungrain Whole Wheat"],
+  "24 oz pullman": ["Pullman, Regular"],
+};
+for (const no of [...RULED_OUT.filter((r) => r !== "@-free"), ...SAID_NO]) {
+  for (const [what, covers] of Object.entries(COVERS)) {
+    // "Pullman -24 oz" may be a dash.
+    if (no === "-@" && /^\d/.test(what)) continue;
+    const said = no.replace("@", what);
+    for (const [typed, gone] of [[said, covers], [`${said} for us`, covers], [no.replace("@", `${what} or focaccia`), [...covers, "Focaccia"]], [`20 pan de sal, 10 burger buns, ${said}, 3 cases of croutons`, covers]]) {
+      typedAll.push(typed);
+      const f = find(typed);
+      check(typed, ![...f.breads, ...f.near].some((b) => gone.includes(b.name)), `Ruled out ${gone.join(", ")}:`);
+    }
+  }
+}
+
+/* 10c. "No A, B or C" leaves out all three, whatever else they want, and each one beside its own kind. */
+for (let i = 0; i < BREADS.length; i += 1) {
+  for (const step of [1, 5, 11, 23]) {
+    const three = [0, 1, 2].map((k) => BREADS[(i + k * step) % BREADS.length]);
+    const [a, b, c] = three.map((x) => x.name.toLowerCase().replace(/,/g, ""));
+    for (const typed of [`no ${a}, ${b} or ${c}`, `no ${a}, ${b}, and ${c}`, `skip the ${a}, ${b} and ${c}`, `20 bagels and rice, no ${a}, ${b} or ${c}`, `bread, buns and rolls, no ${a}, ${b} or ${c}`, `no ${a}, no ${b} and no ${c}`]) {
+      typedAll.push(typed);
+      const f = find(typed);
+      check(typed, ![...f.breads, ...f.near].some((x) => three.includes(x)), `Ruled out ${names(three)}:`);
+    }
+  }
+  const n = BREADS[i].name.toLowerCase();
+  for (const kind of ["bread", "buns", "rolls", "pie", "toast", "loaves", n]) {
+    const typed = `${kind}, no ${n}`;
+    typedAll.push(typed);
+    const f = find(typed);
+    check(typed, ![...f.breads, ...f.near].includes(BREADS[i]), `Ruled out ${n}:`);
   }
 }
 
@@ -233,7 +283,7 @@ for (const odd of ODD) {
     }
     const took = performance.now() - began;
     count += 1;
-    if (!(f.breads.length || f.ask) || /Error/.test(f.line) || took > 1500) wrong.push(`Stopped, slow (${Math.round(took)} ms) or no way to ask: ${typed.slice(0, 60)}\n${f.line}`);
+    if (/Error/.test(f.line) || took > 1500) wrong.push(`Stopped or slow (${Math.round(took)} ms): ${typed.slice(0, 60)}\n${f.line}`);
   }
 }
 
@@ -259,7 +309,7 @@ const NOT_PUBLISHED = ["delivery days", "minimum order", "min order?", "what's t
 for (const typed of NOT_PUBLISHED) {
   typedAll.push(typed);
   const f = find(typed);
-  check(typed, f.line === "We don’t list that here. Ask us." && f.ask && !f.breads.length && !f.near.length && !f.note?.includes("deliver"), "One plain line:");
+  check(typed, f.line === "We don’t list that here. Ask us." && !f.breads.length && !f.near.length && !f.note?.includes("deliver"), "One plain line:");
 }
 
 /* 5. The message. Rows hold the bread that was tapped and nothing worked out from the words. */
@@ -277,7 +327,7 @@ for (const typed of new Set(typedAll)) {
     const own = askAbout(b);
     if (JSON.stringify(a.about) !== JSON.stringify(own.about)) wrong.push(`A row of our own for “${typed}”: ${JSON.stringify(a.about)}`);
     if (askAbout(b, typed, true).about[0].join() !== `Closest item listed,${b.name}` || askAbout(b, typed, true).question !== typed) wrong.push(`The closest one should say so: ${typed}`);
-    if (a.question !== typed || a.suggest !== own.question || own.suggest) wrong.push(`Not what was typed for “${typed}”: ${JSON.stringify(a)}`);
+    if (a.question !== typed || a.suggest !== own.question || own.suggest !== own.question || !a.typed || own.typed || !whole.typed) wrong.push(`Not what was typed for “${typed}”: ${JSON.stringify(a)}`);
   }
 }
 

@@ -1,4 +1,4 @@
-import { dietRequest } from "../../kit/diet";
+import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { fold, searchItems } from "../../kit/search";
 import { BREADS, BUSINESS, bread, type Bread } from "./data";
@@ -21,8 +21,6 @@ export interface Found {
   breads: Bread[];
   /** Part of what was typed describes these. */
   near: Bread[];
-  /** Tapping one row may not cover it all, so the page offers the whole search as a question too. */
-  ask: boolean;
 }
 
 const named = (...names: string[]) => names.map(bread);
@@ -33,8 +31,8 @@ const named = (...names: string[]) => names.map(bread);
 const single = (w: string) => (w.length > 4 && w.endsWith("ies") ? `${w.slice(0, -3)}y` : w.length > 4 && /(?:ss|x|z|ch|sh)es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w !== "this" && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w === "loaves" ? "loaf" : w);
 
 /** The only words that can be dropped, and only from the start: "Hi, do you have the ...". */
-const LEAD_IN = new Set("hi hello hey hafa adai please pls do you u have has got sell carry make bake i we im id need want would like some any can could get me us order to send looking for just only also".split(" "));
-const ANYWHERE = new Set("a an the of please pls thanks thx salamat po only".split(" "));
+const LEAD_IN = new Set("hi hello hey hafa adai buenas aloha please pls do you u have has got sell carry make bake i we im id need want would like some any can could get me us order to send looking for just only also add give bring then actually wait sorry anything something everything".split(" "));
+const ANYWHERE = new Set("a an the of please pls thanks thx salamat po only actually".split(" "));
 /** "Do you have" is a lead-in. "Do the buns have seeds" is a question. */
 const ASKS_YOU = new Map([
   ["do", ["you", "u", "we", "i"]],
@@ -78,10 +76,8 @@ const ONE_WORD: [RegExp, string][] = [
   [/\bthick(?:ly)? (?:cut|sliced?|slices)\b/g, "thickcut"],
   [/\bwhole ?wheat\b/g, "wholewheat"],
   [/\bwhole ?grains?\b/g, "wholegrain"],
-  [/\b(?:leave|keep|take|hold|skip) (?:out |off )?(?:the |any )?seeds?(?: (?:off|out)(?: of)?(?: the)?)?\b/g, "unseeded"],
   [/\b(?:smallest|smaller)\b/g, "small"],
   [/\b(?:largest|larger|biggest|bigger)\b/g, "large"],
-  [/\b(?:without|with no|no|minus|w o) (?:the )?seeds?\b|\bun ?seeded\b|\bseedless\b/g, "unseeded"],
   [/\bwith (?:the )?seeds?\b|\bseed(?:ed|s|y)?\b/g, "seeds"],
   [/\bun ?cut\b|\bun ?sliced\b|\bnot (?:sliced|cut)\b|\bno slic\w+\b|\bwhole\b/g, "uncut"],
   [/\bpan ?de ?sall?\b/g, "pandesal"],
@@ -114,7 +110,7 @@ const KINDS = new Set(["bread", "loaf", "bun", "roll", "toast", "pie", "pastry",
 const NAMES = new Set("pullman texas sourdough roman sungrain crouton crumb hamburger burger hotdog brioche stick pandesal pandeleche leche dinner taro spanish focaccia pita english kababayan cupcake cinnamon turnover pumpkin custard crust star shokupan flatbread".split(" "));
 /** Words that describe a bread. When one isn't in the list, the bread it describes is still near. */
 const DESCRIBING = new Set(
-  "mini small little large big jumbo giant long short round square thin thick thickcut soft crusty hard sliced white brown wheat wholewheat wholegrain plain seeds unseeded uncut toasted grilled frozen artisan homemade gourmet sweet regular extra super split classic original half pocket enriched".split(" "),
+  "mini small little large big jumbo giant long short round square thin thick thickcut soft crusty hard sliced white brown wheat wholewheat wholegrain plain seeds uncut toasted grilled frozen artisan homemade gourmet sweet regular extra super split classic original half pocket enriched".split(" "),
 );
 /** Other foods. They're never a misspelling of a bread, and nothing here is near them. */
 const OTHER = new Set(
@@ -269,7 +265,13 @@ function matching(tokens: string[]): Bread[] {
 const ON_THE_LABEL =
   /\b(?:sugar|salt|sodium|fat|carb|gmo|calorie|preservative|additive)s? ?free\b|\b(?:no|without|zero|low|less|reduced|non) (?:added )?(?:sugar|salt|sodium|fat|carbs?|gmo|cholesterol|calories?)\b|\b(?:sugar|salt)less\b|\bunsalted\b|\bdiabetics?\b|\bketo\b|\bpaleo\b|\borganic\b|\bingredients?\b|\bcalories?\b|\bnutrition\w*\b|\b(?:sugar|salt|sodium|fat|fiber|protein|carbs?) in\b|\bcontains?\b|\bmade with\b|\bnuts?\b|\bwhats? (?:is |are )?in (?:the|your|this|these|it)\b/;
 const PRINTED_NAMES = BREADS.map((b) => b.name);
-const aboutTheLabel = (typed: string, plain: string) => dietRequest(typed, { names: PRINTED_NAMES }) !== null || ON_THE_LABEL.test(plain);
+/** "Skip the wheat ones" is about which bread. "No wheat", "wheat free" and "can't eat wheat" may be about an allergy. */
+const WHEAT_FOR_HEALTH =
+  /\b(?:gluten|celiac|coeliac|allerg\w*|intoleran\w*|sensitiv\w*|sick|diet\w*)\b|\bwheat ?(?:less|free)\b|\b(?:no|without|with no|zero|avoid\w*|nothing with) (?:any )?(?:whole ?)?wheat\b(?! (?:ones?|kinds?|bread|buns?|rolls?|loa\w+|hot|hamburger|burger|toast|pullman|dinner|english|muffins?|japanese|raisin))|\b(?:cant|cannot|can not|dont|do not) (?:eat|have|tolerate|do)\b/;
+const aboutTheLabel = (typed: string, plain: string) => {
+  const diet = dietRequest(typed, { names: PRINTED_NAMES });
+  return (diet !== null && !(diet.kind === "avoid" && diet.foods.every((f) => /wheat/.test(f)) && !WHEAT_FOR_HEALTH.test(plain))) || ON_THE_LABEL.test(plain);
+};
 
 const wheats = named("Wheat Bread", "Wheat Bread, Regular", "Wheat Bread Pullman");
 const shokupan = named("Japanese Pullman", "Japanese Pullman, Half Loaf", "Japanese Pullman, Uncut");
@@ -373,22 +375,19 @@ function read(typed: string) {
   const raw = fold(rest).split(" ").filter(Boolean);
   const drop = fillers(raw);
   const words = oneWord(raw.filter((_, i) => !drop[i]).join(" ")).split(" ").filter(Boolean).map(single);
-  // What comes after "no" or "without" is what they don't want.
-  const refused = new Set(words.flatMap((w, i) => (/^(?:no|not|non|without|minus|except|instead|arent|isnt)$/.test(w) && words[i + 1] ? [meant(words[i + 1]!, false)] : [])));
   // Put together again, so "bred crums" is bread crumbs.
   const tokens = oneWord(meantTogether(words.map((w, i) => meant(w, i === words.length - 1))).join(" ")).split(" ").filter(Boolean).map(single);
   const sized = size.oz !== undefined || size.inches !== undefined || size.count !== undefined || size.slices !== undefined || size.sold !== undefined;
-  return { size, sized, refused, tokens, known: tokens.filter((w) => VOCABULARY.includes(w) && !refused.has(w)) };
+  return { size, sized, tokens, known: tokens.filter((w) => VOCABULARY.includes(w)) };
 }
 type Read = ReturnType<typeof read>;
 
 /** Breads for one thing typed: "hot dog buns for 300 people" is hot dog buns, with words left over. */
-function pick(typed: string, { size, sized, refused, tokens, known }: Read): Picked {
+function pick(typed: string, { size, sized, tokens, known }: Read): Picked {
   const plain = foldWell(typed);
   if (!plain) return none;
   // "Pan de sal 200" is how many. "Texas toast 28" may be the size.
   const bare = size.bare !== undefined && size.bare > 36 ? undefined : size.bare;
-  const allowed = (list: Bread[]) => list.filter((b) => ![...refused].some((w) => wordsOf.get(b)!.name.includes(w)));
 
   const dish = DISHES.find(([word]) => word.test(plain));
   const plainCheese = /\bcheese (?:rolls?|buns?|breads?)\b/.test(plain) && !/\bcream\b/.test(plain);
@@ -397,15 +396,15 @@ function pick(typed: string, { size, sized, refused, tokens, known }: Read): Pic
   if (tokens.length && tokens.every((w) => w === "milk")) return none;
 
   if (!dish && !plainCheese && !lunch) {
-    let found = tokens.length ? allowed(matching(tokens)) : sized ? [...BREADS] : [];
+    let found = tokens.length ? matching(tokens) : sized ? [...BREADS] : [];
     if (tokens.every((w) => w === "bread" || w === "all") && tokens.length) found = [...BREADS.filter((b) => b.group === "loaves"), ...named("Pita Bread")];
     // "Regular" is part of some names. For the rest it's only the ordinary one.
-    if (!found.length && tokens.includes("regular")) found = allowed(matching(tokens.filter((w) => w !== "regular")));
+    if (!found.length && tokens.includes("regular")) found = matching(tokens.filter((w) => w !== "regular"));
     const fit = found.filter((b) => fits(b, size, tokens.includes("raisin")));
     if (fit.length) {
       const wheat = tokens.find((w) => w === "wholewheat" || w === "wholegrain");
       const also = wheat ? matching(tokens.map((w) => (w === wheat ? "wheat" : w))).filter((b) => !fit.includes(b) && b.group === "loaves" && (!/raisin/i.test(b.name) || tokens.includes("raisin"))) : [];
-      return { breads: sizeFirst(fit, bare), all: bare === undefined && !typed.includes("%") && !tokens.includes("unseeded"), also: wheat === "wholegrain" ? [...named("Roman Meal"), ...also] : tokens.includes("milk") ? shokupan : also };
+      return { breads: sizeFirst(fit, bare), all: bare === undefined && !typed.includes("%"), also: wheat === "wholegrain" ? [...named("Roman Meal"), ...also] : tokens.includes("milk") ? shokupan : also };
     }
     if (found.length && tokens.length) return { breads: size.oz === undefined ? found : nearestWeight(found, size.oz), all: false };
     if (sized && !tokens.length) return { breads: nearestSize(size), all: false };
@@ -414,15 +413,15 @@ function pick(typed: string, { size, sized, refused, tokens, known }: Read): Pic
 
   const byName = known.some((w) => NAMES.has(w));
   const like = NEAREST.find(([word]) => word.test(tokens.includes("hotdog") ? "" : plain));
-  if (dish) return { breads: allowed(dish[1]), all: false };
-  if (like) return { breads: allowed(like[1]), all: false };
+  if (dish) return { breads: dish[1], all: false };
+  if (like) return { breads: like[1], all: false };
   if (lunch) return { breads: pullmans, all: false };
   // "Hamburger buns" says which bread. "Challah bread" only says it's a bread, and not one of these.
-  const kindAlone = tokens.some((w, i) => KINDS.has(w) && !refused.has(w) && (i === 0 || VOCABULARY.includes(tokens[i - 1]!) || DESCRIBING.has(tokens[i - 1]!) || EVERYDAY.has(tokens[i - 1]!)));
+  const kindAlone = tokens.some((w, i) => KINDS.has(w) && (i === 0 || VOCABULARY.includes(tokens[i - 1]!) || DESCRIBING.has(tokens[i - 1]!) || EVERYDAY.has(tokens[i - 1]!)));
   if (!byName && !kindAlone) return none;
   const wide = known.map((w) => (w === "wholewheat" || w === "wholegrain" ? "wheat" : w));
-  const exact = [...new Set([...allowed(matching(known)), ...allowed(matching(wide))])];
-  if (!exact.length) return { breads: allowed(nearest(tokens.filter((w) => !refused.has(w)))), all: false };
+  const exact = [...new Set([...matching(known), ...matching(wide)])];
+  if (!exact.length) return { breads: nearest(tokens), all: false };
   const fit = exact.filter((b) => fits(b, size, false));
   return { breads: sizeFirst(fit.length ? fit : exact, bare), all: false };
 }
@@ -474,6 +473,8 @@ const WHEN = `(?:\\b(?:by|on|for|before|until|till|from|starting|at|around|every
 /** When they need it: "every Friday", "by Dec 28, 4pm", "Tuesday and Thursday mornings". It says nothing about which bread. */
 const WHENS = new RegExp(`${WHEN}(?:\\s*(?:,|-|&|\\band\\b|\\bor\\b)?\\s*${WHEN.replace("\\1", "\\2")})*`, "gi");
 
+const NOT_WHEN = new RegExp(`\\b(?:not|never|no|except) +(?:(?:${WHENS.source}))(?: but\\b)?`, "gi");
+
 const HOW_MANY = "(?:\\d+(?:\\.\\d+)?(?: ?(?:-|to|or) ?\\d+)?|\\d+ \\d/\\d|\\d/\\d|½|\\d+½|a couple(?: of)?|a few|few|several|some|half an?|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty)";
 const ORDERED = "cases?|cs|ctns?|cartons?|boxe?s?|bx|bags|dozens?|dz|doz|pcs?|pieces?|packs|pks|packets?|trays?|racks?|crates?|pallets?|units?|sleeves?|orders?";
 /** How many they want: "3 cases of", "200 pcs", "x 40". "6-pack" and "10 pcs per pack" are sizes, and stay. */
@@ -485,47 +486,9 @@ const AMOUNTS = [
 ];
 const takeAmounts = (text: string) => AMOUNTS.reduce((t, amount) => t.replace(amount, " "), text);
 
-/* ---------- What they don't want ---------- */
-
-const WANT = "(?:send|give|bring|include|add|want|need|deliver|pack|put|substitute|sub|use|take|get|order|like)";
-const LEAVE_OUT = `(?:do not|don[’']?t|never|please no|not|no) (?:${WANT} )+|(?:not|no|never|omit|omitting|avoid|avoiding|skip|exclude|excluding|except|without|w/o|minus|hold|leave out|leave off|nothing with|anything but|instead of|rather than|in place of) (?:for )?`;
-/** "No X", "do not send X", "keep the X out", "X-free". What X covers ends at a comma, "only", "just" or "but". */
-const LEFT_OUT = [
-  new RegExp(`(?:\\b(?:but|and|just|please)\\s+)?\\b(?:${LEAVE_OUT})(?:(?:us|me|any|more|the|a|an|your|it|with) )*([^,;.!?()\\n]+?)(?=\\s+(?:only|just|but|please|instead|for)\\b|\\s*(?:[,;.!?()\\n]|$))`, "gi"),
-  /\b(?:keep|leave|take) (?:(?:the|any|all|your) )?([^,;.!?()\n]+?) (?:out|off)\b(?: of [^,;.!?()\n]+)?/gi,
-  /(?<![\p{L}\p{N}])([\p{L}]+(?: de [\p{L}]+)?)[ -]free\b/giu,
-];
-/** "Not sliced" and "no crust" say how they want it, not which bread to leave out. */
-const HOW = new Set("sliced slice cut uncut seeds seed unseeded crust shell enriched thick thickcut".split(" "));
-/** "No large ones" isn't about a bread until it names one. */
-const LOOKS = new Set("plain round large small big regular half pocket white brown".split(" "));
-/** Foods as well as names. Leaving out the breads named for one doesn't say the rest have none. */
-const FLAVORS = new Set("raisin cinnamon taro pumpkin custard apple butter cheese cream milk leche pandeleche".split(" "));
-
-/** Which breads they ruled out, and what's left of the text. */
-function leaveOut(typed: string): { wanted: string; out: Set<Bread>; sure: boolean } {
-  const out = new Set<Bread>();
-  let sure = true;
-  const wanted = LEFT_OUT.reduce(
-    (text, pattern) =>
-      text.replace(pattern, (all: string, named: string, at: number) => {
-        // "Why don't you", "not sure if" and "not frozen" leave no bread out.
-        const [first = "", ...others] = typedWords(named).map((w) => meant(w, false));
-        if (/\bwhy\b[^,;.]*$/i.test(text.slice(0, at)) || !VOCABULARY.includes(first) || HOW.has(first) || (LOOKS.has(first) && !others.some((w) => NAMES.has(w) || KINDS.has(w)))) return all;
-        sure &&= !FLAVORS.has(first) || others.length > 0;
-        // "No pita and 10 croutons" wants the croutons. "No pita and croutons" may not.
-        const cut = /\s+(?:and|&|\+)\s+(?=\d|(?:an?|one|two|three|four|five|six|ten) )/i.exec(named)?.index ?? named.length;
-        for (const part of inParts(named.slice(0, cut))) for (const b of pick(part, read(part)).breads) out.add(b);
-        return ` , ${named.slice(cut)}`;
-      }),
-    typed,
-  );
-  return { wanted, out, sure };
-}
-
 /** The comma in "Wheat Bread, Regular" is part of the name. */
 const withoutNameCommas = (typed: string) =>
-  BREADS.reduce((t, b) => (b.name.includes(",") && fold(t).includes(fold(b.name)) ? t.replace(new RegExp(b.name.replace(", ", "\\s*,\\s*").replace(/[ -]/g, "[ -]"), "gi"), b.name.replace(",", "")) : t), typed);
+  BREADS.reduce((t, b) => (b.name.includes(",") && fold(t).includes(fold(b.name)) ? t.replace(new RegExp("(?<!(?:small|large|regular|half|uncut) )" + b.name.replace(", ", "\\s*,\\s*").replace(/[ -]/g, "[ -]"), "gi"), b.name.replace(",", "")) : t), typed);
 
 /** "Pan de sal, croutons and pita" is three things. */
 function inParts(typed: string): string[] {
@@ -545,9 +508,197 @@ const wheat = (b: Bread) => /wheat/i.test(b.name);
 /** The white ones that also come in wheat. */
 const WHITE = new Set([...pullmans, ...texas, ...smallBuns, ...named("King Hamburger Buns", "Hot Dog Buns", "English Muffin, Regular", "Japanese Dinner Roll", "Japanese Pullman", "Japanese Pullman, Half Loaf", "Japanese Pullman, Uncut")]);
 
+/* ---------- What they don't want ---------- */
+
+/** "No" words that leave no bread out: "why don't you have", "don't forget", "no substitutions". */
+const HARMLESS: [RegExp, string][] = [
+  [/\bwhy\b[^,;.?!\n]*?\b(?:dont|doesnt|isnt|arent|not|no|cant)\b/g, " why "],
+  [/\b(?:do|did|does|can|could|would|will|are|is) (you|u|we|i|they|it) not\b/g, " do $1 "],
+  [/\b(?:dont|cant|wont|arent|isnt|didnt) (you|u|we|there|this|that|it|they)\b/g, " do $1 "],
+  [/\b(?:dont|do not|didnt|cant|can not|cannot|couldnt) (?:forget|know|see|find|remember|mind|wait|decide|have to)\b(?: (?:if|about|any|the)\b)?/g, " "],
+  [/\bnot sure (?:about|if|which|what|how)(?: (?:the|my|our|many|much))?(?: sizes?)?\b/g, " "],
+  [/\bno(?:t)? (?:rush|hurry|problem|worries|later than|sure|yet|idea|substitut\w+|subs|exceptions)\b/g, " "],
+  // "Don't cancel the brioche" keeps it, and "nothing but brioche" is only brioche.
+  [/\b(?:dont|do not|never)(?: (?:want|need) to)? (?:cancel|remove|drop|skip|omit|exclude|86|leave out|take off)\b|\b(?:nothing|none) (?:but|except|other than)\b/g, " "],
+  [/\bnot only\b|\b(?:if|or|whether or) not\b/g, " "],
+  [/\b(?:were|we are|i am|im|we|i|be|run|running|ran|sold|all) out of\b|\b(?:ran|run|running) (?:low|short) (?:on|of)\b/g, " "],
+];
+
+const VERB =
+  "(?:(?:send|give|bring|add|want|need|deliver|pack|put|substitute|sub|take|get|order|like|serve|eat|have|stock|sell|carry|buy|make|bake|do|ship|offer|accept|use|include|care for|deal with|go for)(?:ing|s|ed)?|(?:giving|taking|having|making|baking|serving|using|including|getting|putting))";
+/** What can stand between the "no" and the bread. */
+const SMALL = "(?:us|me|any|more|of|the|a|an|your|our|my|those|these|that|this|it|on|with|to|please|be|extra|another|ever|again|usual|current|normal|old|weekly|daily|ko|ako|namin|kami|po|ng|nung|ang|mga|na|sa|yo)";
+const NO = [
+  `(?:do not|dont|does not|doesnt|can ?not|cant|could not|couldnt|will not|wont|would not|wouldnt|should not|shouldnt|rather not|nobody|no ?one|never|not|no|no longer|no need to|stop|quit)(?: ${SMALL})*(?: ${VERB})+`,
+  "no thanks? (?:on|to|for)|no need for|not interested in|not (?:a )?fans? of|nothing (?:with|containing|that has|made with)|get rid of|(?:sick|tired) of",
+  "no|not|isnt|arent|aint|nope|nothing|none|neither|nor|never|without|minus|sans|zero|0(?= [a-z]| \\d+ ?(?:oz|inch))|except(?:ing|ion)?(?: for)?|exclud(?:e|ing|es)|omit(?:s|ting)?|avoid(?:s|ing)?|skip(?:ping)?|hold(?= the| off)(?: off)?(?: on)?|lose(?= the)|ditch|stop(?= the)|nix|scrap|scratch(?= the| that| those| all)|drop(?! ?off)|cancel(?:l?ing)?|remov(?:e|ing)|delete|discontinue|86|eighty ?six|already (?:have|got)|(?:have|got) (?:enough|plenty)(?: of)?|strike|withhold|forget(?: about)?|void|eliminate|erase|ban|bar|block|reject|refuse|decline|forgo|forego|boycott|pause|suspend|deduct|subtract|yank|pull(?= the)|kill(?= the)|(?:steer|stay|keep) (?:clear|away) (?:of|from)|(?:swear|lay) off(?: of)?|negative on|(?:had|have had|had about) (?:it|enough)(?: with| of)|do without|live without|save for|hard pass on|pass on|(?:leave|take|cut|pull|cross) (?:off|out)|take away|hold back|cutting(?= the)|other than|apart from|aside from|besides|barring|instead of|rather than|in place of|hates?|dislikes?|huwag|ayaw|ayoko|walang|wala|bawal|munga|t[aå]ya|ti ya ?hu",
+].join("|");
+/** A new thought: what follows is no longer what they ruled out. */
+const NEW_THOUGHT = `(?:only|just|but|instead|then|add|send|give|get|need|want|order|make|use|start|try|i|we|well|ill|${NO})`;
+const RULED_OUT = new RegExp(`(?:\\b(?:but|and|just|please|with|get)\\s+)?\\b(?:${NO})\\b(?:\\s+${SMALL}\\b)*(?:\\s+([^,;.!?()\\n:]+?))?(?=\\s+${NEW_THOUGHT}\\b|\\s*(?:[,;.!?()\\n:]|$))`, "g");
+
+/** "No brioche, taro or pita": the "no" goes on through the commas, until an amount or a new thought. */
+const ITEM = `\\s*(?=\\p{L})(?:\\d+[- ]?(?:pack|oz|inch)\\b|(?!\\b(?:${NEW_THOUGHT}|please|yes|ok|instead|an?|one|two|three|four|five|six|ten|dozen)\\b)[^,;.!?()\\n:\\d])+`;
+const NO_LIST = new RegExp(`\\b((?:${NO})\\b(?:\\s+${SMALL}\\b)*)\\s+(${ITEM}(?:,${ITEM})+)(?=[\\s,]*(?:[;.!?()\\n:]|$)|,\\s*\\d)`, "gu");
+const carryNo = (typed: string) =>
+  typed.replace(NO_LIST, (all: string, no: string, list: string) => {
+    const things = list.split(",");
+    // "No seeds, hamburger buns and pita" says how, then which.
+    if (!/\b(?:or|nor|and)\b|&/.test(things[things.length - 1]!) || !covered(things[0]!)?.words.some(naming)) return all;
+    return `${no} ${list.replace(/,\s*(?:(?:or|nor|and)\b)?/g, " or ")} `;
+  });
+
+const UP_TO = "([^,;.!?()\\n:]+?)", ENDS = "(?=\\s*(?:[,;.!?()\\n:]|$))";
+/** What the end of a sentence is about: "10 taro rolls but pita is out" is about the pita. */
+const SUBJECT = "(?<![^,;.!?()\\n: ])(?!(?:but|so|because|since)\\b)((?:(?!\\b(?:but|so|because|since)\\b)[^,;.!?()\\n:])+?)";
+/** "Pita, taro and brioche are out" may be about all three, so nobody reads it here. */
+const aboutAll = (_: string, what: string, at: number, whole: string) => (/ (?:and|or) /.test(what) && /[^\s,]\s*,\s*$/.test(whole.slice(0, at)) ? " , not those , " : ` , no ${what} , `);
+const withSameName = (_: string, no: string, what: string, gap: string, kind: string) => `${no} ${what}${gap.replace(/[,.]/, " ; ")}${kind} ${what.replace(new RegExp(`\\b(?:${SMALL}|white|wheat|whole|plain|regular|small|large|big|sliced|uncut|\\d+ ?oz)\\b`, "g"), " ")} `;
+/** Other ways to put it, turned into "no X". */
+const PUT_PLAINLY: [RegExp, string | typeof aboutAll | typeof withSameName][] = [
+  [/\b(?:without|with no|w o)\b/g, "without"],
+  // "Pullman, not sliced" rules out every sliced one.
+  [/\b(?:not|never|no|dont|do not) (?:pre ?)?(?:sliced?|cut)(?: (?:it|them))?(?= *(?:[,;.!?()\n:]|$|please|for))|\bno slic(?:es|ing)\b/g, " uncut , no sliced , "],
+  [/\b(?:dont|do not|never) (?:pre ?)?(?:slice|cut) /g, " , no sliced , uncut "],
+  [/\b(?:dont|do not) (?:think|believe|guess) (?:that )?(?:i|we|you|they)?(?: will| ll)? ?(?=need|want|like|order|use)/g, "do not "],
+  [/\b(any|every)(?:thing)? but\b/g, "$1thing , no "],
+  [/\ball but\b/g, "all , no "],
+  [/\b(?:no|without|cut off|remove|hold|take off) (?:the )?crusts?\b|\bcrusts? (?:off|cut off|removed)\b|\bcrust free\b/g, "crustless"],
+  [/\bun ?seeded\b|\bseedless\b|\bseeds? free\b/g, " , no seeds , "],
+  [new RegExp(`\\b(?:replace|swap|trade|exchange|change|switch)(?: out)? (?!to\\b|from\\b)${UP_TO} (?:with|for|to|into|by) ${UP_TO}${ENDS}`, "g"), " , no $1 ; $2 "],
+  [new RegExp(`\\b(?:switch|change|go|move)(?:ing)? from ${UP_TO} to ${UP_TO}${ENDS}`, "g"), " , no $1 ; $2 "],
+  [new RegExp(`\\b(?:substitute|sub)(?: in)? ${UP_TO} with ${UP_TO}${ENDS}`, "g"), " , no $1 ; $2 "],
+  [new RegExp(`\\b(?:substitute|sub|swap in)(?: in)? ${UP_TO} for ${UP_TO}${ENDS}`, "g"), " , $1 ; no $2 "],
+  [new RegExp(`\\bprefer ${UP_TO} (?:to|over|than|not) ${UP_TO}${ENDS}`, "g"), " , $1 ; no $2 "],
+  // "Brioche? No." "Brioche - 0, pita - 10."
+  [/([^,;.!?()\n:]+?)\s*[?:-]+\s*(?:no|nope|none|zero|0)(?= *(?:[,;.!?()\n]|$))/g, " , no $1 , "],
+  [/\b(?:switch|change|go|move)(?:ing)? (?:us |me |it )?(?:over )?to\b/g, " , "],
+  [new RegExp(`\\b(?:keep|leave|take)(?: (?:the|any|all|your))? ${UP_TO} (?:out|off|behind|away)\\b(?: of [^,;.!?()\\n]+)?`, "g"), " , no $1 , "],
+  [new RegExp(`${SUBJECT} (?:is |are |was |were )?(?:not (?:needed|wanted|required|necessary|ok|okay|allowed|for us|for me)|no good|(?:a )?no ?go|a no|off limits|off the (?:list|menu|table|order)|cancell?ed|removed|excluded|dropped|discontinued|86e?d|eighty ?sixed|unwanted)\\b`, "g"), aboutAll],
+  [new RegExp(`${SUBJECT} (?:is |are )?(?:no|out|off)(?: for \\w+)?${ENDS}`, "g"), aboutAll],
+  [/(?<![\p{L}\p{N}])(?!(?:for|the|a|any|is|are|get|some|your|our|give|feel|of|and|or|us|me|have|offer|be) )((?:\p{L}+(?: \p{L}+){0,2} (?:or|and) )?\p{L}+(?: de \p{L}+)?)[ -]free\b/gu, " , no $1 , "],
+  // "Not the wheat hot dog buns, the white ones": the white hot dog buns.
+  [/\b(no|not|swap|dont [a-z]+) ([^,;.!?()\n:]+?)(\s*[,;.]\s*)((?:(?:just|only|but|the|use|send|get|give us|we want|i want) )*(?:white|wheat|whole wheat|plain|regular|small|large|big|sliced|uncut))(?: (?:ones?|kind|type))?(?= *(?:[,;.!?()\n:]|$|please))/g, withSameName],
+];
+
+const SEEDED = new Set(named("Hamburger Buns with Seeds", "King Hamburger Buns")); // The King bun's own photo shows seeds, and its name doesn't say.
+const TOPPED = new Set([...SEEDED, ...named("Focaccia", "Cinnamon Rolls", "Star Roll Butter", "Spanish Roll", "Spanish Roll, 4-pack")]);
+const SWEET = new Set([...BREADS.filter((b) => b.group === "sweet" || b.group === "pies"), ...named("King Sweet Buns", "Spanish Roll", "Spanish Roll, 4-pack", "Raisin Roll", "Wheat Raisin Loaf", "Taro Rolls", "Pan de Leche Bun", "Pan de Leche, Large", "Pan de Leche, Small")]);
+const notSliced = (b: Bread) => /not sliced/.test(b.pack);
+/** Every bread that has this about it, or may have. A page that isn't sure doesn't offer it to someone who said no. */
+const TRAITS: Record<string, (b: Bread) => boolean> = {
+  seed: (b) => SEEDED.has(b),
+  sesame: (b) => SEEDED.has(b),
+  topping: (b) => TOPPED.has(b),
+  topped: (b) => TOPPED.has(b),
+  icing: (b) => TOPPED.has(b),
+  sliced: (b) => (b.group === "loaves" && !notSliced(b)) || wordsOf.get(b)!.all.has("sliced"),
+  uncut: notSliced,
+  wheat: (b) => wheat(b) || b.name === "Roman Meal",
+  brown: (b) => wheat(b) || b.name === "Roman Meal",
+  white: (b) => WHITE.has(b) || (!wheat(b) && (b.group === "loaves" || b.group === "buns")),
+  sweet: (b) => SWEET.has(b),
+  big: (b) => /large|king/i.test(b.name),
+  thick: (b) => /texas/i.test(b.name),
+};
+const SAME_TRAIT = new Map(Object.entries({ slice: "sliced", wholewheat: "wheat", wholegrain: "wheat", grain: "wheat", thickcut: "thick", large: "big", jumbo: "big", iced: "icing", glazed: "icing", dessert: "sweet", pastry: "sweet", mini: "small", little: "small" }));
+/** Foods as well as names. Leaving out the breads named for one doesn't say the rest have none. */
+const FLAVORS = new Set("raisin cinnamon taro pumpkin custard apple butter cheese cream milk leche wheat seed topping topped icing sweet".split(" "));
+/** "The wheat ones", "that kind". */
+const ONES = new Set("one kind type stuff version variety sort item thing product option style all any".split(" "));
+
+interface LeftOut {
+  /** What's left of the text. */
+  wanted: string;
+  out: Set<Bread>;
+  sure: boolean;
+  /** Some "no" couldn't be read. */
+  unread: boolean;
+}
+
+/** The breads one ruled-out thing covers, or null when it names nothing on this list. */
+function covered(typed: string): { breads: Bread[]; words: string[]; listed: boolean } | null {
+  const { size, rest } = takeSizes(typed);
+  const listed = [size.oz, size.inches, size.count, size.slices, size.sold].some((n) => n !== undefined);
+  const said = oneWord(fold(rest)).split(" ").filter((w) => w && !new RegExp(`^${SMALL}$`).test(w)).map(single).filter((w) => !ONES.has(w));
+  const known = (w: string) => SAME_TRAIT.get(w) ?? w;
+  const read = said.map((w) => {
+    const word = known(w);
+    if (Object.hasOwn(TRAITS, word)) return word;
+    const near = known(meant(w, false));
+    if (VOCABULARY.includes(near) || Object.hasOwn(TRAITS, near)) return near;
+    // "No tarro": the closest word on the list is the one to leave out.
+    return EVERYDAY.has(w) || OTHER.has(w) || w.length < 4 ? undefined : VOCABULARY.find((v) => v.length > 3 && oneSlip(w, v));
+  });
+  const last = read.reduce((n, w, i) => (w ? i : n), -1);
+  // "No frozen pan de sal" and "no ham rolls" say something this list can't.
+  if (read.slice(0, last + 1).includes(undefined) || said.some((w) => OTHER.has(w) && !VOCABULARY.includes(w))) return null;
+  const words = read.slice(0, last + 1) as string[];
+  const bare = size.bare;
+  if (!words.length && !listed && bare === undefined) return null;
+  const breads = BREADS.filter(
+    (b) =>
+      words.every((w) => (Object.hasOwn(TRAITS, w) ? TRAITS[w]!(b) : wordsOf.get(b)!.all.has(w))) &&
+      (!listed || fits(b, size, words.includes("raisin"))) &&
+      (words.length > 0 || bare === undefined || [listedOz(b), listedInches(b), listedCount(b)].includes(bare)),
+  );
+  return { breads, words, listed };
+}
+
+/** Which breads they ruled out, and what's left of the text. */
+function leaveOut(typed: string): LeftOut {
+  const out = new Set<Bread>();
+  let sure = true, unread = false;
+  const plain = [...HARMLESS, ...PUT_PLAINLY].reduce(
+    (t, [from, to]) => t.replace(from, to as string),
+    ` ${typed.replace(/[！-～]+/g, (t) => t.normalize("NFKC")).toLowerCase().replace(/['’‘`´]/g, "").replace(/\bw ?\/ ?o(?:ut)?\b/g, "without").replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no")} `,
+  );
+  const wanted = carryNo(plain).replace(RULED_OUT, (all: string, named: string | undefined, at: number, whole: string) => {
+    if (named === undefined) return all;
+    // "86 pan de sal, 40 pita" is how many.
+    if (/^\s*86 (?!the|all|on)/.test(all) && /\d/.test(whole.replace("86", ""))) return all;
+    // "Nothing over 24 oz" is a range, not a size.
+    if (/\b(?:than|over|under|above|below|between|up to)\b/.test(named)) unread = true;
+    // "No seeds on the hot dog buns" still wants the buns.
+    const on = / on (.+)$/.exec(named)?.[1];
+    const still = on && covered(on)?.words.some(naming) ? ` ${on} ` : "";
+    // "No brioche for us or taro" rules out both.
+    const things = named.replace(/\b(?:for|from|with|in|on|at|this|until|because|since|today|right now|as) (?:(?!\b(?:or|and|nor)\b|[&+/]).)*/g, " ");
+    // "No pita and 10 croutons" wants the croutons. "No pita and croutons" may not.
+    const cut = /\s(?:and|&|\+)\s+(?=\d|(?:an?|one|two|three|four|five|six|ten) )/.exec(things)?.index ?? things.length;
+    const parts = things.slice(0, cut).split(/\s(?:or|and|nor|plus)\s|[&+/]/).filter((p) => p.trim());
+    const all_ = parts.map(covered);
+    if (!parts.length || all_.includes(null)) return all;
+    const after = whole.slice(at + all.length);
+    for (const { breads, words, listed } of all_ as NonNullable<ReturnType<typeof covered>>[]) {
+      // "No rolls, just pan de sal": a kind is ruled out, and one of them named in full after it isn't.
+      const kindOnly = !listed && words.length > 0 && words.every((w) => KINDS.has(w) || !Object.hasOwn(TRAITS, w));
+      for (const b of breads) if (!(kindOnly && !nameOf(b).every((w) => words.includes(w)) && spelledOut(typedWords(after), b))) out.add(b);
+      if (words.length === 1 && FLAVORS.has(words[0]!)) sure = false;
+      // "No brioche, taro" and "no brioche, taro or pita" may each be one list.
+      const next = /^\s*,([^,;.!?()\n]*)/.exec(after)?.[1] ?? "";
+      const orNext = /^(?:\s*,[^,;.!?()\n]*)+\b(?:or|nor)\b/.test(after);
+      if (words.some(naming) && !/^\s*(?:instead|rather|in place)\b/.test(all) && (orNext || !/\d|\b(?:only|just|but|add|send|give|get|need|want|order|yes|ok|a|an|one|two|three|please|instead)\b/.test(next)) && next.split(/\b(?:or|nor|and)\b/).some((p) => covered(p)?.words.some(naming))) unread = true;
+    }
+    return ` , ${still}${things.slice(cut)} `;
+  }).replace(/[([][\s,]*[)\]]/g, " , ");
+  return { wanted, out, sure, unread: unread || /なし|無し|抜き|ぬき|抜いて|除い|だめ|ダメ|駄目|不可|やめ|止め|キャンセル/.test(typed) || saysNo(wanted.replace(/\buncut\b/g, " "), PRINTED_NAMES) || MORE_NO.test(wanted) };
+}
+/** Beside the kit's own list: words that may mean "leave it out". One of these left over, and no bread is shown. */
+const MORE_NO = new RegExp(
+  `\\b(?:${[
+    "not|nobody|no ?one|nope|nah|nay|nyet|nein|ayoko|(?:do|did|does|wo|ca|is|are|was|were|has|have|had|should|would|could|must|need|ai)nt",
+    "(?:hold|lose|kill|cut|pull|bin|chop) the|(?:swear|lay|back|keep|stay|knock|come|call|sign)(?:ing)? off|(?:clear|rid|sick|tired) of|away from|to yourself|spare (?:me|us)|leave (?:it|them)|give up|turn(?:ed)? down|out of the question",
+    "take away|hold(?:ing)? back|cross(?:ed|ing)? (?:off|out)|(?:has|have|had|got|gotta|needs?) (?:to )?go|(?:sent|send|sending|came|went) back|cutting|leave(?!(?: (?:it|them|these|the order))? (?:at|by|with|in|on|outside)\\b)|(?:do|live|doing) without|(?:done|finished|through|had it) with|(?:good|set) on|moved? on|moving on|(?:im|were|are|so|totally) over|over it|fed up|had (?:it|enough)|enough|can (?:go|wait)|(?:another|next) time|by mistake|by accident|go(?:es)? to waste|thumbs down|bad idea",
+    "veto\\w*|ditch\\w*|scrap\\w*|delet\\w*|discontinu\\w*|halt\\w*|reject\\w*|refus\\w*|declin\\w*|deny|denied|forbid\\w*|prohibit\\w*|disallow\\w*|ban|bann\\w*|barred|void\\w*|eliminat\\w*|eras\\w*|strike|struck|withh\\w+|forget|forgo|forego|retir\\w+|phas\\w+ out|suspend\\w*|paus\\w+|boycott\\w*|refrain\\w*|abstain\\w*|ax|axed?|nuke|trash|dump|toss|boot|shelve|bench|quit\\w*|ceas\\w*|stop\\w*",
+    "no longer|unwanted|unnecessary|unneeded|unpopular|against|negative|rather|less|pass|despise|detest|loathe|gross|yuck\\w*|ew+|boo|goodbye|bye",
+  ].join("|")})(?![\\p{L}\\p{N}])`,
+  "u",
+);
+
 /** When a kind was typed, a bread of another kind isn't a match: wheat or white, sourdough, raisin, taro. */
-function ofKind(breads: Bread[], tokens: string[], refused: Set<string>): Bread[] {
-  const asked = (...words: string[]) => tokens.some((w) => words.includes(w) && !refused.has(w));
+function ofKind(breads: Bread[], tokens: string[]): Bread[] {
+  const asked = (...words: string[]) => tokens.some((w) => words.includes(w));
   const [brown, white] = [asked("wheat", "wholewheat", "wholegrain"), asked("white")];
   const flavors = ["sourdough", "raisin", "taro"].filter((w) => asked(w));
   return breads.filter((b) => (brown === white || (brown ? !WHITE.has(b) : !wheat(b))) && flavors.every((w) => nameOf(b).includes(w)));
@@ -572,7 +723,8 @@ interface Part extends Picked {
 
 /** Every bread asked for, one part of the search at a time. */
 function eachPart(typed: string): Part[] {
-  const parts = inParts(typed);
+  // "Pan de sal for breakfast" named the bread. On its own, "breakfast" is a question about which.
+  const parts = inParts(typed).map((p) => (read(p).known.some(naming) ? p.replace(/(?:\bfor (?:\w+ )?)?\b(?:breakfast|brunch|lunch|supper)\b/gi, " ") : p));
   const reads = parts.map(read);
   // "Hot dog buns, 20 packs" names one bread, and "20 loaves" beside a name is only how many.
   const howMany = reads.map((r) => (r.size.other || r.size.bare !== undefined) && !r.sized && r.tokens.length > 0 && r.tokens.every((w) => KINDS.has(w)));
@@ -588,6 +740,8 @@ function eachPart(typed: string): Part[] {
     // "2 pan de leche small, 3 large" is pan de leche twice, and "wheat and white bread" is two breads.
     if (parts.length > 1 && !howMany[i] && !names[i]!.length && (said.known.length > 0 || said.sized) && !said.tokens.some((w) => OTHER.has(w))) {
       const from = [...names.slice(0, i).reverse(), ...names.slice(i + 1)].find((n) => n.length > 0);
+      // "40 pullman, 20 wheat": there's no wheat Pullman on the list, so it's their wheat bread.
+      if (from && said.tokens.join() === "wheat" && !said.sized && names.flat().includes("pullman")) return { breads: wheats, all: true };
       // "4 wheat 28 oz" after a pullman is their wheat bread.
       if (from && !(said.sized && said.known.includes("wheat") && pick(part, said).all)) said = read((text = `${part} ${from.join(" ")}`));
     }
@@ -597,17 +751,17 @@ function eachPart(typed: string): Part[] {
     if (off && !(off.close && [...DISHES, ...NEAREST].some(([word]) => off.word.test(word.exec(plain)?.[0] ?? ""))) && !/^sandwich(?:es)?$/.test(plain)) return none;
     const other = off || topic(plain) ? undefined : part.trim();
 
-    const got = pick(text, said);
-    const right = ofKind(got.breads, said.tokens, said.refused);
+    const first = pick(text, said);
+    // "Half" or "large" puts that one first.
+    const shape = said.tokens.filter((w) => DESCRIBING.has(w) && !/wheat|white|grain/.test(w)).map((w) => (/^(?:big|jumbo)$/.test(w) ? "large" : /^(?:mini|little)$/.test(w) ? "small" : w));
+    const shaped = (b: Bread) => shape.filter((w) => wordsOf.get(b)!.all.has(w)).length;
+    const got = first.all || !shape.length ? first : { ...first, breads: [...first.breads].sort((a, b) => shaped(b) - shaped(a)) };
+    const right = ofKind(got.breads, said.tokens);
     const breads = right.length || !got.breads.length ? right : nearestOfKind(got.breads, said.tokens);
     if (got.all) return { ...got, breads };
     if (!breads.length) return { ...none, rest: other };
     // A bread they named in full stays on the page, whatever else they typed.
-    const spelled = ofKind(
-      namesTyped(typedWords(text), BREADS).filter((b) => !new RegExp(`\\b(?:no|not|without|except|minus|instead of) (?:the |a )?${oneWord(fold(b.name)).split(" ")[0]}`).test(oneWord(plain))),
-      said.tokens,
-      said.refused,
-    ).filter((b) => !breads.some((p) => family(p) === family(b)));
+    const spelled = ofKind(namesTyped(typedWords(text), BREADS), said.tokens).filter((b) => !breads.some((p) => family(p) === family(b)));
     // But the one with the size they typed comes first.
     const fitting = said.sized && breads.some((b) => fits(b, said.size, false));
     return { ...got, breads: fitting ? [...breads, ...spelled.filter((b) => !fits(b, said.size, false))] : [...spelled, ...breads] };
@@ -617,6 +771,14 @@ function eachPart(typed: string): Part[] {
 /** What's typed in Japanese, as the list spells it. */
 const inOurLetters = (typed: string) => typed.replace(/食パン|しょくぱん|ショクパン/g, " shokupan ").replace(/ミルクパン/g, " japanese milk bread ").replace(/パン粉/g, " bread crumbs ").replace(/パン/g, " bread ");
 
+/** The search reads lowercase words without apostrophes. The page prints them as they were typed. */
+function asTyped(read: string, typed: string): string {
+  const letters = [...typed].map((c, at) => ({ c, at })).filter(({ c }) => !/['’‘`´]/.test(c));
+  const at = letters.map(({ c }) => c.toLowerCase()).join("").indexOf(read);
+  const chars = [...typed], from = letters[at], to = letters[at + read.length - 1];
+  return at >= 0 && from && to ? chars.slice(from.at, to.at + 1).join("") : read;
+}
+
 const NO_MATCH = "We couldn’t match that wording. Ask us.";
 
 export function find(query: string): Found {
@@ -624,23 +786,28 @@ export function find(query: string): Found {
   const plain = foldWell(typed);
   const cant = "We can’t tell from here. Ask us.";
 
-  // Nothing the bakery publishes says what's in a bread, so no bread is ever shown for these.
-  if (aboutTheLabel(typed, plain)) return { line: cant, breads: [], near: [], ask: true };
-  // Their page says "with seeds", not which seeds.
-  if (/\bsesame\b/.test(plain)) return { line: cant, breads: [], near: named("Hamburger Buns with Seeds"), ask: true };
+  const nothing = (line: string): Found => ({ line, breads: [], near: [] });
 
   // What they don't want is read from the whole text first, so it can't come back as another part of the order.
-  const { wanted, out, sure } = leaveOut(withoutNameCommas(typed).replace(WHENS, " "));
-  const words = typedWords(wanted);
-  const each = eachPart(wanted).map((e) => ({ ...e, breads: e.breads.filter((b) => !out.has(b) || spelledOut(words, b)) }));
+  const { wanted, out, sure, unread } = leaveOut(withoutNameCommas(typed).replace(NOT_WHEN, " ").replace(WHENS, " "));
+  // Nothing the bakery publishes says what's in a bread, so no bread is ever shown for these.
+  if (aboutTheLabel(typed, plain)) return nothing(cant);
+  // A "no" this page can't read may be about any of them.
+  if (unread) return nothing(cant);
+  const kept = (list: Bread[]) => list.filter((b) => !out.has(b));
+  // Their page says "with seeds", not which seeds.
+  if (/\bsesame\b/.test(plain)) return { line: cant, breads: [], near: kept(named("Hamburger Buns with Seeds")) };
+  const rulesOut = out.size > 0;
+  const each = rulesOut && /^[\s,;.!?]*(?:(?:i|we|need|want|get|send|us|me|show|give|have) )*(?:any|every|all)(?:thing| (?:of )?(?:the |your )?(?:breads?|items?|products?))?[\s,;.!?]*$/.test(wanted) ? [{ breads: kept(BREADS), all: true }] : eachPart(wanted).map((e) => ({ ...e, breads: kept(e.breads) }));
   const breads = [...new Set(each.flatMap((e) => e.breads))];
   const note = [offList(foldWell(wanted))?.line, topic(plain)].filter(Boolean).join(" ") || undefined;
-  if (!breads.length) return { line: note ?? NO_MATCH, breads: [], near: [], ask: true };
+  if (!breads.length && rulesOut && /\b(?:any|some)thing\b.*\b(?:sandwich|toast)/.test(plain)) breads.push(...kept(BREADS.filter((b) => b.group === "loaves" && !/^(?:Croutons|Bread Crumbs)$/.test(b.name))));
+  if (!breads.length) return nothing(note ?? (rulesOut ? cant : NO_MATCH));
 
   // Beside a bread, "that" would sound like the bread.
   const beside = note?.replace(NOT_HERE, "We don’t list the rest here. Ask us.");
-  const missed = each.flatMap((e) => e.rest ?? []);
+  const missed = each.flatMap((e: Part) => e.rest ?? []).map((m) => asTyped(m, typed));
   const rest = missed.length ? `Also in your question: ${missed.join(", ")}.` : undefined;
-  if (rest || !sure || !each.every((e) => e.all) || offList(plain)) return { line: "These come closest. Your question goes as you typed it.", note: beside, rest, breads: [], near: breads, ask: true };
-  return { line: `${breads.length} ${breads.length === 1 ? "item" : "items"}`, note: beside, breads, near: (each.length === 1 && each[0]!.also?.filter((b) => !out.has(b))) || [], ask: each.length > 1 || out.size > 0 };
+  if (rest || !sure || each.length === 0 || !each.every((e) => e.all) || offList(plain)) return { line: "These come closest. Your question goes as you typed it.", note: beside, rest, breads: [], near: breads };
+  return { line: `${breads.length} ${breads.length === 1 ? "item" : "items"}`, note: beside, breads, near: (each.length === 1 && kept((each[0] as Part).also ?? []).filter((b) => !breads.includes(b))) || [] };
 }

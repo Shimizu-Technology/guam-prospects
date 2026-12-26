@@ -48,9 +48,9 @@ export const GROUPS: { id: GroupId; name: string; short: string }[] = [
   { id: "loaves", name: "Loaves and toast", short: "Loaves" },
   { id: "buns", name: "Buns", short: "Buns" },
   { id: "rolls", name: "Rolls", short: "Rolls" },
-  { id: "crumbs", name: "Croutons and crumbs", short: "Croutons" },
   { id: "flat", name: "Pita, focaccia and muffins", short: "Pita & focaccia" },
   { id: "sweet", name: "Sweet rolls and pastries", short: "Sweet" },
+  { id: "crumbs", name: "Croutons and crumbs", short: "Croutons" },
   { id: "pies", name: "Pies", short: "Pies" },
 ];
 
@@ -77,7 +77,7 @@ export const BREADS: Bread[] = [
   { name: "Croutons", pack: "16 oz bag", group: "crumbs" },
   { name: "Bread Crumbs", pack: "16 oz bag", group: "crumbs" },
 
-  { name: "Hamburger Buns", pack: "6 to a pack, 12 oz", group: "buns", also: "burger plain unseeded" },
+  { name: "Hamburger Buns", pack: "6 to a pack, 12 oz", group: "buns", also: "burger plain" },
   { name: "Hamburger Buns with Seeds", pack: "6 to a pack", group: "buns", also: "burger" },
   { name: "King Hamburger Buns", pack: "5 inches across, 4 to a pack", group: "buns", also: "burger large big" },
   { name: "Wheat Hamburger Buns", pack: "6 to a pack", group: "buns", also: "burger" },
@@ -139,7 +139,7 @@ export const CUTS: Cut[] = [
   {
     id: "whole",
     tab: "Whole",
-    ask: "Ask about uncut Texas Toast",
+    ask: "Ask about this loaf",
     main: bread("Texas Toast, Uncut Loaf"),
     note: "A whole loaf, not sliced, so you cut it to suit your menu.",
     art: "a whole square loaf, not sliced",
@@ -159,7 +159,7 @@ export const CUTS: Cut[] = [
     ask: "Ask about Pullman",
     main: bread("Pullman"),
     size: "28 oz loaf",
-    note: "Our signature sliced white bread. We call it “the first to sell out” at local supermarkets.",
+    note: "We call our Pullman sliced white bread “the first to sell out” at local supermarkets.",
     art: "the same loaf cut into sandwich slices",
   },
   {

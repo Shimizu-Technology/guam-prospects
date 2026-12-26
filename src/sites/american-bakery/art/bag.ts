@@ -97,8 +97,8 @@ export function bagFront(c: Ctx, v: View, open: number, on: number, p: number) {
   // The label: the product's name, set in type.
   c.save(); c.globalAlpha = on * span(g, 0.4, 1); c.fillStyle = "#fffaf0"; c.beginPath(); c.roundRect(...P(-0.72, 1.13), k * 1.44, k * 0.55, k * 0.04); c.fill();
   c.textAlign = "center"; c.textBaseline = "alphabetic";
-  const change = span(p, 3.35, 3.6);
-  for (const [name, a] of [["Croutons", 1 - change], ["Bread Crumbs", change]] as const) if (a > 0) {
+  // One name is gone before the other comes in.
+  for (const [name, a] of [["Croutons", 1 - span(p, 3.3, 3.44)], ["Bread Crumbs", span(p, 3.46, 3.6)]] as const) if (a > 0) {
     c.globalAlpha = on * span(g, 0.4, 1) * a; c.fillStyle = "#a23636"; c.font = `800 ${k * (name === "Croutons" ? 0.24 : 0.152)}px ${DISPLAY}`; c.fillText(name, ...P(0, name === "Croutons" ? 0.82 : 0.835));
   }
   c.globalAlpha = on * span(g, 0.4, 1); c.fillStyle = "#2f180b"; c.font = `600 ${k * 0.09}px "Libre Franklin Variable", sans-serif`; c.fillText("16 oz", ...P(0, 0.68));

@@ -42,6 +42,9 @@ const BOX: [number[], P3][] = [
   [[1, 3, 7, 5], [1, 0, 0]], [[0, 4, 6, 2], [-1, 0, 0]], [[4, 5, 7, 6], [0, 1, 0]], [[0, 2, 3, 1], [0, -1, 0]], [[2, 6, 7, 3], [0, 0, 1]], [[0, 1, 5, 4], [0, 0, -1]],
 ]; // corners: bit 0 front, bit 1 across, bit 2 up
 
+/** Their bag holds some neat cubes and more torn ones. */
+const torn = (id: number) => rnd(id * 1.7 + 3) < 0.62;
+
 export interface Cube { at: P3[]; crust: boolean[]; toast: number; d: number; inside: boolean; done: number; id: number; c: P3 }
 export function cube(i: number, gx: number, gy: number, p: number): Cube {
   const id = i * GRID * GRID + gx * GRID + gy, rest = RESTS[id]!;
@@ -61,7 +64,7 @@ export function cube(i: number, gx: number, gy: number, p: number): Cube {
   const crumble = span(p, 3.02 + rnd(id + 8) * 0.3, 3.35 + rnd(id + 8) * 0.4);
   const size = s * (1 - crumble);
   const pts = start.map((q, b): P3 => {
-    const j = (n: number) => size * (0.86 + rnd(id * 31 + b * 7 + n) * 0.26);
+    const j = (n: number) => size * (torn(id) ? 0.66 + rnd(id * 31 + b * 7 + n) * 0.5 : 0.84 + rnd(id * 31 + b * 7 + n) * 0.3);
     const l: P3 = [(b & 1 ? 1 : -1) * j(0), (b >> 2 ? 1 : -1) * j(1), (b >> 1 & 1 ? 1 : -1) * j(2)];
     const y = l[1] * c2 - l[2] * s2, z = l[1] * s2 + l[2] * c2;
     const r: P3 = [l[0] * c1 - z * s1, y, l[0] * s1 + z * c1];
@@ -79,8 +82,18 @@ export function drawCube(c: Ctx, v: View, q: Cube) {
     if (dot(n, EYE) <= 0.01) return;
     const li = dot(n, LIGHT), k = li > 0.6 ? 2 : li > 0.05 ? 1 : 0;
     const pts = ix.map((j) => project(v, q.at[j]!));
+    // A torn edge is uneven, by the same amount on both of the sides that share it.
+    const edge = !torn(q.id) ? pts : ix.flatMap((a, n): Pt[] => {
+      const b = ix[(n + 1) % 4]!, key = q.id * 41 + Math.min(a, b) * 8 + Math.max(a, b);
+      const dip = (t: number, k: number) => {
+        const at = [0, 1, 2].map((d) => mix(mix(q.at[a]![d]!, q.at[b]![d]!, a < b ? t : 1 - t), q.c[d]!, (rnd(key + k) * 0.24 - 0.09) * q.toast)) as P3;
+        return project(v, at);
+      };
+      const two = [dip(0.32, 0), dip(0.7, 5)];
+      return [pts[n]!, ...(a < b ? two : two.reverse())];
+    });
     const base = q.crust[f] ? CRUSTY[k]! : hex(CREAMY[k]!, CRUMBY[k]!, q.toast);
-    poly(c, pts, base, v.k * 0.022 * q.toast + 0.6);
+    poly(c, edge, base, v.k * 0.022 * q.toast + 0.6);
     if (q.toast > 0.2 && !q.crust[f]) {
       const m: Pt = [pts.reduce((a, b) => a + b[0], 0) / 4, pts.reduce((a, b) => a + b[1], 0) / 4];
       c.globalAlpha = q.toast;

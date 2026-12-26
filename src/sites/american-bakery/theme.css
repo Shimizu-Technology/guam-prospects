@@ -726,6 +726,10 @@
   & .ab-group-list {
     margin-top: 6px;
   }
+  & .ab-row[data-pair] {
+    display: grid;
+    gap: 44px;
+  }
   & .ab-stores h1 {
     font-size: clamp(1.9rem, 13.2vw - 10.5px, 3.5rem);
   }
@@ -737,7 +741,7 @@
     margin: 0;
   }
   & .ab-range > .ab-photo-note {
-    margin-block: 0 36px;
+    margin-block: 16px 36px;
   }
   & figure:not(:has(img)) .ab-photo-note {
     display: none;
@@ -839,8 +843,41 @@
   & .ab-tell-section {
     padding-bottom: 16px;
   }
-  & .ab-tell dl {
-    margin-top: 18px;
+  & .ab-tell-photo img {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    margin-inline: auto;
+    border: 8px solid #fffaf0;
+  }
+  & .ab-tell-photo figcaption {
+    margin-top: 8px;
+    text-align: center;
+  }
+  & .ab-samples {
+    padding-top: 18px;
+    border-top: 1px solid var(--k-line);
+  }
+  & .ab-samples h3 {
+    font: 700 1.25rem/1.25 var(--d-font-sans);
+  }
+  & .ab-samples ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+    margin-top: 4px;
+  }
+  & .ab-samples button {
+    min-height: 48px;
+    color: var(--red-ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+    cursor: pointer;
   }
   & .ab-tell dl > div {
     padding-block: 16px;
@@ -1113,6 +1150,12 @@
     }
   }
 
+  @media (max-width: 374px) {
+    & .ab-cut-panel > div {
+      min-height: 8.75rem;
+    }
+  }
+
   /* On the smallest phones the button comes before the note, so it's on the first screen. */
   @media (max-width: 374px) and (max-height: 700px) {
     & .ab-header-row {
@@ -1125,7 +1168,7 @@
       padding-top: 2px;
     }
     & .ab-picture {
-      height: 304px;
+      height: 290px;
     }
     & .ab-slide {
       bottom: 22px;
@@ -1150,7 +1193,10 @@
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
+      align-content: flex-start;
       gap: 3px 10px;
+      /* A name and its size, so the button below stays put from one cut to the next. */
+      min-height: 48px;
     }
     & .ab-cut-panel h2 span {
       margin: 0;
@@ -1193,6 +1239,29 @@
     }
     & .ab-group-art {
       margin-top: 0;
+    }
+  }
+
+  @media (min-width: 600px) {
+    & .ab-tell {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+      grid-template-rows: auto auto 1fr;
+      gap: 24px 40px;
+    }
+    & .ab-tell h2,
+    & .ab-tell dl,
+    & .ab-samples {
+      grid-column: 2;
+    }
+    & .ab-tell-photo {
+      grid-area: 1 / 1 / 4;
+    }
+    & .ab-tell-photo img {
+      max-width: 420px;
+      margin: 0;
+    }
+    & .ab-tell-photo figcaption {
+      text-align: left;
     }
   }
 
@@ -1426,6 +1495,31 @@
     & .ab-group[data-few]:not(:has(.ab-group-art)) .ab-rows {
       column-count: 3;
     }
+    /* Croutons and pies, side by side. */
+    & .ab-row[data-pair] {
+      /* The same three columns as the bands above. */
+      grid-template-columns: calc((100% - 56px) / 3 + 8px) minmax(0, 1fr) minmax(0, 1fr);
+      gap: 48px;
+    }
+    & .ab-row[data-pair] .ab-group {
+      grid-column: span 2;
+      grid-template-columns: subgrid;
+      gap: 48px;
+      align-items: start;
+    }
+    & .ab-row[data-pair] .ab-group-head {
+      padding-right: 8px;
+    }
+    & .ab-row[data-pair] .ab-group + .ab-group {
+      display: block;
+      grid-column: 3;
+    }
+    & .ab-row[data-pair] .ab-group .ab-rows {
+      column-count: 1;
+    }
+    & .ab-row[data-pair] .ab-group + .ab-group .ab-group-list {
+      margin-top: 6px;
+    }
     & .ab-rows button {
       min-height: 68px;
       padding: 11px 0;
@@ -1456,9 +1550,7 @@
       font-size: clamp(3.75rem, 6vw, 6rem);
     }
     & .ab-tell {
-      grid-template-columns: 1fr 2fr;
-      gap: 56px;
-      align-items: start;
+      gap: 24px 72px;
     }
     & .ab-tell-section {
       padding-bottom: 8px;
@@ -1466,8 +1558,7 @@
     & .ab-tell dl {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0 56px;
-      margin-top: 0;
+      gap: 0 40px;
     }
     & .ab-sheet {
       padding-block: 48px 56px;
@@ -1501,7 +1592,7 @@
     }
     & .ab-stores-grid {
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
+      grid-template-columns: 440px 1fr;
       gap: 72px;
       margin-top: 36px;
     }
@@ -1512,7 +1603,7 @@
       margin-top: -6px;
     }
     & .ab-office {
-      grid-template-columns: 1.35fr 1fr;
+      grid-template-columns: 440px 1fr;
       gap: 0 72px;
       align-items: center;
       margin-block: 44px 72px;
@@ -1530,6 +1621,20 @@
     & .ab-footer-grid {
       grid-template-columns: 1.6fr 1fr 1fr 0.8fr;
       gap: 48px;
+    }
+    & .ab-footer[data-short] {
+      padding-top: 52px;
+    }
+    & .ab-footer[data-short] .ab-footer-grid {
+      grid-template-columns: 1fr auto;
+    }
+    & .ab-footer[data-short] nav {
+      display: flex;
+      gap: 32px;
+      margin-top: 0;
+    }
+    & .ab-footer[data-short] .ab-footer-base {
+      margin-top: 24px;
     }
     & .ab-motto {
       font-size: 2.5rem;
@@ -1550,6 +1655,25 @@
       justify-content: flex-start;
       gap: 28px;
       margin-bottom: 10px;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    & .ab-stores ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+    }
+    & .ab-stores :is(li, li + li) {
+      margin-top: -6px;
+      padding-top: 0;
+      border-top: 0;
+    }
+  }
+
+  @media (min-width: 900px) and (max-width: 1023px) {
+    & .ab-cut-panel > div {
+      min-height: 88px;
     }
   }
 

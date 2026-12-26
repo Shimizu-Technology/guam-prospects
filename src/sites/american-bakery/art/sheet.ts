@@ -42,7 +42,7 @@ function outline(p: Portion, grow = 0): Pt[] {
 }
 
 const N = 8;
-/** One side, standing under its stretch of the outline: baked, or cut to show pale crumb with open holes. */
+/** One side, standing under its stretch of the outline: baked, or cut to show pale crumb with a few small, uneven gaps. */
 function side(c: Ctx, v: View, run: Pt[], at: (x: number, y: number, z: number) => P3, cut: boolean, light: boolean, seed: number) {
   const strip = (y0: number, y1: number, fill: string, wob = 0) => {
     const top = run.map(([x, z], i) => project(v, at(x, y1 + (wob ? (rnd(seed + i) - 0.5) * wob : 0), z)));
@@ -60,15 +60,15 @@ function side(c: Ctx, v: View, run: Pt[], at: (x: number, y: number, z: number) 
   const [a, b] = [run[0]!, run[run.length - 1]!];
   const holes: [t: number, y: number, r: number][] = [];
   for (let i = 0; holes.length < 20 && i < 90; i++) {
-    const t = 0.08 + rnd(seed + i * 3) * 0.84, y = 0.075 + rnd(seed + i * 5 + 1) * (H - 0.16), r = 0.008 + rnd(seed + i * 7 + 2) ** 2.4 * 0.03;
+    const t = 0.08 + rnd(seed + i * 3) * 0.84, y = 0.075 + rnd(seed + i * 5 + 1) * (H - 0.16), r = 0.006 + rnd(seed + i * 7 + 2) ** 2.4 * 0.02;
     if (holes.every((h) => Math.hypot((h[0] - t) * S, h[1] - y) > (h[2] + r) * 1.5)) holes.push([t, y, r]);
   }
-  for (const [fill, g, dy] of [[light ? "#e6bf82" : "#cf9f5c", 1, 0], [light ? "#cb9852" : "#b07d3c", 0.62, 0.005]] as const) {
+  for (const [fill, g, dy] of [[light ? "#f0d6a2" : "#dfb97c", 1, 0], [light ? "#e2bd80" : "#cda263", 0.6, 0.004]] as const) {
     c.beginPath();
     for (const [t, y, r] of holes) {
       for (let j = 0; j < 10; j++) {
-        const q = (j / 10) * Math.PI * 2, u = t + (Math.cos(q) * r * g * 1.4) / S;
-        const [x, yy] = project(v, at(mix(a[0], b[0], u), y + dy + Math.sin(q) * r * g * 0.8, mix(a[1], b[1], u)));
+        const q = (j / 10) * Math.PI * 2, rough = r * g * (0.72 + rnd(seed + t * 97 + j * 7) * 0.6), u = t + (Math.cos(q) * rough * 2) / S;
+        const [x, yy] = project(v, at(mix(a[0], b[0], u), y + dy + Math.sin(q) * rough * 0.75, mix(a[1], b[1], u)));
         if (j) c.lineTo(x, yy);
         else c.moveTo(x, yy);
       }
@@ -99,16 +99,17 @@ function portion(c: Ctx, v: View, p: Portion) {
   const e = Math.min(hs, hw);
   poly(c, map(blob(0, 0, e * 0.8, 0.95, p.id, 0.1)), "#e8ad58");
   poly(c, map(blob((rnd(p.id) - 0.5) * 0.16, (rnd(p.id + 1) - 0.5) * 0.14, e * 0.46, 0.8, p.id + 2, 0.18)), "#f1c274");
-  // The dimples left by fingers: a browner hollow, with light on its far lip.
+  // The dimples left by fingers: wide and shallow, no two alike, with a little shade on the near side and light on the far one.
   const spots: [number, number, number][] = [];
-  for (let i = 0; spots.length < 6 && i < 60; i++) {
-    const r = 0.045 + rnd(p.id * 7 + i) * 0.032, x = (rnd(p.id * 13 + i * 3) - 0.5) * 2 * (hs - 0.1), z = (rnd(p.id * 17 + i * 5) - 0.5) * 2 * (hw - 0.1);
-    if (spots.every((q) => Math.hypot(q[0] - x, q[1] - z) > q[2] + r + 0.075)) spots.push([x, z, r]);
+  for (let i = 0; spots.length < 7 && i < 60; i++) {
+    const r = 0.05 + rnd(p.id * 7 + i) * 0.045, x = (rnd(p.id * 13 + i * 3) - 0.5) * 2 * (hs - 0.11), z = (rnd(p.id * 17 + i * 5) - 0.5) * 2 * (hw - 0.11);
+    if (spots.every((q) => Math.hypot(q[0] - x, q[1] - z) > (q[2] + r) * 1.15)) spots.push([x, z, r]);
   }
   spots.forEach(([x, z, r], i) => {
-    poly(c, map(blob(x + r * 0.22, z + r * 0.3, r * 1.12, 0.95, i + p.id, 0.05)), "#f2c981");
-    poly(c, map(blob(x, z, r, 0.95, i + p.id + 1, 0.06)), "#d48d3d");
-    poly(c, map(blob(x - r * 0.18, z - r * 0.2, r * 0.74, 0.95, i + p.id + 2, 0.08)), "#cb8236");
+    const seed = i * 2.3 + p.id, squash = 0.62 + rnd(seed) * 0.3;
+    poly(c, map(blob(x + r * 0.16, z + r * 0.2, r * 1.1, squash, seed, 0.07)), "#f3cb85");
+    poly(c, map(blob(x, z, r, squash, seed, 0.07)), "#e3a754");
+    poly(c, map(blob(x - r * 0.12, z - r * 0.14, r * 0.66, squash, seed + 1, 0.09)), "#dc9c48");
   });
   // Blisters that caught the heat.
   for (let i = 0; i < 9; i++) {
