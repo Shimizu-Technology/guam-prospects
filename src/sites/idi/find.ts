@@ -1,11 +1,11 @@
 import { dietRequest } from "../../kit/diet";
-import { BREADS, type Bread, type SheetId } from "./data";
+import { BREADS, type Bread, type Sheet, type SheetId } from "./data";
 import { digits, plain, printed, read, type Measure } from "./measure";
 import { ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, KIN, KINDS, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
 
 /**
  * The bread search. Every word typed is either part of an item, an amount, or on one short list of filler.
- * When nothing is left over the message is short; otherwise the buyer's own text is the message (see `asks.ts`).
+ * That only decides which rows show and what the heading says. The question is always the buyer's own text (see `asks.ts`).
  */
 export type Help = "hours" | "address" | "contact" | "accounts" | "islands" | "sheets";
 
@@ -14,6 +14,8 @@ export interface Found {
   typed: string;
   /** Rows that are what was asked for, and nothing typed says otherwise. */
   matches: Bread[];
+  /** Every word typed is part of those rows, an amount or filler. */
+  all: boolean;
   closest: Bread[];
   /** A price sheet they named, or the one that food would belong with. */
   sheet?: SheetId;
@@ -258,7 +260,7 @@ const uniq = (list: Known[]) => [...new Set(list)].map((k) => k.bread);
 
 export function find(typed: string): Found {
   const need = isNeed(typed);
-  if (need) return { typed, matches: [], closest: [], need };
+  if (need) return { typed, matches: [], all: false, closest: [], need };
 
   const { measures, text, parts, loose, again } = parse(typed);
   const tokens = parts.flat();
@@ -296,6 +298,7 @@ export function find(typed: string): Found {
   return {
     typed,
     matches: exact ? uniq(proper) : [],
+    all: exact && proper.length > 0 && !/[$@]/.test(typed) && tokens.every((t) => t.means.length > 0 || FILLER.has(t.word)),
     closest: uniq(exact ? rest : [...proper, ...rest]).filter((b) => !exact || !proper.some((k) => k.bread === b)),
     sheet,
     help: help === "hours" || (!strongs && !sheet) ? (help ?? (!strongs && !sheet && catalogue && rest.length + proper.length === 0 ? "sheets" : undefined)) : undefined,
@@ -303,25 +306,22 @@ export function find(typed: string): Found {
   };
 }
 
-/** What a message has to carry: whether an item (or a sheet) says every word typed, and the amount asked for. */
-export function covers(typed: string, by: Bread | SheetId): { all: boolean; amount?: string } {
-  if (!typed.trim()) return { all: true };
-  if (isNeed(typed)) return { all: false };
-  const { measures, text, parts, loose, again } = parse(typed);
-  const amounts = measures.filter((m) => m.type === "amount");
-  const others = measures.filter((m) => m.type !== "amount");
-  if (typeof by === "string") {
-    const own = { produce: /^produce$/, air: /^(?:airflown|produce)$/, cheese: /^cheese$/, freeze: /^freeze$/, specialty: /^specialty$/, lechef: /^(?:lechef|bakery)$/, snack: /^snacks?$/ }[by];
-    const left = text.split(" ").filter((w) => w && !FILLER.has(w) && !own.test(w) && !/^(?:pricesheet|sheets?|lists?|pdf|prices?|current|latest|send|me)$/.test(w));
-    return { all: left.length === 0 && measures.length === 0 };
-  }
-  const k = LIST.find((x) => x.bread === by);
-  if (!k) return { all: false };
-  const split = loose.filter((w) => !(w === "and" && by.name.includes("&")));
-  const all = split.length === 0 && !again && amounts.length < 2 && others.every((m) => m.type === "size" && fits(k, m)) && parts.flat().every((t) => FILLER.has(t.word) || (!t.not && has(k, t)));
-  // "8 pkg" or "12-pack" could be the size or the order, so it isn't guessed at.
-  const unsure = amounts.some((m) => fits(k, m)) || others.some((m) => /pa?c?k$/.test(m.raw));
-  // Only a plain whole number and its unit can stand by itself. "Half a dozen", "5-6 cases" or a price goes as typed.
-  const amount = amounts[0]?.raw.replace(/\s+of$/, "");
-  return { all: all && !unsure && !/[$@]/.test(typed) && (amount === undefined || /^\d+\s*[a-z]+$/.test(amount)), amount };
+const nameWords = (text: string) => plain(text).replace(/['’‘`]/g, "").split(/[^a-z0-9]+/).filter((w) => w && w !== "and").map(single);
+/**
+ * Whether they typed only a name on the page and nothing else. Spacing, plurals and a misspelled word don't count
+ * against it; one word more or less does. It decides who writes the question: see `asks.ts`.
+ */
+function only(typed: string, names: string[]): boolean {
+  const said = nameWords(typed);
+  if (said.length === 0) return false;
+  return names.some((name) => {
+    const own = nameWords(name);
+    const same = (w: string, i: number) => w === own[i] || (!known(w) && w[0] === own[i]?.[0] && w.length > 3 && slips(w, own[i] ?? "") <= (w.length >= 7 ? 2 : 1));
+    return said.join("") === own.join("") || (said.length === own.length && said.every(same));
+  });
+}
+export function onlyNames(typed: string, by: Bread | Sheet): boolean {
+  if ("inline" in by) return only(typed, [by.name, by.tag].flatMap((n) => [`${n} sheet`, `${n} price sheet`]));
+  const brands = [by.brand, by.brand.replace(/ Bakery$/, "")];
+  return only(typed, [by.name, ...brands.flatMap((b) => [b, `${b} ${by.name}`, `${by.name} ${b}`])]);
 }

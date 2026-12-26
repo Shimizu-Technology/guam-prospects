@@ -9,7 +9,6 @@ export interface Measure {
   type: "size" | "amount" | "number" | "date";
   /** Any one of these on an item is a fit. */
   keys: string[];
-  raw: string;
 }
 
 const UNIT: Record<string, string> = {
@@ -28,7 +27,7 @@ const COUNT = String.raw`(?:\d+|an?|one|two|three|four|five|six|seven|eight|nine
 const BY = String.raw`\s*(?:x|by)\s*`;
 
 const num = (n: string) => String(Number(n));
-const READERS: [RegExp, (m: string[]) => Omit<Measure, "raw">][] = [
+const READERS: [RegExp, (m: string[]) => Measure][] = [
   [new RegExp(String.raw`\b(?:${MONTHS})\.?\s+\d{1,2}(?:st|nd|rd|th)?\b|\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:by|on|before|until|till)\s+\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|\b\d{1,2}(?::\d\d)?\s*(?:am|pm)\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b`), () => ({ type: "date", keys: [] })],
   // 2 / 10 lb, 2x10lb
   [new RegExp(String.raw`${N}\s*(?:/|x)\s*${N}\s*-?\s*(ounces?|oz|lbs?|pounds?)${END}`), (m) => ({ type: "size", keys: [`${num(m[1] ?? "")}/${num(m[2] ?? "")}${UNIT[m[3] ?? ""]}`] })],
@@ -65,7 +64,7 @@ export function read(text: string): { found: Measure[]; words: string } {
   const found: Measure[] = [];
   for (const [pattern, make] of READERS) {
     for (let m = rest.match(pattern); m; m = rest.match(pattern)) {
-      found.push({ ...make([...m]), raw: m[0].trim() });
+      found.push(make([...m]));
       rest = `${rest.slice(0, m.index)} | ${rest.slice((m.index ?? 0) + m[0].length)}`;
     }
   }

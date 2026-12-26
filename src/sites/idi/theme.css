@@ -1580,8 +1580,3 @@ html:has([data-site="idi"] .find) {
 [data-site="idi"] .kit-rows {
   margin-bottom: 18px;
 }
-
-/* The label for the buyer's own words belongs to the message. On the form, "Your question" already says it. */
-[data-site="idi"][data-own] .kit-rows > div:nth-last-child(2) {
-  display: none;
-}

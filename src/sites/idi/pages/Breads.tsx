@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
-import { askAnything, askBread, askSheet, type Ask } from "../asks";
+import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
 import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, changed, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
-import { covers, find, type Found, type Help } from "../find";
+import { find, type Found, type Help } from "../find";
 import { Desks, Holidays } from "../Hours";
 import { Page, Strip } from "../parts";
 import { Sticker } from "../peel/Sticker";
@@ -114,23 +114,15 @@ function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: 
         <h3>{sheet.name} price sheet</h3>
         <p>{changed(sheet)}</p>
         <button type="button" className="press" onClick={() => open(askSheet(sheet, typed))}>
-          {covers(typed, sheet.id).all ? "Ask for this sheet" : "Ask about this sheet"}
+          Ask about this sheet
         </button>
       </div>
     </div>
   );
 }
 
-function headline({ typed, matches, closest, need, sheet, help }: Found): string {
-  if (need) return "We can’t tell from here. Ask us.";
-  const words = `“${typed.trim()}”`;
-  if (matches.length > 0) return `${matches.length} ${matches.length === 1 ? "match" : "matches"} for ${words}`;
-  if (closest.length > 0 || sheet || help) return `Closest matches for ${words}`;
-  return "We couldn’t match that wording. Ask us.";
-}
-
 function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
-  const { typed, matches, closest, need, help } = found;
+  const { typed, matches, all, closest, need, help } = found;
   const sheet = sheetById(found.sheet ?? null);
   // A bakery sheet follows the breads it belongs with; any other sheet is the better answer, so it leads.
   const card = sheet && <SheetCard sheet={sheet} typed={typed} open={open} />;
@@ -146,12 +138,12 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
       {matches.length > 0 && <Rows breads={matches} typed={typed} open={open} />}
       {closest.length > 0 && (
         <>
-          {matches.length > 0 && <h2 className="said-next">Closest matches for &ldquo;{typed.trim()}&rdquo;</h2>}
+          {all && <h2 className="said-next">Also on the list</h2>}
           <Rows breads={closest} typed={typed} open={open} />
         </>
       )}
       {after && card}
-      {matches.length === 0 && (
+      {!all && (
         <div className="own-words">
           {(rows || card) && !need && <p>Something else in mind?</p>}
           <button type="button" className="press" onClick={() => open(askAnything(typed))}>

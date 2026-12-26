@@ -2,7 +2,7 @@
  * Checks the bread search and every message it can lead to. `node src/sites/idi/check-searches.mjs`
  * 1. Every search in searches.txt gives the rows and the pointer written beside it.
  * 2. Every name, brand, size and pack printed on the page, however it's spaced, brings up its own row first.
- * 3. No typed word gets lost: each one is in the finished message or its item row.
+ * 3. The question is exactly what they typed, and the rows beside it say only what was picked.
  * `--write` rewrites the expected results from the current ones; read the diff before keeping it.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -17,8 +17,8 @@ const { outputFiles } = await build({
   format: "esm",
   write: false,
 });
-const { find, askBread, askSheet, askAnything, BREADS, SHEETS, sheetById } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
-const failures = { "expected results": [], "printed text": [], "lost words": [], "needs": [] };
+const { find, askBread, askSheet, askAnything, headline, BREADS, SHEETS, sheetById } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [] };
 
 /* 1. The written searches */
 const file = join(here, "searches.txt");
@@ -74,48 +74,36 @@ for (const b of BREADS) {
   }
 }
 
-/* 3. The lost-words test. This keeps its own idea of a word, so a mistake in the search can't hide here. */
-const FILLER = new Set("a an the do does you have got carry sell any some please i we need of".split(" "));
-const flat = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['’‘]/g, "").replace(/[“”″]/g, '"').replace(/×/g, "x");
-const bits = (t) => flat(t).split(/[^a-z0-9.]+/).map((w) => w.replace(/^\.+|\.+$/g, "")).filter(Boolean);
-/** Another spelling, or the name the row goes by. Each pair is one a person would accept as the same thing. */
-const SAME = [["burger", "hamburger"], ["wonderbread", "wonder"], ["doughnut", "donut"], ["bunz", "bun"], ["choc", "chocolate"], ["choco", "chocolate"], ["tasty", "tastykake"], ["cake", "tastykake"], ["natures", "natures own"], ["ny", "new york"], ["inch", '"'], ["in", '"'], ["slice", "cut"], ["pcs", "ea"], ["pcs", "ct"], ["each", "ea"], ["ea", "ct"], ["count", "ct"], ["ct", "count"], ["ct", "ea"], ["piece", "ea"], ["pack", "ea"], ["pack", "case"], ["pack", "pkg"], ["per", "/"], ["ounce", "oz"], ["to", "/"], ["dozen", "a dozen"], ["rolls", "buns"], ["and", "&"], ["case", "/ case"], ["snack", "tastykake"], ["snack", "svenhards"], ["chef", "le chef"], ["bun", "cinnamon roll"], ["20", "2 / 10 lb"]];
-const GROUP = { bread: "Bread and buns", pastry: "Pastries", pastries: "Pastries", dessert: "Desserts", desserts: "Desserts", snack: "Snack packs", snacks: "Snack packs", pack: "Snack packs", packs: "Snack packs", cake: "Desserts", croissant: "Croissants", loaf: "Bread and buns" };
-const near = (a, b) => {
-  if (a.length < 4 || a[0] !== b[0]) return false;
+/* 3. The question is what they typed, to the letter. Only a name copied off the page and nothing else gets the standard one. */
+let messages = 0;
+let standard = 0;
+/** This keeps its own idea of a name, so a mistake in the site can't hide here. */
+const letters = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&|\band\b/g, " ").replace(/[^a-z0-9 ]/g, "").split(/\s+/).map((w) => w.replace(/s$/, "")).join("");
+const far = (a, b) => {
   const row = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i += 1) for (let j = 1, corner = row[0], up = (row[0] = i); j <= b.length; j += 1) [corner, up] = [row[j], (row[j] = Math.min(row[j] + 1, up + 1, corner + (a[i - 1] === b[j - 1] ? 0 : 1)))];
-  return row[b.length] <= 2;
+  return row[b.length];
 };
-let messages = 0;
-let respelled = 0;
-const lost = (typed, ask, bread) => {
-  messages += 1;
-  const text = [...ask.about.map(([k, v]) => `${k}: ${v}`), ask.question].join("\n");
-  if (/do you carry|looking for “|saw this one|undefined|today/i.test(text.replace(typed.trim(), ""))) return ["a line nobody typed"];
-  // Their text is theirs alone: every character as typed, and not one more.
-  if (ask.own) return ask.question === typed.trim() ? [] : ["their own wording"];
-  const have = bits(text);
-  const all = flat(text);
-  return bits(typed).filter((w) => {
-    if (FILLER.has(w)) return false;
-    const one = w.replace(/s$/, "");
-    if (have.some((h) => h === w || h.replace(/s$/, "") === one)) return false;
-    if (/^[\d.]+(?:oz|lb|ea|ct|mm|in|x.*|pkg|cut|case|box|trays?|count|each|pcs|boxes|ounce|pk)?$/.test(w) && all.replace(/\s/g, "").replace(/"/g, "").includes(w.replace(/(?:in|ea|ct|each|pcs|count|ounce)$/, ""))) return false;
-    respelled += 1;
-    if (SAME.some(([a, b]) => (a === w || a === one) && all.includes(b))) return false;
-    if (bread && (GROUP[w] ?? GROUP[one]) === bread.group) return false;
-    if (have.some((h) => near(w, h) || near(one, h) || (w.length > 1 && h.startsWith(w)))) return false;
-    return !all.replace(/[^a-z0-9]/g, "").includes(one);
-  });
-};
+const isName = (typed, names) => names.some((n) => letters(typed) === letters(n) || (typed.trim().split(/\s+/).length === n.replace(/ &/, "").split(" ").length && far(letters(typed), letters(n)) <= 3));
 const follow = (typed) => {
   const f = find(typed);
   const rows = [...f.matches, ...f.closest];
-  const asks = [...rows.map((b) => [askBread(b, typed), b]), ...(f.sheet ? [[askSheet(sheetById(f.sheet), typed)]] : []), [askAnything(typed)]];
-  for (const [ask, bread] of asks) {
-    const gone = lost(typed, ask, bread);
-    if (gone.length > 0) failures["lost words"].push(`“${typed}” to ${bread?.name ?? ask.title} lost ${gone.join(", ")}: ${ask.question.replace("\n", " / ")}`);
+  const head = headline(f);
+  if (/match(?:es)?\b(?! that wording)|closest(?!\. Your question goes as you typed it\.)/i.test(head)) failures["not their words"].push(`“${typed}” is headed “${head}”`);
+  const all = [
+    ...rows.map((b) => [askBread(b, typed), [b.name, b.brand, b.brand.replace(" Bakery", ""), `${b.brand} ${b.name}`, `${b.name} ${b.brand}`], ["Item", "Brand", "Pack"], [b.name, b.brand, b.pack]]),
+    ...(f.sheet ? [sheetById(f.sheet)] : []).map((s) => [askSheet(s, typed), [`${s.name} price sheet`, `${s.name} sheet`, `${s.tag} price sheet`, `${s.tag} sheet`], ["Price sheet", "Last changed"], [s.name, s.changed]]),
+    [askAnything(typed), [], [], []],
+  ];
+  for (const [ask, names, labels, values] of all) {
+    messages += 1;
+    const wrong = (why) => failures["not their words"].push(`“${typed}” to ${ask.title}: ${why}`);
+    // Every row beside it is printed on the item that was picked.
+    if (ask.about.map(([k]) => k).join() !== labels.join() || !ask.about.every(([, v], i) => v.startsWith(values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
+    if (ask.question === typed.trim() && ask.own) continue;
+    standard += 1;
+    if (ask.own || !isName(typed, names)) wrong(`says “${ask.question}”`);
+    if (head.startsWith("These")) wrong(`the heading promised their own words`);
   }
   return rows;
 };
@@ -129,6 +117,7 @@ for (const b of BREADS) {
   }
 }
 searches.forEach(follow);
+for (const b of BREADS) for (const typed of [b.name, `${b.brand} ${b.name}`, b.name.toUpperCase()]) if (askBread(b, typed).own) failures["not their words"].push(`${typed} alone didn’t get the standard question`);
 for (const s of SHEETS) for (const t of [`${s.name} price sheet`, `${s.name} sheet for Rota`, `when did the ${s.inline} sheet change`]) if (find(t).sheet !== s.id) failures["expected results"].push(`${t} doesn’t go to ${s.name}`);
   else follow(t);
 
@@ -144,6 +133,6 @@ for (const [what, list] of Object.entries(failures)) for (const f of list.slice(
 const count = (k) => failures[k].length;
 console.log(`${searches.length} written searches, ${count("expected results")} wrong.`);
 console.log(`${printed} searches made from what’s printed on ${BREADS.length} rows, ${count("printed text")} without their own row first.`);
-console.log(`${messages} messages from ${joined + searches.length} searches, ${count("lost words")} lost a word (${respelled} words matched by another spelling).`);
+console.log(`${messages} messages from ${joined + searches.length} searches, ${count("not their words")} not exactly what was typed. ${standard} were a name alone, with the standard question.`);
 console.log(`${BREADS.length * 24} searches with a diet or allergy word, ${count("needs")} offered a row.`);
 if (Object.values(failures).some((l) => l.length > 0)) process.exitCode = 1;

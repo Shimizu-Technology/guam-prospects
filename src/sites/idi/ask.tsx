@@ -21,9 +21,6 @@ const own = (typed: string) => {
   return " ".repeat(searches.indexOf(key) + 1);
 };
 
-/** Shown above the buyer's own words in the message. It's a row of the message, so it can't be edited or taken for theirs. */
-const LABEL: [string, string] = ["Question from the website", ""];
-
 /** One question about one thing, always to Sales. Nothing is sent. */
 export function AskProvider({ children }: { children: ReactNode }) {
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -32,8 +29,8 @@ export function AskProvider({ children }: { children: ReactNode }) {
     <AskContext value={setAsk}>
       {children}
       {ask && (
-        <div data-site={SLUG} className="kit-root id-sheet" data-own={ask.own || undefined}>
-          <AskSheet title={ask.title + own(ask.typed ?? "")} about={ask.own ? [...ask.about, LABEL] : ask.about} question={ask.question} contact={SALES} onClose={close} />
+        <div data-site={SLUG} className="kit-root id-sheet">
+          <AskSheet title={ask.title + own(ask.typed ?? "")} about={ask.about} question={ask.question} messageLabel={ask.own ? "Question from the website:" : undefined} contact={SALES} onClose={close} />
         </div>
       )}
     </AskContext>

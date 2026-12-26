@@ -519,7 +519,7 @@ brownie 2.25x3.4 | Fudge nut brownie |  |
 oat raisin cookies 30 ct | Cinnamon oat raisin cookie |  |
 2.7 oz cookies | *cookies |  |
 chocolate chip cookies 2.7oz | Chocolate chip cookie |  |
-does the peanut butter cookie have milk |  | Peanut butter cookie |
+does the peanut butter cookie have milk |  |  | can’t tell
 egg allergy what can i order |  |  | can’t tell
 halal bread |  |  | can’t tell
 bread without milk |  |  | can’t tell
@@ -573,5 +573,5 @@ a couple of cases of plain bagels |  | Plain bagel |
 servings of cheesecake |  | *cheesecakes |
 does the plain bagel contain wheat |  |  | can’t tell
 is there egg in the danish |  |  | can’t tell
-does the peanut butter cookie have milk |  | Peanut butter cookie |
+does the peanut butter cookie have milk |  |  | can’t tell
 any nuts in the banana muffins |  |  | can’t tell
