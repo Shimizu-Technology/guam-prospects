@@ -1,10 +1,10 @@
-import { dietRequest, saysNo } from "../../kit/diet";
+import { dietRequest, FOODS, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { unsureWords } from "../../kit/plain";
 import { LISTED, PRODUCTS, product, type Product } from "./data";
 import type { AskRequest } from "./index";
 import { inTheirWords, requestFor } from "./ask";
-import { ADDRESS, AROUND, DIET, DIET_CLOSE, FILLER, LEFT_OUT, FOR_WHAT, NEEDS, NOT_A_SLIP, NOT_THESE, OTHERS, SERVICE, TALK, TOO_PLAIN, TROUBLE, US, US_ASKED, WORDS } from "./names";
+import { ADDRESS, AROUND, DIET, DIET_CLOSE, FILLER, LEFT_OUT, FOR_WHAT, NEEDS, NOT_A_SLIP, NOT_THESE, OTHERS, SERVICE, TALK, THINGS, TOO_PLAIN, TROUBLE, US, US_ASKED, WORDS } from "./names";
 
 /*
  * Whatever a buyer types is the question, exactly. The words are read here only to find rows, never to write
@@ -109,7 +109,7 @@ const plain = (typed: string) =>
     .replace(/\ba ?(?:&|\+|and|n) ?w\b/g, "aw")
     .replace(/\bseven[ -]?up\b|\b7[ -]?up\b/g, "7up")
     .replace(/\bco[ -]?2\b|\bc02\b/g, "co2")
-    .replace(/\bcan (?=(?:i|we|you|u|ya|someone)\b)|^can (?!of\b)(?=.* )/g, "could ")
+    .replace(/\bcan (?=(?:i|we|you|u|ya|someone)\b)|^can (?!of\b|the \S+(?: \S+)?$)(?=.* )/g, "could ")
     .replace(/\bbags?[ -](?:in|n)[ -](?:a[ -])?box(?:es)?\b|\bbibs?\b/g, "bib")
     .replace(/\bsugarfree\b/g, "sugar free")
     .replace(/\bsoft ?drinks?\b/g, "soft drink")
@@ -122,6 +122,9 @@ const plain = (typed: string) =>
     .replace(/\bdecaf(?:f?einated)?\b|\b(?:(?:non|de|un)[ -]?|(?:no|zero|0|without|sans|minus|not|free of|n0) )caff?(?:ein|ien)(?:e|ated)?\b(?![ -]?free)/g, "caffeine free")
     .replace(/\bn0(?= )/g, "no")
     .replace(/\bchamorro village\b/g, "village")
+    .replace(/\b(?:except|excepting|excluding) for (?=\S)/g, "except ")
+    .replace(/\bcost ?u ?less\b/g, "store")
+    .replace(/\b(can|could|will) (you|u) (?:please |pls )?hold (?=[^,;\n]* for (?:me|us)\b)/g, "$1 $2 bring ")
     .replace(/\b(need|want|get|order|buy) enough\b/g, "$1")
     .replace(/\bpop[ -]up\b/g, "popup")
     .replace(/\b(?:drop|stop|swing|pass)(?:ping)? by\b/g, "come by")
@@ -507,9 +510,11 @@ function answer(tokens: Token[], out = outs(tokens)): Answer {
  */
 function strays(tokens: Token[], covered: Set<number>, level: number): boolean {
   if (covered.size === 0) return true;
+  // "Ice" and "root beer" are whole names, so only another thing beside them makes it about something else.
+  const plainName = [...covered].some((i) => /^(?:ice|root)$/.test(tokens[i]!.w));
   const odd = (i: number) => {
     const t = tokens[i];
-    return t !== undefined && t.t === "word" && !t.not && !t.no && !covered.has(i) && !AROUND.has(t.w) && !PACK.has(t.w) && !TALK.has(t.w);
+    return t !== undefined && t.t === "word" && !t.not && !t.no && !covered.has(i) && !AROUND.has(t.w) && !PACK.has(t.w) && !TALK.has(t.w) && !(plainName && !FOODS.has(t.w) && !THINGS.has(t.w) && unsureWords(t.w, () => false).length === 0);
   };
   const first = Math.min(...covered);
   const asked = tokens.findIndex((t) => /^(?:for|in|at)$/.test(t.w));
@@ -731,49 +736,33 @@ interface Part {
 
 /** The words that name what we list: brands, flavors, kinds, packs and the other companies' drinks we answer for. */
 const LIST_WORDS = new Set([...ENTRIES.flatMap((e) => [...e.said, ...e.printed, ...[e.names, e.kinds, e.must, e.loose, e.near].flat(2), ...phrase(e.item.detail)]), ...diet.flat(), ...FOR_WHAT]);
-/** The ones that are a drink's own name or kind, and not a word like "for" or "ready". */
-const NAME_WORDS = new Set([...ENTRIES.flatMap((e) => [...e.said, ...[e.names, e.kinds, e.must, e.loose, e.near].flat(2)])].filter((w) => !FILLER.has(w) && !AROUND.has(w) && !PACK.has(w) && !COLORS.has(w)));
+/** The ones that name a drink or a kind of drink, and not a word like "for" or "ready". */
+const NAME_WORDS = new Set([..."syrup drink beverage sevenup cotwo".split(" "), ...[...ENTRIES.flatMap((e) => [...e.said, ...[e.names, e.kinds, e.must, e.loose, e.near].flat(2)])].filter((w) => !FILLER.has(w) && !AROUND.has(w) && !PACK.has(w) && !COLORS.has(w))]);
+/** The kit reads only letters, so "7up" and "co2" need names it can see. */
+const spelled = (text: string) => text.toLowerCase().replace(/\bseven[ -]?up\b|\b7[ -]?up\b/g, "sevenup").replace(/\bco[ -]?2\b/g, "cotwo").replace(/\ba ?(?:&|\+|and|n) ?w\b/g, "aw").replace(/\bmom(?: and | ?& ?| n )pop\b/g, "mom");
+/** One of `these`, as they typed it: in the plural, or with a slip. */
+const oneOf = (these: Set<string>) => (w: string) => [w, w.replace(/s$/, ""), w.replace(/es$/, "")].some((s) => these.has(s)) || (!known(w) && these.has(meant(w) ?? ""));
+const isOurs = oneOf(new Set([...LIST_WORDS, ...NAME_WORDS]));
+const named = oneOf(NAME_WORDS);
+
 /** Asking, not turning down: "do you still have Crush", and the "but" that is left when what comes after it has been read. */
-const STILL_ASKING = [...ASKING, /\b(?:do|does) (?:you|u|ya|yall) (?:guys )?still (?:have|carry|sell|make|stock)\b/g, /\bbut (?=not until\b)|\bsigned (?=(?:a|the|our) (?:new )?lease\b)|\b(?:wife|husband|mom|dad|boss|he|she|they) (?:says?|said) (?=(?:to )?(?:get|order|buy|bring)\b)/g, /\b\d+ (?:buck |dollar )?worth of\b/g, /\bis .{2,40} still (?=made\b|\d)/g, /\banything (?=else|with|like|in|for)\b|\bdiet anything\b/g, /\bdoing (?=an?\b|our\b|my\b)/g, /\b(?:best|cheapest|easiest|fastest|quickest) way (?=to\b)/g, /\bhook (?:me|us) up\b|\b(?:call|text|email|get) (?:me |us )?back(?= (?:to (?:me|us)|about|on|when|with)\b|$)/g, /\b(?:can|could|would|will) (?:you|u|ya|yall|someone) drop (?:it |them |us )?off\b|\bdrop off (?=\d)/g, /\bexcuse me\b|\bsorry (?:to (?:bother|bug)(?: you)?|for the (?:late|early|long) (?:text|message|email|call|night))\b/g, /\bsent (?:you |u )?(?:an?|the) (?:email|text|message|order)\b|\bon tap\b|\bis (?:that|this) (?:right|true|correct)$/g, /\bbut (?=(?:can|could|do|does|may) (?:i|we|you|u)\b|(?:i|we) (?:need|want)\b)/g, /\b(?:was |were )?(?:told|said|says) (?:me |us )?(?:that )?(?:you|u|yall)(?: guys)? (?:have|carry|sell|make|got|supply)\b|\bmiss(?=.{3,30} so (?:much|bad)$)/g,
+const STILL_ASKING = [...ASKING, /\boff island\b/g, /\b(?:do|does) (?:you|u|ya|yall) (?:guys )?still (?:have|carry|sell|make|stock)\b/g, /\bbut (?=not until\b)|\bsigned (?=(?:a|the|our) (?:new )?lease\b)|\b(?:wife|husband|mom|dad|boss|he|she|they) (?:says?|said) (?=(?:to )?(?:get|order|buy|bring)\b)/g, /\b\d+ (?:buck |dollar )?worth of\b/g, /\bis .{2,40} still (?=made\b|\d)/g, /\banything (?=else|with|like|in|for)\b|\bdiet anything\b/g, /\bdoing (?=an?\b|our\b|my\b)/g, /\b(?:best|cheapest|easiest|fastest|quickest) way (?=to\b)/g, /\bhook (?:me|us) up\b|\b(?:call|text|email|get) (?:me |us )?back(?= (?:to (?:me|us)|about|on|when|with)\b|$)/g, /\b(?:can|could|would|will) (?:you|u|ya|yall|someone) drop (?:it |them |us )?off\b|\bdrop off (?=\d)/g, /\bexcuse me\b|\bsorry (?:to (?:bother|bug)(?: you)?|for the (?:late|early|long) (?:text|message|email|call|night))\b/g, /\bsent (?:you |u )?(?:an?|the) (?:email|text|message|order)\b|\bon tap\b|\bis (?:that|this) (?:right|true|correct)$/g, /\bbut (?=(?:can|could|do|does|may) (?:i|we|you|u)\b|(?:i|we) (?:need|want)\b)/g, /\b(?:was |were )?(?:told|said|says) (?:me |us )?(?:that )?(?:you|u|yall)(?: guys)? (?:have|carry|sell|make|got|supply)\b|\bmiss(?=.{3,30} so (?:much|bad)$)/g,
   /\bwent through$|\b(?:we|i|usually) go through (?=(?:like |maybe |around |about |at least )?\d)|\blast minute request\b|\b(?:random|quick|silly|dumb) question but (?!who\b|why\b)|\bfollowing up on\b|\bhow (?:does|do|would) (?:that|this|it) work$/g,
   /\bswitch(?:ing)? (?:over )?to\b|\b(?:my|our) (?:store|shop|cafe|restaurant|bar|school|hotel|club|truck|market|stand) (?=sells?\b)|\bpls let me know\b|\blet (?:me|us) know (?:if|when|once|how|what|asap|please|pls|by|the)\b|\b(?:could|can) (?:really )?use (?=(?:some|an?|more|\d)\b)|\b(?:used up|finished|drank) (?=(?:all |up )?(?:the|our|my)\b)|\bstill a thing\b|\b(?:people|guys|ones|place) right$|\bput (?:me|us) down for\b|\benough (?=for\b)|\b(?:need|want|get|order|buy) enough\b|\b(?:my|our|the) (?:kids|son|daughter|grandson|granddaughter|husband|wife|mom|dad|family|team|crew) had\b|\bany way to (?=(?:get|order|buy)\b)|\bopened (?=(?:up )?(?:an?|our|my)\b)|\bsaying (?=(?:you|u|yall) (?:have|carry|sell|make)\b)|\balmost (?=(?:empty|out|gone|finished)\b)|\b(?:save|hold|set aside) (?:me|us) (?=\d|some\b|a\b)|\b(?:can|could|will) (?:you|u) (?:please )?hold (?=\d.* until\b)|\bput (?=(?:an?|your|some) \S+ (?:cooler|machine|fridge|fountain) in (?:our|my)\b)|\bstill (?=(?:make|sell|carry|get|around|available)\b)|\bused to (?:drink|buy|get|love|have) (?:it|this|these|them) (?:as a kid|growing up|when i was)\b/g,
   /\b(?:its|this is|im) (?!not\b|enough\b|done\b|over\b)\S+ (?=from (?:the|a|our)\b)|\b\S+ (?=here (?:from|at|with)\b)/g];
 
-/** "We're opening a store, do you have Pepsi": the drink comes in a request of its own, so the story in front of it changes nothing. */
-const REQUEST = /^(?:(?:and|so|but|please|pls|hi|hello|hey|just|also|now|we|i|im|were|id|wed|ill|u|you|guys|still|really) )*(?:(?:do|does|did) (?:you|u|ya|yall)(?: guys)? (?:have|carry|sell|got|supply|stock|deliver)|(?:can|could|may) (?:i|we|you|u|ya|yall) (?:please )?(?:get|have|order|buy|add|send|bring|deliver|pick)|how (?:much|many)|how (?:do|can|would) (?:i|we) (?:get|order|buy)|(?:is there )?any way to (?:get|order|buy)|(?:price|cost|quote) (?:of|for|on)|needs?|wants?|wanna|looking for|would like|like to (?:order|get|buy)|inquiring about|\d+ \S+)\b/;
-/** Words a story can use to turn the request after it round. */
-const TURNS = /\b(?:no|not|never|none|nothing|if|unless|until|instead|except|but|without|cancel|stop|wrong|joke|joking|kidding|fake|pretend|test|testing|example|supposed|dont|doesnt|didnt|hardly|barely|rarely|nobody|noone|longer|anymore|last|wont|cant|isnt|arent|wasnt|shouldnt|wouldnt|said|says|saying|say|ask|asks|asked|asking|told|tell|hate|hates|worst)\b/;
-
-/** "Pepsi for our quinceanera": what a drink is for can be anything, and it doesn't change what they asked for. A sentence after "for" might. */
-const PURPOSE = /^(.+) for ((?:\S+ ?){1,8})$/;
-const NOT_A_PURPOSE = /\b(?:i|we|you|he|she|it|they|that|which|who|is|are|was|were|has|had|have|cant|dont|wont|didnt|aint|now|good|ever|nobody|nothing|never|someone|somebody|else|them|trash|garbage|dump|landfill|drain|sink|toilet|rats?|dogs?|pigs?|losers?|return|refund|credit)\b/;
-const purposeAside = (text: string) => {
-  const [, before, after] = text.match(PURPOSE) ?? [];
-  return before && !NOT_A_PURPOSE.test(after!) && before.split(" ").some((w) => LIST_WORDS.has(w)) ? before : text;
-};
-
-/** "Our cheer squad needs Gatorade": who wants it can be anyone. */
-const WHO = /(?<=^|[,;.!?\n] ?|\b(?:hi|hey|hello|and) )(?:our|my|the|his|her|their) (?:\S+ ){1,3}?(?=(?:needs?|wants?|would like|(?:is|are) looking for|asked for|love|drink)\b)/g;
-const aside = (text: string) => STILL_ASKING.reduce((left, asking) => left.replace(asking, " "), text.replace(WHO, (who) => (TURNS.test(who) ? who : "we ")));
+/** Plain words, and still a "no": "count me out for root beer", "the ice is for someone else". */
+const AGAINST = /\bfor (?:someone|somebody|anyone|anybody) else\b|\bcount (?:me|us) out\b|\blast thing (?:we|i|they)\b|\bthumbs down\b|\bshort of\b|\bcan stay\b|\bwasted on\b|\bfrom a guy\b|\bmakes? a mess\b|\bcontract\b.* (?:up|over|ending)$|\bstays? with\b|\bwho asked\b|\bcompetitors?\b|\? ?(?:ha|haha|lol|nah)\b|\b(?:everything|anything|list|menu) bar\b/;
 
 /** True when what's left, once everything they ruled out is set aside, isn't worded like a plain search or order. */
 function doubtful(all: Token[], typed = ""): boolean {
-  const parts: Token[][] = [[]];
-  for (const t of all) {
-    if (t.t === "sep") parts.push([]);
-    else if (!t.not && !t.no) parts.at(-1)!.push(t.fix ? { ...t, w: t.fix } : t);
-  }
-  const read = all.some((t) => t.not);
-  const plain = (part: Token[]) => part.map((t) => (t.t === "qty" ? `1 ${t.w}` : t.w)).join(" ");
-  const names = (part: Token[]) => part.some((t) => t.t === "word" && NAME_WORDS.has(t.w));
-  const first = parts.findIndex(names);
-  if (first > 0 && !read && REQUEST.test(plain(parts[first]!)) && !parts.slice(0, first).some((part) => TURNS.test(plain(part)))) parts.splice(0, first);
-  const words = (part: Token[]) => purposeAside(aside(part.filter((t) => !read || t.w !== "but").map((t) => (t.t === "qty" ? `1 ${t.w}` : /^(?:do|go)e$/.test(t.w) ? `${t.w}s` : t.w)).join(" ").replace(/([a-z])\1{2,}/g, "$1")).trim());
-  const named = new Set(parts.filter((part) => part.some((t) => t.t === "word" && LIST_WORDS.has(t.w) && !PACK.has(t.w) && !COLORS.has(t.w))).map(words));
-  const texts = parts.map(words).filter(Boolean);
-  // Our words have lost their endings, and "my cousin supplies" needs them. This looks only for two plain words that turn a sentence together, and for "gives".
-  if (!read && unsureWords(aside(typed.toLowerCase()), (w) => w !== "giv" && ![..."gives"].every((letter) => w.includes(letter))).length > 0) return true;
-  return unsureWords(texts.join(", "), (w) => LIST_WORDS.has(w), texts, (part) => named.has(part)).length > 0;
+  let text = typed;
+  // Something was ruled out and read, so only what's left of it counts: "Dew, no Pepsi" is "dew".
+  if (!typed || all.some((t) => t.not)) text = all.filter((t) => !t.not && !t.no && t.w !== "but").map((t) => (t.t === "sep" ? "," : t.t === "qty" ? `1 ${t.w}` : (t.fix ?? t.w))).join(" ").replace(/ ,/g, ",");
+  else text = plain(typed);
+  text = STILL_ASKING.reduce((left, asking) => left.replace(asking, " "), spelled(text).replace(/\bcould (?=(?:i|we|you|u)\b)/g, "can ").replace(/\b(cotwo|tanks?|cylinders?) (?:swaps?|exchange)\b/g, "$1 refill"));
+  if (AGAINST.test(text)) return true;
+  return unsureWords(text, isOurs, splitOrder(text), (part) => (part.match(/[a-z]+/g) ?? []).some(named)).length > 0;
 }
 
 /** Japanese or another script beside a match: the kit reads only Latin letters, so we can't tell what the rest says. */
