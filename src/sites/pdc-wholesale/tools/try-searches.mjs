@@ -207,6 +207,29 @@ else {
     }
   });
   count("Made from the catalog", made);
+  // Every brand against its own products, and every product in a trio, with the "no" carried through commas, "and" and "or"
+  count("What they say no to", () => {
+    const plain = (text) => ` ${text.toLowerCase().normalize("NFD").replace(/[\p{M}'’]/gu, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+    const brands = [...new Set(items.map(({ brand }) => brand).filter(Boolean))];
+    const tryNo = (typed, refused) => {
+      const found = findItems(items, typed);
+      const shown = [...found.list, ...found.near.flatMap(({ list }) => list)].filter(refused);
+      report([shown.length > 0 && `shows ${shown.slice(0, 2).map(label).join(", ")}`, ...rules(typed, askSource(typed))].filter(Boolean), typed);
+    };
+    brands.forEach((brand, i) => {
+      const [second, third] = [brands[(i + 7) % brands.length], brands[(i + 19) % brands.length]];
+      // "Strawberry Air (Non Driscolls)" is what someone who wants no Driscolls is after
+      const by = (...names) => (item) => names.some((name) => plain(`${item.brand} ${item.name}`).includes(plain(name)) && !item.name.includes(`Non ${name}`));
+      const thing = items.find((item) => item.brand === brand).name.split(/[ (]/).find((word) => /^[a-z]{4,}$/i.test(word) && !plain(brand).includes(plain(word))) ?? "snacks";
+      for (const typed of [`${thing}, no ${brand}`, `${thing.toLowerCase()} no ${brand.toLowerCase()}`, `any ${thing} except ${brand}`, `no ${brand}`]) tryNo(typed, by(brand));
+      for (const typed of [`${thing}, no ${brand}, ${second} or ${third}`, `${thing}, no ${second}, ${third} and ${brand}`]) tryNo(typed, by(brand, second, third));
+    });
+    items.forEach((item, i) => {
+      const names = [item, items[(i + 1) % items.length], items[(i * 7 + 13) % items.length]].map(fullName);
+      const [a, b, c] = names;
+      tryNo([`no ${a}, ${b} or ${c}`, `no ${a}, ${b} and ${c}`, `no ${a}, no ${b} and no ${c}`][i % 3], (one) => names.includes(fullName(one)));
+    });
+  });
   // A pasted order of 1,200 characters and more, whose last words are the ones that matter, and every shelf's first item
   count("Long orders", () => {
     const firsts = [...new Map(items.map((item) => [item.category, item])).values()];

@@ -30,7 +30,10 @@ const LEAD = [
 ].join("|");
 /** What ends it: a comma, or the start of what they do want. */
 const STOP = "$|[,;.?!()\\n]|\\s+-(?=[a-z]{3})|\\s+(?:no|not|without|but|just|only|need|give|send|want|i|we|instead|for|with|please|pls|then|because|since|thanks?|thank you|delivered|by|to|here|and (?:\\d+|send|need|give|i|we))\\b|\\s+(?:and )?\\d+ ?(?:cases?|cs|box(?:es)?|bags?|sacks?|lbs?|pounds?|pallets?)\\b";
-const SAID = new RegExp(`(?:[\\s,(]|^)(?:(?:but|and|just|with|or|i|we|they|that|which|please|pls) )*(?:${LEAD})(?:(?<=-)|(?![a-z-]))\\s*((?:[^,;.?!()\\n]+(?:, ?[^,;.?!()\\n\\d]+)*,? (?:or|nor) [^,;.?!()\\n]+?|[^,;.?!()\\n]*?))(?=${STOP})`, "i");
+/** "No Skiba, Tyson and Vion" is no to all three. "No Skiba, 2 cases eggs and milk" and "no Skiba, just Vion and Tyson" aren't. */
+const WANTS = "(?:\\d+|just|only|need|give|send|want|i|we|but|instead|then|please|pls|also|plus|add|with|can|do|have)";
+const NEXT = `(?! ?${WANTS}\\b)(?:[^,;.?!()\\n\\d_]|_[\\w'’]+_(?!\\w))+`;
+const SAID = new RegExp(`(?:[\\s,(]|^)(?:(?:but|and|just|with|or|i|we|they|that|which|please|pls) )*(?:${LEAD})(?:(?<=-)|(?![a-z-]))\\s*((?:[^,;.?!()\\n]+(?:, ?${NEXT})*,? (?:or|nor|and(?! ${WANTS}\\b)) [^,;.?!()\\n]+?|[^,;.?!()\\n]*?))(?=${STOP})`, "i");
 /** "Tyson-free", "pork is banned here", "leave the iceberg out". */
 const AROUND = [
   /\b(?:keep|leave|take|leaving|keeping) (?:the |any |all )?([a-z][a-z ]*?) (?:out|off)\b/i,
@@ -47,14 +50,29 @@ const HOT = /\b(?:spicy|hot|spiced)\b/i;
 /** How they want it, or how the order goes. None of these is a food to leave out. */
 const HOW = /\b(?:not|never|no) (?:raw|cooked|cut|sliced|chopped|(?:too|so|very|overly) [a-z]+)\b|\b(?:no|don['’]?t|do not) (?:substitut\w*|subs|swaps?|replace\w*|partials?|back ?orders?|exceptions?|receipts?|signature|invoices?|call|text|email|deliver\w*|drop|ring|leave (?:it|them))\b|\bcan['’]?t (?:decide|get|reach|come|pick up|open|log|sign|make)\b|\bif (?:it|you|they|that)?(?:['’]?s|['’]?re| is| are)? ?(?:run |all |sold )?out\b(?: of (?:it|them|stock|that))?|\bfree range\b|\bprefer(?!.*\b(?:to|over|than)\b)/gi;
 
+/**
+ * "Sure Fresh" isn't "not sure", "Signature Select" isn't "no signature", and "5 Gum" isn't five of anything.
+ * Names like these are held together with "_" while the rest is read.
+ */
+const HELD = /\d|[^\w\s'’-]|^(?:sure|signature)\b/i;
+const letGo = (text: string) => text.replace(/_/g, " ").replace(/ {2,}/g, " ");
+function hold(query: string, names: string[]): string {
+  const plain = (text: string) => text.toLowerCase().replace(/’/g, "'");
+  const text = plain(query);
+  return names
+    .filter((name) => HELD.test(name) && text.includes(plain(name)))
+    .sort((a, b) => b.length - a.length)
+    .reduce((held, name) => held.replace(new RegExp(`(?<![\\w])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]")}(?!\\w)`, "gi"), (same) => `_${same.replace(/\band\b/gi, " ").replace(/[^a-z0-9'’]+/gi, " ").trim().replace(/ /g, "_")}_`), query);
+}
+
 /** `find` gives the word on the list for one they typed, or nothing. */
-export function ruledOut(query: string, find: (word: string) => string, names: string[]): RuledOut {
+export function ruledOut(query: string, find: (word: string) => string, names: string[], brands: string[]): RuledOut {
   const none = { left: query, fixed: query, out: [], mild: false, unread: false };
-  const nay = (text: string) => saysNo(text.replace(/\bsugar (?=snap|bab)/gi, "").replace(HOW, " ").replace(new RegExp(`${DIET.source}|\\bgluten[ -]?free\\b`, "gi"), " "), names);
-  if (!nay(query) && !SOFT.test(query)) return none;
+  const held = hold(query, [...names, ...brands]);
+  const nay = (text: string) => saysNo(text.replace(/_[\w'’]+_(?!\w)/g, "it").replace(/\bsugar (?=snap|bab)/gi, "").replace(HOW, " ").replace(new RegExp(`${DIET.source}|\\bgluten[ -]?free\\b`, "gi"), " "), names);
+  if (held === query && !nay(query) && !SOFT.test(query)) return none;
   // "Ginger, Turmeric & Lime" is one name, comma and all.
-  let left = names.filter((name) => /[^\w\s'’-]/.test(name) && query.toLowerCase().includes(name.toLowerCase())).sort((a, b) => b.length - a.length)
-    .reduce((text, name) => text.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), name.replace(/[^\w\s'’-]|\band\b/g, " ").replace(/\s+/g, " ")), query);
+  let left = held;
   let fixed = left;
   const out: string[][] = [];
   let [mild, unread] = [false, false];
@@ -63,7 +81,7 @@ export function ruledOut(query: string, find: (word: string) => string, names: s
     let all = true;
     for (const one of body.split(/\s*(?:,|\/|&|\+|\b(?:or|and|nor)\b)\s*(?:no |not |any )?/i)) {
       if (HOT.test(one)) mild = true;
-      const words = one.split(/[\s-]+/).filter((word) => word && !HOT.test(word));
+      const words = one.split(/[\s_-]+/).filter((word) => word && !HOT.test(word));
       const meant = words.map((word) => ({ word, on: folded(word).split(" ").filter((part) => part && !SMALL.test(part) && !COMES_IN.test(part)).map((part) => [part, find(part)] as const) }));
       const said = meant.flatMap(({ on }) => on);
       // "100% Wheat": the number isn't what they mind
@@ -73,7 +91,7 @@ export function ruledOut(query: string, find: (word: string) => string, names: s
       else if (said.some(([, there]) => there)) out.push(said.flatMap(([, there]) => (there ? [there] : [])));
       for (const { word, on } of meant) {
         const [[part = "", there = ""] = []] = on;
-        if (on.length === 1 && there && there !== part) fixed = fixed.replace(new RegExp(`(?<![\\w])${word.replace(/[^\w]/g, "\\$&")}(?![\\w])`, "gi"), there);
+        if (on.length === 1 && there && there !== part) fixed = fixed.replace(new RegExp(`(?<![a-z0-9])${word.replace(/[^\w]/g, "\\$&")}(?![a-z0-9])`, "gi"), there);
       }
     }
     return all && body.trim() !== "";
@@ -99,5 +117,6 @@ export function ruledOut(query: string, find: (word: string) => string, names: s
     .replace(/\s*(?:,\s*)+/g, ", ")
     .replace(/^(?:[\s,]|(?:but|and|or|just)\b)+|(?:[\s,]|\b(?:but|and|or|just|with|i|we|anything|instead|please|pls))+$/gi, "")
     .trim();
-  return { left, fixed, out, mild, unread: unread || nay(left) };
+  if (out.length === 0 && !mild && !unread && !nay(left)) return none;
+  return { left: letGo(left).trim(), fixed: letGo(fixed), out, mild, unread: unread || nay(left) };
 }

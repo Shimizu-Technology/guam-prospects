@@ -1,4 +1,4 @@
-import { dietRequest, type DietRequest } from "../../kit/diet";
+import { dietRequest, saysNo, type DietRequest } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { fold, searchItems } from "../../kit/search";
 import { basesIn, cutBase, cutForm, cutLinks, kindOf, readWork, type CutTo, type Work } from "./cutting";
@@ -77,7 +77,11 @@ const NAMED_BRANDS = [
 ];
 export const namedBrand = (query: string) => {
   const { words } = readRequest(query);
-  return NAMED_BRANDS.find(({ match }) => match.test(words))?.name;
+  const named = NAMED_BRANDS.find(({ match }) => match.test(words));
+  if (!named || !saysNo(query)) return named?.name;
+  // "Dog food, no Milk-Bone": the one brand we'd name is the one they don't want.
+  const after = folded(words.replace(named.match, ""));
+  return /\bno$/.test(folded(query)) || folded(named.name).split(" ").some((word) => after.split(" ").includes(word)) ? undefined : named.name;
 };
 
 /** Why an item is shown but not counted. In the order they're shown. */
@@ -169,7 +173,7 @@ export function findItems(items: Item[], query: string): Found {
   const asked = plainly(typed);
   const exact = items.some((item) => folded(fullName(item)) === folded(typed) || folded(printed(item)) === folded(typed));
   if (exact) return { ...findOne(items, readRequest(typed), typed), over: false };
-  const no = ruledOut(asked, (word) => onList(items, word), namesOf(items));
+  const no = ruledOut(asked, (word) => onList(items, word), namesOf(items), brandsOf(items));
   // What they don't want is never the answer, near or not.
   const allowed = !no.mild && no.out.length === 0 ? items : items.filter((item) => !(no.mild && SPICY.test(printed(item))) && !no.out.some((unwanted) => unwanted.every((word) => has(item, word) || (HOFO.test(item.name) && /^(?:heads?|feet)$/.test(word)))));
   /** What the results say was taken off, in the words of the list. */
@@ -336,6 +340,7 @@ const makersOf = (items: Item[]) => makers.get(items) ?? (makers.set(items, new 
 /** Packed, and still only the one thing its name says. */
 const ONE_THING = /\beggs$|\b(?:calrose|homogenized milk|reduced fat milk)\b/i;
 const printedNames = new WeakMap<Item[], string[]>();
+const brandsOf = (items: Item[]) => [...new Set(items.map(({ brand }) => brand).filter(Boolean))];
 const namesOf = (items: Item[]) => printedNames.get(items) ?? (printedNames.set(items, items.map(fullName)), printedNames.get(items) ?? []);
 const foods = new WeakMap<Item[], Set<string>>();
 const foodsOf = (items: Item[]) =>
