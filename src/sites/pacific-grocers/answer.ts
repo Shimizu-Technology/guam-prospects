@@ -373,7 +373,7 @@ export function answerTo(typed: string, rested = false): Answer {
   const words = tokens.filter((t) => t.role !== "amount" && t.role !== "filler").flatMap((t) => t.words);
   const known = new Set(named.flatMap((run) => tokens.slice(run.from, run.to + 1).flatMap((t) => t.words)));
   const strange = tokens.some((t) => t.typed !== "" && t.words.length === 0 && t.role === "unknown");
-  const diet = words.some((word) => DIET.has(word)) || DIET_PHRASE.test(typed) || /\b(?!(?:toll|delivery|fee|for|is|are|you)\b)\p{L}+[ -]free\b/iu.test(typed);
+  const diet = words.some((word) => DIET.has(word)) || DIET_PHRASE.test(typed) || /\b(?:sugar|gluten|dairy|lactose|nut|peanut|fat|salt|sodium|msg|pork|soy|egg|wheat|grain|meat|alcohol|caffeine|shellfish|cholesterol|preservative|allergen)[ -]free\b/iu.test(typed);
   const said = diet ? { lead: "We can’t tell from here. Ask us.", more: "" } : strange ? null : publishedFor(words, typed, (word) => known.has(word) || NEUTRAL.has(word));
 
   // "sugar free drinks" is no reason to bring out every drink.

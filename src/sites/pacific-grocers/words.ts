@@ -79,7 +79,7 @@ const TOPICS: Topic[] = [
   },
   {
     is: list("hours open opens opening openings close closes closed closing"),
-    may: list(`${AROUND} business office offices warehouse store shop still today late early now until usual regular normal`),
+    may: list(`${AROUND} business office offices branch branches warehouse store shop still today late early now until usual regular normal`),
     say: () => HOURS,
   },
   {
@@ -89,7 +89,7 @@ const TOPICS: Topic[] = [
   },
   {
     is: list("address addresses location locations located directions wheres where"),
-    may: list(`${AROUND} business office offices warehouse store shop building company place find mailing street exactly wheres`),
+    may: list(`${AROUND} business office offices branch branches warehouse store shop building company place find mailing street exactly wheres`),
     say: (has) =>
       has("mailing") || [...SAIPAN].some(has)
         ? { lead: "Saipan mail goes to PMB 717 Box 10000, Saipan, MP 96950.", more: "For directions, call (670) 288-1231." }
@@ -97,7 +97,7 @@ const TOPICS: Topic[] = [
   },
   {
     is: list("phone telephone number numbers contact fax email"),
-    may: list(`${AROUND} office offices call reach address business main warehouse store info information details`),
+    may: list(`${AROUND} office offices branch call reach address business main warehouse store info information details`),
     say: (has) => {
       if (has("fax")) return { lead: "Guam (671) 649-6980. Saipan (670) 288-1239.", more: "Those are the fax numbers." };
       if (has("email")) return { lead: "service@pacificgrocers.com", more: "That reaches our Guam office. For Saipan, call (670) 288-1231." };
