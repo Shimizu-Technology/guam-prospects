@@ -465,7 +465,7 @@ for (const engine of ["chromium", "webkit"]) {
     test("a no it can't read lists nothing, offers no way round it, and goes as typed", async () => {
       const typed = "sanitizer but please hold the bleech";
       const page = await open(engine, products(typed));
-      assert.equal(await heading(page).innerText(), "We can’t tell from here. Ask us.");
+      await page.getByRole("heading", { name: "We can’t tell from here. Ask us." }).waitFor();
       assert.equal(await page.locator(".eg-row, .eg-strips, .eg-jump").count(), 0);
       assert.equal(await page.getByRole("button", { name: "Show everything" }).count(), 0);
       assert.equal(await page.locator(".eg-never").count(), 1);
