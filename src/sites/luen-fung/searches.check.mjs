@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findLines } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES } from "./searches"; export { openNow } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findLines } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT } from "./searches"; export { openNow } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { findLines, heading, partSays, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, openNow, catalog } = await import(pathToFileURL(file).href);
+const { findLines, heading, partSays, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, openNow, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -71,6 +71,8 @@ if (asked.length > 0) {
 let failed = false;
 /** Runs one kind of search, and prints what went wrong with the first few. */
 function group(name, cases, check) {
+  // ONLY=hand runs just the groups with that word in their name.
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
   const began = performance.now();
   const wrong = [];
   for (const one of cases) {
@@ -116,7 +118,7 @@ function spoken(typed, a) {
   const n = a.lines.length;
   const says = heading(a);
   const allowed = [`${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`, ...HEADINGS];
-  if (a.kind === "order" ? !ORDER.test(says) && !HEADINGS.includes(says) : !allowed.includes(says)) return `says “${says}”`;
+  if (a.kind === "order" ? !ORDER.test(says) && !HEADINGS.includes(says) && !(a.parts.filter((p) => p.kind !== "note").length === 1 && /^[\d,]+ items?$/.test(says)) : !allowed.includes(says)) return `says “${says}”`;
   if (a.facts.some((f) => !FACTS.includes(f))) return `says “${a.facts.join(" ")}”`;
   if (a.kind === "all" && n === 0) return "no items, and says it understood";
   if (new Set([...a.lines, ...a.close]).size < a.lines.length + a.close.length) return "a line twice";
@@ -305,6 +307,16 @@ group("every order of the way kitchens say things names every part", SIZES.flatM
     return k < 0 ? "" : `part ${k + 1} is ${a.parts[k].lines[0]?.description}`;
   })
 );
+
+/* ---- what they don't want ---- */
+
+const shows = (a, never) => [...a.lines, ...a.close, ...a.parts.flatMap((p) => p.lines)].find((l) => never.test(row(l)));
+group("nothing ruled out is ever shown, in any wording", RULED_OUT, ([typed, never]) =>
+  tryOne(typed, (a) => { const l = shows(a, never); return l ? `shows ${row(l)}` : !a.no ? "still offers the other lists" : a.kind === "none" || a.kind === "service" ? a.kind : ""; }));
+/** A word in a name, left out of the shelf it's on, spelled right and with two letters swapped. */
+const without = [...new Set(all.flatMap((l) => { const [first, ...more] = l.description.split(/[^A-Z]+/).filter((w) => w.length > 4); return first && more[0] ? [`${first}|${more[0]}`] : []; }))].filter((_, i) => i % 3 === 0).map((k) => k.toLowerCase().split("|"));
+group("a word left out of its own shelf never shows, spelled right or wrong", without.flatMap(([thing, word]) => [[thing, word, word], [thing, word, word.length > 6 ? word.slice(0, 3) + word[4] + word[3] + word.slice(5) : word]].map(([t, w, as], i) => [[`${t}, no ${as}`, `2 cases ${t} (no ${as}), 1 case oxtail`, `${t} without ${as} for us`][(i + w.length) % 3], w])), ([typed, word]) =>
+  tryOne(typed, (a) => { const l = shows(a, new RegExp(`(?<!W/O |W/OUT |LESS |NON-|CLAM )\\b${word}\\b`, "i")); return l ? `shows ${row(l)}` : ""; }));
 
 /* ---- anything a keyboard can type ---- */
 

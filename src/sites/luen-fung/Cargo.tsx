@@ -310,8 +310,9 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   }
 
   return (
-    <div className="lf-cargo" data-asked={query !== ""} data-bare={(answer !== null && lines.length + groups.length + answer.close.length === 0) || undefined} inert={still}>
-      <WordRow current={query ? "" : (place?.id ?? "all")} />
+    <div className="lf-cargo" data-asked={query !== ""} data-bare={(answer !== null && lines.length + answer.close.length === 0 && !firstFound) || undefined} inert={still}>
+      {/* After "no jasmine", nothing here leads to a list with jasmine on it. */}
+      {!answer?.no && <WordRow current={query ? "" : (place?.id ?? "all")} />}
       <header className="lf-cargo-head">
         {query ? (
           <h1 className="lf-sr">Search the list</h1>

@@ -31,6 +31,8 @@ function order(parts: OrderPart[]): string {
   const got = asked.filter((p) => p.lines.length > 0);
   const missing = asked.filter((p) => p.lines.length === 0);
   if (got.length === 0 && asked.every((p) => p.kind === "produce")) return PRODUCE_TOO;
+  const [only] = asked;
+  if (only && asked.length === 1) return only.kind === "closest" ? CLOSEST : only.lines.length > 0 ? items(only.lines.length) : only.kind === "produce" ? PRODUCE_TOO : CANT_MATCH;
   const both = asked.length === 2 ? "both" : `all ${asked.length}`;
   if (missing.length === 0) return `Lines for ${both}, in the order you typed them.`;
   const one = got.length === 1 && got[0]?.kind === "all" && !/\d/.test(got[0].name) && got[0].name.length < 30 ? got[0] : null;

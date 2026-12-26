@@ -442,8 +442,8 @@
   display: block;
   width: 100%;
   min-height: 46px;
-  /* Six lines, then it scrolls. */
-  max-height: 156px;
+  /* Six whole lines, then it scrolls. */
+  max-height: 145px;
   padding: 12px;
   overflow: hidden auto;
   resize: none;
@@ -1374,6 +1374,18 @@
   display: none;
 }
 @media (max-width: 359px) {
+  /* Room for the address on one line. */
+  .lf .kit-rows > div:not([data-remove]) {
+    grid-template-columns: 76px minmax(0, 1fr);
+    column-gap: 8px;
+  }
+  .lf .kit-rows dd {
+    font-stretch: 80%;
+  }
+  .lf .lf-cargo-says .lf-button {
+    padding-inline: 14px;
+    font-size: 1.0625rem;
+  }
   .lf .lf-tiny-hide {
     display: none;
   }
@@ -1573,6 +1585,7 @@
   }
   .lf .lf-placard textarea {
     min-height: 48px;
+    max-height: 157px;
     font-size: 1.25rem;
     line-height: 24px;
   }

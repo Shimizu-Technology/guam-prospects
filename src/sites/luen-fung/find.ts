@@ -1,3 +1,4 @@
+import { saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { needIn, type Need } from "./claims";
 import { PRICED, UNSURE_HOW_MANY, hear } from "./hear";
@@ -54,6 +55,8 @@ export interface Found {
   to?: string;
   /** Fresh fruit or vegetables, which they carry chilled and don't print on the list. */
   produce: boolean;
+  /** They said no to something, so the page offers nothing that could bring it back. */
+  no: boolean;
 }
 export interface OrderPart {
   /** The buyer's own text for it. */
@@ -1039,7 +1042,8 @@ function isProduce(core: string, found: boolean): boolean {
 
 let requests: string[] | null = null;
 /** Words for things to eat, for the kit's reader of foods to leave out. */
-const isFood = ({ words }: Book) => (word: string) => !!words.get(word)?.food && isWholeWord(word) && !HOW.has(word) && !HOLDS.has(word);
+const isFood = ({ words, every }: Book) => (word: string) =>
+  !!words.get(word)?.food && isWholeWord(word) && !HOW.has(word) && !HOLDS.has(word) && !(brandsOf(every).whole.has(word) && !ANIMALS.has(word));
 /** Words printed in names that only say where or which, so by themselves they aren't what a sentence is about. */
 const PLACED = /^(?:.{1,3}|back|front|bottom|table|side|home|home ?style|style|whole|half|point|round|center|list|page|time|order|price|more|same|other|hold|pick|cost)$/;
 /** The few printed names and brands that would themselves read as leaving something out: SWEET & LOW, LEE CHEUNG WO. */
@@ -1066,14 +1070,24 @@ function printing(all: Line[], pages: Book, need: Need, rest = need.rest): Line[
 /* ---------------------------------------------------------------- what they don't want */
 
 type Is = (line: Line) => boolean;
-/** "No substitutions": it rules out no line, and only a person can answer it. */
+/** "No substitutions" is about the order. It rules out no line, and only a person can answer it. */
 const NOT_LISTED: Is = () => false;
+const ABOUT_THE_ORDER = /^(?:substitut\w*|subs?|subbing|replacements?|swaps?|switch\w*|back ?orders?|partials?|partial (?:cases?|orders?)|changes?|exceptions?|calls?|texts?|deliver\w*|dent\w*|damag\w*|expired|broken|crushed|short[- ]dated)(?: (?:cans?|cases?|boxes|ones|please))?$/;
+/** A "no" to something that can't be told from the list. Nothing's shown then, in case it's the very thing they don't want. */
+const UNREAD: Is = () => false;
 const REFUSED =
-  /(?:\b(?:but not|and not|not|no|without|minus|except(?: for)?|omit(?:ting)?|avoid(?:ing)?|skip|exclud(?:e|ing)|leave out|other than|(?:do not|don'?t|doesn'?t|dont) (?:want|send|need|like|give|bring|use|carry)(?: (?:me|us))?)|(?<=\b(?:any|anything|everything|all|nothing)\b[^,;]{0,40}) but) (?:any |the |a |an |from |by |made by )*(?=[a-z])/g;
+  /(?:\b(?:but not|and not|not|no|without|minus|except(?: for)?|omit(?:ting)?|avoid(?:ing)?|skip|exclud(?:e|ing)|leave out|other than|apart from|aside from|instead of|rather than|sans|nix|ditch|(?:do not|don'?t|doesn'?t|dont) (?:want|send|need|like|give|bring|use|carry)(?: (?:me|us))?)|(?<=\b(?:any|anything|everything|all|nothing)\b[^,;]{0,40}) but) (?:any |the |a |an |from |by |made by )*(?=[a-z])/g;
 /** Where the thing they don't want ends. */
 const ENDS = /[,;:.!?()]| (?:please|pls|plz|and|for|by|in|on|to|just|but|with|thanks|thank|if|unless|because|until|only|this|that|these|today|tomorrow|or|nor|no|not|without|is|are)\b/;
 /** "Not sure", "no rush", "no more than 5": nothing's being left out. */
-const NOT_THAT = /^(?:more|less|fewer|rush|problem|worr\w+|thank\w*|left|longer|one|idea|charge|sure|yet|too|later|just|only|than|really|necessarily|matter|need|sample|deliver\w*|have|got|get|in|on|for|you|we|i|it|the)\b/;
+const NOT_THAT = /^(?:more|less|fewer|rush|problem|worr\w+|thank\w*|left|longer|one|idea|charge|sure|yet|too|later|just|only|until|till|before|after|today|tomorrow|tonight|urgent|out|wanted|needed|allowed|ok|okay|good|welcome|into|than|really|necessarily|matter|need|sample|deliver\w*|have|got|get|in|on|for|you|we|i|it|the)\b/;
+
+let printedWords: Set<string> | null = null;
+/** Words printed on the list a slip or two away from a misspelled one. More than were meant is fine: these get left out. */
+const almost = (pages: Book, typed: string): string[] =>
+  typed.length < 4 || isRealWord(typed) || isEveryday(typed)
+    ? []
+    : [...(printedWords ??= new Set(pages.every.flatMap((l) => asPrinted(l.description).split(" "))))].filter((w) => w.length > 3 && w[0] === typed[0] && Math.min(slips(typed, w), slips(`${typed}s`, w)) <= (typed.length > 5 ? 2 : 1));
 
 /** Takes the things they don't want out of the text, brands and all, and says which lines are those. */
 function ruledOut(text: string, pages: Book): { rest: string; out: Is[] } {
@@ -1084,20 +1098,23 @@ function ruledOut(text: string, pages: Book): { rest: string; out: Is[] } {
     const tokens = plainTokens(phrase);
     for (let n = tokens.length; n > 0; n -= 1) {
       const key = tokens.slice(0, n).map((t) => t.key).join("");
-      const theirs = brands.whole.get(key) ?? (key.length > 3 && !pages.words.has(key) ? brands.part.get(key) : undefined);
-      if (theirs) {
-        out.push((l) => theirs.has(l));
+      const brand = brands.whole.get(key) ?? (key.length > 3 && !pages.words.has(key) ? brands.part.get(key) : undefined);
+      if (brand) {
+        // Swiss is a brand of cocoa and a kind of cheese. Neither shows.
+        out.push((l) => brand.has(l) || (n === 1 && key.length > 3 && [...readLine(l).raw].some((printed) => printed.startsWith(key))));
         return;
       }
     }
-    const words = takeApart(phrase).words.filter((w) => !FILLER.has(w));
-    if (words.length > 0 && words.every((w) => pages.words.has(w) || HOW.has(w)))
-      out.push((l) => {
-        const r = readLine(l);
-        return words.every((w) => r.raw.has(w) || r.words.has(w) || r.marks.has(w));
-      });
-    // Not a word on the list. The lines still only come close.
-    else out.push(NOT_LISTED);
+    // Each word as they typed it, or everything a misspelling could have meant.
+    const words = takeApart(phrase)
+      .words.filter((w) => !FILLER.has(w))
+      .map((w) => (pages.words.has(w) || HOW.has(w) ? { as: [w], slip: false } : { as: [...meant(pages, w), ...almost(pages, w)], slip: true }));
+    const theirs: Is = (l) => {
+      const r = readLine(l);
+      return words.every(({ as, slip }) => as.some((w) => r.raw.has(w) || (w.length > 3 && [...r.raw].some((printed) => printed.startsWith(w))) || r.words.has(w) || r.marks.has(w) || (slip && (r.brand.has(w) || ` ${asPrinted(l.description)}`.includes(` ${w}`)))));
+    };
+    if (ABOUT_THE_ORDER.test(phrase.trim())) out.push(NOT_LISTED);
+    else out.push(words.length > 0 && pages.every.some(theirs) ? theirs : UNREAD);
   };
   let rest = withoutParts(plainText(text));
   // "Tyson-free", "keep the Tyson out".
@@ -1145,6 +1162,26 @@ function ruledOut(text: string, pages: Book): { rest: string; out: Is[] } {
   return { rest: rest.replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, ""), out };
 }
 
+/** Ways a kitchen says no that the kit doesn't read yet: "86 the jasmine", "hold the jasmine", "forget jasmine". */
+const KITCHEN_NO =
+  /\bnot (?:on|for|in|with) (?:the|a|an|my|our) (?!rush|hurry|list)|\bhold (?:the|all|any) (?!.*\b(?:til|till|until|for|on|by)\b)|\b(?:86|eighty[- ]six|lose|drop|scratch|cancel|cut|ban|leave|pull) (?:the|all|any) |\b(?:86|86'?d|forget|pass(?:ing)? on|stay(?:ing)? away from|steer(?:ing)? clear of|done with|tired of|enough) (?=[a-z]{4})(?!(?:count|pack|piece|case|gram)s?\b)|\bzero (?!sugar|sodium|salt|fat|trans|cal)(?=[a-z])|\b(?:hold (?:off|up on)|lay off|hard pass|opposite of|scrap|remove|removing|delete|stopped|quit|terrible|awful|horrible)\b|\btake (?:[a-z]+ ){1,3}off\b|\bnon[ -](?!stick|fat|dairy|pareil|food|skid|slip|gmo|alcohol|woven)|\bis out\b|\b(?:can|could|should|has to|have to) go\b(?! (?:in|on|to|with|out))|\b(?:na+h+|nope+|veto\w*|deal ?breakers?|yuck\w*|gross|nasty|against|useless|un(?:acceptable|welcome|wanted|needed|usable|popular)|reject\w*|returned|excepted|prohibit\w*|disallow\w*|declin\w*|disappoint\w*|sick of|disqualif\w*|problems?|aside|wary|worried|trouble|dont care for|not for us)\b|\bstop (?:sending|with|the)\b|\bdo without\b|\b(?:is|are|was|were) (?:banned|bad|a no|wrong|off)\b|\boff (?:the (?:table|list|menu)|limits)\b/;
+/** "Tortillas, corn is unacceptable": what's said about a thing that isn't one of these might be a no. */
+const SAID_OF_IT =
+  /^(?!(?:is|are|was|what|when|where|why|how|which|who|if|do|does|did|can|could|there|that|this|it|we|i|you|they|my|our|price)\b)[a-z' ]{3,40}? (?:is|are|was|were|got|gets) (?:a |an |so |too |very |really |just )*(?!(?:available|in|fine|ok|okay|good|great|best|better|perfect|needed|urgent|low|empty|due|open|closed|also|still|all|for|the|what|you|we|it|must|priority|important|frozen|fresh|usual|same|cheap\w*|enough)\b)[a-z]{3,}/;
+let printedNo: string[] | null = null;
+/**
+ * Whether there's a "no" left that nothing above could read, in whatever words. The kit's `saysNo` is the last look.
+ * A line that's shown when it was ruled out is worse than no lines at all.
+ */
+function unread(text: string, need: Need | null, pages: Book): boolean {
+  if (need?.diet) return false;
+  const { rest, out } = ruledOut(text.replace(/\s*\n\s*/g, ", "), pages);
+  if (out.includes(UNREAD) || KITCHEN_NO.test(rest)) return true;
+  printedNo ??= [...new Set(pages.every.flatMap((l) => [l.description, l.brand]))].filter((name) => saysNo(name));
+  const left = asTyped(need ? need.rest : rest).replace(/\bdeliver\w*(?: is)? (?:for )?free\b/g, " ");
+  return saysNo(left, printedNo);
+}
+
 /* ---------------------------------------------------------------- an order, taken apart */
 
 /** Two things typed together that are one: brands, trade marks, and names on the list. */
@@ -1173,6 +1210,8 @@ interface Clause {
   out: Is[];
   /** Nothing to look for: "deliver Friday", "no substitutions". */
   note: boolean;
+  /** "No wings and feet": the feet may be ruled out too, so nothing is shown. */
+  maybeNot?: boolean;
 }
 
 /** Whether there's anything to look for, past the asking. */
@@ -1199,6 +1238,8 @@ function clauseOf(typed: string, pages: Book): Clause {
   const { rest, out } = ruledOut(service ? service.rest : text, pages);
   if (INTRO.test(rest)) return clause(rest, out, true);
   const { core } = hear(withoutDate(rest));
+  // "Anything but jasmine" leaves only "anything".
+  if (out.length > 0 && /^(?:(?:any|every)(?:thing| kind)?|all|just|ok|okay|fine|good|is|are|the|us|me|it)?(?: (?:is|are|else|fine|good|ok|okay|works?))*$/.test(core)) return clause(rest, out, true);
   // "Yours" and "W&G" are brands.
   return clause(rest, out, !asksFor(rest) && !needOf(rest, pages) && !(core && oneThing(pages.every, pages, core)?.found.length));
 }
@@ -1221,10 +1262,23 @@ function clausesOf(text: string, pages: Book): Clause[] {
     if (counts?.[1] && counts[2] && climbs && /[a-z]{3}/i.test(part) && !/\d ?(?:lb|oz|ct|kg|gal|#)/i.test(part)) return [counts[1], counts[2]];
     // "Shrimp or prawns", when each of them is something.
     const [a = "", b = "", ...more] = part.split(/\s+or\s+/i);
-    if (b && more.length === 0 && !/\b(?:in|with|for|no|not|without) \S+$/i.test(a) && thingIn(b) && wholly(ruledOut(a, pages).rest, pages) && some(oneThing(pages.every, pages, hear(b).core))) return [a, b];
+    if (b && more.length === 0 && !/\b(?:in|with|for) \S+$/i.test(a) && ruledOut(a, pages).out.length === 0 && thingIn(b) && wholly(ruledOut(a, pages).rest, pages) && some(oneThing(pages.every, pages, hear(b).core))) return [a, b];
     return [part];
   });
   const clauses = (cut.length > 0 ? cut : [text]).map((part) => clauseOf(part, pages));
+  // "Oysters, no shell": the shell goes with the oysters.
+  if (clauses.length > 1) for (const c of clauses) if (/^(?:(?:and )?(?:head|shell|tail|skin|bone) off ?)+$/.test(withoutParts(c.typed.toLowerCase().replace(/[^a-z/ ]/g, "").trim())) && /\b(?:no|without|minus|w\/o)\b/i.test(c.typed)) c.note = true;
+  let from = 0;
+  let before: Clause | undefined;
+  for (const clause of clauses) {
+    const at = text.indexOf(clause.typed, from);
+    const joined = at < 0 ? "" : text.slice(from, at).trim();
+    const no = before && [...before.typed.toLowerCase().matchAll(REFUSED)].at(-1);
+    const toTheEnd = no && before && before.out.length > 0 && before.typed.toLowerCase().slice(no.index + no[0].length).search(ENDS) < 0;
+    if (/^(?:and|&|\+|n|or|nor)$/i.test(joined) && (toTheEnd || before?.maybeNot) && clause.out.length === 0 && !clause.note && !/^\W*\d|\b(?:need|want|send|order|add|get|give|also)\b/i.test(clause.typed)) clause.maybeNot = true;
+    if (at >= 0) from = at + clause.typed.length;
+    before = clause;
+  }
   let thing = "";
   let fresh = false;
   for (const clause of clauses) {
@@ -1240,8 +1294,23 @@ function clausesOf(text: string, pages: Book): Clause[] {
     else fresh = false;
   }
   // "Rice, oxtail, no jasmine": said by itself, it's about all of them.
-  const out = clauses.filter((c) => c.note).flatMap((c) => c.out).filter((is) => is !== NOT_LISTED);
-  if (out.length > 0) for (const clause of clauses) clause.out = [...clause.out, ...out];
+  // "I said no platter" is about the bacon before it. "Noodles, no udon" has a thing of its own.
+  const itsOwn = (c: Clause) => {
+    const its = oneThing(pages.every, pages, hear(c.search).core);
+    // "Brown, not white" isn't a thing. It's about the sugar.
+    const last = takeApart(its?.as ?? "").words.at(-1) ?? "";
+    return !!its && whole(its) && (/\d{4}/.test(its.as) || (!HOW.has(last) && !VAGUE.has(last) && !/^(?:white|brown|red|black|green|yellow|dark|light)$/.test(last) && its.found.some((l) => readLine(l).heads.has(last))));
+  };
+  const notes = clauses.filter((c) => c.note || (c.out.length > 0 && !itsOwn(c)));
+  // "Oysters, no shell".
+  const marks = notes.flatMap((c) => opposites(c.typed));
+  const out = [...notes.flatMap((c) => c.out).filter((is) => is !== NOT_LISTED), ...(marks.length > 0 ? [(l: Line) => marks.some((mark) => readLine(l).marks.has(mark))] : [])];
+  if (out.length > 0)
+    for (const clause of clauses) {
+      const shown = clause.note ? undefined : oneThing(pages.every, pages, hear(clause.search).core)?.found;
+      // Oxtail isn't rice, so "no jasmine" changes nothing about it.
+      clause.out = [...clause.out, ...out.filter((is) => !shown?.length || shown.some(is))];
+    }
   return clauses;
 }
 /** "Milk eggs butter": three things in a row, if every one of them is something and no line is two of them. */
@@ -1401,10 +1470,15 @@ function byItsNumber(text: string, pages: Book, need: Need): Line[] {
   return (numbered(pages.every, text.toLowerCase())?.found ?? []).filter((l) => !need.avoid.some((food) => readLine(l).words.has(single(food))));
 }
 
-const NOTHING: Found = { kind: "none", lines: [], close: [], parts: [], facts: [], produce: false };
+const NOTHING: Found = { kind: "none", lines: [], close: [], parts: [], facts: [], produce: false, no: false };
 
 /** Search the list. */
 export function findLines(all: Line[], typed: string): Found {
+  const found = search(all, typed);
+  if (!found.no && !saysNo(typed, printedNo ?? [])) return found;
+  return { ...found, no: true, kind: found.kind === "none" ? "unsure" : found.kind, close: [] };
+}
+function search(all: Line[], typed: string): Found {
   const text = typed.trim();
   const query = text.replace(/\s+/g, " ");
   const pages = bookOf(all);
@@ -1419,6 +1493,15 @@ export function findLines(all: Line[], typed: string): Found {
   let things = clauses.filter((c) => !c.note);
   const answers: Pick<Found, "facts" | "to"> = { facts: things.length === 1 && things[0]?.search === query ? [] : (service?.facts ?? []), to: service?.to };
 
+  // "Butter, need it without salt": the salt is about the butter, and the list can't be read that way.
+  const apart = clauses.length > 1 && !need?.diet && clauses.some((c) => ((own) => own && !asksFor(own.rest))(needOf(c.search, pages)));
+  const against = clauses.length > 1 && clauses.some((c) => !c.note && SAID_OF_IT.test(c.typed.toLowerCase()));
+  const no = clauses.some((c) => c.out.length > 0 || c.maybeNot) || (need?.avoid.length ?? 0) > 0;
+  if (apart || against || (unread(text, need, pages) && (things.length > 0 || no)) || clauses.some((c) => c.maybeNot)) {
+    const parts = clauses.map((c): OrderPart => ({ typed: c.typed, name: c.name, kind: c.note ? "note" : "unsure", lines: [] }));
+    return { ...NOTHING, ...answers, kind: things.length > 1 ? "order" : "unsure", parts: things.length > 1 ? parts : [], no: true };
+  }
+
   if (need?.diet) {
     const answer = (c: Clause): OrderPart => {
       const own = needOf(c.search, pages);
@@ -1426,11 +1509,11 @@ export function findLines(all: Line[], typed: string): Found {
       const shown = lines.length > 0 ? lines : byItsNumber(c.typed, pages, need);
       return { typed: c.typed, name: c.name, kind: c.note ? "note" : lines.length > 0 ? "all" : "unsure", lines: shown };
     };
-    if (things.length > 1) return { ...NOTHING, ...answers, kind: "order", parts: clauses.map(answer) };
+    if (things.length > 1) return { ...NOTHING, no, ...answers, kind: "order", parts: clauses.map(answer) };
     const lines = printing(all, pages, need, service ? (needOf(service.rest, pages)?.rest ?? need.rest) : need.rest);
-    if (!lines[0]) return { ...NOTHING, ...answers, kind: "unsure", lines: byItsNumber(query, pages, need) };
+    if (!lines[0]) return { ...NOTHING, no, ...answers, kind: "unsure", lines: byItsNumber(query, pages, need) };
     const left = leftOver(lines[0], (service?.rest ?? query).toLowerCase().replace(/\bor\b/g, " ")).filter((w) => !WANTING.has(w));
-    return { ...NOTHING, ...answers, kind: left.length > 0 ? "closest" : "all", lines };
+    return { ...NOTHING, no, ...answers, kind: left.length > 0 ? "closest" : "all", lines };
   }
 
   const open = !/[\s?.!,;]$/.test(typed);
@@ -1438,7 +1521,7 @@ export function findLines(all: Line[], typed: string): Found {
   if (things.length > 1 && !/[,;\n]/.test(text)) {
     // "Pork and beans" is one thing.
     const one = answerOne(pages, itself, query, false);
-    if (one.kind === "all") return { ...NOTHING, ...one };
+    if (one.kind === "all") return { ...NOTHING, no, ...one };
   }
   if (things.length === 1 && things[0]) {
     const row = oneThing(all, pages, hear(withoutDate(things[0].search)).core) ? null : inARow(things[0], pages);
@@ -1446,11 +1529,11 @@ export function findLines(all: Line[], typed: string): Found {
   }
   // "Pouch" by itself is still a word on the list.
   if (things.length === 0 && /^[a-z]+$/i.test(query) && pages.words.has(single(query.toLowerCase()))) things = clauses;
-  if (things.length === 0) return answers.facts.length > 0 ? { ...NOTHING, ...answers, kind: "service" } : { ...NOTHING, facts: [] };
+  if (things.length === 0) return answers.facts.length > 0 ? { ...NOTHING, no, ...answers, kind: "service" } : { ...NOTHING, no };
   if (things.length === 1 && things[0]) {
     const [thing] = things;
     const one = answerOne(pages, thing, thing.search === query ? query : (service?.rest ?? query), asWritten(thing));
-    return { ...NOTHING, ...answers, ...one };
+    return { ...NOTHING, no, ...answers, ...one };
   }
   const parts = (things.length > clauses.length ? things : clauses).map((c): OrderPart => {
     const { name } = c;
@@ -1462,7 +1545,7 @@ export function findLines(all: Line[], typed: string): Found {
     const said = takeApart(name).all.every((w) => isEveryday(w) || FILLER.has(w));
     return { typed: c.typed, name, kind: produce ? "produce" : kind === "unsure" ? "unsure" : said && name.includes(" ") ? "note" : "none", lines: [] };
   });
-  return { ...NOTHING, ...answers, kind: "order", parts, produce: parts.some((p) => p.kind === "produce") };
+  return { ...NOTHING, no, ...answers, kind: "order", parts, produce: parts.some((p) => p.kind === "produce") };
 }
 
 /** Reads a line ahead of time, so the first search is as quick as the tenth. */
