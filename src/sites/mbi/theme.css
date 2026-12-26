@@ -718,28 +718,46 @@
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
-  .mbi-empty {
-    max-width: 36rem;
-    margin-top: 14px;
+  .mbi-list-note:empty {
+    display: none;
   }
-  .mbi-like {
-    margin-top: clamp(28px, 3vw, 44px);
+  .mbi-ask-typed {
+    margin-top: 16px;
   }
-  .mbi-like > h2 {
-    font-size: clamp(2.25rem, 1.5rem + 2vw, 3.5rem);
+  .mbi-stretch + .mbi-ask-typed {
+    margin-top: 28px;
   }
-  .mbi-like > .mbi-stretch {
-    margin-top: 0;
+  .mbi-ask-typed > p {
+    margin-bottom: 14px;
   }
-  .mbi-empty > div {
+  .mbi-answer {
+    max-width: 44rem;
+    margin-bottom: 18px;
+  }
+  .mbi-answer > p:first-child {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .mbi-answer > p:last-child {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 22px;
-    margin-top: 18px;
+    gap: 0 28px;
+    margin-top: 6px;
   }
-  .mbi-empty .mbi-button {
-    overflow-wrap: anywhere;
+  .mbi-answer a {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    align-items: center;
+    align-content: center;
+    min-height: 44px;
+  }
+  .mbi-answer a b {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
   }
 
   .mbi-since {
@@ -1072,6 +1090,14 @@
       margin-top: 0.7vw;
       font-size: clamp(1rem, 1.36vw, 1.5rem);
       line-height: 1.25;
+    }
+    /* Just wide enough for three lines on a tablet. A fourth would sit on the edge of the table. */
+    @media (max-width: 899px) {
+      .mbi-wall > p {
+        width: 30.4vw;
+        font-size: 0.95rem;
+        letter-spacing: -0.012em;
+      }
     }
     .mbi-wall .mbi-hours {
       grid-template-columns: repeat(3, auto);

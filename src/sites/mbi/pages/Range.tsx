@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
-import { find, type Found } from "../find";
-import { HOURS, KINDS, PRODUCTS, type Product } from "../hours";
+import { find, type Found, type Service } from "../find";
+import { ADDRESS, CNMI, CNMI_MAIL, GUAM, HOURS, KINDS, PRODUCTS, type Product } from "../hours";
 import { askAbout, askFor } from "../message";
 import { Painting } from "../Painting";
 
@@ -26,9 +26,9 @@ function Row({ product: p, found }: { product: Product; found?: Found }) {
 }
 
 /** One stretch of the list: everything of a kind, everything for an hour, or everything found. */
-function Stretch({ id, name, products, found, under }: { id?: string; name?: string; products: Product[]; found?: Found; under?: boolean }) {
+function Stretch({ id, name, products, found }: { id?: string; name?: string; products: Product[]; found?: Found }) {
   const groups = [...new Set(products.map((p) => p.group))];
-  const Group = name || under ? "h3" : "h2";
+  const Group = name ? "h3" : "h2";
   return (
     <section className="mbi-stretch" id={id} aria-label={name}>
       {name && <h2>{name}</h2>}
@@ -51,15 +51,54 @@ function Stretch({ id, name, products, found, under }: { id?: string; name?: str
 const byKind = (products: Product[]) =>
   KINDS.map((kind) => ({ kind, items: kind.groups.flatMap((group) => products.filter((p) => p.group === group)) })).filter(({ items }) => items.length > 0);
 
+/** A search keeps its own order: the kind holding the best match comes first. */
+const byRank = (products: Product[]) =>
+  [...new Set(products.map((p) => KINDS.find((kind) => kind.groups.includes(p.group))))].flatMap((kind) =>
+    kind ? [{ kind, items: products.filter((p) => kind.groups.includes(p.group)) }] : [],
+  );
+
 const STOCK = "Stock changes, so ask if it’s in before you plan around it.";
 const EVERYTHING = `${PRODUCTS.length} of the things we carry. Ask about anything else. Stock changes, so check it’s in before you plan around it.`;
 
+/** What MBI publishes about itself, for a search that asks about them and not about a product. */
+const ANSWERS: Record<Service, string> = {
+  delivery: "We have our own delivery team, and we sell on Guam, in the Northern Marianas and across Micronesia.",
+  address: `Guam: ${ADDRESS.street}, ${ADDRESS.town}. Saipan mail: ${CNMI_MAIL.box}, ${CNMI_MAIL.town}.`,
+  hours: "For opening hours, call.",
+  contact: "Call the island you’re on.",
+};
+
+function Answer({ service }: { service: Service }) {
+  return (
+    <div className="mbi-answer">
+      <p>{ANSWERS[service]}</p>
+      <p>
+        {[
+          { name: "Guam", ...GUAM },
+          { name: "Saipan and the Northern Marianas", ...CNMI },
+        ].map(({ name, tel, phone }) => (
+          <a key={tel} href={tel}>
+            <span>{name}</span> <b>{phone}</b>
+          </a>
+        ))}
+      </p>
+    </div>
+  );
+}
+
 export function RangePage() {
   const ask = useAsk();
-  const { state } = useLocation();
+  const { state, key } = useLocation();
   const [params, setParams] = useSearchParams();
   const hour = HOURS.find((h) => h.id === params.get("hour"));
-  const query = params.get("q") ?? "";
+  // The box keeps its own text, so fast typing never waits for the address. Any other way here (Back, a link, an hour) sets it.
+  const [query, setQuery] = useState(params.get("q") ?? "");
+  const ours = useNavigationType() === "REPLACE" && Boolean((state as { typed?: boolean } | null)?.typed);
+  const [seen, setSeen] = useState(key);
+  if (seen !== key) {
+    setSeen(key);
+    if (!ours) setQuery(params.get("q") ?? "");
+  }
   const typed = query.trim();
   const top = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
@@ -86,9 +125,12 @@ export function RangePage() {
   }, [view]);
 
   let status = hour ? `${hour.name}: ${items.length} of the things we carry. ${STOCK}` : EVERYTHING;
-  if (typed) status = `${items.length} found for “${typed}”. ${STOCK}`;
-  if (found?.respelled) status = `No exact match for “${typed}”. Closest in our list:`;
-  if (items.length === 0) status = `Nothing listed for “${typed}”.`;
+  if (found) {
+    if (found.whole) status = `${items.length} ${items.length === 1 ? "match" : "matches"} for “${typed}”.`;
+    else if (items.length + like.length > 0) status = `Closest matches for “${typed}”.`;
+    else if (found.service) status = "";
+    else status = found.untold ? "We can’t tell from here. Ask us." : "We couldn’t match that wording. Ask us.";
+  }
 
   return (
     <div className="mbi-range">
@@ -111,10 +153,11 @@ export function RangePage() {
               enterKeyHint="search"
               autoComplete="off"
               onChange={(e) => {
+                setQuery(e.target.value);
                 const next = new URLSearchParams(params);
                 if (e.target.value) next.set("q", e.target.value);
                 else next.delete("q");
-                setParams(next, { replace: true });
+                setParams(next, { replace: true, state: { typed: true } });
               }}
             />
           </label>
@@ -136,6 +179,7 @@ export function RangePage() {
       </div>
 
       <div className="mbi-wrap mbi-list">
+        {found?.service && <Answer service={found.service} />}
         <p className="mbi-list-note" role="status">
           {status}
         </p>
@@ -148,26 +192,18 @@ export function RangePage() {
             ))}
           </nav>
         )}
-        {items.length === 0 && (
-          <div className="mbi-empty">
-            <p>We only list part of our range here, so ask.</p>
-            <div>
-              <button type="button" className="mbi-button" onClick={() => ask(askFor(typed))}>
-                Ask us about “{typed}”
-              </button>
-            </div>
-          </div>
-        )}
         {view === "all" || view === "search" ? (
-          byKind(items).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} />)
+          (found ? byRank(like.length > 0 ? like : items) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} />)
         ) : (
           <Stretch products={items} />
         )}
-        {like.length > 0 && (
-          <section className="mbi-like" aria-labelledby="mbi-like">
-            <h2 id="mbi-like">Not the same, but close</h2>
-            <Stretch products={like} found={found} under />
-          </section>
+        {found && (
+          <div className="mbi-ask-typed">
+            {items.length + like.length > 0 && <p>{STOCK}</p>}
+            <button type="button" className="mbi-button" onClick={() => ask(askFor(typed))}>
+              Ask us
+            </button>
+          </div>
         )}
       </div>
     </div>

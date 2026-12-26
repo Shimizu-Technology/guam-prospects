@@ -11,7 +11,7 @@ import { rememberedIsland, rememberIsland, type Island } from "./island";
 import { currentTable } from "./guamTime";
 import { ADDRESS, CNMI, GUAM, hourAt } from "./hours";
 import { painting } from "./light";
-import type { Ask } from "./message";
+import { islandIn, type Ask } from "./message";
 import { AboutPage } from "./pages/About";
 import { ContactPage } from "./pages/Contact";
 import { HomePage } from "./pages/Home";
@@ -180,6 +180,8 @@ export default function MbiSite() {
   const openAsk = useCallback(
     (next: Ask) => {
       if (next.island) pickIsland(next.island);
+      // "Ketchup for Saipan" with Guam kept from last time: ask again, don't guess.
+      else setIsland((kept) => (kept && (islandIn(next.question) ?? kept) !== kept ? null : kept));
       setAsk(next);
     },
     [pickIsland],
