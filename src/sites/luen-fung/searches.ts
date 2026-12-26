@@ -593,6 +593,7 @@ const DELIVERS = /^Our drivers deliver/;
 const CANT_DELIVER = /^We can’t tell from here\. Ask us\. Our drivers deliver/;
 /** Every search named in the three round 7 reports, and in the list that came with them. */
 const ROUND_7: Search[] = [
+  ["drop the rice at our store in yigo", /^RICE/, { near: true }],
   // How many, said after the thing
   ["cheese, need 2 cases", /^CHEESE/],
   ["rice, need 5 bags", /^RICE/],
