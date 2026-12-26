@@ -179,8 +179,8 @@ const plainly = (query: string) =>
 
 const GOING = /\b(?:deliver(?:y|ed)?|ship(?:ping|ped)?)\b/i;
 
-/** Words that can turn a sentence around, even if a listing has one ("Caramel To-go"). */
-const TURNS = new Set("go back less hold stay over was off out up not no dead bad spare".split(" "));
+/** Words that can turn a sentence around, even if a listing has one ("Caramel To-go", "coming out of our ears", "hot dogs"). */
+const TURNS = new Set("go back less hold stay over was off out up not no dead bad spare ear dog".split(" "));
 const turns = (word: string) => TURNS.has(word) || TURNS.has(word.replace(/s$/, ""));
 const known = new WeakMap<Item[], Set<string>>();
 /** Is this word about something here? Every word on the list and every one the search is ready for. */
@@ -188,7 +188,7 @@ function knows(items: Item[], word: string): boolean {
   let words = known.get(items);
   if (!words) {
     const printedWords = namesOf(items).flatMap((name) => plainMs(name).toLowerCase().replace(/['’]/g, "").match(/[a-z]+/g) ?? []);
-    const ready = [...KITCHEN, ...LOCAL.keys(), ...Object.keys(DISHES), ...DESCRIBES, ...CHANGES, ...FLAVOR_STEMS, ...KINDS_OF, ...[...NEAREST, ...MIGHT_BE, ...LEADS, ...ALSO].map(([asks]) => asks.source), ...NAMED_BRANDS.map(({ match }) => match.source)];
+    const ready = [...KITCHEN, ...LOCAL.keys(), ...Object.keys(DISHES), ...DESCRIBES, ...CHANGES, ...FLAVOR_STEMS, ...KINDS_OF, ...[...NEAREST, ...MIGHT_BE, ...LEADS, ...ALSO].map(([asks]) => asks.source)];
     words = new Set([...vocab(items), ...printedWords, ...ready.flatMap((text) => text.toLowerCase().match(/[a-z]{3,}/g) ?? [])].filter((one) => !turns(one)));
     known.set(items, words);
   }
@@ -202,7 +202,7 @@ const turned = new WeakMap<Item[], RegExp[]>();
 function turnedNames(items: Item[]): RegExp[] {
   let all = turned.get(items);
   if (!all) {
-    const pairs = new Set(["spare rib", "back rib"]);
+    const pairs = new Set(["spare rib", "back rib", "pig ear", "corn ear", "hot dog", "corn dog"]);
     for (const { name } of items) {
       const words = name.toLowerCase().match(/[a-z]+/g) ?? [];
       words.forEach((word, i) => turns(word) && i > 0 && pairs.add(words.slice(i - ((words[i - 1]?.length ?? 0) < 3 ? 2 : 1), i + 1).join(" ")));
