@@ -8,10 +8,16 @@ import { kept } from "../kept";
 import { Shelf } from "../Shelf";
 import { Flag } from "../Stripes";
 
+/** Sandwich slices: their signature bread, in the middle of the story. */
+const OPENS_ON = CUTS.findIndex((c) => c.id === "sliced");
+
 function Opening() {
   const ask = useAsk();
   // The cut they were on is still there when they come back from another page.
-  const [stop, setStop] = useState(() => Math.max(0, CUTS.findIndex((c) => c.id === kept.get("cut"))));
+  const [stop, setStop] = useState(() => {
+    const was = CUTS.findIndex((c) => c.id === kept.get("cut"));
+    return was < 0 ? OPENS_ON : was;
+  });
   useEffect(() => kept.set("cut", CUTS[stop]!.id), [stop]);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const cut = CUTS[stop] ?? CUTS[0]!;
@@ -28,12 +34,14 @@ function Opening() {
   return (
     <section className="ab-hero">
       <div className="ab-picture">
-        <LoafStage stop={stop} onStop={setStop} label={`Bread on a long wooden board: ${cut.art}.`} />
+        <LoafStage stop={stop} onStop={setStop} label={`A drawing of ${cut.art}, on a blue counter.`} />
         <div className="ab-wrap ab-hero-words">
           <h1>
             From loaf
             <br />
             to crumb.
+            {/* Marks the foot of the letters, where the counter begins. */}
+            <i aria-hidden="true" />
           </h1>
           <p>
             Guam restaurants, hotels and stores can <Link to="/american-bakery/kitchens">buy our bread wholesale</Link>.
@@ -99,14 +107,12 @@ export function HomePage() {
       </section>
 
       <section className="ab-section ab-buns-section">
-        <div className="ab-wrap ab-head">
+        <Buns>
           <h2>Buns for the grill</h2>
-          <div>
-            <p>The hamburger and hot dog buns come in wheat too.</p>
-            <Link to="/american-bakery/bread?show=buns">See all ten buns</Link>
-          </div>
-        </div>
-        <Buns />
+          <p>
+            The hamburger and hot dog buns come in wheat too. <Link to="/american-bakery/bread?show=buns">See all ten buns</Link>
+          </p>
+        </Buns>
       </section>
 
       <section className="ab-section ab-shelf-section">

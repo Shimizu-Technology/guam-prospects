@@ -264,27 +264,22 @@
   & .ab-stage > * {
     pointer-events: none;
   }
-  & .ab-strip {
-    position: absolute;
-    top: 0;
-    left: 0;
-    will-change: transform;
+  & .ab-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
-  & .ab-strip img {
-    position: absolute;
-    max-width: none;
-  }
-  /* A quiet word for thumbs. It leaves once the bread has moved. */
+  /* A quiet word for thumbs. It leaves once the loaf has moved. */
   & .ab-slide {
     position: absolute;
     right: 0;
-    bottom: 0;
-    padding: 9px var(--gutter) 5px 16px;
-    background: var(--crumb);
-    border-top-left-radius: 4px;
-    color: var(--bark);
-    font-size: 1rem;
+    bottom: 26px;
+    left: 0;
+    color: #fff;
+    font-size: 0.9375rem;
     font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
     transition: opacity 240ms var(--ease-out);
   }
   & .ab-slide::before,
@@ -310,6 +305,12 @@
   }
   & .ab-hero-words a {
     pointer-events: auto;
+  }
+  & .ab-hero h1 i {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    vertical-align: baseline;
   }
   & .ab-hero-words {
     padding-top: 10px;

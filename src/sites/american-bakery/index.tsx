@@ -22,19 +22,29 @@ const NAV = [
 
 function Header() {
   const { pathname } = useLocation();
-  const [openAt, setOpenAt] = useState<string | null>(null);
+  // The open menu is a step of its own, so Back closes it before it leaves the page.
+  const [openAt, setOpenAt] = useState<string | null>(() => (window.history.state?.abMenu ? pathname : null));
   const open = openAt === pathname;
+  const show = () => {
+    window.history.pushState({ ...window.history.state, abMenu: true }, "");
+    setOpenAt(pathname);
+  };
+  const close = () => (window.history.state?.abMenu ? window.history.back() : setOpenAt(null));
 
   useEffect(() => {
-    if (!open) return;
-    const close = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpenAt(null);
+    const step = () => setOpenAt(window.history.state?.abMenu ? window.location.pathname : null);
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !window.history.state?.abMenu) return;
+      window.history.back();
       document.getElementById("ab-menu-button")?.focus();
     };
-    document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, [open]);
+    window.addEventListener("popstate", step);
+    document.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("popstate", step);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
 
   return (
     <header className="ab-header">
@@ -43,12 +53,23 @@ function Header() {
           <SitePhoto slug={site.slug} name="logo" alt="" sizes="(min-width: 900px) 60px, 48px" priority />
           <span>American Bakery</span>
         </Link>
-        <button id="ab-menu-button" type="button" className="ab-menu-button" aria-expanded={open} aria-controls="ab-nav" onClick={() => setOpenAt(open ? null : pathname)}>
+        <button id="ab-menu-button" type="button" className="ab-menu-button" aria-expanded={open} aria-controls="ab-nav" onClick={open ? close : show}>
           {open ? "Close" : "Menu"}
         </button>
         <nav id="ab-nav" className="ab-nav" data-open={open || undefined} aria-label="Main">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} onClick={() => setOpenAt(null)}>
+            <NavLink
+              key={n.to}
+              to={n.to}
+              // From the menu, the next page takes the menu's step in the history.
+              replace={open}
+              onClick={(e) => {
+                if (!open) return;
+                if (n.to !== pathname) return setOpenAt(null);
+                e.preventDefault();
+                close();
+              }}
+            >
               {n.label}
             </NavLink>
           ))}
@@ -59,7 +80,7 @@ function Header() {
             {BUSINESS.phone}
           </a>
         </nav>
-        {open && <div className="ab-scrim" onClick={() => setOpenAt(null)} />}
+        {open && <div className="ab-scrim" onClick={close} />}
       </div>
     </header>
   );
@@ -100,7 +121,7 @@ function Footer() {
       </div>
       <div className="ab-wrap ab-footer-base">
         <p className="ab-photo-credit">
-          The photos of our bread and building come from American Bakery’s own website. We cut some of the bread out, evened its color and drew the wooden board under it. The focaccia on our <Link to="/american-bakery/kitchens">For kitchens</Link> page is another baker’s.
+          Photos: American Bakery’s website, with old addresses and a date removed from some labels. Shimizu Technology drew the loaf and the focaccia.
         </p>
         <ShimizuCredit slug={site.slug} />
       </div>

@@ -1,12 +1,21 @@
 {
   "held": true,
-  "routes": ["", "bread", "kitchens", "stores", "not-here"],
+  "routes": [
+    "",
+    "bread",
+    "kitchens",
+    "stores",
+    "not-here"
+  ],
   "slug": "american-bakery",
   "businessName": "American Bakery",
   "shortName": "American Bakery",
-  "structure": "one-loaf-board",
+  "structure": "one-loaf-counter",
   "loadBackground": "#FBF1DE",
-  "preloadFonts": ["besley-latin-wght-normal", "libre-franklin-latin-wght-normal"],
+  "preloadFonts": [
+    "besley-latin-wght-normal",
+    "libre-franklin-latin-wght-normal"
+  ],
   "theme": {
     "crumb": "#FBF1DE",
     "crust": "#7A4420",
@@ -17,17 +26,22 @@
   },
   "imagery": {
     "hero": {
-      "image": "wide-1",
-      "mobileImage": "tall-0",
-      "alt": "A square white Pullman loaf on a wooden board, with three slices laid in front of it"
+      "kind": "typographic",
+      "reason": "The opening is an original drawing of one loaf that comes apart from a whole loaf to crumbs. Their published loaf photos are 450 pixels wide, too small for it."
     }
   },
   "signatureMoment": {
     "heading": "From loaf to crumb",
-    "story": "Drag along a wooden board, from sliced loaves to croutons and crumbs. Every photo is from the bakery’s own product list, with the real name and published size."
+    "story": "One drawn loaf. Drag it apart: whole, thick slices, sandwich slices, then croutons and crumbs in a clear bag with their two stripes. Each step names a real product and its published size."
   },
   "system": {
     "name": "From loaf to crumb",
-    "cuts": ["Sliced", "Thick", "Whole", "Croutons", "Crumbs"]
+    "cuts": [
+      "Whole",
+      "Toast",
+      "Sliced",
+      "Croutons",
+      "Crumbs"
+    ]
   }
 }

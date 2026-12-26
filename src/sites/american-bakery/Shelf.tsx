@@ -22,7 +22,6 @@ export function Shelf({ items }: { items: { image: string; bread: Bread }[] }) {
           </li>
         ))}
       </ul>
-      <p className="ab-wrap ab-photo-note">Bags may look different today.</p>
     </div>
   );
 }

@@ -134,34 +134,33 @@ export interface Cut {
   art: string;
 }
 
-/** From the loaf to the crumb, in the order they lie on the board. Every photo is from the bakery's own product page for that bread. */
+/** From the loaf to the crumb: one drawn loaf, taken further apart at each step. */
 export const CUTS: Cut[] = [
-  {
-    id: "sliced",
-    tab: "Sliced",
-    ask: "Ask about this bread",
-    main: bread("Pullman"),
-    size: "28 oz loaf",
-    note: "Our signature white bread. We call it “the first to sell out” at local supermarkets.",
-    art: "a square white Pullman loaf, with three slices laid in front of it",
-  },
-  {
-    id: "thick",
-    tab: "Thick",
-    ask: "Ask about this bread",
-    main: bread("Texas Toast, Regular"),
-    size: "24 oz loaf",
-    note: "Cut thick, for toast.",
-    art: "a square Texas Toast loaf, with three thick slices standing in front of it",
-  },
   {
     id: "whole",
     tab: "Whole",
-    ask: "Ask about this bread",
+    ask: "Ask about uncut Texas Toast",
     main: bread("Texas Toast, Uncut Loaf"),
-    size: "Whole loaf",
-    note: "Not sliced, so you cut it as thick as you like.",
-    art: "a long, pale, square-sided loaf that hasn’t been sliced",
+    note: "A whole loaf, not sliced, so you cut it to suit your menu.",
+    art: "a whole square loaf, not sliced",
+  },
+  {
+    id: "toast",
+    tab: "Toast",
+    ask: "Ask about Texas Toast",
+    main: bread("Texas Toast, Regular"),
+    size: "24 oz loaf",
+    note: "Comes in a 28 oz loaf too. Ask about slice thickness.",
+    art: "the same loaf cut into thick slices that lean on each other",
+  },
+  {
+    id: "sliced",
+    tab: "Sliced",
+    ask: "Ask about Pullman",
+    main: bread("Pullman"),
+    size: "28 oz loaf",
+    note: "Our signature sliced white bread. We call it “the first to sell out” at local supermarkets.",
+    art: "the same loaf cut into sandwich slices",
   },
   {
     id: "croutons",
@@ -169,8 +168,8 @@ export const CUTS: Cut[] = [
     ask: "Ask about croutons",
     main: bread("Croutons"),
     size: "16 oz bag",
-    note: "Made from loaf bread, for salads and soup. Bags may look different today.",
-    art: "a clear bag of croutons with a red and a blue stripe",
+    note: "Made from loaf bread, for salads and soup.",
+    art: "the same loaf cut into croutons, in a clear bag with a red and a blue stripe",
   },
   {
     id: "crumbs",
@@ -178,7 +177,7 @@ export const CUTS: Cut[] = [
     ask: "Ask about bread crumbs",
     main: bread("Bread Crumbs"),
     size: "16 oz bag",
-    note: "Made from loaf bread, for breading and topping. Bags may look different today.",
-    art: "a clear bag of bread crumbs with a red and a blue stripe",
+    note: "Made from loaf bread, for breading and topping.",
+    art: "the same loaf as bread crumbs, in a clear bag with a red and a blue stripe",
   },
 ];

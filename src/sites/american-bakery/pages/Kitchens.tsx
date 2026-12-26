@@ -1,32 +1,18 @@
-import { useSyncExternalStore } from "react";
 import { Link } from "react-router";
-import { SitePhoto } from "../../../kit/SitePhoto";
-import { Still } from "../art/Still";
+import { Drawing } from "../art/Drawing";
+import { paintSheet } from "../art/scenes";
 import { askAbout, ASK_WHOLESALE, useAsk } from "../ask";
 import { bread, BUSINESS } from "../data";
-import site from "../site.json";
 
 const TELL = [
   ["Which bread", "The name from our list, or what you’re serving it with."],
   ["How much, how often", "Packs or loaves, and the days you need them."],
   ["Where it’s going", "We deliver to most stores, restaurants and hotels. Ask about your address and our delivery days."],
-  ["Anything special", "Regular, thick or uncut, the smallest order, how it’s packed. Ask, and we’ll tell you."],
+  ["Anything special", "Regular, Texas Toast or uncut, the smallest order, how it’s packed. Ask, and we’ll tell you."],
 ];
-
-const desktop = window.matchMedia("(min-width: 900px)");
-/** The long board needs a wide window. Below that, the sheet and the squares sit closer together. */
-const useLongBoard = () =>
-  useSyncExternalStore(
-    (changed) => {
-      desktop.addEventListener("change", changed);
-      return () => desktop.removeEventListener("change", changed);
-    },
-    () => desktop.matches,
-  );
 
 export function KitchensPage() {
   const ask = useAsk();
-  const long = useLongBoard();
   const focaccia = bread("Focaccia");
   return (
     <>
@@ -48,17 +34,14 @@ export function KitchensPage() {
       </section>
 
       <section className="ab-section ab-sheet">
-        <Still className="ab-sheet-art" image={long ? "focaccia-sheet" : "focaccia-tall"} flat="focaccia" label="A long wooden board with a large piece of focaccia at one end and two cut squares at the other." sizes="100vw" priority />
         <div className="ab-wrap ab-sheet-grid">
-          <p className="ab-sheet-note">This is another baker’s focaccia. Ask us how ours is topped.</p>
+          <Drawing className="ab-sheet-art" paint={paintSheet} label="A drawing of a sheet of focaccia in its pan, cut into squares, with two lifted out." />
           <div className="ab-sheet-text">
             <h2>Focaccia by the sheet</h2>
-            <div>
-              <p>In our stores it’s sold by the piece. Wholesale, it comes by the sheet, so you can cut it to your own size.</p>
-              <button type="button" className="ab-button" onClick={() => ask(askAbout(focaccia))}>
-                Ask about focaccia
-              </button>
-            </div>
+            <p>Sold by the piece, or by the sheet wholesale. Take the sheet and cut it to your own size.</p>
+            <button type="button" className="ab-button" onClick={() => ask(askAbout(focaccia))}>
+              Ask about focaccia
+            </button>
           </div>
         </div>
       </section>
@@ -74,10 +57,6 @@ export function KitchensPage() {
               </div>
             ))}
           </dl>
-          <figure className="ab-plant">
-            <SitePhoto slug={site.slug} name="plant" mobileName="plant-phone" alt="The front of the American Bakery building, with its sign over two floors of windows" sizes="(max-width: 899px) 95vw, 880px" />
-            <figcaption>Our main store and factory on Army Drive</figcaption>
-          </figure>
         </div>
       </section>
 

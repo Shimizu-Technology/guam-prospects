@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
-import type { SceneName } from "../art/groupScenes";
-import { Still } from "../art/Still";
+import { Drawing } from "../art/Drawing";
+import { paintBags, paintSliced } from "../art/scenes";
 import { askAbout, askSearch, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
 import { find } from "../search";
@@ -10,9 +10,9 @@ import site from "../site.json";
 
 const FIRST = 3;
 
-const MADE: Partial<Record<GroupId, { image: string; flat: SceneName; label: string; bag?: boolean }>> = {
-  loaves: { image: "loaves", flat: "loaves", label: "A sliced Pullman loaf and a loaf of Texas Toast on a wooden board." },
-  crumbs: { image: "crumbs", flat: "crumbs", label: "A bag of croutons and a bag of bread crumbs on a wooden board.", bag: true },
+const DRAWN: Partial<Record<GroupId, { paint: typeof paintBags; label: string }>> = {
+  loaves: { paint: paintSliced, label: "A drawing of a square loaf cut into sandwich slices." },
+  crumbs: { paint: paintBags, label: "A drawing of a bag of croutons and a bag of bread crumbs." },
 };
 const PHOTOS: Partial<Record<GroupId, { name: string; alt: string }>> = {
   buns: { name: "hot-dog-buns-wide", alt: "Hot dog buns in their bag" },
@@ -22,23 +22,14 @@ const PHOTOS: Partial<Record<GroupId, { name: string; alt: string }>> = {
 };
 
 function GroupPicture({ id }: { id: GroupId }) {
-  const made = MADE[id];
-  if (made)
-    return (
-      <figure>
-        <Still className="ab-group-art" image={made.image} flat={made.flat} label={made.label} sizes="(max-width: 899px) 100vw, 40vw" />
-        {made.bag && <figcaption className="ab-photo-note">Bags may look different today.</figcaption>}
-      </figure>
-    );
+  const drawn = DRAWN[id];
+  if (drawn) return <Drawing className="ab-group-art" paint={drawn.paint} label={drawn.label} />;
   const photo = PHOTOS[id];
   if (!photo) return null;
   return (
-    <figure>
-      <div className="ab-group-art" data-photo={id}>
-        <SitePhoto slug={site.slug} name={photo.name} alt={photo.alt} sizes="(max-width: 899px) 100vw, 32vw" />
-      </div>
-      <figcaption className="ab-photo-note">{id === "sweet" ? "Packs" : "Bags"} may look different today.</figcaption>
-    </figure>
+    <div className="ab-group-art" data-photo={id}>
+      <SitePhoto slug={site.slug} name={photo.name} alt={photo.alt} sizes="(max-width: 899px) 100vw, 32vw" />
+    </div>
   );
 }
 
@@ -66,7 +57,7 @@ function Group({ id, whole }: { id: GroupId; whole: boolean }) {
   const items = BREADS.filter((b) => b.group === id);
   const more = !whole && !open && items.length > FIRST + 1;
   return (
-    <section className="ab-group" data-few={items.length < 4 || undefined} data-more={more || undefined} aria-labelledby={`group-${id}`}>
+    <section className="ab-group" data-kind={id} data-few={items.length < 5 || undefined} data-more={more || undefined} aria-labelledby={`group-${id}`}>
       <div className="ab-group-head">
         <h2 id={`group-${id}`}>{name}</h2>
         <GroupPicture id={id} />
@@ -82,6 +73,8 @@ function Group({ id, whole }: { id: GroupId; whole: boolean }) {
     </section>
   );
 }
+
+const NOTE = <p className="ab-wrap ab-photo-note">Bags and packs in our photos may look different today.</p>;
 
 /** The whole list, one kind to a band. */
 function Shelves() {
@@ -219,11 +212,13 @@ export function BreadPage() {
         {found?.note && found.note !== found.line && <p>{found.note}</p>}
       </div>
       {!found && !show && <Shelves />}
+      {!found && !show && NOTE}
       {!found && show && (
         <div className="ab-wrap ab-row">
           <Group key={show} id={show} whole />
         </div>
       )}
+      {!found && show && PHOTOS[show] && NOTE}
       {found && (
         <div className="ab-wrap ab-found">
           {found.ask && (
