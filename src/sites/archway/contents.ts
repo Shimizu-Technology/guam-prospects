@@ -24,6 +24,7 @@ const MEANS = table<RegExp>({
   sugar: /\b(?:sugar|cane|corn syrup|tapioca syrup|dextrose|juice(?: from)? concentrate)\b/,
   sweetener: /\b(?:sugar|cane|corn syrup|tapioca syrup|dextrose|juice(?: from)? concentrate|stevia|sucralose|acesulfame|erythritol|monk fruit|inulin)\b/,
   "artificial sweetener": /\b(?:sucralose|acesulfame)\b/,
+  "passion fruit": /\bpassion/,
   "artificial flavor": /\bartificial flavor/,
   preservative: /\b(?:benzoate|sorbate)\b/,
   oil: /\boil\b/,
@@ -84,6 +85,9 @@ export const LABEL_WORDS = new Set([...INGREDIENTS.values()].flatMap((text) => f
 /** Every word a page says about what's in an item. */
 const SAID = new Set([...INGREDIENTS.values(), ...MENTIONS.values()].flatMap((text) => fold(text).split(" ")).filter((w) => w.length > 2 && !/^(?:and|for|with|from|than|less|real|sweet)$/.test(w)));
 const LABELS = [...INGREDIENTS.values(), ...MENTIONS.values()].map((text) => ` ${pieces(text).map(fold).join(" | ")} `);
+/** Foods people leave out that no page here lists, and the kit doesn't. */
+const ELSEWHERE = new Set("honey agave molasses maple palm malt".split(" "));
+
 /** The longest thing at the start of these words that a label may list: "red 40", "cocoa butter", "stevia". How many words it takes, and what it is. */
 export function onLabel(typed: string[]): { long: number; food: string } | undefined {
   for (let long = Math.min(5, typed.length); long > 0; long -= 1) {
@@ -93,7 +97,7 @@ export function onLabel(typed: string[]): { long: number; food: string } | undef
     if (words in MEANS || words in SAME_FOOD) return { long, food: words };
     if (one in MEANS || one in SAME_FOOD) return { long, food: one };
     if (long === 1 && FOODS.has(one)) return { long, food: one };
-    if (long > 1 ? words.split(" ").every((w) => /\d/.test(w) || SAID.has(w)) && LABELS.some((text) => text.includes(` ${words} `)) : LABEL_WORDS.has(words) || LABEL_WORDS.has(one) || LABEL_WORDS.has(words.replace(/y$/, "ies")) || FOODS.has(words)) return { long, food: words };
+    if (long > 1 ? words.split(" ").every((w) => /\d/.test(w) || SAID.has(w)) && LABELS.some((text) => text.includes(` ${words} `)) : SAID.has(words) || SAID.has(one) || SAID.has(words.replace(/y$/, "ies")) || ELSEWHERE.has(words)) return { long, food: words };
   }
   return undefined;
 }

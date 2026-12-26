@@ -529,6 +529,8 @@ const MARKED = [...new Set([...PRODUCTS.map((p) => p.name), ...BRANDS])]
 const ITEM_ONLY = words("taro matcha chai honeydew sencha pekoe earl grey velvet cotton candy chip java kona colombian jamaican crema gran filtro classico dek culture tart lotus fusion chamomile mojito decaf breakfast english french italian strongest world blue mountain");
 /** Two words for one ingredient. Any other pair is an item's name. */
 const ONE_FOOD = /^(?:brown sugar|passion fruit|peanut butter)$/;
+/** "No toffee coffee" is coffee without the toffee. "No green tea" is the green tea. */
+const endsInKind = (name: string) => kindOf(name.split(" ").at(-1)!) !== undefined && !/^(?:green|black) tea$/.test(name) && !WHOLE.some(([whole]) => whole === name);
 /** Said between what they ruled out and the kind of thing it is: "not the green iced tea". */
 const BETWEEN = words("iced hot cold fresh bagged powdered liquid");
 /** "The bean one", "the hazelnut flavor". */
@@ -571,7 +573,7 @@ function asNo(said: string): string {
     .replace(BRAND_FREE, "no $1,")
     .replace(/\bw\/ ?o(?:ut)?\b/gi, "without")
     // "Smoothie -banana". A dash at the start of a line is a list.
-    .replace(/(\S[^\S\n]+)-(?=\p{L}{3})/gu, "$1no ")
+    .replace(/(\S[^\S\n]+)-(?=\p{L}[\p{L}\d])/gu, "$1no ")
     .replace(/\b(?:free (?:of|from)|with no|with zero|that (?:do|does)(?:n['’]?t| not) (?:have|contain|include|list|use)|(?:do|does)n['’]?t contain)\s+(?:any\s+)?(?!charge)/gi, "no ")
     .replace(/\bzero (?!sug|added|fat|cal|carb|caffeine)(?=\p{L}{3})/giu, "no ")
     .replace(/\bnon[- ](?!dairy|gmo|fat|alcohol|caffein|sweeten|profit|stop|slip|stick)(?=\p{L}{3})/giu, "no ")
@@ -611,11 +613,13 @@ function refusal(typed: string[], raw: string, allergic: boolean): (Refusal & { 
     const long = SUGARLESS.has(word) ? 1 : 2;
     return found(other.test(raw) ? { label: line === "Sugar Free Syrups" ? "sugar-free" : "zero sugar", is: (p) => p.group === line } : { label: "sugar-free", is: (p) => hit(tokens(p).own, "sugarfree") }, long);
   }
-  // With an allergy, a flavor is a food. The diet words read those.
-  const phrase = allergic ? undefined : PHRASE_NAMES.find(starts);
-  const label = allergic ? undefined : onLabel(typed);
-  if (phrase && !ONE_FOOD.test(phrase) && phrase.split(" ").length >= (label?.long ?? 0)) return found({ label: proper(phrase), is: (p) => tidy(p.name).join(" ").includes(phrase) || holds(p, phrase) }, phrase.split(" ").length);
   const food = (what: string, long: number) => found({ label: what === "caramel" ? "caramel and caramel color" : /^(?:nut|peanut|egg|dye)$/.test(what) ? `${what}s` : proper(what), food: what, is: (p) => holds(p, what) || inOwn(p, what) || !printsAll(p) }, long);
+  // With an allergy, a flavor is a food. The diet words read those.
+  const phrase = allergic ? undefined : PHRASE_NAMES.find((name) => starts(name) && !endsInKind(name));
+  const printed = allergic ? undefined : onLabel(typed);
+  const label = printed && printed.long > 1 && /^coffee$/i.test(typed[printed.long - 1] ?? "") ? onLabel(typed.slice(0, 1)) : printed;
+  if (phrase && ONE_FOOD.test(phrase)) return food(phrase, 2);
+  if (phrase && phrase.split(" ").length >= (label?.long ?? 0)) return found({ label: proper(phrase), is: (p) => tidy(p.name).join(" ").includes(phrase) || holds(p, phrase) }, phrase.split(" ").length);
   if (label && label.long > 1) return food(label.food, label.long);
   if (word === "decaf") return found({ label: "decaf", is: (p) => hit(tokens(p).own, "decaf", true) }, 1);
   const flavor = FLAVOR_WORDS.has(word) ? word : single(word);
@@ -646,7 +650,7 @@ function ruledOut(said: string): Ruled {
   const allergic = ALLERGIC.test(said);
   const raw = carried(asNo(said));
   // In a list, "no sugar" belongs to the thing it's beside. Alone, sugar is an ingredient like any other.
-  const several = /[,;\n&+]|\b(?:and|plus)\b/i.test(raw.replace(/[,;\s]*\b(?:no|without|not|minus|except)\b[^,;\n]*$/i, ""));
+const several = raw.replace(/\b(?:no|without|not|minus|except)\b[^,;\n]*/gi, "").split(/[,;\n&+]|\b(?:and|plus)\b/i).filter(wants).length > 1;
   let text = "";
   let past = 0;
   let meant = "";
@@ -662,6 +666,7 @@ function ruledOut(said: string): Ruled {
     // "No hazelnut syrup" is about the hazelnut, not all syrup.
     let named = false;
     let kind = "";
+    let end = "";
     for (let i = 0; i < names.length; ) {
       const one = names[i]!;
       if (!one || /^(?:or|and|nor|any|the|&|no|not)$/i.test(one)) {
@@ -675,7 +680,7 @@ function ruledOut(said: string): Ruled {
         const what = next < 0 ? "" : (read(names[i + next]!).all[0] ?? "");
         const plain = ONE_OF.has((names[i + next] ?? "").toLowerCase());
         if (plain || kindOf(what)) {
-          if (!plain) kind = names.slice(i, i + next + 1).join(" ");
+          if (!plain) kind = `${kind} ${names.slice(i, i + next + 1).join(" ")}`.trim();
           i += next + 1;
           last = i;
           continue;
@@ -697,15 +702,15 @@ function ruledOut(said: string): Ruled {
       // "No dairy white chocolate" wants the white chocolate.
       if (named && ALLERGENS.test(foodOf(refused.at(-1)?.food ?? "")) && !allergic) break;
       refused.push(it);
-      const end = /^(?:coffee|tea|syrup|sauce|powder|frappe|smoothie|chocolate|latte)s?$/i.exec(names[i + it.long - 1] ?? "")?.[0];
-      if (end && it.long > 1) kind = end;
+      const closing = /^(?:coffee|tea|syrup|sauce|powder|frappe|smoothie|chocolate|latte)s?$/i.exec(names[i + it.long - 1] ?? "")?.[0];
+      if (closing && it.long > 1) end = closing;
       i += it.long;
       last = i;
       named = true;
       after = "";
     }
     if (last === 0) continue;
-    if (kind) meant = kind;
+    meant = kind || end || meant;
     // "No banana or milk": what comes after the "or" is still a no.
     const more = after === "or" || after === "nor" || (after === "and" && names.slice(last).some((w) => LABEL_WORDS.has(fold(w)))) ? "no" : "";
     const skip = more ? names.slice(last).findIndex((w) => w && !/^(?:or|and|nor|any|the|&)$/i.test(w)) : 0;

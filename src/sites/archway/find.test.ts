@@ -604,6 +604,56 @@ function plainly(heading: string): boolean {
   );
 }
 
+/** Every way to leave X out of a list of W. They all have to find the same things. */
+const NOES = ["W no X", "W without X", "W except X", "W but not X", "W not X", "W minus X", "W -X", "W, no X", "W w/o X", "W excluding X", "W with no X", "no X W", "not X W", "without X, W"];
+/** What can be in an item, and how its page would print it. Written out here, so the search isn't checked against itself. */
+const FOOD: [x: string, printed: RegExp][] = [
+  ["whey", /whey|milk|cream|casein|yogurt|butter/], ["milk", /whey|milk|cream|casein|yogurt|butter/], ["dairy", /whey|milk|cream|casein|yogurt|butter/], ["mint", /mint/], ["spearmint", /mint/], ["banana", /banana/], ["stevia", /stevia/], ["sucralose", /sucralose/],
+  ["erythritol", /erythritol/], ["monk fruit", /monk fruit/], ["citrus", /citrus|orange|lemon|bergamot/], ["bergamot", /bergamot/], ["strawberry", /strawberr/], ["blueberry", /blueberr/], ["raspberry", /raspberr/], ["elderberry", /elderberr/], ["pineapple", /pineapple/],
+  ["coconut", /coconut/], ["hazelnut", /hazelnut/], ["macadamia", /macadamia/], ["pistachio", /pistachio/], ["peanut", /peanut/], ["soy", /soy|lecithin/], ["vanilla", /vanilla/], ["caramel", /caramel/], ["chocolate", /chocolate|cocoa|mocha/], ["cocoa", /chocolate|cocoa|mocha/],
+  ["cinnamon", /cinnamon/], ["cardamom", /cardamom/], ["clove", /clove/], ["mango", /mango/], ["peach", /peach/], ["passion fruit", /passion/], ["watermelon", /watermelon/], ["hibiscus", /hibiscus/], ["jasmine", /jasmine/], ["guava", /guava/], ["toffee", /toffee/], ["butterscotch", /butterscotch/],
+  ["brown sugar", /brown sugar/], ["corn syrup", /corn syrup/], ["red 40", /red #40/], ["yellow 5", /yellow #5/], ["sodium benzoate", /sodium benzoate/], ["xanthan gum", /xanthan/], ["salt", /salt/], ["inulin", /inulin/], ["pectin", /pectin/], ["lecithin", /lecithin|soy/], ["carrageenan", /carrageenan/],
+  ["natural flavors", /natural flavor/], ["caramel color", /caramel color/], ["honey", /\bhoney\b/], ["sugar", /(?<!zero )sugar(?! free)|cane|corn syrup|dextrose|juice (?:from )?concentrate/], ["sweeteners", /(?<!zero )sugar(?! free)|cane|stevia|sucralose|acesulfame|erythritol|monk fruit|inulin|corn syrup|dextrose|juice (?:from )?concentrate/],
+];
+/** Brands, kinds and items, and which items are that. */
+const THING: [x: string, is: (p: Product) => boolean][] = [
+  ...[...new Set(PRODUCTS.map((p) => p.brand))].map((brand): [string, (p: Product) => boolean] => [brand, (p) => p.brand === brand]),
+  ["decaf", (p) => /decaf/i.test(p.name)], ["sugar free", (p) => /sugar free|zero sugar/i.test(p.name)], ["coffee", (p) => p.layer === "coffee" || p.group === "Blended Coffee"], ["tea", (p) => p.layer === "tea" || p.group === "Blended Tea"], ["sauce", (p) => /sauce/i.test(p.name)], ["syrup", (p) => /syrup/i.test(p.name)],
+  ["frappe", (p) => p.layer === "frappe" && p.group !== "Add-ins"], ["espresso", (p) => /espresso|crema/i.test(p.name)], ["green", (p) => /green|sencha|jasmine|matcha/i.test(p.name)], ["black", (p) => /black|english|earl|passion iced/i.test(p.name)], ["taro", (p) => p.id === "taro"], ["matcha", (p) => /matcha/i.test(p.name)],
+  ["java chip", (p) => p.id === "java-chip"], ["red velvet", (p) => p.id === "red-velvet"], ["cotton candy", (p) => p.id === "cotton-candy"], ["honeydew", (p) => /honeydew/i.test(p.name)], ["chai", (p) => /chai/i.test(p.name)], ["super crema", (p) => /super crema/i.test(p.name)], ["kona fancy", (p) => /kona fancy/i.test(p.name)],
+  ["french roast", (p) => /french roast/i.test(p.name)], ["earl grey", (p) => /earl grey/i.test(p.name)], ["white chocolate", (p) => /white chocolate/i.test(p.name)], ["colombian", (p) => /colombian/i.test(p.name)], ["vanilla bean", (p) => /vanilla bean/i.test(p.name)],
+];
+const WANTED = ["syrup", "coffee", "tea", "iced tea", "frappe powder", "smoothie", "sauce", "taro, mango syrup, earl grey and kona fancy"];
+
+export function leftOut(note: Fail): number {
+  let tried = 0;
+  const page = (p: Product) => [p.name, INGREDIENTS.get(p.id), MENTIONS.get(p.id), p.warns.lists].join(" , ").toLowerCase().replace(/(?:peanut|cocoa) butter/g, (all) => all.replace(" butter", ""));
+  for (const [x, food, is] of [...FOOD.map(([x, printed]) => [x, true, (p: Product) => printed.test(page(p))] as const), ...THING.map(([x, is]) => [x, false, is] as const)])
+    for (const want of WANTED) {
+      if (want === x || (want.endsWith("tea") && x === "tea") || (want.startsWith("frappe") && x === "frappe")) continue;
+      const lists = new Map<string, string>();
+      for (const way of want.includes(",") ? NOES.filter((one) => /^W(?:, no| without)/.test(one)) : NOES) {
+        const q = way.replace("W", want).replace("X", x);
+        // "No green tea" is the same words as "no" and "green tea".
+        if (way.endsWith("X W") && (x === "green" || x === "black" || x === "white chocolate" || x === "decaf") && want !== "coffee") continue;
+        tried += 1;
+        const found = find(q);
+        const all = [...found.items, ...found.related];
+        for (const p of all) {
+          if (is(p)) note(q, `lists ${p.id}`);
+          else if (food && !INGREDIENTS.has(p.id)) note(q, `lists ${p.id}, whose page prints no ingredients`);
+        }
+        const gone = find(want);
+        if (all.length === 0 && !(food ? /^(?:Our|The supplier|We can’t find one)/.test(found.heading ?? "") : found.heading)) note(q, `says ${found.heading ?? "nothing"}`);
+        if (food && all.length > 0 && !found.notes?.length && gone.items.some((p) => !INGREDIENTS.has(p.id) && !is(p)) !== (found.careful ?? false) && gone.related.length === 0) note(q, "doesn't say why the rest are gone");
+        const key = `${found.items.map((p) => p.id).sort().join(" ")} | ${found.related.map((p) => p.id).sort().join(" ")} | ${found.left?.join()} | ${found.careful} | ${found.heading} | ${found.understood} | ${found.unsure}`;
+        lists.set(key, q);
+      }
+      if (lists.size > 1) note(x, `finds ${lists.size} different lists: ${[...lists].map(([key, q]) => `${q} → ${key.slice(0, 160)}`).join(" /// ")}`);
+    }
+  return tried;
+}
+
 type Fail = (q: string, what: string) => void;
 function lostWords(searches: string[], fail: Fail): { searches: number; messages: number; lost: number } {
   let count = 0;
@@ -712,11 +762,12 @@ function generated(fail: Fail): string[] {
 }
 
 /** One line for each thing that's wrong. Empty when the search does what it should. */
-export function check(): { cases: number; messages: number; lost: number; wrong: string[] } {
+export function check(): { cases: number; messages: number; lost: number; refused: number; wrong: string[] } {
   const wrong: string[] = [];
   const all = [...REVIEWS, ...SENTENCES, ...LATER, ...ROUND_5, ...FRESH, ...SHORT, ...ROUND_6, ...FRESH_7, ...ROUND_8, ...FRESH_8, ...ROUND_9, ...FRESH_9, ...NEON_8, ...UNLISTED];
   const note = (q: string, what: string) => wrong.push(`“${q}”: ${what}`);
   const made = generated(note);
+  const refused = leftOut(note);
   // Everyday words are never a misspelling of something here.
   for (const word of EVERYDAY) {
     if (respelled(word)) note(word, "is read as another word");
@@ -839,5 +890,5 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
     if (lines !== undefined && leads.length !== lines) fail(`${leads.length} lines, not ${lines}`);
     if (heading && !plainly(heading)) fail(`is headed “${heading}”`);
   }
-  return { cases: words.searches, messages: words.messages, lost: words.lost, wrong };
+  return { cases: words.searches, messages: words.messages, lost: words.lost, refused, wrong };
 }
