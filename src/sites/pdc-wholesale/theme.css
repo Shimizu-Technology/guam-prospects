@@ -2155,6 +2155,7 @@
       gap: clamp(48px, 7vw, 112px);
     }
     .contact-top {
+      --ring: #fffdf8;
       display: grid;
       grid-template-columns: minmax(360px, 3fr) minmax(0, 7fr);
       background: var(--night);

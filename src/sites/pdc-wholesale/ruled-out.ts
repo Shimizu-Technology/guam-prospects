@@ -48,7 +48,7 @@ const FOOD_LAST = /^(?:chicken|beef|pork|duck|turkey|lamb|fish|seafood|meat|shri
 const SMALL = /^(?:the|a|an|any|ones?|from|of|kinds?|types?|that|those|these|this|your|my|our|added|extra|in|it|them|anything|brands?|stuff|things?|items?|really|made|by|me|us|all|more|some|other|like|x|for|named|called)$/;
 const HOT = /\b(?:spicy|hot|spiced)\b/i;
 /** How they want it, or how the order goes. None of these is a food to leave out. */
-const HOW = /\b(?:not|never|no) (?:raw|cooked|cut|sliced|chopped|(?:too|so|very|overly) [a-z]+)\b|\b(?:no|don['’]?t|do not) (?:substitut\w*|subs|swaps?|replace\w*|partials?|back ?orders?|exceptions?|receipts?|signature|invoices?|call|text|email|deliver\w*|drop|ring|leave (?:it|them))\b|\bcan['’]?t (?:decide|get|reach|come|pick up|open|log|sign|make)\b|\bif (?:it|you|they|that)?(?:['’]?s|['’]?re| is| are)? ?(?:run |all |sold )?out\b(?: of (?:it|them|stock|that))?|\bfree range\b|\bprefer(?!.*\b(?:to|over|than)\b)/gi;
+const HOW = /\b(?:not|never|no) (?:raw|cooked|cut|sliced|chopped|(?:too|so|very|overly) [a-z]+)\b|\b(?:no|don['’]?t|do not) (?:substitut\w*|subs|swaps?|replace\w*|partials?|back ?orders?|exceptions?|receipts?|signature|invoices?|call|text|email|deliver\w*|drop|ring|leave (?:it|them))\b|\bcan['’]?t (?:decide|get|reach|come|pick up|open|log|sign|make)\b|\bif (?:it|you|they|that)?(?:['’]?s|['’]?re| is| are)? ?(?:run |all |sold )?out\b(?: of (?:it|them|stock|that))?|\bfree range\b/gi;
 
 /**
  * "Sure Fresh" isn't "not sure", "Signature Select" isn't "no signature", and "5 Gum" isn't five of anything.
