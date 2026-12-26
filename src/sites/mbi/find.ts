@@ -434,7 +434,9 @@ const onlyOrder = (part: string) =>
 export function orderParts(products: readonly Product[], text: string): string[] {
   // "Butter sheets, for our croissants" is one thing and what it's for.
   const joined = text.replace(/[,;]\s*(?=(?:for|by|to|from|with|without|in|on|per|every|each)\s|(?:frozen|fresh|chilled)\s*(?:$|[,;\n]|for\b))/gi, " ");
-  return splitOrder(joined, printedFoods(products))
+  // "Butter 5 lb cheese 10 lb": the kit cuts these when the weight comes first, not when it comes last.
+  const cut = /^\d/.test(text) ? joined : joined.replace(/(?<=\p{L}\s+\d{1,5}\s?(?:lbs?|kgs?|kilos?))\s+(?=\p{L}{3,}(?:\s+\p{L}+)*\s+\d{1,5}\s?(?:lbs?|kgs?|kilos?)\b)/giu, ", ");
+  return splitOrder(cut, printedFoods(products))
     .flatMap((part) => part.replace(JOINED, "$1_$2").split(/\sor\s/i))
     .map((part) => part.replace(/_/g, " and ").replace(/^\s*(?:[-–•*·]|\d{1,2}[.)])\s+/, "").trim())
     .filter((part) => part && !onlyOrder(part));

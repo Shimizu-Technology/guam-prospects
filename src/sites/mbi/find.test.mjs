@@ -167,6 +167,7 @@ test("an order is read part by part, and what isn't listed is named", () => {
   assert.deepEqual(names("ketchup and butter by Friday"), []);
   assert.deepEqual(names("Pouches and jars, Flavors of Aloha bars and Milk tea, bottle"), []);
   assert.deepEqual(orderParts(products, "butter 5 lb cheese 10 lb"), ["butter 5 lb", "cheese 10 lb"]);
+  assert.deepEqual(names("romaine 5 lb cheese 10 lb"), ["romaine 5 lb"]);
   assert.deepEqual(orderParts(products, "1. ketchup\n2) corned beef\n• shampoo"), ["ketchup", "corned beef", "shampoo"]);
   assert.deepEqual(orderParts(products, "10 Funfetti light ice cream cups 3.25 fl oz"), ["10 Funfetti light ice cream cups 3.25 fl oz"]);
 });
