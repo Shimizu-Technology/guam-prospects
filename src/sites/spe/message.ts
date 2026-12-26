@@ -18,8 +18,8 @@ export function starter(subject: Subject, lang: Lang): string {
 /** A plain question to offer under the buyer's own words. It goes in only when they tap it. */
 export function offer(subject: Subject, lang: Lang): string | null {
   if (!("text" in subject) || !subject.text) return null;
-  if ("line" in subject) return plain(line(subject.line).group === "food" ? copy.foodQuestion : copy.goodsQuestion, lang);
-  return subject.offer ? plain(copy.goodsQuestion, lang) : null;
+  const kind = "line" in subject ? line(subject.line).group : subject.offer;
+  return kind ? plain(kind === "food" ? copy.foodQuestion : copy.goodsQuestion, lang) : null;
 }
 export const add = (text: string, question: string) => [text.trimEnd(), question].filter(Boolean).join("\n");
 
@@ -29,6 +29,9 @@ export function about(subject: Subject, lang: Lang): string {
   if ("topic" in subject) return subject.text ? "" : plain(subject.topic === "opening" ? copy.opening : copy.general, lang);
   return plain(line(subject.line).name, lang);
 }
+
+/** What stands before it. A line that only came close says so, or it would seem to correct what they typed. */
+export const label = (subject: Subject) => ("topic" in subject ? copy.matter : "line" in subject && subject.close ? copy.closest : copy.item);
 
 /**
  * Only what is on the form, with their words under a label of ours. A route nobody tapped, or a prompt
@@ -40,7 +43,7 @@ export function message(subject: Subject, lang: Lang, form: { route: Route; text
   const text = ("topic" in subject && subject.topic === "opening" ? form.text.split("\n").filter((row) => !blank.has(row.trim())).join("\n") : form.text).trim();
   const item = about(subject, lang);
   return [
-    ...(item ? [`${plain("topic" in subject ? copy.matter : copy.item, lang)}${colon}${item}`] : []),
+    ...(item ? [`${plain(label(subject), lang)}${colon}${item}`] : []),
     ...(form.route === "either" ? [] : [`${plain(copy.routeLine, lang)}${colon}${plain(copy[form.route], lang)}`]),
     ...(item ? [""] : []),
     ...(text ? [plain(copy.fromSite, lang), text, ""] : []),

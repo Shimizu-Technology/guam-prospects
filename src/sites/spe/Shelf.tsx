@@ -1,8 +1,24 @@
 import type { ReactNode } from "react";
-import type { Found } from "./find";
+import { noFillets, type Found } from "./find";
 import { useSite } from "./lang";
 import { Crate, Goods } from "./art/Goods";
 import { words } from "./Words";
+
+/** The mark that says it opens something goes straight after the name, on the same line as its last word. */
+function Name({ text, ja }: { text: string; ja: boolean }) {
+  const cut = text.lastIndexOf(ja ? "|" : " ") + 1;
+  return (
+    <>
+      {words(text.slice(0, cut), ja)}
+      <span className="spe-nowrap">
+        {text.slice(cut)}
+        <svg viewBox="0 0 10 16" aria-hidden="true">
+          <path d="m1.5 1.5 6.5 6.5-6.5 6.5" />
+        </svg>
+      </span>
+    </>
+  );
+}
 
 /** Product lines standing on the horizon. Each one opens a question about itself; the mark beside its name says so. */
 export function Shelf({ found, extra }: { found: Found[]; extra?: ReactNode }) {
@@ -17,16 +33,13 @@ export function Shelf({ found, extra }: { found: Found[]; extra?: ReactNode }) {
               <Goods id={line.id} />
             </span>
             <span className="spe-shelf-text">
-              <span className="spe-shelf-name">
-                <strong>{t(line.name)}</strong>
-                <svg viewBox="0 0 10 16" aria-hidden="true">
-                  <path d="m1.5 1.5 6.5 6.5-6.5 6.5" />
-                </svg>
-              </span>
+              <strong className="spe-shelf-name">
+                <Name text={line.name[lang]} ja={lang === "ja"} />
+              </strong>
               <span className="spe-shelf-other" lang={other}>
                 {words(line.name[other], other === "ja")}
               </span>
-              {line.detail && <span className="spe-shelf-detail">{t(line.detail)}</span>}
+              {line.detail && !(line.id === "frozen-fish" && "text" in subject && noFillets(subject.text)) && <span className="spe-shelf-detail">{t(line.detail)}</span>}
             </span>
           </button>
         </li>

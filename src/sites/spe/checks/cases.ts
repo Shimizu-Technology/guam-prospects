@@ -593,7 +593,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["Is your soy sauce halal?", "nothing · diet"],
   ["What brands of matcha do you have?", "drinks · close"],
   ["Do you deliver to Saipan?", "nothing · trade"],
-  ["Can I pick up an order at the warehouse?", "nothing · trade"],
+  ["Can I pick up an order at the warehouse?", "nothing · place"],
   ["Do your noodles contain egg?", "noodles · close · diet"],
   ["Where can I buy a deep fryer for my izakaya?", "kitchen · close"],
   ["Are you open on Sunday?", "nothing · place"],
@@ -625,14 +625,14 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["サイパンまで配送できますか？", "nothing · trade"],
   ["ホテル用の歯ブラシを500本ほしいです", "hotel"],
   ["お酒は取り扱っていますか", "nothing · alcohol"],
-  ["倉庫で直接受け取れますか？", "nothing"],
+  ["倉庫で直接受け取れますか？", "nothing · place"],
   ["お弁当の容器とお箸をまとめて注文したい", "foodpack kitchen · close"],
   ["新しい店の厨房に必要なものを相談したい", "kitchen · close"],
   ["昆布とかつお節の値段はいくらですか？", "seaweed"],
   ["正月用の飾りはいつ頃届きますか", "seasonal · close"],
-  ["udon by Jan 15", "noodles · close"],
+  ["udon by Jan 15", "noodles"],
   ["miso 12/31", "soy"],
-  ["うどん 1月15日", "noodles · close"],
+  ["うどん 1月15日", "noodles"],
   ["rice by the 5th", "rice · close"],
   ["oxtail", "nothing"],
   ["halal chicken", "nothing · diet"],
@@ -744,8 +744,8 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["20ケースのうどんお願いします", "noodles"],
   ["和牛サーロイン", "nothing"],
   ["kelaguen", "nothing"],
-  ["beef and tofu", "tofu · close"],
-  ["milk and miso", "soy · close"],
+  ["beef and tofu", "tofu · also beef"],
+  ["milk and miso", "soy · also milk"],
   ["not udon but soba", "nothing · diet"],
   ["うどんではなくそば", "noodles"],
   ["bento boxes, no lids", "foodpack"],
@@ -826,6 +826,90 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["正月飾り", "seasonal"],
   ["ラー油", "seasonings"],
   ["チーズケーキ", "nothing"],
+  // Emoji and rare kanji take two places in a text, and once stopped the page.
+  ["udon 🍜", "noodles"], ["うどん🙏", "noodles"], ["𩸽", "nothing"], ["𠮷野家の醤油", "soy · close"], ["🍜", "nothing"], ["ramen no 🦐", "nothing · diet"], ["🦐なしの餃子", "nothing · diet"], ["5️⃣ cases udon", "noodles"],
+  // Foods to leave out, in Japanese typed in our letters. On its own, nashi is a pear.
+  ...["komugi nashi", "tamago nashi", "tamago-nashi", "shoyu komugi nashi", "shoyu nashi", "ebi nashi gyoza", "soba nuki", "soba arerugi", "udon katsuobushi nuki", "buta iranai", "buta nashi gyoza", "そばは要りません", "ramen tamago nashi", "ramen butaniku nuki", "dashi without bonito", "ramen no egg", "豚肉抜きのラーメン", "小麦を含まない醤油", "エビ抜きの餃子", "ebi wa iranai", "udon wa nashi", "tamago wo nuite", "5 cases frozen udon without bonito", "冷凍うどん 5ケース かつお節抜き", "20kg Hokkaido uni no additives"].map((query): [string, string] => [query, "nothing · diet"]),
+  ["nashi pear", "produce"], ["nashi", "produce"], ["2 cases nashi", "produce"], ["daikon, nashi, shoyu", "produce soy"],
+  // A brand, の, then a food. The brand is never said to be carried.
+  ["キッコーマンの醤油", "soy · close"], ["ヤマサ醤油", "soy? · close"], ["キューピーのマヨネーズ", "seasonings · close"], ["ミツカンの酢", "seasonings · close"], ["ミツカン酢", "seasonings? · close"], ["キッコーマン 醤油", "soy · close"], ["日清のラーメン", "noodles · close"], ["日清ラーメン", "noodles? · close"], ["伊藤園のお茶", "drinks · close"], ["カゴメトマトケチャップ", "seasonings? · close"],
+  // An oyster and a persimmon sound the same.
+  ["カキ", "fish produce frozen-fish"], ["かき", "fish produce frozen-fish"], ["柿", "produce"], ["牡蠣", "fish frozen-fish"], ["冷凍カキ", "frozen-fish"], ["カキフライ", "frozen-foods"],
+  ["冷凍エビフライ", "frozen-foods"], ["ニッスイ冷凍エビフライ", "frozen-foods? · close"],
+  // Words that only look close.
+  ...["タイヤ", "ネクタイ", "スポーツ", "マッチ", "アジア", "エビデンス", "タコメーター", "タイル", "タイマー", "求人", "jobs", "採用情報", "アルバイト募集", "aji-no-moto", "aji no moto", "味の素", "kelaguen", "fina'denne'", "finadene", "spam", "laptop", "ピザ窯", "パソコン", "constructor", "__proto__", "toString", "hasOwnProperty", "%", "(((", "🇬🇺", "👨‍👩‍👧"].map((query): [string, string] => [query, "nothing"]),
+  // Our own store and warehouse.
+  ...["東京マート", "TOKYO MART", "tokyo mart", "harmon", "ハーモン"].map((query): [string, string] => [query, "nothing · place"]),
+  // One slip.
+  ["soi sauce", "soy? · close"], ["soy sace", "soy? · close"], ["うとん", "noodles? · close"], ["うとん 5ケース", "noodles? · close"], ["うとんはありますか", "noodles? · close"], ["しょゆ", "soy? · close"], ["raman", "noodles? · close"], ["rammen", "noodles? · close"], ["ramen noddles", "noodles? · close"], ["udonn", "noodles? · close"], ["wakkame", "seaweed? · close"], ["seeweed", "seaweed? · close"], ["katsubushi", "seaweed? · close"], ["かつおぶっし", "seaweed? · close"], ["しょうゆう", "soy? · close"], ["tofuu", "tofu? · close"], ["shoyuu", "soy? · close"],
+  ["冷凍えび 2kg", "frozen-fish"], ["mahi-mahi", "fish frozen-fish"], ["20 lb short-grain rice", "rice"], ["shōyu", "soy"], ["katsuo-bushi", "seaweed"], ["reitou udon", "noodles"], ["冷凍うどん 200g×5食入 10箱", "noodles"], ["米20kgと味噌5kg", "rice soy"], ["kombu 5kg", "seaweed"], ["冷凍うどん 40食", "noodles"], ["syouyu", "soy"], ["houchou", "kitchen"], ["not frozen salmon", "fish"], ["味噌 赤以外", "soy · close"], ["割り箸 1000膳", "kitchen"], ["ホテル アメニティ", "hotel"], ["pizza oven", "kitchen · close"],
+  // Whole orders: each part finds its own line, and a part that finds nothing is named.
+  ["米、豆腐、うどん", "rice tofu noodles"], ["5 cases udon 2 cases tofu", "noodles tofu"], ["udon 5 cases tofu 2 cases eggs 3 dozen", "noodles tofu · also eggs 3 dozen"], ["udon, eggs, milk", "noodles · also eggs | milk"], ["うどん、卵、牛乳", "noodles · also 卵 | 牛乳"], ["うどん5箱 醤油3本 卵10パック", "noodles soy · also 卵10パック"], ["うどんと卵はありますか", "noodles · also 卵"], ["do you have udon and eggs?", "noodles · also eggs"], ["rice\nudon\neggs", "rice noodles · also eggs"], ["udon x5, tofu x3, eggs x2", "noodles tofu · also eggs x2"], ["3 udon 4 tofu 2 butter", "noodles tofu · also 2 butter"], ["5 cases bacon 2 cases romaine", "nothing"], ["udon + tofu + spam", "noodles tofu · also spam"],
+  ["bento boxes, no lids, udon", "foodpack noodles"], ["no lids or chopsticks", "nothing"], ["salmon, not frozen", "fish"], ["udon and your opening hours", "noodles · also your opening hours"], ["udon, price list", "noodles · also price list"], ["sake, udon", "noodles · alcohol"],
+  ["5 cases gyoza no pork, 3 cases udon", "noodles · diet · also 5 cases gyoza no pork"], ["udon, gyoza no pork", "noodles · diet · also gyoza no pork"], ["豚肉なしの餃子 3箱、うどん 5箱", "noodles · diet · also 豚肉なしの餃子 3箱"], ["gyoza no pork\nudon\ntofu", "noodles tofu · diet · also gyoza no pork"], ["gluten free soy sauce 2 cases, udon 5 cases", "noodles · diet · also gluten free soy sauce 2 cases"],
+  // Sixty searches written after the reader, and what it makes of them now.
+  ["2 cs soba, 1 cs somen, 6 btl mirin", "noodles seasonings"],
+  ["need hamachi kama and ankimo for Saturday", "fish frozen-fish · close · also ankimo"],
+  ["negitoro", "nothing"],
+  ["shimeji mushrooms", "produce"],
+  ["inari age 20 packs", "tofu"],
+  ["udon tsuyu no katsuo", "nothing · diet"],
+  ["niku nashi gyoza", "nothing · diet"],
+  ["gyunyu nuki pudding", "nothing · diet"],
+  ["komugi arerugi demo tabereru men", "nothing · diet"],
+  ["ramen with no MSG", "nothing · diet"],
+  ["tempura without shrimp, 3 cases edamame", "frozen-foods · diet · also tempura without shrimp"],
+  ["egg free mayo", "nothing · diet"],
+  ["Bull-Dog tonkatsu sauce", "seasonings · close"],
+  ["Marukome miso 1kg", "soy · close"],
+  ["yamasa shoyu 18L", "soy · close"],
+  ["kewpi mayo", "seasonings · close"],
+  ["tofuu 2 cases, natto 1 case", "tofu · close"],
+  ["wakami", "seaweed? · close"],
+  ["teryaki sauce", "seasonings? · close"],
+  ["chop sticks 5000 pairs", "kitchen"],
+  ["foam cups", "kitchen? · close"],
+  ["forklift", "nothing"],
+  ["parking lot", "nothing · place"],
+  ["what are your hours", "nothing · place"],
+  ["do you deliver to Dededo", "nothing · trade"],
+  ["Tokyo Mart phone number", "nothing · place"],
+  ["10 lb bonito flakes + 4 boxes gloves + 1 generator", "seaweed daily? · close · also 1 generator"],
+  ["rice 50 lb, cooking oil, eggs, chicken thighs", "rice seasonings · also eggs | chicken thighs"],
+  ["seasonal gift boxes for obon", "seasonal? · close"],
+  ["frozen squid rings", "frozen-fish · close"],
+  ["冷凍たこ 2キロ", "frozen-fish"],
+  ["刺身用ほたて 1kgと大葉10束", "fish produce"],
+  ["ヒガシマルのうどんスープ", "seasonings · close"],
+  ["ハウスのカレールー", "seasonings · close"],
+  ["マルちゃん焼きそば", "nothing"],
+  ["オタフクソース", "seasonings? · close"],
+  ["ニッスイの冷凍エビフライ", "frozen-foods · close"],
+  ["そばつゆ 小麦不使用", "nothing · diet"],
+  ["乳製品が入っていないお菓子", "nothing · diet"],
+  ["鶏肉なしの冷凍食品はありますか", "nothing · diet"],
+  ["うちの子は甲殻類アレルギーです", "nothing · diet"],
+  ["えびせんべい", "nothing"],
+  ["タイムカード", "nothing"],
+  ["ノリタケの皿", "kitchen? · close"],
+  ["カメラ", "nothing"],
+  ["サバイバルナイフ", "nothing"],
+  ["イカリソース", "nothing"],
+  ["だしこんぶ", "seaweed"],
+  ["ふりかけ 100袋、海苔 50枚、生花", "seasonings seaweed · also 生花"],
+  ["米20キロ\n醤油1斗缶\n豚バラ肉5キロ", "rice soy · also 豚バラ肉5キロ"],
+  ["うなぎと山椒と日本酒", "fish frozen-fish seasonings · alcohol"],
+  ["なっと", "tofu? · close"],
+  ["きつねうどん", "noodles"],
+  ["れいとうぎょうざ 3箱", "frozen-foods"],
+  ["どんぶり鉢 50個", "kitchen? · close"],
+  ["スリッパとバスタオル各100", "hotel"],
+  ["倉庫はどこですか", "nothing · place"],
+  ["掛け払いはできますか", "nothing · trade"],
+  ["パートの募集はありますか", "nothing"],
+  ["ししゃも、イクラ、レタス、冷凍ピザ", "frozen-fish fish produce · also 冷凍ピザ"],
+  // These could reach the rest of the order, so nothing is listed.
+  ...["udon, no egg", "no pork, shrimp", "gyoza no pork, udon", "udon, tofu, peanut allergy", "卵、乳なしのパン", "no nuts, eggs and milk", "allergic to shrimp, udon and gyoza"].map((query): [string, string] => [query, "nothing · diet"]),
 ];
 
 /** One thing, however it is written. */
@@ -885,6 +969,12 @@ export const SAME: string[][] = [
 /** Ways of saying a food must stay out. Around any food of ours, nothing may be listed. */
 export const LEAVE_OUT: string[] = ["no {x}", "without {x}", "{x} free", "allergic to {x}", "noodles without {x}", "{x}アレルギー", "{x}抜き", "{x}なし", "{x}不使用のお菓子", "{x}が入っていない麺"];
 
+/** The same in Japanese typed in our letters, after any food of ours. */
+export const LEAVE_OUT_ROMAJI: string[] = ["{x} nashi", "{x} nuki", "{x}-nuki", "{x} iranai", "{x} arerugi", "gyoza {x} nashi", "{x} nuki no ramen", "5 cases udon, {x} nashi"];
+
+/** Things that once stopped a page, or could. Tried alone and beside a real search, in every box. */
+export const ODD: string[] = ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "5️⃣", "𩸽", "𠮷", "葛󠄀", "%", "%E3%81", "(((", "\\\\", "[a-z", "$&", "{n}", "|", "<b>", "constructor", "__proto__", "toString", "hasOwnProperty", "\ud83c", "\u200b", "ｶﾞ", "العربية", "김치"];
+
 /** One of our words inside a longer one that means something else, or nothing. */
 export const INSIDE: string[] = ["{x}謎", "謎{x}", "{x}モドキ", "ニセ{x}", "{x}ぬんめ"];
 
@@ -927,31 +1017,31 @@ export const MESSAGES: { subject: Subject; route: Route; en: string; ja: string 
     subject: { line: "noodles" },
     route: "either",
     en: "About: Noodles\n\nQuestion from the website:\nWhich of these can you supply, and in what sizes? How long would they take to reach us?\n\nTest Kitchen\nchef@example.com",
-    ja: "お問い合わせ品目：麺類\n\nウェブサイトからのお問い合わせ：\nこちらの品目について、お取り扱い商品、規格・入数、納期の目安をお知らせください。\n\nTest Kitchen\nchef@example.com",
+    ja: "お問い合わせ品目：麺類\n\nお問い合わせ内容：\nこちらの品目について、お取り扱い商品、規格・入数、納期の目安をお知らせください。\n\nTest Kitchen\nchef@example.com",
   },
   {
     subject: { line: "tofu", text: "豆腐" },
     route: "sea",
     en: "About: Tofu & soybean products\nAir or sea: By sea\n\nQuestion from the website:\n豆腐\n\nTest Kitchen\nchef@example.com",
-    ja: "お問い合わせ品目：大豆加工品\n輸送のご希望：船便\n\nウェブサイトからのお問い合わせ：\n豆腐\n\nTest Kitchen\nchef@example.com",
+    ja: "お問い合わせ品目：大豆加工品\n輸送のご希望：船便\n\nお問い合わせ内容：\n豆腐\n\nTest Kitchen\nchef@example.com",
   },
   {
     subject: { line: "fish" },
     route: "either",
     en: "About: Fresh fish & seafood\n\nQuestion from the website:\nWhich of these can you supply, and in what sizes? How long would they take to reach us?\n\nTest Kitchen\nchef@example.com",
-    ja: "お問い合わせ品目：生鮮魚介類\n\nウェブサイトからのお問い合わせ：\nこちらの品目について、お取り扱い商品、規格・入数、納期の目安をお知らせください。\n\nTest Kitchen\nchef@example.com",
+    ja: "お問い合わせ品目：生鮮魚介類\n\nお問い合わせ内容：\nこちらの品目について、お取り扱い商品、規格・入数、納期の目安をお知らせください。\n\nTest Kitchen\nchef@example.com",
   },
   {
     subject: { line: "noodles", text: "Can you get 2 cases of udon and 5 kg of miso by Friday?" },
     route: "air",
     en: "About: Noodles\nAir or sea: By air\n\nQuestion from the website:\nCan you get 2 cases of udon and 5 kg of miso by Friday?\n\nTest Kitchen\nchef@example.com",
-    ja: "お問い合わせ品目：麺類\n輸送のご希望：航空便\n\nウェブサイトからのお問い合わせ：\nCan you get 2 cases of udon and 5 kg of miso by Friday?\n\nTest Kitchen\nchef@example.com",
+    ja: "お問い合わせ品目：麺類\n輸送のご希望：航空便\n\nお問い合わせ内容：\nCan you get 2 cases of udon and 5 kg of miso by Friday?\n\nTest Kitchen\nchef@example.com",
   },
   {
     subject: { topic: "general", text: "peanut allergy" },
     route: "either",
     en: "Question from the website:\npeanut allergy\n\nTest Kitchen\nchef@example.com",
-    ja: "ウェブサイトからのお問い合わせ：\npeanut allergy\n\nTest Kitchen\nchef@example.com",
+    ja: "お問い合わせ内容：\npeanut allergy\n\nTest Kitchen\nchef@example.com",
   },
   {
     subject: { product: "yuzu salt, 1 kg" },
@@ -963,6 +1053,6 @@ export const MESSAGES: { subject: Subject; route: Route; en: string; ja: string 
     subject: { topic: "opening" },
     route: "either",
     en: "About: Opening a restaurant\n\nQuestion from the website:\nWe’re opening a Japanese restaurant and need help with fixtures and equipment.\n\nTest Kitchen\nchef@example.com",
-    ja: "ご用件：開業について\n\nウェブサイトからのお問い合わせ：\n日本食レストランの開業を予定しております。什器・備品の手配についてご相談したく、ご連絡いたしました。\n\nTest Kitchen\nchef@example.com",
+    ja: "ご用件：開業について\n\nお問い合わせ内容：\n日本食レストランの開業を予定しております。什器・備品の手配についてご相談したく、ご連絡いたしました。\n\nTest Kitchen\nchef@example.com",
   },
 ];

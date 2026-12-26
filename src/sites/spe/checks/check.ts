@@ -3,7 +3,7 @@ import { LINES, line } from "../goods";
 import { add, message, offer, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
-import { INSIDE, LEAVE_OUT, LEFTOVERS, MESSAGES, NOT_THIS, SAME, SEARCHES } from "./cases";
+import { INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, NOT_THIS, ODD, SAME, SEARCHES } from "./cases";
 import { outcome } from "./outcome";
 
 let wrong = 0;
@@ -21,13 +21,14 @@ const asks = (query: string): Subject[] => {
   return [...found.map(({ subject }) => subject), other];
 };
 const untouched = { route: "either" as Route, business: "Test Kitchen", reply: "chef@example.com" };
-const LABEL = { en: "Question from the website:", ja: "ウェブサイトからのお問い合わせ：" };
+const LABEL = { en: "Question from the website:", ja: "お問い合わせ内容：" };
 const ITEM = { en: "About: ", ja: "お問い合わせ品目：" };
+const CLOSEST = { en: "Closest product line: ", ja: "最も近い品目：" };
 const ROUTE = /Air or sea|By air|By sea|輸送のご希望|^航空便$|^船便$/m;
 
 /**
  * Whatever a buyer types is the question, letter for letter, in the draft and in the message. Beside it
- * stands only the line they tapped, under its own name. The question on offer comes after their words, and only when tapped.
+ * stands only the line they tapped, under its own name, or as the closest one when that is all it is. The question on offer comes after their words, and only when tapped.
  */
 function problem(query: string): string | null {
   const typed = query.trim();
@@ -35,7 +36,7 @@ function problem(query: string): string | null {
     for (const lang of ["en", "ja"] as Lang[]) {
       const draft = starter(subject, lang);
       if (draft !== typed) return `the draft is "${draft}"`;
-      const item = "line" in subject ? `${ITEM[lang]}${line(subject.line).name[lang].replaceAll("|", "")}\n\n` : "";
+      const item = "line" in subject ? `${(subject.close ? CLOSEST : ITEM)[lang]}${line(subject.line).name[lang].replaceAll("|", "")}\n\n` : "";
       const whole = (text: string) => `${item}${LABEL[lang]}\n${text}\n\nTest Kitchen\nchef@example.com`;
       const sent = message(subject, lang, { ...untouched, text: draft });
       if (sent !== whole(typed)) return `something was added: ${sent}`;
@@ -90,13 +91,62 @@ for (const entry of LINES) {
   }
 }
 
+// The same exclusions in our letters: every food of ours that is typed that way.
+for (const entry of LINES) {
+  if (entry.group !== "food") continue;
+  for (const word of [...words(entry.words), ...words(entry.maybe)]) {
+    if (!/^[a-z' ]+$/i.test(word) || /^(?:sugar|salt|nashi)$/.test(word)) continue;
+    for (const frame of LEAVE_OUT_ROMAJI) {
+      const query = frame.replace("{x}", word);
+      const { found, diet } = search(query);
+      check("foods to leave out, in our letters", `"${query}"`, `${found.length} ${diet}`, "0 true");
+    }
+  }
+}
+
+// An order of any two lines and something we don't have: both are listed, and the third is named.
+const JOINS: [frame: string, stranger: string][] = [
+  ["5 cases {a} 2 cases {b} 3 cases truffles", "3 cases truffles"], ["{a}, {b}, truffles", "truffles"], ["{a}\n{b}\ntruffles", "truffles"], ["{a} and {b} and truffles", "truffles"], ["{a} & {b} + truffles", "truffles"], ["{a} 5kg {b} 2kg truffles 1kg", "truffles 1kg"],
+  ["{a}、{b}、松露", "松露"], ["{a}\n{b}\n松露", "松露"], ["{a}5箱 {b}3箱 松露1箱", "松露1箱"], ["{a} 5箱、{b} 3箱、松露 1箱", "松露 1箱"],
+];
+for (const a of LINES) {
+  for (const b of LINES) {
+    if (a === b) continue;
+    for (const [frame, stranger] of JOINS) {
+      const typed = (entry: typeof a) => words(entry.words).find((word) => /[a-z]/.test(word) === /truffles/.test(frame) && ids(word) === entry.id);
+      const [first, second] = [typed(a), typed(b)];
+      if (!first || !second) continue;
+      const query = frame.replace("{a}", first).replace("{b}", second);
+      const { also = [], exact } = search(query);
+      check("whole orders", JSON.stringify(query), `${ids(query)} ${exact} ${also.join("|")}`, `${[a.id, b.id].sort().join(" ")} true ${stranger}`);
+    }
+  }
+}
+
+// No search may stop the page, and none may lose a letter.
+const LONG = `${Array.from({ length: 30 }, (_, i) => `${i + 1} cases of ${words(LINES[i % LINES.length]!.words)[i % 5]} for the banquet hall`).join(", ")}. Deliver before noon and no substitutions, and absolutely no peanuts`;
+const odd = [...ODD, "あ".repeat(3000), "udon ".repeat(600), "𩸽".repeat(1500), "a".repeat(3000), "1 ".repeat(1500), "、".repeat(3000), LONG, LONG.repeat(3)];
+for (const text of odd) {
+  for (const query of [text, `udon ${text}`, `${text}うどん`, `${text} no ${text}`, `${text}\n${text}`]) {
+    let wrongs: string | null;
+    try {
+      wrongs = problem(query);
+    } catch (error) {
+      wrongs = String(error);
+    }
+    check("odd characters and long orders", `"${query.slice(0, 40)}" (${query.length})`, String(wrongs), "null");
+  }
+}
+check("odd characters and long orders", "a long order keeps its last words", String(LONG.length > 1200 && problem(LONG) === null && starter(asks(LONG)[0]!, "en").endsWith("absolutely no peanuts")), "true");
+
 // Part of a longer word isn't the thing: タコライス isn't rice.
 for (const word of new Set(every)) {
   if (/[a-z]/i.test(word)) continue;
   for (const frame of INSIDE) {
     const query = frame.replace("{x}", word);
-    const { found, exact } = search(query);
-    check("inside a longer word", `"${query}"`, found.length && exact ? ids(query) : "", "");
+    // 醤油・味噌謎 is 醤油 and something unknown, which the page names.
+    const { found, exact, also } = search(query);
+    check("inside a longer word", `"${query}"`, found.length && exact && !also ? ids(query) : "", "");
   }
 }
 

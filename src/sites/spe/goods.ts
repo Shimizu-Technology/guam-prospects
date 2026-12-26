@@ -31,7 +31,7 @@ export const LINES: Line[] = [
       ja: "親会社（東京）の|輸出品目です。築地市場が|あった頃は、|朝仕入れた魚を|当日空輸したことも|ありました。|グアムでの|お取り扱いについては、|お問い合わせください。",
     },
     words:
-      "fish, sardine, sashimi, shellfish, tuna, maguro, salmon, hamachi, yellowtail, uni, sea urchin, ikura, salmon roe, scallop, hotate, shrimp, prawn, ebi, crab, squid, octopus, eel, unagi, snapper, tai, mackerel, saba, oyster, clam, sea bass, halibut, 魚, さかな, 刺身, さしみ, 貝, まぐろ, 鮪, サーモン, 鮭, はまち, ぶり, うに, 雲丹, いくら, ほたて, 帆立, えび, 海老, 蟹, かに, いか, 烏賊, たこ, うなぎ, 鰻, 鯛, さば, 鯖, 牡蠣, 魚介, ahi, ahi tuna, toro, katsuo, aji, sanma, hirame, kanpachi, trout, lobster, seafood, ama ebi, tobiko, masago, fish roe, 鮮魚, かつお, 鰹, あじ, 鯵, さんま, 秋刀魚, ひらめ, 平目, かんぱち, あさり, はまぐり, しじみ, 甘えび, 甘海老, とびこ, トロ, 海鮮, シーフード, 刺身用サーモン, 刺身用まぐろ, まぐろ刺身, サーモン刺身, 鮮魚刺身, 本マグロ, 本まぐろ, 本鮪, 寿司ネタ, すしネタ, mahi mahi, 車海老, 車えび, 伊勢海老, さけ, しゃけ, 真鯛, まだい, madai, たい, kani, zuwaigani, ずわいがに, ズワイガニ, snow crab, king crab, tarabagani, タラバガニ, 塩サバ, 塩さば, 塩鯖, buri, sawara, さわら, 鰆, iwashi, いわし, 鰯, ika, tako, amaebi, crabs, asari, hamaguri, 鮮魚類, たら, 鱈, tara",
+      "fish, sardine, sashimi, shellfish, tuna, maguro, salmon, hamachi, yellowtail, uni, sea urchin, ikura, salmon roe, scallop, hotate, shrimp, prawn, ebi, crab, squid, octopus, eel, unagi, snapper, tai, mackerel, saba, oyster, clam, sea bass, halibut, 魚, さかな, 刺身, さしみ, 貝, まぐろ, 鮪, サーモン, 鮭, はまち, ぶり, うに, 雲丹, いくら, ほたて, 帆立, えび, 海老, 蟹, かに, いか, 烏賊, たこ, うなぎ, 鰻, 鯛, さば, 鯖, 牡蠣, 魚介, ahi, ahi tuna, toro, katsuo, aji, sanma, hirame, kanpachi, trout, lobster, seafood, ama ebi, tobiko, masago, fish roe, 鮮魚, かつお, 鰹, あじ, 鯵, さんま, 秋刀魚, ひらめ, 平目, かんぱち, あさり, はまぐり, しじみ, 甘えび, 甘海老, とびこ, トロ, 海鮮, シーフード, 刺身用サーモン, 刺身用まぐろ, まぐろ刺身, サーモン刺身, 鮮魚刺身, 本マグロ, 本まぐろ, 本鮪, 寿司ネタ, すしネタ, mahi mahi, 車海老, 車えび, 伊勢海老, さけ, しゃけ, 真鯛, まだい, madai, たい, kani, zuwaigani, ずわいがに, ズワイガニ, snow crab, king crab, tarabagani, タラバガニ, 塩サバ, 塩さば, 塩鯖, buri, sawara, さわら, 鰆, iwashi, いわし, 鰯, ika, tako, amaebi, crabs, asari, hamaguri, 鮮魚類, たら, 鱈, tara, かき, kaki, 生がき, 生牡蠣, raw oysters",
     maybe: "sushi, 寿司, すし, 鮨",
     attrs: "fresh, 生鮮, 生",
   },
@@ -45,7 +45,7 @@ export const LINES: Line[] = [
       ja: "親会社（東京）は、|1972年6月に|生鮮野菜の|グアム向け輸出を|始めました。|現在の|お取り扱いについては、|お問い合わせください。",
     },
     words:
-      "produce, daikon, negi, green onion, scallion, leek, kabocha, kabocha squash, squash, pumpkin, shiso, cabbage, cucumber, eggplant, mushroom, shiitake, しいたけ, enoki, shimeji, burdock, gobo, lotus root, renkon, yuzu, apple, melon, strawberry, 野菜, やさい, 果物, くだもの, フルーツ, 大根, だいこん, ねぎ, 葱, 玉ねぎ, たまねぎ, しそ, 大葉, かぼちゃ, きのこ, えのき, しめじ, ごぼう, れんこん, 柚子, ゆず, りんご, いちご, 白菜, キャベツ, きゅうり, なす, fresh vegetables, vegetables, fruit, ginger, garlic, onion, nagaimo, yamaimo, mizuna, mitsuba, nira, bean sprouts, tomato, potato, sweet potato, taro, carrot, lettuce, spinach, napa cabbage, shishito, maitake, king oyster mushroom, eryngii, fresh shiitake, mikan, mandarin, nashi, pear, peach, persimmon, grape, watermelon, avocado, lemon, lime, orange, banana, broccoli, asparagus, radish, 生姜, しょうが, にんにく, ニンニク, 長ねぎ, 青ねぎ, 長芋, 山芋, 大和芋, みょうが, 三つ葉, 水菜, 小松菜, ほうれん草, 春菊, にら, もやし, トマト, じゃがいも, さつまいも, 里芋, にんじん, 人参, レタス, ピーマン, ししとう, ブロッコリー, 舞茸, まいたけ, エリンギ, 生しいたけ, 青果, みかん, 梨, 桃, 柿, ぶどう, メロン, すいか, 西瓜, レモン, アボカド, バナナ, オレンジ, corn, とうもろこし, peas, 国産野菜, 青梗菜, チンゲン菜, bok choy, すだち, sudachi, かぼす, kabosu, tamanegi, ninjin, hakusai, shoga, ninniku, satsumaimo, jagaimo, okra, オクラ, もも, かき, ringo, ichigo, kyuri, nasu, kinoko, yasai, kudamono, ooba, oba, moyashi, 椎茸",
+      "produce, daikon, negi, green onion, scallion, leek, kabocha, kabocha squash, squash, pumpkin, shiso, cabbage, cucumber, eggplant, mushroom, shiitake, しいたけ, enoki, shimeji, burdock, gobo, lotus root, renkon, yuzu, apple, melon, strawberry, 野菜, やさい, 果物, くだもの, フルーツ, 大根, だいこん, ねぎ, 葱, 玉ねぎ, たまねぎ, しそ, 大葉, かぼちゃ, きのこ, えのき, しめじ, ごぼう, れんこん, 柚子, ゆず, りんご, いちご, 白菜, キャベツ, きゅうり, なす, fresh vegetables, vegetables, fruit, ginger, garlic, onion, nagaimo, yamaimo, mizuna, mitsuba, nira, bean sprouts, tomato, potato, sweet potato, taro, carrot, lettuce, spinach, napa cabbage, shishito, maitake, king oyster mushroom, eryngii, fresh shiitake, mikan, mandarin, nashi, pear, peach, persimmon, grape, watermelon, avocado, lemon, lime, orange, banana, broccoli, asparagus, radish, 生姜, しょうが, にんにく, ニンニク, 長ねぎ, 青ねぎ, 長芋, 山芋, 大和芋, みょうが, 三つ葉, 水菜, 小松菜, ほうれん草, 春菊, にら, もやし, トマト, じゃがいも, さつまいも, 里芋, にんじん, 人参, レタス, ピーマン, ししとう, ブロッコリー, 舞茸, まいたけ, エリンギ, 生しいたけ, 青果, みかん, 梨, 桃, 柿, ぶどう, メロン, すいか, 西瓜, レモン, アボカド, バナナ, オレンジ, corn, とうもろこし, peas, 国産野菜, 青梗菜, チンゲン菜, bok choy, すだち, sudachi, かぼす, kabosu, tamanegi, ninjin, hakusai, shoga, ninniku, satsumaimo, jagaimo, okra, オクラ, もも, かき, ringo, ichigo, kyuri, nasu, kinoko, yasai, kudamono, kaki, ooba, oba, moyashi, 椎茸",
     attrs: "fresh, 生鮮, 生",
   },
   {
@@ -87,7 +87,7 @@ export const LINES: Line[] = [
       ja: "うどん・|そば・|ラーメン・|パスタ。|親会社（東京）の|輸出品目です。グアムでの|お取り扱いについては、|お問い合わせください。",
     },
     words:
-      "udon, soba, ramen, pasta, spaghetti, frozen udon, frozen noodles, frozen ramen, somen, yakisoba, buckwheat noodles, めん, 麺, うどん, そば, 蕎麦, ラーメン, 拉麺, パスタ, スパゲッティ, そうめん, 焼きそば, やきそば, 冷凍麺, 冷凍うどん, 冷凍ラーメン, 冷凍そば, hiyamugi, macaroni, chinese noodles, instant noodles, instant ramen, cup noodles, rice noodles, ひやむぎ, 中華麺, 生麺, 乾麺, インスタントラーメン, カップ麺, 即席麺, マカロニ, スパゲティ, ビーフン, egg noodles, fresh noodles, ramen noodles, dried noodles, frozen soba, frozen pasta, frozen somen, 生ラーメン, 生うどん, 生そば, 讃岐うどん, 冷やし中華, 冷麺, soumen, chukamen, menrui, 麺類, らーめん, 中華そば, 日本そば, 味噌煮込みうどん, 味噌ラーメン, 醤油ラーメン, 塩ラーメン, とんこつラーメン, 豚骨ラーメン, つけ麺, 稲庭うどん, 天ぷらそば, 天ぷらうどん, 茶そば, 十割そば, 二八そば, とんこつ, 冷凍パスタ",
+      "udon, soba, ramen, pasta, spaghetti, frozen udon, frozen noodles, frozen ramen, somen, yakisoba, buckwheat noodles, めん, 麺, うどん, そば, 蕎麦, ラーメン, 拉麺, パスタ, スパゲッティ, そうめん, 焼きそば, やきそば, 冷凍麺, 冷凍うどん, 冷凍ラーメン, 冷凍そば, hiyamugi, macaroni, chinese noodles, instant noodles, instant ramen, cup noodles, rice noodles, ひやむぎ, 中華麺, 生麺, 乾麺, インスタントラーメン, カップ麺, 即席麺, マカロニ, スパゲティ, ビーフン, egg noodles, fresh noodles, ramen noodles, dried noodles, frozen soba, frozen pasta, frozen somen, 生ラーメン, 生うどん, 生そば, 讃岐うどん, 冷やし中華, 冷麺, soumen, chukamen, menrui, 麺類, らーめん, 中華そば, 日本そば, 味噌煮込みうどん, 味噌ラーメン, 醤油ラーメン, 塩ラーメン, とんこつラーメン, 豚骨ラーメン, つけ麺, 稲庭うどん, 天ぷらそば, 天ぷらうどん, 茶そば, 十割そば, 二八そば, とんこつ, きつねうどん, たぬきうどん, 月見うどん, カレーうどん, 鍋焼きうどん, 焼きうどん, 焼うどん, かけうどん, ざるうどん, ざるそば, かけそば, たぬきそば, きつねそば, ソース焼きそば, 冷凍パスタ",
     maybe:
       "shirataki, glass noodles, harusame, しらたき, 春雨, はるさめ",
     attrs: "shelf stable, frozen, 常温, 常温品, 冷凍, 冷凍品",
@@ -97,7 +97,7 @@ export const LINES: Line[] = [
     group: "food",
     name: { en: "Tofu & soybean products", ja: "大豆加工品" },
     short: { en: "Tofu", ja: "豆腐" },
-    detail: { en: "Tofu, long-life tofu and dried soybean products.", ja: "豆腐、|長期保存豆腐、|乾燥大豆製品。" },
+    detail: { en: "Tofu, long-life tofu and dried soybean products.", ja: "豆腐・|長期保存豆腐・|乾燥大豆製品。" },
     parent: {
       en: "Our Tokyo parent exports tofu, long-life tofu and dried soybean products. Ask Harmon what it can supply.",
       ja: "豆腐・|長期保存豆腐・|乾燥大豆製品。|親会社（東京）の|輸出品目です。グアムでの|お取り扱いについては、|お問い合わせください。",
@@ -135,7 +135,7 @@ export const LINES: Line[] = [
       ja: "業務用・|小売用の|冷凍食品。|親会社（東京）の|輸出品目です。グアムでの|お取り扱いについては、|お問い合わせください。",
     },
     words:
-      "gyoza, dumplings, potstickers, edamame, frozen tempura, shrimp tempura, tempura, croquette, korokke, takoyaki, karaage, shumai, fish cake, kamaboko, chikuwa, ギョーザ, 餃子, ぎょうざ, 枝豆, えだまめ, 天ぷら, てんぷら, 天麩羅, コロッケ, たこ焼き, たこやき, 唐揚げ, からあげ, 焼売, しゅうまい, frozen vegetables, spring rolls, harumaki, tonkatsu, ebi fry, fried shrimp, okonomiyaki, yakitori, nikuman, crab stick, kanikama, narutomaki, french fries, 冷凍野菜, 春巻き, 春巻, とんかつ, トンカツ, エビフライ, 海老フライ, お好み焼き, 焼き鳥, やきとり, 肉まん, かまぼこ, 蒲鉾, ちくわ, 竹輪, さつま揚げ, はんぺん, カニカマ, かに風味かまぼこ, なると, フライドポテト, ハンバーグ, シュウマイ, fried chicken, フライドチキン, tempura shrimp, frozen tempura shrimp, frozen fried shrimp, 冷凍餃子, 冷凍コロッケ, 冷凍枝豆, 冷凍たこ焼き, 豚カツ, chicken nuggets, chicken karaage, 鶏の唐揚げ, 焼鳥, gyouza, syumai, shuumai, siu mai, tenpura, 冷凍天ぷら, 冷凍唐揚げ, フライ",
+      "gyoza, dumplings, potstickers, edamame, frozen tempura, shrimp tempura, tempura, croquette, korokke, takoyaki, karaage, shumai, fish cake, kamaboko, chikuwa, ギョーザ, 餃子, ぎょうざ, 枝豆, えだまめ, 天ぷら, てんぷら, 天麩羅, コロッケ, たこ焼き, たこやき, 唐揚げ, からあげ, 焼売, しゅうまい, frozen vegetables, spring rolls, harumaki, tonkatsu, ebi fry, fried shrimp, okonomiyaki, yakitori, nikuman, crab stick, kanikama, narutomaki, french fries, 冷凍野菜, 春巻き, 春巻, とんかつ, トンカツ, エビフライ, 海老フライ, お好み焼き, 焼き鳥, やきとり, 肉まん, かまぼこ, 蒲鉾, ちくわ, 竹輪, さつま揚げ, はんぺん, カニカマ, かに風味かまぼこ, なると, フライドポテト, ハンバーグ, シュウマイ, fried chicken, フライドチキン, tempura shrimp, frozen tempura shrimp, frozen fried shrimp, 冷凍餃子, 冷凍コロッケ, 冷凍枝豆, 冷凍たこ焼き, 豚カツ, chicken nuggets, chicken karaage, 鶏の唐揚げ, 焼鳥, gyouza, syumai, shuumai, siu mai, tenpura, 冷凍天ぷら, 冷凍唐揚げ, フライ, かきフライ, 牡蠣フライ",
     maybe:
       "gyoza wrappers, dumpling wrappers, ice cream, 餃子の皮, アイスクリーム, アイス, mochi ice cream, matcha ice cream, onigiri, rice balls, おにぎり, おむすび, 焼きおにぎり",
     attrs: "frozen, foodservice, food service, retail, 冷凍, 業務用, 小売用, 小売り用, 小売",
@@ -143,15 +143,15 @@ export const LINES: Line[] = [
   {
     id: "frozen-fish",
     group: "food",
-    name: { en: "Frozen fish & seafood", ja: "冷凍魚類" },
-    short: { en: "Frozen fish", ja: "冷凍魚" },
-    detail: { en: "Our Tokyo parent can arrange fillets and portions in the size you request.", ja: "東京の親会社では、|ご希望のサイズに|合わせて|フィレや切り身を|手配できます。" },
+    name: { en: "Frozen fish & seafood", ja: "冷凍魚介類" },
+    short: { en: "Frozen fish", ja: "冷凍魚介" },
+    detail: { en: "For frozen fish, our Tokyo parent can arrange fillets and portions in the size you request.", ja: "冷凍魚については、|親会社（東京）で、|ご希望のサイズの|フィレや切り身を|手配できます。" },
     parent: {
-      en: "Our Tokyo parent can arrange fillets and portions in the size you request. Ask Harmon what it can supply.",
-      ja: "東京の親会社では、|ご希望のサイズに|合わせて|フィレや切り身を|手配できます。|グアムでの|お取り扱いについては、|お問い合わせください。",
+      en: "For frozen fish, our Tokyo parent can arrange fillets and portions in the size you request. Ask Harmon what it can supply.",
+      ja: "冷凍魚については、|親会社（東京）で、|ご希望のサイズの|フィレや切り身を|手配できます。|グアムでの|お取り扱いについては、|お問い合わせください。",
     },
     words:
-      "fish, fillet, filet, portion, maguro, yellowtail, hamachi, はまち, snapper, tai, madai, 鯛, まだい, たい, salmon, tuna, shrimp, prawn, ebi, scallop, hotate, crab, squid, octopus, eel, unagi, mackerel, saba, black cod, gindara, sea bass, halibut, フィレ, 切り身, 切身, 魚, さかな, サーモン, 鮭, まぐろ, 鮪, えび, 海老, ほたて, 帆立, 蟹, かに, いか, 烏賊, たこ, うなぎ, 鰻, 蒲焼, かばやき, さば, 鯖, 銀だら, ahi, frozen shrimp, frozen tuna, anago, conger eel, shishamo, mentaiko, tarako, tobiko, masago, ikura, sanma, aji, seafood, cod, trout, lobster, fish roe, 冷凍えび, 冷凍エビ, 冷凍まぐろ, 穴子, あなご, ししゃも, 明太子, めんたいこ, たらこ, とびこ, いくら, さんま, 秋刀魚, あじ, 鯵, ほっけ, シーフード, 冷凍イカ, 寿司ネタ, すしネタ, mahi mahi, さけ, しゃけ, 真鯛, kani, zuwaigani, ずわいがに, ズワイガニ, snow crab, king crab, tarabagani, タラバガニ, 塩サバ, 塩さば, 塩鯖, kabayaki, unagi kabayaki, うなぎ蒲焼, 鰻の蒲焼, うなぎの蒲焼き, 蒲焼き, ika, tako, buri, ぶり, 西京漬け",
+      "fish, fillet, filet, portion, maguro, yellowtail, hamachi, はまち, snapper, tai, madai, 鯛, まだい, たい, salmon, tuna, shrimp, prawn, ebi, scallop, hotate, crab, squid, octopus, eel, unagi, mackerel, saba, black cod, gindara, sea bass, halibut, フィレ, 切り身, 切身, 魚, さかな, サーモン, 鮭, まぐろ, 鮪, えび, 海老, ほたて, 帆立, 蟹, かに, いか, 烏賊, たこ, うなぎ, 鰻, 蒲焼, かばやき, さば, 鯖, 銀だら, ahi, frozen shrimp, frozen tuna, anago, conger eel, shishamo, mentaiko, tarako, tobiko, masago, ikura, sanma, aji, seafood, cod, trout, lobster, fish roe, 冷凍えび, 冷凍エビ, 冷凍まぐろ, 穴子, あなご, ししゃも, 明太子, めんたいこ, たらこ, とびこ, いくら, さんま, 秋刀魚, あじ, 鯵, ほっけ, シーフード, 冷凍イカ, 寿司ネタ, すしネタ, mahi mahi, さけ, しゃけ, 真鯛, kani, zuwaigani, ずわいがに, ズワイガニ, snow crab, king crab, tarabagani, タラバガニ, 塩サバ, 塩さば, 塩鯖, kabayaki, unagi kabayaki, うなぎ蒲焼, 鰻の蒲焼, うなぎの蒲焼き, 蒲焼き, ika, tako, buri, ぶり, 西京漬け, oyster, 牡蠣, かき, kaki",
     attrs: "frozen, 冷凍, cut, カット",
   },
   {
@@ -165,7 +165,7 @@ export const LINES: Line[] = [
       ja: "和食・|韓国料理・|中華料理・|西洋料理用の|調味料。|親会社（東京）の|輸出品目です。グアムでの|お取り扱いについては、|お問い合わせください。",
     },
     words:
-      "sauce, mirin, ponzu, panko, breadcrumbs, tempura, tempura flour, tempura batter, tempura mix, rice vinegar, vinegar, wasabi, curry, curry roux, teriyaki sauce, tonkatsu sauce, noodle broth, tsuyu, mentsuyu, mayonnaise, mayo, sesame oil, oil, spice, salt, sugar, furikake, shichimi, togarashi, gochujang, みりん, 味醂, ポン酢, ぽんず, パン粉, 天ぷら粉, 酢, 米酢, わさび, 山葵, カレー, カレールー, つゆ, めんつゆ, マヨネーズ, ごま油, 油, 塩, 砂糖, ふりかけ, 七味, 香辛料, ソース, たれ, dashi, dashi powder, dashi stock, white dashi, cooking sake, sushi vinegar, soy vinegar, rayu, chili oil, oyster sauce, yakiniku sauce, okonomi sauce, worcestershire sauce, sukiyaki sauce, ketchup, dressing, sesame dressing, mustard, karashi, sansho, pepper, yuzu kosho, curry powder, msg, soup base, ramen soup, ramen broth, soup stock, cooking oil, vegetable oil, frying oil, canola oil, tenkasu, tempura sauce, doubanjiang, rice seasoning, 調味料, だし, 出汁, 白だし, しろだし, しらだし, shirodashi, shiro dashi, shiradashi, 和風だし, 昆布だし, かつおだし, 味噌だれ, わさびマヨネーズ, わさびマヨ, 醤油だれ, うどんつゆ, そばつゆ, うどんスープ, 海老天ぷら, えび天ぷら, 顆粒だし, だしの素, 料理酒, 料理用酒, お酢, 寿司酢, すし酢, 胡麻油, ごまあぶら, ラー油, 食用油, サラダ油, 揚げ油, 天ぷら, てんぷら, 天麩羅, tenpura, 天つゆ, 天かす, 揚げ玉, 胡椒, こしょう, コショウ, 一味, 山椒, からし, 和からし, マスタード, 柚子胡椒, 薬味, 焼肉のたれ, 焼き肉のタレ, とんかつソース, お好み焼きソース, ウスターソース, オイスターソース, ケチャップ, ドレッシング, ごまだれ, カレー粉, ラーメンスープ, スープ, コチュジャン, 豆板醤, トウバンジャン, 甜麺醤, 本みりん, ほんだし, hondashi, うま味調味料, スパイス, しお, 粗塩, 岩塩, 海塩, 食塩, 天然塩, ごま塩, さとう, しちみ, unagi sauce, eel sauce, うなぎのたれ, ポン酢醤油, だしパック, fish sauce, black pepper, rice wine vinegar, シーズニング, 鶏ガラスープ, 鶏ガラ, chicken stock, chicken broth, 天ぷら油, お好み焼き粉, たこ焼き粉, 唐揚げ粉, から揚げ粉, 焼き鳥のたれ, 焼鳥のたれ, yakitori sauce, yakitori tare, tare, komezu, goma abura, mirin seasoning, からしチューブ",
+      "sauce, mirin, ponzu, panko, breadcrumbs, tempura, tempura flour, tempura batter, tempura mix, rice vinegar, vinegar, wasabi, curry, curry roux, teriyaki sauce, tonkatsu sauce, noodle broth, tsuyu, mentsuyu, mayonnaise, mayo, sesame oil, oil, spice, salt, sugar, furikake, shichimi, togarashi, gochujang, みりん, 味醂, ポン酢, ぽんず, パン粉, 天ぷら粉, 酢, 米酢, わさび, 山葵, カレー, カレールー, つゆ, めんつゆ, マヨネーズ, ごま油, 油, 塩, 砂糖, ふりかけ, 七味, 香辛料, ソース, たれ, dashi, dashi powder, dashi stock, white dashi, cooking sake, sushi vinegar, soy vinegar, rayu, chili oil, oyster sauce, yakiniku sauce, okonomi sauce, worcestershire sauce, sukiyaki sauce, ketchup, dressing, sesame dressing, mustard, karashi, sansho, pepper, yuzu kosho, curry powder, msg, soup base, ramen soup, ramen broth, soup stock, cooking oil, vegetable oil, frying oil, canola oil, tenkasu, tempura sauce, doubanjiang, rice seasoning, 調味料, だし, 出汁, 白だし, しろだし, しらだし, shirodashi, shiro dashi, shiradashi, 和風だし, 昆布だし, かつおだし, 味噌だれ, わさびマヨネーズ, わさびマヨ, 醤油だれ, うどんつゆ, そばつゆ, うどんスープ, 海老天ぷら, えび天ぷら, 顆粒だし, だしの素, 料理酒, 料理用酒, お酢, 寿司酢, すし酢, 胡麻油, ごまあぶら, ラー油, 食用油, サラダ油, 揚げ油, 天ぷら, てんぷら, 天麩羅, tenpura, 天つゆ, 天かす, 揚げ玉, 胡椒, こしょう, コショウ, 一味, 山椒, からし, 和からし, マスタード, 柚子胡椒, 薬味, 焼肉のたれ, 焼き肉のタレ, とんかつソース, お好み焼きソース, ウスターソース, オイスターソース, ケチャップ, トマトケチャップ, ドレッシング, ごまだれ, カレー粉, ラーメンスープ, スープ, コチュジャン, 豆板醤, トウバンジャン, 甜麺醤, 本みりん, ほんだし, hondashi, うま味調味料, スパイス, しお, 粗塩, 岩塩, 海塩, 食塩, 天然塩, ごま塩, さとう, しちみ, unagi sauce, eel sauce, うなぎのたれ, ポン酢醤油, だしパック, fish sauce, black pepper, rice wine vinegar, シーズニング, 鶏ガラスープ, 鶏ガラ, chicken stock, chicken broth, 天ぷら油, お好み焼き粉, たこ焼き粉, 唐揚げ粉, から揚げ粉, 焼き鳥のたれ, 焼鳥のたれ, yakitori sauce, yakitori tare, tare, komezu, goma abura, mirin seasoning, からしチューブ",
     maybe:
       "starch, potato starch, cornstarch, katakuriko, umeboshi, pickled plum, pickles, pickled daikon, pickled vegetables, tsukemono, kimchi, pickled ginger, gari, beni shoga, ochazuke, 片栗粉, かたくりこ, でんぷん, 澱粉, コーンスターチ, 梅干し, 梅干, うめぼし, 漬物, 漬け物, つけもの, キムチ, ガリ, 紅生姜, 紅しょうが, お茶漬け, takuan, たくあん, しば漬け, 福神漬け, 浅漬け, 南高梅, sushi ginger",
     attrs: "korean, chinese, western, japanese, 和食, 和食用, 韓国, 韓国料理, 中国, 中華, 中華料理, 西洋料理, 洋食",
@@ -270,3 +270,9 @@ export const LINES: Line[] = [
 ];
 
 export const line = (id: GoodsId) => LINES.find((entry) => entry.id === id)!;
+
+/** Prawns, squid and roe aren't filleted. Asked about by name, their line leaves out the sentence about cutting fish to size. */
+export const UNCUT: Pair = {
+  en: "Our Tokyo parent exports frozen fish and seafood. Ask Harmon what it can supply.",
+  ja: "親会社（東京）の|輸出品目です。グアムでの|お取り扱いについては、|お問い合わせください。",
+};

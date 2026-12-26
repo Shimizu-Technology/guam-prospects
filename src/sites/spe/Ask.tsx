@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { ask as copy, CONTACT, type Pair } from "./copy";
-import { line } from "./goods";
+import { noFillets } from "./find";
+import { line, UNCUT } from "./goods";
 import { useSite, type Subject } from "./lang";
 import { about, add, message, offer, starter, type Route } from "./message";
 import { Goods } from "./art/Goods";
@@ -149,10 +150,13 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
               {!byName && about(subject, lang) && (
                 <p className="spe-about-name">
                   {item && <Goods id={item.id} />}
-                  <span>{about(subject, lang)}</span>
+                  <span>
+                    {"line" in subject && subject.close && <small>{t(copy.closest)}</small>}
+                    {about(subject, lang)}
+                  </span>
                 </p>
               )}
-              {item && <p>{t(item.parent)}</p>}
+              {item && <p>{t(item.id === "frozen-fish" && "text" in subject && noFillets(subject.text) ? UNCUT : item.parent)}</p>}
               <p>
                 {t(copy.goesTo)}
                 {colon}

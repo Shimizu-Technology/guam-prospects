@@ -76,7 +76,10 @@ export function Scene() {
             </button>
           </>
         ) : (
-          <p className="spe-lead">{t(copy.lead)}</p>
+          <>
+            <p className="spe-lead">{t(copy.service)}</p>
+            <p>{t(copy.buyers)}</p>
+          </>
         )}
       </div>
 
@@ -87,6 +90,9 @@ export function Scene() {
             <SiteLink to="range" className="spe-link">
               {t(copy.search)}
             </SiteLink>
+            <button type="button" className="spe-link" onClick={() => ask({ topic: "general" })}>
+              {t(copy.ask)}
+            </button>
           </p>
         </div>
         <ul aria-labelledby="pick" onFocus={(e) => e.target.matches(":focus-visible") && e.target.scrollIntoView({ block: "nearest", inline: "center" })}>

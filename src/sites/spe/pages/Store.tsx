@@ -8,7 +8,16 @@ export function Store() {
   const { t, plain, ask } = useSite();
   return (
     <>
-      <Masthead title={t(copy.title)} lead={t(copy.lead)} art={<Storefront />} />
+      <Masthead
+        title={t(copy.title)}
+        lead={t(copy.lead)}
+        action={
+          <a className="spe-link" href={CONTACT.martPhoneHref}>
+            {t(copy.callStore)}
+          </a>
+        }
+        art={<Storefront />}
+      />
 
       <section className="spe-walk" data-place="walk">
         <Prose title={t(copy.cooksTitle)}>

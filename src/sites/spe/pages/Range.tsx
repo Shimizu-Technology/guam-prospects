@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { CONTACT, contact, range as copy, store, type Pair } from "../copy";
 import { search as look } from "../find";
@@ -59,7 +59,7 @@ function useQuery(inUrl: string, write: (value: string) => void) {
 }
 
 export function Range() {
-  const { t, plain, ask } = useSite();
+  const { t, plain, lang, ask } = useSite();
   const [params, setParams] = useSearchParams();
   /** Change these parts of the address and leave the rest. An empty value takes that part out. */
   const write = (parts: Record<string, string>) => {
@@ -74,7 +74,7 @@ export function Range() {
   const show = params.get("show");
   const group: Group = show === "food" || show === "goods" ? show : "all";
   const typed = query.trim();
-  const box = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const result = look(query);
   const everywhere = result.found;
   // A search looks past the filter rather than say a line isn't there when it is.
@@ -89,6 +89,23 @@ export function Range() {
     if (searching && window.scrollY > 0 && window.matchMedia("(max-width: 899px)").matches) window.scrollTo(0, 0);
   }, [searching]);
 
+  // The box is as tall as what's in it. Not every browser does this by itself.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }, [query, lang]);
+
+  /** Enter searches, Shift and Enter starts a new line. Enter that ends a Japanese word is neither. */
+  function enter(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    settle();
+    // On a phone this puts the keyboard away, so the results show.
+    if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
+  }
+
   /** A filter the search has nothing in clears the search, so the button always does something. */
   function filter(value: Group) {
     const nothing = value !== "all" && !everywhere.some(({ line }) => line.group === value);
@@ -101,11 +118,17 @@ export function Range() {
     if (!found.length) return null;
     if (!searching) return <span>{t(copy.pickOne)}</span>;
     const one = found.length === 1;
-    const { exact, diet } = result;
+    const { exact, diet, also } = result;
     const heading = exact ? (one ? copy.one : copy.many) : one ? copy.oneClose : copy.close;
     return (
       <>
         <strong>{t(heading, { n: String(found.length) })}</strong>
+        {also && (
+          <span className="spe-also">
+            {t(copy.also)}
+            {lang === "ja" ? also.join("、") : ` ${also.join(", ")}.`}
+          </span>
+        )}
         <span>{t(diet ? copy.cantTell : copy.pickOne)}</span>
       </>
     );
@@ -131,7 +154,7 @@ export function Range() {
   const other = (strip: boolean) => (
     <OtherAsk
       strip={strip}
-      title={t(result.alcohol ? copy.alcoholTitle : copy.elseTitle)}
+      title={t(result.alcohol ? copy.alcoholTitle : asksFirst ? copy.notQuite : copy.elseTitle)}
       label={t(searching ? copy.emptyAsk : copy.elseAsk)}
       onClick={() => ask(result.other)}
     />
@@ -159,19 +182,31 @@ export function Range() {
       />
       <section className="spe-range" data-place="range">
         <div className="spe-tools">
-          <label className="spe-search">
-            <span>{t(copy.search)}</span>
-            <input
-              ref={box}
-              type="search"
-              value={query}
-              placeholder={plain(copy.placeholder)}
-              onChange={(e) => type(e.target.value)}
-              onBlur={settle}
-              enterKeyHint="search"
-              autoComplete="off"
-            />
-          </label>
+          <div className="spe-search">
+            <label htmlFor="spe-q">{t(copy.search)}</label>
+            <div>
+              {/* A whole order can be pasted here, so it takes more than one line. */}
+              <textarea
+                id="spe-q"
+                ref={box}
+                rows={1}
+                value={query}
+                placeholder={plain(copy.placeholder)}
+                onChange={(e) => type(e.target.value)}
+                onKeyDown={enter}
+                onBlur={settle}
+                enterKeyHint="search"
+                autoComplete="off"
+              />
+              {query && (
+                <button type="button" aria-label={plain(copy.clear)} onClick={() => (type(""), box.current?.focus())}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="m2 2 12 12M14 2 2 14" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          </div>
           <div className="spe-groups" role="group" aria-label={plain(copy.show)}>
             {GROUPS.map(([value, label]) => (
               <button key={value} type="button" aria-pressed={shown === value} onClick={() => filter(value)}>

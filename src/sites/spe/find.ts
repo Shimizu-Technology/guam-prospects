@@ -20,6 +20,8 @@ export interface Found {
   /** Close, but not plainly the same thing. */
   maybe?: boolean;
 }
+/** A line the search is sure of, or one that only comes closest. Tapped, it says which. */
+const row = (id: GoodsId, text: string, exact: boolean, maybe?: boolean): Found => ({ line: line(id), maybe, subject: exact ? { line: id, text } : { line: id, text, close: true } });
 
 export interface Result {
   found: Found[];
@@ -33,7 +35,12 @@ export interface Result {
   diet?: boolean;
   /** Not about a product at all: terms of trade, or where and when. */
   topic?: "trade" | "place";
+  /** Parts of a longer order with nothing on the list. The page names each one, so none goes missing. */
+  also?: string[];
 }
+
+/** One search is read several times over: whole, in parts, and for foods to leave out. */
+const READ = new Map<string, Token[]>();
 
 /* ---------- Word lists. All in the folded form: lower case, hiragana for katakana, singular. ---------- */
 
@@ -54,16 +61,16 @@ const NOT = list("no, not, without, non, never, except, excluding, minus, but no
 const ISNT = new Set(["not", "non", "never", "butnot", "isnt", "arent"]);
 const NOT_AFTER = list("free, でない, ではない, じゃない, でなく, ではなく, じゃなく, でなくて, じゃなくて, ではなくて, 以外, 抜き, 抜きで, 抜きの, なし, なしで, なしの, 無し, 不使用, 入っていない, 使っていない, 使わない, 不要, いらない, いりません, 除く, 除いて");
 /** Lines that are only ever this. Noodles come both ways, so "not frozen" leaves them in. */
-const ONLY: Record<string, GoodsId[]> = {
-  frozen: ["frozen-foods", "frozen-fish"],
-  冷凍: ["frozen-foods", "frozen-fish"],
-  冷凍品: ["frozen-foods", "frozen-fish"],
-  fresh: ["fish", "produce"],
-  生: ["fish", "produce"],
-  生鮮: ["fish", "produce"],
-  dried: ["seaweed"],
-  乾燥: ["seaweed"],
-};
+const ONLY = new Map<string, GoodsId[]>([
+  ["frozen", ["frozen-foods", "frozen-fish"]],
+  ["冷凍", ["frozen-foods", "frozen-fish"]],
+  ["冷凍品", ["frozen-foods", "frozen-fish"]],
+  ["fresh", ["fish", "produce"]],
+  ["生", ["fish", "produce"]],
+  ["生鮮", ["fish", "produce"]],
+  ["dried", ["seaweed"]],
+  ["乾燥", ["seaweed"]],
+]);
 const PLAIN = new Set(list("sugar, salt, sodium, 砂糖, 塩, しお, さとう"));
 /** Printed facts about a product that nothing here prints. */
 const CLAIM = list("low sodium, reduced sodium, less sodium, low salt, no salt added, low sugar, organic certified, 減塩, 低糖, 糖質, 低カロリー, 無糖, シュガーフリー, ノンシュガー");
@@ -71,28 +78,30 @@ const ALCOHOL = list(
   "sake, beer, wine, shochu, soju, liquor, alcohol, spirit, whisky, whiskey, vodka, gin, rum, tequila, umeshu, highball, chuhai, nihonshu, 酒, お酒, 日本酒, 清酒, 焼酎, しょうちゅう, ビール, 生ビール, ワイン, 赤ワイン, 白ワイン, 酒類, アルコール, ウイスキー, ウィスキー, 梅酒, チューハイ, ハイボール, 発泡酒, にほんしゅ, スピリッツ, さけ, おさけ",
 );
 const TRADE = list(
-  "price, pricing, cost, quote, quotation, catalog, catalogue, order, minimum, moq, delivery, deliver, ship, shipping, account, credit, term, invoice, payment, job, hiring, wholesale, 価格, 価格表, 値段, 料金, 見積, 見積もり, 見積り, お見積り, カタログ, 注文, 最低注文, 最小, ロット, 配達, 配送, 納品, 送料, 支払い, 支払, 取引, 口座, 求人, 採用, 卸売, 卸, いくらですか, いくらです, おいくら, いくらになりますか",
+  "price, pricing, cost, quote, quotation, catalog, catalogue, order, minimum, moq, delivery, deliver, ship, shipping, account, credit, term, invoice, payment, wholesale, 価格, 価格表, 値段, 料金, 見積, 見積もり, 見積り, お見積り, カタログ, 注文, 最低注文, 最小, ロット, 配達, 配送, 納品, 送料, 支払い, 支払, 掛け払い, 掛け売り, 請求書, 取引, 口座, 卸売, 卸, いくらですか, いくらです, おいくら, いくらになりますか",
 );
-const PLACE = list("address, location, located, hour, open, close, closing, phone, telephone, fax, direction, map, parking, 住所, 所在地, 場所, 営業時間, 営業, 何時, 電話, 電話番号, 地図, 定休日, 行き方, 駐車場");
+const PLACE = list("tokyo mart, 東京マート, トーキョーマート, トウキョウマート, harmon, ハーモン, tamuning, タムニング, warehouse, 倉庫, showroom, 店舗, 最寄り, address, location, located, hour, open, close, closing, phone, telephone, fax, direction, map, parking, 住所, 所在地, 場所, 営業時間, 営業, 何時, 電話, 電話番号, 地図, 定休日, 行き方, 駐車場");
 /** Beside one of these, the thing isn't ours: motor oil, dog food, chicken curry. */
 const ELSEWHERE = list(
   "motor, engine, car, truck, tire, baby, dog, cat, pet, bird, essential, massage, license, flower, toilet, pool, window, storage, office, gym, sporting, golf, epsom, road, rock, printer, copy, photo, world, nail, hydraulic, diesel, fuel, crude, tree, aquarium, garden, contact, lens, sun, solar, gas, table, chair, wall, floor, door, computer, tv, washing, canned, tinned, smoked, flavored, flavor, flavoured, chicken, beef, pork, duck, lamb, turkey, meat, 肉, 牛, 鶏, 豚, 鳥, 牛肉, 豚肉, 鶏肉, 花, 車, 自動車, 犬, 猫, エンジン, ペット, 金魚, 熱帯魚, バス, 入浴, ハム, 缶詰, 缶詰め, 缶, 燻製, スモーク, 風味, 味付き",
 );
 /** Things in their own right that would otherwise be read as one of ours. */
 const OTHER = list(
-  "olive oil, オリーブオイル, オリーブ油, bath salt, バスソルト, 機械油, 潤滑油, 灯油, 石油, 重油, 軽油, 飲茶, 牛丼, 天丼, 親子丼, かつ丼, カツ丼, 植木鉢, サングラス, ドライアイス, ごみ箱, ゴミ箱, towel rack, glass cleaner, toilet cleaner, food processor, パン, bread, bread crumb maker, いかが, いかがですか, したい, たいです, 茶色, 水道, 水着, 水槽, 米国, 塩素, 油絵, 油性, 餅つき, 酒粕, 酒かす, キムチの素, rice robot, fish tank, fish food, 豆乳鍋, 寄せ鍋, もつ鍋, ちゃんこ鍋, crab cake, tea light, soap dish, towel bar, glass door, 皿洗い, taco rice, タコライス, fried rice, チャーハン, 炒飯, curry rice, カレーライス, rice pudding, rice wine, rice paper, rice bran, 米ぬか, 米油, fish oil, fish taco, tuna salad, tuna sandwich, crab rangoon, cheese cake, cheesecake, pound cake mix, saltine cracker, sugar cane, sugarcane, さとうきび, サトウキビ, tea cup set, tea tree oil, 塩麹, 塩こうじ, 酢だこ, 久米島, 海鮮丼, うな丼, 鉄火丼, パンケーキ, ケーキ屋, うどん屋, そば屋, 寿司屋, ラーメン屋, 魚屋, 八百屋, 米屋, 酒屋, お茶会, 茶道, 油絵具, ごはんですよ, 杏仁豆腐, 茶碗蒸し",
+  "job, jobs, hiring, vacancy, career, employment, recruitment, 求人, 採用, 募集, 就職, アルバイト, バイト, 正社員, ajinomoto, aji no moto, 味の素, あじのもと, bull dog, olive oil, オリーブオイル, オリーブ油, bath salt, バスソルト, 機械油, 潤滑油, 灯油, 石油, 重油, 軽油, 飲茶, 牛丼, 天丼, 親子丼, かつ丼, カツ丼, 植木鉢, サングラス, ドライアイス, ごみ箱, ゴミ箱, towel rack, glass cleaner, toilet cleaner, food processor, パン, bread, bread crumb maker, いかが, いかがですか, したい, たいです, 茶色, 水道, 水着, 水槽, 米国, 塩素, 油絵, 油性, 餅つき, 酒粕, 酒かす, キムチの素, rice robot, fish tank, fish food, 豆乳鍋, 寄せ鍋, もつ鍋, ちゃんこ鍋, crab cake, tea light, soap dish, towel bar, glass door, 皿洗い, taco rice, タコライス, fried rice, チャーハン, 炒飯, curry rice, カレーライス, rice pudding, rice wine, rice paper, rice bran, 米ぬか, 米油, fish oil, fish taco, tuna salad, tuna sandwich, crab rangoon, cheese cake, cheesecake, チーズケーキ, pound cake mix, saltine cracker, sugar cane, sugarcane, さとうきび, サトウキビ, tea cup set, tea tree oil, 塩麹, 塩こうじ, 酢だこ, 久米島, 海鮮丼, うな丼, 鉄火丼, パンケーキ, ケーキ屋, うどん屋, そば屋, 寿司屋, ラーメン屋, 魚屋, 八百屋, 米屋, 酒屋, お茶会, 茶道, 油絵具, ごはんですよ, 杏仁豆腐, 茶碗蒸し",
 );
 /** Asking, sizes, packs and states. They stay in the message, but they don't make the match any weaker. */
 const LIGHT = list(
-    "how, much, many, your, ever, room, latte, おろし, what, which, kind, type, sort, where, when, who, can, could, would, will, should, get, buy, supply, import, stock, offer, available, looking, find, my, our, us, me, it, this, that, long, restaurant, hotel, store, cafe, bar, week, month, today, tomorrow, every, japanese, japan, base, mix, concentrate, collar, loin, belly, chunk, cube, diced, shredded, grated, minced, leaf, inch, powder, powdered, sheet, set, kit, paste, bottle, bottled, pack, packet, pouch, box, carton, case, bag, sack, block, bulk, saku, slice, sliced, whole, fresh, raw, iced, instant, premium, organic, grade, large, small, medium, big, mini, size, piece, dozen, jar, can, frozen, 業務用, 国産, 日本産, 無添加, 有機, 本場, 特選, 袋, 箱, 本, 個, 枚, パック, セット, 詰め替え, 詰替, サク, 用, 冷凍, 生, 小売用, 新しい, ケース, 何, 産, フレーク, flake, leave, tube, チューブ, sunday, monday, tuesday, wednesday, thursday, friday, saturday, weekend, morning, afternoon, evening, next, by, until, before, after, about, sea, air, boat, flight, freight, shipment, people, guest, order, banquet, wedding, hokkaido, okinawa, kyoto, tokyo, saipan, guam, tamuning, tumon, harmon, rota, tinian, " +
-    "ちょうだい, お願い, おねがい, 頼みます, よろしく, 送って, 送れますか, 送れます, 届けて, 注文したい, 発注, 仕入れ, 仕入れたい, 購入, 購入したい, 買いたい, 買えますか, 売って, 売っていますか, 在庫, 取り扱い, 取扱, お取り扱い, 教えて, 知りたい, 必要, 至急, 急ぎ, 今日, 明日, 今週, 来週, 毎週, 今月, 来月, 毎月, 毎日, 月曜, 火曜, 水曜, 木曜, 金曜, 土曜, 日曜, 月曜日, 火曜日, 水曜日, 木曜日, 金曜日, 土曜日, 日曜日, 週末, まで, までに, から, くらい, ぐらい, ほど, だけ, など, について, 向け, 用に, 人分, 名分, 名様分, 宴会用, 店, 店用, 北海道, 北海道産, 日高, 利尻, 羅臼, 信州, 讃岐, 京都, 宇治, 静岡, 九州, 沖縄, 博多, 札幌, 東京, 大阪, 名古屋, 新潟, 九州産, 静岡産, サイパン, グアム, 安い, 高級, 美味しい, おいしい, 大きい, 小さい, 合う, 使う, 使える, 使い捨て, 大量, 少量, 全部, 種類, パウダー, ペースト, ラテ, レストラン, 食堂, 居酒屋, カフェ, お店, 当店, うち, 新鮮, 新鮮な, 船便, 船便で, 航空便, 航空便で, で, に, へ, な, って",
+    "january, jan, february, feb, march, april, apr, june, jun, july, jul, august, aug, september, sept, october, november, december, how, much, many, your, ever, room, latte, おろし, what, which, kind, type, sort, where, when, who, can, could, would, will, should, get, buy, supply, import, stock, offer, available, looking, find, my, our, us, me, it, this, that, long, restaurant, hotel, store, cafe, bar, week, month, today, tomorrow, every, japanese, japan, base, mix, concentrate, collar, loin, belly, chunk, cube, diced, shredded, grated, minced, leaf, inch, powder, powdered, sheet, set, kit, paste, bottle, bottled, pack, packet, pouch, box, carton, case, bag, sack, block, bulk, saku, slice, sliced, whole, fresh, raw, iced, instant, premium, organic, grade, large, small, medium, big, mini, size, piece, dozen, jar, can, frozen, 業務用, 国産, 日本産, 無添加, 有機, 本場, 特選, 袋, 箱, 本, 個, 枚, パック, セット, 詰め替え, 詰替, サク, 用, 冷凍, 生, 小売用, 新しい, ケース, 何, 産, フレーク, flake, leave, tube, チューブ, sunday, monday, tuesday, wednesday, thursday, friday, saturday, weekend, morning, afternoon, evening, next, by, until, before, after, about, sea, air, boat, flight, freight, shipment, people, guest, order, banquet, wedding, hokkaido, okinawa, kyoto, tokyo, saipan, guam, tumon, rota, tinian, " +
+    "各, 各種, 合計, ちょうだい, お願い, おねがい, 頼みます, よろしく, 送って, 送れますか, 送れます, 届けて, 注文したい, 発注, 仕入れ, 仕入れたい, 購入, 購入したい, 買いたい, 買えますか, 売って, 売っていますか, 在庫, 取り扱い, 取扱, お取り扱い, 教えて, 知りたい, 必要, 至急, 急ぎ, 今日, 明日, 今週, 来週, 毎週, 今月, 来月, 毎月, 毎日, 月曜, 火曜, 水曜, 木曜, 金曜, 土曜, 日曜, 月曜日, 火曜日, 水曜日, 木曜日, 金曜日, 土曜日, 日曜日, 週末, まで, までに, から, くらい, ぐらい, ほど, だけ, など, について, 向け, 用に, 人分, 名分, 名様分, 宴会用, 店, 店用, 北海道, 北海道産, 日高, 利尻, 羅臼, 信州, 讃岐, 京都, 宇治, 静岡, 九州, 沖縄, 博多, 札幌, 東京, 大阪, 名古屋, 新潟, 九州産, 静岡産, サイパン, グアム, 安い, 高級, 美味しい, おいしい, 大きい, 小さい, 合う, 使う, 使える, 使い捨て, 大量, 少量, 全部, 種類, パウダー, ペースト, ラテ, レストラン, 食堂, 居酒屋, カフェ, お店, 当店, うち, 新鮮, 新鮮な, 船便, 船便で, 航空便, 航空便で, で, に, へ, な, って",
 );
-const UNIT = new Set(list("kg, kilo, g, gram, lb, pound, oz, ounce, ml, l, liter, litre, gal, gallon, ct, count, pc, pcs, piece, dozen, tray, tub, pail, cup, pack, pk, packet, case, cs, carton, box, bag, sack, bottle, can, jar, tin, roll, sheet, set, pair, inch, cm, mm, キロ, グラム, リットル, ケース, 箱, 袋, 本, 個, 枚, パック, セット, 缶, 束, 膳, 玉, 食, 丁, 尾, 匹, 杯, 斤, トレー, トレイ, 入り, 入, 号, 升").map(squeeze));
+const UNIT = new Set(list("kg, kilo, g, gram, lb, pound, oz, ounce, ml, l, liter, litre, gal, gallon, ct, count, pc, pcs, piece, dozen, tray, tub, pail, cup, pack, pk, packet, case, cs, carton, box, bag, sack, bottle, can, jar, tin, btl, ctn, pkg, dz, doz, ea, bx, bucket, roll, sheet, set, pair, inch, cm, mm, x, キロ, グラム, リットル, ケース, 箱, 袋, 本, 個, 枚, パック, セット, 缶, 束, 膳, 玉, 食, 丁, 尾, 匹, 杯, 斤, トレー, トレイ, 入り, 入, 号, 升, 斗, 斗缶, 合").map(squeeze));
+/** Units too, but words of their own: 日清 has no 日 in it. */
+const COUNT = new Set(list("月, 日, 時, 週, 人, 人分, 名分, 名様分"));
 /** The one thing a longer word can still be when it isn't on the list: 寿司皿 is a 皿. */
-const TAILS = new Set("皿鉢椀箸麺茶米");
+const TAILS = new Set("皿鉢椀箸麺茶米酢");
 /** Everyday words that start, or are one letter from, one of ours: an egg isn't an eggplant, and a place isn't a plate. */
 const NOT_A_START = new Set(
-  "花 牛 ぱん table egg gin ham ram rum cat car corn bread butter whisky milk sake beer wine port shell hot hat lotus man bar can cast bat bag yellow silver house party hair body show star ten men wood sport station free flat silk mine pea food good product supply dark light short how much do you have any the what price i we need no not without for and new has fix file was per app must com may too dec part search place claim let take hand apply rest mac tab multi space fill better contain moment beach condition saw sun she ring deep lot pro sat fri oct don ins padding slip ref news stat sea prod clamp slack plane stray dress cleaning wrapped steve san tower cor sharp temp grace filed snow dinner con col bot graph spin mel snap filler spike hoc cab spa foo producer produced contained bam res gen par skew spring cooking vine cooked stationary curly mis ban sweep swept past match serving freeze pick mom cook clean don combo wet dee firm barely straw tom lan hash sha she pearl fork".split(" "),
+  "すぽーつ まっち 花 牛 ぱん table egg gin ham ram rum cat car corn bread butter whisky milk sake beer wine port shell hot hat lotus man bar can cast bat bag yellow silver house party hair body show star ten men wood sport station free flat silk mine pea food good product supply dark light short how much do you have any the what price i we need no not without for and new has fix file was per app must com may too dec part search place claim let take hand apply rest mac tab multi space fill better contain moment beach condition saw sun she ring deep lot pro sat fri oct don ins padding slip ref news stat sea prod clamp slack plane stray dress cleaning wrapped steve san tower cor sharp temp grace filed snow dinner con col bot graph spin mel snap filler spike hoc cab spa foo producer produced contained bam res gen par skew spring cooking vine cooked stationary curly mis ban sweep swept past match serving freeze pick mom cook clean don combo wet dee firm barely straw tom lan hash sha she pearl fork".split(" "),
 );
 /** The last word of a longer name, but no use alone: rice crackers are crackers, a crab cake isn't cake. */
 const NOT_A_HEAD = new Set("sake milk crab cake flour powder mix base stock towel bag stone mat room good tool stick paper paste chicken shrimp mushroom vegetable food product supply sauce daily box mochi vinegared soup size pack root age abura ear fry mai cream ball scale cap wash year board warmer plum bean paddle seed wipe".split(" "));
@@ -104,7 +113,7 @@ const GROUPS: [Line["group"], string[]][] = [
 /* ---------- Folding: hiragana and katakana, full and half width, capitals and accents read the same ---------- */
 
 function isJapanese(text: string): boolean {
-  return /[\u3041-\u30ff\u3400-\u9fff々]/.test(text);
+  return /[\u3041-\u30ff\u3400-\u9fff々\u{20000}-\u{3ffff}]/u.test(text);
 }
 function isKana(text: string): boolean {
   return /^[\u3041-\u309fー]+$/.test(text);
@@ -116,7 +125,8 @@ function fold(text: string): string {
     .toLowerCase()
     .replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    // Accents, and the marks that only say how an emoji or a kanji is drawn.
+    .replace(/[\u0300-\u036f]|[\u20d0-\u20ff]|[\ufe00-\ufe0f]|[\u{e0100}-\u{e01ef}]/gu, "")
     .normalize("NFC")
     .replace(/['’`]/g, "");
 }
@@ -135,7 +145,7 @@ function squeeze(text: string): string {
 }
 
 interface Token {
-  type: "word" | "char" | "number" | "and" | "mark";
+  type: "word" | "char" | "number" | "and" | "mark" | "emoji";
   text: string;
   /** Where it sits in what was typed. */
   from: number;
@@ -143,14 +153,28 @@ interface Token {
   /** A space or a mark stands before it. */
   gap: boolean;
   katakana: boolean;
+  /** Read as the word it is one slip away from. */
+  slip?: boolean;
 }
 
+/** 🍜, 🙏🏽 and 🇬🇺 say nothing about a product. */
+const EMOJI = /^[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d]$/u;
+
 function tokenize(raw: string): Token[] {
+  const known = READ.get(raw);
+  if (known) return known;
+  if (READ.size > 200) READ.clear();
+  const tokens = scan(raw);
+  READ.set(raw, tokens);
+  return tokens;
+}
+function scan(raw: string): Token[] {
   // Fold unit by unit, so every folded letter still knows where it was typed. A half-width mark belongs to the kana before it.
   const folded: { c: string; from: number; to: number; katakana: boolean }[] = [];
   for (const match of raw.matchAll(/[\uff66-\uff9d][\uff9e\uff9f]?|[\s\S]\p{M}*/gu)) {
     const katakana = /[\u30a1-\u30faー]/.test(match[0].normalize("NFKC"));
-    for (const c of fold(match[0])) folded.push({ c, from: match.index, to: match.index + match[0].length, katakana });
+    // One entry per half-character, because that is how text is counted: an emoji or a rare kanji takes two.
+    for (const c of fold(match[0]).split("")) folded.push({ c, from: match.index, to: match.index + match[0].length, katakana });
   }
   const text = folded.map(({ c }) => c).join("");
   const tokens: Token[] = [];
@@ -160,7 +184,7 @@ function tokenize(raw: string): Token[] {
     const rest = text.slice(i);
     const number = /^\d+(?:[.,/]\d+)*/.exec(rest)?.[0];
     const word = /^[a-z]+/.exec(rest)?.[0];
-    const c = text[i]!;
+    const c = String.fromCodePoint(text.codePointAt(i)!);
     const length = (number ?? word ?? c).length;
     const push = (type: Token["type"], value: string) => {
       tokens.push({ type, text: value, from: folded[i]!.from, to: folded[i + length - 1]!.to, gap, katakana: folded[i]!.katakana });
@@ -169,9 +193,9 @@ function tokenize(raw: string): Token[] {
     if (number) push("number", number);
     else if (word) push("word", single(word));
     else if (isJapanese(c) && c !== "・") push("char", c);
-    else if (/[,、;&+・/]/.test(c)) push("and", c);
+    else if (/[,、;&+・/\n]/.test(c)) push("and", c);
     else if (/[\s\-‐–—_()"“”「」『』!?:.。~…×*]/.test(c)) gap = true;
-    else push("mark", c);
+    else push(EMOJI.test(c) ? "emoji" : "mark", c);
     i += length;
   }
   return tokens;
@@ -246,6 +270,11 @@ for (const { id, name, short, words, maybe = "", attrs = "" } of LINES) {
     if (at.kind === "left" || at.kind === "light") at.kind = "attr";
   }
 }
+// 冷凍エビフライ is エビフライ, frozen. Read as 冷凍エビ and フライ it would be two things.
+for (const [key, { kind, hits }] of [...DICTIONARY]) {
+  if (kind !== "product" || !isJapanese(key) || key.startsWith("冷凍")) continue;
+  for (const hit of hits) if (LINES.find(({ id }) => id === hit.id)!.attrs?.includes("冷凍")) addProduct(`冷凍${key}`, hit);
+}
 // The same words in kana and in letters. Anything short enough to be another word in English or Japanese is left out.
 for (const [written, kana] of readings) {
   const known = DICTIONARY.get(squeeze(written));
@@ -271,6 +300,13 @@ for (const [key, { read }] of DICTIONARY) if (/^[a-z]+$/.test(key) && !read) WOR
 
 const NAMES = new Map(LINES.flatMap(({ id, name }) => [name.en, name.ja].map((text) => [squeeze(printed(text)).replace("and", ""), id] as const)));
 const LONGEST = Math.max(...[...DICTIONARY.keys()].filter(isJapanese).map((key) => key.length));
+
+/** うとん is うどん with its marks left off, and しょゆ is しょうゆ typed in a hurry. */
+const loose = (kana: string) => kana.normalize("NFD").replace(/[\u3099\u309aーっ]/g, "").replace(/(?<=[おこそとのほもよろょゆゅくすつぬふむる])う/g, "");
+const LOOSE = new Map<string, string>();
+for (const [key, { kind }] of DICTIONARY) if (kind === "product" && isKana(key) && loose(key).length > 2 && !LOOSE.has(loose(key))) LOOSE.set(loose(key), key);
+/** Names of two or three words, for a slip in one of the short ones: "soi sauce". */
+const PHRASES = LINES.flatMap(({ words, maybe = "" }) => list(`${words}, ${maybe}`).map((text) => tokenize(text))).filter((parts) => parts.length > 1 && parts.every(({ type }) => type === "word"));
 
 /* ---------- Reading ---------- */
 
@@ -299,13 +335,51 @@ function oneSlip(a: string, b: string): boolean {
 /** Only letters and kana can be a slip: every kanji carries a meaning. */
 const slipped = (typed: string, target: string) => typed.length >= 5 && target.length >= 4 && typed.slice(0, target.length === 4 ? 3 : 1) === target.slice(0, target.length === 4 ? 3 : 1) && oneSlip(typed, target);
 
+/** Reads a misspelled word as the one it is a single slip from. What the buyer typed is still what gets sent. */
+function mend(tokens: Token[]): Token[] {
+  const out = [...tokens];
+  // A short word beside the rest of its name: "soi sauce", "soy sace".
+  for (const [i, { type, text: wrong }] of tokens.entries()) {
+    if (type !== "word" || wrong.length < 3 || DICTIONARY.has(wrong) || NOT_A_START.has(wrong)) continue;
+    for (const phrase of PHRASES) {
+      const at = phrase.findIndex(({ text: right }, j) => right.length > 2 && right[0] === wrong[0] && oneSlip(wrong, right) && phrase.every((word, k) => k === j || tokens[i - j + k]?.text === word.text));
+      if (at < 0 || DICTIONARY.has(phrase.map((word, k) => (k === at ? wrong : word.text)).join(""))) continue;
+      out[i] = { ...tokens[i]!, text: phrase[at]!.text, slip: true };
+      break;
+    }
+  }
+  for (const [i, token] of out.entries()) {
+    if (token.type !== "word" || token.text.length < 5 || WORDS.has(token.text) || DICTIONARY.has(token.text) || NOT_A_START.has(token.text)) continue;
+    const near = [...WORDS].find((word) => slipped(token.text, word) && (DICTIONARY.get(word)?.kind ?? "product") === "product");
+    if (near) out[i] = { ...token, text: near, slip: true };
+  }
+  // A run of kana that doesn't read as it stands, up to where the asking starts: うとんはありますか.
+  for (let i = 0; i < out.length; i += 1) {
+    const starts = out[i]!.type === "char" && isKana(out[i]!.text) && (out[i]!.gap || out[i - 1]?.type !== "char");
+    if (!starts) continue;
+    let end = i + 1;
+    while (end < out.length && out[end]!.type === "char" && isKana(out[end]!.text) && !out[end]!.gap) end += 1;
+    const run = out.slice(i, end);
+    const reads = (part: Token[]) => cover(part).every(({ kind }) => kind !== "left");
+    if (run.length < 3 || run.length > 24 || (reads(run) && cover(run).every(({ kind }) => kind !== "and"))) continue;
+    for (let length = run.length; length > 2; length -= 1) {
+      const typed = run.slice(0, length);
+      const right = LOOSE.get(loose(typed.map(({ text }) => text).join("")));
+      if (!right || !reads(run.slice(length))) continue;
+      out.splice(i, length, { ...typed[0]!, text: right, to: typed.at(-1)!.to, slip: true });
+      break;
+    }
+  }
+  return out;
+}
+
 /** Covers the text with known pieces so that as little as possible is left over, then with as few pieces as possible. */
 function cover(tokens: Token[]): Piece[] {
   const n = tokens.length;
   const best: { cost: number; piece?: Piece; next: number }[] = Array.from({ length: n + 1 }, () => ({ cost: 0, next: n }));
   for (let i = n - 1; i >= 0; i -= 1) {
     const first = tokens[i]!;
-    let choice = { cost: 10 + best[i + 1]!.cost, piece: { kind: first.type === "and" ? "and" : "left", text: first.text, tokens: [first] } as Piece, next: i + 1 };
+    let choice = { cost: 10 + best[i + 1]!.cost, piece: { kind: first.type === "and" ? "and" : first.type === "emoji" ? "light" : "left", text: first.text, tokens: [first] } as Piece, next: i + 1 };
     const offer = (length: number, cost: number, piece: Omit<Piece, "tokens">) => {
       const total = cost + best[i + length]!.cost;
       if (total < choice.cost) choice = { cost: total, piece: { ...piece, tokens: tokens.slice(i, i + length) }, next: i + length };
@@ -316,15 +390,17 @@ function cover(tokens: Token[]): Piece[] {
       for (let j = i + 1; j < Math.min(n, i + 6); j += 1) {
         if (tokens[j]!.type !== "word" && tokens[j]!.type !== "char") break;
         unit += tokens[j]!.text;
-        if (UNIT.has(unit)) offer(j - i + 1, 1 - unit.length / 100, { kind: "size", text: first.text + unit });
+        if (UNIT.has(unit) || COUNT.has(unit)) offer(j - i + 1, 1 - unit.length / 100, { kind: "size", text: first.text + unit });
       }
-    } else if (first.type !== "and" && first.type !== "mark") {
+    } else if (first.type === "word" || first.type === "char") {
       let key = "";
       for (let j = i; j < Math.min(n, i + LONGEST); j += 1) {
         if (tokens[j]!.type !== "word" && tokens[j]!.type !== "char") break;
         key += tokens[j]!.text;
         const known = DICTIONARY.get(key);
-        if (known && known.kind !== "left") offer(j - i + 1, (known.kind === "product" ? 1 : known.kind === "light" ? 2 : known.kind === "filler" ? 1.2 : 1.1) - key.length / 1000, { kind: known.kind, text: key, entry: known });
+        // と and や join two things. ト and ヤ are part of a word: タイヤ isn't タイ and something.
+        const inside = j === i && first.katakana && known && ["and", "filler", "light"].includes(known.kind);
+        if (known && known.kind !== "left" && !inside) offer(j - i + 1, (known.kind === "product" ? 1 : known.kind === "light" ? 2 : known.kind === "filler" ? 1.2 : 1.1) - key.length / 1000, { kind: known.kind, text: key, entry: known });
       }
     }
     best[i] = choice;
@@ -351,6 +427,8 @@ function trim(pieces: Piece[]) {
   pieces.forEach((piece, i) => {
     if (piece.kind !== "filler" || !japanesePiece(piece) || piece.text.length > 1) return;
     const before = touches(i, -1);
+    // キッコーマンの醤油: a name in katakana is a word, whether or not we know it.
+    if (piece.text === "の" && before?.tokens.at(-1)!.katakana) return;
     if (!before || (before.kind === "left" && isKana(before.text))) drop(piece);
   });
   // Japanese has no spaces, so what touches a word is part of it: タコライス isn't rice, and さとうきび isn't sugar.
@@ -361,6 +439,15 @@ function trim(pieces: Piece[]) {
     const kind = other && kinds.get(other);
     return kind === "left" || kind === "other" || kind === "alcohol" || (kind === "product" && (piece.kind !== "product" || !piece.entry!.hits.some(({ id }) => other!.entry!.hits.some((hit) => hit.id === id))));
   };
+  /** ヤマサ醤油, 日清ラーメン: a name in kanji or katakana, then a food. */
+  const named = (at: number) => {
+    let name = "";
+    for (let j = at - 1; j >= 0 && kinds.get(pieces[j]!) === "left" && japanesePiece(pieces[j]) && (pieces[j]!.tokens[0]!.katakana || !isKana(pieces[j]!.text)); j -= 1) {
+      name = pieces[j]!.text + name;
+      if (pieces[j]!.tokens[0]!.gap) break;
+    }
+    return name.length > 1;
+  };
   pieces.forEach((piece, i) => {
     if (!japanesePiece(piece) || !["product", "alcohol", "elsewhere"].includes(piece.kind)) return;
     if (another(piece, after[i])) return void drop(piece);
@@ -368,32 +455,25 @@ function trim(pieces: Piece[]) {
     // Any kind of 焼酎 is still 焼酎.
     if (piece.kind === "alcohol" && piece.text.length > 1) return;
     if (another(piece, before[i])) {
-      if (TAILS.has(piece.text)) piece.slip = true;
+      if (TAILS.has(piece.text) || (piece.text.length > (piece.tokens[0]!.katakana ? 2 : 1) && isFood(piece.text) && named(i))) piece.slip = true;
       else drop(piece);
     }
   });
 }
 
 function read(typed: string) {
-  let tokens = tokenize(typed);
-  let slip = false;
-  tokens = tokens.map((token) => {
-    if (token.type !== "word" || token.text.length < 5 || WORDS.has(token.text) || DICTIONARY.has(token.text) || NOT_A_START.has(token.text)) return token;
-    const near = [...WORDS].find((word) => slipped(token.text, word) && (DICTIONARY.get(word)?.kind ?? "product") === "product");
-    if (!near) return token;
-    slip = true;
-    return { ...token, text: near };
-  });
+  const tokens = mend(tokenize(typed));
+  const slip = tokens.some((token) => token.slip);
   let pieces = cover(tokens);
   // "Not frozen shrimp" is shrimp, and not frozen. Read the two apart.
   pieces = pieces.flatMap((piece, i) => {
     const [first, ...rest] = piece.tokens;
-    if (piece.kind !== "product" || !rest.length || !ONLY[first!.text] || !ISNT.has(pieces[i - 1]?.text ?? "")) return [piece];
+    if (piece.kind !== "product" || !rest.length || !ONLY.has(first!.text) || !ISNT.has(pieces[i - 1]?.text ?? "")) return [piece];
     return [{ kind: "attr" as Kind, text: first!.text, tokens: [first!], entry: DICTIONARY.get(first!.text) }, ...cover(rest)];
   });
   trim(pieces);
   // "10 trays" is an amount of something. On its own it's trays.
-  if (!pieces.some((piece) => piece.kind === "product"))
+  if (!pieces.some((piece) => piece.kind === "product" || (piece.kind === "left" && thing(piece))))
     pieces = pieces.flatMap((piece) => {
       const [, ...unit] = piece.tokens;
       const known = piece.kind === "size" && DICTIONARY.get(unit.map(({ text }) => text).join(""));
@@ -417,7 +497,7 @@ function read(typed: string) {
       const ruledOut = (other?: Piece) => {
         if (!other) return;
         if (PLAIN.has(other.text)) diet = true;
-        for (const id of ONLY[other.text] ?? []) out.add(id);
+        for (const id of ONLY.get(other.text) ?? []) out.add(id);
         if (["attr", "product", "alcohol"].includes(other.kind)) aside(other);
       };
       ruledOut(pieces[at]);
@@ -428,7 +508,7 @@ function read(typed: string) {
   });
   // A can of mackerel isn't fresh fish. A can of tea is still tea.
   const tinned = (piece: Piece, i: number) =>
-    (piece.kind === "size" && /(?:can|tin|缶)$/.test(piece.text)) || (/^(?:can|tin|缶)$/.test(piece.text) && (pieces[i + 1]?.text === "of" || (pieces[i - 1]?.kind === "product" && pieces[i + 1]?.kind !== "filler")));
+    (piece.kind === "size" && /(?:can|tin|(?<!斗)缶)$/.test(piece.text)) || (/^(?:can|tin|缶)$/.test(piece.text) && (pieces[i + 1]?.text === "of" || (pieces[i - 1]?.kind === "product" && pieces[i + 1]?.kind !== "filler")));
   if (pieces.some(tinned))
     for (const piece of pieces) if (piece.kind === "product" && !piece.entry!.hits.some(({ id }) => id === "drinks")) drop(piece);
   return { pieces, slip: slip || pieces.some((piece) => piece.slip), diet, out };
@@ -480,37 +560,54 @@ function isFood(word: string): boolean {
 }
 /** Any food at all, in a word the kit's reader knows. */
 const A_FOOD = "魚";
+const A_FOOD_EN = "fish";
+/** "Without", in Japanese typed in our letters. On its own, or before "pear", nashi is a fruit. */
+const NASHI = /^(?:nashi|nuki|iranai|irimasen|fuyou)$/;
+/** ebi wa nashi, tamago wo nuite: the kit reads the plain form. A picture beside "no" is a food: "no 🦐". */
+const plainer = (text: string) => text.replace(/\p{Extended_Pictographic}/gu, (picture, at: number) => (isJapanese(text.slice(at + picture.length, at + picture.length + 2)) ? A_FOOD : ` ${A_FOOD_EN} `)).replace(/([a-z])[\s-]+(?:(?:wa|ga|wo|o|mo)[\s-]+)?(?:nuite|nukide|nukino|nashide|nashino|dame|fuka|tabenai|taberarenai|tabemasen|taberaremasen)\b/gi, "$1 nuki").replace(/([a-z])[\s-]+(?:wa|ga|wo|o|mo)[\s-]+(?=(?:nashi|nuki|iranai|irimasen|fuyou)\b)/gi, "$1 ");
 /** The kit's reader takes a food as one word, so "red miso" goes to it joined. In Japanese it knows only the common foods, so ours go as one of those. */
 function forReader(typed: string, pieces: Piece[]): string {
   let text = typed;
   for (const [i, { kind, text: key, tokens }] of [...pieces.entries()].reverse()) {
     if (kind !== "product" || !isFood(key) || ISNT.has(pieces[i - 1]?.text ?? "")) continue;
+    const next = pieces[i + 1]?.tokens[0]!.text ?? "";
+    if (!isJapanese(key) && !NASHI.test(key) && NASHI.test(next) && pieces[i + 2]?.tokens[0]!.text !== "pear") {
+      text = text.slice(0, tokens[0]!.from) + A_FOOD_EN + text.slice(tokens.at(-1)!.to);
+      continue;
+    }
     if (isJapanese(key) || tokens.length > 1) text = text.slice(0, tokens[0]!.from) + (isJapanese(key) ? A_FOOD : key) + text.slice(tokens.at(-1)!.to);
   }
   return text;
 }
 const PRINTED = LINES.flatMap(({ name, short }) => [name.en, short.en, printed(name.ja), printed(short.ja)]);
 
-export function search(query: string): Result {
-  const typed = query.trim();
-  if (!typed) return { found: LINES.map((entry) => ({ line: entry, subject: { line: entry.id } })), other: { product: "" }, exact: true };
-  const tokens = tokenize(typed);
+/** What the kit's reader makes of it: a food to leave out, an allergy, a diet. */
+function askedToLeaveOut(typed: string) {
+  const text = plainer(typed);
+  return dietRequest(forReader(text, cover(tokenize(text))), { names: PRINTED, isFood });
+}
+
+interface Reading extends Result {
+  /** Lines ruled out by "not frozen" and the like. */
+  out: Set<GoodsId>;
+  /** The kit's reader found a food to leave out, so nothing here is listed. */
+  kept?: NonNullable<ReturnType<typeof dietRequest>>;
+}
+
+/** One request: a thing and what is said about it. */
+function one(typed: string): Reading {
   // The whole request goes along whichever way the buyer asks.
   const other: Subject = { topic: "general", text: typed };
-  const request = dietRequest(forReader(typed, cover(tokens)), { names: PRINTED, isFood });
+  const request = askedToLeaveOut(typed);
   // No line here prints what it is free of or fit for, so nothing is listed and the buyer's words go as they are.
-  if (request && (request.kind !== "contents" || (request.foods.includes(A_FOOD) && !typed.includes(A_FOOD)))) return { found: [], other, diet: true };
+  if (request && (request.kind !== "contents" || (request.foods.includes(A_FOOD) && !typed.includes(A_FOOD)))) return { found: [], other, diet: true, out: new Set(), kept: request };
 
   const { pieces, slip, diet: claim, out } = read(typed);
   // "Do your noodles contain egg?" is about the noodles.
   if (request) for (const piece of pieces) if (piece.kind === "product" && request.foods.some((food) => piece.text === food || piece.text.startsWith(food))) aside(piece);
   const diet = claim || request !== null;
-  const none: Result = { found: [], other: { ...other, offer: true }, diet };
-
-  const whole = tokens.filter((token) => token.type !== "and" && token.text !== "and").map((token) => token.text).join("");
-  const named = NAMES.get(whole);
-  if (named) return { ...none, exact: true, found: [{ line: line(named), subject: { line: named, text: typed } }] };
-  for (const [group, words] of GROUPS) if (words.some((word) => squeeze(word) === whole)) return { ...none, exact: true, found: LINES.filter((entry) => entry.group === group).map((entry) => ({ line: entry, subject: { line: entry.id, text: typed } })) };
+  const none: Reading = { found: [], other: { ...other, offer: "food" }, diet, out };
+  const whole = joined(typed);
 
   const things = heads(pieces);
   const attrs = pieces.filter((piece) => piece.kind === "attr" && piece.entry?.attrs.length);
@@ -543,12 +640,13 @@ export function search(query: string): Result {
   if (matched.length) {
     const unknown = pieces.some((piece) => ["left", "elsewhere", "other"].includes(piece.kind) && /[^\d.,/!$@#%&]/.test(piece.text));
     const guess = unknown || matched.some(({ maybe }) => maybe);
-    return { ...none, alcohol, exact: !guess, found: matched.map(({ id, maybe }) => ({ line: line(id), maybe, subject: { line: id, text: typed } })) };
+    const goods = matched.every(({ id }) => line(id).group === "goods");
+    return { ...none, alcohol, exact: !guess, found: matched.map(({ id, maybe }) => row(id, typed, !guess, maybe)), other: { ...other, offer: goods ? "goods" : "food" } };
   }
   if (alcohol) return { ...none, alcohol };
 
   /** Close by spelling only, so the buyer's own text goes along. */
-  const near = (ids: Set<GoodsId>, maybe: boolean): Found[] => LINES.filter(({ id }) => ids.has(id)).map((entry) => ({ line: entry, maybe, subject: { line: entry.id, text: typed } }));
+  const near = (ids: Set<GoodsId>, maybe: boolean): Found[] => LINES.filter(({ id }) => ids.has(id)).map(({ id }) => row(id, typed, !maybe, maybe));
   const ruled = pieces.some((piece) => piece.kind === "not" || piece.kind === "notAfter");
   // Only words printed on the cards: 業務用, "shelf-stable".
   if (attrs.length && pieces.every((piece) => piece.entry?.attrs.length || piece.kind === "filler")) {
@@ -569,4 +667,156 @@ export function search(query: string): Result {
   }
   const topic = pieces.some((piece) => piece.kind === "place") ? "place" : pieces.some((piece) => piece.kind === "trade") ? "trade" : undefined;
   return topic || diet ? { ...none, other, topic } : none;
+}
+
+/** The letters of a search with its spaces and marks taken out. */
+const joined = (typed: string) => tokenize(typed).filter(({ type, text }) => type !== "and" && type !== "emoji" && text !== "and").map(({ text }) => text).join("");
+
+/** A line's own name, or the name of a whole group: "Soy sauce & miso" isn't two things. */
+function byName(typed: string): Result | null {
+  const whole = joined(typed);
+  const named = NAMES.get(whole);
+  const group = GROUPS.find(([, words]) => words.some((word) => squeeze(word) === whole))?.[0];
+  const ids = named ? [named] : group ? LINES.filter((entry) => entry.group === group).map(({ id }) => id) : [];
+  if (!ids.length) return null;
+  return { found: ids.map((id) => row(id, typed, true)), other: { topic: "general", text: typed, offer: ids.every((id) => line(id).group === "goods") ? "goods" : "food" }, exact: true };
+}
+
+/* ---------- Whole orders ---------- */
+
+interface Part {
+  text: string;
+  /** How it is parted from the one before. */
+  after: "start" | "line" | "comma" | "and" | "amount";
+  amount: boolean;
+}
+
+const amount = (piece?: Piece) => piece !== undefined && (piece.kind === "size" || (piece.kind === "left" && piece.tokens[0]!.type === "number"));
+/** Something that could be asked for, known to us or not. Sizes, politeness and "not frozen" only say more about the thing beside them. */
+const thing = (piece: Piece) => ["product", "alcohol", "elsewhere", "other", "trade", "place"].includes(piece.kind) || (piece.kind === "left" && /\p{L}{2}|[\u3041-\u9fff]/u.test(piece.text));
+
+/** A pasted order in its parts: at line breaks, commas, "and", "&", "+", and wherever a new amount starts. */
+function split(typed: string): Part[] {
+  const pieces = cover(mend(tokenize(typed)));
+  const amounts = pieces.filter((piece, i) => amount(piece) && !amount(pieces[i - 1])).length;
+  // "5 cases udon 2 cases tofu", or "udon 5 cases tofu 2 cases".
+  const first = pieces.findIndex((piece) => amount(piece) || thing(piece));
+  const leads = amount(pieces[first]);
+  const parts: { from: number; to: number; after: Part["after"]; pieces: Piece[] }[] = [];
+  let after: Part["after"] = "start";
+  /** "no lids or chopsticks": everything up to the next comma is ruled out together. */
+  let ruled = false;
+  pieces.forEach((piece, i) => {
+    const text = piece.text;
+    const open = parts.at(-1);
+    if (piece.kind === "and") {
+      const mark = piece.tokens[0]!.type === "and";
+      const hard = mark && /[\n,、;]/.test(text);
+      // と inside an unknown word isn't "and".
+      const inWord = japanesePiece(piece) && !piece.tokens[0]!.gap && pieces[i - 1]?.kind === "left" && isKana(pieces[i - 1]!.text);
+      if (hard) ruled = false;
+      if (inWord || (ruled && !amount(pieces[i + 1])) || /^n?or$/.test(text) && ruled) return void (open && (open.pieces.push(piece), (open.to = piece.tokens.at(-1)!.to)));
+      after = text === "\n" ? "line" : hard && after !== "line" ? "comma" : after === "line" || after === "comma" ? after : "and";
+      return;
+    }
+    if (piece.kind === "not") ruled = true;
+    const run = amount(piece) && !amount(pieces[i - 1]);
+    const next = amounts > 1 && after === "start" && open && (leads ? run && open.pieces.some(thing) : !amount(piece) && amount(open.pieces.at(-1)) && open.pieces.some(thing));
+    if (!open || after !== "start" || next) {
+      if (next) ruled = piece.kind === "not";
+      parts.push({ from: piece.tokens[0]!.from, to: piece.tokens.at(-1)!.to, after: open ? (after === "start" ? "amount" : after) : "start", pieces: [piece] });
+      after = "start";
+    } else {
+      open.pieces.push(piece);
+      open.to = piece.tokens.at(-1)!.to;
+    }
+  });
+  // What names nothing belongs to the thing before it, or to the first thing after it.
+  const whole: typeof parts = [];
+  for (const part of parts) {
+    const before = whole.at(-1);
+    if (before && (!part.pieces.some((piece, i) => thing(piece) && part.pieces[i - 1]?.kind !== "not" && part.pieces[i + 1]?.kind !== "notAfter") || !before.pieces.some(thing)) && !(part.after === "line" && before.pieces.some(thing) && askedToLeaveOut(typed.slice(part.from, part.to)))) {
+      if (askedToLeaveOut(typed.slice(part.from, part.to)) && before.pieces.some(thing)) whole.push(part);
+      else {
+        before.pieces.push(...part.pieces);
+        before.to = part.to;
+      }
+    } else whole.push(part);
+  }
+  return whole.map(({ from, to, after: how, pieces: own }) => ({ text: typed.slice(from, to), after: how, amount: own.some(amount) }));
+}
+
+/** Without the asking around it: 卵はありますか is 卵, and "please, eggs" is eggs. */
+function bare(text: string): string {
+  const pieces = cover(tokenize(text));
+  const asking = (piece?: Piece) => piece?.kind === "filler" || piece?.kind === "and" || piece?.kind === "link";
+  while (asking(pieces[0])) pieces.shift();
+  while (asking(pieces.at(-1))) pieces.pop();
+  // "eggs for Saturday" is eggs.
+  const since = pieces.map(({ kind }) => kind).lastIndexOf("link");
+  if (since > 0 && pieces.slice(since + 1).every((piece) => piece.kind === "light" || asking(piece))) pieces.length = since;
+  return pieces.length ? text.slice(pieces[0]!.tokens[0]!.from, pieces.at(-1)!.tokens.at(-1)!.to) : text.trim();
+}
+
+/** An allergy or a faith is about a person, so it holds for everything on the list. */
+const PERSON = /allerg|alerg|arer|areg|intoleran|celiac|coeliac|diabet|muslim|jewish|hindu|アレル|あれる|不耐|ムスリム|糖尿/i;
+
+/** The same exclusion, but could it reach this part too? "No pork, shrimp" may rule out both. "3 cases udon" on its own is clear. */
+function reaches(part: Part, from: Part, before: boolean, between: Part[]): boolean {
+  if (part.amount || between.some(({ after }) => after === "line")) return false;
+  if (isJapanese(from.text)) return before;
+  const alone = askedToLeaveOut(from.text)?.foods ?? [];
+  const both = askedToLeaveOut(before ? `${part.text} ${from.text}` : `${from.text} ${part.text}`)?.foods ?? [];
+  return both.length > alone.length;
+}
+
+export function search(query: string): Result {
+  const typed = query.trim();
+  if (!typed) return { found: LINES.map((entry) => ({ line: entry, subject: { line: entry.id } })), other: { product: "" }, exact: true };
+  const name = byName(typed);
+  if (name) return name;
+  const parts = split(typed);
+  if (parts.length < 2) return one(typed);
+
+  const read = parts.map(({ text }) => byName(text) ?? one(text)) as Reading[];
+  const refused = read.flatMap(({ kept }, i) => (kept ? [i] : []));
+  const nothing: Result = { found: [], other: { topic: "general", text: typed }, diet: true };
+  for (const at of refused) {
+    const { foods, kind } = read[at]!.kept!;
+    // "Udon, no egg" and "nut allergy" are about the whole order. "Gyoza no pork" is about the gyoza.
+    const things = cover(tokenize(parts[at]!.text)).filter((piece) => (piece.kind === "product" || piece.kind === "elsewhere" || piece.kind === "left") && thing(piece) && !NASHI.test(piece.text) && !/free|less$/.test(piece.text));
+    const left = things.filter(({ text }) => !foods.includes(text)).length - (foods.includes(A_FOOD) || foods.includes(A_FOOD_EN) ? 1 : 0);
+    if ((kind === "suitable" && PERSON.test(parts[at]!.text)) || left < 1) return nothing;
+  }
+  const also: string[] = [];
+  const found = new Map<GoodsId, Found>();
+  const clear = parts.map((part, i) => !refused.some((at) => at !== i && reaches(part, parts[at]!, i < at, parts.slice(Math.min(i, at) + 1, Math.max(i, at) + 1))));
+  read.forEach((result, i) => {
+    const rows = clear[i] ? result.found : [];
+    if (!rows.length && !(result.alcohol && !refused.length)) also.push(bare(parts[i]!.text));
+    for (const { line: { id }, maybe } of rows) {
+      const same = found.get(id);
+      const exact = result.exact || (same !== undefined && !("close" in same.subject));
+      found.set(id, row(id, typed, exact, maybe && (same?.maybe ?? true)));
+    }
+  });
+  if (!found.size) return refused.length ? nothing : { ...one(typed), found: [] };
+  const rows = [...found.values()];
+  return {
+    found: rows,
+    other: { topic: "general", text: typed, offer: rows.every(({ line: { group } }) => group === "goods") ? "goods" : "food" },
+    exact: read.every(({ exact, found: own }, i) => exact || !clear[i] || !own.length),
+    alcohol: read.some(({ alcohol }) => alcohol) || undefined,
+    diet: read.some(({ diet }) => diet),
+    also: also.length ? also : undefined,
+  };
+}
+
+/** Prawns, squid and roe aren't filleted, so the line about cutting fish to size isn't for them. */
+const NOT_FILLETED = new Set(
+  list("shrimp, prawn, ebi, ama ebi, amaebi, scallop, hotate, crab, kani, snow crab, king crab, zuwaigani, tarabagani, squid, ika, octopus, tako, lobster, fish roe, ikura, tobiko, masago, mentaiko, tarako, oyster, clam, frozen shrimp, えび, 海老, 冷凍えび, ほたて, 帆立, かに, 蟹, ずわいがに, たらばがに, いか, 烏賊, 冷凍いか, たこ, いくら, とびこ, 明太子, めんたいこ, たらこ, 牡蠣, かき, 冷凍かき, 甘えび, 車えび").map(squeeze),
+);
+export function noFillets(text = ""): boolean {
+  const named = cover(mend(tokenize(text))).filter(({ kind, entry }) => kind === "product" && entry!.hits.some(({ id }) => id === "frozen-fish" || id === "fish"));
+  return named.length > 0 && named.every((piece) => NOT_FILLETED.has(piece.text));
 }

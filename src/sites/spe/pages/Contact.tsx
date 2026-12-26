@@ -40,7 +40,7 @@ export function Contact() {
         <div>
           <h2>{t(copy.wholesale)}</h2>
           <p>{t(copy.wholesaleFor)}</p>
-          <ConceptPhoto first name="warehouse" alt={plain(copy.photoAlt)} sizes="(max-width: 420px) 100vw, 380px" className="spe-door-photo" fallback={<Harmon />} />
+          <ConceptPhoto first name="warehouse" alt={plain(copy.photoAlt)} caption={t(copy.photoCap)} sizes="(max-width: 420px) 100vw, 380px" className="spe-door-photo" fallback={<Harmon />} />
           <div className="spe-door-visit">
             <p className="spe-company">{COMPANY}</p>
             <dl>

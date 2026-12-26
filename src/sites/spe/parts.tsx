@@ -46,7 +46,7 @@ export function ConceptPhoto({
 }) {
   const real = getPrivateImage("spe", name) !== null;
   return (
-    <figure className={`spe-photo ${className}`} data-drawn={!real || undefined}>
+    <figure className={`spe-photo ${className}`} data-photo={name} data-drawn={!real || undefined}>
       <SitePhoto slug="spe" name={name} alt={alt} sizes={sizes} priority={first} fallback={<div className="spe-photo-drawn">{fallback}</div>} />
       {real && caption && <figcaption>{caption}</figcaption>}
     </figure>

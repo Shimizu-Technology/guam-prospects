@@ -9,8 +9,9 @@ export type Lang = "en" | "ja";
 /**
  * What the inquiry is about: the product line they tapped, a product by name, or a topic.
  * `text` is whatever they typed, even one word, and is the question as it stands. `offer`: a plain question about a product would fit it.
+ * `close`: the line only comes closest to what they typed, and the form and the message say so.
  */
-export type Subject = { line: GoodsId; text?: string } | { product: string } | { topic: "general" | "opening"; text?: string; offer?: boolean };
+export type Subject = { line: GoodsId; text?: string; close?: true } | { product: string } | { topic: "general" | "opening"; text?: string; offer?: "food" | "goods" };
 
 interface SiteState {
   lang: Lang;
