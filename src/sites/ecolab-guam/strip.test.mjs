@@ -120,8 +120,6 @@ for (const engine of ["chromium", "webkit"]) {
           await page.locator(".eg-chart").evaluate((el) => el.getBoundingClientRect().bottom > window.innerHeight && el.scrollIntoView({ block: "center" }));
           for (const before of [-1, 0, 2, 3, 5]) {
             if (before >= 0) {
-              // On a short phone the next number can be at the very spot of the last tap. Not a double tap.
-              if (SIZES[width] < 700) await page.waitForTimeout(1100);
               const b = (await layout(page)).bands[before];
               await tap(b.left + 20, (b.top + b.bottom) / 2);
               await page.waitForTimeout(300);
@@ -155,20 +153,14 @@ for (const engine of ["chromium", "webkit"]) {
             for (const wait of [0, 90, 350]) {
               const other = at.bands[(i + 3) % 6];
               await tap(other.left + 20, (other.top + other.bottom) / 2);
-              // A short phone brings that answer up first. Then the next number is tapped where it stands.
-              await page.waitForTimeout(350);
-              await settled(page);
-              await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
               await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
               assert.equal(await chosen(), i, "first tap");
               await page.waitForTimeout(wait);
               await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
-              assert.equal(await chosen(), i, "second tap, even once the page has come up under it");
-              // A short phone brings the answer up. Nothing on the page changes size or place.
-              await page.waitForTimeout(400);
+              assert.equal(await chosen(), i, "second tap");
               await settled(page);
+              assert.equal(await page.evaluate(() => window.scrollY), 0, "the page never moves");
               assert.deepEqual(await place(), still, "the page's own layout moved");
-              await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
               assert.deepEqual(await layout(page).then((l) => l.bands), at.bands, "the numbers stay put");
             }
           }
@@ -224,18 +216,46 @@ test("a thumb scrolls the page from anywhere on the strip, and sets nothing", as
   }
 });
 
+test("a tap on the next number always counts, however soon", async () => {
+  for (const engine of ["chromium", "webkit"]) {
+    for (const [width, height] of [[320, 568], [320, 640], [390, 844], [1280, 800]]) {
+      for (const id of Object.keys(TESTS)) {
+        for (const how of width < 1000 ? ["touch", "mouse"] : ["mouse"]) {
+          const { page, chosen } = await open(engine, width, id, { height });
+          const hit = (x, y) => (how === "touch" ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+          for (const wait of [100, 300, 700, 1200]) {
+            for (const [a, b] of [0, 1, 2, 3, 4].flatMap((i) => [[i, i + 1], [i + 1, i]])) {
+              // Both are tapped where they stand at that moment, like a thumb does.
+              for (const i of [a, b]) {
+                const on = (await layout(page)).bands[i];
+                const y = Math.min((on.top + on.bottom) / 2, height - 4);
+                assert.ok(y > on.top && y < on.bottom, "on the screen");
+                await hit(on.left + 30, y);
+                assert.equal(await chosen(), i, `${engine} ${width} × ${height}, ${id}, ${how}, ${a} then ${b} after ${wait} ms`);
+                if (i === a) await page.waitForTimeout(wait);
+              }
+              assert.equal(await page.evaluate(() => window.scrollY), 0, "the page stays put");
+            }
+          }
+          await page.close();
+        }
+      }
+    }
+  }
+});
+
 test("the strip's words can be selected without setting or losing a reading", async () => {
   const { page, chosen } = await open("chromium", 1280, "quat");
   await page.locator(".eg-band").nth(0).click();
   await page.waitForTimeout(350);
   await page.locator(".eg-print .eg-why").click({ clickCount: 3 });
-  assert.match(await page.evaluate(() => window.getSelection().toString()), /below the label/);
+  assert.match(await page.evaluate(() => window.getSelection().toString()), /below the label|lowest|Test the new sink/);
   assert.equal(await chosen(), 0);
   await page.close();
 });
 
 test("each number says its whole interval, and the answer says the same one", async () => {
-  const wanted = { chlorine: ["0", "Under 50", "50 to 99", "100", "101 to 200", "Over 200"], quat: ["0", "Under 150", "150 to 199", "200 to 399", "400", "Over 400"] };
+  const wanted = { chlorine: ["0", "1 to 49", "50 to 99", "100", "101 to 200", "Over 200"], quat: ["0", "1 to 149", "150 to 199", "200 to 399", "400", "Over 400"] };
   const words = (text) => text.replace(/\s+/g, " ").trim();
   for (const width of [390, 1280]) {
     for (const id of Object.keys(TESTS)) {
@@ -245,7 +265,7 @@ test("each number says its whole interval, and the answer says the same one", as
         assert.ok(words(await band.innerText()).startsWith(says), `${id} ${i}: ${words(await band.innerText())}`);
         await band.click();
         await page.waitForTimeout(200);
-        assert.equal(words(await page.locator(".eg-print .eg-number, .eg-answer[data-on] .eg-number").first().innerText()), `${says} ppm`);
+        assert.equal(words(await page.locator(".eg-print .eg-number, .eg-said[data-on] .eg-number").first().innerText()), `${says} ppm`);
       }
       await page.close();
     }
@@ -323,19 +343,22 @@ test("right after a tap, the number and what to do are on the screen, on every s
           for (let i = 0; i < 6; i += 1) {
             const at = `${engine} ${width} × ${height}, ${id}, number ${i}`;
             await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-            // On its side, the next number can come up at the very spot of the last tap. Not a double tap.
-            if (height < 500) await page.waitForTimeout(1100);
             await page.locator(".eg-band").nth(i).click();
             // Nearly always inside a second. A busy machine gets longer.
             await page.waitForFunction(
               () => {
                 const inView = (el) => el && el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().bottom <= window.innerHeight;
-                return inView(document.querySelector("[data-on] .eg-number")) && inView(document.querySelector("[data-on] .eg-act"));
+                const said = document.querySelector(".eg-said[data-on]");
+                return said && [...said.children].every(inView);
               },
               undefined,
               { timeout: 5000 },
             ).catch(() => assert.fail(`${at}: the answer is off the screen`));
             assert.equal(await chosen(), i, at);
+            const { verdict, out } = TESTS[id].readings[i];
+            const says = await page.locator(".eg-said[data-on]").innerText();
+            assert.ok(says.includes(verdict), `${at}: ${says}`);
+            assert.equal(says.includes("Ask your manager or call before using those dishes."), !!out, at);
             if (height > 500) assert.ok((await page.locator(".eg-band").nth(i).boundingBox()).y >= 0, `${at}: the number tapped is still in view`);
           }
           await page.close();

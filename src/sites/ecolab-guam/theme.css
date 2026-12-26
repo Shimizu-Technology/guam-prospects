@@ -694,6 +694,14 @@
   }
 }
 
+/* Where the longest answer would take a line more than the introduction. */
+@media (max-width: 359px) {
+  .eg-said b {
+    display: inline;
+    font-size: 1em;
+  }
+}
+
 /* The smallest phones: every number is on the first screen. */
 @media (max-width: 599px) and (max-height: 600px) {
   .eg-products-head {
@@ -714,7 +722,7 @@
     height: 44px;
   }
   .eg-top {
-    padding-block: 3px;
+    padding-block: 2px;
   }
   .eg-said {
     padding-top: 0;
@@ -740,10 +748,10 @@
     line-height: 1.22;
   }
   .eg-chart {
-    --dock: 34px;
+    --dock: 30px;
   }
   .eg-switch button {
-    padding-block: 1px 9px;
+    padding-block: 1px 7px;
   }
 }
 
@@ -1861,6 +1869,12 @@
   margin-top: calc(clamp(76px, 15vw, 128px) * -1);
   font-size: 27px;
 }
+@media (max-width: 359px) {
+  .eg-group h2 {
+    width: 62%;
+    font-size: 23px;
+  }
+}
 .eg-found,
 .eg-strips,
 .eg-heads-up {
@@ -2538,8 +2552,8 @@
     font-size: 14pt;
   }
   .eg-warn {
-    padding: 4pt 7pt 5pt;
-    margin-top: 5pt;
+    padding: 3pt 6pt 4pt;
+    margin-top: 4pt;
     border: 1.5pt solid #000000;
     background: none;
   }
@@ -2559,8 +2573,10 @@
   .eg-warn {
     grid-area: 6 / 1 / 8;
     align-self: start;
-    font-size: 10pt;
+    font-size: 9.7pt;
     line-height: 1.25;
+    letter-spacing: -0.012em;
+    text-wrap: wrap;
   }
   .eg-warn .eg-first-aid {
     display: block;

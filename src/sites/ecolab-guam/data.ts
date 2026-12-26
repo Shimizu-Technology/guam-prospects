@@ -131,14 +131,14 @@ export const EMERGENCY = { line: "1-800-328-0026", href: "tel:+18003280026" } as
 export const FIRST_AID: Record<Route, { from: string; short: string; first: string; then: string }> = {
   eyes: {
     from: "Eyes",
-    short: "Rinse slowly and gently with water for 15 to 20 minutes. Take out contact lenses after the first 5.",
-    first: "Hold the eye open. Rinse slowly and gently with water for 15 to 20 minutes.",
+    short: "Rinse slowly and gently with water for 15 to 20\u00a0minutes. Take out contact lenses after the first\u00a05.",
+    first: "Hold the eye open. Rinse slowly and gently with water for 15 to 20\u00a0minutes.",
     then: "Take out contact lenses after the first 5 minutes, then keep rinsing.",
   },
   skin: {
     from: "Skin or clothes",
-    short: "Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20 minutes.",
-    first: "Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20 minutes.",
+    short: "Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20\u00a0minutes.",
+    first: "Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20\u00a0minutes.",
     then: "",
   },
   swallowed: {

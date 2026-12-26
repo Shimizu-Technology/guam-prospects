@@ -49,26 +49,29 @@ async function close(page) {
   await page.keyboard.press("Escape");
   await page.locator(".kit-panel").waitFor({ state: "detached" });
 }
+/** Always on the page: a line for each way it can reach someone, in the labels' own terms. */
+const SAFETY =
+  "Never mix chemicals. Use water only. Eyes Rinse slowly and gently with water for 15 to 20 minutes. Take out contact lenses after the first 5. Skin or clothes Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20 minutes. Swallowed Ultra San™ and Oasis™ 146 labels: don’t induce vomiting unless a poison control center or doctor tells you to. Breathed in Get to fresh air. Then call the label’s emergency line, 1-800-328-0026, or 911.";
 const squash = (text) => text.replace(/\s+/g, " ");
 
 // The search, the button that opens its sheet, and the rows the sheet shows. Nothing else is worked out from the words.
 const WHOLE = "Review my question";
 const REQUESTS = [
-  ["Need 2 cs 6117781 delivered to Agat by Wed", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product", "Code 6117781", "Label says"]],
-  ["need oasis 146 1 gal", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product", "Label says"]],
+  ["Need 2 cs 6117781 delivered to Agat by Wed", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product"]],
+  ["need oasis 146 1 gal", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product"]],
   ["Oasis 146 64 oz", WHOLE, []],
-  ["oaisis 146", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product", "Label says"]],
-  ["6113961", "Ask about Ultra San™", ["Product", "Label says"]],
+  ["oaisis 146", "Ask about Oasis™ 146 Multi-Quat Sanitizer", ["Product"]],
+  ["6113961", "Ask about Ultra San™", ["Product"]],
   ["2.5 gal orange force and stainless spray", WHOLE, []],
   ["I need a quote for hand soap, floor cleaner and oasis 146 for my cafe in tamuning", WHOLE, []],
-  ["4 cases of oasis 146 and 2 pails ultra san delivered to tumon by friday", "Ask about Ultra San™", ["Product", "Label says"]],
-  ["sliver sanitizer for the banquet", "Ask about hand dishwashing", ["Closest item listed", "Silver"]],
+  ["4 cases of oasis 146 and 2 pails ultra san delivered to tumon by friday", "Ask about Ultra San™", ["Product"]],
+  ["sliver sanitizer for the banquet", "Ask about hand dishwashing", ["Closest item listed"]],
   ["live roaches & heat damage, no data", WHOLE, []],
   ["can i mix bleach with vinegar", WHOLE, []],
   ["es-2000 wont drain, water on floor", "Ask about dish machines", ["Product"]],
   ["test strips for Oasis 146 by Friday", "Ask about test strips", ["About"]],
   ["  two lines,\n  spaces kept  ", WHOLE, []],
-  ["clorox", "Ask about Ultra San™", ["Closest item listed", "Label says"]],
+  ["clorox", "Ask about Ultra San™", ["Closest item listed"]],
   ["Harmon", WHOLE, []],
   ["消毒液", WHOLE, []],
   ["세제 있어요?", WHOLE, []],
@@ -107,8 +110,48 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(await question(page).inputValue(), "need oasis 146 1 gal");
       await fillIn(page);
       const message = squash(await preview(page));
-      assert.match(message, /Pack: 6 × 64 oz \(6102194\) Ecolab also prints this code for 2 × 64 oz\. Which one is it\?/);
-      assert.doesNotMatch(message, /4 × 1 gal/);
+      assert.match(message, /Pack: 6 × 64 oz \(6102194\) /);
+      assert.doesNotMatch(message, /4 × 1 gal|2 × 64 oz|which one|also prints/i, "what Ecolab prints stays on the page");
+      await page.close();
+    });
+
+    test("which of the two printed packs it is, is a question to add with a tap", async () => {
+      for (const [code, size, line] of [
+        ["6102194", "6 × 64 oz", "Is 6102194 the 6 × 64 oz or the 2 × 64 oz pack, and what does it cost?"],
+        ["6117781", "4 × 1 gal", "Is 6117781 the 4 × 1 gal or the 1 gal pack, and what does it cost?"],
+      ]) {
+        const page = await open(engine, products());
+        assert.match(await page.locator("#oasis-146 .eg-packs > p").last().innerText(), new RegExp(`${code} is ${size} or`));
+        await page.getByRole("button", { name: `Ask about Oasis™ 146 Multi-Quat Sanitizer, ${size}, code ${code}` }).click();
+        assert.equal(await question(page).inputValue(), "");
+        assert.ok((await page.locator(".kit-suggest").innerText()).includes(line));
+        await page.locator(".kit-suggest").click();
+        assert.equal(await question(page).inputValue(), line);
+        await fillIn(page);
+        assert.ok(squash(await preview(page)).includes(line));
+        await page.close();
+      }
+    });
+
+    test("a pack they said no to can't be tapped", async () => {
+      const page = await open(engine, products("Oasis 146 except 6117781"));
+      await page.locator("#oasis-146").waitFor();
+      const codes = await page.locator("#oasis-146 .eg-packs b").allInnerTexts();
+      assert.deepEqual(codes.sort(), ["6100536", "6102194", "6117718"]);
+      assert.doesNotMatch(await page.locator("#oasis-146").innerText(), /6117781/);
+      await page.close();
+    });
+
+    test("the limit on the label is in the form, and not in the message", async () => {
+      const page = await open(engine, products("ultra san for 2 machines"));
+      await page.getByRole("button", { name: "Ask about Ultra San™", exact: true }).click();
+      const limit = () => page.evaluate(() => getComputedStyle(document.querySelector(".kit-rows"), "::after").content);
+      assert.match(await limit(), /Label says: For automatic dispensing systems\. Not for silver or silver plate\./);
+      await page.getByRole("button", { name: /^Remove .* from the message$/ }).click();
+      assert.equal(await limit(), "none", "it goes with the item");
+      await page.getByRole("button", { name: /^Put back/ }).click();
+      await fillIn(page);
+      assert.doesNotMatch(await preview(page), /label|silver/i);
       await page.close();
     });
 
@@ -174,6 +217,149 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
+    test("our question leaves from wherever it sits, and their words around it stay", async () => {
+      const plain = "Is SMARTPOWER™ available on Guam, and what does it cost?";
+      const page = await open(engine, products());
+      await page.getByRole("button", { name: "Ask about SMARTPOWER™", exact: true }).click();
+      await question(page).press("ControlOrMeta+ArrowUp");
+      await question(page).press("Home");
+      await question(page).pressSequentially("Hi, for our kitchen. ");
+      await question(page).press("ControlOrMeta+ArrowDown");
+      await question(page).press("End");
+      await question(page).pressSequentially(" Please call Monday.");
+      const all = `Hi, for our kitchen. ${plain} Please call Monday.`;
+      assert.equal(await question(page).inputValue(), all);
+      await page.getByRole("button", { name: /^Remove .* from the message$/ }).click();
+      assert.equal(await question(page).inputValue(), "Hi, for our kitchen. Please call Monday.");
+      await page.getByRole("button", { name: /^Put back/ }).click();
+      assert.equal(await question(page).inputValue(), all, "once");
+      await fillIn(page);
+      assert.ok((await preview(page)).includes(all));
+      await page.close();
+    });
+
+    test("their own words stay on Remove, even when they typed ours word for word", async () => {
+      const typed = "Is Ultra San™ available on Guam, and what does it cost?";
+      const page = await open(engine, products(typed));
+      await page.getByRole("button", { name: "Ask about Ultra San™", exact: true }).first().click();
+      await page.getByRole("button", { name: /^Remove .* from the message$/ }).click();
+      assert.equal(await question(page).inputValue(), typed);
+      await page.getByRole("button", { name: /^Put back/ }).click();
+      assert.equal(await question(page).inputValue(), typed);
+      await page.close();
+    });
+
+    test("tapping Ask again after Remove and a close brings the product back, with their words", async () => {
+      for (const typed of ["", "orange force for 3 kitchens"]) {
+        const page = await open(engine, products(typed));
+        const ask = page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true });
+        await ask.click();
+        await question(page).press("ControlOrMeta+ArrowDown");
+        await question(page).press("End");
+        await question(page).pressSequentially(" Call after 3.");
+        await page.getByRole("button", { name: /^Remove .* from the message$/ }).click();
+        const words = await question(page).inputValue();
+        assert.ok(words.endsWith("Call after 3."), words);
+        await close(page);
+        await ask.click();
+        assert.equal(await page.locator(".kit-rows [data-remove] dd").first().innerText(), "Orange Force (Oasis™ 137)");
+        assert.equal(await question(page).inputValue(), words);
+        await fillIn(page);
+        const message = await preview(page);
+        assert.match(message, /Product: Orange Force/);
+        assert.ok(message.includes(words));
+        await page.close();
+      }
+    });
+
+    test("an edited question goes along to the next item from the same search, until it's done with", async () => {
+      const page = await open(engine, products("degreaser and delimer for 2 kitchens"));
+      const first = page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true });
+      const second = page.locator("#hand-dishwashing .eg-ask");
+      await first.click();
+      await question(page).fill("degreaser and delimer for 2 kitchens, by Friday");
+      await close(page);
+      await second.click();
+      assert.equal(await question(page).inputValue(), "degreaser and delimer for 2 kitchens, by Friday");
+      // Our question for one item isn't carried to another.
+      await page.locator(".kit-suggest").click();
+      await close(page);
+      await first.click();
+      assert.equal(await question(page).inputValue(), "degreaser and delimer for 2 kitchens, by Friday");
+      await fillIn(page);
+      await preview(page);
+      await page.getByRole("button", { name: "Done" }).click();
+      await page.locator(".kit-panel").waitFor({ state: "detached" });
+      await second.click();
+      assert.equal(await question(page).inputValue(), "degreaser and delimer for 2 kitchens");
+      await page.close();
+    });
+
+    test("tap, type, Remove, Put back and Preview, in every order, lose no word and add none", async () => {
+      const OPS = ["add", "type", "remove", "back", "preview"];
+      const orders = OPS.flatMap(function next(first, _, all = OPS) {
+        const rest = all.filter((x) => x !== first);
+        return rest.length === 0 ? [[first]] : rest.flatMap((x) => next(x, 0, rest).map((o) => [first, ...o]));
+      });
+      assert.equal(orders.length, 120);
+      const plain = "Is Orange Force (Oasis™ 137) available on Guam, and what does it cost?";
+      const page = await open(engine, products());
+      for (const [n, order] of orders.entries()) {
+        if (engine === "webkit" && n % 4) continue;
+        const typed = `orange force ${n + 200} please`;
+        const at = `${n}: ${order}`;
+        await search(page, typed);
+        await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
+        if (n === 0) await fillIn(page);
+        let words = typed;
+        let on = true;
+        let ours = false;
+        let typedSince = false;
+        for (const op of order) {
+          const add = page.getByRole("button", { name: /^Add/ });
+          // It's about the item, so it isn't offered while the item is off.
+          if (op === "add") assert.equal(await add.count(), on ? 1 : 0, at);
+          if (op === "add" && on) {
+            await add.click();
+            ours = true;
+          }
+          if (op === "type") {
+            // In front of it, then behind it, the way anyone types.
+            await question(page).fill(`Hi. ${await question(page).inputValue()}`);
+            await question(page).fill(`${await question(page).inputValue()} Thanks.`);
+            words = `Hi. ${words} Thanks.`;
+            typedSince = true;
+          }
+          if (op === "remove") {
+            await page.getByRole("button", { name: /^Remove .* from the message$/ }).click();
+            on = false;
+            typedSince = false;
+          }
+          if (op === "back" && !on) {
+            await page.getByRole("button", { name: /^Put back/ }).click();
+            on = true;
+            // Typed in since: the box is left as they have it, and ours is offered again.
+            if (ours && typedSince) {
+              ours = false;
+              assert.ok((await add.innerText()).includes(plain), at);
+            }
+          }
+          const box = await question(page).inputValue();
+          const theirs = squash(box.replace(plain, " ")).trim();
+          assert.equal(theirs, words, `${at}, after ${op}`);
+          assert.equal(box.split(plain).length - 1, on && ours ? 1 : 0, `${at}, after ${op}: ${box}`);
+          if (op === "preview") {
+            const message = await preview(page);
+            assert.ok(message.includes(`Question from the website:\n${box}\n`), `${at}: ${message}`);
+            assert.equal(/Product: Orange Force/.test(message), on, at);
+            await page.getByRole("button", { name: "Edit" }).click();
+          }
+        }
+        await close(page);
+      }
+      await page.close();
+    });
+
     test("a no it can't read lists nothing, offers no way round it, and goes as typed", async () => {
       const typed = "sanitizer but please hold the bleech";
       const page = await open(engine, products(typed));
@@ -213,7 +399,7 @@ for (const engine of ["chromium", "webkit"]) {
         await search(page, typed);
         assert.equal(
           squash(await block.innerText()),
-          "Never mix chemicals. Use water only. Splashed, swallowed or breathed in? Fresh air. Rinse eyes 15 to 20 minutes. Call the label’s emergency line, 1-800-328-0026, or 911.",
+          SAFETY,
           typed,
         );
         assert.equal(await block.locator("a[href='tel:+18003280026']").count(), 1);
@@ -234,18 +420,62 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
-    test("someone hurt sees 911, the label's line, then Harmon, and nothing to buy or fill in", async () => {
-      for (const typed of ["I accidentally mixed bleach and Lime-A-Way", "Got ultra san in my eye", "Can't breathe"]) {
+    test("someone hurt sees the steps for how it reached them, 911, the label's line, then Harmon, and nothing to buy", async () => {
+      for (const [typed, from, step] of [
+        ["I accidentally mixed bleach and Lime-A-Way", "Breathed in", /fresh air/],
+        ["Got ultra san in my eye", "Eyes", /Hold the eye open\. Rinse slowly and gently with water for 15 to 20 minutes\./],
+        ["bleach splashed on skin", "Skin or clothes", /Take off contaminated clothing\. Rinse skin right away with plenty of water for 15 to 20 minutes\./],
+        ["drank oasis 146", "Swallowed", /Don’t induce vomiting unless a poison control center or doctor tells you to\./],
+        ["swallowed sink and surface", "Swallowed", /^Swallowed Call right away\.$/],
+        ["Can't breathe", "Breathed in", /fresh air/],
+      ]) {
         const page = await open(engine, products(typed));
         const block = page.locator(".eg-never[data-hurt]");
         await block.waitFor();
+        assert.equal(await block.locator("dt").first().innerText(), from);
+        assert.match(squash(await block.locator("dl").innerText()), step);
         const calls = await block.locator(".eg-button, .eg-actions ~ p a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
         assert.deepEqual(calls, ["tel:911", "tel:+18003280026", "tel:+16716485221"]);
         assert.equal(await page.locator(".eg-row, .eg-strips, .eg-heads-up").count(), 0);
         assert.equal(await page.getByRole("button", { name: WHOLE }).count(), 0);
-        assert.equal(await page.getByRole("button", { name: /^Ask/ }).count(), 0);
+        // No form on the screen. A small link under the calls still takes a question.
+        assert.equal(await page.locator(".kit-panel").count(), 0);
+        const link = block.getByRole("button", { name: "Ask Harmon a question" });
+        const [linkTop, callTop] = await Promise.all([link, block.locator(".eg-actions")].map(async (l) => (await l.boundingBox()).y));
+        assert.ok(linkTop > callTop, "under the calls");
+        await link.click();
+        assert.equal(await question(page).inputValue(), typed);
         await page.close();
       }
+    });
+
+    test("a spill gets the label's words, the emergency line, then Harmon, and a way to ask", async () => {
+      for (const [typed, line] of [
+        ["Bleach spilled on floor", undefined],
+        ["spilled ultra san", "The Ultra San™ label says: “In case of spill, flood area with large quantities of water.”"],
+        ["spilled oasis 146", "Its label has no line for a spill."],
+      ]) {
+        const page = await open(engine, products(typed));
+        const card = page.locator(".eg-heads-up");
+        assert.equal(await heading(page).innerText(), "Spilled? Follow the product’s label and safety data sheet.");
+        const said = await card.innerText();
+        if (line) assert.ok(said.includes(line), said);
+        else assert.doesNotMatch(said, /label (?:says|has)|water|mop|rinse/i, "no advice of our own");
+        const calls = await card.locator("a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+        assert.deepEqual(calls, ["tel:+18003280026", "tel:+16716485221"]);
+        assert.equal(await page.locator(".eg-row, .eg-strips").count(), 0);
+        await page.getByRole("button", { name: WHOLE }).click();
+        assert.equal(await question(page).inputValue(), typed);
+        await page.close();
+      }
+    });
+
+    test("asking for the emergency number leads with 911 and the label's line", async () => {
+      const page = await open(engine, products("I need the emergency number"));
+      await page.locator(".eg-heads-up").waitFor();
+      const calls = await page.locator(".eg-heads-up a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+      assert.deepEqual(calls, ["tel:911", "tel:+18003280026", "tel:+16716485221"]);
+      await page.close();
     });
 
     test("Back right after a tap lands on the form or the results, never a blank page", async () => {
@@ -350,15 +580,26 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
-    test("a reading is typed by the cook, never filled in", async () => {
-      const page = await open(engine, `${base}/ecolab-guam/?test=quat`);
-      await page.locator(".eg-band").nth(0).click();
-      await page.getByRole("button", { name: "Ask about this reading" }).click();
-      const box = page.getByLabel("What did your kit read, and what do you need to know?");
-      assert.equal(await box.inputValue(), "");
-      await box.fill("between 200 and 400");
+    test("asking about a reading opens with the one tapped, and each keeps its own draft", async () => {
+      const page = await open(engine, `${base}/ecolab-guam/`);
+      const ask = page.getByRole("button", { name: "Ask about this reading" });
+      const tap = (n) => page.locator(".eg-band").nth(n).click();
+      await tap(3);
+      await ask.click();
+      assert.equal(await question(page).inputValue(), "My chlorine strip read 100 ppm. What should I do?");
+      await question(page).fill("My own words about 100");
+      await close(page);
+      await tap(5);
+      await ask.click();
+      assert.equal(await question(page).inputValue(), "My chlorine strip read Over 200 ppm. What should I do?");
       await fillIn(page);
-      assert.match(await preview(page), /Question from the website:\nbetween 200 and 400\n/);
+      const message = await preview(page);
+      assert.match(message, /Over 200 ppm/);
+      assert.doesNotMatch(message, /My own words|Label says|low-temp dish machines with/);
+      await close(page);
+      await tap(3);
+      await ask.click();
+      assert.equal(await question(page).inputValue(), "My own words about 100");
       await page.close();
     });
   });

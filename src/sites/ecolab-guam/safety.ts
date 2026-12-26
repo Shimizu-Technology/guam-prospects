@@ -211,7 +211,7 @@ function hurt(text: string, left: string, kinds: Set<Kind>): Route[] | undefined
 
 /** Two chemicals, and words for putting them together. A list, an amount, a price, "or" and "both" are an order. */
 function joined(query: string, text: string): boolean {
-  const all = chemicals(text.replace(/\b(?:clean|sanitizer) (?:it |them |that |this |the \w+ )?with\b/g, "using"));
+  const all = chemicals(text.replace(/\b(?<!hand )(?:clean|sanitizer) (?:it |them |that |this |the \w+ |(?:sinks?|floors?|tables?|counters?|dishes|cups|glasses) )?with\b/g, "using"));
   const left = all.left.replace(NOT_MIXED, " ");
   const pair = all.two || (all.kinds.size > 0 && rx(String.raw`\b${TOGETHER_WORDS}\b ${W(4)}(?:with|and|into|in) (?!(?:hot |warm |cold |tap |the )*water\b)\w`).test(left));
   if (!pair) return false;

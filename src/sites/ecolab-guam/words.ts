@@ -7,11 +7,11 @@ export const WORDS: Record<string, Words> = {
     also: ["dish machine", "machine", "low temp", "low temp machine", "low temp dish machine", "dispensing system"],
   },
   smartpower: {
-    is: ["smartpower", "dish machine detergent", "dish machine soap", "dish machine chemicals", "solid sanitizer", "liquid detergent", "solid detergent", "rinse additive", "rinse aid", "rinse agent", "warewashing"],
+    is: ["smartpower", "dish machine detergent", "dish machine soap", "high temp detergent", "low temp detergent", "dish machine chemicals", "solid sanitizer", "liquid detergent", "solid detergent", "rinse additive", "rinse aid", "rinse agent", "warewashing"],
     also: ["soap", "detergent", "presoak", "sanitizer", "solid", "dish machine", "chemicals", "powder"],
   },
   "solid-power-xl": {
-    is: ["solid power", "solid power xl", "solid detergent", "dish machine detergent", "dish machine soap"],
+    is: ["solid power", "solid power xl", "solid detergent", "dish machine detergent", "dish machine soap", "high temp detergent", "low temp detergent"],
     also: ["detergent", "solid", "dish machine", "chemicals"],
   },
   "solid-brilliance": {

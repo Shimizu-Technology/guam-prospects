@@ -164,7 +164,7 @@ const alongWith = (text: string) => (/\b(?:buy|need|order|price|want|quote|get|s
 
 /** A whole order, one item at a time. Names with an "and" in them aren't two things. */
 const parts = (text: string) =>
-  splitOrder(alongWith(between(eachNumber(text))).replace(/\b(sink|pots?|spray) (?:&|and|n) (surface|pans?|wipe)\b/gi, "$1 $2").replace(/(?<=\s)n(?=\s)/gi, "and"), { names: PRODUCTS.map((p) => p.name) });
+  splitOrder(alongWith(between(eachNumber(text.replace(/(?<=\d)\+(?=\p{L})/gu, " + ")))).replace(/\b(sink|pots?|spray) (?:&|and|n) (surface|pans?|wipe)\b/gi, "$1 $2").replace(/(?<=\s)n(?=\s)/gi, "and"), { names: PRODUCTS.map((p) => p.name) });
 
 /** "3 cases of", "20 ctn", "2 boxes", "x3": how many, which is the buyer's to say. */
 const COUNT =

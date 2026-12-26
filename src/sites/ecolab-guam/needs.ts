@@ -108,7 +108,7 @@ export function needs(query: string): Need[] {
   if (broken(reading(ruledOut(query, { no: false }).rest))) found.push("repair");
   else if (!found.includes("heat")) {
     // In a list, only the item that says chlorine counts.
-    const item = eachNumber(ruledOut(query).rest).split(/[,;\n]|\s(?:and|&|\+)\s/).map(reading).find((t) => CHLORINE.test(t) && byHand(t));
+    const item = eachNumber(ruledOut(query).rest).split(/[,;\n+]|\s(?:and|&|or)\s/).map(reading).find((t) => CHLORINE.test(t) && byHand(t));
     if (item) found.push(byHand(item.replace(/\b(?:sinks?|compartments?)\b/g, " ")) ? "counter" : "sink");
   }
   for (const [need, words] of QUESTIONS) {
