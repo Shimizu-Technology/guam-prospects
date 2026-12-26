@@ -1,3 +1,4 @@
+import { dietRequest } from "../../kit/diet";
 import { account } from "./account";
 import { ANOTHER, askMaker, askPartner, askThis, makerId, type Ask, type Need } from "./ask";
 import { MACHINE_BRANDS, PARTNERS, PRODUCTS, type LayerId, type Product } from "./data";
@@ -470,6 +471,9 @@ const MONTH = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|
 const DATES = new RegExp(`(?:\\b(?:by|on|before|after|for|until)\\s+)?(?:\\bthe\\s+)?(?:\\b(?:${MONTH})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?!\\s*(?:lb|oz|kg|gal|case|box|bag|bottle))|\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${MONTH})\\b|\\b\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?\\b(?!\\s*(?:lb|oz|kg|gal|pound|ounce))|\\b\\d{1,2}(?:st|nd|rd|th)\\b)`, "gi");
 
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
+const FLAVOR_WORDS = new Set(PRODUCTS.flatMap((p) => tokens(p).name).filter((w) => w.length > 3 && !kindOf(w) && !WEAK.has(w) && !/\d/.test(w)));
+const NAMES = PRODUCTS.map((p) => p.name);
+
 export function find(query: string, typed = query.trim()): Found {
   const said = visible(query).replace(/\s+/g, " ").trim();
   // "Jan 15" and "12/31" are days, never a size or a count.
@@ -483,6 +487,9 @@ export function find(query: string, typed = query.trim()): Found {
   const stripped = thing(raw);
   const leads: Lead[] = [];
 
+  // "syrup without coconut" must never list the coconut one.
+  const avoiding = dietRequest(raw, { names: NAMES }) ?? dietRequest(raw, { names: NAMES, isFood: (w) => w === "fruit" || FLAVOR_WORDS.has(w) });
+  const banned = (p: Product) => avoiding !== null && avoiding.foods.some((food) => hit(tokens(p).own, food, true) || (food === "chocolate" && hit(tokens(p).own, "mocha")));
   const diets = all.filter((w) => w in DIET);
   const facts = all.filter((w) => DIET_FACTS.has(w));
   const diabetic = all.some((w) => LESS_SUGAR.has(w));
@@ -581,7 +588,7 @@ export function find(query: string, typed = query.trim()): Found {
   // "taro, matcha and straws" is three searches.
   const HELD = "\u0001";
   const parts = thing(raw, false).replace(PAIRS, (all) => all.replace(/ (and|&|n) $/i, ` ${HELD} `)).split(/\s*[,;\n+/]\s*|\s+(?:and|&|plus)\s+/i).map((part) => part.replaceAll(HELD, "and").trim()).filter((part) => /[\p{L}\p{N}]/u.test(part));
-  const several = parts.length > 1 && core.length > 1 && items.length === 0 && !goodsOnly && !machineOnly && diets.length === 0 && facts.length === 0 && !diabetic && !wholeTopic && !delivery && !use;
+  const several = parts.length > 1 && core.length > 1 && items.length === 0 && !goodsOnly && !machineOnly && diets.length === 0 && facts.length === 0 && !diabetic && !avoiding && !wholeTopic && !delivery && !use;
   if (several) {
     // "vanilla and caramel syrup" is two syrups.
     const kind = /\s(syrups?|sauces?|powders?|teas?|coffees?|beans?|purees?|smoothies?|frappes?)$/i.exec(parts.at(-1) ?? "")?.[0] ?? "";
@@ -616,14 +623,23 @@ export function find(query: string, typed = query.trim()): Found {
     if (syrups) relatedAs = { title: "Sugar-free syrups" };
     heading = CANT_TELL;
     ask = askThis(typed);
+  } else if (avoiding && diets.length === 0 && facts.length === 0 && !machineOnly) {
+    const rest = core.filter((w) => !BREAKS.has(w) && !/^(?:allerg|intoleran|free$)/.test(w) && !avoiding.foods.includes(w) && !avoiding.foods.includes(single(w)));
+    const near = look(rest);
+    related = [...near.items, ...near.related].filter((p) => !banned(p));
+    if (related.length > 6) related = [];
+    items = [];
+    leads.length = 0;
+    heading = CANT_TELL;
+    ask = askThis(typed);
   } else if (diets.length > 0 || facts.length > 0) {
     // Only what an item's own page prints comes first. Everything else is a question.
     const sourced = (p: Product) => facts.length === 0 && diets.every((w) => DIET[w]!.includes(p.id));
     const asked = (p: Product) => isNamed(p) || (!(diets.some((w) => HAS[w] === hasMilk) && MILK.has(p.id)) && core.some((w) => !kindOf(w) && !WEAK.has(w) && hit(tokens(p).name, w)));
     const clear = (p: Product) => asked(p) || !diets.some((w) => HAS[w]?.(p));
     const wide = core.length > 0 ? [...items, ...related, ...(items.length + related.length === 0 ? nearest(loose(core), forms) : [])] : [];
-    items = (core.length > 0 ? items : PRODUCTS).filter(sourced);
-    related = wide.filter((p) => !items.includes(p) && clear(p) && (items.length === 0 || sourced(p)));
+    items = (core.length > 0 ? items : PRODUCTS).filter((p) => sourced(p) && !banned(p));
+    related = wide.filter((p) => !items.includes(p) && !banned(p) && clear(p) && (items.length === 0 || sourced(p)));
     if (items.length === 0 && related.length > 6) related = [];
     if (items.length > 0) note = "Matched on wording from the product pages. Check with us before you rely on it.";
     else {

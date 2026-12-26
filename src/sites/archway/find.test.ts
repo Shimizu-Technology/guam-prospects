@@ -159,6 +159,8 @@ const FRESH: Case[] = [
 /** One word, a question, and days that look like sizes. */
 const SHORT: Case[] = [
   c("rice", 0, { says: "rice\nCan you help with this?" }), c("Karat cups", 0, { says: "Karat cups\nCan you help with this?" }), c("how much is taro", 1), c("need rice by Friday", 0, { says: "need rice by Friday" }), c("where can I park?", 0),
+  // Something they can't have: never listed, and always in the message
+  c("syrup without coconut", 0, { near: 0 }), c("no peanut frappe powder", 0, { near: 0 }), c("allergic to coconut", 0, { near: 0 }), c("hazelnut allergy", 0, { near: 0 }), c("not coconut syrup", 0, { near: 0 }), c("coffee without chocolate", 0, { near: 0 }), c("pork free", 0, { near: 0 }), c("taro no nuts", 0, { near: ["taro"] }), c("vanilla syrup no hazelnut", 0, { near: 3 }),
   c("taro by 1/5", 1), c("taro jan 15", 1), c("matcha by the 5th", 2), c("vanilla syrup 12/31", 3), c("1/2 gallon", 2), c("coffee by dec 20", 10),
 ];
 
@@ -282,6 +284,14 @@ function generated(fail: Fail): string[] {
       if (!askProduct(p, q).question.startsWith(q)) fail(q, "isn't sent as typed");
     }
     for (const more of ["for 300 people", "without shells", "every week", "by Friday", "and rice", "price"]) run(`${plain.toLowerCase()} ${more}`, p, false);
+    // Asked to leave it out, it's never what we list.
+    const flavor = plain.toLowerCase().replace(/ (?:syrup|sauce)$/, "");
+    if (/ (?:Syrup|Sauce)$/.test(plain)) {
+      const not = `syrup without ${flavor.split(" ").at(-1)}`;
+      made.push(not);
+      const got = find(not);
+      if (got.items.length > 0 || got.related.includes(p)) fail(not, "lists the one they can't have");
+    }
     // Two things, or two amounts, are never split up.
     const other = PRODUCTS[(i + 17) % PRODUCTS.length]!;
     made.push(`${plain} and ${other.name}`, `2 cases of ${plain}, 5 cases of ${other.name}`);
