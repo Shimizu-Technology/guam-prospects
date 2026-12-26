@@ -156,7 +156,7 @@ const DIET = /\b(gluten ?free|celiac|vegan|vegetarian|halal|kosher|keto|organic|
 /** A different thing from the plain one: peach tea isn't lemon tea. */
 const VARIANT = new Set(
   ("peach lime lemon mango grape orange pineapple cherry raspberry watermelon coconut vanilla chocolate strawberry banana diet zero light green black sweet unsweetened caffeinefree skim twopercent percent goat evaporated condensed powder powdered dry malted glass mexican nitro spring alkaline flavored flavoured sparkling peppermint hazelnut caramel pecan coffee blue red purple pink white yellow lemonade apple guava calamansi passion cranberry kiwi melon pomegranate butter espresso cinnamon matcha ube taro pistachio " +
-    "cola tonic concentrate decaf half pint aluminum plastic tallboy tallboys tall slim gun tower rack cooler fridge refrigerator dispensing sweetened light life float honey ginger spicy max energy instant ground hot").split(" "),
+    "tropical cola tonic concentrate decaf half pint aluminum plastic tallboy tallboys tall slim gun tower rack cooler fridge refrigerator dispensing sweetened light life float honey ginger spicy max energy instant ground hot").split(" "),
 );
 /** Foods that are only flavors here. */
 const FOODS = /^(?:peanut butter|cake|cookie|banana|mango|strawberry|snickers?|oreo|orange|lemon|cherry|raspberry|acai|berry|chocolate|vanilla|mint|grape|pineapple|chip)$/;
@@ -191,13 +191,14 @@ const TOPICS: [RegExp, string][] = [
   [/\b(?:jobs?|hiring|careers?|employment|vacanc\w+|work for you)\b/, "This list is only for products. Call or write to ask about jobs."],
   [/\b(?:hours|open|close|closed|closing|opening)\b/, "Office hours aren’t on this site. Call to check before you come."],
   [/\b(?:invoice|payment|pay|credit|account|statement|bill|billing|cod|sales ?(?:rep|man|person)|representative|catalog(?:ue)?|price ?list|minimums?)\b/, "That isn’t on this list. Send us your question, or call."],
-  [/\b(?:recall|expired?|expiration|damaged|complaints?|returns?|refunds?)\b/, "Call the office about that, so someone can help right away."],
+  [/\b(?:recall|expired?|expiration|damaged|wrong|missing|missed|complaints?|returns?|refunds?)\b/, "Call the office about that, so someone can help right away."],
 ];
 
 /* ---------- Spelling ---------- */
 /** Real words that sit one letter from something on the list. They're never "corrected". */
 const REAL = new Set(
-  ("bag bags bang bank cold gold cork cake cakes bake baker coat boat goat silk mild mile mill mall malt mint mind mine kind tea teas ten sea pea peas team tear seat cream dream crab cram clean crown grape grapes drape great green greek treat bread broad brand blend bland blond spend super supper paper upper soup soap sofa solar cane cone pane range change orange lemon melon demon candy handy sandy sand card cart cast cash wash wish dish fish fist list water waiter winter later matter wafer whale while white wheat wheel meat meal mean peach beach reach teach pearl plate slate late lady laid maid main rain grain train brain brake drake shake snake shaker spring string sprint spirit spite spice space sprouts sprout price prince print pride prime crime cherry berry merry ferry jelly belly bully jolly fresh fresco flash flesh fuse fuze ruse rush bush dust rust trust crust toast roast coast boast frost cost post past pasta paste taste waste waist latte latter letter litter butter better batter bitter battle bottle bottles cattle kettle little settle title tile file filet fillet mocha match milo bacon bagel beans blueberry blackberry cabbage carrot carrots celery cocoa coconut cookie cookies cooking cooler cooker copper corn crackers cucumber curry custard donut donuts flour gravy grill ham honey hotdog hotdogs juicy kale kimchi lamb liver lobster lollipop mango mangos mushroom olive olives pancake pancakes pepper peppers pickle pickles pie pizza popcorn popper powder power prawns pretzels pudding ramen salad salmon salsa sausage scallops sesame spinach squash squid steak sugar sushi taco tacos tofu tomato tomatoes turkey turnip vinegar waffle waffles walnuts wings yam yeast clamato chamoy tang kool boba milkfish blended blender dairy diary daily basil classic plastic elastic glass class grass brass brush crush crushed plush bliss miss mist mister sister master minute minutes minus menus music mystery history misty fountain mountain maintain captain curtain certain container containers syrup shrimp stamp stamps swamp lamp chips ships chops shops chill child chili chilli drill thrill mango tango bingo vanilla villa canola canon cannon carbon carton cotton button mutton classics snicker sneaker sneakers speaker power flower tower lower rocky rock rocks road roads read bead beads bean lead leaf loaf snack snacks").split(" "),
+  ("bag bags bang bank cold gold cork cake cakes bake baker coat boat goat silk mild mile mill mall malt mint mind mine kind tea teas ten sea pea peas team tear seat cream dream crab cram clean crown grape grapes drape great green greek treat bread broad brand blend bland blond spend super supper paper upper soup soap sofa solar cane cone pane range change orange lemon melon demon candy handy sandy sand card cart cast cash wash wish dish fish fist list water waiter winter later matter wafer whale while white wheat wheel meat meal mean peach beach reach teach pearl plate slate late lady laid maid main rain grain train brain brake drake shake snake shaker spring string sprint spirit spite spice space sprouts sprout price prince print pride prime crime cherry berry merry ferry jelly belly bully jolly fresh fresco flash flesh fuse fuze ruse rush bush dust rust trust crust toast roast coast boast frost cost post past pasta paste taste waste waist latte latter letter litter butter better batter bitter battle bottle bottles cattle kettle little settle title tile file filet fillet mocha match milo bacon bagel beans blueberry blackberry cabbage carrot carrots celery cocoa coconut cookie cookies cooking cooler cooker copper corn crackers cucumber curry custard donut donuts flour gravy grill ham honey hotdog hotdogs juicy kale kimchi lamb liver lobster lollipop mango mangos mushroom olive olives pancake pancakes pepper peppers pickle pickles pie pizza popcorn popper powder power prawns pretzels pudding ramen salad salmon salsa sausage scallops sesame spinach squash squid steak sugar sushi taco tacos tofu tomato tomatoes turkey turnip vinegar waffle waffles walnuts wings yam yeast clamato chamoy tang kool boba milkfish blended blender dairy diary daily basil classic plastic elastic glass class grass brass brush crush crushed plush bliss miss mist mister sister master minute minutes minus menus music mystery history misty fountain mountain maintain captain curtain certain container containers syrup shrimp stamp stamps swamp lamp chips ships chops shops chill child chili chilli drill thrill mango tango bingo vanilla villa canola canon cannon carbon carton cotton button mutton classics snicker sneaker sneakers speaker power flower tower lower rocky rock rocks road roads read bead beads bean lead leaf loaf snack snacks " +
+    "back call calls called talk speak person last late left door floor drive driver email mail message text phone number street town village island tropical snow table chair wait problem wrong missing short return refund help pay paid bill invoice black blue block clock stock sock lock luck lunch dinner breakfast birthday bounce castle card cards cost coast mess miss missed track tracks trick ride rider wide side site size sign song sing ring king wing thing plan plant plants planet pant pants point paint pain").split(" "),
 );
 const FORM_WORDS = "syrup concentrate base bib fountain can canned bottle bottled carton jug tub cup gallon ounce liter quart";
 const RAW = [...new Set([
@@ -327,6 +328,8 @@ const countFit = ({ counts, form }: Entry, n: number): Fit => (counts.includes(n
 const looseFit = (e: Entry, n: number): Fit => (e.counts.includes(n) || e.sizes.some((s) => [1, 29.5735, 1000, 3785.41].some((unit) => sameSize(s, n * unit))) ? "yes" : (e.p.unsized ?? false) ? "unknown" : "no");
 const worst = (fits: Fit[]): Fit => (fits.includes("no") ? "no" : fits.includes("unknown") ? "unknown" : "yes");
 const inCat = (e: Entry, cat: string) => (cat === "drink" ? !["icecream", "gas", "equipment"].some((c) => e.cats.has(c)) && e.form !== "brand" : e.cats.has(cat));
+/** In a longer sentence, "birthday" or "black" alone isn't a product. */
+const WEAK = /^(?:birthday|batter|blast|bliss|cool|mystery|black|southern|style|classic|chill|single|purified|drinking|foremost|sweet|mountain)$/;
 /** Every word of its own name was typed: "coke" is Coca-Cola Classic before it's Cherry Coke. */
 const full = (e: Entry, a: Asked) => e.core.length > 0 && e.core.every((w) => a.names.includes(w));
 
@@ -359,6 +362,7 @@ interface Hits {
 function match(a: Asked, sentence: boolean): Hits {
   const hits: Hits = { items: [], ask: [], close: [] };
   if (nothing(a)) return hits;
+  if (a.unknown.length > 0 && a.cats.length + a.forms.length + a.sizes.length === 0 && a.names.length > 0 && a.names.every((w) => WEAK.test(w))) return hits;
   const variants = a.unknown.filter((w) => VARIANT.has(w));
   const strange = sentence && a.names.length > 0 ? variants : a.unknown;
   const right = LIST.filter((e) => a.names.every((w) => e.words.has(w)) && a.cats.every((c) => inCat(e, c)));
@@ -518,7 +522,7 @@ export function searchProducts(typed: string): Found {
 
   // The broken fountain machine, before anything else in the sentence.
   const topic = TOPICS.find(([test]) => test.test(query));
-  if (topic && a.names.length === 0 && a.cats.length === 0) return { ...out, say: topic[1] };
+  if (topic && ((a.names.length === 0 && a.cats.length === 0) || topic === TOPICS.at(-1))) return { ...out, say: topic[1] };
 
   if (whole.close.length > 0 || whole.ask.length > 0) {
     // The low-fat milk is nearer to skim than the whole milk is.

@@ -212,6 +212,9 @@ const HALVES = [
   { side: "coke", id: "coca-cola", title: "Coca-Cola" },
 ] as const;
 
+/** Links inside the site, and Back, are the shell's to place. */
+let landed = false;
+
 export function ProductsPage() {
   const [params, setParams] = useSearchParams();
   const { pathname, key: visit, state } = useLocation();
@@ -255,11 +258,12 @@ export function ProductsPage() {
     if (window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
   }, [typed, show]);
 
-  // Opened straight at /products#coca-cola: go there again once the type is in and the heights are final.
+  // Opened straight at /products#coca-cola: go there, and again once the type is in and the heights are final.
   useEffect(() => {
     const kind = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
     const id = window.location.hash.slice(1);
-    if (kind !== "navigate" || !HALVES.some((h) => h.id === id)) return;
+    if (landed || window.history.state?.idx > 0 || kind !== "navigate" || !HALVES.some((h) => h.id === id)) return;
+    landed = true;
     let moved = false;
     const stop = () => (moved = true);
     const go = () => !moved && document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
@@ -267,8 +271,11 @@ export function ProductsPage() {
     events.forEach((name) => window.addEventListener(name, stop, { once: true, passive: true }));
     go();
     void document.fonts.ready.then(() => requestAnimationFrame(go));
+    // Safari can put the page back at the top as it finishes loading.
+    const later = [100, 400, 900].map((wait) => window.setTimeout(go, wait));
     return () => {
       stop();
+      later.forEach((timer) => window.clearTimeout(timer));
       events.forEach((name) => window.removeEventListener(name, stop));
     };
   }, []);

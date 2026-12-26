@@ -559,6 +559,7 @@
   .hits > .hits-say { margin: 2px 0 16px; color: var(--spot); }
   .hits > .hits-also { margin: 34px 0 10px; color: var(--spot); font: 700 1.0625rem/1.4 var(--d-font-sans); letter-spacing: 0; }
   .hits > p a, .none p a { color: inherit; font-weight: 750; text-underline-offset: 4px; white-space: nowrap; }
+  .hits > .btns { margin-bottom: 20px; }
   .hits > p button { min-height: 44px; padding: 0; border: 0; background: none; color: #c8121a; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
   /* Coffee, ice cream and shakes are lists of near-identical packs: rows on a phone, a shelf on a desk. */
   @media (max-width: 899px) {
