@@ -48,6 +48,8 @@ function useSheet() {
   const added = useRef(new Set<string>());
   /** The item that's open, and what its box last held. */
   const now = useRef({ search: "", item: "", key: "", title: "", text: "" });
+  /** A tap changes the box a moment after it lands. Closing the sheet doesn't wait for that moment. */
+  const due = useRef<(() => void) | null>(null);
 
   function open(next: AskAbout) {
     const search = next.typed ? next.question : "";
@@ -75,7 +77,8 @@ function useSheet() {
     }
     const before = boxIn(sheet.current);
     if (before !== undefined) now.current.text = before;
-    requestAnimationFrame(() => {
+    due.current = () => {
+      due.current = null;
       const text = sheet.current ? boxIn(sheet.current) : undefined;
       if (text === undefined || before === undefined) return;
       now.current.text = text;
@@ -89,10 +92,13 @@ function useSheet() {
       const own = added.current.has(key) ? without(text, suggest) : text;
       if (own === search || !own.trim()) edits.current.delete(search);
       else edits.current.set(search, { text: own, on: item });
-    });
+    };
+    if (tap) requestAnimationFrame(() => due.current?.());
+    else due.current();
   }
 
   function close() {
+    due.current?.();
     const { key, title } = now.current;
     const off = title !== WHOLE && sheet.current?.querySelector("h2")?.textContent === WHOLE;
     if (off) {
