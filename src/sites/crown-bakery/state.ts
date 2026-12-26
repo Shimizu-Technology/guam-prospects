@@ -51,8 +51,8 @@ export function useFirstPaint(): boolean {
 }
 
 export type Asking =
-  | { kind: "item"; item: Item; /** Asked from the kitchen list, so the question is how many and which days. */ kitchen?: boolean }
-  | { kind: "size"; size: string; servings: string; stock?: string; ahead: string; /** Days of notice the slowest flavor needs. */ notice: number }
+  | { kind: "item"; item: Item; /** Asked from the kitchen list, so the question is how many and which days. */ kitchen?: boolean; /** A regular order by its size or its words, asked from a search. */ bulk?: boolean; /** What they typed to find it. */ typed?: string }
+  | { kind: "size"; size: string; servings: string; stock?: string; ahead: string; /** Days of notice the slowest flavor needs. */ notice: number; typed?: string }
   | { kind: "supply" }
   | { kind: "search"; words: string; page: Page };
 

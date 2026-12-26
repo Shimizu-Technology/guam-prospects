@@ -72,8 +72,7 @@ const page = (text) => {
   const { kicker, headline, line } = opening(now);
   return [kicker, headline, line, ...sliderSides(sliderDays(now)[0]).map((side) => side.join(" ")), artisan(now).line].map(plain);
 };
-const mostDays = "In the shop most days";
-const inShop = "Most breads are in the shop daily. Some are baked in small numbers.";
+const inShop = "Or come in and see what’s on the shelves.";
 
 test("every state of an ordinary Tuesday", () => {
   const today = ["By 2 pm, pick up Wednesday", "After 2, pick up Thursday"];
@@ -134,10 +133,9 @@ test("no order placed on, or running over, a big holiday is promised, whichever 
 test("the case that slipped: Christmas Eve, trying Christmas afternoon", () => {
   const now = guam("2026-12-24T11:00:00");
   const christmasAfternoon = sliderClock(now.today + 1, 16 * 60 + 40);
-  assert.equal(tryAt(now, christmasAfternoon).headline, "Tomorrow is Christmas. Call to check pickup days.");
+  assert.equal(tryAt(now, christmasAfternoon).headline, "That’s Christmas. Call to check pickup days.");
   assert.deepEqual(breadTicket(now, christmasAfternoon), ["Call first", "Fri 25 is Christmas"]);
-  // The eve itself is an ordinary day on the shelves.
-  assert.deepEqual(breadTicket(now, now), [mostDays, "Call first: Fri 25 is Christmas"]);
+  assert.deepEqual(breadTicket(now, now), ["Call first", "Fri 25 is Christmas"]);
   assert.deepEqual(sliderSides(now.today + 1), [["By 2 pm, for Saturday", "Call first"], ["After 2, for Sunday", "Call first"]]);
 });
 
@@ -156,9 +154,9 @@ test("tickets carry their condition", () => {
     const now = guam(text);
     return breadTicket(now, now).map(plain);
   };
-  assert.deepEqual(ticket("2026-12-15T11:00:00"), [mostDays, "Sure for Wed 16 if ordered by 2"]);
-  assert.deepEqual(ticket("2026-12-15T15:00:00"), [mostDays, "Sure for Thu 17 if ordered by 2 tomorrow"]);
-  assert.deepEqual(ticket("2026-12-15T22:00:00"), [mostDays, "Sure for Thu 17 if ordered by 2 tomorrow"]);
+  assert.deepEqual(ticket("2026-12-15T11:00:00"), ["Sure for Wed 16", "if ordered by 2"]);
+  assert.deepEqual(ticket("2026-12-15T15:00:00"), ["Sure for Thu 17", "if ordered by 2 tomorrow"]);
+  assert.deepEqual(ticket("2026-12-15T22:00:00"), ["Sure for Thu 17", "if ordered by 2 tomorrow"]);
   assert.deepEqual(artisan(guam("2026-12-15T11:00:00")).ticket, ["Ready Thu 17", "if ordered today"]);
   assert.deepEqual(artisan(guam("2026-12-15T15:00:00")).ticket, ["From Thu 17", "call to check"]);
 });
@@ -213,7 +211,7 @@ test("the headline, the tickets and the slider's side name the same day, on both
         const shown = to ? sliderClock(to.day, to.minutes) : now;
         const minutes = to ? to.minutes : sliderRest(now, day);
         const [, answer] = sliderSides(day)[minutes > CUTOFF ? 1 : 0];
-        const [, ticket] = breadTicket(now, shown).map(plain);
+        const [ticket] = breadTicket(now, shown).map(plain);
         const { headline } = to ? tryAt(now, shown) : opening(now);
         const at = `${date} ${time} ${shortDate(day)}`;
         if (answer === "Call first") {
@@ -248,10 +246,10 @@ test("a cake's notice counts toward a holiday", () => {
 test("a time tried on the slider, and the tickets that follow it", () => {
   const says = (now, chosen) => [tryAt(now, chosen).kicker, tryAt(now, chosen).headline, ...breadTicket(now, chosen), ...artisan(now, chosen).ticket].map(plain);
   const now = guam("2026-12-15T11:00:00");
-  assert.deepEqual(says(now, sliderClock(now.today, 18 * 60 + 25)), ["If you order at 6:25 pm", "You’re sure of bread Thursday.", mostDays, "Sure for Thu 17 if ordered at 6:25 pm", "From Thu 17", "if ordered at 6:25 pm"]);
-  assert.deepEqual(says(now, sliderClock(now.today, 12 * 60)), ["If you order at 12:00 pm", "You’re sure of bread tomorrow.", mostDays, "Sure for Wed 16 if ordered at 12:00 pm", "Ready Thu 17", "if ordered at 12:00 pm"]);
-  assert.deepEqual(says(now, sliderClock(now.today + 1, 10 * 60)), ["If you order at 10:00 am tomorrow", "You’re sure of bread Thursday.", mostDays, "Sure for Thu 17 if ordered Wed 10:00 am", "Ready Fri 18", "if ordered Wed 10:00 am"]);
-  assert.deepEqual(says(now, sliderClock(now.today, CLOSES)).slice(0, 5), ["If you order at 8:00 pm", "You’re sure of bread Thursday.", mostDays, "Sure for Thu 17 if ordered at 8:00 pm", "From Thu 17"]);
+  assert.deepEqual(says(now, sliderClock(now.today, 18 * 60 + 25)), ["If you order at 6:25 pm", "You’re sure of bread Thursday.", "Sure for Thu 17", "if ordered at 6:25 pm", "From Thu 17", "if ordered at 6:25 pm"]);
+  assert.deepEqual(says(now, sliderClock(now.today, 12 * 60)), ["If you order at 12:00 pm", "You’re sure of bread tomorrow.", "Sure for Wed 16", "if ordered at 12:00 pm", "Ready Thu 17", "if ordered at 12:00 pm"]);
+  assert.deepEqual(says(now, sliderClock(now.today + 1, 10 * 60)), ["If you order at 10:00 am tomorrow", "You’re sure of bread Thursday.", "Sure for Thu 17", "if ordered Wed 10:00 am", "Ready Fri 18", "if ordered Wed 10:00 am"]);
+  assert.deepEqual(says(now, sliderClock(now.today, CLOSES)).slice(0, 5), ["If you order at 8:00 pm", "You’re sure of bread Thursday.", "Sure for Thu 17", "if ordered at 8:00 pm", "From Thu 17"]);
 });
 
 test("a time that has gone by says so, and gives the next one", () => {
@@ -260,8 +258,8 @@ test("a time that has gone by says so, and gives the next one", () => {
   assert.deepEqual([early.kicker, early.headline, early.line].map(plain), ["If you’d ordered at 1:00 pm", "You’d be sure of bread tomorrow.", "It’s 3:00 pm now, so order by 2 tomorrow for Thursday."]);
   const morning = guam("2026-12-15T11:00:00");
   const earlier = tryAt(morning, sliderClock(morning.today, 9 * 60));
-  assert.deepEqual([earlier.headline, earlier.line].map(plain), ["You’d be sure of bread tomorrow.", "There’s still time: order by 2, with a deposit."]);
-  assert.deepEqual(breadTicket(now, sliderClock(now.today, 13 * 60)).map(plain), [mostDays, "Sure for Wed 16 if you’d ordered at 1:00 pm"]);
+  assert.deepEqual([earlier.headline, earlier.line].map(plain), ["You’d be sure of bread tomorrow.", "Still time: order by 2, with a deposit."]);
+  assert.deepEqual(breadTicket(now, sliderClock(now.today, 13 * 60)).map(plain), ["Sure for Wed 16", "if you’d ordered at 1:00 pm"]);
 });
 
 test("a donut day is over when the shop closes", () => {

@@ -169,10 +169,10 @@ function useSteady(trying: boolean) {
   return text;
 }
 
-function Shelf({ rows, ticket: [day, condition], everyday }: { rows: typeof everydayShelf; ticket: Ticket; everyday?: boolean }) {
+function Shelf({ rows, ticket: [day, condition] }: { rows: typeof everydayShelf; ticket: Ticket }) {
   const { ask } = useShop();
   return (
-    <ul className="cb-shelf" data-everyday={everyday || undefined}>
+    <ul className="cb-shelf">
       {rows.map(({ item, short, art }) => (
         <li key={item.id}>
           <button type="button" onClick={() => ask({ kind: "item", item })}>
@@ -249,14 +249,13 @@ export function Home() {
           <div className="cb-wrap">
             <div className="cb-shelf-row">
               <div className="cb-shelf-head">
-                <h2 id="cb-loaves">{holiday === null ? "Order by 2 to be sure" : holiday === shown.today ? "Call first for bread" : "Call about pickup days"}</h2>
+                <h2 id="cb-loaves">{holiday !== null && holiday === shown.today ? "Call first for bread" : "On the shelves"}</h2>
                 <p>
-                  {holiday === null
-                    ? "With a deposit by 2 pm, your bread is guaranteed for the next day. Or come in and see what’s on the shelves."
-                    : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
+                  {(holiday === null || holiday !== shown.today) && "Most breads are in the shop daily. "}
+                  {holiday === null ? "With a deposit by 2 pm, yours is guaranteed for the next day." : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
                 </p>
               </div>
-              <Shelf everyday rows={everydayShelf} ticket={breadTicket(now, shown)} />
+              <Shelf rows={everydayShelf} ticket={breadTicket(now, shown)} />
             </div>
             <div className="cb-shelf-row">
               <div className="cb-shelf-head">

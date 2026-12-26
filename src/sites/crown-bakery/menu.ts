@@ -1,4 +1,3 @@
-import { searchItems } from "../../kit/search";
 import type { BreadArtName } from "./BreadArt";
 import cakes from "./cakes.json";
 import menu from "./menu.json";
@@ -28,8 +27,14 @@ export interface Item {
   stocked?: string;
   /** The menu it came from, for a name the bakery lists on two of them. */
   twin?: "Cakes" | "Pies";
-  /** Other names people type. */
+  /** Marked vegan-friendly on their bread menu. */
+  vegan?: boolean;
+  /** Other names people type for this very thing. */
   also: string;
+  /** What else it can be found by: its kind, its sizes, vegan-friendly. */
+  tags: string;
+  /** Another item on the page has the same name, so its options tell them apart. */
+  double?: boolean;
 }
 
 export interface Group {
@@ -37,14 +42,19 @@ export interface Group {
   note?: string;
   art?: BreadArtName;
   /** A photo kept beside the list. */
-  photo?: "ube" | "guamcake";
+  photo?: "ube" | "guamcake" | "slices";
+  /** The notice most of the list needs, already said in the note, so its rows don't repeat it. */
+  usual?: string;
   items: Item[];
 }
 
 /** A stretch of one page with its own ground, and an anchor to jump to. */
 export interface Band {
   id: string;
-  label: string;
+  /** Its name in the jump row. A band that carries on from the last one has none. */
+  label?: string;
+  /** The page's own section, how to order, follows this band. */
+  then?: boolean;
   ground: "wall" | "cream" | "dark" | "crest";
   photo?: "horns";
   groups: Group[];
@@ -56,15 +66,17 @@ type Cake = { about: string; days?: number; from?: string };
 /** Spellings and kitchen words for things on the menu. Nothing here is a claim. */
 const ALSO: Record<string, string> = {
   "Pullman White": "white bread sandwich loaf sliced",
-  "Whole Wheat": "wheat bread brown bread sandwich loaf",
+  "Whole Wheat": "wheat bread brown bread sandwich loaf sliced",
   "Texas Toast": "thick sliced bread",
   "Pumpernickel": "dark rye black bread",
   "Pan Tosta": "pantosta toast",
   "Jelly Rolls": "jellyroll swiss roll",
   "Cupcakes": "cup cake",
-  "9-Grain": "nine grain multigrain seeded bread",
-  "Sourdough": "sour dough bread loaf",
-  "Challah (Jewish braided bread)": "challa hallah egg bread",
+  "9-Grain": "nine grain multigrain",
+  "Sourdough": "sour dough doe doh bread loaf",
+  "Sourdough Boule": "sour dough doe doh round loaf",
+  "Sourdough Melt": "sour dough doe doh",
+  "Challah (Jewish braided bread)": "challa hallah",
   "Hamburger Buns": "burger bun",
   "Hamburger Buns (Whole Wheat)": "burger bun wheat",
   "Hot Dog Buns": "hotdog bun",
@@ -73,28 +85,53 @@ const ALSO: Record<string, string> = {
   "Ensaymada (Plain/Blueberry)": "ensaimada ensemada",
   "Milkbread with Custard (Plain, Coconut, Strawberry, or Blueberry)": "milk bread",
   "Cinnabun w/Cream Cheese Icing": "cinnamon roll bun cinnabon",
-  "Hoagies": "hoagie sub roll submarine sandwich",
+  "Hoagies": "hoagie sub roll submarine",
   "French Baguette": "baguette french stick",
-  "Bagels (Plain)": "bagel",
-  "Pig in a Blanket": "pigs in blankets sausage roll hotdog",
+  "Bagels (Plain)": "bagel bagle",
+  "Pig in a Blanket": "pigs in blankets",
   "Siopao (Chicken - mild and spicy)": "steamed bun bao",
   "Pan de Sal": "pandesal",
   "Pan de Leche": "pandeleche milk roll",
   "Velvet Cake": "red velvet",
   "Dinner Rolls (Plain)": "dinner roll",
   "Dinner Rolls (Whole Wheat)": "dinner roll",
-  "Fresh Fruit Tart": "fruit pie",
   "Eclairs": "eclair",
   "Tiramisu (Coffee Cake)": "tiramisu",
-  "Cupcake cakes": "cup cake pull apart",
+  "Cupcake cakes": "cup cake",
 };
-const GROUP_ALSO: Partial<Record<Category, string>> = {
-  "Chiffon cakes": "birthday wedding graduation party",
+/** What each list is, so "cake" finds the cakes and not the cookies. */
+const KIND: Partial<Record<Category, string>> = {
+  "Loaf bread": "loaf",
   Rolls: "roll",
-  "Ultimate cakes": "birthday wedding graduation party",
-  "Additional cakes": "birthday party",
-  "Specialty cakes": "birthday party",
+  Buns: "bun",
+  "Chiffon cakes": "cake chiffon cakes",
+  "Ultimate cakes": "cake ultimate cakes",
+  "Additional cakes": "cake",
+  "Specialty cakes": "cake party",
+  Pies: "pie",
+  Pastries: "pastry pastries",
+  Turnovers: "pastry pastries turnover",
+  Scones: "pastry pastries scone",
+  Cookies: "cookie cookies",
 };
+const PAGE_KIND: Record<Page, string> = { breads: "bread", donuts: "donut doughnut", cakes: "" };
+
+/** The 13 breads their menu marks vegan-friendly. */
+const VEGAN = new Set([
+  "Whole Wheat",
+  "9-Grain",
+  "Sourdough",
+  "Hamburger Buns (Whole Wheat)",
+  "Hot Dog Buns (Whole Wheat)",
+  "Dinner Rolls (Whole Wheat)",
+  'French Rolls 4"',
+  'French Rolls 6"',
+  'French Bread 12"',
+  "French Baguette",
+  "Sourdough Boule",
+  "Bagels (Plain)",
+  "Ciabatta",
+]);
 
 /** The home page says these are sold in the shop. */
 const STOCKED = new Set(["Cupcakes", "Jelly Rolls"]);
@@ -117,12 +154,13 @@ function split(full: string): { name: string; options?: string } {
   return withIt ? { name: withIt[1]!, options: `With ${withIt[2]!.toLowerCase()}` } : { name: full };
 }
 
-function group(category: Category, title: string, page: Page, extra: Partial<Pick<Group, "note" | "art" | "photo">> & { lead?: Lead } = {}): Group {
+function group(category: Category, title: string, page: Page, extra: Partial<Pick<Group, "note" | "art" | "photo" | "usual">> & { lead?: Lead } = {}): Group {
   return {
     title,
     note: extra.note,
     art: extra.art,
     photo: extra.photo,
+    usual: extra.usual,
     items: menu[category].map((full) => {
       const cake = (cakes as Record<string, Cake>)[full];
       return {
@@ -136,7 +174,10 @@ function group(category: Category, title: string, page: Page, extra: Partial<Pic
         notice: category !== "Pies" && cake?.days ? { days: cake.days, from: cake.from } : undefined,
         stocked: STOCKED.has(full) ? "Yes, in many flavors and designs" : undefined,
         twin: full.startsWith("Cheesecake") ? (category === "Pies" ? "Pies" : "Cakes") : undefined,
-        also: [ALSO[full], GROUP_ALSO[category], inches(full), page === "cakes" && cake && category !== "Pies" ? CAKE_SIZES : ""].filter(Boolean).join(" "),
+        vegan: page === "breads" && VEGAN.has(full),
+        double: menu[category].filter((other) => split(other).name === split(full).name).length > 1 || (page === "donuts" && split(full).name === "Chocolate") || split(full).name === "Vanilla Glazed",
+        also: ALSO[full] ?? "",
+        tags: [KIND[category], PAGE_KIND[page], page === "breads" && title.toLowerCase(), page === "breads" && VEGAN.has(full) && "vegan friendly", inches(full), page === "cakes" && cake && category !== "Pies" ? CAKE_SIZES : ""].filter(Boolean).join(" "),
       };
     }),
   };
@@ -144,12 +185,12 @@ function group(category: Category, title: string, page: Page, extra: Partial<Pic
 
 /** The published names carry the days ("Maple Bacon - Sunday/Wednesday"); the page shows them on their own. */
 const premium: Item[] = [
-  { id: "maple-bacon", full: "Maple Bacon", name: "Maple Bacon", options: "Sunday and Wednesday", group: "On their own days", lead: null, page: "donuts", days: [0, 3], also: "" },
-  { id: "ube", full: "Ube (with Ube Cream or Toasted Coconut)", name: "Ube", options: "With ube cream or toasted coconut, Tuesday and Thursday", group: "On their own days", lead: null, page: "donuts", days: [2, 4], also: "purple yam" },
+  { id: "maple-bacon", full: "Maple Bacon", name: "Maple Bacon", options: "Sunday and Wednesday", group: "On their own days", lead: null, page: "donuts", days: [0, 3], also: "", tags: "donut doughnut sunday wednesday" },
+  { id: "ube", full: "Ube (with Ube Cream or Toasted Coconut)", name: "Ube", options: "With ube cream or toasted coconut, Tuesday and Thursday", group: "On their own days", lead: null, page: "donuts", days: [2, 4], also: "purple yam", tags: "donut doughnut tuesday thursday" },
 ];
 
 /** Their "Specialty Cakes and Customization", first in its list as it is on their page. */
-const custom: Item = {
+export const custom: Item = {
   id: "custom-and-photo-cakes",
   full: "Custom and photo cakes",
   name: "Custom and photo cakes",
@@ -158,9 +199,11 @@ const custom: Item = {
   lead: null,
   page: "cakes",
   custom: true,
+  tags: "cake party",
   also:
-    "customized personalized special design decorated theme themed picture print printed edible image character cartoon superhero princess unicorn dinosaur " +
-    "number age name logo company sports team flag birthday wedding anniversary graduation baby shower christening",
+    "custom customized personalized special design decorated theme themed picture print printed edible image character cartoon superhero princess unicorn dinosaur " +
+    "number logo company sports team flag birthday wedding anniversary graduation baby shower christening baptism baptismal communion " +
+    "debut quince quinceanera tier tiered spiderman spider foto christmas valentines mothers fathers easter",
 };
 const party = group("Specialty cakes", "For a party", "cakes", { photo: "guamcake" });
 
@@ -170,7 +213,7 @@ export const bands: Record<Page, Band[]> = {
       id: "loaves",
       label: "Loaves",
       ground: "wall",
-      groups: [group("Loaf bread", "Loaves", "breads", { lead: "next", art: "pullman" })],
+      groups: [group("Loaf bread", "Loaves", "breads", { lead: "next", photo: "slices" })],
     },
     {
       id: "artisan",
@@ -203,15 +246,20 @@ export const bands: Record<Page, Band[]> = {
     },
   ],
   cakes: [
+    { id: "party", ground: "wall", groups: [{ ...party, items: [custom, ...party.items] }] },
     {
       id: "cakes",
       label: "Cakes",
+      ground: "cream",
+      groups: [group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy. Other fillings and frostings are available." })],
+    },
+    {
+      id: "more-cakes",
       ground: "wall",
+      then: true,
       groups: [
-        group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy. Other fillings and frostings are available." }),
-        group("Ultimate cakes", "Ultimate cakes", "cakes", { note: "Richer and creamier. Order the larger sizes ahead." }),
+        group("Ultimate cakes", "Ultimate cakes", "cakes", { note: "Richer and creamier. Order 8\u00a0×\u00a012\u00a0in and larger 3 days ahead.", usual: "3 days ahead for 8 × 12 in and larger" }),
         group("Additional cakes", "More cakes", "cakes"),
-        { ...party, items: [custom, ...party.items] },
       ],
     },
     { id: "pies", label: "Pies", ground: "cream", groups: [group("Pies", "Pies", "cakes")] },
@@ -236,25 +284,6 @@ export const pages: Record<Page, { label: string; noun: string; example: string;
   cakes: { label: "cakes and pastries", noun: "cakes, pies, pastries and cookies", example: "Try carrot cake", items: bands.cakes.flatMap((b) => b.groups.flatMap((g) => g.items)) },
 };
 
-/**
- * Things called by the words typed come first ("rye" is Rye before it's a dark rye), then their
- * other names, then anything with the words in its description ("cherry", "walnuts").
- */
-export function find(page: Page, query: string): Item[] {
-  const { items, label } = pages[page];
-  // An option isn't a name: "red velvet" is the Velvet Cake before it's a flavor of crinkles.
-  const called = (item: Item) => item.name;
-  const named = (item: Item) => `${item.full} ${item.also} ${item.group} ${label}`;
-  const all = searchItems(items, query, (item) => `${named(item)} ${item.about ?? ""}`);
-  const tiers = [new Set(searchItems(items, query, called)), new Set(searchItems(items, query, named))];
-  const tier = (item: Item) => tiers.findIndex((set) => set.has(item) && all.includes(item));
-  const typed = query.trim().toLowerCase().replace(/s$/, "");
-  const exact = (item: Item) => (item.name.toLowerCase().replace(/s$/, "") === typed ? 0 : 1);
-  const first = all.filter((item) => tier(item) === 0).sort((a, b) => exact(a) - exact(b));
-  const second = all.filter((item) => tier(item) === 1);
-  return [...first, ...second, ...all.filter((item) => tier(item) < 0)];
-}
-
 const pick = (page: Page, full: string) => pages[page].items.find((item) => item.full === full)!;
 
 const shelf = (entries: [full: string, short: string, art: BreadArtName][]) => entries.map(([full, short, art]) => ({ item: pick("breads", full), short, art }));
@@ -277,6 +306,8 @@ export const artisanShelf = shelf([
 export const kitchenBreads: { item: Item; label: string }[] = [
   ["Hamburger Buns", "Hamburger buns"],
   ["Hot Dog Buns", "Hot dog buns"],
+  ["Hamburger Buns (Whole Wheat)", "Whole wheat hamburger buns"],
+  ["Hot Dog Buns (Whole Wheat)", "Whole wheat hot dog buns"],
   ["Slider Buns", "Slider buns"],
   ["Hoagies", "Hoagies"],
   ['French Rolls 4"', "French rolls, 4\u00a0in"],
@@ -284,7 +315,7 @@ export const kitchenBreads: { item: Item; label: string }[] = [
   ['French Bread 12"', "French bread, 12\u00a0in"],
   ["Dinner Rolls (Plain)", "Dinner rolls"],
   ["Texas Toast", "Texas toast"],
-  ["Whole Wheat", "Whole wheat"],
+  ["Whole Wheat", "Whole wheat loaf"],
 ].map(([full, label]) => ({ item: pick("breads", full!), label: label! }));
 
 /** "3 days for 8 × 12 in and larger" */

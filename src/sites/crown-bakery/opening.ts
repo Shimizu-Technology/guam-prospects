@@ -57,7 +57,7 @@ export function closing(clock: OrderClock): string {
 }
 
 /** Ordering is a guarantee, never a requirement, so this stands under every ordinary headline. */
-const IN_SHOP = "Most breads are in the shop daily. Some are baked in small numbers.";
+const COME_IN = "Or come in and see what’s on the shelves.";
 
 /** What the page says first: the clock, the one thing to do about bread, and what's on the shelves. */
 export function opening(clock: OrderClock): Opening {
@@ -81,7 +81,7 @@ export function opening(clock: OrderClock): Opening {
   if (holiday !== null) {
     // The night before, the first question is whether the shop opens at all.
     const come = phase === "after-close" && holiday === today + 1;
-    return { kicker, headline: `${holidayNote(holiday, today)}. Call ${come ? "before you come" : "to check pickup days"}.`, line: IN_SHOP, action };
+    return { kicker, headline: `${holidayNote(holiday, today)}. Call ${come ? "before you come" : "to check pickup days"}.`, line: come ? "The shop is open most holidays." : COME_IN, action };
   }
 
   const left = CUTOFF - minutes;
@@ -95,7 +95,7 @@ export function opening(clock: OrderClock): Opening {
           : left === 0
             ? `Last minute to be sure of bread ${next}.`
             : `${left} ${left === 1 ? "minute" : "minutes"} left to be sure of bread ${next}.`;
-  return { kicker, headline, line: IN_SHOP, action };
+  return { kicker, headline, line: COME_IN, action };
 }
 
 /** Whether a time tried on the slider has already gone by. */
@@ -109,7 +109,8 @@ export function tryAt(now: OrderClock, chosen: OrderClock): Opening {
   const action = doors(now) === "closed" ? "breads" : "call";
   const holiday = breadHoliday(chosen);
   if (holiday !== null) {
-    return { kicker, headline: `${holidayNote(holiday, now.today)}. Call to check pickup days.`, line: "The shop is open most holidays.", action };
+    // The line above has just named the day, so it isn't "tomorrow" twice.
+    return { kicker, headline: `${holiday === chosen.today ? `That’s ${holidayOn(holiday)}` : holidayNote(holiday, now.today)}. Call to check pickup days.`, line: "The shop is open most holidays.", action };
   }
   if (past) {
     return {
@@ -117,7 +118,7 @@ export function tryAt(now: OrderClock, chosen: OrderClock): Opening {
       headline: `You’d be sure of bread ${dayName(chosen.breadDay, now.today)}.`,
       line:
         now.orderDay === now.today
-          ? `There’s still time: order by${NB}2, with a deposit.`
+          ? `Still time: order by${NB}2, with a deposit.`
           : `It’s ${clockTime(now.minutes)} now, so order by${NB}2 ${dayName(now.orderDay, now.today)} for ${weekday(now.breadDay)}.`,
       action,
     };
@@ -125,7 +126,7 @@ export function tryAt(now: OrderClock, chosen: OrderClock): Opening {
   return {
     kicker,
     headline: `You’re sure of bread ${dayName(chosen.breadDay, now.today)}.`,
-    line: chosen.orderDay > chosen.today ? `Past the 2${NB}pm cutoff, it’s a day later. Leave a deposit.` : `By${NB}2 with a deposit, it’s guaranteed.`,
+    line: chosen.orderDay > chosen.today ? `Past 2${NB}pm it’s a day later, with a deposit.` : `By${NB}2 with a deposit, it’s guaranteed.`,
     action,
   };
 }
@@ -143,17 +144,15 @@ function ifOrdered(now: OrderClock, shown: OrderClock): string {
   return shown.today === now.today ? `if ordered at${NB}${time}` : `if ordered ${weekday(shown.today).slice(0, 3)}${NB}${time}`;
 }
 
-/** Everyday bread is on the shelves without an order, so its ticket says that first and the guarantee second. */
+/** The guarantee. Which breads are out on a given day isn't published, so a ticket never promises that. */
 export function breadTicket(now: OrderClock, shown: OrderClock): Ticket {
   const holiday = breadHoliday(shown);
-  if (holiday === shown.today) return callFirst(holiday);
-  if (holiday !== null) return [MOST_DAYS, `Call first: ${about(holiday)}`];
+  if (holiday !== null) return callFirst(holiday);
   const sure = `Sure for ${shortDate(shown.breadDay).replace(" ", NB)}`;
-  if (shown !== now) return [MOST_DAYS, `${sure} ${ifOrdered(now, shown)}`];
+  if (shown !== now) return [sure, ifOrdered(now, shown)];
   const by = shown.orderDay === now.today ? "" : ` ${dayName(shown.orderDay, now.today)}`;
-  return [MOST_DAYS, `${sure} if ordered by${NB}2${by}`];
+  return [sure, `if ordered by${NB}2${by}`];
 }
-const MOST_DAYS = "In the shop most days";
 
 export interface Artisan {
   /** Two days after the day it's ordered. The bakery publishes no cutoff time for these. */
