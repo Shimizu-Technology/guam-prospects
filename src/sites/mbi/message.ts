@@ -8,7 +8,7 @@ export interface Ask {
   about: [label: string, value: string][];
   /** Whatever they typed, exactly. Our own plain question only when they typed nothing. */
   question: string;
-  /** Our plain question, offered under their words. It's added only when they tap it. */
+  /** Our plain question. Under their words it's only offered. When the box opens with it, it leaves and comes back with the item. */
   suggest?: string;
   /** Set when the visitor has already said which office they want. */
   island?: Island;
@@ -36,12 +36,13 @@ export function askAbout(p: Product, found?: Pick<Found, "text" | "whole">, show
   const about: [string, string][] = [[typed && !found.whole ? "Closest item listed" : "Item", fullName(p)]];
   if (shown) about.push(["Kind", shown]);
   const title = `Ask about ${p.brand || p.name === "US beef" ? fullName(p) : p.name.toLowerCase()}`;
-  return typed ? { title, about, question: typed, suggest: standard(p) } : { title, about, question: standard(p) };
+  return { title, about, question: typed || standard(p), suggest: standard(p) };
 }
 
 /** Two things that go on one plate, in one question. */
 export function askAboutBoth(label: string, a: Product, b: Product): Ask {
-  return { title: `Ask about ${label.toLowerCase()}`, about: [["Items", `${fullName(a)}, and ${fullName(b)}`]], question: "Are both of these in stock, and what’s the price of each?" };
+  const question = "Are both of these in stock, and what’s the price of each?";
+  return { title: `Ask about ${label.toLowerCase()}`, about: [["Items", `${fullName(a)}, and ${fullName(b)}`]], question, suggest: question };
 }
 
 /** No item picked: what they typed is the whole message. The offer under it fits what they asked about. */
@@ -49,5 +50,5 @@ export const askFor = ({ text, untold, service }: Pick<Found, "text" | "untold" 
   title: "Ask a question",
   about: [],
   question: text,
-  suggest: untold ? "Can you check the labels for me?" : service ? "When can someone call me back?" : "Is this in stock, and what’s the price?",
+  suggest: untold ? "Can you check this for me?" : service ? "When can someone call me back?" : "Is this in stock, and what’s the price?",
 });

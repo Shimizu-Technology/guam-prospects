@@ -136,8 +136,11 @@ export function RangePage() {
     if (!unsaved) return;
     setUnsaved(false);
     const next = new URLSearchParams(params);
-    if (query) next.set("q", query);
-    else next.delete("q");
+    if (query) {
+      // Typing searches everything again.
+      next.set("q", query);
+      next.delete("hour");
+    } else next.delete("q");
     setParams(next, { replace: true, state: { typed: true } });
   };
   const ask = (next: Ask) => {
@@ -160,8 +163,11 @@ export function RangePage() {
   const seenFor = useMemo(() => (looked ? find(PRODUCTS, looked) : undefined), [looked]);
   // Whatever is in the box now is the question, even if the list is a letter behind.
   const found = seenFor && { ...seenFor, text: typed };
-  const items = found?.items ?? (hour ? PRODUCTS.filter((p) => p.hour === hour.id) : PRODUCTS);
-  const like = found?.like ?? [];
+  // "No Doritos", then 3 pm: the hour narrows the search, and Doritos stay out.
+  const within = found && hour && !unsaved && query === params.get("q") ? hour : undefined;
+  const inHour = (some: Product[]) => (within ? some.filter((p) => p.hour === within.id) : some);
+  const items = inHour(found?.items ?? (hour ? PRODUCTS.filter((p) => p.hour === hour.id) : PRODUCTS));
+  const like = inHour(found?.like ?? []);
 
   // "Search the full list" lands with the cursor in the box, after the page itself has taken focus.
   const [wantsSearch] = useState(() => Boolean((state as { search?: boolean } | null)?.search));
@@ -172,7 +178,7 @@ export function RangePage() {
   }, [wantsSearch]);
 
   // A new hour or search starts at the top of its list, if the old list was scrolled past it.
-  const view = looked ? "search" : (hour?.id ?? "all");
+  const view = looked ? (within ? `search ${within.id}` : "search") : (hour?.id ?? "all");
   const lastView = useRef(view);
   useEffect(() => {
     if (lastView.current === view) return;
@@ -180,10 +186,16 @@ export function RangePage() {
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start" });
   }, [view]);
 
+  const pickHour = (id: string) => {
+    if (found?.refused) setParams({ hour: id, q: query });
+    else setParams({ hour: id });
+  };
+
   let status = hour ? `${hour.name}: ${items.length} listings ${POSTS}.` : EVERYTHING;
   if (found) {
     if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
     else if (items.length + like.length > 0) status = "These come closest. Your question goes as you typed it.";
+    else if (within && found.items.length + found.like.length > 0) status = `None of these are listed under ${within.name}. Ask us.`;
     else if (found.service) status = "";
     else status = found.untold ? "We can’t tell from here. Ask us." : "We couldn’t match that wording. Ask us.";
   }
@@ -249,11 +261,11 @@ export function RangePage() {
       <div className="mbi-ways">
         <div className="mbi-wrap">
           <div className="mbi-hours" role="group" aria-label="Show everything, or one hour of the day">
-            <button type="button" aria-pressed={view === "all"} onClick={() => setParams({})}>
+            <button type="button" aria-pressed={view === "all"} onClick={() => setParams(within ? { q: query } : {})}>
               <b>All</b> <span>{PRODUCTS.length} listed</span>
             </button>
             {HOURS.map((h) => (
-              <button key={h.id} type="button" aria-pressed={view === h.id} onClick={() => setParams({ hour: h.id })}>
+              <button key={h.id} type="button" aria-pressed={view === h.id || within?.id === h.id} onClick={() => pickHour(h.id)}>
                 <b>{h.time}</b> <span>{h.name}</span>
               </button>
             ))}
@@ -277,7 +289,7 @@ export function RangePage() {
             ))}
           </nav>
         )}
-        {view === "all" || view === "search" ? (
+        {view === "all" || looked ? (
           (found ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} ask={ask} open={Boolean(found) || opened.includes(kind.id)} onOpen={() => setOpened((now) => [...now, kind.id])} />)
         ) : (
           <Stretch products={items} ask={ask} />

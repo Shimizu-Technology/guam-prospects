@@ -78,7 +78,7 @@ test("an item picked without typing opens with the plain question, and the kind 
   for (const p of products) {
     const { question, suggest } = askAbout(p);
     assert.match(question, STANDARD, p.id);
-    assert.equal(suggest, undefined);
+    assert.equal(suggest, question);
   }
   assert.deepEqual(askAbout(products.find((p) => p.id === "sunkist-premium-juice"), undefined, "Orange").about.at(-1), ["Kind", "Orange"]);
 });
@@ -230,4 +230,46 @@ test("nothing typed can stop the page", () => {
   }
   const order = `${long.slice(0, 1200)}\nNo substitutions, and call before 6`;
   assert.ok(askFor(find(products, order)).question.endsWith("No substitutions, and call before 6"));
+});
+
+/** Every way we've thought of to turn something down. The X is a brand or a product of ours. */
+const TURNING_DOWN = [
+  "no X", "without any X for us", "not X for me", "skip the X", "hold the X", "X is a no-go", "X is off the table", "we don't want X", "please don't send X", "anything but X", "any brand but X", "anything apart from X",
+  "other than X", "rather than X", "aside from X", "besides X", "X-free", "leave out X", "leave X off", "keep the X out", "never X", "nix the X", "can't do X", "not a fan of X", "we hate X", "ditch the X", "steer clear of X",
+  "stay away from X", "minus X", "exclude X please", "omit X", "nothing by X", "everything except X", "all but X", "scratch the X", "drop the X", "pass on X", "cancel the X", "forget X", "nobody likes X", "X didn't sell last time", "enough X already", "zero X", "tired of X", "X is too expensive", "we already have X", "got plenty of X", "could you swap the X", "that isn't X", "X no", "X not wanted", "X banned at our school",
+];
+const slip = (word) => (word.length < 6 ? word : word.slice(0, 3) + word.slice(4));
+
+test("a brand or a product they turn down never shows, in any wording, spelled right or not", () => {
+  const brands = [...new Set(products.map((p) => p.brand).filter(Boolean))].map((brand) => [brand, (p) => p.brand === brand]);
+  const kinds = ["shampoo", "ketchup", "detergent", "ice cream", "corned beef"].map((kind) => [kind, (p) => p.is.includes(kind)]);
+  const shown = [];
+  for (const [name, is] of [...brands, ...kinds]) {
+    const wrong = name.replace(/^\S+/, slip);
+    for (const wording of TURNING_DOWN) {
+      for (const said of new Set([name, wrong])) {
+        const typed = `what do you have, ${wording.replace("X", said)}`;
+        const got = find(products, typed);
+        if ([...got.items, ...got.like].some(is)) shown.push(typed);
+        assert.equal(askFor(got).question, typed);
+      }
+    }
+  }
+  assert.deepEqual(shown, []);
+});
+
+test("what they do want still shows beside what they don't", () => {
+  const rows = (typed) => [...find(products, typed).items, ...find(products, typed).like].map((p) => p.brand);
+  for (const typed of ["chips, not Doritos", "chips, no Dorritos", "chips no Doritos for me", "Doritos-free chips", "hold the Doritos, any chips", "2 cases chips (no Doritos), 3 cases ketchup"]) {
+    assert.ok(rows(typed).includes("Lay's"), typed);
+    assert.ok(!rows(typed).includes("Doritos"), typed);
+    assert.ok(find(products, typed).refused, typed);
+  }
+  assert.ok(!rows("chips no Doritos or Cheetos").includes("Cheetos"));
+  assert.deepEqual(rows("dish soap, no palmolve"), ["Ajax"]);
+  assert.deepEqual(rows("ketchup, no Sunist"), ["Heinz"]);
+  // These say no to nothing on the list.
+  for (const typed of ["no rush on the ketchup", "ketchup, not today", "I can't find ketchup", "do you not have ketchup", "ketchup, no lids", "ketchup, no substitutions", "drop off ketchup at the dock"]) assert.ok(rows(typed).includes("Heinz"), typed);
+  // A "no" we can't place lists nothing.
+  for (const typed of ["Kleenex, not the blue ones", "shampoo not in the big bottle", "5 cases ketchup 2 cases butter. No substitutions and no peanuts"]) assert.ok(find(products, typed).untold, typed);
 });

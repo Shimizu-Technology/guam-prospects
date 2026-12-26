@@ -470,7 +470,7 @@ export const CASES = [
   ["bar soap hotel size", [], ["dial-bar-soap"]],
   ["lime dish soap", [], ["palmolive-dish-liquid", "ajax-ultra-triple-action-orange-dish-liquid"]],
   ["all purpose cleaner lavender", ["fabuloso-multi-purpose-cleaner"], []],
-  ["bleach free cleaner", [], ["fabuloso-multi-purpose-cleaner"]],
+  ["bleach free cleaner", [], []],
   ["fabric softener", [], []],
   ["mouth wash mint", [], ["colgate-mouthwash"]],
   ["charcoal body wash", ["irish-spring-charcoal-refresh-body-wash"], []],
