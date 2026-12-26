@@ -369,6 +369,8 @@ const HARMLESS = [
   /\bleave (?:it |them |the order |my order )?(?:at|by|with|on) (?:the|our|my) (?:front |back |side |loading )?(?:desk|door|dock|gate|counter|guard|porch|office|reception|entrance)\b|\b(?:\w+ )?(?:less|reduced|low) (?:sodium|fat|sugar|salt|carb)\b/g,
   /\bzero (?:sugar|fat|sodium|salt|calories?|caffeine)\b/g,
   /\b(?:done|finished|through) with (?:my|the|our) (?:order|list|shopping|form)\b/g,
+  // "no pallet", "no delivery on Sunday", "no straws needed", "we don't have an account yet"
+  /\b(?:no|without) (?:pallets?|deliver(?:y|ies) (?:on|before|after|during|this|next|today|tomorrow|until|till|please)|(?:straws?|utensils|bags?|receipts?|signatures?|delivery|help|reply) (?:needed|necessary)|po box|answer)\b|\b(?:dont|do not) have (?:an? |any |our |the )?(?:account|login|invoice|po|purchase order|forklift|loading dock|dock)\b/g,
   // "nobody answered the phone", "is there one without too much sugar", "drop by with a quote", "pricing out a proposal"
   /\b(?:nobody|no one) (?:answers|answered|picked up|picks up|called|replied)\b|\bwithout (?:too much|a lot of|so much) (?:sugar|fat|salt|sodium|caffeine)\b|\b(?:drop|dropping|swing) by\b|\bpricing out\b|\b(?:find|finding|found|figure|figuring) out\b|\bswitch(?:ing)? (?:our|my|the|up our|up the) menu(?: up)?\b|\b(?:prices?|costs?) (?=(?:\w+ ){1,4}drop\b)|\b(?:sizes?|colou?rs?|flavou?rs?|kinds?|types?|brands?|options?) (?=(?:\w+ ){1,8}besides\b)|\bbesides (?:the )?(?:large|medium|small|plain|regular|that size|these)$|\bdrop if (?:i|we) (?:get|buy|order|take)\b|\bcost u less\b/g,
   /\bnot only\b|\bnothing else\b|\bno name\b|\bnon[\s-]?stick\b/g,
@@ -406,6 +408,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");
   // "need the milk out of my walk-in", "how do we get out of the milk order"
   typed = typed.replace(/\b(?:need|want|get) (?:[\w%]+ ){1,4}out of (?=(?:my|our|the|here)\b)|\b(?:do|can) (?:we|i) get out of\b/g, "no ");
+  // "milk 6, ice cream 0", "coke x5, sprite x0". "Coke 0" alone may be Coke Zero.
+  if (/\d/.test(typed.replace(/\b0\b/g, "")) && /[a-z)] ?x?0(?= ?(?:[,;|]|cases?\b|cs\b|and\b|$))/.test(typed.replace(/\d[\d.,]*0\b/g, "9"))) return true;
   return SAYS_NO.test(withoutHarmless(typed));
 }
 
