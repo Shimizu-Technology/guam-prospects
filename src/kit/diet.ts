@@ -372,6 +372,8 @@ const HARMLESS = [
   /\b(?:fly|flying|flies|ship|shipping|head|heading|sail|deploy) out\b(?! (?:the|my|our)\b)|\b(?:sells?|selling) out\b|\b(?:grill|cook|camp) out\b|\b(?:dont|do not) (?:judge|laugh|tell (?:my|him|her|anyone))\b/g,
   // "no problem if frozen"
   /\bno (?:problem|big deal|issue|worries) (?:if|with|when) (?:its |theyre |it is |they are )?(?:frozen|fresh|chilled|late|early|small|big|large|a little|not \w+)\b/g,
+  // "no gate pass needed"
+  /\bno (?:gate pass|base pass|pass|badge|escort|appointment|reservation|id|forklift|liftgate|lift gate|dock) (?:is )?(?:needed|required|necessary)\b/g,
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
