@@ -70,7 +70,7 @@ export default function PepsiGuamSite() {
         <Route path="harmon" element={<HarmonPage onAskAbout={open} />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {ask && <AskSheet title={ask.title} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.typed ? ask.suggest : ask.question} messageLabel="Question from the website:" onClose={() => setAsk(null)} />}
+      {ask && <AskSheet title={ask.title} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.typed ? ask.suggest : ask.question} typed={ask.typed} messageLabel="Question from the website:" onClose={() => setAsk(null)} />}
     </SiteFrame>
   );
 }
