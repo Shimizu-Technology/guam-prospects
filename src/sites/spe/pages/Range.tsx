@@ -110,7 +110,9 @@ export function Range() {
     : typeof finder === "object"
       ? finder.search(query)
       : { found: [], other: { topic: "general", text: typed } };
-  const unsure = read.held !== undefined && shown !== typed;
+  const unsure = read.held !== undefined && (shown !== typed || !read.held.length);
+  /** Something of it reads plainly. Otherwise only asking is safe. */
+  const partly = unsure && read.held!.length > 0;
   const result = read.held && !unsure ? { ...read, found: read.held } : read;
   const everywhere = result.found;
   const found = everywhere.filter(({ line }) => group === "all" || line.group === group);
@@ -328,8 +330,8 @@ export function Range() {
                   {t(copy.placeLink)}
                 </SiteLink>
               )}
-              <button type="button" className="spe-link" onClick={waiting ? again : unsure ? reveal : elsewhere ? () => filter("all") : everything}>
-                {t(waiting ? copy.failedRetry : unsure ? copy.unsureShow : elsewhere ? copy.showAll : copy.emptyBack)}
+              <button type="button" className="spe-link" onClick={waiting ? again : partly ? reveal : elsewhere ? () => filter("all") : everything}>
+                {t(waiting ? copy.failedRetry : partly ? copy.unsureShow : elsewhere ? copy.showAll : copy.emptyBack)}
               </button>
             </div>
           </div>

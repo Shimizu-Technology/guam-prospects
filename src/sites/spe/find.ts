@@ -1,5 +1,5 @@
 import { dietRequest, saysNo } from "../../kit/diet";
-import { unsureWords } from "../../kit/plain";
+import { partsToShow, unsureWords } from "../../kit/plain";
 import { LISTED as LINES, listed as line, type Listed as Line } from "./listed";
 import { readings, romaji } from "./readings";
 import type { GoodsId } from "./art/Goods";
@@ -40,7 +40,7 @@ export interface Result {
   topic?: "trade" | "place";
   /** Parts of a longer order with nothing on the list. The page names each one, so none goes missing. */
   also?: string[];
-  /** The search matched these, but has words that aren't plain searching or ordering, so it may mean the opposite. The page says so and shows them only when asked. */
+  /** The search has words that aren't plain searching or ordering, so it may mean the opposite. The page says so, and shows these only when asked: the lines for the parts that read plainly by themselves. Often none. */
   held?: Found[];
   /** They asked to see what there is, so this is the whole list. */
   browse?: boolean;
@@ -424,6 +424,8 @@ function respell(tokens: Token[]): Token[] {
     if (run.length < 3 || run.length > 24 || (reads(run) && cover(run).every(({ kind }) => kind !== "and"))) continue;
     for (let length = run.length; length > 2; length -= 1) {
       const typed = run.slice(0, length);
+      // Written right as it stands, before a と: ティーパックとアメニティ.
+      if (DICTIONARY.has(typed.map(({ text }) => text).join("")) && cover(run.slice(length))[0]?.kind === "and") break;
       const right = LOOSE.get(loose(typed.map(({ text }) => text).join("")));
       if (!right || !reads(run.slice(length))) continue;
       out.splice(i, length, { ...typed[0]!, text: right, to: typed.at(-1)!.to, slip: true });
@@ -1013,7 +1015,7 @@ function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: bo
 }
 
 /** More ways to say no than the kit's last check knows. A wrong guess here only asks the buyer to write to us. Read in hiragana. */
-const NO_MORE = /\b(?:hold the|(?:86|eighty six) (?:the|all|on)|scrap|cancel\w*|quit\w*|stop(?:ped|ping)? (?:the|all|any|with|\w+ing)|against|away from|void|lay off|(?:steer|stay|keep|staying|keeping) (?:clear|away|off)|done with|pass on|cut (?:out )?the|get rid of|lose the|drop the|(?:leave|strike|veto\w*|scratch) the|gone off|so last year|last year (?:it )?was|spill\w*|swap\w*|replac\w*|remov\w*|off (?:limits|my|our|the|this)|(?<!dont |not )(?:forget|forgot) (?:about )?(?:the|that|those)|no ?(?:body|one)|ha(?:s|ve) to go|(?:problem|trouble|issue) (?:for|with)|\w+ less (?=[a-z])|(?:sick|tired) of|can go(?= *$)|let (?:the )?(?:\w+ ){1,3}go|later maybe|maybe later|was last (?:year|month)|we r good|in hot water|free kitchen|ng|dame|yamete|igai|nuki|iranai|muri|kekko)\b/;
+const NO_MORE = /\bgiv(?:e|ing)\b.*\ba (?:miss|pass|rest|skip|break|swerve)\b|\b(?:hold the|(?:86|eighty six) (?:the|all|on)|scrap|cancel\w*|quit\w*|stop(?:ped|ping)? (?:the|all|any|with|\w+ing)|against|away from|void|lay off|(?:steer|stay|keep|staying|keeping) (?:clear|away|off)|done with|pass on|cut (?:out )?the|get rid of|lose the|drop the|(?:leave|strike|veto\w*|scratch) the|gone off|so last year|last year (?:it )?was|spill\w*|swap\w*|replac\w*|remov\w*|off (?:limits|my|our|the|this)|(?<!dont |not )(?:forget|forgot) (?:about )?(?:the|that|those)|no ?(?:body|one)|ha(?:s|ve) to go|(?:problem|trouble|issue) (?:for|with)|\w+ less (?=[a-z])|(?:sick|tired) of|can go(?= *$)|let (?:the )?(?:\w+ ){1,3}go|later maybe|maybe later|was last (?:year|month)|we r good|in hot water|free kitchen|ng|dame|yamete|igai|nuki|iranai|muri|kekko)\b/;
 const NO_JA = /抜き|ぬき|除[いくき外]|避け|さけて|拒否|無理|苦手|(?<!好き)嫌[いっ]|だめ|駄目|不可|無用|無し|やめ|止め|断[りっわる]|省[いき]|外し|控えて|いらん|要ら|いらな|勘弁|きゃんせる|取り?消|は(?:結構|けっこう)(?!です?か)|はぱす|もう(?:いい|十分|充分)|中止|禁|間に合って|なくて(?:も)?(?:いい|よい|良い|大丈夫|結構)|見送|見合わせ|削[っりる]|抜[いか]|(?:入れ|使わ|載せ|のせ|含ま)ず|(?<=[ぁ-んー一-龯])(?<![とや])なし/;
 /** ありませんか asks for it, 足りない is running short of it, and 急ぎません is about time. None of them rules a thing out. */
 const POLITE = /(?:あり|ござい|おり|(?:売|扱)って(?:い)?|置いて(?:い)?|(?:もら|買)え|いただけ|頂け|くれ|くださ|でき)ません(?:か|でしょうか)|(?:ない|なかった)(?:です|でしょう)?か(?=[\s?。、!]|$)|すみません|(?:分か|わか)(?:りません|らない)|見つか(?:りません|らない)|足り(?:ません|ない)|急(?:ぎません|がない)|(?:を|が)(?:もう)?切らして(?:い|おり)?ます(?:ので|が)?|在庫(?:が|も)?(?:もう)?(?:ない|ありません|切れ(?:です)?|を?切らして(?:い|おり)?ます)(?:ので|ため|の?です(?:が|けど)?|んです(?:が|けど)?)?|かもしれ(?:ません|ない)|問題ない/g;
@@ -1118,6 +1120,16 @@ function spell(typed: string): { said: string; undo: [string, string][] } {
     const same = of?.length === 1 && thing.length === 1 && of[0] === thing[0];
     return same || (DISH.has(left) && !MADE_OF.has(right)) ? whole! : `${a} の ${b}`;
   });
+  // "Strictly udon" is only udon. "Strictly no pork" and "strictly halal" are something else.
+  said = change(said, /(?<![a-z])strictly(?![a-z]|\s+(?:no|not|business|veg\w*|halal|kosher|gluten|for)(?![a-z]))/gi, () => "only");
+  // "Salmon, frozen only" is frozen salmon: "only" is about all of it, before or after the comma.
+  const only = said.match(/^([^,、\n]+)[,、\n]\s*(?:(?:just|only)\s+(frozen|fresh)|(frozen|fresh)\s+only|(冷凍|生)(?:のもの)?(?:だけ|のみ)(?:で)?)\s*[.!。]?$/i) ?? said.match(/^(?:(?:just|only)\s+(frozen|fresh)|(frozen|fresh)\s+only|(冷凍|生)(?:のもの)?(?:だけ|のみ)(?:で)?)[,、\n]\s*([^,、\n]+)$/i);
+  if (only) {
+    const [thing, how] = /^(?:frozen|fresh|冷凍|生)$/i.test(only[1] ?? "") || !only[1] ? [only[4], only[1] ?? only[2] ?? only[3]] : [only[1], only[2] ?? only[3] ?? only[4]];
+    if (thing && how && !/frozen|fresh|冷凍|生/i.test(thing) && !refuses(thing)) said = change(said, /^[\s\S]+$/, () => (isJapanese(how) ? `${how}の${thing}` : `${how} ${thing}`));
+  }
+  // "Nori wa ikura desu ka" asks the price of the nori. Salmon roe has nothing to do with it.
+  said = change(said, /(?<=(?:^|\s)(?:wa|ha)\s+)ikura(?=\W*$|\s)|(?<![a-z])ikura(?=\s*(?:desu|shimasu|shimas|kurai|gurai|kana)(?![a-z]))/gi, () => "nedan");
   // "Kome to nori" is two things.
   if (!/\b(?:add|change|switch|swap|from|prefer|convert|turn|next|compare|go|over|close)\b/i.test(said))
     said = change(said, /(?<![a-z])([a-z]+)\s+to\s+(?=([a-z]+)(?![a-z]))/gi, (whole, a, b) => (ROMAJI.has(a!.toLowerCase()) && ROMAJI.has(b!.toLowerCase()) ? `${a} and ` : whole!));
@@ -1174,21 +1186,24 @@ const CLAUSE = new RegExp(
   "gi",
 );
 /** Asks for the thing. */
-const ASKS_EN = /\b(?:needs?|wants?|wanna|looking (?:for|to)|can (?:i|we|you)|could (?:i|we|you)|may (?:i|we)|(?:would|'d|d) (?:like|love)|please|pls|plz|gimme|do you|do u|you (?:guys )?(?:have|carry|sell|got)|got any|any chance|interested in|order for|short (?:on|of)|out of|low on|run(?:ning)? (?:out|low)|ran out|send|quote)\b|^\W*(?:(?:and|also|then|so|but|ok|okay|hi|hey|hello)\s+)*(?:just|only|add|bring|get|give|deliver|order|make (?:that|it)|actually|throw in|include|after)\b|\?\s*$/i;
+const ASKS_EN = /\b(?:needs?|wants?|wanna|looking (?:for|to)|can (?:i|we|you)|could (?:i|we|you)|may (?:i|we)|(?:would|'d|d) (?:like|love)|please|pls|plz|gimme|do you|do u|you (?:guys )?(?:have|carry|sell|got)|got any|any chance|interested in|order for|short (?:on|of)|out of|low on|run(?:ning)? (?:out|low)|ran out|send|quote)\b|^\W*(?:(?:and|also|then|so|but|ok|okay|hi|hey|hello)\s+)*(?:just|only|add|bring|get|give|deliver|order|make (?:that|it)|actually|throw in|include|after)\b|\?\s*$|\bonly\W*$/i;
 const ASKS_ROMAJI = /\b(?:kudasai|kudasaimasen|onegai\w*|hoshii|hitsuyou|irimasu|dake|nomi|tanomimasu)\b/i;
 const ASKS_JA = /お願い|おねがい|願います|ください|下さい|くださ|欲しい|ほしい|必要|必須|優先|要ります|入り用|注文|発注|頼み(?:ます|たい)|送って|届けて|たいです|たいの|たい$|探して|(?:です|ます|でしょう)か(?:ね)?\W*$|ありません?か|[?？]\s*$|(?:だけ|のみ)(?:で|です|を)?\W*$|を\W*$|追加|見積/;
 /** "We're out of it" is why they want it. */
 const SHORT_JA = /在庫(?:が|も)?(?:ない|ありません|切れ|なし)|切らし|切れ(?:た|て|そう|ました)|なくなっ|なくなり|無くな|足りな|足りま|少な|わずか|残り/;
 /** Says something about the thing instead: we make it, it came, it's fine. */
-const TELLS_EN = /\b(?:thanks?|thank you|thx) for\b|\b(?:loved|enjoyed|received)\b|\b(?:we|i|they|he|she|our|my)(?:'?(?:re|ve|m|ll)\b| (?:are|am|is|have|had|has|got|get|buy|make|made|use|used|already|still|also|do|did|run|own|serve|cook|sell|grow|catch|order|ordered|love|like|source|work|go|goes|run|runs|ran|went|open|opened|host|hosting|never|always|usually|normally|[a-z]+ (?:is|are|was|were))\b)|^\W*(?:(?:and|so|but|the|our|my|all)\s+)*(?:stocked|all set|set (?:on|for)|good (?:on|for|with)|covered|plenty|already|got (?!any)|have (?!you)|has|loaded|overstocked|fully|full (?:on|of)|tons|lots|too much|swimming)\b/i;
+const TELLS_EN = /\bfreezer[ -]?burn\w*|\b(?:thanks?|thank you|thx) for\b|\b(?:loved|enjoyed|received)\b|\b(?:we|i|they|he|she|our|my)(?:'?(?:re|ve|m|ll)\b| (?:are|am|is|have|had|has|got|get|buy|make|made|use|used|already|still|also|do|did|run|own|serve|cook|sell|grow|catch|order|ordered|love|like|source|work|go|goes|run|runs|ran|went|open|opened|host|hosting|never|always|usually|normally|[a-z]+ (?:is|are|was|were))\b)|^\W*(?:(?:and|so|but|the|our|my|all)\s+)*(?:stocked|all set|set (?:on|for)|good (?:on|for|with)|covered|plenty|already|got (?!any)|have (?!you)|has|loaded|overstocked|fully|full (?:on|of)|tons|lots|too much|swimming)\b/i;
 /** Right after the thing: "nori is all good", "tofu n/a". */
-const VERDICT_EN = /^\W*(?:(?:(?:and\s+)?(?:dried|frozen|soybean)\s+)?(?:products?|goods|foods?|items?|lines?|stuff)\s+)?(?:(?:is|are|was|were|isn'?t|aren'?t)\b(?! (?:a |the |my |our |also |really )*(?:must|need|required|priority|urgent|first|main|important|essential|low|out|gone|running))|n\s?[/.]\s?a\b|(?:all )?(?:good|set|fine|ok|okay|covered|sorted|done|handled)\b|taken care|came\b|arrived\b|already\b|we\b|they\b)/i;
-const TELLS_ROMAJI = /\b(?:wa|mo) (?:mada |mou? )?(?:ii|daijo?u?bu|kekk?ou?|juu?bun|arimasu|aru|jibun|jika|tarite|tariteru|nokotte|amatte|pasu|yame\w*|kekkou)\b/i;
-const TELLS_JA = /(?:は|も|なら|って|が|の方は|の方が).*(?:です|ます|ました|でした|ある|いる|いい|大丈夫|から|ので|けど|が|た|だ|だし)[\s。、!！]*$/;
+const VERDICT_EN = /^\W*(?:(?:(?:and\s+)?(?:dried|frozen|soybean)\s+)?(?:products?|goods|foods?|items?|lines?|stuff)\s+)?(?:(?:is|are|was|were|isn'?t|aren'?t)\b(?! (?:a |the |my |our |also |really )*(?:must|need|required|priority|urgent|first|main|important|essential|low|out|gone|running))|n\s?[/.]\s?a\b|(?:all )?(?:good|set|fine|ok|okay|covered|sorted|done|handled)\b|can wait\b|(?:for )?(?:later|next time|whenever|another (?:time|day)|some other time)\W*$|maybe (?:next|later|another|some)\b|taken care|came\b|arrived\b|already\b|we\b|they\b)/i;
+const TELLS_ROMAJI = /\b(?:wa|mo)\b(?!.*(?:\d|\b(?:ikura|nan|nani|doko|itsu|dore|dou)\b)).*\b(?:arimasu|aru|imasu|iru|desu|deshita|mashita|\w+mashita|\w+teimasu)\W*$|\b(?:wa|mo) (?:mada |mou? )?(?:ato|mata|kondo|ii|daijo?u?bu|kekk?ou?|juu?bun|arimasu|aru|jibun|jika|tarite|tariteru|nokotte|amatte|pasu|yame\w*|kekkou)\b/i;
+const TELLS_JA = /(?:は|も).*(?:今度|次回|後|あと|また(?:の機会|来週|来月)?)(?:で|に)?[\s。、!！]*$|(?:は|も|なら|って|が|の方は|の方が).*(?:です|ます|ました|でした|ある|いる|いい|大丈夫|から|ので|けど|が|た|だ|だし)[\s。、!！]*$/;
+/** 豆腐は次回お願いします asks for it, but not in this order. */
+const NEXT_TIME = /(?:は|も).{0,8}(?:今度|次回|またの機会|もう少し先|後回し)/;
 /** Takes the place of what was said before it. */
 const ONLY_EN = /^\W*(?:(?:and|so|but|then|please|ok|no|wait)[\s,]+)*(?:just|only|actually|instead|make (?:that|it)|scratch that|on second thought)\b(?!.*\b(?:too|also|as well)\b)(?!\s+(?:need |want |send |get )?(?:me |us )?(?:\d|an?\b|one\b|two\b|three\b))/i;
 const ONLY_JA = /(?:やっぱり|やはり|やっぱ|に変更|に変えて)|^[^\d]*(?:だけ|のみ)(?!で(?:なく|は))/;
 const ONLY_ROMAJI = /\byappari\b|^\W*[a-z]+ (?:wo )?(?:dake|nomi)\b/i;
+const ONLY_THIS = /\b(?:just|only|dake|nomi)\b|だけ|のみ/i;
 const AGAIN_JA = /も[^、。]*$|追加/;
 
 /** The words that only say "this one instead". What they replace is gone by then. */
@@ -1250,13 +1265,13 @@ function sift(typed: string): { rest: string; denied: string[] } | null {
     const last = cover(mend(tokenize(text))).filter(({ kind }) => kind === "product").at(-1);
     return last !== undefined && VERDICT_EN.test(text.slice(last.tokens.at(-1)!.to));
   };
-  const tells = (clause: Clause) => !cut.has(clause) && clause.goods.length > 0 && !short(clause) && !asks(clause) && (isJapanese(clause.text) ? TELLS_JA.test(clause.text) || JA_AGAINST.test(clause.text) : TELLS_EN.test(clause.text) || TELLS_ROMAJI.test(clause.text) || verdict(clause));
+  const tells = (clause: Clause) => !cut.has(clause) && clause.goods.length > 0 && !short(clause) && (isJapanese(clause.text) && NEXT_TIME.test(clause.text) || !asks(clause)) && (isJapanese(clause.text) ? TELLS_JA.test(clause.text) || NEXT_TIME.test(clause.text) || JA_AGAINST.test(strike(clause.text, clause.goods)) : TELLS_EN.test(clause.text) || TELLS_ROMAJI.test(clause.text) || verdict(clause));
   const sized = ({ text }: Clause) => cover(mend(tokenize(text))).some(amount);
   const open = clauses.filter((clause) => !cut.has(clause) && clause.goods.length > 0 && !tells(clause));
   // With nobody asking outright, a plain list is the order.
   const outright = open.filter((clause) => asks(clause) || sized(clause));
   const asking = outright.length ? outright : open;
-  const asked = asking.flatMap(({ goods }) => goods);
+  const asked = asking.flatMap((clause) => (tells(clause) ? [] : clause.goods));
   const named = (word: string) => asked.some((other) => sameThing(word, other));
   for (const clause of clauses) {
     if (!asking.length || !tells(clause) || clause.goods.every(named)) continue;
@@ -1269,13 +1284,22 @@ function sift(typed: string): { rest: string; denied: string[] } | null {
     // The second half of a line's own name: "Seaweed, dried foods is all good".
     const generic = !clause.goods.length && /^\W*(?:dried |frozen )?(?:foods?|goods|products?)\b/i.test(clause.text) && VERDICT_EN.test(clause.text);
     if (!generic && (!cut.has(clause) || !(isJapanese(clause.text) ? TELLS_JA.test(clause.text) : verdict(clause) || TELLS_ROMAJI.test(clause.text)))) continue;
-    if (!clauses.slice(i + 1).some(({ goods }) => goods.length) || !/\b(?:just|only|dake|nomi)\b|だけ|のみ/i.test(typed.slice(clause.to))) continue;
+    if (!clauses.slice(i + 1).some(({ goods }) => goods.length) || !ONLY_THIS.test(typed.slice(clause.to))) continue;
     cut.add(clause);
     for (let j = i - 1; j >= 0 && !cut.has(clauses[j]!) && clauses[j]!.goods.length && !strike(clauses[j]!.text, clauses[j]!.goods).replace(/\b(?:and|the)\b|[\s、,，と&]/gi, ""); j -= 1) {
       cut.add(clauses[j]!);
       denied.push(...clauses[j]!.goods.filter((word) => !named(word)));
     }
   }
+  // "Rice only, the shrimp we'll see about": beside an "only", a thing with something else said about it isn't in the order.
+  if (clauses.some(({ text, goods }) => goods.length && ONLY_THIS.test(text)))
+    for (const clause of clauses) {
+      if (cut.has(clause) || !clause.goods.length || clause.goods.some(named) || ONLY_THIS.test(clause.text) || asks(clause) || sized(clause) || short(clause) || isJapanese(clause.text)) continue;
+      const after = clause.text.slice(cover(mend(tokenize(clause.text))).find(({ kind }) => kind === "product")!.tokens.at(-1)!.to);
+      if (!/^\W*[a-z]/i.test(after) || /^\W*(?:for|in|with|of|from|and|or|to|by|on|at|please|pls|too|also|as|if|thanks?|asap|today|tomorrow|this|next)\b/i.test(after)) continue;
+      cut.add(clause);
+      denied.push(...clause.goods);
+    }
   // "Rice, actually make that udon". An amount, or "too", adds to the list instead.
   const replaces = (clause: Clause) => !cut.has(clause) && clause.goods.length > 0 && (isJapanese(clause.text) ? ONLY_JA.test(clause.text) && !AGAIN_JA.test(clause.text) : ONLY_EN.test(clause.text) || ONLY_ROMAJI.test(clause.text));
   const at = clauses.reduce((last, clause, i) => (replaces(clause) ? i : last), -1);
@@ -1363,7 +1387,7 @@ const NEVER_PLAIN = /[脱否無嫌禁不止]|反対|廃|処分|返[品金却]|�
 /** Ways of cooking and serving that follow a thing we know: 鯖の味噌煮, うどん専門店. */
 const COOKED = /^(?:煮|煮込み|焼き|揚げ|漬け|和え|巻き|蒸し|炒め|定食|料理|専門店|屋|店|用|向け|専用)$/;
 /** Everyday phrases that are safe whole, though a word in them isn't. The kit has most of them. */
-const SAFE_WHOLE = /\b(?:is it |not )?too late to (?:add|order)\b|\b(?:call|text|email) (?:me|us|her|him) back\b|\bswing by\b|\b(?:hunting|searching|shopping) for\b|\b(?:checking|wondering|asking|seeing) (?:whether|if)\b|\bbull-?\s?dog\b|\bin different$|\bdifferent (?:sizes?|kinds?|types?|colou?rs?|flavou?rs?|brands?)\b|\b(?:you|u|ya)(?: guys| all)? still (?:have|carry|sell|got)\b|\b(?:just|recently|newly) open(?:ed)?\b|\blately\b|\b(?:its|it's|this is|i'?m|my name is) [a-z]+ (?:from|at|with|here)\b/gi;
+const SAFE_WHOLE = /\bcan (?=the \w+ (?:be )?(?:ship|shipped|sent|travel|go|get|make it|come|fly) (?:to|by|on|in)\b)|\b(?:is it |not )?too late to (?:add|order)\b|\b(?:call|text|email) (?:me|us|her|him) back\b|\bswing by\b|\b(?:hunting|searching|shopping) for\b|\b(?:checking|wondering|asking|seeing) (?:whether|if)\b|\bbull-?\s?dog\b|\bin different$|\bdifferent (?:sizes?|kinds?|types?|colou?rs?|flavou?rs?|brands?)\b|\b(?:you|u|ya)(?: guys| all)? still (?:have|carry|sell|got)\b|\b(?:just|recently|newly) open(?:ed)?\b|\blately\b|\b(?:its|it's|this is|i'?m|my name is) [a-z]+ (?:from|at|with|here)\b/gi;
 const NAMED_SELF = String.raw`\b(?:[Ii]t['’]?s|[Tt]his is|[Ii]['’]?m|[Mm]y name is)\s+(?:(?:[Cc]hef|[Mm]rs?\.?|[Mm]s\.?)\s+[A-Za-z][\w'’]+|[A-Z][\w'’]+(?:\s+[A-Z][\w'’]+)?)(?:\s+(?:from|at|with|here|of|over at)\b(?:\s+(?:the\s+)?[A-Z][\w'’]+){0,4})?`;
 /** "It's Chef Tony from Nikko": who is writing, or whose party it is. Only a capital letter or a title makes it a name. */
 const BY_NAME = new RegExp(String.raw`${NAMED_SELF}|\b(?:from|at|for)\s+(?:the\s+)?[A-Z][\w'’]+(?:\s+[A-Z][\w'’]+){0,3}['’]s(?=\s|$)`, "g");
@@ -1423,7 +1447,7 @@ function hold(typed: string, result: Result): Result {
   if (!result.found.length || byName(typed)) return result;
   if (!OURS.size) for (const words of [FILLER, AND, LINK, LIGHT, TRADE, PLACE, OTHER, ELSEWHERE, ALCOHOL, DRY, ...LINES.map(({ name, short, detail, words: own, maybe = "", attrs = "", drawn }) => [name.en, short.en, detail?.en ?? "", own, maybe, attrs, drawn]), [...ROMAJI.keys()], [...PLACES], [...PARTS], [...UNIT], [...DESCRIBES]]) for (const word of words) for (const { type, text } of tokenize(word)) if (type === "word" && !TURNS_ROUND.test(text)) OURS.add(text);
   const rest = takeOut(typed)?.rest ?? typed;
-  if (TURNED_DOWN.test(typed) || /\bugh+\b/i.test(typed) || /[、,，\n]\s*(?:(?:なし|無し)\s*(?:$|[、。,，.\n])|nashi\s*[.!]?\s*$)/i.test(typed)) return { found: [], held: result.found, other: result.other };
+  if (TURNED_DOWN.test(typed) || /\bugh+\b/i.test(typed) || /[、,，\n]\s*(?:(?:なし|無し)\s*(?:$|[、。,，.\n])|nashi\s*[.!]?\s*$)/i.test(typed)) return { found: [], held: [], other: result.other };
   const whole = joined(typed);
   // Still typing the start of one of our words.
   if ([...DICTIONARY].some(([key, { kind }]) => kind === "product" && key.startsWith(whole))) return result;
@@ -1434,10 +1458,37 @@ function hold(typed: string, result: Result): Result {
   const refusal = result.no === true || result.diet === true;
   const open = parts.flatMap(({ text }, i) => (refuses(text) && understood(text) ? [] : [{ text, matched: look(text).found.length > 0, english: inEnglish(text, i === parts.length - 1, refusal) }]));
   const holds = (text: string) => /\bitem\b/.test(text) || open.some(({ english, matched }) => english === text && (matched || SENTENCE.test(text)));
+  const knows = (word: string) => OURS.has(word) || OURS.has(single(word)) || NAMED.has(word);
   const doubtful =
-    unsureWords(open.map(({ english }) => english).join(", "), (word) => OURS.has(word) || OURS.has(single(word)) || NAMED.has(word), open.map(({ english }) => english), holds).length > 0 ||
+    unsureWords(open.map(({ english }) => english).join(", "), knows, open.map(({ english }) => english), holds).length > 0 ||
     open.some(({ text, matched }) => strange(text, matched, refusal, asks));
-  return doubtful ? { found: [], held: result.found, other: result.other } : result;
+  return doubtful ? { found: [], held: toShow(result.found, open, holds, knows, refusal), other: result.other } : result;
+}
+interface OpenPart {
+  text: string;
+  matched: boolean;
+  english: string;
+}
+/** Something of ours, asked for: "item" stands for it by then. */
+const ASKED_FOR = /\b(?:needs?|wants?|get(?: me| us)?|send(?: me| us)?|like|love|order|looking for|have|carry|sell|got|bring|add) (?:[\w'’]+ ){0,3}item\b|\bitem(?: [\w'’]+){0,2} (?:please|pls|plz)\b/i;
+/** What may mean "not this one" in Japanese: it's for later, it came last time, there is still some. */
+const JA_DOUBT = /まだ|また(?!は)|今度|次回|後(?:で|に|回)|あとで|以前|前回(?!と同じ)|先日|先週(?!と同じ)|昨日|もう|しばらく|当面|当分|一旦|いったん|待|見送|けど|ですが|ますが|ましたが|でした|ました/;
+const ROMAJI_DOUBT = /\b(?:wa|mo)\b(?!.*\b(?:ka|kudasai|onegai\w*|hoshii\w*)\W*$)/i;
+/** "Show what we matched" never brings back what they may have ruled out: only the parts that read plainly by themselves, and none if a part that doesn't could be about any of them. */
+function toShow(found: Found[], parts: OpenPart[], holds: (text: string) => boolean, knows: (word: string) => boolean, refusal: boolean): Found[] {
+  const english = partsToShow(parts.map(({ english: said }) => said), (said) => holds(said) || parts.some((part) => part.matched && part.english === said));
+  const reads = ({ text, matched, english: said }: OpenPart) => {
+    const written = text.normalize("NFKC");
+    if (isJapanese(text)) return !JA_AGAINST.test(written) && !JA_DOUBT.test(written) && !HAVE.test(written) && (JA_ASKS.test(written.trim()) || !strange(text, matched, refusal, false));
+    // "Tofu tastes like cardboard" asks for nothing, so it has to read plainly by itself.
+    return !ROMAJI_DOUBT.test(text) && (!matched || (english.includes(said) && (ASKED_FOR.test(said) || cover(mend(tokenize(text))).some(amount) || !unsureWords(said, knows, [said], holds).length)));
+  };
+  if (!english.length || parts.some((part) => !part.matched && !reads(part))) return [];
+  const plain = parts.filter((part) => part.matched && reads(part) && english.includes(part.english));
+  const lines = new Set(plain.flatMap(({ text }) => look(text).found.map(({ line }) => line.id)));
+  const asked = plain.flatMap(({ text }) => goodsIn(text));
+  const doubted = parts.filter((part) => !plain.includes(part)).flatMap(({ text }) => goodsIn(text)).filter((word) => !asked.some((other) => sameThing(word, other)));
+  return clear(found.filter(({ line }) => lines.has(line.id)), doubted);
 }
 /** Takes off any card that prints what was ruled out, and any drawing that shows it. */
 function answer(typed: string): Result {
@@ -1447,7 +1498,7 @@ function answer(typed: string): Result {
   const denied = [...(without?.denied ?? []), ...split(typed).flatMap(({ text }) => read(text).denied)];
   if (!denied.length) return result;
   // Ajinomoto is a seasoning and a maker, and no card says who made it.
-  if (denied.some((word) => /^(?:ajinomoto|味の素)$/.test(word))) return { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
+  if (denied.some((word) => /^(?:ajinomoto|味の素)$/.test(word) || MAKERS.has(word))) return { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
   const found = clear(result.found, denied);
   return found.length || !result.found.length ? { ...result, found } : { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
 }
