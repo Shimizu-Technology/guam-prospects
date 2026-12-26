@@ -5,19 +5,32 @@ import { wordsFor, type CatalogItem } from "./sort";
 let lines: Line[] | null = null;
 let loading: Promise<Line[]> | null = null;
 
-/** Reads each line once ahead of time, half a frame's worth at a time, so the first letter typed is as quick as the tenth. */
-function warm(all: Line[]) {
-  let at = 0;
-  const step = () => {
-    const stop = performance.now() + 8;
-    while (at < all.length && performance.now() < stop) {
-      const line = all[at];
-      if (line) readAhead(line);
-      at += 1;
-    }
-    if (at < all.length) window.setTimeout(step, 8);
-  };
-  window.setTimeout(step, 900);
+let read = false;
+let soon = 0;
+const waiting = new Set<() => void>();
+/** Reads each line once, half a frame's worth at a time, so a search never holds up the door or the keyboard. */
+function step(all: Line[], at = 0) {
+  const stop = performance.now() + 8;
+  let i = at;
+  while (i < all.length && performance.now() < stop) {
+    const line = all[i];
+    if (line) readAhead(line);
+    i += 1;
+  }
+  if (i < all.length) window.setTimeout(step, 4, all, i);
+  else {
+    read = true;
+    waiting.forEach((tell) => tell());
+  }
+}
+function begin(wait: number) {
+  if (read || !lines || soon < 0) return;
+  window.clearTimeout(soon);
+  const all = lines;
+  soon = window.setTimeout(() => {
+    soon = -1;
+    step(all);
+  }, wait);
 }
 
 /** Fetches the 2,239-line list the first time anyone needs it. */
@@ -28,7 +41,8 @@ export function loadList(): Promise<Line[]> {
         const words = wordsFor(item);
         return { ...item, places: words.length ? words : ["rest"] };
       });
-      warm(lines);
+      // Straight away if someone has already typed. Otherwise once the door has gone up.
+      begin(waiting.size > 0 ? 0 : 900);
       return lines;
     },
     (error: unknown) => {
@@ -62,4 +76,18 @@ export function useList(needed: boolean): { list: Line[] | null; failed: boolean
       setTries((n) => n + 1);
     },
   };
+}
+
+/** Whether the list has been read through, ready to search. Asking for it starts the reading. */
+export function useRead(needed: boolean): boolean {
+  const [ready, setReady] = useState(read);
+  useEffect(() => {
+    if (!needed || ready) return;
+    const tell = () => setReady(true);
+    if (read) return tell();
+    waiting.add(tell);
+    begin(0);
+    return () => void waiting.delete(tell);
+  }, [needed, ready]);
+  return ready;
 }

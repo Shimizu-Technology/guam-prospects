@@ -131,8 +131,10 @@ export function AboutPage() {
             </p>
           </div>
           <div>
-            <h2>A USDA-approved facility</h2>
-            <p>It’s one of our locations on Guam.</p>
+            <h2>
+              A <span className="lf-whole">USDA-approved</span> facility
+            </h2>
+            <p>Our Guam locations include one.</p>
           </div>
         </div>
       </section>

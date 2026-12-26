@@ -1094,6 +1094,10 @@
   padding-block: 7px;
   border-top: 1px solid rgb(27 34 51 / 0.25);
 }
+.lf .lf-hours :is(dt, dd),
+.lf .lf-whole {
+  white-space: nowrap;
+}
 .lf .lf-hours [data-today] {
   font-weight: 700;
 }
@@ -1151,6 +1155,9 @@
 }
 .lf .lf-find-us p {
   margin: 10px 0 22px;
+}
+.lf .lf-missing .lf-wrap {
+  display: block;
 }
 .lf .lf-missing .lf-button {
   margin-top: 24px;
@@ -1304,9 +1311,13 @@
   .lf .lf-menu .lf-phone-only {
     --cap: min(calc(var(--row) * 0.67), 7.7vw);
   }
-  .lf .lf-emails > div {
+  .lf .lf-details .lf-emails > div {
     display: block;
     padding-top: 10px;
+  }
+  .lf .lf-hours {
+    font-size: 1rem;
+    font-stretch: 88%;
   }
   .lf .lf-line-one {
     font-size: 0.8125rem;
@@ -1680,7 +1691,7 @@
     margin-top: 28px;
     font-size: clamp(1.25rem, 0.9rem + 0.75vw, 1.5rem);
   }
-  .lf .lf-reach .lf-wrap {
+  .lf .lf-reach:not(.lf-missing) .lf-wrap {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 23rem;
     align-items: end;
@@ -1743,5 +1754,14 @@
   }
   .lf .lf-racks:has(> :empty) .lf-shelves {
     grid-template-columns: repeat(3, 1fr);
+  }
+  .lf .lf-racks:has(> :empty) .lf-shelves > div {
+    justify-content: flex-start;
+  }
+  .lf .lf-racks:has(> :empty) .lf-shelves > div::after {
+    margin-top: auto;
+  }
+  .lf .lf-racks:has(> :empty) .lf-shelves p {
+    margin-bottom: 24px;
   }
 }

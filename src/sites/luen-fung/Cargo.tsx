@@ -6,7 +6,7 @@ import { Painted, type Lettering } from "./Painted";
 import { readPack, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import { findLines, type Found, type Line } from "./find";
-import { useList } from "./useList";
+import { useList, useRead } from "./useList";
 import meta from "./catalog-meta.json";
 
 const FIRST = 40;
@@ -214,9 +214,11 @@ const NOTHING: Found = { found: [], says: "", asides: [], exact: true, tries: []
 export function Cargo({ view, still }: { view: View; still: boolean }) {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
-  const { list, failed, retry } = useList(true);
   const typed = useDeferredValue(view.typed);
   const query = typed.trim();
+  const { list: all, failed, retry } = useList(true);
+  const read = useRead(query !== "");
+  const list = query && !read ? null : all;
   const place = query ? undefined : placeById(view.under);
   const kind = place?.kinds.find((k) => k.id === view.kind);
 

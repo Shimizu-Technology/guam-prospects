@@ -307,7 +307,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
         e.currentTarget.setPointerCapture(e.pointerId);
         pulled.current = true;
         // From here the door moves with the hand, so it doesn't jump the few pixels it took to be sure.
-        held.y = e.clientY;
+        held.y += Math.sign(e.clientY - held.y) * 7;
         take(held);
       }
       if (!held.door) return;
