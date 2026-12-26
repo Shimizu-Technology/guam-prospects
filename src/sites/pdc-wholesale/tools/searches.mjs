@@ -64,7 +64,7 @@ export const KEPT = [
   ["gum, not eclipse", /Gum/, { not: /Eclipse/ }], ["tyson chicken but no feet", /Tyson/, { not: /Feet/ }], ["romaine not sure how many", /Romaine/], ["minutes", null], ["could", null], ["tongue", null], ["servings", null], ["a couple of cases", null],
   ["hindi baboy", "unsure"], ["muslim friendly", "unsure"],
   // Sixty written before the site had answered any of them
-  ["you guys got any brisket left? need 3 for a party saturday", /Brisket/], ["2 bxs lemons", /^Lemon/], ["one pallet of coconut water for the hotel", /Coconut Water/],
+  ["you guys got any brisket left? need 3 for a party saturday", "doubt"], ["2 bxs lemons", /^Lemon/], ["one pallet of coconut water for the hotel", /Coconut Water/],
   ["6 cases oj, thursday am", /Orange Juice/], ["price on snickers", /Snickers/], ["snickers 36ct", /Snickers/], ["what flavors of ice cream do you have", /Ice Cream|Baskin|Lucerne/],
   ["pork belly skin on", "unsure"], ["pork belly for lechon", /Pork Belly/], ["lechon", null], ["thin cut ribeye for bulgogi", /Ribeye/, /ribeye/], ["pork chops", /Pork Chop/],
   ["boneless chicken thigh 10 cs", /Thighs Boneless/], ["frozen shrimp 5 lb bag", confirm(/Shrimp/)], ["do you have organic bananas", diet(/Bananas/)],
@@ -104,7 +104,7 @@ export const KEPT = [
   ["Actually no ribeye. Do you have striploin?", /Striploin/, { not: /Ribeye/ }], ["no brisket, just striploin", /Striploin/, { not: /Brisket/ }],
   // Odd characters and words that mean something to a computer
   ...["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "constructor", "__proto__", "toString", "hasOwnProperty", "[a-z]*+?", "hello", "x".repeat(3000)].map((typed) => [typed, null]),
-  ["eggs 🍜", /Eggs/], ["<pls> \"eggs\" & ½ case romaine", /Romaine/, { has: close(/Eggs/) }], ["eggs constructor", /Eggs/, { over: true }],
+  ["eggs 🍜", /Eggs/], ["<pls> \"eggs\" & ½ case romaine", /Romaine/, { has: close(/Eggs/) }], ["eggs constructor", "doubt"],
   // Ruled out, in the words of this list, misspelled, "for us", with a second one after "or", and inside an order
   ["2 cases bagels (no blueberry), 3 cases romaine", "unsure", { first: /Plain Bagels/, never: /Blueberry/, several: true }], ["bagels no bluebery for us", "unsure", { first: /Plain Bagels/, never: /Blueberry/ }], ["yogurt no strawbery", "unsure", { first: /Vanilla/, never: /Strawberry|Assorted/ }],
   ["cookies no rasins", "unsure"], ["bread without pumpernikel", "unsure"], ["sauce no haupea", "unsure"], ["apples no granny smith", "unsure"], ["no lamb", "unsure"], ["no more tripe", "unsure"], ["no kimchi", "unsure"], ["we never buy spam", "unsure"],
@@ -136,6 +136,18 @@ export const KEPT = [
   ["beef no ribs", /Beef/, { never: /Ribs/ }], ["beef no tripe", /Beef/, { never: /Tripe/ }], ["beef without oxtail", /Beef/, { never: /Oxtail/ }], ["fish no mackerel", /Tuna/, { never: /Mackerel/ }], ["lapu lapu no brown", /Red Seniorita/, { never: /Brown/ }], ["strawberry no driscolls", /Strawberr/, { never: /^Driscolls/ }], ["cheese no cheddar", /Lucerne/, { never: /Cheddar/ }], ["drinks no coffee", /C2O/, { never: /Coffee/ }],
   // A "no" that rules nothing out
   ["5 cases eggs, no substitutions", /Eggs/, { also: /no substitutions/ }], ["if you don't have ribeye, send striploin", /Ribeye/, {}], ["do you not have pork belly", /Pork Belly/], ["no more beef, need 5 cases", /Beef/], ["eggs not sure how many", /Eggs/], ["free range eggs", confirm(/Eggs/)],
+  // Not a plain search: nothing is listed until they ask to see it. Written before any of them was tried.
+  ["nobody touched the oxtail last time", "unsure"], ["the ribeye is getting returned", "doubt"], ["our chef walked away from brisket", "doubt"], ["romaine keeps rotting on us", "doubt"],
+  ["eggs went bad, lets revisit in march", "doubt"], ["the owner put his foot down on spareribs", "doubt"], ["pork belly didn't move at all", "unsure"], ["please yank the tilapia from my standing order", "doubt"],
+  ["striploin is dead to us", "doubt"], ["we outgrew chicken nuggets", "doubt"], ["retire the iceberg", "doubt"], ["salmon gave two tables food poisoning", null],
+  ["customers complained about the oxtail", "doubt"], ["strike lamb from the list", "doubt"], ["the jalapenos were a disaster", "doubt"], ["we're over the mango thing", "doubt"],
+  ["dial down the blueberries", "doubt"], ["kill the cilantro", "doubt"], ["chicken thighs got us in trouble", "doubt"], ["let the bagels lapse", "doubt"],
+  ["quit it with the kabocha", "unsure"], ["my wife breaks out in hives around shrimp", "unsure"], ["lobster tails priced themselves out", "unsure"], ["im allergic, so careful with the shrimp", "unsure"],
+  ["ribeye can wait", "doubt"], ["put a pause on papaya", "doubt"], ["we ditched the asparagus dish", "doubt"], ["the duck was a one time thing", "doubt"],
+  ["ground beef got pulled from our menu", "doubt"], ["someone else handles our eggs now", "doubt"], ["broccoli is off our menu for good", "unsure"], ["we had to throw out the mahi", "unsure"],
+  ["the kids refuse carrots", "unsure"], ["bananas arrived mushy, credit please", "doubt"], ["spinach recall, please hold everything", "doubt"], ["tuna loin isnt happening", "unsure"],
+  ["we'd rather starve than eat tripe", "unsure"], ["let's leave cabbage for another time", "doubt"],
+  ["latex free gloves", "unsure"], ["powder free gloves", "unsure"], ["latex free powder free gloves", "unsure"],
   // A brand they don't want, alone or in a list
   ["dog food, no milk-bone", "unsure"], ["pork chops, no King’s Hawaiian, Tyson and Skiba", /Pork Chop/, { never: /Hawaiian|Tyson|Skiba/ }], ["strawberries, no Driscolls", /Strawberr/, { never: /^Driscolls/ }], ["pineapple, no Sure Fresh", /Pineapple/, { never: /Sure Fresh/ }],
   ["juice, not signature select or homegrown", "unsure"], ["gum no wrigley, extra, or mentos", "unsure"], ["no 5 gum, any other gum", close(/Gum/), { never: /^5 Gum/ }], ["candy, no Mars, Snickers or Twix", /Bar|Candy/, { never: /Snickers|Twix/ }],

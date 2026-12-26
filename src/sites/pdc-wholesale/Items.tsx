@@ -68,6 +68,8 @@ const howMany = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
 const listed = (words: string[]) => [...new Set(words)].join(", ").replace(/, ([^,]+)$/, " and $1");
 const CLOSEST = "These come closest. Your question goes as you typed it.";
 const UNSURE = "We can’t tell from here. Ask us.";
+/** The sentence has words we don't know, so it could mean the opposite. Nothing is listed until they ask to see it. */
+const DOUBT = "We may have read that wrong, so we haven’t guessed.";
 
 /** Who does the work, and where it can start. One or two names are said outright, so a tap is their choice. */
 function CutLinks({ cut, asked }: { cut: CutTo[]; asked?: boolean }) {
@@ -136,6 +138,8 @@ export function ItemsPage() {
   }
   function type(words: string) {
     setText(words);
+    // A new search is a new sentence, so what they opened for the last one closes.
+    setOpened((now) => (now.some((id) => id.startsWith("matched:")) ? now.filter((id) => !id.startsWith("matched:")) : now));
     typing.current = true;
     window.clearTimeout(pending.current);
     pending.current = window.setTimeout(() => address(words), 250);
@@ -148,8 +152,8 @@ export function ItemsPage() {
   // Every way in starts from what's in the box now, even if the list is a word behind.
   const pick = (item: Item) => ask(askItem(item, text, isClosest(findItems(items ?? [], text), item)));
   const source = () => {
-    const { unsure, request } = findItems(items ?? [], text);
-    ask(askBrand(text) ?? askSource(text, unsure ? "diet" : request.topic ? "office" : "item"));
+    const { unsure, request, doubt } = findItems(items ?? [], text);
+    ask(askBrand(text) ?? askSource(text, unsure ? "diet" : request.topic || doubt ? "office" : "item"));
   };
   useEffect(() => () => window.clearTimeout(pending.current), [key]);
   const inAddress = params.get("q") ?? "";
@@ -168,7 +172,10 @@ export function ItemsPage() {
   );
   const brand = namedBrand(query);
   // While someone is searching, the closest item comes first, whatever shelf it's on.
-  const found = useMemo(() => findItems(items ?? [], query), [items, query]);
+  const read = useMemo(() => findItems(items ?? [], query), [items, query]);
+  const showing = opened.includes(`matched:${query}`);
+  const found = showing && read.doubt ? read.doubt : read;
+  const doubt = Boolean(read.doubt) && !showing;
   const { list: matches, over, cut, asked, request, unsure, rest, going, also, several, without } = found;
   const [ranked, near] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
@@ -385,6 +392,8 @@ export function ItemsPage() {
                     ? topic.title
                   : brand
                     ? `${brand} ${brand.includes(" and ") ? "aren’t" : "isn’t"} in the printed catalog`
+                  : doubt && query
+                    ? DOUBT
                   : unsure && query && count + near.length === 0
                     ? UNSURE
                   : query && without && without.length > 0 && count + near.length > 0
@@ -533,7 +542,7 @@ export function ItemsPage() {
           )}
           {none && query && !brand && !topic && (
             <div className="none">
-              <h2>{unsure ? UNSURE : everywhere + nearElsewhere > 0 ? `We couldn’t match that in ${where ?? "this part"}` : "We couldn’t match that wording. Ask us."}</h2>
+              <h2>{doubt ? DOUBT : unsure ? UNSURE : everywhere + nearElsewhere > 0 ? `We couldn’t match that in ${where ?? "this part"}` : "We couldn’t match that wording. Ask us."}</h2>
               {!unsure && everywhere + nearElsewhere > 0 ? (
                 <>
                   <p>
@@ -546,12 +555,32 @@ export function ItemsPage() {
               ) : (
                 <>
                   <p>
-                    {!unsure && <b>Don’t see it? We’ll source it for you. </b>}
+                    {!unsure && !doubt && <b>Don’t see it? We’ll source it for you. </b>}
                     Your question goes as you typed it.
                   </p>
-                  <button type="button" className="btn" onClick={source}>
-                    Ask the office
-                  </button>
+                  {doubt ? (
+                    <span className="none-go">
+                      <button type="button" className="btn" onClick={source}>
+                        Ask the office
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        data-line=""
+                        onClick={() => {
+                          open(`matched:${query}`);
+                          // The button goes away, so the results take its place. They're already in view.
+                          results.current?.focus({ preventScroll: true });
+                        }}
+                      >
+                        Show what we matched
+                      </button>
+                    </span>
+                  ) : (
+                    <button type="button" className="btn" onClick={source}>
+                      Ask the office
+                    </button>
+                  )}
                   <a className="text-link" data-solo="" href={OFFICE.tel}>
                     Call {OFFICE.phone}
                   </a>

@@ -185,6 +185,9 @@ export const CHANGES = new Set("canned smoked dried roasted pickled marinated br
 export const NOT_LISTED =
   /^((french |steak |shoestring |frozen )*(fry|fries)|coke|coca ?cola|pepsi|clams?|mussels?|calamari|scallops?|((beef|pork|soup|marrow|chicken) )?bones?|energy drinks?|chocolate milk|up|(ground |black |white |cracked )+pepper(corns?)?|cat litter|ice( cubes?)?|crushed ice|t bones?( steaks?)?|(whole )?milkfish|bangus)$/;
 
+/** Said about food here and on no listing: how it's cut or cooked, and brands buyers ask for by habit. None of these can turn a sentence into a "no". */
+export const KITCHEN = ("eye slider sliders shabu scoop scoops scooping precut vine napa liquid frying julienne dice custom kadon estufao eskabeche unfrozen heinz hellmanns kraft hunts dole delmonte bestfoods").split(" ");
+
 /** Known words, so never read as a slip for something listed. */
 export const REAL_WORDS = new Set(
   ("salmon squid octopus shrimp snapper cod haddock halibut sardines anchovies herring trout catfish bass sole eel caviar pasta noodles spaghetti macaroni penne lasagna couscous quinoa barley oats oatmeal cereal granola flour yeast starch syrup molasses " +

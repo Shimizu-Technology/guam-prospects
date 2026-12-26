@@ -60,20 +60,21 @@ function viaForm(typed, to) {
 }
 function everyWay(typed, found) {
   const problems = [];
-  const all = [...new Set([...found.list.slice(0, 3), ...found.near.flatMap(({ list }) => list.slice(0, 2))])];
+  const { list, near } = found.doubt ?? found;
+  const all = [...new Set([...list.slice(0, 3), ...near.flatMap((group) => group.list.slice(0, 2))])];
   for (const item of all) {
     const ask = askItem(item, typed, isClosest(found, item));
     problems.push(...rules(typed, ask, item).map((problem) => `${label(item)}: ${problem}`));
     if (ask.cut) problems.push(...viaForm(typed, ask.cut));
   }
   problems.push(...rules(typed, askBrand(typed) ?? askSource(typed)).map((problem) => `general Ask: ${problem}`));
-  for (const { to } of found.cut ?? []) problems.push(...viaForm(typed, to));
+  for (const { to } of (found.doubt ?? found).cut ?? []) problems.push(...viaForm(typed, to));
   return problems;
 }
 
 /* ---- Searches with an answer ---- */
 
-const headingOf = (typed, found) => (found.unsure ? "unsure" : found.request.topic ? "topic" : namedBrand(typed) ? "brand" : found.list.length > 0 ? (found.over ? "closest" : "items") : (found.near[0]?.why ?? "nothing"));
+const headingOf = (typed, found) => (found.doubt ? "doubt" : found.unsure ? "unsure" : found.request.topic ? "topic" : namedBrand(typed) ? "brand" : found.list.length > 0 ? (found.over ? "closest" : "items") : (found.near[0]?.why ?? "nothing"));
 function tryOne([typed, want, extra]) {
   const found = findItems(items, typed);
   const { list, near, guess, cut, asked } = found;
@@ -83,6 +84,7 @@ function tryOne([typed, want, extra]) {
   const problems = [];
   const need = (ok, problem) => ok || problems.push(problem);
   if (want === "unsure") need(found.unsure && (list.length === 0 || lead), `should say it can't tell (${heading})`);
+  else if (want === "doubt") need(found.doubt && list.length + near.length === 0 && !cut, `should say it may have read that wrong (${heading})`);
   else if (want === "brand" || want === "topic") need(heading === want, `should be ${want}, not ${heading}`);
   else if (want === null) need(heading === "nothing", `should find nothing, not ${heading}`);
   else if (want instanceof RegExp) need(list[0] && want.test(label(list[0])), `wrong first result (${heading})`);
@@ -207,6 +209,16 @@ else {
     }
   });
   count("Made from the catalog", made);
+  // The shared list of sentences that aren't a plain search, each with six things from the list
+  count("Not a plain search", () => {
+    const [, list] = fs.readFileSync(path.join(site, "../../../scripts/plain-check.mjs"), "utf8").match(/const NOT_PLAIN = (\[[\s\S]*?\n\]);/);
+    for (const said of JSON.parse(list.replace(/,\s*\]$/, "]"))) for (const [word, name] of [["brisket", /Brisket/], ["romaine", /Romaine/], ["shrimp", /Shrimp/], ["eggs", /Eggs/], ["Skittles", /Skittles/], ["Tyson wings", /Wing/]]) {
+      const typed = said.replaceAll("X", word);
+      const found = findItems(items, typed);
+      const shown = [...found.list, ...found.near.flatMap((group) => group.list)].filter((item) => name.test(label(item)));
+      report([shown.length > 0 && `shows ${shown.slice(0, 2).map(label).join(", ")}`, found.cut?.some((cut) => name.test(cut.name)) && "offers to cut it", ...rules(typed, askSource(typed))].filter(Boolean), typed);
+    }
+  });
   // Every brand against its own products, and every product in a trio, with the "no" carried through commas, "and" and "or"
   count("What they say no to", () => {
     const plain = (text) => ` ${text.toLowerCase().normalize("NFD").replace(/[\p{M}'’]/gu, "").replace(/[^a-z0-9]+/g, " ").trim()} `;

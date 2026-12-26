@@ -45,7 +45,7 @@ const AROUND = [
 const SOFT = new RegExp(`(?:^|[\\s,(])(?:${SOFTER})(?![a-z-])|\\b(?:keep|leave) (?:the |any )?[a-z ]+? off\\b`, "i");
 /** Last in "no thighs chicken", it's the food itself. */
 const FOOD_LAST = /^(?:chicken|beef|pork|duck|turkey|lamb|fish|seafood|meat|shrimps?|prawns?|onions?|lettuces?|peppers?|cheeses?|potato(?:es)?|cabbages?|mushrooms?|squash|tomato(?:es)?|apples?|grapes?|carrots?|rice|yogurts?|gum|chips|cookies|candy|eggs?|juices?|drinks?|bread|bagels?|chocolates?|cream|berries|fruits?|vegetables)$/;
-const SMALL = /^(?:the|a|an|any|ones?|from|of|kinds?|types?|that|those|these|this|your|my|our|added|extra|in|it|them|anything|brands?|stuff|things?|items?|really|made|by|me|us|all|more|some|other|like|x|for|named|called)$/;
+const SMALL = /^(?:the|a|an|any|ones?|from|of|kinds?|types?|that|those|these|this|your|my|our|added|extra|in|it|them|anything|brands?|stuff|things?|items?|really|single|out|made|by|me|us|all|more|some|other|like|x|for|named|called)$/;
 const HOT = /\b(?:spicy|hot|spiced)\b/i;
 /** How they want it, or how the order goes. None of these is a food to leave out. */
 const HOW = /\b(?:not|never|no) (?:raw|cooked|cut|sliced|chopped|(?:too|so|very|overly) [a-z]+)\b|\b(?:no|don['’]?t|do not) (?:substitute|swaps?|receipts?|invoices?|email|drop)\b|\bcan['’]?t (?:decide|get|reach|come|pick up|open|log|sign|make)\b|\bif (?:it|you|they|that)?(?:['’]?s|['’]?re| is| are)? ?(?:run |all |sold )?out\b(?: of (?:it|them|stock|that))?|\bfree range\b/gi;
@@ -115,7 +115,7 @@ export function ruledOut(query: string, find: (word: string) => string, names: s
     .replace(/\(\s*,?\s*\)?|\)/g, " ")
     .replace(/\bfor (?:me|us|him|her|them|my [a-z]+)\b/gi, " ")
     .replace(/\s*(?:,\s*)+/g, ", ")
-    .replace(/^(?:[\s,]|(?:but|and|or|just)\b)+|(?:[\s,]|\b(?:but|and|or|just|with|i|we|anything|instead|please|pls))+$/gi, "")
+    .replace(/^(?:[\s,]|(?:but|and|or|just)\b)+|(?:[\s,]|\b(?:but|and|or|just|with|i|we|are|am|def|definitely|anything|instead|please|pls))+$/gi, "")
     .trim();
   if (out.length === 0 && !mild && !unread && !nay(left)) return none;
   return { left: letGo(left).trim(), fixed: letGo(fixed), out, mild, unread: unread || nay(left) };
