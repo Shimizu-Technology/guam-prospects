@@ -192,6 +192,17 @@
     grid-template-columns: 6.5rem 1fr;
     padding-block: 7px;
   }
+  .kit-rows > div[data-remove] {
+    grid-template-columns: 6.5rem 1fr auto;
+  }
+  @media (max-width: 379px) {
+    .kit-rows > div[data-remove] {
+      grid-template-columns: 3.5rem 1fr auto;
+    }
+    .kit-rows > div[data-remove] dt {
+      grid-column: auto;
+    }
+  }
   .kit-rows dd {
     overflow-wrap: break-word;
   }

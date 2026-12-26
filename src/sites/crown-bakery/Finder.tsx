@@ -197,9 +197,9 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     latest.current = next;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(save, 250);
-    // The box goes to the top of the screen, so the first results clear a phone keyboard.
+    // The box goes to the top of the screen, so the first results clear a phone keyboard, and a way to ask is in view on a short laptop.
     const mark = top.current;
-    if (next && mark && (mark.getBoundingClientRect().top < 0 || onPhone.now())) requestAnimationFrame(() => window.scrollTo({ top: window.scrollY + mark.getBoundingClientRect().top, behavior: "instant" }));
+    if (next && mark && (mark.getBoundingClientRect().top < 0 || mark.getBoundingClientRect().top > window.innerHeight / 2 || onPhone.now())) requestAnimationFrame(() => window.scrollTo({ top: window.scrollY + mark.getBoundingClientRect().top, behavior: "instant" }));
   }
   function clear() {
     type("");
@@ -258,6 +258,14 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
           {[...dates, ...notes].map((line) => (
             <p key={line}>{line}</p>
           ))}
+        </div>
+      )}
+      {/* The button is under the list. A long list would put it out of view. */}
+      {rows.length > 3 && words && (
+        <div className="cb-wrap">
+          <button type="button" className="cb-textlink" onClick={() => askHere({ kind: "search", words, page })}>
+            Ask the bakery
+          </button>
         </div>
       )}
       {!words &&

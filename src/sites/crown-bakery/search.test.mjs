@@ -9,7 +9,7 @@ const vite = await createServer({ configFile: false, server: { middlewareMode: t
 after(() => vite.close());
 const load = (file) => vite.ssrLoadModule(`/src/sites/crown-bakery/${file}`);
 const { find, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
-const { question, message, cautions } = await load("question.ts");
+const { question, message, cautions, withoutItem } = await load("question.ts");
 const { SIZES, aboutSize } = await load("sizes.ts");
 const { orderClock } = await load("order-clock.ts");
 const { pages, custom } = await load("menu.ts");
@@ -450,6 +450,58 @@ test("a question about a food the menu names lists every item that says so, and 
   }
   // A day in the question still brings its rule.
   assert.ok(find("cakes", "what cakes have coconut for tomorrow", now).dates.some((line) => /German Chocolate Cake/.test(line)));
+});
+
+test("a thing they rule out is never on a row, however they say it", () => {
+  const ways = ["nothing with X", "omit X", "avoid X", "avoiding X", "leave out the X", "leave the X out", "keep the X out", "X-free", "X free", "skip the X", "hold the X", "no X", "without X", "anything but X", "not X", "don’t want X", "dont put X", "minus X", "except X", "everything except X", "exclude X", "take out the X", "other than X", "can’t have X"];
+  const things = { breads: ["raisins", "rye", "pan de sal", "sourdough", "cinnamon", "ham", "coconut"], donuts: ["coconut", "nuts", "ube", "maple bacon", "sprinkles"], cakes: ["coconut", "nuts", "carrot cake", "cherries", "chocolate", "pumpkin pie", "fruit", "german chocolate cake"] };
+  for (const [page, list] of Object.entries(things)) for (const thing of list) for (const way of ways) {
+    const typed = way.replace("X", thing);
+    const { heading, rows } = find(page, typed, now);
+    assert.deepEqual([heading, rows.map(({ full }) => full)], [CANT_TELL, []], `${page}: ${typed}`);
+    assert.equal(general(page, typed).asked.text, typed);
+  }
+  // What they do want is still found, and never counted as an answer.
+  for (const [page, typed, want, not] of [
+    ["breads", "no pan de sal, just ensaymada", "Ensaymada (Plain/Blueberry)", /pan de sal/i],
+    ["breads", "ensaymada not pan de sal", "Ensaymada (Plain/Blueberry)", /pan de sal/i],
+    ["breads", "rye instead of sourdough", "Rye", /sourdough/i],
+    ["cakes", "instead of carrot cake do you have velvet cake", "Velvet Cake", /carrot/i],
+    ["cakes", "skip the pumpkin pie, just pecan pie", "Pecan Pie", /pumpkin/i],
+  ]) {
+    const { heading, rows, count } = find(page, typed, now);
+    assert.deepEqual([plain(rows[0].full), heading, count], [want, CLOSEST, 0], typed);
+    assert.ok(!rows.some(({ full, about = "" }) => not.test(`${full} ${about}`)), typed);
+  }
+  // A day in the part that goes still brings its rule.
+  assert.ok(find("cakes", "no carrot cake tomorrow, just german chocolate", now).dates.some((line) => /3 days/.test(line)));
+});
+
+test("a word the search can't place says so, and nothing says a thing doesn't exist", () => {
+  for (const page of Object.keys(pages)) for (const typed of ["hello", "the", "hi", "a", "and", "?", "thanks", "ok", "you", "today", "tomorrow", "what", "zzz"]) {
+    const { heading, rows } = find(page, typed, now);
+    assert.deepEqual([heading, rows], [NO_MATCH, []], `${page}: ${typed}`);
+  }
+  for (const [page, typed] of queries) {
+    const { heading, dates, notes } = find(page, typed, now);
+    assert.doesNotMatch([heading, ...dates, ...notes].join(" "), /\b(?:isn.t|aren.t) (?:in|on|here)|don.t (?:have|sell|make|carry)|no such|doesn.t exist/i, typed);
+  }
+});
+
+test("Remove takes the item off everything, and keeps their words and what they filled in", () => {
+  for (const [page, it] of everyItem) for (const typed of [undefined, "no thanks, just ensaymada"]) {
+    const words = "no thanks, just ensaymada";
+    const { about, asking } = withoutItem({ kind: "item", item: it, typed }, now, { question: words });
+    assert.deepEqual([about.title, about.rows, about.terms, about.text], ["Ask a question", [], undefined, typed ?? ""], it.full);
+    assert.deepEqual(asking, { kind: "search", words, page });
+    assert.equal(message(about, { question: words, name: "Ana", reply: "671-555-0100" }), `Question from the website:\n${words}\n\nAna · 671-555-0100`, it.full);
+  }
+  const carrot = pages.cakes.items.find(({ name }) => name === "Carrot Cake");
+  const answers = { question: "no carrot cake", day: "Wednesday", flavor: "German Chocolate" };
+  const { about, asking } = withoutItem({ kind: "item", item: carrot }, now, answers);
+  assert.equal(message(about, { ...answers, name: "Ana", reply: "x" }), "Pickup or delivery: Wednesday\nFlavor: German Chocolate\n\nQuestion from the website:\nno carrot cake\n\nAna · x");
+  const lines = cautions(asking, now, answers).map(plain).join(" ");
+  assert.ok(/German Chocolate/.test(lines) && !/Carrot/.test(lines), lines);
 });
 
 test("whatever they typed is the question, exactly, on every way in, and nothing is filled in from it", () => {

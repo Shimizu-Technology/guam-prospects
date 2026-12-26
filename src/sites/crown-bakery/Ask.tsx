@@ -3,7 +3,7 @@ import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
 import { dated } from "./days";
 import { clockTime, type OrderClock } from "./order-clock";
-import { cautions, message, question } from "./question";
+import { cautions, message, picked, question, withoutItem } from "./question";
 import { crossed } from "./rules";
 import { SIZES } from "./sizes";
 import { useShop, type Asking } from "./state";
@@ -25,6 +25,8 @@ interface Draft {
   flavor?: string;
   wording?: string;
   photo?: boolean;
+  /** They took the item they tapped off the message. */
+  off?: boolean;
   /** When they last changed the question, to tell whether 2 pm or closing has gone by since. */
   since?: OrderClock;
 }
@@ -47,8 +49,6 @@ function clearHeading(form: HTMLFormElement | null) {
 /** One question about one thing, with a call link beside it. It shows a preview; nothing is sent. */
 function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
   const { now } = useShop();
-  const about = question(asking, now);
-  const { title, rows, terms, text, suggest, when, cake, to } = about;
   const key = draftKey(asking);
   const [draft, setDraft] = useState<Draft>(() => drafts.get(key) ?? {});
   function edit(change: Draft) {
@@ -56,15 +56,22 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
     drafts.set(key, next);
     setDraft(next);
   }
+  const item = picked(asking);
+  const off = item !== null && !!draft.off;
+  const whole = question(asking, now);
   // Until they change it, the plain question follows the clock: an open sheet moves its own date at 2 and at 8.
-  const { words = text, day = "", size = "", flavor = "", wording = "", photo = false } = draft;
+  // It's about the item, so it leaves with it. Anything they typed stays.
+  const opening = off && !(asking.kind !== "search" && asking.typed?.trim()) ? "" : whole.text;
+  const { words = opening, day = "", size = "", flavor = "", wording = "", photo = false } = draft;
   const answers = { question: words, day, size, flavor, wording, photo };
+  const { asking: asked, about } = off ? withoutItem(asking, now, answers) : { asking, about: whole };
+  const { title, rows, terms, suggest, when, cake, to } = about;
   const [opened] = useState(now);
   const gone = draft.words === undefined ? null : crossed(draft.since ?? opened, now);
   // The 2 pm cutoff is about bread.
-  const passed = gone === "cutoff" && !(asking.kind === "supply" || (asking.kind === "item" && asking.item.lead)) ? null : gone;
+  const passed = gone === "cutoff" && !(asked.kind === "supply" || (asked.kind === "item" && asked.item.lead)) ? null : gone;
   // The bakery's own rules for the day they asked for. They stand beside the day and never change it.
-  const beside = cautions(asking, now, answers);
+  const beside = cautions(asked, now, answers);
   const [name, setName] = useState(asker.name);
   const [reply, setReply] = useState(asker.reply);
   const [preview, setPreview] = useState(false);
@@ -112,6 +119,11 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
     // The button goes once it's used, so the next thing to do is the box.
     box.current?.focus();
   }
+  function takeOff(next: boolean) {
+    edit({ off: next });
+    // The button that was tapped is gone, so carry on in the box.
+    box.current?.focus();
+  }
   const caution = (beside.length > 0 || passed) && (
     <div className="cb-moved" role="status">
       {beside.map((line) => (
@@ -155,6 +167,17 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
         <form ref={form} onSubmit={submit}>
           <div className="cb-facts">
             <dl className="kit-rows">
+              {item && !off && (
+                <div data-remove>
+                  <dt>Item</dt>
+                  <dd>{item}</dd>
+                  <dd>
+                    <button type="button" className="kit-remove" onClick={() => takeOff(true)} aria-label={`Remove ${item} from the message`}>
+                      Remove
+                    </button>
+                  </dd>
+                </div>
+              )}
               {[...rows, ["Goes to", to] as [string, string]].map(([label, value]) => (
                 <div key={label}>
                   <dt>{label}</dt>
@@ -162,6 +185,11 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
                 </div>
               ))}
             </dl>
+            {item && off && (
+              <button type="button" className="kit-suggest" onClick={() => takeOff(false)}>
+                Put back “{item}”
+              </button>
+            )}
             {terms && (
               <details className="cb-terms-fold">
                 <summary>{terms[0]![0] === "Photo" ? "Photo, delivery and deposit" : "Notice, photo, delivery and deposit"}</summary>
@@ -180,7 +208,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
             <span>Your question</span>
             <textarea ref={box} rows={3} required value={words} onChange={(e) => edit({ words: e.target.value, since: now })} />
           </label>
-          {suggest && !words.includes(suggest) && (
+          {suggest && words.trim() && !words.includes(suggest) && (
             <button type="button" className="kit-suggest" onClick={addSuggestion}>
               Add “{suggest}”
             </button>

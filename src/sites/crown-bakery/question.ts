@@ -3,7 +3,7 @@ import { dayIn } from "./days";
 import { dayName, holidayNote } from "./opening";
 import { donutDays, doors, holidayToday, longDate, nextShopDay, weekday, type OrderClock } from "./order-clock";
 import { limitLines, rule, type Subject } from "./rules";
-import { cakeNamed, find, isCake, read } from "./search";
+import { cakeNamed, find, isCake, read, ruledOut } from "./search";
 import site from "./site.json";
 import type { Asking } from "./state";
 
@@ -158,6 +158,37 @@ export function question(about: Asking, now: OrderClock): Question {
   return { title, rows: [...choice, ...vegan, ...first, ...promised], ...ask(text.trim(), BREAD_COST), to: SHOP_EMAIL };
 }
 
+/** What they tapped, as the row with Remove on it. A kitchen's regular order has no one item to take off. */
+export function picked(about: Asking): string | null {
+  if (about.kind === "size") return `${about.size} cake`;
+  if (about.kind !== "item") return null;
+  return about.item.custom ? "Custom or photo cake" : `${about.item.name}${twin(about.item) ? ` (${about.item.options})` : ""}`;
+}
+/** The page a sheet's question is about. */
+const pageOf = (about: Asking): Page => (about.kind === "item" ? about.item.page : about.kind === "search" ? about.page : about.kind === "size" ? "cakes" : "breads");
+
+/** The same sheet once they've taken the item off: only their words, and whatever they filled in themselves. */
+export function withoutItem(about: Asking, now: OrderClock, { question: words, size, flavor, wording, photo }: Answers): { asking: Asking; about: Question } {
+  const whole = question(about, now);
+  const page = pageOf(about);
+  const ordering = !!(size || flavor || wording || photo);
+  return {
+    asking: { kind: "search", words: words.trim(), page },
+    about: {
+      title: "Ask a question",
+      subject: "",
+      rows: whole.rows.filter(([label]) => label === "For"),
+      send: whole.send?.filter(([label]) => label === "For"),
+      // Our plain question was about the item, so it goes too. Theirs stays.
+      text: (about.kind === "search" ? about.words : about.typed)?.trim() ?? "",
+      suggest: whole.suggest,
+      when: whole.when,
+      cake: whole.cake && { size: true, flavor: true },
+      to: words.trim() && !ordering ? addressFor(page, words, now) : whole.to,
+    },
+  };
+}
+
 /** What the buyer filled in. */
 export interface Answers {
   question: string;
@@ -172,24 +203,26 @@ export interface Answers {
  * What to know about their day, in the bakery's own rules. It stands beside the form and again over
  * the message, and never goes into it. A field they filled in comes first, then their own words.
  */
-export function cautions(about: Asking, now: OrderClock, { question: words, day: when = "", size: picked = "", flavor = "", photo }: Answers): string[] {
+export function cautions(about: Asking, now: OrderClock, { question: words, day: when = "", size: chosen = "", flavor = "", photo }: Answers): string[] {
   const typed = (about.kind === "search" ? about.words : about.typed)?.trim();
   // The plain question this sheet opened with isn't something they said.
   const theirs = typed || words !== question(about, now).text ? words : "";
-  const page = about.kind === "item" ? about.item.page : about.kind === "search" ? about.page : about.kind === "size" ? "cakes" : "breads";
+  const page = pageOf(about);
   const said = read(page, theirs, now);
   const day = dayIn(when, now)?.day ?? said.day?.day;
-  const order = { day, size: (about.kind === "size" ? about.size : picked) || said.size?.name, photo: photo || said.photo, at: now };
+  const order = { day, size: (about.kind === "size" ? about.size : chosen) || said.size?.name, photo: photo || said.photo, at: now };
 
   if (about.kind === "search") {
     const { rows, dates } = find(page, theirs, now);
+    // The item is off, and the flavor or size they filled in still brings its own days.
+    if (flavor || chosen || photo) return limitLines([cakeNamed(flavor), CUSTOM].filter((cake) => cake !== undefined), order);
     if (rows.length > 0 && day !== undefined) return dates;
     return limitLines([page === "cakes" ? CUSTOM : page === "breads" ? { lead: "next" } : {}], { ...order, size: undefined }).filter((line) => day === undefined || !/^(?:Custom|The cutoff)/.test(line));
   }
   if (about.kind === "supply") return limitLines([{ lead: "next" }], order);
   if (about.kind === "item" && !about.item.custom && !madeToOrder(about.item)) return limitLines([about.kitchen ? { lead: "next" } : about.item], order);
   // A flavor named on a custom cake or a size brings its own days.
-  const named = cakeNamed(flavor || theirs);
+  const named = cakeNamed(flavor || ruledOut(theirs, now).keep);
   const self: Subject = about.kind === "size" ? { name: "This size", page: "cakes" } : { ...CUSTOM, name: about.item.custom ? CUSTOM.name : about.item.name };
   return limitLines(named?.notice ? [named, self] : [self], order);
 }
