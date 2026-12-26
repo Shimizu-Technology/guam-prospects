@@ -182,6 +182,7 @@ export function AskSheet({
   questionLabel = "Your question",
   messageLabel,
   suggest,
+  typed = false,
   nameLabel = "Your business",
   removable = true,
   onClose,
@@ -196,6 +197,8 @@ export function AskSheet({
   messageLabel?: string;
   /** A plain question the buyer can add with one tap, for when the box opens with only what they typed. It's never added for them. */
   suggest?: string;
+  /** True when the box opens with the buyer's own search, so Remove never takes it out, even if they typed our plain question word for word. */
+  typed?: boolean;
   /** Use "Name or business" where shoppers ask too. */
   nameLabel?: string;
   /** The buyer can take the picked item off the message. Set false when the rows are choices they made themselves, such as a cut they built. */
@@ -248,7 +251,7 @@ export function AskSheet({
     if (next) {
       takenOff.add(draftKey);
       // Our plain question says "this", so it leaves with the item. The buyer's own words never do, even when they're the same.
-      if (suggest && endsWithOurs(text) && (added.has(draftKey) || text === question)) {
+      if (suggest && endsWithOurs(text) && (added.has(draftKey) || (text === question && !typed))) {
         const after = text.slice(0, -suggest.length).trimEnd();
         cut.set(draftKey, { before: text, after });
         write(after);
