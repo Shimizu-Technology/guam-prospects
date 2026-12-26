@@ -1,5 +1,5 @@
 {
-  "second reviewer, round 4": [
+  "buyers' words, whole range": [
     ["banana","matches",1,"Dole Premium Bananas [40 lb]","Is this available, and what’s the case price?"],
     ["Dole bananas 40 lb","matches",1,"Dole Premium Bananas [40 lb]","Is this available, and what’s the case price?"],
     ["green bananas","confirm",1,"Dole Premium Bananas [40 lb]","I’m looking for “green bananas”. Can you confirm this matches, and what’s the price?"],
@@ -159,7 +159,7 @@
     ["paper towels","nothing",0,"","I couldn’t find “paper towels” on your list. Do you have it, or can you source it for us?"],
     ["zzzzzz","nothing",0,"","I couldn’t find “zzzzzz” on your list. Do you have it, or can you source it for us?"]
   ],
-  "first reviewer and lead, round 4": [
+  "amounts, conditions and Filipino names": [
     ["fresh strawberries","matches",3,"Driscolls Strawberry","Is this available, how is it packed, and what’s the price?"],
     ["fresh corn","close",2,"Mity Fresh Corn on the Cob [12 × 16 oz]","I’m looking for “fresh corn”. Is this the closest you have, and what’s the price?"],
     ["fresh okra","close",1,"Mity Fresh Cut Okra [12 × 16 oz]","I’m looking for “fresh okra”. Is this the closest you have, and what’s the price?"],
@@ -204,7 +204,7 @@
     ["bigas","matches",4,"Diamond G Calrose Rice [8 × 5 lb]","Is this available, and what’s the case price?"],
     ["ribeye steak","matches",2,"Sukarne Beef Ribeye Frozen","Is this available, how is it packed, and what’s the price?"]
   ],
-  "kinds every reviewer tries": [
+  "sentences, units, diets and dishes": [
     ["24 bottles of ranch","matches",1,"Mars Masterfoods Ranch Dressing [6 × 2.6 kg]","Can you quote 24 bottles of Mars Masterfoods Ranch Dressing?"],
     ["1 case of eggs","matches",2,"Cal Sunshine XL Eggs [30 dozen]","Can you quote 1 case of Cal Sunshine XL Eggs?"],
     ["2 cases of oxtail","matches",1,"Beef Oxtail U.S.","Can you quote 2 cases of Beef Oxtail U.S.?"],

@@ -69,7 +69,7 @@ function tryOne([typed, want, extra]) {
   report(problems.length === 0, `${typed.padEnd(20)} ${String(list.length).padStart(3)}${guess ? ` (${guess})` : ""}${asked ? ` ASKED:${asked.what}` : ""}${cut ? ` ->${cut.map((c) => c.base || "form").join("|")}` : ""}  ${what}${groupsShown}${problems.length > 0 ? `  <<< ${problems.join("; ")}` : ""}\n        ${text.replaceAll("\n", " / ")} / ${question}`);
 }
 
-/** The same check for what the reviewers typed: the heading it comes under, how many, the first item, and the whole question. */
+/** The same check for the longer lists: the heading it comes under, how many, the first item, and the whole question. */
 function tryRow([typed, heading, count, first, asks]) {
   const now = row(typed);
   const is = JSON.stringify(now) === JSON.stringify([typed, heading, count, first, asks]);
@@ -101,8 +101,8 @@ else {
     console.log(`${set}: ${list.length - wrong + before} of ${list.length} right`);
   }
 
-  const reviewed = JSON.parse(fs.readFileSync(path.join(site, "tools/searches.json"), "utf8"));
-  for (const [set, list] of Object.entries(reviewed)) {
+  const listed = JSON.parse(fs.readFileSync(path.join(site, "tools/searches.json"), "utf8"));
+  for (const [set, list] of Object.entries(listed)) {
     const before = wrong;
     list.forEach(tryRow);
     console.log(`${set}: ${list.length} searches, ${wrong - before} wrong`);

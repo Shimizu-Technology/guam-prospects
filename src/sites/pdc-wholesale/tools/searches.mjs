@@ -36,7 +36,7 @@ export const KEPT = [
   ["ahi", close(/Tuna/)], ["fresh fish", /Hasa Hasa/], ["lobster tails", /Lobster Tail/], ["peeled shrimp", /PND/], ["head on shrimp", /Head On/], ["scallops", null], ["beef bones", null], ["salmon", null], ["squid", null],
   ["coffee", /Coffee/], ["iced coffee", close(/Coffee/)], ["lemonade", /OKF .*Lemonade/], ["water", name(/Coconut Water/)], ["energy drink", null], ["sprite", null], ["juice", /Juice/], ["chips", /Chips/], ["potato chips", close(/Chips/)], ["chocolate", /Musketeers/], ["gallon ice cream", /1 gal/], ["popsicles", /Popsicle/],
   ["flour", null], ["olive oil", null], ["cooking oil", null], ["napkins", null], ["paper towels", null], ["to go boxes", null], ["jasmine rice", close(/Calrose/)], ["noodles", null], ["tofu", null], ["kimchi", null], ["cucumber", null], ["parmesan", null],
-  // Third grader's list: whole numbers, words that only sit in a name, and the message each one starts.
+  // Whole numbers, words that only sit in a name, and the message each one starts.
   ["rice 5 lb", /Calrose.*8 × 5 lb/, { not: /50 lb|15 lb/ }], ["rice 15lb", /1 × 15 lb/, { not: /50 lb/ }], ["rice 25 lb", size(/Calrose/), { says: /Searched for: rice 25 lb/, asks: /“rice 25 lb”.*in that size/ }], ["rice 500 lb", size(/Calrose/)],
   ["shrimp 30/40", size(/Shrimp/), { says: /Searched for: shrimp 30\/40/ }], ["shrimp 8/12", /8\/12/, { not: /13\/15|16\/20/ }], ["16-20 shrimp", /16\/20/], ["21/25 shrimp", /21\/25/], ["shrimp 20 lb", size(/Shrimp/)],
   ["lemon 115", /Lemon \[115/, { not: /140/ }], ["lemons 140 ct", /Lemon \[140/], ["orange 88", /Orange \[88/, { not: /113/ }], ["russet 70 ct", /Russet \[70/], ["russet 55 ct", /50–60/], ["5x5 tomato", /5x5/, { not: /Roma/ }], ["6x6 tomato", size(/Tomato/)],
