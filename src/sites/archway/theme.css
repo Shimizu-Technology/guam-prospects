@@ -905,17 +905,6 @@ html:has([data-site="archway"] .tbs-drink) {
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
     }
   }
-  .tbs-instead {
-    margin-top: 18px;
-    padding: 16px 20px 8px;
-    border-radius: 10px;
-    background: var(--gold);
-    overflow-wrap: anywhere;
-    button {
-      min-height: 44px;
-      text-align: left;
-    }
-  }
   .tbs-related {
     margin-top: 40px;
     h2 {
