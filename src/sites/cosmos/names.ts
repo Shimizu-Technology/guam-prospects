@@ -105,7 +105,7 @@ export const BRANDS: Brand[] = [
   b("suave", "Suave", "care", { slips: "suav,swave,suavey", is: "" }, p("Wild Cherry Blossom shampoo", "hair"), p("Almond & Shea Butter conditioner", "hair", undefined, IN_2024), p("Aloe & Waterlily conditioner", "hair", undefined, IN_2024), p("Hand sanitizer", "sanitiser gel")),
   b("skyflakes", "SkyFlakes", "pantry", { also: "M.Y. San,Monde,Monde M.Y. San", slips: "skyflaks", is: "crackers biscuits snack snacks saltines" }, p("Crackers", ""), p("Crackers, single pack", "")),
   b("sour-patch-kids", "Sour Patch Kids", "candy", { also: "SPK,Sour Patch", is: "candy gummy gummi gummies sour" }, p("Watermelon", "")),
-  b("air-wick", "Air Wick", "clean", { slips: "airwik,airwix,air wic", is: "air freshener fragrance scent spray room bathroom" }, p("Fresh New Day air freshener", "", undefined, { kinds: "Apple Cinnamon Medley, Fresh Waters, Lavender & Chamomile, Fresh Linen, Mango & Hibiscus" })),
+  b("air-wick", "Air Wick", "clean", { slips: "airwik,airwix,air wic", is: "air freshener fragrance scent spray room bathroom" }, p("Fresh New Day air freshener", "", undefined, { kinds: "Apple Cinnamon Medley, Fresh Waters, Lavender & Chamomile, Fresh Linen, Mango & Hibiscus", ...IN_2024 }), p("Lavender air freshener", "")),
   b("dentyne", "Dentyne", "candy", { slips: "dentine,dentin,dentyn", is: "gum chewing" }, p("Ice Arctic Chill", ""), p("Ice Peppermint", "mint", "9 packs of 16")),
   b("hersheys", "Hershey’s", "candy", { slips: "hersey,herseys,hershy,hershys,hershies", is: "candy chocolate chocolates" }, p("Chocolate bar", "chocolate")),
   b("lifebuoy", "Lifebuoy", "care", { slips: "lifeboy,lifebouy,life boy" }, p("Hand wash", "soap handwash liquid")),

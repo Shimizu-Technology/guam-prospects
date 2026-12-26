@@ -502,6 +502,35 @@ function sentences() {
     for (const say of ["X 👎", "👎 X", "X なし", "X抜き", "X いらない", "X 없이", "不要 X", "X 嫌"]) check(say.replace("X", name), (found) => found.brands.length + found.older.length === 0, "is a no");
     for (const say of ["X お願いします", "X 주세요"]) check(say.replace("X", name), (found) => shows(found).some((one) => one.includes(name)), "is a yes");
   }
+  // Every size and every form printed on a row, turned down in every usual way. What's left is still offered.
+  const KIND_OF = { candy: "candy", pantry: "groceries", care: "toiletries", clean: "cleaning supplies" };
+  const rows = (found, brand) => (found.brands.includes(brand) ? found.posted.get(brand.id) : []);
+  for (const brand of BRANDS) {
+    const sizes = [...new Set(brand.posted.flatMap(({ size }) => (size && /^\d/.test(size) && !/ of /.test(size) ? [size] : [])))];
+    for (const size of sizes) {
+      const others = brand.posted.some((item) => item.size !== size);
+      for (const say of ["X not the Y", "X, not the Y one", "X no Y", "X, no Y please", "X without the Y", "X except the Y", "X other then the Y", "X exept the Y", "don't send the Y, X", "X in any size but the Y"]) {
+        const typed = say.replace("X", brand.name).replace("Y", size);
+        check(typed, (found) => !rows(found, brand).some((item) => item.size === size) && !(found.guess && rows(found.guess, brand).some((item) => item.size === size)) && !found.older.some((name) => name.includes(size)), "turns that size down");
+        if (others && !/^don't|any size/.test(say)) check(typed, (found) => rows(found, brand).length > 0, "leaves the other sizes");
+      }
+      check(`${brand.name} ${size} only`, (found) => rows(found, brand).every((item) => item.size === size) && rows(found, brand).length > 0, "is a limit");
+    }
+    for (const form of ["bar", "jar", "bottle", "tube", "spray", "bag", "pack", "box", "squeeze"]) {
+      const has = brand.posted.filter(({ name }) => new RegExp(`\\b${form}\\b`, "i").test(name));
+      if (has.length === 0 || has.length === brand.posted.length) continue;
+      for (const say of ["X not the Y", "X, no Ys", "X no Y ones", "X other then the Y", "X witout the Y"]) check(say.replace("X", brand.name).replace("Y", form), (found) => !rows(found, brand).some((item) => has.includes(item)), "turns that form down");
+      if (form !== "pack") check(`${brand.name} ${form} only`, (found) => rows(found, brand).length > 0 && rows(found, brand).every((item) => has.includes(item)), "is a limit");
+    }
+    // The usual slips in a "no", before and after "Show what we matched".
+    for (const say of ["Y other then X", "Y exept X", "Y excpet X", "Y witout X", "Y insted of X", "Y beside X", "Y rather then X", "exept X, Y"]) {
+      const typed = say.replace("X", brand.name).replace("Y", KIND_OF[brand.aisle]);
+      check(typed, (found) => [found, found.guess].every((one) => !one || (!one.brands.includes(brand) && !one.older.some((name) => name.startsWith(brand.name)))), "turns that brand down");
+    }
+    for (const say of ["no need for delivery, just 2 cases of X please", "2 cases of X and no delivery", "X, no delivery needed", "we have no X left"]) check(say.replace("X", brand.name), (found) => found.brands.length === 1 && found.brands[0] === brand, "still asks for it");
+    for (const place of ["Hyatt", "Marriott", "Westin", "Hilton", "Dusit Beach", "Pay-Less", "Donki", "Si Yu'us Ma'åse'"]) for (const say of ["Y, 5 cs X", "5 cs X, Y"]) check(say.replace("X", brand.name).replace("Y", place), (found) => found.also.length === 0 && found.brands.includes(brand), "names no place as a product");
+  }
+  for (const typed of ["what do you sell", "what do you have", "menu", "catalog", "everything", "full list", "what flavors do you have", "what brands do you carry"]) check(typed, (found) => found.browse === true && found.brands.length === BRANDS.length, "is the whole list");
   check("Sealed Air", (found) => found.kind === "principal" && found.called === "Diversey", "is the company behind Diversey");
 }
 

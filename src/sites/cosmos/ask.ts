@@ -81,13 +81,15 @@ const listing = (names: string[]) => (names.length < 2 ? names.join("") : `${nam
 export const SHOW = "Show what we matched";
 const SEND = "Send it to Cosmos as you typed it.";
 /** When no pack answers it: a heading and one line. */
-export function said({ kind, brands, older, unlisted, called }: Found): { title: string; line: string } | undefined {
+export function said(found: Found): { title: string; line: string } | undefined {
+  const { kind, brands, older, unlisted, called } = found;
   if (kind === "none" && unlisted.length > 0 && unlisted.length < 4) return { title: `${listing(unlisted)} ${unlisted.length > 1 ? "aren’t" : "isn’t"} in Cosmos’s posts or brands page.`, line: "" };
   if (kind === "none") return { title: "That wording didn’t match a brand here.", line: SEND };
   if (kind === "guess") return { title: "We may have read that wrong, so we haven’t guessed.", line: SEND };
-  if (kind === "diet" || kind === "unsure") return { title: "We can’t tell from here.", line: SEND };
+  if (kind === "unsure") return { title: found.unclear === "instead" ? "We couldn’t tell what you want instead." : "We couldn’t tell which pack to leave out.", line: "Ask Cosmos with your wording." };
+  if (kind === "diet") return { title: "We can’t tell from here.", line: SEND };
   if (kind === "service") return { title: "Ask Cosmos", line: "Cosmos takes orders, product questions and delivery questions by phone and email." };
-  if (kind === "principal") return { title: `${called} is on Cosmos’s home page`, line: "The page shows the name without the products. Ask which it has." };
+  if (kind === "principal") return { title: `${called} is on Cosmos’s home page`, line: `Ask Cosmos which ${called} products are available today.` };
   if (kind === "display") return { title: "A display in your store", line: brands.length > 0 ? "Ask what it takes." : "Ask which brands could go on display, and what it takes." };
   if (kind === "older") return { title: "In an older catalog", line: `Cosmos listed ${older.length > 1 ? "these" : "this"} online some time between 2014 and 2020. Ask if ${older.length > 1 ? "they’re" : "it’s"} still around.` };
   return undefined;
@@ -107,6 +109,7 @@ export function status(found: Found, most = Infinity): string {
   // Tapped and never typed: there's nothing to answer.
   if (!typed) return "";
   if (found.waiting && !picked) return found.waiting === "failed" ? "The search didn’t load. Type again to retry, or ask Cosmos as you typed it." : "Loading the search. You can ask Cosmos without it, as you typed it.";
+  if (kind === "all" && found.browse) return "Here’s every name. Your question goes as you typed it.";
   if (kind === "all") return `That wording didn’t match a brand here. ${SEND}`;
   const rest = also.length > most + 1 ? `${also.slice(0, most).join(", ")} and ${also.length - most} more` : also.join(", ");
   const others = also.length > 0 ? `Also in your question: ${rest}.` : "";
@@ -115,6 +118,10 @@ export function status(found: Found, most = Infinity): string {
   const catalog = older.length > 0 ? `${older.length} ${older.length === 1 ? "name" : "names"} from a 2014–2020 catalog.` : "";
   const close = isClose(found);
   const closest = close ? `${brands.length + older.length === 1 ? "This comes" : "These come"} closest. Your question goes as you typed it.` : "";
+  if (found.handover && kind !== "older") {
+    const clear = kind === "match" && !found.missed && !found.ruled && !found.read;
+    return [clear ? (picked ? "" : count(found)) : closest, "Cosmos can confirm pickup or delivery.", others, catalog].filter(Boolean).join(" ");
+  }
   return [kind === "older" || close || picked ? "" : count(found), closest, others, catalog].filter(Boolean).join(" ");
 }
 /** Words that name nothing, like "hello" or "do you sell to restaurants", can still be sent. */

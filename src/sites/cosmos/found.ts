@@ -32,6 +32,12 @@ export interface Found {
   guess?: Found;
   /** An item typed by its own name, without its brand: "Milky Way". Or the name on Cosmos's home page. */
   called?: string;
+  /** They want the whole list: "what do you sell", "menu". */
+  browse?: boolean;
+  /** Pickup or delivery came with the product. */
+  handover?: boolean;
+  /** Nothing can be shown for a "no": which pack to leave out isn't clear, or what they want in its place isn't. */
+  unclear?: "leave" | "instead";
   /** They asked by size, so what else the brand has is "Other sizes". */
   sized: boolean;
   /** Parts of an order that found nothing. */

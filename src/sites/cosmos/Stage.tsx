@@ -204,7 +204,7 @@ export function Stage() {
   /* The answer gives things up, least needed first, until it and the button fit above the counter. */
   const some = tight ? 2 : wide ? 6 : 3;
   const packed = kind === "match" || kind === "close" || (kind === "diet" && brands.length > 0);
-  const listed = packed && only ? (only.posted.length === 1 && only.posted[0]?.name === only.name ? 0 : only.posted.length) : kind === "older" && older.length > 1 ? older.length : 0;
+  const listed = packed && only ? (only.posted.length === 1 && only.posted[0]?.name === only.name ? 0 : (found.posted.get(only.id) ?? only.posted).length) : kind === "older" && older.length > 1 ? older.length : 0;
   const most = Math.min(some, listed);
   const drops = [...Array<string>(Math.max(0, most - 1)).fill("item"), "older", "line", ...(most > 0 ? ["item"] : []), "guess"];
   const fitting = `${lettered}|${query}|${picked}|${room.width}|${room.height}|${room.seen}`;
@@ -326,7 +326,7 @@ export function Stage() {
   else if (only) line = room.low ? told || SOURCE : `${told} ${SOURCE}`.trim();
   else if (told) line = told;
 
-  const size = room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;
+  const size = room.low ? 54 : room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;
   // What the magnifying glass takes, and the clear button or the resting caret.
   const beside = room.width >= 760 ? (text ? 172 : 126) : text ? 118 : 74;
   const lettering = fitText(text || PROMPT, fieldWidth - beside, size, text ? 110 : 105);
