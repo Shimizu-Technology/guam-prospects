@@ -570,7 +570,7 @@ html:has([data-site="spe"]) {
     line-height: 1.25;
   }
 }
-.spe-pick li button:focus-visible {
+.spe-pick :is(li button, a):focus-visible {
   outline-offset: -4px;
 }
 .spe-pick li button[aria-pressed="true"] {
