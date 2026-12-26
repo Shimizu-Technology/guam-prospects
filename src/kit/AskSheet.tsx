@@ -245,7 +245,13 @@ export function AskSheet({
   const message = [...rows.map(([label, value]) => `${label}: ${value}`), "", ...(messageLabel ? [messageLabel] : []), text, "", `${business} · ${reply}`].join("\n").trim();
 
   function write(value: string) {
-    if (suggest && ourStart() >= 0) ours.set(draftKey, follow(text, value, ourStart(), suggest.length));
+    if (suggest && ourStart() >= 0) {
+      const at = follow(text, value, ourStart(), suggest.length);
+      // A paste or autocorrect can change both sides at once. If our sentence is still there whole, keep hold of it.
+      // Only when it was the one copy: a second one is the buyer's own words.
+      const once = text.indexOf(suggest) === text.lastIndexOf(suggest);
+      ours.set(draftKey, at < 0 && once ? value.indexOf(suggest) : at);
+    }
     setText(value);
     if (value === question) drafts.delete(draftKey);
     else drafts.set(draftKey, value);
