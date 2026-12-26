@@ -1,4 +1,4 @@
-import { needIn, type Need } from "./claims";
+import { claimsIn, needIn, type Need } from "./claims";
 import { PRICED, UNSURE_HOW_MANY, hear } from "./hear";
 import { serviceIn } from "./service";
 import { spellOut } from "./plain";
@@ -32,14 +32,14 @@ export type { Line } from "./read";
  * How a search went. The page says one of a few fixed things about it and nothing more: the rows show what's
  * printed, and a person at Luen Fung answers the rest.
  *
- *   match    every word typed that names something is on these lines
- *   closest  some of it is
+ *   all      every word typed was understood, and these lines answer it
+ *   closest  a word was left over
  *   none     nothing to show
  *   unsure   it asks about an allergy, a diet or a claim, and no line prints the answer
  *   service  a question for the company, with what's published about it
  */
 export interface Found {
-  kind: "match" | "closest" | "none" | "unsure" | "service";
+  kind: "all" | "closest" | "none" | "unsure" | "service";
   lines: Line[];
   /** After the matches, lines near to what was asked for. */
   close: Line[];
@@ -49,8 +49,6 @@ export interface Found {
   facts: string[];
   /** Fresh fruit or vegetables, which they carry chilled and don't print on the list. */
   produce: boolean;
-  /** What was typed, with any misspelling put right, to tell which words a line answers. */
-  read: string;
 }
 
 /* ---------------------------------------------------------------- the search, taken apart */
@@ -80,6 +78,8 @@ interface Asked {
 const FILLER = new Set(
   "a an the of and or my our some any please need want i we im id we'd do does you your u have has got is are there this that these those it its to in with x n s me us can could would like item items number no hi hello hey thanks thank".split(" ")
 );
+/** Words that only say they'd like some. */
+const WANTING = new Set("carry sell stock order buy get find look looking still".split(" "));
 /** Left out of a search: the filler, and "for", which only leads up to what a thing is for. */
 const LEFT_OUT = new Set([...FILLER, "for"]);
 const yes = (is: boolean) => (is ? 2 : 0);
@@ -982,7 +982,7 @@ export function leftOver(line: Line, typed: string): string[] {
 const DATE =
   /\b(?:by |on |before |until |for )?(?:the )?(?:(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)(?:uary|ruary|ch|il|ust|ember|ober)?\.? \d{1,2}(?:st|nd|rd|th)?\b(?!\/)|(?<![\d/])\d{1,2}(?:st|nd|rd|th)\b)|\b(?:by|(?<!price |prices |quote )on|before|until) (?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])(?:\/\d{2,4})?(?! ?(?:lb|oz|ct|kg|gm|gal))\b/gi;
 const SEPARATE = /\s*(?:[,;+/\n]|\band\b|&|\bplus\b|\balso\b|\bor\b)\s*/;
-const NOTHING: Found = { kind: "none", lines: [], close: [], several: [], facts: [], produce: false, read: "" };
+const NOTHING: Found = { kind: "none", lines: [], close: [], several: [], facts: [], produce: false };
 
 /** "Rice for the Jan 5 party" is still rice for a party. */
 const withoutDate = (query: string) =>
@@ -1028,7 +1028,12 @@ function eachOf(all: Line[], pages: Book, core: string, by: RegExp = SEPARATE): 
     else things.push(thing);
   }
   if (things.length + sorts < 2 || things.length > 8) return [];
-  const answers = things.map((typed) => ({ typed, r: oneThing(all, pages, typed) }));
+  // "Rice for 300 people" is rice, once it isn't something by its whole name.
+  const answers = things.map((thing) => {
+    const r = oneThing(all, pages, thing);
+    const typed = r && whole(r) ? thing : thing.replace(/ for \S.*$/, "");
+    return { typed, r: typed === thing ? r : oneThing(all, pages, typed) };
+  });
   const several = answers.flatMap(({ typed, r }) => (r && whole(r) ? [{ typed, lines: r.found }] : []));
   if (by === SEPARATE) return several;
   // Three words in a row are three things only if every one of them is, and no line is two of them: "soy sauce".
@@ -1079,17 +1084,18 @@ export function findLines(all: Line[], typed: string): Found {
     // "Coconut cream" is one line's whole name, and what three others are.
     const more = look(all, pages, hear(query).core, false);
     const also = more?.exact ? more.found.filter((l) => !named.includes(l) && leftOver(l, query).length === 0) : [];
-    return { ...NOTHING, kind: "match", lines: [...named, ...also], close: (more?.close ?? []).filter((l) => !named.includes(l) && !also.includes(l)), read: query };
+    return { ...NOTHING, kind: "all", lines: [...named, ...also], close: (more?.close ?? []).filter((l) => !named.includes(l) && !also.includes(l)) };
   }
   const onShelf = shelved(lower) && shelf(all, lower);
-  if (onShelf) return { ...NOTHING, kind: "match", lines: onShelf, read: query };
+  if (onShelf) return { ...NOTHING, kind: "all", lines: onShelf };
 
   const need = needIn(query, namesLikeRequests(pages), isFood(pages));
   if (need) {
     const lines = printing(all, pages, need);
     // Asked what's in an item by its number, the item can be shown. The answer still isn't on the list.
     const about = lines.length === 0 && need.contents && /\d{5}/.test(query) ? numbered(all, lower) : null;
-    return { ...NOTHING, kind: lines.length > 0 ? "match" : "unsure", lines: about?.found ?? lines, read: query };
+    const kind = !lines[0] ? "unsure" : leftOver(lines[0], lower.replace(/\bor\b/g, " ")).length > 0 ? "closest" : "all";
+    return { ...NOTHING, kind, lines: about?.found ?? lines };
   }
 
   const heard = hear(apart(withoutDate(query)));
@@ -1105,17 +1111,17 @@ export function findLines(all: Line[], typed: string): Found {
       // "What time" isn't something by Spare Time.
       const thing = about?.found[0];
       const lines = about && thing && whole(about) && (/\d{4,}/.test(core) || words.some((w) => readLine(thing).heads.has(w) || readLine(thing).words.has(w))) ? about.found : [];
-      return { ...NOTHING, kind: "service", facts: service.facts, close: lines, read: query };
+      return { ...NOTHING, kind: "service", facts: service.facts, close: lines };
     }
   }
 
   const { core } = heard;
-  if (!core) return { ...NOTHING, read: query };
+  if (!core) return NOTHING;
   const open = !/[\s?.!]$/.test(typed) && lower.endsWith(core);
   const several = (by = SEPARATE): Found | null => {
     const each = eachOf(all, pages, core, by);
     const every = each.length > 0 ? each : heard.full !== core ? eachOf(all, pages, heard.full, by) : [];
-    return every.length > 0 ? { ...NOTHING, kind: "closest", several: every, read: query } : null;
+    return every.length > 0 ? { ...NOTHING, kind: "closest", several: every } : null;
   };
 
   let one = oneThing(all, pages, core, open);
@@ -1124,7 +1130,15 @@ export function findLines(all: Line[], typed: string): Found {
   if (one?.found[0] && begun(one.found[0])) one = { ...one, exact: false };
   if (one && whole(one)) {
     const found = heard.packs ? [...one.found].sort((a, b) => Number(readLine(b).packs === heard.packs) - Number(readLine(a).packs === heard.packs)) : one.found;
-    return { ...NOTHING, kind: "match", lines: found, close: one.close, produce: isProduce(core, true), read: one.as === core ? query : lower.replace(core, one.as) };
+    // Everything around the thing counts too: "by Friday" is left over. "Do you carry" isn't.
+    const left = found[0] ? leftOver(found[0], shelved(one.as) ? lower.replace(core, " ") : lower.replace(core, one.as)).filter((w) => !WANTING.has(w)) : [];
+    return { ...NOTHING, kind: left.length > 0 ? "closest" : "all", lines: found, close: one.close, produce: isProduce(core, true) };
+  }
+  // Its own name, misspelled, is still its name.
+  const nearest = one && (one.found[0] ?? one.close[0]);
+  if (one && nearest && isOwnName(nearest, lower)) {
+    const [lines, close] = one.found.length > 0 ? [one.found, one.close] : [one.close, []];
+    return { ...NOTHING, kind: "all", lines, close, produce: isProduce(core, false) };
   }
   // "Tuna in oil or water" is one thing.
   if (SEPARATE.test(core) && !/\b(?:in|with) \w+ or \w+$/.test(core)) {
@@ -1165,17 +1179,34 @@ export function findLines(all: Line[], typed: string): Found {
       }
   }
   const produce = isProduce(core, false);
-  if (!one || one.found.length + one.close.length === 0) return { ...NOTHING, produce, read: query };
-  return { ...NOTHING, kind: "closest", lines: [...one.found, ...one.close], produce, read: one.as && one.as !== core ? lower.replace(core, one.as) : query };
+  if (!one || one.found.length + one.close.length === 0) return { ...NOTHING, produce };
+  return { ...NOTHING, kind: "closest", lines: [...one.found, ...one.close], produce };
 }
 
-/** Whether a line answers everything that was typed, so the short message is enough. */
-export const answers = (line: Line, typed: string, found?: Found) =>
-  leftOver(line, found?.read ?? typed).length === 0 || shelved(typed.trim().toLowerCase());
-export const asksForClaim = (typed: string, all: Line[]) => {
-  const pages = bookOf(all);
-  return !byName(all, pages, typed.trim()) && needIn(typed, namesLikeRequests(pages), isFood(pages)) !== null;
-};
+/** Without its ending, so berry and berries are one word. */
+const stem = (w: string) => w.replace(/ies$/, "y").replace(/ves$/, "f").replace(/(?<=[sxzo]|[cs]h)es$|(?<=[^s])s$/, "");
+const letters = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** Whether only a line's own name, brand or number was typed, misspelled or not, and nothing else. */
+export function isOwnName(line: Line, typed: string): boolean {
+  const said = letters(typed);
+  const full = [line.description, line.brand, `${line.brand} ${line.description}`, `${line.description} ${line.brand}`, line.itemNumber].map(letters);
+  if (said && full.includes(said) && !/\?/.test(typed)) return true;
+  const r = readLine(line);
+  if (r.codes.has(typed.toLowerCase().replace(/^#/, "")) && ` ${letters(line.description)} `.includes(` ${said} `)) return true;
+  // A size, a second thing, a question or a claim is more than a name.
+  if (/[\d,;/+&?!$@\n]/.test(typed) || claimsIn(typed).claims.size > 0) return false;
+  const words = said.split(" ");
+  const own = letters(`${line.brand} ${line.description} ${spellOut(line.description)}`).split(" ");
+  const meansOf = (w: string) => {
+    const same = own.find((o) => stem(o) === stem(w));
+    if (same || w.length < 4 || isEveryday(w) || isRealWord(w)) return same;
+    return own.find((o) => o === SLIPS[w] || (o.length > 3 && o[0] === w[0] && slips(w, o) <= (w.length > 6 ? 2 : 1)));
+  };
+  const means = words.map(meansOf);
+  if (new Set(means).size < words.length || means.includes(undefined)) return false;
+  // "Soda" is a word in BAKING SODA, not its name.
+  return means.some((o) => o && r.heads.has(single(o))) || letters(line.brand).split(" ").every((o) => means.includes(o));
+}
 
 /** Reads a line ahead of time, so the first search is as quick as the tenth. */
 export function readAhead(line: Line) {

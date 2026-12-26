@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import { PRODUCE } from "./facts";
-import { answers, asksForClaim, type Found, type Line } from "./find";
+import { isOwnName, type Line } from "./find";
 import { readPack, soldBy, spellOut } from "./plain";
 
 export interface Ask {
@@ -26,21 +26,14 @@ function itemRows(item: Line): [string, string][] {
   return rows;
 }
 
-const flat = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
-
-/**
- * About one line. If the line answers everything that was typed, the message is short. If anything typed is
- * left over, the message is what they typed.
- */
-export function askAbout(item: Line, typed = "", answer?: Found, all: Line[] = []): Ask {
-  const about = itemRows(item);
+/** About one line. What was typed is the question, exactly, unless it's only this line's own name, brand or number. */
+export function askAbout(item: Line, typed = ""): Ask {
   const said = typed.trim();
-  const title = "Ask about this item";
-  if (said && (!answers(item, said, answer) || asksForClaim(said, all))) return { title, about, question: said };
-  // "Oxtail" is printed as TAILS, and "5 bags" isn't printed at all, so what was typed goes along.
-  const shown = flat(about.map(([, value]) => value).join(" "));
-  if (said && !shown.includes(flat(said))) about.push(["I searched for", said]);
-  return { title, about, question: `Do you have this in stock, and what is the price ${soldBy(item.uom).price}?` };
+  return {
+    title: "Ask about this item",
+    about: itemRows(item),
+    question: said && !isOwnName(item, said) ? said : `Do you have this in stock, and what is the price ${soldBy(item.uom).price}?`,
+  };
 }
 
 /** Everything that was typed, as it was typed, with no item beside it. */

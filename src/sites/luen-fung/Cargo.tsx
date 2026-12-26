@@ -5,8 +5,8 @@ import { BASE, TEL } from "./facts";
 import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
-import { findLines, type Found, type Line } from "./find";
-import { closest, heading, matches, PRODUCE_TOO } from "./says";
+import { findLines, type Line } from "./find";
+import { heading, items, MORE as MORE_LINES, PRODUCE_TOO } from "./says";
 import { useList, useRead } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -15,28 +15,16 @@ const MORE = 60;
 /** How far down each visit to the list had been opened, so Back lands on the same line. */
 const openedTo = new Map<string, number>();
 
-const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`;
+/** What's in the search box when Ask is pressed. */
+type Now = () => string;
 
-/** What the rows answer, for the message about one. The words come from the box, as they are when Ask is pressed. */
-interface Asked {
-  answer: Found;
-  typed: string;
-  all: Line[];
-  now: () => string;
-}
-
-function Row({ line, asked }: { line: Line; asked?: Asked }) {
+function Row({ line, now }: { line: Line; now?: Now }) {
   const ask = useAsk();
   const plain = spellOut(line.description);
   const pack = readPack(line);
-  function press() {
-    if (!asked) return ask(askAbout(line));
-    const typed = asked.now();
-    ask(askAbout(line, typed, typed === asked.typed ? asked.answer : findLines(asked.all, typed), asked.all));
-  }
   return (
     <li>
-      <button type="button" className="lf-line" onClick={press}>
+      <button type="button" className="lf-line" onClick={() => ask(askAbout(line, now?.()))}>
         <span className="lf-line-what">
           <span className="lf-line-name">{line.description}</span>
           {plain && <span className="lf-line-plain">{plain}</span>}
@@ -70,7 +58,7 @@ function Row({ line, asked }: { line: Line; asked?: Asked }) {
   );
 }
 
-function Rows({ lines, visit, first = FIRST, asked }: { lines: Line[]; visit: string; first?: number; asked?: Asked }) {
+function Rows({ lines, visit, first = FIRST, now }: { lines: Line[]; visit: string; first?: number; now?: Now }) {
   const [shown, setShown] = useState(openedTo.get(visit) ?? first);
   const list = useRef<HTMLOListElement>(null);
   const rest = lines.length - shown;
@@ -78,7 +66,7 @@ function Rows({ lines, visit, first = FIRST, asked }: { lines: Line[]; visit: st
     <>
       <ol className="lf-lines" ref={list}>
         {lines.slice(0, shown).map((line) => (
-          <Row key={line.id} line={line} asked={asked} />
+          <Row key={line.id} line={line} now={now} />
         ))}
       </ol>
       {rest > 0 && (
@@ -235,11 +223,11 @@ function Coming() {
 }
 
 /** More lines, under a heading of their own. */
-function Beside({ title, visit, lines, asked }: { title: string; visit: string; lines: Line[]; asked?: Asked }) {
+function Beside({ title, visit, lines, now }: { title: string; visit: string; lines: Line[]; now?: Now }) {
   return (
     <section className="lf-beside">
       <h2>{title}</h2>
-      <Rows key={visit} visit={visit} lines={lines} asked={asked} first={12} />
+      <Rows key={visit} visit={visit} lines={lines} now={now} first={12} />
     </section>
   );
 }
@@ -259,7 +247,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   const inPlace = useMemo(() => (list && place ? list.filter((l) => l.places.includes(place.id)) : []), [list, place]);
   const answer = useMemo(() => (list && query ? findLines(list, typed) : null), [list, query, typed]);
   const found = answer?.lines ?? [];
-  const asked = answer && list ? { answer, typed: query, all: list, now } : undefined;
+  const asked = query ? now : undefined;
   const lines = query
     ? found
     : kind
@@ -278,10 +266,10 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   function says(): string {
     if (failed) return "The list didn’t load.";
     if (!list) return "Bringing up the list…";
-    if (answer) return heading(answer, query);
-    if (kind) return `${lines.length.toLocaleString("en-US")} of ${count(inPlace.length)}.`;
-    if (place?.id === "rest") return `${count(inPlace.length)} the words on the truck don’t clearly cover.`;
-    return place ? `${count(inPlace.length)}.` : `${count(meta.total)}, in the order we print them.`;
+    if (answer) return heading(answer);
+    if (kind) return `${lines.length.toLocaleString("en-US")} of ${items(inPlace.length)}.`;
+    if (place?.id === "rest") return `${items(inPlace.length)} the words on the truck don’t clearly cover.`;
+    return place ? `${items(inPlace.length)}.` : `${items(meta.total)}, in the order we print them.`;
   }
 
   return (
@@ -307,7 +295,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
               Call <a href={TEL}>646-7072</a> for current price and stock.
             </p>
           )}
-          {answer && answer.kind !== "match" && !answer.produce && (
+          {answer && answer.kind !== "all" && !answer.produce && (
             <button type="button" className="lf-button" onClick={() => ask(askUs(now()))}>
               Ask us
             </button>
@@ -333,12 +321,12 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
         </div>
       )}
       {!list && !failed && <Coming />}
-      {lines.length > 0 && <Rows key={`${view.visit}|${query}`} visit={`${view.visit}|${query}`} lines={lines} asked={asked} />}
+      {lines.length > 0 && <Rows key={`${view.visit}|${query}`} visit={`${view.visit}|${query}`} lines={lines} now={asked} />}
       {answer?.several.map((one) => (
-        <Beside key={one.typed} title={matches(one.lines.length, one.typed)} visit={`${view.visit}|${query}|${one.typed}`} lines={one.lines} asked={asked} />
+        <Beside key={one.typed} title={`“${one.typed}”: ${items(one.lines.length)}`} visit={`${view.visit}|${query}|${one.typed}`} lines={one.lines} now={asked} />
       ))}
       {answer && answer.close.length > 0 && (
-        <Beside title={closest(query)} visit={`${view.visit}|${query}|close`} lines={answer.close} asked={asked} />
+        <Beside title={MORE_LINES} visit={`${view.visit}|${query}|close`} lines={answer.close} now={asked} />
       )}
       {place && (
         <p className="lf-cargo-foot">
