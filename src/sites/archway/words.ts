@@ -30,7 +30,15 @@ function space(text: string): string {
 }
 
 /** The way a café says it, and the way the list does. Applied to both. */
-const PHRASES: [RegExp, string][] = [
+const PHRASES: [RegExp, string | ((all: string, word: string) => string)][] = [
+  // "without any caffeine" is "caffeine free".
+  [/\b(?:with(?:out)?|with no|no|free of|free from|minus) (?:any |added )?(caffeine|gluten|dairy|milk|lactose|nuts|peanuts|soy|fat)\b/g, (all, w) =>
+    /^with /.test(all) && !/^with no /.test(all) ? all : `${{ milk: "dairy", nuts: "nut", peanuts: "nut" }[w] ?? w} free`],
+  [/\b(any|much|there|contains?|have|has) sugar (?=in\b|\?|$)/g, "$1 sugarcontent "],
+  [/\bdiabet(?:ics?|es)\b/g, "diabetic"],
+  [/\brobo(?:t)? ?co(?:u|o|up|op|oup)p?e?\b/g, "robot coupe"],
+  [/\bchai (?:tea )?lattes?\b|\bchai teas?\b/g, "chai"],
+  [/^drip$|\bdrip coffees?\b(?! (?:machine|maker|brewer|pot))|\bcoffees? drip$/g, "filtro"],
   [/\bk ?cups?\b/g, "kcups"],
   [/\bdr smoothie\b|\bdoctor smoothie\b|\bdrsmoothie\b/g, "drsmoothie"],
   [/\bfrozen bean\b/g, "frozenbean"],
@@ -75,7 +83,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bwhip(?:ped)? cream\b/g, "whippedcream"],
   [/\bhalf (?:and |n )?half\b/g, "halfandhalf"],
   [/\birish cream\b/g, "irishcream"],
-  [/\bcookies? (?:and |n )?cream\b/g, "cookiescream"],
+  [/\bcookies? (?:and |n |& )?cream\b/g, "cookiescream"],
   [/\bpumpkin spice\b/g, "pumpkinspice"],
   [/\bdragon fruit\b/g, "dragonfruit"],
   [/\bmonk fruit\b/g, "stevia"],
@@ -106,8 +114,10 @@ export const unit = (word: string) => UNITS.find(([is]) => is.test(word))?.[1];
 
 const NUMBERS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", ten: "10", twelve: "12", twenty: "20", fifty: "50", dozen: "12" };
 const VESSEL = "cases?|boxe?s?|bags?|bottles?|jugs?|jars?|cartons?|pouch(?:es)?|tubs?|cans?|sacks?|sleeves?|packs?|units?";
+/** They've said how many, or in what. */
+export const AMOUNT = new RegExp(`\\b(?:${VESSEL}|dozen|half|two|three|four|five|six|ten|twelve|twenty|fifty)\\b`, "i");
 /** "2 cases of taro" is taro. How many they want isn't what it is, though the message keeps it. */
-const QUANTITY = new RegExp(`\\b(?:\\d+|a|an|another|some)(?: more)? (?:${VESSEL}) (?:of )?(?=[a-z])(?!per\\b|each\\b|a case|of\\b)`, "g");
+const QUANTITY = new RegExp(`\\b(?:\\d+|a|an|another|some)(?: more)? (?:${VESSEL}) (?:of )?(?=[a-z]|\\d+pct)(?!per\\b|each\\b|a case|of\\b)`, "g");
 
 /** Without the characters nobody can see, and with every kind of dash as a hyphen. */
 export const visible = (text: string) => text.replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ");
@@ -119,10 +129,12 @@ export function tidy(text: string): string[] {
       visible(text)
         .replace(/(\d) ?(?:-|to) ?(\d+) ?(?=oz|ounce|lb|pound|gal)/gi, "$1to$2")
         .replace(/½|\b1\/2\b/g, "half")
+        // "100% crushed" is part of a name. It isn't a hundred of anything.
+        .replace(/(\d) ?(?:%|percent\b)/gi, "$1pct ")
         .replace(/(\d)\.(\d)/g, "$1p$2"),
     ),
   );
-  for (const [from, to] of PHRASES) folded = folded.replace(from, to);
+  for (const [from, to] of PHRASES) folded = typeof to === "string" ? folded.replace(from, to) : folded.replace(from, to);
   return folded
     .replace(/\ba dozen\b/g, "dozen")
     .replace(/\b[a-z]+\b/g, (word) => NUMBERS[word] ?? word)
@@ -189,23 +201,37 @@ const NAMES = [
 export function say(text: string): string {
   let out = text.trim();
   if (/^\p{Lu}[^\p{Lu}]*$/u.test(out) || (out.length > 4 && out === out.toUpperCase())) out = out.toLowerCase();
+  return named(out).replace(/\b(?:c?app?uc+h?in+o|cap+uc+ino)(s?)\b/gi, "cappuccino$1");
+}
+
+/** Names in their own capitals; everything else as it was typed. */
+function named(text: string): string {
+  let out = text;
   for (const [from, to] of NAMES) out = out.replace(from, to);
   return out.replace(/\bk[- ]?cups?\b/gi, "K-Cups").replace(/\bi\b/g, "I");
 }
 
+/** Their own words, unchanged but for the capital and the full stop. */
+export function typed(text: string, end: "?" | "." | ":" = "."): string {
+  const out = named(text.trim()).replace(/[\s?.!,;:]+$/, "");
+  return `${out.charAt(0).toUpperCase()}${out.slice(1)}${end}`;
+}
+
 const OPENERS: RegExp[] = [
-  /^(?:hi|hello|hey|hafa adai|good (?:morning|afternoon))\b[\s,!.]*/i,
+  /^(?:hi|hello|hey|hafa adai|håfa adai|good (?:morning|afternoon))\b[\s,!.]*/iu,
   /^(?:please|also|ok|so|um)\b[\s,]*/i,
   /^(?:do|does|did|would|can|could) (?:you|u|ya|y['’]?all|they|your (?:shop|store))(?: guys)? (?:also |still |even )?(?:have|carry|sell|stock|offer|do|supply|got|get|source|order|bring in)\b\s*/i,
+  /^(?:can|could|may) (?:i|we) (?:get|order|buy|have)\b\s*/i,
   /^(?:have you got|got|are there|is there|you have|you carry|you sell|where can (?:i|we) (?:get|buy|find))\b\s*/i,
   /^(?:i|we)(?:['’]?(?:m|re|d|ll)| am| are| would| will| really)? ?(?:need|want|like|looking for|searching for|looking|after|order|buy|get|interested in)(?: to (?:buy|order|get|find|see))?\b\s*/i,
   /^(?:need|want|looking for|searching for|find|show me|get me|give me|send me|buy|to buy|to order)\b\s*/i,
   /^(?:how much (?:is|are|for|does|do|would)|how much|what(?:['’]?s| is| are| does| do)(?: the| your)? (?:prices?|costs?)(?: of| for| on)?|(?:the )?(?:price|pricing|cost|prices)(?: of| for| on))\b\s*/i,
   /^(?:any|some|the|a|an|your|more|of)\s+/i,
 ];
+const CLOSERS = /[\s,]+(?:please|thanks|thank you|pls)$/i;
+const TIMES = /[\s,]+(?:in stock|available|for sale|by (?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tomorrow|this week|next week|asap)$/i;
 
-/** The thing itself: no "do you have", no "please", no question mark. */
-export function thing(text: string): string {
+function strip(text: string, times: boolean): string {
   let out = text.trim();
   for (let before = ""; before !== out; ) {
     before = out;
@@ -213,10 +239,16 @@ export function thing(text: string): string {
       const next = out.replace(opener, "");
       if (next) out = next;
     }
-    out = out.replace(/[\s?!.,;:]+$/u, "").replace(/[\s,]+(?:please|thanks|thank you|pls|in stock|available|for sale|by (?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tomorrow|this week|next week|asap)$/i, "");
+    out = out.replace(/[\s?!.,;:]+$/u, "").replace(CLOSERS, "");
+    if (times) out = out.replace(TIMES, "");
   }
   return out;
 }
+
+/** The thing itself: no "do you have", no "please", no question mark. */
+export const thing = (text: string) => strip(text, true);
+/** The same, keeping "by Friday" and "in stock". */
+export const allOfIt = (text: string) => strip(text, false);
 
 /** "matcha price" and "how much does taro cost" are about matcha and taro. */
 export const withoutPrice = (text: string) =>
@@ -228,13 +260,12 @@ export const withoutPrice = (text: string) =>
       .replace(/\s(?:for|of|on)\s*$/i, ""),
   );
 
-/** A whole question of their own is sent as they wrote it. */
-export const isQuestion = (text: string) => /^(?:what|which|where|when|who|why|how|is|are|am|can|could|do|does|did|will|would|should|may|have|has)\b[^,]*\s\S+/i.test(text.trim());
-/** Nothing to strip off the front: "can you fix my grinder?" says it better than we could. */
-export const isOwnQuestion = (text: string) => isQuestion(text) && thing(text) === text.trim().replace(/[\s?!.,;:]+$/u, "");
-export const asQuestion = (text: string) => {
-  const said = say(text).replace(/[\s?.!]+$/, "");
-  return `${said.charAt(0).toUpperCase()}${said.slice(1)}?`;
+const ASKS = /^(?:what(?:['’]?s)?|which|where(?:['’]?s)?|when|who(?:['’]?s)?|why|how(?:['’]?s)?|is|are|am|could|do|does|did|will|would|should|may|have (?:you|they)|has|can(?! (?:openers?|sealers?|coolers?|lids?|liners?)\b)|any ?(?:one|body)|got)\b/i;
+/** A whole question. It is sent as they wrote it, never put inside one of ours. */
+export const isQuestion = (text: string) => {
+  const said = text.trim().replace(/^(?:hi|hello|hey|h[aå]fa adai|good (?:morning|afternoon)|please|so|ok)\b[\s,!.]*/iu, "");
+  const count = said.split(/\s+/).length;
+  return count > 2 && (ASKS.test(said) || /\?$/.test(said));
 };
 export const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 

@@ -11,9 +11,24 @@ export interface Ask {
 export const AskContext = createContext<(ask: Ask) => void>(() => {});
 export const useAsk = () => useContext(AskContext);
 
-/** One item. `want` is what they searched for, when that says more than the item's name does. */
-export function askProduct(p: Product, want?: string, close = false): Ask {
-  const ask: Ask = {
+/** What they typed, when it says more than the name of the item they picked. */
+export interface Want {
+  /** Whole sentences: theirs if they wrote one, ours only around a plain name. */
+  line: string;
+  /** What is still worth asking: everything, all but the price, whether this one fits, or nothing. */
+  then: "all" | "size" | "fit" | "nothing";
+}
+
+/** One item, with everything they asked carried along. `close` when it isn't quite what they asked for. */
+export function askProduct(p: Product, want?: Want, close = false): Ask {
+  const usual = p.pack ? "What’s the price, and do you have it now?" : "What sizes does this come in, how many to a case, and what’s the price?";
+  const then = {
+    all: close ? "Is this close, and what’s the price?" : usual,
+    size: close ? "Is this close?" : p.pack ? "Do you have it now?" : "What sizes does this come in, and how many to a case?",
+    fit: "Does this one fit, and what’s the price?",
+    nothing: "",
+  };
+  return {
     title: `Ask about ${p.name}`,
     about: [
       ["Item", p.name],
@@ -21,18 +36,12 @@ export function askProduct(p: Product, want?: string, close = false): Ask {
       ["Kind", layerById[p.layer].name],
       ["Size", p.pack || "Ask for sizes"],
     ],
-    question: p.pack
-      ? "What’s the price, and do you have it now?"
-      : "What sizes does this come in, how many to a case, and what’s the price?",
+    question: want ? `${want.line} ${then[want.then]}`.trim() : usual,
   };
-  if (!want) return ask;
-  ask.about.push(["Looking for", want]);
-  ask.question = `I’m looking for ${want}. ${close ? "Is this close, and what’s the price?" : ask.question}`;
-  return ask;
 }
 
-/** Their words, and one whole sentence about them. */
-export const askTo = (title: string, looking: string, question: string): Ask => ({ title, about: [["Looking for", looking]], question });
+/** The title for anything sent in their own words. */
+export const QUESTION = "Ask a question";
 
 export function askPartner(name: string): Ask {
   return {
@@ -56,13 +65,21 @@ export const NEEDS: { label: Need; row: string; title: (maker: string) => string
   { label: "Parts", row: "Ask for parts", title: (m) => (m === ANOTHER ? "Ask about parts for another machine" : `Ask about ${m} parts`), question: "I can send a photo of the machine. The model is … and the part I need is … " },
 ];
 
-/** `looking` is what they typed to get here. */
-export function askMaker(maker: string, label: Need, looking = ""): Ask {
+/** `said` is what they typed to get here, as a sentence. It asked for this `need` unless they've since picked another. */
+export function askMaker(maker: string, label: Need, said = "", same = true): Ask {
   const need = NEEDS.find((n) => n.label === label) ?? NEEDS[0]!;
   const other = maker === ANOTHER;
   const about: Ask["about"] = [["Maker", other ? "Not one of the six listed" : maker], ["Need", need.label]];
-  if (looking) about.push(["Looking for", looking]);
   let { question } = need;
-  if (other) question = `The machine ${need.label === "Quote" ? "I need" : "I have"} is ${looking || "…"}. ${need.label === "Quote" ? "Can you get it, and what does it cost?" : question}`;
+  if (other) question = `The machine ${need.label === "Quote" ? "I need" : "I have"} is …. ${need.label === "Quote" ? "Can you get it, and what does it cost?" : question}`;
+  if (said) question = `${said} ${same ? afterwards(need.label, said) : need.question}`;
   return { title: need.title(maker), about, question };
+}
+
+/** What a technician or a quote still needs once they've said it in their own words. */
+export function afterwards(need: Need, said: string, make = "The model is … "): string {
+  const asked = said.endsWith("?");
+  if (need === "Quote") return asked ? make : `Can you get it, and what does it cost? ${make}`;
+  if (need === "Parts") return asked ? make : `Can you get it? ${make}`;
+  return asked || /\b(?:need|want|looking for) (?:some|any)?(?:one|body)\b/i.test(said) ? make : `Can you service it? ${make}`;
 }

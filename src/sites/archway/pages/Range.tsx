@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
-import { askPartner, askProduct, useAsk } from "../ask";
+import { askPartner, askProduct, QUESTION, useAsk, type Ask, type Want } from "../ask";
 import { Pack } from "../art/Packs";
 import { countIn, LAYERS, PARTNERS, product, PRODUCTS, type Layer, type Product } from "../data";
 import { DrinkFilter } from "../Drink";
-import { find, type Lead } from "../find";
+import { find, type Found, type Lead } from "../find";
 
 /** Phones and tablets open on a few from each layer; one tap shows the rest. */
 const ROOMY = "(min-width: 1024px)";
@@ -17,7 +17,7 @@ const isRoomy = () => window.matchMedia(ROOMY).matches;
 
 /** `want` is their own search, when it says more than the item's name; `close` when this isn't quite it. */
 interface Wanted {
-  want?: string;
+  want?: Want;
   close?: boolean;
 }
 
@@ -40,9 +40,10 @@ function Row({ p, branded, want, close }: { p: Product; branded?: boolean } & Wa
 /** True when the business lists no size for anything in the group. */
 const unsized = (items: Product[], group: string) => items.filter((p) => p.group === group).every((p) => !p.pack);
 
-function LayerList({ layer, items, want, onAll }: { layer: Layer; items: Product[]; want?: string; onAll?: () => void }) {
+function LayerList({ layer, items, want, top, onAll }: { layer: Layer; items: Product[]; want?: Want; top?: Product; onAll?: () => void }) {
   const present = [...new Set(items.map((p) => p.group))];
-  const groups = (layer.groups ?? present).filter((g) => present.includes(g));
+  // The group with the item they named comes first.
+  const groups = (layer.groups ?? present).filter((g) => present.includes(g)).sort((a, b) => Number(b === top?.group) - Number(a === top?.group));
   return (
     <section className="tbs-list" style={{ "--layer": layer.color, "--on": layer.on } as CSSProperties} aria-labelledby={`list-${layer.id}`}>
       <header>
@@ -81,10 +82,11 @@ function LayerList({ layer, items, want, onAll }: { layer: Layer; items: Product
 }
 
 /** Close to what they asked for, but not it: under its own heading, and never in the count. */
-function Related({ items, want }: { items: Product[]; want?: string }) {
+function Related({ items, want, as }: { items: Product[]; want?: Want; as: Found["relatedAs"] }) {
   return (
     <section className="tbs-related" aria-labelledby="list-related">
-      <h2 id="list-related">Related</h2>
+      <h2 id="list-related">{as?.title ?? "Related"}</h2>
+      {as?.note && <p>{as.note}</p>}
       <div className="tbs-group">
         <ul>
           {items.map((p) => (
@@ -95,6 +97,9 @@ function Related({ items, want }: { items: Product[]; want?: string }) {
     </section>
   );
 }
+
+/** Their own sentence goes in as it is; anything else is about a thing. */
+const label = (ask: Ask) => (ask.title === QUESTION ? "Ask this question" : ask.title);
 
 /** Where to go for something the business sells or services but doesn't list item by item. */
 function Leads({ leads }: { leads: Lead[] }) {
@@ -146,7 +151,7 @@ export function RangePage() {
     if (id !== (layer?.id ?? "")) go({ layer: id }, false);
   };
 
-  const { items, related, leads, note, heading, ask: about, first, want, unread, unlisted } = useMemo(() => find(q), [q]);
+  const { items, related, leads, note, heading, ask: about, first, top, want, relatedAs, unread, unlisted } = useMemo(() => find(q), [q]);
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -234,7 +239,7 @@ export function RangePage() {
               <div className="tbs-instead">
                 <p>{note}</p>
                 <button type="button" className="tbs-inline" onClick={() => ask(about)}>
-                  {about.title}
+                  {label(about)}
                 </button>
               </div>
             )}
@@ -268,10 +273,10 @@ export function RangePage() {
                   </>
                 ) : (
                   <>
-                    <p>{note ?? "Ask us about it."}</p>
+                    {!heading && <p>{note ?? "Ask us about it."}</p>}
                     {about && (
                       <button type="button" className="tbs-button" onClick={() => ask(about)}>
-                        {about.title}
+                        {label(about)}
                       </button>
                     )}
                   </>
@@ -281,10 +286,10 @@ export function RangePage() {
 
             {layers.map((l) => {
               const inLayer = found.filter((p) => p.layer === l.id);
-              return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} want={want} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
+              return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} want={want} top={top} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
             })}
 
-            {close.length > 0 && <Related items={close} want={want} />}
+            {close.length > 0 && <Related items={close} want={want} as={relatedAs} />}
 
             {!q && !layer && (
               <aside className="tbs-more">
