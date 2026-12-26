@@ -1,9 +1,5 @@
 /**
- * The bakery's published bread rule, in one place:
- *  - most breads are sold in the shop, open 6 am to 8 pm every day
- *  - an order with a deposit by 2 pm guarantees bread for pickup the next day
- *  - artisan breads have to be ordered two days ahead, with no cutoff time given
- *    (see `artisan` in opening.ts)
+ * The time and the calendar on Guam. What the bakery's rules make of them is in rules.ts.
  *
  * Every answer uses Guam's clock (UTC+10 all year, no daylight saving), whatever the
  * visitor's own device says. A day is a plain count of days since January 1, 1970.
@@ -26,10 +22,6 @@ export interface OrderClock {
   /** Minutes since midnight on Guam. */
   minutes: number;
   phase: Phase;
-  /** The day whose 2 pm cut-off counts for an order made now. */
-  orderDay: number;
-  /** The day an order made now is guaranteed for. Most breads are also in the shop without one. */
-  breadDay: number;
 }
 
 export function orderClock(instant: Date): OrderClock {
@@ -42,8 +34,7 @@ export function orderClock(instant: Date): OrderClock {
 export function orderClockAt(today: number, minutes: number): OrderClock {
   const phase: Phase =
     minutes < OPENS ? "before-open" : minutes <= CUTOFF ? "before-cutoff" : minutes < CLOSES ? "after-cutoff" : "after-close";
-  const orderDay = minutes <= CUTOFF ? today : today + 1;
-  return { today, minutes, phase, orderDay, breadDay: orderDay + 1 };
+  return { today, minutes, phase };
 }
 
 /** A time on the slider, which only reaches times the shop is open. */
@@ -141,16 +132,5 @@ export function nextShopDay({ today, minutes }: OrderClock): number {
   return minutes < CLOSES ? today : today + 1;
 }
 
-/** The two donuts with their own days: maple bacon on Sunday and Wednesday, ube on Tuesday and Thursday. */
-export function donutOn(day: number): "Maple bacon" | "Ube" | null {
-  const d = weekdayIndex(day);
-  return d === 0 || d === 3 ? "Maple bacon" : d === 2 || d === 4 ? "Ube" : null;
-}
-
-/** The next one, counting today only while the shop can still sell it. */
-export function nextDonut(clock: OrderClock): { name: "Maple bacon" | "Ube"; day: number } {
-  for (let day = nextShopDay(clock); ; day++) {
-    const name = donutOn(day);
-    if (name) return { name, day };
-  }
-}
+/** "Sunday and Wednesday" */
+export const donutDays = (days: number[]) => days.map((day) => WEEKDAYS[day]).join(" and ");

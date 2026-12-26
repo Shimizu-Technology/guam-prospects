@@ -3,11 +3,10 @@ import { createContext, Fragment, useContext, useDeferredValue, useEffect, useId
 import { Link, useSearchParams } from "react-router";
 import { BreadArt, type BreadArtName } from "./BreadArt";
 import { CakeTop } from "./CakeTop";
-import { BASE, CakeToday, CALL, Jump, Photo } from "./Frame";
-import { find } from "./find";
-import { bands, noticeText, pages, type Group, type Item, type Page } from "./menu";
+import { BASE, Jump, Photo, SEARCH_ID } from "./Frame";
+import { bands, FILLINGS, FROSTINGS, noticeText, pages, type Group, type Item, type Page } from "./menu";
 import { artisan } from "./opening";
-import { weekdayIndex } from "./order-clock";
+import { find } from "./search";
 import { aboutSize } from "./sizes";
 import { useShop, type Asking } from "./state";
 
@@ -37,14 +36,14 @@ const PICTURE = {
   slices: "Slices of dark pumpernickel and a lighter bread, fanned out on a wooden board",
 };
 
-function Row({ item, side, detail, art, usual, bulk }: { item: Item; side?: string | null; detail?: string; art?: BreadArtName; usual?: string; bulk?: boolean }) {
+function Row({ item, side, detail, art, usual }: { item: Item; side?: string | null; detail?: string; art?: BreadArtName; usual?: string }) {
   const ask = useContext(AskHere);
   const from = item.twin && `On the ${item.twin.toLowerCase()} menu`;
   const notice = noticeText(item);
   const under = [from, item.options, notice?.replace(/\u00a0/g, " ") !== usual && notice].filter(Boolean).join(". ");
   return (
-    <li>
-      <button type="button" onClick={() => ask({ kind: "item", item, bulk })}>
+    <li data-known={item.known || undefined}>
+      <button type="button" onClick={() => ask({ kind: "item", item })}>
         {art && <BreadArt name={art} className="cb-item-art" />}
         <span className="cb-item">
           <span className="cb-item-name">{item.name}</span>
@@ -124,9 +123,23 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
         )}
         {!tucked && photo}
       </div>
+      {group.choices && (
+        <dl className="cb-choices">
+          <div>
+            <dt>Fillings</dt>
+            <dd>{capital(FILLINGS)}</dd>
+          </div>
+          <div>
+            <dt>Frostings</dt>
+            <dd>{capital(FROSTINGS)}</dd>
+          </div>
+        </dl>
+      )}
     </section>
   );
 }
+
+const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
 const KITCHEN = `${BASE}#kitchen`;
 
@@ -143,21 +156,10 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const top = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const id = useId();
   const { noun, items, example } = pages[page];
   const words = useDeferredValue(query).trim();
-  const today = weekdayIndex(now.today);
-  // A chef types "wholesale" or "20 dozen buns": the kitchen list first, then the bread they named.
-  const { found, made, close, closeTitle, kitchen, serves, tell, none, ready } = find(page, words, today);
-  const others = words ? (Object.keys(pages) as Page[]).filter((key) => key !== page).map((key) => ({ key, hits: find(key, words, today).found })).filter(({ hits }) => hits.length > 0) : [];
-  const nothing = found.length === 0 && made.length === 0 && !serves && !ready && !(kitchen && page === "breads");
-  const list = (items: Item[]) => (
-    <ul className="cb-rows">
-      {items.map((item) => (
-        <Row key={item.id} item={item} detail={item.about} bulk={kitchen && page === "breads"} />
-      ))}
-    </ul>
-  );
+  const { rows, heading, note, serves, regular, only } = find(page, words, now);
+  const others = words && !only ? (Object.keys(pages) as Page[]).filter((key) => key !== page).map((key) => ({ key, hits: find(key, words, now) })).filter(({ hits }) => hits.count > 0 && !hits.only) : [];
   const jumps: [string, string][] =
     bands[page].length > 1 ? bands[page].flatMap((b): [string, string][] => [...(b.label ? ([[b.id, b.label]] as [string, string][]) : []), ...(b.then && children ? ([["ordering", "Ordering"]] as [string, string][]) : [])]) : [];
 
@@ -181,7 +183,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     setQuery(next);
     latest.current = next;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(save, 350);
+    timer.current = window.setTimeout(save, 250);
     // The box goes to the top of the screen, so the first results clear a phone keyboard.
     const mark = top.current;
     if (next && mark && (mark.getBoundingClientRect().top < 0 || onPhone.now())) requestAnimationFrame(() => window.scrollTo({ top: window.scrollY + mark.getBoundingClientRect().top, behavior: "instant" }));
@@ -205,21 +207,6 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
       return next;
     });
 
-  const count = found.length + made.length;
-  const status = !words
-    ? "Pick an item to ask about it."
-    : count > 0
-      ? `${count} found`
-      : tell
-        ? `${tell.title} ${tell.line}`
-        : serves
-          ? "This size serves that many."
-          : ready
-            ? "Most flavors are ready made as 9-inch rounds."
-            : kitchen
-              ? "For regular orders, see the kitchen list."
-              : "0 found";
-
   return (
     <AskHere value={askHere}>
     <div className="cb-finder" data-searching={words ? "" : undefined}>
@@ -233,7 +220,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
           {page === "breads" && <Link to={KITCHEN}>Buying for a kitchen?</Link>}
         </nav>
       )}
-      <label className="cb-wrap cb-search-label" htmlFor={id}>
+      <label className="cb-wrap cb-search-label" htmlFor={SEARCH_ID}>
         Search the {items.length} {noun}
       </label>
       <div ref={top} />
@@ -241,7 +228,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         <div className="cb-wrap">
           <div className="cb-search-box">
             <Search size={20} aria-hidden="true" />
-            <input ref={input} id={id} type="search" autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder={example} value={query} onChange={(e) => type(e.target.value)} onBlur={save} />
+            <input ref={input} id={SEARCH_ID} type="search" autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder={example} value={query} onChange={(e) => type(e.target.value)} onBlur={save} />
             {query && (
               <button type="button" onClick={clear} aria-label="Clear search">
                 <X size={20} aria-hidden="true" />
@@ -250,34 +237,10 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
           </div>
         </div>
       </div>
-      {/* The answer below says it on screen. */}
-      <p className={count === 0 && (tell || ready) ? "cb-sr" : "cb-wrap cb-count"} role="status">
-        {status}
+      <p className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
+        {words ? heading : "Pick an item to ask about it."}
       </p>
-      {words && ready && (
-        <div className="cb-wrap cb-tell">
-          <CakeToday heading="h2" />
-        </div>
-      )}
-      {words && tell && !ready && (
-        <div className="cb-wrap cb-tell">
-          <h2>{tell.title}</h2>
-          <p>{tell.line}</p>
-          {tell.call && (
-            <a className="cb-textlink" href={`tel:${CALL.tel}`}>
-              Call {CALL.label}
-            </a>
-          )}
-        </div>
-      )}
-      {kitchen && page === "breads" && (
-        <div className="cb-wrap cb-trade">
-          <Link className="cb-button" to={KITCHEN}>
-            Bread for a kitchen
-          </Link>
-        </div>
-      )}
-
+      {words && note && <p className="cb-wrap cb-note">{note}</p>}
       {!words &&
         bands[page].map((band) => (
           <Fragment key={band.id}>
@@ -308,46 +271,34 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
           </button>
         </div>
       )}
-      {found.length > 0 && <div className="cb-wrap cb-results">{list(found)}</div>}
+      {words && regular && (
+        <div className="cb-wrap cb-serves">
+          <button type="button" className="cb-button" onClick={() => askHere({ kind: "supply" })}>
+            Ask about regular orders
+          </button>
+        </div>
+      )}
+      {words && rows.length > 0 && (
+        <div className="cb-wrap cb-results">
+          <ul className="cb-rows">
+            {rows.map((item) => (
+              <Row key={item.id} item={item} detail={item.about} />
+            ))}
+          </ul>
+        </div>
+      )}
       {words && (
         <div className="cb-wrap cb-empty">
-          {nothing && (
-            <>
-              {!tell && <h2>{none}</h2>}
-              <button type="button" className="cb-button" onClick={() => askHere({ kind: "search", words, page })}>
-                Ask the bakery about it
-              </button>
-            </>
-          )}
-          {made.length > 0 && (
-            <section className="cb-more-results">
-              <h2>Made with it</h2>
-              {list(made)}
-            </section>
-          )}
-          {close.length > 0 && (
-            <section className="cb-more-results">
-              <h2>{closeTitle}</h2>
-              {list(close)}
-            </section>
-          )}
+          <button type="button" className={rows.length > 0 || serves || regular ? "cb-button cb-button-line" : "cb-button"} onClick={() => askHere({ kind: "search", words, page })}>
+            Ask the bakery
+          </button>
           {others.map(({ key, hits }) => (
             <Link key={key} className="cb-elsewhere" to={`${BASE}/${key}?q=${encodeURIComponent(words)}`}>
-              {hits.length === 1 ? hits[0]!.name : `${hits.length} matches`} in {pages[key].label}
+              {hits.count === 1 ? hits.rows[0]!.name : `${hits.count} matches`} in {pages[key].label}
               <ChevronRight size={20} aria-hidden="true" />
             </Link>
           ))}
           <div className="cb-empty-actions">
-            {!nothing && found.length > 0 && (
-              <button type="button" className="cb-textlink" onClick={() => askHere({ kind: "search", words, page })}>
-                Ask about something else
-              </button>
-            )}
-            {kitchen && page !== "breads" && (
-              <Link className="cb-textlink" to={KITCHEN}>
-                Bread for a kitchen
-              </Link>
-            )}
             <button type="button" className="cb-textlink" onClick={clear}>
               Show all {items.length}
             </button>

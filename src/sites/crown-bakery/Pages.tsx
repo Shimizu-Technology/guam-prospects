@@ -5,15 +5,16 @@ import { CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
 import { Finder } from "./Finder";
 import { BASE, CakeToday, CALL, Photo } from "./Frame";
-import { artisan, breadHoliday, callDay, dayName, donutHeadline, doorsNote, holidayNote } from "./opening";
-import { holidayOn, longDate, weekday } from "./order-clock";
+import { artisan, BREAD, callDay, dayName, DONUT_DAYS, donutHeadline, doorsNote, holidayNote } from "./opening";
+import { longDate, weekday } from "./order-clock";
+import { rule } from "./rules";
 import site from "./site.json";
 import { aboutSize, SIZES } from "./sizes";
 import { useShop } from "./state";
 
 export function Breads() {
   const { now } = useShop();
-  const holiday = breadHoliday(now);
+  const { holiday, promise } = rule({ item: BREAD, at: now });
   // On the day itself, and the night before it, what's on the shelves isn't something to promise.
   const shutDay = callDay(now);
   const call = shutDay === null ? null : dayName(shutDay, now.today);
@@ -26,9 +27,9 @@ export function Breads() {
             {!call && "Some are baked in small numbers. "}
             {holiday !== null
               ? call
-                ? `It’s ${holidayOn(shutDay!)}, so check what’s on the shelves and which days you can pick up.`
+                ? `${holidayNote(shutDay!, now.today)}, so check what’s on the shelves and which days you can pick up.`
                 : `${holidayNote(holiday, now.today)}, so call to check pickup days.`
-              : `Order by 2 ${dayName(now.orderDay, now.today)}, with a deposit, and your bread is guaranteed for ${weekday(now.breadDay)}.`}{" "}
+              : `Order by 2 ${dayName(promise!.by, now.today)}, with a deposit, and your bread is guaranteed for ${weekday(promise!.day)}.`}{" "}
             Order the four artisan breads two days ahead.
           </p>
         </div>
@@ -53,7 +54,7 @@ export function Donuts() {
         <div>
           <h1>{headline}</h1>
           <p>
-            Maple bacon donuts are made on Sunday and Wednesday, ube on Tuesday and Thursday.{note && ` ${note}`}
+            {DONUT_DAYS}{note && ` ${note}`}
           </p>
           <p>Crown Bakery says its donuts have been voted Best Donuts in PDN Pika’s Best of Guam for 10 years running.</p>
         </div>
@@ -71,7 +72,7 @@ export function Cakes() {
     <>
       <section className="cb-wrap cb-intro cb-intro-cakes">
         <div>
-          <CakeToday heading="h1" custom />
+          <CakeToday />
         </div>
         <Photo name="haupia" className="cb-lead cb-topped" alt="Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava" sizes="(max-width: 999px) 100vw, 330px" priority fallback={<CakeTop w={9} h={9} round />} />
       </section>
@@ -133,7 +134,7 @@ const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponen
 
 export function Visit() {
   const { now } = useShop();
-  const bread = breadHoliday(now);
+  const { holiday: bread, promise } = rule({ item: BREAD, at: now });
   return (
     <>
       <section className="cb-wrap cb-visit">
@@ -187,7 +188,7 @@ export function Visit() {
           </li>
           <li>
             <strong>Be sure of it</strong>{" "}
-            {bread !== null ? `${holidayNote(bread, now.today)}, so call to check pickup days.` : `Order by 2 pm with a deposit, and your bread is guaranteed for the next day. Order by 2 ${dayName(now.orderDay, now.today)} for ${longDate(now.breadDay)}.`}
+            {bread !== null ? `${holidayNote(bread, now.today)}, so call to check pickup days.` : `Order by 2 pm with a deposit, and your bread is guaranteed for the next day. Order by 2 ${dayName(promise!.by, now.today)} for ${longDate(promise!.day)}.`}
           </li>
           <li>
             <strong>Artisan takes two days</strong> Baguettes, sourdough boules, ciabatta and plain bagels ferment and proof longer. {artisan(now).line}

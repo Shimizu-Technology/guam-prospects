@@ -8,7 +8,7 @@ import { SiteFooter, Storefront } from "./Frame";
 import { Home } from "./Home";
 import { sliderClock } from "./order-clock";
 import { Breads, Cakes, Donuts, NotFound, Visit } from "./Pages";
-import { sliderDays } from "./opening";
+import { sliderDay } from "./opening";
 import site from "./site.json";
 import { lightAt, ShopContext, useGuamClock, type Asking, type Shop, type Trial } from "./state";
 import "./theme.css";
@@ -22,7 +22,7 @@ export default function CrownBakery() {
   const page = useLocation().pathname.replace(/^\/[^/]+\/?/, "").replace(/\/$/, "");
   const home = page === "";
   // A day the slider no longer offers (the shop has closed, or midnight has passed) falls back to now.
-  const trying = home && trial && sliderDays(now).includes(trial.day) ? trial : null;
+  const trying = home && trial && sliderDay(now) === trial.day ? trial : null;
   const shown = useMemo(() => (trying ? sliderClock(trying.day, trying.minutes) : now), [trying, now]);
 
   const shop = useMemo<Shop>(

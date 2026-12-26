@@ -1,0 +1,77 @@
+import { dayNumber, holidayOn, longDate, nextShopDay, weekdayIndex, type OrderClock } from "./order-clock.ts";
+
+/** A day somebody typed, in a search or in a pickup field. */
+export interface DayTyped {
+  /** The real day, when their words settle on one. "Next week", "every Monday" and two days in a row don't. */
+  day?: number;
+  /** Each piece of the text that names a day or a time, to keep dates from being read as amounts. */
+  spots: string[];
+  /** What a pickup field should say: "Friday, 3 pm". Today and tomorrow become a date, so they can't drift past midnight. */
+  words: string;
+}
+
+const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const DAYS = ["su", "mo", "tu", "we", "th", "fr", "sa"];
+const WEEKDAY = "(?:(?:sun|mon|tues?|wed(?:s|nes)?|wens|thu(?:rs?)?|fri|sat(?:ur|er)?)(?:day)?s?|(?:we[dn]{1,2}e?s?|tuse?s?|th[ru]{2}s|fir|frid)days?)";
+const TIME = /\b(?:at |around |by )?(?:(?:[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:am|pm|a\.m\.?|p\.m\.?)(?!\p{L})|noon\b|at (?:[1-9]|1[0-2])(?::[0-5]\d)?\b)|\b(?:in the )?(?:morning|afternoon|evening)s?\b/iu;
+const RELATIVE = /\b(?:the )?day after tomm?orr?ow\b|\b(?:tomm?orr?ow|tmrw?|tmw)(?: (?:morning|afternoon|evening|night))?\b|\btoday\b|\btonight\b|\bright now\b|\bthis (?:morning|afternoon|evening)\b/gi;
+
+const relativeDay = (words: string, today: number) => today + (/after/i.test(words) ? 2 : /^t(?:om|m)/i.test(words) ? 1 : 0);
+
+/** The next time a holiday comes round, by its name in the calendar. */
+function nextHoliday(name: RegExp, today: number): number | undefined {
+  for (let day = today; day < today + 370; day++) if (name.test(holidayOn(day) ?? "")) return day;
+  return undefined;
+}
+
+/** What each kind of day stands for. The longer names come first, so "christmas eve" isn't Christmas. */
+const KINDS: [RegExp, (words: string, now: OrderClock) => number | undefined][] = [
+  [/\b(?:every|each|next) (?:other )?(?:\w*day|week(?:end)?|month|morning)s?\b|\b(?:this |the )?weekends?\b|\b(?:a|per) (?:day|week|month)\b|\b(?:daily|weekly|monthly)\b/gi, () => undefined],
+  [/\bchristmas eve\b/gi, (_, { today }) => dayNumber(today, 24, 12)],
+  [/\bnew year['’]?s? eve\b|\bnye\b/gi, (_, { today }) => dayNumber(today, 31, 12)],
+  [/\b(?:christmas|xmas)(?: day)?\b/gi, (_, { today }) => nextHoliday(/Christmas/, today)],
+  [/\bnew year['’]?s?(?: day)?\b/gi, (_, { today }) => nextHoliday(/New Year/, today)],
+  [/\b(?:4th|fourth) of july\b|\bindependence day\b/gi, (_, { today }) => nextHoliday(/Independence/, today)],
+  [/\bliberation day\b/gi, (_, { today }) => nextHoliday(/Liberation/, today)],
+  [/\bthanksgiving(?: day)?\b/gi, (_, { today }) => nextHoliday(/Thanksgiving/, today)],
+  [/\beaster(?: sunday)?\b/gi, (_, { today }) => nextHoliday(/Easter/, today)],
+  [new RegExp(`\\b${MONTH}\\.? \\d{1,2}(?:st|nd|rd|th)?\\b|\\b\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}\\b`, "gi"), (words, { today }) => dayNumber(today, Number(/\d+/.exec(words)![0]), MONTHS.findIndex((m) => new RegExp(`\\b${m}`, "i").test(words)) + 1)],
+  [/\b(?:1[0-2]|0?[1-9])\/(?:3[01]|[12]\d|0?[1-9])(?:\/\d{2,4})?\b(?!\s*(?:dozen|cup))/g, (words, { today }) => dayNumber(today, Number(words.split("/")[1]), Number(words.split("/")[0]))],
+  [/\b(?:the )?\d{1,2}(?:st|nd|rd|th)\b(?!\s*(?:birthday|b-?day|bday|anniversary|grade))/gi, (words, { today }) => dayNumber(today, Number(/\d+/.exec(words)![0]))],
+  [RELATIVE, (words, { today }) => relativeDay(words, today)],
+  [new RegExp(`\\b${WEEKDAY}\\b(?!['’]s)`, "gi"), (words, now) => {
+    const first = nextShopDay(now);
+    return first + ((DAYS.indexOf(words.slice(0, 2).toLowerCase()) - weekdayIndex(first) + 7) % 7);
+  }],
+];
+
+const capital = (text: string) => text.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
+
+/** Reads the day out of what somebody typed. Null when there isn't one. */
+export function dayIn(text: string, now: OrderClock): DayTyped | null {
+  const spots: { at: string; day?: number }[] = [];
+  let rest = text;
+  for (const [pattern, read] of KINDS) {
+    rest = rest.replace(pattern, (at) => {
+      spots.push({ at, day: read(at, now) });
+      return " · ";
+    });
+  }
+  if (spots.length === 0) return null;
+  const days = new Set(spots.map(({ day }) => day));
+  const day = days.size === 1 ? spots[0]!.day : undefined;
+  const time = TIME.exec(rest)?.[0];
+  // "Thursday, December 31" names one day twice.
+  const named = spots.find(({ at }) => /\d/.test(at)) ?? spots[0]!;
+  const words = day === undefined ? "" : [dated(capital(named.at.toLowerCase().replace(/^the (?=\d)/, "")), now), time?.replace(/^(?:at|by|around|in the)\s+/i, "")].filter(Boolean).join(", ");
+  return { day, spots: [...spots.map(({ at }) => at), ...(time ? [time] : [])], words };
+}
+
+/** "Tomorrow 3 pm" becomes "Sunday, December 27, 3 pm". A weekday or a date stays as they wrote it. */
+export const dated = (text: string, now: OrderClock) =>
+  text.replace(RELATIVE, (words, at: number) => {
+    const part = /\b(?:morning|afternoon|evening|night)\b|^tonight$/i.exec(words)?.[0].toLowerCase();
+    const after = text.slice(at + words.length);
+    return `${longDate(relativeDay(words, now.today))}${part ? `, ${part === "tonight" ? "evening" : part}` : ""}${/^\s+[\w(]/.test(after) ? "," : ""}`;
+  });

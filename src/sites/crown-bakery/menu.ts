@@ -33,6 +33,8 @@ export interface Item {
   also: string;
   /** What else it can be found by: its kind, its sizes, vegan-friendly. */
   tags: string;
+  /** One of the names people know the bakery by, set larger in its list. */
+  known?: boolean;
   /** Another item on the page has the same name, so its options tell them apart. */
   double?: boolean;
 }
@@ -47,6 +49,8 @@ export interface Group {
   folds?: boolean;
   /** The notice most of the list needs, already said in the note, so its rows don't repeat it. */
   usual?: string;
+  /** The published fillings and frostings go under it. */
+  choices?: boolean;
   items: Item[];
 }
 
@@ -91,7 +95,7 @@ const ALSO: Record<string, string> = {
   "French Baguette": "baguette baget bagette french stick",
   "Bagels (Plain)": "bagel bagle",
   "Pig in a Blanket": "pigs in blankets",
-  "Siopao (Chicken - mild and spicy)": "steamed bun bao",
+  "Siopao (Chicken - mild and spicy)": "siopow shopao steamed bun bao",
   "Pan de Sal": "pandesal",
   "Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)": "cereal",
   "Cocoa Pebbles (on Vanilla or Chocolate Glazed)": "cereal",
@@ -102,6 +106,7 @@ const ALSO: Record<string, string> = {
   "Eclairs": "eclair",
   "Tiramisu (Coffee Cake)": "tiramisu",
   "Cupcake cakes": "cup cake",
+  "Latiya Kafe": "coffee cafe",
 };
 /** What each list is, so "cake" finds the cakes and not the cookies. */
 const KIND: Partial<Record<Category, string>> = {
@@ -109,7 +114,7 @@ const KIND: Partial<Record<Category, string>> = {
   Rolls: "roll",
   Buns: "bun",
   "Chiffon cakes": "cake chiffon cakes",
-  "Ultimate cakes": "cake ultimate cakes",
+  "Ultimate cakes": "cake ultimate cakes tier tiers tiered",
   "Additional cakes": "cake",
   "Specialty cakes": "cake party",
   Pies: "pie",
@@ -119,6 +124,10 @@ const KIND: Partial<Record<Category, string>> = {
   Cookies: "cookie cookies",
 };
 const PAGE_KIND: Record<Page, string> = { breads: "bread", donuts: "donut doughnut", cakes: "" };
+
+/** The 11 fillings and 7 frostings on their cakes page. */
+export const FILLINGS = "custard, chocolate pudding, chocolate mousse, cream cheese whip, blueberry, strawberry, cherry, lemon, raspberry, mango and guava";
+export const FROSTINGS = "buttercream, vanilla whip, cream cheese whip, chocolate mousse, chocolate ganache, mocha mousse and strawberry mousse";
 
 /** The 13 breads their menu marks vegan-friendly. */
 const VEGAN = new Set([
@@ -136,6 +145,9 @@ const VEGAN = new Set([
   "Bagels (Plain)",
   "Ciabatta",
 ]);
+
+/** Set larger, so a long list has somewhere to start: the breads on the home page's shelf and in its text, and the plain donuts. */
+const KNOWN = new Set(["Pullman White", "Hamburger Buns", "Hot Dog Buns", "Pan de Sal", "Hoagies", "Ensaymada (Plain/Blueberry)", "Siopao (Chicken - mild and spicy)", "Pan Tosta", "Glazed", "Half-Half dozen (half glazed, half chocolate)", "Apple Fritter"]);
 
 /** The home page says these are sold in the shop. */
 const STOCKED = new Set(["Cupcakes", "Jelly Rolls"]);
@@ -158,7 +170,7 @@ function split(full: string): { name: string; options?: string } {
   return withIt ? { name: withIt[1]!, options: `With ${withIt[2]!.toLowerCase()}` } : { name: full };
 }
 
-function group(category: Category, title: string, page: Page, extra: Partial<Pick<Group, "note" | "art" | "photo" | "usual" | "folds">> & { lead?: Lead } = {}): Group {
+function group(category: Category, title: string, page: Page, extra: Partial<Pick<Group, "note" | "art" | "photo" | "usual" | "folds" | "choices">> & { lead?: Lead } = {}): Group {
   return {
     title,
     note: extra.note,
@@ -166,6 +178,7 @@ function group(category: Category, title: string, page: Page, extra: Partial<Pic
     photo: extra.photo,
     usual: extra.usual,
     folds: extra.folds,
+    choices: extra.choices,
     items: menu[category].map((full) => {
       const cake = (cakes as Record<string, Cake>)[full];
       return {
@@ -181,6 +194,7 @@ function group(category: Category, title: string, page: Page, extra: Partial<Pic
         twin: full.startsWith("Cheesecake") ? (category === "Pies" ? "Pies" : "Cakes") : undefined,
         vegan: page === "breads" && VEGAN.has(full),
         double: menu[category].filter((other) => split(other).name === split(full).name).length > 1 || (page === "donuts" && split(full).name === "Chocolate") || split(full).name === "Vanilla Glazed",
+        known: KNOWN.has(full),
         also: ALSO[full] ?? "",
         tags: [KIND[category], PAGE_KIND[page], page === "breads" && title.toLowerCase(), page === "breads" && VEGAN.has(full) && "vegan friendly", inches(full), page === "cakes" && cake && category !== "Pies" ? CAKE_SIZES : ""].filter(Boolean).join(" "),
       };
@@ -190,8 +204,8 @@ function group(category: Category, title: string, page: Page, extra: Partial<Pic
 
 /** The published names carry the days ("Maple Bacon - Sunday/Wednesday"); the page shows them on their own. */
 const premium: Item[] = [
-  { id: "maple-bacon", full: "Maple Bacon", name: "Maple Bacon", options: "Sunday and Wednesday", group: "On their own days", lead: null, page: "donuts", days: [0, 3], also: "", tags: "donut doughnut sunday wednesday" },
-  { id: "ube", full: "Ube (with Ube Cream or Toasted Coconut)", name: "Ube", options: "With ube cream or toasted coconut, Tuesday and Thursday", group: "On their own days", lead: null, page: "donuts", days: [2, 4], also: "purple yam", tags: "donut doughnut tuesday thursday" },
+  { id: "maple-bacon", full: "Maple Bacon", name: "Maple Bacon", options: "Sunday and Wednesday", known: true, group: "On their own days", lead: null, page: "donuts", days: [0, 3], also: "", tags: "donut doughnut sunday wednesday" },
+  { id: "ube", full: "Ube (with Ube Cream or Toasted Coconut)", name: "Ube", options: "With ube cream or toasted coconut, Tuesday and Thursday", known: true, group: "On their own days", lead: null, page: "donuts", days: [2, 4], also: "purple yam", tags: "donut doughnut tuesday thursday" },
 ];
 
 /** Their "Specialty Cakes and Customization", first in its list as it is on their page. */
@@ -256,14 +270,14 @@ export const bands: Record<Page, Band[]> = {
       id: "cakes",
       label: "Cakes",
       ground: "cream",
-      groups: [group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy. Other fillings and frostings are available." })],
+      groups: [group("Chiffon cakes", "Chiffon cakes", "cakes", { note: "Light and airy, with your choice of filling and frosting on many of them.", choices: true })],
     },
     {
       id: "more-cakes",
       ground: "wall",
       then: true,
       groups: [
-        group("Ultimate cakes", "Ultimate cakes", "cakes", { note: "Richer and creamier. Order 8\u00a0×\u00a012\u00a0in and larger 3 days ahead.", usual: "3 days ahead for 8 × 12 in and larger" }),
+        group("Ultimate cakes", "Ultimate cakes", "cakes", { note: "Richer and creamier, and the menu’s “ideal choice for tiered cakes”. Order 8\u00a0×\u00a012\u00a0in and larger 3 days ahead.", usual: "3 days ahead for 8 × 12 in and larger" }),
         group("Additional cakes", "More cakes", "cakes"),
       ],
     },

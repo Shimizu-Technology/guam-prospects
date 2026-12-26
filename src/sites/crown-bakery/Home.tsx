@@ -6,8 +6,8 @@ import { CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
 import { BASE, CALL, Jump, Photo } from "./Frame";
 import { artisanShelf, everydayShelf, kitchenBreads, pages } from "./menu";
-import { artisan, breadHoliday, breadTicket, cakeHoliday, callDay, dayName, holidayNote, opening, sliderDays, sliderRest, sliderSides, switchTo, tryAt, type Ticket } from "./opening";
-import { clockTime, CLOSES, CUTOFF, doors, holidayOn, LAST, nextShopDay, OPENS, weekday } from "./order-clock";
+import { artisan, breadHoliday, breadTicket, cakeHoliday, callDay, dayName, holidayNote, opening, sliderDay, sliderRest, sliderSides, tryAt, type Ticket } from "./opening";
+import { clockTime, CLOSES, CUTOFF, doors, holidayOn, LAST, nextShopDay, OPENS } from "./order-clock";
 import site from "./site.json";
 import { useShop } from "./state";
 
@@ -19,15 +19,14 @@ const along = (minutes: number) => (minutes - OPENS) / (CLOSES - OPENS);
 
 /**
  * One whole shop day, 6 to 8, cut at 2 pm. It rests on the real time, or on tomorrow's opening once
- * the shop has closed. The switch and the knob set the same one time, and the light, the sentence
- * and every ticket read it, so the page always describes a single order.
+ * the shop has closed. The light, the sentence and every ticket read the time it shows, so the page
+ * always describes a single order.
  */
 function DayRail() {
   const { now, shown, trial, setTrial } = useShop();
-  const days = sliderDays(now);
-  const day = trial?.day ?? days[0];
+  const day = sliderDay(now);
   const live = day === now.today;
-  const value = trial?.minutes ?? sliderRest(now, day);
+  const value = trial?.minutes ?? sliderRest(now);
   const late = value > CUTOFF;
   const [before, after] = sliderSides(day);
   const [says, when] = late ? after : before;
@@ -63,22 +62,6 @@ function DayRail() {
 
   return (
     <div className="cb-rail" style={{ "--cb-at": along(value) } as CSSProperties} data-late={late || undefined}>
-      <div className="cb-rail-top">
-        <div className="cb-switch" role="group" aria-label="Which day you order">
-          {days.map((d) => (
-            <button key={d} type="button" aria-pressed={d === day} onClick={() => d !== day && setTrial(switchTo(now, d, value))}>
-              <span>Order {d > now.today + 1 ? weekday(d).slice(0, 3) : dayName(d, now.today)}</span>
-            </button>
-          ))}
-        </div>
-        {trial ? (
-          <button type="button" className="cb-textlink" onClick={() => setTrial(null)}>
-            Back to now
-          </button>
-        ) : (
-          <span>{before[1] === "Call first" && after[1] === "Call first" ? "" : "with a deposit"}</span>
-        )}
-      </div>
       <div className="cb-rail-days" aria-hidden="true">
         {[before, after].map(([label, answer]) => (
           <p key={label}>
@@ -136,6 +119,15 @@ function DayRail() {
         <span>2 pm cutoff</span>
         <span>8 pm</span>
       </div>
+      <p className="cb-rail-try">
+        {trial ? (
+          <button type="button" className="cb-textlink" onClick={() => setTrial(null)}>
+            Back to now
+          </button>
+        ) : (
+          "Slide it to try another time."
+        )}
+      </p>
       <p className="cb-sr" role="status">
         {trial && shown !== now ? `${says} ${when}` : ""}
       </p>
@@ -255,7 +247,7 @@ export function Home() {
                 <h2 id="cb-loaves">{call ? "Call first for bread" : "On the shelves"}</h2>
                 <p>
                   {!call && "Most breads are in the shop daily. "}
-                  {holiday === null ? "With a deposit by 2 pm, yours is guaranteed for the next day." : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
+                  {holiday === null ? "Order by 2 pm with a deposit, and yours is guaranteed for the next day." : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
                 </p>
               </div>
               <Shelf rows={everydayShelf} ticket={breadTicket(now, shown)} />

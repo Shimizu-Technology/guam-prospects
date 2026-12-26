@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
-import { question, message, SHOP_EMAIL } from "./question";
-import { clockTime, doors, type OrderClock } from "./order-clock";
+import { dated, dayIn } from "./days";
+import { clockTime, type OrderClock } from "./order-clock";
+import { question, message } from "./question";
+import { conflictLine, crossed } from "./rules";
+import { cakeNamed } from "./search";
 import { SIZES } from "./sizes";
 import { useShop, type Asking } from "./state";
 
@@ -23,22 +26,23 @@ interface Draft {
   flavor?: string;
   wording?: string;
   photo?: boolean;
-  /** When they first changed the question, to tell whether its dates have moved since. */
+  /** When they last changed the question, to tell whether 2 pm or closing has gone by since. */
   since?: OrderClock;
 }
 /** Half-filled sheets, kept until the visit ends or the message is done, so Back or Close loses nothing. */
 const drafts = new Map<string, Draft>();
-const sheetKey = (about: Asking) =>
-  about.kind === "item" ? `${about.item.id} ${about.kitchen || about.bulk ? "kitchen" : ""}` : about.kind === "size" ? `size ${about.size}` : about.kind === "search" ? `search ${about.words.trim().toLowerCase()}` : "supply";
-
-const datesIn = (text = "") => (text.match(/\w+day,\s\w+\s\d+/g) ?? []).join();
+/** A draft belongs to one item and one search. Another search for the same cake starts with its own words. */
+function draftKey(about: Asking): string {
+  const thing = about.kind === "item" ? `${about.item.id}${about.kitchen ? " kitchen" : ""}` : about.kind === "size" ? about.size : about.kind === "search" ? about.page : "";
+  return JSON.stringify([about.kind, thing, (about.kind === "search" ? about.words : (about.typed ?? "")).trim().toLowerCase()]);
+}
 
 /** One question about one thing, with a call link beside it. It shows a preview; nothing is sent. */
 function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
   const { now } = useShop();
   const about = question(asking, now);
-  const { title, rows, text = "", hint = "Your question", example, when, cake, to = SHOP_EMAIL } = about;
-  const key = sheetKey(asking);
+  const { title, rows, terms, text, hint = "Your question", example, when, cake, to } = about;
+  const key = draftKey(asking);
   const [draft, setDraft] = useState<Draft>(() => drafts.get(key) ?? {});
   function edit(change: Draft) {
     const next = { ...draft, ...change };
@@ -46,9 +50,15 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
     setDraft(next);
   }
   // Until they change a field it follows the clock: an open sheet moves its own date at 2 and at 8.
-  const { words = text, day = about.day ?? "", size = about.size ?? "", flavor = about.flavor ?? "", wording = "", photo = false } = draft;
-  const before = draft.words !== undefined && draft.since !== undefined ? question(asking, draft.since).text : text;
-  const moved = before !== text;
+  const { words = text, day = about.day ?? "", size = about.size ?? "", flavor = about.flavor ?? "", wording = "", photo = about.photo ?? false } = draft;
+  const [opened] = useState(now);
+  const gone = draft.words === undefined ? null : crossed(draft.since ?? opened, now);
+  // The 2 pm cutoff is about bread.
+  const passed = gone === "cutoff" && !(about.item?.lead || asking.kind === "supply") ? null : gone;
+  // The bakery's own rule for the day they asked for. It stands beside the day and never changes it.
+  const named = cake?.flavor ? cakeNamed(flavor) : undefined;
+  const item = named ? { ...about.item, name: named.name, notice: named.notice } : about.item;
+  const conflict = conflictLine({ item, size, photo, day: when ? dayIn(day, now)?.day : about.asked, at: now });
   const [name, setName] = useState(asker.name);
   const [reply, setReply] = useState(asker.reply);
   const [preview, setPreview] = useState(false);
@@ -62,7 +72,14 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
       if (!previewed.current) return;
       // Edit starts at the first field. Back lands on the button that opened the message.
       if (editing.current) form.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
-      else previewButton.current?.focus();
+      else {
+        previewButton.current?.focus();
+        // A field the heading would cut through starts just under it.
+        const dialog = form.current?.closest("[role=dialog]");
+        const edge = dialog?.querySelector("h2")?.parentElement?.getBoundingClientRect().bottom ?? 0;
+        const cut = [...(form.current?.querySelectorAll(".kit-field, .cb-check") ?? [])].map((field) => field.getBoundingClientRect()).find((field) => field.top < edge && field.bottom > edge);
+        for (let up = form.current?.parentElement; cut && up; up = up === dialog ? null : up.parentElement) up.scrollTop -= edge - cut.top + 8;
+      }
       editing.current = false;
       return;
     }
@@ -74,9 +91,15 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
     box.focus({ preventScroll: true });
   }, [preview]);
 
+  /** "Tomorrow" becomes its date once they leave the field, so it still means the same day after midnight. */
+  function fixDay() {
+    const fixed = dated(day, now);
+    if (fixed !== day) edit({ day: fixed });
+  }
   const submit = (e: FormEvent) => {
     e.preventDefault();
     Object.assign(asker, { name, reply });
+    fixDay();
     setPreview(true);
   };
   const pickup = when && (
@@ -91,7 +114,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
         )}
         {when === "optional" && ", if you know it"}
       </span>
-      <input type="text" required={when === "needed"} autoComplete="off" placeholder={cake ? "Pickup, Saturday 3 pm" : "Saturday, 3 pm"} value={day} onChange={(e) => edit({ day: e.target.value })} />
+      <input type="text" required={when === "needed"} autoComplete="off" placeholder={cake ? "Pickup, Saturday 3 pm" : "Saturday, 3 pm"} value={day} onChange={(e) => edit({ day: e.target.value })} onBlur={fixDay} />
     </label>
   );
   const flavorField = (
@@ -100,12 +123,11 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
       <input type="text" required autoComplete="off" placeholder="Carrot cake" value={flavor} onChange={(e) => edit({ flavor: e.target.value })} />
     </label>
   );
-  const changed = moved && (
-    <p className="cb-moved" role="status">
-      {datesIn(before) === datesIn(text)
-        ? `It’s ${clockTime(now.minutes)} now${doors(now) === "holiday" ? "" : `, and the shop is ${doors(now)}`}. Check your question still fits.`
-        : `It’s ${clockTime(now.minutes)} now, and the pickup dates have changed. Check the day in your question.`}
-    </p>
+  const beside = (conflict || passed) && (
+    <div className="cb-moved" role="status">
+      {conflict && <p>{conflict}</p>}
+      {passed && <p>{`It’s ${clockTime(now.minutes)} now, and ${passed === "cutoff" ? "the 2 pm cutoff has passed" : "the shop has closed"}. Check your question still fits.`}</p>}
+    </div>
   );
   // On a cake that already has its size and flavor, the box is for anything extra.
   const extra = cake && (cake.size || cake.flavor) && !cake.custom;
@@ -117,7 +139,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
           <p>
             <strong>Demo only. Nothing was sent.</strong> This message would go to <strong className="cb-address">{to}</strong>
           </p>
-          {changed}
+          {beside}
           <p className="kit-message">{message(about, { question: words, day, size, flavor, wording, photo, name, reply })}</p>
           <div className="kit-actions">
             <CallShop />
@@ -150,6 +172,20 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
               </div>
             ))}
           </dl>
+          {terms && (
+            <details className="cb-terms-fold">
+              <summary>{terms[0]![0] === "Photo" ? "Photo, delivery and deposit" : "Notice, photo, delivery and deposit"}</summary>
+              <dl className="kit-rows">
+                {terms.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )}
+          {!when && beside}
           {pickup && (cake?.size || cake?.flavor) ? (
             <div className="cb-pair">
               {pickup}
@@ -175,6 +211,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
           ) : (
             pickup
           )}
+          {when && beside}
           {cake && (cake.size || cake.flavor) && (
             <>
               <div className="cb-pair" data-wide="">
@@ -192,9 +229,8 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
           )}
           <label className="kit-field">
             <span>{extra ? "Anything else, if you need it" : hint}</span>
-            <textarea rows={extra ? 2 : 3} required={!extra} placeholder={example} value={words} onChange={(e) => edit({ words: e.target.value, since: moved ? now : (draft.since ?? now) })} />
+            <textarea rows={extra ? 2 : 3} required={!extra} placeholder={example} value={words} onChange={(e) => edit({ words: e.target.value, since: now })} />
           </label>
-          {changed}
           <div className="kit-pair">
             <label className="kit-field">
               <span>Name or business</span>
