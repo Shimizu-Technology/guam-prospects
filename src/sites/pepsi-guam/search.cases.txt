@@ -1276,7 +1276,7 @@ we said goodbye to hawaiian punch | nothing ? no
 let's not do dew this time | nothing ? no
 mountain dew is way too sweet for us | nothing ? no
 gatorade makes them hyper | nothing ? no
-the orange crush belongs to someone else | ! ~ orange-crush-cans
+the orange crush belongs to someone else | nothing ? no
 somebody already brought pepsi | nothing ? no
 please unsubscribe us from pepsi | nothing ? no
 return to sender: dr pepper | nothing ? no
@@ -1288,8 +1288,8 @@ brisk is on its way out | nothing ? no
 trade the pepsi for something else | nothing ? no
 everything minus the dew | = 31 rows
 my kids are off gatorade | nothing ? no
-the school district outlawed pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
-please halt the root beer | ! ~ aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda
+the school district outlawed pepsi | nothing ? no
+please halt the root beer | nothing ? no
 a&w ruined our party | nothing ? no
 don't even think about sending crush | nothing ? no
 pepsi doesn't belong in our cooler | nothing ? no
@@ -1301,7 +1301,7 @@ we're a coke only shop, not pepsi | nothing ? no
 pepsi has been discontinued here | nothing ? no
 no seas malo con pepsi | nothing ? no
 hawaiian punch stains the carpet | nothing ? no
-we buried the baja blast | ! ~ baja-blast
+we buried the baja blast | nothing ? no
 omit any lipton | = 32 rows
 put the gatorade back | nothing ? no
 our co2 is handled by someone else | ! ~ co2
@@ -1309,7 +1309,7 @@ never mind dr pepper | = 30 rows
 pepsi is bad for our kids | nothing ? no
 gatorade was for the old coach | nothing ? no
 mug costs a fortune for a small cafe | nothing ? no
-ice is useless for us | ! ~ ice
+ice is useless for us | nothing ? no
 we have no room for dew | nothing ? no
 pepsi is a thing of the past for us | nothing ? no
 too much sugar in pepsi for my mom | nothing ?
@@ -1323,13 +1323,13 @@ i traded the pepsi for water | ~ sealed-water drinking-water hanom-water
 the ice is for someone else | nothing ? no
 pepsi quit working for our crowd | nothing ? no
 we'd like everything you have but the pepsi | = 31 rows
-our manager nixed gatorade | ! ~ gatorade gatorade-2025
+our manager nixed gatorade | nothing ? no
 count me out for root beer | nothing ? no
-sodas, dr pepper excepted | ! ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
-cans, mountain dew aside | ! ~ dew-cans dew-bib // baja-blast
-please refrain from adding crush | ! ~ orange-crush-cans strawberry-crush-cans
+sodas, dr pepper excepted | ! ~ 14 rows
+cans, mountain dew aside | nothing ? no
+please refrain from adding crush | nothing ? no
 gatorade is a hard no | = 32 rows
-dew: zip | ! ~ dew-cans dew-bib // baja-blast
+dew: zip | nothing ? no
 the mug order was a mistake | nothing ? no
 kids are allergic to orange crush | nothing ?
 drinks that contain no lemon | ~ 30 rows
@@ -1718,7 +1718,7 @@ my boss changed his mind, do you have something besides crush | nothing ? no
 we switched to coke, need pepsi gone | nothing ? change
 the store is closing, need to return 5 cases dew | nothing ? no
 party got rained out, 10 cases crush are yours again | nothing ? no
-hey joe, 5 cases pepsi came damaged | ! ~ pepsi-20oz pepsi-cans + hey joe
+hey joe, 5 cases pepsi came damaged | nothing ? no
 i was wrong, need dew and pepsi can go | nothing ? no
 sup, need 5 cases dew, pepsi can wait | ~ dew-cans // baja-blast
 our machine died, pepsi syrup is pointless | nothing ? no
@@ -1726,14 +1726,14 @@ the kids are allergic now, how much is gatorade | nothing ?
 opening day got moved, hold the pepsi order | call
 new menu, need everything but crush | = 32 rows
 we went another way, 3 cases pepsi are sitting here | nothing ? no
-hi, looking for a way out of our pepsi contract | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+hi, looking for a way out of our pepsi contract | nothing ? no
 switching to water, pepsi was fun | ! ~ sealed-water drinking-water hanom-water
 switching to pepsi was a mistake | nothing ? change
 we go through 5 cases of pepsi and hate it | nothing ? no
 my wife says get rid of the pepsi | nothing ? no
 he said get lost with the pepsi | nothing ? no
 still have pepsi from last time, need dew | ! ~ dew-cans dew-bib // baja-blast
-save me from pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+save me from pepsi | nothing ? no
 hook me up with anything that isnt crush | nothing ? no
 call me back about cutting pepsi | nothing ? no
 used to love it when i was a kid, pepsi tastes bad now | nothing ? no
@@ -1745,7 +1745,7 @@ pepsi 抜き | nothing ? no
 gatorade なしで | nothing ? no
 pepsi 2ケースください | ~ pepsi-20oz pepsi-cans pepsi-bib
 ❌ dew | = 31 rows
-our guests leave the brisk in the cooler every time | ! ~ brisk-lemon-cans brisk-raspberry
+our guests leave the brisk in the cooler every time | nothing ? no
 the board voted down soda | nothing
 pepsi had its chance with us | nothing ? no
 we're a coke family, sorry pepsi | nothing ? no
@@ -1753,16 +1753,16 @@ please pull the dew from our shelves | nothing ? no
 not feeling the root beer this time | = 31 rows
 gatorade can sit this one out | nothing ? no
 we ran the numbers and pepsi lost | nothing ? no
-kids threw up from the punch | ! ~ hawaiian-punch-cans tropicana-punch chamorro-punch
-tell the driver to keep the ice | ! ~ ice
+kids threw up from the punch | nothing ? no
+tell the driver to keep the ice | nothing ? no
 our contract with pepsi is up | nothing ? no
 the crush order was somebody's typo | nothing ? no
 send the gatorade to our other branch's competitor | ! ~ gatorade gatorade-2025
-we'll pass this month on water | ! ~ sealed-water drinking-water hanom-water
-pepsi bounced from our menu | ! ~ pepsi-20oz pepsi-cans pepsi-bib
-leave the co2 where it is | ! ~ co2
+we'll pass this month on water | nothing ? no
+pepsi bounced from our menu | nothing ? no
+leave the co2 where it is | nothing ? no
 you can have the 7up back | nothing ? no
-going dry on soda for lent | ! ~ 18 rows
+going dry on soda for lent | nothing ? no
 swear off pepsi with me | nothing ? no
 delete dr pepper | nothing ? change
 the brisk stays with you | nothing ? no

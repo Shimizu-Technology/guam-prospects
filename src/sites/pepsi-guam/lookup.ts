@@ -821,15 +821,14 @@ export function lookUp(text: string): Found {
   return plainly.hits.length + plainly.beside.length > 0 ? { ...plainly, doubt, ask } : { ...found, searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why, lost: [], without: undefined, showing: undefined, rest: undefined, card: undefined, ask };
 }
 
-/** "Hanom gave us trouble": a drink, then what it did in words we don't know, is a story about it. "Dew for the shindig" isn't. */
+/**
+ * "Hanom gave us trouble", "our manager nixed Gatorade": words we don't know around a drink may be turning it down.
+ * Who or what it's for says nothing of the kind ("Dew for the shindig"), and neither does a slip in a name.
+ */
 function tellsOf(part: string): boolean {
-  const strange = new Set(unsureWords(part, isOurs, [part]));
-  const words = part.toLowerCase().match(/[a-z]+/g) ?? [];
-  const after = words.slice(words.findIndex(named) + 1);
-  const end = after.findIndex((w) => /^(?:for|at|in|on|to|with|from|by)$/.test(w));
-  const said = end < 0 ? after : after.slice(0, end);
-  // "Gaterade fruit puch" is a slip in a name.
-  return said.length > 2 && said.some((w) => strange.has(w));
+  const said = part.replace(/^(.*?\S) (?:for|at|in|on|to|from|by) .*$/, (whole, first: string) => (first.match(/[a-z]+/g) ?? []).some(named) ? first : whole);
+  const slip = (w: string) => meant(w) !== undefined || (w.length === 4 && [...OURS].some((word) => word.length === 5 && word[0] === w[0] && slips(w, word) < 2));
+  return unsureWords(part, isOurs, [part]).some((w) => new RegExp(`\\b${w}\\b`).test(said) && !slip(w));
 }
 
 /**

@@ -41,7 +41,7 @@ const CITRUS = "sprite, sprit, spirte, sprtie, starry, sierra mist, mist twst, s
 const ORANGE = "fanta, phanta, fanata, sunkist, mirinda, slice";
 const FRUITY = "grape crush, pineapple crush, peach crush, grape fanta, grape soda, pineapple soda, peach soda, grape, pineapple, peach";
 const SPORTY = "powerade, poweraid, power ade, bodyarmor, body armor, propel, pedialyte, electrolit";
-const WATERS = "dasani, desani, aquafina, evian, fiji, fiji water, arrowhead, smartwater, smart water, vitamin water, vitaminwater, crystal geyser";
+const WATERS = "dasani, desani, aquafina, aqua fina, evian, fiji, fiji water, arrowhead, smartwater, smart water, vitamin water, vitaminwater, crystal geyser";
 const TEAS = "nestea, snapple, arizona, pure leaf, gold peak, fuze, ito en";
 const JUICY = "hic, kool aid, fruit juice, juice";
 /** Drinks other companies sell. When that's all they typed, we can say it isn't on this list. */
