@@ -1,22 +1,22 @@
+import { SitePhoto } from "../../../kit/SitePhoto";
 import { Desks, Holidays } from "../Hours";
-import { ACCOUNTING, ADDRESS, INFO_EMAIL, SALES, sheetById, type Sheet } from "../data";
-import { Page, Strip } from "../parts";
-
-const cover = sheetById("air") as Sheet;
-const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("International Distributors, 151 Boman Street, Barrigada, Guam 96913")}`;
+import { ACCOUNTING, ADDRESS, INFO_EMAIL, MAP, SALES, SLUG } from "../data";
+import { Page } from "../parts";
 
 export function ContactPage() {
   return (
-    <Page title="Hours and contact" sheet={cover}>
-      <Strip sheet={cover} title="Hours and contact">
-        <p>
+    <Page title="Hours and contact">
+      <div className="yard">
+        <div className="id-wrap yard-words">
+          <h1>Hours and contact</h1>
           <a href={MAP} target="_blank" rel="noopener noreferrer">
             {ADDRESS[0]}
             <br />
             {ADDRESS[1]}
           </a>
-        </p>
-      </Strip>
+        </div>
+        <SitePhoto slug={SLUG} name="yard" alt="IDI’s warehouse, marked 151, behind a delivery truck with the company’s name, sales phone and fax numbers on its side." className="yard-photo" sizes="(min-width: 700px) 56vw, 100vw" priority />
+      </div>
       <div className="id-wrap reach">
         {[SALES, ACCOUNTING].map((c) => (
           <section key={c.label}>

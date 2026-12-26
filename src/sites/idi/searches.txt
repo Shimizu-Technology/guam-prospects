@@ -1,8 +1,9 @@
-# What a buyer types | what counts as a match | what goes under "Not the same, but close" | where else it points
-# Names are the ones on the page. A * is a list below. "in name" means the word is only a filling or a flavor.
+# What a buyer types | rows that are it | closest rows | what else shows
+# Names are the ones on the page. A * is a list below. Long lists show their first two and the count.
 * bagels = Plain bagel; Everything bagel; Blueberry bagel
 * buns = Hot dog buns; Hamburger buns
 * loaves = Classic white round top loaf; Honey wheat loaf; Butterbread loaf
+* breads = Sandwich ciabatta square; Classic white round top loaf; Honey wheat loaf; Hot dog buns; Hamburger buns; Butterbread loaf
 * croissants = Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant
 * croissant doughs = Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough
 * cheesecakes = New York cheesecake; Oreo cookie cheesecake
@@ -13,197 +14,449 @@
 * donuts = Powdered mini donuts; Frosted mini donuts; Crunch mini donuts
 * scones = Chocolate scone; Blueberry scone
 
-bagel | *bagels | |
-bagels | *bagels | |
-bagle | *bagels | |
-Do you have bagels? | *bagels | |
-everything bagel | Everything bagel | |
-plain bagels please | Plain bagel | |
-sesame bagel | | *bagels | bakery
-4 oz bagel | Everything bagel | |
-3.5 oz bagel | Plain bagel; Blueberry bagel | |
-6 oz bagel | | *bagels | bakery
-2 cases of everything bagels | Everything bagel | |
-bread | *loaves; Sandwich ciabatta square | |
-white bread | Classic white round top loaf | |
-wheat bread | Honey wheat loaf | |
-whole wheat bread | | Honey wheat loaf | bakery
-sliced bread | | *loaves | bakery
-sandwich bread | Sandwich ciabatta square | *loaves |
-wonder bread | Classic white round top loaf | |
-wonder | Classic white round top loaf; *buns | |
-natures own | Honey wheat loaf; Butterbread loaf | |
-Nature's Own | Honey wheat loaf; Butterbread loaf | |
-20 oz loaf | *loaves | |
-24 oz loaf | | *loaves | bakery
-hot dog buns | Hot dog buns | |
-hot-dog buns | Hot dog buns | |
-hotdog bun | Hot dog buns | |
-hot dog | in name: Hot dog buns | |
-buns | *buns | |
-burger buns | Hamburger buns | |
-hamburger patties | | |
-slider buns | | Hamburger buns | bakery
-brioche buns | | Hamburger buns | bakery
-ciabatta | Sandwich ciabatta square | |
-ciabata | Sandwich ciabatta square | |
-baguette | | | bakery
+can you deliver croissants to my hotel |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+how do I order sourdough |  |  | lechef sheet
+whats the price of the tiramisu | Tiramisu cake |  |
+hafa adai do you have cinnamon rolls | Large cinnamon roll |  |
+Can you deliver Wonder bread to Saipan? |  | Classic white round top loaf; Hot dog buns; Hamburger buns |
+what kind of donuts do you have | *donuts |  |
+i need 10 cases of hot dog buns for fiesta |  | Hot dog buns |
+what bread do you sell for hot dogs | Hot dog buns |  |
+do you have cakes for a buffet |  | *cakes |
+12 / case | Classic white round top loaf; Honey wheat loaf; Hot dog buns; Hamburger buns; Butterbread loaf |  |
+12/case | Classic white round top loaf; Honey wheat loaf; Hot dog buns; Hamburger buns; Butterbread loaf |  |
+15" x 23" | Croissant dough sheet; Puff pastry sheets |  |
+15x23 | Croissant dough sheet; Puff pastry sheets |  |
+4" x 4" | Sandwich ciabatta square |  |
+4x4 | Sandwich ciabatta square |  |
+72 ea | Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |  |
+14 cut | *cakes |  |
+wonderbread | Classic white round top loaf; Hot dog buns; Hamburger buns |  |
+tasty cake | Powdered mini donuts; Frosted mini donuts; Pink snowball; Crunch mini donuts |  |
+natures own honey wheat | Honey wheat loaf |  |
+hot dog bunz | Hot dog buns |  |
+produce price list |  |  | produce sheet
+where is the produce price sheet |  |  | produce sheet
+what cheese do you have |  | Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Cream cheese filled croissant dough | cheese sheet
+snack sheet |  |  | snack sheet
+is the butter croissant frozen |  | Butter croissant |
+hours |  |  | show hours
+address |  |  | show address
+pickup on Saturday |  |  | show hours
+catalog |  |  | show sheets
+gluten free bread |  |  | can’t tell
+vegan croissants |  |  | can’t tell
+do you guys carry hamburger buns in bulk? |  | Hamburger buns |
+what sizes do the cheesecakes come in | *cheesecakes |  |
+looking for breakfast pastries for hotel buffet |  | Jesuit breakfast Napoleon; Breakfast claws & Swedish horns variety pack … 17 |
+do you have any oreo cheesecake left | Oreo cookie cheesecake |  |
+white bread sliced |  | Classic white round top loaf |
+15x23 croissant sheet | Croissant dough sheet |  |
+cheese price sheet |  |  | cheese sheet
+air flown strawberries |  |  | air sheet
+romaine hearts |  |  | produce sheet
+titiyas |  |  | lechef sheet
+calamansi |  |  | produce sheet
+kangkong |  |  | produce sheet
+dragon fruit |  |  | produce sheet
 croissant | *croissants | *croissant doughs |
-croisant | *croissants | *croissant doughs |
-butter croissant | Butter croissant | |
-chocolate croissant | Chocolate bar croissant; Rectangle chocolate fudge croissant | |
-almond croissant | Almond filled croissant | |
-croissant dough | *croissant doughs | |
-strawberry croissant | | *croissants | bakery
-ham croissant | | *croissants | bakery
-puff pastry | Puff pastry sheets | |
-phyllo dough | | Puff pastry sheets | bakery
-pizza dough | | |
-cookie dough | | *cookies | bakery
-cookies | *cookies | |
-chocolate chip cookies | Chocolate chip cookie | |
-peanut butter cookie | Peanut butter cookie | |
-peanut butter | in name: Peanut butter cookie | |
-oatmeal cookie | | Cinnamon oat raisin cookie | bakery
-oreo cookies | | *cookies |
-oreo | in name: Oreo cookie cheesecake | |
-cheesecake | *cheesecakes | |
-new york cheesecake | New York cheesecake | |
-strawberry cheesecake | | *cheesecakes | bakery
-cake | *cakes | |
-birthday cake | | *cakes | bakery
-fish cake | | |
-crab cakes | | |
-rice cakes | | |
-cake flour | | |
-brownie | Fudge nut brownie | |
-brownies | Fudge nut brownie | |
-tiramisu | Tiramisu cake | |
 muffin | *muffins | *batters |
+snacks | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claws & Swedish horns variety pack; Frosted mini donuts; Pink snowball; Breakfast claw; Crunch mini donuts |  | snack sheet
+snack packs | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claws & Swedish horns variety pack; Frosted mini donuts; Pink snowball; Breakfast claw; Crunch mini donuts |  | snack sheet
+le chef | Plain bagel; Everything bagel … 34 |  |
+oreo |  | Oreo cookie cheesecake |
+oreo cookies |  | Oreo cookie cheesecake |
+cookies without chocolate |  | Peanut butter cookie; Cinnamon oat raisin cookie; Oreo cookie cheesecake |
+2 cases of bagels and 3 cases of croissants |  | Plain bagel; Everything bagel … 11 |
+hot dog buns and hamburger buns |  | *buns |
+Breakfast claws & Swedish horns variety pack | Breakfast claws & Swedish horns variety pack |  |
+blueberry croissant 72 ea |  | Blueberry cheese filled croissant dough; Blueberry cream cheese croissant |
+Can I get 12 blueberry bagels for tomorrow? |  | Blueberry bagel |
+ciabatta 4x4 | Sandwich ciabatta square |  |
+croissant sheets 15x23 | Croissant dough sheet |  |
+kelaguen |  |  |
+fish cake |  |  |
+cake flour |  |  |
+pizza dough |  |  |
+dinner rolls |  | *buns | lechef sheet
+2/10 lb | *batters |  |
+20 lb muffin batter | *batters |  |
+10 lb batter | *batters |  |
+croissants by 12/31 |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+bagels Jan 15 |  | *bagels |
+frozen blueberries |  |  | freeze sheet
+frozen chicken |  |  | freeze sheet
+cheese |  | Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Cream cheese filled croissant dough | cheese sheet
+cream cheese |  | Blueberry cream cheese croissant; Cream cheese filled croissant dough | cheese sheet
+butter |  | Butter croissant; Peanut butter cookie |
+cro | *croissants | *croissant doughs |
+crois | *croissants | *croissant doughs |
+bag |  |  |
+chabatta | Sandwich ciabatta square |  |
+mufin | *muffins | *batters |
+cheescake | *cheesecakes |  |
+hamberger buns | Hamburger buns |  |
+bearclaw | Bear claw danish |  |
+sourdough bread |  | *breads | lechef sheet
+delivery |  |  | show islands
+do you deliver to saipan |  |  | show islands
+how do I open an account |  |  | show accounts
+phone number |  |  | show contact
+xyzzynotafood |  |  |
+10 trays / case | Swedish horns |  |
+10 trays | Swedish horns |  |
+12 pkg / box | *donuts |  |
+12 pack donuts | *donuts |  |
+case of 12 buns | *buns |  |
+half dozen bagels | *bagels |  |
+bagel | *bagels |  |
+bagels | *bagels |  |
+bagle | *bagels |  |
+Do you have bagels? | *bagels |  |
+everything bagel | Everything bagel |  |
+plain bagels please | Plain bagel |  |
+sesame bagel |  | *bagels |
+4 oz bagel | Everything bagel |  |
+3.5 oz bagel | Plain bagel; Blueberry bagel |  |
+6 oz bagel |  | *bagels |
+2 cases of everything bagels | Everything bagel |  |
+bread | *breads |  |
+white bread | Classic white round top loaf |  |
+wheat bread | Honey wheat loaf |  |
+whole wheat bread |  | Honey wheat loaf |
+sliced bread |  | *breads |
+sandwich bread | Sandwich ciabatta square | Classic white round top loaf; Honey wheat loaf; Hot dog buns; Hamburger buns; Butterbread loaf |
+wonder bread | Classic white round top loaf; Hot dog buns; Hamburger buns |  |
+wonder | Classic white round top loaf; Hot dog buns; Hamburger buns |  |
+natures own | Honey wheat loaf; Butterbread loaf |  |
+Nature's Own | Honey wheat loaf; Butterbread loaf |  |
+20 oz loaf | *loaves |  |
+24 oz loaf |  | *loaves |
+hot dog buns | Hot dog buns |  |
+hot-dog buns | Hot dog buns |  |
+hotdog bun | Hot dog buns |  |
+hot dog |  | Hot dog buns |
+buns | *buns |  |
+burger buns | Hamburger buns |  |
+hamburger patties |  |  |
+slider buns |  | *buns |
+brioche buns |  | *buns | lechef sheet
+ciabatta | Sandwich ciabatta square |  |
+ciabata | Sandwich ciabatta square |  |
+baguette |  | Sandwich ciabatta square | lechef sheet
+croisant | *croissants | *croissant doughs |
+butter croissant | Butter croissant |  |
+chocolate croissant | Chocolate bar croissant; Rectangle chocolate fudge croissant |  |
+almond croissant | Almond filled croissant |  |
+croissant dough | *croissant doughs |  |
+strawberry croissant |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+ham croissant |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+puff pastry | Puff pastry sheets |  |
+phyllo dough |  | Puff pastry sheets | lechef sheet
+cookie dough |  | *cookies |
+cookies | *cookies | Oreo cookie cheesecake |
+chocolate chip cookies | Chocolate chip cookie |  |
+peanut butter cookie | Peanut butter cookie |  |
+peanut butter |  | Peanut butter cookie |
+oatmeal cookie |  | Cinnamon oat raisin cookie; Chocolate chip cookie; Peanut butter cookie; Oreo cookie cheesecake |
+cheesecake | *cheesecakes |  |
+new york cheesecake | New York cheesecake |  |
+strawberry cheesecake |  | *cheesecakes |
+cake | *cakes |  |
+birthday cake |  | *cakes |
+crab cakes |  |  |
+rice cakes |  |  |
+brownie | Fudge nut brownie |  |
+brownies | Fudge nut brownie |  |
+tiramisu | Tiramisu cake |  |
 muffins | *muffins | *batters |
 blueberry muffin | Blueberry muffin | Blueberry muffin batter |
-muffin batter | *batters | |
-banana nut muffin batter | Banana nut muffin batter | |
-corn muffin | | *muffins | bakery
-muffin tins | | |
-pancake batter | | |
-pancakes | | | bakery
-scones | *scones | |
-donuts | *donuts | |
-doughnuts | *donuts | |
-powdered donuts | Powdered mini donuts | |
-glazed donuts | | *donuts | bakery
-snowball | Pink snowball | |
-cinnamon roll | Large cinnamon roll | |
-cinnamon rolls | Large cinnamon roll | |
-cinnamon bun | | Large cinnamon roll | bakery
-dinner rolls | | Sandwich ciabatta square | bakery
-egg rolls | | |
-spring rolls | | |
-toilet paper rolls | | |
-danish | Apple danish; Bear claw danish | |
-apple danish | Apple danish | |
-bear claw | Bear claw danish | Breakfast claws & Swedish horns variety pack; Breakfast claw |
-napoleon | Jesuit breakfast Napoleon | |
-apple pie | | Apple danish | bakery
-pan de sal | | | bakery
-pandesal | | | bakery
-do you have naan? | | | bakery
-naan bread | | | bakery
-brioche | | | bakery
-sourdough | | | bakery
-sourdough bread | | | bakery
-ensaymada | | | bakery
-rye bread | | | bakery
-garlic bread | | | bakery
-bread flour | | |
-bread crumbs | | |
-pita | | | bakery
-tortillas | | | bakery
-tortilla chips | | | snack
-potato chips | | | snack
-chocolate chips | in name: Chocolate chip cookie; Double chocolate chip muffin batter | |
-chips | in name: Chocolate chip cookie; Double chocolate chip muffin batter | | snack
-candy | | | snack
-crackers | | | snack
-romaine | | | produce
-romaine lettuce | | | produce
-tomato | | | produce
-tomatos | | | produce
-cherry tomatoes | | | produce
-tomato sauce | | |
-potato salad | | |
-orange juice | | |
-oranges | | | produce
-grapes | | | produce
-grape soda | | |
-sweet potato fries | | |
-onion rings | | |
-black pepper | | |
-garlic powder | | |
-corn dogs | | |
-sal | | |
-salt | | |
-brocoli | | | produce
-bananas | in name: Banana nut muffin; Banana nut muffin batter | | produce
-banana | in name: Banana nut muffin; Banana nut muffin batter | | produce
-blueberry | in name: Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin; Blueberry muffin batter; Blueberry scone | | produce
-apples | in name: Apple danish | | produce
-cheese | in name: Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Cream cheese filled croissant dough | | cheese
-cream cheese | in name: Blueberry cream cheese croissant; Cream cheese filled croissant dough | | cheese
-cheddar | | | cheese
-shredded mozzarella | | | cheese
-cheese pizza | | |
-butter | in name: Peanut butter cookie; Butter croissant | |
-frozen | | | freeze
-frozen fries | | | freeze
-frozen vegetables | | | freeze
-eggs | | |
-milk | | |
-chicken | | |
-beef | | |
-rice | | |
-plastic wrap | | |
-paper towels | | |
-xyzzy | | |
-
-# From the first round of fresh tries
-english muffins | | | bakery
-hawaiian rolls | | | bakery
-dinner rolls | | Sandwich ciabatta square | bakery
-cream puffs | | | bakery
-snack packs | | | snack
-cheese slices | | | cheese
-choco chip muffins | | Double chocolate chip muffin batter; Chocolate muffin | bakery
-mini muffins | | *muffins | bakery
-svenhards | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw | |
-cinnamon raisin bagels | | Plain bagel; Everything bagel; Blueberry bagel | bakery
-croissants 3oz | Butter croissant | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
-decaf coffee | | |
-large eggs | | |
-
-# From the second round
-ciabatta rolls | | Sandwich ciabatta square | bakery
-bok choy | | | produce
-honey wheat | Honey wheat loaf | |
-kettle chips | | | snack
-donut holes | | *donuts | bakery
-bread sticks | | | bakery
-ham and cheese croissant | | *croissants | bakery
-carrot cake | | *cakes | bakery
-strawberry cheesecake | | *cheesecakes | bakery
-wonder bread | Classic white round top loaf | |
-burger buns | Hamburger buns | |
-swedish fish | | |
-
-# From the third round
-hot dog rolls | Hot dog buns | |
+muffin batter | *batters |  |
+banana nut muffin batter | Banana nut muffin batter |  |
+corn muffin |  | Chocolate muffin; Banana nut muffin; Blueberry muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter |
+muffin tins |  |  |
+pancake batter |  |  | lechef sheet
+pancakes |  |  | lechef sheet
+scones | *scones |  |
+donuts | *donuts |  |
+doughnuts | *donuts |  |
+powdered donuts | Powdered mini donuts |  |
+glazed donuts |  | *donuts |
+snowball | Pink snowball |  |
+cinnamon roll | Large cinnamon roll |  |
+cinnamon rolls | Large cinnamon roll |  |
+cinnamon bun | Large cinnamon roll |  |
+egg rolls |  |  |
+spring rolls |  |  |
+toilet paper rolls |  |  |
+danish | Apple danish; Bear claw danish |  |
+apple danish | Apple danish |  |
+bear claw | Bear claw danish |  |
+napoleon | Jesuit breakfast Napoleon |  |
+apple pie |  |  | lechef sheet
+pan de sal |  |  | lechef sheet
+pandesal |  |  | lechef sheet
+do you have naan? |  |  | lechef sheet
+naan bread |  | *breads | lechef sheet
+brioche |  | *buns | lechef sheet
+sourdough |  |  | lechef sheet
+ensaymada |  |  | lechef sheet
+rye bread |  | *breads | lechef sheet
+garlic bread |  | *breads |
+bread flour |  |  |
+bread crumbs |  |  |
+pita |  |  | lechef sheet
+tortillas |  |  | lechef sheet
+tortilla chips |  |  | snack sheet
+potato chips |  |  | snack sheet
+chocolate chips |  | Chocolate chip cookie; Double chocolate chip muffin batter |
+chips |  | Chocolate chip cookie; Double chocolate chip muffin batter | snack sheet
+candy |  |  | snack sheet
+crackers |  |  | snack sheet
+romaine |  |  | produce sheet
+romaine lettuce |  |  | produce sheet
+tomato |  |  | produce sheet
+tomatos |  |  | produce sheet
+cherry tomatoes |  |  | produce sheet
+tomato sauce |  |  |
+potato salad |  |  |
+orange juice |  |  |
+oranges |  |  | produce sheet
+grapes |  |  | produce sheet
+grape soda |  |  |
+sweet potato fries |  |  |
+onion rings |  |  |
+black pepper |  |  |
+garlic powder |  |  |
+corn dogs |  |  |
+sal |  |  |
+salt |  |  |
+brocoli |  |  | produce sheet
+bananas |  | Banana nut muffin; Banana nut muffin batter | produce sheet
+banana |  | Banana nut muffin; Banana nut muffin batter | produce sheet
+blueberry |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | produce sheet
+apples |  | Apple danish | produce sheet
+cheddar |  |  | cheese sheet
+shredded mozzarella |  |  | cheese sheet
+cheese pizza |  |  |
+frozen |  |  | freeze sheet
+frozen fries |  |  | freeze sheet
+frozen vegetables |  |  | freeze sheet
+eggs |  |  |
+milk |  |  |
+chicken |  |  |
+beef |  |  |
+rice |  |  |
+plastic wrap |  |  |
+paper towels |  |  |
+xyzzy |  |  |
+english muffins |  |  | lechef sheet
+hawaiian rolls |  | *buns | lechef sheet
+cream puffs |  |  | lechef sheet
+cheese slices |  |  | cheese sheet
+choco chip muffins |  | Double chocolate chip muffin batter |
+mini muffins |  | *muffins |
+svenhards | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
+cinnamon raisin bagels |  | *bagels |
+croissants 3oz | Butter croissant |  |
+decaf coffee |  |  |
+large eggs |  |  |
+ciabatta rolls |  | Sandwich ciabatta square | lechef sheet
+bok choy |  |  | produce sheet
+honey wheat | Honey wheat loaf |  |
+kettle chips |  |  | snack sheet
+donut holes |  | *donuts |
+bread sticks |  |  | lechef sheet
+ham and cheese croissant |  | Blueberry cream cheese croissant; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+carrot cake |  | *cakes |
+swedish fish |  |  |
+hot dog rolls | Hot dog buns |  |
 crossiant | *croissants | *croissant doughs |
-popcorn | | | snack
-raspberry danish | | Apple danish; Bear claw danish | bakery
-chocolate croissants | Chocolate bar croissant; Rectangle chocolate fudge croissant | |
-hot dogs | in name: Hot dog buns | |
-feta cheese | | | cheese
-blue cheese dressing | | |
-whipped cream | | |
-sub rolls | | Sandwich ciabatta square | bakery
+popcorn |  |  | snack sheet
+raspberry danish |  | Apple danish; Bear claw danish |
+chocolate croissants | Chocolate bar croissant; Rectangle chocolate fudge croissant |  |
+hot dogs |  | Hot dog buns |
+feta cheese |  |  | cheese sheet
+blue cheese dressing |  |  |
+whipped cream |  |  |
+sub rolls |  | *buns | lechef sheet
+do you have croissants? | *croissants | *croissant doughs |
+do you carry bagels | *bagels |  |
+can I get frozen blueberries |  |  | freeze sheet
+do you sell eggs |  |  |
+any muffin batter for hotel breakfast |  | *batters |
+do you carry gluten free bread |  |  | can’t tell
+do you sell burger buns for a restaurant |  | Hamburger buns |
+lechef | Plain bagel; Everything bagel … 34 |  |
+Le Chef Bakery | Plain bagel; Everything bagel … 34 |  |
+Svenhard's | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
+Tastykake | Powdered mini donuts; Frosted mini donuts; Pink snowball; Crunch mini donuts |  |
+Tastycake | Powdered mini donuts; Frosted mini donuts; Pink snowball; Crunch mini donuts |  |
+Sara Lee |  |  |
+4 oz | Everything bagel; Almond filled croissant … 16 |  |
+3 oz | Butter croissant; Fudge nut brownie |  |
+3.5 oz | Plain bagel; Blueberry bagel |  |
+20 oz | *loaves |  |
+10" | *cakes |  |
+10 inch | *cakes |  |
+15 x 23 | Croissant dough sheet; Puff pastry sheets |  |
+10 lb | *batters |  |
+crossant | *croissants | *croissant doughs |
+croisants | *croissants | *croissant doughs |
+bagles | *bagels |  |
+tiramasu | Tiramisu cake |  |
+cinamon roll | Large cinnamon roll |  |
+danishes | Apple danish; Bear claw danish |  |
+bluberry |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | produce sheet
+sweet bread |  | *breads |
+hotdog |  | Hot dog buns |
+burger bun | Hamburger buns |  |
+snowballs | Pink snowball |  |
+lettuce |  |  | produce sheet
+avocado |  |  | produce sheet
+strawberries |  |  | produce sheet
+mozzarella |  |  | cheese sheet
+french fries |  |  |
+shrimp |  |  |
+olive oil |  |  |
+truffle oil |  |  |
+paper napkins |  |  |
+how much is a case of wonder bread | Classic white round top loaf; Hot dog buns; Hamburger buns |  |
+crossiants | *croissants | *croissant doughs |
+blubery muffin | Blueberry muffin | Blueberry muffin batter |
+tirimisu | Tiramisu cake |  |
+brownys | Fudge nut brownie |  |
+scons | *scones |  |
+10 inch cheesecake | *cheesecakes |  |
+14 slice cheesecake | *cheesecakes |  |
+4mm puff pastry | Puff pastry sheets |  |
+8 count buns | *buns |  |
+2/10 lb batter | *batters |  |
+parmesan |  |  | cheese sheet
+cilantro |  |  | produce sheet
+hopia |  |  | lechef sheet
+ensaimada |  |  | lechef sheet
+frozen shrimp |  |  | freeze sheet
+spam |  |  |
+LeChef Bakery | Plain bagel; Everything bagel … 34 |  |
+Wonder 20 oz | Classic white round top loaf |  |
+Do you have blueberry muffins in stock? | Blueberry muffin | Blueberry muffin batter |
+halal chicken |  |  | can’t tell
+kosher bagels |  |  | can’t tell
+sugar free cookies |  |  | can’t tell
+contain peanuts |  |  | can’t tell
+croissants without nuts |  |  | can’t tell
+dairy free cheesecake |  |  | can’t tell
+peanut allergy |  |  | can’t tell
+nut free brownies |  |  | can’t tell
+vegetarian |  |  | can’t tell
+low sodium bread |  |  | can’t tell
+what are the ingredients in the brownie |  |  | can’t tell
+bagels for 300 people |  | *bagels |
+hot dog buns by Friday |  | Hot dog buns |
+need 5 cases by Friday |  |  |
+chocolate muffins every week |  | Chocolate muffin; Double chocolate chip muffin batter |
+croissants and rice |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+Swedish horns for Saipan |  | Swedish horns; Breakfast claws & Swedish horns variety pack |
+2 cases of |  |  |
+1 case of wonder bread | Classic white round top loaf; Hot dog buns; Hamburger buns |  |
+6 cans |  |  |
+12 buns |  | *buns |
+3 dozen croissants | *croissants | *croissant doughs |
+5 trays of swedish horns | Swedish horns; Breakfast claws & Swedish horns variety pack |  |
+100 bagels for Jan 15 |  | *bagels |
+buns by the 5th |  | *buns |
+bagels 6 am delivery |  | *bagels |
+15 x 23 x 4mm | Puff pastry sheets |  |
+2.25 x 3.4 | Fudge nut brownie |  |
+2.25" x 3.4" | Fudge nut brownie |  |
+26 oz | Puff pastry sheets |  |
+26 oz / 9 ea | Puff pastry sheets |  |
+9 trays / case | Raisin snails |  |
+8 pkg / box | Pink snowball |  |
+6 boxes / case | Powdered mini donuts; Frosted mini donuts; Pink snowball; Crunch mini donuts |  |
+2 / 10 lb | *batters |  |
+8 ct | Croissant dough sheet; Hot dog buns; Hamburger buns |  |
+72 pcs | Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |  |
+40 each | Sandwich ciabatta square |  |
+do you deliver |  |  | show islands
+delivery to Tinian |  |  | show islands
+shipping to Majuro |  |  | show islands
+where are you located |  |  | show address
+directions |  |  | show address
+what are your hours |  |  | show hours
+are you open today |  |  | show hours
+are you open on Sunday |  |  | show hours
+closed for New Year's? |  |  | show hours
+pay my bill |  |  | show accounts
+email address |  |  | show contact
+fax number |  |  | show contact
+who do I call for an invoice |  |  | show accounts
+price sheets |  |  | show sheets
+order form |  |  |
+are you hiring |  |  |
+minimum order |  |  |
+sushi rolls |  |  |
+french toast |  | *loaves | lechef sheet
+toast |  | *loaves | lechef sheet
+wedding cake |  | *cakes |
+mooncake |  |  |
+bread box |  |  |
+cake boxes |  |  |
+muffin liners |  |  |
+butternut squash |  |  |
+pancake mix |  |  |
+hot sauce |  |  |
+cookies and cream ice cream |  | Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie; Oreo cookie cheesecake |
+King's Hawaiian rolls |  | *buns | lechef sheet
+Entenmann's donuts |  | *donuts |
+Krispy Kreme |  |  |
+Hostess snowballs |  | Pink snowball |
+panini bread |  | *breads | lechef sheet
+phyllo |  | Puff pastry sheets | lechef sheet
+cupcakes |  | *muffins | lechef sheet
+turnovers |  | Apple danish; Bear claw danish | lechef sheet
+apple strudel |  | Apple danish; Bear claw danish | lechef sheet
+sticky buns |  |  |
+sausage rolls |  |  |
+bear claws | Bear claw danish |  |
+cinnamonroll | Large cinnamon roll |  |
+hotdog buns | Hot dog buns |  |
+butter bread | Butterbread loaf |  |
+snow balls | Pink snowball |  |
+do nuts | *donuts |  |
+new york style cheesecake |  | New York cheesecake |
+salad greens |  |  |
+bakery | Plain bagel; Everything bagel … 34 |  |
+specialty |  |  | specialty sheet
+sweet potato |  |  | produce sheet
+cheddar block |  |  | cheese sheet
+produce |  |  | produce sheet
+le chef sheet |  |  | lechef sheet
+bakery price sheet |  |  | lechef sheet
+dough sheet | Croissant dough sheet |  |
+croissant sheets | Croissant dough sheet |  |
+puff pastry sheets | Puff pastry sheets |  |
+what's on the freeze list |  |  | freeze sheet
+a dozen bagels | *bagels |  |
+dozen donuts | *donuts |  |
+frozen croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+bagels every week |  | *bagels |
+prices |  |  | show sheets
+price list |  |  | show sheets
+i need bagels and chocolate muffins |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate muffin; Double chocolate chip muffin batter |
+buns no sesame |  |  | can’t tell
+croissants not frozen |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+peanut butter cookies nut free |  |  | can’t tell
+do you have organic strawberries |  |  | produce sheet
+Sara Lee cheesecake |  | *cheesecakes |
+pickup bagels saturday |  | *bagels | show hours
+are you open on new years |  |  | show hours
+12 ct buns |  | *buns |
+8ct buns | *buns |  |
+24 bottles |  |  |
+2 bagels |  | *bagels |
+large |  | Large cinnamon roll |
+mini |  | *donuts |
+white rice |  |  |
+chocolate milk |  |  |

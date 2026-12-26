@@ -74,6 +74,23 @@ export function clock(minutes: number): string {
   return `${((h + 11) % 12) + 1}${past} ${h < 12 ? "am" : "pm"}`;
 }
 
+/** The one half day still to come gives office hours only. New Year's Day isn't posted at all. */
+const unsaid = (date: string) => date.endsWith("-01-01") || POSTED.some((d) => d.date === date && d.half);
+const NEXT_WEEK = [0, 1, 2, 3, 4, 5, 6, 7];
+const day = (now: GuamNow, step: number) => guamNow(Date.parse(`${now.date}T02:00:00Z`) + step * 86_400_000);
+
+/** The next day someone could pick up, if IDI hasn't said when pick-up runs that day. Null when the usual hours hold. */
+export function pickupUnsaid(now: GuamNow): { date: string; name: string } | null {
+  for (const step of NEXT_WEEK) {
+    const next = day(now, step);
+    if (next.weekday === 0 || POSTED.some((d) => d.date === next.date && !d.half)) continue;
+    const span = next.weekday === 6 ? PICKUP.saturday : PICKUP.weekday;
+    if (unsaid(next.date)) return { date: next.date, name: POSTED.find((d) => d.date === next.date)?.name ?? "New Year’s Day" };
+    if (step > 0 || now.minutes < span[1]) return null;
+  }
+  return null;
+}
+
 /** What a caller can expect right now. "Usually", because a closure may be posted later than this page. */
 export function deskStatus(desk: Desk, now: GuamNow): { open: boolean | null; text: string } {
   const posted = POSTED.find((d) => d.date === now.date);
@@ -81,8 +98,8 @@ export function deskStatus(desk: Desk, now: GuamNow): { open: boolean | null; te
   if (posted) {
     // The posted half day gives one set of hours, 7 am to 12 pm. Outside them nobody is there; inside them it doesn't say when pick-up runs.
     const open = now.minutes >= at(7) && now.minutes < at(12);
-    if (desk.id === "pickup" && open) return { open: null, text: "Half day today. Call for pick-up times" };
-    return { open, text: open ? "Open now, half day until 12 pm" : "Closed now. Half day today, 7 am to 12 pm" };
+    if (desk.id === "pickup" && now.minutes < at(12)) return { open: null, text: "Half day today. Call for pick-up times" };
+    return { open, text: open ? "Open now, half day until 12 pm" : desk.id === "pickup" ? "Closed now. Today was a half day" : "Closed now. Half day today, 7 am to 12 pm" };
   }
   // Nothing is posted for January 1, so the page doesn't guess.
   if (now.date.endsWith("-01-01")) return { open: null, text: "It’s New Year’s Day. Call before you come" };
@@ -90,12 +107,16 @@ export function deskStatus(desk: Desk, now: GuamNow): { open: boolean | null; te
   if (span && now.minutes >= span[0] && now.minutes < span[1]) return { open: true, text: `Usually open now, until ${clock(span[1])}` };
   if (span && now.minutes < span[0]) return { open: false, text: `Usually closed now, opens at ${clock(span[0])}` };
   // The next working day, skipping Sunday and any posted closure.
-  for (let step = 1; step < 8; step += 1) {
-    const next = guamNow(Date.parse(`${now.date}T02:00:00Z`) + step * 86_400_000);
+  for (const step of NEXT_WEEK.slice(1)) {
+    const next = day(now, step);
     if (next.weekday === 0 || POSTED.some((d) => d.date === next.date && !d.half)) continue;
+    if (unsaid(next.date)) {
+      const name = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${next.date}T00:00:00Z`));
+      if (desk.id === "pickup" || next.date.endsWith("-01-01")) return { open: false, text: `Usually closed now. Call for ${name} ${desk.id === "pickup" ? "pick-up times" : "hours"}` };
+    }
     const opens = (next.weekday === 6 ? desk.saturday : desk.weekday)[0];
-    const day = step === 1 ? "tomorrow" : new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(new Date(`${next.date}T00:00:00Z`));
-    return { open: false, text: `Usually closed now, opens ${day} at ${clock(opens)}` };
+    const when = step === 1 ? "tomorrow" : new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(new Date(`${next.date}T00:00:00Z`));
+    return { open: false, text: `Usually closed now, opens ${when} at ${clock(opens)}` };
   }
   return { open: false, text: "Usually closed now" };
 }

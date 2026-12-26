@@ -1,4 +1,4 @@
-import { comingUp, deskStatus, longDate, OFFICE, PICKUP, useGuamNow } from "./time";
+import { comingUp, deskStatus, longDate, OFFICE, PICKUP, pickupUnsaid, useGuamNow } from "./time";
 
 /** Office and pick-up, each with what to expect right now on Guam's clock. */
 export function Desks() {
@@ -26,6 +26,22 @@ export function Desks() {
       })}
       <p className="desk-note">Guam time. Call ahead on holidays.</p>
     </div>
+  );
+}
+
+/** "Come after 9", unless the next pick-up day is one IDI hasn't given pick-up hours for. */
+export function PickupLead() {
+  const unsaid = pickupUnsaid(useGuamNow());
+  return unsaid ? (
+    <>
+      <h2>Picking up? Call first.</h2>
+      <p>Pick-up hours aren&rsquo;t posted for {unsaid.name}.</p>
+    </>
+  ) : (
+    <>
+      <h2>Picking up? Come after 9.</h2>
+      <p>The office opens at 7, but pick-up keeps its own hours.</p>
+    </>
   );
 }
 

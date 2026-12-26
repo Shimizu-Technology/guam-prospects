@@ -121,6 +121,8 @@ const LOOSE = 0.08;
 /** Sticker widths a second that count as a flick, and the least distance one covers. */
 const FLICK_SPEED = 1.2;
 const FLICK_MIN = 0.07;
+/** A slower pull this far, in stickers, comes loose. Anything less settles back. */
+const LET_GO = 0.34;
 
 type Phase = "rest" | "drag" | "pull" | "back" | "fly" | "gone";
 
@@ -283,7 +285,7 @@ export class PeelEngine {
     const n = 64;
     const small = document.createElement("canvas");
     small.width = small.height = n;
-    const ctx = small.getContext("2d");
+    const ctx = small.getContext("2d", { willReadFrequently: true });
     if (!ctx) return [];
     ctx.drawImage(source, 0, 0, n, n);
     const { data } = ctx.getImageData(0, 0, n, n);
@@ -342,8 +344,8 @@ export class PeelEngine {
     const moving = from && last && at - last.at < 70;
     const speed = moving ? Math.hypot(last.x - from.x, last.y - from.y) / Math.max((last.at - from.at) / 1000, 0.016) : 0;
     const flick = far > FLICK_MIN && speed > FLICK_SPEED;
-    // Judged by the hand, not by how far the curl has caught up with it.
-    if (!flick && far < 0.42 && this.line < reach * 0.34) return this.settle("back");
+    // Judged by the hand alone. The curl trails it by more on a slow screen, and the same pull should end the same way.
+    if (!flick && far < LET_GO) return this.settle("back");
     if (flick) this.dir = { x: mx / far, y: my / far };
     // Past the hard part it keeps coming by itself, from where the hand let go.
     this.settle("pull");

@@ -1,151 +1,258 @@
-import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Link, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
-import { askBread, askLoaf, askSheet, askWord } from "../asks";
-import { BREAD_GROUPS, BREADS, HOME, sheetById, type Bread, type Sheet } from "../data";
-import { find, type Found } from "../find";
+import { askAnything, askBread, askSheet, type Ask } from "../asks";
+import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, changed, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
+import { covers, find, type Found, type Help } from "../find";
+import { Desks, Holidays } from "../Hours";
 import { Page, Strip } from "../parts";
 import { Sticker } from "../peel/Sticker";
 
 const lechef = sheetById("lechef") as Sheet;
 
-function Row({ bread, wanted }: { bread: Bread; wanted?: string }) {
-  const ask = useAsk();
+/** Each group's label, in the colors printed on the stickers. */
+const INKS: Record<string, [paper: string, print: string]> = {
+  Bagels: ["#ffcf1f", "#17307c"],
+  "Bread and buns": ["#17307c", "#ffffff"],
+  Croissants: ["#c4330f", "#ffffff"],
+  Desserts: ["#5b1a4a", "#ffffff"],
+  Muffins: ["#1b5fc4", "#ffffff"],
+  Pastries: ["#ffb3c9", "#5b0f2c"],
+  "Snack packs": ["#0b6b36", "#ffffff"],
+};
+const idOf = (group: string) => group.toLowerCase().replace(/ /g, "-");
+const inks = (group: string) => ({ "--paper": INKS[group]?.[0], "--print": INKS[group]?.[1] }) as CSSProperties;
+
+function Rows({ breads, typed = "", open }: { breads: Bread[]; typed?: string; open: (ask: Ask) => void }) {
   return (
-    <li className="row">
-      <div>
-        <h3>{bread.name}</h3>
-        <p>{[bread.brand, bread.size].filter(Boolean).join(", ")}</p>
-      </div>
-      <p className="row-pack">{bread.pack}</p>
-      <button type="button" className="press press-small" aria-label={`Ask about ${bread.name}`} onClick={() => ask(askBread(bread, wanted))}>
-        Ask
-      </button>
-    </li>
+    <ul>
+      {breads.map((bread) => (
+        <li key={bread.id} className="row">
+          <div>
+            <h3>{bread.name}</h3>
+            <p>{[bread.brand, bread.size].filter(Boolean).join(", ")}</p>
+          </div>
+          <p className="row-pack">{bread.pack}</p>
+          <button type="button" className="press press-small" aria-label={`Ask about ${bread.name}`} onClick={() => open(askBread(bread, typed))}>
+            Ask
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-/** Where to go when the list doesn't have it, or only has it as a filling. What was typed goes along. */
-function Elsewhere({ wanted, thing, where, flavor }: Found) {
-  const ask = useAsk();
-  if (where === "bakery")
+/** What IDI has published about hours, places and people, for searches that ask about those. */
+function Answer({ help }: { help: Help }) {
+  const more = (
+    <Link to={`${HOME}/contact`} className="go">
+      Hours and contact
+    </Link>
+  );
+  if (help === "hours")
     return (
-      <div className="elsewhere">
-        <Sticker id="lechef" />
-        <div>
-          <p>We don&rsquo;t list {thing}. Ask sales, or ask for the Le Chef bakery sheet.</p>
-          <div className="elsewhere-two">
-            <button type="button" className="press" onClick={() => ask(askLoaf(wanted))}>
-              Ask sales
-            </button>
-            <button type="button" className="press" onClick={() => ask(askSheet(lechef, wanted))}>
-              Ask for the bakery sheet
-            </button>
-          </div>
-        </div>
+      <div className="answer">
+        <Desks />
+        <Holidays />
+        {more}
       </div>
     );
-  const sheet = where && sheetById(where);
-  if (sheet)
+  if (help === "address")
     return (
-      <div className="elsewhere">
-        <Sticker id={sheet.id} />
-        <div>
-          <p>
-            We don&rsquo;t list {sheet.id === "freeze" ? "frozen food" : sheet.id === "snack" ? "snacks" : sheet.inline} item by item here. Ask for the current {sheet.inline} sheet.
-          </p>
-          <button type="button" className="press" onClick={() => ask(askSheet(sheet, wanted))}>
-            Ask for today&rsquo;s {sheet.inline} sheet
-          </button>
-        </div>
+      <div className="answer">
+        <a className="answer-big" href={MAP} target="_blank" rel="noopener noreferrer">
+          {ADDRESS[0]}, {ADDRESS[1]}
+        </a>
+        {more}
+      </div>
+    );
+  if (help === "sheets")
+    return (
+      <div className="answer">
+        <p>There are seven price sheets, each with the date it last changed.</p>
+        <Link to={`${HOME}/sheets`} className="go">
+          See the seven sheets
+        </Link>
+      </div>
+    );
+  if (help === "islands")
+    return (
+      <div className="answer">
+        <p>
+          We serve customers on {ISLANDS.slice(0, -1).join(", ")} and {ISLANDS[ISLANDS.length - 1]}.
+        </p>
+        {more}
       </div>
     );
   return (
-    <div className="elsewhere elsewhere-any">
-      <p>
-        {flavor ? (
-          <>Looking for {thing} by itself? This list covers breads and pastries only.</>
-        ) : (
-          <>&ldquo;{wanted}&rdquo; isn&rsquo;t in this list, which covers breads and pastries only.</>
-        )}{" "}
-        Ask sales which price sheet to look at.
-      </p>
-      <button type="button" className="press" onClick={() => ask(askWord(wanted))}>
-        Ask sales about &ldquo;{wanted}&rdquo;
-      </button>
+    <div className="answer">
+      {(help === "accounts" ? [ACCOUNTING] : [SALES, ACCOUNTING]).map((c) => (
+        <p key={c.label}>
+          {c.label}
+          <a className="answer-big" href={c.tel}>
+            {c.phone}
+          </a>
+          <a href={`mailto:${c.email}`}>{c.email}</a>
+        </p>
+      ))}
+      {more}
     </div>
   );
 }
 
-function count({ items, flavor, wanted }: Found): string {
-  if (items.length === 0) return `Nothing here for “${wanted}”`;
-  return flavor ? `${items.length} with “${wanted}” in the name` : `${items.length} for “${wanted}”`;
+/** The sheet they named, or the one that food would be on. It never says the item is there. */
+function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: (ask: Ask) => void }) {
+  return (
+    <div className="sheet-card">
+      <Sticker id={sheet.id} />
+      <div>
+        <h3>{sheet.name} price sheet</h3>
+        <p>{changed(sheet)}</p>
+        <button type="button" className="press" onClick={() => open(askSheet(sheet, typed))}>
+          {covers(typed, sheet.id).all ? "Ask for this sheet" : "Ask about this sheet"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function headline({ typed, matches, closest, need, sheet, help }: Found): string {
+  if (need) return "We can’t tell from here. Ask us.";
+  const words = `“${typed.trim()}”`;
+  if (matches.length > 0) return `${matches.length} ${matches.length === 1 ? "match" : "matches"} for ${words}`;
+  if (closest.length > 0 || sheet || help) return `Closest matches for ${words}`;
+  return "We couldn’t match that wording. Ask us.";
+}
+
+function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
+  const { typed, matches, closest, need, help } = found;
+  const sheet = sheetById(found.sheet ?? null);
+  // A bakery sheet follows the breads it belongs with; any other sheet is the better answer, so it leads.
+  const card = sheet && <SheetCard sheet={sheet} typed={typed} open={open} />;
+  const rows = matches.length + closest.length > 0;
+  const after = sheet?.id === "lechef" || sheet?.id === "snack";
+  return (
+    <>
+      <div role="status" className="said">
+        <h2>{headline(found)}</h2>
+      </div>
+      {help && <Answer help={help} />}
+      {!after && card}
+      {matches.length > 0 && <Rows breads={matches} typed={typed} open={open} />}
+      {closest.length > 0 && (
+        <>
+          {matches.length > 0 && <h2 className="said-next">Closest matches for &ldquo;{typed.trim()}&rdquo;</h2>}
+          <Rows breads={closest} typed={typed} open={open} />
+        </>
+      )}
+      {after && card}
+      {matches.length === 0 && (
+        <div className="own-words">
+          {(rows || card) && !need && <p>Something else in mind?</p>}
+          <button type="button" className="press" onClick={() => open(askAnything(typed))}>
+            {need || !(rows || card || help) ? "Ask us" : "Ask a question"}
+          </button>
+        </div>
+      )}
+    </>
+  );
 }
 
 export function BreadsPage() {
+  const ask = useAsk();
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
-  const typed = query.trim();
-  const found = useMemo(() => (typed ? find(typed) : null), [typed]);
+  const found = useMemo(() => (query.trim() ? find(query) : null), [query]);
+  const top = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLInputElement>(null);
+  const timer = useRef(0);
+  const latest = useRef(query);
 
+  /** Safari refuses more than about a hundred address changes in ten seconds, so it waits for a pause in the typing. */
+  const settle = useCallback(() => {
+    window.clearTimeout(timer.current);
+    if (timer.current === 0) return;
+    timer.current = 0;
+    const q = latest.current.trim();
+    window.history.replaceState(window.history.state, "", `${HOME}/breads${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+  }, []);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  /** With the box at the top of the screen, the results start right under it. */
+  const raise = () => {
+    const at = top.current?.getBoundingClientRect().top ?? 0;
+    if (at < -1 || (at > 1 && window.innerWidth < 700)) window.scrollTo(0, window.scrollY + at);
+  };
   const type = (next: string) => {
     setQuery(next);
-    const q = next.trim();
-    window.history.replaceState(window.history.state, "", `${HOME}/breads${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+    latest.current = next;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(settle, 250);
+    raise();
+  };
+  const open = (next: Ask) => {
+    settle();
+    ask(next);
   };
 
   return (
     <Page title="Breads and pastries" sheet={lechef}>
       <Strip sheet={lechef} title="Breads and pastries">
-        <p>{BREADS.length} items, with the brand and the pack. Ask about any one and it goes to our sales team.</p>
+        <p>{BREADS.length} items, with the brand and the pack. Preview a question for Sales about any one.</p>
       </Strip>
+      <div ref={top} />
       <div className="find">
         <div className="id-wrap" role="search">
           <label htmlFor="find">Find an item</label>
-          <input id="find" type="search" value={query} onChange={(e) => type(e.target.value)} placeholder="Croissant, bagel" autoComplete="off" enterKeyHint="search" />
-          {typed && (
-            <button type="button" className="find-clear" onClick={() => type("")}>
+          <input id="find" ref={box} type="search" value={query} onChange={(e) => type(e.target.value)} onFocus={raise} placeholder="Croissant, bagel" autoComplete="off" enterKeyHint="search" />
+          {query && (
+            <button
+              type="button"
+              className="find-clear"
+              onClick={() => {
+                type("");
+                box.current?.focus();
+              }}
+            >
               Clear
             </button>
           )}
         </div>
       </div>
+      {!found && (
+        <nav className="jump" aria-label="Groups of breads and pastries">
+          <ul>
+            {BREAD_GROUPS.map((g) => (
+              <li key={g} style={inks(g)}>
+                <Link
+                  to={{ pathname: `${HOME}/breads`, hash: idOf(g) }}
+                  replace
+                  onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
+                  onClick={() => requestAnimationFrame(() => document.getElementById(idOf(g))?.querySelector("h2")?.focus({ preventScroll: true }))}
+                >
+                  {g}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       <div className="id-wrap list">
-        <p className="list-count" role="status">
-          {found ? count(found) : ""}
-        </p>
         {found ? (
-          <>
-            {found.items.length > 0 && (
-              <ul>
-                {found.items.map((b) => (
-                  <Row key={b.id} bread={b} wanted={found.detail ? found.wanted : undefined} />
-                ))}
-              </ul>
-            )}
-            {(found.items.length === 0 || found.flavor) && <Elsewhere {...found} />}
-            {found.near.length > 0 && (
-              <section className="near">
-                <h2>Not the same, but close</h2>
-                <ul>
-                  {found.near.map((b) => (
-                    <Row key={b.id} bread={b} wanted={found.wanted} />
-                  ))}
-                </ul>
-              </section>
-            )}
-          </>
+          <Results found={found} open={open} />
         ) : (
-          BREAD_GROUPS.map((g) => (
-            <section key={g} className="group">
-              <h2>{g}</h2>
-              <ul>
-                {BREADS.filter((b) => b.group === g).map((b) => (
-                  <Row key={b.id} bread={b} />
-                ))}
-              </ul>
-            </section>
-          ))
+          BREAD_GROUPS.map((g) => {
+            const breads = BREADS.filter((b) => b.group === g);
+            return (
+              <section key={g} id={idOf(g)} className="group" style={inks(g)}>
+                <div className="group-label">
+                  <h2 tabIndex={-1}>{g}</h2>
+                  <span>{breads.length} items</span>
+                </div>
+                <Rows breads={breads} open={open} />
+              </section>
+            );
+          })
         )}
       </div>
     </Page>

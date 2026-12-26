@@ -1,0 +1,129 @@
+/** The word lists behind the bread search. `find.ts` reads the request; these only say what a word is. */
+const list = (text: string) => new Set(text.split(" "));
+
+/**
+ * Words that say nothing about what is wanted. Kept short on purpose: a word that isn't here, and isn't
+ * part of the item, keeps the buyer's whole text as the message. "No", "for", "price" and "and" never belong here.
+ */
+export const FILLER = list("a an the do does you have got carry sell any some please i we need of");
+
+/** Everyday question words. They don't stop a match being a match, but they do stay in the message. */
+export const TALK = list(
+  "what whats which kind kinds type types sort flavor flavors is are was how much many price prices pricing cost costs can could would will i im id get where wheres find there to order buy want looking look for size sizes " +
+    "come comes in left available stock today now guys hi hello hey hafa adai thanks thank us me my our your it its like still all show tell about right sir maam check know if on this that they them with anyone someone item items product products per each",
+);
+
+/** One of these anywhere makes the text a whole question or request, so nothing is added to it. */
+export const ASKING = list(
+  "what whats which how hows where wheres when who why do does did is are can could will would should may need needs want wants wanting looking send give get order buy tell let quote have i im id ill we were please deliver ship help bring make call",
+);
+
+/** The same word written another way. */
+export const SAME: Record<string, string> = {
+  doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", chef: "lechef", lechef: "lechef",
+  snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", tastycake: "tastykake", tastykakes: "tastykake",
+};
+
+/** Two or three words that are one thing. Written as they're read: lowercase, no apostrophes, single spaces. */
+export const PAIRS: [RegExp, string][] = [
+  [/\bhot ?dogs? (?:rolls?)\b/g, "hotdog bun"],
+  [/\b(?:ham)?burger rolls?\b/g, "hamburger bun"],
+  [/\bhot ?dogs?\b/g, "hotdog"],
+  [/\ble ?chefs?\b/g, "lechef"],
+  [/\bnatures? own\b/g, "naturesown"],
+  [/\bnew york\b/g, "newyork"],
+  [/\btast(?:y|e|ie) ?[ck]akes?\b/g, "tastykake"],
+  [/\bcheese cakes?\b/g, "cheesecake"],
+  [/\bsnow balls?\b/g, "snowball"],
+  [/\bdo ?nuts?\b/g, "donut"],
+  [/\bbutter bread\b/g, "butterbread"],
+  [/\b(cinnamon|sticky) buns?\b/g, "$1 roll"],
+  [/\bprice ?(?:sheet|list)s?\b|\bpricing sheets?\b/g, "pricesheet"],
+  [/\bair ?-?(?:flown|freight(?:ed)?)\b/g, "airflown"],
+  [/\bpan de (sal|leche)\b/g, "pande$1"],
+  [/\benglish muffins?\b/g, "englishmuffin"],
+  [/\bcream puffs?\b/g, "creampuff"],
+  [/\bbread ?sticks?\b/g, "breadstick"],
+  [/\b(?:egg|spring|sushi|lumpia|california) rolls?\b/g, "otherroll"],
+  [/\bdragon ?fruits?\b/g, "dragonfruit"],
+  [/\bpick(?:ing)? ?-?up\b/g, "pickup"],
+  [/\b(dinner|hawaiian|kaiser|potato|soft|sub|hoagie|bread|sweet|french|italian|ciabatta) rolls?\b/g, "$1 breadroll"],
+];
+
+/** What each item is, from the last words of its name, plus other true names for the same thing. */
+export const KINDS: [RegExp, string][] = [
+  [/bagel$/, "bagel"],
+  [/ciabatta/, "ciabatta bread"],
+  [/loaf$/, "loaf bread"],
+  [/buns$/, "bun bread"],
+  [/croissant dough/, "dough"],
+  [/croissant$/, "croissant pastry"],
+  [/cheesecake$/, "cheesecake cake dessert"],
+  [/cake$/, "cake dessert"],
+  [/tiramisu/, "tiramisu"],
+  [/brownie$/, "brownie dessert"],
+  [/cookie$/, "cookie dessert"],
+  [/muffin$/, "muffin"],
+  [/batter$/, "batter"],
+  [/roll$/, "roll pastry"],
+  [/^puff pastry/, "puff pastry sheet"],
+  [/dough sheet$/, "sheet"],
+  [/scone$/, "scone pastry"],
+  [/danish$/, "danish pastry"],
+  [/claw danish$/, "claw"],
+  [/napoleon$/, "napoleon pastry"],
+  [/breakfast claw/, "claw pastry"],
+  [/horns/, "horn pastry"],
+  [/snails$/, "snail pastry"],
+  [/donuts$/, "donut"],
+  [/snowball$/, "snowball"],
+];
+
+/** What an item is made into or packed as. On its own it names nothing: "pizza dough" isn't croissant dough. */
+export const FORMS = list("dough batter sheet pack square roll puff");
+
+/** Foods and flavors that also turn up inside a name here. Typed alone, the items that name them are only close. */
+export const FLAVORS = list("cheese cream butter peanut chocolate fudge nut almond blueberry banana apple oat chip cinnamon raisin custard cappuccino honey oreo hotdog hamburger bear mini large");
+
+/** They help to sort, but a loaf without the word in its name is still what was asked for. */
+export const SOFT = list("breakfast sandwich");
+
+/** "Fish cake", "crab claw": the word before says it's another food. */
+export const OTHER_BEFORE = list("fish crab rice shrimp ice beef pork chicken lobster sea toilet paper towel soap foil film layer tootsie stock king salmon tuna turnip taro moon urinal baking cooling bed plastic wax parchment");
+/** "Bread flour", "muffin tin": the word after says it's another thing. */
+export const OTHER_AFTER = list("flour crumb crumbs tin tins pan pans mix mixes maker knife knives warmer soda juice milk sauce dressing syrup powder pudding liner liners board boards topper toppers box boxes bag bags cutter cutters patty patties meat machine oven mixer rack racks spread stuffing");
+
+/** Breads and pastries a kitchen may ask for that aren't printed here. They only point at the bakery sheet. */
+export const OTHER_BREADS = list(
+  "pandesal pandeleche ensaymada ensaimada sourdough brioche naan pita focaccia baguette batard boule rye pumpernickel challah flatbread lavash roti chapati paratha panettone stollen babka biscuit pretzel crumpet hopia monay malasada empanada " +
+    "eclair profiterole macaron macaroon tart strudel cannoli churro turnover cobbler pie tortilla titiyas titiya crouton breadstick breadroll kaiser hoagie bolillo toast waffle pancake cupcake cornbread englishmuffin creampuff phyllo filo panini",
+);
+
+/** For one of those, the printed items nearest to it. */
+export const KIN: Record<string, string> = {
+  phyllo: "puff", filo: "puff", toast: "loaf", panini: "ciabatta", focaccia: "ciabatta", hoagie: "ciabatta", baguette: "ciabatta", breadroll: "bun", cupcake: "muffin", turnover: "danish", strudel: "danish", brioche: "bun",
+};
+
+const PRODUCE =
+  "fruit vegetable veggie veg greens romaine lettuce iceberg tomato onion scallion shallot leek potato carrot celery cabbage broccoli cauliflower cucumber zucchini squash pumpkin eggplant pepper capsicum jalapeno ginger garlic mushroom spinach kale chard arugula herb cilantro parsley basil mint thyme rosemary corn asparagus radish daikon beet bokchoy choy orange lemon lime grape melon watermelon cantaloupe honeydew pineapple mango papaya banana avocado strawberry blueberry raspberry blackberry berry cherry peach plum pear nectarine apricot kiwi pomegranate grapefruit tangerine mandarin apple calamansi kalamansi kangkong dragonfruit donne taro yam cassava breadfruit lemongrass okra";
+/** Food words that belong with another price sheet. They only choose which sheet to show; the page never says an item is on it. */
+export const SHEET_FOODS = {
+  snack: list("chip candy cracker popcorn"),
+  cheese: list("cheddar mozzarella parmesan provolone swiss gouda feta brie ricotta gruyere havarti cheese"),
+  produce: list(PRODUCE),
+};
+/** Words that describe one of those foods without turning it into something else. "Juice" and "sauce" aren't here. */
+export const DESCRIBE = list(
+  "fresh whole red green yellow white purple baby sweet organic local ripe seedless large small medium jumbo kettle corn bell russet roma vine gala fuji navel yukon gold napa butter blue goat cream american string snap hot bok tortilla airflown salad mixed",
+);
+/** These can follow it: "romaine hearts", "cheddar block". */
+export const CUTS = list("leaf heart hearts slice sliced block wheel diced shredded grated bunch crumbled lb box case");
+
+/** Real words that are near a word on this page, or start one, but mean something else. */
+export const REAL = list(
+  "bag bags ham pan can corn egg eggs rice better butler break hours hour house horse sweet sweets fresh crab cub clam claim coke beer wine meat milk mint mix party pasta pie place plate pork salt sauce shirt sheer short snake soap soda soup spice steak store storm sugar table towel train tray trays water whole white wheat wipe " +
+    "case cases cane candy cans cheer cheers chess chest chew clean clear close closed cook cooks cooked cooking cool crust crush cream cup cups dry dish dishes down door dove hot butternut hotcake hotcakes pancake cupcake peas pear peach plum plan plane plain play point pony pound pounds powder power punch round route scone score snap snail start square street strict strip sushi swim sword tiles tire top total town " +
+    "loan roll role rolls rose bake baker baked baking bear bears beard board bond bone bonus box boxes bread breads bean beans beef blue black butter batter bottle bottles banner bandage crunchy frost frozen freeze freezer mufti muffler danger double daily donate dough donor",
+);
+
+export const MONTHS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";

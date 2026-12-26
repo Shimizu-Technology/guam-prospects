@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { useAsk } from "../ask";
 import { askIsland } from "../asks";
-import { Desks, Holidays } from "../Hours";
+import { Desks, Holidays, PickupLead } from "../Hours";
 import { ADDRESS, BREADS, COMPANY, HOME, ISLANDS, SALES, SHEETS, sheetById, SLUG, type Sheet } from "../data";
 import { Page, Surface } from "../parts";
 import { Sticker } from "../peel/Sticker";
@@ -16,7 +16,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [sheet, setSheet] = useState<Sheet>(() => sheetById(params.get("sheet")) ?? (SHEETS[0] as Sheet));
-  const [word, setWord] = useState("");
+  const [word, setWord] = useState<string>(() => (window.history.state as { find?: string } | null)?.find ?? "");
 
   const choose = useCallback((next: Sheet) => {
     setSheet(next);
@@ -47,7 +47,7 @@ export function HomePage() {
       <section className="islands">
         <div className="id-wrap">
           <h2>We serve customers on five islands.</h2>
-          <p>Tap yours to ask our sales team how to order.</p>
+          <p>Tap yours to preview a question for Sales.</p>
         </div>
         <ul className="liner">
           {ISLANDS.map((name) => (
@@ -68,12 +68,14 @@ export function HomePage() {
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
+              // Kept with this step of the visit, so Back brings the words back too.
+              window.history.replaceState({ ...window.history.state, find: word }, "");
               navigate(`${HOME}/breads${word.trim() ? `?q=${encodeURIComponent(word.trim())}` : ""}`);
             }}
           >
             <label htmlFor="bake-find">Find an item</label>
             <div>
-              <input id="bake-find" type="search" value={word} onChange={(e) => setWord(e.target.value)} placeholder="Croissant, bagel" enterKeyHint="search" />
+              <input id="bake-find" type="search" value={word} onChange={(e) => setWord(e.target.value)} onBlur={() => window.history.replaceState({ ...window.history.state, find: word }, "")} placeholder="Croissant, bagel" enterKeyHint="search" />
               <button type="submit" className="press">
                 Find it
               </button>
@@ -87,8 +89,7 @@ export function HomePage() {
 
       <section className="visit id-wrap">
         <div>
-          <h2>Picking up? Come after 9.</h2>
-          <p>The office opens at 7, but pick-up keeps its own hours.</p>
+          <PickupLead />
           <Holidays />
         </div>
         <Desks />

@@ -247,5 +247,21 @@
     "widths": [
       640
     ]
+  },
+  "yard": {
+    "file": "fleet-color.png",
+    "kind": "photo",
+    "widths": [
+      640,
+      960,
+      1500
+    ],
+    "extract": {
+      "left": 740,
+      "top": 740,
+      "width": 1500,
+      "height": 1000
+    },
+    "quality": 52
   }
 }
