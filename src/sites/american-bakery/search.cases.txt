@@ -1467,8 +1467,8 @@ These come closest. Your question goes as you typed it.
 = Focaccia
 
 » bread ends
-These come closest. Your question goes as you typed it.
-~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Leche Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
+We may have read that wrong, so we haven’t guessed.
+? Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Leche Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
 
 » chocolate croissants
 We couldn’t match that wording. Ask us.
@@ -1751,8 +1751,8 @@ We couldn’t match that wording. Ask us.
 We couldn’t match that wording. Ask us.
 
 » gardenia white bread
-These come closest. Your question goes as you typed it.
-~ Pullman, Regular | Pullman
+We may have read that wrong, so we haven’t guessed.
+? Pullman, Regular | Pullman
 
 » pan
 4 items
@@ -1782,8 +1782,8 @@ These come closest. Your question goes as you typed it.
 ~ Pan de Sal
 
 » pan de sal con queso
-These come closest. Your question goes as you typed it.
-~ Pan de Sal
+We may have read that wrong, so we haven’t guessed.
+? Pan de Sal
 
 » パン
 19 items
@@ -1849,9 +1849,8 @@ These come closest. Your question goes as you typed it.
 ~ Pan de Leche, Large
 
 » stale bread for pigs
-These come closest. Your question goes as you typed it.
-We don’t list the rest here. Ask us.
-~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Leche Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
+We may have read that wrong, so we haven’t guessed.
+? Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Leche Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
 
 » hamburger buns for free samples
 These come closest. Your question goes as you typed it.
@@ -1995,9 +1994,8 @@ These come closest. Your question goes as you typed it.
 = Pan de Leche, Large | Pan de Leche, Small | Pan de Leche Bun | Pan de Sal
 
 » refund for moldy pullman
-These come closest. Your question goes as you typed it.
-We don’t list the rest here. Ask us.
-~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+We may have read that wrong, so we haven’t guessed.
+? Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
 
 » 20% off rolls
 These come closest. Your question goes as you typed it.
@@ -3111,8 +3109,8 @@ We couldn’t match that wording. Ask us.
 = Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Pan de Leche Bun
 
 » roman meal or sungrain which is healthier
-These come closest. Your question goes as you typed it.
-~ Roman Meal | Sungrain Whole Wheat
+We may have read that wrong, so we haven’t guessed.
+? Roman Meal | Sungrain Whole Wheat
 
 » hafa adai! 3 bags croutons, 2 bags crumbs, salamat
 2 items
@@ -3616,16 +3614,16 @@ These come closest. Your question goes as you typed it.
 We can’t tell from here. Ask us.
 
 » can we do pita instead?
-These come closest. Your question goes as you typed it.
-~ Pita Bread
+We may have read that wrong, so we haven’t guessed.
+? Pita Bread
 
 » can we get pita instead of brioche
 1 item
 = Pita Bread
 
 » brioche instead
-These come closest. Your question goes as you typed it.
-~ Brioche Buns
+We may have read that wrong, so we haven’t guessed.
+? Brioche Buns
 
 » no pita, brioche instead
 These come closest. Your question goes as you typed it.
@@ -3865,7 +3863,6 @@ These come closest. Your question goes as you typed it.
 
 » sliced bread for a school, 300 sandwiches, no crusts
 These come closest. Your question goes as you typed it.
-We make sandwiches too, but they aren’t in our online list.
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Wheat Bread Pullman | Wheat Bread | Japanese Pullman | Japanese Pullman, Half Loaf | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast
 
 » two dozen spanish bread
@@ -3986,8 +3983,8 @@ These come closest. Your question goes as you typed it.
 We can’t tell from here. Ask us.
 
 » 2 packs pita to go
-These come closest. Your question goes as you typed it.
-~ Pita Bread
+We may have read that wrong, so we haven’t guessed.
+? Pita Bread
 
 » do you have to go bags for pan de sal
 We can’t tell from here. Ask us.

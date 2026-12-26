@@ -1,7 +1,8 @@
 import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
+import { unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
-import { BREADS, BUSINESS, bread, type Bread } from "./data";
+import { BREADS, BUSINESS, GROUPS, bread, type Bread } from "./data";
 
 /**
  * The search on the bread page.
@@ -21,6 +22,8 @@ export interface Found {
   breads: Bread[];
   /** Part of what was typed describes these. */
   near: Bread[];
+  /** What these words found, when the sentence may mean something else. The page shows it only once it's asked for. */
+  matched?: Found;
 }
 
 const named = (...names: string[]) => names.map(bread);
@@ -290,6 +293,7 @@ const DISHES: [RegExp, Bread[]][] = [
   [/\bbread ?baskets?\b/, named("Japanese Dinner Roll", "Wheat Dinner Roll")],
   [/\b(?:eggs? )?benedicts?\b/, named("English Muffin, Regular", "English Muffin, Wheat")],
   [/\bsliders?\b/, smallBuns],
+  [/\b(?:what|whats|which|good|best) (?:\w+ ){0,2}breads?\b.*\b(?:bbqs?|barbe[cq]ues?|cookouts?|grill(?:ing)?)\b/, named("Hamburger Buns", "Hot Dog Buns")],
   [/\b(?:cheese|ham)?burgers$|\bcheeseburgers?\b|\bsloppy joes?\b/, burgerBuns],
   [/\bhot ?dogs$|\bcorn ?dogs?\b|\bchili dogs?\b|\b(?:lobster|shrimp|crab) rolls?\b|\bbratwursts?\b|\bphilly\b|\bcheese ?steaks?\b/, longBuns],
   [/^subs?$|\bsub(?:marine)? sandwich(?:es)?\b/, longBuns],
@@ -352,7 +356,7 @@ const OFF_LIST: { word: RegExp; line: string; /** Breads in the list that come c
   { word: /\bfrench breads?\b(?! (?:pudding|pizza))|\bbaguettes?\b/, line: "We bake French bread too, but it isn’t in our online list." },
   { word: /\bdanish(?:es)?\b/, line: "We bake danishes too, but they aren’t in our online list.", close: true },
   { word: /(?<!\b(?:crab|fish|shrimp|salmon|rice|cup|pan|hot|tuna) )\bcakes?\b(?! (?:flour|mix|pan|pans|box|boxes|board|boards|topper|knife))/, line: "We bake cakes too, but they aren’t in our online list." },
-  { word: /(?<!\b(?:for|make|making|our|my|your|these|those) (?:\w+ )?)\bsandwich(?:es)?\b(?! (?:bread|loaf|loaves|buns?|rolls?|slices?|bags?|thins?|toast|size|wrap|paper))/, line: "We make sandwiches too, but they aren’t in our online list.", close: true },
+  { word: /(?<!\b(?:for|make|making|our|my|your|these|those) (?:\w+ ){0,3})\bsandwich(?:es)?\b(?! (?:bread|loaf|loaves|buns?|rolls?|slices?|bags?|thins?|toast|size|wrap|paper))/, line: "We make sandwiches too, but they aren’t in our online list.", close: true },
 ];
 const offList = (plain: string) => OFF_LIST.find((o) => o.word.test(plain));
 
@@ -473,7 +477,7 @@ const WHEN = `(?:\\b(?:by|on|for|before|until|till|from|starting|at|around|every
 /** When they need it: "every Friday", "by Dec 28, 4pm", "Tuesday and Thursday mornings". It says nothing about which bread. */
 const WHENS = new RegExp(`${WHEN}(?:\\s*(?:,|-|&|\\band\\b|\\bor\\b)?\\s*${WHEN.replace("\\1", "\\2")})*`, "gi");
 
-const NOT_WHEN = new RegExp(`\\b(?:not|never|no|except) +(?:(?:${WHENS.source}))(?: but\\b)?`, "gi");
+const NOT_WHEN = new RegExp(`\\b(?:not|never|no|except) +(?!(?:today|tonight|tomorrow|this|next|again|now)\\b)(?:(?:${WHENS.source}))(?: but\\b)?`, "gi");
 
 const HOW_MANY = "(?:\\d+(?:\\.\\d+)?(?: ?(?:-|to|or) ?\\d+)?|\\d+ \\d/\\d|\\d/\\d|½|\\d+½|a couple(?: of)?|a few|few|several|some|half an?|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty)";
 const ORDERED = "cases?|cs|ctns?|cartons?|boxe?s?|bx|bags|dozens?|dz|doz|pcs?|pieces?|packs|pks|packets?|trays?|racks?|crates?|pallets?|units?|sleeves?|orders?";
@@ -523,6 +527,10 @@ const HARMLESS: [RegExp, string][] = [
   // "Don't cancel the brioche" keeps it, and "nothing but brioche" is only brioche.
   [/\b(?:dont|do not|never)(?: (?:want|need) to)? (?:cancel|remove|drop|skip|omit|exclude|86|leave out|take off)\b|\b(?:nothing|none) (?:but|except|other than)\b/g, " "],
   [/\bnot only\b|\b(?:if|or|whether or) not\b/g, " "],
+  [/\b(?:we|i|they) leave (?:on |at |for |by )?(?=\s*(?:[,;.!?]|$))|\benough (?=for (?:\d|a |my |our |the |about ))|\b(?:thick|thin|big|small|soft|sturdy|wide|long|sweet|fresh) enough\b/g, " "],
+  // "Can I drop by at 3" is a visit.
+  [/\b(?:drop|stop|swing|pass|come) by\b/g, " come "],
+  [/\b(?:we|i) (?:just |already |have )?(?:ran|run) out\b(?! of)/g, " "],
   [/\b(?:were|we are|i am|im|we|i|be|run|running|ran|sold|all) out of\b|\b(?:ran|run|running) (?:low|short) (?:on|of)\b/g, " "],
 ];
 
@@ -574,7 +582,7 @@ const PUT_PLAINLY: [RegExp, string | typeof aboutAll | typeof withSameName][] = 
   [new RegExp(`\\bprefer ${UP_TO} (?:to|over|than|not) ${UP_TO}${ENDS}`, "g"), " , $1 ; no $2 "],
   // "Brioche? No." "Brioche - 0, pita - 10."
   [/([^,;.!?()\n:]+?)\s*[?:-]+\s*(?:no|nope|none|zero|0)(?= *(?:[,;.!?()\n]|$))/g, " , no $1 , "],
-  [/\b(?:switch|change|go|move)(?:ing)? (?:us |me |it )?(?:over )?to\b/g, " , "],
+  [/(?<!\bcan )\b(?:switch|change|go|move)(?:ing)? (?:us |me |it )?(?:over )?to\b/g, " , "],
   [new RegExp(`\\b(?:keep|leave|take)(?: (?:the|any|all|your))? ${UP_TO} (?:out|off|behind|away)\\b(?: of [^,;.!?()\\n]+)?`, "g"), " , no $1 , "],
   [new RegExp(`${SUBJECT} (?:is |are |was |were )?(?:not (?:needed|wanted|required|necessary|ok|okay|allowed|for us|for me)|no good|(?:a )?no ?go|a no|off limits|off the (?:list|menu|table|order)|cancell?ed|removed|excluded|dropped|discontinued|86e?d|eighty ?sixed|unwanted)\\b`, "g"), aboutAll],
   [new RegExp(`${SUBJECT} (?:is |are )?(?:no|out|off)(?: for \\w+)?${ENDS}`, "g"), aboutAll],
@@ -692,7 +700,7 @@ const MORE_NO = new RegExp(
     "not|nobody|no ?one|nope|nah|nay|nyet|nein|ayoko|(?:do|did|does|wo|ca|is|are|was|were|has|have|had|should|would|could|must|need|ai)nt",
     "(?:hold|lose|kill|cut|pull|bin|chop) the|(?:swear|lay|back|keep|stay|knock|come|call|sign)(?:ing)? off|(?:clear|rid|sick|tired) of|away from|to yourself|spare (?:me|us)|leave (?:it|them)|give up|turn(?:ed)? down|out of the question",
     "take away|hold(?:ing)? back|cross(?:ed|ing)? (?:off|out)|(?:has|have|had|got|gotta|needs?) (?:to )?go|(?:sent|send|sending|came|went) back|cutting|leave(?!(?: (?:it|them|these|the order))? (?:at|by|with|in|on|outside)\\b)|(?:do|live|doing) without|(?:done|finished|through|had it) with|(?:good|set) on|moved? on|moving on|(?:im|were|are|so|totally) over|over it|fed up|had (?:it|enough)|enough|can (?:go|wait)|(?:another|next) time|by mistake|by accident|go(?:es)? to waste|thumbs down|bad idea",
-    "veto\\w*|ditch\\w*|scrap\\w*|delet\\w*|discontinu\\w*|halt\\w*|reject\\w*|refus\\w*|declin\\w*|deny|denied|forbid\\w*|prohibit\\w*|disallow\\w*|ban|bann\\w*|barred|void\\w*|eliminat\\w*|eras\\w*|strike|struck|withh\\w+|forget|forgo|forego|retir\\w+|phas\\w+ out|suspend\\w*|paus\\w+|boycott\\w*|refrain\\w*|abstain\\w*|ax|axed?|nuke|trash|dump|toss|boot|shelve|bench|quit\\w*|ceas\\w*|stop\\w*",
+    "veto\\w*|ditch\\w*|scrap\\w*|delet\\w*|discontinu\\w*|halt\\w*|reject\\w*|refus\\w*|declin\\w*|deny|denied|forbid\\w*|prohibit\\w*|disallow\\w*|ban|bann\\w*|barred|void\\w*|eliminat\\w*|eras\\w*|strike|struck|withh\\w+|forget|forgo|forego|retir(?:e|ed|es|ing)|phas\\w+ out|suspend\\w*|paus\\w+|boycott\\w*|refrain\\w*|abstain\\w*|ax|axed?|nuke|trash|dump|toss|boot|shelve|bench|quit\\w*|ceas\\w*|stop\\w*",
     "no longer|unwanted|unnecessary|unneeded|unpopular|against|negative|rather|less|pass|despise|detest|loathe|gross|yuck\\w*|ew+|boo|goodbye|bye",
   ].join("|")})(?![\\p{L}\\p{N}])`,
   "u",
@@ -783,23 +791,98 @@ function asTyped(read: string, typed: string): string {
 
 const NO_MATCH = "We couldn’t match that wording. Ask us.";
 
+/* ---------- When the sentence may mean something else ---------- */
+
+/** Kitchen and bakery words the list itself doesn't print. None of them can turn a sentence around. */
+const BAKERY =
+  "toasties melt melts panini paninis blt blts reuben pbj club slider sliders cheeseburger cheeseburgers sloppy joe joes corndog lobster shrimp crab bratwurst bratwursts philly cheesesteak sub subs submarine meatball meatballs meatloaf tonkatsu calamari cutlet cutlets schnitzel parm croquettes breading gyro gyros shawarma falafel kebab kebabs hummus bruschetta crostini " +
+  "kaiser poppy crustless crust crusts hoagie hoagies hero bolillo bolillos grinder ciabatta panko hokkaido pumpernickel rye multigrain hawaiian naan roti lavash tart tarts strudel swirl challah boule monay hopia caesar quiche quiches shokupan shoku desal breadcrum breadcrums unsliced basket baskets benedict benedicts key baguette baguettes baker bakers baking";
+const OUR_WORDS = new Set(
+  [...BREADS.map((b) => `${b.name} ${b.also ?? ""} ${b.pack.replace(/\bnot\b/, "")}`), ...GROUPS.map((g) => g.name), ...VOCABULARY, ...OTHER, ...DESCRIBING, ...NAMES, ...KINDS, BAKERY]
+    .flatMap((words) => words.toLowerCase().match(/[a-z]+/g) ?? [])
+    .flatMap((w) => [w, single(w)]),
+);
+/** English words a slip away from a bread word: "give the pita a break", "stuck with pita". They're never taken for a spelling. */
+const NOT_A_SLIP =
+  /^(?:ample|bitter|bud?g|break|broad|broke|bungl|bur[gn]|bust|butt?ed|cheat|cheer|crea[ks]|crud|crumb[ly]|crumm|crump|crus[eh]|deser|dissen|halt|hal[eo]|leach|leech|load|loan|mil[dl]|pai[dn]|paltry|pander|perplex|picket|pit[hsy]|plainly|raising|rebound|refus|refun|scar|see[knmp]|sell|shed|sicke|slack|slick|slid|slip|slit|smell|spill|stab|stagn|stal|star[ekv]|stay|stir|stin[gk]|stop|stuck|swe[ap]|swell|swept|tare|tarnish|thicket|tick|trick|turno[fu]|uncouth|whin|whit[eh]r|wither)/;
+/** "Brioch", "texs tost": the search already reads these as a bread. */
+const slipped = (w: string) =>
+  w.length > 3 && !EVERYDAY.has(w) && !NOT_A_SLIP.test(w) && (VOCABULARY.some((v) => v.length > 2 && oneSlip(w, v)) || (w.length > 5 && VOCABULARY.includes(meant(single(w), false))));
+/** Ordinary ways to ask that hold a word the kit doesn't trust alone: "we still have pita" may mean they need none. */
+const ASKED_PLAINLY: [RegExp, string][] = [
+  [/\bturn overs?\b/g, " turnover "],
+  [/\bstill available\b/g, " available "],
+  [/\b(do|are|is|can|will) (you|u|they|there)( guys)? still\b/g, " $1 $2 "],
+  [/\bbut also\b/g, " and "],
+  [/\bbut (?=(?:the |only )?(?:plain|regular|white|wheat|small|large|big|sliced|uncut) (?:one|kind|type|size)s?\b|(?:sliced )?(?:thinner|thicker|smaller|larger|bigger)\s*(?:[,.!?]|$))/g, " "],
+  [/\bregularly\b|\bque precio\b|\bcheaper than costco\b|\bok(?:ay)?(?=\s*(?:\?|$))/g, " "],
+  // How a customer texts: who they are, who it's for, and small talk. Whole phrases, so no loose word can hide a "no".
+  [/\b(?:its|this is|i am|im|my name is|names?(?: is)?|for) (?!not\b|no\b|a\b|the\b|over\b|off\b|out\b|done\b|bad\b|gone\b)[a-z]+ (?:here|from (?:the|a|our)) (?=\w)/g, " "],
+  [/\b(?:my )?name(?:s| is)? (?:is )?(?!on\b|off\b|not\b)[a-z]+(?=\s*(?:[,.!?]|$))|\bunder (?:the )?name [a-z]+\b/g, " "],
+  [/\b(?:write|put|print) (?:\w+ ){0,3}(?:name|happy birthday)\b(?: on (?:it|them|top|the cake))?/g, " "],
+  [/\bset aside (?=\d|a |some |one |two )|\b(?:same|usual) as always\b|\b(?:after|before|on the way (?:to|from)|on my way (?:to|from)) (?:work|school|church|class)\b|\bgrew up (?:on|with|eating)\b|\bdoing (?=(?:a|our|my) )/g, " "],
+  [/\bare (?:they|those|these|the) (?:\w+ ){0,3}back(?=\s*(?:\?|$|yet|today|this))/g, " "],
+  [/\b(?:lol|omg|yo+|hi{2,}|hiya|heya|he+y{2,}|gonna|any chance|checking if|kinda|mostly|likes|craving|lunchtime|haha+|hehe+|homeless|shack|lola|lolo|tita|tito|kuya)s?\b|\b(?:he|she|theyll|hell|shell) (?=(?:drives?|will|ll|wants?|loves?|likes?|needs?|asked|can)\b)/g, " "],
+  [/\b(send|give|get|bring|buy) (?:her|him) (?=\d|a |some )/g, "$1 "],
+  [/\b(?:save|set|put) (?:me |us )?(?:aside )?(?=\d+ )/g, " send "],
+  // No word is this long, and looking for a slip in one is slow.
+  [/([a-z]{24})[a-z]+/g, "$1"],
+  // What's left when "that aren't sweet" has been read.
+  [/\bthat (?:is |are )?(?=\s*(?:uncut\b|sliced\b|,|$))/g, " "],
+  [/\b(?:at|by|to|through) the back door\b|\b\d+ ?(?:%|percent) off\b/g, " "],
+];
+/** Plain words that turn a sentence around when they're together: "send the pita home", "cut the pita from the order". */
+const TURNED =
+  /\b(?:send|sending|sent|take|taking|took)\b[^.;!?\n]{1,60}\b(?:home|back|away)\b|\b(?:cut|pull|strike|take)\b[^.;!?\n]{1,60}\bfrom (?:the|my|our|this|that) (?:order|list|menu|delivery|truck)\b|\b(?:we|i|they) (?:only |just )?did\b|\b(?:red card|wrong|mistakes?|mistaken|credit (?:me|us)|can go|last thing|qty:? ?0)\b(?!\.\d)|\b(?:got|have) all (?:of )?(?:the|my|our)\b|\bother (?:store|shop|branch|bakery|bakers?|guys?|place|supplier|vendor)s?\b|\bswimming in\b|\btalk about\b|\breasons? (?:for|why)\b|\bchok\w+|\bshrink|\bdo (?:we|i) (?:\w+ )?need\b[^,;.!?\n]*\breally\b|\b(?:is|are) [^,;.!?\n]*\b(?:required|necessary|needed)\b|\bout of (?:my|our)\b|\bsmell|\bi (?:said|meant)\b|\blook at the\b|\bneed a (?:long )?break\b|\b(?:broke|break|breaking) up\b|\bstay (?:with|at|in)\b|\bfor now\b|\bon the shelf\b|\bdogs? (?:can|ate|eats?|gets?|will|loves?)\b|\bcome on\b|\band (?:me|i|us|we) are (?:finished|done|through)\b|\btypo\b|\b(?:better|nicer|softer|cheaper|fresher) than\b(?! costco)|\b(?:do|did) (?:you|u) really\b|\bhow much (?:do|will|can|would) (?:i|we) get\b|\bget out of\b|\bcome (?:and )?(?:get|take|collect|pick up)\b|\bmoney\b|\b(?:is|are) (?:only )?for (?!me|us|you|my|our|the|a|an|\d|\w+day)|\bshort last\b|\b(?:need|want|have|like) to cut (?!\w+ (?:into|in half|thick|thin))|\b(?:have|got) (?!an? )[^.;!?\n]{1,40}\bcoming from\b|(?<=[a-z]) ?[x×*] ?0\b(?![.\d])/;
+/** What a Japanese search can say beside a bread, and still be only a search. */
+const PLAIN_JAPANESE = /(?:ください|下さい|お願いします|おねがいします|ありますか|はありますか|欲しい|ほしい|注文|配達|値段|価格|いくら|ですか|です|ます|個|袋|箱|枚|本|斤|毎週|毎日|今日|明日|月曜|火曜|水曜|木曜|金曜|土曜|日曜|日|まで|から|グアム|[をはがのとでにもへや、。！？ー・\s])+/g;
+
+/** Whether a piece of text names a bread, or what's on one. */
+const namesOurs = (part: string) => /\bseed/.test(part) || typedWords(part).some((w) => VOCABULARY.includes(w)) || eachPart(part).some((e) => e.breads.length > 0);
+
+/** Whether the text around the breads could be saying something this page doesn't understand. */
+function mayMeanMore(wanted: string, afterNo: boolean): boolean {
+  if (TURNED.test(wanted)) return true;
+  // "Can the brioche" is a no. "Can the brioche be sliced" isn't.
+  const canned = /\bcan the (?:\d+ ?(?:oz|inch) )?([a-z -]+?)(?: for us)?\s*(?:[,;.!?\n]|$)/.exec(wanted)?.[1];
+  if (canned?.split(/[ -]+/).every((w) => OUR_WORDS.has(w))) return true;
+  if (/[👎🤮🤢💀🗑🙅✗✘]/u.test(wanted)) return true;
+  if (/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{Script=Hangul}\p{Script=Cyrillic}]/u.test(wanted.replace(PLAIN_JAPANESE, " "))) return true;
+  // "No pita, brioche instead" and "brioche but keep the pita out": the "no" is read, so what's left is what they want.
+  const rest = ASKED_PLAINLY.reduce((t, [from, to]) => t.replace(from, to), afterNo ? wanted.replace(/\binstead\b|\bbut\s+(?:(?:we|i|anything|everything|hello|hi|definitely|please|also|just|actually)\b\s*)*(?=[,;.!?]|$)/g, " ") : wanted);
+  const typed = rest.toLowerCase().match(/[a-z]+/g) ?? [];
+  const slips = new Set(typed.filter(slipped));
+  // "Pan de sal, brioc" is a bread still being typed.
+  const last = /[a-z]\s*$/i.test(rest) ? typed.at(-1)! : "";
+  if ((last.length > 2 || typed.length === 1) && !NOT_A_SLIP.test(last) && VOCABULARY.some((v) => v.startsWith(last))) slips.add(last);
+  // A part that names a bread, or what's on one, is read as a sentence. Any other short one is only something they don't list.
+  return unsureWords(rest, (w) => OUR_WORDS.has(w) || slips.has(w), splitOrder(rest, { names: PRINTED_NAMES }), namesOurs).length > 0;
+}
+
+/** A search the page can stand behind. When it can't, the matches wait in `matched`, and nothing about them is said. */
 export function find(query: string): Found {
+  const { found, wanted, afterNo } = look(query);
+  if (!(found.breads.length || found.near.length) || !mayMeanMore(wanted, afterNo)) return found;
+  return { line: "We may have read that wrong, so we haven’t guessed.", breads: [], near: [], matched: found };
+}
+
+function look(query: string): { found: Found; wanted: string; afterNo: boolean } {
   const typed = inOurLetters(query.trim());
   const plain = foldWell(typed);
   const cant = "We can’t tell from here. Ask us.";
 
-  const nothing = (line: string): Found => ({ line, breads: [], near: [] });
 
   // What they don't want is read from the whole text first, so it can't come back as another part of the order.
   const { wanted, out, sure, unread } = leaveOut(withoutNameCommas(typed).replace(NOT_WHEN, " ").replace(WHENS, " "));
+  const rulesOut = out.size > 0;
+  const nothing = (line: string) => ({ found: { line, breads: [], near: [] }, wanted, afterNo: rulesOut });
   // Nothing the bakery publishes says what's in a bread, so no bread is ever shown for these.
   if (aboutTheLabel(typed, plain)) return nothing(cant);
   // A "no" this page can't read may be about any of them.
   if (unread) return nothing(cant);
   const kept = (list: Bread[]) => list.filter((b) => !out.has(b));
   // Their page says "with seeds", not which seeds.
-  if (/\bsesame\b/.test(plain)) return { line: cant, breads: [], near: kept(named("Hamburger Buns with Seeds")) };
-  const rulesOut = out.size > 0;
+  if (/\bsesame\b/.test(plain)) return { found: { line: cant, breads: [], near: kept(named("Hamburger Buns with Seeds")) }, wanted, afterNo: rulesOut };
   const each = rulesOut && /^[\s,;.!?]*(?:(?:i|we|need|want|get|send|us|me|show|give|have) )*(?:any|every|all)(?:thing| (?:of )?(?:the |your )?(?:breads?|items?|products?))?[\s,;.!?]*$/.test(wanted) ? [{ breads: kept(BREADS), all: true }] : eachPart(wanted).map((e) => ({ ...e, breads: kept(e.breads) }));
   const breads = [...new Set(each.flatMap((e) => e.breads))];
   const note = [offList(foldWell(wanted))?.line, topic(plain)].filter(Boolean).join(" ") || undefined;
@@ -810,6 +893,7 @@ export function find(query: string): Found {
   const beside = note?.replace(NOT_HERE, "We don’t list the rest here. Ask us.");
   const missed = each.flatMap((e: Part) => e.rest ?? []).map((m) => asTyped(m, typed));
   const rest = missed.length ? `Also in your question: ${missed.join(", ")}.` : undefined;
-  if (rest || !sure || each.length === 0 || !each.every((e) => e.all) || offList(plain)) return { line: "These come closest. Your question goes as you typed it.", note: beside, rest, breads: [], near: breads };
-  return { line: `${breads.length} ${breads.length === 1 ? "item" : "items"}`, note: beside, breads, near: (each.length === 1 && kept((each[0] as Part).also ?? []).filter((b) => !breads.includes(b))) || [] };
+  if (rest || !sure || each.length === 0 || !each.every((e) => e.all) || offList(plain)) return { found: { line: "These come closest. Your question goes as you typed it.", note: beside, rest, breads: [], near: breads }, wanted, afterNo: rulesOut };
+  const also = each.length === 1 ? kept((each[0] as Part).also ?? []).filter((b) => !breads.includes(b)) : [];
+  return { found: { line: `${breads.length} ${breads.length === 1 ? "item" : "items"}`, note: beside, breads, near: also }, wanted, afterNo: rulesOut };
 }

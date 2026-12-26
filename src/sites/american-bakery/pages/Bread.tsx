@@ -5,7 +5,7 @@ import { Drawing } from "../art/Drawing";
 import { paintBags, paintSliced } from "../art/scenes";
 import { askAbout, askSearch, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
-import { find } from "../search";
+import { loadSearch, ready, type Find } from "../find";
 import site from "../site.json";
 
 const FIRST = 3;
@@ -134,8 +134,10 @@ export function BreadPage() {
   };
   const type = (words: string) => {
     stopWaiting();
+    setOpened("");
+    setByLetter(words.length - box.words.length === 1);
     // The first letter is the step Back undoes, so it's written at once.
-    if (cameFrom() !== "list") return write(words);
+    if (!cameFrom()) return write(words);
     setBox((b) => ({ ...b, words }));
     waiting.current = window.setTimeout(() => write(words), 250);
   };
@@ -172,7 +174,55 @@ export function BreadPage() {
     el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
   }, [box.words]);
   const words = box.words.trim();
-  const found = useMemo(() => (words ? find(words) : null), [words]);
+  // "Show what we matched" is for these words only. Any other search closes it again.
+  const [opened, setOpened] = useState("");
+  // While a word is still being typed it can look like one we don't know, so the page waits for a pause before it says so.
+  // A pasted sentence is finished already.
+  const [byLetter, setByLetter] = useState(false);
+  const [paused, setPaused] = useState(words);
+  useEffect(() => {
+    const wait = window.setTimeout(() => setPaused(words), 600);
+    return () => window.clearTimeout(wait);
+  }, [words]);
+  // The search loads by itself. What's typed before it's here stays in the box, and is searched as soon as it is.
+  const [find, setFind] = useState<Find | null>(ready);
+  const [missing, setMissing] = useState(false);
+  const [inBox, setInBox] = useState(false);
+  const wanted = inBox || words !== "";
+  useEffect(() => {
+    if (find) return;
+    let here = true;
+    const load = () =>
+      void loadSearch().then(
+        (search) => here && setFind(() => search),
+        () => here && setMissing(true),
+      );
+    // The page comes first. Words, or a tap on the box, don't wait for it.
+    const later = window.setTimeout(load, wanted ? 0 : 3000);
+    return () => {
+      here = false;
+      window.clearTimeout(later);
+    };
+  }, [find, wanted]);
+  const { found, unsure } = useMemo(() => {
+    if (!words || !find) return { found: null, unsure: false };
+    const now = find(words);
+    if (!now.matched) return { found: now, unsure: false };
+    if (opened === words) return { found: now.matched, unsure: false };
+    if (byLetter && paused !== words && /[\p{L}]$/u.test(box.words)) {
+      // Until then it keeps the answer to the words before it, which was already on the page.
+      const before = words.replace(/\s*\S+$/u, "");
+      const then = before ? find(before) : null;
+      if (then && !then.matched) return { found: then, unsure: false };
+    }
+    return { found: now, unsure: true };
+  }, [words, opened, paused, byLetter, box.words, find]);
+  const matches = useRef<HTMLDivElement>(null);
+  const showMatches = () => {
+    setOpened(words);
+    // The button goes, so the next Tab starts from the matches.
+    matches.current?.focus({ preventScroll: true });
+  };
 
   // On a phone the kinds run off the side, so the one chosen comes into view.
   const chips = useRef<HTMLDivElement>(null);
@@ -207,6 +257,7 @@ export function BreadPage() {
                 // On a phone the keyboard goes away, and the answer is under it.
                 if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
               }}
+              onFocus={() => setInBox(true)}
               onBlur={catchUp}
             />
             {box.words && (
@@ -235,22 +286,23 @@ export function BreadPage() {
         ))}
       </div>
 
-      <div className="ab-wrap ab-count" role="status">
+      <div className="ab-wrap ab-count" role="status" data-unsure={unsure || undefined}>
+        {words && !find && <p>{missing ? "The search didn’t load. Ask us, or choose a kind above." : "Looking…"}</p>}
         {found && <p>{found.line}</p>}
         {found?.rest && <p className="ab-rest">{found.rest}</p>}
         {found?.note && found.note !== found.line && <p>{found.note}</p>}
       </div>
-      {!found && !show && <Shelves />}
-      {!found && !show && NOTE}
-      {!found && show && (
+      {!words && !show && <Shelves />}
+      {!words && !show && NOTE}
+      {!words && show && (
         <div className="ab-wrap ab-row">
           <Group key={show} id={show} whole />
         </div>
       )}
-      {!found && show && PHOTOS[show] && NOTE}
-      {found && (
-        <div className="ab-wrap ab-found">
-                    <p className="ab-call">
+      {!words && show && PHOTOS[show] && NOTE}
+      {words && (
+        <div ref={matches} className="ab-wrap ab-found" tabIndex={-1}>
+          <p className="ab-call">
             <button type="button" className="ab-button" onClick={() => openAsk(askSearch(words))}>
               Ask a question
             </button>
@@ -258,12 +310,19 @@ export function BreadPage() {
               or call <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
             </span>
           </p>
-          {found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} />}
-          {found.breads.length > 0 && found.near.length > 0 && <h2>Not the same, but close</h2>}
-          {found.near.length > 0 && <Rows items={found.near} closest typed={words} open={openAsk} />}
-          <button type="button" className="ab-more ab-every" onClick={showAll}>
-            Show all {BREADS.length} items
-          </button>
+          {unsure && (
+            <button type="button" className="ab-more" onClick={showMatches}>
+              Show what we matched
+            </button>
+          )}
+          {found && found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} />}
+          {found && found.breads.length > 0 && found.near.length > 0 && <h2>Not the same, but close</h2>}
+          {found && found.near.length > 0 && <Rows items={found.near} closest typed={words} open={openAsk} />}
+          {!unsure && (
+            <button type="button" className="ab-more ab-every" onClick={showAll}>
+              Show all {BREADS.length} items
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -669,6 +669,18 @@
     color: var(--soft);
     overflow-wrap: anywhere;
   }
+  /* Set like the page's other headings, because it's an answer and not a mistake of theirs. */
+  & .ab-count[data-unsure] p {
+    max-width: 26ch;
+    margin-top: 12px;
+    color: var(--bark);
+    font: 700 1.5rem/1.2 var(--d-font-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  & .ab-found:focus {
+    outline: none;
+  }
   & .ab-row {
     padding-block: 8px 32px;
   }

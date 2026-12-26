@@ -6,6 +6,7 @@
  *      line the page says, and a second line when the bakery publishes an answer
  *      = breads           (every word describes them, in order)
  *      ~ breads           (the closest, in order)
+ *      ? breads           (what waits behind "Show what we matched", when the sentence may mean something else)
  * 2. Every bread's own name finds it first.
  * 3. A diet word never shows a bread.
  * 4. A date is never a size or a count.
@@ -18,6 +19,8 @@
  *     "Seeds", "24 oz" and "wheat bread" can be ruled out too, and a "no" nobody listed shows no bread at all.
  * 11. No character or word stops the search.
  * 12. In a long order, every bread is shown and everything else is named.
+ * 14. A sentence that isn't plainly a search or an order shows no bread until it's asked for, and fewer than 2 in 100 ordinary ones trip that.
+ * 15. Small talk around an order (`search.chatty.txt`) seldom closes it.
  * 13. What the bakery doesn't publish gets one plain line, never something that sounds like an answer.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -45,6 +48,7 @@ const describe = (typed) => {
     f.rest,
     f.breads.length && `= ${names(f.breads)}`,
     f.near.length && `~ ${names(f.near)}`,
+    f.matched && `? ${names([...f.matched.breads, ...f.matched.near])}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -62,6 +66,9 @@ if (process.argv[2] === "--write") {
   process.exit(0);
 }
 
+/** What a search finds, also when it waits behind "Show what we matched". */
+const seen = (typed) => find(typed).matched ?? find(typed);
+
 let count = 0;
 const wrong = [];
 const check = (typed, ok, why) => {
@@ -71,9 +78,12 @@ const check = (typed, ok, why) => {
 
 /* 1. Every search written down. */
 const typedAll = [];
+/** Ordinary searches and orders. */
+const plainly = [];
 for (const block of blocks) {
   const typed = block.split("\n")[0].slice(2);
   typedAll.push(typed);
+  if (/^[=~?] /m.test(block)) plainly.push(typed);
   check(typed, describe(typed) === block, `Expected:\n${block}\nGot:`);
 }
 
@@ -115,7 +125,8 @@ for (const [i, b] of BREADS.entries()) {
   typedAll.push(...joined);
   for (const typed of joined) {
     // The bread they named is still on the page, unless they asked what's in it.
-    const f = find(typed);
+    const f = seen(typed);
+    plainly.push(typed);
     if (f.line === "We can’t tell from here. Ask us." || / no | not | without |^no |w\/o|unsliced|whole|half|large/.test(typed.replace(b.name.toLowerCase(), " "))) continue;
     check(typed, [...f.breads, ...f.near].some((x) => x === b || x.name.startsWith(b.name.split(",")[0])), `“${b.name}” should be on the page:`);
   }
@@ -128,6 +139,7 @@ for (const b of ["pan de sal", "hamburger buns", "buns", "rolls", "wheat bread",
   for (const when of WHENS) {
     for (const typed of [`${b} ${when}`, `${when} ${b}`]) {
       typedAll.push(typed);
+      plainly.push(typed);
       check(typed, list(find(typed)) === list(find(b)), `A date changed the breads. Without it: ${list(find(b))}\nWith it:`);
     }
   }
@@ -154,6 +166,7 @@ for (const [kindTyped, fits] of Object.entries(KINDS)) {
   for (const shape of SHAPES) {
     for (const typed of [`${kindTyped} ${shape}`, `20 ${kindTyped} ${shape} by friday`, `${shape}, ${kindTyped}`]) {
       typedAll.push(typed);
+      plainly.push(typed);
       const f = find(typed);
       const shown = [...f.breads, ...f.near];
       check(typed, shown.length > 0 && (typed.includes(",") || shown.every((b) => fits(b.name))), `Only ${kindTyped} breads:`);
@@ -162,7 +175,7 @@ for (const [kindTyped, fits] of Object.entries(KINDS)) {
 }
 
 /* 8. The bread with the size typed comes first, whatever amount or date is beside it, and an amount changes nothing. */
-const list = (typed) => names([...find(typed).breads, ...find(typed).near]);
+const list = (typed) => names([...seen(typed).breads, ...seen(typed).near]);
 for (const b of BREADS) {
   const size = /\d+ (?:oz|inches)/.exec(b.pack)?.[0];
   const n = b.name.toLowerCase().replace(/, (?:regular|uncut loaf)$/, "");
@@ -176,6 +189,7 @@ for (const b of BREADS) {
   for (const amount of ["4", "6", "9", "10", "12", "24"]) {
     for (const typed of [`${amount} ${n}`, `${n} x ${amount}`, `${amount} packs ${n}`, `${n} ${amount} pcs`]) {
       typedAll.push(typed);
+      plainly.push(typed);
       check(typed, list(typed) === list(`3 ${n}`), `An amount changed the breads. With 3: ${list(`3 ${n}`)}\nWith it:`);
     }
   }
@@ -188,6 +202,7 @@ for (const b of BREADS) {
   for (const order of ORDERS) {
     const typed = order.replace("@", () => n);
     typedAll.push(typed);
+    plainly.push(typed);
     check(typed, names(find(typed).breads) === names(find(n).breads), `As many as for “${n}” alone (${names(find(n).breads)}):`);
   }
 }
@@ -312,6 +327,107 @@ for (const typed of NOT_PUBLISHED) {
   check(typed, f.line === "We don’t list that here. Ask us." && !f.breads.length && !f.near.length && !f.note?.includes("deliver"), "One plain line:");
 }
 
+/* 14. Not plainly a search. None of these shows the bread until it's asked for, and then the message is still theirs. */
+const NOT_PLAIN = [
+  "the kids leave @ on the plate", "@ keeps coming home in the lunchboxes", "my wife says @ is finished here", "nobody at the hotel touches the @", "we got burned on @ last time",
+  "@ went moldy on us", "the @ was dry, never mind it", "the other bakery does our @", "Costco covers our @ now", "we bake our own @",
+  "@ comes from another vendor already", "our @ guy is someone else", "you can keep your @", "save the @ for somebody else", "put the @ back on the truck",
+  "send the @ home with the driver", "the @ is on its way out", "time to say farewell to @", "@ is history", "@ is dead to us",
+  "we retired @ from the menu", "@ got voted off", "the boss put his foot down on @", "the chef drew the line at @", "management said to lose @",
+  "we are down to zero interest in @", "@ makes no sense for us", "@ doesn't work for us anymore", "@ is a waste of money", "too many @ in the freezer still",
+  "we're swimming in @", "still sitting on last week's @", "our shelves are full of @", "@ isn't moving", "@ is collecting dust",
+  "we threw out half the @", "we gave away the last of the @", "please spare us the @", "I can't stand @", "@ turns my stomach",
+  "@ gives my son a rash", "he breaks out from @", "@ sends my wife to the hospital", "doctor told me to quit @", "@ is a no go",
+  "@ is a no-no", "hard no on @", "thumbs down for @", "@ gets a red card", "count us out on @",
+  "count the @ out", "leave me out of the @", "take us off @", "pull us off the @ list", "unsubscribe me from @",
+  "close out our @", "wind down the @", "phase @ out by June", "end the @ at the end of the month", "the last @ order was Friday, that's it",
+  "@ was a one time thing", "that was the last of the @", "we only did @ for the wedding", "@ was for last year's menu", "@ was a mistake",
+  "I ordered @ by accident", "wrong item, I got @", "you sent @, we asked for something else", "why do we still get @", "who keeps adding @",
+  "somebody put @ on here, take that off", "@ shouldn't be on this", "strike through @", "cross @ off", "cut @ from the order",
+  "trim the @", "reduce @ to nothing", "make the @ zero", "@ down to 0", "set @ to none",
+  "@: none", "@ x0", "@ nil", "@, nah", "@? hell no",
+  "@? we're fine", "@? not today", "@ can sit this one out", "give @ a rest", "we're taking a break from @",
+  "let's hold back on the @ for now", "@ on pause", "freeze our @ order", "back off the @", "I'd pick anything over @",
+  "literally any bread except @", "whatever you have that isn't @", "everything on the list minus the @", "the whole range, just not @", "surprise us, as long as it isn't @",
+  "the guests always pick around the @", "@ just sits there", "nobody ordered @ here", "that @ charge is not ours", "please credit me for the @",
+  "return the @", "the @ needs to disappear", "we had @ in the old menu", "@ belongs to the shop next door", "take the @ to the other store",
+  "give our @ to someone hungry", "@ days are over", "we're a no-@ kitchen", "strictly zero @", "I didn't order @",
+  "who ordered @", "@ was supposed to be off", "@ stopped being popular", "our customers prefer rice to @", "rice in place of @",
+  "more rice, fewer @", "we have @ coming from Manila", "got all the @ I need", "@ can go to the next customer", "drop @ to 0 cases",
+  "@ qty 0", "no longer a @ house", "@ makes me sad", "I'm good without @", "we are set for @",
+  "@ is the last thing we need", "the only thing we can't use is @", "all but @", "@ is what we don't want", "please check why @ was added",
+  "we never asked for @", "@ for the other branch only, not ours", "my doctor says @ will kill me", "halt, @ is wrong", "@ are the reason we lost customers",
+  // Chatty ones, with amounts and small talk.
+  "hi po, we need 20 pan de sal, my daughter puked from the @", "need 10 pullman please, the kids threw the @ at each other", "can i get 5 focaccia, last week the @ tasted funny", "can you pick up 10 @ from us, wrong delivery", "need you to come get the @",
+  "i need a refund for 10 @", "we need to stop getting @", "do you have a way to remove @ from my weekly", "i want the @ gone from my standing order", "want to swap my @",
+  "need less @ on my next order", "10 @ too many last week", "2 @ were hard as a rock", "hi its Ben, need @ off my account", "please have the @ taken off",
+  "can we get out of the @ order", "do you have anything softer than @", "looking for something other than your usual @", "can i get my money for the @", "need 6 pan de sal, @ was for my ex lol",
+  "hey boss 12 pullman, @ we'll do ourselves", "can you do the order minus @", "need 5 croutons or pies, @ is for old people", "want pan de sal, my dog wouldn't even eat the @", "how much is it if i drop the @",
+  "do you have pan de sal, @ is too sweet for my dad", "i need @ like i need a hole in my head", "10 @? i said pan de sal", "could you leave 10 @ out of the van", "10 @ short last time so just pan de sal",
+  "can you bring anything except 10 @", "5 @ spoiled, need 5 pullman", "need to cancel 10 @ for friday", "i need to cut 10 @ for the wedding", "need 0 @",
+  "can i get 10 pan de sal in place of the 10 @", "please add pan de sal, please drop @", "do you buy back @", "can i trade 5 @ for 5 pullman", "a dozen @ went to the chickens",
+  "my 10 @ came squished", "need 10 pan de sal, but for the @ call me first", "we need to talk about the @", "do you have a reason for sending @", "please have a look at the @ charge",
+  "2 packs of @ for the dogs, they won't notice", "10 @ ruined, need new ones of something nicer", "can you send 20 pan de sal and tell the driver we refuse the @", "hey is it normal for @ to smell", "how much do i get for sending 5 @ home",
+  "we want our @ money", "a dozen @ is a dozen too many", "please add a note: guest hates @", "need whatever is not @", "10 pita bread please, mom choked on the @",
+  "1 @ had hair in it", "3 @ had mold", "do you have a bread better than @", "looking for a replacement for @", "can i get anything else but @",
+  "want pullman, the @ falls apart", "do you really want to sell me @ again", "please have mercy, enough @", "need help getting rid of 20 @", "can you send someone to take 10 @",
+  "i need you to know the @ was awful", "how much @ do i have to throw away", "like to order 5 focaccia, the @ i regret", "can we have a week with no @ for the staff", "need our @ order to shrink",
+  "can you bring focaccia where the @ used to be", "5 @ too few customers want", "looking for who sent @", "no way i need 10 @", "can i order 5 pies, forget about @",
+  "need fewer @, more focaccia", "@ needs work", "do you sell anything that isnt @", "please bring the @ price down or we walk", "20 @? must be a typo",
+  "the @ from tuesday was terrible", "my mother in law ruined @ for us", "stop, we meant pan de sal not @", "@ was dropped from our contract", "our nutritionist cut @",
+  "@ failed inspection", "please pull @ from tomorrow's truck", "@ is overpriced, we'll go elsewhere", "we sent @ back twice already", "kids voted against @",
+  "@ gave everybody a stomach ache", "who even eats @", "no one here wants 10 @", "we've outgrown @", "our lease is up so no @ after may",
+  "i'd sooner starve than eat @", "@ was only for the holidays", "@ got replaced by rice", "we switched to rice from @", "you may remove @",
+  "@ costs too much for us now", "take @ off autopilot", "@ needs to be off by monday", "10 @ expired on the shelf", "i can't sell @ to save my life",
+  "@ gathering mold here", "hi, we close down, no need @", "@ are banned at the daycare", "swap @ out, put rice", "leave @ in the oven, i mean leave it out of my order",
+  "my @ phase is over", "@ and me are finished", "we were promised no @", "@ isn't what I wanted", "i thought i cancelled the @",
+  "@ again?? come on", "not feeling @ this week", "could do without @", "less is more when it comes to @", "the @ never sold",
+  "@ is getting the axe", "need the @ hauled off", "could you quit it with the @", "@ got us a bad review", "do you take @ back",
+  "need 10 packs of anything, @ excepted", "a customer found a bug in the @", "is there a way to opt out of @", "@ and i broke up", "our menu lost the @",
+  "i need someone to explain why we got @", "would you stop pushing @ on us", "the @ went straight to the pigs", "we need a break, a long one, from @", "@ sales tanked",
+  "please send whatever except the @", "how do i cancel @", "mom banned @ from the house", "do you have pies, we're over @", "@ was yesterday's news",
+  "don't even mention @", "need @ like a fish needs a bicycle", "can we skip a week of @", "is it ok to not get @ this time", "the @ hurt my teeth",
+  "@ is a hard pass", "wanted pies but got @ again", "need to return 5 @ for my boss", "@ lost its spot on our shelf", "can you take 5 @ off my hands",
+  "we poured out the @", "would you refund the @", "what if we dropped the @", "i need to pause @ for my store", "@ tasted like cardboard",
+  "do not renew the @", "can the @ stay with you", "who needs @ anyway", "we are allergic to buying @", "10 @ left to rot",
+  // Symbols, and other languages.
+  "@ 👎", "👎 @", "@ 🙅", "@ 🤮", "@ ❌", "🚫 @", "@ ✗", "@ なし", "@ いらない", "@ 抜き", "@ 不要", "@ は 結構です", "@ 안 돼요",
+];
+// The kit's own list, with X for the food.
+const KIT_LIST = readFileSync(join(here, "../../../scripts/plain-check.mjs"), "utf8").match(/const NOT_PLAIN = (\[[\s\S]*?\n\]);/)[1];
+NOT_PLAIN.push(...JSON.parse(KIT_LIST.replace(/,\s*\]$/, "]")).map((said) => said.replace(/\bX\b/g, "@")));
+for (const said of NOT_PLAIN) {
+  for (const [what, covers] of Object.entries({ ...COVERS, pita: ["Pita Bread"], croutons: ["Croutons"], "pan de sal": ["Pan de Sal"] })) {
+    const bare = said.replaceAll("@", what);
+    // "Hold the pita for us" asks to put it aside.
+    for (const typed of [bare, /hold/.test(said) ? bare : `${bare} for us`, `focaccia please. ${bare}`, `20 cinnamon rolls, 10 burger buns, ${bare}, 3 pies`]) {
+      typedAll.push(typed);
+      const f = find(typed);
+      check(typed, ![...f.breads, ...f.near].some((b) => covers.includes(b.name)), `Not plainly a search for ${what}:`);
+    }
+  }
+}
+{
+  const words = new RegExp(`${BREADS.map((b) => b.name.split(/[ ,]/)[0]).join("|")}|\\d|bread|bun|roll|pie`, "i");
+  const all = [...new Set(plainly)].filter((typed) => list(typed));
+  const held = all.filter((typed) => find(typed).matched);
+  for (const typed of held) check(typed, !words.test(find(typed).line) && !find(typed).note && !find(typed).rest, "Says nothing about the matches:");
+  count += 1;
+  const writtenHeld = blocks.filter((b) => /^\? /m.test(b)).length, writtenAll = blocks.filter((b) => /^[=~?] /m.test(b)).length;
+  console.log(`Held back: ${writtenHeld} of ${writtenAll} written searches, and ${held.length} of ${all.length} with the ones made from the list.`);
+  if (writtenHeld / writtenAll >= 0.02) wrong.push(`${writtenHeld} of ${writtenAll} written searches are held back. It should stay under 2 in 100.`);
+}
+
+/* 15. How customers text. Small talk around a plain order shouldn't close the page. */
+{
+  const chatty = readFileSync(join(here, "search.chatty.txt"), "utf8").trim().split("\n");
+  typedAll.push(...chatty);
+  const closed = chatty.filter((typed) => find(typed).matched || find(typed).line === "We can’t tell from here. Ask us.");
+  count += chatty.length;
+  console.log(`Closed on small talk: ${closed.length} of ${chatty.length}.`);
+  if (closed.length / chatty.length >= 0.12) wrong.push(`Small talk closes too many:\n${closed.join("\n")}`);
+}
+
 /* 5. The message. Rows hold the bread that was tapped and nothing worked out from the words. */
 let sent = 0;
 for (const typed of new Set(typedAll)) {
@@ -321,7 +437,7 @@ for (const typed of new Set(typedAll)) {
   if (/\b(?:isn’t|aren’t|don’t have|don’t (?:make|sell|bake|carry)|no such|yes|no)\b/i.test(f.line.replace("in our online list", "").replace(/but (?:it isn’t|they aren’t)/, ""))) wrong.push(`Says something doesn’t exist for “${typed}”: ${f.line}`);
   if (/match/i.test(f.line) && f.line !== "We couldn’t match that wording. Ask us.") wrong.push(`Claims a match for “${typed}”: ${f.line}`);
   sent += 1;
-  for (const b of [...f.breads, ...f.near]) {
+  for (const b of [...f.breads, ...f.near, ...(f.matched ? [...f.matched.breads, ...f.matched.near] : [])]) {
     sent += 1;
     const a = askAbout(b, typed);
     const own = askAbout(b);
