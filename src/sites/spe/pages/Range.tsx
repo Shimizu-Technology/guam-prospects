@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { CONTACT, contact, range as copy, store, type Pair } from "../copy";
+import { ask as sheet, CONTACT, contact, range as copy, store, type Pair } from "../copy";
 import type { Result } from "../find";
 import { loadFinder, loadFinderAgain, useFinder } from "../finder";
 import { LINES, type Line } from "../goods";
@@ -105,7 +105,7 @@ export function Range() {
   }, [searching]);
   /** Their words are in the box and the search isn't here yet. Asking already works. */
   const waiting = searching && typeof finder !== "object";
-  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "topic" | "also" | "exact" | "other"> & { found: { line: Line; subject: Subject }[] } = !typed
+  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "topic" | "also" | "exact" | "other" | "browse"> & { found: { line: Line; subject: Subject }[] } = !typed
     ? EVERYTHING
     : typeof finder === "object"
       ? finder.search(query)
@@ -174,7 +174,7 @@ export function Range() {
     if (unsure) return { title: copy.unsure, body: t(copy.unsureBody) };
     if (result.alcohol) return { title: copy.alcoholTitle, body: t(copy.alcoholBody) };
     if (result.topic === "trade") return { title: copy.tradeTitle, body: t(copy.tradeBody) };
-    if (result.diet || result.no) return { title: copy.cantTell, body: t(copy.emptyBody) };
+    if (result.diet || result.no) return { title: copy.cantTell, body: t(copy.dietBody) };
     return { title: copy.emptyTitle, body: t(copy.emptyBody) };
   }
 
@@ -274,8 +274,19 @@ export function Range() {
           <>
             {/* Only close: asking comes first. */}
             {asksFirst && other(true)}
-            <Shelf found={found} extra={roomForOne ? other(false) : undefined} />
-            {!asksFirst && !roomForOne && other(true)}
+            {/* "What do you sell?" is a question for a person too. */}
+            {result.browse && (
+              <div className="spe-actions spe-browse">
+                <button type="button" className="spe-button" onClick={() => ask(result.other)}>
+                  {t(copy.emptyAsk)}
+                </button>
+                <a className="spe-link" href={CONTACT.phoneHref}>
+                  {t(sheet.call, { phone: CONTACT.phone })}
+                </a>
+              </div>
+            )}
+            <Shelf found={found} extra={roomForOne && !result.browse ? other(false) : undefined} />
+            {!asksFirst && !roomForOne && !result.browse && other(true)}
           </>
         ) : waiting && finder !== "failed" ? (
           <p className="spe-waiting" role="status">

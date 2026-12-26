@@ -465,28 +465,53 @@ html:has([data-site="spe"]) {
   width: 100%;
   height: auto;
 }
-/* One place to tap over each bay of a hold, at least 44px each way however small the drawing is. */
+/* Over the hold, exactly as wide as it is drawn. Bays of 44px or more are a place to tap each. Smaller ones share a single place, which leads to the shelf. */
 .spe-holds {
   position: absolute;
-  left: 49.7%;
+  container-type: inline-size;
+  left: 27.56%;
   top: 46.9%;
-  display: flex;
+  width: 44.23%;
   height: max(44px, 29.5%);
-  transform: translate(-50%, -50%);
+  transform: translateY(-50%);
 
-  &[data-bays="3"] {
-    width: max(132px, 44.3%);
-  }
   &[data-bays="4"] {
-    left: 41.4%;
-    top: 63.4%;
-    width: max(176px, 67.4%);
-    height: max(44px, 29.4%);
+    left: 7.12%;
+    top: 63.3%;
+    width: 68.6%;
+  }
+  & > div {
+    display: none;
+    height: 100%;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  /* The last bay of the ship is drawn a little wider. */
+  &[data-bays="4"] > div {
+    grid-template-columns: 104fr 104fr 104fr 112fr;
   }
   & button {
-    flex: 1;
     pointer-events: auto;
     cursor: pointer;
+  }
+  & > button {
+    position: absolute;
+    inset: 0;
+  }
+}
+@container (min-width: 132px) {
+  .spe-holds[data-bays="3"] > div {
+    display: grid;
+  }
+  .spe-holds[data-bays="3"] > button {
+    display: none;
+  }
+}
+@container (min-width: 179.4px) {
+  .spe-holds[data-bays="4"] > div {
+    display: grid;
+  }
+  .spe-holds[data-bays="4"] > button {
+    display: none;
   }
 }
 .spe-tokyo {
@@ -507,7 +532,7 @@ html:has([data-site="spe"]) {
 /* Clear of "by sea." all the way in, so a little smaller and lower than the plane would suggest. */
 .spe-ship {
   left: calc(104 * var(--u) + var(--spare) * 0.6);
-  top: calc(296 * var(--u) + 5px);
+  top: calc(301 * var(--u));
   width: calc(280 * var(--u));
 }
 .spe-cloud-a {
@@ -658,6 +683,12 @@ html:has([data-site="spe"]) {
 .spe-pick li button[aria-pressed="true"] {
   background: var(--sign);
 }
+/* The line a tap on the hold was for. */
+.spe-pick li button[data-pointed]:not([aria-pressed="true"]) {
+  outline: 3px solid var(--ink);
+  outline-offset: -4px;
+  background: #fff;
+}
 .spe-pick-all a {
   display: grid;
   place-items: center;
@@ -802,7 +833,7 @@ html:has([data-site="spe"]) {
   }
   /* Room under the headline for a heading, its button and three lines, however small the drawing gets. */
   .spe-view {
-    height: max(558 * var(--u), 424 * var(--u) + 134px);
+    height: max(558 * var(--u), 424 * var(--u) + 146px);
   }
   .spe-h1 > span {
     font-size: calc(112 * var(--u));
@@ -867,13 +898,18 @@ html:has([data-site="spe"]) {
       min-height: 44px;
     }
   }
+  /* The name of a picked line keeps clear of the "y" above it. */
+  :lang(en) .spe-say[data-picked] {
+    top: calc(424 * var(--u) + 10px);
+  }
   .spe-say .spe-lead {
     font-size: max(1.375rem, 32 * var(--u));
     line-height: 1.15;
   }
   .spe-pick {
     display: grid;
-    grid-template: "head shelf" auto "note shelf" 1fr / minmax(226px, 1.9fr) 9fr;
+    /* Wide enough for both links in one row, so the note stays above the fold. */
+    grid-template: "head shelf" auto "note shelf" 1fr / minmax(286px, 1.9fr) 9fr;
     padding-inline: var(--pad);
   }
   .spe-pick-head {
@@ -881,6 +917,7 @@ html:has([data-site="spe"]) {
     padding: 14px 16px 0 0;
 
     & p {
+      flex-wrap: nowrap;
       gap: 0 18px;
     }
   }
@@ -912,10 +949,6 @@ html:has([data-site="spe"]) {
     & a {
       padding-inline: 20px 0;
     }
-  }
-  /* Wide enough for the note's first sentence, so it takes two lines and clears the fold. */
-  :lang(ja) .spe-pick {
-    grid-template-columns: minmax(232px, 1.9fr) 9fr;
   }
   :lang(ja) .spe-pick-head h2 {
     font-size: 1.1875rem;
@@ -960,9 +993,8 @@ html:has([data-site="spe"]) {
 }
 
 /* Not yet wide enough for the heading beside eight lines and a link: the shelf gets a row of its own. */
-@media (min-width: 900px) and (max-width: 1099px) {
-  .spe-pick,
-  :lang(ja) .spe-pick {
+@media (min-width: 900px) and (max-width: 1199px) {
+  .spe-pick {
     grid-template: "head note" auto "shelf shelf" auto / auto minmax(0, 1fr);
   }
   .spe-pick-head {
@@ -2327,16 +2359,15 @@ html:has([data-site="spe"]) {
   }
 }
 @media (max-width: 479px) {
-  /* The same line breaks before and after the Japanese font arrives, so nothing below moves. */
-  :lang(ja) .spe-mast p {
-    max-width: 16em;
-  }
-  :lang(ja) .spe-mast[data-low] p,
-  :lang(ja) .spe-walk p {
-    max-width: 18em;
+  /* Paragraphs fill the column. Each phrase stays whole, so a balanced line would only be a shorter one. */
+  :lang(ja) .spe-mast-text h1 + p,
+  :lang(ja) .spe-walk p,
+  :lang(ja) .spe-pick-note {
+    max-width: none;
+    text-wrap: wrap;
   }
   :lang(ja) .spe-pick-note {
-    max-width: 20em;
+    line-height: 1.45;
   }
   :lang(ja) .spe-say .spe-lead {
     max-width: 18.5em;

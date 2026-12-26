@@ -88,7 +88,7 @@ const ALCOHOL = list(
 /** A drink without alcohol isn't alcohol. Nothing here says whether a beer or a sake comes that way. */
 const DRY = list("non alcoholic, non alcohol, ノンアルコール, ノンアル");
 const TRADE = list(
-  "price, pricing, cost, quote, quotation, catalog, catalogue, order, minimum, moq, delivery, deliver, ship, shipping, account, credit, term, invoice, payment, wholesale, 価格, 価格表, 値段, 料金, 見積, 見積もり, 見積り, お見積り, カタログ, 注文, 最低注文, 最低注文量, 最低注文数, 最低注文数量, 最低発注, 最低発注量, 最低発注数, 最低発注数量, 最小発注量, 最小注文数, 発注量, 最低ロット, 最小ロット, ロット数, 最小, ロット, open an account, open account, new account, set up an account, 口座開設, 配達, 配送, 納品, 送料, 納期, 納期の目安, リードタイム, lead time, 支払い, 支払, 掛け払い, 掛け売り, 請求書, 取引, 口座, 卸売, 卸, いくらですか, いくらです, おいくら, いくらになりますか",
+  "price, pricing, cost, quote, quotation, catalog, catalogue, order, minimum, moq, delivery, deliver, ship, shipping, account, credit, term, invoice, payment, wholesale, 価格, 価格表, 値段, 料金, 見積, 見積もり, 見積り, お見積り, カタログ, 注文, 最低注文, 最低注文量, 最低注文数, 最低注文数量, 最低発注, 最低発注量, 最低発注数, 最低発注数量, 最小発注量, 最小注文数, 発注量, 最低ロット, 最小ロット, ロット数, 最小, ロット, open an account, open account, new account, 口座開設, 配達, 配送, 納品, 送料, 納期, 納期の目安, リードタイム, lead time, 支払い, 支払, 掛け払い, 掛け売り, 請求書, 取引, 口座, 卸売, 卸, いくらですか, いくらです, おいくら, いくらになりますか",
 );
 const PLACE = list("tokyo mart, 東京マート, トーキョーマート, トウキョウマート, harmon, ハーモン, tamuning, タムニング, warehouse, 倉庫, showroom, 店舗, 最寄り, address, location, located, hour, open, close, closing, phone, telephone, fax, direction, map, parking, 住所, 所在地, 場所, 営業時間, 営業, 何時, 電話, 電話番号, 地図, 定休日, 行き方, 駐車場");
 /** Never frozen, so never a frozen line. */
@@ -902,7 +902,7 @@ function bare(text: string): string {
 
 /** Said around an order, and never something to buy. */
 const AROUND = new Set(
-  "list menu catalog catalogue hour send give quote price cost guy folk team all hey yo hafa adai buenas aloha howdy good morning afternoon evening night greeting sir madam mr mrs ms chef boss dear regard best cheer sincerely thank thanks thx ty asap urgent urgently soon rush also just only need needed want like love would could possible maybe ok okay yes yeah yep sure great awesome perfect let know back call text email phone reply respond question info information detail wondering checking check hope well here there account delivery deliver pickup pick up drop off ship invoice payment pay cash credit net term preference tax total each every per more again same usual regular standing weekly monthly daily business company kitchen our new opening open grand party event customer client manager owner staff be been get got getting going gonna able help assist try trying see look looking place put start starting so then now right away when what how about today tonight tomorrow".split(" "),
+  "actually that list menu catalog catalogue hour send give quote price cost guy folk team all hey yo hafa adai buenas aloha howdy good morning afternoon evening night greeting sir madam mr mrs ms chef boss dear regard best cheer sincerely thank thanks thx ty asap urgent urgently soon rush also just only need needed want like love would could possible maybe ok okay yes yeah yep sure great awesome perfect let know back call text email phone reply respond question info information detail wondering checking check hope well here there account delivery deliver pickup pick up drop off ship invoice payment pay cash credit net term preference tax total each every per more again same usual regular standing weekly monthly daily business company kitchen our new opening open grand party event customer client manager owner staff be been get got getting going gonna able help assist try trying see look looking place put start starting so then now right away when what how about today tonight tomorrow".split(" "),
 );
 const AROUND_JA =
   /お?世話(?:に)?(?:なって)?(?:い|おり)?(?:ます)?|初めまして|はじめまして|おはよう(?:ございます)?|こんばんは|いつも|ありがとう(?:ございます|ございました)?|よろしく|宜しく|お願い(?:いた|致)?(?:し(?:ます|たい)?|できます|申し上げます)?|(?:です|の)?(?:が|けど)?、?在庫(?:は|が)?|見積(?:もり|り)?|(?:お)?手数(?:です)?|恐れ入ります(?:が)?|至急|急ぎ(?:です)?|以上(?:です)?|と申します|株式会社|有限会社|の?(?:居酒屋|レストラン|ホテル|食堂|カフェ|寿司屋|ラーメン屋|うどん屋|そば屋|和食店|日本料理店|料理店|飲食店|担当)(?:です|の)?|店長|料理長|様$|さん$|開店|開業|オープン|予定|について|(?:を)?(?:考えて|検討して)(?:い|おり)ます|(?:です|ます|ました|でした|ません|ください|下さい)|のですが|んですが/g;
@@ -1006,10 +1006,10 @@ function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: bo
 }
 
 /** More ways to say no than the kit's last check knows. A wrong guess here only asks the buyer to write to us. Read in hiragana. */
-const NO_MORE = /\b(?:hold the|(?:86|eighty six) (?:the|all|on)|scrap|cancel\w*|quit\w*|stop(?:ped|ping)? (?:the|all|any|with|\w+ing)|against|away from|void|lay off|(?:steer|stay|keep|staying|keeping) (?:clear|away|off)|done with|pass on|cut (?:out )?the|get rid of|lose the|drop the|swap\w*|replac\w*|remov\w*|off (?:limits|my|our|the|this)|(?<!dont |not )(?:forget|forgot) (?:about )?(?:the|that|those)|no ?(?:body|one)|ha(?:s|ve) to go|(?:problem|trouble|issue) (?:for|with)|\w+ less (?=[a-z])|(?:sick|tired) of|ng|dame|yamete|igai|nuki|iranai|muri|kekko)\b/;
+const NO_MORE = /\b(?:hold the|(?:86|eighty six) (?:the|all|on)|scrap|cancel\w*|quit\w*|stop(?:ped|ping)? (?:the|all|any|with|\w+ing)|against|away from|void|lay off|(?:steer|stay|keep|staying|keeping) (?:clear|away|off)|done with|pass on|cut (?:out )?the|get rid of|lose the|drop the|swap\w*|replac\w*|remov\w*|off (?:limits|my|our|the|this)|(?<!dont |not )(?:forget|forgot) (?:about )?(?:the|that|those)|no ?(?:body|one)|ha(?:s|ve) to go|(?:problem|trouble|issue) (?:for|with)|\w+ less (?=[a-z])|(?:sick|tired) of|can go(?= *$)|let (?:the )?(?:\w+ ){1,3}go|later maybe|maybe later|was last (?:year|month)|we r good|in hot water|free kitchen|ng|dame|yamete|igai|nuki|iranai|muri|kekko)\b/;
 const NO_JA = /抜き|ぬき|除[いくき外]|避け|さけて|拒否|無理|苦手|(?<!好き)嫌[いっ]|だめ|駄目|不可|無用|無し|やめ|止め|断[りっわる]|省[いき]|外し|控えて|いらん|要ら|いらな|勘弁|きゃんせる|取り?消|は(?:結構|けっこう)(?!です?か)|はぱす|もう(?:いい|十分|充分)|中止|禁|間に合って|なくて(?:も)?(?:いい|よい|良い|大丈夫|結構)|見送|見合わせ|削[っりる]|抜[いか]|(?:入れ|使わ|載せ|のせ|含ま)ず|(?<=[ぁ-んー一-龯])(?<![とや])なし/;
 /** ありませんか asks for it, 足りない is running short of it, and 急ぎません is about time. None of them rules a thing out. */
-const POLITE = /(?:あり|ござい|おり|(?:売|扱)って(?:い)?|置いて(?:い)?|(?:もら|買)え|いただけ|頂け|くれ|くださ|でき)ません(?:か|でしょうか)|(?:ない|なかった)(?:です|でしょう)?か(?=[\s?。、!]|$)|すみません|(?:分か|わか)(?:りません|らない)|見つか(?:りません|らない)|足り(?:ません|ない)|急(?:ぎません|がない)|かもしれ(?:ません|ない)|問題ない/g;
+const POLITE = /(?:あり|ござい|おり|(?:売|扱)って(?:い)?|置いて(?:い)?|(?:もら|買)え|いただけ|頂け|くれ|くださ|でき)ません(?:か|でしょうか)|(?:ない|なかった)(?:です|でしょう)?か(?=[\s?。、!]|$)|すみません|(?:分か|わか)(?:りません|らない)|見つか(?:りません|らない)|足り(?:ません|ない)|急(?:ぎません|がない)|(?:を|が)(?:もう)?切らして(?:い|おり)?ます(?:ので|が)?|在庫(?:が|も)?(?:もう)?(?:ない|ありません|切れ(?:です)?|を?切らして(?:い|おり)?ます)(?:ので|ため|の?です(?:が|けど)?|んです(?:が|けど)?)?|かもしれ(?:ません|ない)|問題ない/g;
 /** Names that only sound like a no: 栓抜き, ナイフ, aji no moto. */
 const NO_NAMES: string[] = [];
 const HOLDS_NO = ["aji no moto", ...DRY];
@@ -1204,7 +1204,12 @@ function sift(typed: string): { rest: string; denied: string[] } | null {
     const [from, to] = [cuts[i - 1]!, cuts[i]!];
     if (from < to) clauses.push({ from, to, text: typed.slice(from, to), goods: goodsIn(typed.slice(from, to)) });
   }
-  if (clauses.length < 2 || clauses.filter(({ goods }) => goods.length).length < 2) return null;
+  // "Udon, actually make that milk" is milk, whether or not we have it.
+  const FIRM = /やっぱ|やはり|変更|変えて|\b(?:actually|instead|make (?:that|it)|scratch that|second thought)\b/i;
+  if (clauses.length < 2 || !clauses.some(({ goods }) => goods.length)) return null;
+  const swapped = clauses.findIndex((clause, i) => i > 0 && !clause.goods.length && ONLY_EN.test(clause.text) && FIRM.test(clause.text) && leftover(clause.text.replace(LEAD, "")) !== null && !ASKS_EN.test(clause.text.replace(LEAD, "")));
+  if (swapped < 0 && clauses.filter(({ goods }) => goods.length).length < 2) return null;
+  if (swapped > 0) return { rest: clauses.slice(swapped).map(({ text }) => text).join("").replace(LEAD, ""), denied: clauses.slice(0, swapped).flatMap(({ goods }) => goods) };
   const denied: string[] = [];
   const cut = new Set<Clause>();
   // A "no" the reader below can take out of its clause stays there. This is for "hold the rice" and "うどんはやめて".
@@ -1249,7 +1254,7 @@ function sift(typed: string): { rest: string; denied: string[] } | null {
   const replaces = (clause: Clause) => !cut.has(clause) && clause.goods.length > 0 && (isJapanese(clause.text) ? ONLY_JA.test(clause.text) && !AGAIN_JA.test(clause.text) : ONLY_EN.test(clause.text));
   const at = clauses.reduce((last, clause, i) => (replaces(clause) ? i : last), -1);
   if (at > 0) {
-    const firm = /やっぱ|やはり|変更|変えて|actually|instead|make (?:that|it)|scratch|second thought/i.test(clauses[at]!.text);
+    const firm = FIRM.test(clauses[at]!.text);
     for (const clause of clauses.slice(0, at)) {
       if (cut.has(clause) || plain.has(clause) || !clause.goods.length || (!firm && (sized(clause) || asks(clause)))) continue;
       cut.add(clause);

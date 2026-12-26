@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useLocation } from "react-router";
 import { home as copy } from "./copy";
 import { line } from "./goods";
@@ -68,8 +68,21 @@ export function Scene() {
     window.scrollTo({ top: target, behavior: still ? "auto" : "smooth" });
   }
 
+  /** The hold was tapped where its bays are too small to choose from: bring that line on the shelf into view and mark it. */
+  function point(id: GoodsId) {
+    const button = shelf.current?.children[PICKS.indexOf(id)]?.querySelector("button");
+    if (!button) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: "nearest", inline: "center", behavior: still ? "auto" : "smooth" });
+    setPointed(id);
+  }
+  const [pointed, setPointed] = useState<GoodsId | null>(null);
+
   /** From the keyboard, the next stop after a pick is its own "Ask us", and the one after that is the next line. */
   const across = useRef(false);
+  /** The sheet gives the focus back to "Ask us", and Shift and Tab still leads to the picked line. */
+  const asked = useRef(false);
   const press = (e: KeyboardEvent, id: GoodsId) => {
     if (e.key !== "Tab" || e.shiftKey || picked !== id) return;
     e.preventDefault();
@@ -102,11 +115,11 @@ export function Scene() {
           <span className="spe-glint" />
           <div key={`p${trip}`} className="spe-plane">
             <Plane cargo={planeCargo} />
-            <Holds cargo={planeCargo} pick={pick} />
+            <Holds cargo={planeCargo} pick={pick} point={point} />
           </div>
           <div key={`s${trip}`} className="spe-ship">
             <Ship cargo={shipCargo} />
-            <Holds cargo={shipCargo} pick={pick} />
+            <Holds cargo={shipCargo} pick={pick} point={point} />
           </div>
         </div>
         <p className="spe-place spe-place-tokyo">{t(copy.tokyo)}</p>
@@ -118,7 +131,7 @@ export function Scene() {
           <>
             <h2>{t(item.name)}</h2>
             <p>{t(copy.picked)}</p>
-            <button ref={askButton} type="button" className="spe-button" onClick={() => ask({ line: item.id })} onKeyDown={pressAsk} onBlur={() => (across.current = false)}>
+            <button ref={askButton} type="button" className="spe-button" onClick={() => ((asked.current = true), ask({ line: item.id }))} onKeyDown={pressAsk} onFocus={() => asked.current && ((across.current = true), (asked.current = false))} onBlur={() => (across.current = false)}>
               {t(copy.ask)}
             </button>
           </>
@@ -145,7 +158,7 @@ export function Scene() {
         <ul ref={shelf} aria-labelledby="pick" onScroll={(e) => (visit.current.moved = e.currentTarget.scrollLeft)} onFocus={(e) => e.target.matches(":focus-visible") && e.target.scrollIntoView({ block: "nearest", inline: "center" })}>
           {PICKS.map((id) => (
             <li key={id}>
-              <button type="button" aria-pressed={picked === id} onClick={() => pick(id)} onKeyDown={(e) => press(e, id)}>
+              <button type="button" aria-pressed={picked === id} data-pointed={pointed === id || undefined} onBlur={() => setPointed(null)} onClick={() => pick(id)} onKeyDown={(e) => press(e, id)}>
                 <Goods id={id} />
                 <span>{t(line(id).short)}</span>
               </button>
@@ -161,13 +174,26 @@ export function Scene() {
   );
 }
 
-/** The goods in a hold can be tapped too. It is a shortcut to the shelf below, which has the same lines under their names for the keyboard and for screen readers. */
-function Holds({ cargo, pick }: { cargo: GoodsId[]; pick: (id: GoodsId) => void }) {
+/**
+ * The goods in a hold can be tapped too. It is a shortcut to the shelf below, which has the same lines under
+ * their names for the keyboard and for screen readers. Where a bay is drawn too small for a finger, the hold
+ * is one target, and it leads to that line on the shelf.
+ */
+function Holds({ cargo, pick, point }: { cargo: GoodsId[]; pick: (id: GoodsId) => void; point: (id: GoodsId) => void }) {
+  const whole = (e: MouseEvent<HTMLButtonElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    // The ship's last bay is drawn a little wider than the other three.
+    const at = Math.floor(((e.clientX - box.left) / box.width) * (cargo.length === 4 ? 424 / 104 : cargo.length));
+    point(cargo[Math.max(0, Math.min(cargo.length - 1, at))]!);
+  };
   return (
     <div className="spe-holds" aria-hidden="true" data-bays={cargo.length}>
-      {cargo.map((id, i) => (
-        <button key={i} type="button" tabIndex={-1} onClick={() => pick(id)} />
-      ))}
+      <div>
+        {cargo.map((id, i) => (
+          <button key={i} type="button" tabIndex={-1} onClick={() => pick(id)} />
+        ))}
+      </div>
+      <button type="button" tabIndex={-1} onClick={whole} />
     </div>
   );
 }
