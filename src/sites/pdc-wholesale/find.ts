@@ -2,8 +2,10 @@ import { dietRequest, saysNo, type DietRequest } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
+import { asking } from "./asks";
 import { basesIn, cutBase, cutForm, cutLinks, kindOf, readWork, type CutTo, type Work } from "./cutting";
 import { fullName, type Item } from "./data";
+import type { Ask } from "./hooks";
 import { readRequest, type Request } from "./request";
 import { ruledOut, type RuledOut } from "./ruled-out";
 import { hasSize } from "./sizes";
@@ -81,12 +83,17 @@ export const namedBrand = (query: string) => {
   const named = NAMED_BRANDS.find(({ match }) => match.test(words));
   // "Milk-Bone can wait" isn't a search for it
   const said: string[] = `${named?.match.source} ${named?.name}`.toLowerCase().match(/[a-z]+/g) ?? [];
-  if (!named || unsureWords(query, (word) => said.includes(word)).length > 0) return undefined;
+  if (!named || unsureWords(query, (word) => said.includes(word) || said.join("").includes(word)).length > 0) return undefined;
   if (!saysNo(query)) return named.name;
   // "Dog food, no Milk-Bone": the one brand we'd name is the one they don't want.
   const after = folded(words.replace(named.match, ""));
   return /\bno$/.test(folded(query)) || folded(named.name).split(" ").some((word) => after.split(" ").includes(word)) ? undefined : named.name;
 };
+
+export function askBrand(typed: string): Ask | undefined {
+  const brand = namedBrand(typed);
+  return brand ? { title: `Ask about ${brand}`, about: [["Brand", brand]], ...asking(typed, `Which ${brand} items can I get, and in what case sizes?`) } : undefined;
+}
 
 /** Why an item is shown but not counted. In the order they're shown. */
 export type Why = "confirm" | "total" | "size" | "volume" | "diet" | "close" | "dish" | "name";
@@ -188,13 +195,31 @@ function knows(items: Item[], word: string): boolean {
   return !turns(word) && (words.has(word) || listedAs(items, word) !== undefined);
 }
 
+/** "Baby back ribs", "Caramel To-go" and "Knock Out" are names, though "back", "go" and "out" on their own aren't. */
+/** Nothing on the list is printed in Japanese, Chinese or Korean, so beside a match it's something we can't read. */
+const OTHER_SCRIPT = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{Script=Hangul}]/u;
+const turned = new WeakMap<Item[], RegExp[]>();
+function turnedNames(items: Item[]): RegExp[] {
+  let all = turned.get(items);
+  if (!all) {
+    const pairs = new Set(["spare rib", "back rib"]);
+    for (const { name } of items) {
+      const words = name.toLowerCase().match(/[a-z]+/g) ?? [];
+      words.forEach((word, i) => turns(word) && i > 0 && pairs.add(words.slice(i - ((words[i - 1]?.length ?? 0) < 3 ? 2 : 1), i + 1).join(" ")));
+    }
+    turned.set(items, (all = [...pairs].map((pair) => new RegExp(`\\b${pair.replaceAll(" ", "[ -]?")}s?\\b`, "gi"))));
+  }
+  return all;
+}
+
 /** What's in the catalog for this, best first. When the sentence isn't a plain search or order, nothing is, until they ask to see it. */
 export function findItems(items: Item[], query: string): Found {
   const found = readItems(items, query);
   if (!query.trim() || !(some(found) || found.cut)) return found;
   const { left, ...shown } = found;
-  const words = left === undefined ? [] : unsureWords(left, (word) => knows(items, word), splitOrder(left, { names: namesOf(items) }), (part) => names(items, part) || brandsOf(items).some((brand) => ` ${folded(part)} `.includes(` ${folded(brand)} `)));
-  if (words.length === 0) return shown;
+  const text = turnedNames(items).reduce((said, name) => said.replace(name, " it "), left ?? "");
+  const words = left === undefined ? [] : unsureWords(text, (word) => knows(items, word), splitOrder(text, { names: namesOf(items) }), (part) => names(items, part) || brandsOf(items).some((brand) => ` ${folded(part)} `.includes(` ${folded(brand)} `)));
+  if (words.length === 0 && !OTHER_SCRIPT.test(text)) return shown;
   return { request: found.request, ...NOTHING, doubt: { ...shown, over: true } };
 }
 

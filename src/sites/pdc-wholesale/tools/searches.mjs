@@ -64,7 +64,7 @@ export const KEPT = [
   ["gum, not eclipse", /Gum/, { not: /Eclipse/ }], ["tyson chicken but no feet", /Tyson/, { not: /Feet/ }], ["romaine not sure how many", /Romaine/], ["minutes", null], ["could", null], ["tongue", null], ["servings", null], ["a couple of cases", null],
   ["hindi baboy", "unsure"], ["muslim friendly", "unsure"],
   // Sixty written before the site had answered any of them
-  ["you guys got any brisket left? need 3 for a party saturday", "doubt"], ["2 bxs lemons", /^Lemon/], ["one pallet of coconut water for the hotel", /Coconut Water/],
+  ["you guys got any brisket left? need 3 for a party saturday", /Brisket/], ["2 bxs lemons", /^Lemon/], ["one pallet of coconut water for the hotel", /Coconut Water/],
   ["6 cases oj, thursday am", /Orange Juice/], ["price on snickers", /Snickers/], ["snickers 36ct", /Snickers/], ["what flavors of ice cream do you have", /Ice Cream|Baskin|Lucerne/],
   ["pork belly skin on", "unsure"], ["pork belly for lechon", /Pork Belly/], ["lechon", null], ["thin cut ribeye for bulgogi", /Ribeye/, /ribeye/], ["pork chops", /Pork Chop/],
   ["boneless chicken thigh 10 cs", /Thighs Boneless/], ["frozen shrimp 5 lb bag", confirm(/Shrimp/)], ["do you have organic bananas", diet(/Bananas/)],
@@ -147,6 +147,7 @@ export const KEPT = [
   ["ground beef got pulled from our menu", "doubt"], ["someone else handles our eggs now", "doubt"], ["broccoli is off our menu for good", "unsure"], ["we had to throw out the mahi", "unsure"],
   ["the kids refuse carrots", "unsure"], ["bananas arrived mushy, credit please", "doubt"], ["spinach recall, please hold everything", "doubt"], ["tuna loin isnt happening", "unsure"],
   ["we'd rather starve than eat tripe", "unsure"], ["let's leave cabbage for another time", "doubt"],
+  ["brisket 👎", "unsure"], ["👎 eggs", "unsure"], ["brisket なし", "doubt"], ["eggs なし", "doubt"], ["milk-bone can wait", "doubt"], ["Twix Candy Caramel To-go for Friday", /To-go/], ["baby back ribs 2 cs", /Baby Back/],
   ["latex free gloves", "unsure"], ["powder free gloves", "unsure"], ["latex free powder free gloves", "unsure"],
   // A brand they don't want, alone or in a list
   ["dog food, no milk-bone", "unsure"], ["pork chops, no King’s Hawaiian, Tyson and Skiba", /Pork Chop/, { never: /Hawaiian|Tyson|Skiba/ }], ["strawberries, no Driscolls", /Strawberr/, { never: /^Driscolls/ }], ["pineapple, no Sure Fresh", /Pineapple/, { never: /Sure Fresh/ }],

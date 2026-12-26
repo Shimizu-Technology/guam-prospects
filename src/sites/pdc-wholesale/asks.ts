@@ -1,6 +1,5 @@
 import { cutBase, cutLink, KINDS, type Kind, type Order } from "./cutting";
 import { fullName, type Item } from "./data";
-import { namedBrand } from "./find";
 import type { Ask } from "./hooks";
 
 /**
@@ -49,11 +48,6 @@ export const askSource = (typed: string, about: "item" | "diet" | "office" = "it
   about: [],
   ...asking(typed, about === "item" ? "Can you get this, and what’s the price?" : about === "diet" ? "Which items would work for this?" : "Can someone call me about this?"),
 });
-
-export function askBrand(typed: string): Ask | undefined {
-  const brand = namedBrand(typed);
-  return brand ? { title: `Ask about ${brand}`, about: [["Brand", brand]], ...asking(typed, `Which ${brand} items can I get, and in what case sizes?`) } : undefined;
-}
 
 export const BLANK: Order = { item: "", ways: [], tells: {}, size: "", keep: "", much: "", typed: "" };
 

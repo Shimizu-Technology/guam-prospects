@@ -1,10 +1,19 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
-import { askBrand, askItem, askSource } from "./asks";
+import { askItem, askSource } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, fullName, itemsNow, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
-import { dishIn, findItems, isClosest, namedBrand, type Found, type Why } from "./find";
+import type { Found, Why } from "./find";
 import type { CutTo } from "./cutting";
 import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
+
+/**
+ * Reading a search takes a lot of words, so it comes with the catalog and not with the page. The box is there from
+ * the start, and what's typed meanwhile is read as soon as both are in.
+ */
+let finding: typeof import("./find") | undefined;
+const loadFinding = async () => (finding ??= await import("./find"));
+const NOT_YET: Found = { request: { raw: "", words: "" } as Found["request"], list: [], near: [] };
+const findItems = (items: Item[] | null, words: string) => (items && finding ? finding.findItems(items, words) : NOT_YET);
 
 const FIRST = 8;
 /** Shelves open to start with. */
@@ -24,7 +33,7 @@ function headingFor(why: Why, { request }: Found): string {
   if (why === "size") return "Other sizes, or no size printed";
   if (why === "volume") return "No offer listed at that volume";
   if (why === "diet") return `Our list doesn’t say whether these are ${request.diet}`;
-  if (why === "dish") return `What could go into ${dishIn(request.words) ?? "it"}`;
+  if (why === "dish") return `What could go into ${finding?.dishIn(request.words) ?? "it"}`;
   return why === "close" ? "Not the same, but close" : "Only in the name or flavor";
 }
 
@@ -96,7 +105,7 @@ export function ItemsPage() {
   const roomId = params.get("room") ?? "";
   const [text, setText] = useState(params.get("q") ?? "");
   const query = useDeferredValue(text.trim());
-  const [items, setItems] = useState<Item[] | null>(itemsNow);
+  const [items, setItems] = useState<Item[] | null>(() => (finding ? itemsNow() : null));
   const [failed, setFailed] = useState(false);
   const results = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -106,8 +115,8 @@ export function ItemsPage() {
 
   useEffect(() => {
     let live = true;
-    loadItems().then(
-      (list) => live && setItems(list),
+    Promise.all([loadItems(), loadFinding()]).then(
+      ([list]) => live && setItems(list),
       () => live && setFailed(true),
     );
     return () => {
@@ -150,10 +159,10 @@ export function ItemsPage() {
     openAsk(next);
   }
   // Every way in starts from what's in the box now, even if the list is a word behind.
-  const pick = (item: Item) => ask(askItem(item, text, isClosest(findItems(items ?? [], text), item)));
+  const pick = (item: Item) => ask(askItem(item, text, finding?.isClosest(findItems(items, text), item)));
   const source = () => {
-    const { unsure, request, doubt } = findItems(items ?? [], text);
-    ask(askBrand(text) ?? askSource(text, unsure ? "diet" : request.topic || doubt ? "office" : "item"));
+    const { unsure, request, doubt } = findItems(items, text);
+    ask(finding?.askBrand(text) ?? askSource(text, unsure ? "diet" : request.topic || doubt ? "office" : "item"));
   };
   useEffect(() => () => window.clearTimeout(pending.current), [key]);
   const inAddress = params.get("q") ?? "";
@@ -170,9 +179,9 @@ export function ItemsPage() {
     () => ROOMS.filter((room) => !roomId || room.id === roomId).flatMap((room) => room.shelves.filter((shelf) => !shelfId || shelf.id === shelfId)),
     [roomId, shelfId],
   );
-  const brand = namedBrand(query);
+  const brand = items ? finding?.namedBrand(query) : undefined;
   // While someone is searching, the closest item comes first, whatever shelf it's on.
-  const read = useMemo(() => findItems(items ?? [], query), [items, query]);
+  const read = useMemo(() => findItems(items, query), [items, query]);
   const showing = opened.includes(`matched:${query}`);
   const found = showing && read.doubt ? read.doubt : read;
   const doubt = Boolean(read.doubt) && !showing;
