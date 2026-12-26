@@ -1,4 +1,5 @@
 import { dietRequest } from "../../kit/diet.ts";
+import { splitOrder } from "../../kit/order.ts";
 import { searchItems } from "../../kit/search.ts";
 import type { Product } from "./hours";
 import { withoutPlaces } from "./places.ts";
@@ -333,7 +334,7 @@ const ORDER =
 const HARDWARE = new Set("scoop dispenser machine maker glass cup lid holder dish spoon bowl box warmer cutter rack stand mold cake cracker popcorn salad powder".split(" "));
 
 /** "Detergent, not crystals": what follows isn't wanted, so it isn't looked for. */
-const REFUSED = /\b(?:without|no|not|minus)\s+(?:any\s+|the\s+)?[\p{L}'’-]+(?:\s+[\p{L}'’-]+)?/giu;
+const REFUSED = /\b(?:without|no|not|minus|except|omit|avoid|skip|exclude|leave out|nothing (?:with|from|by))\s+(?:any\s+|the\s+)?[\p{L}'’-]+(?:\s+[\p{L}'’-]+)?/giu;
 /** Says something about who or what it's for that no row answers, so nothing here is more than close. */
 const UNANSWERED = /\b(?:kids?|child(?:ren)?|people|persons?|guests?|pax|expir\w*|lasts?|keeps?)\b/i;
 
@@ -349,14 +350,13 @@ const PRINTED = new RegExp(
 /** Our own foods, for the kit's reader: "no pepperoni", "ube free". */
 const NOT_FOODS = new Set("drink beverage snack dessert frozen baking dairy sweet baby infant formula condiment puff crystal cleaning cleaner janitorial soap handsoap handwash shampoo toothpaste mouthwash detergent laundry bodywash".split(" "));
 const EXTRA_FOODS = "macapuno langka jackfruit raisin fruit salt sugar parmesan mozzarella cheddar pepperoni ube taro matcha caramel vanilla strawberry mango honey sugarcane rice bread tomato pepper mushroom bean pearl".split(" ");
-const foodsOf = new WeakMap<readonly Product[], { foods: Set<string>; names: string[]; together: RegExp }>();
+const foodsOf = new WeakMap<readonly Product[], { foods: Set<string>; names: string[] }>();
 function printedFoods(products: readonly Product[]) {
   const known = foodsOf.get(products);
   if (known) return known;
   const foods = new Set([...EXTRA_FOODS, ...products.flatMap((p) => p.is.map((name) => list(name))).flatMap((name) => (name.length === 1 && !NOT_FOODS.has(name[0] ?? "") ? name : []))]);
   const names = products.flatMap((p) => [p.brand, p.name, ...(p.kinds ?? [])]).filter(Boolean);
-  const joined = names.filter((name) => /,|&|\band\b/i.test(name)).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const made = { foods, names, together: new RegExp(`\\b(?:${joined.sort((a, b) => b.length - a.length).join("|")})\\b`, "gi") };
+  const made = { foods, names };
   foodsOf.set(products, made);
   return made;
 }
@@ -389,10 +389,13 @@ const SERVICE: [RegExp, Service][] = [
 export const printed = (p: Product) => [p.brand, p.name, ...(p.kinds ?? []), p.pack ?? ""].join(" ");
 
 /** "Chips, not Doritos", "chocolate except Hershey's": what they ruled out is never the answer. */
-const RULED_OUT = /\b(?:not|no|except(?: for)?|without|but not|but no|other than|anything but|besides|instead of|minus|never)\s+(?:any |the |from |by )?([\p{L}\p{N}&' ]+)/giu;
+const RULED_OUT = /\b(?:not|no|except(?: for)?|without|but not|but no|other than|anything but|besides|instead of|minus|never|omit|omitting|avoid|avoiding|skip|exclude|excluding|leave out|leaving out|nothing (?:with|from|by|containing))\s+(?:any |the |from |by )?([\p{L}\p{N}&' ]+)/giu;
 function ruledOut(products: readonly Product[], plain: string): Set<Product> {
   const out = new Set<Product>();
-  for (const [, after = ""] of plain.matchAll(RULED_OUT)) {
+  const said = plain.replace(/\b(?:keep|leave|take)\s+(.{2,40}?)\s+(?:out|off)\b/giu, "no $1");
+  // "Doritos-free": the name comes before, so each run of words that could be it.
+  const before = [...said.matchAll(/([\p{L}\p{N}&' ]+?)\s+free\b/giu)].flatMap(([, name = ""]) => [1, 2, 3, 4].map((n) => list(name).slice(-n).join(" ")));
+  for (const after of [...before, ...[...said.matchAll(RULED_OUT)].map(([, name = ""]) => name)]) {
     const next = list(inEnglish(after));
     for (const p of products) {
       const names = [p.brand, p.maker ?? "", p.name, ...(p.kinds?.length === 1 ? p.kinds : []), ...p.is.filter((name) => !AISLE.has(name))].filter(Boolean).map((name) => list(name));
@@ -422,13 +425,6 @@ function aboutContents(products: readonly Product[], text: string): string {
 }
 
 /* ---------- a whole order, pasted ---------- */
-/** A number that starts a new line of an order: "5 cases", "10 lb", "a case of", but not the 4 in "6 x 4 lb". */
-const NEW_AMOUNT = /(?<![x×*#$@/.,:-]\s*|\d\s*)(?<=\s)(?=\d)/giu;
-const COUNTED = "(?<!\\d)\\d+(?:\\.\\d+)?\\s*(?:cases?|cs|cartons?|boxes|bags?|bottles?|cans?|pallets?|lbs?|kgs?|oz)\\b";
-const ANY_AMOUNT = new RegExp(COUNTED, "gi");
-/** The end of "5 lb", when another thing follows. */
-const AFTER_AMOUNT = new RegExp(`(?<=\\p{L}\\s+${COUNTED})\\s+(?=\\p{L})(?!(?:of|for|by|to|per|each|every|a|with|in|cans?|bottles?|bags?|jars?|box(?:es)?|packs?|cases?)\\b)`, "giu");
-const LIST_MARK = /^\s*(?:[-–•*·]|\d{1,2}[.)])\s+/;
 /** Only an amount or a word about the order: nothing here to find. */
 const onlyOrder = (part: string) =>
   list(part).every((w) => CUT.has(w) || HOLDER.has(w)) ||
@@ -436,31 +432,15 @@ const onlyOrder = (part: string) =>
 
 /** The things in an order, each in the buyer's own words. "By Friday" and "thanks" aren't things. */
 export function orderParts(products: readonly Product[], text: string): string[] {
-  // "Pouches and jars" and "Milk tea, bottle" are names we print, so they stay in one piece.
-  const kept = new Map([[",", "\uE000"], ["&", "\uE001"], ["and", "\uE002"]]);
   // "Butter sheets, for our croissants" is one thing and what it's for.
-  return text
-    .replace(printedFoods(products).together, (name) => name.replace(/,|&|\band\b/gi, (w) => kept.get(w.toLowerCase()) ?? w))
-    .replace(/[,;]\s*(?=(?:for|by|to|from|with|without|in|on|per|every|each)\s|(?:frozen|fresh|chilled)\s*(?:$|[,;\n]|for\b))/gi, " ")
-    .replace(JOINED, "$1_$2")
-    .split(/\n+|[;,](?!\d{3}\b)|\s(?:and|or|&|\+|plus)\s|(?<=\p{L}{2})\s*\/\s*(?=\p{L}{2})/iu)
-    .flatMap((line) => {
-      const bare = line.replace(LIST_MARK, "").trim();
-      // "5 cases bacon 2 cases romaine", "butter 5 lb cheese 10 lb". An amount with nothing after it belongs to the thing before: "ketchup 14 oz".
-      const parts: string[] = [];
-      const amounts = bare.match(ANY_AMOUNT) ?? [];
-      for (const part of /^\d/.test(bare) ? bare.split(NEW_AMOUNT) : amounts.length > 1 ? bare.split(AFTER_AMOUNT) : bare.replace(AMOUNT, "\n$&").split("\n")) {
-        const last = parts.length - 1;
-        if (last >= 0 && onlyOrder(part)) parts[last] += ` ${part}`;
-        else parts.push(part);
-      }
-      return parts;
-    })
-    .map((part) => part.replace(/_/g, " and ").replace(/\uE000/g, ",").replace(/\uE001/g, "&").replace(/\uE002/g, "and").replace(/\s+/g, " ").trim())
+  const joined = text.replace(/[,;]\s*(?=(?:for|by|to|from|with|without|in|on|per|every|each)\s|(?:frozen|fresh|chilled)\s*(?:$|[,;\n]|for\b))/gi, " ");
+  return splitOrder(joined, printedFoods(products))
+    .flatMap((part) => part.replace(JOINED, "$1_$2").split(/\sor\s/i))
+    .map((part) => part.replace(/_/g, " and ").replace(/^\s*(?:[-–•*·]|\d{1,2}[.)])\s+/, "").trim())
     .filter((part) => part && !onlyOrder(part));
 }
 /** "2 cases of romaine" is named "romaine". */
-const nameOf = (part: string) => part.replace(new RegExp(`^(?:(?:and|also|or|plus|then)\\s+)?(?:${AMOUNT.source}|\\d+\\s+)?\\s*`, "i"), "").replace(/[.!?;,]+$/, "").trim() || part;
+const nameOf = (part: string) => part.replace(new RegExp(`^(?:(?:and|also|or|plus|then)\\s+)?(?:${AMOUNT.source}|\\d+\\s+)?\\s*`, "i"), "").replace(/[,\s]*\b(?:please|pls|thanks|thank you)\b[.!\s]*$/i, "").replace(/[.!?;,]+$/, "").trim() || part;
 
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();

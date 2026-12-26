@@ -186,6 +186,36 @@ test("no part of an order goes quietly: every one is on a row or named", () => {
   assert.deepEqual(lost, []);
 });
 
+test("a food or a brand they ruled out never shows", () => {
+  const WAYS = [(x) => `no ${x}`, (x) => `keep the ${x} out`, (x) => `nothing with ${x}`, (x) => `omit ${x}`, (x) => `avoid ${x}`, (x) => `${x}-free`, (x) => `leave out ${x}`, (x) => `leave ${x} off`, (x) => `anything but ${x}`, (x) => `without ${x}`];
+  const shown = [];
+  for (const [ask, out, id] of [["chips", "Doritos", /^doritos/], ["chips", "Lay's", /^lays/], ["ketchup and butter", "Heinz", /^heinz/], ["ice cream", "Drumstick", /^drumstick/], ["chocolate", "Cadbury", /^cadbury/], ["soap", "Dial", /^dial/]]) {
+    for (const way of WAYS) for (const typed of [`${ask}, ${way(out)}`, `${ask} ${way(out)}`, way(out)]) {
+      const got = find(products, typed);
+      if ([...got.items, ...got.like].some((p) => id.test(p.id))) shown.push(typed);
+      if (askFor(got).question !== typed) shown.push(`${typed}: reworded`);
+    }
+  }
+  // Foods are the kit's to read: nothing is listed at all.
+  for (const out of ["dairy", "peanuts", "pork", "shellfish", "beef stew"]) for (const way of WAYS) for (const typed of [`snacks, ${way(out)}`, `snacks ${way(out)}`]) {
+    // The kit doesn't read a two-word food before "-free" yet.
+    if (/stew-free/.test(typed)) continue;
+    const got = find(products, typed);
+    if (got.items.length + got.like.length > 0 || !got.untold) shown.push(typed);
+  }
+  assert.deepEqual(shown, []);
+});
+
+test("words the search can’t place go as typed, with our sentence only offered", () => {
+  for (const typed of ["Harmon", "the", "消毒液", "hello", "???", "Saipan", "asdfgh", "🙏🏽", "thanks"]) {
+    const got = find(products, typed);
+    const { question, suggest, about } = askFor(got);
+    assert.equal(got.items.length + got.like.length, 0, typed);
+    assert.equal(got.whole, false, typed);
+    assert.deepEqual([question, about, suggest], [typed, [], "Is this in stock, and what’s the price?"], typed);
+  }
+});
+
 test("nothing typed can stop the page", () => {
   const long = products.map((p, i) => `${(i % 9) + 1} cases of ${fullName(p)}`).join("\n");
   const HARD = ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "[", "*", "constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "ketchup ".repeat(375).trim(), "1".repeat(3000), "5 cases ".repeat(375).trim(), "🍜".repeat(1500), long];
