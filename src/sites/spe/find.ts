@@ -1096,14 +1096,14 @@ const JA_AGAINST =
 /** Ends by asking for the thing. */
 const JA_ASKS =
   /(?:\d+\s?(?:箱|ケース|袋|本|個|枚|パック|缶|膳|丁|匹|尾|切れ|束|瓶|kg|g|キロ|グラム|リットル)(?:です|ほど|くらい|ぐらい|分|だけ|で)?|お願い(?:いた|致)?(?:します|したい(?:です|のですが)?|できますか|できますでしょうか)|(?:ください|下さい)(?:ますか|ませんか)?|(?:欲|ほ)しい(?:です|のですが|んです(?:が|けど)?)?|伺います|がいい(?:です)?|ま(?:す|せん)(?:でしょう)?か(?:ね)?|(?:でしょう|です)か|探して(?:い)?(?:ます|おります|る(?:んです|のです)(?:が|けど)?)|(?:買|使|食べ|頼み|仕入れ|注文し|試し|作り|出し|飲み|見|知り|ておき)(?:い)?たい(?:です|のですが|んです(?:が|けど)?|と思(?:って(?:い)?ます|います))?|(?:要|い)ります|必要(?:です|なんです|なのですが)?|いくら(?:です|くらい|ぐらい)?か?|(?:ある|ない|買える|もらえる|できる)(?:かな)?[?？])[。.!！?？〜～、\s]*(?:よろしく(?:お願いします)?[。!！]*)?$/;
-/** Our own words, and everything else a part says, as the kit reads them. Whatever we sell is "rice" by then, so its name can't be mistaken for a sentence. */
+/** Our own words, and everything else a part says, as the kit reads them. Whatever we sell is "item" by then, so its name can't be mistaken for a sentence. */
 function inEnglish(part: string, last: boolean, refusal: boolean): string {
   const pieces = cover(mend(tokenize(part))).filter(({ kind }) => !refusal || (kind !== "not" && kind !== "notAfter"));
   const latin = pieces.filter((piece) => !japanesePiece(piece));
   // Halfway through typing "miso pasta" is still a search.
   const typing = latin.at(-1);
   if (last && typing?.kind === "left" && typing === pieces.at(-1) && /[a-z]$/i.test(part) && !TURNS_ROUND.test(typing.text) && !/^(?:wa|ga|ni|mo|wo|o)$/.test(latin.at(-2)?.text ?? "") && [...OURS].some((word) => word.startsWith(typing.text))) latin.pop();
-  const said = latin.map((piece) => (piece.kind === "product" || piece.tokens.some(({ slip }) => slip) ? "rice" : part.slice(piece.tokens[0]!.from, piece.tokens.at(-1)!.to))).join(" ");
+  const said = latin.map((piece) => (piece.kind === "product" || piece.tokens.some(({ slip }) => slip) ? "item" : part.slice(piece.tokens[0]!.from, piece.tokens.at(-1)!.to))).join(" ");
   return said.replace(SAFE_WHOLE, " ").replace(/\b(?:less|fewer|more) than (?=\d)|\benough (?=.*\bfor \d)/gi, "");
 }
 /** What is left of a Japanese part once everything that is plainly searching or ordering is taken out. */
@@ -1149,7 +1149,7 @@ function hold(typed: string, result: Result): Result {
   const asks = isJapanese(rest) && !JA_AGAINST.test(said) && said.split(/[\n。!！]+/).some((sentence) => JA_ASKS.test(sentence.trim()));
   const refusal = result.no === true || result.diet === true;
   const open = parts.flatMap(({ text }, i) => (refuses(text) && understood(text) ? [] : [{ text, matched: look(text).found.length > 0, english: inEnglish(text, i === parts.length - 1, refusal) }]));
-  const holds = (text: string) => /\brice\b/.test(text) || open.some(({ english, matched }) => english === text && (matched || SENTENCE.test(text)));
+  const holds = (text: string) => /\bitem\b/.test(text) || open.some(({ english, matched }) => english === text && (matched || SENTENCE.test(text)));
   const doubtful =
     unsureWords(open.map(({ english }) => english).join(", "), (word) => OURS.has(word) || OURS.has(single(word)) || NAMED.has(word), open.map(({ english }) => english), holds).length > 0 ||
     open.some(({ text, matched }) => strange(text, matched, refusal, asks));
