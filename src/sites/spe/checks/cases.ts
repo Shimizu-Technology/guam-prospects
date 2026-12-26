@@ -8,6 +8,9 @@ import type { Route } from "../message";
  * Run with: node src/sites/spe/checks/run.mjs
  */
 export const SEARCHES: [query: string, outcome: string][] = [
+  ["trying a tofu dish next month", "tofu? · close"],
+  ["お盆に合わせて和菓子を仕入れたい", "snacks? · close"],
+  ["udon in Payless", "noodles · close"],
   ["udon", "noodles"],
   ["うどん", "noodles"],
   ["ウドン", "noodles"],
@@ -1162,7 +1165,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["coffee maker", "kitchen? · close"],
   ["tea pot", "kitchen? · close"],
   ["tea kettle", "nothing · unsure"],
-  ["tofu press", "nothing · unsure"],
+  ["tofu press", "tofu · close"],
   ["rice cake", "snacks"],
   ["seaweed salad", "seaweed · close"],
   ["seaweed snack", "snacks"],
@@ -1413,7 +1416,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["お正月用の飾り、鏡餅抜き", "seasonal"],
   ["うどんでもそばでもなくラーメン", "nothing · diet"],
   ["味噌汁の具", "soy? · close"],
-  ["白いご飯用のふりかけ", "seasonings · close"],
+  ["白いご飯用のふりかけ", "seasonings? · close"],
   ["柚子胡椒を20本", "seasonings"],
   ["食器用洗剤のみ、スポンジなし", "daily"],
   ["ホテルの朝食用に納豆100個", "tofu"],

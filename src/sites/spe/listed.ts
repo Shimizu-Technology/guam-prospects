@@ -117,7 +117,7 @@ const KNOWN: Record<GoodsId, Known> = {
     words:
       "household goods, sundries, soap, detergent, toothbrush, tissue, 生活用品, 日用品, 雑貨, 石けん, せっけん, 洗剤, 歯ブラシ, ティッシュ, toilet paper, paper towels, trash bags, garbage bags, sponge, bleach, stationery, batteries, dish soap, laundry detergent, トイレットペーパー, ペーパータオル, キッチンペーパー, ごみ袋, ゴミ袋, スポンジ, 漂白剤, 文房具, 電池, 食器用洗剤, ハンドソープ, 歯ブラシセット, kitchen towels, キッチンタオル, household supplies, cleaning supplies, 文具, hand soap",
     maybe:
-      "scissors, はさみ, napkins, paper napkins, oshibori, wet towels, wet wipes, gloves, disposable gloves, toothpicks, plastic wrap, aluminum foil, straws, apron, ナプキン, 紙ナプキン, おしぼり, 紙おしぼり, 使い捨て手袋, 手袋, つまようじ, 爪楊枝, ラップ, アルミホイル, ストロー, レジ袋, ビニール袋, エプロン",
+      "nitrile gloves, latex gloves, vinyl gloves, scissors, はさみ, napkins, paper napkins, oshibori, wet towels, wet wipes, gloves, disposable gloves, toothpicks, plastic wrap, aluminum foil, straws, apron, ナプキン, 紙ナプキン, おしぼり, 紙おしぼり, 使い捨て手袋, 手袋, つまようじ, 爪楊枝, ラップ, アルミホイル, ストロー, レジ袋, ビニール袋, エプロン",
     drawn: "toothbrush, soap, hand soap, dish soap, detergent, stationery, cup, 歯ブラシ, 石けん, 洗剤, ハンドソープ, 食器用洗剤, 文房具, 文具, 歯ブラシセット, コップ",
   },
   hotel: {
