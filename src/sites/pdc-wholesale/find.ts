@@ -11,7 +11,7 @@ import { ruledOut, type RuledOut } from "./ruled-out";
 import { hasSize } from "./sizes";
 import {
   type Topic,
-  ABOUT_SERVICE, ALSO, CHANGES, COMES_IN, DESCRIBES, DIET, DIET_PROOF, DISHES, FLAVOR_STEMS, FLAVORED, folded, FOODS, IN_NAME_ONLY, KINDS_OF, KITCHEN, LAST_RESORT, LEADS, leanWords, LOCAL, MADE, MAYBE_DAY, mayRefuse, MIGHT_BE, NEAREST, NOT_LISTED, OFFICE_ONE, plainMs, REAL_WORDS,
+  ABOUT_SERVICE, ALSO, CHANGES, COMES_IN, DESCRIBES, DIET, DIET_PROOF, DISHES, FLAVOR_STEMS, FLAVORED, folded, FOODS, IN_NAME_ONLY, KINDS_OF, KITCHEN, LAST_RESORT, LEADS, leanWords, LOCAL, MADE, MAYBE_DAY, MIGHT_BE, NEAREST, NOT_LISTED, OFFICE_ONE, plainMs, REAL_WORDS,
   SHELF_WORDS, shipping, slip, SPICY, stem, WHEN, WHERE_ALONE,
 } from "./words";
 
@@ -245,13 +245,6 @@ function turnedNames(items: Item[]): RegExp[] {
   return all;
 }
 
-/** "Dino kale", "2 cases calypso mangoes": a food, and one word in front of or after it that we don't know. */
-function isItsKind(items: Item[], text: string, [strange = "", ...more]: string[]): boolean {
-  if (more.length > 0 || strange.length < 4 || mayRefuse(strange) || OTHER_SCRIPT.test(text) || /[^\w\s'’.-]|\b(?:the|that|this|those|these|our|my|your|a|an|it)\b/i.test(text)) return false;
-  const said = folded(readRequest(text).words).split(" ").filter(Boolean);
-  return said.length > 1 && said.length <= 4 && said.includes(strange) && said.every((word) => word === strange || knows(items, word)) && said.some((word) => names(items, word));
-}
-
 /** What's in the catalog for this, best first. When the sentence isn't a plain search or order, nothing is, until they ask to see it. */
 export function findItems(items: Item[], query: string): Found {
   const found = readItems(items, query);
@@ -260,7 +253,6 @@ export function findItems(items: Item[], query: string): Found {
   const text = turnedNames(items).reduce((said, name) => said.replace(name, " it "), left ?? "");
   const words = left === undefined ? [] : unsureWords(text, (word) => knows(items, word), splitOrder(text, { names: namesOf(items) }), (part) => names(items, part) || brandsOf(items).some((brand) => ` ${folded(part)} `.includes(` ${folded(brand)} `)));
   if (words.length === 0 && !OTHER_SCRIPT.test(text)) return shown;
-  if (isItsKind(items, text, words)) return { ...shown, over: true };
   return { request: found.request, ...NOTHING, doubt: { ...shown, over: true } };
 }
 
