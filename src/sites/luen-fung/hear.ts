@@ -65,6 +65,11 @@ const PIECES = "(?:bottles?|cans?|jars?|jugs?|tubs?|packs|pkgs?|packages?|trays?
 const CUE =
   /^.*\b(?:needs?|wants?|looking for|searching for|you(?: guys)? (?:still |also )?(?:stock|have|carry|sell|got|offer)|prices? (?:of|for|on)|quote (?:for|on)|deals? on|specials? on|sale on|discounts? on|find|buy|order|purchase|interested in)\s+(?=\S)/;
 
+/** "5-6 cases", "2 1/2 cases", "2.5 cases": an amount that isn't one whole number. */
+export const UNSURE_HOW_MANY = new RegExp(`(?<![\\d/.-])(?:\\d+ \\d/\\d|\\d+\\.\\d+|\\d+(?: ?[-–] ?| to | or )\\d+) ${CASES}(?: of)?(?![a-z])`, "g");
+/** A price in what was typed. Only a person can answer one. */
+export const PRICED = /(?:[$@]|\bat (?=\$)) ?\$?\d+(?:\.\d+)?(?: ?(?:\/|per |a |each)(?: ?(?:lb|case|cs|each|pound|box|bag))?\b)?/g;
+
 function peel(text: string, from: RegExp[]): string {
   let t = text;
   for (let again = true; again; ) {
@@ -82,6 +87,11 @@ function peel(text: string, from: RegExp[]): string {
 
 export function hear(typed: string): Heard {
   const said = typed.toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, " ").trim()
+    // "5 or 6 cases", "2 1/2 cases", "$5", "@ 4.99": how many and how much, never a size.
+    .replace(UNSURE_HOW_MANY, " ")
+    .replace(PRICED, " ")
+    .replace(/\s+/g, " ")
+    .trim()
     // Franks print it as 5/1.
     .replace(/(?<!\d ?[-–/] ?|\bto )\b(\d{1,2}) (?:per|to a|to the) (?:lb|pound)\b/, "$1/1");
   // "Which cheese do you have for pizza" is cheese.

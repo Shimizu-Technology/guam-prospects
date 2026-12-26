@@ -1,5 +1,5 @@
 import { needIn, type Need } from "./claims";
-import { hear } from "./hear";
+import { PRICED, UNSURE_HOW_MANY, hear } from "./hear";
 import { serviceIn } from "./service";
 import { spellOut } from "./plain";
 import {
@@ -24,7 +24,7 @@ import {
 import { alsoCalled } from "./names";
 import { isKind, placeById, type PlaceId } from "./sort";
 import { asTyped } from "./trade";
-import { ANIMALS, CARTON, CUTS, HOLDS, HOW, SHORT, SLIPS, VAGUE, isRealWord, isWholeWord } from "./words";
+import { ANIMALS, CARTON, CUTS, HOLDS, HOW, SHORT, SLIPS, VAGUE, isEveryday, isRealWord, isWholeWord } from "./words";
 
 export type { Line } from "./read";
 
@@ -295,7 +295,7 @@ function slips(a: string, b: string): number {
 /** What a misspelling could have meant, likeliest first. A real word that isn't on the list is never a misspelling. */
 function meant({ words, brands }: Book, typed: string): string[] {
   const by = SLIPS[typed];
-  if (!by && (typed.length < 4 || /\d/.test(typed) || isRealWord(typed))) return [];
+  if (!by && (typed.length < 4 || /\d/.test(typed) || isRealWord(typed) || isEveryday(typed))) return [];
   const near: { word: string; score: number }[] = [];
   const weigh = (word: string, { lines, food, printed }: Word) => {
     if (word.length < 4 || word[0] !== typed[0] || Math.abs(word.length - typed.length) > 2 || /\d/.test(word)) return;
@@ -820,7 +820,10 @@ function look(all: Line[], pages: Book, text: string, open: boolean): Reply | nu
   const seen = branded(all, pages, text, open) ?? read(all, pages, text, open);
   if (seen?.exact && seen.found.length > 0) return seen;
   const together = printedTogether(all, text);
-  return together.length > 0 ? reply(inOrder(together, takeApart(text).words), [...(seen?.found ?? []), ...(seen?.close ?? [])]) : seen;
+  if (together.length === 0) return seen;
+  // "Meatloaf" isn't MEAT LOAF MIX. More than one word, side by side, is what they asked for.
+  const thing = /[^a-z]/i.test(text.trim()) || together.some((l) => [...readLine(l).heads].some((h) => h.length > 2 && single(text.toLowerCase()).endsWith(h)));
+  return reply(inOrder(together, takeApart(text).words), [...(seen?.found ?? []), ...(seen?.close ?? [])], thing);
 }
 
 const some = (r: Reply | null): r is Reply => !!r && r.found.length + r.close.length > 0;
@@ -943,6 +946,8 @@ export function leftOver(line: Line, typed: string): string[] {
   const r = readLine(line);
   const printed = asPrinted(`${line.brand} ${line.description} ${line.packSize} ${line.itemNumber}`);
   if (` ${printed} `.includes(` ${asPrinted(typed)} `) && asPrinted(typed)) return [];
+  const unsure = typed.toLowerCase().match(PRICED) ?? typed.toLowerCase().match(UNSURE_HOW_MANY);
+  if (unsure) return unsure;
   let mine = false;
   const text = joinNumber(typed.toLowerCase()).replace(NUMBER, (n) => {
     if (n.length < 2 || !(line.itemNumber.startsWith(n) || Number(n) === Number(line.itemNumber) || line.itemNumber.replace(/^0+/, "").startsWith(n)) || (n.length < 3 && !/\b(?:item|number|no)\b/.test(typed))) return n;
@@ -979,6 +984,19 @@ const DATE =
 const SEPARATE = /\s*(?:[,;+/\n]|\band\b|&|\bplus\b|\balso\b|\bor\b)\s*/;
 const NOTHING: Found = { kind: "none", lines: [], close: [], several: [], facts: [], produce: false, read: "" };
 
+/** "Rice for the Jan 5 party" is still rice for a party. */
+const withoutDate = (query: string) =>
+  query.replace(DATE, (date: string, at: number) => (/^for /i.test(date) && /^ [a-z]/i.test(query.slice(at + date.length)) ? "for the" : " "));
+
+/** "3 cases oxtail 5 cases rice" is two things, with no comma between them. */
+function apart(text: string): string {
+  const amounts = [...text.matchAll(/\b\d+ (?:cases?|cs|bags?|box(?:es)?|cartons?|sacks?)\b(?: of)?/gi)];
+  if (amounts.length < 2 || SEPARATE.test(text)) return text;
+  const leads = amounts[0]?.index === 0;
+  const cuts = leads ? amounts.slice(1).map((m) => m.index) : amounts.slice(0, -1).map((m) => m.index + m[0].length);
+  return [0, ...cuts].map((at, i) => text.slice(at, cuts[i]).trim()).join(", ");
+}
+
 const oneThing = (all: Line[], pages: Book, text: string, open = false): Looked | null => {
   const number = numbered(all, text);
   if (number) return { ...number, as: text };
@@ -996,14 +1014,20 @@ const whole = (r: Looked) => {
 /** "Rice, oxtail and calamari": each found by itself, or none of them are. */
 function eachOf(all: Line[], pages: Book, core: string, by: RegExp = SEPARATE): Found["several"] {
   const things: string[] = [];
+  let sorts = 0;
   for (const part of core.split(by)) {
     const thing = hear(part).core;
     if (!thing) continue;
+    // "6 boxes gloves large, 2 boxes medium": medium isn't a thing by itself.
+    if (things.length > 0 && takeApart(thing).all.length > 0 && takeApart(thing).all.every((w) => HOW.has(w))) {
+      sorts += 1;
+      continue;
+    }
     // "Jasmine rice, 25 lb" is one thing and its size.
     if (things.length > 0 && takeApart(thing).words.length === 0 && !/\d{5}/.test(thing)) things.push(`${things.pop() ?? ""} ${thing}`);
     else things.push(thing);
   }
-  if (things.length < 2 || things.length > 8) return [];
+  if (things.length + sorts < 2 || things.length > 8) return [];
   const answers = things.map((typed) => ({ typed, r: oneThing(all, pages, typed) }));
   const several = answers.flatMap(({ typed, r }) => (r && whole(r) ? [{ typed, lines: r.found }] : []));
   if (by === SEPARATE) return several;
@@ -1063,10 +1087,12 @@ export function findLines(all: Line[], typed: string): Found {
   const need = needIn(query, namesLikeRequests(pages), isFood(pages));
   if (need) {
     const lines = printing(all, pages, need);
-    return { ...NOTHING, kind: lines.length > 0 ? "match" : "unsure", lines, read: query };
+    // Asked what's in an item by its number, the item can be shown. The answer still isn't on the list.
+    const about = lines.length === 0 && need.contents && /\d{5}/.test(query) ? numbered(all, lower) : null;
+    return { ...NOTHING, kind: lines.length > 0 ? "match" : "unsure", lines: about?.found ?? lines, read: query };
   }
 
-  const heard = hear(query.replace(DATE, " "));
+  const heard = hear(apart(withoutDate(query)));
   const service = serviceIn(query);
   if (service) {
     const thing = oneThing(all, pages, heard.core);
@@ -1093,6 +1119,9 @@ export function findLines(all: Line[], typed: string): Found {
   };
 
   let one = oneThing(all, pages, core, open);
+  // "Man" may be the start of mango, but it isn't mango. "Time" isn't Spare Time.
+  const begun = (l: Line) => isEveryday(core) && !readLine(l).raw.has(core) && !readLine(l).words.has(single(core)) && asPrinted(l.brand) !== core;
+  if (one?.found[0] && begun(one.found[0])) one = { ...one, exact: false };
   if (one && whole(one)) {
     const found = heard.packs ? [...one.found].sort((a, b) => Number(readLine(b).packs === heard.packs) - Number(readLine(a).packs === heard.packs)) : one.found;
     return { ...NOTHING, kind: "match", lines: found, close: one.close, produce: isProduce(core, true), read: one.as === core ? query : lower.replace(core, one.as) };

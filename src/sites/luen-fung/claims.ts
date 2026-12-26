@@ -58,6 +58,8 @@ export interface Need {
   met: (description: string) => boolean;
   /** What's left to look for. */
   rest: string;
+  /** It asks what's in something: "does 000826 contain wheat?" */
+  contents: boolean;
 }
 /** What was asked for beyond the thing itself, or null when nothing was. */
 export function needIn(typed: string, names: string[], isFood: (word: string) => boolean): Need | null {
@@ -71,6 +73,7 @@ export function needIn(typed: string, names: string[], isFood: (word: string) =>
   const more = claims.size === 0 || dietRequest(rest, { names, isFood }) !== null;
   const either = /\bor\b/.test(text);
   return {
+    contents: asked?.kind === "contents",
     met: (d) => !more && [...claims][either ? "some" : "every"]((c) => claimsOn(d).has(c)),
     rest: either ? rest.replace(/\bor\b/g, " ").replace(/\s+/g, " ").trim() : rest.replace(/^and\b|\band$/g, "").trim(),
   };

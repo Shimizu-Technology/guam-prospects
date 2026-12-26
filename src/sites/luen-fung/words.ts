@@ -51,6 +51,58 @@ export function isRealWord(w: string): boolean {
   return isWholeWord(w) || (w.length > 3 && FOOD_LIST.some((food) => food.startsWith(w)));
 }
 
+const PLACE_WORDS =
+  "guam saipan tinian rota garapan susupe palau chuuk pohnpei kosrae yap majuro micronesia agana hagatna agat asan barrigada chalan pago ordot dededo harmon inarajan inalahan mangilao merizo malesso mongmong toto maite piti " +
+  "santa rita sinajana talofofo tamuning tumon umatac humatak yigo yona hawaii manila";
+/** The commonest words in English. "Meet" isn't a slip for meat, and "slow" isn't snow crab. */
+export const EVERYDAY = new Set(
+  ("a able about above accept according account across act action active activity actual actually add address admit adult affect after afternoon again against age agency agent ago agree ahead air all allow " +
+  "almost alone along already also although always amazing among amount ancient and anger angry animal another answer any anybody anymore anyone anything anyway anywhere apart apparently appear apply approach " +
+  "area argue arm army around arrange arrive art article as ask asleep at attack attempt attend attention august autumn available average avoid aware away baby back bad balance ball bank bar base basic " +
+  "basically be beach bear beat beautiful became because become bed bedroom been before began begin behind being believe belong below beside besides best better between beyond big bigger bill birth birthday " +
+  "bit bite black blame blood blow blue board boat body bone book born borrow boss both bother bottom bought boy brain brave break breath breathe bridge brief bright bring broke broken brother brought brown " +
+  "build building burn bus business busy but buy by call calm came camera camp can cancel cannot capital captain car card care careful carried carry case cash catch caught cause center central certain " +
+  "certainly chain chance change character charge cheap cheaper check child children choice choose chose church circle citizen city claim class clean clear clearly climb clock close closer clothes cloud club " +
+  "coach coast coat cold collect college color colour come comes comfort common community company compare complain complete completely computer concern condition confirm confused consider contact contain " +
+  "continue control cool copy corner correct cost could council count country couple courage course court cousin cover crazy create credit crime cross crowd cry culture current currently customer cut daily " +
+  "damage damaged dance danger dangerous dark data date daughter day dead deal dear death debate decade december decide decision deep degree delay deliver delivered demand depend describe desk despite detail " +
+  "develop did die difference different difficult direct direction director dirty disappear discover discuss disease distance do doctor does dog dollar done door double doubt down draw dream dress drive " +
+  "driver drop drove due during dust duty each ear early earn earth easily east easy edge education effect effort eight either electric else email emergency employee empty encourage end enemy energy engine " +
+  "enjoy enough enter entire equal equipment escape especially even evening event eventually ever every everybody everyone everything everywhere evidence exact exactly example excellent except excited " +
+  "exciting exist expect expensive experience expert explain extra eye face fact fail fair fall false familiar family famous far farm fast faster father fault favor favorite fear february feed feel feeling " +
+  "feet fell felt few field fight figure fill film final finally find fine finger finish fire firm first fit five fix flat flew flight floor fly focus follow foot for force foreign forever forget forgot form " +
+  "former forward found four free friday friend friendly from front full fun funny further future gain game garden gas gave general generally gentle get gift girl give given glad go goal god goes gone good " +
+  "got government grade great green greet grew ground group grow growth guard guess guest guide guy had hair half hall hand handle hang happen happy hard hardly has hate have he head health healthy hear heard " +
+  "heart heat heavy height held hello help her here herself hey hi hide high higher hill him himself his history hit hold hole holiday home honest hope hopefully horse hospital hot hotel hour house how " +
+  "however huge human hundred hungry hurry hurt husband i idea if ignore ill imagine immediately important impossible improve in include including increase indeed indicate industry information inside instead " +
+  "interest interested interesting into introduce invite involve is island issue it item its itself january job join joke journey july jump june just keep kept key kick kid kids kill kind king kitchen knee " +
+  "knew knock know known lady land language large larger last late later laugh law lawyer lay lazy lead leader learn least leave led left leg legal length less lesson let letter level library lie life lift " +
+  "light like likely line list listen little live living local lock long longer look lose loss lost lot loud love lovely low lower luck lucky machine made magic main maintain major make male man manage " +
+  "manager many march mark market marry master match matter may maybe me mean meaning means meant measure media medical meet meeting member memory men mention message met method middle might mile million mind " +
+  "mine minor minute miss missing mistake model modern moment monday money month moon more morning most mother mountain mouth move movie much music must my myself name narrow nation national natural nature " +
+  "near nearby nearly necessary neck need neighbor neither nervous never new news next nice night nine nobody noise none nor normal normally north nose not note nothing notice november now number object " +
+  "obvious obviously occur october odd of off offer office officer often oh okay old older on once one online only open opinion opportunity option or order ordinary organize original other others otherwise " +
+  "ought our out outside over own owner page paid pain paint pair paper parent park part particular partner party pass past patient pattern pay peace people per perfect perhaps period person personal phone " +
+  "photo phrase pick picture piece place plan plane plant play player please pleased plenty point police policy polite poor popular position positive possible possibly post power practice prefer prepare " +
+  "present president press pressure pretty prevent previous price print private probably problem process produce product program project promise proper protect proud prove provide public pull purpose push put " +
+  "quality quantity question quick quickly quiet quit quite race radio rain raise ran range rate rather reach read ready real realize really reason receive recent recently recommend record red reduce refuse " +
+  "regular relationship relax remain remember remove rent repair repeat replace replacement reply report represent request require research rest restaurant result return rich ride right ring rise risk river " +
+  "road rock role room rough round row rule run rush sad safe safety said sail salary sale same sat saturday save saw say scale scared schedule school science sea search season seat second secret section " +
+  "security see seek seem seen sell send sense sent separate september series serious serve service serving set settle seven several shake shall shape share sharp she shine shirt shoot shop short shorter " +
+  "should shoulder shout show shut sick side sight sign silent similar simple simply since sing single sir sister sit site situation six size skill sky sleep slept slow slowly small smaller smart smell smile " +
+  "smooth so social society soft sold soldier some somebody somehow someone something sometimes somewhere son song soon sorry sort sound south space speak special speech speed spell spend spent spoke sport " +
+  "spring stage stand standard star start state station stay steal step stick still stolen stone stood stop store storm story straight strange stranger street stress strike strong stronger student study stuff " +
+  "stupid style subject succeed success such sudden suddenly suffer suggest suit summer sun sunday support suppose sure surface surprise surprised system table take taken talk tall taller task taste taught " +
+  "tax teach teacher team tear tell ten term terrible test than thank thanks that the their them themselves then there therefore these they thick thin thing things think third thirsty this those though " +
+  "thought thousand three threw through throw thursday tie tight till time tired title to today together told tomorrow tonight too took tooth top total touch tough toward town track trade traditional traffic " +
+  "train transport travel treat tree trip trouble truck true trust truth try tuesday turn twelve twenty twice two type typical under understand unfortunately unit university unless until up upon upset urgent " +
+  "us use used useful usual usually value various vehicle very view village visit voice wait wake walk wall want war warm warn was wash waste watch water wave way we weak wear weather wedding wednesday week " +
+  "weekend weekly weigh weight welcome well went were west wet what whatever wheel when where whether which while white who whole whom whose why wide wife wild will win wind window winter wish with within " +
+  "without woman women wonder wonderful wood word wore work worker world worried worry worse worst worth would write writer written wrong wrote yard year years yellow yes yesterday yet you young younger your " +
+  "yours yourself zero ").trim().split(" ").concat(PLACE_WORDS.split(" "))
+);
+export const isEveryday = (w: string) => EVERYDAY.has(w) || EVERYDAY.has(w.replace(/s$/, ""));
+
 /**
  * How a thing is prepared, or what sort it is. If a line can't meet one of these the thing itself still
  * can be there, so the page keeps the thing and says which of these it couldn't find.

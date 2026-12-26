@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findLines, leftOver } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { SEARCHES, CLAIMS, SENTENCES } from "./searches"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findLines, leftOver } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES } from "./searches"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { findLines, leftOver, heading, closest, askAbout, askUs, askProduce, wordsFor, PLACES, SEARCHES, CLAIMS, SENTENCES, catalog } = await import(pathToFileURL(file).href);
+const { findLines, leftOver, heading, closest, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -94,6 +94,7 @@ const FACTS = [
   "Monday to Friday: 8:00 am to 5:00 pm. Saturday: 8:00 am to 1:00 pm. Sunday: closed.",
   "Walk-ins are welcome at our main office: 177 Tun Juan Rivera Way, Tamuning, GU 96913.",
   "646-7072 · main@luenfungent.com",
+  "We can’t tell from here. Ask us.",
 ];
 const LABELS = new Set(["Item", "That is", "From", "Pack size", "Sold", "Brand, no.", "Item number", "I searched for", "About"]);
 let answered = 0;
@@ -126,6 +127,10 @@ const tryOne = (typed, check) => {
   const wrong = spoken(typed, a) || check(a);
   return wrong ? (typeof wrong === "string" ? `${typed}  →  ${wrong}` : got(typed, a)) : "";
 };
+
+/** Everyday words that are another name for something printed (feet are paws, light is LITE), or the start of one. */
+const ALSO = /^(?:ear|feet|film|foot|gas|half|heat|leg|light|paper|produce|serve|shoulder|stick)$/;
+const BEGINS = /^(?:at|but|does|lie|made|nor|shall|should|take|taken)$/;
 
 /* ---- made from the list ---- */
 
@@ -189,6 +194,27 @@ const LEFT = ["contains wheat", "contain peanuts", "for tempura", "for 300 peopl
 const some = all.filter((_, i) => i % 9 === 0);
 group(`${LEFT.length} things a list can't answer, after ${some.length} printed names and numbers`, some.flatMap((l, i) => LEFT.flatMap((left, k) => ((i + k) % 2 ? [`${l.description.toLowerCase()} ${left}`] : [`${l.itemNumber} ${left}`]).map((typed) => ({ typed, l })))), ({ typed, l }) =>
   tryOne(typed, (a) => (isShort(askAbout(l, typed, a, all)) ? "the short message" : ""))
+);
+
+/* ---- the commonest words in English ---- */
+
+const plainOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+group("an everyday word is only a match where it's printed, and never a slip for something else", [...EVERYDAY], (word) =>
+  tryOne(word, (a) => {
+    const start = word.replace(/e?s$/, "");
+    const off = shown(a).slice(0, 5).find((l) => !plainOf(`${l.brand} ${l.description}`).replace(/ /g, "").includes(start) && !ALSO.test(word) && !(BEGINS.test(word) && a.kind === "closest"));
+    if (off) return `shows ${row(off)}`;
+    return a.kind === "match" && !a.lines.some((l) => ` ${plainOf(l.description)} `.includes(` ${start}`) || plainOf(l.brand) === word) && !ALSO.test(word) ? `matches ${row(a.lines[0])}` : "";
+  })
+);
+
+/* ---- amounts and prices nobody can put in a row ---- */
+
+const AMOUNTS = ["5-6 cases", "5 or 6 cases", "2 1/2 cases", "1/2 case", "2.5 cases", "10 to 12 cases"];
+const PRICES = ["$5", "@ 4.99", "at $30 a case"];
+const named = all.filter((_, i) => i % 40 === 0);
+group("a half, a range or a price goes along as typed, and is never looked up", named.flatMap((l) => [...AMOUNTS.map((n) => `${n} ${l.itemNumber}`), ...PRICES.map((p) => `${l.itemNumber} ${p}`)].map((typed) => ({ typed, l }))), ({ typed, l }) =>
+  tryOne(typed, (a) => shown(a)[0] !== l || a.several.length > 0 || (isShort(askAbout(l, typed, a, all)) && "the short message"))
 );
 
 /* ---- what people can and can't eat ---- */
