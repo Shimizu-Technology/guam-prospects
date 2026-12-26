@@ -32,6 +32,11 @@ for (const p of PRODUCTS) {
   for (const { code } of p.packs ?? []) if (code) rule(code, p.packs!.length === 1 ? p.id : undefined);
 }
 
+/** "Hold the bleach", "we're done with Smartpower": no only when one of these comes right after. */
+const BRANDS = String.raw`(?:bleach|chlorin\w*|quat|ammonia|ultra ?san|oasis|smart ?power|solid (?:power|brilliance)|orange force|lime ?a ?way|pantastic|dip ?it|scout|sink (?:and )?surface|dry wipes?|blue towels?|aquanomic|bio ?care|stain ?blaster)`;
+const SOFT_NO = new RegExp(
+  String.raw`\b(?:hold|zero|done with|finished with|stop\w*|quit|enough|drop|dump|lose|scratch|against|forget|pass on|away from|less|x the|didnt|wasnt|werent|wouldnt|havent|leave|cancel\w*|remove|return\w*|swap\w*|switch\w*|replac(?:e|ing)|chang(?:e|ing)|moving|tired|sick)(?: \w+){0,4}? ${BRANDS}\b|\b${BRANDS}\b.*\b(?:rash|headaches?|itch\w*|sick|at home|is done|is over|didnt|doesnt|off (?:my|our|the|limits))\b|\b${BRANDS}less\b`,
+);
 /** These say no to a problem, or are part of what a thing is called. */
 const FINE = [
   /\bno[\s-]rinse\b|\b(?:touch|hands|streak|spot|lint|residue|scratch)[\s-]free\b|\b(?:no|without|not) (?:leav\w+ )?(?:streaks?|streaking|spots?|spotting|residue|scratch\w*|smears?|film|suds|foam)\b/gi,
@@ -40,12 +45,9 @@ const FINE = [
   /\b(?:get|gets|getting|take|takes|taking|wash|washes|come|comes|coming|bring|pull)\b[^,;.\n]{0,40}\bout\b/gi,
   // "Grease that won't come off." With a chemical named after it, it's about the chemical.
   /\b(?:wo|does|ca|is|are|do)(?:n?['’]?t|nnot) (?:come|get|go|clean|wash|dry|rinse|cut|shine|lather|hurt|harm|damage|ruin|scratch|slip|stick|budge|fit|reach)\b(?!.*\b(?:bleach|chlorin\w*|quat|ammonia|oasis|ultra ?san)\b)/gi,
+  // Removing stains, lime or roaches is the job. Removing the bleach isn't.
+  new RegExp(String.raw`\bremov(?:e|es|ing)\b(?!(?:[\s-]\w+){0,4}[\s-]${BRANDS}\b)`, "gi"),
 ];
-/** "Hold the bleach", "we're done with Smartpower": no only when one of these comes right after. */
-const BRANDS = String.raw`(?:bleach|chlorin\w*|quat|ammonia|ultra ?san|oasis|smart ?power|solid (?:power|brilliance)|orange force|lime ?a ?way|pantastic|dip ?it|scout|sink (?:and )?surface|dry wipes?|blue towels?|aquanomic|bio ?care|stain ?blaster)`;
-const SOFT_NO = new RegExp(
-  String.raw`\b(?:hold|zero|done with|finished with|stop\w*|quit|enough|drop|dump|lose|scratch|against|forget|pass on|away from|less|x the|didnt|wasnt|werent|wouldnt|havent|leave|cancel\w*|remove|return\w*|swap\w*|switch\w*|replac(?:e|ing)|chang(?:e|ing)|moving|tired|sick)(?: \w+){0,4}? ${BRANDS}\b|\b${BRANDS}\b.*\b(?:rash|headaches?|itch\w*|sick|at home|is done|is over|didnt|doesnt|off (?:my|our|the|limits))\b|\b${BRANDS}less\b`,
-);
 const PRINTED = PRODUCTS.flatMap((p) => [p.name, ...(p.names ?? []), ...(p.models ?? [])]);
 
 export function ruledOut(query: string, { no = true } = {}): { ids: Set<string>; rest: string; unread: boolean } {
