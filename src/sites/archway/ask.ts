@@ -15,6 +15,8 @@ export interface Ask {
   question: string;
   /** A plain question of ours they can add with one tap. It's never added for them. */
   suggest?: string;
+  /** Our plain question, wherever it is now: in the box or under it. It's about the item, so it leaves with the item. */
+  ours?: string;
   fields?: Field[];
   /** What to write, said beside the box and never in it. */
   hint?: string;
@@ -40,7 +42,7 @@ export const QUESTION = "Ask a question";
 export const askThis = (typed: string): Ask => ({ title: QUESTION, about: [], question: typed });
 
 /** The box opens with exactly what they typed, and offers our plain question under it. Only when they typed nothing is ours in the box. */
-export const opening = (typed: string, usual: string): Pick<Ask, "question" | "suggest"> => (typed ? { question: typed, suggest: usual || undefined } : { question: usual });
+export const opening = (typed: string, usual: string): Pick<Ask, "question" | "suggest" | "ours"> => ({ ...(typed ? { question: typed, suggest: usual || undefined } : { question: usual }), ours: usual || undefined });
 
 /** What the item's page warns of goes with it. */
 const warned = ({ warns: { lists, facility, askMilk } }: Product): Ask["about"] => [

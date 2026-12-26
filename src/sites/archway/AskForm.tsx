@@ -17,7 +17,7 @@ const PICKED = new Set(["Item", "Closest item listed", "Brand", "Maker", "Printi
  * One question about one thing. Nothing is sent.
  */
 export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
-  const { title, about, fields = [], hint, question, suggest } = ask;
+  const { title, about, fields = [], hint, question, suggest, ours } = ask;
   const [key] = useState(() => JSON.stringify([title, about, question]));
   const [draft, setDraft] = useState(() => drafts.get(key) ?? { question, values: {} });
   const [business, setBusiness] = useState(() => sender?.business || ask.business || "");
@@ -25,8 +25,11 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const [preview, setPreview] = useState(false);
   // Someone taps Taro, then writes "no taro, just matcha". They can take the item off, and put it back.
   const [off, setOff] = useState(() => takenOff.has(key));
+  const takenOut = ours !== undefined && question === ours && draft.question === "";
   const picked = about[0] && PICKED.has(about[0][0]) ? about[0][1] : undefined;
   const rows = off ? [] : about;
+  // Ours is only offered back once they have taken it out with the item.
+  const offer = suggest ?? (takenOut ? ours : undefined);
   const message = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -51,8 +54,12 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
 
   function takeOff(next: boolean) {
     setOff(next);
-    if (next) takenOff.add(key);
-    else takenOff.delete(key);
+    if (next) {
+      takenOff.add(key);
+      // Our own question asks about that item, so it goes too. Their words never do.
+      const text = draft.question;
+      if (ours && (text === ours || text.endsWith(`\n${ours}`))) write({ ...draft, question: text.slice(0, -ours.length).trimEnd() });
+    } else takenOff.delete(key);
     // The button they tapped is gone, so carry on in the box.
     box.current?.focus();
   }
@@ -132,17 +139,17 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
             {hint && <small>{hint}</small>}
             <textarea ref={box} name="question" rows={3} required value={draft.question} onChange={(e) => write({ ...draft, question: e.target.value })} />
           </label>
-          {suggest && !draft.question.includes(suggest) && (
+          {offer && !off && !draft.question.includes(offer) && (
             <button
               type="button"
               className="kit-suggest"
               onClick={() => {
-                write({ ...draft, question: [draft.question.trimEnd(), suggest].filter(Boolean).join("\n") });
+                write({ ...draft, question: [draft.question.trimEnd(), offer].filter(Boolean).join("\n") });
                 // The button goes once it's used, so the next thing to do is the box.
                 box.current?.focus();
               }}
             >
-              Add “{suggest}”
+              Add “{offer}”
             </button>
           )}
           <div className="kit-pair">

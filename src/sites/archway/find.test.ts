@@ -207,6 +207,7 @@ const ROUND_8: Case[] = [
   // Allergies
   c("coconut allergy Thai tea", 0, { near: ["thai-tea"] }), c("nut allergy java chip", 0, { near: ["java-chip"] }), c("does the taro have milk", 0, { near: ["taro"] }), c("nut free", 0, { near: 0 }), c("peanut allergy", 0, { near: 0 }), c("keep the dairy out", 0, { near: 0 }), c("nothing with dairy", 0, { near: 0 }), c("nothing with nuts", 0, { near: 0 }), c("leave out the taro", 0, { near: 0 }),
   c("omit Torani", 0, { near: 0 }), c("avoid Torani vanilla", 2), c("Torani-free vanilla", 2),
+  c("sick of lavazza", 0, { near: 0 }), c("not a fan of torani", 0, { near: 0 }), c("coffee, I don’t want Lavazza", 6), c("my wife hates coconut, any syrup", 0, { near: 0 }), c("coconut sensitivity frappe", 0, { near: 0 }), c("the", 0, { near: 0 }), c("hello", 0, { near: 0 }),
   c("strwberry", 5), c("robot coup", 0, { to: "/archway/machines#robot-coupe" }), c("46oz", 3),
   // The words go along to the page
   c("delivery to Saipan by Friday", 0, { to: "/archway/contact", lines: 2 }), c("delivery over $50 Guam", 0, { to: "/archway/contact", lines: 2 }),

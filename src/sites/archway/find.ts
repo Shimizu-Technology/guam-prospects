@@ -465,7 +465,7 @@ const PRICED = /@\s*\$?\d+(?:[.,]\d+)*|\$\s?\d+(?:[.,]\d+)* ?(?:each|ea|per|a)\b
 const FLAVOR_WORDS = new Set(PRODUCTS.flatMap((p) => tokens(p).name).filter((w) => w.length > 3 && !kindOf(w) && !WEAK.has(w) && !/\d/.test(w)));
 const NAMES = PRODUCTS.flatMap((p) => (/[“”]/.test(p.name) ? [p.name, p.name.replace(/[“”]/g, "")] : [p.name]));
 
-const RULING = /\b(?:(?:but )?not|(?:are|is)n['’]?t|no|except(?: for)?|without|minus|besides|other than|(?:anything|everything|all) but|instead of|omit|avoid(?:ing)?|skip|exclud(?:e|ing)|leave out|nothing (?:from|with|by))\s+(?:(?:the|any|from|your)\s+)*/gi;
+const RULING = /\b(?:hates?|dislikes?|sick of|tired of|can(?:no|['’]?)t stand|(?:do|does)n['’]?t (?:like|want|need)|not (?:a )?(?:big )?fans? of|(?:but )?not|(?:are|is)n['’]?t|no|except(?: for)?|without|minus|besides|other than|(?:anything|everything|all) but|instead of|omit|avoid(?:ing)?|skip|exclud(?:e|ing)|leave out|nothing (?:from|with|by))\s+(?:(?:the|any|from|your)\s+)*/gi;
 const BRANDS = [...new Set([...PRODUCTS.map((p) => p.brand), ...PARTNERS, ...MACHINE_BRANDS])];
 const BRAND_STARTS = BRANDS.map((name) => [name, tidy(name).join(" ")] as const);
 /** Enough of a brand to rule it out by: "Dr. Smoothie" by both words, "Lavazza" or "Curtis" by the one. */
@@ -627,6 +627,9 @@ export function find(query: string, typed = query.trim()): Found {
   if (!raw) return { items: [], related: [], leads: [], understood: false };
   if (!/[\p{L}\p{N}]/u.test(raw)) return { items: [], related: [], leads: [], understood: false, unread: true };
   if (ALL_OF_IT.test(raw.toLowerCase().replace(/[?.!]+$/, ""))) return { items: PRODUCTS, related: [], leads: [], understood: true };
+
+  // "The" is in a coffee's name, and nobody types it to find that.
+  if (/^(?:a|an|the|and|hello|hi)[.!? ]*$/i.test(raw)) return { items: [], related: [], leads: [], understood: false, unread: true };
 
   const { all, forms } = read(raw);
   const priced = all.some((w) => PRICE.has(w));
