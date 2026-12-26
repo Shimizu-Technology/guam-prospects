@@ -1,4 +1,4 @@
-import { clockTime, CUTOFF, donutDays, doors, holidayOn, holidayToday, longDate, nextShopDay, OPENS, shortDate, weekday, weekdayIndex, type OrderClock } from "./order-clock.ts";
+import { clockTime, CUTOFF, donutDays, doors, holidayOn, holidayToday, LAST, longDate, nextShopDay, OPENS, orderClockAt, shortDate, weekday, weekdayIndex, type OrderClock } from "./order-clock.ts";
 import { rule, type Subject } from "./rules.ts";
 
 /** Joins "by 2" and "at 6" so a line never ends between the two. */
@@ -59,14 +59,14 @@ function promiseLine(at: OrderClock, today: number): string {
 /** The whole rule with its days in it, for the pages that explain it. */
 export function promiseTerms(now: OrderClock): string {
   const { by, day } = rule({ item: BREAD, at: now }).promise!;
-  return `${weekday(day)} pickup: order with a deposit by 2${NB}pm ${by === now.today ? "today" : weekday(by)}, and it’s guaranteed.`;
+  return `${weekday(day)} pickup: order bread with a deposit by 2${NB}pm ${by === now.today ? "today" : weekday(by)}, and it’s guaranteed.`;
 }
 
 /** The bread rule at this hour, in one line. It closes every page that sells bread. */
 export const closing = (now: OrderClock) => (breadHoliday(now) === null ? promiseLine(now, now.today) : "Call to check pickup days.");
 
 /** What the promise rests on, after what needs no promise: anyone can walk in. */
-export const TERMS = "Most breads are in the shop daily. A deposit guarantees yours. Artisan breads take two days.";
+export const TERMS = "Baked fresh daily, with most varieties in the shop. A deposit guarantees yours. Artisan takes two days.";
 const HOLIDAYS = "The shop is open most holidays.";
 
 /** What the page says first: the clock, the bread they can have, and what to do about it. */
@@ -106,6 +106,12 @@ export function tryAt(now: OrderClock, shown: OrderClock): string {
     return `Orders in by${NB}2 are for ${dayName(promise!.day, now.today)}. It’s ${clockTime(now.minutes)} now, so ${then.holiday === null ? `yours is for ${weekday(then.promise!.day)}` : "call to check pickup days"}.`;
   }
   return `${past2 ? `That’s past${NB}2. ` : ""}${promiseLine(shown, now.today)}`;
+}
+
+/** What the slider is for. Near a big holiday every time on it says the same thing, so that's said first. */
+export function tryLine(now: OrderClock): string {
+  const near = [OPENS, CUTOFF, LAST].map((minutes) => breadHoliday(orderClockAt(sliderDay(now), minutes)));
+  return near.every((holiday) => holiday !== null) ? `${holidayNote(near[0]!, now.today)}. Call first, whatever time you order.` : "Slide it to see which day you’d pick up.";
 }
 
 /** The ticket on a shelf: the day in large type, and what it depends on under it. */

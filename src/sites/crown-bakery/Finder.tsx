@@ -1,12 +1,12 @@
 import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { createContext, Fragment, useContext, useDeferredValue, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { BreadArt, type BreadArtName } from "./BreadArt";
 import { CakeTop } from "./CakeTop";
 import { BASE, Jump, Photo, SEARCH_ID } from "./Frame";
 import { bands, FILLINGS, FROSTINGS, noticeText, pages, type Group, type Item, type Page } from "./menu";
 import { artisan } from "./opening";
-import { CLOSEST, find, NO_MATCH } from "./search";
+import { find, NO_MATCH, UNSURE } from "./search";
 import { aboutSize } from "./sizes";
 import { useShop, type Asking } from "./state";
 
@@ -19,6 +19,7 @@ const onPhone = {
   },
   now: () => window.matchMedia(PHONE).matches,
 };
+const toTop = (mark: HTMLElement) => window.scrollTo({ top: window.scrollY + mark.getBoundingClientRect().top, behavior: "instant" });
 /** Asks about a row with the words in the search box at that moment, even mid-word. */
 const AskHere = createContext<(about: Asking) => void>(() => {});
 
@@ -152,7 +153,14 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
 
 const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
+/** Over what we matched, once they've asked to see it. */
+const MATCHED = "Here’s what we matched. Your question goes as you typed it.";
 const KITCHEN = `${BASE}#kitchen`;
+
+/** "That’s on our donuts page." */
+function elsewhereLine(found: Page[]): string {
+  return `That’s on our ${found.join(" and ")} page${found.length > 1 ? "s" : ""}.`;
+}
 
 /** Jump links, a search that stays in reach until the list ends, and everything on the page. Each line opens one question. */
 export function Finder({ page, children }: { page: Page; /** How to order, set after the cake lists and reached from the jump row. */ children?: ReactNode }) {
@@ -166,13 +174,19 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const timer = useRef(0);
   const top = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const count = useRef<HTMLParagraphElement>(null);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const { noun, items, example } = pages[page];
   const words = useDeferredValue(query).trim();
-  const { rows, heading, dates, notes, sizes, regular, only, close, missing } = find(page, words, now);
+  const found = find(page, words, now);
+  const others = words && (!found.only || found.elsewhere) ? (Object.keys(pages) as Page[]).filter((key) => key !== page && (!found.elsewhere || key === found.elsewhere)).map((key) => ({ key, hits: find(key, words, now) })).filter(({ key, hits }) => hits.rows.length > 0 && !hits.close && (!hits.only || key === found.elsewhere)) : [];
+  // When we may have misread them, nothing we matched is shown or named until they tap for it. Another search closes it again.
+  const { state } = useLocation() as { state: { matched?: string } | null };
+  const shown = state?.matched === words;
+  const held = words !== "" && !shown && (!!found.held || others.some(({ hits }) => hits.held));
+  const { rows, heading, dates, notes, sizes, regular, only, close, missing } = held ? { ...find(page, "", now), heading: UNSURE } : found;
   // Under a list from the menu, the note is about everything that isn't on it.
   const after = only && rows.length > 0;
-  const others = words && !only ? (Object.keys(pages) as Page[]).filter((key) => key !== page).map((key) => ({ key, hits: find(key, words, now) })).filter(({ hits }) => hits.rows.length > 0 && !hits.close && !hits.only) : [];
   const jumps: [string, string][] =
     bands[page].length > 1 ? bands[page].flatMap((b): [string, string][] => [...(b.label ? ([[b.id, b.label]] as [string, string][]) : []), ...(b.then && children ? ([["ordering", "Ordering"]] as [string, string][]) : [])]) : [];
 
@@ -184,6 +198,29 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     setQuery(url);
   }, [url]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  // A link that brings a search with it opens at the search box, where typing would have put it. Back still returns to where they were.
+  const arrival = useRef({ search: url !== "", how: useNavigationType(), first: useLocation().key === "default" });
+  useEffect(() => {
+    const { search, how, first } = arrival.current;
+    const reloaded = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type !== "navigate";
+    if (!search || (how === "POP" && (!first || reloaded))) return;
+    let left = window.scrollY;
+    const go = () => {
+      if (!top.current) return;
+      toTop(top.current);
+      left = window.scrollY;
+    };
+    // On a first visit the type and the photo above it are still arriving. Once they have, it's set right, unless they've moved on.
+    const settled = () => Math.abs(window.scrollY - left) < 2 && go();
+    go();
+    const frame = requestAnimationFrame(go);
+    window.addEventListener("load", settled);
+    if (first) void document.fonts.ready.then(settled);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("load", settled);
+    };
+  }, []);
 
   /** Puts the words in the address. It replaces this page's own entry, so Back leaves the page instead of undoing letters. */
   function save() {
@@ -199,7 +236,14 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     timer.current = window.setTimeout(save, 250);
     // The box goes to the top of the screen, so the first results clear a phone keyboard, and a way to ask is in view on a short laptop.
     const mark = top.current;
-    if (next && mark && (mark.getBoundingClientRect().top < 0 || mark.getBoundingClientRect().top > window.innerHeight / 2 || onPhone.now())) requestAnimationFrame(() => window.scrollTo({ top: window.scrollY + mark.getBoundingClientRect().top, behavior: "instant" }));
+    if (next && mark && (mark.getBoundingClientRect().top < 0 || mark.getBoundingClientRect().top > window.innerHeight / 2 || onPhone.now())) requestAnimationFrame(() => toTop(mark));
+  }
+  /** Kept with this entry, so the list is still open when they come back to it. */
+  function showMatched() {
+    window.clearTimeout(timer.current);
+    saved.current = latest.current;
+    setParams({ q: latest.current }, { replace: true, state: { matched: words } });
+    count.current?.focus({ preventScroll: true });
   }
   function clear() {
     type("");
@@ -234,7 +278,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         </nav>
       )}
       <label className="cb-wrap cb-search-label" htmlFor={SEARCH_ID}>
-        Search the {items.length} {noun}
+        Search {items.length} {noun}
       </label>
       <div ref={top} />
       <div className="cb-search">
@@ -250,8 +294,8 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
           </div>
         </div>
       </div>
-      <p className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
-        {words ? (heading === NO_MATCH && others.length > 0 ? CLOSEST : heading) : "Pick an item to ask about it."}
+      <p ref={count} tabIndex={-1} className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
+        {!words ? "Pick an item to ask about it." : heading === NO_MATCH && others.length > 0 ? elsewhereLine(others.map(({ key }) => key)) : shown && rows.length > 0 ? MATCHED : heading}
       </p>
       {missing.length > 0 && <p className="cb-wrap cb-also">Also in your question: {missing.join(", ")}.</p>}
       {words && !after && dates.length + notes.length > 0 && (
@@ -323,8 +367,13 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
           <button type="button" className={rows.length > 0 || sizes.length > 0 || regular ? "cb-button cb-button-line" : "cb-button"} onClick={() => askHere({ kind: "search", words, page })}>
             Ask the bakery
           </button>
-          {others.map(({ key, hits }) => (
-            <Link key={key} className="cb-elsewhere" to={`${BASE}/${key}?q=${encodeURIComponent(words)}`}>
+          {held && (
+            <button type="button" className="cb-button cb-button-line" onClick={showMatched}>
+              Show what we matched
+            </button>
+          )}
+          {!held && others.map(({ key, hits }) => (
+            <Link key={key} state={shown ? { matched: words } : undefined} className="cb-elsewhere" to={`${BASE}/${key}?q=${encodeURIComponent(words)}`}>
               {hits.rows.length === 1 ? hits.rows[0]!.name : `${hits.rows.length} items`} in {pages[key].label}
               <ChevronRight size={20} aria-hidden="true" />
             </Link>

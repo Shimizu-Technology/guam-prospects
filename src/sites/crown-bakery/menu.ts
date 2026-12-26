@@ -103,6 +103,7 @@ const ALSO: Record<string, string> = {
   "Dinner Rolls (Plain)": "dinner roll",
   "Dinner Rolls (Whole Wheat)": "dinner roll",
   "Eclairs": "eclair",
+  "Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)": "twisted",
   "Tiramisu (Coffee Cake)": "tiramisu",
   "Cupcake cakes": "cup cake",
   "Latiya Kafe": "coffee cafe",
@@ -249,7 +250,7 @@ export const bands: Record<Page, Band[]> = {
       ground: "cream",
       groups: [
         group("Sweet breads", "Sweet breads", "breads", { lead: "next", art: "ensaymada" }),
-        group("Breakfast and savory", "Breakfast and savory", "breads", { art: "pig" }),
+        group("Breakfast and savory", "Breakfast and savory", "breads", { note: "Ask the bakery how far ahead to order these.", art: "pig" }),
       ],
     },
   ],
@@ -295,7 +296,7 @@ export const bands: Record<Page, Band[]> = {
 };
 
 export const pages: Record<Page, { label: string; noun: string; example: string; items: Item[] }> = {
-  breads: { label: "breads", noun: "breads", example: "Try pan de sal", items: bands.breads.flatMap((b) => b.groups.flatMap((g) => g.items)) },
+  breads: { label: "breads", noun: "breads and savory items", example: "Try pan de sal", items: bands.breads.flatMap((b) => b.groups.flatMap((g) => g.items)) },
   donuts: { label: "donuts", noun: "donuts", example: "Try maple bacon", items: bands.donuts.flatMap((b) => b.groups.flatMap((g) => g.items)) },
   cakes: { label: "cakes and pastries", noun: "cakes, pies, pastries and cookies", example: "Try carrot cake", items: bands.cakes.flatMap((b) => b.groups.flatMap((g) => g.items)) },
 };

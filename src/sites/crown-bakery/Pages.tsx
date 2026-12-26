@@ -21,9 +21,9 @@ export function Breads() {
     <>
       <section className="cb-wrap cb-intro cb-intro-breads">
         <div>
-          <h1>{call ? `Call first ${call}.` : "Most breads are in the shop daily."}</h1>
+          <h1>{call ? `Call first ${call}.` : "Baked fresh daily."}</h1>
           <p>
-            {!call && "Some are baked in small numbers. "}
+            {!call && "Most varieties are in the shop. Some are baked in small numbers. "}
             {shutDay !== null
               ? `${holidayNote(shutDay, now.today)}, so check what’s on the shelves and which days you can pick up.`
               : holiday !== null
@@ -71,7 +71,7 @@ export function Cakes() {
         <div>
           <CakeToday />
         </div>
-        <Photo name="haupia" className="cb-lead cb-topped" alt="Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava" sizes="(max-width: 999px) 100vw, 330px" priority fallback={<CakeTop w={9} h={9} round />} />
+        <Photo name="haupia" className="cb-lead cb-topped" alt="Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava" sizes="(max-width: 999px) 100vw, 480px" priority fallback={<CakeTop w={9} h={9} round />} />
       </section>
       <section className="cb-sizes on-dark" aria-labelledby="cb-feeding">
         <div className="cb-wrap">
@@ -181,7 +181,7 @@ export function Visit() {
         <h2>Getting your bread</h2>
         <ol>
           <li>
-            <strong>Come in</strong> Most breads are in the shop daily. Some are baked in small numbers, so call if you’re coming for one in particular.
+            <strong>Come in</strong> The bread is baked fresh daily, with most varieties in the shop. Some are baked in small numbers, so call if you’re coming for one in particular.
           </li>
           <li>
             <strong>Be sure of it</strong>{" "}

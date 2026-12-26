@@ -5,9 +5,10 @@ import { CLOSES, CUTOFF, donutDays, holidayOn, longDate, nextShopDay, weekday, w
  * Every date on the site comes from `rule`. Nothing else adds days up.
  *
  * What Crown Bakery publishes:
- *  - most breads are in the shop daily, 6 am to 8 pm
+ *  - its bread is baked fresh daily, and most varieties are in the shop, 6 am to 8 pm
  *  - a bread order with a deposit by 2 pm is guaranteed for pickup the next day
  *  - the four artisan breads take two days
+ *  - regular and wholesale orders have no published terms, and breakfast and savory items no notice, so nothing is promised for either
  *  - some cakes take 3 or 4 days, some only from 8 × 12 in up. Custom and large cakes need notice, with no number given
  *  - a photo cake needs its order and picture 24 hours ahead, some longer. A same-day print depends on staff, for a rush fee
  *  - maple bacon donuts are made Sunday and Wednesday, ube Tuesday and Thursday
@@ -21,6 +22,8 @@ export interface Order {
   size?: string;
   /** With a photo printed on top. */
   photo?: boolean;
+  /** A kitchen's regular order. The bakery publishes no terms for one. */
+  regular?: boolean;
   /** The day they asked for. */
   day?: number;
   /** When the order is made. The slider passes the time it shows. */
@@ -64,12 +67,12 @@ const UNSAID = 4;
 /** "Friday, January 1 is New Year’s Day. The shop is open most holidays, so call first." */
 export const holidayLine = (holiday: number) => `${longDate(holiday)} is ${holidayOn(holiday)}. The shop is open most holidays, so call first.`;
 
-export function rule({ item = {}, size, photo, day, at }: Order): Rule {
+export function rule({ item = {}, size, photo, regular, day, at }: Order): Rule {
   const { today, minutes } = at;
   const placed = nextShopDay(at);
   const past2 = minutes > CUTOFF && minutes < CLOSES;
   const by = minutes <= CUTOFF ? today : today + 1;
-  const promise = item.lead === "next" ? { by, day: by + 1 } : null;
+  const promise = item.lead === "next" && !regular ? { by, day: by + 1 } : null;
   const sized = !item.notice?.from || (size !== undefined && !isRound(size));
   const notice = item.lead === "artisan" ? 2 : item.notice && sized ? item.notice.days : null;
   const earliest = notice === null ? null : placed + notice;
@@ -110,6 +113,8 @@ export function rule({ item = {}, size, photo, day, at }: Order): Rule {
     named.push(placed + days);
     const needs = item.lead === "artisan" ? "Artisan breads take two days" : `${notice === null ? `Sizes from ${item.notice!.from} need` : item.notice!.from ? "This size needs" : "Any size needs"} ${days} days`;
     limits.push({ kind: "too-soon", text: `${needs}, so ${longDate(placed + days)} at the earliest.` });
+  } else if (item.notice?.from && size !== undefined && isRound(size) && day < placed + item.notice.days) {
+    limits.push({ kind: "notice", text: `Ask about availability for the ${size.replace("\u00a0in", "-\u2060inch")}.` });
   } else if (onRequest && day < placed + UNSAID) {
     limits.push({ kind: "notice", text: `${item.custom ? "Custom cakes need" : "This size needs"} advance notice, so ask how much.` });
   }
@@ -127,7 +132,7 @@ export function rule({ item = {}, size, photo, day, at }: Order): Rule {
 }
 
 /** These say themselves what they're about, or are about the whole shop. */
-const NAMES_ITSELF = /^(?:Artisan|Custom|For a photo|The shop)/;
+const NAMES_ITSELF = /^(?:Artisan|Ask about|Custom|For a photo|The shop)/;
 const list = (names: string[]) => (names.length > 3 ? `${names[0]}, ${names[1]} and ${names.length - 2} more` : names.join(", ").replace(/, ([^,]*)$/, " and $1"));
 
 /** The same lines for several items at once. When a line isn't true of all of them, or there's more in the order, it names the ones it's about. */

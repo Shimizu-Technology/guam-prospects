@@ -5,6 +5,8 @@ import type { Asking } from "./state";
 interface Ours {
   text: string;
   at: number;
+  /** It went in with a line break of its own in front of it. */
+  broke?: boolean;
 }
 
 /** What they've filled in on a sheet. Nothing here is ever filled in for them. */
@@ -58,7 +60,7 @@ const startsWithTheirs = (asking: Asking) => asking.kind === "search" || !!askin
 export function formFor(asking: Asking, draft: Draft, now: OrderClock, tried?: OrderClock): Form {
   const tapped = picked(asking);
   const off = tapped !== null && !!draft.off;
-  const whole = question(asking, now, tried);
+  const whole = question(asking, now, tried, draft.words);
   // Until they change it, the plain question follows the clock. It's about the item, so it leaves with it. Anything they typed stays.
   const words = draft.words ?? (off && !startsWithTheirs(asking) ? "" : whole.text);
   const { day = "", dayAt = now, size = "", flavor = "", wording = "", photo = false } = draft;
@@ -102,14 +104,15 @@ export const messageFor = ({ about, asked, words, fields }: Form, who: { name: s
 const oursIn = (asking: Asking, draft: Draft, { words }: Form): Ours[] => draft.ours ?? (draft.words === undefined && !startsWithTheirs(asking) && words ? [{ text: words, at: 0 }] : []);
 
 /** Where a question of ours is after they edit the box. Once they change its own words it's theirs. */
-function follow(before: string, after: string, { text, at }: Ours): Ours[] {
+function follow(before: string, after: string, one: Ours): Ours[] {
+  const { text, at } = one;
   let same = 0;
   while (same < before.length && same < after.length && before[same] === after[same]) same++;
-  if (same >= at + text.length) return [{ text, at }];
+  if (same >= at + text.length) return [one];
   let tail = 0;
   while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
   const moved = at + after.length - before.length;
-  if (before.length - tail <= at && after.startsWith(text, moved)) return [{ text, at: moved }];
+  if (before.length - tail <= at && after.startsWith(text, moved)) return [{ ...one, at: moved }];
   // Pasted over with more on both sides: it's still ours when it's there once.
   const only = after.indexOf(text);
   return only >= 0 && only === after.lastIndexOf(text) ? [{ text, at: only }] : [];
@@ -120,8 +123,9 @@ export const typeWords = (asking: Asking, draft: Draft, form: Form, words: strin
 
 /** One of our questions, added under what's in the box. */
 export function addOffer(asking: Asking, draft: Draft, form: Form, offer: string, now: OrderClock): Draft {
-  const words = [form.words.trimEnd(), offer].filter(Boolean).join("\n");
-  return { ...draft, words, since: now, ours: [...oursIn(asking, draft, form), { text: offer, at: words.length - offer.length }] };
+  const broke = /\S[^\n]*$/.test(form.words);
+  const words = `${form.words.trim() ? form.words : ""}${broke ? "\n" : ""}${offer}`;
+  return { ...draft, words, since: now, ours: [...oursIn(asking, draft, form), { text: offer, at: words.length - offer.length, broke }] };
 }
 
 /** Our own questions say "this", so they leave with the item wherever they are, and come back with it if nothing changed. Their words never leave, even when they're the same. */
@@ -130,8 +134,13 @@ export function takeOff(asking: Asking, draft: Draft, form: Form): Draft {
   const ours = oursIn(asking, draft, form);
   const after = [...ours].sort((a, b) => b.at - a.at).reduce((text, one) => {
     const [head, tail] = [text.slice(0, one.at), text.slice(one.at + one.text.length)];
-    const gap = head.trim() && tail.trim() ? (/\n\s*$/.test(head) || /^\s*\n/.test(tail) ? "\n" : " ") : "";
-    return head.trimEnd() + gap + tail.trimStart();
+    const theirs = one.broke && head.endsWith("\n") ? head.slice(0, -1) : head;
+    if (!theirs.trim()) return tail.trimStart();
+    if (!tail.trim()) return theirs.replace(/[ \t]+$/, "");
+    // Between two of their own lines, the wider of the two spaces stays, so a blank line they left is still there.
+    const [end, start] = [/\s*$/.exec(theirs)![0], /^\s*/.exec(tail)![0]];
+    const lines = (space: string) => space.split("\n").length;
+    return theirs.trimEnd() + ((lines(start) > lines(end) ? start : end) || start || " ") + tail.trimStart();
   }, form.words);
   return { ...draft, off: true, own: false, words: after, ours: [], cut: { before: form.words, after, ours } };
 }

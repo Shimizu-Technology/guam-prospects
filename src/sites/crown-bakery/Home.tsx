@@ -7,7 +7,7 @@ import { CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
 import { BASE, CALL, Photo } from "./Frame";
 import { artisanShelf, everydayShelf, kitchenBreads, pages } from "./menu";
-import { artisan, breadHoliday, breadTicket, cakeHoliday, callDay, dayName, holidayNote, isPast, opening, pickupAt, sliderDay, sliderRest, tryAt, type Ticket } from "./opening";
+import { artisan, breadHoliday, breadTicket, cakeHoliday, callDay, dayName, holidayNote, isPast, opening, pickupAt, sliderDay, sliderRest, tryAt, tryLine, type Ticket } from "./opening";
 import { clockTime, CLOSES, CUTOFF, doors, holidayOn, LAST, nextShopDay, OPENS, orderClockAt } from "./order-clock";
 import site from "./site.json";
 import { useShop } from "./state";
@@ -209,7 +209,7 @@ export function Home() {
             </div>
             <DayRail />
             <p className="cb-try-says" role="status">
-              {trial === null ? "Slide it to see which day you’d pick up." : tryAt(now, shown)}
+              {trial === null ? tryLine(now) : tryAt(now, shown)}
             </p>
           </div>
         </section>
@@ -220,7 +220,7 @@ export function Home() {
               <div className="cb-shelf-head">
                 <h2 id="cb-loaves">{doorsDay !== null && holiday !== null ? "Call first for bread" : trial !== null ? `${isPast(now, shown) ? "If you’d ordered" : `If you order${shown.today === now.today ? "" : ` ${dayName(shown.today, now.today)}`}`} at ${clockTime(shown.minutes)}` : "On the shelves"}</h2>
                 <p>
-                  {doorsDay === null ? holiday !== null && "Most breads are in the shop daily. " : holiday === null && `${holidayNote(doorsDay, now.today)}, so call before you come. `}
+                  {doorsDay === null ? holiday !== null && "Most varieties are in the shop. " : holiday === null && `${holidayNote(doorsDay, now.today)}, so call before you come. `}
                   {holiday === null ? "With a deposit, yours is guaranteed for the day on its ticket." : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
                 </p>
               </div>
@@ -235,7 +235,7 @@ export function Home() {
             </div>
             <p className="cb-window-foot">
               The sourdough is naturally leavened with the bakery’s own starter, adopted from San Francisco.{" "}
-              <Link to={`${BASE}/breads`}>See all {pages.breads.items.length} breads</Link>
+              <Link to={`${BASE}/breads`}>See all {pages.breads.items.length} breads and savory items</Link>
             </p>
           </div>
         </section>

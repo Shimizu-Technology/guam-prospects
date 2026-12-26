@@ -1790,8 +1790,17 @@
     .cb-box-grid > div {
       padding-block: 40px;
     }
+    /* To the edge of the page, until that would be wider than the 600 px picture. */
     .cb-box-grid .cb-photo {
       align-self: stretch;
+      justify-self: end;
+      width: calc(100% + max(var(--cb-gutter), (100vw - 1240px) / 2));
+      max-width: 600px;
+    }
+    @media (min-width: 1249px) {
+      .cb-box-grid .cb-photo {
+        width: 100%;
+      }
       margin-left: calc(-1 * max(var(--cb-gutter), (100vw - 1240px) / 2));
     }
     .cb-box-grid .cb-photo img {
@@ -2144,7 +2153,7 @@
     }
     /* Short enough that the whole size chart under it, captions and all, fits the first screen. */
     .cb-intro-cakes {
-      grid-template-columns: 1fr 320px;
+      grid-template-columns: 1fr min(44%, 480px);
       gap: 48px;
       padding-top: 6px;
     }
