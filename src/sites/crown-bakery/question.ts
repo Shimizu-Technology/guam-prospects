@@ -264,7 +264,9 @@ export function cautions(about: Asking, now: OrderClock, { question: words, day:
       return /custom/i.test(theirs) ? lines : [...lines.filter((line) => /so call first\.$/.test(line)), ...limitLines([{ page: "cakes" }], order)].filter((line, i, all) => all.indexOf(line) === i);
     }
     if (rows.length > 0 && !held && day !== undefined) return dates;
-    return limitLines([page === "cakes" ? CUSTOM : page === "breads" ? { lead: "next" } : {}], { ...order, size: undefined }).filter((line) => day === undefined || !/^(?:Custom|The cutoff)/.test(line));
+    // With no day, a holiday is only near what they name now, not the item they took off or tapped before.
+    if (day === undefined) return held || rows.length === 0 || rows.length > 3 ? [] : limitLines(rows, order);
+    return limitLines([page === "cakes" ? CUSTOM : page === "breads" ? { lead: "next" } : {}], { ...order, size: undefined }).filter((line) => !/^(?:Custom|The cutoff)/.test(line));
   }
   if (about.kind === "supply") return limitLines([{ lead: "next" }], { ...order, regular: true });
   if (about.kind === "item" && !about.item.custom && !madeToOrder(about.item)) return limitLines([about.item], { ...order, regular: about.kitchen || isRegular(page, theirs) });

@@ -185,7 +185,7 @@ export function Visit() {
           </li>
           <li>
             <strong>Be sure of it</strong>{" "}
-            {bread !== null ? `${holidayNote(bread, now.today)}, so call to check pickup days.` : `Bread ordered by 2 pm is for the next day. ${promiseTerms(now)}`}
+            {bread !== null ? `${holidayNote(bread, now.today)}, so call to check pickup days.` : promiseTerms(now)}
           </li>
           <li>
             <strong>Artisan takes two days</strong> Baguettes, sourdough boules, ciabatta and plain bagels ferment and proof longer. {artisan(now).line}

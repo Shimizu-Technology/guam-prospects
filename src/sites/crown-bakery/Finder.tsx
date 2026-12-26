@@ -162,7 +162,7 @@ const KITCHEN = `${BASE}#kitchen`;
 
 /** "That’s on our donuts page." */
 function elsewhereLine(found: Page[]): string {
-  return `That’s on our ${found.join(" and ")} page${found.length > 1 ? "s" : ""}.`;
+  return `That’s on the ${found.join(" and ")} page${found.length > 1 ? "s" : ""}.`;
 }
 
 /** Jump links, a search that stays in reach until the list ends, and everything on the page. Each line opens one question. */
@@ -183,13 +183,19 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const words = useDeferredValue(query).trim();
   const search = useSearch(query !== "");
   const find = search?.find ?? (() => WAITING);
-  const found = find(page, words, now);
-  const others = words && (!found.only || found.elsewhere) ? (Object.keys(pages) as Page[]).filter((key) => key !== page && (!found.elsewhere || key === found.elsewhere)).map((key) => ({ key, hits: find(key, words, now) })).filter(({ key, hits }) => hits.rows.length > 0 && !hits.close && (!hits.only || key === found.elsewhere)) : [];
   // When we may have misread them, nothing we matched is shown or named until they tap for it. Another search closes it again.
   const { state } = useLocation() as { state: { matched?: string } | null };
   const shown = state?.matched === words;
+  /** After that tap, only what reads plainly on its own. The rest may be what they don't want. */
+  const look = (on: Page): Found => {
+    const all = find(on, words, now);
+    return shown && all.held && search ? (search.matchedIn(on, words, now) ?? { ...find(on, "", now), heading: search.UNSURE }) : all;
+  };
+  const found = look(page);
+  const others = words && (!found.only || found.elsewhere) ? (Object.keys(pages) as Page[]).filter((key) => key !== page && (!found.elsewhere || key === found.elsewhere)).map((key) => ({ key, hits: look(key) })).filter(({ key, hits }) => hits.rows.length > 0 && !hits.close && (!hits.only || key === found.elsewhere)) : [];
   const held = words !== "" && !shown && (!!found.held || others.some(({ hits }) => hits.held));
   const { rows, heading, dates, notes, sizes, regular, only, close, missing } = held ? { ...find(page, "", now), heading: search!.UNSURE } : found;
+  const showable = held && (Object.keys(pages) as Page[]).some((key) => (key === page ? found.held : others.some((other) => other.key === key)) && search!.matchedIn(key, words, now));
   // Under a list from the menu, the note is about everything that isn't on it.
   const after = only && rows.length > 0;
   const jumps: [string, string][] =
@@ -377,7 +383,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
           <button type="button" className={rows.length > 0 || sizes.length > 0 || regular ? "cb-button cb-button-line" : "cb-button"} onClick={() => askHere({ kind: "search", words, page })}>
             Ask the bakery
           </button>
-          {held && (
+          {showable && (
             <button type="button" className="cb-button cb-button-line" onClick={showMatched}>
               Show what we matched
             </button>

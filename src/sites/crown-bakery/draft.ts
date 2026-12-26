@@ -7,6 +7,8 @@ interface Ours {
   at: number;
   /** It went in with a line break of its own in front of it. */
   broke?: boolean;
+  /** They tapped Add, so it stays whatever else they type. */
+  added?: boolean;
 }
 
 /** What they've filled in on a sheet. Nothing here is ever filled in for them. */
@@ -119,24 +121,12 @@ function follow(before: string, after: string, one: Ours): Ours[] {
   if (before.length - tail <= at && after.startsWith(text, moved)) return [{ ...one, at: moved }];
   // Pasted over with more on both sides: it's still ours when it's there once.
   const only = after.indexOf(text);
-  return only >= 0 && only === after.lastIndexOf(text) ? [{ text, at: only }] : [];
+  return only >= 0 && only === after.lastIndexOf(text) ? [{ ...one, at: only }] : [];
 }
 
-/** What they typed in the box. */
-export const typeWords = (asking: Asking, draft: Draft, form: Form, words: string, now: OrderClock): Draft => ({ ...draft, words, since: now, ours: oursIn(asking, draft, form).flatMap((one) => follow(form.words, words, one)) });
-
-/** One of our questions, added under what's in the box. */
-export function addOffer(asking: Asking, draft: Draft, form: Form, offer: string, now: OrderClock): Draft {
-  const broke = /\S[^\n]*$/.test(form.words);
-  const words = `${form.words.trim() ? form.words : ""}${broke ? "\n" : ""}${offer}`;
-  return { ...draft, words, since: now, ours: [...oursIn(asking, draft, form), { text: offer, at: words.length - offer.length, broke }] };
-}
-
-/** Our own questions say "this", so they leave with the item wherever they are, and come back with it if nothing changed. Their words never leave, even when they're the same. */
-export function takeOff(asking: Asking, draft: Draft, form: Form): Draft {
-  if (draft.words === undefined) return { ...draft, off: true, own: false };
-  const ours = oursIn(asking, draft, form);
-  const after = [...ours].sort((a, b) => b.at - a.at).reduce((text, one) => {
+/** The box without some of our questions, and with every word of theirs. */
+const without = (words: string, ours: Ours[]): string =>
+  [...ours].sort((a, b) => b.at - a.at).reduce((text, one) => {
     const [head, tail] = [text.slice(0, one.at), text.slice(one.at + one.text.length)];
     const theirs = one.broke && head.endsWith("\n") ? head.slice(0, -1) : head;
     if (!theirs.trim()) return tail.trimStart();
@@ -145,7 +135,35 @@ export function takeOff(asking: Asking, draft: Draft, form: Form): Draft {
     const [end, start] = [/\s*$/.exec(theirs)![0], /^\s*/.exec(tail)![0]];
     const lines = (space: string) => space.split("\n").length;
     return theirs.trimEnd() + ((lines(start) > lines(end) ? start : end) || start || " ") + tail.trimStart();
-  }, form.words);
+  }, words);
+
+/**
+ * What they typed in the box. The question the sheet opened with is there for someone who has none of their own, so it steps out
+ * as they start one, and it's offered under the box instead. One they added with a tap, or changed, stays.
+ * `mid` is while a phone keyboard is still putting a word together, when the box can't be touched.
+ */
+export function typeWords(asking: Asking, draft: Draft, form: Form, words: string, now: OrderClock, mid = false): Draft {
+  const ours = oursIn(asking, draft, form).flatMap((one) => follow(form.words, words, one));
+  const opened = ours.filter(({ added }) => !added);
+  const alone = mid || opened.length === 0 ? words : without(words, opened);
+  if (alone === words || !without(words, ours).trim()) return { ...draft, words, since: now, ours };
+  const [first] = opened;
+  // One they added stays where it was, less what left in front of it.
+  return { ...draft, words: alone, since: now, ours: ours.filter(({ added }) => added).map((one) => ({ ...one, at: one.at > first!.at ? alone.indexOf(one.text, Math.max(0, one.at - (words.length - alone.length))) : one.at })) };
+}
+
+/** One of our questions, added under what's in the box. */
+export function addOffer(asking: Asking, draft: Draft, form: Form, offer: string, now: OrderClock): Draft {
+  const broke = /\S[^\n]*$/.test(form.words);
+  const words = `${form.words.trim() ? form.words : ""}${broke ? "\n" : ""}${offer}`;
+  return { ...draft, words, since: now, ours: [...oursIn(asking, draft, form), { text: offer, at: words.length - offer.length, broke, added: true }] };
+}
+
+/** Our own questions say "this", so they leave with the item wherever they are, and come back with it if nothing changed. Their words never leave, even when they're the same. */
+export function takeOff(asking: Asking, draft: Draft, form: Form): Draft {
+  if (draft.words === undefined) return { ...draft, off: true, own: false };
+  const ours = oursIn(asking, draft, form);
+  const after = without(form.words, ours);
   return { ...draft, off: true, own: false, words: after, ours: [], cut: { before: form.words, after, ours } };
 }
 /** The other address, with a tap. A field they left empty isn't one they've filled in. */

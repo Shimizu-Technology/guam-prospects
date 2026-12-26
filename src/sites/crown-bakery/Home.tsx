@@ -10,10 +10,13 @@ import { artisanShelf, everydayShelf, kitchenBreads, pages } from "./menu";
 import { artisan, breadHoliday, breadTicket, cakeHoliday, callDay, dayName, holidayNote, isPast, opening, pickupAt, sliderDay, sliderRest, tryAt, tryLine, type Ticket } from "./opening";
 import { clockTime, CLOSES, CUTOFF, doors, holidayOn, LAST, nextShopDay, OPENS, orderClockAt } from "./order-clock";
 import site from "./site.json";
-import { useShop } from "./state";
+import { useShop, type Trial } from "./state";
 
 /** The knob's width. The track runs from its middle at one end to its middle at the other. */
 const KNOB = 22;
+
+/** How far a finger goes before it can be a drag. A thumb scrolling the page leans 13 to 35 degrees. */
+const DRAG = 10;
 
 /** How far along the day a time is, 0 at 6 am and 1 at 8 pm. */
 const along = (minutes: number) => (minutes - OPENS) / (CLOSES - OPENS);
@@ -31,8 +34,8 @@ function DayRail() {
   const says = pickupAt(orderClockAt(day, value));
   const track = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  /** Where a finger went down, until it moves sideways and becomes a drag. */
-  const press = useRef<{ x: number; dragging: boolean } | null>(null);
+  /** Where a finger went down and the time before it did. It's a drag once it has gone well sideways, and further that way than up or down. */
+  const press = useRef<{ x: number; y: number; dragging: boolean; before: Trial | null } | null>(null);
 
   const name = dayName(day, now.today);
   // Before 6 the slider can only start when they open, so it says so.
@@ -71,23 +74,29 @@ function DayRail() {
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          press.current = { x: e.clientX, dragging: e.pointerType === "mouse" };
+          press.current = { x: e.clientX, y: e.clientY, dragging: e.pointerType === "mouse", before: trial };
           if (press.current.dragging) point(e.clientX, true);
         }}
         onPointerMove={(e) => {
           const down = press.current;
           if (!down) return;
-          if (Math.abs(e.clientX - down.x) > 3) down.dragging = true;
+          const [across, along] = [Math.abs(e.clientX - down.x), Math.abs(e.clientY - down.y)];
+          if (across >= DRAG && across > along) down.dragging = true;
           if (down.dragging) point(e.clientX);
         }}
         onPointerUp={(e) => {
           const down = press.current;
           if (!down) return;
           press.current = null;
-          point(e.clientX, Math.abs(e.clientX - down.x) <= 3);
+          const tapped = Math.hypot(e.clientX - down.x, e.clientY - down.y) < DRAG;
+          // A swipe up the page that starts here changes nothing.
+          if (!down.dragging && !tapped) return;
+          point(e.clientX, tapped);
           input.current?.focus({ preventScroll: true });
         }}
         onPointerCancel={() => {
+          // The browser has taken the finger over to scroll the page, so the time goes back to what it was.
+          if (press.current?.dragging) setTrial(press.current.before);
           press.current = null;
         }}
       >
@@ -168,7 +177,7 @@ export function Home() {
       <section className="cb-hero" aria-label="Bread today and tomorrow">
         <div className="cb-wrap cb-hero-grid">
           <div className="cb-counter">
-            <Photo name="challah" alt="Braided challah with sesame on a baking tray" sizes="(max-width: 999px) 100vw, 620px" priority fallback={<BreadArt name="pullman" eager />} />
+            <Photo name="challah" alt="Braided challah with sesame on a baking tray" sizes="(max-width: 999px) 320px, 480px" priority fallback={<BreadArt name="pullman" eager />} />
           </div>
           <div className="cb-hero-text">
             <h1 className="cb-sentence">
@@ -299,7 +308,7 @@ export function Home() {
         <div className="cb-wrap cb-shop-grid">
           <Photo later name="shop" alt="Crown Bakery’s two-story building in Barrigada, with its green and cream striped awning" sizes="(max-width: 699px) 100vw, 600px" fallback={<ShopArt />} />
           <div>
-            <h2>In Barrigada since 1972.</h2>
+            <h2>Founded in 1972. Over 50 years in Barrigada.</h2>
             <p>
               {site.contact.street}, at the Barrigada <span className="cb-nowrap">Tri-Intersection</span>. {site.contact.landmarks}.
             </p>

@@ -82,6 +82,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (draft.words !== undefined) edit(typeWords(asking, draft, form, words, draft.since ?? now));
     setPreview(true);
   };
   const box = useRef<HTMLTextAreaElement>(null);
@@ -179,7 +180,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
           </div>
           <label className="kit-field">
             <span>Your question</span>
-            <textarea ref={box} rows={3} required value={words} onChange={(e) => edit(typeWords(asking, draft, form, e.target.value, now))} />
+            <textarea ref={box} rows={3} required value={words} onChange={(e) => edit(typeWords(asking, draft, form, e.target.value, now, (e.nativeEvent as InputEvent).isComposing))} onCompositionEnd={(e) => edit(typeWords(asking, draft, form, e.currentTarget.value, now))} />
           </label>
           {elsewhere && (
             <button type="button" className="kit-suggest" onClick={() => change(sendTo(draft, elsewhere))}>
