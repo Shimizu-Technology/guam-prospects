@@ -30,7 +30,7 @@ export function plain(text: string): string {
   );
   return s
     // "can you" is a question. A can of Sprite isn't.
-    .replace(/\bcan (?=(?:you|u|ya|i|we|it|they|someone|anyone)\b)/g, "")
+    .replace(/\bcan (?=(?:you|u|ya|i|we|it|they|someone|anyone)\b)/g, "").replace(/\b(i|we|you|u|they|that|who|someone) can\b/g, "$1")
     .replace(/\b(?:fl|fluid) ?(?=oz|ounce)/g, "")
     .replace(/\s+/g, " ").trim();
 }

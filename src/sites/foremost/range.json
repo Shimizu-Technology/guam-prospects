@@ -74,7 +74,8 @@
   "tall": 98,
   "tint": "#a9d0ec",
   "full": "Quench purified water, 1.5 L",
-  "also": "purified drinking foremost"
+  "also": "purified drinking foremost",
+  "says": "Container"
  },
  {
   "id": "quench-600",
@@ -107,7 +108,8 @@
   "also": "purified drinking foremost",
   "cut": "quench-350",
   "tall": 64,
-  "tint": "#a9d0ec"
+  "tint": "#a9d0ec",
+  "says": "Container"
  },
  {
   "id": "blend-classic",
@@ -160,7 +162,9 @@
   "pack": "Single bottle",
   "cut": "super-vanilla",
   "tall": 62,
-  "tint": "#d9b66c"
+  "tint": "#d9b66c",
+  "unsized": true,
+  "says": "Container"
  },
  {
   "id": "super-mocha",
@@ -169,7 +173,9 @@
   "pack": "Single bottle",
   "cut": "super-mocha",
   "tall": 62,
-  "tint": "#8a5a3c"
+  "tint": "#8a5a3c",
+  "unsized": true,
+  "says": "Container"
  },
  {
   "id": "super-protein",
@@ -178,7 +184,9 @@
   "pack": "25 g protein, 1 g sugar",
   "cut": "super-protein",
   "tall": 62,
-  "tint": "#a8745a"
+  "tint": "#a8745a",
+  "unsized": true,
+  "says": "Nutrition"
  },
  {
   "id": "indulgence-banana",

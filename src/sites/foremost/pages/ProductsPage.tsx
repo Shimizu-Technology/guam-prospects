@@ -5,7 +5,7 @@ import { Patch, Spot, type SpotShape } from "../art/art";
 import { Cutout } from "../art/LazyCutout";
 import { GROUPS, packLine, PRODUCTS, type Group, type Product } from "../data";
 import { CANT_TELL, firstOf, searchProducts, sideOf, type Found } from "../find";
-import { aboutPlace, contactsFor, GUAM, ISLANDS, SAIPAN, tel, whole, type Island, type Office, type Side } from "../places";
+import { aboutPlace, contactsFor, GUAM, ISLANDS, listed, SAIPAN, tel, whole, type Island, type Office, type Side } from "../places";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
@@ -68,7 +68,7 @@ function Names({ items }: { items: Product[] }) {
 }
 
 /** The office for the place they picked, by name, with its number. The same one the inquiry names. */
-function GoesTo({ place, side }: { place?: Island; side: Side }) {
+function GoesTo({ place, side }: { place?: Island | Island[]; side: Side }) {
   return contactsFor(place, side).map((c, i) => (
     <Fragment key={c.phone}>
       {i > 0 && " or "}
@@ -105,7 +105,6 @@ function Section({ group, items, children }: { group: Group; items: Product[]; c
 
 const matches = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
 const NO_MATCH = "We couldn’t match that wording. Ask us.";
-const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
 
 /** How many rows, or that they're only close. It never says what an item is or isn't. A long search isn't read back. */
 const headline = (f: Found, typed: string) => `${f.items.length > 0 ? matches(f.items.length) : "Closest matches"}${typed.length > 40 ? "" : ` for “${typed}”`}`;
@@ -189,7 +188,7 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
     <div className="hits">
       {(f.sister || f.say) && (
         <p className="hits-say">
-          {f.sister && `${f.sister} is a Coca-Cola brand too, so ask us about it.`} {f.say}
+          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say}
         </p>
       )}
       {f.sister && <div className="btns">{askThis}</div>}
@@ -209,7 +208,7 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
         </p>
       )}
       <p>
-        Questions go to <GoesTo place={(f.places.length === 1 ? f.places[0] : undefined) ?? place} side={sideOf(f)} />.
+        Questions go to <GoesTo place={f.places.length > 0 ? f.places : place} side={sideOf(f)} />.
       </p>
     </div>
   );

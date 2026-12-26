@@ -4,9 +4,10 @@ const root = new URL("../../../../", import.meta.url).pathname;
 const server = await createServer({ root, configFile: false, appType: "custom", logLevel: "error", server: { middlewareMode: true, watch: null, hmr: false }, optimizeDeps: { noDiscovery: true, include: [] } });
 const { searchProducts, firstOf } = await server.ssrLoadModule("/src/sites/foremost/find.ts");
 const { messageOf, sheetFor } = await server.ssrLoadModule("/src/sites/foremost/sheet.ts");
-const { PRODUCTS } = await server.ssrLoadModule("/src/sites/foremost/data.ts");
-const { contactsFor, islandFor } = await server.ssrLoadModule("/src/sites/foremost/places.ts");
-export { contactsFor, firstOf, islandFor, messageOf, PRODUCTS, searchProducts, sheetFor };
+const { isCoke, PRODUCTS } = await server.ssrLoadModule("/src/sites/foremost/data.ts");
+const { contactsFor, islandFor, listed } = await server.ssrLoadModule("/src/sites/foremost/places.ts");
+const { plain } = await server.ssrLoadModule("/src/sites/foremost/words.ts");
+export { contactsFor, firstOf, isCoke, islandFor, listed, messageOf, plain, PRODUCTS, searchProducts, sheetFor };
 export const done = async (failed) => {
   await server.close();
   process.exit(failed > 0 ? 1 : 0);
@@ -21,6 +22,6 @@ export function answer(search) {
   return {
     search, kind: f.kind, count: f.items.length, close: f.close.length, first, sister: f.sister ?? null, say: f.say ?? null,
     places: f.places.map((p) => p.id).join(" "), title: sheet.title, amount: Object.fromEntries(sheet.about).Amount ?? null, question: sheet.question,
-    to: contactsFor(islandFor(sheet.place), sheet.side).map((c) => c.label).join(" + "),
+    to: contactsFor(sheet.places, sheet.side).map((c) => c.label).join(" + "),
   };
 }

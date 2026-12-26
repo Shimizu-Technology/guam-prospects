@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Sheet } from "../../kit/AskSheet";
-import { contactsFor, islandFor, ISLANDS, tel, whole } from "./places";
+import { contactsFor, islandFor, ISLANDS, listed, tel, whole } from "./places";
 import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
 import { pickPlace, usePlace } from "./useAsk";
 
@@ -14,7 +14,9 @@ const drafts = new Map<string, string>();
 /** One question about one thing. The place decides which office gets it, and the message says so. */
 function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry; onClose: () => void }) {
   const known = usePlace();
-  const [placeId, setPlaceId] = useState(inquiry.place ?? known?.id ?? "");
+  // "5 cases each for Saipan and Guam" goes to both, unless they pick one here.
+  const named = inquiry.places ?? [];
+  const [placeId, setPlaceId] = useState(named.length > 1 ? "" : (named[0]?.id ?? known?.id ?? ""));
   const [text, setText] = useState(drafts.get(request) ?? inquiry.question);
   const [business, setBusiness] = useState(who.business);
   const [reply, setReply] = useState(who.reply);
@@ -36,8 +38,9 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   }, [preview]);
 
   const place = islandFor(placeId);
-  const contacts = contactsFor(place, inquiry.side);
-  const message = messageOf(inquiry.about, place?.name, text, `${business} · ${reply}`);
+  const contacts = contactsFor(place ?? named, inquiry.side);
+  const several = named.length > 1 ? listed(named.map((i) => i.name)) : undefined;
+  const message = messageOf(inquiry.about, place?.name ?? several, text, `${business} · ${reply}`);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -91,7 +94,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
                     pickPlace(e.target.value);
                   }}
                 >
-                  <option value="">Pick your place</option>
+                  <option value="">{several ?? "Pick your place"}</option>
                   {ISLANDS.map((i) => (
                     <option key={i.id} value={i.id}>
                       {i.name}

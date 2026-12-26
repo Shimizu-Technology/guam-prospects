@@ -1,6 +1,9 @@
 /** Offices and places. Kept apart from the product list, so the opening loads without it. */
 export const SLUG = "foremost";
 
+/** "Saipan and Guam" */
+export const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
+
 /** Whose lines a question is about. */
 export type Side = "foremost" | "coke" | "both";
 const WHO: Record<Side, string> = { foremost: "Foremost Foods", coke: "Coca-Cola", both: "Foremost Foods and Coca-Cola" };
@@ -60,12 +63,15 @@ export interface Contact {
 /**
  * Who a question goes to. Both companies have an office on Guam and one on Saipan. Nothing published
  * says which one serves Tinian and Rota, so both show. Everyone else starts with Guam, with the
- * country code a buyer in Pohnpei or Majuro dials.
+ * country code a buyer in Pohnpei or Majuro dials. A request that names Guam and Saipan goes to both.
  */
-export function contactsFor(place: Island | undefined, side: Side): Contact[] {
-  const id = place?.id ?? "guam";
-  const offices = id === "saipan" ? [SAIPAN] : id === "tinian" || id === "rota" ? [GUAM, SAIPAN] : [GUAM];
-  const far = !["guam", "saipan", "tinian", "rota"].includes(id);
+export function contactsFor(place: Island | Island[] | undefined, side: Side): Contact[] {
+  const ids = [place ?? []].flat().map((p) => p.id);
+  const near = ids.some((id) => id === "tinian" || id === "rota");
+  const saipan = near || ids.includes("saipan");
+  const guam = near || ids.length === 0 || ids.some((id) => id !== "saipan");
+  const offices = [...(guam ? [GUAM] : []), ...(saipan ? [SAIPAN] : [])];
+  const far = ids.length > 0 && !ids.some((id) => ["guam", "saipan", "tinian", "rota"].includes(id));
   return offices.map(({ town, phone, letters }) => ({
     label: `${WHO[side]}, ${town}${far ? " office" : ""}`,
     office: far ? `${town} office` : town,

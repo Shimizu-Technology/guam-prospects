@@ -5,10 +5,9 @@ import { single } from "./words";
 /**
  * Accounts for every word a buyer typed. A word is covered when the item's own rows on the inquiry
  * print it, when it's part of an amount, or when it's on the short list below. If anything is left
- * over, the inquiry carries their text exactly as typed. Words like no, for, without, every and price
- * are never on the list, because losing one changes the question.
+ * over, even "do you have" or "please", the inquiry carries their text exactly as typed.
  */
-const FILLER = new Set("a an the i we you u id im do does have has got need want would like please pls hi hello hey hafa adai thanks some any is are it there in of to my our get buy order carry sell".split(" "));
+const FILLER = new Set("a an the in of".split(" "));
 /** Part of a name, and the opposite of it alone: "sugar" isn't "Zero Sugar". Joining words say nothing by themselves. */
 const NOT_ALONE = new Set("sugar free low fat caffeine and n with to in of a the single".split(" "));
 const NUMBERS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", twelve: "12" };
@@ -53,7 +52,11 @@ function printedRuns(rows: string[]): Set<string> {
     for (let i = 0; i < words.length; i += 1) {
       for (let j = i + 1; j <= Math.min(words.length, i + 6); j += 1) {
         const run = words.slice(i, j).join("");
-        if (/[^\d.,]/.test(run) && !(j === i + 1 && NOT_ALONE.has(run))) runs.add(run);
+        // "Caffeine free coke" isn't all of "Caffeine Free Diet Coke", so only the whole name says it.
+        const partly = words.slice(i, j).includes("free") && j - i < words.length;
+        // A "gallon jug" isn't said by "1.6 gal": a unit counts with its number.
+        const bare = j === i + 1 && /^(?:gal|oz|ml|l)$/.test(run) && /^[\d.]+$/.test(words[i - 1] ?? "");
+        if (/[^\d.,]/.test(run) && !bare && !partly && !(j === i + 1 && NOT_ALONE.has(run))) runs.add(run);
       }
     }
   }
@@ -80,26 +83,21 @@ export function account(typed: string, rows: string[]): Account {
     const key = `${i}|${amount ?? ""}`;
     if (dead.has(key)) return null;
     for (let size = Math.min(6, words.length - i); size > 0; size -= 1) {
-      const rest = runs.has(words.slice(i, i + size).map((t) => t.word).join("")) && walk(i + size, amount);
+      const run = words.slice(i, i + size).map((t) => t.word);
+      // The same word twice may be two things: "milk and chocolate milk".
+      const again = run.some((word) => /[a-z]{3}/.test(word) && words.slice(0, i).some((t) => t.word === word));
+      const rest = !again && runs.has(run.join("")) && walk(i + size, amount);
       if (rest) return rest;
     }
     const count = !amount && amountAt(i) && walk(i + 2, typed.slice(here.from, words[i + 1]?.to));
     if (count) return count;
-    // "Can you" is a question. A can of Sprite isn't.
-    const small = FILLER.has(here.word) || (here.word === "can" && /^(?:i|we|you|u)$/.test(words[i + 1]?.word ?? ""));
-    const rest = small && walk(i + 1, amount);
+    const rest = FILLER.has(here.word) && walk(i + 1, amount);
     if (rest) return rest;
     dead.add(key);
     return null;
   };
   return walk(0) ?? { left: true };
 }
-
-const HELP = "Can you help with this?";
-/** A question or a request. "Can of Sprite" is neither. */
-const ASKS = /\?|^\W*(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))\W+)?(?:do|does|did|is|are|was|were|what|whats|what[’']s|which|how|hows|how[’']s|where|wheres|where[’']s|when|who|whos|who[’']s|why|got|please|pls|send|bring|deliver|get|give|show|tell|call|order|quote|find|i|we|i[’']?m|we[’']?re|i[’']?d|we[’']?d|(?:can|could|would|will|may) (?:i|we|you|u|ya|someone|somebody|anyone|they|it|the))\b|\b(?:need|needs|want|wants|looking for|searching for|would like|how (?:much|many)|(?:do|can|could|will|would) (?:you|u|we|i))\b/i;
-/** Their text, exactly as typed. A few words on their own get one line under them, always the same one. */
-export const theirWords = (typed: string) => (ASKS.test(typed) ? typed : `${typed}\n${HELP}`);
 
 /** Asks for what the page doesn't already say. */
 export function plainQuestion(p: Product, amount?: string): string {
@@ -116,4 +114,4 @@ export function plainQuestion(p: Product, amount?: string): string {
   return "What does a case cost, and how many come in it?";
 }
 /** Just a place's name leaves the question to them. Anything more is the question. */
-export const placeQuestion = (typed: string, island: Island) => (typed && account(typed, [island.name]).left ? theirWords(typed) : "");
+export const placeQuestion = (typed: string, island: Island) => (typed && account(typed, [island.name]).left ? typed : "");

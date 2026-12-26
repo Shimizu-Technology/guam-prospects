@@ -1,7 +1,7 @@
 /** Does the finished message keep every word a buyer typed? This has its own lists on purpose, so a mistake in message.ts can't hide here. */
-import { islandFor, messageOf, PRODUCTS, searchProducts, sheetFor } from "./load.mjs";
+import { listed, messageOf, PRODUCTS, searchProducts, sheetFor } from "./load.mjs";
 
-const FILLER = new Set("a an the i we you u id im do does have has got need want would like please pls hi hello hey hafa adai thanks some any is are it there in of to my our get buy order carry sell can".split(" "));
+const FILLER = new Set("a an the in of".split(" "));
 /** Losing one of these changes the question, so the text must go as typed. */
 const MUST = /\b(?:no|not|without|for|every|price|wheat|halal|kosher|vegan|free of|gluten|allerg\w*|nuts?|friday|saipan|people|deliver\w*|instead|except|sugar free|dairy free|contains?)\b/i;
 /** Two spellings of one name. */
@@ -23,8 +23,7 @@ function missing(typed, message) {
   return want.filter((_, i) => !ok[i]);
 }
 
-/** Typed as a few words, the text gets one line under it. A question or a request gets nothing. */
-const HELP = "Can you help with this?";
+/** Nothing is ever added to what they typed, short or long. */
 const FEW = ["creamer", "sugar free soda", "halal milk", "Pepsi", "peanut allergy", "sprite cans for 300 people", "can of soda water", "delivery to Pohnpei", "gluten free ice cream", "oat milk", "truk", "coke by Friday", "price list"];
 const WHOLE = ["how much is Banana Susana", "need 5 cases of creamer by Friday", "do you have oat milk", "creamer?", "I want 3 cases of coke every friday", "looking for pepsi", "deliver sprite to rota", "can you get fairlife", "hi, do you sell yogurt", "what time do you open", "please send 2 cases of dasani by Friday", "kids need lactose free milk", "sprite, how much for 20 cases", "who sells creamer"];
 
@@ -46,8 +45,8 @@ export function lostWords(searches) {
     const taps = [...f.items, ...f.close].map((p) => p.id);
     for (const what of [...taps, ...f.places.map((p) => `island:${p.id}`), `find:${typed}`]) {
       const sheet = sheetFor(what, typed);
-      const message = messageOf(sheet.about, islandFor(sheet.place)?.name ?? (what.startsWith("island:") ? islandFor(what.slice(7)).name : undefined), sheet.question, "");
-      const asTyped = sheet.question === typed || sheet.question === `${typed}\n${HELP}`;
+      const message = messageOf(sheet.about, sheet.places?.length ? listed(sheet.places.map((p) => p.name)) : undefined, sheet.question, "");
+      const asTyped = sheet.question === typed;
       const gone = missing(typed, message);
       const bad = gone.length > 0 ? `lost ${gone.join(", ")}` : !asTyped && MUST.test(typed) && !MUST.test(message) ? "rewritten" : /Do you carry|Looking for/.test(message.replace(typed, "")) ? "added a template" : "";
       messages += 1;
@@ -57,12 +56,14 @@ export function lostWords(searches) {
       if (lost <= 40) console.log(`✗ ${typed} → ${what}: ${bad}`);
     }
   }
-  for (const [list, end] of [[FEW, `\n${HELP}`], [WHOLE, ""]]) for (const typed of list) {
+  for (const typed of [...FEW, ...WHOLE]) {
     const f = searchProducts(typed);
     for (const what of [`find:${typed}`, ...[...f.items, ...f.close].map((p) => p.id)]) {
-      if (sheetFor(what, typed).question === typed + end) continue;
+      const { question, about } = sheetFor(what, typed);
+      const message = messageOf(about, undefined, question, "");
+      if (question === typed && message.endsWith(`Question from the website:\n${typed}`)) continue;
       lost += 1;
-      console.log(`✗ ${typed} → ${what}: ${end ? "should" : "shouldn’t"} have the line under it`);
+      console.log(`✗ ${typed} → ${what}: something was added to their words`);
     }
   }
   console.log(`${all.length} searches, ${messages} messages (${short} short, ${messages - short} as typed): ${lost} lost a word`);

@@ -1,5 +1,5 @@
 /** Every one-word name, with one letter wrong, missing or doubled, still finds its item first. */
-import { PRODUCTS, searchProducts, sheetFor } from "./load.mjs";
+import { firstOf, PRODUCTS, searchProducts, sheetFor } from "./load.mjs";
 
 /** One-word brands that start a longer name, and what they should find. */
 const BRANDS = { quench: /^quench/, foremost: /^(?:milk|quench|blend|indulgence)/, indulgence: /^indulgence/, freal: /^freal/, mccolls: /^mccolls/, barqs: /^barqs/, powerade: /^powerade/, fanta: /^fanta/, fuze: /^fuze/, vitaminwater: /^vitaminwater/, seagrams: /^seagrams/, coke: /coke/, oreo: /oreo/, cocacola: /coke/, dispensers: /^dispensers/ };
@@ -7,12 +7,21 @@ const names = new Map(Object.entries(BRANDS));
 for (const p of PRODUCTS) if (/^[A-Za-z]+$/.test(p.name)) names.set(p.name.toLowerCase(), new RegExp(p.name === "Sprite" ? "^sprite" : `^${PRODUCTS.filter((o) => o.name.toLowerCase().includes(p.name.toLowerCase())).map((o) => o.id).join("$|^")}$`));
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
 
-/** These say something else: birthday cake and ice cream cones are real, and "zreo" is "zero" with two letters swapped. */
-const OTHER = new Set(["cake", "cone", "zreo"]);
+/** These say something else: everyday words are never turned into a brand, and "zreo" is "zero" with two letters swapped. */
+const OTHER = new Set("cake cone zreo real bars barks barns santa fume joke poke woke yoke code cole come cope core cove manga stickers".split(" "));
+
+const EVERYDAY = "present parent perfect prevent percent-off basis based bass code come care came cape fair star peace pure sheet share shape grade grace graph battery forest fantasy task doctor whose driving drilling marine cartoon canada boss snap crash prize proper classical matching tower-block chile coal walter alan beast blind blank bend".split(" ").filter((w) => !w.includes("-"));
 
 export function slipTest() {
   let count = 0;
   let missed = 0;
+  for (const typed of [...OTHER, ...EVERYDAY]) {
+    if (typed === "cake" || typed === "zreo") continue;
+    const f = searchProducts(typed);
+    if (!firstOf(f)) continue;
+    missed += 1;
+    console.log(`✗ the everyday word ${typed} became ${firstOf(f).id}`);
+  }
   for (const [name, want] of names) {
     const made = new Set();
     for (let i = 0; i < name.length; i += 1) {
@@ -53,7 +62,7 @@ export function dateTest() {
       if (with_ !== without) say(typed, "the date changes the rows");
       const sheet = sheetFor(p.id, typed);
       if (sheet.about.some(([label]) => label === "Amount")) say(typed, "an amount beside a date");
-      if (!sheet.question.startsWith(typed)) say(typed, "not as typed");
+      if (sheet.question !== typed) say(typed, "not as typed");
     }
   }
   console.log(`${count - wrong} of ${count} searches with a date keep it out of the amount and the rows`);
