@@ -38,10 +38,16 @@ const FOODS = new Set(
     "babui guaka katne mannok guihan uhang chada leche").split(" "),
 );
 
+/** A brand asked about one of these ("does SkyFlakes have wheat") is a question about the label. */
+/** After "any nuts in": a pack or a place, so they're shopping. */
+const PACKS = new Set("stock bulk small large smaller larger can bag box case carton jar bottle gallon pack tray flat tub pouch bucket pail pound dozen size".split(" "));
+/** Typed alone, these are still a question about what's in something. */
+const ASKED_ABOUT = new Set("redyellowblue tartrazine phenylalanine phenylketonuric phenylketonuria pku aspartame sucralose carrageenan bpa nitrate nitrite sulfite sulphite".split(" "));
+const ALLERGENS = new Set("wheat gluten lactose casein whey soy nut peanut egg milk dairy sesame sulfite shellfish".split(" "));
 /** Nobody shops for these, so "does pepsi have aspartame" can only be about what's in it. "Does your store have eggs" is about stock. */
 const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg fructose".split(" "));
 
-const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
+const SUITABLE = ("arerugi arerugii areregii areregi guruten allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
   "vegan vegetarian pescatarian gluten gf meatless muslim islamic jewish hindu jain passover ramadan " +
   "diabetic diabetes keto ketogenic").split(" ");
 /** Real words one slip away from a word above. */
@@ -71,8 +77,17 @@ function fold(text: string): string[] {
     .replace(/\bf+r+e+\b/g, "free")
     .replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|withouth|wthout|withought)\b/g, "without")
     .replace(/\bwhole[\s-]?(wheat|grain)/g, "$1")
+    // "without red dye", "no food coloring", "artificial colors". Not "red food coloring", which is a bottle on a shelf.
+    .replace(/\b(no|without|avoid|any|zero|omit|contain|contains) (?:(?:red|yellow|blue|green|artificial|added|food) ){1,3}(?:dyes?|colou?r(?:s|ing|ings|ant|ants)?)\b/g, "$1 dye")
+    .replace(/\bartificial(?:ly)? colou?r(?:s|ing|ings|ed)?\b/g, "colorant free")
+    // "keep the dairy out", "leave the egg out of it". Not "keep the milk out of the sun".
+    .replace(/\b(?:keep|leave|take|taking|leaving|keeping) (?:the |any |all )?([a-z]+(?: [a-z]+)?) (?:out|off)\b(?! of (?!it\b|them\b|this\b|mine\b|ours\b))/g, "skip $1")
+    // "nothing with dairy", "nothing containing nuts"
+    .replace(/\bnothing (?:with|containing|that has|that contains|made with) /g, "no ")
     // "no red 40", "without yellow dye 5". Not "red 40 oz cups".
     .replace(/\b(no|without|avoid|any) (?:red|yellow|blue) (?:dye )?(?:#|no\.? ?|number )?(?:40|[1-6])\b(?! ?(?:oz|lb|ct|gal|pack|case|inch))/g, "$1 dye")
+    // "red 40", "yellow 5", "blue dye 1" by themselves. Not "blue 2 cases" or "yellow 5 gal".
+    .replace(/\b(?:red (?:dye )?(?:#|no\.? ?|number )?40|yellow (?:dye )?(?:#|no\.? ?|number )?[56]|(?:red|blue) (?:dye |#|no\.? ?|number )[123]|blue [12] dye)\b(?! ?(?:oz|ounce|lb|pound|ct|count|gal|l\b|ml|pack|pk|pc|piece|case|box|bag|cup|plate|inch|in\b|ft|roll|dozen|"))/g, "redyellowblue")
     .replace(/\b(?:high[\s-]fructose )?corn syrup\b|\bhfcs\b/g, "fructose")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
@@ -175,9 +190,9 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     // "hotdogs that aren't pork". Not "why isn't chicken on your list".
     if (/^(?:arent|isnt)$/.test(word) && i > 0 && !/^(?:why|how)$/.test(words[i - 1] ?? "")) avoid = takeFrom(i + 1) || avoid;
     // "hold the pork", "leave out the egg". Not "hold the chicken until Friday".
-    if ((/^(?:hold|skip|remove)$/.test(word) || (/^(?:out|off)$/.test(word) && /^(?:leave|leaving|left)$/.test(words[i - 1] ?? ""))) && !words.some((later) => /^(?:until|till|til|for|order)$/.test(later))) avoid = takeFrom(i + 1) || avoid;
+    if ((/^(?:hold|skip|remove|omit|omitting|exclude|excluding)$/.test(word) || (/^(?:out|off)$/.test(word) && /^(?:leave|leaving|left)$/.test(words[i - 1] ?? ""))) && !words.some((later) => /^(?:until|till|til|for|order)$/.test(later))) avoid = takeFrom(i + 1) || avoid;
     // "does 000826 contain wheat", "is there egg in the noodles"
-    if (word === "contain" || word === "contains" || (word === "there" && /^(?:is|are)$/.test(words[i - 1] ?? "") && words.slice(i + 2, i + 6).includes("in"))) contents = takeFrom(i + 1) || contents;
+    if (word === "contain" || word === "contains" || (word === "there" && /^(?:is|are)$/.test(words[i - 1] ?? "") && / (?:in|on the) /.test(` ${words.slice(i + 2, i + 7).join(" ")} `) && !words.slice(i + 2).some((later) => PLACES.has(later) || PACKS.has(single(later))))) contents = takeFrom(i + 1) || contents;
     // "any nuts in the cadbury". Not "any shrimp in stock".
     if (word === "any" && /\bin (?:the|your|this|that|these|those|it|them)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
     // "which breads have milk". Not "which stores have milk" or "what brands have chicken".
@@ -186,6 +201,15 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (/^(?:has|have|got)$/.test(word) && /\bin (?:it|them|those|these)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
     // "does the peanut butter cookie have milk", "does the shake have nuts". Not "does your store have eggs" or "does the Harmon branch have eggs".
     if (word === "have" && words[0] === "does" && i <= 7 && (food.slice(1, i).some(Boolean) || /^(?:the|this|that)$/.test(words[1] ?? "")) && !words.slice(1, i).some((between) => PLACES.has(between))) contents = takeFrom(i + 1) || contents;
+    // "does SkyFlakes have wheat". Not "does your store have nuts" or "does anyone have soy sauce".
+    if (word === "have" && words[0] === "does" && i <= 5 && ALLERGENS.has(single(next)) && !words[i + 2] && !words.slice(1, i).some((between) => PLACES.has(between) || /^(?:any|some|every)(?:one|body)$|^(?:he|she|it|your|our)$/.test(between))) contents = takeFrom(i + 1) || contents;
+    // "any nuts in mug", "any milk in the creamer". Not "any nuts in bulk" or "any eggs in Saipan".
+    if (word === "any" && ALLERGENS.has(single(next)) && words[i + 2] === "in" && words[i + 3] && !/^\d/.test(words[i + 3] ?? "") && !words.slice(i + 3, i + 6).some((later) => PACKS.has(single(later)) || PLACES.has(later))) contents = takeFrom(i + 1) || contents;
+    // "tartrazine", "which drinks have red 40"
+    if (ASKED_ABOUT.has(single(word))) {
+      foods.add(word === "redyellowblue" ? "dye" : single(word));
+      contents = true;
+    }
     // "does pepsi have aspartame"
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "we don't serve pork"
@@ -206,7 +230,7 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
       }
     }
     // "ramen tamago nashi", "ebi-nuki". Not "nashi pear" or "2 cases nashi".
-    if (/^(?:nashi|nuki)$/.test(word) && !/^pears?$/.test(next) && (ROMAJI.has(words[i - 1] ?? "") || FOODS.has(single(words[i - 1] ?? "")))) {
+    if (/^(?:nashi|nuki|iranai|irimasen|fuyou)$/.test(word) && !/^pears?$/.test(next) && (ROMAJI.has(words[i - 1] ?? "") || FOODS.has(single(words[i - 1] ?? "")))) {
       foods.add(ROMAJI.has(words[i - 1] ?? "") ? (words[i - 1] ?? "") : single(words[i - 1] ?? ""));
       avoid = true;
     }

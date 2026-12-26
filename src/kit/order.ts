@@ -1,0 +1,75 @@
+/**
+ * Splits a whole order into its items, in the order typed: "2 cases oxtail, 1 case 16/20 shrimp" is two.
+ * Read "no pork" and allergies from the whole text first (diet.ts): "no pork and beef" would otherwise come apart.
+ * It only cuts. Every part is the buyer's own text, so nothing is reworded, and nothing goes missing without a part to show for it.
+ */
+interface OrderOptions {
+  /** Printed product names, so "Half & Half" and "Mac and Cheese" stay whole. */
+  names?: Iterable<string>;
+}
+
+const UNIT =
+  "(?:cases?|cs|ctns?|cartons?|boxe?s?|bx|bags?|bibs?|dozens?|dz|doz|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|buckets?|sleeves?|bundles?|ケース|箱|袋|本|個|枚|パック)";
+const NUMBER = "(?:\\d+(?:[.,]\\d+)?|[½¼¾]|an?|one|two|three|four|five|six|seven|eight|nine|ten|half an?)";
+/** Starts an item: "3 cases", "2 cs", "1 1/2 dozen". */
+const AMOUNT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])(?:\\d+ )?(?:\\d+/\\d+ )?${NUMBER}\\s?${UNIT}(?![\\p{L}\\p{N}])`, "giu");
+const WEIGHT = "(?:lbs?|pounds?|#|oz|kg|kilos?|g|gal|gallons?|liters?|l|ml)";
+/** "10 lb flour 5 lb sugar": only when a word that isn't a unit follows. "rice 50 lb bag" is one item. */
+const LEADING_WEIGHT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])\\d+(?:\\.\\d+)?\\s?${WEIGHT}\\s+(?:${UNIT}\\s+)?(?:of\\s+)?(?!${UNIT}(?![\\p{L}\\p{N}])|${WEIGHT}(?![\\p{L}\\p{N}]))(?=\\p{L}{3})`, "giu");
+/** An amount, a size or a day by itself belongs to the item before it: "rice, 20 bags". */
+const ONLY_AMOUNT = new RegExp(`^(?:\\s|[.,x×/()#-]|\\d|${NUMBER}\\s?(?=${UNIT})|${UNIT}(?![\\p{L}])|${WEIGHT}(?![\\p{L}])|each|total|only|please|pls|thanks|asap)+$`, "iu");
+/** Everyday pairs that are one thing. */
+const PAIRS = /\b(?:mac(?:aroni)?|half|salt|sweet|fish|peanut butter|pork|cookies?|biscuits?|ham|surf|bed|head|black|rice)\s*(?:and|&|'?n'?)\s*(?:cheese|half|vinegar|pepper|sour|chips?|jelly|beans?|cream|gravy|turf|bath|shoulders|white)\b/giu;
+/** Not a place to cut: "thick and thin", "hot and spicy". Both sides describe the next word. */
+const DESCRIBE = "hot|spicy|mild|thick|thin|small|medium|large|big|red|white|green|blue|yellow|black|brown|fresh|frozen|peeled|deveined|skinless|boneless|sliced|diced|cooked|raw|whole|long|short|sweet|salty|assorted";
+const BOTH_DESCRIBE = new RegExp(`\\b(?:${DESCRIBE})\\s+(?:and|&)\\s+(?:${DESCRIBE})\\b(?=\\s+\\p{L})`, "giu");
+
+/** A letter nobody types stands in for each character of a phrase that stays whole. */
+const HELD = "\uE000";
+
+export function splitOrder(text: string, { names = [] }: OrderOptions = {}): string[] {
+  let shape = text;
+  const hold = (pattern: RegExp) => {
+    shape = shape.replace(pattern, (all) => HELD.repeat(all.length));
+  };
+  for (const name of names) {
+    if (!/[,;+&/\n]|\s(?:and|n)\s/i.test(name)) continue;
+    hold(new RegExp(`(?<![\\p{L}\\p{N}])${name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")}(?![\\p{L}\\p{N}])`, "giu"));
+  }
+  hold(PAIRS);
+  hold(BOTH_DESCRIBE);
+
+  const cuts: [from: number, to: number][] = [];
+  // A comma in "1,200" and a slash in "16/20", "w/o" or "1/2" aren't cuts. "milk/eggs" is.
+  const between = /[;\n\r、，；•]+|,(?!\d{3}(?!\d))|(?<=\D),(?=\d)|(?<=\p{L}{3})\s*\/\s*(?=\p{L}{3})|\s\/\s(?!\d)|\s*[&＆]\s*(?!\d*\s*(?:up|under)\b)|\s\+\s*|(?<=\p{L})\+\s*(?=[\p{L}\d])|(?<![\p{L}\p{N}])(?:and|plus|also|tsaka|yan)(?![\p{L}\p{N}])/giu;
+  for (const found of shape.matchAll(between)) cuts.push([found.index, found.index + found[0].length]);
+
+  // "1. rice 2. eggs"
+  const numbered = [...shape.matchAll(/(?<![\p{L}\p{N}.,])\d{1,2}[.)]\s+(?=[\p{L}\d])/gu)];
+  if (numbered.length > 1) for (const found of numbered) cuts.push([found.index, found.index]);
+
+  // "5 cases bacon 2 cases romaine" cuts before each amount, "bacon 5 cases romaine 2 cases" after each one.
+  let start = 0;
+  for (const [from, to] of [...cuts.sort((a, b) => a[0] - b[0]), [shape.length, shape.length] as [number, number]]) {
+    const amounts = [...shape.slice(start, from).matchAll(AMOUNT)].map((found) => [start + found.index, start + found.index + found[0].length] as const);
+    if (amounts.length > 1) {
+      const leads = !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, amounts[0]![0]).replace(/\b(?:i|we|need|want|order|can|get|please|pls|hi|hello|to|would|like|have|send|us|me|deliver)\b/giu, ""));
+      if (leads) for (const [at] of amounts.slice(1)) cuts.push([at, at]);
+      else for (const [, at] of amounts.slice(0, -1)) cuts.push([at, at]);
+    }
+    const weights = amounts.length ? [] : [...shape.slice(start, from).matchAll(LEADING_WEIGHT)];
+    if (weights.length > 1 && !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, start + weights[0]!.index))) for (const found of weights.slice(1)) cuts.push([start + found.index, start + found.index]);
+    start = Math.max(start, to);
+  }
+
+  const parts: string[] = [];
+  let at = 0;
+  for (const [from, to] of [...cuts.sort((a, b) => a[0] - b[0]), [text.length, text.length] as [number, number]]) {
+    if (from < at) continue;
+    const part = text.slice(at, from).trim();
+    if (parts.length && /[\p{L}\p{N}]/u.test(part) && ONLY_AMOUNT.test(part) && !/\d{4}/.test(part)) parts[parts.length - 1] += `, ${part}`;
+    else if (/[\p{L}\p{N}]/u.test(part)) parts.push(part);
+    at = to;
+  }
+  return parts;
+}
