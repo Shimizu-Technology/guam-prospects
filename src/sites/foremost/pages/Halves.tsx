@@ -45,12 +45,18 @@ export function Halves({ pictures }: { pictures: boolean }) {
             <>
               <Cutout now name="milk-whole-gallon" tint="#1f3f9d" alt="Pack of four Foremost whole milk quarts" />
               <Cutout now name="milk-lowfat-quart" tint="#45bfbb" alt="Foremost 1% low-fat milk quart" />
+              <Cutout name="milk-lowfat-250" tint="#45bfbb" alt="" className="own-more" />
             </>
           )}
         </OwnLine>
         <OwnLine className="own-ice" to="ice-cream" title="Ice cream" text="Indulgence, in seven flavors. Banana Susana is banana ice cream with swirls of premium chocolate." link="See all seven">
           <Spot shape="shoulder" turn={180} />
-          {pictures && <Cutout name="tub-banana" tint="#e81820" alt="Tub and scoop of Indulgence Banana Susana ice cream" />}
+          {pictures && (
+            <>
+              <Cutout name="tub-banana" tint="#e81820" alt="Tub and scoop of Indulgence Banana Susana ice cream" />
+              <Cutout name="tub-mint" tint="#e81820" alt="" className="own-more" />
+            </>
+          )}
         </OwnLine>
         <OwnLine className="own-water" to="water" title="Water" text="Quench purified water, from a 350&nbsp;mL bottle to a 6&nbsp;L jug." link="See water">
           <Spot shape="cheek" />

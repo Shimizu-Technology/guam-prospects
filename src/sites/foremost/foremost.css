@@ -327,6 +327,8 @@
   .own-milk .cut:nth-of-type(2) { right: 0; height: 82%; }
   .own-ice .spot { right: -30%; top: 0; width: 128%; height: 94%; }
   .own-ice .cut { right: -8%; bottom: 10%; height: 72%; }
+  /* A wide screen has room for one more, since none is drawn past what its photo can show sharply. */
+  @media (max-width: 899px) { .own-more { display: none; } }
   /* Clear bottles need a spot dark enough to show their edges. */
   .own-water .spot, .shelf[data-shelf="water"] .spot { fill: var(--sky); }
   .own-water .spot { left: -30%; top: 2%; width: 122%; height: 92%; }
@@ -371,12 +373,16 @@
     .own-milk { grid-column: 1 / 8; margin-top: 40px; }
     .own-milk .own-art { height: 380px; }
     .own-milk .spot { left: -14%; width: 92%; height: 100%; }
-    .own-milk .cut:nth-of-type(1) { left: 8%; height: 72%; }
-    .own-milk .cut:nth-of-type(2) { left: 49%; right: auto; height: 82%; }
+    /* The four-pack is 150px wide and the tub 220, so both stay sharp on a screen twice as dense. They stand on one line inside her patch. */
+    .own-milk .cut { bottom: 23%; }
+    .own-milk .cut:nth-of-type(1) { left: 13%; height: 161px; }
+    .own-milk .cut:nth-of-type(2) { left: 41%; right: auto; height: 158px; }
+    .own-milk .cut:nth-of-type(3) { left: 57%; height: 104px; }
     .own-ice { grid-column: 8 / 13; margin-top: -20px; align-self: end; }
     .own-ice .own-art { height: 340px; }
     .own-ice .spot { right: -14%; width: 112%; height: 100%; }
-    .own-ice .cut { right: 4%; height: 76%; }
+    .own-ice .cut:nth-of-type(1) { right: 6%; bottom: 25%; height: 138px; }
+    .own-ice .cut:nth-of-type(2) { right: 60%; bottom: 25%; height: 80px; }
     .own-water { grid-column: 1 / 7; margin-top: 88px; }
     .own-water .own-art { height: 360px; }
     .own-water .spot { left: -10%; width: 84%; }
@@ -486,7 +492,7 @@
   .bar { position: sticky; top: 0; z-index: 20; padding-top: 12px; background: var(--milk); transition: background-color 160ms ease; }
   .find-box { position: relative; max-width: 1360px; margin-inline: auto; padding-inline: var(--pad); }
   .find-box > svg { position: absolute; left: calc(var(--pad) + 17px); top: 50%; transform: translateY(-50%); pointer-events: none; }
-  .find-box input {
+  .find-box textarea {
     display: block;
     width: 100%;
     max-width: 620px;
@@ -498,10 +504,14 @@
     color: var(--spot);
     font: 600 1.125rem/1.3 var(--d-font-sans);
     appearance: none;
+    /* One line tall until there's more than one line in it. */
+    resize: none;
+    field-sizing: content;
+    max-height: 9.5rem;
+    overflow-y: auto;
   }
-  .find-box input::-webkit-search-cancel-button { display: none; }
-  .find-box input:placeholder-shown { padding-right: 18px; }
-  .find-box input::placeholder { color: #63696c; font-weight: 400; opacity: 1; }
+    .find-box textarea:placeholder-shown { padding-right: 18px; }
+  .find-box textarea::placeholder { color: #63696c; font-weight: 400; opacity: 1; }
   .find-box button { position: absolute; left: min(100% - var(--pad), 620px + var(--pad)); top: 50%; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -52px; padding: 0; border: 0; border-radius: 50%; background: none; }
   /* What slides under the bar fades out, so no cut-off line shows along its edge. */
   .bar::after { content: ""; position: absolute; inset: 100% 0 auto; height: 14px; background: linear-gradient(var(--milk), #fff0); pointer-events: none; }
@@ -522,23 +532,13 @@
   .side-head h2 { padding-inline: var(--pad); font-size: clamp(2rem, 1.3rem + 2.6vw, 3.5rem); }
   .side-head > p { padding-inline: var(--pad); }
   .side p a { color: inherit; font-weight: 750; text-underline-offset: 4px; }
-  .chips {
-    display: flex;
-    gap: 6px;
-    padding: 14px var(--pad) 10px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    /* The last chip fades, so it's clear the row slides. */
-    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), #0000);
-  }
-  @media (min-width: 640px) { .chips { mask-image: none; } }
-  .chips::-webkit-scrollbar { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px var(--pad) 10px; }
   .chips button { flex: none; min-height: 44px; padding: 9px 16px 7px; border: 0; border-radius: 24px 18px 25px 17px / 20px 26px 18px 24px; background: var(--shade); font-weight: 700; }
   .chips button[aria-pressed="true"] { background: var(--spot); color: #fff; }
   /* Over the Coca-Cola half, the bar takes its black. */
   .bar[data-dark] { background: var(--spot); color: #fff; }
   .bar[data-dark] .find-box > svg, .bar[data-dark] .find-box button { color: var(--spot); }
-  .bar[data-dark] input { border-color: #fff; }
+  .bar[data-dark] textarea { border-color: #fff; }
   .side-coke .chips button { background: #34363b; }
   .side-coke .chips button[aria-pressed="true"] { background: #fff; color: var(--spot); }
   .bar .find-box button:focus-visible { outline-color: var(--spot); outline-offset: -5px; }
@@ -626,7 +626,7 @@
     .side-head h2, .side-head > p { padding: 0; }
     .side-head h2 { font-size: 2.25rem; }
     .side-head > p { flex-basis: 100%; }
-    .chips { padding: 4px 0; flex-wrap: wrap; }
+    .chips { padding: 4px 0; }
     .shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 40px 28px; }
     .shelf-art { height: 220px; }
     .shelf-art .spot { top: 14%; height: 76%; }

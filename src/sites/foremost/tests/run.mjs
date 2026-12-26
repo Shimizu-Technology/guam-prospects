@@ -10,12 +10,14 @@
  *    Items they ruled out stay out, and a left-over word means "closest". See typed.mjs.
  * 4. One letter wrong, missing or doubled in a one-word name, and dates beside an item. See slips.mjs.
  * 5. Kinds of drink beside everyday uses, and two items at once. See uses.mjs.
+ * 6. Places and their offices, who gets an edited message, and odd or very long text. See orders.mjs.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { answer, done, PRODUCTS, searchProducts } from "./load.mjs";
 import { leftTest, ruledTest, typedTest } from "./typed.mjs";
 import { dateTest, slipTest } from "./slips.mjs";
 import { pairTest, useTest } from "./uses.mjs";
+import { longTest, placeTest } from "./orders.mjs";
 
 const file = new URL("searches.json", import.meta.url);
 const cases = JSON.parse(readFileSync(file, "utf8"));
@@ -41,8 +43,10 @@ for (const p of PRODUCTS) {
     add(name.toLowerCase().replace(/[^a-z0-9.%+ ]/g, ""), p, how);
     add(`Do you have ${name}?`, p, how);
     const box = containerOf(p);
-    if (box) add(`${name} ${box}`, p, "first");
-    if (box) add(`${box} of ${name}`, p, "first");
+    // Two sizes of one syrup are two rows, the 5 gal first.
+    const sized = PRODUCTS.some((o) => o !== p && o.name === p.name && o.kind === p.kind && containerOf(o) === box) ? "listed" : "first";
+    if (box) add(`${name} ${box}`, p, sized);
+    if (box) add(`${box} of ${name}`, p, sized);
     // The older syrups and the two-size ones share a name only with their packaged twin.
     if (p.pack && !p.unsized) add(`${name} ${p.pack}`, p, "first");
     for (const size of sizesOf(p)) {
@@ -77,4 +81,4 @@ for (const want of cases) {
 }
 console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
 const notTyped = typedTest([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
-await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest());
+await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + placeTest() + longTest());

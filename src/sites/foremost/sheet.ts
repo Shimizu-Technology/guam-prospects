@@ -1,5 +1,5 @@
 import { GROUPS, PRODUCTS, type Product } from "./data";
-import { CANT_TELL, placesIn, searchProducts, sideFor, sideOf, sideOfItem } from "./find";
+import { CANT_TELL, placesIn, searchProducts, sideFor } from "./find";
 import { islandFor, type Island, type Side } from "./places";
 
 export interface Sheet {
@@ -12,6 +12,8 @@ export interface Sheet {
   suggest?: string;
   /** The places the search named. One starts the place picker. */
   places?: Island[];
+  /** The item they tapped. They can take it off the message. */
+  product?: Product;
 }
 
 const TYPES: [RegExp, string][] = [
@@ -22,7 +24,8 @@ const TYPES: [RegExp, string][] = [
   [/^vitaminwater/, "Enhanced water"],
   [/^(?:dasani|smartwater)/, "Water"],
   [/^topo/, "Sparkling water"],
-  [/^(?:mm-|paradise)/, "Juice"],
+  [/^mm-/, "Juice drink"],
+  [/^paradise/, "Juice"],
 ];
 /** "Soda, cans" */
 function typeOf(p: Product): string {
@@ -48,6 +51,13 @@ function plainQuestion(p: Product): string {
 /** Their words are the question, always. With none, it's the plain one. */
 const boxWith = (typed: string, ours: string) => (typed ? { question: typed, suggest: ours } : { question: ours });
 
+/** The plain question to offer when no item is picked. */
+export function plainFor(text: string): string {
+  const f = searchProducts(text);
+  if (f.kind === "place") return "How do we order there?";
+  return f.kind === "service" || f.say === CANT_TELL ? "Can someone get back to us about this?" : "Can we get this, and what does it cost?";
+}
+
 /** The item they tapped on its own rows, and their words exactly as typed. The rows never carry anything worked out from the words. */
 export function sheetFor(what: string, typed = ""): Sheet | null {
   if (what === "general") return { title: "Ask us", about: [["About", "A general question"]], side: "both", question: typed };
@@ -58,9 +68,7 @@ export function sheetFor(what: string, typed = ""): Sheet | null {
   }
   if (what.startsWith("find:")) {
     const text = what.slice(5).trim();
-    const f = searchProducts(text);
-    const ours = f.kind === "place" ? "How do we order there?" : f.kind === "service" || f.say === CANT_TELL ? "Can someone get back to us about this?" : "Can we get this, and what does it cost?";
-    return { title: "Ask a question", about: [], side: sideOf(f), ...boxWith(text, ours), places: placesIn(text) };
+    return { title: "Ask a question", about: [], side: sideFor(undefined, text), question: text, suggest: plainFor(text), places: placesIn(text) };
   }
   const product = PRODUCTS.find((p) => p.id === what);
   if (!product) return null;
@@ -68,11 +76,12 @@ export function sheetFor(what: string, typed = ""): Sheet | null {
   return {
     title: product.id === "dispensers" ? "Ask about dispensers and displays" : `Ask about ${name}`,
     about: [
-      ["Product", name],
+      [typed && searchProducts(typed).close.includes(product) ? "Closest item listed" : "Product", name],
       ["Type", typeOf(product)],
       ...(product.pack && (!product.unsized || product.says) ? ([[product.says ?? "Size", product.pack]] as [string, string][]) : []),
     ],
-    side: typed ? sideFor(product, searchProducts(typed)) : sideOfItem(product),
+    product,
+    side: sideFor(product, typed),
     ...boxWith(typed, plainQuestion(product)),
     places: placesIn(typed),
   };

@@ -5,7 +5,7 @@ import { Patch, Spot, type SpotShape } from "../art/art";
 import { Cutout } from "../art/LazyCutout";
 import { GROUPS, packLine, PRODUCTS, type Group, type Product } from "../data";
 import { CANT_TELL, firstOf, searchProducts, sideOf, type Found } from "../find";
-import { aboutPlace, contactsFor, GUAM, ISLANDS, listed, SAIPAN, tel, whole, type Island, type Office, type Side } from "../places";
+import { aboutPlace, contactsFor, GUAM, ISLANDS, listed, SAIPAN, tel, WHO, whole, type Island, type Office as OfficeAddress, type Side } from "../places";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
@@ -67,16 +67,26 @@ function Names({ items }: { items: Product[] }) {
   );
 }
 
-/** The office for the place they picked, by name, with its number. The same one the inquiry names. */
-function GoesTo({ place, side }: { place?: Island | Island[]; side: Side }) {
-  return contactsFor(place, side).map((c, i) => (
+/** The office to suggest for the place they picked or named, the same one the inquiry shows. Without a place, only whose products these are. */
+function Office({ place, side }: { place?: Island | Island[]; side: Side }) {
+  const offices = contactsFor(place, side);
+  if (offices.length === 0) return `Questions about these are for ${whole(WHO[side])}. Pick your place when you ask, and we’ll suggest an office.`;
+  const list = offices.map((c, i) => (
     <Fragment key={c.phone}>
       {i > 0 && " or "}
       {whole(c.label)}, <a href={tel(c.phone)}>{whole(c.phone)}</a>
       {c.letters && ` (${whole(c.letters)})`}
     </Fragment>
   ));
+  return (
+    <>
+      Suggested office{offices.length > 1 && "s"}: {list}.
+    </>
+  );
 }
+/** Coca-Cola sizes come from past orders. */
+const SUPPLIED = "These sizes have been supplied before. Ask which are available now.";
+const ordered = (p: Product) => (p.group === "fountain" || p.group === "packaged") && /\d/.test(p.pack);
 
 function Section({ group, items, children }: { group: Group; items: Product[]; children?: ReactNode }) {
   const packs = items.filter((p) => p.cut);
@@ -115,7 +125,7 @@ function headline(f: Found): string {
   return f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL ? CANT_TELL : NOTHING;
 }
 
-function Address({ office }: { office: Office }) {
+function Address({ office }: { office: OfficeAddress }) {
   return (
     <p>
       {office.town}: {office.address.join(", ")}
@@ -127,9 +137,10 @@ function Address({ office }: { office: Office }) {
 
 function Results({ found: f, typed, place, onAll }: { found: Found; typed: string; place?: Island; onAll: () => void }) {
   const ask = useAsk();
+  const several = f.parts.length + f.missing.length > 1;
   const askThis = (
     <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
-      Ask a question
+      {several ? "Ask about this whole request" : "Ask a question"}
     </button>
   );
 
@@ -145,7 +156,7 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
               <Address office={one.id === "guam" ? GUAM : SAIPAN} />
             ) : (
               <p>
-                <GoesTo place={one} side="both" />
+                <Office place={one} side="both" />
               </p>
             )}
             <p className="btns">
@@ -177,7 +188,7 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
           [GUAM, SAIPAN].map((office) => <Address key={office.town} office={office} />)
         ) : (
           <p>
-            <GoesTo place={place} side="both" />
+            <Office place={f.places.length > 0 ? f.places : place} side={sideOf(f) ?? "both"} />
           </p>
         )}
         <p className="btns">
@@ -199,7 +210,8 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
           {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say}
         </p>
       )}
-      {onlyClose && <div className="btns">{askThis}</div>}
+      {f.missing.length > 0 && <p className="hits-say">Also in your question: {f.missing.join(", ")}.</p>}
+      {(onlyClose || several) && <div className="btns">{askThis}</div>}
       {f.items.length > 0 && <Rows items={f.items} thumbs />}
       {f.close.length > 0 && (
         <>
@@ -207,7 +219,8 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
           <Rows items={f.close} thumbs />
         </>
       )}
-      {!onlyClose && (
+      {[...f.items, ...f.close].some(ordered) && <p>{SUPPLIED}</p>}
+      {!onlyClose && !several && (
         <p>
           Not what you need?{" "}
           <button type="button" onClick={() => ask(`find:${typed}`)}>
@@ -216,7 +229,7 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
         </p>
       )}
       <p>
-        Questions go to <GoesTo place={f.places.length > 0 ? f.places : place} side={sideOf(f)} />.
+        <Office place={f.places.length > 0 ? f.places : place} side={sideOf(f) ?? "both"} />
       </p>
     </div>
   );
@@ -234,7 +247,7 @@ export function ProductsPage() {
   const place = usePlace();
   const start = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const fromUrl = params.get("q") ?? "";
   // The box keeps its own text, so the cursor stays put while the address catches up.
   const [q, setQ] = useState(fromUrl);
@@ -310,7 +323,26 @@ export function ProductsPage() {
         <div className="bar-in">
           <div className="find-box">
             <Search size={22} aria-hidden="true" />
-            <input ref={input} type="search" aria-label="Search products" placeholder="Try milk, Sprite or 5 gal" value={q} onChange={(e) => set("q", e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
+            <textarea
+              ref={input}
+              rows={Math.min(5, q.split("\n").length)}
+              aria-label="Search products"
+              placeholder="Try milk, Sprite or 5 gal"
+              value={q}
+              onChange={(e) => set("q", e.target.value)}
+              onKeyDown={(e) => {
+                // Enter searches. Shift and Enter starts a line, for a pasted or typed order.
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                sendNow();
+                // Puts a phone's keyboard away, so the results show.
+                if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
+              }}
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="search"
+            />
             {q && (
               <button
                 type="button"
@@ -380,7 +412,7 @@ export function ProductsPage() {
               </div>
               {h.side === "coke" && (
                 <p>
-                  Questions about these go to <GoesTo place={place} side="coke" />.
+                  <Office place={place} side="coke" />
                 </p>
               )}
             </div>

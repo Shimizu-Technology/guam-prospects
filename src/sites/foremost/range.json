@@ -421,7 +421,14 @@
   "id": "diet-coke-fountain",
   "group": "fountain",
   "name": "Diet Coke",
-  "pack": "5 gal and 2.5 gal bag-in-box",
+  "pack": "5 gal bag-in-box",
+  "kind": "Fountain syrup"
+ },
+ {
+  "id": "diet-coke-fountain-25",
+  "group": "fountain",
+  "name": "Diet Coke",
+  "pack": "2.5 gal bag-in-box",
   "kind": "Fountain syrup"
  },
  {
@@ -497,7 +504,14 @@
   "id": "powerade-blast-fountain",
   "group": "fountain",
   "name": "Powerade Mountain Blast",
-  "pack": "5 gal and 2.5 gal bag-in-box",
+  "pack": "5 gal bag-in-box",
+  "kind": "Fountain syrup"
+ },
+ {
+  "id": "powerade-blast-fountain-25",
+  "group": "fountain",
+  "name": "Powerade Mountain Blast",
+  "pack": "2.5 gal bag-in-box",
   "kind": "Fountain syrup"
  },
  {

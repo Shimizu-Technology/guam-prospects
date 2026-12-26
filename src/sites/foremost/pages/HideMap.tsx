@@ -99,7 +99,7 @@ function Grown({ island, from, after, onClose }: { island: Island; from?: DOMRec
         <div className="grown-row">
           {offices.map((office) => (
             <a key={office.phone} href={tel(office.phone)}>
-              {(offices.length > 1 || office.office.endsWith("office")) && <small>{office.office}</small>}
+              {(offices.length > 1 || office.office.endsWith("office")) && <small>{office.office.endsWith("office") ? `Suggested: ${office.office}` : office.office}</small>}
               <span>{office.phone}</span>
             </a>
           ))}
@@ -182,7 +182,7 @@ export function HideMap() {
             </div>
           </div>
         </div>
-        <p className="hide-hint">Pick a spot to find your office.</p>
+        <p className="hide-hint">Pick a spot to find an office.</p>
         <ul className="isles" aria-label="Places we supply">
           {ISLANDS.map((island) => {
             const p = PLACES[island.id];

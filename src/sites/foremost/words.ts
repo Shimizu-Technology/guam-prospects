@@ -28,6 +28,7 @@ export function plain(text: string): string {
     /\b(half a|half|an?|one|two|three|four|five|six|eight|ten|twelve|twenty four|twenty) (?=(?:fl|oz|ounces?|gals?|gallons?|liters?|litres?|l|ml|quarts?|qts?|pints?|percent|packs?|pks?|count|ct|cases?|box(?:es)?|pallets?|cans|bottles|cartons|bags|jugs|tubs)\b)/g,
     (whole, n: string) => (/^an?$/.test(n) ? "" : `${digits[n] ?? whole.trim()} `),
   );
+  s = s.replace(/\b(\d+) (?:cs|cse|css|ctns?|bxs?|cased?)\b/g, "$1 cases");
   return s
     // "can you" is a question. A can of Sprite isn't.
     .replace(/\bcan (?=(?:you|u|ya|i|we|it|they|someone|anyone)\b)/g, "").replace(/\b(i|we|you|u|they|that|who|someone) can\b/g, "$1")
@@ -42,7 +43,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bcoke light\b|\blight coke\b/g, "diet coke"],
   [/\bdiet sprite\b/g, "sprite zero"],
   [/\b(coke|sprite|powerade|vitaminwater|vitamin water|bodyarmor|body armou?r) 0\b/g, "$1 zero"],
-  [/\bzero sugar\b|\bsugar ?free\b|\bno sugar\b(?! ?free)|\bsugarless\b|\b0 sugar\b|\bsf\b/g, "zero"],
+  [/\bzero sugar\b|\b0 sugar\b/g, "zero"],
   [/\b(?:caffeine ?free|no caffeine(?! ?free)|decaf(?:feinated)?|without caffeine(?! ?free))\b/g, "caffeinefree"],
   [/\bun ?-?sweet(?:ened)?\b|\bnot sweet\b/g, "unsweetened"],
   [/\bminute ?maid\b|\bminute made\b|\bmm(?= (?:oj|orange|lemonade|fruit|juice|punch))/g, "minutemaid"],
@@ -55,7 +56,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bcrystal(?: ?creamery)?\b(?! (?:light|geyser|clear))/g, "crystalcreamery"], [/\bmc ?coll?s?\b|\bmac ?colls?\b/g, "mccolls"],
   [/\bf ?reals?\b/g, "freal"],
   [/\bcookies? ?(?:and|n|in) ?cream\b/g, "cookiesncream"],
-  [/\brocky ?r(?:oa)?ds?\b/g, "rockyroad"],
+  [/\brocky ?(?:r(?:oa)?d|raod|rode|rhode|rood)s?\b/g, "rockyroad"],
   [/\b(?:peanut ?butter|pb) cups?\b|\bpeanut ?butter\b/g, "pb cup"],
   [/\bsnicker\b/g, "snickers"],
   [/\bsweetened(?! condensed)\b/g, "sweet"],
@@ -77,8 +78,8 @@ const PHRASES: [RegExp, string][] = [
   [/\bsparkling(?: mineral)?(?: waters?)?\b|\b(?:carbonated|fizzy)(?: waters?)?\b|\bmineral waters?\b/g, "sparkling"],
   [/\bhalf (?:and|n) half\b/g, "halfandhalf"],
 ];
-/** How many people it's for. The number is never a size or a count. */
-export const CROWD = /\bnon ?alcoholic\b|\b(?:for )?(?:a )?(?:party|group|crowd|staff|team|crew) of \d+\b|\b(?:for )?\d+ (?:people|guests|persons?|pax|students|kids|employees)\b/g;
+/** Who and how many it's for. The number is never a size or a count, and Chuck E. Cheese isn't cheese. */
+export const CROWD = /\bchuck e cheeses?\b|\bnon ?alcoholic\b|\b(?:for )?(?:a )?(?:party|group|crowd|staff|team|crew) of \d+\b|\b(?:for )?\d+ (?:people|guests|persons?|pax|students|kids|employees)\b/g;
 export const phrases = (text: string) => PHRASES.reduce((s, [from, to]) => s.replace(from, to), text).replace(/\s+/g, " ").trim();
 
 /** "cans" and "can" are one word. */
@@ -141,6 +142,7 @@ export const sameSize = (a: number, b: number) => a > 0 && Math.abs(a - b) / b <
 
 /** Letters added, dropped, changed or swapped to turn one word into the other. */
 export function slips(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 3) return 9;
   const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
   for (let i = 1; i <= a.length; i += 1) {
     const row = [i];
