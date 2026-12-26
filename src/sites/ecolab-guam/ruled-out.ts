@@ -26,6 +26,8 @@ const same = (text: string) => tokens(text).join(" ");
 const NOT_SAID = new Set(["ammonia", "acid", "vinegar", "alcohol", "latex", "phosphate", "fragrance", "perfume", "scent", "dye", "caustic", "lye", "peroxide"]);
 /** No row says this about itself either. */
 const UNSAID = /\b(?:un-?scented|scentless|odou?r-?less|un-?perfumed|hypo-?allergenic|un-?dyed)\b/i;
+/** "Bleach なし", "빼고", "不要": without it, or not wanted. */
+const NOT_THIS = /なし(?:で|の)?(?=$|[\s、。])|無し|抜き|ぬき|以外|いら(?:ない|ん)|(?:いり|要り)ません|要らない|結構です|不要|没有|빼고|말고|없이|필요 ?없/;
 /** What each name or word for a product rules out. */
 const RULES = new Map<string, Set<string>>();
 const PACK_CODES = new Map<string, string>();
@@ -53,6 +55,11 @@ const SOFT_NO = new RegExp(
 );
 /** These say no to a problem, or are part of what a thing is called. */
 export const FINE = [
+  // "Figure out which one", "keeps running out of soap", "hold 3 cases for me until Saturday".
+  /\bfigur(?:e|ing) (?:it |this )?out\b|\b(?:run|runs|ran|running) (?:low|out)(?: (?:of|on))?\b/gi,
+  /\b(?:that|which) (?:doesn['’]?t|does ?n['’]?t|do ?n['’]?t|won['’]?t) (?:smell|stink|sting|itch|irritate|foam|leave)\b|\bsmells? like nothing\b|\bdry(?:s|ing)? out\b|\bgoing green\b/gi,
+  /\bnothing (?:too )?(?:harsh|fancy|crazy|special|strong|serious|big|major)\b|\b(?:freaking|stressing|stressed|heading|selling) out\b/gi,
+  /\bhold (?:\d+|a|an|some|one|two|three) (?=.*\b(?:for (?:me|us)|until|till)\b)/gi,
   /\bno[\s-]rinse\b|\b(?:touch|hands|streak|spot|lint|residue|scratch)[\s-]free\b|\b(?:no|without|not) (?:leav\w+ )?(?:streaks?|streaking|spots?|spotting|residue|scratch\w*|smears?|film|suds|foam)\b/gi,
   /\b(?:we|i|they|you|there)(?:['’]?s| is| are| have| has| got)? no\b(?! longer)|\b(?:we|i|they|you) (?:do ?n['’]?t|do not) have\b/gi,
   /\b(?:no|not|dont want (?:to|a)|don['’]?t want (?:to|a)|without(?: a)?) (?:leas\w+|rent\w*|training|contract|delivery|install\w*)\b/gi,
@@ -179,8 +186,8 @@ function read(query: string, no: boolean): RuledOut {
   if (/\bhand ?soaps?\b/i.test(rest)) ids.delete("hand-care");
   const diet = dietRequest(query, { names: PRINTED });
   if (diet && diet.kind !== "contents") unread = true;
-  if (UNSAID.test(query)) unread = true;
-  if (SOFT_NO.test(plain(corrected(rest)).replace(/\bdont forget\b/g, " "))) unread = true;
+  if (UNSAID.test(query) || NOT_THIS.test(query)) unread = true;
+  if (SOFT_NO.test(plain(corrected(rest)).replace(/\bdont forget\b|\bswitch(?:ing)? (?:over )?to\b|\bhold (?=(?:\d+|an?|some|one|two|three) .*\b(?:for (?:me|us)|until|till)\b)/g, " "))) unread = true;
   if (saysNo(FINE.reduce((t, fine) => t.replace(fine, " | "), rest), PRINTED)) unread = true;
   return { ids, packs, unread, rest: rest.replace(/[^\S\n]+/g, " ").replace(/[\s,;]+$/, "").trim() };
 }

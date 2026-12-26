@@ -309,8 +309,15 @@ const OURS = new Set([
   ...[...PRODUCTS.flatMap((p) => [p.name, ...(p.names ?? []), ...(p.models ?? []), p.what ?? "", ...WORDS[p.id]!.is, ...(WORDS[p.id]!.also ?? [])]), ...STRIPS.is, ...(STRIPS.also ?? [])]
     .flatMap((says) => [...plain(says).split(" "), ...tokens(corrected(says))])
     .filter((w) => !COULD_TURN.has(w)),
-  ...("something smart epa reg solution pit poison poisoning german cartridge silverware flatware bay comp compartment storeroom storage hood hoods vent vents exhaust oven stove fryer makeup lipstick blood rust berry berries tablecloth tablecloths uniform uniforms linen linens inspection dilute dilution ratio dose bait maker parts hose gasket log burnt soak soaking msds sds safety data daga wall mounted marble tile grout sneeze " +
-    "sippy install mopping painted sign signs mechanic mechanics pastry pastries lasagna memorial cma jackson champion ads insinger noble meiko winterhalter okay door doors elevator approach spot spots spotting mark marks shine finish wax stripper trap tab tabs tablet tablets espresso hardness prep formulated printed automatic disinfecting temperature temp brush dropping droppings live eucalyptus gentle sensitive face shield shields spill mat mats compare pump pumps hobart fixes repair repairs service pine sol grey gray strip strips ring rings teststrips scales table washer carpet replacement " +
+  ...("something smart epa reg solution pit poison poisoning german cartridge silverware flatware bay comp compartment storeroom storage hood hoods vent vents exhaust oven stove fryer makeup lipstick blood rust berry berries tablecloth tablecloths uniform uniforms linen linens inspection dilute dilution ratio dose bait maker parts hose gasket log burnt soak soaking msds sds safety data daga wall mounted marble tile grout " +
+    "gm gn omg btw fyi lmk idk tho tbh ok k hmm um oh ah wow so chance chances luck candle candles loading private handle handles covers cover pantry dude bro sis bruh fam yall folks buddy friend friends uncle " +
+    "wheres hows whos whens thats theres heres whats lets somehow kinda sorta gonna gotta wanna prolly maybe honestly basically literally seriously super pretty totally definitely especially mostly mainly almost nearly around about roughly currently recently lately finally newly right now asap soonish later tonight weekdays weekday weeknight noon lunchtime " +
+    "busy crowded messy stubborn tough heavy light heavyduty thick tiny huge giant bulk backup emergency urgent important necessary required require requires requirement requirements legal approved approval certified license licensed registered compliant code codes violation score grade grades passing visit " +
+    "sauce spaghetti rice noodles seafood chicken beef pork fish kelaguen soot ash smoke smoky ice icecream espresso boba matcha smoothie juice bar wine beer lipstick crayon marker pen pencil glue tape sticker stickers residue wallpaper bandage " +
+    "truck van pickup dock forklift pallet pallets shelf storage closet basement attic upstairs downstairs corner nearby close closest nearest near walking drive driving parking map directions address suite unit floor level gate hangar pier wharf " +
+    "job jobs shift crew worker workers dishwashers dishies prep line cook server host hostess maid maids housekeeper housekeepers janitor janitors custodian custodians cleaner cleaners tenant tenants landlord landlady neighbor renter renters customer supervisor foreman receptionist accountant bookkeeper purchaser purchasing procurement purchases " +
+    "email mail text texting whatsapp messenger message messages voicemail phone calling called calls reply respond response follow following followup talk talking chat meet meeting visit receipt receipts invoice statement balance account tax taxes gst exempt deposit payment payments paid pay card venmo paypal zelle " +
+    "tarnish tarnished teach yesterday washable shiny slick explain eco friendly ecofriendly biodegradable expiring loyalty fuzz unscented hazmat program web page sparkly coupon coupons link links website hii heyy hiii jaja engine rust pic picture pictures photo tuesday name names yo lol haha hehe hey boba checking opened opening hosting she he her his him sippy install mopping painted sign signs mechanic mechanics pastry pastries lasagna memorial cma jackson champion ads insinger noble meiko winterhalter okay door doors elevator approach spot spots spotting mark marks shine finish wax stripper trap tab tabs tablet tablets espresso hardness prep formulated printed automatic disinfecting temperature temp brush dropping droppings live eucalyptus gentle sensitive face shield shields spill mat mats compare pump pumps hobart fixes repair repairs service pine sol grey gray strip strips ring rings teststrips scales table washer carpet replacement " +
     "spotty streaky cloudy greasy grimy sticky slippery dirty dusty stinky smelly rusty moldy mildew mold soap scum scuff scuffs mark limescale calcium buildup build fingerprint fingerprints handprint handprints crumbs residue film algae slime gunk " +
     "demo demos trial training inspector permit license apartment apartments condo condos building buildings garage patio hallway hall stairs elevator lanai gazebo barracks dorm dorms airport plane bus buses van vans car cars golf course villa villas airbnb rental rentals nursing nurse dental dentist gas station factory plant site jobsite yard garden outdoor outdoors indoor indoors " +
     "basket baskets blender blenders mixer mixers grill grills griddle griddles hotplate wok woks pan pans pot pots skillet sheetpan sheetpans keg kegs tap taps faucet faucets pipe pipes toilet toilets urinal urinals tub tubs shower showers mirror mirrors window windows wall walls ceiling floor floors counter counters countertop countertops shelf shelves cabinet cabinets drawer drawers chair chairs seat seats booth booths highchair highchairs menu tabletop tabletops steamer kettle carafe carafes mug mugs pitcher pitchers wineglass wineglasses stemware goblet goblets tumbler tumblers chopsticks ware dishware glassware cookware bakeware smallwares slicer slicers scoop scoops tong tongs ladle rack racks conveyor undercounter hood door single tank flight pass thru passthrough " +
@@ -346,6 +353,42 @@ const TOGETHER_FINE = new RegExp(
     String.raw`cutting boards?`,
     String.raw`wait stations?`,
     String.raw`way to`,
+    String.raw`sneeze guards?`,
+    String.raw`get(?:ting)? rid of (?:the |these |all the )?(?:ants?|roach(?:es)?|cockroach(?:es)?|flies|rats?|mice|bugs?|bed bugs?|termites?|gnats?|grease|lime|scale|rust|smells?|odou?rs?|stains?|spots?|streaks?)`,
+    String.raw`i forgot the name(?: of it)?(?: but)?`,
+    String.raw`who else`,
+    String.raw`nothing (?:too )?(?:harsh|fancy|crazy|special|strong|serious|big|major)`,
+    String.raw`(?:drop(?:ped|ping)?|deliver(?:ed)?) off (?:at|to|in|by)`,
+    String.raw`(?:burnt|burned|baked on|dried|stuck on|old) (?:sugar|food|rice|egg|cheese|milk) off`,
+    String.raw`(?:that|which) (?:doesnt|dont|wont) (?:smell|stink|sting|itch|irritate|foam|leave)|smells? like nothing`,
+    String.raw`dry(?:s|ing)? out|going green|sent to|lost (?:our|my|the) (?:\w+ ){0,3}(?:label|manual|sheet|chart|password|receipt|invoice)`,
+    String.raw`(?:freaking|stressing|stressed) out`,
+    String.raw`keeps? (?:getting|burning|smelling|coming back)`,
+    String.raw`upgrad(?:e|ing) (?:our|my|the|to)`,
+    String.raw`(?:training|safety|demo) videos?`,
+    String.raw`do (?:(?:these|the|those|your) )?(?:\w+ ){1,3}expire`,
+    String.raw`switch(?:ing)? (?:over )?to`,
+    String.raw`whatever (?:you|yall) (?:guys )?(?:use|have|recommend|suggest)`,
+    String.raw`making (?:a |an )?(?:loud |weird |strange |funny |grinding |rattling )*noises?`,
+    String.raw`that (?:turned|went|came out) (?:gray|grey|yellow|dingy|pink)`,
+    String.raw`(?:swing|stop|drop|come|pass|drive|roll) by`,
+    String.raw`(?:usually |normally |typically )?go through (?:in|per|a|each|every)`,
+    String.raw`following up on|follow up on`,
+    String.raw`(?:can|could|would|will|please|pls) (?:you |u |you guys |yall )?(?:please |pls )?(?:send|get) (?:me |us )?(?:someone|somebody|a guy|a tech|your guy) (?:for|to|out|over)`,
+    String.raw`b 4`,
+    String.raw`figur(?:e|ing) (?:it |this )?out`,
+    String.raw`(?:i |we )?keeps? running (?:low|out)(?: (?:of|on))?`,
+    String.raw`hold (?=(?:\d+|an?|some|one|two|three) .*\b(?:for (?:me|us)|until|till)\b)`,
+    String.raw`auto(?:matic)? (?:delivery|deliveries|ship(?:ping|ments?)?|orders?|reorders?)`,
+    String.raw`happy (?:new year|holidays|birthday|monday|friday|weekend|liberation day)`,
+    String.raw`sorry to (?:bother|bug|ask|trouble)(?: you)?(?: guys)?(?: again)?(?:,? but)?`,
+    String.raw`all over (?:guam|the island|town|island)`,
+    String.raw`(?:the|your|a) go to`,
+    String.raw`before (?:the |this )?(?:storm|typhoon|rush|weekend|holidays?|rain) (?:hits?|comes?|starts?)`,
+    String.raw`any (?:\w+ ){1,4}left(?= (?:for|before|in|at|on|today|this)|$)`,
+    String.raw`(?:i |we )?saw (?:\w+ ){1,5}(?:on|in) your (?:site|website|page|list|catalog|menu)`,
+    String.raw`(?:who|that) (?:works?|worked) (?:here|there)(?: before)?`,
+    String.raw`(?:we|were|we re|im|i m|i|they|are|re) (?:are |am )?doing (?=(?:a|an|our|the|some|big) )`,
     String.raw`what (?:do|does|should|can) (?:i|we|you|it) (?:put|use|need)`,
     String.raw`just (?:bought|opened|took over) (?:a|an|our) (?:\w+ )?(?:hotel|restaurant|cafe|bar|building|laundromat|bakery|place|store|shop)`,
     String.raw`grease off`,
@@ -378,6 +421,12 @@ const purpose = (text: string) => {
   const item = text.slice(0, what.index).trim();
   return /\b(?:is|are|was|were|only|but)\b/.test(item) || !readPart(item).groups.some((g) => g.size > 0) ? text : item;
 };
+/** Asking for it outright: "need hand sanitizer", "how much is Ultra San", "do you guys have test strips". */
+const ASKED_FOR = /\b(?:needs?|wants?|looking for|searching for|(?:how much|price|cost|quote) (?:is|are|for|of|on)|do (?:you|u|ya|yall) (?:guys )?(?:have|sell|carry|stock)|(?:can|could|may) (?:i|we) (?:please )?(?:get|buy|order|have))\b(?!.*\b(?:needs?|wants?|looking for|how much|price|quote|do (?:you|u)|(?:can|could|may) (?:i|we))\b)/;
+/** Ahead of that, these could still take it back: "nobody needs", "my boss thinks we need". */
+const TAKEN_BACK =
+  /\b(?:no|not|none|nobody|noone|nothing|never|nor|neither|\w+nt|cannot|hardly|barely|rarely|seldom|scarcely|unless|until|if|less|without|instead|thing|thought|think|thinks|says?|said|told|claims?|claimed|insists?|swears?|pretends?|wish|doubts?|who|why|used|stop\w*|quit\w*|done|over|past|sick|tired|hates?|hated|former|formerly|once|before|anymore|longer|refus\w*|ban\w*|out|away|off|back|cancel\w*|return\w*|refund\w*|except|but|as if)\b/;
+
 /** "Get the wine out" is the job. "Take the bleach out" isn't. */
 const SOIL = /\b(?:stains?|grease|wine|blood|rust|smells?|odou?rs?|lime|scale|soil|dirt|sunscreen|makeup|coffee|spots?|gum)\b(?!.*\b(?:blaster|a ?way)\b)/i;
 /** Said of a machine, these are what's wrong with it. */
@@ -385,18 +434,59 @@ const FAULTS = new Set("wont not isnt doesnt cant down broken broke died dead cl
 /** Other writing beside a match: names of amounts and asking politely are fine, the rest could say anything. */
 const ASKING = /ください|下さい|お願いします|お願い|注文|見積もり?|在庫|価格|値段|いくら|ありますか|あります|欲しい|ほしい|と|を|の|が|は|個|箱|本|ケース|パック|オアシス|ウルトラサン|です|오아시스|이에요|예요|입니다|주세요|있어요|있나요|주문|가격|재고|얼마|박스|개|통|请|請|要|有|吗|嗎|价格|價格|多少|箱|瓶|桶/g;
 
+/** "On my car engine", "through WhatsApp", "for the clubhouse": in a question, where and how can be any word too. */
+const WHERE_AT = /\b(?:on|in|at|near|through|via|with|for|around|under|behind) (?:(?:the|a|an|our|my|your|some|this|that|these|those) )?((?:[a-z]+ ){0,2}[a-z]+)$/;
+/** "The link for the hand soap", "a coupon for blue towels". */
+const ONE_FOR = /\b(?:a|an|the|your|any) ([a-z]+) (?:for|on|about) (?=[a-z])/;
+const NOT_JUST_ONE = /^(?:end|alternatives?|substitutes?|replacements?|credits?|refunds?|returns?|exchanges?|cancel\w*|ban|recalls?|complaints?|reactions?|rash|allerg\w*|break|pause|hold|stop|limit|problems?|issues?|reasons?|war|need|use|demand|lack|hate|pass|no|cure|fix)$/;
+/** "Is Oasis 146 good against norovirus?" asks about it, whatever else it says. "Can you scrap the bleach?" is an order, so it isn't one of these. */
+const ABOUT_IT = /^(?:(?:so|and|ok|hi|hey|please|also|but) )*(?:whats?|which|hows?|is|are|does|do|when|wheres?)\b/;
+const ENDS_IT =
+  /\b(?:rid|wast\w*|kidding|joking|serious|actually|even|ever|life after|anyone|anybody|people who|get out|out of (?!stock|oasis)|scrap\w*|skip\w*|drop|drops|dropping|remov\w*|dispos\w*|dump\w*|toss\w*|throw\w*|pull\w*|paus\w*|end|ends|ending|undo|void|exchang\w*|swap\w*|switch\w*|replac\w*|chang\w*|alternativ\w*|substitut\w*|instead|worse|worst|wrong|bad|awful|terrible|gross|nasty|useless|junk|garbage|trash|crap|toxic|harmful|dangerous|banned|illegal|allerg\w*|avoid\w*|leave|leaving|lose|losing|send|sent|still|keep|keeps|need to|have to|gone|dead|mistake|complain\w*|harsher|gentler|milder|safer|opposite|escape|opt|unsubscribe|break up|free)\b/;
+const inQuestion = (text: string) => {
+  if (!A_QUESTION.test(text) || TAKEN_BACK.test(text)) return text;
+  if (ABOUT_IT.test(text) && !ENDS_IT.test(text) && isListed(text)) return "";
+  const at = WHERE_AT.exec(text);
+  const left = at && !NOT_A_THING.test(at[1]!) && isListed(text.slice(0, at.index)) ? text.slice(0, at.index).trim() : text;
+  return left.replace(ONE_FOR, (all, what: string) => (NOT_JUST_ONE.test(what) ? all : " ")).replace(/\s+/g, " ").trim();
+};
+const isListed = (said: string) => parts(said).map(readPart).some((r) => r.groups.some((g) => g.size > 0) || r.code.rows.length > 0);
+const A_QUESTION = /^(?:so |and |ok |hi |hey |please )*(?:what|whats|which|how|hows|is|are|does|do|can|could|would|will|when|where|wheres|any|got|send)\b/;
+/**
+ * "I'm writing up our cleaning plan, what sanitizer is approved for tables": the question is the search. What was said
+ * before it is left aside when it names nothing we list and takes nothing back. What comes after it always counts.
+ */
+function askedAfter(all: string): string {
+  const clauses = all.split(/(?<=[,.;:!?\n])\s+/);
+  const first = clauses.findIndex((c) => isListed(c));
+  if (first < 1) return all;
+  const asks = plain(clauses[first]!);
+  if (!A_QUESTION.test(asks) && !ASKED_FOR.test(asks)) return all;
+  return [...clauses.slice(0, first).filter((c) => TAKEN_BACK.test(plain(c))), ...clauses.slice(first)].join(" ");
+}
+
 /** What isn't plain searching or ordering. Beside a match, it means nothing is listed until they ask to see it. */
-function doubts(wish: string, read: Part[], repair: boolean): string[] {
+function doubts(all: string, repair: boolean): string[] {
+  const wish = askedAfter(all);
+  const read = parts(wish).map(readPart);
   const other = wish.replace(ASKING, " ").match(/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+/gu);
   if (other) return other;
   // Problems and jobs that only sound like a no: "a stain that won't come out".
-  const said = read.map((r) => ({ r, text: purpose(spell(corrected(FINE.reduce((t, fine) => t.replace(fine, (all) => (/\bout\b/i.test(all) && !SOIL.test(all) ? all : " ")), r.part))).replace(TOGETHER_FINE, " ").replace(repair ? /\benough\b/g : /$^/, " ").replace(/\s+/g, " ").trim()) }));
-  const text = said.map((s) => s.text).join(" , ");
+  const said = read.map((r) => ({ r, text: inQuestion(purpose(spell(corrected(FINE.reduce((t, fine) => t.replace(fine, (all) => (/\bout\b/i.test(all) && !SOIL.test(all) ? all : " ")), r.part))).replace(TOGETHER_FINE, " ").replace(repair ? /\benough\b/g : /$^/, " ").replace(/\s+/g, " ").trim())) }));
+  const text = said.map((s) => s.text).join(/\band\b/i.test(wish) ? " and " : " , ");
   const typed = new Set(text.split(/[^a-z]+/));
   // "Pest eli", still being typed.
   const typing = /^\S+(?: \S+)? ([a-z]{3,})$/.exec(text)?.[1];
   if (typing && !OURS.has(typing) && [...NAMES.values()].some(({ says }) => plain(says).startsWith(text))) return [];
   const known = (w: string) => OURS.has(w) || OURS.has(single(w)) || RUN_ON.has(w) || (repair && FAULTS.has(w));
+  // "Our soccer team is running a snack stand and needs hand sanitizer": what comes before the asking can be anything
+  // at all, as long as it names nothing we list and can't take the asking back.
+  const whole = said.map((s) => s.text).join(" ");
+  const ask = ASKED_FOR.exec(whole);
+  if (ask && ask.index > 0) {
+    const [ahead, asking] = [whole.slice(0, ask.index), whole.slice(ask.index)];
+    if (!TAKEN_BACK.test(ahead) && !isListed(ahead) && isListed(asking) && unsureWords(asking, (w) => (typed.has(w) || typed.has(`${w}s`)) && known(w)).length === 0) return [];
+  }
   // The kit tries each word with a letter changed. Ours are spelled right by now, so only what was typed counts.
   const knows = (w: string) => (typed.has(w) || typed.has(`${w}s`) || typed.has(`${w}es`)) && known(w);
   return unsureWords(
@@ -404,7 +494,7 @@ function doubts(wish: string, read: Part[], repair: boolean): string[] {
     knows,
     said.map((s) => s.text),
     // "Orange Force and I broke up": what's after the "and" is about someone, not an item we don't list.
-    (part) => /\b(?:i|im|ive|we|were|weve|they|theyre|he|she|it|its|us|me|you|dont|doesnt|didnt|cant|wont|isnt|arent)\b/.test(part.replace(/['’]/g, "").toLowerCase()) || said.some(({ r, text }) => text === part && (r.code.rows.length > 0 || r.groups.some((g) => g.size > 0))),
+    (part) => /\b(?:i|im|ive|we|were|weve|they|theyre|he|she|it|its|us|me|you|them|dont|doesnt|didnt|cant|wont|isnt|arent)\b/.test(part.replace(/['’]/g, "").toLowerCase()) || said.some(({ r, text }) => text === part && (r.code.rows.length > 0 || r.groups.some((g) => g.size > 0))),
   );
 }
 
@@ -478,7 +568,7 @@ export function find(query: string): Found | null {
 
   const exact = rows.length > 0 && !strips && rows.every((p) => named.includes(p));
   const understood = found && need.length === 0 && refused.size === 0 && without.size === 0 && wish === asked && unknown.length === 0 && also.length === 0 && read.length > 0 && read.every((r) => allSaid(r, rows, strips));
-  const unsure = (rows.length > 0 || strips) && !unread ? doubts(wish, read, need.includes("repair")) : [];
+  const unsure = (rows.length > 0 || strips) && !unread ? doubts(wish, need.includes("repair")) : [];
   return { asked, rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, exact, shared, unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0 };
 }
 

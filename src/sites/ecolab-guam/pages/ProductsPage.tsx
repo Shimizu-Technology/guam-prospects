@@ -1,24 +1,29 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { FirstAid } from "../components/FirstAid";
 import { PadArt } from "../components/PadArt";
 import { AVAILABILITY, BASE, BRANCH, EMERGENCY, FIRST_AID, NO_SPILL_LINE, NO_SWALLOW_LINE, PADS, PRODUCTS, ROUTES, SHARED_CODE, SPILL_LINE, twoPacks, type Product } from "../data";
-import { find, onlyNames, type Found } from "../find";
+import type { Found } from "../find";
 import type { Need } from "../needs";
 import { askAboutProduct, askAboutStrips, askAnything } from "../questions";
-import { reading, type Route } from "../safety";
+import { danger, reading, type Route } from "../safety";
 
 const digits = (code: string) => code.replace(/\D/g, "");
 
 /** The first row with packs says what tapping one does, for phones, where the line at the top is far away. */
 const firstWithPacks = (rows: Product[]) => rows.find((p) => p.packs);
 
+/** Loaded once, after the page: what reads a search for products. The first aid and what reads a search for danger are already here. */
+type Search = typeof import("../search");
+let loaded: Search | undefined;
+
 const NOBODY: ReadonlySet<string> = new Set();
 
 /** `without` is the packs they said no to. */
 function Row({ p, typed, closest, hint, wide, without = NOBODY }: { p: Product; typed?: string; closest?: boolean; hint?: boolean; wide?: boolean; without?: ReadonlySet<string> }) {
   const ask = useAsk();
+  const about = typed && loaded ? loaded.askAboutProduct : askAboutProduct;
   const here = useLocation().hash === `#${p.id}`;
   const packs = p.packs?.filter((k) => !without.has(digits(k.code ?? SHARED_CODE.code)));
   const shared = packs?.some((k) => (k.code ?? SHARED_CODE.code) === SHARED_CODE.code) ? SHARED_CODE.items.find((i) => i.id === p.id) : undefined;
@@ -47,7 +52,7 @@ function Row({ p, typed, closest, hint, wide, without = NOBODY }: { p: Product; 
           <ul>
             {packs.map(({ size, code = SHARED_CODE.code, also }) => (
               <li key={size}>
-                <button type="button" aria-label={`Ask about ${p.name}, ${size}, code ${code}`} data-typed={typed && digits(typed).includes(digits(code)) ? "" : undefined} onClick={() => ask(askAboutProduct(p, typed, { size, code, also }, closest))}>
+                <button type="button" aria-label={`Ask about ${p.name}, ${size}, code ${code}`} data-typed={typed && digits(typed).includes(digits(code)) ? "" : undefined} onClick={() => ask(about(p, typed, { size, code, also }, closest))}>
                   <span>{size}</span> <b>{code}</b>
                 </button>
               </li>
@@ -56,7 +61,7 @@ function Row({ p, typed, closest, hint, wide, without = NOBODY }: { p: Product; 
           {note && <p>{note}</p>}
         </div>
       )}
-      <button type="button" className="eg-ask" aria-label={`Ask about ${p.inAsk ?? p.name}`} onClick={() => ask(askAboutProduct(p, typed, undefined, closest))}>
+      <button type="button" className="eg-ask" aria-label={`Ask about ${p.inAsk ?? p.name}`} onClick={() => ask(about(p, typed, undefined, closest))}>
         Ask
       </button>
     </li>
@@ -181,7 +186,7 @@ function spillLine(asked: string) {
 const NAMES_ONE = new Set<Need>(["silver", "heat", "counter", "sink", "ranges", "reading"]);
 
 /** What has to be read before the results: what's safe, what fits, and who to call. */
-function HeadsUp({ found, unsure }: { found: Found; unsure?: boolean }) {
+function HeadsUp({ found, unsure }: { found: Pick<Found, "needs" | "asked">; unsure?: boolean }) {
   return found.needs.map((need) => {
     if (need === "hurt" || (unsure && NAMES_ONE.has(need))) return null;
     const { title, urgent, help, link } = SAYS[need];
@@ -239,10 +244,34 @@ export function ProductsPage() {
   const field = useRef<HTMLTextAreaElement>(null);
   /** What was typed, letter for letter, spaces and line breaks included. */
   const typed = query.trim() ? query : "";
+  const [search, setSearch] = useState(() => loaded);
+  /** The search didn't arrive: no signal, say. The next letter tries again. */
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    if (loaded) return;
+    import("../search").then(
+      (m) => {
+        loaded = m;
+        setSearch(m);
+        setFailed(false);
+      },
+      () => setFailed(true),
+    );
+  }, []);
+  useEffect(() => {
+    // Words that came with the address need it now. Otherwise it can wait until the page has settled.
+    const wait = window.setTimeout(load, query ? 0 : 1500);
+    return () => window.clearTimeout(wait);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for what was there at the start
+  }, [load]);
   /** Null shows everything. */
-  const found = useMemo(() => find(query), [query]);
-  const hurt = !!found?.needs.includes("hurt");
-  const steps = found?.routes.length ? found.routes : ROUTES;
+  const found = useMemo(() => search?.find(query) ?? null, [search, query]);
+  /** Someone hurt, a spill or a mix is read here, without waiting for the search. */
+  const first = useMemo(() => (typed ? danger(query.trim().replace(/[^\S\n]+/g, " ")) : null), [query, typed]);
+  const urgent = first && !found ? { needs: [first.need], asked: typed } : found;
+  const waiting = !!typed && !search;
+  const hurt = first?.need === "hurt";
+  const steps = first?.routes.length ? first.routes : ROUTES;
   /** They asked to see what an unsure search matched. The next search closes it. */
   const [shown, setShown] = useState(false);
   const unsure = !!found?.unsure.length && !shown;
@@ -268,7 +297,8 @@ export function ProductsPage() {
   }
   useEffect(() => () => window.clearTimeout(later.current), []);
 
-  function search(next: string) {
+  function type(next: string) {
+    load();
     setQuery(next);
     setShown(false);
     unsaved.current = next.trim() ? next : "";
@@ -294,15 +324,16 @@ export function ProductsPage() {
             id="product-search"
             rows={1}
             value={query}
-            onChange={(e) => search(e.target.value)}
+            onFocus={load}
+            onChange={(e) => type(e.target.value)}
             onKeyDown={(e) => {
               // Shift and Enter is a new line. Enter alone searches, and an Enter that picks a word on a Japanese or Korean keyboard is neither.
               if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
               e.preventDefault();
               save();
               // One product's own name or code goes straight to asking about it.
-              const only = onlyNames(typed);
-              if (only) ask(askAboutProduct(only.p, typed));
+              const only = search?.onlyNames(typed);
+              if (only) ask(search!.askAboutProduct(only.p, typed));
               // The results are already there, under a phone's keyboard.
               else if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
             }}
@@ -314,7 +345,7 @@ export function ProductsPage() {
             <button
               type="button"
               onClick={() => {
-                search("");
+                type("");
                 field.current?.focus();
               }}
             >
@@ -322,7 +353,7 @@ export function ProductsPage() {
             </button>
           )}
         </div>
-        {!found && (
+        {!typed && (
           <nav className="eg-jump" aria-label="Product groups">
             {PADS.map((pad) => (
               <Link key={pad.id} to={{ hash: pad.id }} style={{ "--pad": pad.color } as CSSProperties}>
@@ -334,18 +365,32 @@ export function ProductsPage() {
       </div>
       <p className="eg-sr" role="status">
         {hurt && `${steps.map((r) => `${FIRST_AID[r].from}: ${FIRST_AID[r].short}`).join(" ")} Call 911 or ${EMERGENCY.line}.`}
+        {waiting && !hurt && [first && first.need !== "hurt" && SAYS[first.need].title, failed && "The search didn’t load. You can still ask."].filter(Boolean).join(" ")}
         {found && !hurt && [...found.needs.map((n) => n !== "hurt" && !(unsure && NAMES_ONE.has(n)) && SAYS[n].title), unsure ? UNSURE : heading(found)].filter(Boolean).join(" ")}
       </p>
 
       <div ref={results} className="eg-results">
-        {found && BEFORE.has(found.needs[0]) && <HeadsUp found={found} />}
-        <Never hurt={hurt ? found!.routes : undefined} asked={typed} />
+        {urgent && BEFORE.has(urgent.needs[0]) && <HeadsUp found={urgent} />}
+        <Never hurt={hurt ? first!.routes : undefined} asked={typed} />
         {found && !BEFORE.has(found.needs[0]) && <HeadsUp found={found} unsure={unsure} />}
         {hurt && (
           <div className="eg-results-head">
-            <button type="button" className="eg-link" onClick={() => search("")}>
+            <button type="button" className="eg-link" onClick={() => type("")}>
               Show everything
             </button>
+          </div>
+        )}
+        {waiting && !hurt && (
+          <div className="eg-results-head" data-waiting="">
+            <h2>{failed ? "The search didn’t load. You can still ask." : "Searching…"}</h2>
+            <div className="eg-actions">
+              <button type="button" className="eg-button" onClick={() => ask(askAnything(typed))}>
+                Review my question
+              </button>
+              <button type="button" className="eg-link" onClick={() => type("")}>
+                Show everything
+              </button>
+            </div>
           </div>
         )}
         {found && unsure && (
@@ -376,7 +421,7 @@ export function ProductsPage() {
                 Review my question
               </button>
               {!found.unread && (
-                <button type="button" className="eg-link" onClick={() => search("")}>
+                <button type="button" className="eg-link" onClick={() => type("")}>
                   Show everything
                 </button>
               )}
@@ -398,7 +443,7 @@ export function ProductsPage() {
           </div>
         )}
 
-        {!found &&
+        {!typed &&
           PADS.map((pad) => (
             <section key={pad.id} id={pad.id} className="eg-group" style={{ "--pad": pad.color } as CSSProperties}>
               <div className="eg-group-pad">

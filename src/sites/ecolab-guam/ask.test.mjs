@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { chromium, webkit } from "playwright";
 import { createServer } from "vite";
+import { PRODUCTS } from "./data.ts";
 
 const browsers = {};
 let server;
@@ -156,6 +157,52 @@ for (const engine of ["chromium", "webkit"]) {
         assert.equal(await page.locator(".eg-row").count(), 0);
         assert.ok(await page.getByRole("link", { name: "Call 911" }).isVisible());
       }
+      await page.close();
+    });
+
+    test("the first aid never waits for the search, and words typed while it loads are kept", async () => {
+      for (const width of [390, 1280]) {
+        const page = await open(engine, "about:blank", width);
+        let arrive = "fail";
+        await page.route(/\/search(?:-[\w-]+)?\.(?:ts|js)/, (route) => (arrive === "fail" ? route.abort() : route.continue()));
+        await page.goto(products(), { waitUntil: "load" });
+        await page.locator(".eg-group .eg-row").last().waitFor();
+        assert.equal(await page.locator(".eg-group .eg-row").count(), PRODUCTS.length, "every product is there without it");
+        for (const [typed, shows] of [["bleach in my eyes", ".eg-never[data-hurt]"], ["we mixed bleach and vinegar", ".eg-never[data-hurt]"], ["spilled bleach on the floor", "[data-need=spill]"], ["can i mix bleach with ammonia", "[data-need=mix]"]]) {
+          await search(page, typed);
+          await page.locator(shows).waitFor({ timeout: 2000 });
+          assert.ok((await page.locator(".eg-results").innerText()).includes("911"));
+          assert.equal(await page.locator(".eg-row").count(), 0, typed);
+        }
+        await search(page, "2 cs orange force for Friday");
+        await page.getByText("The search didn’t load. You can still ask.").first().waitFor();
+        assert.equal(await page.locator(".eg-row").count(), 0);
+        await page.getByRole("button", { name: WHOLE }).click();
+        assert.equal(await question(page).inputValue(), "2 cs orange force for Friday");
+        await close(page);
+        // The signal is back: the next letter fetches it, and nothing typed is lost.
+        arrive = "yes";
+        await box(page).pressSequentially("!");
+        await page.locator("#orange-force").waitFor();
+        assert.equal(await box(page).inputValue(), "2 cs orange force for Friday!");
+        await page.close();
+      }
+    });
+
+    test("words typed before a slow search arrives get their results when it does", async () => {
+      const page = await open(engine, "about:blank");
+      let let_go;
+      const held = new Promise((r) => (let_go = r));
+      await page.route(/\/search(?:-[\w-]+)?\.(?:ts|js)/, async (route) => (await held, route.continue()));
+      await page.goto(products(), { waitUntil: "load" });
+      await box(page).pressSequentially("orange force pri");
+      await page.getByRole("heading", { name: "Searching…" }).waitFor();
+      let_go();
+      await box(page).pressSequentially("ce");
+      await page.locator("#orange-force").waitFor();
+      assert.equal(await box(page).inputValue(), "orange force price");
+      await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
+      assert.equal(await question(page).inputValue(), "orange force price");
       await page.close();
     });
 

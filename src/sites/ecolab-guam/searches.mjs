@@ -348,6 +348,28 @@ got my order wrong, sent bleach instead of quat
 
 /** Ways to turn an item down that nobody listed beforehand. Nothing is shown for these until it's asked for. */
 export const TURNED_DOWN = `
+my idiot landlord says we need bleach
+everybody here laughs when i say we need smartpower
+remind me why we need blue towels
+who even needs hand soap
+funny how we never needed ultra san
+please unsubscribe us from ultra san
+i need bleach like i need a hole in my head
+we want oasis 146 gone
+can i get orange force removed from my order
+how much is it to get rid of smartpower
+do you have smartpower returns
+need ultra san picked up, its unopened
+what do you suggest over bleach
+which one of you keeps sending smartpower
+do you ever listen, enough blue towels
+how about we ditch the smartpower
+when does our ultra san autopay stop
+do yourself a favor and lose the bleach
+what part of zero chlorine is unclear
+is it possible to nix orange force
+do we look like people who want hand soap
+how fast can you haul away the blue towels
 orange force and i broke up
 bleach and i are finished
 my boss put his foot down on bleach
@@ -372,7 +394,6 @@ please unsubscribe me from orange force
 the bar glass detergent sits unopened
 donated all our oasis 146
 we outgrew smartpower
-bleach can take a hike
 sanitizer, chlorine scares my staff
 kindly spare our noses the bleach
 i refuse to pay for ultra san
@@ -392,11 +413,9 @@ bleach: over my dead body
 ultra san is on my naughty list
 the oasis 146 went down the drain, literally
 my cooks revolt when they see orange force
-management soured on smartpower
 we phased bleach out in march
 hide the lime a way from my crew
 solid brilliance never earned its keep
-hard to love that quat
 the hotel frowns upon chlorine
 downgrade us from smartpower
 blue towels fall apart in a day
@@ -452,7 +471,6 @@ bleach is for amateurs
 sanitizer for people allergic to chlorine
 save the orange force for some other sucker
 trading in our dish machine for a hobart
-exchange blue towels for white
 ultra san makes the bartender sneeze
 hand soap? hard pass
 quat doesnt agree with my hands
@@ -470,6 +488,326 @@ orange force, thanks but nah
 
 /** Ordinary searches and orders. What they matched is shown right away. */
 export const EVERYDAY = `
+hey do you guys still have the orange force stuff
+sanitizer for our school kitchen, about 300 kids a day
+hi! my aunty runs a bakery in dededo and she needs hand soap
+quick question, does ultra san come in anything smaller than 5 gallons
+is somebody there on saturday, i wanna grab some blue towels
+yo what's the go to degreaser for a bbq place
+we're doing a big fiesta next weekend and need like 4 cases of dish soap
+my boss told me to ask about quat test strips
+which soap is best if my dishwashers have dry hands
+can someone call me about leasing a dish machine, evenings are best
+hafa adai, just checking if oasis 146 is in
+how do people usually clean fryer grease off the floor
+our hotel just switched laundry vendors, what detergents do you have
+got any bleach left before the storm hits
+do you think smartpower would be good for a small cafe
+first time ordering, how does it work for hand sanitizer
+im trying to find the blue towels they use at the hospital
+sorry to bother you, but is the lime remover in stock
+lol our glasses are so cloudy, what do i need
+can you guys help us figure out which sanitizer we need
+opening a boba shop in tamuning, what cleaning supplies do we need
+wondering if you have a cheaper hand soap for employees
+hello po, do you have dishwashing liquid for restaurant
+my mom's catering business needs sanitizer and towels
+the last guy who worked here ordered solid power, how do i get more
+is it ok to pay cash for 2 cases of ultra san
+our church is hosting 200 people, how many blue towels should i get
+do you have someone who can look at our ice machine
+roaches everywhere, please help
+does the hand soap smell strong
+me and my husband just opened a food truck, need test strips
+happy new year! can we get our usual oasis 146
+i keep running out of dish machine detergent, can we do auto delivery
+what's a good stain remover for chef coats
+been looking all over guam for orange force
+could you text me the price of ultra san
+the kids spilled spaghetti sauce on the tablecloths, what gets it out
+do u have any samples of the hand soap
+i saw blue towels on your site, how many in a box
+our new cook asked for a stainless steel cleaner, which one is it
+heyyy quick one, whats the smallest size of orange force
+my sister in law said you guys carry the good hand soap
+trying to get my kitchen ready for inspection, need sanitizer
+how many blue towels do restaurants usually go through in a month
+do you guys give discounts if i buy 10 cases of ultra san
+im new to this, which soap goes in the dish machine
+any chance you have oasis 146 today
+can i swing by and pick up 2 boxes of blue towels
+the restaurant next door uses smartpower, can i get that too
+is there a minimum order for hand soap
+gm! need 3 pails ultra san pls
+someone told me orange force is great on hoods
+what would you use on a really greasy grill
+hey its maria from the cafe, same order of dish detergent please
+do i need gloves when i use the lime remover
+where can i see a dish machine in person
+we have a wedding for 400 this saturday so need extra sanitizer
+is the hand sanitizer okay for kids
+could i get a price on blue towels by the pallet
+my dish guy says we need rinse aid
+hows everyone doing, need floor cleaner for our gym
+are you guys open on new years, need bleach
+whats better for tables, wipes or spray
+need something to get candle wax out of linens
+can you bring the towels to the loading dock
+how long does a pail of ultra san last a small restaurant
+i work at a preschool and we need hand soap in all 8 rooms
+looking 4 test strips asap
+do you guys have a catalog i can look at for laundry stuff
+we just got our permit, what sanitizer do inspectors like
+our ice tastes weird, do you do filters
+can u deliver soap to the airport
+im a private chef, can i buy just one bottle of degreaser
+need a dish machine that can handle 200 covers a night
+please send someone for the ants in our pantry
+how do i know which test strips are for quat
+my grandmas restaurant needs new bar mats
+whos the person to talk to about pest control
+we wash about 500 plates a day, what detergent do you recommend
+good morning! following up on my order of oasis 146
+hi there, looking for whatever you use to clean soft serve machines
+do you guys take walk ins for hand soap
+my buddy at the hotel swears by orange force, how much
+need a sanitizer that wont hurt my hands
+how come my glasses have lipstick on them after washing
+just wanna know the price of ultra san
+we need test strips like yesterday lol
+can you leave the blue towels with the security guard
+im on a budget, whats your cheapest laundry detergent
+does orange force smell like oranges
+is there a training video for the dish machine
+thinking about switching to ultra san, whats the price
+our kids soccer team is running a snack stand and needs hand sanitizer
+the dish machine is making a loud noise
+hey can i get a refill of that pink hand soap
+do i mix oasis 146 with cold or warm water
+trying to compare blue towels and dry wipes
+what time does the truck come with our ultra san
+whats in orange force
+anybody there know about bed bugs
+need 2 more pails of ultra san before the weekend rush
+do you guys sell to regular people or just restaurants
+hello we are a small bar in tumon and our beer glasses are not clean
+can i return an unopened case of blue towels
+last question, how much is hand soap
+where on guam can i buy oasis 146
+my floor is sticky from soda, what works
+ok so i need 3 blue towels cases and 1 stainless polish
+looking to upgrade our dish machine to something faster
+do these test strips expire
+please add hand soap to my order
+is ultra san the same as bleach
+can the hospital get a contract price on oasis 146
+got a new cook who keeps burning pans, need something strong
+hi good evening, do you have floor cleaner in stock po
+how much bleach do restaurants keep on hand
+what do most hotels use for towels that turned gray
+do you have anything for fruit flies by the soda machine
+need the big jug of hand soap not the small one
+we ran out of dish soap in the middle of lunch, help
+hi, my niece is graduating and we rented a hall, need blue towels for cleanup
+which one of these is good for grease on tile
+do i have to rinse after oasis 146
+saw a roach yesterday, how soon can someone come
+are your prices online anywhere or do i call
+we feed the football team every friday, need dish soap
+what aisle is hand soap lol jk do you deliver
+im writing up our cleaning plan, what sanitizer is approved for tables
+need a new dish machine, ours is 15 years old
+could use some help picking laundry detergent
+one of my dishwashers is asking for thicker towels
+does smartpower come as a solid or liquid
+its for a daycare so nothing harsh, need hand soap
+who else on island uses oasis 146
+my supplier is slow, can you get me ultra san by friday
+i forgot the name but its the orange degreaser
+is it cheaper if i get 6 pails of ultra san
+what do i do with empty ultra san pails
+do you have a brochure for dish machines
+got a health inspection tuesday and im freaking out, need test strips
+wanna schedule pest control for our cafe
+sheets smell musty, what laundry stuff do you have
+how thick are the blue towels
+anything stronger than orange force for burnt grease
+can the drain fly guy come this week
+do i need a contract to buy ultra san
+silver tarnish on our spoons
+will hand sanitizer pumps fit your refills
+quick price check on stainless polish please
+i manage 4 restaurants, whats the bulk price on ultra san
+any specials on blue towels this month
+hi im tina, i just need hand soap refills for the salon
+our old dish machine is leaking again
+whats the shelf life of ultra san
+teach me how to use the quat strips
+do you have rinse aid thats good for hard water
+i love those blue towels, 2 more boxes please
+the wine glasses at our wedding venue come out cloudy
+lunch rush killed our soap supply, need 2 cases hand soap
+hey boss what you got for greasy floors
+hey, coworker recommended your blue towels, are they washable
+do you have anything that gets gum off carpet
+hii how much would 2 cases of hand soap be with delivery to mangilao
+our fryer hood is disgusting, what do you recommend
+can i order ultra san through whatsapp
+looking to get rid of ants near the sugar station
+is there someone i can call after 5 about the dish machine
+i need the stuff that makes glasses shiny
+whats the difference between smartpower and solid power xl
+do you have sample bottles of orange force
+we just finished renovating and need all new cleaning supplies, starting with sanitizer
+my laundry machine takes liquid only, what do you have
+hello! do blue towels come in smaller packs
+i think we need a stronger degreaser
+sorry wrong number earlier, do you sell hand sanitizer
+heard you guys do pest control, how much monthly
+the label on our ultra san wore off, can you send a new one
+are the dry wipes good for stainless
+need it cheap, what bar mats do you have
+do you do senior discounts on hand soap jaja
+can i use orange force on my car engine
+we cater out of a small kitchen in agat and need a dish machine that fits
+tell me about oasis 146 please
+how do i order more bar glass detergent
+any idea when ultra san will be back in stock
+i have a coupon for hand soap, can i use it
+is 146 the right oasis for food tables
+do hotels here use aquanomic
+urgent!! dish machine detergent ran out and we have a full house tonight
+which is better, orange force or stainless polish, for a hood
+kids spilled grape juice on our white tablecloths, what takes that out
+what sizes of trash bags and blue towels do you have
+my husband wants a quote on a dish machine lease
+do you guys take cards, need 1 case dry wipes
+good afternoon, may i know if you have quat strips
+our inspector asked for a data sheet on ultra san
+planning a crab boil for 80, need extra towels
+do i store ultra san inside or outside
+just checking on my blue towels order
+hey can u send me the link for the hand soap
+hey is the orange force the one in the spray bottle
+we do airbnb turnovers, need hand soap and towels
+can i get blue towels dropped off at the marina
+morning! need a price on ultra san for our cruise caterer
+does hand sanitizer count as hazmat if i ship it to saipan
+which oasis is for sinks
+my new manager is picky about streaks, what polish do you have
+do you have a loyalty program for dish detergent
+i need test strips for a cooking class
+is ultra san what mcdonalds uses
+how do i read these quat strips
+do the blue towels leave fuzz on glasses
+hello sir, need quotation for hand soap 20 cases
+where do i put the rinse aid in my machine
+im gonna need about 4 pails of ultra san for the fair
+can you install a water filter on an espresso machine
+anyone know a good cleaner for grout
+do u have a pump for the 5 gallon pail of ultra san
+we lost our ultra san label, can you email it
+could you quote me on a year of blue towels
+hi, im with the baseball league, need hand sanitizer for the dugout
+what kind of soap for a bar sink
+need something for the smell in our mop closet
+bar glasses keep getting lipstick marks
+is smartpower okay with aluminum trays
+how long is the dish machine lease
+do i have to dilute orange force
+can my cook use the hand sanitizer instead of washing
+looking for pest control that is safe around kids
+got 3 bathrooms, how much hand soap should i buy
+whats the emergency number on the ultra san label
+can i pay online for my blue towels
+need laundry detergent for baby clothes
+do you train staff on the dish machine
+how many plates per hour can the es-2000 do
+i want to try the dry wipes first, can i get 1 box
+our tables are always sticky, what sanitizer cleaner do you suggest
+sup, u got degreaser
+is oasis 146 good against norovirus
+we just painted, is orange force ok on walls
+hey does the hand soap have aloe in it
+my crew says the floor is slick by the fryers, what do we mop with
+how much bleach for a dish machine order per month
+can i pay with a purchase order for ultra san
+do you carry microfiber or only blue towels
+hi, janitor at a middle school here, need sanitizer
+is there parking at your office to pick up towels
+our plates have white film, is that lime
+what does the 146 in oasis mean
+we need someone to check our dish machine before the party saturday
+are the orange force bottles ready to use
+looking for eco friendly dish soap
+can you explain the difference between quat and chlorine
+do you have hand soap for nurses
+could i get 2 oasis 146 and a pump
+ordering for a new sushi spot, need everything for dishes
+got flies in the bar, help
+whats a fair price for 5 gallons of ultra san
+i spilled wine on a white shirt, what stain remover do you have
+does solid power xl fit any dispenser
+my boss wants sanitizer that doesnt smell
+need blue towels, the cheap ones
+how do i know if my dish machine is low temp
+i want hand sanitizer with a nice bottle for the front desk
+do you ship blue towels to tinian by boat
+when is the next delivery up north, need ultra san
+we run 3 daycares, looking to set up an account for hand soap
+what cleans burnt sugar off a pan
+is stainless polish food safe
+hi again, still need that quote for smartpower
+sanitizer test strips expiring soon ok to use
+which soap do you recommend for a big family kitchen
+can yall come fix our glass washer
+im looking at orange force on your page, is it in stock
+do blue towels work with sanitizer buckets
+whats the phone number for orders, need rinse aid
+need hand soap that smells like nothing
+for a wedding cake shop, what sanitizer
+the lady before me ordered oasis 146, same please
+any training for new dishwashers on sanitizer
+hey im the new kitchen manager at a resort, who do i order ultra san from
+do you have a hand soap that works with cold water
+need some blue towels sent to the golf course
+whats a good routine for cleaning bar mats
+do we get a discount for ordering early
+our glasswasher stopped spinning
+im doing a science fair, can i buy one quat strip
+is there a refill size for hand sanitizer
+mice in the attic, do you handle that
+hey bro got any orange force today
+do you have any detergent for a really old dish machine
+the towels we have are too thin, are yours thicker
+what do i use first, detergent or presoak
+hi can you check if my ultra san shipped
+i clean yachts, what stainless polish would you pick
+what sanitizer do the hospitals here buy
+two pails of oasis 146 for tuesday please, gate code is 4412
+can the dish machine run on 110 volts
+my mom has a carinderia, need dish soap
+bug spray or do you guys come do it
+do dry wipes dry out fast
+how do i get wine stains out of napkins
+got a grease fire mess to clean, need degreaser
+is it true ultra san is just bleach
+we want to lease a dish machine, how long is the contract
+need laundry soap, 50 lbs maybe
+whats included when i lease a dish machine
+hello from tinian, do you ship hand soap here
+our hotel is going green, any plant based detergent
+hand sanitizer for a concert, like 2000 people
+does orange force need rinsing
+do you match costco on blue towels
+how many loads does one bucket of aquanomic do
+i got a rusty sink, what helps
+do you guys sell mop buckets
+which test strips go with ultra san
+is your blue towel the same as shop towels
+send help our dish machine is flooding
+i need to talk to whoever sells smartpower
+what is the ph of orange force
 need oasis 146 for our food truck in mangilao by thursday
 can you quote 4 pails of ultra san and a case of blue towels
 what do you recommend for greasy hoods

@@ -1,7 +1,4 @@
 import { amount, type Pad, type Product, type Reading, type StripTest } from "./data.ts";
-import { namedIn } from "./find.ts";
-import { needs } from "./needs.ts";
-import { ruledOut } from "./ruled-out.ts";
 
 /*
  * What the question sheet opens with. Whatever was typed is the question, letter for letter, spaces and
@@ -41,22 +38,26 @@ function plainQuestion(p: Product, name?: string): string {
 const asTyped = (typed: string, plain: string) => (typed.trim() ? { question: typed, suggest: plain, typed: true } : { question: plain, suggest: plain });
 
 const codeIn = (typed: string, code = "") => !!code && typed.replace(/\D/g, " ").split(/\s+/).join("").includes(code.replace(/\D/g, ""));
-/** The Ask button on a row, or one of its packs. `closest` is a row shown because nothing fit all the words. */
-export function askAboutProduct(p: Product, typed = "", pack?: Pack, closest = false): AskAbout {
+/** What the search read in the words, when there are any: which of the row's names, and whether silver is part of it. */
+export interface Heard {
+  names: string[];
+  silver: boolean;
+}
+/** The Ask button on a row, or one of its packs. With words typed, use the one in search.ts, which reads them. */
+export function askAboutProduct(p: Product, typed = "", pack?: Pack, closest = false, { names, silver }: Heard = { names: [], silver: false }): AskAbout {
   // One thing named inside the row, like Lime-A-Way or a model, is what this is about.
-  const named = typed.trim() ? namedIn(ruledOut(typed).rest).filter((n) => n.p === p) : [];
-  const inside = named.filter((n) => n.says !== p.name);
-  const name = inside.length === 1 ? inside[0]!.says : undefined;
+  const inside = names.filter((says) => says !== p.name);
+  const name = inside.length === 1 ? inside[0] : undefined;
   // Ecolab has printed this code for two packs. The page says so, and asking which is theirs to add.
   const two = pack ? (pack.also ? pack : undefined) : p.packs?.find((k) => k.also && codeIn(typed, k.code));
   const plain = two ? `Is ${two.code} the ${two.size} or the ${two.also} pack, and what does it cost?` : plainQuestion(p, name);
   return {
     title: `Ask about ${name ?? p.inAsk ?? p.name}`,
     about: [
-      [closest && named.length === 0 ? "Closest item listed" : p.program ? "Program" : "Product", name && p.models ? `${name} dish machine` : (name ?? p.name)],
+      [closest && names.length === 0 ? "Closest item listed" : p.program ? "Program" : "Product", name && p.models ? `${name} dish machine` : (name ?? p.name)],
       ...(pack ? [["Pack", pack.code ? `${pack.size} (${pack.code})` : pack.size] satisfies [string, string]] : []),
     ],
-    note: [p.caution && `Label says: ${p.caution}`, p.id !== "ultra-san" && needs(typed).includes("silver") && SILVER].filter(Boolean).join(" ") || undefined,
+    note: [p.caution && `Label says: ${p.caution}`, p.id !== "ultra-san" && silver && SILVER].filter(Boolean).join(" ") || undefined,
     ...asTyped(typed, plain),
     ...(two && !typed.trim() ? { question: "" } : {}),
   };
