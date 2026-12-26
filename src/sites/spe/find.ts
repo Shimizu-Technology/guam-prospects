@@ -526,7 +526,8 @@ function read(typed: string) {
       let at = step(i, piece.kind === "not" ? 1 : -1);
       const ruledOut = (other?: Piece) => {
         const known = other !== undefined && (["attr", "product", "alcohol"].includes(other.kind) || PLAIN.has(other.text));
-        noes.push(known);
+        // "Not Mizkan" is a maker, not a slip for mikan, so a corrected word doesn't count as read.
+        noes.push(known && !other.tokens.some(({ slip }) => slip));
         if (!known) return;
         if (PLAIN.has(other.text)) diet = true;
         for (const id of ONLY.get(other.text) ?? []) out.add(id);
@@ -634,6 +635,8 @@ function askedToLeaveOut(typed: string) {
   return dietRequest(forReader(text, cover(mend(tokenize(text)))), { names: PRINTED, isFood });
 }
 
+const NONE: ReadonlySet<GoodsId> = new Set();
+
 interface Reading extends Result {
   /** Lines ruled out by "not frozen" and the like. */
   out: Set<GoodsId>;
@@ -641,8 +644,8 @@ interface Reading extends Result {
   kept?: NonNullable<ReturnType<typeof dietRequest>>;
 }
 
-/** One request: a thing and what is said about it. */
-function one(typed: string): Reading {
+/** One request: a thing and what is said about it. `refused` holds the lines of anything ruled out beside it. */
+function one(typed: string, refused = NONE): Reading {
   // The whole request goes along whichever way the buyer asks.
   const other: Subject = { topic: "general", text: typed };
   const request = askedToLeaveOut(typed);
@@ -672,6 +675,8 @@ function one(typed: string): Reading {
     // What was ruled out is never the answer.
     let hits = thing.hits.filter(({ id }) => !out.has(id));
     if (!hits.length) continue;
+    // "Towels, no soap": towels are on two lines, and the one without soap is enough.
+    if (hits.some(({ id }) => !refused.has(id))) hits = hits.filter(({ id }) => !refused.has(id));
     // With "frozen" or "fresh" beside it, only the lines that say so.
     const said = attrs.filter((attr) => things.length === 1 || beside(attr, thing));
     const some = hits.filter((hit) => said.some((attr) => attr.entry!.attrs.includes(hit.id)));
@@ -820,11 +825,55 @@ function reaches(part: Part, from: Part, before: boolean, between: Part[]): bool
   return both.length > alone.length;
 }
 
+/** Ends a list of things ruled out: "no plates or bowls, just chopsticks". */
+const TURNS = /^(?:just|only|but|need|want|instead|yes|please)$/;
+/** After one of these, or after は or も, a Japanese "no" is about everything listed before it: 皿、箸、ふたは不要. 弁当箱、ふたなし is a box without its lid. */
+const BARE_NO = /^(?:なし|なしで|なしの|無し|抜き|抜きで|抜きの)$/;
+
+/**
+ * Takes out everything ruled out, before anything is matched: "no lids, chopsticks or spoons" is three
+ * things, "soap - 0" is one. The "no" carries through commas, "and" and "or", up to an amount, a new
+ * line, a full stop or a word such as "just".
+ */
+function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: boolean } | null {
+  const pieces = cover(mend(tokenize(typed)));
+  const cut = new Set<number>();
+  const between = (i: number) => typed.slice(pieces[i - 1]?.tokens.at(-1)!.to ?? 0, pieces[i]!.tokens[0]!.from) + (pieces[i]!.kind === "and" ? pieces[i]!.text : "");
+  const stops = (i: number) => /[;.。)）(（\n?？!！]/.test(between(i));
+  const zero = (piece?: Piece) => piece !== undefined && piece.tokens[0]!.type === "number" && piece.tokens[0]!.text === "0";
+  const content = (piece?: Piece) => piece?.kind === "product" || piece?.kind === "alcohol";
+  const listed = (piece: Piece) => ["product", "alcohol", "and", "filler", "light", "attr", "link"].includes(piece.kind) || (piece.kind === "left" && !amount(piece) && !TURNS.test(piece.text));
+  pieces.forEach((piece, i) => {
+    const run: number[] = [];
+    if (piece.kind === "not") {
+      if (piece.text === "not" && pieces[i - 1]?.text === "you") return;
+      // "Not frozen shrimp" still wants shrimp.
+      if (ISNT.has(piece.text) && ONLY.has(pieces[i + 1]?.tokens[0]!.text ?? "")) return;
+      // "No rush, udon" rules nothing out.
+      const next = pieces[i + 1];
+      if (!next || !refuses(typed.slice(piece.tokens[0]!.from, next.tokens.at(-1)!.to))) return;
+      for (let j = i + 1; j < pieces.length && listed(pieces[j]!) && !stops(j); j += 1) run.push(j);
+    } else if (piece.kind === "notAfter" && japanesePiece(piece)) {
+      const all = !BARE_NO.test(piece.text) || /^[はも]$/.test(pieces[i - 1]?.text ?? "");
+      for (let j = i - 1; j >= 0 && listed(pieces[j]!) && !(j + 1 < i && stops(j + 1)) && (all || !/[,、]/.test(pieces[j]!.text)); j -= 1) run.push(j);
+    } else if (zero(piece)) {
+      const own = [i - 1, i - 2, i + 1].find((j) => content(pieces[j]) && !(j < i && stops(i)));
+      if (own !== undefined) run.push(own);
+    }
+    if (run.some((j) => content(pieces[j]))) for (const j of [i, ...run]) cut.add(j);
+  });
+  if (!cut.size) return null;
+  const out = [...cut].map((i) => pieces[i]!).filter(content);
+  let rest = "";
+  pieces.forEach((piece, i) => (rest += cut.has(i) ? ", " : between(i).replace(/^[,、]$/, "") + typed.slice(piece.tokens[0]!.from, piece.tokens.at(-1)!.to)));
+  return { rest: rest.replace(/(?:\s*,\s*)+/g, ", ").replace(/^[\s,]+|[\s,]+$/g, ""), refused: new Set(out.flatMap(({ entry: known }) => known!.hits.map(({ id }) => id))), food: out.some(({ text }) => isFood(text)) };
+}
+
 /** More ways to say no than the kit's last check knows. A wrong guess here only asks the buyer to write to us. Read in hiragana. */
 const NO_MORE = /\b(?:hold the|(?:86|eighty six) (?:the|all|on)|scrap|cancel\w*|quit\w*|stop(?:ped|ping)? (?:the|all|any|with|\w+ing)|against|away from|void|lay off|(?:steer|stay|keep|staying|keeping) (?:clear|away|off)|done with|pass on|cut (?:out )?the|get rid of|lose the|drop the|swap\w*|replac\w*|remov\w*|off (?:limits|my|our|the|this)|(?:forget|forgot) (?:about )?(?:the|that|those)|no ?(?:body|one)|ha(?:s|ve) to go|(?:problem|trouble|issue) (?:for|with)|\w+ less (?=[a-z])|(?:sick|tired) of|ng|dame|yamete|igai|nuki|iranai|muri|kekko)\b/;
 const NO_JA = /抜き|ぬき|除[いくき外]|避け|さけて|拒否|無理|苦手|(?<!好き)嫌[いっ]|だめ|駄目|不可|無用|無し|やめ|止め|断[りっわる]|省[いき]|外し|控えて|いらん|要ら|いらな|勘弁|きゃんせる|取り?消|は(?:結構|けっこう)(?!です?か)|はぱす|もう(?:いい|十分|充分)|中止|禁|間に合って|なくて(?:も)?(?:いい|よい|良い|大丈夫|結構)|見送|見合わせ|削[っりる]|抜[いか]|(?:入れ|使わ|載せ|のせ|含ま)ず|(?<=[ぁ-んー一-龯])(?<![とや])なし/;
 /** ありませんか asks for it, 足りない is running short of it, and 急ぎません is about time. None of them rules a thing out. */
-const POLITE = /(?:あり|ござい|おり|(?:売|扱)って(?:い)?|置いて(?:い)?|(?:もら|買)え|いただけ|頂け|くれ|くださ|でき)ません(?:か|でしょうか)|(?:ない|なかった)(?:です|でしょう)?か(?![らっ])|すみません|(?:分か|わか)(?:りません|らない)|見つか(?:りません|らない)|足り(?:ません|ない)|急(?:ぎません|がない)|かもしれ(?:ません|ない)|問題ない/g;
+const POLITE = /(?:あり|ござい|おり|(?:売|扱)って(?:い)?|置いて(?:い)?|(?:もら|買)え|いただけ|頂け|くれ|くださ|でき)ません(?:か|でしょうか)|(?:ない|なかった)(?:です|でしょう)?か(?=[\s?。、!]|$)|すみません|(?:分か|わか)(?:りません|らない)|見つか(?:りません|らない)|足り(?:ません|ない)|急(?:ぎません|がない)|かもしれ(?:ません|ない)|問題ない/g;
 /** Names that only sound like a no: 栓抜き, ナイフ, aji no moto. */
 const NO_NAMES: string[] = [];
 
@@ -842,25 +891,44 @@ function understood(text: string): boolean {
   return diet || (noes.length > 0 && noes.every(Boolean));
 }
 
-/** The last word on every search: a "no" nobody could read lists nothing, because the thing they don't want is the worst thing to show. */
 export function search(query: string): Result {
   const typed = query.trim();
+  if (!typed) return look(typed);
+  prepare();
+  const nothing: Result = { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
+  const without = byName(typed) ? null : takeOut(typed);
+  if (without) {
+    const { rest, refused, food } = without;
+    const wanted = /\p{L}/u.test(rest) ? look(rest, refused) : null;
+    // A food to leave out may be inside anything, so it goes the kit's way. Its own line shows only if the rest asks for it.
+    if (food && !(wanted?.found.length && wanted.found.every(({ line: { group } }) => group === "goods"))) {
+      const result = saidPlainly(typed);
+      return !result.found.length || result.found.some(({ line: { id } }) => refused.has(id) && !wanted?.found.some((one) => one.line.id === id)) ? nothing : { ...result, no: true };
+    }
+    if (!wanted?.found.length || refuses(rest)) return nothing;
+    // Every way to ask still carries the whole request.
+    return { ...wanted, found: wanted.found.map((one) => ({ ...one, subject: { ...one.subject, text: typed } as Subject })), other: { ...wanted.other, text: typed } as Subject, no: true };
+  }
+  return saidPlainly(typed);
+}
+/** The last word on every search: a "no" nobody could read lists nothing, because the thing they don't want is the worst thing to show. */
+function saidPlainly(typed: string): Result {
   const result = look(typed);
-  if (!typed || !refuses(typed)) return result;
+  if (!refuses(typed)) return result;
   const saying = split(typed).filter(({ text }) => refuses(text));
   if (saying.length ? saying.every(({ text }) => understood(text)) : understood(typed)) return { ...result, no: true };
   return { found: [], other: { topic: "general", text: typed }, diet: true, no: true, topic: result.found.length ? undefined : result.topic };
 }
 
-function look(typed: string): Result {
+function look(typed: string, refusedLines = NONE): Result {
   if (!typed) return { found: LINES.map((entry) => ({ line: entry, subject: { line: entry.id } })), other: { product: "" }, exact: true };
   prepare();
   const name = byName(typed);
   if (name) return name;
   const parts = split(typed);
-  if (parts.length < 2) return one(typed);
+  if (parts.length < 2) return one(typed, refusedLines);
 
-  const read = parts.map(({ text }) => byName(text) ?? one(text)) as Reading[];
+  const read = parts.map(({ text }) => byName(text) ?? one(text, refusedLines)) as Reading[];
   const refused = read.flatMap(({ kept }, i) => (kept ? [i] : []));
   const nothing: Result = { found: [], other: { topic: "general", text: typed }, diet: true };
   for (const at of refused) {

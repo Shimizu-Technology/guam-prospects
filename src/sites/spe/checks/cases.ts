@@ -751,7 +751,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["bento boxes, no lids", "foodpack"],
   ["フタなしの容器", "foodpack"],
   ["栓抜き", "kitchen"],
-  ["no chopsticks", "nothing"],
+  ["no chopsticks", "nothing · diet"],
   ["plates without chopsticks", "kitchen? · close"],
   ["rice, not sushi rice", "rice"],
   ["6 cans of mackerel", "nothing"],
@@ -771,7 +771,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["udon $20 a case", "noodles"],
   ["a couple of cases", "nothing"],
   ["servings", "nothing"],
-  ["冷凍サーモンではなく生", "nothing"],
+  ["冷凍サーモンではなく生", "nothing · diet"],
   ["生サーモン", "fish"],
   ["生のサーモン", "fish"],
   ["frozen or fresh salmon", "fish frozen-fish"],
@@ -845,7 +845,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["冷凍えび 2kg", "frozen-fish"], ["mahi-mahi", "fish frozen-fish"], ["20 lb short-grain rice", "rice"], ["shōyu", "soy"], ["katsuo-bushi", "seaweed"], ["reitou udon", "noodles"], ["冷凍うどん 200g×5食入 10箱", "noodles"], ["米20kgと味噌5kg", "rice soy"], ["kombu 5kg", "seaweed"], ["冷凍うどん 40食", "noodles"], ["syouyu", "soy"], ["houchou", "kitchen"], ["not frozen salmon", "fish"], ["味噌 赤以外", "nothing · diet"], ["割り箸 1000膳", "kitchen"], ["ホテル アメニティ", "hotel"], ["pizza oven", "kitchen · close"],
   // Whole orders: each part finds its own line, and a part that finds nothing is named.
   ["米、豆腐、うどん", "rice tofu noodles"], ["5 cases udon 2 cases tofu", "noodles tofu"], ["udon 5 cases tofu 2 cases eggs 3 dozen", "noodles tofu · also eggs 3 dozen"], ["udon, eggs, milk", "noodles · also eggs | milk"], ["うどん、卵、牛乳", "noodles · also 卵 | 牛乳"], ["うどん5箱 醤油3本 卵10パック", "noodles soy · also 卵10パック"], ["うどんと卵はありますか", "noodles · also 卵"], ["do you have udon and eggs?", "noodles · also eggs"], ["rice\nudon\neggs", "rice noodles · also eggs"], ["udon x5, tofu x3, eggs x2", "noodles tofu · also eggs x2"], ["3 udon 4 tofu 2 butter", "noodles tofu · also 2 butter"], ["5 cases bacon 2 cases romaine", "nothing"], ["udon + tofu + spam", "noodles tofu · also spam"],
-  ["bento boxes, no lids, udon", "foodpack noodles"], ["no lids or chopsticks", "nothing"], ["salmon, not frozen", "fish"], ["udon and your opening hours", "noodles · also your opening hours"], ["udon, price list", "noodles · also price list"], ["sake, udon", "noodles · alcohol"],
+  ["bento boxes, no lids, udon", "foodpack"], ["no lids or chopsticks", "nothing · diet"], ["salmon, not frozen", "fish"], ["udon and your opening hours", "noodles · also your opening hours"], ["udon, price list", "noodles · also price list"], ["sake, udon", "noodles · alcohol"],
   ["5 cases gyoza no pork, 3 cases udon", "noodles · diet · also 5 cases gyoza no pork"], ["udon, gyoza no pork", "noodles · diet · also gyoza no pork"], ["豚肉なしの餃子 3箱、うどん 5箱", "noodles · diet · also 豚肉なしの餃子 3箱"], ["gyoza no pork\nudon\ntofu", "noodles tofu · diet · also gyoza no pork"], ["gluten free soy sauce 2 cases, udon 5 cases", "noodles · diet · also gluten free soy sauce 2 cases"],
   // Sixty searches written after the reader, and what it makes of them now.
   ["2 cs soba, 1 cs somen, 6 btl mirin", "noodles seasonings"],
@@ -1183,3 +1183,13 @@ export const NOT_A_NO: string[] = ["うどんはありませんか", "醤油が�
 
 /** A slip in the spelling, "for us" on the end, a second food after "or", and inside an order: still ruled out. */
 export const MISSPELLED_NO: string[] = ["no {x}", "without {x} for us", "no {x} for me", "no {x} or eggs for us", "no eggs or {x}", "nothing with {x} please", "2 cases bowls (no {x}), 3 cases chopsticks", "hold the {x}", "hates {x}"];
+
+/** Three things ruled out together, in the ways a list can be written. */
+export const NO_TRIO: string[] = ["no {a}, {b} or {c}", "no {a}, {b}, or {c}", "no {a}, {b} and {c}", "no {a} or {b} or {c}", "without {a}, {b} and {c}", "{a}、{b}、{c}は不要", "{a}と{b}と{c}以外", "{a}も{b}も{c}もいらない", "{a}、{b}、{c}はなし", "{a}や{b}や{c}は不要です"];
+/** The same beside something they do want. */
+export const NO_TRIO_WANTED: string[] = ["no {a}, {b} or {c}, 5 cases {d}", "{d}, no {a}, {b} or {c}", "{d} 5 cases, no {a}, {b}, or {c}", "{a}と{b}と{c}は不要、{d}5箱", "{d} 5箱、{a}と{b}と{c}は不要"];
+/** A maker they don't want. We don't know whose goods these are, so nothing is named, not even as the closest. */
+export const NO_BRAND: [brands: string[], products: string[], frames: string[]][] = [
+  [["Kikkoman", "Yamasa", "Kewpie", "Mizkan", "Nissin", "Marukome", "Hikari", "S&B", "House", "Ito En", "Lee Kum Kee", "Bull-Dog", "Ajinomoto"], ["soy sauce", "miso", "mayonnaise", "rice vinegar", "ramen", "wasabi", "curry", "green tea", "frozen gyoza"], ["{p}, no {b}", "{p} but not {b}", "{p}, anything but {b}", "no {b} {p}", "{p}, no {b} or Acme"]],
+  [["キッコーマン", "ヤマサ", "キューピー", "ミツカン", "日清", "マルコメ", "ハウス", "伊藤園", "味の素", "ニッスイ"], ["醤油", "味噌", "マヨネーズ", "酢", "ラーメン", "わさび", "カレー", "緑茶", "冷凍餃子"], ["{p}、{b}以外", "{b}以外の{p}", "{p}、{b}は不要", "{b}ではない{p}", "{p}（{b}はNG）"]],
+];

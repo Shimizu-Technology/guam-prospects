@@ -3,7 +3,7 @@ import { LINES, line } from "../goods";
 import { add, message, offer, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
-import { ANY_NO, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NOT_A_NO, NOT_THIS, ODD, SAME, SEARCHES } from "./cases";
+import { ANY_NO, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, SAME, SEARCHES } from "./cases";
 import { outcome } from "./outcome";
 
 let wrong = 0;
@@ -173,6 +173,30 @@ for (const entry of LINES) {
     }
   }
 }
+
+// "No A, B or C": every word of ours takes a turn in each place, with two from other lines.
+const fill = (frame: string, parts: Record<string, string>) => Object.entries(parts).reduce((text, [name, word]) => text.replace(`{${name}}`, word), frame);
+for (const latin of [true, false]) {
+  const pool = LINES.flatMap(({ id, words: own }) => words(own).filter((word) => /^[a-z' ]+$/i.test(word) === latin && ids(word) === id && !/^(?:sugar|salt|砂糖|塩|なし|梨|nashi)$/.test(word)).map((word) => ({ id, word })));
+  pool.forEach((one, i) => {
+    const trio = [one, pool[(i + 37) % pool.length]!, pool[(i + 83) % pool.length]!];
+    const [a, b, c] = trio.map(({ word }) => word) as [string, string, string];
+    for (const frame of NO_TRIO.filter((text) => /[a-z]{2}/.test(text) === latin)) {
+      const query = fill(frame, { a, b, c });
+      check("three ruled out", `"${query}"`, `${ids(query)} ${search(query).diet}`, " true");
+    }
+    const wanted = pool[(i + 131) % pool.length]!;
+    if (trio.some(({ id }) => id === wanted.id)) return;
+    for (const frame of NO_TRIO_WANTED.filter((text) => /[a-z]{2}/.test(text) === latin)) {
+      const query = fill(frame, { a, b, c, d: wanted.word });
+      const listed = ids(query).split(" ").filter(Boolean);
+      check("three ruled out", `"${query}" lists nothing ruled out`, listed.filter((id) => id !== wanted.id).join(" "), "");
+      check("three ruled out", `"${query}" keeps its words`, String(problem(query)), "null");
+    }
+  });
+}
+for (const [brands, products, frames] of NO_BRAND)
+  for (const b of brands) for (const product of products) for (const frame of frames) check("a maker ruled out", `"${fill(frame, { p: product, b })}"`, ids(fill(frame, { p: product, b })), "");
 
 // The lost-words test, on the draft and the message, whichever way in.
 const lost: string[] = [];
