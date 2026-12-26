@@ -81,6 +81,8 @@ function fold(text: string): string[] {
     // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
     .replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ")
     .replace(/\bn0(?= )/g, "no").replace(/\b(?:x|s)?cept(?= [a-z])/g, "except")
+    // "no pig", "pig free", "we don't eat swine": pork. "pigs feet" reads the same in a printed name, so it still matches.
+    .replace(/\b(?:pigs?|swine|hogs?)\b/g, "pork")
     // "pork-less"
     .replace(/([a-z]{3,})-less\b/g, "$1less")
     .replace(/\bg\.\s?f\b\.?/g, "gf")
