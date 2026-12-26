@@ -1,6 +1,6 @@
 import { GROUPS, isCoke, PRODUCTS, type Product } from "./data";
 import { searchProducts, sideOf, type Found } from "./find";
-import { account, placeQuestion, plainQuestion } from "./message";
+import { account, placeQuestion, plainQuestion, theirWords } from "./message";
 import { islandFor, type Side } from "./places";
 
 export interface Sheet {
@@ -43,7 +43,7 @@ export function sheetFor(what: string, typed = ""): Sheet | null {
   if (what.startsWith("find:")) {
     const text = what.slice(5).trim();
     const f = searchProducts(text);
-    return { title: "Ask a question", about: [], side: sideOf(f), question: text, place: place(f) };
+    return { title: "Ask a question", about: [], side: sideOf(f), question: theirWords(text), place: place(f) };
   }
   const product = PRODUCTS.find((p) => p.id === what);
   if (!product) return null;
@@ -59,7 +59,7 @@ export function sheetFor(what: string, typed = ""): Sheet | null {
     title: product.id === "dispensers" ? "Ask about dispensers and displays" : `Ask about ${name}`,
     about: [...(f?.close.includes(product) ? [["Listed item", name] as [string, string], ...rows.slice(1)] : rows), ...(amount ? ([["Amount", amount]] as [string, string][]) : [])],
     side: isCoke(product) ? "coke" : "foremost",
-    question: left ? typed : plainQuestion(product, amount),
+    question: left ? theirWords(typed) : plainQuestion(product, amount),
     questionLabel: product.id === "dispensers" ? "What do you have in mind?" : undefined,
     place: f ? place(f) : undefined,
   };

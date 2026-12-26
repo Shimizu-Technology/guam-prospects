@@ -200,7 +200,8 @@ const TOPICS: [RegExp, string][] = [
 /** Real words that sit one letter from something on the list. They're never "corrected". */
 const REAL = new Set(
   ("bag bags bang bank cold gold cork cake cakes bake baker coat boat goat silk mild mile mill mall malt mint mind mine kind tea teas ten sea pea peas team tear seat cream dream crab cram clean crown grape grapes drape great green greek treat bread broad brand blend bland blond spend super supper paper upper soup soap sofa solar cane cone pane range change orange lemon melon demon candy handy sandy sand card cart cast cash wash wish dish fish fist list water waiter winter later matter wafer whale while white wheat wheel meat meal mean peach beach reach teach pearl plate slate late lady laid maid main rain grain train brain brake drake shake snake shaker spring string sprint spirit spite spice space sprouts sprout price prince print pride prime crime cherry berry merry ferry jelly belly bully jolly fresh fresco flash flesh fuse fuze ruse rush bush dust rust trust crust toast roast coast boast frost cost post past pasta paste taste waste waist latte latter letter litter butter better batter bitter battle bottle bottles cattle kettle little settle title tile file filet fillet mocha match milo bacon bagel beans blueberry blackberry cabbage carrot carrots celery cocoa coconut cookie cookies cooking cooler cooker copper corn crackers cucumber curry custard donut donuts flour gravy grill ham honey hotdog hotdogs juicy kale kimchi lamb liver lobster lollipop mango mangos mushroom olive olives pancake pancakes pepper peppers pickle pickles pie pizza popcorn popper powder power prawns pretzels pudding ramen salad salmon salsa sausage scallops sesame spinach squash squid steak sugar sushi taco tacos tofu tomato tomatoes turkey turnip vinegar waffle waffles walnuts wings yam yeast clamato chamoy tang kool boba milkfish blended blender dairy diary daily basil classic plastic elastic glass class grass brass brush crush crushed plush bliss miss mist mister sister master minute minutes minus menus music mystery history misty fountain mountain maintain captain curtain certain container containers syrup shrimp stamp stamps swamp lamp chips ships chops shops chill child chili chilli drill thrill mango tango bingo vanilla villa canola canon cannon carbon carton cotton button mutton classics snicker sneaker sneakers speaker power flower tower lower rocky rock rocks road roads read bead beads bean lead leaf loaf snack snacks " +
-    "back call calls called talk speak person last late left door floor drive driver email mail message text phone number street town village island tropical snow table chair wait problem wrong missing short return refund help pay paid bill invoice black blue block clock stock sock lock luck lunch dinner breakfast birthday bounce castle card cards cost coast mess miss missed track tracks trick ride rider wide side site size sign song sing ring king wing thing plan plant plants planet pant pants point paint pain").split(" "),
+    "back call calls called talk speak person last late left door floor drive driver email mail message text phone number street town village island tropical snow table chair wait problem wrong missing short return refund help pay paid bill invoice black blue block clock stock sock lock luck lunch dinner breakfast birthday bounce castle card cards cost coast mess miss missed track tracks trick ride rider wide side site size sign song sing ring king wing thing plan plant plants planet pant pants point paint pain " +
+    "santa manta manga mange mangy real freak fuzz fume faze poke joke woke cuke cope code core come cone cove yoke spite nickers knickers slickers stickers mastery bars barks barns bards barbs quelch").split(" "),
 );
 const FORM_WORDS = "syrup concentrate base bib fountain can canned bottle bottled carton jug tub cup gallon ounce liter quart";
 const RAW = [...new Set([
@@ -211,15 +212,18 @@ const RAW = [...new Set([
 ])].filter((w) => w.length > 3 && /^[a-z]+$/.test(w));
 const KNOWN = new Set([...RAW, ...RAW.map(single), ...FILLER, ...REAL, ...VARIANT, ...NAMES]);
 const ISLAND_NAMES = ISLANDS.map((i) => i.id).filter((id) => id.length > 4);
+/** The brands and the names of one word. A slip in one of these is likelier than in any other word. */
+const BRANDS = ["coke", "cocacola", "foremost", "indulgence", "quench", "freal", "mccolls", "barqs", "powerade", "fanta", "fuze", "vitaminwater", "seagrams", "oreo", "sprite", "dispensers", ...PRODUCTS.map((p) => plain(p.name)).filter((name) => /^[a-z]{4,}$/.test(name))];
 /** "bannana susana", "desani" and "sprtie" are still those. Short words get one slip, long ones two. */
 function spell(word: string): string {
   if (word.length < 4 || /\d/.test(word) || KNOWN.has(word) || KNOWN.has(single(word)) || ELSEWHERE.test(word) || ALCOHOL.test(word) || DAIRY.test(word) || DIET.test(word)) return word;
   let best = { word, off: 9 };
-  for (const target of [...RAW, ...ISLAND_NAMES]) {
-    if (target[0] !== word[0]) continue;
+  for (const target of new Set([...BRANDS, ...RAW, ...ISLAND_NAMES])) {
     const allowed = target.length >= 7 && word.length >= 5 ? 2 : 1;
     // A dropped letter is a slip. A different one in a four-letter word is a different word, unless it's at the end.
     const off = Math.min(slips(word, target), slips(word, `${target}s`));
+    // The first letter is rarely the wrong one, so only a brand's may be, and nothing else.
+    if (target[0] !== word[0] && !(off === 1 && target.length > 4 && word.length > 3 && BRANDS.includes(target))) continue;
     if (off <= allowed && off < best.off) best = { word: target, off };
   }
   return best.word;
@@ -406,7 +410,25 @@ const isSentence = (typed: string) => {
 };
 const CONTEXT = /\b(?:for|at|by|before|to|in) (?:(?:my|our|the|a|an|this|that|next) (?!coffee\b(?! shop)|(?:soda )?fountain\b|case\b|box\b|pack\b|flat\b|pallet\b|gallon\b|can\b|bottle\b)[a-z]+(?: [a-z]+)?|(?:a |the |my |our )?(?:coffee shop|gas station|food truck|mini ?mart|corner store|small business)|(?:a |the |my |our )?(?:soda )?(?:fountain|machine) ?(?:machine)?|[a-z]+day)(?= |$)/g;
 
+/** "by Friday, Jan 15", "12/31" and "the 5th" say when, never a size or a count. */
+const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
+const NOT_AMOUNT = "(?!\\s*-?\\s*(?:x|fl|oz|ounces?|gal|gallons?|ml|l|liters?|quarts?|pints?|cases?|box|boxes|cans?|bottles?|packs?|pk|ct|pallets?)\\b)(?![\\d.])";
+const DATES = new RegExp(`\\b${MONTH} \\d{1,2}(?:st|nd|rd|th)?(?:,? 20\\d\\d)?${NOT_AMOUNT}|\\b\\d{1,2}(?:st|nd|rd|th)?(?: of)? ${MONTH}\\b(?:,? 20\\d\\d)?|\\b\\d{1,2}(?:st|nd|rd|th)\\b|\\b(?!1/[248]\\b|3/[48]\\b)(?:0?[1-9]|1[0-2])[/-](?:0?[1-9]|[12]\\d|3[01])(?:[/-](?:20)?\\d\\d)?${NOT_AMOUNT}|\\b20[2-4]\\d-\\d\\d-\\d\\d\\b`, "gi");
+
+/** A real word that's one letter from a brand, like "fresco", or a slip too short to be sure of. Only close, never a match. */
 export function searchProducts(typed: string): Found {
+  const found = find(typed);
+  if (found.kind !== "none" || found.say) return found;
+  const words = plain(typed).split(" ");
+  for (const [i, word] of words.entries()) {
+    const brand = /^[a-z]{3,}$/.test(word) && (words.length === 1 || !(KNOWN.has(word) || KNOWN.has(single(word)))) ? BRANDS.find((name) => slips(word, name) === 1) : undefined;
+    if (!brand) continue;
+    const near = find([...words.slice(0, i), brand, ...words.slice(i + 1)].join(" "));
+    if (firstOf(near)) return { ...near, kind: "close", items: [], close: [...near.items, ...near.close] };
+  }
+  return found;
+}
+function find(typed: string): Found {
   const text = typed.trim();
   const out: Found = { kind: "all", items: PRODUCTS, close: [], places: [] };
   if (!text) return out;
@@ -414,7 +436,7 @@ export function searchProducts(typed: string): Found {
   out.items = [];
   out.kind = "none";
 
-  const raw = plain(text);
+  const raw = plain(text.replace(DATES, " "));
   const spelled = raw.split(" ").map(spell).join(" ");
   let query = phrases(spelled);
   // "Coke cans, no diet": what they don't want never picks the rows.
@@ -447,7 +469,7 @@ export function searchProducts(typed: string): Found {
 
   // Our own things that hide a rival's word, like Mountain Blast, are settled by an exact match below.
   const others = [...RIVALS, ...SISTERS];
-  const other = brandIn(raw, false, others) ?? brandIn(spelled, false, others) ?? brandIn(raw, true, others);
+  const other = brandIn(raw, false, others) ?? brandIn(spelled, false, others) ?? brandIn(raw.split(" ").map((w) => (BRANDS.includes(spell(w)) ? spell(w) : w)).join(" "), true, others);
   if (other) {
     const a = read(phrases(other.rest));
     const isSister = SISTERS.includes(other.brand);

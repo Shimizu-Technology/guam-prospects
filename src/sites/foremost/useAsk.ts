@@ -14,6 +14,24 @@ const listen = (tell: () => void) => {
   return () => void listening.delete(tell);
 };
 
+/** The address follows the search box once typing stops. Safari refuses more than 100 changes in ten seconds, and then letters go missing. */
+let waiting: { timer: number; send: () => void } | null = null;
+export function sendNow() {
+  if (!waiting) return;
+  const { timer, send } = waiting;
+  window.clearTimeout(timer);
+  waiting = null;
+  send();
+}
+export function sendSoon(send: () => void) {
+  dropWaiting();
+  waiting = { timer: window.setTimeout(sendNow, 250), send };
+}
+export function dropWaiting() {
+  if (waiting) window.clearTimeout(waiting.timer);
+  waiting = null;
+}
+
 /** Where the buyer is: what they picked on an inquiry, or the spot they opened on Home (?place=...). */
 export function usePlace() {
   const [params] = useSearchParams();

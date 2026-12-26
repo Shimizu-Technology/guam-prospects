@@ -57,6 +57,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bcookies? ?(?:and|n|in) ?cream\b/g, "cookiesncream"],
   [/\brocky ?r(?:oa)?ds?\b/g, "rockyroad"],
   [/\b(?:peanut ?butter|pb) cups?\b|\bpeanut ?butter\b/g, "pb cup"],
+  [/\bsnicker\b/g, "snickers"],
   [/\bsweetened(?! condensed)\b/g, "sweet"],
   [/\bmint choc(?:olate)? chip\b|\bchocolate mint(?: chip)?\b/g, "mint chocolate chip"],
   [/\blemon ?(?:and )?lime\b/g, "lemonlime"], [/\b(?:fruit ?)?punch\b/g, "fruitpunch"],

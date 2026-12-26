@@ -6,7 +6,7 @@ import { Cutout } from "../art/LazyCutout";
 import { GROUPS, packLine, PRODUCTS, type Group, type Product } from "../data";
 import { CANT_TELL, firstOf, searchProducts, sideOf, type Found } from "../find";
 import { aboutPlace, contactsFor, GUAM, ISLANDS, SAIPAN, tel, whole, type Island, type Office, type Side } from "../places";
-import { pickPlace, useAsk, useKeep, usePlace } from "../useAsk";
+import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
 
@@ -248,9 +248,19 @@ export function ProductsPage() {
     setParams(next, { replace: true, state: { own: true } });
   }
   function set(name: "q" | "show", value: string) {
-    if (name === "q") setQ(value);
-    change((next) => (value ? next.set(name, value) : next.delete(name)));
+    const send = () => change((next) => (value ? next.set(name, value) : next.delete(name)));
+    if (name === "show") return send();
+    setQ(value);
+    sendSoon(send);
   }
+  // Any tap or Enter counts as done typing, so what it opens has every letter.
+  useEffect(() => {
+    document.addEventListener("click", sendNow, true);
+    return () => {
+      document.removeEventListener("click", sendNow, true);
+      dropWaiting();
+    };
+  }, []);
 
   // Changing the search or filter from halfway down starts the new list at its top.
   const last = useRef(`${typed}|${show}`);
@@ -342,6 +352,7 @@ export function ProductsPage() {
           place={place}
           onAll={() => {
             setQ("");
+            dropWaiting();
             change((next) => ["q", "show"].forEach((name) => next.delete(name)));
           }}
         />

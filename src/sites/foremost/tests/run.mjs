@@ -7,10 +7,12 @@
  * 2. From searches.json: what buyers type, with what the page says and what the message carries.
  * 3. No lost words: for all of those, and for items joined to things no row can show, every word
  *    typed is in the finished message, whichever row the buyer taps. See lost.mjs.
+ * 4. One letter wrong, missing or doubled in a one-word name, and dates beside an item. See slips.mjs.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { answer, done, PRODUCTS, searchProducts } from "./load.mjs";
 import { lostWords } from "./lost.mjs";
+import { dateTest, slipTest } from "./slips.mjs";
 
 const file = new URL("searches.json", import.meta.url);
 const cases = JSON.parse(readFileSync(file, "utf8"));
@@ -72,4 +74,4 @@ for (const want of cases) {
 }
 console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
 const lost = lostWords([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
-await done(failed + wrongs + lost);
+await done(failed + wrongs + lost + slipTest() + dateTest());

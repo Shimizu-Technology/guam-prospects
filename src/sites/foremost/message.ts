@@ -95,6 +95,12 @@ export function account(typed: string, rows: string[]): Account {
   return walk(0) ?? { left: true };
 }
 
+const HELP = "Can you help with this?";
+/** A question or a request. "Can of Sprite" is neither. */
+const ASKS = /\?|^\W*(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))\W+)?(?:do|does|did|is|are|was|were|what|whats|what[’']s|which|how|hows|how[’']s|where|wheres|where[’']s|when|who|whos|who[’']s|why|got|please|pls|send|bring|deliver|get|give|show|tell|call|order|quote|find|i|we|i[’']?m|we[’']?re|i[’']?d|we[’']?d|(?:can|could|would|will|may) (?:i|we|you|u|ya|someone|somebody|anyone|they|it|the))\b|\b(?:need|needs|want|wants|looking for|searching for|would like|how (?:much|many)|(?:do|can|could|will|would) (?:you|u|we|i))\b/i;
+/** Their text, exactly as typed. A few words on their own get one line under them, always the same one. */
+export const theirWords = (typed: string) => (ASKS.test(typed) ? typed : `${typed}\n${HELP}`);
+
 /** Asks for what the page doesn't already say. */
 export function plainQuestion(p: Product, amount?: string): string {
   if (p.id === "dispensers") return "";
@@ -110,4 +116,4 @@ export function plainQuestion(p: Product, amount?: string): string {
   return "What does a case cost, and how many come in it?";
 }
 /** Just a place's name leaves the question to them. Anything more is the question. */
-export const placeQuestion = (typed: string, island: Island) => (typed && account(typed, [island.name]).left ? typed : "");
+export const placeQuestion = (typed: string, island: Island) => (typed && account(typed, [island.name]).left ? theirWords(typed) : "");

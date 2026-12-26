@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
+// Listens for the button that opens a sheet. The sheet itself loads later, too late to hear the first tap.
+import "../../templates/distributor/useModalFocus";
 import { CowArt, Spot } from "./art/art";
 import { GUAM, SAIPAN, SLUG, tel, whole } from "./places";
 import { useKeep } from "./useAsk";

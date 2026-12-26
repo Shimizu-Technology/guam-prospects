@@ -8,11 +8,14 @@ import { pickPlace, usePlace } from "./useAsk";
 /** Who is asking, so a buyer with three questions types it once. Gone when the page closes. */
 const who = { business: "", reply: "" };
 
+/** What they wrote, kept for that item and that search only. A new search starts fresh. */
+const drafts = new Map<string, string>();
+
 /** One question about one thing. The place decides which office gets it, and the message says so. */
-function Form({ inquiry, onClose }: { inquiry: Inquiry; onClose: () => void }) {
+function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry; onClose: () => void }) {
   const known = usePlace();
   const [placeId, setPlaceId] = useState(inquiry.place ?? known?.id ?? "");
-  const [text, setText] = useState(inquiry.question);
+  const [text, setText] = useState(drafts.get(request) ?? inquiry.question);
   const [business, setBusiness] = useState(who.business);
   const [reply, setReply] = useState(who.reply);
   const [preview, setPreview] = useState(false);
@@ -114,7 +117,15 @@ function Form({ inquiry, onClose }: { inquiry: Inquiry; onClose: () => void }) {
           </dl>
           <label className="kit-field">
             <span>{inquiry.questionLabel ?? "Your question"}</span>
-            <textarea rows={inquiry.question.length > 90 ? 4 : 2} required value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea
+              rows={inquiry.question.length > 90 ? 4 : 2}
+              required
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                drafts.set(request, e.target.value);
+              }}
+            />
           </label>
           <div className="kit-pair">
             <label className="kit-field">
@@ -144,14 +155,16 @@ export function AskHost() {
   const { state } = useLocation();
   const closing = useRef(false);
   const what = params.get("ask");
-  const inquiry = what ? sheetFor(what, params.get("q")?.trim()) : null;
+  const typed = params.get("q")?.trim() ?? "";
+  const inquiry = what ? sheetFor(what, typed) : null;
   if (!inquiry) {
     closing.current = false;
     return null;
   }
   return (
     <Form
-      key={what}
+      key={`${what}|${typed}`}
+      request={`${what}|${typed}`}
       inquiry={inquiry}
       onClose={() => {
         if (closing.current) return;

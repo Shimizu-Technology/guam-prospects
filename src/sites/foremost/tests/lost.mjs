@@ -23,7 +23,12 @@ function missing(typed, message) {
   return want.filter((_, i) => !ok[i]);
 }
 
-const LEFT = ["for 300 people", "without shells", "every week", "by Friday", "and rice", "contain peanuts", "no sugar", "for my store in Saipan", "price", "halal", "not the diet one", "12 pack", "3 liter", "x2", "$20 or less", "gluten free", "instead of Pepsi", "delivered to Rota", "and 2 cases of Dasani", "again", "in glass", "asap", "sugar free", "extra cold", "wheat", "2-3 cases", "half a case", "500", "ünsüß"];
+/** Typed as a few words, the text gets one line under it. A question or a request gets nothing. */
+const HELP = "Can you help with this?";
+const FEW = ["creamer", "sugar free soda", "halal milk", "Pepsi", "peanut allergy", "sprite cans for 300 people", "can of soda water", "delivery to Pohnpei", "gluten free ice cream", "oat milk", "truk", "coke by Friday", "price list"];
+const WHOLE = ["how much is Banana Susana", "need 5 cases of creamer by Friday", "do you have oat milk", "creamer?", "I want 3 cases of coke every friday", "looking for pepsi", "deliver sprite to rota", "can you get fairlife", "hi, do you sell yogurt", "what time do you open", "please send 2 cases of dasani by Friday", "kids need lactose free milk", "sprite, how much for 20 cases", "who sells creamer"];
+
+const LEFT = ["for 300 people", "without shells", "every week", "by Friday", "and rice", "contain peanuts", "no sugar", "for my store in Saipan", "price", "halal", "not the diet one", "12 pack", "3 liter", "x2", "$20 or less", "gluten free", "instead of Pepsi", "delivered to Rota", "and 2 cases of Dasani", "again", "in glass", "asap", "sugar free", "extra cold", "wheat", "2-3 cases", "half a case", "500", "ünsüß", "Jan 15", "by the 5th", "12/31"];
 const AMOUNTS = ["2 cases of", "10 cases", "one box of", "3 pallets of"];
 const LEADS = ["do you have", "I need", "how much is", "looking for", "can we get", "can you get me", "who sells"];
 
@@ -42,7 +47,7 @@ export function lostWords(searches) {
     for (const what of [...taps, ...f.places.map((p) => `island:${p.id}`), `find:${typed}`]) {
       const sheet = sheetFor(what, typed);
       const message = messageOf(sheet.about, islandFor(sheet.place)?.name ?? (what.startsWith("island:") ? islandFor(what.slice(7)).name : undefined), sheet.question, "");
-      const asTyped = sheet.question === typed;
+      const asTyped = sheet.question === typed || sheet.question === `${typed}\n${HELP}`;
       const gone = missing(typed, message);
       const bad = gone.length > 0 ? `lost ${gone.join(", ")}` : !asTyped && MUST.test(typed) && !MUST.test(message) ? "rewritten" : /Do you carry|Looking for/.test(message.replace(typed, "")) ? "added a template" : "";
       messages += 1;
@@ -50,6 +55,14 @@ export function lostWords(searches) {
       if (!bad) continue;
       lost += 1;
       if (lost <= 40) console.log(`✗ ${typed} → ${what}: ${bad}`);
+    }
+  }
+  for (const [list, end] of [[FEW, `\n${HELP}`], [WHOLE, ""]]) for (const typed of list) {
+    const f = searchProducts(typed);
+    for (const what of [`find:${typed}`, ...[...f.items, ...f.close].map((p) => p.id)]) {
+      if (sheetFor(what, typed).question === typed + end) continue;
+      lost += 1;
+      console.log(`✗ ${typed} → ${what}: ${end ? "should" : "shouldn’t"} have the line under it`);
     }
   }
   console.log(`${all.length} searches, ${messages} messages (${short} short, ${messages - short} as typed): ${lost} lost a word`);
