@@ -14,10 +14,16 @@ export interface Ask {
 
 export const fullName = (p: Product): string => (p.brand && p.brand !== p.name ? `${p.brand} ${p.name}` : p.name);
 
-/** The only words a message may drop. Never "no", "without", "for", "and", a price, a day, a place or a need. */
-export const FILLER = new Set("a an the of i we you do have need want please any some is are there got carry sell buy get in stock hi hello thanks".split(" ").map((w) => list(w)[0] ?? w));
+/** A size stays on one line: "8 fl oz", "170 g". */
+export const pack = (p: Product): string => (p.pack ?? "").replace(/(\d) (?=(?:fl|oz|g|kg|mL|L|pk|ct|pack|pieces|sticks|servings)\b)/g, "$1\u00a0").replace(/fl oz/g, "fl\u00a0oz").replace(/ × /g, "\u00a0×\u00a0");
 
-const QUANTITY = /(?<!\S)\d+(?:,\d{3})*\s*(?:cases?|cartons?|boxes|box|bottles?|cans?|bags?|jars?|tubs?|pallets?|dozens?)(?=[\s,.?!]|$)/gi;
+/** The only words a message may drop. Never "no", "without", "for", "and", a price, a day, a place or a need. */
+export const FILLER = new Set("a an the of please any some is are there in stock hi hello thanks".split(" ").map((w) => list(w)[0] ?? w));
+/** Asking whether we have it. "I sell Anchor butter" says something else, so there every word stays. */
+export const LEAD_IN =
+  /\b(?:do|does|did) (?:you|u|mbi)(?: guys)? (?:have|carry|sell|stock|got)\b|\b(?:have|has) (?:you|mbi) got\b|\b(?:you|u) (?:have|got|carry|sell)\b|\b(?:can|could|may) (?:i|we) (?:get|buy|order|have)\b|\b(?:i|we)(?:[’']d| would)? (?:need|want|like)(?: to (?:buy|order|get))?\b|^\s*(?:need|want|buy|get|looking for)(?![’'\p{L}])/giu;
+
+const QUANTITY = /(?<!\S)\d+(?:,\d{3})*\s*(?:cases?|cs|cartons?|boxes|box|bottles?|cans?|bags?|jars?|tubs?|pallets?|dozens?)(?=[\s,.?!]|$)/gi;
 /** Marks that change what a number means: 2%, #10, 80/20, $5. */
 const MARKS = /[#%$+@*<>=/~]/g;
 
@@ -43,10 +49,11 @@ function without(words: string[], some: string[]): string[] {
 export function account(p: Product, text: string, started = false): { left: string[]; kind?: string; quantity?: string } {
   const amounts = [...text.matchAll(QUANTITY)].map((m) => m[0]);
   const quantity = amounts.length === 1 ? amounts[0] : undefined;
-  const typed = wordsIn(quantity ? text.replace(quantity, " ") : text);
+  const typed = wordsIn((quantity ? text.replace(quantity, " ") : text).replace(LEAD_IN, " "));
   const name = wordsIn(fullName(p));
   // "3 pack and 8 pack" and "four sizes" don't say which one the buyer means.
-  const pack = p.pack && !/ and |sizes/.test(p.pack) ? wordsIn(p.pack) : [];
+  // A bare number is the buyer's own count, never the pack's: "10 ice cream cups" isn't "10 × 3.25 fl oz".
+  const pack = p.pack && !/ and |sizes/.test(p.pack) ? wordsIn(p.pack).filter((w) => !/^\d+$/.test(w)) : [];
   let left = without(without(typed, name), pack);
 
   const whole = (p.kinds ?? []).filter((k) => wordsIn(k).every((w) => typed.includes(w)) && wordsIn(k).some((w) => left.includes(w)));
@@ -60,13 +67,8 @@ export function account(p: Product, text: string, started = false): { left: stri
   return { left: [...left, ...(text.match(MARKS) ?? [])], ...(kind && { kind }), ...(quantity && { quantity }) };
 }
 
-/** A question or a request already says what the buyer wants. */
-const ASKS =
-  /\?|^(?:how|what|whats|when|where|wheres|which|who|why|can|could|would|will|do|does|did|is|are|am|was|has|have|may|should|i|im|id|we|please|give|send|show|tell|call|email|quote|order|deliver|ship|bring|get|let|find|looking|hi|hello)\b|\b(?:need|needs|want|wants|looking for|please|would like|let me know|interested in)\b/i;
-
-/** What they typed, exactly. A few bare words ("salmon belly") get one line under them, always the same one. */
-export const inTheirWords = (text: string): string =>
-  text.split(/\s+/).length > 6 || ASKS.test(text.replace(/['’]/g, "")) ? text : `${text}\nCan you help with this?`;
+/** Stands above their words in the finished message, and is never part of the text they can edit. */
+const FROM_SITE: [string, string] = ["Question from the website", ""];
 
 /** Listed without cuts or kinds, so the question asks for them. */
 const FRESH: Record<string, string> = {
@@ -78,18 +80,19 @@ const FRESH: Record<string, string> = {
 /**
  * A question about one listed product. If the product and a quantity say everything the buyer typed, it's a short
  * plain question. If one word is left over, the question is what they typed, untouched, with the product beside it.
+ * `shown` is the one kind the picture shows, when they came from the picture.
  */
-export function askAbout(p: Product, from?: Found): Ask {
+export function askAbout(p: Product, from?: Found, shown?: string): Ask {
   const similar = from?.like.includes(p) ?? false;
   const { left, kind, quantity } = account(p, from?.text ?? "", from?.started);
   const title = `Ask about ${p.brand || p.name === "US beef" ? fullName(p) : p.name.toLowerCase()}`;
   if (from && (similar || left.length > 0)) {
-    return { title, about: [[similar ? "Closest listed" : "Product", [fullName(p), p.pack].filter(Boolean).join(", ")]], question: inTheirWords(from.text) };
+    return { title, about: [[similar ? "Closest listed" : "Product", [fullName(p), pack(p)].filter(Boolean).join(", ")], FROM_SITE], question: from.text };
   }
   const about: [string, string][] = [["Product", fullName(p)]];
-  if (kind) about.push(["Kind", kind]);
+  if (kind ?? shown) about.push(["Kind", kind ?? shown ?? ""]);
   else if (p.kinds) about.push(["Listed as", p.kinds.join(", ")]);
-  if (p.pack) about.push(["Pack", p.pack]);
+  if (p.pack) about.push(["Pack", pack(p)]);
   if (quantity) about.push(["Quantity", quantity]);
   return { title, about, question: FRESH[p.id] ?? "Is this in stock, and what’s the price?" };
 }
@@ -100,10 +103,4 @@ export function askAboutBoth(label: string, a: Product, b: Product): Ask {
 }
 
 /** No product picked: what they typed is the whole message. */
-export const askFor = (text: string): Ask => ({ title: "Ask a question", about: [], question: inTheirWords(text) });
-
-/** The office a message names, when it names only one. */
-export function islandIn(text: string): Island | undefined {
-  const north = /\b(?:saipan|tinian|rota|cnmi|northern marianas)\b/i.test(text);
-  return north === /\bguam\b/i.test(text) ? undefined : north ? "cnmi" : "guam";
-}
+export const askFor = (text: string): Ask => ({ title: "Ask a question", about: [FROM_SITE], question: text });

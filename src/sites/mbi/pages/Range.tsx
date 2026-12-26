@@ -2,12 +2,13 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { find, type Found, type Service } from "../find";
+import { placeIn } from "../places";
 import { ADDRESS, CNMI, CNMI_MAIL, GUAM, HOURS, KINDS, PRODUCTS, type Product } from "../hours";
-import { askAbout, askFor, type Ask } from "../message";
+import { askAbout, askFor, pack, type Ask } from "../message";
 import { Painting } from "../Painting";
 
 function Row({ product: p, found, ask }: { product: Product; found?: Found; ask: (ask: Ask) => void }) {
-  const detail = [p.kinds?.join(", "), p.pack].filter(Boolean).join(" · ");
+  const detail = [p.kinds?.join(", "), pack(p)].filter(Boolean).join(" · ");
   return (
     <li>
       <button type="button" onClick={() => ask(askAbout(p, found))}>
@@ -24,12 +25,17 @@ function Row({ product: p, found, ask }: { product: Product; found?: Found; ask:
   );
 }
 
-/** One stretch of the list: everything of a kind, everything for an hour, or everything found. */
-function Stretch({ id, name, products, found, ask }: { id?: string; name?: string; products: Product[]; found?: Found; ask: (ask: Ask) => void }) {
+/** How many of each kind the full list opens with. */
+const FEW = 4;
+
+/** One stretch of the list: everything of a kind, everything for an hour, or everything found. The full list opens with a few of each kind. */
+function Stretch({ id, name, products: all, found, ask, open = true, onOpen }: { id?: string; name?: string; products: Product[]; found?: Found; ask: (ask: Ask) => void; open?: boolean; onOpen?: () => void }) {
+  const root = useRef<HTMLElement>(null);
+  const products = open || all.length <= FEW + 1 ? all : all.slice(0, FEW);
   const groups = [...new Set(products.map((p) => p.group))];
   const Group = name ? "h3" : "h2";
   return (
-    <section className="mbi-stretch" id={id} aria-label={name}>
+    <section ref={root} className="mbi-stretch" id={id} aria-label={name}>
       {name && <h2>{name}</h2>}
       {groups.map((group) => (
         <div key={group} className="mbi-list-group">
@@ -43,6 +49,20 @@ function Stretch({ id, name, products, found, ask }: { id?: string; name?: strin
           </ul>
         </div>
       ))}
+      {products.length < all.length && (
+        <button
+          type="button"
+          className="mbi-more"
+          onClick={() => {
+            onOpen?.();
+            // The button goes, so the keyboard moves on to the first row it brought in.
+            window.setTimeout(() => root.current?.querySelectorAll<HTMLElement>("li button")[FEW]?.focus({ preventScroll: true }));
+          }}
+        >
+          Show all {all.length}
+          <span className="mbi-visually-hidden"> in {name}</span>
+        </button>
+      )}
     </section>
   );
 }
@@ -57,25 +77,34 @@ const byRank = (products: Product[]) =>
   );
 
 const STOCK = "Stock changes, so ask if it’s in before you plan around it.";
-const EVERYTHING = `${PRODUCTS.length} of the things we carry. Ask about anything else. Stock changes, so check it’s in before you plan around it.`;
+const POSTS = "from our past posts. Ask what’s in today";
+const EVERYTHING = `${PRODUCTS.length} listings ${POSTS}, or about anything else.`;
 
 /** What MBI publishes about itself, for a search that asks about them and not about a product. */
 const ANSWERS: Record<Service, string> = {
   delivery: "We have our own delivery team, and we sell on Guam, in the Northern Marianas and across Micronesia.",
   address: `Guam: ${ADDRESS.street}, ${ADDRESS.town}. Saipan mail: ${CNMI_MAIL.box}, ${CNMI_MAIL.town}.`,
   hours: "For opening hours, call.",
-  contact: "Call the island you’re on.",
+  contact: "Call or write to the office nearest you.",
 };
 
-function Answer({ service }: { service: Service }) {
+const OFFICES = [
+  { id: "guam", name: "Guam", ...GUAM },
+  { id: "cnmi", name: "Saipan and the Northern Marianas", ...CNMI },
+] as const;
+
+/** Names the place they asked about, and gives that office's number when there's only one it could be. */
+function Answer({ service, text }: { service: Service; text: string }) {
+  const place = placeIn(text);
+  const office = OFFICES.find(({ id }) => id === place?.office);
   return (
     <div className="mbi-answer">
-      <p>{ANSWERS[service]}</p>
       <p>
-        {[
-          { name: "Guam", ...GUAM },
-          { name: "Saipan and the Northern Marianas", ...CNMI },
-        ].map(({ name, tel, phone }) => (
+        {ANSWERS[service]}
+        {place && service !== "address" && ` For ${place.name}, call ${office ? "this office" : "either office"}.`}
+      </p>
+      <p>
+        {(office ? [office] : OFFICES).map(({ name, tel, phone }) => (
           <a key={tel} href={tel}>
             <span>{name}</span> <b>{phone}</b>
           </a>
@@ -121,6 +150,7 @@ export function RangePage() {
     const timer = window.setTimeout(() => saveNow(), 250);
     return () => window.clearTimeout(timer);
   }, [unsaved, query]);
+  const [opened, setOpened] = useState<string[]>([]);
   const typed = query.trim();
   const top = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
@@ -146,13 +176,24 @@ export function RangePage() {
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start" });
   }, [view]);
 
-  let status = hour ? `${hour.name}: ${items.length} of the things we carry. ${STOCK}` : EVERYTHING;
+  let status = hour ? `${hour.name}: ${items.length} listings ${POSTS}.` : EVERYTHING;
   if (found) {
     if (found.whole) status = `${items.length} ${items.length === 1 ? "match" : "matches"} for “${typed}”.`;
     else if (items.length + like.length > 0) status = `Closest matches for “${typed}”.`;
     else if (found.service) status = "";
     else status = found.untold ? "We can’t tell from here. Ask us." : "We couldn’t match that wording. Ask us.";
   }
+
+  // Nothing here is the thing itself, so asking comes before what's only close.
+  const askFirst = found !== undefined && items.length === 0;
+  const askUs = (
+    <div className="mbi-ask-typed" data-first={askFirst || undefined}>
+      {items.length > 0 && <p>{STOCK}</p>}
+      <button type="button" className="mbi-button" onClick={() => ask(askFor(typed))}>
+        Ask us
+      </button>
+    </div>
+  );
 
   return (
     <div className="mbi-range">
@@ -198,32 +239,26 @@ export function RangePage() {
       </div>
 
       <div className="mbi-wrap mbi-list">
-        {found?.service && <Answer service={found.service} />}
+        {found?.service && <Answer service={found.service} text={typed} />}
         <p className="mbi-list-note" role="status">
           {status}
         </p>
+        {askFirst && askUs}
         {view === "all" && (
           <nav className="mbi-kinds" aria-label="Jump to">
             {KINDS.map((kind) => (
-              <Link key={kind.id} to={{ hash: kind.id }} replace>
+              <Link key={kind.id} to={{ hash: kind.id }}>
                 {kind.name}
               </Link>
             ))}
           </nav>
         )}
         {view === "all" || view === "search" ? (
-          (found ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} ask={ask} />)
+          (found ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} ask={ask} open={Boolean(found) || opened.includes(kind.id)} onOpen={() => setOpened((now) => [...now, kind.id])} />)
         ) : (
           <Stretch products={items} ask={ask} />
         )}
-        {found && (
-          <div className="mbi-ask-typed">
-            {items.length + like.length > 0 && <p>{STOCK}</p>}
-            <button type="button" className="mbi-button" onClick={() => ask(askFor(typed))}>
-              Ask us
-            </button>
-          </div>
-        )}
+        {found && !askFirst && askUs}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, preload } from "react-dom";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
@@ -9,12 +9,13 @@ import { rememberedIsland, rememberIsland, type Island } from "./island";
 import { currentTable } from "./guamTime";
 import { ADDRESS, CNMI, GUAM, hourAt } from "./hours";
 import { painting } from "./light";
-import { islandIn, type Ask } from "./message";
+import type { Ask } from "./message";
 import { AboutPage } from "./pages/About";
 import { ContactPage } from "./pages/Contact";
 import { HomePage } from "./pages/Home";
 import { MissingPage } from "./pages/Missing";
 import { RangePage } from "./pages/Range";
+import { placeIn, type Place } from "./places";
 import site from "./site.json";
 import type { Shown } from "./Table";
 import "./theme.css";
@@ -129,35 +130,84 @@ const ISLANDS: { id: Island; name: string }[] = [
   { id: "cnmi", name: "Saipan and the Northern Marianas" },
 ];
 
+/** The choice, and what the message said about a place when they made it. */
+interface Office {
+  island: Island | null;
+  saidThen?: string;
+}
+
+/** The office this message goes to. A place in the message beats an office picked earlier, unless they picked it knowing that. */
+function officeFor({ island, saidThen }: Office, place: Place | undefined): Island | null {
+  if (!place || saidThen === place.name) return island;
+  if (place.office === "either") return null;
+  return island === null || island === place.office ? place.office : null;
+}
+
 /** The shared sheet, with one question of ours at the top: which office answers. The number follows, and the form waits for it. */
-function AskAt({ ask, island, onIsland, onClose }: { ask: Ask; island: Island | null; onIsland: (island: Island) => void; onClose: () => void }) {
+function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onPick: (office: Office) => void; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [text, setText] = useState(ask.question);
+  const [asked, setAsked] = useState(false);
+  const place = placeIn(text);
+  const island = officeFor(picked, place);
   const office = island && (island === "cnmi" ? CNMI : GUAM);
-  const contact = office ? { label: office.label, phone: office.phone.replace(" ", "\u00a0") } : { label: "The island you pick above" };
+  const contact = office ? { label: office.label, phone: office.phone.replace(" ", "\u00a0") } : { label: "The office you pick above" };
+  // They named a place the kept choice doesn't cover, or pressed Preview without choosing.
+  const unsure = !island && (picked.island !== null || place !== undefined);
+  const note = island || !(asked || unsure) ? "" : place ? `Your message says ${place.name}. Pick the office that should reply.` : "Pick the office that should reply.";
 
   useLayoutEffect(() => {
-    const place = document.createElement("div");
-    root.current?.querySelector(".kit-panel-body")?.prepend(place);
-    setSlot(place);
-    // Joins our question to the form below it, so the browser asks for it first.
-    root.current?.querySelector("form")?.setAttribute("id", "mbi-ask-form");
-    return () => place.remove();
+    const place_ = document.createElement("div");
+    const box = root.current?.querySelector("textarea");
+    root.current?.querySelector(".kit-panel-body")?.prepend(place_);
+    setSlot(place_);
+    // A draft kept from earlier in the visit opens with its own words.
+    if (box) setText(box.value);
+    return () => place_.remove();
+  }, []);
+
+  const stop = useEffectEvent((e: Event) => {
+    if (island) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setAsked(true);
+    root.current?.querySelector<HTMLInputElement>(".mbi-island input")?.focus();
+  });
+  useEffect(() => {
+    const at = root.current;
+    if (!at) return;
+    // Before the browser's own check, so the first thing asked for is the first thing on the sheet.
+    const onClick = (e: Event) => {
+      if ((e.target as HTMLElement).closest?.("button[type=submit]")) stop(e);
+    };
+    at.addEventListener("click", onClick, true);
+    return () => at.removeEventListener("click", onClick, true);
   }, []);
 
   return (
-    <div ref={root} data-site={site.slug} className="mbi-ask">
+    <div
+      ref={root}
+      data-site={site.slug}
+      className="mbi-ask"
+      onInput={(e) => {
+        if (e.target instanceof HTMLTextAreaElement) setText(e.target.value);
+      }}
+    >
       <AskSheet title={ask.title} about={ask.about} question={ask.question} contact={contact} onClose={onClose} />
       {slot &&
         createPortal(
-          <fieldset className="mbi-island">
-            <legend>Where are you?</legend>
+          <fieldset className="mbi-island" aria-describedby={note ? "mbi-island-note" : undefined}>
+            <legend>Which office should reply?</legend>
             {ISLANDS.map(({ id, name }) => (
               <label key={id}>
-                <input type="radio" name="island" required form="mbi-ask-form" checked={island === id} onChange={() => onIsland(id)} />
+                <input type="radio" name="island" checked={island === id} onChange={() => onPick({ island: id, saidThen: place?.name })} />
                 <span>{name}</span>
               </label>
             ))}
+            <p id="mbi-island-note" role="alert">
+              {note}
+            </p>
           </fieldset>,
           slot,
         )}
@@ -168,21 +218,21 @@ function AskAt({ ask, island, onIsland, onClose }: { ask: Ask; island: Island | 
 export default function MbiSite() {
   const { pathname } = useLocation();
   const [ask, setAsk] = useState<Ask | null>(null);
-  const [island, setIsland] = useState<Island | null>(rememberedIsland);
+  const [office, setOffice] = useState<Office>(() => ({ island: rememberedIsland() }));
   const [hour, setHour] = useState(currentTable);
   const [scene, setScene] = useState<Shown>(() => ({ shown: hour, dark: hourAt(hour).dark, painted: false }));
-  const pickIsland = useCallback((next: Island) => {
-    setIsland(next);
-    rememberIsland(next);
+  const pickOffice = useCallback((next: Office) => {
+    setOffice(next);
+    if (next.island) rememberIsland(next.island);
   }, []);
   const openAsk = useCallback(
     (next: Ask) => {
-      if (next.island) pickIsland(next.island);
-      // "Ketchup for Saipan" with Guam kept from last time: ask again, don't guess.
-      else setIsland((kept) => (kept && (islandIn(next.question) ?? kept) !== kept ? null : kept));
+      // What the last message said about a place doesn't carry over to this one.
+      if (next.island) pickOffice({ island: next.island });
+      else setOffice(({ island }) => ({ island }));
       setAsk(next);
     },
-    [pickIsland],
+    [pickOffice],
   );
   const path = pathname.replace(/\/+$/, "");
   const home = path === "/mbi";
@@ -206,7 +256,7 @@ export default function MbiSite() {
           <Route path="*" element={<MissingPage />} />
         </Routes>
       </ConceptShell>
-      {ask && <AskAt ask={ask} island={island} onIsland={pickIsland} onClose={() => setAsk(null)} />}
+      {ask && <AskAt ask={ask} picked={office} onPick={pickOffice} onClose={() => setAsk(null)} />}
     </AskContext>
   );
 }

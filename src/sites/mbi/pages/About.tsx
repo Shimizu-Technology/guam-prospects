@@ -3,9 +3,9 @@ import { Painting } from "../Painting";
 const YEARS = [
   { year: "1974", text: "Kenneth Jones founds Micronesian Brokers." },
   { year: "2015", text: "We become Guam’s official Heinz distributor." },
-  { year: "2016", text: "The warehouse moves to Maite, into the former Pay-Less Supermarkets warehouse." },
+  { year: "2016", text: "Five warehouses become one: the former Pay-Less Supermarkets warehouse in Maite." },
   { year: "2024", text: "We turn 50. With Anchor, we give chef uniforms to the culinary arts program at Guam Community College." },
-  { year: "2025", text: "15 trucks registered on Guam as of June." },
+  { year: "2025", text: "In June 2025, MBI reported 15 trucks to the U.S. DOT." },
 ];
 
 export function AboutPage() {
@@ -15,7 +15,7 @@ export function AboutPage() {
         <div className="mbi-since-picture">
           <Painting
             name="fifty"
-            alt="The same table set for a 50th birthday: a frosted cake with candles shaped like a five and a zero, plates, cups and juice in late sun"
+            alt="The same table set for a birthday: a chocolate ring cake dusted with sugar, seven lit candles on it, two glasses of orange juice and a cup of coffee in late sun"
             width={1500}
             height={1200}
             sizes="(max-width: 759px) 100vw, 54vw"

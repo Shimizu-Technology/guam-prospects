@@ -1,6 +1,7 @@
 import { dietRequest } from "../../kit/diet.ts";
 import { searchItems } from "../../kit/search.ts";
 import type { Product } from "./hours";
+import { withoutPlaces } from "./places.ts";
 import { digits, has, list, SIZE, sizesIn, UNIT } from "./words.ts";
 
 /**
@@ -30,7 +31,7 @@ export interface Found {
 export type Service = "delivery" | "address" | "hours" | "contact";
 type Hits = Pick<Found, "items" | "like" | "respelled" | "started">;
 
-const AMOUNT = /(?<!#\s*)\b\d+\s*(?:cases?|cartons?|boxes|box|bottles?|cans?|bags?|jars?|tubs?|pallets?|dozens?)\b(?:\s+of\b)?/gi;
+const AMOUNT = /(?<!#\s*)\b(?:\d+|half(?:\s+an?)?)\s*(?:cases?|cs|cartons?|ctns?|boxes|box|bx|bottles?|btls?|cans?|bags?|jars?|tubs?|pallets?|dozens?|pcs|ea)\b(?:\s+of\b)?/gi;
 const PER_CASE = /\b(?:cases?|packs?|boxe?s?)\s+of\s+\d+\b/gi;
 /* ---------- words that say nothing about the thing ---------- */
 const CHATTER =
@@ -71,9 +72,10 @@ const SORT: Record<string, RegExp> = {
   "bbq sauce": NOTHING, "barbecue sauce": NOTHING, "pasta sauce": NOTHING, "spaghetti sauce": NOTHING, "whipping cream": NOTHING, "corned beef": NOTHING, beef: /corned|roast deli/, chicken: /butter|fried/, fish: /gold|sword|aquarium|jelly|cray/,
 };
 /** After the thing itself, these only say which one: "ketchup packets", "coffee decaf". */
-const WHICH = new Set("packet sachet single serve individual travel large small big mini jumbo bulk decaf organic plain original light diet low fat free sugar unsweetened sweetened salted unsalted regular size refill loaf block slice brick jug tray pail bucket wheel pouch drum size".split(" "));
+const WHICH = new Set("pack package packet sachet single serve individual travel large small big mini jumbo bulk decaf organic plain original light diet low fat free sugar unsweetened sweetened salted unsalted regular size refill loaf block slice brick jug tray pail bucket wheel pouch drum stage filipino pinoy".split(" "));
 /** A flavor by itself is close to the things flavored with it. */
 const FLAVORS = new Set("strawberry vanilla mango apple orange peach lychee lemon lime raspberry watermelon coconut cherry tangerine grape taro matcha caramel mocha oolong pomegranate".split(" "));
+const SCENTED = new Set(["Dishes and surfaces", "Laundry", "Hands and body"]);
 const FLAVORED = new Set(["Juice", "Cold tea and water", "Milk", "Shakes", "Coffee and creamer", "Ice cream and frozen treats", "Chocolate and candy"]);
 
 /** Real things we don't list, so never a slip of the finger or the start of another word. */
@@ -84,6 +86,31 @@ const OTHER = new Set<string>(
     "wipe diaper battery mop broom bucket sponge meatball pepperoni parmesan mozzarella bar jar tub pouch carton bottle box ginger cinnamon curry salsa pickle relish broth soup stew steamer grill knife spoon " +
     "chopstick tray cream-of-tartar gelatin sour yogurt margarine lard shortening water-filter cracker granola waffle pancake sausage hotdog nugget fries fry dumpling lumpia gyoza kimchi seaweed nori spice " +
     "straws cooler charcoal lighter glass gel air freshener").split(" "),
+);
+/** Another thing entirely, right after one of ours: "shampoo conditioner", "ketchup mustard". */
+const BESIDE = new Set("conditioner lotion mustard mayo mayonnaise vinegar jam jelly bacon flour sugar syrup egg bread rice noodle soda".split(" "));
+/** Words on a pack that say nothing about what's in it, or name something else when they stand alone. */
+const NO_HELP = new Set(
+  ("premium style mix minis mini miniature party variety everyday more flavor flavored powder drink single serve bar cup jar tub can carton bottle cone pouch size original light fresh pure natural new gold label king royal ultra complete " +
+    "advance grow gain old fashioned fix total liquid multi purpose thick crust rising hand body dish wash soft sweet low full fat strength triple action us candy sauce water salt honey sea garlic onion oil hot white dark big red fruit fruity " +
+    "ice tomato charcoal special house road professional french brown choice traditional double host city classic blossom spring mountain breeze vibe ginger small large ct piece g ml l oz kg protein cookie cream bleach alternative peroxide apple lucky charm crunch meat").split(" "),
+);
+/** Kitchen words in CHamoru and Tagalog, for the things on our list. Sources are in the fact map. */
+const LOCAL: Record<string, string> = {
+  mannok: "chicken", manok: "chicken", guihan: "fish", isda: "fish", katne: "meat", karne: "meat", baka: "beef", guaka: "beef", gatas: "milk", leche: "milk", keso: "cheese", kesu: "cheese", sabon: "soap",
+  mantikilya: "butter", mantekiya: "butter", tubig: "water", kape: "coffee", kafe: "coffee", tsaa: "tea", tsokolate: "chocolate", sorbetes: "ice cream",
+};
+/** Tools for the last mop of the day. We list what goes in the bucket, not the mop. */
+const CLEANUP = new Set(["mop", "mopping", "broom", "bucket", "mop bucket", "sponge", "scrub", "scrubber", "degreaser"]);
+/** Describing words in our own list, not worth correcting anything to. */
+const DULL = new Set("life good cold small stable spreadable cooking canned drinking bottled personal professional supply special hawaiian american stuffed covered dipped long shelf care mate advantage chewing washing cleaning baking spicy smoked aged school choice taster surface floor tool black".split(" "));
+/** Everyday English words that look like a slip or the start of a word on our list. Found by running the 10,000 commonest through this file. */
+const NOT_A_SLIP = new Set(
+  ("alpha america anti batch better bunch butler car cart checked chelsea chinese choice cleanup cleared coastal confident continent cornell corner counted cover created " +
+    "creation creator cricket crisi daisy denial derived desert diary double essential ferrari flood form framing get gold greek greene hairy heavily host house install " +
+    "instance instantly italia italiano justice king limitation manga mean medal metal mongolia nutritional outline outside packard part past person possible powered " +
+    "professional purpose purse raising roller royalty scene select selected shade shame shape share sheep sheer shopper shorter show showed similar snake speak spent stack " +
+    "stake steal steam stuff stuffed sunrise total whatever winter wrapped wrapping").split(" "),
 );
 const own = (p: Product) => [p.brand, p.maker ?? "", ...p.is].join(" ");
 
@@ -96,10 +123,57 @@ const DATE = new RegExp(
   "gi",
 );
 
+/** "Dulce de leche" is a flavor, not a milk. "Not salted" is what the butter calls unsalted. */
+const inEnglish = (text: string) => text.replace(/\bnot salted\b/gi, "unsalted").replace(/dulce de leche|[\p{L}’']+/giu, (word) => LOCAL[word.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")] ?? word);
+
+const printedWords = (p: Product) => list(printed(p).replace("T.Grand", "tgrand"));
+const words = new WeakMap<readonly Product[], Set<string>>();
+/** Every word a product can be found by. */
+function vocabulary(products: readonly Product[]): Set<string> {
+  const known = words.get(products);
+  if (known) return known;
+  const made = new Set(products.flatMap((p) => [...list(own(p)), ...(p.kinds ?? []).flatMap((kind) => list(kind)).filter((w) => w.length > 6)]).filter((w) => w.length > 3 && !/\d/.test(w) && (w === "cream" || !NO_HELP.has(w)) && !DULL.has(w)));
+  words.set(products, made);
+  return made;
+}
+/** The word on our list that this one is a slip of the finger from. Undefined for a word that is fine as it is. */
+export function nearest(products: readonly Product[], word: string): string | undefined {
+  const known = vocabulary(products);
+  if (products.some((p) => printedWords(p).includes(word))) return undefined;
+  if (word.length < 5 || /\d/.test(word) || known.has(word) || OTHER.has(word) || WHICH.has(word) || CUT.has(word) || SMALL.has(word) || NOT_A_SLIP.has(word) || CLEANUP.has(word)) return undefined;
+  if (list(word.replace(ORDER, " ")).length === 0) return undefined;
+  let best: string | undefined;
+  const most = word.length >= 7 ? 3 : 2;
+  let least = most;
+  for (const target of known) {
+    if (target[0] !== word[0] || Math.abs(target.length - word.length) >= most) continue;
+    // Two as near as each other: the one that ends the same.
+    const many = slips(word, target) - (word.at(-1) === target.at(-1) ? 0.5 : 0);
+    if (Math.ceil(many) < most && many < least) [best, least] = [target, many];
+  }
+  return best;
+}
+/** Letters added, dropped, changed or swapped with a neighbor. */
+function slips(a: string, b: string): number {
+  let before: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      let best = Math.min((last[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (last[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) best = Math.min(best, (before[j - 2] ?? 0) + 1);
+      row.push(best);
+    }
+    before = last;
+    last = row;
+  }
+  return last[b.length] ?? 0;
+}
+
 /** One phrase, one thing: "ribeye", "2 lb butter", "Anchor UHT skim". */
 function findOne(products: readonly Product[], query: string): Hits {
   const pick = (id: string) => products.filter((p) => p.id === id);
-  const text = digits(query.replace(DATE, " "));
+  const text = digits(inEnglish(query.replace(CLOCK, " ").replace(MONEY, " ").replace(DATE, " ")));
   const sizes = sizesIn(text);
   const perCase = text.match(PER_CASE) !== null;
   const bare = text.replace(PER_CASE, " ").replace(SIZE, " ").replace(AMOUNT, " ").replace(CHATTER, " ").replace(HOLDS, " ").replace(/\bt[\s.-]*grand\b/gi, "tgrand");
@@ -137,7 +211,7 @@ function findOne(products: readonly Product[], query: string): Hits {
       if (!has(words, name)) return false;
       const rest = [...words];
       for (const w of name) rest.splice(rest.indexOf(w), 1);
-      if (AISLE.has(name.join(" ")) && !rest.every((w) => names.flat().includes(w) || AISLE.has(w))) return false;
+      if (AISLE.has(name.join(" ")) && !rest.every((w) => names.flat().includes(w) || AISLE.has(w) || (FLAVORS.has(w) && label.has(w)))) return false;
       // The cream in "cookies and cream ice cream" has to be more than the ice cream's own.
       return rest.every((w) => (name.includes(w) ? label : all).has(w));
     });
@@ -154,13 +228,26 @@ function findOne(products: readonly Product[], query: string): Hits {
   const named = products.filter((p) => [p.name, `${p.brand} ${p.name}`].some((name) => list(name).join(" ") === list(text).join(" ")));
   if (named.length > 0) return answer([...new Set([...named, ...search(said).filter(fits)])]);
 
+  if (said.every((w) => CLEANUP.has(w))) return answer([], products.filter((p) => p.group === "Dishes and surfaces"));
+
   const cut = BY_CUT.find(([pattern]) => pattern.test(phrase))?.[1] ?? KINDS_OF.find(([names]) => said.some((w) => names.has(w)) && said.length > 1 && said.every((w) => names.has(w) || CUT.has(w)))?.[1];
   if (cut) return phrase === "chicken" || phrase === "beef" ? answer(pick(cut)) : answer([], pick(cut));
 
   const hits = search(said);
   const items = hits.filter(fits);
   if (items.length > 0) return answer(items);
+  // "Salted butter" isn't the butter that says unsalted.
   if (hits.length > 0) return answer([], hits);
+  if (said.includes("salted")) {
+    const like = search(minus(said, ["salted"])).filter((p) => !printedWords(p).includes("unsalted"));
+    if (like.length > 0) return answer([], like);
+  }
+
+  // Printed on the pack, but not what the thing is: "nori", "macapuno", "unsalted".
+  // A soap's scent only counts from its first word: "spring water" isn't laundry crystals.
+  const says = (p: Product) => has(list(p.brand), said) || has(list(p.name), said) || (p.kinds ?? []).some((kind) => (SCENTED.has(p.group) ? `${list(kind).join(" ")} `.startsWith(`${phrase} `) : has(list(kind), said)));
+  const saying = phrase !== "chocolate chip" && (said.length > 1 || !NO_HELP.has(phrase)) ? products.filter(says) : [];
+  if (saying.length > 0 && !(said.length === 1 && FLAVORS.has(phrase))) return answer([], saying);
 
   if (said.length === 1 && FLAVORS.has(phrase)) {
     const like = products.filter((p) => FLAVORED.has(p.group) && list([p.name, ...(p.kinds ?? [])].join(" ")).includes(phrase));
@@ -174,13 +261,11 @@ function findOne(products: readonly Product[], query: string): Hits {
     const whole = (p: Product) => said.every((w) => list(own(p)).includes(w)) && !has(list(p.brand), said);
     const near = searchItems(products, asked, own).filter((p) => !whole(p));
     const joined = (p: Product) => [p.brand, ...p.is].some((phrase_) => list(phrase_).join("") === said.join(""));
-    const starts = (p: Product) => joined(p) || said.every((w) => list(own(p)).some((o) => o.startsWith(w)));
+    const starts = (p: Product) => joined(p) || (!said.some((w) => NOT_A_SLIP.has(w)) && said.every((w) => list(own(p)).some((o) => o.startsWith(w))));
     const started = near.filter(starts);
-    const respelled = started.length === 0;
-    const kept = respelled ? near : started;
-    const fit = kept.filter(fits);
-    if (fit.length > 0) return { ...answer(fit), respelled, started: !respelled && !fit.some(joined) };
-    if (kept.length > 0) return answer([], kept);
+    const fit = started.filter(fits);
+    if (fit.length > 0) return { ...answer(fit), started: !fit.some(joined) };
+    if (started.length > 0) return answer([], started);
   }
 
   const species = SPECIES.find(([pattern]) => pattern.test(phrase) || pattern.test(said.filter((w) => !CUT.has(w)).join(" ")));
@@ -188,8 +273,19 @@ function findOne(products: readonly Product[], query: string): Hits {
   // "Cool Ranch Doritos": the brand is here, that one isn't.
   const branded = products.filter((p) => p.brand && has(said, list(p.brand)));
   if (branded.length > 0 && branded.length <= 5) return answer([], branded);
-  const core = [...said];
+  // A slip of the finger, one word at a time: "anchor buttr unsalted".
+  const spelled = said.map((w) => nearest(products, w) ?? w);
+  if (spelled.join(" ") !== phrase) {
+    const { items: right, like } = findOne(products, [...spelled, ...sizes, ...numbers].join(" "));
+    if (right.length + like.length > 0) return { ...answer(right, like), respelled: true };
+  }
+  const core = said.filter((w) => !/percent$/.test(w));
   while (core.length > 1 && WHICH.has(core.at(-1) ?? "")) core.pop();
+  if (core.length > 1 && BESIDE.has(core.at(-1) ?? "") && !SORT[core.join(" ")]) core.pop();
+  if (core.length > 0 && core.length < said.length) {
+    const front = search(core);
+    if (front.length > 0) return answer([], front);
+  }
   for (const start of core.keys()) {
     const sort = core.slice(start).join(" ");
     const not = SORT[sort] ?? (core.length - start > 1 && products.some((p) => p.is.some((name) => list(name).join(" ") === sort)) ? NOTHING : undefined);
@@ -201,6 +297,10 @@ function findOne(products: readonly Product[], query: string): Hits {
 }
 
 /* ---------- a whole sentence, or several things at once ---------- */
+/** When it's needed and what it may cost. Neither says what it is. */
+const CLOCK = /\b(?:(?:by|at|before|after|until|around)\s+)?(?:\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.?|p\.m\.?|o'?clock)|\d{1,2}:\d{2}|noon|midnight)(?![\p{L}\d])/giu;
+const MONEY = /(?:\b(?:under|below|less than|around|about|at|for|over|up to|max(?:imum)?|budget(?: of)?)\s+)?(?:(?:[$@]|usd)\s*\d+(?:[.,]\d+)*|\d+(?:\.\d+)?\s*(?:dollars?|bucks|usd))(?:\s*(?:\/|an?|per|each)\s*(?:case|cs|lb|pound|bag|box|bottle|can|each|unit)?\b)?/gi;
+
 /** Joined names that a split at "and" would break. */
 const JOINED = /\b(mac|macaroni|meat|ox|kisses|grow|fish|salt|oil|sweet|half|surf|peanut butter|ham|cookies?|hot|pork|rice|bread) (?:and|&|n) (cheese|sauce|palm|hugs|gain|thick|cheddar|chips?|vinegar|pepper|sour|half|turf|jelly|eggs?|cream|creme|spicy|beans?|butter)\b/gi;
 /** Between two parts of a sentence. */
@@ -226,7 +326,7 @@ const PRINTED = new RegExp(
 );
 /** Our own foods, for the kit's reader: "no pepperoni", "ube free". */
 const NOT_FOODS = new Set("drink beverage snack dessert frozen baking dairy sweet baby infant formula condiment puff crystal cleaning cleaner janitorial soap handsoap handwash shampoo toothpaste mouthwash detergent laundry bodywash".split(" "));
-const EXTRA_FOODS = "pepperoni ube taro matcha caramel vanilla strawberry mango honey sugarcane rice bread tomato pepper mushroom bean pearl".split(" ");
+const EXTRA_FOODS = "macapuno langka jackfruit raisin fruit salt sugar parmesan mozzarella cheddar pepperoni ube taro matcha caramel vanilla strawberry mango honey sugarcane rice bread tomato pepper mushroom bean pearl".split(" ");
 const foodsOf = new WeakMap<readonly Product[], { foods: Set<string>; names: string[] }>();
 function printedFoods(products: readonly Product[]) {
   const known = foodsOf.get(products);
@@ -264,18 +364,59 @@ const SERVICE: [RegExp, Service][] = [
 /** What a buyer reads on a product's row. */
 export const printed = (p: Product) => [p.brand, p.name, ...(p.kinds ?? []), p.pack ?? ""].join(" ");
 
+/** "Chips, not Doritos", "chocolate except Hershey's": what they ruled out is never the answer. */
+const RULED_OUT = /\b(?:not|no|except(?: for)?|without|but not|but no|other than|anything but|besides|instead of|minus|never)\s+(?:any |the |from |by )?([\p{L}\p{N}&' ]+)/giu;
+function ruledOut(products: readonly Product[], plain: string): Set<Product> {
+  const out = new Set<Product>();
+  for (const [, after = ""] of plain.matchAll(RULED_OUT)) {
+    const next = list(inEnglish(after));
+    for (const p of products) {
+      const names = [p.brand, p.maker ?? "", p.name, ...(p.kinds?.length === 1 ? p.kinds : []), ...p.is.filter((name) => !AISLE.has(name))].filter(Boolean).map((name) => list(name));
+      if (names.some((name) => name.length > 0 && name.every((w, i) => w === next[i]))) out.add(p);
+      if (next[0] === "unsalted" && printedWords(p).includes("unsalted")) out.add(p);
+    }
+  }
+  return out;
+}
+
+/**
+ * "Does the chocolate have peanuts" asks what's in ours. The kit reads "contain" that way, but not yet "have" or
+ * "has", which can also mean stock ("do you have peanuts"). So when a thing on our list comes before the verb, it's
+ * handed to the kit as "contain". Only for reading: nothing here is shown or sent.
+ */
+function aboutContents(products: readonly Product[], text: string): string {
+  const [, before = "", after = ""] = text.match(/^(.*?)\b(?:has|have|got|made with|made of|comes? with|include[sd]?)\b(.*)$/is) ?? [];
+  const subject = before.replace(/\b(?:do|does|did|which|what|if|of|your|our|the|these|those|this|that|any|all)\b/gi, " ").trim();
+  if (after && subject && !/\b(?:you|u|we|i|they|mbi)\s*$/i.test(before.trim())) {
+    const { items, like } = findOne(products, subject);
+    if (items.length + like.length > 0) return `${before} contain ${after}`;
+  }
+  // "Peanuts in the Kit Kat?"
+  const inside = text.match(/^(?:is |are |any )*([\p{L}' ]+?) in(?:side)? (?:the |your |these |those )(.+)$/iu);
+  if (inside && findOne(products, inside[2] ?? "").items.length > 0) return `${inside[2]} contain ${inside[1]}`;
+  return text;
+}
+
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
   const plain = text.replace(/[-‐–]/g, " ").replace(/['’]/g, "");
   const service = SERVICE.find(([pattern]) => pattern.test(plain))?.[1];
-  const result = (hits: Hits, whole: boolean): Found => ({ ...hits, text, whole: whole && hits.items.length > 0 && !hits.respelled, untold: false, ...(service && { service }) });
+  // "Chicken wings and drumsticks" are two cuts. "Drumstick" alone is the ice cream.
+  const here = withoutPlaces(text);
+  const asked = /\b(?:chicken|poultry|turkey|wings?|thighs?|manok|mannok)\b/i.test(text) ? here.replace(/\bdrum ?sticks?\b/gi, "chicken legs") : here;
+  const out = ruledOut(products, plain);
+  const result = (hits: Hits, whole: boolean): Found => {
+    const kept = { items: hits.items.filter((p) => !out.has(p)), like: hits.like.filter((p) => !out.has(p)) };
+    return { ...hits, ...kept, text, whole: whole && kept.items.length > 0 && !hits.respelled && out.size === 0 && !text.match(MONEY), untold: false, ...(service && { service }) };
+  };
 
   const nothing: Hits = { items: [], like: [], respelled: false, started: false };
   // None of our products prints a claim such as halal, vegan or nut free, so there is nothing to list. A guess could hurt someone.
   const { foods, names } = printedFoods(products);
-  if (dietRequest(text, { names, isFood: (word) => foods.has(word) })) return { ...result(nothing, false), untold: true };
+  const reads = (words_: string) => dietRequest(words_, { names, isFood: (word) => foods.has(word) }) !== null;
+  if (reads(text) || reads(aboutContents(products, text))) return { ...result(nothing, false), untold: true };
 
-  const all = findOne(products, text);
+  const all = findOne(products, asked);
   const facts = plain.match(PRINTED);
   if (facts) {
     // "Low fat milk" is printed on two of ours. "Sugar free" is on none.
@@ -287,7 +428,7 @@ export function find(products: readonly Product[], query: string): Found {
   }
   if (all.items.length > 0 && !all.respelled) {
     // "Milk and chocolate milk" is two things, though one product prints all those words.
-    const several = text.replace(JOINED, "$1_$2").split(/\s(?:and|or|&|\+)\s|[,/]\s*/i).map((part) => findOne(products, part.replace(/_/g, " and ")));
+    const several = asked.replace(JOINED, "$1_$2").split(/\s(?:and|or|&|\+)\s|[,/]\s*/i).map((part) => findOne(products, part.replace(/_/g, " and ")));
     const exact = products.some((p) => list(`${p.brand} ${p.name}`).join(" ").includes(list(text).join(" ")));
     if (exact || several.length < 2 || several.some((hits) => hits.items.length === 0 || hits.respelled || hits.started)) return result(all, true);
     return result({ ...nothing, items: [...new Set(several.flatMap((hits) => hits.items))] }, false);
@@ -296,11 +437,16 @@ export function find(products: readonly Product[], query: string): Found {
   // A kind exactly as we print it, by itself: "Truffle", "Ham & Cheddar". Close, since it doesn't say of what.
   const itself = list(text).join(" ");
   const kinds = OTHER.has(itself) || FLAVORS.has(itself) ? [] : products.filter((p) => p.kinds?.some((k) => list(k).join(" ") === itself));
-  if (kinds.length > 0) return result({ ...nothing, like: kinds }, false);
+  if (kinds.length > 0) return result({ ...nothing, like: [...new Set([...kinds, ...all.like])] }, false);
 
   // Look at each part by itself. A part that is only about the order ("300 people", "by Friday") has nothing to find.
-  const row = thingsInARow(products, text);
-  const parts = (row.length > 0 ? row.join(", ") : text)
+  const row = thingsInARow(products, asked);
+  // "Cream for pasta sauce" is after the cream. The sauce is what it's for.
+  const [, wanted = ""] = asked.match(/^(.+?)\sfor\s(?:(?!\sand\s|\sor\s)[^,;&+])+$/i) ?? [];
+  const forSomething = wanted !== "" && (({ items, like, respelled }) => items.length + like.length > 0 && !respelled)(findOne(products, wanted));
+  const parts = (row.length > 0 ? row.join(", ") : forSomething ? wanted : asked)
+    .replace(CLOCK, ", ")
+    .replace(MONEY, ", ")
     .replace(DATE, ", ")
     .replace(REFUSED, ", ")
     .replace(AMOUNT, ", $&")
@@ -308,7 +454,7 @@ export function find(products: readonly Product[], query: string): Found {
     .split(BETWEEN)
     .map((part) => part.replace(/_/g, " and ").replace(ORDER, " ").trim())
     .filter((part) => /\p{L}{2}/u.test(part));
-  const same = parts.length === 1 && parts[0] === text;
+  const same = parts.length === 1 && parts[0] === asked;
   // "Frozen" or "fresh" by itself says how, not what.
   const things = parts.filter((part) => !list(part).every((w) => w === "baking" || CUT.has(w)));
   const each = same ? [] : (things.length > 0 ? things : parts).map((part) => findOne(products, part));
@@ -317,7 +463,7 @@ export function find(products: readonly Product[], query: string): Found {
   if (sure.length > 0) {
     // "Ground beef and ketchup": the ketchup is listed, the beef is only close.
     const items = merge("items", sure);
-    return result({ items, like: merge("like", each).filter((p) => !items.includes(p)), respelled: false, started: false }, parts.length === 1);
+    return result({ items, like: merge("like", each).filter((p) => !items.includes(p)), respelled: false, started: false }, parts.length === 1 && !forSomething);
   }
   // A question about us shows a product only when it names one.
   if (service) return result(nothing, false);

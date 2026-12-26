@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { HOURS, hourAt } from "./hours";
 import { paneStyle, PICTURES, timeAt, useMedia, usePicture, type PictureName } from "./light";
 import { Painting } from "./Painting";
@@ -80,7 +80,8 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   const shown = scene.mix < 0.5 ? scene.under : scene.over;
   // The wall darkens with the light, so type on it turns pale at the same moment.
   const from = Number(hourAt(scene.under).dark);
-  const dark = from + (Number(hourAt(scene.over).dark) - from) * scene.mix > 0.4;
+  const shade = from + (Number(hourAt(scene.over).dark) - from) * scene.mix;
+  const dark = shade > 0.55;
   useLayoutEffect(() => onScene({ shown, dark, painted }), [shown, dark, painted, onScene]);
 
   // The hour on screen comes first, then its neighbors. The rest wait until the visitor starts moving through the day.
@@ -128,7 +129,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   };
 
   return (
-    <div className="mbi-picture" data-waiting={!here || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall }}>
+    <div className="mbi-picture" data-waiting={!here || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall, "--shade": shade } as CSSProperties}>
       <Sky t={t} picture={picture} hint={!touched && t === hour} painted={painted} all={here && moving} orb />
       <div className="mbi-tables">
         {HOURS.map(

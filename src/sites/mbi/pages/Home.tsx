@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { useAsk } from "../ask";
 import { currentTable } from "../guamTime";
-import { countFor, hourAt, HOURS, productById } from "../hours";
+import { countFor, hourAt, HOURS, productById, PRODUCTS } from "../hours";
 import { Painting } from "../Painting";
 import { askAbout, askAboutBoth } from "../message";
 import { StillTable, Table, type Shown } from "../Table";
@@ -11,7 +11,7 @@ import { StillTable, Table, type Shown } from "../Table";
 const BRANDS: { name: string; what: string }[] = [
   { name: "Heinz", what: "Tomato ketchup and BBQ sauce" },
   { name: "Ox & Palm", what: "Corned beef" },
-  { name: "Fonterra", what: "Butter, cream and milk" },
+  { name: "Fonterra", what: "Anchor Food Professionals butter and cream cheese" },
   { name: "Nestlé", what: "Ice cream" },
   { name: "Colgate-Palmolive", what: "Toothpaste, dish liquid and hand wash" },
   { name: "Abbott Nutrition", what: "Infant formula and nutrition shakes" },
@@ -51,13 +51,13 @@ export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
             {scene.shown === startedAt && <small> Now on Guam</small>}
           </h2>
           <ul key={now.id}>
-            {now.on.map(({ id, label, x, by, also }) => {
+            {now.on.map(({ id, label, x, by, also, kind }) => {
               const p = productById(id);
               const second = also && productById(also);
               return (
                 p && (
                   <li key={id} style={{ "--x": x } as CSSProperties}>
-                    <button type="button" onClick={() => ask(second ? askAboutBoth(label, p, second) : askAbout(p))}>
+                    <button type="button" onClick={() => ask(second ? askAboutBoth(label, p, second) : askAbout(p, undefined, kind))}>
                       <strong>{label}</strong>
                       <span>{by ?? p.brand}</span>
                       <em>
@@ -75,6 +75,9 @@ export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
               See all {countFor(now.id)}
               <span> for {now.name.toLowerCase()}</span>
             </Link>
+            <Link to="/mbi/range" state={{ search: true }}>
+              Search all {PRODUCTS.length}
+            </Link>
           </p>
         </div>
       </section>
@@ -82,7 +85,7 @@ export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
       <section className="mbi-plate">
         <div className="mbi-plate-picture">
           {scene.painted && (
-            <Painting name="plate" alt="An empty white plate on a yellow cloth, with a knife and fork either side" width={1200} height={1000} sizes="(max-width: 759px) 100vw, 52vw" lazy />
+            <Painting name="plate" alt="A browned steak on a white plate, on a yellow cloth with a knife and fork either side" width={1200} height={1000} sizes="(max-width: 759px) 100vw, 52vw" lazy />
           )}
         </div>
         <div className="mbi-plate-words">
@@ -140,7 +143,7 @@ export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
           ))}
         </ul>
         <p>
-          Frito-Lay is exclusively distributed in the Marianas by MBI. <Link to="/mbi/range?q=Frito-Lay">See the chips</Link>
+          We distribute Frito-Lay in the Marianas. <Link to="/mbi/range?q=Frito-Lay">See the chips</Link>
         </p>
       </section>
     </>

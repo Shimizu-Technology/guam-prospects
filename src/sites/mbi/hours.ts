@@ -22,8 +22,8 @@ export interface Hour {
   time: string;
   /** Wall behind the header is dark at this hour, so type on it goes light. */
   dark: boolean;
-  /** What stands on the table: the product, what to call it, and where it is across the desktop picture. `also` is asked about with it. */
-  on: { id: string; label: string; x: number; by?: string; also?: string }[];
+  /** What stands on the table: the product, what to call it, and where it is across the desktop picture. `also` is asked about with it, `kind` is the one shown. */
+  on: { id: string; label: string; x: number; by?: string; also?: string; kind?: string }[];
   picture: string;
   /** Three or four words for what this hour holds. */
   gist: string;
@@ -40,11 +40,11 @@ export const HOURS: Hour[] = [
     time: "5 am",
     dark: true,
     on: [
-      { id: "anchor-pure-new-zealand-butter-unsalted", label: "Unsalted butter", x: 0.223 },
-      { id: "anchor-food-professionals-lamination-butter-sheets-unsalted", label: "Butter sheets for croissants", x: 0.47, by: "Anchor Food Professionals" },
-      { id: "anchor-whipping-cream", label: "Whipping cream", x: 0.8 },
+      { id: "anchor-pure-new-zealand-butter-unsalted", label: "Unsalted butter", x: 0.19 },
+      { id: "anchor-food-professionals-lamination-butter-sheets-unsalted", label: "Butter sheets for croissants", x: 0.49, by: "Anchor Food Professionals" },
+      { id: "anchor-whipping-cream", label: "Whipping cream", x: 0.785 },
     ],
-    picture: "Butter sheets stacked between paper, a block of butter, a rolling pin and a bowl of whipped cream under a lamp before dawn",
+    picture: "Curls of butter on a slice of bread, two croissants and a glass bowl of whipped cream under a lamp before dawn",
     gist: "Butter, cream, baking",
     wall: "#744c00",
   },
@@ -54,12 +54,12 @@ export const HOURS: Hour[] = [
     time: "7 am",
     dark: false,
     on: [
-      { id: "kapiti-pakari-cheddar", label: "Pakari aged cheddar", x: 0.208 },
-      { id: "sunkist-premium-juice", label: "Premium orange juice", x: 0.493 },
-      { id: "tasters-choice-instant-coffee", label: "Instant coffee", x: 0.779 },
+      { id: "quaker-old-fashioned-oats", label: "Old Fashioned oats", x: 0.23 },
+      { id: "sunkist-premium-juice", label: "Premium orange juice", x: 0.515, kind: "Orange" },
+      { id: "tasters-choice-instant-coffee", label: "Instant coffee", x: 0.8 },
     ],
-    picture: "Sliced cheddar on a board, orange juice in a glass, a jar of instant coffee and a full cup in low morning sun",
-    gist: "Milk, cheese, juice, coffee",
+    picture: "A red bowl of oatmeal with dried cranberries, a tall glass of orange juice among oranges, and cups of black coffee in low morning sun",
+    gist: "Milk, oats, juice, coffee",
     wall: "#f0b412",
   },
   {
@@ -68,12 +68,12 @@ export const HOURS: Hour[] = [
     time: "Noon",
     dark: false,
     on: [
-      { id: "ox-palm-corned-beef", label: "Corned beef", x: 0.255 },
-      { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", x: 0.602, also: "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese" },
-      { id: "heinz-tomato-ketchup", label: "Tomato ketchup", x: 0.789 },
+      { id: "digiorno-rising-crust-pizza-pepperoni", label: "Pepperoni pizza", x: 0.275 },
+      { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", x: 0.655, also: "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese" },
+      { id: "heinz-tomato-ketchup", label: "Tomato ketchup", x: 0.87 },
     ],
-    picture: "Corned beef sliced on a board beside its tapered can, a plate of spaghetti with red sauce and a bottle of ketchup at noon",
-    gist: "Ketchup, pasta, corned beef",
+    picture: "A pepperoni pizza, a plate of spaghetti with red meat sauce and a steel cup of ketchup at noon",
+    gist: "Pizza, pasta, ketchup, corned beef",
     wall: "#f3cf14",
   },
   {
@@ -82,11 +82,11 @@ export const HOURS: Hour[] = [
     time: "3 pm",
     dark: false,
     on: [
-      { id: "lays-potato-chips", label: "Potato chips", x: 0.53 },
-      { id: "t-grand-assam-black-tea", label: "Assam black tea", x: 0.695 },
-      { id: "mauna-loa-dry-roasted-macadamias-tub", label: "Roasted macadamias", x: 0.9 },
+      { id: "lays-potato-chips", label: "Potato chips", x: 0.465 },
+      { id: "t-grand-assam-black-tea", label: "Assam black tea", x: 0.675 },
+      { id: "mauna-loa-dry-roasted-macadamias-tub", label: "Roasted macadamias", x: 0.875 },
     ],
-    picture: "A bowl of potato chips, a bottle and glass of black tea and a bowl of macadamias in late, orange sun",
+    picture: "A white bowl of potato chips, a bottle and glass of black tea and a dish of macadamias in the shell, one cracked open, in late, orange sun",
     gist: "Chips, tea, nuts, chocolate",
     wall: "#ee9a10",
   },
@@ -96,11 +96,11 @@ export const HOURS: Hour[] = [
     time: "7 pm",
     dark: true,
     on: [
-      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.535 },
+      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.42 },
       { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.7235 },
       { id: "outshine-fruit-bars", label: "Fruit bars", x: 0.9 },
     ],
-    picture: "A tray of lasagna with one square on a plate, a bowl of purple ube ice cream and two frosted fruit bars on a plate under a warm lamp",
+    picture: "A deep pan of baked lasagna with one square on a plate, a bowl of purple ube ice cream and two frozen fruit bars on a plate under a warm lamp",
     gist: "Lasagna, fish, beef, ice cream",
     wall: "#7c4000",
   },
