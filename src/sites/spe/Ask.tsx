@@ -148,7 +148,12 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   }
 
   function write(value: string) {
-    if (ours >= 0) setOurs(follow(text, value, ours, question.length));
+    if (ours >= 0) {
+      const at = follow(text, value, ours, question.length);
+      // A paste can change both sides at once. Ours is still ours if it was the only one there; a second is the buyer's own.
+      const once = text.indexOf(question) === text.lastIndexOf(question);
+      setOurs(at < 0 && once ? value.indexOf(question) : at);
+    }
     setText(value);
     fixed("text");
   }
