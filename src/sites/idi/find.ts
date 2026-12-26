@@ -196,8 +196,8 @@ function isNeed(typed: string, bans: Ban[]): boolean {
   if (INSIDE.test(plain(typed).replace(/[^a-z0-9]+/g, " "))) return true;
   const ruled = new Set(bans.flatMap((b) => b.tokens).flatMap((t) => [...t.means, single(t.word)]));
   if ([...ruled].some((w) => NEVER_BY_NAME.has(w))) return true;
-  // "We don't have any blueberry bagels left" is a shortage.
-  const said = ruled.size === 0 && /\bdont have any (?:more )?(?:[a-z]+ ){1,4}left\b/.test(plain(typed).replace(/['’]/g, "")) ? wordsOf(typed).join(" ") : typed;
+  // "We don't have any blueberry bagels left" is a shortage, and so is "we have no blueberry bagels at home".
+  const said = ruled.size === 0 && /\bdont have any (?:more )?(?:[a-z]+ ){1,4}left\b|\b(?:have|got) no (?:[a-z]+ ){2,4}(?:at (?:home|the (?:shop|store|house|restaurant|office))|in the (?:house|kitchen|freezer|fridge|pantry))\b/.test(plain(typed).replace(/['’]/g, "")) ? wordsOf(typed).join(" ") : typed;
   const diet = dietRequest(said, { names: BREADS.flatMap((b) => [b.name, b.brand]), isFood: (w) => LEAVE_OUT.has(w) });
   // "Chocolate-free" reads as a promise about what's inside, so it's never answered from the names.
   return diet !== null && !(!/\bfree\b/i.test(typed) && diet.kind === "avoid" && diet.foods.every((f) => ruled.has(f) && (FLAVORS.has(f) || f in IMPLIES)));

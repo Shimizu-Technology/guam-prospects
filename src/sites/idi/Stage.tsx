@@ -231,6 +231,8 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const off = peeled === sheet.id;
   /** A sheet chosen while one was peeled: its address waits until that step has been taken back. */
   const waiting = useRef<Sheet | null>(null);
+  /** They used the button or Escape, so focus goes to the sticker. Safari doesn't focus a button it's tapping, so where focus is can't tell. */
+  const asked = useRef(false);
   /** Counts the times a sticker was put back. Each gets a new one, so an old peel still playing can't take it away again. */
   const [round, setRound] = useState(0);
 
@@ -245,7 +247,8 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
       if (id !== null) return;
       setRound((n) => n + 1);
       const at = document.activeElement;
-      if (at === null || at === document.body || spot.current?.contains(at)) requestAnimationFrame(() => spot.current?.querySelector<HTMLElement>(".peel-hit")?.focus({ preventScroll: true }));
+      if (at === null || at === document.body || asked.current || spot.current?.contains(at)) requestAnimationFrame(() => spot.current?.querySelector<HTMLElement>(".peel-hit")?.focus({ preventScroll: true }));
+      asked.current = false;
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -267,20 +270,21 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
     [sheet, onSheet],
   );
   const putBack = useCallback(() => {
+    asked.current = true;
     if (bare(sheet.id)) return window.history.back();
     setPeeled(null);
     setGone(null);
     setRound((n) => n + 1);
   }, [sheet.id]);
   useEffect(() => {
-    if (!off || still) return;
-    // Caught on the way in: an open question box takes Escape for itself, and closes before the key gets back out here.
+    if (still) return;
+    // It works while the sticker is still coming off too. Caught on the way in: an open question box takes Escape for itself, and closes before the key gets back out here.
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open], [role=dialog]")) putBack();
+      if (e.key === "Escape" && (off || bare(sheet.id)) && !document.querySelector("dialog[open], [role=dialog]")) putBack();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [off, still, putBack]);
+  }, [off, still, sheet.id, putBack]);
   const step = (by: number) => go(SHEETS[(SHEETS.indexOf(sheet) + by + SHEETS.length) % SHEETS.length] ?? sheet);
 
   const onArrow = (e: KeyboardEvent<HTMLElement>) => {
