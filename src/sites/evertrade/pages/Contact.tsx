@@ -12,30 +12,32 @@ export function Contact() {
           <a className="reach-phone" href={CONTACT.tel}>
             {CONTACT.phone}
           </a>
-          <dl className="reach-rows">
-            <div>
-              <dt>Email</dt>
-              <dd>
-                <a href={CONTACT.mail}>{CONTACT.email}</a>
-              </dd>
-            </div>
-            <div>
-              <dt>Fax</dt>
-              <dd>{CONTACT.fax}</dd>
-            </div>
-            <div>
-              <dt>Address</dt>
-              <dd>
-                {CONTACT.street}, {CONTACT.city}
-                <a className="reach-map" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${CONTACT.street}, ${CONTACT.city}`)}`} target="_blank" rel="noopener noreferrer">
-                  Open in Maps
-                </a>
-              </dd>
-            </div>
-          </dl>
-          <button type="button" className="button" onClick={() => ask({ name: "an order or an item", rows: [["To", "Evertrade Hotel & Restaurant Supplies"]], question: "" })}>
-            Write a question
-          </button>
+          <div className="reach-line">
+            <dl className="reach-rows">
+              <div>
+                <dt>Email</dt>
+                <dd>
+                  <a href={CONTACT.mail}>{CONTACT.email}</a>
+                </dd>
+              </div>
+              <div>
+                <dt>Fax</dt>
+                <dd>{CONTACT.fax}</dd>
+              </div>
+              <div>
+                <dt>Address</dt>
+                <dd>
+                  {CONTACT.street}, {CONTACT.city}
+                  <a className="reach-map" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${CONTACT.street}, ${CONTACT.city}`)}`} target="_blank" rel="noopener noreferrer">
+                    Open in Maps
+                  </a>
+                </dd>
+              </div>
+            </dl>
+            <button type="button" className="button" onClick={() => ask({ name: "an order or an item", rows: [["To", "Evertrade Hotel & Restaurant Supplies"]], question: "" })}>
+              Write a question
+            </button>
+          </div>
         </div>
       </section>
       <section className="noon">

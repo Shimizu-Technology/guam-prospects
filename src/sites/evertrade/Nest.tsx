@@ -188,8 +188,13 @@ export function BagNest({ value, onChange, to }: { value: string; onChange?: (ke
 const BOXES: Flat[] = [5, 6, 7, 8, 9].map((size) => ({ key: `${size}″`, w: size, h: size, label: `${size}″` }));
 
 /** The base of a hinged box from above, with its closing tab. Smaller boxes only mark their corner. */
-function Box({ w, h, state, parts }: Flat & { state: State; parts: 1 | 3 }) {
-  if (state === "inside") return <path className="flat-corner" d={`M${n(w - 1.1)} ${-h}H${n(w - 0.3)}Q${w} ${-h} ${w} ${n(-h + 0.3)}V${n(-h + 1.1)}`} />;
+function Box({ w, h, state, parts, wall }: Flat & { state: State; parts: 1 | 3; wall: number }) {
+  if (state === "inside") {
+    // A mark stops short of the wall between compartments.
+    const arm = Math.min(1.1, w - wall);
+    const turn = Math.min(0.3, arm * 0.6);
+    return <path className="flat-corner" d={`M${n(w - arm)} ${-h}H${n(w - turn)}Q${w} ${-h} ${w} ${n(-h + turn)}V${n(-h + arm)}`} />;
+  }
   const cell = (x: number, y: number, cw: number, ch: number) => <rect key={`${x}${y}`} className="flat-well" x={x} y={y} width={cw} height={ch} rx="0.42" />;
   const e = 0.42;
   const half = (w - e * 2 - 0.22) / 2;
@@ -209,6 +214,11 @@ function Box({ w, h, state, parts }: Flat & { state: State; parts: 1 | 3 }) {
   );
 }
 export function BoxNest({ value, onChange, parts }: { value: string; onChange: (key: string) => void; parts: 1 | 3 }) {
+  const side = parseFloat(value);
+  /** Where the middle wall ends, when there is one. */
+  const wall = parts === 3 ? side / 2 + 0.2 : 0;
+  // With no room between its corner and the wall, a name stands outside the corner.
+  const tight = (s: Flat) => parts === 3 && s.w < side && s.w - wall < 0.7;
   return (
     <Nest
       shapes={BOXES}
@@ -217,10 +227,9 @@ export function BoxNest({ value, onChange, parts }: { value: string; onChange: (
       across={9.6}
       up={9.6}
       every={1}
-      labelAt={(s, line) => (s.key === value ? line * 1.5 + 0.3 : line * (s.w === 5 ? 0.35 : 1.5))}
-      // The 5 inch name stands beside its corner mark, clear of the compartment walls.
-      labelIn={(s, state) => (state === "chosen" ? 0.7 : state === "inside" && s.w === 5 ? 1.3 : undefined)}
-      draw={(s, state) => <Box {...s} state={state} parts={parts} />}
+      labelAt={(s, line) => (s.key === value ? line * 1.5 + 0.3 : line * (tight(s) ? 0.8 : 1.5))}
+      labelIn={(s, state) => (state === "chosen" ? 0.7 : state === "inside" && tight(s) ? -0.52 : undefined)}
+      draw={(s, state) => <Box {...s} state={state} parts={parts} wall={wall} />}
       label={`Takeout boxes from one corner, 5, 6, 7, 8 and 9 inches. ${value} is drawn open, with ${parts === 3 ? "three compartments" : "one compartment"}`}
     />
   );

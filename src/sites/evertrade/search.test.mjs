@@ -543,7 +543,8 @@ for (let i = 0; i < Number(process.env.ORDERS ?? 500); i += 1) {
       if (parts.some((part) => part.title.includes(gone))) bad.push(`${gone} brought rows back`);
       continue;
     }
-    const part = parts.find((one) => one.title.includes(text));
+    // "16 oz foam cups & lids" may stand before a line with only the cups.
+    const part = parts.find((one) => one.title.includes(text) && !/^\s*&/.test(one.title.slice(one.title.indexOf(text) + text.length))) ?? parts.find((one) => one.title.includes(text));
     if (!part) bad.push(`"${text}" is lost: ${parts.map((one) => one.title).join(" | ")}`);
     else {
       const rows = part.answer.chart ? part.answer.chart.cups.map((cup) => items.find((one) => one.id === cup.ids[0])) : part.answer.found.slice(0, 1);
@@ -805,7 +806,7 @@ ask("I need 500 clear 16 oz cups with lids", { cups: "C-KC16", left: false });
 for (const query of ["9x9x3", "9x9x3 bagasse", "9x9x3 clamshell"]) ask(query, { found: "", near: "KE-BHC99-1C ..." });
 for (const query of ["fiesta plates", "party plates"]) ask(query, { found: "", near: "KE-BPR06-1C ..." });
 ask("to go boxes for fiesta", { found: "", near: "FP-FTG30K ..." });
-for (const query of ["kelaguen container", "BBQ containers"]) ask(query, { found: "", near: "KE-BHC66-1C ..." });
+for (const query of ["kelaguen container", "BBQ containers"]) ask(query, { found: "KE-BHC66-1C ..." });
 ask("large vinyl gloves for kitchen prep", { found: "", near: "GE-Vinyl-L ..." });
 ask("i need trash bags for 55 gallon cans", { found: "366022N ..." });
 ask("glass #15651", { found: "15651" });
@@ -1247,6 +1248,27 @@ for (const query of ["squegee", "squeegee", "squegees", "sqeegee", "ladel", "wis
 for (const query of ["napkings", "libby glasses", "9x9 bagase", "vinly glovs", "stryofoam cups", "thermometor", "cam bro pitcher", "aluminun half pan"]) expect(query, (answer) => answer.found.length > 0 && !answer.left, "a plain slip isn't read");
 for (const query of ["napkins squegee", "squegee, napkins", "2 cs napkins, squegee"]) expect(query, (answer) => (answer.also ?? []).includes("squegee") && answer.found.every((one) => /napkin|cutlery/i.test(one.title)), "loses the squeegee");
 
+/* ---------- 17. Sixty more, typed the way a kitchen here types them ---------- */
+// The first thing shown, and the words the page may not call a match when the list doesn't say them.
+for (const [query, first] of Object.entries({
+  "hafa adai do you have bbq plates 3 compartment": /3 compartments/, "3 comp to go box foam 9 inch case": /styrofoam, 3 compartments/, "kelaguen cups 2oz with lids": /cup/, "red rice containers 16oz with lids": /container/, "saimin bowls with lids 24 oz": /Styrofoam/,
+  "pancit trays foil half size": /tray|Aluminum pan, half/i, "lumpia trays": /tray/i, "clear cups 24oz for halo halo with dome lid": /^Clear plastic cup/, "shave ice cups and spoon straws": /cup|spoon/i, "boba straw fat ones": /^Colossal/, "plastic fork spoon knife sets wrapped": /^Cutlery kit/,
+  "chopsticks wood": /chopsticks/, "toothpick individually wrapped": /cello wrap/, "napkins for table dispenser": /^Dispenser napkin/, "paper towel roll for bathroom": /towel roll/, "toilet tissue jumbo roll": /^Jumbo toilet/, "trash bag 55 gal heavy duty black": /^Trash bag/, "33x40 trash bags": /^Trash bag/,
+  "grocery bags t shirt large": /^T-shirt bag/, "#8 brown paper bags": /^Brown paper bag/, "sandwich bags": /bag/i, "cling wrap 18 inch": /film wrap/, "tin foil 18 x 500": /^Aluminum foil/, "parchment paper full sheet": /^Parchment/, "hotel pan full size 4 inch deep": /^Steam table pan/, "third pan 6 inch": /^Steam table pan/,
+  "perforated turner": /^Perforated turner/, "ice cream scoop #16": /^Disher/, "12 inch tongs stainless": /^Tong, stainless/, "chef knife 10in japan": /knife.*Japan/, "cutting boards green for vegetables": /^Cutting board/, "yellow cutting board for chicken 18x24": /^Cutting board/, "beer pitcher 60oz": /^Pitcher/,
+  "water glasses libbey 12 oz": /glass|Collins/i, "wine glass 8 oz": /wine/i, "shot glasses tequila": /^Tequila/, "margarita glasses": /^Cocktail/, "pint glass 16oz": /^Pint/, "vinyl gloves large powder free": /inyl gloves/, "black nitrile gloves": /^Nitrile/, "hair nets": /^Hair net/, "aprons black bib": /^Bib apron/, 'oven mitts 17"': /mitts/,
+  "grill brick and griddle screen": /^Gri/, "mop head and handle": /mop/, "walis tambo": /tambo/, "deck brush": /brush/i, "fryer thermometer": /fry thermometer/, "meat thermometer digital": /^Digital/, "can opener #1 blade": /blade/, "squeeze bottles 12oz mustard ketchup": /^Squeeze bottle/, "salt pepper shakers": /^Salt/, "cocktail shaker 30 oz": /^Cocktail shaker/,
+  "noodle strainer": /^Noodle/, "steak knives": /steak knife/i, "soup spoons and forks windsor": /spoon|fork/i, "coffee cups 12oz lids sleeves stirrers": /^Paper cup/, "8oz foam cups 1000 ct": /^Styrofoam cup/, "C-KC20 C-KDL626 case price": /^Clear plastic cup/, "need 5 cs 9x9 bagasse clamshell 2 cs 16oz clear cup 98mm flat lid thursday": /bagasse/,
+  "finadene cups": /^Portion cup/, baggase: /bagasse/, "cam bro pitcher": /^Pitcher.*Cambro/, CKC12S: /^Clear plastic cup/, "1/6 pan 6 inch": /^Steam table pan/, "napkins for Hågat": /napkin/i,
+})) expect(query, (answer) => { const shown = onPage(answer)[0]; return shown !== undefined && first.test(shown.title); }, "not what was asked for");
+expect("squeeze bottles 12oz mustard ketchup", (answer) => answer.found.length === 2 && /ketchup/.test(answer.found.map((one) => one.title).join()) && /mustard/.test(answer.found.map((one) => one.title).join()), "not one of each");
+// Our own question is known from theirs, even when they type ours.
+for (const query of ["C-KC16", "napkins", "What does this cost, and do you have it now?", "16 oz clear cups, napkins"]) {
+  count += 1;
+  const answer = search(query);
+  const subjects = [askAnyway(answer), ...answer.found.slice(0, 2).map((one) => askFor(one, answer)), ...answersIn(answer).flatMap((one) => one.chart?.cups ?? []).slice(0, 2).map((cup) => askForPair(cup.ids, answer))];
+  if (subjects.some((one) => one.typed !== true || (one.pick?.of ?? []).some((choice) => choice.subject.typed !== true))) wrong.push(`${query}: the search isn't marked as typed`);
+}
 
 console.log(`Cups with lids: ${sweep.searches} searches, ${sweep.listed} listed pairs, ${sweep.unlisted} not listed, ${sweep.wrongRows} lids under a cup they aren't listed for. Orders: ${orders}. Codes with a slip: ${slipped}. Everyday words: ${everyday}.`);
 console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right`);
