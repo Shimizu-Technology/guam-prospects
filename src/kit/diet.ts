@@ -62,7 +62,7 @@ const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "ex
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes", "show", "shows", "give", "list"]);
 const NEGATED = new Set(["dont", "doesnt", "cant", "cannot", "wont", "didnt", "isnt", "shouldnt", "mustnt", "arent"]);
 /** Words that can stand between "no" and the food. */
-const BETWEEN = new Set(["any", "added", "a", "an", "the", "of", "kind", "type", "trace", "traces", "tree", "real", "from", "me", "us", "ng", "sa", "na", "to"]);
+const BETWEEN = new Set(["any", "added", "a", "an", "the", "of", "kind", "type", "trace", "traces", "tree", "real", "from", "me", "us", "ko", "ako", "namin", "kami", "po", "ng", "sa", "na", "to"]);
 /** Something here "has eggs" when it stocks them. */
 const PLACES = new Set("store shop market supermarket warehouse branch location office company bakery place truck island guam saipan tinian rota harmon tamuning dededo barrigada tumon".split(" "));
 /** In "do ___ have eggs": people and lists, which have eggs by stocking them. */
@@ -111,6 +111,13 @@ function fold(text: string): string[] {
     .replace(/\b([a-z]+) (?:is|are) out\b(?! of)(?=.*\b(?:only|just|instead)\b)/g, "$1 free")
     // "No more beef". Not "we have no more beef" or "no more beef, need 5 cases".
     .replace(/^\s*no more (?!.*\b(?:need|order|left|send|until|than)\b)/, "no ")
+    // "swap bacon for ham", "replace the bacon with ham": the first one goes
+    .replace(/\b(?:swap|replace|switch|trade) (?:out )?(?:the |my |our )?([a-z]+(?: [a-z]+)?) (?:for|with) /g, "no $1 get ")
+    // "prefer chicken to pork"
+    .replace(/\bprefer ([a-z]+(?: [a-z]+)?) (?:to|over) /g, "$1 get no ")
+    // "86 shrimp", "cancel the bacon", "stop sending us milk", "not interested in pork", and CHamoru "munga babui", "taya babui", "ti ya-hu babui"
+    .replace(/\b(?:86|cancel|scratch|drop|(?:stop|quit) (?:sending|ordering|buying)(?: us| me)?|not interested in|pass on|munga|taya|ti ya-?hu) (?:the |any |yo )?(?=[a-z])/g, "no ")
+    .replace(/\btriggers?(?: is| are|:) (?=[a-z])/g, "allergic to ")
     // "nothing with dairy", "nothing containing nuts"
     .replace(/\bnothing (?:with|containing|that has|that contains|made with) /g, "no ")
     // "no red 40", "without yellow dye 5". Not "red 40 oz cups".
@@ -281,6 +288,11 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
       add(words[i - 1] ?? "");
       avoid = true;
     }
+    // "pork no", "chicken yes, pork no"
+    if (word === "no" && !next && food[i - 1]) {
+      add(words[i - 1] ?? "");
+      avoid = true;
+    }
     // "ramen tamago nashi", "ebi-nuki". Not "nashi pear" or "2 cases nashi".
     if (/^(?:nashi|nuki|iranai|irimasen|fuyou)$/.test(word) && !/^pears?$/.test(next) && (ROMAJI.has(words[i - 1] ?? "") || FOODS.has(single(words[i - 1] ?? "")))) {
       foods.add(ROMAJI.has(words[i - 1] ?? "") ? (words[i - 1] ?? "") : single(words[i - 1] ?? ""));
@@ -340,7 +352,7 @@ const HARMLESS = [
 ];
 const SAYS_NO = new RegExp(
   "\\b(?:no|not|nope|nah|without|minus|except|excepting|exclud\\w*|omit\\w*|avoid\\w*|skip\\w*|never|nothing|none|neither|nor|nix|ditch|sans|hates?|dislikes?|detests?|refuse\\w*|banned|forbidden|cant|cannot|dont|doesnt|wont|isnt|arent|shouldnt|mustnt|" +
-    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing)? but|all but|free|out|leave off|left off|take off|86(?: the| on)|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth)|stop (?:sending|the|all|my|our|ordering)|replace|swap|(?<![.\\d])0 (?=[a-z])|walang|wala|bawal|ayaw|huwag|" +
+    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing)? but|all but|free|out|leave off|left off|take off|86(?: the| on)|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth)|stop (?:sending|the|all|my|our|ordering)|replace|swap|switch|munga|taya|ti ya-?hu|pass on|quit|prefer|(?<![.\\d])0 (?=[a-z])|walang|wala|bawal|ayaw|huwag|" +
     "makes? \\w+ (?:sick|ill)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|ない|ません|以外|不要",
   "u",
 );
