@@ -822,7 +822,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 16px 3px;
+    padding: 16px 8px;
     background: var(--crown);
     color: #fffaea;
     text-align: center;
@@ -847,6 +847,21 @@
     .cb-day-off,
     .cb-day-name {
       font-size: 0.9375rem;
+    }
+  }
+  /* Seven days across a phone: the number goes under its day, so each one has air on both sides. */
+  @media (max-width: 479px) {
+    .cb-days {
+      --cb-wide: minmax(0, 1.25fr);
+      --cb-named: 49px;
+      --cb-thin: minmax(0, 1fr);
+    }
+    .cb-days li {
+      padding-inline: 0;
+    }
+    .cb-day-name > span,
+    .cb-day-off > [aria-hidden] > span {
+      display: block;
     }
   }
   /* A phone's stripes are too narrow for words: a dot marks a day to call about, and the line under the strip has the same dot. */
@@ -1699,11 +1714,11 @@
       font-size: 1.15rem;
     }
     .cb-days {
-      --cb-named: 42px;
-      --cb-thin: minmax(34px, 0.7fr);
+      --cb-wide: minmax(0, 1.12fr);
+      --cb-thin: minmax(0, 1fr);
     }
     .cb-day-made {
-      font-size: 1.05rem;
+      font-size: 0.9rem;
     }
     .cb-day-name,
     .cb-day-off {
@@ -1801,7 +1816,6 @@
       .cb-box-grid .cb-photo {
         width: 100%;
       }
-      margin-left: calc(-1 * max(var(--cb-gutter), (100vw - 1240px) / 2));
     }
     .cb-box-grid .cb-photo img {
       height: 100%;
@@ -1868,10 +1882,47 @@
     .cb-group[data-drawn] li button {
       min-height: 84px;
     }
-    /* The donuts fill their side of the page down to the week under them. */
+    /* The donuts fill their side of the page, from behind the awning down to the week under them. */
     .cb-intro .cb-photo {
       position: relative;
       min-height: 240px;
+    }
+    .cb-intro .cb-rows-of-donuts {
+      margin-top: calc(var(--cb-w) * -0.42 - 40px);
+      min-height: calc(var(--cb-w) * 0.42 + 240px);
+      border-bottom: 7px solid #a9874e;
+    }
+    .cb-rows-of-donuts::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: calc(var(--cb-w) * 0.62);
+      background: linear-gradient(rgb(5 26 17 / 0.62) 45%, transparent);
+      pointer-events: none;
+    }
+    .cb-intro .cb-rows-of-donuts img {
+      object-position: 50% 100%;
+    }
+    /* Their loaves stand on a counter that runs the width of the shop. */
+    .cb-intro-breads {
+      position: relative;
+    }
+    .cb-intro-breads::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 100vw;
+      height: 7px;
+      background: #a9874e;
+      box-shadow: 0 1px 0 #6f522a;
+      translate: -50%;
+    }
+    .cb-intro .cb-loaves-out {
+      margin-bottom: 0;
+      padding-bottom: 7px;
+      border-bottom: 0;
+      box-shadow: none;
     }
     .cb-intro .cb-photo img,
     .cb-intro .cb-photo .cb-photo-art {
@@ -2110,10 +2161,24 @@
       grid-template-columns: 1fr 45%;
       gap: 36px;
     }
+    /* A tall, narrow cabinet: one kind to a shelf. */
     .cb-intro .cb-loaves-out {
-      align-self: start;
+      grid-template-columns: minmax(0, 250px);
+      justify-content: center;
       min-height: 0;
       padding-top: calc(var(--cb-w) * 0.42 + 34px);
+    }
+    .cb-loaves-out img:nth-child(2) {
+      grid-area: 2 / 1;
+    }
+    .cb-loaves-out::before {
+      margin-inline: -120px;
+    }
+    .cb-loaves-out {
+      overflow: hidden;
+    }
+    .cb-loaves-out img:nth-child(n + 3) {
+      display: none;
     }
   }
 
@@ -2147,6 +2212,12 @@
     }
     .cb-intro .cb-lead {
       margin-top: calc(var(--cb-w) * -0.42 - 24px);
+    }
+    .cb-intro .cb-rows-of-donuts {
+      margin-top: calc(var(--cb-w) * -0.42 - 24px);
+    }
+    .cb-intro .cb-rows-of-donuts img {
+      object-position: 50% 21%;
     }
     .cb-intro-breads {
       grid-template-columns: 1fr min(44%, 500px);

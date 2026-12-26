@@ -6,9 +6,10 @@ import { CakeTop } from "./CakeTop";
 import { BASE, Jump, Photo, SEARCH_ID } from "./Frame";
 import { bands, FILLINGS, FROSTINGS, noticeText, pages, type Group, type Item, type Page } from "./menu";
 import { artisan } from "./opening";
-import { find, NO_MATCH, UNSURE } from "./search";
+import type { Found } from "./search";
 import { aboutSize } from "./sizes";
 import { useShop, type Asking } from "./state";
+import { useSearch } from "./use-search";
 
 const PHONE = "(max-width: 699px)";
 const onPhone = {
@@ -153,6 +154,8 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
 
 const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
+/** For the moment before the search arrives on a slow phone. */
+const WAITING: Found = { rows: [], heading: "Looking…", count: 0, close: false, dates: [], notes: [], sizes: [], regular: false, only: false, missing: [] };
 /** Over what we matched, once they've asked to see it. */
 const MATCHED = "Here’s what we matched. Your question goes as you typed it.";
 const KITCHEN = `${BASE}#kitchen`;
@@ -178,13 +181,15 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const { noun, items, example } = pages[page];
   const words = useDeferredValue(query).trim();
+  const search = useSearch(query !== "");
+  const find = search?.find ?? (() => WAITING);
   const found = find(page, words, now);
   const others = words && (!found.only || found.elsewhere) ? (Object.keys(pages) as Page[]).filter((key) => key !== page && (!found.elsewhere || key === found.elsewhere)).map((key) => ({ key, hits: find(key, words, now) })).filter(({ key, hits }) => hits.rows.length > 0 && !hits.close && (!hits.only || key === found.elsewhere)) : [];
   // When we may have misread them, nothing we matched is shown or named until they tap for it. Another search closes it again.
   const { state } = useLocation() as { state: { matched?: string } | null };
   const shown = state?.matched === words;
   const held = words !== "" && !shown && (!!found.held || others.some(({ hits }) => hits.held));
-  const { rows, heading, dates, notes, sizes, regular, only, close, missing } = held ? { ...find(page, "", now), heading: UNSURE } : found;
+  const { rows, heading, dates, notes, sizes, regular, only, close, missing } = held ? { ...find(page, "", now), heading: search!.UNSURE } : found;
   // Under a list from the menu, the note is about everything that isn't on it.
   const after = only && rows.length > 0;
   const jumps: [string, string][] =
@@ -200,6 +205,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   useEffect(() => () => window.clearTimeout(timer.current), []);
   // A link that brings a search with it opens at the search box, where typing would have put it. Back still returns to where they were.
   const arrival = useRef({ search: url !== "", how: useNavigationType(), first: useLocation().key === "default" });
+  const settle = useRef<() => unknown>(() => {});
   useEffect(() => {
     const { search, how, first } = arrival.current;
     const reloaded = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type !== "navigate";
@@ -212,6 +218,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     };
     // On a first visit the type and the photo above it are still arriving. Once they have, it's set right, unless they've moved on.
     const settled = () => Math.abs(window.scrollY - left) < 2 && go();
+    settle.current = settled;
     go();
     const frame = requestAnimationFrame(go);
     window.addEventListener("load", settled);
@@ -221,6 +228,9 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
       window.removeEventListener("load", settled);
     };
   }, []);
+  // The results came after the box did, and the page is only now long enough to put it at the top.
+  const ready = search !== null;
+  useEffect(() => void (ready && settle.current()), [ready]);
 
   /** Puts the words in the address. It replaces this page's own entry, so Back leaves the page instead of undoing letters. */
   function save() {
@@ -295,7 +305,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         </div>
       </div>
       <p ref={count} tabIndex={-1} className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
-        {!words ? "Pick an item to ask about it." : heading === NO_MATCH && others.length > 0 ? elsewhereLine(others.map(({ key }) => key)) : shown && rows.length > 0 ? MATCHED : heading}
+        {!words ? "Pick an item to ask about it." : heading === search?.NO_MATCH && others.length > 0 ? elsewhereLine(others.map(({ key }) => key)) : shown && rows.length > 0 ? MATCHED : heading}
       </p>
       {missing.length > 0 && <p className="cb-wrap cb-also">Also in your question: {missing.join(", ")}.</p>}
       {words && !after && dates.length + notes.length > 0 && (

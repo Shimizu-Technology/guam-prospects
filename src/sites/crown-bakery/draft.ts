@@ -1,5 +1,5 @@
 import type { OrderClock } from "./order-clock";
-import { belongsTo, cautions, dayRead, message, picked, putBack, question, withoutItem, type Answers, type Question } from "./question";
+import { belongsTo, cautions, dayRead, message, picked, putBack, question, SHOP_EMAIL, withoutItem, type Answers, type Question } from "./question";
 import type { Asking } from "./state";
 
 interface Ours {
@@ -69,15 +69,19 @@ export function formFor(asking: Asking, draft: Draft, now: OrderClock, tried?: O
   const again = tapped === null ? null : putBack(asking, now, filled, !!draft.own && !off);
   const { asking: asked, about: plain } = off ? withoutItem(asking, now, filled) : (again ?? { asking, about: whole });
   // Typing never moves the message to the other address. It's offered, and a tap does it.
-  const about = off && draft.to ? { ...plain, to: draft.to } : plain;
+  const used = [draft.size, draft.flavor, draft.wording, draft.photo].some((field) => field !== undefined);
+  // Sent to the shop's own address, it isn't a cake order. Only what they've already filled in for one stays.
+  const shop = off && draft.to === SHOP_EMAIL;
+  const about = off && draft.to ? { ...plain, to: draft.to, ...(shop && !used && { cake: undefined }) } : plain;
   const other = off ? belongsTo(asking, now, filled) : about.to;
   const { when, cake } = about;
   const fields: Form["fields"] = {
     ...(when && { day }),
     // A field they've used stays in sight. A size that was tapped is the item itself, so the field only changes it.
-    ...(cake && (cake.size || size) && { size: asked.kind === "size" ? asked.size : size }),
-    ...(cake && (cake.flavor || draft.flavor !== undefined) && { flavor }),
-    ...(cake && { wording, photo }),
+    ...(cake && (shop ? draft.size !== undefined : cake.size || size) && { size: asked.kind === "size" ? asked.size : size }),
+    ...(cake && ((cake.flavor && !shop) || draft.flavor !== undefined) && { flavor }),
+    ...(cake && (!shop || draft.wording !== undefined) && { wording }),
+    ...(cake && (!shop || draft.photo !== undefined) && { photo }),
   };
   const shown: Answers = { question: words, dayAt, ...fields };
   const reading = fields.day ? dayRead(fields.day, dayAt) : null;
@@ -144,6 +148,8 @@ export function takeOff(asking: Asking, draft: Draft, form: Form): Draft {
   }, form.words);
   return { ...draft, off: true, own: false, words: after, ours: [], cut: { before: form.words, after, ours } };
 }
+/** The other address, with a tap. A field they left empty isn't one they've filled in. */
+export const sendTo = (draft: Draft, to: string): Draft => ({ ...draft, to, size: draft.size || undefined, flavor: draft.flavor?.trim() ? draft.flavor : undefined, wording: draft.wording?.trim() ? draft.wording : undefined, photo: draft.photo || undefined });
 export function bringBack(draft: Draft, { words }: Form): Draft {
   const { cut, flavor } = draft;
   const own = !!flavor?.trim();

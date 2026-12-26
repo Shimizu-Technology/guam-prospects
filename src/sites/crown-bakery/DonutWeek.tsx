@@ -1,6 +1,12 @@
 import { donutWeek } from "./opening";
 import { shortDate, weekday, type OrderClock } from "./order-clock";
 
+/** "Wed 30", with the number under the day on a small phone. */
+const DayAndDate = ({ day }: { day: number }) =>
+  shortDate(day)
+    .split(" ")
+    .map((part, i) => <span key={part}>{i > 0 ? ` ${part}` : part}</span>);
+
 /**
  * The next seven days as stripes off the side of the donut box: wide on the days a special donut
  * is made, narrow between them. It starts from today, or from tomorrow once the shop has closed.
@@ -20,12 +26,12 @@ export function WeekStrip({ now }: { now: OrderClock }) {
               {made ? (
                 <>
                   <span className="cb-day-made">{made}</span>
-                  <span className="cb-day-name">{today ? "Today" : shortDate(day)}</span>
+                  <span className="cb-day-name">{today ? "Today" : <DayAndDate day={day} />}</span>
                 </>
               ) : (
                 <span className={today ? "cb-day-name" : "cb-day-off"}>
                   <span className="cb-sr">{today ? "Today" : weekday(day)}: neither</span>
-                  <span aria-hidden="true">{today ? "Today" : call ? shortDate(day) : weekday(day).slice(0, 3)}</span>
+                  <span aria-hidden="true">{today ? "Today" : call ? <DayAndDate day={day} /> : weekday(day).slice(0, 3)}</span>
                 </span>
               )}
               {call && <span className="cb-day-note">Call first</span>}

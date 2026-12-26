@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
 import { clockTime } from "./order-clock";
-import { addOffer, backToFirst, bringBack, formFor, messageFor, takeOff, typeWords, type Draft } from "./draft";
+import { addOffer, backToFirst, bringBack, formFor, messageFor, sendTo, takeOff, typeWords, type Draft } from "./draft";
 import { crossed } from "./rules";
 import { SIZES } from "./sizes";
 import { useShop, type Asking } from "./state";
@@ -131,7 +131,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
           </div>
         </div>
       ) : (
-        <form ref={sheet} onSubmit={submit}>
+        <form ref={sheet} onSubmit={submit} data-one={(rows.length === 0 && !terms) || undefined}>
           <div className="cb-facts">
             <dl className="kit-rows">
               {item && !off && (
@@ -182,7 +182,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
             <textarea ref={box} rows={3} required value={words} onChange={(e) => edit(typeWords(asking, draft, form, e.target.value, now))} />
           </label>
           {elsewhere && (
-            <button type="button" className="kit-suggest" onClick={() => change({ ...draft, to: elsewhere })}>
+            <button type="button" className="kit-suggest" onClick={() => change(sendTo(draft, elsewhere))}>
               Send to {elsewhere} instead
             </button>
           )}
@@ -220,7 +220,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
                     <input type="text" autoComplete="off" placeholder="Carrot cake" value={flavor} onChange={(e) => edit({ flavor: e.target.value })} />
                   </label>
                 )}
-                {cake && (
+                {wording !== undefined && (
                   <label className="kit-field">
                     <span>Wording and color</span>
                     <input type="text" autoComplete="off" placeholder="Happy 7th, in pink" value={wording} onChange={(e) => edit({ wording: e.target.value })} />
@@ -228,7 +228,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
                 )}
               </div>
               {day && caution}
-              {cake && (
+              {photo !== undefined && (
                 <label className="cb-check">
                   <input type="checkbox" checked={photo} onChange={(e) => edit({ photo: e.target.checked })} />
                   <span>I’ll email a photo to print on top</span>
