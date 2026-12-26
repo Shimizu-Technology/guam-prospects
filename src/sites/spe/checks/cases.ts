@@ -8,7 +8,7 @@ import type { Route } from "../message";
  * Run with: node src/sites/spe/checks/run.mjs
  */
 export const SEARCHES: [query: string, outcome: string][] = [
-  ["trying a tofu dish next month", "tofu? · close"],
+  ["trying a tofu dish next month", "tofu · close"],
   ["お盆に合わせて和菓子を仕入れたい", "snacks? · close"],
   ["udon in Payless", "noodles · close"],
   ["udon", "noodles"],
