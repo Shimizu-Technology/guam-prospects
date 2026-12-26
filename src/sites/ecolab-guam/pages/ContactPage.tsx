@@ -1,8 +1,9 @@
-import { askAboutPad, useAsk } from "../ask";
+import { useAsk } from "../ask";
 import { PhoneLines } from "../components/Branch";
 import { GuamArt } from "../components/PadArt";
 import { LongStrip, PadFace } from "../components/PadStrip";
 import { BRANCH } from "../data";
+import { askAboutPad } from "../questions";
 
 export function ContactPage() {
   const ask = useAsk();

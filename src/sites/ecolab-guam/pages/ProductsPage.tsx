@@ -1,54 +1,12 @@
 import { Fragment, useRef, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
-import { fold, searchItems } from "../../../kit/search";
-import { useAsk, type AskAbout } from "../ask";
+import { useAsk } from "../ask";
 import { PadArt } from "../components/PadArt";
-import { AVAILABILITY, BASE, PADS, PRODUCTS, TEST_STRIPS_WORDS, type Product } from "../data";
+import { AVAILABILITY, BASE, PADS, PRODUCTS, SHARED_CODE, type Product } from "../data";
+import { find, type Found } from "../find";
+import { askAboutMissing, askAboutProduct, askAboutSharedCode, askAboutStrips } from "../questions";
 
-const padOf = (p: Product) => PADS.find((pad) => pad.id === p.pad)!;
-
-const textOf = (p: Product) =>
-  [p.name, p.what, p.reg, ...(p.models ?? []), padOf(p).name, p.also, ...(p.packs ?? []).flatMap((k) => [k.size, k.code])].filter(Boolean).join(" ");
-
-/** "test strip", "quat strips", "test kit": a question about strips, not about a product. */
-const asksForStrips = (query: string) =>
-  /strip|test|litmus|paper|qt|hydrion/i.test(query) && searchItems([TEST_STRIPS_WORDS], query, (words) => words).length > 0;
-
-/** "hand soap" is for washing hands. Without this, soap for washing dishes by hand comes first. */
-const meaning = (query: string) => (/^\s*hand\s*soaps?\s*$/i.test(query) ? "handsoap" : query);
-
-const digits = (code: string) => code.replace(/\D/g, "");
-
-/** The pack whose whole order code was typed, with or without its dashes. */
-const packFor = (p: Product, typed: string) =>
-  /^[\d\s-]+$/.test(typed) ? p.packs?.find((k) => k.code && digits(k.code) === digits(typed)) : undefined;
-
-/** Whole words from the row that its name doesn't say, so the office hears what was looked for. */
-function extra(p: Product, typed: string) {
-  const has = (text: string) => ` ${fold(text)} `.includes(` ${fold(typed)} `);
-  return typed.length > 2 && !/\d/.test(typed) && has(textOf(p)) && !has(p.name) ? typed : undefined;
-}
-
-const packLabel = (k: { size: string; code?: string }) => (k.code ? `${k.size} (${k.code})` : k.size);
-
-function askAbout(p: Product, typed: string): AskAbout {
-  const noun = p.asks?.find(([words]) => words.test(typed))?.[1];
-  if (noun) {
-    return { title: `Ask about ${noun}`, about: [["Looking for", noun[0]!.toUpperCase() + noun.slice(1)]], question: `Which ${noun} do you have on Guam?` };
-  }
-  const packs = (p.packs ?? []).map(packLabel);
-  const pack = packFor(p, typed);
-  const looking = extra(p, typed);
-  return {
-    title: `Ask about ${p.inAsk ?? p.name}`,
-    about: [[p.program ? "Program" : "Product", p.name], ...(packs.length === 1 ? [["Pack", packs[0]!] as [string, string]] : [])],
-    question: `${looking ? `We’re looking for “${looking}”. ` : ""}${p.program ?? "Is this available on Guam?"}`,
-    packs: packs.length > 1 ? packs : undefined,
-    pack: pack && packLabel(pack),
-  };
-}
-
-function Row({ p, typed = "" }: { p: Product; typed?: string }) {
+function Row({ p, found = null }: { p: Product; found?: Found | null }) {
   const ask = useAsk();
   return (
     <li className="eg-row">
@@ -85,12 +43,18 @@ function Row({ p, typed = "" }: { p: Product; typed?: string }) {
         type="button"
         className="eg-ask"
         aria-label={`Ask about ${p.inAsk ?? p.name}`}
-        onClick={() => ask(askAbout(p, typed))}
+        onClick={() => ask(askAboutProduct(p, found))}
       >
         Ask
       </button>
     </li>
   );
+}
+
+function announce({ rows, strips, silver, shared }: Found) {
+  if (shared) return "2 products share this code. Which one do you mean?";
+  if (strips && rows.length === 0) return "Test strips: ask Harmon which fit your sanitizer.";
+  return `${rows.length} found.${silver ? " Ultra San is not for silver or silver plate." : ""}`;
 }
 
 export function ProductsPage() {
@@ -100,8 +64,9 @@ export function ProductsPage() {
   const results = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const typed = query.trim();
-  const found = searchItems(PRODUCTS, meaning(query), textOf);
-  const strips = asksForStrips(typed);
+  /** Null shows everything. */
+  const found = find(query);
+  const rows = found?.rows ?? [];
 
   function search(next: string) {
     setQuery(next);
@@ -127,8 +92,8 @@ export function ProductsPage() {
             onChange={(e) => search(e.target.value)}
             onKeyDown={(e) => {
               // A whole order code names one pack, so Enter goes straight to asking about it.
-              const named = e.key === "Enter" && found.find((p) => packFor(p, typed));
-              if (named) ask(askAbout(named, typed));
+              if (e.key !== "Enter" || !found?.code) return;
+              ask(found.shared ? askAboutSharedCode() : askAboutProduct(rows[0]!, found));
             }}
             autoComplete="off"
             enterKeyHint="search"
@@ -146,10 +111,10 @@ export function ProductsPage() {
             </button>
           )}
         </div>
-        {!typed && (
+        {!found && (
           <nav className="eg-jump" aria-label="Product groups">
             {PADS.map((pad) => (
-              <Link key={pad.id} to={{ hash: pad.id }} replace style={{ "--pad": pad.color } as CSSProperties}>
+              <Link key={pad.id} to={{ hash: pad.id }} style={{ "--pad": pad.color } as CSSProperties}>
                 <span className="eg-stop-pad">
                   <PadArt id={pad.id} />
                 </span>
@@ -160,11 +125,11 @@ export function ProductsPage() {
         )}
       </div>
       <p className="eg-sr" role="status">
-        {!typed ? "" : strips && found.length === 0 ? "Test strips: ask Harmon which fit your sanitizer." : `${found.length} found`}
+        {found && announce(found)}
       </p>
 
       <div ref={results} className="eg-results">
-        {strips && (
+        {found?.strips && (
           <div className="eg-strips">
             <h2>Test strips</h2>
             <p>Ask Harmon which strips fit the sanitizer you use.</p>
@@ -172,13 +137,7 @@ export function ProductsPage() {
               <button
                 type="button"
                 className="eg-button"
-                onClick={() =>
-                  ask({
-                    title: "Ask about test strips",
-                    about: [["Looking for", "Test strips"]],
-                    question: "Which test strips fit our sanitizer? We use ",
-                  })
-                }
+                onClick={() => ask(askAboutStrips(found.asked))}
               >
                 Ask about test strips
               </button>
@@ -189,7 +148,7 @@ export function ProductsPage() {
           </div>
         )}
 
-        {!typed &&
+        {!found &&
           PADS.map((pad) => (
             <section key={pad.id} id={pad.id} className="eg-group" style={{ "--pad": pad.color } as CSSProperties}>
               <div className="eg-group-pad">
@@ -208,15 +167,26 @@ export function ProductsPage() {
             </section>
           ))}
 
-        {typed && found.length > 0 && (
+        {found?.silver && <p className="eg-heads-up">Ultra San™ is not for silver or silver plate. Ask Harmon which product is.</p>}
+        {found?.shared && (
+          <div className="eg-heads-up">
+            <p>
+              Ecolab’s bar sheet prints {SHARED_CODE.code} for both of these. Which one do you mean?
+            </p>
+            <button type="button" className="eg-button" onClick={() => ask(askAboutSharedCode())}>
+              Ask about {SHARED_CODE.code}
+            </button>
+          </div>
+        )}
+        {rows.length > 0 && (
           <ul className="eg-found">
-            {found.map((p) => (
-              <Row key={p.id} p={p} typed={typed} />
+            {rows.map((p) => (
+              <Row key={p.id} p={p} found={found} />
             ))}
           </ul>
         )}
 
-        {typed && found.length === 0 && !strips && (
+        {found && rows.length === 0 && !found.strips && (
           <div className="eg-empty">
             <h2>Nothing here matches “{typed}”.</h2>
             <p>The Harmon office may still know it.</p>
@@ -224,13 +194,7 @@ export function ProductsPage() {
               <button
                 type="button"
                 className="eg-button"
-                onClick={() =>
-                  ask({
-                    title: `Ask about “${typed}”`,
-                    about: [["Looking for", typed]],
-                    question: "Do you carry this, or something like it?",
-                  })
-                }
+                onClick={() => ask(askAboutMissing(typed))}
               >
                 Ask about it
               </button>

@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
-import { AskSheet } from "../../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../../kit/ConceptShell";
-import { AskContext, type AskAbout } from "../ask";
+import { AskContext } from "../ask";
 import { BASE, BRANCH } from "../data";
-import { PackSheet } from "./PackSheet";
+import type { AskAbout } from "../questions";
+import { AskForm } from "./AskForm";
 
 const NAV = [
   { to: `${BASE}/products`, label: "Products" },
@@ -53,16 +53,7 @@ export function Layout({ title, page }: { title?: string; page: ReactNode }) {
       }
     >
       <AskContext value={setCurrent}>{page}</AskContext>
-      {current?.packs && <PackSheet ask={current} packs={current.packs} onClose={() => setCurrent(null)} />}
-      {current && !current.packs && (
-        <AskSheet
-          title={current.title}
-          about={current.about}
-          question={current.question}
-          contact={{ label: BRANCH.name, phone: BRANCH.phone }}
-          onClose={() => setCurrent(null)}
-        />
-      )}
+      {current && <AskForm ask={current} onClose={() => setCurrent(null)} />}
     </ConceptShell>
   );
 }

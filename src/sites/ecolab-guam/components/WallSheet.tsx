@@ -19,7 +19,7 @@ export function TapedSheet({ children, className = "" }: { children: ReactNode; 
 
 /** Three used strips, the same paper and pads as the one on the chart. */
 export function UsedStrips() {
-  const pads = [TESTS.quat.readings[3], TESTS.chlorine.readings[3], TESTS.quat.readings[2]];
+  const pads = [TESTS.quat.readings[3], TESTS.chlorine.readings[3], TESTS.quat.readings[4]];
   return (
     <div className="eg-used" aria-hidden="true">
       {pads.map((r) => (

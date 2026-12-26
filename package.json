@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "hygiene": "node scripts/hygiene-check.mjs",
     "design:check": "node scripts/design-check.mjs --self-test && node scripts/design-check.mjs",
+    "test:ecolab": "node --test src/sites/ecolab-guam/find.test.mjs",
     "design:board": "node scripts/design-board.mjs",
     "import:luen-fung": "node scripts/import-luen-fung.mjs",
     "assets": "node scripts/assets.mjs",

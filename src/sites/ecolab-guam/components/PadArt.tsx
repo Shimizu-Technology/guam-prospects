@@ -90,7 +90,7 @@ export function PadArt({ id }: { id: PadId }) {
 /** Guam, with the Harmon office marked. Drawn by hand from coordinates, so it is a picture, not a map to drive by. */
 export function GuamArt() {
   return (
-    <svg className="eg-art" viewBox="0 0 124 140" role="img" aria-label="Guam, with Harmon marked in the north">
+    <svg className="eg-art" viewBox="0 0 124 140" role="img" aria-label="Guam, with Harmon marked">
       <path d="M82.6 7.9 76.8 19.9 73.9 30.1 65.4 42.4 66.0 48.4 61.0 51.4 56.1 53.5 50.5 59.5 43.8 59.2 38.3 61.6 32.4 63.4 24.3 64.3 27.2 68.8 12.6 69.7 17.8 76.0 23.1 85.9 17.0 100.9 24.0 114.1 26.0 124.9 35.3 131.5 50.5 121.9 58.1 102.4 56.6 86.5 63.1 77.5 72.7 72.4 80.0 62.5 89.3 50.5 102.5 37.0 109.7 24.1 102.5 16.9 95.2 12.4Z" stroke="var(--paper)" strokeWidth="6" strokeLinejoin="round" />
       <circle cx="68.9" cy="52.0" r="5.5" className="eg-art-here" />
     </svg>

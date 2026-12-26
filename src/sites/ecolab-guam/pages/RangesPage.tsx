@@ -1,5 +1,5 @@
 import { TapedSheet, TileWall } from "../components/WallSheet";
-import { BRANCH, FRESH, NOT_ENOUGH, OTHER_PRODUCT, TESTS } from "../data";
+import { BRANCH, FRESH, HARDNESS, NOT_ENOUGH, OTHER_PRODUCT, TESTS } from "../data";
 
 const HALVES = [
   ["Mon", "Tue", "Wed", "Thu"],
@@ -70,7 +70,10 @@ export function RangesPage() {
             <p className="eg-field-number">
               100 <span>ppm</span>
             </p>
-            <p className="eg-field-limit">Never below 50. Never above 200.</p>
+            <div className="eg-field-stop">
+              <p>Stop if it reads under 50 or over 200.</p>
+              <p>Adjust the dispenser. Test again.</p>
+            </div>
             <p>From 50 to 200 but not at 100? Adjust the dispenser toward 100. Then test again.</p>
             <p>Let dishes air dry, or rinse them with drinking water. Don’t use it on silver or silver plate.</p>
             <p>For automatic dispensing systems. High-temp machines sanitize with heat, so this range isn’t for them.</p>
@@ -84,9 +87,15 @@ export function RangesPage() {
             <p className="eg-field-number">
               200–400 <span>ppm</span>
             </p>
+            <div className="eg-field-stop">
+              <p>Stop if it reads under 200 or over 400.</p>
+              <p>Mix a fresh sink at 200. Test again.</p>
+            </div>
             <p className="eg-field-limit">At least 1 minute. Drain, air dry, no rinse.</p>
             <p>Wash and rinse first. {FRESH}</p>
-            <p>{NOT_ENOUGH} Mix a fresh sink at 200 and test again.</p>
+            <p>
+              {HARDNESS} {NOT_ENOUGH}
+            </p>
           </section>
         </div>
 
@@ -99,7 +108,7 @@ export function RangesPage() {
             <li>Ask your manager or call before using those dishes.</li>
           </ol>
           <p>
-            Need help? Ecolab Guam,{" "}
+            Need help? Call Ecolab Guam:{" "}
             <a href={BRANCH.phoneHref} className="eg-reg">
               {BRANCH.phone}
             </a>
@@ -118,9 +127,6 @@ export function RangesPage() {
           </div>
         </section>
 
-        <p className="eg-sheet-foot">
-          <b>Water hardness, for the manager:</b> Oasis™ 146 at 200 to 400 ppm is for water up to 500 ppm hardness.
-        </p>
         <p className="eg-sheet-foot">
           Read the strip against the chart that came with your test kit. {OTHER_PRODUCT} The product label and your health
           inspector decide.

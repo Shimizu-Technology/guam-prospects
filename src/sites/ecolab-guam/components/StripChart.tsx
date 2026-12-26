@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { useAsk } from "../ask";
 import { amount, BRANCH, TESTS, type Reading, type StripTest } from "../data";
+import { askAboutReading } from "../questions";
 
 const LAST = 5;
 /** Halfway between two numbers, where an unused strip waits. */
@@ -63,7 +64,6 @@ function Waiting({ test }: { test: StripTest }) {
 
 function Answer({ test, reading }: { test: StripTest; reading: Reading }) {
   const ask = useAsk();
-  const strip = test.strip.toLowerCase();
   return (
     <>
       <div className="eg-col">
@@ -77,21 +77,7 @@ function Answer({ test, reading }: { test: StripTest; reading: Reading }) {
         <p className="eg-why">{reading.why}</p>
         <div className="eg-acts">
           <Call now={reading.out} />
-          <button
-            type="button"
-            className="eg-link"
-            onClick={() =>
-              ask({
-                title: "Ask about this reading",
-                about: [
-                  ["Test", `${test.place}, ${strip}`],
-                  ["Reading", amount(reading)],
-                  ["Product", test.product],
-                ],
-                question: `Our ${strip} read ${amount(reading).replace(/^[OU]/, (letter) => letter.toLowerCase())}. ${reading.out ? "Can you help us fix it?" : "Is that right for our setup?"}`,
-              })
-            }
-          >
+          <button type="button" className="eg-link" onClick={() => ask(askAboutReading(test, reading))}>
             Ask about this reading
           </button>
         </div>
@@ -132,6 +118,9 @@ export function StripChart({ test }: { test: StripTest }) {
   /** On a short phone the answer starts at the bottom edge, so choosing a number brings it into view. */
   function choose(i: number) {
     setIndex(i);
+    showAnswer();
+  }
+  function showAnswer() {
     const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
     requestAnimationFrame(() => below.current?.scrollIntoView({ block: "nearest", behavior }));
   }
@@ -163,6 +152,7 @@ export function StripChart({ test }: { test: StripTest }) {
   }
 
   function onPointerEnd() {
+    if (grab.current?.moved) showAnswer();
     grab.current = null;
     setHeld(null);
   }
@@ -248,9 +238,10 @@ export function StripChart({ test }: { test: StripTest }) {
               </span>
             )}
           </div>
-          {/* Nothing is printed while the paper moves. Each new number's answer fades in once it has settled. */}
+          {/* The words ride along with the pad, so they stay up from one number to the next. They only
+              fade in when they change sides, and nothing is printed while a hand is moving the paper. */}
           {!stacked && held === null && (
-            <div className="eg-print" data-side={reading ? side : "both"} key={index}>
+            <div className="eg-print" data-side={reading ? side : "both"} key={reading ? side : "both"}>
               {reading ? <Answer test={test} reading={reading} /> : <Waiting test={test} />}
             </div>
           )}

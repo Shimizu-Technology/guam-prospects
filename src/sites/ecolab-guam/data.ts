@@ -46,6 +46,8 @@ export interface StripTest {
   note?: string;
   /** Which number to tap when the kit's reading falls between two of these. */
   between: string;
+  /** The product’s limit, kept with any question about a reading. */
+  caution: string;
   readings: Reading[];
 }
 
@@ -56,7 +58,8 @@ const ASK_FIRST = "Ask your manager or call before using those dishes.";
 const DRY = "Let dishes air dry, or rinse them with drinking water."; // f15
 export const FRESH = "Mix a fresh sink as soon as the water is dirty or diluted."; // f16
 export const NOT_ENOUGH =
-  "The label allows 150 for some uses, but it isn’t enough for Listeria, Salmonella or E. coli O157:H7."; // f16
+  "The label lists Listeria, Salmonella and E. coli O157:H7 only at 200 to 400 ppm."; // f16
+export const HARDNESS = "For water up to 500 ppm hardness."; // f16
 
 export const TESTS: Record<TestId, StripTest> = {
   // f15
@@ -69,8 +72,9 @@ export const TESTS: Record<TestId, StripTest> = {
     where: "in a low-temp dish machine with an automatic dispensing system. Don’t use it on silver or silver plate.",
     reg: "Reg. No. 1677-52",
     note: "High-temp machines sanitize with heat, so this check isn’t for them.",
-    // 50 to 200 is allowed, and both ends say to adjust toward 100, so the farther number is always right.
-    between: "Between two numbers? Tap the one farther from 100.",
+    // Past 200 is over the label. Below that, the number farther from 100 is always the safer answer.
+    between: "Past 200? Tap Over 200. Otherwise tap the one farther from 100.",
+    caution: "For automatic dispensing systems. Not for silver or silver plate.",
     readings: [
       { mark: "0", color: "#F1EDE6", ink: "dark", act: "Stop and adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${ASK_FIRST}`, out: true },
       { mark: "50", past: "Under", color: "#DAD3E0", ink: "dark", act: "Stop and adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${ASK_FIRST}`, out: true },
@@ -87,14 +91,15 @@ export const TESTS: Record<TestId, StripTest> = {
     strip: "Quat strip",
     product: "Oasis™ 146 Multi-Quat Sanitizer",
     short: "Oasis™ 146",
-    where: "in the third sink, after dishes are washed and rinsed.",
+    where: "in the third sink, after dishes are washed and rinsed. For water up to 500 ppm hardness.",
     reg: "Reg. No. 1677-198",
-    // Under 200 needs a fresh sink, and 200 to 400 is all handled the same way.
-    between: "Between two numbers? Tap the lower one.",
+    // Past 400 is over the label, under 200 needs a fresh sink, and 200 to 400 is all handled the same way.
+    between: "Past 400? Tap Over 400. Otherwise tap the lower one.",
+    caution: "At 200 to 400 ppm, for water up to 500 ppm hardness.",
     readings: [
       { mark: "0", color: "#F3B63F", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
       { mark: "150", past: "Under", color: "#D6B747", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
-      { mark: "150", word: "not enough", color: "#A9B25A", ink: "dark", act: "Mix a fresh sink at 200 and test again.", why: `${NOT_ENOUGH} ${ASK_FIRST}`, out: true },
+      { mark: "150", word: "aim for 200", color: "#A9B25A", ink: "dark", act: "Mix a fresh sink at 200 and test again.", why: `${NOT_ENOUGH} ${ASK_FIRST}`, out: true },
       { mark: "200", word: "in range", color: "#7CA875", ink: "dark", act: "Keep dishes in it for at least 1 minute.", why: `Then drain and air dry. No rinse. ${FRESH}` },
       { mark: "400", word: "highest", color: "#2B7063", ink: "light", act: "Keep dishes in it for at least 1 minute.", why: `Then drain and air dry. No rinse. ${FRESH} 400 is the highest the label allows.` },
       { mark: "400", past: "Over", color: "#14434C", ink: "light", act: "Stop and mix a fresh sink at 200.", why: `The label’s highest is 400. Test the new sink. ${ASK_FIRST}`, out: true },
@@ -195,6 +200,8 @@ export interface Product {
   name: string;
   /** How a plain name reads after “Ask about”. */
   inAsk?: string;
+  /** How the question starts, when it isn't a plain "Is". */
+  be?: "Are" | "Are the" | "Is the";
   what?: string;
   reg?: string;
   /** Model names, each kept on one line. */
@@ -203,14 +210,11 @@ export interface Product {
   note?: string;
   /** For a service rather than something in a box: the question that fits it. */
   program?: string;
-  /** What a search was really after, so the question asks about that and not the row it landed on. */
-  asks?: [typed: RegExp, noun: string][];
-  /** Other words a kitchen would type to find it. */
-  also: string;
+  /** A warning or limit that has to travel with any question about it. */
+  caution?: [from: string, says: string];
+  /** Things named inside this row, so a question can be about one of them. */
+  names?: string[];
 }
-
-const CHLORINE = "bleach chlorine sanitiser dishwasher dishmachine dish machine low temp warewashing";
-const QUAT = "quat quats sanitiser 3rd sink 3 compartment three compartment sink floor floors mop mopping";
 
 export const PRODUCTS: Product[] = [
   {
@@ -219,31 +223,30 @@ export const PRODUCTS: Product[] = [
     name: "Ultra San™",
     what: "Chlorine sanitizer and destainer for the final rinse in low-temp dish machines. For automatic dispensing systems. Don’t use it on silver or silver plate.", // f15
     reg: "EPA Reg. No. 1677-52",
+    caution: ["Label says", "For automatic dispensing systems. Not for silver or silver plate."], // f15
     packs: [{ size: "5 gal", code: "6113961" }],
-    also: `${CHLORINE} ultrasan`,
   },
   {
     id: "smartpower",
     pad: "dish-machine",
     name: "SMARTPOWER™",
     what: "Solid and liquid dishwashing program: detergents, presoaks, rinse additives and solid sanitizers.", // f9
-    also: "dishwasher dishmachine soap rinse aid sanitiser smart power",
   },
   {
     id: "solid-power-xl",
     pad: "dish-machine",
     name: "Solid Power™ XL and Solid Brilliance",
+    be: "Are",
     what: "Solid detergent and rinse additive for dish machines.",
-    also: "dishwasher dishmachine soap rinse aid",
+    names: ["Solid Power™ XL", "Solid Brilliance"],
   },
   {
     id: "dishmachines",
     pad: "dish-machine",
     name: "Dish machines",
     inAsk: "dish machines",
-    what: "Low-temp and high-temp, in single-rack, double-rack, conveyor and undercounter types. Models include", // f9
+    what: "Low-temp and high-temp, in single-rack, double-rack, conveyor and undercounter types. Ask about leasing and staff training. Models include", // f8 f9
     models: ["ELT", "EHT", "ES-2000", "ES-2000HT", "ES-4000", "SMARTPOWER TSC", "Omega 5", "U-HT", "U-LT", "EC-LW"],
-    also: "dishwasher dish machine warewasher glasswasher lease rent low temp high temp",
   },
   {
     id: "oasis-146",
@@ -251,6 +254,7 @@ export const PRODUCTS: Product[] = [
     name: "Oasis™ 146 Multi-Quat Sanitizer",
     what: "No-rinse quat sanitizer for the third sink, spray-and-wipe and mop buckets.", // f11
     reg: "EPA Reg. No. 1677-198",
+    caution: ["Label says", "At 200 to 400 ppm, for water up to 500 ppm hardness."], // f16
     packs: [
       { size: "4 × 1 gal", code: "6117781" },
       { size: "6 × 64 oz", code: "6102194" },
@@ -258,20 +262,19 @@ export const PRODUCTS: Product[] = [
       { size: "15 gal", code: "6117718" },
     ],
     note: "Confirm the pack with Harmon before you order.",
-    also: QUAT,
   },
   {
     id: "sink-surface",
     pad: "sinks",
     name: "Sink & Surface Cleaner Sanitizer",
-    what: "Cleans and sanitizes food-contact surfaces.", // f14
+    what: "Cleans and sanitizes hard, nonporous food-contact surfaces.", // f14 f17
+    caution: ["For use on", "Hard, nonporous food-contact surfaces."],
     reg: "EPA Reg. No. 1677-260",
     packs: [
       { size: "2 × 2 L", code: "6102048" },
       { size: "4 × 1 gal", code: "6102047" },
       { size: "1 × 2.5 gal", code: "6102046" },
     ],
-    also: "sanitiser 3rd sink 3 compartment counter",
   },
   {
     id: "hand-dishwashing",
@@ -279,11 +282,7 @@ export const PRODUCTS: Product[] = [
     name: "Hand dishwashing",
     inAsk: "hand dishwashing",
     what: "Detergents, presoaks and delimers: Pantastic, Lime-A-Way, Solid Lime-A-Way, Dip-It XP, Solid Silver Power and Scout.", // f14
-    asks: [
-      [/de-?lim|descal|\blime$/i, "delimers"],
-      [/pre-?soak/i, "presoaks"],
-    ],
-    also: "dish soap pots pans delimer descaler limeaway lime scale 3 compartment sink",
+    names: ["Pantastic", "Lime-A-Way", "Solid Lime-A-Way", "Dip-It XP", "Solid Silver Power", "Scout"],
   },
   {
     id: "orange-force",
@@ -294,7 +293,6 @@ export const PRODUCTS: Product[] = [
       { size: "6 × 32 oz", code: "6100463" },
       { size: "1 × 2.5 gal", code: "6114559" },
     ],
-    also: "degreaser grease hood multi-surface cleaner",
   },
   {
     id: "stainless",
@@ -302,24 +300,23 @@ export const PRODUCTS: Product[] = [
     name: "Stainless Steel Cleaner and Polish",
     what: "Takes off light soil, brings back the sheen and leaves a barrier against new soil.", // f17
     packs: [{ size: "12 × 17 oz", code: "6100467" }],
-    also: "metal shine spray",
   },
   {
     id: "dry-wipe",
     pad: "sinks",
     name: "Disposable Dry Wipe Cleaning System",
+    be: "Is the",
     what: "Rolls of dry wipes and reusable canisters, to use with your own cleaner, sanitizer or disinfectant.", // f17
-    // The published code for the canisters is also another product's code, so it's left off.
+    // The published code for the canisters is also another product's code, so it's left off. See SHARED_CODE.
     packs: [{ size: "12 rolls of 56 wipes", code: "6102274" }, { size: "6 empty canisters" }],
-    also: "wipes bucket towel",
   },
   {
     id: "blue-towel",
     pad: "sinks",
     name: "Wet Wipe Blue Towel",
+    be: "Is the",
     what: "Holds up to repeated wet use, rinses out easily and works well with sanitizer.", // f17
     packs: [{ size: "150 per pack", code: "6111-01-00" }],
-    also: "61110100 rag cloth wipes",
   },
   {
     id: "floor-care",
@@ -328,7 +325,6 @@ export const PRODUCTS: Product[] = [
     inAsk: "floor care",
     what: "Cleaners and tools for commercial floors. Ask Harmon which ones are on Guam.", // f8 f19
     program: "What do you have on Guam for floors?",
-    also: "floor cleaner cleaning mop mopping tile wax stripper finish",
   },
   {
     id: "restrooms",
@@ -337,7 +333,6 @@ export const PRODUCTS: Product[] = [
     inAsk: "restrooms",
     what: "Cleaners and supplies for commercial restrooms. Ask Harmon which ones are on Guam.", // f8 f19
     program: "What do you have on Guam for restrooms?",
-    also: "bathroom cleaner cleaning toilet bowl comfort room cr washroom urinal",
   },
   {
     id: "bar-glass",
@@ -345,18 +340,17 @@ export const PRODUCTS: Product[] = [
     name: "Liquid Bar Glass Detergent",
     what: "Low foam, for spotless glasses.", // f17
     packs: [{ size: "2 × 64 oz", code: "6102322" }],
-    also: "soap glassware",
   },
   {
     id: "bar-mat",
     pad: "bar",
     name: "Interlocking Bar Mat and Strips",
+    be: "Are the",
     what: "Mats for larger areas like beverage and wait stations, safe in the dish machine. Strips for speed rails, under beer taps and in bar-top troughs.", // f17
     packs: [
       { size: "Mat, 12 × 12 in.", code: "92972082" },
       { size: "Strip, 3.5 × 12 in.", code: "92972074" },
     ],
-    also: "matting",
   },
   {
     id: "filtration",
@@ -364,21 +358,20 @@ export const PRODUCTS: Product[] = [
     name: "Water filtration",
     inAsk: "water filtration",
     what: "For better-tasting mixed drinks, soda and ice.", // f17
-    also: "water filter ice machine",
   },
   {
     id: "aquanomic",
     pad: "laundry",
     name: "Aquanomic™ 2.0 Low-Temp and BioCare",
+    be: "Are",
     what: "Two commercial laundry programs. 2.0 Low-Temp comes solid or liquid, and BioCare comes solid.", // f12
-    also: "linen linens sheets towels soap detergent opl",
+    names: ["Aquanomic™ 2.0 Low-Temp", "Aquanomic™ BioCare"],
   },
   {
     id: "stainblaster",
     pad: "laundry",
     name: "StainBlaster™",
     what: "Stain removers, including one for sunscreen.", // f12
-    also: "linen linens sheets towels spot remover",
   },
   {
     id: "hand-care",
@@ -386,12 +379,6 @@ export const PRODUCTS: Product[] = [
     name: "Hand care",
     inAsk: "hand care",
     what: HANDS,
-    asks: [
-      [/soap/i, "hand soap"],
-      [/saniti[sz]er|gel/i, "hand sanitizer"],
-      [/dispenser|touch/i, "touch-free dispensers"],
-    ],
-    also: "sanitiser handsoap antibacterial gel automatic hands-free hygiene",
   },
   {
     id: "pest-elimination",
@@ -399,9 +386,15 @@ export const PRODUCTS: Product[] = [
     name: "Pest Elimination",
     what: "FoodProtect, HotelProtect and Ecolab Pest Intelligence, for cockroaches, rodents, large and small flies, bed bugs, ants and termites. Ask whether they run on Guam.", // f13
     program: "Do you run this on Guam?",
-    also: "ipis daga langaw langgam roach rat mouse mice insects exterminator pest control bugs",
+    names: ["FoodProtect", "HotelProtect", "Ecolab Pest Intelligence"],
   },
 ];
 
-/** Not a product on the list, so the search answers it directly. */
-export const TEST_STRIPS_WORDS = "test strips test papers test kit chlorine strips quat strips sanitizer strips ppm litmus qt 40 qt-40 qt-10 hydrion";
+/** One code the bar sheet prints for two things, so a search for it has to ask which. */
+export const SHARED_CODE = {
+  code: "6102047",
+  items: [
+    { id: "sink-surface", pack: "4 × 1 gal", label: "Sink & Surface Cleaner Sanitizer, 4 × 1 gal" },
+    { id: "dry-wipe", pack: "6 empty canisters", label: "Empty canisters for dry wipes, 6 in a pack" },
+  ],
+};

@@ -1,7 +1,8 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { askAboutPad, useAsk } from "../ask";
+import { useAsk } from "../ask";
 import { BASE, PADS, type Pad } from "../data";
+import { askAboutPad } from "../questions";
 import { PadArt } from "./PadArt";
 
 /** One long strip of paper with a pad for each part of the property. */
