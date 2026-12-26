@@ -198,7 +198,7 @@ function NoRows({ found, onAskAbout, onShow }: { found: Found; onAskAbout: (r: A
           <p>{BUSINESS.city}</p>
         </>
       ) : (
-        <h2>{onShow ? DOUBT : found.card === "call" ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us."}</h2>
+        <h2>{onShow ? DOUBT : found.card === "call" ? "Call us, or ask." : noMatch(found)}</h2>
       )}
       <div data-call={found.card !== undefined || undefined}>
         <button type="button" className={found.card ? "pg-btn pg-btn-line" : "pg-btn"} onClick={() => onAskAbout(found.ask!)}>
@@ -223,6 +223,8 @@ function NoRows({ found, onAskAbout, onShow }: { found: Found; onAskAbout: (r: A
 }
 
 const UNSURE = "We can’t tell from here. Ask us.";
+const noMatch = (found: Found) =>
+  found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
 const DOUBT = "We may have read that wrong, so we haven’t guessed.";
 
 export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void }) {
@@ -311,7 +313,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const without = found.without ? `We left out ${found.without}.` : "";
   const heading = found.rest ? without : near ? `These come closest${under}.` : count;
   const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [near && "Your question goes as you typed it.", without].filter(Boolean).join(" ");
-  const status = !query ? "" : doubt ? DOUBT : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us.";
+  const status = !query ? "" : doubt ? DOUBT : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : noMatch(found);
 
   return (
     <div className="pg-drinks">

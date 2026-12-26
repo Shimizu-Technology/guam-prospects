@@ -44,6 +44,8 @@ const SPORTY = "powerade, poweraid, power ade, bodyarmor, body armor, propel, pe
 const WATERS = "dasani, desani, aquafina, evian, fiji, fiji water, arrowhead, smartwater, smart water, vitamin water, vitaminwater, crystal geyser";
 const TEAS = "nestea, snapple, arizona, pure leaf, gold peak, fuze, ito en";
 const JUICY = "hic, kool aid, fruit juice, juice";
+/** Drinks other companies sell. When that's all they typed, we can say it isn't on this list. */
+export const OTHERS = [COKE, CITRUS, ORANGE, SPORTY, WATERS, TEAS, "hawaiian sun, aloha maid, kool aid, minute maid, country time, barqs, barq, mr pibb, pibb, mello yello, mellow yellow, red bull, monster energy, diet coke, coke zero, diet sprite, sprite zero, powerade zero"].join(", ");
 const BOXED = "syrup, bib, fountain, fountain drink, soda fountain, postmix, postmix syrup";
 const POST = "concentrate";
 
@@ -63,7 +65,7 @@ export const WORDS: Record<string, Words> = {
   "7up-cans": { names: "7up", kinds: `lemon lime, ${SODA}`, near: CITRUS },
   "orange-crush-cans": { names: "crush", kinds: SODA, near: `${ORANGE}, ${FRUITY}` },
   "strawberry-crush-cans": { names: "crush", kinds: SODA, near: `strawberry fanta, fanta strawberry, ${FRUITY}` },
-  "hawaiian-punch-cans": { names: "hawaiian punch, hawaiian, hwn punch, hawaiian red punch, hawaiian red", kinds: "punch, fruit punch, red punch, fruit drink", near: JUICY },
+  "hawaiian-punch-cans": { names: "hawaiian punch, hwn punch, hawaiian red punch, hawaiian red", kinds: "punch, fruit punch, red punch, fruit drink", near: JUICY },
   "brisk-lemon-cans": { names: "lipton, brisk, lipton brisk", kinds: `${TEA}, lemon tea, lemon iced tea, iced lemon tea`, near: TEAS },
   gatorade: { names: GATORADE, kinds: SPORT, near: SPORTY },
   "gatorade-2025": { names: GATORADE, kinds: SPORT },
