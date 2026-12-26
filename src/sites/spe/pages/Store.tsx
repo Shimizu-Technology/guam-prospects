@@ -17,8 +17,8 @@ export function Store() {
             {t(copy.askWholesale)}
           </button>
         </Prose>
-        <ConceptPhoto name="drinks" alt={plain(copy.drinksAlt)} caption={t(copy.drinksCap)} sizes="380px" fallback={<Goods id="drinks" />} />
-        <ConceptPhoto name="daily" alt={plain(copy.dailyAlt)} caption={t(copy.dailyCap)} sizes="380px" fallback={<Goods id="daily" />} />
+        <ConceptPhoto name="shelf" alt={plain(copy.shelfAlt)} caption={t(copy.shelfCap)} sizes="380px" fallback={<Goods id="seasonings" />} />
+        <ConceptPhoto name="fresh" alt={plain(copy.freshAlt)} caption={t(copy.freshCap)} sizes="318px" className="spe-fresh-photo" fallback={<Goods id="produce" />} />
       </section>
 
       <section className="spe-sign-story" data-place="sign">

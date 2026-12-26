@@ -1,11 +1,31 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { ask as copy, CONTACT } from "./copy";
+import { ask as copy, CONTACT, type Pair } from "./copy";
 import { line } from "./goods";
 import { useSite, type Subject } from "./lang";
+import { about, message, starter, type Route } from "./message";
 import { Goods } from "./art/Goods";
 
-type Route = "either" | "air" | "sea";
+type Need = "product" | "text" | "business" | "reply";
+
+/** Who is asking, kept for the visit so a buyer with three questions types it once. Never stored. */
+const remembered = { business: "", reply: "" };
+
+/** A label, its box, and what is missing, in the page's language. The browser's own message follows the phone's. */
+function Field({ label, error, children }: { label: ReactNode; error?: ReactNode; children: (props: { "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode }) {
+  const id = useId();
+  return (
+    <label className="kit-field">
+      <span>{label}</span>
+      {children(error ? { "aria-invalid": true, "aria-describedby": id } : {})}
+      {error && (
+        <span className="spe-error" id={id}>
+          {error}
+        </span>
+      )}
+    </label>
+  );
+}
 
 /**
  * The kit's AskSheet has fixed English labels, so this builds the same one-question form on the
@@ -14,22 +34,32 @@ type Route = "either" | "air" | "sea";
 export function Ask({ subject, onClose }: { subject: Subject; onClose: () => void }) {
   const { t, plain, lang } = useSite();
   const item = "line" in subject ? line(subject.line) : null;
-  const word = "line" in subject ? subject.word : undefined;
   const byName = "product" in subject;
   const topic = "topic" in subject ? subject.topic : null;
-  const starter = item ? (item.group === "food" ? copy.foodQuestion : copy.goodsQuestion) : byName ? copy.goodsQuestion : topic === "opening" ? copy.openingQuestion : null;
+  const opener = starter(subject, lang);
 
   const [product, setProduct] = useState(byName ? subject.product : "");
   const [route, setRoute] = useState<Route>("either");
-  const [text, setText] = useState(starter ? plain(starter) : "");
-  const [business, setBusiness] = useState("");
-  const [reply, setReply] = useState("");
+  const [text, setText] = useState(opener);
+  const [business, setBusiness] = useState(remembered.business);
+  const [reply, setReply] = useState(remembered.reply);
+  const [missing, setMissing] = useState<Partial<Record<Need, Pair>>>({});
   const [preview, setPreview] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  const previewed = useRef(false);
 
   useEffect(() => {
-    if (preview) previewRef.current?.focus();
+    if (!preview) {
+      // Back from the message lands on the button that opened it, not on the page body.
+      if (previewed.current) previewButton.current?.focus();
+      return;
+    }
+    previewed.current = true;
+    // Start the message at its first line, not wherever the form was scrolled to.
+    previewRef.current?.closest(".kit-panel-body")?.scrollTo(0, 0);
+    previewRef.current?.focus({ preventScroll: true });
   }, [preview]);
 
   // The kit's close button is labelled in English.
@@ -39,24 +69,29 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
 
   const ja = lang === "ja";
   const colon = ja ? "：" : ": ";
-  const about = item ? `${plain(item.name)}${word ? (ja ? `（${word}）` : ` (${word})`) : ""}` : byName ? product.trim() : plain(topic === "opening" ? copy.opening : copy.general);
-  const message = [
-    `${plain(topic ? copy.matter : copy.item)}${colon}${about}`,
-    ...(topic ? [] : [`${plain(copy.route)}${ja ? "：" : " "}${plain(copy[route])}`]),
-    "",
-    text,
-    "",
-    business,
-    reply,
-  ].join("\n");
+  const asked: Subject = byName ? { product } : subject;
+
+  const fixed = (need: Need) => missing[need] && setMissing({ ...missing, [need]: undefined });
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    const gaps: Partial<Record<Need, Pair>> = {};
+    if (byName && !product.trim()) gaps.product = copy.needProduct;
+    if (!text.trim()) gaps.text = copy.needQuestion;
+    if (!business.trim()) gaps.business = copy.needBusiness;
+    if (!reply.trim()) gaps.reply = copy.needReply;
+    setMissing(gaps);
+    const first = Object.keys(gaps)[0];
+    if (first) {
+      (e.currentTarget as HTMLFormElement).querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+    Object.assign(remembered, { business, reply });
     setPreview(true);
   }
 
   return (
-    <Sheet title={t(copy.title)} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
+    <Sheet title={plain(copy.title)} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
       <div ref={wrap}>
         {preview ? (
           <div ref={previewRef} tabIndex={-1} className="spe-preview">
@@ -65,7 +100,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
               {ja ? "" : " "}
               {t(copy.sent)}
             </p>
-            <p className="kit-message">{message}</p>
+            <p className="kit-message">{message(asked, lang, { route, text, business, reply })}</p>
             <div className="kit-actions">
               <a className="kit-button" href={CONTACT.phoneHref}>
                 {t(copy.call)} {CONTACT.phone}
@@ -79,26 +114,25 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
             </div>
           </div>
         ) : (
-          <form onSubmit={submit}>
+          <form noValidate onSubmit={submit}>
             <div className="spe-about">
-              {item && <Goods id={item.id} />}
-              <div>
-                {!byName && <p className="spe-about-name">{about}</p>}
-                {item && <p>{t(item.parent)}</p>}
-                <p>
-                  {t(copy.goesTo)}
-                  {colon}
-                  {t(copy.to)}
-                  <br />
-                  <span className="spe-nowrap">{CONTACT.phone}</span>
+              {!byName && (
+                <p className="spe-about-name">
+                  {item && <Goods id={item.id} />}
+                  <span>{about(asked, lang)}</span>
                 </p>
-              </div>
+              )}
+              {item && <p>{t(item.parent)}</p>}
+              <p>
+                {t(copy.goesTo)}
+                {colon}
+                {t(copy.to)} <span className="spe-nowrap">{CONTACT.phone}</span>
+              </p>
             </div>
             {byName && (
-              <label className="kit-field">
-                <span>{t(copy.product)}</span>
-                <input type="text" required value={product} placeholder={plain(copy.productHint)} onChange={(e) => setProduct(e.target.value)} />
-              </label>
+              <Field label={t(copy.product)} error={missing.product && t(missing.product)}>
+                {(state) => <input {...state} type="text" name="product" required value={product} placeholder={plain(copy.productHint)} onChange={(e) => (setProduct(e.target.value), fixed("product"))} />}
+              </Field>
             )}
             {!topic && (
               <fieldset className="spe-route">
@@ -113,20 +147,29 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                 </div>
               </fieldset>
             )}
-            <label className="kit-field">
-              <span>{t(copy.question)}</span>
-              <textarea rows={3} required value={text} onChange={(e) => setText(e.target.value)} />
-            </label>
-            <label className="kit-field">
-              <span>{t(copy.business)}</span>
-              <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
-            </label>
-            <label className="kit-field">
-              <span>{t(copy.reply)}</span>
-              <input type="text" required value={reply} onChange={(e) => setReply(e.target.value)} />
-            </label>
+            <Field label={t(copy.question)} error={missing.text && t(missing.text)}>
+              {(state) => (
+                <textarea
+                  {...state}
+                  name="text"
+                  rows={Math.max(3, opener.split("\n").length)}
+                  required
+                  value={text}
+                  placeholder={opener ? undefined : plain(copy.questionHint)}
+                  onChange={(e) => (setText(e.target.value), fixed("text"))}
+                />
+              )}
+            </Field>
+            <div className="kit-pair">
+              <Field label={t(copy.business)} error={missing.business && t(missing.business)}>
+                {(state) => <input {...state} type="text" name="business" required autoComplete="organization" value={business} onChange={(e) => (setBusiness(e.target.value), fixed("business"))} />}
+              </Field>
+              <Field label={t(copy.reply)} error={missing.reply && t(missing.reply)}>
+                {(state) => <input {...state} type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => (setReply(e.target.value), fixed("reply"))} />}
+              </Field>
+            </div>
             <div className="kit-actions">
-              <button type="submit" className="kit-button">
+              <button ref={previewButton} type="submit" className="kit-button">
                 {t(copy.preview)}
               </button>
             </div>

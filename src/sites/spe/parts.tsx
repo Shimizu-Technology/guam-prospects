@@ -3,9 +3,9 @@ import { SitePhoto } from "../../kit/SitePhoto";
 import { getPrivateImage } from "../../lib/privateAssets";
 
 /** The top of every inner page: a title in the sky and something standing on the horizon. */
-export function Masthead({ title, lead, action, art, wide }: { title: string; lead: string; action?: ReactNode; art: ReactNode; wide?: boolean }) {
+export function Masthead({ title, lead, action, art, wide, low, folded }: { title: ReactNode; lead: ReactNode; action?: ReactNode; art: ReactNode; wide?: boolean; low?: boolean; folded?: boolean }) {
   return (
-    <section className="spe-mast" data-place="mast" data-wide={wide || undefined}>
+    <section className="spe-mast" data-place="mast" data-wide={wide || undefined} data-low={low || undefined} data-folded={folded || undefined}>
       <div className="spe-mast-text">
         <h1>{title}</h1>
         <p>{lead}</p>
@@ -38,7 +38,7 @@ export function ConceptPhoto({
   name: string;
   alt: string;
   sizes?: string;
-  caption?: string;
+  caption?: ReactNode;
   /** The first photo on its page, near enough the top to load at once. */
   first?: boolean;
   className?: string;
@@ -51,13 +51,4 @@ export function ConceptPhoto({
       {real && caption && <figcaption>{caption}</figcaption>}
     </figure>
   );
-}
-
-/** A heading that breaks where its sentence does. */
-export function Lines({ text }: { text: string }) {
-  return text.split("\n").map((part) => (
-    <span key={part} className="spe-line">
-      {part}{" "}
-    </span>
-  ));
 }

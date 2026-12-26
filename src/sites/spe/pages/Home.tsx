@@ -1,4 +1,4 @@
-import { ConceptPhoto, Lines, Prose } from "../parts";
+import { ConceptPhoto, Prose } from "../parts";
 import { home as copy, store } from "../copy";
 import { useSite } from "../lang";
 import { Scene } from "../Scene";
@@ -13,8 +13,8 @@ export function Home() {
       <Scene />
 
       <section className="spe-aisle" data-place="aisle">
-        <ConceptPhoto name="shelf" alt={plain(store.shelfAlt)} sizes="380px" className="spe-aisle-photo" fallback={<Storefront />} />
-        <Prose title={<Lines text={t(copy.shelfTitle)} />}>
+        <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} sizes="(max-width: 899px) 100vw, 45vw" className="spe-aisle-photo" fallback={<Storefront />} />
+        <Prose title={t(copy.shelfTitle)}>
           <p>{t(copy.shelfBody)}</p>
           <p>
             <SiteLink to="tokyo-mart" className="spe-link">

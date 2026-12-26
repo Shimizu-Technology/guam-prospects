@@ -1,7 +1,6 @@
 {
   "shelf": { "file": "tm-4-seasonings.png", "kind": "photo", "widths": [380], "quality": 50 },
-  "drinks": { "file": "tm-8-drinks.png", "kind": "photo", "widths": [380], "quality": 50 },
-  "daily": { "file": "tm-12-sundries.png", "kind": "photo", "widths": [380], "quality": 50 },
+  "fresh": { "file": "tm-1-fruit_vegetables.png", "kind": "photo", "widths": [318], "quality": 56, "extract": { "left": 62, "top": 0, "width": 318, "height": 208 } },
   "sign": { "file": "tm-story1.png", "kind": "photo", "widths": [440], "quality": 64, "extract": { "left": 10, "top": 2, "width": 440, "height": 124 } },
   "storefront": { "file": "tm-tokyoMartPicturer.png", "kind": "photo", "widths": [380, 591], "quality": 60 },
   "warehouse": { "file": "spe-os_img01.png", "kind": "photo", "widths": [380], "quality": 64 }

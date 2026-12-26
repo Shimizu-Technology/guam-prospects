@@ -3,6 +3,7 @@ import { range as copy } from "./copy";
 import type { Found } from "./find";
 import { useSite } from "./lang";
 import { Goods } from "./art/Goods";
+import { words } from "./Words";
 
 /** Product lines standing on the horizon. Each one opens a question about itself. */
 export function Shelf({ found, extra }: { found: Found[]; extra?: ReactNode }) {
@@ -19,7 +20,7 @@ export function Shelf({ found, extra }: { found: Found[]; extra?: ReactNode }) {
             <span className="spe-shelf-text">
               <strong>{t(line.name)}</strong>
               <span className="spe-shelf-other" lang={other}>
-                {line.name[other]}
+                {words(line.name[other], other === "ja")}
               </span>
               {line.detail && <span className="spe-shelf-detail">{t(line.detail)}</span>}
               <span className="spe-shelf-ask">{t(copy.ask)}</span>
@@ -33,7 +34,7 @@ export function Shelf({ found, extra }: { found: Found[]; extra?: ReactNode }) {
 }
 
 /** Anything the list doesn't name. The last place on a shelf with room for it, or a strip under a full one. */
-export function OtherAsk({ title, label, strip, onClick }: { title: string; label: string; strip?: boolean; onClick: () => void }) {
+export function OtherAsk({ title, label, strip, onClick }: { title: ReactNode; label: ReactNode; strip?: boolean; onClick: () => void }) {
   return (
     <button type="button" className={strip ? "spe-other-strip" : "spe-shelf-other-ask"} onClick={onClick}>
       <span>{title}</span>

@@ -8,7 +8,7 @@ const maps = (query: string) => `https://www.google.com/maps/search/?api=1&query
 
 export function Contact() {
   const { t, plain, ask } = useSite();
-  const row = (label: string, value: ReactNode) => (
+  const row = (label: ReactNode, value: ReactNode) => (
     <div>
       <dt>{label}</dt>
       <dd>{value}</dd>

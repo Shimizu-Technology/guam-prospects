@@ -2,6 +2,7 @@ import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 import type { Pair } from "./copy";
 import type { GoodsId } from "./art/Goods";
+import { words } from "./Words";
 
 export type Lang = "en" | "ja";
 
@@ -16,14 +17,10 @@ interface SiteState {
 
 export const SiteContext = createContext<SiteState>({ lang: "en", setLang: () => {}, ask: () => {} });
 
-/** Marked strings break only at "|": a word joiner stops browsers breaking after a middle dot. */
-const breakable = (text: string) =>
-  (text.includes("|") ? text.replaceAll("・", "・\u2060").replaceAll("・\u2060|", "・|").replaceAll("|", "\u200b") : text).replaceAll("問い合わせ", "問\u2060い\u2060合\u2060わ\u2060せ");
-
-/** `t()` picks the language; "|" in Japanese becomes a place where the line may break. */
+/** `t()` is for the page, with its line breaks in place. `plain()` is the bare text, for attributes, titles and messages. */
 export function useSite() {
   const state = useContext(SiteContext);
-  const t = (pair: Pair) => (state.lang === "ja" ? breakable(pair.ja) : pair.en);
+  const t = (pair: Pair, values?: Record<string, string>) => words(pair[state.lang], state.lang === "ja", values);
   const plain = (pair: Pair) => pair[state.lang].replaceAll("|", "");
   return { ...state, t, plain };
 }

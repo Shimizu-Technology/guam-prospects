@@ -45,7 +45,7 @@ export default function SpeSite() {
 }
 
 function Shell() {
-  const { lang, plain } = useSite();
+  const { lang, t, plain } = useSite();
   const page = useLocation().pathname.replace(/^\/spe\/?|\/$/g, "");
 
   // The kit's own notice and skip link are in English. Say so, and put the skip link in the page's language.
@@ -65,7 +65,7 @@ function Shell() {
         <Route path="contact" element={<Contact />} />
         <Route path="*" element={<Missing />} />
       </Routes>
-      {lang === "ja" && <p className="spe-notice-ja">{plain(ui.notice)}</p>}
+      {lang === "ja" && <p className="spe-notice-ja">{t(ui.notice)}</p>}
     </ConceptShell>
   );
 }
