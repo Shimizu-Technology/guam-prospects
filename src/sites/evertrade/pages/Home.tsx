@@ -5,10 +5,9 @@ import { covers, fitNote, listedFor, RIMS, rimOf, tally, thing, type Lid, type R
 import { GlassBench } from "../GlassBench";
 import { BASE, codeOf, CONTACT, GROUPS, item, ITEMS, packOf } from "../lib";
 import { BagNest } from "../Nest";
-import { HoursScale, Row, Stops, Tight } from "../parts";
-import { fitQuestion } from "../lids";
+import { FindBox, HoursScale, Row, Stops, Tight } from "../parts";
 import { useAddress } from "../useAddress";
-import { cupNamed, GENERIC, pairSubject, versionOf } from "../pairs";
+import { cupNamed, fitQuestion, GENERIC, pairSubject, versionOf } from "../pairs";
 
 /** The first lid listed for a cup, or the first at its rim. */
 const firstLid = (rim: Rim, cup: number) => Math.max(0, rim.lids.findIndex((one) => covers(one, rim.cups[cup]!)));
@@ -62,9 +61,9 @@ function Bench() {
         </svg>
       }
       code={codeOf(l.id)}
-      note={<Tight>{`${packOf(item(l.id))} · ${cup && !l.note ? `For ${listedFor(l)}` : fitNote(l, rim)}`}</Tight>}
+      note={<Tight>{`${packOf(item(l.id))} · ${cup && !l.note && !l.noRim ? `For ${listedFor(l)}` : fitNote(l, rim)}`}</Tight>}
       open={!sure(l)}
-      subject={pairSubject(l.ids, l.noRim ? undefined : `${rim.mm} mm`, cup ? fitQuestion(l.id, cupNamed(cup.ids, `${rim.kind === "paper" ? "paper" : "clear"} ${thing(rim)}`), sure(l), codeOf(l.id)) : undefined)}
+      subject={pairSubject(l.ids, l.noRim ? undefined : `${rim.mm} mm`, cup ? fitQuestion(l.id, cupNamed(cup.ids, `${rim.kind === "paper" ? "paper" : "clear"} ${thing(rim)}`), sure(l)) : undefined)}
       chosen={lid === l}
       onChoose={() => setLidAt(rim.lids.indexOf(l))}
     />
@@ -153,9 +152,10 @@ function Bench() {
 function Finder() {
   const go = useNavigate();
   const [text, setText] = useState("");
+  const look = () => void go(`${BASE}/items${text.trim() ? `?q=${encodeURIComponent(text.trim())}` : ""}`);
   function submit(e: FormEvent) {
     e.preventDefault();
-    go(`${BASE}/items${text.trim() ? `?q=${encodeURIComponent(text.trim())}` : ""}`);
+    look();
   }
   return (
     <section className="finder">
@@ -163,11 +163,9 @@ function Finder() {
         <div>
           <h2>{ITEMS.length} items, by size, name or code</h2>
           <form onSubmit={submit} role="search" className="find">
-            <label htmlFor="home-find">What do you need?</label>
-            <div>
-              <input id="home-find" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="9x9 bagasse, 5112, tongs" enterKeyHint="search" autoComplete="off" />
+            <FindBox id="home-find" label="What do you need?" value={text} onChange={setText} onEnter={look} placeholder="9x9 bagasse, 5112, tongs">
               <button type="submit">Find it</button>
-            </div>
+            </FindBox>
           </form>
           <h3 className="finder-by">Or by brand</h3>
           <ul className="finder-names">

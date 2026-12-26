@@ -1,12 +1,64 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigationType, useSearchParams } from "react-router";
 import { GroupArt } from "../GroupArt";
-import { BASE, CONTACT, drawnFor, GROUPS, ITEMS, useAsk } from "../lib";
-import { ItemRow } from "../parts";
-import { askAnyway, search } from "../search";
+import { BASE, CONTACT, drawnFor, GROUPS, item, ITEMS, SOURCE, useAsk, type Item } from "../lib";
+import { CupRows, FindBox, ItemRow } from "../parts";
+import { askAnyway, search, type Answer } from "../search";
 import { useAddress } from "../useAddress";
 
 const inside = (name: string) => name.toLowerCase().replace("libbey", "Libbey");
+
+/** Under one line of an order, these sit a step below that line's own heading. */
+type Level = "h2" | "h3";
+function List({ title, items, answer, near, as: Heading = "h2" }: { title?: ReactNode; items: Item[]; answer: Answer; near?: boolean; as?: Level }) {
+  return (
+    <section className={`items-group${near ? " items-near" : ""}`}>
+      {title && <Heading className="items-part">{title}</Heading>}
+      <ul className="rows">
+        {items.map((one) => (
+          <ItemRow key={`${one.id}${answer.core}`} one={one} answer={answer} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Everything one search brought back, or one line of a longer order. A line shows its first few, with the rest a tap away. */
+function Results({ answer, line }: { answer: Answer; line?: string }) {
+  const { chart, found, near, nearTitle, more } = answer;
+  const few = line ? 5 : Infinity;
+  const as: Level = line ? "h3" : "h2";
+  const nearby = near.slice(0, line ? 3 : undefined);
+  return (
+    <>
+      {found.length > 0 && <List items={found.slice(0, few)} answer={answer} />}
+      {line && found.length > few && (
+        <Link className="items-drawn" to={`${BASE}/items?q=${encodeURIComponent(line)}`}>
+          All {found.length} for this
+        </Link>
+      )}
+      {chart?.cups.map((cup) => (
+        <CupRows key={cup.ids.join()} cup={cup} answer={answer} as={as} />
+      ))}
+      {chart && chart.sold.length > 0 && <List as={as} title="Sold with lids" items={chart.sold} answer={answer} />}
+      {chart && chart.lids.length > 0 && <List as={as} title="The code you typed" items={chart.lids} answer={answer} near />}
+      {nearby.length > 0 && <List as={as} title={nearTitle ?? (found.length ? "Also close" : undefined)} items={nearby} answer={answer} near />}
+      {(line ? more.slice(0, 1) : more).map((part) => (
+        <List key={part.title} as={as} title={part.title} items={line ? part.items.slice(0, 3) : part.items} answer={answer} near />
+      ))}
+    </>
+  );
+}
+
+/** What stands above the rows. It counts them or says they're the nearest, and never what goes with what. */
+function heading(answer: Answer, where: string): string {
+  const far = answer.parts ? answer.parts.some((part) => part.answer.left || !(part.answer.found.length || part.answer.chart)) : answer.left || !(answer.found.length || answer.chart);
+  if (far) return some(answer) ? "These come closest. Your question goes as you typed it." : (answer.head ?? "");
+  if (answer.parts) return "Each thing you typed, with what's listed for it.";
+  if (answer.chart) return answer.chart.cups.length ? "Each cup, with the lids listed for it." : "Containers sold with their lids.";
+  return `${answer.found.length} item${answer.found.length === 1 ? "" : "s"}${where}`;
+}
+const some = (answer: Answer) => answer.found.length > 0 || answer.near.length > 0 || Boolean(answer.chart) || Boolean(answer.parts);
 
 export function Items() {
   const [params, setParams] = useSearchParams();
@@ -21,21 +73,23 @@ export function Items() {
   const query = typing.trim();
   const group = GROUPS.find((g) => g.id === params.get("in"));
   const answer = useMemo(() => (query ? search(query, group?.id) : null), [query, group?.id]);
-  const found = useMemo(() => answer?.found ?? ITEMS.filter((i) => i.group === group?.id), [answer, group?.id]);
-  const near = answer?.near ?? [];
-  // A lid that goes with two cups is a row under each, and the count says what's on the page.
-  const rows = answer?.parts?.reduce((sum, part) => sum + part.items.length, 0) ?? found.length;
-  const closest = answer && (!found.length || answer.partial || answer.left);
-  const whole = answer && (closest || answer.order || answer.parts);
-  const link = useMemo(() => answer?.go ?? drawnFor(found.length ? found : (answer?.near ?? [])), [answer, found]);
+  const shown = ITEMS.filter((i) => i.group === group?.id);
+  const whole = answer && (answer.left || answer.order || answer.chart || !answer.found.length);
+  const link = useMemo(() => {
+    if (!answer) return drawnFor(ITEMS.filter((i) => i.group === group?.id));
+    if (answer.go) return answer.go;
+    if (answer.parts) return null;
+    if (answer.chart) return drawnFor(answer.chart.cups.flatMap((cup) => cup.ids.map(item)));
+    return drawnFor(answer.found.length ? answer.found : answer.near);
+  }, [answer, group?.id]);
   const open = !query && !group;
   const where = group ? ` in ${inside(group.name)}` : "";
 
   const write = useAddress();
-  const field = useRef<HTMLInputElement>(null);
   function type(text: string) {
+    // Inside a kind, the first letter is a step of its own, so Back returns to that kind.
+    write({ q: text }, Boolean(group && !typing && text));
     setTyping(text);
-    write({ q: text });
   }
   /** A kind opens at its top; Back returns to where it was picked. */
   function pick(id: string) {
@@ -50,19 +104,19 @@ export function Items() {
         <div className="wide">
           <h1>All {ITEMS.length} items</h1>
           <div className="items-search">
-            <label htmlFor="find">Size, name or code</label>
-            <input id="find" type="search" value={typing} ref={field} onChange={(e) => type(e.target.value)} placeholder="16 oz lid, hotel pan, KE-BHC99" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" />
-            {typing && (
-              <button
-                type="button"
-                onClick={() => {
-                  type("");
-                  field.current?.focus();
-                }}
-              >
-                Clear
-              </button>
-            )}
+            <FindBox id="find" label="Size, name or code" value={typing} onChange={type} onEnter={() => document.getElementById("find")!.blur()} placeholder="16 oz lid, hotel pan, KE-BHC99">
+              {typing && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    type("");
+                    document.getElementById("find")!.focus();
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </FindBox>
           </div>
         </div>
       </div>
@@ -87,25 +141,21 @@ export function Items() {
               {query ? "Look in every kind" : `All ${GROUPS.length} kinds`}
             </button>
           )}
-          <p className="items-count" role="status" data-none={answer && !found.length && !near.length ? "" : undefined}>
-            {open
-              ? "A few of each kind. Open one to see all of it."
-              : !answer
-                ? `${found.length} items in ${inside(group!.name)}`
-                : found.length && !closest
-                  ? `${rows} ${answer.found.every((one) => one.group === "lids") ? "lid" : "item"}${rows === 1 ? "" : "s"}${where}`
-                  : found.length || near.length
-                    ? "These come closest. Your question goes as you typed it."
-                    : answer.head}
+          <p className="items-count" role="status" data-none={answer && !some(answer) ? "" : undefined}>
+            {open ? "A few of each kind. Open one to see all of it." : answer ? heading(answer, where) : `${shown.length} items in ${inside(group!.name)}`}
           </p>
           {answer && (
             <div className="items-none">
-              {near.length > 0 && !found.length && answer.head && <h2>{answer.head}</h2>}
+              {answer.also && (
+                <p>
+                  Also in your question: <b>{answer.also.join(", ")}</b>
+                </p>
+              )}
+              {some(answer) && answer.head && <p>{answer.head}</p>}
               {answer.say && <p>{answer.say}</p>}
-              {[...found, ...near].some((one) => one.group === "lids") && <p>Check the size and rim beside each lid against your cup.</p>}
               {whole && (
                 <button type="button" className="button" onClick={() => ask(askAnyway(answer))}>
-                  {near.length || found.length ? "Ask about this search" : "Ask a question"}
+                  {some(answer) ? "Ask about this search" : "Ask a question"}
                 </button>
               )}
             </div>
@@ -115,43 +165,26 @@ export function Items() {
               {link.say}
             </Link>
           )}
-          {!open && found.length > 0 && !answer?.parts && (
+          {!open && !answer && (
             <section className="items-group">
-              {group && !query && (
-                <div className="group-head">
-                  <h2>{group.name}</h2>
-                  <GroupArt group={group.id} />
-                </div>
-              )}
+              <div className="group-head">
+                <h2>{group!.name}</h2>
+                <GroupArt group={group!.id} />
+              </div>
               <ul className="rows">
-                {found.map((i) => (
-                  <ItemRow key={`${i.id}${query}`} one={i} answer={answer} />
+                {shown.map((i) => (
+                  <ItemRow key={i.id} one={i} />
                 ))}
               </ul>
             </section>
           )}
-          {answer?.parts?.map((part) => (
-            <section key={part.title + part.items[0]!.id} className="items-group">
-              <h2 className="items-part">{part.title}</h2>
-              <ul className="rows">
-                {part.items.map((i) => (
-                  <ItemRow key={`${i.id}${query}`} one={i} answer={answer} />
-                ))}
-              </ul>
+          {answer && !answer.parts && <Results answer={answer} />}
+          {answer?.parts?.map((part, i) => (
+            <section key={i} className="items-line">
+              <h2>{part.title}</h2>
+              <Results answer={part.answer} line={part.title} />
             </section>
           ))}
-          {answer &&
-            near.length > 0 &&
-            [{ title: answer.nearTitle, items: near }, ...answer.more].map((part) => (
-              <section key={part.title} className="items-group items-near">
-                <h2 className="items-part">{part.title}</h2>
-                <ul className="rows">
-                  {part.items.map((i) => (
-                    <ItemRow key={`${i.id}${query}`} one={i} answer={answer} />
-                  ))}
-                </ul>
-              </section>
-            ))}
           {open &&
             GROUPS.map((g) => (
               <section key={g.id} className="items-group items-taste" aria-labelledby={`g-${g.id}`}>
@@ -172,7 +205,7 @@ export function Items() {
               </section>
             ))}
           <p className="items-end">
-            This is the list Evertrade published in October 2024. To check an item today, call <a href={CONTACT.tel}>{CONTACT.phone}</a>.
+            This is {SOURCE}. To check an item today, call <a href={CONTACT.tel}>{CONTACT.phone}</a>.
           </p>
         </div>
       </div>

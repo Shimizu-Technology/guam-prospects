@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import data from "./data/items.json";
-import { ASK_WHICH, BY_NAME, covers, NO_LID, RIMS } from "./fit";
+import { ASK_WHICH, BY_NAME, covers, LID_NOTE, NO_LID, RIMS } from "./fit";
 import site from "./site.json";
 
 export const BASE = "/evertrade";
@@ -65,6 +65,9 @@ export const glue = (text: string) => text.replace(/(\d)â€“(?=\d)/g, "$1\u2060â€
 
 export const codeText = (codes: Item["codes"] = []) => codes.map(([label, code]) => (label ? `${label}: ${code}` : code)).join(", ");
 
+/** Where all of this comes from, and when it was read. */
+export const SOURCE = "Evertrade's online list, checked December 2026";
+
 const lower = (text: string) => (/^(PVC|T-shirt|Fold|Philippine)/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
 
 /** "16 oz clear plastic cup", but never the same size or the same word twice. */
@@ -85,9 +88,6 @@ const PRICE = "What does it cost, and do you have it now?";
 
 /** A bag the list gives gallons for, but no dimensions. */
 export const bagGap = (one: Item) => (one.group !== "bags" || one.detail ? "" : "Dimensions not listed. Ask.");
-
-/** Said on every row of a lid the list doesn't settle. */
-export const fitGap = (one: Item) => (one.id === 192 ? "No rim listed. Ask if it fits." : ASK_WHICH.some((set) => set.lids.includes(one.id)) ? "Ask which container it fits." : "");
 
 /** Lids whose fit the list leaves open. The question starts there, and names no cup the buyer hasn't. */
 const OPEN = new Map<number, string>([
@@ -133,7 +133,7 @@ export function variantOf(one: Item, label: string, code: string): Subject {
 
 /** What a row says about an item besides its name. The rest waits in the question. */
 const TOLD = /(^|\. )(Lids sold separately|Compostable bagasse|Ice cream disher)/g;
-export const noteOf = (one: Item) => one.detail?.replace(TOLD, "").replace(/^(For .*oz) plastic cups$/, "$1 cups").trim() ?? "";
+export const noteOf = (one: Item) => LID_NOTE[one.id] ?? one.detail?.replace(TOLD, "").replace(/^(For .*oz) plastic cups$/, "$1 cups").trim() ?? "";
 /** The size stands beside a lid's name in a row, so the name leaves it out. */
 export const rowName = (one: Item) => (one.group === "lids" ? one.title.replace(/ for \d.*? oz (?!and )/, " for ") : one.title);
 /** The case pack without its sleeves: "1,000 per case". A total the list prints with no unit keeps them, so it still says something. */

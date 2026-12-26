@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { CupFamily, LidTop } from "../Caliper";
-import { ASK_WHICH, BY_NAME, fitNote, NO_LID, RIMS, thing } from "../fit";
-import { BASE, codeOf, CONTACT, item, packOf, subjectOf, useAsk, type Subject } from "../lib";
+import { ASK_WHICH, BY_NAME, fitNote, LID_NOTE, NO_LID, RIMS, thing } from "../fit";
+import { BASE, codeOf, CONTACT, item, packOf, SOURCE, subjectOf, useAsk, type Subject } from "../lib";
 import { Tight } from "../parts";
 import { GENERIC, pairSubject, versionOf } from "../pairs";
 import { useHere } from "../useHere";
@@ -87,6 +87,8 @@ export function Lids() {
     goTo.current = id;
     setParams({ set: id }, { preventScrollReset: true });
   }
+  // A phone keeps the parts with no rim size behind one button, so the first codes come right under the picture.
+  const [others, setOthers] = useState(set === "all" || MORE.some(([id]) => id === set));
   const goTo = useRef("");
   // Scrolls once the picked part is on the page.
   useLayoutEffect(() => {
@@ -115,7 +117,7 @@ export function Lids() {
       <div className="wide chart-head">
         <h1>Cup and lid chart</h1>
         <div>
-          <p className="chart-from">From Evertrade's October 2024 list</p>
+          <p className="chart-from">From {SOURCE}</p>
           <p>Every pair here is one that list gives. Where it isn't clear, the chart says to ask.</p>
           {print}
         </div>
@@ -130,13 +132,16 @@ export function Lids() {
                   <LidTop kind={r.lids[0]!.kind} />
                 </g>
               </svg>
+              {r.lids[0]!.noRim && <small>Rim not listed</small>}
               <span>{r.mm}</span>
             </button>
           ))}
         </div>
         <div className="lineup-more">
-          <h2>Other cups</h2>
-          <div>
+          <button type="button" className="lineup-open" aria-expanded={others} aria-controls="other-cups" onClick={() => setOthers(!others)}>
+            Other cups and the whole chart
+          </button>
+          <div id="other-cups" hidden={!others}>
             {MORE.map(([id, name]) => (
               <button key={id} type="button" aria-pressed={set === id} onClick={() => pick(id)}>
                 {name}
@@ -256,9 +261,9 @@ export function Lids() {
           <div>
             {ASK_WHICH.map((p) => (
               <div key={p.cups.join()} className="chart-pair" data-ask="">
-                <p>{p.say}</p>
+                <p>Ask which lid.</p>
                 <ul>{p.cups.map((id) => cupEntry(id, `Which lid fits ${codeOf(id)}? What does each cost?`))}</ul>
-                <ul>{p.lids.map((id) => lidEntry(id))}</ul>
+                <ul>{p.lids.map((id) => lidEntry(id, LID_NOTE[id]))}</ul>
               </div>
             ))}
           </div>

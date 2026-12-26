@@ -1,4 +1,37 @@
+import { ASK_WHICH, BY_NAME, covers, NO_LID, RIMS, type LidKind } from "./fit";
 import { codeOf, item, subjectOf, type Subject } from "./lib";
+
+/* ---------- The pair table ---------- */
+
+export type Family = "clear" | "hot" | "tub" | "foam" | "squat" | "portion" | "bowl" | "container";
+export interface CupLids {
+  /** Every version of the cup. */
+  ids: number[];
+  family: Family;
+  /** Its ounces. A "12–14 oz" cup has both ends. */
+  low: number;
+  high: number;
+  mm?: number;
+  /** Only the lids listed for this cup, each with its versions. */
+  lids: number[][];
+}
+const KIND_OF = { clear: "clear", paper: "hot", tub: "tub" } as const;
+const ounces = (id: number) => (item(id).size ?? "").match(/\d+/g)!.map(Number);
+const byName = (id: number): Family => (/^Styrofoam food bowl/.test(item(id).title) ? "bowl" : /food container/.test(item(id).title) ? "container" : /^Styrofoam/.test(item(id).title) ? "foam" : /^Squat/.test(item(id).title) ? "squat" : /^Portion/.test(item(id).title) ? "portion" : "hot");
+const named = (cup: number, lids: number[]): CupLids => ({ ids: [cup], family: byName(cup), low: Math.min(...ounces(cup)), high: Math.max(...ounces(cup)), lids: lids.map((id) => [id]) });
+/** Every cup and container sold without its lid, and the lids the list gives for it. The chart and the search both read the same lists. */
+export const PAIRS: CupLids[] = [
+  ...RIMS.flatMap((rim) => rim.cups.map((cup): CupLids => ({ ids: cup.ids, family: KIND_OF[rim.kind], low: cup.low ?? cup.oz, high: cup.oz, mm: rim.mm, lids: rim.lids.filter((lid) => covers(lid, cup)).map((lid) => lid.ids) }))),
+  ...[...BY_NAME.flatMap((set) => set.pairs), ...ASK_WHICH].flatMap((pair) => pair.cups.map((cup) => named(cup, pair.lids))),
+  ...NO_LID.map((cup) => named(cup, [])),
+];
+/** What kind of lid each one is. */
+export const LID_KIND = new Map<number, LidKind | "straw" | "plain">([
+  ...PAIRS.flatMap((cup) => cup.lids.flat()).map((id) => [id, /straw hole/.test(item(id).title) ? "straw" : "plain"] as const),
+  ...RIMS.flatMap((rim) => rim.lids.flatMap((lid) => lid.ids.map((id) => [id, lid.kind] as const))),
+]);
+
+/* ---------- Asking about a cup or lid with two versions ---------- */
 
 /** What tells two codes of one paper cup apart. */
 export const versionOf = (id: number) => (/white$/i.test(item(id).title) ? "white" : /generic$/i.test(item(id).title) ? "generic" : "");
@@ -7,6 +40,11 @@ export const GENERIC = "Generic cups have no color listed.";
 
 /** A cup that was picked, for a question about its lid. A size with a white and a generic code names both. */
 export const cupNamed = (ids: number[], what: string) => (ids.length > 1 ? `the ${item(ids[0]!).size} ${what} (${ids.map((id) => `${codeOf(id)} ${versionOf(id)}`).join(" or ")})` : codeOf(ids[0]!));
+
+/** The question for a lid once the cup is known. Only a cup the buyer picked goes in it. */
+export function fitQuestion(lid: number, cup: string, sure: boolean): string {
+  return sure ? `Do you have ${codeOf(lid)} for ${cup}, and what does it cost?` : `Does ${codeOf(lid)} fit ${cup}? What does it cost, and do you have it now?`;
+}
 
 /** White and generic versions of one cup ask which one first. `question` is for a lid beside a cup that was picked. */
 export function pairSubject(ids: number[], rim?: string, question?: string): Subject {

@@ -1,9 +1,11 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { BASE, bagGap, CONTACT, fitGap, noteOf, packOf, rowName, useAsk, type Item, type Subject } from "./lib";
-import { askFor, askForCode, codesAsked, type Answer } from "./search";
+import { BASE, bagGap, CONTACT, item, nameOf, noteOf, packOf, rowName, useAsk, type Item, type Subject } from "./lib";
+import { GENERIC, versionOf, type CupLids } from "./pairs";
+import { askFor, askForCode, askForPair, codesAsked, type Answer } from "./search";
+import { useGuamNow } from "../../kit/guam-clock";
 
 export function Wordmark() {
   return (
@@ -135,7 +137,8 @@ export function Row({
   more?: ReactNode;
 }) {
   const ask = useAsk();
-  const [sold, ...rest] = (pack ?? "").split(", ");
+  // "2 × 100 per case" is one thing to read, so it stays on one line.
+  const [sold, ...rest] = (pack ?? "").replace(/^\d+ × \d+ per case$/, (all) => all.replace(/ /g, "\u00a0")).split(", ");
   const inside = (
     <>
       {art ?? <span className="row-size">{size && <Tight>{size}</Tight>}</span>}
@@ -194,11 +197,11 @@ export function Code({ children }: { children: string }) {
 export function ItemRow({ one, size = one.size, name = rowName(one), answer = null }: { one: Item; size?: string; name?: string; answer?: Answer | null }) {
   const ask = useAsk();
   const codes = one.codes ?? [];
-  const wanted = answer ? codesAsked(one, answer.core) : [];
+  const wanted = answer ? codesAsked(one, answer) : [];
   const [view, setView] = useState<"none" | "wanted" | "all">(wanted.length ? "wanted" : "none");
   const open = view !== "none";
   const shown = view === "wanted" ? wanted : codes;
-  const gap = bagGap(one) || fitGap(one);
+  const gap = bagGap(one);
   const note = [noteOf(one), gap].filter(Boolean).join(". ");
   const many = codes.length > 1;
   const about = askFor(one, answer);
@@ -238,6 +241,86 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
         )
       }
     />
+  );
+}
+
+/** One cup from the lid chart, then only the lids listed for it. The cup's own name is the heading. */
+export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: Answer; as: "h2" | "h3" }) {
+  const ask = useAsk();
+  const kinds = cup.ids.map(item);
+  const one = kinds[0]!;
+  const about = askForPair(cup.ids, answer);
+  const name = nameOf(kinds.length > 1 ? { ...one, title: one.title.replace(/, white$/, "") } : one);
+  return (
+    <section className="cup-rows">
+      <div className="cup-head">
+        <Heading>
+          <Tight>{name}</Tight>
+        </Heading>
+        <p>
+          {cup.ids.map((id) => (
+            <span key={id} className="keep">
+              <b>{item(id).codes![0]![1]}</b>
+              {versionOf(id) && ` ${versionOf(id)}`}
+            </span>
+          ))}
+          <span className="keep">{cup.mm ? `${cup.mm} mm rim` : "Rim not listed"}</span>
+          {one.pack && <span>{packOf(one)}</span>}
+        </p>
+        {cup.ids.some((id) => versionOf(id) === "generic") && <p className="cup-note">{GENERIC}</p>}
+        <button type="button" className="row-ask" onClick={() => ask(about)} aria-label={`Ask about ${name}`}>
+          Ask
+        </button>
+      </div>
+      {cup.lids.length ? (
+        <ul className="rows">
+          {cup.lids.map((ids) => {
+            const lid = item(ids[0]!);
+            const note = noteOf(lid);
+            return <Row key={ids[0]} size={lid.size} name={ids.length > 1 ? "Sipper dome lid, white or black" : rowName(lid)} detail={note ? { text: note, always: true } : undefined} code={<Code>{lid.codes![0]![1]}</Code>} pack={packOf(lid)} subject={askForPair(ids, answer)} />;
+          })}
+        </ul>
+      ) : (
+        <p className="cup-none">No lid listed. Ask.</p>
+      )}
+    </section>
+  );
+}
+
+/** The search box. A pasted order keeps its lines: Enter searches, Shift and Enter starts a new line. */
+export function FindBox({ id, label, value, placeholder, onChange, onEnter, children }: { id: string; label: string; value: string; placeholder: string; onChange: (text: string) => void; onEnter: () => void; children?: ReactNode }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  // Browsers that can't size a box to its text get it done here.
+  useLayoutEffect(() => {
+    const el = box.current!;
+    if (CSS.supports("field-sizing", "content")) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }, [value]);
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <div className="find-box">
+        <textarea
+          id={id}
+          ref={box}
+          rows={1}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            onEnter();
+          }}
+          placeholder={placeholder}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          enterKeyHint="search"
+        />
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -283,33 +366,24 @@ const DAYS = [
   { days: "Saturday", from: 8.5, to: 12.5, text: "8:30 AM – 12:30 PM", on: [6] },
 ];
 
-function guamNow() {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Pacific/Guam", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date());
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "0";
-  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
-  return { day, hour: Number(get("hour")) + Number(get("minute")) / 60 };
-}
-
 const HOUR_MARKS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 const pct = (hour: number) => `${((hour - 8) / 9) * 100}%`;
-const clock = (hour: number) => {
-  const h = Math.floor(hour);
-  return `${((h + 11) % 12) + 1}:${String(Math.floor((hour - h) * 60)).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-};
+const clock = (minutes: number) => `${((Math.floor(minutes / 60) + 11) % 12) + 1}:${String(minutes % 60).padStart(2, "0")} ${minutes < 720 ? "AM" : "PM"}`;
 
 export function HoursScale() {
-  const [now] = useState(guamNow);
-  const showing = now.hour >= 8 && now.hour <= 17;
-  const today = DAYS.find((d) => d.on.includes(now.day));
-  const late = today && now.hour >= 12;
-  const time = `It's ${clock(now.hour)} on Guam`;
+  const { weekday, minutes } = useGuamNow();
+  const hour = minutes / 60;
+  const showing = hour >= 8 && hour <= 17;
+  const today = DAYS.find((d) => d.on.includes(weekday));
+  const late = today && hour >= 12;
+  const time = `It's ${clock(minutes)} on Guam`;
   const status = !today
     ? "It's Sunday on Guam, and no Sunday hours are published."
-    : now.hour < today.from
-      ? `${time}. Evertrade opens at ${clock(today.from)}, and the same-day cutoff is noon.`
-      : now.hour < 12
+    : hour < today.from
+      ? `${time}. Evertrade opens at ${clock(today.from * 60)}, and the same-day cutoff is noon.`
+      : hour < 12
         ? `${time}, before the noon cutoff.`
-        : `${time}, past today's noon cutoff${now.hour >= today.to ? `, and Evertrade closed at ${clock(today.to)}` : ""}.${late && now.day === 6 ? " No Sunday hours are published, so ask which day." : ""}`;
+        : `${time}, past today's noon cutoff${hour >= today.to ? `, and Evertrade closed at ${clock(today.to * 60)}` : ""}.${late && weekday === 6 ? " No Sunday hours are published, so ask which day." : ""}`;
   return (
     <div className="hours">
       <div className="hours-chart">
@@ -338,7 +412,7 @@ export function HoursScale() {
                       Ask which day
                     </i>
                   )}
-                  {showing && d === today && now.hour < d.to && <b style={{ left: pct(now.hour) }} />}
+                  {showing && d === today && hour < d.to && <b style={{ left: pct(hour) }} />}
                 </span>
               </dd>
             </div>
