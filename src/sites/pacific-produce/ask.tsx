@@ -69,7 +69,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const item = asked && "item" in asked ? asked.item : undefined;
   const name = asked && "about" in asked ? asked.about : item?.name;
   const typed = asked && "typed" in asked ? asked.typed : undefined;
-  const plain = item ? ABOUT_ITEM : ABOUT_ANY;
+  const plain = asked && "about" in asked ? asked.question : item ? ABOUT_ITEM : ABOUT_ANY;
   // Anything here is printed in the message, so it's only the food's name. A food that's only near what they typed says so.
   const rows: [string, string][] = name ? [[asked && "closest" in asked && asked.closest ? "Closest item listed" : "Item", name]] : [];
   const title = name ? `Ask about ${titleOf(name)}` : "Ask a question";
@@ -84,8 +84,8 @@ export function AskProvider({ children }: { children: ReactNode }) {
             title={title}
             about={rows}
             contact={{ label: CONTACT.label, email: CONTACT.email, phone: CONTACT.phone }}
-            question={"about" in asked ? asked.question : typed || plain}
-            suggest={typed ? (off ? ABOUT_ANY : plain) : undefined}
+            question={typed || plain}
+            suggest={plain}
             messageLabel="Question from the website:"
             onClose={close}
           />

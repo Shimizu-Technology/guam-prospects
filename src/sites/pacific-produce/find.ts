@@ -4,7 +4,7 @@
  * Anything less goes under its own heading, or isn't shown. What someone wants left out never brings up a food,
  * and `leftover` says the rows don't account for everything they typed. Checked by find.test.mjs.
  */
-import { dietRequest } from "../../kit/diet.ts";
+import { dietRequest, saysNo } from "../../kit/diet.ts";
 
 export type State = "fresh" | "frozen" | "canned";
 
@@ -886,6 +886,13 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       if (starts.length > 0) return { ...nothing, kind: "foods", matches: starts.map((l) => l.item) };
     }
 
+    const { rest, out } = ruledOut(low);
+    // Any other "no" is one nobody here can read, so nothing is shown for it. The food they ruled out would be the worst answer.
+    if (ruledSomethingOut(rest)) {
+      const asked = lookUp(query, rest, false);
+      return asked.kind === "question" ? asked : { ...nothing, kind: "need" };
+    }
+
     if (split(low).some((w) => w in CLAIMS)) {
       const { text, order } = listen(low);
       const found = claimed(text);
@@ -900,13 +907,18 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       return { kind: "foods", ...found, matches: [...new Set([...found.matches, ...others])], several: others.length > 0, leftover: order };
     }
 
-    const { rest, out } = ruledOut(low);
     const allowed = (its: T[]) => its.filter((it) => !out.has(it));
     const heard = lookUp(query, rest, rest === low && !/\s$/.test(query));
     const found = { ...heard, matches: allowed(heard.matches), near: allowed(heard.near) };
     if (heard.kind === "foods" && found.matches.length + found.near.length === 0) return nothing;
     return found;
   }
+
+  /** A "no" is still in there after everything readable is out. It doesn't say what to. */
+  const ruledSomethingOut = (low: string) => {
+    const said = low.replace(ABOUT_THE_ORDER, " | ");
+    return saysNo(said, printed) || ALSO_NO.test(said);
+  };
 
   /** "Omit celery", "cancel the bananas", "anything besides ham": all of them say what not to show, so they read as "without". */
   const leftOut = (query: string) =>
@@ -932,7 +944,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const out = named.map((name) => (split(name).every((w) => FILLER.has(w) || foods.has(single(w)) || describes(single(w))) ? find(`${name} `).matches : []));
     if (out.length === 0 || !out.every(isFresh)) return null;
     const rest = low.replace(clause, "\n");
-    if (dietRequest(rest, { names: printed, isFood }) || asksLabel(rest) || /\b(?:no|not|never|without|except|avoid|allerg\w*|diet\w*)\b/.test(rest)) return null;
+    if (dietRequest(rest, { names: printed, isFood }) || asksLabel(rest) || ruledSomethingOut(rest)) return null;
     const parts = inParts(rest);
     const got = parts.map(onePart);
     if (got.length === 0 || !got.every((g) => isFresh(g.matches) && g.unlisted.length === 0)) return null;
@@ -948,13 +960,16 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       lines.filter((l) => l.state === state || l.said.has(state)).forEach((l) => out.add(l.item));
       return state === "frozen" && !/\bfresh\b/.test(text) ? " fresh " : " ";
     });
-    rest = rest.replace(/[,;]?\s*\b(?:but not|not|no|except(?: for)?|without|minus)\s+((?!\d)[\p{L} -]+)/gu, (all, words: string) => {
+    rest = rest.replace(/[,;]?\s*\b(?:but not|not|no|except(?: for)?|without|minus)\s+((?!\d)[\p{L} -]+)/gu, (all, words: string, at: number) => {
       const said = words.trim().split(/\s+/);
+      const next = text.slice(at + all.length);
       for (let n = Math.min(said.length, 4); n > 0; n -= 1) {
         const part = said.slice(0, n).join(" ");
         if (!wordsOf(part).some((w) => vocabulary.has(w) && !describes(w))) continue;
         const { matches } = once(`${part} `);
         if (matches.length === 0) continue;
+        // "Not salami or bologna", "not salami, bologna": the second may be ruled out too, so it's left unread.
+        if (/^(?:and|or|nor)$/.test(said[n] ?? "") || (/ (?:and|or|nor)(?: |$)/.test(part) && !JOINED.test(part)) || (n === said.length && /^\s*[,/;+]\s*(?!\d)\p{L}/u.test(next))) return all;
         matches.forEach((it) => out.add(it));
         return ` ${said.slice(n).join(" ")}`;
       }
@@ -1241,6 +1256,14 @@ const HEADS = new Set(list("fruit bean sausage melon lettuce cabbage onion pea p
 const LEAVE_OUT = /(?:,\s*)?\b(?:but )?(?:no|not|without|except(?: for)?|minus|hold the|skip the|leave out(?: the)?)\s+((?:(?!\n|[.;]|\d|,?\s*\b(?:but|just|only|add|want)\b).)+)/g;
 /** Other ways to say what to leave out. The next few words decide whether it's a food. */
 const RULES_OUT = /\b(?:nothing with|omit|avoid|exclud(?:e|ing)|other than|besides|apart from|aside from|instead of|in place of|no more|(?:don['’]?t|do not|didn['’]?t) (?:send|need|include|add|give|bring|put)(?: me| us)?|cancel|take off|stop|drop|remove|skip|leave off)\s+((?:(?:the|any|all|my|our)\s+)?(?:[\p{L}-]+\s*){1,3})/giu;
+
+/** More ways to say no than the kit's last check reads. A new one goes here first. */
+const ALSO_NO =
+  /\b(?:besides|scrap|void|strike|forget|quit|refrain|discontinue|decline|reject|pull|delete|deduct|subtract|nobody|no one|noone|zero|sin|taya|chamu|ti (?:malago|ya)|less(?! than)|fewer|kick|lose|toss|kill|axe|barred|against|unwanted|dare|complain\w*|too (?:much|many)|(?:have|got) plenty|ignore|undo|chang(?:e|ed|ing) (?:my|our) minds?|we return\w*|left out|throw(?:ing|s)? up|(?:any|every|all|whatever)\b[^\n.;,]{1,30}\bbut|withhold\w*|spare|touch|hard pass|can go|gone off|went off|ease up|cut back|a problem|trouble|hold(?! (?:for|until|till|at|it|this|my|our|these|them|onto)\b)|(?:leave|leaving|left) .{1,40}? behind|stays? (?:home|behind)|(?:had|got|thats|that is) enough|tired of|sick of|(?:all )?(?:done|finished|through) with|hold (?:off|back)|holding off|lay(?:ing)? off|back off|cross(?:ed)? (?:off|out)|pass(?:ing)? on|opt out|steer clear|clear of|far from|stay(?:ing)? away|away from|off (?:the|my|our|your) (?:menu|list|order|table|tray)|off of|(?:leave|leaving|keep|keeping|take|taking|count|counting|cut|cutting|cross|knock|hold|pull)\b[^\n.;,]{1,40}?\b(?:off|out|away|aside))\b/;
+
+/** A "no" about the order and not about a food: "no substitutions", "don't call before 8", "is shipping free". */
+const ABOUT_THE_ORDER =
+  /\b(?:no|not|never|without|do not|dont|don['’]t|please dont|cannot|cant|can['’]t) (?:any )?(?:forget(?: (?:the|my|our))?|be (?:late|early)|accept(?: any)? (?:sub\w*|partial\w*)|substitut\w*|subs|swaps|partials?(?: (?:shipments?|orders?|deliver\w*))?|back ?orders?|exceptions?|changes?|signature|contact|calls?|text|ring|knock|extra charge|fees?|minimum|invoice|paperwork|receipt|voicemail|earlier|parking)\b|\b(?:shipping|delivery|pickup)(?: is)? free\b|\b(?:price|figure|work|check|fill|find|ship|send|start|go|going)(?: it| this| that| them)? out\b(?! of)/g;
 
 /** A claim some records print, and the printed wordings close to it. */
 const CLAIMS: Record<string, string[]> = table({

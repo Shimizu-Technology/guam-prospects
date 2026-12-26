@@ -4,6 +4,7 @@
  *
  * find.cases.txt: search = lines that match ~ close ones ^ flavor only. "-" means nothing at all.
  * hear.cases.txt: search = kind | lines that match ~ close ones.
+ * no.cases.txt: ways to rule a food out.
  * orders.cases.txt: order = lines shown | what's named as not found.
  *   kind is foods, list, need, question or none.
  * The first match has to come first. An id can be cut short as long as it's still one item.
@@ -243,6 +244,26 @@ for (const odd of ODD) {
 }
 const long = `${"5 cases bananas for the dining room, ".repeat(40)}2 cases romaine and 3 lobster tails, no substitutions`;
 check(long.length > 1200 && ids(rows(hear(long))).includes(idFor("romaine")), "the end of a long order is lost");
+
+/* 11. A food they rule out is never shown: any wording, spelled right or a letter off, alone, with a second one, or in the middle of an order. */
+const RULED = { banana: "bananas", celery: "celery", bacon: "bacon", raisin: "raisins", watermelon: "watermelon", broccoli: "broccoli", "corned beef": "corned beef", macaroni: "macaroni", carrot: "carrots", salami: "salami", popcorn: "popcorn", mayonnaise: "mayonnaise" };
+const aLetterOff = (word) => word.replace(/^(.{3}).(.+)$/, "$1$2");
+const SHAPES = ["{}", "{} for me", "{} for us", "2 cs limes, {}", "2 cases tomatoes\n{}\n3 cases oranges", "2 cases tomatoes ({}), 3 cases oranges"];
+read("no.cases.txt").forEach((wording, i) => {
+  const names = Object.entries(RULED);
+  for (let k = 0; k < 4; k += 1) {
+    const [own, name] = names[(i * 4 + k) % names.length];
+    for (const said of [name, aLetterOff(name)]) {
+      for (const shape of SHAPES) {
+        const text = shape.replace("{}", wording.replace("X", said));
+        check(!rows(hear(text)).some((it) => it.name.toLowerCase().includes(own)), `${text.replace(/\n/g, " / ")}: shows ${own}`);
+      }
+      const [second, secondName] = names[(i * 4 + k + 5) % names.length];
+      const two = wording.replace("X", `${said} or ${secondName}`);
+      check(!rows(hear(two)).some((it) => it.name.toLowerCase().includes(own) || it.name.toLowerCase().includes(second)), `${two}: shows one of them`);
+    }
+  }
+});
 
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);
