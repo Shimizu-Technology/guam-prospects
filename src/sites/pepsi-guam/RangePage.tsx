@@ -8,7 +8,7 @@ import { LIQUIDS } from "./art/liquids";
 import { OnePack } from "./art/Packs";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, pastOrders, whenSupplied, type Group, type Product } from "./data";
+import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, pastOrders, whenOrdered, type Group, type Product } from "./data";
 import type { AskRequest } from "./index";
 import { lookUp, requestFor, type Found } from "./lookup";
 import { useStripEdges } from "./useStripEdges";
@@ -67,7 +67,7 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
             <strong>{family[0]!.name}</strong>
             {family.map((item) => {
               const { size, count } = packOf(item);
-              const [when, ask] = whenSupplied(item);
+              const [when, ask] = whenOrdered(item);
               return (
                 <div key={item.id} className="pg-pack">
                   <p>
@@ -103,15 +103,13 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
   );
 }
 
-/** The heading, then what a buyer should know before picking a pack: these are past orders, not a price list. */
-function GroupWords({ id, title, note, items, drawn = false }: { id: string; title: string; note?: string; items: Product[]; drawn?: boolean }) {
+/** The page's introduction says these are past orders, so a heading only adds what is true of its own rows. */
+function GroupWords({ id, title, note, drawn = false }: { id: string; title: string; note?: string; drawn?: boolean }) {
   return (
     <div className="pg-group-words">
       <h2 id={id}>{title}</h2>
       <div>
-        <p>
-          <span className="pg-past">{pastOrders(items)}</span> {note}
-        </p>
+        {note && <p>{note}</p>}
         {drawn && <p className="pg-drawn">The boxes, cartons and tank are drawings.</p>}
       </div>
     </div>
@@ -417,11 +415,11 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                 <div key={g.id} className="pg-group" data-group="local">
                   <div className="pg-wrap pg-group-pair">
                     <section aria-labelledby="pg-g-local">
-                      <GroupWords id="pg-g-local" title={g.title} note={g.note} items={drinks} />
+                      <GroupWords id="pg-g-local" title={g.title} note={g.note} />
                       <Rows items={drinks} onAsk={ask} dark />
                     </section>
                     <section aria-labelledby="pg-g-water">
-                      <GroupWords id="pg-g-water" title="Water and ice" note="Our January and March 2026 Guam Product Seal listings name locally bottled water." items={water} />
+                      <GroupWords id="pg-g-water" title="Water and ice" note="Our January and March 2026 Guam Product Seal listings name locally bottled water." />
                       <Rows items={water} onAsk={ask} dark />
                     </section>
                   </div>
@@ -432,7 +430,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               <section key={g.id} className="pg-group" data-behind={behind || undefined} data-group={g.id} aria-labelledby={`pg-g-${g.id}`}>
                 {behind && <Blocks />}
                 <div className="pg-wrap">
-                  <GroupWords id={`pg-g-${g.id}`} title={g.title} note={g.note} items={items} drawn={behind} />
+                  <GroupWords id={`pg-g-${g.id}`} title={g.title} note={g.note} drawn={behind} />
                   <Rows items={items} onAsk={ask} dark={behind} />
                 </div>
               </section>

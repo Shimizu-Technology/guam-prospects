@@ -68,7 +68,7 @@ function check(typed) {
     const same = item && (typed.trim() === item.question || typed.trim().endsWith(`\n${item.question}`));
     if (item ? suggest !== (same ? undefined : item.question) : !/^[A-Z].+\?$/.test(suggest ?? "")) fail(typed, `the question we offer isn't a standard one: ${suggest}`);
   }
-  if (SUGAR_FREE.test(typed) && !f.without && !TWO.test(typed) && !/\b(?:not|instead of) /.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
+  if (SUGAR_FREE.test(typed) && !f.rest && !TWO.test(typed) && !/\b(?:not|without|anything but|instead of) |\bno (?!sugar)/i.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
   if (LEAVE_OUT.test(typed) && (f.hits.length > 0 || f.beside.length > 0)) fail(typed, "offers a row to someone with an allergy or a diet");
   if (NEED.test(typed) && f.exact) fail(typed, "says it understood a need we can't speak to");
   return f;
@@ -90,7 +90,7 @@ for (const p of PRODUCTS) {
     own(p.name, "its name");
     own(`do you have ${p.name}?`, "asking for it");
   }
-  const printed = p.detail.replace(/^(?:Ask|Launched|Supplied|January) .*/, "");
+  const printed = p.detail.replace(/^(?:Ask|Launched|Ordered|January) .*/, "");
   if (!gatorade2025 && p.id !== "gatorade") own(`${p.name} ${printed}`, "its whole row");
   for (const pack of packs(p)) {
     own(`${named(p)} ${pack}`, "name and pack");

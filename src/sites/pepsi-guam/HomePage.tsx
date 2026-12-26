@@ -127,7 +127,7 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
             <p>Packaged ice was on our January 2026 Guam Product Seal listing. We&rsquo;ve supplied Hanom water too.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="drinking-water" seed={21} say="We supplied drinking water in September 2026. Ask which brands and sizes are available." onAsk={onAsk} />
+            <OnShelf id="drinking-water" seed={21} say="Ordered in September 2026. Ask which brands and sizes are available." onAsk={onAsk} />
             <OnShelf id="ice" say="January 2026 listing. Ask if it’s in, and the bag sizes." onAsk={onAsk} />
           </ul>
         </div>

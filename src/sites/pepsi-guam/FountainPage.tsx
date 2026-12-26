@@ -5,7 +5,7 @@ import { LIQUIDS } from "./art/liquids";
 import { Valve } from "./art/Valve";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { DRINKS, EQUIPMENT, FROM_ORDERS, product, whenSupplied } from "./data";
+import { DRINKS, EQUIPMENT, FROM_ORDERS, product, whenOrdered } from "./data";
 import type { AskRequest } from "./index";
 import { Plate } from "./Plate";
 import { useArrowKeys } from "./useArrowKeys";
@@ -124,15 +124,18 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
             <AskButton item={product("co2")} onAsk={onAsk} words="Ask about CO2" />
           </div>
           <div>
-            <h2 className="pg-title">Also for the fountain.</h2>
-            <p>Past orders. Ask what&rsquo;s in now, and how it&rsquo;s packed.</p>
+            <h2 className="pg-title">Also from past orders.</h2>
+            <p>Ask what&rsquo;s in now, and how it&rsquo;s packed.</p>
             <ul className="pg-need-more">
-              {["7up-fountain", "orange-lemon-lime-base"].map(product).map((more) => (
+              {["orange-lemon-lime-base", "7up-fountain"].map(product).map((more) => (
                 <li key={more.id}>
                   <button type="button" onClick={() => onAsk(more)}>
-                    {more.id === "7up-fountain" ? "7UP" : more.name}
+                    {more.name}
                   </button>
-                  <small>{whenSupplied(more)[0]}</small>
+                  <small>
+                    {whenOrdered(more)[0]}
+                    {more.id === "7up-fountain" && `. ${more.detail}.`}
+                  </small>
                 </li>
               ))}
             </ul>
