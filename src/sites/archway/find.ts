@@ -1,6 +1,6 @@
 import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
-import { unsureWords } from "../../kit/plain";
+import { partsToShow, unsureWords } from "../../kit/plain";
 import { foodOf, holds, LABEL_WORDS, onLabel, printedFact, printsAll } from "./contents";
 import { ASKED, askThis, makerId, type Ask } from "./ask";
 import { LAYERS, MACHINE_BRANDS, PARTNERS, PRODUCTS, type LayerId, type Product } from "./data";
@@ -54,6 +54,8 @@ export interface Found {
   named?: Set<Product>;
   /** Words that aren't plain searching or ordering, so what matched may be what they don't want. The page shows none of it until they ask. */
   unsure?: string[];
+  /** With `unsure`: what the parts of it that read plainly on their own match, when any do. The rest may be what they don't want, so it's never shown. */
+  shown?: Found;
   /** Nothing in it could be read as a word: an emoji, or punctuation. */
   unread?: boolean;
 }
@@ -261,7 +263,7 @@ const TOPICS = words(
 
 /** Said along with the thing, not the thing. */
 const FILLER = words(
-  "sup po pabili ng ang isang a an and or of the for with some any do does did you your u have has carry sell stock got need needs want wants would like im i am we us our my me looking look get buy buying find please thanks thank in on by per to is are there can could best cheap good guam bulk size sizes sized each supplier suppliers supply supplies cafe cafes shop store restaurant hotel blend blends hi hello hey much many how what whats which who where when it its this that these those if so also just really over under about than then there here into onto through until during while before after since without within around anything something nothing everything someone somebody anyone anybody everyone thing things one ones going come comes coming make makes making made use uses using used work works working worked ask asking tell know think time times way maybe please kindly currently regularly usually always still already again too very more most less other another same different both every all only not dont doesnt cant wont im ive id weve wed were was been being start starting business new brand people customers customer guests kids serving servings yield yields portion portions couple pair few several handful bunch dozen stuff month months monthly weekly daily year yearly out small smaller bigger biggest large little lot lots bit good ok okay safe suitable right fit fits better great nice decent high low quick friday monday tuesday wednesday thursday today tomorrow asap week next available show give send list lists ur r cheapest cheaper selection kind kinds type types brand brands product products item items from at be yall guys free rush hurry worries sure son daughter wife husband mom mother dad father kid child children baby friend regular normal hafa adai thx ty tysm buenas gracias morning afternoon evening",
+  "strictly solely exclusively sup po pabili ng ang isang a an and or of the for with some any do does did you your u have has carry sell stock got need needs want wants would like im i am we us our my me looking look get buy buying find please thanks thank in on by per to is are there can could best cheap good guam bulk size sizes sized each supplier suppliers supply supplies cafe cafes shop store restaurant hotel blend blends hi hello hey much many how what whats which who where when it its this that these those if so also just really over under about than then there here into onto through until during while before after since without within around anything something nothing everything someone somebody anyone anybody everyone thing things one ones going come comes coming make makes making made use uses using used work works working worked ask asking tell know think time times way maybe please kindly currently regularly usually always still already again too very more most less other another same different both every all only not dont doesnt cant wont im ive id weve wed were was been being start starting business new brand people customers customer guests kids serving servings yield yields portion portions couple pair few several handful bunch dozen stuff month months monthly weekly daily year yearly out small smaller bigger biggest large little lot lots bit good ok okay safe suitable right fit fits better great nice decent high low quick friday monday tuesday wednesday thursday today tomorrow asap week next available show give send list lists ur r cheapest cheaper selection kind kinds type types brand brands product products item items from at be yall guys free rush hurry worries sure son daughter wife husband mom mother dad father kid child children baby friend regular normal hafa adai thx ty tysm buenas gracias morning afternoon evening",
 );
 /** Fine to leave out when nothing says it: "hot tea" is tea. */
 const SOFT = words("hot fresh premium quality gourmet drink drinks beverage beverages mix commercial real authentic instock pure restock cafe style tasting fancy favorite popular organicc");
@@ -996,6 +998,7 @@ const nearlyOurs = (word: string) => word.length > 4 && !EVERYDAY.has(word) && !
 const CHAT = words("prep omg lol yo hi hii hey hello heyy sup aight bet kiddo kiddos bridal her his yesterday morning gonna wanna gotta thx surprise wassup finally opened talked yay isang lets whichever chance rn dunno lil mascot excited ppl tooth availability swing strong stronger strongest bold");
 /** Safe whole, though a word in them isn't. */
 const CHATTY = [
+  /\b(?:strictly|solely|exclusively)\b/gi,
   /\binstead of (?:our|my|the) (?:usual|regular|normal)(?: \d+)?\b|\brunning on fumes\b|\b(?:ever )?c(?:a|o)mes? back in(?: stock)?\b|\b(?:machines? )you did(?:n['’]?t)? sell\b/gi,
   /\b(?:it['’]?s|this is|i['’]?m) (?!(?:awful|gross|nasty|terrible|horrible|disgusting|garbage|trash|bad|bitter|worse|worst|wrong|stale|sour|weird)\b)\p{L}+ (?=(?:from|with|at|over at)\b)|^(?:hi|hey|hello) (?:it['’]?s|this is) \p{L}+(?=,)/giu,
   /\bput (?:me|us) down for\b|\bput(?:ting)? together\b|\b(?:can|could|will) (?:someone|somebody|you|u) drop (?:it |them )?off\b/gi,
@@ -1093,8 +1096,27 @@ export function find(query: string, typed = query.trim()): Found {
   const found = full(query, near, typed);
   const matched = found.items.length + found.related.length > 0 || (found.partners ?? []).length > 0 || found.leads.some((lead) => /machines|printing/.test(lead.to ?? "")) || (found.heading !== undefined && /^(?:Our|We can’t confirm|The supplier) /.test(found.heading));
   const unsure = matched && found.items.length < PRODUCTS.length ? doubtful(query) : [];
-  return unsure.length > 0 ? { ...found, understood: false, unsure } : found;
+  return unsure.length > 0 ? { ...found, understood: false, unsure, shown: onItsOwn(query, typed) } : found;
 }
+
+/** "Taro only, java chip can wait" is held back, and "Show what we matched" has the taro. */
+function onItsOwn(query: string, typed: string): Found | undefined {
+  const text = visible(query).slice(0, 5000);
+  const holds = ({ items, related, partners = [], leads }: Found) => items.length + related.length + partners.length > 0 || leads.some((lead) => /machines|printing/.test(lead.to ?? ""));
+  const cutUp = splitOrder(text, { names: NAMES });
+  const matched = (part: string) => holds(search(part));
+  // "The taro has to go" reads as plain to the kit, so a part also has to pass the check that held the whole of it back. One that names nothing here could be about any of them.
+  if (cutUp.some((part) => !matched(part) && doubtful(part).length > 0)) return undefined;
+  const parts = partsToShow(cutUp, matched).filter((part) => doubtful(part).length === 0);
+  if (parts.length === 0) return undefined;
+  const { out } = ruledOut(listing(text));
+  const found = search(parts.join(", "), typed);
+  const items = found.items.filter((p) => !out(p));
+  const related = found.related.filter((p) => !out(p));
+  return holds({ ...found, items, related }) ? { ...found, items, related, understood: false, sure: false } : undefined;
+}
+
+const ONLY = /\b(?:only|just|strictly|solely|exclusively)\b/i;
 
 /** "We're a food truck in Dededo, looking for iced tea bags" */
 const WHO_WE_ARE = /^(?:(?:hi|hey|hello)[,!.]? )?(?:we['’]?re|we are|i['’]?m|i am|i run|we run|i own|we own|i have|we have) an? (?:[\p{L}'’]+ ){0,3}(?:truck|caf[eé]|restaurant|hotel|shop|stand|kiosk|bar|school|church|gym|office|bakery|store)\b[^,.!?\n]{0,30}[,.!]\s+(?=\p{L})/iu;
@@ -1110,6 +1132,15 @@ function search(query: string, typed = query.trim()): Found {
   const lines = marked.replace(MARKS, "");
   const left = refusals.left();
   const without = refusals.foods();
+  // "Coffee, decaf only" is the decaf coffee. "Only" is about all of it, whichever side of the comma it's on.
+  if (ONLY.test(undated) && /[,;]/.test(lines) && (lines.match(new RegExp(COUNTED.source, "giu"))?.length ?? 0) < 2) {
+    // "Syrup only, vanilla or caramel" is "vanilla or caramel syrup".
+    const pieces = lines.replace(new RegExp(ONLY.source, "gi"), " ").split(/[,;]/);
+    const isKind = (piece: string) => tidy(piece).length > 0 && tidy(piece).every((w) => kindOf(w));
+    const one = search([...pieces.filter((piece) => !isKind(piece)), ...pieces.filter(isKind)].join(" "), typed);
+    const items = one.items.filter((p) => !refusals.out(p));
+    if (items.length > 0 && !one.missing?.length && !one.notes?.length) return { ...one, items, related: [], left, careful: items.length < one.items.length && one.items.some((p) => refusals.unknown(p)), sure: true };
+  }
   // Said only when something isn't here because its page doesn't print what's in it.
   const careful = (list: Product[], part?: string) => list.some((p) => refusals.unknown(p, part));
   // "Vanilla syrup, regular only" is neither the sugar free one nor the decaf.

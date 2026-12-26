@@ -201,7 +201,7 @@ export function RangePage() {
     };
   }, [search, q]);
   const answer = useMemo(() => (search ? search.find(q) : q === "" ? EVERYTHING : failed ? FAILED : LOADING), [search, failed, q]);
-  // A sentence that may mean anything shows nothing of what it matched until they ask. A new search closes it again.
+  // A sentence that may mean anything shows nothing of what it matched until they ask, and then only the parts that read plainly on their own. A new search closes it again.
   const [opened, setOpened] = useState<string>();
   if (opened !== undefined && opened !== q) setOpened(undefined);
   useEffect(() => {
@@ -210,7 +210,7 @@ export function RangePage() {
   }, [q]);
   const midword = rested !== q && answer.unsure?.length === 1 && typed.toLowerCase().endsWith(answer.unsure[0]!);
   const unsure = answer.unsure !== undefined && opened !== q && !midword;
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], careful, byName, named, sure = false } = unsure ? UNSURE : answer;
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], careful, byName, named, sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -319,7 +319,7 @@ export function RangePage() {
                   <button type="button" className="tbs-button" onClick={() => ask(only ? askPartner(only, q) : askThis(q))}>
                     {only ? `Ask about ${only}` : "Ask us about this"}
                   </button>
-                  {unsure && (
+                  {unsure && answer.shown && (
                     <button
                       type="button"
                       className="tbs-inline"

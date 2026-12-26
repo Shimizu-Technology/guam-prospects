@@ -352,6 +352,17 @@ const COUNTED = "how much is kona fancy|yo you got that blueberry syrup|honey de
 const NOT_HELD = "suger free vanilla|zero suger caramel|Hey, John here from Island Grind. Low on taro and matcha. 3 bags each pls|Hi this is Tumon Bay Cafe, can we get 2 cases super crema and 1 case earl grey|Can you help us out with 3 bags of taro|hey its Marie at the snack shack, we're almost out of taro again, 2 bags pls|Hi, Mike with Pay-Less here. do you sell karat straws|rancillo parts|turbo cheff oven|honey dew|kona moca|rasberry syrup|pure made".split("|");
 /** And these aren't, however they start. */
 const STILL_HELD = "it's awful with milk, taro|this is the wrong store, taro|it's garbage at the end, taro".split("|");
+/** "Only" covers the whole request, across commas. */
+const ONLIES: [q: string, items: string][] = [
+  ["coffee, decaf only", "decaf-colombian-supremo lavazza-dek-decaf-espresso"], ["only decaf, coffee", "decaf-colombian-supremo lavazza-dek-decaf-espresso"], ["coffee, strictly decaf", "decaf-colombian-supremo lavazza-dek-decaf-espresso"], ["lavazza, decaf only", "lavazza-dek-decaf-espresso"], ["coffee, no lavazza, decaf only", "decaf-colombian-supremo"], ["coffee, decaf only, no lavazza", "decaf-colombian-supremo"],
+  ["mocafe, matcha only", "green-tea-matcha"], ["vanilla, puremade only", "puremade-vanilla-syrup puremade-zero-sugar-vanilla-syrup"], ["just sugar free, vanilla syrup", "puremade-zero-sugar-vanilla-syrup sugar-free-vanilla-syrup"], ["sauce, chocolate only", "puremade-dark-chocolate-sauce puremade-white-chocolate-sauce"],
+  ["taro only, no java chip", "taro"], ["i only need taro, super crema", "lavazza-super-crema taro"], ["taro, matcha only", "aiya-matcha-zen-cafe-blend green-tea-matcha taro"],
+];
+/** Held back. What "Show what we matched" has, or nothing when it could bring back what they don't want. */
+const AFTER_TAP: [q: string, items: string][] = [
+  ["taro only, java chip can wait", "taro"], ["taro, java chip can wait", "taro"], ["only taro, java chip has to go", "taro"], ["2 cases taro, the super crema was awful", "taro"], ["2 cases taro and 1 kona, java chip stays home", "kona-fancy kona-mocha taro"],
+  ["the taro has to go", ""], ["taro. it has to go", ""], ["taro and matcha, shrimp can wait", ""], ["rancilio service, taro is cancelled lol", ""], ["no java chip, taro has to go", ""],
+];
 /** Here it's only the closest. */
 const ONLY_CLOSE = "got any new flavors this month|whats ur cheapest coffee|taro and rice|matcha & ube|Do you have kona in 5 pound bags?|red velvet cake".split("|");
 
@@ -854,6 +865,18 @@ export function check(): { cases: number; messages: number; lost: number; refuse
   for (const q of COUNTED) if (!find(q).sure) note(q, "is found but only called close");
   for (const q of NOT_HELD) if (find(q).unsure) note(q, `is held back over “${find(q).unsure!.join(", ")}”`);
   for (const q of STILL_HELD) if (!find(q).unsure) note(q, "is taken for plain");
+  const ids = (found?: { items: Product[]; related: Product[] }) => [...(found?.items ?? []), ...(found?.related ?? [])].map((p) => p.id).sort().join(" ");
+  for (const [q, items] of ONLIES) if (ids(find(q)) !== items) note(q, `lists ${ids(find(q)) || "nothing"}`);
+  for (const [q, items] of AFTER_TAP) {
+    const { unsure, shown } = find(q);
+    if (!unsure) note(q, "is taken for plain");
+    else if (ids(shown) !== items) note(q, `shows ${ids(shown) || "nothing"} after a tap`);
+  }
+  // Nor does any refusal the kit knows, or made up for this list, whichever item it's about.
+  for (const q of [...REMARKS, ...SIX.flatMap((item) => kitList("NOT_PLAIN").map((line) => line.replaceAll("X", item)))]) {
+    const { shown } = find(q);
+    if (shown) note(q, `shows ${ids(shown)} after a tap`);
+  }
   for (const q of ONLY_CLOSE) if (find(q).sure || find(q).understood) note(q, "is counted as found");
   for (const [q, says] of [["frappe no coffee", true], ["syrup no tea", false], ["frappe no taro", false]] as const) if ((find(q).byName ?? false) !== says) note(q, "is wrong about pages that don't print ingredients");
   // What the 84 product pages print, read 2026-12-26, and nothing worked out from it.
