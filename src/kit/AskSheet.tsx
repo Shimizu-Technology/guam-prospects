@@ -31,8 +31,10 @@ function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => vo
     let pushed = false;
     let leaving = false;
     const entries = () => (window.history.state?.kitStep ? -2 : -1);
-    // Deferred so a mount that is undone at once (StrictMode) never touches history.
-    const timer = window.setTimeout(() => {
+    let undone = false;
+    // Deferred so a mount that is undone at once (StrictMode) never touches history. A timer would let a quick Back in first.
+    queueMicrotask(() => {
+      if (undone) return;
       const state = window.history.state;
       key.current = state?.kitSheet ?? `${Date.now()}-${Math.random()}`;
       if (!state?.kitSheet) window.history.pushState({ ...state, kitSheet: key.current, kitStep: undefined }, "");
@@ -58,7 +60,7 @@ function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => vo
     };
     window.addEventListener("popstate", onPop);
     return () => {
-      window.clearTimeout(timer);
+      undone = true;
       window.removeEventListener("popstate", onPop);
       // Closed some other way: drop our entry, unless a link has already moved on.
       if (pushed && !leaving && window.history.state?.kitSheet === key.current) window.history.go(entries());
