@@ -790,6 +790,9 @@
 
   /* ---------- displays ---------- */
 
+  & #cz-yours {
+    outline: none;
+  }
   & .cz-floor {
     display: grid;
     gap: 32px;

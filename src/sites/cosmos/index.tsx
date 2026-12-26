@@ -433,15 +433,26 @@ function Brands() {
 
 function Displays() {
   const ask = useAsk();
+  const { hash } = useLocation();
+  const yours = useRef<HTMLElement>(null);
+  const arrived = useRef(false);
+  // A link straight to "Run a store?" opens there. Once on the page, the shell does the scrolling.
+  useEffect(() => {
+    const first = !arrived.current;
+    arrived.current = true;
+    if (hash !== "#cz-yours") return;
+    yours.current?.focus({ preventScroll: true });
+    if (first) yours.current?.scrollIntoView({ behavior: "instant" });
+  }, [hash]);
   return (
     <>
       <section className="cz-floor" data-floor="blue">
         <div>
           <h1>On the floor at Pay-Less</h1>
           <p>In March 2025, Best Foods went on display at Pay-Less in Mangilao, Micromall, Sumay and Yigo. This is Mangilao’s, with SkyFlakes stacked up the middle.</p>
-          <a className="cz-aside" href="#cz-yours">
+          <Link className="cz-aside" to="#cz-yours">
             Want one in your store?
-          </a>
+          </Link>
         </div>
         <div className="cz-shown">
           <Endcap className="cz-endcap" />
@@ -469,7 +480,7 @@ function Displays() {
           <p>Market execution is the work done inside the store: getting a product onto the shelf, on display and in front of shoppers.</p>
         </div>
       </section>
-      <section className="cz-floor" data-floor="navy" id="cz-yours">
+      <section className="cz-floor" data-floor="navy" id="cz-yours" ref={yours} tabIndex={-1}>
         <h2>Run a store?</h2>
         <div>
           <p>Ask which brands could go on display, and what it takes.</p>
