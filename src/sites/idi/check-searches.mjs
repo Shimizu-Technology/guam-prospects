@@ -88,7 +88,7 @@ const follow = (typed) => {
   const head = headline(f);
   if (/match(?:es)?\b(?! that wording)|closest(?!\. Preview your question for Sales\.)/i.test(head)) failures["not their words"].push(`“${typed}” is headed “${head}”`);
   const all = [
-    ...f.matches.map((b) => [askBread(b, typed, !f.all), ["Item|Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
+    ...f.matches.map((b) => [askBread(b, typed, !f.all && !f.clear), ["Item|Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
     ...f.closest.map((b) => [askBread(b, typed, true), ["Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
     ...(f.sheet ? [sheetById(f.sheet)] : []).map((s) => [askSheet(s, typed), ["Price sheet", s.dated[0]], [s.name, s.dated[1]]]),
     [askAnything(typed), [], []],
@@ -134,8 +134,14 @@ let ruled = 0;
 const OUT = [(x) => `keep the ${x} out`, (x) => `keep ${x} out of it`, (x) => `leave the ${x} out`, (x) => `leave out ${x}`, (x) => `leave out the ${x}`, (x) => `nothing with ${x}`, (x) => `omit ${x}`, (x) => `avoid ${x}`, (x) => `skip the ${x}`, (x) => `no ${x}`, (x) => `without ${x}`, (x) => `${x}-free`, (x) => `${x} free`, (x) => `free of ${x}`, (x) => `exclude ${x}`, (x) => `hold the ${x}`, (x) => `anything but ${x}`, (x) => `with the ${x} left out`, (x) => `w/out ${x}`, (x) => `sans ${x}`, (x) => `-${x}`, (x) => `none of the ${x}`, (x) => `do not send ${x}`, (x) => `no longer need ${x}`, (x) => `don't show ${x} for me`, (x) => `pass on ${x}`, (x) => `hold off on the ${x}`, (x) => `we have enough ${x}`, (x) => `zero ${x}`, (x) => `not a fan of ${x}`, (x) => `lose the ${x}`];
 const never = (typed, wrong) => {
   ruled += 1;
-  const got = order(typed).filter(wrong);
+  const f = find(typed);
+  // What a sentence that isn't plain can bring up is only what's behind "Show what we matched".
+  const at = f.unsure ? f.offer : f;
+  const got = at ? [...at.matches, ...at.closest].filter(wrong) : [];
   if (got.length > 0) failures["ruled out"].push(`“${typed}” shows ${got[0].name}, ${got[0].brand}`);
+  // "3 muffins listed without “batter” in the name" has to be true of all three.
+  const said = /^(\d+) .* listed without (.*) in the name$/.exec(headline(f));
+  if (said && (Number(said[1]) !== f.matches.length || [...said[2].matchAll(/“([^”]+)”/g)].some(([, w]) => f.matches.some((b) => b.name.toLowerCase().includes(w.toLowerCase()))))) failures["ruled out"].push(`“${typed}” is headed “${said[0]}”`);
 };
 for (const out of OUT) {
   for (const b of BREADS) never(out(b.name), (x) => x.name === b.name);
@@ -187,6 +193,20 @@ for (const flavor of ["chocolate", "blueberry", "cinnamon", "almond", "banana", 
 for (const [typed, want] of [["12 / case", ""], ["12 pkg / box", ""], ["10 trays / case", ""], ["good morning, need hot dog buns for BBQ at Ypao Beach", ""], ["plain bagels, no rush, for Friday", ""], ["do you carry croissants and red rice?", "red rice"], ["2 cases bagels, 1 box for the office", ""], ["bagels, 3 cases ube!!", "3 cases ube"], ["Plain bagels, butter croissants. Thanks, Jen", ""], ["bagels, milk, napkins", "milk; napkins"]])
   if (find(typed).missed.join("; ") !== want) failures["expected results"].push(`“${typed}” also has “${find(typed).missed.join("; ")}”, not “${want}”`);
 for (const s of SHEETS) if (headline(find(`${s.name} price sheet`)) !== "1 price sheet") failures["expected results"].push(`${s.name} price sheet is headed “${headline(find(`${s.name} price sheet`))}”`);
+
+/* "No X", "no X or Y" and "no Y or X" over every name, flavor and pack */
+const FLAVOR = ["blueberry", "chocolate", "almond", "banana", "cinnamon", "raisin", "cheese", "cream cheese", "fudge", "oreo", "custard", "cappuccino", "apple", "honey", "powdered", "frosted", "crunch", "plain", "everything"];
+const PACKS = [...new Set(BREADS.map((b) => b.pack))];
+const is = { name: (x) => (b) => b.name === x, flavor: (x) => (b) => b.name.toLowerCase().includes(x), pack: (x) => (b) => b.pack === x };
+const RULE = [...BREADS.map((b) => [b.name, is.name(b.name)]), ...FLAVOR.map((x) => [x, is.flavor(x)]), ...PACKS.map((x) => [x, is.pack(x)])];
+RULE.forEach(([x, out]) => {
+  for (const say of [`no ${x}`, `bagels, muffins and Swedish horns, no ${x}`, `breads and pastries but not the ${x} ones`, `pastries, no need to send ${x}`, `${x} is the exception, send pastries`, `ixnay on the ${x}`]) never(say, out);
+});
+RULE.forEach(([x, a], i) =>
+  RULE.slice(i + 1).forEach(([y, b], j) => {
+    if ((i + j) % (process.argv.includes("--trios") ? 1 : 7) === 0) for (const say of [`no ${x} or ${y}`, `no ${y} or ${x}`]) never(say, (k) => a(k) || b(k));
+  }),
+);
 
 const named = (re) => (x) => re.test(`${x.name} ${x.brand}`);
 const GROUPS = {

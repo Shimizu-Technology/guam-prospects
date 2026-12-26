@@ -107,7 +107,7 @@
   min-height: 46px;
   padding: 8px 18px;
 }
-[data-site="idi"] .kit-button[data-quiet] {
+[data-site="idi"] :is(.press, .kit-button)[data-quiet] {
   background: #fff;
   color: var(--navy);
   border-color: var(--navy);
@@ -1437,8 +1437,11 @@ html:has([data-site="idi"] .find) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 24px;
+  gap: 10px 12px;
   padding-block: 6px 24px;
+}
+[data-site="idi"] .pickup-line {
+  padding-block: 14px 8px;
 }
 [data-site="idi"] .own-words {
   padding-block: 24px 0;

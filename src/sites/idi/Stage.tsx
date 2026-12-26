@@ -54,21 +54,32 @@ const CURL: Partial<Record<Sheet["id"], [x: number, y: number]>> = { lechef: [81
 /** The sticker's own outline, a finger's width wider, plus the curl. Measured in a box 1.24 stickers across. */
 const HIT = "scale(.00080645) translate(120 120)";
 
-/** A finger moving mostly up or down scrolls the page. Sideways or diagonal pulls the sticker, and the page holds still. */
+/** What a finger is doing: too early to say, pulling the sticker sideways, or scrolling. Anything within about 40 degrees of straight up or down scrolls. */
+function going(dx: number, dy: number): "" | "pull" | "scroll" {
+  if (Math.hypot(dx, dy) < 9) return "";
+  return Math.abs(dx) > Math.abs(dy) * 0.9 ? "pull" : "scroll";
+}
+
+/** A sideways finger pulls the sticker and the page holds still. Any other scrolls the page. */
 function holdStill(button: HTMLButtonElement | null) {
   if (!button) return;
   let from: { x: number; y: number } | null = null;
+  let held = false;
   const start = (e: TouchEvent) => {
     const t = e.touches[0];
     from = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+    held = false;
   };
   const move = (e: TouchEvent) => {
     const t = e.touches[0];
     if (!from || !t) return;
-    const [dx, dy] = [Math.abs(t.clientX - from.x), Math.abs(t.clientY - from.y)];
+    const way = held ? "pull" : going(t.clientX - from.x, t.clientY - from.y);
     // Once the page has begun to scroll the browser won't be stopped, so the first few pixels settle it.
-    if (dx > dy * 0.55 && e.cancelable) e.preventDefault();
-    else from = null;
+    if (way === "scroll" || !e.cancelable) from = null;
+    else if (way === "pull") {
+      held = true;
+      e.preventDefault();
+    }
   };
   button.addEventListener("touchstart", start, { passive: true });
   button.addEventListener("touchmove", move, { passive: false });
@@ -83,7 +94,7 @@ function Peel({ sheet, loose, onLoose, onGone, onFlat }: { sheet: Sheet; loose: 
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const engine = useRef<PeelEngine | null>(null);
   const [live, setLive] = useState(false);
-  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const press = useRef<{ x: number; y: number; moved: boolean; way: "" | "pull" | "scroll" } | null>(null);
   const byKeyboard = useRef(false);
   const say = useRef({ onLoose, onGone, onFlat });
   useEffect(() => {
@@ -142,7 +153,8 @@ function Peel({ sheet, loose, onLoose, onGone, onFlat }: { sheet: Sheet; loose: 
   const handlers = {
     onPointerDown: (e: Press<HTMLElement>) => {
       if (e.button !== 0) return;
-      press.current = { x: e.clientX, y: e.clientY, moved: false };
+      // A mouse has nothing to scroll by dragging, so it pulls any way it likes. A finger has to show it isn't scrolling first.
+      press.current = { x: e.clientX, y: e.clientY, moved: false, way: e.pointerType === "mouse" ? "pull" : "" };
       e.currentTarget.setPointerCapture(e.pointerId);
       const at = place(e);
       engine.current?.down(at.x, at.y, e.timeStamp);
@@ -150,11 +162,20 @@ function Peel({ sheet, loose, onLoose, onGone, onFlat }: { sheet: Sheet; loose: 
     onPointerMove: (e: Press<HTMLElement>) => {
       const p = press.current;
       if (!p) return;
-      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 7) p.moved = true;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 9) p.moved = true;
+      // Judged on the whole way from where the finger went down, so a pull that turns into a scroll lies back down too.
+      if (e.pointerType !== "mouse" && p.way !== "scroll") p.way = going(e.clientX - p.x, e.clientY - p.y) || p.way;
+      if (p.way === "scroll") engine.current?.cancel();
+      if (p.way !== "pull") return;
       const at = place(e);
       engine.current?.move(at.x, at.y, e.timeStamp);
     },
-    onPointerUp: (e: Press<HTMLElement>) => engine.current?.up(e.timeStamp),
+    onPointerUp: (e: Press<HTMLElement>) => {
+      const p = press.current;
+      if (p && e.pointerType !== "mouse" && going(e.clientX - p.x, e.clientY - p.y) === "scroll") p.way = "scroll";
+      if (p?.way === "pull") engine.current?.up(e.timeStamp);
+      else engine.current?.cancel();
+    },
     onPointerCancel: () => {
       engine.current?.cancel();
       press.current = null;

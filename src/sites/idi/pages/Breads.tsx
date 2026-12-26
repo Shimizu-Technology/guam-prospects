@@ -6,7 +6,7 @@ import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
 import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, dated, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
 import type { Found, Help } from "../find";
 import { FindBox } from "../FindBox";
-import { DesksFor } from "../Hours";
+import { DesksFor, PickupLine } from "../Hours";
 import { Page, Strip } from "../parts";
 import { loadSearch, ready, retrySearch, type Find } from "../search";
 import { Sticker } from "../peel/Sticker";
@@ -126,12 +126,52 @@ function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: 
   );
 }
 
+/** The whole list, group by group. `typed` is what they asked, when a question brought it up. */
+function Groups({ typed, open }: { typed?: string; open: (ask: Ask) => void }) {
+  return BREAD_GROUPS.map((g) => {
+    const breads = BREADS.filter((b) => b.group === g);
+    return (
+      <section key={g} id={idOf(g)} className="group" style={inks(g)}>
+        <div className="group-label">
+          <h2 tabIndex={-1}>{g}</h2>
+          <span>{breads.length} items</span>
+        </div>
+        <Rows breads={breads} typed={typed} open={open} />
+      </section>
+    );
+  });
+}
+
+/** "What do you sell?" The list is the answer, with a way to ask or call above it. */
+function Whole({ found, open }: { found: Found; open: (ask: Ask) => void }) {
+  return (
+    <>
+      <div role="status" className="said">
+        <h2 tabIndex={-1}>{headline(found)}</h2>
+      </div>
+      <div className="unsure">
+        <button type="button" className="press" onClick={() => open(askAnything(found.typed))}>
+          Ask us
+        </button>
+        <a className="press" data-quiet="" href={SALES.tel}>
+          Call {SALES.phone}
+        </a>
+        <Link to={`${HOME}/sheets`} className="go">
+          See the seven price sheets
+        </Link>
+      </div>
+      <Groups typed={found.typed} open={open} />
+    </>
+  );
+}
+
 function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
-  const { typed, matches, all, several, closest, help, byName, maybe, missed } = found;
+  const { typed, matches, all, clear, several, closest, help, byName, maybe, missed, pickup } = found;
   const sheet = sheetById(found.sheet ?? null);
   // A bakery sheet follows the breads it belongs with; any other sheet is the better answer, so it leads.
   const card = sheet && <SheetCard sheet={sheet} typed={typed} open={open} />;
   const rows = matches.length + closest.length > 0;
+  const two = found.both === true && [sheetById("lechef"), sheetById("snack")].map((s) => s && <SheetCard key={s.id} sheet={s} typed={typed} open={open} />);
   const after = sheet?.id === "lechef" || sheet?.id === "snack";
   const whole = (label: string) => (
     <button type="button" className="press" onClick={() => open(askAnything(typed))}>
@@ -148,19 +188,22 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
       </div>
       {several && whole("Ask about all of this")}
       {help && <Answer help={help} typed={typed} />}
+      {two}
       {!after && card}
-      {matches.length > 0 && <Rows breads={matches} typed={typed} close={!all} open={open} />}
+      {matches.length > 0 && <Rows breads={matches} typed={typed} close={!all && !clear} open={open} />}
+      {pickup && clear && <PickupLine />}
       {closest.length > 0 && (
         <>
-          {all && <h2 className="said-next">Also on the list</h2>}
+          {(all || clear) && <h2 className="said-next">Also on the list</h2>}
           <Rows breads={closest} typed={typed} close open={open} />
         </>
       )}
+      {pickup && !clear && <PickupLine />}
       {after && card}
       {!all && !several && (
         <div className="own-words">
-          {(rows || card) && <p>Something else in mind?</p>}
-          {whole(rows || card || help ? "Ask a question" : "Ask us")}
+          {(rows || card || two) && <p>Something else in mind?</p>}
+          {whole(rows || card || two || help ? "Ask a question" : "Ask us")}
         </div>
       )}
     </>
@@ -168,7 +211,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
 }
 
 /** The sentence might mean the opposite of what it matched, so this names nothing until they ask to see it. */
-function Unsure({ found, open, show }: { found: Found; open: (ask: Ask) => void; show: () => void }) {
+function Unsure({ found, open, show }: { found: Found; open: (ask: Ask) => void; show?: () => void }) {
   return (
     <>
       <div role="status" className="said">
@@ -178,9 +221,11 @@ function Unsure({ found, open, show }: { found: Found; open: (ask: Ask) => void;
         <button type="button" className="press" onClick={() => open(askAnything(found.typed))}>
           Ask us
         </button>
-        <button type="button" className="go" onClick={show}>
-          Show what we matched
-        </button>
+        {show && (
+          <button type="button" className="press" data-quiet="" onClick={show}>
+            Show what we matched
+          </button>
+        )}
       </div>
       {found.help && <Answer help={found.help} typed={found.typed} />}
     </>
@@ -328,9 +373,11 @@ export function BreadsPage() {
       )}
       <div ref={list} className="id-wrap list">
         {found && unsure ? (
-          <Unsure found={found} open={open} show={show} />
+          <Unsure found={found} open={open} show={found.offer && show} />
+        ) : found?.browse ? (
+          <Whole found={found} open={open} />
         ) : found ? (
-          <Results found={found.unsure ? { ...found, unsure: undefined } : found} open={open} />
+          <Results found={found.unsure ? { ...((shown === query && found.offer) || found), unsure: undefined } : found} open={open} />
         ) : query.trim() ? (
           failed && (
             <NoSearch
@@ -342,18 +389,7 @@ export function BreadsPage() {
             />
           )
         ) : (
-          BREAD_GROUPS.map((g) => {
-            const breads = BREADS.filter((b) => b.group === g);
-            return (
-              <section key={g} id={idOf(g)} className="group" style={inks(g)}>
-                <div className="group-label">
-                  <h2 tabIndex={-1}>{g}</h2>
-                  <span>{breads.length} items</span>
-                </div>
-                <Rows breads={breads} open={open} />
-              </section>
-            );
-          })
+          <Groups open={open} />
         )}
       </div>
     </Page>

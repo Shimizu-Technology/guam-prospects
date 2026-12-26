@@ -20,7 +20,7 @@ export const ASKING = list(
 
 /** The same word written another way. */
 export const SAME: Record<string, string> = {
-  doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", chef: "lechef", lechef: "lechef",
+  doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", lechef: "lechef",
   snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", oatmeal: "oat", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
 };
 
@@ -42,7 +42,7 @@ export const PAIRS: [RegExp, string][] = [
   // Ways of saying no, all read as "without". What none of these catch lists nothing at all (see `find`).
   [/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|wthout|withought|exept|execpt|excpt|sans|neither)\b/g, "without"],
   [/\b(?:replace|swap|switch|trade)(?: out)? (?:the |my |our |those )?([a-z]+(?: [a-z]+){0,3}?) (?:with|for|to)\b/g, "without $1 ; need"],
-  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|include|including|show|showing|give|bring|add|put|carry)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|cancel(?:led)?|remove|ditch|scratch|drop(?! off| ship| if| when| once| below| by| to\b)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?<!dont |do not |never )(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?zero|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
+  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|include|including|show|showing|give|bring|add|put|carry)(?! (?:to|it|them|this)\b)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|no need to (?:send|include|add|bring|pack|put|order|ship)|(?:you )?(?:dont|do not) (?:have|need) to (?:send|include|add|bring|pack|put|ship)|cancel(?:led)?|remove|ditch|scratch|drop(?! off| ship| if| when| once| below| by| to\b)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?<!dont |do not |never )(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?zero|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
   [/\b(?:any ?thing|every ?thing|all|whatever) (?:but|except(?: for)?|other than|besides|minus)\b/g, "allbut"],
   // "Danish that isn't raisin", "bagels that aren't blueberry".
   [/\b(?:that|which) (?:isnt|arent|is not|are not|dont have|doesnt have)\b/g, "without"],
@@ -51,14 +51,25 @@ export const PAIRS: [RegExp, string][] = [
   [/\b(?:keep|keeping|leave|leaving|take) (?:the |any |all )?([a-z]+(?: [a-z]+){0,6}?) (?:out|off)\b/g, "without $1 ; need"],
   [/\bwith (?:the |any |all )?([a-z]+(?: [a-z]+){0,6}?) (?:left|taken) out\b/g, "without $1 ; need"],
   [/\b([a-z]+) (?:left|taken) out\b/g, "without $1 ; need"],
-  [/\b((?:hot ?dog |hamburger )?buns?|hot ?dogs?|le ?chef(?: bakery)?|natures? own|[a-z]+) free\b(?! (?:delivery|shipping|samples?|pickup|of|from))/g, "; without $1 ; need"],
+  [/\b((?:hot ?dog |hamburger )?buns?|hot ?dogs?|le ?chef(?: bakery)?|natures? own|(?!(?:delivery|shipping|pickup|parking|is|it|this|that|for|get|be|any|one)\b)[a-z]+) free\b(?! (?:delivery|shipping|samples?|pickup|of|from))/g, "; without $1 ; need"],
   [/\bhold the\b(?!.*\b(?:until|till|til|for)\b)/g, "without"],
   [/\b(?:other than|besides|apart from|exclud(?:e|es|ing)|omit(?:s|ting)?|avoid(?:s|ing)?|skip(?:ping)?|leav(?:e|ing) (?:out|off)|free (?:of|from)|(?:nothing|none) (?:with|from|containing|by))\b/g, "without"],
   [/\bhot ?dogs? (?:rolls?)\b/g, "hotdog bun"],
   [/\b(?:ham)?burger rolls?\b/g, "hamburger bun"],
   [/\bhot ?dogs?\b/g, "hotdog"],
   [/\ble ?(?:ch|sh)[ei]ff?s?\b/g, "lechef"],
+  // "Chef Peter here" is a person.
+  [/^chef$|\bchef (?=(?:bakery|brand|pricesheet|price|sheet|list)\b)/g, "lechef "],
   [/\bnatures? own\b/g, "naturesown"],
+  // The sheet's printed name.
+  [/\bbreads? and snacks?\b/g, "snack"],
+  // A place, not the snack packs.
+  [/\b(for|at|to|in|our|my|the|a|new|school|hotel) snack (?:bars?|shops?|stands?|shacks?|trucks?|rooms?|counters?)\b/g, "$1 cafe"],
+  // What the bread is for.
+  [/\b(?:grilled cheese|cheese ?steaks?|(?:ham|egg|bacon) (?:and|n) cheese|peanut butter (?:and |n )?(?:jelly|jam)|pb ?(?:and )?j)s?(?: (?:sandwich(?:es)?|sandos?))?\b/g, "sandwiches"],
+  [/\bpancake (?=(?:breakfast|supper|social)s?\b)/g, ""],
+  // Wishes about the order. They never rule an item out.
+  [/\b(?:no|not|without|except|minus) (?:(?:a|an|any|the|your|for) )*(?:pric(?:e|es|ing)|quotes?|deliver(?:y|ies)|deliver(?:ed)?|shipping|invoices?|receipts?|rush|hurry|substitut\w*|subs|back ?orders?|deposits?|minimums?|contracts?)\b(?! ?(?:sheets?|lists?)\b)/g, "pls"],
   [/\bnew york\b/g, "newyork"],
   [/\btast(?:y|e|ie) ?[ck]akes?\b/g, "tastykake"],
   [/\bcheese cakes?\b/g, "cheesecake"],
@@ -123,7 +134,7 @@ export const FLAVORS = list("cheese cream butter peanut chocolate fudge nut almo
 export const SOFT = list("breakfast sandwich");
 
 /** "Fish cake", "crab claw": the word before says it's another food. */
-export const OTHER_BEFORE = list("fish crab rice shrimp ice beef pork chicken lobster sea toilet paper towel soap foil film layer tootsie stock salmon tuna turnip taro moon urinal baking cooling bed plastic wax parchment");
+export const OTHER_BEFORE = list("fish crab rice shrimp ice beef pork chicken lobster sea toilet paper towel soap foil film layer tootsie salmon tuna turnip taro moon urinal baking cooling bed plastic wax parchment");
 /** "Bread flour", "muffin tin": the word after says it's another thing. */
 export const OTHER_AFTER = list("flour crumb crumbs tin tins pan pans mix mixes maker knife knives warmer soda juice milk sauce dressing syrup powder pudding liner liners board boards topper toppers box boxes bag bags cutter cutters patty patties meat machine oven mixer rack racks spread stuffing");
 
@@ -132,6 +143,9 @@ export const OTHER_BREADS = list(
   "pandesal pandeleche ensaymada ensaimada sourdough brioche naan pita focaccia baguette batard boule rye pumpernickel challah flatbread lavash roti chapati paratha panettone stollen babka biscuit pretzel crumpet hopia monay malasada empanada " +
     "eclair profiterole macaron macaroon tart strudel cannoli churro turnover cobbler pie tortilla titiyas titiya crouton breadstick breadroll kaiser hoagie bolillo toast waffle pancake cupcake cornbread englishmuffin creampuff phyllo filo panini",
 );
+
+/** The ones printed on IDI's Le Chef sheet. The rest are on neither bread sheet. */
+export const ON_LECHEF = list("hoagie");
 
 /** Other makers and other words for breads and price lists. They match nothing; they only show that a sentence is a plain search. */
 export const ABOUT_BREAD = list("glazed slider sliders pullman chocolat artisan bake bakes proofed proofing parbaked thaw thaws thawed thawing hostess entenmann entenmanns sara lee kings latest");
@@ -163,7 +177,7 @@ export const REAL = list(
     "case cases cane candy cans cheer cheers chess chest chew clean clear close closed cook cooks cooked cooking cool crust crush cream cup cups dry dish dishes down door dove hot butternut hotcake hotcakes pancake cupcake peas pear peach plum plan plane plain play point pony pound pounds powder power punch round route scone score snap snail start square street strict strip sushi swim sword tiles tire top total town " +
     // Everyday English that one or two slips would turn into an item or a food. From the 10,000 commonest words.
     "mine while network networks money write writes powered basic basics monday apply applied applies larger largest largely chinese opinion opinions grade grades battery batteries playing placing class classes classical peace stone stones theme themes chart charts charged brief briefs filed scene scenes scope broad romance romania pearl grace desert deserts lecture lectures graph graphs raising barry manga routine routines cricket remained stack stacks charm charms basin newport sheep bride donna breed breeds stolen carroll grave chelsea boulder chassis hamburg cindy apparatus rebound greene varied varies " +
-    "loan roll role rolls rose bake baker baked baking bear bears beard board bond bone bonus box boxes bread breads bean beans beef blue black butter batter bottle bottles banner bandage crunchy frost frozen freeze freezer mufti muffler danger double daily donate dough donor",
+    "loan roll role rolls rose bake baker baked baking bear bears beard board bond bone bonus box boxes bread breads bean beans beef blue black butter batter bottle bottles banner bandage crunchy frost frozen freeze freezer mufti muffler danger double daily donate dough donor packed packaged packing wrapped",
 );
 
 /** Things people order beside food. With the foods, they're what an unanswered part of an order is worth naming for. */

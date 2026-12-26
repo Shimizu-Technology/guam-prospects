@@ -47,13 +47,25 @@ export const askAnything = (typed: string): Ask => ({ title: "Ask a question", a
 /** What an answer is about, for searches that asked nothing about an item. */
 const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", address: "Where we are", contact: "Phone, fax and email", accounts: "Accounting", join: "New customers", islands: "The islands we serve", sheets: "Price sheets" };
 
+const KINDS: Record<string, string> = { bagel: "bagels", muffin: "muffins", croissant: "croissants", donut: "donuts", cookie: "cookies", scone: "scones", bun: "buns", loaf: "loaves", batter: "batters", brownie: "brownies", cheesecake: "cheesecakes" };
+
 /** Says how much of the search was understood, and never what an item is. */
-export function headline({ matches, all, closest, need, sheet, named, help, other, unsure }: Found): string {
+export function headline({ matches, all, clear, without, kind, browse, both, unlisted, closest, need, sheet, named, help, other, unsure }: Found): string {
   if (need) return "We can’t tell from here. Ask us.";
   if (unsure) return "We may have read that wrong, so we haven’t guessed.";
+  if (browse) return `${matches.length} breads and pastries. Ask Sales about anything else.`;
+  if (both) return "2 price sheets";
+  if (clear) {
+    const n = matches.length;
+    // "Blueberry muffins, and croissants with no blueberry": one row here does say it.
+    const left = (without ?? []).every((w) => !matches.some((b) => b.name.toLowerCase().includes(w.replace(/s$/, ""))));
+    if (without && without.length > 0 && left) return `${n} ${kind ? (n === 1 ? kind : KINDS[kind]) : n === 1 ? "item" : "items"} listed without ${new Intl.ListFormat("en-US", { type: "disjunction" }).format(without.map((w) => `“${w.replace("hotdog", "hot dog").replace("newyork", "New York")}”`))} in the name`;
+    return `${n} ${n === 1 ? "item" : "items"} on the list. Ask Sales about your order.`;
+  }
   if (all) return matches.length === 0 ? "1 price sheet" : `${matches.length} ${matches.length === 1 ? "item" : "items"}`;
   if (matches.length + closest.length > 0) return "These come closest. Preview your question for Sales.";
   if (sheet && named) return "1 price sheet";
+  if (unlisted) return "Not on this list. Ask Sales.";
   if (sheet) return `Not on this list. Ask about the ${sheetById(sheet)?.inline} sheet.`;
   if (help) return ANSWERS[help];
   if (other) return `This list is breads and pastries. Ask Sales about ${other === "egg" ? "eggs" : other}.`;

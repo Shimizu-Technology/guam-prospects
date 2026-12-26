@@ -1,4 +1,6 @@
+import { Link } from "react-router";
 import { useGuamNow } from "../../kit/guam-clock";
+import { HOME } from "./data";
 import { askedDay, comingUp, deskStatus, longDate, OFFICE, PICKUP, pickupUnsaid } from "./time";
 
 /** Office and pick-up, each with what to expect right now on Guam's clock. */
@@ -82,6 +84,18 @@ export function PickupLead() {
       <h2>Picking up? Come after 9.</h2>
       <p>The office opens at 7, but pick-up keeps its own hours. Call Sales to confirm where to collect your order.</p>
     </>
+  );
+}
+
+/** One line under the rows, for an order that says it will be collected. */
+export function PickupLine() {
+  return (
+    <p className="pickup-line">
+      Pick-up: {PICKUP.rows.map(([days, hours]) => `${days}, ${hours}`).join(". ")}.{" "}
+      <Link to={`${HOME}/contact`} className="go">
+        All hours
+      </Link>
+    </p>
   );
 }
 

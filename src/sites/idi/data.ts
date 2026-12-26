@@ -48,7 +48,7 @@ export const SHEETS: Sheet[] = [
   { id: "freeze", name: "Freeze", tag: "Freeze", inline: "freeze", dated: ["Effective", "December 28"], art: "ice", picture: "Clear ice cubes", ink: "#04193A", ground: "#B2DCEB", print: "#C22A05" },
   { id: "specialty", name: "Specialty", tag: "Specialty", inline: "specialty", dated: ["Effective", "November 23"], art: "can", picture: "A gold can lid with a ring pull", ink: "#140A00", ground: "#EEB43F", print: "#3A1050" },
   { id: "lechef", name: "Le Chef bakery", tag: "Le Chef", inline: "Le Chef bakery", dated: ["Effective", "November 23"], art: "croissant", picture: "A whole croissant and a few flakes", ink: "#2A1002", ground: "#EDD1A9", print: "#12306E" },
-  { id: "snack", name: "Snack", tag: "Snack", inline: "snack", dated: ["Effective", "August 10"], art: "bag", picture: "A shiny pink snack bag", ink: "#26000F", ground: "#EBB62C", print: "#1A2BD8" },
+  { id: "snack", name: "Bread and snack", tag: "Snack", inline: "bread and snack", dated: ["Effective", "August 10"], art: "bag", picture: "A shiny pink snack bag", ink: "#26000F", ground: "#EBB62C", print: "#1A2BD8" },
 ];
 
 /** Always both halves: the sheet's own date, and when that was checked. */
