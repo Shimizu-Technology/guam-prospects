@@ -2655,8 +2655,8 @@
     line-height: 1.3;
   }
   .eg-sheet-full h1 {
-    margin: 0 0 4pt;
-    font-size: 23pt;
+    margin: 0 0 3pt;
+    font-size: 21pt;
   }
   .eg-fields,
   .eg-log-halves {
@@ -2690,7 +2690,7 @@
   }
   .eg-field .eg-field-number {
     margin-top: 3pt;
-    font-size: 39pt;
+    font-size: 36pt;
   }
   .eg-field .eg-field-limit {
     margin-block: 3pt 5pt;
@@ -2707,7 +2707,7 @@
     font-size: 14pt;
   }
   .eg-warn {
-    padding: 3pt 6pt 4pt;
+    padding: 2pt 6pt 3pt;
     margin-top: 4pt;
     border: 1.5pt solid #000000;
     background: none;
@@ -2725,23 +2725,23 @@
   .eg-warn {
     grid-area: 6 / 1 / 8;
     align-self: start;
-    font-size: 9.7pt;
-    line-height: 1.25;
+    font-size: 9.2pt;
+    line-height: 1.2;
     letter-spacing: -0.012em;
     text-wrap: wrap;
   }
   .eg-warn .eg-first-aid {
-    margin-block: 1pt 0;
-    line-height: 1.25;
+    margin-block: 0;
+    line-height: 1.2;
   }
   .eg-warn .eg-first-aid dl {
     display: block;
     margin-block: 0;
   }
   .eg-warn .eg-first-aid .eg-cdc {
-    margin-top: 2pt;
-    padding-top: 2pt;
-    border-color: #000000;
+    margin-top: 3pt;
+    padding: 0;
+    border: 0;
   }
   .eg-warn .eg-first-aid dt {
     display: inline;
@@ -2789,7 +2789,7 @@
     border-color: #000000;
   }
   .eg-log :is(th, td) {
-    height: 14pt;
+    height: 12.8pt;
     border-color: #000000;
     font-size: 11pt;
   }
@@ -2797,7 +2797,7 @@
     border-color: #000000;
   }
   .eg-log .eg-log-notes td {
-    height: 45pt;
+    height: 42pt;
   }
   .eg-log thead th {
     border-color: #000000;

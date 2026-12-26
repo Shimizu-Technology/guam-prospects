@@ -211,7 +211,7 @@ for (const engine of ["chromium", "webkit"]) {
         await page.close();
       }
       const page = await open(engine, products("dishwasher sanitizer no 5 gal"));
-      assert.ok(await page.getByText("Only the 5 gal is listed. Ask Harmon about other sizes.").isVisible());
+      await page.getByText("Only the 5 gal is listed. Ask Harmon about other sizes.").waitFor();
       await page.close();
     });
 
@@ -381,7 +381,7 @@ for (const engine of ["chromium", "webkit"]) {
     test("the whole request can be sent before any one item in it", async () => {
       const page = await open(engine, products("hand soap, floor cleaner and oasis 146"));
       await page.locator(".eg-row").first().waitFor();
-      const names = await page.locator(".eg-results button").evaluateAll((all) => all.map((b) => b.getAttribute("aria-label") ?? b.innerText));
+      const names = await page.locator(".eg-results button:not(.eg-never *)").evaluateAll((all) => all.map((b) => b.getAttribute("aria-label") ?? b.innerText));
       assert.equal(names[0], WHOLE);
       assert.equal(await page.locator(".eg-row").count(), 3);
       await page.close();

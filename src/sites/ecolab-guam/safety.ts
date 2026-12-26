@@ -180,7 +180,7 @@ const MAYBE = String.raw`\b(?:can|could|should|be|is|are|if|when|get|gets|never|
 /** An order, a price, a delivery. */
 const SHOPPING = /\b(?:prices?|pricing|costs?|quote\w*|reorder\w*|orders?|ordering|buy|buying|purchase|sell|sells|need|needs|carry|stock|deliver\w*|ship\w*|have|send|bring|want|get|cheap\w*|invoice|bill|bills|sale|pickup|pick up|refills?)\b/;
 const COUNTED = /\b(?:\d+|an?|one|two|three|four|five|six) ?(?:cases?|cs|ctns?|cartons?|box(?:es)?|bx|ea|each|pails?|jugs?|bottles?|buckets?|drums?|packs?|pks?|pcs|rolls?)\b/;
-const VESSEL = String.raw`(?:same|one|a single) (?:\w+ )?(?:drains?|buckets?|sinks?|containers?|bottles?|tanks?|pails?|basins?|compartments?|mops?|loads?|cycles?|rags?|water|rinse|jugs?|machines?|tubs?)`;
+const VESSEL = String.raw`(?!(?:one|a single) (?:pail|bucket|jug|tub|drum|bottle|container)s? (?:of )?;)(?:same|one|a single) (?:\w+ )?(?:drains?|buckets?|sinks?|containers?|bottles?|tanks?|pails?|basins?|compartments?|mops?|loads?|cycles?|rags?|water|rinse|jugs?|machines?|tubs?)`;
 
 const matches = (text: string, ...all: string[]) => any(...all).test(text);
 
@@ -246,8 +246,10 @@ function hurt(text: string, left: string, kinds: Set<Kind>): Route[] | undefined
     // "Rubbed my eyes with degreaser on my hands."
   }
   // In the face is as likely in the eyes, and those are the first to rinse.
-  if (routes.has("skin") && /\b(?:splash\w*|spray\w*|squirt\w*|flew|popped|shot|blew|mist) (?:\w+ ){0,5}face\b/.test(left)) return ["eyes", ...[...routes].filter((r) => r !== "eyes")];
+  if (routes.has("skin") && /\b(?:splash\w*|spray\w*|squirt\w*|flew|popped|shot|blew|mist) (?:\w+ ){0,5}face\b|\bface ?ful?l? of\b/.test(left)) return ["eyes", ...[...routes].filter((r) => r !== "eyes")];
   if (routes.size > 0) return [...routes];
+  // "The dog got into the roach bait."
+  if (!SHOPPING.test(text) && matches(text, String.raw`\b${SMALL} (?:\w+ )?(?:got (?:into|in|hold of)|found|opened|has|had|chewed(?: on| up)?) (?:\w+ ){0,4}(?:baits?|poisons?|rodenticides?|insecticides?|pesticides?|bait stations?)\b`)) return ["swallowed"];
   if (chem && matches(left, String.raw`\b${SMALL} (?:\w+ )?(?:got into|playing with|opened|found|had)\b`, String.raw`\b${SMALL} (?:is |was )?(?:has|got|have|holding|grabbed|reached|with) (?:the |a |an |some |our |my )?(?:open )?;`)) return [];
   // "Bleach accident", but not a case ordered by accident.
   if (chem && !SHOPPING.test(text) && !COUNTED.test(text) && /\b(?:accidents?|911|nine one one|ambulance|emergency room)\b/.test(left)) return [];

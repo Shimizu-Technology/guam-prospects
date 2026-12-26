@@ -41,7 +41,7 @@ export const highTemp = (text: string) => HIGH_TEMP.test(text) && !/\blaundry\b/
 const BY_HAND =
   /\b(?:soft ?serve|ice cream machines?|compartments?|tables?|tabletops?|counters?|countertops?|bottles?|spray\w*|buckets?|pails?|wip(?:e|es|ing)|mop\w*|floors?|sinks?|cutting boards?|surfaces?|cloths?|rags?|shel(?:f|ves)|walls?|chairs?|menus?|ice machines?|salad bars?|buffets?|sneeze guards?|fridges?|refrigerators?|coolers?|slicers?|toilets?|bathrooms?|restrooms?|by hand)\b/;
 /** "5 gallon bucket" and "2 pails" are only how it's sold. */
-export const byHand = (text: string) => BY_HAND.test(text.replace(/\bon (?:my|our|the|your) shel(?:f|ves)\b/g, " ").replace(/\b\d+ ?(?:g|gal|gals|gallons?)? ?(?:buckets?|pails?|bottles?|jugs?)\b|\bpails? of\b/g, " "));
+export const byHand = (text: string) => BY_HAND.test(text.replace(/\bon (?:my|our|the|your) shel(?:f|ves)\b/g, " ").replace(/\b(?:\d+|one|two|three|four|five|six) ?(?:g|gal|gals|gallons?)? ?(?:buckets?|pails?|bottles?|jugs?)\b|\bpails? of\b/g, " "));
 
 /** "4 oasis 2 orange force 1 stainless": every number starts a line, when there's more than one and nothing is measured. */
 const STARTS = /(?<![\p{L}\p{N}.,/×x#-]|\bomega )(?!1(?:46|37)\b)\d{1,3}\s+(?!(?:x|by|and|or|for|with|the|to|per|gals?|gallons?|oz|ounces?|ppm|lbs?|inch(?:es)?|lit(?:er|re)s?|comp(?:artments?)?|bays?|basins?|sinks?|racks?|doors?|tanks?|degrees?|people|persons?|guests?|(?:bath|rest)?rooms?|kitchens?|restaurants?|stores?|machines?|days?|weeks?|months?|years?|percent|cases?|cs|ctns?|cartons?|boxe?s?|bx|ea|each|pcs|pieces?|packs?|pks?|pails?|buckets?|drums?|jugs?|bottles?|rolls?|dozens?|dz|doz)\b)(?=\p{L}{3})/giu;
@@ -60,7 +60,7 @@ const EQUIPMENT = /\b(?:machines?|dispensers?|washers?|conveyors?|undercounters?
 const FAULT = new RegExp(
   [
     String.raw`\b(?:wont|not|never|cannot|cant|doesnt|isnt|arent|didnt|wouldnt|no longer|stops|stopped|quit|keeps)\b(?! (?:on the|for|sure|in stock|listed|available|expensive|too|need|have|want|know|find|buy|get|rent|lease|afford|see))`,
-    String.raw`\b(?:down|broke|dead|died|stuck|jam\w*|clog\w*|block(?:ed|age)|leak\w*|errors?|alarms?|beep\w*|faults?|flash\w*|blink\w*|tripp\w*|overflow\w*|flood\w*|f[ae]ll(?:en)? off|came off|snapped|cracked|smok(?:e|es|ing)|spark\w*|nois\w+|loud|rattl\w*|gaskets?|seals?|malfunction\w*|trouble|problems?|issues?|frozen?|acting up|low pressure|cold water|shut(?:s|ting)? (?:off|down)|hoses?|thermostats?|only (?:gets|goes|reaches|heats)|(?:is |went |goes |are )?out$|temp\w* (?:is |too |is too |keeps )?(?:low|dropping|drops|dropped)|e ?\d{1,2}(?= |$)(?! ppm))\b`,
+    String.raw`\b(?:down|broke|dead|died|stuck|jam\w*|clog\w*|block(?:ed|age)|leak\w*|errors?|alarms?|beep\w*|faults?|flash\w*|blink\w*|tripp\w*|overflow\w*|flood\w*|f[ae]ll(?:en)? off|came off|snapped|cracked|smok(?:e|es|ing)|spark\w*|nois\w+|loud|rattl\w*|gaskets?|seals?|malfunction\w*|trouble|problems?|issues?|frozen?|acting up|low pressure|cold water(?! (?:glass|wash|laundry|detergent|soap|machine|dish))|shut(?:s|ting)? (?:off|down)|hoses?|thermostats?|only (?:gets|goes|reaches|heats)|(?:is |went |goes |are )?out$|temp\w* (?:is |too |is too |keeps )?(?:low|dropping|drops|dropped)|e ?\d{1,2}(?= |$)(?! ppm))\b`,
     String.raw`\bno (?:hot )?(?:water|power|heat|pressure|steam|sanitizer|soap|suds|detergent|chemicals?)\b`,
     String.raw`\bcode [a-z]? ?\d+\b`,
   ].join("|"),
