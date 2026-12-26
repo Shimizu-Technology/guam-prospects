@@ -1,8 +1,8 @@
 import { useDeferredValue, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Sheet } from "../../kit/AskSheet";
-import { placesIn, searchProducts, sideFor } from "./find";
-import { contactsFor, islandFor, ISLANDS, listed, tel, WHO, whole } from "./places";
+import { placesIn, searchProducts, sideFor, sideOf } from "./find";
+import { contactsFor, islandFor, ISLANDS, listed, tel, WHO, whole, type Island } from "./places";
 import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
 import { pickPlace, usePlace } from "./useAsk";
 
@@ -18,19 +18,30 @@ const added = new Set<string>();
 /** What Remove cut, and what it left, so Put back restores it exactly if nothing changed in between. */
 const cut = new Map<string, { before: string; after: string }>();
 
+/** What the place and the company were last set from. Typing never changes them; a tap does. */
+interface Settled {
+  /** The place picked here. "" is none. */
+  picked: string | null;
+  /** The places their words named when they opened it or tapped to use them. */
+  heard: Island[];
+  /** The words the company was worked out from. */
+  read: string;
+}
+const decisions = new Map<string, Settled>();
+const names = (places: Island[]) => listed(places.map((i) => i.name));
+
 /** One question about one thing. The place decides which office gets it, and the message says so. */
 function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry; onClose: () => void }) {
   const known = usePlace();
   const [text, setText] = useState(drafts.get(request) ?? inquiry.question);
-  // Read again as they edit, without holding up the typing.
-  const words = useDeferredValue(text);
-  const inText = placesIn(words);
-  /** A place in their words beats one we remember, and it's read again as they edit. "Saipan and Guam" goes to both, unless they pick one here. */
-  const named = inText.length > 0 ? inText : (inquiry.places ?? []);
-  /** The place tapped here, until they write another one. */
-  const [picked, setPicked] = useState<string | null>(null);
-  // A place we remember isn't theirs once they write "Ebeye".
-  const placeId = picked ?? (named.length > 1 ? "" : (named[0]?.id ?? (searchProducts(words).far ? "" : known?.id) ?? ""));
+  const [settled, setSettled] = useState<Settled>(decisions.get(request) ?? { picked: null, heard: inquiry.places ?? [], read: inquiry.question });
+  function decide(next: Partial<Settled>) {
+    const all = { ...settled, ...next };
+    decisions.set(request, all);
+    setSettled(all);
+  }
+  // A place their words name beats one we remember. "Saipan and Guam" goes to both, unless they pick one here. Ebeye is neither.
+  const placeId = settled.picked ?? (settled.heard.length > 1 ? "" : (settled.heard[0]?.id ?? (searchProducts(inquiry.question).far ? "" : known?.id) ?? ""));
   const [business, setBusiness] = useState(who.business);
   const [reply, setReply] = useState(who.reply);
   const [preview, setPreview] = useState(false);
@@ -56,17 +67,28 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const [off, setOff] = useState(() => takenOff.has(request));
   const item = off ? undefined : inquiry.product;
   const about = off ? [] : inquiry.about;
-  const side = inquiry.product || about.length === 0 ? sideFor(item, words) : inquiry.side;
-  const contacts = contactsFor(place ?? named, side);
+  const side = inquiry.product || about.length === 0 ? sideFor(item, settled.read) : inquiry.side;
+  const several = settled.heard.length > 1 ? names(settled.heard) : undefined;
+  const contacts = contactsFor(place ?? (several ? settled.heard : undefined), side);
   const offices = contacts.map((c) => whole(c.label)).join(" or ");
-  const several = named.length > 1 ? listed(named.map((i) => i.name)) : undefined;
   const message = messageOf(about, place?.name ?? several, text, `${business} · ${reply}`);
+
+  // What their edits seem to change, read without holding up the typing. It's offered under the box, and nothing moves until they tap.
+  const words = useDeferredValue(text);
+  const now = searchProducts(words);
+  const inText = placesIn(words);
+  const offers: [label: string, tap: Partial<Settled>][] = [];
+  if (inText.length > 0 && names(inText) !== names(settled.heard) && !(inText.length === 1 && inText[0]?.id === placeId)) offers.push([`${placeId || several ? "Change" : "Set"} your place to ${names(inText)}`, { picked: null, heard: inText }]);
+  if (now.far && place) offers.push([`Take ${place.name} off`, { picked: "" }]);
+  const wanted = sideFor(item, words);
+  if (words !== settled.read && wanted !== side && (inquiry.product || about.length === 0) && (item || sideOf(now))) offers.push([wanted === "both" ? `Send it to ${whole(WHO[side === "coke" ? "foremost" : "coke"])} too` : `Send it to ${whole(WHO[wanted])} only`, { read: words }]);
 
   // Our plain question says "this", so it's only offered with the item it's about.
   const suggest = off ? undefined : inquiry.suggest;
   const endsWithOurs = (value: string) => inquiry.suggest !== undefined && (value === inquiry.suggest || value.endsWith(`\n${inquiry.suggest}`));
   function takeOff(next: boolean) {
     setOff(next);
+    let left = text;
     if (next) {
       takenOff.add(request);
       // Ours leaves with the item. The buyer's own words never do, even when they're the same.
@@ -74,6 +96,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
         const after = text.slice(0, -inquiry.suggest.length).trimEnd();
         cut.set(request, { before: text, after });
         write(after);
+        left = after;
       }
     } else {
       takenOff.delete(request);
@@ -81,16 +104,17 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
       cut.delete(request);
       if (gone?.after === text) {
         write(gone.before);
+        left = gone.before;
         added.add(request);
       }
     }
+    // They changed what it's about, so the company is worked out again.
+    decide({ read: left });
     // The button they tapped is gone, so the next thing to do is the box.
     box.current?.focus();
   }
   function write(value: string) {
     if (!endsWithOurs(value)) added.delete(request);
-    const now = placesIn(value);
-    if (now.length > 0 && listed(now.map((i) => i.name)) !== listed(inText.map((i) => i.name))) setPicked(null);
     setText(value);
     drafts.set(request, value);
   }
@@ -155,7 +179,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
                   value={placeId}
                   onChange={(e) => {
                     // Only this menu or a tapped spot saves a place. One read from their words is for this message.
-                    setPicked(e.target.value);
+                    decide({ picked: e.target.value, heard: inText });
                     pickPlace(e.target.value);
                   }}
                 >
@@ -214,6 +238,21 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
               Add “{suggest}”
             </button>
           )}
+          <div role="status">
+            {offers.map(([label, tap]) => (
+              <button
+                key={label}
+                type="button"
+                className="kit-suggest"
+                onClick={() => {
+                  decide(tap);
+                  box.current?.focus();
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="kit-pair">
             <label className="kit-field">
               <span>Your business</span>

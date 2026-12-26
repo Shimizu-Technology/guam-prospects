@@ -123,7 +123,7 @@ function headline(f: Found): string {
   if (f.close.length > 0) return CLOSEST;
   if (f.offices) return "Our offices";
   if (f.cow) return "Chamoorita";
-  return f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL ? CANT_TELL : NOTHING;
+  return f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL || f.gone.length > 0 ? CANT_TELL : NOTHING;
 }
 
 function Address({ office }: { office: OfficeAddress }) {

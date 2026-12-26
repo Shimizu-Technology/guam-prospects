@@ -78,6 +78,10 @@ const NO_X = ["no X", "no X for me", "without X for us", "w/o X", "drinks minus 
 const SLIPS = [["ice cream no strawbery", /strawberry/], ["ice cream no choclate for us", /chocolate|rocky|mint/], ["ice cream without vannila or strawbery for me", /vanilla|strawberry/], ["fanta no ornge", /orange/], ["milk without whol", /whole/], ["soda, no sprtie or cherri coke for us", /sprite|cherry/], ["coke no diett", /diet/], ["iced coffee no moca or vanila for me", /mocha|vanilla/], ["2 cases fanta (no ornge), 3 cases coke", /orange/], ["2 cases coke cans (no diet), 3 cases sprite", /diet/], ["5 tubs ice cream (no strawbery), 2 cases whole milk", /strawberry/], ["water, no dasni", /dasani/], ["soda, no fanta, sprite, or barqs", /fanta|sprite|barqs/], ["soda, no fanta/sprite", /fanta|sprite/], ["soda (no sprite, fanta)", /fanta|sprite/], ["soda, no fanta sprite barqs", /fanta|sprite|barqs/]];
 /** A "no" that rules nothing out, so the rows stay. */
 const STILL = ["coke, no rush", "we have no more coke", "no more coke, need 5 cases", "no sprite left", "coke is out, need 5 cases", "out of coke", "do you not have sprite", "why don't you have sprite", "can't find quench", "not sure what size, coke syrup", "free delivery for milk", "caffeine free diet coke", "nothing but coke", "don't forget the coke", "we prefer diet coke", "switch to coke cans", "drop the coke at our store", "do you have enough sprite for 300 people"];
+/** Every brand on the list, with the kind it comes in, and other companies'. */
+const OURS = ["Quench", "Blend", "Super Coffee", "Indulgence", "f’real", "Crystal Creamery", "McColl’s", "Coca-Cola", "Diet Coke", "Coke Zero", "Cherry Coke", "Sprite", "Fanta", "Barq’s", "Mello Yello", "Fresca", "Seagram’s", "Powerade", "Bodyarmor", "Core Power", "Vitaminwater", "Dasani", "Smartwater", "Topo Chico", "Minute Maid", "Paradise Sun", "Gold Peak", "Fuze"];
+const KIND = { Quench: "water", Dasani: "water", Smartwater: "water", "Topo Chico": "sparkling water", Blend: "iced coffee", "Super Coffee": "iced coffee", Indulgence: "ice cream", "f’real": "milkshakes", "Crystal Creamery": "dairy", "McColl’s": "dairy", Powerade: "sports drinks", Bodyarmor: "sports drinks", "Minute Maid": "juice", "Paradise Sun": "juice", "Gold Peak": "tea", Fuze: "tea", Sprite: "soda", Fanta: "soda", "Diet Coke": "soda", "Coca-Cola": "soda", "Mello Yello": "soda", Fresca: "soda", "Barq’s": "soda" };
+const THEIRS = ["Pepsi", "Mountain Dew", "Mug", "Gatorade", "Lipton", "Starbucks", "Red Bull", "Monster", "Dr Pepper", "7up", "Aquafina", "Fiji", "Tropicana", "Canada Dry", "Crush", "Fairlife", "Snapple", "Lactaid"];
 export function noTest() {
   let wrong = 0;
   let count = 0;
@@ -100,6 +104,33 @@ export function noTest() {
   for (const [typed, out] of SLIPS) {
     count += 1;
     if (ids(typed).some((id) => out.test(id))) say(typed, `shows ${ids(typed).filter((id) => out.test(id))}`);
+  }
+  // A refused brand is never a row or a name, alone or in a list of three, whichever comes first.
+  const say34 = (typed, test) => {
+    count += 1;
+    const f = searchProducts(typed);
+    const shown = [...f.items, ...f.close].filter((p) => test.test(`${p.full ?? p.name}`));
+    const named = [f.say, f.sister, ...f.missing].find((line) => line && test.test(line) && !/ comes in /.test(line));
+    if (shown.length > 0 || named) say(typed, `still has ${shown.map((p) => p.id)} ${named ?? ""}`);
+  };
+  const any = (names) => new RegExp(names.map((name) => name.replace(/[+.]/g, "\\$&")).join("|"), "i");
+  for (const [i, name] of OURS.entries()) {
+    const kind = KIND[name] ?? "drinks";
+    for (const typed of [`${kind}, no ${name}`, `${kind} no ${name}`, `${kind} without ${name} for us`]) say34(typed, any([name]));
+    const trio = [name, OURS[(i + 5) % OURS.length], OURS[(i + 11) % OURS.length]];
+    for (const typed of [`no ${trio[0]}, ${trio[1]} or ${trio[2]}`, `${kind}, no ${trio[0]}, ${trio[1]} or ${trio[2]}`, `${kind}, no ${trio[0]}, ${trio[1]}, and ${trio[2]}`, `${kind} no ${trio[0]} or ${trio[1]} or ${trio[2]}`, `3 cases ${kind}, no ${trio[0]}, ${trio[1]} or ${trio[2]}, 2 cases napkins`]) say34(typed, any(trio));
+  }
+  for (const [i, name] of THEIRS.entries()) {
+    const trio = [name, THEIRS[(i + 3) % THEIRS.length], THEIRS[(i + 7) % THEIRS.length]];
+    for (const typed of [`soda, no ${name}`, `no ${name}, milk`, `no ${trio[0]}, ${trio[1]} or ${trio[2]}`, `soda, no ${trio[0]}, ${trio[1]} or ${trio[2]}`]) say34(typed, any(trio));
+  }
+  for (let i = 0; i < PRODUCTS.length; i += 1) {
+    const trio = [PRODUCTS[i], PRODUCTS[(i + 7) % PRODUCTS.length], PRODUCTS[(i + 19) % PRODUCTS.length]];
+    const bare = (p) => (p.full ?? p.name).replace(/,/g, "");
+    const typed = `drinks, no ${bare(trio[0])}, ${bare(trio[1])} or ${bare(trio[2])}`;
+    count += 1;
+    const left = ids(typed).filter((id) => trio.some((p) => p.id === id));
+    if (left.length > 0) say(typed, `still has ${left}`);
   }
   for (const typed of STILL) {
     count += 1;
