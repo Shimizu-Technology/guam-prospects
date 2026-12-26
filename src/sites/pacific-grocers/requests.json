@@ -818,7 +818,7 @@
     ["vianna sausge", "many", "vienna chicken"],
     ["armour pork", "found", "premium"],
     ["skip the treet, vienna only", "closest", "vienna chicken"],
-    ["treet 米", "closest", "treet", "Your question goes as you typed it."],
+    ["treet 米", "question", "", "We may have read that wrong, so we haven’t guessed."],
     ["treet and rice", "closest", "treet", "Also in your question: rice."],
     ["2 cases treet\n3 cases vienna sausage\n1 case eggs\n5 bags calrose rice\n2 cases toilet paper", "closest", "treet vienna chicken", "Also in your question: eggs, calrose rice, toilet paper."]
   ],
@@ -927,7 +927,7 @@
     ["Saipan address", "question", "", "PMB 717 Box 10000", "saipan"],
     ["pickup", "question", "", "Walk-in and pickup customers are welcome."],
     ["merchandising and sampling", "question", "", "Our merchandisers restock"],
-    ["Armour's \"Vienna\" & Treet (6-pk) #1 — $50? <script>alert(1)</script>", "closest", "treet vienna chicken"]
+    ["Armour's \"Vienna\" & Treet (6-pk) #1 — $50? <script>alert(1)</script>", "question", "", "We may have read that wrong, so we haven’t guessed."]
   ],
   "Round 9's reports: refused brands, things turned away, near misses, places and whole orders": [
     ["Hawaiian Sun fruit punch, no AriZona", "question", "", "Only eleven of our 5,000+ products are shown here. Ask us about it."],

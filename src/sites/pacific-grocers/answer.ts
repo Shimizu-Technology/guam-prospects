@@ -1,9 +1,10 @@
 import { dietRequest, saysNo } from "../../kit/diet.ts";
 import { splitOrder } from "../../kit/order.ts";
+import { unsureWords } from "../../kit/plain.ts";
 import { fold } from "../../kit/search.ts";
 import { agrees, comesIn, takeAmounts, TAKEN, type Amount } from "./amounts.ts";
 import { formatList, PUBLISHED_ITEMS, type PublishedItem } from "./data.ts";
-import { asksClaim, asksContents, asksInside, FILLER, FILLER_PHRASES, isBusiness, isContext, NEGATIONS, NEUTRAL, publishedFor, QUESTION, singlesOut, TOPIC_WORDS, type Said } from "./words.ts";
+import { asksClaim, asksContents, asksInside, FILLER, FILLER_PHRASES, isBusiness, isContext, isPlain, mayTurn, NEGATIONS, NEUTRAL, publishedFor, QUESTION, singlesOut, TOPIC_WORDS, type Said } from "./words.ts";
 
 /**
  * Reads a request the way a clerk would: each word belongs to an item we've featured, is an amount, is
@@ -21,7 +22,7 @@ export type Answer =
   /** There's more in the line than the words for these: another size, a price, a day, something we haven't shown. `said` is what we publish about it, and `also` the parts of an order we don't show. */
   | { kind: "closest"; items: PublishedItem[]; /** How many things they named that we show. */ asks: number; said: Said | null; also: string[] }
   /** Nothing we show, though we may have published the answer. `aside`: it's about hours, delivery or the like, not something to buy. */
-  | { kind: "question"; said: Said; aside: boolean };
+  | { kind: "question"; said: Said; aside: boolean; /** What we'd have shown, had we been sure of the sentence. Only a tap brings it out. */ guess?: Answer };
 
 // ---------- the words ----------
 
@@ -130,19 +131,72 @@ const FREE_DELIVERY = /\b(deliver\w*(?:\s+\S+){0,2}?)\s+free\b(?!\s+(?:of|from)\
  * after it and nothing strange, is taken out first. If the kit still hears a "no" in what's left, nothing goes on the shelf.
  */
 function unreadNo(line: string, tokens: Token[]): boolean {
+  const left = withoutRead(line, tokens).replace(/^((?:is|are|was|were|has|have|did)\b[^,;]*)\bdiscontinued\b/i, "$1");
+  return PASSING.test(left) || NONE.test(left) || saysNo(left.replace(FREE_DELIVERY, "$1").replace(RUN_OUT, "").replace(IS_OUT, "$1"), PRINTED);
+}
+/** The line without each "no" we did read, and what it ruled out. */
+function withoutRead(line: string, tokens: Token[]): string {
   let left = line;
   const drop = (from: number, to: number) => (left = left.slice(0, from) + " ".repeat(to - from) + left.slice(to));
   const named = (refused: Token[]) => refused.some((t) => t.role === "known" || refusedSize(t)) && !refused.some((t) => t.role === "unknown");
-  for (const { thing, all } of ruledOut(line)) if (named(tokens.filter((t) => t.start >= thing[0] && t.end <= thing[1]))) drop(...all);
+  for (const { thing, all } of ruledOut(line)) if (named(tokens.filter((t) => t.start >= thing[0] && t.end <= thing[1]))) drop(all[0] - (/\bbut\s+$/i.exec(line.slice(0, all[0]))?.[0].length ?? 0), all[1]);
   for (const [i, token] of tokens.entries()) {
     if (token.refused || !(NEGATIONS.has(token.words[0] ?? "") || token.words[0] === "but")) continue;
     let to = i + 1;
     while (tokens[to]?.refused || (tokens[to]?.role === "break" && tokens[to + 1]?.refused)) to++;
-    if (named(tokens.slice(i + 1, to))) drop(token.start, tokens[to - 1]?.end ?? token.end);
+    // "Armour, but not the vienna": the "but" goes with what follows it.
+    const from = tokens[i - 1]?.words[0] === "but" ? tokens[i - 1] : token;
+    if (named(tokens.slice(i + 1, to))) drop(from?.start ?? token.start, tokens[to - 1]?.end ?? token.end);
   }
-  left = left.replace(/^((?:is|are|was|were|has|have|did)\b[^,;]*)\bdiscontinued\b/i, "$1");
-  return PASSING.test(left) || NONE.test(left) || saysNo(left.replace(FREE_DELIVERY, "$1").replace(RUN_OUT, "").replace(IS_OUT, "$1"), PRINTED);
+  return left;
 }
+/** Asking and ordering in Japanese, and marks. Any other writing beside an item could say anything. */
+const PLAIN_JAPANESE = /ください|下さい|お願いします|おねがいします|ありますか|欲しい|ほしい|注文|値段|いくら|ケース|箱|本|個|缶|[のをはがと、。？！・\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u200D\uFE0F]/gu;
+/**
+ * The last check, the other way round. No list of ways to say no is ever finished, so a sentence with words that aren't
+ * plain asking or ordering is one we may have misread. It gives the words we aren't sure of.
+ */
+function unsure(line: string, tokens: Token[]): string[] {
+  const rest = PLAIN_ASKING.reduce((left, way) => left.replace(way, (_, ...parts) => (typeof parts[0] === "string" ? parts[0] : " ")), withoutRead(line, tokens));
+  const [foreign] = /(?!\p{Script=Latin})\p{L}+/u.exec(rest.replace(PLAIN_JAPANESE, "")) ?? [];
+  if (foreign) return [foreign];
+  // "For the tennis club", "for bingo night": who or what it's for, at the end of a piece, whatever they call it.
+  const asked = rest.replace(/\bfor ((?:[\p{L}'’-]+ ?){1,4})(?=\s*(?:$|[,.;?!\n]))/giu, (whole, who: string) => (fold(who).split(" ").some((word) => mayTurn(word) || NOWHERE.has(word) || knownAs(word)) ? whole : " "));
+  const long = /\S{40,}/.exec(rest);
+  if (long) return [long[0]];
+  // Read as one of our names, run together or misspelled.
+  const read = new Set(tokens.filter((t) => t.role === "known").flatMap((t) => fold(t.typed).split(" ")));
+  // "Does treet have a pull tab" is answered with "We can't tell", whatever it asks after.
+  for (const word of insideOf(line) ?? []) read.add(word);
+  return unsureWords(asked, (word) => KNOWN.has(word) || read.has(word) || OURS.has(word) || FOR_WHOM.has(word) || isPlain(word), splitOrder(asked, { names: PRINTED }), (part) => namedIn(tokensOf(part)).length > 0);
+}
+/** What we publish about ourselves, how people ask what's in something, and two everyday kinds of rice. None of these can turn a sentence around. */
+const OURS = new Set("pacific grocers export exports exporting freight cargo sea air contain contains containing still til everything something yo jasmine calrose".split(" "));
+/** "For the trash" and "for nobody" are no one's order. */
+const NOWHERE = new Set("nobody noone none now trash garbage bin dump birds dogs rats pigs landfill us me reasons reason rash heartburn allergy allergies good".split(" "));
+/** Who it's for, what for, and how it gets there: the things a buyer on an island names beside an item. Things and places only, never a word for what they think of it. */
+const FOR_WHOM = new Set(
+  ("typhoon typhoons hurricane storm supplies supply stocking kit kits emergency shipment shipments shipping expiration expiry program programs project sari station stations apartment apartments condo condos villa villas barracks dorm dorms golf course courses football soccer softball baseball basketball volleyball league camping camp camps hike hiking race marathon " +
+    "airport airline airlines cruise tour tours bus buses van dive diving jobsite construction site sites worksite clubhouse pavilion park parks library museum temple mosque chapel convent parish nursing care center centers centre camper luau memorial retreat seminar training workshop orientation ceremony parade inauguration homecoming prom exam exams semester " +
+    "household cleaning crew shift night breakroom pantry shelf shelves aisle display dock forklift trailer reefer hospital ward caregiver senior seniors veterans troops soldiers sailors airmen students teachers nurses guard guards fishermen divers surfers players neighbors coworkers cousin cousins auntie uncle nana tata mama papa grandma grandpa mother father mom dad wife husband son daughter brother sister " +
+    "commissary exchange px bx nex karaoke tenant tenants landlord renters rate rates box boxes lanai backyard garage office teachers lounge gate area loading hardware mall flyer flyers asked asks").split(" "),
+);
+/** Whole ways of asking with a word in them that means something else in other company. The first group, where there is one, stays. */
+const PLAIN_ASKING = [
+  /^((?:we(?:['’]re)? |i(?:['’]m)? )?(?:(?:ran |run |running )?(?:out of|low on)|need)\b[^,;.\n]*) again\b/gi,
+  /\b(?:running low on|running low|low on|ran out of|run out of|running out of|out of)\b/gi,
+  /\banything (?:from|by|in|with)\b/gi,
+  /\blet (?:me|us) know (?:when|if|how|what)\b|\bhow long (?:do|does|can|will) (?:you|it|they|we|i) (?:keep|last)\b|\bgas stations?\b|\bput (?:me|us) down for\b|\bstanding orders?\b|\bhoping (?:to get|for)\b|\bplace an? order\b|\bchecking on\b|\bwondering (?:about|if)\b|\bi heard you (?:carry|have|sell)\b|\bgo through(?= \d)/gi,
+  // "Do the Armour cans have pull tops", "does treet need refrigeration": a question about it, whatever it asks after.
+  new RegExp(String.raw`^\s*(?:do|does|is|are|will|can)\s+(?:the |your |those |these )?(?:${VOCABULARY.join("|")})\b[^,;.\n]{0,40}?\s(?:have|need|come|require|include)\b(?! to\b| no\b)[^,;.\n]*\??\s*$`, "gi"),
+  /\b(?:have|got)( [^,;.\n]{1,40}?) left\b(?=\s*(?:$|[?,;.\n]))/gi,
+  /\b(?:no|not|don['’]?t|haven['’]?t|do not)\b( [^,;.\n]{1,40}?) left\b(?! (?:off|out)\b)/gi,
+  /\bhold(?= \d+ (?:cases?|cs|cans|bottles|packs?|pallets?)\b)/gi,
+  /^((?:is|are|was|were|has|have|did)\b[^,;]*)\bdiscontinued\b/gi,
+  IS_OUT,
+  FREE_DELIVERY,
+];
+const insideOf = (typed: string) => asksInside(typed, (word) => knownAs(fold(word)) !== undefined && !BRANDS.includes(knownAs(fold(word)) ?? ""));
 
 /** "treet, x clorox", "❌ mango": crossed out. Not "2 x treet" or "treet x 5". */
 function crossed(tokens: Token[], i: number): boolean {
@@ -475,7 +529,7 @@ export function requestIn(raw: string): Request {
 export function rulesOut(typed: string): boolean {
   const { tokens, named } = requestIn(typed);
   const diet = dietRequest(typed, { names: PRINTED, isFood: (word) => FRUIT.has(word) });
-  return (diet !== null && diet.kind !== "contents") || asksClaim(typed) || tokens.some((t) => t.refused) || unreadNo(typed, tokens) || oneOfThose(tokens, named);
+  return (diet !== null && diet.kind !== "contents") || asksClaim(typed) || tokens.some((t) => t.refused) || unreadNo(typed, tokens) || oneOfThose(tokens, named) || unsure(typed.trim(), tokens).length > 0;
 }
 /** It's about hours, delivery, an address or the like, so an offer to ask the price would miss the point. */
 export const isAside = (answer: Answer) => (answer.kind === "question" ? answer.aside : answer.kind === "closest" && answer.said !== null && answer.said !== CANT_TELL);
@@ -493,6 +547,15 @@ const PRINTED = [...BRANDS, ...PUBLISHED_ITEMS.flatMap((item) => [item.name, ite
 
 /** `rested`: they've stopped for a good while, or pressed the button, so what's there is all of it. */
 export function answerTo(typed: string, rested = false): Answer {
+  const guess = guessFor(typed, rested);
+  if (!("items" in guess)) return guess;
+  const words = unsure(typed.trim(), requestIn(typed).tokens);
+  if (words.length === 0) return guess;
+  // The word they're in the middle of isn't a strange one yet.
+  if (!rested && words.length === 1 && fold(typed).endsWith(words[0] ?? "") && /[\p{L}\p{N}]$/u.test(typed)) return { kind: "writing", likely: [] };
+  return { kind: "question", said: MISREAD, aside: true, guess };
+}
+function guessFor(typed: string, rested: boolean): Answer {
   const { says, whole, tokens, ...request } = requestIn(typed);
   let { named } = request;
   const last = tokens[tokens.length - 1];
@@ -518,7 +581,7 @@ export function answerTo(typed: string, rested = false): Answer {
   // "Armour, no 5.5 oz": we never print what those cans weigh, so any of them could be it.
   const unweighed = tokens.some((t) => t.refused && t.amount?.kind === "size" && !PUBLISHED_ITEMS.some((item) => packedAs(item, t))) && named.some((run) => run.items.some((item) => !/oz/.test(item.unitShown)));
   if ((unread || unweighed) && named.length > 0) return { kind: "question", said: LEAVE_OUT, aside: !wants };
-  const inside = asksInside(typed, (word) => knownAs(fold(word)) !== undefined && !BRANDS.includes(knownAs(fold(word)) ?? ""));
+  const inside = insideOf(typed);
   const unprinted = diet !== null || asksContents(typed) || inside !== null;
   // "Does it contain peanuts" is about one item. It's never answered with four, or with the food itself.
   if (unprinted) named = named.filter((run) => run.items.length <= 2 && !run.items.some((item) => diet?.foods.some((food) => fold(item.name).split(" ").includes(food)) || (inside !== null && fold(item.name).split(" ").some((word) => inside.includes(word) && !DRINKS.has(word)))));
@@ -547,6 +610,10 @@ export function answerTo(typed: string, rested = false): Answer {
   if (!whole || said || (others.length === 0 && fit.length === 0)) return { kind: "closest", items, asks: named.length, said, also: alsoIn(typed, tokens, named) };
   return items.length > 1 ? { kind: "many", items, asks: named.length, also: [] } : { kind: "found", items };
 }
+const MISREAD: Said = { lead: "We may have read that wrong, so we haven’t guessed.", more: "", ask: "Ask my question" };
+export const SHOW_GUESS = "Show what we matched";
+/** The answer as it stands on the page: our guess, once they've tapped to see it for these same words. */
+export const opened = (answer: Answer, open: boolean): Answer => (open && answer.kind === "question" && answer.guess ? answer.guess : answer);
 const NOT_SHOWN: Said = { lead: "Only eleven of our 5,000+ products are shown here.", more: "Ask us about it." };
 const NO_ANSWER: Said = { lead: "We don’t have that answer here.", more: "Ask us." };
 const SAY_MORE: Said = { lead: "Write the item you need.", more: "" };

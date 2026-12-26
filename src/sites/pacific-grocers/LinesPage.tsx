@@ -4,7 +4,7 @@ import { Art } from "./Art";
 import { Answered, kept, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { askAsWritten, askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
-import { alsoSaid, answerTo, AS_TYPED, askLabel, rulesOut, sentence, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
+import { alsoSaid, answerTo, AS_TYPED, askLabel, opened, rulesOut, sentence, SHOW_GUESS, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
 import { BRAND_GROUPS, type PublishedItem } from "./data";
 import { rowHeight, SOLO } from "./sizes";
 
@@ -87,7 +87,10 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const heard = useHeard(wanted, given.trim());
   const rested = useSettled(wanted, 1500) === wanted;
   // The same reading as Home. While they're still writing, it shows what it could become without counting it as an answer.
-  const last = useMemo(() => answerTo(heard, heard === given.trim() || (rested && heard === wanted)), [heard, wanted, rested, given]);
+  // Our guess at a sentence we weren't sure of comes out only on a tap, and only for those words.
+  const [openFor, setOpenFor] = useState("");
+  if (openFor && openFor !== wanted) setOpenFor("");
+  const last = useMemo(() => opened(answerTo(heard, heard === given.trim() || (rested && heard === wanted)), openFor === heard), [heard, wanted, rested, given, openFor]);
   // The moment the words change, what's showing goes unless it still answers them.
   const answer = useMemo(() => (heard === wanted ? last : (stillTrue(last, wanted) ?? WAITING)), [last, heard, wanted]);
   const searching = wanted !== "";
@@ -209,9 +212,15 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 <button type="button" className="pg-btn" onClick={() => send(askFor(query))}>
                   {askLabel(answer, wanted)}
                 </button>
-                <button type="button" className="pg-quiet" onClick={showAll}>
-                  Show all eleven
-                </button>
+                {answer.kind === "question" && answer.guess ? (
+                  <button type="button" className="pg-quiet" onClick={() => setOpenFor(wanted)}>
+                    {SHOW_GUESS}
+                  </button>
+                ) : (
+                  <button type="button" className="pg-quiet" onClick={showAll}>
+                    Show all eleven
+                  </button>
+                )}
               </div>
             </div>
           </section>

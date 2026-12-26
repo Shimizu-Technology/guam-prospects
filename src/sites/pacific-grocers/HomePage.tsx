@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { answerTo, askLabel, isQuestion, pictureFor, sameAnswer, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
+import { answerTo, askLabel, isQuestion, opened, pictureFor, sameAnswer, SHOW_GUESS, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
 import { Art } from "./Art";
 import { Shelf, type TagState } from "./Shelf";
 import { Answered, WritingLine } from "./Tag";
@@ -55,7 +55,10 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const wanted = written.trim();
   const heard = useHeard(wanted);
   const rested = useSettled(wanted, 1500) === wanted;
-  const settled = useMemo(() => answerTo(heard, rested && heard === wanted), [heard, wanted, rested]);
+  // Our guess at a sentence we weren't sure of comes out only on a tap, and only for those words.
+  const [openFor, setOpenFor] = useState("");
+  if (openFor && openFor !== wanted) setOpenFor("");
+  const settled = useMemo(() => opened(answerTo(heard, rested && heard === wanted), openFor === heard), [heard, wanted, rested, openFor]);
   const next = "items" in settled ? pictureFor(settled.items) : null;
   const likely = useMemo(() => {
     if (next || wanted.length < 3) return next;
@@ -147,6 +150,13 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               <a className="pg-tag-call" href={telHref(CONTACT.primaryPhone)}>
                 Call Guam {CONTACT.primaryPhone}
               </a>
+              {answer.kind === "question" && answer.guess && (
+                <span className="pg-tag-more">
+                  <button type="button" onClick={() => setOpenFor(wanted)}>
+                    {SHOW_GUESS}
+                  </button>
+                </span>
+              )}
               {(state === "found" || picking) && (
                 <span className="pg-tag-more">
                   <button type="button" onClick={() => onAsk(askForAnother(written))}>

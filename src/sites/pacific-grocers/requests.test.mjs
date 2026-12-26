@@ -416,10 +416,246 @@ test(`a "no" in any words never shows what they turned away (${TURNED_AWAY.lengt
     assert.ok(turned.length > 0, each);
     const shown = "items" in answer ? answer.items.map((one) => one.name.toLowerCase()) : [];
     assert.deepEqual(shown.filter((name) => turned.some((word) => name.includes(word))), [], each);
-    if (shown.length === 0) assert.match(sentence(wordsFor(answer)), /^(?:We can’t tell from here\. (?:Ask us|Tell us what to leave out and we’ll check)|Only eleven of our 5,000\+ products are shown here\. Ask us about it)\.$/, each);
+    if (shown.length === 0) assert.match(sentence(wordsFor(answer)), /^(?:We can’t tell from here\. (?:Ask us|Tell us what to leave out and we’ll check)|Only eleven of our 5,000\+ products are shown here\. Ask us about it|We may have read that wrong, so we haven’t guessed)\.$/, each);
     assert.ok(rulesOut(each), each);
     assert.equal(askFor(each).question, each);
   }
+});
+
+/** Forty more, written before the check for them was: none uses a phrase the site knows. */
+const NOT_A_SEARCH = [
+  "the treet keeps coming back dented", "nobody here eats vienna sausage anymore", "arizona collects dust on our shelf", "clorox gave my cleaner a rash", "beef stew sits there for months", "we switched from armour to spam", "I regret the last fruit punch order", "please lay off the mucho mango",
+  "watermelon went bad last time", "the owner hates arizona", "potted meat is the one we can't move", "treet got us complaints", "time to retire the beef stew", "our customers turned on vienna sausage", "the lemonade one is a flop", "armour lost our business",
+  "kids threw the fruit punch away", "arizona is dead to us", "swap out the treet", "let the clorox go", "toilet bowl cleaner isn't our thing", "we've moved past vienna sausage", "beef stew was a mistake", "mucho mango never sold",
+  "the boss vetoed arizona", "return the potted meat", "send the treet back", "ease up on the watermelon", "fruit punch gathers cobwebs", "cross clorox off", "vienna sausage gives me heartburn", "the doctor told me to quit beef stew",
+  "arizona tasted off", "armour is on our blacklist", "treet can wait", "hide the lemonade from the kids", "remove fruit punch please", "clorox smell makes us sick", "phase out the potted meat", "who even likes beef stew",
+];
+const [, notPlain = ""] = /NOT_PLAIN\s*=\s*\[([\s\S]*?)\n\];/.exec(fs.readFileSync(new URL("../../../scripts/plain-check.mjs", import.meta.url), "utf8")) ?? [];
+
+test("a sentence that isn't a plain search brings out nothing, and names nothing", () => {
+  const kit = [...notPlain.matchAll(/"((?:[^"\\]|\\.)+)"/g)].map(([, line]) => line);
+  assert.ok(kit.length > 50, `${kit.length} lines read from the kit`);
+  const all = [...NOT_A_SEARCH, ...kit.flatMap((line) => ["treet", "vienna sausage", "beef stew", "mucho mango", "arizona", "toilet bowl cleaner"].map((name) => line.replaceAll("X", name)))];
+  const wrong = [];
+  for (const typed of all) {
+    const answer = answerTo(typed, true);
+    if ("items" in answer) wrong.push(typed);
+    if (!answer.guess) continue;
+    assert.equal(sentence(wordsFor(answer)), "We may have read that wrong, so we haven’t guessed.", typed);
+    const said = `${spokenFor(answer, "it")} ${askLabel(answer, typed)}`;
+    assert.ok(!PUBLISHED_ITEMS.some((one) => said.includes(one.short) || said.includes(one.brand)), typed);
+    assert.deepEqual([askFor(typed).about, askFor(typed).question, askFor(typed).suggest], [[], typed, undefined], typed);
+    assert.ok(rulesOut(typed), typed);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+/** Four rounds of ordinary searches, each written before it was tried. The first of them tripped on 15 in 50, and the last on 8 in 40. */
+const ORDINARY = [
+  "2 cases treet for the canteen",
+  "quote on arizona for our gas station",
+  "beef stew by the pallet to Yigo",
+  "vienna sausage for the school lunch program",
+  "do you deliver arizona to Merizo on Saturdays",
+  "need treet and vienna before Thursday",
+  "cheapest luncheon meat you have",
+  "price per case mucho mango",
+  "clorox cleaner for hotel bathrooms",
+  "how long do you keep beef stew in stock",
+  "arizona watermelon for a beach party",
+  "5 cs potted meat, 2 cs beef stew, thanks",
+  "is the fruit punch cold",
+  "looking for treet for typhoon supplies",
+  "stocking up for typhoon season, 10 cases vienna",
+  "who do I call about arizona",
+  "can my driver pick up 4 cases treet",
+  "treet for our church fiesta next month",
+  "do you have vienna for resale",
+  "new store opening, need armour items",
+  "hi po, may treet ba kayo",
+  "sari sari store needs vienna sausage",
+  "hello from Tinian, need beef stew",
+  "how many cans in a case of beef stew",
+  "same order as last month, 3 cases mango",
+  "wholesale price arizona 20 oz",
+  "toilet bowl cleaner for apartments",
+  "my store in Dededo ran out of treet",
+  "do you carry armour potted meat",
+  "arizona for vending machines",
+  "mucho mango pallet price delivered",
+  "vienna sausage chicken flavor",
+  "beef stew emergency run tonight",
+  "can I get an invoice for 6 cases treet",
+  "arizona fruit punch for football tournament",
+  "any discount on 20 cases beef stew",
+  "treet, vienna, stew for hurricane kits",
+  "need clorox today for our housekeeping crew",
+  "what flavors of arizona do you have",
+  "ship 10 cases vienna to Chuuk",
+  "fiesta on Sunday, need 8 cases arizona",
+  "when is the next shipment of treet",
+  "lemonade for the golf course",
+  "armour vienna 6 packs for camping",
+  "does arizona come in smaller bottles",
+  "restaurant opening in Tumon needs clorox",
+  "good morning! 3 cases of potted meat pls",
+  "looking to buy beef stew for my food truck",
+  "treet expiration date",
+  "let me know when mucho mango is available",
+  "arizona for the snack bar at the pool",
+  "send me the price of potted meat",
+  "4 cases vienna sausage, charge to our account",
+  "is there a minimum for beef stew",
+  "clorox for our laundromat",
+  "treet for a hundred people",
+  "planning a baptism, need mucho mango x 5",
+  "how fast can you get treet to Agat",
+  "beef stew for my crew on the boat",
+  "do the armour cans have pull tops",
+  "we go through 3 cases of vienna a week",
+  "arizona watermelon in time for Liberation Day",
+  "can you match a price on treet",
+  "bulk rate for vienna sausage",
+  "new customer here, want arizona",
+  "what does a case of potted meat weigh",
+  "armour for the commissary",
+  "is beef stew sold by the case",
+  "I run a food truck and want lemonade",
+  "treet to stock our dive shop",
+  "delivery fee for 1 case arizona",
+  "hey, got any mucho mango today?",
+  "send 2 cases beef stew to Hagatna by noon",
+  "where can I find armour treet on island",
+  "we need more toilet bowl cleaner",
+  "could someone call me about vienna sausage",
+  "first time ordering, 1 case treet",
+  "is mucho mango popular",
+  "put me down for 6 cases of fruit punch",
+  "treet x 3, vienna x 2, stew x 1",
+  "how big is the clorox bottle",
+  "do you have watermelon in stock this week",
+  "arizona drinks for karaoke bar",
+  "manager wants 10 cases arizona Friday",
+  "send rep to talk about armour products",
+  "our tenants ask for clorox",
+  "do you restock arizona weekly",
+  "50 cases beef stew for relief boxes",
+  "which arizona sells the most",
+  "treet and eggs for breakfast plates",
+  "vienna sausage pack of 6 price",
+  "need a receipt with my potted meat order",
+  "arizona fruit punch, ice cold for beach day",
+  "standing order: 5 cases vienna every Monday",
+  "treet for my mom's store in Umatac",
+  "add 2 more cases of mango to my order",
+  "picking up 3 cases beef stew tomorrow at 9",
+  "does treet need refrigeration",
+  "restocking arizona for summer",
+  "hoping to get vienna sausage before the holiday",
+  "treet for the night shift at the hospital",
+  "I'd like a standing delivery of vienna sausage",
+  "how do I order beef stew from you",
+  "arizona six cases, invoice to Pacific Cafe",
+  "is there tax on clorox",
+  "got a wedding coming up and need lots of mucho mango",
+  "do you have beef stew by the dozen",
+  "2 pallets arizona, forklift on site",
+  "my cousin wants vienna sausage for his boat trip",
+  "which size of arizona is cheapest",
+  "cleaning company looking for clorox in bulk",
+  "treet musubi plates for lunch, need 3 cases",
+  "are you open Saturday to pick up vienna",
+  "how much would 15 cases of potted meat run me",
+  "beef stew and white rice for a school field trip",
+  "arizona watermelon for the tennis club",
+  "send treet with the next truck to Yona",
+  "I heard you carry armour",
+  "can I mix arizona flavors in one case",
+  "vienna sausage for soldiers on training",
+  "want a sample of mucho mango",
+  "clorox toilet cleaner for a nail salon",
+  "do you sell treet to the public",
+  "we serve beef stew every Tuesday",
+  "potted meat for hiking snacks",
+  "please confirm price for arizona fruit punch",
+  "looking at treet for our breakfast menu",
+  "order for pickup: treet 2, stew 3",
+  "need arizona ASAP, freezer truck ok",
+  "email me a quote for toilet bowl cleaner",
+  "what is the shelf life of vienna sausage",
+  "Guam Island Fiesta needs 30 cases arizona",
+  "new restaurant, small order of treet to start",
+  "fruit punch for kids party of 40",
+  "armour price sheet please",
+  "one of each arizona flavor",
+  "do you accept checks for a beef stew order",
+  "vienna sausage in a big can",
+  "arizona for our tour bus guests",
+  "can treet be delivered to Andersen gate",
+  "restaurant week special, need beef stew",
+  "hello, checking on price of clorox",
+  "the store needs mango and watermelon by Monday morning",
+  "is potted meat halal",
+  "need a case of vienna sausage for my nephew",
+  "treet, 12 cans, today if possible",
+  "wondering about cost of arizona for a carwash fundraiser",
+  "4 more cases of beef stew like last time",
+  "do you guys supply arizona to schools",
+  "fruit punch and lemonade for bingo night",
+  "treet and stew for our hardware store break table",
+  "arizona fruit punch, 2 cases, net 30",
+  "vienna sausage to go with our sari-sari orders",
+  "could you quote beef stew for a youth group",
+  "clorox toilet cleaner, how strong is it",
+  "bring 5 cases mucho mango on your Monday route",
+  "interested in armour for my mini mart",
+  "arizona for the chapel bake sale",
+  "do you have a flyer with treet on it",
+  "treet by the case, cash on delivery",
+  "vienna sausage for bento boxes",
+  "beef stew, how many servings per can",
+  "hotel buffet needs 6 cases watermelon arizona",
+  "any chance of getting treet this afternoon",
+  "lemonade strawberry for the marathon volunteers",
+  "can I return empty pallets when I get arizona",
+  "looking to resell mucho mango at the flea market",
+  "potted meat sandwiches for a wake",
+  "what else comes with vienna sausage",
+  "clorox for the gym showers",
+  "is the armour vienna the same as in the States",
+  "arizona cans or bottles",
+  "treet for my grandmother's store",
+  "10 cases vienna, deliver to loading area behind Payless",
+  "beef stew for a fishing derby",
+  "how many arizona fit on a pallet",
+  "fruit punch refill for our cooler",
+  "place an order for treet",
+  "monthly delivery of clorox to our office",
+  "beef stew available at Kmart?",
+  "do you sell arizona in Rota",
+  "want to try armour potted meat",
+  "half pallet of vienna sausage, half pallet of treet",
+  "treet fried rice special, 4 cases a week",
+  "mucho mango for the car show",
+  "my boss asked for armour prices",
+  "toilet bowl cleaner for the airport restrooms",
+  "vienna sausage in stock now?",
+  "reserve 3 cases treet for Friday",
+  "who is the sales rep for arizona",
+];
+
+test(`and on ${ORDINARY.length} more it stays quiet for 19 in 20`, () => {
+  const tripped = ORDINARY.filter((typed) => answerTo(typed, true).guess);
+  assert.ok(tripped.length * 20 <= ORDINARY.length, tripped.join(" | "));
+});
+
+test("and it stays quiet on ordinary searches", () => {
+  const [, plain = ""] = /const PLAIN\s*=\s*\[([\s\S]*?)\n\];/.exec(fs.readFileSync(new URL("../../../scripts/plain-check.mjs", import.meta.url), "utf8")) ?? [];
+  const kit = [...plain.matchAll(/"((?:[^"\\]|\\.)+)"/g)].flatMap(([, line]) => ["treet", "vienna sausage", "mucho mango"].map((name) => line.replaceAll("X", name)));
+  assert.ok(kit.length > 60);
+  const plainly = [...Object.values(groups).flat().filter(([, , items]) => items).map(([typed]) => typed), ...kit];
+  const tripped = plainly.filter((typed) => answerTo(typed, true).guess);
+  assert.ok(tripped.length * 100 < plainly.length * 2, `${tripped.length} of ${plainly.length}: ${tripped.join(" | ")}`);
 });
 
 test("a misspelled item they turned away stays out, with \"for us\", a second one, or inside an order", () => {

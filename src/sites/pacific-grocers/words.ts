@@ -96,6 +96,14 @@ export function asksInside(typed: string, ours: (word: string) => boolean): stri
 export const asksClaim = (typed: string) =>
   new RegExp(`\\b(?:organic|unsweetened|sugarless|unsalted|decaf\\w*|low[ -]cal|lower|diet(?! (?:coke|pepsi|sprite|dr|7|mountain|soda|cola|root)))\\b|\\b(?:${HELD_BACK})[ -]?free\\b|\\b(?:no|not|low|less|zero|0|without|reduced|non|light)[ -](?:any |added |in |much )*(?:${HELD_BACK})\\b`, "i").test(typed);
 export const isContext = (word: string) => SENTENCE.has(word) || PACKING.has(word) || NEGATIONS.has(word) || TIME.has(word) || LABEL.has(word) || isPlace(word);
+/** Ordinary words that can turn a sentence around: "send it back", "over it", "treet has to go", "leave it off". */
+const TURNS = list(
+  "over under off out up down about around into around back less few fewer instead without except minus no not dont doesnt didnt cant wont isnt arent wasnt werent havent hasnt shouldnt couldnt wouldnt never ever yet again once twice hold holds holding keep keeps last lasts left leave go goes going gone went was be been being did done doing return returns refund refunds replace replaced recall recalled wrong damaged missing delay delayed problem problems issue change changed changes " +
+    "different another nobody somewhere unable stop use used discontinued sometimes close closed far sorry rather put puts substitute substitutes alternative alternatives nothing taken took expire expires expired skip omit omitting avoid avoiding exclude excluding wo end ends lost lose had else both only just but if because as how why who whos too very really so",
+);
+export const mayTurn = (word: string) => TURNS.has(word) || NEGATIONS.has(word);
+/** Ordinary asking and ordering, and nothing that could mean no. */
+export const isPlain = (word: string) => isContext(word) && !TURNS.has(word) && !NEGATIONS.has(word);
 /** Beside a brand and one of its items ("Arizona, just the mango by Friday"), these don't turn that one away. */
 const ONLY = list("just only also too especially mostly mainly like such as including include includes for to at on by my our this that these those here what which whats how much many is it be deliver delivers delivery delivered price prices pricing cost costs quote thats first second both all every another different if send bring");
 export const singlesOut = (word: string | undefined, typed: string) => (word ? ONLY.has(word) || TIME.has(word) || isPlace(word) || PACKING.has(word) || /^x?\d|^x$/.test(word) : /^[$@%#"'“”‘’]+$/.test(typed));
