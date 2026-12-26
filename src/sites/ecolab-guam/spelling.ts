@@ -16,7 +16,10 @@ const SPELLINGS: [RegExp, string][] = [
   [/\bbar ?mats?\b/g, "bar mat"],
   [/\becolab(?=[a-z])/g, "ecolab "],
   [/\bfoaming\b/g, "foam"],
-  [/\bclo?rox\b/g, "bleach"],
+  [/\b[ck]h?l[oae]r[oae]x\b/g, "bleach"],
+  // "Sabon" and "habon" are Filipino and CHamoru for soap.
+  [/\b[sh]abon\b/g, "soap"],
+  [/\brinse ?a[iy]?des?\b/g, "rinse aid"],
   [/([a-z])(?=\d)|(\d)(?=[a-z])/g, "$1$2 "],
   [/\bthree\b/g, "3"],
   [/\b3 (?:comp|compartments|bay|basin)\b/g, "3 compartment"],
@@ -89,6 +92,8 @@ const WRITTEN = new Set(
     ...PRODUCTS.flatMap((p) => [p.name, ...(p.names ?? []), ...(p.models ?? [])]),
     // What a question can be about, over and above a product.
     "silver silverware tarnished ammonia vinegar bleach broken repair leaking clogged draining dispensing delivery deliver delivered hiring address temperature technician maintenance gasket safety machine hours",
+    // What can happen with a chemical.
+    "splash splashed spill spilled swallow swallowed burned burning drank skin eyes accident accidentally",
     "dishwasher dishwashers dishmachine dishwashing undercounter bathroom restroom cockroaches degreaser descaler delimer exterminator",
   ].flatMap((t) => plain(t).split(" ")).filter((w) => /^[a-z]{4,}$/.test(w)),
 );
@@ -112,10 +117,21 @@ function slips(a: string, b: string): number {
 }
 
 /** "clorine" is chlorine. A real word is never a slip for another one: "live" isn't "lime". */
+const RESPELLED = new Map<string, string>();
 export function respell(word: string): string {
+  let right = RESPELLED.get(word);
+  if (right === undefined) {
+    if (RESPELLED.size > 2000) RESPELLED.clear();
+    RESPELLED.set(word, (right = nearest(word)));
+  }
+  return right;
+}
+function nearest(word: string): string {
   if (SLIPS.has(word)) return SLIPS.get(word)!;
   const one = single(word);
   if (!/^[a-z]{4,}$/.test(word) || [word, one].some((w) => WRITTEN.has(w) || REAL_WORDS.has(w))) return word;
+  // Nothing here is that long, whatever was pasted.
+  if (word.length > 24) return word;
   const allowed = word.length >= 9 ? 2 : 1;
   const near = [...WRITTEN, ...PAIRS.keys()]
     .filter((k) => k[0] === word[0] && Math.abs(k.length - word.length) <= allowed + 1)

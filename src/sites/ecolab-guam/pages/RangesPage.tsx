@@ -1,3 +1,4 @@
+import { FirstAid } from "../components/FirstAid";
 import { TapedSheet, TileWall } from "../components/WallSheet";
 import { BRANCH, EMERGENCY, FIRST, FRESH, HARDNESS, LOG_IT, OTHER_PRODUCT, RANGE_USED, TESTS, WET } from "../data";
 
@@ -103,7 +104,7 @@ export function RangesPage() {
               <p>{FIRST.join(" ")} Hard, nonporous items only.</p>
               <p className="eg-field-limit">{WET} Drain thoroughly and air dry. No rinse.</p>
               <p>{FRESH}</p>
-              <p>{RANGE_USED}</p>
+              <p>{RANGE_USED.replace("We use", "This sheet uses")}</p>
             </div>
           </section>
 
@@ -111,31 +112,31 @@ export function RangesPage() {
             <p>
               <b>Never mix chemicals. Use water only.</b>
             </p>
+            <FirstAid />
             <p>
-              Splashed, swallowed or breathed in? Fresh air. Rinse eyes 15 to 20 minutes. Call{" "}
-              <a href={EMERGENCY.href}>{EMERGENCY.line}</a> or <a href="tel:911">911</a>.
+              Then call the label’s emergency line, <a href={EMERGENCY.href}>{EMERGENCY.line}</a>, or <a href="tel:911">911</a>.
+            </p>
+          </section>
+
+          <section className="eg-steps">
+            <h2>Out of range?</h2>
+            <ol>
+              <li>Stop.</li>
+              <li>
+                Dish machine: adjust the sanitizer dispenser. Third sink: prepare fresh sanitizer at{" "}
+                <span className="eg-reg">200 ppm</span>.
+              </li>
+              <li>Test again. {LOG_IT}</li>
+              <li>Ask your manager or call before using those dishes.</li>
+            </ol>
+            <p>
+              Need help? Call Ecolab Guam:{" "}
+              <a href={BRANCH.phoneHref} className="eg-reg">
+                {BRANCH.phone}
+              </a>
             </p>
           </section>
         </div>
-
-        <section className="eg-steps">
-          <h2>Out of range?</h2>
-          <ol>
-            <li>Stop.</li>
-            <li>
-              Dish machine: adjust the sanitizer dispenser. Third sink: prepare fresh sanitizer at{" "}
-              <span className="eg-reg">200 ppm</span>.
-            </li>
-            <li>Test again. {LOG_IT}</li>
-            <li>Ask your manager or call before using those dishes.</li>
-          </ol>
-          <p>
-            Need help? Call Ecolab Guam:{" "}
-            <a href={BRANCH.phoneHref} className="eg-reg">
-              {BRANCH.phone}
-            </a>
-          </p>
-        </section>
 
         <div className="eg-print-bar">
           <p>One letter-size page, with a week’s log. It prints in black to save ink.</p>

@@ -24,19 +24,22 @@ export function HomePage() {
   return (
     <>
       <section className="eg-hero">
-        <div className="eg-hero-head">
-          <div>
-            <p className="eg-what">
-              <b>{WHO}</b> {WHAT_WE_DO}
-            </p>
-            <h1>What did your strip read?</h1>
-            <p className="eg-hint">
-              <b>Match your kit’s chart, then tap the number.</b> {COLORS_NOTE}
-            </p>
-          </div>
+        <StripChart
+          test={test}
+          intro={
+            <>
+              <p className="eg-what">
+                <b>{WHAT_WE_DO}</b> {WHO}
+              </p>
+              <h1>What did your strip read?</h1>
+              <p className="eg-hint">
+                Match your kit’s chart, then tap the number. {COLORS_NOTE}
+              </p>
+            </>
+          }
+        >
           <TestSwitch value={id} onChange={choose} />
-        </div>
-        <StripChart test={test} />
+        </StripChart>
         <div className="eg-note">
           <p>
             {test.note && <span className="eg-wide">{test.note} </span>}

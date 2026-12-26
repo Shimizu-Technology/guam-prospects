@@ -1,4 +1,4 @@
-import type { Pad, Product, StripTest } from "./data.ts";
+import { amount, type Pad, type Product, type Reading, type StripTest } from "./data.ts";
 import { namedIn } from "./find.ts";
 import { needs } from "./needs.ts";
 import { ruledOut } from "./ruled-out.ts";
@@ -11,10 +11,13 @@ import { ruledOut } from "./ruled-out.ts";
 
 export interface AskAbout {
   title: string;
-  /** What was tapped, and any limit on its label. */
+  /** What was tapped. */
   about: [label: string, value: string][];
+  /** A limit on its label. The buyer sees it in the form, and it isn't part of the message. */
+  note?: string;
   question: string;
-  questionLabel?: string;
+  /** The box opens with their own search, so Remove leaves it alone. */
+  typed?: boolean;
   /** A plain question to add with a tap, when the box holds only what was typed. */
   suggest?: string;
 }
@@ -25,7 +28,7 @@ export interface Pack {
   also?: string;
 }
 
-const SILVER: [string, string] = ["Silver", "Ultra San™ is not for silver or silver plate."];
+const SILVER = "Ultra San™ is not for silver or silver plate.";
 
 function plainQuestion(p: Product, name?: string): string {
   if (name) return `Is ${p.models?.includes(name) ? `the ${name}` : name} available on Guam, and what does it cost?`;
@@ -35,32 +38,27 @@ function plainQuestion(p: Product, name?: string): string {
   return `${p.be ?? "Is"} ${p.name} available on Guam, and what ${p.be?.startsWith("Are") ? "do they" : "does it"} cost?`;
 }
 
-const asTyped = (typed: string, plain: string) => (typed.trim() ? { question: typed, suggest: plain } : { question: plain, suggest: plain });
+const asTyped = (typed: string, plain: string) => (typed.trim() ? { question: typed, suggest: plain, typed: true } : { question: plain, suggest: plain });
 
 const codeIn = (typed: string, code = "") => !!code && typed.replace(/\D/g, " ").split(/\s+/).join("").includes(code.replace(/\D/g, ""));
-/** A code Ecolab has printed for two packs says both, whichever the buyer meant. */
-function packRows(p: Product, typed: string, pack?: Pack): [string, string][] {
-  const both = (k: Pack) => (k.also ? `\nEcolab also prints this code for ${k.also}. Which one is it?` : "");
-  if (pack) return [["Pack", `${pack.code ? `${pack.size} (${pack.code})` : pack.size}${both(pack)}`]];
-  return (p.packs ?? []).filter((k) => k.also && codeIn(typed, k.code)).map((k) => [`Code ${k.code}`, `Ecolab prints it for ${k.size} and for ${k.also}. Which one is it?`]);
-}
-
 /** The Ask button on a row, or one of its packs. `closest` is a row shown because nothing fit all the words. */
 export function askAboutProduct(p: Product, typed = "", pack?: Pack, closest = false): AskAbout {
   // One thing named inside the row, like Lime-A-Way or a model, is what this is about.
   const named = typed.trim() ? namedIn(ruledOut(typed).rest).filter((n) => n.p === p) : [];
   const inside = named.filter((n) => n.says !== p.name);
   const name = inside.length === 1 ? inside[0]!.says : undefined;
-  const plain = plainQuestion(p, name);
+  // Ecolab has printed this code for two packs. The page says so, and asking which is theirs to add.
+  const two = pack ? (pack.also ? pack : undefined) : p.packs?.find((k) => k.also && codeIn(typed, k.code));
+  const plain = two ? `Is ${two.code} the ${two.size} or the ${two.also} pack, and what does it cost?` : plainQuestion(p, name);
   return {
     title: `Ask about ${name ?? p.inAsk ?? p.name}`,
     about: [
       [closest && named.length === 0 ? "Closest item listed" : p.program ? "Program" : "Product", name && p.models ? `${name} dish machine` : (name ?? p.name)],
-      ...packRows(p, typed, pack),
-      ...(p.caution ? [p.caution] : []),
-      ...(p.id !== "ultra-san" && needs(typed).includes("silver") ? [SILVER] : []),
+      ...(pack ? [["Pack", pack.code ? `${pack.size} (${pack.code})` : pack.size] satisfies [string, string]] : []),
     ],
+    note: [p.caution && `Label says: ${p.caution}`, p.id !== "ultra-san" && needs(typed).includes("silver") && SILVER].filter(Boolean).join(" ") || undefined,
     ...asTyped(typed, plain),
+    ...(two && !typed.trim() ? { question: "" } : {}),
   };
 }
 
@@ -75,6 +73,7 @@ export const askAnything = (typed = "", priced = true): AskAbout => ({
   title: "Ask a question",
   about: [],
   question: typed.trim() ? typed : "",
+  typed: !!typed.trim(),
   suggest: !typed.trim() ? "What do you have on Guam, and what does it cost?" : priced ? "What does this cost, and is it available on Guam?" : "Can you call me back about this?",
 });
 
@@ -84,14 +83,16 @@ export const askAboutPad = (pad: Pad): AskAbout => ({
   ...asTyped("", `What do you have on Guam for ${pad.inAsk}?`),
 });
 
-/** The chart has six numbers and a kit can show others, so only the cook can say what it read. */
-export const askAboutReading = (test: StripTest): AskAbout => ({
-  title: "Ask about this reading",
-  about: [
-    ["Test", `${test.place}, ${test.strip.toLowerCase()}`],
-    ["Product", test.product],
-    ["Label says", test.caution],
-  ],
-  question: "",
-  questionLabel: "What did your kit read, and what do you need to know?",
-});
+/** The number they tapped is in the question, where they can change it. Each reading keeps its own draft. */
+export function askAboutReading(test: StripTest, reading: Reading): AskAbout {
+  const read = amount(reading).replace(/\u00a0/g, " ");
+  return {
+    title: `Ask about ${read}`,
+    about: [
+      ["Test", `${test.place}, ${test.strip.toLowerCase()}`],
+      ["Product", test.product],
+    ],
+    note: `Label says: ${test.caution}`,
+    ...asTyped("", `My ${test.strip.toLowerCase()} read ${read}. What should I do?`),
+  };
+}

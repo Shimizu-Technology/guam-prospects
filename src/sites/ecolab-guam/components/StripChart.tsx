@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useAsk } from "../ask";
-import { amount, BASE, BRANCH, LOG_IT, TESTS, type Reading, type StripTest } from "../data";
+import { amount, ASK_FIRST, BASE, BRANCH, LOG_IT, TESTS, type Reading, type StripTest } from "../data";
 import { askAboutReading } from "../questions";
 
 const LAST = 5;
@@ -90,27 +90,56 @@ function Waiting({ test, asked, note }: { test: StripTest; asked: number; note?:
   );
 }
 
-function Answer({ test, reading }: { test: StripTest; reading: Reading }) {
+/** The number that was tapped, whether it's in range, what to do, and who to ask before using the dishes. */
+function Said({ reading }: { reading: Reading }) {
+  return (
+    <>
+      <p className="eg-number">
+        <Mark r={reading} /> <span>ppm</span>
+      </p>
+      <p className="eg-act">
+        <b>{reading.verdict}</b> {reading.act}
+      </p>
+      {reading.out && <p className="eg-first">{ASK_FIRST}</p>}
+    </>
+  );
+}
+
+/** The rest of the answer. On a phone, what was said is already at the top of the screen. */
+function Answer({ test, reading, said }: { test: StripTest; reading: Reading; said?: boolean }) {
   const ask = useAsk();
+  const why = (
+    <p className="eg-why" data-long={reading.why.length > 200 ? "" : undefined}>
+      {reading.why}
+    </p>
+  );
+  const acts = (
+    <div className="eg-acts">
+      <Call now={reading.out} />
+      <button type="button" className="eg-link" onClick={() => ask(askAboutReading(test, reading))}>
+        Ask about this reading
+      </button>
+    </div>
+  );
+  if (!said)
+    return (
+      <>
+        <div className="eg-col">{why}</div>
+        <div className="eg-col">
+          <Uses test={test} />
+          {acts}
+        </div>
+      </>
+    );
   return (
     <>
       <div className="eg-col">
-        <p className="eg-number">
-          <Mark r={reading} /> <span>ppm</span>
-        </p>
-        <p className="eg-act">{reading.act}</p>
+        <Said reading={reading} />
         <Uses test={test} />
       </div>
       <div className="eg-col">
-        <p className="eg-why" data-long={reading.why.length > 200 ? "" : undefined}>
-          {reading.why}
-        </p>
-        <div className="eg-acts">
-          <Call now={reading.out} />
-          <button type="button" className="eg-link" onClick={() => ask(askAboutReading(test))}>
-            Ask about this reading
-          </button>
-        </div>
+        {why}
+        {acts}
       </div>
     </>
   );
@@ -121,10 +150,11 @@ function Answer({ test, reading }: { test: StripTest; reading: Reading }) {
  * a reading. The paper has a lane of its own that never overlaps a button, so there is nothing
  * behind it to press, and it isn't a control: it goes to the number that was tapped.
  *
- * Wide screens run the numbers along the top and print the answer on the paper; phones stack them
- * and run the strip down the side.
+ * Wide screens run the numbers along the top and print the answer on the paper. Phones stack them, run
+ * the strip down the side, and put the answer where the introduction was, above the numbers. The page
+ * never moves after a tap, so the next one always lands on what the cook is looking at.
  */
-export function StripChart({ test }: { test: StripTest }) {
+export function StripChart({ test, intro, children }: { test: StripTest; intro: ReactNode; children: ReactNode }) {
   const stacked = useStacked();
   /** Null until someone taps a number. */
   const [index, setIndex] = useState<number | null>(null);
@@ -138,40 +168,15 @@ export function StripChart({ test }: { test: StripTest }) {
     setAsked(0);
   }
   const numbers = useRef<HTMLDivElement>(null);
-  const below = useRef<HTMLDivElement>(null);
-  const later = useRef(0);
-  const tapped = useRef<{ x: number; y: number; time: number; moved: boolean }>(null);
-  useEffect(() => () => window.clearTimeout(later.current), [test.id]);
 
   const position = index ?? PARKED;
   const reading = index === null ? undefined : test.readings[index];
   const side = !reading ? "both" : position < 3 ? "right" : "left";
   const [from, to] = paperEnds(position);
 
-  function choose(i: number, { detail, clientX: x, clientY: y, timeStamp: time }: MouseEvent) {
-    // The page may just have come up under a slow double tap. The same spot again so soon is the same tap.
-    const { current: last } = tapped;
-    if (detail > 0 && last?.moved && time - last.time < 1000 && Math.hypot(x - last.x, y - last.y) < 24) return;
-    tapped.current = { x, y, time, moved: false };
+  function choose(i: number) {
     setIndex(i);
     setAsked(0);
-    window.clearTimeout(later.current);
-    later.current = window.setTimeout(showAnswer, 280);
-  }
-
-  /**
-   * On a short phone the answer starts under the screen, so just enough of it comes up to read what to
-   * do. It waits for a double tap to finish.
-   */
-  function showAnswer() {
-    const act = below.current?.querySelector("[data-on] .eg-act");
-    const under = act ? act.getBoundingClientRect().bottom + 8 - window.innerHeight : 0;
-    if (under <= 0) return;
-    if (tapped.current) tapped.current.moved = true;
-    window.scrollBy({
-      top: under,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    });
   }
 
   /** The arrows walk along the numbers the way they look. Enter or Space chooses one, like a tap. */
@@ -191,6 +196,18 @@ export function StripChart({ test }: { test: StripTest }) {
 
   return (
     <>
+      <div className="eg-hero-head">
+        <div className="eg-top" data-read={reading ? "" : undefined}>
+          <div className="eg-intro">{intro}</div>
+          {stacked &&
+            test.readings.map((r, i) => (
+              <div key={i} className="eg-said" data-on={i === index ? "" : undefined} aria-hidden={i !== index}>
+                <Said reading={r} />
+              </div>
+            ))}
+        </div>
+        {children}
+      </div>
       <div
         className="eg-chart"
         data-read={reading ? "" : undefined}
@@ -220,7 +237,7 @@ export function StripChart({ test }: { test: StripTest }) {
               data-ink={r.ink}
               aria-pressed={i === index}
               style={{ "--i": i } as CSSProperties}
-              onClick={(e) => choose(i, e.nativeEvent)}
+              onClick={() => choose(i)}
             >
               <span className="eg-mark">
                 <Mark r={r} />
@@ -250,7 +267,7 @@ export function StripChart({ test }: { test: StripTest }) {
                 data-wide={index === 0 || index === LAST ? "" : undefined}
                 key={side}
               >
-                {reading ? <Answer test={test} reading={reading} /> : <Waiting test={test} asked={asked} />}
+                {reading ? <Answer test={test} reading={reading} said /> : <Waiting test={test} asked={asked} />}
               </div>
             )}
           </div>
@@ -259,7 +276,7 @@ export function StripChart({ test }: { test: StripTest }) {
 
       {/* Every answer keeps its place here, so choosing one never changes the page's height. */}
       {stacked && (
-        <div ref={below} className="eg-below">
+        <div className="eg-below">
           <div className="eg-answer" data-on={reading ? undefined : ""} inert={!!reading}>
             <Waiting test={test} asked={asked} note />
           </div>
@@ -271,7 +288,7 @@ export function StripChart({ test }: { test: StripTest }) {
         </div>
       )}
       <p className="eg-sr" role="status" aria-atomic="true">
-        {reading && `${amount(reading)}. ${reading.act} ${reading.why}`}
+        {reading && `${amount(reading)}. ${reading.verdict} ${reading.act} ${reading.out ? `${ASK_FIRST} ` : ""}${reading.why}`}
         {!reading && asked > 0 && `No number chosen${asked % 2 ? "." : " yet."} Tap the number you got.`}
       </p>
     </>

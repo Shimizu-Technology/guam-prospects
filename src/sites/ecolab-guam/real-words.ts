@@ -135,6 +135,11 @@ wile wiles wiling wime wimping wine wines wining wiped wiper wipers wire wires w
 wishing wising wite wites wits wive wives wiving writ writs
 both bash batch batches bathe bats bate beth bench benches beech belch beachy guess guesses gust gusts cram creak creamy crease poll polls polo
 poor poop poof pooh sift sifts softy sort sorts server servers swerve serge taster tasty tasted tate
+still stills spell spells spelled spiel spiels spile skill skills skilled shill shills sill sills swill swills stilled
+spilt slash slashes slashed slasher splosh shin shins sken skid skids skim skims skip skips skit skits skein skeins
+skis spin spins spun dank exes eyed eves ewes emes shallow shallows shallower sallow scalloped scallops burring
+burying barring burling bunting busting buried burled burner burners burnet burred barred borned bused bursting
+accidental accidentals burden burdened burdens burlap spiller
 `
     .trim()
     .split(/\s+/),

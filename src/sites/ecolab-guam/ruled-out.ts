@@ -1,5 +1,6 @@
 import { dietRequest, saysNo } from "../../kit/diet.ts";
-import { PRODUCTS } from "./data.ts";
+import { PRODUCTS, SHARED_CODE } from "./data.ts";
+import { hasSize } from "./sizes.ts";
 import { corrected, plain, tokens } from "./spelling.ts";
 import { WORDS } from "./words.ts";
 
@@ -10,17 +11,24 @@ import { WORDS } from "./words.ts";
  */
 
 const DONT = String.raw`(?:do|does|can)(?:n?['’]?t|\s?not)`;
-const NOT = String.raw`\b(?:but not|(?:any|every)thing but|all but|other th[ae]n|in place of|non-?|apart from|aside from|besides|except(?:ing| for)?|exclud(?:e|ing)|instead of|rather than|without|w\/o|minus|sans|nothing with|omit(?:ting)?|avoid(?:ing)?|skip(?:ping)?|leave (?:out|off)|hates?|allergic to|never (?:use|send|want)|${DONT} (?:want|need|like|use|send|include|give|add|bring|take)(?: us| me)?|not)\s*(?<=[\s-])`;
+const NOT = String.raw`\b(?:(?:alternatives?|substitutes?) (?:to|for|of)|replacements? for|in lieu of|lacking|free (?:of|from)|(?:moving|switch(?:ing)?|move|going) (?:off|away from|from)|but not|(?:any|every)thing but|all but|other th[ae]n|in place of|non-?|apart from|aside from|besides|except(?:ing| for)?|exclud(?:e|ing)|instead of|rather than|without|w\/o|minus|sans|nothing with|omit(?:ting)?|avoid(?:ing)?|skip(?:ping)?|leave (?:out|off)|hates?|allergic to|never (?:use|send|want)|${DONT} (?:want|need|like|use|send|include|give|add|bring|take)(?: us| me)?|not)\s*(?<=[\s-])`;
 const NO = String.raw`(?<!\b(?:we|i|have|has|got|is|are|theres|there's|there)\s)\bno\s+(?!rinse\b(?! aid| additive| agent))`;
 const THE = String.raw`(?:(?:the|any|a|an|our|your|in|from)\s+){0,2}`;
 const JOINED = new RegExp(String.raw`^\s*(?:,?\s*n?or\b|and\b|&|\/)\s*(?:no\s+)?${THE}`, "i");
-const SIZE = /^\d+(?:\.\d+)?\s*-?\s*(?:g|gal|gals|gallons?|oz|ounces?|l|liters?)\b(?:\s+(?:ones?|sizes?|packs?|pails?|bottles?|jugs?))?/i;
+/** "No A, B or C": the comma is inside the no. */
+const LISTED = new RegExp(String.raw`^\s*,\s*(?=[^.;?!\n]*?\s*n?or\s)(?:no\s+)?${THE}`, "i");
+/** "No A, B and C" could be a no to all three, or an order for the last two. */
+const COULD_BE = /^\s*,(?![^.;?!\n]*\d)[^,.;?!\n]+?(?:,[^,.;?!\n]+?)*\s(?:and|&)\s/i;
+const SIZE = /^(?:\d+\s*(?:x|×|by|-)\s*)?\d+(?:\.\d+)?\s*-?\s*(?:g|gal|gals|gallons?|oz|ounces?|l|liters?)\b(?:\s+(?:ones?|sizes?|packs?|pails?|bottles?|jugs?|drums?|buckets?))?/i;
 
 const same = (text: string) => tokens(text).join(" ");
 /** Ruled out by name, but no row says whether it's in there. */
 const NOT_SAID = new Set(["ammonia", "acid", "vinegar", "alcohol", "latex", "phosphate", "fragrance", "perfume", "scent", "dye", "caustic", "lye", "peroxide"]);
+/** No row says this about itself either. */
+const UNSAID = /\b(?:un-?scented|scentless|odou?r-?less|un-?perfumed|hypo-?allergenic|un-?dyed)\b/i;
 /** What each name or word for a product rules out. */
 const RULES = new Map<string, Set<string>>();
+const PACK_CODES = new Map<string, string>();
 const rule = (words: string, id?: string) => {
   const key = same(words);
   if (!RULES.has(key)) RULES.set(key, new Set());
@@ -29,18 +37,25 @@ const rule = (words: string, id?: string) => {
 for (const p of PRODUCTS) {
   // A row that prints the name isn't listed, even when it covers other things too.
   for (const words of [p.name, ...(p.names ?? []), ...(p.models ?? []), ...WORDS[p.id]!.is]) rule(words, p.id);
-  for (const { code } of p.packs ?? []) if (code) rule(code, p.packs!.length === 1 ? p.id : undefined);
+  for (const { code = SHARED_CODE.code } of p.packs ?? []) {
+    rule(code, p.packs!.length === 1 ? p.id : undefined);
+    PACK_CODES.set(same(code), code);
+  }
 }
+
+/** How a machine is paid for. "No lease, just buy" still wants the machine. */
+for (const way of ["lease", "leasing", "rent", "rental", "training", "staff training"]) RULES.delete(way);
 
 /** "Hold the bleach", "we're done with Smartpower": no only when one of these comes right after. */
 const BRANDS = String.raw`(?:bleach|chlorin\w*|quat|ammonia|ultra ?san|oasis|smart ?power|solid (?:power|brilliance)|orange force|lime ?a ?way|pantastic|dip ?it|scout|sink (?:and )?surface|dry wipes?|blue towels?|aquanomic|bio ?care|stain ?blaster)`;
 const SOFT_NO = new RegExp(
-  String.raw`\b(?:hold|zero|done with|finished with|stop\w*|quit|enough|drop|dump|lose|scratch|against|forget|pass on|away from|less|x the|didnt|wasnt|werent|wouldnt|havent|leave|cancel\w*|remove|return\w*|swap\w*|switch\w*|replac(?:e|ing)|chang(?:e|ing)|moving|tired|sick)(?: \w+){0,4}? ${BRANDS}\b|\b${BRANDS}\b.*\b(?:rash|headaches?|itch\w*|sick|at home|is done|is over|didnt|doesnt|off (?:my|our|the|limits))\b|\b${BRANDS}less\b`,
+  String.raw`\b(?:hold|zero|done with|finished with|stop\w*|quit|enough|drop|dump|lose|scratch|against|forget|pass on|away from|less|x the|didnt|wasnt|werent|wouldnt|havent|leave|cancel\w*|remove|return\w*|swap\w*|switch\w*|replac(?:e|ing)|chang(?:e|ing)|moving|tired|sick)(?: \w+){0,4}? ${BRANDS}\b|\b${BRANDS}\b.*\b(?:rash|headaches?|itch\w*|sick|at home|is done|is over|didnt|doesnt|deal ?breaker|out of the question|away from|off (?:my|our|the|limits))\b|\b${BRANDS}less\b`,
 );
 /** These say no to a problem, or are part of what a thing is called. */
 const FINE = [
   /\bno[\s-]rinse\b|\b(?:touch|hands|streak|spot|lint|residue|scratch)[\s-]free\b|\b(?:no|without|not) (?:leav\w+ )?(?:streaks?|streaking|spots?|spotting|residue|scratch\w*|smears?|film|suds|foam)\b/gi,
   /\b(?:we|i|they|you|there)(?:['’]?s| is| are| have| has| got)? no\b|\b(?:we|i|they|you) (?:do ?n['’]?t|do not) have\b/gi,
+  /\b(?:no|not|dont want (?:to|a)|don['’]?t want (?:to|a)|without(?: a)?) (?:leas\w+|rent\w*|training|contract|delivery|install\w*)\b/gi,
   /\bno sub(?:s|stitut\w*)?\b|\bnothing (?:works|cuts|gets|removes|takes)\b|\bnot (?:enough|clean|clear|shiny|dry|drying|hot|cold|fresh|strong|getting|coming|too|very|working|so|good|bad)\b(?: out\b)?|\bwhy not\b|\bn['’]?t forget\b/gi,
   /\b(?:get|gets|getting|take|takes|taking|wash|washes|come|comes|coming|bring|pull)\b[^,;.\n]{0,40}\bout\b/gi,
   // "Grease that won't come off." With a chemical named after it, it's about the chemical.
@@ -48,58 +63,124 @@ const FINE = [
   // Removing stains, lime or roaches is the job. Removing the bleach isn't.
   new RegExp(String.raw`\bremov(?:e|es|ing)\b(?!(?:[\s-]\w+){0,4}[\s-]${BRANDS}\b)`, "gi"),
 ];
+/** "Bleach alternative", "a substitute for bleach", "Orange Force doesn't work for us": that one is what they don't want. */
+const AFTER = String.raw`(?:alternatives?|substitutes?|replacements?|(?:does|do|did|is|are|was|wo|ca)(?:n?['’]?t| not) (?:really )?(?:work|working|cut it|do the job|do it|do anything|do much|help|good enough|for us|an option|an? choice)|never work(?:s|ed)?|no good|is a no|=\\s*no)`;
+/** Equipment that doesn't work is a repair. */
+const EQUIPMENT = new Set(["dishmachines", "filtration", "hand-care", "pest-elimination"]);
 const PRINTED = PRODUCTS.flatMap((p) => [p.name, ...(p.names ?? []), ...(p.models ?? [])]);
 
-export function ruledOut(query: string, { no = true } = {}): { ids: Set<string>; rest: string; unread: boolean } {
+/** The codes of one size, as printed on any row. */
+const sized = (said: string) => PRODUCTS.flatMap((p) => p.packs ?? []).filter((k) => hasSize(said, k.size) || (k.also && hasSize(said, k.also))).map((k) => k.code ?? SHARED_CODE.code);
+
+interface RuledOut {
+  ids: Set<string>;
+  /** Codes of the packs they don't want, on rows they might. */
+  packs: Set<string>;
+  rest: string;
+  unread: boolean;
+}
+
+/** The last few answers, since one search asks more than once. */
+const ANSWERED = new Map<string, RuledOut>();
+export function ruledOut(query: string, { no = true } = {}): RuledOut {
+  const key = `${no} ${query}`;
+  let found = ANSWERED.get(key);
+  if (!found) {
+    if (ANSWERED.size > 200) ANSWERED.clear();
+    ANSWERED.set(key, (found = read(query, no)));
+  }
+  return found;
+}
+
+const DOESNT_WORK = new RegExp(String.raw`(?<![\w&™®-])((?:[\w&™®-]+\s+){0,4}[\w&™®-]+)\s*,?\s+${AFTER}\b(?:\s+(?:for|here|on|at|with) (?:us|me|our \w+|here))?`, "gi");
+const STARTS = { all: new RegExp(`(?<!\\bwhy\\s)(?:${NOT}|${NO})${THE}`, "gi"), named: new RegExp(`(?<!\\bwhy\\s)(?:${NOT})${THE}`, "gi") };
+
+function read(query: string, no: boolean): RuledOut {
   const ids = new Set<string>();
+  const packs = new Set<string>();
   let unread = false;
-  let rest = query;
+  let rest = query.replace(/\bnon(?=(?:chlor|bleach|quat|acid|ammonia|alcohol|latex))/gi, "non-");
+  /** A code is one pack of its row. A name is the row. */
+  const takeOut = (key: string) => {
+    for (const id of RULES.get(key) ?? []) ids.add(id);
+    const code = PACK_CODES.get(key);
+    if (code) packs.add(code);
+  };
+  // "Orange Force doesn't work for us", "bleach alternative".
+  rest = rest.replace(DOESNT_WORK, (all, before: string) => {
+    const words = before.split(/\s+/);
+    for (let n = 0; n < words.length; n += 1) {
+      const key = same(corrected(words.slice(n).join(" ")));
+      const found = RULES.get(key);
+      if (!found || [...found].some((id) => EQUIPMENT.has(id))) continue;
+      takeOut(key);
+      return `${words.slice(0, n).join(" ")} `;
+    }
+    return all;
+  });
   // "Keep the bleach out", "chlorine-free".
   for (const around of [/\b(?:keep|leave)\s+(?:the\s+|any\s+)?([\w -]{3,40}?)\s+out\b/gi, /(?<!\bis )\b(?!hands?\b|touch\b)([a-z]{3,}(?: \d{2,3})?)[ -]free\b/gi]) {
     rest = rest.replace(around, (all, said: string) => {
       const found = RULES.get(same(corrected(said)));
       if (!found) return all;
-      for (const id of found) ids.add(id);
+      takeOut(same(corrected(said)));
       return " ";
     });
   }
-  const start = new RegExp(`(?<!\\bwhy\\s)(?:${no ? `${NOT}|${NO}` : NOT})${THE}`, "gi");
+  const start = no ? STARTS.all : STARTS.named;
+  start.lastIndex = 0;
   for (let m = start.exec(rest); m; m = start.exec(rest)) {
     const after = rest.slice(m.index + m[0].length);
     const words = after.match(/^[^,;.?!\n]*/)![0].split(" ").slice(0, 6);
-    let cut = SIZE.exec(after)?.[0].length ?? 0;
-    for (let n = words.length; n > 0 && cut === 0; n -= 1) {
-      const said = words.slice(0, n).join(" ");
+    const size = SIZE.exec(after)?.[0];
+    if (size) for (const code of sized(size)) packs.add(code);
+    let cut = size?.length ?? 0;
+    // "Non-chlorine sanitizer" wants a sanitizer.
+    const least = /^non/i.test(m[0]);
+    for (let i = 1; i <= words.length && cut === 0; i += 1) {
+      const said = words.slice(0, least ? i : words.length + 1 - i).join(" ");
       // "Not sanitizing" is a fault, not a choice.
       const key = same(corrected(said));
       const found = /(?:ing|ed)$/i.test(said) ? undefined : RULES.get(key);
       if (!found && !NOT_SAID.has(key)) continue;
       if (!found) unread = true;
-      for (const id of found ?? []) ids.add(id);
+      // "Replacement for the ES-2000" is another machine.
+      if (!(/^(?:alternative|substitute|replacement)/i.test(m[0]) && [...(found ?? [])].some((id) => EQUIPMENT.has(id)))) takeOut(key);
       cut = said.length;
     }
     if (cut === 0) continue;
     // "No bleach or quat", "without bleach and ammonia": the next one is out too.
     let left = after.slice(cut);
-    for (let more = JOINED.exec(left); more; more = JOINED.exec(left)) {
-      const next = left.slice(more[0].length).split(/[\s,;.?!()]+/).slice(0, 4);
-      let n = next.length;
-      while (n > 0 && !RULES.has(same(corrected(next.slice(0, n).join(" ")))) && !NOT_SAID.has(same(corrected(next.slice(0, n).join(" "))))) n -= 1;
+    if (COULD_BE.test(left)) unread = true;
+    const next = () => LISTED.exec(left) ?? JOINED.exec(left);
+    for (let more = next(); more; more = next()) {
+      const alsoSize = SIZE.exec(left.slice(more[0].length))?.[0];
+      if (alsoSize) {
+        for (const code of sized(alsoSize)) packs.add(code);
+        left = left.slice(more[0].length + alsoSize.length);
+        continue;
+      }
+      const words = left.slice(more[0].length).split(/[\s,;.?!()]+/).slice(0, 4);
+      let n = words.length;
+      while (n > 0 && !RULES.has(same(corrected(words.slice(0, n).join(" ")))) && !NOT_SAID.has(same(corrected(words.slice(0, n).join(" "))))) n -= 1;
       if (n === 0) {
-        if (/^\s*(?:n?or|\/)/i.test(more[0])) unread = true;
+        if (/^\s*(?:,|n?or|\/)/i.test(more[0])) unread = true;
         break;
       }
-      const said = next.slice(0, n).join(" ");
-      for (const id of RULES.get(same(corrected(said))) ?? []) ids.add(id);
+      const said = words.slice(0, n).join(" ");
+      takeOut(same(corrected(said)));
       if (NOT_SAID.has(same(corrected(said)))) unread = true;
       left = left.slice(more[0].length + said.length);
     }
     rest = `${rest.slice(0, m.index)} ${left}`;
     start.lastIndex = m.index;
   }
+  // "Hand soap, not hand sanitizer": both are on the one row, and they want the row.
+  if (/\bhand ?soaps?\b/i.test(rest)) ids.delete("hand-care");
   const diet = dietRequest(query, { names: PRINTED });
   if (diet && diet.kind !== "contents") unread = true;
+  if (UNSAID.test(query)) unread = true;
   if (SOFT_NO.test(plain(corrected(rest)).replace(/\bdont forget\b/g, " "))) unread = true;
   if (saysNo(FINE.reduce((t, fine) => t.replace(fine, " | "), rest), PRINTED)) unread = true;
-  return { ids, unread, rest: rest.replace(/[^\S\n]+/g, " ").replace(/[\s,;]+$/, "").trim() };
+  return { ids, packs, unread, rest: rest.replace(/[^\S\n]+/g, " ").replace(/[\s,;]+$/, "").trim() };
 }
