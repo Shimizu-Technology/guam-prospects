@@ -1548,7 +1548,7 @@ function unsureIn(text: string): string[] {
   for (const pattern of [...RULES_OUT_NOTHING, ...EXPLAINS]) said = said.replace(pattern, " ");
   said = said.replace(LEFT_OVER, "$1");
   if (FIT.test(said) || /^\s*(?:can|could|will|would|do|does|which|what|is|are)\b|\?/i.test(said)) said = said.replace(WITH_WHAT, " ");
-  const coded = pairsOut(said)
+  const coded = pairsOut(said.replace(/([a-z])['’]s\b/gi, "$1s").replace(/^[ \t]*[-*•–]+[ \t]*/gm, ""))
     .replace(/[\w()#./-]*\d[\w()#./″"-]*/g, (all) => (/[a-z]/i.test(all) && !/^[\d./x×-]+(?:oz|in|mm|gal|lb|ct|pc|pcs|cs|pk|ply|mic|mil|ft|inch|comp|"|″)$/i.test(all) ? " itemcode " : all))
     .replace(TURNED, " itemcode ")
     .replace(/[a-z]{19,}/gi, "zqx")
@@ -1586,7 +1586,7 @@ function unsureIn(text: string): string[] {
   if (saysNo(plain.replaceAll("itemcode", "napkins"), NAMES)) return ["no"];
   // None of something is no order for it.
   if (/(?:^|[,;\n])\s*0\s+(?!\.)|\S\s+0\s*(?:$|[,;\n])/.test(text)) return ["0"];
-  return unsureWords(plain, isOurs, cutsOf(plain, KNOWN).map((cut) => cut.text), matches);
+  return unsureWords(plain, isOurs, cutsOf(coded, KNOWN).map((cut) => cut.text), matches);
 }
 /** A code or a name just as it's printed. A thumbs down beside it isn't. */
 const isName = (text: string) => (CODES.has(flat(text)) || TITLES.has(flat(text))) && !OTHER_LETTERS.test(text) && !/\p{Extended_Pictographic}/u.test(text);
