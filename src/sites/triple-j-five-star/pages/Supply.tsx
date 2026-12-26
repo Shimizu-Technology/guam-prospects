@@ -40,11 +40,17 @@ export function SupplyPage() {
       </section>
       <section className="fs-series">
         <div className="fs-series-pic">
-          {getPrivateImage(SLUG, "ribs-carved") ? <Frame name="ribs-carved" className="fs-series-photo" /> : <Art name="tomahawk-grilled" className="fs-series-art" />}
-          {/* The same line as on the home page, holding still. */}
-          <span className="fs-series-line">
-            <Star />
-          </span>
+          {getPrivateImage(SLUG, "ribs-carved") ? (
+            <>
+              <Frame name="ribs-carved" className="fs-series-photo" />
+              {/* The same line as on the home page, holding still. */}
+              <span className="fs-series-line">
+                <Star />
+              </span>
+            </>
+          ) : (
+            <Art name="tomahawk-grilled" className="fs-series-art" />
+          )}
         </div>
         <div className="fs-series-text">
           <h2>Meat Minutes</h2>

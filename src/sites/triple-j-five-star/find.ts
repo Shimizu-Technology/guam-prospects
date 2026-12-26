@@ -387,7 +387,7 @@ function understood(group: Piece[]): boolean {
 }
 
 /** A few ways to say it that the kit's check doesn't know. */
-const MORE_NO = /\bhold (?:the|on|off)\b|\b(?:done|enough|finished|fed up|through) with\b|\bswitch\w* (?:away )?from\b|\boff (?:the|my|our) (?:menu|list|order)\b|\b(?:nobody|nada|void|lose|quit|stopped|hard pass|(?:did|was|were)(?:n.?t| not)|strike|deduct|negative|is a problem|out of the question|behind|dropped|complain\w*|can stay (?:in|with|at|on|there|home|put))\b|(?<!(?:don.?t|never|not) )\bforget\b|\w bar the (?!code)/i;
+const MORE_NO = /\bhold (?:the|on|off)\b|\b(?:done|enough|finished|fed up|through) with\b|\bswitch\w* (?:away )?from\b|\boff (?:the|my|our) (?:menu|list|order)\b|\b(?:nobody|nada|void|lose|quit|stopped|hard pass|(?:did|was|were)(?:n.?t| not)|strike|deduct|negative|is a problem|out of the question|behind|dropped|complain\w*|can stay (?:in|with|at|on|there|home|put))\b|\bin hot water\b|(?<!(?:don.?t|never|not) )\bforget\b|\w bar the (?!code)/i;
 
 /** "Brisket なし", "🙅 brisket". 骨なし is boneless. */
 const SIGNS_NO = /(?<!骨)(?:なし|ナシ|無し|抜き|ぬき|ヌキ)|[🙅🤢🤮⛔🛑❎]/u;
@@ -427,8 +427,6 @@ const EVERYDAY = new RegExp(
 const MORE_WORDS = ["yo", "til", "tv", "spot", "doing", "job", "feature", "craving", "competition", "vacation", "obsessed", "dis", "dat", "thickened", "current", "niyo", "nyo", "ninyo"];
 /** Japanese for ordering and asking a price. */
 const ORDER_JA = /ください|下さい|ありますか|お願いします|お願い|欲しい|ほしい|注文|いくら|値段|価格|ですか|です|グアム|サイパン|ケース|箱|個|枚|本|[をはがのでもとに、。ー]/gu;
-/** One letter from a word the kit knows, so it takes them for a slip of the finger: "killing" for "filling", "ending" for "sending". */
-const NO_SLIP = /\b(?:moving|stopping|killing|losing|hating|ending|wasting|wasted|burning|parked|fired|cursing|fearing|dreading|souring)\b/gi;
 /** "Still water", "hot dog" and "shelf stable" are fine as products. "Still have brisket", "the dog can eat it" and "stale" aren't. */
 const TURNS = /^(?:still|dog|stable|non|low|slow|bit|road)$/;
 const MADE_WITH = new Set(KINDS.flatMap((k) => [...k.with]).filter((word) => !TURNS.test(word)));
@@ -447,7 +445,7 @@ function strangeWords(text: string, all: Piece[], read: Set<Piece>, from = 0, to
     if (said) left = `${left.slice(0, p.at - from)} ${said} ${left.slice(p.at - from + p.text.length)}`;
   }
   // No word is this long, and spelling it out letter by letter would take seconds.
-  left = left.replace(CUT_WORDS, " ").replace(/ +/g, " ").replace(EVERYDAY, " ").replace(NO_SLIP, "qzxwv").replace(/\p{L}{25,}/gu, "qzxwv").replace(/ +/g, " ");
+  left = left.replace(CUT_WORDS, " ").replace(/ +/g, " ").replace(EVERYDAY, " ").replace(/\p{L}{25,}/gu, "qzxwv").replace(/ +/g, " ");
   const names = [LISTED, OTHER];
   // "Jalapeño" and "kåtne" are ordinary words with their marks on.
   left = left.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC");

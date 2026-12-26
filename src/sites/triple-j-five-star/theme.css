@@ -291,30 +291,30 @@
       gap: 0;
     }
   }
-  /* Episodes under a cut's name. Each has its 44px to tap, and the words sit at the near side of it, so the lines read as one short list. */
-  @media (max-width: 559px) {
-    .fs-dishes {
+  /* Episodes under a cut's name. Each has its 44px to tap, and the words sit at the near side of it, so the lines read as one short list. Wider than this, two fit on a line. */
+  @media (max-width: 415px) {
+    .fs-cut:has(.fs-thumb) .fs-dishes {
       display: grid;
       grid-template-columns: auto 1fr;
       justify-items: start;
       margin-top: -12px;
     }
-    .fs-dishes a {
+    .fs-cut:has(.fs-thumb) .fs-dishes a {
       grid-column: 1 / -1;
       padding-block: 5px;
     }
     /* Two lines or three, they're the same distance apart. */
-    .fs-dishes a:first-child:not(:only-child) {
+    .fs-cut:has(.fs-thumb) .fs-dishes a:first-child:not(:only-child) {
       align-items: end;
     }
-    .fs-dishes a:nth-child(4),
-    .fs-dishes a:nth-child(3) {
+    .fs-cut:has(.fs-thumb) .fs-dishes a:nth-child(4),
+    .fs-cut:has(.fs-thumb) .fs-dishes a:nth-child(3) {
       align-items: start;
     }
-    .fs-dishes a:nth-child(3) {
+    .fs-cut:has(.fs-thumb) .fs-dishes a:nth-child(3) {
       grid-column: 1;
     }
-    .fs-dishes a:nth-child(4) {
+    .fs-cut:has(.fs-thumb) .fs-dishes a:nth-child(4) {
       grid-column: 2;
     }
   }
@@ -1574,7 +1574,7 @@
   }
   @media (max-width: 374px) {
     /* The first line would run under Ask. */
-    .fs-dishes {
+    .fs-cut:has(.fs-thumb) .fs-dishes {
       margin-top: 0;
     }
     .fs-header nav a:first-child {

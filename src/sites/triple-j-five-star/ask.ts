@@ -49,11 +49,11 @@ export function askSearch(): Ask {
 }
 
 /** "5 cases brisket for Friday" isn't a question about tomahawk. Before the search has loaded, only the names themselves can say so. */
-export function suits(text: string, { id, said }: Item): boolean {
+export function suits(text: string, item: Item): boolean {
   const search = ready();
-  if (search) return search.suits(text, id);
-  const has = (name: string) => text.toLowerCase().includes(name.toLowerCase());
-  return has(said) || !ITEMS.some((i) => has(i.said));
+  if (search) return search.suits(text, item.id);
+  const has = (i: Item) => text.toLowerCase().includes((i.kind === "brand" ? i.short : i.name).toLowerCase());
+  return has(item) || !ITEMS.some(has);
 }
 
 interface Ours {
