@@ -47,7 +47,7 @@ export const tokens = (text: string) => fold(text.replace(/\bw\/\s*(?!o\b)/gi, "
 
 const HEADS = "people|persons?|pax|ppl|guests|servings?|kids|children|adults|grown[ -]?ups|teens|students|employees|coworkers|heads|friends";
 const COUNT = `(\\d{1,4})(?:\\s*(?:-|–|to)\\s*(\\d{1,4}))?`;
-const PEOPLE = new RegExp(`(?:\\b(?:for|feeds?|serves?|serving|feeding|of)\\s+(?:about |around |up to )?)?\\b${COUNT}\\s*(${HEADS})\\b|\\b(?:for|feeds?|serves?|serving|feeding)\\s+(?:about |around |up to )?${COUNT}\\b(?!\\s*(?:in\\b|inch|x|×|by\\b|"|dozen|doz|\\p{L}))`, "giu");
+const PEOPLE = new RegExp(`(?:\\b(?:for|feeds?|serves?|serving|feeding|of)\\s+(?:about |around |up to )?)?\\b${COUNT}\\s*(${HEADS})\\b|\\b(?:for|feeds?|serves?|serving|feeding|(?:party|group|crowd|table|class) of)\\s+(?:about |around |up to )?${COUNT}\\b(?!\\s*(?:in\\b|inch|x|×|by\\s*\\d|"|dozen|doz|(?!(?:on|at|by|with|and|plus|please|pls|this|next)\\b)\\p{L}))`, "giu");
 const PAIR = /\b(\d{1,2})\s*(?:"|”|in(?:ch(?:es)?)?)?\s*(?:x|×|by)\s*(\d{1,2})\b\s*(?:in(?:ch(?:es)?)?\b|"|”)?/i;
 const INCHES = /\b(\d{1,2})[\s-]*(?:in(?:ch(?:es)?)?\b|"|”)(?:\s*rounds?\b)?/i;
 const SHEET = /\b(?:(?:half|full|quarter|1\/2|1\/4|whole)[\s-]*)?sheet(?=\s*cakes?\b|cakes?\b|s?\b)s?/i;
@@ -97,8 +97,8 @@ const GLUE = new Set(
     "do does did have has had having got get getting can could would will is are am was be should may what whats which who when where how why much many " +
     "want need like looking look find buy buying order ordering orders sell carry make makes made bake baked offer give bring pick up put add use using eat try know tell show see " +
     "please pls plz thanks thank hello hi hey hafa adai good morning im id ill dont whole sized size sizes kind kinds type types flavor flavors flavour flavours option options menu list available availability stock left still now " +
-    "something anything thing things there here all every each other another else more most very too not no without without yes " +
-    "son daughter wife husband mom mother dad father kid kids friend friends office work family him her person someone people same day ready last minute dozen dozens doz box boxes bag bags pack packs piece pieces pcs loaf loaves tray trays slice half couple few several " +
+    "something anything thing things assorted assortment mixed variety there here all every each other another else more most very too not no without without yes " +
+    "son daughter wife husband mom mother dad father kid kids friend friends office work family him her person someone people same day ready last minute dozen dozens doz box boxes bag bags pack packs piece pieces pcs loaf loaves tray trays slice half couple few several inch inches one two three four five six seven eight ten eleven twelve twenty thirty forty fifty hundred " +
     "wholesale bulk restaurant restaurants hotel hotels cafe cafes catering caterer kitchen kitchens per week month year how price prices cost costs cheap write writing name names").split(" "),
 );
 /** A bakery word that's glue in "a loaf of rye" but means something alone. */
@@ -110,16 +110,44 @@ const kindOf = (word: string) => KINDS.find(([typed]) => typed.test(word))?.[1];
 const PAGE_KINDS = new Set(["bread", "donut", "cake"]);
 const ofKind = (page: Page, kind: string) => pages[page].items.filter((item) => new RegExp(`\\b${kind}\\b`).test(item.tags));
 
-/** Real words and foods that are one letter from something on the menu. They're never read as a misspelling of it. */
+/** Everyday words and other foods that are one letter from something on the menu. They're never read as a misspelling of it. */
 const NOT_A_SLIP = new Set(
-  ("what whats sale sales saipan tinian rota jello turon taro fritter fritters mixer cup cups cinnabon fruitcake fruitcakes halo haloo halal kosher mochi manapua hopia mamon flan flans lumpia croissant croissants macaron macarons macaroon macaroons cannoli cannolis beignet beignets cronut cronuts brownie brownies muffin muffins waffle waffles wafer wafers " +
-    "crepe crepes cracker crackers crumpet crumpets baklava stollen babka panettone focaccia tortilla tortillas roti naan pita panini biscuit biscuits danish cobbler crumble custom doe pretzel pretzels tamales empanada empanadas tart " +
-    "boat bear beach book ball balls race grave gluten mustard shirt short shorts sugarcane pizza pasta party parties horse house star stars pie pies pine plane pan pain rose roses ruby lime line lion mint mocha matcha mango peach peaches pear pears plum plums prune prunes raspberry cream spice slice writing refund sure").split(" "),
+  ("saipan tinian rota turon fritter mixer cinnabon fruitcake halal kosher mochi manapua hopia mamon flans lumpia croissant macaron macaroon cannoli beignet cronut brownie muffin waffle wafer " +
+    "crepe cracker crumpet baklava stollen babka panettone focaccia tortilla biscuit danish cobbler crumble custom pretzel tamale empanada pasta pizza sugarcane panini toaster jello " +
+    "better bitter batter battery break bread broad brand brown black block blank cream dream steam cheer chair chain cover clover dinner diner donor flavor floor front frost fruit glass grain great green house mouse horse " +
+    "image large lemon melon maple marble noble paint panty pants party paste pasta patty peach place plane plate point pound price print purple raise reason ribbon right rolls rose round salad sales scone score shape sheet shirt " +
+    "short sleep slice slide slider smoke smores spice sport spring staff stale start stone store storm straw stuff sugar sweet table taste toast tower turned twice twist velour water wheat while white whole writing refund " +
+    "art part past sand think leave leaves whale sheep feather father mother stick stack sweat sweep tired trick tiger carton change hall apply crime scene scope shore tie " +
+    "candle candy cherry berry butler button bottom cotton custody customer cooking cooler coconut raising railing rolling rotten shower meringue mango mocha orange").split(" "),
 );
-const noSlips = (words: string[], text: string) => {
-  const there = new Set(tokens(text).map(stem));
-  return words.every((word) => !NOT_A_SLIP.has(word) || there.has(stem(word)));
-};
+/** Letters added, dropped, changed or swapped with the next one to turn one word into the other. */
+function slips(a: string, b: string): number {
+  const cost = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => i || j));
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const same = a[i - 1] === b[j - 1];
+      const swapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1];
+      cost[i]![j] = Math.min(cost[i - 1]![j]! + 1, cost[i]![j - 1]! + 1, cost[i - 1]![j - 1]! + (same ? 0 : 1), swapped ? cost[i - 2]![j - 2]! + 1 : Infinity);
+    }
+  }
+  return cost[a.length]![b.length]!;
+}
+/** The kit forgives more than this small menu can: "leave" isn't "loaf". Each word has to be there, start one, or be a real slip of the whole word. */
+function fair(words: string[], text: string): boolean {
+  const there = tokens(text);
+  const runs = there.flatMap((word, i) => [word, word + (there[i + 1] ?? ""), word + (there[i + 1] ?? "") + (there[i + 2] ?? "")]);
+  const joined = words.join("");
+  return (
+    runs.some((run) => stem(run) === stem(joined)) ||
+    words.every((word) => {
+      const plain = stem(word);
+      if (there.some((other) => stem(other) === plain)) return true;
+      if (NOT_A_SLIP.has(word) || NOT_A_SLIP.has(plain)) return false;
+      if (word.length >= 3 && runs.some((run) => run.startsWith(word))) return true;
+      return word.length >= 5 && runs.some((run) => run[0] === word[0] && slips(plain, stem(run)) <= (word.length >= 7 && run.length >= 8 ? 2 : 1));
+    })
+  );
+}
 /** 50 isn't 500, and the 2 in 12 isn't a 2. */
 const wholeNumbers = (words: string[], text: string) => words.flatMap((word) => word.match(/\d+/g) ?? []).every((n) => new RegExp(`(?<!\\d)${n}(?!\\d)`).test(text));
 
@@ -152,11 +180,13 @@ function every(page: Page, words: string[], textOf = allText): Item[] {
   // Cream cheese isn't cheese, and "ganache" doesn't ask for the one without it.
   const text = (item: Item) => (/cream/.test(query) ? textOf(item) : textOf(item).replace(/cream cheese/gi, " "));
   const kept = pages[page].items.filter((item) => !/\(No Ganache\)/.test(item.full) || !/ganache/.test(query) || /no ganache/.test(query));
-  const hits = searchItems(kept, query, text).filter((item) => wholeNumbers(words, text(item)) && noSlips(words, text(item)));
+  const hits = searchItems(kept, query, text).filter((item) => wholeNumbers(words, text(item)) && fair(words, text(item)));
   const named = new Set(searchItems(hits, query, nameText));
   const byName = new Set(searchItems(hits, query, (item) => `${item.name} ${item.tags}`));
   const bare = (name: string) => stem(name.toLowerCase().replace(/ ?\d+"$/, "").replace(/ (?:bread|donut|doughnut|loaf)s?$/, ""));
-  const rank = (item: Item) => (bare(item.name) === bare(query) ? 0 : !named.has(item) ? 4 : !byName.has(item) ? 3 : item.name.toLowerCase().startsWith(stem(words[0]!)) ? 1 : 2);
+  const [first = ""] = words.map(stem);
+  const starts = ({ name }: Item) => name.toLowerCase().startsWith(first) || (first.length >= 5 && slips(first, stem(tokens(name)[0]!)) <= 1);
+  const rank = (item: Item) => (bare(item.name) === bare(query) ? 0 : !named.has(item) ? 4 : !byName.has(item) ? 3 : starts(item) ? 1 : 2);
   return [...hits].sort((a, b) => rank(a) - rank(b));
 }
 
@@ -165,13 +195,17 @@ const NONE: Hits = { rows: [], close: false };
 
 const THEMES = custom.also.split(" ");
 /** A theme word as typed. Short ones have to be exact: "flan" isn't "flag". */
-const isTheme = (word: string) => THEMES.some((theme) => stem(theme) === stem(word)) || (word.length >= 7 && searchItems([custom], word, () => custom.also).length > 0);
+const isTheme = (word: string) => THEMES.some((theme) => stem(theme) === stem(word)) || (word.length >= 7 && fair([word], custom.also));
 
 /** The rows for the words that could name something. */
 function match(page: Page, words: string[], text: string): Hits {
   if (words.length === 0) return NONE;
   const kinds = words.filter(kindOf);
-  if (kinds.length === words.length) return { rows: [...new Set(kinds.flatMap((word) => ofKind(page, kindOf(word)!)))], close: false };
+  if (kinds.length > 0 && words.every((word) => kindOf(word) || word === "fresh")) {
+    // "Artisan bread" is the artisan ones.
+    const narrow = kinds.filter((word) => !PAGE_KINDS.has(kindOf(word)!));
+    return { rows: [...new Set((narrow.length > 0 ? narrow : kinds).flatMap((word) => ofKind(page, kindOf(word)!)))], close: false };
+  }
   const query = words.join(" ");
   const all = every(page, words);
   if (all.length > 0) {
@@ -191,17 +225,18 @@ function match(page: Page, words: string[], text: string): Hits {
     const each = parts.map((part) => every(page, part));
     if (each.every((rows) => rows.length > 0)) return { rows: [...new Set(each.flat())], close: false };
   }
-  const near = searchItems(pages[page].items.filter(nearWords), query, nearWords).filter((item) => noSlips(words, nearWords(item)));
-  if (near.length > 0) return { rows: near, close: true };
+  const alike = searchItems(pages[page].items.filter(nearWords), query, nearWords).filter((item) => fair(words, nearWords(item)));
+  if (alike.length > 0) return { rows: alike, close: true };
   // Some of the words name something here. The rest go to the bakery in their own words.
-  const named = words.filter((word) => !kindOf(word) && every(page, [word], (item) => `${item.name} ${item.also}`).length > 0);
+  const named = words.filter((word) => !kindOf(word) && word !== "hot" && every(page, [word], (item) => `${item.name} ${item.also}`).length > 0);
+  const kind = kinds.map((word) => kindOf(word)!).find((word) => !PAGE_KINDS.has(word));
   if (named.length > 0) {
     const together = every(page, named, nameText);
-    if (together.length > 0) return { rows: together, close: true };
-    return { rows: [...new Set(named.flatMap((word) => every(page, [word], nameText)))], close: true };
+    const near = together.length > 0 ? together : [...new Set(named.flatMap((word) => every(page, [word], nameText)))];
+    // "Sandwich rolls" are rolls, so a sandwich loaf isn't near.
+    if (!kind || near.some((item) => new RegExp(`\\b${kind}\\b`).test(item.tags))) return { rows: near, close: true };
   }
-  const kind = kinds.map((word) => kindOf(word)!).filter((word) => !PAGE_KINDS.has(word));
-  if (kind.length > 0) return { rows: ofKind(page, kind[0]!), close: true };
+  if (kind) return { rows: ofKind(page, kind), close: true };
   return page === "cakes" && kinds.length > 0 && !/\b(?:not|no|without)\b/i.test(text) ? { rows: [custom], close: true } : NONE;
 }
 
@@ -212,7 +247,7 @@ function meant(text: string): string[] {
   const words = tokens(uncounted.replace(/\b(?:without(?: the)?|minus)\s+ganache\b|\bganache[\s-]free\b/gi, "no ganache"));
   const kept = words.filter((word, i) => !GLUE.has(word) || (word === "whole" && words[i + 1] === "wheat") || (word === "no" && words[i + 1] === "ganache") || (word === "half" && words[i + 1] === "half") || (word === "half" && words[i - 1] === "half"));
   if (kept.length > 0) return kept;
-  if (/\bhalf dozen|dozen/i.test(text)) return ["dozen"];
+  if (/dozen|\bbox|\bassort|\bmixed\b/i.test(text)) return ["dozen"];
   return words.filter((word) => /^(?:loaf|loaves)$/.test(word));
 }
 
@@ -225,7 +260,7 @@ const BASICS = "milk|dairy|butter|cheese|cream|eggs?|soy|wheat|flour|yeast|lard|
 const NUTS = /\b(?:nuts?|walnuts?|pecans?|pistachios?|almonds?)\b/i;
 const ALONE = new RegExp(`^(?:any )?(?:${BASICS})$`, "i");
 /** "Which breads have milk?" A name with the food in it ("butter rolls") isn't a question about one. */
-const ASKS_WHATS_IN = new RegExp(`^(?:which|what|any|do|does|is|are|has)\\b.*\\b(?:has|have|with|any|contains?|uses?|made (?:with|of|from)|in|got)\\b\\s+(?:any |the |real )?(?:${BASICS})\\b(?!\\s+(?:rolls?|bread|buns?|cookies?|pies?|puffs?|horns?|pudding|donuts?|cakes?|melt|sugar|cream|and sugar|frosting|icing|butter))|^(?:any|is there|are there) (?:any )?(?:${BASICS})\\b(?:\\s+in\\b|\\??$)`, "i");
+const ASKS_WHATS_IN = new RegExp(`^(?:which|what|any|do|does|is|are|has)\\b.*\\b(?:has|have|with|any|contains?|uses?|made (?:with|of|from)|in|got)\\b\\s+(?:any |the |real )?(?:${BASICS})\\b(?!\\s+(?:rolls?|bread|buns?|cookies?|pies?|puffs?|horns?|pudding|donuts?|cakes?|melt|sugar|cream|and sugar|frosting|icing|butter))|^(?:any|is there|are there) (?:any )?(?:${BASICS})\\b(?:\\s+(?:in|on|wash)\\b|\\??$)|^(?:${BASICS})\\s+(?:in|on)\\b`, "i");
 
 const mentionsNuts = (item: Item) => /(?<!coco|do)nuts?\b|walnut|pecan|pistachio|almond/i.test(`${item.full} ${item.about ?? ""}`);
 /** The item a question is about, by its whole name. */
@@ -258,9 +293,15 @@ function diet(page: Page, typed: string): Pick<Found, "heading" | "rows" | "coun
   }
   if (asked && asked.kind !== "contents") return fixed;
   if (DIET_WORDS.test(typed)) return fixed;
-  const nuts = NUTS.test(typed) && !every(page, meant(typed), nameText).length;
+  // An almond cake isn't on the menu, so asking for one is a search like any other.
+  const printed = [...typed.matchAll(new RegExp(NUTS, "gi"))].every(([nut]) => /^nuts?$/i.test(nut) || pages[page].items.some((item) => new RegExp(stem(nut), "i").test(`${item.full} ${item.about}`)));
+  if (!asked && NUTS.test(typed) && !printed) return null;
+  const only = meant(typed).every((word) => /^nuts?$/.test(word) || kindOf(word));
+  const nuts = NUTS.test(typed) && (only || (!namedIn(page, typed).some(({ name }) => NUTS.test(name)) && !every(page, meant(typed), nameText).length));
   if (!asked && !nuts && !ASKS_WHATS_IN.test(typed) && !ALONE.test(typed.replace(/[?.!]+$/, ""))) return null;
-  const about = namedIn(page, typed).filter((item) => !NUTS.test(item.name));
+  // "Made with butter" asks about butter, not the butter cookies.
+  const isBasic = new RegExp(`^(?:${BASICS})$`, "i");
+  const about = namedIn(page, typed).filter(({ name }) => !NUTS.test(name) && !tokens(name).every((word) => kindOf(word) || isBasic.test(word)));
   if (nuts || (asked && NUTS.test(typed))) {
     const kind = meant(typed).map(kindOf).find((word) => word && word !== "cake");
     // Every item whose printed words name nuts, or none: part of the list would be worse.
@@ -276,14 +317,13 @@ function diet(page: Page, typed: string): Pick<Found, "heading" | "rows" | "coun
 const matches = (n: number, typed: string) => `${n} ${n === 1 ? "match" : "matches"} for “${typed}”`;
 
 /** What the bakery publishes about the shop, one rule for each question. */
-const SERVICE: [RegExp, (page: Page, now: OrderClock, day?: number) => string | null][] = [
+const SERVICE: [RegExp, (page: Page, now: OrderClock, day?: number) => string | null, itemsToo?: boolean][] = [
   [/\bdeliver\w*\b|\bship(?:ping|s|ped)?\b/i, (page) => (page === "cakes" ? "Cakes can be delivered for a fee based on distance, with advance notice." : `The cake menu offers delivery. The ${page === "breads" ? "bread" : "donut"} menu doesn’t mention it.`)],
   [/\bdeposits?\b|\bdown ?payments?\b/i, (page, now) => (page === "cakes" ? "Cakes take a 50% deposit when you order, in the shop or online." : page === "breads" ? breadRule(now) : "The donut menu doesn’t mention a deposit.")],
   [/\b(?:hours|open|opens|opening|close|closed|closes|closing|what time|holidays?)\b(?!\s*face)/i, (_, now, day) => hoursRule(now, day)],
-  [/\bhow (?:far|long|early|soon|much notice|many days)\b(?!.*\b(?:last|keep|good|stay|big)\b)|\b(?:in |far )?advance\b|\blead ?times?\b|\bcut ?off\b|\bdeadline\b/i, (page, now) => (page === "breads" ? breadRule(now) : page === "cakes" ? "Some cakes need 3 or 4 days. Each one says how many. Custom designs, large cakes and photos need notice too." : null)],
+  [/\bhow (?:far|long|early|soon|much notice|many days)\b(?!.*\b(?:last|keep|good|stay|big)\b)|\b(?:in |far )?advance\b|\blead ?times?\b|\bcut ?off\b|\bdeadline\b/i, (page, now) => (page === "breads" ? breadRule(now) : page === "cakes" ? "Some cakes need 3 or 4 days. Each one says how many. Custom designs, large cakes and photos need notice too." : null), true],
   [/\bhow long (?:does|do|will|can|is)\b.*\b(?:last|keep|good|stay)\b|\b(?:stor(?:e|age)|freez\w*|refrigerat\w*|shelf life|expir\w*)\b/i, (page) => (page === "breads" ? "Use the bread within 2 to 3 days. Keep it cool and dry, or refrigerate or freeze it to keep it longer." : null)],
   [/\b(?:address|located|location|directions?|parking|where (?:is|are) (?:you|the (?:shop|store|bakery)))\b/i, () => "121 Route 10, at the Barrigada Tri-Intersection. Next to Shell/Foody’s, across from 76 Circle K."],
-  [/\b(?:prices?|pricing|price list|how much)\b/i, () => null],
 ];
 function breadRule(now: OrderClock): string {
   const { holiday } = rule({ item: { lead: "artisan" }, at: now });
@@ -327,10 +367,9 @@ export function find(page: Page, query: string, now: OrderClock): Found {
   const asked = read(page, typed, now);
   const { day, size, people, photo, sizeWords } = asked;
   const service = SERVICE.find(([words]) => words.test(typed));
-  const priced = service && /price/.test(service[0].source);
-  if (service && !priced) {
+  if (service) {
     // "How far ahead for a carrot cake" is answered on the carrot cake's own row.
-    const about = /how/.test(service[0].source) && !/last|deposit/.test(service[0].source) ? namedIn(page, typed) : [];
+    const about = service[2] ? namedIn(page, typed) : [];
     return { ...none, rows: about, count: about.length, heading: about.length ? matches(about.length, typed) : (service[1](page, now, day?.day) ?? NO_MATCH), only: true };
   }
 
@@ -340,6 +379,8 @@ export function find(page: Page, query: string, now: OrderClock): Found {
   const sized = (item: Item) => item === custom || /12x16/.test(item.tags);
   const bySize = !!sizeWords || people > 0;
   let hits = page === "cakes" && (bySize || photo || /\b(?:same day|ready[ -]made)\b/i.test(typed)) && words.every((word) => kindOf(word) === "cake") ? { rows: ofKind("cakes", "cake").filter((item) => sized(item)), close: people > 80 || (!!sizeWords && !size) } : match(page, words, asked.rest);
+  // A tiered cake is made to order, so the form for one comes first.
+  if (page === "cakes" && hits.rows.length > 1 && /\btier/i.test(typed)) hits = { ...hits, rows: [custom, ...hits.rows.filter((item) => item !== custom)] };
   if (photo) hits = { rows: [custom, ...hits.rows.filter((item) => item.about && words.some((word) => !kindOf(word)))], close: false };
   if (bySize && hits.rows.some(sized)) hits = { ...hits, rows: hits.rows.filter(sized) };
 
@@ -347,7 +388,7 @@ export function find(page: Page, query: string, now: OrderClock): Found {
   const unwanted = /\b(?:no|not|without|minus|except|hold the)\s+(.+)$/i.exec(typed.replace(/\b(?:no|without(?: the)?|minus) ganache\b/gi, " "))?.[1];
   const left = unwanted ? tokens(unwanted).filter((word) => !GLUE.has(word) && !kindOf(word)).map(stem) : [];
   const wanted = hits.rows.filter((item) => !tokens(`${item.full} ${item.about ?? ""}`).some((word) => left.includes(stem(word))));
-  if (hits.rows.length > 0 && wanted.length === 0) return { ...none, heading: CANT_TELL, only: true };
+  if (wanted.length === 0 && (hits.rows.length > 0 || /\b(?:no|without)\b/i.test(typed))) return { ...none, heading: CANT_TELL, only: true };
   hits = { ...hits, rows: wanted };
 
   const notes: string[] = [];
@@ -378,11 +419,15 @@ export function find(page: Page, query: string, now: OrderClock): Found {
       notes.push("Crown Bakery’s home page lists sliced loaves. The menu doesn’t say which.");
       if (hits.rows.length === 0) hits = { rows: ofKind("breads", "loaves"), close: true };
     }
-    if (hits.rows.length === 0 && INCHES.test(typed)) notes.push("French rolls come in 4 and 6 in, and French bread in 12 in.");
+    const inches = INCHES.exec(typed)?.[1];
+    if (inches && !hits.rows.some((item) => item.full.includes(`${inches}"`))) {
+      notes.push("French rolls come in 4 and 6 in, and French bread in 12 in.");
+      hits = { rows: items.filter((item) => /\d"/.test(item.full)), close: true };
+    }
   }
   const { rows, close } = hits;
   const heading = rows.length === 0 ? (notes.length > 0 ? notes.shift()! : NO_MATCH) : close ? `Closest matches for “${typed}”` : matches(rows.length, typed);
-  return { ...base, rows, count: close ? 0 : rows.length, heading, note: notes.join(" ") || undefined, serves: page === "cakes" && people > 0 && !size ? sizeFor(people) : undefined, regular };
+  return { ...base, rows, count: close ? 0 : rows.length, heading, note: notes.join(" ") || undefined, serves: page === "cakes" && people > 0 && !size && rows.some(sized) ? sizeFor(people) : undefined, regular };
 }
 
 /** The one cake a flavor field or a search names, if it names one. */
@@ -391,7 +436,7 @@ export function cakeNamed(text: string): Item | undefined {
   if (words.length === 0) return undefined;
   const cakes = pages.cakes.items.filter((item) => item.about);
   const typed = new Set(words.map(stem));
-  const whole = cakes.filter((item) => tokens(item.name).filter((word) => word !== "cake").every((word) => typed.has(stem(word)) || searchItems([item], word, () => text).length > 0));
+  const whole = cakes.filter((item) => tokens(item.name).filter((word) => word !== "cake").every((word) => typed.has(stem(word)) || fair([word], text)));
   const longest = whole.sort((a, b) => b.name.length - a.name.length)[0];
   return longest && !/^(?:Chiffon|Sponge) Cake$/.test(longest.name) ? longest : whole.length === 1 ? whole[0] : undefined;
 }
@@ -403,10 +448,5 @@ const FILLER = new Set("a an the some any i we you do did does have got sell car
 export function leftOver(text: string, title: string, page: Page): boolean {
   const kind = page === "breads" ? /^(?:breads?|loaf|loaves)$/ : page === "donuts" ? /^(?:donuts?|doughnuts?)$/ : /^cakes?$/;
   const said = tokens(title);
-  const item = { title };
-  return tokens(text).some((word) => !FILLER.has(word) && !kind.test(word) && !said.some((there) => stem(there) === stem(word)) && !(word.length > 3 && !NOT_A_SLIP.has(word) && searchItems([item], word, () => title).length > 0));
+  return tokens(text).some((word) => !FILLER.has(word) && !kind.test(word) && !said.some((there) => stem(there) === stem(word)) && !(word.length > 3 && !GLUE.has(word) && fair([word], title)));
 }
-
-const REQUEST = /\?|^(?:so |hi |hello |hey )*(?:wh(?:at|ich|o|en|ere|y)|how|do|does|did|can|could|would|will|is|are|am|may|should|please)\b|\b(?:need|want|looking for|would like|can you|could you|please|cancel|let me|i['’]?d like)\b/i;
-/** Their words exactly as typed. A few words that ask nothing get one fixed line, always the same. */
-export const asTyped = (typed: string) => (REQUEST.test(typed) ? typed : `${typed}\n\nCan you help with this?`);

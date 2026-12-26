@@ -1,4 +1,4 @@
-import { clockTime, CLOSES, CUTOFF, donutDays, doors, holidayOn, holidayToday, nextShopDay, OPENS, orderClockAt, shortDate, weekday, type OrderClock } from "./order-clock.ts";
+import { clockTime, CLOSES, CUTOFF, donutDays, doors, holidayOn, holidayToday, longDate, nextShopDay, OPENS, orderClockAt, shortDate, weekday, type OrderClock } from "./order-clock.ts";
 import { rule, type Subject } from "./rules.ts";
 
 /** Joins "by 2" and "at 6" so a line never ends between the two. */
@@ -17,7 +17,7 @@ export const dayName = (day: number, today: number) => (day === today ? "today" 
 const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
 /** "Tomorrow is Christmas" */
-export const holidayNote = (day: number, today: number) => `${capital(dayName(day, today))} is ${holidayOn(day)}`;
+export const holidayNote = (day: number, today: number) => `${day > today + 6 ? longDate(day) : capital(dayName(day, today))} is ${holidayOn(day)}`;
 
 /** The doors in a few words. The night before a big holiday, opening at 6 isn't something to promise. */
 export function doorsNote(now: OrderClock): string {

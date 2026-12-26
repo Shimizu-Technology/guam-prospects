@@ -41,7 +41,7 @@ function draftKey(about: Asking): string {
 function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
   const { now } = useShop();
   const about = question(asking, now);
-  const { title, rows, terms, text, hint = "Your question", example, when, cake, to } = about;
+  const { title, rows, terms, text, hint, example, when, cake, to } = about;
   const key = draftKey(asking);
   const [draft, setDraft] = useState<Draft>(() => drafts.get(key) ?? {});
   function edit(change: Draft) {
@@ -228,7 +228,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
             </>
           )}
           <label className="kit-field">
-            <span>{extra ? "Anything else, if you need it" : hint}</span>
+            <span>{text || !(extra || hint) ? "Your question" : extra ? "Anything else, if you need it" : hint}</span>
             <textarea rows={extra ? 2 : 3} required={!extra} placeholder={example} value={words} onChange={(e) => edit({ words: e.target.value, since: now })} />
           </label>
           <div className="kit-pair">

@@ -2,7 +2,7 @@ import { noticeText, type Item } from "./menu";
 import { dayName, holidayNote } from "./opening";
 import { donutDays, doors, holidayToday, longDate, nextShopDay, weekday, type OrderClock } from "./order-clock";
 import { rule, type Subject } from "./rules";
-import { asTyped, cakeNamed, leftOver, read, type Read } from "./search";
+import { cakeNamed, leftOver, read, type Read } from "./search";
 import { sizeFor } from "./sizes";
 import site from "./site.json";
 import type { Asking } from "./state";
@@ -80,11 +80,11 @@ function carry(item: Item, typed: string | undefined, now: OrderClock): { read: 
   const fields = item.page === "cakes" && (item.about || item.custom);
   if (fields) {
     const moved = [...(said.day?.day !== undefined ? said.day.spots : []), said.size ? said.sizeWords : ""];
-    const rest = moved.reduce((text, words) => (words ? text.replace(words, " ") : text), said.typed).replace(/\b(?:for|on|by|at)\s*$/i, "").replace(/\bphoto\b/i, " ");
-    return { read: said, text: leftOver(rest, title, "cakes") ? asTyped(said.typed) : "" };
+    const rest = moved.reduce((text, words) => (words ? text.replace(words, " ") : text), said.typed).replace(/\b(?:for|on|at)\s*$/i, "").replace(/\bphoto\b/i, " ");
+    return { read: said, text: leftOver(rest, title, "cakes") ? said.typed : "" };
   }
   const bare = said.amount ? said.typed.replace(said.amount, " ") : said.typed;
-  if (leftOver(bare, title, item.page)) return { read: said, text: asTyped(said.typed) };
+  if (leftOver(bare, title, item.page)) return { read: said, text: said.typed };
   return { read: said, text: "", amount: said.amount };
 }
 
@@ -103,7 +103,7 @@ export function question(about: Asking, now: OrderClock): Question {
     return {
       title: "Ask about regular orders",
       rows: [["For", "A restaurant, hotel or store"], TERMS, ...callFirst({ lead: "next" })],
-      text: typed ? asTyped(typed) : "",
+      text: typed ?? "",
       hint: "How many, and which days?",
       example: "20 dozen hamburger buns a week, on Monday and Thursday",
       to: SHOP_EMAIL,
@@ -112,7 +112,7 @@ export function question(about: Asking, now: OrderClock): Question {
   if (about.kind === "search") {
     const typed = about.words.trim();
     const cake = about.page === "cakes" ? ABOUT_CAKE.test(typed) || read("cakes", typed, now).people > 0 || !!cakeNamed(typed) : /\bcakes?\b/i.test(typed) && !/cake donut/i.test(typed);
-    return { title: "Ask a question", subject: "", rows: callFirst(about.page === "cakes" ? CUSTOM : { lead: "next" }), text: asTyped(typed), to: cake ? CAKE_EMAIL : SHOP_EMAIL };
+    return { title: "Ask a question", subject: "", rows: callFirst(about.page === "cakes" ? CUSTOM : { lead: "next" }), text: typed, to: cake ? CAKE_EMAIL : SHOP_EMAIL };
   }
   if (about.kind === "size") {
     const said = about.typed?.trim() ? read("cakes", about.typed, now) : null;
@@ -127,7 +127,7 @@ export function question(about: Asking, now: OrderClock): Question {
       size: about.size,
       flavor: flavor?.name,
       photo: said?.photo,
-      text: said ? asTyped(said.typed) : "",
+      text: said ? said.typed : "",
       example: "A unicorn theme. What would it cost?",
       to: CAKE_EMAIL,
       item: { page: "cakes" },
@@ -240,5 +240,5 @@ export function message({ title, subject, send = [], cake, to }: Question, { que
     .filter(([, value]) => value!.trim())
     .map(([label, value]) => `${label}: ${value}`);
   const about = subject ?? title.replace(/^Ask about/, "About");
-  return [about, ...lines, ...(words.trim() ? ["", words.trim()] : []), "", `${name} · ${reply}`].join("\n").trimStart();
+  return [about, ...lines, ...(words.trim() ? ["", "Question from the website:", words.trim()] : []), "", `${name} · ${reply}`].join("\n").trimStart();
 }

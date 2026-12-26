@@ -108,7 +108,7 @@ export function conflictLine(order: Order): string | null {
   const found = rule(order);
   const name = item.name ?? "This";
   const next = item.days && rule({ item, at }).donut!.day;
-  const nextMade = next ? ` The next day for ${name.toLowerCase()} is ${longDate(next)}.` : "";
+  const nextMade = next ? ` The next day for ${name.toLowerCase()} is ${next === at.today ? "today" : longDate(next)}.` : "";
   switch (found.conflict) {
     case "closed":
       return `The shop has closed for today.${nextMade}`;

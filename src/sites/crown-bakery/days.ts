@@ -36,8 +36,8 @@ const KINDS: [RegExp, (words: string, now: OrderClock) => number | undefined][] 
   [/\bliberation day\b/gi, (_, { today }) => nextHoliday(/Liberation/, today)],
   [/\bthanksgiving(?: day)?\b/gi, (_, { today }) => nextHoliday(/Thanksgiving/, today)],
   [/\beaster(?: sunday)?\b/gi, (_, { today }) => nextHoliday(/Easter/, today)],
-  [new RegExp(`\\b${MONTH}\\.? \\d{1,2}(?:st|nd|rd|th)?\\b|\\b\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}\\b`, "gi"), (words, { today }) => dayNumber(today, Number(/\d+/.exec(words)![0]), MONTHS.findIndex((m) => new RegExp(`\\b${m}`, "i").test(words)) + 1)],
-  [/\b(?:1[0-2]|0?[1-9])\/(?:3[01]|[12]\d|0?[1-9])(?:\/\d{2,4})?\b(?!\s*(?:dozen|cup))/g, (words, { today }) => dayNumber(today, Number(words.split("/")[1]), Number(words.split("/")[0]))],
+  [new RegExp(`\\b${MONTH}\\.?\\s\\d{1,2}(?:st|nd|rd|th)?\\b|\\b\\d{1,2}(?:st|nd|rd|th)?\\s(?:of )?${MONTH}\\b`, "gi"), (words, { today }) => dayNumber(today, Number(/\d+/.exec(words)![0]), MONTHS.findIndex((m) => new RegExp(`\\b${m}`, "i").test(words)) + 1)],
+  [/\b(?:1[0-2]|0?[1-9])\/(?:3[01]|[12]\d|0?[1-9])(?:\/\d{2,4})?\b(?!\s*(?:dozen|doz|cup|sheet|pan|size|cake|lb|pound|off))/g, (words, { today }) => dayNumber(today, Number(words.split("/")[1]), Number(words.split("/")[0]))],
   [/\b(?:the )?\d{1,2}(?:st|nd|rd|th)\b(?!\s*(?:birthday|b-?day|bday|anniversary|grade))/gi, (words, { today }) => dayNumber(today, Number(/\d+/.exec(words)![0]))],
   [RELATIVE, (words, { today }) => relativeDay(words, today)],
   [new RegExp(`\\b${WEEKDAY}\\b(?!['’]s)`, "gi"), (words, now) => {
@@ -59,10 +59,12 @@ export function dayIn(text: string, now: OrderClock): DayTyped | null {
     });
   }
   if (spots.length === 0) return null;
-  const days = new Set(spots.map(({ day }) => day));
-  const day = days.size === 1 ? spots[0]!.day : undefined;
+  // "Thursday, December 31" names one day twice, and after closing "Thursday" alone would be next week's.
+  const dates = spots.filter(({ at, day }) => /\d/.test(at) && day !== undefined);
+  const days = new Set(spots.map(({ at, day }) => dates.find((date) => !/\d/.test(at) && day !== undefined && weekdayIndex(date.day!) === weekdayIndex(day))?.day ?? day));
+  const [only] = days;
+  const day = days.size === 1 ? only : undefined;
   const time = TIME.exec(rest)?.[0];
-  // "Thursday, December 31" names one day twice.
   const named = spots.find(({ at }) => /\d/.test(at)) ?? spots[0]!;
   const words = day === undefined ? "" : [dated(capital(named.at.toLowerCase().replace(/^the (?=\d)/, "")), now), time?.replace(/^(?:at|by|around|in the)\s+/i, "")].filter(Boolean).join(", ");
   return { day, spots: [...spots.map(({ at }) => at), ...(time ? [time] : [])], words };

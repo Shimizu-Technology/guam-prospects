@@ -238,7 +238,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         </div>
       </div>
       <p className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
-        {words ? heading : "Pick an item to ask about it."}
+        {words ? (rows.length === 0 && others.length > 0 && !note ? `Closest matches for “${words}”` : heading) : "Pick an item to ask about it."}
       </p>
       {words && note && <p className="cb-wrap cb-note">{note}</p>}
       {!words &&
