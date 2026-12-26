@@ -334,7 +334,7 @@ test("nothing on the menu, nothing listed", () => {
 test("a question about the shop gets the bakery's published rule, with Ask under it", () => {
   for (const [page, list] of Object.entries(SAID)) {
     for (const [typed, rule] of list) {
-      assert.deepEqual([find(page, typed, now).heading, find(page, typed, now).rows], [rule, []], typed);
+      assert.deepEqual([plain(find(page, typed, now).heading), find(page, typed, now).rows], [plain(rule), []], typed);
       assert.ok(general(page, typed).preview.includes(`\n${typed}\n`) || general(page, typed).preview.startsWith(`Question from the website:\n${typed}\n`), typed);
     }
   }

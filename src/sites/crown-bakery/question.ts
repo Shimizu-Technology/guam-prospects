@@ -141,9 +141,9 @@ export function question(about: Asking, now: OrderClock): Question {
     holiday !== null
       ? []
       : promise
-        ? [[`${weekday(promise.day)} pickup`, `Order with a deposit by 2 pm ${promise.by === now.today ? "today" : weekday(promise.by)}, and it’s guaranteed`]]
+        ? [[`${weekday(promise.day)} pickup`, `Order with a deposit by 2\u00a0pm ${promise.by === now.today ? "today" : weekday(promise.by)}, and it’s guaranteed`]]
         : earliest !== null
-          ? [["Earliest pickup", `${longDate(earliest)}${check ? ". It’s past 2 pm, so call to check" : placed > now.today ? ", if you order tomorrow" : ""}`]]
+          ? [["Earliest pickup", `${longDate(earliest)}${check ? ". It’s past 2\u00a0pm, so call to check" : placed > now.today ? ", if you order tomorrow" : ""}`]]
           : [];
   const stock = doors(now) === "open" ? "Do you have this in the shop today?" : holidayToday(now) ? "Are you open today?" : "";
   const day = promise?.day ?? earliest;

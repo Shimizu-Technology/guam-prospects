@@ -364,13 +364,13 @@ const SERVICE: [RegExp, (page: Page, now: OrderClock, typed: string, rows: Item[
 ];
 function breadRule(now: OrderClock): string {
   const { holiday } = rule({ item: { lead: "artisan" }, at: now });
-  return `Order by 2 pm, with a deposit, for the next day. The four artisan breads take two days.${holiday === null ? "" : ` ${holidayLine(holiday)}`}`;
+  return `Order by 2\u00a0pm, with a deposit, for the next day. The four artisan breads take two days.${holiday === null ? "" : ` ${holidayLine(holiday)}`}`;
 }
 function hoursRule(now: OrderClock, day?: number): string {
   const next = nextShopDay(now);
   const near = day ?? next;
   if (holidayOn(near)) return `${holidayNote(near, now.today)}. The shop is open most holidays, so call first.`;
-  return `${near === now.today || day === undefined ? `${doorsNote(now)}. ` : ""}The shop is open 6 am to 8 pm daily, including most holidays.`;
+  return `${near === now.today || day === undefined ? `${doorsNote(now)}. ` : ""}The shop is open 6\u00a0am to 8\u00a0pm daily, including most holidays.`;
 }
 
 const TRADE = /\b(?:wholesale(?:rs?)?|restaurants?|bulk|hotels?|caf[eé]s?|cater(?:er|ers|ing)|kitchens?|resale|resell|(?:regular|standing|recurring) (?:orders?|supply)|supplier|school lunch(?:es)?|food trucks?)(?!\p{L})/iu;

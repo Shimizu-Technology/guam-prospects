@@ -113,10 +113,10 @@ export function rule({ item = {}, size, photo, day, at }: Order): Rule {
   } else if (onRequest && day < placed + UNSAID) {
     limits.push({ kind: "notice", text: `${item.custom ? "Custom cakes need" : "This size needs"} advance notice, so ask how much.` });
   }
-  if (check && day === earliest) limits.push({ kind: "check", text: `Artisan breads take two days, and it’s past 2 pm. Call to check ${weekday(day)}.` });
+  if (check && day === earliest) limits.push({ kind: "check", text: `Artisan breads take two days, and it’s past 2\u00a0pm. Call to check ${weekday(day)}.` });
   if (promise && day > today && day < promise.day) {
     named.push(promise.day);
-    limits.push({ kind: "late", text: `The cutoff for ${weekday(day)} was 2 pm today.${near(promise.day) === null ? ` Order by 2 pm tomorrow, with a deposit, and it’s guaranteed for ${longDate(promise.day)}.` : ""}` });
+    limits.push({ kind: "late", text: `The cutoff for ${weekday(day)} was 2\u00a0pm today.${near(promise.day) === null ? ` Order by 2\u00a0pm tomorrow, with a deposit, and it’s guaranteed for ${longDate(promise.day)}.` : ""}` });
   }
   if (photo && day <= placed + 2) {
     limits.push({ kind: "photo", text: "For a photo cake, send the order and the picture at least 24 hours ahead. Some flavors and sizes need longer. A same-day print may be possible for a rush fee, if there’s staff for it." });
