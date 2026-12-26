@@ -158,7 +158,7 @@ export function ProductsPage() {
       <div className="eg-products-head">
         <h1>Products</h1>
         <div>
-          <p>{AVAILABILITY} Tap a pack size and its order code to ask about that pack.</p>
+          <p>{AVAILABILITY} <span className="eg-wide">Tap a pack size and its order code to ask about that pack.</span></p>
           <p className="eg-never">
             <b>Never mix chemicals.</b> Bleach with ammonia, acids or other cleaners makes toxic gas.
           </p>
