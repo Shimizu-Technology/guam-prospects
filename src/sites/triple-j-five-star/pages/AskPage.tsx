@@ -4,6 +4,7 @@ import { Frame, type StillName } from "../Art";
 import { askAbout, askSearch, Drafts, itemLine, pageNow, putBack, SIZES, type Ask, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
 import { BASE, cutById, HEAD_OFFICE } from "../data";
+import { readKept } from "../search";
 
 /** The four on the home page. */
 const QUICK = ["tenderloin", "brisket", "tomahawk", "strip"].map((id) => ({ cut: cutById(id), ask: askAbout(cutById(id)) }));
@@ -49,6 +50,8 @@ export function AskPage() {
   useEffect(() => {
     last = { search: askSearch().text, page: pageNow(), draft };
   }, [draft]);
+  // Opened again with a search in the box, the page may be here before the search is. It never changes what they've picked or written.
+  useEffect(() => readKept(() => setDraft((d) => (d.about === null && !d.island && d.text === d.start ? { ...d, island: askSearch().island ?? null } : d))), []);
   const change = (next: Draft) => {
     setDraft(next);
     drafts.save(next);

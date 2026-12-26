@@ -177,6 +177,19 @@ for (const item of ["brisket", "ribeye", "tenderloin", "Tyson", "Kraft", "fries"
   }
 }
 
+/* ---------------------------------------------------------------- a word one letter from a harmless one still isn't harmless, and signs and Japanese can say no */
+const DROPS = "moving on from,stopping,stopped,dropping,ditching,dumping,killing,losing,leaving,hating,cancelling,quitting,scrapping,returning,removing,refusing,rejecting,ending,ended,pausing,skipping,retiring,replacing,binning,tossing,wasting,wasted,burning,banning,blocking,shelving,parked,delaying,sending back,throwing out,pulling,phasing out,reducing,firing,fired,letting go of,giving up,swapping,cursing,fearing,dreading,souring on,sick of".split(",");
+for (const name of names) {
+  for (const query of [...DROPS.flatMap((drop) => [`we're ${drop} ${name}`, `${drop} the ${name}`]), ...["👎", "なし", " 抜き", "ﾅｼ", " 不要", " ❌", " 빼고"].map((sign) => `${name}${sign}`), `🚫 ${name}`, `🙅 ${name}`]) {
+    const a = ask("turned down", query);
+    if ((a.rows.length > 0 || a.start) && !a.asksFirst) fail("turned down", a.query, "nothing listed yet", shows(a));
+  }
+  for (const query of [`${name} ください`, `${name} 2箱お願いします`, `${name} ありますか`, `${name} 🔥🙏`]) {
+    const a = ask("asked nicely", query);
+    if (a.rows.length === 0 || a.asksFirst) fail("asked nicely", a.query, "its answer straight away", shows(a));
+  }
+}
+
 /* ---------------------------------------------------------------- whole orders: nothing in one goes missing without being named */
 for (const name of names) {
   for (const other of ["eggs", "rice", "oxtail", "paper towels", "xyzzy"]) {

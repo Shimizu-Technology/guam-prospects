@@ -4,8 +4,9 @@ import { Still, type StillName } from "../Art";
 import { askAbout, askFor, clear, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
 import { BASE, BRANDS, CAB, CUTS, HEAD_OFFICE, SERIES, type Brand, type Cut, type Episode, type Item } from "../data";
-import { find, type Found, type Typed } from "../find";
+import type { Found, Typed } from "../find";
 import { keep, kept, SEARCH } from "../kept";
+import { useSearch } from "../search";
 
 /** The search that led to a row, so the question carries what they asked for. `near` when the row only comes close to it. */
 interface From {
@@ -80,6 +81,7 @@ const UNSURE = "We can’t tell from here. Ask us.";
 const CLOSE = "These come closest. Your question goes as you typed it.";
 /** The sentence says something we don't know, so it may not ask for what we matched. */
 const UNREAD = "We may have read that wrong, so we haven’t guessed.";
+const NOT_HERE = "The search didn’t load. Ask us.";
 const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
 function heading({ named, closest, whole, unsure, allCab, missing, start }: Found) {
   if (named.length + closest.length === 0) return allCab ? `Every cut listed here is ${CAB}. Ask us about another kind.` : unsure ? UNSURE : missing ? `We haven’t listed that here. Ask sales${start ? ", or start from these" : ""}.` : "We couldn’t match that wording. Ask us.";
@@ -87,14 +89,31 @@ function heading({ named, closest, whole, unsure, allCab, missing, start }: Foun
   return named.length === 1 ? (named[0] as Item).name : count(named.length);
 }
 
-function Results({ query, anyway, onAnyway }: { query: string; anyway: boolean; onAnyway: () => void }) {
+type Find = (query: string) => Found;
+
+/** The words are safe in the box and in Ask, whether the search is still loading or never came. */
+function Waiting({ query, failed }: { query: string; failed: boolean }) {
+  const ask = useAsk();
+  return (
+    <div className="fs-wrap">
+      <div className="fs-none">
+        <h2>{failed ? NOT_HERE : "Searching…"}</h2>
+        <button type="button" className="fs-btn" onClick={() => ask(askFor({ raw: query, island: null }))}>
+          Ask us
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Results({ query, find, anyway, onAnyway }: { query: string; find: Find; anyway: boolean; onAnyway: () => void }) {
   const ask = useAsk();
   const top = useRef<HTMLHeadingElement>(null);
   // The button they pressed is gone, so the keyboard goes to what it opened.
   useEffect(() => {
     if (anyway) top.current?.focus();
   }, [anyway]);
-  const found = useMemo(() => find(query), [query]);
+  const found = useMemo(() => find(query), [find, query]);
   const { typed, named, closest, whole, order, also, unsure, boneless, missing, start, see } = found;
   const some = named.length + closest.length > 0;
   const near = (item: Item) => !named.includes(item);
@@ -171,15 +190,16 @@ function Results({ query, anyway, onAnyway }: { query: string; anyway: boolean; 
 }
 
 /** Screen readers hear the heading once the typing stops. The rows themselves stay quiet until they're visited. */
-function Count({ query }: { query: string }) {
+function Count({ query, find, failed }: { query: string; find?: Find; failed: boolean }) {
   const [said, say] = useState("");
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const found = query ? find(query) : undefined;
+      const found = query ? find?.(query) : undefined;
+      if (query && failed) return say(NOT_HERE);
       say(found?.asksFirst ? UNREAD : found ? `${heading(found)}${found.whole && found.named.length === 1 ? `, ${count(1)}` : ""}` : "");
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [query]);
+  }, [query, find, failed]);
   return (
     <p role="status" className="fs-heard">
       {said}
@@ -191,6 +211,7 @@ export function CutsPage() {
   // Someone who looks at another page and comes back finds their search as they left it.
   const [typed, setTyped] = useState(() => kept(SEARCH) ?? "");
   const query = typed.trim();
+  const { search: reader, failed } = useSearch(query);
   const bar = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const typing = useRef(false);
@@ -261,11 +282,15 @@ export function CutsPage() {
           </div>
         </div>
       </div>
-      <Count query={query} />
+      <Count query={query} find={reader?.find} failed={failed} />
 
       <div ref={list} className="fs-list">
         {query ? (
-          <Results query={query} anyway={anyway} onAnyway={() => setAnyway(true)} />
+          reader ? (
+            <Results query={query} find={reader.find} anyway={anyway} onAnyway={() => setAnyway(true)} />
+          ) : (
+            <Waiting query={query} failed={failed} />
+          )
         ) : (
           <div className="fs-wrap fs-columns">
             <section aria-labelledby="cuts">

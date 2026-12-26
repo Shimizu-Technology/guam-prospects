@@ -1,8 +1,9 @@
 import { createContext, useContext } from "react";
 import type { Item } from "./data";
-import { read, type Typed } from "./find";
+import type { Typed } from "./find";
 import { remembered, type Island } from "./island";
 import { kept, SEARCH } from "./kept";
+import { ready } from "./search";
 
 export interface Ask {
   title: string;
@@ -40,11 +41,11 @@ export function askAbout(item: Item, typed?: Typed, near = false): Ask {
   };
 }
 /** Their own text and nothing else. */
-export const askFor = (typed: Typed): Ask => ({ title: "Ask a question", about: null, text: typed.raw, suggest: HELP, island: typed.island });
+export const askFor = (typed: Pick<Typed, "raw" | "island">): Ask => ({ title: "Ask a question", about: null, text: typed.raw, suggest: HELP, island: typed.island });
 /** The general Ask starts from whatever is in the search box, like every other way in. */
 export function askSearch(): Ask {
-  const typed = read(kept(SEARCH) ?? "");
-  return typed.raw ? askFor(typed) : { title: "Ask sales", about: null, text: "" };
+  const raw = (kept(SEARCH) ?? "").trim();
+  return raw ? askFor({ raw, island: ready()?.read(raw).island ?? null }) : { title: "Ask sales", about: null, text: "" };
 }
 
 interface Ours {

@@ -317,6 +317,18 @@
       grid-column: 2;
     }
   }
+  /* Two narrow columns: a long name would run under Ask, so the tap area starts below it and the words sit at its top. */
+  @media (min-width: 700px) and (max-width: 999px) {
+    .fs-dishes {
+      margin-top: 0;
+    }
+    .fs-dishes a:only-child {
+      align-items: start;
+    }
+    .fs-dishes a:first-child:not(:only-child) {
+      align-items: center;
+    }
+  }
   /* On the narrowest phones everything is a little smaller, and still on one line. */
   @media (max-width: 459px) {
     .fs-brandmark {

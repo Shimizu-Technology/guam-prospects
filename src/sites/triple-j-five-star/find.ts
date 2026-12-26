@@ -350,9 +350,47 @@ function understood(group: Piece[]): boolean {
 /** A few ways to say it that the kit's check doesn't know. */
 const MORE_NO = /\bhold (?:the|on|off)\b|\b(?:done|enough|finished|fed up|through) with\b|\bswitch\w* (?:away )?from\b|\boff (?:the|my|our) (?:menu|list|order)\b|\b(?:nobody|nada|void|lose|quit|stopped|hard pass|(?:did|was|were)(?:n.?t| not)|strike|deduct|negative|is a problem|out of the question|behind|dropped|complain\w*)\b|(?<!(?:don.?t|never|not) )\bforget\b|\w bar the (?!code)/i;
 
+/** "Brisket なし", "🙅 brisket". 骨なし is boneless. */
+const SIGNS_NO = /(?<!骨)(?:なし|ナシ|無し|抜き|ぬき|ヌキ)|[🙅🤢🤮⛔🛑❎]/u;
+
 /** What people call a cut, a trim or a pack of the things listed here. Whole phrases, where one word of it could mean something else. */
 const CUT_WORDS = /\b(?:flanken|center[ -]cut|point end|point cut|point|lip[ -]on|tips|bones?|andouille|gems|cordon bleu|footlongs?|lite|silog)\b/gi;
-const MADE_WITH = new Set(KINDS.flatMap((k) => [...k.with]));
+/** Everyday phrases the kit doesn't know yet. Each is safe whole, though a word in it isn't. */
+const EVERYDAY = new RegExp(
+  [
+    "goes through (?:a (?:lot|ton)|about)",
+    "ready to go",
+    "(?:any|get a|got a) chance",
+    "big (?:\\w+ )?fan",
+    "update on (?:my|our|the)",
+    "in charge of",
+    "best way to",
+    "running (?:a|some) (?:promo|special|sale)s?",
+    "interested in carrying",
+    "do you have enough",
+    "fire (?:station|department|dept|house)",
+    "(?:call|text|email) (?:me|us) back",
+    "(?:find|finding|figure|figuring) out",
+    "let (?:me|us) know",
+    "put(?:ting)? together",
+    "swears? by",
+    "surprise (?:my|our|his|her|the) \\w+ with",
+    "save (?:me|us) (?:a|an|some|one|two|three|\\d+)",
+    "hold (?:a|an|some|one|two|three|\\d+)(?=.{1,30} for (?:me|us)\\b)",
+    "gonna (?:need|want|grill|smoke|cook|make|serve|order|try|get|ouritem|otheritem)",
+  ]
+    .map((said) => `\\b${said}\\b`)
+    .join("|"),
+  "gi",
+);
+const MORE_WORDS = ["yo", "til", "tv", "spot", "doing", "job", "feature", "craving", "competition", "vacation", "obsessed"];
+/** Japanese for ordering and asking a price. */
+const ORDER_JA = /ください|下さい|ありますか|お願いします|お願い|欲しい|ほしい|注文|いくら|値段|価格|ですか|です|グアム|サイパン|ケース|箱|個|枚|本|[をはがのでもとに、。ー]/gu;
+/** One letter from a word the kit knows, so it takes them for a slip of the finger: "killing" for "filling", "ending" for "sending". */
+const NO_SLIP = /\b(?:moving|stopping|killing|losing|hating|ending|wasting|wasted|burning|parked|fired|cursing|fearing|dreading|souring)\b/gi;
+/** "Still water", "hot dog" and "shelf stable" are fine as products. "Still have brisket", "the dog can eat it" and "stale" aren't. */
+const TURNS = /^(?:still|dog|stable|non|low|slow|bit|road)$/;
+const MADE_WITH = new Set(KINDS.flatMap((k) => [...k.with]).filter((word) => !TURNS.test(word)));
 /** Stand-ins for something this page lists and for any other food or place we know, so the kit reads only the words around them. */
 const [LISTED, OTHER] = ["ouritem", "otheritem"];
 /** The words that aren't part of a plain search or order: "the brisket has to go". What we've already read as a "no" is left out. */
@@ -363,13 +401,16 @@ function strangeWords(text: string, all: Piece[], read: Set<Piece>): string[] {
     const other = is("use", "other", "animal", "rival", "spec", "claim", "island")(p);
     // "Chicken but not Tyson", "beef that isn't ribeye"
     const lead = /^(?:but|that|and)$/.test(p.words.join(" ")) && read.has(all[i + 1] as Piece);
-    const said = read.has(p) || lead ? "," : listed ? LISTED : other ? OTHER : is("filler")(p) && p.words.length > 1 ? "please" : null;
+    const said = read.has(p) || lead ? "," : listed ? LISTED : other ? OTHER : null;
     if (said) left = `${left.slice(0, p.at)} ${said} ${left.slice(p.at + p.text.length)}`;
   }
   // No word is this long, and spelling it out letter by letter would take seconds.
-  left = left.replace(CUT_WORDS, " ").replace(/\p{L}{25,}/gu, "qzxwv");
+  left = left.replace(CUT_WORDS, " ").replace(/ +/g, " ").replace(EVERYDAY, " ").replace(NO_SLIP, "qzxwv").replace(/\p{L}{25,}/gu, "qzxwv").replace(/ +/g, " ");
   const names = [LISTED, OTHER];
-  return unsureWords(left, (word) => names.includes(word) || MADE_WITH.has(single(word)), splitOrder(left, { names }), (part) => part.includes(LISTED));
+  // The kit reads our letters only. "Brisket 빼고" could say anything, so beside a cut it asks too.
+  const foreign = left.normalize("NFKC").replace(ORDER_JA, " ").match(/(?!\p{Script=Latin})\p{L}+/gu) ?? [];
+  if (foreign.length) return foreign;
+  return unsureWords(left, (word) => names.includes(word) || MORE_WORDS.includes(word) || MADE_WITH.has(single(word)), splitOrder(left, { names }), (part) => part.includes(LISTED));
 }
 
 export function read(text: string): Typed {
@@ -412,12 +453,12 @@ export function read(text: string): Typed {
     });
   const islands = [...new Set(list.flatMap((p) => (p.is.is === "island" ? [p.is.island] : [])))];
   const rest = [...ruled].reduce((left, p) => left.replace(p.text, "it"), plain(text));
-  const unread = all.reduce((left, p) => (ruled.has(p) || by.has(p) ? left.slice(0, p.at) + "|".repeat(p.text.length) + left.slice(p.at + p.text.length) : left), plain(text));
-  const no = lost || saysNo(unread, NAMES) || MORE_NO.test(unread);
+  const unread = all.reduce((left, p) => (ruled.has(p) || by.has(p) ? left.slice(0, p.at) + "|".repeat(p.text.length) + left.slice(p.at + p.text.length) : left), plain(text)).replace(EVERYDAY, " ");
+  const no = lost || saysNo(unread, NAMES) || MORE_NO.test(unread) || SIGNS_NO.test(unread.normalize("NFKC"));
   const refused = ruled.size + out.size > 0;
   const strange = strangeWords(text, all, new Set([...ruled, ...by, ...limits, ...all.filter((_, i) => limits.includes(all[i + 1] as Piece))]));
   // "Not to Saipan" names an island they don't want, so any "no" leaves the choice to them.
-  return { raw: text.trim(), rest, boneless, refused, food: list.some(is("other", "use", "animal", "rival", "kind")), no, strange, only, limit: limits.length > 0, pieces: all, wants: groups.map((g) => want(g, text)), clear: groups.every(understood), out, island: islands.length === 1 && !refused && !no && !saidNo && strange.length === 0 && !saysNo(plain(text), NAMES) && !/\b(?:but|except|besides|outside)\b/i.test(text) ? (islands[0] ?? null) : null };
+  return { raw: text.trim(), rest, boneless, refused, food: list.some(is("other", "use", "animal", "rival", "kind")), no, strange, only, limit: limits.length > 0, pieces: all, wants: groups.map((g) => want(g, text)), clear: groups.every(understood), out, island: islands.length === 1 && !refused && !no && !saidNo && strange.length === 0 && !saysNo(plain(text).replace(EVERYDAY, " "), NAMES) && !/\b(?:but|except|besides|outside)\b/i.test(text) ? (islands[0] ?? null) : null };
 }
 
 export interface Found {
@@ -478,7 +519,8 @@ export function find(query: string): Found {
     allCab: none && typed.out.has("cab"),
     asksFirst: !none && typed.strange.length > 0,
     missing: none && !unsure && food,
-    start: none && !unsure && !see && !typed.refused && (typed.pieces.some((p) => "beef" in p.is && p.is.beef) || !food),
+    // "We're dropping Certified Angus Beef" would get ten cuts of it.
+    start: none && !unsure && !see && !(typed.strange.length > 0 && typed.pieces.some(is("cab"))) && !typed.refused && (typed.pieces.some((p) => "beef" in p.is && p.is.beef) || !food),
     see,
   };
 }

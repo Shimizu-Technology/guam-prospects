@@ -11,6 +11,7 @@ import { CutsPage } from "./pages/Cuts";
 import { HomePage } from "./pages/Home";
 import { MissingPage } from "./pages/Missing";
 import { SupplyPage } from "./pages/Supply";
+import { readKept } from "./search";
 import site from "./site.json";
 import { Star } from "./Star";
 import "./theme.css";
@@ -89,6 +90,7 @@ export default function FiveStarSite() {
   const [ask, setAsk] = useState<Ask | null>(null);
   const { pathname } = useLocation();
   useEffect(() => setAsk(null), [pathname]);
+  useEffect(() => readKept(), []);
   useEffect(() => {
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (!icon) return;
