@@ -75,7 +75,7 @@ function drafts(typed, ids) {
 /** What each office gets from a draft: Guam's Preview, and what to say to Saipan. */
 const sent = (draft) => [["Guam", messageFor("Guam", draft.about, draft.question ?? "", "")], ["Saipan", [draft.question ?? "", ...draft.about.map(([, value]) => value)].join(" ")]];
 
-test(`anything more than an item's own name goes exactly as typed, whichever way they ask (${generated.length} made from the catalogue)`, () => {
+test(`whatever they type goes exactly as typed, whichever way they ask (${generated.length} made from the catalogue)`, () => {
   const wrong = [];
   for (const { typed, id } of generated) {
     for (const [way, draft] of drafts(typed, [id])) {
@@ -90,20 +90,19 @@ test(`anything more than an item's own name goes exactly as typed, whichever way
 
 const standard = ({ brand, short, unitShown }) => `Do you have ${brand} ${short} in stock? ${unitShown ? "How much is a case, and how many come in it?" : "What size is the can, and how much is a case?"}`;
 
-test("only an item's own name, slips forgiven, starts with the plain question", () => {
-  for (const [typed, id] of [["treet", "treet"], ["Armour Treet Luncheon Meat", "treet"], ["armour tret", "treet"], ["potted meat", "potted"], ["beefstew", "stew"], ["Beef Stew", "stew"], ["mucho mango", "mango"], ["arizona mucho mango", "mango"], ["watermellon", "watermelon"], ["chicken vienna sausage", "chicken"], ["clorx", "clorox"], ["fruit punch", "punch"]]) {
+test("what they typed is the question, a bare name too, and our plain question is only offered", () => {
+  for (const [typed, id] of [["treet", "treet"], ["Armour Treet Luncheon Meat", "treet"], ["armour tret", "treet"], ["beefstew", "stew"], ["mucho mango", "mango"], ["clorox", "clorox"], ["fruit punch", "punch"], ["3 cases treet", "treet"], ["treet?", "treet"]]) {
     for (const draft of [askFor(typed), askFor(typed, item(id))]) {
-      assert.equal(draft.question, standard(item(id)), typed);
-      assert.deepEqual([draft.subject, draft.about.length, draft.about[0][0]], [item(id).short, 1, "Item"], typed);
+      assert.deepEqual([draft.question, draft.suggest, draft.subject, draft.about.length, draft.about[0][0]], [typed, standard(item(id)), item(id).short, 1, "Item"], typed);
     }
   }
-  // The brand alone, with one of its items tapped.
-  assert.equal(askFor("arizona", item("mango")).question, standard(item("mango")));
-  // One word more, a count, a question mark, or a name that isn't on the item they tapped: theirs, exactly.
-  for (const [typed, id] of [["3 cases treet", "treet"], ["treet?", "treet"], ["do you have treet", "treet"], ["need treet", "treet"], ["24 cans of treet", "treet"], ["treet 12 oz", "treet"], ["treets please", "treet"], ["canned beef stew", "stew"], ["treet", "clorox"], ["chicken", "chicken"], ["mangoes", "mango"], ["mango", "mango"], ["watermelons", "watermelon"], ["stew", "stew"], ["strawberry lemonade", "lemonade"], ["treet treet", "treet"], ["vienna and treet", "treet"], ["treet, vienna", "vienna"]]) {
-    assert.equal(askFor(typed, item(id)).question, typed);
-    assert.equal(askFor(typed).question, typed === "treet" ? standard(item("treet")) : typed);
+  for (const typed of everything.filter((each) => requestIn(each).says)) for (const [way, draft] of drafts(typed, ["treet"])) {
+    assert.equal(draft.question, typed.trim(), way);
+    if (way !== "the sheet's box") assert.match(draft.suggest, /^(?:What does this cost|Do you have )/, typed);
   }
+  // Nothing typed: the button they pressed asks the plain question, and there's nothing left to offer.
+  for (const each of PUBLISHED_ITEMS) assert.deepEqual([askFor("", each).question, askFor("", each).suggest], [standard(each), undefined]);
+  assert.deepEqual([askFor("").question, askFor("").suggest, askForAnother(" ").suggest], [undefined, undefined, undefined]);
 });
 
 test("a row shows only the one item they picked, and nothing read out of their words", () => {
@@ -112,7 +111,7 @@ test("a row shows only the one item they picked, and nothing read out of their w
     assert.ok(about.length === 0 || (about.length === 1 && about[0][0] === "Item" && !about[0][1].includes(";")), `${typed}: ${about}`);
   }
   for (const typed of ["treet and vienna sausage", "2 cases vienna 1 case mucho mango", "vienna", "arizona", "beef stew, mucho mango", "treet for 300 people"]) assert.deepEqual(askFor(typed).about, [], typed);
-  assert.deepEqual(askFor("3 cases of treet"), { subject: "Treet Luncheon Meat", about: [["Item", "Armour Treet Luncheon Meat"]], question: "3 cases of treet", office: undefined });
+  assert.deepEqual(askFor("3 cases of treet"), { subject: "Treet Luncheon Meat", about: [["Item", "Armour Treet Luncheon Meat"]], question: "3 cases of treet", suggest: standard(item("treet")), office: undefined });
 });
 
 test("tapping a product keeps the whole line, and says which one", () => {
@@ -125,38 +124,17 @@ test("tapping a product keeps the whole line, and says which one", () => {
   assert.equal(askFor("", item("stew")).question, "Do you have Armour Beef Stew in stock? What size is the can, and how much is a case?");
 });
 
-/** Read apart from the site: run the letters together, and what they typed is within two slips, or one in five letters, of some of the item's words. */
-function onlyNames(typed, { brand, name }) {
-  const words = plain(`${brand} ${name}`).match(/[a-z]+/g);
-  const letters = plain(typed).replace(/[^a-z0-9]/g, "");
-  if (/[\d?!]/.test(typed)) return false;
-  const near = (a, b) => {
-    let row = Array.from({ length: b.length + 1 }, (_, j) => j);
-    for (let i = 1; i <= a.length; i++) row = row.reduce((next, up, j) => [...next, j === 0 ? i : Math.min(up + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))], []);
-    return row[b.length];
-  };
-  const orders = (left) => [""].concat(...left.map((word, i) => orders(left.filter((_, j) => j !== i)).map((rest) => word + rest)));
-  return orders(words).some((run) => run && Math.abs(run.length - letters.length) <= 3 && near(letters, run) <= Math.max(2, letters.length / 5));
-}
-
 test(`no word is lost (${everything.length} requests, the draft and both offices)`, () => {
   const failures = [];
   for (const typed of everything) {
     if (!requestIn(typed).says) continue;
     const answer = answerTo(typed, true);
     const ids = Object.keys(ID).filter((id) => "items" in answer && answer.items.some((each) => each.id === ID[id]));
-    for (const [way, draft] of drafts(typed, ids)) {
-      // The one time it isn't their text: nothing but a name, and then the message has that item's full name.
-      if (draft.question !== typed) {
-        const named = PUBLISHED_ITEMS.find((each) => draft.question === standard(each) && draft.about[0]?.[1].includes(each.name));
-        if (!named || !onlyNames(typed, named)) failures.push(`${way}: ${typed} → ${draft.question}`);
-        continue;
-      }
+    for (const [way, draft] of drafts(typed, ids))
       for (const [where, message] of [["draft", [draft.question, ...draft.about.map(([, value]) => value)].join(" ")], ...sent(draft)]) {
         const missing = lost(typed, message);
         if (missing.length > 0) failures.push(`${way}, ${where}: ${typed} → ${missing.join(", ")}`);
       }
-    }
   }
   assert.deepEqual(failures.slice(0, 20), []);
 });

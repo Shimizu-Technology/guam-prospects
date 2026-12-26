@@ -373,19 +373,6 @@ export function answerTo(typed: string, rested = false): Answer {
 }
 const NO_MATCH: Said = { lead: "We couldn’t match that wording. Ask us.", more: "" };
 
-/**
- * Nothing but the item's whole name or its brand's, slips in the spelling forgiven: "mucho mango", "beefstew", "clorx".
- * A piece of a name could be something else ("stew"), and so could more than one of it ("watermelons").
- */
-export function isNameOf(item: PublishedItem, typed: string): boolean {
-  const { tokens } = requestIn(typed);
-  const words = tokens.flatMap((t) => t.words);
-  const printed = fold(`${item.brand} ${item.name}`).split(" ");
-  const alone = tokens.every((t) => t.role === "known" && !t.words.some((word) => [`${word}s`, `${word}es`].includes(fold(t.typed)))) && words.every((word, i) => printed.includes(word) && words.indexOf(word) === i);
-  const whole = words.includes("treet") || fold(item.short).split(" ").every((word) => words.includes(word)) || (words.length === 1 && words[0] === fold(item.brand));
-  return alone && whole && !/[?!]/.test(typed);
-}
-
 export const nameOf = (item: PublishedItem) => `${item.brand} ${item.short}`;
 
 /** "Armour Potted Meat in a 3 oz can". */

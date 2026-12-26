@@ -44,6 +44,8 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const line = useRef<HTMLQuoteElement>(null);
   const officesRef = useRef<HTMLFieldSetElement>(null);
   const missingId = useId();
   useEffect(() => {
@@ -71,6 +73,18 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
     if (branch && !byPhone && text.trim()) setPreview(true);
   }
 
+  /** Their own words stay first. The button goes once it's used, so the cursor moves to what it changed. */
+  function addSuggestion() {
+    setEdited([text.trimEnd(), ask.suggest].filter(Boolean).join("\n"));
+    (box.current ?? line.current)?.focus();
+  }
+  const suggestion = ask.suggest && !text.includes(ask.suggest) && (
+    <button type="button" className="kit-suggest" onClick={addSuggestion}>
+      Add “{ask.suggest}”
+    </button>
+  );
+
+  const tall = Math.min(7, Math.max(3, text.split("\n").reduce((lines, each) => lines + Math.max(1, Math.ceil(each.length / 38)), 0)));
   const rows = ask.about.map(([label, value]) => (
     <div key={label}>
       <dt>{label}</dt>
@@ -127,7 +141,10 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
         {byPhone ? (
           <div className="pg-callup">
             <p>Call our {branch.island} office. {text.trim() ? "You could say:" : "For example:"}</p>
-            <blockquote>“{text.trim() || EXAMPLE}”</blockquote>
+            <blockquote ref={line} tabIndex={-1}>
+              “{text.trim() || EXAMPLE}”
+            </blockquote>
+            {suggestion}
             {rows.length > 0 && <dl className="kit-rows">{rows}</dl>}
             <div className="kit-actions">
               <a className="kit-button" href={telHref(branch.primaryPhone)}>
@@ -157,9 +174,10 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
             {ask.question && (
               <label className="kit-field">
                 <span>Your question</span>
-                <textarea rows={Math.min(7, Math.max(3, Math.ceil(text.length / 38)))} required value={text} onChange={(e) => reword(e.target.value, setEdited)} />
+                <textarea ref={box} rows={tall} required value={text} onChange={(e) => reword(e.target.value, setEdited)} />
               </label>
             )}
+            {suggestion}
             <label className="kit-field">
               <span>Your business</span>
               <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
