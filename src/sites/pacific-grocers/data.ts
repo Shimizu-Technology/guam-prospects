@@ -1,5 +1,3 @@
-import { searchItems } from "../../kit/search";
-
 export interface PublishedItem {
   id: string;
   brand: "Armour" | "AriZona" | "Clorox";
@@ -9,8 +7,6 @@ export interface PublishedItem {
   rest: string;
   category: "Canned Meats" | "Beverages" | "Household & Cleaning";
   unitShown: string;
-  /** Plain buyer terms describing what the item truly is (never another brand's name). */
-  kinds: string[];
 }
 
 export interface BrandGroup {
@@ -47,7 +43,6 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "",
     category: "Canned Meats",
     unitShown: "",
-    kinds: ["canned meat", "luncheon meat"],
   },
   {
     id: "armour-potted-meat",
@@ -57,7 +52,6 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "3 oz can",
     category: "Canned Meats",
     unitShown: "3 oz can",
-    kinds: ["canned meat"],
   },
   {
     id: "armour-vienna-original",
@@ -67,7 +61,6 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "6-pack",
     category: "Canned Meats",
     unitShown: "6-pack",
-    kinds: ["canned meat", "sausage"],
   },
   {
     id: "armour-vienna-chicken",
@@ -77,7 +70,6 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "6-pack",
     category: "Canned Meats",
     unitShown: "6-pack",
-    kinds: ["canned meat", "sausage"],
   },
   {
     id: "armour-premium-luncheon",
@@ -87,7 +79,6 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "",
     category: "Canned Meats",
     unitShown: "",
-    kinds: ["canned meat", "luncheon meat"],
   },
   {
     id: "armour-beef-stew",
@@ -97,7 +88,6 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "",
     category: "Canned Meats",
     unitShown: "",
-    kinds: ["canned meat", "stew"],
   },
   {
     id: "arizona-fruit-punch",
@@ -107,7 +97,6 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "Fruit juice cocktail, Tall\u00a0Boy\u00a0· 20\u00a0fl\u00a0oz",
     category: "Beverages",
     unitShown: "20 fl oz bottle",
-    kinds: ["juice drink", "beverage", "cold drink"],
   },
   {
     id: "arizona-watermelon",
@@ -117,7 +106,6 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "Fruit juice cocktail, Tall\u00a0Boy\u00a0· 20\u00a0fl\u00a0oz",
     category: "Beverages",
     unitShown: "20 fl oz bottle",
-    kinds: ["juice drink", "beverage", "cold drink"],
   },
   {
     id: "arizona-mucho-mango",
@@ -127,7 +115,6 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "Fruit juice cocktail, Tall\u00a0Boy\u00a0· 20\u00a0fl\u00a0oz",
     category: "Beverages",
     unitShown: "20 fl oz bottle",
-    kinds: ["juice drink", "beverage", "cold drink"],
   },
   {
     id: "arizona-golden-bear",
@@ -137,7 +124,6 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "Jack Nicklaus Golden Bear\u00a0· 22\u00a0fl\u00a0oz",
     category: "Beverages",
     unitShown: "22 fl oz can",
-    kinds: ["juice drink", "lemonade", "beverage", "cold drink"],
   },
   {
     id: "clorox-toilet-bowl-bleach",
@@ -147,23 +133,8 @@ export const PUBLISHED_ITEMS: PublishedItem[] = [
     rest: "With bleach, Rain\u00a0Clean\u00a0· 24\u00a0fl\u00a0oz",
     category: "Household & Cleaning",
     unitShown: "24 fl oz bottle",
-    kinds: ["cleaner", "cleaning", "bleach", "household cleaner"],
   },
 ];
-
-/** What a buyer calls the package isn't what they're after: "cans", "a pack" and "bottles" name nothing here. A counted one ("6-pack") does. */
-const PACKAGE = /(?<![\d-]\s?)\b(?:cans?|packs?|bottles?|cases?)\b/gi;
-
-/** "Bowls" are dishes. The bowl in "Toilet Bowl Cleaner" only counts when it's written with the toilet, the cleaner or the bleach. */
-export function searchText(item: PublishedItem): string {
-  const name = item.name.replace(/toilet bowl/i, "Toilet Toiletbowl");
-  return `${item.brand} ${name} ${item.category} ${item.unitShown.replace(PACKAGE, "")} ${item.kinds.join(" ")}`;
-}
-
-export function searchFeaturedItems(query: string): PublishedItem[] {
-  const asked = query.replace(PACKAGE, " ").replace(/\bbowl(?=\s+(?:cl|bl))/i, "toilet");
-  return /[\p{L}\d]{2}/u.test(asked) ? searchItems(PUBLISHED_ITEMS, asked, searchText) : [];
-}
 
 export const BRAND_GROUPS: BrandGroup[] = [
   {

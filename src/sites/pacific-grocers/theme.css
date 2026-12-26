@@ -10,6 +10,14 @@
   font-weight: 1 1000;
   src: url("@fontsource-variable/sofia-sans/files/sofia-sans-latin-wght-normal.woff2") format("woff2-variations");
 }
+/* Changa One's own "#" is a hairline beside its letters, and a #10 can is asked for by it. This is Sofia's, at its heaviest. */
+@font-face {
+  font-family: "Changa Number Sign";
+  font-display: swap;
+  font-weight: 1000;
+  src: url("@fontsource-variable/sofia-sans/files/sofia-sans-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+23;
+}
 @font-face {
   font-family: "Changa Fallback";
   src: local("Arial Black"), local("Arial Bold"), local("Arial");
@@ -26,7 +34,7 @@
 }
 
 [data-site="pacific-grocers"] {
-  --d-font-display: "Changa One", "Changa Fallback", sans-serif;
+  --d-font-display: "Changa Number Sign", "Changa One", "Changa Fallback", sans-serif;
   --d-font-sans: "Sofia Sans", "Sofia Fallback", sans-serif;
   --blue: #0a3e87;
   --deep: #072a61;
@@ -220,7 +228,7 @@
     opacity: 1;
   }
   /* Every answer brings the light back, the question too. */
-  & .pg-shelf:is([data-state="found"], [data-state="many"], [data-state="size"], [data-state="asking"]) .pg-shelf-dim {
+  & .pg-shelf:is([data-state="found"], [data-state="many"], [data-state="related"], [data-state="asking"]) .pg-shelf-dim {
     opacity: 0;
   }
   & .pg-gap {
@@ -248,6 +256,19 @@
       transition:
         transform 460ms cubic-bezier(0.2, 1.05, 0.3, 1),
         opacity 110ms linear;
+    }
+    &[data-apart="true"] {
+      --cm: calc(var(--fit) * var(--u));
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: calc(2.6 * var(--u));
+      & .pg-solo {
+        --k: 1 !important;
+      }
+      & img {
+        height: auto;
+      }
     }
   }
 
@@ -291,15 +312,15 @@
   /* The words lie twice in one cell: unseen in the span, which sets the height and holds the "?", and in the box on top of it. */
   & .pg-line-word {
     display: grid;
-    align-content: center;
-    min-height: 48px;
+    --tap: 48px;
+    align-content: stretch;
     cursor: text;
     & > span,
     & textarea {
       grid-area: 1 / 1;
       min-width: 0;
       margin: 0;
-      padding: 0 0.5em 0 0;
+      padding: max(0px, (var(--tap) - 1lh) / 2) 0.5em max(0px, (var(--tap) - 1lh) / 2) 0;
       font: inherit;
       letter-spacing: inherit;
       white-space: pre-wrap;
@@ -482,6 +503,27 @@
         linear-gradient(#2f74dc 0 3px, var(--rail) 3px calc(100% - 4px), #0b3478 calc(100% - 4px)) 0 22px / 100% calc(100% - 22px) no-repeat,
         linear-gradient(#c3d0e4, #eef3fa) 0 0 / 100% 22px no-repeat;
       box-shadow: 0 14px 18px -8px rgb(7 30 74 / 0.42);
+    }
+  }
+  @media (max-width: 699px) {
+    & .pg-brand[data-brand="AriZona"] {
+      --cm: calc((100vw - 32px) / 35);
+    }
+    /* One bottle, so its name stands beside it. */
+    & .pg-brand[data-brand="Clorox"] {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      & .pg-brand-name {
+        padding-bottom: 14px;
+        font-size: 24vw;
+      }
+      & .pg-brand-goods {
+        margin-top: 0;
+      }
+      & .pg-rail {
+        grid-column: 1 / -1;
+      }
     }
   }
   & .pg-brand .pg-rail-tag {
@@ -758,7 +800,7 @@
       border-bottom-width: 3px;
     }
     & .pg-line-word {
-      min-height: 44px;
+      --tap: 44px;
     }
     & .pg-line:focus-within {
       box-shadow: none;
@@ -946,6 +988,12 @@
     & .pg-facing-gap[data-alone-2="true"] {
       --deck: 0px;
       background: var(--rail);
+    }
+  }
+  /* With everything showing there's one yellow card, at the very end. */
+  @media (max-width: 999px) {
+    & .pg-bay[data-all="true"]:not([data-brand="Clorox"]) .pg-facing-gap {
+      display: none;
     }
   }
   @media (hover: hover) {
@@ -1232,6 +1280,10 @@
       line-height: 1.02;
     }
   }
+  & .kit-field ::placeholder {
+    color: var(--soft);
+    opacity: 1;
+  }
   & .kit-button {
     font: 400 1.25rem/1.1 var(--d-font-display);
   }
@@ -1271,8 +1323,7 @@
       line-height: 1.02;
     }
     & .pg-tag-say {
-      min-height: 0;
-      height: 5.8em;
+      min-height: 5.8em;
       padding-block: 10px 0;
       font-size: 1.1875rem;
       & b {
@@ -1299,35 +1350,20 @@
     & .pg-brands {
       padding-block: 60px 72px;
     }
-    /* Two shelves: Armour along the first, the other two sharing the second. */
+    /* One shelf for all three, each name standing over its own. */
     & .pg-brand-row {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: auto auto auto;
+      justify-content: space-between;
+      margin-top: 34px;
     }
     & .pg-brand {
-      --cm: calc((100vw - 64px) / 68);
-      &[data-brand="Armour"] {
-        grid-column: 1 / -1;
-      }
-    }
-    @media (max-width: 999px) {
-      & .pg-brand[data-brand="Armour"] {
-        display: grid;
-        --cm: calc((100vw - 64px) / 72);
-        grid-template-columns: auto auto;
-        align-items: end;
-        justify-content: space-between;
-        column-gap: 24px;
-        & .pg-brand-name {
-          padding-bottom: 14px;
-          font-size: 10vw;
-        }
-        & .pg-rail {
-          grid-column: 1 / -1;
-        }
+      --cm: min((100vw - 2 * var(--edge)) / 104, 11.8px);
+      &:not([data-brand="Armour"]) .pg-rail::before {
+        content: none;
       }
     }
     & .pg-brand-name {
-      font-size: 13vw;
+      font-size: min(6.6vw, 5.6rem);
     }
     & .pg-brand-goods {
       justify-content: flex-start;
@@ -1335,11 +1371,6 @@
     & .pg-brand .pg-rail-tag {
       white-space: nowrap;
     }
-    /* Clorox stands on AriZona's shelf. */
-    & .pg-brand[data-brand="Clorox"] .pg-rail::before {
-      content: none;
-    }
-
     & .pg-yard-photo h2 {
       position: absolute;
       inset: auto 0 0;
@@ -1534,6 +1565,15 @@
     }
   }
   @media (min-width: 700px) and (max-width: 999px) {
+    & .pg-rail-more {
+      display: none;
+    }
+    & .pg-bay[data-all="true"] .pg-facings .pg-facing {
+      flex-basis: 33.33%;
+    }
+    & .pg-bay[data-all="true"][data-brand="AriZona"] .pg-facings .pg-facing {
+      flex-basis: 25%;
+    }
     & .pg-island-deck h3 {
       font-size: 13.5vw;
     }
@@ -1612,24 +1652,6 @@
     }
     & .pg-offices {
       padding-top: 30px;
-    }
-    /* One shelf for all three. */
-    & .pg-brand-row {
-      grid-template-columns: auto auto auto;
-      justify-content: space-between;
-      margin-top: 34px;
-    }
-    & .pg-brand {
-      --cm: min((100vw - 96px) / 104, 11.8px);
-      &[data-brand="Armour"] {
-        grid-column: auto;
-      }
-      &[data-brand="AriZona"] .pg-rail::before {
-        content: none;
-      }
-    }
-    & .pg-brand-name {
-      font-size: min(6.6vw, 5.6rem);
     }
     & .pg-shelf {
       --u: calc(100vw / 168);

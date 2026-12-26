@@ -25,3 +25,10 @@ export function rowHeight(items: readonly { id: string }[]): CSSProperties {
   const tallest = Math.max(...items.map(({ id }) => (cm[id]?.[1] ?? 0) * (cm[id]?.[2] ?? 1)));
   return { "--tallest": tallest } as CSSProperties;
 }
+
+/** The scale at which a few of them fit side by side in the 34 by 30 cm gap. */
+export function sideBySide(ids: readonly string[]): CSSProperties {
+  const wide = ids.reduce((sum, id) => sum + (cm[id]?.[0] ?? 0) + 1, 0);
+  const tall = Math.max(...ids.map((id) => cm[id]?.[1] ?? 0));
+  return { "--fit": Math.min(1.2, 31 / wide, 25 / tall) } as CSSProperties;
+}

@@ -1,31 +1,42 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Art } from "./Art";
+import { sideBySide, SOLO } from "./sizes";
 
 /**
  * What the visitor has written on the tag: nothing, half a word, something we've featured (looking,
- * until its picture is here), several of them, the wrong size of one, or something to ask about.
+ * until its picture is here), several of them, one in another size or count, or something to ask about.
  */
-export type TagState = "empty" | "writing" | "looking" | "found" | "many" | "size" | "asking";
+export type TagState = "empty" | "writing" | "looking" | "found" | "many" | "related" | "asking";
 
-/** One product, or one of each from a brand, standing in the gap once it has arrived. */
+/** One product, or a few of them, standing in the gap once it has arrived. */
 function Goods({ id, on, onArrive }: { id: string; on: boolean; onArrive: (id: string) => void }) {
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const img = box.current?.querySelector("img");
-    if (!img) return;
+    const images = [...(box.current?.querySelectorAll("img") ?? [])];
+    if (images.length === 0) return;
     let gone = false;
     // A picture that can't load still gets its answer, and so does one that takes too long.
     const arrive = () => !gone && onArrive(id);
-    img.decode().then(arrive, arrive);
+    Promise.all(images.map((img) => img.decode())).then(arrive, arrive);
     const late = window.setTimeout(arrive, 8000);
     return () => {
       gone = true;
       window.clearTimeout(late);
     };
   }, [id, onArrive]);
+  // Things that were never drawn together stand next to each other, at one scale.
+  const each = id.split("+");
   return (
-    <span ref={box} className="pg-gap-goods" data-on={on}>
-      <Art name={`fill-${id}`} sizes="380px" priority />
+    <span ref={box} className="pg-gap-goods" data-on={on} data-apart={each.length > 1} style={each.length > 1 ? sideBySide(each) : undefined}>
+      {each.length === 1 ? (
+        <Art name={`fill-${id}`} sizes="380px" priority />
+      ) : (
+        each.map((one) => (
+          <span key={one} className="pg-solo" style={SOLO[one]}>
+            <Art name={`solo-${one}`} sizes="240px" priority />
+          </span>
+        ))
+      )}
     </span>
   );
 }
@@ -53,7 +64,7 @@ export function Shelf({
 }) {
   const [fetched, setFetched] = useState<string[]>([]);
   if (likely && !fetched.includes(likely)) setFetched([...fetched, likely]);
-  const shown = state === "found" || state === "many" || state === "size" ? picture : null;
+  const shown = state === "found" || state === "many" || state === "related" ? picture : null;
   return (
     <div className="pg-shelf" data-state={state} data-reaching={reaching}>
       <Art

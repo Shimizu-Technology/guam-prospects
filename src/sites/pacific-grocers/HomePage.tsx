@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { answerTo, listFor, pictureFor, sameAnswer, type Answer } from "./answer";
+import { answerTo, askLabel, pictureFor, requestIn, sameAnswer, spokenFor, wordsFor, type Answer } from "./answer";
 import { Art } from "./Art";
 import { Shelf, type TagState } from "./Shelf";
 import { WritingLine } from "./Tag";
-import { makeGapAsk, makeItemAsk, makeSizeAsk, type AskDraft } from "./ask";
+import { askAsTyped, askFor, type AskDraft } from "./ask";
 import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
 import { SOLO } from "./sizes";
@@ -25,7 +25,6 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
   Clorox: [["clorox-toilet-bowl-bleach"]],
 };
 
-/** With the word on the line after it: "Two match vienna." */
 const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
 const HEADINGS: Record<TagState, string> = {
   empty: "What ran out?",
@@ -33,9 +32,17 @@ const HEADINGS: Record<TagState, string> = {
   looking: "What ran out?",
   found: "Is this it?",
   many: "",
-  size: "Do you carry",
+  related: "Do you carry",
   asking: "Do you carry",
 };
+/** The line finishes the heading: "Two match" vienna, "Do you carry" rice. A whole question, or "need rice", isn't wrapped in another one. */
+function headingFor(state: TagState, answer: Answer, written: string): { heading: string; question: boolean } {
+  if (state === "many" && answer.kind === "many") return { heading: `${COUNTS[answer.items.length] ?? answer.items.length} match`, question: false };
+  if (state !== "asking" && state !== "related") return { heading: HEADINGS[state], question: false };
+  const { whole, led } = requestIn(written);
+  if (whole) return { heading: "You asked", question: true };
+  return led ? { heading: HEADINGS.empty, question: false } : { heading: HEADINGS[state], question: true };
+}
 
 /** Kept while the site is open, so Back from another page finds the tag as it was left. */
 let lastWritten = "";
@@ -44,17 +51,6 @@ function stateFor(answer: Answer, arrived: boolean): TagState {
   if (answer.kind === "writing") return "writing";
   if (answer.kind === "question") return "asking";
   return arrived ? answer.kind : "looking";
-}
-
-const named = (item: PublishedItem) => `${item.brand} ${item.short}`;
-
-function spokenFor(state: TagState, answer: Answer, heard: string): string {
-  if (state === "asking" && answer.kind === "question" && answer.near) return `We’ve featured ${named(answer.near)}. You can ask if we carry ${heard}.`;
-  if (state === "asking") return `${heard} isn’t one of the items we’ve featured. You can ask if we carry it.`;
-  if (state === "found" && answer.kind === "found" && answer.items[0]) return `${answer.items[0].brand} ${answer.items[0].name}${answer.items[0].unitShown && `, ${answer.items[0].unitShown},`} is one we’ve featured.`;
-  if (state === "many" && answer.kind === "many") return `${answer.items.length} of our featured items match ${heard}${answer.items.length < 5 ? `: ${formatList(answer.items.map((item) => item.short))}` : ""}. Which one?`;
-  if (state === "size" && answer.kind === "size") return `We’ve featured ${answer.featured}. Ask about ${answer.asked}.`;
-  return "";
 }
 
 export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
@@ -68,7 +64,11 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const rested = useSettled(wanted, 2600) === wanted;
   const settled = useMemo(() => answerTo(heard, rested && heard === wanted), [heard, wanted, rested]);
   const next = "items" in settled ? pictureFor(settled.items) : null;
-  const likely = useMemo(() => next ?? (wanted.length > 2 ? pictureFor(listFor(wanted)) : null), [next, wanted]);
+  const likely = useMemo(() => {
+    if (next || wanted.length < 3) return next;
+    const now = answerTo(wanted);
+    return pictureFor("items" in now ? now.items : now.kind === "writing" ? now.likely : []);
+  }, [next, wanted]);
   const [arrived, setArrived] = useState<string[]>([]);
   const onArrive = useCallback((id: string) => setArrived((ids) => (ids.includes(id) ? ids : [...ids, id])), []);
 
@@ -80,10 +80,12 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     if (held) setHeld(null);
   } else if (ready && (held?.text !== heard || !sameAnswer(held.answer, settled))) setHeld({ text: heard, answer: settled });
   const holds = held !== null && (wanted.startsWith(held.text) || sameAnswer(answerTo(wanted), held.answer));
-  const answer: Answer = holds ? held.answer : heard === wanted ? settled : { kind: "writing" };
+  const answer: Answer = holds ? held.answer : heard === wanted ? settled : { kind: "writing", likely: [] };
   const picture = "items" in answer ? pictureFor(answer.items) : null;
   const state: TagState = wanted ? stateFor(answer, picture !== null && arrived.includes(picture)) : "empty";
-  const spoken = useSettled(spokenFor(state, answer, heard));
+  const spoken = useSettled(state === "found" || state === "many" || state === "related" || state === "asking" ? spokenFor(answer, heard) : "", 150);
+  const said = wordsFor(answer);
+  const { heading, question } = headingFor(state, answer, wanted);
   const found = state === "found" && answer.kind === "found" ? answer.items[0] : undefined;
   const list = `${BASE}/lines?q=${encodeURIComponent(wanted)}`;
 
@@ -108,10 +110,9 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   function submit(e: FormEvent) {
     e.preventDefault();
     // Enter can beat the pause, so it goes by what's written now.
-    const now = wanted ? answerTo(wanted, true) : null;
-    if (now?.kind === "many") void navigate(list);
-    else if (now?.kind === "size") onAsk(makeSizeAsk(now.what, now.sizes, now.asked));
-    else onAsk(now?.kind === "found" && now.items[0] ? makeItemAsk(now.items[0]) : makeGapAsk(wanted));
+    const now = answerTo(wanted, true);
+    if (now.kind === "many" && !now.list) void navigate(list);
+    else onAsk(askFor(wanted));
   }
 
   return (
@@ -120,7 +121,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         <Shelf state={state} picture={picture} likely={likely} onArrive={onArrive} reaching={focused || wanted.length > 0}>
           <form className="pg-tag" data-state={state} onSubmit={submit}>
             <div className="pg-tag-ask">
-              <h1 id="pg-title">{state === "many" && answer.kind === "many" ? `${COUNTS[answer.items.length] ?? answer.items.length} match` : HEADINGS[state]}</h1>
+              <h1 id="pg-title">{heading}</h1>
               <WritingLine
                 value={written}
                 onChange={write}
@@ -128,7 +129,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 onBlur={() => setFocused(false)}
                 label="What ran out? Type an item."
                 placeholder="Type it here"
-                question={state === "asking" || state === "size"}
+                question={question}
               />
             </div>
             <div className="pg-tag-say" ref={say}>
@@ -139,44 +140,23 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               )}
               {state === "writing" && <p>Keep writing. We’ll look along the shelf.</p>}
               {state === "looking" && <p>Looking along the shelf…</p>}
-              {found && (
+              {(found || state === "many" || state === "related" || state === "asking") && (
                 <p>
-                  <strong>
-                    {found.brand} {found.short}
-                  </strong>
-                  {found.rest}
-                </p>
-              )}
-              {state === "many" && answer.kind === "many" && (
-                <p>
-                  <strong>Which one?</strong>
-                  {answer.items.length < 5 ? `We’ve featured ${formatList(answer.items.map((item) => item.short))}.` : "See the ones we’ve featured side by side, or ask for something else."}
-                </p>
-              )}
-              {state === "size" && answer.kind === "size" && (
-                <p>
-                  <strong>We’ve featured {answer.featured}.</strong>
-                  Ask about {answer.asked}.
-                </p>
-              )}
-              {state === "asking" && (
-                <p>
-                  {answer.kind === "question" && answer.near
-                    ? `The one we’ve featured is ${named(answer.near)}. We supply far more than we show, so ask us.`
-                    : "We haven’t featured this one here, but we supply far more than we show. Ask us."}
+                  {said.lead && <strong>{said.lead}</strong>}
+                  {said.more}
                 </p>
               )}
             </div>
             <div className="pg-tag-do">
               <button type="submit" className="pg-btn">
-                {found ? "Ask about this" : state === "many" && answer.kind === "many" ? answer.items.length === 2 ? "See both" : `See all ${answer.items.length}` : state === "size" ? "Ask about that size" : state === "asking" ? "Ask if we carry it" : "Ask us"}
+                {state === "many" && answer.kind === "many" && !answer.list ? (answer.items.length === 2 ? "See both" : `See all ${answer.items.length}`) : state === "looking" || state === "empty" ? "Ask us" : askLabel(answer, wanted)}
               </button>
               <a className="pg-tag-call" href={telHref(CONTACT.primaryPhone)}>
                 Call {CONTACT.primaryPhone}
               </a>
-              {(state === "found" || state === "many") && (
+              {(state === "found" || (state === "many" && !(answer.kind === "many" && answer.list))) && (
                 <span className="pg-tag-more">
-                  <button type="button" onClick={() => onAsk(makeGapAsk(wanted))}>
+                  <button type="button" onClick={() => onAsk(askAsTyped(written))}>
                     Something else
                   </button>
                 </span>
@@ -209,7 +189,10 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 ))}
               </span>
               <span className="pg-rail">
-                <span className="pg-rail-tag">{group.items.length === 1 ? "See the one we’ve featured" : `See the ${group.items.length} we’ve featured`}</span>
+                <span className="pg-rail-tag">
+                  See the {group.items.length === 1 ? "one" : group.items.length}
+                  <span className="pg-rail-more">&nbsp;we’ve featured</span>
+                </span>
               </span>
             </Link>
           ))}

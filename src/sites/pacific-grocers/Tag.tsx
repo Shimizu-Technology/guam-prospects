@@ -26,7 +26,7 @@ export function WritingLine({
         {/* The same words behind the box, unseen: they give it its height and carry the question mark. */}
         <span aria-hidden="true">
           {value || placeholder}
-          {question && <b>?</b>}
+          {question && !value.trimEnd().endsWith("?") && <b>?</b>}
         </span>
         <textarea
           rows={1}

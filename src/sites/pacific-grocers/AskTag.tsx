@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { doYouCarry, type AskDraft } from "./ask";
+import { questionFor } from "./answer";
+import { askAsTyped, messageFor, spokenLine, type AskDraft } from "./ask";
 import { BRANCHES, CONTACT, telHref } from "./data";
 
 /**
@@ -13,7 +14,7 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
   const [item, setItem] = useState("");
   const [edited, setEdited] = useState<string | null>(null);
   const needed = item.trim();
-  const question = ask.question ?? (needed ? doYouCarry(needed) : null);
+  const question = ask.question ?? (needed ? questionFor(needed) : null);
   const text = edited ?? question ?? "";
   const [business, setBusiness] = useState("");
   const [reply, setReply] = useState("");
@@ -33,8 +34,8 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
   const byPhone = branch !== null && !branch.email;
   const title = `${byPhone ? "Call" : "Ask"} ${branch?.island ?? (ask.subject ? "" : CONTACT.businessName)}${ask.subject ? ` about ${ask.subject}` : ""}`.replace("  ", " ");
   const office = `${CONTACT.businessName} ${branch?.island ?? ""}`.trim();
-  const about: [string, string][] = ask.question ? ask.about : [["Looking for", needed]];
-  const message = [`Office: ${branch?.island ?? ""}`, ...about.map(([label, value]) => `${label}: ${value}`), "", text, "", `${business} · ${reply}`].join("\n").trim();
+  const about = ask.question ? ask.about : askAsTyped(needed).about;
+  const message = messageFor(branch?.island ?? "", about, text, `${business} · ${reply}`);
 
   /** The office comes first, and says so beside the choice, before the browser points at any other box. */
   function check(e: { preventDefault: () => void }) {
@@ -96,8 +97,8 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
         )}
         {byPhone ? (
           <div className="pg-callup">
-            <p>Our {branch.island} office takes questions by phone. {question ? "You could say:" : "For example:"}</p>
-            <blockquote>“Hi, {(question ?? doYouCarry("calrose rice")).replace(/^D/, "d")}”</blockquote>
+            <p>Call our {branch.island} office. {question ? "You could say:" : "For example:"}</p>
+            <blockquote>“{spokenLine(text.trim() || question || questionFor("calrose rice"))}”</blockquote>
             <div className="kit-actions">
               <a className="kit-button" href={telHref(branch.primaryPhone)}>
                 Call {branch.primaryPhone}

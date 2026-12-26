@@ -88,7 +88,7 @@ func drinkCan(_ label: String) -> Item {
   let body = loft(r, r, r, [V2(0.62, 0.35)] + curve([V2(0.5, 0.42), V2(0.16, 0.85), V2(0, 1.5), V2(0, 4)], 8) + [V2(0, 10)] + curve([V2(0, 15), V2(0, 17.3), V2(0.14, 17.95), V2(0.42, 18.5), V2(0.5, 18.8)], 8), segs: 128, v0: 0.4, v1: 18.8)
   let foot = loft(r, r, r, [V2(1.4, 0.5), V2(1.0, 0.04), V2(0.86, 0), V2(0.74, 0.08), V2(0.6, 0.4)], segs: 96)
   let top = loft(r, r, r, [V2(0.52, h - 0.86), V2(0.55, h - 0.5), V2(0.46, h - 0.34), V2(0.34, h - 0.24), V2(0.3, h - 0.1), V2(0.36, h - 0.01), V2(0.48, h), V2(0.56, h - 0.08), V2(0.66, h - 0.5), V2(0.8, h - 0.58), V2(0.95, h - 0.5), V2(1.1, h - 0.46), V2(r - 0.02, h - 0.46)], segs: 128)
-  var k = Mat(color: V4(0.8, 0.8, 0.8, 1), rough: 0.2, spec: 0.11, bump: 0.006, scale: 0.5); k.tex = tile(label)
+  var k = Mat(color: V4(0.8, 0.8, 0.8, 1), rough: 0.42, spec: 0.045, bump: 0.006, scale: 0.5); k.tex = tile(label)
   return Item(parts: [Part(mesh: add(body), mat: mat(k)), Part(mesh: add(foot), mat: steel), Part(mesh: add(top), mat: steel)] + ring(h - 0.46, at: V2(0, 0.5), turn: 0, steel), w: 2 * r, h: h, d: 2 * r)
 }
 /// The bowl cleaner: a broad flat body with one high shoulder, a white neck leaning the other way, and a ribbed red nozzle.
