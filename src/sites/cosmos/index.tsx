@@ -165,41 +165,28 @@ interface Group {
 const tall = ({ brand, items }: Group) =>
   Math.max(168, 95 + (brand.last ? 86 : 0) + items.reduce((sum, item) => sum + 48 + (item.name.length > 28 ? 28 : 0) + (item.size ? 24 : 0) + (item.last ? 24 : 0), 0));
 
-/** Columns that end at much the same height. Within each one, brands keep their order. */
+/** Down one column, then the next, so the names stay in order. Split where the tallest column comes out shortest. */
 function inColumns(groups: Group[], count: number): Group[][] {
-  if (count < 2 || groups.length <= count) return groups.length > 1 && count > 1 ? groups.map((group) => [group]) : [groups];
+  if (count < 2) return [groups];
+  if (groups.length <= count) return groups.map((group) => [group]);
   const highs = groups.map(tall);
-  const sums = Array<number>(count).fill(0);
-  const at = Array<number>(groups.length).fill(0);
-  // The tallest go first, each to the shortest column.
-  for (const i of [...groups.keys()].sort((x, y) => highs[y]! - highs[x]!)) {
-    at[i] = sums.indexOf(Math.min(...sums));
-    sums[at[i]!]! += highs[i]!;
-  }
-  // Then any two trade places while that evens things out.
-  const uneven = () => Math.max(...sums) - Math.min(...sums);
-  for (let better = true; better; ) {
-    better = false;
-    for (let i = 0; i < groups.length; i += 1)
-      for (let j = i + 1; j < groups.length; j += 1) {
-        const [x, y] = [at[i]!, at[j]!];
-        const by = highs[j]! - highs[i]!;
-        if (x === y) continue;
-        const before = uneven();
-        sums[x]! += by;
-        sums[y]! -= by;
-        if (uneven() < before) {
-          [at[i], at[j]] = [y, x];
-          better = true;
-        } else {
-          sums[x]! -= by;
-          sums[y]! += by;
-        }
+  const fill = (most: number) => {
+    const columns: Group[][] = [[]];
+    let sum = 0;
+    groups.forEach((group, i) => {
+      if (sum > 0 && sum + highs[i]! > most) {
+        columns.push([]);
+        sum = 0;
       }
-  }
-  return each(at).map((column) => groups.filter((_, i) => at[i] === column));
+      columns[columns.length - 1]!.push(group);
+      sum += highs[i]!;
+    });
+    return columns;
+  };
+  let most = Math.max(...highs);
+  while (fill(most).length > count) most += 8;
+  return fill(most);
 }
-const each = (all: number[]) => [...new Set(all)];
 
 function Items({ brand, items, found }: Group) {
   const ask = useAsk();
@@ -361,9 +348,7 @@ function Brands() {
   const sections = AISLES.filter((a) => !shownAisle || a.id === shownAisle)
     .map((a) => {
       const brands = found.brands.filter((brand) => brand.aisle === a.id);
-      // The brands in the picture come first, so the list starts with what you just saw.
-      const place = (brand: Brand) => (a.packs.includes(brand.id) ? a.packs.indexOf(brand.id) : a.packs.length);
-      if (kind === "all") brands.sort((x, y) => place(x) - place(y) || x.name.localeCompare(y.name));
+      if (kind === "all") brands.sort((x, y) => x.name.localeCompare(y.name));
       const groups = brands.map((brand) => {
         const posted = found.posted.get(brand.id) ?? [];
         // One brand shows everything it has, what was asked for first.
@@ -545,26 +530,12 @@ function Brands() {
 
 function Displays() {
   const ask = useAsk();
-  const { hash } = useLocation();
-  const yours = useRef<HTMLElement>(null);
-  const arrived = useRef(false);
-  // A link straight to "Run a store?" opens there. Once on the page, the shell does the scrolling.
-  useEffect(() => {
-    const first = !arrived.current;
-    arrived.current = true;
-    if (hash !== "#cz-yours") return;
-    yours.current?.focus({ preventScroll: true });
-    if (first) yours.current?.scrollIntoView({ behavior: "instant" });
-  }, [hash]);
   return (
     <>
       <section className="cz-floor" data-floor="blue">
         <div>
           <h1>On the floor at Pay-Less</h1>
           <p>In March 2025, Best Foods went on display at Pay-Less in Mangilao, Micromall, Sumay and Yigo. This is Mangilao’s, with SkyFlakes stacked up the middle.</p>
-          <Link className="cz-aside" to="#cz-yours">
-            Want one in your store?
-          </Link>
         </div>
         <div className="cz-shown">
           <Endcap className="cz-endcap" />
@@ -592,7 +563,7 @@ function Displays() {
           <p>Market execution is the work done inside the store: getting a product onto the shelf, on display and in front of shoppers.</p>
         </div>
       </section>
-      <section className="cz-floor" data-floor="navy" id="cz-yours" ref={yours} tabIndex={-1}>
+      <section className="cz-floor" data-floor="navy">
         <h2>Run a store?</h2>
         <div>
           <p>Ask which brands could go on display, and what it takes.</p>

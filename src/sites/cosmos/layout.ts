@@ -175,7 +175,9 @@ export function gather(ids: string[], width: number, height: number): Arrangemen
   // A phone keeps names readable and lets the wall scroll instead. Held sideways, every pack stands clear of the counter.
   const scale = height < 280 && width >= 560 ? best.scale : Math.max(best.scale, Math.min(0.5, width / Math.max(...best.rows.map((row) => span(row, gap)))));
   const step = (HEADROOM + 14) * scale;
-  const total = Math.max(height, step * best.rows.length + 24);
+  const needs = step * best.rows.length + 24;
+  // On a phone the wall comes down to its shelves, so there's no empty stretch over two packs.
+  const total = width < (height < 280 ? 560 : 760) ? needs : Math.max(height, needs);
   const spots = new Map<string, Spot>();
   const floors: number[] = [];
   best.rows.forEach((row, i) => {

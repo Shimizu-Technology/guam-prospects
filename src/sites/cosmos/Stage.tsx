@@ -212,6 +212,8 @@ export function Stage() {
   const level = fit.for === fitting ? fit.level : 0;
   const gone = drops.slice(0, level);
   const rows = most - gone.filter((drop) => drop === "item").length;
+  /** Buttons on screen. "1 more" would take the same line as the product itself, so the last one shows instead. */
+  const buttons = rows > 0 && listed - rows > 1 ? rows : listed;
   const space = wide ? room.height - 40 : tight ? room.seen - 28 : room.height - 200;
 
   useLayoutEffect(() => {
@@ -226,7 +228,8 @@ export function Stage() {
   const short = stock.height > room.height + 10;
   const front = useMemo(() => (short ? frontWall(ORDER, room.width, room.height) : stock), [short, stock, room]);
   const open = useMemo(() => (short ? openWall(ORDER, front, room.width) : stock), [short, front, stock, room.width]);
-  const wall = full ? open : front;
+  // "What do you sell" gets every name, not the first shelves.
+  const wall = full || found.browse ? open : front;
   const ledges = Math.max(12, open.floors.length);
 
   const shown: Arrangement = useMemo(() => {
@@ -397,7 +400,7 @@ export function Stage() {
               <>
                 {answerText ? <h2 data-long="">{answerText.title}</h2> : <h2 className="cz-sr">{only.name}</h2>}
                 {listed === 0 && !answerText && <p className="cz-lead">Ask if it’s in, and in what size.</p>}
-                {listed > 0 && !gone.includes("line") && <p>{answerText ? answerText.line : only.last ? DATED(only.last) : rows > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
+                {listed > 0 && !gone.includes("line") && <p>{answerText ? answerText.line : only.last ? DATED(only.last) : buttons > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
                 {rows > 0 && <Items brand={only} found={found} most={rows} onAsk={asking} />}
               </>
             ) : (
@@ -450,7 +453,7 @@ export function Stage() {
             )}
           </div>
         )}
-        {short && !clearing && (
+        {short && !clearing && !found.browse && (
           <button ref={toggle} type="button" className="cz-all" aria-expanded={full} style={{ height: STRIP }} onClick={toggleWall}>
             {full ? "Show fewer" : `Show all ${BRANDS.length}`}
             {full ? <ChevronUp size={22} strokeWidth={2.75} aria-hidden="true" /> : <ChevronDown size={22} strokeWidth={2.75} aria-hidden="true" />}
@@ -503,7 +506,6 @@ function transformOf(arrangement: Arrangement, id: string): string | undefined {
 
 function Items({ brand, found, most, onAsk }: { brand: Brand; found: Found; most: number; onAsk: (question: ReturnType<typeof askItem>) => void }) {
   const posted = found.posted.get(brand.id) ?? brand.posted;
-  // "1 more" would take the same line as the product itself.
   const rest = posted.length - most > 1 ? posted.length - most : 0;
   return (
     <ul className="cz-items">

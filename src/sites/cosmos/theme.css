@@ -319,6 +319,10 @@
     & small {
       font-size: 1rem;
     }
+    /* The scents give way before the item does. The brands page has them. */
+    & em {
+      display: none;
+    }
     & :is(button, a) {
       min-height: 44px;
       padding: 5px 0;
@@ -884,9 +888,6 @@
 
   /* ---------- displays ---------- */
 
-  & #cz-yours {
-    outline: none;
-  }
   & .cz-floor {
     display: grid;
     gap: 32px;
