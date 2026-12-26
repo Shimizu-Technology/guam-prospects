@@ -1,7 +1,7 @@
 import { dietRequest, saysNo, spellNo } from "../../kit/diet.ts";
 import { PRODUCTS, SHARED_CODE } from "./data.ts";
 import { sameSize } from "./sizes.ts";
-import { corrected, plain, tokens } from "./spelling.ts";
+import { corrected, LONG_NAMES, plain, tokens } from "./spelling.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
 /*
@@ -11,7 +11,7 @@ import { STRIPS, WORDS } from "./words.ts";
  */
 
 const DONT = String.raw`(?:do|does|can)(?:n?['’]?t|\s?not)`;
-const NOT = String.raw`\b(?:(?:alternatives?|substitutes?) (?:to|for|of)|replacements? for|in lieu of|lacking|free (?:of|from)|(?:moving|switch(?:ing)?|move|going) (?:off|away from|from)|but not|(?:any|every)thing but|all but|other th[ae]n|in place of|non-?|apart from|aside from|besides|except(?:ing| for)?|exclud(?:e|ing)|instead of|rather than|without|w\/o|minus|sans|nothing with|omit(?:ting)?|avoid(?:ing)?|skip(?:ping)?|leave (?:out|off)|hates?|allergic to|never (?:use|send|want)|${DONT} (?:want|need|like|use|send|include|give|add|bring|take)(?: us| me)?|(?:no need|${DONT} (?:need|have)) to (?:send|bring|include|add|give|ship|deliver|pack)(?: us| me)?|(?<![\d.])0 (?:x|cases?|cs|box(?:es)?|bx|pails?|bottles?|jugs?|packs?)(?: of)?|not)\s*(?<=[\s-])`;
+const NOT = String.raw`\b(?:(?:alternatives?|substitutes?) (?:to|for|of)|replacements? for|in lieu of|lacking|free (?:of|from)|(?:moving|switch(?:ing)?|move|going) (?:off|away from|from)|but not|(?:any|every)thing but|all but|other th[ae]n|in place of|non-?|apart from|aside from|besides|except(?:ing| for)?|exclud(?:e|ing)|instead of|rather than|without|w\/o|minus|sans|zero|w\/\s?out|nah (?:to|on)|no thanks (?:to|on)|(?<!(?:n['’]?t|not)\s)forget(?: about)?|scratch|hold off on|${DONT} do|nothing with|omit(?:ting)?|avoid(?:ing)?|skip(?:ping)?|leave (?:out|off)|hates?|allergic to|never (?:use|send|want)|${DONT} (?:want|need|like|use|send|include|give|add|bring|take)(?: us| me)?|(?:no need|${DONT} (?:need|have)) to (?:send|bring|include|add|give|ship|deliver|pack)(?: us| me)?|(?<![\d.])0 (?:x|cases?|cs|box(?:es)?|bx|pails?|bottles?|jugs?|packs?)(?: of)?|not)\s*(?<=[\s-])`;
 const NO = String.raw`(?<!\b(?:we|i|have|has|got|is|are|theres|there's|there)\s)\bno\s+(?!rinse\b(?! aid| additive| agent))`;
 const THE = String.raw`(?:(?:the|any|a|an|our|your|in|from)\s+){0,2}`;
 const JOINED = new RegExp(String.raw`^\s*(?:,?\s*n?or\b|and\b|&|\/)\s*(?:no\s+)?${THE}`, "i");
@@ -22,7 +22,7 @@ const COULD_BE = /^\s*,(?![^.;?!\n]*\d)[^,.;?!\n]+?(?:,[^,.;?!\n]+?)*\s(?:and|&)
 const SIZED = String.raw`(?:\d+\s*(?:x|×|by|-)\s*)?\d+(?:\.\d+)?\s*-?\s*(?:g|gal|gals|gallons?|oz|ounces?|l|liters?)\b(?:\s+(?:ones?|sizes?|packs?|pails?|bottles?|jugs?|drums?|buckets?))?`;
 const SIZE = new RegExp(`^${SIZED}`, "i");
 /** "64 ounce bottles only", "just the 2.5 gal": the one size they want. */
-const ONLY = new RegExp(String.raw`\b(?:only|just)\s+(?:(?:want|need|take|send|in|the|a|an|your|our)\s+){0,3}(${SIZED})|(${SIZED})\s*,?\s+(?:please\s+|pls\s+)?only\b`, "gi");
+const ONLY = new RegExp(String.raw`\b(?:only|just|strictly)\s+(?:(?:want|need|take|send|in|the|a|an|your|our)\s+){0,3}(${SIZED})|(${SIZED})\s*,?\s+(?:please\s+|pls\s+)?(?:only|strictly)\b`, "gi");
 
 const same = (text: string) => tokens(text).join(" ");
 /** Ruled out by name, but no row says whether it's in there. */
@@ -90,7 +90,7 @@ export const FINE = [
 /** Where in that list dropping something off is. */
 const DROPPED = FINE.findIndex((fine) => /^\\bdrop/.test(fine.source));
 /** "Bleach alternative", "a substitute for bleach", "Orange Force doesn't work for us": that one is what they don't want. */
-const AFTER = String.raw`(?:smells? (?:is |are )?(?:\w+ )?too (?:strong|much|harsh)|smells? (?:is |are )?(?:awful|terrible|horrible)|alternatives?|substitutes?|replacements?|(?:does|do|did|is|are|was|wo|ca)(?:n?['’]?t| not) (?:really )?(?:work|working|cut it|do the job|do it|do anything|do much|help|good enough|for us|an option|an? choice)|never work(?:s|ed)?|no good|is a no|=\\s*no)`;
+const AFTER = String.raw`(?:smells? (?:is |are )?(?:\w+ )?too (?:strong|much|harsh)|smells? (?:is |are )?(?:awful|terrible|horrible)|alternatives?|substitutes?|replacements?|(?:does|do|did|is|are|was|wo|ca)(?:n?['’]?t| not) (?:really )?(?:work|working|cut it|do the job|do it|do anything|do much|help|good enough|for us|an option|an? choice)|never work(?:s|ed)?|no good|is a no|=\s*no|(?:is |are )?(?:excluded|not (?:needed|wanted|required|allowed)|banned|off the table|out of the question))`;
 /** Equipment that doesn't work is a repair. */
 const EQUIPMENT = new Set(["dishmachines", "filtration", "hand-care", "pest-elimination"]);
 /** A quality or a kind the row's own name has, and the rows that are it. */
@@ -123,7 +123,7 @@ const IN_PIECES = [...PACK_CODES.values()].map((code) => [new RegExp(`${AT_LEAST
 /** For matching only: "witout" and "-bleach" say no, and "6117-781" is one code. A list with a dash on each line says no to nothing. */
 export function tidy(query: string): string {
   const listed = (query.match(/^\s*[-•*]\s*(?=\S)/gm) ?? []).length > 1 ? query.replace(/^(\s*)[-•*]\s*(?=\S)/gm, "$1") : query;
-  return IN_PIECES.reduce((t, [pieces, code]) => t.replace(pieces, code), spellNo(listed).replace(/(?<=\S[^\S\n]+)[-\u2212](?=[a-z]{3})/gi, "no "));
+  return IN_PIECES.reduce((t, [pieces, code]) => t.replace(pieces, code), spellNo(listed).replace(/(^|[^\w])['’]?cept\b/gi, "$1except").replace(/(?<=\S[^\S\n]+)[-\u2212](?=[a-z]{3})/gi, "no "));
 }
 
 interface RuledOut {
@@ -250,7 +250,7 @@ function read(query: string, no: boolean): RuledOut {
       const said = words.slice(0, least ? i : words.length + 1 - i).join(" ");
       // "Not sanitizing" is a fault, not a choice.
       const key = same(corrected(said));
-      const found = /(?:ing|ed)$/i.test(said) ? undefined : RULES.get(key);
+      const found = /^\S*(?:ing|ed)$/i.test(said) ? undefined : RULES.get(key);
       if (!found && !NOT_SAID.has(key)) continue;
       if (!found) unread = true;
       // "Replacement for the ES-2000" is another machine.
@@ -301,6 +301,8 @@ function read(query: string, no: boolean): RuledOut {
   if (diet && diet.kind !== "contents") unread = true;
   if (UNSAID.test(query) || NOT_THIS.test(query)) unread = true;
   if (rest.replace(FINE[DROPPED]!, " ").split(/[,;?!\n]|\.(?!\d)/).some((said) => SOFT_NO.test(plain(corrected(said)).replace(ORDINARY, " ")))) unread = true;
-  if (saysNo([...FINE, BARS].reduce((t, fine) => t.replace(fine, " | "), rest), PRINTED)) unread = true;
+  const left = [...FINE, BARS].reduce((t, fine) => t.replace(fine, " | "), rest);
+  // "Maybe Oasis 146 next time" reads the same as "maybe bleach next time".
+  if (saysNo(left, PRINTED) || saysNo(left.replace(LONG_NAMES, "item"))) unread = true;
   return { ids, packs, only, unproven, unread, rest: rest.replace(/[^\S\n]+/g, " ").replace(/[\s,;]+$/, "").trim() };
 }

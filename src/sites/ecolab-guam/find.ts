@@ -1,12 +1,11 @@
 import { splitOrder } from "../../kit/order.ts";
-import { unsureWords } from "../../kit/plain.ts";
-import { saysNo } from "../../kit/diet.ts";
+import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { PRODUCTS, SHARED_CODE, type Product } from "./data.ts";
 import { aboutPaid, brokenRow, byHand, eachNumber, FOR_THE_OFFICE, highTemp, needs, type Need } from "./needs.ts";
 import { FINE, ruledOut, tidy } from "./ruled-out.ts";
 import { danger, reading, type Route } from "./safety.ts";
 import { hasSize, sameSize, withoutSize } from "./sizes.ts";
-import { corrected, plain, single, spell, tokens } from "./spelling.ts";
+import { corrected, LONG_NAMES, plain, single, spell, tokens } from "./spelling.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
 /*
@@ -80,6 +79,9 @@ interface Span {
   place: boolean;
 }
 
+/** With a machine's model, these are what goes in it: "ES-4000 detergent". */
+const GOES_IN = new Set(["detergent", "soap", "rinse", "additive", "delimer", "presoak"]);
+
 /** One part of a request, cut into the longest terms it has. */
 function cut(part: string): { spans: Span[]; strange: string[] } {
   let place = false;
@@ -99,7 +101,7 @@ function cut(part: string): { spans: Span[]; strange: string[] } {
       if (used.slice(at, at + size).includes(true)) continue;
       const run = words.slice(at, at + size);
       const key = keyOf(run.map(({ w }) => w));
-      const model = run.every((r) => r.place) && NAMES.get(key)?.p.models?.includes(NAMES.get(key)!.says);
+      const model = (run.every((r) => r.place) || words.some(({ w }) => GOES_IN.has(w))) && NAMES.get(key)?.p.models?.includes(NAMES.get(key)!.says);
       // "Detergent for the ES-4000" is detergent for a dish machine.
       const rows = TERMS.get(model ? "dish machine" : key) ?? (size === 1 && RUN_ON.has(key) ? TERMS.get(RUN_ON.get(key)!) : undefined);
       if (!rows) continue;
@@ -190,6 +192,19 @@ function search(read: Part[], text: string): string[] {
     const named = r.words.spans.some((s) => (s.rows.get("ultra-san") ?? 0) >= 20);
     if (!named && (byHand(said) || highTemp(said) || /\bsilver(?! ?fish)/.test(said))) for (const g of r.groups) if (g.size > 1 || !/\b(?:bleach|chlorine|clorox)\b/.test(said)) for (const id of BY_HAND_OUT) g.delete(id);
   }
+  // "Sanitizer, quat only": the one kind they want narrows the rest of the request, whatever the punctuation.
+  for (const o of read) {
+    if (read.length < 2 || !/\b(?:only|strictly)\b|^\s*just\b(?! (?:need|want|order|send|get|a|an|the|\d))/i.test(o.part)) continue;
+    for (const r of read) {
+      if (r === o) continue;
+      for (const g of r.groups) {
+        const fit = [...g.keys()].filter((id) => id !== "strips" && o.groups.some((x) => x.has(id)));
+        if (fit.length > 0) for (const id of g.keys()) if (!fit.includes(id)) g.delete(id);
+      }
+    }
+    const others = new Set(read.filter((r) => r !== o).flatMap((r) => r.groups.flatMap((g) => [...g.keys()])).filter((id) => id !== "strips"));
+    for (const g of o.groups) if ([...g.keys()].some((id) => others.has(id))) for (const id of g.keys()) if (!others.has(id)) g.delete(id);
+  }
   const order = [...PRODUCTS.map((p) => p.id), "strips"];
   // "Bleach" goes with a test strip. It isn't one.
   for (const g of groups) if ((g.get("strips") ?? 0) < 10) g.delete("strips");
@@ -269,8 +284,10 @@ export interface Found {
   also: string[];
   /** They said no to something the search couldn't read, so nothing is listed. */
   unread: boolean;
-  /** Then, what the rest of their words matched, for when they ask to see it. */
+  /** When it's unread or unsure: what the items that read plainly on their own matched, for when they ask to see it. */
   maybe: Product[];
+  /** The same, for the test strips. */
+  maybeStrips: boolean;
   /** Words that aren't plain searching or ordering, beside something that matched. Any of them could turn the sentence around. */
   unsure: string[];
   /** Every word typed is accounted for. */
@@ -305,7 +322,7 @@ const goods = (part: string) =>
     .replace(/^(?:something|anything|stuff) (?:for|to clean) (?:the |our |my )?/i, "")
     .trim());
 /** Something being said isn't something to buy: "we go through it fast", "storage is tight". */
-const SAYING = /\b(?:i|im|ive|we|were|you|he|she|they|it|its|is|are|was|be|do|does|did|can|will|if|that|this|what|whats|which|who|how|when|why|has|had|have|got|goes|go|went|runs?|ran|takes?|keeps?|leaves?|left|need|needs|want|wants|said|says|never|always|already|so|lol|haha|same|coming|mix|mixed|match|mad|moving|ate|wondering|hoping|thinking|hurry|asap|sure|sorry|combined|together|spill|spilled)\b/i;
+const SAYING = /\b(?:i|im|ive|we|were|you|he|she|they|it|its|is|are|was|be|do|does|did|can|will|if|that|this|what|whats|which|who|how|when|why|has|had|have|got|goes|go|went|runs?|ran|takes?|keeps?|leaves?|left|need|needs|want|wants|said|says|never|always|already|so|lol|haha|same|coming|mix|mixed|match|mad|moving|ate|wondering|hoping|thinking|hurry|asap|sure|sorry|ideas?|question|questions|combined|together|spill|spilled)\b/i;
 const itself = (said: string) => (SAYING.test(said.replace(/['’]/g, "")) || said.split(/\s+/).length > 6 || tokens(said).every((w) => AROUND.has(w) || FOR.has(w) || PLAIN.has(w) || /^\d+$/.test(w)) || /^(?:fresh|unopened|low suds|asap)$/i.test(said) ? "" : said);
 
 /** Parts of the request that found nothing, as typed. */
@@ -471,16 +488,8 @@ function doubts(asked: string, repair: boolean): string[] {
   if (found.length > 0) return found;
   // "Got burned on hand soap last time" reads the same as "got burned on bleach last time".
   const short = text.replace(LONG_NAMES, "item");
-  return short === text ? [] : unsureWords(short, knows, [short], (part) => /\bitem\b/.test(part) || holds(part));
+  return short === text ? [] : unsureWords(short, knows, [short], (part) => /\bitem\b/.test(part) || holds(part)).filter((w) => w.includes(" "));
 }
-/** Everything here that takes more than one word to say, longest first. */
-const LONG_NAMES = new RegExp(
-  `\\b(?:${[...new Set(PRODUCTS.flatMap((p) => [p.name, ...(p.names ?? []), ...(SHORT[p.id] ?? []), ...WORDS[p.id]!.is]).map(spell))]
-    .filter((says) => says.includes(" "))
-    .sort((a, b) => b.length - a.length)
-    .join("|")})s?\\b`,
-  "g",
-);
 
 /** "What do you sell", "menu", "show me everything you got". */
 const BROWSING = new RegExp(
@@ -496,11 +505,14 @@ export function find(query: string): Found | null {
   if (!asked) return null;
 
   const need = needs(asked);
-  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
+  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
   const { ids: refused, packs: without, only, unproven, rest: wish, unread: no } = ruledOut(asked);
   // "Won't drain" is a fault, not a choice.
   const unread = no && !need.includes("repair");
-  const read = parts(wish).map(readPart);
+  // "We use a Hobart, which rinse aid fits": the machine is where it goes.
+  const items = parts(wish);
+  const where = items.length > 1 ? items.filter((part) => /^(?:(?:hi|hello|so) )?(?:we|i)(?: have| use| got| run| own|ve got)(?: got)? (?:a|an|the|our|one)?\s*(?:\S+ )?dish machine$/.test(spell(corrected(part)))) : [];
+  const read = (where.length > 0 && where.length < items.length ? items.filter((part) => !where.includes(part)).map((part) => `${part} for dish machine`) : items).map(readPart);
   const text = reading(asked);
   const named = namedIn(wish).map(({ p }) => p);
   const low = (p: Product) => p.id === "ultra-san";
@@ -575,7 +587,8 @@ export function find(query: string): Found | null {
   // The last look at everything, just before it's drawn: nothing they said no to is on a row, in a pack or beside one.
   const kept = (list: Product[]) => list.filter((p) => !refused.has(p.id)).map((p) => leftOf(p, refused, without, only));
   rows = kept(rows);
-  return { asked, maybe: unread && !nothingLeft && need.length === 0 ? kept(maybe(wish)) : [], rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, exact, shared, unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
+  const held = unsure.length > 0 || (unread && !nothingLeft && need.length === 0) ? plainMatches(wish, unsure) : [];
+  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, exact, shared, unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
 }
 
 /** A row with only the packs they'd take, and what to say about them. A pack they said no to isn't named. */
@@ -601,16 +614,20 @@ function leftOf(p: Product, refused: Set<string>, without: Set<string>, only: st
   return packs.length === p.packs.length && !note ? p : { ...p, packs, packsNote: note };
 }
 
-/** What the words match when the "no" beside them couldn't be read. A part that says no is left out of it. */
-const maybe = (wish: string): Product[] => {
+/** What the items that read plainly by themselves match. Anything another part of the request names is left out, since that part may be a no. */
+function plainMatches(wish: string, unsure: string[]): string[] {
   const all = parts(wish);
-  const against = (part: string) => saysNo(part) || NO_WORD.test(part);
-  const named = search(all.filter(against).map(readPart), "");
-  const read = all.filter((part) => !against(part)).map(readPart);
+  // "Maybe Oasis 146 next time" has to read like "maybe bleach next time".
+  const short = (part: string) => part.replace(LONG_NAMES, "item");
+  const listed = new Set(all.filter(isListed).map(short));
+  const plainly = new Set(partsToShow(all.map(short), (part) => listed.has(part)));
+  // "We outgrew Smartpower": a word we don't know, said about it.
+  const strange = (part: string) => (all.length > 1 || /\b(?:i|we|they|he|she|you|u|it|my|our)\b/i.test(part)) && unsure.some((w) => ` ${plain(part)} `.includes(` ${w.trim()} `));
+  const clear = all.filter((part) => plainly.has(short(part)) && !strange(part));
+  const named = search(all.filter((part) => !clear.includes(part)).map(readPart), "");
   // SMARTPOWER's sanitizer is chlorine too.
-  return search(read, "").filter((id) => id !== "strips" && !named.includes(id) && !(id === "smartpower" && named.includes("ultra-san"))).map(byId);
-};
-const NO_WORD = /\b(?:no|not|non|none|never|without|w\/o|except|minus|skip|nothing|dont|don['’]?t|cant|can['’]?t|wont|won['’]?t|free|less|zero|hate|hates|allerg\w*|stop|cancel|remove|instead|out|off|over|than|but|anything|everything)\b/i;
+  return clear.length === 0 ? [] : search(clear.map(readPart), "").filter((id) => !named.includes(id) && !(id === "smartpower" && named.includes("ultra-san")));
+}
 
 /** Is every word one these rows are listed under? How many, and a pack printed on the row, are fine too. A size or a brand that isn't there is not. */
 function allSaid({ code, words, groups }: Part, rows: Product[], strips: boolean) {

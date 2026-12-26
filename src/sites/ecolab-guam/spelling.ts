@@ -43,6 +43,8 @@ const SPELLINGS: [RegExp, string][] = [
   [/\bhand ?soaps?\b/g, "hand soap"],
   [/\bhand ?wash(?:ing)?\b/g, "hand wash"],
   [/\b(?:bath|rest|wash) ?rooms?\b/g, "restroom"],
+  [/\bconveyers?\b/g, "conveyor"],
+  [/\beverything for (?:the |our |washing )?dishes\b/g, "dishwashing"],
   [/\bcomfort rooms?\b/g, "restroom"],
   [/\b(?:touch ?less|no ?touch|touch ?free|hands ?free)\b/g, "touchfree"],
   [/\bcock ?roach(?:es)?\b/g, "cockroach"],
@@ -166,3 +168,12 @@ export function corrected(asked: string): string {
   }
   return words.map((w, i) => (respell(bare[i]!) === bare[i] ? w : respell(bare[i]!))).join(" ");
 }
+
+/** Everything here that takes more than one word to say, longest first. */
+export const LONG_NAMES = new RegExp(
+  `\\b(?:${[...new Set(Object.values(WORDS).flatMap(({ is }) => is).flatMap((says) => [says, spell(says)]))]
+    .filter((says) => says.includes(" "))
+    .sort((a, b) => b.length - a.length)
+    .join("|")})s?\\b`,
+  "gi",
+);
