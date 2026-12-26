@@ -369,6 +369,9 @@ for (const line of read("./plain.cases.txt")) {
   // Nothing on the list is ever said not to be on it.
   for (const name of got.unlisted ?? []) check(!hear(name).exact?.length, `"${line}" says ${name} isn't on the list`);
 }
+// A food nobody here knows is still named, and a word about the party isn't.
+check(hear("2 cs bacon, kangkong").unlisted?.join() === "kangkong", "kangkong isn't named");
+check(!hear("2 cs bacon, 1 cs celery for the tournament, maybe").unlisted?.length, "a tournament is named as a food");
 /* It stays quiet on plain ones: under 2 in 100. */
 const plainOnes = ["./hear.cases.txt", "./orders.cases.txt", "./find.cases.txt"].flatMap((file) => read(file).map((line) => [line.slice(0, line.lastIndexOf(" = ")).replaceAll("\\n", "\n").replaceAll("\\t", "\t"), line]).filter(([, line]) => !/= (?:need|none|question|list)/.test(line)).map(([query]) => query)).map((query) => [query, hear(query)]).filter(([, got]) => got.kind === "foods");
 const loud = plainOnes.filter(([, got]) => got.unsure);

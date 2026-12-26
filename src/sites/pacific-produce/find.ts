@@ -480,7 +480,8 @@ export function makeFinder<T extends Line>(items: readonly T[]) {
   const labelIsFood = (text: string) => [...listed].some((name) => name.includes(" ") && ` ${wordsOf(text).join(" ")} `.includes(` ${name} `)) || wordsOf(text).some((w) => !LABELS.has(w) && !describes(w) && (vocabulary.has(w) || ABSENT_FOODS.has(w) || OTHER.has(w) || STAPLES.has(w)));
 
   // The kit lets a longer word have one slip in it, and "brocoli" is a slip too. With a stray letter on the end, only a word spelled right still passes.
-  const kitKnows = (w: string) => unsureWords(w, () => false).length === 0;
+  // Typed twice, because one word alone is always a search to it.
+  const kitKnows = (w: string) => unsureWords(`${w} ${w}`, () => false).length === 0;
   const everydays = new Map<string, boolean>();
   /** A word the kit knows from ordinary asking that isn't a food: "maybe", "tournament", "auntie". Never something to look up, or to say isn't here. */
   function everyday(w: string): boolean {
@@ -926,6 +927,9 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const holds = (part: string) => wordsOf(part).some((w) => vocabulary.has(w));
     const strange = unsureWords(said, own, splitOrder(said, { names: items.map((it) => it.name) }), holds);
     // Some turns are only a turn when they're the whole sentence: "can the bacon", "is the bacon required". In an order each part is one.
+    // Nothing here is sold trimmed, so "trim the bananas from the list" can't be about a cut.
+    const trim = said.match(/\btrim (?:the|my|our|out|down)\b/i);
+    if (trim) strange.push(trim[0]);
     return strange.length > 0 ? strange : said.split(/[,;.!?\n]+/).filter((bit) => wordsOf(bit).some((w) => foods.has(w) && !describes(w))).flatMap((bit) => unsureWords(bit, () => true));
   }
 
