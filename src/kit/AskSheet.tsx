@@ -172,6 +172,7 @@ export function AskSheet({
   contact,
   question = "",
   questionLabel = "Your question",
+  messageLabel,
   nameLabel = "Your business",
   onClose,
 }: {
@@ -181,6 +182,8 @@ export function AskSheet({
   contact: AskContact;
   question?: string;
   questionLabel?: string;
+  /** A line above the buyer's text in the message, such as "Question from the website:". Never part of what they can edit. */
+  messageLabel?: string;
   /** Use "Name or business" where shoppers ask too. */
   nameLabel?: string;
   onClose: () => void;
@@ -207,7 +210,7 @@ export function AskSheet({
     previewRef.current?.focus({ preventScroll: true });
   }, [preview]);
 
-  const message = [...about.map(([label, value]) => `${label}: ${value}`), "", text, "", `${business} · ${reply}`].join("\n").trim();
+  const message = [...about.map(([label, value]) => `${label}: ${value}`), "", ...(messageLabel ? [messageLabel] : []), text, "", `${business} · ${reply}`].join("\n").trim();
 
   function write(value: string) {
     setText(value);
