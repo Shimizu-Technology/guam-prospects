@@ -312,7 +312,7 @@ export const CASES = [
   ["smoked cheddar 5 kg wheel", none, CHEDDAR],
   ["ice cream scoop", none, none],
   ["sauce", ["heinz-bbq-sauce-original-sweet-thick", "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese"], none],
-  ["is there wheat in the bibingka mix", ["white-king-bibingka-mix"], none],
+  ["is there wheat in the bibingka mix", none, none],
 
   ["gum Jan 15", GUM, none],
   ["ketchup by 12/31", KETCHUP, none],
@@ -334,7 +334,7 @@ export const CASES = [
   ["sugar free gum", none, none],
   ["no salt added ketchup", none, none],
   ["dairy free ice cream", none, none],
-  ["do the chips contain peanuts", CHIPS, none],
+  ["do the chips contain peanuts", none, none],
   ["organic milk", none, none],
   ["low fat ice cream", none, none],
 
