@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { getPrivateImage } from "../../../lib/privateAssets";
-import { Art, Spread, Still, type StillName } from "../Art";
+import { Art, Spread, Still, type ArtName, type StillName } from "../Art";
 import { askAbout, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
 import { CutStage, StageText } from "../CutStage";
@@ -68,13 +68,13 @@ function Opening() {
   );
 }
 
-/** A dish from the series on one side of the line, and the same cut raw on the other. */
-function Pair({ id, of, name, side, label, says, see, back, before, after }: { id: "tomahawk" | "brisket" | "strip"; of: [dish: StillName, raw: StillName]; name: string; side: "left" | "right"; label: string; says: [string, string, string, string]; see: string; back: string; before: ReactNode; after: ReactNode }) {
+/** A dish from the series on one side of the line, and the same cut raw on the other: a photo, or our drawing if no frame shows it well. */
+function Pair({ id, of, name, side, label, says, see, back, before, after }: { id: "tomahawk" | "brisket" | "strip"; of: [dish: StillName, raw: StillName | { drawn: ArtName }]; name: string; side: "left" | "right"; label: string; says: [string, string, string, string]; see: string; back: string; before: ReactNode; after: ReactNode }) {
   const [at, setAt] = useState(0);
   const turned = at > 0.5;
   return (
     <section className={`fs-show fs-${id}`} aria-label={name}>
-      <CutStage side={side} at={at} onAt={setAt} label={label} says={says} dish={<Still name={of[0]} />} under={<Still name={of[1]} />} credit={getPrivateImage(SLUG, of[0]) !== null && "Meat Minutes"} />
+      <CutStage side={side} at={at} onAt={setAt} label={label} says={says} dish={<Still name={of[0]} />} under={typeof of[1] === "string" ? <Still name={of[1]} /> : <Art name={of[1].drawn} className="fs-drawn" />} credit={getPrivateImage(SLUG, of[0]) !== null && "Meat Minutes"} />
       <StageText className="fs-show-text" turned={turned} cut={cutById(id)} see={see} back={back} onTurn={() => setAt(turned ? 0 : 1)} before={before} after={after} />
     </section>
   );
@@ -119,7 +119,7 @@ function Pairs() {
       <div className="fs-two">
         <Pair
           id="brisket"
-          of={["brisket-smoked", "brisket-raw"]}
+          of={["brisket-smoked", { drawn: "brisket-raw" }]}
           name="Brisket"
           side="right"
           label="Brisket, from smoked to raw"
@@ -152,14 +152,14 @@ function Pairs() {
             back="See it grilled"
             before={
               <>
-                <h2>Strip loin, kalbi style</h2>
-                <p>{CAB}, marinated and grilled.</p>
+                <h2>Grilled strip loin</h2>
+                <p>{CAB}, kalbi style.</p>
               </>
             }
             after={
               <>
                 <h2>Strip loin</h2>
-                <p>{CAB}, before the marinade.</p>
+                <p>{CAB}, before grilling.</p>
               </>
             }
           />
@@ -213,6 +213,10 @@ export function HomePage() {
   return (
     <>
       <Opening />
+      {/* On a phone the brands are four pictures away. */}
+      <Link className="fs-jump" to="#names">
+        Here for a brand? See all thirteen
+      </Link>
       <Pairs />
       <Names />
       <Who />

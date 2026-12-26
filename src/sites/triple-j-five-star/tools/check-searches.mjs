@@ -12,7 +12,7 @@ import path from "node:path";
 import { load } from "./load.mjs";
 import { shows } from "./shows.mjs";
 
-const { answer, elsewhere, CUTS, BRANDS, done } = await load();
+const { answer, elsewhere, CUTS, BRANDS, EPISODES, done } = await load();
 let failed = 0;
 const fail = (test, query, wanted, got) => {
   failed += 1;
@@ -20,7 +20,7 @@ const fail = (test, query, wanted, got) => {
 };
 const count = {};
 const ITEMS = [...CUTS, ...BRANDS];
-const ABOUT = new Map([...CUTS.map((c) => [c.id, `${c.name}, Certified Angus Beef®`]), ...BRANDS.map((b) => [b.id, b.name])]);
+const ABOUT = new Map([...ITEMS, ...EPISODES].map((i) => [i.id, i.name]));
 
 /** Their words on every way in. */
 function ask(test, query) {
@@ -39,13 +39,14 @@ function ask(test, query) {
 const NAMES = [
   ...CUTS.flatMap((c) => [[c.name, c.id], ...c.dishes.map((d) => [d.name, c.id])]),
   ...BRANDS.flatMap((b) => [[b.name, b.id], [b.short, b.id]]),
+  ...EPISODES.map((e) => [e.name, e.id]),
 ];
 for (const [name, id] of NAMES) {
-  for (const typed of [name, name.toLowerCase(), name.toUpperCase(), name.replace(/[’®,]/g, ""), name.replace(/-/g, " ")]) {
+  for (const typed of [name, name.toLowerCase(), name.toUpperCase(), name.replace(/[’®,]/g, ""), name.replace(/-/g, " "), ...[..."‐‑–—−"].map((dash) => name.replace(/-/g, dash)), `2 cases of ${name}`, `40 lb ${name}`, `${name} 5 lbs by Friday`, `3 boxes ${name} for Saipan`]) {
     const a = ask("names", typed);
     if (a.rows[0]?.id !== id || !a.whole) fail("names", typed, `${id} first`, shows(a));
   }
-  for (const typed of [`do you have ${name}?`, `2 cases of ${name}`, `Håfa adai ${name}`]) {
+  for (const typed of [`do you have ${name}?`, `Håfa adai ${name}`]) {
     const a = ask("names", typed);
     if (a.rows[0]?.id !== id) fail("names", typed, `${id} first`, shows(a));
   }
@@ -88,7 +89,7 @@ for (const name of names) {
   for (const item of ITEMS) {
     if (item.id === idOf.get(name)) continue;
     const out = item.kind === "cut" ? item.said : item.short;
-    for (const query of [`${name}, no ${out}`, `${name} but not ${out}`, `${name} without ${out}`, `no ${out}, ${name}`]) {
+    for (const query of [`${name}, no ${out}`, `${name} but not ${out}`, `${name} without ${out}`, `no ${out}, ${name}`, `${name}, omit ${out}`, `${name}, avoid ${out}`, `${name}, ${out}-free`, `${name}, keep the ${out} out`, `${name}, leave out ${out}`, `${name}, nothing with ${out}`]) {
       const a = ask("ruled out", query);
       if (!a.out.includes(item.id)) fail("ruled out", query, `${item.id} left out`, shows(a));
       if (!a.rows.some((row) => row.id === idOf.get(name))) fail("ruled out", query, `${idOf.get(name)} still listed`, shows(a));
@@ -99,6 +100,25 @@ for (const item of ITEMS) {
   const out = item.kind === "cut" ? item.said : item.short;
   for (const query of [`no ${out}`, `anything but ${out}`, `other than ${out}`, `2 cases of chicken, no ${out}`, `milk but not ${out}`, `bacon, not ${out}`, `steak, not ${out}`]) ask("ruled out", query);
 }
+
+/* ---------------------------------------------------------------- whole orders: nothing in one goes missing without being named */
+for (const name of names) {
+  for (const other of ["eggs", "rice", "oxtail", "paper towels", "xyzzy"]) {
+    for (const query of [`${name}, ${other}`, `${other} and ${name}`, `${name}\n${other}`, `2 cases ${name} 3 cases ${other}`]) {
+      const a = ask("orders", query);
+      if (!a.rows.some((row) => row.id === idOf.get(name)) || !a.also.join(" ").includes(other) || !a.order) fail("orders", query, `${idOf.get(name)} listed and ${other} named`, shows(a));
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- nothing typed can stop the page, and nothing is cut short */
+const LONG = `${Array.from({ length: 40 }, (_, i) => `${i + 1} cases of ${names[i % names.length]}`).join(", ").slice(0, 1150)}, and last of all no substitutions please`;
+for (const typed of ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "constructor", "__proto__", "toString", "hasOwnProperty", "\u0000", "x".repeat(3000), "brisket ".repeat(400), LONG])
+  for (const query of [typed, `brisket ${typed}`, `${typed} brisket`]) {
+    const start = performance.now();
+    ask("odd", query);
+    if (performance.now() - start > 400) fail("odd", query.slice(0, 40), "an answer in under 400 ms", Math.round(performance.now() - start));
+  }
 
 /* ---------------------------------------------------------------- everyday English is never corrected into a cut, a brand or a dish */
 const EVERYDAY =

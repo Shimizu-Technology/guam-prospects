@@ -21,7 +21,8 @@
     "royal": "#1858A8",
     "gold": "#F2B32B",
     "cream": "#FBF3E0",
-    "beef": "#A82C31"
+    "beef": "#A82C31",
+    "red": "#C41028"
   },
   "imagery": {
     "hero": {
@@ -32,21 +33,20 @@
     },
     "stills": {
       "tomahawk-grilled": "A chef lifts a grilled tomahawk steak by its long bone, over the flames",
-      "tomahawk-raw": "The same chef holds two raw tomahawk steaks on a wooden board",
-      "brisket-smoked": "Smoked brisket under dark bark, cut open on a wooden board",
-      "brisket-raw": "A whole raw brisket on a cutting board",
-      "strip-grilled": "Marinated strip loin on a smoking grill",
+      "tomahawk-raw": "The same chef lifts one raw tomahawk steak off the end of the rack",
+      "brisket-smoked": "A slice of smoked brisket held over the rest of it, cut open under dark bark",
+      "strip-grilled": "Three strip loin steaks on a grill, with crossed grill marks",
       "strip-raw": "A raw strip loin on a cutting board, with a knife along its edge",
       "ribs-carved": "Thick pink slices of a two-bone tomahawk, with its long bones, on a wooden board",
       "row-tenderloin": "Slices of beef Wellington",
       "row-brisket": "Smoked brisket",
-      "row-tomahawk": "A raw tomahawk steak",
+      "row-tomahawk": "A raw rack of tomahawk steaks",
       "row-patties": "A raw beef patty",
       "row-ribeye": "Two ribeye steaks on a flat grill",
       "row-rib-roast": "A raw ribeye roast",
       "row-strip": "A raw strip loin",
       "row-tri-tip": "Tri-tip, charred and sliced",
-      "row-t-bone": "T-bone, grilled and sliced on a wooden board",
+      "row-t-bone": "A grilled T-bone steak, stood up on its bone on a wooden board",
       "row-short-rib": "Small plates of braised short rib"
     }
   },

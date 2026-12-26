@@ -32,7 +32,16 @@ export interface Brand {
   itself?: string;
 }
 
-export type Item = Cut | Brand;
+/** A dish with a video of its own where nothing published names a cut we list. Search finds it. */
+export interface Episode {
+  kind: "episode";
+  id: string;
+  name: string;
+  said: string;
+  watch: string;
+}
+
+export type Item = Cut | Brand | Episode;
 
 /** Every cut here has its own episode, and Certified Angus Beef is named in each one. */
 export const CUTS: Cut[] = [
@@ -94,6 +103,11 @@ export const BRANDS: Brand[] = [
   { kind: "brand", id: "nathans", name: "Nathan’s famous hotdogs", short: "Nathan’s", itself: "Nathan’s famous hotdogs" },
 ];
 
-export const ITEMS: Item[] = [...CUTS, ...BRANDS];
+export const EPISODES: Episode[] = [
+  { kind: "episode", id: "carpaccio", name: "Carpaccio", said: "carpaccio", watch: episode("fchkXxvickQ") },
+  { kind: "episode", id: "lasagna", name: "Lasagna", said: "lasagna", watch: episode("EAD2m5gEICM") },
+];
+
+export const ITEMS: Item[] = [...CUTS, ...BRANDS, ...EPISODES];
 export const itemById = (id: string) => ITEMS.find((i) => i.id === id) as Item;
 export const cutById = (id: string) => CUTS.find((c) => c.id === id) as Cut;

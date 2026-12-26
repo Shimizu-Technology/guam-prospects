@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Frame, type StillName } from "../Art";
-import { askAbout, askSearch, Drafts, HELP, SIZES, type Ask, type Draft } from "../ask";
+import { askAbout, askSearch, Drafts, itemLine, pageNow, putBack, SIZES, type Ask, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
 import { BASE, cutById, HEAD_OFFICE } from "../data";
 
@@ -10,12 +10,11 @@ const QUICK = ["tenderloin", "brisket", "tomahawk", "strip"].map((id) => ({ cut:
 
 const drafts = new Drafts();
 const BLANK: Ask = { title: "", about: null, text: "" };
-/** Leaving the page to look something up keeps the question that was open, unless they come back with a new search. */
-let last: { search: string; draft: Draft } | undefined;
+/** Leaving the page to look something up keeps the question that was open, unless they searched again or cleared the search. */
+let last: { search: string; page: number; draft: Draft } | undefined;
 function begin(): Draft {
   const search = askSearch();
-  if (last && (last.search === search.text || !search.text)) return last.draft;
-  return drafts.open(search);
+  return last?.search === search.text && last.page === pageNow() ? last.draft : drafts.open(search);
 }
 
 /** The preview gets a history entry of its own, so the phone's Back button returns to the form. */
@@ -48,7 +47,7 @@ function usePreview(onBack: () => void) {
 export function AskPage() {
   const [draft, setDraft] = useState(begin);
   useEffect(() => {
-    last = { search: askSearch().text, draft };
+    last = { search: askSearch().text, page: pageNow(), draft };
   }, [draft]);
   const change = (next: Draft) => {
     setDraft(next);
@@ -58,16 +57,10 @@ export function AskPage() {
   const theirs = draft.text.trim() !== "" && (draft.about === null || draft.text !== draft.start);
   /** Each cut has a question of its own. One written before any cut was picked goes with the first one they pick. */
   function pick(ask: Ask) {
-    if (draft.about === ask.about) return;
-    if (draft.about !== null || !theirs || draft.was) return setDraft(others.find((d) => d.about === ask.about) ?? drafts.open(ask));
+    if (draft.about === ask.about) return draft.off && change(putBack(draft));
+    if (draft.about !== null || !theirs) return setDraft(others.find((d) => d.about === ask.about) ?? drafts.open(ask));
     drafts.drop(draft);
     change({ ...draft, about: ask.about, start: "", suggest: SIZES });
-  }
-  /** Taking the cut off keeps what they wrote. */
-  function remove() {
-    if (!theirs) return setDraft(drafts.open(BLANK));
-    drafts.drop(draft);
-    change({ ...draft, about: null, start: "", suggest: HELP, was: draft.about ?? undefined });
   }
   /** Where the keyboard goes when the form comes back. Nowhere, if they pressed something else to get here. */
   const next = useRef<Landing>("preview");
@@ -98,7 +91,7 @@ export function AskPage() {
                 <li key={cut.id}>
                   <button
                     type="button"
-                    aria-pressed={draft.about === ask.about}
+                    aria-pressed={draft.about === ask.about && !draft.off}
                     onClick={() => {
                       leavePreview();
                       pick(ask);
@@ -120,7 +113,7 @@ export function AskPage() {
               <p id="others">Your other questions</p>
               <ul aria-labelledby="others">
                 {others.map((d) => (
-                  <li key={`${d.about} ${d.start}`}>
+                  <li key={`${d.about} ${d.start} ${d.page}`}>
                     <button
                       type="button"
                       onClick={() => {
@@ -128,7 +121,7 @@ export function AskPage() {
                         setDraft(d);
                       }}
                     >
-                      {d.about ? `${d.about.split(",")[0]}: ` : ""}
+                      {itemLine(d) ? `${d.about}: ` : ""}
                       {d.text}
                     </button>
                   </li>
@@ -153,10 +146,6 @@ export function AskPage() {
             <QuestionForm
               draft={draft}
               onDraft={change}
-              onClear={() => {
-                remove();
-                sheet.current?.querySelector("textarea")?.focus();
-              }}
               landing={landing}
               onPreview={() => {
                 preview.open();

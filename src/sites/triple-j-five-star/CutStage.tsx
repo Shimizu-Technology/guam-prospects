@@ -71,15 +71,18 @@ export function CutStage({
     if (!el || held) return;
     el.style.setProperty("--fs-p", String(at));
     el.style.setProperty("--fs-slide", "0px");
+    // While the star is on its way, there's more room around it to catch it.
+    el.dataset.moving = "";
+    const timer = window.setTimeout(() => delete el.dataset.moving, 500);
+    return () => window.clearTimeout(timer);
   }, [at, held]);
 
   useLayoutEffect(() => {
     const el = stage.current;
     if (!el) return;
     const look = () => {
-      const { along, across, from, to, rest, end } = layout();
-      const gone = (i: 0 | 1) => Math.abs((to - from) * along[i] + (end - rest) * across[i]);
-      setRises(gone(1) > gone(0));
+      const [sideways, upward] = layout().across;
+      setRises(Math.abs(upward) > Math.abs(sideways));
     };
     const watch = new ResizeObserver(look);
     watch.observe(el);
@@ -97,7 +100,7 @@ export function CutStage({
     const css = getComputedStyle(rail.current as Element);
     const px = (name: string) => parseFloat(css.getPropertyValue(name));
     const turn = (px("--fs-turn") * Math.PI) / 180;
-    return { along: [Math.cos(turn), Math.sin(turn)] as Point, across: [-Math.sin(turn), Math.cos(turn)] as Point, grip: px("--fs-grip"), from: px("--fs-from"), to: px("--fs-to"), rest: px("--fs-rest"), end: px("--fs-end") };
+    return { along: [Math.cos(turn), Math.sin(turn)] as Point, across: [-Math.sin(turn), Math.cos(turn)] as Point, grip: px("--fs-grip"), rest: px("--fs-rest"), end: px("--fs-end") };
   }
 
   function down(e: PointerEvent<HTMLDivElement>) {
@@ -220,7 +223,7 @@ export function CutStage({
           }}
         >
           <Star />
-          {!moved && <span aria-hidden="true">Drag {rises ? "up" : side === "left" ? "right" : "left"}</span>}
+          {!moved && <span aria-hidden="true">Drag {rises ? "up" : side === "left" ? "right" : "left"} for the raw cut</span>}
         </div>
       </div>
       {credit && <p className="fs-credit">{credit}</p>}

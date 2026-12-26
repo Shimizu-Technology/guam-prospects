@@ -51,12 +51,12 @@ galbi | = strip tri-tip + short-rib
 t-bone over live fire | = t-bone
 short rib bourguignon | = short-rib
 beef bourguignon | = short-rib
-kelaguen | no video: Kelaguen; start from the ten
-beef kelaguen | no video: Kelaguen; start from the ten
-red rice | none; start from the ten
-kadon pika | no video: Kadon pika; start from the ten
+kelaguen | no row; start from the ten
+beef kelaguen | no row; start from the ten
+red rice | no row; start from the ten
+kadon pika | no row; start from the ten
 chicken kelaguen | ~ tyson
-finadene | none; start from the ten
+finadene | no row; start from the ten
 chamorro bbq | ~ brisket short-rib
 bbq | ~ brisket short-rib
 tenderloin | = tenderloin
@@ -71,7 +71,7 @@ beef patties | = patties
 beef patty | = patties
 burgers | = patties
 ground beef | ~ patties
-hamburger buns | none; start from the ten
+hamburger buns | no row
 ribeye roast | = rib-roast
 ribeye | = ribeye rib-roast + tomahawk
 rib eye | = ribeye rib-roast + tomahawk
@@ -118,7 +118,7 @@ ice cream | ~ dreyers
 fries | ~ simplot
 french fries | ~ simplot
 potatoes | ~ simplot
-corned beef | no video: Corned beef; start from the ten
+corned beef | no row; start from the ten
 hereford corned beef | ~ hereford
 cheese | ~ kraft
 Kraft cheese | ~ kraft
@@ -130,13 +130,13 @@ longganisa | ~ pampangas
 sausage | ~ saags
 hot dogs | ~ nathans
 water | ~ hawaii-water
-eggs | none; start from the ten
-rice | none; start from the ten
-shrimp | none
-salmon | none
-pork belly | none; start from the ten
-tofu | none; start from the ten
-wagyu | none
+eggs | no row
+rice | no row
+shrimp | no row
+salmon | no row
+pork belly | no row
+tofu | no row
+wagyu | no row
 briskit | = brisket
 brsiket | = brisket
 tenderlion | = tenderloin
@@ -159,13 +159,13 @@ kraft singles | ~ kraft
 pampanga tocino | ~ pampangas
 hawaiian water | = hawaii-water
 beef patties 4 oz | ~ patties
-10 lb brisket | ~ brisket
-tuna | none
+10 lb brisket | = brisket
+tuna | no row
 ham | ~ hormel
-jam | none; start from the ten
-lamb | none
-crab | none
-oat milk | none; start from the ten
+jam | no row
+lamb | no row
+crab | no row
+oat milk | no row
 beef hot dogs | ~ nathans
 rib | ~ short-rib ribeye rib-roast tomahawk
 frozen chicken | ~ tyson
@@ -176,18 +176,18 @@ beef short ribs | = short-rib
 short rib kalbi | = short-rib
 boneless | none; start from the ten
 filet | = tenderloin
-hot dog buns | none; start from the ten
+hot dog buns | no row
 sandwich | ~ brisket
-turkey | none
+turkey | no row
 pork tenderloin | ~ tenderloin
-duck | none
-cabbage | none; start from the ten
-hot sauce | none; start from the ten
+duck | no row
+cabbage | no row
+hot sauce | no row
 tomohawk | = tomahawk
 tinalaktak | = brisket
 muffaletta | = brisket
 bourginon | = short-rib
-oxtail | no video: Oxtail; start from the ten
+oxtail | no row; start from the ten
 bone in short rib | ~ short-rib
 short rib bone in | ~ short-rib
 kraft mac and cheese | ~ kraft
@@ -199,7 +199,7 @@ ribeye price | ~ ribeye rib-roast tomahawk
 price of ribeye | ~ ribeye rib-roast tomahawk
 bone-in ribeye | ~ ribeye tomahawk rib-roast
 cab ribeye | = ribeye rib-roast cab + tomahawk
-burger buns | none; start from the ten
+burger buns | no row
 baby back ribs | ~ short-rib
 usda prime | none; start from the ten
 Tyson, Tyson chicken wings | ~ tyson
@@ -210,7 +210,7 @@ ri | ~ ribeye rib-roast short-rib
 do you deliver brisket to saipan? | ~ brisket; on Saipan; see office
 what time do you open? | none; see office
 cookies and cream ice cream | ~ dreyers
-turkey burger | none
+turkey burger | no row
 bacon cheeseburger | ~ patties
 ribeye 1 1/2 inch thick | ~ ribeye rib-roast tomahawk
 brisket for 40 people | ~ brisket
@@ -224,18 +224,18 @@ asdf chicken | ~ tyson
 boneless short ribs 10 lb case | ~ short-rib
 who sells spam | ~ hormel
 mac and cheese | ~ kraft
-macaroni | none; start from the ten
+macaroni | no row
 spare ribs | ~ short-rib
-ice cream sandwich | none; start from the ten
+ice cream sandwich | no row
 hawaii | ~ hawaii-water
-steak and eggs | ~ ribeye strip t-bone tomahawk tenderloin
+steak and eggs | ~ ribeye strip t-bone tomahawk tenderloin; also eggs
 ribeye & t-bone | = ribeye rib-roast t-bone + tomahawk
-salt and pepper | none; start from the ten
+salt and pepper | no row
 beef for kelaguen | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 chicken for kelaguen | ~ tyson
 sweet potato fries | ~ simplot
-sweet potato | none; start from the ten
-chicken feet | none; start from the ten
+sweet potato | no row
+chicken feet | no row
 tomahawk $$$ | ~ tomahawk
 usda prime ribeye | ~ ribeye rib-roast tomahawk
 two bone tomahawk 40 oz | ~ tomahawk
@@ -245,8 +245,8 @@ bone-in tomahawk | ~ tomahawk
 do you have treet? | none; start from the ten
 how much is brisket? | ~ brisket
 how much is brisket per lb | ~ brisket
-need rice by Friday | none; start from the ten
-need 2 cases of brisket by Friday | ~ brisket
+need rice by Friday | no row
+need 2 cases of brisket by Friday | = brisket
 brisket, ribeye | = brisket ribeye rib-roast + tomahawk
 brisket and fries | ~ brisket simplot
 chicken wings and fries | ~ tyson simplot
@@ -254,7 +254,7 @@ tomahawk saipan | = tomahawk; on Saipan
 delivery | none; see office
 do you deliver? | none; see office
 are you hiring | none; see office
-12 buns | none; start from the ten
+12 buns | no row
 beef patties 1/3 lb | ~ patties
 quarter pounder patties | ~ patties
 80/20 beef patties | ~ patties
@@ -265,31 +265,31 @@ gluten free chicken nuggets | none; can't tell
 vegan burger | none; can't tell
 ore-ida fries | ~ simplot
 perdue chicken | ~ tyson
-coke | none
-french toast | none; start from the ten
+coke | no row
+french toast | no row
 brisket for tacos | ~ brisket
 brisket tacos | ~ brisket
-beef stew | none; start from the ten
+beef stew | no row; start from the ten
 brisket rub | ~ brisket
 brisket sauce | ~ brisket
 wagyu ribeye | ~ ribeye
 tyson fries | ~ tyson simplot
-kraft paper bags | none; start from the ten
+kraft paper bags | no row
 tomahawk ribeye | = tomahawk ribeye
-smoked salmon | none
+smoked salmon | no row
 porterhouse | ~ t-bone
-sirloin | no video: Sirloin; start from the ten
-chicken broth | none; start from the ten
-ice cream cones | none; start from the ten
+sirloin | no row; start from the ten
+chicken broth | no row
+ice cream cones | no row
 strawberry milk | ~ pauls california-sunshine
-evaporated milk | none; start from the ten
-fish burger | none
-5 tomahawks | ~ tomahawk
+evaporated milk | no row
+fish burger | no row
+5 tomahawks | = tomahawk
 xyzzy | none; start from the ten
 prime rib bone in | ~ rib-roast
 hot dogs with buns | ~ nathans
 certified angus beef brisket | = brisket cab
-a5 wagyu | none
+a5 wagyu | no row
 wings | ~ tyson
 tomahawk, two bone, saipan | ~ tomahawk; on Saipan
 frozen | none; start from the ten
@@ -297,7 +297,7 @@ loco moco patties | = patties
 boneless ribeye roast 8 lb | ~ rib-roast
 do you guys sell tri tip and how much is it | ~ tri-tip
 steak for party | ~ ribeye strip t-bone tomahawk tenderloin
-do you carry prime rib for christmas | ~ rib-roast
+do you carry prime rib for christmas | = rib-roast
 two bone tomahawk, 45 oz | ~ tomahawk
 double bone tomahawk | ~ tomahawk
 boneless short ribs, 3 cases | ~ short-rib
@@ -305,48 +305,48 @@ boneless short ribs, 3 cases | ~ short-rib
 case of 24 hawaii water | ~ hawaii-water
 454g ribeye | ~ ribeye rib-roast tomahawk
 454 g ribeye | ~ ribeye rib-roast tomahawk
-16 lb brisket | ~ brisket
-16 pounds of brisket | ~ brisket
+16 lb brisket | = brisket
+16 pounds of brisket | = brisket
 quarter pound patties | ~ patties
 pauls whole milk 1 gallon | ~ pauls california-sunshine
-soy milk | none; start from the ten
-almond milk | none; start from the ten
+soy milk | no row
+almond milk | no row
 beef sausage | ~ saags
-chorizo | none; start from the ten
-chamorro sausage | none; start from the ten
+chorizo | no row
+chamorro sausage | no row
 turkey hot dogs | ~ nathans
-corn dogs | none; start from the ten
-lamb chops | none
-pork chops | none; start from the ten
-veal | none
-beef jerky | none; start from the ten
-beef broth | none; start from the ten
-beef tongue | no video: Beef tongue; start from the ten
-flank steak | no video: Flank steak; start from the ten
-skirt steak | no video: Skirt steak; start from the ten
-picanha | no video: Picanha; start from the ten
-steak knives | none
+corn dogs | no row
+lamb chops | no row
+pork chops | no row
+veal | no row
+beef jerky | no row
+beef broth | no row
+beef tongue | no row; start from the ten
+flank steak | no row; start from the ten
+skirt steak | no row; start from the ten
+picanha | no row; start from the ten
+steak knives | no row
 steak fries | ~ simplot
-steak sauce | none; start from the ten
-soy sauce | none; start from the ten
+steak sauce | no row
+soy sauce | no row
 ground chicken | ~ tyson
-ground turkey | none
+ground turkey | no row
 fried chicken | ~ tyson
 chicken soup | ~ tyson
 hash browns | ~ simplot
 tater tots | ~ simplot
-onion rings | none; start from the ten
-potato chips | none; start from the ten
-potato salad | none; start from the ten
+onion rings | no row
+potato chips | no row
+potato salad | no row
 ranch dressing | ~ kraft
 cream cheese | ~ kraft
-cheesecake | none; start from the ten
-sour cream | none; start from the ten
-whipped cream | none; start from the ten
-coconut water | none; start from the ten
-sparkling water | none; start from the ten
+cheesecake | no row
+sour cream | no row
+whipped cream | no row
+coconut water | no row
+sparkling water | no row
 water bottles | ~ hawaii-water
-pepperoni pizza | none
+pepperoni pizza | no row
 pepperoni | ~ hormel
 breakfast sausage | ~ saags
 bratwurst | ~ saags
@@ -358,21 +358,21 @@ sugar free ice cream | ~ dreyers; can't tell
 is your chicken halal? | none; can't tell
 oscar mayer hot dogs | ~ nathans
 foremost milk | ~ pauls california-sunshine
-velveeta | none
-costco | none
-tacos | none; start from the ten
-lumpia | none; start from the ten
+velveeta | no row
+costco | no row
+tacos | no row; start from the ten
+lumpia | no row; start from the ten
 burger | = patties
 smash burgers | ~ patties
 hamburger | = patties
 meatballs | ~ patties
-paper plates | none
-gloves | none
-cooking oil | none; start from the ten
-butter | none; start from the ten
-peanut butter | none; start from the ten
-bagels | none; start from the ten
-hawaiian rolls | none; start from the ten
+paper plates | no row
+gloves | no row
+cooking oil | no row
+butter | no row
+peanut butter | no row
+bagels | no row
+hawaiian rolls | no row
 catering | none; see office
 what is the minimum order | none; see office
 can i open an account | none; see office
@@ -398,9 +398,9 @@ simplot fries 6/5 lb | ~ simplot
 nathans 8 ct | ~ nathans
 kraft american cheese 120 slices | ~ kraft
 hormel bacon 15 lb case price | ~ hormel
-need rice by friday | none; start from the ten
+need rice by friday | no row
 ribeye steak | = ribeye rib-roast + tomahawk
-brisket for friday | ~ brisket
+brisket for friday | = brisket
 beef wellington for 12 | ~ tenderloin
 brisket, 10 lb, for tacos | ~ brisket
 tyson wings 5 lb bag for party | ~ tyson
@@ -412,7 +412,7 @@ burnt ends | = brisket
 corned beef brisket | ~ brisket
 kraft parmesan | ~ kraft
 hormel chili | ~ hormel
-canned chili | none; start from the ten
+canned chili | no row
 tyson chicken strips 5lb | ~ tyson
 popcorn chicken | ~ tyson
 chicken thighs boneless skinless | ~ tyson
@@ -420,28 +420,28 @@ curly fries | ~ simplot
 nathan's skinless franks | ~ nathans
 frankfurters | ~ nathans
 chocolate ice cream 3 gallon tub | ~ dreyers
-ice | none; start from the ten
+ice | no row
 bottled water 40 pack | ~ hawaii-water
 chocolate milk | ~ pauls california-sunshine
-milkshake | none; start from the ten
+milkshake | no row
 tomahawk chop | = tomahawk
 tomahawk pork chop | ~ tomahawk
 rib eye cap | ~ ribeye
-denver steak | no video: Denver steak; start from the ten
+denver steak | no row; start from the ten
 steakhouse fries | ~ simplot
 do you have any tri tip in stock today | ~ tri-tip
 can I get a quote on 20 cases of beef patties | ~ patties
 strip steaks 10 oz portion cut | ~ strip
 briket flat | ~ brisket
 point cut brisket | ~ brisket
-beef cheeks | no video: Beef cheek; start from the ten
-smoked turkey | none
+beef cheeks | no row; start from the ten
+smoked turkey | no row
 pampanga's best longanisa hamonado | ~ pampangas
 pork tocino | ~ pampangas
 saag's andouille | ~ saags
-impossible burger | none
+impossible burger | no row
 lactose free milk | none; can't tell
-sysco | none
+sysco | no row
 trash bags | none; start from the ten
 sliced cheese for burgers | ~ kraft
 ribeye for 50 guests on saturday | ~ ribeye rib-roast tomahawk
@@ -449,17 +449,17 @@ prime rib roast bone-in 7 bone | ~ rib-roast
 brisket, 2 cases, and fries | ~ brisket simplot
 tomahawk, two bone, 10 cases, for a wedding | ~ tomahawk
 brisket for tacos and burritos | ~ brisket
-chuck | no video: Chuck; start from the ten
-flank | no video: Flank steak; start from the ten
-tinaktak | no video: Tinaktak; start from the ten
+chuck | no row; start from the ten
+flank | no row; start from the ten
+tinaktak | no row; start from the ten
 bbq short ribs | ~ short-rib
 hot link | ~ saags
 hot links | ~ saags
-roast beef | no video: Roast beef; start from the ten
-estufao | no video: Estufao; start from the ten
+roast beef | no row; start from the ten
+estufao | no row; start from the ten
 dairy | ~ pauls california-sunshine
-skirt | no video: Skirt steak; start from the ten
-yogurt | none; start from the ten
+skirt | no row; start from the ten
+yogurt | no row
 tomahwk | = tomahawk
 tysson | = tyson
 bbq ribs | ~ short-rib ribeye rib-roast tomahawk
@@ -473,14 +473,14 @@ bacn | none; start from the ten
 tepanyaki | = ribeye
 simplt fries | ~ simplot
 bourgignon | = short-rib
-beef knives | none
-beef shank | no video: Beef shank; start from the ten
+beef knives | no row
+beef shank | no row; start from the ten
 tenderloin for 80 plates | ~ tenderloin
 ribeye roast bone in 6 lb | ~ rib-roast
 tyson drumsticks 40 lb case | ~ tyson
 crinkle cut fries | ~ simplot
 simplot tater gems | ~ simplot
-lobster tail | none
+lobster tail | no row
 short ribs korean style | ~ short-rib
 hormel pepperoni sliced | ~ hormel
 turkey bacon | ~ hormel
@@ -489,32 +489,32 @@ hereford steaks | ~ hereford
 kraft cheddar 5 lb loaf | ~ kraft
 vanilla ice cream bulk tub | ~ dreyers
 gatorade | none; start from the ten
-beef tomahawk saipan friday | ~ tomahawk; on Saipan
+beef tomahawk saipan friday | = tomahawk; on Saipan
 brisket burnt ends | = brisket
 frozen beef patties 6 oz | ~ patties
 prime brisket | ~ brisket
 choice strip loin | ~ strip
-loco moco gravy | none; start from the ten
-fish sticks | none
-canned corned beef | no video: Corned beef; start from the ten
+loco moco gravy | no row
+fish sticks | no row
+canned corned beef | no row; start from the ten
 smoked ham | ~ hormel
 pork sausage patties | ~ saags
 2% milk gallon | ~ pauls california-sunshine
 dreyers cookie dough 3 gal | ~ dreyers
 case price tri tip | ~ tri-tip
 chicken cordon bleu | ~ tyson
-wholesale rice 50 lb bag | none; start from the ten
+wholesale rice 50 lb bag | no row
 beef wellingtons | = tenderloin
 steak for grilling | ~ ribeye strip t-bone tomahawk tenderloin
-hawaii water 5 gallon | ~ hawaii-water
+hawaii water 5 gallon | = hawaii-water
 tri tip and brisket | = tri-tip brisket
 teppanyaki beef | = ribeye
 saags pastrami | ~ saags
 hot dogs bulk 200 count | ~ nathans
 kosher hot dogs | none; can't tell
-heinz ketchup | none
+heinz ketchup | no row
 beef ribs for bbq | ~ short-rib ribeye rib-roast tomahawk
-brisket for Saipan | ~ brisket; on Saipan
+brisket for Saipan | = brisket; on Saipan
 tenderloin for hotel in Tumon | ~ tenderloin; on Guam
 can you deliver ribeye to Tumon every tuesday | ~ ribeye rib-roast tomahawk; on Guam; see office
 need brisket every week, about 5 cases | ~ brisket
@@ -523,18 +523,18 @@ is the brisket choice or prime | ~ brisket
 do you sell to the public | none; see supply
 choice ribeye lip on | ~ ribeye rib-roast tomahawk
 may brisket ba kayo | ~ brisket
-20 pcs tomahawk for december 31 | ~ tomahawk
+20 pcs tomahawk for december 31 | = tomahawk
 need 100 lbs of brisket for a wedding on jan 5 | ~ brisket
-need brisket for 12/31 | ~ brisket
-50 lb brisket 12/31/26 | ~ brisket
-brisket by January 15 | ~ brisket
-10 lbs of tri-tip by Jan 15 | ~ tri-tip
-brisket by 1/15 | ~ brisket
+need brisket for 12/31 | = brisket
+50 lb brisket 12/31/26 | = brisket
+brisket by January 15 | = brisket
+10 lbs of tri-tip by Jan 15 | = tri-tip
+brisket by 1/15 | = brisket
 How much is ribeye per pound? | ~ ribeye rib-roast tomahawk
-40 lbs tenderloin | ~ tenderloin
+40 lbs tenderloin | = tenderloin
 5 cases tyson wings and 3 cases fries | ~ tyson simplot
-2 cases of brisket by friday | ~ brisket
-2 cases of brisket | ~ brisket
+2 cases of brisket by friday | = brisket
+2 cases of brisket | = brisket
 what brands of beef do you carry | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 foster farms chicken | ~ tyson
 katne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
@@ -549,16 +549,16 @@ guaka | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-b
 gatas | ~ pauls california-sunshine
 baboy | ~ hormel pampangas
 babui | ~ hormel pampangas
-kaldereta | no video: Kaldereta; start from the ten
+kaldereta | no row; start from the ten
 guihan | none; start from the ten
 uhang | none; start from the ten
 hineksa | none; start from the ten
-lengua | no video: Beef tongue; start from the ten
+lengua | no row; start from the ten
 liempo | none; start from the ten
-tapsilog | no video: Tapa; start from the ten
+tapsilog | no row; start from the ten
 pork adobo | ~ hormel pampangas
 kelaguen mannuk | ~ tyson
-kraft paper | none; start from the ten
+kraft paper | no row
 halal chicken | none; can't tell
 dairy free ice cream | none; can't tell
 no pork sausage | none; can't tell
@@ -568,44 +568,44 @@ brikset | = brisket
 rib-eye | = ribeye rib-roast + tomahawk
 ribye | = ribeye rib-roast + tomahawk
 Tyosn | = tyson
-2 cases of ribeye for Saipan by Friday | ~ ribeye rib-roast tomahawk; on Saipan
+2 cases of ribeye for Saipan by Friday | = ribeye rib-roast + tomahawk; on Saipan
 Do you deliver to Saipan? | none; on Saipan; see office
-Can I get 2 cases of brisket in Saipan by Friday? | ~ brisket; on Saipan
+Can I get 2 cases of brisket in Saipan by Friday? | = brisket; on Saipan
 boneless short rib | ~ short-rib
 ny strip | = strip
 Nathan's | = nathans
-Purefoods | none
+Purefoods | no row
 dreyrs | = dreyers
 tison | = tyson
 Do you have boneless ribeye? | ~ ribeye rib-roast tomahawk
 How much for 5 cases of brisket? | ~ brisket
 Do you deliver brisket to Saipan? | ~ brisket; on Saipan; see office
-3 cases ribeye tomorrow | ~ ribeye rib-roast tomahawk
-10 cases patties ASAP | ~ patties
-40 lbs tenderloin by Friday | ~ tenderloin
-5 cases brisket and 3 cases ribeye | ~ brisket ribeye rib-roast tomahawk
+3 cases ribeye tomorrow | = ribeye rib-roast + tomahawk
+10 cases patties ASAP | = patties
+40 lbs tenderloin by Friday | = tenderloin
+5 cases brisket and 3 cases ribeye | = brisket ribeye rib-roast + tomahawk
 Need 10 cases Tyson chicken for Jan 15 | ~ tyson
 hot dog | ~ nathans
 chicken thighs 40 lb case | ~ tyson
 do you carry wagyu tomahawk | ~ tomahawk
-5 cases of tyson | ~ tyson
+5 cases of tyson | = tyson
 a case of spam | ~ hormel
 BRISKET | = brisket
-2 cases t bones | ~ t-bone
+2 cases t bones | = t-bone
 beef patties 80/20 | ~ patties
-brisket Jan 15 | ~ brisket
-15 Jan brisket | ~ brisket
-december 31 ribeye | ~ ribeye rib-roast tomahawk
-ribeye 12/31 | ~ ribeye rib-roast tomahawk
-tenderloin 12/31/26 | ~ tenderloin
-tomahawk 1/15 | ~ tomahawk
+brisket Jan 15 | = brisket
+15 Jan brisket | = brisket
+december 31 ribeye | = ribeye rib-roast + tomahawk
+ribeye 12/31 | = ribeye rib-roast + tomahawk
+tenderloin 12/31/26 | = tenderloin
+tomahawk 1/15 | = tomahawk
 Jan 15 | none; start from the ten
 december 31 | none; start from the ten
 12/31 | none; start from the ten
 12/31/26 | none; start from the ten
 1/15 | none; start from the ten
 by the 5th | none; start from the ten
-brisket by the 5th | ~ brisket
+brisket by the 5th | = brisket
 Tyson foster farms chicken | ~ tyson
 Hormel pork adobo | ~ hormel pampangas
 Tyson chicken kelaguen | ~ tyson
@@ -617,7 +617,7 @@ Certified Angus Beef | = cab tenderloin brisket tomahawk patties ribeye rib-roas
 Saag's smoked | ~ saags
 2% milk | ~ pauls california-sunshine
 vegan | none; can't tell
-turkey brisket | none
+turkey brisket | no row
 2 packs hot dogs | ~ nathans
 1 pack hot dogs | ~ nathans
 can of spam | ~ hormel
@@ -641,8 +641,8 @@ bone-in ribeye roast | ~ rib-roast
 rib roast 5 bones | ~ rib-roast
 two bone tomahawk for birthday | ~ tomahawk
 tomahawk with bone | ~ tomahawk
-3 boxes of beef patties | ~ patties
-half a case of brisket | ~ brisket
+3 boxes of beef patties | = patties
+half a case of brisket | = brisket
 12 lbs ground chuck | ~ patties
 short ribs for kare kare | ~ short-rib
 flanken short ribs | ~ short-rib
@@ -669,21 +669,21 @@ mango ice cream | ~ dreyers
 dreyers vanilla 1.5 qt | ~ dreyers
 case of bottled water | ~ hawaii-water
 hereford corned beef by Feb 3 | ~ hereford
-Feb 14 tenderloin 20 lbs | ~ tenderloin
-prime rib for Dec 25 | ~ rib-roast
+Feb 14 tenderloin 20 lbs | = tenderloin
+prime rib for Dec 25 | = rib-roast
 gluten-free beef patties | none; can't tell
 is spam halal | none; can't tell
 nut allergy ice cream | none; can't tell
-venison | none
-mahi mahi fillet | none
-canned tuna | none
-bean sprouts | none; start from the ten
+venison | no row
+mahi mahi fillet | no row
+canned tuna | no row
+bean sprouts | no row
 do you ship to Rota | none; see office
 brisket to Tinian next week | ~ brisket
 can i pick up on Saturday | none; see office
 magkano ang brisket | ~ brisket
 kao guaha katne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
-beef patties, buns and cheese | ~ patties kraft
+beef patties, buns and cheese | ~ patties kraft; also buns
 milk allergy ice cream | none; can't tell
 peanut free chicken | none; can't tell
 no dairy | none; can't tell
@@ -746,25 +746,25 @@ no babui | none; can't tell
 beef free | none; can't tell
 chicken by Friday, free delivery | ~ tyson; see office
 free delivery | none; see office
-free range eggs | none; start from the ten
-no 10 can tomatoes | none; start from the ten
+free range eggs | no row
+no 10 can tomatoes | no row
 no. 5126 | none; start from the ten
 we have no more beef | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
-no eggs left, need 5 cases | none; start from the ten
-need 5 cases of eggs, no rush | none; start from the ten
+no eggs left, need 5 cases | no row
+need 5 cases of eggs, no rush | no row
 fat free milk | ~ pauls california-sunshine
 sugar free syrup | none; can't tell
-caffeine free diet coke | none
-salt free | none; start from the ten
+caffeine free diet coke | no row
+salt free | no row
 no salt added corn | none; can't tell
 boneless chicken | ~ tyson
 skinless chicken | ~ tyson
-seedless watermelon | none; start from the ten
+seedless watermelon | no row
 duty free | none; start from the ten
 las vegas | none; start from the ten
-energy drink | none; start from the ten
-need shrimp and crab | none
-milk and eggs | ~ pauls california-sunshine
+energy drink | no row
+need shrimp and crab | no row
+milk and eggs | ~ pauls california-sunshine; also eggs
 not frozen chicken? | ~ tyson
 do you sell pork? | ~ hormel pampangas
 beef, chicken, pork 10 cases each | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab tyson hormel pampangas
@@ -772,16 +772,16 @@ alcohol wipes | none; start from the ten
 なし | none; start from the ten
 梨 | none; start from the ten
 low fat milk | ~ pauls california-sunshine
-stainless pan | none
+stainless pan | no row
 wireless | none; start from the ten
-cheese pizza | none
-can't find corned beef | no video: Corned beef; start from the ten
+cheese pizza | no row
+can't find corned beef | no row; start from the ten
 do not deliver to Tumon | none; on Guam; see office
 free chicken sample | ~ tyson; see office
 chicken but not today | ~ tyson
 notebook | none; start from the ten
-nonstick pan | none
-coffee creamer | none; start from the ten
+nonstick pan | no row
+coffee creamer | no row
 sin city | none; start from the ten
 does the brisket contain peanuts | none; can't tell
 is there pork in the hot dogs | none; can't tell
@@ -795,9 +795,9 @@ wala bang baka | none; start from the ten
 chicken wings no sauce | none; can't tell
 milk and chocolate milk | ~ pauls california-sunshine
 2 cases milk and chocolate milk | ~ pauls california-sunshine
-eggs and egg rolls | none; start from the ten
-milk eggs butter | none
-milk/eggs/butter | ~ pauls california-sunshine
+eggs and egg rolls | no row
+milk eggs butter | no row
+milk/eggs/butter | ~ pauls california-sunshine; also eggs, butter
 brisket/ribeye | = brisket ribeye rib-roast + tomahawk
 brisket ribeye | = brisket ribeye rib-roast + tomahawk
 chicken wings 2 cases chicken thighs | ~ tyson
@@ -815,11 +815,11 @@ we dont serve beef, got chicken? | none; can't tell
 vegetarian hot dogs | none; can't tell
 muslim friendly chicken | none; can't tell
 hindi halal ba ang beef | none; can't tell
-tomahawk/ribeye 5 cases | ~ tomahawk ribeye rib-roast
+tomahawk/ribeye 5 cases | = tomahawk ribeye rib-roast
 bacon ham spam | ~ hormel
 2 cases wings 2 cases nuggets | ~ tyson
-20 lb strip loin | ~ strip
-three cases of tri tip | ~ tri-tip
+20 lb strip loin | = strip
+three cases of tri tip | = tri-tip
 nathans hot dogs 6 inch | ~ nathans
 prime rib roast boneless | ~ rib-roast
 steak for steak night Friday | ~ ribeye strip t-bone tomahawk tenderloin
@@ -829,36 +829,36 @@ Dec 24 prime rib pickup | ~ rib-roast; see office
 order for 01/05 brisket | ~ brisket
 short rib 3 bone | ~ short-rib
 grilled chicken breast | ~ tyson
-frozen corn | none; start from the ten
-sprite | none
+frozen corn | no row
+sprite | no row
 do you supply schools | none; start from the ten
 saags bratwurst | ~ saags
 cheddar cheese 5 lb block | ~ kraft
 kalbi for barbecue saturday | ~ strip tri-tip short-rib
 beef welington | = tenderloin
-chuck roast | no video: Chuck roast; start from the ten
-bulalo | no video: Bulalo; start from the ten
-nilaga | no video: Nilaga; start from the ten
-caldereta | no video: Caldereta; start from the ten
-kare kare | no video: Kare kare; start from the ten
-kare kare beef | no video: Kare kare; start from the ten
-bistek | no video: Bistek; start from the ten
-tapa | no video: Tapa; start from the ten
-kelaguen katne | no video: Kelaguen katne; start from the ten
-kadon katne | no video: Kadon katne; start from the ten
-kadun kåtne | no video: Kadun katne; start from the ten
-sinigang | no video: Sinigang; start from the ten
-salmon fillets 20 lb | none
-2 cases of chicken, no Tyson | none
+chuck roast | no row; start from the ten
+bulalo | no row; start from the ten
+nilaga | no row; start from the ten
+caldereta | no row; start from the ten
+kare kare | no row; start from the ten
+kare kare beef | no row; start from the ten
+bistek | no row; start from the ten
+tapa | no row; start from the ten
+kelaguen katne | no row; start from the ten
+kadon katne | no row; start from the ten
+kadun kåtne | no row; start from the ten
+sinigang | no row; start from the ten
+salmon fillets 20 lb | no row
+2 cases of chicken, no Tyson | no row
 no Kraft | none
 milk but not Pauls | ~ california-sunshine
-2 cases of tinala katne | ~ brisket
-2 boxes of loco moco | ~ patties
-Do you have 2 cases of brisket? | ~ brisket
+2 cases of tinala katne | = brisket
+2 boxes of loco moco | = patties
+Do you have 2 cases of brisket? | = brisket
 Håfa adai brisket | = brisket
 tinåla' kåtne | = brisket
 tinåla’ kåtne | = brisket
-2 cases brisket and 5 lb short rib by 1/4 Saipan | ~ brisket short-rib; on Saipan
+2 cases brisket and 5 lb short rib by 1/4 Saipan | = brisket short-rib; on Saipan
 Pampanga’s Best tocino 3 cases Guam | ~ pampangas; on Guam
 Tyson chicken no soy, milk allergy Saipan | none; can't tell; on Saipan
 Saipan 3/4 lb brsket | ~ brisket; on Saipan
@@ -866,46 +866,46 @@ magkano ang 2 kilo ng baka | ~ tenderloin brisket tomahawk patties ribeye rib-ro
 Need 3 cases brisket Friday. No soy. | none; can't tell
 2 cases brsket, 3 kg short ribs by 1/4 Saipan. No soy. | none; can't tell; on Saipan
 brisquet | = brisket
-a dozen ribeye | ~ ribeye rib-roast tomahawk
-2 dozen patties | ~ patties
+a dozen ribeye | = ribeye rib-roast + tomahawk
+2 dozen patties | = patties
 strip-loin | = strip
-squid | none
-I need 2 cases brisket and 40 lbs short rib by Friday 1/15 for Saipan | ~ brisket short-rib; on Saipan
+squid | no row
+I need 2 cases brisket and 40 lbs short rib by Friday 1/15 for Saipan | = brisket short-rib; on Saipan
 tyson wings 4 cases | ~ tyson
 longanisa 3 boxes | ~ pampangas
 12 oz new york strip x 24, dec 31 | ~ strip
-tomahauk 6 pcs | ~ tomahawk
+tomahauk 6 pcs | = tomahawk
 halal ribeye 20kg next friday | none; can't tell
 peanut allergy, which ice cream is safe? | none; can't tell
 no more than 3 cases of tri-tip, bone out | ~ tri-tip
 brisket saipan | = brisket; on Saipan
-40 lbs brisket | ~ brisket
-50 lb ribeye for 12/31 | ~ ribeye rib-roast tomahawk
-brisket for Friday Dec 30 | ~ brisket
-40 lbs brisket and 20 lbs short rib | ~ brisket short-rib
+40 lbs brisket | = brisket
+50 lb ribeye for 12/31 | = ribeye rib-roast + tomahawk
+brisket for Friday Dec 30 | = brisket
+40 lbs brisket and 20 lbs short rib | = brisket short-rib
 Simplot fries 6 cases | ~ simplot
 10 cases tocino | ~ pampangas
-40 lbs brisket for Saipan | ~ brisket; on Saipan
-3 cases brisket for Saipan | ~ brisket; on Saipan
+40 lbs brisket for Saipan | = brisket; on Saipan
+3 cases brisket for Saipan | = brisket; on Saipan
 tendrloin | = tenderloin
 karne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
-round steak | no video: Round; start from the ten
-beef shanks for soup | no video: Beef shank; start from the ten
-oxtails 5 lb | no video: Oxtail; start from the ten
-bulalo bones | no video: Bulalo; start from the ten
-kalderetang baka for 80 | no video: Kaldereta; start from the ten
+round steak | no row; start from the ten
+beef shanks for soup | no row; start from the ten
+oxtails 5 lb | no row; start from the ten
+bulalo bones | no row; start from the ten
+kalderetang baka for 80 | no row; start from the ten
 kelaguen mannok | ~ tyson
-sirloin tips 10 lb | no video: Sirloin; start from the ten
-skirt steak and brisket | ~ brisket
+sirloin tips 10 lb | no row; start from the ten
+skirt steak and brisket | ~ brisket; also skirt steak
 ribeye instead of strip loin | ~ ribeye rib-roast tomahawk
 brisket or short rib, not tri-tip | ~ brisket short-rib
-hot dogs but not Nathan's | none
-cheese that isn't Kraft | none
-no Hormel, any other bacon? | none
-fries, any brand except Simplot | none
-ice cream without Dreyer's | none
+hot dogs but not Nathan's | no row
+cheese that isn't Kraft | no row
+no Hormel, any other bacon? | no row
+fries, any brand except Simplot | no row
+ice cream without Dreyer's | no row
 I don't want tomahawk, just ribeye | ~ ribeye rib-roast
-water, but not Hawaii Water | none
+water, but not Hawaii Water | no row
 is the tocino halal | none; can't tell
 kid with egg allergy, mayo ok? | none; can't tell
 no dairy please | none; can't tell
@@ -913,15 +913,15 @@ do you deliver to Rota | none; see office
 who do I call about an invoice | none; see office
 can the public buy meat | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab; see supply
 open on Sunday? | none; see office
-brisket for Koblerville | ~ brisket; on Saipan
-Yona, 3 cases patties | ~ patties; on Guam
+brisket for Koblerville | = brisket; on Saipan
+Yona, 3 cases patties | = patties; on Guam
 tenderloin, As Lito | = tenderloin; on Saipan
 Agana Heights store needs milk | ~ pauls california-sunshine; on Guam
-ribeye for Guam and Saipan | ~ ribeye rib-roast tomahawk
+ribeye for Guam and Saipan | = ribeye rib-roast + tomahawk
 wellingtons | = tenderloin
 mufaletta | = brisket
 tri tips | = tri-tip
-rib roasts 4 | ~ rib-roast
+rib roasts 4 | = rib-roast
 new yorks | = strip
 filets 8 oz | ~ tenderloin
 prime rib for 40 on New Year's | ~ rib-roast
@@ -938,7 +938,123 @@ a couple of cases | none; start from the ten
 leave a message | none; start from the ten
 what do you recommend for a bbq | ~ brisket short-rib
 thanks | none; start from the ten
-baby octopus | none
-paper cups | none
+baby octopus | no row
+paper cups | no row
 kåtne para fiesta | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
-carne asada meat for tacos | none; start from the ten
+carne asada meat for tacos | no row; start from the ten
+
+# Exclusions, dashes, whole orders and odd characters
+carpaccio | = carpaccio
+lasagna | = lasagna
+carpacio | = carpaccio
+beef carpaccio for 20 | ~ carpaccio
+keep the dairy out | none; can't tell
+Kraft, nothing with dairy | none; can't tell
+nothing with dairy | none; can't tell
+Kraft, omit Tyson | ~ kraft
+Kraft, avoid Tyson | ~ kraft
+omit Tyson | none
+avoid Tyson | none
+Tyson-free | none
+Tyson free chicken | no row
+keep Tyson out | none
+chicken, stay away from Tyson | no row
+leave out beef stew | none; can't tell
+no milk | none; can't tell
+no pork | none; can't tell
+halal beef | none; can't tell
+nut allergy | none; can't tell
+does it contain soy? | none; can't tell
+40 lb brisket | = brisket
+2 cases brisket | = brisket
+T‑bone | = t-bone
+T–bone | = t-bone
+T—bone | = t-bone
+no brisket. Just Kraft please | ~ kraft
+2 boxes Kraft for Saipan | = kraft; on Saipan
+tināla’ kåtne | = brisket
+Wellington | = tenderloin
+Muffuletta | = brisket
+steak not ribeye | ~ strip t-bone tomahawk tenderloin
+gluten free | none; can't tell
+do you not have brisket | ~ brisket
+5 cases brisket 2 cases ribeye | = brisket ribeye rib-roast + tomahawk
+brisket 5 cases ribeye 2 cases | = brisket ribeye rib-roast + tomahawk
+nothing but Tyson | ~ tyson
+bacon, butter & 3 cases tri-tip | ~ tri-tip hormel; also butter
+hello | none; start from the ten
+the | none; start from the ten
+constructor | none; start from the ten
+__proto__ | none; start from the ten
+toString | none; start from the ten
+udon 🍜 | none; start from the ten
+🙏🏽 | none; start from the ten
+𩸽 | none; start from the ten
+% | none; start from the ten
+((( | none; start from the ten
+\ | none; start from the ten
+beef and broccoli | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab; also broccoli
+40 lb brisket and 2 cases Tyson for Friday | = brisket tyson
+steak florentine | = t-bone
+hold the cheese | none; can't tell
+lasagna noodles | no row
+brisket / tri-tip / tyson | = brisket tri-tip tyson
+1. brisket 2. tyson 3. eggs | ~ brisket tyson; also eggs
+short ribs for kalbi, flanken cut | ~ short-rib
+need tri tip for fiesta 60 pax | ~ tri-tip
+how much is whole tenderloin per lb | ~ tenderloin
+PSMO | = tenderloin
+beef striploin 0x1 | ~ strip
+bone-in ribeye 20 pcs | ~ ribeye tomahawk rib-roast
+prime rib for Christmas buffet | ~ rib-roast
+frozen french fries 6 x 5 lb | ~ simplot
+crinkle cut fries and hash browns | ~ simplot
+chicken wings party size | ~ tyson
+nuggets for school lunch | ~ tyson
+sliced american cheese 160 ct | ~ kraft
+mac and cheese cups | ~ kraft
+spam | ~ hormel
+Spam musubi supplies | ~ hormel
+longanisa for silog | ~ pampangas
+tocino 12 packs | ~ pampangas
+ice cream tubs 3 gal | ~ dreyers
+vanilla ice cream for the hotel | ~ dreyers
+5 gallon water jugs | ~ hawaii-water
+bottled water pallets for typhoon | ~ hawaii-water
+uht milk 1L case | ~ pauls california-sunshine
+fresh milk by the gallon | ~ pauls california-sunshine
+smoked sausage links bulk | ~ saags
+quarter pound beef franks | ~ nathans
+hot dogs for a food truck | ~ nathans
+smash burger patties 4 oz | ~ patties
+hamburger steak for loco moco | ~ patties
+brisket flat only | ~ brisket
+point end brisket, 3 pcs | ~ brisket
+do u carry tomahawks | ~ tomahawk
+can i get t bones by thursday | = t-bone
+new york steak 12 oz | ~ strip
+ny strip 10oz portion cut | ~ strip
+beef wellington for 20 | ~ tenderloin
+mahi mahi fillets | no row
+fresh tuna sashimi grade | no row
+shrimp 16/20 | no row
+jasmine rice 50 lb sack | no row
+cooking oil 35 lb jib | no row
+paper plates and cups | no row
+romaine lettuce case | no row
+pork belly for lechon | no row
+beef tongue 10 lb | no row; start from the ten
+pork free sausage | none; can't tell
+is your beef halal certified | none; can't tell
+steak but no tomahawk | ~ ribeye strip t-bone tenderloin
+cheese, not kraft | no row
+ribeye, hold the short ribs | ~ ribeye rib-roast tomahawk; also hold
+anything except hormel | none
+skip the tyson, just hereford | ~ hereford
+2 cs fries, 1 cs nuggets, 4 cs ice cream | ~ simplot tyson dreyers
+brisket + eggs + rice for Sunday brunch | ~ brisket; also eggs, rice for Sunday brunch
+3 cases strip loin & 1 case milk to Rota | ~ strip pauls california-sunshine
+do you deliver to Tinian | none; see office
+what are your hours | none; see office
+can I open a wholesale account | none; see office
+do you supply Andersen commissary | none; see supply

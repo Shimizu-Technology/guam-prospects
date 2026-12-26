@@ -1,19 +1,25 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Still, type StillName } from "../Art";
-import { askAbout, askFor, useAsk } from "../ask";
+import { askAbout, askFor, clear, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
-import { BASE, BRANDS, CAB, CUTS, HEAD_OFFICE, SERIES, type Brand, type Cut, type Item } from "../data";
+import { BASE, BRANDS, CAB, CUTS, HEAD_OFFICE, SERIES, type Brand, type Cut, type Episode, type Item } from "../data";
 import { find, type Found, type Typed } from "../find";
 import { keep, kept, SEARCH } from "../kept";
 
-function CutRow({ cut, typed }: { cut: Cut; typed?: Typed }) {
+/** The search that led to a row, so the question carries what they asked for. `near` when the row only comes close to it. */
+interface From {
+  typed?: Typed;
+  near?: boolean;
+}
+
+function CutRow({ cut, typed, near }: { cut: Cut } & From) {
   const ask = useAsk();
   return (
     <li className="fs-cut">
       <Still name={`row-${cut.id}` as StillName} className="fs-thumb" />
       <h3>{cut.name}</h3>
-      <button type="button" className="fs-ask" onClick={() => ask(askAbout(cut, typed))} aria-label={`Ask about ${cut.said}`}>
+      <button type="button" className="fs-ask" onClick={() => ask(askAbout(cut, typed, near))} aria-label={`Ask about ${cut.said}`}>
         Ask
       </button>
       <p className="fs-dishes">
@@ -27,11 +33,29 @@ function CutRow({ cut, typed }: { cut: Cut; typed?: Typed }) {
   );
 }
 
-function BrandRow({ item, typed }: { item: Brand; typed?: Typed }) {
+/** A dish we have a video of, and no published cut for. */
+function EpisodeRow({ item, typed }: { item: Episode } & From) {
+  const ask = useAsk();
+  return (
+    <li className="fs-cut">
+      <h3>{item.name}</h3>
+      <button type="button" className="fs-ask" onClick={() => ask(askAbout(item, typed))} aria-label={`Ask about ${item.said}`}>
+        Ask
+      </button>
+      <p className="fs-dishes">
+        <a href={item.watch} target="_blank" rel="noopener noreferrer">
+          Watch the {item.said} video
+        </a>
+      </p>
+    </li>
+  );
+}
+
+function BrandRow({ item, typed, near }: { item: Brand } & From) {
   const ask = useAsk();
   return (
     <li className="fs-brand">
-      <button type="button" onClick={() => ask(askAbout(item, typed))}>
+      <button type="button" onClick={() => ask(askAbout(item, typed, near))}>
         <span>
           <BrandName name={item.name} />
         </span>{" "}
@@ -42,38 +66,56 @@ function BrandRow({ item, typed }: { item: Brand; typed?: Typed }) {
 }
 
 
-/** `typed` is the search that led here, so the question carries what they asked for. */
-const Rows = ({ items, typed }: { items: Item[]; typed?: Typed }) => <ul>{items.map((i) => (i.kind === "cut" ? <CutRow key={i.id} cut={i} typed={typed} /> : <BrandRow key={i.id} item={i} typed={typed} />))}</ul>;
+const Row = ({ item, ...from }: { item: Item } & From) => (item.kind === "cut" ? <CutRow cut={item} {...from} /> : item.kind === "brand" ? <BrandRow item={item} {...from} /> : <EpisodeRow item={item} {...from} />);
+const Rows = ({ items, near, typed }: { items: Item[]; near?: (item: Item) => boolean; typed?: Typed }) => (
+  <ul>
+    {items.map((i) => (
+      <Row key={i.id} item={i} typed={typed} near={near?.(i)} />
+    ))}
+  </ul>
+);
 
-/** The heading only counts, or says how close these come. It never says what an item is, or that we have it. */
+/** What this page has, never what the company doesn't. */
 const UNSURE = "We can’t tell from here. Ask us.";
 const CLOSE = "These come closest. Your question goes as you typed it.";
-function heading({ named, closest, whole, unsure, missing }: Found) {
-  if (named.length + closest.length === 0) return unsure ? UNSURE : missing ? `${missing} isn’t in our videos. Ask us, or start from these.` : "We couldn’t match that wording. Ask us.";
-  return whole ? `${named.length} ${named.length === 1 ? "item" : "items"}` : CLOSE;
+const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
+function heading({ named, closest, whole, unsure, missing, start }: Found) {
+  if (named.length + closest.length === 0) return unsure ? UNSURE : missing ? `We don’t have a row for that here. Ask us${start ? ", or start from these" : ""}.` : "We couldn’t match that wording. Ask us.";
+  if (!whole) return CLOSE;
+  return named.length === 1 ? (named[0] as Item).name : count(named.length);
 }
 
 function Results({ query }: { query: string }) {
   const ask = useAsk();
   const found = useMemo(() => find(query), [query]);
-  const { typed, named, closest, whole, unsure, missing, start, see } = found;
+  const { typed, named, closest, whole, order, also, unsure, missing, start, see } = found;
   const some = named.length + closest.length > 0;
+  const near = (item: Item) => !named.includes(item);
   return (
     <div className="fs-wrap">
       {some ? (
         <>
           <h2 className="fs-count">{heading(found)}</h2>
+          {whole && named.length === 1 && <p className="fs-diet">{count(1)}</p>}
           {unsure && <p className="fs-diet">{UNSURE}</p>}
-          <Rows items={whole ? named : [...named, ...closest]} typed={typed} />
+          {also.length > 0 && <p className="fs-diet">Also in your question: {also.join(", ")}</p>}
+          {order && (
+            <button type="button" className="fs-btn fs-order" onClick={() => ask(askFor(typed))}>
+              Ask about this whole order
+            </button>
+          )}
+          <Rows items={whole ? named : [...named, ...closest]} typed={typed} near={near} />
           {whole && closest.length > 0 && (
             <>
               <h2 className="fs-more">Close to it</h2>
-              <Rows items={closest} typed={typed} />
+              <Rows items={closest} typed={typed} near={near} />
             </>
           )}
-          <button type="button" className="fs-link" onClick={() => ask(askFor(typed))}>
-            Not it? Ask in your own words
-          </button>
+          {!order && (
+            <button type="button" className="fs-link" onClick={() => ask(askFor(typed))}>
+              Ask in your own words
+            </button>
+          )}
         </>
       ) : (
         <>
@@ -96,7 +138,8 @@ function Results({ query }: { query: string }) {
           {start && (
             <>
               {!missing && <h2 className="fs-more">Or start from these</h2>}
-              <Rows items={CUTS} typed={typed} />
+              {/* Picked from the list after typing only "40 lb for Friday", it's the item. After "oxtail", it only comes close. */}
+              <Rows items={CUTS} typed={typed} near={() => missing} />
             </>
           )}
         </>
@@ -111,7 +154,7 @@ function Count({ query }: { query: string }) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const found = query ? find(query) : undefined;
-      say(found ? heading(found) : "");
+      say(found ? `${heading(found)}${found.whole && found.named.length === 1 ? `, ${count(1)}` : ""}` : "");
     }, 500);
     return () => window.clearTimeout(timer);
   }, [query]);
@@ -131,6 +174,7 @@ export function CutsPage() {
   const typing = useRef(false);
   const search = (next: string) => {
     typing.current = true;
+    if (typed.trim() && !next.trim()) clear();
     setTyped(next);
     keep(SEARCH, next);
   };
@@ -160,9 +204,10 @@ export function CutsPage() {
         <div className="fs-wrap">
           <label htmlFor="fs-search">Search a dish, cut or brand</label>
           <div className="fs-find-box">
-            <input
+            {/* It starts one line tall. A pasted order keeps its lines. */}
+            <textarea
               id="fs-search"
-              type="search"
+              rows={1}
               value={typed}
               onChange={(e) => search(e.target.value)}
               placeholder="Loco moco, brisket, Tyson"
@@ -170,13 +215,19 @@ export function CutsPage() {
               autoCapitalize="none"
               spellCheck={false}
               enterKeyHint="search"
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                // The answers are already there, so on a phone the keyboard gets out of their way.
+                e.preventDefault();
+                if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
+              }}
             />
             {typed && (
               <button
                 type="button"
                 onClick={(e) => {
                   search("");
-                  e.currentTarget.parentElement?.querySelector("input")?.focus();
+                  e.currentTarget.parentElement?.querySelector("textarea")?.focus();
                 }}
               >
                 Clear

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { Drafts, type Ask, type Draft } from "./ask";
+import { Drafts, itemLine, putBack, takeOff, type Ask, type Draft } from "./ask";
 import { elsewhere, ISLANDS, tapped } from "./island";
 
 /** Their words name one island and the form says the other. Both screens say so, and one tap fixes it. */
@@ -51,7 +51,7 @@ function Field({ label, hint, missing, children }: { label: string; hint?: strin
 export type Landing = "preview" | "question" | undefined;
 
 /** The one question form, the same in the sheet and on the Ask page. What they write is what sales reads. Nothing is sent. */
-export function QuestionForm({ draft, onDraft, onClear, landing, onPreview }: { draft: Draft; onDraft: (next: Draft) => void; onClear?: () => void; landing?: Landing; onPreview: () => void }) {
+export function QuestionForm({ draft, onDraft, landing, onPreview }: { draft: Draft; onDraft: (next: Draft) => void; landing?: Landing; onPreview: () => void }) {
   const [tried, setTried] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const islandNote = useId();
@@ -63,6 +63,12 @@ export function QuestionForm({ draft, onDraft, onClear, landing, onPreview }: { 
   }, [landing]);
   const set = (change: Partial<Draft>) => onDraft({ ...draft, ...change });
   const { text, island } = draft;
+  const item = itemLine(draft);
+  /** The button that was tapped is gone, so they carry on in the box. */
+  const andWrite = (next: Draft) => {
+    onDraft(next);
+    form.current?.querySelector("textarea")?.focus();
+  };
   const blank = (value: string) => tried && !value.trim();
 
   function submit(e: FormEvent) {
@@ -77,15 +83,21 @@ export function QuestionForm({ draft, onDraft, onClear, landing, onPreview }: { 
   }
   return (
     <form ref={form} noValidate onSubmit={submit}>
-      {draft.about && (
+      {item && (
         <p className="fs-ask-item">
-          <span>{draft.about}</span>
-          {onClear && (
-            <button type="button" onClick={onClear}>
-              Remove
-            </button>
-          )}
+          <span>
+            {draft.near && <small>{item[0]}: </small>}
+            {item[1]}
+          </span>
+          <button type="button" onClick={() => andWrite(takeOff(draft))} aria-label={`Remove ${item[1]} from the message`}>
+            Remove
+          </button>
         </p>
+      )}
+      {draft.off && (
+        <button type="button" className="kit-suggest fs-back" onClick={() => andWrite(putBack(draft))}>
+          Put back “{draft.about}”
+        </button>
       )}
       <fieldset className="fs-islands" aria-describedby={tried && !island ? islandNote : undefined}>
         <legend>Where’s your kitchen or store?</legend>
@@ -105,18 +117,14 @@ export function QuestionForm({ draft, onDraft, onClear, landing, onPreview }: { 
         )}
       </fieldset>
       <WrongIsland draft={draft} onDraft={onDraft} />
-      <Field label="Your question" hint={draft.start ? undefined : "Name the cut or brand, how much, and when."} missing={blank(text) && "Write your question."}>
+      <Field label="Your question" hint={draft.start && !draft.off ? undefined : "Name the cut or brand, how much, and when."} missing={blank(text) && "Write your question."}>
         {(state) => <textarea name="question" rows={3} required value={text} onChange={(e) => set({ text: e.target.value })} {...state} />}
       </Field>
       {draft.suggest && !text.includes(draft.suggest) && (
         <button
           type="button"
           className="kit-suggest"
-          onClick={() => {
-            set({ text: [text.trimEnd(), draft.suggest].filter(Boolean).join("\n") });
-            // The button goes once it's used, so the next thing to do is the box.
-            form.current?.querySelector("textarea")?.focus();
-          }}
+          onClick={() => andWrite({ ...draft, text: [text.trimEnd(), draft.suggest].filter(Boolean).join("\n") })}
         >
           Add “{draft.suggest}”
         </button>
@@ -150,7 +158,7 @@ export function Preview({ draft, onDraft, onEdit, onDone, done }: { draft: Draft
         <strong>Demo only. Nothing was sent.</strong> This is what sales would get:
       </p>
       <WrongIsland draft={draft} onDraft={onDraft} />
-      <p className="kit-message">{[draft.about && `About: ${draft.about}`, `For: ${draft.island}`, "", "Question from the website:", draft.text, "", `${draft.business} · ${draft.reply}`].filter((line) => line !== null).join("\n")}</p>
+      <p className="kit-message">{[itemLine(draft)?.join(": ") ?? null, `For: ${draft.island}`, "", "Question from the website:", draft.text, "", `${draft.business} · ${draft.reply}`].filter((line) => line !== null).join("\n")}</p>
       <div className="kit-actions">
         <button type="button" className="kit-button" data-quiet="" onClick={onEdit}>
           Edit
@@ -174,7 +182,7 @@ export function AskSales({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const [preview, setPreview] = useState(false);
   const [landing, setLanding] = useState<Landing>();
   return (
-    <Sheet title={ask.title} onClose={onClose} step={preview} onStepBack={() => {
+    <Sheet title={draft.off ? "Ask a question" : ask.title} onClose={onClose} step={preview} onStepBack={() => {
         setPreview(false);
         setLanding("preview");
       }}>

@@ -83,6 +83,7 @@
   --cream: #fbf3e0;
   --soft: #c9d4e6;
   --beef: #a82c31;
+  --red: #c41028;
 
   --d-font-display: "Grenze", "Grenze Georgia", "Grenze Times", Georgia, serif;
   --d-font-sans: "Hanken Grotesk Variable", "Hanken Arial", "Hanken Roboto", sans-serif;
@@ -222,6 +223,14 @@
   .fs-brandmark b {
     font-weight: inherit;
   }
+  /* Their own title card sets a red bar beside its star. This is the one place we use that red. */
+  .fs-brandmark > span::after {
+    content: "";
+    display: block;
+    height: 3px;
+    margin-top: 5px;
+    background: var(--red);
+  }
   .fs-brandmark svg {
     width: 30px;
     color: var(--gold);
@@ -283,7 +292,7 @@
     }
   }
   /* On the narrowest phones everything is a little smaller, and still on one line. */
-  @media (max-width: 384px) {
+  @media (max-width: 459px) {
     .fs-brandmark {
       gap: 6px;
       font-size: 1.1875rem;
@@ -291,12 +300,19 @@
     .fs-brandmark svg {
       width: 22px;
     }
+    .fs-header nav {
+      flex: 1;
+      justify-content: space-between;
+      margin-left: 8px;
+    }
     .fs-header nav a {
-      padding-inline: 4px;
+      padding-inline: 0;
       font-size: 0.9375rem;
     }
+    /* The word ends on the page margin, and the rest of its 44px runs out past it. */
     .fs-header nav a:last-child {
-      margin-right: -9px;
+      justify-content: start;
+      margin-right: -19px;
     }
   }
 
@@ -430,6 +446,12 @@
     outline-offset: -7px;
     background: rgb(7 20 44 / 0.72);
   }
+  .fs-stage[data-moving]:not([data-held]) .fs-grip::before {
+    content: "";
+    position: absolute;
+    inset: -80px;
+    border-radius: 50%;
+  }
   .fs-stage[data-held] .fs-grip {
     cursor: grabbing;
   }
@@ -513,7 +535,7 @@
   }
   /* ---------------------------------------------------------------- opening */
   .fs-opening .fs-stage {
-    height: calc(100svh - var(--hd) - 46px);
+    height: calc(100svh - 46px - var(--hd) - 52px);
     min-height: 470px;
     max-height: 790px;
     --a: 11deg;
@@ -553,6 +575,21 @@
   }
   .fs-dish:has(> .fs-drawn, > .fs-spread) {
     background: var(--cream);
+  }
+
+  .fs-jump {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding-inline: var(--pad);
+    background: var(--deep);
+    color: var(--cream);
+    font-weight: 600;
+    text-decoration: underline 2px var(--gold);
+    text-underline-offset: 5px;
+  }
+  .fs-names h2 {
+    scroll-margin-top: 28px;
   }
 
   /* -------------------------------------------------- dish and cut, in pairs
@@ -597,15 +634,18 @@
   }
   .fs-brisket .fs-stage {
     --tall: min(100vw, 400px);
-    --dish: 26% 0;
-    --raw: 100% 100%;
+    --dish: 50% 100%;
     --a: 42deg;
     --sx: (50cqw - 70px);
     --sy: (50cqh - 63px);
   }
+  /* The credit is for the photo, so it goes with it when a drawing takes over. */
+  .fs-brisket .fs-credit {
+    opacity: calc(1 - 2.5 * var(--shown));
+  }
   .fs-strip .fs-stage {
-    --tall: 290px;
-    --dish: 66% 0;
+    --tall: max(190px, 53vw);
+    --dish: 50% 50%;
     --raw: 40% 100%;
     --a: 66deg;
     --sx: (72px - 50cqw);
@@ -750,25 +790,25 @@
     background: #fff;
     border: 2px solid var(--navy);
   }
-  .fs-find input {
+  .fs-find textarea {
     flex: 1;
     min-width: 0;
-    height: 50px;
-    padding-inline: 14px;
+    min-height: 50px;
+    max-height: 30vh;
+    padding: 13px 14px;
+    field-sizing: content;
+    resize: none;
     border: 0;
     background: transparent;
     color: var(--navy);
-    font: 500 1.125rem/1.2 var(--d-font-sans);
+    font: 500 1.125rem/24px var(--d-font-sans);
     appearance: none;
   }
-  .fs-find input::-webkit-search-cancel-button {
-    display: none;
-  }
-  .fs-find input::placeholder {
+  .fs-find textarea::placeholder {
     color: #5a6579;
     opacity: 1;
   }
-  .fs-find input:focus-visible {
+  .fs-find textarea:focus-visible {
     outline: none;
   }
   .fs-find-box:focus-within {
@@ -826,6 +866,7 @@
     grid-row: 1 / 3;
     width: 100%;
     height: auto;
+    object-fit: cover;
   }
   .fs-cut h3 {
     grid-column: 2;
@@ -897,6 +938,15 @@
     max-width: 52ch;
     margin-bottom: 22px;
     font-weight: 600;
+  }
+  .fs-count:has(+ .fs-diet) {
+    margin-bottom: 4px;
+  }
+  .fs-diet {
+    overflow-wrap: anywhere;
+  }
+  .fs-order {
+    margin-bottom: 24px;
   }
   .fs-none {
     display: grid;
@@ -1215,6 +1265,13 @@
     text-decoration: underline 2px var(--gold);
     text-underline-offset: 4px;
   }
+  .fs-ask-item small {
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .kit-suggest.fs-back {
+    margin: 0 0 12px;
+  }
   .kit-field small {
     display: block;
     margin-bottom: 6px;
@@ -1364,6 +1421,8 @@
   /* Small phones: the roast, the headline and the button still share the first screen. */
   @media (max-width: 699px) and (max-height: 760px) {
     .fs-opening .fs-stage {
+      /* No room for the brands link as well without cutting off a chef's head. It's the next thing down. */
+      height: calc(100svh - 46px - var(--hd));
       --words: 224px;
       --a: 8deg;
       --r: -28deg;
@@ -1376,16 +1435,10 @@
       font-size: 2rem;
     }
   }
-  @media (max-width: 374px) {
-    .fs-cut {
-      grid-template-columns: 84px 1fr auto;
-      column-gap: 12px;
-    }
-    .fs-cut h3 {
-      font-size: 1.5rem;
-    }
-    .fs-cut .fs-ask {
-      min-width: 58px;
+  /* The button and the link beside it stay on one line, or they'd run up into the headline. */
+  @media (max-width: 389px) {
+    .fs-header nav a {
+      font-size: 0.9rem;
     }
     .fs-go {
       flex-wrap: nowrap;
@@ -1399,6 +1452,22 @@
     .fs-go > .fs-quiet {
       padding: 0;
     }
+  }
+  @media (max-width: 374px) {
+    .fs-header nav a:first-child {
+      justify-content: end;
+      margin-left: -8px;
+    }
+    .fs-cut {
+      grid-template-columns: 84px 1fr auto;
+      column-gap: 12px;
+    }
+    .fs-cut h3 {
+      font-size: 1.5rem;
+    }
+    .fs-cut .fs-ask {
+      min-width: 58px;
+    }
     /* The longest name fits its line. */
     .fs-names li button {
       font-size: 1.5625rem;
@@ -1407,7 +1476,7 @@
       font-size: 1.3125rem;
     }
   }
-  @media (min-width: 460px) {
+  @media (min-width: 375px) {
     .fs-header nav span span {
       display: inline;
     }
@@ -1428,6 +1497,9 @@
     }
     .fs-brisket .fs-stage {
       --tall: min(58vw, 440px);
+    }
+    .fs-strip .fs-stage {
+      --tall: min(31vw, 290px);
     }
   }
 
@@ -1507,10 +1579,10 @@
       /* The star waits up beside the pillar, clear of both chefs. */
       --sy: (80px - 50cqh);
       --sx: (var(--cross) - 50cqw + var(--sy) / tan(var(--a)));
-      --w: min(84cqw, 1160px);
-      --x: 14cqw;
+      --w: min(92cqw - 230px, 133cqh);
+      --x: calc(50cqw + 45px - var(--w) / 2);
       /* Up from below, so it never crosses the headline. */
-      --y: calc(34px + (1 - var(--shown)) * 110cqh);
+      --y: calc(6px + (1 - var(--shown)) * 110cqh);
       --r: -25deg;
     }
     .fs-opening .fs-photo {
@@ -1529,9 +1601,10 @@
     .fs-opening .fs-text {
       left: max(var(--pad), calc(50cqw - 640px));
       right: auto;
-      top: 44px;
+      top: 56%;
       bottom: auto;
-      width: 680px;
+      width: 720px;
+      transform: translateY(-50%);
     }
     .fs-br {
       display: inline;
@@ -1548,7 +1621,7 @@
       padding-inline: 16px var(--pad);
     }
     .fs-opening h1 {
-      font-size: clamp(4.75rem, 6.5vw, 5.5rem);
+      font-size: clamp(4.75rem, 7vw, 6rem);
       line-height: 0.88;
     }
     .fs-opening h2,
@@ -1561,14 +1634,18 @@
       right: calc(100% - 6px);
     }
 
+    .fs-jump {
+      display: none;
+    }
+    /* From here up, each picture stays well under its own size, so it's still sharp on a sharp screen. */
     .fs-tomahawk {
-      grid-template-columns: minmax(0, 720px) minmax(0, 1fr);
+      grid-template-columns: min(50vw, 600px) minmax(0, 1fr);
     }
     .fs-tomahawk .fs-stage {
-      --tall: min(720px, 56vw);
+      --tall: min(50vw, 600px);
     }
     .fs-tomahawk h2 {
-      font-size: 4.25rem;
+      font-size: clamp(3.75rem, 6.2vw, 5rem);
     }
     .fs-two p {
       max-width: none;
@@ -1578,11 +1655,12 @@
       max-width: 720px;
       padding-left: 64px;
     }
-    /* The two frames are the same height, and as wide as each one really is. */
+    /* Each as big as its own frame allows, standing on the same line. */
     .fs-two {
       display: grid;
-      grid-template-columns: minmax(0, 605px) minmax(0, 545px);
-      gap: 0 min(50px, 4vw);
+      grid-template-columns: minmax(0, 620px) minmax(0, 440px);
+      align-items: end;
+      gap: 0 min(72px, 5vw);
       padding: 64px max(var(--pad), 50vw - 640px) 72px;
     }
     .fs-two .fs-show {
@@ -1591,7 +1669,6 @@
     }
     .fs-two .fs-stage {
       max-width: none;
-      --tall: 290px;
     }
     .fs-two .fs-show-text {
       padding: 26px 0 0;
@@ -1601,7 +1678,7 @@
     }
     .fs-two:not(:has(.fs-strip)) .fs-show {
       display: grid;
-      grid-template-columns: 605px 1fr;
+      grid-template-columns: 620px 1fr;
       align-items: center;
       gap: 0 50px;
     }
@@ -1609,20 +1686,15 @@
       padding-inline: 12px;
     }
     .fs-brisket .fs-stage {
-      --dish: 0 45%;
-      --raw: 0 100%;
+      --tall: 420px;
+      --dish: 50% 18%;
       --a: 60deg;
       --sx: (50cqw - 66px);
       --sy: (50cqh - 70px);
     }
-    .fs-brisket .fs-grip > span {
-      right: auto;
-      left: auto;
-      top: calc(100% - 10px);
-    }
     .fs-strip .fs-stage {
+      --tall: 236px;
       --raw: 50% 50%;
-      --dish: 50% 50%;
       --a: 60deg;
       --sx: (26cqw - 50cqw);
     }
@@ -1654,9 +1726,13 @@
       column-gap: 40px;
     }
     .fs-cut {
-      grid-template-columns: 210px 1fr auto;
+      grid-template-columns: 168px 1fr auto;
       gap: 0 22px;
-      padding-block: 18px;
+      padding-block: 16px;
+    }
+    /* As tall as a name and one line of episodes. */
+    .fs-thumb {
+      height: 94px;
     }
     .fs-cut h3 {
       font-size: 2.5rem;
@@ -1695,19 +1771,18 @@
     }
     .fs-series {
       display: grid;
-      grid-template-columns: 58fr 42fr;
+      grid-template-columns: minmax(0, 640px) minmax(0, 1fr);
+      align-items: center;
+      padding: 72px max(var(--pad), 50vw - 640px);
     }
     .fs-series-photo {
-      height: 100%;
-    }
-    .fs-series-photo {
-      max-height: 592px;
+      height: 400px;
     }
     .fs-series-text {
       align-content: center;
       gap: 20px;
       max-width: 620px;
-      padding: 40px var(--pad) 40px 56px;
+      padding: 0 0 0 64px;
     }
     .fs-series-text li a {
       min-height: 64px;

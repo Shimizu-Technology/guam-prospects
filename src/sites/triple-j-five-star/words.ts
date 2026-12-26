@@ -16,9 +16,9 @@ export type Sense =
   | { is: "kind"; kind: number }
   | { is: "beef" | "meat" | "steak" | "roast" | "cab" }
   /** Something to cook. With a cut beside it, the cut is what they want. */
-  | { is: "use"; ids?: string[]; called?: string }
-  /** Food or goods this page doesn't name. `close` is the nearest thing it does. `called` is a beef cut or dish the page can say has no episode. */
-  | { is: "other"; close?: string[]; goods?: true; called?: string }
+  | { is: "use"; ids?: string[]; beef?: true }
+  /** Food or goods this page doesn't name. `close` is the nearest thing it does. For `beef` cuts and dishes, the ten cuts are a fair place to start. */
+  | { is: "other"; close?: string[]; goods?: true; beef?: true }
   /** Another animal, which changes the cut. A `breed` of cattle is still near it. */
   | { is: "animal"; breed?: true }
   | { is: "rival" }
@@ -26,8 +26,10 @@ export type Sense =
   | { is: "spec" }
   /** Something this page can't confirm, such as "organic". Allergies and diets never get this far: the kit reads those first. */
   | { is: "claim" }
-  /** Says something, but not which thing. Sizes, dates, grades and small words in any language. */
+  /** Says something, but not which thing. Sizes, grades and small words in any language. */
   | { is: "plain" }
+  /** How many, or what they come in. A `size` such as "16 oz" is plain: it's part of what they want. */
+  | { is: "number" | "unit" | "date" }
   /** Asks for something without saying anything about it. */
   | { is: "filler" }
   /** A question for the office. */
@@ -54,7 +56,7 @@ export const KINDS: { brands: string[]; heads: string; with: Set<string> }[] = (
     [["simplot"], "potato|fry|french fry|hash brown|tater tot|tot|potato wedge|steak fry|sweet potato fry|curly fry|waffle fry", "steakhouse steak cut crosscut battered frozen oven home style homestyle thick thin sweet wedge waffle curly crinkle shoestring seasoned skin on mashed diced baked straight coated russet french hash brown patty tot tater"],
     [["pauls", "california-sunshine"], "milk|gatas|dairy|whole milk|fresh milk|uht milk|long life milk", "whole skim low fat lowfat nonfat non reduced uht long life full cream 2 1 percent chocolate strawberry white shelf stable"],
     [["dreyers"], "ice cream|sherbet|frozen dessert", "vanilla bean chocolate strawberry cooky cookie and cream mint chip coffee mango rocky road butter pecan dough neapolitan french scoop flavor tub slow churned double fudge caramel cherry pistachio"],
-    [["kraft"], "cheese|mayo|mayonnaise|mac and cheese|mac n cheese|mac cheese|macaroni and cheese|salad dressing|ranch dressing|cheese single|cheese slice|american cheese|cream cheese|parmesan", "american cheddar slice shredded grated cream parmesan mozzarella swiss block yellow white salad ranch italian caesar thousand island real light dressing single macaroni mac jack monterey pepper sharp mild"],
+    [["kraft"], "cheese|mayo|mayonnaise|mac and cheese|mac n cheese|mac cheese|macaroni and cheese|salad dressing|ranch dressing|cheese single|cheese slice|american cheese|cream cheese|parmesan", "american cup cheddar slice shredded grated cream parmesan mozzarella swiss block yellow white salad ranch italian caesar thousand island real light dressing single macaroni mac jack monterey pepper sharp mild"],
     [["hormel"], "spam|bacon|ham|pepperoni|black label", "slice sliced strip bit crumble spiral lite light classic turkey deli honey glazed low sodium thick cut black label applewood canadian pork cooked precooked hickory"],
     [["hormel", "pampangas"], "pork|baboy|babui", "meat product"],
     [["hawaii-water"], "water|bottled water|drinking water|purified water|water bottle", "bottle bottled drinking purified pure still jug artesian"],
@@ -73,7 +75,7 @@ const put = (phrases: string, sense: Sense | ((phrase: string) => Sense)) => {
   for (const phrase of phrases.split("|")) {
     const words = fold(phrase).split(" ");
     words.forEach((w) => KNOWN.add(single(w)));
-    if (words.length === 1 && typeof sense !== "function" && (sense.is === "plain" || sense.is === "filler")) ALONE.add(keyOf(words));
+    if (words.length === 1 && typeof sense !== "function" && /^(?:plain|filler|number|unit|date)$/.test(sense.is)) ALONE.add(keyOf(words));
     table.set(keyOf(words), typeof sense === "function" ? sense(phrase) : sense);
   }
 };
@@ -96,20 +98,16 @@ put(
 );
 /** Things nobody eats. */
 put(
-    "paper towel|paper plate|napkin|toilet paper|paper|cup|plate|bowl|fork|spoon|knife|steak knife|knive|steak knive|glove|foil|container|to go box|takeout box|box|bag|tray|straw|lid|apron|detergent|soap|bleach|charcoal|wood chip|grill|smoker|oven|fryer|freezer|refrigerator|pan|pot|thermometer|gift card|dog food|cat food|pet food|baby food|" +
+  "paper towel|paper plate|napkin|toilet paper|paper|cup|plate|bowl|fork|spoon|knife|steak knife|knive|steak knive|glove|foil|container|to go box|takeout box|box|bag|tray|straw|lid|apron|detergent|soap|bleach|charcoal|wood chip|grill|smoker|oven|fryer|freezer|refrigerator|pan|pot|thermometer|gift card|dog food|cat food|pet food|baby food|" +
     "candle|tire|shirt|cigarette|vitamin|medicine|diaper|toy|flower|steam",
   { is: "other", goods: true },
 );
-/** Beef cuts nobody has cooked in the series. */
-/** Beef cuts and local dishes with no episode, each as "Sirloin isn't in our videos" would say it. */
-const called = (is: "other" | "use", name: string, also = "") => put([name, also].filter(Boolean).join("|"), { is, called: name });
-for (const line of [
-  "Sirloin|sirloin steak|ground sirloin steak", "Top sirloin|top sirloin steak", "Flank steak|flank|beef flank", "Skirt steak|skirt|outside skirt|inside skirt", "Hanger steak|hanger", "Flat iron steak|flat iron", "Chuck|beef chuck|chuck eye|chuck steak", "Chuck roast",
-  "Pot roast", "Rump roast|rump", "Round|beef round", "Eye of round|eye of round roast", "Top round|top round roast", "Bottom round|bottom round roast", "London broil", "Beef shank|shank", "Osso buco", "Picanha", "Coulotte", "Denver steak", "Bavette", "Teres major", "Stew meat|beef stew meat|beef cube",
-  "Cube steak", "Corned beef", "Roast beef", "Oxtail|ox tail|beef oxtail", "Beef tongue|tongue|lengua", "Tripe|beef tripe|tuwalya", "Beef cheek|cheek", "Beef tendon|tendon",
-])
-  called("other", line.split("|")[0] as string, line.split("|").slice(1).join("|"));
-put("steak tip|carne asada meat|stir fry beef|beef strip", { is: "other" });
+/** Beef cuts with no row here. */
+put(
+  "sirloin|sirloin steak|ground sirloin steak|top sirloin|top sirloin steak|flank steak|flank|beef flank|skirt steak|skirt|outside skirt|inside skirt|hanger steak|hanger|flat iron steak|flat iron|chuck|beef chuck|chuck eye|chuck steak|chuck roast|pot roast|rump roast|rump|round|beef round|eye of round|eye of round roast|top round|top round roast|bottom round|bottom round roast|" +
+    "london broil|beef shank|shank|osso buco|picanha|coulotte|denver steak|bavette|teres major|stew meat|beef stew meat|beef cube|cube steak|corned beef|roast beef|oxtail|ox tail|beef oxtail|beef tongue|tongue|lengua|tripe|beef tripe|tuwalya|beef cheek|cheek|beef tendon|tendon|steak tip|carne asada meat|stir fry beef|beef strip",
+  { is: "other", beef: true },
+);
 put("ground beef|beef mince|mince|minced beef|hamburger meat|burger meat|ground chuck|ground meat|ground sirloin|meatball|slider|slider patty|meatloaf|salisbury steak", { is: "other", close: ["patties"] });
 put("ribeye cap|rib eye cap|rib cap|ribeye cap steak|spinalis", { is: "other", close: ["ribeye"] });
 put("porterhouse|porter house", { is: "other", close: ["t-bone"] });
@@ -148,21 +146,28 @@ put(
   { is: "filler" },
 );
 put(
-  "how much|how much is|how much are|how|much|many|price|prices|pricing|cost|costs|quote|quotation|rate|charge|per|lb|lbs|pound|kilo|kg|oz|ounce|" +
+  "how much|how much is|how much are|how|much|many|price|prices|pricing|cost|costs|quote|quotation|rate|charge|per|oz|ounce|" +
     "usda|prime|choice|select|usda prime|usda choice|usda select|prime grade|choice grade|grade|flanken|flanken cut|korean style|skinless|" +
     "fresh|frozen|raw|whole|ground|cooking|hawaiian|sliced|slice|thick|thin|cut|trimmed|untrimmed|cheap|cheapest|good|best|nice|big|large|small|medium|jumbo|mini|premium|quality|local|extra|lean|marbled|cubed|diced|shaved|shredded|vacuum packed|vacuum sealed|wrapped|cooked|smoked|grilled|seasoned|marinated|spicy|individual|portion|center cut|end|flat|point|packer|lip on|lip|" +
-    "food|item|product|thing|stuff|style|hot|cold|new|famous|dry aged|aged|black|white|red|restaurant|hotel|cafe|kitchen|chef|store|party|family|event|wedding|fiesta|people|guest|plate lunch special|type|kind|brand|other|different|special|slab|rack|piece|pcs|size|can|bottle|jar|carton|pack|package|tin|pallet|canned|gallon|half gallon|gal|liter|litre|ltr|ml|gram|quart|qt|pint|pt|count|ct|inch|case|box|bag|tray|dozen|" +
+    "food|item|product|thing|stuff|style|hot|cold|new|famous|dry aged|aged|black|white|red|restaurant|hotel|cafe|kitchen|chef|store|party|family|event|wedding|fiesta|people|guest|plate lunch special|type|kind|brand|other|different|special|size|canned|half gallon|liter|litre|ltr|ml|gram|quart|qt|pint|pt|count|ct|inch|" +
     "no|not|without|except|minus|contain|contains|containing|bone|you|u|your|us|me|my|our|it|they|them|is|are|was|be|will|would|could|may|might|do|does|did|get|got|go|come|came|in|on|at|to|from|by|about|around|or|if|so|but|also|too|only|just|this|that|these|those|there|here|what|which|when|where|who|why|every|each|both|all|more|most|less|per week|" +
-    "today|tomorrow|tonight|now|day|week|weekend|month|year|daily|weekly|monthly|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun|january|february|march|april|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|christmas|thanksgiving|easter|new year|asap|soon|next|last|until|before|after|between|morning|afternoon|noon|" +
+    "now|day|daily|weekly|monthly|year|last|after|between|event|dont|cant|wont|doesnt|didnt|isnt|arent|wasnt|im|ill|weve|ive|its|thats|out|off|then|than|very|really|again|still|yet|instead|same|well|also|ok|okay|yes|hey|good morning|good afternoon|like|love|lets|let|know|think|total|keep|leave|avoid|omit|skip|exclude|nothing|anything|everything|something|free|" +
     "in stock|stock|available|availability|buy|buying|order|ordering|sell|sells|sold|carry|supply|bulk|wholesale|find|search|show|give|made|use|used|" +
     "ng|na|ba|kayo|po|may|meron|mayroon|mayron|magkano|ang|sa|para|pang|gusto|ko|namin|kami|wala|ni|sang|yan|yung|un|guaha|guaha hao|hao|hamyo|kao|gi|ya|yan",
   { is: "plain" },
+);
+put("lb|lbs|pound|kilo|kg|case|cs|ctn|carton|box|bx|bag|tray|dozen|doz|piece|pcs|pc|pack|package|pallet|slab|rack|can|bottle|jar|tin|gallon|gal", { is: "unit" });
+put("one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|half|half a|couple|a couple|a couple of|few|a few", { is: "number" });
+put(
+  "today|tomorrow|tonight|week|weekend|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|" +
+    "christmas|thanksgiving|easter|new year|asap|soon|morning|afternoon|noon",
+  { is: "date" },
 );
 put(
   "delivery|deliver|delivers|delivered|free delivery|shipping|ship|pickup|pick up|open|opening|hour|hours|business hours|closed|close time|hiring|hire|job|jobs|career|work|employment|address|location|located|directions|phone|phone number|number|email|contact|fax|account|credit|credit application|terms|minimum|minimum order|catering|cater|repair|parts|part|return|refund|coupon|discount|sale|sales|payment|pay|invoice|manager|owner|tour|website|sample|donation|sponsor|class|recipe",
   { is: "service", see: "office" },
 );
-put("public|sell to the public|open to the public|customer|customers|retail|retailer|individual customer|military|government", { is: "service", see: "supply" });
+put("public|sell to the public|open to the public|customer|customers|retail|retailer|individual customer|military|government|commissary|the commissary|andersen|andersen afb|naval base|navy exchange|base exchange", { is: "service", see: "supply" });
 for (const island of ISLANDS) put(PLACES[island].join("|"), { is: "island", island });
 put("for", { is: "for" });
 put("with", { is: "with" });
@@ -170,15 +175,16 @@ put("and|n|plus|at saka", { is: "and" });
 
 /* ---------------------------------------------------------------- things to cook */
 put(
-  "red rice|finadene|finadenne|chalakiles|lumpia|pancit|sisig|taco|burrito|quesadilla|fajita|carne asada|birria|barbacoa|curry|stew|beef stew|soup|chili|pho|bibimbap|bulgogi|stir fry|stroganoff|kebab|kabob|skewer|gyro|shawarma|salad|sub|wrap|cheesesteak|philly cheesesteak|french dip|lasagna|casserole|pot pie|hot pot|shabu shabu|sukiyaki|teriyaki|katsu|plate lunch|bento|french toast|breakfast|lunch|dinner|buffet|appetizer|poutine|tartare|carpaccio|surf and turf",
-  { is: "use" },
+  "red rice|finadene|finadenne|chalakiles|lumpia|pancit|sisig|taco|burrito|quesadilla|fajita|carne asada|birria|barbacoa|curry|stew|beef stew|soup|chili|pho|bibimbap|bulgogi|stir fry|stroganoff|kebab|kabob|skewer|gyro|shawarma|salad|sub|wrap|cheesesteak|philly cheesesteak|french dip|casserole|pot pie|hot pot|shabu shabu|sukiyaki|teriyaki|katsu|plate lunch|bento|tartare|surf and turf",
+  { is: "use", beef: true },
 );
-for (const line of [
-  "Kelaguen|beef kelaguen|kelaguen beef", "Kelaguen katne|katne kelaguen|kelaguen guaka", "Tinaktak|tinaktak katne|beef tinaktak", "Estufao|estufao katne|beef estufao", "Estufado", "Kadon katne|katne kadon", "Kadun katne", "Kadon", "Kadun", "Kadon pika", "Kadun pika",
-  "Bulalo|beef bulalo", "Nilaga|nilagang baka|beef nilaga|nilagang", "Caldereta|beef caldereta|calderetang baka", "Kaldereta|kalderetang baka|beef kaldereta|kaldereta baka", "Kare kare|kare kareng baka|beef kare kare", "Bistek|bistek tagalog|beef bistek", "Tapa|beef tapa|tapang baka|tapsilog", "Mechado|beef mechado|mechadong baka",
-  "Adobo|beef adobo|adobong baka", "Sinigang|beef sinigang|sinigang na baka", "Pares|beef pares",
-])
-  called("use", line.split("|")[0] as string, line.split("|").slice(1).join("|"));
+/* Local dishes often made with beef. */
+put(
+  "kelaguen|beef kelaguen|kelaguen beef|kelaguen katne|katne kelaguen|kelaguen guaka|tinaktak|tinaktak katne|beef tinaktak|estufao|estufao katne|beef estufao|estufado|kadon katne|katne kadon|kadun katne|kadon|kadun|" +
+    "kadon pika|kadun pika|bulalo|beef bulalo|nilaga|nilagang baka|beef nilaga|nilagang|caldereta|beef caldereta|calderetang baka|kaldereta|kalderetang baka|beef kaldereta|kaldereta baka|kare kare|kare kareng baka|beef kare kare|bistek|bistek tagalog|beef bistek|tapa|beef tapa|tapang baka|tapsilog|mechado|beef mechado|mechadong baka|adobo|beef adobo|adobong baka|sinigang|beef sinigang|sinigang na baka|pares|beef pares",
+  { is: "use", beef: true },
+);
+put("french toast|breakfast|lunch|dinner|buffet|appetizer|poutine", { is: "use" });
 put("bbq|barbecue|barbeque|bbq plate|chamorro bbq|chamorro barbecue", { is: "use", ids: ["brisket", "short-rib"] });
 put("korean bbq|korean barbecue|korean", { is: "use", ids: ["strip", "tri-tip"] });
 put("sandwich|bbq sandwich", { is: "use", ids: ["brisket"] });
@@ -233,6 +239,9 @@ cut("strip", "strip steak");
 cut("tri-tip", "tri tip|beef tri tip|tri tip steak|tri tip roast");
 cut("t-bone", "t bone|t bone steak|beef t bone");
 cut("short-rib", "short rib|beef short rib|short rib of beef");
+dish(["carpaccio"], "carpaccio|beef carpaccio");
+dish(["lasagna"], "lasagna|lasagne|beef lasagna|lasagna al dente");
+dish(["t-bone"], "florentine|steak florentine|florentine steak");
 dish(["tenderloin"], "holiday tenderloin");
 dish(["tenderloin"], "beef Wellington|Wellington");
 dish(["brisket"], "burnt ends|smoked brisket|bbq brisket|barbecue brisket|brisket on focaccia|brisket focaccia|focaccia brisket|brisket muffuletta|brisket tinala katne");
@@ -283,7 +292,7 @@ function slips(a: string, b: string): number {
 
 /** The names a buyer can read on this page, whole and in part. */
 const PRINTED = new Set(
-  ITEMS.flatMap((i) => [i.name, ...(i.kind === "cut" ? i.dishes.map((d) => d.name) : [i.short])]).flatMap((name) => {
+  ITEMS.flatMap((i) => [i.name, ...(i.kind === "cut" ? i.dishes.map((d) => d.name) : i.kind === "brand" ? [i.short] : [])]).flatMap((name) => {
     const words = fold(name).split(" ");
     return words.flatMap((_, from) => words.slice(from).map((_, n) => keyOf(words.slice(from, from + n + 1))));
   }),
@@ -301,7 +310,7 @@ export function guess(typed: string): { sense: Sense; off: number } | undefined 
   for (const [key, sense] of table) {
     if (!PRINTED.has(key)) continue;
     const allowed = Math.min(key.length, typed.length) >= 8 ? 2 : 1;
-    if (key.length < 5 || key[0] !== typed[0] || Math.abs(key.length - typed.length) > allowed || sense.is === "filler" || sense.is === "plain") continue;
+    if (key.length < 5 || key[0] !== typed[0] || Math.abs(key.length - typed.length) > allowed || /^(?:filler|plain|number|unit|date)$/.test(sense.is)) continue;
     const off = slips(typed, key);
     if (off <= allowed && off < (found?.off ?? 9)) found = { sense, off };
   }

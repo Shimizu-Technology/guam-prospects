@@ -2,7 +2,8 @@
 export const shows = (a) =>
   [
     a.named.length + a.closest.length > 0 && (a.whole ? `= ${a.named.join(" ")}${a.closest.length ? ` + ${a.closest.join(" ")}` : ""}` : `~ ${[...a.named, ...a.closest].join(" ")}`),
-    a.missing && `no video: ${a.missing}`,
+    a.also.length > 0 && `also ${a.also.join(", ")}`,
+    a.missing && "no row",
     a.named.length + a.closest.length === 0 && !a.missing && "none",
     a.start && "start from the ten",
     a.unsure && "can't tell",
