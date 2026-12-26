@@ -609,7 +609,7 @@ if (codesAsked(search("red, green and yellow cutting boards").found[0], search("
 /* ---------- 8c-0. Nothing typed can stop the page ---------- */
 for (const odd of ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\\\", "constructor", "__proto__", "toString", "hasOwnProperty", "a".repeat(3000), "lid ".repeat(750), "1 ".repeat(1500), "16oz,".repeat(600), "x x x x x x x", "2 x", "/", "''", "½½½", "\n\n\n"]) for (const query of [odd, `${odd} lid`, `16 oz ${odd} cup lid`, `2 cases ${odd}, 3 cases C-KC16`, `${odd}\n16 oz clear cups`]) {
   count += 1;
-  const from = Date.now();
+  const from = process.cpuUsage(); // Its own working time, so a busy machine doesn't count against it.
   try {
     const answer = search(query);
     if (askAnyway(answer).question !== (query.trim() || undefined)) wrong.push(`${query.slice(0, 40)}: not sent as typed`);
@@ -617,7 +617,8 @@ for (const odd of ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽",
   } catch (error) {
     wrong.push(`${query.slice(0, 40)}: ${error.message}`);
   }
-  if (Date.now() - from > 1500) wrong.push(`${query.slice(0, 40)}: ${Date.now() - from} ms`);
+  const spent = process.cpuUsage(from).user / 1000;
+  if (spent > 1500) wrong.push(`${query.slice(0, 40)}: ${Math.round(spent)} ms`);
 }
 
 /* ---------- 8c-1. What's ruled out is never shown ---------- */

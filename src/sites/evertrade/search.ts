@@ -427,7 +427,7 @@ function read(query: string): Ask {
   for (const word of typed) {
     const code = flat(word);
     const alone = typed.length === 1 && !out.sizes.length;
-    if ((/\d/.test(code) && /[a-z]/.test(code) && code.length > 2) || /^\d{4,}$/.test(code) || (alone && /^\d{2,3}$/.test(code))) {
+    if ((/\d/.test(code) && /[a-z]/.test(code) && code.length > 2) || /^\d{4,}$/.test(code) || (alone && /^\d{2,3}$/.test(code) && PRINTED.has(code))) {
       if (CODES.has(code) || CODES.has(`c${code}`)) {
         out.codes.push(CODES.has(code) ? code : `c${code}`);
         continue;
@@ -446,6 +446,8 @@ function read(query: string): Ask {
   return out;
 }
 const CODES = new Set(ENTRIES.flatMap((entry) => entry.codes));
+/** Whole codes. "12" is only the end of "TB-XXL (#12)", so on its own it's a number. */
+const PRINTED = new Set(ITEMS.flatMap((one) => (one.codes ?? []).map(([, code]) => flat(code))));
 /** Names as the list prints them, commas and all. */
 const TITLES = new Set(ITEMS.flatMap((one) => [one.title, `${one.title} ${one.size ?? ""}`, `${one.size ?? ""} ${one.title}`]).map(flat));
 const PAIRED = new Set(ENTRIES.flatMap((entry) => entry.faces.flatMap((face) => [...face.sizes].filter((size) => size.includes("x")))));
@@ -642,14 +644,14 @@ function general(ask: Ask, group: string): Answer {
   // A code finds itself. Codes that only start the same are close, not the same.
   const whole = flat(ask.core);
   const begins = !ask.codes.length && whole.length > 3 && /\d/.test(whole) && /[a-z]/.test(whole) && !ask.sizes.length && ENTRIES.some((entry) => entry.codes.some((code) => code.startsWith(whole) || code.startsWith(`c${whole}`)));
-  const spelled = CODES.has(whole) && whole.length > 2;
+  const spelled = CODES.has(whole) && whole.length > 2 && (!/^\d{1,3}$/.test(whole) || PRINTED.has(whole));
   if (ask.mistyped.length) {
     const near = [...new Set(ask.mistyped.flatMap((code) => nearCodes(code)))].filter((one) => pool.some((entry) => entry.one === one));
     const right = pool.filter((entry) => ask.codes.some((code) => entry.codes.includes(code))).map((entry) => entry.one);
     if (near.length || right.length) return { ...base, found: right, near, nearTitle: "Did you mean", left: true, order: true };
   }
   if (ask.codes.length || begins || spelled || (ask.words.length + ask.numbers.length === 1 && !ask.sizes.length)) {
-    const typed = ask.codes.length && !spelled ? ask.codes : [whole];
+    const typed = ask.codes.length && !spelled ? ask.codes : /^\d{1,3}$/.test(whole) && !PRINTED.has(whole) ? [] : [whole];
     const exact = pool.filter((entry) => typed.some((code) => entry.codes.includes(code)));
     const starts = (code: string) => typed.some((one) => one.length > 3 && /\d/.test(one) && code !== one && (code.startsWith(one) || code.startsWith(`c${one}`)));
     const alike = pool.filter((entry) => !exact.includes(entry) && entry.codes.some(starts));
@@ -776,8 +778,8 @@ function oneThing(query: string, group: string): Answer {
   const answer = results(query, group);
   if (TITLES.has(flat(answer.core))) return answer;
   // A number on its own could be anything, so the ones that size come first.
-  if (/^\d{1,3}$/.test(answer.raw) && !CODES.has(answer.raw)) {
-    const that = (one: Item) => Number(!new RegExp(`^${answer.raw}\\b(?! ×)`).test(one.size ?? ""));
+  if (/^\d{1,3}$/.test(answer.raw) && !PRINTED.has(answer.raw)) {
+    const that = (one: Item) => Number(!new RegExp(`^${answer.raw}\\b(?! ×|/)`).test(one.size ?? ""));
     return { ...answer, found: [...answer.found].sort((a, b) => that(a) - that(b)), left: true };
   }
   if (LOOSE.test(answer.raw)) return { ...answer, left: true };
