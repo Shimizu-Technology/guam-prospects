@@ -235,3 +235,14 @@
     }
   }
 }
+
+/* Shown in place of a page that stopped working. */
+.kit-crash {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 64px 20px;
+  font-size: 1.125rem;
+}
