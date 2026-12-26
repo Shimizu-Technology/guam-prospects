@@ -24,13 +24,19 @@ function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still:
       <div className="label-text">
         <h2>
           {first}
-          <span> {rest}</span>
+          <span className="label-big"> {rest}</span>
+          <span className="label-small"> {sheet.id === "lechef" ? "bakery" : rest}</span>
         </h2>
         <p>
-          Last changed {sheet.changed}, as of {AS_OF}.
+          <span className="label-big">
+            Last changed {sheet.changed}, <span className="label-date">as of {AS_OF}.</span>
+          </span>
+          <span className="label-small">
+            <span>{short(sheet.changed)},</span> <span>as of {short(AS_OF)}</span>
+          </span>
         </p>
         <button type="button" className="press" onClick={() => ask(askSheet(sheet))}>
-          Ask for today&rsquo;s sheet
+          Ask for today&rsquo;s<span className="label-big">&nbsp;sheet</span>
         </button>
       </div>
     </div>

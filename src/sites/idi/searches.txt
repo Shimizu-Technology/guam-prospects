@@ -1,0 +1,209 @@
+# What a buyer types | what counts as a match | what goes under "Not the same, but close" | where else it points
+# Names are the ones on the page. A * is a list below. "in name" means the word is only a filling or a flavor.
+* bagels = Plain bagel; Everything bagel; Blueberry bagel
+* buns = Hot dog buns; Hamburger buns
+* loaves = Classic white round top loaf; Honey wheat loaf; Butterbread loaf
+* croissants = Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant
+* croissant doughs = Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough
+* cheesecakes = New York cheesecake; Oreo cookie cheesecake
+* cakes = New York cheesecake; Oreo cookie cheesecake; Tiramisu cake
+* cookies = Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie
+* muffins = Chocolate muffin; Banana nut muffin; Blueberry muffin
+* batters = Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter
+* donuts = Powdered mini donuts; Frosted mini donuts; Crunch mini donuts
+* scones = Chocolate scone; Blueberry scone
+
+bagel | *bagels | |
+bagels | *bagels | |
+bagle | *bagels | |
+Do you have bagels? | *bagels | |
+everything bagel | Everything bagel | |
+plain bagels please | Plain bagel | |
+sesame bagel | | *bagels | bakery
+4 oz bagel | Everything bagel | |
+3.5 oz bagel | Plain bagel; Blueberry bagel | |
+6 oz bagel | | *bagels | bakery
+2 cases of everything bagels | Everything bagel | |
+bread | *loaves; Sandwich ciabatta square | |
+white bread | Classic white round top loaf | |
+wheat bread | Honey wheat loaf | |
+whole wheat bread | | Honey wheat loaf | bakery
+sliced bread | | *loaves | bakery
+sandwich bread | Sandwich ciabatta square | *loaves |
+wonder bread | Classic white round top loaf | |
+wonder | Classic white round top loaf; *buns | |
+natures own | Honey wheat loaf; Butterbread loaf | |
+Nature's Own | Honey wheat loaf; Butterbread loaf | |
+20 oz loaf | *loaves | |
+24 oz loaf | | *loaves | bakery
+hot dog buns | Hot dog buns | |
+hot-dog buns | Hot dog buns | |
+hotdog bun | Hot dog buns | |
+hot dog | in name: Hot dog buns | |
+buns | *buns | |
+burger buns | Hamburger buns | |
+hamburger patties | | |
+slider buns | | Hamburger buns | bakery
+brioche buns | | Hamburger buns | bakery
+ciabatta | Sandwich ciabatta square | |
+ciabata | Sandwich ciabatta square | |
+baguette | | | bakery
+croissant | *croissants | *croissant doughs |
+croisant | *croissants | *croissant doughs |
+butter croissant | Butter croissant | |
+chocolate croissant | Chocolate bar croissant; Rectangle chocolate fudge croissant | |
+almond croissant | Almond filled croissant | |
+croissant dough | *croissant doughs | |
+strawberry croissant | | *croissants | bakery
+ham croissant | | *croissants | bakery
+puff pastry | Puff pastry sheets | |
+phyllo dough | | Puff pastry sheets | bakery
+pizza dough | | |
+cookie dough | | *cookies | bakery
+cookies | *cookies | |
+chocolate chip cookies | Chocolate chip cookie | |
+peanut butter cookie | Peanut butter cookie | |
+peanut butter | in name: Peanut butter cookie | |
+oatmeal cookie | | Cinnamon oat raisin cookie | bakery
+oreo cookies | | *cookies |
+oreo | in name: Oreo cookie cheesecake | |
+cheesecake | *cheesecakes | |
+new york cheesecake | New York cheesecake | |
+strawberry cheesecake | | *cheesecakes | bakery
+cake | *cakes | |
+birthday cake | | *cakes | bakery
+fish cake | | |
+crab cakes | | |
+rice cakes | | |
+cake flour | | |
+brownie | Fudge nut brownie | |
+brownies | Fudge nut brownie | |
+tiramisu | Tiramisu cake | |
+muffin | *muffins | *batters |
+muffins | *muffins | *batters |
+blueberry muffin | Blueberry muffin | Blueberry muffin batter |
+muffin batter | *batters | |
+banana nut muffin batter | Banana nut muffin batter | |
+corn muffin | | *muffins | bakery
+muffin tins | | |
+pancake batter | | |
+pancakes | | | bakery
+scones | *scones | |
+donuts | *donuts | |
+doughnuts | *donuts | |
+powdered donuts | Powdered mini donuts | |
+glazed donuts | | *donuts | bakery
+snowball | Pink snowball | |
+cinnamon roll | Large cinnamon roll | |
+cinnamon rolls | Large cinnamon roll | |
+cinnamon bun | | Large cinnamon roll | bakery
+dinner rolls | | Sandwich ciabatta square | bakery
+egg rolls | | |
+spring rolls | | |
+toilet paper rolls | | |
+danish | Apple danish; Bear claw danish | |
+apple danish | Apple danish | |
+bear claw | Bear claw danish | Breakfast claws & Swedish horns variety pack; Breakfast claw |
+napoleon | Jesuit breakfast Napoleon | |
+apple pie | | Apple danish | bakery
+pan de sal | | | bakery
+pandesal | | | bakery
+do you have naan? | | | bakery
+naan bread | | | bakery
+brioche | | | bakery
+sourdough | | | bakery
+sourdough bread | | | bakery
+ensaymada | | | bakery
+rye bread | | | bakery
+garlic bread | | | bakery
+bread flour | | |
+bread crumbs | | |
+pita | | | bakery
+tortillas | | | bakery
+tortilla chips | | | snack
+potato chips | | | snack
+chocolate chips | in name: Chocolate chip cookie; Double chocolate chip muffin batter | |
+chips | in name: Chocolate chip cookie; Double chocolate chip muffin batter | | snack
+candy | | | snack
+crackers | | | snack
+romaine | | | produce
+romaine lettuce | | | produce
+tomato | | | produce
+tomatos | | | produce
+cherry tomatoes | | | produce
+tomato sauce | | |
+potato salad | | |
+orange juice | | |
+oranges | | | produce
+grapes | | | produce
+grape soda | | |
+sweet potato fries | | |
+onion rings | | |
+black pepper | | |
+garlic powder | | |
+corn dogs | | |
+sal | | |
+salt | | |
+brocoli | | | produce
+bananas | in name: Banana nut muffin; Banana nut muffin batter | | produce
+banana | in name: Banana nut muffin; Banana nut muffin batter | | produce
+blueberry | in name: Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin; Blueberry muffin batter; Blueberry scone | | produce
+apples | in name: Apple danish | | produce
+cheese | in name: Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Cream cheese filled croissant dough | | cheese
+cream cheese | in name: Blueberry cream cheese croissant; Cream cheese filled croissant dough | | cheese
+cheddar | | | cheese
+shredded mozzarella | | | cheese
+cheese pizza | | |
+butter | in name: Peanut butter cookie; Butter croissant | |
+frozen | | | freeze
+frozen fries | | | freeze
+frozen vegetables | | | freeze
+eggs | | |
+milk | | |
+chicken | | |
+beef | | |
+rice | | |
+plastic wrap | | |
+paper towels | | |
+xyzzy | | |
+
+# From the first round of fresh tries
+english muffins | | | bakery
+hawaiian rolls | | | bakery
+dinner rolls | | Sandwich ciabatta square | bakery
+cream puffs | | | bakery
+snack packs | | | snack
+cheese slices | | | cheese
+choco chip muffins | | Double chocolate chip muffin batter; Chocolate muffin | bakery
+mini muffins | | *muffins | bakery
+svenhards | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw | |
+cinnamon raisin bagels | | Plain bagel; Everything bagel; Blueberry bagel | bakery
+croissants 3oz | Butter croissant | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+decaf coffee | | |
+large eggs | | |
+
+# From the second round
+ciabatta rolls | | Sandwich ciabatta square | bakery
+bok choy | | | produce
+honey wheat | Honey wheat loaf | |
+kettle chips | | | snack
+donut holes | | *donuts | bakery
+bread sticks | | | bakery
+ham and cheese croissant | | *croissants | bakery
+carrot cake | | *cakes | bakery
+strawberry cheesecake | | *cheesecakes | bakery
+wonder bread | Classic white round top loaf | |
+burger buns | Hamburger buns | |
+swedish fish | | |
+
+# From the third round
+hot dog rolls | Hot dog buns | |
+crossiant | *croissants | *croissant doughs |
+popcorn | | | snack
+raspberry danish | | Apple danish; Bear claw danish | bakery
+chocolate croissants | Chocolate bar croissant; Rectangle chocolate fudge croissant | |
+hot dogs | in name: Hot dog buns | |
+feta cheese | | | cheese
+blue cheese dressing | | |
+whipped cream | | |
+sub rolls | | Sandwich ciabatta square | bakery

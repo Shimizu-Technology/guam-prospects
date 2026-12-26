@@ -181,7 +181,10 @@
 [data-site="idi"] .stage {
   /* As big as fits with the words above still on clear ground */
   --u: max(225px, min(76vw, (100svh - 411px) / 1.36, 340px));
-  --k: max(var(--u), 67.4vw, 34.5svh);
+  /* Big enough that the picture reaches the top of the stage */
+  --tall: 660px;
+  --cover: calc((max(var(--tall), min(1000px, 100svh - 30px)) - var(--tray) - var(--u) * 0.5 - var(--under, 26px)) / (1.728 - var(--dy)) + 3px);
+  --k: max(var(--u), 67.4vw, var(--cover));
   /* How far the food slides down under the sticker, in stickers */
   --dy: 0;
   --iw: 1.5;
@@ -193,7 +196,7 @@
   --ay: calc(100% - var(--tray) - var(--u) * 0.5 - var(--under, 26px));
   position: relative;
   height: calc(100svh - 30px);
-  min-height: 660px;
+  min-height: var(--tall);
   max-height: 1000px;
   overflow: clip;
   color: var(--on);
@@ -203,6 +206,15 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+/* The lid's dark grooves run under the menu, so it gets a little light there */
+[data-site="idi"] .stage-now[data-sheet="specialty"]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 100px;
+  background: linear-gradient(rgb(250 196 92 / 0.62) 62%, transparent);
 }
 [data-site="idi"] .stage-art .surface {
   position: absolute;
@@ -313,14 +325,24 @@
 [data-site="idi"] .label-text {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 8px;
   width: 74%;
 }
+[data-site="idi"] .label-date {
+  display: inline-block;
+}
+[data-site="idi"] .label-small {
+  display: none;
+}
+[data-site="idi"] .label-small span {
+  display: inline-block;
+}
 [data-site="idi"] .label h2 {
   font-size: calc(var(--u) * 0.098);
 }
-[data-site="idi"] .label h2 span {
+[data-site="idi"] .label h2 .label-big {
   display: block;
 }
 [data-site="idi"] .label p {
@@ -341,6 +363,30 @@
 [data-site="idi"] .label[data-sheet="lechef"] h2 {
   font-size: calc(var(--u) * 0.088);
 }
+/* Short phones have a smaller sticker, so its label says it shorter */
+@media (max-height: 759px) and (max-width: 699px) {
+  [data-site="idi"] .label:not([data-still]) {
+    .label-text {
+      gap: 6px;
+      width: 68%;
+    }
+    .label-big {
+      display: none;
+    }
+    .label-small {
+      display: inline;
+    }
+    h2 {
+      font-size: calc(var(--u) * 0.09);
+    }
+    p {
+      font-size: 15px;
+    }
+  }
+  [data-site="idi"] .label[data-sheet="lechef"]:not([data-still]) .label-text {
+    translate: 0 -4%;
+  }
+}
 /* While the sticker is on, nothing shows past its edge */
 [data-site="idi"] .label[inert] {
   mask: var(--shape) center / 100% 100% no-repeat;
@@ -348,7 +394,7 @@
 
 /* Reduced motion: the sticker with its details under it, nothing to peel */
 [data-site="idi"] .stage[data-still] {
-  min-height: 740px;
+  --tall: 740px;
 }
 [data-site="idi"] .stage[data-still] .spot {
   display: grid;
@@ -377,7 +423,7 @@
 [data-site="idi"] .label[data-still] h2 {
   font-size: 1.75rem;
 }
-[data-site="idi"] .label[data-still] h2 span {
+[data-site="idi"] .label[data-still] h2 .label-big {
   display: inline;
 }
 [data-site="idi"] .label[data-still] p {
@@ -385,7 +431,7 @@
   font-size: 1rem;
 }
 [data-site="idi"] .still-sticker {
-  width: clamp(140px, 64svh - 316px, var(--u) * 0.86);
+  width: clamp(140px, 64svh - 330px, var(--u) * 0.86);
   aspect-ratio: 1;
   filter: drop-shadow(0 2px 3px rgb(40 10 0 / 0.4));
 }
@@ -470,17 +516,14 @@
   [data-site="idi"] .id-logo {
     width: 68px;
   }
-  [data-site="idi"] .tray p span {
-    display: none;
-  }
   [data-site="idi"] .tray-row {
     margin-inline: -13px;
   }
 }
 
-@media (max-width: 699px) {
-  [data-site="idi"] .stage[data-still] {
-    --k: max(var(--u), 67.4vw, 34.5svh, 306px);
+@media (max-width: 389px) {
+  [data-site="idi"] .tray p span {
+    display: none;
   }
 }
 /* Most phones, once the browser's own bars are up */
@@ -489,7 +532,6 @@
     --tray: 124px;
     --under: 20px;
     --dy: 0.12;
-    --k: max(var(--u), 67.4vw, 254px);
   }
   [data-site="idi"] .stage-words {
     top: calc(var(--hd) + 1px);
@@ -842,6 +884,17 @@
 [data-site="idi"] .bands [data-sheet="snack"] {
   --cy: 62%;
 }
+@media (max-width: 359px) {
+  [data-site="idi"] .bands [data-sheet="snack"] {
+    --k: 116px;
+  }
+  [data-site="idi"] .find .id-wrap {
+    gap: 8px;
+  }
+  [data-site="idi"] .find input {
+    padding-inline: 12px;
+  }
+}
 /* At this size the light on the vinyl is too fine to see, so phones don't fetch it */
 @media (max-width: 699px) {
   [data-site="idi"] .bands .st-light {
@@ -954,18 +1007,10 @@
   flex-wrap: wrap;
   gap: 0 10px;
 }
-[data-site="idi"] .elsewhere-three {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  max-width: 420px;
-  margin-top: 18px;
-}
-[data-site="idi"] .elsewhere-three button {
-  cursor: pointer;
-}
-[data-site="idi"] .elsewhere-three .st {
-  filter: drop-shadow(0 2px 3px rgb(30 20 0 / 0.3));
+[data-site="idi"] .near h2 {
+  margin-top: 40px;
+  padding-bottom: 10px;
+  font-size: 1.625rem;
 }
 
 /* ---- Contact ---- */
@@ -1051,6 +1096,9 @@
   [data-site="idi"] .bands li {
     --cx: 72%;
     min-height: clamp(230px, 23vw, 360px);
+  }
+  [data-site="idi"] .bands [data-sheet="produce"] {
+    --k: 35.5vw;
   }
   /* The food on colored paper can be smaller: its paper runs on into the band */
   [data-site="idi"] .bands li:is([data-sheet="air"], [data-sheet="freeze"], [data-sheet="lechef"], [data-sheet="snack"]) {
@@ -1222,6 +1270,10 @@
     inset: 0 50% 0 0;
     background: linear-gradient(90deg, var(--lit) 45%, transparent);
   }
+  /* Close enough that the orange fills the width, with no edge of it showing at the left */
+  [data-site="idi"] .stage:has([data-sheet="produce"].stage-now) {
+    --k: max(var(--u), 35.5vw, 49svh, 275px);
+  }
   /* The ring sits a little higher and keeps its own silver */
   [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
     --dy: -0.12;
@@ -1261,6 +1313,7 @@
     width: 54px;
   }
   [data-site="idi"] .stage[data-still] {
+    --k: max(var(--u), 28.4vw, 49svh, 296px);
     min-height: 600px;
   }
   [data-site="idi"] .stage[data-still] .spot {
