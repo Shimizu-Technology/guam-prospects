@@ -138,3 +138,6 @@ AM: bananas / oatmeal / OJ\nPM: apples / celery / peanut butter = bananas oatmea
 Acct 4471 Mrs. Cruz. grapes 2 cs, kiwi 2 cs, not the melon = red-seedless kiwi | 
 Reorder: vegetable oil 5 gal x 3, vegetable oil 1 gal x 2, syrup x 1, no shortening = need
 Potatoes 5cs, onions green 1cs, garlic 1 cs, ginger 1 cs, no tomatoes, no cucumbers = potatoes green-onions | garlic ginger
+italian sausage, 2 cs bananas = bananas | italian sausage
+summer sausage, bacon = bacon | summer sausage
+2 cs japanese rice, bacon = bacon | japanese rice

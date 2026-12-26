@@ -456,6 +456,8 @@ interface Asked {
 
 const COLORS = new Set(list("red green yellow purple brown whole sliced peeled pitted seedless mixed assorted cooked precooked wheat mini unsweetened imitation enriched instant variety cut half lite sweet portuguese skinless lesssalt lowsalt fatfree lessfat lowfat noaddedsugar lightsyrup readytoeat waterpacked valuepack chamorro individual regular cube bird log"));
 
+const WHICH_ONE = new Set(list("dragon star passion italian polish french german spanish mexican korean japanese chinese thai filipino vietnamese indian greek swiss american canadian hawaiian summer"));
+
 export function makeFinder<T extends Line>(items: readonly T[]) {
   const lines = items.map(ready);
   const byId = new Map(items.map((it) => [it.id, it]));
@@ -492,6 +494,12 @@ export function makeFinder<T extends Line>(items: readonly T[]) {
     everydays.set(w, now);
     return now;
   }
+
+  /** "Italian sausage", "dragon fruit": an ordinary word, but right in front of a food it says which one. */
+  const namesKind = (w: string, after = "") => {
+    const next = single(fold(after).replace(/[^\p{L}]/gu, ""));
+    return WHICH_ONE.has(w) && next.length > 2 && (vocabulary.has(next) || FOODS.has(next) || ABSENT_FOODS.has(next));
+  };
 
   const isStrange = (w: string) => /^\p{L}{3,}$/u.test(w) && !known(w) && !known(single(w)) && meant(single(w), false)[0] === single(w);
   const meanings = new Map<string, string[]>();
@@ -830,15 +838,16 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     drop(/\b(?:around|at|before|after|by|during) (?:breakfast|lunch|dinner|closing|opening)(?: ?time)?\b/g);
     text = text.replace(/\b(?:pack|case|carton) sizes?\b|\bsizes?(?= (?:is|are|do|does|the)\b)/g, " ");
     drop(/\b(?:(?:in|out of) stock|net \d+|(?:you|u|still|usually) (?:have |keep )?stock(?:ed|ing)?)\b/g);
-    const isTalk = (w: string) => TALK.has(w) || TOPICS.has(w) || everyday(w);
     const words = text.trim().split(" ").filter(Boolean);
+    // One word by itself is a search, even an ordinary one: "ready", "packed".
+    const isTalk = (w: string, after: string) => TALK.has(w) || TOPICS.has(w) || (words.length > 1 && everyday(w) && !namesKind(w, after));
     const kept = words.filter((raw, i) => {
       const w = raw.replace(/[^\p{L}\p{N}#%"/.,-]/gu, "");
       const bare = w.replace(/[^\p{L}]/gu, "");
       const after = words[i + 1] ?? "";
       if (bare === "can" && (i === 0 || TALK.has(after))) return (talk = true), false;
       if (/^(?:number|no|num)$/.test(bare) && /^(?:\d|ten)/.test(after)) return true;
-      if (/\d/.test(w) || !isTalk(bare)) return true;
+      if (/\d/.test(w) || !isTalk(bare, after)) return true;
       // "Beef base", "party wings": some of these words also belong to a food.
       if (vocabulary.has(single(bare)) && !["order", "special"].includes(bare)) return true;
       if (!QUIET.has(bare)) talk = true;
@@ -1139,10 +1148,11 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     if (pair) return pair[0];
     const amount = STARTS_WITH_AMOUNT.test(text);
     const runs: string[][] = [[]];
-    for (const token of text.replace(/[()[\]"“”]/g, " ").split(/\s+/)) {
+    const tokens = text.replace(/[()[\]"“”]/g, " ").split(/\s+/);
+    for (const [at, token] of tokens.entries()) {
       const bare = fold(token).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
       const w = single(bare);
-      const skip = !bare || /^x?\d/.test(bare) || bare in UNIT || BOXES.has(w) || COUNTED.has(w) || COUNTED.has(bare) || bare in NUMBER || DAY.test(bare) || new RegExp(`^${MONTH}$`).test(bare) || [FILLER, TALK, TOPICS, NOTES].some((set) => set.has(bare) || set.has(w)) || everyday(bare);
+      const skip = !bare || /^x?\d/.test(bare) || bare in UNIT || BOXES.has(w) || COUNTED.has(w) || COUNTED.has(bare) || bare in NUMBER || DAY.test(bare) || new RegExp(`^${MONTH}$`).test(bare) || [FILLER, TALK, TOPICS, NOTES].some((set) => set.has(bare) || set.has(w)) || (everyday(bare) && !namesKind(bare, tokens[at + 1]));
       if (skip && !(ABSENT_FOODS.has(w) && !FILLER.has(bare))) runs.push([]);
       else runs.at(-1)!.push(token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""));
       if (/[.!?:]$/.test(token) && bare.length > 3) runs.push([]);
@@ -1160,7 +1170,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
   const isThing = (raw: string) => {
     const words = split(raw.replace(DETAILS, " ")).filter((w) => !/^x?\d/.test(w) && !(w in UNIT) && !COUNTED.has(w));
-    const talk = (w: string) => [TALK, TOPICS, NOTES, FILLER].some((set) => set.has(w) || set.has(single(w))) || everyday(w) || DAY.test(w) || new RegExp(`^${MONTH}$`).test(w);
+    const talk = (w: string, i: number) => [TALK, TOPICS, NOTES, FILLER].some((set) => set.has(w) || set.has(single(w))) || (everyday(w) && !namesKind(w, words[i + 1])) || DAY.test(w) || new RegExp(`^${MONTH}$`).test(w);
     return !SETTING.test(raw) && words.length > 0 && words.length < 4 && !words.some(talk) && words.some((w) => w.length > 2 && !BOXES.has(single(w)) && !describes(single(w)));
   };
 
