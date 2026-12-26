@@ -70,7 +70,7 @@ function Paper() {
 /** Their own words, sent as they are. */
 function AskTyped({ found, link }: { found: Found; link?: boolean }) {
   const ask = useAsk();
-  const short = !found.sentence && found.typed.split(" ").length < 5;
+  const short = !found.typed.includes("\n") && !found.sentence && found.typed.split(" ").length < 5;
   // A number stays on the line with what it counts.
   const label = found.kind === "question" ? "Ask this question" : short ? `Ask about “${found.typed.replace(/(\d) /g, "$1\u00a0")}”` : "Ask it as you typed it";
   return (

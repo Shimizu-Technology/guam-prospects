@@ -464,7 +464,8 @@ const asked = (text: string) => text.replace(/\b(do|will|would|did) (you|u|yall|
 
 export function find(query: string): Found {
   const raw = query.trim();
-  const typed = raw.replace(/\s+/g, " ");
+  // A new line ends whatever was being said: "no shrimp", then "rice" under it, still wants rice.
+  const typed = raw.replace(/([,;:.?!]?)[^\S\n]*\n\s*/g, (_, end: string) => `${end || ";"} `).replace(/\s+/g, " ");
   const plain = LEAVE_OUT.reduce((text, [say, no]) => text.replace(say, no), typed).replace(/^(.+?)[- ]free$/i, (whole, name: string) => (isOurs(name) ? `no ${name}` : whole));
   // "Cage free" and "no salt added" are needs, and those are read further on.
   const { rest, out } = without(aimed(plain).replace(new RegExp(NEEDS, "gi"), " "));
@@ -478,8 +479,12 @@ export function find(query: string): Found {
   const found = look(typed, rest || typed);
   // "Cheese, but not cream cheese" leaves out the one, not every cheese.
   const banned = (diet?.foods ?? []).map(tokensOf).filter((words) => !out.some((longer) => longer.length > words.length && words.every((word) => longer.includes(word))));
-  // "No pork, chicken only" wants the chicken.
-  const wants = (words: string[]) => out.length > 0 && new RegExp(`\\b${words.join("s? ")}(?:e?s)? (?:only|instead|(?:is|are) (?:fine|good|ok|okay))\\b`, "i").test(plain);
+  // "No pork, chicken only" wants the chicken, and so does "no pork" with chicken on the next line.
+  const clauses = plain.split(/;/).map((text) => ({ words: tokensOf(text), no: UNWANTED.test(text) || saysNo(asked(text), NAMES) }));
+  const wants = (words: string[]) =>
+    out.length > 0 &&
+    (new RegExp(`\\b${words.join("s? ")}(?:e?s)? (?:only|instead|(?:is|are) (?:fine|good|ok|okay))\\b`, "i").test(plain) ||
+      (clauses.length > 1 && !clauses.some((one) => one.no && words.every((word) => one.words.includes(word)))));
   const ruled = [...out, ...banned.filter((words) => !wants(words))].filter((words) => words.length > 0);
   const more = EITHER_WAY.test(typed) || NO_BRAND.test(typed.replace(/,/g, " , ").replace(/\s+/g, " ")) && UNWANTED.test(plain) || saysNo(asked(rest), NAMES);
   if (ruled.length === 0 && !more) {
@@ -574,7 +579,7 @@ function isRuled(food: Food, words: string[]): boolean {
 const ruledWords = (text: string) => tokensOf(text).map((word) => (WORDS.has(word) || EVERYDAY.has(word) ? word : (spelled(word)[0] ?? word)));
 /** "No shrimp, bacon or fries", "no ham and eggs": what joins the next thing they've ruled out to the last. A new amount or "just" starts what they do want. */
 function carriesOn(after: string, last: string[]): string | null {
-  const or = /^\s*(?:,\s*)?n?or\s+(?:any |the )?/i.exec(after)?.[0];
+  const or = /^\s*(?:[,;]\s*)?n?or\s+(?:any |the )?/i.exec(after)?.[0];
   if (or) return or;
   if (last.length === 0 || last.every((word) => ASIDE.has(word) || SIZES.has(word))) return null;
   const join = /^\s*(?:,\s*(?:and\s+|&\s*)?|and\s+|[&/+]\s*)?(?:any |the )?/i.exec(after)?.[0] ?? "";

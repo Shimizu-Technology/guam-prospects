@@ -52,6 +52,7 @@ function rules(text, found) {
     if (ask.question !== typed) wrong.push(`${where}rewrote it: “${ask.question}”`);
     if (!preview(ask).endsWith(`${LABEL}\n${ask.question}\n\nTest Kitchen · 555-0100`)) wrong.push(`${where}preview differs`);
     // One row at most, for the food they tapped. Asked for more than one, no row stands for part of it.
+    if (!ask.typed) wrong.push(`${where}could be taken for our words`);
     const row = food && !found.many ? [[["near", "closest"].includes(found.kind) && !found.no ? "Closest item listed" : "Asking about", food.name]] : [];
     if (JSON.stringify(ask.about) !== JSON.stringify(row)) wrong.push(`${where}has the wrong rows: ${ask.about.join("; ")}`);
     // Our own question is offered beside theirs, and never put in for them.
@@ -258,6 +259,12 @@ function lists() {
 function oddWords() {
   const order = Array.from({ length: 48 }, (_, i) => `${i + 2} cases ${["chicken", "rice", "tofu", "egg rolls", "milk", "crème brûlée"][i % 6]}`).join(", ") + ", no shrimp, gate code is by the blue door";
     const long = `${order}${" and ring twice".repeat(24)}`;
+  // On lines of their own
+  for (const [typed, want, gone] of [["no shrimp\nrice\n3 cases eggs", ["Rice", "Eggs"], "Shrimp"], ["rice\nno shrimp, bacon\nor milk\nham", ["Rice", "Ham"], "Milk"], ["2 cs chicken\n1 cs ham\nno lobster", ["Chicken", "Ham"], "Lobster"], ["milk\r\nno eggs\r\ncandy", ["Milk"], "Eggs"]]) {
+    checked += 1;
+    const names = find(typed).foods.map((food) => food.name);
+    miss(typed.replace(/\s+/g, " / "), [...rules(typed, find(typed)), ...want.filter((name) => !names.includes(name)).map((name) => `${name} is missing`), ...(names.includes(gone) ? [`shows ${gone}`] : [])]);
+  }
   if (long.length < 1200) miss("the long order", [`only ${long.length} characters`]);
   for (const typed of [long, "jalapeño & piña 🍍", "¿tiene camarón?", "chicken ½ case – “fresh”", "冷凍エビ 5箱", "shrimp\u00a0and\u00a0eggs", "<b>milk</b> & \"eggs\"", "100% juice @ $5/#10", "no🦐", "rice\n\nno shrimp\n3 cases eggs", "\\ milk \\n", "eggs\t2 cs\tmilk", "&amp; milk", "?q=milk&hold=dry", "%F0 milk", "null", "undefined", "0", "...", "!!!"]) {
     checked += 1;

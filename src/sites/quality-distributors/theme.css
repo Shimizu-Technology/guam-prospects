@@ -243,6 +243,13 @@ html:not([data-qd]) body::after {
     .qd-long {
       display: none;
     }
+    .qd-head nav {
+      gap: 4px;
+    }
+    .qd-head nav a {
+      justify-content: center;
+      min-width: 44px;
+    }
   }
 
   /* Opening */
@@ -721,13 +728,15 @@ html:not([data-qd]) body::after {
   .qd-shelves li {
     display: flex;
   }
+  /* On one line each, so a shelf is one straight board */
   .qd-shelves span {
     display: grid;
     place-items: center;
     width: 100%;
     min-height: 34px;
     margin-top: 6px;
-    padding: 2px 4px;
+    padding: 2px 0;
+    white-space: nowrap;
     background: #fff;
     color: var(--ink);
     border-block: 2.5px solid var(--ink);
@@ -1019,7 +1028,7 @@ html:not([data-qd]) body::after {
       font-size: 0.94rem;
     }
     .qd-head nav {
-      gap: 10px;
+      gap: 4px;
       font-size: 0.84rem;
     }
     .qd-tabs button {
@@ -1230,11 +1239,8 @@ html:not([data-qd]) body::after {
       width: calc(100% - 36px);
       height: 128px;
     }
-    /* On one line each, so a shelf is one straight board */
     .qd-shelves span {
-      padding-inline: 0;
       font-size: clamp(0.8125rem, 1.75vw, 0.9375rem);
-      white-space: nowrap;
     }
     /* One or two drawings keep the size they'd have in a full row, and the names start beside them */
     .qd-foods[data-few] {

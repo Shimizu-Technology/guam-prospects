@@ -102,11 +102,12 @@ export function Shell({ children }: { children: ReactNode }) {
           {ask && (
             <AskSheet
               // Another food, or the same one after another search, is another message.
-              key={`${ask.title}\n${ask.question}`}
+              key={`${ask.title}\n${ask.question}\n${ask.typed}`}
               title={ask.title}
               about={ask.about}
               question={ask.question}
               suggest={ask.suggest}
+              typed={ask.typed}
               messageLabel="Question from the website:"
               contact={{ label: `${CONTACT.name} sales`, email: CONTACT.email, phone: CONTACT.phone }}
               onClose={close}

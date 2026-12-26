@@ -8,6 +8,8 @@ export interface Ask {
   question: string;
   /** Our own plain question, always, so the sheet knows which words are ours. Beside theirs it's only offered. */
   suggest?: string;
+  /** The question is the buyer's own, so Remove leaves it, even when it reads just like ours. */
+  typed?: boolean;
   /** For the buyer to read beside the form. It isn't part of the message. */
   note?: string;
 }
@@ -24,6 +26,7 @@ export function askFood(food: Food, found?: Found): Ask {
     about: [[found && ["near", "closest"].includes(found.kind) && !found.no ? "Closest item listed" : "Asking about", food.name]],
     question: found?.typed ?? ours,
     suggest: ours,
+    typed: found !== undefined,
     note: SOURCE_NOTE,
   };
 }
@@ -41,6 +44,7 @@ export const askAnything: Ask = { title: "Ask a question", about: [], question: 
 export const askWords = ({ typed, kind }: Found): Ask => ({
   ...askAnything,
   question: typed,
+  typed: true,
   suggest: ["question", "need", "supplies"].includes(kind) ? undefined : "Do you have any this week?",
 });
 
