@@ -189,7 +189,7 @@ export function HomePage() {
                     ask({
                       title: `Ask about ${cut.toLowerCase()} cut`,
                       about: [["Item", `Pork Butt Boneless (${cut} Cut)`]],
-                      question: "Is this available, and what’s the case price?",
+                      question: "Is this available, how is it packed, and what’s the price?",
                     })
                   }
                 >
@@ -268,7 +268,7 @@ export function HomePage() {
           image="dry"
           width={1365}
           height={2048}
-          focus={[0.5, 0.97]}
+          focus={[0.5, 1]}
           phoneFocus={[0, 1]}
           marks="dry"
           sizes="100vw"

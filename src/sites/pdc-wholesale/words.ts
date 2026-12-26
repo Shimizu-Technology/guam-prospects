@@ -27,7 +27,7 @@ export const SHELF_WORDS: Record<string, string> = {
   chips: "chips crisps snacks",
   chocolate: "chocolate candy",
   candy: "candy sweets",
-  gum: "gum mints",
+  gum: "",
   drinks: "drinks beverage",
 };
 
@@ -85,6 +85,8 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/sauces/, /mayonnaise/, "mayo"],
   [/sauces/, /dressing|vinaigrette/, "salad dressing"],
   [/sauces/, /^mars masterfoods pc /, "portion packets"],
+  [/gum/, /mints/, "mints"],
+  [/gum/, /^(?!.*mints)/, "gum"],
   [/gum/, /\bsf\b/, "sugar free sugarless"],
   [/drinks|ice-cream/, /zero sugar/, "sugar free sugarless"],
   [/dairy/, /cheddar|colby|monterey/, "cheese"],
@@ -101,7 +103,7 @@ export const LOCAL: Record<string, string> = {
   bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
   mangga: "mango", pinya: "pineapple", pakwan: "watermelon", saging: "banana", ubas: "grapes", mansanas: "apple", kalabasa: "squash",
   manok: "chicken", mannok: "chicken", baboy: "pork", babui: "pork", baka: "beef", giniling: "ground", buntot: "tail", pakpak: "wings", atay: "liver",
-  hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce",
+  hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
   queso: "cheese", leche: "milk", pollo: "chicken",
 };
 
@@ -210,6 +212,7 @@ export const LEADS: [query: RegExp, shelf: RegExp, name: RegExp][] = [
   [/^((ham)?burger|ground) (meat|beef)$/, /beef/, /ground/],
   [/^((ham)?burger|beef) patt(y|ies)$/, /beef/, /patties/],
   [/^prawns?$/, /philippine/, /prawn/],
+  [/^mints$/, /gum/, /mints/],
   [/^mustard$/, /sauces/, /american/],
   [/(?<!boneless )pork butt$/, /pork/, /pork butt bone in/],
   [/^cabbages?$/, /vegetables/, /green/],
@@ -257,6 +260,7 @@ export const IN_NAME_ONLY: [query: RegExp, shelf: RegExp, name: RegExp][] = [
   [/^short loins?$/, /beef/, /short ribs/],
   [/^(hot|chili|chile) peppers?$/, /sauces|chips/, /./],
   [/^sauces?$/, /^(?!sauces)/, /./],
+  [/^mints$/, /^(?!gum)/, /./],
   [/^(ham)?burger meat$/, /beef/, /patties/],
   [/\bpork loins?$/, /pork/, /pork chop/],
   [/(?<!east )\bgreen\b/, /ice-cream/, /^east green/],

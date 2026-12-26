@@ -331,7 +331,7 @@ export function ItemsPage() {
                   {room.shelves.map((shelf) => (
                     <li key={shelf.id}>
                       <button type="button" aria-current={shelfId === shelf.id || undefined} onClick={() => go({ shelf: shelf.id })}>
-                        {shelf.label.replace("Philippine seafood", "Philippine")}
+                        {shelf.label}
                       </button>
                     </li>
                   ))}
@@ -407,7 +407,7 @@ export function ItemsPage() {
                 )}
               </section>
             ))}
-          {query && !none && <Source query={count === 0 ? query : ""} pick={count === 0 ? source : () => ask(askSource(findItems([], "")))} />}
+          {query && !none && <Source query={count === 0 ? query : ""} pick={source} />}
           {byShelf.map(({ shelf, items: list }, place) => {
             const shut = folds && place >= openFirst && !opened.includes(`shelf:${shelf.id}`);
             const all = Boolean(shelfId) || opened.includes(shelf.id) || list.length <= FIRST + 2;

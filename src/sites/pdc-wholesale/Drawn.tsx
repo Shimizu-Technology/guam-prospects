@@ -44,6 +44,70 @@ export function DrawnDoors() {
   );
 }
 
+/** The ripening-room door up close, measured off their photo of B2: four panels, five slats to a panel, hinges on the seams. */
+export function DrawnDoor({ mark }: { mark: string }) {
+  const slat = 53;
+  const seams = [260, 525, 790];
+  return (
+    <svg className="roll-drawn" viewBox="0 0 1350 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="pdc-slat" x2="0" y2="1">
+          <stop offset="0" stopColor="#edbd51" />
+          <stop offset="0.12" stopColor="#dfac3b" />
+          <stop offset="0.8" stopColor="#d8a434" />
+          <stop offset="1" stopColor="#c4902a" />
+        </linearGradient>
+        <pattern id="pdc-slats" width="1350" height={slat} y={260 % slat} patternUnits="userSpaceOnUse">
+          <rect width="1350" height={slat} fill="url(#pdc-slat)" />
+          <rect y={slat - 4} width="1350" height="4" fill="#8a6216" />
+        </pattern>
+        <linearGradient id="pdc-steel">
+          <stop offset="0" stopColor="#7f8884" />
+          <stop offset="0.4" stopColor="#e4e8e3" />
+          <stop offset="1" stopColor="#959d98" />
+        </linearGradient>
+        <linearGradient id="pdc-glass" x2="1" y2="1">
+          <stop offset="0" stopColor="#9fb0a9" />
+          <stop offset="0.45" stopColor="#5d6d67" />
+          <stop offset="1" stopColor="#38453f" />
+        </linearGradient>
+        <radialGradient id="pdc-light" cx="0.5" cy="0.3" r="0.8">
+          <stop offset="0.3" stopColor="#3a2600" stopOpacity="0" />
+          <stop offset="1" stopColor="#3a2600" stopOpacity="0.3" />
+        </radialGradient>
+      </defs>
+      <rect width="1350" height="1080" fill="url(#pdc-slats)" />
+      {seams.map((y) => (
+        <path key={y} d={`M0 ${y - 2}h1350`} stroke="#4f360a" strokeWidth="7" />
+      ))}
+      <rect width="1350" height="1080" fill="url(#pdc-light)" />
+      {[0, 1322].map((x) => (
+        <rect key={x} x={x} width="28" height="1080" fill="url(#pdc-steel)" />
+      ))}
+      {seams.flatMap((y) =>
+        [465, 875].map((x) => (
+          <g key={`${x} ${y}`}>
+            <path d={`M${x - 21} ${y - 13}h42v9h-42zM${x - 21} ${y + 1}h42v9h-42z`} fill="#eceee8" stroke="#6b6c63" strokeWidth="2" />
+            <path d={`M${x - 12} ${y - 2}h24`} stroke="#3c3f39" strokeWidth="7" />
+          </g>
+        )),
+      )}
+      <text x="670" y="357" textAnchor="middle" fontWeight="800" fontSize="54" letterSpacing="4" fill="#14211f">
+        {mark}
+      </text>
+      <rect x="575" y="374" width="190" height="124" rx="10" fill="#b3352b" stroke="#f3e9dc" strokeWidth="4" />
+      <g fill="#fbf3e8" fontWeight="800" fontSize="29" textAnchor="middle">
+        <text x="670" y="413">ETHYLENE</text>
+        <text x="670" y="445">GAS</text>
+        <text x="670" y="477">IN USE</text>
+      </g>
+      <rect x="502" y="568" width="336" height="186" rx="56" fill="#161e1d" />
+      <rect x="518" y="584" width="304" height="154" rx="42" fill="url(#pdc-glass)" />
+      <path d="M560 584h96l-88 154h-8a42 42 0 0 1-42-42v-70a42 42 0 0 1 42-42zM700 584h40l-88 154h-40z" fill="#dfe8e2" opacity="0.17" />
+    </svg>
+  );
+}
+
 /** Racks down one side of an aisle, or both, running to a vanishing point. */
 export function DrawnAisle({
   width,

@@ -19,6 +19,8 @@ export interface Way {
   size: string;
   /** The same thing said by the buyer, in their message. */
   ours?: string;
+  /** Choosing it asks one thing more, in their own words. */
+  tell?: { label: string; like: string };
 }
 
 export const KINDS = {
@@ -28,7 +30,7 @@ export const KINDS = {
     ways: [
       { id: "portion", label: "Portioned", size: "10 oz steaks, 1 inch thick" },
       { id: "dice", label: "Sliced or diced", size: "1 inch cubes" },
-      { id: "grind", label: "Ground, or a custom blend", size: "chuck and brisket, 80/20" },
+      { id: "grind", label: "Ground, or a custom blend", ours: "Ground or a custom blend", size: "5 lb packs", tell: { label: "What’s in the blend", like: "chuck and brisket, 80/20" } },
       { id: "special", label: "A specialty cut", size: "bone in, tied, 5 lb each" },
       { id: "repack", label: "Repacked", size: "5 lb packs" },
       { id: "label", label: "Under your label", ours: "Under our label", size: "1 lb packs with our label" },
@@ -38,10 +40,11 @@ export const KINDS = {
     label: "Vegetables",
     groups: [group("Vegetables", bases.vegetables)],
     ways: [
-      { id: "dice", label: "Chopped or diced", size: "1 inch pieces" },
-      { id: "shred", label: "Shredded or sliced", size: "1/4 inch strips" },
-      { id: "trim", label: "Trimmed or peeled", size: "ends off, left whole" },
-      { id: "label", label: "Bagged with your label", ours: "Bagged with our label", size: "2 inch pieces" },
+      { id: "trim", label: "Trimmed", size: "ends off, left whole" },
+      { id: "chop", label: "Chopped or pre-\u2060cut", ours: "Chopped or pre-cut", size: "1 inch pieces" },
+      { id: "label", label: "With your label", ours: "With our label", size: "2 inch pieces" },
+      // PDC publishes trimming, prep, pre-cut and labels. Anything past that is the buyer's to describe.
+      { id: "other", label: "Another cut", size: "1/4 inch", tell: { label: "The cut you want", like: "thin slices for salads" } },
     ] as Way[],
   },
 } as const;
@@ -79,30 +82,47 @@ export function cutBase(item: Item): string | undefined {
 
 /** "Sliced", "diced", "ground": what a buyer types when the work is the point. */
 const VERBS: [typed: RegExp, meat: string, vegetables: string][] = [
-  [/^(chopped|diced|cubed|minced|cubes)$/, "dice", "dice"],
-  [/^(sliced|shredded|julienned?|strips|slaw)$/, "dice", "shred"],
-  [/^(peeled|trimmed|cleaned|prepped|precut)$/, "portion", "trim"],
-  [/^(ground|blend|grind)$/, "grind", "dice"],
-  [/^(portioned|portion|portions)$/, "portion", "dice"],
+  [/^(chopped|diced|cubed|cubes|precut|prepped)$/, "dice", "chop"],
+  [/^(sliced|shredded|julienned?|strips|slaw|minced)$/, "dice", "other"],
+  [/^(trimmed|cleaned)$/, "portion", "trim"],
+  [/^(peeled|portioned|portion|portions)$/, "portion", "other"],
+  [/^(ground|blend|grind)$/, "grind", "other"],
 ];
-/** The cutting words in a search, and what's left once they're out. */
-export function readVerb(query: string) {
+export interface Verb extends Record<Kind, string[]> {
+  /** What's left of the search once the cutting words are out. */
+  rest: string;
+  /** Cutting words the vegetable choices don't cover, for them to describe. */
+  other: string;
+}
+/** The cutting words in a search. "Peeled and diced" is two of them. */
+export function readVerb(query: string): Verb | undefined {
   const all = fold(query.replace(/pre-? ?cut/gi, "precut")).split(" ");
-  const verb = VERBS.find(([typed]) => all.some((word) => typed.test(word)));
-  return verb && { rest: all.filter((word) => !VERBS.some(([typed]) => typed.test(word))).join(" "), meat: verb[1], vegetables: verb[2] };
+  const said = all.flatMap((word) => VERBS.filter(([typed]) => typed.test(word)).map(([, meat, vegetables]) => ({ word, meat, vegetables })));
+  if (said.length === 0) return undefined;
+  const rest = all.filter((word) => !said.some((one) => one.word === word)).join(" ");
+  return {
+    rest: rest.replace(/^(and|or) | (and|or)$/g, ""),
+    meat: [...new Set(said.map(({ meat }) => meat))],
+    vegetables: [...new Set(said.map(({ vegetables }) => vegetables))],
+    other: said.filter(({ vegetables }) => vegetables === "other").map(({ word }) => word).join(", "),
+  };
 }
 
 /**
- * Their own words go along too, so "sliced onions" doesn't arrive as "shredded or sliced".
+ * Their own words go along too, so "sliced onions" arrives as sliced.
  * `of` is for "shredded lettuce": the form asks which lettuce.
  */
-export function cutLink(base: string, verb?: { meat: string; vegetables: string }, kind: Kind = kindOf(base) ?? "meat", more: { words?: string; size?: string; of?: string } = {}) {
+export function cutLink(base: string, verb?: Verb, kind: Kind = kindOf(base) ?? "meat", more: { words?: string; size?: string; of?: string } = {}) {
   const params = new URLSearchParams();
   if (kind === "vegetables") params.set("kind", kind);
   if (base) params.set("item", base);
   else if (more.of) params.set("of", more.of);
-  if (verb) params.set("how", verb[kind]);
-  if (more.size) params.set("size", more.size);
+  if (verb) params.set("how", verb[kind].join("."));
+  // "80/20" is a blend, not a size.
+  const blend = kind === "meat" && verb?.meat.includes("grind") && /^\d+\/\d+$/.test(more.size ?? "") ? more.size : "";
+  const tell = blend || (kind === "vegetables" && verb?.other);
+  if (tell) params.set("tell", tell);
+  if (more.size && !blend) params.set("size", more.size);
   if (more.words) params.set("for", more.words.trim());
   return `${BASE}/cut?${params}`;
 }

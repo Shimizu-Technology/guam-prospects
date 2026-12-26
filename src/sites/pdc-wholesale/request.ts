@@ -120,6 +120,8 @@ export function readRequest(query: string): Request {
     }
   }
   words = words.replace(/\b(sizes?|count|per|dozens?|packs?|packages?)\b/g, " ").replace(/\s+/g, " ").trim();
+  // "duck 5 ca" is on its way to "5 cases", so the duck stays on the page.
+  if (/\d (c|cas?|b|ba|bo|p|pal{0,2}e?)$/i.test(text)) words = words.replace(/ ?[a-z]+$/, "");
   if (amount?.unit === "case" && sizes.some(hasUnit)) sizes.forEach((size) => (size.whole = true));
   return {
     text: onlyPlace ? raw.replace(/\?+$/, "") : text || raw,

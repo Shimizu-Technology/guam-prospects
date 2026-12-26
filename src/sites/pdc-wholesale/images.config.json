@@ -1,7 +1,6 @@
 {
   "doors": { "file": "banana-ripening-chambers.jpg", "kind": "photo", "widths": [640, 960, 1365], "quality": 46 },
   "floor": { "file": "banana-ripening-chambers.jpg", "kind": "photo", "widths": [1000, 1365], "quality": 44, "extract": { "left": 0, "top": 1330, "width": 1365, "height": 718 } },
-  "door": { "file": "banana-ripening-chambers.jpg", "kind": "photo", "widths": [338], "quality": 80, "extract": { "left": 596, "top": 983, "width": 338, "height": 270 } },
   "bananas": { "file": "forklift-dole-bananas.jpg", "kind": "photo", "widths": [900, 1318], "quality": 60 },
   "cold": { "file": "cold-storage-eggs.jpg", "kind": "photo", "widths": [900, 1400, 2048] },
   "potatoes": { "file": "cold-storage-produce.jpg", "kind": "photo", "widths": [640, 1000, 1365] },

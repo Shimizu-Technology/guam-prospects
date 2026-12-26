@@ -4,6 +4,7 @@ import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { useModalFocus } from "../../templates/distributor/useModalFocus";
+import { DrawnDoor } from "./Drawn";
 import { BASE, countShelf, NAME, OFFICE, SLUG, type Room } from "./data";
 import { openMenu, useMenu, useMenuStep, useScrolledPast } from "./hooks";
 
@@ -26,10 +27,10 @@ const PAGES = [
   { to: `${BASE}/contact`, label: "Contact" },
 ];
 
-function Logo() {
+function Logo({ inert }: { inert?: boolean }) {
   const hasLogo = Boolean(getPrivateImage(SLUG, "logo"));
   return (
-    <Link to={BASE} className="logo" aria-label={`${NAME}, front page`}>
+    <Link to={BASE} inert={inert} className="logo" aria-label={`${NAME}, front page`}>
       {hasLogo ? (
         <SitePhoto slug={SLUG} name="logo" alt="" sizes="88px" priority />
       ) : (
@@ -109,19 +110,21 @@ function SlimBar() {
 export function Header() {
   const { open, setOpen } = useMenu();
   const { pathname } = useLocation();
+  // Out of sight up the page, with the sticky bar in its place: nothing here should take focus.
+  const past = useScrolledPast();
   // The search page keeps these links in its own sticky bar, beside the search box.
   const searching = pathname.replace(/\/$/, "") === `${BASE}/items`;
   return (
     <header className="hd ribs">
-      <Logo />
-      <nav className="hd-links" aria-label="Main">
+      <Logo inert={past} />
+      <nav className="hd-links" aria-label="Main" inert={past}>
         {PAGES.map((page) => (
           <NavLink key={page.to} to={page.to}>
             {page.label}
           </NavLink>
         ))}
       </nav>
-      <button type="button" className="hd-menu" aria-haspopup="dialog" aria-expanded={open} onClick={(e) => openMenu(e, setOpen)}>
+      <button type="button" className="hd-menu" inert={past} aria-haspopup="dialog" aria-expanded={open} onClick={(e) => openMenu(e, setOpen)}>
         Menu
       </button>
       {!searching && <SlimBar />}
@@ -232,19 +235,7 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
     <div className="roll" ref={frame} data-dragging={dragging || undefined}>
       <div className="roll-room">{children}</div>
       <div className="roll-door" style={{ transform: `translateY(max(${-lift * 100}%, 54px - 100%))` }}>
-        <SitePhoto
-          slug={SLUG}
-          name="door"
-          alt=""
-          sizes="(max-width: 899px) 100vw, 50vw"
-          className="roll-photo"
-          fallback={
-            <span className="roll-drawn" aria-hidden="true">
-              <span className="roll-mark">{mark}</span>
-              <span className="roll-window" />
-            </span>
-          }
-        />
+        <DrawnDoor mark={mark} />
         <button
           type="button"
           className="roll-pull"

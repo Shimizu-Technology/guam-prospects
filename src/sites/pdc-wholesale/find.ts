@@ -1,5 +1,5 @@
 import { fold, searchItems } from "../../kit/search";
-import { cutBase, cutLink, kindOf, readVerb } from "./cutting";
+import { cutBase, cutLink, kindOf, readVerb, type Verb } from "./cutting";
 import { fullName, type Item } from "./data";
 import { readRequest, type Request } from "./request";
 import { hasSize } from "./sizes";
@@ -67,19 +67,18 @@ type Match = Pick<Found, "list" | "near" | "guess">;
 const NOTHING: Match = { list: [], near: [] };
 const apart = (why: Why, list: Item[]): Near[] => (list.length > 0 ? [{ why, list }] : []);
 
-type Verb = ReturnType<typeof readVerb>;
 /** Up to four to choose from. Past that ("lettuce"), the form asks which. */
-function cuts(list: Item[], verb: Verb, words: string, size?: string): Found["cut"] {
+function cuts(list: Item[], verb: Verb | undefined, words: string, size?: string): Found["cut"] {
   if (!list.slice(0, 3).some(cutBase) || list.filter((item) => cutBase(item)).length * 3 < list.length) return undefined;
   const all = [...new Set(list.flatMap((item) => cutBase(item) ?? []))];
   const whole = all.filter((base) => !base.startsWith("Ground"));
   // Ground meat is only the place to start when that's what they're after.
-  const bases = verb?.meat === "grind" || (whole.length === 0 && !verb) ? all : whole;
+  const bases = verb?.meat.includes("grind") || (whole.length === 0 && !verb) ? all : whole;
   const [first] = bases;
   if (!first) return undefined;
   const kind = kindOf(first);
   // Nobody grinds a vegetable to order.
-  if (verb?.meat === "grind" && kind === "vegetables") return undefined;
+  if (verb?.meat.includes("grind") && kind === "vegetables") return undefined;
   const more = { words: verb || size ? words : "", size, of: verb?.rest };
   return bases.length <= 4 ? bases.map((base) => ({ base, to: cutLink(base, verb, kind, more) })) : [{ base: "", to: cutLink("", verb, kind, more) }];
 }
@@ -122,6 +121,9 @@ function findByRules(items: Item[], request: Request): Found {
   if (NOT_LISTED.test(words) || namedBrand(text)) return nothing;
   if (!words) {
     // Only a size, or only a diet
+    // "5+ cases" or "pallet": the offers at that volume, nearest first
+    const offers = items.filter((item) => atVolume(item, request.amount)).sort((a, b) => (b.volume?.cases ?? 0) - (a.volume?.cases ?? 0));
+    if (offers.length > 0) return { ...nothing, list: offers };
     if (sizes.length === 0 && !diet) return nothing;
     const start = diet ? items.filter((item) => proves(item, diet)) : items;
     const sized = bySize({ list: start, near: [] }, request);
@@ -302,7 +304,7 @@ function byName(items: Item[], query: string): Match {
 }
 
 /** The sounds that carry a word: "brocolli" and "broccoli" share them, "bawang" and "batang" don't. */
-const bones = (word: string) => word.replace(/ph/g, "f").replace(/ck|c|q/g, "k").replace(/z/g, "s").replace(/(?<=\w)[aeiouy]/g, "").replace(/(.)\1+/g, "$1");
+const bones = (word: string) => word.replace(/ph/g, "f").replace(/c(?=[ei])/g, "s").replace(/ck|c|q/g, "k").replace(/z/g, "s").replace(/(?<=\w)[aeiouy]/g, "").replace(/(.)\1+/g, "$1");
 /** A listed word this is plainly a slip for, or nothing. A guess that lands on another food is worse than none. */
 function slipFor(typed: string, known: Set<string>): string {
   if (typed.length < 4 || /\d/.test(typed) || REAL_WORDS.has(typed) || REAL_WORDS.has(typed.replace(/s$/, ""))) return "";
@@ -315,7 +317,7 @@ function slipFor(typed: string, known: Set<string>): string {
     const theirs = bones(word);
     const oneOff = Math.min(typed.length, word.length) >= 6 && Math.abs(mine.length - theirs.length) === 1 && shared(mine, theirs) === Math.min(mine.length, theirs.length);
     const swapped = typed.length >= 5 && mine.length === theirs.length && [...mine].sort().join("") === [...theirs].sort().join("");
-    if (score > top && score >= 0.8 && (mine === theirs || oneOff || swapped)) [best, top] = [word, score];
+    if (score > top && (score >= 0.8 ? mine === theirs || oneOff || swapped : score >= 0.7 && typed.length >= 6 && mine === theirs)) [best, top] = [word, score];
   }
   return best;
 }

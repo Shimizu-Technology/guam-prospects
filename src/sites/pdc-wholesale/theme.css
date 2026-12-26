@@ -525,45 +525,10 @@
   .roll[data-dragging] .roll-door {
     transition: none;
   }
-  .roll-photo {
+  .roll-drawn {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    filter: saturate(1.12) brightness(1.06);
-  }
-  .roll-drawn {
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(#f4f1e6, #a9a89c) 33% 25% / 14px 9px no-repeat,
-      linear-gradient(#f4f1e6, #a9a89c) 67% 25% / 14px 9px no-repeat,
-      linear-gradient(#f4f1e6, #a9a89c) 33% 50% / 14px 9px no-repeat,
-      linear-gradient(#f4f1e6, #a9a89c) 67% 50% / 14px 9px no-repeat,
-      linear-gradient(#f4f1e6, #a9a89c) 33% 75% / 14px 9px no-repeat,
-      linear-gradient(#f4f1e6, #a9a89c) 67% 75% / 14px 9px no-repeat,
-      repeating-linear-gradient(to bottom, transparent 0 calc(5% - 1px), #a97a1c calc(5% - 1px) 5%),
-      #dba734;
-  }
-  .roll-mark {
-    position: absolute;
-    inset: 27% 0 auto;
-    color: var(--night);
-    font-weight: 800;
-    font-size: 1.75rem;
-    line-height: 1;
-    text-align: center;
-  }
-  .roll-window {
-    position: absolute;
-    left: 50%;
-    top: 53%;
-    width: 25%;
-    height: 17%;
-    translate: -50% 0;
-    border: 5px solid #141c1b;
-    border-radius: 16px;
-    background: #8b9a94;
   }
   .roll-pull {
     position: absolute;
@@ -893,11 +858,9 @@
     text-underline-offset: 6px;
   }
 
-  #cold .scene {
-    height: 340px;
-  }
+  #cold .scene,
   #dry .scene {
-    height: 370px;
+    height: 340px;
   }
   #fleet .scene {
     height: min(88vw, 380px);

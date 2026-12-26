@@ -51,6 +51,9 @@ function tryOne([typed, want, extra]) {
   if (says) need(says.test(text), "message rows");
   if (asks) need(asks instanceof RegExp ? asks.test(question) : question === asks, "message question");
 
+  // "Ask for something else", under matches, still says what they searched for
+  if (list.length > 0 && !request.topic) need(askSource(found).question.includes(`“${request.text}”`), "something else loses what they typed");
+
   // True of every message, whatever was typed
   need(/^[A-Z“].*[?.]$/.test(question) && !/undefined|NaN| {2}|\?.*\?.*\?/.test(question), "question isn't a sentence");
   need(!/Listed under|Type:|undefined/.test(text), "says where they were browsing");

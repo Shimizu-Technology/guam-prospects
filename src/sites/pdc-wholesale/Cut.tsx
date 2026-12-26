@@ -32,7 +32,8 @@ export function CutPage() {
     const start = { meat: BLANK, vegetables: BLANK, ...last };
     start[kind] = { ...BLANK };
     if (kindOf(item) === kind) start[kind].item = item;
-    if (KINDS[kind].ways.some(({ id }) => id === how)) start[kind].way = how ?? "";
+    start[kind].ways = KINDS[kind].ways.map(({ id }) => id).filter((id) => how?.split(".").includes(id));
+    start[kind].tell = params.get("tell") ?? "";
     start[kind].size = params.get("size") ?? "";
     start[kind].typed = params.get("for") ?? "";
     if (kindsOf(of, kind).length > 0) start[kind].of = of;
@@ -46,7 +47,9 @@ export function CutPage() {
   const order = orders[kind];
   const set = (next: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: change(now[kind], next) }));
   const which = order.of ? kindsOf(order.of, kind) : [];
-  const example = (ways.find(({ id }) => id === order.way) ?? ways[0])?.size ?? "";
+  const picked = ways.filter(({ id }) => order.ways.includes(id));
+  const example = (picked[0] ?? ways[0])?.size ?? "";
+  const tell = picked.find((way) => way.tell)?.tell;
 
   return (
     <>
@@ -89,17 +92,27 @@ export function CutPage() {
               </select>
             </label>
             <fieldset className="cut-ways">
-              <legend>We want it</legend>
+              <legend>
+                We want it <small>pick any that fit</small>
+              </legend>
               {ways.map(({ id, label }) => (
                 <label key={id}>
-                  <input type="radio" name="way" checked={id === order.way} onChange={() => set({ way: id })} onClick={() => id === order.way && set({ way: "" })} />
+                  <input type="checkbox" checked={order.ways.includes(id)} onChange={(e) => set({ ways: e.target.checked ? [...order.ways, id] : order.ways.filter((one) => one !== id) })} />
                   <span>{label}</span>
                 </label>
               ))}
             </fieldset>
+            {tell && (
+              <label className="cut-field">
+                <span>
+                  {tell.label} <small>in your own words</small>
+                </span>
+                <input type="text" autoComplete="off" placeholder={`Like ${tell.like}`} value={order.tell} onChange={(e) => set({ tell: e.target.value })} />
+              </label>
+            )}
             <label className="cut-field">
               <span>
-                {order.way === "grind" ? "What’s in the blend" : kind === "meat" ? "Size, or weight per piece" : "Size of the cut"} <small>if you know</small>
+                {kind === "meat" ? "Size, or weight per piece" : "Size of the cut"} <small>if you know</small>
               </span>
               <input type="text" autoComplete="off" placeholder={example && `Like ${example}`} value={order.size} onChange={(e) => set({ size: e.target.value })} />
             </label>
