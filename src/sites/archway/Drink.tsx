@@ -75,7 +75,7 @@ function LayerDetail({ layer }: { layer: Layer }) {
                 <span className="tbs-pick-name">{p.name}</span>
                 <span className="tbs-pick-meta">
                   {p.brand}
-                  {` · ${p.pack || "Ask for sizes"}`}
+                  {` · ${p.pack || "Ask for sizes"}${p.milk ? " · Its page lists milk" : ""}`}
                 </span>
                 <span className="tbs-pick-ask">Ask</span>
               </button>

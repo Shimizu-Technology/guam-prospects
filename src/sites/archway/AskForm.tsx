@@ -91,22 +91,22 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
                 {label}
                 {!required && <small> (optional)</small>}
               </span>
-              <input type="text" autoComplete="off" required={required} value={draft.values[label] ?? ""} onChange={(e) => write({ ...draft, values: { ...draft.values, [label]: e.target.value } })} />
+              <input type="text" name={label.toLowerCase()} autoComplete="off" required={required} value={draft.values[label] ?? ""} onChange={(e) => write({ ...draft, values: { ...draft.values, [label]: e.target.value } })} />
             </label>
           ))}
           <label className="kit-field">
             <span>Your question</span>
             {hint && <small>{hint}</small>}
-            <textarea rows={3} required value={draft.question} onChange={(e) => write({ ...draft, question: e.target.value })} />
+            <textarea name="question" rows={3} required value={draft.question} onChange={(e) => write({ ...draft, question: e.target.value })} />
           </label>
           <div className="kit-pair">
             <label className="kit-field">
               <span>Your business</span>
-              <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
             </label>
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
             </label>
           </div>
           <div className="kit-actions">

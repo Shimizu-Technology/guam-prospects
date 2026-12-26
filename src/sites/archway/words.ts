@@ -198,9 +198,6 @@ export const SAME: Record<string, string> = {
   strawbery: "strawberry",
 };
 
-/** Of those, the ones that are another word for it and not a misspelling. */
-export const SPOKEN = new Set("drizzle frap frappes fraps frappuccino frappucino frapuccino frapucino".split(" "));
-
 /** Letters added, dropped, changed or swapped with a neighbor to turn one word into the other. */
 export function slips(a: string, b: string): number {
   let before: number[] = [];

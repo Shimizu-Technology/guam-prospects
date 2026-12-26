@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import { fold } from "../../kit/search";
-import { account, covers } from "./account";
+import { onlyNames } from "./account";
 import { layerById, type Product } from "./data";
 
 /** A box of its own beside the question. Left empty, it isn't in the message. */
@@ -35,32 +35,20 @@ export const useAsk = () => useContext(AskContext);
 
 /** The title for anything sent in their own words. */
 export const QUESTION = "Ask a question";
-/** Their text is the message, to the letter. */
-export const askThis = (typed: string, about: Ask["about"] = []): Ask => ({ title: QUESTION, about, question: typed });
+/** What they typed is the message, to the letter. */
+export const askThis = (typed: string): Ask => ({ title: QUESTION, about: [], question: typed });
 
-/** One item, with whatever they typed to find it. Their text is the message as soon as the rows don't cover all of it. */
+/** One item, with whatever they typed to find it. Only a search for the item's own name starts with our question. */
 export function askProduct(p: Product, typed = ""): Ask {
-  const kind = layerById[p.layer].name;
-  // "Syrups & sauces" is where it's kept. Asking for the sauce isn't answered by a syrup.
-  const { left, amount } = account(typed, [p.name, p.brand, p.layer === "syrup" ? "" : kind], p.pack);
-  const about: Ask["about"] = [
-    ["Item", p.name],
-    ["Brand", p.brand],
-    ["Kind", kind],
-    ["Size", p.pack || "Ask for sizes"],
-  ];
-  if (left.length === 0 && amount) about.push(["Quantity", amount]);
   const usual = p.pack ? "What’s the price, and do you have it now?" : "What sizes does this come in, how many to a case, and what’s the price?";
-  return { title: `Ask about ${p.name}`, about, question: left.length > 0 ? typed : usual };
-}
-
-export function askPartner(name: string, typed = ""): Ask {
   return {
-    title: `Ask about ${name}`,
-    about: [["Brand", name]],
-    question: covers([name], typed) ? `Which ${name} items do you carry, and what sizes do they come in?` : typed,
+    title: `Ask about ${p.name}`,
+    about: [["Item", p.name], ["Brand", p.brand], ["Kind", layerById[p.layer].name], ...(p.pack ? [["Size", p.pack] as [string, string]] : [])],
+    question: onlyNames(typed, [p.name, p.brand]) ? usual : typed,
   };
 }
+
+export const askPartner = (name: string): Ask => ({ title: `Ask about ${name}`, about: [["Brand", name]], question: `Which ${name} items do you carry, and what sizes do they come in?` });
 
 export const makerId = (name: string) => fold(name).replace(/ /g, "-");
 
@@ -76,15 +64,18 @@ export const NEEDS: { label: Need; row: string; title: (maker: string) => string
   { label: "Parts", row: "Ask for parts", title: (m) => (m === ANOTHER ? "Ask about parts for another machine" : `Ask about ${m} parts`), question: "", hint: "Say which part. You can send a photo later." },
 ];
 
-/** `typed` is what they searched for to get here. */
-export function askMaker(maker: string, label: Need, typed = ""): Ask {
-  const need = NEEDS.find((n) => n.label === label) ?? NEEDS[0]!;
+/** `typed` is what they searched for to get here. There's no need on the message until they tap one. */
+export function askMaker(maker: string, label?: Need, typed = ""): Ask {
+  const need = NEEDS.find((n) => n.label === label);
   const other = maker === ANOTHER;
-  const about: Ask["about"] = [["Maker", other ? "Not one of the six listed" : maker], ["Need", need.label]];
-  const said = !covers([maker, need.label], typed);
-  let fields: Field[] = [];
-  if (other) fields = [{ label: "Machine", required: !said }];
-  else if (need.label !== "Quote") fields = [{ label: "Model" }];
-  if (said) return { title: other ? QUESTION : `Ask about ${maker}`, about, fields, question: typed };
-  return { title: need.title(maker), about, fields, hint: need.hint, question: other && need.label === "Quote" ? "Can you get this machine, and what does it cost?" : need.question };
+  const about: Ask["about"] = [["Maker", other ? "Not one of the six listed" : maker], ...(need ? [["Need", need.label] as [string, string]] : [])];
+  const field: Field = other ? { label: "Machine", required: !typed } : { label: "Model" };
+  if (typed || !need) return { title: other ? QUESTION : `Ask about ${maker}`, about, fields: [field], question: typed };
+  return {
+    title: need.title(maker),
+    about,
+    fields: other || need.label !== "Quote" ? [field] : [],
+    hint: need.hint,
+    question: other && need.label === "Quote" ? "Can you get this machine, and what does it cost?" : need.question,
+  };
 }

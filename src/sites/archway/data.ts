@@ -11,12 +11,16 @@ export interface Product {
   group: string;
   /** Empty when the business doesn't publish a size for the item. */
   pack: string;
+  /** Its own page lists milk or dairy among the ingredients. */
+  milk: boolean;
 }
+
+const MILK = new Set(["thai-tea", "green-tea-matcha", "java-chip", "puremade-white-chocolate-sauce", "puremade-caramel-sauce"]);
 
 /** Keep "3-gallon" and "8 oz" in one piece when a line wraps. */
 const hold = (size: string) => size.replace(/(\d)-(?=gallon)/g, "$1-\u2060").replace(/(\d)–(?=\d)/g, "$1–\u2060").replace(/(\d+) per case/, "$1\u00a0per\u00a0case").replace(/(\d) (?=(?:lb|oz|kg|g|gallon)\b)/g, "$1\u00a0");
 
-export const PRODUCTS = (raw as Product[]).map((p) => ({ ...p, pack: hold(p.pack) }));
+export const PRODUCTS = (raw as Product[]).map((p) => ({ ...p, pack: hold(p.pack), milk: MILK.has(p.id) }));
 
 export interface Layer {
   id: LayerId;

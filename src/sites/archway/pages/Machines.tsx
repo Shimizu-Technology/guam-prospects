@@ -18,13 +18,12 @@ const READY: Record<Need, string[]> = {
 export function MachinesPage() {
   const ask = useAsk();
   const { hash } = useLocation();
-  // A search arrives with the maker, what they need and the words they typed.
+  // A search arrives with the maker and the words they typed. What they need stays open until they tap it.
   const [params] = useSearchParams();
   const found = ROWS.find((r) => `#${r.id}` === hash)?.id;
   const typed = params.get("for") ?? "";
-  const asked = NEEDS.find((n) => n.label.toLowerCase() === params.get("need"))?.label ?? "Quote";
-  const [label, setLabel] = useState(asked);
-  const need = NEEDS.find((n) => n.label === label) ?? NEEDS[0]!;
+  const [label, setLabel] = useState<Need | undefined>(typed ? undefined : "Quote");
+  const need = NEEDS.find((n) => n.label === label);
 
   // Coming from a search for one maker: bring that row into view after the page has settled at the top.
   useEffect(() => {
@@ -62,7 +61,7 @@ export function MachinesPage() {
             </div>
             <p>Then pick the maker. It helps to have ready:</p>
             <ul>
-              {READY[need.label].map((thing) => (
+              {READY[label ?? "Service"].map((thing) => (
                 <li key={thing}>{thing}</li>
               ))}
             </ul>
@@ -73,9 +72,9 @@ export function MachinesPage() {
           <ul>
             {ROWS.map((r) => (
               <li key={r.id} id={r.id} data-found={r.id === found || undefined}>
-                <button type="button" onClick={() => ask(askMaker(r.maker, need.label, !found || r.id === found ? typed : ""))}>
+                <button type="button" onClick={() => ask(askMaker(r.maker, label, !found || r.id === found ? typed : ""))}>
                   <strong>{r.name}</strong>
-                  <em>{need.row}</em>
+                  <em>{need?.row ?? "Ask"}</em>
                 </button>
               </li>
             ))}
