@@ -369,7 +369,8 @@ const SAYS_NO = new RegExp(
  * list no items, say "We can't tell from here. Ask us." and send their text. Showing the food they ruled out is the worst answer there is.
  */
 export function saysNo(text: string, names: Iterable<string> = []): boolean {
-  let typed = ` ${text.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no").replace(/\s+/g, " ").trim()} `;
+  // "tåya'" is "taya". Only Latin letters lose their marks: が must stay が.
+  let typed = ` ${text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").normalize("NFKC").replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no").replace(/\s+/g, " ").trim()} `;
   for (const name of names) {
     const printed = name.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").trim();
     if (printed && typed.includes(printed) && SAYS_NO.test(printed)) typed = typed.replaceAll(printed, " | ");
