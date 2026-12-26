@@ -4,7 +4,7 @@ import { Band } from "./art/Cup";
 import { MachineDrawing } from "./art/Machine";
 import { VIEW } from "./art/view";
 import { askProduct, useAsk } from "./ask";
-import { countIn, ESPRESSO, LAYERS, MACHINE_BRANDS, PRODUCTS, product, type BandId, type Layer } from "./data";
+import { countIn, ESPRESSO, LAYERS, MACHINE_BRANDS, PRODUCTS, product, warnings, type BandId, type Layer } from "./data";
 import { PRINTABLE } from "./print";
 
 const ORDER: BandId[] = ["cups", ...LAYERS.map((l) => l.id), "machines"];
@@ -75,7 +75,12 @@ function LayerDetail({ layer }: { layer: Layer }) {
                 <span className="tbs-pick-name">{p.name}</span>
                 <span className="tbs-pick-meta">
                   {p.brand}
-                  {` · ${p.pack || "Ask for sizes"}${p.milk ? " · Its page lists milk" : ""}`}
+                  {` · ${p.pack || "Ask for sizes"}`}
+                  {warnings(p).map((line) => (
+                    <span key={line} className="tbs-row-warn">
+                      {line}
+                    </span>
+                  ))}
                 </span>
                 <span className="tbs-pick-ask">Ask</span>
               </button>
@@ -283,13 +288,13 @@ export function Drink() {
       if (held && Math.abs(by) > 1) window.scrollBy({ top: by, behavior: "instant" });
       // The page can't scroll above its top, so there the lid comes down to the layer instead.
       const short = held ? -moved() : 0;
-      const first = drink.querySelector(`[data-band="${open}"] .tbs-detail li, [data-band="${open}"] .tbs-detail-brands`);
+      const first = drink.querySelector(`[data-band="${open}"] .tbs-detail :is(li, .tbs-go)`);
       if (short > 1) drink.style.paddingTop = `${short}px`;
-      // A layer that shut above this one can leave a hole over the straw and the contents off the screen. Then the cup closes up under the thumb.
+      // Its first item can still be off the screen, or a layer that shut above it can leave a hole over the straw. Then the page moves, only as far as that takes.
       const closed = held !== null && open !== null && before.open !== null && ORDER.indexOf(before.open) < ORDER.indexOf(open);
       const under = first ? first.getBoundingClientRect().bottom + 16 - window.innerHeight : 0;
       const gap = short > 1 ? short : 0;
-      if (closed && (gap > GAP || under > 0)) rise(drink, held.button, gap, under);
+      if (held && open !== null && (under > 0 || (closed && gap > GAP))) rise(drink, held.button, gap, under);
       else if (gap > 0) spaces.set(key, gap);
       delete drink.dataset.swap;
     }
@@ -387,12 +392,11 @@ export function Drink() {
             >
               <Band id={id} label={label} on={on} open={isOpen} below={isOpen && below} />
             </button>
-            {!wide && detail(id)}
+            {/* Beside the drink on wide screens, but still next in line for Tab. */}
+            {detail(id)}
           </div>
         );
       })}
-      {/* Beside the drink, the contents come after all seven layers, so Tab goes layer to layer. */}
-      {wide && ORDER.map(detail)}
       {wide && <Overview shown={!open} />}
     </div>
   );

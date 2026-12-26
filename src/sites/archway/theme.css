@@ -288,7 +288,7 @@ html:has([data-site="archway"] .tbs-drink) {
     overflow: clip;
   }
   .tbs-hero-grid {
-    padding-top: 26px;
+    padding-top: 18px;
     padding-bottom: 48px;
   }
   .tbs-hero h1 {
@@ -299,10 +299,18 @@ html:has([data-site="archway"] .tbs-drink) {
     }
   }
   .tbs-hero-lede {
-    margin-top: 12px;
+    margin-top: 8px;
     font-size: 1.1875rem;
     line-height: 1.3;
     font-weight: 600;
+  }
+  .tbs-tap-cue {
+    margin-top: 2px;
+    font-size: 1.0625rem;
+    font-weight: 500;
+  }
+  .tbs-pick-cue {
+    display: none;
   }
   .tbs-hero-more > p {
     margin-top: 26px;
@@ -311,7 +319,7 @@ html:has([data-site="archway"] .tbs-drink) {
   .tbs-drink {
     position: relative;
     width: min(100%, 430px);
-    margin: 68px auto 0;
+    margin: 58px auto 0;
   }
   .tbs-band {
     position: relative;
@@ -507,7 +515,11 @@ html:has([data-site="archway"] .tbs-drink) {
       flex-wrap: wrap;
       gap: 8px;
     }
-    input {
+    textarea {
+      display: block;
+      max-height: 34vh;
+      line-height: 1.4;
+      resize: none;
       flex: 1 1 140px;
       min-width: 0;
       min-height: 52px;
@@ -844,8 +856,11 @@ html:has([data-site="archway"] .tbs-drink) {
   }
   .tbs-search {
     position: relative;
-    input {
+    textarea {
       display: block;
+      max-height: 34vh;
+      line-height: 1.4;
+      resize: none;
       width: 100%;
       min-height: 54px;
       padding: 10px 76px 10px 16px;
@@ -1068,10 +1083,19 @@ html:has([data-site="archway"] .tbs-drink) {
         content: " · ";
       }
     }
-    .tbs-row-milk {
-      display: block;
-      font-weight: 600;
-    }
+  }
+  /* What its own page warns of, on a line of its own. */
+  .tbs-row-warn {
+    display: block;
+    font-weight: 600;
+  }
+  .tbs-row-warn + .tbs-row-warn {
+    font-weight: 400;
+  }
+  .tbs-also {
+    margin-top: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
   .tbs-row-ask,
   .tbs-more em,
@@ -1737,11 +1761,12 @@ html:has([data-site="archway"] .tbs-drink) {
       width: 100%;
       margin: var(--drink-top) 0 44px;
     }
-    .tbs-drink[data-open="frappe"] .tbs-straw-in {
-      display: none;
-    }
-    .tbs-drink[data-open="frappe"] .tbs-straw-out {
+    /* Here the lid only lifts a little, so it slides up a straw that stays in the drink. */
+    .tbs-drink[data-open="cups"] .tbs-straw-in {
       display: inline;
+    }
+    .tbs-drink[data-open="cups"] .tbs-straw-out {
+      display: none;
     }
     .tbs-band {
       position: static;
@@ -1752,6 +1777,10 @@ html:has([data-site="archway"] .tbs-drink) {
         transition: transform 460ms var(--swift);
       }
       &[data-state="open"] .tbs-band-button {
+        transform: translate(6.5%, var(--y));
+      }
+      /* The straw stands in the frappe and through the lid, so they slide out together. */
+      [data-open="frappe"] > &[data-band="cups"] .tbs-band-button {
         transform: translate(6.5%, var(--y));
       }
     }
@@ -1923,6 +1952,12 @@ html:has([data-site="archway"] .tbs-drink) {
       span {
         display: block;
       }
+    }
+    .tbs-tap-cue {
+      display: none;
+    }
+    .tbs-pick-cue {
+      display: inline;
     }
     .tbs-hero-lede {
       margin-top: 24px;

@@ -11,16 +11,40 @@ export interface Product {
   group: string;
   /** Empty when the business doesn't publish a size for the item. */
   pack: string;
-  /** Its own page lists milk or dairy among the ingredients. */
-  milk: boolean;
+  warns: Warns;
 }
 
-const MILK = new Set(["thai-tea", "green-tea-matcha", "java-chip", "puremade-white-chocolate-sauce", "puremade-caramel-sauce"]);
+/** What an item's own page prints for someone with an allergy, and nothing more. All 84 pages read 2026-12-26. */
+export interface Warns {
+  /** In the page's own words: "milk and coconut". */
+  lists?: string;
+  /** The same foods, one word each, for the search. */
+  foods: string[];
+  facility?: string;
+  /** Whey, with no ingredients on its page. */
+  askMilk?: boolean;
+}
+
+const FACILITY = "wheat, soy, eggs, peanuts and other tree nuts";
+const WARNS = new Map<string, Warns>([
+  ["thai-tea", { lists: "milk and coconut", foods: ["milk", "coconut"], facility: FACILITY }],
+  ["green-tea-matcha", { lists: "milk and coconut", foods: ["milk", "coconut"], facility: FACILITY }],
+  ["java-chip", { lists: "milk, coconut oil and soya lecithin", foods: ["milk", "coconut", "soy"], facility: FACILITY }],
+  ["puremade-white-chocolate-sauce", { lists: "milk", foods: ["milk"] }],
+  ["puremade-caramel-sauce", { lists: "milk", foods: ["milk"] }],
+  ["vanilla-whey-protein", { foods: [], askMilk: true }],
+  ["chocolate-whey-protein", { foods: [], askMilk: true }],
+]);
+const NOTHING: Warns = { foods: [] };
+
+/** Said on the item, wherever it's listed. What's in it and where it's made are two lines. */
+export const warnings = ({ warns: { lists, facility, askMilk } }: Product): string[] =>
+  [lists && `Its page lists ${lists}`, facility && `Made in a facility that processes ${facility}`, askMilk && "Ask about milk"].filter((line) => typeof line === "string");
 
 /** Keep "3-gallon" and "8 oz" in one piece when a line wraps. */
 const hold = (size: string) => size.replace(/(\d)-(?=gallon)/g, "$1-\u2060").replace(/(\d)–(?=\d)/g, "$1–\u2060").replace(/(\d+) per case/, "$1\u00a0per\u00a0case").replace(/(\d) (?=(?:lb|oz|kg|g|gallon)\b)/g, "$1\u00a0");
 
-export const PRODUCTS = (raw as Product[]).map((p) => ({ ...p, pack: hold(p.pack), milk: MILK.has(p.id) }));
+export const PRODUCTS = (raw as Product[]).map((p) => ({ ...p, pack: hold(p.pack), warns: WARNS.get(p.id) ?? NOTHING }));
 
 export interface Layer {
   id: LayerId;

@@ -1,11 +1,14 @@
 import { PrintedOne } from "../art/Printed";
-import { useAsk } from "../ask";
+import { useSearchParams } from "react-router";
+import { askThis, useAsk } from "../ask";
 import { BUSINESS } from "../data";
 
 const HOURS = ["8am", "9", "10", "11", "12pm", "1pm", "2", "3", "4pm"];
 
 export function ContactPage() {
   const ask = useAsk();
+  // A search that came here for the hours or the delivery line keeps its words.
+  const [params] = useSearchParams();
   return (
     <>
       <section className="tbs-contact">
@@ -25,7 +28,7 @@ export function ContactPage() {
             <button
               type="button"
               className="tbs-button"
-              onClick={() => ask({ title: "Ask a question", about: [["About", "General question"]], question: "" })}
+              onClick={() => ask(askThis(params.get("for") ?? ""))}
             >
               Write a question
             </button>
@@ -85,9 +88,15 @@ export function ContactPage() {
           <ul>
             <li>
               <strong>2018</strong> Small Business Excellence Award, Guam Chamber of Commerce
+              <a href="https://www.pacificislandtimes.com/post/2018/08/30/small-business-excellence-award-goes-to-archway" target="_blank" rel="noopener noreferrer">
+                Pacific Island Times, 2018
+              </a>
             </li>
             <li>
               <strong>2019</strong> Archway’s two owners named Small Business Persons of the Year, SBA Guam
+              <a href="https://www.uog.edu/news-announcements/2018-2019/2019-in-the-news-uog-alumna-named-small-business-person-of-the-year" target="_blank" rel="noopener noreferrer">
+                University of Guam, 2019
+              </a>
             </li>
           </ul>
         </div>

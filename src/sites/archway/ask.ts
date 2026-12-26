@@ -42,9 +42,17 @@ export const askThis = (typed: string): Ask => ({ title: QUESTION, about: [], qu
 /** The box opens with exactly what they typed, and offers our plain question under it. Only when they typed nothing is ours in the box. */
 export const opening = (typed: string, usual: string): Pick<Ask, "question" | "suggest"> => (typed ? { question: typed, suggest: usual || undefined } : { question: usual });
 
-export const askProduct = (p: Product, typed = ""): Ask => ({
+/** What the item's page warns of goes with it. */
+const warned = ({ warns: { lists, facility, askMilk } }: Product): Ask["about"] => [
+  ...(lists ? [["Its page lists", lists] as [string, string]] : []),
+  ...(facility ? [["Facility", `Processes ${facility}`] as [string, string]] : []),
+  ...(askMilk ? [["Milk", "Its page doesn’t list ingredients"] as [string, string]] : []),
+];
+
+/** `closest` when it isn't quite what they typed, so the row and their words don't contradict each other. */
+export const askProduct = (p: Product, typed = "", closest = false): Ask => ({
   title: `Ask about ${p.name}`,
-  about: [["Item", p.name], ["Brand", p.brand], ["Kind", layerById[p.layer].name], ...(p.pack ? [["Size", p.pack] as [string, string]] : []), ...(p.milk ? [["Its page lists", "Milk"] as [string, string]] : [])],
+  about: [[closest ? "Closest item listed" : "Item", p.name], ["Brand", p.brand], ["Kind", layerById[p.layer].name], ...(p.pack ? [["Size", p.pack] as [string, string]] : []), ...warned(p)],
   ...opening(typed, p.pack ? "What’s the price, and do you have it now?" : "What sizes does this come in, how many to a case, and what’s the price?"),
 });
 

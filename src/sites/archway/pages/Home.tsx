@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { useAsk } from "../ask";
@@ -6,19 +6,22 @@ import { MachineDrawing } from "../art/Machine";
 import { PrintedSet } from "../art/Printed";
 import { BUSINESS, MACHINE_BRANDS, PRODUCTS } from "../data";
 import { Drink } from "../Drink";
+import { SearchBox } from "../SearchBox";
 import { SyrupShelf } from "../SyrupShelf";
 import site from "../site.json";
 
 function FindItem() {
   const navigate = useNavigate();
   const { state } = useLocation() as { state: { find?: string } | null };
+  const [typed, setTyped] = useState(state?.find ?? "");
+  const box = useRef<HTMLTextAreaElement>(null);
   return (
     <form
       className="tbs-find"
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
-        const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+        const q = typed.trim();
         // Kept with this page's history entry, so Back finds the box as they left it.
         window.history.replaceState({ ...window.history.state, usr: { ...state, find: q } }, "");
         navigate(`/archway/range${q ? `?q=${encodeURIComponent(q)}` : ""}`);
@@ -26,7 +29,7 @@ function FindItem() {
     >
       <label htmlFor="tbs-find">Looking for one thing? Search all&nbsp;{PRODUCTS.length}.</label>
       <div>
-        <input id="tbs-find" name="q" type="search" enterKeyHint="search" autoComplete="off" placeholder="Matcha, decaf, vanilla…" defaultValue={state?.find} />
+        <SearchBox id="tbs-find" name="q" box={box} value={typed} placeholder="Matcha, decaf, vanilla…" onChange={setTyped} onEnter={(el) => el.form?.requestSubmit()} />
         <button type="submit">Search</button>
       </div>
     </form>
@@ -47,7 +50,7 @@ export function HomePage() {
   const drink = <Drink key="drink" />;
   const more = (
     <div key="more" className="tbs-hero-more">
-      <p>We sell what goes in the drink, print the cup, and service the machine, for cafés, restaurants and hotels. Pick a layer to see what’s in it.</p>
+      <p>We sell what goes in the drink, print the cup, and service the machine, for cafés, restaurants and hotels. <span className="tbs-pick-cue">Pick a layer to see what’s in it.</span></p>
       <FindItem />
     </div>
   );
@@ -60,6 +63,7 @@ export function HomePage() {
               Everything <span>in the cup.</span>
             </h1>
             <p className="tbs-hero-lede">Café supplies for Guam since 1996.</p>
+            <p className="tbs-tap-cue">Tap a layer to see products.</p>
           </div>
           {beside ? [more, drink] : [drink, more]}
         </div>

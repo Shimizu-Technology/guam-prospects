@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSPro
 import { Link, useSearchParams } from "react-router";
 import { askPartner, askProduct, askThis, useAsk } from "../ask";
 import { Pack } from "../art/Packs";
-import { countIn, LAYERS, PARTNERS, product, PRODUCTS, type Layer, type Product } from "../data";
+import { countIn, LAYERS, PARTNERS, product, PRODUCTS, warnings, type Layer, type Product } from "../data";
 import { DrinkFilter } from "../Drink";
-import { find, type Lead } from "../find";
+import { ASKED, find, type Lead } from "../find";
+import { SearchBox } from "../SearchBox";
 
 /** Phones and tablets open on a few from each layer; one tap shows the rest. */
 const ROOMY = "(min-width: 1024px)";
@@ -15,17 +16,21 @@ const subscribe = (change: () => void) => {
 };
 const isRoomy = () => window.matchMedia(ROOMY).matches;
 
-/** `q` is what they typed, for the message. */
-function Row({ p, branded, q = "" }: { p: Product; branded?: boolean; q?: string }) {
+/** `q` is what they typed, for the message. `closest` when this isn't quite it. */
+function Row({ p, branded, q = "", closest }: { p: Product; branded?: boolean; q?: string; closest?: boolean }) {
   const ask = useAsk();
   return (
     <li>
-      <button type="button" className="tbs-row" onClick={() => ask(askProduct(p, q))}>
+      <button type="button" className="tbs-row" onClick={() => ask(askProduct(p, q, closest))}>
         <span className="tbs-row-name">{p.name}</span>
         <span className="tbs-row-pack">
           {(branded || (p.group !== p.brand && p.layer !== "syrup")) && <b>{p.brand}</b>}
           {(p.pack || branded) && <span>{p.pack || "Ask for sizes"}</span>}
-          {p.milk && <span className="tbs-row-milk">Its page lists milk</span>}
+          {warnings(p).map((line) => (
+            <span key={line} className="tbs-row-warn">
+              {line}
+            </span>
+          ))}
         </span>
         <span className="tbs-row-ask">Ask</span>
       </button>
@@ -36,7 +41,9 @@ function Row({ p, branded, q = "" }: { p: Product; branded?: boolean; q?: string
 /** True when the business lists no size for anything in the group. */
 const unsized = (items: Product[], group: string) => items.filter((p) => p.group === group).every((p) => !p.pack);
 
-function LayerList({ layer, items, q, top, onAll }: { layer: Layer; items: Product[]; q: string; top?: Product; onAll?: () => void }) {
+type Close = (p: Product) => boolean;
+
+function LayerList({ layer, items, q, top, close, onAll }: { layer: Layer; items: Product[]; q: string; top?: Product; close: Close; onAll?: () => void }) {
   const present = [...new Set(items.map((p) => p.group))];
   // The group with the item they named comes first.
   const groups = (layer.groups ?? present).filter((g) => present.includes(g)).sort((a, b) => Number(b === top?.group) - Number(a === top?.group));
@@ -68,7 +75,7 @@ function LayerList({ layer, items, q, top, onAll }: { layer: Layer; items: Produ
             {items
               .filter((p) => p.group === g)
               .map((p) => (
-                <Row key={p.id} p={p} q={q} />
+                <Row key={p.id} p={p} q={q} closest={close(p)} />
               ))}
           </ul>
         </div>
@@ -78,14 +85,14 @@ function LayerList({ layer, items, q, top, onAll }: { layer: Layer; items: Produ
 }
 
 /** Close to what they asked for, but not it: under its own heading, and never in the count. */
-function Related({ items, q, title }: { items: Product[]; q: string; title: string }) {
+function Related({ items, q, title, close }: { items: Product[]; q: string; title: string; close: Close }) {
   return (
     <section className="tbs-related" aria-labelledby="list-related">
       <h2 id="list-related">{title}</h2>
       <div className="tbs-group">
         <ul>
           {items.map((p) => (
-            <Row key={p.id} p={p} branded q={q} />
+            <Row key={p.id} p={p} branded q={q} closest={close(p)} />
           ))}
         </ul>
       </div>
@@ -167,14 +174,14 @@ export function RangePage() {
     if (id !== (layer?.id ?? "")) go({ layer: id }, false);
   };
 
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted } = useMemo(() => find(q), [q]);
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], named } = useMemo(() => find(q), [q]);
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
-  const nowhere = items.length === 0 && leads.length === 0;
   const few = !roomy && !layer && !q;
 
   // A new list starts at its top, not wherever the last one was scrolled to.
+  const input = useRef<HTMLTextAreaElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const showing = `${q}|${layer?.id ?? ""}`;
@@ -198,11 +205,15 @@ export function RangePage() {
   // One line on how the search went. It never says what an item is, and never that it's the one they meant.
   let line = `${found.length} ${found.length === 1 ? "item" : "items"}${layer ? ` in ${layer.name.toLowerCase()}` : ""}`;
   if (heading) line = heading;
-  else if (items.length === 0 && leads.length > 0 && !unlisted) line = "Here’s where to go:";
+  else if (partners.length > 0 && related.length === 0) line = `${partners.join(", ").replace(/, (?=[^,]*$)/, " and ")} ${partners.length === 1 ? "is one of" : "are among"} our partner brands. Ask which items and sizes we carry.`;
+  else if (items.length === 0 && leads.length > 0 && (!unlisted || leads.some((lead) => lead.to))) line = "Here’s where to go:";
   else if (items.length + related.length === 0) line = "We couldn’t match that wording. Ask us.";
   else if (!understood) line = "These come closest. Your question goes as you typed it.";
   // Whenever the list isn't the whole answer, the first thing under the search is a way to send it.
-  const box = q !== "" && (nowhere || !understood) && !leads.some((lead) => lead.ask?.question === q);
+  const box = q !== "" && ((items.length === 0 && leads.length === 0) || partners.length > 0 || !understood) && !leads.some((lead) => lead.ask?.question === q);
+  const only = partners.length === 1 ? partners[0] : undefined;
+  // An item they were shown because nothing was quite it says so in the message too. One with an allergy beside it just says what it is.
+  const isClose = (from: "items" | "related") => (p: Product) => q !== "" && !named?.has(p) && relatedTitle !== ASKED && (from === "related" || !understood);
 
   return (
     // Whatever they tap next, the address has their search first, so Back finds it.
@@ -221,19 +232,16 @@ export function RangePage() {
           </label>
           <div className="tbs-range-tools" ref={tools}>
             <div className="tbs-search">
-              <input
+              <SearchBox
                 id="tbs-q"
-                type="search"
-                enterKeyHint="search"
-                autoComplete="off"
+                box={input}
                 value={typed}
                 placeholder="Matcha, Lavazza, 5 lb…"
-                onChange={(e) => setTyped(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                onChange={setTyped}
+                onEnter={(el) => {
                   settle();
                   // The keyboard covers half of a phone.
-                  if (!roomy) e.currentTarget.blur();
+                  if (!roomy) el.blur();
                 }}
               />
               {typed && (
@@ -241,7 +249,7 @@ export function RangePage() {
                   type="button"
                   onClick={() => {
                     setTyped("");
-                    document.getElementById("tbs-q")?.focus();
+                    input.current?.focus();
                   }}
                 >
                   Clear
@@ -267,8 +275,8 @@ export function RangePage() {
                 <h2>{line}</h2>
                 {unread && <p>Try a word or a size, like matcha or 5 lb.</p>}
                 {source && <p>If you need a syrup, frappe powder or tea flavor that isn’t on this list, we’ll source it for you.</p>}
-                <button type="button" className="tbs-button" onClick={() => ask(askThis(q))}>
-                  Ask us about this
+                <button type="button" className="tbs-button" onClick={() => ask(only ? askPartner(only, q) : askThis(q))}>
+                  {only ? `Ask about ${only}` : "Ask us about this"}
                 </button>
                 {unread && (
                   <button type="button" className="tbs-inline" onClick={() => setTyped("")}>
@@ -283,6 +291,7 @@ export function RangePage() {
               </p>
             )}
             {leads.length > 0 && <Leads leads={leads} />}
+            {missing.length > 0 && <p className="tbs-also">Also in your question: {missing.join(", ")}.</p>}
             {found.length + close.length > 0 && <p className="tbs-allergy">Allergy or diet? Check with us before you order.</p>}
 
             {found.length === 0 && items.length > 0 && (
@@ -300,10 +309,10 @@ export function RangePage() {
             )}
             {layers.map((l) => {
               const inLayer = found.filter((p) => p.layer === l.id);
-              return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
+              return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} close={isClose("items")} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
             })}
 
-            {close.length > 0 && <Related items={close} q={q} title={relatedTitle ?? (items.length > 0 ? "Related" : "Closest")} />}
+            {close.length > 0 && <Related items={close} q={q} title={relatedTitle ?? (items.length > 0 ? "Related" : "Closest")} close={isClose("related")} />}
 
             {!q && !layer && (
               <aside className="tbs-more">

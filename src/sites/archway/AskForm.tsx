@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { messageFor, type Ask } from "./ask";
+import { messageFor, QUESTION, type Ask } from "./ask";
 import { BUSINESS } from "./data";
 
 /** Who's asking, kept for the visit so they type it once. Never stored. */
 let sender: { business: string; reply: string } | undefined;
 /** A question they changed, kept for the visit. A new search or another item starts with its own words. */
 const drafts = new Map<string, { question: string; values: Record<string, string> }>();
+/** The messages whose item was taken off, kept the same way. */
+const takenOff = new Set<string>();
+/** What they tapped to get here, as the first row. */
+const PICKED = new Set(["Item", "Closest item listed", "Brand", "Maker", "Printing"]);
 
 /**
  * The kit's Ask sheet, with what this business's own machine form has and the kit's doesn't: a box for the model, and a hint beside the question.
@@ -19,6 +23,10 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const [business, setBusiness] = useState(() => sender?.business || ask.business || "");
   const [reply, setReply] = useState(() => sender?.reply ?? "");
   const [preview, setPreview] = useState(false);
+  // Someone taps Taro, then writes "no taro, just matcha". They can take the item off, and put it back.
+  const [off, setOff] = useState(() => takenOff.has(key));
+  const picked = about[0] && PICKED.has(about[0][0]) ? about[0][1] : undefined;
+  const rows = off ? [] : about;
   const message = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -41,6 +49,14 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     else drafts.set(key, next);
   }
 
+  function takeOff(next: boolean) {
+    setOff(next);
+    if (next) takenOff.add(key);
+    else takenOff.delete(key);
+    // The button they tapped is gone, so carry on in the box.
+    box.current?.focus();
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault();
     sender = { business, reply };
@@ -48,13 +64,13 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   }
 
   return (
-    <Sheet title={title} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
+    <Sheet title={off ? QUESTION : title} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
       {preview ? (
         <div ref={message} tabIndex={-1} style={{ outline: "none" }}>
           <p>
             <strong>Demo only. Nothing was sent.</strong> This is the message {BUSINESS.name} would get:
           </p>
-          <p className="kit-message">{messageFor(ask, { ...draft, from: `${business} · ${reply}` })}</p>
+          <p className="kit-message">{messageFor({ ...ask, about: rows }, { ...draft, from: `${business} · ${reply}` })}</p>
           <div className="kit-actions">
             <a className="kit-button" href={BUSINESS.tel}>
               Call {BUSINESS.phone}
@@ -68,6 +84,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
               data-quiet=""
               onClick={() => {
                 drafts.delete(key);
+                takenOff.delete(key);
                 // Past the message and the sheet, the way × leaves.
                 window.history.go(-2);
               }}
@@ -79,13 +96,28 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
       ) : (
         <form onSubmit={submit}>
           <dl className="kit-rows">
-            {[...about, ["Goes to", `${BUSINESS.name} · ${BUSINESS.email}`] as const].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
+            {[...rows, ["Goes to", `${BUSINESS.name} · ${BUSINESS.email}`] as const].map(([label, value], i) => {
+              const removable = i === 0 && !off && picked !== undefined;
+              return (
+                <div key={label} data-remove={removable || undefined}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                  {removable && (
+                    <dd>
+                      <button type="button" className="kit-remove" onClick={() => takeOff(true)} aria-label={`Remove ${value} from the message`}>
+                        Remove
+                      </button>
+                    </dd>
+                  )}
+                </div>
+              );
+            })}
           </dl>
+          {off && picked && (
+            <button type="button" className="kit-suggest" onClick={() => takeOff(false)}>
+              Put back “{picked}”
+            </button>
+          )}
           {fields.map(({ label, required }) => (
             <label className="kit-field" key={label}>
               <span>

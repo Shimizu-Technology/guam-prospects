@@ -1,6 +1,9 @@
 import { fold, searchItems } from "../../kit/search";
 import { MACHINE_BRANDS, PARTNERS, PRODUCTS } from "./data";
 
+/** A list of words to look up, with nothing in it but them: "constructor" and "toString" are words people can type. */
+export const table = <T,>(entries: Record<string, T>): Record<string, T> => Object.assign(Object.create(null) as Record<string, T>, entries);
+
 /** "syrups" and "syrup", "berries" and "berry" are one word. */
 export const single = (word: string) => {
   if (/(?:smooth|cook)ies$/.test(word)) return word.slice(0, -1);
@@ -115,8 +118,8 @@ const UNITS: [RegExp, string][] = [
 ];
 export const unit = (word: string) => UNITS.find(([is]) => is.test(word))?.[1];
 
-const NUMBERS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", ten: "10", twelve: "12", twenty: "20", fifty: "50", dozen: "12" };
-const VESSEL = "cases?|boxe?s?|bags?|bottles?|jugs?|jars?|cartons?|pouch(?:es)?|tubs?|cans?|sacks?|sleeves?|packs?|units?";
+const NUMBERS = table({ one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", ten: "10", twelve: "12", twenty: "20", fifty: "50", dozen: "12" });
+const VESSEL = "cases?|boxe?s?|bags?|bottles?|jugs?|jars?|cartons?|pouch(?:es)?|tubs?|cans?|sacks?|sleeves?|packs?|units?|cs|ctns?|btls?|bx";
 const SOME = "couple|pair|few|several|handful|bunch|dozen";
 /** "2 cases of taro" and "a couple of cases of taro" are taro. How many they want isn't what it is, though the message keeps it. */
 const QUANTITY = new RegExp(`\\b(?:(?:\\d+|half|a|an|another|some|(?:${SOME})(?: of)?) )+(?:more )?(?:${VESSEL}) (?:of )?(?=[a-z]|\\d+pct|\\d+(?:p\\d+)? ?(?:lbs?|pounds?|oz|ounces?|gal|gall?ons?|kgs?|kilos?|g|ml)\\b)(?!per\\b|each\\b|a case|of\\b)`, "g");
@@ -125,8 +128,17 @@ const LOOSELY = new RegExp(`\\b(?:a |some )?(?:${SOME})(?: more)? of (?=[a-z])`,
 /** Without the characters nobody can see, and with every kind of dash as a hyphen. */
 export const visible = (text: string) => text.replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ");
 
-/** One spelling, one spacing and one set of units, before anything is looked up. How many they want is left out unless `amounts` keeps it. */
-export function tidy(text: string, amounts = false): string[] {
+const tidied = new Map<string, readonly string[]>();
+/** One spelling, one spacing and one set of units, before anything is looked up. How many they want is left out. */
+export function tidy(text: string): string[] {
+  // A long order asks about the same words many times over.
+  const before = tidied.get(text) ?? tidyUp(text);
+  if (tidied.size > 2000) tidied.clear();
+  tidied.set(text, before);
+  return [...before];
+}
+
+function tidyUp(text: string): string[] {
   let folded = space(
     fold(
       visible(text)
@@ -143,12 +155,12 @@ export function tidy(text: string, amounts = false): string[] {
     .replace(/\b[a-z]+\b/g, (word) => NUMBERS[word] ?? word)
     .replace(/\bhalf (?=gal|pound|lb)/g, "0p5")
     // "Box of 24 pouches" is a size.
-    .replace(QUANTITY, (all, at: number, whole: string) => (/\b(?:box|case|pack|bag) of $/.test(whole.slice(0, at)) || amounts ? all : ""))
-    .replace(LOOSELY, amounts ? "$&" : "")
+    .replace(QUANTITY, (all, at: number, whole: string) => (/\b(?:box|case|pack|bag) of $/.test(whole.slice(0, at)) ? all : ""))
+    .replace(LOOSELY, "")
     // "2x caramel syrup"
-    .replace(/^(?:x ?\d+|\d+ ?x) (?=[a-z])/, amounts ? "$&" : "")
+    .replace(/^(?:x ?\d+|\d+ ?x) (?=[a-z])/, "")
     // "earl grey 2 boxes", "super crema x3".
-    .replace(/([a-z]) (?:\d+ (?:cases|boxes|bags|bottles|jugs|jars|cartons|pouches|cans|units)|x ?\d+|\d+ ?x)$/, amounts ? "$&" : "$1")
+    .replace(/([a-z]) (?:\d+ (?:cases|boxes|bags|bottles|jugs|jars|cartons|pouches|cans|units|cs|ctns?|btls?|bx)|x ?\d+|\d+ ?x)$/, "$1")
     .replace(/\b(?:box|case|pack|bag)(?:es|s)? of (\d+)\b/g, (all, n: string) => `${all.startsWith("box") ? "box " : all.startsWith("case") ? "case " : ""}${n}ct`)
     .replace(/\b(\d+) (jars? |bags? |bottles? )?(?:per|a|to a) (case|box)\b/g, "$1ct $2$3")
     .replace(/(\d) ?([a-z]+)\b/g, (all, n: string, word: string) => (unit(word) ? `${n}${unit(word)}` : all))
@@ -160,7 +172,7 @@ export function tidy(text: string, amounts = false): string[] {
 export const isSize = (word: string) => /^\d+(?:(?:p|to)\d+)?(?:gal|lb|oz|kg|g|ml|l|ct)?$/.test(word) || (word.length > 1 && unit(word) === word);
 
 /** Real spellings, and the usual misspellings, of the same word. */
-export const SAME: Record<string, string> = {
+export const SAME = table<string>({
   cream: "creme",
   flavour: "flavor",
   flavoured: "flavor",
@@ -196,7 +208,7 @@ export const SAME: Record<string, string> = {
   frapucino: "frappe",
   camomile: "chamomile",
   strawbery: "strawberry",
-};
+});
 
 /** Letters added, dropped, changed or swapped with a neighbor to turn one word into the other. */
 export function slips(a: string, b: string): number {
@@ -223,6 +235,8 @@ export function closest(list: string[], word: string): string[] {
   guesses.set(list, seen);
   const before = seen.get(word);
   if (before) return before;
+  // Nothing here is this long, and working that out letter by letter would hold up the page.
+  if (word.length > 24) return [];
   const mixed = word.length > 4 ? list.filter((t) => t[0] === word[0] && letters(t) === letters(word)) : [];
   const best = mixed.length > 0 ? mixed : searchItems(list, word, (t) => t);
   seen.set(word, best);
