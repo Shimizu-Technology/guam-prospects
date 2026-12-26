@@ -59,6 +59,8 @@ const DRY = "Let dishes air dry, or rinse them with drinking water."; // f15
 export const FRESH = "Mix a fresh sink as soon as the water is dirty or diluted."; // f16
 export const NOT_ENOUGH =
   "The label lists Listeria, Salmonella and E. coli O157:H7 only at 200 to 400 ppm."; // f16
+export const RANGE_USED =
+  "This sheet uses 200 to 400 because the label’s longer list of germs, with Listeria, Salmonella and E. coli O157:H7, needs it."; // f11 f16
 export const HARDNESS = "For water up to 500 ppm hardness."; // f16
 
 export const TESTS: Record<TestId, StripTest> = {
@@ -72,8 +74,8 @@ export const TESTS: Record<TestId, StripTest> = {
     where: "in a low-temp dish machine with an automatic dispensing system. Don’t use it on silver or silver plate.",
     reg: "Reg. No. 1677-52",
     note: "High-temp machines sanitize with heat, so this check isn’t for them.",
-    // Past 200 is over the label. Below that, the number farther from 100 is always the safer answer.
-    between: "Past 200? Tap Over 200. Otherwise tap the one farther from 100.",
+    // Between two numbers, the one farther from 100 is always the safer answer. Past 200 is over the label.
+    between: "Between two numbers? Tap the one farther from 100. Past 200? Tap Over 200.",
     caution: "For automatic dispensing systems. Not for silver or silver plate.",
     readings: [
       { mark: "0", color: "#F1EDE6", ink: "dark", act: "Stop and adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${ASK_FIRST}`, out: true },
@@ -93,13 +95,13 @@ export const TESTS: Record<TestId, StripTest> = {
     short: "Oasis™ 146",
     where: "in the third sink, after dishes are washed and rinsed. For water up to 500 ppm hardness.",
     reg: "Reg. No. 1677-198",
-    // Past 400 is over the label, under 200 needs a fresh sink, and 200 to 400 is all handled the same way.
-    between: "Past 400? Tap Over 400. Otherwise tap the lower one.",
+    // Under 200 needs a fresh sink, 200 to 400 is all handled the same way, and past 400 is over the label.
+    between: "Between two numbers? Tap the lower one. Past 400? Tap Over 400.",
     caution: "At 200 to 400 ppm, for water up to 500 ppm hardness.",
     readings: [
       { mark: "0", color: "#F3B63F", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
       { mark: "150", past: "Under", color: "#D6B747", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
-      { mark: "150", word: "aim for 200", color: "#A9B25A", ink: "dark", act: "Mix a fresh sink at 200 and test again.", why: `${NOT_ENOUGH} ${ASK_FIRST}`, out: true },
+      { mark: "150", word: "aim for 200", color: "#A9B25A", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `${NOT_ENOUGH} Test the new sink. ${ASK_FIRST}`, out: true },
       { mark: "200", word: "in range", color: "#7CA875", ink: "dark", act: "Keep dishes in it for at least 1 minute.", why: `Then drain and air dry. No rinse. ${FRESH}` },
       { mark: "400", word: "highest", color: "#2B7063", ink: "light", act: "Keep dishes in it for at least 1 minute.", why: `Then drain and air dry. No rinse. ${FRESH} 400 is the highest the label allows.` },
       { mark: "400", past: "Over", color: "#14434C", ink: "light", act: "Stop and mix a fresh sink at 200.", why: `The label’s highest is 400. Test the new sink. ${ASK_FIRST}`, out: true },
@@ -112,7 +114,8 @@ export const OTHER_PRODUCT = "Using another product? Follow its label.";
 /** Said above the chart, where nobody can miss it. */
 export const COLORS_NOTE = "Colors are decoration only.";
 
-export const WHAT_WE_DO = "Ecolab’s Guam office, in Harmon. Ask about dish machines, sanitizers and laundry."; // f2 f8 f12
+export const WHO = "Ecolab’s Guam office, in Harmon."; // f2
+export const WHAT_WE_DO = "Ask about dish machines, sanitizers and laundry."; // f8 f12
 
 export const AVAILABILITY =
   "The Harmon office will tell you what’s available on Guam.";
@@ -128,7 +131,8 @@ export interface Pad {
   program?: string;
   color: string;
   sentence: string;
-  names: string[];
+  /** Each name, and the row on the products page that has it. */
+  names: [name: string, row: string][];
   /** The link to this group on the products page. Only groups with packs promise pack sizes. */
   more: string;
 }
@@ -143,7 +147,11 @@ export const PADS: Pad[] = [
     inAsk: "dish machines",
     color: "#685990",
     sentence: "Dish machines to lease, the detergents and sanitizers that go in them, and training for the staff who run them.", // f8 f9
-    names: ["Ultra San™", "SMARTPOWER™", "Solid Power™ XL"],
+    names: [
+      ["Ultra San™", "ultra-san"],
+      ["SMARTPOWER™", "smartpower"],
+      ["Solid Power™ XL", "solid-power-xl"],
+    ],
     more: PACKS,
   },
   {
@@ -152,7 +160,12 @@ export const PADS: Pad[] = [
     inAsk: "sinks and surfaces",
     color: "#7CA875",
     sentence: "Sanitizer for the third sink, and cleaners for counters, grease, lime and stainless steel.", // f11 f14
-    names: ["Oasis™ 146 Multi-Quat Sanitizer", "Sink & Surface Cleaner Sanitizer", "Lime-A-Way", "Orange Force"],
+    names: [
+      ["Oasis™ 146 Multi-Quat Sanitizer", "oasis-146"],
+      ["Sink & Surface Cleaner Sanitizer", "sink-surface"],
+      ["Lime-A-Way", "hand-dishwashing"],
+      ["Orange Force", "orange-force"],
+    ],
     more: PACKS,
   },
   {
@@ -161,7 +174,10 @@ export const PADS: Pad[] = [
     inAsk: "the bar",
     color: "#E2A33B",
     sentence: "Detergent for bar glasses, water filtration, and mats for behind the bar.", // f14
-    names: ["Liquid Bar Glass Detergent", "Interlocking Bar Mat and Strips"],
+    names: [
+      ["Liquid Bar Glass Detergent", "bar-glass"],
+      ["Interlocking Bar Mat and Strips", "bar-mat"],
+    ],
     more: PACKS,
   },
   {
@@ -170,7 +186,11 @@ export const PADS: Pad[] = [
     inAsk: "laundry",
     color: "#5C93B8",
     sentence: "Detergents, stain removers and dispensing equipment for hotels that wash their own linens.", // f12
-    names: ["Aquanomic™ 2.0 Low-Temp Laundry", "Aquanomic™ BioCare Solid Laundry", "StainBlaster™"],
+    names: [
+      ["Aquanomic™ 2.0 Low-Temp Laundry", "aquanomic"],
+      ["Aquanomic™ BioCare Solid Laundry", "aquanomic"],
+      ["StainBlaster™", "stainblaster"],
+    ],
     more: "See the laundry products",
   },
   {
@@ -179,7 +199,11 @@ export const PADS: Pad[] = [
     inAsk: "hand soap and sanitizer",
     color: "#D9827B",
     sentence: HANDS,
-    names: ["Foam hand sanitizer", "Hand soap", "Touch-free dispensers"],
+    names: [
+      ["Foam hand sanitizer", "hand-care"],
+      ["Hand soap", "hand-care"],
+      ["Touch-free dispensers", "hand-care"],
+    ],
     more: "See the hand products",
   },
   {
@@ -189,7 +213,11 @@ export const PADS: Pad[] = [
     program: "Pest control",
     color: "#8A7156",
     sentence: "Commercial programs for cockroaches, rodents, flies, bed bugs, ants and termites. Ask whether they run on Guam.", // f13
-    names: ["FoodProtect", "HotelProtect", "Ecolab Pest Intelligence"],
+    names: [
+      ["FoodProtect", "pest-elimination"],
+      ["HotelProtect", "pest-elimination"],
+      ["Ecolab Pest Intelligence", "pest-elimination"],
+    ],
     more: "See the pest programs",
   },
 ];
@@ -394,7 +422,17 @@ export const PRODUCTS: Product[] = [
 export const SHARED_CODE = {
   code: "6102047",
   items: [
-    { id: "sink-surface", pack: "4 × 1 gal", label: "Sink & Surface Cleaner Sanitizer, 4 × 1 gal" },
-    { id: "dry-wipe", pack: "6 empty canisters", label: "Empty canisters for dry wipes, 6 in a pack" },
+    {
+      id: "sink-surface",
+      pack: "4 × 1 gal",
+      label: "Sink & Surface Cleaner Sanitizer, 4 × 1 gal",
+      flag: "6102047 is also printed for empty wipe canisters. Say which one you want.",
+    },
+    {
+      id: "dry-wipe",
+      pack: "6 empty canisters",
+      label: "Empty canisters for dry wipes, 6 in a pack",
+      flag: "6102047 is also printed for Sink & Surface Cleaner Sanitizer, 4 × 1 gal. Say which one you want.",
+    },
   ],
 };

@@ -1,5 +1,5 @@
 import { TapedSheet, TileWall } from "../components/WallSheet";
-import { BRANCH, FRESH, HARDNESS, NOT_ENOUGH, OTHER_PRODUCT, TESTS } from "../data";
+import { BRANCH, FRESH, HARDNESS, OTHER_PRODUCT, RANGE_USED, TESTS } from "../data";
 
 const HALVES = [
   ["Mon", "Tue", "Wed", "Thu"],
@@ -51,13 +51,6 @@ export function RangesPage() {
   const { chlorine, quat } = TESTS;
   return (
     <TileWall className="eg-ranges">
-      <div className="eg-print-bar">
-        <p>One letter-size page. It prints in black to save ink.</p>
-        <button type="button" className="eg-button" onClick={() => window.print()}>
-          Print the sheet
-        </button>
-      </div>
-
       <TapedSheet className="eg-sheet-full">
         <h1>Sanitizer ranges</h1>
 
@@ -74,7 +67,7 @@ export function RangesPage() {
               <p>Stop if it reads under 50 or over 200.</p>
               <p>Adjust the dispenser. Test again.</p>
             </div>
-            <p>From 50 to 200 but not at 100? Adjust the dispenser toward 100. Then test again.</p>
+            <p>Test the final rinse periodically. From 50 to 200 but not at 100? Adjust the dispenser toward 100. Then test again.</p>
             <p>Let dishes air dry, or rinse them with drinking water. Don’t use it on silver or silver plate.</p>
             <p>For automatic dispensing systems. High-temp machines sanitize with heat, so this range isn’t for them.</p>
           </section>
@@ -91,12 +84,20 @@ export function RangesPage() {
               <p>Stop if it reads under 200 or over 400.</p>
               <p>Mix a fresh sink at 200. Test again.</p>
             </div>
-            <p className="eg-field-limit">At least 1 minute. Drain, air dry, no rinse.</p>
-            <p>Wash and rinse first. {FRESH}</p>
+            <p>First wash, then rinse with drinking water.</p>
+            <p className="eg-field-limit">Keep in it at least 1 minute. Drain and air dry. No rinse.</p>
+            <p>{FRESH}</p>
             <p>
-              {HARDNESS} {NOT_ENOUGH}
+              {RANGE_USED} {HARDNESS}
             </p>
           </section>
+        </div>
+
+        <div className="eg-print-bar">
+          <p>One letter-size page, with a week’s log. It prints in black to save ink.</p>
+          <button type="button" className="eg-button" onClick={() => window.print()}>
+            Print the sheet
+          </button>
         </div>
 
         <section className="eg-steps">
@@ -115,7 +116,6 @@ export function RangesPage() {
           </p>
         </section>
 
-        <p className="eg-log-line">The printed sheet has a week’s log.</p>
         <section className="eg-log">
           <h2>
             <span>Test log, ppm</span> <span>Week of</span>

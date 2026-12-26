@@ -1,6 +1,6 @@
 import type { Pad, Product, Reading, StripTest } from "./data.ts";
 import { amount, SHARED_CODE } from "./data.ts";
-import { includes, packOf, same, type Found } from "./find.ts";
+import { includes, notListed, packOf, same, type Found, type Want } from "./find.ts";
 
 /** One question about one thing, ready to preview. */
 export interface AskAbout {
@@ -58,7 +58,7 @@ const ASKED: Record<string, Asked[]> = {
   ],
   "hand-dishwashing": [
     which(/hard water|calcium/i, "delimers", "for hard water scale"),
-    which(/de-? ?lim|de-? ?scal|\blime\b(?!.?a)|\bscale\b/i, "delimers"),
+    which(/de-? ?lim|de-? ?scal|\blime\b(?!.?a)|lime ?scale|\bscale\b/i, "delimers"),
     which(/pre-? ?soak/i, "presoaks"),
     which(/detergent/i, "dish detergents"),
     which(/soap|liquid/i, "dish soaps"),
@@ -105,6 +105,20 @@ function named(p: Product, typed: string): string | undefined {
   return part.length === 1 ? part[0] : undefined;
 }
 
+/** What they want done, put to the office about one thing or about nothing in particular. */
+const WANT: Record<Want, [title: string, question: (thing?: string) => string]> = {
+  repair: ["a repair", (thing) => (thing ? `Can you help us with service for ${thing}?` : "Can you help us with service or a repair?")],
+  jobs: ["jobs", () => "Are you hiring on Guam?"],
+  parts: ["parts", (thing) => `Do you have parts${thing ? ` for ${thing}` : ""} on Guam?`],
+  delivery: ["delivery", (thing) => `Can you deliver ${thing ?? "to us"} on Guam?`],
+  // The label decides the dose, so the site never does.
+  mix: ["using it", (thing) => (thing ? `What does the label say about using ${thing}?` : "How do we find the directions for a product?")],
+  price: ["prices", (thing) => (thing ? `What is the price of ${thing}?` : "Can you send us prices?")],
+};
+/** What needs service, in the buyer's kitchen. */
+const OURS: Record<string, string> = { dishmachines: "our dish machine", "hand-care": "our dispenser", aquanomic: "our laundry equipment", filtration: "our water filter" };
+const SILVER: [string, string] = ["Label says", "Ultra San™ is not for silver or silver plate."];
+
 export function askAboutProduct(p: Product, found: Found | null): AskAbout {
   const asked = found?.asked;
   const base: [string, string][] = [[p.program ? "Program" : "Product", p.name]];
@@ -113,9 +127,23 @@ export function askAboutProduct(p: Product, found: Found | null): AskAbout {
   if (found?.silver) {
     return {
       title: "Ask about silver",
-      about: [...looking, ["Label says", "Ultra San™ is not for silver or silver plate."]],
-      question: `Which ${/saniti|chlorine|bleach/i.test(asked ?? "") ? "sanitizer" : "product"} do you have on Guam that is safe on silver?`,
+      about: [...looking, SILVER],
+      question: /\bsilver power\b/i.test(asked ?? "")
+        ? "Is Solid Silver Power available on Guam?"
+        : `Which ${/saniti|chlorine|bleach|ultra|oasis|quat/i.test(asked ?? "") ? "sanitizer" : "product"} do you have on Guam that is safe on silver?`,
     };
+  }
+  // A size this isn't listed in goes in the message as typed, and no listed pack goes with it.
+  const other = notListed(p, found);
+  if (other) {
+    return {
+      title: `Ask about ${p.inAsk ?? p.name}`,
+      about: [...looking, ...base, ["Size", `${other} (not on the list)`], ...caution(p)],
+      question: `Can we get ${p.inAsk ?? p.name} in that size on Guam?`,
+    };
+  }
+  if (found?.heat) {
+    return { title: "Ask about high-temp machines", about: [...looking, ...base], question: "What do we need for a high-temp dish machine?" };
   }
 
   const packs = (p.packs ?? []).map(packLabel);
@@ -124,6 +152,18 @@ export function askAboutProduct(p: Product, found: Found | null): AskAbout {
   const pick = packs.length > 1 ? { ...PACK, options: [...packs, NOT_SURE], chosen: pack && packLabel(pack) } : undefined;
 
   const name = asked && named(p, asked);
+  if (found?.wants) {
+    const [title, question] = WANT[found.wants];
+    // "Dish machine lease price" is about the lease.
+    if (!/\b(?:rent|leas)/i.test(asked ?? "")) {
+      return {
+        title: `Ask about ${title}`,
+        about: [...looking, ...base, ...one, ...caution(p)],
+        question: question(found.wants === "repair" ? (OURS[p.id] ?? p.name) : name || p.inAsk || p.name),
+        pick,
+      };
+    }
+  }
   if (name) {
     const type = /\b(?:rent|leas)/i.test(asked) ? `Can we ${/rent/i.test(asked) ? "rent or lease" : "lease"} the ${name} on Guam?` : undefined;
     return {
@@ -154,22 +194,22 @@ export const askAboutSharedCode = (): AskAbout => ({
   question: `Is ${SHARED_CODE.code} available on Guam?`,
 });
 
-export function askAboutStrips(asked = ""): AskAbout {
+export function askAboutStrips(asked = "", silver = false): AskAbout {
   const chlorine = /chlor|bleach|dish|low|ultra/i.test(asked);
   const quat = /quat|third|3|sink|oasis|qt/i.test(asked);
   const kind = chlorine === quat ? "" : chlorine ? "chlorine " : "quat ";
   return {
     title: `Ask about ${kind}test strips`,
-    about: [["Looking for", asked || "Test strips"]],
+    about: [["Looking for", asked || "Test strips"], ...(silver ? [SILVER] : [])],
     line: { label: "Sanitizer you use (optional)", row: "We use", value: "" },
     question: `Which ${kind}test strips fit our sanitizer?`,
   };
 }
 
-export const askAboutMissing = (asked: string): AskAbout => ({
-  title: `Ask about “${asked}”`,
+export const askAboutMissing = (asked: string, wants?: Want): AskAbout => ({
+  title: wants ? `Ask about ${WANT[wants][0]}` : "Ask about this",
   about: [["Looking for", asked]],
-  question: "Do you have this on Guam, or something like it?",
+  question: wants ? WANT[wants][1]() : "Do you have this on Guam, or something like it?",
 });
 
 export const askAboutPad = (pad: Pad): AskAbout => ({

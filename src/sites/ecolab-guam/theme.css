@@ -239,11 +239,16 @@
   font-size: clamp(2rem, 10.6vw, 3.6rem);
 }
 .eg-what {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 550;
   line-height: 1.35;
-  text-wrap: balance;
+}
+.eg-what b {
+  display: block;
+  font-size: min(20px, 5.4vw);
+  font-weight: 650;
+  line-height: 1.25;
 }
 .eg-hint {
   margin-top: 9px;
@@ -321,7 +326,11 @@
   background: var(--band-color);
   color: var(--ink);
   text-align: left;
-  transition: background-color 420ms ease calc(var(--i) * 35ms);
+  touch-action: manipulation;
+  /* The number's own color changes with the band's, so it's never pale on pale. */
+  transition:
+    background-color 180ms ease calc(var(--i) * 20ms),
+    color 180ms ease calc(var(--i) * 20ms);
 }
 .eg-band[data-ink="light"] {
   color: #ffffff;
@@ -338,9 +347,14 @@
   font: 600 28px/1 var(--d-font-display);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-}
-.eg-mark {
   white-space: nowrap;
+}
+/* Says what the numbers are, once, over the first of them. */
+.eg-unit {
+  padding: 0 var(--edge) 3px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.2;
 }
 .eg-mark small {
   font-size: 0.66em;
@@ -357,12 +371,18 @@
 }
 
 .eg-strip {
-  --w: clamp(112px, 34vw, 220px);
+  /* One band, as a share of the chart, so a resized window doesn't set the paper sliding. */
+  --one: calc(100% / 6);
   position: absolute;
-  top: calc(var(--from) * var(--row));
-  right: var(--edge);
-  width: var(--w);
-  height: calc((var(--to) - var(--from)) * var(--row));
+  inset: 0 var(--edge) 0 auto;
+  width: clamp(88px, 26vw, 116px);
+  /* Blank paper lets a tap through to the color under it. */
+  pointer-events: none;
+}
+.eg-paper {
+  position: absolute;
+  inset: calc(var(--from) * var(--one)) 0 auto;
+  height: calc((var(--to) - var(--from)) * var(--one));
   background: var(--fiber), linear-gradient(90deg, #efece5, var(--paper) 9% 84%, #e9e5dc);
   box-shadow:
     0 0 1px rgb(20 20 40 / 0.5),
@@ -371,12 +391,10 @@
   transition:
     top 300ms var(--ease-out),
     height 300ms var(--ease-out);
-  /* Blank paper lets a tap through to the color under it. */
-  pointer-events: none;
 }
 .eg-pad {
   position: absolute;
-  inset: calc((var(--p) + 0.04 - var(--from)) * var(--row)) 8px auto;
+  inset: calc((var(--p) + 0.04) * var(--one)) 7px auto;
   height: calc(var(--row) * 0.92);
   display: grid;
   place-items: center;
@@ -410,33 +428,65 @@
 }
 .eg-pad svg {
   position: relative;
-  width: 60px;
+  width: min(84px, 86%);
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transform: rotate(90deg) scale(0.6);
-}
-.eg-pad-none {
-  position: relative;
-  font: 600 32px/1 var(--d-font-display);
 }
 .eg-pad path[data-off] {
   opacity: 0.22;
 }
-.eg-chart[data-held] :is(.eg-strip, .eg-pad) {
+/* In the hand, the pad keeps up with the finger. */
+.eg-chart[data-held] :is(.eg-pad, .eg-print) {
   transition: none;
 }
 .eg-chart[data-held] .eg-pad {
   cursor: grabbing;
 }
+/* A tap on the blank pad points back to the numbers. */
+.eg-act[data-asked] {
+  text-decoration: underline;
+  text-decoration-color: var(--blue);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eg-chart[data-asked="odd"] .eg-mark {
+    animation: eg-point-odd 420ms ease-in-out calc(var(--i) * 45ms);
+  }
+  .eg-chart[data-asked="even"] .eg-mark {
+    animation: eg-point-even 420ms ease-in-out calc(var(--i) * 45ms);
+  }
+}
+.eg-mark {
+  transform-origin: 0 50%;
+}
+@keyframes eg-point-odd {
+  45% {
+    transform: scale(1.28);
+  }
+}
+@keyframes eg-point-even {
+  45% {
+    transform: scale(1.28);
+  }
+}
 
+/* All the answers share one place, as tall as the longest, so nothing on the page moves. */
 .eg-below {
+  display: grid;
   padding: 16px var(--edge) 0;
 }
+.eg-below > .eg-answer {
+  grid-area: 1 / 1;
+}
+.eg-answer:not([data-on]) {
+  visibility: hidden;
+}
 /* In one column the reason comes right after the action. In two it sits beside it. */
-:is(.eg-below, .eg-print) {
+:is(.eg-answer, .eg-print) {
   display: flex;
   flex-direction: column;
 }
@@ -525,8 +575,17 @@
 /* A phone with its browser bars showing: tighten so the answer still fits. */
 @media (max-width: 599px) and (max-height: 740px) {
   .eg-hero h1 {
-    font-size: min(10.4vw, 37px);
-    line-height: 0.95;
+    font-size: 8vw;
+    white-space: nowrap;
+  }
+  .eg-hint {
+    margin-top: 5px;
+  }
+  .eg-chart {
+    --row: 44px;
+  }
+  .eg-number {
+    font-size: 34px;
   }
   .eg-hero-head {
     padding-top: 8px;
@@ -535,20 +594,33 @@
     margin-bottom: 4px;
   }
   .eg-switch {
-    margin-block: 0 8px;
+    margin-block: 0 4px;
+  }
+  .eg-switch button {
+    padding-block: 5px 12px;
+  }
+  .eg-unit {
+    padding-bottom: 1px;
+    line-height: 1.05;
   }
   .eg-below {
-    padding-top: 10px;
+    padding-top: 6px;
+  }
+  .eg-number + .eg-act {
+    margin-top: 2px;
   }
 }
 
 /* A tablet has room for the reason beside the action. */
 @media (min-width: 600px) and (max-width: 999px) {
   .eg-below {
+    padding-top: 26px;
+  }
+  .eg-answer {
     display: grid;
     grid-template-columns: 1fr 1.1fr;
+    align-content: start;
     gap: 0 36px;
-    padding-top: 26px;
   }
   .eg-below .eg-col {
     display: block;
@@ -565,8 +637,8 @@
   .eg-hero {
     display: flex;
     flex-direction: column;
-    /* Notice and header above. */
-    min-height: calc(100svh - 97px);
+    /* Notice and header above. A tall window doesn't stretch the chart. */
+    min-height: min(calc(100svh - 97px), 860px);
   }
   .eg-hero-head {
     display: flex;
@@ -574,6 +646,15 @@
     justify-content: space-between;
     gap: 40px;
     padding-block: 16px 18px;
+  }
+  /* In the corner of the first band, over its number. */
+  .eg-unit {
+    position: relative;
+    z-index: 1;
+    height: 0;
+    padding: 0 0 0 clamp(16px, 1.8vw, 30px);
+    font-size: 17px;
+    line-height: 30px;
   }
   .eg-hero h1 {
     font-size: clamp(3.1rem, 5.4vw, 6.6rem);
@@ -620,7 +701,7 @@
     container-type: inline-size;
     flex: 1;
     height: auto;
-    min-height: calc(var(--num) + var(--strip) + 98px);
+    min-height: calc(var(--num) + var(--strip) + 104px);
   }
   .eg-bands {
     position: absolute;
@@ -632,7 +713,7 @@
     align-items: flex-start;
     justify-content: flex-start;
     gap: 5px;
-    padding: 18px 6px 0 clamp(16px, 1.8vw, 30px);
+    padding: 28px 6px 0 clamp(16px, 1.8vw, 30px);
   }
   .eg-mark {
     font-size: var(--num);
@@ -650,11 +731,14 @@
    */
   .eg-strip {
     --band: calc(100cqw / 6);
-    top: calc(var(--num) + 62px);
-    right: auto;
-    left: calc(var(--from) * var(--band));
-    width: calc((var(--to) - var(--from)) * var(--band));
+    inset: calc(var(--num) + 70px) 0 auto;
+    width: auto;
     height: var(--strip);
+  }
+  .eg-paper {
+    inset: 0 auto 0 calc(var(--from) * var(--one));
+    width: calc((var(--to) - var(--from)) * var(--one));
+    height: auto;
     background: var(--fiber), linear-gradient(#f3f0ea, var(--paper) 10% 82%, #ebe7de);
     box-shadow:
       0 0 1px rgb(20 20 40 / 0.5),
@@ -665,7 +749,7 @@
       width 240ms var(--ease-out);
   }
   .eg-pad {
-    inset: 18px auto 18px calc((var(--p) + 0.08 - var(--from)) * var(--band));
+    inset: 18px auto 18px calc((var(--p) + 0.08) * var(--one));
     width: calc(var(--band) * 0.84);
     height: auto;
     transition: left 240ms var(--ease-out);
@@ -673,28 +757,29 @@
     z-index: 1;
   }
   .eg-pad svg {
-    width: 84px;
-    transform: none;
-  }
-  .eg-pad-none {
-    font-size: 84px;
+    width: min(118px, 74%);
   }
   .eg-print {
     position: absolute;
     inset-block: 0;
     justify-content: center;
-    width: calc(var(--band) * 2.7);
-    transition: left 240ms var(--ease-out);
+    width: calc(min(4.3, var(--room)) * var(--one));
+    transition:
+      left 240ms var(--ease-out),
+      width 240ms var(--ease-out);
   }
+  /* The words take the paper there is, up to a comfortable line, and never run off it. */
   .eg-print[data-side="right"] {
-    left: calc((var(--p) + 1.12 - var(--from)) * var(--band));
+    --room: calc(4.76 - var(--p));
+    left: calc((var(--p) + 1.12) * var(--one));
   }
   .eg-print[data-side="left"] {
-    left: calc((var(--p) - 2.82 - var(--from)) * var(--band));
+    --room: calc(var(--p) - 0.24);
+    left: calc((var(--p) - 0.12 - min(4.3, var(--room))) * var(--one));
   }
   /* An unused strip lies right across, with the blank pad between its two halves. */
   .eg-print[data-side="both"] {
-    left: calc((0.24 - var(--from)) * var(--band));
+    left: calc(0.24 * var(--band));
     display: grid;
     grid-template-columns: 2.2fr 2.16fr;
     column-gap: calc(var(--band) * 1.16);
@@ -711,6 +796,12 @@
   }
   .eg-act {
     font-size: 25px;
+  }
+  .eg-print[data-side="both"] {
+    transition: opacity 120ms ease;
+  }
+  .eg-chart[data-held] .eg-print[data-side="both"] {
+    opacity: 0;
   }
   .eg-print[data-side="both"] .eg-act {
     font-size: clamp(30px, 3.7cqw, 62px);
@@ -763,6 +854,16 @@
   .eg-number + .eg-act {
     margin-top: 8px;
   }
+  /* At either end of the chart there's twice the paper. */
+  .eg-print[data-wide] .eg-number {
+    font-size: clamp(62px, 5.6cqw, 104px);
+  }
+  .eg-print[data-wide] .eg-act {
+    font-size: clamp(29px, 2.55cqw, 48px);
+  }
+  .eg-print[data-wide] :is(.eg-why, .eg-for) {
+    font-size: clamp(18px, 1.42cqw, 23px);
+  }
   .eg-print :is(.eg-why, .eg-for) {
     font-size: clamp(17px, 1.22cqw, 20px);
   }
@@ -785,14 +886,14 @@
     margin-top: 8px;
   }
   .eg-band {
-    padding-top: 14px;
+    padding-top: 25px;
   }
   .eg-chart {
     --strip: 304px;
-    min-height: calc(var(--num) + var(--strip) + 74px);
+    min-height: calc(var(--num) + var(--strip) + 80px);
   }
   .eg-strip {
-    top: calc(var(--num) + 52px);
+    top: calc(var(--num) + 62px);
   }
   .eg-number {
     font-size: 46px;
@@ -802,7 +903,7 @@
 @media (min-width: 1240px) and (min-height: 741px) and (max-height: 880px) {
   .eg-chart {
     --strip: 354px;
-    min-height: calc(var(--num) + var(--strip) + 90px);
+    min-height: calc(var(--num) + var(--strip) + 94px);
   }
   .eg-note {
     padding-block: 11px 10px;
@@ -816,7 +917,12 @@
 @media (min-width: 1240px) and (min-height: 741px) and (max-height: 785px) {
   .eg-chart {
     --strip: 298px;
-    min-height: calc(var(--num) + var(--strip) + 84px);
+    min-height: calc(var(--num) + var(--strip) + 88px);
+  }
+}
+@media (min-width: 1240px) and (max-height: 670px) {
+  .eg-chart {
+    --strip: 282px;
   }
 }
 @media (min-width: 1000px) and (max-width: 1239px) and (max-height: 740px) {
@@ -827,7 +933,10 @@
 @media (min-width: 1000px) and (prefers-reduced-motion: no-preference) {
   /* Just long enough for the pad to clear the space the words go in. */
   .eg-print:not([data-side="both"]) {
-    animation: eg-print 100ms ease-out 50ms backwards;
+    animation: eg-print 100ms ease-out 150ms backwards;
+  }
+  .eg-chart[data-held] .eg-print:not([data-side="both"]) {
+    animation-delay: 0ms;
   }
 }
 @keyframes eg-print {
@@ -958,9 +1067,32 @@
 .eg-stop-side ul {
   margin-block: 14px 16px;
 }
-.eg-stop-side li {
-  padding-block: 3px;
+.eg-stop-side li a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue);
   font-weight: 650;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+@media (hover: hover) {
+  .eg-stop-side li a:hover {
+    color: var(--ink);
+  }
+}
+/* On a tablet the strip stands on the left and the open pad's text fills the space beside it. */
+@media (min-width: 600px) and (max-width: 859px) {
+  .eg-stops {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 28px;
+  }
+  .eg-stops .eg-stop-text {
+    padding: 28px var(--edge) 0 0;
+  }
 }
 
 @media (min-width: 860px) {
@@ -996,7 +1128,7 @@
   }
   .eg-long .eg-stop-pad {
     width: calc(100% - 8px);
-    height: clamp(120px, 12vw, 190px);
+    height: clamp(96px, 9.5vw, 136px);
   }
   .eg-long .eg-stop-name {
     font-size: clamp(20px, 1.95vw, 28px);
@@ -1005,8 +1137,8 @@
     display: grid;
     grid-template-columns: 1.25fr 1fr;
     gap: 72px;
-    min-height: 330px;
-    padding-top: 52px;
+    min-height: 240px;
+    padding-top: 40px;
   }
   .eg-stop-text h3 {
     display: none;
@@ -1021,7 +1153,6 @@
     margin-block: 0 26px;
   }
   .eg-stop-side li {
-    padding-block: 9px;
     border-bottom: 1px solid var(--rule);
     font-size: 20px;
   }
@@ -1160,7 +1291,7 @@
 }
 
 .eg-ranges {
-  padding: 24px 12px 64px;
+  padding: 34px 12px 64px;
 }
 .eg-print-bar {
   display: flex;
@@ -1168,10 +1299,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  max-width: 816px;
-  margin: 0 auto 44px;
-  padding: 14px 18px;
-  background: #ffffff;
+  margin-top: 24px;
+  padding-block: 14px;
+  border-block: 1px solid var(--rule);
+}
+.eg-print-bar p {
+  flex: 1 1 260px;
 }
 .eg-sheet-full {
   max-width: 816px;
@@ -1258,18 +1391,10 @@
 .eg-log {
   margin-top: 28px;
 }
-.eg-log-line {
-  display: none;
-}
 /* An empty log is no use on a phone, but it still prints from one. */
 @media screen and (max-width: 719px) {
   .eg-log {
     display: none;
-  }
-  .eg-log-line {
-    display: block;
-    margin-top: 24px;
-    font-weight: 600;
   }
 }
 .eg-log h2 {
@@ -1339,7 +1464,7 @@
 }
 @media (min-width: 860px) {
   .eg-ranges {
-    padding: 32px var(--edge) 104px;
+    padding: 48px var(--edge) 104px;
   }
   .eg-sheet-full {
     padding: 56px 48px 44px;
@@ -1419,9 +1544,6 @@
   font-weight: 650;
   line-height: 1.15;
 }
-.eg-jump .eg-stop-pad {
-  display: none;
-}
 .eg-results {
   padding-bottom: 40px;
   scroll-margin-top: calc(100px - 16px - var(--hdr));
@@ -1492,6 +1614,17 @@
   padding-block: 9px 10px;
   line-height: 1.42;
   border-bottom: 1px solid var(--rule);
+}
+.eg-row {
+  scroll-margin-top: calc(118px - 16px - var(--hdr));
+}
+/* The row a link from another page came for. */
+.eg-row[data-here] h3 {
+  text-decoration: underline;
+  text-decoration-color: var(--pad);
+  text-decoration-thickness: 4px;
+  text-underline-offset: 4px;
+  line-height: 1.32;
 }
 .eg-row h3 {
   font: 600 22px/1.15 var(--d-font-display);
@@ -1596,17 +1729,10 @@
     padding: 0;
   }
   .eg-jump a {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+    border-bottom: 6px solid var(--pad);
     color: var(--ink);
     font-size: 17px;
     white-space: nowrap;
-  }
-  .eg-jump .eg-stop-pad {
-    display: block;
-    width: 74px;
-    height: 52px;
   }
   .eg-results {
     padding-bottom: 0;
@@ -1994,6 +2120,7 @@
     height: 55.5pt;
   }
   .eg-log thead th {
+    border-color: #000000;
     height: 15pt;
     font-size: 10pt;
   }

@@ -1,15 +1,17 @@
-import { Fragment, useRef, useState, type CSSProperties } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { PadArt } from "../components/PadArt";
-import { AVAILABILITY, BASE, PADS, PRODUCTS, SHARED_CODE, type Product } from "../data";
-import { find, type Found } from "../find";
+import { AVAILABILITY, BASE, BRANCH, PADS, PRODUCTS, SHARED_CODE, type Product } from "../data";
+import { find, notListed, type Found } from "../find";
 import { askAboutMissing, askAboutProduct, askAboutSharedCode, askAboutStrips } from "../questions";
 
 function Row({ p, found = null }: { p: Product; found?: Found | null }) {
   const ask = useAsk();
+  const here = useLocation().hash === `#${p.id}`;
+  const shared = SHARED_CODE.items.find((i) => i.id === p.id);
   return (
-    <li className="eg-row">
+    <li className="eg-row" id={p.id} data-here={here ? "" : undefined}>
       <div className="eg-row-name">
         <h3>{p.name}</h3>
         {(p.what || p.reg) && (
@@ -32,11 +34,11 @@ function Row({ p, found = null }: { p: Product; found?: Found | null }) {
             {p.packs.map((k) => (
               <div key={k.size}>
                 <dt>{k.size}</dt>
-                <dd>{k.code ?? "Ask Harmon"}</dd>
+                <dd>{k.code ?? SHARED_CODE.code}</dd>
               </div>
             ))}
           </dl>
-          {p.note && <p>{p.note}</p>}
+          {(p.note ?? shared) && <p>{p.note ?? shared!.flag}</p>}
         </div>
       )}
       <button
@@ -51,9 +53,43 @@ function Row({ p, found = null }: { p: Product; found?: Found | null }) {
   );
 }
 
-function announce({ rows, strips, silver, shared }: Found) {
+/** What has to be read before the results: what's safe, what fits, and who to call. */
+function HeadsUp({ found }: { found: Found }) {
+  const ask = useAsk();
+  if (found.silver) return <p className="eg-heads-up">Ultra San™ is not for silver or silver plate. Ask Harmon which product is.</p>;
+  if (found.wants === "repair") {
+    return (
+      <div className="eg-heads-up">
+        <p>Need service or a repair?</p>
+        <a className="eg-button" href={BRANCH.phoneHref}>
+          Call {BRANCH.phone}
+        </a>
+      </div>
+    );
+  }
+  if (found.heat) return <p className="eg-heads-up">High-temp dish machines sanitize with heat, in a hot-water final rinse. Ask Harmon what yours needs.</p>;
+  if (found.shared) {
+    return (
+      <div className="eg-heads-up">
+        <p>
+          Ecolab’s bar sheet prints {SHARED_CODE.code} for both of these. Which one do you mean?
+        </p>
+        <button type="button" className="eg-button" onClick={() => ask(askAboutSharedCode())}>
+          Ask about {SHARED_CODE.code}
+        </button>
+      </div>
+    );
+  }
+  if (found.size && found.rows.length > 0 && found.rows.every((p) => notListed(p, found))) {
+    return <p className="eg-heads-up">{found.size.says} isn’t a size we list. Ask Harmon if they can get it.</p>;
+  }
+  return null;
+}
+
+function announce({ rows, strips, silver, shared, wants }: Found) {
+  if (wants === "repair") return `For service or a repair, call ${BRANCH.phone}.`;
   if (shared) return "2 products share this code. Which one do you mean?";
-  if (strips && rows.length === 0) return "Test strips: ask Harmon which fit your sanitizer.";
+  if (strips && rows.length === 0 && !silver) return "Test strips: ask Harmon which fit your sanitizer.";
   return `${rows.length} found.${silver ? " Ultra San is not for silver or silver plate." : ""}`;
 }
 
@@ -67,6 +103,11 @@ export function ProductsPage() {
   /** Null shows everything. */
   const found = find(query);
   const rows = found?.rows ?? [];
+
+  // A link to one row, opened from outside the site. The page draws after the browser has looked for it.
+  useEffect(() => {
+    if (window.location.hash && window.scrollY === 0) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
 
   function search(next: string) {
     setQuery(next);
@@ -115,9 +156,6 @@ export function ProductsPage() {
           <nav className="eg-jump" aria-label="Product groups">
             {PADS.map((pad) => (
               <Link key={pad.id} to={{ hash: pad.id }} style={{ "--pad": pad.color } as CSSProperties}>
-                <span className="eg-stop-pad">
-                  <PadArt id={pad.id} />
-                </span>
                 {pad.name}
               </Link>
             ))}
@@ -129,6 +167,7 @@ export function ProductsPage() {
       </p>
 
       <div ref={results} className="eg-results">
+        {found && <HeadsUp found={found} />}
         {found?.strips && (
           <div className="eg-strips">
             <h2>Test strips</h2>
@@ -137,7 +176,7 @@ export function ProductsPage() {
               <button
                 type="button"
                 className="eg-button"
-                onClick={() => ask(askAboutStrips(found.asked))}
+                onClick={() => ask(askAboutStrips(found.asked, found.silver))}
               >
                 Ask about test strips
               </button>
@@ -167,36 +206,38 @@ export function ProductsPage() {
             </section>
           ))}
 
-        {found?.silver && <p className="eg-heads-up">Ultra San™ is not for silver or silver plate. Ask Harmon which product is.</p>}
-        {found?.shared && (
-          <div className="eg-heads-up">
-            <p>
-              Ecolab’s bar sheet prints {SHARED_CODE.code} for both of these. Which one do you mean?
-            </p>
-            <button type="button" className="eg-button" onClick={() => ask(askAboutSharedCode())}>
-              Ask about {SHARED_CODE.code}
-            </button>
-          </div>
-        )}
         {rows.length > 0 && (
-          <ul className="eg-found">
-            {rows.map((p) => (
-              <Row key={p.id} p={p} found={found} />
-            ))}
-          </ul>
+          <>
+            <h2 className="eg-sr">Products found</h2>
+            <ul className="eg-found">
+              {rows.map((p) => (
+                <Row key={p.id} p={p} found={found} />
+              ))}
+            </ul>
+          </>
         )}
 
         {found && rows.length === 0 && !found.strips && (
           <div className="eg-empty">
-            <h2>Nothing here matches “{typed}”.</h2>
-            <p>The Harmon office may still know it.</p>
+            {!found.wants && <h2>We couldn’t match that wording.</h2>}
+            <p>
+              {found.wants ? "The Harmon office can answer that." : "The Harmon office may still have it."}
+              {found.wants !== "repair" && (
+                <>
+                  {" "}
+                  <a className="eg-link" href={BRANCH.phoneHref}>
+                    Call {BRANCH.phone}
+                  </a>
+                </>
+              )}
+            </p>
             <div className="eg-actions">
               <button
                 type="button"
                 className="eg-button"
-                onClick={() => ask(askAboutMissing(typed))}
+                onClick={() => ask(askAboutMissing(typed, found.wants))}
               >
-                Ask about it
+                Ask {BRANCH.name}
               </button>
               <button type="button" className="eg-link" onClick={() => search("")}>
                 Show everything

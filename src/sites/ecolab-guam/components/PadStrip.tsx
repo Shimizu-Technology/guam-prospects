@@ -65,7 +65,7 @@ export function PadStrip() {
   }
 
   return (
-    <>
+    <div className="eg-stops">
       <LongStrip tabs="Where you need help">
         {(pad) => (
           <button
@@ -89,8 +89,10 @@ export function PadStrip() {
         </div>
         <div className="eg-stop-side">
           <ul>
-            {open.names.map((product) => (
-              <li key={product}>{product}</li>
+            {open.names.map(([name, row]) => (
+              <li key={name}>
+                <Link to={`${BASE}/products#${row}`}>{name}</Link>
+              </li>
             ))}
           </ul>
           <div className="eg-actions">
@@ -103,6 +105,6 @@ export function PadStrip() {
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
