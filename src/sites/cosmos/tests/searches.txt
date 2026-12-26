@@ -40,9 +40,9 @@ disinfectant | match | Lysol [Disinfectant Spray] |  | Lysol Disinfectant Spray 
 lysol spray | match | Lysol [Disinfectant Spray] |  | Lysol Disinfectant Spray | Ask about Lysol
 toilet bowl cleaner | match | Lime-A-Way [Toilet Bowl Cleaner] | Lysol Toilet Bowl Cleaner |  | Ask Cosmos
 lime remover | match | Lime-A-Way |  | Lime-A-Way | Ask about Lime-A-Way
-air freshener | match | Air Wick [Fresh New Day air freshener] |  | Air Wick Fresh New Day air freshener | Ask about Air Wick
+air freshener | match | Air Wick |  | Air Wick | Ask about Air Wick
 airwick plug in | match (part missed) | Air Wick |  |  | Ask Cosmos
-air wick lavender | match | Air Wick [Fresh New Day air freshener] |  | Air Wick Fresh New Day air freshener | Ask about Air Wick
+air wick lavender | match | Air Wick [Lavender air freshener] |  | Air Wick Lavender air freshener | Ask about Air Wick
 cleaning supplies | match | Lysol, OMO, Air Wick, Lime-A-Way |  |  | Ask Cosmos
 toiletries | match | TRESemmé, Sunsilk, Dove, Axe, St. Ives, Vaseline, Suave, Lifebuoy, Cream Silk |  |  | Ask Cosmos
 groceries | match | Best Foods, Cinnamon Toast Crunch, Nutella, Cheerios, Lipton, Trix, SkyFlakes, Lucky Charms, Golden Grahams, Chex Mix, Cocoa Puffs, Betty Crocker |  |  | Ask Cosmos
@@ -136,7 +136,7 @@ tropical | match | Starburst [Tropical, Sharing Size] |  | Starburst Tropical, S
 cherry | none (more said) |  |  |  | Ask Cosmos
 straight | match | Cream Silk [Standout Straight conditioner] |  | Cream Silk Standout Straight conditioner | Ask about Cream Silk
 shea butter | match | Dove [Shea Butter bar], Suave [Almond & Shea Butter conditioner] |  |  | Ask Cosmos
-lavender | match | OMO [Lavender liquid detergent 65.4 oz], Air Wick [Fresh New Day air freshener] |  |  | Ask Cosmos
+lavender | match | OMO [Lavender liquid detergent 65.4 oz], Air Wick [Fresh New Day air freshener; Lavender air freshener] |  |  | Ask Cosmos
 hazelnut | match | Nutella [Hazelnut spread], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello] |  |  | Ask Cosmos
 watermelon | match | Sour Patch Kids [Watermelon] |  | Sour Patch Kids Watermelon | Ask about Sour Patch Kids
 classic | match | Trolli [Classic Bears] |  | Trolli Classic Bears | Ask about Trolli
@@ -235,7 +235,7 @@ candy bar | match | Snickers [Snickers bar], Kinder [Bueno; Bueno White], Hershe
 choclate bar | match (read) | Snickers [Snickers bar], Kinder [Bueno; Bueno White], Hershey’s [Chocolate bar], Mars [Mars bar; Milky Way] | 29 older |  | Ask Cosmos
 snickers candy bar | match | Snickers [Snickers bar] |  | Snickers bar | Ask about Snickers
 vaseline tube | match | Vaseline [Petroleum jelly, tube] |  | Vaseline Petroleum jelly, tube | Ask about Vaseline
-room spray | match | Air Wick [Fresh New Day air freshener] |  | Air Wick Fresh New Day air freshener | Ask about Air Wick
+room spray | match | Air Wick |  | Air Wick | Ask about Air Wick
 body spray | match | Axe [Apollo body spray] |  | Axe Apollo body spray | Ask about Axe
 spray | match | Lysol [Disinfectant Spray], Lime-A-Way [Trigger spray cleaner] |  |  | Ask Cosmos
 liquid soap 1 gallon | match (part missed) | Lysol [Hand soap], Dove [Hand wash], Lifebuoy [Hand wash] |  |  | Ask Cosmos
@@ -267,7 +267,7 @@ ranch dressing | none (more said) |  |  |  | Ask Cosmos
 trix cereal | match | Trix [Trix] |  | Trix | Ask about Trix
 floor wax | none (more said) |  |  |  | Ask Cosmos
 oven cleaner | close (part missed) | Lysol [Disinfectant Spray], Lime-A-Way [Toilet Bowl Cleaner; Trigger spray cleaner] |  |  | Ask Cosmos
-air freshener refill | close (part missed) | Air Wick [Fresh New Day air freshener] |  |  | Ask Cosmos
+air freshener refill | close (part missed) | Air Wick |  |  | Ask Cosmos
 omo powder | match (part missed) | OMO |  |  | Ask Cosmos
 stain remover | none (more said) |  |  |  | Ask Cosmos
 shampoo and conditioner | match | TRESemmé [Keratin Smooth shampoo], Sunsilk [Smooth & Manageable shampoo], Vaseline [Hair Care shampoo], Suave [Wild Cherry Blossom shampoo; Almond & Shea Butter conditioner; Aloe & Waterlily conditioner], Cream Silk [Standout Straight conditioner] | 4 older |  | Ask Cosmos
@@ -463,7 +463,7 @@ heinz ketchup 1 gallon | none (more said) |  |  |  | Ask Cosmos
 hersheys cookies n cream | older | Hershey’s | Hershey’s Cookies ’n’ Creme | Hershey’s Cookies ’n’ Creme | Ask about this one
 cheerios honey nut | older | Cheerios | Honey Nut Cheerios, Honey Nut Cheerios Medley Crunch |  | Ask Cosmos
 cocoa puffs and milk | match (part missed) | Cocoa Puffs | also: milk |  | Ask Cosmos
-air freshner | match (read) | Air Wick [Fresh New Day air freshener] |  | Air Wick Fresh New Day air freshener | Ask about Air Wick
+air freshner | match (read) | Air Wick |  | Air Wick | Ask about Air Wick
 lavendar detergent | match (read) | OMO [Lavender liquid detergent 65.4 oz] |  | OMO Lavender liquid detergent | Ask about OMO
 vaseline 100 ml | match (part missed) | Vaseline |  |  | Ask Cosmos
 petrolium jelly | match (read) | Vaseline [Petroleum jelly, jar; Petroleum jelly, tube] |  | Vaseline | Ask about Vaseline
@@ -748,7 +748,7 @@ gummy hot dogs | match | eFrutti [Hot Dog gummi candy] |  | eFrutti Hot Dog gumm
 bar soap for guest rooms | match (more said) | Dove [Beauty Bar; Go Fresh bar; Shea Butter bar] | Lever 2000 Bar Fresh Aloe, Lever 2000 Bar Original |  | Ask Cosmos
 crackers for the school lunch | match (part missed) | SkyFlakes |  |  | Ask Cosmos
 detergent for washing machines | match (more said) | OMO |  | OMO | Ask about OMO
-bathroom spray | match | Lysol [Disinfectant Spray], Air Wick [Fresh New Day air freshener], Lime-A-Way [Trigger spray cleaner] |  |  | Ask Cosmos
+bathroom spray | match | Lysol [Disinfectant Spray], Air Wick [Fresh New Day air freshener; Lavender air freshener], Lime-A-Way [Trigger spray cleaner] |  |  | Ask Cosmos
 peanut free snacks | diet (more said) |  |  |  | Ask Cosmos to check the label
 is the mayo vegan | diet (more said) |  |  |  | Ask Cosmos to check the label
 do you deliver to Yigo | service |  |  |  | Ask Cosmos
@@ -958,7 +958,7 @@ dove soap travel size | match (part missed) | Dove [Beauty Bar; Go Fresh bar; Sh
 hair conditioner 12 oz | match (part missed) | Suave [Almond & Shea Butter conditioner; Aloe & Waterlily conditioner], Cream Silk [Standout Straight conditioner] |  |  | Ask Cosmos
 toilet cleaner | match | Lime-A-Way | Lysol Toilet Bowl Cleaner |  | Ask Cosmos
 drain cleaner | close (part missed) | Lysol [Disinfectant Spray], Lime-A-Way [Toilet Bowl Cleaner; Trigger spray cleaner] |  |  | Ask Cosmos
-air freshener lavender | match | Air Wick [Fresh New Day air freshener] |  | Air Wick Fresh New Day air freshener | Ask about Air Wick
+air freshener lavender | match | Air Wick |  | Air Wick | Ask about Air Wick
 plug in air freshener | none (more said) |  |  |  | Ask Cosmos
 window cleaner | older |  | Glass Plus Trigger | Glass Plus Trigger | Ask about this one
 buttermilk pancake mix | match | Betty Crocker [Complete Pancake Mix, Buttermilk] |  | Betty Crocker Complete Pancake Mix, Buttermilk | Ask about Betty Crocker
@@ -1027,7 +1027,7 @@ Lipton お願いします | match (part missed) | Lipton |  |  | Ask Cosmos
 Skittles 👎 | unsure (more said) |  |  |  | Ask Cosmos
 buenas, do you have Suave | match (more said) | Suave |  | Suave | Ask about Suave
 no problem, need soap | match | Lysol [Hand soap], Dove [Beauty Bar; Go Fresh bar; Shea Butter bar; Hand wash], Lifebuoy [Hand wash] |  |  | Ask Cosmos
-what candy moves fastest | none (more said) |  |  |  | Ask Cosmos
+what candy moves fastest | match (part missed) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Snickers [Snickers bar], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way] |  |  | Ask Cosmos
 Best Foods no squeeze | match (more said) | Best Foods [Real Mayonnaise, jar] |  |  | Ask Cosmos
 Best Foods not jar | match (more said) | Best Foods [Real Mayonnaise, squeeze bottle] |  |  | Ask Cosmos
 Dove no bar | match (more said) | Dove [Deep Moisture body wash; Hand wash; Nourishing Hand Sanitizer] |  |  | Ask Cosmos

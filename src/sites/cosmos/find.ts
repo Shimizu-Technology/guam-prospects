@@ -496,7 +496,9 @@ function cut(list: Token[]): Cut {
       continue;
     }
     i += 1;
-    if (token.is === "word" && no && (!talk(token.text) || FORMS.has(single(token.text)))) {
+    // "No Trident or pack": how it comes, when nothing follows it.
+    const pack = ruling && /^(?:pack|bag|boxe?)s?$/.test(word(token)) && !word(list[i]);
+    if (token.is === "word" && no && (!talk(token.text) || FORMS.has(single(token.text)) || pack)) {
       const words = [single(token.text)];
       while (word(list[i]) && !talk(word(list[i])) && !nameAt(list, i)) words.push(single(word(list[i++])));
       out.words.push(words);

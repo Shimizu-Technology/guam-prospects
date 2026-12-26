@@ -275,6 +275,7 @@ function every() {
 
 /** Sentences that turn something down in words no list has. Nothing shows until they ask to see it. */
 const SENTENCES = [
+  "soap, hold the X", "all of them minus X", "candy but skip X this round", "X can take the week off", "we had enough X already", "everything except for the X please", "do not include X", "anything that's not X", "leave X off this time", "X? no thanks", "don't bother with X", "no more X", "we're good on X", "X got discontinued on our end", "strike X from the order", "any brand aside from X", "X never sells here", "cancel X", "I said no X", "we stopped carrying X", "not a fan of X", "X isn't needed", "give me candy, not X though", "swap out X for something else", "sorry, wrong store, not X",
   "would X just sit there again",
   "does X even move for anybody",
   "do we look like we need X",
@@ -505,7 +506,9 @@ function sentences() {
   // Every size and every form printed on a row, turned down in every usual way. What's left is still offered.
   const KIND_OF = { candy: "candy", pantry: "groceries", care: "toiletries", clean: "cleaning supplies" };
   const rows = (found, brand) => (found.brands.includes(brand) ? found.posted.get(brand.id) : []);
+  const shownIn = (found) => [found, found.guess].flatMap((one) => (one ? [...one.brands.flatMap((brand) => one.posted.get(brand.id).map((item) => `${brand.name} ${item.name} ${item.size ?? ""}`.trim())), ...one.older, ...one.more] : []));
   for (const brand of BRANDS) {
+    const other = brand.id === "trident" ? "Mentos" : "Trident";
     const sizes = [...new Set(brand.posted.flatMap(({ size }) => (size && /^\d/.test(size) && !/ of /.test(size) ? [size] : [])))];
     for (const size of sizes) {
       const others = brand.posted.some((item) => item.size !== size);
@@ -514,12 +517,20 @@ function sentences() {
         check(typed, (found) => !rows(found, brand).some((item) => item.size === size) && !(found.guess && rows(found.guess, brand).some((item) => item.size === size)) && !found.older.some((name) => name.includes(size)), "turns that size down");
         if (others && !/^don't|any size/.test(say)) check(typed, (found) => rows(found, brand).length > 0, "leaves the other sizes");
       }
+      for (const say of ["X, no Y or Z", "X, no Z or Y", "X no Y or Z please", "no Y or Z, just X", "no Y"]) {
+        const typed = say.replace("X", brand.name).replace("Y", size).replace("Z", other);
+        check(typed, (found) => shownIn(found).every((one) => !one.includes(other) && !(one.startsWith(brand.name) && one.endsWith(size))), "turns that size and that brand down");
+      }
       check(`${brand.name} ${size} only`, (found) => rows(found, brand).every((item) => item.size === size) && rows(found, brand).length > 0, "is a limit");
     }
     for (const form of ["bar", "jar", "bottle", "tube", "spray", "bag", "pack", "box", "squeeze"]) {
       const has = brand.posted.filter(({ name }) => new RegExp(`\\b${form}\\b`, "i").test(name));
       if (has.length === 0 || has.length === brand.posted.length) continue;
       for (const say of ["X not the Y", "X, no Ys", "X no Y ones", "X other then the Y", "X witout the Y"]) check(say.replace("X", brand.name).replace("Y", form), (found) => !rows(found, brand).some((item) => has.includes(item)), "turns that form down");
+      for (const say of ["X, no Y or Z", "X, no Z or Y", "X no Ys or Z please"]) {
+        const typed = say.replace("X", brand.name).replace("Y", form).replace("Z", other);
+        check(typed, (found) => shownIn(found).every((one) => !one.includes(other)) && !rows(found, brand).some((item) => has.includes(item)), "turns that form and that brand down");
+      }
       if (form !== "pack") check(`${brand.name} ${form} only`, (found) => rows(found, brand).length > 0 && rows(found, brand).every((item) => has.includes(item)), "is a limit");
     }
     // The usual slips in a "no", before and after "Show what we matched".
