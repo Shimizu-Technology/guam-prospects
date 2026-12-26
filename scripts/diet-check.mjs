@@ -2,6 +2,7 @@
 import { dietRequest, saysNo } from "../src/kit/diet.ts";
 
 const YES = {
+  "strawberry reaction smoothie base": "", "egg reaction, need muffins": "egg",
   "rice instead of pork": "pork", "chicken rather than pork": "pork", "instead of beef, chicken": "beef",
   "neither beef nor pork": "beef pork", "not interested in pork": "pork", "prefer chicken to pork": "pork", "86 shrimp": "shrimp", "cancel the bacon": "bacon", "drop the bacon": "bacon", "swap bacon for ham": "bacon", "replace the bacon with ham": "bacon", "stop sending us milk": "milk", "no more chicken": "chicken", "no need rice, no pork": "pork", "pork no": "pork", "munga babui": "babui", "taya' babui": "babui", "ti ya-hu babui": "babui", "ayaw ko ng manok": "manok", "trigger: shellfish": "shellfish",
   "muffins w/out nuts": "nut", "muffins w/ out nuts": "nut", "n0 nuts": "nut", "croissants -chocolate": "chocolate", "croissants neither almond nor chocolate": "almond chocolate", "g.f. muffins": "", "muffins sans nuts": "nut",
@@ -53,12 +54,18 @@ const NO = [
 ];
 /** Worded in ways no list of foods will ever cover. A site lists nothing for these unless it can read them. */
 const SAYS_NO = [
+  "86 rye, add ube", "86 rye and taro", "86'd the ube", "hold off on rye", "pause the rye", "stopping rye", "stop rye", "excl. rye", "dropping rye", "ban rye", "discontinue rye", "forgo rye", "forego the ube", "cut the rye", "rye? no. ube? yes", "ube bread - 5, rye bread - 0", "rye: 0, ube: 5",
+  "no Sunkist", "no fries", "no satay", "no Monterey jack", "no sundaes", "not Tuesday Morning brand, no friands", "any brand but Heinz", "all flavors but grape", "stay away from Colgate", "steer clear of Tide", "hold the ube", "forget the rye", "zero Sunkist", "ube rolls with zero rye", "tired of Colgate", "sick of rye", "we already have Heinz", "we have plenty of rye", "Tide didn't sell last time",
+  "keep Lavazza off it", "pass on the peach", "nobody here likes taro", "prefer ube to taro", "leave the taro out",
   "croissants but none of the almond ones", "do not send bagels", "bagels -ube", "rolls w/out rye", "neither rye nor ube", "2 cs croissants no choc 1 cs bagels no ube", "croissants instead of bagels",
   "86 the brioche", "cancel the hot dog buns", "remove hot dog buns, add pan de sal", "stop sending wheat bread", "drop the brioche", "scratch the rye", "no longer need brioche", "not interested in rye", "replace the rye with ube", "swap rye for ube", "0 brioche", "take out the rye", "pullman 28 oz not 24 oz", "we can't serve raisins, need rolls", "huwag ube",
   "rolls without pan de sal for me", "bagels no 4 oz", "no cheese sheet", "tacos skip the taro", "my boss refuses ube", "rye is banned here", "anything aside from rye", "donuts besides maple", "none of the ube ones", "nix the taro", "drinks that aren't grape", "it shouldn't have taro", "ube makes me sick",
   "bread, never rye", "not the rye", "I can't do ube", "we don't want the taro one", "everything but the rye", "instead of rye", "taro free", "ube is out", "nothing ube", "walang ube", "no eggs", "allergic to taro", "chicken, not frozen", "ube is a no", "muffins w/o batter", "タロ以外",
 ];
 const SAYS_NOTHING_OF_THE_KIND = [
+  "86 oz ube", "86 lbs ube", "cut green beans", "center cut pork chops", "one stop shop", "can the driver stop at the back", "ube - 0.5 lb", "$86 ube", "ube - 10 cases", "drop cloth",
+  "not Monday", "not on Sundays, ube", "no Saturday delivery", "not thurs", "hold the order until Friday", "hold the ube until Friday", "don't forget the ube", "I forget the name, ube", "coke zero", "gatorade zero orange", "zero sugar cola", "we already have an account", "sick of waiting, 10 cases ube", "I didn't receive my ube",
+  "I prefer hazelnut syrup", "prefer delivery Friday, ube",
   "trigger spray bottle", "drop off chicken at the back",
   "coca-cola", "rolls - large", "16-20 shrimp",
   "drop off at the back door, ube", "scratch pads", "stain remover", "10 cases ube", "86 cases ube", "2.0 oz cups", "nonstop snacks", "bus stop",

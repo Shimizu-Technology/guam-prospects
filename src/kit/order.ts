@@ -16,6 +16,7 @@ const AMOUNT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])(?:\\d+ )?(?:\\d+/\\d+ )?${
 const WEIGHT = "(?:lbs?|pounds?|#|oz|kg|kilos?|g|gal|gallons?|liters?|l|ml)";
 /** "10 lb flour 5 lb sugar": only when a word that isn't a unit follows. "rice 50 lb bag" is one item. */
 const LEADING_WEIGHT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])\\d+(?:\\.\\d+)?\\s?${WEIGHT}\\s+(?:${UNIT}\\s+)?(?:of\\s+)?(?!${UNIT}(?![\\p{L}\\p{N}])|${WEIGHT}(?![\\p{L}\\p{N}]))(?=\\p{L}{3})`, "giu");
+const TRAILING_WEIGHT = new RegExp(`(?<=\\p{L}{3}\\s)\\d+(?:\\.\\d+)?\\s?(?:lbs?|pounds?|kg|kilos?)(?![\\p{L}\\p{N}])(?=\\s*$|\\s+(?!${UNIT}(?![\\p{L}\\p{N}]))\\p{L}{3})`, "giu");
 /** An amount, a size or a day by itself belongs to the item before it: "rice, 20 bags". */
 const ONLY_AMOUNT = new RegExp(`^(?:\\s|[.,x×/()#-]|\\d|${NUMBER}\\s?(?=${UNIT})|${UNIT}(?![\\p{L}])|${WEIGHT}(?![\\p{L}])|each|total|only|please|pls|thanks|asap)+$`, "iu");
 /** Everyday pairs that are one thing. */
@@ -58,7 +59,11 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
       else for (const [, at] of amounts.slice(0, -1)) cuts.push([at, at]);
     }
     const weights = amounts.length ? [] : [...shape.slice(start, from).matchAll(LEADING_WEIGHT)];
-    if (weights.length > 1 && !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, start + weights[0]!.index))) for (const found of weights.slice(1)) cuts.push([start + found.index, start + found.index]);
+    const weightLeads = weights.length > 1 && !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, start + weights[0]!.index));
+    if (weightLeads) for (const found of weights.slice(1)) cuts.push([start + found.index, start + found.index]);
+    // "butter 5 lb cheese 10 lb": each weight ends its item. "ribeye 12 oz steak 10 lb" is one.
+    const after = amounts.length || weightLeads ? [] : [...shape.slice(start, from).matchAll(TRAILING_WEIGHT)];
+    if (after.length > 1 && /^\s*$/.test(shape.slice(start + after.at(-1)!.index + after.at(-1)![0].length, from))) for (const found of after.slice(0, -1)) cuts.push([start + found.index + found[0].length, start + found.index + found[0].length]);
     start = Math.max(start, to);
   }
 
