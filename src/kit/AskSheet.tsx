@@ -235,7 +235,11 @@ export function AskSheet({
 
   function takeOff(next: boolean) {
     setOff(next);
-    if (next) takenOff.add(draftKey);
+    if (next) {
+      takenOff.add(draftKey);
+      // Our plain question says "this", so it leaves with the item. The buyer's own words never do.
+      if (suggest && (text === suggest || text.endsWith(`\n${suggest}`))) write(text.slice(0, -suggest.length).trimEnd());
+    }
     else takenOff.delete(draftKey);
     // The button that was tapped is gone, so carry on in the box.
     box.current?.focus();
@@ -311,7 +315,7 @@ export function AskSheet({
             <span>{questionLabel}</span>
             <textarea ref={box} name="question" rows={3} required value={text} onChange={(e) => write(e.target.value)} />
           </label>
-          {suggest && !text.includes(suggest) && (
+          {suggest && !off && !text.includes(suggest) && (
             <button type="button" className="kit-suggest" onClick={addSuggestion}>
               Add &ldquo;{suggest}&rdquo;
             </button>
