@@ -9,9 +9,8 @@ import type { Subject } from "./lang";
  * list, an amount with its unit, or on one short list of filler. Japanese has no spaces, so it is
  * accounted for character by character.
  *
- * A bare product name gets one plain question. Anything more is a request, and the buyer's own text,
- * exactly as typed, is the message. There are no phrase patterns to add to; if a word isn't known, it
- * simply stays in.
+ * It only decides which lines to show. Whatever the buyer typed is the question, exactly as typed.
+ * There are no phrase patterns to add to; a word that isn't known makes the lines "closest".
  */
 
 /** One product line a search landed on, and what asking there carries along. */
@@ -28,10 +27,8 @@ export interface Result {
   other: Subject;
   /** Drinks with alcohol are on the parent's list but not on this page. */
   alcohol?: boolean;
-  /** Nothing about the match is a guess. */
+  /** Every word was understood, and nothing about the match is a guess. */
   exact?: boolean;
-  /** The words that were matched, as typed, when there is more to the search than them. */
-  on?: string[];
   /** A food to leave out, an allergy, a diet or a claim such as "low sodium": nothing here can answer it. */
   diet?: boolean;
   /** Not about a product at all: terms of trade, or where and when. */
@@ -496,7 +493,7 @@ const PRINTED = LINES.flatMap(({ name, short }) => [name.en, short.en, printed(n
 
 export function search(query: string): Result {
   const typed = query.trim();
-  if (!typed) return { found: LINES.map((entry) => ({ line: entry, subject: { lines: [entry.id] } })), other: { product: "" }, exact: true };
+  if (!typed) return { found: LINES.map((entry) => ({ line: entry, subject: { line: entry.id } })), other: { product: "" }, exact: true };
   const tokens = tokenize(typed);
   // The whole request goes along whichever way the buyer asks.
   const other: Subject = { topic: "general", text: typed };
@@ -508,19 +505,16 @@ export function search(query: string): Result {
   // "Do your noodles contain egg?" is about the noodles.
   if (request) for (const piece of pieces) if (piece.kind === "product" && request.foods.some((food) => piece.text === food || piece.text.startsWith(food))) aside(piece);
   const diet = claim || request !== null;
-  const none: Result = { found: [], other, diet };
-  const asks = /[?？]/.test(typed);
-  const plain = (id: GoodsId): Found => ({ line: line(id), subject: asks ? { lines: [id], text: typed } : { lines: [id] } });
+  const none: Result = { found: [], other: { ...other, offer: true }, diet };
 
   const whole = tokens.filter((token) => token.type !== "and" && token.text !== "and").map((token) => token.text).join("");
   const named = NAMES.get(whole);
-  if (named) return { ...none, exact: true, found: [plain(named)] };
-  for (const [group, words] of GROUPS) if (words.some((word) => squeeze(word) === whole)) return { ...none, exact: true, found: LINES.filter((entry) => entry.group === group).map(({ id }) => plain(id)) };
+  if (named) return { ...none, exact: true, found: [{ line: line(named), subject: { line: named, text: typed } }] };
+  for (const [group, words] of GROUPS) if (words.some((word) => squeeze(word) === whole)) return { ...none, exact: true, found: LINES.filter((entry) => entry.group === group).map((entry) => ({ line: entry, subject: { line: entry.id, text: typed } })) };
 
   const things = heads(pieces);
   const attrs = pieces.filter((piece) => piece.kind === "attr" && piece.entry?.attrs.length);
   const alcohol = things.some(({ pieces: [first] }) => first!.entry!.alcohol) || undefined;
-  const raw = (some: Piece[]) => typed.slice(some[0]!.tokens[0]!.from, some.at(-1)!.tokens.at(-1)!.to);
 
   /** In "tofu and frozen tofu", only the second is frozen. */
   const beside = (attr: Piece, { pieces: own }: Thing) => {
@@ -530,7 +524,6 @@ export function search(query: string): Result {
   };
 
   const matched: { id: GoodsId; maybe: boolean }[] = [];
-  const names: string[] = [];
   for (const thing of things) {
     // What was ruled out is never the answer.
     let hits = thing.hits.filter(({ id }) => !out.has(id));
@@ -540,7 +533,6 @@ export function search(query: string): Result {
     const some = hits.filter((hit) => said.some((attr) => attr.entry!.attrs.includes(hit.id)));
     if (some.length) hits = some;
     else if (said.some((attr) => /^(?:frozen|冷凍)/.test(attr.text)) && hits.some((hit) => line(hit.id).group === "food")) hits = [{ id: "frozen-foods", maybe: true, tail: false }];
-    names.push(raw(thing.pieces));
     for (const hit of hits) {
       const maybe = hit.maybe || slip || (hit.tail && pieces.length > 1);
       const same = matched.find((one) => one.id === hit.id);
@@ -551,23 +543,12 @@ export function search(query: string): Result {
   if (matched.length) {
     const unknown = pieces.some((piece) => ["left", "elsewhere", "other"].includes(piece.kind) && /[^\d.,/!$@#%&]/.test(piece.text));
     const guess = unknown || matched.some(({ maybe }) => maybe);
-    // One thing named, and nothing else typed at all.
-    const bare = !asks && !slip && things.length === 1 && !things[0]!.before.length && pieces.every((piece) => piece.kind === "product");
-    // Several things: the subject names every line, or none when part of the text is a guess.
-    const several = things.length > 1 || (unknown && pieces.some((piece) => piece.kind === "and"));
-    const all: Subject = guess || matched.length > 4 ? other : { lines: matched.map(({ id }) => id), text: typed };
-    return {
-      ...none,
-      alcohol,
-      exact: !guess,
-      on: bare || guess ? undefined : [...new Set(names)],
-      found: matched.map(({ id, maybe }) => ({ line: line(id), maybe, subject: several ? all : bare ? { lines: [id], word: typed } : { lines: [id], text: typed } })),
-    };
+    return { ...none, alcohol, exact: !guess, found: matched.map(({ id, maybe }) => ({ line: line(id), maybe, subject: { line: id, text: typed } })) };
   }
   if (alcohol) return { ...none, alcohol };
 
   /** Close by spelling only, so the buyer's own text goes along. */
-  const near = (ids: Set<GoodsId>, maybe: boolean): Found[] => LINES.filter(({ id }) => ids.has(id)).map((entry) => ({ line: entry, maybe, subject: { lines: [entry.id], text: typed } }));
+  const near = (ids: Set<GoodsId>, maybe: boolean): Found[] => LINES.filter(({ id }) => ids.has(id)).map((entry) => ({ line: entry, maybe, subject: { line: entry.id, text: typed } }));
   const ruled = pieces.some((piece) => piece.kind === "not" || piece.kind === "notAfter");
   // Only words printed on the cards: 業務用, "shelf-stable".
   if (attrs.length && pieces.every((piece) => piece.entry?.attrs.length || piece.kind === "filler")) {
@@ -587,5 +568,5 @@ export function search(query: string): Result {
     if (close) return { ...none, found: near(new Set(close[1].hits.map(({ id }) => id)), true) };
   }
   const topic = pieces.some((piece) => piece.kind === "place") ? "place" : pieces.some((piece) => piece.kind === "trade") ? "trade" : undefined;
-  return { ...none, topic };
+  return topic || diet ? { ...none, other, topic } : none;
 }

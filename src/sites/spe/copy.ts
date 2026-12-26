@@ -84,11 +84,12 @@ export const range = {
   goods: p("Supplies", "厨房用品・日用品"),
   show: p("Show", "表示"),
   askFirst: p("Ask our Harmon warehouse", "お問い合わせ"),
-  /** Headings count and quote. They never say what a thing is. {w} arrives in its quotation marks. */
-  match: p("1 match for {w}", "{w}に|関連する|商品分類：|1件"),
-  matches: p("{n} matches for {w}", "{w}に|関連する|商品分類：|{n}件"),
-  close: p("Closest match for {w}", "{w}に|近い|商品分類：|1件"),
-  closest: p("Closest matches for {w}", "{w}に|近い|商品分類：|{n}件"),
+  /** Headings count what is on the page, and never say it is what the buyer meant. */
+  one: p("1 product group", "表示中の品目：|1件"),
+  many: p("{n} product groups", "表示中の品目：|{n}件"),
+  /** Any word left over. */
+  oneClose: p("This comes closest. Your question goes as you typed it.", "最も近い品目を|表示しています。|ご入力内容のまま、|お問い合わせいただけます。"),
+  close: p("These come closest. Your question goes as you typed it.", "最も近い品目を|表示しています。|ご入力内容のまま、|お問い合わせいただけます。"),
   /** The one instruction for the whole shelf. */
   pickOne: p("Pick a line and ask what we can supply on Guam.", "グアムでの|お取り扱いについては、|品目を選んで|お問い合わせください。"),
   cantTell: p("We can’t tell from here. Ask us.", "こちらでは|確認できません。|お問い合わせください。"),
@@ -201,6 +202,8 @@ export const ask = {
     "こちらの品目について、お取り扱い商品、規格・入数、納期の目安をお知らせください。",
   ),
   goodsLineQuestion: p("Which of these can you supply? What options are there, and what is the lead time?", "こちらの品目について、お取り扱い商品、仕様、納期の目安をお知らせください。"),
+  /** Offered under the buyer's own words, and added only when tapped. {q} is one of the two below. */
+  offer: p("Add “{q}”", "「{q}」を追加する"),
   foodQuestion: p(
     "Can you supply this? What sizes does it come in, and how long would it take to reach us?",
     "こちらの商品について、お取り扱いの有無、規格・入数、納期の目安をお知らせください。",

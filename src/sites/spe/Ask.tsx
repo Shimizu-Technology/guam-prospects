@@ -3,7 +3,7 @@ import { Sheet } from "../../kit/AskSheet";
 import { ask as copy, CONTACT, type Pair } from "./copy";
 import { line } from "./goods";
 import { useSite, type Subject } from "./lang";
-import { about, message, starter, type Route } from "./message";
+import { about, add, message, offer, starter, type Route } from "./message";
 import { Goods } from "./art/Goods";
 
 type Need = "product" | "text" | "business" | "reply";
@@ -42,10 +42,11 @@ function Field({ label, error, children }: { label: ReactNode; error?: ReactNode
  */
 export function Ask({ subject, onClose }: { subject: Subject; onClose: () => void }) {
   const { t, plain, lang } = useSite();
-  const items = "lines" in subject ? subject.lines.map(line) : [];
+  const item = "line" in subject ? line(subject.line) : null;
   const byName = "product" in subject;
   const topic = "topic" in subject;
   const opener = starter(subject, lang);
+  const offered = offer(subject, lang);
 
   const key = `${lang} ${JSON.stringify(subject)}`;
   const draft = drafts.get(key);
@@ -66,6 +67,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
+  const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!preview) {
@@ -108,6 +110,14 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
     setPreview(true);
   }
 
+  /** Under their own words, never over them. The button goes once it's used, so the next thing to do is the box. */
+  function addOffered() {
+    if (!offered) return;
+    setText(add(text, offered));
+    fixed("text");
+    box.current?.focus();
+  }
+
   /** Done with this question: the next one about the same thing starts from its own words. */
   function finish() {
     finished.current = true;
@@ -136,15 +146,13 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
         ) : (
           <form noValidate onSubmit={submit}>
             <div className="spe-about">
-              {!byName && (
+              {!byName && about(subject, lang) && (
                 <p className="spe-about-name">
-                  {items.slice(0, 3).map(({ id }) => (
-                    <Goods key={id} id={id} />
-                  ))}
-                  <span>{about(asked, lang)}</span>
+                  {item && <Goods id={item.id} />}
+                  <span>{about(subject, lang)}</span>
                 </p>
               )}
-              {items.length === 1 && <p>{t(items[0]!.parent)}</p>}
+              {item && <p>{t(item.parent)}</p>}
               <p>
                 {t(copy.goesTo)}
                 {colon}
@@ -173,8 +181,9 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
               {(state) => (
                 <textarea
                   {...state}
+                  ref={box}
                   name="text"
-                  rows={Math.max(3, opener.split("\n").length + 2)}
+                  rows={Math.max(offered && text.includes(offered) ? 5 : 3, opener.split("\n").length + 2)}
                   required={!byName}
                   value={text}
                   placeholder={opener ? undefined : plain(copy.questionHint)}
@@ -182,6 +191,11 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                 />
               )}
             </Field>
+            {offered && !text.includes(offered) && (
+              <button type="button" className="kit-suggest" onClick={addOffered}>
+                {t(copy.offer, { q: offered })}
+              </button>
+            )}
             <div className="kit-pair">
               <Field label={t(copy.business)} error={missing.business && t(missing.business)}>
                 {(state) => <input {...state} type="text" name="business" required autoComplete="organization" value={business} onChange={(e) => (setBusiness(e.target.value), fixed("business"))} />}

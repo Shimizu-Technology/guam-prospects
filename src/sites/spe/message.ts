@@ -7,23 +7,27 @@ export type Route = "either" | "air" | "sea";
 const plain = (pair: Pair, lang: Lang) => pair[lang].replaceAll("|", "");
 const prompts = (lang: Lang) => copy.openingPrompts.map((prompt) => plain(prompt, lang));
 
-/** What the message box opens with: the buyer's own text, word for word, or one plain question about a thing they picked. */
+/** What the message box opens with: whatever the buyer typed, word for word, or one plain question about a line they tapped without typing. */
 export function starter(subject: Subject, lang: Lang): string {
   if ("product" in subject) return "";
   if (subject.text) return subject.text;
   if ("topic" in subject) return subject.topic === "opening" ? [plain(copy.openingQuestion, lang), "", ...prompts(lang).map((prompt) => `${prompt} `)].join("\n") : "";
-  const food = line(subject.lines[0]!).group === "food";
-  if (subject.word) return plain(food ? copy.foodQuestion : copy.goodsQuestion, lang);
-  return plain(food ? copy.foodLineQuestion : copy.goodsLineQuestion, lang);
+  return plain(line(subject.line).group === "food" ? copy.foodLineQuestion : copy.goodsLineQuestion, lang);
 }
 
-/** What the inquiry is about, in the buyer's own words where they named the thing. */
+/** A plain question to offer under the buyer's own words. It goes in only when they tap it. */
+export function offer(subject: Subject, lang: Lang): string | null {
+  if (!("text" in subject) || !subject.text) return null;
+  if ("line" in subject) return plain(line(subject.line).group === "food" ? copy.foodQuestion : copy.goodsQuestion, lang);
+  return subject.offer ? plain(copy.goodsQuestion, lang) : null;
+}
+export const add = (text: string, question: string) => [text.trimEnd(), question].filter(Boolean).join("\n");
+
+/** What the inquiry is about: only what they tapped, or the product name they entered. Nothing for a search sent as it stands, which speaks for itself. */
 export function about(subject: Subject, lang: Lang): string {
   if ("product" in subject) return subject.product.trim();
-  if ("topic" in subject) return plain(subject.topic === "opening" ? copy.opening : copy.general, lang);
-  const names = subject.lines.map((id) => plain(line(id).name, lang)).join(lang === "ja" ? "、" : ", ");
-  if (!subject.word) return names;
-  return lang === "ja" ? `${names}（${subject.word}）` : `${names} (${subject.word})`;
+  if ("topic" in subject) return subject.text ? "" : plain(subject.topic === "opening" ? copy.opening : copy.general, lang);
+  return plain(line(subject.line).name, lang);
 }
 
 /**
@@ -34,10 +38,11 @@ export function message(subject: Subject, lang: Lang, form: { route: Route; text
   const colon = lang === "ja" ? "：" : ": ";
   const blank = new Set(prompts(lang));
   const text = ("topic" in subject && subject.topic === "opening" ? form.text.split("\n").filter((row) => !blank.has(row.trim())).join("\n") : form.text).trim();
+  const item = about(subject, lang);
   return [
-    `${plain("topic" in subject ? copy.matter : copy.item, lang)}${colon}${about(subject, lang)}`,
+    ...(item ? [`${plain("topic" in subject ? copy.matter : copy.item, lang)}${colon}${item}`] : []),
     ...(form.route === "either" ? [] : [`${plain(copy.routeLine, lang)}${colon}${plain(copy[form.route], lang)}`]),
-    "",
+    ...(item ? [""] : []),
     ...(text ? [plain(copy.fromSite, lang), text, ""] : []),
     form.business.trim(),
     form.reply.trim(),

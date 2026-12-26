@@ -7,10 +7,10 @@ import { words } from "./Words";
 export type Lang = "en" | "ja";
 
 /**
- * What the inquiry is about: one or more product lines, a product by name, or a topic.
- * `word` is the buyer's own name for the thing. `text` is everything they typed, and becomes the message as it stands.
+ * What the inquiry is about: the product line they tapped, a product by name, or a topic.
+ * `text` is whatever they typed, even one word, and is the question as it stands. `offer`: a plain question about a product would fit it.
  */
-export type Subject = { lines: GoodsId[]; word?: string; text?: string } | { product: string } | { topic: "general" | "opening"; text?: string };
+export type Subject = { line: GoodsId; text?: string } | { product: string } | { topic: "general" | "opening"; text?: string; offer?: boolean };
 
 interface SiteState {
   lang: Lang;

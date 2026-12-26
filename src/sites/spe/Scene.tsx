@@ -71,7 +71,7 @@ export function Scene() {
           <>
             <h2>{t(item.name)}</h2>
             <p>{t(copy.picked)}</p>
-            <button type="button" className="spe-button" onClick={() => ask({ lines: [item.id] })}>
+            <button type="button" className="spe-button" onClick={() => ask({ line: item.id })}>
               {t(copy.ask)}
             </button>
           </>

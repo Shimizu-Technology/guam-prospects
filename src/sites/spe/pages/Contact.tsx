@@ -41,7 +41,7 @@ export function Contact() {
           <h2>{t(copy.wholesale)}</h2>
           <p>{t(copy.wholesaleFor)}</p>
           <ConceptPhoto first name="warehouse" alt={plain(copy.photoAlt)} sizes="(max-width: 420px) 100vw, 380px" className="spe-door-photo" fallback={<Harmon />} />
-          <div className="spe-door-facts">
+          <div className="spe-door-visit">
             <p className="spe-company">{COMPANY}</p>
             <dl>
               {row(
@@ -50,18 +50,20 @@ export function Contact() {
                   {CONTACT.address} {map(`${CONTACT.address}, Guam`)}
                 </>
               )}
-              {row(t(copy.phone), <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>)}
-              {row(t(copy.fax), CONTACT.fax)}
-              {row(t(copy.mail), CONTACT.mail)}
             </dl>
-            <p>{t(copy.before)}</p>
           </div>
+          <p>{t(copy.before)}</p>
+          <dl>
+            {row(t(copy.phone), <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>)}
+            {row(t(copy.fax), CONTACT.fax)}
+            {row(t(copy.mail), CONTACT.mail)}
+          </dl>
         </div>
         <div>
           <h2>{t(copy.retail)}</h2>
           <p>{t(copy.retailFor)}</p>
           <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} caption={t(store.frontCap)} sizes="(max-width: 420px) 100vw, 380px" className="spe-door-photo" fallback={<Storefront />} />
-          <div className="spe-door-facts">
+          <div className="spe-door-visit">
             <dl>
               {row(
                 t(copy.address),
@@ -69,10 +71,10 @@ export function Contact() {
                   {CONTACT.mart} {map(`Tokyo Mart, ${CONTACT.mart}, Guam`)}
                 </>
               )}
-              {row(t(copy.phone), <a href={CONTACT.martPhoneHref}>{CONTACT.martPhone}</a>)}
             </dl>
-            <p>{t(store.hours)}</p>
           </div>
+          <p>{t(store.hours)}</p>
+          <dl>{row(t(copy.phone), <a href={CONTACT.martPhoneHref}>{CONTACT.martPhone}</a>)}</dl>
         </div>
       </section>
     </>

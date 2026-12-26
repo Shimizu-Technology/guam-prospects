@@ -59,7 +59,7 @@ function useQuery(inUrl: string, write: (value: string) => void) {
 }
 
 export function Range() {
-  const { t, plain, ask, lang } = useSite();
+  const { t, plain, ask } = useSite();
   const [params, setParams] = useSearchParams();
   /** Change these parts of the address and leave the rest. An empty value takes that part out. */
   const write = (parts: Record<string, string>) => {
@@ -96,19 +96,16 @@ export function Range() {
     write({ show: value === "all" ? "" : value, ...(nothing && { q: "" }) });
   }
 
-  /** How many, and how close. The heading only counts and quotes, and the line under it says what to do. */
+  /** How many, or that they are only close. The line under it says what to do. */
   function status(): ReactNode {
-    const [first] = found;
-    if (!first) return null;
+    if (!found.length) return null;
     if (!searching) return <span>{t(copy.pickOne)}</span>;
     const one = found.length === 1;
-    const { exact, diet, on } = result;
-    const quoted = on ?? [typed];
-    const w = lang === "ja" ? quoted.map((word) => `「${word}」`).join("") : quoted.map((word, i) => `${i === 0 ? "" : i === quoted.length - 1 ? " and " : ", "}“${word}”`).join("");
-    const heading = exact ? (one ? copy.match : copy.matches) : one ? copy.close : copy.closest;
+    const { exact, diet } = result;
+    const heading = exact ? (one ? copy.one : copy.many) : one ? copy.oneClose : copy.close;
     return (
       <>
-        <strong>{t(heading, { n: String(found.length), w })}</strong>
+        <strong>{t(heading, { n: String(found.length) })}</strong>
         <span>{t(diet ? copy.cantTell : copy.pickOne)}</span>
       </>
     );
