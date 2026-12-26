@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { CONTACT, contact, range as copy, store, type Pair } from "../copy";
 import { search as look } from "../find";
 import type { Line } from "../goods";
-import { useSite } from "../lang";
+import { addressNow, useSite } from "../lang";
 import { Masthead } from "../parts";
 import { OtherAsk, Shelf } from "../Shelf";
 import { SiteLink } from "../SiteLink";
@@ -18,10 +18,13 @@ const GROUPS: [Group, "everything" | "food" | "goods"][] = [
 
 /**
  * What is in the search box. It lives here, and the address follows: the router can answer a letter
- * late, and a box that waited for it would drop letters or break a half-typed Japanese word.
+ * late, and a box that waited for it would drop letters or break a half-typed Japanese word. The
+ * address waits for a pause, because Safari stops a page that rewrites it about 100 times in 10 seconds.
  */
-function useQuery(inUrl: string) {
+function useQuery(inUrl: string, write: (value: string) => void) {
   const [query, setQuery] = useState(inUrl);
+  // Each step the router takes has its own key, so a link back to the plain list is seen even if the last search never reached the page.
+  const { key } = useLocation();
   const sent = useRef({ last: inUrl, waiting: new Set<string>() });
   useEffect(() => {
     const { last, waiting } = sent.current;
@@ -31,19 +34,43 @@ function useQuery(inUrl: string) {
       sent.current.last = inUrl;
       setQuery(inUrl);
     }
-  }, [inUrl]);
+  }, [inUrl, key]);
+  const pause = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(pause.current), []);
+  /** Put what is in the box in the address now. Leaving the box does this too, so nothing pressed next is a step behind. */
+  const settle = () => {
+    window.clearTimeout(pause.current);
+    const { last, waiting } = sent.current;
+    if (last === inUrl) return;
+    waiting.add(last);
+    write(last);
+  };
+  const latest = useRef(settle);
+  useEffect(() => {
+    latest.current = settle;
+  });
   const type = (value: string) => {
     sent.current.last = value;
-    sent.current.waiting.add(value);
     setQuery(value);
+    window.clearTimeout(pause.current);
+    pause.current = window.setTimeout(() => latest.current(), 250);
   };
-  return [query, type] as const;
+  return { query, type, settle };
 }
 
 export function Range() {
   const { t, plain, ask, lang } = useSite();
   const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useQuery(params.get("q") ?? "");
+  /** Change these parts of the address and leave the rest. An empty value takes that part out. */
+  const write = (parts: Record<string, string>) => {
+    const now = addressNow();
+    for (const [name, value] of Object.entries(parts)) {
+      if (value) now.set(name, value);
+      else now.delete(name);
+    }
+    setParams(now, { replace: true });
+  };
+  const { query, type, settle } = useQuery(params.get("q") ?? "", (q) => write({ q }));
   const show = params.get("show");
   const group: Group = show === "food" || show === "goods" ? show : "all";
   const typed = query.trim();
@@ -62,31 +89,11 @@ export function Range() {
     if (searching && window.scrollY > 0 && window.matchMedia("(max-width: 899px)").matches) window.scrollTo(0, 0);
   }, [searching]);
 
-  function search(value: string) {
-    setQuery(value);
-    setParams(
-      (now) => {
-        if (value) now.set("q", value);
-        else now.delete("q");
-        return now;
-      },
-      { replace: true },
-    );
-  }
-
   /** A filter the search has nothing in clears the search, so the button always does something. */
   function filter(value: Group) {
     const nothing = value !== "all" && !everywhere.some(({ line }) => line.group === value);
-    if (nothing) setQuery("");
-    setParams(
-      (now) => {
-        if (value === "all") now.delete("show");
-        else now.set("show", value);
-        if (nothing) now.delete("q");
-        return now;
-      },
-      { replace: true },
-    );
+    if (nothing) type("");
+    write({ show: value === "all" ? "" : value, ...(nothing && { q: "" }) });
   }
 
   /** How many, and how sure. The heading only counts and quotes; the note says what was matched. */
@@ -120,15 +127,8 @@ export function Range() {
   }
 
   function everything() {
-    setQuery("");
-    setParams(
-      (now) => {
-        now.delete("q");
-        now.delete("show");
-        return now;
-      },
-      { replace: true },
-    );
+    type("");
+    write({ q: "", show: "" });
     box.current?.focus();
   }
 
@@ -172,7 +172,8 @@ export function Range() {
               type="search"
               value={query}
               placeholder={plain(copy.placeholder)}
-              onChange={(e) => search(e.target.value)}
+              onChange={(e) => type(e.target.value)}
+              onBlur={settle}
               enterKeyHint="search"
               autoComplete="off"
             />

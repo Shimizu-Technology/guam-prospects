@@ -50,7 +50,8 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   useEffect(() => {
     latest.current = { product, route, text };
   });
-  useEffect(() => () => void drafts.set(key, latest.current), [key]);
+  const finished = useRef(false);
+  useEffect(() => () => void (finished.current ? drafts.delete(key) : drafts.set(key, latest.current)), [key]);
   const [business, setBusiness] = useState(remembered.business);
   const [reply, setReply] = useState(remembered.reply);
   const [missing, setMissing] = useState<Partial<Record<Need, Pair>>>({});
@@ -100,6 +101,12 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
     setPreview(true);
   }
 
+  /** Done with this question: the next one about the same thing starts from its own words. */
+  function finish() {
+    finished.current = true;
+    onClose();
+  }
+
   return (
     <Sheet title={plain(copy.title)} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
       <div ref={wrap}>
@@ -114,7 +121,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
               <button type="button" className="kit-button" data-quiet="" onClick={() => window.history.back()}>
                 {t(copy.edit)}
               </button>
-              <button type="button" className="kit-button" data-quiet="" onClick={onClose}>
+              <button type="button" className="kit-button" data-quiet="" onClick={finish}>
                 {t(copy.done)}
               </button>
             </div>

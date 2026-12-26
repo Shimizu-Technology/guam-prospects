@@ -30,6 +30,9 @@ export function useSite() {
 
 const preferred = (): Lang => (navigator.language.toLowerCase().startsWith("ja") ? "ja" : "en");
 
+/** The address as it is this moment. The router's copy can be a render behind, and a search typed just before would be lost. */
+export const addressNow = () => new URLSearchParams(window.location.search);
+
 const ANCHOR = 120;
 
 /**
@@ -69,13 +72,9 @@ export function useLanguage() {
         place.current = { name: current.dataset.place!, through: (ANCHOR - box.top) / box.height };
       }
     }
-    setParams(
-      (now) => {
-        now.set("lang", next);
-        return now;
-      },
-      { replace: true },
-    );
+    const now = addressNow();
+    now.set("lang", next);
+    setParams(now, { replace: true });
   }
 
   return { lang, setLang };
