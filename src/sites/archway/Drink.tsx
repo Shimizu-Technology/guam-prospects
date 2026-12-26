@@ -31,20 +31,6 @@ function place(i: number, at: number, y: number): number {
 /** Space added over the drink on a phone, by history entry, so Back finds the page the height it was. */
 const spaces = new Map<string, number>();
 
-/** More than this over the straw reads as a hole in the page. */
-const GAP = 96;
-
-/** Glide the cup up: take back the space over it, then scroll as far as the first item needs, with the layer itself still in view. */
-function rise(drink: HTMLElement, layer: HTMLElement, gap: number, under: number) {
-  const more = Math.min(under - gap, layer.getBoundingClientRect().top - gap - 72);
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (gap > 0) {
-    drink.style.paddingTop = "";
-    if (!still) drink.animate([{ paddingTop: `${gap}px` }, { paddingTop: "0px" }], { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-  }
-  if (more > 1) requestAnimationFrame(() => window.scrollBy({ top: more, behavior: still ? "instant" : "smooth" }));
-}
-
 const SHUT = "none";
 const WIDE = "(min-width: 768px)";
 
@@ -288,14 +274,11 @@ export function Drink() {
       if (held && Math.abs(by) > 1) window.scrollBy({ top: by, behavior: "instant" });
       // The page can't scroll above its top, so there the lid comes down to the layer instead.
       const short = held ? -moved() : 0;
-      const first = drink.querySelector(`[data-band="${open}"] .tbs-detail :is(li, .tbs-go)`);
-      if (short > 1) drink.style.paddingTop = `${short}px`;
-      // Its first item can still be off the screen, or a layer that shut above it can leave a hole over the straw. Then the page moves, only as far as that takes.
-      const closed = held !== null && open !== null && before.open !== null && ORDER.indexOf(before.open) < ORDER.indexOf(open);
-      const under = first ? first.getBoundingClientRect().bottom + 16 - window.innerHeight : 0;
-      const gap = short > 1 ? short : 0;
-      if (held && open !== null && (under > 0 || (closed && gap > GAP))) rise(drink, held.button, gap, under);
-      else if (gap > 0) spaces.set(key, gap);
+      if (short > 1) {
+        drink.style.paddingTop = `${short}px`;
+        spaces.set(key, short);
+      }
+      // The page never moves after that. A second tap in the same place is the same layer, and what's below it is a scroll away.
       delete drink.dataset.swap;
     }
     // Back and Forward leave focus on the layer they changed.

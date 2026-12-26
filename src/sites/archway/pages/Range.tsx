@@ -174,7 +174,7 @@ export function RangePage() {
     if (id !== (layer?.id ?? "")) go({ layer: id }, false);
   };
 
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], named } = useMemo(() => find(q), [q]);
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], careful, named } = useMemo(() => find(q), [q]);
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -291,6 +291,17 @@ export function RangePage() {
               </p>
             )}
             {leads.length > 0 && <Leads leads={leads} />}
+            {left.length > 0 && items.length + related.length > 0 && (
+              <p className="tbs-also">
+                We left out {left.join(", ").replace(/, (?=[^,]*$)/, " and ")}
+                {careful && ", and items whose pages don’t print ingredients"}.
+              </p>
+            )}
+            {notes.map((note) => (
+              <p key={note} className="tbs-also">
+                {note}
+              </p>
+            ))}
             {missing.length > 0 && <p className="tbs-also">Also in your question: {missing.join(", ")}.</p>}
             {found.length + close.length > 0 && <p className="tbs-allergy">Allergy or diet? Check with us before you order.</p>}
 

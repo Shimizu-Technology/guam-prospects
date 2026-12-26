@@ -68,10 +68,10 @@ const PHRASES: [RegExp, string | ((all: string, word: string) => string)][] = [
   [/\blow ?(fat|carb|calorie|sugar)s?\b/g, "low$1"],
   [/\bplant ?based\b/g, "plantbased"],
   [/\b(?:non ?gmo|gmo free)\b/g, "nongmo"],
-  // What they can't have, not a kind of syrup.
-  [/\b(?:no sugar|sugarless|diet|skinny|without (?:any )?sugar)\b/g, "lesssugar"],
+  [/\b(?:no sugar|sugarless|skinny|without (?:any )?sugar|s f|sf)\b/g, "sugarfree"],
   [/\bsugar ?free\b/g, "sugarfree"],
   [/\bzero sugar\b/g, "zerosugar"],
+  [/\bblue (?:mt|mtn|mnt)\b/g, "blue mountain"],
   [/\bwhite mocha\b/g, "white chocolate"],
   [/\bfilter coffee\b/g, "filtro"],
   [/\bwhole ?beans?\b/g, "wholebean"],
@@ -160,7 +160,8 @@ function tidyUp(text: string): string[] {
     // "2x caramel syrup"
     .replace(/^(?:x ?\d+|\d+ ?x) (?=[a-z])/, "")
     // "earl grey 2 boxes", "super crema x3".
-    .replace(/([a-z]) (?:\d+ (?:cases|boxes|bags|bottles|jugs|jars|cartons|pouches|cans|units|cs|ctns?|btls?|bx)|x ?\d+|\d+ ?x)$/, "$1")
+    .replace(/([a-z]) (?:\d+ (?:cases|boxes|bags|bottles|jugs|jars|cartons|pouches|cans|units|cs|ctns?|btls?|bx)|x ?\d+|\d+ ?x)(?: each| ea)?$/, "$1")
+    .replace(/([a-z]) \d+ (?:each|ea)$/, "$1")
     .replace(/\b(?:box|case|pack|bag)(?:es|s)? of (\d+)\b/g, (all, n: string) => `${all.startsWith("box") ? "box " : all.startsWith("case") ? "case " : ""}${n}ct`)
     .replace(/\b(\d+) (jars? |bags? |bottles? )?(?:per|a|to a) (case|box)\b/g, "$1ct $2$3")
     .replace(/(\d) ?([a-z]+)\b/g, (all, n: string, word: string) => (unit(word) ? `${n}${unit(word)}` : all))
@@ -208,6 +209,9 @@ export const SAME = table<string>({
   frapucino: "frappe",
   camomile: "chamomile",
   strawbery: "strawberry",
+  blk: "black",
+  choc: "chocolate",
+  choco: "chocolate",
 });
 
 /** Letters added, dropped, changed or swapped with a neighbor to turn one word into the other. */
