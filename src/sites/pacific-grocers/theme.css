@@ -1353,6 +1353,8 @@
   & .pg-callup {
     margin-top: 4px;
     & blockquote {
+      /* Three lines from the start: the sheet stands on the bottom of a phone, and growing would lift the box they're writing in. */
+      min-height: calc(3lh + 29px);
       margin: 10px 0 16px;
       padding: 14px 16px 15px;
       background: var(--warm);
@@ -1372,10 +1374,14 @@
     margin: 0 0 14px;
     padding: 0;
     border: 0;
-    & legend {
+    & > div {
+      grid-column: 1 / -1;
       display: flex;
       align-items: center;
-      min-height: 36px;
+      justify-content: space-between;
+      gap: 12px;
+      height: 36px;
+      margin-bottom: -8px;
       padding: 0;
       font-size: 0.9375rem;
       font-weight: 600;
@@ -1413,11 +1419,9 @@
   }
   /* On the line with "Which office?", so nothing below it moves while they type. */
   & .pg-where-other {
-    position: absolute;
-    right: 0;
-    top: -4px;
-    min-height: 44px;
-    padding: 0 0 0 12px;
+    flex: none;
+    height: 44px;
+    padding: 0;
     border: 0;
     background: none;
     font: 700 1rem/1.1 var(--d-font-sans);
@@ -1426,8 +1430,11 @@
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
-  & .pg-unsure {
-    font-weight: 400;
+  /* Room for "Still asking about this?", so the box below holds still when it appears. */
+  @media (min-width: 360px) {
+    & .kit-rows > div[data-remove] dt {
+      min-height: 2lh;
+    }
   }
   & .pg-where-email {
     display: block;

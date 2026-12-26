@@ -107,7 +107,7 @@ const RUN_OUT = /\b(?:no|not|don['’]?t|haven['’]?t|do not)\b(?=[^,;.\n]{1,40
 /** "Treet is out", with nothing else said. After a comma it could mean leave it out. */
 const IS_OUT = /^([^,;.\n]+\b(?:is|are|all)) out[.!\s]*$/i;
 /** Ways to pass on something that have no "no" in them. */
-const PASSING = /\b(?:hold(?:ing)? off|off (?:limits|(?:the|our|my) (?:table|list|menu|order))|(?:steer|stay|keep)(?:ing)? (?:clear|away)|pass(?:ing)? on|(?:i['’]?m|we['’]?re|am|are) (?:so )?(?:over|done with|sick of|tired of)|had enough|scratch|scrap|cancel|drop the|lose the|forget (?:about )?the|quit (?:the|sending)|stop (?:the|sending)|get rid of|can live without)\b/i;
+const PASSING = /\b(?:hold(?:ing)? off|off (?:limits|(?:the|our|my) (?:table|list|menu|order))|(?:steer|stay|keep)(?:ing)? (?:clear|away)|pass(?:ing)? on|(?:i['’]?m|we['’]?re|am|are) (?:so )?(?:over|done with|sick of|tired of)|had enough|scratch|scrap|cancel|drop the|lose the|forget (?:about )?the|quit (?:the|sending)|stop (?:the|sending)|get rid of|can live without|too (?:big|small|large|heavy|sweet|salty|expensive|pricey))\b/i;
 /**
  * "Armour, zero interest in stew": a group, then one of its own, with words between them we can't place. They may want
  * that one or be ruling it out, and no list of phrases covers every way to say so.

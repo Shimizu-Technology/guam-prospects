@@ -81,7 +81,7 @@ export function isBusiness(words: readonly string[], typed: string, strange: boo
 const LABEL = list("organic ingredient ingredients nutrition calorie calories sodium caffeine cholesterol unsweetened sweetened halal kosher vegan vegetarian gluten allergy allergies allergic allergen allergens msg");
 const HELD_BACK = "sugar|salt|sodium|fat|caffeine|cholesterol|calories?|carbs?|sweeteners?|bleach|scent|fragrance";
 /** What it's made of: the item they ask about can stand there while they ask. */
-export const asksContents = (typed: string) => /\b(?:ingredients?|nutrition\w*|calories?)\b/i.test(typed);
+export const asksContents = (typed: string) => /\b(?:ingredients?|nutrition\w*|calories?)\b|\bwhat(?:['’]?s| is)(?: \w+)? (?:in|inside)(?! (?:stock|season|store|guam|saipan|there|your|the (?:store|case|warehouse|catalog))\b) \w/i.test(typed);
 /**
  * "Does vienna have chicken?" asks what's inside, as "is there pork in treet?" does. "Do you have" asks about us, and "does it
  * have a bigger size" about how it's packed. Gives the words they ask after. `ours` knows an item's words from a brand's.

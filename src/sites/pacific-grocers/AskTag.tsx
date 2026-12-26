@@ -72,6 +72,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const box = useRef<HTMLTextAreaElement>(null);
   const officesRef = useRef<HTMLFieldSetElement>(null);
   const missingId = useId();
+  const officesId = useId();
   useEffect(() => {
     if (preview) {
       previewed.current = true;
@@ -131,8 +132,9 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const tall = Math.min(7, Math.max(3, text.split("\n").reduce((lines, each) => lines + Math.max(1, Math.ceil(each.length / 38)), 0)));
   const rows = ask.about.map(([label, value]) => (
     <div key={label} data-remove={label === picked?.[0] || undefined}>
-      <dt>{label}</dt>
-      <dd>{unsure && label === picked?.[0] ? <span className="pg-unsure">Still asking about {value}?</span> : value}</dd>
+      {/* In the label's place, so nothing below moves while they write. */}
+      <dt>{unsure && label === picked?.[0] ? "Still asking about this?" : label}</dt>
+      <dd>{value}</dd>
       {label === picked?.[0] && (
         <dd>
           <button type="button" className="kit-remove" onClick={() => takeOff(true)} aria-label={`Remove ${value} from the message`}>
@@ -176,14 +178,16 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   return (
     <Sheet title={title} onClose={onClose} step={false} onStepBack={() => setPreview(false)}>
       <form onSubmit={submit}>
-        <fieldset ref={officesRef} className="pg-where" data-missing={unchosen && !branch} aria-describedby={unchosen && !branch ? missingId : undefined}>
-          <legend>Which office?</legend>
-          {other && (
-            <button type="button" className="pg-where-other" onClick={() => choose(other)}>
-              Ask {other.island}
-              {branch ? " instead?" : "?"}
-            </button>
-          )}
+        <fieldset ref={officesRef} className="pg-where" data-missing={unchosen && !branch} aria-labelledby={officesId} aria-describedby={unchosen && !branch ? missingId : undefined}>
+          <div>
+            <p id={officesId}>Which office?</p>
+            {other && (
+              <button type="button" className="pg-where-other" onClick={() => choose(other)}>
+                Ask {other.island}
+                {branch ? " instead?" : "?"}
+              </button>
+            )}
+          </div>
           {BRANCHES.map((b) => (
             <label key={b.id}>
               <input type="radio" name="island" value={b.id} checked={b.id === branch?.id} onChange={() => choose(b)} />

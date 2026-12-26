@@ -1124,5 +1124,25 @@
     ["2 cases armour vienna original, 3 cases arizona watermelon 20oz, 1 case clorox toilet bowl cleaner", "many", "vienna watermelon clorox"],
     ["10 cases chicken vienna 6-pack and 5 cases mucho mango for friday delivery to tumon", "closest", "chicken mango"],
     ["arizona watermelon 16 oz", "closest", "watermelon"]
+  ],
+  "Sizes turned down and what’s inside, written before they were tried": [
+    ["AriZona but the 20 oz are too big for us", "question", "", "We can’t tell from here."],
+    ["what's in vienna sausage", "closest", "vienna chicken", "We can’t tell from here."],
+    ["what's in stock from armour", "closest", "treet premium potted vienna chicken stew"],
+    ["armour cans, we don't want the six-packs", "closest", "treet premium potted stew"],
+    ["arizona drinks not 20oz size", "closest", "lemonade"],
+    ["no 20 oz arizona and no 6-pack armour", "closest", "treet premium potted stew lemonade"],
+    ["armour (no 6-packs), arizona (no 20 oz)", "closest", "treet premium potted stew lemonade"],
+    ["86 the 20 oz arizona", "closest", "lemonade"],
+    ["all arizona minus the twenty ounce", "question", ""],
+    ["arizona, 20 oz? no", "question", ""],
+    ["no more 20 oz arizona left", "closest", "punch watermelon mango"],
+    ["no 6-pack vienna, arizona 20 oz", "closest", "punch watermelon mango"],
+    ["arizona no 20oz or 22oz", "question", ""],
+    ["does the beef stew have potatoes?", "closest", "stew", "We can’t tell from here."],
+    ["do your viennas have pork?", "closest", "vienna chicken", "We can’t tell from here."],
+    ["does treet have a pull tab", "closest", "treet", "We can’t tell from here."],
+    ["does clorox have a gallon size", "closest", "clorox"],
+    ["do the 6-packs have chicken in them", "question", "", "We can’t tell from here."]
   ]
 }
