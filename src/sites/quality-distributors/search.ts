@@ -643,8 +643,14 @@ const HINTED = HINT_BRANDS.replace(/\(\?=.*?\)| ?\?|\?/g, (one) => (one.startsWi
 function isBrand(word: string): boolean {
   const low = word.toLowerCase().replace(/['’]/g, "");
   if (low.length < 3 || KITCHEN.has(low) || NOT_ALWAYS_BRANDS.has(low) || WORDS.has(low) || WORDS.has(single(low)) || EVERYDAY.has(low)) return false;
-  return unsureWords(`${low} item`, () => false).includes(low) && unsureWords(`${low} item`, (one) => one === "item").length === 0;
+  const before = MAKERS.get(low);
+  if (before !== undefined) return before;
+  if (MAKERS.size > 2000) MAKERS.clear();
+  const is = unsureWords(`${low} item`, () => false).includes(low) && unsureWords(`${low} item`, (one) => one === "item").length === 0;
+  MAKERS.set(low, is);
+  return is;
 }
+const MAKERS = new Map<string, boolean>();
 /** The brands in it, and the same words with each one marked. Those with shelves of their own stay, since "Coke" does find soda. */
 function branded(text: string): { marked: string; brands: string[] } {
   const at: [number, string][] = [];

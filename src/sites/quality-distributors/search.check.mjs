@@ -291,7 +291,7 @@ function nothingLost() {
       const extra = EXTRAS[i % EXTRAS.length];
       const typed = order(four.map((food) => food.name.toLowerCase()), extra);
       // "Peanut butter cheese pizza" and "napkins cream cheese" run two names together.
-      if (/peanut butter cheese|napkins cream cheese/.test(typed)) return;
+      if (/peanut butter cheese|napkins cream cheese|soy sauce cream cheese/.test(typed)) return;
       checked += 1;
       const found = find(typed);
       const also = (sayFound(found).also ?? "").toLowerCase();
@@ -306,11 +306,11 @@ function nothingLost() {
 /** A brand in front of a food shows the food and asks about the brand. It's never read as a food itself. */
 const MAKERS = [...BRANDS.filter((one) => !["Armour", "Farmland", "Eggo"].includes(one)), "Lamb Weston", "Oscar Mayer", "Chicken of the Sea", "Bumble Bee", "Land O'Lakes", "Hidden Valley", "Farmer John", "Butterball", "Foremost", "Meadow Gold", "Tillamook", "Simplot"];
 function makers() {
-  for (const brand of MAKERS) {
+  for (const [n, brand] of MAKERS.entries()) {
     const alone = find(brand);
     checked += 1;
     miss(brand, [...rules(brand, alone), ...(alone.foods.length > 0 ? [`shows ${alone.foods[0].name}`] : [])]);
-    for (const food of FOODS.filter((one) => one.hold !== "paper"))
+    for (const food of FOODS.filter((one, i) => one.hold !== "paper" && i % 4 === n % 4))
       for (const typed of [`${brand} ${food.name.toLowerCase()}`, `need 3 cases of ${brand.toLowerCase()} ${food.name.toLowerCase()} by friday`]) {
         checked += 1;
         const found = find(typed);

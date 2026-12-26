@@ -26,15 +26,13 @@ export function HomePage() {
             <p>
               That was our 23rd year on Guam, and we were supplying restaurants, hotels, shops, supermarkets and other wholesalers.
             </p>
+            <p>
+              <strong>Today the USDA lists our Harmon address</strong> for imported products (since October 2017) and export certification
+              (since August 2018).
+            </p>
             <Link to={`${BASE}/holds`} className="qd-btn">
               Find an item
             </Link>
-          </div>
-          <div>
-            <h3 className="qd-h3">Our USDA listings</h3>
-            <p>
-              The USDA lists our Harmon address for imported products (since October 2017) and export certification (since August 2018).
-            </p>
           </div>
           <Chart />
         </div>

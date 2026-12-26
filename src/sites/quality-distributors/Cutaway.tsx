@@ -28,17 +28,23 @@ const nameOf = (el: HTMLElement, id: string) => edges(el, el.querySelector(`[dat
 const cuts = (names: [number, number][], at: number, wide: number, spare: number) =>
   names.some(([left, right]) => (left - spare < at && right + spare > at) || (left - spare < at + wide && right + spare > at + wide));
 /** The nearest place to stop between two others where neither edge of the screen cuts one, with room to spare if there is any. */
-function clear(el: HTMLElement, to: number, from: number, until: number): number | undefined {
+function clear(el: HTMLElement, to: number, from: number, until: number, names = whole(el)): number | undefined {
   const wide = el.clientWidth;
-  const names = whole(el);
-  const [low, high] = [Math.max(0, from), Math.min(lastOf(el), until)];
-  for (const spare of [6, 3, 1]) {
+  // Whole pixels, the only places a page can stop at.
+  const [low, high] = [Math.max(0, Math.ceil(from)), Math.min(lastOf(el), Math.floor(until))];
+  to = Math.round(to);
+  for (const spare of [6, 3, 1, 0]) {
     const cut = (at: number) => cuts(names, at, wide, spare);
     for (let by = 0; by <= Math.max(high - to, to - low); by += 1) for (const at of [to + by, to - by]) if (at >= low && at <= high && !cut(at)) return at;
   }
   return undefined;
 }
-const near = (el: HTMLElement, to: number) => clear(el, to, to - 30, to + 30) ?? clear(el, to, to - 130, to + 130) ?? clear(el, to, 0, lastOf(el)) ?? to;
+function near(el: HTMLElement, to: number): number {
+  const [rib] = nameOf(el, "beef-rib");
+  // The first stop is always the first food. If something has to be cut there, it's the marks on the bow.
+  if (to < rib) return clear(el, to, 0, rib) ?? clear(el, to, 0, rib, whole(el).slice(1)) ?? to;
+  return clear(el, to, to - 30, to + 30) ?? clear(el, to, to - 130, to + 130) ?? clear(el, to, 0, lastOf(el)) ?? to;
+}
 /** The far end is the stern, less whatever would leave a name cut there. */
 function moor(el: HTMLElement) {
   const hull = el.firstElementChild as HTMLElement;
