@@ -22,6 +22,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "Palm X", "C&H X", "Arm & Hammer X", "Mott's X", "Ballpark X", "4 bg X", "5 pkg frozen X", "no problem if frozen, need X",
   "still have X?", "bday X for my bestfriend", "kinda want X rn", "X for the night shift", "need X before we fly out", "X for a grill out, 4 cases", "your X is the bomb", "do you accept cards for X",
   "our kids go crazy for X", "do you accept EBT for X", "hey bud got any X left", "small or large X doesn't matter", "my cook quit so I'm doing orders now, 4 cs X", "can your driver drop 2 cases of X at the back gate", "X that won't melt",
   "X is out, need 3 cases for the weekend", "X is all out, please send 5 cs", "no more X on my shelf, need 5 cases",
