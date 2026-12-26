@@ -14,6 +14,10 @@ export interface CupLids {
   mm?: number;
   /** Only the lids listed for this cup, each with its versions. */
   lids: number[][];
+  /** The list gives the same ounces for these lids, and doesn't say they fit. */
+  open?: boolean;
+  /** Its lids are left out, because the list doesn't say what they're made of and the buyer ruled something out. */
+  unsaid?: boolean;
 }
 const KIND_OF = { clear: "clear", paper: "hot", tub: "tub" } as const;
 const ounces = (id: number) => (item(id).size ?? "").match(/\d+/g)!.map(Number);
@@ -21,8 +25,9 @@ const byName = (id: number): Family => (/^Styrofoam food bowl/.test(item(id).tit
 const named = (cup: number, lids: number[]): CupLids => ({ ids: [cup], family: byName(cup), low: Math.min(...ounces(cup)), high: Math.max(...ounces(cup)), lids: lids.map((id) => [id]) });
 /** Every cup and container sold without its lid, and the lids the list gives for it. The chart and the search both read the same lists. */
 export const PAIRS: CupLids[] = [
-  ...RIMS.flatMap((rim) => rim.cups.map((cup): CupLids => ({ ids: cup.ids, family: KIND_OF[rim.kind], low: cup.low ?? cup.oz, high: cup.oz, mm: rim.mm, lids: rim.lids.filter((lid) => covers(lid, cup)).map((lid) => lid.ids) }))),
-  ...[...BY_NAME.flatMap((set) => set.pairs), ...ASK_WHICH].flatMap((pair) => pair.cups.map((cup) => named(cup, pair.lids))),
+  ...RIMS.flatMap((rim) => rim.cups.map((cup): CupLids => ({ ids: cup.ids, family: KIND_OF[rim.kind], low: cup.low ?? cup.oz, high: cup.oz, mm: rim.mm, lids: rim.lids.filter((lid) => covers(lid, cup)).map((lid) => lid.ids), open: rim.lids.every((lid) => lid.noRim) || undefined }))),
+  ...BY_NAME.flatMap((set) => set.pairs).flatMap((pair) => pair.cups.map((cup) => named(cup, pair.lids))),
+  ...ASK_WHICH.flatMap((pair) => pair.cups.map((cup) => ({ ...named(cup, pair.lids), open: true }))),
   ...NO_LID.map((cup) => named(cup, [])),
 ];
 /** What kind of lid each one is. */

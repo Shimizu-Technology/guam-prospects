@@ -2247,6 +2247,13 @@
       min-height: 44px;
     }
   }
+  /* Said before any lid the list doesn't settle. The dashes are the ones around an unconfirmed lid on the first page. */
+  & .cup-open {
+    padding: 9px 12px;
+    border-bottom: 2px dashed var(--ink);
+    font-weight: 750;
+    color: var(--brick);
+  }
   & .cup-none {
     padding: 12px;
     border-bottom: 1px solid var(--rule);

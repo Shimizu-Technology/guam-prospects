@@ -56,6 +56,16 @@ function Nest({
   const ordered = [...shapes].sort((a, b) => rank[state(a)] - rank[state(b)] || b.w * b.h - a.w * a.h);
   const font = t * 0.54;
   const covered = (s: Flat) => chosen && state(s) === "plain" && s.h - labelAt(s, font) < chosen.h && s.w - s.label.length * font * 0.55 < chosen.w;
+  /** Where a name sits: along the top of its own shape, or up the only edge that shows. */
+  const nameAt = (s: Flat) => (covered(s) ? (s.w > chosen!.w ? { x: (s.w + chosen!.w) / 2, y: -s.h / 2, up: true } : null) : { x: s.w - (labelIn?.(s, state(s)) ?? t * 0.28), y: -s.h + labelAt(s, font), up: false });
+  /** A name can stand on a bigger shape, so its own tap area lies over everything. */
+  const nameHit = (s: Flat) => {
+    const at = nameAt(s);
+    if (!at) return null;
+    const wide = s.label.length * font * 0.56 + font * 0.5;
+    const high = font * 1.5;
+    return at.up ? <rect className="flat-hit" x={at.x - high / 2} y={at.y - wide / 2} width={high} height={wide} /> : <rect className="flat-hit" x={at.x - wide + font * 0.25} y={at.y - font * 1.1} width={wide} height={high} />;
+  };
   const shape = (s: Flat) => (
     <>
       <rect className="flat-hit" y={-s.h} width={s.w} height={s.h} />
@@ -84,6 +94,19 @@ function Nest({
           <g key={s.key} className="flat" data-state={state(s)} data-tap={onChange && ""} onClick={onChange && (() => onChange(s.key))}>
             {shape(s)}
           </g>
+        ),
+      )}
+      {ordered.map((s) =>
+        to ? (
+          <Link key={s.key} className="flat" to={to(s.key)} tabIndex={-1} aria-hidden="true">
+            {nameHit(s)}
+          </Link>
+        ) : (
+          onChange && (
+            <g key={s.key} className="flat" data-tap="" data-name={s.key} onClick={() => onChange(s.key)}>
+              {nameHit(s)}
+            </g>
+          )
         ),
       )}
       <path className="rule" d={`M${-t} ${-up - t * 0.5}H0V0H${across + t * 0.5}V${t}H${-t}Z`} />

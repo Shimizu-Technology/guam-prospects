@@ -55,8 +55,15 @@ function heading(answer: Answer, where: string): string {
   const far = answer.parts ? answer.parts.some((part) => part.answer.left || !(part.answer.found.length || part.answer.chart)) : answer.left || !(answer.found.length || answer.chart);
   if (far) return some(answer) ? "These come closest. Your question goes as you typed it." : (answer.head ?? "");
   if (answer.parts) return "Each thing you typed, with what's listed for it.";
-  if (answer.chart) return answer.chart.cups.length ? "Each cup, with the lids listed for it." : "Containers sold with their lids.";
-  return `${answer.found.length} item${answer.found.length === 1 ? "" : "s"}${where}`;
+  if (answer.chart) {
+    const { cups } = answer.chart;
+    if (!cups.length) return "Containers sold with their lids.";
+    const open = cups.filter((cup) => cup.open && cup.lids.length).length;
+    // Never called a match when the list only gives the same ounces.
+    return !open ? "Each cup, with the lids listed for it." : open < cups.length ? "Each cup, with its lids. Where the list doesn't confirm the fit, it says so." : cups.every((cup) => cup.mm) ? "The lid's listing gives no rim size. Ask Evertrade to be sure." : "The list doesn't confirm a lid here. Ask Evertrade before you order.";
+  }
+  const count = `${answer.found.length} item${answer.found.length === 1 ? "" : "s"}${where}`;
+  return answer.title ? `${answer.title}: ${count}` : count;
 }
 const some = (answer: Answer) => answer.found.length > 0 || answer.near.length > 0 || Boolean(answer.chart) || Boolean(answer.parts);
 

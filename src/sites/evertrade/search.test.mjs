@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const { outputFiles } = await build({
-  stdin: { contents: 'export { search, askFor, askForPair, askAnyway, codesAsked } from "./search"; export { codeOf, noteOf } from "./lib"; export { RIMS, BY_NAME, ASK_WHICH, NO_LID, LID_NOTE, fitNote, listedFor, covers } from "./fit"; export { PAIRS, cupNamed, fitQuestion } from "./pairs";', resolveDir: here, loader: "ts" },
+  stdin: { contents: 'export { search, askFor, askForPair, askAnyway, codesAsked, codesLeft } from "./search"; export { codeOf, noteOf } from "./lib"; export { RIMS, BY_NAME, ASK_WHICH, NO_LID, LID_NOTE, fitNote, listedFor, covers } from "./fit"; export { PAIRS, cupNamed, fitQuestion } from "./pairs";', resolveDir: here, loader: "ts" },
   bundle: true,
   write: false,
   format: "esm",
@@ -17,16 +17,23 @@ const { outputFiles } = await build({
 });
 // React is only there for the page's hooks, which a search never touches.
 const code = outputFiles[0].text.replace(/^import .* from "react";$/m, "const createContext = () => ({}), useContext = () => null;");
-const { search, askFor, askForPair, askAnyway, codesAsked, codeOf, noteOf, RIMS, BY_NAME, ASK_WHICH, NO_LID, LID_NOTE, fitNote, listedFor, covers, PAIRS, fitQuestion, cupNamed } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+const { search, askFor, askForPair, askAnyway, codesAsked, codesLeft, codeOf, noteOf, RIMS, BY_NAME, ASK_WHICH, NO_LID, LID_NOTE, fitNote, listedFor, covers, PAIRS, fitQuestion, cupNamed } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 const { items } = JSON.parse(readFileSync(`${here}data/items.json`, "utf8"));
 
+/** Every word in the names on the list. */
+const ON_LIST = new Set(items.flatMap((one) => one.title.toLowerCase().split(/[^a-z]+/)).map((word) => word.replace(/s$/, "")));
 let count = 0;
 const wrong = [];
 const codes = (one) => (one.codes ?? []).map(([, c]) => c);
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-const NOT_LISTED = "We didn't find that on Evertrade's online list, checked December 2026. Ask us.";
-const UNREAD = "We couldn't match that wording. Ask us.";
-const CANT_TELL = "We can't tell from here. Ask us.";
+const NOT_LISTED = "We didn't find that on Evertrade's online list, checked December 2026. Ask Evertrade.";
+const PARTLY = "Nothing listed matches all of that. Ask Evertrade.";
+/** A thing the list doesn't have. "Didn't find that" is said only when not one of its words is on the list. */
+const MISSING_THING = [NOT_LISTED, PARTLY];
+/** Where the list gives no material and one was ruled out. */
+const NO_MATERIAL = /^(?:Material not listed|The list doesn't say what (?:this is|these are) made of\. Ask Evertrade\.)$/;
+const UNREAD = "We couldn't match that wording. Ask Evertrade.";
+const CANT_TELL = "We can't tell from here. Ask Evertrade.";
 /** Every group a search shows, matches first. */
 const groups = (answer) => [answer.found, answer.near, ...answer.more.map((part) => part.items), ...(answer.chart ? [answer.chart.sold, answer.chart.lids] : [])];
 /** The answer, or the answer to each thing in an order. */
@@ -58,11 +65,12 @@ function rules(query, answer) {
   if (any.title !== "Ask a question" || any.rows.length || lost(raw, any)) bad.push(`own question: ${told(any)}`);
   if (/\?\s*$/.test(raw) && any.question !== raw) bad.push(`added to a question: ${any.question}`);
   for (const one of answersIn(answer)) {
+    if (one.head === NOT_LISTED && one.core.toLowerCase().split(/[^a-z]+/).some((word) => word.length > 3 && ON_LIST.has(word.replace(/s$/, "")))) bad.push("says it isn't found, though a word of it is on the list");
     const empty = !everything(one).length;
-    if (empty && !one.go && ![NOT_LISTED, UNREAD, CANT_TELL].includes(one.head)) bad.push(`head "${one.head}"`);
+    if (empty && !one.go && ![NOT_LISTED, PARTLY, UNREAD, CANT_TELL].includes(one.head)) bad.push(`head "${one.head}"`);
     // Its own words never answer a question, and never quote a size back.
     for (const text of [one.head, one.say, one.nearTitle, ...one.more.map((part) => part.title)].filter(Boolean)) {
-      if (one.go && (text === one.head || text === one.say)) continue;
+      if ((one.go && (text === one.head || text === one.say)) || NO_MATERIAL.test(text)) continue;
       if (/\bfits?\b|\byes\b|\bno\.|(?:isn't|aren't|not|no \w+ is) listed|\bdiffer|same lid|\d ?(?:oz|mm)\b|[“"]/i.test(text)) bad.push(`says "${text}"`);
     }
     for (const list of groups(one)) if (new Set(list.map((each) => each.id)).size < list.length) bad.push("an item twice in one group");
@@ -110,7 +118,7 @@ function check(query, { found, near, more, cups, lids, sold, left, head, go, n, 
   if (left !== undefined && Boolean(answer.left) !== left) bad.push(left ? "nothing left over" : "called closest");
   if (n !== undefined && answer.found.length !== n) bad.push(`${answer.found.length} found, not ${n}`);
   if (head && head !== answer.head) bad.push(`head "${answer.head}"`);
-  if (none && (answer.head !== none || everything(answer).length)) bad.push(`not empty, or head "${answer.head}"`);
+  if (none && (![none].flat().includes(answer.head) || everything(answer).length)) bad.push(`not empty, or head "${answer.head}"`);
   if (go && !answer.go) bad.push("no link to contact");
   if (parts !== undefined && (answer.parts ?? []).map((part) => part.title).join("|") !== parts) bad.push(`parts ${(answer.parts ?? []).map((part) => part.title).join("|")}`);
   if (also !== undefined && (answer.also ?? []).join("|") !== also) bad.push(`also ${answer.also}`);
@@ -366,7 +374,7 @@ check("33 gallon black bags", { found: "334016K-BIO" });
 check("t-shirt bags medium", { n: 2 });
 check("chopsticks", { found: "U9050" });
 for (const thing of ("sterno|ladle|pizza box|dish soap|sanitizer|bleach|rice cooker|blender|wok|whisk|coffee filter|candles|tablecloth|ice scoop|trash can|sugar packets|shrimp|chairs|cake box|egg carton|pizza cutter|mop bucket|chafing fuel|wine opener|" +
-  "peeler|baking tray|thermos|ice cooler|scissors|toilet brush|hand soap|cookie jar").split("|")) check(thing, { found: "", near: "", none: NOT_LISTED });
+  "peeler|baking tray|thermos|ice cooler|scissors|toilet brush|hand soap|cookie jar").split("|")) check(thing, { found: "", near: "", none: MISSING_THING });
 
 /* ---------- 8. Every cup with every lid, said every way ---------- */
 // The page's own table first: the chart and the search both read it.
@@ -374,7 +382,7 @@ for (const cup of cupRows) {
   const row = PAIRS.find((one) => one.ids.includes(cup.id));
   if (!row || row.lids.flat().sort().join() !== [...LISTED.get(cup.id)].sort().join()) wrong.push(`the pair table for ${codes(cup)[0]}: ${row?.lids.flat().map(codeOf)}`);
 }
-for (const lid of lidRows) if (BY_TITLE[codes(lid)[0]] && !/^Listed (?:two ways: its title says food container, its text says cup|for 8SJ20, 12SJ20 and 16MJ20)\. Ask which\.$/.test(noteOf(lid))) wrong.push(`${codes(lid)[0]} says "${noteOf(lid)}"`);
+for (const lid of lidRows) if (BY_TITLE[codes(lid)[0]] && !/^(?:Listed two ways: its title says food container, its text says cup|Its listing names (?:4J6 and 6J6|8SJ20, 12SJ20 and 16MJ20))\. Ask which\.$/.test(noteOf(lid))) wrong.push(`${codes(lid)[0]} says "${noteOf(lid)}"`);
 /** The words for each kind of cup. */
 const CALLED = {
   clear: ["clear cup", "plastic cup", "clear plastic cup", "cold cup", "iced coffee cup"],
@@ -572,7 +580,8 @@ for (let i = 0; i < Number(process.env.ORDERS ?? 500); i += 1) {
       if (!(answer.also ?? []).some((each) => each.includes(gone))) bad.push(`${gone} isn't named`);
       continue;
     }
-    const part = parts.find((each) => each.title.includes(text));
+    // "3 cs Dispenser napkin" is also the start of "3 cs Dispenser napkin tall fold".
+    const part = parts.find((each) => each.title === text) ?? parts.find((each) => each.title.includes(text));
     if (!part) bad.push(`"${text}" is lost: ${parts.map((each) => each.title).join(" | ")}`);
     else if (!everything(part.answer).some((each) => each.id === one.id)) bad.push(`"${text}" got ${(part.answer.found[0] ?? part.answer.near[0])?.title}`);
   }
@@ -672,7 +681,7 @@ for (const query of ["12 oz cups without lidds", "16 oz clear cups no lidds for 
   if (!rows.length || rows.some((one) => one.group === "lids")) wrong.push(`${query}: ${rows.length} rows, lids among them`);
 }
 // A "no" that can't be read lists nothing, offers nothing to open, and still sends every word.
-for (const query of ["gloves no zorblax", "plates without zebra", "cups not 12 oz", "trash bags no 33 gal", "we hate foam plates", "every cup but foam", "gloves, my wife can't touch latex", "we're off foam, show me 16 oz cups", "napkins, karat not our thing", "plates, foam doesn't work for me", "gloves leaving latex aside", "12 oz cups, foam need not apply", "let's pass on foam, 12 oz cups", "steer clear of foam, takeout boxes", "gloves, latex would be a problem", "gloves, we had an issue with latex", "trash bags in any color but black", "16 oz lids, none with a dome", "98mm lids, domes are useless to us", "tongs of any kind bar plastic", "forks, wood gives splinters so not that", "cups, styrofoam is illegal now", "customers complain about foam plates", "gloves with latex are a no", "no-foam takeout boxes", "we've banned foam cups", "other cups than foam ones", "gloves: latex = bad", "cups, forget foam", "bowls foam excluded", "plates noo foam", "plates nofoam", "gloves nolatex", "gloves -latex", "foamless cups", "latex makes my crew itch, gloves", "gloves but hold the latex", "napkins from anyone but karat", "paper cups please, the foam kind isn't welcome", "12oz cups w/o styro", "need bowls, foam is not an option", "trash bags 33 gal, clear won't do", "gloves, vinyl or nitrile, latex forbidden", "2 cs foam plates - no wait, not foam, bagasse", "don't give me plastic straws", "wooden stirrers never plastic", "tumblers, cambro is too pricey, others?", "i cannot use bagasse, 9x9 boxes", "bagasse-less boxes", "gloves that are neither latex nor vinyl", "no more styrofoam cups, switch us to paper 12 oz", "plates 9 inch hold the foam", "gloves allergic latex", "could i get cups that won't be foam", "86 the foam cups", "swap the foam for paper cups 12 oz", "prefer paper over foam cups", "gloves munga latex", "stop sending foam plates", "nobody likes foam plates", "deli containers but the foam version is a hard pass", "takeout boxes but plastic is out of the question", "hold off on foam cups", "our clinic bans latex so 4 boxes of gloves", "styrofoam plates are not what I want", "cups 16oz (foam = no)", "tired of plastic forks, what else", "2 cases lids for C-KC16, dome wont work for us", "tongs, plastic ones melt on us", "cambro stuff is off limits, need pitchers", "plates: bagasse yes, foam no", "bowls everything except styro"]) for (const group of ["", "cups", "gloves"]) {
+for (const query of ["gloves no zorblax", "plates without zebra", "cups not 12 oz", "trash bags no 33 gal", "we hate foam plates", "gloves, my wife can't touch latex", "we're off foam, show me 16 oz cups", "napkins, karat not our thing", "plates, foam doesn't work for me", "gloves leaving latex aside", "12 oz cups, foam need not apply", "let's pass on foam, 12 oz cups", "steer clear of foam, takeout boxes", "gloves, latex would be a problem", "gloves, we had an issue with latex", "16 oz lids, none with a dome", "98mm lids, domes are useless to us", "tongs of any kind bar plastic", "forks, wood gives splinters so not that", "cups, styrofoam is illegal now", "customers complain about foam plates", "gloves with latex are a no", "no-foam takeout boxes", "we've banned foam cups", "other cups than foam ones", "gloves: latex = bad", "cups, forget foam", "bowls foam excluded", "plates noo foam", "gloves -latex", "latex makes my crew itch, gloves", "gloves but hold the latex", "napkins from anyone but karat", "paper cups please, the foam kind isn't welcome", "need bowls, foam is not an option", "trash bags 33 gal, clear won't do", "gloves, vinyl or nitrile, latex forbidden", "2 cs foam plates - no wait, not foam, bagasse", "don't give me plastic straws", "wooden stirrers never plastic", "tumblers, cambro is too pricey, others?", "i cannot use bagasse, 9x9 boxes", "gloves that are neither latex nor vinyl", "no more styrofoam cups, switch us to paper 12 oz", "plates 9 inch hold the foam", "gloves allergic latex", "could i get cups that won't be foam", "86 the foam cups", "swap the foam for paper cups 12 oz", "prefer paper over foam cups", "gloves munga latex", "stop sending foam plates", "nobody likes foam plates", "deli containers but the foam version is a hard pass", "takeout boxes but plastic is out of the question", "hold off on foam cups", "our clinic bans latex so 4 boxes of gloves", "styrofoam plates are not what I want", "cups 16oz (foam = no)", "tired of plastic forks, what else", "2 cases lids for C-KC16, dome wont work for us", "tongs, plastic ones melt on us", "cambro stuff is off limits, need pitchers", "plates: bagasse yes, foam no"]) for (const group of ["", "cups", "gloves"]) {
   count += 1;
   const answer = search(query, group);
   if (everything(answer).length || answer.chart || answer.parts || answer.go || answer.head !== CANT_TELL) wrong.push(`${query} (${group}): lists ${everything(answer).length}, "${answer.head}"`);
@@ -684,7 +693,7 @@ for (const [query, code] of [["no rush, 3 cases tongs", "6TGS110"], ["No. 5112",
   const rows = onPage(search(query));
   if (!rows.length || (code && !rows.some((one) => codes(one).includes(code)))) wrong.push(`${query}: ${rows.length} rows, no ${code}`);
 }
-for (const [query, never] of [["steak knives without wooden handle", /wood/i], ["gloves but nothing latexy", /latex/i], ["16 oz clear cup lids minus domes", /dome/i], ["plates (absolutely no styrofome)", /foam/i], ["cups and lids 16oz no foam whatsoever", /foam/i], ["paper straws only, no plastic for us or karat", /plastic|karat/i], ["omit karat from napkins", /karat/i], ["napkins, any maker other then karat", /karat/i], ["plastic-free straws", /\bplastic/i], ["trash bags minus blak", /black/i], ["skip the vinyl, need aprons", /vinyl/i], ["avoid stirofoam or plastic cups for us", /foam|plastic/i], ["glasses, no libby", /libbey/i], ["forks: exclude plastic, 4 cases; tongs: 2 cases", /plastic fork/i], ["takeout boxes that r not foam pls", /foam/i], ["trash bags, black ones only, no clears", /clear/i], ["lids for C-KC24 except the sipper", /sipper/i], ["cutting boards every color except red", /zzz/], ["12 oz hot cups no lids and 200 straws no paper", /^(?!.*wrapped).*paper.*straw/i], ["one of my cooks is allergic to latex, need gloves", /latex/i], ["cups except the paper n foam", /foam|paper/i], ["no clear and black trash bags", /clear|black/i], ["forks not made from plastic", /plastic/i], ["3 cs 16oz cups no foam and 2 cs forks no wood", /foam|wood/i]]) {
+for (const [query, never] of [["steak knives without wooden handle", /wood/i], ["every cup but foam", /foam/i], ["trash bags in any color but black", /black/i], ["plates nofoam", /foam/i], ["gloves nolatex", /latex/i], ["foamless cups", /foam/i], ["12oz cups w/o styro", /foam/i], ["bagasse-less boxes", /bagasse/i], ["bowls everything except styro", /foam/i], ["gloves but nothing latexy", /latex/i], ["16 oz clear cup lids minus domes", /dome/i], ["plates (absolutely no styrofome)", /foam/i], ["cups and lids 16oz no foam whatsoever", /foam/i], ["paper straws only, no plastic for us or karat", /plastic|karat/i], ["omit karat from napkins", /karat/i], ["napkins, any maker other then karat", /karat/i], ["plastic-free straws", /\bplastic/i], ["trash bags minus blak", /black/i], ["skip the vinyl, need aprons", /vinyl/i], ["avoid stirofoam or plastic cups for us", /foam|plastic/i], ["glasses, no libby", /libbey/i], ["forks: exclude plastic, 4 cases; tongs: 2 cases", /plastic fork/i], ["takeout boxes that r not foam pls", /foam/i], ["trash bags, black ones only, no clears", /clear/i], ["lids for C-KC24 except the sipper", /sipper/i], ["cutting boards every color except red", /zzz/], ["12 oz hot cups no lids and 200 straws no paper", /^(?!.*wrapped).*paper.*straw/i], ["one of my cooks is allergic to latex, need gloves", /latex/i], ["cups except the paper n foam", /foam|paper/i], ["no clear and black trash bags", /clear|black/i], ["forks not made from plastic", /plastic/i], ["3 cs 16oz cups no foam and 2 cs forks no wood", /foam|wood/i]]) {
   count += 1;
   const rows = onPage(search(query));
   const slip = rows.find((one) => never.test(one.title));
@@ -817,7 +826,7 @@ check("paper straw", { found: "KE-C9451 KE-C9338 KE-C9300W", near: "C9091 C9125"
 ask("what fits the 8 oz paper hot cup", { cups: "C-K508W", left: false });
 ask("10 oz clear cup", { found: "", near: "C-KC9 ..." });
 ask("take out box", { found: "FP-FTG30K ..." });
-for (const query of ["latex free gloves", "gloves for latex allergy", "gloves not latex"]) ask(query, { found: "", never: ["FP-GL1016", "PF-GL1019"] });
+for (const query of ["latex free gloves", "gloves for latex allergy"]) ask(query, { found: "", never: ["FP-GL1016", "PF-GL1019"] });
 check("gluten free", { none: CANT_TELL });
 check("XY-1234", { none: UNREAD });
 check("2 cases of C-KC16", { found: "C-KC16", message: "2 cases of C-KC16" });
@@ -885,7 +894,7 @@ for (const query of [
   "rubber gloves large for dishwashing",
   "do you carry anything halal certified",
 ]) check(query, {});
-check("deli paper", { none: NOT_LISTED });
+check("deli paper", { none: MISSING_THING });
 check("margarita glass", { found: "" });
 ask("can opener for #10 cans", { found: "", message: "can opener for #10 cans" });
 for (const query of ["no lids, 12 oz foam cup", "12 oz foam cup without lids"]) ask(query, { found: "12B12" });
@@ -895,7 +904,7 @@ ask("toothpicks individually wrapped", { found: "", near: "77100 77090 ..." });
 ask("red solo cups 16 oz", { found: "", near: "C-KC16 ..." });
 ask("wooden stir sticks", { found: "", near: "C9101(Black) ..." });
 ask("forks heavy weight black", { found: "", near: "U2005W_UPC ..." });
-for (const query of ["lid for 22oz tumbler", "wax paper", "bus tubs"]) check(query, { none: NOT_LISTED });
+for (const query of ["lid for 22oz tumbler", "wax paper", "bus tubs"]) check(query, { none: MISSING_THING });
 check("aluminum half pans with covers", { found: "5112 5122AP 5132PSS 5132AP", more: "5000AP" });
 check("foil pans with lids", { more: "5000AP" });
 ask("bags for bread", { found: "", near: "WPK2 ..." });
@@ -949,7 +958,7 @@ for (const [query, want] of Object.entries({
   "cook apron with pockets": { found: "" },
   "12 inch red tongs": { n: 1 },
   "tongs 9 inch black 6 pcs": { n: 2 },
-  "2 oz ladle": { none: NOT_LISTED },
+  "2 oz ladle": { none: MISSING_THING },
   "#8 scoop gray": { found: "AL1268" },
   "#16 disher": { found: "", near: "AL12612 ..." },
   "18x24 green cutting board": { n: 1 },
@@ -1027,7 +1036,7 @@ for (const [query, want] of Object.entries({
   "50 ft foil roll": { found: "", near: "216" },
   '18" film wrap 2 rolls': { n: 2 },
   "green handle disher": { found: "AL12612" },
-  "sushi trays": { none: NOT_LISTED },
+  "sushi trays": { none: MISSING_THING },
   "black trash liners 33 gal, 2 cases; toilet tissue 4 cases; hand towels": { parts: "black trash liners 33 gal|toilet tissue 4 cases|hand towels", also: "" },
   "fryer thermometer": { found: "CT84122 CT84031" },
   "individually wrapped forks": { found: "", near: "U2005W_UPC ..." },
@@ -1063,6 +1072,106 @@ for (const [query, want] of Object.entries({
   "2 cases small, 3 cases medium vinyl gloves": { parts: "2 cases small|3 cases medium vinyl gloves" },
   "2 cases 16 oz. Clear cups please. And 12 oz foam cups": { parts: "2 cases 16 oz. Clear cups please|12 oz foam cups" },
 })) ask(query, want);
+
+/* ---------- 14. A "no" goes over everything, and a list needs no commas ---------- */
+const lidsShown = (answer) => rowsIn(answer).flatMap((cup) => cup.lids.flat()).map(codeOf);
+const expect = (query, right, why) => {
+  count += 1;
+  const answer = search(query);
+  for (const bad of rules(query, answer)) wrong.push(`${query}\n    ${bad}`);
+  if (!right(answer)) wrong.push(`${query}: ${why ?? "wrong"} (${answer.head ?? ""} ${onPage(answer).slice(0, 5).map((one) => one.title).join(" | ")})`);
+};
+// Every brand the first page links to finds that brand and nothing else.
+const homePage = readFileSync(`${here}pages/Home.tsx`, "utf8");
+const brands = JSON.parse(/\{(\["Libbey"[^\]]*\])\.map/.exec(homePage)[1]);
+if (brands.length < 9) wrong.push("the brand links weren't read");
+const OF_BRAND = { Libbey: (one) => one.group === "glass" };
+for (const brand of brands) {
+  const its = OF_BRAND[brand] ?? ((one) => new RegExp(`\\b${brand}\\b|\\d${brand}$`, "i").test(`${one.title} ${one.detail ?? ""} ${(one.codes ?? []).flat().join(" ")}`) || (brand === "3M" && codes(one).some((c) => c.startsWith("3M"))));
+  expect(brand, (answer) => answer.found.length > 0 && answer.found.every(its) && items.filter(its).every((one) => answer.found.some((each) => each.id === one.id)), "isn't that brand, all of it");
+  // Each of its products by name with the brand, and without it.
+  for (const one of items.filter(its)) {
+    const kind = one.title.split(/[ ,]/)[0].toLowerCase();
+    expect(`${brand} ${one.title.replace(/,/g, "")}`, (answer) => onPage(answer).some((each) => each.id === one.id), "its own product is missing");
+    // An item with several codes keeps the ones from other makers.
+    if (codes(one).length < 2) expect(`${one.title.replace(/,/g, "")} not ${brand}`, (answer) => !onPage(answer).some((each) => each.id === one.id), `shows ${brand}`);
+    expect(`${kind} no ${brand}`, (answer) => !onPage(answer).some((each) => its(each) && codesLeft(each, answer).some(([label]) => codes(each).length < 2 || label.includes(brand))), `shows ${brand}`);
+  }
+}
+expect("Dart", (answer) => ["TP9R-Dart", "FP6DART"].every((c) => answer.found.some((one) => codes(one).includes(c))), "not both");
+// The same thing under another name has the same answer.
+const idsOf = (answer) => everything(answer).map((one) => one.id).sort((a, b) => a - b).join();
+for (const [one, ...others] of [
+  ["hinged containers no foam", "clamshells no foam", "clamshell no styrofoam", "non-foam clamshells", "clamshells but not foam", "foam-free clamshells", "nofoam clamshells"],
+  ["9x9 clamshell no foam", "9x9 clamshell no styrofoam", "9x9 non-foam clamshell", "9x9 hinged container without foam"],
+  ["cups no foam", "non-foam cups", "cups but not foam", "foamless cups", "non foam cups", "cups that aren't foam", "every cup but foam", "cups no styro"],
+])
+  for (const other of others) expect(other, (answer) => answer.found.length > 0 && idsOf(answer) === idsOf(search(one)), `isn't the answer to "${one}"`);
+// After every group is put together, in every order and with every joint.
+for (const joint of [", ", "\n", " and ", " & ", "; "])
+  for (const lines of [["16 oz clear cups", "no dome lids", "napkins"], ["16 oz clear cups with lids", "napkins", "no dome lids"], ["napkins", "16 oz clear cups with lids", "no dome lids"], ["2 cs 16 oz clear cups with lids", "3 cs napkins", "no dome lids"], ["no dome lids", "16 oz clear cups with lids", "napkins"]])
+    expect(lines.join(joint), (answer) => onPage(answer).some((one) => /napkin/i.test(one.title)) && onPage(answer).some((one) => codes(one).includes("C-KC16")) && !onPage(answer).some((one) => /dome/i.test(one.title)), "shows a dome lid, or loses a line");
+for (const query of ["16 oz clear cups and lids without holes", "16 oz clear cups with no hole lids", "16 oz clear cups, lids without holes, napkins", "16 oz clear cup lids no hole"]) expect(query, (answer) => lidsShown(answer).length > 0 && rowsIn(answer).flatMap((cup) => cup.lids.flat()).every((id) => /no hole/i.test(items.find((one) => one.id === id).title)), "a lid with a hole");
+// Three things ruled out at once, however they're joined.
+const TRIOS = { "takeout boxes": ["foam", "plastic", "bagasse"], cups: ["foam", "plastic", "paper"], gloves: ["latex", "vinyl", "nitrile"], "cutting boards": ["red", "green", "blue"], tumblers: ["blue", "clear", "red"], tongs: ["plastic", "Cambro", "wood"], plates: ["foam", "paper", "plastic"], forks: ["plastic", "wood", "Karat"] };
+for (const [kind, three] of Object.entries(TRIOS))
+  for (const [a, b, c] of [three, [three[1], three[2], three[0]], [three[2], three[0], three[1]]])
+    for (const said of [`no ${a}, ${b} or ${c}`, `no ${a}, ${b}, or ${c}`, `no ${a} or ${b} or ${c}`, `no ${a}, no ${b}, no ${c}`, `no ${a}, no ${b} and no ${c}`, `without ${a}, ${b} or ${c}`, `not ${a}, ${b} or ${c}`, `no ${a} no ${b} no ${c}`])
+      for (const query of [`${kind} ${said}`, `${kind}, ${said}`, `2 cs ${kind}, ${said}\n3 cs scrub sponges`]) {
+        const out = new RegExp(`\\b(?:${[a, b, c].join("|")})|${[a, b, c].includes("foam") ? "foam" : "zzz"}`, "i");
+        expect(query, (answer) => !onPage(answer).some((one) => !/sponge/i.test(one.title) && (kind === "cutting boards" || kind === "tumblers" ? codes(one).length < 2 && out.test(one.title) : out.test(one.title.replace(/paper[- ]wrapped/g, "")))), "shows one of them");
+      }
+// A color ruled out leaves the others of the same board, in the row and in the question.
+for (const query of ["cutting board no red", "cutting boards any color but red", "cutting board 18x24 not red"])
+  expect(query, (answer) => {
+    const boards = answer.found.filter((one) => /^Cutting board/.test(one.title) && codes(one).length > 1);
+    return boards.length > 0 && boards.every((one) => codesLeft(one, answer).length > 0 && !codesLeft(one, answer).some(([label]) => label === "Red") && !(askFor(one, answer).pick?.of ?? []).some((choice) => choice.label === "Red"));
+  }, "offers red, or loses the board");
+expect("cutting board no red", (answer) => items.filter((one) => /^Cutting board,? ?m?/.test(one.title) && codes(one).length > 1).every((one) => answer.found.some((each) => each.id === one.id)), "a board that comes in other colors is missing");
+// Material the list doesn't give is said, never passed off as an answer.
+expect("cups no plastic", (answer) => answer.found.length > 0 && !onPage(answer).some((one) => /^Portion cup|plastic/i.test(one.title)), "a plastic cup");
+expect("straws no plastic", (answer) => !answer.found.some((one) => /^(?:Stirrer|Flexible|Giant|Colossal) straw/.test(one.title)) && answer.more.some((part) => part.title === "Material not listed" && part.items.some((one) => /^Stirrer straw/.test(one.title))), "passes off a straw with no material");
+expect("trash bags no plastic", (answer) => !answer.found.length && /doesn't say what these are made of/.test(answer.head), "answers for the list");
+// A cold drink goes in a cold cup.
+for (const drink of ["milk tea", "bubble tea", "boba", "iced tea", "iced coffee", "thai tea"]) expect(`${drink} cups 24 oz with dome lids`, (answer) => rowsIn(answer).map((cup) => codeOf(cup.ids[0])).join() === "C-KC24" && lidsShown(answer)[0] === "C-KDL626", "not C-KC24 with C-KDL626");
+for (const drink of ["hot tea", "tea", "coffee", "latte"]) expect(`${drink} cups 16 oz with lids`, (answer) => rowsIn(answer).every((cup) => /^Paper cup/.test(items.find((one) => one.id === cup.ids[0]).title)), "not a hot cup");
+// Lists with nothing between the lines.
+for (const [query, parts, also] of [
+  ["napkins straws", "napkins|straws"],
+  ["plates forks napkins", "plates|forks|napkins"],
+  ["paper towels toilet paper trash bags", "paper towels|toilet paper|trash bags"],
+  ["tongs spatula ladle", "tongs|spatula", "ladle"],
+  ["C-KC16 C-KDL626 SJ93", "C-KC16 C-KDL626|SJ93"],
+  ["16 oz clear cups 9x9 boxes napkins", "16 oz clear cups|9x9 boxes|napkins"],
+  ["1/6 hotel pans 33 gallon liners boba straws", "1/6 hotel pans|33 gallon liners|boba straws"],
+  ["1/6 hotel pans, 33 gallon liners, boba straws", "1/6 hotel pans|33 gallon liners|boba straws"],
+  ["gloves aprons hairnets", "gloves|aprons|hairnets"],
+  ["trash bags foam plates 9x9 clamshells", "trash bags|foam plates|9x9 clamshells"],
+  ["large vinyl gloves paper towels", "large vinyl gloves|paper towels"],
+]) check(query, { parts, also: also ?? "", message: query });
+// One thing with two kinds of word in it is still one thing.
+for (const query of ["napkin dispenser", "steak knife", "cutting board rack", "coffee cup lids", "beer pitcher 60oz", "wine glass 8 oz", "sandwich bags", "steam table pan lid", "12-14 oz cold cups with lids", "can opener blade", "trash can liner", "knife holder", "glass pitcher"]) expect(query, (answer) => !answer.parts, "cut in two");
+// Any two or three kinds, said in a row.
+const ROW = ["napkins", "straws", "tongs", "plates", "forks", "gloves", "aprons", "hairnets", "toothpicks", "pitchers", "tumblers", "thermometers", "trash bags", "paper towels", "cutting boards", "16 oz clear cups", "9x9 boxes", "boba straws", "5112", "C-KC16"];
+for (const [i, a] of ROW.entries()) for (const [j, b] of ROW.entries()) {
+  if (i === j || (/straws/.test(a) && /straws/.test(b)) || (/^(?:16|C-KC16)/.test(a) && /^(?:16|C-KC16)/.test(b))) continue;
+  const c = ROW[(i + j + 5) % ROW.length];
+  const list = [a, b, ...(new Set([a, b, c]).size === 3 && !(/straws/.test(c) && /straws/.test(a + b)) && !(/16/.test(c) && /16/.test(a + b)) ? [c] : [])];
+  expect(list.join(" "), (answer) => (answer.parts ?? []).map((part) => part.title).join("|") === list.join("|"), `cut as ${(search(list.join(" ")).parts ?? []).map((part) => part.title).join("|")}`);
+}
+// A pair the list doesn't confirm says so before its lids.
+for (const code of ["4FC6", "6SJ12", "8FC20", "12FC20", "16FC20", "32FC48"]) expect(`${code} lids`, (answer) => rowsIn(answer).length === 1 && rowsIn(answer)[0].open === true, "looks confirmed");
+for (const code of ["C-KC16", "C-K512W", "12B12", "FP-P200-PP"]) expect(`${code} lids`, (answer) => rowsIn(answer).length === 1 && !rowsIn(answer)[0].open, "looks unconfirmed");
+expect("8 oz hot cup lid", (answer) => rowsIn(answer).every((cup) => cup.open && cup.mm === 80), "the rim looks confirmed");
+for (const word of ["ketsup", "catsup", "ketchup"]) expect(`${word} bottle`, (answer) => answer.found.length === 2 && answer.found.every((one) => /ketchup/.test(one.title)), "not the two");
+// "No" twenty-five more ways, written before looking.
+for (const [query, never, some] of [
+  ["16 oz cups any material except foam", /foam/i, /cup/i], ["plates, foam not accepted here", /foam/i, /plate/i], ["to go boxes, plastic not allowed on guam anymore", /plastic/i, /bagasse/i], ["gloves (non latex) large", /latex/i, /vinyl/i], ["NON-LATEX gloves medium", /latex/i, /vinyl/i],
+  ["clamshells 9x9 no foam no plastic", /foam|plastic/i, /bagasse/i], ["cups no foam no paper", /foam|paper/i, /plastic/i], ["straws - no plastic please", /plastic/i, /paper/i], ["forks and spoons, no plastic", /plastic/i, /fork/i], ["trash bags 33 gal not clear", /clear/i, /black/i],
+  ["no styro to go containers", /foam/i, /bagasse/i], ["12 oz cold cups lids no dome", /dome/i, /flat/i], ["lids 16 oz clear cup no hole no dome", /dome/i, /no hole/i], ["tongs no cambro, napkins", /cambro/i, /napkin/i], ["tumblers not blue or red", /blue|red/i, /tumbler/i],
+  ["paper plates only no foam", /foam/i, /plate/i], ["plates that aren't foam", /foam/i, /plate/i], ["cups that are not plastic", /plastic/i, /paper/i], ["boxes w/out foam", /foam/i, /bagasse/i], ["gloves no powder no latex", /latex/i, /vinyl/i],
+  ["napkins not karat, straws not karat", /karat/i, /straw/i], ["foam free clamshells", /foam/i, /bagasse/i], ["chef knife not red handle", /zzz/, /knife/i], ["cutting board not white or blue", /zzz/, /board/i], ["cutting boards any color but red", /zzz/, /board/i],
+]) expect(query, (answer) => !onPage(answer).some((one) => never.test(one.title)) && onPage(answer).some((one) => some.test(one.title)), "shows one ruled out, or nothing");
 
 console.log(`Cups with lids: ${sweep.searches} searches, ${sweep.listed} listed pairs, ${sweep.unlisted} not listed, ${sweep.wrongRows} lids under a cup they aren't listed for. Orders: ${orders}. Codes with a slip: ${slipped}. Everyday words: ${everyday}.`);
 console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right`);

@@ -6,6 +6,8 @@ export interface Known {
   /** A pair like 9x6 that something on the list measures. */
   pair: (pair: string) => boolean;
   code: (word: string) => boolean;
+  /** A whole code as printed, however short: "132". */
+  printed: (word: string) => boolean;
 }
 
 const UNIT = "(?:cases?|cs|cartons?|ctns?|dozens?|doz|dz|packs?|pks?|packages?|boxes|box|bxs?|bags?|rolls?|sleeves?|pcs?|pieces?|ct|counts?|bundles?|tubes?|each|ea|units?)";
@@ -41,7 +43,9 @@ export function amountsIn(text: string, known: Known): Span[] {
     const rest = `${of}${text.slice(hit.index + hit[0].length)}`;
     const pack = /^\s*(?:of|x|×)/i.test(rest) && !LIST_NEXT.test(rest) ? PACKED.exec(rest) : null;
     const word = /^\s*(?:of|x|×)\s*([\w-]+)/i.exec(rest)?.[1] ?? "";
-    if (!pack || (word.length > 3 && known.code(word))) add(hit.index, hit[0].length);
+    // "5 cases of 132" is five cases of code 132.
+    const short = /cases?|cs|cartons?|ctns?/i.test(hit[0]) && /^\s*of\s+\d{3}\s*$/i.test(rest) && known.printed(word);
+    if (!pack || short || (word.length > 3 && known.code(word))) add(hit.index, hit[0].length);
   }
   for (const hit of text.matchAll(TIMES)) {
     const [, n, next] = hit as unknown as [string, string, string];

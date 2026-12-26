@@ -21,7 +21,10 @@ function Bench() {
     const at = rim.cups.findIndex((one) => codeOf(one.id) === params.get("cup"));
     return at < 0 || rim.cups.length < 2 ? null : at;
   });
-  const [lidAt, setLidAt] = useState(() => (cupAt === null ? 0 : firstLid(rim, cupAt)));
+  const [lidAt, setLidAt] = useState(() => {
+    const at = rim.lids.findIndex((one) => codeOf(one.id) === params.get("lid"));
+    return at >= 0 ? at : cupAt === null ? 0 : firstLid(rim, cupAt);
+  });
   const [live, setLive] = useState<number | null>(null);
   const cup = cupAt === null ? null : (rim.cups[cupAt] ?? null);
   const many = rim.cups.length > 1;
@@ -34,14 +37,19 @@ function Bench() {
     setMm(next);
     setCupAt(null);
     setLidAt(0);
-    write({ rim: String(next), cup: null });
+    write({ rim: String(next), cup: null, lid: null });
   }
   function pickCup(index: number) {
     const next = cupAt === index ? null : index;
     setCupAt(next);
-    write({ rim: String(rim.mm), cup: next === null ? null : codeOf(rim.cups[next]!.id) });
     // The drawing follows to a lid that's listed for this cup, if there is one.
-    if (next !== null && !covers(lid, rim.cups[next]!)) setLidAt(firstLid(rim, next));
+    const at = next !== null && !covers(lid, rim.cups[next]!) ? firstLid(rim, next) : lidAt;
+    setLidAt(at);
+    write({ rim: String(rim.mm), cup: next === null ? null : codeOf(rim.cups[next]!.id), lid: codeOf(rim.lids[at]!.id) });
+  }
+  function pickLid(at: number) {
+    setLidAt(at);
+    write({ rim: String(rim.mm), lid: codeOf(rim.lids[at]!.id) });
   }
   function slide(to: number) {
     const at = Math.min(109, Math.max(77, to));
@@ -65,7 +73,7 @@ function Bench() {
       open={!sure(l)}
       subject={pairSubject(l.ids, l.noRim ? undefined : `${rim.mm} mm`, cup ? fitQuestion(l.id, cupNamed(cup.ids, `${rim.kind === "paper" ? "paper" : "clear"} ${thing(rim)}`), sure(l)) : undefined)}
       chosen={lid === l}
-      onChoose={() => setLidAt(rim.lids.indexOf(l))}
+      onChoose={() => pickLid(rim.lids.indexOf(l))}
     />
   );
 
@@ -152,6 +160,8 @@ function Bench() {
 function Finder() {
   const go = useNavigate();
   const [text, setText] = useState("");
+  // The whole hint has to fit beside the button on the smallest phones.
+  const [small] = useState(() => window.matchMedia("(max-width: 374px)").matches);
   const look = () => void go(`${BASE}/items${text.trim() ? `?q=${encodeURIComponent(text.trim())}` : ""}`);
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -163,7 +173,7 @@ function Finder() {
         <div>
           <h2>{ITEMS.length} items, by size, name or code</h2>
           <form onSubmit={submit} role="search" className="find">
-            <FindBox id="home-find" label="What do you need?" value={text} onChange={setText} onEnter={look} placeholder="9x9 bagasse, 5112, tongs">
+            <FindBox id="home-find" label="What do you need?" value={text} onChange={setText} onEnter={look} placeholder={small ? "9x9 box, 5112" : "9x9 bagasse, 5112, tongs"}>
               <button type="submit">Find it</button>
             </FindBox>
           </form>

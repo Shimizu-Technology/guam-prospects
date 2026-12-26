@@ -4,7 +4,7 @@ import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { BASE, bagGap, CONTACT, item, nameOf, noteOf, packOf, rowName, useAsk, type Item, type Subject } from "./lib";
 import { GENERIC, PAIRS, versionOf, type CupLids } from "./pairs";
-import { askFor, askForCode, askForPair, codesAsked, type Answer } from "./search";
+import { askFor, askForCode, askForPair, codesAsked, codesLeft, type Answer } from "./search";
 import { useGuamNow } from "../../kit/guam-clock";
 
 export function Wordmark() {
@@ -137,8 +137,8 @@ export function Row({
   more?: ReactNode;
 }) {
   const ask = useAsk();
-  // "2 × 100 per case" is one thing to read, so it stays on one line.
-  const [sold, ...rest] = (pack ?? "").replace(/^\d+ × \d+ per case$/, (all) => all.replace(/ /g, "\u00a0")).split(", ");
+  // "2 × 100 per case" breaks only before "per case", and only where the line is too short for it.
+  const [sold, ...rest] = (pack ?? "").replace(/^(\d+) × (\d+) per case$/, "$1\u00a0×\u00a0$2 per\u00a0case").split(", ");
   const inside = (
     <>
       {art ?? <span className="row-size">{size && <Tight>{size}</Tight>}</span>}
@@ -196,8 +196,9 @@ export function Code({ children }: { children: string }) {
 /** Any item on the list. One with several codes opens to show each, and opens at the ones a search asked for. */
 export function ItemRow({ one, size = one.size, name = rowName(one), answer = null }: { one: Item; size?: string; name?: string; answer?: Answer | null }) {
   const ask = useAsk();
-  const codes = one.codes ?? [];
-  const wanted = answer ? codesAsked(one, answer) : [];
+  const codes = codesLeft(one, answer);
+  const asked = answer ? codesAsked(one, answer) : [];
+  const wanted = asked.length < codes.length ? asked : [];
   const [view, setView] = useState<"none" | "wanted" | "all">(wanted.length ? "wanted" : "none");
   const open = view !== "none";
   const shown = view === "wanted" ? wanted : codes;
@@ -219,7 +220,7 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
             {codes.length} codes
           </button>
         ) : (
-          codes[0] && <Code>{codes[0][1]}</Code>
+          codes[0] && <Code>{`${(one.codes ?? []).length > 1 ? `${codes[0][0]} ` : ""}${codes[0][1]}`}</Code>
         )
       }
       more={
@@ -272,17 +273,18 @@ export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: An
           Ask
         </button>
       </div>
+      {cup.open && cup.lids.length > 0 && <p className="cup-open">{cup.mm ? "Rim unconfirmed" : "Same size, fit unconfirmed"}</p>}
       {cup.lids.length ? (
         <ul className="rows">
           {cup.lids.map((ids) => {
             const lid = item(ids[0]!);
             const note = noteOf(lid);
-            return <Row key={ids[0]} size={lid.size} name={ids.length > 1 ? "Sipper dome lid, white or black" : rowName(lid)} detail={note ? { text: note, always: true } : undefined} code={<Code>{lid.codes![0]![1]}</Code>} pack={packOf(lid)} subject={askForPair(ids, answer)} />;
+            return <Row key={ids[0]} size={lid.size} name={ids.length > 1 ? "Sipper dome lid, white or black" : rowName(lid)} detail={note ? { text: note, always: true } : undefined} code={<Code>{lid.codes![0]![1]}</Code>} pack={packOf(lid)} subject={askForPair(ids, answer)} open={cup.open} />;
           })}
         </ul>
       ) : (
         // A lid the buyer ruled out is still on the list.
-        <p className="cup-none">{PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
+        <p className="cup-none">{cup.unsaid ? "Its lids are listed with no material. Ask." : PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
       )}
     </section>
   );

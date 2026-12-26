@@ -76,6 +76,8 @@ const items = lines.map((line) => {
   if (/BIO\/PAPER/.test(source.category)) tags.push(/biodegradable|bagasse|bamboo/i.test(text) ? "bio" : "paper");
   else if (/biodegradable/i.test(text)) tags.push("bio");
   if (/STYROFOAM|Styrofoam/.test(source.category)) tags.push("foam");
+  // Portion cups and bento boxes say plastic only in the category Evertrade files them under.
+  if (/Plastic Cups|\(Plastic\)/.test(source.category) && !/plastic/i.test(title)) tags.push("plastic");
   return {
     id: Number(new URL(source.url).pathname.split("/").pop()),
     group,

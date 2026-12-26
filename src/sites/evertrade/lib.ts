@@ -56,6 +56,8 @@ export interface Subject {
   question?: string;
   /** A plain question to offer under what they typed. */
   suggest?: string;
+  /** The question is the buyer's own search, so Remove never takes it out. */
+  typed?: boolean;
   /** An item with many codes asks which one first. The likeliest are listed first. */
   pick?: { kind: "sizes" | "colors" | "versions"; of: { label: string; code: string; subject: Subject }[] };
 }

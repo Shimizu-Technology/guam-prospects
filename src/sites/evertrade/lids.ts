@@ -50,7 +50,7 @@ const BRAND = /^(?:karat|dart|convermex)$/;
 const QUIET = new Set(
   ("for the a an of my our your to go takeaway takeout with and or that which what whats fit fits fitting goes on oz mm in size sized rim rims disposable drink drinks beverage use used please kind type types need needs i we it its this these those " +
     "does do will would can could is are there any one ones same match matching matches compatible also only both you have has work works take takes get want looking some come comes together my me if than then correct right proper listed white black generic ounce ounces millimeter " +
-    "interchangeable swap but as well each every all other different either how about know tell put lid them they not no pls hi hello from hey just like between okay ok sleeve sleeves case cases know").split(" "),
+    "interchangeable swap but as well each every all other different either how about know tell put lid them they not no pls hi hello from hey just like between okay ok sleeve sleeves case cases know price prices pricing cost costs quote stock").split(" "),
 );
 /** A question about what goes with what, not a list of things to buy. */
 export const FIT = /\b(?:fits?|fitting|works?|goes|go (?:on|with)|compatible|match(?:es|ing)?|interchang\w*|swap|same (?:lid|rim|size|top|cover)s?|one (?:lid|top) for|do i need|which (?:lid|cup)|what (?:lid|cup)|what goes)/i;
@@ -111,6 +111,9 @@ interface Reading {
 }
 const RIM_SIZES = new Set(PAIRS.flatMap((cup) => cup.mm ?? []));
 
+/** Whether a lid has the shape a word names: "dome", "flat", "sipper". */
+export const shapeOf = (word: string, id: number) => /^(?:domed?|flat|sipper)$/.test(word) && LID_KIND.has(id) && STYLE[SAID_AS[word] ?? word]!(LID_KIND.get(id)!);
+
 /** A material they ruled out, by the name the list prints: "no foam" is also the styrofoam container and the lid for it. */
 const madeOf = (words: string[], id: number) => words.some((word) => /^(?:foam|styrofoam|styro|plastic|paper)$/.test(word) && new RegExp(/^(?:foam|styro)/.test(word) ? "foam" : `\\b${word}\\b`, "i").test(item(id).title));
 
@@ -121,6 +124,8 @@ function read(query: string): Reading {
     .replace(/\bno[- ](?:straw[- ])?(?:holes?|slots?)\b|\bwithout (?:a |the )?(?:straw )?holes?\b|\bsolid\b|\bclosed\b/g, " nohole ")
     .replace(/\bstraw[- ]?less\b/g, " strawless ")
     .replace(/\bto[- ]go\b/g, " ")
+    // Milk tea and iced tea go in a cold cup. "Hot tea" and "tea" don't.
+    .replace(/\b(?<!hot )(?:milk|bubble|boba|iced?|cold|thai|fruit)[- ]?teas?\b/g, "boba")
     .replace(/\bmicrowave[- ](?:safe|able)\b/g, "microwavable");
   const out: Reading = { clauses: [], lidCodes: [], style: [], anti: [], banned: [], odd: [], lidWord: /\b(?:lids?|tops?|covers?)\b/.test(text), fit: FIT.test(text) };
   // What's ruled out never comes back.
@@ -305,7 +310,7 @@ function named(one: Clause, round: string | undefined): { cups: CupLids[]; sold:
     }
   }
   // Some container lids are called cup lids in their own text, so those containers follow the foam cups.
-  if (one.oz.length && kinds.includes("foam") && !kinds.includes("container") && one.families.length) cups.push(...PAIRS.filter((cup) => cup.family === "container" && !cups.includes(cup) && one.oz.some((oz) => inside(cup, oz)) && cup.lids.some(([id]) => /^Listed two ways/.test(LID_NOTE[id!] ?? ""))));
+  if (one.oz.length && kinds.includes("foam") && !kinds.includes("container") && one.families.length) cups.push(...PAIRS.filter((cup) => cup.family === "container" && !cups.includes(cup) && one.oz.some((oz) => inside(cup, oz)) && cup.lids.some(([id]) => /^Listed two ways|4J6/.test(LID_NOTE[id!] ?? ""))));
   if (one.mm.length) {
     const right = cups.filter((cup) => one.mm.includes(cup.mm!));
     if (!right.length && !one.oz.length) {
@@ -367,13 +372,15 @@ export function chartFor(query: string): Chart | null {
   // "Which cups does C-KDL626 fit" is the chart from the lid's side.
   if (!cups.length && !sold.length) PAIRS.filter((cup) => cup.lids.some((ids) => lidCodes.some((lid) => lid.includes(ids[0]!)))).forEach(add);
   const out = (id: number) => ask.banned.includes(id) || madeOf(ask.anti, id) || ask.anti.some((word) => (STYLE[word] ? STYLE[word]!(LID_KIND.get(id)!) : new RegExp(`, ${word}$`, "i").test(item(id).title)));
+  /** "Without holes" rules out every lid that has one, or doesn't say. */
+  const closed = ask.style.includes("nohole");
   const barred = ask.anti.flatMap((word) => MATERIAL.find(([test]) => test.test(word))?.[1] ?? []);
   const brands = ask.anti.filter((word) => BRAND.test(word));
   /** The kind of lid they asked for comes first. All the others listed for the cup stay. */
   const first = (ids: number[]) => Number(!(lidCodes.some((lid) => lid.includes(ids[0]!)) || (ask.style.length > 0 && ask.style.every((word) => STYLE[word]!(LID_KIND.get(ids[0]!)!)))));
   const rows = cups
     .filter((cup) => !barred.includes(cup.family) && !madeOf(ask.anti, cup.ids[0]!) && !brands.some((word) => new RegExp(`\\b${word}\\b`, "i").test(item(cup.ids[0]!).title)) && cup.ids.some((id) => !ask.banned.includes(id)))
-    .map((cup) => ({ ...cup, ids: cup.ids.filter((id) => !ask.banned.includes(id)), lids: cup.lids.map((ids) => ids.filter((id) => !out(id))).filter((ids) => ids.length).sort((a, b) => first(a) - first(b)) }));
+    .map((cup) => ({ ...cup, ids: cup.ids.filter((id) => !ask.banned.includes(id)), lids: cup.lids.map((ids) => ids.filter((id) => !out(id) && (!closed || STYLE.nohole!(LID_KIND.get(id)!)))).filter((ids) => ids.length).sort((a, b) => first(a) - first(b)) }));
   // A size alone ("C-KDL516 24 oz") brings the kind of cup that lid is for first.
   const byCode = clauses.flatMap((one) => one.cups);
   const kin = new Set(PAIRS.filter((cup) => cup.lids.some((ids) => lidCodes.some((lid) => lid.includes(ids[0]!)))).map((cup) => cup.family));

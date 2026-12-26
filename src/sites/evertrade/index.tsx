@@ -100,7 +100,9 @@ export default function Evertrade() {
             contact={{ label: "Evertrade", email: CONTACT.email, phone: CONTACT.phone }}
             messageLabel="Question from the website:"
             question={asking.question ?? PLAIN}
-            suggest={asking.suggest ?? (asking.question ? undefined : PLAIN)}
+            // Our own question, whole or offered under theirs. Remove takes it out and Put back returns it. Their search is never ours.
+            suggest={asking.suggest ?? asking.question ?? PLAIN}
+            typed={asking.typed}
             onClose={closeAsk}
           />
         </div>
