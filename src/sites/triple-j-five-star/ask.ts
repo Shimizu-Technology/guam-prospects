@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Item } from "./data";
+import { ITEMS, type Item } from "./data";
 import type { Typed } from "./find";
 import { remembered, type Island } from "./island";
 import { kept, SEARCH } from "./kept";
@@ -46,6 +46,14 @@ export const askFor = (typed: Pick<Typed, "raw" | "island">): Ask => ({ title: "
 export function askSearch(): Ask {
   const raw = (kept(SEARCH) ?? "").trim();
   return raw ? askFor({ raw, island: ready()?.read(raw).island ?? null }) : { title: "Ask sales", about: null, text: "" };
+}
+
+/** "5 cases brisket for Friday" isn't a question about tomahawk. Before the search has loaded, only the names themselves can say so. */
+export function suits(text: string, { id, said }: Item): boolean {
+  const search = ready();
+  if (search) return search.suits(text, id);
+  const has = (name: string) => text.toLowerCase().includes(name.toLowerCase());
+  return has(said) || !ITEMS.some((i) => has(i.said));
 }
 
 interface Ours {
@@ -112,9 +120,9 @@ export class Drafts {
   drop(draft: Draft) {
     this.#kept.delete(keyFor(draft));
   }
-  /** The ones they changed, but for the one that's open. */
+  /** The ones that hold their own words, but for the one that's open. */
   others(open: Draft): Draft[] {
-    return [...this.#kept].filter(([key, d]) => key !== keyFor(open) && d.text.trim() && d.text !== d.start).map(([, d]) => ({ ...d, ...who }));
+    return [...this.#kept].filter(([key, d]) => key !== keyFor(open) && d.text.trim() && (d.about === null || d.text !== d.start)).map(([, d]) => ({ ...d, ...who }));
   }
 }
 

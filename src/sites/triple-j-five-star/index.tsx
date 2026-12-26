@@ -57,7 +57,7 @@ function Footer() {
           </div>
         )}
         <nav aria-label="Footer">
-          <Link to={`${BASE}/cuts`}>Cuts and brands</Link>
+          <Link to={`${BASE}/cuts`}>Cuts & brands</Link>
           <Link to={`${BASE}/who-we-supply`}>Who we supply</Link>
           <Link to={`${BASE}/ask`}>Ask sales</Link>
           <a href={SERIES} target="_blank" rel="noopener noreferrer">
@@ -103,7 +103,7 @@ export default function FiveStarSite() {
     <AskContext.Provider value={setAsk}>
       <Routes>
         <Route index element={<Page><HomePage /></Page>} />
-        <Route path="cuts" element={<Page title="Cuts and brands"><CutsPage /></Page>} />
+        <Route path="cuts" element={<Page title="Cuts & brands"><CutsPage /></Page>} />
         <Route path="who-we-supply" element={<Page title="Who we supply"><SupplyPage /></Page>} />
         <Route path="ask" element={<Page title="Ask sales"><AskPage /></Page>} />
         <Route path="*" element={<Page title="Page not found"><MissingPage /></Page>} />

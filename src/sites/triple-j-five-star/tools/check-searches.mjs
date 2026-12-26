@@ -157,10 +157,10 @@ const CUT_IDS = CUTS.map((c) => c.id);
 for (const label of ["CAB", "Certified Angus Beef", "Certified Angus", "Angus"]) {
   for (const food of ["beef", "steaks", "meat", "roasts", ...CUTS.map((c) => c.said)]) for (const query of [`${food}, no ${label}`, `${food} but not ${label}`, `no ${label} ${food}`, `non-${label} ${food}`]) refused(query, ["cab", ...CUT_IDS]);
 }
-/* A cut takes every cut of its name with it. */
-for (const query of ["beef, no ribeye", "steaks, not ribeye", "beef but no ribeye"]) refused(query, ["ribeye", "rib-roast"]);
+/* A cut takes every cut of its name with it, and the tomahawk is a ribeye on the bone. */
+for (const query of ["beef, no ribeye", "steaks, not ribeye", "steak not ribeye", "beef but no ribeye", "beef except ribeye and brisket", "steaks without rib eye"]) refused(query, ["ribeye", "rib-roast", "tomahawk"]);
 /* Only what they don't want: there's nothing to list, whether or not we know the word. */
-for (const thing of ["fat", "salt", "bones", "gristle", "frozen", "MSG", "additives", "plastic", "waste", "fillers", "hormones", "pork", "beef", "fries", "substitutions", ...ITEMS.map(called)])
+for (const thing of ["fat", "salt", "bones", "gristle", "frozen", "MSG", "additives", "plastic", "waste", "fillers", "hormones", "pork", "fries", "substitutions", ...ITEMS.map(called)])
   for (const query of [`no ${thing}`, `without ${thing}`, `no ${thing} please`, `not ${thing}`, `nothing with ${thing}`, `we don't want ${thing}`]) nothing(query);
 
 /* ---------------------------------------------------------------- sentences we may have read wrong ask first, and ordinary ones don't */
@@ -190,10 +190,68 @@ for (const name of names) {
   }
 }
 
+/* ---------------------------------------------------------------- a sentence that turns on one thing never brings it back, and still gives them the other */
+const listed = (a) => a.rows.map((row) => row.id);
+for (const one of ITEMS)
+  for (const two of ITEMS) {
+    if (one === two || one.id === "cab" || two.id === "cab") continue;
+    const [a, b] = [one, two].map(called);
+    for (const query of [`changed my mind about ${a}, just ${b} please`, `I'm all set for ${a}, just need ${b}`, `${a} was garbage last time, just ${b}`]) {
+      const got = listed(ask("turned on one", query));
+      if (got.includes(one.id)) fail("turned on one", query, `${one.id} left out`, got);
+      // Tomahawk is a ribeye on the bone, so the two come close to each other.
+      if (!got.includes(two.id)) fail("turned on one", query, `${two.id} listed`, got);
+    }
+    for (const query of [`2 cs ${a}, 1 cs brisket, no more ${b}`]) {
+      const got = listed(ask("no more", query));
+      if (got.includes(two.id)) fail("no more", query, `${two.id} left out`, got);
+    }
+  }
+/* Said about something, and not a "no" to it. */
+for (const item of ITEMS) {
+  const thing = called(item);
+  for (const query of [`never ordered ${thing} before, looking for price`, `never tried ${thing} before, how does it come packed?`, `nothing fancy, just ${thing}`, `do you have brisket not just ${thing}`, `no more than 3 cases ${thing}`, `need ${thing}, not sure how many cases yet`, `no problem if late, need ${thing}`]) {
+    const a = ask("not a no", query);
+    if (!listed(a).includes(item.id) || a.asksFirst) fail("not a no", query, `${item.id} listed`, shows(a));
+    if (a.also.length > 0) fail("not a no", query, "no filler in “Also in your question”", a.also);
+  }
+}
+/* One cut and nothing like it. */
+for (const cut of CUTS) for (const query of [`${cut.said}, no substitutions`, `2 cases of ${cut.said}, no substitutions please`, `${cut.said}, no swaps`]) {
+  const got = listed(ask("alone", query));
+  if (got.join() !== cut.id) fail("alone", query, `${cut.id} and nothing else`, got);
+}
+for (const query of ["2 cases of rib eye, no roast please", "ribeye, no roasts"]) if (listed(ask("alone", query)).join() !== "ribeye") fail("alone", query, "ribeye and nothing else", listed(answer(query)));
+/* No beef, and something that isn't. */
+for (const [food, id] of [["chicken", "tyson"], ["bacon", "hormel"], ["fries", "simplot"], ["milk", "pauls"], ["ice cream", "dreyers"], ["cheese", "kraft"], ["water", "hawaii-water"], ["tocino", "pampangas"]])
+  for (const query of [`${food} no beef`, `${food}, no beef`, `no beef, just ${food}`, `${food} and fries, no beef`]) {
+    const a = ask("no beef", query);
+    if (!listed(a).includes(id) || a.allCab || listed(a).some((i) => CUTS.some((c) => c.id === i))) fail("no beef", query, `${id} and no cut`, shows(a));
+  }
+for (const query of ["no beef", "without beef", "no beef please", "we don't want beef"]) {
+  const a = ask("no beef", query);
+  if (!a.noBeef || a.allCab || listed(a).some((i) => ["cab", "hereford", "nathans"].includes(i) || CUTS.some((c) => c.id === i))) fail("no beef", query, "the brands that aren't beef", shows(a));
+}
+for (const query of ["non-angus beef?", "any non-angus beef?", "beef not CAB", "beef, no Certified Angus Beef"]) if (!ask("no beef", query).allCab) fail("no beef", query, "that every cut here is Certified Angus Beef", shows(answer(query)));
+/* An episode may cook with what they refused, so no episode is offered with the cuts. */
+for (const food of ["pork", "cheese", "bacon", "mushrooms", "shrimp"]) for (const query of [`no ${food} please, just beef`, `no ${food}, just tenderloin`]) {
+  const a = ask("cooked with", query);
+  if (listed(a).length > 0 && !a.cooking) fail("cooked with", query, "cuts without their episodes, or nothing", shows(a));
+}
+/* A brand's food may hold what they refused. */
+for (const [query, id] of [["no pork, just sausage", "saags"], ["no pork just hot dogs", "nathans"], ["no pork, just tocino", "pampangas"], ["no milk, just ice cream", "dreyers"], ["hot dogs no beef", "nathans"], ["no chicken, just sausage", "saags"]])
+  if (listed(ask("may hold", query)).includes(id)) fail("may hold", query, `${id} left out`, shows(answer(query)));
+/* A dish that isn't beef gets no beef. */
+for (const dish of ["finadene", "red rice", "kadon pika", "estufao", "lumpia", "pancit", "titiyas", "sinigang"]) {
+  const a = ask("other dishes", dish);
+  if (listed(a).length > 0 || a.start || !a.missing) fail("other dishes", dish, "that it isn't listed here, and nothing else", shows(a));
+}
+
 /* ---------------------------------------------------------------- whole orders: nothing in one goes missing without being named */
 for (const name of names) {
   for (const other of ["eggs", "rice", "oxtail", "paper towels", "xyzzy"]) {
-    for (const query of [`${name}, ${other}`, `${other} and ${name}`, `${name}\n${other}`, `2 cases ${name} 3 cases ${other}`]) {
+    // A word nobody knows is only an item when it comes with an amount.
+    for (const query of other === "xyzzy" ? [`2 cases ${name}, 3 cases ${other}`, `${name} and 4 boxes ${other}`] : [`${name}, ${other}`, `${other} and ${name}`, `${name}\n${other}`, `2 cases ${name} 3 cases ${other}`]) {
       const a = ask("orders", query);
       if (!a.rows.some((row) => row.id === idOf.get(name)) || !a.also.join(" ").includes(other) || !a.order) fail("orders", query, `${idOf.get(name)} listed and ${other} named`, shows(a));
     }
@@ -204,9 +262,11 @@ for (const name of names) {
 const LONG = `${Array.from({ length: 40 }, (_, i) => `${i + 1} cases of ${names[i % names.length]}`).join(", ").slice(0, 1150)}, and last of all no substitutions please`;
 for (const typed of ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "constructor", "__proto__", "toString", "hasOwnProperty", "\u0000", "x".repeat(3000), "brisket ".repeat(400), LONG])
   for (const query of [typed, `brisket ${typed}`, `${typed} brisket`]) {
-    const start = performance.now();
+    // Its own time, so a busy machine doesn't fail it.
+    const start = process.cpuUsage();
     ask("odd", query);
-    if (performance.now() - start > 400) fail("odd", query.slice(0, 40), "an answer in under 400 ms", Math.round(performance.now() - start));
+    const spent = Math.round(process.cpuUsage(start).user / 1000);
+    if (spent > 400) fail("odd", query.slice(0, 40), "an answer in under 400 ms", spent);
   }
 
 /* ---------------------------------------------------------------- everyday English is never corrected into a cut, a brand or a dish */

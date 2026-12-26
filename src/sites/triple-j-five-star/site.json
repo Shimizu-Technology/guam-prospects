@@ -29,32 +29,35 @@
       "image": "tenderloin",
       "mobileImage": "tenderloin-phone",
       "alt": "Two chefs in tall white hats carve a seared beef tenderloin at a wooden board",
+      "raw": "tenderloin-raw",
+      "mobileRaw": "tenderloin-raw-phone",
+      "rawAlt": "A whole raw beef tenderloin on a striped wooden board, under a chef’s gloved hands",
       "sizes": "100vw"
     },
     "stills": {
       "tomahawk-grilled": "A chef lifts a grilled tomahawk steak by its long bone, over the flames",
-      "tomahawk-raw": "A chef lifts one raw tomahawk steak off the end of the rack",
-      "tomahawk-rack": "A raw rack of beef ribs on the bone, with gloved hands lifting a tomahawk steak off the end",
-      "ask-tenderloin": "Carved beef tenderloin on a wooden board, with a gloved hand laying slices in a pan",
-      "brisket-smoked": "A slice of smoked brisket held over the rest of it, cut open under dark bark",
+      "tomahawk-raw": "Two raw tomahawk steaks held up by their long bones over a wooden board",
+      "brisket-smoked": "Smoked brisket cut into thick pieces on a wooden board, pink inside under a black bark",
+      "brisket-raw": "A raw brisket in two pieces on a wooden board, the thick end cut open and the flat held up beside it",
       "strip-grilled": "Three strip loin steaks on a grill, with crossed grill marks",
-      "ribs-carved": "Thick pink slices of a two-bone tomahawk, with its long bones, on a wooden board",
-      "row-tenderloin": "Slices of beef Wellington",
-      "row-brisket": "Smoked brisket",
-      "row-tomahawk": "A raw rack of tomahawk steaks",
-      "row-patties": "A raw beef patty",
-      "row-ribeye": "Two ribeye steaks on a flat grill",
-      "row-rib-roast": "A raw ribeye roast",
-      "row-strip": "A raw strip loin",
-      "row-tri-tip": "Tri-tip, charred and sliced",
-      "row-t-bone": "A grilled T-bone steak, stood up on its bone on a wooden board",
-      "row-short-rib": "Small plates of braised short rib"
+      "strip-raw": "A raw strip loin on a cutting board, with one steak sliced off the end",
+      "ribs-carved": "Thick pink slices of a two-bone tomahawk under fresh greens, in front of its two long bones",
+      "row-tenderloin": "Sliced roast tenderloin, pink inside, in a pan with greens",
+      "row-brisket": "Slices of smoked brisket in a pan",
+      "row-tomahawk": "Two tomahawk steaks on a flaming grill",
+      "row-patties": "Loco moco: rice, a beef patty, gravy and a fried egg",
+      "row-ribeye": "Cubes of ribeye searing on a flat grill",
+      "row-rib-roast": "A ribeye roast, sliced pink, in a pan",
+      "row-strip": "Sliced strip loin, kalbi style, on a plate with vegetables",
+      "row-tri-tip": "Charred tri-tip on a white board",
+      "row-t-bone": "A T-bone steak on a grill over glowing coals",
+      "row-short-rib": "Small plates of braised short rib on polenta"
     }
   },
   "signatureMoment": {
     "heading": "The plate, then the case",
     "story": "A gold star pulls a gold line across each dish, and the raw cut takes its place. Asking sales about it is one tap at any point.",
-    "still": "The gold line rests at the edge of the food, with the whole dish on one side and the start of the raw cut on the other."
+    "still": "The gold line rests at the edge of the food, with the whole dish on one side of it. The raw cut comes in behind the line as the star moves."
   },
   "system": {
     "name": "Dish, cut, question",

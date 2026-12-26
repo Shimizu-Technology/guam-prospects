@@ -11,7 +11,7 @@ export function MissingPage() {
           Find a cut or brand
         </Link>
       </div>
-      <Frame name="tomahawk-rack" className="fs-missing-art" />
+      <Frame name="ribs-carved" className="fs-missing-art" />
     </section>
   );
 }

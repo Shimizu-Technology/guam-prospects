@@ -16,7 +16,7 @@ export type Sense =
   | { is: "kind"; kind: number }
   | { is: "beef" | "meat" | "steak" | "roast" | "cab" }
   /** Something to cook. With a cut beside it, the cut is what they want. */
-  | { is: "use"; ids?: string[]; beef?: true }
+  | { is: "use"; ids?: string[]; beef?: true; meal?: true }
   /** Food or goods this page doesn't name. `close` is the nearest thing it does. For `beef` cuts and dishes, the ten cuts are a fair place to start. */
   | { is: "other"; close?: string[]; goods?: true; beef?: true }
   /** Another animal, which changes the cut. A `breed` of cattle is still near it. */
@@ -56,12 +56,12 @@ export const KINDS: { brands: string[]; heads: string; with: Set<string> }[] = (
     [["simplot"], "potato|fry|french fry|hash brown|tater tot|tot|potato wedge|wedge|steak fry|sweet potato fry|curly fry|waffle fry", "steakhouse steak cut crosscut battered frozen oven home style homestyle thick thin sweet wedge waffle curly crinkle shoestring seasoned skin on mashed diced baked straight coated russet french hash brown patty tot tater"],
     [["pauls", "california-sunshine"], "milk|gatas|dairy|whole milk|fresh milk|uht milk|long life milk", "whole skim low fat lowfat nonfat non reduced uht long life full cream 2 1 percent chocolate strawberry white shelf stable"],
     [["dreyers"], "ice cream|sherbet|frozen dessert", "vanilla bean chocolate strawberry cooky cookie and cream mint chip coffee mango rocky road butter pecan dough neapolitan french scoop flavor tub slow churned double fudge caramel cherry pistachio"],
-    [["kraft"], "cheese|mayo|mayonnaise|mac and cheese|mac n cheese|mac cheese|macaroni and cheese|salad dressing|ranch dressing|cheese single|cheese slice|american cheese|cream cheese|parmesan", "american cup cheddar slice shredded grated cream parmesan mozzarella swiss block yellow white salad ranch italian caesar thousand island real light dressing single macaroni mac jack monterey pepper sharp mild"],
+    [["kraft"], "cheese|mayo|mayonnaise|mac and cheese|mac n cheese|mac cheese|macaroni and cheese|salad dressing|ranch dressing|cheese single|cheese slice|american cheese|cream cheese|parmesan|mozzarella|cheddar|cheddar cheese|mozzarella cheese", "american cup cheddar slice shredded grated cream parmesan mozzarella swiss block yellow white salad ranch italian caesar thousand island real light dressing single macaroni mac jack monterey pepper sharp mild"],
     [["hormel"], "spam|bacon|ham|pepperoni|black label", "slice sliced strip bit crumble spiral lite light classic turkey deli honey glazed low sodium thick cut black label applewood canadian pork cooked precooked hickory"],
     [["hormel", "pampangas"], "pork|baboy|babui", "meat product"],
     [["hawaii-water"], "water|bottled water|drinking water|purified water|water bottle", "bottle bottled drinking purified pure still jug artesian"],
-    [["pampangas"], "tocino|longganisa|longanisa|longaniza|longanissa|filipino sausage", "pork chicken sweet garlic skinless filipino hamonado"],
-    [["saags"], "sausage|hot link|smoked link|sausage link|deli meat|cold cut|bratwurst|brat|italian sausage|lunch meat|kielbasa", "italian smoked beef pork breakfast link mild hot sweet polish german dinner deli patty chicken apple slice sliced"],
+    [["pampangas"], "tocino|tosino|longganisa|longanisa|longaniza|longanissa|filipino sausage", "pork chicken sweet garlic skinless filipino hamonado spicy jalapeno"],
+    [["saags"], "sausage|hot link|smoked link|sausage link|deli meat|cold cut|bratwurst|brat|italian sausage|lunch meat|kielbasa", "italian smoked beef pork breakfast link mild hot sweet polish german dinner deli patty chicken apple slice sliced jalapeno spicy cheddar"],
     [["nathans"], "hot dog|hotdog|beef hot dog|frank|beef frank|frankfurter|wiener|all beef hot dog", "beef all skinless foot long footlong natural casing bun length jumbo cocktail dog"],
   ] as [string[], string, string][]
 ).map(([brands, heads, mods]) => ({ brands, heads, with: new Set(mods.split(" ").map(single)) }));
@@ -148,7 +148,7 @@ put(
 put(
   "how much|how much is|how much are|how|much|many|price|prices|pricing|cost|costs|quote|quotation|rate|charge|per|oz|ounce|" +
     "usda|prime|choice|select|usda prime|usda choice|usda select|prime grade|choice grade|grade|flanken|flanken cut|korean style|skinless|" +
-    "though|although|fresh|frozen|raw|whole|ground|cooking|hawaiian|sliced|slice|thick|thin|cut|trimmed|untrimmed|cheap|cheapest|good|best|nice|big|large|small|medium|jumbo|mini|premium|quality|local|extra|lean|marbled|cubed|diced|shaved|shredded|vacuum packed|vacuum sealed|wrapped|cooked|smoked|grilled|seasoned|marinated|spicy|individual|portion|center cut|end|flat|point|packer|lip on|lip|" +
+    "though|although|muscle|whole muscle|fresh|frozen|raw|whole|ground|cooking|hawaiian|sliced|slice|thick|thin|cut|trimmed|untrimmed|cheap|cheapest|good|best|nice|big|large|small|medium|jumbo|mini|premium|quality|local|extra|lean|marbled|cubed|diced|shaved|shredded|vacuum packed|vacuum sealed|wrapped|cooked|smoked|grilled|seasoned|marinated|spicy|individual|portion|center cut|end|flat|point|packer|lip on|lip|" +
     "food|item|product|thing|stuff|style|hot|cold|new|famous|dry aged|aged|black|white|red|menu|job|feature|featuring|restaurant|hotel|cafe|kitchen|chef|store|party|family|event|wedding|fiesta|people|guest|plate lunch special|type|kind|brand|other|different|special|size|canned|half gallon|liter|litre|ltr|ml|gram|quart|qt|pint|pt|count|ct|inch|" +
     "non|dnt|dnot|donot|than|in place of|in lieu of|alternative|alternatives|substitute|substitutes|replacement|replacements|equivalent|no|not|without|except|minus|contain|contains|containing|bone|you|u|your|us|me|my|our|it|they|them|is|are|was|be|will|would|could|may|might|do|does|did|get|got|go|come|came|in|on|at|to|from|by|about|around|or|if|so|but|also|too|only|just|this|that|these|those|there|here|what|which|when|where|who|why|every|each|both|all|more|most|less|per week|" +
     "now|day|daily|weekly|monthly|year|last|after|between|event|dont|cant|wont|doesnt|didnt|isnt|arent|wasnt|im|ill|weve|ive|its|thats|out|off|then|than|very|really|again|still|yet|instead|same|well|also|ok|okay|yes|hey|good morning|good afternoon|like|love|lets|let|know|think|total|keep|leave|avoid|omit|skip|exclude|nothing|anything|everything|something|free|" +
@@ -175,16 +175,23 @@ put("and|n|plus|at saka", { is: "and" });
 
 /* ---------------------------------------------------------------- things to cook */
 put(
-  "red rice|finadene|finadenne|chalakiles|lumpia|pancit|sisig|taco|burrito|quesadilla|fajita|carne asada|birria|barbacoa|curry|stew|beef stew|soup|chili|pho|bibimbap|bulgogi|stir fry|stroganoff|kebab|kabob|skewer|gyro|shawarma|salad|sub|wrap|cheesesteak|philly cheesesteak|french dip|casserole|pot pie|hot pot|shabu shabu|sukiyaki|teriyaki|katsu|plate lunch|bento|tartare|surf and turf",
+  "taco|burrito|fajita|carne asada|birria|barbacoa|stew|beef stew|chili|pho|bibimbap|bulgogi|stir fry|stroganoff|kebab|kabob|skewer|gyro|shawarma|cheesesteak|philly cheesesteak|french dip|pot pie|hot pot|shabu shabu|sukiyaki|tartare|surf and turf",
   { is: "use", beef: true },
 );
-/* Local dishes often made with beef. */
+/* Local dishes made with beef, or named with it. */
 put(
-  "kelaguen|beef kelaguen|kelaguen beef|kelaguen katne|katne kelaguen|kelaguen guaka|tinaktak|tinaktak katne|beef tinaktak|estufao|estufao katne|beef estufao|estufado|kadon katne|katne kadon|kadun katne|kadon|kadun|" +
-    "kadon pika|kadun pika|bulalo|beef bulalo|nilaga|nilagang baka|beef nilaga|nilagang|caldereta|beef caldereta|calderetang baka|kaldereta|kalderetang baka|beef kaldereta|kaldereta baka|kare kare|kare kareng baka|beef kare kare|bistek|bistek tagalog|beef bistek|tapa|beef tapa|tapang baka|tapsilog|mechado|beef mechado|mechadong baka|adobo|beef adobo|adobong baka|sinigang|beef sinigang|sinigang na baka|pares|beef pares",
+  "beef kelaguen|kelaguen beef|kelaguen katne|katne kelaguen|kelaguen guaka|tinaktak katne|beef tinaktak|estufao katne|beef estufao|kadon katne|katne kadon|kadun katne|" +
+    "bulalo|beef bulalo|nilagang baka|beef nilaga|beef caldereta|calderetang baka|kalderetang baka|beef kaldereta|kaldereta baka|kare kareng baka|beef kare kare|bistek|bistek tagalog|beef bistek|tapa|beef tapa|tapang baka|tapsilog|beef mechado|mechadong baka|beef adobo|adobong baka|beef sinigang|sinigang na baka|beef pares|pares",
   { is: "use", beef: true },
 );
-put("french toast|breakfast|lunch|dinner|buffet|appetizer|poutine", { is: "use" });
+/* Dishes, sides and sauces that aren't beef, or often aren't. */
+put(
+  "red rice|finadene|finadenne|chalakiles|lumpia|pancit|sisig|quesadilla|curry|soup|salad|sub|wrap|casserole|teriyaki|katsu|plate lunch|bento|kelaguen|tinaktak|estufao|estufado|kadon|kadun|kadon pika|kadun pika|nilaga|nilagang|caldereta|kaldereta|kare kare|mechado|adobo|sinigang|" +
+    "titiyas|empanada|apigigi|bonelos aga|eskabeche|gollai appan lemai|kelaguen uhang|kelaguen binadu|coconut candy|latiya|potu",
+  { is: "use" },
+);
+put("french toast|poutine", { is: "use" });
+put("breakfast|lunch|dinner|buffet|appetizer|brunch|supper", { is: "use", meal: true });
 put("bbq|barbecue|barbeque|bbq plate|chamorro bbq|chamorro barbecue", { is: "use", ids: ["brisket", "short-rib"] });
 put("korean bbq|korean barbecue|korean", { is: "use", ids: ["strip", "tri-tip"] });
 put("sandwich|bbq sandwich", { is: "use", ids: ["brisket"] });
@@ -211,7 +218,7 @@ for (const [id, names] of [
   ["hormel", "hormel foods|hormel"],
   ["hawaii-water", "hawaii water|hawaiian water|hawaii bottled water"],
   ["pampangas", "pampangas best|pampanga best|pampangas|pampanga"],
-  ["saags", "saags|saag"],
+  ["saags", "saags|saag|sags"],
   ["nathans", "nathans famous hotdogs|nathans famous hot dogs|nathans famous|nathans|nathan"],
 ] as const)
   put(names, { is: "brand", id });
@@ -225,7 +232,7 @@ cut("tomahawk", "tomahawk|tomahawk steak|beef tomahawk|tomahawk chop");
 put("tomahawk ribeye|tomahawk rib eye|tomahawk ribeye steak", { is: "cut", ids: ["tomahawk", "ribeye"] });
 cut("patties", "beef patty|patty|beef burger patty|burger patty|hamburger patty");
 cut("patties", "burgers|hamburgers|beef burgers");
-put("cheeseburgers|smash burgers|bacon cheeseburgers|bacon burgers", { is: "cut", ids: ["patties"], loose: true });
+put("patty melt|cheeseburgers|smash burgers|bacon cheeseburgers|bacon burgers", { is: "cut", ids: ["patties"], loose: true });
 cut("rib-roast", "ribeye roast|rib eye roast|rib roast|standing rib roast|beef rib roast");
 cut("rib-roast", "prime rib|prime rib roast");
 put("ribeye|rib eye|ribeye steak|rib eye steak|beef ribeye|rib steak", { is: "cut", ids: ["ribeye", "rib-roast"], near: ["tomahawk"] });

@@ -12,24 +12,28 @@ import { useSearch } from "../search";
 interface From {
   typed?: Typed;
   near?: boolean;
+  /** The cut alone. They ruled out a food, and an episode may cook with it. */
+  alone?: boolean;
 }
 
-function CutRow({ cut, typed, near }: { cut: Cut } & From) {
+function CutRow({ cut, typed, near, alone }: { cut: Cut } & From) {
   const ask = useAsk();
   return (
     <li className="fs-cut">
-      <Still name={`row-${cut.id}` as StillName} className="fs-thumb" />
+      {!alone && <Still name={`row-${cut.id}` as StillName} className="fs-thumb" sizes="(min-width: 700px) 170px, 104px" />}
       <h3>{cut.name}</h3>
       <button type="button" className="fs-ask" onClick={() => ask(askAbout(cut, typed, near))} aria-label={`Ask about ${cut.said}`}>
         Ask
       </button>
-      <p className="fs-dishes">
-        {cut.dishes.map((d) => (
-          <a key={d.watch} href={d.watch} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${d.name} on YouTube`}>
-            {d.name}
-          </a>
-        ))}
-      </p>
+      {!alone && (
+        <p className="fs-dishes">
+          {cut.dishes.map((d) => (
+            <a key={d.watch} href={d.watch} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${d.name} on YouTube`}>
+              {d.name}
+            </a>
+          ))}
+        </p>
+      )}
     </li>
   );
 }
@@ -68,26 +72,37 @@ function BrandRow({ item, typed, near }: { item: Brand } & From) {
 
 
 const Row = ({ item, ...from }: { item: Item } & From) => (item.kind === "cut" ? <CutRow cut={item} {...from} /> : item.kind === "brand" ? <BrandRow item={item} {...from} /> : <EpisodeRow item={item} {...from} />);
-const Rows = ({ items, near, typed }: { items: Item[]; near?: (item: Item) => boolean; typed?: Typed }) => (
+const Rows = ({ items, near, typed, alone }: { items: Item[]; near?: (item: Item) => boolean; typed?: Typed; alone?: boolean }) => (
   <ul>
     {items.map((i) => (
-      <Row key={i.id} item={i} typed={typed} near={near?.(i)} />
+      <Row key={i.id} item={i} typed={typed} near={near?.(i)} alone={alone} />
     ))}
   </ul>
 );
 
 /** What this page has, never what the company doesn't. */
-const UNSURE = "We can’t tell from here. Ask us.";
+const UNSURE = "We can’t tell from here.";
 const CLOSE = "These come closest. Your question goes as you typed it.";
 /** The sentence says something we don't know, so it may not ask for what we matched. */
 const UNREAD = "We may have read that wrong, so we haven’t guessed.";
-const NOT_HERE = "The search didn’t load. Ask us.";
+const NOT_HERE = "The search didn’t load.";
+/** The one way on from any of those. */
+const CHECK = "Ask sales to check this request";
 const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
-function heading({ named, closest, whole, unsure, allCab, missing, start }: Found) {
-  if (named.length + closest.length === 0) return allCab ? `Every cut listed here is ${CAB}. Ask us about another kind.` : unsure ? UNSURE : missing ? `We haven’t listed that here. Ask sales${start ? ", or start from these" : ""}.` : "We couldn’t match that wording. Ask us.";
+function heading({ named, closest, whole, unsure, allCab, noBeef, missing }: Found) {
+  if (noBeef) return "Leaving out beef, these are our other brands.";
+  if (named.length + closest.length === 0) return allCab ? `Every cut listed here is ${CAB}.` : unsure ? UNSURE : missing ? "We haven’t listed that here." : "We couldn’t match that wording.";
   if (!whole) return CLOSE;
   return named.length === 1 ? (named[0] as Item).name : count(named.length);
 }
+/** What they asked about these rows that nothing here can answer. */
+const notes = ({ unsure, boneless, fresh, cooking, noBeef }: Found) => [
+  noBeef && "We can’t tell from here which of their products have beef in them.",
+  unsure && UNSURE,
+  boneless && "We can’t tell from here which cuts come boneless.",
+  fresh && "We can’t tell from here what comes fresh and what comes frozen.",
+  cooking && "We can’t tell from here what each episode cooks with, so we’ve left the dishes out.",
+].filter((note) => note !== false);
 
 type Find = (query: string) => Found;
 
@@ -99,7 +114,7 @@ function Waiting({ query, failed }: { query: string; failed: boolean }) {
       <div className="fs-none">
         <h2>{failed ? NOT_HERE : "Searching…"}</h2>
         <button type="button" className="fs-btn" onClick={() => ask(askFor({ raw: query, island: null }))}>
-          Ask us
+          {CHECK}
         </button>
       </div>
     </div>
@@ -114,7 +129,7 @@ function Results({ query, find, anyway, onAnyway }: { query: string; find: Find;
     if (anyway) top.current?.focus();
   }, [anyway]);
   const found = useMemo(() => find(query), [find, query]);
-  const { typed, named, closest, whole, order, also, unsure, boneless, missing, start, see } = found;
+  const { typed, named, closest, whole, order, also, cooking, missing, start, see } = found;
   const some = named.length + closest.length > 0;
   const near = (item: Item) => !named.includes(item);
   if (found.asksFirst && !anyway)
@@ -123,11 +138,14 @@ function Results({ query, find, anyway, onAnyway }: { query: string; find: Find;
         <div className="fs-none">
           <h2>{UNREAD}</h2>
           <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
-            Ask us
+            {CHECK}
           </button>
-          <button type="button" className="fs-link" onClick={onAnyway}>
-            Show what we matched
-          </button>
+          {/* What the sentence turned on stays out, so there may be nothing left to show. */}
+          {some && (
+            <button type="button" className="fs-link" onClick={onAnyway}>
+              Show what we matched
+            </button>
+          )}
         </div>
       </div>
     );
@@ -137,19 +155,22 @@ function Results({ query, find, anyway, onAnyway }: { query: string; find: Find;
         <>
           <h2 ref={top} tabIndex={-1} className="fs-count">{heading(found)}</h2>
           {whole && named.length === 1 && <p className="fs-diet">{count(1)}</p>}
-          {unsure && <p className="fs-diet">{UNSURE}</p>}
-          {boneless && <p className="fs-diet">We can’t tell from here which cuts come boneless. Ask us.</p>}
+          {notes(found).map((note) => (
+            <p key={note} className="fs-diet">
+              {note} Ask us.
+            </p>
+          ))}
           {also.length > 0 && <p className="fs-diet">Also in your question: {also.join(", ")}</p>}
           {order && (
             <button type="button" className="fs-btn fs-order" onClick={() => ask(askFor(typed))}>
               Ask about this whole order
             </button>
           )}
-          <Rows items={whole ? named : [...named, ...closest]} typed={typed} near={near} />
+          <Rows items={whole ? named : [...named, ...closest]} typed={typed} near={near} alone={cooking} />
           {whole && closest.length > 0 && (
             <>
               <h2 className="fs-more">Close to it</h2>
-              <Rows items={closest} typed={typed} near={near} />
+              <Rows items={closest} typed={typed} near={near} alone={cooking} />
             </>
           )}
           {!order && (
@@ -163,7 +184,7 @@ function Results({ query, find, anyway, onAnyway }: { query: string; find: Find;
           <div className="fs-none">
             <h2>{heading(found)}</h2>
             <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
-              Ask us
+              {CHECK}
             </button>
             {see === "office" && (
               <a className="fs-link" href={HEAD_OFFICE} target="_blank" rel="noopener noreferrer">
@@ -178,7 +199,7 @@ function Results({ query, find, anyway, onAnyway }: { query: string; find: Find;
           </div>
           {start && (
             <>
-              {!missing && <h2 className="fs-more">Or start from these</h2>}
+              <h2 className="fs-more">Or start from these</h2>
               {/* Picked from the list after typing only "40 lb for Friday", it's the item. After "oxtail", it only comes close. */}
               <Rows items={CUTS} typed={typed} near={() => missing} />
             </>

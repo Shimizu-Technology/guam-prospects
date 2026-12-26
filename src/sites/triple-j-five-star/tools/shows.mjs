@@ -8,6 +8,11 @@ export const shows = (a) =>
     a.named.length + a.closest.length === 0 && !a.missing && "none",
     a.start && "start from the ten",
     a.unsure && "can't tell",
+    a.boneless && "bones",
+    a.fresh && "fresh or frozen",
+    a.cooking && "no episodes",
+    a.noBeef && "no beef",
+    a.allCab && "all angus",
     a.island && `on ${a.island}`,
     a.see && `see ${a.see}`,
   ]

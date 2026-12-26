@@ -37,8 +37,8 @@ export function Spread({ lazy = true }: { lazy?: boolean }) {
 
 export type StillName = keyof typeof site.imagery.stills;
 /** A frame from a Meat Minutes episode, cropped and never enlarged. Without the photos, our drawing of the same thing if there is one. */
-export function Still({ name, className = "fs-photo", drawn = "fs-drawn", lazy = true }: { name: StillName; className?: string; drawn?: string; lazy?: boolean }) {
-  return <SitePhoto slug={SLUG} name={name} alt={site.imagery.stills[name]} sizes="720px" priority={!lazy} className={className} fallback={name in ART ? <Art name={name as ArtName} className={drawn} lazy={lazy} /> : null} />;
+export function Still({ name, className = "fs-photo", drawn = "fs-drawn", sizes = "720px" }: { name: StillName; className?: string; drawn?: string; sizes?: string }) {
+  return <SitePhoto slug={SLUG} name={name} alt={site.imagery.stills[name]} sizes={sizes} className={className} fallback={name in ART ? <Art name={name as ArtName} className={drawn} /> : null} />;
 }
 
 /** One frame on its own, with who filmed it. */

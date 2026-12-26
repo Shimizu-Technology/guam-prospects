@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Frame, type StillName } from "../Art";
-import { askAbout, askSearch, Drafts, itemLine, pageNow, putBack, SIZES, type Ask, type Draft } from "../ask";
+import { askAbout, askSearch, Drafts, itemLine, pageNow, putBack, SIZES, suits, type Ask, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
-import { BASE, cutById, HEAD_OFFICE } from "../data";
-import { readKept } from "../search";
+import { BASE, cutById, HEAD_OFFICE, type Cut } from "../data";
+import { loadSearch, readKept } from "../search";
 
 /** The four on the home page. */
 const QUICK = ["tenderloin", "brisket", "tomahawk", "strip"].map((id) => ({ cut: cutById(id), ask: askAbout(cutById(id)) }));
@@ -53,15 +53,19 @@ export function AskPage() {
   // Opened again with a search in the box, the page may be here before the search is. It never changes what they've picked or written.
   useEffect(() => readKept(() => setDraft((d) => (d.about === null && !d.island && d.text === d.start ? { ...d, island: askSearch().island ?? null } : d))), []);
   const change = (next: Draft) => {
+    // Read before they pick a cut, so we know whether what they wrote is about that cut.
+    if (next.about === null && next.text.trim()) loadSearch().catch(() => {});
     setDraft(next);
     drafts.save(next);
   };
   const others = drafts.others(draft);
   const theirs = draft.text.trim() !== "" && (draft.about === null || draft.text !== draft.start);
-  /** Each cut has a question of its own. One written before any cut was picked goes with the first one they pick. */
-  function pick(ask: Ask) {
+  /** Each cut has a question of its own. One written before any cut was picked goes with the first one they pick, unless it names something else. */
+  function pick(cut: Cut, ask: Ask) {
     if (draft.about === ask.about) return draft.off && change(putBack(draft));
-    if (draft.about !== null || !theirs) return setDraft(others.find((d) => d.about === ask.about) ?? drafts.open(ask));
+    const apart = theirs && draft.about === null && !suits(draft.text, cut);
+    if (apart) drafts.save(draft);
+    if (draft.about !== null || !theirs || apart) return setDraft(others.find((d) => d.about === ask.about) ?? drafts.open(ask));
     drafts.drop(draft);
     change({ ...draft, about: ask.about, start: "", suggest: SIZES, ours: undefined });
   }
@@ -97,7 +101,7 @@ export function AskPage() {
                     aria-pressed={draft.about === ask.about && !draft.off}
                     onClick={() => {
                       leavePreview();
-                      pick(ask);
+                      pick(cut, ask);
                     }}
                   >
                     {cut.name}
@@ -106,7 +110,7 @@ export function AskPage() {
               ))}
             </ul>
             <Link className="fs-link" to={`${BASE}/cuts`}>
-              All cuts and brands
+              All cuts & brands
             </Link>
           </div>
         </div>
@@ -157,7 +161,7 @@ export function AskPage() {
             />
           )}
         </div>
-        <Frame key={picked?.cut.id} name={(picked?.cut.id === "tenderloin" ? "ask-tenderloin" : `row-${picked?.cut.id}`) as StillName} className="fs-askpage-art" />
+        <Frame key={picked?.cut.id} name={`row-${picked?.cut.id}` as StillName} className="fs-askpage-art" />
         <p className="fs-askpage-note">
           <a href={HEAD_OFFICE} target="_blank" rel="noopener noreferrer">
             Head office contact page

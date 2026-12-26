@@ -292,7 +292,7 @@
     }
   }
   /* Episodes under a cut's name. Each has its 44px to tap, and the words sit at the near side of it, so the lines read as one short list. */
-  @media (max-width: 559px), (min-width: 700px) and (max-width: 999px) {
+  @media (max-width: 559px) {
     .fs-dishes {
       display: grid;
       grid-template-columns: auto 1fr;
@@ -301,12 +301,13 @@
     }
     .fs-dishes a {
       grid-column: 1 / -1;
-      padding-block: 3px;
+      padding-block: 5px;
     }
+    /* Two lines or three, they're the same distance apart. */
     .fs-dishes a:first-child:not(:only-child) {
       align-items: end;
     }
-    .fs-dishes a:nth-child(n + 2):last-child,
+    .fs-dishes a:nth-child(4),
     .fs-dishes a:nth-child(3) {
       align-items: start;
     }
@@ -317,16 +318,17 @@
       grid-column: 2;
     }
   }
-  /* Two narrow columns: a long name would run under Ask, so the tap area starts below it and the words sit at its top. */
+  /* A tablet has room for one cut to a line, so its episodes all fit on one line too. */
   @media (min-width: 700px) and (max-width: 999px) {
+    .fs-list ul:has(.fs-cut) {
+      grid-template-columns: 1fr;
+    }
+    .fs-list .fs-cut {
+      grid-template-columns: 128px 1fr auto;
+      column-gap: 18px;
+    }
     .fs-dishes {
-      margin-top: 0;
-    }
-    .fs-dishes a:only-child {
-      align-items: start;
-    }
-    .fs-dishes a:first-child:not(:only-child) {
-      align-items: center;
+      margin-top: -4px;
     }
   }
   /* On the narrowest phones everything is a little smaller, and still on one line. */
@@ -592,14 +594,33 @@
     --r: calc(-40deg + var(--wait) * 60deg);
   }
   .fs-opening .fs-photo {
-    /* Down to where the line leaves the picture. On a short phone more of the photo's width shows, never less of the food. */
+    /* Down to where the line leaves the picture. On a short phone more of the photo's width shows, so both chefs and the food always do. */
     height: calc(var(--star) + var(--drop));
-    object-position: 50% 100%;
+    object-position: 49% 100%;
+  }
+  /* Words on navy, so they need no edge. */
+  .fs-opening .fs-grip > span {
+    border: 0;
+  }
+  .fs-opening .fs-under .fs-photo {
+    object-position: 50% 30%;
+  }
+  /* The raw cut takes the dish's place exactly: it stops at the line the star rests on, and the words keep their navy. */
+  .fs-opening .fs-under:has(.fs-photo) {
+    --px: (50cqw + var(--sx));
+    --py: (50cqh + var(--sy));
+    --cx: (1800px * cos(var(--a)));
+    --cy: (1800px * sin(var(--a)));
+    clip-path: polygon(
+      calc(var(--px) - var(--cx)) calc(var(--py) - var(--cy)),
+      calc(var(--px) + var(--cx)) calc(var(--py) + var(--cy)),
+      calc(var(--px) + var(--cx) + var(--cy)) calc(var(--py) + var(--cy) - var(--cx)),
+      calc(var(--px) - var(--cx) + var(--cy)) calc(var(--py) - var(--cy) - var(--cx))
+    );
   }
   .fs-opening .fs-credit {
     top: 0;
     bottom: auto;
-    opacity: calc(1 - 2.5 * var(--shown));
   }
   .fs-opening .fs-text {
     left: var(--pad);
@@ -687,11 +708,6 @@
   }
   .fs-tomahawk .fs-under .fs-drawn {
     transform: translate(calc((1 - var(--shown)) * 60cqw), calc((1 - var(--shown)) * 42cqh));
-  }
-  /* The credit is for the photo, so it goes with it when a drawing takes over. */
-  .fs-brisket .fs-credit,
-  .fs-strip .fs-credit {
-    opacity: calc(1 - 2.5 * var(--shown));
   }
   .fs-strip .fs-stage {
     --tall: min(64vw, 400px);
@@ -988,12 +1004,13 @@
     max-width: 52ch;
     margin-bottom: 22px;
     font-weight: 600;
-  }
-  .fs-count:has(+ .fs-diet) {
-    margin-bottom: 4px;
-  }
-  .fs-diet {
     overflow-wrap: anywhere;
+  }
+  .fs-list .fs-count:has(+ .fs-diet) {
+    margin-bottom: 10px;
+  }
+  .fs-diet:has(+ .fs-diet) {
+    margin-bottom: 8px;
   }
   .fs-order {
     margin-bottom: 24px;
@@ -1075,15 +1092,53 @@
   .fs-military p + p {
     margin-top: 14px;
   }
-  .fs-series-pic {
-    display: grid;
+  .fs-series {
+    --ring: var(--navy);
     background: var(--cream);
+    color: var(--navy);
   }
-  .fs-series-photo {
-    width: 100%;
-    max-width: 1060px;
-    height: clamp(260px, 62vw, 592px);
+  .fs-series-pic {
+    position: relative;
+    display: grid;
+    overflow: clip;
+    container-type: inline-size;
+  }
+  .fs-series-photo img {
+    height: clamp(260px, 66vw, 592px);
     object-fit: cover;
+  }
+  .fs-series-photo .fs-credit {
+    left: auto;
+    right: 0;
+    padding-inline: 12px;
+  }
+  /* The page's own ground cuts in under the gold line, as it does under every picture on the home page. */
+  .fs-series-line {
+    position: absolute;
+    left: calc(15cqw - 1300px);
+    top: calc(100% - 17cqw);
+    width: 2600px;
+    height: 1300px;
+    border-top: 7px solid var(--gold);
+    background: var(--cream);
+    transform: rotate(25deg);
+    transform-origin: 50% 0;
+    pointer-events: none;
+  }
+  .fs-series-line svg {
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    width: 54px;
+    overflow: visible;
+    color: var(--gold);
+    transform: translate(-50%, -50%) rotate(-25deg);
+  }
+  .fs-series-line path {
+    stroke: var(--navy);
+    stroke-width: 9;
+    paint-order: stroke;
+    stroke-linejoin: round;
   }
   .fs-series-art {
     align-self: center;
@@ -1093,17 +1148,16 @@
     padding: 20px;
   }
   .fs-series-text li {
-    border-top: 2px solid rgb(251 243 224 / 0.35);
+    border-top: 2px solid var(--navy);
   }
   .fs-series-text li:last-child {
-    border-bottom: 2px solid rgb(251 243 224 / 0.35);
+    border-bottom: 2px solid var(--navy);
   }
   .fs-series-text li a {
     display: flex;
     align-items: center;
     min-height: 54px;
     padding-bottom: 4px;
-    color: var(--cream);
     font: 800 1.625rem/1 var(--d-font-display);
     text-decoration: underline 2px var(--gold);
     text-underline-offset: 5px;
@@ -1485,11 +1539,19 @@
       font-size: 2rem;
     }
   }
-  /* Two short lines, so the tag stays off the carved meat. */
+  /* Two short lines under the star, on the navy side, so the tag is never on the food. */
   @media (max-width: 699px) {
     .fs-opening .fs-grip > span {
-      width: 6.7rem;
+      left: 2px;
+      top: calc(100% - 6px);
+      width: 6rem;
+      padding: 0;
       white-space: normal;
+    }
+    /* Who filmed it has a line of its own, above both hats. */
+    .fs-opening .fs-photo {
+      top: 27px;
+      height: calc(var(--star) + var(--drop) - 27px);
     }
   }
   /* The button and the link beside it stay on one line, or they'd run up into the headline. */
@@ -1702,11 +1764,12 @@
     }
     /* From here up, each picture stays under its own size. */
     .fs-tomahawk {
-      grid-template-columns: min(46vw, 600px) minmax(0, 1fr);
+      grid-template-columns: min(54vw, 720px) minmax(0, 1fr);
       padding: 64px max(var(--pad), 50vw - 640px);
     }
+    /* Never taller than the screen has room for, so the star stays in reach. */
     .fs-tomahawk .fs-stage {
-      --tall: min(46vw, 600px);
+      --tall: clamp(480px, 100svh - var(--hd) - 40px, min(54vw, 720px));
     }
     .fs-tomahawk h2 {
       font-size: clamp(3.75rem, 6.2vw, 5rem);
@@ -1716,8 +1779,7 @@
     }
     .fs-tomahawk .fs-show-text {
       gap: 24px;
-      max-width: 720px;
-      padding-left: 64px;
+      padding-left: 56px;
     }
     /* Two photos the same height, which is as tall as the grilled one is. */
     .fs-two {
@@ -1838,8 +1900,8 @@
       align-items: center;
       padding: 72px max(var(--pad), 50vw - 640px);
     }
-    .fs-series-photo {
-      height: 400px;
+    .fs-series-photo img {
+      height: 428px;
     }
     .fs-series-text {
       align-content: center;
@@ -1855,8 +1917,8 @@
       padding-block: 56px 88px;
     }
     .fs-askpage .fs-wrap {
-      grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 600px);
-      gap: 24px 80px;
+      grid-template: auto auto 1fr / minmax(0, 1fr) clamp(480px, 47vw, 600px);
+      gap: 24px clamp(48px, 6vw, 80px);
     }
     .fs-askpage-main {
       align-content: start;
@@ -1869,13 +1931,30 @@
     .fs-askpage-art {
       grid-area: 3 / 1;
       display: block;
-      width: 435px;
+      width: 100%;
+      max-width: 435px;
+      min-height: 250px;
     }
+    .fs-askpage-art img {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+    }
+    /* The form and the picture end on one line. Whatever room is left goes to the question. */
     .fs-askpage-form {
       grid-area: 1 / 2 / 4 / 3;
-      align-self: start;
+      display: flex;
+      flex-direction: column;
       margin: 0;
       padding: 30px 32px 32px;
+    }
+    .fs-askpage-form :is(form, .fs-preview, .fs-field:has(textarea), .fs-field:has(textarea) .kit-field) {
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .fs-askpage-form :is(textarea, .kit-message) {
+      flex: 1 0 auto;
     }
     .fs-missing {
       min-height: 560px;

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { getPrivateImage } from "../../../lib/privateAssets";
-import { Art, Spread, Still, type ArtName, type StillName } from "../Art";
+import { Art, Spread, Still, type StillName } from "../Art";
 import { askAbout, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
 import { CutStage, StageText } from "../CutStage";
@@ -22,7 +22,7 @@ function Opening() {
         at={at}
         onAt={setAt}
         label="Tenderloin, from the dish to the raw cut"
-        says={["The carved dish, and the start of the raw cut", "Half dish, half raw cut", "The raw tenderloin", "raw cut"]}
+        says={["The carved dish", "Half dish, half raw cut", "The raw tenderloin", "raw cut"]}
         dish={
           <SitePhoto
             slug={SLUG}
@@ -35,7 +35,7 @@ function Opening() {
             fallback={<Spread lazy={false} />}
           />
         }
-        under={<Art name="tenderloin" className="fs-fixed" lazy={false} />}
+        under={<SitePhoto slug={SLUG} name={hero.raw} mobileName={hero.mobileRaw} alt={hero.rawAlt} sizes={hero.sizes} className="fs-photo" fallback={<Art name="tenderloin" className="fs-fixed" lazy={false} />} />}
         credit={FILMED && "Hyatt Regency Guam chefs, Meat Minutes"}
       >
         <StageText
@@ -68,13 +68,13 @@ function Opening() {
   );
 }
 
-/** A dish from the series on one side of the line, and the same cut raw on the other: a photo, or our drawing if no frame shows it well. */
-function Pair({ id, of, name, side, label, says, see, back, before, after }: { id: "tomahawk" | "brisket" | "strip"; of: [dish: StillName, raw: StillName | { drawn: ArtName }]; name: string; side: "left" | "right"; label: string; says: [string, string, string, string]; see: string; back: string; before: ReactNode; after: ReactNode }) {
+/** A dish from the series on one side of the line, and the same cut raw on the other. */
+function Pair({ id, of, name, side, label, says, see, back, before, after }: { id: "tomahawk" | "brisket" | "strip"; of: [dish: StillName, raw: StillName]; name: string; side: "left" | "right"; label: string; says: [string, string, string, string]; see: string; back: string; before: ReactNode; after: ReactNode }) {
   const [at, setAt] = useState(0);
   const turned = at > 0.5;
   return (
     <section className={`fs-show fs-${id}`} aria-label={name}>
-      <CutStage side={side} at={at} onAt={setAt} label={label} says={says} dish={<Still name={of[0]} />} under={typeof of[1] === "string" ? <Still name={of[1]} /> : <Art name={of[1].drawn} className="fs-drawn" />} credit={getPrivateImage(SLUG, of[0]) !== null && "Meat Minutes"} />
+      <CutStage side={side} at={at} onAt={setAt} label={label} says={says} dish={<Still name={of[0]} />} under={<Still name={of[1]} />} credit={getPrivateImage(SLUG, of[0]) !== null && "Meat Minutes"} />
       <StageText className="fs-show-text" turned={turned} cut={cutById(id)} see={see} back={back} onTurn={() => setAt(turned ? 0 : 1)} before={before} after={after} />
     </section>
   );
@@ -119,7 +119,7 @@ function Pairs() {
       <div className="fs-two">
         <Pair
           id="brisket"
-          of={["brisket-smoked", { drawn: "brisket-raw" }]}
+          of={["brisket-smoked", "brisket-raw"]}
           name="Brisket"
           side="right"
           label="Brisket, from smoked to raw"
@@ -143,7 +143,7 @@ function Pairs() {
         {getPrivateImage(SLUG, "strip-grilled") && (
           <Pair
             id="strip"
-            of={["strip-grilled", { drawn: "strip-raw" }]}
+            of={["strip-grilled", "strip-raw"]}
             name="Strip loin"
             side="left"
             label="Strip loin, from the grill to the raw cut"
