@@ -47,10 +47,12 @@ const NO = [
 ];
 /** Worded in ways no list of foods will ever cover. A site lists nothing for these unless it can read them. */
 const SAYS_NO = [
+  "86 the brioche", "cancel the hot dog buns", "remove hot dog buns, add pan de sal", "stop sending wheat bread", "drop the brioche", "scratch the rye", "no longer need brioche", "not interested in rye", "replace the rye with ube", "swap rye for ube", "0 brioche", "take out the rye", "pullman 28 oz not 24 oz", "we can't serve raisins, need rolls", "huwag ube",
   "rolls without pan de sal for me", "bagels no 4 oz", "no cheese sheet", "tacos skip the taro", "my boss refuses ube", "rye is banned here", "anything aside from rye", "donuts besides maple", "none of the ube ones", "nix the taro", "drinks that aren't grape", "it shouldn't have taro", "ube makes me sick",
   "bread, never rye", "not the rye", "I can't do ube", "we don't want the taro one", "everything but the rye", "instead of rye", "taro free", "ube is out", "nothing ube", "walang ube", "no eggs", "allergic to taro", "chicken, not frozen", "ube is a no", "muffins w/o batter", "タロ以外",
 ];
 const SAYS_NOTHING_OF_THE_KIND = [
+  "drop off at the back door, ube", "scratch pads", "stain remover", "10 cases ube", "86 cases ube", "2.0 oz cups", "nonstop snacks", "bus stop",
   "ube", "10 cases of taro, no rush", "no. 10 can tomatoes", "no 10 cans", "chicken but not today", "not until Friday", "can't find corned beef", "do you not have pork", "why don't you carry ube", "free delivery", "free samples of ube", "out of ube, need 5 cases", "we ran out of rye", "takeout boxes", "take out containers",
   "sugar free syrup", "caffeine free diet coke", "fat free milk", "nonstick pan", "nori", "butter", "notebook", "walnut", "donut", "big but cheap", "besides ube, I need rye", "no salt added corn", "I don't know the size, ube", "don't deliver before 7", "boneless chicken", "sin city", "骨なしの魚", "outdoor table", "freezer", "freeze dried fruit", "whether or not you have ube", "not sure, maybe rye",
 ];
