@@ -1,8 +1,9 @@
 import { dietRequest, saysNo } from "../../kit/diet.ts";
 import { splitOrder } from "../../kit/order.ts";
+import { unsureWords } from "../../kit/plain.ts";
 import { searchItems } from "../../kit/search.ts";
 import type { Product } from "./hours";
-import { withoutPlaces } from "./places.ts";
+import { PLACE_WORDS, withoutPlaces } from "./places.ts";
 import { familyOf, refusals } from "./refuse.ts";
 import { digits, has, list, SIZE, sizesIn, UNIT } from "./words.ts";
 
@@ -31,6 +32,8 @@ export interface Found {
   known: boolean;
   /** What they turned down, for the line that says it was left out. */
   left: string[];
+  /** Some of the words aren't plain searching or ordering, so the rows may be the wrong way round. The page asks before it shows them. */
+  unsure: boolean;
   /** They ruled something out, so an hour of the day narrows this search and doesn't replace it. */
   refused: boolean;
   /** Parts of a list that found nothing, in the buyer's words. The page names them, so nothing is dropped quietly. */
@@ -338,7 +341,7 @@ const JOINED = /\b(mac|macaroni|meat|ox|kisses|grow|fish|salt|oil|sweet|half|sur
 const BETWEEN = /[,;:.?!+()\n]+(?=\s|$)|(?<!\d\s*)\/(?!\s*\d)|&|\b(?:for|without|with|no|not|by|every|each|per|before|after|from|to|in|on|at|or|and|plus|para(?: sa)?|that|which|if|but|until|instead|than|because|about|via|as|contains?|containing|come|comes|does|do|can (?:you|i|we|they)|will|is|are)\b/gi;
 /** Said about an order, not about a product. Only skipped while looking. */
 const ORDER =
-  /\b(?:others?|lang|how (?:much|many|soon|long|often)|price[sd]?|pricing|cost|costs|quote|cheap(?:er|est)?|order|orders|ordering|buy|sells?|sold|have|has|got|get|use|returns?|returned|need|needed|people|persons?|guests?|pax|kids|week|weeks|weekly|weekends?|day|days|daily|month|months|monthly|today|tomorrow|tonight|starting|starts?|beginning|asap|soon|now|next|this|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|october|november|december|christmas|thanksgiving|wedding|party|event|catering|restaurants?|hotels?|stores?|schools?|guam|saipan|tinian|rota|cnmi|marianas|available|availability|lasts?|keeps?|expired?|deliver(?:y|ed|ies)?|ship(?:ped|ping)?|pick ?up|samples?|discount|what|when|you|your|we|our|i|my|me|it|they|the|a|an|of|please|thanks?|hi|hello)\b/gi;
+  /\b(?:others?|lang|reorder(?:ing)?|same|last|may(?= .*\bba\b)|ba|kayo|how (?:much|many|soon|long|often)|price[sd]?|pricing|cost|costs|quote|cheap(?:er|est)?|order|orders|ordering|buy|sells?|sold|have|has|got|get|use|returns?|returned|need|needed|people|persons?|guests?|pax|kids|week|weeks|weekly|weekends?|day|days|daily|month|months|monthly|today|tomorrow|tonight|starting|starts?|beginning|asap|soon|now|next|this|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|october|november|december|christmas|thanksgiving|wedding|party|event|catering|restaurants?|hotels?|stores?|schools?|guam|saipan|tinian|rota|cnmi|marianas|available|availability|lasts?|keeps?|expired?|deliver(?:y|ed|ies)?|ship(?:ped|ping)?|pick ?up|samples?|discount|what|when|you|your|we|our|i|my|me|it|they|the|a|an|of|please|thanks?|hi|hello)\b/gi;
 
 /** After one of these it isn't food or soap any more: "ice cream scoop". */
 const HARDWARE = new Set("scoop dispenser machine maker glass cup lid holder dish spoon bowl box warmer cutter rack stand mold cake cracker popcorn salad powder".split(" "));
@@ -401,7 +404,7 @@ export const printed = (p: Product) => [p.brand, p.name, ...(p.kinds ?? []), p.p
 /** A "no" about the order or how a thing comes, not about anything on the list. */
 const ORDER_NO = /\b(?:no|not|without)\s+(?:any\s+)?(?:sub(?:s|stitut\w*)|replacements?|back ?orders?|lids?|straws?|exceptions?|preference|packets?|sachets?|shells?|skin|bones?)\b/gi;
 /** Turned down in words the kit's last check doesn't have yet. Only ever used to list nothing. */
-const TURNED_DOWN = /\b(?:(?:stay|staying|keep|keeping) away from|steer(?:ing)? clear of|pass(?:ing)? on|(?:scratch|cut|drop|lose|cancel|forget|scrap|bin|ban|remove) (?:the|all|any|every)|forget|nobody (?:likes|wants|buys|eats)|no one (?:likes|wants|buys|eats)|enough .{2,40} already|off the (?:table|menu|list)|(?:didn['’]?t|doesn['’]?t|don['’]?t|won['’]?t) sell|had enough|over it|(?:tired|sick|bored) (?:of|with)|too (?:expensive|pricey|salty|sweet|strong|big|small)|zero (?!sugar|fat|calories?|sodium|carbs?)|(?:swap|swapping|replace|replacing|replacement for)|(?:already|still) (?:have|got|stock)|(?:have|got) (?:plenty|enough|lots|too much))\b/i;
+const TURNED_DOWN = /\b(?:(?:stay|staying|keep|keeping) away from|steer(?:ing)? clear of|pass(?:ing)? on|(?:scratch|cut|drop|lose|cancel|scrap|bin|ban|remove) (?:the|all|any|every)|(?<!don['’]?t )(?<!do not )(?<!never )\bforget|nobody (?:likes|wants|buys|eats)|no one (?:likes|wants|buys|eats)|enough .{2,40} already|off the (?:table|menu|list)|(?:didn['’]?t|doesn['’]?t|don['’]?t|won['’]?t) sell|had enough|over it|(?:tired|sick|bored) (?:of|with)|too (?:expensive|pricey|salty|sweet|strong|big|small)|zero (?!sugar|fat|calories?|sodium|carbs?)|(?:swap|swapping|replace|replacing|replacement for)|(?:already|still) (?:have|got|stock)|(?:have|got) (?:plenty|enough|lots|too much))\b/i;
 /** Lines of a list that open with a dash aren't a row of "no". */
 const BULLETS = /^\s*[-–—−•*]\s*(?=\S)/gmu;
 const refuses = (text: string, names: Iterable<string>) => {
@@ -449,6 +452,34 @@ export function orderParts(products: readonly Product[], text: string): string[]
 /** "2 cases of romaine" is named "romaine". */
 const nameOf = (part: string) => part.replace(new RegExp(`^(?:(?:and|also|or|plus|then)\\s+)?(?:${AMOUNT.source}|\\d+\\s+)?\\s*`, "i"), "").replace(/[,\s]*\b(?:please|pls|thanks|thank you)\b[.!\s]*$/i, "").replace(/[.!?;,]+$/, "").trim() || part;
 
+/** Other makers, kinds and everyday words people type beside ours. None can turn a sentence around. */
+const SEARCHED = "lipton wagyu angus condensed cool ranch dawn quick alkaline mint boba gum stage coffeemate kitkat sachet icecream fritolay something daughter son japan expires expiration frosting gift checkout".split(" ");
+/** Words on our own packs that can also turn a sentence around: "Total" and "Gain" can't, "free" and "less" can. */
+const TURNS = new Set("go back less hold stay over was were off free lose pass drop cut out away left last enough stop skip without no not never keep covered".split(" "));
+const latin = (text: string) => text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").match(/[a-z]+/g) ?? [];
+const ours = new WeakMap<readonly Product[], Set<string>>();
+function ownWords(products: readonly Product[]): Set<string> {
+  const known = ours.get(products);
+  if (known) return known;
+  const made = new Set([...products.flatMap((p) => latin([printed(p), p.maker ?? "", ...p.is].join(" "))), ...[...LOCAL.keys(), ...OTHER, ...CLEANUP, ...PLACE_WORDS, ...FLAVORS, ...CUT, ...WHICH, ...SEARCHED].flatMap(latin)]);
+  for (const word of TURNS) made.delete(word);
+  ours.set(products, made);
+  return made;
+}
+/** Every word is one people use to look for things or to order them, or is on our list. Anything else might mean the opposite. */
+function plainly(products: readonly Product[], text: string, started: boolean): boolean {
+  const said = text.replace(/\bnot salted\b/gi, "unsalted").replace(ORDER_NO, " ").replace(/\bchocolate[ -]covered\b/gi, "chocolate");
+  // The kit reads Latin letters. Other writing beside something we list could say anything about it.
+  if (/(?!\p{Script=Latin})\p{L}/u.test(text)) return false;
+  // One word is a name, however it's spelled. It takes two to say no.
+  if (/^\p{L}+$/u.test(said.trim())) return true;
+  const known = ownWords(products);
+  const last = started ? latin(text).at(-1) : undefined;
+  const knows = (word: string) => known.has(word) || (word === last && [...known].some((w) => w.startsWith(word)));
+  const listed = (part: string) => (({ items, like }) => items.length + like.length > 0)(look(products, part));
+  return unsureWords(said, knows, splitOrder(said, printedFoods(products)), listed).length === 0;
+}
+
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
   const { foods, names } = printedFoods(products);
@@ -456,19 +487,20 @@ export function find(products: readonly Product[], query: string): Found {
   const reads = (words_: string) => dietRequest(words_, { names, isFood: (word) => foods.has(word) });
   const { rest, left, unread, health, allow } = refusals(products, plain);
   const service = serviceIn(text);
-  const nothing: Found = { text, items: [], like: [], respelled: false, started: false, whole: false, untold: true, known: false, refused: true, left: [], missing: [], ...(service && { service }) };
+  const nothing: Found = { text, items: [], like: [], respelled: false, started: false, whole: false, untold: true, unsure: false, known: false, refused: true, left: [], missing: [], ...(service && { service }) };
   const diet = reads(plain);
   // None of our products prints a claim such as halal, vegan or nut free, so there is nothing to list. A guess could hurt someone.
   if (health || (diet && (diet.kind !== "avoid" || left.length === 0 || MEDICAL.test(plain))) || (left.length === 0 && reads(aboutContents(products, plain)))) return nothing;
   // A "no" we can't place could be about any row, so none is shown.
   if (unread || refuses(rest, names) || (left.length > 0 && reads(rest))) return nothing;
-  if (left.length === 0) return look(products, text);
+  const sure = (found: Found): Found => (found.items.length + found.like.length > 0 && !plainly(products, left.length > 0 ? rest : text, found.started) ? { ...found, unsure: true, whole: false } : found);
+  if (left.length === 0) return sure(look(products, text));
 
   const wants = /[\p{L}\p{N}]/u.test(rest.replace(CHATTER, " ").replace(/\b(?:any|every|all)(?:thing|one)?\b/gi, " "));
   const found = look(products, wants ? rest.replace(/^[\s,]+|[\s,]+$/g, "") : "");
   // The last gate: every row, whatever brought it here.
   const kept = (some: Product[]) => some.flatMap((p) => allow(p) ?? []);
-  return { ...found, text, items: kept(found.items), like: kept(found.like), whole: false, known: false, refused: true, left };
+  return sure({ ...found, text, items: kept(found.items), like: kept(found.like), whole: false, known: false, refused: true, left });
 }
 
 const serviceIn = (text: string) => SERVICE.find(([pattern]) => pattern.test(text.replace(/[-‐–]/g, " ").replace(/['’]/g, "")))?.[1];
@@ -488,7 +520,7 @@ function look(products: readonly Product[], text: string): Found {
   const asked = /\b(?:chicken|poultry|turkey|wings?|thighs?|manok|mannok)\b/i.test(text) ? here.replace(/\bdrum ?sticks?\b/gi, "chicken legs") : here;
   const result = (hits: Hits, whole: boolean): Found => {
     const { items, like } = hits;
-    return { ...hits, text, whole: whole && items.length > 0 && !hits.respelled && !text.match(MONEY) && !text.match(REFUSED) && !UNANSWERED.test(text), untold: false, known: items.length + like.length === 0 && understood(text), refused: false, left: [], missing: [], ...(service && { service }) };
+    return { ...hits, text, whole: whole && items.length > 0 && !hits.respelled && !text.match(MONEY) && !text.match(REFUSED) && !UNANSWERED.test(text), untold: false, unsure: false, known: items.length + like.length === 0 && understood(text), refused: false, left: [], missing: [], ...(service && { service }) };
   };
 
   const nothing: Hits = { items: [], like: [], respelled: false, started: false };

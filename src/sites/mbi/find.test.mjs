@@ -402,3 +402,33 @@ test("first tries, kept: 25 more ways to say no, and 60 searches", () => {
     else assert.deepEqual(rows, [], typed);
   }
 });
+
+/* ---------- a sentence that isn't a plain search (rule 36) ---------- */
+// The kit's own list of sentences that must never pass as a plain search. X is a listed item.
+const NOT_PLAIN = [...fs.readFileSync(new URL("../../../scripts/plain-check.mjs", import.meta.url), "utf8").match(/const NOT_PLAIN = \[([\s\S]*?)\n\];/)[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(([, line]) => line);
+const SIX = ["Doritos", "ketchup", "butter", "ube ice cream", "Dial bar soap", "corned beef"];
+/** Forty of our own, written before the check was tuned. */
+const SAID = [
+  "X? we'd sooner starve", "our regulars boo when they see X", "please make X disappear", "the health inspector frowned at X", "X got us in trouble", "kindly withhold the X this round", "X ain't it", "we've graduated from X",
+  "X and us are not friends", "strictly X-less", "X put three kids in the nurse's office", "customers return X", "hard no on X", "the X experiment is finished", "X flopped", "rather see anything except for X", "boycotting X", "my wife forbids X",
+  "X is not welcome", "I'd pay you to keep X", "we're X-averse", "let's pretend X doesn't exist", "unsubscribe us from X", "X expired on us twice", "mold on the X again", "the X recall scared us", "we don't do X", "X isn't our thing", "veto X",
+  "if it's X don't bother", "substitute anything for X", "X is overkill for us", "please reconsider sending X", "X never sells here", "wean us off X", "X was the problem",
+];
+test(`${NOT_PLAIN.length + SAID.length} sentences that might mean no list nothing until the buyer asks to see it`, () => {
+  assert.ok(NOT_PLAIN.length > 180);
+  const shown = [...NOT_PLAIN, ...SAID].flatMap((line) => SIX.map((item) => line.replaceAll("X", item))).filter((typed) => (({ items, like, unsure }) => items.length + like.length > 0 && !unsure)(find(products, typed)));
+  assert.deepEqual(shown, []);
+});
+test("ordinary searches are never held back", () => {
+  const plain = [...new Set([...CASES.map(([typed]) => typed), ...NEW_SEARCHES.map(([typed]) => typed), ...names])].map((typed) => find(products, typed)).filter(({ items, like }) => items.length + like.length > 0);
+  const held = plain.filter(({ unsure }) => unsure).map(({ text }) => text);
+  console.log(`${held.length} of ${plain.length} plain searches held back`);
+  assert.ok(held.length / plain.length < 0.01, held.join("; "));
+  for (const typed of ["2 cs Doritos for Friday", "don't forget the ketchup", "may butter ba kayo", "reorder ketchup same as last week", "ketch", "spagetti", "chocolate covered macadamia", "hotel in Tumon needs 5 cases of corned beef by Monday"]) assert.ok(!find(products, typed).unsure && !find(products, typed).untold, typed);
+});
+test("the rest of a search with a “no” in it is still a plain search", () => {
+  for (const typed of ["chips, no Doritos", "2 cs lays, 3 cs cheetos, no doritos", "ice cream no ube", "soap -dial"]) {
+    const got = find(products, typed);
+    assert.ok(got.items.length + got.like.length > 0 && !got.unsure, typed);
+  }
+});

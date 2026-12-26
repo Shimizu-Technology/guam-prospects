@@ -794,7 +794,11 @@
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
-  .mbi-more {
+  .mbi-show {
+    margin-left: 22px;
+  }
+  .mbi-more,
+  .mbi-show {
     min-height: 52px;
     padding: 12px 0;
     font-weight: 700;

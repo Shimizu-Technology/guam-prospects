@@ -203,7 +203,7 @@ const BACKWARD = [
   "need not come", "neednt come", "need not", "excepted", "exempted", "is a pass", "a pass", "behind", "discontinued", "been discontinued", "has been discontinued", "is discontinued", "was discontinued", "are discontinued", "doesnt work", "dont work", "wont work", "isnt for us", "arent for us", "is not for us", "not for us", "can stay home", "stay home", "0 cs", "0 case", "0 cases", "0 ctn", "0 box", "0 boxes", "0 bags",
 ].map((phrase) => phrase.split(" ")).sort((a, b) => b.length - a.length);
 /** Skipped between the "no" and the thing. */
-const FILLER = new Set("any the a an more of to for from by me us your our that those these this brand brands kind kinds type types anything with want need send include please made stuff like either have ng ang na ni ko sa it other pls even some lang po nga anymore".split(" "));
+const FILLER = new Set("on any the a an more of to for from by me us your our that those these this brand brands kind kinds type types anything with want need send include please made stuff like either have ng ang na ni ko sa it other pls even some lang po nga anymore".split(" "));
 /** What follows is wanted again. */
 const WANTED = new Set("just only but need want send give get then also plus instead yes ok okay fine show bring add i we what which how can do does is are please thanks thank and_then if when because so though however per at each by on in for with to from who whos whats".split(" "));
 /** A "no" about something else: "no rush", "do you not have", "can't find". */
@@ -348,7 +348,7 @@ export function refusals(products: readonly Product[], text: string): Refusal {
     const marker = isWord(i) ? FORWARD.find((phrase) => reads(i, phrase)) : undefined;
     if (!marker) continue;
     const ahead = tokens.slice(i, i + 5).map((t) => t.w).join(" ");
-    if ((HARMLESS.test(ahead) && !(/^no \d/.test(ahead) && oneTerm(i + 1, false))) || at(i - 1) === "why" || (at(i - 1) === "you" && at(i - 2) === "do")) continue;
+    if ((HARMLESS.test(ahead) && !(/^no \d/.test(ahead) && oneTerm(i + 1, false)) && !(at(i + 1) === "on" && oneTerm(i + 2, false))) || at(i - 1) === "why" || (marker[0] === "forget" && /^(?:don['’]?t|not|never)$/.test(at(i - 1))) || (at(i - 1) === "you" && at(i - 2) === "do")) continue;
     let j = i + marker.length;
     while (j < tokens.length && (FILLER.has(at(j)) || /^["“”(:]$/.test(at(j))) && !oneTerm(j, false)) j += 1;
     const first = element(j);

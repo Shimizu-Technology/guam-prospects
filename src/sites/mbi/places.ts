@@ -15,6 +15,8 @@ const NAMES: Record<Island, string[]> = {
 };
 /** Sold to, but neither office is the plain answer. */
 const ELSEWHERE = "palau,koror,chuuk,weno,pohnpei,kolonia,kosrae,yap,majuro,kwajalein,ebeye,marshall islands,marshalls,micronesia,fsm".split(",");
+/** Every word of every place above. */
+export const PLACE_WORDS = new Set([...NAMES.guam, ...NAMES.cnmi, ...ELSEWHERE].flatMap((name) => name.split(" ")));
 const ZIP: [RegExp, Island][] = [
   [/\b969[123]\d\b/, "guam"],
   [/\b9695[012]\b/, "cnmi"],

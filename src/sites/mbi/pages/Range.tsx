@@ -166,8 +166,11 @@ export function RangePage() {
   const box = useRef<HTMLTextAreaElement>(null);
 
   const seenFor = useMemo(() => (looked ? find(PRODUCTS, looked) : undefined), [looked]);
+  // A sentence that might mean the opposite lists nothing until they ask to see it. A new search closes it again.
+  const [shownFor, setShownFor] = useState("");
+  const holding = Boolean(seenFor?.unsure) && shownFor !== looked;
   // Whatever is in the box now is the question, even if the list is a letter behind.
-  const found = seenFor && { ...seenFor, text: typed };
+  const found = seenFor && { ...seenFor, ...(holding && { items: [], like: [], left: [], missing: [] }), text: typed };
   // "No Doritos", then 3 pm: the hour narrows the search, and Doritos stay out.
   const within = found && hour && !unsaved && query === params.get("q") ? hour : undefined;
   const inHour = (some: Product[]) => (within ? some.filter((p) => p.hour === within.id) : some);
@@ -192,13 +195,14 @@ export function RangePage() {
   }, [view]);
 
   const pickHour = (id: string) => {
-    if (found?.refused) setParams({ hour: id, q: query });
+    if (found?.refused || found?.unsure) setParams({ hour: id, q: query });
     else setParams({ hour: id });
   };
 
   let status = hour ? `${hour.name}: ${items.length} ${FROM}. Ask what’s in today.` : EVERYTHING;
   if (found) {
-    if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
+    if (holding) status = "We may have read that wrong, so we haven’t guessed.";
+    else if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
     else if (items.length + like.length > 0) status = "These come closest. Your question goes as you typed it.";
     else if (within && found.items.length + found.like.length > 0) status = `None of these are listed under ${within.name}. Ask us.`;
     else if (found.service) status = "";
@@ -216,6 +220,11 @@ export function RangePage() {
       <button type="button" className="mbi-button" onClick={() => found && ask(askFor(found))}>
         Ask us
       </button>
+      {holding && (
+        <button type="button" className="mbi-show" onClick={() => setShownFor(looked)}>
+          Show what we matched
+        </button>
+      )}
     </div>
   );
 
@@ -282,7 +291,7 @@ export function RangePage() {
       </div>
 
       <div className="mbi-wrap mbi-list">
-        {found?.service && <Answer service={found.service} text={looked} />}
+        {found?.service && !holding && <Answer service={found.service} text={looked} />}
         <div className="mbi-list-note" role="status">
           {(leftOut || status) && <p>{[leftOut, status].filter(Boolean).join(" ")}</p>}
           {!found && (
