@@ -611,7 +611,7 @@ Tyson chicken kelaguen | = tyson | as typed, then the line
 do you sell to the public? | none; see supply | as typed
 tenderloin for 300 people | = tenderloin | as typed, then the line
 brisket without shells | = brisket | as typed, then the line
-brisket contain peanuts | ~ brisket | as typed, then the line
+brisket contain peanuts | none; can't tell | as typed, then the line
 Certified Angus Beef | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib | Which Certified Angus Beef® products do you have, in what pack sizes, and at what price?
 Saag's smoked | = saags | as typed, then the line
 2% milk | ~ pauls california-sunshine | Do you have 2% milk from Pauls? Which pack sizes, and at what price?
@@ -782,9 +782,9 @@ notebook | none | as typed, then the line
 nonstick pan | none | as typed, then the line
 coffee creamer | none | as typed, then the line
 sin city | none | as typed, then the line
-does the brisket contain peanuts | ~ brisket | as typed
-is there pork in the hot dogs | none | as typed
-brisket not ribeye | none; can't tell | as typed, then the line
+does the brisket contain peanuts | none; can't tell | as typed
+is there pork in the hot dogs | none; can't tell | as typed
+brisket not ribeye | = brisket ribeye rib-roast; ~ tomahawk | as typed, then the line
 ribeye no bone | = ribeye rib-roast; ~ tomahawk | as typed, then the line
 no brisket today? | none; can't tell | as typed
 no, brisket please | none; can't tell | as typed, then the line
