@@ -4,18 +4,17 @@
  * 1. `search.cases.txt` holds the expected answer for each written search, one block each:
  *      » what is typed
  *      line the page says, and a second line when the bakery publishes an answer
- *      = matches          (every one, in order)
- *      ~ closest          (every one, in order)
- *      ? message          (what "Ask a question" sends: "as typed" or "short", and the bread's row if it has one)
- *      r message          (what the first row sends)
- * 2. Every bread's own name and pack finds it first.
+ *      = breads           (every word describes them, in order)
+ *      ~ breads           (the closest, in order)
+ *      ask                (the page also offers the whole search as a question)
+ *      name only          (the first row starts with the plain question, because only its name was typed)
+ * 2. Every bread's own name finds it first, with the plain question.
  * 3. A diet word never shows a bread.
  * 4. A date is never a size or a count.
+ * 5. The message is exactly what was typed, for every search here and every bread joined with other words.
  * 6. None of the thousand commonest English words is taken for a bread.
  * 7. Kinds: wheat never shows white, or the other way around.
  * 8. The size typed comes first, and an amount is never a size.
- * 5. Lost words: for every search above, and for every bread joined with other words, each word typed
- *    must be in the finished message or the bread's row. This counts words its own way, not search.ts's.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -24,28 +23,27 @@ import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bundle = await build({
-  stdin: { contents: `export { find, askRow, askSearch, needsAsk } from "./search"; export { askAbout } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
+  stdin: { contents: `export { find, askRow, askSearch } from "./search"; export { askAbout } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
   bundle: true,
   write: false,
   format: "esm",
   platform: "node",
 });
-const { find, askRow, askSearch, needsAsk, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+const { find, askRow, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 
 const names = (list) => list.map((b) => b.name).join(" | ");
-const kind = (typed, a) => (a.question === typed.trim() ? "as typed" : BREADS.some((b) => askAbout(b).question === a.question) ? "short" : `WRONG: ${a.question}`);
+const nameOnly = (typed, b) => askRow(typed, b).question === askAbout(b).question;
 const describe = (typed) => {
   const f = find(typed);
   const first = f.breads[0] ?? f.near[0];
-  const a = askSearch(typed);
   return [
     `» ${typed}`,
     f.line,
     f.note !== f.line && f.note,
     f.breads.length && `= ${names(f.breads)}`,
     f.near.length && `~ ${names(f.near)}`,
-    needsAsk(typed, f) && `? ${kind(typed, a)}${a.about.length ? `, about ${a.about[0][1]}` : ""}`,
-    first && `r ${kind(typed, askRow(typed, first))}`,
+    f.ask && "ask",
+    first && nameOnly(typed, first) && "name only",
   ]
     .filter(Boolean)
     .join("\n");
@@ -63,6 +61,9 @@ if (process.argv[2] === "--write") {
   process.exit(0);
 }
 
+/** Misspelled names, and a plural inside one, in `search.cases.txt`. */
+const SLIPS = new Set(["pandisal", "pandasal", "crutons", "crotouns", "foccacia", "focacia", "focachia", "cinamon rolls", "cinnamin rolls", "pumkin pie", "tarro rolls", "pan de sall", "english mufin", "pulman", "breadcrums", "pan de lece", "texas toats", "texas tost", "hamburgr buns", "sourdoh loaf", "english muffins, wheat"]);
+
 let count = 0;
 const wrong = [];
 const check = (typed, ok, why) => {
@@ -78,7 +79,7 @@ for (const block of blocks) {
   check(typed, describe(typed) === block, `Expected:\n${block}\nGot:`);
 }
 
-/* 2. Every bread, by its name and as its row prints it, comes first, and the row needs no extra words. */
+/* 2. Every bread, by its name and as its row prints it, comes first. Only the name alone gets the plain question. */
 const isFirst = (f, b) => {
   const got = (f.breads[0] ?? f.near[0])?.name;
   // "Pullman" and "Texas Toast" are each two loaves. The regular one is listed first.
@@ -87,9 +88,9 @@ const isFirst = (f, b) => {
 for (const b of BREADS) {
   for (const typed of [b.name, b.name.toLowerCase().replace(/,/g, ""), `${b.name} ${b.pack}`, `Do you have ${b.name.toLowerCase()}?`]) {
     const f = find(typed);
-    const short = askRow(typed, b).question === askAbout(b).question;
-    const plain = typed === `${b.name} ${b.pack}` ? [...f.breads, ...f.near].includes(b) : f.breads.includes(b) && isFirst(f, b);
-    check(typed, plain && short, `“${b.name}” should come first, with the short message:`);
+    const alone = !typed.startsWith("Do") && !typed.endsWith(b.pack);
+    const there = typed === `${b.name} ${b.pack}` ? [...f.breads, ...f.near].includes(b) : f.breads.includes(b) && isFirst(f, b);
+    check(typed, there && nameOnly(typed, b) === alone, `“${b.name}” should come first${alone ? ", with the plain question" : ""}:`);
   }
 }
 
@@ -99,7 +100,7 @@ for (const need of DIET) {
   for (const typed of [need, `${need} bread`, `${need} sandwich bread`, `${need} hamburger buns`, `${need} pan de sal`, `pullman ${need}`, `do you have ${need} rolls?`]) {
     typedAll.push(typed);
     const f = find(typed);
-    check(typed, !f.breads.length && !f.near.length && f.line === "We can’t tell from here. Ask us." && askSearch(typed).question.split("\n")[0] === typed, "No bread shown, and the message is what they typed:");
+    check(typed, !f.breads.length && !f.near.length && f.line === "We can’t tell from here. Ask us." && askSearch(typed).question === typed, "No bread shown, and the message is what they typed:");
   }
 }
 
@@ -148,8 +149,6 @@ for (const w of COMMON) {
   check(w, !f.breads.length && !f.near.length, "An everyday word shouldn't find a bread:");
 }
 
-/** A whole search that is only another name, or a misspelled one, for the bread on the row. */
-const SAME_NAME = { white: "Pullman", shokupan: "Japanese Pullman", rolls: "", roll: "", shells: "Crust", seeded: "Seeds", unsliced: "Uncut", burger: "Hamburger", pandisal: "Pan de Sal", pandasal: "Pan de Sal", sall: "Pan de Sal", desal: "Pan de Sal", breadcrums: "Bread Crumbs", lece: "Pan de Leche" };
 /* 7. A wheat search never shows a white bread, and the other way around. A flavor only shows breads with that flavor. */
 const SHAPES = ["pullman", "texas toast", "loaf", "uncut loaf", "half loaf", "hamburger buns", "hot dog buns", "dinner rolls", "english muffins", "japanese pullman", "pita", "brioche buns", "pan de sal"];
 const WHITE_ONE = /^(?:Pullman|Texas|Japanese|Hamburger|King Hamburger|Hot Dog|English Muffin, Regular)/;
@@ -185,36 +184,24 @@ for (const b of BREADS) {
   }
 }
 
-const FILLER = new Set("a an the of i we do you u have has got need want would like please pls some any hi hello can could get me us our my im id sell carry make bake thanks thank".split(" "));
-const words = (text) => text.normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase().replace(/(\d)([a-z])/g, "$1 $2").split(/[\s,;:.?!"“”()\-–—]+(?=\D|$)|[\s,;:?!"“”()\-–—]+/).filter(Boolean);
-const same = (a, b) => a === b || `${a}s` === b || a === `${b}s` || `${a}es` === b || a === `${b}es` || (a === "loaves" && b === "loaf") || (a === "loaf" && b === "loaves");
-/** One letter wrong, missing, added or swapped. */
-const slip = (a, b) => {
-  if (a.length < 7 || Math.abs(a.length - b.length) > 1) return false;
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) i += 1;
-  let j = 0;
-  while (j < a.length - i && j < b.length - i && a.at(-1 - j) === b.at(-1 - j)) j += 1;
-  const [x, y] = [a.slice(i, a.length - j), b.slice(i, b.length - j)];
-  return (x.length <= 1 && y.length <= 1) || (x.length === 2 && y === x[1] + x[0]);
-};
+/* 5. The message. Rows hold the bread that was tapped and nothing worked out from the words. */
+const letters = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/s$/, "");
+const NAMES = new Set(BREADS.flatMap((b) => [letters(b.name), letters(b.name.split(",")[0])]));
 let sent = 0;
-let lost = 0;
+let plain = 0;
 for (const typed of new Set(typedAll)) {
   const f = find(typed);
-  const asks = [askSearch(typed), ...[...f.breads, ...f.near].map((b) => askRow(typed, b))];
-  for (const a of asks) {
+  const whole = askSearch(typed);
+  if (whole.question !== typed.trim() || whole.about.length) wrong.push(`Not what was typed: ${JSON.stringify(whole)}`);
+  if (/match/i.test(f.line) && f.line !== "We couldn’t match that wording. Ask us.") wrong.push(`Claims a match for “${typed}”: ${f.line}`);
+  sent += 1;
+  for (const b of [...f.breads, ...f.near]) {
     sent += 1;
-    const how = kind(typed, a);
-    const have = words([...a.about.flat(), a.question].join(" "));
-    const run = have.join("");
-    const gone = words(typed).filter((w) => !FILLER.has(w) && !have.some((h) => same(w, h) || slip(w, h)) && !(how === "short" && w in SAME_NAME && a.about[0][1].includes(SAME_NAME[w])) && !(w.length > 5 && run.includes(w)) && !(w.length > 2 && words(typed).join("").includes(w) && have.some((h) => h.length > w.length && h.includes(w) && words(typed).join("").includes(h))));
-    if (gone.length) {
-      lost += 1;
-      wrong.push(`Lost ${gone.join(", ")} from “${typed}”: ${JSON.stringify(a)}`);
-    }
-    // Nothing of ours is ever wrapped around their words.
-    if (how.startsWith("WRONG")) wrong.push(`Rewrote “${typed}”: ${a.question}`);
+    const a = askRow(typed, b);
+    if (JSON.stringify(a.about) !== JSON.stringify(askAbout(b).about)) wrong.push(`A row of our own for “${typed}”: ${JSON.stringify(a.about)}`);
+    if (a.question === typed.trim()) continue;
+    plain += 1;
+    if (a.question !== askAbout(b).question || !(NAMES.has(letters(typed)) || SLIPS.has(typed))) wrong.push(`Not what was typed for “${typed}”: ${a.question}`);
   }
 }
 
@@ -222,4 +209,4 @@ if (wrong.length) {
   console.error(`${wrong.slice(0, Number(process.env.SHOW ?? 40)).join("\n\n")}\n\n${wrong.length} faults in ${count} searches.`);
   process.exit(1);
 }
-console.log(`All ${count} searches find the right thing. Lost words: ${lost} in ${sent} messages from ${new Set(typedAll).size} searches.`);
+console.log(`All ${count} searches find the right thing. ${sent} messages from ${new Set(typedAll).size} searches: ${plain} for a name alone, the rest exactly as typed.`);

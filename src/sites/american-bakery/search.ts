@@ -114,7 +114,7 @@ const OTHER = new Set(
 
 /** Everyday words that are a letter or two from a bread: "what" isn't "wheat". They pick no bread, and always stay in the message. */
 const EVERYDAY = new Set(
-  ("gimme off what when where which while with without work week weekly weekend every each many much more most best better next need price prices cost costs cheap bulk case cases box boxes bags pack packs pallet order orders ordering deliver delivery " +
+  ("gimme regularly off what when where which while with without work week weekly weekend every each many much more most best better next need price prices cost costs cheap bulk case cases box boxes bags pack packs pallet order orders ordering deliver delivery " +
     "delivered ship shipping pickup pick store stores hotel hotels school schools people party plate plan start stay stock still time today tomorrow monday tuesday wednesday thursday friday saturday sunday morning night month monthly " +
     "daily fresh from for free food foods into isnt just kids last late left less list local long look looking lunch supper make made market minimum must near open over paid pay pickup please post quote rate rest room rush said sale sample same save " +
     "date seal send serve serving shop show side some soon special stale staff take taste than that them then there these they thick thin this those three through under until used want warm water week well were will wholesale wrap your yours guests customers restaurant cafe kitchen church " +
@@ -137,7 +137,9 @@ function meant(w: string, last: boolean): string {
 /** Only this bread's own name was typed, all of it or the part before the comma. A misspelling counts. */
 const onlyItsName = (typed: string, b: Bread) => {
   const words = typedWords(typed).map((w) => meant(w, false)).join(" ");
-  return [b.name, b.name.split(",")[0]!].some((name) => typedWords(name).join(" ") === words);
+  const run = (text: string) => fold(text).replace(/ /g, "");
+  // "Hot dog rolls" finds the hot dog buns, but that isn't what they're called here.
+  return [b.name, b.name.split(",")[0]!].some((name) => typedWords(name).join(" ") === words && searchItems([run(name)], run(typed), (v) => v).length > 0);
 };
 
 /** One bread was tapped: its row, and what they typed. */
@@ -155,8 +157,10 @@ interface Size {
   slices?: number;
   /** "By the piece", as the list says it. */
   sold?: string;
-  /** A number with no unit of size: "texas toast 28", "10 pan de sal". */
+  /** A number after the bread with no unit: "texas toast 28". */
   bare?: number;
+  /** Any other number, like "10 pan de sal". */
+  other?: boolean;
 }
 
 const listedOz = (b: Bread) => Number(/(\d+) oz/.exec(b.pack)?.[1]) || undefined;
@@ -195,8 +199,9 @@ function takeSizes(text: string): { size: Size; rest: string } {
     size.sold = unit ?? "piece";
     return " ";
   });
-  const bare = /(?<![\d.])(\d+)(?![\d.])/.exec(t);
+  const bare = /(?:^|[a-z]{2}) +(\d+) *$/.exec(t);
   if (bare) size.bare = Number(bare[1]);
+  else size.other = /\d/.test(t);
   return { size, rest: t.replace(/\d+(?:\.\d+)?/g, " ") };
 }
 
@@ -374,7 +379,7 @@ function pick(typed: string, { size, sized, refused, tokens, known }: Read): Pic
     if (fit.length) {
       const wheat = tokens.find((w) => w === "wholewheat" || w === "wholegrain");
       const also = wheat ? matching(tokens.map((w) => (w === wheat ? "wheat" : w))).filter((b) => !fit.includes(b) && b.group === "loaves" && (!/raisin/i.test(b.name) || tokens.includes("raisin"))) : [];
-      return { breads: sizeFirst(fit, bare), all: bare === undefined && !tokens.includes("unseeded"), also: wheat === "wholegrain" ? [...named("Roman Meal"), ...also] : also };
+      return { breads: sizeFirst(fit, bare), all: bare === undefined && !size.other && !tokens.includes("unseeded"), also: wheat === "wholegrain" ? [...named("Roman Meal"), ...also] : also };
     }
     if (found.length && tokens.length) return { breads: size.oz === undefined ? found : nearestWeight(found, size.oz), all: false };
     if (sized && !tokens.length) return { breads: nearestSize(size), all: false };
@@ -472,7 +477,7 @@ function eachPart(typed: string): Picked[] {
   const parts = inParts(typed);
   const reads = parts.map(read);
   // "Hot dog buns, 20 packs" names one bread, and "20 loaves" beside a name is only how many.
-  const howMany = reads.map((r) => r.size.bare !== undefined && !r.sized && r.tokens.length > 0 && r.tokens.every((w) => KINDS.has(w)));
+  const howMany = reads.map((r) => (r.size.other || r.size.bare !== undefined) && !r.sized && r.tokens.length > 0 && r.tokens.every((w) => KINDS.has(w)));
   const names = reads.map((r, i) => (howMany[i] ? [] : r.known.filter(naming)));
   /** Pullman comes in loaves, so "24 loaves" is how many. "10 rolls" beside it is another bread. */
   const countsNamed = (r: Read) => names.some((n) => n.some((w) => NAMES.has(w) && BREADS.some((b) => [w, ...r.tokens].every((x) => wordsOf.get(b)!.all.has(x)))));

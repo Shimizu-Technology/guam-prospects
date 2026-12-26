@@ -184,21 +184,23 @@ export function BreadPage() {
     <div className="ab-range">
       <div className="ab-wrap ab-range-head">
         <h1>All {BREADS.length} breads, buns and pies</h1>
-        <div className="ab-search" role="search">
-          <label htmlFor="ab-q">Find a bread</label>
-          <input ref={input} id="ab-q" type="search" value={box.words} placeholder="Try pan de sal" autoComplete="off" onChange={(e) => type(e.target.value)} onBlur={catchUp} />
-          {box.words && (
-            <button
-              type="button"
-              onClick={() => {
-                showAll();
-                input.current?.focus();
-              }}
-            >
-              Clear
-            </button>
-          )}
-          <p>Allergies or a special diet? This list doesn’t show ingredients, so ask us.</p>
+        <div>
+          <div className="ab-search" role="search">
+            <label htmlFor="ab-q">Find a bread</label>
+            <input ref={input} id="ab-q" type="search" value={box.words} placeholder="Try pan de sal" autoComplete="off" onChange={(e) => type(e.target.value)} onBlur={catchUp} />
+            {box.words && (
+              <button
+                type="button"
+                onClick={() => {
+                  showAll();
+                  input.current?.focus();
+                }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <p className="ab-diet">Allergies or a special diet? This list doesn’t show ingredients, so ask us.</p>
         </div>
       </div>
       <div ref={chips} className="ab-wrap ab-chips" role="group" aria-label="Kinds of bread" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && showChosen()}>

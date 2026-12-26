@@ -100,7 +100,7 @@ function Footer() {
       </div>
       <div className="ab-wrap ab-footer-base">
         <p className="ab-photo-credit">
-          The photos of our bread and building come from American Bakery’s own website. We cut some of the bread out and drew the wooden board under it. The focaccia on our <Link to="/american-bakery/kitchens">For kitchens</Link> page is another baker’s.
+          The photos of our bread and building come from American Bakery’s own website. We cut some of the bread out, evened its color and drew the wooden board under it. The focaccia on our <Link to="/american-bakery/kitchens">For kitchens</Link> page is another baker’s.
         </p>
         <ShimizuCredit slug={site.slug} />
       </div>
