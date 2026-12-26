@@ -12,7 +12,7 @@ const UNIT =
   "(?:cases?|cs|ctns?|cartons?|boxe?s?|bx|bags?|bibs?|dozens?|dz|doz|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|buckets?|sleeves?|bundles?|ケース|箱|袋|本|個|枚|パック)";
 const NUMBER = "(?:\\d+(?:[.,]\\d+)?|[½¼¾]|an?|one|two|three|four|five|six|seven|eight|nine|ten|half an?)";
 /** Starts an item: "3 cases", "2 cs", "1 1/2 dozen". */
-const AMOUNT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])(?:\\d+ )?(?:\\d+/\\d+ )?${NUMBER}\\s?${UNIT}(?![\\p{L}\\p{N}])`, "giu");
+const AMOUNT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])(?:\\d+ )?(?:\\d/\\d|${NUMBER})\\s?${UNIT}(?![\\p{L}\\p{N}])`, "giu");
 const WEIGHT = "(?:lbs?|pounds?|#|oz|kg|kilos?|g|gal|gallons?|liters?|l|ml)";
 /** "10 lb flour 5 lb sugar": only when a word that isn't a unit follows. "rice 50 lb bag" is one item. */
 const LEADING_WEIGHT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])\\d+(?:\\.\\d+)?\\s?${WEIGHT}\\s+(?:${UNIT}\\s+)?(?:of\\s+)?(?!${UNIT}(?![\\p{L}\\p{N}])|${WEIGHT}(?![\\p{L}\\p{N}]))(?=\\p{L}{3})`, "giu");
@@ -56,7 +56,7 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   for (const [from, to] of [...cuts.sort((a, b) => a[0] - b[0]), [shape.length, shape.length] as [number, number]]) {
     const amounts = [...shape.slice(start, from).matchAll(AMOUNT)].map((found) => [start + found.index, start + found.index + found[0].length] as const);
     if (amounts.length > 1) {
-      const leads = !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, amounts[0]![0]).replace(/\b(?:i|we|need|want|order|can|get|please|pls|hi|hello|to|would|like|have|send|us|me|deliver)\b/giu, ""));
+      const leads = !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, amounts[0]![0]).replace(/\b(?:i|we|need|want|order|can|get|please|pls|hi|hello|to|would|like|have|send|us|me|deliver|hey|hafa|håfa|adai|good|morning|afternoon|evening|day|sir|maam|po|yes|ok|okay|so|just|also|the|for|today|tomorrow|this|week|my|our|gimme|give|could|you|ill|take|buenas|usual|its|it|is|here)\b/giu, ""));
       if (leads) for (const [at] of amounts.slice(1)) cuts.push([at, at]);
       else for (const [, at] of amounts.slice(0, -1)) cuts.push([at, at]);
     }
