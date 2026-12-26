@@ -105,6 +105,7 @@ export const LOCAL: Record<string, string> = {
   manok: "chicken", mannok: "chicken", baboy: "pork", babui: "pork", baka: "beef", giniling: "ground", buntot: "tail", pakpak: "wings", atay: "liver",
   hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", katne: "meat", chotda: "banana", aga: "banana", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
   queso: "cheese", leche: "milk", pollo: "chicken",
+  bnls: "boneless", bonless: "boneless", sknls: "skinless", brst: "breast", chix: "chicken",
 };
 
 /** Might be the same, but the listing doesn't say so. Shown apart, with the buyer's own word in the message for PDC to confirm. */
@@ -171,7 +172,7 @@ export const DISHES: Record<string, string[]> = {
 export const DESCRIBES = new Set(
   ("hass haas baby organic usda choice select prime grade graded aa aaa angus wagyu certified premium fancy quality jumbo large medium small mini xl extra super colossal local imported domestic australian zealand hawaiian californian mexican japanese " +
     "ripe unripe raw boneless bone skinless skin whole half lean fatty thick thin seedless salted unsalted sweet sweetened unsweetened plain original bulk loose individually wrapped cheap good best " +
-    "wild farmed caught headless head peeled deveined tail on off in free range pasture grass fed natural pure trimmed cleaned boston st louis style cut new york quartered flanken assorted mixed regular classic")
+    "wild farmed caught headless head peeled deveined tail on off in free range pasture grass fed natural pure trimmed cleaned boston st louis style cut korean new york quartered flanken assorted mixed regular classic")
     .split(" "),
 );
 /** These change what the thing is, so what's listed is only close. */
@@ -195,9 +196,55 @@ export const REAL_WORDS = new Set(
     "shoot shore moments strap proceed tales mistake steering mins neutral ultimately bearing brad violent drunk starring tongue chains pitch mounting mario lover strain radius clouds absent spirits float monetary " +
     "butler fired chances reduces burton cheers monaco minus slides lindsay smell luis favors sewing munich dealt boating louise accent pockets sally whale radios mines groove blake tiles mambo blond wiley bored " +
     "ricky " +
-    "batteries charcoal paper bags boxes labels scale freezer cooler truck pallet cigarettes tobacco vitamins medicine shampoo diapers formula")
+    "fee fees charge charges batteries charcoal paper bags boxes labels scale freezer cooler truck pallet cigarettes tobacco vitamins medicine shampoo diapers formula")
     .split(" "),
 );
+
+/** The sounds that carry a word: "brocolli" and "broccoli" share them, "bawang" and "batang" don't. */
+const bones = (word: string) => word.replace(/ph/g, "f").replace(/c(?=[ei])/g, "s").replace(/ck|c|q/g, "k").replace(/z/g, "s").replace(/(?<=\w)[aeiouy]/g, "").replace(/(.)\1+/g, "$1");
+/** A listed word this is plainly a slip for, or nothing. A guess that lands on another food is worse than none. */
+export function slip(typed: string, known: Set<string>): string {
+  if (typed.length < 4 || /\d/.test(typed) || MADE.test(typed) || REAL_WORDS.has(typed) || REAL_WORDS.has(typed.replace(/s$/, ""))) return "";
+  const mine = bones(typed);
+  let best = "";
+  let top = 0;
+  for (const word of known) {
+    if (word.length < 4 || word[0] !== typed[0] || Math.abs(word.length - typed.length) > 2) continue;
+    const score = shared(typed, word) / Math.max(typed.length, word.length);
+    const theirs = bones(word);
+    const oneOff = Math.min(typed.length, word.length) >= 6 && Math.abs(mine.length - theirs.length) === 1 && shared(mine, theirs) === Math.min(mine.length, theirs.length);
+    const swapped = typed.length >= 5 && mine.length === theirs.length && [...mine].sort().join("") === [...theirs].sort().join("");
+    if (score > top && (score >= 0.8 ? mine === theirs || oneOff || swapped : score >= 0.7 && typed.length >= 6 && mine === theirs)) [best, top] = [word, score];
+  }
+  return best;
+}
+/** Letters two words share, in order. */
+function shared(a: string, b: string): number {
+  let row = Array<number>(b.length + 1).fill(0);
+  for (const letter of a) {
+    const next = [0];
+    for (let j = 1; j <= b.length; j += 1) next.push(letter === b[j - 1] ? (row[j - 1] ?? 0) + 1 : Math.max(row[j] ?? 0, next[j - 1] ?? 0));
+    row = next;
+  }
+  return row[b.length] ?? 0;
+}
+
+/**
+ * Words that name a food here on their own, besides the produce and fish, which are read from the catalog. When a search
+ * has a word nobody knows ("tanigue steaks", "ripe bananas green tip"), these are looked up without it.
+ */
+export const FOODS = new Set(
+  ("banana papaya jalapeno habanero serrano poblano romaine iceberg pea okra corn mackerel shrimp prawn crab lobster oyster tuna hamachi mahi tilapia pompano wahoo trevally grouper scallion pechay camote portobello shiitake " +
+    "beef pork chicken duck turkey lamb ribeye brisket oxtail striploin sirloin rib tripe tendon knuckle clod patti frank hotdog burger belli butt hock sparerib tenderloin ham wing drumette drumstick thigh gizzard liver fryer kalbi menudo pancit bulgogi " +
+    "milk chees cheddar mozzarella colbi egg yogurt cream rice ketchup mayonnaise mayo ranch dressing shoyu nutella bread bagel cooki waffl nugget sherbet popsicl juice coffee lemonad gum mint candi chocolat snicker skittl twix mm chip").split(" ").map(stem),
+);
+/** Said of a food, and not a food: "onions, red and white", "eggs, 30 dozen, large". */
+export const KINDS_OF = new Set("red green yellow white purple golden black brown small medium large jumbo xl mini".split(" "));
+/** Last in a phrase, it's the thing itself: "garlic powder" is no garlic, and "duck sauce" is no duck. */
+export const MADE =
+  /^(?:powder|sauce|paste|starch|mix|beans?|syrup|bits|chips|salt|oil|soda|beer|ale|soup|seasoning|cooker|rack|rolls?|rings?|tots|browns|hash|salad|sandwich(?:es)?|cakes?|pies?|spread|seeds?|sticks|balls|extract|vinegar|fries|flavou?r(?:ing)?|marinade|rub|dip|buns?|cups?|boxes|bags|tongue|bones?)$/;
+/** What a listing would say if it were hot. */
+export const SPICY = /\b(?:spic(?:y|ed)|hot|chil[ie]|wasabi|mala|habanero|jalapeno|serrano|pepper|flamin|flaming|fuego|fire|korean)\b/i;
 
 /** One word that fits many shelves: what a buyer most likely means goes first, and the rest keep their order. */
 export const LEADS: [query: RegExp, shelf: RegExp, name: RegExp][] = [
@@ -282,7 +329,7 @@ const WEEKDAY = "mon(?:day)?s?|tues?(?:day)?s?|wed(?:nesday)?s?|thur?s?(?:day)?s
 const NTH = "\\d{1,2}(?:st|nd|rd|th)";
 const DAYS = [
   `(?:${MONTHS})\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? 20\\d\\d)?(?!\\d)`, `(?:the )?${NTH}(?: of (?:${MONTHS}))?`, `\\d{1,2} (?:${MONTHS})(?! \\d)`,
-  `(?:this |next |coming )*(?:${WEEKDAY})(?: (?:morning|afternoon|evening|night))?`, "(?:this|next) (?:week|weekend|month|morning|afternoon)", "the (?:weekend|end of (?:the )?(?:week|month))", "end of (?:the )?(?:week|month)",
+  `(?:this |next |coming )*(?:${WEEKDAY})(?: (?:morning|afternoon|evening|night|am|pm))?`, "(?:this|next) (?:week|weekend|month|morning|afternoon)", "the (?:weekend|end of (?:the )?(?:week|month))", "end of (?:the )?(?:week|month)",
   "today|tomorrow|tonight|asap|(?:this )?weekend|christmas(?: eve)?|thanksgiving|liberation day|new year'?s?(?: (?:eve|day))?", "in (?:\\d+|two|three|a few) (?:days|weeks)",
 ].join("|");
 /** "12/31" is a day after "by", "for" or "on". Not "for 16/20 shrimp", and not "12/1L". */
@@ -306,7 +353,7 @@ export const DIET_PROOF: [need: RegExp, printed: RegExp][] = [
 
 /* ---- Questions for the office, not for the list ---- */
 
-/** Where PDC says it ships, and which of its three places each is in. */
+/** The three places PDC says it ships to, and the islands in each. It doesn't say which islands, so neither do we. */
 const SHIPS_TO: [place: RegExp, group: string][] = [
   [/saipan|tinian|\brota\b|cnmi/i, "the CNMI"],
   [/yap|chuuk|pohnpei|kosrae|fsm|micronesia/i, "the Federated States of Micronesia"],
@@ -320,27 +367,39 @@ export interface Topic {
   title: string;
   /** What PDC has published about it. Empty when there's nothing, and the office is the one to ask. */
   answer: string;
+  /** A food in the same search comes first: "minimum order for galunggong". */
+  gives?: boolean;
+  /** Not published, so calling is the quickest way to an answer. */
+  call?: boolean;
 }
-const topic = (title: string, answer = "") => ({ title, answer });
+/** Asked, and not published. */
+export const OFFICE_ONE = "That’s one for the office.";
+const topic = (title: string, answer: string): Topic => ({ title, answer, call: answer.startsWith(OFFICE_ONE) });
 export function shipping(where?: string): Topic {
-  if (!where) return topic("Delivery", "We run 17 delivery vehicles from Dededo, and we ship to the CNMI, the Federated States of Micronesia and the Marshall Islands. Ask us about cost, days and smallest orders.");
+  if (!where) return topic("Delivery", "We run 17 delivery vehicles, and we ship to the CNMI, the Federated States of Micronesia and the Marshall Islands. Ask us about cost, days and smallest orders.");
   const group = SHIPS_TO.find(([place]) => place.test(where))?.[1];
-  if (group) return topic(`Shipping to ${where}`, /cnmi|fsm|marshall|micronesia/i.test(where) ? `We ship to ${group}. Ask us about cost and smallest orders.` : `${where} is in ${group}, and we ship there. Ask us about cost and smallest orders.`);
-  if (ON_GUAM.test(where)) return topic(`Delivery to ${where}`, `We run 17 delivery vehicles from Dededo. Ask us about delivery to ${where}, days and smallest orders.`);
+  if (group) return topic(`Shipping to ${where}`, /cnmi|fsm|marshall|micronesia/i.test(where) ? `We ship to ${group}. Ask us about cost and smallest orders.` : `We ship to ${group}. Ask us about ${where}.`);
+  if (ON_GUAM.test(where)) return topic(`Delivery to ${where}`, `We run 17 delivery vehicles. Ask us about delivery to ${where}, days and smallest orders.`);
   return topic(`Shipping to ${where}`, `We can’t tell from here whether we ship to ${where}. Ask us.`);
 }
 const PHONE = "Call (671) 472-1465 or write to orders@pdcwholesale.com.";
 export const TOPICS: [asks: RegExp, about: (where?: string) => Topic][] = [
-  [/\b(?:jobs?|hiring|careers?|employment|vacanc(?:y|ies)|work (?:for|with|at) (?:you|u|pdc))\b|\bapply (?:for|to)\b/, () => topic("Jobs")],
+  [/\b(?:jobs?|hiring|careers?|employment|vacanc(?:y|ies)|work (?:for|with|at) (?:you|u|pdc))\b|\bapply (?:for|to)\b/, () => topic("Jobs", OFFICE_ONE)],
   [/\b(?:open(?:ing)?|set up|start|get|new|create|have|make|apply for|need|your|an?) (?:up )?(?:an? |our )?(?:new |wholesale |customer |business |credit )*accounts?\b|^(?:wholesale |credit )?accounts?$|\bcredit (?:terms|application|line)\b|^credit$|\bnet 30\b|\bpayment terms\b|\b(?:customer )?portal\b|\blog ?in\b/, () => topic("Accounts", "If you have an account, the customer portal is linked on our Contact page. For a new one, ask the office.")],
   [/\b(?:what time|(?:your|business|office|store|opening|pdc|what|the) hours|hours of operation|closing time|opening time)\b|^(?:hours?|open|closed|open (?:now|today))$|\b(?:are|r|is) (?:you|u|yall|pdc|the (?:office|warehouse|store)|we) (?:guys )?(?:open|closed)\b|\bwhen (?:do|does|are|is) (?:you|u|pdc|the (?:office|warehouse|store)) (?:open|close)/, () => topic("Hours", HOURS)],
   [/\bwhere (?:are|r|is) (?:you|u|yall|pdc|your|the (?:office|warehouse|store|building))\b|\bwhere (?:do|can) (?:i|we) (?:pick ?up|find you|go)\b|\b(?:your|the|pdc|store|warehouse|office) (?:address|location)\b|^(?:address|location|directions|map)$|\bdirections to\b|\blocated\b/, () => topic("Address", `${ADDRESS} ${HOURS}`)],
   [/\b(?:phone|telephone|contact|whatsapp|fax) (?:number|info|details)\b|^(?:phone|email|contact|call|telephone)$|\b(?:your|an?|the) email(?: address)?\b|\bwho (?:do|can|should) (?:i|we) (?:talk|speak|call|contact|email)\b|\btalk to (?:someone|somebody|a person|sales)\b/, () => topic("Phone and email", PHONE)],
-  [/\bparts$|\b(?:repairs?|install(?:ation)?|spare parts?|parts for|maintenance|technician)\b/, () => topic("Repairs and parts")],
+  [/\bparts$|\b(?:repairs?|install(?:ation)?|spare parts?|parts for|maintenance|technician)\b/, () => topic("Repairs and parts", OFFICE_ONE)],
   [/^(?:your |a |the |current |full )*(?:price ?lists?|prices?|pricing|catalogu?e?s?|brochure|product list|specials?|deals?|discounts?|sale)$/, () => topic("Prices and catalog", "Prices aren’t on this site. Ask the office for the current catalog and prices.")],
-  [/^(?:your |a |the )*(?:minimum orders?|order minimum|minimum|smallest order|invoices?|(?:can (?:i|we) )?(?:come )?pick ?up (?:my|our|an|the) orders?|returns?(?: policy)?|refunds?|pick ?up|will ?call|samples?|customer service)$|\b(?:what is|whats|what are|is there an?|have an?|your) (?:minimum|order minimum|smallest order|return policy)/, () => topic("Orders", "Fresh Philippine seafood needs a week and 25 lb or more, which can be mixed. For anything else, ask the office.")],
+  [/\b(?:minimum (?:order|delivery|purchase)s?|(?:order|delivery) minimum|smallest order|least i can order)\b|^(?:the |your |is there a )?minimum$/, () => ({ ...topic("Smallest orders", `${OFFICE_ONE} Fresh Philippine seafood needs a week and 25 lb or more, which can be mixed.`), gives: true })],
+  [/\b(?:when|where) (?:is|are|will|s|does|do) (?:my|our|the) (?:orders?|deliver(?:y|ies)|shipment|truck|driver)\b|\b(?:track|cancel|change|check|status of) (?:on )?(?:my|our|an|the) (?:orders?|deliver(?:y|ies)|shipment)\b|\b(?:orders?|delivery) status\b/, () => ({ ...topic("Your order", OFFICE_ONE), gives: true })],
+  [/^(?:your |a |the )*(?:invoices?|(?:can (?:i|we) )?(?:come )?pick ?up (?:my|our|an|the) orders?|returns?(?: policy)?|refunds?|pick ?up|will ?call|samples?|customer service)$|\b(?:your|a) return policy/, () => topic("Orders", OFFICE_ONE)],
   [new RegExp(`^(?:do |does |can |could |will |would |is |are |how |much |what |whats |when |where |your |the |you |u |pdc |guys |free |same day |next day |there |a |an |we |i |get |have |it |to |for |my |our |about |offer |days |on |cost |fees? |charge |orders? |home |house |restaurant |hotel |store )*(?:deliver(?:y|ies|ed|s)?|shipping|ships?|shipped|freight|export)(?: (?:fees?|costs?|charges?|schedules?|minimums?|days?|times?|orders?|on|to|my|our|the|a|house|home|address|hotel|restaurant|store|here|there|us|me|free|same day|for|much|is|how|included|available|please|guam|anywhere|you|do|out|off|islands?|other|every|day|week|weekends?))*$`), shipping],
 ];
+
+/** About an order, a fee or the paperwork, and not a thing to buy. "We'll source it for you" is no answer to these. */
+export const ABOUT_SERVICE =
+  /\b(?:fees?|charges?|charged|my orders?|our orders?|orders? (?:number|arriv\w*)|arriv\w+|track\w*|invoices?|bill(?:ing|ed)?|pay|payments?|paying|paid|tax(?:es)?|cash|checks?|credit|cards?|refunds?|returns?|cancel\w*|drivers?|deliver\w*|routes?|cut ?off|deadline|pick ?up|tour|visit|warehouse|manager|sales ?(?:rep|person)|minimums?|terms|discounts?|public|licen[cs]e|permits?|website|app|password|complain\w*|missing|damaged|hours?|open|closed?|holidays?)\b/i;
 
 export const plainMs = (text: string) => text.replace(/\bm\s?(?:&|n|and)\s?m['’]?s?\b/gi, "mms");
 export const folded = (text: string) => fold(plainMs(text));

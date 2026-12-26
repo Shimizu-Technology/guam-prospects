@@ -1,8 +1,6 @@
 import { fold } from "../../kit/search";
 import bases from "./bases.json";
 import { BASE, type Item } from "./data";
-import { readRequest } from "./request";
-import { leftOver } from "./say";
 
 /**
  * What the meat plant and the vegetable line can start from, by animal, and what PDC says it does with it.
@@ -83,61 +81,61 @@ export function cutBase(item: Item): string | undefined {
     .sort((a, b) => words(b).length - words(a).length)[0];
 }
 
-/** "Sliced", "diced", "ground": what a buyer types when the work is the point. */
-const VERBS: [typed: RegExp, meat: string, vegetables: string][] = [
-  [/^(chopped|precut|prepped)$/, "dice", "chop"],
-  [/^(diced|cubed|cubes)$/, "dice", "other"],
-  [/^(sliced|shredded|julienned?|strips|slaw)$/, "slice", "other"],
-  [/^(trimmed|cleaned)$/, "portion", "trim"],
-  [/^(peeled|portioned|portion|portions)$/, "portion", "other"],
-  [/^(ground|minced|blend|grind)$/, "grind", "other"],
-];
-export interface Verb extends Record<Kind, string[]> {
+/** "Sliced", "diced", "under our label": what a buyer types when the work is the point. */
+const WORK =
+  /^(?:chopped|precut|prepped|diced?|dicing|cubed?|cubing|sliced?|slicing|shred(?:ded|ding)?|julienned?|strips|slaw|trim(?:med|ming)?|cleaned|peel(?:ed|ing)?|portion(?:s|ed|ing)?|minced?|blend(?:ed)?|grind|ground|butterfl(?:y|ied)|repack(?:ed|ing)?|cut|cuts|thin(?:ly)?|custom|private|labels?|labell?ed)$/;
+export interface Work {
   /** What's left of the search once the cutting words are out. */
   rest: string;
-  /** Cutting words the vegetable choices don't cover, for them to describe. */
-  other: string;
+  /** Ground or blended, which is only done with meat. */
+  grind: boolean;
 }
-/** The cutting words in a search. "Peeled and diced" is two of them. */
-export function readVerb(query: string): Verb | undefined {
+export function readWork(query: string): Work | undefined {
   const all = fold(query.replace(/pre-? ?cut/gi, "precut")).split(" ");
-  const said = all.flatMap((word) => VERBS.filter(([typed]) => typed.test(word)).map(([, meat, vegetables]) => ({ word, meat, vegetables })));
+  // "Can you chop onions" is work. "Pork chop" isn't.
+  const is = (word: string, i: number) => WORK.test(word) || (word === "chop" && i === 0);
+  const said = all.filter(is);
   if (said.length === 0) return undefined;
-  const rest = all.filter((word) => !said.some((one) => one.word === word)).join(" ");
-  return {
-    rest: rest.replace(/^(and|or) | (and|or)$/g, ""),
-    meat: [...new Set(said.map(({ meat }) => meat))],
-    vegetables: [...new Set(said.map(({ vegetables }) => vegetables))],
-    other: said.filter(({ vegetables }) => vegetables === "other").map(({ word }) => word).join(", "),
-  };
+  const rest = all.filter((word, i) => !is(word, i)).join(" ").replace(/^(?:(?:and|or|the|some|with|our|your|under) )+|(?: (?:and|or|the|for me|with|our|your|under))+$/g, "");
+  return { rest, grind: said.some((word) => /^(?:ground|minced?|blend|grind)/.test(word)) };
 }
 
-/**
- * From a search to the form, with everything they typed. What has a place on the form goes there: the item, the cut,
- * the size, how much and when. If any word is left over, the whole search goes too, for them to see and change.
- */
-export function cutLink(base: string, kind: Kind = kindOf(base) ?? "meat", typed = "", of = "") {
-  const request = readRequest(typed);
-  const verb = readVerb(request.words);
+/** Words in a cut's name that can't say on their own what it is. */
+const NOT_ALONE = new Set("bone in boneless whole ground red green white yellow leaf back baby top short st louis butter root stalk flank steak party chicken beef pork lamb turkey duck meat sweet snow snap sugar".split(" "));
+const ANIMAL = /^(?:beef|pork|chicken|duck|turkey|lamb)$/;
+const NAMES = (Object.keys(KINDS) as Kind[]).flatMap((kind) => KINDS[kind].groups.flatMap(({ label, names }) => names.map((name) => ({ name, has: new Set(words(`${name} ${label === "Chicken" ? label : ""}`)) }))));
+/** What a search with a cutting word can start from: the names on the form with the most of its words. "Sliced beef" is all of the beef. */
+export function basesIn(text: string): string[] {
+  const said = [...new Set(words(text))];
+  const animal = said.filter((word) => ANIMAL.test(word));
+  const inside = NAMES.filter(({ has }) => animal.length === 0 || animal.some((one) => has.has(one)));
+  const nouns = said.filter((word) => !NOT_ALONE.has(word) && inside.some(({ has }) => has.has(word)));
+  if (nouns.length === 0) return inside.length < NAMES.length ? inside.map(({ name }) => name) : [];
+  const scored = inside.map(({ name, has }) => ({ name, score: nouns.some((word) => has.has(word)) ? said.filter((word) => has.has(word)).length : 0 }));
+  const best = Math.max(...scored.map(({ score }) => score));
+  return scored.filter(({ score }) => score === best).map(({ name }) => name);
+}
+
+/** From a search to the form: the meat or vegetable they tapped, and all they typed, in the question box. The rest is theirs to fill in. */
+export function cutLink(base: string, typed = "", kind: Kind = kindOf(base) ?? "meat") {
   const params = new URLSearchParams();
-  const set = (name: string, value?: string) => value && params.set(name, value);
-  const blend = verb?.meat.includes("grind") && kind === "meat" ? (/\b\d\d\/\d\d\b/.exec(typed)?.[0] ?? "") : "";
-  const tell = blend || (kind === "vegetables" ? (verb?.other ?? "") : "");
-  const [front] = request.sizes;
-  const weight = front?.order ? new RegExp(`${front.n}\\s*(?:#|[a-z]+)`, "i").exec(typed)?.[0] : "";
-  const size = request.sizes.filter((one) => one !== front || !weight).filter((one) => !one.ratio).map((one) => one.typed).join(", ");
-  const much = [[request.amount?.typed ?? weight, request.every].filter(Boolean).join(" "), request.when].filter(Boolean).join(", ");
-  const ways = verb?.[kind] ?? [];
   if (kind === "vegetables") params.set("kind", kind);
-  set("item", base);
-  if (!base) set("of", of);
-  set("how", ways.join("."));
-  set("tell", tell);
-  set("size", size);
-  set("much", much);
-  const there = [base || of, tell, size, much, ...KINDS[kind].ways.filter(({ id }) => ways.includes(id) && id !== "other").map(({ label }) => label)].join(" ");
-  if (typed.trim() && leftOver(typed, there).length > 0) params.set("for", typed.trim());
+  if (base) params.set("item", base);
+  if (typed.trim()) params.set("for", typed.trim());
   return `${BASE}/cut?${params}`;
+}
+
+export interface CutTo {
+  /** What to call it: the cut's own name, or "Meat" when there are too many to choose for the buyer. */
+  name: string;
+  kind: Kind;
+  to: string;
+}
+/** The form with nothing picked, when they're the one to say what it starts from. */
+export const cutForm = (kind: Kind, typed: string): CutTo => ({ name: KINDS[kind].label, kind, to: cutLink("", typed, kind) });
+export function cutLinks(bases: string[], typed: string): CutTo[] {
+  if (bases.length <= 4) return bases.map((name) => ({ name, kind: kindOf(name) ?? "meat", to: cutLink(name, typed) }));
+  return [...new Set(bases.map((name) => kindOf(name) ?? "meat"))].map((kind) => cutForm(kind, typed));
 }
 
 export interface Order {
@@ -150,35 +148,12 @@ export interface Order {
   keep: string;
   /** How much, and when: "40 lb a week", "3 cases for Saturday". */
   much: string;
-  /** What they typed on the list, when some of it has no box of its own. They can see it and change it. */
+  /** What they typed on the list. It's the question, and they can change it. */
   typed: string;
-  /** "Shredded lettuce" says lettuce, but not which. */
-  of: string;
 }
-/** The form as a link from the list fills it in. */
+/** The form as a link from the list opens it. */
 export function startCut(params: URLSearchParams, blank: Order): { kind: Kind; order: Order } {
   const kind: Kind = params.get("kind") === "vegetables" ? "vegetables" : "meat";
-  const [item, of, how] = [params.get("item") ?? "", params.get("of") ?? "", (params.get("how") ?? "").split(".")];
-  const ways = KINDS[kind].ways.filter(({ id }) => how.includes(id));
-  const told = ways.find(({ tell }) => tell);
-  return {
-    kind,
-    order: {
-      ...blank,
-      item: kindOf(item) === kind ? item : "",
-      of: kindsOf(of, kind).length > 0 ? of : "",
-      ways: ways.map(({ id }) => id),
-      tells: told ? { [told.id]: params.get("tell") ?? "" } : {},
-      size: params.get("size") ?? "",
-      much: params.get("much") ?? "",
-      typed: params.get("for") ?? "",
-    },
-  };
-}
-
-/** The names on the form that are a kind of this: "lettuce" is six of them. */
-export function kindsOf(what: string, kind: Kind): string[] {
-  const has = words(what);
-  if (has.length === 0 || !has[0]) return [];
-  return KINDS[kind].groups.flatMap(({ names }) => names).filter((name) => has.every((word) => words(name).includes(word)));
+  const item = params.get("item") ?? "";
+  return { kind, order: { ...blank, item: kindOf(item) === kind ? item : "", typed: params.get("for") ?? "" } };
 }

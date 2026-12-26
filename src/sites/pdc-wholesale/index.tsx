@@ -15,9 +15,6 @@ import { Footer, Header } from "./parts";
 import { SheetCut } from "./SheetCut";
 import "./theme.css";
 
-/** The last line over their words in the message, so a short one ("oxtail") reads as a question. The form leaves it out (theme.css). */
-const WEB_QUESTION: [string, string] = ["Question from the website", ""];
-
 const TITLES: Record<string, string | undefined> = {
   "": undefined,
   items: "Find an item",
@@ -73,8 +70,10 @@ export default function PdcWholesale() {
           <>
           <AskSheet
             title={asking.title}
-            about={[...asking.about, WEB_QUESTION]}
+            about={asking.about}
             question={asking.question}
+            suggest={asking.suggest}
+            messageLabel="Question from the website:"
             contact={{ label: OFFICE.label, email: OFFICE.email, phone: OFFICE.phone }}
             onClose={() => setAsking(null)}
           />

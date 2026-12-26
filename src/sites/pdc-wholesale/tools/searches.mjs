@@ -3,7 +3,8 @@
  * [typed, first result, extra]
  *   first result: a pattern for the first item listed. null: nothing comes up. "brand": PDC names it, with no items. "topic": a question for the office.
  *   "unsure": an allergy, a diet or a food to leave out. Or { why, near }: nothing counts, and what's near sits under that heading.
- *   extra: a pattern for the cutting link, or { not, cut, has }: what may not be counted, the link, and a heading that has to be there too.
+ *   extra: a pattern for the cutting link, or { not, cut, has, over, first }: what may not be listed, the link, a heading that has to be there too,
+ *   whether it says these come closest, and what leads under "We can't tell from here".
  */
 const near = (why) => (want) => ({ near: want, why });
 const [name, close, size, confirm, total, diet, dish] = ["name", "close", "size", "confirm", "total", "diet", "dish"].map(near);
@@ -22,12 +23,12 @@ export const KEPT = [
   ["heavy cream", confirm(/Whipping Cream/)], ["sushi rice", close(/Calrose/)], ["pet food", "brand"], ["dog food", "brand"], ["cat food", "brand"], ["cheese slices", /American Cheese/], ["sliced cheese", /Cheese/],
   ["oat milk", /Oat Milk/], ["chocolate milk", null], ["pork wings", /Pork Shank/], ["ground chicken", /Ground Chicken/], ["prime pork", /Seaboard/], ["butter", name(/./)], ["bacon", name(/./)], ["sour cream", name(/./)],
   ["sugar", name(/./)], ["salt", name(/./)], ["honey", name(/./)], ["peanut butter", name(/./)], ["coconut", name(/./)], ["tortillas", name(/./)], ["ham", /Ham Hocks|Chopped Ham/],
-  ["chopped romaine", /Romaine/, /romaine.*how=chop/], ["shredded cabbage", /Cabbage/, /how=other&tell=shredded/], ["sliced onions", /Onion/, /how=other&tell=sliced/], ["diced onion", /Onion/, /how=other&tell=diced/],
-  ["shredded lettuce", /Lettuce/, /how=other&tell=shredded/], ["trimmed romaine", /Romaine/, /how=trim/], ["precut carrots", /Carrots/, /how=chop/], ["peeled and diced potatoes", /Potato/, /how=other&tell=peeled, diced/],
-  ["peeled garlic", /^Garlic/, /how=other&tell=peeled/], ["peeled potatoes", /Potato/, /how=other&tell=peeled/], ["sliced mushrooms", /Mushroom/, /how=other&tell=sliced/], ["diced tomatoes", /Tomato/, /how=other&tell=diced/],
-  ["diced jalapenos", /Jalapeno/, /how=other&tell=diced/], ["cole slaw", /Cabbage/, /how=other&tell=shredded/], ["cubed beef", /Beef/, /how=dice/], ["ground chuck", /Chuck/, /how=grind/], ["burger blend", /Ground Beef/, /how=grind/],
+  ["chopped romaine", /Romaine/, /Lettuce, romaine/], ["shredded cabbage", /Cabbage/, /Cabbage, green/], ["sliced onions", /Onion/, /Onions, red/], ["diced onion", /Onion/, /Onions, red/],
+  ["shredded lettuce", /Lettuce/, /^Vegetables$/], ["trimmed romaine", /Romaine/, /romaine/], ["precut carrots", /Carrots/, /Carrots/], ["peeled and diced potatoes", /Potato/, /russet/],
+  ["peeled garlic", /^Garlic/, /Garlic/], ["peeled potatoes", /Potato/, /russet/], ["sliced mushrooms", /Mushroom/, /Mushrooms/], ["diced tomatoes", /Tomato/, /Tomatoes/],
+  ["diced jalapenos", /Jalapeno/, /Jalapeno/], ["cole slaw", /Cabbage/, /Cabbage/], ["cubed beef", /Beef/, /^Meat$/], ["ground chuck", /Chuck/, /chuck/], ["burger blend", /Ground Beef/, /Ground beef/],
   ["ground beef 80/20", confirm(/80%/)], ["diced chicken", /Diced/, /breast/], ["ribeye", /Ribeye/, /ribeye/], ["romaine", /Romaine/, /romaine/], ["duck", /Duck/, /Duck/], ["chicken breast", /Chicken Breast/, /breast/],
-  ["pork loin", /Pork Loin/, /loin/], ["pork shoulder", confirm(/Pork Butt/), /butt/], ["kalbi", confirm(/Short Ribs/), /item=Beef short ribs&for=kalbi$/], ["steak", /Ribeye|Striploin/], ["sliced turkey", close(/Turkey/)],
+  ["pork loin", /Pork Loin/, /loin/], ["pork shoulder", confirm(/Pork Butt/), /butt/], ["kalbi", confirm(/Short Ribs/), /short ribs/], ["steak", /Ribeye|Striploin/], ["sliced turkey", /Turkey/, { over: true }],
   ["turkey breast", close(/Turkey/)], ["lamb chops", close(/Lamb/)], ["wings 40 lb", total(/Wings/)], ["whole chicken", /Whole Fryer/], ["leg quarters", /Leg Quarters/], ["boneless thighs", /Thighs Boneless/, /thighs, boneless/],
   ["whole milk", confirm(/Homogenized/)], ["2% milk", confirm(/Reduced Fat Milk/)], ["almond milk", close(/Oat Milk/)], ["case of eggs", /Eggs/], ["cheese", /Lucerne .*(Cheese|Cheddar)/], ["cheddar", /Cheddar/],
   ["shredded cheese", close(/Cheese/)], ["yogurt", /Yogurt/], ["cream", /Whipping Cream/], ["strawberries", /Strawberry/], ["frozen fruit", /Frozen/], ["frozen vegetables", /Mity Fresh/], ["fresh fruit", /Apple/],
@@ -53,8 +54,8 @@ export const KEPT = [
   ["chicken tenders", close(/Nuggets/)], ["whole wheat bread", close(/Wheat Bread/)], ["coffee beans", null], ["black beans", null], ["black pepper", null], ["ground pepper", null], ["root beer", null], ["ginger ale", null],
   ["ice cubes", null], ["rock salt", null], ["cat litter", null], ["7up", null], ["bacon bits", null], ["rum", null], ["wine", null], ["foil", null], ["gloves", null], ["garlic powder", null], ["fish sauce", null],
   ["oyster sauce", null], ["tomato paste", null], ["corn starch", null], ["beef jerky", null], ["rice cooker", null], ["milk powder", null], ["chicken broth", null], ["pancake mix", null],
-  ["ribeye 10 oz", size(/Ribeye/), /item=Beef ribeye&size=10 oz$/], ["whiskas", null], ["tuna steaks", close(/Tuna Loin/)], ["peanut m&ms", /Peanut Candy/],
-  ["sliced ham", close(/Chopped Ham/)], ["beef tenderloin", null], ["prime 500 ml", /PRIME/], ["8/12 shrimp head on", /8\/12 \(Head On\)/], ["mackerel", /Mackerel/], ["orange soda", null], ["gummy bears", close(/Gumm/)],
+  ["ribeye 10 oz", size(/Ribeye/), /ribeye/], ["whiskas", null], ["tuna steaks", close(/Tuna Loin/)], ["peanut m&ms", /Peanut Candy/],
+  ["sliced ham", close(/Chopped Ham/)], ["beef tenderloin", /Beef/, { over: true }], ["prime 500 ml", /PRIME/], ["8/12 shrimp head on", /8\/12 \(Head On\)/], ["mackerel", /Mackerel/], ["orange soda", null], ["gummy bears", close(/Gumm/)],
   ["snapper", null], ["red snapper", null], ["pig feet", /Pork Fresh Feet/], ["sweet corn", /Corn on the Cob/, { not: /Turtle/ }], ["sugar free gum", /SF Gum/], ["coconut milk", null], ["iceburg lettuce", /Iceberg/],
   ["lettuce 24 ct", size(/Lettuce/)], ["10 lb rice", /4 × 10 lb/], ["frozen peas", /Green Peas/],
   // What they rule out is never the answer, and an everyday word is never a slip for an item
@@ -64,69 +65,71 @@ export const KEPT = [
   // Sixty written before the site had answered any of them
   ["you guys got any brisket left? need 3 for a party saturday", /Brisket/], ["2 bxs lemons", /^Lemon/], ["one pallet of coconut water for the hotel", /Coconut Water/],
   ["6 cases oj, thursday am", /Orange Juice/], ["price on snickers", /Snickers/], ["snickers 36ct", /Snickers/], ["what flavors of ice cream do you have", /Ice Cream|Baskin|Lucerne/],
-  ["pork belly skin on", confirm(/Pork Belly/)], ["pork belly for lechon", /Pork Belly/], ["lechon", null], ["thin cut ribeye for bulgogi", confirm(/Ribeye/)], ["pork chops", /Pork Chop/],
+  ["pork belly skin on", confirm(/Pork Belly/)], ["pork belly for lechon", /Pork Belly/], ["lechon", null], ["thin cut ribeye for bulgogi", /Ribeye/, /ribeye/], ["pork chops", /Pork Chop/],
   ["boneless chicken thigh 10 cs", /Thighs Boneless/], ["frozen shrimp 5 lb bag", confirm(/Shrimp/)], ["do you have organic bananas", diet(/Bananas/)],
-  ["is your ground beef fresh or frozen", confirm(/Ground Beef/)], ["where does your beef come from", null], ["tomatoes roma 25 lb", size(/Roma/)], ["cherry tomatos", /Tomato Cherry/],
+  ["is your ground beef fresh or frozen", confirm(/Ground Beef/)], ["where does your beef come from", /Beef/, { over: true }], ["tomatoes roma 25 lb", size(/Roma/)], ["cherry tomatos", /Tomato Cherry/],
   ["avocados 48 ct", size(/Avocado/)], ["mangoes and papayas", /Mango/], ["papaya", /Papaya/], ["pineapple", /Pineapple/], ["pineaple", /Pineapple/], ["cilantro", /Cilantro/],
   ["parsley and cilantro", /Parsley|Cilantro/], ["kale 1 case weekly tuesdays", /Kale/], ["spring mix", null], ["baby carrots", confirm(/Carrots/)], ["hawaiian rolls", /King's Hawaiian/],
   ["kings hawaiian buns for sliders 10 cases by the 4th of july", /King's Hawaiian/], ["cream cheese", /Cream Cheese/], ["mozzarella", /String Cheese/], ["string cheese", /String/], ["gum", /Gum/],
   ["m and ms", /M&M/], ["whats in the bagels", /Bagels/], ["contains peanuts?", "unsure"], ["my son is allergic to shellfish", "unsure"], ["pork free", "unsure"], ["no pork no lard", "unsure"],
-  ["keto snacks", "unsure"], ["can i pick up my order today", "topic"], ["phone number", "topic"], ["open sunday?", "topic"], ["are you hiring", "topic"], ["do you take credit cards", null],
-  ["can i come look at the warehouse", null], ["mahimahi fillet 12kg", /Mahi/], ["10 kilos parrotfish", /Parrot/], ["tilapia", /Tilapia/], ["bistek", dish(/./)], ["tinola", dish(/./)],
+  ["keto snacks", "unsure"], ["can i pick up my order today", "topic"], ["phone number", "topic"], ["open sunday?", "topic"], ["are you hiring", "topic"], ["do you take credit cards", "topic"],
+  ["can i come look at the warehouse", "topic"], ["mahimahi fillet 12kg", /Mahi/], ["10 kilos parrotfish", /Parrot/], ["tilapia", /Tilapia/], ["bistek", dish(/./)], ["tinola", dish(/./)],
   ["chicken kelaguen", dish(/Chicken/)], ["red rice", close(/Calrose/)], ["ube ice cream", close(/Ice Cream|Baskin|Lucerne/)], ["4 cases lettuce 2 cases tomato 1 case onion", /Lettuce|Tomato|Onion/],
   ["eggs xl 30 doz x 4", /XL Eggs/], ["beef short ribs flanken cut 1/2 inch", confirm(/Short Ribs/)], ["ground pork 90 lean", confirm(/Ground Pork/)],
+  // Foods first: a number, a cut or a word nobody knows never hides one or brings in another
+  ["12 oz ribeye steaks, 36 for Tuesday", size(/Ribeye/), /ribeye/], ["ribeye steaks, 12 oz, 20 pieces, for Saturday the 2nd", size(/Ribeye/)], ["calrose 50 lb x 12 bags", /1 × 50 lb/, { not: /Snickers|8 × 5/ }], ["eggs, 30 dozen, large", /Large Eggs/, { not: /Asparagus|XL/ }],
+  ["jalapenos and cilantro, 1 case each", /Jalapeno/, { over: false }], ["carrots 10 lb each", size(/Carrots/)], ["beef short ribs korean cut", confirm(/Short Ribs/), /short ribs/], ["short rib korean style", confirm(/Short Ribs/)],
+  ["chicken thighs bnls 40#", /Wayne Farms/, { not: /Bone-In/ }], ["tanigue steaks", /Tanigue/, { over: true }], ["wahoo steaks 25 lbs", /Tanigue/], ["pork shoulder cubed", confirm(/Pork Butt/), /butt/], ["ripe bananas green tip 5 cases", confirm(/Bananas/)],
+  ["fresh lapu lapu for next Friday May 15", /Lapu Lapu/, { over: false }], ["looking for frozen chicken thighs for Saturday catering", confirm(/Thighs/)],
+  ["2 cases of eggs and a bag of jasmine rice", /Eggs/, { has: close(/Calrose/), over: true }], ["dole bananas and heavy cream", /Bananas/, { has: confirm(/Whipping/) }], ["pork belly and oyster sauce", /Pork Belly/, { not: /Oyster|Sauce/, over: true }],
+  ["red and white onions", /Onion Red/], ["onions, red and white", /Onion Red/, { not: /Yellow|Green/ }], ["milk/eggs/romaine", /Milk/, { not: /Butter/ }], ["ribeye and yellow onions", /Ribeye/, { over: false }], ["2 cs iceberg, 1 cs green onion chopped", /Iceberg/, /Green onion/],
+  // What they rule out stays out
+  ["I need 4 cases of chicken thighs, boneless only, by 3/7.", /Wayne Farms/, { not: /Bone-In/ }], ["pork without bone", /Boneless/, { not: /Bone.?In|Ribs|Hock|Feet|Shank/i }], ["pork no bone", /Boneless/, { not: /Bone.?In|Ribs|Hock|Feet|Shank/i }],
+  ["boneless ribs", "unsure"], ["chicken breast without skin", /Skinless/, { not: /Diced|Ground/ }], ["boneless pork no skin", "unsure"], ["cookies, nothing with chocolate", "unsure"], ["cookies, no chocolate", "unsure"],
+  ["chips not spicy", "unsure", { first: /Orion/, not: /Wasabi|Mala|Habanero|Chili/ }], ["I need tomatoes and red onions, no garlic", "unsure", { first: /Tomato/, not: /Garlic|Ketchup/ }], ["romaine and garlic, no onions", "unsure", { first: /Romaine/, not: /Onion/ }],
+  ["ribs without bones", "unsure"], ["seafood no shellfish", "unsure"], ["snacks no nuts", "unsure"],
+  // For the office
+  ["is there a fee", "topic"], ["do you deliver to Yigo and is there a fee", "topic"], ["minimum order for delivery", "topic"], ["when is my order arriving", "topic"], ["minimum order for galunggong", /Galunggong/], ["what is your delivery fee", "topic"],
+  ["ship to Ebeye", "topic"], ["do you ship to Majuro", "topic"],
+  // A cut word and something the form starts with
+  ["diced onions", /Onion/, /Onions, yellow/], ["chopped cabbage", /Cabbage/, /Cabbage, green/], ["diced pork butt", /Pork Butt/, /butt, boneless/], ["pork belly sliced thin", /Pork Belly/, /belly/], ["custom label chicken breast", /Chicken Breast/, /breast/],
+  ["sliced beef for bulgogi", /Beef/, /^Meat$/], ["Can you dice 15 lb of yellow onions for Monday?", /Onion Yellow/, /yellow/], ["I need 10 pounds of diced chicken breast for Friday", /Diced/, /breast/], ["ribeye sliced for shabu", /Ribeye/, /ribeye/],
 ];
 
-/** [typed, item picked (or null for the general Ask), rows after Item and Pack, message]. */
-const whole = (typed, pick, says = "") => [typed, pick, says, typed];
+/** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */
 const FISH = "Order rule: 1 week ahead, 25 lb or more, can be mixed";
+const [PACKED, LOOSE, HOW_SOON, SOURCE] = ["Is this available, and what’s the case price?", "Is this available, how is it packed, and what’s the price?", "How soon can you get this, and what’s the price per pound?", "Can you get this, and what’s the price?"];
 export const MESSAGES = [
-  // Only an item, or an item and one plain amount
-  ["ribeye", /^Sukarne Beef Ribeye/, "", "Is this available, how is it packed, and what’s the price?"],
-  ["do you have eggs?", /XL Eggs/, "", "Is this available, and what’s the case price?"],
-  ["galunggong", /^Galunggong/, FISH, "How soon can you get this, and what’s the price per pound?"],
-  ["5 cases of romaine", /^Lettuce Romaine$/, "Quantity: 5 cases", "Can you quote 5 cases of Lettuce Romaine?"],
-  ["40 lbs of ribeye", /^Sukarne Beef Ribeye/, "Quantity: 40 lbs", "Can you quote 40 lbs of Sukarne Beef Ribeye Frozen?"],
-  ["25 lb of galunggong", /^Galunggong/, `${FISH}, Quantity: 25 lb`, "Can you quote 25 lb of Galunggong, and how soon can you get it?"],
-  ["10 cases boneless pork butt", /10\+ Cases/, "Quantity: 10 cases", "Can you quote 10 cases of Pork Butt Boneless?"],
-  ["Milk-Bone", null, "Brand: Milk-Bone", "Which Milk-Bone items can I get, and in what case sizes?"],
-  ["", null, "", ""],
-  // Two products: neither one gets an amount
-  whole("2 cases of chicken wings and 3 cases of rice", /Party Wings IQF ED/),
-  whole("2 cases of chicken wings and 3 cases of rice", /1 × 50 lb/),
-  whole("3 cases of rice and 2 cases of chicken wings", /1 × 50 lb/),
-  whole("3 cases of rice and 2 cases of chicken wings", /Party Wings IQF ED/),
-  whole("onion green and pepper jalapeno", /^Onion Green/),
-  // Days, how often, and amounts that aren't one whole number
-  whole("I need 3 cases of chicken wings for 12/31", /Party Wings IQF ED/),
-  whole("20 lbs chicken wings next week", /Party Wings IQF ED/),
-  whole("Can I get 25 lb of galunggong by January 8?", /^Galunggong/, FISH),
-  whole("need 200 lb ground beef every week", /80% Processed/),
-  whole("ground beef weekly", /80% Processed/), whole("half a pallet of eggs", /XL Eggs/), whole("5-6 cases of romaine", /^Lettuce Romaine$/), whole("2 1/2 cases of eggs", /XL Eggs/),
-  whole("eggs under $40", /XL Eggs/), whole("50 lb rice delivery Monday", /1 × 50 lb/), whole("how much is a 40 lb case of Dole bananas for Monday?", /Dole/),
-  // "California or Mexico" doesn't say which
-  ["avocado", /^Avocado/, "", "Is this available, how is it packed, and what’s the price?"], whole("mexico avocado", /^Avocado/), whole("oxtail for sunday", /Oxtail/),
-  // Any other word
-  whole("ribs without bones", /Spareribs/, "Also sold: At 50+ cases"), whole("halal chicken", null), whole("dairy free", null), whole("chicken for kelaguen", /Boneless Skinless Tray Pack/), whole("bangus", null),
-  whole("do you deliver to saipan", null), whole("how do i open an account", null), whole("dog food", null, "Brand: Milk-Bone"), whole("Milk-Bone for Friday", null, "Brand: Milk-Bone"),
+  // Nothing typed: a plain question of ours
+  ["", /XL Eggs/, "", PACKED], ["", /^Sukarne Beef Ribeye/, "", LOOSE], ["", /^Galunggong/, FISH, HOW_SOON],
+  // Anything typed, down to an item's own name: that's the question
+  ["ribeye", /^Sukarne Beef Ribeye/, "", LOOSE], ["Cal Sunshine XL Eggs", /XL Eggs/, "", PACKED], ["do you have eggs?", /XL Eggs/, "", PACKED], ["1 case of eggs please", /XL Eggs/, "", PACKED], ["C2O 12 x 1L", /C2O.*1 L/, "", PACKED],
+  ["banana 40#", /Dole/, "", PACKED], ["50 lb calrose rice", /1 × 50 lb/, "", PACKED], ["5 cases of romaine", /^Lettuce Romaine$/, "", LOOSE], ["40 lbs of ribeye", /^Sukarne Beef Ribeye/, "", LOOSE], ["25 lb of galunggong", /^Galunggong/, FISH, HOW_SOON],
+  ["2 cases of chicken wings and 3 cases of rice", /Party Wings IQF ED/, "", PACKED], ["2 cases of chicken wings and 3 cases of rice", /1 × 50 lb/, "", PACKED], ["ribs without bones", /Spareribs/, "Also sold: At 50+ cases", LOOSE],
+  ["Milk-Bone", null, "Brand: Milk-Bone", "Which Milk-Bone items can I get, and in what case sizes?"], ["Milk-Bone for Friday", null, "Brand: Milk-Bone", "Which Milk-Bone items can I get, and in what case sizes?"],
+  ["bangus", null, "", SOURCE], ["halal chicken", null, "", SOURCE], ["do you deliver to saipan", null, "", SOURCE],
 ];
 
 /** The cutting form, on its own or opened from a search: [what, link or null, kind, what they change, rows, question]. */
-const from = (typed, item, kind) => ({ typed, item, kind });
+const from = (typed, item, name) => ({ typed, item, name });
 export const CUTS = [
-  ["nothing picked", null, "meat", {}, "Start with: Not sure yet (meat) / We want it: Not sure yet", "What would you suggest, and what’s the price per pound?"],
-  ["only an item", null, "meat", { item: "Beef brisket" }, "Start with: Beef brisket / We want it: Not sure yet", "What can you do with this, and what’s the price per pound?"],
-  ["a blend", null, "meat", { item: "Ground beef", ways: ["grind"], tells: { grind: "chuck and brisket, 80/20" }, size: "5 lb packs" }, "Start with: Ground beef / We want it: Ground or a custom blend / Blend: chuck and brisket, 80/20 / Size or weight: 5 lb packs", "Can you do this, and what’s the price per pound?"],
-  ["a blend, then not", null, "meat", { item: "Ground beef", ways: ["repack"], tells: { grind: "chuck and brisket" } }, "Start with: Ground beef / We want it: Repacked", "Can you do this, and what’s the price per pound?"],
-  ["three ways", null, "meat", { item: "Pork loin", ways: ["slice", "repack", "label"] }, "Start with: Pork loin / We want it: Sliced, repacked, under our label", "Can you do this, and what’s the price per pound?"],
-  ["a specialty cut with no name", null, "meat", { item: "Pork loin", ways: ["special"] }, "Start with: Pork loin / We want it: Not sure yet", "What can you do with this, and what’s the price per pound?"],
-  ["a specialty cut", null, "meat", { item: "Pork loin", ways: ["special"], tells: { special: "tied for roasting" } }, "Start with: Pork loin / We want it: Tied for roasting", "Can you do this, and what’s the price per pound?"],
-  ["another cut, left blank", null, "vegetables", { item: "Asparagus", ways: ["other"] }, "Start with: Asparagus / We want it: Not sure yet", "What can you do with this, and what’s the price?"],
-  ["trimmed, and another cut", null, "vegetables", { item: "Asparagus", ways: ["trim", "other"], tells: { other: "Thin slices for salads" } }, "Start with: Asparagus / We want it: Trimmed, thin slices for salads", "Can you do this, and what’s the price?"],
-  ["bags with no weight", null, "vegetables", { item: "Asparagus", ways: ["trim"], much: "16 bags a week" }, "Start with: Asparagus / We want it: Trimmed / How much, and when: 16 bags a week", "Can you do this, and what’s the price? How much does a bag weigh?"],
-  ["bags with a weight", null, "vegetables", { item: "Asparagus", ways: ["trim"], size: "5 lb bags", much: "16 bags a week" }, "Start with: Asparagus / We want it: Trimmed / Size: 5 lb bags / How much, and when: 16 bags a week", "Can you do this, and what’s the price?"],
-  ["a day from the search", from("shredded lettuce for saturday"), "vegetables", {}, "Start with: Lettuce, not sure which / We want it: Shredded / How much, and when: for Saturday", "Which lettuce would you use, and what’s the price?"],
-  ["a weight from the search", from("40 lbs of ribeye", /Ribeye/), "meat", { ways: ["portion"] }, "Start with: Beef ribeye / We want it: Portioned / How much, and when: 40 lbs", "Can you do this, and what’s the price per pound?"],
-  ["a size and a day", from("ribeye 10 oz for friday", /Ribeye/), "meat", {}, "Start with: Beef ribeye / We want it: Not sure yet / Size or weight: 10 oz / How much, and when: for Friday", "What can you do with this, and what’s the price per pound?"],
-  ["words with no box of their own", from("romaine without the core", /^Lettuce Romaine$/), "vegetables", {}, "Start with: Lettuce, romaine / We want it: Not sure yet", "romaine without the core"],
+  ["nothing picked", null, "meat", {}, "Cut to order: Meat", "What would you suggest?"],
+  ["only an item", null, "meat", { item: "Beef brisket" }, "Cut to order: Beef brisket", "Can you do this?"],
+  ["a blend", null, "meat", { item: "Ground beef", ways: ["grind"], tells: { grind: "chuck and brisket, 80/20" }, size: "5 lb packs" }, "Cut to order: Ground beef / We want it: Ground or a custom blend / Blend: chuck and brisket, 80/20 / Size or weight: 5 lb packs", "Can you do this?"],
+  ["a blend, then not", null, "meat", { item: "Ground beef", ways: ["repack"], tells: { grind: "chuck and brisket" } }, "Cut to order: Ground beef / We want it: Repacked", "Can you do this?"],
+  ["three ways", null, "meat", { item: "Pork loin, boneless", ways: ["slice", "repack", "label"] }, "Cut to order: Pork loin, boneless / We want it: Sliced, repacked, under our label", "Can you do this?"],
+  ["a specialty cut", null, "meat", { item: "Pork loin, boneless", ways: ["special"], tells: { special: "tied for roasting" } }, "Cut to order: Pork loin, boneless / We want it: Tied for roasting", "Can you do this?"],
+  ["trimmed, and another cut", null, "vegetables", { item: "Asparagus", ways: ["trim", "other"], tells: { other: "Thin slices for salads" } }, "Cut to order: Asparagus / We want it: Trimmed, thin slices for salads", "Can you do this?"],
+  ["bags with no weight", null, "vegetables", { item: "Asparagus", ways: ["trim"], much: "16 bags a week" }, "Cut to order: Asparagus / We want it: Trimmed / How much, and when: 16 bags a week", "Can you do this?"],
+  // From a search: what they tapped, and their words in the question
+  ["a kind of vegetable", from("shredded lettuce for saturday"), "vegetables", {}, "Cut to order: Vegetables", "shredded lettuce for saturday"],
+  ["a weight", from("40 lbs of ribeye", /Ribeye/), "meat", { ways: ["portion"] }, "Cut to order: Beef ribeye / We want it: Portioned", "40 lbs of ribeye"],
+  ["a size and a day", from("ribeye 10 oz for friday", /Ribeye/), "meat", {}, "Cut to order: Beef ribeye", "ribeye 10 oz for friday"],
+  ["two weights", from("sliced pork belly 1/4 inch, 30 lb for Friday"), "meat", {}, "Cut to order: Pork belly", "sliced pork belly 1/4 inch, 30 lb for Friday"],
+  ["a share of an amount", from("sliced red onions 1/8 inch, 20 lb weekly"), "vegetables", {}, "Cut to order: Onions, red", "sliced red onions 1/8 inch, 20 lb weekly"],
+  ["a day like a size", from("beef short ribs 30 lb for December 31", /Center Cut/), "meat", {}, "Cut to order: Beef short ribs", "beef short ribs 30 lb for December 31"],
+  ["two things", from("2 cs iceberg, 1 cs green onion chopped", null, "Green onion"), "vegetables", {}, "Cut to order: Green onion", "2 cs iceberg, 1 cs green onion chopped"],
+  ["a dish", from("sliced beef for bulgogi"), "meat", {}, "Cut to order: Meat", "sliced beef for bulgogi"],
+  ["a sentence", from("Can you dice 15 lb of yellow onions for Monday?"), "vegetables", {}, "Cut to order: Onions, yellow", "Can you dice 15 lb of yellow onions for Monday?"],
+  ["only its name", from("ribeye", /Ribeye/), "meat", {}, "Cut to order: Beef ribeye", "ribeye"],
 ];

@@ -8,10 +8,9 @@ export interface Amount {
   unit: string;
   /** "Fewer than 10 cases". */
   less?: boolean;
-  typed: string;
 }
 
-/** How a search is read to find things. It never becomes the message: that's what they typed (see say.ts). */
+/** How a search is read to find things. It never becomes the message: that's what they typed. */
 export interface Request {
   /** Every word, as typed. */
   raw: string;
@@ -19,11 +18,10 @@ export interface Request {
   text: string;
   /** The same, ready to match: no sizes, no diet, no "fresh". */
   words: string;
+  /** "Without bones", "no skin": only a listing that says so itself will do. */
+  must: ("boneless" | "skinless")[];
   sizes: Size[];
   amount?: Amount;
-  every?: string;
-  when?: string;
-  where?: string;
   diet?: string;
   state?: "fresh" | "frozen" | "chilled";
   topic?: Topic;
@@ -49,9 +47,9 @@ const LEAD_IN = new RegExp(
 const TAIL = /[\s,]*(?:\?+|!+|\.+|\bplease\b|\bpls\b|\bthank(?:s| you)\b|\b(?:in stock|available|for sale|on hand|right now|left)\b|\b(?:prices?|pricing|cost|quote|how much)\b|\bfor (?:my|our|a|the) (?:restaurant|store|hotel|cafe|café|kitchen|shop|business|party|event|fiesta)\b|\band delivery\b|\b(?:by|per) (?:the )?case\b|\bdo (?:you|u)(?: guys)? (?:have|carry|sell|stock)\b|\bdelivered\b)$/i;
 
 const NUMBERS: Record<string, number> = { half: 0.5, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, twenty: 20, fifty: 50 };
-const CONTAINER: Record<string, string> = { cs: "case", cse: "case", case: "case", boxe: "box", box: "box", bx: "box", bag: "bag", sack: "sack", can: "can", bottle: "bottle", tray: "tray", carton: "carton", tub: "tub", jar: "jar", head: "head", bunch: "bunch", bunche: "bunch", crate: "crate", unit: "unit" };
+const CONTAINER: Record<string, string> = { cs: "case", cse: "case", case: "case", boxe: "box", box: "box", bx: "box", bag: "bag", sack: "sack", can: "can", bottle: "bottle", tray: "tray", carton: "carton", tub: "tub", jar: "jar", head: "head", bunch: "bunch", bunche: "bunch", crate: "crate", unit: "unit", piece: "piece", pc: "piece" };
 const AMOUNT =
-  /(?<![\d.,/x#]\s?|\w)(?:(fewer than|less than|under|below|up to|at least|over|more than)\s+)?(\d+|half(?= )|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty)\s*\+?\s*(?:a |full |whole |big |small )?(cases?|cse?|boxe?s?|bxs?|bags?|sacks?|cans?|bottles?|trays?|cartons?|tubs?|jars?|heads?|bunch(?:e?s)?|crates?|units?)\b(?:\s*(?:of|or more|minimum))?/i;
+  /(?<![\d.,/x#]\s?|\w)(?:(fewer than|less than|under|below|up to|at least|over|more than)\s+)?(\d+|half(?= )|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty)\s*\+?\s*(?:a |full |whole |big |small )?(cases?|cse?|boxe?s?|bxs?|bags?|sacks?|cans?|bottles?|trays?|cartons?|tubs?|jars?|heads?|bunch(?:e?s)?|crates?|units?|pieces?|pcs?)\b(?:\s*(?:of|or more|minimum))?/i;
 /** "5-6 cases", "5 or 6 cases", "2 1/2 cases": an amount, though not one to do sums with. */
 const ROUGH = /(?<![\d.,/x#]\s?|\w)(?:\d+\s*(?:-|–|to|or)\s*\d+|(?:\d+\s+)?\d\/\d|\d+\.\d+|(?:\d+\s*)?[½¼¾])\s*(?:of a |a )?(cases?|cse?|boxe?s?|bxs?|bags?|sacks?|cartons?|trays?|heads?|crates?|pallets?)\b(?:\s*of)?/i;
 const PALLET = /\b(?:(half(?: a| an)?|\d+(?:\.\d+)?|by the|an?|one)\s+)?(?:full |whole )?pallets?\b(?:\s*of)?(?:\s*(?:quantity|price|pricing|load|deal))?/i;
@@ -66,11 +64,12 @@ export function readRequest(query: string): Request {
     return found;
   };
 
-  const every = take(EVERY)?.[0].trim();
+  take(EVERY);
   // "For 300 people" is how many are coming, not a count on a pack.
   take(/\b(?:for|to feed|feeds|serves) (?:about |around |up to |at least )?\d+(?:\s?-\s?\d+)? (?!(?:lbs?|oz|ct|kgs?|cases?|g)\b)[a-z]+$/i);
   const where = take(WHERE);
-  const when = take(WHEN);
+  // "Next Friday May 15" is said twice.
+  while (take(WHEN));
   const place = (where?.[1] ?? where?.[2])?.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/^(Fsm|Cnmi)$/, (all) => all.toUpperCase());
   for (let last = ""; last !== text; ) {
     last = text;
@@ -87,18 +86,20 @@ export function readRequest(query: string): Request {
     packed = inside.toLowerCase();
     return size;
   });
+  // "1 case each" and "x 12 bags" are 1 case and 12 bags.
+  text = text.replace(/\s*\b(?:each|apiece|ea)\b\.?/gi, " ").replace(/(?<=[a-z]) x ?(?=\d+ ?(?:cases?|cs|bags?|sacks?|boxe?s?)\b)/gi, " ").replace(/\s+/g, " ").trim();
   // "30 dozen x 4" is four of them.
   text = text.replace(/(?<=[a-z]) x ?\d+$/i, "");
   let amount: Amount | undefined;
   const rough = take(ROUGH);
   const pallet = rough ? null : take(PALLET);
-  if (rough) amount = { unit: CONTAINER[(rough[1] ?? "").toLowerCase().replace(/s$/, "")] ?? "pallet", typed: rough[0].trim() };
-  else if (pallet) amount = { n: /^\d/.test(pallet[1] ?? "") ? +(pallet[1] ?? 1) : /^half/i.test(pallet[1] ?? "") ? 0.5 : undefined, unit: "pallet", typed: pallet[0].trim() };
+  if (rough) amount = { unit: CONTAINER[(rough[1] ?? "").toLowerCase().replace(/s$/, "")] ?? "pallet" };
+  else if (pallet) amount = { n: /^\d/.test(pallet[1] ?? "") ? +(pallet[1] ?? 1) : /^half/i.test(pallet[1] ?? "") ? 0.5 : undefined, unit: "pallet" };
   else {
     const some = /^#|#\s?10 can/i.test(text) ? null : take(AMOUNT);
     if (some) {
       const unit = (some[3] ?? "").toLowerCase().replace(/s$/, "");
-      amount = { n: NUMBERS[(some[2] ?? "").toLowerCase()] ?? +(some[2] ?? 1), unit: CONTAINER[unit] ?? unit, less: /fewer|less|under|below/i.test(some[1] ?? "") || undefined, typed: some[0].trim() };
+      amount = { n: NUMBERS[(some[2] ?? "").toLowerCase()] ?? +(some[2] ?? 1), unit: CONTAINER[unit] ?? unit, less: /fewer|less|under|below/i.test(some[1] ?? "") || undefined };
     }
   }
   text = text.replace(/^of\s+/i, "").trim();
@@ -122,7 +123,7 @@ export function readRequest(query: string): Request {
   }
   // A number in front with no unit is how many: "12 buns" isn't a 12 oz pack.
   if (!amount && front && !front.pair && !front.unit && /^\d+ [a-z]/i.test(text) && !/^(3 musketeers|5 (gum|ptp|ascent))/i.test(text)) {
-    amount = { n: front.n, unit: "", typed: front.typed };
+    amount = { n: front.n, unit: "" };
     front.maybe = true;
   }
   const dietAt = DIET.exec(rest);
@@ -152,11 +153,9 @@ export function readRequest(query: string): Request {
     raw: query.trim(),
     text: onlyPlace ? raw.replace(/\?+$/, "") : text || raw,
     words,
+    must: (["boneless", "skinless"] as const).filter((one) => new RegExp(`\\b${one}\\b`).test(words)),
     sizes,
     amount,
-    when: when?.[0].trim().replace(/\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/i, (day) => day.charAt(0).toUpperCase() + day.slice(1).toLowerCase()),
-    every,
-    where: place,
     diet,
     state,
     topic,

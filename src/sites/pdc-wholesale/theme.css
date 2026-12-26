@@ -108,10 +108,6 @@
     line-height: 1.12;
     letter-spacing: -0.015em;
   }
-  /* A label for the finished message only. On the form, their box has its own. */
-  .kit-rows > div:has(dd:empty) {
-    display: none;
-  }
   .kit-button,
   .btn {
     border-radius: 0;
@@ -491,7 +487,7 @@
     background: #1a2422;
     border: solid #858c86;
     border-width: 0 12px;
-    border-image: linear-gradient(90deg, #5f6864, #c6ccc6 5px, #79827d 12px, #79827d calc(100% - 12px), #c6ccc6 calc(100% - 7px), #5f6864) 0 12;
+    border-image: linear-gradient(90deg, #4b524f, #8b918b 5px, #636a66 12px, #636a66 calc(100% - 12px), #8b918b calc(100% - 7px), #4b524f) 0 12;
     box-shadow: inset 0 0 0 1px #3a4240;
     user-select: none;
   }
@@ -524,8 +520,8 @@
     position: absolute;
     inset: 0 0 11px;
     border-bottom: 6px solid #111716;
-    box-shadow: 0 12px 26px rgb(0 0 0 / 0.65);
-    cursor: pointer;
+    box-shadow: 0 5px 7px rgb(0 0 0 / 0.75), 0 18px 34px rgb(0 0 0 / 0.72);
+    cursor: grab;
     transition: transform 620ms cubic-bezier(0.3, 0.9, 0.3, 1);
   }
   .roll[data-dragging] .roll-door {
@@ -558,7 +554,7 @@
     outline: 3px solid #fffdf8;
     outline-offset: -7px;
   }
-  .roll[data-dragging] .roll-pull {
+  .roll[data-dragging] :is(.roll-door, .roll-pull) {
     cursor: grabbing;
   }
   .roll-head {
@@ -1201,6 +1197,12 @@
   .none .btn {
     overflow-wrap: anywhere;
   }
+  .none-go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+  }
 
   /* Cut to order */
   .cut-kinds {
@@ -1408,14 +1410,13 @@
     gap: 28px;
     padding-block: 48px 60px;
   }
-  .contact-ways {
-    display: grid;
-    gap: 28px;
-    justify-items: start;
-  }
   .contact dl {
     width: 100%;
     border-top: 4px solid;
+  }
+  .contact-hours + dl {
+    margin-top: -28px;
+    border-top: 0;
   }
   .contact dl > div {
     display: grid;
@@ -2063,19 +2064,34 @@
     .cut-kinds .drawn {
       height: 0;
     }
+    /* The two tabs sit on top of their photos, level with the heading, so they're seen before the fold. */
     .cut-kinds span {
-      padding: 20px 24px 14px;
+      order: -1;
+      padding: 17px 24px 13px;
+      border-top: 0;
+      border-bottom: 6px solid transparent;
     }
     .cut-card {
       align-content: center;
-      gap: 22px;
-      padding: 40px clamp(32px, 3.4vw, 56px);
+      gap: 16px;
+      padding: 24px clamp(28px, 3vw, 56px) 28px;
     }
     .cut-card h1 {
-      font-size: clamp(2.5rem, 3.6vw, 3.5rem);
+      font-size: clamp(1.75rem, 2.75vw, 2.75rem);
+      white-space: nowrap;
+    }
+    .cut-card form {
+      gap: 13px;
+    }
+    .cut-field :is(select, input) {
+      height: 50px;
+    }
+    .cut-ways label span {
+      min-height: 44px;
     }
     .scene-cut {
-      height: clamp(260px, 22.5vw, 400px);
+      height: clamp(280px, 25vw, 440px);
+      mask-image: linear-gradient(#000 84%, transparent);
     }
     .who .wrap {
       gap: 40px;
@@ -2087,15 +2103,24 @@
     }
     .contact {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      grid-template-rows: auto 1fr;
-      gap: 28px clamp(48px, 7vw, 112px);
+      grid-template-rows: auto auto 1fr;
+      gap: 24px clamp(48px, 7vw, 112px);
       padding-block: 44px 80px;
     }
-    .contact-ways {
-      grid-area: 1 / 2 / span 2;
+    .contact .big-links {
+      grid-area: 1 / 2;
+    }
+    .contact dl {
+      grid-area: 2 / 2 / span 2;
+      margin: 0;
+      border-top: 4px solid;
+    }
+    .contact .contact-hours {
+      grid-area: 3 / 1;
+      align-self: start;
     }
     .contact > .btn {
-      grid-column: 1;
+      grid-area: 2 / 1;
       align-self: start;
     }
     /* Tall enough for the whole lettering, short enough that the phone number is in the first window */

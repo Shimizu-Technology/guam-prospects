@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { askCut, BLANK, change } from "./asks";
-import { KINDS, kindsOf, startCut, type Kind, type Order } from "./cutting";
+import { askCut, BLANK } from "./asks";
+import { KINDS, startCut, type Kind, type Order } from "./cutting";
 import { SLUG } from "./data";
 import { DrawnCrate, DrawnFloor, DrawnSaw } from "./Drawn";
 import { useAsk } from "./hooks";
@@ -26,8 +26,8 @@ export function CutPage() {
   const [orders, setOrders] = useState<Record<Kind, Order>>(() => {
     const before = kept.get(key);
     if (before) return before;
-    if (!["item", "how", "of", "for", "much"].some((name) => params.get(name)) && last) return last;
-    // A link from the list fills in what they typed. The other side of the form stays.
+    if (!params.get("item") && !params.get("for") && last) return last;
+    // A link from the list brings the item they tapped and what they typed. The other side of the form stays.
     const start = { meat: BLANK, vegetables: BLANK, ...last };
     start[kind] = startCut(params, BLANK).order;
     return start;
@@ -38,11 +38,10 @@ export function CutPage() {
     lastKind = kind;
   }, [key, orders, kind]);
   const order = orders[kind];
-  const set = (next: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: change(now[kind], next) }));
+  const set = (next: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: { ...now[kind], ...next } }));
   // Once their search is on the form its box stays, even while it's empty.
   const [carried, setCarried] = useState(false);
   if (order.typed && !carried) setCarried(true);
-  const which = order.of ? kindsOf(order.of, kind) : [];
   const picked = ways.filter(({ id }) => order.ways.includes(id));
   const example = (picked[0] ?? ways[0])?.size ?? "";
 
@@ -69,17 +68,10 @@ export function CutPage() {
             <label className="cut-field">
               <span>Start with</span>
               <select value={order.item} onChange={(e) => set({ item: e.target.value })}>
-                <option value="">{which.length > 0 ? `Which ${order.of}? Not sure yet` : "I’m not sure yet"}</option>
-                {which.length > 0 && (
-                  <optgroup label={`${order.of[0]?.toUpperCase()}${order.of.slice(1)}`}>
-                    {which.map((name) => (
-                      <option key={name}>{name}</option>
-                    ))}
-                  </optgroup>
-                )}
+                <option value="">I’m not sure yet</option>
                 {groups.map((group) => (
                   <optgroup key={group.label} label={group.label}>
-                    {group.names.filter((name) => !which.includes(name)).map((name) => (
+                    {group.names.map((name) => (
                       <option key={name}>{name}</option>
                     ))}
                   </optgroup>
@@ -145,7 +137,7 @@ export function CutPage() {
             {(order.typed || carried) && (
               <label className="cut-field">
                 <span>
-                  Your message <small>from your search</small>
+                  Your question <small>from your search</small>
                 </span>
                 <input type="text" autoComplete="off" value={order.typed} onChange={(e) => set({ typed: e.target.value })} />
               </label>

@@ -14,7 +14,7 @@ const PORK_CUTS: CutName[] = ["Menudo", "Pancit", "Steak", "Bulgogi"];
 /** A few names from each dry shelf, all in the published catalog. */
 const DRY_SHELVES: Record<string, string> = {
   rice: "Diamond G Calrose, 5 to 50 lb bags",
-  sauces: "Denanche’ hot sauce, Mars Masterfoods dressings and portion cups, Nutella",
+  sauces: "Denanche’ hot sauce, Mars Masterfoods dressings and single-serve portions, Nutella",
   bread: "Franz loaves and bagels, King’s Hawaiian rolls",
   cookies: "Arnott’s Tim Tam, Farmbake, Monte, Lemon Crisp",
   chips: "Orion Turtle Chips, Heartland, Juantonio tortilla chips",

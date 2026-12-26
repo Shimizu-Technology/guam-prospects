@@ -1,3 +1,6 @@
+import { getPrivateImage } from "../../lib/privateAssets";
+import { SLUG } from "./data";
+
 /* Drawings that stand in for each photo, in the photo's own coordinates so the floor paint still lines up. */
 
 type Point = [x: number, y: number];
@@ -66,6 +69,8 @@ const SCRAPES = marks(46, (next) => {
 const WAVES = [[250, 560, 250, 70, 1], [1090, 740, 230, 60, 1], [280, 800, 260, 62, 0], [1060, 480, 240, 66, 0], [760, 960, 330, 46, 0]];
 
 export function DrawnDoor({ mark }: { mark: string }) {
+  // Their own bananas, seen dimly through the window
+  const room = getPrivateImage(SLUG, "bananas")?.srcSets.find(({ type }) => type === "image/webp")?.srcSet.split(" ")[0];
   return (
     <svg className="roll-drawn" viewBox="0 0 1350 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
@@ -86,10 +91,10 @@ export function DrawnDoor({ mark }: { mark: string }) {
           <path d={GLINT} fill="#fff0c0" opacity="0.17" transform="translate(3 2)" />
         </pattern>
         <linearGradient id="pdc-steel">
-          <stop offset="0" stopColor="#6f7874" />
-          <stop offset="0.35" stopColor="#d3d8d2" />
-          <stop offset="0.6" stopColor="#b4bbb5" />
-          <stop offset="1" stopColor="#7b847f" />
+          <stop offset="0" stopColor="#5f6763" />
+          <stop offset="0.35" stopColor="#9da39d" />
+          <stop offset="0.6" stopColor="#8a918b" />
+          <stop offset="1" stopColor="#666e69" />
         </linearGradient>
         <linearGradient id="pdc-hinge" x2="0" y2="1">
           <stop offset="0" stopColor="#f6f7f2" />
@@ -125,6 +130,13 @@ export function DrawnDoor({ mark }: { mark: string }) {
             <stop offset="1" stopColor={color} stopOpacity="0" />
           </radialGradient>
         ))}
+        <filter id="pdc-far" x="0" y="0" width="1" height="1">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+        <filter id="pdc-grain" x="0" y="0" width="1" height="1">
+          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="4" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
         <linearGradient id="pdc-run" x2="0" y2="1">
           <stop offset="0" stopColor="#4d3208" stopOpacity="0.42" />
           <stop offset="1" stopColor="#4d3208" stopOpacity="0" />
@@ -181,8 +193,17 @@ export function DrawnDoor({ mark }: { mark: string }) {
       </clipPath>
       <g clipPath="url(#pdc-pane)">
         <rect x="522" y="691" width="296" height="150" fill="url(#pdc-glass)" />
-        <path d="M560 770h74v80h-74zM640 752h92v96h-92zM738 776h60v80h-60z" fill="#8a5c2e" opacity="0.5" />
-        <path d="M560 800h74M640 784h92M640 816h92M738 806h60" stroke="#c98d4a" strokeWidth="4" opacity="0.4" />
+        {room ? (
+          <>
+            <image href={room} x="430" y="640" width="480" height="260" preserveAspectRatio="xMidYMid slice" filter="url(#pdc-far)" />
+            <rect x="522" y="691" width="296" height="150" fill="#101b17" opacity="0.5" />
+          </>
+        ) : (
+          <>
+            <path d="M560 770h74v80h-74zM640 752h92v96h-92zM738 776h60v80h-60z" fill="#8a5c2e" opacity="0.5" />
+            <path d="M560 800h74M640 784h92M640 816h92M738 806h60" stroke="#c98d4a" strokeWidth="4" opacity="0.4" />
+          </>
+        )}
         <path d="M540 706h120l-16 9H536zM690 712h84l-10 7h-80z" fill="#f4f8ee" opacity="0.75" />
         <path d="M576 691h84l-94 150h-62zM706 691h26l-94 150h-26z" fill="#e8f0ea" opacity="0.13" />
       </g>
@@ -194,6 +215,8 @@ export function DrawnDoor({ mark }: { mark: string }) {
       <path d="M0 1052h1350M0 1066h1350" stroke="#70766e" strokeWidth="2.5" />
       <rect width="1350" height="1080" fill="url(#pdc-sides)" />
       <rect width="1350" height="1080" fill="url(#pdc-low)" />
+      {/* The same grain as the photo behind it */}
+      <rect width="1350" height="1080" filter="url(#pdc-grain)" opacity="0.2" style={{ mixBlendMode: "overlay" }} />
     </svg>
   );
 }

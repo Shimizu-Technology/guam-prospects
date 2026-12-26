@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigationType, useSearchParams } from "react-rou
 import { askBrand, askItem, askSource } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, fullName, itemsNow, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
 import { dishIn, findItems, namedBrand, type Found, type Why } from "./find";
+import type { CutTo } from "./cutting";
 import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
 
 const FIRST = 8;
@@ -50,11 +51,11 @@ function ItemRow({ item, showShelf, pick }: { item: Item; showShelf?: boolean; p
   );
 }
 
-/** PDC's own offer, at the end of every search. */
-function Source({ pick }: { pick: () => void }) {
+/** PDC's own offer, at the end of every search for a thing. */
+function Source({ pick, unsure }: { pick: () => void; unsure?: boolean }) {
   return (
     <p className="source">
-      Don’t see it? We’ll source it for you.{" "}
+      {unsure ? "Your question goes as you typed it." : "Don’t see it? We’ll source it for you."}{" "}
       <button type="button" className="text-link" data-solo="" onClick={pick}>
         Ask the office
       </button>
@@ -62,16 +63,24 @@ function Source({ pick }: { pick: () => void }) {
   );
 }
 
-function CutLinks({ cut, button }: { cut: { base: string; to: string }[]; button?: boolean }) {
+const CLOSEST = "These come closest. Your question goes as you typed it.";
+const UNSURE = "We can’t tell from here. Ask us.";
+
+/** Who does the work, and where it can start. One or two names are said outright, so a tap is their choice. */
+function CutLinks({ cut, asked }: { cut: CutTo[]; asked?: boolean }) {
+  const who = { meat: "Our meat plant cuts to your spec.", vegetables: "Our vegetable line trims and preps." };
   return (
-    <span className="cut-links">
-      {cut.map(({ base, to }) => (
-        <Link key={to} className={button ? "btn" : "text-link"} data-dark={button ? "" : undefined} data-solo={button ? undefined : ""} to={to}>
-          {cut.length > 1 ? base : "Cut to order"}
-          {cut.length === 1 && base && <span className="sr">: {base}</span>}
-        </Link>
-      ))}
-    </span>
+    <div className={asked ? "say" : "cut-too"}>
+      <p>{asked ? [...new Set(cut.map(({ kind }) => who[kind]))].join(" ") : "Need it cut?"}</p>
+      <span className="cut-links">
+        {cut.map(({ name, to }) => (
+          <Link key={to} className={asked ? "btn" : "text-link"} data-dark={asked ? "" : undefined} data-solo={asked ? undefined : ""} to={to}>
+            {cut.length > 1 ? name : "Cut to order"}
+            {cut.length === 1 && <span className="sr">: {name}</span>}
+          </Link>
+        ))}
+      </span>
+    </div>
   );
 }
 
@@ -135,7 +144,10 @@ export function ItemsPage() {
   }
   // Every way in starts from what's in the box now, even if the list is a word behind.
   const pick = (item: Item) => ask(askItem(item, text));
-  const source = () => ask(askBrand(text) ?? askSource(text));
+  const source = () => {
+    const { unsure, request } = findItems(items ?? [], text);
+    ask(askBrand(text) ?? askSource(text, unsure ? "diet" : request.topic ? "office" : "item"));
+  };
   useEffect(() => () => window.clearTimeout(pending.current), [key]);
   const inAddress = params.get("q") ?? "";
   const [seen, setSeen] = useState(key);
@@ -154,7 +166,7 @@ export function ItemsPage() {
   const brand = namedBrand(query);
   // While someone is searching, the closest item comes first, whatever shelf it's on.
   const found = useMemo(() => findItems(items ?? [], query), [items, query]);
-  const { list: matches, guess, cut, asked, request, unsure } = found;
+  const { list: matches, over, cut, asked, request, unsure, rest } = found;
   const [ranked, near] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
     const here = (list: Item[]) => list.filter((item) => ids.has(item.category));
@@ -350,24 +362,17 @@ export function ItemsPage() {
                     ? topic.title
                   : brand
                     ? `${brand} ${brand.includes(" and ") ? "aren’t" : "isn’t"} in the printed catalog`
-                  : unsure && count === 0
-                    ? "We can’t tell from here. Ask us."
+                  : unsure && query
+                    ? UNSURE
                   : query && count + near.length === 0
                     ? `We couldn’t match that wording${where ? ` in ${where}` : ""}. Ask us.`
-                  : query && (count === 0 || guess)
-                    ? `Closest matches for “${query}”${where ? ` in ${where}` : ""}`
-                  : `${count} ${query ? (count === 1 ? "match" : "matches") : count === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${where ? ` in ${where}` : ""}`}
+                  : query && (count === 0 || over)
+                    ? CLOSEST
+                  : `${count} ${count === 1 ? "item" : "items"}${where ? ` in ${where}` : ""}`}
             </span>
             {(query || filtered) && items && !(none && query) && showAll}
           </p>
-          {query && count + near.length > 0 && asked && cut && (
-            <div className="say" data-cut="">
-              <p>
-                {asked.kind === "meat" ? "Our meat plant cuts to your spec." : "Our vegetable line trims and preps."} Start with {asked.what}:
-              </p>
-              <CutLinks cut={cut} button />
-            </div>
-          )}
+          {query && !none && asked && cut && <CutLinks cut={cut} asked />}
           {query && count > 0 && (
             <>
               <h2 className="sr">Closest first</h2>
@@ -383,11 +388,14 @@ export function ItemsPage() {
               )}
             </>
           )}
-          {query && count + near.length > 0 && cut && !asked && (
-            <div className="cut-too">
-              <span>Need it cut?</span>
-              <CutLinks cut={cut} />
-            </div>
+          {query && !none && cut && !asked && <CutLinks cut={cut} />}
+          {query && !none && rest && (
+            <p className="source">
+              For other cuts we can’t tell from here.{" "}
+              <button type="button" className="text-link" data-solo="" onClick={source}>
+                Ask us
+              </button>
+            </p>
           )}
           {query &&
             everywhere === 0 &&
@@ -406,7 +414,7 @@ export function ItemsPage() {
                 )}
               </section>
             ))}
-          {query && !none && !unsure && <Source pick={source} />}
+          {query && !none && !rest && <Source pick={source} unsure={unsure} />}
           {byShelf.map(({ shelf, items: list }, place) => {
             const shut = folds && place >= OPEN && !opened.includes(`shelf:${shelf.id}`);
             const all = Boolean(shelfId) || opened.includes(shelf.id) || list.length <= FIRST + 2;
@@ -459,13 +467,22 @@ export function ItemsPage() {
           {items && topic && query && (
             <div className="none">
               <h2>{topic.title}</h2>
-              <p>{topic.answer || "That’s one for the office. We’ll carry over what you typed."}</p>
-              <button type="button" className="btn" onClick={source}>
-                Ask the office
-              </button>
-              <a className="text-link" data-solo="" href={OFFICE.tel}>
-                Call {OFFICE.phone}
-              </a>
+              <p>{topic.answer} Your question goes as you typed it.</p>
+              <span className="none-go">
+                {topic.call && (
+                  <a className="btn" href={OFFICE.tel}>
+                    Call {OFFICE.phone}
+                  </a>
+                )}
+                <button type="button" className="btn" data-line={topic.call ? "" : undefined} onClick={source}>
+                  Ask the office
+                </button>
+                {!topic.call && (
+                  <a className="text-link" data-solo="" href={OFFICE.tel}>
+                    Call {OFFICE.phone}
+                  </a>
+                )}
+              </span>
               {showAll}
             </div>
           )}
@@ -485,13 +502,13 @@ export function ItemsPage() {
               {showAll}
             </div>
           )}
-          {(none || (unsure && query && items)) && !brand && !topic && (
+          {none && query && !brand && !topic && (
             <div className="none">
-              <h2>{unsure ? "We can’t tell from here. Ask us." : everywhere + nearElsewhere > 0 ? `We couldn’t match that in ${where ?? "this part"}` : "We couldn’t match that wording. Ask us."}</h2>
+              <h2>{unsure ? UNSURE : everywhere + nearElsewhere > 0 ? `We couldn’t match that in ${where ?? "this part"}` : "We couldn’t match that wording. Ask us."}</h2>
               {!unsure && everywhere + nearElsewhere > 0 ? (
                 <>
                   <p>
-                    {everywhere === 0 ? "There’s something close" : everywhere === 1 ? "There is 1 match" : `There are ${everywhere} matches`} in the rest of the list.
+                    {everywhere === 0 ? "There’s something close" : everywhere === 1 ? "There’s 1 item" : `There are ${everywhere} items`} in the rest of the list.
                   </p>
                   <button type="button" className="btn" onClick={() => go({})}>
                     Look everywhere
@@ -501,7 +518,7 @@ export function ItemsPage() {
                 <>
                   <p>
                     {!unsure && <b>Don’t see it? We’ll source it for you. </b>}
-                    We’ll carry over what you typed.
+                    Your question goes as you typed it.
                   </p>
                   <button type="button" className="btn" onClick={source}>
                     Ask the office

@@ -6,6 +6,8 @@ export interface Ask {
   title: string;
   about: [label: string, value: string][];
   question?: string;
+  /** Offered under what they typed, and added only if they tap it. */
+  suggest?: string;
   /** Where this item can be cut to order. */
   cut?: string;
 }

@@ -21,7 +21,7 @@ export function ContactPage() {
           image="truck"
           width={2048}
           height={1365}
-          focus={[0.5, 0.4]}
+          focus={[0.5, 0.75]}
           phoneFocus={[0.5, 0.6]}
           className="scene-truck"
           priority
@@ -32,41 +32,41 @@ export function ContactPage() {
       <section className="cream">
         <div className="wrap contact">
           <h1>Call or write to the office</h1>
-          <div className="contact-ways">
-            <p className="big-links">
-              <a href={OFFICE.tel}>{OFFICE.phone}</a>
-              <a href={`mailto:${OFFICE.email}`}>{OFFICE.email}</a>
-            </p>
-            <dl>
-              <div>
-                <dt>Hours</dt>
-                <dd>
-                  Monday to Friday, 8:00&nbsp;am to 5:00&nbsp;pm. Closed Saturday and Sunday.
-                  <strong className="now" data-open={hours.open || undefined}>
-                    {hours.text}
-                  </strong>
-                </dd>
-              </div>
-              <div>
-                <dt>Building</dt>
-                <dd>
-                  {OFFICE.street}, {OFFICE.town}
-                  <span className="line">Contact us to order.</span>
-                  <a href={OFFICE.map} target="_blank" rel="noopener noreferrer">
-                    Open in Maps
-                  </a>
-                </dd>
-              </div>
-              <div>
-                <dt>Have an account?</dt>
-                <dd>
-                  <a href={OFFICE.portal} target="_blank" rel="noopener noreferrer">
-                    Sign in to our customer portal
-                  </a>
-                </dd>
-              </div>
-            </dl>
-          </div>
+          <p className="big-links">
+            <a href={OFFICE.tel}>{OFFICE.phone}</a>
+            <a href={`mailto:${OFFICE.email}`}>{OFFICE.email}</a>
+          </p>
+          <dl className="contact-hours">
+            <div>
+              <dt>Hours</dt>
+              <dd>
+                Monday to Friday, 8:00&nbsp;am to 5:00&nbsp;pm. Closed Saturday and Sunday.
+                <strong className="now" data-open={hours.open || undefined}>
+                  {hours.text}
+                </strong>
+              </dd>
+            </div>
+          </dl>
+          <dl>
+            <div>
+              <dt>Building</dt>
+              <dd>
+                {OFFICE.street}, {OFFICE.town}
+                <span className="line">Contact us to order.</span>
+                <a href={OFFICE.map} target="_blank" rel="noopener noreferrer">
+                  Open in Maps
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt>Have an account?</dt>
+              <dd>
+                <a href={OFFICE.portal} target="_blank" rel="noopener noreferrer">
+                  Sign in to our customer portal
+                </a>
+              </dd>
+            </div>
+          </dl>
           <button type="button" className="btn" onClick={() => ask({ title: "Write to the office", about: [["About", "A general question"]] })}>
             Write a message
           </button>
