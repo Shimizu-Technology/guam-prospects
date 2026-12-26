@@ -1188,7 +1188,7 @@ const CLAUSE = new RegExp(
 /** Asks for the thing. */
 const ASKS_EN = /\b(?:needs?|wants?|wanna|looking (?:for|to)|can (?:i|we|you)|could (?:i|we|you)|may (?:i|we)|(?:would|'d|d) (?:like|love)|please|pls|plz|gimme|do you|do u|you (?:guys )?(?:have|carry|sell|got)|got any|any chance|interested in|order for|short (?:on|of)|out of|low on|run(?:ning)? (?:out|low)|ran out|send|quote)\b|^\W*(?:(?:and|also|then|so|but|ok|okay|hi|hey|hello)\s+)*(?:just|only|add|bring|get|give|deliver|order|make (?:that|it)|actually|throw in|include|after)\b|\?\s*$|\bonly\W*$/i;
 const ASKS_ROMAJI = /\b(?:kudasai|kudasaimasen|onegai\w*|hoshii|hitsuyou|irimasu|dake|nomi|tanomimasu)\b/i;
-const ASKS_JA = /お願い|おねがい|願います|ください|下さい|くださ|欲しい|ほしい|必要|必須|優先|要ります|入り用|注文|発注|頼み(?:ます|たい)|送って|届けて|たいです|たいの|たい$|探して|(?:です|ます|でしょう)か(?:ね)?\W*$|ありません?か|[?？]\s*$|(?:だけ|のみ)(?:で|です|を)?\W*$|を\W*$|追加|見積/;
+const ASKS_JA = /お願い|おねがい|願います|ください|下さい|くださ|欲しい|ほしい|必要|必須|優先|要ります|入り用|注文|発注|頼み(?:ます|たい)|送って|届けて|たいです|たいの|たい$|探して|(?:です|ます|でしょう)か(?:ね)?[\s、。，．,.!！?？〜～)）」]*$|ありません?か|[?？]\s*$|(?:だけ|のみ)(?:で|です|を)?[\s、。，．,.!！?？〜～)）」]*$|を[\s、。，．,.!！?？〜～)）」]*$|追加|見積/;
 /** "We're out of it" is why they want it. */
 const SHORT_JA = /在庫(?:が|も)?(?:ない|ありません|切れ|なし)|切らし|切れ(?:た|て|そう|ました)|なくなっ|なくなり|無くな|足りな|足りま|少な|わずか|残り/;
 /** Says something about the thing instead: we make it, it came, it's fine. */
@@ -1476,15 +1476,23 @@ const JA_DOUBT = /まだ|また(?!は)|今度|次回|後(?:で|に|回)|あと�
 const ROMAJI_DOUBT = /\b(?:wa|mo)\b(?!.*\b(?:ka|kudasai|onegai\w*|hoshii\w*)\W*$)/i;
 /** "Show what we matched" never brings back what they may have ruled out: only the parts that read plainly by themselves, and none if a part that doesn't could be about any of them. */
 function toShow(found: Found[], parts: OpenPart[], holds: (text: string) => boolean, knows: (word: string) => boolean, refusal: boolean): Found[] {
-  const english = partsToShow(parts.map(({ english: said }) => said), (said) => holds(said) || parts.some((part) => part.matched && part.english === said));
-  const reads = ({ text, matched, english: said }: OpenPart) => {
+  // Two parts can read the same once their goods are "item", so each carries its place in spaces.
+  const placed = parts.map(({ english: said }, i) => said + " ".repeat(i));
+  const english = partsToShow(placed, (said) => holds(said.trimEnd()) || parts[placed.indexOf(said)]?.matched === true);
+  const reads = ({ text, matched, english: said }: OpenPart, i: number) => {
     const written = text.normalize("NFKC");
     if (isJapanese(text)) return !JA_AGAINST.test(written) && !JA_DOUBT.test(written) && !HAVE.test(written) && (JA_ASKS.test(written.trim()) || !strange(text, matched, refusal, false));
     // "Tofu tastes like cardboard" asks for nothing, so it has to read plainly by itself.
-    return !ROMAJI_DOUBT.test(text) && (!matched || (english.includes(said) && (ASKED_FOR.test(said) || cover(mend(tokenize(text))).some(amount) || !unsureWords(said, knows, [said], holds).length)));
+    return !ROMAJI_DOUBT.test(text) && (!matched || (english.includes(placed[i]!) && (ASKED_FOR.test(said) || cover(mend(tokenize(text))).some(amount) || !unsureWords(said, knows, [said], holds).length)));
   };
-  if (!english.length || parts.some((part) => !part.matched && !reads(part))) return [];
-  const plain = parts.filter((part) => part.matched && reads(part) && english.includes(part.english));
+  if (!english.length || parts.some((part, i) => !part.matched && !reads(part, i))) return [];
+  // After something that may be a no, a bare item may belong to it, until they ask again.
+  let doubting = false;
+  const plain = parts.filter((part, i) => {
+    if (!reads(part, i)) doubting = true;
+    else if (ASKED_FOR.test(part.english) || JA_ASKS.test(part.text.trim()) || ONLY_THIS.test(part.text) || cover(mend(tokenize(part.text))).some(amount)) doubting = false;
+    return !doubting && part.matched && reads(part, i) && english.includes(placed[i]!);
+  });
   const lines = new Set(plain.flatMap(({ text }) => look(text).found.map(({ line }) => line.id)));
   const asked = plain.flatMap(({ text }) => goodsIn(text));
   const doubted = parts.filter((part) => !plain.includes(part)).flatMap(({ text }) => goodsIn(text)).filter((word) => !asked.some((other) => sameThing(word, other)));
