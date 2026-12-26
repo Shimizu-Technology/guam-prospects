@@ -84,6 +84,14 @@ function fold(text: string): string[] {
     .replace(/\bartificial(?:ly)? colou?r(?:s|ing|ings|ed)?\b/g, "colorant free")
     // "keep the dairy out", "leave the egg out of it". Not "keep the milk out of the sun".
     .replace(/\b(?:keep|leave|take|taking|leaving|keeping) (?:the |any |all )?([a-z]+(?: [a-z]+)?) (?:out|off)\b(?! of (?!it\b|them\b|this\b|mine\b|ours\b))/g, "skip $1")
+    // "coconut makes her sick", "strawberry gives him hives", "breaks out from strawberries", "coconut sensitivity", "reaction to eggs"
+    .replace(/\b(?:gives?|gave|giving) (?:me|him|her|them|us|my [a-z]+) (?:hives|a rash|rashes|a reaction|a stomach ?ache|migraines?|headaches?)\b/g, "allergy")
+    .replace(/\b(?:makes?|made) (?:me|him|her|them|us|my [a-z]+) (?:sick|ill|itch|itchy|swell|break out|throw up)\b/g, "allergy")
+    .replace(/\b(?:break|breaks|broke|breaking|broken) out (?:from|with|in hives from|when (?:he|she|they|i) eats?)\b/g, "allergic to")
+    .replace(/\b(?:sensitive|sensitivity|reacts|reaction|hives) (?:to|from) (?!heat|light|touch|water)/g, "allergic to ")
+    .replace(/\b(?:sensitivity|sensitivities|hives|allergic reaction|reactions?$)/g, "allergy")
+    // "hates coconut", "can't stand coconut", "not a fan of raisins", "sans onion"
+    .replace(/\b(?:hates?|hated|dislikes?|disliked|detests?|sans|can(?:t|not| not) stand|can(?:t|not| not) do|not (?:a )?(?:big )?fans? of|not into|sick of|tired of) /g, "no ")
     // "nothing with dairy", "nothing containing nuts"
     .replace(/\bnothing (?:with|containing|that has|that contains|made with) /g, "no ")
     // "no red 40", "without yellow dye 5". Not "red 40 oz cups".
@@ -233,6 +241,11 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
         }
         avoid = true;
       }
+    }
+    // "coconut? no thanks", "nuts not ok", "pork not allowed"
+    if (/^(?:no|not)$/.test(word) && /^(?:thanks|thank|thx|ok|okay|allowed|wanted|please)$/.test(next) && food[i - 1] && !food[i + 2]) {
+      add(words[i - 1] ?? "");
+      avoid = true;
     }
     // "ramen tamago nashi", "ebi-nuki". Not "nashi pear" or "2 cases nashi".
     if (/^(?:nashi|nuki|iranai|irimasen|fuyou)$/.test(word) && !/^pears?$/.test(next) && (ROMAJI.has(words[i - 1] ?? "") || FOODS.has(single(words[i - 1] ?? "")))) {
