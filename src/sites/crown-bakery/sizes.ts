@@ -7,5 +7,10 @@ export const SIZES = [
   { name: "18\u00a0×\u00a024\u00a0in", w: 24, h: 18, round: false, serves: "60–80", short: "Every flavor needs notice", stock: undefined, ahead: "Every flavor needs notice, chiffon included. 3 days for the Ultimate cakes, Sponge Cake, Tiramisu and Ube Cheesecake, 4 for Cheesecake" },
 ];
 
+export type Size = (typeof SIZES)[number];
+
+/** The smallest size that serves this many, if one does. */
+export const sizeFor = (people: number): Size | undefined => (people > 0 ? SIZES.find((s) => Number(s.serves.split("–")[1]) >= people) : undefined);
+
 /** The question a size opens. */
-export const aboutSize = (s: (typeof SIZES)[number]) => ({ kind: "size" as const, size: s.name, servings: `About ${s.serves.replace("–", " to ")} people`, stock: s.stock, ahead: s.ahead, notice: s.round ? 3 : 4 });
+export const aboutSize = (s: Size) => ({ kind: "size" as const, size: s.name, servings: `About ${s.serves.replace("–", " to ")} people`, stock: s.stock, ahead: s.ahead, notice: s.round ? 3 : 4 });

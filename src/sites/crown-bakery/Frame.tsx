@@ -3,8 +3,9 @@ import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { Canopy, Shade, Valance } from "./Awning";
-import { closing, doorsNote } from "./opening";
-import { doors } from "./order-clock";
+import { custom as customCake } from "./menu";
+import { breadHoliday, cakeHoliday, closing, dayName, doorsNote, holidayNote, TERMS } from "./opening";
+import { CLOSES, doors, holidayOn, nextShopDay } from "./order-clock";
 import site from "./site.json";
 import { useFirstPaint, useShop } from "./state";
 
@@ -80,6 +81,7 @@ export function SiteFooter({ page }: { page: string }) {
       <div className="cb-wrap cb-footer-grid">
         <p className="cb-footer-line">
           {CLOSING[page] ?? closing(now)}
+          {!CLOSING[page] && breadHoliday(now) === null && <small>{TERMS}</small>}
           <a href={`tel:${CALL.tel}`}>{CALL.label}</a>
         </p>
         <nav aria-label="Pages, again">
@@ -101,6 +103,59 @@ export function SiteFooter({ page }: { page: string }) {
         </p>
       </div>
     </footer>
+  );
+}
+
+/** To a section of the same page, with an entry of its own in the history, so Back returns to where they were. */
+export function Jump({ to, className, onClick, children }: { to: string; className?: string; onClick?: () => void; children: ReactNode }) {
+  return (
+    <Link
+      to={{ hash: to }}
+      className={className}
+      onClick={() => {
+        onClick?.();
+        // The next Tab carries on from the section, as it does after a plain anchor.
+        requestAnimationFrame(() => {
+          const section = document.getElementById(to);
+          section?.setAttribute("tabindex", "-1");
+          section?.focus({ preventScroll: true });
+        });
+      }}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** "Need a cake today?" and what to do about it, on the Cakes page and in a search for one. */
+export function CakeToday({ heading: Heading, custom }: { heading: "h1" | "h2"; /** With the custom cake beside the call. */ custom?: boolean }) {
+  const { ask, now } = useShop();
+  const day = nextShopDay(now);
+  const holiday = holidayOn(day);
+  const near = cakeHoliday(now);
+  const shut = doors(now) === "closed";
+  const when = dayName(day, now.today);
+  const early = shut && now.minutes < CLOSES;
+  return (
+    <>
+      <Heading>Need a cake {when}?</Heading>
+      <p>
+        {holiday ? `${holidayNote(day, now.today)}, so call${shut ? " after 6 am" : ""} to check they’re open. ` : near !== null ? `${holidayNote(near, now.today)}, so call to check pickup days. ` : early ? "The shop opens at 6 am. " : ""}
+        Most flavors are ready made as <span className="cb-nowrap">9-inch</span> rounds. Pick one out and they can write on it.{!holiday && " Cupcakes and jelly rolls are in the shop too."}
+      </p>
+      <div className="cb-act cb-act-pair">
+        {(!shut || !custom) && (
+          <a className="cb-button" href={`tel:${CALL.tel}`}>
+            Call {CALL.label}
+          </a>
+        )}
+        {custom && (
+          <button type="button" className={shut ? "cb-button" : "cb-button cb-button-line"} onClick={() => ask({ kind: "item", item: customCake })}>
+            Ask about a custom cake
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 

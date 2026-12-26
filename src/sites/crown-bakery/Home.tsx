@@ -4,10 +4,10 @@ import { Link } from "react-router";
 import { BreadArt } from "./BreadArt";
 import { CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
-import { BASE, CALL, Photo } from "./Frame";
+import { BASE, CALL, Jump, Photo } from "./Frame";
 import { artisanShelf, everydayShelf, kitchenBreads, pages } from "./menu";
-import { artisan, breadHoliday, breadTicket, cakeHoliday, dayName, holidayNote, opening, sliderDays, sliderRest, sliderSides, switchTo, tryAt, type Ticket } from "./opening";
-import { clockTime, CLOSES, CUTOFF, doors, holidayOn, nextShopDay, OPENS, weekday } from "./order-clock";
+import { artisan, breadHoliday, breadTicket, cakeHoliday, callDay, dayName, holidayNote, opening, sliderDays, sliderRest, sliderSides, switchTo, tryAt, type Ticket } from "./opening";
+import { clockTime, CLOSES, CUTOFF, doors, holidayOn, LAST, nextShopDay, OPENS, weekday } from "./order-clock";
 import site from "./site.json";
 import { useShop } from "./state";
 
@@ -39,7 +39,8 @@ function DayRail() {
   const name = dayName(day, now.today);
   const flag = trial === null && live && now.minutes >= OPENS && now.minutes < CLOSES ? "Now" : name[0]!.toUpperCase() + name.slice(1);
 
-  function choose(minutes: number) {
+  function choose(to: number) {
+    const minutes = live && to === now.minutes ? to : Math.min(LAST, to);
     if (live && minutes === now.minutes) setTrial(null);
     else setTrial({ day, minutes });
   }
@@ -48,7 +49,8 @@ function DayRail() {
     if (raw === value) return;
     // Home, End and the page keys go where they say. Only single steps stop at this minute.
     if (Math.abs(raw - value) > 1) return choose(Math.round(raw / 5) * 5);
-    const next = Math.min(CLOSES, Math.max(OPENS, (raw < value ? Math.floor(raw / 5) : Math.ceil(raw / 5)) * 5));
+    const next = Math.min(LAST, Math.max(OPENS, (raw < value ? Math.floor(raw / 5) : Math.ceil(raw / 5)) * 5));
+    if (raw > value && next <= value) return;
     const crossed = live && (next - now.minutes) * (value - now.minutes) < 0;
     choose(crossed ? now.minutes : next);
   }
@@ -74,7 +76,7 @@ function DayRail() {
             Back to now
           </button>
         ) : (
-          <span>with a deposit</span>
+          <span>{before[1] === "Call first" && after[1] === "Call first" ? "" : "with a deposit"}</span>
         )}
       </div>
       <div className="cb-rail-days" aria-hidden="true">
@@ -121,7 +123,7 @@ function DayRail() {
           ref={input}
           type="range"
           min={OPENS}
-          max={CLOSES}
+          max={Math.max(LAST, value)}
           step={1}
           value={value}
           aria-label={`Time you order ${name}`}
@@ -201,6 +203,7 @@ export function Home() {
   const shut = doors(now) === "closed" && now.minutes >= CLOSES;
   const holiday = breadHoliday(shown);
   const firm = artisan(now, shown);
+  const call = callDay(shown) !== null;
   const cakeDay = nextShopDay(now);
   const cakeNear = cakeHoliday(now);
   return (
@@ -226,9 +229,9 @@ export function Home() {
                     See the breads
                   </Link>
                 )}
-                <a className="cb-textlink" href="#kitchen">
+                <Jump className="cb-textlink" to="kitchen">
                   Buying for a kitchen?
-                </a>
+                </Jump>
               </div>
             </div>
             <DayRail />
@@ -249,9 +252,9 @@ export function Home() {
           <div className="cb-wrap">
             <div className="cb-shelf-row">
               <div className="cb-shelf-head">
-                <h2 id="cb-loaves">{holiday !== null && holiday === shown.today ? "Call first for bread" : "On the shelves"}</h2>
+                <h2 id="cb-loaves">{call ? "Call first for bread" : "On the shelves"}</h2>
                 <p>
-                  {(holiday === null || holiday !== shown.today) && "Most breads are in the shop daily. "}
+                  {!call && "Most breads are in the shop daily. "}
                   {holiday === null ? "With a deposit by 2 pm, yours is guaranteed for the next day." : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
                 </p>
               </div>

@@ -43,6 +43,8 @@ export interface Group {
   art?: BreadArtName;
   /** A photo kept beside the list. */
   photo?: "ube" | "guamcake" | "slices";
+  /** On a phone it's a heading and a count until it's opened. */
+  folds?: boolean;
   /** The notice most of the list needs, already said in the note, so its rows don't repeat it. */
   usual?: string;
   items: Item[];
@@ -65,9 +67,9 @@ type Cake = { about: string; days?: number; from?: string };
 
 /** Spellings and kitchen words for things on the menu. Nothing here is a claim. */
 const ALSO: Record<string, string> = {
-  "Pullman White": "white bread sandwich loaf sliced",
-  "Whole Wheat": "wheat bread brown bread sandwich loaf sliced",
-  "Texas Toast": "thick sliced bread",
+  "Pullman White": "white bread sandwich loaf",
+  "Whole Wheat": "wheat bread brown bread sandwich loaf",
+  "Texas Toast": "thick toast bread",
   "Pumpernickel": "dark rye black bread",
   "Pan Tosta": "pantosta toast",
   "Jelly Rolls": "jellyroll swiss roll",
@@ -86,11 +88,13 @@ const ALSO: Record<string, string> = {
   "Milkbread with Custard (Plain, Coconut, Strawberry, or Blueberry)": "milk bread",
   "Cinnabun w/Cream Cheese Icing": "cinnamon roll bun cinnabon",
   "Hoagies": "hoagie sub roll submarine",
-  "French Baguette": "baguette french stick",
+  "French Baguette": "baguette baget bagette french stick",
   "Bagels (Plain)": "bagel bagle",
   "Pig in a Blanket": "pigs in blankets",
   "Siopao (Chicken - mild and spicy)": "steamed bun bao",
   "Pan de Sal": "pandesal",
+  "Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)": "cereal",
+  "Cocoa Pebbles (on Vanilla or Chocolate Glazed)": "cereal",
   "Pan de Leche": "pandeleche milk roll",
   "Velvet Cake": "red velvet",
   "Dinner Rolls (Plain)": "dinner roll",
@@ -154,13 +158,14 @@ function split(full: string): { name: string; options?: string } {
   return withIt ? { name: withIt[1]!, options: `With ${withIt[2]!.toLowerCase()}` } : { name: full };
 }
 
-function group(category: Category, title: string, page: Page, extra: Partial<Pick<Group, "note" | "art" | "photo" | "usual">> & { lead?: Lead } = {}): Group {
+function group(category: Category, title: string, page: Page, extra: Partial<Pick<Group, "note" | "art" | "photo" | "usual" | "folds">> & { lead?: Lead } = {}): Group {
   return {
     title,
     note: extra.note,
     art: extra.art,
     photo: extra.photo,
     usual: extra.usual,
+    folds: extra.folds,
     items: menu[category].map((full) => {
       const cake = (cakes as Record<string, Cake>)[full];
       return {
@@ -219,7 +224,7 @@ export const bands: Record<Page, Band[]> = {
       id: "artisan",
       label: "Artisan",
       ground: "dark",
-      groups: [group("Artisan", "Artisan", "breads", { lead: "artisan", note: "These four ferment and proof longer, so they have to be ordered." })],
+      groups: [group("Artisan", "Artisan", "breads", { lead: "artisan", note: "These four ferment and proof longer." })],
     },
     {
       id: "buns",
@@ -262,19 +267,19 @@ export const bands: Record<Page, Band[]> = {
         group("Additional cakes", "More cakes", "cakes"),
       ],
     },
-    { id: "pies", label: "Pies", ground: "cream", groups: [group("Pies", "Pies", "cakes")] },
+    { id: "pies", label: "Pies", ground: "cream", groups: [group("Pies", "Pies", "cakes", { folds: true, art: "pie" })] },
     {
       id: "pastries",
       label: "Pastries",
       ground: "dark",
       photo: "horns",
       groups: [
-        group("Pastries", "Pastries", "cakes"),
-        group("Turnovers", "Turnovers", "cakes"),
-        group("Scones", "Scones", "cakes"),
+        group("Pastries", "Pastries", "cakes", { folds: true }),
+        group("Turnovers", "Turnovers", "cakes", { folds: true }),
+        group("Scones", "Scones", "cakes", { folds: true }),
       ],
     },
-    { id: "cookies", label: "Cookies", ground: "crest", groups: [group("Cookies", "Cookies", "cakes")] },
+    { id: "cookies", label: "Cookies", ground: "crest", groups: [group("Cookies", "Cookies", "cakes", { folds: true })] },
   ],
 };
 

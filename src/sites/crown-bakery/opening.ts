@@ -1,4 +1,4 @@
-import { clockTime, CLOSES, CUTOFF, doors, holidayOn, nextShopDay, OPENS, shortDate, weekday, type OrderClock } from "./order-clock.ts";
+import { clockTime, CLOSES, CUTOFF, doors, holidayOn, holidayToday, nextDonut, nextShopDay, OPENS, shortDate, weekday, type OrderClock } from "./order-clock.ts";
 
 /** Joins "by 2" and "at 6" so a line never ends between the two. */
 const NB = "\u00a0";
@@ -49,6 +49,12 @@ export function cakeHoliday(clock: OrderClock, notice = 1): number | null {
   return holidayFrom(placed, placed + notice);
 }
 
+/** The day whose doors come next, when it's a big holiday: call before you count on the shelves. */
+export function callDay(clock: OrderClock): number | null {
+  const next = nextShopDay(clock);
+  return holidayOn(next) ? next : null;
+}
+
 /** The bread rule at this hour, in one line. It closes every page that sells bread. */
 export function closing(clock: OrderClock): string {
   if (breadHoliday(clock) !== null) return "Call to check pickup days.";
@@ -56,7 +62,8 @@ export function closing(clock: OrderClock): string {
   return `Order by${by} to be sure of bread${NB}${dayName(clock.breadDay, clock.today)}.`;
 }
 
-/** Ordering is a guarantee, never a requirement, so this stands under every ordinary headline. */
+/** What the guarantee rests on. It stands beside every "be sure of bread". */
+export const TERMS = "With a deposit. Artisan breads need two days.";
 const COME_IN = "Or come in and see what’s on the shelves.";
 
 /** What the page says first: the clock, the one thing to do about bread, and what's on the shelves. */
@@ -67,7 +74,7 @@ export function opening(clock: OrderClock): Opening {
   const next = dayName(breadDay, today);
   const action = state === "closed" ? "breads" : "call";
 
-  if (state === "holiday") {
+  if (holidayToday(clock)) {
     return {
       kicker: `${time} on ${holidayOn(today)}`,
       headline: "Call before you come.",
@@ -95,7 +102,7 @@ export function opening(clock: OrderClock): Opening {
           : left === 0
             ? `Last minute to be sure of bread ${next}.`
             : `${left} ${left === 1 ? "minute" : "minutes"} left to be sure of bread ${next}.`;
-  return { kicker, headline, line: COME_IN, action };
+  return { kicker, headline, line: TERMS, action };
 }
 
 /** Whether a time tried on the slider has already gone by. */
@@ -113,11 +120,14 @@ export function tryAt(now: OrderClock, chosen: OrderClock): Opening {
     return { kicker, headline: `${holiday === chosen.today ? `That’s ${holidayOn(holiday)}` : holidayNote(holiday, now.today)}. Call to check pickup days.`, line: "The shop is open most holidays.", action };
   }
   if (past) {
+    const ahead = breadHoliday(now);
     return {
       kicker,
       headline: `You’d be sure of bread ${dayName(chosen.breadDay, now.today)}.`,
       line:
-        now.orderDay === now.today
+        ahead !== null
+          ? `It’s ${clockTime(now.minutes)} now. ${holidayNote(ahead, now.today)}, so call to check pickup days.`
+          : now.orderDay === now.today
           ? `Still time: order by${NB}2, with a deposit.`
           : `It’s ${clockTime(now.minutes)} now, so order by${NB}2 ${dayName(now.orderDay, now.today)} for ${weekday(now.breadDay)}.`,
       action,
@@ -148,10 +158,10 @@ function ifOrdered(now: OrderClock, shown: OrderClock): string {
 export function breadTicket(now: OrderClock, shown: OrderClock): Ticket {
   const holiday = breadHoliday(shown);
   if (holiday !== null) return callFirst(holiday);
-  const sure = `Sure for ${shortDate(shown.breadDay).replace(" ", NB)}`;
+  const sure = `Guaranteed ${shortDate(shown.breadDay).replace(" ", NB)}`;
   if (shown !== now) return [sure, ifOrdered(now, shown)];
   const by = shown.orderDay === now.today ? "" : ` ${dayName(shown.orderDay, now.today)}`;
-  return [sure, `if ordered by${NB}2${by}`];
+  return [sure, `order by${NB}2${by}`];
 }
 
 export interface Artisan {
@@ -181,7 +191,7 @@ export function artisan(now: OrderClock, shown: OrderClock = now): Artisan {
       holiday,
       check,
       line: `${soonest} ${trying ? "That’s" : "It’s"} past${NB}2, so call to check.`,
-      ticket: [`From ${shortDate(day)}`, trying ? ifOrdered(now, shown) : "call to check"],
+      ticket: [`Earliest ${shortDate(day)}`, trying ? ifOrdered(now, shown) : "call to check"],
     };
   }
   const when = trying ? "then" : from > now.today ? "tomorrow" : shown.phase === "before-open" ? "today" : "now";
@@ -189,8 +199,8 @@ export function artisan(now: OrderClock, shown: OrderClock = now): Artisan {
     day,
     holiday,
     check,
-    line: isPast(now, shown) ? `Two days ahead: ordered then, ready ${weekday(day)}.` : `Two days ahead: order ${when} for ${weekday(day)}.`,
-    ticket: [`Ready ${shortDate(day)}`, trying ? ifOrdered(now, shown) : `if ordered ${from === now.today ? "today" : "tomorrow"}`],
+    line: isPast(now, shown) ? `Two days ahead: ordered then, ${weekday(day)} at the earliest.` : `Two days ahead: order ${when} for ${weekday(day)}.`,
+    ticket: [`Earliest ${shortDate(day)}`, trying ? ifOrdered(now, shown) : `if ordered ${from === now.today ? "today" : "tomorrow"}`],
   };
 }
 
@@ -201,7 +211,7 @@ export function sliderDays(now: OrderClock): [number, number] {
 }
 
 /** Where the thumb rests before anybody moves it: the real time today, opening time on any other day. */
-export const sliderRest = (now: OrderClock, day: number): number => (day === now.today ? Math.min(CLOSES, Math.max(OPENS, now.minutes)) : OPENS);
+export const sliderRest = (now: OrderClock, day: number): number => (day === now.today ? Math.min(CLOSES - 1, Math.max(OPENS, now.minutes)) : OPENS);
 
 /**
  * The time each tab of the switch stands for. The first is the real time, which is no trial at all.
@@ -216,4 +226,19 @@ export function sliderSides(day: number): [before: [string, string], after: [str
   const side = (label: string, pickup: number): [string, string] =>
     holidayFrom(day, pickup) !== null ? [`${label}, for ${weekday(pickup)}`, "Call first"] : [`${label}, pick up`, weekday(pickup)];
   return [side("By 2 pm", day + 1), side("After 2", day + 2)];
+}
+
+/**
+ * The donut heading. The two days are the usual ones, but which holidays the shop opens isn't
+ * published, so on a big holiday or the day before one nothing is said to be made.
+ */
+export function donutHeadline(now: OrderClock): { headline: string; note: string } {
+  const { name, day } = nextDonut(now);
+  const holiday = holidayOn(day) ? day : day === now.today && holidayOn(day + 1) ? day + 1 : null;
+  if (holiday !== null) {
+    const when = day - now.today === 0 ? "today" : day - now.today === 1 ? "tomorrow" : `for ${holidayOn(holiday)}`;
+    return { headline: `Usually ${name.toLowerCase()} on ${weekday(day)}s. Call first ${when}.`, note: `${holidayNote(holiday, now.today)}.` };
+  }
+  const ahead = day - now.today;
+  return { headline: ahead === 0 ? `${name} is made today.` : ahead === 1 ? `${name} is made tomorrow.` : `${name} is next, on ${weekday(day)}.`, note: "" };
 }

@@ -53,7 +53,7 @@ export function useFirstPaint(): boolean {
 export type Asking =
   | { kind: "item"; item: Item; /** Asked from the kitchen list, so the question is how many and which days. */ kitchen?: boolean; /** A regular order by its size or its words, asked from a search. */ bulk?: boolean; /** What they typed to find it. */ typed?: string }
   | { kind: "size"; size: string; servings: string; stock?: string; ahead: string; /** Days of notice the slowest flavor needs. */ notice: number; typed?: string }
-  | { kind: "supply" }
+  | { kind: "supply"; typed?: string }
   | { kind: "search"; words: string; page: Page };
 
 /** A time tried on the slider. */
@@ -63,7 +63,7 @@ export interface Trial {
 }
 
 export interface Shop {
-  /** The real time on Guam. */
+  /** The real time on Guam. Every question sheet uses this one. */
   now: OrderClock;
   /** What the slider is showing: the real time until someone moves it. It may be earlier today, or a time tomorrow. */
   shown: OrderClock;

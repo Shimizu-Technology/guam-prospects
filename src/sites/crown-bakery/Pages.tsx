@@ -4,19 +4,19 @@ import { BreadArt } from "./BreadArt";
 import { CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
 import { Finder } from "./Finder";
-import { BASE, CALL, Photo } from "./Frame";
-import { artisan, breadHoliday, cakeHoliday, dayName, doorsNote, holidayNote } from "./opening";
-import { CLOSES, doors, holidayOn, longDate, nextDonut, nextShopDay, weekday } from "./order-clock";
+import { BASE, CakeToday, CALL, Photo } from "./Frame";
+import { artisan, breadHoliday, callDay, dayName, donutHeadline, doorsNote, holidayNote } from "./opening";
+import { holidayOn, longDate, weekday } from "./order-clock";
 import site from "./site.json";
 import { aboutSize, SIZES } from "./sizes";
-import { custom } from "./menu";
 import { useShop } from "./state";
 
 export function Breads() {
   const { now } = useShop();
   const holiday = breadHoliday(now);
   // On the day itself, and the night before it, what's on the shelves isn't something to promise.
-  const call = holiday !== null && holiday === nextShopDay(now) ? dayName(holiday, now.today) : null;
+  const shutDay = callDay(now);
+  const call = shutDay === null ? null : dayName(shutDay, now.today);
   return (
     <>
       <section className="cb-wrap cb-intro cb-intro-breads">
@@ -26,10 +26,10 @@ export function Breads() {
             {!call && "Some are baked in small numbers. "}
             {holiday !== null
               ? call
-                ? `It’s ${holidayOn(holiday)}, so check what’s on the shelves and which days you can pick up.`
+                ? `It’s ${holidayOn(shutDay!)}, so check what’s on the shelves and which days you can pick up.`
                 : `${holidayNote(holiday, now.today)}, so call to check pickup days.`
               : `Order by 2 ${dayName(now.orderDay, now.today)}, with a deposit, and your bread is guaranteed for ${weekday(now.breadDay)}.`}{" "}
-            Only the four artisan breads have to be ordered.
+            Order the four artisan breads two days ahead.
           </p>
         </div>
         <div className="cb-lead cb-loaves-out">
@@ -46,16 +46,14 @@ export function Breads() {
 
 export function Donuts() {
   const { now } = useShop();
-  const next = nextDonut(now);
-  const ahead = next.day - now.today;
-  const holiday = holidayOn(next.day);
+  const { headline, note } = donutHeadline(now);
   return (
     <>
       <section className="cb-wrap cb-intro cb-intro-donuts">
         <div>
-          <h1>{ahead === 0 ? `${next.name} is made today.` : ahead === 1 ? `${next.name} is made tomorrow.` : `${next.name} is next, on ${weekday(next.day)}.`}</h1>
+          <h1>{headline}</h1>
           <p>
-            Maple bacon donuts are made on Sunday and Wednesday, ube on Tuesday and Thursday.{holiday && ` ${holidayNote(next.day, now.today)}, so call first.`}
+            Maple bacon donuts are made on Sunday and Wednesday, ube on Tuesday and Thursday.{note && ` ${note}`}
           </p>
           <p>Crown Bakery says its donuts have been voted Best Donuts in PDN Pika’s Best of Guam for 10 years running.</p>
         </div>
@@ -68,29 +66,12 @@ export function Donuts() {
 }
 
 export function Cakes() {
-  const { ask, now } = useShop();
-  const shut = now.minutes >= CLOSES;
-  const day = shut ? now.today + 1 : now.today;
-  const holiday = holidayOn(day);
-  const near = cakeHoliday(now);
+  const { ask } = useShop();
   return (
     <>
       <section className="cb-wrap cb-intro cb-intro-cakes">
         <div>
-          <h1>Need a cake {shut ? "tomorrow" : "today"}?</h1>
-          <p>
-            {holiday ? `${shut ? "Tomorrow" : "Today"} is ${holiday}, so call first. ` : near !== null ? `${holidayNote(near, now.today)}, so call to check pickup days. ` : doors(now) === "closed" ? "The shop opens at 6 am. " : ""}
-            Most flavors are ready made as <span className="cb-nowrap">9-inch</span> rounds. Pick one out and they can write on it.{!holiday && " Cupcakes and jelly rolls are in the shop too."}
-          </p>
-          {doors(now) !== "closed" ? (
-            <a className="cb-button" href={`tel:${CALL.tel}`}>
-              Call {CALL.label}
-            </a>
-          ) : (
-            <button type="button" className="cb-button" onClick={() => ask({ kind: "item", item: custom })}>
-              Ask about a custom cake
-            </button>
-          )}
+          <CakeToday heading="h1" custom />
         </div>
         <Photo name="haupia" className="cb-lead cb-topped" alt="Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava" sizes="(max-width: 999px) 100vw, 330px" priority fallback={<CakeTop w={9} h={9} round />} />
       </section>
@@ -209,7 +190,7 @@ export function Visit() {
             {bread !== null ? `${holidayNote(bread, now.today)}, so call to check pickup days.` : `Order by 2 pm with a deposit, and your bread is guaranteed for the next day. Order by 2 ${dayName(now.orderDay, now.today)} for ${longDate(now.breadDay)}.`}
           </li>
           <li>
-            <strong>Artisan takes two days</strong> Baguettes, sourdough boules, ciabatta and plain bagels have to be ordered. {artisan(now).line}
+            <strong>Artisan takes two days</strong> Baguettes, sourdough boules, ciabatta and plain bagels ferment and proof longer. {artisan(now).line}
           </li>
         </ol>
         <Link className="cb-textlink" to={`${BASE}/breads`}>

@@ -15,6 +15,8 @@ export const OPENS = 6 * 60;
 /** An order at 2:00 on the dot still counts: "up to 2pm". */
 export const CUTOFF = 14 * 60;
 export const CLOSES = 20 * 60;
+/** At 8:00 the doors are shut, so the last order on the five-minute slider is 7:55. */
+export const LAST = CLOSES - 5;
 
 export type Phase = "before-open" | "before-cutoff" | "after-cutoff" | "after-close";
 
@@ -44,9 +46,9 @@ export function orderClockAt(today: number, minutes: number): OrderClock {
   return { today, minutes, phase, orderDay, breadDay: orderDay + 1 };
 }
 
-/** A time on the slider. The track ends at closing, and 8:00 pm there is still that day's last order. */
+/** A time on the slider, which only reaches times the shop is open. */
 export function sliderClock(day: number, minutes: number): OrderClock {
-  return { ...orderClockAt(day, Math.min(minutes, CLOSES - 1)), minutes };
+  return orderClockAt(day, Math.min(minutes, CLOSES - 1));
 }
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
@@ -114,12 +116,25 @@ export function holidayOn(day: number): string | null {
   return day === thanksgiving ? "Thanksgiving" : null;
 }
 
-/** Whether the doors are open, as far as the published hours can say. */
-export function doors({ today, minutes }: OrderClock): "open" | "closed" | "holiday" {
-  if (minutes >= CLOSES) return "closed";
-  if (holidayOn(today)) return "holiday";
-  return minutes < OPENS ? "closed" : "open";
+/** The next date like the one typed: "the 30th" is this month's or next month's, "12/30" this year's or next year's. */
+export function dayNumber(today: number, date: number, month?: number): number | undefined {
+  const from = new Date(today * DAY_MS);
+  for (let step = 0; step < 14; step++) {
+    const at = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + step, date));
+    const day = at.getTime() / DAY_MS;
+    if (at.getUTCDate() === date && day >= today && (month === undefined || at.getUTCMonth() + 1 === month)) return day;
+  }
+  return undefined;
 }
+
+/** Whether the doors are open, as far as the published hours can say. Before 6 and from 8 they're shut on any day. */
+export function doors({ today, minutes }: OrderClock): "open" | "closed" | "holiday" {
+  if (minutes < OPENS || minutes >= CLOSES) return "closed";
+  return holidayOn(today) ? "holiday" : "open";
+}
+
+/** A big holiday that isn't over: at 5 am on Christmas, and at noon. */
+export const holidayToday = ({ today, minutes }: OrderClock) => (minutes < CLOSES ? holidayOn(today) : null);
 
 /** Today until the shop closes, then tomorrow. Donut days and the order slider start from here. */
 export function nextShopDay({ today, minutes }: OrderClock): number {
