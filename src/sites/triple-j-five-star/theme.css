@@ -262,6 +262,11 @@
       text-align: center;
       white-space: normal;
     }
+    /* One bar under both lines. An underline would run through the second. */
+    .fs-header .fs-supply-link[aria-current="page"] {
+      text-decoration: none;
+      background: linear-gradient(var(--gold), var(--gold)) 50% calc(100% - 1px) / 56px 3px no-repeat;
+    }
   }
 
   /* ------------------------------------------------------------------ stage
