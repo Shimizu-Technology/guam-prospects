@@ -260,16 +260,16 @@ export function AskSheet({
           </dl>
           <label className="kit-field">
             <span>{questionLabel}</span>
-            <textarea rows={3} required value={text} onChange={(e) => write(e.target.value)} />
+            <textarea name="question" rows={3} required value={text} onChange={(e) => write(e.target.value)} />
           </label>
           <div className="kit-pair">
             <label className="kit-field">
               <span>{nameLabel}</span>
-              <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
             </label>
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
             </label>
           </div>
           <div className="kit-actions">
