@@ -1,5 +1,5 @@
 import { saysNo } from "../../kit/diet";
-import { unsureWords } from "../../kit/plain";
+import { partsToShow, unsureWords } from "../../kit/plain";
 import { hasPack, readPacks } from "./packs";
 import { CONTACT, flat, GROUPS, ITEMS, kindOf, PLAIN, SOURCE, STEAM, subjectOf, variantOf, type Item, type Subject } from "./lib";
 import { chartFor, FIT, lidsOf, shapeOf, type Chart } from "./lids";
@@ -46,7 +46,7 @@ export interface Answer {
   left?: boolean;
   /** Each way it was looked for, when one name covers several: "red", "green". */
   asked?: string[];
-  /** What was matched, when the sentence may mean something else. It's listed only once they ask for it. */
+  /** What was matched for the pieces that read plainly, when the sentence may mean something else. It's listed only once they ask for it. */
   held?: Answer;
   /** A place on the site that answers it. */
   go?: { to: string; say: string };
@@ -1273,7 +1273,7 @@ const RULES_OUT_NOTHING = [
 const NOT_CODE = /(?<!^\s*)(?<!\bitem )\b(?:not|no|without|except|minus|other than|instead of|anything but)\s+(?:the\s+|any\s+)?([a-z\d][\w()-]*\d[\w()-]*)((?:\s*(?:,\s*)?\b(?:or|nor)\s+[a-z\d][\w()-]*)*)(?!\s*(?:oz|ounce|mm|in\b|inch|gal|"))/gi;
 const wholeCode = (word: string) => flat(word).length > 3 && KNOWN.code(word);
 /** Other ways to say no that the shared check doesn't have. */
-const MORE_NO = /\bhold (?:the|any)\b(?! (?:order|delivery))|\b(?:itch\w*|rash\w*|hives|react\w*|sensitiv\w*|away from|(?:switch|chang|mov|swap|go|going|convert|transition)\w* (?:[^\n;.]{0,60} )?from(?! (?:you|u|yall|evertrade|them)\b)|tired of|done with|get rid of|anti|ban|bans|quit|quitting|stopped|phas\w* out|against|lose the|scrap the|drop the|noo+|bad|worse|useless|awful|illegal|outlawed|complain\w*|forget|steer clear|hold off|hard pass|pass on|out of the question|aside|problems?|issues?|trouble|needs? to go|other \w+ than|any kind bar)\b|\boff (?:of )?(?:foam|styrofoam|plastic|latex|paper)\b|\b(?:all|any|every)(?: the| of the| your)? [a-z]+ but\b/i;
+const MORE_NO = /\b(?:is|are) all good\b(?=\s*[,;.]+\s*(?:just|only|but|we|i|need|send|get)\b)|\bhold (?:the|any)\b(?! (?:order|delivery))|\b(?:itch\w*|rash\w*|hives|react\w*|sensitiv\w*|away from|(?:switch|chang|mov|swap|go|going|convert|transition)\w* (?:[^\n;.]{0,60} )?from(?! (?:you|u|yall|evertrade|them)\b)|tired of|done with|get rid of|anti|ban|bans|quit|quitting|stopped|phas\w* out|against|lose the|scrap the|drop the|noo+|bad|worse|useless|awful|illegal|outlawed|complain\w*|forget|steer clear|hold off|hard pass|pass on|out of the question|aside|problems?|issues?|trouble|needs? to go|other \w+ than|any kind bar)\b|\boff (?:of )?(?:foam|styrofoam|plastic|latex|paper)\b|\b(?:all|any|every)(?: the| of the| your)? [a-z]+ but\b/i;
 /** "Foamless", "non-latex", "nofoam". Not "stainless" or "strawless". */
 const LESS = /\b(?:no(?:n[- ]?)?([a-z]{3,})|([a-z]+)[- ]?less)\b/gi;
 /** "Gloves -latex", the way a search engine takes it. A dash that starts a line is only a list. */
@@ -1594,10 +1594,44 @@ function unsureIn(text: string): string[] {
   if (saysNo(plain.replaceAll("itemcode", "napkins"), NAMES)) return ["no"];
   // None of something is no order for it.
   if (/(?:^|[,;\n])\s*0\s+(?!\.)|\S\s+0\s*(?:$|[,;\n])/.test(text)) return ["0"];
-  return unsureWords(plain, isOurs, cutsOf(coded, KNOWN).map((cut) => asOne(cut.text)), matches);
+  const cuts = cutsOf(coded, KNOWN).map((cut) => asOne(cut.text));
+  // "Napkins, forks, jettison all that": it names nothing, and it's about everything before it.
+  const back = cuts.length > 1 ? cuts.find((cut) => POINTS_BACK.test(cut) && !matches(cut) && unsureWords(cut, isOurs).length > 0) : undefined;
+  return back ? [back] : unsureWords(plain, isOurs, cuts, matches);
 }
 /** A code or a name just as it's printed. A thumbs down beside it isn't. */
 const isName = (text: string) => (CODES.has(flat(text)) || TITLES.has(flat(text))) && !OTHER_LETTERS.test(text) && !/\p{Extended_Pictographic}/u.test(text);
+/** A piece that asks for itself, whatever is said after it. */
+const ASKS_ITSELF = /\d|\b(?:need|want|get|send|give|order|bring|just|only|please|pls)\b/i;
+/** Points back at something, or at all of it: "jettison all that". */
+const POINTS_BACK = /\b(?:it|its|that|them|those|these|this|both|all|everything|lot|rest)\b/i;
+/**
+ * The pieces of a held search that read plainly on their own: "napkins only, straws can wait" is only the napkins.
+ * What's ruled out stays out of all of them, and when no piece is plain there is nothing to show.
+ */
+function plainOnly(raw: string, typed: string, group: string): Answer | undefined {
+  const { text, checked, outs, unsure, limits } = reading(typed);
+  if (unsure) return undefined;
+  const without = refusing(outs.flatMap((one) => one.words));
+  const cuts = cutsOf(text.replace(/[.!?](?=\s|$)/g, ";"), KNOWN).filter((cut) => /[\p{L}\d]/u.test(cut.text));
+  const pieces = cuts.map((cut, i) => {
+    const said = typed.slice(cut.from, cuts[i + 1]?.from ?? typed.length);
+    const answer = matchedBy(limited(cut.text, limits) + without, group);
+    const listed = some(answer) || answer.parts !== undefined;
+    return { cut: cut.text, said, answer, listed, no: unsureIn(checked.slice(cut.from, cut.to)).length > 0 || (!listed && POINTS_BACK.test(cut.text)) };
+  });
+  // "Napkins, forks and straws can wait": nobody can tell where that starts, so what's named just before it waits too.
+  for (let i = pieces.length - 2; i >= 0; i -= 1) if (pieces[i + 1]!.no && (/(?:\band|&|\+|\bplus)\s*$/i.test(pieces[i]!.said) || !ASKS_ITSELF.test(pieces[i]!.said))) pieces[i]!.no = true;
+  // The shared check knows fewer ways to say no than this page does. What this page can't read goes to it as a no.
+  const given = pieces.map((piece, i) => `${piece.no ? "cancel " : ""}${piece.said.replace(/[\s,;&+]+$|\s(?:and|plus)\s*$/gi, "")} ${"#".repeat(i + 1)}`);
+  const kept = new Set(partsToShow(given, (piece) => pieces[given.indexOf(piece)]!.listed));
+  const parts = pieces.filter((_, i) => kept.has(given[i]!)).flatMap(({ cut, answer }) => answer.parts ?? [{ title: cut, answer: { ...answer, raw } }]);
+  if (!parts.length) return undefined;
+  const also = pieces.filter((piece, i) => !kept.has(given[i]!) && (piece.no || piece.listed)).map((piece) => piece.cut);
+  const more = also.length ? { also } : {};
+  if (parts.length === 1) return { ...parts[0]!.answer, raw, left: true, ...more };
+  return { raw, core: typed, found: [...new Set(parts.flatMap(({ answer }) => answer.found))], near: [], more: [], parts, left: true, order: true, ...more };
+}
 const HELD = "We may have read that wrong, so we haven't guessed.";
 /** Everything a search brings back, unless the sentence may mean something else. */
 export function search(query: string, group = ""): Answer {
@@ -1605,11 +1639,93 @@ export function search(query: string, group = ""): Answer {
   if (!(some(answer) || answer.parts)) return answer;
   const raw = query.trim();
   const typed = raw.slice(0, 6000);
-  if (isName(typed) || /^[\w-]+$/.test(typed) || !unsureIn(ruledOut(typed).text).length) return answer;
-  return { raw, core: typed, found: [], near: [], more: [], head: HELD, left: true, held: answer };
+  if (isName(typed) || /^[\w-]+$/.test(typed) || !unsureIn(reading(typed).checked).length) return answer;
+  return { raw, core: typed, found: [], near: [], more: [], head: HELD, left: true, held: plainOnly(raw, typed, group) };
 }
 /** "Switch us to paper cups" asks for paper cups. */
 const SWITCH = /\b(?:switch|chang)(?:e|ing)? (?:(?:us|me|everything) )?(?:over )?to (?=[a-z\d])/gi;
+
+/** "Paper only", "just the 16 oz", "strictly nitrile". Said of one kind when it names one, and of the whole request when it doesn't. */
+interface Limit {
+  words: string;
+  kind?: string;
+}
+const LIMIT = /\b(?:only|just|strictly|solely|exclusively|purely|nothing but)\b/gi;
+/** "We only have foam", "only if you deliver", "not only paper" limit nothing. */
+const NO_LIMIT = /\b(?:ha(?:ve|s|d)|got|left|carry|carries|sells?|stock|if|when|unless|no|not|the only|only the|without|except|need not|\w+n['’]?t)\b(?! (?:clear|white|black|paper|plastic|foam|large|small|medium|one|\d))/i;
+const SMALL = /^(?:please|pls|plz|thanks|thank|you|the|a|an|in|ones?|kind|type|size|color|colour|material|for|of|all|everything|it|them|each|both|we|i|us|our|use|uses|buy|take|takes|want|need|order|is|are|be|must|should|ok|okay|x)$/;
+function limitsIn(typed: string): { text: string; limits: Limit[]; loose: { from: number; to: number }[] } {
+  let text = typed;
+  /** Where "only" and "just" say nothing about the item. "Would napkins just sit there" still has to be read with it. */
+  const loose: { from: number; to: number }[] = [];
+  const limits: Limit[] = [];
+  const blank = (from: number, to: number) => (text = text.slice(0, from) + " ".repeat(to - from) + text.slice(to));
+  for (const hit of typed.matchAll(/\bnot (?:only|just)\b/gi)) blank(hit.index, hit.index + hit[0].length);
+  const clauses = [...typed.matchAll(/(?:[^,;:\n.!?]|[.!?](?=\S))+/g)].map((hit) => ({ from: hit.index, to: hit.index + hit[0].length, said: hit[0] }));
+  const names = (said: string) => said.toLowerCase().split(/[^a-z]+/).map(single).filter((word) => KIND.test(word) || LID_WORD.test(word));
+  for (const { from, to, said } of clauses) {
+    if (said.search(LIMIT) < 0 || NO_LIMIT.test(said)) continue;
+    const kinds = clauses.flatMap((other) => names(other.said));
+    /** "Napkins, dinner only": a word some napkin here has. */
+    const sort = (word: string) => VOCABULARY.has(single(word)) && ENTRIES.some((entry) => entry.faces.some((face) => face.words.has(single(word)) && kinds.some((kind) => kind !== single(word) && face.words.has(kind))));
+    const about = (part: string): string | undefined => {
+      const words = canon(part.replace(LIMIT, " ")).toLowerCase().split(/[^a-z0-9.#/]+/).filter((word) => word && !SMALL.test(word));
+      const says = words.filter((word) => !/^(?:and|or)$/.test(word));
+      if (!says.length || !says.every((word) => aboutWhat(word) || sort(word) || /^#?\d[\d./x]*(?:oz|gal|mm|in|ft|mic|mil|ply|lb|qt|ml|cm)$/.test(word))) return undefined;
+      return words.join(" ").replace(/\band\b/g, "or");
+    };
+    const mine = names(said);
+    const all = about(said);
+    if (!mine.length) {
+      if (all && clauses.some((other) => other.from !== from && (names(other.said).length || other.said.split(/\s+/).some(wholeCode)))) {
+        limits.push({ words: all });
+        blank(from, typed[to] === ":" ? to + 1 : to);
+      }
+      continue;
+    }
+    // "Cups and plates paper only" is about both. "Paper cups only" is about every cup asked for.
+    const last = [...said.matchAll(/[a-z]+/gi)].filter((hit) => names(hit[0]).length).at(-1)!;
+    const tail = said.slice(last.index + last[0].length);
+    const after = tail.search(LIMIT) >= 0 ? about(tail) : undefined;
+    if (after && !clauses.some((other) => other.from !== from && names(other.said).length)) {
+      limits.push({ words: after });
+      blank(from + last.index + last[0].length, to);
+      continue;
+    }
+    const before = /(?:[a-z0-9″".-]+\s+){1,3}$/i.exec(said.slice(0, last.index).replace(LIMIT, (word) => " ".repeat(word.length)).replace(/.*\b(?:and|plus|or)\b/i, ""))?.[0];
+    const own = after ?? (before && about(before));
+    if (own) limits.push({ words: own, kind: single(last[0].toLowerCase()) });
+    for (const hit of said.matchAll(LIMIT)) {
+      const at = { from: from + hit.index, to: from + hit.index + hit[0].length };
+      if (/^(?:only|just)$/i.test(hit[0])) loose.push(at);
+      else blank(at.from, at.to);
+    }
+  }
+  return { text, limits, loose };
+}
+/** The limits that are about this thing. */
+const limitsOn = (thing: string, limits: Limit[]) => limits.filter(({ kind }) => !kind || thing.toLowerCase().split(/[^a-z]+/).some((word) => single(word) === kind));
+/** Its own words, with what it's limited to in front: "paper 12 oz cups". "Paper or bagasse only" is two ways to look. */
+const limitedEach = (thing: string, limits: Limit[]): string[] => {
+  const own = new Set(canon(thing).toLowerCase().split(/\s+/));
+  return limitsOn(thing, limits).reduce((all, { words }) => words.split(" or ").flatMap((way) => all.map((one) => (way.split(" ").every((word) => own.has(word)) ? one : `${way} ${one}`))), [thing]);
+};
+const limited = (thing: string, limits: Limit[]) => limitedEach(thing, limits)[0]!;
+/** What's only close has to be inside the limit too. "Bowls, bagasse only" never brings back a plastic bowl. */
+function within(answer: Answer, thing: string, limits: Limit[]): Answer {
+  const mine = limitsOn(thing, limits).map(({ words }) => words.split(" or ").map((way) => read(way)));
+  if (!mine.length || answer.chart) return answer;
+  const fits = (one: Item) => mine.every((ways) => ways.some((way) => ENTRY.get(one.id)!.faces.some((face) => way.words.every((word) => hasWord(face, new Set(SAME.find(([test]) => test.test(word))?.[1] ?? [word]))) && way.sizes.every((size) => hasSize(face, size)))));
+  const near = answer.found.length ? [] : answer.near.filter(fits);
+  const more = answer.found.length ? [] : answer.more.map((part) => ({ ...part, items: part.items.filter(fits) })).filter((part) => part.items.length);
+  return answer.found.length || near.length ? { ...answer, near, more, ...(near.length ? {} : { nearTitle: undefined }) } : nothing(read(answer.core));
+}
+/** Everything said about what not to show, read before anything is matched. */
+const reading = (typed: string) => {
+  const { text, limits, loose } = limitsIn(typed);
+  const { text: checked, outs, unsure } = ruledOut(text);
+  return { text: loose.reduce((left, { from, to }) => left.slice(0, from) + " ".repeat(to - from) + left.slice(to), checked), checked, outs, unsure, limits };
+};
 /** `found` holds only what has all of it. */
 function matchedBy(query: string, group = ""): Answer {
   const raw = query.trim();
@@ -1618,8 +1734,8 @@ function matchedBy(query: string, group = ""): Answer {
   // Long pastes are matched on their first 6,000 letters. What's sent is always all of it.
   const typed = raw.slice(0, 6000);
   if (isName(typed)) return own(oneThing(typed, group));
-  const ruled = ruledOut(typed);
-  const { outs, unsure } = ruled;
+  const ruled = reading(typed);
+  const { outs, unsure, limits } = ruled;
   // The words keep their places, so what's ruled out still lines up.
   const text = ruled.text.replace(SWITCH, (all) => " ".repeat(all.length));
   // A "no" we can't read lists nothing at all. Showing what they ruled out is the worst answer there is.
@@ -1654,11 +1770,12 @@ function matchedBy(query: string, group = ""): Answer {
   const lines = /\n/.test(text);
   if (things.length < 2) {
     const texts = things[0] && things[0].texts.length > 1 ? things[0].texts : [text.replace(/\s+/g, " ").trim()];
-    const answer = together(texts.map((one) => one + every), group, text.replace(/\s+/g, " ").trim() + every);
+    const flatly = text.replace(/\s+/g, " ").trim();
+    const answer = within(together(texts.flatMap((one) => limitedEach(one, limits).map((way) => way + every)), group, limited(flatly, limits) + every), flatly, limits);
     const left = missing(answer);
     return own(some(answer) && left.length ? { ...answer, also: left, left: true, order: true } : answer);
   }
-  const flatText = text.replace(/\s+/g, " ").trim() + every;
+  const flatText = limited(text.replace(/\s+/g, " ").trim(), limits.filter(({ kind }) => !kind)) + every;
   // One name with a comma or an "and" in it, or one question about what goes with what.
   if (!lines && things.filter((one) => one.counted).length < 2) {
     const answer = FIT.test(flatText) || !things.every((one) => KIND.test(read(one.texts.at(-1)!).words.at(-1) ?? "") || read(one.texts.at(-1)!).codes.length) ? oneThing(flatText, group) : undefined;
@@ -1685,17 +1802,18 @@ function matchedBy(query: string, group = ""): Answer {
     const mine = outOf(thing);
     const without = all + refusing(mine.flatMap((one) => one.words));
     const title = typed.slice(Math.min(thing.from, ...mine.map((one) => one.from)), Math.max(thing.to, ...mine.map((one) => one.to))).trim();
-    let answer = together(thing.texts.map((one) => one + without), group, text.slice(thing.from, thing.to).replace(/\s+/g, " ") + without);
+    const own = text.slice(thing.from, thing.to).replace(/\s+/g, " ");
+    let answer = within(together(thing.texts.flatMap((one) => limitedEach(one, limits).map((way) => way + without)), group, limited(own, limits) + without), thing.texts.at(-1)!, limits);
     if (!some(answer)) {
       go ??= answer.go;
       const names = answer.go || answer.head === NOT_LISTED || answer.head === PARTLY ? "" : namesIn(thing.texts.at(-1)!);
-      const again = names ? oneThing(names + without, group) : answer;
+      const again = names ? within(oneThing(limited(names, limits) + without, group), names, limits) : answer;
       if (some(again)) answer = { ...again, left: true };
     }
     if (some(answer)) parts.push({ title, answer: { ...answer, raw } });
     else also.push(stripAmounts(title, KNOWN).replace(LEAD, "").replace(/\s+/g, " ").trim() || title);
   }
-  if (!parts.length) return own(together([flatText], group, flatText));
+  if (!parts.length) return own(within(together([flatText], group, flatText), "", limits));
   const found = [...new Set(parts.flatMap(({ answer }) => answer.found))];
   return { raw, core: flatText, found, near: [], more: [], parts, also: also.length ? also : undefined, go, left: also.length > 0 || parts.some(({ answer }) => !whole(answer)), order: true };
 }

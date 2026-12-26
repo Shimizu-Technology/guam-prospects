@@ -1366,12 +1366,33 @@ for (const query of CHATTY) {
   if (searched(query).held) closed += 1;
 }
 if (closed > CHATTY.length / 7) wrong.push(`${closed} of ${CHATTY.length} everyday orders were held back`);
-// What's behind the button is what was matched, and it still carries every word.
-for (const query of ["the napkins have to go", "napkins can wait", "we have foam plates covered"]) {
+// Behind the button is only what read plainly on its own, and it still carries every word.
+for (const [query, shows, hides] of [
+  ["napkins only, straws can wait", "napkin", "straw"], ["3 cases napkins, yeet the forks", "napkin", "fork"], ["forks 2 cs, napkins, let's bin the straws", "fork", "straw"],
+  ["foam plates we're drowning in, need 3 cases napkins", "napkin", "plate"], ["no foam, bossman wants 12 oz cups, 2 cases napkins", "napkin", "foam"],
+]) {
   count += 1;
   const { held: behind } = searched(query);
-  if (!behind || !everything(behind).length || lost(query, askFor(everything(behind)[0], behind))) wrong.push(`${query}: nothing behind the button, or not their words`);
+  const rows = behind ? everything(behind) : [];
+  if (!rows.some((one) => new RegExp(shows, "i").test(one.title)) || rows.some((one) => new RegExp(hides, "i").test(one.title)) || lost(query, askFor(rows[0], behind))) wrong.push(`${query}: ${rows.length} rows behind the button`);
 }
+// When no piece is plain, there's no button.
+for (const query of ["napkins can wait", "the napkins have to go", "yeet the napkins", "we have foam plates covered", "napkins, forks, jettison all that", "napkins and forks can wait, need 2 cs trash bags", "napkins, forks and straws can wait", "napkins, not until Friday, wave off the forks", "2 cs napkins and forks can wait"]) {
+  count += 1;
+  const answer = searched(query);
+  if (!quiet(answer) || answer.held) wrong.push(`${query}: something to show`);
+}
+// "Only", "just" and "strictly" are about the whole request, on either side of a comma.
+const under = (word) => (answer) => !answer.held && answer.found.length > 0 && everything(answer).every((one) => word.test(one.title));
+for (const [query, word] of [
+  ["cups, paper only", /^paper cup/i], ["gloves, nitrile only", /nitrile/i], ["plates, cups, paper only", /^paper/i], ["only paper, 12 oz cups", /^paper cup/i], ["strictly paper, 12 oz cups", /^paper cup/i],
+  ["12 oz cups, just paper", /^paper cup/i], ["cups 12 oz, 16 oz, paper only", /^paper cup/i], ["forks and knives, strictly plastic", /^plastic/i], ["hinged boxes, only bagasse", /bagasse/i], ["only bagasse: plates, bowls", /bagasse/i],
+  ["paper only please, cups and bowls", /^paper cup/i], ["cups and plates paper only", /^paper/i], ["12 oz cups, paper cups only", /^paper cup/i], ["plates, paper or bagasse only", /paper|bagasse/i], ["napkins, dinner only", /^dinner napkin/i],
+  ["napkins, cups, foam only", /foam/i], ["straws, paper only", /paper (?:stir )?straw/i], ["napkins only", /napkin/i],
+]) expect(query, under(word), "something outside the limit");
+expect("only napkins, forks", (answer) => answer.parts?.length === 2, "not both");
+expect("just need paper cups, napkins", (answer) => answer.parts?.length === 2 && answer.found.some((one) => /napkin/i.test(one.title)), "the napkins are gone");
+expect("not only paper cups, forks too", (answer) => answer.found.some((one) => /^paper cup/i.test(one.title)), "the paper cups are gone");
 // The list has powder free gloves by name, and none that say latex free.
 for (const query of ["latex free gloves", "latex-free gloves", "latex free powder free gloves"]) {
   count += 1;
