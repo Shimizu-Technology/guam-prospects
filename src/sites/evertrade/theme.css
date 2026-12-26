@@ -470,7 +470,7 @@
   & .row-pack {
     grid-column: 1;
     grid-row: 2;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     line-height: 1.3;
     color: var(--ink-2);
     /* "Sold each," then "50 per case" under it, until one line has room for both. */
@@ -895,8 +895,8 @@
         padding-left: 6px;
       }
       & .row-pack {
-        font-size: 0.8125rem;
-        white-space: nowrap;
+        font-size: 0.9375rem;
+        line-height: 1.25;
       }
       /* At 320 the size needs the whole line, so Ask stands beside the code. */
       @container (max-width: 135px) {
@@ -1707,6 +1707,7 @@
     padding-block: 34px 18px;
   }
   & .jump {
+    --bar: 46px;
     position: sticky;
     top: 0;
     z-index: 5;
@@ -1716,7 +1717,7 @@
       display: flex;
       justify-content: space-between;
     }
-    & a {
+    & :is(a, button) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -2149,9 +2150,6 @@
       text-wrap: balance;
     }
   }
-  & .items-without {
-    margin-top: 6px;
-  }
   & .items-drawn {
     display: inline-flex;
     align-items: center;
@@ -2257,8 +2255,11 @@
   & .items-none {
     display: grid;
     justify-items: start;
-    gap: 12px;
-    margin-top: 10px;
+    gap: 8px;
+    margin-top: 6px;
+    &:empty {
+      display: none;
+    }
     & h2 {
       font-size: 1.75rem;
       line-height: 1.08;
@@ -2266,7 +2267,7 @@
     }
     & .button {
       max-width: 100%;
-      margin-top: 4px;
+      margin-block: 6px 4px;
     }
   }
   & .items-end {
@@ -2343,18 +2344,6 @@
       fill: rgb(166 28 0 / 0.25);
     }
   }
-  & .lineup-more .wide {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 18px;
-    padding-top: 6px;
-    & button {
-      min-height: 48px;
-      border-bottom: 1px solid var(--rule);
-      text-align: left;
-      font-weight: 600;
-    }
-  }
   @media (max-width: 699px) {
     & .lineup-rims {
       display: grid;
@@ -2374,18 +2363,25 @@
       background: var(--ink);
       color: var(--white);
     }
-    & .lineup-more {
+    & .chart-bar {
       display: none;
     }
-    /* The same boxes as every other picker on the site. */
-    & .chart-parts nav {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      margin: 14px 0 20px;
+    & .lineup-more {
+      padding: 20px var(--pad) 0;
+      & h2 {
+        font-size: 1.25rem;
+      }
+      /* The same boxes as every other picker on the site. */
+      & > div {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 8px;
+      }
       & button {
         min-height: 48px;
         padding: 0 10px;
         border: 1.5px solid var(--ink);
+        text-align: left;
         font-weight: 600;
       }
       & button:nth-child(even) {
@@ -2401,8 +2397,42 @@
     }
   }
   @media (min-width: 700px) {
-    & .chart-parts {
+    & :is(.lineup-more, .chart-print) {
       display: none;
+    }
+  }
+  & .chart-bar {
+    & .wide {
+      justify-content: flex-start;
+      gap: 30px;
+    }
+    & button {
+      white-space: nowrap;
+    }
+    /* The big row of lids is right above, so the sizes wait until it's gone. */
+    & .chart-bar-rims {
+      display: none;
+      align-items: center;
+      margin-left: -10px;
+      & > span {
+        margin-left: 4px;
+        color: var(--ink-2);
+      }
+    }
+    &[data-past] .chart-bar-rims {
+      display: inline-flex;
+    }
+    @media (max-width: 999px) {
+      & .wide {
+        justify-content: space-between;
+        gap: 10px;
+      }
+      &[data-past] :is(button > span, .chart-bar-rims > span) {
+        display: none;
+      }
+      & .chart-bar-rims button {
+        min-width: 40px;
+      }
     }
   }
   /* A phone shows the part that was picked. Print always gets the whole chart. */
@@ -2420,16 +2450,8 @@
     & .chart-head .button {
       display: none;
     }
-    & .chart-parts {
-      scroll-margin-top: 12px;
-      padding-block: 22px 26px;
-      border-top: 3px solid var(--ink);
-      & h2 {
-        font-size: 1.5rem;
-      }
-      & .button {
-        width: 100%;
-      }
+    & .chart-print .button {
+      width: 100%;
     }
     & .chart-rims:not(:has(> :not([data-away]))) {
       display: none;
@@ -2467,9 +2489,14 @@
   & .chart-rims {
     padding-top: 34px;
   }
+  /* The page stops links 76px short of the top. A phone has no bar here, and a wide screen's is 46. */
   & :is(.chart-rim, .chart-set) {
-    scroll-margin-top: 12px;
+    scroll-margin-top: -64px;
+    @media (min-width: 700px) {
+      scroll-margin-top: -26px;
+    }
   }
+
   & .chart-rim {
     display: grid;
     gap: 16px;
@@ -2752,6 +2779,13 @@
   }
 
   @media (max-width: 359px) {
+    /* The drawing has a line of its own, and the cups take the full width under it. */
+    & .answer-cups .rows {
+      clear: both;
+    }
+    & .cup-mark .cup-in {
+      font-size: 8px;
+    }
     --mm: calc(100vw / 208);
     --lead: 12px;
     & .top nav a {
@@ -2765,7 +2799,7 @@
       padding: 0 10px;
     }
     & .answer-cups {
-      --size-col: 98px;
+      --size-col: 106px;
       & .row-main {
         column-gap: 8px;
       }
@@ -2787,19 +2821,6 @@
     }
     & .plan {
       grid-row: auto;
-    }
-    & .lineup-more .wide {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 28px;
-      & button {
-        border: 0;
-        text-decoration: underline;
-        text-underline-offset: 0.2em;
-      }
-      & .lineup-all {
-        display: none;
-      }
     }
     & .dishers-row {
       grid-template-columns: repeat(6, 1fr);
@@ -3177,17 +3198,20 @@
     & .items-rail {
       display: block;
       align-self: start;
-      /* Taller than a short window, so it only stays put where all of it shows. */
-      @media (min-height: 940px) {
-        position: sticky;
-        top: 20px;
-      }
+      position: sticky;
+      top: 16px;
+      /* On a window too short for all of it, it scrolls by itself. */
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
       & button {
         display: flex;
         justify-content: space-between;
         gap: 12px;
         width: 100%;
-        min-height: 44px;
+        /* All 18 lines fit a window 800 tall. */
+        min-height: clamp(36px, (100vh - 36px) / 18, 44px);
         padding: 0;
         font-size: 1.0625rem;
         font-weight: 450;
@@ -3355,7 +3379,7 @@
       outline: none !important;
       box-shadow: none !important;
     }
-    & :is(.top, .jump, .lineup, .foot-rule, .foot-where, .chart-close, .chart-head p:not(.chart-from), .chart-head .button, .chart-parts, .entry-ask, .pack, .chart-end, .chart-named-head p, .chart-rim h3, .chart-dial p small) {
+    & :is(.top, .jump, .lineup, .foot-rule, .foot-where, .chart-close, .chart-head p:not(.chart-from), .chart-head .button, .chart-print, .entry-ask, .pack, .chart-end, .chart-named-head p, .chart-rim h3, .chart-dial p small) {
       display: none;
     }
     & .chart {

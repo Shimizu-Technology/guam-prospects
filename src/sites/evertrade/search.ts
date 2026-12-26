@@ -270,7 +270,7 @@ const ENTRY = new Map(ENTRIES.map((entry) => [entry.one.id, entry]));
 const QUIET = new Set(
   ("a an and of the for with x in on at to by or my our your some any please size sized type kind kinds item product supply supplie supplies stuff brand restaurant commercial i we you me is are do have that this " +
     "those these want per each pcs pc cheap best quality good new wholesale bulk buy order get rim style great big from it as also set piece pair ones one more " +
-    "guam tumon tamuning dededo harmon hagatna agana yigo mangilao barrigada saipan rota tinian today tomorrow tonight asap now friday monday tuesday wednesday thursday saturday sunday week stock available sale sold overall").split(" "),
+    "guam tumon tamuning dededo harmon hagatna agana yigo mangilao barrigada saipan rota tinian today tomorrow tonight asap now friday monday tuesday wednesday thursday saturday sunday week morning afternoon evening noon early latest delivery stock available sale sold overall").split(" "),
 );
 /** Words that describe a thing. They can go unmatched and still leave something close, but they never name the thing. */
 const DESCRIBING = new Set(
@@ -365,7 +365,7 @@ const TAIL = /[\s,]*(?:please|thanks|thank you|pls|in stock|available|for sale|c
 const HOW_MANY = /(?<![\w.#/-])(?:\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|ten|half a)?\s*-?\s*(?:cases?|cs|cartons?|dozens?|doz|dz|packs? of|packages? of|boxes of|box of|bags of|rolls of|sleeves? of|pieces?|pcs?|counts?|ct|pk|packs?|each|ea)\b(?: of)?(?=\s|$)/gi;
 /** Dates are never sizes: "by 12/20", "Dec 5", "the 12th". */
 const DAY = /(?<![\w./-])(?:0?[1-9]|1[0-2])\/(?:1\d|2\d|3[01])(?:\/\d{2,4})?(?![\w./]|\s*(?:x|×|"|″|-?\s*(?:oz|ounce|in\b|inch|mm|gal|lb|ft|ct|pcs?|case|cs|per)))/g;
-const DATE = /\b(?:by|before|until|due|on|for)\s+(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])(?:\/\d{2,4})?(?![\w./]|\s*(?:x|×|"|″|-?\s*(?:oz|ounce|in\b|inch|mm|gal|lb|ft)))|(?<!(?:^|\s)\d+(?:\.\d+)?\s?)\b(?:by|before|until|due|on)\s+(?:the\s+)?\d{1,2}(?:\/\d{1,2}(?:\/\d{2,4})?)?(?:st|nd|rd|th|\s?[ap]\.?m\.?)?\b(?!\s*(?:x|×|"|″|\/|by\b|-?\s*(?:oz|ounce|in\b|inch|mm|gal|lb|ft)))|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b|\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:for|serves?|feeds?)\s+(?:about\s+)?\d+\s+(?:people|guests|persons?|pax)\b/gi;
+const DATE = /\b(?:by|before|until|due|on|for)\s+(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])(?:\/\d{2,4})?(?![\w./]|\s*(?:x|×|"|″|-?\s*(?:oz|ounce|in\b|inch|mm|gal|lb|ft)))|(?<!(?:^|\s)\d+(?:\.\d+)?\s?)\b(?:by|before|until|due|on)\s+(?:the\s+)?\d{1,2}(?:\/\d{1,2}(?:\/\d{2,4})?)?(?:st|nd|rd|th|\s?[ap]\.?m\.?)?\b(?!\s*(?:x|×|"|″|\/|by\b|-?\s*(?:oz|ounce|in\b|inch|mm|gal|lb|ft)))|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b|\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:(?:for|by|on|before|until|this|next)\s+)?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow|tonight)\b(?:\s+(?:morning|afternoon|evening|night|noon|delivery|pickup))*|\b(?:for|serves?|feeds?)\s+(?:about\s+)?\d+\s+(?:people|guests|persons?|pax)\b/gi;
 const WITH_LID = /\s*(?:\b(?:with|and)|&|\+)\s*(?:(?:matching|the|their|clear|plastic) )*((?:(?:domed?|flat|sipper|straw|strawless)[- ])*)(?:lids?|covers?|tops?)\b/i;
 
 function read(query: string): Ask {
@@ -603,12 +603,32 @@ function atOdds(ask: Ask, exact: Entry[], pool: Entry[], group: string): Answer 
   return none(ask, { near: [entry.one], nearTitle: "The code you typed", more: kin.length ? [{ title: "The size you typed", items: kin.map((one) => one.one) }] : [], say: `The list gives ${code} as ${listed}.` });
 }
 
+/** Each thing asked for with its own results, headed by its kind, or by what was typed when two are the same kind. */
+function partsOf(bits: string[], group: string, last = ""): { title: string; items: Item[] }[] {
+  const parts = bits.map((bit) => {
+    const one = search(bit, group).found;
+    return { title: "", items: one.length || !last ? one : search(`${bit} ${last}`, group).found };
+  });
+  for (const [i, part] of parts.entries()) part.title = GROUPS.find((g) => g.id === part.items[0]?.group)?.name ?? bits[i]!;
+  if (new Set(parts.map((part) => part.title)).size < parts.length) for (const [i, part] of parts.entries()) part.title = bits[i]!.replace(/^./, (c) => c.toUpperCase());
+  return parts;
+}
+const AMOUNT = /(?<![\w.#/-])\d+\s*(?:cases?|cs|cartons?|dozens?|doz|dz|packs?|pks?|boxes|box|bags?|rolls?|sleeves?|pcs?|pieces|ct)\b/i;
+/** "2 cases 16 oz clear cups and 2 cases flat lids": two amounts, two things. */
+function amounts(ask: Ask, group: string): Answer | null {
+  const bits = ask.core.replace(DATE, " ").split(/\s*(?:,(?!\d{3}\b)|;|&|\+|\band\b)\s*/i).filter(Boolean);
+  if (bits.length < 2 || bits.filter((bit) => AMOUNT.test(bit)).length < 2 || ask.codes.length > 1) return null;
+  const parts = partsOf(bits, group);
+  const some = parts.filter((part) => part.items.length);
+  return some.length ? none(ask, { found: [...new Set(some.flatMap((part) => part.items))], parts: some, partial: some.length < parts.length }) : null;
+}
+
 const BOX = /^(box|clamshell|hinged|container|takeout|togo)$/;
 /** Hinged boxes by their inches. A size that isn't listed says so, then gives the nearest one that is. */
 function boxes(ask: Ask, words: Set<string>[], plain: string[], pool: Entry[]): Answer | null {
   const [size] = ask.sizes;
   if (ask.sizes.length !== 1 || !/^[\d.]+in$|^[\d.]+x[\d.]+$/.test(size!) || !plain.some((word) => BOX.test(word)) || UNLISTED.test(plain.join(" ")) || ask.not.length) return null;
-  const hinged = (want: Set<string>[]) => pool.filter((entry) => /^Hinged/.test(entry.one.title) && entry.faces.some((face) => want.every((any) => hasWord(face, any))));
+  const hinged = (want: Set<string>[]) => pool.filter((entry) => /^Hinged/.test(entry.one.title) && entry.faces.some((face) => want.every((any) => hasWord(face, any)) && ask.numbers.every((n) => Number(n) > 3 || hasNumber(face, n))));
   let all = hinged(words);
   // None come in black, but the size can still be answered.
   const colored = !all.length && plain.some((word) => COLOR.test(word));
@@ -692,17 +712,7 @@ function general(ask: Ask, group: string): Answer {
   // Two things at once: "tongs, gloves", "forks and spoons".
   const bits = ask.core.split(/\s*(?:,(?!\d{3}\b)|;|&|\+|\band\b|\bor\b)\s*/i).filter(Boolean);
   const things = bits.length > 1 && bits.every((bit) => KIND.test(read(bit).words.at(-1) ?? ""));
-  const split = () => {
-    const last = plain.at(-1)!;
-    const parts = bits.map((bit) => {
-      const [one, shared] = [bit, `${bit} ${last}`].map((part) => search(part, group));
-      return { title: "", items: one!.found.length ? one!.found : shared!.found };
-    });
-    // Each part is headed by the kind it's in, or by what was typed when two are in one kind.
-    for (const [i, part] of parts.entries()) part.title = GROUPS.find((g) => g.id === part.items[0]?.group)?.name ?? bits[i]!;
-    if (new Set(parts.map((part) => part.title)).size < parts.length) for (const [i, part] of parts.entries()) part.title = bits[i]!.replace(/^./, (c) => c.toUpperCase());
-    return parts;
-  };
+  const split = () => partsOf(bits, group, plain.at(-1)!);
   if (things && !refused) {
     const parts = split();
     if (parts.every((part) => part.items.length)) return { ...base, found: [...new Set(parts.flatMap((part) => part.items))], parts };
@@ -742,7 +752,7 @@ function general(ask: Ask, group: string): Answer {
   const holds = plain.some((word) => /^(cup|container|bag|lid|bowl)$/.test(word));
   const droppable: { cost: number; token: string; from: Partial<Wants> }[] = [
     ...plain.flatMap((word, i) => {
-      const cost = ask.purpose.includes(word) && plain.length > ask.purpose.length ? 0.5 : DESCRIBING.has(word) ? (word === "clear" && holds ? 2.3 : COLOR.test(word) || CLAIM.test(word) ? 1 : /^(foam|styrofoam|paper|bagasse|steel|stainless|bamboo|wooden|wood)$/.test(word) ? 2.4 : /^(small|medium|large|xl|xs|xxl)$/.test(word) ? 1.2 : 1.6) : kind && word !== noun ? (ask.unknown.includes(word) ? 0.4 : 0.9) : 0;
+      const cost = ask.purpose.includes(word) && plain.length > ask.purpose.length ? 0.5 : DESCRIBING.has(word) ? (word === "clear" && holds ? 2.3 : COLOR.test(word) || CLAIM.test(word) ? 1 : /^(foam|styrofoam|paper|bagasse|steel|stainless|bamboo|wooden|wood)$/.test(word) ? 2.4 : /^(small|medium|large|xl|xs|xxl)$/.test(word) ? 1.2 : 1.6) : kind && word !== noun ? (ask.unknown.includes(word) ? 0.4 : 1.1) : 0;
       return cost ? [{ cost, token: word, from: { words: [words[i]!] } }] : [];
     }),
     ...want.sizes.map((size) => ({ cost: PART.test(size) ? 3 : 2, token: size, from: { sizes: [size] } })),
@@ -790,7 +800,7 @@ export function search(query: string, group = ""): Answer {
   if (!answer.found.length || answer.parts) return LOOSE.test(answer.raw) ? { ...answer, left: true } : answer;
   const { words } = mend({ ...read(answer.core), unknown: [] });
   const faces = answer.found.flatMap((one) => ENTRY.get(one.id)!.faces);
-  const left = LOOSE.test(answer.raw) || (!answer.checked && words.some((any) => !faces.some((face) => hasWord(face, any)) && !/^(sleeve|roll|case|pack)$/.test([...any][0]!)));
+  const left = LOOSE.test(answer.raw) || (!answer.checked && words.some((any) => !faces.some((face) => hasWord(face, any)) && !answer.found.some((one) => ENTRY.get(one.id)!.codes.some((code) => /\d/.test([...any][0]!) && code.startsWith([...any][0]!))) && !/^(sleeve|roll|case|pack)$/.test([...any][0]!)));
   return left ? { ...answer, left } : answer;
 }
 
@@ -826,6 +836,8 @@ function find(query: string, group: string): Answer {
   // "No lids, 12 oz foam cup" is a cup.
   const bare = NO_LIDS.test(ask.core) ? ask.core.replace(NO_LIDS, " ").trim() : "";
   if (bare) return { ...find(bare, group), raw: ask.raw, core: ask.core };
+  const several = amounts(ask, group);
+  if (several) return several;
   // "3 cases C-KC16 and 2 cases C-KC626TS" is an order. "Does C-KC626TS fit C-KC16" isn't.
   const codes = new Set(ask.codes).size;
   const fitting = FIT.test(ask.core.toLowerCase()) || ask.core.toLowerCase().split(/[\s,]+/).some((word, i, all) => /^(for|on)$/.test(word) && (CODES.has(flat(all[i + 1] ?? "")) || CODES.has(`c${flat(all[i + 1] ?? "")}`)));

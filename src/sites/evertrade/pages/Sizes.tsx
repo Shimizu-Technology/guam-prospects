@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { bagGap, codeOf, item, ITEMS, packOf, subjectOf, useAsk, variantOf, type Item } from "../lib";
 import { BagNest, BoardNest, BoxNest } from "../Nest";
 import { Code, ItemRow, Row, Stops } from "../parts";
 import { useAddress } from "../useAddress";
+import { useHere } from "../useHere";
 
 /* ---------- Trash bags ---------- */
 
@@ -357,31 +358,17 @@ const SECTIONS = [
   ["dishers", "Dishers"],
   ["boards", "Boards"],
 ] as const;
+const SECTION_IDS = SECTIONS.map(([id]) => id);
 
 /** One line of links that stays at the top of a long page and marks the section in view. */
 function Jump() {
-  const [here, setHere] = useState("bags");
+  const here = useHere(SECTION_IDS);
   const { search } = useLocation();
-  useEffect(() => {
-    const inView = new Set<string>();
-    // The section crossing a line a third of the way down is the one being read.
-    const watch = new IntersectionObserver(
-      (entries) => {
-        for (const { target, isIntersecting } of entries) if (isIntersecting) inView.add(target.id); else inView.delete(target.id);
-        // Above the first section it's the first that's next, and below the last it's still the last.
-        const below = (document.getElementById("boards")?.getBoundingClientRect().top ?? 0) < 0;
-        setHere(SECTIONS.find(([id]) => inView.has(id))?.[0] ?? (below ? "boards" : "bags"));
-      },
-      { rootMargin: "-33% 0px -66% 0px" },
-    );
-    for (const [id] of SECTIONS) watch.observe(document.getElementById(id)!);
-    return () => watch.disconnect();
-  }, []);
   return (
     <nav className="jump" aria-label="On this page">
       <div className="wide">
         {SECTIONS.map(([id, name]) => (
-          <Link key={id} to={{ search, hash: `#${id}` }} replace aria-current={here === id ? "true" : undefined}>
+          <Link key={id} to={{ search, hash: `#${id}` }} aria-current={here === id ? "true" : undefined}>
             {name}
           </Link>
         ))}

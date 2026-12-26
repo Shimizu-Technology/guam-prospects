@@ -98,17 +98,18 @@ export function Items() {
                     ? "These come closest. Your question goes as you typed it."
                     : answer.head}
           </p>
-          {whole && (
+          {answer && (
             <div className="items-none">
-              {near.length > 0 && answer.head && <h2>{answer.head}</h2>}
-              {answer.say && !found.length && <p>{answer.say}</p>}
-              <button type="button" className="button" onClick={() => ask(askAnyway(answer))}>
-                {near.length || found.length ? "Ask about this search" : "Ask a question"}
-              </button>
+              {near.length > 0 && !found.length && answer.head && <h2>{answer.head}</h2>}
+              {answer.say && <p>{answer.say}</p>}
+              {[...found, ...near].some((one) => one.group === "lids") && <p>Check the size and rim beside each lid against your cup.</p>}
+              {whole && (
+                <button type="button" className="button" onClick={() => ask(askAnyway(answer))}>
+                  {near.length || found.length ? "Ask about this search" : "Ask a question"}
+                </button>
+              )}
             </div>
           )}
-          {answer?.say && found.length > 0 && <p className="items-without">{answer.say}</p>}
-          {answer && [...found, ...near].some((one) => one.group === "lids") && <p className="items-check">Check the size and rim beside each lid against your cup.</p>}
           {!open && link && (
             <Link className="items-drawn" to={`${BASE}${link.to}`}>
               {link.say}

@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { CupFamily, LidTop } from "../Caliper";
 import { ASK_WHICH, BY_NAME, fitNote, NO_LID, RIMS, thing } from "../fit";
 import { BASE, codeOf, CONTACT, item, packOf, subjectOf, useAsk, type Subject } from "../lib";
 import { Tight } from "../parts";
 import { GENERIC, pairSubject, versionOf } from "../pairs";
+import { useHere } from "../useHere";
 
 /** The case pack, short enough for a column on the wall print: "1,000/cs". The sleeve count stays on the page. */
 const shortPack = (id: number) => (packOf(item(id)) || "Ask").replace(/ per case$/, "/cs").replace(/ \(.*\)$/, "").replace(/ packs of /, " × ");
@@ -63,49 +64,46 @@ const lidEntry = (id: number, note?: string) => {
 /** The parts of the chart that aren't sorted by rim. */
 const MORE: [id: string, name: string][] = [...BY_NAME.map((set) => [set.id, set.short] as [string, string]), ["ask", "Ask which lid"], ["none", "No lid listed"]];
 
+const PARTS = [...RIMS.map((rim) => `set-${rim.mm}`), ...MORE.map(([id]) => `set-${id}`)];
+const show = (id: string) => document.getElementById(id === "all" ? PARTS[0]! : `set-${id}`)?.scrollIntoView();
+
 export function Lids() {
   const [params, setParams] = useSearchParams();
   const wanted = params.get("set") ?? "";
   const set = wanted === "all" || MORE.some(([id]) => id === wanted) || RIMS.some((r) => String(r.mm) === wanted) ? wanted : "98";
 
-  // A link to one part goes to it. A phone shows only that part, so it stays at the top.
+  // A link to one part goes to it. Back is already where the page was left.
+  const { key } = useLocation();
+  const cameBack = useNavigationType() === "POP" && key !== "default";
   useEffect(() => {
-    if (wanted && window.matchMedia("(min-width: 700px)").matches) document.getElementById(`set-${wanted}`)?.scrollIntoView();
+    if (wanted && !cameBack) show(wanted);
     // Only on arrival: picking a part here scrolls by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** A phone shows one part at a time. A wide screen shows all of it and goes to the part picked. */
+  /** Goes to the part picked. A phone shows only that part. Each one is a step Back can return from. */
   function pick(id: string) {
-    const wide = window.matchMedia("(min-width: 700px)").matches;
-    const rim = RIMS.some((r) => String(r.mm) === id);
-    // On a phone the other parts are picked below the rows, so Back returns to them.
-    setParams({ set: id }, { replace: wide || rim, preventScrollReset: true });
-    if (wide || !rim) goTo.current = id;
-    // The part already showing still scrolls into view.
-    if (id === set) arrive();
+    if (id === set) return show(id);
+    goTo.current = id;
+    setParams({ set: id }, { preventScrollReset: true });
   }
   const goTo = useRef("");
-  function arrive() {
-    if (goTo.current) document.getElementById(goTo.current === "all" ? "chart-parts" : `set-${goTo.current}`)?.scrollIntoView();
-    goTo.current = "";
-  }
   // Scrolls once the picked part is on the page.
-  useLayoutEffect(arrive, [set]);
+  useLayoutEffect(() => {
+    if (goTo.current) show(goTo.current);
+    goTo.current = "";
+  }, [set]);
   const away = (...ids: string[]) => (set === "all" || ids.includes(set) ? undefined : "");
 
-  const more = (
-    <>
-      {MORE.map(([id, name]) => (
-        <button key={id} type="button" aria-pressed={set === id} onClick={() => pick(id)}>
-          {name}
-        </button>
-      ))}
-      <button type="button" className="lineup-all" aria-pressed={set === "all"} onClick={() => pick("all")}>
-        Whole chart
-      </button>
-    </>
-  );
+  const here = useHere(PARTS);
+  // The bar takes on the rim sizes once the row of lids has scrolled away.
+  const rims = useRef<HTMLDivElement>(null);
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver(([entry]) => setPast(!entry!.isIntersecting && entry!.boundingClientRect.top < 0));
+    watch.observe(rims.current!);
+    return () => watch.disconnect();
+  }, []);
   const print = (
     <button type="button" className="button" onClick={() => window.print()}>
       Print it for the wall
@@ -118,13 +116,13 @@ export function Lids() {
         <h1>Cup and lid chart</h1>
         <div>
           <p className="chart-from">From Evertrade's October 2024 list</p>
-          <p>Every match here is one that list gives. Where it isn't clear, the chart says to ask.</p>
+          <p>Every pair here is one that list gives. Where it isn't clear, the chart says to ask.</p>
           {print}
         </div>
       </div>
 
-      <nav className="lineup" id="chart-parts" aria-label="Cups by rim size">
-        <div className="wide lineup-rims">
+      <nav className="lineup" aria-label="Cups by rim size">
+        <div className="wide lineup-rims" ref={rims}>
           {RIMS.map((r) => (
             <button key={r.mm} type="button" aria-pressed={set === String(r.mm)} onClick={() => pick(String(r.mm))} style={{ flexGrow: r.mm, ["--rim" as string]: r.mm }} aria-label={`${r.mm} millimeter rim${r.lids[0]!.noRim ? ", lid not confirmed" : ""}`}>
               <svg viewBox={`0 0 ${r.mm} ${r.mm}`} aria-hidden="true" data-unsure={r.lids[0]!.noRim ? "" : undefined}>
@@ -137,7 +135,35 @@ export function Lids() {
           ))}
         </div>
         <div className="lineup-more">
-          <div className="wide">{more}</div>
+          <h2>Other cups</h2>
+          <div>
+            {MORE.map(([id, name]) => (
+              <button key={id} type="button" aria-pressed={set === id} onClick={() => pick(id)}>
+                {name}
+              </button>
+            ))}
+            <button type="button" aria-pressed={set === "all"} onClick={() => pick("all")}>
+              Whole chart
+            </button>
+          </div>
+        </div>
+      </nav>
+      <nav className="jump chart-bar" aria-label="Parts of this chart" data-past={past ? "" : undefined}>
+        <div className="wide">
+          <span className="chart-bar-rims">
+            {RIMS.map((r) => (
+              <button key={r.mm} type="button" aria-label={`${r.mm} millimeter rim`} aria-current={here === `set-${r.mm}` ? "true" : undefined} onClick={() => pick(String(r.mm))}>
+                {r.mm}
+              </button>
+            ))}
+            <span>mm</span>
+          </span>
+          {MORE.map(([id, name]) => (
+            <button key={id} type="button" aria-current={past && here === `set-${id}` ? "true" : undefined} onClick={() => pick(id)}>
+              {name.split(/ (?=cups|listed)/)[0]}
+              {/ (?:cups|listed)$/.test(name) && <span>&nbsp;{/\w+$/.exec(name)![0]}</span>}
+            </button>
+          ))}
         </div>
       </nav>
 
@@ -241,12 +267,7 @@ export function Lids() {
           <h3>No lid listed</h3>
           <ul className="chart-none">{NO_LID.map((id) => cupEntry(id, "Is there a lid for this?"))}</ul>
         </section>
-        {/* A phone picks the other parts here, after the rows it came for. */}
-        <div className="chart-parts">
-          <h2>Other cups</h2>
-          <nav aria-label="Other parts of this chart">{more}</nav>
-          {print}
-        </div>
+        <div className="chart-print">{print}</div>
         <p className="chart-end">
           Not here? <Link to={`${BASE}/items`}>Search all the items</Link> or call <a href={CONTACT.tel}>{CONTACT.phone}</a>.
         </p>

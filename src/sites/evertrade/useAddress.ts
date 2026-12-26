@@ -21,7 +21,8 @@ export function useAddress(): (changes: Changes) => void {
       const params = new URLSearchParams(window.location.search);
       for (const [name, value] of Object.entries(changes)) if (value) params.set(name, value); else params.delete(name);
       const search = params.size ? `?${params}` : "";
-      if (search !== window.location.search) navigate({ search, hash: window.location.hash }, { replace: true, preventScrollReset: true });
+      // Without a #section: with one, the page would jump to its top on each choice, and Back would lose the place.
+      if (search !== window.location.search) navigate({ search }, { replace: true, preventScrollReset: true });
     };
   });
   useEffect(() => {

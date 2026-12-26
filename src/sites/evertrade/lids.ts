@@ -214,7 +214,7 @@ export function readLids(query: string): LidQuery | null {
   const cupTyped = typedCodes.some((word) => cupByCode(word) !== undefined);
   if (!lidTyped && !/\blids?\b/.test(text) && !(/\bcups?\b/.test(text) && (fits || /\b(tops?|covers?)\b/.test(text))) && !(fits && cupTyped)) return null;
   const lidWord = /\b(?:lids?|tops?|covers?)\b/.test(text);
-  text = text.replace(/\bsouffl[eé]\b/g, "souffle").replace(/fi[nñ]adene/g, "finadene").replace(/\bno[- ]holes?\b|\bwithout (?:a |the )?(?:straw )?holes?\b|\bsolid\b|\bclosed\b/g, " nohole ").replace(/\bstraw[- ]?less\b/g, " strawless ");
+  text = text.replace(/\bsouffl[eé]\b/g, "souffle").replace(/fi[nñ]adene/g, "finadene").replace(/\bno[- ](?:straw[- ])?(?:holes?|slots?)\b|\bwithout (?:a |the )?(?:straw )?holes?\b|\bsolid\b|\bclosed\b/g, " nohole ").replace(/\bstraw[- ]?less\b/g, " strawless ");
   const out: LidQuery = { said: text, noun: "", ounces: [], style: [], odd: [], cupCodes: [], lidCodes: [], rims: [], anti: [], banned: [], fit: FIT.test(text) || /\blid for\b/.test(text), list: false };
   text = text.replace(/\b(?:not|no|without|except)\s+(?:the\s+|a\s+)?([\w-]+)((?:\s+or\s+[\w-]+)*)/g, (all, first: string, more: string) => {
     const names = [first, ...more.split(/\s+or\s+/).filter(Boolean)];
@@ -515,6 +515,8 @@ function pairSays(ids: number[], cup: number): { yes: boolean; say: string } {
   if (lid.mm && fit.mm) return { yes: false, say: lid.mm === fit.mm ? `Both have a ${fit.mm} mm rim, but ${a} is listed for ${lid.from}–${lid.to} oz and ${b} is ${item(cup).size}. Ask to be sure.` : `The rims differ. ${a} is ${lid.mm} mm and ${b} is ${fit.mm} mm.` };
   if (lid.id === 192 && fit.mm === 80) return { yes: false, say: NO_RIM };
   if (ids.includes(190) && cup === 189) return { yes: false, say: `The list says ${a} does not fit the 1 oz tall cup.` };
+  const which = ASK_WHICH.find((set) => set.cups.includes(cup) && ids.some((id) => set.lids.includes(id)));
+  if (which) return { yes: false, say: which.say };
   return { yes: false, say: `The list doesn't give ${a} for ${b}.` };
 }
 /** One lid and one cup in an order that aren't listed together. */
