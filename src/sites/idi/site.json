@@ -17,8 +17,8 @@
   },
   "imagery": {
     "hero": {
-      "image": "orange-wide",
-      "mobileImage": "orange-phone",
+      "image": "orange-phone",
+      "media": "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)",
       "alt": "An orange, close up, with its stem scar."
     }
   },

@@ -10,7 +10,7 @@ export const FILLER = list("a an the do does you have got carry sell any some pl
 /** Everyday question words. They don't stop a match being a match, but they do stay in the message. */
 export const TALK = list(
   "what whats which kind kinds type types sort flavor flavors is are was how much many price prices pricing cost costs can could would will i im id get where wheres find there to order buy want looking look for size sizes " +
-    "come comes in left available stock today now guys hi hello hey hafa adai thanks thank us me my our your it its like still all show tell about right sir maam check know if on this that they them with anyone someone item items product products per each",
+    "come comes in left available stock today now guys hi hello hey hafa adai thanks thank us me my our your it its like still all show tell about right sir maam check know if on this that they them with anyone someone item items product products per each one ones only just instead",
 );
 
 /** More words of asking. They are never a misspelled item, and they keep the text as typed. */
@@ -21,11 +21,15 @@ export const ASKING = list(
 /** The same word written another way. */
 export const SAME: Record<string, string> = {
   doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", chef: "lechef", lechef: "lechef",
-  snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", tastycake: "tastykake", tastykakes: "tastykake",
+  snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", weat: "wheat", wheet: "wheat", tastycake: "tastykake", tastykakes: "tastykake",
 };
 
 /** Two or three words that are one thing. Written as they're read: lowercase, no apostrophes, single spaces. */
 export const PAIRS: [RegExp, string][] = [
+  [/\b(?:any ?thing|every ?thing|all|whatever) (?:but|except(?: for)?|other than|besides|minus)\b/g, "allbut"],
+  [/\b(all|any|every) ([a-z]+) but\b/g, "$1 $2 without"],
+  [/\b(?:other than|besides|apart from|excluding|nothing with|leave out|hold the)\b/g, "without"],
+  [/\b(?:dont|do not) (?:want|need|like)\b/g, "no"],
   [/\bhot ?dogs? (?:rolls?)\b/g, "hotdog bun"],
   [/\b(?:ham)?burger rolls?\b/g, "hamburger bun"],
   [/\bhot ?dogs?\b/g, "hotdog"],
@@ -129,3 +133,10 @@ export const REAL = list(
 );
 
 export const MONTHS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+
+/** Leaving one of these out also leaves out the names that all but say it. */
+export const IMPLIES: Record<string, string[]> = { chocolate: ["fudge", "oreo", "brownie"], sesame: ["everything"] };
+
+/** Eggs, meat and seafood. IDI's own sign-up form lists them; this page's list is breads and pastries. */
+export const OTHER_SALES =
+  /\b(?:eggs?|(?:ground )?(?:beef|pork|turkey|chicken|lamb)|chickens?|poultry|meats?|seafood|shellfish|steaks?|ribs|brisket|bacon|ham|sausages?|salmon|tuna|fish|shrimps?|prawns?|crabs?|lobsters?|squid|octopus|scallops?|mussels?|clams?|oysters?|tilapia|mahi)\b/;

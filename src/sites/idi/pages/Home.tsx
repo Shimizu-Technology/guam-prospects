@@ -47,7 +47,7 @@ export function HomePage() {
       <section className="islands">
         <div className="id-wrap">
           <h2>We serve customers on five islands.</h2>
-          <p>Tap yours to preview a question for Sales.</p>
+          <p>Pick yours to preview a question for Sales.</p>
         </div>
         <ul className="liner">
           {ISLANDS.map((name) => (
@@ -91,12 +91,12 @@ export function HomePage() {
         <div>
           <PickupLead />
           <Holidays />
+          <p className="visit-call">
+            <span>Call sales</span>
+            <a href={SALES.tel}>{SALES.phone}</a>
+          </p>
         </div>
         <Desks />
-        <p className="visit-call">
-          <span>Call sales</span>
-          <a href={SALES.tel}>{SALES.phone}</a>
-        </p>
       </section>
     </Page>
   );

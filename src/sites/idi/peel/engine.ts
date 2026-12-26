@@ -247,7 +247,8 @@ export class PeelEngine {
     const size = 1024;
     const flat = document.createElement("canvas");
     flat.width = flat.height = size;
-    const ctx = flat.getContext("2d");
+    // Kept off the graphics card: finding the sticker's edge would otherwise wait on it.
+    const ctx = flat.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
     const wide = size / PAD;
     ctx.drawImage(art, (size - wide) / 2, (size - wide) / 2, wide, wide);
@@ -330,6 +331,11 @@ export class PeelEngine {
     this.hand = { x, y };
     this.trail.push({ x, y, at });
     while (this.trail.length > 2 && at - (this.trail[0]?.at ?? at) > 90) this.trail.shift();
+  }
+
+  /** The page took the finger over to scroll, so the sheet lies back down. */
+  cancel(): void {
+    if (this.phase === "drag") this.settle("back");
   }
 
   up(at: number): void {

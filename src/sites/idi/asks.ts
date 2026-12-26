@@ -1,24 +1,19 @@
-import { AS_OF, sheetById, type Bread, type Sheet } from "./data";
-import { onlyNames, type Found, type Help } from "./find";
+import { AS_OF, type Bread, type Sheet } from "./data";
+import type { Found, Help } from "./find";
 
-/**
- * If the buyer typed anything, the question is exactly that. The one exception is a name copied off the page and
- * nothing else: that gets the plain standard question. The rows beside it only ever say which item was picked.
- */
+/** If the buyer typed anything, the question is exactly that. A plain one opens only when they typed nothing. */
 export interface Ask {
   title: string;
   about: [string, string][];
   question: string;
-  /** The search it came from. */
+  /** The search it came from, when the question is their own text. */
   typed?: string;
-  /** The question is their own text. */
-  own?: boolean;
+  /** A plain question offered under theirs. They add it, or not. */
+  suggest?: string;
 }
 
-const question = (typed: string, by: Bread | Sheet, standard: string) => {
-  const own = typed.trim() !== "" && !onlyNames(typed, by);
-  return { question: own ? typed.trim() : standard, typed, own };
-};
+const PLAIN = "What does this cost, and is it available now?";
+const question = (typed: string, standard: string) => (typed.trim() ? { question: typed.trim(), typed, suggest: PLAIN } : { question: standard });
 
 export const askSheet = (s: Sheet, typed = ""): Ask => ({
   title: `Ask about the ${s.inline} sheet`,
@@ -26,7 +21,7 @@ export const askSheet = (s: Sheet, typed = ""): Ask => ({
     ["Price sheet", s.name],
     ["Last changed", `${s.changed}, as of ${AS_OF}`],
   ],
-  ...question(typed, s, `Please send me the current ${s.inline} price sheet.`),
+  ...question(typed, `Please send me the current ${s.inline} price sheet.`),
 });
 
 export const askIsland = (island: string): Ask => ({
@@ -35,28 +30,29 @@ export const askIsland = (island: string): Ask => ({
   question: `We’re on ${island}. How do we order from you, and how do orders get to us?`,
 });
 
-export const askBread = (b: Bread, typed = ""): Ask => ({
+/** `close` says the row wasn't quite what they typed, so the two don't seem to disagree. */
+export const askBread = (b: Bread, typed = "", close = false): Ask => ({
   title: `Ask about ${b.name}`,
   about: [
-    ["Item", b.size ? `${b.name}, ${b.size}` : b.name],
+    [close ? "Closest item listed" : "Item", b.size ? `${b.name}, ${b.size}` : b.name],
     ["Brand", b.brand],
     ["Pack", b.pack],
   ],
-  ...question(typed, b, "What does this cost, and is it available now?"),
+  ...question(typed, PLAIN),
 });
 
-export const askAnything = (typed: string): Ask => ({ title: "Ask a question", about: [], question: typed.trim(), typed, own: true });
+/** Hours and addresses have no price, so those questions get no suggestion. */
+export const askAnything = (typed: string, service = false): Ask => ({ title: "Ask a question", about: [], ...question(typed, ""), ...(service && { suggest: undefined }) });
 
 /** What an answer is about, for searches that asked nothing about an item. */
-const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", address: "Where we are", contact: "Phone and email", accounts: "Accounting", islands: "The islands we serve", sheets: "Price sheets" };
+const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", address: "Where we are", contact: "Phone, fax and email", accounts: "Accounting", join: "New customers", islands: "The islands we serve", sheets: "Price sheets" };
 
 /** Says how much of the search was understood, and never what an item is. */
-export function headline({ typed, matches, all, closest, need, sheet, help }: Found): string {
+export function headline({ matches, all, closest, need, sheet, help, other }: Found): string {
   if (need) return "We can’t tell from here. Ask us.";
-  if (all) return `${matches.length} ${matches.length === 1 ? "item" : "items"}`;
-  const card = sheetById(sheet ?? null);
-  if (card && onlyNames(typed, card)) return "1 price sheet";
-  if (matches.length + closest.length > 0 || card) return "These come closest. Your question goes as you typed it.";
+  if (all) return matches.length === 0 ? "1 price sheet" : `${matches.length} ${matches.length === 1 ? "item" : "items"}`;
+  if (matches.length + closest.length > 0 || sheet) return "These come closest. Your question goes as you typed it.";
   if (help) return ANSWERS[help];
+  if (other) return `This list is breads and pastries. Ask Sales about ${other === "egg" ? "eggs" : other}.`;
   return "We couldn’t match that wording. Ask us.";
 }

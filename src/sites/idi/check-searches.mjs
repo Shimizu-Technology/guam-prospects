@@ -2,7 +2,7 @@
  * Checks the bread search and every message it can lead to. `node src/sites/idi/check-searches.mjs`
  * 1. Every search in searches.txt gives the rows and the pointer written beside it.
  * 2. Every name, brand, size and pack printed on the page, however it's spaced, brings up its own row first.
- * 3. The question is exactly what they typed, and the rows beside it say only what was picked.
+ * 3. The question is exactly what they typed, with no exceptions, and the rows beside it say only what was picked.
  * `--write` rewrites the expected results from the current ones; read the diff before keeping it.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -31,7 +31,7 @@ const abbreviate = (rows) => {
 };
 const result = (typed) => {
   const f = find(typed);
-  return [abbreviate(f.matches), abbreviate(f.closest), f.need ? "can’t tell" : [f.sheet && `${f.sheet} sheet`, f.help && `show ${f.help}`].filter(Boolean).join(", ")].join(" | ").trimEnd();
+  return [abbreviate(f.matches), abbreviate(f.closest), f.need ? "can’t tell" : [f.sheet && `${f.sheet} sheet`, f.help && `show ${f.help}`, f.other && `ask Sales about ${f.other}`].filter(Boolean).join(", ")].join(" | ").trimEnd();
 };
 const searches = lines.filter((l) => l.trim() && !/^[#*]/.test(l)).map((l) => l.split(" | ")[0].trim());
 if (process.argv.includes("--write")) writeFileSync(file, lines.map((l) => (l.trim() && !/^[#*]/.test(l) ? `${l.split(" | ")[0].trim()} | ${result(l.split(" | ")[0].trim())}` : l)).join("\n"));
@@ -74,36 +74,25 @@ for (const b of BREADS) {
   }
 }
 
-/* 3. The question is what they typed, to the letter. Only a name copied off the page and nothing else gets the standard one. */
+/* 3. The question is what they typed, to the letter. Nothing typed gets the plain one. */
 let messages = 0;
-let standard = 0;
-/** This keeps its own idea of a name, so a mistake in the site can't hide here. */
-const letters = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&|\band\b/g, " ").replace(/[^a-z0-9 ]/g, "").split(/\s+/).map((w) => w.replace(/s$/, "")).join("");
-const far = (a, b) => {
-  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i += 1) for (let j = 1, corner = row[0], up = (row[0] = i); j <= b.length; j += 1) [corner, up] = [row[j], (row[j] = Math.min(row[j] + 1, up + 1, corner + (a[i - 1] === b[j - 1] ? 0 : 1)))];
-  return row[b.length];
-};
-const isName = (typed, names) => names.some((n) => letters(typed) === letters(n) || (typed.trim().split(/\s+/).length === n.replace(/ &/, "").split(" ").length && far(letters(typed), letters(n)) <= 3));
 const follow = (typed) => {
   const f = find(typed);
   const rows = [...f.matches, ...f.closest];
   const head = headline(f);
   if (/match(?:es)?\b(?! that wording)|closest(?!\. Your question goes as you typed it\.)/i.test(head)) failures["not their words"].push(`“${typed}” is headed “${head}”`);
   const all = [
-    ...rows.map((b) => [askBread(b, typed), [b.name, b.brand, b.brand.replace(" Bakery", ""), `${b.brand} ${b.name}`, `${b.name} ${b.brand}`], ["Item", "Brand", "Pack"], [b.name, b.brand, b.pack]]),
-    ...(f.sheet ? [sheetById(f.sheet)] : []).map((s) => [askSheet(s, typed), [`${s.name} price sheet`, `${s.name} sheet`, `${s.tag} price sheet`, `${s.tag} sheet`], ["Price sheet", "Last changed"], [s.name, s.changed]]),
-    [askAnything(typed), [], [], []],
+    ...f.matches.map((b) => [askBread(b, typed, !f.all), ["Item|Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.pack]]),
+    ...f.closest.map((b) => [askBread(b, typed, true), ["Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.pack]]),
+    ...(f.sheet ? [sheetById(f.sheet)] : []).map((s) => [askSheet(s, typed), ["Price sheet", "Last changed"], [s.name, s.changed]]),
+    [askAnything(typed), [], []],
   ];
-  for (const [ask, names, labels, values] of all) {
+  for (const [ask, labels, values] of all) {
     messages += 1;
     const wrong = (why) => failures["not their words"].push(`“${typed}” to ${ask.title}: ${why}`);
     // Every row beside it is printed on the item that was picked.
-    if (ask.about.map(([k]) => k).join() !== labels.join() || !ask.about.every(([, v], i) => v.startsWith(values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
-    if (ask.question === typed.trim() && ask.own) continue;
-    standard += 1;
-    if (ask.own || !isName(typed, names)) wrong(`says “${ask.question}”`);
-    if (head.startsWith("These")) wrong(`the heading promised their own words`);
+    if (ask.about.length !== labels.length || !ask.about.every(([k, v], i) => labels[i].split("|").includes(k) && v.startsWith(values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
+    if (ask.question !== typed.trim() || ask.typed !== typed) wrong(`says “${ask.question}”`);
   }
   return rows;
 };
@@ -117,7 +106,12 @@ for (const b of BREADS) {
   }
 }
 searches.forEach(follow);
-for (const b of BREADS) for (const typed of [b.name, `${b.brand} ${b.name}`, b.name.toUpperCase()]) if (askBread(b, typed).own) failures["not their words"].push(`${typed} alone didn’t get the standard question`);
+for (const b of BREADS) for (const typed of [b.name, `${b.brand} ${b.name}`, b.name.toUpperCase(), b.brand]) follow(typed);
+// An order longer than any box shows, with what matters most at the end.
+const order1200 = `${BREADS.map((b, i) => `${(i % 9) + 1} cases of ${b.name}`).join(", ")}, `.repeat(2).slice(0, 1150) + ", all by Friday 6 am. No substitutions and no peanuts.";
+follow(order1200);
+if (!find(order1200).need) failures.needs.push("the long order that ends in “no peanuts”");
+for (const b of BREADS) if (askBread(b).question !== "What does this cost, and is it available now?" || askBread(b).typed) failures["not their words"].push(`${b.name}, tapped with nothing typed`);
 for (const s of SHEETS) for (const t of [`${s.name} price sheet`, `${s.name} sheet for Rota`, `when did the ${s.inline} sheet change`]) if (find(t).sheet !== s.id) failures["expected results"].push(`${t} doesn’t go to ${s.name}`);
   else follow(t);
 
@@ -133,6 +127,6 @@ for (const [what, list] of Object.entries(failures)) for (const f of list.slice(
 const count = (k) => failures[k].length;
 console.log(`${searches.length} written searches, ${count("expected results")} wrong.`);
 console.log(`${printed} searches made from what’s printed on ${BREADS.length} rows, ${count("printed text")} without their own row first.`);
-console.log(`${messages} messages from ${joined + searches.length} searches, ${count("not their words")} not exactly what was typed. ${standard} were a name alone, with the standard question.`);
+console.log(`${messages} messages from ${joined + searches.length} searches, ${count("not their words")} not exactly what was typed.`);
 console.log(`${BREADS.length * 24} searches with a diet or allergy word, ${count("needs")} offered a row.`);
 if (Object.values(failures).some((l) => l.length > 0)) process.exitCode = 1;

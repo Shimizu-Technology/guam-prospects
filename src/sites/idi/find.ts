@@ -1,26 +1,32 @@
 import { dietRequest } from "../../kit/diet";
-import { BREADS, type Bread, type Sheet, type SheetId } from "./data";
+import { BREADS, type Bread, type SheetId } from "./data";
 import { digits, plain, printed, read, type Measure } from "./measure";
-import { ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, KIN, KINDS, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
+import { ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, IMPLIES, KIN, KINDS, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
 
 /**
  * The bread search. Every word typed is either part of an item, an amount, or on one short list of filler.
  * That only decides which rows show and what the heading says. The question is always the buyer's own text (see `asks.ts`).
  */
-export type Help = "hours" | "address" | "contact" | "accounts" | "islands" | "sheets";
+export type Help = "hours" | "address" | "contact" | "accounts" | "join" | "islands" | "sheets";
 
 export interface Found {
   /** Exactly what was typed. */
   typed: string;
   /** Rows that are what was asked for, and nothing typed says otherwise. */
   matches: Bread[];
-  /** Every word typed is part of those rows, an amount or filler. */
+  /** Every word typed is part of those rows (or of the one sheet), an amount or filler. */
   all: boolean;
+  /** They named two or more things, so asking about the whole request comes before any one row. */
+  several: boolean;
   closest: Bread[];
   /** A price sheet they named, or the one that food would belong with. */
   sheet?: SheetId;
   /** The published answer to show. */
   help?: Help;
+  /** Eggs, meat or seafood, in their word. IDI's sign-up form lists those, and no sheet or row here covers them. */
+  other?: string;
+  /** A flavor was ruled out, and the rows left are only the ones whose names don't say it. */
+  byName: boolean;
   /** A diet, allergy or religious need. IDI's list prints none, so no row is offered beside it. */
   need: boolean;
 }
@@ -117,17 +123,32 @@ function mean(word: string, last: boolean): Omit<Token, "word"> {
 const LEAVE_OUT = new Set([...FLAVORS].filter((w) => !["mini", "large", "bear", "hotdog", "hamburger"].includes(w)));
 /** What's in an item. The list prints none of it, whether or not a food is being avoided. */
 const INSIDE = /\b(?:contains?|containing|ingredients?|nutrition\w*|calories?|cholesterol|keto|paleo|low carb|diabetics?|preservatives?|sugarless|unsweetened|(?:sugar|fat|salt|sodium|carb|caffeine) ?free|(?:low|no|reduced) (?:added )?(?:sodium|salt|sugar|fat|carbs?))\b/;
-const isNeed = (typed: string) =>
-  dietRequest(typed, { names: BREADS.flatMap((b) => [b.name, b.brand]), isFood: (w) => LEAVE_OUT.has(w) }) !== null || INSIDE.test(plain(typed).replace(/[^a-z0-9]+/g, " "));
+/** Left out, these are about what someone can eat, even when a name prints them. */
+const NEVER_BY_NAME = new Set(["nut", "peanut", "butter"]);
+
+/** A need the list can't answer. "Croissants without chocolate" isn't one: that's a choice between names, and it's in `bans`. */
+function isNeed(typed: string, bans: Token[][]): boolean {
+  if (INSIDE.test(plain(typed).replace(/[^a-z0-9]+/g, " "))) return true;
+  const ruled = new Set(bans.flat().flatMap((t) => [...t.means, single(t.word)]));
+  if ([...ruled].some((w) => NEVER_BY_NAME.has(w))) return true;
+  const diet = dietRequest(typed, { names: BREADS.flatMap((b) => [b.name, b.brand]), isFood: (w) => LEAVE_OUT.has(w) });
+  return diet !== null && !(diet.kind === "avoid" && diet.foods.every((f) => ruled.has(f) && (FLAVORS.has(f) || f in IMPLIES)));
+}
 
 const HELP: [Help, RegExp][] = [
+  ["join", /\b(?:(?:open|opening|new|start|create|set ?up|setup|apply for|get|make) (?:an? |up |my |our )*(?:new |wholesale |business |customer )*accounts?|(?:become|becoming|be) (?:an? )?(?:new )?(?:customer|client)|new (?:customer|client)s?|sign(?:ing)? ?up|register|registration)\b/],
   ["accounts", /\b(?:accounts?|accounting|invoices?|bills?|billing|statements?|payments?|pay|paying|credit)\b/],
   ["hours", /\b(?:hours?|open|opens|opening|closed?|closes|closing|holidays?|schedule|pickup|will ?call|what time)\b/],
   ["contact", /\b(?:phone|telephone|email|e mail|fax)\b/],
-  ["address", /\b(?:address|locations?|located|directions?|map|where are you|parking)\b/],
-  ["islands", /\b(?:deliver|delivers|delivery|deliveries|delivering|ship|ships|shipping|shipment|freight|islands?|saipan|rota|tinian|majuro)\b/],
+  ["address", /\b(?:address|locations?|located|directions?|map|where(?: \w+){0,2} are you|parking)\b/],
+  ["islands", /\b(?:deliver|delivers|delivery|deliveries|delivering|ship|ships|shipping|shipment|freight|islands?|guam|saipan|rota|tinian|majuro)\b/],
   ["contact", /\b(?:contact|numbers?|call|talk to)\b/],
 ];
+
+/** The list of prices itself, not a sheet of dough. */
+const DOC = /\bpricesheet\b|(?<!\b(?:pastry|dough|croissant|puff) )\bsheets?\b|\blists?\b/;
+/** The days IDI posts, by name. A row wins over these: "Christmas cookies". */
+const HOLIDAY = /\b(?:new ?years?|nye|christmas|xmas|half day)\b/;
 
 const SHEET_NAMES: [SheetId, RegExp][] = [
   ["air", /\bairflown\b/],
@@ -139,27 +160,54 @@ const SHEET_NAMES: [SheetId, RegExp][] = [
   ["lechef", /\b(?:lechef|bakery|bread|pastry|pastries)\b/],
 ];
 
+const NEGATION = /^(?:no|not|without|except|minus|allbut)$/;
+const isKindWord = (m: string) => KIND_WORDS.has(m) && !FORMS.has(m);
+
+/** Splits the request where it names another thing, and sets aside what it rules out. */
 function parse(typed: string) {
   const { found, words } = read(typed);
   const list = wordsOf(words);
+  const meant = (word: string, i: number): Token => ({ word, ...mean(word, i === list.length - 1 && !/\s$/.test(typed)) });
   const parts: Token[][] = [[]];
-  let not = 0;
+  /** Each ruled-out phrase: "without almond or chocolate" is two, "not the blueberry muffins" is one. */
+  const bans: Token[][] = [];
+  let mode = "";
+  let ruling = false;
   list.forEach((word, i) => {
     if (word === "|") return;
-    if (/^(?:and|or|plus|also|;)$/.test(word)) {
-      parts.push([]);
-      not = 0;
+    if (/^(?:and|or|nor|plus|also|;)$/.test(word)) {
+      const rest = list.slice(i + 1).filter((w) => w !== "|");
+      const end = rest.findIndex((w) => /^(?:and|or|nor|plus|also|;)$/.test(w));
+      const ahead = rest.slice(0, end < 0 ? undefined : end).map((w) => meant(w, -1));
+      const thing = ahead.some((t) => t.means.some(isKindWord));
+      ruling = mode === "allbut" || (mode !== "" && (word === ";" ? ahead.length === 1 && ahead[0]?.means.some((m) => FLAVORS.has(m)) === true : word === "and" ? !thing : /^n?or$/.test(word)));
+      if (ruling) bans.push([]);
+      else {
+        parts.push([]);
+        mode = "";
+      }
       return;
     }
-    const token: Token = { word, ...mean(word, i === list.length - 1 && !/\s$/.test(typed)), ...(not > 0 && !FILLER.has(word) ? { not: true } : {}) };
-    if (/^(?:without|except|minus)$/.test(word)) not = 9;
-    else if (/^(?:no|not)$/.test(word)) not = 1;
-    else if (!FILLER.has(word)) not -= 1;
+    const token: Token = /^(?:allbut|without|except)$/.test(word) ? { word, means: [] } : meant(word, i);
+    if (NEGATION.test(word)) {
+      mode = word;
+      ruling = true;
+      bans.push([]);
+    } else if (ruling && !FILLER.has(word)) {
+      const phrase = bans[bans.length - 1] as Token[];
+      token.not = true;
+      if (token.means.length > 0 || single(word) in IMPLIES) {
+        phrase.push(token);
+        // The food itself ends the phrase, unless a batter or a dough follows it.
+        const next = list[i + 1] ?? "";
+        if (token.means.some((m) => KIND_WORDS.has(m)) && !FORMS.has(single(next))) ruling = false;
+      } else if (phrase.length > 0 || /^(?:no|not)$/.test(mode)) ruling = false;
+    }
     (parts[parts.length - 1] as Token[]).push(token);
   });
   // "Muffins and muffin batter": one food's name is inside the other's, so an amount could belong to either.
-  const said = parts.flat().flatMap((t) => t.means.filter((m) => KIND_WORDS.has(m)));
-  return { again: new Set(said).size < said.length, measures: found, text: list.filter((w) => w !== ";").join(" "), parts: parts.filter((p) => p.length > 0), loose: list.filter((w) => w === "and" || w === "or" || w === "plus" || w === "also") };
+  const said = parts.flat().flatMap((t) => (t.not ? [] : t.means.filter((m) => KIND_WORDS.has(m))));
+  return { again: new Set(said).size < said.length, measures: found, text: list.filter((w) => w !== ";").join(" "), parts: parts.filter((p) => p.length > 0), bans: bans.filter((p) => p.length > 0), loose: list.filter((w) => w === "and" || w === "or" || w === "plus" || w === "also") };
 }
 
 const has = (k: Known, t: Token) => t.means.length > 0 && t.means.every((m) => k.says.has(m) || k.kinds.has(m) || (t.start === true && [...k.says, ...k.kinds].some((s) => s.startsWith(m))));
@@ -168,11 +216,15 @@ const strong = (t: Token) => !t.not && t.means.some((m) => (KIND_WORDS.has(m) &&
 const branded = (t: Token) => !t.not && t.means.some((m) => BRAND_WORDS.has(m));
 const fits = (k: Known, m: Measure) => m.keys.some((key) => k.sizes.has(key));
 
+/** Whether a row is one they ruled out. A phrase with the food in it has to fit whole; flavors count one by one. */
+const says = (k: Known, t: Token) => has(k, t) || (IMPLIES[single(t.word)] ?? t.means.flatMap((m) => IMPLIES[m] ?? [])).some((w) => k.says.has(w));
+const hasKind = (phrase: Token[]) => phrase.some((t) => t.means.some((m) => KIND_WORDS.has(m)));
+const ruledOut = (k: Known, bans: Token[][]) => bans.some((phrase) => (hasKind(phrase) ? phrase.every((t) => says(k, t)) : phrase.some((t) => says(k, t))));
+
 /** The rows for one part of the request, best first. */
-function rows(part: Token[], measures: Measure[], numbers: Measure[]): { proper: Known[]; rest: Known[]; plain: boolean } {
+function rows(pool: Known[], part: Token[], measures: Measure[], numbers: Measure[]): { proper: Known[]; rest: Known[]; plain: boolean } {
   const said = part.filter((t) => t.means.length > 0 && !t.not);
-  const banned = part.filter((t) => t.not && t.means.length > 0);
-  const pool = LIST.filter((k) => !banned.some((t) => has(k, t)));
+  const banned = part.some((t) => t.not && t.means.length > 0);
   const sort = (list: Known[]) =>
     list
       .map((k, i) => ({
@@ -181,6 +233,7 @@ function rows(part: Token[], measures: Measure[], numbers: Measure[]): { proper:
         n:
           (said.map((t) => t.means.join(" ")).join(" ").includes(k.name) ? 50 : 0) +
           said.filter((t) => has(k, t)).length * 4 +
+          said.filter((t) => says(k, t)).length +
           measures.filter((m) => fits(k, m)).length * 9 +
           measures.filter((m) => m.keys.some((key) => k.packs.has(key))).length +
           part.filter((t) => t.means.length === 0 && [...k.says].some((s) => s.length > 2 && t.word.startsWith(s))).length * 2 +
@@ -201,7 +254,7 @@ function rows(part: Token[], measures: Measure[], numbers: Measure[]): { proper:
   const brands = guarded.filter(branded);
   const other = part.filter((t) => t.means.length === 0 && !FILLER.has(t.word) && !TALK.has(t.word));
   if (guarded.length < said.length && strongs.length === 0) return { proper: [], rest: [], plain: false };
-  if (strongs.length === 0 && brands.length === 0 && other.length > 0) return { proper: [], rest: [], plain: false };
+  if (strongs.length === 0 && brands.length === 0 && other.some((t) => !NEGATION.test(t.word))) return { proper: [], rest: [], plain: false };
 
   const kinds = said.filter((t) => t.means.some((m) => KIND_WORDS.has(m) || (t.start === true && [...KIND_WORDS].some((s) => s.startsWith(m)))));
   const firm = said.filter((t) => !t.means.every((m) => SOFT.has(m)) || strongs.length === 0);
@@ -220,14 +273,18 @@ function rows(part: Token[], measures: Measure[], numbers: Measure[]): { proper:
       const each = ends.flatMap((t) => {
         const upTo = part.slice(from, part.indexOf(t) + 1);
         from = part.indexOf(t) + 1;
-        const got = rows(upTo, [], []);
+        const got = rows(pool, upTo, [], []);
         return [...got.proper, ...got.rest];
       });
       return { proper: [], rest: each, plain: false };
     }
     const heads = strongs.length > 0 ? strongs : brands;
     const head = heads.filter(strong).pop() ?? heads[heads.length - 1];
-    if (head) rest.push(...sort(pool.filter((k) => (strongs.length > 0 ? isKind(k, head) : has(k, head)))));
+    const flavored = said.filter((t) => t.means.every((m) => FLAVORS.has(m)));
+    // Banana bread is nearer to a banana muffin than to a hot dog bun.
+    const bread = head?.means.some((m) => m === "bread" || m === "loaf") ? sort(pool.filter((k) => flavored.some((t) => has(k, t)))) : [];
+    if (bread.length > 0) rest.push(...bread);
+    else if (head) rest.push(...sort(pool.filter((k) => (strongs.length > 0 ? isKind(k, head) : has(k, head)))));
     else {
       const count = (k: Known) => said.filter((t) => has(k, t)).length;
       const most = Math.max(...pool.map(count));
@@ -235,12 +292,12 @@ function rows(part: Token[], measures: Measure[], numbers: Measure[]): { proper:
     }
   }
   const flavorOnly = strongs.length === 0 && brands.length === 0 && said.every((t) => t.means.every((m) => FLAVORS.has(m)));
-  return { proper: flavorOnly ? [] : proper, rest: flavorOnly ? [...proper, ...rest] : rest, plain: other.length === 0 && banned.length === 0 };
+  return { proper: flavorOnly ? [] : proper, rest: flavorOnly ? [...proper, ...rest] : rest, plain: other.length === 0 && !banned };
 }
 
 function sheetFor(text: string, tokens: Token[], strongs: boolean): SheetId | undefined {
   const named = SHEET_NAMES.find(([, re]) => re.test(text))?.[0];
-  const doc = /\bpricesheet\b|\bsheets?\b|\blists?\b|\bpdf\b|\bprices?\b/.test(text);
+  const doc = DOC.test(text) || /\bpdf\b|\bprices?\b/.test(text);
   if (named && doc && !/\b(?:croissant|dough|puff)/.test(text)) return named;
   if (/\bsnacks?\b/.test(text)) return "snack";
   if (tokens.some((t) => OTHER_BREADS.has(single(t.word)) && !t.not) && strongs) return "lechef";
@@ -256,13 +313,18 @@ function sheetFor(text: string, tokens: Token[], strongs: boolean): SheetId | un
   return read.some((w) => OTHER_BREADS.has(w)) && !read.some((w) => OTHER_AFTER.has(w)) ? "lechef" : undefined;
 }
 
+/** "Bagels croissants muffins": how many foods are named with no row being all of them. */
+const heads = (tokens: Token[]) => {
+  const said = tokens.filter(strong);
+  return LIST.some((k) => said.every((t) => has(k, t))) ? 1 : said.length;
+};
 const uniq = (list: Known[]) => [...new Set(list)].map((k) => k.bread);
 
 export function find(typed: string): Found {
-  const need = isNeed(typed);
-  if (need) return { typed, matches: [], all: false, closest: [], need };
-
-  const { measures, text, parts, loose, again } = parse(typed);
+  const { measures, text, parts, bans, loose, again } = parse(typed);
+  const nothing: Found = { typed, matches: [], all: false, several: false, closest: [], byName: false, need: true };
+  if (isNeed(typed, bans)) return nothing;
+  const pool = LIST.filter((k) => !ruledOut(k, bans));
   const tokens = parts.flat();
   const sizes = measures.filter((m) => m.type === "size");
   const amounts = measures.filter((m) => m.type === "amount");
@@ -275,53 +337,44 @@ export function find(typed: string): Found {
   let proper: Known[] = [];
   let rest: Known[] = [];
   let whole = true;
-  const joined = rows(parts.flat(), sizes.length > 0 ? sizes : [], numbers);
+  const joined = rows(pool, parts.flat(), sizes.length > 0 ? sizes : [], numbers);
   const everything = parts.length > 1 && !again && LIST.some((k) => tokens.filter((t) => t.means.length > 0 && !t.not).every((t) => has(k, t)));
   if (parts.length < 2 || everything) ({ proper, rest, plain: whole } = joined);
   else {
-    const split = parts.map((p) => rows(p, parts.length > 1 ? [] : sizes, []));
+    const split = parts.map((p) => rows(pool, p, parts.length > 1 ? [] : sizes, []));
     rest = split.flatMap((s) => [...s.proper, ...s.rest]);
     whole = false;
   }
-  if (alone.length > 0 && tokens.every((t) => TALK.has(t.word) || FILLER.has(t.word))) proper = LIST.filter((k) => alone.every((m) => fits(k, m) || (m.type === "number" && k.digits.has(m.keys[0] ?? ""))));
+  if (alone.length > 0 && tokens.every((t) => TALK.has(t.word) || FILLER.has(t.word))) proper = pool.filter((k) => alone.every((m) => fits(k, m) || (m.type === "number" && k.digits.has(m.keys[0] ?? ""))));
 
   const strongs = [...proper, ...rest].length > 0 && tokens.some((t) => strong(t) || branded(t) || t.means.some((m) => FORMS.has(m)));
   const kin = [...proper, ...rest].length === 0 ? tokens.map((t) => KIN[single(t.word)]).filter((k) => k !== undefined) : [];
-  if (kin.length > 0) rest = LIST.filter((k) => kin.some((w) => k.kinds.has(w)));
+  if (kin.length > 0) rest = pool.filter((k) => kin.some((w) => k.kinds.has(w)));
 
   const extra = again || numbers.length > 0 || measures.some((m) => m.type === "date") || (loose.length > 0 && !everything);
-  const sheet = sheetFor(text, tokens, strongs);
-  const doc = /\bpricesheet\b|\bsheets?\b|\blists?\b/.test(text);
+  const other = strongs ? undefined : OTHER_SALES.exec(text)?.[0];
+  const sheet = other ? undefined : sheetFor(text, tokens, strongs);
+  const doc = DOC.test(text);
   if (sheet && doc) [proper, rest] = [[], []];
-  const help = HELP.find(([, re]) => re.test(text))?.[0];
+  const only = sheet !== undefined && doc && tokens.every((t) => FILLER.has(t.word) || /^(?:pricesheet|sheet|list)$/.test(single(t.word)) || SHEET_NAMES.some(([, re]) => re.test(t.word)));
+  const found = proper.length + rest.length > 0;
+  const flavorOut = bans.some((phrase) => !hasKind(phrase));
+  // With nothing left to list, a ruled-out flavor is a question for Sales. "No chocolate cookies" may mean either.
+  if (!found && !sheet && bans.flat().some((t) => t.means.some((m) => FLAVORS.has(m)))) return nothing;
+
+  const day = !strongs && !sheet && (HOLIDAY.test(text) || /^\s*(?:12\/(?:24|25|31)|1\/1)\s*$/.test(typed) || (measures.length > 0 && measures.every((m) => m.type === "date") && tokens.every((t) => TALK.has(t.word) || FILLER.has(t.word))));
+  const help = HELP.find(([, re]) => re.test(text))?.[0] ?? (day ? "hours" : undefined) ?? (!found && catalogue ? "sheets" : undefined);
   const exact = whole && !extra;
   return {
     typed,
     matches: exact ? uniq(proper) : [],
-    all: exact && proper.length > 0 && !/[$@]/.test(typed) && tokens.every((t) => t.means.length > 0 || FILLER.has(t.word)),
+    all: exact && (proper.length > 0 || only) && !/[$@]/.test(typed) && (only || tokens.every((t) => t.means.length > 0 || FILLER.has(t.word))),
+    several: found && !everything && (again || parts.filter((p) => p.some((t) => t.means.length > 0 && !t.not)).length > 1 || heads(tokens) > 1),
     closest: uniq(exact ? rest : [...proper, ...rest]).filter((b) => !exact || !proper.some((k) => k.bread === b)),
     sheet,
-    help: help === "hours" || (!strongs && !sheet) ? (help ?? (!strongs && !sheet && catalogue && rest.length + proper.length === 0 ? "sheets" : undefined)) : undefined,
-    need,
+    help: help === "hours" || (!strongs && !sheet) ? help : undefined,
+    other: help ? undefined : other,
+    byName: flavorOut && found,
+    need: false,
   };
-}
-
-const nameWords = (text: string) => plain(text).replace(/['’‘`]/g, "").split(/[^a-z0-9]+/).filter((w) => w && w !== "and").map(single);
-/**
- * Whether they typed only a name on the page and nothing else. Spacing, plurals and a misspelled word don't count
- * against it; one word more or less does. It decides who writes the question: see `asks.ts`.
- */
-function only(typed: string, names: string[]): boolean {
-  const said = nameWords(typed);
-  if (said.length === 0) return false;
-  return names.some((name) => {
-    const own = nameWords(name);
-    const same = (w: string, i: number) => w === own[i] || (!known(w) && w[0] === own[i]?.[0] && w.length > 3 && slips(w, own[i] ?? "") <= (w.length >= 7 ? 2 : 1));
-    return said.join("") === own.join("") || (said.length === own.length && said.every(same));
-  });
-}
-export function onlyNames(typed: string, by: Bread | Sheet): boolean {
-  if ("inline" in by) return only(typed, [by.name, by.tag].flatMap((n) => [`${n} sheet`, `${n} price sheet`]));
-  const brands = [by.brand, by.brand.replace(/ Bakery$/, "")];
-  return only(typed, [by.name, ...brands.flatMap((b) => [b, `${b} ${by.name}`, `${by.name} ${b}`])]);
 }

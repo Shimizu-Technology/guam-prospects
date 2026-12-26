@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from "react";
 import { useAsk } from "./ask";
 import { askSheet } from "./asks";
 import { AS_OF, changed, SHEETS, short, type Sheet } from "./data";
@@ -50,6 +50,30 @@ const RESTS: Partial<Record<Sheet["id"], Rest>> = { lechef: { x: -0.74, y: -0.67
 const CURL: Partial<Record<Sheet["id"], [x: number, y: number]>> = { lechef: [810, 880] };
 /** The sticker's own outline, a finger's width wider, plus the curl. Measured in a box 1.24 stickers across. */
 const HIT = "scale(.00080645) translate(120 120)";
+
+/** A finger moving mostly up or down scrolls the page. Sideways or diagonal pulls the sticker, and the page holds still. */
+function holdStill(button: HTMLButtonElement | null) {
+  if (!button) return;
+  let from: { x: number; y: number } | null = null;
+  const start = (e: TouchEvent) => {
+    const t = e.touches[0];
+    from = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const move = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (!from || !t) return;
+    const [dx, dy] = [Math.abs(t.clientX - from.x), Math.abs(t.clientY - from.y)];
+    // Once the page has begun to scroll the browser won't be stopped, so the first few pixels settle it.
+    if (dx > dy * 0.55 && e.cancelable) e.preventDefault();
+    else from = null;
+  };
+  button.addEventListener("touchstart", start, { passive: true });
+  button.addEventListener("touchmove", move, { passive: false });
+  return () => {
+    button.removeEventListener("touchstart", start);
+    button.removeEventListener("touchmove", move);
+  };
+}
 
 function Peel({ sheet, loose, onLoose, onGone }: { sheet: Sheet; loose: boolean; onLoose: (byKeyboard: boolean) => void; onGone: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -122,8 +146,8 @@ function Peel({ sheet, loose, onLoose, onGone }: { sheet: Sheet; loose: boolean;
       engine.current?.move(at.x, at.y, e.timeStamp);
     },
     onPointerUp: (e: Press<HTMLElement>) => engine.current?.up(e.timeStamp),
-    onPointerCancel: (e: Press<HTMLElement>) => {
-      engine.current?.up(e.timeStamp);
+    onPointerCancel: () => {
+      engine.current?.cancel();
       press.current = null;
     },
   };
@@ -140,7 +164,7 @@ function Peel({ sheet, loose, onLoose, onGone }: { sheet: Sheet; loose: boolean;
       {!loose && (
         <>
           {/* Only the sticker itself takes a drag. The picture around it still scrolls the page. */}
-          <button type="button" className="peel-hit" style={{ clipPath: `url(#cut-${sheet.id})` }} aria-label={`Peel the ${sheet.name} sticker`} {...handlers} onClick={onClick} />
+          <button ref={holdStill} type="button" className="peel-hit" style={{ clipPath: `url(#cut-${sheet.id})` }} aria-label={`Peel the ${sheet.name} sticker`} {...handlers} onClick={onClick} />
           <svg className="peel-ring" viewBox="0 0 1000 1000" aria-hidden="true">
             <clipPath id={`cut-${sheet.id}`} clipPathUnits="objectBoundingBox">
               <path d={shapes[sheet.id]} transform={`${HIT} translate(-30 -30) scale(1.06)`} />
@@ -203,6 +227,15 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   );
   const step = (by: number) => go(SHEETS[(SHEETS.indexOf(sheet) + by + SHEETS.length) % SHEETS.length] ?? sheet);
 
+  const onArrow = (e: KeyboardEvent<HTMLElement>) => {
+    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (by === undefined || e.altKey || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    const at = (SHEETS.indexOf(sheet) + by + SHEETS.length) % SHEETS.length;
+    go(SHEETS[at] ?? sheet);
+    (e.currentTarget.children[at] as HTMLElement | undefined)?.focus();
+  };
+
   const onLoose = useCallback(
     (keyboard: boolean) => {
       setPeeled(sheet.id);
@@ -249,26 +282,27 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
           Your local food <br className="wide-only" />
           wholesaler.
         </h1>
-        <p>Seven price sheets. {still ? "Choose one below and ask for it." : "Choose one below, then peel the big sticker to ask for it."}</p>
-      </div>
-
-      <div className="spot" ref={spot} key={sheet.id} data-turn={last ? "" : undefined}>
-        <Label sheet={sheet} hidden={!still && !off} still={still} />
-        {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : gone !== sheet.id && <Peel sheet={sheet} loose={off} onLoose={onLoose} onGone={() => setGone(sheet.id)} />}
+        <p>Seven price sheets. {still ? "Choose one below and ask for it." : "Choose one below, then tap or drag the big sticker to ask for it."}</p>
       </div>
 
       <div className="tray">
         <p aria-live="polite">
           <b>{sheet.name}.</b> <span>{changed(sheet)}</span>
         </p>
-        <div className="tray-row" role="group" aria-label="Choose a price sheet">
+        {/* One stop for Tab, before the sticker it changes. Arrow keys move between the seven. */}
+        <div className="tray-row" role="radiogroup" aria-label="Choose a price sheet" onKeyDown={onArrow}>
           {SHEETS.map((s) => (
-            <button key={s.id} type="button" aria-label={s.name} aria-pressed={s.id === sheet.id} onClick={() => go(s)}>
+            <button key={s.id} type="button" role="radio" aria-label={s.name} aria-checked={s.id === sheet.id} tabIndex={s.id === sheet.id ? 0 : -1} onClick={() => go(s)}>
               <Sticker id={s.id} />
               <span>{s.tag}</span>
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="spot" ref={spot} key={sheet.id} data-turn={last ? "" : undefined}>
+        <Label sheet={sheet} hidden={!still && !off} still={still} />
+        {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : gone !== sheet.id && <Peel sheet={sheet} loose={off} onLoose={onLoose} onGone={() => setGone(sheet.id)} />}
       </div>
       {touched && next && (
         <div hidden className="stage-next">

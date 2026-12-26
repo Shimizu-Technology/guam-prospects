@@ -43,8 +43,8 @@ export interface Sheet {
 export const SHEETS: Sheet[] = [
   { id: "produce", name: "Produce", tag: "Produce", inline: "produce", changed: "December 22", art: "orange", picture: "An orange, close up, with its stem scar", ink: "#180600", ground: "#EFA451", print: "#17307C" },
   { id: "air", name: "Air-flown produce", tag: "Air-flown", inline: "air-flown produce", changed: "December 23", art: "grapes", picture: "Green grapes on the stem", ink: "#172200", ground: "#DFE6A0", print: "#1B4FD1" },
-  { id: "cheese", name: "Cheese", tag: "Cheese", inline: "cheese", changed: "November 28", art: "cheese", picture: "A wedge of cheese with its rind, close up", ink: "#2B1600", ground: "#EFD6AF", print: "#A50F1A" },
-  { id: "freeze", name: "Freeze", tag: "Freeze", inline: "freeze", changed: "December 24", art: "ice", picture: "Frosted ice cubes", ink: "#04193A", ground: "#B2DCEB", print: "#C22A05" },
+  { id: "cheese", name: "Cheese", tag: "Cheese", inline: "cheese", changed: "November 28", art: "cheese", picture: "A block of cheese with round holes and its rind, close up", ink: "#2B1600", ground: "#F0E0C2", print: "#A50F1A" },
+  { id: "freeze", name: "Freeze", tag: "Freeze", inline: "freeze", changed: "December 24", art: "ice", picture: "Clear ice cubes", ink: "#04193A", ground: "#B2DCEB", print: "#C22A05" },
   { id: "specialty", name: "Specialty", tag: "Specialty", inline: "specialty", changed: "November 20", art: "can", picture: "A gold can lid with a ring pull", ink: "#140A00", ground: "#EEB43F", print: "#3A1050" },
   { id: "lechef", name: "Le Chef bakery", tag: "Le Chef", inline: "Le Chef bakery", changed: "November 20", art: "croissant", picture: "A croissant, close up", ink: "#2A1002", ground: "#EDD1A9", print: "#12306E" },
   { id: "snack", name: "Snack", tag: "Snack", inline: "snack", changed: "August 3", art: "bag", picture: "A shiny pink snack bag", ink: "#26000F", ground: "#EBB62C", print: "#1A2BD8" },

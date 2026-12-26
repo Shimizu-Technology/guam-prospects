@@ -180,10 +180,12 @@
 /* ---- The opening ---- */
 [data-site="idi"] .stage {
   /* As big as fits with the words above still on clear ground */
-  --u: max(225px, min(76vw, (100svh - 411px) / 1.36, 340px));
+  /* What shows of the next section, so the page reads as going on */
+  --peek: 84px;
+  --u: max(225px, min(76vw, (100svh - 371px - var(--peek)) / 1.36, 340px));
   /* Big enough that the picture reaches the top of the stage */
   --tall: 660px;
-  --cover: calc((max(var(--tall), min(1000px, 100svh - 30px)) - var(--tray) - var(--u) * 0.5 - var(--under, 26px)) / (1.728 - var(--dy)) + 3px);
+  --cover: calc((max(var(--tall), min(1000px, 100svh - var(--peek))) - var(--tray) - var(--u) * 0.5 - var(--under, 26px)) / (1.728 - var(--dy)) + 3px);
   --k: max(var(--u), 67.4vw, var(--cover));
   /* How far the food slides down under the sticker, in stickers */
   --dy: 0;
@@ -192,10 +194,10 @@
   --ox: 0.5;
   --oy: 0.54;
   --ax: 50%;
-  --tray: 148px;
+  --tray: 138px;
   --ay: calc(100% - var(--tray) - var(--u) * 0.5 - var(--under, 26px));
   position: relative;
-  height: calc(100svh - 30px);
+  height: calc(100svh - var(--peek));
   min-height: var(--tall);
   max-height: 1000px;
   overflow: clip;
@@ -211,6 +213,12 @@
 @media (max-width: 699px) {
   [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
     --dy: 0.2;
+  }
+}
+/* The curve of the croissant stays below them too */
+@media (max-width: 699px) {
+  [data-site="idi"] .stage:has(:is([data-sheet="lechef"], [data-sheet="air"]).stage-now) {
+    --dy: 0.18;
   }
 }
 /* The lid's dark grooves run under the menu, so it gets a little light there */
@@ -256,6 +264,8 @@
   z-index: 3;
   width: var(--u);
   height: var(--u);
+  -webkit-user-select: none;
+  user-select: none;
   left: calc(var(--ax) - var(--u) / 2);
   top: calc(var(--ay) - var(--u) / 2);
 }
@@ -286,7 +296,8 @@
   inset: -12%;
   outline: none;
   cursor: grab;
-  touch-action: none;
+  /* Up and down is the page; `holdStill` keeps the rest for the sticker */
+  touch-action: pan-y;
 }
 [data-site="idi"] .peel-hit:active {
   cursor: grabbing;
@@ -477,7 +488,7 @@
   font-size: 1rem;
 }
 [data-site="idi"] .still-sticker {
-  width: clamp(140px, 64svh - 330px, var(--u) * 0.86);
+  width: clamp(140px, 64svh - 380px, var(--u) * 0.86);
   aspect-ratio: 1;
   filter: drop-shadow(0 2px 3px rgb(40 10 0 / 0.4));
 }
@@ -519,7 +530,7 @@
   padding: 2px 5px;
   border-radius: 6px;
 }
-[data-site="idi"] .tray-row [aria-pressed="true"] > span:last-child {
+[data-site="idi"] .tray-row [aria-checked="true"] > span:last-child {
   background: var(--navy);
   color: #fff;
 }
@@ -529,7 +540,7 @@
   filter: drop-shadow(0 1px 1px rgb(30 20 0 / 0.35));
   transition: transform 220ms var(--ease-out);
 }
-[data-site="idi"] .tray-row [aria-pressed="true"] .st {
+[data-site="idi"] .tray-row [aria-checked="true"] .st {
   transform: translateY(-4px) scale(1.12) rotate(-5deg);
 }
 
@@ -609,8 +620,20 @@
     --under: 20px;
     --dy: 0.12;
   }
+  [data-site="idi"] .stage:has([data-sheet="air"].stage-now) {
+    --dy: 0.3;
+  }
+  [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
+    --dy: 0.62;
+  }
+  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
+    --dy: 0.25;
+  }
+  [data-site="idi"] .stage:has([data-sheet="lechef"].stage-now) {
+    --dy: 0.3;
+  }
   [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
-    --dy: 0.4;
+    --dy: 0.52;
   }
   [data-site="idi"] .stage-words {
     top: calc(var(--hd) + 1px);
@@ -946,9 +969,6 @@
   [data-site="idi"] .bands .st {
     --size: 112px;
   }
-  [data-site="idi"] .band > *.press {
-    padding-inline: 14px;
-  }
 }
 /* The bag sits lower, so its zigzag seal stays in the picture */
 [data-site="idi"] .bands [data-sheet="snack"] {
@@ -959,14 +979,54 @@
     --k: 104px;
     --ox: 0.41;
   }
-  [data-site="idi"] .bands [data-sheet="snack"] {
-    --k: 116px;
-  }
   [data-site="idi"] .find .id-wrap {
-    gap: 8px;
+    column-gap: 8px;
   }
   [data-site="idi"] .find input {
     padding-inline: 12px;
+  }
+}
+/* On phones the food starts to the right of the date, so no edge runs through the words */
+@media (max-width: 699px) {
+  [data-site="idi"] .bands [data-sheet="produce"] {
+    --ox: 0.605;
+  }
+  [data-site="idi"] .bands [data-sheet="air"] {
+    --ox: 0.61;
+  }
+  [data-site="idi"] .bands [data-sheet="cheese"] {
+    --ox: 0.555;
+  }
+  [data-site="idi"] .bands [data-sheet="freeze"] {
+    --ox: 0.6;
+  }
+  [data-site="idi"] .bands [data-sheet="specialty"] .surface {
+    mask-image: linear-gradient(90deg, transparent 14%, #000 30%);
+  }
+}
+@media (max-width: 389px) {
+  [data-site="idi"] .bands li:not([data-sheet="specialty"]) {
+    --k: 128px;
+  }
+  [data-site="idi"] .band > *.press {
+    max-width: none;
+    padding-inline: 12px;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 359px) {
+  [data-site="idi"] .bands li:not([data-sheet="specialty"]) {
+    --k: 116px;
+  }
+  [data-site="idi"] .bands [data-sheet="produce"] {
+    --ox: 0.585;
+  }
+  [data-site="idi"] .bands [data-sheet="air"] {
+    --ox: 0.61;
+  }
+  [data-site="idi"] .bands [data-sheet="cheese"] {
+    --ox: 0.54;
   }
 }
 /* At this size the light on the vinyl is too fine to see, so phones don't fetch it */
@@ -1078,6 +1138,41 @@ html:has([data-site="idi"] .find) {
   flex: none;
   font-weight: 700;
 }
+/* On a phone the label and Clear go above, so a whole sentence fits in the box */
+@media (max-width: 699px) {
+  [data-site="idi"] .find {
+    padding-block: 8px 12px;
+  }
+  [data-site="idi"] .find .id-wrap {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  [data-site="idi"] .find label {
+    flex: 1;
+    line-height: 30px;
+  }
+  [data-site="idi"] .find .find-clear {
+    margin-block: -7px;
+  }
+  [data-site="idi"] .find input {
+    flex: 1 0 100%;
+    order: 3;
+    padding-inline: 16px;
+  }
+  [data-site="idi"] .jump {
+    top: 106px;
+  }
+  [data-site="idi"] .jump ul {
+    gap: 6px;
+  }
+  [data-site="idi"] .jump a {
+    padding-inline: 10px;
+    font-size: 1rem;
+  }
+  [data-site="idi"] .list .group {
+    scroll-margin-top: 154px;
+  }
+}
 [data-site="idi"] .find-clear {
   flex: none;
   min-height: 44px;
@@ -1099,6 +1194,9 @@ html:has([data-site="idi"] .find) {
 }
 [data-site="idi"] .said-next {
   margin-top: 26px;
+}
+[data-site="idi"] :is(.said p, .said + .press) {
+  margin-bottom: 18px;
 }
 /* Each group wears its own label, in the colors on the stickers */
 [data-site="idi"] .group {
@@ -1222,30 +1320,28 @@ html:has([data-site="idi"] .find) {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1.75;
-  object-fit: cover;
-  object-position: 50% 0;
 }
 @media (min-width: 700px) {
   [data-site="idi"] .yard {
     display: grid;
     align-items: end;
-    min-height: clamp(460px, 42vw, 640px);
+    /* The whole picture, so the address on the truck and "Locally Owned" are never cut */
+    --shot: min(38vw, 600px);
+    min-height: calc(var(--shot) + var(--hd));
   }
   [data-site="idi"] .yard-photo {
     position: absolute;
     inset: var(--hd) 0 0 auto;
-    width: 56%;
-    height: calc(100% - var(--hd));
-    aspect-ratio: auto;
+    width: calc(var(--shot) * 1.5);
+    height: var(--shot);
   }
   [data-site="idi"] .yard-words {
     position: relative;
     z-index: 1;
-    padding-bottom: 44px;
+    padding-block: calc(var(--hd) + 8px) 34px;
   }
   [data-site="idi"] .yard-words > * {
-    max-width: 40%;
+    max-width: 38%;
   }
 }
 
@@ -1366,6 +1462,19 @@ html:has([data-site="idi"] .find) {
     gap: 40px 7vw;
     padding-block: 96px 104px;
   }
+  [data-site="idi"] .visit-page {
+    grid-template-columns: 1fr;
+  }
+  [data-site="idi"] .visit-page .desks {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px 5vw;
+  }
+  [data-site="idi"] .visit-page .desk-note {
+    grid-column: 1 / -1;
+  }
+  [data-site="idi"] .visit-page .holidays {
+    margin-top: 0;
+  }
   [data-site="idi"] .id-footer-grid {
     grid-template-columns: 2fr 1fr 1fr 1fr;
   }
@@ -1395,6 +1504,12 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .reach {
     grid-template-columns: repeat(3, auto);
     justify-content: space-between;
+  }
+  [data-site="idi"] .visit-page {
+    grid-template-columns: 2.6fr 1fr;
+  }
+  [data-site="idi"] .visit-page > :first-child {
+    grid-column: 1 / -1;
   }
   [data-site="idi"] .trucks-words {
     display: grid;
@@ -1448,6 +1563,23 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .strip p {
     max-width: 22em;
   }
+  /* The croissant whole, from its tip up, in the corner the menu and the title leave free */
+  [data-site="idi"] .strip.strip-low {
+    --w: min(62vw, 470px);
+    min-height: 300px;
+  }
+  [data-site="idi"] .strip-low .surface {
+    width: var(--w);
+    height: calc(var(--w) * 0.6053);
+    left: calc(100% - var(--w));
+    top: calc(100% - var(--w) * 0.578);
+  }
+  [data-site="idi"] .strip-low .strip-text {
+    padding-bottom: 28px;
+  }
+  [data-site="idi"] .strip-low h1 {
+    max-width: 6em;
+  }
 }
 @media (min-width: 1000px) {
   [data-site="idi"] .strip {
@@ -1457,6 +1589,13 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .strip p {
     max-width: 26em;
     margin-top: 18px;
+  }
+  [data-site="idi"] .strip.strip-low {
+    --w: 550px;
+    min-height: 330px;
+  }
+  [data-site="idi"] .strip-low h1 {
+    max-width: none;
   }
 }
 @media (max-width: 559px) {
@@ -1470,7 +1609,7 @@ html:has([data-site="idi"] .find) {
     --dy: 0.14;
   }
   [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
-    --dy: 0.3;
+    --dy: 0.44;
   }
   [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
     --dy: 0.44;
@@ -1480,6 +1619,7 @@ html:has([data-site="idi"] .find) {
 /* The wide opening: words on the left, the sticker on the right */
 @media (min-width: 700px) and (orientation: landscape), (min-width: 1101px) {
   [data-site="idi"] .stage {
+    --peek: 30px;
     --u: min(31vw, 52svh, 580px);
     --k: max(var(--u), 28.4vw, 49svh, 275px);
     --iw: 3.8;
@@ -1499,6 +1639,14 @@ html:has([data-site="idi"] .find) {
   }
   [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
     --dy: 0.065;
+  }
+  /* These two start past the end of the headline, and their paper runs on into the page */
+  [data-site="idi"] .stage-art :is([data-sheet="cheese"], [data-sheet="air"]) .surface {
+    --ox: 0.505;
+    mask-image: linear-gradient(90deg, transparent, #000 16%);
+  }
+  [data-site="idi"] .stage-art [data-sheet="air"] .surface {
+    --ox: 0.57;
   }
   /* The ring sits a little higher and keeps its own silver */
   [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {

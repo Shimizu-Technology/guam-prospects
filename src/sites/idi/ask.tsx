@@ -30,7 +30,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
       {children}
       {ask && (
         <div data-site={SLUG} className="kit-root id-sheet">
-          <AskSheet title={ask.title + own(ask.typed ?? "")} about={ask.about} question={ask.question} messageLabel={ask.own ? "Question from the website:" : undefined} contact={SALES} onClose={close} />
+          <AskSheet title={ask.title + own(ask.typed ?? "")} about={ask.about} question={ask.question} messageLabel={ask.typed ? "Question from the website:" : undefined} suggest={ask.suggest} contact={SALES} onClose={close} />
         </div>
       )}
     </AskContext>

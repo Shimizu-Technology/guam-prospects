@@ -15,7 +15,7 @@ export function ContactPage() {
             {ADDRESS[1]}
           </a>
         </div>
-        <SitePhoto slug={SLUG} name="yard" alt="IDI’s warehouse, marked 151, behind a delivery truck with the company’s name, sales phone and fax numbers on its side." className="yard-photo" sizes="(min-width: 700px) 56vw, 100vw" priority />
+        <SitePhoto slug={SLUG} name="yard" alt="IDI’s warehouse, marked 151, behind a delivery truck with the company’s name, sales phone and fax numbers on its side." className="yard-photo" sizes="(min-width: 700px) 57vw, 100vw" priority />
       </div>
       <div className="id-wrap reach">
         {[SALES, ACCOUNTING].map((c) => (
@@ -36,9 +36,10 @@ export function ContactPage() {
       <div className="id-wrap visit visit-page">
         <div>
           <h2>Office and pick-up hours</h2>
-          <Holidays />
+          <p>Call Sales to confirm where to collect your order.</p>
         </div>
         <Desks />
+        <Holidays />
       </div>
     </Page>
   );

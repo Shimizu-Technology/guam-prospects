@@ -23,7 +23,7 @@ const INKS: Record<string, [paper: string, print: string]> = {
 const idOf = (group: string) => group.toLowerCase().replace(/ /g, "-");
 const inks = (group: string) => ({ "--paper": INKS[group]?.[0], "--print": INKS[group]?.[1] }) as CSSProperties;
 
-function Rows({ breads, typed = "", open }: { breads: Bread[]; typed?: string; open: (ask: Ask) => void }) {
+function Rows({ breads, typed = "", close = false, open }: { breads: Bread[]; typed?: string; close?: boolean; open: (ask: Ask) => void }) {
   return (
     <ul>
       {breads.map((bread) => (
@@ -33,7 +33,7 @@ function Rows({ breads, typed = "", open }: { breads: Bread[]; typed?: string; o
             <p>{[bread.brand, bread.size].filter(Boolean).join(", ")}</p>
           </div>
           <p className="row-pack">{bread.pack}</p>
-          <button type="button" className="press press-small" aria-label={`Ask about ${bread.name}`} onClick={() => open(askBread(bread, typed))}>
+          <button type="button" className="press press-small" aria-label={`Ask about ${bread.name}`} onClick={() => open(askBread(bread, typed, close))}>
             Ask
           </button>
         </li>
@@ -54,7 +54,8 @@ function Answer({ help, typed }: { help: Help; typed: string }) {
     return (
       <div className="answer">
         <p>
-          Pick-up is at {ADDRESS[0]} in Barrigada, Guam.
+          Business address: {ADDRESS[0]}, {ADDRESS[1]}. Call Sales to confirm where to collect your order.
+          <a href={SALES.tel}>{SALES.phone}</a>
         </p>
         <Desks />
         <Holidays />
@@ -91,13 +92,15 @@ function Answer({ help, typed }: { help: Help; typed: string }) {
     );
   return (
     <div className="answer">
-      {(help === "accounts" ? [ACCOUNTING] : [SALES, ACCOUNTING]).map((c) => (
+      {help === "join" && <p>To buy from IDI for the first time, talk to Sales.</p>}
+      {(help === "accounts" ? [ACCOUNTING] : help === "join" ? [SALES] : [SALES, ACCOUNTING]).map((c) => (
         <p key={c.label}>
           {c.label}
           <a className="answer-big" href={c.tel}>
             {c.phone}
           </a>
           <a href={`mailto:${c.email}`}>{c.email}</a>
+          {help === "contact" && `Fax ${c.fax}`}
         </p>
       ))}
       {more}
@@ -122,33 +125,38 @@ function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: 
 }
 
 function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
-  const { typed, matches, all, closest, need, help } = found;
+  const { typed, matches, all, several, closest, help, byName } = found;
   const sheet = sheetById(found.sheet ?? null);
   // A bakery sheet follows the breads it belongs with; any other sheet is the better answer, so it leads.
   const card = sheet && <SheetCard sheet={sheet} typed={typed} open={open} />;
   const rows = matches.length + closest.length > 0;
   const after = sheet?.id === "lechef" || sheet?.id === "snack";
+  const whole = (label: string) => (
+    <button type="button" className="press" onClick={() => open(askAnything(typed, help !== undefined))}>
+      {label}
+    </button>
+  );
   return (
     <>
       <div role="status" className="said">
         <h2>{headline(found)}</h2>
+        {byName && <p>We&rsquo;re going by names only. Ask us what&rsquo;s in them.</p>}
       </div>
+      {several && whole("Ask about all of this")}
       {help && <Answer help={help} typed={typed} />}
       {!after && card}
-      {matches.length > 0 && <Rows breads={matches} typed={typed} open={open} />}
+      {matches.length > 0 && <Rows breads={matches} typed={typed} close={!all} open={open} />}
       {closest.length > 0 && (
         <>
           {all && <h2 className="said-next">Also on the list</h2>}
-          <Rows breads={closest} typed={typed} open={open} />
+          <Rows breads={closest} typed={typed} close open={open} />
         </>
       )}
       {after && card}
-      {!all && (
+      {!all && !several && (
         <div className="own-words">
-          {(rows || card) && !need && <p>Something else in mind?</p>}
-          <button type="button" className="press" onClick={() => open(askAnything(typed))}>
-            {need || !(rows || card || help) ? "Ask us" : "Ask a question"}
-          </button>
+          {(rows || card) && <p>Something else in mind?</p>}
+          {whole(rows || card || help ? "Ask a question" : "Ask us")}
         </div>
       )}
     </>
