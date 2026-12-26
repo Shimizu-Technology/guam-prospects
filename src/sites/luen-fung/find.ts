@@ -505,7 +505,7 @@ const SHELVES: [RegExp, PlaceId, string?][] = [
   [/^frozen (fruits?|berries)$/, "produce", "fruit"],
   [/^dry (goods?|foods?)$/, "dry"],
   [/^house ?hold( items?| goods)?$/, "household"],
-  [/^cleaning( supplies| products?)?$|^cleaners?$|^janitorial( supplies)?$/, "household", "cleaning"],
+  [/^cleaning( supplies| products?| (?:the )?(?:floors?|kitchens?|stuff|surfaces?|tables?|counters?))?$|^cleaners?$|^janitorial( supplies)?$/, "household", "cleaning"],
   [/^personal care$/, "personal"],
   [/^snacks?$/, "dry", "snacks"],
   [/^spices?$/, "dry", "spices"],
@@ -743,9 +743,10 @@ function read(all: Line[], pages: Book, text: string, open: boolean, given = fal
   let held = list;
   if (list.length > 1 && list.some((w) => HOLDS.has(w))) {
     const without = list.filter((w) => !HOLDS.has(w));
-    const terms = list.map((w) => termFor(pages, w, false));
+    const terms = list.filter((w) => !HOW.has(w)).map((w) => termFor(pages, w, false));
     const real = terms.every((x): x is Term => !!x) && all.some((l) => isThing(readLine(l), terms, pages));
-    if (without.length > 0 && !real) held = without;
+    // "Paper bags" aren't paper.
+    if (without.some((w) => !VAGUE.has(w)) && !real) held = without;
   }
   const thingWords = held.filter((w) => !HOW.has(w));
   // "16/20 peeled" names nothing, and every part of it is still on a line.
@@ -834,7 +835,7 @@ function branded(all: Line[], pages: Book, text: string, open: boolean): Reply |
     }
     // Best Foods makes mayonnaise. A food tray isn't one of theirs.
     const typedAll = wordsIn(plainText(text));
-    const others = plain.found.filter((l) => !lines.includes(l) && inName(l, typedAll));
+    const others = typedAll.length < plainTokens(text).length ? [] : plain.found.filter((l) => !lines.includes(l) && inName(l, typedAll));
     return { found: [...theirs, ...others], says: "", asides: others.length > 0 ? plain.asides : [], exact: true };
   }
   if (common && plain?.exact && plain.found.length > 0) return plain;
@@ -853,6 +854,8 @@ function branded(all: Line[], pages: Book, text: string, open: boolean): Reply |
   const having = lines.filter((l) => inName(l, words) && parts.every((p) => p.met(readLine(l), l) > 0));
   if (having.length > 0) return { found: inOrder(having, words), says: "", asides: [], exact: true };
   if (common) return null;
+  // "Tabasco in small bottles": it's theirs, and the list doesn't say small.
+  if (words.length > 0 && words.every((w) => HOW.has(w) || HOLDS.has(w))) return answer(lines, pages, { typed: text, terms: [], how: words.filter((w) => HOW.has(w)), parts, said: [], given: true });
   // They list the brand, and they list the thing, but not that brand of it.
   const others = read(all, pages, rest, open);
   return {
@@ -1019,7 +1022,8 @@ function claimed(all: Line[], pages: Book, needs: Need[], core: string, shown: s
   const has = (l: Line) => needs.every((n) => n.printed.test(l.description));
   const printed = all.filter(has);
   const sayIt = (n: number) => `${count(n)} ${n === 1 ? "says" : "say"} ${says}.`;
-  if (!core)
+  const { words, parts } = takeApart(core);
+  if (words.every((w) => CARTON.has(w)) && parts.length === 0)
     return printed.length > 0
       ? { found: printed, says: sayIt(printed.length), asides: [], exact: true }
       : { found: [], says: `Nothing on the list says ${says}. Ask us.`, asides: [], exact: false };
@@ -1052,10 +1056,17 @@ function claimed(all: Line[], pages: Book, needs: Need[], core: string, shown: s
 
 /* ---------------------------------------------------------------- the search */
 
-const SEPARATE = /\s*(?:[,;+\n]|\band\b|&|\bplus\b|\balso\b)\s*/;
+const SEPARATE = /\s*(?:[,;+\n]|\band\b|&|\bplus\b|\balso\b|\bor\b)\s*/;
 /** "Rice, oxtail and calamari": each found by itself, or none of them are. */
 function eachOf(all: Line[], pages: Book, core: string): Answered | null {
-  const things = core.split(SEPARATE).map((t) => hear(t).core).filter(Boolean);
+  const things: string[] = [];
+  for (const part of core.split(SEPARATE)) {
+    const thing = hear(part).core;
+    if (!thing) continue;
+    // "Jasmine rice, 25 lb" is one thing and its size.
+    if (things.length > 0 && takeApart(thing).words.length === 0) things.push(`${things.pop() ?? ""} ${thing}`);
+    else things.push(thing);
+  }
   if (things.length < 2 || things.length > 8) return null;
   const answers = things.map((t) => ({ t, reply: lookUp(all, pages, t, t, false) }));
   if (!answers.some(({ reply }) => reply && reply.found.length > 0 && !reply.respelled)) return null;
@@ -1100,7 +1111,7 @@ export function findLines(all: Line[], typed: string): Found {
     const found = [...named, ...(more?.exact ? more.found.filter((l) => !named.includes(l)) : [])];
     return done({ found, says: `${count(found.length)} for ${quoted(query)}.`, asides: more?.exact ? more.asides : [], exact: true, needs: [] });
   }
-  const number = needs.length === 0 && numbered(all, query, query);
+  const number = needs.length === 0 && numbered(all, query, sentence ? core : query);
   if (number) return done(number);
   if (needs.length > 0) return done(claimed(all, pages, needs, core, thing, open));
   const apart = takeApart(core);
@@ -1108,7 +1119,10 @@ export function findLines(all: Line[], typed: string): Found {
   if (apart.words.length === 0 && apart.parts.length === 0 && !brandIn(all, core, pages))
     return core ? done({ found: [], says: `Nothing on the list matches ${quoted(query)}.`, asides: [], exact: false }) : done({ found: all, says: `${count(all.length)}.`, asides: [], exact: true });
 
-  const one = lookUp(all, pages, core, sentence ? core : query, open);
+  let one = lookUp(all, pages, core, sentence ? core : query, open);
+  // "Imitation crab for california rolls": what it's for doesn't change what it is.
+  const meantFor = one || SEPARATE.test(core) ? "" : (core.match(/^(.+?) (?:for|with|to (?:make|use|put|go)) \S/)?.[1] ?? "");
+  if (meantFor) one = lookUp(all, pages, meantFor, meantFor, false);
   if (one && (one.found.length === 0 || !one.exact || one.respelled) && SEPARATE.test(core)) {
     const several = eachOf(all, pages, core);
     if (several) return done(several);
@@ -1117,7 +1131,7 @@ export function findLines(all: Line[], typed: string): Found {
     if (heard.packs) one.found = [...one.found].sort((a, b) => Number(readLine(b).packs === heard.packs) - Number(readLine(a).packs === heard.packs));
     return done(one);
   }
-  const several = eachOf(all, pages, core);
+  const several = eachOf(all, pages, core) ?? (heard.full !== core ? eachOf(all, pages, heard.full) : null);
   if (several) return done(several);
   const started = /^\d{3}$/.test(core) && numbered(all, query, query, true);
   if (started) return done(started);

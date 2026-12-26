@@ -147,6 +147,7 @@ const ONE_THING: [RegExp, string][] = [
   [/\bcream cheese\b/g, "creamcheese"],
   [/\bsour cream\b/g, "sourcream"],
   [/\bbaking soda\b/g, "bakingsoda"],
+  [/\bal purpose\b/g, "allpurpose"],
   // "Chili with beans" isn't CHILI W/O BEANS.
   [/\b(?:w\/o(?:ut)?|without) ([a-z]{3,}?)s?\b/g, "without$1"],
   [/\bhoney-dipt\b/g, "honeydipt"],

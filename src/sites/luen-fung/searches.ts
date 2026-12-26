@@ -429,7 +429,7 @@ const ROUND_5: Search[] = [
   ["lumpia wrappers", /^WRAPPER LUMPIA/, { n: 1, close: /EGG ROLL/ }],
   ["chili with beans", /^CHILI WITH BEANS/, { n: 1 }],
   ["chili with beans 1 gal", /^CHILI WITH BEANS/, { says: /^This one doesn’t come in 1 gal\.$/ }],
-  ["454 g", /1 LB|16 ?OZ|454/, { every: /1 ?LB|16 ?OZ|454|16-OZ|453/ }],
+  ["454 g", /1 LB|16 ?OZ|454/, { every: /1 ?LB|16 ?OZ|454|16-OZ|453/i }],
   ["ct", null],
   ["n/g", null],
   ["---", null],
@@ -437,7 +437,39 @@ const ROUND_5: Search[] = [
   ["do you deliver to Saipan", null, { says: /^The list can’t answer that/ }],
 ];
 
-export const SEARCHES: Search[] = [...REPORTED, ...KEPT, ...NEW, ...NOT_SOLD, ...ROUND_5];
+/** From 120 searches tried after all of the above passed. These are the ones it got wrong the first time. */
+const TRIED: Search[] = [
+  ["frozen broccoli florets", /^FROZEN VEG BROCCOLI/, { every: /BROCCOLI/, says: /^None of these 2 items says “florets”\.$/ }],
+  ["large trash bags", /TRASH BAG/, { every: /TRASH BAG/, says: /^None of these 10 items says “large”\.$/ }],
+  ["al purpose flour", /^FLOUR (A\.P\.|ALL PURPOSE)/, { every: /^FLOUR (A\.P\.|ALL PURPOSE)/ }],
+  ["i'm looking for a cheaper jasmine rice, 25 lb", /^RICE JASMINE.*1\/25 LB/, { n: 1 }],
+  ["I run a small bakery and need bread flour", /^FLOUR BAKERS|^BAKERS FLOUR/, { n: 2 }],
+  ["Could you tell me if you stock Tabasco in small bottles", /TABASCO/, { every: /TABASCO/, says: /^None of these 4 items says “small”\.$/ }],
+  ["Do you have anything gluten free?", /GLUTEN.FREE/, { every: /GLUTEN.FREE/, n: 3, says: /^3 items say gluten free\.$/ }],
+  ["where do I find paper towels", /PAPER TOWEL/, { every: /TOWEL/ }],
+  ["any deals on ketchup packets?", /^KETCHUP TOMATO P\.C\./, { n: 1 }],
+  ["do you have imitation crab for california rolls", /^CRAB STICK/, { every: /CRAB/ }],
+  ["is your ground beef fresh or frozen", /^GROUND BEEF/, { every: /GROUND/ }],
+  ["I want to know the price of canola oil in 35 lb jugs", /^OIL CANOLA/, { every: /CANOLA/, says: /^None of these 5 items comes in 35 lb\.$/, close: /OLIVE/ }],
+  ["hello! need mayo, 4 gallons", /MAYONNAISE/, { every: /MAYONNAISE/, says: /^None of these 7 items comes in 4 gal\.$/ }],
+  ["we're out of ketchup, do you have the big cans", null, { says: /^You asked for 2 things\. Nothing on the list matches “big cans”\.$/ }],
+  ["can i order just one box of gloves", /GLOVES/, { every: /GLOVE/ }],
+  ["what's the smallest rice bag you carry", /^RICE/, { every: /^RICE/ }],
+  ["How many come in a box of plastic spoons?", /SPOON/, { every: /SPOON/ }],
+  ["do you have the big bottle of Heinz ketchup", /^KETCHUP.*HEINZ/, { every: /HEINZ/ }],
+  ["looking for whole chickens around 3 lbs", /^CHICKEN WHOLE/, { every: /CHICKEN/, says: /comes? in 3 lb\.$/ }],
+  ["price check: spring roll wrappers", /WRAPPER/, { every: /WRAPPER/ }],
+  ["i need something for cleaning floors", /./],
+  ["paper bags", null],
+  ["skin on pork belly", /^PORK BELLY RIND-ON/, { close: /SKINS/ }],
+  ["is the pork belly skin on or skinless", /^PORK BELL/, { every: /^PORK BELL/, close: /SKINS/ }],
+  ["My chef wants duck legs or whole duck", null, { says: /^You asked for 2 things/ }],
+  ["do you carry any korean snacks", /^KOREAN/, { every: /^KOREAN/ }],
+  ["which cheese do you have for pizza", /^CHEESE/, { every: /CHEESE|WHIPPED|MASCARPONE/ }],
+  ["Do you have 8 oz foam cups with lids", /^FOAM CUP 8oz/i, { every: /FOAM CUP 8/i }],
+  ["do you have any beef that's choice grade", /^BEEF.*CHOICE/, { every: /CHOICE/ }],
+];
+export const SEARCHES: Search[] = [...REPORTED, ...KEPT, ...NEW, ...NOT_SOLD, ...ROUND_5, ...TRIED];
 
 /** Ways of asking. The answer has to be the same as for the thing by itself. */
 export const SENTENCES = [

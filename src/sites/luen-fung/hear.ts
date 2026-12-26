@@ -12,21 +12,26 @@ export interface Heard {
   quantity: string;
   /** "24 bottles": the case that holds that many comes first, and nothing is promised about it. */
   packs: number;
+  /** Everything typed that might be a thing, when only the last part was taken for it. */
+  full: string;
 }
 
 const YOU = "(?:you|u|ya|we|i|they|luen fung)(?: (?:guys|all|folks|still|also|currently|ever|happen to|please|now|just|maybe))*";
 const HAVE =
   "(?:have|got|get|carry|carrying|sell|selling|stock|stocking|offer|supply|bring in|order|buy|purchase|find|see|like|try|to|give me|send me|quote me|tell me|sell me|get me|deliver|ship|the|a price (?:on|for))";
 const WHAT = "(?:is|are|does|do|would|will|for|the|your|price|prices|pricing|cost|costs|rate|of|on|about|a|an|it|be|kinds?|types?|brands?|sizes?|sorts?|available|today|current|you|u|we|charge|charging|got|have|carry|sell|stock|asking)";
+const CASES_OF = "case|box|bag|pack|carton|sack";
 const OPENERS = [
   "(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day)|excuse me|quick question|sir|maam)",
-  "(?:please|pls|plz|kindly|ok|okay|so|and|also|or|um)",
+  "(?:something|anything) (?:for|to)",
+  "(?:please|pls|plz|kindly|ok|okay|so|and|also|or|um|just|only)",
   `(?:do|does|did|can|could|would|will|may|might|are|have|has) ${YOU}(?: ${HAVE})*`,
   "(?:i|we|im|i'm|we're|i am|we are|i'd|we'd|i'll|we'll|my (?:restaurant|store|kitchen|boss|chef)|our (?:restaurant|store|kitchen|chef))(?: (?:just|really|also|still|currently|needs?|wants?|like|would|love|looking|searching|trying|hoping|wondering|after|in need of|interested in|run out of|ran out of|out of|low on|for|to|if|you|have|carry|sell|get|buy|order|find|purchase|source|some|take|got))+",
   "(?:looking|searching|hunting|shopping|look|search|asking) (?:for|to (?:buy|order|get|find|purchase)|about|around for)",
+  `how many (?:come|comes|are|is)(?: there)? in (?:a|an|the|each|your)(?: (?:${CASES_OF}) of)?`,
   `(?:how much|how many|what|whats|what's|which)(?: ${WHAT})*`,
   "(?:price|prices|pricing|cost|quote|rate|availability|stock|inventory)(?: (?:check|list|quote))?(?: (?:of|for|on|per|please))+",
-  "(?:price|prices|pricing)",
+  "(?:price ?check|price|prices|pricing)",
   "(?:is|are|r)(?: there)?(?: (?:the|your|any|some|this|these|those|my|our))*",
   "(?:any|some|the|a|an|your|got any|got|needs?|want|wanted|wanting|get me|give me|send me|show me|find me|where can i (?:find|get|buy)|where (?:is|are)|who (?:sells|has)|have any|carry|order|ordering|reorder|to order|quote|buy|buying|to buy|purchase|restock(?:ing)?|out of|more|for|of|my|our)",
 ].map((o) => new RegExp(`^(?:${o})(?=[\\s,:!.?]|$)[\\s,:!.]*`));
@@ -60,6 +65,10 @@ const CASES = "(?:cases?|cs|boxes|box|bags?|sacks?|cartons?|ctns?|pails?|pallets
 /** What's inside a case. With "of" it's an order: "6 cans of tuna". */
 const PIECES = "(?:bottles?|cans?|jars?|jugs?|tubs?|packs|pkgs?|packages?|trays?|rolls?|pieces?|pcs|units?|containers?|tubes?|cups?|sticks?|loaves|heads?)";
 
+/** Whatever leads up to these, what follows is the thing: "I run a small bakery and need bread flour". */
+const CUE =
+  /^.*\b(?:needs?|wants?|looking for|searching for|you(?: guys)? (?:still |also )?(?:stock|have|carry|sell|got|offer)|prices? (?:of|for|on)|quote (?:for|on)|deals? on|specials? on|sale on|discounts? on|find|buy|order|purchase|interested in)\s+(?=\S)/;
+
 function peel(text: string, from: RegExp[]): string {
   let t = text;
   for (let again = true; again; ) {
@@ -77,9 +86,16 @@ function peel(text: string, from: RegExp[]): string {
 
 export function hear(typed: string): Heard {
   const said = typed.toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, " ").trim();
-  let core = peel(said, OPENERS);
+  // "Which cheese do you have for pizza" is cheese.
+  const which = said.match(/^(?:what|which)(?: (?:kinds?|types?|sizes?|sorts?|brands?) of)? (?!(?:do|is|are|does|can)\b)(.+?) (?:(?:do|can|would) (?:you|u|we|i)|are there|is there)\b/)?.[1];
+  let core = peel(which ?? said, OPENERS);
   // "What sizes of gloves do you have": the end goes the same way as the start.
   core = peel(peel(core, CLOSERS), OPENERS);
+  const full = core;
+  const cued = core.replace(CUE, "");
+  if (cued !== core) core = peel(peel(cued, OPENERS), CLOSERS);
+  // "Is it fresh or frozen?" asks us, not the list.
+  core = core.replace(/ (?:fresh|raw|whole|wild|imported) or (?:frozen|cooked|cut|sliced|farmed|farm raised|local)$| (?:(?:skin|head|tail|shell|bone)[- ]?(?:on|off|in|less)|boneless|peeled) or (?:(?:skin|head|tail|shell|bone)?[- ]?(?:on|off|in|less|out)|boneless|unpeeled)$/, "");
   const bare = said.replace(/^(?:a|an|the|some|any) /, "").replace(/[?.!, ]+$/, "");
   const sentence = core !== bare && /\s/.test(said) && !/^prices? \w+$|^[\w' -]+ prices?$/.test(said);
 
@@ -92,7 +108,7 @@ export function hear(typed: string): Heard {
   for (const find of [
     new RegExp(`^(?:about |around |at least |up to |x ?)?(${MANY} ?${CASES})(?: of)? (?=\\S)`),
     new RegExp(`^(?:about |around |at least )?(${MANY} ?${PIECES}) of (?=\\S)`),
-    new RegExp(`^(${CASES}|${PIECES}) of (?=\\S)`),
+    new RegExp(`^(?:big |small |large |little )?(${CASES}|${PIECES}) of (?=\\S)`),
     new RegExp(`(?<=\\S)[ ,-]+(?:x ?|qty:? ?)?(${MANY} ?${CASES})$`),
     /(?<=\S)(?<!\d ?(?:lbs?|oz|ct|gal|kg)?)[ ,-]+(?:x ?|qty:? ?)(\d{1,3})$/,
   ])
@@ -103,7 +119,7 @@ export function hear(typed: string): Heard {
       return " ";
     });
   if (core && quantity) core = peel(core, OPENERS);
-  return { core: core.replace(/\s+/g, " ").trim(), sentence: sentence || quantity !== "", quantity, packs };
+  return { core: core.replace(/\s+/g, " ").trim(), sentence: sentence || quantity !== "", quantity, packs, full };
 }
 
 /** Something the office answers, not the list. */

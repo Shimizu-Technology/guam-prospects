@@ -61,11 +61,11 @@ export const HOW = new Set(
     "breaded batter marinated stuffed seasoned salted unsalted sweetened unsweetened fried deep steamed grilled baked roast blanched boiled " +
     "light mini small medium large jumbo baby extra thin thick long short premium choice prime angus wagyu kosher " +
     "spicy mild hot plain disposable wrapped clear lean canned can bottled instant imported local usda extravirgin heavyduty commercial boneless skinless " +
-    "crinkle regular bulk retail individual powdered liquid ground center trimmed cleaned gutted scaled quality generic natural pure"
+    "floret spear crinkle regular bulk retail individual powdered liquid ground center trimmed cleaned gutted scaled quality generic natural pure"
   ).split(" ")
 );
 /** Words about the carton, which say nothing about what's in it. */
-export const CARTON = new Set("case cs carton pail sack each ea pkg package pack bulk order lbs wholesale brand product style best good cheap great size per price".split(" "));
+export const CARTON = new Set("case cs carton pail sack each ea pkg package pack bulk order lbs wholesale brand product style best good cheap great size per price cheaper cheapest affordable grade around approximately roughly check come comes biggest bigger smallest smaller largest larger usual anything something everything stuff option options kind type".split(" "));
 /** Left out when they come with something to eat: a "bag of rice" is rice. */
 export const HOLDS = new Set("bag box jar bottle tin tub bucket jug drum pouch tray".split(" "));
 

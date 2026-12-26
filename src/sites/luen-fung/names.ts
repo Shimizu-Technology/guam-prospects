@@ -174,6 +174,7 @@ const SAME: Names[] = [
   [/BULGOGI/, "bulgogi marinade"],
   [/GALBI|FOR SHORT RIB/, "kalbi sauce, galbi sauce, kalbi marinade"],
   [/JAPCHAE/, "japchae, chap chae"],
+  [/^KOREAN (CRACKER|CHOCO|RICE BAR|PEANUT)/, "korean snack"],
   [/^BEANTHREAD/, "glass noodle, sotanghon, long rice, bean thread, vermicelli"],
   [/OELEK/, "sambal, sambal ulek, chili paste"],
   [/^CHILLI PASTE/, "chili paste"],
