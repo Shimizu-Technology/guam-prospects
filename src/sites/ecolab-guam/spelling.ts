@@ -7,6 +7,8 @@ import { STRIPS, WORDS } from "./words.ts";
  * changes what the buyer sends.
  */
 
+/** Another maker's dish machine, unless they mean its mixer or slicer. We don't sell it: it only says what the soap is for. */
+export const OTHER_MACHINES = /\b(?:hobart|insinger|meiko|winterhalter|moyer diebel)\b(?! (?:mixers?|slicers?|ovens?|fryers?|grinders?|scales?|peelers?|saws?|steamers?|proofers?))(?: (?=dish|ware|glass))?(?: ?(?:dish|ware|glass) ?wash(?:er|ers|ing machines?)?(?! (?:soap|detergent))| (?:dish )?machines?)?/g;
 /** One spelling for each thing. Runs on the row's words and on what's typed, so both agree. */
 const SPELLINGS: [RegExp, string][] = [
   [/\b3rd\b/g, "third"],
@@ -17,6 +19,13 @@ const SPELLINGS: [RegExp, string][] = [
   [/\becolab(?=[a-z])/g, "ecolab "],
   [/\bfoaming\b/g, "foam"],
   [/\b[ck]h?l[oae]r[oae]x\b/g, "bleach"],
+  // Other makers' names for the same kind of thing. The closest item listed is shown, and their name isn't.
+  [OTHER_MACHINES, "dish machine"],
+  [/\b(?:milk ?)?shake machines?\b/g, "soft serve machine"],
+  [/\bpurell\b(?: hand sanitizers?)?/g, "hand sanitizer"],
+  [/\bgojo\b(?: hand (?:soaps?|cleaners?))?/g, "hand soap"],
+  [/\bhand ?soaps? for (?:the |our |my )?(?:dish ?washers?|cooks|staff|crew)\b/g, "hand soap"],
+  [/\b(?:soaps? (?:for|to) )?wash(?:ing)? (?:your |my |our |their )?hands\b/g, "hand soap"],
   // "Sabon" and "habon" are Filipino and CHamoru for soap.
   [/\b[sh]abon\b/g, "soap"],
   [/\brinse ?a[iy]?des?\b/g, "rinse aid"],

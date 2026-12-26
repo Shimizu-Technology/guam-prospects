@@ -23,6 +23,9 @@ export function hasSize(typed: string, printed: string): boolean {
   return said.some((w, i) => /^[\d.]+$/.test(w) && pack.some((p, j) => p === w && pack[j + 1] !== undefined && pack[j + 1] === said[i + 1]));
 }
 
+/** The same, and when they said how many are in the pack, that has to be right too: "6 x 64 oz" isn't "2 × 64 oz". */
+export const sameSize = (typed: string, printed: string) => (pieces(typed).filter((w) => /^[\d.]+$/.test(w)).length > 1 ? pieces(printed).join(" ").startsWith(pieces(typed).filter((w) => !/^(?:one|size|pack|pail|bottle|jug|drum|bucket)$/.test(w)).join(" ")) : hasSize(typed, printed));
+
 /** What was typed, without this pack's whole size: "oasis 146 4x1 gal" loses it, "oasis 146 1 gal" doesn't. */
 export function withoutSize(typed: string, printed: string): string {
   const pack = pieces(printed).map((w) => ({ gal: "(?:g|gals?|gallons?)", oz: "(?:oz|ounces?)", l: "(?:l|lit(?:er|re)s?)", in: '(?:"|in|inch|inches)' })[w] ?? `${w.replace(/\./g, "\\.")}s?`);

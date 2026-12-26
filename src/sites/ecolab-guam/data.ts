@@ -279,6 +279,8 @@ export interface Product {
   models?: string[];
   /** `also` is another pack Ecolab has printed for the same code. */
   packs?: { size: string; code?: string; also?: string }[];
+  /** Said beside the packs when a search left some of them out. */
+  packsNote?: string;
   /** For a service rather than something in a box: the question that fits it. */
   program?: string;
   /** A warning or limit on its label, shown with any question about it. */

@@ -13,4 +13,4 @@ export { find, onlyNames };
 
 /** The Ask button on a row, or one of its packs, with what was typed. `closest` is a row shown because nothing fit all the words. */
 export const askAboutProduct = (p: Product, typed = "", pack?: Pack, closest = false): AskAbout =>
-  ask(p, typed, pack, closest, typed.trim() ? { names: namedIn(ruledOut(typed).rest).filter((n) => n.p === p).map((n) => n.says), silver: needs(typed).includes("silver") } : undefined);
+  ask(p, typed, pack, closest, typed.trim() ? { names: namedIn(ruledOut(typed).rest).filter((n) => n.p.id === p.id).map((n) => n.says), silver: needs(typed).includes("silver") } : undefined);

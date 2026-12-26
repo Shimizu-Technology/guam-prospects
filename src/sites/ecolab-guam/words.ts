@@ -27,13 +27,15 @@ export const WORDS: Record<string, Words> = {
   },
   "oasis-146": {
     is: [
-      "oasis 146 multi quat sanitizer", "oasis", "oasis 146", "146", "multi quat", "quat", "quaternary", "quaternary ammonium", "sanitizer", "no rinse", "no rinse sanitizer", "sanitizer concentrate", "third sink", "third compartment", "3rd compartment", "3rd sink", "3 compartment sink", "3 compartment", "3 sink", "soft serve machine", "ice cream machine",
+      "oasis 146 multi quat sanitizer", "oasis", "oasis 146", "146", "multi quat", "quat", "quaternary", "quaternary ammonium", "sanitizer", "no rinse", "no rinse sanitizer", "sanitizer concentrate", "third sink", "third compartment", "3rd compartment", "3rd sink", "3 compartment sink", "3 compartment", "3 sink",
       "sink sanitizer", "bar sink sanitizer", "mop bucket sanitizer", "bucket sanitizer", "sanitizer bucket", "bar sink", "spray and wipe", "food contact sanitizer", "surface sanitizer", "sanitizer spray", "manual sanitizer",
     ],
     also: ["floor", "mop", "mop bucket", "sink", "spray", "concentrate", "food contact", "surface"],
   },
   "sink-surface": {
-    is: ["sink and surface cleaner sanitizer", "sink and surface", "cleaner sanitizer", "sanitizer cleaner", "surface cleaner", "sink cleaner", "counter", "countertop", "counter cleaner", "countertop cleaner", "cutting board", "sanitizer cutting board", "cutting board sanitizer", "surface sanitizer", "sink sanitizer", "food contact", "sanitizer", "surface"],
+    is: ["sink and surface cleaner sanitizer", "sink and surface", "cleaner sanitizer", "sanitizer cleaner", "surface cleaner", "sink cleaner", "counter", "countertop", "counter cleaner", "countertop cleaner", "cutting board", "sanitizer cutting board", "cutting board sanitizer", "surface sanitizer", "sink sanitizer", "food contact", "sanitizer", "surface",
+      // Its label has a procedure for these: 1677-260, "Shake and soft serve machine".
+      "soft serve", "soft serve machine", "ice cream machine", "soft serve machine sanitizer", "soft serve machine cleaner", "ice cream machine sanitizer", "ice cream machine cleaner"],
     also: ["sink", "cleaner"],
   },
   "hand-dishwashing": {
@@ -69,7 +71,7 @@ export const WORDS: Record<string, Words> = {
     also: ["cleaner", "bowl cleaner"],
   },
   "bar-glass": {
-    is: ["liquid bar glass detergent", "liquid bar detergent", "bar detergent", "bar glass detergent", "bar glass", "bar glass cleaner", "bar glass soap", "glass detergent", "glassware", "glassware detergent", "glass soap", "glass", "beer glass", "beer glass cleaner", "cloudy glass", "cloudy wine glass", "bar"],
+    is: ["liquid bar glass detergent", "liquid bar detergent", "bar detergent", "bar glass detergent", "bar glass", "bar glass cleaner", "bar glass soap", "glass detergent", "glassware", "glassware detergent", "glass soap", "glass", "beer glass", "beer glass cleaner", "cloudy glass", "cloudy wine glass", "bar", "glasswasher detergent", "glasswasher soap"],
     also: ["detergent", "low foam"],
   },
   "bar-mat": {

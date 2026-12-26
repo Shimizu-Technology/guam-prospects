@@ -1,10 +1,11 @@
 import { splitOrder } from "../../kit/order.ts";
 import { unsureWords } from "../../kit/plain.ts";
+import { saysNo } from "../../kit/diet.ts";
 import { PRODUCTS, SHARED_CODE, type Product } from "./data.ts";
-import { brokenRow, byHand, eachNumber, FOR_THE_OFFICE, highTemp, needs, type Need } from "./needs.ts";
-import { FINE, ruledOut } from "./ruled-out.ts";
+import { aboutPaid, brokenRow, byHand, eachNumber, FOR_THE_OFFICE, highTemp, needs, type Need } from "./needs.ts";
+import { FINE, ruledOut, tidy } from "./ruled-out.ts";
 import { danger, reading, type Route } from "./safety.ts";
-import { hasSize, withoutSize } from "./sizes.ts";
+import { hasSize, sameSize, withoutSize } from "./sizes.ts";
 import { corrected, plain, single, spell, tokens } from "./spelling.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
@@ -25,7 +26,7 @@ const AROUND = new Set(
     "few find first found full gal gallon get getting give go goes going good got great guam guy had happen harmon has have havent having heavy hello help here hey hi how id if ill im industrial instead into is isnt it its ive jug just keep kind know last left let lets like list little long look looking lot lots made make making many maybe me might month more morning most much must my " +
     "need needed needs next night not now of off offer office often ok okay old one only onto open option order ordering other our out oz pack pail per piece place please pls possible price pricing product products professional put quick quote ran really recommend refill regular replace replacement restaurant right run running safe safely said same say see sell selling send set several shop should show size some somebody someone something soon " +
     "sort start still stock stocked stop store stuff such supplies supply supplier sure take tell than thank thanks that thats the their them then there these they thing things think this those though through till today together tomorrow tonight too try trying two type until up urgent us use used using usually very via want wanted wants was way we week well went were weve what whats when where which while who why will within without wont work working works would x yes yesterday yet you your " +
-    "asap bottle box carton carry dirty duty guest guests hafa adai kitchen kitchens staffs lb taste tasting smell smells smelly stink stinks white cloudy spotty streaky film residue ring mark haze hazy sticky slimy greasy new pit cartridge alcohol drinking lipstick spot washer table log appliance streak").split(" ").map(single),
+    "asap bottle box carton carry dirty duty guest guests hafa adai kitchen kitchens staffs lb taste tasting smell smells smelly stink stinks white item items cloudy spotty streaky film residue ring mark haze hazy sticky slimy greasy new pit cartridge alcohol drinking lipstick spot washer table log appliance streak").split(" ").map(single),
 );
 const JOINS = new Set(["and", "or", "plus", "n"]);
 /** What comes after these says where it's for, not what it is. */
@@ -268,10 +269,14 @@ export interface Found {
   also: string[];
   /** They said no to something the search couldn't read, so nothing is listed. */
   unread: boolean;
+  /** Then, what the rest of their words matched, for when they ask to see it. */
+  maybe: Product[];
   /** Words that aren't plain searching or ordering, beside something that matched. Any of them could turn the sentence around. */
   unsure: string[];
   /** Every word typed is accounted for. */
   understood: boolean;
+  /** "What do you sell?": the whole list, with a way to ask above it. */
+  all: boolean;
 }
 
 /** The only words that can go by without changing the request. */
@@ -291,10 +296,25 @@ const short = (part: string) => {
   return says.length > 40 ? `${says.slice(0, 40).replace(/\s\S*$/, "")}…` : says;
 };
 
+/** Only the goods: "Need eye-level wall chart" is a wall chart, and a day, a place or a thank you isn't anything to find. */
+const goods = (part: string) =>
+  /^(?:not|no|without)\b/i.test(part) ? "" : itself(part
+    .replace(/^(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day)|please|pls|also|and|i|we|you|u|need|want|get|some|a|an|the|order|send|looking|for|do|have|got|sell|carry|can|could|would|like|to|any|our|my|us|me|1|one)\b[\s,!.]*)+(?=\S)/i, "")
+    .replace(/\s+(?:for|to|by|on|in|at)\s+(?:(?:the|our|my)\s+)?(?:tumon|tamuning|dededo|yigo|hagatna|agana|barrigada|mangilao|yona|talofofo|inarajan|merizo|umatac|agat|piti|asan|sinajana|ordot|harmon|guam|saipan|tinian|rota|today|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b.*$/i, "")
+    .replace(/^(?:thanks?(?: you)?|thx|salamat|si yu'?us ma'?[aå]se)\b.*$/i, "")
+    .replace(/^(?:something|anything|stuff) (?:for|to clean) (?:the |our |my )?/i, "")
+    .trim());
+/** Something being said isn't something to buy: "we go through it fast", "storage is tight". */
+const SAYING = /\b(?:i|im|ive|we|were|you|he|she|they|it|its|is|are|was|be|do|does|did|can|will|if|that|this|what|whats|which|who|how|when|why|has|had|have|got|goes|go|went|runs?|ran|takes?|keeps?|leaves?|left|need|needs|want|wants|said|says|never|always|already|so|lol|haha|same|coming|mix|mixed|match|mad|moving|ate|wondering|hoping|thinking|hurry|asap|sure|sorry|combined|together|spill|spilled)\b/i;
+const itself = (said: string) => (SAYING.test(said.replace(/['’]/g, "")) || said.split(/\s+/).length > 6 || tokens(said).every((w) => AROUND.has(w) || FOR.has(w) || PLAIN.has(w) || /^\d+$/.test(w)) || /^(?:fresh|unopened|low suds|asap)$/i.test(said) ? "" : said);
+
 /** Parts of the request that found nothing, as typed. */
 const missed = (read: Part[]) => [...new Set(read.filter((r) => r.groups.every((g) => g.size === 0) && r.code.rows.length === 0 && !nothingToFind(r)).map((r) => short(r.part)))];
 /** Each answers with the products that fit. */
 const ADVICE = new Set<Need>(["silver", "heat", "counter", "sink"]);
+/** "Bleach, 10 cases": how many, after it. */
+const BY_TEN = /\b\d{1,3}\s*(?:x\b|cases?|cs|box(?:es)?|pails?|bottles?|jugs?|packs?)\b/i;
+const ANSWERED_FIRST = new Set<Need>(["jobs", "hours", "address", "contact"]);
 const OFF_SKIN = new Set(["ultra-san", "oasis-146", "sink-surface"]);
 
 /* ---------- When it may have been read wrong ---------- */
@@ -332,6 +352,7 @@ const OURS = new Set([
 const TOGETHER_FINE = new RegExp(
   [
     String.raw`(?:what|which) (?:\w+ ){1,3}goes in(?:to)?`,
+    String.raw`burn(?:s|ing)? (?:through|off)|hot water burn|eye level|acid(?:ic)? (?=cleaner|descaler|delimer|limeaway|lime|based)|(?:ant|roach|cockroach|fly|rat|pest|bug|insect|germ|weed|termite) killers?`,
     String.raw`(?:do you|do u|you|got|have|need|want|is there) (?:have |got |sell |carry )?anything (?:for|to|that)`,
     String.raw`behind (?:the |our |a )?(?:bar|counter|walk ?in|fryer|dry|sink|machine|line|stove)`,
     String.raw`walk ?ins?`,
@@ -419,12 +440,16 @@ const ASKING = /ください|下さい|お願いします|お願い|注文|見�
 /** Does this piece name anything we list? */
 const isListed = (said: string) => parts(said).map(readPart).some((r) => r.groups.some((g) => g.size > 0) || r.code.rows.length > 0);
 /** What isn't plain searching or ordering. Beside a match, it means nothing is listed until they ask to see it. */
-function doubts(wish: string, repair: boolean): string[] {
+function doubts(asked: string, repair: boolean): string[] {
+  // One combined order is still an order.
+  const wish = asked.replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
   const read = parts(wish).map(readPart);
   const other = wish.replace(ASKING, " ").match(/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+/gu);
   if (other) return other;
   // Problems and jobs that only sound like a no: "a stain that won't come out".
-  const said = read.map((r) => ({ r, text: spell(corrected(FINE.reduce((t, fine) => t.replace(fine, (all) => (/\bout\b/i.test(all) && !SOIL.test(all) ? all : " ")), r.part))).replace(TOGETHER_FINE, " ").replace(repair ? /\benough\b/g : /$^/, " ").replace(/\s+/g, " ").trim() }));
+  const plainly = (piece: string) => spell(corrected(FINE.reduce((t, fine) => t.replace(fine, (all) => (/\bout\b/i.test(all) && !SOIL.test(all) ? all : " ")), piece))).replace(TOGETHER_FINE, " ").replace(repair ? /\benough\b/g : /$^/, " ").replace(/\s+/g, " ").trim();
+  // Two sentences stay two: "it's Chef Tony from Nikko. Can I get 2 cases?"
+  const said = read.map((r) => ({ r, text: r.part.split(/([.!?]+)(?=\s|$)/).map((piece, i) => (i % 2 ? `${piece[0]} ` : plainly(piece))).join("").trim() }));
   const text = said.map((s) => s.text).join(/\band\b/i.test(wish) ? " and " : " , ");
   const typed = new Set(text.split(/[^a-z]+/));
   // "Pest eli", still being typed.
@@ -445,13 +470,22 @@ function doubts(wish: string, repair: boolean): string[] {
   );
 }
 
+/** "What do you sell", "menu", "show me everything you got". */
+const BROWSING = new RegExp(
+  String.raw`^(?:(?:hi|hello|hey|hafa adai|buenas|good (?:morning|afternoon|evening|day)|please|pls|can|could|would|you|u|i|we|just|to|want|like|see|look|looking|browse|at|show|send|give|get|view|tell|me|us|list|let|through) )*` +
+    String.raw`(?:what (?:all |else |kinds? of (?:stuff|things|products|items) |products |items |stuff |things )?(?:do|does|can|did|all do|have) ?(?:you|u|yall|ecolab|yous)?(?: guys| all)?(?: all)?(?: sell| have| carry| got| offer| stock| supply| provide)+|whats (?:available|in stock|for sale|on (?:your|the) (?:list|menu|site))|what is (?:available|for sale)|what (?:products|items)|` +
+    String.raw`(?:(?:the|your|ur|a|an|all|full|whole|entire|complete|product|products|item|of) )*(?:menu|catalog(?:ue)?s?|everything|every ?thing|anything|lists?|products?|items?|inventory|brochures?|line ?up|selection|options)(?: (?:that )?(?:you|u|yall)(?: guys| all)?(?: have| got| sell| carry| offer)+| list| lists)?)` +
+    String.raw`(?: (?:here|there|on guam|in guam|for sale|available|in stock|right now|today|please|pls|thanks|thank you))*$`,
+);
+
 /** Null when nothing was asked, which shows everything. Any mark at all is a question. */
 export function find(query: string): Found | null {
   const asked = query.trim().replace(/[^\S\n]+/g, " ");
   if (!asked) return null;
 
   const need = needs(asked);
-  const { ids: refused, packs: without, rest: wish, unread: no } = ruledOut(asked);
+  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
+  const { ids: refused, packs: without, only, unproven, rest: wish, unread: no } = ruledOut(asked);
   // "Won't drain" is a fault, not a choice.
   const unread = no && !need.includes("repair");
   const read = parts(wish).map(readPart);
@@ -460,7 +494,7 @@ export function find(query: string): Found | null {
   const low = (p: Product) => p.id === "ultra-san";
   let unknown = [...new Set(read.flatMap((r) => r.code.unknown))];
 
-  let rows = named;
+  let rows = aboutPaid(asked) ? [] : named;
   let strips = false;
   let shared = false;
   let also: string[] = [];
@@ -471,6 +505,11 @@ export function find(query: string): Found | null {
   else if (need.includes("heat")) rows = [byId("dishmachines"), ...named];
   else if (need.includes("counter")) rows = [...named, byId("oasis-146"), byId("sink-surface")];
   else if (need.includes("sink")) rows = [...named, byId("oasis-146")];
+  // "Are you open Saturday? Need bleach": the question gets its answer, and the order is listed under it.
+  if (!unread && !aboutPaid(asked) && need.some((n) => ANSWERED_FIRST.has(n)) && !need.some((n) => ["hurt", "spill", "mix", "emergency", "reading"].includes(n))) {
+    const orders = wish.split(/[?!;\n]+|\.(?!\d)|\bso\b/).flatMap((said) => parts(said)).filter((said) => (/\b(?:need|order(?:ing)?|send|want|reorder|bring|get (?:me|us))\b/i.test(said) || new RegExp(COUNT.source, "iu").test(said) || BY_TEN.test(said)) && needs(said).length === 0).map(readPart);
+    rows = [...new Set([...rows, ...search(orders, "").filter((id) => id !== "strips").map(byId)])];
+  }
   const advice = !unread && need.some((n) => ADVICE.has(n) || n === "repair");
   if (advice && read.length > 1) {
     // "Bleach for counters, hand soap, degreaser": the advice is for one item, and the others are listed too.
@@ -487,7 +526,7 @@ export function find(query: string): Found | null {
     // "6102047 canisters" says which of the two.
     const both = looking.find((r) => r.code.rows.length > 1 && digits(r.part).includes(SHARED_CODE.code));
     const meant = both ? both.code.rows.filter((p) => ids.includes(p.id)) : [];
-    shared = !!both && meant.length !== 1;
+    shared = !!both && meant.length !== 1 && !SHARED_CODE.items.some((i) => refused.has(i.id));
     const codes = looking.flatMap((r) => (r === both && meant.length > 0 ? meant : r.code.rows));
     rows = [...new Set([...codes, ...ids.filter((id) => id !== "strips").map(byId)])];
     if (rows.length === 0 && !strips) {
@@ -510,14 +549,56 @@ export function find(query: string): Found | null {
   // A size only decides the order. It never picks a pack.
   const fits = (p: Product) => Number(!!p.packs?.some((k) => hasSize(asked, k.size)));
   rows.sort((a, b) => fits(b) - fits(a));
+  // "64 ounce bottles only": a row that comes in it, when there is one.
+  const comes = (p: Product) => !!p.packs?.some((k) => only.some((size) => sameSize(size, k.size) || (k.also && sameSize(size, k.also))));
+  if (only.length > 0 && rows.some(comes)) rows = rows.filter((p) => comes(p) || !p.packs);
+  if (refused.has("strips")) strips = false;
   // All that was found is what they ruled out.
   const nothingLeft = refused.size > 0 && rows.length === 0 && !strips;
 
   const exact = rows.length > 0 && !strips && rows.every((p) => named.includes(p));
-  const understood = found && need.length === 0 && refused.size === 0 && without.size === 0 && wish === asked && unknown.length === 0 && also.length === 0 && read.length > 0 && read.every((r) => allSaid(r, rows, strips));
+  const understood = found && need.length === 0 && refused.size === 0 && without.size === 0 && wish === tidy(asked) && unknown.length === 0 && also.length === 0 && read.length > 0 && read.every((r) => allSaid(r, rows, strips));
   const unsure = (rows.length > 0 || strips) && !unread ? doubts(wish, need.includes("repair")) : [];
-  return { asked, rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, exact, shared, unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0 };
+  also = [...new Set([...also.map(goods), ...(unread ? [] : unproven)])].filter(Boolean);
+  // The last look at everything, just before it's drawn: nothing they said no to is on a row, in a pack or beside one.
+  const kept = (list: Product[]) => list.filter((p) => !refused.has(p.id)).map((p) => leftOf(p, refused, without, only));
+  rows = kept(rows);
+  return { asked, maybe: unread && !nothingLeft && need.length === 0 ? kept(maybe(wish)) : [], rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, exact, shared, unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
 }
+
+/** A row with only the packs they'd take, and what to say about them. A pack they said no to isn't named. */
+function leftOf(p: Product, refused: Set<string>, without: Set<string>, only: string[]): Product {
+  if (!p.packs) return p;
+  const wants = (size?: string) => !!size && only.some((o) => sameSize(o, size));
+  const some = p.packs.some((k) => wants(k.size) || wants(k.also));
+  let note: string | undefined;
+  const packs = p.packs.flatMap((k) => {
+    const code = k.code ?? SHARED_CODE.code;
+    // "2 x 64 oz only": the code is printed for that pack too, so the count is what to confirm.
+    if (some && wants(k.also) && !wants(k.size)) {
+      note = `Ecolab prints more than one pack for ${code}. Confirm the ${k.also} with Harmon before you order.`;
+      return [{ size: k.also!, code }];
+    }
+    if (some ? !wants(k.size) : without.has(code)) return [];
+    if (some && k.also && !wants(k.also)) note = `Ecolab prints more than one pack for ${code}. Confirm the ${k.size} with Harmon before you order.`;
+    return [some && k.also && !wants(k.also) ? { size: k.size, code } : k];
+  });
+  if (packs.length === 0) note = `Only the ${new Intl.ListFormat("en").format([...new Set(p.packs.map((k) => k.size))])} ${p.packs.length > 1 ? "are" : "is"} listed. Ask Harmon about other sizes.`;
+  // "6102047, no wipes": the code is printed for something else, and that isn't named again.
+  else if (packs.some((k) => (k.code ?? SHARED_CODE.code) === SHARED_CODE.code) && SHARED_CODE.items.some((i) => i.id !== p.id && refused.has(i.id))) note = `${SHARED_CODE.code} is also printed for another item. Say this is the one you want.`;
+  return packs.length === p.packs.length && !note ? p : { ...p, packs, packsNote: note };
+}
+
+/** What the words match when the "no" beside them couldn't be read. A part that says no is left out of it. */
+const maybe = (wish: string): Product[] => {
+  const all = parts(wish);
+  const against = (part: string) => saysNo(part) || NO_WORD.test(part);
+  const named = search(all.filter(against).map(readPart), "");
+  const read = all.filter((part) => !against(part)).map(readPart);
+  // SMARTPOWER's sanitizer is chlorine too.
+  return search(read, "").filter((id) => id !== "strips" && !named.includes(id) && !(id === "smartpower" && named.includes("ultra-san"))).map(byId);
+};
+const NO_WORD = /\b(?:no|not|non|none|never|without|w\/o|except|minus|skip|nothing|dont|don['’]?t|cant|can['’]?t|wont|won['’]?t|free|less|zero|hate|hates|allerg\w*|stop|cancel|remove|instead|out|off|over|than|but|anything|everything)\b/i;
 
 /** Is every word one these rows are listed under? How many, and a pack printed on the row, are fine too. A size or a brand that isn't there is not. */
 function allSaid({ code, words, groups }: Part, rows: Product[], strips: boolean) {
@@ -529,4 +610,4 @@ function allSaid({ code, words, groups }: Part, rows: Product[], strips: boolean
   return tokens(corrected(rest)).every((w) => PLAIN.has(w) || said.has(w) || words.spans.some((s) => RUN_ON.has(w) && s.key === RUN_ON.get(w)));
 }
 /** Found as what it is, but not what's on the row. */
-const OTHER_BRANDS = /\b[ck]h?l[oae]r[oae]x\b/i;
+const OTHER_BRANDS = /\b(?:[ck]h?l[oae]r[oae]x|purell|gojo|hobart|insinger|meiko|winterhalter|moyer diebel)\b/i;
