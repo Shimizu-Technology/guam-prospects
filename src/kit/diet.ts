@@ -213,7 +213,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     // "does pepsi have aspartame"
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "we don't serve pork"
-    if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next)) avoid = takeFrom(i + 2) || avoid;
+    // Not "do you not have pork": they're asking for it.
+    if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next) && !(next === "have" && words[i - 1] === "you" && words[i - 2] === "do")) avoid = takeFrom(i + 2) || avoid;
     // "anything but shrimp", "all meat but pork", "other than pork"
     if ((word === "but" && [words[i - 1], words[i - 2]].some((before) => /^(?:all|(?:any|every)(?:thing)?)$/.test(before ?? ""))) || (word === "than" && words[i - 1] === "other")) avoid = takeFrom(i + 1) || avoid;
     if (word === "free") {
