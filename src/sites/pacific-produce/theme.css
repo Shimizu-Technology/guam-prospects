@@ -1057,6 +1057,8 @@
       pointer-events: auto;
     }
     & .slip {
+      /* Room for the button from the start, so nothing above moves when it arrives. */
+      min-height: calc(48px + 2.2cqw);
       padding: 1.1cqw 1.1cqw 1.1cqw 1.5cqw;
       border-radius: 1.4cqw;
     }
@@ -1420,6 +1422,33 @@
     }
     & .slot .phones {
       margin: 0;
+    }
+  }
+}
+/* The narrowest wide tray: the same things, set closer. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  [data-site="pacific-produce"] {
+    & .tray-text {
+      padding-top: 2.7cqw;
+    }
+    & .tray-text h1 {
+      font-size: 4.7cqw;
+    }
+    & .tray-text p {
+      margin-top: 0.8cqw;
+      line-height: 1.25;
+    }
+    & .order {
+      gap: 6px;
+      padding-bottom: 2.4cqw;
+    }
+    & .slip {
+      min-height: 56px;
+      padding-block: 5px;
+    }
+    & .slip .button {
+      min-height: 44px;
+      padding-block: 6px;
     }
   }
 }

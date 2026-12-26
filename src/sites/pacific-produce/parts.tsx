@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { getPrivateImage } from "../../lib/privateAssets";
@@ -9,13 +9,19 @@ const home = `/${SLUG}`;
 /** The name, stamped into a small steel plate. Without the drawing, the same thing in plain type. */
 function Plate() {
   const plate = getPrivateImage(SLUG, "name");
+  const src = plate?.src;
+  const img = useRef<HTMLImageElement>(null);
+  // Set in place, so Safari loads one file. See Art.
+  useLayoutEffect(() => {
+    if (src && img.current) img.current.src = src;
+  }, [src]);
   if (!plate) return <span className="plate">Pacific Produce</span>;
   return (
     <picture style={{ display: "contents" }}>
       {plate.srcSets.map((s) => (
         <source key={s.type} type={s.type} srcSet={s.srcSet} sizes="(min-width: 1000px) 216px, (min-width: 375px) 142px, 116px" />
       ))}
-      <img src={plate.src} alt="" width={plate.width} height={plate.height} className="plate-art" />
+      <img ref={img} alt="" width={plate.width} height={plate.height} className="plate-art" />
     </picture>
   );
 }

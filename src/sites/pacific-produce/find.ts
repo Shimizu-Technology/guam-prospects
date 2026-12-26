@@ -116,6 +116,7 @@ const WRITTEN: [RegExp, string][] = [
   [/\bcorn(?= beef\b)/g, "corned"],
   [/\bapple sauce\b/g, "applesauce"],
   [/\boat ?meals?\b/g, "oatmeal"],
+  [/\bveg(?:gies?|s)?\b/g, "vegetable"],
   [/\bcup(?:s)?(?: ?(?:o|of|a)[ -]+| ?)noodles?\b/g, "cup noodle"],
   [/\bhot ?dogs?\b/g, "hot dog"],
   [/\bsweet ?corn\b/g, "sweet corn"],
@@ -255,7 +256,7 @@ const NEXT: [string, string[]][] = [
   ["pork", PORK], ["beef", BEEF], ["chicken", CHICKEN], ["turkey", TURKEY], ["fish", FISH], ["seafood", FISH],
   ["pork belly", ["bacon-pre-cooked", "pork-link-sausage", "pullman-ham-cooked"]], ["ground pork", ["pork-link-sausage"]], ["pork sausage patty", ["pork-link-sausage"]], ["sausage patty", ["pork-link-sausage", "portuguese-sausage"]],
   ["ground beef", ["beef-patties", "beef-stew-meat-2-inch-cubes", "beef-top-round"]], ["minced beef", ["beef-patties", "beef-stew-meat-2-inch-cubes", "beef-top-round"]], ["hamburger meat", ["beef-patties", "beef-stew-meat-2-inch-cubes"]],
-  ["ground chicken", ["chicken-patties", "chicken-thighs-frozen"]], ["ground meat", ["ground-turkey", "beef-patties"]],
+  ["ground chicken", ["chicken-patties", "chicken-thighs-frozen"]], ["ground meat", ["ground-turkey", "beef-patties"]], ["turkey burger", ["ground-turkey", "beef-patties"]],
   ["chicken nugget", ["chicken-patties", "chicken-wings-frozen", "chicken-thighs-frozen"]],
   ["steak", ["beef-top-round", "beef-stew-meat-2-inch-cubes"]], ["brisket", ["beef-top-round", "beef-stew-meat-2-inch-cubes"]], ["short rib", ["beef-stew-meat-2-inch-cubes", "beef-top-round"]], ["ribeye", ["beef-top-round", "beef-stew-meat-2-inch-cubes"]], ["sirloin", ["beef-top-round", "beef-stew-meat-2-inch-cubes"]],
   ["spare rib", PORK], ["rib", ["beef-stew-meat-2-inch-cubes", "pork-link-sausage"]], ["drumstick", CHICKEN], ["meatball", ["beef-patties", "ground-turkey"]],
@@ -265,7 +266,7 @@ const NEXT: [string, string[]][] = [
   ["spaghetti", PASTA], ["penne", PASTA], ["fettuccine", PASTA], ["linguine", PASTA], ["lasagna noodle", PASTA], ["fusilli", PASTA], ["rotini", PASTA], ["ziti", PASTA], ["bowtie", PASTA], ["angel hair", PASTA],
   ["macaroni cheese", ["macaroni"]], ["macaroni salad", ["macaroni"]],
   ["fries", ["potatoes"]], ["french fries", ["potatoes"]], ["hash brown", ["potatoes"]], ["tater tot", ["potatoes"]], ["mashed potato", ["potatoes"]], ["potato wedge", ["potatoes"]], ["sweet potato", ["potatoes"]], ["grape tomato", ["tomatoes", "whole-peeled-tomatoes"]],
-  ["spinach", LETTUCE], ["kale", LETTUCE], ["arugula", LETTUCE], ["salad", LETTUCE], ["salad mix", LETTUCE], ["salad green", LETTUCE], ["mixed green", LETTUCE], ["fruit salad", ["fruit-cocktail"]],
+  ["spinach", LETTUCE], ["kale", LETTUCE], ["arugula", LETTUCE], ["salad", LETTUCE], ["salad mix", LETTUCE], ["salad green", LETTUCE], ["mixed green", LETTUCE], ["fruit salad", ["fruit-cocktail"]], ["pear syrup", ["pear-halves"]], ["peach syrup", ["sliced-peaches"]], ["pineapple syrup", ["sliced-pineapple"]],
   ["potato salad", []], ["chicken salad", []], ["tuna salad", ["tuna-water-packed"]], ["egg salad", []],
   ["nectarine", ["sliced-peaches"]], ["cantaloupe melon", ["cantaloupe"]],
   ["olive oil", OILS], ["canola oil", OILS], ["corn oil", OILS], ["peanut oil", OILS], ["soybean oil", OILS], ["sunflower oil", OILS], ["coconut oil", OILS], ["sesame oil", OILS], ["avocado oil", OILS], ["shortening oil", OILS],
@@ -427,6 +428,9 @@ export function makeFinder<T extends Line>(items: readonly T[]) {
       unsaid.push(size.raw);
     }
 
+    // "Canned vegetables" isn't helped by fresh ones. "Canned corn" may be helped by frozen.
+    if (conflict && phrase === 0) return null;
+
     if (asked.words.length === 0) {
       if (asked.boxes.length > 0 && !asked.boxes.every((b) => line.pack.includes(b))) return null;
       return missed || unsaid.length > 0 ? null : { kind: "match", score: 1, unsaid, exactNear: false, confirm, own: true };
@@ -488,7 +492,7 @@ export function makeFinder<T extends Line>(items: readonly T[]) {
     });
     const close = ordered("near");
     // A named dish or cut has its own answer. Otherwise the line that only differs in how it comes.
-    const useOffer = offer && (offer.key.length > 1 || close.length === 0 || asked.words.some((w) => !offer.key.includes(w) && CUTS.has(w)));
+    const useOffer = offer && (offer.key.length > 1 || close.length === 0 || asked.words.some((w) => !offer.key.includes(w) && CUTS.has(w) && !close.some((r) => r.line.said.has(w))));
     if (useOffer) return { ...none(), near: offer.ids, flavor, listed: false };
     // Red apples are closer to "green apples" than applesauce is.
     const own = close.filter((r) => r.own);

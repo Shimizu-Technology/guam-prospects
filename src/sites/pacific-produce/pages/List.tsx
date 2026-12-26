@@ -2,9 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { Art, Steel } from "../art";
 import { useAsk } from "../ask";
-import { adds, CONTACT, findItems, GROUPS, ITEMS, SLUG, tel, type Group, type GroupId, type Item } from "../data";
+import { CONTACT, GROUPS, ITEMS, SLUG, tel, type Group, type GroupId, type Item } from "../data";
+import { makeFinder } from "../find";
 import { place } from "../layout";
 import { Page } from "../parts";
+
+const { find: findItems, adds } = makeFinder(ITEMS);
 
 /** How many of each group a phone shows before "Show all". A wide screen shows every row. */
 const FIRST = 6;

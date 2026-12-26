@@ -1,4 +1,4 @@
-import { makeFinder, type Line } from "./find";
+import type { Line } from "./find";
 import list from "./items.json";
 
 export const SLUG = "pacific-produce";
@@ -51,8 +51,6 @@ export function item(id: string): Item {
   if (!found) throw new Error(`No item called ${id}`);
   return found;
 }
-
-export const { find: findItems, adds } = makeFinder(ITEMS);
 
 export type WellId = "protein" | "vegetable" | "fruit" | "starch";
 

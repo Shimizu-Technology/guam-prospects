@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useState, type CSSProperties, type ReactNode } from "react";
+import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { SLUG, type WellId } from "./data";
 import { trays, WIDE, type TrayName } from "./layout";
@@ -41,6 +41,12 @@ export function Art({
 }) {
   const wide = getPrivateImage(SLUG, desktop);
   const tall = getPrivateImage(SLUG, phone);
+  const src = (tall ?? wide)?.src;
+  const img = useRef<HTMLImageElement>(null);
+  // Safari fetches `src` before the image is in its <picture>, then fetches the right one too. Set in place, it loads one.
+  useLayoutEffect(() => {
+    if (src && img.current) img.current.src = src;
+  }, [src]);
   if (!wide) {
     return (
       <Quiet>
@@ -60,7 +66,7 @@ export function Art({
         <source key={s.type} style={{ display: "none" }} type={s.type} srcSet={s.srcSet} sizes={sizes} />
       ))}
       <img
-        src={(tall ?? wide).src}
+        ref={img}
         alt={alt}
         width={(tall ?? wide).width}
         height={(tall ?? wide).height}
