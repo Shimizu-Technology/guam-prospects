@@ -233,43 +233,48 @@ function Bank({ x, sign, card, jug }: { x: number; sign: string; card: string; j
   );
 }
 
-/** A front loader, with the sign that said what it was there for. */
+/** The top loader that was the prize, with the sign that said so on its front. */
 function Washer() {
   return (
     <>
-      <rect x="396" y="226" width="208" height="200" fill="#000" fillOpacity=".3" />
-      <rect x="392" y="220" width="208" height="200" fill="#d8203a" />
-      <path d="M392 220H600V226H392Z" fill="#fff" fillOpacity=".35" />
-      <SignText t="Win a" x={496} y={256} w={150} cap={34} fill="#ffffff" edge="#d8203a" />
-      <SignText t="washing" x={496} y={317} w={176} cap={38} fill="#fadb05" edge="#d8203a" />
-      <SignText t="machine" x={496} y={378} w={176} cap={38} fill="#fadb05" edge="#d8203a" />
-      <path d="M402 440L414 426H586L598 440Z" fill="#fff" />
-      <path d="M402 440H598V724H402Z" fill="#f3f6fb" />
-      <path d="M580 440H598V724H580Z" fill="#c3ccdb" />
-      <path d="M402 440H598V488H402Z" fill="#dde4ee" />
-      <path d="M402 487H598V491H402Z" fill="#9aa6bc" />
-      <rect x="416" y="451" width="58" height="26" rx="3" fill="#fff" />
-      <path d="M424 465H466" stroke="#9aa6bc" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="500" cy="464" r="17" fill="#8d99b0" />
-      <circle cx="498" cy="462" r="14" fill="#fff" />
-      <path d="M498 462L507 453" stroke="#24337a" strokeWidth="4" strokeLinecap="round" />
-      <path d="M534 464h.01M552 464h.01M570 464h.01" stroke="#24337a" strokeWidth="9" strokeLinecap="round" />
-      <circle cx="500" cy="602" r="84" fill="#8d99b0" />
-      <circle cx="497" cy="599" r="82" fill="#fff" />
-      <circle cx="497" cy="599" r="66" fill="#9aa6bc" />
-      <circle cx="497" cy="599" r="60" fill="#1b2766" />
-      <path d="M438 612C460 598 476 622 497 612S538 600 556 612A60 60 0 0 1 438 612Z" fill="#7fc4ec" />
-      <path d="M438 612C460 598 476 622 497 612S538 600 556 612" stroke="#fff" strokeOpacity=".8" strokeWidth="4" fill="none" />
-      <path d="M452 588Q460 558 490 551" stroke="#fff" strokeOpacity=".8" strokeWidth="8" strokeLinecap="round" fill="none" />
-      <rect x="564" y="584" width="17" height="34" rx="5" fill="#6f7c96" />
-      <path d="M402 700H598V703H402Z" fill="#c3ccdb" />
+      {/* a bottle of each, on the cartons behind */}
+      <use href="#cz-p-omo" x="400" y="262" width="92" height="126" />
+      <use href="#cz-jug-lavender" x="508" y="262" width="92" height="126" />
+      {/* control panel, sloping back */}
+      <path d="M396 446L406 388Q408 378 420 378H580Q592 378 594 388L604 446Z" fill="#c3ccdb" />
+      <path d="M402 440L411 391Q413 384 421 384H579Q587 384 589 391L598 440Z" fill="#fff" />
+      <path d="M411 391Q413 384 421 384H579Q587 384 589 391L590 396H410Z" fill="#dde4ee" />
+      {[434, 463, 492].map((cx) => (
+        <g key={cx}>
+          <circle cx={cx + 1.5} cy="418" r="11" fill="#8d99b0" />
+          <circle cx={cx} cy="416" r="10" fill="#e9eef5" />
+          <path d={`M${cx} 416V408`} stroke="#24337a" strokeWidth="3" strokeLinecap="round" />
+        </g>
+      ))}
+      <circle cx="557" cy="418" r="18" fill="#8d99b0" />
+      <circle cx="555" cy="416" r="16" fill="#e9eef5" />
+      <path d="M555 416L564 406" stroke="#24337a" strokeWidth="4" strokeLinecap="round" />
+      {/* the lid, seen from just above */}
+      <path d="M398 440H602L608 464H392Z" fill="#eef2f7" />
+      <path d="M418 444H582L586 459H414Z" fill="#fff" stroke="#9aa6bc" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M484 455H516" stroke="#8d99b0" strokeWidth="4" strokeLinecap="round" />
+      {/* cabinet */}
+      <path d="M392 464H608V724H392Z" fill="#f3f6fb" />
+      <path d="M588 464H608V724H588Z" fill="#c3ccdb" />
+      <path d="M392 464H608V469H392Z" fill="#9aa6bc" />
+      <path d="M392 712H608V724H392Z" fill="#9aa6bc" />
+      <rect x="417" y="500" width="152" height="182" fill="#8d99b0" />
+      <rect x="413" y="496" width="152" height="182" fill="#d8203a" />
+      <SignText t="Win a" x={489} y={527} w={110} cap={27} fill="#ffffff" edge="#d8203a" />
+      <SignText t="washing" x={489} y={584} w={130} cap={34} fill="#fadb05" edge="#d8203a" />
+      <SignText t="machine" x={489} y={641} w={130} cap={34} fill="#fadb05" edge="#d8203a" />
     </>
   );
 }
 
 export function DetergentDisplay({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 1000 760" role="img" aria-label="Drawing of a store display: OMO detergent stacked on cartons, Ultrafast on the left and Lavender on the right, either side of a washing machine under a sign reading Win a washing machine, with red, white and blue balloons along the board behind">
+    <svg className={className} viewBox="0 0 1000 760" role="img" aria-label="Drawing of a store display: OMO detergent stacked on cartons, Ultrafast on the left and Lavender on the right, either side of a top-loading washing machine with a sign on its front reading Win a washing machine, with red, white and blue balloons along the board behind">
       <path d="M44 140H956V724H44Z" fill="#24337a" />
       <path d="M44 140H956V150H44Z" fill="#6d7cc4" />
       {BALLOONS.map(([x, y, r, c]) => (
