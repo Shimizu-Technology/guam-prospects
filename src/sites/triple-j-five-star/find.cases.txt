@@ -43,8 +43,8 @@ holiday rib roast | = rib-roast | Do you have ribeye roast for the holidays? Whi
 teppanyaki | = ribeye | Do you have ribeye for teppanyaki? Which pack sizes, and at what price?
 strip loin kalbi | = strip | Do you have strip loin for kalbi? Which pack sizes, and at what price?
 tri-tip kalbi | = tri-tip | Do you have tri-tip for kalbi? Which pack sizes, and at what price?
-kalbi | = strip tri-tip | Do you have strip loin for kalbi? Which pack sizes, and at what price?
-galbi | = strip tri-tip | Do you have strip loin for kalbi? Which pack sizes, and at what price?
+kalbi | = strip tri-tip; + short-rib | Do you have strip loin for kalbi? Which pack sizes, and at what price?
+galbi | = strip tri-tip; + short-rib | Do you have strip loin for kalbi? Which pack sizes, and at what price?
 t-bone over live fire | = t-bone | Do you have T-bone for live fire? Which pack sizes, and at what price?
 short rib bourguignon | = short-rib | Do you have short rib for bourguignon? Bone-in or boneless? Which pack sizes, and at what price?
 beef bourguignon | = short-rib | Do you have short rib for bourguignon? Bone-in or boneless? Which pack sizes, and at what price?
@@ -54,8 +54,8 @@ red rice | none absent | What do you have for red rice, in which pack sizes, and
 kadon pika | none absent | What do you have for kadon pika, in which pack sizes, and at what price?
 chicken kelaguen | none absent; cook tyson | What do you have for chicken kelaguen, in which pack sizes, and at what price?
 finadene | none absent | What do you have for finadene, in which pack sizes, and at what price?
-chamorro bbq | none absent; cook brisket | What do you have for chamorro bbq, in which pack sizes, and at what price?
-bbq | none absent; cook brisket | What do you have for bbq, in which pack sizes, and at what price?
+chamorro bbq | none absent; cook brisket short-rib | What do you have for chamorro bbq, in which pack sizes, and at what price?
+bbq | none absent; cook brisket short-rib | What do you have for bbq, in which pack sizes, and at what price?
 tenderloin | = tenderloin | Do you have tenderloin? Which pack sizes, and at what price?
 filet mignon | = tenderloin | Do you have tenderloin for filet mignon? Which pack sizes, and at what price?
 fillets | = tenderloin | Do you have tenderloin for filets? Which pack sizes, and at what price?
@@ -206,7 +206,6 @@ be | = patties | Do you have beef patties? Which pack sizes, and at what price?
 ri | = ribeye rib-roast short-rib | Do you have ribeye? Which pack sizes, and at what price?
 do you deliver brisket to saipan? | = brisket; on Saipan | Do you have brisket? Which pack sizes, and at what price? I’m also asking about delivery.
 what time do you open? | none service | What time do you open?
-#10 can | none absent | What do you have in #10 can, and at what price?
 cookies and cream ice cream | + dreyers | Do you have Dreyer’s cookies and cream ice cream? Which pack sizes, and at what price?
 turkey burger | none absent | Do you have turkey burger? Which pack sizes, and at what price?
 bacon cheeseburger | = patties | Do you have beef patties for bacon cheeseburgers? Which pack sizes, and at what price?
@@ -388,7 +387,7 @@ smoked sausage | + saags | Do you have Saag’s smoked sausage? Which pack sizes
 tenderloin and ribeye and t bone | = tenderloin ribeye rib-roast t-bone; + tomahawk | Do you have tenderloin? Which pack sizes, and at what price?
 wellington for 12 people | = tenderloin | Do you have tenderloin for beef Wellington, for 12 people? Which pack sizes, and at what price?
 kalbi short ribs | = short-rib | Do you have short rib for kalbi? Bone-in or boneless? Which pack sizes, and at what price?
-la galbi | = strip tri-tip | Do you have strip loin for kalbi? Which pack sizes, and at what price?
+la galbi | = strip tri-tip; + short-rib | Do you have strip loin for kalbi? Which pack sizes, and at what price?
 short ribs flanken cut | = short-rib | Do you have flanken-cut short rib? Which pack sizes, and at what price?
 whole brisket 14 lb need by thursday | = brisket | Do you have whole brisket, 14 lb? How is that packed, and at what price? I need it by Thursday.
 tyson nuggets 5 lb bag | = tyson | Do you have Tyson nuggets, 5 lb bag? At what price?
@@ -447,3 +446,68 @@ prime rib roast bone-in 7 bone | = rib-roast | Do you have bone-in 7-bone ribeye
 brisket, 2 cases, and fries | = brisket; + simplot | Do you have brisket? Which pack sizes, and at what price? I need 2 cases.
 tomahawk, two bone, 10 cases, for a wedding | = tomahawk | Do you have two-bone tomahawk for a wedding? Which pack sizes, and at what price? I need 10 cases.
 brisket for tacos and burritos | = brisket | Do you have brisket for tacos and burritos? Which pack sizes, and at what price?
+chuck | none absent | Do you have chuck? Which pack sizes, and at what price?
+flank | none absent | Do you have flank? Which pack sizes, and at what price?
+tinaktak | none absent | What do you have for tinaktak, in which pack sizes, and at what price?
+bbq short ribs | = short-rib | Do you have short rib for bbq? Bone-in or boneless? Which pack sizes, and at what price?
+hot link | + saags | Do you have Saag’s hot link? Which pack sizes, and at what price?
+hot links | + saags | Do you have Saag’s hot links? Which pack sizes, and at what price?
+roast beef | none absent | Do you have roast beef? Which pack sizes, and at what price?
+estufao | none absent | What do you have for estufao, in which pack sizes, and at what price?
+dairy | + pauls california-sunshine | Do you have Pauls dairy? Which pack sizes, and at what price?
+skirt | none absent | Do you have skirt? Which pack sizes, and at what price?
+yogurt | none absent | Do you have yogurt? Which pack sizes, and at what price?
+tomahwk | = tomahawk | Do you have tomahawk? One bone or two? Which pack sizes, and at what price?
+tysson | = tyson | Which Tyson products do you have, in what pack sizes, and at what price?
+bbq ribs | = short-rib ribeye rib-roast; + tomahawk | Do you have short rib for bbq? Bone-in or boneless? Which pack sizes, and at what price?
+bbq chicken | + tyson | Do you have Tyson bbq chicken? Which pack sizes, and at what price?
+kalbi short rib | = short-rib | Do you have short rib for kalbi? Bone-in or boneless? Which pack sizes, and at what price?
+nuggets | + tyson | Do you have Tyson nuggets? Which pack sizes, and at what price?
+short ribs for bbq | = short-rib | Do you have short rib for bbq? Bone-in or boneless? Which pack sizes, and at what price?
+chuk | none lost | Do you have chuk? Which pack sizes, and at what price?
+chiken | none lost | Do you have chiken? Which pack sizes, and at what price?
+bacn | none lost | Do you have bacn? Which pack sizes, and at what price?
+tepanyaki | = ribeye | Do you have ribeye for teppanyaki? Which pack sizes, and at what price?
+simplt fries | = simplot | Do you have Simplot fries? Which pack sizes, and at what price?
+bourgignon | = short-rib | Do you have short rib for bourguignon? Bone-in or boneless? Which pack sizes, and at what price?
+beef knives | none absent | Do you have beef knives? Which pack sizes, and at what price?
+beef shank | none absent | Do you have beef shank? Which pack sizes, and at what price?
+tenderloin for 80 plates | = tenderloin | Do you have tenderloin for 80 plates? Which pack sizes, and at what price?
+ribeye roast bone in 6 lb | = rib-roast | Do you have bone-in ribeye roast, 6 lb? How is that packed, and at what price?
+tyson drumsticks 40 lb case | = tyson | Do you have Tyson drumsticks, 40 lb case? At what price?
+crinkle cut fries | + simplot | Do you have Simplot crinkle cut fries? Which pack sizes, and at what price?
+simplot tater gems | = simplot | Do you have Simplot tater gems? Which pack sizes, and at what price?
+lobster tail | none lost | Do you have lobster tail? Which pack sizes, and at what price?
+short ribs korean style | = short-rib | Do you have Korean-style short rib? Bone-in or boneless? Which pack sizes, and at what price?
+hormel pepperoni sliced | = hormel | Do you have Hormel pepperoni sliced? Which pack sizes, and at what price?
+turkey bacon | + hormel | Do you have Hormel turkey bacon? Which pack sizes, and at what price?
+nathans | = nathans | Do you have Nathan’s famous hotdogs? Which pack sizes, and at what price?
+hereford steaks | = hereford | Do you have Hereford steaks? Which pack sizes, and at what price?
+kraft cheddar 5 lb loaf | = kraft | Do you have Kraft cheddar loaf, 5 lb? How is that packed, and at what price?
+vanilla ice cream bulk tub | + dreyers | Do you have Dreyer’s vanilla ice cream tub? Which pack sizes, and at what price?
+gatorade | none lost | Do you have gatorade? Which pack sizes, and at what price?
+beef tomahawk saipan friday | = tomahawk; on Saipan | Do you have tomahawk? One bone or two? Which pack sizes, and at what price? I need it Friday.
+brisket burnt ends | = brisket | Do you have brisket burnt ends? Which pack sizes, and at what price?
+frozen beef patties 6 oz | = patties | Do you have frozen beef patties, 6 oz? How is that packed, and at what price?
+prime brisket | = brisket | Do you have USDA Prime brisket? Which pack sizes, and at what price?
+choice strip loin | = strip | Do you have USDA Choice strip loin? Which pack sizes, and at what price?
+loco moco gravy | none absent | Do you have loco moco gravy? Which pack sizes, and at what price?
+fish sticks | none lost | Do you have fish sticks? Which pack sizes, and at what price?
+canned corned beef | none absent | Do you have canned corned beef? Which pack sizes, and at what price?
+smoked ham | + hormel | Do you have Hormel smoked ham? Which pack sizes, and at what price?
+pork sausage patties | + saags | Do you have Saag’s pork sausage patties? Which pack sizes, and at what price?
+2% milk gallon | + pauls california-sunshine | Do you have Pauls 2% milk gallon? Which pack sizes, and at what price?
+dreyers cookie dough 3 gal | = dreyers | Do you have Dreyer’s cookie dough, 3 gal? How is that packed, and at what price?
+case price tri tip | = tri-tip | What’s the price of tri-tip by the case, and which pack sizes do you have?
+chicken cordon bleu | none lost; near tyson | Do you have chicken cordon bleu? Which pack sizes, and at what price?
+wholesale rice 50 lb bag | none absent | Do you have rice, 50 lb bag? At what price?
+beef wellingtons | = tenderloin | Do you have tenderloin for beef Wellington? Which pack sizes, and at what price?
+steak for grilling | + ribeye strip t-bone tomahawk tenderloin | Do you have ribeye for steaks, for grilling? Which pack sizes, and at what price?
+hawaii water 5 gallon | = hawaii-water | Do you have Hawaii Water, 5 gallon? How is that packed, and at what price?
+tri tip and brisket | = tri-tip brisket | Do you have tri-tip? Which pack sizes, and at what price?
+teppanyaki beef | = ribeye | Do you have ribeye for teppanyaki? Which pack sizes, and at what price?
+saags pastrami | = saags | Do you have Saag’s pastrami? Which pack sizes, and at what price?
+hot dogs bulk 200 count | + nathans | Do you have Nathan’s hot dogs, 200 count? At what price?
+kosher hot dogs | + nathans; need kosher | Do you have Nathan’s kosher hot dogs? Which pack sizes, and at what price?
+heinz ketchup | none rival | Do you have heinz ketchup? Which pack sizes, and at what price?
+beef ribs for bbq | = short-rib; + ribeye rib-roast tomahawk | Do you have short rib for bbq? Bone-in or boneless? Which pack sizes, and at what price?

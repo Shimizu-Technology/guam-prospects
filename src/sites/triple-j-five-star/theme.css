@@ -493,18 +493,21 @@
     right: var(--pad);
     bottom: 22px;
   }
-  .fs-opening h1 {
-    font-size: clamp(2.125rem, 9.4vw, 3.25rem);
+  /* The headline sets the size. No dish name is ever bigger. */
+  .fs-opening,
+  .fs-brisket,
+  .fs-pair {
+    --headline: clamp(2.25rem, 10.2vw, 3.25rem);
   }
-  .fs-opening h2,
+  .fs-opening :is(h1, h2),
   .fs-brisket h2 {
-    font-size: clamp(2.625rem, 13.6vw, 5rem);
-    line-height: 0.9;
+    font-size: var(--headline);
+    line-height: 0.94;
   }
 
   /* ---------------------------------------------------------------- brisket */
   .fs-brisket .fs-stage {
-    height: calc(62vw + 340px);
+    height: calc(62vw + 326px);
     border-top: 7px solid var(--gold);
     --a: 30deg;
     /* The star waits here, just under the slices, and the line runs up through the raw end. */
@@ -540,15 +543,15 @@
     padding: 26px var(--pad) 44px;
   }
   .fs-half h2 {
-    font-size: clamp(3rem, 15vw, 4.5rem);
-    line-height: 0.88;
+    font-size: var(--headline);
+    line-height: 0.94;
   }
   .fs-tomahawk .fs-stage {
     --a: 62deg;
     --rest: 21cqmin;
     --grip: -31cqmin;
     --far: 6cqmin;
-    --w: min(118cqw, 146cqh);
+    --w: min(118cqw - 28px, 138cqh);
     --x: 3cqw;
     --y: 4cqh;
     --r: -20deg;
@@ -1209,8 +1212,10 @@
       --x: calc(-13cqw + var(--shown) * 13cqw);
       --y: calc(50cqh - 186px - 30cqw - var(--shown) * 16px);
     }
-    .fs-opening h1 {
-      font-size: 2rem;
+    .fs-opening,
+    .fs-brisket,
+    .fs-pair {
+      --headline: 2.125rem;
     }
   }
   @media (max-width: 374px) {
@@ -1283,8 +1288,10 @@
     .fs-half .fs-face {
       align-self: start;
     }
-    .fs-half h2 {
-      font-size: clamp(3.5rem, 6.6vw, 4.5rem);
+    .fs-opening,
+    .fs-brisket,
+    .fs-pair {
+      --headline: clamp(3.125rem, 7.3vw, 4.25rem);
     }
     .fs-half .fs-stage {
       height: clamp(330px, min(50vw, 100svh - 262px), 680px);
@@ -1298,10 +1305,6 @@
     .fs-opening .fs-photo {
       height: 530px;
       object-position: 62% 0;
-    }
-    .fs-opening h2,
-    .fs-brisket h2 {
-      font-size: 5rem;
     }
     .fs-brisket .fs-stage {
       height: 700px;
@@ -1388,13 +1391,14 @@
       right: 0;
       padding-inline: 16px var(--pad);
     }
-    .fs-opening h1 {
-      font-size: clamp(3.75rem, 5.6vw, 4.75rem);
-      line-height: 0.9;
+    .fs-opening,
+    .fs-brisket,
+    .fs-pair {
+      --headline: clamp(4rem, 6vw, 5rem);
     }
-    .fs-opening h2,
+    .fs-opening :is(h1, h2),
     .fs-brisket h2 {
-      font-size: clamp(5rem, 8vw, 7.5rem);
+      line-height: 0.9;
     }
 
     .fs-brisket .fs-stage {
@@ -1411,9 +1415,6 @@
       left: calc(var(--cross) + 84px);
       right: var(--pad);
       bottom: 56px;
-    }
-    .fs-brisket h2 {
-      font-size: clamp(4.25rem, 7vw, 6.5rem);
     }
     .fs-find-head {
       padding-block: 44px 34px;

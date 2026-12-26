@@ -1,4 +1,5 @@
 import { fold } from "../../kit/search";
+import { ITEMS } from "./data";
 
 /**
  * What a buyer's words mean here. The page names ten cuts and thirteen brands, so every other word
@@ -8,7 +9,7 @@ export type Sense =
   /** One of the ten cuts. `as` is what they called it when that isn't its name, and `near` is worth showing after it. */
   | { is: "cut"; ids: string[]; near?: string[]; as?: string }
   /** A dish from the series. `as` finishes "Do you have brisket for ...". */
-  | { is: "dish"; ids: string[]; as: string }
+  | { is: "dish"; ids: string[]; near?: string[]; as: string }
   | { is: "brand"; id: string }
   /** A food one of the brands is known for. */
   | { is: "kind"; kind: number }
@@ -53,7 +54,7 @@ export const KINDS: { brands: string[]; heads: string; with: Set<string> }[] = (
     [["hormel", "pampangas"], "pork", "meat product"],
     [["hawaii-water"], "water|bottled water|drinking water|purified water|water bottle", "bottle bottled drinking purified pure still jug artesian"],
     [["pampangas"], "tocino|longganisa|longanisa|longaniza|longanissa|filipino sausage", "pork chicken sweet garlic skinless filipino hamonado"],
-    [["saags"], "sausage|sausage link|deli meat|cold cut|bratwurst|brat|italian sausage|lunch meat|kielbasa", "italian smoked beef pork breakfast link mild hot sweet polish german dinner deli patty chicken apple slice sliced"],
+    [["saags"], "sausage|hot link|smoked link|sausage link|deli meat|cold cut|bratwurst|brat|italian sausage|lunch meat|kielbasa", "italian smoked beef pork breakfast link mild hot sweet polish german dinner deli patty chicken apple slice sliced"],
     [["nathans"], "hot dog|hotdog|beef hot dog|frank|beef frank|frankfurter|wiener|all beef hot dog", "beef all skinless foot long footlong natural casing bun length jumbo cocktail dog"],
   ] as [string[], string, string][]
 ).map(([brands, heads, mods]) => ({ brands, heads, with: new Set(mods.split(" ").map(single)) }));
@@ -71,7 +72,7 @@ const put = (phrases: string, sense: Sense | ((phrase: string) => Sense)) => {
 const cut = (id: string, names: string, near?: string[]) => put(names, { is: "cut", ids: [id], near });
 /** Other names for a cut, and how each one is carried into the question. */
 const alias = (id: string, names: string) => put(names, (as) => ({ is: "cut", ids: [id], as }));
-const dish = (ids: string[], names: string, as?: string) => put(names, (phrase) => ({ is: "dish", ids, as: as ?? phrase }));
+const dish = (ids: string[], names: string, as?: string, near?: string[]) => put(names, (phrase) => ({ is: "dish", ids, near, as: as ?? phrase }));
 
 /* ---------------------------------------------------------------- not on this page */
 put(
@@ -84,7 +85,7 @@ put(
     "chip|potato chip|tortilla chip|potato salad|potato starch|popcorn|pretzel|snack|candy|chocolate|dessert|gum|onion ring|" +
     "corned beef hash|canned beef|beef jerky|jerky|beef tallow|tallow|lard|liver|tongue|tripe|oxtail|cheek|beef cheek|heart|kidney|intestine|tendon|marrow|bone broth|marrow bone|soup bone|bone|gelatin|pastrami|prosciutto|salami|chorizo|chamorro sausage|" +
     "tofu|tempeh|seitan|corn dog|egg roll|spring roll|dumpling|gyoza|siopao|pizza|pizza dough|cheese sauce|cheese stick|cheese bread|cheese puff|ham hock|canned chili|chili con carne|chili bean|chili powder|bacon bit dressing|" +
-    "paper towel|paper plate|napkin|toilet paper|paper|cup|plate|bowl|fork|spoon|knife|steak knife|glove|foil|container|to go box|takeout box|box|bag|tray|straw|lid|apron|detergent|soap|bleach|charcoal|wood chip|grill|smoker|oven|fryer|freezer|refrigerator|pan|pot|thermometer|gift card|dog food|cat food|pet food|baby food|" +
+    "paper towel|paper plate|napkin|toilet paper|paper|cup|plate|bowl|fork|spoon|knife|steak knife|knive|steak knive|glove|foil|container|to go box|takeout box|box|bag|tray|straw|lid|apron|detergent|soap|bleach|charcoal|wood chip|grill|smoker|oven|fryer|freezer|refrigerator|pan|pot|thermometer|gift card|dog food|cat food|pet food|baby food|" +
     "candle|tire|shirt|cigarette|vitamin|medicine|diaper|toy|flower|kraut|sauerkraut|wafer|batter|steam|brie|croqueta|poi",
   { is: "other" },
 );
@@ -118,6 +119,7 @@ put(
 /* ---------------------------------------------------------------- how, how much, who for */
 put("boneless|bone less|debone|deboned|no bone", { is: "spec", say: "boneless" });
 put("bone in|bonein|on the bone|with bone|with the bone", { is: "spec", say: "bone-in" });
+put("korean style|korean cut", { is: "spec", say: "Korean-style" });
 put("skinless|skin off", { is: "spec", say: "skinless" });
 put("boneless skinless|skinless boneless", { is: "spec", say: "boneless, skinless" });
 put("portion cut|portion control", { is: "spec", say: "portion-cut" });
@@ -129,7 +131,7 @@ put("usda", { is: "grade", say: "USDA" });
 put("halal|kosher|organic|gluten free|glutenfree|celiac|dairy free|lactose free|nut free|sugar free|low sodium|no msg|msg free|non gmo|grass fed|grassfed|pasture raised|hormone free|antibiotic free|no antibiotic|nitrate free|uncured|keto|low carb|allergen|allergy|soy free|diabetic", { is: "diet" });
 put(
   "fresh|frozen|raw|whole|ground|cooking|hawaiian|sliced|thick|thin|thick cut|thin cut|thick sliced|thinly sliced|cut|trimmed|untrimmed|cheap|cheapest|good|best|nice|big|large|small|medium|jumbo|mini|premium|quality|local|extra|lean|marbled|cubed|diced|shaved|shredded|vacuum packed|vacuum sealed|wrapped|cooked|smoked|grilled|seasoned|marinated|spicy|angel|individual|portion|portioned|center cut|end|flat|point|packer|full packer|" +
-    "food|item|product|thing|stuff|style|hot|cold|new|famous|dry aged|aged|black|white|red|restaurant|hotel|cafe|kitchen|chef|store|party|family|event|wedding|fiesta|people|menu item|type|kind|other|different|special|slab|rack|piece|size|can|can of|canned|bottle|jar|carton|pack|package|tin|pallet|box of|bag of|tray of|case of",
+    "food|item|product|thing|stuff|style|hot|cold|new|famous|dry aged|aged|black|white|red|restaurant|hotel|cafe|kitchen|chef|store|party|family|event|wedding|fiesta|people|menu item|type|kind|other|different|special|slab|rack|piece|size|can|can of|canned|gallon|half gallon|by the gallon|bottle|jar|carton|pack|package|tin|pallet|box of|bag of|tray of|case of",
   { is: "plain" },
 );
 put(
@@ -157,7 +159,7 @@ put(
   "kelaguen|red rice|kadon pika|kadon|finadene|finadenne|tinaktak|estufao|chalakiles|lumpia|pancit|adobo|sinigang|nilaga|bulalo|kare kare|caldereta|mechado|tapa|sisig|bistek|taco|burrito|quesadilla|fajita|carne asada|birria|barbacoa|curry|stew|beef stew|soup|chili|pho|bibimbap|bulgogi|stir fry|stroganoff|kebab|kabob|skewer|gyro|shawarma|salad|sub|wrap|cheesesteak|philly cheesesteak|french dip|lasagna|casserole|pot pie|hot pot|shabu shabu|sukiyaki|teriyaki|katsu|plate lunch|bento|french toast|breakfast|lunch|dinner|buffet|appetizer|poutine|tartare|carpaccio|surf and turf",
   { is: "use" },
 );
-put("bbq|barbecue|barbeque|bbq plate|chamorro bbq|chamorro barbecue", { is: "use", ids: ["brisket"] });
+put("bbq|barbecue|barbeque|bbq plate|chamorro bbq|chamorro barbecue", { is: "use", ids: ["brisket", "short-rib"] });
 put("korean bbq|korean barbecue|korean", { is: "use", ids: ["strip", "tri-tip"] });
 put("sandwich|bbq sandwich", { is: "use", ids: ["brisket"] });
 put("japanese|hibachi", { is: "use", ids: ["ribeye"] });
@@ -223,7 +225,7 @@ dish(["rib-roast"], "holiday rib roast|holiday prime rib", "the holidays");
 dish(["ribeye"], "teppanyaki|tappanyaki|teppan|ribeye teppanyaki", "teppanyaki");
 dish(["strip"], "strip loin kalbi|strip loin kalbi style|strip kalbi", "kalbi");
 dish(["tri-tip"], "tri tip kalbi|tri tip galbi", "kalbi");
-dish(["strip", "tri-tip"], "kalbi|galbi|la galbi|korean kalbi|kalbi style|beef kalbi|kalbi beef|korean galbi|kalbi marinated beef", "kalbi");
+dish(["strip", "tri-tip"], "kalbi|galbi|la galbi|korean kalbi|kalbi style|beef kalbi|kalbi beef|korean galbi|kalbi marinated beef", "kalbi", ["short-rib"]);
 dish(["t-bone"], "t bone over live fire|live fire|live fire t bone", "live fire");
 dish(["short-rib"], "short rib bourguignon", "bourguignon");
 dish(["short-rib"], "bourguignon|beef bourguignon|boeuf bourguignon", "bourguignon");
@@ -247,11 +249,23 @@ function slips(a: string, b: string): number {
   return rows[a.length]?.[b.length] ?? 0;
 }
 
-/** The nearest phrase to a misspelling, if there's one near enough. */
+/** The names a buyer can read on this page, whole and in part: "tinala katne", "katne". */
+const PRINTED = new Set(
+  ITEMS.flatMap((i) => [i.name, ...(i.kind === "cut" ? i.dishes.map((d) => d.name) : [i.short])]).flatMap((name) => {
+    const words = fold(name).split(" ");
+    return words.flatMap((_, from) => words.slice(from).map((_, n) => keyOf(words.slice(from, from + n + 1))));
+  }),
+);
+
+/**
+ * The nearest printed name to a misspelling, if there's one near enough. Words this file only knows
+ * behind the scenes are never offered: "chuck" is a cut, not a slip for "chicken".
+ */
 export function guess(typed: string): { sense: Sense; off: number } | undefined {
   if (typed.length < 4 || /\d/.test(typed)) return undefined;
   let found: { sense: Sense; off: number } | undefined;
   for (const [key, sense] of table) {
+    if (!PRINTED.has(key)) continue;
     const allowed = Math.min(key.length, typed.length) >= 8 ? 2 : 1;
     if (key.length < 5 || key[0] !== typed[0] || Math.abs(key.length - typed.length) > allowed || sense.is === "lead" || sense.is === "plain") continue;
     const off = slips(typed, key);

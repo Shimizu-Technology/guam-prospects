@@ -62,6 +62,9 @@ export function CutStage({
   const [held, setHeld] = useState(false);
   /** The tag goes once this star has been moved. The other pictures keep theirs, since each one goes its own way. */
   const [moved, setMoved] = useState(false);
+  const [start] = useState(at);
+  // "See it raw" moves it too, and a tag pointing off the picture would be wrong.
+  if (!moved && at !== start) setMoved(true);
   const low = both ? -1 : 0;
 
   useEffect(() => {

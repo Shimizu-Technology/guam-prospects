@@ -170,7 +170,7 @@ function look(what: Piece[]): Pick<Want, "named" | "related" | "close" | "cook">
   if (cuts.length > 0 || dishes.length > 0) {
     // "Strip loin kalbi" is about strip loin. "Kalbi" alone could be either cut that's been cooked that way.
     const wanted = ids(cuts.length > 0 ? cuts : dishes);
-    const near = cuts.flatMap((p) => (p.is.is === "cut" && p.is.near) || []);
+    const near = [...cuts, ...(cuts.length > 0 ? [] : dishes)].flatMap((p) => ("near" in p.is && p.is.near) || []);
     const bone = what.some((p) => p.is.is === "spec" && /^(bone-in|\w+-bone)$/.test(p.is.say));
     const first = bone && wanted.includes("ribeye") && wanted.includes("rib-roast") ? [...without(wanted, ["rib-roast"]), "tomahawk", "rib-roast"] : wanted;
     // Wagyu ribeye is near ribeye. A fish burger isn't near a beef patty.

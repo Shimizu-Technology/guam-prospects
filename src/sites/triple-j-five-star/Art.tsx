@@ -12,7 +12,7 @@ const ART = {
   brisket: { src: brisket, width: 1400, height: 720, alt: "Drawing of a whole raw brisket, thin at one end and thick at the other, with a heavy fat cap" },
   "brisket-smoked": { src: brisketSmoked, width: 1400, height: 720, alt: "Drawing of a smoked brisket under dark bark, half of it cut into six slices" },
   "tomahawk-raw": { src: tomahawkRaw, width: 1500, height: 918, alt: "Drawing of a raw, marbled tomahawk steak with its long rib bone" },
-  "tomahawk-seared": { src: tomahawkSeared, width: 1500, height: 918, alt: "Drawing of the same tomahawk steak, seared dark with crossed grill marks" },
+  "tomahawk-seared": { src: tomahawkSeared, width: 1500, height: 918, alt: "Drawing of a tomahawk steak, seared dark with crossed grill marks" },
   patties: { src: patties, width: 1100, height: 644, alt: "Drawing of three raw beef patties" },
   "loco-moco": { src: locoMoco, width: 1400, height: 1000, alt: "Drawing of loco moco: rice, a beef patty in brown gravy and a fried egg on a blue-rimmed plate" },
   "loco-raw": { src: locoRaw, width: 1400, height: 1000, alt: "Drawing of two raw, coarsely ground beef patties" },
