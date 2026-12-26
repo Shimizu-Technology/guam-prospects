@@ -1,4 +1,4 @@
-import { makeFinder, type Line } from "./find";
+import type { Line } from "./find";
 import list from "./items.json";
 
 export const SLUG = "pacific-produce";
@@ -24,8 +24,6 @@ export interface Item extends Line {
 }
 
 export const ITEMS = list as Item[];
-
-export const { hear } = makeFinder(ITEMS);
 
 export interface Group {
   id: GroupId;

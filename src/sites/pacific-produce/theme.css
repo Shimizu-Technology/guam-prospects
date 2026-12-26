@@ -877,6 +877,10 @@
     padding: 0 0 4px;
     max-width: 34em;
   }
+  /* The reader is usually here before anyone sees this. */
+  & .none.is-loading {
+    animation: pp-late 1ms 350ms both;
+  }
   & .none h2 {
     font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.375rem);
     overflow-wrap: anywhere;
@@ -1577,6 +1581,11 @@
   }
 }
 
+@keyframes pp-late {
+  from {
+    visibility: hidden;
+  }
+}
 /* The new food spreads out from the middle, like something ladled in. */
 @property --spread {
   syntax: "<percentage>";

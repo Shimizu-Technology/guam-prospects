@@ -1,0 +1,37 @@
+import { useEffect, useSyncExternalStore } from "react";
+import type { Item } from "./data";
+import type { Heard } from "./find";
+
+type Reader = (query: string) => Heard<Item>;
+
+let reader: Reader | "failed" | null = null;
+let loading = false;
+const watching = new Set<() => void>();
+
+/** Fetches what reads a search, once. After a failure the next call tries again. */
+export function loadReader(): void {
+  if (loading || typeof reader === "function") return;
+  loading = true;
+  const done = (now: Reader | "failed") => {
+    reader = now;
+    loading = false;
+    watching.forEach((tell) => tell());
+  };
+  import("./reader").then(
+    (file) => done(file.hear),
+    () => done("failed"),
+  );
+}
+
+const watch = (tell: () => void) => {
+  watching.add(tell);
+  return () => watching.delete(tell);
+};
+
+/** The reader, `null` while it loads, or "failed". The search box never waits for it, so nothing typed is lost. */
+export function useReader(wanted: boolean): Reader | "failed" | null {
+  useEffect(() => {
+    if (wanted) loadReader();
+  }, [wanted]);
+  return useSyncExternalStore(watch, () => reader);
+}

@@ -2,11 +2,12 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { GroupArt, Steel } from "../art";
 import { useAsk } from "../ask";
-import { CONTACT, GROUPS, hear, ITEMS, recordOf, searchPlace, searchText, SLUG, SOURCE, tel, type Group, type GroupId, type Item } from "../data";
+import { CONTACT, GROUPS, ITEMS, recordOf, searchPlace, searchText, SLUG, SOURCE, tel, type Group, type GroupId, type Item } from "../data";
 import { type Heard, type State } from "../find";
 import { place } from "../layout";
 import { Page } from "../parts";
 import { SearchBox } from "../SearchBox";
+import { useReader } from "../useReader";
 
 /** How many of each group a phone shows before "Show all". A wide screen shows every row. */
 const FIRST = 6;
@@ -188,7 +189,13 @@ export default function List() {
   const picked = GROUPS.find((g) => g.id === search.group);
   // A long order takes a moment to read, and the box never waits for it.
   const reading = useDeferredValue(search.text);
-  const heard = useMemo(() => hear(reading), [reading]);
+  const reader = useReader(Boolean(typed));
+  const heard = useMemo<Heard<Item>>(() => {
+    if (!reading.trim()) return { kind: "list", matches: ITEMS, near: [] };
+    // Until it can be read, and if it never can, nobody guesses at it. Asking works either way.
+    return typeof reader === "function" ? reader(reading) : { kind: "need", matches: [], near: [] };
+  }, [reading, reader]);
+  const loading = reader === null && Boolean(reading.trim());
   const searching = heard.kind !== "list";
 
   /** When a sentence might mean "no", its rows wait until they ask for them. The next search closes them again. */
@@ -329,14 +336,27 @@ export default function List() {
               ? `${ITEMS.filter((it) => it.group === picked.id).length} foods`
               : ""
             : empty
-              ? waits
+              ? loading
+                ? ""
+                : waits
                 ? UNSURE
                 : missed(heard.kind)
               : `${found} ${also}`.trim()}
         </p>
         {searching ? (
           <>
-            {empty && <Miss heard={heard} typed={typed} call={call} onAsk={askTyped} onShow={waits ? () => setShown(reading) : undefined} />}
+            {loading && (
+              <div className="none is-loading">
+                <h2>Reading what you typed.</h2>
+                <div className="none-ask">
+                  <button type="button" className="button" onClick={askTyped}>
+                    Ask about this
+                  </button>
+                  {call}
+                </div>
+              </div>
+            )}
+            {empty && !loading && <Miss heard={heard} typed={typed} call={call} onAsk={askTyped} onShow={waits ? () => setShown(reading) : undefined} />}
             {!empty && <h2 className={heard.leftover || closest ? "found is-said" : "found"}>{found}</h2>}
             {!empty &&
               lines.map((line) => (

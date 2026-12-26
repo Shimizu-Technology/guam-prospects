@@ -1,4 +1,5 @@
 import { useLayoutEffect, type KeyboardEvent, type Ref, useRef, useImperativeHandle } from "react";
+import { loadReader } from "./useReader";
 
 /** Browsers that can't size a box to its text get it measured. */
 const GROWS = typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
@@ -42,6 +43,7 @@ export function SearchBox({ ref, id, value, placeholder, onChange, onBlur }: { r
       enterKeyHint="search"
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={onKeyDown}
+      onFocus={loadReader}
       onBlur={onBlur}
     />
   );

@@ -4,7 +4,7 @@
  * Anything less goes under its own heading, or isn't shown. What someone wants left out never brings up a food,
  * and `leftover` says the rows don't account for everything they typed. Checked by find.test.mjs.
  */
-import { dietRequest, saysNo } from "../../kit/diet.ts";
+import { dietRequest, FOODS, saysNo } from "../../kit/diet.ts";
 import { splitOrder } from "../../kit/order.ts";
 import { unsureWords } from "../../kit/plain.ts";
 import { withoutHeadings, withoutNoes, withoutSwaps, type Refused } from "./order.ts";
@@ -108,7 +108,7 @@ const OTHER = new Set(
 );
 /** The words around a food when someone asks for it the way they'd ask a person. */
 const TALK = new Set(
-  list(`cater caters catering sample samples like i im id ill ive we were weve you youre youve u your yours our my me us it its they them this that these those be been is are was do does did could would will should may might need needs needed want wants wanna looking look looks find
+  list(`request requests requesting cater caters catering sample samples like i im id ill ive we were weve you youre youve u your yours our my me us it its they them this that these those be been is are was do does did could would will should may might need needs needed want wants wanna looking look looks find
     get gets getting buy buying order orders ordering purchase sell sells selling supply supplies offer offers have has had got gotten how what whats when whens where wheres who why which please thanks thank hi hello hey hafa adai tomorrow tmr today tonight monday tuesday
     wednesday thursday friday saturday sunday mon tue tues wed thu thurs fri week weeks weekly month months monthly daily day weekend morning afternoon evening noon early asap soon now next by before after until about also too just else still ever much many
     available availability come comes coming from make makes made use using take takes put keep let know tell show see anything something everything stuff thing things people person guest customer event wedding fiesta party menu carry carrying source raised grown send sending give ask asking serve serving bring needing hoping interested supplier suppliers vendor distributor warehouse school church office company business thanksgiving christmas easter birthday funeral rosary novena camp
@@ -128,7 +128,7 @@ const LOOSE = new Set(list("quick new long short big small low old less side foo
 
 /** Foods that aren't here. */
 const ABSENT_FOODS = new Set(
-  list(`almond anchovy artichoke arugula asparagus aubergine avocado basil bass bay beet berry blackberry blueberry bok boba bonito bran brandy bratwurst brie broth brussels buckwheat butter buttermilk butternut cabernet caper caramel cardamom
+  list(`liquor usda almond anchovy artichoke arugula asparagus aubergine avocado basil bass bay beet berry blackberry blueberry bok boba bonito bran brandy bratwurst brie broth brussels buckwheat butter buttermilk butternut cabernet caper caramel cardamom
     cashew catfish caviar cayenne cheddar cherry chestnut chia chickpea chive chorizo choy cilantro cinnamon clam clove cocoa coconut cod coke cola brownie cookie creamer cutlery coleslaw collard coriander cottage couscous crab cranberry crepe cress crouton cumin
     curry custard daikon date dill dough dragonfruit duck durian edamame egg eggplant endive escargot espresso fennel fettuccine feta fig flounder flour fries fry garlic gelatin ghee gin ginger goat goose gouda granola grape grapefruit grit grits
     grouper guacamole guava halibut hazelnut herb herring honey horseradish hominy jackfruit jalapeno jicama kale kelp kidney kimchi lamb lasagna leek lemon lemonade lemongrass lentil lime linguine lobster longanisa lychee mackerel mango margarine
@@ -479,6 +479,19 @@ export function makeFinder<T extends Line>(items: readonly T[]) {
   /** "Bacon: 5 cs" is a food. "Breakfast:" and "Produce:" only say what the next ones are. */
   const labelIsFood = (text: string) => [...listed].some((name) => name.includes(" ") && ` ${wordsOf(text).join(" ")} `.includes(` ${name} `)) || wordsOf(text).some((w) => !LABELS.has(w) && !describes(w) && (vocabulary.has(w) || ABSENT_FOODS.has(w) || OTHER.has(w) || STAPLES.has(w)));
 
+  // The kit lets a longer word have one slip in it, and "brocoli" is a slip too. With a stray letter on the end, only a word spelled right still passes.
+  const kitKnows = (w: string) => unsureWords(w, () => false).length === 0;
+  const everydays = new Map<string, boolean>();
+  /** A word the kit knows from ordinary asking that isn't a food: "maybe", "tournament", "auntie". Never something to look up, or to say isn't here. */
+  function everyday(w: string): boolean {
+    const before = everydays.get(w);
+    if (before !== undefined) return before;
+    const now = w.length > 2 && ![w, single(w), single(`${w}s`)].some((x) => known(x) || FOODS.has(x)) && (SCENE.has(w) || (kitKnows(w) && (w.length < 5 || kitKnows(`${w}q`) || kitKnows(`${single(w)}q`))));
+    if (everydays.size > 5000) everydays.clear();
+    everydays.set(w, now);
+    return now;
+  }
+
   const isStrange = (w: string) => /^\p{L}{3,}$/u.test(w) && !known(w) && !known(single(w)) && meant(single(w), false)[0] === single(w);
   const meanings = new Map<string, string[]>();
   /** What a word was meant to be: itself, the word it starts, or the nearest spelling. */
@@ -803,7 +816,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     // "bacon x 3", "12 x tomato sauce", "qty 4". "12 x 5 lb" is a pack.
     drop(new RegExp(`\\bx ?\\d{1,3}\\b(?! ?(?:-|\\/|x|\\.|${units}|#|%|"))(?: ?cases?\\b)?|\\b\\d{1,3} ?x (?=[a-z]{3,})(?!(?:${units})\\b)|\\b(?:qty|quantity)\\b[ :.]*\\d{1,3}\\b|\\(\\d{1,3}\\)`, "g"), true);
     // How many to order isn't a pack size: "10 cases of romaine", "6 cans". "24 per case" and "case of 24" are.
-    drop(/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty|dozen|couple|few)(?: more)?(?: of)? cases?\b(?: of(?! \d))?/g, true);
+    drop(/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty|dozen|couple|few)(?: (?:more|extra|additional))?(?: of)? cases?\b(?: of(?! \d))?/g, true);
     drop(/\b(?:\d+ |two |three |four |five |a |half a )?dozens?\b(?: of(?! \d))?/g, true);
     drop(/\bfor (?:a |an |the |my |our |making )?(?:soups?|salads?|sandwich(?:es)?|stew|breakfast|lunch|dinner|dessert|bbq|barbecue|frying|baking|cooking|sushi|tacos?|kelaguen)\b/g);
     drop(/(?<!# ?|\bno |\bnum |\bnumber )\b(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|dozen|couple|few) (cans|boxes|bags|sacks|cartons?|bottles|jars|tubs|heads|bunches|pieces|pcs|ea|pallets?)\b(?: of(?! \d))?|\b(?:1|one) (?:can|box|bag|sack|bottle|jar|tub|head|bunch|piece|pc)\b(?: of(?! \d))?/g, true);
@@ -811,9 +824,12 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     // "3 honeydews" is a count. So far nothing is being left out, so "free" is about money.
     drop(new RegExp(`(?<![#./×x-] ?|\\b(?:no|num|number|of)\\.? )\\b\\d{1,3} (?!(?:${units}|per|each|to|or|x|cans?|cases?|a|size)\\b)(?=[a-z]{3,})`, "g"), true);
     drop(/\bfree\b/g);
+    drop(/\b(?:send|bring|need|want|take|get) (?:us |me )?\d{1,3}(?= *(?:$|[,;]|please|pls|more))/g, true);
+    drop(/\b(?:around|at|before|after|by) \d{1,2}(?= *(?:$|[,.;]|today|tomorrow|please|pls))/g);
+    drop(/\b(?:around|at|before|after|by|during) (?:breakfast|lunch|dinner|closing|opening)(?: ?time)?\b/g);
     text = text.replace(/\b(?:pack|case|carton) sizes?\b|\bsizes?(?= (?:is|are|do|does|the)\b)/g, " ");
     drop(/\b(?:(?:in|out of) stock|net \d+|(?:you|u|still|usually) (?:have |keep )?stock(?:ed|ing)?)\b/g);
-    const isTalk = (w: string) => TALK.has(w) || TOPICS.has(w);
+    const isTalk = (w: string) => TALK.has(w) || TOPICS.has(w) || everyday(w);
     const words = text.trim().split(" ").filter(Boolean);
     const kept = words.filter((raw, i) => {
       const w = raw.replace(/[^\p{L}\p{N}#%"/.,-]/gu, "");
@@ -836,7 +852,8 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
         const bare = single(raw.replace(/[^\p{L}-]/gu, ""));
         if (!bare || /\d/.test(raw) || FILLER.has(bare) || bare in UNIT || /^(?:and|or)$/.test(bare)) return true;
         if (LOOSE.has(bare)) return false;
-        if (keepAll && isStrange(bare)) return true;
+        // "Mandarin": it says which kind, so it can't be lost on the way.
+        if (keepAll && (isStrange(bare) || ABSENT.has(bare))) return true;
         return wordsOf(raw).some((w) => foods.has(w) || describes(w) || (!ABSENT.has(w) && meant(w, false).some((m) => m.split(" ").every((x) => foods.has(x) || describes(x)))));
       })
       .join(" ");
@@ -872,24 +889,39 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   }
 
   /** The way in from the page. */
-  function hear(query: string): Heard<T> {
+  function hear(typed: string): Heard<T> {
+    const query = withoutChat(typed);
     const heard = answered(query);
-    const unsure = heard.kind === "foods" ? unread(heard.rest ?? query) : [];
+    // The kit's reader only sees words in our letters. "Bacon なし" and "bacon 🤢" have something else in them to read first.
+    const unsure = heard.kind === "foods" ? [...(query.replace(FRIENDLY, " ").match(UNREADABLE) ?? []), ...unread(heard.rest ?? query)] : [];
     return unsure.length > 0 ? { ...heard, unsure } : heard;
+  }
+
+  /**
+   * "Kinda last minute but could I grab 2 cases of bacon": what comes before the first food sets the scene, when that food is plainly asked for.
+   * Something said after a food, or that points at one, is always read.
+   */
+  function beforeAsking(text: string): string {
+    const bits = text.split(/((?<=[\p{L}\d][.!?;,]+)\s+|\n+|\s+\b(?:but|so)\s+(?=(?:can|could|may|do|i|we|need|want)\b))/iu);
+    const asks = bits.findIndex((bit) => ASKS_FOR.test(bit) && wordsOf(bit).some((w) => foods.has(w) || ABSENT_FOODS.has(w)));
+    const food = bits.findIndex((bit) => wordsOf(bit).some((w) => vocabulary.has(w) && !describes(w)));
+    const first = food < 0 || asks <= food ? asks : -1;
+    if (first < 1 || bits.slice(0, first).some((bit) => POINTS_BACK.test(bit))) return text;
+    return bits.slice(first).join("");
   }
 
   /** What the kit can't tell is plain searching or ordering, once the headings, the phone numbers, the thanks and every "no" we could read are out. */
   function unread(rest: string): string[] {
     // Exact words only. The kit allows one slip of its own.
-    const own = (word: string) => !TURNS.has(word) && (foods.has(word) || foods.has(single(word)) || NAMED.has(word) || NAMED.has(single(word)));
+    const own = (word: string) => !TURNS.has(word) && (foods.has(word) || foods.has(single(word)) || [NAMED, SCENE].some((set) => set.has(word) || set.has(single(word))));
     const lines = rest.replace(DETAILS, " ").replace(/\bright now\b/gi, "now").replace(/\bbut\s*(?=\n|$)/gi, "").replace(new RegExp(ABOUT_THE_ORDER.source, "gi"), " ").split("\n");
     const bye = lines.findIndex((line, i) => i > 0 && GOODBYE.test(line.toLowerCase()));
     // "Please call Tasi at the loading dock" is about the delivery. A line with a food in it, or one that points back at the foods, is always read.
     const about = (line: string) => HANDOVER.test(line) && !POINTS_BACK.test(line) && !wordsOf(line).some((w) => vocabulary.has(w));
-    const said = lines
+    const said = beforeAsking(lines
       .slice(0, bye < 0 ? undefined : bye)
       .map((line) => line.replace(WHERE, " ").split(/((?<=[\p{L}\d]{2}[.!?;])\s+|,\s+|\s+\b(?:and|then)\s+(?=(?:please|pls)\b))/u).map((bit) => (about(bit) ? " " : bit)).join(""))
-      .join("\n");
+      .join("\n"));
     return unsureWords(said, own, splitOrder(said, { names: items.map((it) => it.name) }), (part) => wordsOf(part).some((w) => vocabulary.has(w)));
   }
 
@@ -1099,7 +1131,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     for (const token of text.replace(/[()[\]"“”]/g, " ").split(/\s+/)) {
       const bare = fold(token).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
       const w = single(bare);
-      const skip = !bare || /^x?\d/.test(bare) || bare in UNIT || BOXES.has(w) || COUNTED.has(w) || COUNTED.has(bare) || bare in NUMBER || DAY.test(bare) || new RegExp(`^${MONTH}$`).test(bare) || [FILLER, TALK, TOPICS, NOTES].some((set) => set.has(bare) || set.has(w));
+      const skip = !bare || /^x?\d/.test(bare) || bare in UNIT || BOXES.has(w) || COUNTED.has(w) || COUNTED.has(bare) || bare in NUMBER || DAY.test(bare) || new RegExp(`^${MONTH}$`).test(bare) || [FILLER, TALK, TOPICS, NOTES].some((set) => set.has(bare) || set.has(w)) || everyday(bare);
       if (skip && !(ABSENT_FOODS.has(w) && !FILLER.has(bare))) runs.push([]);
       else runs.at(-1)!.push(token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""));
       if (/[.!?:]$/.test(token) && bare.length > 3) runs.push([]);
@@ -1107,8 +1139,11 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const full = runs.filter((run) => run.length > 0);
     const knows = (run: string[], test: (w: string) => boolean) => run.some((t) => split(t).some((w) => test(w) || test(single(w))));
     const food = full.find((run) => knows(run, (w) => foods.has(w) && !describes(w)));
-    const strange = full.find((run) => run.length < 4 && knows(run, (w) => w.length > 2 && !known(w)));
-    const said = food ?? (amount || text.split(/\s+/).length < 5 ? strange : undefined) ?? (amount ? full.find((run) => run.length < 4) : undefined);
+    // What comes after "for the" or "at a" is where it's going, not what it is.
+    const place = new RegExp(`\\b(?:for|to|at|from|in|near|by|on) (?:an?|the|my|our|your|his|her|their) (?:[\\p{L}'’-]+ ){0,3}$`, "iu");
+    const goes = (run: string[]) => place.test(text.slice(0, text.indexOf(run[0]!)));
+    const strange = full.filter((run) => !goes(run)).find((run) => run.length < 4 && knows(run, (w) => w.length > 2 && !known(w)));
+    const said = food ?? (amount || text.split(/\s+/).length < 5 ? strange : undefined) ?? (amount ? full.find((run) => run.length < 4 && !goes(run)) : undefined);
     if (said) return said.join(" ");
     // Alone between two commas, any word that isn't talk is something they want: "toast", "napkins".
     return isThing(raw) ? full.map((run) => run.join(" ")).join(" ") : null;
@@ -1116,7 +1151,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
   const isThing = (raw: string) => {
     const words = split(raw.replace(DETAILS, " ")).filter((w) => !/^x?\d/.test(w) && !(w in UNIT) && !COUNTED.has(w));
-    const talk = (w: string) => [TALK, TOPICS, NOTES, FILLER].some((set) => set.has(w) || set.has(single(w))) || DAY.test(w) || new RegExp(`^${MONTH}$`).test(w);
+    const talk = (w: string) => [TALK, TOPICS, NOTES, FILLER].some((set) => set.has(w) || set.has(single(w))) || everyday(w) || DAY.test(w) || new RegExp(`^${MONTH}$`).test(w);
     return words.length > 0 && words.length < 4 && !words.some(talk) && words.some((w) => w.length > 2 && !BOXES.has(single(w)) && !describes(single(w)));
   };
 
@@ -1296,6 +1331,9 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     if (some.length > 0) return { matches: some, near: [], unlisted: [] };
     const close = [text, rest, bare].map((ask) => (ask.trim() ? closest(ask, find(`${ask.trim()} `)).near : [])).find((near) => near.length > 0) ?? [];
     const name = calledIt(raw);
+    // It's on the list under that very name, so something else they said about it was in the way.
+    const here = name && listed.has(wordsOf(name).join(" ")) ? once(`${name} `).matches : [];
+    if (here.length > 0) return { matches: [], near: here.slice(0, 4), unlisted: [] };
     return { matches: [], near: close.slice(0, 4), unlisted: name ? [name] : [] };
   }
 
@@ -1329,7 +1367,8 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const parts = inParts(query);
     const group = parts.length < 2 ? wholeGroup(low) : null;
     if (group) return { kind: "foods", matches: group, near: [], whole: true };
-    const got = parts.map(onePart);
+    // In an order, "deliver after 2" and "200 bento boxes" are no search for a size or a box.
+    const got = parts.map((part) => (parts.length > 1 && !namesFood(part.low) && !calledIt(part.raw) ? { matches: [], near: [], unlisted: [] } : onePart(part)));
     const matches = [...new Set(got.flatMap((g) => g.matches))];
     const exact = [...new Set(got.flatMap((g, i) => (g.exact ?? (exactly(parts[i]!.low, g.matches) ? g.matches : []))))];
     const near = [...new Set(got.flatMap((g) => g.near))].filter((it) => !matches.includes(it));
@@ -1342,15 +1381,17 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       return { kind: "foods", matches, exact, near, several: parts.length > 1 || got.some((g) => g.several), leftover: said.order || unlisted.length > 0, unlisted };
     }
     // "Butter" isn't here, and neither are "mandarin oranges". The rows beside it are only close.
+    if (parts.length === 1 && got[0]!.kind && near.length > 0) return { kind: "foods", matches: [], near, leftover: true, unlisted };
     if (parts.length === 1 && one.kind === "foods" && one.matches.length === 0) {
       const lost = unlisted.length > 0 ? unlisted : [];
       const plain = real(said.text);
-      if (lost.length > 0 && (got[0]!.kind || (plain.length > 0 && plain.every((w) => ABSENT_FOODS.has(w) || STAPLES.has(w))))) return { ...one, leftover: true, unlisted: lost };
+      if (lost.length > 0 && plain.length > 0 && plain.every((w) => ABSENT_FOODS.has(w) || STAPLES.has(w))) return { ...one, leftover: true, unlisted: lost };
     }
-    if (one.kind === "none" && near.length > 0) return { kind: "foods", matches: [], near, leftover: true };
     // "Popcorn for movie night": what it's for isn't part of the food.
     const [food, use] = low.split(/ for (?!\d)/, 2);
-    if (one.kind === "none" && food && use) return lookUp(food, food, false);
+    const alone = one.kind === "none" && food && use ? lookUp(food, food, false) : null;
+    if (alone && (alone.matches.length > 0 || near.length === 0)) return alone;
+    if (one.kind === "none" && near.length > 0) return { kind: "foods", matches: [], near, leftover: true };
     return one.kind === "foods" ? { ...one, several: one.several || parts.length > 1, leftover: said.order } : one;
   }
 
@@ -1417,7 +1458,7 @@ const JOINED = /\b(?:pork (?:and|n) beans*|mac(?:aroni)? (?:and )?cheese|mac and
 const PAIR = /\b(?:mac(?:aroni)?|salt|peanut butter)\s*(?:and|&|n)\s*(?:cheese|pepper|jelly)\b/i;
 const COUNTED = new Set(list("pcs loave btls bn hd case cs c/s ctn dozen doz dz piece pc ea head bunch tray flat pallet crate loaf loaves roll bx btl pk pkg couple half few lot qty quantity x"));
 /** What an order says besides its foods. */
-const NOTES = new Set(list(`confirm confirmed confirmation substitution substitute sub advise invoice receipt po attn attention chef kitchen name note notes signature sign signed gate dock door back front side entrance rear leave driver receive receiving contact ready order
+const NOTES = new Set(list(`sup sorry quick left enough confirm confirmed confirmation substitution substitute sub advise invoice receipt po attn attention chef kitchen name note notes signature sign signed gate dock door back front side entrance rear leave driver receive receiving contact ready order
   dont doesnt cant wont either
   lunch dinner supper brunch whatever whichever anyway
   text reply respond response let know if out possible okay ok yes sure total each same usual standing first last mr mrs ms manager mgr dear sir maam team everyone guys morning again new plus also bring drop dropoff off arrive earlier later before between week order# pls plz thx ty regards sincerely`));
@@ -1488,12 +1529,53 @@ const ALLERGENS = new Set(list("nut peanut almond cashew walnut pecan pistachio 
 const SEAFOOD = new Set(list("seafood shellfish fish shrimp prawn salmon mahi squid crab lobster tilapia cod pollock snapper mackerel sardine catfish halibut swai trout scallop clam octopus oyster mussel calamari grouper flounder sole bass herring anchovy guihan isda hipon uhang pusit"));
 /** After another food, these are one thing with it: "coconut milk", "garlic bread". */
 const SECOND = new Set(list("milk bread cheese sauce oil juice paste powder cream noodle water soda butter roll jam jelly tea cake soup chip"));
+/**
+ * Chat that says nothing about the food, though a word in it might in another sentence: "hey its Rosa from the snack bar", "call me back",
+ * "can you hold 2 cases of bananas for me". Each one is matched whole.
+ */
+const CHAT = [
+  /[™®©]|お願いします|おねがいします|下さい|ください|ありますか|欲しいです/g,
+  /\bmix (?=[^,.\n]+ with other\b)/gi,
+  /(?<=\b(?:our|the|my|at) )bar\b(?! of)/gi,
+  /^\W*(?:(?:hi+|he+y+|hello|yo|sup|(?:good )?(?:morning|day|afternoon|evening)|hafa adai|po|there)\W+)*(?:it['’]?s|this is|i['’]?m|my name is) [A-Z][a-z]+(?: [A-Z][a-z]+)?(?: (?:from|at|with) (?:the |a )?(?:[\p{L}'’]+ ?){1,3}(?=[,.\n])|(?=,| (?:from|here|at|with)\b))/u,
+  /\b(?:call|text|email|message) (?:me|us) back\b|\bget back to (?:me|us)\b/gi,
+  /\bif (?:that|it)(?:['’]?s| is) (?:cool|ok|okay|fine|alright|possible)\b/gi,
+  /\b(?:just )?checking (?=(?:if|whether|to see)\b)/gi,
+  /\bany chance (?=(?:you|u|ya|we|i)\b)/gi,
+  /\bdoing (?=(?:an?|another|our|my) |[\p{L}]+ night\b)/giu,
+  /\bwhatever (?=[\p{L} ]{3,24} (?:you|u|ya) (?:got|have)\b)|\bbump (?=[^\n.;]{3,40} up to \d)|\bis (?=\d+ cases? enough\b)|\bsaid (?=(?:you|u)(?: guys)? (?:have|got|sell|carry)\b)|\bcould (?:really )?use (?=(?:some|a|\d))/giu,
+  /\b(?:that(?:['’]?s| is| are)|already) ready to eat\b|(?<=\b\d+ cases?) enough\b|\bquick one\b|\bso we can (?=(?:order|get|buy)\b)/gi,
+  /\binstead of (?:the |our |my )?(?:usual|normal|regular)(?: \d+)?\b|\bin yet\b|\bmaybe \d{1,3}(?= *(?:$|[,.\n]))|\bforgot to (?:add|order|ask for|say|include)\b|\bover here\b|\bfeeds (?=(?:about |around )?\d)|\blunch plates\b/gi,
+  /^\W*(?:(?:hi+|he+y+|hello|good (?:morning|day|afternoon|evening)|hafa adai|po)\W+)*(?!(?:not|none|nothing|no)\b)\p{L}+ here(?=[,.!])/iu,
+  /\blet['’]?s do\b|\blet me (?:get|order|have)\b|\bon base\b|\bpor favor\b|\bbut (?=only the \p{L}+ ones?\b)|\bchecking (?=(?:prices?|on|for)\b)|\b(?:swap|move|change|switch) (?:my|our|the) (?:order|delivery) to\b|\bits (?:so |really |super )?(?:hot|cold|rainy) out(?: here| there)?\b|\bto bug you\b|\bwrong number\b/giu,
+  /\bpick(?:ing)? up\b|\b(?:spoke|talked) (?:with|to) (?:someone|somebody|you|you guys)\b|\bworking overtime\b/gi,
+  /\b(?:swing|stop|drop|come|pass) by\b|\b(?:drive|come|head) over\b|\bsent me (?=to\b|for\b)|\bwe use (?=(?:about |around )?\d)|\bfollowing up\b|\bswitch(?:ing)? suppliers?\b|\bfeed (?=(?:the|my|our) )/gi,
+  /\bjust moved here\b|\b(?:we|i) go through (?=(?:about |around )?\d)|\bfeed (?=(?:about |around )?\d)|\bfood bank\b|\bwith other (?:items|things|stuff)\b(?: on (?:one|the same) pallet)?/gi,
+  /\bate all\b|\bcatering job\b|\b(?:don['’]?t|do not) forget\b|\b(?:i|we) can (?:grab|get|buy|order|pick up|use)\b/gi,
+  /\b(?:(?:bridal|baby) shower|(?:movie|photo|film|video) shoot|break ?room|mini ?mart)\b|\b(?:group|wedding|class|party|crowd|team|crew|meeting|family) of \d+\b|\b\d+ of (?:them|us|those|these)\b/gi,
+  /\b\d{1,3} of (?=\p{L}{3,}(?:[\s,.]|$))/giu,
+  /\b(?:hold|save|(?:set|put) aside) (?=(?:\d+|an?|one|two|three|some) [^\n.;]{1,60}?\b(?:for (?:me|us|pickup)|(?:till?|until) (?:\d|i|we|tomorrow|(?:mon|tues?|wed|thurs?|fri|sat|sun)\w*))\b)/gi,
+  /\bthat (?:will |can |would )?holds? up (?=in\b)/gi,
+  /(?<=\b(?:our|an?|the|my|new|small|at|from|for) )(?:coffee|sandwich|snack|salad|juice|pizza|tea|burger|noodle|ramen|soup|taco|fruit|shave ice) (?:shop|bar|truck|house|stand|place|shack)\b/gi,
+];
+const withoutChat = (text: string) => {
+  const left = CHAT.reduce((rest, chat) => rest.replace(chat, " "), text).replace(/ to go with (?=\p{L})/giu, ", ").replace(/(\p{L}+)\s*,\s*(red|green|yellow|orange|brown|big|small|large|ripe) ones\b(?: (?:if you can|please|pls))?/giu, "$2 $1");
+  return left.trim() ? left : text;
+};
 /** Words that can turn a sentence around, even when they're also in the name of some food or cut. */
 const TURNS = new Set(list("go back less hold stay over was off out drop left leave keep toss can wait rest strip trim gum"));
+/** Everyday words of people, places and chat that the kit doesn't know yet. Never one that can turn a sentence around. */
+const SCENE = new Set(list("tita tito uh uhh um umm popped fast requesting reserve reserved shelf shelves squadron keys reply bento hola easiest firehouse cookoff gender gonna finally steady shipment shipments council budget til hiii hiiii heyy heyyy kinda sum fr lola lolo her his she he yesterday excited overtime function current mostly lol haha bro yo pax carinderia request requests program senior center centre camp theater theatre shelter homeless academy college university diner bistro star snow sakura"));
 /** Everyday words on this list's own rows, and in the island's names for them. */
-const NAMED = new Set(list("siboyas chamorro oj healthy lean value dew ahi napa garbanzo mandarin program senior center centre camp theater theatre pantry shelter homeless academy college university diner bistro star snow stix qtr qtrs o ty hormel stroganoff wellington quaker dole tartar stalk snap cuke sweetcorn suger filter grease kamba chandiha aga finu pipinu pina ripoyu maies ilotes llotes donne mames tumates dangkolo sibuyas bigas saging kamatis katne guihan isda mannok manok babui baboy"));
+const NAMED = new Set(list("pantry siboyas chamorro oj healthy lean value dew ahi napa garbanzo mandarin star snow stix qtr qtrs o ty hormel stroganoff wellington quaker dole tartar stalk snap cuke sweetcorn suger filter grease kamba chandiha aga finu pipinu pina ripoyu maies ilotes llotes donne mames tumates dangkolo sibuyas bigas saging kamatis katne guihan isda mannok manok babui baboy"));
 /** "Drop off Monday", "back door": nothing is dropped, and nothing goes back. */
 const WHERE = /\bdrop[- ]?off(?=\s+(?:at|by|on|before|\d|mon|tue|wed|thu|fri|sat|sun))|\b(?:back|front|side) (?:door|gate|entrance)\b/gi;
 /** Where to bring an order and who to call. */
 const HANDOVER = /\b(?:deliver\w*|drop[- ]?off|loading|dock|door|gate|entrance|parking|driver|receiving|call|text|phone|invoice|receipt|sign)\b/i;
+/** Another script, or a picture. The page doesn't guess what those say about a food. */
+const UNREADABLE = /(?:(?!\p{Script=Latin}|\p{Script=Common}|\p{Script=Inherited})\p{L})+|[\p{Extended_Pictographic}]/gu;
+/** Except "case" in Japanese, and pictures that are only cheerful, or of food. */
+const FRIENDLY = /ケース|[🙏👍👌🤙😀😃😄😁😆😊🙂😉😍🥰😋🤤😎🤗🎉🎊🎂🎈🎁🎄🎃🎓❤♥💕💙✨🌟⭐🔥🌺🌴🌞☀🏝🏖🛒📦🚚📞☎📧✅✔]|[\u{1F32D}-\u{1F37F}\u{1F950}-\u{1F96F}\u{1F99E}\u{1F9AA}\u{1F9C0}-\u{1F9CB}\u{1FAD0}-\u{1FADB}]/gu;
+/** The start of a plain request: an amount, "need", "can I get", "do you have". */
+const ASKS_FOR = /^\W*(?:(?:ok|okay|so|hi|hey|hello|please|pls)\W+)*(?:\d|(?:lets|let['’]s) do\b|let me get\b|(?:requesting|reserve)\b|(?:i|we)(?: ?(?:['’]d|would))?(?: just)?(?: still)? (?:need|want|like|order)\b|(?:need|want|looking for|(?:pls |please )?(?:send|order))\b|(?:can|could|may) (?:i|we|you)(?: guys)?(?: please| pls)? (?:get|grab|have|order|buy|send|bring|deliver|quote)\b|(?:do|does) (?:you|u|ya|yall)(?: guys)? (?:have|carry|sell|got|get)\b|(?:i|we) can order\b|(?:whats?|whens?|what['’]s|when['’]s) (?:is |are )?(?:your|the) (?:next|price|cost|cheapest|best)\b)/i;
 const POINTS_BACK = /\b(?:it|them|they|those|these|this|that|one|ones|any|all|everything|none|nothing)\b(?!\s+is\s+ready)/i;
