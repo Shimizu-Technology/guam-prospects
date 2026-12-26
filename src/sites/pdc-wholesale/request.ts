@@ -45,7 +45,7 @@ const LEAD_IN = new RegExp(
     "(?:what|which) (?:kinds?|types?|brands?|sorts?|sizes?|flavou?rs?) of",
     "(?:what(?:'s| is| are)|whats) in (?:the|your)",
     "how much (?:is|are|does|do|for|would)(?: (?:a|an|the|your|one))?",
-    "(?:what(?:'s| is| are)|whats) (?:the |your )?(?:price|cost|prices)(?: (?:of|for|on))?(?: (?:a|an|the|your))?",
+    "(?:what(?:'s| is| are)|wh?ats) (?:the |your )?(?:price|cost|prices|(?:pack|case) (?:size|count)s?)(?: (?:of|for|on|in))?(?: (?:a|an|the|your))?",
     "(?:the )?(?:price|cost|quote|pricing|prices)(?: check)?(?: per (?:lb|pound|case|kilo|kg|piece))? (?:of|for|on)(?: (?:a|an|the|your))?",
     "(?:is|are) (?:there|the|your)(?: any| some)?",
     "(?:where|how) (?:can|do) (?:i|we) (?:get|buy|find|order)(?: some| any)?",
@@ -151,6 +151,7 @@ export function readRequest(query: string): Request {
     .replace(/\bdonn[ei]['’]? ?sali\b/g, "donne")
     .replace(/\b(?:uncooked|not cooked)\b/g, "raw")
     .replace(/\b(?:pre|fully )cooked\b|\bnot raw\b/g, "cooked")
+    .replace(/\bking size\b/g, "kingsize")
     .replace(/\bc20\b/g, "c2o")
     .split(" ")
     .map((word) => LOCAL.get(word) ?? word)

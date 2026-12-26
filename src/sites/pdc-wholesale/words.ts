@@ -34,6 +34,9 @@ export const SHELF_WORDS: Record<string, string> = {
 /** Other names for the very same item. A name that only might be the same goes in MIGHT_BE. */
 export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/vegetables/, /onion green/, "scallion spring onion"],
+  [/fruit/, /apple granny/, "smith"],
+  // "Only king size" is a size of bar, and never King's rolls
+  [/./, /\bking (?:size|bar)/, "kingsize"],
   [/vegetables/, /bokchoy/, "pechay pak choi bok choi"],
   [/fruit|air-flown|frozen-veg/, /berry|berries/, "berries"],
   [/vegetables/, /cilantro/, "coriander"],
@@ -132,6 +135,7 @@ export const MIGHT_BE: [query: RegExp, instead: string][] = [
 
 /** Not the same thing, but the catalog's nearest. */
 export const NEAREST: [query: RegExp, instead: string[]][] = [
+  [/^juice box(es)?$/, ["juice"]],
   [/^(sushi|short grain|medium grain|long grain|japanese|jasmine|basmati|brown|white|sticky|sweet) rice$/, ["calrose rice"]],
   [/^(almond|soy|non dairy|plant|plant based|rice) milk$/, ["oat milk"]],
   [/^(skim|skimmed|nonfat|non fat|fat free|1%) milk$/, ["reduced fat milk"]],
@@ -178,7 +182,7 @@ export const DISHES: Record<string, string[]> = {
 export const DESCRIBES = new Set(
   ("hass haas baby organic usda choice select prime grade graded aa aaa angus wagyu certified premium fancy quality jumbo large medium small mini xl extra super colossal local imported domestic australian zealand hawaiian californian mexican japanese " +
     "ripe unripe raw boneless bone skinless skin whole half lean fatty thick thin seedless salted unsalted sweet sweetened unsweetened plain original bulk loose individually wrapped cheap good best " +
-    "wild farmed caught headless head peeled deveined tail on off in free range pasture grass fed natural pure trimmed cleaned boston st louis style cut korean new york quartered flanken assorted mixed regular classic")
+    "kingsize wild farmed caught headless head peeled deveined tail on off in free range pasture grass fed natural pure trimmed cleaned boston st louis style cut korean new york quartered flanken assorted mixed regular classic")
     .split(" "),
 );
 /** Kinds of a food by name. The list has the food and not that kind, so what's listed is only close. */
@@ -356,7 +360,7 @@ const NTH = "\\d{1,2}(?:st|nd|rd|th)";
 const DAYS = [
   `(?:${MONTHS})\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? 20\\d\\d)?(?!\\d)`, `(?:the )?${NTH}(?: of (?:${MONTHS}))?`, `\\d{1,2} (?:${MONTHS})(?! \\d)`,
   `(?:this |next |coming )*(?:${WEEKDAY})(?: (?:morning|afternoon|evening|night|am|pm))?`, "(?:this|next) (?:week|weekend|month|morning|afternoon)", "the (?:weekend|end of (?:the )?(?:week|month))", "end of (?:the )?(?:week|month)",
-  "today|tomorrow|tonight|asap|(?:this )?weekend|christmas(?: eve)?|thanksgiving|liberation day|new year'?s?(?: (?:eve|day))?", "in (?:\\d+|two|three|a few) (?:days|weeks)",
+  "today|tomorrow|tonight|asap|(?:this )?weekend|christmas(?: eve)?|valentine'?s?(?: day)?(?! [a-z])|(?:mother|father)'?s'? day|easter|thanksgiving|liberation day|new year'?s?(?: (?:eve|day))?", "in (?:\\d+|two|three|a few) (?:days|weeks)",
 ].join("|");
 /** "12/31" is a day after "by", "for" or "on". Not "for 16/20 shrimp", and not "12/1L". */
 const SLASHED = "(?:0?[1-9]|1[0-2])/(?:0?[1-9]|[12]\\d|3[01])(?:/(?:20)?\\d\\d)?(?![\\d/]|\\s?(?:ct|count|l|lb|oz|ml|g|size|shrimps?|prawns?)\\b)";

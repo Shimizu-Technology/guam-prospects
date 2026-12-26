@@ -194,7 +194,7 @@ const cutAway = (query: string) => query.replace(TAKEN_OFF, " trimmed").replace(
 
 /** "No bones" is boneless, "nothing with chocolate" is no chocolate, "no sugar" is sugar free. */
 const plainly = (query: string) =>
-  leanWords(cutAway(query.replace(/\b(?:single|individual)[ -]serv(?:ings?|ed)\b/gi, "single serve").replace(ORDER_FOR, "").replace(DROP_AT, " ")).replace(RAN_OUT, "$2 $1").replace(WANTED, ", ").replace(/\bprefer (.+?) (?:to|over|than) (.+)$/i, "$1, no $2").replace(CHANGED_MIND, "$2, no $1").replace(LAST_SAID, "$2, no $1"))
+  leanWords(cutAway(query.replace(/\b(?:single|individual)[ -]serv(?:ings?|ed)\b/gi, "single serve").replace(ORDER_FOR, "").replace(DROP_AT, " ").replace(/\b(?:maybe|perhaps|possibly)\b/gi, " ")).replace(RAN_OUT, "$2 $1").replace(WANTED, ", ").replace(/\bprefer (.+?) (?:to|over|than) (.+)$/i, "$1, no $2").replace(CHANGED_MIND, "$2, no $1").replace(LAST_SAID, "$2, no $1"))
     .replace(/[\s,]*\b(?:(?:but |and |just )*(?:not|never|non|no)[ -]+frozen|unfrozen)\b/gi, " unfrozen")
     .replace(/\b(?:with(?:out| no)|w\/o|no|minus|not)\s+(?:the |any )?bones?(?:[ -]in)?\b|\bbones? (?:out|off|removed)\b/gi, "boneless")
     .replace(/\b(?:with(?:out| no)|w\/o|no|minus)\s+(?:the |any )?skins?(?:[ -]on)?\b|\bnot skin[ -]on\b|\bskins? (?:off|removed)\b/gi, "skinless")
@@ -361,7 +361,7 @@ const ASKS = /\?|\b(?:do|does|can|could|is|are|will|when|where|how|what|who|fees
 /** "Hi, need" in front of "3 cases romaine" */
 const ONLY_ASKING = /^\s*(?:(?:hi|hello|hey|i|we|need|want|please|pls|get|order|can|may|send|us|me|also|buy|give|just)\b[\s!.]*)+$/i;
 
-const TALK = "i|we|my|our|ours|you|your|u|ur|yall|it|its|it's|is|are|am|was|were|be|been|this|that|they|them|their|us|me|he|she|him|her|who|what|when|how|here|there|thanks|thank|thx|salamat|si|yu|us|maase|sorry|hope|let|know|call|text|email|see|talk|please|pls|asap|yes|yeah|no|not|ok|okay|sure|hold|holding|leave|ring|wait|bring|come|coming|came|running|run|substitute|substitutions?|swaps?|receipt|signature|going|gonna|doing|having|making|opening|cooking|feeding";
+const TALK = "i|we|my|our|ours|you|your|u|ur|yall|it|its|it's|is|are|am|was|were|be|been|this|that|they|them|their|us|me|he|she|him|her|who|what|when|how|here|there|thanks|thank|thx|salamat|si|yu|us|maase|sorry|hope|let|know|call|text|email|see|talk|please|pls|asap|yes|yeah|no|not|ok|okay|sure|hold|holding|leave|ring|wait|bring|come|coming|came|running|run|substitute|substitutions?|swaps?|receipt|signature|going|gonna|doing|having|making|opening|cooking|feeding|checking|asking|wondering|whatever|party|wedding|fiesta";
 /** What's left of a line once hello, who's asking, how many, where and when are off it, if that could be something to buy. */
 function goodsIn(part: string): string | undefined {
   const before = part.replace(/(?<=\S)\s+\b(?:for|from|with|by|at|to|before|after|until|till|because|since|so|if|when|while|every|on|in) .*$/i, "");
@@ -392,7 +392,11 @@ function partsOf(items: Item[], query: string): { parts: string[]; aside?: Topic
   const kinds = (text: string) => folded(text).split(" ").filter((word) => KINDS_OF.has(word));
   const without = (text: string) => text.split(" ").filter((word) => !KINDS_OF.has(folded(word))).join(" ");
   // The shared reader cuts pasted lists. What it leaves whole ("romaine or iceberg") is cut here.
-  for (const part of splitOrder(query, { names: namesOf(items) }).flatMap((one) => one.split(SPLIT))) {
+  // "Restocking the snack bar: skittles, twix": what it's for, unless it names something here itself
+  const intro = /^\s*([^:,;\n\d]{3,60}):\s*(?=[^\s:][^:]*(?:[,;\n]|\sand\s)[^:]*$)/i.exec(query);
+  const order = intro?.[1] && !names(items, intro[1]) && !ASKS.test(intro[1]) ? query.slice(intro[0].length) : query;
+  for (const piece of splitOrder(order, { names: [...namesOf(items), "M&Ms", "M&M's", "M & M"] }).flatMap((one) => one.split(SPLIT))) {
+    const part = piece.replace(/^\s*(?:only|just)\s+(?=[a-z])/i, "");
     if (ONLY_ASKING.test(part)) {
       waiting = part;
       continue;
@@ -463,7 +467,7 @@ function together(items: Item[], parts: string[], whole: Found, typed: string): 
   const here = each.flatMap((one) => (one.over ? [] : one.list));
   const said = asTyped(parts, typed);
   const lines = each.map((one, i) => ({ said: said[i] ?? "", list: one.list, near: one.near.filter(({ why }) => why !== "name"), over: one.over, request: one.request })).filter(some);
-  return { request, list, near, lines, also, sure: here, over: each.some((one) => one.over || one.list.length === 0), cut: cut.length > 0 && cut.length <= 6 ? cut : undefined, asked: each.some(({ asked }) => asked) };
+  return { request, list, near, lines: lines.length > 1 ? lines : undefined, also, sure: here, over: each.some((one) => one.over || one.list.length === 0), cut: cut.length > 0 && cut.length <= 6 ? cut : undefined, asked: each.some(({ asked }) => asked) };
 }
 
 /** The shared reader's answer first, on every search: a wrong match here could hurt someone. */
