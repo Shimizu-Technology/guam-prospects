@@ -62,6 +62,8 @@ const NEGATED = new Set(["dont", "doesnt", "cant", "cannot", "wont", "didnt", "i
 const BETWEEN = new Set(["any", "added", "a", "an", "the", "of", "kind", "type", "trace", "traces", "tree", "real", "from", "ng", "sa", "na", "to"]);
 /** Something here "has eggs" when it stocks them. */
 const PLACES = new Set("store shop market supermarket warehouse branch location office company bakery place truck island guam saipan tinian rota harmon tamuning dededo barrigada tumon".split(" "));
+/** In "do ___ have eggs": people and lists, which have eggs by stocking them. */
+const NOT_THINGS = new Set("you we i they he she it u ya yall guy folk people anyone anybody someone somebody everyone everybody team staff driver supplier vendor distributor wholesaler farm hotel restaurant customer brand website site list catalog menu department section shipment order price sale special".split(" "));
 const JOIN = new Set(["or", "and", "nor", "at", "o", "tree"]);
 /** After "free": the buyer means no charge. */
 const FREE_OF_CHARGE = new Set(["delivery", "shipping", "sample", "pickup", "range", "refill", "charge", "trial", "gift", "parking", "on", "with", "cooler", "dispenser"]);
@@ -201,6 +203,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (/^(?:has|have|got)$/.test(word) && /\bin (?:it|them|those|these)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
     // "does the peanut butter cookie have milk", "does the shake have nuts". Not "does your store have eggs" or "does the Harmon branch have eggs".
     if (word === "have" && words[0] === "does" && i <= 7 && (food.slice(1, i).some(Boolean) || /^(?:the|this|that)$/.test(words[1] ?? "")) && !words.slice(1, i).some((between) => PLACES.has(between))) contents = takeFrom(i + 1) || contents;
+    // "do the muffins have eggs", "do these have nuts", "does your bread have milk". Not "do you have eggs", "do your stores have milk" or "do the drivers have milk".
+    if (word === "have" && (words[0] === "do" || (words[0] === "does" && words[1] === "your")) && i >= 2 && i <= 7 && food[words.length - 1] && !words.slice(1, i).some((between) => PLACES.has(single(between)) || NOT_THINGS.has(single(between)))) contents = takeFrom(i + 1) || contents;
     // "does SkyFlakes have wheat". Not "does your store have nuts" or "does anyone have soy sauce".
     if (word === "have" && words[0] === "does" && i <= 5 && ALLERGENS.has(single(next)) && !words[i + 2] && !words.slice(1, i).some((between) => PLACES.has(between) || /^(?:any|some|every)(?:one|body)$|^(?:he|she|it|your|our)$/.test(between))) contents = takeFrom(i + 1) || contents;
     // "any nuts in mug", "any milk in the creamer". Not "any nuts in bulk" or "any eggs in Saipan".
@@ -213,7 +217,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     // "does pepsi have aspartame"
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "we don't serve pork"
-    if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next)) avoid = takeFrom(i + 2) || avoid;
+    // Not "do you not have pork": they're asking for it.
+    if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next) && !(next === "have" && words[i - 1] === "you" && words[i - 2] === "do")) avoid = takeFrom(i + 2) || avoid;
     // "anything but shrimp", "all meat but pork", "other than pork"
     if ((word === "but" && [words[i - 1], words[i - 2]].some((before) => /^(?:all|(?:any|every)(?:thing)?)$/.test(before ?? ""))) || (word === "than" && words[i - 1] === "other")) avoid = takeFrom(i + 1) || avoid;
     if (word === "free") {
