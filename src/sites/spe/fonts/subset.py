@@ -23,7 +23,7 @@ for path in [*SITE.rglob("*.ts"), *SITE.rglob("*.tsx")]:
     # Search words only show after a buyer types them, and comments never do.
     text = re.sub(r"/\*.*?\*/|^\s*//.*$", "", text, flags=re.S | re.M)
     if path.name == "goods.ts":
-        text = re.sub(r"\b(?:words|maybe):\s*\"[^\"]*\"", "", text)
+        text = re.sub(r"\b(?:words|maybe|attrs):\s*\"[^\"]*\"", "", text)
     used |= set(text)
 japanese = {c for c in used if ord(c) >= 0x3000}
 # All kana, so the search box and a typed name don't mix typefaces.

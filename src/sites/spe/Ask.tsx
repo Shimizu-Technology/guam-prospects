@@ -11,6 +11,9 @@ type Need = "product" | "text" | "business" | "reply";
 /** Who is asking, kept for the visit so a buyer with three questions types it once. Never stored. */
 const remembered = { business: "", reply: "" };
 
+/** What was written about one thing, kept for the visit. It belongs to that thing and that search only. */
+const drafts = new Map<string, { product: string; route: Route; text: string }>();
+
 /** A label, its box, and what is missing, in the page's language. The browser's own message follows the phone's. */
 function Field({ label, error, children }: { label: ReactNode; error?: ReactNode; children: (props: { "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode }) {
   const id = useId();
@@ -38,9 +41,16 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const topic = "topic" in subject ? subject.topic : null;
   const opener = starter(subject, lang);
 
-  const [product, setProduct] = useState(byName ? subject.product : "");
-  const [route, setRoute] = useState<Route>("either");
-  const [text, setText] = useState(opener);
+  const key = `${lang} ${JSON.stringify(subject)}`;
+  const draft = drafts.get(key);
+  const [product, setProduct] = useState(draft?.product ?? (byName ? subject.product : ""));
+  const [route, setRoute] = useState<Route>(draft?.route ?? item?.route ?? "either");
+  const [text, setText] = useState(draft?.text ?? opener);
+  const latest = useRef({ product, route, text });
+  useEffect(() => {
+    latest.current = { product, route, text };
+  });
+  useEffect(() => () => void drafts.set(key, latest.current), [key]);
   const [business, setBusiness] = useState(remembered.business);
   const [reply, setReply] = useState(remembered.reply);
   const [missing, setMissing] = useState<Partial<Record<Need, Pair>>>({});
@@ -95,11 +105,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
       <div ref={wrap}>
         {preview ? (
           <div ref={previewRef} tabIndex={-1} className="spe-preview">
-            <p>
-              <strong>{t(copy.sentBold)}</strong>
-              {ja ? "" : " "}
-              {t(copy.sent)}
-            </p>
+            <p>{t(copy.sent)}</p>
             <p className="kit-message">{message(asked, lang, { route, text, business, reply })}</p>
             <div className="kit-actions">
               <a className="kit-button" href={CONTACT.phoneHref}>
@@ -152,7 +158,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                 <textarea
                   {...state}
                   name="text"
-                  rows={Math.max(3, opener.split("\n").length)}
+                  rows={Math.max(3, opener.split("\n").length + 2)}
                   required
                   value={text}
                   placeholder={opener ? undefined : plain(copy.questionHint)}

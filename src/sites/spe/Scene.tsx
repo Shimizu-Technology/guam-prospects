@@ -40,8 +40,8 @@ export function Scene() {
     window.scrollTo({ top: target, behavior: still ? "auto" : "smooth" });
   }
 
-  const planeCargo: GoodsId[] = picked ? [picked, picked, picked] : ["fish", "produce", "fish"];
-  const shipCargo: GoodsId[] = picked && !airOnly ? [picked, picked, picked, picked] : ["rice", "soy", "noodles", "soy"];
+  const planeCargo: GoodsId[] = picked ? [picked, picked, picked] : ["fish", "produce", "tofu"];
+  const shipCargo: GoodsId[] = picked && !airOnly ? [picked, picked, picked, picked] : ["rice", "soy", "noodles", "seaweed"];
 
   return (
     <section ref={scene} className="spe-scene" data-place="scene" data-trip={trip > 0 || undefined} data-air-only={airOnly || undefined}>
@@ -71,10 +71,10 @@ export function Scene() {
         {item ? (
           <>
             <h2>{t(item.name)}</h2>
+            <p>{t(copy.picked)}</p>
             <button type="button" className="spe-button" onClick={() => ask({ line: item.id })}>
               {t(copy.ask)}
             </button>
-            <p>{t(item.parent)}</p>
           </>
         ) : (
           <p className="spe-lead">{t(copy.lead)}</p>
@@ -84,9 +84,13 @@ export function Scene() {
       <div className="spe-pick">
         <div className="spe-pick-head">
           <h2 id="pick">{t(copy.pick)}</h2>
-          <p>{t(copy.pickNote)}</p>
+          <p>
+            <SiteLink to="range" className="spe-link">
+              {t(copy.search)}
+            </SiteLink>
+          </p>
         </div>
-        <ul aria-labelledby="pick">
+        <ul aria-labelledby="pick" onFocus={(e) => e.target.matches(":focus-visible") && e.target.scrollIntoView({ block: "nearest", inline: "center" })}>
           {PICKS.map((id) => (
             <li key={id}>
               <button type="button" aria-pressed={picked === id} onClick={() => pick(id)}>
@@ -99,6 +103,7 @@ export function Scene() {
             <SiteLink to="range">{t(copy.all)}</SiteLink>
           </li>
         </ul>
+        <p className="spe-pick-note">{t(copy.pickNote)}</p>
       </div>
     </section>
   );

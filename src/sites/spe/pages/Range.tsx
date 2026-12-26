@@ -1,11 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { range as copy } from "../copy";
-import { find } from "../find";
+import { CONTACT, contact, range as copy, store, type Pair } from "../copy";
+import { search as look } from "../find";
 import type { Line } from "../goods";
 import { useSite } from "../lang";
 import { Masthead } from "../parts";
 import { OtherAsk, Shelf } from "../Shelf";
+import { SiteLink } from "../SiteLink";
 import { Goods } from "../art/Goods";
 
 type Group = "all" | Line["group"];
@@ -40,19 +41,20 @@ function useQuery(inUrl: string) {
 }
 
 export function Range() {
-  const { t, plain, ask } = useSite();
+  const { t, plain, ask, lang } = useSite();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useQuery(params.get("q") ?? "");
   const show = params.get("show");
   const group: Group = show === "food" || show === "goods" ? show : "all";
   const typed = query.trim();
-  const everywhere = find(query);
+  const box = useRef<HTMLInputElement>(null);
+  const result = look(query);
+  const everywhere = result.found;
   // A search looks past the filter rather than say a line isn't there when it is.
   const inGroup = everywhere.filter(({ line }) => group === "all" || line.group === group);
   const found = inGroup.length > 0 ? inGroup : everywhere;
   // The underline always sits under what is really showing.
   const shown: Group = inGroup.length > 0 ? group : "all";
-  const named = found.some((entry) => entry.word);
   const searching = typed !== "";
 
   // On a phone the masthead folds away for a search. Start at the top, so the box stays in view above its results.
@@ -87,19 +89,58 @@ export function Range() {
     );
   }
 
-  /** What the search found, in a sentence that never says more than the parent's list does. */
-  function status() {
+  /** How many, and how sure. The heading only counts and quotes; the note says what was matched. */
+  function status(): ReactNode {
     const [first] = found;
-    if (!searching || !first) return "";
+    if (!searching || !first) return null;
     const one = found.length === 1;
-    const sentence = named ? (!one ? copy.foundWords : first.maybe ? copy.foundMaybe : copy.foundWord) : one ? copy.foundOne : copy.found;
-    return t(sentence, { n: String(found.length), q: typed, line: plain(first.line.name) });
+    const { exact, diet, on } = result;
+    const heading = exact ? (one ? copy.match : copy.matches) : one ? copy.close : copy.closest;
+    const maybe = found.some((entry) => entry.maybe);
+    let note: Pair | null = null;
+    if (diet) note = copy.cantTell;
+    else if (on && on.length > 1) note = copy.several;
+    else if (on) note = maybe ? (one ? copy.couldWord : copy.couldWordMany) : one ? copy.belongsWord : copy.belongsWordMany;
+    else if (maybe) note = one ? copy.could : copy.couldMany;
+    else if (first.word) note = one ? copy.belongs : copy.belongsMany;
+    return (
+      <>
+        <strong>{t(heading, { n: String(found.length), q: typed })}</strong>
+        {note && <span>{t(note, { n: String(found.length), w: (on ?? []).join(lang === "ja" ? "」「" : "” and “") })}</span>}
+      </>
+    );
+  }
+
+  /** Nothing on the list to show: say why, and let the buyer send exactly what they typed. */
+  function nothing(): { title: Pair; body: ReactNode } {
+    if (result.alcohol) return { title: copy.alcoholTitle, body: t(copy.alcoholBody) };
+    if (result.topic === "trade") return { title: copy.tradeTitle, body: t(copy.tradeBody) };
+    if (result.diet) return { title: copy.cantTell, body: t(copy.emptyBody) };
+    return { title: copy.emptyTitle, body: t(copy.emptyBody) };
+  }
+
+  function everything() {
+    setQuery("");
+    setParams(
+      (now) => {
+        now.delete("q");
+        now.delete("show");
+        return now;
+      },
+      { replace: true },
+    );
+    box.current?.focus();
   }
 
   // Seventeen lines, or the five supplies, leave one place free at two, three and six across.
   const roomForOne = (found.length + 1) % 6 === 0;
   const other = (strip: boolean) => (
-    <OtherAsk strip={strip} title={t(copy.elseTitle)} label={t(copy.elseAsk)} onClick={() => ask({ product: "" })} />
+    <OtherAsk
+      strip={strip}
+      title={t(result.alcohol ? copy.alcoholTitle : copy.elseTitle)}
+      label={t("product" in result.other ? copy.elseAsk : copy.ask)}
+      onClick={() => ask(result.other)}
+    />
   );
   return (
     <>
@@ -108,6 +149,11 @@ export function Range() {
         folded={searching}
         title={t(copy.title)}
         lead={t(copy.lead)}
+        action={
+          <button type="button" className="spe-link" onClick={() => ask({ topic: "general" })}>
+            {t(copy.askFirst)}
+          </button>
+        }
         art={
           <div className="spe-row">
             <Goods id="produce" />
@@ -122,6 +168,7 @@ export function Range() {
           <label className="spe-search">
             <span>{t(copy.search)}</span>
             <input
+              ref={box}
               type="search"
               value={query}
               placeholder={plain(copy.placeholder)}
@@ -138,7 +185,7 @@ export function Range() {
             ))}
           </div>
           <p className="spe-count" role="status">
-            <span>{status()}</span>
+            {status()}
           </p>
         </div>
         {found.length > 0 ? (
@@ -148,27 +195,41 @@ export function Range() {
           </>
         ) : (
           <div className="spe-empty">
-            <h2>{t(copy.emptyTitle, { q: typed })}</h2>
-            <p>{t(copy.emptyBody)}</p>
+            {result.topic === "place" ? (
+              <>
+                <h2>{t(copy.placeTitle)}</h2>
+                <dl>
+                  <div>
+                    <dt>{t(contact.wholesale)}</dt>
+                    <dd>
+                      {CONTACT.address} <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t(store.title)}</dt>
+                    <dd>
+                      {CONTACT.mart} <a href={CONTACT.martPhoneHref}>{CONTACT.martPhone}</a>
+                      <span>{t(store.hours)}</span>
+                    </dd>
+                  </div>
+                </dl>
+              </>
+            ) : (
+              <>
+                <h2>{t(nothing().title)}</h2>
+                <p>{nothing().body}</p>
+              </>
+            )}
             <div className="spe-actions">
-              <button type="button" className="spe-button" onClick={() => ask({ product: typed })}>
-                {t(copy.emptyAsk, { q: typed })}
+              <button type="button" className="spe-button" onClick={() => ask(result.other)}>
+                {t(copy.emptyAsk)}
               </button>
-              <button
-                type="button"
-                className="spe-link"
-                onClick={() => {
-                  setQuery("");
-                  setParams(
-                    (now) => {
-                      now.delete("q");
-                      now.delete("show");
-                      return now;
-                    },
-                    { replace: true },
-                  );
-                }}
-              >
+              {result.topic === "place" && (
+                <SiteLink to="contact" className="spe-link">
+                  {t(copy.placeLink)}
+                </SiteLink>
+              )}
+              <button type="button" className="spe-link" onClick={everything}>
                 {t(copy.emptyBack)}
               </button>
             </div>

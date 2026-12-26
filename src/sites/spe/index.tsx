@@ -51,6 +51,8 @@ function Shell() {
   // The kit's own notice and skip link are in English. Say so, and put the skip link in the page's language.
   useEffect(() => {
     document.querySelector(".kit-notice")?.setAttribute("lang", "en");
+    // The kit ends every title with an English word.
+    if (lang === "ja") document.title = document.title.replace(/ · Concept$/, " · 提案用サイト");
     const skip = document.querySelector(".kit-skip");
     if (skip) skip.textContent = plain(ui.skip);
   });

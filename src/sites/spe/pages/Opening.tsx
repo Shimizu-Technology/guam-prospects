@@ -1,4 +1,4 @@
-import { opening as copy } from "../copy";
+import { CONTACT, opening as copy } from "../copy";
 import { line } from "../goods";
 import { useSite } from "../lang";
 import { Masthead, Prose } from "../parts";
@@ -26,12 +26,20 @@ export function Opening() {
           <p>{t(copy.equipBody)}</p>
         </Prose>
         <Shelf
-          found={[{ line: line("kitchen") }, { line: line("foodpack") }, { line: line("daily") }]}
+          found={[{ line: line("kitchen") }, { line: line("foodpack") }]}
           extra={<OtherAsk title={t(copy.elseTitle)} label={t(copy.elseAsk)} onClick={() => ask({ product: "" })} />}
         />
       </section>
       <section className="spe-tell" data-place="tell">
-        <h2>{t(copy.tellTitle)}</h2>
+        <div className="spe-tell-ask">
+          <h2>{t(copy.tellTitle)}</h2>
+          <a className="spe-bigphone" href={CONTACT.phoneHref}>
+            {CONTACT.phone}
+          </a>
+          <button type="button" className="spe-button" onClick={() => ask({ topic: "opening" })}>
+            {t(copy.ask)}
+          </button>
+        </div>
         <ul>
           {copy.tell.map((entry) => (
             <li key={entry.en}>{t(entry)}</li>

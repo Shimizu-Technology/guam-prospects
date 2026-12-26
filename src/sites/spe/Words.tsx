@@ -10,6 +10,10 @@ const together = (text: ReactNode, key: number) => (
   </span>
 );
 
+/** Where a buyer's own Japanese may break: a new phrase starts where kana gives way to kanji, katakana or a letter, or before あります. */
+const typed = (text: string) =>
+  text.replace(/(?<=[\u3041-\u309f、。？！])(?=[\u30a1-\u30fa\u3400-\u9fffA-Za-z0-9])|(?<=[はがをのに])(?=あり|ござ|ほし|おね|くだ)/g, "\u200b");
+
 /**
  * One line of copy. Japanese may break only where copy.ts marks a "|", so each phrase is held
  * together as a unit: Safari ignores phrase breaking, and word joiners after a middle dot.
@@ -25,7 +29,7 @@ function phrases(text: string, ja: boolean, values: Record<string, string>): Rea
     return (
       <Fragment key={i}>
         {i > 0 && "\u200b"}
-        {long ? said.replaceAll("|", "\u200b") : together(said.replaceAll("|", ""), i)}
+        {long ? typed(said.replaceAll("|", "")) : together(said.replaceAll("|", ""), i)}
       </Fragment>
     );
   });

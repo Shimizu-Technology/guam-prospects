@@ -40,7 +40,7 @@ export function Contact() {
         <div>
           <h2>{t(copy.wholesale)}</h2>
           <p>{t(copy.wholesaleFor)}</p>
-          <ConceptPhoto first name="warehouse" alt={plain(copy.photoAlt)} sizes="380px" className="spe-door-photo" fallback={<Harmon />} />
+          <ConceptPhoto first name="warehouse" alt={plain(copy.photoAlt)} sizes="(max-width: 420px) 100vw, 380px" className="spe-door-photo" fallback={<Harmon />} />
           <div className="spe-door-facts">
             <p className="spe-company">{COMPANY}</p>
             <dl>
@@ -60,7 +60,7 @@ export function Contact() {
         <div>
           <h2>{t(copy.retail)}</h2>
           <p>{t(copy.retailFor)}</p>
-          <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} sizes="380px" className="spe-door-photo" fallback={<Storefront />} />
+          <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} sizes="(max-width: 420px) 100vw, 380px" className="spe-door-photo" fallback={<Storefront />} />
           <div className="spe-door-facts">
             <p className="spe-company">{t(store.title)}</p>
             <dl>

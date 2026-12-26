@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { range as copy } from "./copy";
 import type { Found } from "./find";
 import { useSite } from "./lang";
-import { Goods } from "./art/Goods";
+import { Crate, Goods } from "./art/Goods";
 import { words } from "./Words";
 
 /** Product lines standing on the horizon. Each one opens a question about itself. */
@@ -11,9 +11,9 @@ export function Shelf({ found, extra }: { found: Found[]; extra?: ReactNode }) {
   const other = lang === "en" ? "ja" : "en";
   return (
     <ul className="spe-shelf">
-      {found.map(({ line, word }) => (
+      {found.map(({ line, word, sized, text, brief }) => (
         <li key={line.id}>
-          <button type="button" onClick={() => ask({ line: line.id, word })}>
+          <button type="button" onClick={() => ask({ line: line.id, word, sized, text, brief })}>
             <span className="spe-shelf-art">
               <Goods id={line.id} />
             </span>
@@ -36,9 +36,14 @@ export function Shelf({ found, extra }: { found: Found[]; extra?: ReactNode }) {
 /** Anything the list doesn't name. The last place on a shelf with room for it, or a strip under a full one. */
 export function OtherAsk({ title, label, strip, onClick }: { title: ReactNode; label: ReactNode; strip?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={strip ? "spe-other-strip" : "spe-shelf-other-ask"} onClick={onClick}>
-      <span>{title}</span>
-      <span className="spe-shelf-ask">{label}</span>
+    <button type="button" className={strip ? "spe-other-strip" : undefined} onClick={onClick}>
+      <span className="spe-shelf-art">
+        <Crate />
+      </span>
+      <span className="spe-shelf-text">
+        <strong>{title}</strong>
+        <span className="spe-shelf-ask">{label}</span>
+      </span>
     </button>
   );
 }

@@ -471,3 +471,20 @@ export function Goods({ id, className }: { id: GoodsId; className?: string }) {
     </svg>
   );
 }
+
+/** A plain wooden crate with a blank label, for whatever the list doesn't name. */
+export function Crate() {
+  return (
+    <svg viewBox="0 0 96 84" aria-hidden="true">
+      <path d="M12 26h72v58H12z" fill={C.tan} />
+      <path d="M72 26h12v58H72z" fill={C.wood} fillOpacity=".55" />
+      <path d="M12 44h72M12 64h72" stroke={C.wood} strokeWidth="2.5" />
+      <path d="M8 20h80v9H8zM8 77h80v7H8z" fill={C.wood} />
+      <path d="M16 29h7v48h-7zM73 29h7v48h-7z" fill={C.wood} />
+      <path d="M29 36h38v30H29z" fill={C.white} />
+      <path d="M29 36h38v5H29z" fill={C.logo} />
+      <path d="M35 57h26" stroke={C.mist} strokeWidth="3" strokeLinecap="round" />
+      <path d="M41 28c-2-11 16-11 14 0" stroke={C.ink} strokeWidth="3" fill="none" />
+    </svg>
+  );
+}
