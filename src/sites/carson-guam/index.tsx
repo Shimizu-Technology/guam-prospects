@@ -1,30 +1,68 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowRight, ArrowUpRight, Copy, Phone } from "lucide-react";
-import { AskSheet } from "../../kit/AskSheet";
+import { CallSheet, Counter, phone, tel, type Request } from "./CallSheet";
+import { delivery, limit, problem } from "./question";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { getPrivateImage } from "../../lib/privateAssets";
 import { SitePhoto } from "../../kit/SitePhoto";
 import site from "./site.json";
 import street from "./street.svg";
 import loads from "./loads.svg";
 import "./theme.css";
 
-const phone = "(671) 646-0881";
-const tel = "tel:+16716460881";
 const stops = [
-  { number: "100", label: "Cargo", path: "/carson-guam/" },
-  { number: "102", label: "Ask Carson", path: "/carson-guam/ask" },
-  { number: "104", label: "Address", path: "/carson-guam/address" },
+  { label: "What we haul", path: "/carson-guam/" },
+  { label: "Ask", path: "/carson-guam/ask" },
+  { label: "Address", path: "/carson-guam/address" },
 ];
 const cargo = ["Fresh produce", "Refrigerated food", "Beverages", "Paper products"];
+
+const painting = getPrivateImage(site.slug, "street");
+const avif = painting?.srcSets.find((source) => source.type === "image/avif");
+// Repeat the first bay beyond the right edge so 104 can sit in the center.
+// Draw from the loaded image. A second img refetches on no-store previews.
+function Mural() {
+  const continuation = useRef<HTMLCanvasElement>(null);
+  const ref = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    const img = ref.current;
+    if (!img || img.srcset || img.src) return;
+    if (avif) img.srcset = avif.srcSet;
+    else img.src = street;
+  }, []);
+  return (
+    <>
+      <img
+        ref={ref}
+        onLoad={(e) => {
+          const source = e.currentTarget;
+          continuation.current?.getContext("2d")?.drawImage(source, 0, 0, 2172, 724);
+        }}
+        alt=""
+        width={2172}
+        height={724}
+        fetchPriority="high"
+        sizes={site.imagery.hero.sizes}
+        onError={(e) => {
+          if (e.currentTarget.srcset) {
+            e.currentTarget.removeAttribute("srcset");
+            e.currentTarget.src = painting?.src ?? street;
+          }
+        }}
+      />
+      <div className="cg-return">
+        <canvas ref={continuation} width={724} height={724} />
+      </div>
+    </>
+  );
+}
 
 function Street({ index }: { index: number }) {
   const navigate = useNavigate();
   const start = useRef<number | null>(null);
   const wheel = useRef(0);
   const [drag, setDrag] = useState(0);
-  // Pull back for the whole street at 100, then approach the other walls.
-  const zoom = index <= 0 ? 1 + Math.min(0.1, Math.max(0, -drag / 900)) : index === 1 ? 1.1 : 1.37;
   function move(direction: number) {
     const next = stops[index + direction];
     if (next) navigate(next.path);
@@ -51,8 +89,9 @@ function Street({ index }: { index: number }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [index, navigate]);
+
   return (
-    <nav aria-label="Guerrero Street">
+    <nav aria-label="Guerrero Street" data-view={index}>
       <div className="cg-scene">
         <div
           className="cg-street"
@@ -75,7 +114,7 @@ function Street({ index }: { index: number }) {
             if (Math.abs(dx) > 32) move(-Math.sign(dx));
             else if (Math.abs(dx) < 6) {
               const rect = e.currentTarget.firstElementChild!.getBoundingClientRect();
-              const hit = Math.floor((3 * (e.clientX - rect.left)) / rect.width);
+              const hit = Math.floor((3 * (e.clientX - rect.left)) / rect.width) % 3;
               if (hit === index) document.getElementById("cg-stop")?.scrollIntoView();
               else move(hit - index);
             }
@@ -91,35 +130,25 @@ function Street({ index }: { index: number }) {
             className="cg-mural"
             data-view={index}
             data-drag={!!drag}
-            style={{ "--stop": Math.max(index, 0), "--zoom": zoom, "--drag": drag + "px" } as CSSProperties}
+            style={{ "--drag": drag + "px" } as CSSProperties}
           >
-            <SitePhoto
-              slug={site.slug}
-              name="street"
-              alt=""
-              priority
-              sizes={site.imagery.hero.sizes}
-              fallback={<img width={1440} height={480} src={street} alt="" fetchPriority="high" />}
-            />
+            <Mural />
           </div>
         </div>
-        <Link
-          to="/carson-guam/address"
-          aria-label="Guerrero St address"
-          className="cg-sign"
-          data-view={index}
-        >
+        <Link to="/carson-guam/address" aria-label="Guerrero St address" className="cg-sign" data-view={index}>
           Guerrero St <ArrowRight size={19} aria-hidden="true" />
         </Link>
       </div>
       <div className="cg-index">
-        {stops.map(({ path, number, label }, i) => (
+        {stops.map(({ path, label }, i) => (
           <Link key={path} to={index === i ? "#cg-stop" : path} aria-current={index === i ? "page" : undefined}>
-            <span>{number}</span>
             {label}
           </Link>
         ))}
       </div>
+      <p className="cg-caption">
+        Drawn from imagination. The numbers are our street address, not what's in each building.
+      </p>
     </nav>
   );
 }
@@ -128,8 +157,8 @@ function Cargo({ ask }: { ask: (item: string) => void }) {
   return (
     <>
       <div className="cg-intro">
-        <h1>What our trucks haul</h1>
-        <p>There’s no product list online yet. Pick a pallet to ask what’s available.</p>
+        <h1>Freight we reported</h1>
+        <p>11 trucks on Guam, reported to the US DOT in February 2026. Call to check what's for sale today.</p>
       </div>
       <div className="cg-loads">
         {cargo.map((item, i) => (
@@ -162,68 +191,102 @@ function Cargo({ ask }: { ask: (item: string) => void }) {
   );
 }
 
-function Inquiry({ ask }: { ask: (item: string) => void }) {
-  const [item, setItem] = useState("");
+function Inquiry({
+  item,
+  change,
+  ask,
+}: {
+  item: string;
+  change: (item: string) => void;
+  ask: (request: Request) => void;
+}) {
+  const [checked, setChecked] = useState(false);
+  const error = problem(item);
   return (
     <div className="cg-intro">
       <div>
         <h1>What do you need?</h1>
-        <p>Call to check availability, or enter an item to start your question.</p>
+        <p>Prepare a question before you call.</p>
       </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          ask(item.trim());
+          setChecked(true);
+          if (error) e.currentTarget.querySelector("input")?.focus();
+          else ask({ words: item.trim() });
         }}
+        noValidate
       >
-        <label htmlFor="cg-item">Item or brand</label>
+        <label htmlFor="cg-item">
+          Item, brand or question <Counter value={item} />
+        </label>
         <div className="cg-field">
           <input
             id="cg-item"
-            maxLength={100}
             required
-            pattern=".*\S.*"
             value={item}
-            onChange={(e) => setItem(e.target.value)}
+            onChange={(e) => change(e.target.value)}
+            aria-invalid={checked && !!error}
+            aria-describedby="cg-error"
           />
           <button className="cg-action">
             Ask Carson <ArrowRight aria-hidden="true" />
           </button>
         </div>
+        <small className="cg-error" id="cg-error" role="alert">
+          {(checked || item.trim().length > limit) && error}
+        </small>
+        <button type="button" className="cg-delivery" onClick={() => ask({ words: delivery })}>
+          {delivery} <ArrowUpRight size={18} aria-hidden="true" />
+        </button>
         <p className="kit-demo">Demo only. Nothing is sent.</p>
       </form>
     </div>
   );
 }
 
+const address = "Carson Guam Corporation, Buildings 100, 102 and 104, Guerrero Street, Harmon, Guam";
 function Address() {
-  const [message, setMessage] = useState("Copy address");
+  const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
+  const field = useRef<HTMLTextAreaElement>(null);
+  const timer = useRef<number>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (status === "manual") {
+      field.current?.focus();
+      field.current?.select();
+    }
+  }, [status]);
   async function copy() {
+    clearTimeout(timer.current);
     try {
-      await navigator.clipboard.writeText(
-        "Carson Guam Corporation, Buildings 100, 102 and 104, Guerrero Street, Harmon, Guam",
-      );
-      setMessage("Address copied");
+      await navigator.clipboard.writeText(address);
+      setStatus("copied");
+      timer.current = window.setTimeout(() => setStatus("idle"), 3000);
     } catch {
-      setMessage("Select the address to copy it");
+      setStatus("manual");
+      field.current?.focus();
+      field.current?.select();
     }
   }
   return (
     <div className="cg-intro">
       <div>
-        <h1>Guerrero Street</h1>
-        <p>
-          Buildings 100, 102 and 104
-          <br />
-          Harmon, Guam
-        </p>
+        <h1>100 · 102 · 104</h1>
+        <p>Guerrero Street, Harmon, Guam</p>
       </div>
       <div>
-        <p>Call before you go to check which building to visit.</p>
+        <p>Call first to ask if you can visit, and which building.</p>
         <button className="cg-action" onClick={copy} aria-live="polite">
-          {message}
+          {status === "copied" ? "Address copied" : "Copy address"}
           <Copy size={18} aria-hidden="true" />
         </button>
+        {status === "manual" && (
+          <label className="kit-field cg-manual">
+            <span>Use Copy on the selected address.</span>
+            <textarea ref={field} readOnly rows={3} value={address} onFocus={(e) => e.target.select()} />
+          </label>
+        )}
       </div>
     </div>
   );
@@ -232,8 +295,10 @@ function Address() {
 export default function Carson() {
   const { pathname } = useLocation();
   const index = stops.findIndex((stop) => stop.path.replace(/\/$/, "") === pathname.replace(/\/$/, ""));
-  const [ask, setAsk] = useState("");
-  useEffect(() => setAsk(""), [pathname]);
+  const [ask, setAsk] = useState<Request | null>(null);
+  const [item, setItem] = useState("");
+  const [contact, remember] = useState({ business: "", reply: "" });
+  useEffect(() => setAsk(null), [pathname]);
   const next = stops[index + 1];
   return (
     <ConceptShell
@@ -242,30 +307,32 @@ export default function Carson() {
       themeColor={site.theme.cement}
       title={stops[index]?.label ?? "Page not found"}
       header={
-        <header>
-          <Link className="cg-name" to="/carson-guam/">
-            Carson Guam
-          </Link>
-          <p>Food wholesaler in Harmon, Guam</p>
-          <a className="cg-call" href={tel}>
-            <Phone size={20} fill="currentColor" aria-hidden="true" />
-            {phone}
-          </a>
-        </header>
+        <>
+          <header>
+            <Link className="cg-name" to="/carson-guam/">
+              Carson Guam
+            </Link>
+            <p>Food wholesaler in Harmon, Guam</p>
+            <a className="cg-call" href={tel}>
+              <Phone size={20} fill="currentColor" aria-hidden="true" />
+              {phone}
+            </a>
+          </header>
+          <Street index={index} />
+        </>
       }
       footer={
         <footer>
-          <p>The street and cargo are illustrations.</p>
+          <span>Carson Guam Corporation</span>
           <ShimizuCredit slug={site.slug} />
         </footer>
       }
     >
-      <Street index={index} />
       <section id="cg-stop" key={index}>
         {index === 0 ? (
-          <Cargo ask={setAsk} />
+          <Cargo ask={(category) => setAsk({ category })} />
         ) : index === 1 ? (
-          <Inquiry ask={setAsk} />
+          <Inquiry item={item} change={setItem} ask={setAsk} />
         ) : index === 2 ? (
           <Address />
         ) : (
@@ -273,23 +340,11 @@ export default function Carson() {
         )}
         {next && (
           <Link className="cg-next" to={next.path}>
-            {next.number} / {next.label} <ArrowRight aria-hidden="true" />
+            {next.label} <ArrowRight aria-hidden="true" />
           </Link>
         )}
       </section>
-      {ask && (
-        <AskSheet
-          title="Ask Carson"
-          about={[[index === 0 ? "Cargo" : "Item", ask]]}
-          question={
-            index === 0
-              ? "What " + ask.toLowerCase() + " do you have in today?"
-              : "Do you have " + ask + " available?"
-          }
-          contact={{ label: site.shortName, phone }}
-          onClose={() => setAsk("")}
-        />
-      )}
+      {ask && <CallSheet request={ask} close={() => setAsk(null)} contact={contact} remember={remember} />}
     </ConceptShell>
   );
 }
