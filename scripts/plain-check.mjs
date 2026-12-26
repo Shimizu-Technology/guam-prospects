@@ -24,6 +24,9 @@ for (const item of listed) {
   for (const text of NOT_PLAIN) if (reads(text.replaceAll("X", item), item)) say(`read as a plain search: ${text.replaceAll("X", item)}`);
   for (const text of PLAIN) if (!reads(text.replaceAll("X", item), item)) say(`a plain search wasn't read: ${text.replaceAll("X", item)} [${unsureWords(text.replaceAll("X", item), (word) => word === item)}]`);
 }
+// A brand or a kitchen word in front of a food is still a plain search.
+for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
+for (const text of ["we cut Hormel item", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
 const start = Date.now();
 unsureWords("qzxwv ".repeat(400), () => false);
 if (Date.now() - start > 800) say(`slow on long text: ${Date.now() - start} ms`);
