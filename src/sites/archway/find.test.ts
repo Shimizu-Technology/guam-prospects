@@ -963,12 +963,13 @@ export function check(): { cases: number; messages: number; lost: number; refuse
     for (const word of [flavor, flavor.slice(0, 3) + flavor.slice(4), `${flavor.slice(0, 4)}${flavor[3]}${flavor.slice(4)}`])
       for (const q of [`no ${word}`, `syrup without ${word} for us`, `no ${word} or peach`, `2 cases taro (no ${word}), 3 cases syrup`]) never(q, new RegExp(flavor));
   for (const q of ODD) {
-    // The best of ten, since the machine running this may be busy.
+    // The best of ten, in the search's own processor time, since the machine running this may be busy.
     const took = Math.min(
       ...Array.from({ length: 10 }, () => {
-        const start = performance.now();
+        const start = process.cpuUsage();
         find(q);
-        return performance.now() - start;
+        const { user, system } = process.cpuUsage(start);
+        return (user + system) / 1000;
       }),
     );
     if (took > 300) note(q.slice(0, 40), `takes ${Math.round(took)} ms`);
