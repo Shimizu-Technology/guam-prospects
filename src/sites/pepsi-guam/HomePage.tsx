@@ -72,7 +72,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
       </ul>
       <div className="pg-wrap pg-cooler-more">
         <div>
-          <h3>Ask how it&rsquo;s packed</h3>
+          <h3>Sizes on request</h3>
           <ul>
             {UNPACKED.map(product).map((item) => (
               <li key={item.id}>
@@ -116,21 +116,21 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Local drinks.</h2>
-            <p>Our March 2026 Guam Product Seal listing names locally bottled or packaged soft drinks, Chamorro Punch, tea and water.</p>
+            <p>Guam Product Seal, March 2026: locally bottled or packaged soft drinks, Chamorro Punch, tea and water.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="chamorro-punch" seed={3} say="Ask which sizes it comes in." onAsk={onAsk} />
+            <OnShelf id="chamorro-punch" seed={3} say="Sizes on request." onAsk={onAsk} />
             <OnShelf id="chamorro-cha" seed={11} say="Launched in March 2015. Ask if it’s in." onAsk={onAsk} />
           </ul>
         </div>
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Water and ice.</h2>
-            <p>Packaged ice was on our January 2026 Guam Product Seal listing. We&rsquo;ve supplied Hanom water too.</p>
+            <p>Guam Product Seal, January 2026: packaged ice and locally bottled water. We&rsquo;ve supplied Hanom water too.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="drinking-water" seed={21} say="Ask which brands and sizes we have." onAsk={onAsk} />
-            <OnShelf id="ice" say="Ask which bag sizes we have." onAsk={onAsk} />
+            <OnShelf id="drinking-water" seed={21} say="Brands and sizes on request." onAsk={onAsk} />
+            <OnShelf id="ice" say="Bag sizes on request." onAsk={onAsk} />
           </ul>
         </div>
       </div>

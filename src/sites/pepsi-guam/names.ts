@@ -22,7 +22,7 @@ export interface Words {
 }
 
 const PEPSI = "pepsi, pepsi cola, peps, pesi, pepsy";
-const DR = "dr pepper, doctor pepper, drpepper, dr p, d pepper, dr pep, dp, dr ppr";
+const DR = "dr pepper, doctor pepper, drpepper, dr p, d pepper, dr pep, dr pepr, dr peppr, dr pepp, dr ppper, dp, dr ppr";
 const DEW = "mountain dew, mtn dew, mt dew, mnt dew, mntn dew, dew, mtn due, mt due, mountain due, mountain doo";
 const GATORADE = "gatorade, gator, gateraid, gatoraid, gatoraide, gaterade";
 const CHAMORRO = "chamorro, chamoru, chammoro, chamoro";
@@ -99,7 +99,7 @@ export const WORDS: Record<string, Words> = {
   "lemon-lime-base": { kinds: "lemon lime, fountain, fountain drink", near: CITRUS },
   "lemonade-base": { kinds: "lemonade, fountain, fountain drink", near: "minute maid, minute made, country time, pink lemonade, simply lemonade" },
   "orange-lemon-lime-base": { changes: "orange", kinds: "sugar free, fountain, fountain drink", near: "sprite zero, diet sprite, diet 7up, diet orange, fanta zero, diet crush" },
-  "7up-fountain": { names: "7up", kinds: `lemon lime, ${SODA}`, near: CITRUS, loose: "7up fountain, 7up for fountain, fountain 7up, 7up syrup, syrup 7up, 7up bib, bib 7up, 7up postmix" },
+  "7up-loose": { names: "7up", kinds: `lemon lime, ${SODA}`, near: CITRUS, loose: "7up fountain, 7up for fountain, fountain 7up, 7up syrup, syrup 7up, 7up bib, bib 7up, 7up postmix" },
   co2: { names: "co2, carbon dioxide, carbondioxide", kinds: "fountain, fountain system, soda fountain", loose: "co2 gas, gas, tank, cylinder, canister, carbonation, carb gas" },
 
   "diet-pepsi-3gal": DIET_PEPSI,

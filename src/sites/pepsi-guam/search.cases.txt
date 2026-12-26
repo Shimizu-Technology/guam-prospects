@@ -27,8 +27,8 @@ do you have pepsi | = pepsi-20oz pepsi-cans pepsi-bib
 i need co2 | = co2
 pepsi and dr pepper | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 mug and pepsi | = mug-bib pepsi-20oz pepsi-cans pepsi-bib
-pepsi, dr pepper, 7up | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib 7up-cans 7up-fountain // diet-dr-pepper-cans
-coke and sprite | nothing // pepsi-20oz pepsi-cans pepsi-bib 7up-cans lemon-lime-base 7up-fountain + coke; sprite
+pepsi, dr pepper, 7up | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib 7up-cans 7up-loose // diet-dr-pepper-cans
+coke and sprite | nothing // pepsi-20oz pepsi-cans pepsi-bib 7up-cans 7up-loose lemon-lime-base + coke; sprite
 dr pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 dr. pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 drpepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
@@ -57,11 +57,11 @@ mtn due | = dew-cans dew-bib // baja-blast
 mountain dew 20 oz | ~ dew-cans dew-bib // baja-blast
 mountain dew 3 gallon bib | ~ dew-bib
 diet mtn dew | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base
-7up | = 7up-cans 7up-fountain
-7-up | = 7up-cans 7up-fountain
-seven up | = 7up-cans 7up-fountain
+7up | = 7up-cans 7up-loose
+7-up | = 7up-cans 7up-loose
+seven up | = 7up-cans 7up-loose
 7up 20 oz | = 7up-20oz // 7up-cans
-7UP five-gallon BIB | ~ 7up-cans 7up-fountain
+7UP five-gallon BIB | ~ 7up-cans 7up-loose
 diet 7up | nothing // orange-lemon-lime-base sugar-free-cola-base diet-dr-pepper-cans
 crush | = orange-crush-cans strawberry-crush-cans
 orange crush | = orange-crush-cans
@@ -121,8 +121,8 @@ c02 | = co2
 co2 | = co2
 20lb co2 | = co2-20lb // co2
 co2 cylinders | ~ co2
-lemon-lime | = 7up-cans lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base
-lemon lime | = 7up-cans lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base
+lemon-lime | = 7up-cans 7up-loose lemon-lime-base gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base
+lemon lime | = 7up-cans 7up-loose lemon-lime-base gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base
 lemonade | = lemonade-base
 tea | = brisk-lemon-cans brisk-raspberry chamorro-cha
 soda water | nothing
@@ -158,10 +158,10 @@ diet coke | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lim
 coke zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base
 cherry coke | nothing // dr-pepper-20oz dr-pepper-cans dr-pepper-bib
 vanilla coke | nothing // pepsi-20oz pepsi-cans pepsi-bib
-sprite | nothing // 7up-cans lemon-lime-base 7up-fountain
+sprite | nothing // 7up-cans 7up-loose lemon-lime-base
 sprite cans | nothing // 7up-cans
 fanta | nothing // orange-crush-cans
-fresca | nothing // 7up-cans lemon-lime-base 7up-fountain
+fresca | nothing // 7up-cans 7up-loose lemon-lime-base
 mello yello | nothing // dew-cans dew-bib
 barqs | nothing // aw-root-beer-20oz aw-root-beer-cans mug-bib
 powerade | nothing // gatorade
@@ -197,14 +197,14 @@ email | call
 price | call
 delivery | call
 hours | call
-starry | nothing // 7up-cans lemon-lime-base 7up-fountain
+starry | nothing // 7up-cans 7up-loose lemon-lime-base
 aquafina | nothing // sealed-water drinking-water
 propel | nothing // gatorade
 celsius | nothing
 rockstar | nothing
 sunkist | nothing // orange-crush-cans
 canada dry | nothing
-squirt | nothing // 7up-cans lemon-lime-base 7up-fountain
+squirt | nothing // 7up-cans 7up-loose lemon-lime-base
 schweppes | nothing
 tropicool | nothing
 snapple | nothing // brisk-lemon-cans brisk-raspberry
@@ -276,7 +276,7 @@ lipton raspberry 5 gallon | ~ brisk-raspberry
 gatorade orange 24 pack | ~ gatorade-orange
 hawaiian punch gallon jug | ~ hawaiian-punch-cans
 chamorro cha 16oz bottle | ~ chamorro-cha
-7 up syrup | ~ 7up-fountain
+7 up syrup | ~ 7up-loose
 orange soda cans | = orange-crush-cans
 no sugar gatorade | nothing // gatorade-zero ?
 welchs grape soda | nothing // orange-crush-cans strawberry-crush-cans
@@ -336,7 +336,7 @@ is baja blast in stock | ~ baja-blast
 mountain dew baja blast 20 oz | ~ baja-blast
 yellow lemonade syrup | ~ lemonade-base
 need fountain syrup asap | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib
-lemon lime syrup | ~ lemon-lime-base 7up-cans 7up-fountain gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base
+lemon lime syrup | ~ lemon-lime-base 7up-cans 7up-loose gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base
 tropicana orange juice | ~ tropicana-punch
 gatorade frost | = gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry
 diet root beer | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base
@@ -432,7 +432,7 @@ chamorro | = chamorro-punch chamorro-cha
 lemonaid | = lemonade-base
 saipan | nothing
 postmix | = pepsi-bib dr-pepper-bib mug-bib dew-bib
-sierra mist | nothing // 7up-cans lemon-lime-base 7up-fountain
+sierra mist | nothing // 7up-cans 7up-loose lemon-lime-base
 how many cans in a case | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
 jobs | call
 invoice | call
@@ -477,7 +477,7 @@ chamorro cha tea bottles | ~ chamorro-cha
 3 boxes pepsi, 2 boxes dew | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
 hawaiian punch no dye | nothing ?
 do you rent soda fountains | call
-sprite 5 gallon bib | nothing // 7up-cans lemon-lime-base 7up-fountain
+sprite 5 gallon bib | nothing // 7up-cans 7up-loose lemon-lime-base
 cherry dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 lemonade without sugar | nothing ?
 500 cans for a fiesta | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
@@ -495,7 +495,7 @@ minimum order for delivery | call
 dew and crush | = dew-cans dew-bib orange-crush-cans strawberry-crush-cans // baja-blast
 nesquik | nothing
 caffiene free pepsi | nothing ?
-seven up bib | ~ 7up-fountain
+seven up bib | ~ 7up-loose
 tropicana lemonade | ~ tropicana-punch lemonade-base
 pepsi twist | ~ pepsi-20oz pepsi-cans pepsi-bib
 crystal pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
@@ -517,7 +517,7 @@ cola syrup 5gal | = pepsi-bib
 2-12 packs diet dr pepper | ~ diet-dr-pepper-cans
 energy drink or gatorade | ~ gatorade gatorade-2025
 where can i pick up my order | address
-sprite vs 7up | ~ 7up-cans 7up-fountain
+sprite vs 7up | ~ 7up-cans 7up-loose
 pepsi guam address | address
 pepsi hours | call
 pepsi number | call
@@ -548,7 +548,7 @@ root beer and a&w root beer | = aw-root-beer-20oz aw-root-beer-cans mug-bib root
 5 cases mountain dew mountain dew baja blast | = dew-cans baja-blast
 3 cases gatorade and gatorade zero | = gatorade gatorade-2025 gatorade-zero
 dr pepper/diet dr pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib diet-dr-pepper-cans
-7up/pepsi/mug | = 7up-cans 7up-fountain pepsi-20oz pepsi-cans pepsi-bib mug-bib
+7up/pepsi/mug | = 7up-cans 7up-loose pepsi-20oz pepsi-cans pepsi-bib mug-bib
 pepsi mug dr pepper | = pepsi-20oz pepsi-cans pepsi-bib mug-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 fruit punch and hawaiian punch | = hawaiian-punch-cans tropicana-punch gatorade-fruit-punch
 is the lemonade sugar free | nothing ?
@@ -585,19 +585,19 @@ locally made water | = sealed-water
 bottled water | = sealed-water
 dr pepper cans | = dr-pepper-cans // diet-dr-pepper-cans
 10 cases pepsi cans | = pepsi-cans
-10 cases pepsi cans and 5 cases 7up for Friday | ~ pepsi-cans 7up-cans 7up-fountain
+10 cases pepsi cans and 5 cases 7up for Friday | ~ pepsi-cans 7up-cans 7up-loose
 pepsi mug co2 | = pepsi-20oz pepsi-cans pepsi-bib mug-bib co2
 4 bib pepsi | = pepsi-bib
 5-6 cases pepsi cans | ~ pepsi-cans
 2 1/2 cases of pepsi cans | ~ pepsi-cans
 ½ case pepsi cans | ~ pepsi-cans
 5 or 6 cases of mug | ~ mug-bib
-no pepsi or coke | nothing ?
+no pepsi or coke | nothing ? no
 root beer not diet | ~ aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda
 mug instead of pepsi | ~ mug-bib
 cola | = pepsi-20oz pepsi-cans pepsi-bib // sugar-free-cola-base
 sugar free gatorade | nothing // gatorade-zero ?
-sprite and pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib // 7up-cans lemon-lime-base 7up-fountain + sprite
+sprite and pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib // 7up-cans 7up-loose lemon-lime-base + sprite
 pepsi without ice | ~ pepsi-20oz pepsi-cans pepsi-bib
 pepsi soda | = pepsi-20oz pepsi-cans pepsi-bib
 orange lemon lime base | ~ orange-lemon-lime-base
@@ -674,7 +674,7 @@ pepsi 24 x 12oz | = pepsi-cans
 pepsi 24/20oz 3 boxes | = pepsi-20oz
 brisk ice tea lemon can | = brisk-lemon-cans
 raspberry iced tea | = brisk-raspberry
-7up case price? | ~ 7up-cans 7up-fountain
+7up case price? | ~ 7up-cans 7up-loose
 can I pick up at Harmon | address
 credit terms | call
 pepsi, no diet | ~ pepsi-20oz pepsi-cans pepsi-bib
@@ -693,7 +693,7 @@ drinks w/o red 40 | nothing ?
 wheat free | nothing ?
 diabetic friendly soda | nothing ?
 2 pallets assorted | nothing
-half case of 7up | ~ 7up-cans 7up-fountain
+half case of 7up | ~ 7up-cans 7up-loose
 one dozen cans pepsi | ~ pepsi-cans
 $20 worth of pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
 pepsi by 1/15, 12 cases | ~ pepsi-20oz pepsi-cans pepsi-bib
@@ -713,7 +713,7 @@ gatorade fierce | = gatorade-fierce-blue-cherry
 green gatorade | ~ gatorade gatorade-2025
 chamorro lemon tea | = chamorro-cha
 diet mug | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base
-sprite or 7up | ~ 7up-cans 7up-fountain
+sprite or 7up | ~ 7up-cans 7up-loose
 tonic | nothing
 my kid cant have caffeine | nothing ?
 hanom water 500 ml 24 | ~ hanom-water
@@ -736,7 +736,7 @@ gaterade blue | = gatorade-cool-blue gatorade-fierce-blue-cherry
 rasberry tea | = brisk-raspberry
 a and w root beer | = aw-root-beer-20oz aw-root-beer-cans
 Coke | nothing // pepsi-20oz pepsi-cans pepsi-bib
-Sprite | nothing // 7up-cans lemon-lime-base 7up-fountain
+Sprite | nothing // 7up-cans 7up-loose lemon-lime-base
 No 7up please | = 32 rows
 which drinks have red 40 | nothing ?
 red 40 free | nothing ?
@@ -766,7 +766,7 @@ diet pepsi for diabetics | nothing ?
 sugar free soda for diabetics | nothing ?
 Diet Dr Pepper | = diet-dr-pepper-cans
 gatorade lemon lime and orange | = gatorade-lemon-lime gatorade-orange
-7up syrup | ~ 7up-fountain
+7up syrup | ~ 7up-loose
 ice bag | = ice
 bag ice | = ice
 bags of ice | = ice
@@ -785,7 +785,7 @@ pespi syurp | = pepsi-bib
 chamoro punch | = chamorro-punch
 coca cola | nothing // pepsi-20oz pepsi-cans pepsi-bib
 dr pepper bib | = dr-pepper-bib
-7up fountain | ~ 7up-fountain
+7up fountain | ~ 7up-loose
 7up cans | = 7up-cans
 pepsi cans not bottles | ~ pepsi-cans
 pepsi not diet | ~ pepsi-20oz pepsi-cans pepsi-bib
@@ -867,7 +867,7 @@ dp | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 omit mug root beer | = 33 rows
 nothing with pepsi | = 31 rows
 leave out pepsi | = 31 rows
-No 7up please, 5 cases pepsi, 2 bib mug | ~ pepsi-20oz pepsi-cans mug-bib
+No 7up please, 5 cases pepsi, 2 bib mug | = pepsi-20oz pepsi-cans mug-bib
 5 cases pepsi, eggs, milk | ~ pepsi-20oz pepsi-cans + eggs; milk
 pepsi 5 cases mug 2 bib | = pepsi-20oz pepsi-cans mug-bib
 constructor | nothing
@@ -920,7 +920,7 @@ mountain dew code red cans | ~ code-red dew-cans // dew-bib
 baja blast bib | ~ baja-blast
 cherry pepsi | = wild-cherry // pepsi-bib
 orange crush cans 12oz 5 cases | = orange-crush-cans
-sprite syrup | nothing // 7up-cans lemon-lime-base 7up-fountain
+sprite syrup | nothing // 7up-cans 7up-loose lemon-lime-base
 monster energy | nothing
 lipton tea bags | ~ brisk-lemon-cans brisk-raspberry
 pink lemonade base | nothing // lemonade-base
@@ -954,40 +954,40 @@ anything apart from mug | = 33 rows
 anything aside from dr pepper | = 30 rows
 sodas besides pepsi | ~ 15 rows
 no mug or crush for us | = 31 rows
-no brisk or grape | nothing ?
+no brisk or grape | nothing ? no
 2 cases pepsi (no diet), 3 cases crush | ~ pepsi-20oz pepsi-cans orange-crush-cans strawberry-crush-cans
 3 boxes crush (no strawberry), 2 bibs mug | ~ orange-crush-cans mug-bib
 10 cases cans (hold the brisk), 1 co2 | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans co2
-none of the crush ones | nothing ?
+none of the crush ones | = 32 rows
 nix the brisk | = 32 rows
-my boss refuses mug | nothing ?
-hawaiian punch is banned at our school | nothing ?
-i cant do gatorade | nothing ?
-crush is out, just pepsi | nothing ?
-pepsi is a no go for our store | nothing ?
-sodas that arent orange | nothing ?
-drinks, never tea | nothing ?
-not the diet one | nothing ?
-everything but the syrup | = 30 rows
+my boss refuses mug | nothing ? no
+hawaiian punch is banned at our school | nothing ? no
+i cant do gatorade | nothing ? no
+crush is out, just pepsi | nothing ? no
+pepsi is a no go for our store | nothing ? no
+sodas that arent orange | nothing ? no
+drinks, never tea | ~ 29 rows
+not the diet one | = 36 rows
+everything but the syrup | = 29 rows
 we dont want the strawberry one | = 33 rows
-walang pepsi | nothing ?
+walang pepsi | = 31 rows
 ditch the 7up | = 32 rows
 gatorade minus the punch | ~ gatorade-2025 gatorade-cool-blue gatorade-lemon-lime gatorade-orange gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero
-fountain drinks, dew not needed | nothing ?
+fountain drinks, dew not needed | ~ pepsi-bib dr-pepper-bib mug-bib sugar-free-cola-base lemon-lime-base lemonade-base orange-lemon-lime-base
 i said no dew | = 31 rows
 cans but definitely not dr pepper | ~ pepsi-cans aw-root-beer-cans dew-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
-leave off the brisk | nothing ?
-take off the pepsi, add mug | nothing ?
-kids shouldnt have dew | nothing ?
-the last order had crush, dont send that again | nothing ?
-no thanks on the pepsi, mug instead | nothing ?
-pepsi is off the table | nothing ?
-we are done with 7up, what else | nothing ?
-less pepsi more mug | nothing ?
+leave off the brisk | = 32 rows
+take off the pepsi, add mug | ~ mug-bib
+kids shouldnt have dew | nothing ? no
+the last order had crush, dont send that again | nothing ? no
+no thanks on the pepsi, mug instead | nothing ? change
+pepsi is off the table | nothing ? no
+we are done with 7up, what else | = 32 rows
+less pepsi more mug | nothing ? change
 no pespi | = 31 rows
-no pepis or mugg | nothing ?
-no brsk | nothing ?
-sin pepsi | nothing ?
+no pepis or mugg | nothing ? no
+no brsk | nothing ? no
+sin pepsi | = 31 rows
 drinks other than coke | ~ 32 rows
 mug instead of barqs | ~ mug-bib
 no rush on 2 cases pepsi | ~ pepsi-20oz pepsi-cans
@@ -996,26 +996,26 @@ do you not have mug | ~ mug-bib
 you dont have mug? | ~ mug-bib
 pepsi, not cold | ~ pepsi-20oz pepsi-cans pepsi-bib
 out of co2, need a tank | ~ co2
-no more mug, send 5 boxes | nothing ?
+no more mug, send 5 boxes | nothing ? no
 mug no ice | ~ mug-bib
 gatorade without cool blue or orange | ~ gatorade-2025 gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero
 gatorade not orange | ~ gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero
 gatorade no strawberry | ~ gatorade gatorade-fierce-blue-cherry
 drinks no orange | ~ 35 rows
-10 cases cans, 2 co2, no orange or 7up | ~ co2 + 10 cases cans
+10 cases cans, 2 co2, no orange or 7up | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans co2
 no root beer at all | = 31 rows
-we stopped selling crush | nothing ?
-cant have orange anything | nothing ?
-pepsi yes, dew no | nothing ?
+we stopped selling crush | = 32 rows
+cant have orange anything | nothing ? no
+pepsi yes, dew no | ~ pepsi-20oz pepsi-cans pepsi-bib
 yes to mug, no to brisk | ~ mug-bib
-mug ok but brisk no | nothing ?
-not a gatorade store | nothing ?
-i need drinks but nobody here drinks dew | nothing ?
+mug ok but brisk no | ~ mug-bib
+not a gatorade store | nothing ? no
+i need drinks but nobody here drinks dew | ~ 29 rows
 no carbonated drinks | = 16 rows
-nothing fizzy | nothing ?
+nothing fizzy | nothing ? no
 no cola | = 30 rows
-non cola drinks | nothing ?
-pepsi without the box | nothing ?
+non cola drinks | nothing ? no
+pepsi without the box | nothing ? no
 cans no bottles | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
 bottles only no cans | ~ pepsi-20oz dr-pepper-20oz aw-root-beer-20oz sealed-water
 no syrup just cans | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
@@ -1023,32 +1023,32 @@ i dont need co2 | = 33 rows
 dont bring ice | = 33 rows
 do not send water | = 31 rows
 no lipton products | = 32 rows
-crush but not strawbrry or orange | nothing ?
+crush but not strawbrry or orange | nothing ? no
 any flavor except lemon lime | = 35 rows
 gatorade, all but orange | ~ gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero
 no drpepper | = 30 rows
 no dr. pepper | = 30 rows
 no mtn dew pls | = 31 rows
-please leave brisk off my order | nothing ?
-swap the mug for pepsi | nothing ?
-replace dew with 7up | nothing ?
-customers dont buy 7up here | nothing ?
+please leave brisk off my order | nothing ? change
+swap the mug for pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+replace dew with 7up | ~ 7up-cans 7up-loose
+customers dont buy 7up here | nothing ? no
 2 cases of Dr Pepper, no Pepsi, Mountain Dew or Mug | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
-soda except pepsi and dr pepper | ~ aw-root-beer-20oz aw-root-beer-cans dew-cans 7up-cans orange-crush-cans strawberry-crush-cans baja-blast mug-bib dew-bib sugar-free-cola-base 7up-fountain
-Just 7UP | ~ 7up-cans 7up-fountain
-no Pepsi, Dr Pepper, or Mug, just 7UP | ~ 7up-cans 7up-fountain
-86 dr pepper, add mug | nothing ?
-86 pepsi and dew | nothing ?
-hold off on dr pepper | nothing ?
-pause dr pepper | nothing ?
-stopping dr pepper | nothing ?
-excl. dew | nothing ?
-stop dew | nothing ?
-cut dew | nothing ?
-dropping dew | nothing ?
-ban dew | nothing ?
-discontinue mug | nothing ?
-forgo mug | nothing ?
+soda except pepsi and dr pepper | ~ aw-root-beer-20oz aw-root-beer-cans dew-cans 7up-cans 7up-loose orange-crush-cans strawberry-crush-cans baja-blast mug-bib dew-bib sugar-free-cola-base
+Just 7UP | ~ 7up-cans 7up-loose
+no Pepsi, Dr Pepper, or Mug, just 7UP | ~ 7up-cans 7up-loose
+86 dr pepper, add mug | nothing ? no
+86 pepsi and dew | nothing ? no
+hold off on dr pepper | = 30 rows
+pause dr pepper | nothing ? no
+stopping dr pepper | nothing ? no
+excl. dew | nothing ? no
+stop dew | nothing ? no
+cut dew | nothing ? change
+dropping dew | nothing ? change
+ban dew | nothing ? no
+discontinue mug | nothing ? change
+forgo mug | nothing ? no
 dew? no. pepsi? yes | ~ pepsi-20oz pepsi-cans pepsi-bib
 pepsi bib - 5, dew bib - 0 | ~ pepsi-bib
 pepsi with no caffeine | nothing ?
@@ -1056,9 +1056,9 @@ sugar free cola no caffeine | = caffeine-free-cola
 no caffeine | = caffeine-free-cola
 Sugar free cola no caffeine | = caffeine-free-cola
 pepsi sans caffeine | nothing ?
-86 the dew | nothing ?
+86 the dew | nothing ? no
 hold the dew | = 31 rows
-cut the mug | nothing ?
+cut the mug | nothing ? change
 no pepsi | = 31 rows
 root beer not mug | ~ aw-root-beer-20oz aw-root-beer-cans root-beer-soda
 all cans minus 7up | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
@@ -1076,29 +1076,29 @@ pepis 20oz btls | = pepsi-20oz
 chamoru punch | = chamorro-punch
 What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now? | ~ pepsi-bib
 dew? no, pepsi 5 | ~ pepsi-20oz pepsi-cans pepsi-bib
-no pepsi, mug | nothing ?
+no pepsi, mug | nothing ? no
 no pepsi, mug and crush | = 28 rows
-no pepsi or mug, crush cans | nothing ?
-no ice, pepsi and mug | nothing ?
+no pepsi or mug, crush cans | nothing ? no
+no ice, pepsi and mug | nothing ? no
 no pepsi. mug syrup | ~ mug-bib
 2 pepsi syrup 1 mug 1 lemonade 1 tank co2 20 bags ice | ~ pepsi-bib mug-bib lemonade-base co2 ice
-10 pepsi cans 10 7up 10 crush 10 brisk 4 ice | ~ pepsi-cans 7up-cans 7up-fountain orange-crush-cans strawberry-crush-cans brisk-lemon-cans brisk-raspberry ice
+10 pepsi cans 10 7up 10 crush 10 brisk 4 ice | ~ pepsi-cans 7up-cans 7up-loose orange-crush-cans strawberry-crush-cans brisk-lemon-cans brisk-raspberry ice
 gatorade cool blue x5 gatorade orange x3 water x10 | ~ gatorade-cool-blue gatorade-orange sealed-water drinking-water hanom-water
 3 pepsi 2 mug 1 dew | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib dew-cans dew-bib // baja-blast
 pepsi 5 mug 3 ice 20 | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib ice
 pepsi 20oz 5 dr pepper 20oz 3 7up cans 2 | ~ pepsi-20oz dr-pepper-20oz 7up-cans
-5 pepsi 20oz 3 dr pepper 20oz 2 7up | ~ pepsi-20oz dr-pepper-20oz 7up-cans 7up-fountain
+5 pepsi 20oz 3 dr pepper 20oz 2 7up | ~ pepsi-20oz dr-pepper-20oz 7up-cans 7up-loose
 4 mug bib 2 dew bib 1 co2 3 sugar free cola base | ~ mug-bib dew-bib co2 sugar-free-cola-base
 2 cases pepsi 3 cases mug 1 rice | ~ pepsi-20oz pepsi-cans mug-bib + 1 rice
-1 pepsi 2 coke 3 sprite | ~ pepsi-20oz pepsi-cans pepsi-bib // 7up-cans lemon-lime-base 7up-fountain + 2 coke; 3 sprite
+1 pepsi 2 coke 3 sprite | ~ pepsi-20oz pepsi-cans pepsi-bib // 7up-cans 7up-loose lemon-lime-base + 2 coke; 3 sprite
 12 pack pepsi 6 brisk 2 hanom | ~ pepsi-20oz pepsi-cans pepsi-bib brisk-lemon-cans brisk-raspberry hanom-water
 10 aw 10 brisk 10 hawaiian punch 5 baja blast | ~ aw-root-beer-20oz aw-root-beer-cans brisk-lemon-cans brisk-raspberry hawaiian-punch-cans baja-blast
 need 5 pepsi 5 gatorade 5 water for saturday | ~ pepsi-20oz pepsi-cans pepsi-bib gatorade gatorade-2025 sealed-water drinking-water hanom-water
 2 dew 2 diet dr pepper 1 chamorro punch | ~ dew-cans dew-bib diet-dr-pepper-cans chamorro-punch // baja-blast
 pepsi 24/20oz 5 mug 5gal 2 ice 10 bags | ~ pepsi-20oz mug-bib ice
-6 lemon lime 4 lemonade 2 orange crush | ~ 7up-cans lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda lemonade-base orange-crush-cans // orange-lemon-lime-base
-7up 3 pepsi 4 brisk 2 | ~ 7up-cans 7up-fountain pepsi-20oz pepsi-cans pepsi-bib brisk-lemon-cans brisk-raspberry
-3 7up 2 pepsi 1 co2 tank | ~ 7up-cans 7up-fountain pepsi-20oz pepsi-cans pepsi-bib co2
+6 lemon lime 4 lemonade 2 orange crush | ~ 7up-cans 7up-loose lemon-lime-base gatorade-lemon-lime lemon-lime-soda lemonade-base orange-crush-cans // orange-lemon-lime-base
+7up 3 pepsi 4 brisk 2 | ~ 7up-cans 7up-loose pepsi-20oz pepsi-cans pepsi-bib brisk-lemon-cans brisk-raspberry
+3 7up 2 pepsi 1 co2 tank | ~ 7up-cans 7up-loose pepsi-20oz pepsi-cans pepsi-bib co2
 10 bags ice 5 water 2 tea | ~ ice sealed-water drinking-water hanom-water brisk-lemon-cans brisk-raspberry chamorro-cha
 one pepsi two mug three ice | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib ice
 2x pepsi 3x mug 1x co2 | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib co2
@@ -1106,31 +1106,31 @@ pepsi 2 rice 5 eggs 3 | ~ pepsi-20oz pepsi-cans pepsi-bib + rice 5; eggs 3
 4 cups 2 lids 6 pepsi syrup | ~ pepsi-bib + 4 cups; 2 lids
 3 chamorro cha 3 tropicana 3 brisk raspberry 1 napkins | ~ chamorro-cha tropicana-punch brisk-raspberry + 1 napkins
 5 crush 2 dozen eggs 1 dew | ~ orange-crush-cans strawberry-crush-cans dew-cans dew-bib // baja-blast + 2 dozen eggs
-we're good on mug, send dew | nothing ?
-enough pepsi already | nothing ?
-don't bother with the 7up | nothing ?
-kindly exclude dr pepper | nothing ?
-pepsi isn't moving, bring crush | nothing ?
-take pepsi out of the order | nothing ?
-i'd rather not have brisk | nothing ?
-steer clear of mountain dew | nothing ?
-too much gatorade on hand | nothing ?
-we have plenty of co2 | nothing ?
-pass on the crush | nothing ?
-nobody wants a&w | nothing ?
-drop mug to zero | nothing ?
-pull pepsi from our order | nothing ?
+we're good on mug, send dew | ~ dew-cans dew-bib // baja-blast
+enough pepsi already | nothing ? no
+don't bother with the 7up | nothing ? no
+kindly exclude dr pepper | nothing ? no
+pepsi isn't moving, bring crush | nothing ? no
+take pepsi out of the order | nothing ? change
+i'd rather not have brisk | nothing ? no
+steer clear of mountain dew | nothing ? no
+too much gatorade on hand | nothing ? no
+we have plenty of co2 | = 33 rows
+pass on the crush | = 32 rows
+nobody wants a&w | = 32 rows
+drop mug to zero | nothing ? no
+pull pepsi from our order | nothing ? no
 everything apart from dew and crush | = 29 rows
 all sodas save for pepsi | ~ 15 rows
 sodas other than 7up, crush or dew | ~ pepsi-20oz pepsi-cans dr-pepper-20oz dr-pepper-cans aw-root-beer-20oz aw-root-beer-cans diet-dr-pepper-cans pepsi-bib dr-pepper-bib mug-bib sugar-free-cola-base
-wrong drink, we said not pepsi | nothing ?
+wrong drink, we said not pepsi | nothing ? no
 pepsi: nope. mug: 2 cases | ~ mug-bib
-no longer need ice | nothing ?
-not interested in lemonade | nothing ?
-last time you sent dew by mistake | nothing ?
-zero pepsi, 5 crush | nothing ?
-we ran a survey and kids dislike brisk | nothing ?
-skip pepsi, dew & crush this order | nothing ?
+no longer need ice | = 33 rows
+not interested in lemonade | nothing ? no
+last time you sent dew by mistake | nothing ? no
+zero pepsi, 5 crush | nothing ? no
+we ran a survey and kids dislike brisk | nothing ? no
+skip pepsi, dew & crush this order | nothing ? no
 pepsi 591ml bottles | ~ pepsi-20oz
 24 pk pepsi cans | = pepsi-cans
 fountain root beer | = mug-bib
@@ -1164,8 +1164,8 @@ diet coke syrup | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lem
 coke cans | nothing // pepsi-cans
 sparkling water | nothing
 pepsi max 20oz | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base
-cherry 7up | ~ 7up-cans 7up-fountain
-dr pepper zero sugar | nothing ?
+cherry 7up | ~ 7up-cans 7up-loose
+dr pepper zero sugar | nothing // diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base
 dr pepper cream soda | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 chamorro punch gallon | ~ chamorro-punch
 tea chamorro | = chamorro-cha
@@ -1182,33 +1182,33 @@ pepsi-cola bib | = pepsi-bib
 mtn dew cans no baja blast | ~ dew-cans
 5 bibs pepsi 2 bibs mug 1 bib dew 2 co2 | ~ pepsi-bib mug-bib dew-bib co2
 sodas for school with no caffeine | nothing ?
-leave pepsi off this week's order | nothing ?
+leave pepsi off this week's order | nothing ? change
 no to mug and dew | = 30 rows
-we got a&w covered, need brisk | nothing ?
-that's enough crush for now | nothing ?
+we got a&w covered, need brisk | nothing ? no
+that's enough crush for now | nothing ? no
 rather have water than gatorade | ~ sealed-water drinking-water hanom-water
-hold pepsi until next month | nothing ?
-let's not do 7up anymore | nothing ?
+hold pepsi until next month | nothing ? no
+let's not do 7up anymore | nothing ? no
 all but dew | = 31 rows
 everything minus the mug and pepsi | = 30 rows
 cans only, no bottles or syrup | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
 i said no ice | = 33 rows
-please no more hanom | nothing ?
-mug is a hard no | nothing ?
-we switched from pepsi to dew | nothing ?
+please no more hanom | = 33 rows
+mug is a hard no | nothing ? no
+we switched from pepsi to dew | ~ dew-cans dew-bib // baja-blast
 dr pepper x 0, mug x 4 | ~ mug-bib
-returning 3 cases of crush | nothing ?
+returning 3 cases of crush | nothing ? no
 send anything besides 7up, dew, crush | = 27 rows
 no pepsi products | = 31 rows
 not pepsi but dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
-kill the brisk | nothing ?
+kill the brisk | nothing ? no
 no 5 gallon boxes | = 30 rows
-don't include baja blast | nothing ?
-i never ordered tropicana | nothing ?
+don't include baja blast | = 33 rows
+i never ordered tropicana | nothing ? no
 pepsi and mug but hold the co2 | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib
 only water and ice | ~ sealed-water drinking-water hanom-water ice
 3 pepsi bib, 2 mug bib and a tank of co2 | ~ pepsi-bib mug-bib co2
-pepsi 10 cs dew 5 cs 7up 5 cs | = pepsi-20oz pepsi-cans dew-cans 7up-cans 7up-fountain // baja-blast
+pepsi 10 cs dew 5 cs 7up 5 cs | = pepsi-20oz pepsi-cans dew-cans 7up-cans 7up-loose // baja-blast
 20 cs assorted 12oz cans | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
 1 case ea pepsi, dew, crush | ~ pepsi-20oz pepsi-cans dew-cans dew-bib orange-crush-cans strawberry-crush-cans // baja-blast
 how many cans in a case of pepsi | ~ pepsi-cans
@@ -1230,7 +1230,7 @@ zero sugar soda | nothing // gatorade-zero sugar-free-cola-base orange-lemon-lim
 water 24 pack | ~ sealed-water drinking-water hanom-water
 ice 20 bags friday | ~ ice
 chamorro tea and punch | = chamorro-cha chamorro-punch
-pepsi, dr. pepper, 7up, & mtn. dew | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib 7up-cans 7up-fountain dew-cans dew-bib // diet-dr-pepper-cans baja-blast
+pepsi, dr. pepper, 7up, & mtn. dew | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib 7up-cans 7up-loose dew-cans dew-bib // diet-dr-pepper-cans baja-blast
 5 mtn dew cans + 5 crush orange cans | ~ dew-cans orange-crush-cans
 2 bx diet dr pepper 1 bx dr pepper | ~ diet-dr-pepper-cans dr-pepper-20oz dr-pepper-cans dr-pepper-bib
 no caffeine or cola | nothing ?
@@ -1242,7 +1242,7 @@ no sugar cola | nothing // sugar-free-cola-base ?
 0 cases pepsi, 2 cases dr pepper | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
 0 cs pepsi | = 31 rows
 pepsi 0 cases | = 31 rows
-0 boxes | nothing ?
+0 boxes | nothing ? no
 0 pepsi 0 dew 5 mug | ~ mug-bib
 pepsi, 0 | = 31 rows
 no blue drinks | = 39 rows
@@ -1251,8 +1251,8 @@ no zero drinks | = 36 rows
 no lemon-lime drinks | = 35 rows
 no cherry drinks | = 39 rows
 no strawberry drinks | = 33 rows
-gatorade no red | nothing ?
-no red drinks | nothing ?
+gatorade no red | nothing ? no
+no red drinks | nothing ? no
 no diet | = 36 rows
 not diet | = 36 rows
 no diet or pepsi | = 33 rows
@@ -1264,86 +1264,86 @@ hawaiian sun | nothing
 hawaiian | nothing
 no hawaiian | = 33 rows
 2 cases dew, no pepsi | ~ dew-cans // baja-blast
-7up for the fountain | ~ 7up-fountain
-all sodas bar 7up | nothing ?
-pepsi 👎 | nothing ?
-the pepsi can sit this one out | nothing ?
-mug fell off our menu in june | nothing ?
+7up for the fountain | ~ 7up-loose
+all sodas bar 7up | nothing ? no
+pepsi 👎 | nothing ? no
+the pepsi can sit this one out | nothing ? no
+mug fell off our menu in june | nothing ? no
 customers complain about the gatorade | ! ~ gatorade gatorade-2025
-our doctor told us to quit pepsi | nothing ?
+our doctor told us to quit pepsi | nothing ? no
 we said goodbye to hawaiian punch | ! ~ hawaiian-punch-cans
-7up tastes like medicine | ! ~ 7up-cans 7up-fountain
-let's not do dew this time | nothing ?
+7up tastes like medicine | ! ~ 7up-cans 7up-loose
+let's not do dew this time | nothing ? no
 mountain dew is way too sweet for us | ! ~ dew-cans dew-bib // baja-blast
 gatorade makes them hyper | ! ~ gatorade gatorade-2025
 the orange crush belongs to someone else | ! ~ orange-crush-cans
 somebody already brought pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 please unsubscribe us from pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 return to sender: dr pepper | ! ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
-no way jose on the mug | nothing ?
+no way jose on the mug | nothing ? no
 pepsi? as if | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 dr pepper leaves a bad taste | ! ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
-we'll survive without brisk | nothing ?
-brisk is on its way out | nothing ?
+we'll survive without brisk | nothing ? no
+brisk is on its way out | nothing ? no
 trade the pepsi for something else | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 everything minus the dew | = 31 rows
 my kids are off gatorade | ! ~ gatorade gatorade-2025
 the school district outlawed pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 please halt the root beer | ! ~ aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda
 a&w ruined our party | ! ~ aw-root-beer-20oz aw-root-beer-cans
-don't even think about sending crush | nothing ?
-pepsi doesn't belong in our cooler | nothing ?
-strike the lemonade | nothing ?
-deduct the ice | nothing ?
+don't even think about sending crush | nothing ? no
+pepsi doesn't belong in our cooler | nothing ? no
+strike the lemonade | nothing ? no
+deduct the ice | nothing ? no
 who needs tropicana anyway | ! ~ tropicana-punch
 the ice melted, we want our money back | ! ~ ice + we want our money back
-we're a coke only shop, not pepsi | nothing ?
-pepsi has been discontinued here | nothing ?
-no seas malo con pepsi | nothing ?
+we're a coke only shop, not pepsi | nothing ? no
+pepsi has been discontinued here | nothing ? no
+no seas malo con pepsi | nothing ? no
 hawaiian punch stains the carpet | ! ~ hawaiian-punch-cans
 we buried the baja blast | ! ~ baja-blast
 omit any lipton | = 32 rows
 put the gatorade back | ! ~ gatorade gatorade-2025
 our co2 is handled by someone else | ! ~ co2
-never mind dr pepper | nothing ?
+never mind dr pepper | = 30 rows
 pepsi is bad for our kids | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 gatorade was for the old coach | ! ~ gatorade gatorade-2025
 mug costs a fortune for a small cafe | ! ~ mug-bib
 ice is useless for us | ! ~ ice
-we have no room for dew | nothing ?
+we have no room for dew | nothing ? no
 pepsi is a thing of the past for us | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 too much sugar in pepsi for my mom | nothing ?
 dr pepper turned out to be a flop for us | ! ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
-coke for us, forget pepsi | nothing ?
+coke for us, forget pepsi | nothing ? no
 gatorade for the trash | ! ~ gatorade gatorade-2025
-pepsi for people we hate | nothing ?
+pepsi for people we hate | nothing ? no
 brisk tastes awful for a tea | ! ~ brisk-lemon-cans brisk-raspberry
-i traded the pepsi for water | ! ~ pepsi-20oz pepsi-cans pepsi-bib
-7up for once no | nothing ?
+i traded the pepsi for water | ~ sealed-water drinking-water hanom-water
+7up for once no | nothing ? no
 the ice is for someone else | ! ~ ice
-pepsi quit working for our crowd | nothing ?
+pepsi quit working for our crowd | nothing ? no
 we'd like everything you have but the pepsi | = 31 rows
 our manager nixed gatorade | ! ~ gatorade gatorade-2025
-count me out for root beer | ! ~ aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda
+count me out for root beer | nothing ? no
 sodas, dr pepper excepted | ! ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 cans, mountain dew aside | ! ~ dew-cans dew-bib // baja-blast
 please refrain from adding crush | ! ~ orange-crush-cans strawberry-crush-cans
-gatorade is a hard no | nothing ?
+gatorade is a hard no | nothing ? no
 dew: zip | ! ~ dew-cans dew-bib // baja-blast
 the mug order was a mistake | ! ~ mug-bib
 kids are allergic to orange crush | nothing ?
 drinks that contain no lemon | ~ 30 rows
-we need syrup, pepsi not included | nothing ?
-don't put any ice in the order | nothing ?
-cans, orange crush need not apply | nothing ?
-send cans unless they're pepsi | nothing ?
-whatever you do, not brisk | nothing ?
+we need syrup, pepsi not included | ~ dr-pepper-bib mug-bib dew-bib
+don't put any ice in the order | = 33 rows
+cans, orange crush need not apply | nothing ? no
+send cans unless they're pepsi | nothing ? no
+whatever you do, not brisk | nothing ? no
 anything besides water and ice | = 30 rows
-i can't sell hawaiian punch anymore | nothing ?
-no more tropicana for our school | nothing ?
+i can't sell hawaiian punch anymore | nothing ? no
+no more tropicana for our school | nothing ? no
 pepsi ran its course here | ! ~ pepsi-20oz pepsi-cans pepsi-bib
-the boss vetoed baja blast | nothing ?
-2 cases of dew but lose the pepsi | nothing ?
+the boss vetoed baja blast | nothing ? no
+2 cases of dew but lose the pepsi | ~ dew-cans // baja-blast
 need pepsi for a baby shower in yona | ~ pepsi-20oz pepsi-cans pepsi-bib
 how many cans in a case of dew | ~ dew-cans
 pepsi 20 ounce by the case | ~ pepsi-20oz
@@ -1486,7 +1486,7 @@ any chance you have baja blast rn | ~ baja-blast
 im opening a snack stand and wanna sell pepsi and dew | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
 need more lemonade base for the hotel pool bar | ~ lemonade-base
 bro do yall deliver ice to talofofo | ~ ice
-our nurse station wants 7up | ~ 7up-cans 7up-fountain
+our nurse station wants 7up | ~ 7up-cans 7up-loose
 looking for a guam made drink to bring to my cousin in seattle | ~ chamorro-punch sealed-water sealed-tea sealed-soda
 im trying to find hanom water near mangilao | ~ hanom-water
 hey can u hook me up with a case of dr pepper 20oz | ~ dr-pepper-20oz
@@ -1502,7 +1502,7 @@ hiya, getting ready for our store's grand opening, how much is a pallet of pepsi
 can u drop off 4 cases of gatorade at the baseball field sunday morning | ~ gatorade gatorade-2025
 helloo we need syrup for our fountain, dr pepper and mug | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib mug-bib // diet-dr-pepper-cans + helloo we need syrup for our fountain
 sorry for the late text but can we add 3 bags of ice | ~ ice
-wondering if u sell to regular ppl, just need 2 cases of 7up | ~ 7up-cans 7up-fountain
+wondering if u sell to regular ppl, just need 2 cases of 7up | ~ 7up-cans 7up-loose
 our cooler is empty lol please send pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
 im planning a baby shower and want strawberry crush | ~ strawberry-crush-cans
 does the pepsi come in glass | ~ pepsi-20oz pepsi-cans pepsi-bib
@@ -1523,7 +1523,7 @@ my kid is obsessed with hawaiian punch lol, 1 case | ~ hawaiian-punch-cans
 how heavy is a 5 gallon pepsi box | ~ pepsi-bib
 can i mix and match pepsi and crush in one order | ~ pepsi-20oz pepsi-cans pepsi-bib orange-crush-cans strawberry-crush-cans
 trying to stock up on water before the storm | ~ sealed-water drinking-water hanom-water
-hello, whats the difference between the lemon lime base and 7up | ~ lemon-lime-base 7up-cans 7up-fountain
+hello, whats the difference between the lemon lime base and 7up | ~ lemon-lime-base 7up-cans 7up-loose
 excuse me do you have tropicana | ~ tropicana-punch
 wanna surprise my dad with a case of root beer | ~ aw-root-beer-20oz aw-root-beer-cans root-beer-soda
 is it cheaper if i buy 50 cases of dew | ~ dew-cans // baja-blast
@@ -1573,7 +1573,7 @@ random question but is dr pepper made on guam | ~ dr-pepper-20oz dr-pepper-cans 
 hey good morning can you tell me if you have gatorade zero | ~ gatorade-zero
 my nephew is graduating and we want 3 cases of crush | ~ orange-crush-cans strawberry-crush-cans
 do you guys sell the big jugs of water for the office | ~ sealed-water drinking-water hanom-water
-ok so i need 4 cases dew and 2 cases of 7up for friday | ~ dew-cans 7up-cans 7up-fountain // baja-blast
+ok so i need 4 cases dew and 2 cases of 7up for friday | ~ dew-cans 7up-cans 7up-loose // baja-blast
 please have someone call me about syrup for my bar | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib
 how much would 100 cases of pepsi run me | ~ pepsi-20oz pepsi-cans
 is it ok if i pick up the ice myself | ~ ice
@@ -1585,7 +1585,7 @@ i cant find strawberry crush anywhere, do you have it | ~ strawberry-crush-cans
 trying to figure out how many cases of water for 150 guests | ~ sealed-water drinking-water hanom-water
 can you deliver 2 co2 tanks to our restaurant in tumon tomorrow | ~ co2
 its so hot today lol send ice | ~ ice
-do you carry anything like sprite | nothing // 7up-cans lemon-lime-base 7up-fountain
+do you carry anything like sprite | nothing // 7up-cans 7up-loose lemon-lime-base
 wife says get the lemon brisk, 2 packs | ~ brisk-lemon-cans
 hello po, do you have a price list for soft drinks | call + do you have a price list for soft drinks
 could we add 5 cases of dr pepper to tomorrows delivery | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
@@ -1622,7 +1622,7 @@ would it be possible to get orange crush by thursday | ~ orange-crush-cans
 we serve lunch at a senior center and need water weekly | ~ sealed-water drinking-water hanom-water
 my store sells a lot of a&w, can i get more | ~ aw-root-beer-20oz aw-root-beer-cans
 where do i send my order for pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
-thinking pepsi, dew and 7up for our vending machines | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib 7up-cans 7up-fountain // baja-blast
+thinking pepsi, dew and 7up for our vending machines | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib 7up-cans 7up-loose // baja-blast
 hey its me again, 3 more bags of ice please | ~ ice
 im looking at your site and dont see fanta, what do you have thats orange | ~ orange-crush-cans gatorade-orange // orange-lemon-lime-base + dont see fanta
 do u deliver to andersen, need 10 cs gatorade | ~ gatorade gatorade-2025
@@ -1642,9 +1642,9 @@ are you open christmas eve? need ice | ~ ice
 do you have the 20 oz a&w | = aw-root-beer-20oz
 my friend recommended you guys for syrup | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib
 prices for pepsi cans vs bottles | ~ pepsi-20oz pepsi-cans
-we need soda water and lemon lime for the bar | ~ 7up-cans lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base + we need soda water
+we need soda water and lemon lime for the bar | ~ 7up-cans 7up-loose lemon-lime-base gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base + we need soda water
 kinda new here, where can i buy hanom water | ~ hanom-water + kinda new here
-please add 4 cases 7up to my account | ~ 7up-cans 7up-fountain
+please add 4 cases 7up to my account | ~ 7up-cans 7up-loose
 hey quick question whats your cheapest soda by the case | ~ 18 rows
 good am, may i request 5 cases pepsi for our sari sari store | ~ pepsi-20oz pepsi-cans
 is dr pepper still a thing here | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
@@ -1665,7 +1665,7 @@ im on base and want to order dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepp
 looking 4 a case of diet pepsi | ~ diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans
 does chamorro punch have caffeine | nothing ?
 we got a new soda gun, need lemonade and mug syrup | ~ lemonade-base mug-bib
-can i swap 2 cases of my dew for crush | nothing ?
+can i swap 2 cases of my dew for crush | ~ orange-crush-cans strawberry-crush-cans
 hi do you sell to food trucks? we want a&w bottles | ~ aw-root-beer-20oz
 need water for the field trip on wednesday, 48 bottles | ~ sealed-water drinking-water hanom-water
 got any strawberry soda | = strawberry-crush-cans
@@ -1673,7 +1673,7 @@ are you guys the ones who sell hanom | ~ hanom-water
 whens the next shipment of diet dr pepper | ~ diet-dr-pepper-cans
 could use some brisk tea for the staff meeting | ~ brisk-lemon-cans brisk-raspberry
 4 bags ice, coming in 20 mins | ~ ice + coming in 20 mins
-one more thing, add 2 cases of 7up | ~ 7up-cans 7up-fountain + one more thing
+one more thing, add 2 cases of 7up | ~ 7up-cans 7up-loose + one more thing
 can someone drop by to check our pepsi machine | ~ pepsi-20oz pepsi-cans pepsi-bib
 hi can i speak to whoever handles pepsi orders | ~ pepsi-20oz pepsi-cans pepsi-bib
 need 7 cases of dr pepper for our store in malojloj | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
@@ -1687,12 +1687,12 @@ u got crush orange in the plastic bottles | ~ orange-crush-cans
 hey is hawaiian punch 12 to a case or 24 | ~ hawaiian-punch-cans
 we want to start selling pepsi at our laundromat | ~ pepsi-20oz pepsi-cans pepsi-bib
 please quote 100 cases gatorade for the dept of parks | ~ gatorade gatorade-2025
-my teacher wants 7up for our science experiment | ~ 7up-cans 7up-fountain
+my teacher wants 7up for our science experiment | ~ 7up-cans 7up-loose
 trying to find chamorro punch for my mom in the states | ~ chamorro-punch
 hi good evening, do u have co2 for home use | ~ co2
 how do u order fountain drinks for a new restaurant | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib sugar-free-cola-base lemon-lime-base lemonade-base orange-lemon-lime-base
 any chance you deliver ice on holidays | ~ ice
-the bartender needs lemon lime syrup by 5pm | ~ lemon-lime-base 7up-cans 7up-fountain gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base
+the bartender needs lemon lime syrup by 5pm | ~ lemon-lime-base 7up-cans 7up-loose gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base
 can you put me down for 6 cases of mountain dew | ~ dew-cans // baja-blast
 we have 3 stores, need pepsi and aquafina for all of them | ~ pepsi-20oz pepsi-cans pepsi-bib // sealed-water drinking-water + we have 3 stores
 is there sugar in the brisk lemon | nothing ?
@@ -1712,15 +1712,15 @@ wheres my pepsi delivery | ~ pepsi-20oz pepsi-cans pepsi-bib
 could you do 20 cases brisk every other week | ~ brisk-lemon-cans brisk-raspberry
 my sons birthday is saturday so need 3 cases crush by friday | ~ orange-crush-cans strawberry-crush-cans
 can i reserve ice for new years eve | ~ ice
-we already have too much, need pepsi picked up | nothing ?
-the cooler is packed, need less pepsi | nothing ?
-my boss changed his mind, do you have something besides crush | nothing ?
+we already have too much, need pepsi picked up | nothing ? no
+the cooler is packed, need less pepsi | nothing ? no
+my boss changed his mind, do you have something besides crush | nothing ? no
 we switched to coke, need pepsi gone | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 the store is closing, need to return 5 cases dew | ! ~ dew-cans // baja-blast
-party got rained out, 10 cases crush are yours again | nothing ?
+party got rained out, 10 cases crush are yours again | nothing ? no
 hey joe, 5 cases pepsi came damaged | ! ~ pepsi-20oz pepsi-cans + hey joe
-i was wrong, need dew and pepsi can go | nothing ?
-sup, need 5 cases dew, pepsi can wait | ! ~ dew-cans pepsi-cans // baja-blast
+i was wrong, need dew and pepsi can go | nothing ? no
+sup, need 5 cases dew, pepsi can wait | ~ dew-cans // baja-blast
 our machine died, pepsi syrup is pointless | ! ~ pepsi-bib + our machine died
 the kids are allergic now, how much is gatorade | nothing ?
 opening day got moved, hold the pepsi order | call
@@ -1729,29 +1729,29 @@ we went another way, 3 cases pepsi are sitting here | ! ~ pepsi-20oz pepsi-cans
 hi, looking for a way out of our pepsi contract | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 switching to water, pepsi was fun | ! ~ sealed-water drinking-water hanom-water pepsi-20oz pepsi-cans pepsi-bib
 switching to pepsi was a mistake | ! ~ pepsi-20oz pepsi-cans pepsi-bib
-we go through 5 cases of pepsi and hate it | nothing ?
+we go through 5 cases of pepsi and hate it | nothing ? no
 my wife says get rid of the pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 he said get lost with the pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 still have pepsi from last time, need dew | ! ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
 save me from pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
-hook me up with anything that isnt crush | nothing ?
+hook me up with anything that isnt crush | nothing ? no
 call me back about cutting pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 used to love it when i was a kid, pepsi tastes bad now | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 is that true, pepsi is recalled | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 random question but who drinks pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
-pepsi なし | nothing ?
+pepsi なし | nothing ? no
 なし pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
-pepsi 抜き | nothing ?
-gatorade なしで | nothing ?
+pepsi 抜き | nothing ? no
+gatorade なしで | nothing ? no
 pepsi 2ケースください | ~ pepsi-20oz pepsi-cans pepsi-bib
 ❌ dew | = 31 rows
 our guests leave the brisk in the cooler every time | ! ~ brisk-lemon-cans brisk-raspberry
 the board voted down soda | nothing
 pepsi had its chance with us | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 we're a coke family, sorry pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
-please pull the dew from our shelves | nothing ?
-not feeling the root beer this time | nothing ?
-gatorade can sit this one out | nothing ?
+please pull the dew from our shelves | nothing ? no
+not feeling the root beer this time | = 31 rows
+gatorade can sit this one out | nothing ? no
 we ran the numbers and pepsi lost | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 kids threw up from the punch | ! ~ hawaiian-punch-cans tropicana-punch chamorro-punch
 tell the driver to keep the ice | ! ~ ice
@@ -1764,10 +1764,10 @@ leave the co2 where it is | ! ~ co2
 you can have the 7up back | ! ~ 7up-cans
 going dry on soda for lent | ! ~ 18 rows
 swear off pepsi with me | ! ~ pepsi-20oz pepsi-cans pepsi-bib
-delete dr pepper | ! ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+delete dr pepper | nothing ? change
 the brisk stays with you | ! ~ brisk-lemon-cans brisk-raspberry
 who asked for tropicana | ! ~ tropicana-punch
-we're good without ice | nothing ?
+we're good without ice | nothing ? no
 our store is a pepsi free zone | ! ~ pepsi-free
 hey can we get pepsi for our bowling league banquet this friday | ~ pepsi-20oz pepsi-cans pepsi-bib
 im the new manager at the snack bar, how do i order gatorade | ~ gatorade gatorade-2025
@@ -1784,7 +1784,7 @@ how does a bag in box of pepsi work with our machine | ~ pepsi-bib
 our old supplier closed so we need syrup from you | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib
 do you deliver on saturdays? 8 cases water | ~ sealed-water drinking-water hanom-water
 looking to try chamorro cha, where is it sold | ~ chamorro-cha
-i think i want 3 cases 7up and maybe 2 of root beer | ~ 7up-cans 7up-fountain aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda
+i think i want 3 cases 7up and maybe 2 of root beer | ~ 7up-cans 7up-loose aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda
 hows the strawberry crush, is it good | ~ strawberry-crush-cans
 getting married in june, need drinks for 250 | ~ 32 rows
 any gatorade left in the lemon lime flavor | ~ gatorade-lemon-lime
@@ -1794,7 +1794,7 @@ is mug the same as a&w | ~ aw-root-beer-20oz aw-root-beer-cans mug-bib
 our church fiesta is the 8th, 15 cases mix of everything | nothing + 15 cases mix of everything
 do u have any deals on water rn, family of 9 here | ~ sealed-water drinking-water hanom-water + family of 9 here
 wanna know how much syrup makes how many cups of pepsi | ~ pepsi-bib
-sorry im late replying, yes to the 5 cases of dr pepper | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
+sorry im late replying, yes to the 5 cases of dr pepper | ! ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
 where can i find tropicana punch near yigo | ~ tropicana-punch
 the school wants to know if gatorade zero has sugar | nothing ?
 is there a deposit on the co2 tank | ~ co2

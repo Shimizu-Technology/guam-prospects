@@ -128,16 +128,16 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
           </div>
           <div>
             <h2 className="pg-title">Ask about these too.</h2>
-            <p>We&rsquo;ve had orders for these as well. Ask how they&rsquo;re packed.</p>
+            <p>We&rsquo;ve had orders for these as well.</p>
             <ul className="pg-need-more">
-              {["orange-lemon-lime-base", "7up-fountain"].map(product).map((more) => (
+              {["orange-lemon-lime-base", "7up-loose"].map(product).map((more) => (
                 <li key={more.id}>
                   <button type="button" onClick={() => onAsk(more)}>
                     {more.name}
                   </button>
                   <small>
                     {whenOrdered(more)[0]}
-                    {more.id === "7up-fountain" && `. ${more.detail}.`}
+                    {more.id === "7up-loose" && ". Ask whether it comes for the fountain."}
                   </small>
                 </li>
               ))}

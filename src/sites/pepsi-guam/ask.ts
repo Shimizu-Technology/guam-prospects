@@ -11,7 +11,7 @@ const theirs = (typed: string | undefined, ours: string) => ({ question: typed |
 export function requestFor(item: Product, typed?: string, near = false): AskRequest {
   const about: [string, string][] = [[near ? "Closest item listed" : "Product", item.name]];
   if (item.id === "gatorade-2025") about.push(["Flavors", item.detail]);
-  else if (/\d (?:oz|together)|\d-gallon/.test(item.detail)) about.push(["Pack", item.detail]);
+  else if (/\d oz|\d-gallon/.test(item.detail)) about.push(["Pack", item.detail]);
   return { title: `Ask about ${item.name}`, about, ...theirs(typed, item.question) };
 }
 

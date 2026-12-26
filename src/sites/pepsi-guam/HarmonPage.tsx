@@ -59,7 +59,7 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
               We&rsquo;ve supplied the military on Guam. Buying for a restaurant or a store? Ask about an account.
             </p>
           </div>
-          <div className="pg-off">
+          <div>
             <h2 className="pg-title">Off island.</h2>
             <p>
               Calvo Enterprises wrote in 2019 that Pepsi and Gatorade had gone out through the Marianas and on to American

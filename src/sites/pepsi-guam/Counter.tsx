@@ -136,7 +136,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
               <>
                 <span className="pg-front-line">Fountain syrup, CO2, cans and bottles, and drinks bottled or packaged on Guam.</span>
                 <span className="pg-front-short">Syrup, CO2, cans and bottles.</span>
-                <span className="pg-too">On Guam, <span className="pg-whole">we&rsquo;ve supplied</span> Dr&nbsp;Pepper too.</span>
+                <span className="pg-too">Dr&nbsp;Pepper too.</span>
               </>
             }
             back={

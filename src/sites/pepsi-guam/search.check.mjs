@@ -6,7 +6,7 @@
  *
  * search.words.txt is common words that must find nothing. search.cases.txt has one search per line: what was typed | the rows.
  * In the rows "=" means every word was understood, "~" means these come closest and "//" comes before what is
- * only close, "!" before the rows means they wait for a tap, "?" is "We can't tell from here. Ask us." and "+" comes before the parts of an order nothing answers.
+ * only close, "!" before the rows means they wait for a tap, "?" is "We can't tell from here. Ask us.", "? change" is a change to an order, "? no" a "no" we can't place, and "+" comes before the parts of an order nothing answers.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -22,10 +22,10 @@ const { lookUp, PRODUCTS } = await load('export { lookUp } from "./lookup"; expo
 
 
 const rows = (f) => {
-  if (!f.searched) return "the list";
+  if (!f.searched) return f.browse ? "the whole list" : "the list";
   const ids = (hits) => (hits.length > 12 ? `${hits.length} rows` : hits.map((h) => h.item.id).join(" "));
   const all = f.hits.length > 0 ? `${f.exact ? "=" : "~"} ${ids(f.hits)}` : (f.card ?? "nothing");
-  return (f.doubt ? "! " : "") + all + (f.beside.length > 0 ? ` // ${ids(f.beside)}` : "") + (f.unsure ? " ?" : "") + (f.lost.length > 0 ? ` + ${f.lost.join("; ")}` : "");
+  return (f.doubt ? "! " : "") + all + (f.beside.length > 0 ? ` // ${ids(f.beside)}` : "") + (f.unsure ? ` ?${f.why ? ` ${f.why}` : ""}` : "") + (f.lost.length > 0 ? ` + ${f.lost.join("; ")}` : "");
 };
 const answer = (typed) => `${typed} | ${rows(lookUp(typed))}`;
 
@@ -94,7 +94,7 @@ for (const p of PRODUCTS) {
     own(p.name, "its name");
     own(`do you have ${p.name}?`, "asking for it");
   }
-  const printed = p.detail.replace(/^(?:Ask|Launched|Ordered|January) .*/, "");
+  const printed = (/on request|Product Seal|^(?:Launched|Ordered)/.test(p.detail) ? "" : p.detail);
   if (!gatorade2025 && p.id !== "gatorade") own(`${p.name} ${printed}`, "its whole row");
   for (const pack of packs(p)) {
     own(`${named(p)} ${pack}`, "name and pack");
@@ -219,6 +219,74 @@ for (const [i, a] of words.entries()) {
     if (f.hits.length === 0) fail(typed, "finds nothing");
   }
 }
+
+/** Two at a time, every drink, flavor and pack against every other, both ways round. A pack is on a row by how it comes. */
+const COMES = { cans: /\d oz cans/, bottles: /\d oz bottles/, syrup: /syrup|bag-in-box/, fountain: /syrup|bag-in-box|\bbase\b|fountain/ };
+const holds = (item, word) => (COMES[word] ? COMES[word].test(`${item.name} ${item.detail}`) : isNamed(item, word));
+const each = [...words, ...Object.keys(COMES)];
+for (const a of each) {
+  for (const b of each) {
+    if (a === b) continue;
+    for (const typed of [`no ${a} or ${b}`, `drinks, no ${a} or ${b}`]) {
+      const f = check(typed);
+      for (const { item } of [...f.hits, ...f.beside]) if (holds(item, a) || holds(item, b)) fail(typed, `offers what they ruled out: ${item.name}, ${item.detail}`);
+      if (f.unsure) fail(typed, "can't tell, and it's plain");
+    }
+  }
+}
+
+/** "No Crush except orange" asks for orange Crush. */
+const EXCEPT = [
+  ["gatorade", /Gatorade/, { "cool blue": /Cool Blue/, "fruit punch": /Fruit Punch/, "lemon lime": /Lemon-Lime/, orange: /Orange/, zero: /Zero/, "strawberry watermelon": /Strawberry Watermelon/ }],
+  ["crush", /Crush/, { orange: /Orange/, strawberry: /Strawberry/, "orange crush": /Orange/ }],
+  ["dr pepper", /Dr Pepper/, { diet: /Diet/, "diet dr pepper": /Diet/, cans: /cans/, bottles: /bottles/, syrup: /syrup/ }],
+  ["pepsi", /Pepsi/, { cans: /cans/, bottles: /bottles/, syrup: /syrup/ }],
+  ["root beer", /Root Beer/, { mug: /Mug/, "a&w": /A&W/ }],
+  ["mountain dew", /Mountain Dew/, { "baja blast": /Baja/, cans: /cans/, syrup: /syrup/ }],
+  ["tea", /Tea|Brisk/, { raspberry: /Raspberry/ }],
+  ["water", /[Ww]ater/, { hanom: /Hanom/ }],
+  ["soda", /./, { pepsi: /Pepsi/, "dr pepper": /Dr Pepper/ }],
+  ["cans", /./, { pepsi: /Pepsi/ }],
+];
+for (const [x, isX, ys] of EXCEPT) {
+  for (const [y, isY] of Object.entries(ys)) {
+    for (const typed of [`no ${x} except ${y}`, `no ${x} other than ${y}`, `No ${x} except for the ${y}`, `no ${x} besides ${y} please`, `5 cases mug, no ${x} except ${y}`]) {
+      if (/^5/.test(typed) && /root beer|soda|cans/.test(x)) continue;
+      const f = check(typed);
+      const all = [...f.hits, ...f.beside].map((h) => `${h.item.name} ${h.item.detail}`);
+      if (!f.hits.some((h) => isX.test(h.item.name) && isY.test(`${h.item.name} ${h.item.detail}`))) fail(typed, `hides the ${y} they asked for: ${rows(f)}`);
+      for (const row of all) if (isX.test(row) && !isY.test(row)) fail(typed, `offers more than the ${y}: ${row}`);
+    }
+  }
+}
+
+/** A change to an order: what comes off is never offered, and what they want is. */
+const CHANGES = [
+  "10 cs pepsi, no X", "pepsi but no X please", "no X, just pepsi", "pepsi without the X", "pepsi. X we dont need", "X not needed, 5 cs pepsi", "pepsi, leave out X", "pepsi, nix the X", "we do not carry X, send pepsi", "please remove X from my order and add pepsi",
+  "cancel X, add pepsi", "Cancel the X and add pepsi", "pepsi instead of X", "pepsi in place of X", "5 pepsi 0 X", "pepsi - no more X", "pepsi, we have enough X", "pepsi, already have X", "customers dont like X so pepsi", "pepsi rather than X", "drop X from our delivery, keep pepsi",
+  "pepsi and definitely not X", "pepsi yes X no", "X? no thanks. pepsi please", "nobody drinks X, send pepsi", "pepsi, taya X", "pepsi, walang X", "pepsi sin X", "we stopped selling X. need pepsi", "pepsi only, never X", "replace X with pepsi", "swap the X for pepsi",
+  "sick of X, want pepsi", "got plenty of X, need pepsi", "stop sending X. we need more pepsi", "take X off my order, send pepsi", "can we switch from X to pepsi", "please change the X to pepsi", "no X or ice just pepsi", "neither X nor ice, just pepsi", "forget the X, 2 cases pepsi", "no more X please, pepsi is fine",
+];
+for (const [word, name] of Object.entries(RULED)) {
+  if (word === "pepsi") continue;
+  for (const x of [word, ...(SLIPS[word] ?? []).filter((slip) => lookUp(slip).hits.length > 0).slice(0, 1)]) {
+    for (const make of CHANGES) {
+      const typed = make.replace("X", x);
+      const f = check(typed);
+      if (f.unsure || !f.hits.some((h) => h.item.name.startsWith("Pepsi"))) fail(typed, `hides the Pepsi they want: ${rows(f)}`);
+      for (const { item } of [...f.hits, ...f.beside]) if (new RegExp(`\\b${name}\\b`).test(`${item.name} ${item.id.startsWith("gatorade") ? item.detail : ""}`)) fail(typed, `offers what they ruled out: ${item.name}`);
+    }
+  }
+}
+
+/** What they only want to look through is the whole list, and "just the" keeps to what was named before it. */
+for (const typed of ["what do you sell", "what do you have", "What do you guys have?", "menu", "catalog", "everything", "list of drinks", "what flavors", "what flavors do you have", "full list", "show me everything", "what all do you carry"]) if (!lookUp(typed).browse) fail(typed, "isn't read as wanting the list");
+for (const [typed, ...ids] of [["crush, just the strawberry", "strawberry-crush-cans"], ["cans of crush, strawberry only", "strawberry-crush-cans"], ["tea, just raspberry", "brisk-raspberry"], ["diet dr pepper only, no regular", "diet-dr-pepper-cans"], ["pepsi, bottles not cans", "pepsi-20oz"], ["7up and pepsi cans, no fountain", "7up-cans", "pepsi-cans"]]) {
+  const f = check(typed);
+  const got = [...f.hits, ...f.beside].map((h) => h.item.id);
+  if (got.join() !== ids.join()) fail(typed, `should be only ${ids.join(" ")}: ${rows(f)}`);
+}
+if (lookUp("7up and pepsi cans, no fountain").showing !== "7UP and Pepsi cans") fail("7up and pepsi cans, no fountain", `says ${lookUp("7up and pepsi cans, no fountain").showing}`);
 
 /** And these say "no" to nothing on the list. */
 for (const typed of ["no rush on 2 cases of pepsi", "pepsi but not until friday", "do you not have pepsi", "why don't you carry pepsi", "you don't have pepsi?", "out of pepsi, need 5 cases", "pepsi, free delivery?", "pepsi, not cold", "not sure how many, pepsi"]) {
