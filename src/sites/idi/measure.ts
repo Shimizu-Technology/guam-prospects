@@ -7,6 +7,8 @@ import { MONTHS } from "./words";
 export interface Measure {
   /** A size or pack ("3.5oz", "15x23", "12/case"), an amount to order ("2 cases of"), a number alone, or a date. */
   type: "size" | "amount" | "number" | "date";
+  /** The piece of text it was read from. */
+  raw?: string;
   /** Any one of these on an item is a fit. */
   keys: string[];
 }
@@ -58,14 +60,19 @@ export const plain = (text: string) =>
     .replace(/×/g, "x")
     .replace(/½/g, ".5");
 
+/** Where each measure stood is kept with one letter nobody types, so "no 4 oz" still knows which size the "no" is about. */
+const MARK = 0xe000;
+export const MARKS = "\\ue000-\\uf8ff";
+export const marked = (word: string) => (word.length === 1 && word.charCodeAt(0) >= MARK && word.charCodeAt(0) <= 0xf8ff ? word.charCodeAt(0) - MARK : -1);
+
 /** Takes the measures out of the text and hands back the words. */
 export function read(text: string): { found: Measure[]; words: string } {
-  let rest = plain(text);
+  let rest = plain(text).replace(new RegExp(`[${MARKS}]`, "g"), " ");
   const found: Measure[] = [];
   for (const [pattern, make] of READERS) {
     for (let m = rest.match(pattern); m; m = rest.match(pattern)) {
-      found.push(make([...m]));
-      rest = `${rest.slice(0, m.index)} | ${rest.slice((m.index ?? 0) + m[0].length)}`;
+      found.push({ ...make([...m]), raw: m[0].trim() });
+      rest = `${rest.slice(0, m.index)} ${String.fromCharCode(MARK + ((found.length - 1) % 6000))} ${rest.slice((m.index ?? 0) + m[0].length)}`;
     }
   }
   return { found, words: rest };

@@ -1,5 +1,5 @@
 import { SitePhoto } from "../../../kit/SitePhoto";
-import { Desks, Holidays } from "../Hours";
+import { Desks, Holidays, RightNow } from "../Hours";
 import { ACCOUNTING, ADDRESS, INFO_EMAIL, MAP, SALES, SLUG } from "../data";
 import { Page } from "../parts";
 
@@ -14,6 +14,12 @@ export function ContactPage() {
             <br />
             {ADDRESS[1]}
           </a>
+          <div className="yard-now">
+            <RightNow />
+            <a href="#hours" onClick={() => requestAnimationFrame(() => document.getElementById("hours")?.focus({ preventScroll: true }))}>
+              All hours
+            </a>
+          </div>
         </div>
         <SitePhoto slug={SLUG} name="yard" alt="IDI’s warehouse, marked 151, behind a delivery truck with the company’s name, sales phone and fax numbers on its side." className="yard-photo" sizes="(min-width: 700px) 57vw, 100vw" priority />
       </div>
@@ -35,7 +41,9 @@ export function ContactPage() {
       </div>
       <div className="id-wrap visit visit-page">
         <div>
-          <h2>Office and pick-up hours</h2>
+          <h2 id="hours" tabIndex={-1}>
+            Office and pick-up hours
+          </h2>
           <p>Call Sales to confirm where to collect your order.</p>
         </div>
         <Desks />

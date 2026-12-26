@@ -128,7 +128,7 @@ for (const need of ["gluten free", "vegan", "halal", "kosher", "nut free", "suga
 
 /* 5. A ruled-out item, brand or flavor never shows */
 let ruled = 0;
-const OUT = [(x) => `keep the ${x} out`, (x) => `keep ${x} out of it`, (x) => `leave the ${x} out`, (x) => `leave out ${x}`, (x) => `leave out the ${x}`, (x) => `nothing with ${x}`, (x) => `omit ${x}`, (x) => `avoid ${x}`, (x) => `skip the ${x}`, (x) => `no ${x}`, (x) => `without ${x}`, (x) => `${x}-free`, (x) => `${x} free`, (x) => `free of ${x}`, (x) => `exclude ${x}`, (x) => `hold the ${x}`, (x) => `anything but ${x}`, (x) => `with the ${x} left out`];
+const OUT = [(x) => `keep the ${x} out`, (x) => `keep ${x} out of it`, (x) => `leave the ${x} out`, (x) => `leave out ${x}`, (x) => `leave out the ${x}`, (x) => `nothing with ${x}`, (x) => `omit ${x}`, (x) => `avoid ${x}`, (x) => `skip the ${x}`, (x) => `no ${x}`, (x) => `without ${x}`, (x) => `${x}-free`, (x) => `${x} free`, (x) => `free of ${x}`, (x) => `exclude ${x}`, (x) => `hold the ${x}`, (x) => `anything but ${x}`, (x) => `with the ${x} left out`, (x) => `w/out ${x}`, (x) => `sans ${x}`, (x) => `-${x}`, (x) => `none of the ${x}`, (x) => `do not send ${x}`, (x) => `no longer need ${x}`, (x) => `don't show ${x} for me`, (x) => `pass on ${x}`, (x) => `hold off on the ${x}`, (x) => `we have enough ${x}`, (x) => `zero ${x}`, (x) => `not a fan of ${x}`, (x) => `lose the ${x}`];
 const never = (typed, wrong) => {
   ruled += 1;
   const got = order(typed).filter(wrong);
@@ -140,6 +140,25 @@ for (const out of OUT) {
   for (const kind of ["bagel", "muffin", "croissant", "donut", "cookie", "danish", "brownie"]) for (const typed of [out(`${kind}s`), `${out(`${kind}s`)}, just hot dog buns`]) never(typed, (x) => x.name.toLowerCase().includes(kind));
   for (const flavor of ["blueberry", "chocolate", "almond", "banana", "cinnamon", "raisin", "cheese", "sesame"]) for (const typed of [out(flavor), `muffins, ${out(flavor)}`, `croissants ${out(flavor)}`, `${out(flavor)}, 3 cases of bagels`]) never(typed, (x) => x.name.toLowerCase().includes(flavor) || (flavor === "sesame" && /everything/i.test(x.name)) || (flavor === "chocolate" && /fudge|oreo|brownie/i.test(x.name)));
 }
+
+// Every brand against its own products, and every trio of items and of brands. `--trios` tries all of them; without it, one in eleven.
+const brands = [...new Set(BREADS.map((b) => b.brand))];
+for (const brand of brands) for (const b of BREADS.filter((x) => x.brand === brand)) for (const typed of [`${b.name}, no ${brand}`, `${b.name} no ${brand} for me`, `no ${brand}, ${b.name}`]) never(typed, (x) => x.brand === brand);
+for (const b of BREADS) never(`2 cases ${b.name} (no ${b.brand}), 3 cases of ${b.name.includes("scone") ? "bagels" : "scones"}`, (x) => x === b);
+for (const a of brands) for (const b of brands) for (const c of brands) if (a !== b && b !== c && a !== c) for (const typed of [`no ${a}, ${b} or ${c}`, `bread, no ${a}, ${b} and ${c}`, `donuts, no ${a}, ${b}, or ${c} for us`]) never(typed, (x) => [a, b, c].includes(x.brand));
+const step = process.argv.includes("--trios") ? 1 : 11;
+let trio = 0;
+BREADS.forEach((a, i) =>
+  BREADS.slice(i + 1).forEach((b, j) =>
+    BREADS.slice(i + j + 2).forEach((c) => {
+      trio += 1;
+      if (trio % step !== 0) return;
+      const names = [a.name, b.name, c.name];
+      const typed = [`no ${names[0]}, ${names[1]} or ${names[2]}`, `3 cases of apple danish, no ${names[0]}, ${names[1]} and ${names[2]}`][trio % 2];
+      never(typed, (x) => names.includes(x.name) && !(trio % 2 && x.name === "Apple danish"));
+    }),
+  ),
+);
 
 /* 6. Nothing typed goes unanswered or stops the page */
 const ODD = ["hello", "the", "hi there", "and", "please", "a", "?", "%", "(((", "\\", "|", ";", "'", '"', "🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "constructor", "__proto__", "toString", "hasOwnProperty", "x".repeat(3000), "bagel ".repeat(500), "without", "no", "free", "keep out"];

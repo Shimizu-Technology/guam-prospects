@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { useAsk } from "../ask";
 import { askIsland } from "../asks";
+import { FindBox } from "../FindBox";
 import { Desks, Holidays, PickupLead } from "../Hours";
 import { ADDRESS, BREADS, COMPANY, HOME, ISLANDS, SALES, SHEETS, sheetById, SLUG, type Sheet } from "../data";
 import { Page, Surface } from "../parts";
@@ -75,7 +76,7 @@ export function HomePage() {
           >
             <label htmlFor="bake-find">Find an item</label>
             <div>
-              <input id="bake-find" type="search" value={word} onChange={(e) => setWord(e.target.value)} onBlur={() => window.history.replaceState({ ...window.history.state, find: word }, "")} placeholder="Croissant, bagel" enterKeyHint="search" />
+              <FindBox id="bake-find" value={word} onText={setWord} onBlur={() => window.history.replaceState({ ...window.history.state, find: word }, "")} onEnter={(box) => box.form?.requestSubmit()} />
               <button type="submit" className="press">
                 Find it
               </button>

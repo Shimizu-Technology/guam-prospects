@@ -46,6 +46,28 @@ export function longDate(date: string): string {
   return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** Days people ask about by name. Only `POSTED` ones have hours here. */
+const DAYS: [RegExp, string, string][] = [
+  [/\bnew ?year(?:s|\s?s)? eve\b|\bnye\b|\bdec(?:ember)?\.? 31(?:st)?\b|(?<![\d/])12\/31\b/, "New Year’s Eve", "12-31"],
+  [/\bchristmas eve\b|\bxmas eve\b|\bdec(?:ember)?\.? 24(?:th)?\b|(?<![\d/])12\/24\b/, "Christmas Eve", "12-24"],
+  [/\bnew ?years?\b|\bjan(?:uary)?\.? 1(?:st)?\b|\b(?:1st|first) (?:of )?jan(?:uary)?\b|(?<![\d/])0?1\/0?1\b/, "January 1", "01-01"],
+  [/\bchristmas\b|\bxmas\b|\bdec(?:ember)?\.? 25(?:th)?\b|(?<![\d/])12\/25\b/, "Christmas Day", "12-25"],
+  [/\bthanksgiving\b/, "Thanksgiving", ""],
+  [/\bliberation day\b|\bjuly 21(?:st)?\b/, "Liberation Day", ""],
+  [/\bindependence day\b|\b(?:4th|fourth) of july\b|\bjuly 4(?:th)?\b/, "Independence Day", ""],
+  [/\blabor day\b/, "Labor Day", ""],
+  [/\bmemorial day\b/, "Memorial Day", ""],
+  [/\bveterans day\b/, "Veterans Day", ""],
+  [/\bgood friday\b/, "Good Friday", ""],
+  [/\beaster\b/, "Easter", ""],
+];
+/** A day they asked about that IDI hasn't posted, so the usual hours aren't the answer. */
+export function notPosted(typed: string, today: string): string | null {
+  const text = typed.toLowerCase().replace(/['’‘`]/g, "");
+  const day = DAYS.find(([re]) => re.test(text));
+  return day && !comingUp(today).some((d) => day[2] !== "" && d.date.endsWith(day[2])) ? day[1] : null;
+}
+
 export function clock(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const past = minutes % 60 ? `:${String(minutes % 60).padStart(2, "0")}` : "";

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { AskSheet } from "../../kit/AskSheet";
 import type { Ask } from "./asks";
 import { SALES, SLUG } from "./data";
@@ -21,16 +21,51 @@ const own = (typed: string) => {
   return " ".repeat(searches.indexOf(key) + 1);
 };
 
+/**
+ * The shared sheet also remembers that an item was taken off. Tapping Ask on that item again means they want it, so
+ * that opening gets a new name (more unseen spaces) and starts with the item in place and whatever they had written.
+ */
+const again = new Map<string, { times: number; words: string }>();
+const nameOf = (ask: Ask) => ask.title + own(ask.typed ?? "");
+const TAKEN_OFF = "Ask a question";
+
 /** One question about one thing, always to Sales. Nothing is sent. */
 export function AskProvider({ children }: { children: ReactNode }) {
   const [ask, setAsk] = useState<Ask | null>(null);
-  const close = useCallback(() => setAsk(null), []);
+  const sheet = useRef<HTMLDivElement>(null);
+  /** Their words as they went to Preview, where the box is gone. */
+  const words = useRef("");
+  const done = useRef(false);
+  const now = useRef<Ask | null>(null);
+  const open = useCallback((next: Ask) => {
+    words.current = "";
+    done.current = false;
+    now.current = next;
+    setAsk(next);
+  }, []);
+  const close = useCallback(() => {
+    const was = now.current;
+    const heading = sheet.current?.querySelector("h2")?.textContent?.trim();
+    if (was && was.about.length > 0 && heading === TAKEN_OFF) {
+      const name = nameOf(was);
+      const left = done.current ? "" : (sheet.current?.querySelector("textarea")?.value ?? words.current).trim();
+      again.set(name, { times: (again.get(name)?.times ?? 0) + 1, words: left });
+    }
+    setAsk(null);
+  }, []);
+  const back = ask && again.get(nameOf(ask));
   return (
-    <AskContext value={setAsk}>
+    <AskContext value={open}>
       {children}
       {ask && (
-        <div data-site={SLUG} className="kit-root id-sheet">
-          <AskSheet title={ask.title + own(ask.typed ?? "")} about={ask.about} question={ask.question} messageLabel={ask.typed ? "Question from the website:" : undefined} suggest={ask.suggest} contact={SALES} onClose={close} />
+        <div
+          ref={sheet}
+          data-site={SLUG}
+          className="kit-root id-sheet"
+          onSubmitCapture={() => (words.current = sheet.current?.querySelector("textarea")?.value ?? "")}
+          onClickCapture={(e) => (done.current = (e.target as HTMLElement).closest("button")?.textContent === "Done")}
+        >
+          <AskSheet title={nameOf(ask) + "\u200b".repeat(back?.times ?? 0)} about={ask.about} question={back?.words || ask.question} messageLabel={ask.typed ? "Question from the website:" : undefined} suggest={ask.suggest} contact={SALES} onClose={close} />
         </div>
       )}
     </AskContext>

@@ -1,5 +1,5 @@
 import { useGuamNow } from "../../kit/guam-clock";
-import { comingUp, deskStatus, longDate, OFFICE, PICKUP, pickupUnsaid } from "./time";
+import { comingUp, deskStatus, longDate, notPosted, OFFICE, PICKUP, pickupUnsaid } from "./time";
 
 /** Office and pick-up, each with what to expect right now on Guam's clock. */
 export function Desks() {
@@ -28,6 +28,30 @@ export function Desks() {
       <p className="desk-note">Guam time. Call ahead on holidays.</p>
     </div>
   );
+}
+
+/** Just what to expect right now, for the top of a phone. The full tables are further down. */
+export function RightNow() {
+  const now = useGuamNow();
+  return (
+    <dl className="right-now">
+      {[OFFICE, PICKUP].map((desk) => {
+        const status = deskStatus(desk, now);
+        return (
+          <div key={desk.id}>
+            <dt>{desk.name}</dt>
+            <dd data-open={status.open ?? "unknown"}>{status.text}.</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+/** The usual hours, unless they asked about a day IDI hasn't posted. */
+export function DesksFor({ typed }: { typed: string }) {
+  const day = notPosted(typed, useGuamNow().date);
+  return day ? <p className="unposted">We haven&rsquo;t posted hours for {day}. Call Sales.</p> : <Desks />;
 }
 
 /** "Come after 9", unless the next pick-up day is one IDI hasn't given pick-up hours for. */

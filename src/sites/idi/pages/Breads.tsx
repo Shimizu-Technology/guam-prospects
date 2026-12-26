@@ -4,7 +4,8 @@ import { useAsk } from "../ask";
 import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
 import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, changed, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
 import { find, type Found, type Help } from "../find";
-import { Desks, Holidays } from "../Hours";
+import { FindBox } from "../FindBox";
+import { DesksFor, Holidays } from "../Hours";
 import { Page, Strip } from "../parts";
 import { Sticker } from "../peel/Sticker";
 
@@ -57,7 +58,7 @@ function Answer({ help, typed }: { help: Help; typed: string }) {
           Business address: {ADDRESS[0]}, {ADDRESS[1]}. Call Sales to confirm where to collect your order.
           <a href={SALES.tel}>{SALES.phone}</a>
         </p>
-        <Desks />
+        <DesksFor typed={typed} />
         <Holidays />
         {more}
       </div>
@@ -125,14 +126,14 @@ function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: 
 }
 
 function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
-  const { typed, matches, all, several, closest, help, byName } = found;
+  const { typed, matches, all, several, closest, help, byName, missed } = found;
   const sheet = sheetById(found.sheet ?? null);
   // A bakery sheet follows the breads it belongs with; any other sheet is the better answer, so it leads.
   const card = sheet && <SheetCard sheet={sheet} typed={typed} open={open} />;
   const rows = matches.length + closest.length > 0;
   const after = sheet?.id === "lechef" || sheet?.id === "snack";
   const whole = (label: string) => (
-    <button type="button" className="press" onClick={() => open(askAnything(typed, help !== undefined))}>
+    <button type="button" className="press" onClick={() => open(askAnything(typed))}>
       {label}
     </button>
   );
@@ -140,6 +141,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
     <>
       <div role="status" className="said">
         <h2>{headline(found)}</h2>
+        {missed.length > 0 && <p>Also in your question: {missed.join(", ")}.</p>}
         {byName && <p>We&rsquo;re going by names only. Ask us what&rsquo;s in them.</p>}
       </div>
       {several && whole("Ask about all of this")}
@@ -169,7 +171,7 @@ export function BreadsPage() {
   const [query, setQuery] = useState(params.get("q") ?? "");
   const found = useMemo(() => (query.trim() ? find(query) : null), [query]);
   const top = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const timer = useRef(0);
   const latest = useRef(query);
 
@@ -215,7 +217,7 @@ export function BreadsPage() {
       <div className="find">
         <div className="id-wrap" role="search">
           <label htmlFor="find">Find an item</label>
-          <input id="find" ref={box} type="search" value={query} onChange={(e) => type(e.target.value)} onFocus={raise} placeholder="Croissant, bagel" autoComplete="off" enterKeyHint="search" />
+          <FindBox id="find" box={box} value={query} onText={type} onFocus={raise} onEnter={() => box.current?.blur()} />
           {query && (
             <button
               type="button"

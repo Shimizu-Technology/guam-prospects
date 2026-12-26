@@ -5,7 +5,7 @@ const list = (text: string) => new Set(text.split(" "));
  * Words that say nothing about what is wanted. Kept short on purpose: a word that isn't here, and isn't
  * part of the item, keeps the buyer's whole text as the message. "No", "for", "price" and "and" never belong here.
  */
-export const FILLER = list("a an the do does you have got carry sell any some please i we need of");
+export const FILLER = list(" a an the do does you have got carry sell any some please i we need of");
 
 /** Everyday question words. They don't stop a match being a match, but they do stay in the message. */
 export const TALK = list(
@@ -21,31 +21,41 @@ export const ASKING = list(
 /** The same word written another way. */
 export const SAME: Record<string, string> = {
   doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", chef: "lechef", lechef: "lechef",
-  snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", weat: "wheat", wheet: "wheat", tastycake: "tastykake", tastykakes: "tastykake",
+  snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
 };
 
 /** Two or three words that are one thing. Written as they're read: lowercase, no apostrophes, single spaces. */
 export const PAIRS: [RegExp, string][] = [
+  [/\b(do|did|are|is|will|can) (you|they|we) not (?=(?:have|carry|sell|stock|offer|open|get|deliver|ship)\b)/g, "$1 $2 "],
+  // Ways of saying no, all read as "without". What none of these catch lists nothing at all (see `find`).
+  [/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|wthout|withought|exept|execpt|excpt|sans|neither)\b/g, "without"],
+  [/\b(?:replace|swap|switch|trade)(?: out)? (?:the |my |our |those )?([a-z]+(?: [a-z]+){0,3}?) (?:with|for|to)\b/g, "without $1 ; need"],
+  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|include|including|show|showing|give|bring|add|put|carry)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|cancel(?:led)?|remove|ditch|scratch|drop(?! off| ship)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?zero|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
   [/\b(?:any ?thing|every ?thing|all|whatever) (?:but|except(?: for)?|other than|besides|minus)\b/g, "allbut"],
+  // "Danish that isn't raisin", "bagels that aren't blueberry".
+  [/\b(?:that|which) (?:isnt|arent|is not|are not|dont have|doesnt have)\b/g, "without"],
   [/\b(all|any|every) ([a-z]+) but\b/g, "$1 $2 without"],
   // "Keep the almond out", "with the almond left out", "Le Chef-free". The thing stays where it was, and what follows is wanted again.
-  [/\b(?:keep|keeping|leave|leaving|take) (?:the |any |all )?([a-z]+(?: [a-z]+){0,6}?) (?:out|off)\b/g, "without $1 ;"],
-  [/\bwith (?:the |any |all )?([a-z]+(?: [a-z]+){0,6}?) (?:left|taken) out\b/g, "without $1 ;"],
-  [/\b([a-z]+) (?:left|taken) out\b/g, "without $1 ;"],
-  [/\b((?:hot ?dog |hamburger )?buns?|hot ?dogs?|le ?chef|natures? own|[a-z]+) free\b(?! (?:delivery|shipping|samples?|pickup|of|from))/g, "; without $1 ;"],
+  [/\b(?:keep|keeping|leave|leaving|take) (?:the |any |all )?([a-z]+(?: [a-z]+){0,6}?) (?:out|off)\b/g, "without $1 ; need"],
+  [/\bwith (?:the |any |all )?([a-z]+(?: [a-z]+){0,6}?) (?:left|taken) out\b/g, "without $1 ; need"],
+  [/\b([a-z]+) (?:left|taken) out\b/g, "without $1 ; need"],
+  [/\b((?:hot ?dog |hamburger )?buns?|hot ?dogs?|le ?chef(?: bakery)?|natures? own|[a-z]+) free\b(?! (?:delivery|shipping|samples?|pickup|of|from))/g, "; without $1 ; need"],
   [/\bhold the\b(?!.*\b(?:until|till|til|for)\b)/g, "without"],
   [/\b(?:other than|besides|apart from|exclud(?:e|es|ing)|omit(?:s|ting)?|avoid(?:s|ing)?|skip(?:ping)?|leav(?:e|ing) (?:out|off)|free (?:of|from)|(?:nothing|none) (?:with|from|containing|by))\b/g, "without"],
-  [/\b(?:dont|do not) (?:want|need|like)\b/g, "no"],
   [/\bhot ?dogs? (?:rolls?)\b/g, "hotdog bun"],
   [/\b(?:ham)?burger rolls?\b/g, "hamburger bun"],
   [/\bhot ?dogs?\b/g, "hotdog"],
-  [/\ble ?chefs?\b/g, "lechef"],
+  [/\ble ?(?:ch|sh)[ei]ff?s?\b/g, "lechef"],
   [/\bnatures? own\b/g, "naturesown"],
   [/\bnew york\b/g, "newyork"],
   [/\btast(?:y|e|ie) ?[ck]akes?\b/g, "tastykake"],
   [/\bcheese cakes?\b/g, "cheesecake"],
-  [/\bsnow balls?\b/g, "snowball"],
+  [/\bsno(?:w )?balls?\b|\bsno balls?\b/g, "snowball"],
   [/\bdo ?nuts?\b/g, "donut"],
+  [/\b(?:petits? )?pains? au chocolate?s?\b|\bchocolatines?\b/g, "chocolate bar croissant"],
+  [/\b(?:french |curly |steak |waffle )?fr(?:ies|ys)\b|\bfrench fry\b/g, "frenchfry"],
+  [/\bhash ?browns?\b/g, "hashbrown"],
+  [/\btater tots?\b/g, "tatertot"],
   [/\bbutter bread\b/g, "butterbread"],
   [/\b(cinnamon|sticky) buns?\b/g, "$1 roll"],
   [/\bprice ?(?:sheet|list)s?\b|\bpricing sheets?\b/g, "pricesheet"],
@@ -121,6 +131,7 @@ export const SHEET_FOODS = {
   snack: list("chip candy cracker popcorn"),
   cheese: list("cheddar mozzarella parmesan provolone swiss gouda feta brie ricotta gruyere havarti cheese"),
   produce: list(PRODUCE),
+  freeze: list("frenchfry hashbrown tatertot"),
 };
 /** Words that describe one of those foods without turning it into something else. "Juice" and "sauce" aren't here. */
 export const DESCRIBE = list(

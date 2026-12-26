@@ -29,6 +29,17 @@
   font-size: 1.0625rem;
   line-height: 1.45;
 }
+/* On a short page the picture grows, so the footer still ends at the bottom of the window */
+[data-site="idi"]:not(.id-sheet) {
+  display: flex;
+  flex-direction: column;
+}
+[data-site="idi"] main {
+  flex: 1;
+}
+[data-site="idi"] main:has(> .strip:only-child) {
+  display: grid;
+}
 [data-site="idi"].id-sheet {
   min-height: 0;
   background: none;
@@ -46,6 +57,19 @@
   line-height: 0.98;
   letter-spacing: -0.012em;
   text-wrap: balance;
+}
+/* The display face fills in at small sizes, so a heading under 32px is Gabarito */
+[data-site="idi"] :is(.said h2, .said-next, .reach h2, .desks h3, .holidays h3, .sheet-card h3, .answer h3, .unposted, .kit-panel-head h2, .label[data-still] h2) {
+  font-family: var(--d-font-sans);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+@media (max-width: 699px) {
+  [data-site="idi"] :is(.band h2, .label h2) {
+    font-family: var(--d-font-sans);
+    font-weight: 800;
+    letter-spacing: -0.015em;
+  }
 }
 [data-site="idi"] .id-wrap {
   width: 100%;
@@ -108,9 +132,10 @@
 
 /* ---- Header ---- */
 [data-site="idi"] .id-header {
-  position: absolute;
+  /* It lies over the picture that follows */
+  position: relative;
   z-index: 5;
-  inset-inline: 0;
+  margin-bottom: calc(-1 * var(--hd));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -133,7 +158,7 @@
   mask: var(--mark) left center / contain no-repeat;
 }
 [data-site="idi"] .id-wordmark {
-  font: 400 1.125rem/1 var(--d-font-display);
+  font: 800 1.125rem/1 var(--d-font-sans);
 }
 [data-site="idi"] .id-header nav {
   display: flex;
@@ -215,10 +240,12 @@
     --dy: 0.2;
   }
 }
-/* The curve of the croissant stays below them too */
 @media (max-width: 699px) {
-  [data-site="idi"] .stage:has(:is([data-sheet="lechef"], [data-sheet="air"]).stage-now) {
+  [data-site="idi"] .stage:has([data-sheet="air"].stage-now) {
     --dy: 0.18;
+  }
+  [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
+    --dy: 0.1;
   }
 }
 /* The lid's dark grooves run under the menu, so it gets a little light there */
@@ -273,6 +300,9 @@
 [data-site="idi"] .peel-flat {
   position: absolute;
   inset: 0;
+}
+[data-site="idi"] .peel-live {
+  display: contents;
 }
 [data-site="idi"] .peel canvas {
   position: absolute;
@@ -577,39 +607,32 @@
   }
 }
 
-/* The name is under its sticker already */
 @media (max-width: 389px) {
-  [data-site="idi"] .tray p b {
-    position: absolute;
-    clip-path: inset(50%);
+  [data-site="idi"] .tray p {
+    font-size: 0.9375rem;
+    letter-spacing: -0.01em;
   }
 }
 @media (max-width: 459px) {
-  [data-site="idi"] .tray-row button {
-    font-size: 0.75rem;
-    letter-spacing: -0.01em;
+  /* Each name gets the room it needs, so all seven stay whole at 13px */
+  [data-site="idi"] .tray-row {
+    grid-template-columns: repeat(7, auto);
   }
-  [data-site="idi"] .tray-row button > span:last-child {
-    padding-inline: 3px;
-  }
-}
-@media (max-width: 359px) {
   [data-site="idi"] .tray-row button {
-    font-size: 0.6875rem;
+    min-width: 44px;
     letter-spacing: -0.02em;
   }
   [data-site="idi"] .tray-row button > span:last-child {
-    padding-inline: 1px;
+    padding-inline: 2px;
   }
+}
+@media (max-width: 359px) {
   [data-site="idi"] .id-header nav a {
     padding: 0 7px;
     font-size: 1rem;
   }
   [data-site="idi"] .id-logo {
     width: 68px;
-  }
-  [data-site="idi"] .tray-row {
-    margin-inline: -13px;
   }
 }
 /* Most phones, once the browser's own bars are up */
@@ -629,9 +652,6 @@
   [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
     --dy: 0.25;
   }
-  [data-site="idi"] .stage:has([data-sheet="lechef"].stage-now) {
-    --dy: 0.3;
-  }
   [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
     --dy: 0.52;
   }
@@ -646,6 +666,51 @@
   }
   [data-site="idi"] .tray-row {
     margin-top: 2px;
+  }
+}
+/* The narrowest phones: four and three, so the names keep their size and their room */
+@media (max-width: 359px) {
+  [data-site="idi"] .stage {
+    --u: 200px;
+    --tall: 597px;
+    --tray: 162px;
+    --under: 10px;
+    --dy: 0.25;
+  }
+  [data-site="idi"] .tray {
+    padding-top: 8px;
+  }
+  [data-site="idi"] .stage:has([data-sheet="lechef"].stage-now) {
+    --dy: 0.26;
+  }
+  [data-site="idi"] .tray p b {
+    display: block;
+  }
+  [data-site="idi"] .tray-row [aria-checked="true"] .st {
+    transform: rotate(-5deg);
+  }
+  [data-site="idi"] .tray p {
+    line-height: 1.2;
+  }
+  [data-site="idi"] .tray-row {
+    grid-template-columns: repeat(8, 1fr);
+    margin: 0 -8px;
+  }
+  [data-site="idi"] .tray-row button {
+    grid-column: span 2;
+    gap: 0;
+    height: 56px;
+    padding-top: 4px;
+    letter-spacing: 0;
+  }
+  [data-site="idi"] .tray-row button:nth-child(5) {
+    grid-column: 2 / span 2;
+  }
+  [data-site="idi"] .tray-row button > span:last-child {
+    padding-inline: 5px;
+  }
+  [data-site="idi"] .tray-row .st {
+    width: 34px;
   }
 }
 
@@ -746,13 +811,14 @@
   --on: #2a1002;
 }
 [data-site="idi"] .bake .surface {
+  /* The whole croissant, centered: it fills 46% of its picture's width and 58% of its height */
+  --w: min(168vw, 980px);
   display: block;
-  width: 150%;
+  width: var(--w);
   max-width: none;
-  height: clamp(290px, 62vw, 420px);
-  margin-left: -50%;
-  object-fit: cover;
-  object-position: 100% 46%;
+  height: calc(var(--w) * 0.6053);
+  margin: calc(var(--w) * -0.052) 0 calc(var(--w) * -0.14) calc(50% - var(--w) * 0.72);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 92%, transparent);
 }
 [data-site="idi"] .bake-words {
   position: relative;
@@ -772,18 +838,21 @@
   flex-wrap: wrap;
   gap: 10px;
 }
-[data-site="idi"] :is(.bake, .find) input {
+[data-site="idi"] :is(.bake, .find) textarea {
   flex: 1 1 220px;
+  display: block;
   min-width: 0;
   min-height: 52px;
-  padding: 8px 18px;
+  max-height: 34svh;
+  padding: 13px 18px 12px;
+  resize: none;
   border: 2px solid var(--ink);
-  border-radius: 999px;
+  border-radius: 26px;
   background: #fff;
   color: var(--ink);
   font: 500 1.0625rem/1.3 var(--d-font-sans);
 }
-[data-site="idi"] :is(.bake, .find) input::placeholder {
+[data-site="idi"] :is(.bake, .find) textarea::placeholder {
   color: #5a5f78;
   opacity: 1;
 }
@@ -808,7 +877,8 @@
 }
 [data-site="idi"] .desks h3,
 [data-site="idi"] .holidays h3 {
-  font: 400 1.625rem/1.1 var(--d-font-display);
+  font-size: 1.625rem;
+  line-height: 1.1;
 }
 [data-site="idi"] .desk-now {
   margin-top: 6px;
@@ -933,15 +1003,19 @@
   --k: max(150px, 29vw);
   --cx: calc(100% - 90px);
   --cy: 50%;
+  --size: 136px;
   position: relative;
+  isolation: isolate;
   display: grid;
   align-items: center;
   min-height: 218px;
   overflow: hidden;
   color: var(--on);
 }
+[data-site="idi"] .bands .surface {
+  z-index: -1;
+}
 [data-site="idi"] .bands .st {
-  --size: 136px;
   position: absolute;
   width: var(--size);
   height: var(--size);
@@ -954,9 +1028,9 @@
 }
 /* The lid sits so its whole ring pull shows, above the sticker on phones and beside it on wide screens */
 [data-site="idi"] .bands [data-sheet="specialty"] {
-  --k: 120px;
-  --ox: 0.48;
-  --oy: 0.61;
+  --k: 96px;
+  --ox: 0.78;
+  --oy: 0.63;
   --cy: 64%;
 }
 [data-site="idi"] .bands [data-sheet="specialty"] .surface {
@@ -965,8 +1039,6 @@
 @media (max-width: 359px) {
   [data-site="idi"] .bands li {
     --cx: calc(100% - 70px);
-  }
-  [data-site="idi"] .bands .st {
     --size: 112px;
   }
 }
@@ -976,18 +1048,21 @@
 }
 @media (max-width: 359px) {
   [data-site="idi"] .bands [data-sheet="specialty"] {
-    --k: 104px;
-    --ox: 0.41;
+    --k: 84px;
+    --ox: 0.78;
   }
   [data-site="idi"] .find .id-wrap {
     column-gap: 8px;
   }
-  [data-site="idi"] .find input {
+  [data-site="idi"] .find textarea {
     padding-inline: 12px;
   }
 }
 /* On phones the food starts to the right of the date, so no edge runs through the words */
 @media (max-width: 699px) {
+  [data-site="idi"] .bands [data-sheet="lechef"] {
+    --ox: 0.625;
+  }
   [data-site="idi"] .bands [data-sheet="produce"] {
     --ox: 0.605;
   }
@@ -1036,9 +1111,7 @@
   }
 }
 [data-site="idi"] .band {
-  position: relative;
   padding-block: 20px;
-  pointer-events: none;
 }
 [data-site="idi"] .band > * {
   max-width: calc(100% - min(170px, 41vw));
@@ -1050,9 +1123,30 @@
   margin-top: 6px;
   font-weight: 700;
 }
+/* The sticker is part of its button: one thing to press, one stop for Tab */
 [data-site="idi"] .band .press {
   margin-top: 14px;
-  pointer-events: auto;
+  transform: none;
+}
+[data-site="idi"] .band .press::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--cx) - var(--size) / 2);
+  top: calc(var(--cy) - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 30%;
+}
+[data-site="idi"] .bands .st {
+  transition: transform 220ms var(--ease-out);
+}
+[data-site="idi"] .bands li:has(.press:active) .st {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-site="idi"] .bands li:has(.press:hover) .st {
+    transform: translateY(-4px) rotate(-3deg) scale(1.02);
+  }
 }
 [data-site="idi"] .after-bands {
   padding-block: 34px 60px;
@@ -1067,9 +1161,32 @@ html:has([data-site="idi"] .find) {
   scroll-margin-block: 160px 24px;
 }
 [data-site="idi"] .strip.strip-low {
-  --k: 67.5vw;
-  --cy: calc(100% + 42vw);
   min-height: 0;
+}
+/* The croissant whole, beside the words, so no word ever sits on it */
+[data-site="idi"] .strip-low .surface {
+  --w: 168px;
+  width: var(--w);
+  height: calc(var(--w) * 2.1333);
+  left: calc(100% - var(--w) - 4px);
+  mask-image: linear-gradient(90deg, transparent, #000 24%);
+  top: calc(100% - var(--w) * 1.33);
+}
+@media (max-width: 559px) {
+  [data-site="idi"] .strip-low p {
+    max-width: calc(100% - 158px);
+  }
+}
+@media (max-width: 359px) {
+  [data-site="idi"] .strip-low .surface {
+    --w: 132px;
+  }
+  [data-site="idi"] .strip-low p {
+    max-width: calc(100% - 116px);
+  }
+}
+[data-site="idi"] :is(.desk-now, .right-now dd) {
+  text-wrap: balance;
 }
 [data-site="idi"] .strip-low .strip-text {
   padding-block: calc(var(--hd) + 10px) 18px;
@@ -1154,7 +1271,7 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .find .find-clear {
     margin-block: -7px;
   }
-  [data-site="idi"] .find input {
+  [data-site="idi"] .find textarea {
     flex: 1 0 100%;
     order: 3;
     padding-inline: 16px;
@@ -1217,7 +1334,7 @@ html:has([data-site="idi"] .find) {
   box-shadow: 0 1px 2px rgb(40 15 0 / 0.32), 0 5px 14px rgb(40 15 0 / 0.14);
 }
 [data-site="idi"] .group-label h2 {
-  font-size: clamp(1.875rem, 1.6rem + 1.2vw, 2.5rem);
+  font-size: clamp(2rem, 1.65rem + 1.2vw, 2.5rem);
 }
 [data-site="idi"] .group-label h2:focus {
   outline: none;
@@ -1259,7 +1376,8 @@ html:has([data-site="idi"] .find) {
   margin-block: 8px 26px;
 }
 [data-site="idi"] :is(.sheet-card, .answer) h3 {
-  font: 400 1.5rem/1.05 var(--d-font-display);
+  font-size: 1.5rem;
+  line-height: 1.05;
 }
 [data-site="idi"] .sheet-card p {
   margin-top: 5px;
@@ -1316,12 +1434,38 @@ html:has([data-site="idi"] .find) {
   text-decoration: underline;
   text-underline-offset: 5px;
 }
+/* Today's hours come before the picture on a phone. Wider screens have the full tables in view soon enough. */
+[data-site="idi"] .yard-now {
+  margin-top: 14px;
+}
+[data-site="idi"] .right-now {
+  display: grid;
+  gap: 4px;
+}
+[data-site="idi"] .right-now > div {
+  display: grid;
+  grid-template-columns: 4.3em 1fr;
+  gap: 8px;
+}
+[data-site="idi"] .right-now dt {
+  font-weight: 700;
+}
+[data-site="idi"] #hours:focus {
+  outline: none;
+}
+[data-site="idi"] .answer .unposted {
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
 [data-site="idi"] .yard-photo {
   display: block;
   width: 100%;
   height: auto;
 }
 @media (min-width: 700px) {
+  [data-site="idi"] .yard-now {
+    display: none;
+  }
   [data-site="idi"] .yard {
     display: grid;
     align-items: end;
@@ -1375,7 +1519,8 @@ html:has([data-site="idi"] .find) {
   gap: 18px;
 }
 [data-site="idi"] .id-footer-name {
-  font: 400 clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem) / 1.02 var(--d-font-display);
+  font: 400 clamp(2rem, 1.6rem + 1.4vw, 2.5rem) / 1.02 var(--d-font-display);
+  text-wrap: balance;
 }
 [data-site="idi"] .id-footer address {
   font-style: normal;
@@ -1440,8 +1585,8 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .bands .surface {
     mask-image: linear-gradient(90deg, transparent, #000 16%);
   }
-  [data-site="idi"] .bands .st {
-    --size: clamp(170px, 17vw, 270px);
+  [data-site="idi"] .bands li {
+    --size: clamp(170px, 22vw, 330px);
   }
   [data-site="idi"] .band > * {
     max-width: 50%;
@@ -1496,6 +1641,45 @@ html:has([data-site="idi"] .find) {
     --hd: 92px;
     font-size: 1.125rem;
   }
+  /* Two across, under one that runs the full width */
+  [data-site="idi"] .bands {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  [data-site="idi"] .bands li {
+    --size: clamp(236px, 23.4vw, 350px);
+    min-height: clamp(320px, 28vw, 440px);
+  }
+  [data-site="idi"] .bands li:first-child {
+    grid-column: 1 / -1;
+  }
+  [data-site="idi"] .bands li:not(:first-child) {
+    --cx: 70%;
+  }
+  [data-site="idi"] .bands li:not(:first-child) h2 {
+    font-size: clamp(2.125rem, 3.3vw, 3.25rem);
+  }
+  /* In half the width the food starts further right, clear of the words */
+  [data-site="idi"] .bands li:is([data-sheet="air"], [data-sheet="cheese"]) {
+    --k: 19vw;
+    --ox: 0.52;
+  }
+  [data-site="idi"] .bands li[data-sheet="specialty"] {
+    --ox: 0.594;
+    --oy: 0.5;
+  }
+  [data-site="idi"] .bands li[data-sheet="snack"] {
+    --cy: 54%;
+  }
+  [data-site="idi"] .bands li:not(:first-child) .band {
+    margin: 0;
+  }
+  [data-site="idi"] .bands li:not(:first-child) .band > * {
+    max-width: 38%;
+  }
+  [data-site="idi"] .bands li:not(:first-child) .band > .press {
+    max-width: none;
+  }
   [data-site="idi"] .list ul {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1527,11 +1711,11 @@ html:has([data-site="idi"] .find) {
     min-height: 620px;
   }
   [data-site="idi"] .bake .surface {
-    --k: 27vw;
+    --k: min(26vw, 460px);
     position: absolute;
     margin: 0;
-    top: calc(50% - 1.15 * var(--k));
-    left: calc(76% - 2.508 * var(--k));
+    top: calc(50% - 1 * var(--k));
+    left: calc(73% - 2.74 * var(--k));
     width: calc(3.8 * var(--k));
     max-width: none;
     height: calc(2.3 * var(--k));
@@ -1563,16 +1747,18 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .strip p {
     max-width: 22em;
   }
-  /* The croissant whole, from its tip up, in the corner the menu and the title leave free */
   [data-site="idi"] .strip.strip-low {
-    --w: min(62vw, 470px);
     min-height: 300px;
   }
   [data-site="idi"] .strip-low .surface {
+    --w: 640px;
     width: var(--w);
     height: calc(var(--w) * 0.6053);
-    left: calc(100% - var(--w));
-    top: calc(100% - var(--w) * 0.578);
+    left: calc(100% - var(--w) * 0.985);
+    top: calc(100% - var(--w) * 0.455);
+  }
+  [data-site="idi"] .strip-low p {
+    margin-top: 14px;
   }
   [data-site="idi"] .strip-low .strip-text {
     padding-bottom: 28px;
@@ -1591,8 +1777,11 @@ html:has([data-site="idi"] .find) {
     margin-top: 18px;
   }
   [data-site="idi"] .strip.strip-low {
-    --w: 550px;
-    min-height: 330px;
+    min-height: 360px;
+  }
+  [data-site="idi"] .strip-low .surface {
+    --w: 760px;
+    left: calc(100% - var(--w) * 1.01);
   }
   [data-site="idi"] .strip-low h1 {
     max-width: none;
@@ -1606,7 +1795,13 @@ html:has([data-site="idi"] .find) {
 
 @media (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {
   [data-site="idi"] .stage {
-    --dy: 0.14;
+    --dy: 0.22;
+  }
+  [data-site="idi"] .stage:has([data-sheet="lechef"].stage-now) {
+    --dy: 0.27;
+  }
+  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
+    --dy: 0.3;
   }
   [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
     --dy: 0.44;
@@ -1631,12 +1826,6 @@ html:has([data-site="idi"] .find) {
     --tray: 0px;
     min-height: 560px;
   }
-  [data-site="idi"] .stage-now[data-sheet="specialty"]::after {
-    content: "";
-    position: absolute;
-    inset: 0 50% 0 0;
-    background: linear-gradient(90deg, var(--lit) 45%, transparent);
-  }
   [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
     --dy: 0.065;
   }
@@ -1647,14 +1836,6 @@ html:has([data-site="idi"] .find) {
   }
   [data-site="idi"] .stage-art [data-sheet="air"] .surface {
     --ox: 0.57;
-  }
-  /* The ring sits a little higher and keeps its own silver */
-  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
-    --dy: -0.12;
-  }
-  [data-site="idi"] .stage-now[data-sheet="specialty"]::after {
-    top: 44%;
-    mask-image: linear-gradient(transparent, #000 60px);
   }
   [data-site="idi"] .stage-words {
     inset: auto 48% calc(136px + 5svh) var(--side);
@@ -1721,9 +1902,6 @@ html:has([data-site="idi"] .find) {
 /* ---- The ask form ---- */
 [data-site="idi"] {
   font-synthesis: none;
-}
-[data-site="idi"] .kit-panel-head h2 {
-  font-weight: 400;
 }
 [data-site="idi"] .kit-rows {
   margin-bottom: 18px;

@@ -3,8 +3,9 @@ import { useAsk } from "./ask";
 import { askSheet } from "./asks";
 import { AS_OF, changed, SHEETS, short, type Sheet } from "./data";
 import { Surface, useStill } from "./parts";
-import { PeelEngine, ROOM, type Rest } from "./peel/engine";
+import { ROOM, type PeelEngine, type Rest } from "./peel/engine";
 import { lightFor } from "./peel/light";
+import { borrow, release } from "./peel/shared";
 import { Sticker } from "./peel/Sticker";
 import { STICKERS } from "./peel/stickers";
 import shapes from "./stickers/shapes.json";
@@ -75,28 +76,32 @@ function holdStill(button: HTMLButtonElement | null) {
   };
 }
 
-function Peel({ sheet, loose, onLoose, onGone }: { sheet: Sheet; loose: boolean; onLoose: (byKeyboard: boolean) => void; onGone: () => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+function Peel({ sheet, loose, onLoose, onGone, onFlat }: { sheet: Sheet; loose: boolean; onLoose: (byKeyboard: boolean) => void; onGone: () => void; onFlat: (flat: boolean) => void }) {
+  const holder = useRef<HTMLSpanElement>(null);
+  const canvas = useRef<HTMLCanvasElement | null>(null);
   const engine = useRef<PeelEngine | null>(null);
   const [live, setLive] = useState(false);
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const byKeyboard = useRef(false);
-  const say = useRef({ onLoose, onGone });
+  const say = useRef({ onLoose, onGone, onFlat });
   useEffect(() => {
-    say.current = { onLoose, onGone };
+    say.current = { onLoose, onGone, onFlat };
   });
   const light = lightFor(sheet.art);
 
   useEffect(() => {
-    const node = canvas.current;
-    if (!node) return;
-    const made = PeelEngine.create(node, {
+    if (!holder.current) return;
+    const lent = borrow(holder.current, {
       onLoose: () => say.current.onLoose(byKeyboard.current),
       onGone: () => say.current.onGone(),
       onDrawn: () => setLive(true),
+      onLost: () => setLive(false),
     });
+    say.current.onFlat(!lent);
+    if (!lent) return;
+    const { canvas: node, engine: made } = lent;
+    canvas.current = node;
     engine.current = made;
-    if (!made) return;
     const watch = new ResizeObserver(() => made.resize());
     // The flat sticker is already on screen; the live one takes over once the page has settled.
     const start = () => {
@@ -111,7 +116,7 @@ function Peel({ sheet, loose, onLoose, onGone }: { sheet: Sheet; loose: boolean;
       if (canIdle) window.cancelIdleCallback(idle as number);
       else clearTimeout(idle as number);
       watch.disconnect();
-      made.destroy();
+      release(made);
       engine.current = null;
     };
   }, [sheet.id, light]);
@@ -160,7 +165,7 @@ function Peel({ sheet, loose, onLoose, onGone }: { sheet: Sheet; loose: boolean;
   return (
     <div className="peel" data-live={live || undefined} data-loose={loose || undefined}>
       <Sticker id={sheet.id} light={light} className="peel-flat" />
-      <canvas ref={canvas} aria-hidden="true" />
+      <span ref={holder} className="peel-live" />
       {!loose && (
         <>
           {/* Only the sticker itself takes a drag. The picture around it still scrolls the page. */}
@@ -190,6 +195,8 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const [gone, setGone] = useState<string | null>(() => bare(sheet.id));
   const [last, setLast] = useState<Sheet | null>(null);
   const [touched, setTouched] = useState(false);
+  /** No graphics here: the sticker comes off with a tap, and there's nothing to drag. */
+  const [flat, setFlat] = useState(false);
   const spot = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const off = peeled === sheet.id;
@@ -282,7 +289,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
           Your local food <br className="wide-only" />
           wholesaler.
         </h1>
-        <p>Seven price sheets. {still ? "Choose one below and ask for it." : "Choose one below, then tap or drag the big sticker to ask for it."}</p>
+        <p>Seven price sheets. {still ? "Choose one below and ask for it." : off ? "Ask for it, or choose another." : `Choose one below, then tap ${flat ? "" : "or drag "}the big sticker to ask for it.`}</p>
       </div>
 
       <div className="tray">
@@ -302,7 +309,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
 
       <div className="spot" ref={spot} key={sheet.id} data-turn={last ? "" : undefined}>
         <Label sheet={sheet} hidden={!still && !off} still={still} />
-        {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : gone !== sheet.id && <Peel sheet={sheet} loose={off} onLoose={onLoose} onGone={() => setGone(sheet.id)} />}
+        {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : gone !== sheet.id && <Peel sheet={sheet} loose={off} onLoose={onLoose} onGone={() => setGone(sheet.id)} onFlat={setFlat} />}
       </div>
       {touched && next && (
         <div hidden className="stage-next">

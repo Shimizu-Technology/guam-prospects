@@ -132,6 +132,8 @@ export interface PeelHooks {
   /** It has left the picture. */
   onGone: () => void;
   onDrawn?: () => void;
+  /** The browser took the graphics away. */
+  onLost?: () => void;
 }
 
 const image = (src: string) =>
@@ -168,7 +170,8 @@ export class PeelEngine {
   private ready: Promise<void>;
   private dead = false;
   private canvas: HTMLCanvasElement;
-  private hooks: PeelHooks;
+  /** Who is using it now. One engine and one canvas serve all seven stickers. */
+  hooks: PeelHooks;
 
   static create(canvas: HTMLCanvasElement, hooks: PeelHooks): PeelEngine | null {
     const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, depth: false, powerPreference: "low-power" });
@@ -197,6 +200,25 @@ export class PeelEngine {
     }
     gl.linkProgram(program);
     this.ready = this.built(program).then(() => this.prepare(program));
+    canvas.addEventListener("webglcontextlost", () => {
+      this.dead = true;
+      cancelAnimationFrame(this.frame);
+      this.hooks.onLost?.();
+    });
+  }
+
+  get lost(): boolean {
+    return this.dead;
+  }
+
+  /** Between two stickers: nothing drawn, nothing moving, and nobody told about the last one. */
+  idle(): void {
+    this.load += 1;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.phase = "gone";
+    this.hooks = { onLoose: () => {}, onGone: () => {} };
+    if (!this.dead) this.clear();
   }
 
   /** Asking for the result too early would freeze the page for the whole compile, so wait until it says it's done. */
@@ -259,6 +281,7 @@ export class PeelEngine {
     this.canvas.style.transform = "";
     this.canvas.style.opacity = "";
     this.phase = "rest";
+    this.loose = this.flick = false;
     this.rest = rest;
     this.dir = { x: rest.x, y: rest.y };
     this.line = this.want = rest.line;
@@ -492,9 +515,6 @@ export class PeelEngine {
   destroy(): void {
     this.dead = true;
     cancelAnimationFrame(this.frame);
-    // Give the memory back once the canvas has really left the page. StrictMode mounts the same canvas twice.
-    setTimeout(() => {
-      if (!this.canvas.isConnected) this.gl.getExtension("WEBGL_lose_context")?.loseContext();
-    }, 1500);
+    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }

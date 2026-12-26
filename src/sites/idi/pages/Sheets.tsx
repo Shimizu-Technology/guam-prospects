@@ -23,6 +23,7 @@ export function SheetsPage() {
           <li key={s.id} style={{ "--on": s.ink, background: s.ground } as CSSProperties} data-sheet={s.id}>
             {(i < 2 || first) && <Surface sheet={s} wideOnly priority={i < 2} onDone={i === 1 ? () => setFirst(true) : undefined} />}
             {(i < 2 || first) && <Sticker id={s.id} light={lightFor(s.art)} lazy />}
+            {/* The button's own hit area covers the sticker too (see .band .press::after) */}
             <div className="id-wrap band">
               <h2>{s.name}</h2>
               <p>{changed(s)}</p>
