@@ -129,7 +129,8 @@ function heardAs(typed: string): string {
       if (i < 3 && tokensOf(after).some((t) => t.role === "known" || t.role === "unknown")) continue;
       for (const span of found.indices?.slice(1) ?? []) if (span) line = line.slice(0, span[0]) + " ".repeat(span[1] - span[0]) + line.slice(span[1]);
     }
-  return line;
+  // "Need Armour but only Treet" is "Armour, only Treet". Not "anything but just Treet".
+  return line.replace(/(?<!\b(?:all|any\w*|every\w*|no\w*|last)\s+)\bbut(?=\s+(?:only|just|strictly)\s+(?!(?:if|when|not|no)\b))/gi, "   ");
 }
 /** Ways to pass on something that have no "no" in them. */
 const PASSING = /\b(?:hold(?:ing)? off|off (?:limits|(?:the|our|my) (?:table|list|menu|order))|(?:steer|stay|keep)(?:ing)? (?:clear|away)|pass(?:ing)? on|(?:i['’]?m|we['’]?re|am|are) (?:so )?(?:over|done with|sick of|tired of)|had enough|scratch|scrap|cancel|drop the|lose the|forget (?:about )?the|quit (?:the|sending)|stop (?:the|sending)|get rid of|can live without|too (?:big|small|large|heavy|sweet|salty|expensive|pricey))\b/i;
@@ -138,7 +139,7 @@ const PASSING = /\b(?:hold(?:ing)? off|off (?:limits|(?:the|our|my) (?:table|lis
  * that one or be ruling it out, and no list of phrases covers every way to say so.
  */
 function oneOfThose(tokens: Token[], named: Named[]): boolean {
-  if (!tokens.some((t) => t.role === "unknown" || (t.role === "context" && !singlesOut(t.words[0], t.typed)))) return false;
+  if (!tokens.some((t) => t.role === "unknown" || (t.role === "context" && !singlesOut(t.words[0], t.typed) && !ONLY.test(t.typed)))) return false;
   const loose = tokens.filter((t, i) => t.role === "known" && !named.some((run) => i >= run.from && i <= run.to));
   // "Canned meats, forget the treet". Not "does the watermelon have real juice".
   const kind = tokens.findIndex((t) => t === loose[0]) < Math.min(...named.map((run) => run.from)) ? itemsFor(new Set(loose.flatMap((t) => t.words))) : [];
@@ -203,7 +204,7 @@ function unsure(line: string, tokens: Token[]): string[] {
   const read = new Set(tokens.filter((t) => t.role === "known").flatMap((t) => fold(t.typed).split(" ")));
   // "Does treet have a pull tab" is answered with "We can't tell", whatever it asks after.
   for (const word of insideOf(line) ?? []) read.add(word);
-  return unsureWords(asked, (word) => KNOWN.has(word) || read.has(word) || OURS.has(word) || FOR_WHOM.has(word) || isPlain(word), splitOrder(asked, { names: PRINTED }), (part) => namedIn(tokensOf(part)).length > 0);
+  return unsureWords(asked, (word) => KNOWN.has(word) || read.has(word) || OURS.has(word) || FOR_WHOM.has(word) || isPlain(word) || (isGoods(word) && !/^(?:trash|dip|wrap|bucket)/.test(word)), splitOrder(asked, { names: PRINTED }), (part) => namedIn(tokensOf(part)).length > 0);
 }
 /** What we publish about ourselves, how people ask what's in something, and two everyday kinds of rice. None of these can turn a sentence around. */
 const OURS = new Set("pacific grocers export exports exporting freight cargo sea air contain contains containing til everything something yo jasmine calrose".split(" "));
@@ -522,7 +523,7 @@ function narrow(tokens: Token[], given: Named[]): { runs: Named[]; unclear: bool
       else if (token.role === "unknown" || token.role === "known" || PICKY.has(token.words[0] ?? "")) {
         // "Just checking if you have AriZona" is only how people talk.
         const next = tokens[i + step];
-        const talk = step > 0 && /^ju?s/i.test(word) && !isGoods(token.words[0] ?? "") && next !== undefined && next.role !== "break" && !/^(?:pl(?:ea)?[sz]e?|th?(?:an)?[kx]s?)$/i.test(next.typed);
+        const talk = step > 0 && token.role === "unknown" && /^ju?s/i.test(word) && !isGoods(token.words[0] ?? "") && next !== undefined && next.role !== "break" && !/^(?:pl(?:ea)?[sz]e?|th?(?:an)?[kx]s?)$/i.test(next.typed);
         return packs.length > 0 || talk ? { packs } : { packs, lost: true };
       }
       else if (token.role === "context") return { packs };
@@ -536,8 +537,8 @@ function narrow(tokens: Token[], given: Named[]): { runs: Named[]; unclear: bool
     const single = (put: Put) => (put.run && (put.run.items.length === 1 || given.some((run) => put.run && wider(run, put.run)))) || (!put.run && put.packs.length > 0);
     let put = after;
     // "Mango only for Friday", "watermelon only, thanks": what it's put to comes first.
-    if (!after.run && after.packs.length === 0 && (!after.lost || single(before))) put = { ...before, lost: before.lost && !after.run && /^(?:only|strictly)/i.test(word.typed) };
-    else if (after.run && before.run && before.run !== after.run && !wider(before.run, after.run) && !wider(after.run, before.run)) { unclear = true; continue; }
+    if (!after.run && after.packs.length === 0 && (!after.lost || single(before))) put = { ...before, lost: before.lost && !after.run && (/^(?:only|strictly)/i.test(word.typed) || ["filler", "break", undefined].includes(tokens[i + 1]?.role)) };
+    else if (after.run && before.run && before.run !== after.run && !wider(before.run, after.run) && !wider(after.run, before.run) && !(before.run.items.length === 1 && before.run.items[0] === after.run.items[0])) { unclear = true; continue; }
     // "Bottles only, AriZona" and "20 oz only".
     const packs = put === after && !before.run ? [...after.packs, ...before.packs] : put.packs;
     if (put.lost) {
@@ -710,7 +711,7 @@ export function answerTo(typed: string, rested = false): Answer {
   const { line, tokens } = requestIn(typed);
   const mention = "items" in guess ? [] : mentioned(guess, line, tokens);
   if (!("items" in guess) && mention.length === 0) return guess;
-  const words = unsure(line, tokens);
+  const words = BROWSING.test(typed) ? [] : unsure(line, tokens);
   // "Can you put treet in my cooler box": a sentence about something we show, with a part we can't place.
   if (!("items" in guess)) return { kind: "question", said: words.length > 0 ? MISREAD : { lead: `We’ve featured ${formatList(mention.map(nameOf))}.`, more: "Ask us the rest." }, aside: words.length > 0 };
   if (words.length === 0) return guess;
@@ -778,7 +779,9 @@ function guessFor(typed: string, rested: boolean): Answer {
     if (!wants && tokens.some((t) => t.refused)) return { kind: "question", said: CANT_TELL, aside: true };
     const strange = tokens.some((t) => t.role === "unknown" || (t.role === "known" && !t.refused));
     const aside = isBusiness(words, typed, strange);
-    return { kind: "question", said: aside ? NO_ANSWER : unread ? CANT_TELL : NOT_SHOWN, aside };
+    // "Clorox, no gel": they turned down all of what they named, so it isn't about something we haven't shown. "Fruit punch, no AriZona" is.
+    const ours = tokens.some((t) => t.refused) && !tokens.some((t) => t.refused && t.words.some((word) => BRANDS.includes(word))) && tokens.some((t) => t.role === "known" && !t.refused) && !tokens.some((t) => t.role === "unknown");
+    return { kind: "question", said: aside ? NO_ANSWER : ours ? LEAVE_OUT : unread ? CANT_TELL : NOT_SHOWN, aside };
   }
 
   // With one thing named, a size picks among its items: "arizona 20 oz" is three of the four.
