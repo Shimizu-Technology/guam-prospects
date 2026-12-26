@@ -71,6 +71,9 @@ const JOIN = new Set(["or", "and", "nor", "at", "o", "tree"]);
 /** After "free": the buyer means no charge. */
 const FREE_OF_CHARGE = new Set(["delivery", "shipping", "sample", "pickup", "range", "refill", "charge", "trial", "gift", "parking", "on", "with", "cooler", "dispenser"]);
 
+/** A second choice, not a "no": "if you don't have shrimp, crab is fine". "If no nuts, muffins are fine" may be an allergy, so it stays a "no". */
+const FALLBACK = /\bif (?:you|u|yall|you guys|they) (?:dont|do not) (?:have|carry|got) (?:any )?(?=[a-z])(?!.*\bin (?:it|them|this|that|those|these|the)\b)(?=(?:[\w&]+ ){0,3}[\w&]+ ?(?:,|then\b).*\b(?:fine|ok|okay|good|works?|will do|instead|send|get|give)\b)(?!.*\b(?:forget|cancel|skip|nothing|never ?mind)\b)/g;
+
 function fold(text: string): string[] {
   return text
     .normalize("NFKD")
@@ -88,6 +91,7 @@ function fold(text: string): string[] {
     .replace(/([a-z]{3,})-less\b/g, "$1less")
     .replace(/\bg\.\s?f\b\.?/g, "gf")
     .replace(/['’‘`´]/g, "")
+    .replace(FALLBACK, "if short ")
     .replace(/\bf+r+e+\b/g, "free")
     .replace(/\bp(?:ea)?nut?s?\b/g, "peanut")
     .replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|withouth|wthout|withought)\b/g, "without")
@@ -349,8 +353,29 @@ export function dietRequest(text: string, { names = [], isFood }: Options = {}):
   return readWords(typed.trim().split(" "), known) ?? readJapanese(japanese);
 }
 
+/**
+ * They've run out and want more: "Treet is out, need 3 cases for the weekend", "no more Treet on my shelf, need 5 cases".
+ * Not "pork is out, need 3 cases of chicken".
+ */
+export const RAN_OUT = new RegExp([
+  /\b(?:is|are|were|was) (?:all |completely |totally )?out(?= ?[,.;]? ?(?:(?:so|and|we|i|please|pls|can|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about )?\d+ (?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)? ?(?:more |asap |please |pls )?(?:$|[,.;!]|(?:for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?)\b))/,
+  /\bno more (?=(?:[\w&]+ ){1,3}(?:on (?:my|our|the) shel(?:f|ves)|at (?:my|our|the) (?:store|shop|restaurant|place)|in (?:my|our) (?:store|shop|kitchen|freezer|stockroom))\b.*\b(?:need|send|order|get)\b)/,
+].map((said) => said.source).join("|"), "g");
+
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  FALLBACK,
+  RAN_OUT,
+  // "salted or unsalted doesnt matter", "chocolate that wont melt", "my cook quit so I'm ordering", "can your driver drop 2 cases at the gate"
+  /\b(?:doesnt|does not|dont|do not) (?:really )?matter\b(?! (?:anymore|now))|\b(?:that|which|it) (?:wont|doesnt|dont|will not|does not) (?:melt|leak|spill|break|tear|rip|spoil|stick|crack|burn|smear|streak)\b|\b(?:my|our|the) (?:\w+ )?(?:cook|chef|manager|purchaser|buyer|guy|girl|driver|cashier|baker|helper|server|dishwasher|kitchen manager) (?:just )?quit\b|\bdrop (?:me |us )?(?=\d+ ?(?:cases?|cs|boxes|bags?|packs?|pcs|lbs?|gal\w*|bottles?)\b.*\b(?:at|by|to) (?:the|our|my)\b)/g,
+  // "before we fly out", "before it sells out", "texas toast for a grill out", "dont judge"
+  /\b(?:fly|flying|flies|ship|shipping|head|heading|sail|deploy) out\b(?! (?:the|my|our)\b)|\b(?:sells?|selling) out\b|\b(?:grill|cook|camp) out\b|\b(?:dont|do not) (?:judge|laugh|tell (?:my|him|her|anyone))\b/g,
+  // "no problem if frozen"
+  /\bno (?:problem|big deal|issue|worries) (?:if|with|when) (?:its |theyre |it is |they are )?(?:frozen|fresh|chilled|late|early|small|big|large|a little|not \w+)\b/g,
+  // "no gate pass needed"
+  /\bno (?:gate pass|base pass|pass|badge|escort|appointment|reservation|id|forklift|liftgate|lift gate|dock) (?:is )?(?:needed|required|necessary)\b/g,
+  // "nothing fancy, just need regular M&Ms"
+  /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
   /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
   /\b(?:dont|do not|didnt|did not) (?:know|remember|see|mind|deliver|forget|find|you)\b/g,
@@ -421,7 +446,9 @@ const SAYS_NO = new RegExp(
 
 /** The slips that turn "leave this out" into a plain search: "other then Dove", "exept Dove", "witout Dove", "insted of Dove". Lowercase. */
 export function spellNo(typed: string): string {
-  return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct)\b/g, "except")
+  return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|expect(?= for\b))\b/g, "except")
+    // "any cakes accept taro"
+    .replace(/\b((?:any|every|all|everything|anything)(?: \w+){0,3}) accept (?=[a-z])(?!(?:ebt|snap|wic|cards?|credit|checks?|cash|visa|amex|food|payments?)\b)/g, "$1 except ")
     .replace(/\b(?:witout|whitout|witohut|withot|wihtout|wihout|withuot|wthout)\b/g, "without").replace(/\b(?:insted|instaed|insead|intead)\b/g, "instead").replace(/\bbeside (?=[a-z])(?!the |my |our |your |a |an |it\b|us\b|me\b|you\b)/g, "besides ");
 }
 
