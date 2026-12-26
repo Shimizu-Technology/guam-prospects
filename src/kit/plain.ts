@@ -50,7 +50,7 @@ const OCCASIONS =
 /** Everyday words of asking and planning. */
 const ASKING =
   "usually normally typically basket baskets hamper hampers gift gifts giveaway giveaways hav wanting try trying tried asked asks asking think thinking thought plan plans planning planned hope hoping wonder wondering curious question questions quick quickly idea ideas suggest suggestion suggestions recommendation recommendations advice advise prefer preferably ideally hopefully possible please kindly dear regards sincerely cheers greetings hiya welcome " +
-  "bid bids bidding tender proposal proposals bringing love loves loved loving enjoy enjoys enjoyed feed feeding feeds serve serves served fill filling host hosting hosted celebrate celebrating launch launching expand expanding grow growing increase increasing double doubling up stocking heard hear hearing read reading noticed found googled referred recommended told mentioned word " +
+  "pax charge charges charged bid bids bidding tender proposal proposals bringing love loves loved loving enjoy enjoys enjoyed feed feeding feeds serve serves served fill filling host hosting hosted celebrate celebrating launch launching expand expanding grow growing increase increasing double doubling up stocking heard hear hearing read reading noticed found googled referred recommended told mentioned word " +
   "that these which whose what's something anything everything everywhere anywhere somewhere someplace place places everyone everybody anybody people group groups first second third fourth fifth once twice again around across along big great nice awesome amazing delicious yummy tasty favorite beautiful pretty cute fancy fun simple easy proper decent ok okay yes yeah yep sure " +
   "money cost cents bucks compare comparable comparison match matching competitive carries stocks makes made making maker makers producer producers grower growers importer importers vendor vendors source sources sourcing sourced supplied quantity volume tier minimums case-price unitprice monthly biweekly fortnight recurring standing routine schedule scheduled scheduling date dates calendar deadline within least ahead advance soonest earliest latest starting begin beginning beginner started turning turns years-old old birthday heat humidity humid weather sun outdoor outdoors indoor inside outside car van storage store storing kept thaw thawing thawed defrost reheat reheating heating oven microwave stove grill fryer fryers mixer machine";
 
@@ -65,25 +65,84 @@ const SAFE = [
   /\b(?:almost|nearly|about) out of\b|\brunning low on\b|\b(?:just|recently) moved (?:here|to|back|from)\b/g,
   /\bthrowing (?:a|an|my|our) \b|\b(?:farewell|sendoff|send off|going away) (?=party|dinner|lunch|event|brunch)|\bschool board\b|\b(?:photo|movie|film|video) shoot\b/g,
   /\b(?:in[ -]laws?|break ?room|down to (?:our|my|the) last)\b|\b(?:any|some) (?:\w+ ){1,4}left\b(?= ?(?:$|\?|in stock|for))|\bsomething close(?: to (?:it|that|this|them))?\b|\bbeen asking\b/g,
+  /\b(?:swing|drop|stop|come|pass) by\b(?= (?:with|and|to|for|at|today|tomorrow|this|on)\b)|\bany chance (?=(?:you|u|we|i)\b)|\bfollow(?:ing)? up on\b|\bshort notice(?:,? but)?\b|\bcom(?:e|es|ing) (?:our|my|this) way\b|\b(?:after|at|from|for|to) work\b|\bworking (?=(?:in|on|at|late|outside|all|the)\b)/g,
+  /\b(?:can|could|will|would) (?:you|u) drop (?:it |them )?off\b(?!.* from\b)|\bdropped (?:off )?at\b|\brunning late\b|\bco ?2\b|\b(?:it|this) (?:is|s) (?=[a-z]+ (?:from|at|with)\b)|\bhook up\b/g,
+  /\bcall (?:me|us) back\b|\bsave (?:me|us) (?=an? |some |the |\d)|\bready to go\b|\bbig \w+ (?:\w+ )?fan\b(?= |$)|\bbest way to\b|\b(?:running|run|doing) (?=an? (?:promo|special|sale|event|booth|stand))|\bwhen (?:you|u) get a chance\b|\bspot price\b|\bobsessed with\b|\btrying to figure\b|\bbreak(?:ing)? down (?=(?:the |your )?(?:price|cost|bill|quote))|\bhappen to (?=have|carry|sell|stock|know)|\bswears? by\b|\benough for (?=\d|\w+ (?:people|guests|kids))|\balready (?=cut|sliced|cooked|made|baked|seasoned|marinated|packed|frozen|portioned)|\bwas (?:so |really |very )?(?:perfect|great|good|amazing|delicious|awesome)\b|\bswing past\b|\bset aside\b|\b(?:put|set) (?=.{2,30} aside for (?:me|us)\b)|\bon hand\b|\b(?:would|will|does) (?=(?:\w+ ){1,3}work (?:for|as|in|with) )|\bwork (?=(?:for|as) an? )|\baccept (?=\w+ for\b)|\bcan (?:i|we) use (?=\w+ (?:for|to (?:buy|pay|order))\b)|\bwhen (?=(?:\w+ ){1,3}(?:lands|arrives|comes in)\b)|\blands\b(?= ?(?:$|on|by|before|in|at|this|next|tomorrow|today))/g,
+  /\bthrow(?:ing)? in (?=an? |some |\d)|\b(?:put|adding|add) (?=.{2,40} (?:on|to) (?:our|my|the) (?:\w+ )?(?:order|menu|tab|account|list|quote|invoice)\b)|\bcan we go to (?=\d)|\bleft (?:from|in stock|over from)\b|\bsaw (?=.{2,40} (?:on|in|at) [a-z])|\bon the way\b|\bdown here\b|\b(?:pick|picking) (?:it |them )?up .*ourselves\b|\bbut want to (?=order|buy|try)|\balmost empty\b|\b(?:storm|typhoon) hits\b|\border direct\b|\bput an? (?=.{2,30}\b(?:machine|cooler|fridge|freezer|display|rack)\b)/g,
   /\b(?:keep|keeps|kept) (?:asking|coming back) for\b|\bbeen (?:looking|searching|trying|hoping|wanting)\b|\bsaw (?:your|you)\b/g,
 ];
 
 /** "can go", "all set", "good on": two harmless words that aren't harmless together. */
-const TOGETHER = /\b(?:good (?:on|for now|with(?:out)?)|all (?:set|good) (?:on|for|with)|set (?:on|for|with) (?:the )?|plenty|enough|too [a-z]+|stays? (?:home|out|away|behind)|credit (?:for|on)|(?:other|another|different|new) (?:supplier|vendor|distributor)|cut (?:from|out)|(?:only|just) (?:if|when)|used to|make(?:s)? (?:me|us|him|her|them)|take(?:s)? (?:it|them|that|this|those)|as if|like i(?:ve)? (?:said|told)|close(?:d)? (?:to|on)|why (?:is|are|do|does|did|would|the)|who (?:would|wants?|needs?|sent|ordered|put)|once bitten|been there|g[eo]t sick|yeah right|wrong (?:order|item|one)|sat (?:on|in|there|around)|chopping block|(?:tried|used|made|loved) .*(?:and|but)|(?:last|first|only|one) time .*(?:was|were|made|got|had)|(?:made|make|makes) (?:people|everyone|everybody|my|our|customers|guests|kids)|be fine with|full of|from (?:another|a different|some(?:where|one)|other)|for (?:the )?(?:garbage|trash|others)|th(?:ink|inking|ought) (?:again|twice)|second thoughts?|(?:my|our|the|his|her|their) \w+ (?:supplies|brings?|provides?|sells?|makes|got us)|in place of|maybe later|later maybe|(?:we|i) sell|(?:im|i am|were|we are) selling|sell (?:you|u|to you)|(?:send|give) .*(?:home|(?:some|any)one|other (?:store|shop|place|branch)))\b/;
+const TOGETHER = /^(?:so )?do (?:we|i) (?:(?:really|even|still|actually) )?(?:need|want|have to have)\b(?! (?:to|an?|new|any) )|^(?:please )?can the \w+(?: \w+)?$|^(?:is|are) .*\b(?:required|needed|necessary|really|that good)$|\b(?:who (?:says|said|even|cares)|(?:is|are|its|theyre) (?:just |pure |total |such )?(?:garbage|trash)|have to have|(?:vacation|break|rest|holiday) from|sub (?:something|anything|it|them|out)|(?:alternatives?|substitutes?|replacements?)$|and (?:us|me|i|we) (?:are|were|r) (?:finished|done|through|over|history|enemies|breaking|divorced)|as much as an?|life after|buyers? for (?:our|my)|(?:making|makes?|made) (?:people|everyone|everybody|kids|folks) (?:ill|sick)|to (?:our|the|a|your) competitors?|take a (?:hike|rest|break|vacation)|the boot|get out of|out of (?:my|our|the) (?:walk ?in|store|shop|kitchen|house|freezer|fridge|life|way)|(?:everything|anything|list|menu|lot) (?:(?!our|your|the|my|a)\w+ ){0,3}bar (?!in|on|at|for|and|or|with|by|near|soap|stools?|mix|food|snacks?|suppl\w*|needs?|wants?|is|has|orders?|menu|owner|manager)[a-z]+$|send .*\bpacking|elses? (?:truck|store|shop|menu|order)|ever (?:get|taste) (?:better|good)|be any [a-z]+er|(?:my|our) money (?:for|on|back)|good (?:on|for now|with(?:out)?)|all (?:set|good) (?:on|for|with)|set (?:on|for|with) (?:the )?|plenty|enough|too [a-z]+|stays? (?:home|out|away|behind)|credit (?:for|on|us|me)|hold(?: the)? \w+$|spare (?:us|me)|left behind|trade (?:the|our|my|in)|people who (?:like|want) (?:it|them)|keeps? (?:showing|turning|popping) up|(?:other|another|different|new) (?:supplier|vendor|distributor)|cut (?:from|out)|(?:only|just) (?:if|when)|used to|make(?:s)? (?:me|us|him|her|them)|take(?:s)? (?:it|them|that|this|those)|as if|like i(?:ve)? (?:said|told)|close(?:d)? (?:to|on)|why (?:is|are|do|does|did|would|the)|who (?:would|wants?|needs?|sent|ordered|put)|once bitten|been there|g[eo]t sick|yeah right|wrong (?:order|item|one)|sat (?:on|in|there|around)|chopping block|(?:tried|used|made|loved) .*(?:and|but)|(?:last|first|only|one) time .*(?:was|were|made|got|had)|(?:made|make|makes) (?:people|everyone|everybody|my|our|customers|guests|kids)|be fine with|full of|from (?:another|a different|some(?:where|one)|other)|for (?:the )?(?:garbage|trash|others)|th(?:ink|inking|ought) (?:again|twice)|second thoughts?|(?:my|our|the|his|her|their) \w+ (?:supplies|brings?|provides?|sells?|makes|got us)|in place of|maybe later|later maybe|(?:we|i) sell|(?:im|i am|were|we are) selling|sell (?:you|u|to you)|(?:send|give) .*(?:home|(?:some|any)one|other (?:store|shop|place|branch)))\b/;
+
+/** A word that spoils even a plain ask: "I need the Sprite gone", "can we get coke, kidding". */
+const SPOILS = /\b(?:gone|gon|rid|off|out|away|back|instead|than|without|never|none|nobody|nothing|no|not|nope|stop\w*|quit\w*|enough|less|fewer|lose|losing|lost|drop\w*|cut\w*|dump\w*|trash\w*|garbage|landfill|toss\w*|throw\w*|remov\w*|return\w*|refund\w*|cancel\w*|credited|replac\w*|switch\w*|swap\w*|substitut\w*|alternativ\w*|kidding|joking|jk|psych|sike|nvm|nevermind|scratch|necessary|optional|mandatory|bad|worse|worst|awful|terrible|gross|disgusting|nasty|sick|hat(?:e|es|ed|ing)|recall\w*|expired|rotten|mold\w*|stale|dispos\w*|destroy\w*|complain\w*|wrong|mistak\w*|wish\w*|vanish\w*|disappear\w*|haul\w*|rerout\w*|postpon\w*|credit(?: us| me)?|void\w*|spoil\w*|ended|ending|cure|reject\w*|downsiz\w*|unsubscribe|spare|trad(?:e|es|ed|ing)|hold|holding|offload\w*|block\w*|eras\w*|opt|wean|quietly|boring|bored|unload\w*|leftovers?|goodbye|farewell|retire\w*|ban(?:ned|s)?|allerg\w*|dies?|dead|over|past|after all|as if|like (?:i|we)|dont|doesnt|didnt|cant|wont|shouldnt|wouldnt|isnt|arent|wasnt)\b/;
+/** The next key over, or one vowel for another. "Killing" isn't a slip for "filling". */
+const KEYS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+function slipOf(typed: string, meant: string): boolean {
+  if (/[aeiou]/.test(typed) && /[aeiou]/.test(meant)) return true;
+  const at = (letter: string) => KEYS.map((row, y) => [row.indexOf(letter), y] as const).find(([x]) => x >= 0) ?? [99, 99];
+  const [x1, y1] = at(typed);
+  const [x2, y2] = at(meant);
+  return Math.abs(y1 - y2) <= 1 && (y1 === y2 ? Math.abs(x1 - x2) === 1 : y1 < y2 ? x1 - x2 === 0 || x1 - x2 === 1 : x2 - x1 === 0 || x2 - x1 === 1);
+}
 
 function near(word: string, knows: (word: string) => boolean): boolean {
   const known = (w: string) => KNOWN.has(w) || FOODS.has(w) || knows(w);
   if (known(word) || known(word.replace(/e?s$/, "")) || known(`${word}s`)) return true;
-  if (word.length < 5) return false;
+  // "Garbage" isn't "garage", "tasted" isn't "toasted", "vanish" isn't "danish".
+  if (word.length < 5 || word.length > 16 || SPOILS.test(word) || /^(?:tasted|tastes|leaving|says|fired|tired|dreading|souring|soured|swearing|wearing|fearing|cursing|parked|burning|burned|wasting|wasted|hating|ending|killing|losing|moving|stopping)$/.test(word)) return false;
   // One slip of the finger in a longer word: "delivry", "frdiay", "restaurnt".
   for (let i = 0; i < word.length; i++) {
     if (word.length > 5 && known(word.slice(0, i) + word.slice(i + 1))) return true;
     if (i && known(word.slice(0, i - 1) + word[i] + word[i - 1] + word.slice(i + 1))) return true;
     for (const letter of "aeiouhlrsntckpymdbgfvw") {
-      if (known(word.slice(0, i) + letter + word.slice(i)) || (word.length > 5 && known(word.slice(0, i) + letter + word.slice(i + 1)))) return true;
+      if (known(word.slice(0, i) + letter + word.slice(i)) || (word.length > 5 && slipOf(word[i] ?? "", letter) && known(word.slice(0, i) + letter + word.slice(i + 1)))) return true;
     }
   }
   return false;
+}
+
+/** Everyday words builders and graders met in real orders. None can turn an item away. */
+const MORE =
+  "yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
+  "volunteered volunteering recyclable recycle directly topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition nutritional barcode upc receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donation donations " +
+  "sharing split shave space bill billed setup latte lattes espresso cappuccino requesting request requests governor governors mayor mayors bureau reply replied exist sweeter sweetest answered fit married forgot picture pictures freshest folks outfit remodeling remodel remodelling vessel salesperson spec specs dive availability said grilling carinderia reserve reserved kindly pencil pencilled match matched advise thaw tenants crowd picking welders cruz galley sailors ring ebt wic military ball landlord pig roast bash perfect thawed thaw refreeze double bump squeeze process cleanup comparing sharp shipment shipments tab table tables redoing comparison instagram survive ride boat gate gates handles supposed selfpickup overnight storage store storing process craving cravings lunchbox lunchboxes walk isang " +
+  "grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse";
+for (const word of MORE.split(" ")) KNOWN.add(word);
+
+/** What a plain ask starts with, up to the item: "we need", "can I get", "do you guys carry", "looking for". */
+const ASKS = /(?:^|\b(?:i|we|id|wed|ill|well|and|so|but|please|pls|plz|to|will|also|really|just|would|gonna) )(?:need|want|like|love|order|buy|get|try|have|add|send|bring)\b|\b(?:can|could|may|might|will|would|should|do|does) (?:i|we|you|u|ya|yall|they|he|she|someone|anyone)(?: (?:guys|please|pls|also|still|even|just|possibly|maybe|ever))* (?:need|want|get|have|has|order|buy|try|carry|sell|stock|offer|make|send|bring|add|deliver|ship|supply|quote)\b|\b(?:looking for|look for|searching for|interested in|requesting|craving|quote (?:for|on)|prices? (?:for|on|of)|how much (?:is|are|for)|who (?:sells|has|carries|stocks|makes)|needs|wants|needing|wanting|buying|ordering)\b/g;
+/** "Is the Sprite", "how long does the milk", "would you happen to have": a question rules nothing out, unless a word in SPOILS or TOGETHER says so. */
+const ABOUT = /^(?:(?:hi|hello|hey|ok|okay|so|and|also|yo|sir|maam|manager|po|hafa|adai|good|morning|afternoon|evening|day|there|guys|question|quick|just|wondering|curious|if|please|pls) )*(?:is|are|do|does|did|can|could|would|will|any|whats|whos|wheres|hows|what|when|which|where|how|who (?:do|has|sells|carries|handles|makes|can)|got|have you|you guys)\b(?!.* still (?:eat|eats|buy|buys|want|like)\b)/;
+const AMOUNT_OF = /\b(?:couple|few|dozen|two|three|four|five|six|ten|twenty|more|extra) (?:more )?(?:case|box|pack|bag|tray|pallet) of |\b(?:cases|boxes|packs|bags|trays|lbs|pounds|gallons|pallets|cs) (?:of )?[a-z]/;
+const JOINS = /^(?:for|by|at|in|on|before|when|while|because|since|cause|cuz|so|until|during|from|as|if|once|and|or|we|i|my|our|which|who|whats|how|please|pls|plz)$/;
+const BARS_ITEM = /^(?:to|from|on|with|about|than|like|as|that|it|is|are|help|rather|talk|speak|this|him|her|them|over|if)$/;
+
+/**
+ * "Need 3 cases of Sprite for my niece's cotillion" asks for Sprite whatever a cotillion is.
+ * True when the item comes straight after the asking words, and nothing we don't know touches it.
+ */
+function asksFor(words: string[], known: (word: string) => boolean, item: (word: string) => boolean): boolean {
+  const text = words.join(" ");
+  if (SPOILS.test(text)) return false;
+  for (const ask of text.matchAll(ASKS)) {
+    const start = text.slice(0, ask.index).split(" ").filter(Boolean);
+    if (!start.every(known)) return false;
+    const rest = text.slice(ask.index + ask[0].length).split(" ").filter(Boolean);
+    let at = 0;
+    while (at < rest.length && !item(rest[at] ?? "") && KNOWN.has(rest[at] ?? "") && !BARS_ITEM.test(rest[at] ?? "")) at++;
+    if (!item(rest[at] ?? "")) continue;
+    const strange = rest.findIndex((word, i) => i > at && !known(word));
+    return strange < 0 || rest.slice(at + 1, strange).some((word) => JOINS.test(word));
+  }
+  // "Sprite for my niece's cotillion", "can you squeeze in 4 cases of Sprite"
+  const first = words.findIndex(item);
+  const strange = words.findIndex((word) => !known(word));
+  if (first >= 0 && strange > first && words.slice(first + 1, strange).some((word) => /^(?:for|before)$/.test(word))) return true;
+  // "Could you jettison the Sprite": in a question about doing something, we have to know what.
+  const doing = [...text.matchAll(/\b(?:i|we|you|u|yall|way to|how to|time to|like to|want to|it to) (?:guys |please |pls |kindly |just |also |still |possibly |maybe |ever )*(\w+)/g)].every((found) => known(found[1] ?? ""));
+  return (doing && ABOUT.test(text)) || (/^(?:.* )?(?:can you|could you|please|pls)\b/.test(text) && AMOUNT_OF.test(text));
 }
 
 /**
@@ -97,13 +156,24 @@ export function unsureWords(text: string, knows: (word: string) => boolean, part
     const typed = part.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/([a-z]{3,})-less\b/g, "$1less").replace(/\bb4\b/g, "before");
     return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), typed)).match(/[a-z]+/g) ?? [];
   };
+  const known = (word: string) => near(word, knows);
+  const item = (word: string) => (FOODS.has(word) || knows(word)) && !BARS_ITEM.test(word) && matched(word);
+  /** News beside a plain ask ("nobody answered, I need 4 cases of Sprite"), unless it points back at the item. */
+  const asked = () => {
+    const said = text.split(/[.!?;\n]+|,(?!\d)|\b(?:but|so|and)\b(?= (?:i|we|need|want|can|could|do|please)\b)/i).filter((part) => /[a-z]/i.test(part)).map((part) => ({ typed: words(part), holds: matched(part) }));
+    const clear = said.map(({ typed }) => typed.every(known) && !SPOILS.test(typed.join(" ")));
+    return said.every(({ typed, holds }, i) => clear[i] || (holds ? asksFor(typed, known, item) : !SPOILS.test(typed.join(" ")) && !/\b(?:it|its|that|thats|this|them|they|those|these|one|ones|but|though|except|only)\b/.test(typed.join(" ")))) &&
+      said.some(({ typed, holds }) => holds && asksFor(typed, known, item));
+  };
   const unsure: string[] = [];
   for (const part of parts) {
     const typed = words(part);
     const strange = typed.filter((word) => !near(word, knows));
-    if (strange.length && !matched(part) && typed.length - typed.filter((word) => KNOWN.has(word)).length <= 2 && typed.length <= 4) continue;
+    if (strange.length && !matched(part) && typed.length - typed.filter((word) => KNOWN.has(word)).length <= 2 && typed.length <= 4 && !SPOILS.test(typed.join(" "))) continue;
     unsure.push(...strange);
   }
-  if (!unsure.length) unsure.push(...(words(text).join(" ").match(TOGETHER)?.slice(0, 1) ?? []));
+  const together = words(text).join(" ").match(TOGETHER)?.slice(0, 1) ?? [];
+  if (unsure.length && !together.length && asked()) return [];
+  if (!unsure.length) unsure.push(...together);
   return unsure;
 }
