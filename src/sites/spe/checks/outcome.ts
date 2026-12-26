@@ -1,17 +1,18 @@
 import { search } from "../find";
 
-/** Where a search leads, in one line: the lines it shows, then how the message is written. */
+/** Where a search leads, in one line: the lines it shows, then what the message carries and under which subject. */
 export function outcome(query: string): string {
-  const { found, alcohol, diet, topic, other } = search(query);
+  const { found, exact, alcohol, diet, topic } = search(query);
   const [first] = found;
-  const plain = found.length > 0 && !first!.word && first!.text === undefined;
-  const lines = plain && found.length > 4 ? `all ${found.every(({ line }) => line.group === "food") ? "food" : "supplies"}` : found.map(({ line, maybe }) => line.id + (maybe ? "?" : "")).join(" ");
+  const subject = first?.subject;
+  const lines = found.length > 4 ? `all ${found.every(({ line }) => line.group === "food") ? "food" : found.every(({ line }) => line.group === "goods") ? "supplies" : "lines"}` : found.map(({ line, maybe }) => line.id + (maybe ? "?" : "")).join(" ");
   return [
     lines || "nothing",
+    first && !exact && "close",
     alcohol && "alcohol",
     diet && "diet",
     topic,
-    !first ? ("product" in other ? "by name" : "topic" in other && other.brief ? "as typed, then help" : "as typed") : first.text !== undefined ? (first.brief ? "as typed, then help" : "as typed") : first.sized ? "short, sized" : "short",
+    !subject || "topic" in subject ? "as typed, no subject" : "product" in subject ? "by name" : subject.text !== undefined ? (subject.lines.length > 1 ? "as typed, every line" : "as typed") : "short",
   ]
     .filter(Boolean)
     .join(" · ");

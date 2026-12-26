@@ -13,7 +13,7 @@ export function Home() {
       <Scene />
 
       <section className="spe-aisle" data-place="aisle">
-        <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} sizes="(max-width: 899px) 100vw, 45vw" className="spe-aisle-photo" fallback={<Storefront />} />
+        <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} caption={t(store.frontCap)} sizes="(max-width: 899px) 100vw, 45vw" className="spe-aisle-photo" fallback={<Storefront />} />
         <Prose title={t(copy.shelfTitle)}>
           <p>{t(copy.shelfBody)}</p>
           <p>

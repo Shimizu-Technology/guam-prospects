@@ -20,7 +20,6 @@ export function Scene() {
   const [picked, setPicked] = useState<GoodsId | null>(null);
   const [trip, setTrip] = useState(0);
   const item = picked ? line(picked) : null;
-  const airOnly = item?.route === "air";
 
   function pick(id: GoodsId) {
     setPicked(id);
@@ -41,10 +40,10 @@ export function Scene() {
   }
 
   const planeCargo: GoodsId[] = picked ? [picked, picked, picked] : ["fish", "produce", "tofu"];
-  const shipCargo: GoodsId[] = picked && !airOnly ? [picked, picked, picked, picked] : ["rice", "soy", "noodles", "seaweed"];
+  const shipCargo: GoodsId[] = picked ? [picked, picked, picked, picked] : ["rice", "soy", "noodles", "seaweed"];
 
   return (
-    <section ref={scene} className="spe-scene" data-place="scene" data-trip={trip > 0 || undefined} data-air-only={airOnly || undefined}>
+    <section ref={scene} className="spe-scene" data-place="scene" data-trip={trip > 0 || undefined}>
       <div className="spe-view">
         <h1 className="spe-h1">
           <span>{t(copy.air)} </span>
@@ -59,7 +58,7 @@ export function Scene() {
           <div key={`p${trip}`} className="spe-plane">
             <Plane cargo={planeCargo} />
           </div>
-          <div key={airOnly ? "docked" : `s${trip}`} className="spe-ship">
+          <div key={`s${trip}`} className="spe-ship">
             <Ship cargo={shipCargo} />
           </div>
         </div>
@@ -72,7 +71,7 @@ export function Scene() {
           <>
             <h2>{t(item.name)}</h2>
             <p>{t(copy.picked)}</p>
-            <button type="button" className="spe-button" onClick={() => ask({ line: item.id })}>
+            <button type="button" className="spe-button" onClick={() => ask({ lines: [item.id] })}>
               {t(copy.ask)}
             </button>
           </>

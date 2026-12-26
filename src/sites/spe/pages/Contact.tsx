@@ -60,9 +60,8 @@ export function Contact() {
         <div>
           <h2>{t(copy.retail)}</h2>
           <p>{t(copy.retailFor)}</p>
-          <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} sizes="(max-width: 420px) 100vw, 380px" className="spe-door-photo" fallback={<Storefront />} />
+          <ConceptPhoto name="storefront" alt={plain(store.frontAlt)} caption={t(store.frontCap)} sizes="(max-width: 420px) 100vw, 380px" className="spe-door-photo" fallback={<Storefront />} />
           <div className="spe-door-facts">
-            <p className="spe-company">{t(store.title)}</p>
             <dl>
               {row(
                 t(copy.address),

@@ -17,7 +17,7 @@ source = pathlib.Path(sys.argv[1])
 
 used = set()
 for path in [*SITE.rglob("*.ts"), *SITE.rglob("*.tsx")]:
-    if path.name == "find.ts" or path.parent.name == "checks":
+    if path.name in ("find.ts", "readings.ts") or path.parent.name == "checks":
         continue
     text = path.read_text(encoding="utf-8")
     # Search words only show after a buyer types them, and comments never do.

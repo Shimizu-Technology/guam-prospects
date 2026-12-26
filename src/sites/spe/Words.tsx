@@ -10,9 +10,9 @@ const together = (text: ReactNode, key: number) => (
   </span>
 );
 
-/** Where a buyer's own Japanese may break: a new phrase starts where kana gives way to kanji, katakana or a letter, or before あります. */
+/** Where a buyer's own Japanese may break: a new phrase starts where kana gives way to kanji, katakana or a letter, or before あります. An お or ご stays with its word. */
 const typed = (text: string) =>
-  text.replace(/(?<=[\u3041-\u309f、。？！])(?=[\u30a1-\u30fa\u3400-\u9fffA-Za-z0-9])|(?<=[はがをのに])(?=あり|ござ|ほし|おね|くだ)/g, "\u200b");
+  text.replace(/(?<=[\u3041-\u309f、。？！])(?<![おご])(?=[\u30a1-\u30fa\u3400-\u9fffA-Za-z0-9])|(?<=[はがをのにでとも、。])(?=あり|ござ|ほし|おね|くだ|[おご][\u3400-\u9fff])/g, "\u200b");
 
 /**
  * One line of copy. Japanese may break only where copy.ts marks a "|", so each phrase is held

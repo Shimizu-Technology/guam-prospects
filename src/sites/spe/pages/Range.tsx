@@ -96,24 +96,20 @@ export function Range() {
     write({ show: value === "all" ? "" : value, ...(nothing && { q: "" }) });
   }
 
-  /** How many, and how sure. The heading only counts and quotes; the note says what was matched. */
+  /** How many, and how close. The heading only counts and quotes, and the line under it says what to do. */
   function status(): ReactNode {
     const [first] = found;
-    if (!searching || !first) return null;
+    if (!first) return null;
+    if (!searching) return <span>{t(copy.pickOne)}</span>;
     const one = found.length === 1;
     const { exact, diet, on } = result;
+    const quoted = on ?? [typed];
+    const w = lang === "ja" ? quoted.map((word) => `「${word}」`).join("") : quoted.map((word, i) => `${i === 0 ? "" : i === quoted.length - 1 ? " and " : ", "}“${word}”`).join("");
     const heading = exact ? (one ? copy.match : copy.matches) : one ? copy.close : copy.closest;
-    const maybe = found.some((entry) => entry.maybe);
-    let note: Pair | null = null;
-    if (diet) note = copy.cantTell;
-    else if (on && on.length > 1) note = copy.several;
-    else if (on) note = maybe ? (one ? copy.couldWord : copy.couldWordMany) : one ? copy.belongsWord : copy.belongsWordMany;
-    else if (maybe) note = one ? copy.could : copy.couldMany;
-    else if (first.word) note = one ? copy.belongs : copy.belongsMany;
     return (
       <>
-        <strong>{t(heading, { n: String(found.length), q: typed })}</strong>
-        {note && <span>{t(note, { n: String(found.length), w: (on ?? []).join(lang === "ja" ? "」「" : "” and “") })}</span>}
+        <strong>{t(heading, { n: String(found.length), w })}</strong>
+        <span>{t(diet ? copy.cantTell : copy.pickOne)}</span>
       </>
     );
   }
@@ -133,12 +129,13 @@ export function Range() {
   }
 
   // Seventeen lines, or the five supplies, leave one place free at two, three and six across.
-  const roomForOne = (found.length + 1) % 6 === 0;
+  const asksFirst = searching && found.length > 0 && !result.exact;
+  const roomForOne = !asksFirst && (found.length + 1) % 6 === 0;
   const other = (strip: boolean) => (
     <OtherAsk
       strip={strip}
       title={t(result.alcohol ? copy.alcoholTitle : copy.elseTitle)}
-      label={t("product" in result.other ? copy.elseAsk : copy.ask)}
+      label={t(searching ? copy.emptyAsk : copy.elseAsk)}
       onClick={() => ask(result.other)}
     />
   );
@@ -150,7 +147,7 @@ export function Range() {
         title={t(copy.title)}
         lead={t(copy.lead)}
         action={
-          <button type="button" className="spe-link" onClick={() => ask({ topic: "general" })}>
+          <button type="button" className="spe-link" onClick={() => ask(typed ? result.other : { topic: "general" })}>
             {t(copy.askFirst)}
           </button>
         }
@@ -189,10 +186,13 @@ export function Range() {
             {status()}
           </p>
         </div>
+        {/saipan|サイパン/i.test(typed.normalize("NFKC")) && <p className="spe-saipan">{t(copy.saipan)}</p>}
         {found.length > 0 ? (
           <>
+            {/* Only close: asking comes first. */}
+            {asksFirst && other(true)}
             <Shelf found={found} extra={roomForOne ? other(false) : undefined} />
-            {!roomForOne && other(true)}
+            {!asksFirst && !roomForOne && other(true)}
           </>
         ) : (
           <div className="spe-empty">

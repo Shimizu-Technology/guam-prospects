@@ -26,7 +26,7 @@ export function Opening() {
           <p>{t(copy.equipBody)}</p>
         </Prose>
         <Shelf
-          found={[{ line: line("kitchen") }, { line: line("foodpack") }]}
+          found={(["kitchen", "foodpack"] as const).map((id) => ({ line: line(id), subject: { lines: [id] } }))}
           extra={<OtherAsk title={t(copy.elseTitle)} label={t(copy.elseAsk)} onClick={() => ask({ product: "" })} />}
         />
       </section>

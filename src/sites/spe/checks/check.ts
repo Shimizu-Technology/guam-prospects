@@ -1,8 +1,9 @@
 import { search } from "../find";
 import { LINES } from "../goods";
-import { about, message, starter } from "../message";
+import { message, starter } from "../message";
 import type { Lang, Subject } from "../lang";
-import { LEAVE_OUT, LEFTOVERS, MESSAGES, SAME, SEARCHES } from "./cases";
+import type { Route } from "../message";
+import { INSIDE, LEAVE_OUT, LEFTOVERS, MESSAGES, NOT_THIS, SAME, SEARCHES } from "./cases";
 import { outcome } from "./outcome";
 
 let wrong = 0;
@@ -14,34 +15,41 @@ function check(group: string, what: string, got: string, want: string) {
   if (wrong <= 60) console.log(`${group}: ${what}\n  want ${JSON.stringify(want)}\n  got  ${JSON.stringify(got)}`);
 }
 
-/** Every way of asking after a search: each line it shows, and the by-name option beside them. */
+/** Every way of asking after a search: each line it shows, and the general way in beside them. */
 const asks = (query: string): Subject[] => {
   const { found, other } = search(query);
-  return [...found.map(({ line, word, sized, text, brief }) => ({ line: line.id, word, sized, text, brief })), other];
+  return [...found.map(({ subject }) => subject), other];
 };
-const preview = (subject: Subject, lang: Lang) => message(subject, lang, { route: "either", text: starter(subject, lang), business: "Test Kitchen", reply: "chef@example.com" });
+const untouched = { route: "either" as Route, business: "Test Kitchen", reply: "chef@example.com" };
+const LABEL = { en: "Question from the website:", ja: "ウェブサイトからのお問い合わせ：" };
+const ROUTE = /Air or sea|By air|By sea|輸送のご希望|^航空便$|^船便$/m;
 
-/** Written apart from the finder's own list: these may go missing from the two ends of a search, and nothing else may. */
-const FILLER =
-  /^(?:do|does|you|have|has|got|carry|sell|the|an?|any|some|please|need|want|i|we|is|are|there|of|hi|hello|thanks?|すみません|こんにちは|はありますか|ありますか|がありますか|を探しています|探しています|を探してます|が欲しいです|がほしいです|が欲しい|がほしい|が必要です|をお願いします|お願いします|をください|を下さい|ください|下さい|ですか|です|は|が|を|の|も|か|ある|あります)$/i;
-const name = (text: string) => flat(text).trim().replace(/\s*[&,]\s*/g, " and ");
-const flat = (text: string) => text.normalize("NFKC").toLowerCase();
-/** The whole search, or the whole search with nothing but filler taken off its ends. */
-function kept(query: string, written: string): boolean {
-  if (written.includes(query.trim())) return true;
-  const inside = flat(written);
-  const parts = flat(query).match(/[a-z0-9'’]+|[^a-z0-9'’]/g) ?? [];
-  const filler = (some: string[]) => {
-    const rest = some.join("").replace(/[\s?!.,;:。、？！]+/g, " ").trim();
-    return rest === "" || rest.split(" ").every((word) => FILLER.test(word)) || FILLER.test(rest.replaceAll(" ", ""));
-  };
-  for (let from = 0; from < parts.length && filler(parts.slice(0, from)); from += 1) {
-    for (let to = parts.length; to > from; to -= 1) {
-      if (filler(parts.slice(to)) && inside.includes(parts.slice(from, to).join("").trim())) return true;
+/**
+ * Nothing a buyer types may go missing or change. Either the draft and the finished message are their
+ * text, word for word, or the search was a bare name and the name is on the item's row.
+ */
+function problem(query: string, more: boolean): string | null {
+  const typed = query.trim();
+  for (const subject of asks(query)) {
+    for (const lang of ["en", "ja"] as Lang[]) {
+      const draft = starter(subject, lang);
+      const sent = message(subject, lang, { ...untouched, text: draft });
+      const [row = "", ...rest] = sent.split("\n");
+      if ("text" in subject && subject.text !== undefined) {
+        if (draft !== typed) return `the draft is "${draft}"`;
+        if (rest.join("\n") !== `\n${LABEL[lang]}\n${typed}\n\nTest Kitchen\nchef@example.com`) return `something was added: ${sent}`;
+        if (row.includes(typed) && typed.length > 8) return "their words are on the item's row too";
+        continue;
+      }
+      if (more) return `a request became a standard question: ${sent}`;
+      if (ROUTE.test(sent)) return "a route nobody tapped";
+      const own = "lines" in subject && LINES.filter(({ id }) => subject.lines.includes(id)).some(({ name }) => [name.en, name.ja].some((text) => flat(text) === flat(typed)));
+      if (!own && !row.includes(typed)) return `the name is missing: ${row}`;
     }
   }
-  return false;
+  return null;
 }
+const flat = (text: string) => text.replaceAll("|", "").normalize("NFKC").toLowerCase().replace(/\s*(?:&|,|\band\b)\s*/g, " ").trim();
 
 for (const [query, want] of SEARCHES) check("searches", `"${query}"`, outcome(query), want);
 
@@ -67,10 +75,10 @@ for (const entry of LINES) {
 for (const entry of LINES) {
   if (entry.group !== "food") continue;
   for (const word of [...words(entry.words), ...words(entry.maybe)]) {
-    if (/^(?:sugar|salt)$/i.test(word)) continue;
+    if (/^(?:sugar|salt|砂糖|塩|しお|さとう)$/i.test(word)) continue;
     for (const frame of LEAVE_OUT) {
       // Each word with the wording of its own language.
-      if (/^[a-z ]+$/i.test(word) !== /^[a-z{} ]+$/.test(frame)) continue;
+      if (/^[a-z' ]+$/i.test(word) !== /^[a-z{} ]+$/.test(frame)) continue;
       const query = frame.replace("{x}", word);
       const { found, diet, other } = search(query);
       check("foods to leave out", `"${query}"`, `${found.length} ${diet} ${"text" in other && other.text}`, `0 true ${query}`);
@@ -78,35 +86,39 @@ for (const entry of LINES) {
   }
 }
 
-// Nothing a buyer types may go missing: the draft and the finished message both carry it.
-const lost: string[] = [];
-const group = new Set(["food", "ingredient", "grocery", "食品", "食材", "食料品", "supply", "supplies", "good", "goods", "nonfood", "用品", "備品", "日用品"]);
-const tryAll = (query: string) => {
-  counts["lost words"] = (counts["lost words"] ?? 0) + 1;
-  // A question or a request stands alone. A few words get the one fixed line, and only that line.
-  const asked = /[?？]|\b(?:how|what|do you|need|want|please)\b|(?:ます|ください|たいです)$/i.test(query);
-  for (const subject of asks(query)) {
-    for (const lang of ["en", "ja"] as Lang[]) {
-      // Typing a line's own name in the other language still names that line.
-      if ("line" in subject && !subject.word && !subject.text && (["en", "ja"] as Lang[]).some((either) => name(about(subject, either)) === name(query))) continue;
-      const draft = "product" in subject ? `${subject.product}\n${starter(subject, lang)}` : `${about(subject, lang)}\n${starter(subject, lang)}`;
-      if (!kept(query, draft) || !kept(query, preview(subject, lang))) return void lost.push(query);
-      if ("text" in subject && subject.text && asked && starter(subject, lang) !== query.trim()) return void lost.push(`${query} (something was added)`);
-      if ("line" in subject && subject.sized && /What sizes|入数/.test(draft)) return void lost.push(`${query} (asks for sizes again)`);
-    }
+// Part of a longer word isn't the thing: タコライス isn't rice.
+for (const word of new Set(every)) {
+  if (/[a-z]/i.test(word)) continue;
+  for (const frame of INSIDE) {
+    const query = frame.replace("{x}", word);
+    const { found, exact } = search(query);
+    check("inside a longer word", `"${query}"`, found.length && exact ? ids(query) : "", "");
   }
+}
+
+// What was ruled out is never the answer.
+for (const [query, never] of NOT_THIS) check("ruled out", `"${query}" without ${never}`, String(ids(query).split(" ").includes(never)), "false");
+
+// The lost-words test, on the draft and the message, whichever way in.
+const group = new Set(["food", "ingredient", "grocery", "食品", "食材", "食料品", "supply", "supplies", "good", "goods", "nonfood", "用品", "備品", "日用品", "厨房用品・日用品"]);
+const lost: string[] = [];
+const keep = (query: string, more: boolean) => {
+  counts["lost words"] = (counts["lost words"] ?? 0) + 1;
+  const wrongs = problem(query, more);
+  if (wrongs) lost.push(`${query}: ${wrongs}`);
 };
-for (const word of new Set(every)) for (const frame of ["{x}", ...LEFTOVERS]) if (!(frame === "{x}" && group.has(word.toLowerCase()))) tryAll(frame.replace("{x}", word));
-for (const [query] of SEARCHES) if (!search(query).found.every(({ word, text }) => word === undefined && text === undefined) || search(query).found.length < 5) tryAll(query);
+for (const word of new Set(every)) {
+  if (!group.has(word.toLowerCase())) keep(word, false);
+  for (const frame of LEFTOVERS) keep(frame.replace("{x}", word), true);
+}
+for (const [query, want] of SEARCHES) if (!group.has(query.toLowerCase())) keep(query, !want.endsWith("short"));
 if (lost.length) {
   wrong += lost.length;
   console.log(`lost words: ${lost.length}\n  ${lost.slice(0, 60).join("\n  ")}`);
 }
 
 for (const { subject, route, ...want } of MESSAGES) {
-  for (const lang of ["en", "ja"] as Lang[]) {
-    check("messages", `message (${lang})`, message(subject, lang, { route, text: starter(subject, lang), business: "Test Kitchen", reply: "chef@example.com " }), want[lang]);
-  }
+  for (const lang of ["en", "ja"] as Lang[]) check("messages", `message (${lang})`, message(subject, lang, { route, text: starter(subject, lang), business: "Test Kitchen", reply: "chef@example.com " }), want[lang]);
 }
 console.log(`${Object.entries(counts).map(([name, count]) => `${count} ${name}`).join(", ")}: ${wrong} wrong.`);
 if (wrong) throw new Error("Search or message check failed.");

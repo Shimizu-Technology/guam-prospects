@@ -14,6 +14,12 @@ const remembered = { business: "", reply: "" };
 /** What was written about one thing, kept for the visit. It belongs to that thing and that search only. */
 const drafts = new Map<string, { product: string; route: Route; text: string }>();
 
+/** Something that looks like a phone number or an email, however it's typed: full-width digits, brackets, both at once. */
+const canReplyTo = (reply: string) => {
+  const typed = reply.normalize("NFKC");
+  return /\d(?:[\s().+ー−-]*\d){6,}/.test(typed) || /[^\s@]+@[^\s@]+\.[^\s@]{2,}/.test(typed);
+};
+
 /** A label, its box, and what is missing, in the page's language. The browser's own message follows the phone's. */
 function Field({ label, error, children }: { label: ReactNode; error?: ReactNode; children: (props: { "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode }) {
   const id = useId();
@@ -36,15 +42,15 @@ function Field({ label, error, children }: { label: ReactNode; error?: ReactNode
  */
 export function Ask({ subject, onClose }: { subject: Subject; onClose: () => void }) {
   const { t, plain, lang } = useSite();
-  const item = "line" in subject ? line(subject.line) : null;
+  const items = "lines" in subject ? subject.lines.map(line) : [];
   const byName = "product" in subject;
-  const topic = "topic" in subject ? subject.topic : null;
+  const topic = "topic" in subject;
   const opener = starter(subject, lang);
 
   const key = `${lang} ${JSON.stringify(subject)}`;
   const draft = drafts.get(key);
   const [product, setProduct] = useState(draft?.product ?? (byName ? subject.product : ""));
-  const [route, setRoute] = useState<Route>(draft?.route ?? item?.route ?? "either");
+  const [route, setRoute] = useState<Route>(draft?.route ?? "either");
   const [text, setText] = useState(draft?.text ?? opener);
   const latest = useRef({ product, route, text });
   useEffect(() => {
@@ -88,9 +94,10 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
     e.preventDefault();
     const gaps: Partial<Record<Need, Pair>> = {};
     if (byName && !product.trim()) gaps.product = copy.needProduct;
-    if (!text.trim()) gaps.text = copy.needQuestion;
+    if (!byName && !text.trim()) gaps.text = copy.needQuestion;
     if (!business.trim()) gaps.business = copy.needBusiness;
     if (!reply.trim()) gaps.reply = copy.needReply;
+    else if (!canReplyTo(reply)) gaps.reply = copy.checkReply;
     setMissing(gaps);
     const first = Object.keys(gaps)[0];
     if (first) {
@@ -131,11 +138,13 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
             <div className="spe-about">
               {!byName && (
                 <p className="spe-about-name">
-                  {item && <Goods id={item.id} />}
+                  {items.slice(0, 3).map(({ id }) => (
+                    <Goods key={id} id={id} />
+                  ))}
                   <span>{about(asked, lang)}</span>
                 </p>
               )}
-              {item && <p>{t(item.parent)}</p>}
+              {items.length === 1 && <p>{t(items[0]!.parent)}</p>}
               <p>
                 {t(copy.goesTo)}
                 {colon}
@@ -160,13 +169,13 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                 </div>
               </fieldset>
             )}
-            <Field label={t(copy.question)} error={missing.text && t(missing.text)}>
+            <Field label={t(byName ? copy.questionOptional : copy.question)} error={missing.text && t(missing.text)}>
               {(state) => (
                 <textarea
                   {...state}
                   name="text"
                   rows={Math.max(3, opener.split("\n").length + 2)}
-                  required
+                  required={!byName}
                   value={text}
                   placeholder={opener ? undefined : plain(copy.questionHint)}
                   onChange={(e) => (setText(e.target.value), fixed("text"))}
