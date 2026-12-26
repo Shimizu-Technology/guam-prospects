@@ -274,6 +274,8 @@ export interface Found {
   routes: Route[];
   /** Codes of the packs they said no to, which aren't shown on their row. */
   without: Set<string>;
+  /** The items they said no to, so no advice names one. */
+  refused: Set<string>;
   /** Every row was typed by its name, model or code, whatever else was said. */
   exact: boolean;
   /** The code printed for two things was typed. */
@@ -442,6 +444,8 @@ const TOGETHER_FINE = new RegExp(
     String.raw`mixing ratios?`,
     String.raw`(?:bar|floor|sink) drains?|drain (?:mats?|fl(?:y|ies))`,
     String.raw`pan tastic`,
+    // "5 oasis 146 ko": my five.
+    String.raw`(?<=\d )ko`,
     String.raw`errors? e ?\d+`,
     String.raw`yu ?os ma ?ase`,
   ].map((s) => `\\b${s}\\b`).join("|"),
@@ -459,7 +463,7 @@ const isListed = (said: string) => parts(said).map(readPart).some((r) => r.group
 /** What isn't plain searching or ordering. Beside a match, it means nothing is listed until they ask to see it. */
 function doubts(asked: string, repair: boolean): string[] {
   // One combined order is still an order.
-  const wish = asked.replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
+  const wish = asked.replace(/\bstrictly\b/gi, "only").replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
   const read = parts(wish).map(readPart);
   const other = wish.replace(ASKING, " ").match(/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+/gu);
   if (other) return other;
@@ -505,7 +509,7 @@ export function find(query: string): Found | null {
   if (!asked) return null;
 
   const need = needs(asked);
-  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
+  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
   const { ids: refused, packs: without, only, unproven, rest: wish, unread: no } = ruledOut(asked);
   // "Won't drain" is a fault, not a choice.
   const unread = no && !need.includes("repair");
@@ -588,7 +592,7 @@ export function find(query: string): Found | null {
   const kept = (list: Product[]) => list.filter((p) => !refused.has(p.id)).map((p) => leftOf(p, refused, without, only));
   rows = kept(rows);
   const held = unsure.length > 0 || (unread && !nothingLeft && need.length === 0) ? plainMatches(wish, unsure) : [];
-  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, exact, shared, unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
+  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
 }
 
 /** A row with only the packs they'd take, and what to say about them. A pack they said no to isn't named. */
@@ -624,7 +628,10 @@ function plainMatches(wish: string, unsure: string[]): string[] {
   // "We outgrew Smartpower": a word we don't know, said about it.
   const strange = (part: string) => (all.length > 1 || /\b(?:i|we|they|he|she|you|u|it|my|our)\b/i.test(part)) && unsure.some((w) => ` ${plain(part)} `.includes(` ${w.trim()} `));
   const clear = all.filter((part) => plainly.has(short(part)) && !strange(part));
-  const named = search(all.filter((part) => !clear.includes(part)).map(readPart), "");
+  const others = all.filter((part) => !clear.includes(part));
+  // An "only" in a part that isn't clear is about all of them.
+  if (others.some((part) => /\b(?:only|just|strictly)\b/i.test(part))) return [];
+  const named = search(others.map(readPart), "");
   // SMARTPOWER's sanitizer is chlorine too.
   return clear.length === 0 ? [] : search(clear.map(readPart), "").filter((id) => !named.includes(id) && !(id === "smartpower" && named.includes("ultra-san")));
 }

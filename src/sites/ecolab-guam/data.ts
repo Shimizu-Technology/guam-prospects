@@ -32,6 +32,8 @@ export interface Reading {
   ink: "dark" | "light";
   /** Said first: whether it's in range. */
   verdict: string;
+  /** Said beside the verdict, where the number is one the label allows for something narrower. */
+  beside?: string;
   /** The one thing to do, starting with a verb. */
   act: string;
   why: string;
@@ -66,7 +68,7 @@ const REMAKE = "Prepare fresh sanitizer at 200\u00a0ppm.";
 export const LOG_IT = "Log the number your kit shows.";
 /** Why 150 is a stop here, though the label has directions for it. */
 export const RANGE_USED =
-  "The label allows 150 for E.\u00a0coli and Staph, in water up to 400\u00a0ppm hardness. We use 200 to 400, which also covers Listeria, Salmonella and E.\u00a0coli\u00a0O157:H7."; // f11 f16
+  "The label allows 150 only for E.\u00a0coli and Staph, in water up to 400\u00a0ppm hardness. This page uses 200 to 400, which also covers Listeria, Salmonella and E.\u00a0coli\u00a0O157:H7."; // f11 f16
 /** Before the third sink. */
 export const FIRST = ["Remove food.", "Wash with detergent.", "Rinse with drinking water.", "Then sanitize."]; // f16
 export const HARDNESS = "For water up to 500 ppm hardness."; // f16
@@ -86,9 +88,9 @@ export const TESTS: Record<TestId, StripTest> = {
     readings: [
       { mark: "0", color: "#F1EDE6", ink: "dark", verdict: "Stop.", act: "Adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${LOG_IT}`, out: true },
       { mark: "1", to: "49", color: "#DAD3E0", ink: "dark", verdict: "Stop.", act: "Adjust the dispenser.", why: `The label’s lowest is 50. Test the rinse again. ${LOG_IT}`, out: true },
-      { mark: "50", to: "99", word: "below target", color: "#B5A8C8", ink: "dark", verdict: "Allowed, but low.", act: "Adjust the dispenser toward 100. Then test again.", why: `50 is the lowest the label allows. ${DRY} ${LOG_IT}` },
+      { mark: "50", to: "99", word: "below target", color: "#B5A8C8", ink: "dark", verdict: "Below target.", act: "Adjust the dispenser toward 100. Then test again.", why: `It’s inside the label’s limits: 50 is the lowest it allows. ${DRY} ${LOG_IT}` },
       { mark: "100", word: "target", color: "#685990", ink: "light", verdict: "On target.", act: DRY, why: `100 is the label’s target. ${LOG_IT}` },
-      { mark: "101", to: "200", word: "above target", color: "#46397A", ink: "light", verdict: "Allowed, but high.", act: "Adjust the dispenser toward 100. Then test again.", why: `200 is the highest the label allows. ${DRY} ${LOG_IT}` },
+      { mark: "101", to: "200", word: "above target", color: "#46397A", ink: "light", verdict: "Above target.", act: "Adjust the dispenser toward 100. Then test again.", why: `It’s inside the label’s limits: 200 is the highest it allows. ${DRY} ${LOG_IT}` },
       { mark: "200", past: "Over", color: "#211B44", ink: "light", verdict: "Stop.", act: "Adjust the dispenser.", why: `The label’s highest is 200. Test the rinse again. ${LOG_IT}`, out: true },
     ],
   },
@@ -105,7 +107,7 @@ export const TESTS: Record<TestId, StripTest> = {
     readings: [
       { mark: "0", color: "#F3B63F", ink: "dark", verdict: "Stop.", act: REMAKE, why: `This is below the label’s range. Test the new sink. ${LOG_IT}`, out: true },
       { mark: "1", to: "149", color: "#D6B747", ink: "dark", verdict: "Stop.", act: REMAKE, why: `This is below the label’s range. Test the new sink. ${LOG_IT}`, out: true },
-      { mark: "150", to: "199", word: "too low", color: "#A9B25A", ink: "dark", verdict: "Stop.", act: REMAKE, why: `${RANGE_USED} Test the new sink. ${LOG_IT}`, out: true },
+      { mark: "150", to: "199", word: "too low", color: "#A9B25A", ink: "dark", verdict: "Stop.", beside: "Below our 200\u00a0ppm target.", act: REMAKE, why: `${RANGE_USED} Test the new sink. ${LOG_IT}`, out: true },
       { mark: "200", to: "399", word: "in range", color: "#7CA875", ink: "dark", verdict: "In range.", act: WET, why: `Drain thoroughly and air dry. No rinse. ${HARDNESS} ${FRESH} ${LOG_IT}` },
       { mark: "400", word: "highest", color: "#2B7063", ink: "light", verdict: "In range.", act: WET, why: `Drain thoroughly and air dry. No rinse. 400 is the highest the label allows, ${HARDNESS.replace("For", "for")} ${FRESH} ${LOG_IT}` },
       { mark: "400", past: "Over", color: "#14434C", ink: "light", verdict: "Stop.", act: REMAKE, why: `The label’s highest is 400. Test the new sink. ${LOG_IT}`, out: true },
@@ -120,6 +122,8 @@ export const COLORS_NOTE = "Colors are decoration only.";
 
 export const WHAT_WE_DO = "Commercial dish machines, sanitizers and laundry supplies."; // f8 f12
 export const WHO = "Ecolab’s Guam office, in Harmon."; // f2
+/** The same on a phone, where the header has no room for the number. */
+export const WHO_SHORT = "Guam office, Harmon:"; // f2 f3
 
 /** All three sanitizers' labels print this line for medical emergencies. */
 export const EMERGENCY = { line: "1-800-328-0026", href: "tel:+18003280026" } as const;
@@ -131,7 +135,7 @@ export const EMERGENCY = { line: "1-800-328-0026", href: "tel:+18003280026" } as
 export const FIRST_AID: Record<Route, { from: string; short: string; first: string; then: string }> = {
   eyes: {
     from: "Eyes",
-    short: "Rinse slowly and gently with water for 15 to 20\u00a0minutes. Take out contact lenses after the first\u00a05.",
+    short: "Hold the eye open. Rinse slowly and gently with water for 15 to 20\u00a0minutes. Take out contact lenses after the first\u00a05, then keep rinsing.",
     first: "Hold the eye open. Rinse slowly and gently with water for 15 to 20\u00a0minutes.",
     then: "Take out contact lenses after the first 5 minutes, then keep rinsing.",
   },
@@ -143,7 +147,7 @@ export const FIRST_AID: Record<Route, { from: string; short: string; first: stri
   },
   swallowed: {
     from: "Swallowed",
-    short: "Ultra San™ and Oasis™ 146 labels: don’t induce vomiting unless a poison control center or doctor tells you to.",
+    short: "Don’t induce vomiting unless a poison control center or doctor tells you to.",
     first: "Call right away. Don’t induce vomiting unless a poison control center or doctor tells you to.",
     then: "That’s from the Ultra San™ and Oasis™ 146 labels. They also say to have the person sip a glass of water if they can swallow, and to give nothing by mouth to someone who is unconscious.",
   },
@@ -151,7 +155,7 @@ export const FIRST_AID: Record<Route, { from: string; short: string; first: stri
     from: "Breathed in",
     short: "Get to fresh air.",
     first: "Get to fresh air.",
-    then: "The sanitizer labels have no step for fumes. Fresh air is the CDC’s advice for chlorine gas.",
+    then: "Fresh air is the CDC’s advice for chlorine gas. The Ultra San™, Oasis™ 146 and Sink & Surface labels have no step for fumes.",
   },
 };
 /** The one sanitizer label with no line for swallowing: 1677-260. */
@@ -160,6 +164,8 @@ export const NO_SWALLOW_LINE = { first: "Call right away.", then: "The Sink & Su
 export const SPILL_LINE = "The Ultra San™ label says: “In case of spill, flood area with large quantities of water.”";
 export const NO_SPILL_LINE = "Its label has no line for a spill.";
 export const ROUTES = Object.keys(FIRST_AID) as Route[];
+/** The ones the labels have steps for. */
+export const LABEL_ROUTES = ROUTES.filter((r) => r !== "breathed");
 
 export const AVAILABILITY = "Ask Harmon which ones are on Guam.";
 
@@ -189,7 +195,7 @@ export const PADS: Pad[] = [
     name: "Dish machine",
     inAsk: "dish machines",
     color: "#685990",
-    sentence: "Dish machines to lease, the detergents and sanitizers that go in them, and training for the staff who run them.", // f8 f9
+    sentence: `Dish machines, and the detergents and sanitizers that go in them. ${AVAILABILITY} Ask about leasing and staff training too.`, // f8 f9
     names: [
       ["Ultra San™", "ultra-san"],
       ["SMARTPOWER™", "smartpower"],
@@ -202,7 +208,7 @@ export const PADS: Pad[] = [
     name: "Sinks and surfaces",
     inAsk: "sinks and surfaces",
     color: "#7CA875",
-    sentence: "Sanitizer for the third sink, and cleaners for counters, grease, lime and stainless steel.", // f11 f14
+    sentence: `Sanitizer for the third sink, and cleaners for counters, grease, lime and stainless steel. ${AVAILABILITY}`, // f11 f14
     names: [
       ["Oasis™ 146 Multi-Quat Sanitizer", "oasis-146"],
       ["Sink & Surface Cleaner Sanitizer", "sink-surface"],
@@ -216,7 +222,7 @@ export const PADS: Pad[] = [
     name: "Bar",
     inAsk: "the bar",
     color: "#E2A33B",
-    sentence: "Detergent for bar glasses, water filtration, and mats for behind the bar.", // f14
+    sentence: `Detergent for bar glasses, water filtration, and mats for behind the bar. ${AVAILABILITY}`, // f14
     names: [
       ["Liquid Bar Glass Detergent", "bar-glass"],
       ["Interlocking Bar Mat and Strips", "bar-mat"],
@@ -228,7 +234,7 @@ export const PADS: Pad[] = [
     name: "Laundry",
     inAsk: "laundry",
     color: "#5C93B8",
-    sentence: "Detergents, stain removers and dispensing equipment for hotels that wash their own linens.", // f12
+    sentence: `Detergents, stain removers and dispensing equipment for hotels that wash their own linens. ${AVAILABILITY}`, // f12
     names: [
       ["Aquanomic™ 2.0 Low-Temp Laundry", "aquanomic"],
       ["Aquanomic™ BioCare Solid Laundry", "biocare"],
@@ -322,7 +328,7 @@ export const PRODUCTS: Product[] = [
     pad: "dish-machine",
     name: "Dish machines",
     inAsk: "dish machines",
-    what: "Low-temp and high-temp, in single-rack, double-rack, conveyor and undercounter types. Ask about leasing and staff training. Models include", // f8 f9
+    what: "Low-temp and high-temp, in single-rack, double-rack, conveyor and undercounter types. Ask Harmon about leasing and staff training on Guam. Models include", // f8 f9
     models: ["ELT", "EHT", "ES-2000", "ES-2000HT", "ES 4000", "SMARTPOWER TSC", "Omega 5", "U-HT", "U-LT", "EC-LW"],
   },
   {

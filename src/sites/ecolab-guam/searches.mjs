@@ -147,6 +147,206 @@ bottle of orange force broke on floor | spill
 degreaser all over the floor | spill
 clean up spilled sanitizer | spill
 dropped a pail of chlorine | spill
+my daughter bit into a laundry pod | swallowed
+prep cook drank out of the quat bucket thinking it was water | swallowed
+bleach splashed up when i was pouring and my eye is killing me | eyes
+toddler chewed on a dishwasher tab | swallowed
+dog drank mop water with ultra san in it | swallowed
+the delimer ate through my glove and my fingers are white | skin
+i can taste bleach after cleaning the hood | swallowed
+busser is coughing real bad by the dish machine | breathed
+he poured lime away down the same drain as the bleach and theres a yellow cloud | breathed
+got sanitizer in my contact lens | eyes
+someone put degreaser in the lemonade pitcher and a guest took a sip | swallowed
+skin on my hands is cracking and burning from the detergent | skin
+Oasis 146 squirted my cheek, washed it already is that ok | skin
+staff all feel lightheaded after we mixed cleaners | breathed
+boy put a sanitizer tablet in his mouth | swallowed
+the pail tipped and ultra san is running under the fryer | spill
+my cat licked the floor cleaner | swallowed
+girl swallowed some hand sanitizer at the kids club | swallowed
+whole bottle of lime a way broke on the kitchen floor | spill
+new guy topped off the bleach bucket with quat | breathed
+hot detergent water got down my boot | skin
+i breathed in a bunch of oven cleaner spray | breathed
+waitress rubbed her eyes after wiping tables with sanitizer | eyes
+chlorine tabs and vinegar in the bucket is bubbling | breathed
+need help my son drank something under the sink | swallowed
+nephew ate rat bait | swallowed
+sanitizer dripped on the baby | skin
+we cant breathe in the dish pit | breathed
+bleach got on my arms and it itches bad | skin
+customer says his mouth burns, glass had sanitizer in it | swallowed
+one of the cooks got chemical on his eyelid | eyes
+the kid next door drank from the sanitizer bottle | swallowed
+bleach and ammonia went in together in the mop sink | breathed
+my finger is numb after touching the oven cleaner | skin
+nephew has soap foam coming out of his mouth | swallowed
+quat all over my shirt and its soaking through | skin
+dish guy says his chest hurts after changing the bleach | skin
+breathing is hard since we sprayed the bathroom cleaner | breathed
+smells like chlorine gas in the dish room | breathed
+puppy ate a roach trap | swallowed
+degreaser flew up at me when i opened it | skin
+my wife got lime away under her fingernail and its on fire | skin
+employee sprayed himself with sanitizer | skin
+we dropped the ultra san and it busted | spill
+guest thinks she swallowed cleaner from the glass | swallowed
+vinegar got in the bleach jug whats that gas | breathed
+i got a face full of oasis 146 | skin
+detergent burn on forearm what do i do | skin
+there is bleach in my sons cup and he had some | swallowed
+everyone's eyes are watering in the kitchen | eyes
+kid sucked on the foam soap dispenser | swallowed
+server slipped on spilled detergent | spill
+acid cleaner went up my nose | breathed
+the baby has the sanitizer bottle and her lips are blue | unsure
+hands got blisters since using the new degreaser | skin
+accidentally used lime away and ultra san in the same dish machine | breathed
+housekeeper passed out cleaning the shower | breathed
+my throat is raw from the degreaser | swallowed
+got sprayed when the hose popped off the ultra san | skin
+old lady ate the potpourri and drank floor polish | swallowed
+chlorine splashed on our server, she is crying | skin
+who do i call my kid ate dishwasher detergent | swallowed
+bleach mist in my face | eyes breathed skin
+worker inhaled powder from the detergent bag | breathed
+cook burned by lime a way | skin
+spilt a whole pail of ultra san in the hallway | spill
+the soap dispenser burst and soaked the prep guy with sanitizer | skin
+hand is swelling from delimer | skin
+quat went straight in both eyes | eyes
+swig of sanitizer by accident | unsure
+grandma mixed clorox with toilet cleaner in the bathroom | breathed
+dish tablet dissolved in toddlers sippy cup and she drank it | swallowed
+stainless steel cleaner in eyes | eyes
+my lungs hurt after bleaching the floor | breathed
+oasis 146 on open cut stings | skin
+somebody drank the ultra san | swallowed
+dog walked thru spilled degreaser and is licking paws | swallowed
+forklift hit the drum of detergent and its leaking all over | spill
+bleach and lime away fumes, we left the kitchen | breathed
+degreaser soaked thru his gloves | skin
+cook has a rash up his arm since the new soap | skin
+the wash water with chemical got in her mouth | swallowed
+i think i poisoned myself with cleaner | unsure
+felt sick after using ultra san in a closed room | breathed
+kid put a urinal cake in his mouth | swallowed
+bleach water spilled down my leg | skin
+ammonia smell making us cry | breathed
+sanitizer strip in the baby's mouth | swallowed
+burning feeling on fingers from quat | skin
+mixed lime a way n bleach now what | breathed
+our bartender splashed bar detergent in her eye | eyes
+guy threw bleach on another guy | skin
+sanitizer got under my contact | eyes
+kid is throwing up after eating soap | swallowed
+ultra san on bare feet | skin
+bleach dripping from the ceiling onto staff | skin
+i sprayed oven cleaner and now my nose is burning | breathed
+chemical burn from lime away | skin
+she fainted, strong bleach in the bathroom | breathed
+used vinegar right after bleach and its making fumes | breathed
+employee gulped from a cup with quat in it | swallowed
+splash of delimer hit my lip | skin
+son licked the detergent spoon | swallowed
+dishwasher put his bare arm in the ultra san pail | unsure
+drum of oasis 146 punctured by the forklift | spill
+bleach leaked thru the bag onto my lap | skin
+my tongue feels weird after the glass had sanitizer | unsure
+got lime a way all over me | skin
+toddler rubbed soap in her eyes | eyes
+a guest got quat in their drink | swallowed
+poured the wrong chemical in with the bleach | breathed
+skin peeling from ultra san | skin
+powder detergent went up his nose | breathed
+hurt my hand with the hot sanitizer | skin
+chlorine gas what do i do | breathed
+two staff in the hospital after mixing cleaners | unsure
+baby drank from mop bucket | swallowed
+degreaser in my mouth | swallowed
+a jug of bleach fell off the shelf and opened | spill
+rash and hives from hand sanitizer | skin
+boss got bleach poured on him | skin
+i cut myself and quat ran into it | skin
+delimer in the ice machine, guests already had drinks | swallowed
+my coworker is having trouble breathing by the dishwasher | breathed
+one of the maids mixed two bottles and is throwing up | breathed
+grandpa sipped from the lime a way cap | swallowed
+got bleach on me | skin
+daughter rubbed hand sanitizer in eye | eyes
+steam from the bleach is choking us | breathed
+fell into the puddle of degreaser | spill
+ultra san dripping off the shelf onto the food | spill
+kid opened the detergent and its all over his face | skin
+server served quat water by mistake | swallowed
+the solid detergent burned a hole in my skin | skin
+rinse aid spilled, slippery | spill
+someone sprayed oven cleaner near the fan and we are all coughing | breathed
+i drank from the wrong cup it was sanitizer | swallowed
+sanitizer exploded in the closet | spill
+oasis 146 splashed me when i opened the cap | skin
+eyes red after dish pit | eyes
+cook poured hot water in bleach and got a cloud | breathed
+stuck my hand in lime a way | unsure
+is it bad if i swallow a little mouthwash and bleach | swallowed
+drain opener splattered on my legs | skin
+she inhaled ammonia | breathed
+baby touched bleach then her eyes | eyes
+wheezing since mopping with chlorine | breathed
+toddler has a detergent pod | unsure
+cleaner burned my throat | skin
+the chemical guy spilled acid by the door | spill
+bleach went up my sleeve and it hurts | skin
+cook ate fries with sanitizer on them | swallowed
+i think the baby swallowed rinse aid | swallowed
+sanitizer all in her hair and face | skin
+husband mixed drain opener with bleach | breathed
+delimer fumes in the walk in | breathed
+kid found the detergent pods and one is missing | unsure
+my eyelids are swollen from oven cleaner | eyes
+staff got the runs after the soda line was cleaned with sanitizer | unsure
+quat dripped off the shelf into my mouth | swallowed
+she put bleach on her face | skin
+ultra san pail leaked in my car | spill
+hot lime a way splash on neck | skin
+we poured bleach in after the delimer | breathed
+is it normal to feel dizzy with this degreaser | breathed
+got bit of soap down my throat | unsure
+janitor collapsed in the supply closet | breathed
+oasis 146 got inside his glove | skin
+bleach stains on my hands wont stop burning | skin
+knocked over the detergent bucket | spill
+chugged sanitizer thinking it was water | swallowed
+the dog is foaming at the mouth after licking the floor | unsure
+child drank from a spray bottle | swallowed
+stainless polish blew back in my face | eyes skin
+my cleaner burned a customers arm | skin
+eyes stinging near dish machine | eyes
+drank some rinse water with ultra san | swallowed
+accident with ultra san | unsure
+toxic smell when i mix the pink stuff and bleach | breathed
+kitchen smells like gas and bleach | breathed
+soap bubbles in the kids eyes | eyes breathed
+dude chugged a cup of quat on a dare | swallowed
+bleach leaked in my backpack and burned my back | skin
+hand sanitizer caught fire on his hands | unsure
+cook had oasis 146 on his hands and ate a sandwich | swallowed skin
+prep lady got a whiff of ammonia and is dizzy | breathed
+two of us got headaches from the new cleaner | breathed
+delimer dripped on my toes thru sandals | skin
+waiter spilled sanitizer on a guests lap | skin
+someone used the degreaser spray on their face by accident | eyes skin
+i think there was sanitizer in the coffee i drank | swallowed
+kid stuck his finger in the ultra san and then in his mouth | swallowed
+bleach and pine sol in the same bucket, room stinks | breathed
+ultra san sprayed everywhere when i changed the pail | spill
+my hand is bleeding and i got lime a way in it | skin
+vomiting after eating off a plate with soap | swallowed
+mom breathed oven cleaner | breathed
+chemical splashed, eyes shut tight | eyes
+son found eating urinal cake | swallowed
+lime away and bleach went down the drain together | breathed
 `;
 
 /** Two or more things at once, and what has to be listed. None of these may be blocked. */
@@ -325,6 +525,22 @@ cleaner, skip the oasis 146 | oasis-146
 sanitizer (NOT chlorine!!) | ultra-san
 sanitizer, chlorine free | ultra-san
 sanitizer, ruling out bleach | ultra-san
+sanitizer but keep chlorine off the list | ultra-san smartpower
+degreaser, nah to orange force | orange-force
+hold off on bleach, send quat | ultra-san smartpower
+sanitizer that has zero bleach in it | ultra-san smartpower
+we outgrew smartpower, what other detergent | smartpower
+laundry detergent, biocare excluded | biocare
+stainless polish and wipes, forget the blue towels | blue-towel
+no thanks on the bleach, just rinse aid | ultra-san smartpower
+dish machine detergent, anything but solid power xl | solid-power-xl
+i said quat not bleach | ultra-san
+the bleach stays off my order. sanitizer only | ultra-san smartpower
+lime a way is off the table, other delimer? | hand-dishwashing
+sanitizer w/out chlorine | ultra-san smartpower
+cleaners, orange force = no | orange-force
+instead of ultra san what can i run in the machine | ultra-san
+everything on last order cept the bar mats, and rinse aid | bar-mat
 `;
 
 /** These only sound like an accident. Asking has to stay easy. */
@@ -344,6 +560,205 @@ no odor cleaner no fumes
 food safe spray wont hurt kids
 skin so soft lotion soap
 got my order wrong, sent bleach instead of quat
+mixed case of degreaser and stainless polish please
+can you mix and match a pallet, half quat half detergent
+swap our orange force for more lime away this month
+bundle the ultra san and rinse aid together on one invoice
+we spill a lot of coffee, need something for carpet and floors
+new chef burned through all our degreaser, send 3 more cases
+hand soap that is easy on the eyes and hands lol
+need bleach and quat test strips, both on the same delivery
+add oasis 146 to the order with the blue towels
+put the lime away and the ultra san on separate invoices
+the kids club needs hand sanitizer and wipes
+poison ivy no, just ant bait and roach control
+2 pails ultra san and a drip tray
+sanitizer that smells better than the last one
+the boss got mad we ran out of bleach
+need gloves and face shields with our delimer order
+do you have a detergent that goes with oasis 146
+our guests ate at the buffet and left grease everywhere, need degreaser
+emergency order, 4 cases of quat by tonight
+something to wash the kids tables, no bleach
+one of each: hand soap, sanitizer, floor cleaner, lime away
+bar mats under the spill zone and blue towels
+got a new dish machine in, need detergent and sanitizer for it
+drop the bleach at the back door and the soap up front
+combo pack of detergent and rinse additive
+the last case leaked in the box, can you send another ultra san
+send bleach with the detergent on friday
+my hands are full, can someone deliver the quat
+sanitizer and degreaser side by side on the shelf, which one is for tables
+eye wash station and hand soap for the kitchen
+we want bleach alternatives and a mix of soaps
+hafa adai, one mixed box of hand soap and hand sanitizer for the villas
+trade our sink and surface for oasis 146 next month
+line cook wants a stronger degreaser, this one takes forever
+customers keep dropping food by the bar mats
+new floor cleaner that wont eat the wax
+do you have a sanitizer smell free for the bakery
+the bleach we got last time expired, send fresh
+pour spouts for the oasis 146 jugs
+clean up crew needs degreaser and towels
+hand sanitizer for kids at the pool
+order ran short, still need the stain remover and the detergent
+lemon smelling soap for the staff bathroom
+can the lime a way go in the same truck as the ultra san
+the staff eat lunch by the dish machine, need table wipes
+burnt sugar on the kettle, need something strong
+one shot stain remover for blood on chef coats
+our soap dispenser leaves drips on the counter
+we use bleach and quat, which strips for each
+ant spray and roach gel for a daycare
+looking for eye catching wall poster for sink steps
+double the bleach and cut the quat in half
+ran over the quat pail with the pallet jack so need a new one
+sanitizer for baby high chairs
+can i combine two deliveries, detergent and rinse aid
+skin so dry, need softer hand soap
+something to take fish smell off hands
+degreaser for the hood, its dripping grease
+spare jug pump for ultra san
+mop smells bad, sanitizer for mop bucket
+we mostly do breakfast, need egg off plates and a mild soap
+can you blend the pricing for quat and bleach over 12 months
+sanitizer for hot tub deck and pool chairs
+two bleach, two quat, one lime a way, mixed on one pallet
+new hire spilled our last coffee order lol anyway need blue towels
+is oasis 146 or ultra san better for cutting boards
+stainless polish that hides fingerprints from kids
+send the detergent before the bleach, storage is tight
+our maid staff wants lavender hand soap
+hard water ate our glasses, whats good for scale
+dishwasher eats rinse aid like crazy, 3 more please
+replacement for the bleach we used to buy
+floor cleaner, wax and stripper combined order
+is the hand soap ok for babies
+grill cook needs heavy degreaser and hand cleaner
+do the wipes come wet or do i add sanitizer
+the oven has burnt cheese, degreaser?
+sanitizer spray bottles, 12, and pour caps
+hotel gym needs wipes for sweat
+bring extra ultra san, we go through it fast
+two sinks, one for soap one for sanitizer, what do i buy
+fly problem by the trash and a smell in the drain
+got a leak under the sink, also need hand soap
+do you guys take back empty pails of ultra san
+dishwasher detergent, unopened, can i return it
+one quart of bleach is plenty
+drinks station needs sanitizer and mats
+the lady at the front said you have hand gel
+need something for hand prints on the walk in door
+sanitizer for face shields and goggles
+half case oasis 146 and half case orange force
+need chlorine strips and litmus for our pool guy
+can you match the price on lime a way
+floor drains smell, what do you got
+chemicals for a new restaurant, dish machine and 3 comp sink
+order for the hotel: aquanomic, stainblaster, biocare
+cook says the degreaser is weak, got anything better
+our bleach order never came
+is ultra san food safe
+hand soap for sensitive skin
+paper towels and hand sanitizer for the front desk ladies
+got two kids programs, need sanitizing wipes
+extra large gloves, sanitizer, hair nets
+what kills roaches fast without spraying near food
+need to clean up after a party, floors sticky from soda
+ultra san and solid power for the low temp machine
+red bucket green bucket which gets quat
+send me a sample of the foam soap
+stain on the white shirts from red wine
+our bartenders need glass detergent, low suds
+cancel the bleach, add quat
+need stuff to clean ice cream machine
+your guy left the detergent at the wrong door
+can i use the same strips for bleach and quat
+need new hoses and a pail of rinse aid
+dish racks keep tipping over, need a new conveyor
+how many gallons in a drum of oasis
+hand soap got discontinued? whats the new one
+drop off oasis 146 at the back kitchen
+storm coming, stock up on bleach and wipes
+mixed drinks taste like bleach, water filter?
+bleach n quat n 2 blue towels
+do i need training to handle the lime a way
+last order had the wrong soap in it
+hand sanitizer for our nurses, 6
+sanitizer for barbershop combs
+we use too much bleach, how do we use less
+put me down for two cases of quat
+my boss wants the solid detergent not liquid
+grease on the ceiling tiles
+whats the difference between sink and surface and oasis
+do you sell to individuals or only restaurants
+bleach is out, what else for the dish machine
+detergent keeps clumping in the dispenser
+dish soap thats kind to nails
+quote for foot soak sanitizer at a spa
+i'm the new chef at a hotel, who do i talk to about chemicals
+need the bleach today or im dead lol
+soap for a hand sink by the back bar
+does lime a way work on shower heads
+our floor guy uses your degreaser, how much is it
+is there a rebate if we combine laundry and kitchen
+table sanitizer for kids menu cafe
+we have a leak in the roof, need mop heads
+dog kennel disinfectant and floor cleaner
+hi im looking at your oasis 146 and wondering if it leaves film
+spot free glasses, spray nozzle blocked, soap too
+need wipes and sanitizer, box of each, mix sizes ok
+gallon of quat for ice cream truck
+restroom smells, urinal screens?
+bleach, quat, and one mixed box of wipes
+restock us the same as last month plus stain remover
+which sanitizer is gentler on stainless
+hand soap that smells like coconut
+what do you use to clean up blood
+grease trap smells, any fix
+kids menu wipes and high chair sanitizer
+is the lime a way stronger than vinegar
+burger shop needs flat top degreaser
+i hurt for storage so small packs only of oasis 146
+customers complain the glasses taste like soap
+employee bathroom needs hand soap
+sanitizer for coffee pitchers
+lost the cap for the ultra san pail
+switch the hand sanitizer to foam
+sore of scrubbing pots, need better presoak
+pool side bar needs mats, glass soap, sanitizer
+new baby coming to the daycare so we need gentle laundry soap
+order two of the bleach and hold the degreaser till monday
+tape for the leaky hose on the soap line
+sanitizer for ice scoops
+staff training video on how to mix sanitizer
+white vinegar vs lime a way for coffee machine
+what to use on the skin of the walk in, stainless
+can i put oasis 146 in a spray bottle
+my wife runs a cafe, needs dish soap and wipes
+do you have the bleach that doesnt splash
+bleach and detergent for whites
+fire dept says our hood needs degreasing
+all my cooks love the orange force
+bleach for up to 300 rooms, how many pails
+sanitizer that dries fast so tables turn over
+the runs to costco are killing us, can you supply hand soap
+soap for the glove wash station
+degreaser that goes up into the hood filters
+two under counter machines and detergent
+wall mounted soap in the staff room
+combo oven tabs and rinse aid
+glass detergent for beer that keeps foam at the top
+customers want the bathroom to smell better, sanitizer and soap
+quat for wiping down high chairs after babies eat
+spray bottle labels for bleach and quat
+stopped by yesterday nobody there, need bleach
+put 2 bleach on hold and send 1 quat
+i got a new kitchen, what sanitizer and detergent do i need
+house cleaning lady wants floor soap
+sanitizer with a nice smell
+my sister in law runs the bakery and needs dish soap
+half the case of blue towels was missing
 `;
 
 /** Ways to turn an item down that nobody listed beforehand. Nothing is shown for these until it's asked for. */
@@ -1119,4 +1534,34 @@ is there a cheaper version of solid power
 our laundry smells like diesel, what helps
 how long is delivery for bar glass detergent
 thank you for the quick reply, one more thing, do you sell gloves
+hey good morning this is ana from the diner, can we get two more of the bleach for the dishwasher
+do you guys have like a big tub of the third sink stuff
+its been slow so just one case of blue towels this month thanks
+my boss told me to call about roaches, can someone look
+hi po, order lang ng sabon for hands
+what would you recommend for cloudy wine glasses at our bar
+we just got inspected and they said we need test strips, help
+could i get a price on six cases of oasis one forty six
+new restaurant in dededo opening in march, need everything for dishes
+kitchen crew keeps asking for that orange degreaser, got any
+yo can u drop 3 pails ultra san at the hotel loading dock tmrw
+the wipes that come in a tub with no liquid in them
+our hotel towels smell musty even after the wash, any ideas
+someone told me you lease dish machines, how does that work
+hafa adai! need stainless polish before the wedding on saturday
+is the 4x1 gallon oasis cheaper than the 15 gallon drum
+quick question, does sink and surface work on cutting boards
+we ran through our hand soap faster than expected, 4 more please
+im trying to find the stuff that gets lime off the dish machine
+good afternoon, reordering: 2 cs degreaser, 1 cs glass detergent, 1 pail sanitizer
+the last guy who had this job ordered smartpower, where do i start
+can you quote laundry chemicals for a 200 room hotel
+need rat control at our warehouse in harmon asap
+got a bar opening friday so mats and glass soap please
+whats the best thing for greasy floors behind the line
+do you carry mop heads or only chemicals
+two of the bar mats and strips for the speed rail pls
+hi there, i need to restock hand sanitizer for our front desk and pool bar
+we use a hobart, which rinse aid fits
+water at our bar tastes off, do you do filters
 `;

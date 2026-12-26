@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useAsk } from "../ask";
-import { amount, ASK_FIRST, BASE, BRANCH, LOG_IT, TESTS, type Reading, type StripTest } from "../data";
+import { amount, ASK_FIRST, BASE, BRANCH, COLORS_NOTE, LOG_IT, TESTS, type Reading, type StripTest } from "../data";
 import { askAboutReading } from "../questions";
 
 const LAST = 5;
@@ -97,8 +97,12 @@ function Said({ reading }: { reading: Reading }) {
       <p className="eg-number">
         <Mark r={reading} /> <span>ppm</span>
       </p>
-      <p className="eg-act">
-        <b>{reading.verdict}</b> {reading.act}
+      <p className="eg-act" data-beside={reading.beside && ""}>
+        <b>
+          {reading.verdict}
+          {reading.beside && <small> {reading.beside}</small>}
+        </b>{" "}
+        {reading.act}
       </p>
       {reading.out && <p className="eg-first">{ASK_FIRST}</p>}
     </>
@@ -173,6 +177,7 @@ export function StripChart({ test, intro, children }: { test: StripTest; intro: 
   const reading = index === null ? undefined : test.readings[index];
   const side = !reading ? "both" : position < 3 ? "right" : "left";
   const [from, to] = paperEnds(position);
+  const others = Object.values(TESTS).filter((t) => t.id !== test.id).flatMap((t) => t.readings);
 
   function choose(i: number) {
     setIndex(i);
@@ -196,80 +201,90 @@ export function StripChart({ test, intro, children }: { test: StripTest; intro: 
 
   return (
     <>
-      <div className="eg-hero-head">
-        <div className="eg-top" data-read={reading ? "" : undefined}>
-          <div className="eg-intro">{intro}</div>
-          {stacked &&
-            test.readings.map((r, i) => (
-              <div key={i} className="eg-said" data-on={i === index ? "" : undefined} aria-hidden={i !== index}>
-                <Said reading={r} />
-              </div>
+      {/* What sticks to the top of a phone stops with the chart, above the call button. */}
+      <div className="eg-reader">
+        <div className="eg-hero-head">
+          <div className="eg-top" data-read={reading ? "" : undefined}>
+            <div className="eg-intro">{intro}</div>
+            {stacked &&
+              test.readings.map((r, i) => (
+                <div key={i} className="eg-said" data-on={i === index ? "" : undefined} aria-hidden={i !== index}>
+                  <Said reading={r} />
+                </div>
+              ))}
+            {/* The other strip's answers hold their room too, so switching strips never moves the numbers. */}
+            {stacked &&
+              others.map((r, i) => (
+                <div key={`other ${i}`} className="eg-said" aria-hidden="true">
+                  <Said reading={r} />
+                </div>
+              ))}
+          </div>
+          {children}
+        </div>
+        <div
+          className="eg-chart"
+          data-read={reading ? "" : undefined}
+          data-asked={asked ? (asked % 2 ? "odd" : "even") : undefined}
+          style={{ "--p": position, "--from": from, "--to": to, "--pad": reading?.color ?? BLANK } as CSSProperties}
+        >
+          <p className="eg-unit">
+            <b>{test.short}, </b>ppm <span>{COLORS_NOTE.replace(/\.$/, "")}</span>
+          </p>
+          <div className="eg-colors-behind" aria-hidden="true">
+            {test.readings.map((r, i) => (
+              <i key={i} style={{ "--band-color": r.color, "--i": i } as CSSProperties} />
             ))}
-        </div>
-        {children}
-      </div>
-      <div
-        className="eg-chart"
-        data-read={reading ? "" : undefined}
-        data-asked={asked ? (asked % 2 ? "odd" : "even") : undefined}
-        style={{ "--p": position, "--from": from, "--to": to, "--pad": reading?.color ?? BLANK } as CSSProperties}
-      >
-        <p className="eg-unit">
-          <b>{test.short}, </b>ppm
-        </p>
-        <div className="eg-colors-behind" aria-hidden="true">
-          {test.readings.map((r, i) => (
-            <i key={i} style={{ "--band-color": r.color, "--i": i } as CSSProperties} />
-          ))}
-        </div>
-        <div
-          ref={numbers}
-          className="eg-bands"
-          role="group"
-          aria-label={`What your ${test.strip.toLowerCase()} read, in ppm`}
-          onKeyDown={onKeyDown}
-        >
-          {test.readings.map((r, i) => (
-            <button
-              key={i}
-              type="button"
-              className="eg-band"
-              data-ink={r.ink}
-              aria-pressed={i === index}
-              style={{ "--i": i } as CSSProperties}
-              onClick={() => choose(i)}
-            >
-              <span className="eg-mark">
-                <Mark r={r} />
-              </span>
-              {r.word && <span className="eg-word">{r.word}</span>}
-            </button>
-          ))}
-        </div>
-
-        {/* A tap anywhere here points back to the numbers. Selecting the words, or using a link, doesn't. */}
-        <div
-          className="eg-lane"
-          onClick={(e) => {
-            if (!(e.target as Element).closest("a, button") && window.getSelection()?.isCollapsed !== false)
-              setAsked((n) => n + 1);
-          }}
-        >
-          {/* A new test, or a turned tablet, gets a new strip, so the old pad never slides across the new words. */}
-          <div className="eg-strip" key={`${test.id} ${stacked}`}>
-            <div className="eg-paper" />
-            <span className="eg-pad" aria-hidden="true" />
-            {/* The words ride along with the pad and fade in when they change sides. */}
-            {!stacked && (
-              <div
-                className="eg-print"
-                data-side={side}
-                data-wide={index === 0 || index === LAST ? "" : undefined}
-                key={side}
+          </div>
+          <div
+            ref={numbers}
+            className="eg-bands"
+            role="group"
+            aria-label={`What your ${test.strip.toLowerCase()} read, in ppm`}
+            onKeyDown={onKeyDown}
+          >
+            {test.readings.map((r, i) => (
+              <button
+                key={i}
+                type="button"
+                className="eg-band"
+                data-ink={r.ink}
+                aria-pressed={i === index}
+                style={{ "--i": i } as CSSProperties}
+                onClick={() => choose(i)}
               >
-                {reading ? <Answer test={test} reading={reading} said /> : <Waiting test={test} asked={asked} />}
-              </div>
-            )}
+                <span className="eg-mark">
+                  <Mark r={r} />
+                </span>
+                {r.word && <span className="eg-word">{r.word}</span>}
+              </button>
+            ))}
+          </div>
+
+          {/* A tap anywhere here points back to the numbers. Selecting the words, or using a link, doesn't. */}
+          <div
+            className="eg-lane"
+            onClick={(e) => {
+              if (!(e.target as Element).closest("a, button") && window.getSelection()?.isCollapsed !== false)
+                setAsked((n) => n + 1);
+            }}
+          >
+            {/* A new test, or a turned tablet, gets a new strip, so the old pad never slides across the new words. */}
+            <div className="eg-strip" key={`${test.id} ${stacked}`}>
+              <div className="eg-paper" />
+              <span className="eg-pad" aria-hidden="true" />
+              {/* The words ride along with the pad and fade in when they change sides. */}
+              {!stacked && (
+                <div
+                  className="eg-print"
+                  data-side={side}
+                  data-wide={index === 0 || index === LAST ? "" : undefined}
+                  key={side}
+                >
+                  {reading ? <Answer test={test} reading={reading} said /> : <Waiting test={test} asked={asked} />}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -288,7 +303,7 @@ export function StripChart({ test, intro, children }: { test: StripTest; intro: 
         </div>
       )}
       <p className="eg-sr" role="status" aria-atomic="true">
-        {reading && `${amount(reading)}. ${reading.verdict} ${reading.act} ${reading.out ? `${ASK_FIRST} ` : ""}${reading.why}`}
+        {reading && `${amount(reading)}. ${reading.verdict} ${reading.beside ? `${reading.beside} ` : ""}${reading.act} ${reading.out ? `${ASK_FIRST} ` : ""}${reading.why}`}
         {!reading && asked > 0 && `No number chosen${asked % 2 ? "." : " yet."} Tap the number you got.`}
       </p>
     </>

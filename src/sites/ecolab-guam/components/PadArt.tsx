@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { PadId } from "../data";
 
 /**
- * What each pad is for, seen from above and cut out of the same paper as the strip. Shapes are
+ * What each pad is for, cut out of the same paper as the strip. Shapes are
  * paper white on the pad's color; detail is drawn back in the pad's color.
  */
 const ART: Record<PadId, ReactNode> = {
@@ -17,14 +17,23 @@ const ART: Record<PadId, ReactNode> = {
   ),
   sinks: (
     <>
-      {[26, 78, 130].map((x) => (
+      {/* Three open basins cut through the counter, water standing in each: wash, rinse, and a strip dipped in the third. */}
+      <path d="M69 60V22a11 11 0 0 1 22 0v10M131 60V22a11 11 0 0 0-22 0v10" className="eg-art-stroke" style={{ strokeWidth: 9 }} />
+      <path d="M3 50h194v72c0 8-4 12-12 12H15c-8 0-12-4-12-12Z" />
+      {[10, 73, 136].map((x) => (
         <g key={x}>
-          <rect x={x} y="30" width="44" height="84" rx="8" />
-          <circle cx={x + 22} cy="76" r="7" className="eg-art-line" />
+          <path d={`M${x} 46h54v60c0 12-6 18-18 18h-18c-12 0-18-6-18-18Z`} className="eg-art-gap" />
+          <path d={`M${x} 77q6.700-6 13.500 0t13.500 0 13.500 0 13.500 0v29c0 12-6 18-18 18h-18c-12 0-18-6-18-18Z`} opacity=".42" />
         </g>
       ))}
-      <path d="M72 5h56v13H72z" />
-      <path d="M93 12h14v36H93z" className="eg-art-edge" />
+      {[37, 100].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="88" r="21" />
+          <circle cx={x} cy="88" r="12.500" className="eg-art-line" />
+        </g>
+      ))}
+      <path d="M154 8h19v98h-19z" />
+      <path d="M157.500 86h12v16h-12z" className="eg-art-gap" />
     </>
   ),
   bar: (

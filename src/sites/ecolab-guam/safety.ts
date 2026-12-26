@@ -245,6 +245,8 @@ function hurt(text: string, left: string, kinds: Set<Kind>): Route[] | undefined
     if (routes.size === 0 || matches(left, String.raw`\b(?:skin|hands?|arms?|face|neck|legs?)\b`)) routes.add("skin");
     // "Rubbed my eyes with degreaser on my hands."
   }
+  // In the face is as likely in the eyes, and those are the first to rinse.
+  if (routes.has("skin") && /\b(?:splash\w*|spray\w*|squirt\w*|flew|popped|shot|blew|mist) (?:\w+ ){0,5}face\b/.test(left)) return ["eyes", ...[...routes].filter((r) => r !== "eyes")];
   if (routes.size > 0) return [...routes];
   if (chem && matches(left, String.raw`\b${SMALL} (?:\w+ )?(?:got into|playing with|opened|found|had)\b`, String.raw`\b${SMALL} (?:is |was )?(?:has|got|have|holding|grabbed|reached|with) (?:the |a |an |some |our |my )?(?:open )?;`)) return [];
   // "Bleach accident", but not a case ordered by accident.
@@ -339,7 +341,11 @@ function read(query: string): Danger | undefined {
   const again = /\b(?:another|replacements?|replaced?|refund|credit|new one|exchange)\b/.test(left) && !/\b(?:floor|ground|everywhere|all over|help|how|clean\w*|what|now|under|puddle|carpet|truck|car)\b/.test(left);
   const spilt = again ? "" : left.replace(NOT_A_SPILL, " ");
   if (kinds.size > 0 && ((SPILLED.test(spilt) && !(PLUMBED.test(text) && !/\bspill/.test(spilt))) || /^; on (?:the |our |my )?(?:floor|ground|tile|carpet)s?$/.test(spilt))) return { need: "spill", routes: [] };
-  if (joined(query, text)) return { need: "mix", routes: [] };
+  if (joined(query, text)) {
+    // "Went down the drain together", "what's that gas": it has happened, so somebody may be breathing it.
+    const happened = !/\b(?:if|can|could|should|does|do|will|would|is it|ok|okay)\b/.test(left) && /\b(?:went (?:in|into|down)|got (?:in|into)|topped (?:off|up)|(?:that|the|this|some) gas|stinks?|reeks?)\b/.test(left);
+    return happened ? { need: "hurt", routes: ["breathed"] } : { need: "mix", routes: [] };
+  }
   if (EMERGENCY.test(text) && !/\b(?:repair\w*|fix\w*|broken|leak\w*|tech\w*|plumb\w*)\b/.test(text)) return { need: "emergency", routes: [] };
   return undefined;
 }

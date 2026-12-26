@@ -388,3 +388,91 @@ test("the wall sheet prints on one letter page, down to its last line", async ()
     await page.close();
   }
 });
+
+test("a swipe that starts on the paper or a number, straight or slanted, slow or fast, sets nothing and changes nothing", async () => {
+  // A thumb's arc leans 13 to 35 degrees. The paper isn't something to drag, so none of it may count as a tap or a drag.
+  for (const width of [320, 390, 768]) {
+    const { page, chosen } = await open("chromium", width, "quat");
+    const touch = await page.context().newCDPSession(page);
+    for (const before of [-1, 1, 4]) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      if (before >= 0) await page.locator(".eg-band").nth(before).click();
+      await page.waitForTimeout(350);
+      const said = () => page.evaluate(() => [document.querySelector(".eg-top").innerText, document.querySelector(".eg-chart").style.cssText].join());
+      const was = await said();
+      const { bands, lane } = await layout(page);
+      const pad = await page.locator(".eg-pad").boundingBox();
+      for (const [x, y] of [[pad.x + pad.width / 2, pad.y + pad.height / 2], [(lane.left + lane.right) / 2, lane.top + 90], [bands[2].left + 50, bands[2].top + 20]]) {
+        // From sideways, and from straight up the page.
+        for (const lean of [0, 15, 25, 35, 55, 65, 75, 90]) {
+          for (const ms of [60, 180, 500]) {
+            await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+            const far = Math.min(150, x - 6);
+            const steps = 8;
+            const point = (i) => ({ x: Math.max(2, x - Math.cos((lean * Math.PI) / 180) * far * (i / steps)), y: Math.max(2, y - Math.sin((lean * Math.PI) / 180) * far * (i / steps)) });
+            await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point(0)] });
+            for (let i = 1; i <= steps; i += 1) {
+              await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point(i)] });
+              await page.waitForTimeout(ms / steps);
+            }
+            await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+            assert.equal(await chosen(), before, `${width}, from ${Math.round(x)}, ${Math.round(y)}, ${lean} degrees in ${ms} ms, after ${before}`);
+            assert.equal(await said(), was);
+          }
+        }
+      }
+    }
+    await page.close();
+  }
+});
+
+test("what sticks to the top of a phone never covers the call button, and the introduction is gone while a reading shows", async () => {
+  for (const engine of ["chromium", "webkit"]) {
+    for (const [width, height] of [[320, 568], [360, 640], [390, 844], [768, 1024], [390, 664]]) {
+      for (const id of Object.keys(TESTS)) {
+        const { page } = await open(engine, width, id, { height, reducedMotion: "reduce" });
+        const phone = page.locator('.eg-intro a[href="tel:+16716485221"]');
+        const { y, height: tall } = await phone.boundingBox();
+        assert.ok(y > 0 && y + tall < height, "the Harmon number is on the first screen");
+        await page.locator(".eg-band").nth(2).click();
+        assert.equal(await phone.isVisible(), false);
+        assert.equal(await page.getByRole("heading", { name: "What did your strip read?" }).count(), 0, "a screen reader doesn't hear it either");
+        const covered = await page.evaluate(async () => {
+          const call = document.querySelector(".eg-answer[data-on] .eg-call");
+          const wrong = [];
+          const end = call.getBoundingClientRect().bottom + window.scrollY;
+          for (let to = 0; to < end; to += 12) {
+            window.scrollTo({ top: to, behavior: "instant" });
+            await new Promise((done) => requestAnimationFrame(done));
+            const { left, right, top, bottom } = call.getBoundingClientRect();
+            for (const at of [top + 3, (top + bottom) / 2, bottom - 3]) {
+              if (at < 0 || at > window.innerHeight) continue;
+              if (document.elementFromPoint((left + right) / 2, at)?.closest(".eg-call") !== call) wrong.push([to, at]);
+            }
+          }
+          return wrong;
+        });
+        assert.deepEqual(covered, [], `${engine} ${width}, ${id}`);
+        await page.close();
+      }
+    }
+  }
+});
+
+test("switching strips never moves the numbers", async () => {
+  for (const engine of ["chromium", "webkit"]) {
+    for (const width of [320, 360, 390, 600, 768, 960, 1024, 1280]) {
+      const { page } = await open(engine, width, "chlorine", { height: SIZES[width] ?? 844 });
+      const at = async () => (await layout(page)).bands.map((b) => Math.round(b.top));
+      const was = await at();
+      for (const n of [1, 0, 1]) {
+        await page.locator(".eg-switch button").nth(n).click();
+        await page.locator(".eg-switch button").nth(n).and(page.locator('[aria-pressed="true"]')).waitFor();
+        assert.deepEqual(await at(), was, `${engine} ${width}`);
+        await page.locator(".eg-band").nth(2).click();
+        assert.deepEqual(await at(), was, `${engine} ${width}, with an answer`);
+      }
+      await page.close();
+    }
+  }
+});

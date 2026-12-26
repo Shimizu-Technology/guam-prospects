@@ -56,11 +56,11 @@ for (const way of ["lease", "leasing", "rent", "rental", "training", "staff trai
 /** "Hold the bleach", "we're done with Smartpower": no only when one of these comes right after. */
 const BRANDS = String.raw`(?:bleach|chlorin\w*|quat|ammonia|ultra ?san|oasis|smart ?power|solid (?:power|brilliance)|orange force|lime ?a ?way|pantastic|dip ?it|scout|sink (?:and )?surface|dry wipes?|blue towels?|aquanomic|bio ?care|stain ?blaster)`;
 const SOFT_NO = new RegExp(
-  String.raw`\b(?:hold|zero|done with|finished with|stop\w*|quit|enough|drop|dump|lose|scratch|against|forget|pass on|away from|less|x the|didnt|wasnt|werent|wouldnt|havent|leave|cancel\w*|remove|return\w*|swap\w*|switch\w*|replac(?:e|ing)|chang(?:e|ing)|moving|tired|sick)(?: \w+){0,4}? ${BRANDS}\b|\b${BRANDS}\b.*\b(?:rash|headaches?|itch\w*|sick|at home|is done|is over|didnt|doesnt|deal ?breaker|out of the question|away from|off (?:my|our|the|limits))\b|\b${BRANDS}less\b`,
+  String.raw`\b(?:hold|zero|done with|finished with|stop\w*|quit|enough|drop|dump|lose|scratch|against|forget|pass on|away from|less|x the|didnt|wasnt|werent|wouldnt|havent|leave|cancel\w*|remove|return\w*|swap\w*|switch\w*|replac(?:e|ing)|chang(?:e|ing)|moving|tired|sick)(?: \w+){0,4}? ${BRANDS}\b|\b${BRANDS}\b.*\b(?:rash|headaches?|itch\w*|sick|at home|is done|is over|didnt|doesnt|deal ?breaker|out of the question|away from|off (?:my|our|the|limits))\b|\b${BRANDS}less\b|\b(?:got|been|were|was|am|im) (?:burned|burnt|burn) (?:on|by|with) .*\b(?:last time|last year|before|once|twice|already)\b`,
 );
 /** The same words, when they aren't said about the item: "switch us to bleach", "one more stop", "hold 3 cases until Friday". */
 const ORDINARY = new RegExp(
-  String.raw`\bdont forget\b|\b(?:doesnt|dont) matter\b|\b(?:cook|chef|dishwasher|guy|manager|helper|server) (?:just )?quit\b|\b(?:out|off|home) sick\b|\b(?:switch|swap|chang|mov|convert)\w*(?: (?!${BRANDS}\b)\w+){0,4}? (?:over )?to\b|\b(?:one|1|two|2|another|next|last|first) (?:more )?stops?\b|\bhold (?=(?:\d+|an?|some|one|two|three) .*\b(?:for (?:me|us)|until|till)\b)`,
+  String.raw`\bdont forget\b|\b(?:have|has|got|theres|there is) no (?:\w+ ){1,4}(?:left )?at home\b|\b(?:doesnt|dont) matter\b|\b(?:cook|chef|dishwasher|guy|manager|helper|server) (?:just )?quit\b|\b(?:out|off|home) sick\b|\b(?:switch|swap|chang|mov|convert)\w*(?: (?!${BRANDS}\b)\w+){0,4}? (?:over )?to\b|\b(?:one|1|two|2|another|next|last|first) (?:more )?stops?\b|\bhold (?=(?:\d+|an?|some|one|two|three) .*\b(?:for (?:me|us)|until|till)\b)`,
   "g",
 );
 /** These say no to a problem, or are part of what a thing is called. */

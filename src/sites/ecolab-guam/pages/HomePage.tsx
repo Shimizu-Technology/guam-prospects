@@ -3,7 +3,7 @@ import { Branch } from "../components/Branch";
 import { PadStrip } from "../components/PadStrip";
 import { StripChart, TestSwitch } from "../components/StripChart";
 import { Sinks, TapedSheet, TileWall } from "../components/WallSheet";
-import { BASE, COLORS_NOTE, OTHER_PRODUCT, TESTS, WHAT_WE_DO, WHO, type TestId } from "../data";
+import { BASE, BRANCH, COLORS_NOTE, OTHER_PRODUCT, TESTS, WHAT_WE_DO, WHO, WHO_SHORT, type TestId } from "../data";
 
 export function HomePage() {
   const [params, setParams] = useSearchParams();
@@ -29,11 +29,15 @@ export function HomePage() {
           intro={
             <>
               <p className="eg-what">
-                <b>{WHAT_WE_DO}</b> {WHO}
+                <b>{WHAT_WE_DO}</b> <span className="eg-wide">{WHO}</span>
+                <span className="eg-narrow">
+                  {WHO_SHORT} <a href={BRANCH.phoneHref}>{BRANCH.phone}</a>
+                </span>
               </p>
               <h1>What did your strip read?</h1>
               <p className="eg-hint">
-                Match your kit’s chart, then tap the number. {COLORS_NOTE}
+                <span className="eg-wide">Match your kit’s chart, then tap the number. {COLORS_NOTE}</span>
+                <span className="eg-narrow">Tap the number your kit shows.</span>
               </p>
             </>
           }
