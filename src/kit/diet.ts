@@ -81,6 +81,8 @@ function fold(text: string): string[] {
     // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
     .replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ")
     .replace(/\bn0(?= )/g, "no")
+    // "pork-less"
+    .replace(/([a-z]{3,})-less\b/g, "$1less")
     .replace(/\bg\.\s?f\b\.?/g, "gf")
     .replace(/['’‘`´]/g, "")
     .replace(/\bf+r+e+\b/g, "free")
@@ -351,7 +353,7 @@ const HARMLESS = [
   /すみません|かもしれ(?:ない|ません)|(?:あり|くれ|もらえ|いただけ|頂け|でき|出来|売って)ませんか|(?:は|が|って|も)ないですか|足り(?:ない|ません|なくて)/g,
   /\b(?:out of|out for|out to|sold out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
   /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
-  /\b(?:fat|sugar|salt|caffeine|duty|toll|lead|acid|powder|latex)[\s-]free\b|\bno (?:sugar|salt|fat|sodium)\b/g,
+  /\b(?:fat|sugar|salt|caffeine|duty|toll|lead|acid)[\s-]free\b|\bno (?:sugar|salt|fat|sodium)\b/g,
   // "hold the chicken until Friday", "forget the last email", "we already have an account"
   /\bhold (?:the |my |our |that |this )?(?:order|line|phone|call|delivery|door)\b|\bhold (?:\w+ ){1,4}(?:until|till|til|for(?! now| good| the time))\b|\bforget (?:the last|my last|what|to|how|which|the name)\b|\balready (?:have|got) (?:an? )?(?:account|order|invoice|quote|login)\b/g,
   /\b(?:sick|tired) of (?:waiting|driving|calling|looking|searching|paying)\b|\bdidnt (?:get|receive|sell out)\b/g,
@@ -375,7 +377,9 @@ const SAYS_NO = new RegExp(
 
 /** "tåya'" is "taya". Only Latin letters lose their marks: が must stay が. */
 function plain(text: string) {
-  return text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").normalize("NFKC").replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no").replace(/\s+/g, " ").trim();
+  return text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").normalize("NFKC").replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no")
+    // "latexfree", "powder-less"
+    .replace(/\b(latex|powder)[\s-]?(?:free|less)\b/g, "$1 free").replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -389,6 +393,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
     // The same steps as the text, or "PORK HOCK -CANADA" would never match itself.
     const printed = plain(name);
     if (printed && typed.includes(printed) && SAYS_NO.test(printed)) typed = typed.replaceAll(printed, " | ");
+    // "powder free gloves" is a kind of glove where a glove is printed that way. Latex can be an allergy, so it's always a no.
+    if (printed.includes("powder free")) typed = typed.replaceAll("powder free", " | ");
   }
   // "keep the shrimp out of the gyoza". Not "keep the milk out of the sun".
   typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");

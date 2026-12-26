@@ -67,7 +67,7 @@ function near(word: string, knows: (word: string) => boolean): boolean {
  * doesn't list ("3 dragonfruit"), not a sentence, so it doesn't count. Pass `matched` to say whether a part holds a listed item.
  */
 export function unsureWords(text: string, knows: (word: string) => boolean, parts: readonly string[] = [text], matched: (part: string) => boolean = () => true): string[] {
-  const words = (part: string) => withoutHarmless(part.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "")).match(/[a-z]+/g) ?? [];
+  const words = (part: string) => withoutHarmless(part.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/([a-z]{3,})-less\b/g, "$1less")).match(/[a-z]+/g) ?? [];
   const unsure: string[] = [];
   for (const part of parts) {
     const typed = words(part);
