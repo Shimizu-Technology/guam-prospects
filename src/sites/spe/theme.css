@@ -85,10 +85,6 @@
   & > .kit-main {
     background: var(--wall);
   }
-}
-[data-site="spe"].kit-root {
-  background: var(--wall);
-
   & .kit-notice {
     padding-inline: 8px;
     font-family: "Zen Kaku Gothic New", "Jost Stand-in", sans-serif;
