@@ -138,14 +138,6 @@
   /* Under 16px, iOS zooms the page when the field gets focus. */
   font: 400 1rem/1.4 var(--k-font);
 }
-/* Grows with a long request, so an added question is never below the edge of the box. */
-.kit-field textarea {
-  max-height: 40vh;
-  field-sizing: content;
-}
-.kit-field textarea[rows="3"] {
-  min-height: calc(4.2em + 22px);
-}
 .kit-actions {
   display: flex;
   flex-wrap: wrap;

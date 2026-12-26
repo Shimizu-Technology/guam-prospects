@@ -1,17 +1,17 @@
 import { dietRequest } from "../../kit/diet";
 import { isCoke, PRODUCTS, type Product } from "./data";
 import { ISLANDS, type Island, type Side } from "./places";
-import { FILLER, phrases, plain, sameSize, single, slips, takeSizes, type Sizes } from "./words";
+import { ASKING, CROWD, FILLER, phrases, plain, sameSize, single, slips, takeSizes, type Sizes } from "./words";
 
 /**
  * Finds what a buyer means. Product, size and container decide what matches and in what order.
  * The rest of a sentence never does.
  */
 export interface Found {
-  kind: "all" | "match" | "close" | "place" | "service" | "none";
-  /** Everything they asked for is written down for these. */
+  kind: "all" | "items" | "close" | "place" | "service" | "none";
+  /** Every word they typed was understood, and these are the rows for it. */
   items: Product[];
-  /** The nearest we list. Something they typed isn't written down for these, like a size nobody publishes. */
+  /** The nearest we list. A word was left over, or something they typed isn't written down for these. */
   close: Product[];
   /** A sentence above the results. It's about our list, never about what they typed. */
   say?: string;
@@ -145,9 +145,6 @@ const ELSEWHERE = /\b(?:(?:potato|tortilla|corn|chocolate|banana) chips?|milk ch
 const INGREDIENT = /^(?:(?:white|brown|cane|raw|powdered) )?(?:sugar|cocoa|honey|fruit|ice|chips?|blender|cups?|flavou?ring|energy bars?)$/;
 const DAIRY = /\b(?:(?:coffee )?creamers?|halfandhalf|coffee ?mate|buttermilk|butter|margarine|(?:cream |cottage |string |shredded |sliced )?chee?se|cheddar|mozzarella|parmesan|yogh?urts?|chobani|yoplait|dannon|sour cream|(?:heavy |light )?(?:whipp(?:ing|ed)|heavy|table) cream|whipped topping|kefir|custard|ghee|cream)\b/;
 const PLANT_MILK = /\b(?:oat|almond|soya?|coconut|rice|cashew|hemp|pea|plant(?: based)?|non ?dairy|dairy ?free|vegan|silk|oatly) ?(?:milks?|beverages?|drinks?|creamers?)?\b/;
-/** Close to what's printed, not the same: "sugar free" isn't the words "zero sugar". */
-const NOT_PRINTED = /\b(?:sugar ?free|sugarless|(?:no|without|0) (?:added )?sugar|no caffeine|without caffeine|decaf\w*)\b/;
-const NOT_THAT = /\b(?:no|not|without|except|instead|besides|minus)\b/;
 export const CANT_TELL = "We can’t tell from here. Ask us.";
 /** A different thing from the plain one: peach tea isn't lemon tea. */
 const VARIANT = new Set(
@@ -166,20 +163,34 @@ const CLOSE_WORDS: [RegExp, string][] = [
 ];
 const MACHINE = /\b(?:(?:soda|drinks?|beverage|fountain|juice|coke|dispens\w+) )?(?:guns?|machines?|dispensers?|dispensing|towers?|displays?|racks?|coolers?|fridges?|refrigerators?|equipment)\b|\bsoda fountains?\b/g;
 const PLACE_WORDS: [RegExp, string[]][] = [
-  [/\b(?:guam|gu|barrigada(?: heights)?|tamuning|tumon|dededo|yigo|hagatna|agana|mangilao|andersen|naval base)\b/, ["guam"]],
-  [/\b(?:saipan|garapan|chalan (?:laulau|kanoa|piao)|susupe)\b/, ["saipan"]],
+  // Villages too, in both spellings where the island uses two.
+  [/\b(?:guam|gu|barrigada(?: heights)?|tamuning|tumon|dededo|yigo|hagatna|agana(?: heights)?|mangilao|andersen|naval base|harmon|asan|maina|piti|agat|hagat|santa rita|umatac|humatak|merizo|malesso|inarajan|inalahan|talofofo|yona|chalan pago|ordot|mongmong|toto|maite|sinajana)\b/, ["guam"]],
   [/\b(?:tinian|san jose tinian)\b/, ["tinian"]],
-  [/\b(?:rota|songsong)\b/, ["rota"]],
-  [/\b(?:palau|koror|babeldaob|belau)\b/, ["palau"]],
-  [/\byap\b/, ["yap"]],
+  [/\b(?:rota|songsong|sinapalo)\b/, ["rota"]],
+  [/\b(?:saipan|garapan|chalan (?:laulau|kanoa|piao|kiya)|susupe|san (?:antonio|vicente|roque|jose saipan)|koblerville|dandan|kagman|tanapag|capitol hill|gualo rai|oleai|navy hill|marpi)\b/, ["saipan"]],
+  [/\b(?:palau|koror|babeldaob|belau|airai|melekeok)\b/, ["palau"]],
+  [/\b(?:yap|colonia)\b/, ["yap"]],
   [/\b(?:chuuk|truk|weno)(?: lagoon)?\b/, ["chuuk"]],
-  [/\b(?:pohnpei|ponape|kolonia)\b/, ["pohnpei"]],
-  [/\b(?:kosrae|kusaie)\b/, ["kosrae"]],
+  [/\b(?:pohnpei|ponape|kolonia|palikir)\b/, ["pohnpei"]],
+  [/\b(?:kosrae|kusaie|tofol)\b/, ["kosrae"]],
   [/\b(?:majuro|marshall islands?|marshalls|rmi)\b/, ["majuro"]],
+  // Both islands have a San Jose.
+  [/\bsan jose\b/, ["saipan", "tinian"]],
   [/\b(?:cnmi|northern marianas?(?: islands)?|marianas)\b/, ["saipan", "tinian", "rota"]],
   [/\b(?:fsm|federated states(?: of micronesia)?)\b/, ["yap", "chuuk", "pohnpei", "kosrae"]],
   [/\bmicronesia\b/, ISLANDS.map((i) => i.id)],
 ];
+/** The places a line of plain words names, and the line without them. */
+function takePlaces(line: string): { places: Island[]; rest: string } {
+  const places: Island[] = [];
+  let rest = line;
+  for (const [test, ids] of PLACE_WORDS) {
+    if (!test.test(rest)) continue;
+    places.push(...ISLANDS.filter((i) => ids.includes(i.id) && !places.includes(i)));
+    rest = rest.replace(new RegExp(test.source, "g"), " ").replace(/\s+/g, " ").trim();
+  }
+  return { places, rest };
+}
 const FAR_AWAY = /\b(?:hawaii|honolulu|philippines|manila|japan|okinawa|tokyo|korea|seoul|china|taiwan|california|mainland|usa|australia|fiji islands|samoa|kiribati|nauru|kwajalein|ebeye|wake island|singapore|hong kong)\b/;
 const TOPICS: [RegExp, string][] = [
   [/\b(?:jobs?|hiring|careers?|employment|vacanc\w+|work for you)\b/, "Call or write to ask about jobs."],
@@ -207,12 +218,20 @@ const RAW = [...new Set([
   ..."powerade bodyarmor smartwater vitaminwater fountain delivery".split(" "),
   ...FORM_WORDS.split(" "),
 ])].filter((w) => w.length > 3 && /^[a-z]+$/.test(w));
-const KNOWN = new Set([...RAW, ...RAW.map(single), ...FILLER, ...REAL, ...VARIANT, ...NAMES]);
+const KNOWN = new Set([...RAW, ...RAW.map(single), ...FILLER, ...REAL, ...VARIANT, ...NAMES, ...PLACE_WORDS.flatMap(([test]) => test.source.match(/[a-z]{4,}/g) ?? [])]);
 const ISLAND_NAMES = ISLANDS.map((i) => i.id).filter((id) => id.length > 4);
 /** The brands and the names of one word. A slip in one of these is likelier than in any other word. */
 const BRANDS = ["coke", "cocacola", "foremost", "indulgence", "quench", "freal", "mccolls", "barqs", "powerade", "fanta", "fuze", "vitaminwater", "seagrams", "oreo", "sprite", "dispensers", ...PRODUCTS.map((p) => plain(p.name)).filter((name) => /^[a-z]{4,}$/.test(name))];
+/** Signs and letters the reading leaves out: "$20", "@ 5", "牛奶". */
+const UNREAD = /[$€£@#=<>*]|\p{Extended_Pictographic}|(?!\p{Script=Latin})\p{L}/u;
 /** "bannana susana", "desani" and "sprtie" are still those. Short words get one slip, long ones two. */
+const spelt = new Map<string, string>();
 function spell(word: string): string {
+  const known = spelt.get(word) ?? correction(word);
+  spelt.set(word, known);
+  return known;
+}
+function correction(word: string): string {
   if (word === RIVAL || word.length < 4 || /\d/.test(word) || EVERYDAY.has(word) || KNOWN.has(word) || KNOWN.has(single(word)) || ELSEWHERE.test(word) || ALCOHOL.test(word) || DAIRY.test(word)) return word;
   let best = { word, off: 9 };
   for (const target of new Set([...BRANDS, ...RAW, ...ISLAND_NAMES])) {
@@ -225,6 +244,9 @@ function spell(word: string): string {
   }
   return best.word;
 }
+const correct = (words: string) => words.split(" ").map(spell).join(" ");
+/** The places a message names, read again as they edit it. */
+export const placesIn = (text: string) => takePlaces(ruleOut(phrases(correct(plain(text)))).rest).places;
 
 /** Stands in for another company's brand while the rest of a search is read. */
 const RIVAL = "xbrandx";
@@ -355,7 +377,9 @@ function rank(list: Entry[], a: Asked): Entry[] {
   const pour = (e: Entry) => Number(e.p.group === "fountain" && !a.gallons && !a.forms.some((f) => POUR.includes(f)) && (a.packaged || a.sizes.length > 0));
   // Bottles before the 6 L jug, for someone who typed bottles or a case.
   const jug = (e: Entry) => Number(e.p.older ?? false) + Number(e.form === "jug" && a.packaged && !a.forms.includes("jug") && a.sizes.length === 0);
-  const key = (e: Entry) => [Number(!full(e, a)), formRank(e), pour(e), jug(e), sizeOff(e, a), Number(/^milk-.*gallon/.test(e.p.id) && a.sizes.some((s) => sameSize(s.ml, 946.353)))];
+  // "Do you have Quench 350": that one first.
+  const bare = (e: Entry) => Number(!a.loose.some((n) => looseFit(e, n) === "yes"));
+  const key = (e: Entry) => [Number(!full(e, a)), formRank(e), bare(e), pour(e), jug(e), sizeOff(e, a), Number(/^milk-.*gallon/.test(e.p.id) && a.sizes.some((s) => sameSize(s.ml, 946.353)))];
   return list
     .map((e, i) => ({ e, k: [...key(e), i] }))
     .sort((x, y) => x.k.map((v, i) => v - (y.k[i] ?? 0)).find((d) => Math.abs(d) > 1e-6) ?? 0)
@@ -434,6 +458,47 @@ const RANGE = /\b\d+ ?(?:-|–|to|or) ?\d+ (?=(?:cases?|cs|box(?:es)?|packs?|bot
 /** "Deliver to the commissary": where it goes, once we know what it is. */
 const SENT = /^(.*?) , ?(?:please )?(?:deliver(?:y|ed)?|ship(?:ped)?|send|sent) to\b.*$|^(.*?) (?:deliver(?:y|ed)?|ship(?:ped)?|sent) to\b.*$/;
 
+/** "not", then what it rules out: "no Tyson", "but not the diet one", "anything but cherry". */
+const NOT = /^(?:no|not|nor|without|except|excluding|besides|minus|anything but|everything but|all but|instead of|rather than|other than)$/;
+/** What they ruled out never picks a row, and never is one. */
+function ruleOut(query: string): { rest: string; gone: Product[]; ruled: boolean } {
+  const words = query.split(" ");
+  const rest: string[] = [];
+  const gone = new Set<Product>();
+  const isName = (w = "") => w === RIVAL || read(w).names.length + read(w).cats.length > 0;
+  let ruled = false;
+  for (let i = 0; i < words.length; ) {
+    const size = NOT.test(`${words[i]} ${words[i + 1] ?? ""}`) ? 2 : NOT.test(words[i] ?? "") ? 1 : 0;
+    if (size === 0) {
+      rest.push(words[i] ?? "");
+      i += 1;
+      continue;
+    }
+    ruled = true;
+    if (/^(?:but|and|,)$/.test(rest.at(-1) ?? "")) rest.pop();
+    i += size;
+    do {
+      if (words[i] === "or") i += 1;
+      while (/^(?:the|any|a|an|for|from|by|in|of)$/.test(words[i] ?? "")) i += 1;
+      const from = i;
+      while (isName(words[i])) i += 1;
+      if (i === from) while (/^[\d.]+$/.test(words[i] ?? "")) i += 1;
+      if (i === from || /^[\d.]+$/.test(words[i - 1] ?? "")) i += 1;
+      const a = read(words.slice(from, i).join(" "));
+      if (nothing(a) || a.unknown.length > 0) continue;
+      for (const e of LIST) if (a.names.every((w) => e.words.has(w)) && a.cats.every((c) => inCat(e, c)) && a.forms.every((f) => formFit(e, f) === "yes") && a.sizes.every((s) => sizeFit(e, s) === "yes")) gone.add(e.p);
+    } while (words[i] === "or" && isName(words[i + 1]));
+  }
+  return { rest: rest.join(" ").replace(/^(?:, |and )+/, "").trim(), gone: [...gone], ruled };
+}
+
+/** A word nothing here used to find the rows: "for my party", "x2", "by Friday". Then the rows are only the closest. */
+function leftOver(query: string, sentence: boolean): boolean {
+  const a = read(query);
+  if (a.unknown.length > 0 || (sentence && a.loose.length > 0)) return true;
+  return a.rest.split(" ").map(single).some((w) => w && !ASKING.has(w) && (FILLER.has(w) || w.length === 1 || /\d/.test(w)));
+}
+
 interface Answer extends Hits {
   say?: string;
   sister?: string;
@@ -499,6 +564,9 @@ function one(query: string, sentence: boolean, brand: Brand | undefined, hint = 
     // The low-fat milk is nearer to skim than the whole milk is.
     if (a.cats.includes("milk") && a.unknown.some((w) => w === "skim" || w === "twopercent")) whole.close.sort((x, y) => Number(!x.id.startsWith("milk-lowfat")) - Number(!y.id.startsWith("milk-lowfat")));
   }
+  // "Caffeine free Coke" isn't Caffeine Free Diet Coke: they named a version, and every row here is another one.
+  const other = (p: Product) => LIST.some((e) => e.p === p && e.core.some((w) => VARIANT.has(w) && !a.names.includes(w)));
+  if (whole.items.length > 0 && a.names.some((w) => VARIANT.has(w)) && a.names.some((w) => !VARIANT.has(w)) && whole.items.every(other)) return { ...none, close: rowsOf(whole) };
   return whole;
 }
 
@@ -545,7 +613,7 @@ function eachPart(parts: string[], brand: Brand | undefined): Answer[] {
   });
 }
 
-/** A real word that's one letter from a brand, like "fresco", or a slip too short to be sure of. Only close, never a match. */
+/** A real word that's one letter from a brand, like "fresco", or a slip too short to be sure of. Only ever close. */
 export function searchProducts(typed: string): Found {
   const found = find(typed);
   if (found.kind !== "none" || found.say) return found;
@@ -566,33 +634,26 @@ function find(typed: string): Found {
   out.items = [];
   out.kind = "none";
 
-  const raw = plain(text.replace(DATES, " ").replace(RANGE, " "));
-  const correct = (words: string) => words.split(" ").map(spell).join(" ");
+  const undated = text.replace(DATES, " ").replace(RANGE, " ");
+  const uncrowded = plain(undated);
+  const raw = uncrowded.replace(CROWD, " ").replace(/\s+/g, " ").trim();
   // Our own things that hide a rival's word, like Mountain Blast, are settled by an exact match below.
   const others = [...RIVALS, ...SISTERS];
   const rival = brandIn(raw, false, others) ?? brandIn(correct(raw), false, others) ?? brandIn(raw.split(" ").map((w) => (BRANDS.includes(spell(w)) ? spell(w) : w)).join(" "), true, others);
   const spelled = correct(rival?.marked ?? raw);
-  let query = phrases(spelled);
-  // "Coke cans, no diet": what they don't want never picks the rows.
-  query = query.replace(/ (?:, )?(?:no|not|without|except|besides|minus) (?:the |any |a )?[a-z]+/g, " ").replace(/\s+/g, " ").trim();
-
+  const { rest: wanted, gone, ruled } = ruleOut(phrases(spelled));
   // Places first: "do you deliver to palau", and "coke for saipan".
-  for (const [test, ids] of PLACE_WORDS) {
-    if (!test.test(query)) continue;
-    out.places.push(...ISLANDS.filter((i) => ids.includes(i.id) && !out.places.includes(i)));
-    query = query.replace(new RegExp(test.source, "g"), " ").replace(/\s+/g, " ").trim();
-    if (ids.length === ISLANDS.length) break;
-  }
-
-  /** "Sprite with no sugar" isn't a plain Sprite, so nothing is counted as a match. */
-  const softer = NOT_PRINTED.test(raw);
-  const unsure = softer || NOT_THAT.test(raw);
-  let useLeft = false;
+  const { places, rest: unplaced } = takePlaces(wanted);
+  out.places = places;
+  let query = unplaced;
+  const PLACED = /\b(?:for|to|in|on|at|from)(?= (?:,|and|or)\b| ,|$)/g;
+  const left = undated !== text || raw !== uncrowded || ruled || UNREAD.test(text) || leftOver(places.length > 0 ? query.replace(PLACED, " ") : query, sentence);
   const settle = ({ items, ask, close, say }: Answer, parts: Product[][] = []): Found => {
+    const keep = (rows: Product[]) => rows.filter((p) => !gone.includes(p));
     const near = [...close, ...ask];
-    const rows = unsure || useLeft ? { items: [], close: [...items, ...near] } : { items, close: near };
-    const sister = rival && SISTERS.includes(rival.brand) ? rival.name : undefined;
-    return { ...out, ...rows, parts, sister, kind: rows.items.length > 0 ? "match" : rows.close.length > 0 ? "close" : "none", say: softer ? CANT_TELL : say };
+    const rows = left ? { items: [], close: keep([...items, ...near]) } : { items, close: near };
+    const sister = rival && query.includes(RIVAL) && SISTERS.includes(rival.brand) ? rival.name : undefined;
+    return { ...out, ...rows, parts: parts.map(keep).filter((part) => part.length > 0), sister, kind: rows.items.length > 0 ? "items" : rows.close.length > 0 ? "close" : "none", say };
   };
 
   const diet = dietRequest(text, { names: PRODUCT_NAMES, isFood: (word) => OUR_FOODS.has(word) });
@@ -609,14 +670,11 @@ function find(typed: string): Found {
   if (hasHead(lead)) query = lead;
   const trimmed = dropUse(dropUse(query).replace(CONTEXT, " ")).replace(/\s+/g, " ").trim();
   if (trimmed && (trimmed.includes(RIVAL) || !nothing(read(trimmed)))) {
-    // "Water for typhoon supplies" is all our water, and we don't know which suits, so it's only the closest.
-    const kindOnly = read(trimmed).names.length === 0;
-    useLeft = kindOnly && read(query).unknown.length > 0;
     query = trimmed;
   }
 
   const a = read(query);
-  const whole = one(query, sentence, rival?.brand, phrases(spelled));
+  const whole = one(query, sentence, rival?.brand, wanted);
   const written = query.split(LISTED).filter(isThing);
   // "Coke Zero, Cherry Coke" is two items, though one syrup's name has all of those words.
   // So are two sizes of one thing. "Blend iced coffee, Mocha" is one.

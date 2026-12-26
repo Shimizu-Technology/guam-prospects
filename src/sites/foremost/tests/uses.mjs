@@ -1,5 +1,5 @@
 /** Everyday uses beside a kind of drink, and two items in one search. */
-import { answer, isCoke, plain, PRODUCTS, searchProducts } from "./load.mjs";
+import { answer, isCoke, plain, PRODUCTS, searchProducts, sheetFor } from "./load.mjs";
 
 const KINDS = { milk: "milk", water: "water", "bottled water": "water", "ice cream": "ice-cream", "iced coffee": "coffee", juice: "coke", "sports drinks": "coke", soda: "coke", "iced tea": "coke", "fountain syrup": "coke", milkshakes: "more", "250ml milk": "milk" };
 const USES = [
@@ -17,7 +17,7 @@ export function useTest() {
     const [first] = [...f.items, ...f.close];
     const rows = [...f.items, ...f.close];
     const got = answer(typed);
-    const right = first && (first.group === group || (group === "coke" && isCoke(first)) || (group === "more" && first.id.startsWith("freal"))) && [...alone.items].every((p) => rows.includes(p)) && got.question === typed;
+    const right = first && (first.group === group || (group === "coke" && isCoke(first)) || (group === "more" && first.id.startsWith("freal"))) && [...alone.items].every((p) => rows.includes(p)) && got.question === typed && f.items.length === 0;
     count += 1;
     if (right) continue;
     wrong += 1;
@@ -44,7 +44,7 @@ export function pairTest() {
     const to = got.to.startsWith("Foremost Foods and Coca-Cola") ? "both" : got.to.startsWith("Coca-Cola") ? "coke" : "foremost";
     const want = both ? "both" : isCoke(a) ? "coke" : "foremost";
     count += 1;
-    const why = !twins(a) ? `no row for ${a.id}` : !twins(b) ? `no row for ${b.id}` : to !== want ? `goes to ${to}, not ${want}` : !got.question === typed ? "not as typed" : "";
+    const why = !twins(a) ? `no row for ${a.id}` : !twins(b) ? `no row for ${b.id}` : sheetFor(`find:${typed}`, typed).about.length > 0 ? "an item row nobody tapped" : to !== want ? `goes to ${to}, not ${want}` : got.question !== typed ? "not as typed" : "";
     if (!why) continue;
     wrong += 1;
     if (wrong <= 60) console.log(`✗ ${typed}: ${why}`);

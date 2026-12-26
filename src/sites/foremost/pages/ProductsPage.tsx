@@ -103,11 +103,17 @@ function Section({ group, items, children }: { group: Group; items: Product[]; c
   );
 }
 
-const matches = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
-const NO_MATCH = "We couldn’t match that wording. Ask us.";
+const NOTHING = "We couldn’t match that wording. Ask us.";
+const CLOSEST = "These come closest. Your question goes as you typed it.";
 
-/** How many rows, or that they're only close. It never says what an item is or isn't. A long search isn't read back. */
-const headline = (f: Found, typed: string) => `${f.items.length > 0 ? matches(f.items.length) : "Closest matches"}${typed.length > 40 ? "" : ` for “${typed}”`}`;
+/** What stands above the results, on the page and for a screen reader. It never says what an item is or isn't. */
+function headline(f: Found): string {
+  if (f.kind === "place") return listed(f.places.length === ISLANDS.length ? ["Micronesia"] : f.places.map((p) => p.name));
+  if (f.items.length > 0) return f.items.length === 1 ? "1 item" : `${f.items.length} items`;
+  if (f.close.length > 0) return CLOSEST;
+  if (f.offices) return "Our offices";
+  return f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL ? CANT_TELL : NOTHING;
+}
 
 function Address({ office }: { office: Office }) {
   return (
@@ -131,7 +137,7 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
     const one = f.places.length === 1 ? f.places[0] : undefined;
     return (
       <div className="none">
-        <h2>{listed(f.places.length === ISLANDS.length ? ["Micronesia"] : f.places.map((p) => p.name))}</h2>
+        <h2>{headline(f)}</h2>
         <p>{one ? aboutPlace(one) : f.places.length === ISLANDS.length ? "We supply ten places. Pick yours to ask about ordering." : "We supply all of these. Pick yours to ask about ordering."}</p>
         {one ? (
           <>
@@ -165,7 +171,7 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
   if (!firstOf(f)) {
     return (
       <div className="none">
-        <h2>{f.offices ? "Our offices" : f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL ? CANT_TELL : NO_MATCH}</h2>
+        <h2>{headline(f)}</h2>
         {f.say && f.say !== CANT_TELL && <p>{f.say}</p>}
         {f.offices ? (
           [GUAM, SAIPAN].map((office) => <Address key={office.town} office={office} />)
@@ -184,6 +190,8 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
       </div>
     );
   }
+  // When nothing is all of it, asking comes before the rows.
+  const onlyClose = f.items.length === 0;
   return (
     <div className="hits">
       {(f.sister || f.say) && (
@@ -191,15 +199,15 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
           {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say}
         </p>
       )}
-      {f.sister && <div className="btns">{askThis}</div>}
+      {onlyClose && <div className="btns">{askThis}</div>}
       {f.items.length > 0 && <Rows items={f.items} thumbs />}
       {f.close.length > 0 && (
         <>
-          {f.items.length > 0 && <h2 className="hits-also">Closest matches</h2>}
+          {f.items.length > 0 && <h2 className="hits-also">Ask us about these</h2>}
           <Rows items={f.close} thumbs />
         </>
       )}
-      {!f.sister && (
+      {!onlyClose && (
         <p>
           Not what you need?{" "}
           <button type="button" onClick={() => ask(`find:${typed}`)}>
@@ -342,7 +350,7 @@ export function ProductsPage() {
         </p>
       )}
       <p className="count" role="status" data-plain={found && firstOf(found) && found.kind !== "place" ? undefined : ""}>
-        {!found ? "" : found.kind === "place" ? "Places we supply" : firstOf(found) ? headline(found, typed) : "No matches"}
+        {found && headline(found)}
       </p>
       {found ? (
         <Results

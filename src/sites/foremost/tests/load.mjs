@@ -6,8 +6,8 @@ const { searchProducts, firstOf } = await server.ssrLoadModule("/src/sites/forem
 const { messageOf, sheetFor } = await server.ssrLoadModule("/src/sites/foremost/sheet.ts");
 const { isCoke, PRODUCTS } = await server.ssrLoadModule("/src/sites/foremost/data.ts");
 const { contactsFor, islandFor, listed } = await server.ssrLoadModule("/src/sites/foremost/places.ts");
-const { plain } = await server.ssrLoadModule("/src/sites/foremost/words.ts");
-export { contactsFor, firstOf, isCoke, islandFor, listed, messageOf, plain, PRODUCTS, searchProducts, sheetFor };
+const { plain, slips } = await server.ssrLoadModule("/src/sites/foremost/words.ts");
+export { contactsFor, firstOf, isCoke, islandFor, listed, messageOf, plain, PRODUCTS, searchProducts, sheetFor, slips };
 export const done = async (failed) => {
   await server.close();
   process.exit(failed > 0 ? 1 : 0);
@@ -21,7 +21,7 @@ export function answer(search) {
   const sheet = sheetFor(what, search);
   return {
     search, kind: f.kind, count: f.items.length, close: f.close.length, first, sister: f.sister ?? null, say: f.say ?? null,
-    places: f.places.map((p) => p.id).join(" "), title: sheet.title, amount: Object.fromEntries(sheet.about).Amount ?? null, question: sheet.question,
+    places: f.places.map((p) => p.id).join(" "), title: sheet.title, question: sheet.question,
     to: contactsFor(sheet.places, sheet.side).map((c) => c.label).join(" + "),
   };
 }

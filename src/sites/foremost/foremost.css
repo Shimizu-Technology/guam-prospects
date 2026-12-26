@@ -542,7 +542,7 @@
   .side-coke .chips button { background: #34363b; }
   .side-coke .chips button[aria-pressed="true"] { background: #fff; color: var(--spot); }
   .bar .find-box button:focus-visible { outline-color: var(--spot); outline-offset: -5px; }
-  .count { max-width: 1360px; margin-inline: auto; padding: 4px var(--pad) 0; font-weight: 700; }
+  .count { max-width: 1360px; margin-inline: auto; padding: 12px var(--pad) 0; font-weight: 700; }
   .count:empty { padding: 0; }
   /* The words below say it larger. This one is for screen readers. */
   .count[data-plain] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }

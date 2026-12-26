@@ -5,14 +5,15 @@
  *
  * 1. From the list: every name, size, container and other name finds its own item, first where only one item fits.
  * 2. From searches.json: what buyers type, with what the page says and what the message carries.
- * 3. No lost words: for all of those, and for items joined to things no row can show, every word
- *    typed is in the finished message, whichever row the buyer taps. See lost.mjs.
+ * 3. As typed: for all of those, and for items joined to things no row can show, the question is
+ *    exactly what was typed, whichever row the buyer taps.
+ *    Items they ruled out stay out, and a left-over word means "closest". See typed.mjs.
  * 4. One letter wrong, missing or doubled in a one-word name, and dates beside an item. See slips.mjs.
  * 5. Kinds of drink beside everyday uses, and two items at once. See uses.mjs.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { answer, done, PRODUCTS, searchProducts } from "./load.mjs";
-import { lostWords } from "./lost.mjs";
+import { leftTest, ruledTest, typedTest } from "./typed.mjs";
 import { dateTest, slipTest } from "./slips.mjs";
 import { pairTest, useTest } from "./uses.mjs";
 
@@ -69,11 +70,11 @@ console.log(`${fresh.length - failed} of ${fresh.length} searches made from the 
 let wrongs = 0;
 for (const want of cases) {
   const got = answer(want.search);
-  const wrong = Object.keys(want).filter((key) => want[key] !== got[key]);
+  const wrong = Object.keys({ ...want, ...got }).filter((key) => want[key] !== got[key]);
   if (wrong.length === 0) continue;
   wrongs += 1;
   console.log(`✗ ${want.search}: ${wrong.map((key) => `${key} is ${JSON.stringify(got[key])}, not ${JSON.stringify(want[key])}`).join("; ")}`);
 }
 console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
-const lost = lostWords([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
-await done(failed + wrongs + lost + slipTest() + dateTest() + useTest() + pairTest());
+const notTyped = typedTest([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
+await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest());

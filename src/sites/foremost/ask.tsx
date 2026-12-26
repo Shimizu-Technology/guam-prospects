@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Sheet } from "../../kit/AskSheet";
+import { placesIn } from "./find";
 import { contactsFor, islandFor, ISLANDS, listed, tel, whole } from "./places";
 import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
 import { pickPlace, usePlace } from "./useAsk";
@@ -14,15 +15,19 @@ const drafts = new Map<string, string>();
 /** One question about one thing. The place decides which office gets it, and the message says so. */
 function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry; onClose: () => void }) {
   const known = usePlace();
-  // "5 cases each for Saipan and Guam" goes to both, unless they pick one here.
-  const named = inquiry.places ?? [];
-  const [placeId, setPlaceId] = useState(named.length > 1 ? "" : (named[0]?.id ?? known?.id ?? ""));
   const [text, setText] = useState(drafts.get(request) ?? inquiry.question);
+  const inText = placesIn(text);
+  /** A place in their words beats one we remember, and it's read again as they edit. "Saipan and Guam" goes to both, unless they pick one here. */
+  const named = inText.length > 0 ? inText : (inquiry.places ?? []);
+  /** The place tapped here, until they write another one. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const placeId = picked ?? (named.length > 1 ? "" : (named[0]?.id ?? known?.id ?? ""));
   const [business, setBusiness] = useState(who.business);
   const [reply, setReply] = useState(who.reply);
   const [preview, setPreview] = useState(false);
   const shown = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const seen = useRef(false);
   const picker = useId();
 
@@ -41,6 +46,14 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const contacts = contactsFor(place ?? named, inquiry.side);
   const several = named.length > 1 ? listed(named.map((i) => i.name)) : undefined;
   const message = messageOf(inquiry.about, place?.name ?? several, text, `${business} · ${reply}`);
+
+  const { suggest } = inquiry;
+  function write(value: string) {
+    const now = placesIn(value);
+    if (now.length > 0 && listed(now.map((i) => i.name)) !== listed(inText.map((i) => i.name))) setPicked(null);
+    setText(value);
+    drafts.set(request, value);
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -90,7 +103,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
                   id={picker}
                   value={placeId}
                   onChange={(e) => {
-                    setPlaceId(e.target.value);
+                    setPicked(e.target.value);
                     pickPlace(e.target.value);
                   }}
                 >
@@ -119,25 +132,37 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
             </div>
           </dl>
           <label className="kit-field">
-            <span>{inquiry.questionLabel ?? "Your question"}</span>
+            <span>Your question</span>
             <textarea
-              rows={inquiry.question.length > 90 ? 4 : 2}
+              ref={box}
+              name="question"
+              rows={inquiry.question.length > 90 ? 4 : 3}
               required
               value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                drafts.set(request, e.target.value);
-              }}
+              onChange={(e) => write(e.target.value)}
             />
           </label>
+          {suggest && !text.includes(suggest) && (
+            <button
+              type="button"
+              className="kit-suggest"
+              onClick={() => {
+                write([text.trimEnd(), suggest].filter(Boolean).join("\n"));
+                // The button goes once it's used, so the next thing to do is the box.
+                box.current?.focus();
+              }}
+            >
+              Add “{suggest}”
+            </button>
+          )}
           <div className="kit-pair">
             <label className="kit-field">
               <span>Your business</span>
-              <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
             </label>
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
             </label>
           </div>
           <div className="kit-actions">

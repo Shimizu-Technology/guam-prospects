@@ -25,7 +25,7 @@ export function plain(text: string): string {
   s = s.replace(/\s+/g, " ").trim();
   s = s.replace(/\b(two|three|four|five) and a half\b/g, (_, n: string) => `${digits[n]}.5`);
   s = s.replace(
-    /\b(half a|half|an?|one|two|three|four|five|six|eight|ten|twelve|twenty four|twenty) (?=(?:fl|oz|ounces?|gals?|gallons?|liters?|litres?|l|ml|quarts?|qts?|pints?|percent|packs?|pks?|count|ct|cases?|boxes|cans|bottles|cartons|bags|jugs|tubs)\b)/g,
+    /\b(half a|half|an?|one|two|three|four|five|six|eight|ten|twelve|twenty four|twenty) (?=(?:fl|oz|ounces?|gals?|gallons?|liters?|litres?|l|ml|quarts?|qts?|pints?|percent|packs?|pks?|count|ct|cases?|box(?:es)?|pallets?|cans|bottles|cartons|bags|jugs|tubs)\b)/g,
     (whole, n: string) => (/^an?$/.test(n) ? "" : `${digits[n] ?? whole.trim()} `),
   );
   return s
@@ -42,8 +42,8 @@ const PHRASES: [RegExp, string][] = [
   [/\bcoke light\b|\blight coke\b/g, "diet coke"],
   [/\bdiet sprite\b/g, "sprite zero"],
   [/\b(coke|sprite|powerade|vitaminwater|vitamin water|bodyarmor|body armou?r) 0\b/g, "$1 zero"],
-  [/\bzero sugar\b|\bsugar ?free\b|\bno sugar\b|\bsugarless\b|\b0 sugar\b|\bsf\b/g, "zero"],
-  [/\b(?:caffeine ?free|no caffeine|decaf(?:feinated)?|without caffeine)\b/g, "caffeinefree"],
+  [/\bzero sugar\b|\bsugar ?free\b|\bno sugar\b(?! ?free)|\bsugarless\b|\b0 sugar\b|\bsf\b/g, "zero"],
+  [/\b(?:caffeine ?free|no caffeine(?! ?free)|decaf(?:feinated)?|without caffeine(?! ?free))\b/g, "caffeinefree"],
   [/\bun ?-?sweet(?:ened)?\b|\bnot sweet\b/g, "unsweetened"],
   [/\bminute ?maid\b|\bminute made\b|\bmm(?= (?:oj|orange|lemonade|fruit|juice|punch))/g, "minutemaid"],
   [/\bgold ?peak\b/g, "goldpeak"], [/\bfuse(?= tea| lemon| raspberry| sweet|$)/g, "fuze"],
@@ -76,9 +76,9 @@ const PHRASES: [RegExp, string][] = [
   [/\b(?:soda ?waters?|club ?sodas?|seltzers?(?: waters?)?)\b/g, "seltzer"],
   [/\bsparkling(?: mineral)?(?: waters?)?\b|\b(?:carbonated|fizzy)(?: waters?)?\b|\bmineral waters?\b/g, "sparkling"],
   [/\bhalf (?:and|n) half\b/g, "halfandhalf"],
-  [/\bnon ?alcoholic\b/g, " "],
-  [/\b(?:for )?(?:a )?(?:party|group|crowd|staff|team|crew) of \d+\b|\b(?:for )?\d+ (?:people|guests|persons?|pax|students|kids|employees)\b/g, " "],
 ];
+/** How many people it's for. The number is never a size or a count. */
+export const CROWD = /\bnon ?alcoholic\b|\b(?:for )?(?:a )?(?:party|group|crowd|staff|team|crew) of \d+\b|\b(?:for )?\d+ (?:people|guests|persons?|pax|students|kids|employees)\b/g;
 export const phrases = (text: string) => PHRASES.reduce((s, [from, to]) => s.replace(from, to), text).replace(/\s+/g, " ").trim();
 
 /** "cans" and "can" are one word. */
@@ -155,7 +155,9 @@ export function slips(a: string, b: string): number {
   return rows[a.length]?.[b.length] ?? 0;
 }
 
-/** Words of a question that say nothing about the product. */
+/** The few of those that only ask. Any other word below still counts as left over. */
+export const ASKING = new Set("a an the of and or plus is are do does you u ya your i we have has got get carry sell need want can please some any case box pallet flat pack drink beverage ,".split(" "));
+/** Words of a question that say nothing about the product. They never pick a row. */
 export const FILLER = new Set(
   ("a an the any some of for in on at to by from with and or , is are am be been was it its this that these those there here do does did you your yours u ya we our ours us i im id ive me my mine they them he she could would will should may might must " +
     "have has had got get getting carry carries carried sell sells selling sold stock stocks stocked supply supplies supplied offer offers bring brings bringing provide have need needs needed want wants wanted wanna looking look find finding search searching show see send give like love try interested ask asking tell know " +
