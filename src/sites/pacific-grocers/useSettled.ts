@@ -11,10 +11,13 @@ export function useSettled<T>(value: T, ms = 700): T {
   return settled;
 }
 
-/** What the shelf answers to: the words, once there's a pause in the typing. Clearing the line is heard at once. */
-export function useHeard(typed: string): string {
+/**
+ * What the shelf answers to: the words, once there's a pause in the typing. Clearing the line is heard at once,
+ * and so are words that weren't typed at all but came with the page's address (`given`).
+ */
+export function useHeard(typed: string, given = ""): string {
   const [heard, setHeard] = useState(typed);
-  if (!typed && heard) setHeard("");
+  if (heard !== typed && (!typed || typed === given)) setHeard(typed);
   useEffect(() => {
     if (!typed) return;
     const id = window.setTimeout(() => setHeard(typed), pauseFor(typed));

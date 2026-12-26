@@ -127,7 +127,7 @@
     min-height: 44px;
     text-decoration: none;
     & img {
-      width: min(340px, 100vw - 84px);
+      width: min(300px, 100vw - 112px);
       height: auto;
     }
     & span {
@@ -200,7 +200,8 @@
     --below: 84;
     --deck: calc((var(--above) + 38) * var(--u));
     position: relative;
-    height: calc((var(--above) + 38 + var(--below)) * var(--u));
+    min-height: calc((var(--above) + 38 + var(--below)) * var(--u));
+    padding: calc(var(--deck) - 0.2 * var(--u)) 0 24px;
     overflow: hidden;
     background: var(--rail);
   }
@@ -273,10 +274,10 @@
   }
 
   /* ---------- the tag ---------- */
+  /* The tag stands on the shelf edge, and the page makes room under it for a long request. */
   & .pg-tag {
-    position: absolute;
-    left: 50%;
-    top: calc(var(--deck) - 0.2 * var(--u));
+    position: relative;
+    margin-inline: auto;
     width: min(100vw - 20px, 400px);
     padding: 14px 16px 16px;
     background: linear-gradient(#ffdc45, var(--yellow) 26px);
@@ -286,33 +287,42 @@
       0 1px 0 #fff2a8 inset,
       0 3px 0 #c99a00,
       0 18px 34px rgb(3 16 44 / 0.5);
-    transform: translateX(-50%);
-    transform-origin: 50% 0;
   }
   & .pg-tag h1 {
     font-size: min(3.25rem, 13.4vw);
+    margin-bottom: 7px;
     letter-spacing: -0.01em;
     white-space: nowrap;
   }
+  /* A place to write: paler than the tag, pressed into it, and outlined while you're in it. */
   & .pg-line {
     --least: 1.5rem;
     position: relative;
     container-type: inline-size;
     min-width: 0;
-    border-bottom: 4px solid var(--blue);
+    padding-left: 10px;
+    border-radius: 3px;
+    background: #fff5cd;
+    box-shadow:
+      inset 0 2px 5px rgb(122 88 0 / 0.42),
+      inset 0 -3px 0 var(--blue);
     font: 400 min(2.25rem, 9.2vw) / 1.25 var(--d-font-display);
     color: var(--blue);
     &[data-written="true"] {
       padding-right: 44px;
     }
     &:focus-within {
-      box-shadow: 0 4px 0 var(--blue);
+      outline: 3px solid var(--blue);
+      outline-offset: 2px;
+    }
+    &[data-long="true"] {
+      --least: 1.25rem;
     }
   }
-  /* The words lie twice in one cell: unseen in the span, which sets the height and holds the "?", and in the box on top of it. */
+  /* The words lie twice in one cell: unseen in the span, which sets the height, and in the box on top of it. */
   & .pg-line-word {
     display: grid;
-    --tap: 48px;
+    --tap: 52px;
     align-content: stretch;
     cursor: text;
     & > span,
@@ -320,7 +330,7 @@
       grid-area: 1 / 1;
       min-width: 0;
       margin: 0;
-      padding: max(0px, (var(--tap) - 1lh) / 2) 0.5em max(0px, (var(--tap) - 1lh) / 2) 0;
+      padding: max(4px, (var(--tap) - 1lh) / 2) 0.3em max(7px, (var(--tap) - 1lh) / 2) 0;
       font: inherit;
       letter-spacing: inherit;
       white-space: pre-wrap;
@@ -328,11 +338,6 @@
     }
     & > span {
       color: transparent;
-      & b {
-        position: absolute;
-        font-weight: 400;
-        color: var(--blue);
-      }
     }
     & textarea {
       display: block;
@@ -348,8 +353,9 @@
       resize: none;
       appearance: none;
       &::placeholder {
-        color: var(--blue);
-        opacity: 0.88;
+        font: 500 1.375rem / 1lh var(--d-font-sans);
+        color: var(--soft);
+        opacity: 1;
       }
     }
   }
@@ -359,8 +365,8 @@
   }
   & .pg-line-clear {
     position: absolute;
-    right: -8px;
-    bottom: 0;
+    right: 0;
+    bottom: 3px;
     width: 44px;
     height: 44px;
     display: grid;
@@ -380,6 +386,16 @@
       margin-bottom: 3px;
       font: 400 min(1.625rem, 6.6vw)/1.05 var(--d-font-display);
       color: var(--blue);
+      /* A name inside a sentence, and an answer too long for one line. */
+      &[data-in="line"] {
+        display: inline;
+        font-size: 1.3em;
+        line-height: 1;
+      }
+      &[data-long="true"] {
+        font: 800 1em/1.25 var(--d-font-sans);
+        color: var(--ink);
+      }
     }
     & b {
       display: block;
@@ -562,9 +578,10 @@
     position: relative;
     display: block;
     flex: none;
-    width: calc(var(--w) * var(--k) * var(--cm));
-    height: calc((var(--h) - 1.4) * var(--k) * var(--cm));
-    margin-inline: calc(-1.9 * var(--k) * var(--cm));
+    --c: var(--cm);
+    width: calc(var(--w) * var(--k) * var(--c));
+    height: calc((var(--h) - 1.4) * var(--k) * var(--c));
+    margin-inline: calc(-1.9 * var(--k) * var(--c));
     & img {
       position: absolute;
       left: 0;
@@ -790,20 +807,29 @@
     box-shadow: 0 10px 18px -6px rgb(7 30 74 / 0.45);
   }
   & .pg-find-tag {
-    padding: 0 12px 4px;
+    padding: 5px;
     background: var(--yellow);
     border-radius: 3px;
     & .pg-line {
       --least: 1.1875rem;
       font-size: min(1.75rem, 7.2vw);
       line-height: 1.15;
-      border-bottom-width: 3px;
+      &:focus-within {
+        outline: none;
+      }
     }
+    /* It stays on the screen, so past four lines it scrolls inside. */
     & .pg-line-word {
-      --tap: 44px;
-    }
-    & .pg-line:focus-within {
-      box-shadow: none;
+      --tap: 46px;
+      max-height: calc(4lh + 12px);
+      & > span {
+        max-height: inherit;
+        overflow: hidden;
+      }
+      & textarea {
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
     }
     &:has(textarea:focus-visible) {
       outline: 3px solid #fff;
@@ -894,6 +920,13 @@
   }
   & .pg-facing-gap {
     flex: 1 1 50%;
+  }
+  /* Nothing is drawn wider than the place it stands in. */
+  & .pg-facing-deck {
+    container-type: inline-size;
+    & .pg-solo {
+      --c: min(var(--cm), 88cqi / ((var(--w) - 4.8) * var(--k)));
+    }
   }
   & .pg-facing-deck {
     --steel: linear-gradient(transparent calc(100% - 24px), #c3d0e4 calc(100% - 24px), #eef3fa);
@@ -990,11 +1023,33 @@
       background: var(--rail);
     }
   }
-  /* With everything showing there's one yellow card, at the very end. */
-  @media (max-width: 999px) {
-    & .pg-bay[data-all="true"]:not([data-brand="Clorox"]) .pg-facing-gap {
-      display: none;
+  /* First in the row it's the main thing to press, so it's as wide as its words and its button stays up under them. */
+  & .pg-facing-gap[data-first="true"] {
+    --lift: calc(var(--deck) * 0.12);
+    & .pg-facing-ask {
+      margin-top: 0;
+      padding: 13px 26px 14px;
+      font-size: 1.25rem;
     }
+  }
+  @media (max-width: 699px) {
+    & .pg-facing-gap[data-first="true"] {
+      --deck: 0px;
+      flex-basis: 100%;
+      background: var(--rail);
+      & .pg-facing-name {
+        max-width: none;
+        font-size: 1.625rem;
+      }
+    }
+  }
+  /* How many there are, and for what. */
+  & .pg-matches {
+    padding-bottom: 14px;
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+    line-height: 1.05;
+    color: var(--blue);
+    overflow-wrap: anywhere;
   }
   @media (hover: hover) {
     & .pg-facing .pg-solo {
@@ -1033,6 +1088,16 @@
     height: auto;
     translate: -50%;
   }
+  & .pg-missing-tag strong {
+    display: block;
+    margin-bottom: 3px;
+    font: 400 1.625rem/1.05 var(--d-font-display);
+    color: var(--blue);
+    &[data-long="true"] {
+      font: 800 1.125rem/1.3 var(--d-font-sans);
+      color: var(--ink);
+    }
+  }
   & .pg-missing-tag {
     position: relative;
     width: min(100vw - 20px, 640px);
@@ -1049,10 +1114,9 @@
       color: var(--blue);
       overflow-wrap: anywhere;
     }
-    & h2 span {
-      text-decoration: underline;
-      text-decoration-thickness: 4px;
-      text-underline-offset: 5px;
+    & h2[data-long="true"] {
+      font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
+      line-height: 1.15;
     }
     & p {
       margin-block: 12px 16px;
@@ -1309,13 +1373,23 @@
     & .pg-tag-ask {
       grid-column: 1 / -1;
       display: flex;
-      align-items: flex-end;
+      align-items: flex-start;
       gap: 20px;
       & .pg-line {
         --least: 1.75rem;
         flex: 1;
-        font-size: 2.875rem;
+        font-size: 2.75rem;
         line-height: 1.16;
+        &[data-long="true"] {
+          --least: 1.5rem;
+        }
+      }
+      /* The heading and the first line of what's written stand on one baseline, whatever size it's written in. */
+      & .pg-line-word > :is(span, textarea) {
+        padding-block: calc(var(--stand) - 0.93em) 10px;
+      }
+      & .pg-line-word {
+        --stand: 48px;
       }
     }
     & .pg-tag h1 {
@@ -1329,7 +1403,7 @@
       & b {
         font-size: 1.75rem;
       }
-      & strong {
+      & strong:not([data-in], [data-long="true"]) {
         font-size: 2.125rem;
       }
     }
@@ -1481,7 +1555,18 @@
         background: linear-gradient(transparent calc(var(--deck) - 24px), #c3d0e4 0, #eef3fa var(--deck), var(--rail) 0);
       }
     }
+    & .pg-facings[data-count="2"] .pg-facing-gap[data-first="true"] {
+      flex: 0 0 min(440px, 50%);
+    }
+    & .pg-facing-gap:not([data-first="true"]) {
+      flex-grow: 0;
+      flex-basis: 25%;
+    }
+    & .pg-facings[data-count="2"] .pg-facing-gap:not([data-first="true"]) {
+      flex-basis: 33.33%;
+    }
     & .pg-facings:not([data-count="5"]) .pg-facing-gap[data-alone-4="true"] {
+      flex-basis: 100%;
       --deck: 0px;
       &,
       &::before {
@@ -1553,11 +1638,16 @@
   @media (min-width: 700px) and (max-width: 939px) {
     & .pg-tag h1 {
       font-size: 2.75rem;
+      padding-top: 6px;
     }
     & .pg-tag-ask .pg-line {
+      --least: 1.5rem;
       font-size: 2.25rem;
     }
-    & .pg-tag-say :is(b, strong) {
+    & .pg-tag-ask .pg-line-word {
+      --stand: 44px;
+    }
+    & .pg-tag-say :is(b, strong:not([data-in], [data-long="true"])) {
       font-size: 1.375rem;
     }
     & .pg-tag-do {
@@ -1565,20 +1655,37 @@
     }
   }
   @media (min-width: 700px) and (max-width: 999px) {
-    & .pg-rail-more {
-      display: none;
-    }
-    & .pg-bay[data-all="true"] .pg-facings .pg-facing {
+    /* Two rows of three cans, then the card across. */
+    & .pg-bay[data-brand="Armour"] .pg-facings .pg-facing:not(.pg-facing-gap) {
       flex-basis: 33.33%;
     }
-    & .pg-bay[data-all="true"][data-brand="AriZona"] .pg-facings .pg-facing {
-      flex-basis: 25%;
+    & .pg-bay[data-brand="Armour"] .pg-facings .pg-facing-gap {
+      --deck: 0px;
+      flex-basis: 100%;
+      & .pg-facing-name {
+        max-width: none;
+        font-size: 2.25rem;
+      }
+    }
+    & .pg-facings[data-count="5"] .pg-facing-gap:not([data-first="true"]) {
+      flex-basis: 66.66%;
     }
     & .pg-island-deck h3 {
       font-size: 13.5vw;
+      line-height: 1;
+    }
+    & .pg-who {
+      padding-block: 60px 64px;
+    }
+    & .pg-grow {
+      & span:nth-child(7) { font-size: calc(7 * var(--t)); }
+      & span:nth-child(8) { font-size: calc(7.4 * var(--t)); }
+    }
+    & .pg-stockers {
+      margin-top: 28px;
     }
   }
-  @media (min-width: 940px) {
+  @media (min-width: 740px) {
     & .pg-menu {
       display: none;
     }
@@ -1608,6 +1715,27 @@
         text-underline-offset: 6px;
       }
     }
+  }
+  @media (min-width: 740px) and (max-width: 939px) {
+    & .pg-logo img {
+      width: 224px;
+    }
+    & #pg-nav {
+      gap: 22px;
+      & a {
+        font-size: 1.0625rem;
+      }
+      & a:last-child {
+        font-size: 1.25rem;
+      }
+    }
+  }
+  @media (min-width: 940px) {
+    & .pg-logo img {
+      width: 340px;
+    }
+  }
+  @media (min-width: 940px) {
     & .pg-credit {
       margin-left: auto;
     }
@@ -1642,6 +1770,10 @@
   }
   @media (min-width: 1000px) {
     --edge: 48px;
+    /* Two cans and the card fill the second row. */
+    & .pg-bay[data-brand="Armour"] .pg-facing-gap {
+      flex-basis: 50%;
+    }
     /* On one line, so both offices' numbers are on the first screen under the week. */
     & .pg-head-week {
       padding-block: 24px 22px;
@@ -1662,40 +1794,6 @@
     & .pg-facings[data-count="5"] .pg-facing {
       --facing: calc((min(100vw, 1320px) - 2 * var(--edge)) / 5);
       flex-basis: 20%;
-    }
-    /* Four AriZona, one Clorox and one gap share a shelf. */
-    & .pg-shared {
-      display: grid;
-      grid-template-columns: 4fr 2fr;
-      position: relative;
-      isolation: isolate;
-      width: 100%;
-      max-width: 1320px;
-      margin-inline: auto;
-      padding-inline: var(--edge);
-      & .pg-bay {
-        display: flex;
-        flex-direction: column;
-        isolation: auto;
-        padding-inline: 0;
-      }
-      & .pg-bay + .pg-bay::before {
-        content: none;
-      }
-      & .pg-facings {
-        flex: 1;
-      }
-      & .pg-facings .pg-facing {
-        --facing: calc((min(100vw, 1320px) - 2 * var(--edge)) / 6);
-        --deck: inherit;
-        flex: 0 0 25%;
-      }
-      & [data-brand="Clorox"] .pg-facings .pg-facing {
-        flex-basis: 50%;
-      }
-      & [data-brand="AriZona"] .pg-facing-gap {
-        display: none;
-      }
     }
   }
   /* A short phone: the shelf moves up so both ways to reach them fit on the first screen. */

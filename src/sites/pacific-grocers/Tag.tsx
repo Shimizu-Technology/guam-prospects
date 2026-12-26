@@ -1,7 +1,8 @@
-import { type CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import { X } from "lucide-react";
+import { type Words } from "./answer";
 
-/** The line on a yellow shelf tag that you write on. A long one runs on to a second line, and the question mark stays with its last word. */
+/** The line on a yellow shelf tag that you write on. A long one runs on to more lines, as many as it needs. */
 export function WritingLine({
   value,
   onChange,
@@ -9,7 +10,6 @@ export function WritingLine({
   onBlur,
   label,
   placeholder,
-  question = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -17,18 +17,15 @@ export function WritingLine({
   onBlur?: () => void;
   label: string;
   placeholder: string;
-  /** Ends the line with a question mark, once the tag has become the question. */
-  question?: boolean;
 }) {
+  const box = useRef<HTMLTextAreaElement>(null);
   return (
-    <div className="pg-line" data-written={value.length > 0} style={{ "--len": value.length } as CSSProperties}>
+    <div className="pg-line" data-written={value.length > 0} data-long={value.length > 60} style={{ "--len": value.length } as CSSProperties}>
       <label className="pg-line-word">
-        {/* The same words behind the box, unseen: they give it its height and carry the question mark. */}
-        <span aria-hidden="true">
-          {value || placeholder}
-          {question && !value.trimEnd().endsWith("?") && <b>?</b>}
-        </span>
+        {/* The same words behind the box, unseen, give it its height. */}
+        <span aria-hidden="true">{value || placeholder}</span>
         <textarea
+          ref={box}
           rows={1}
           value={value}
           onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, " "))}
@@ -45,14 +42,41 @@ export function WritingLine({
           autoCapitalize="none"
           spellCheck={false}
           enterKeyHint="go"
-          maxLength={80}
         />
       </label>
       {value && (
-        <button type="button" className="pg-line-clear" onClick={() => onChange("")} aria-label="Clear">
+        <button
+          type="button"
+          className="pg-line-clear"
+          onClick={() => {
+            onChange("");
+            box.current?.focus();
+          }}
+          aria-label="Clear"
+        >
           <X size={24} strokeWidth={2.6} aria-hidden="true" />
         </button>
       )}
     </div>
+  );
+}
+
+/** "a 5 oz size" stays on one line. */
+export const kept = (text: string) => text.replace(/(\d) (?=(?:fl|oz|lb|gal|am|pm|cans?|bottles?|cases?)\b)/g, "$1\u00a0").replace(/(\ba) (?=\d)/g, "$1\u00a0");
+
+/** The answer under the line. Only an item's name, or an answer that fits on one line, is set large. */
+export function Answered({ words: { before, lead, more } }: { words: Words }) {
+  if (before)
+    return (
+      <p>
+        {before} <strong data-in="line">{lead}</strong>
+        {kept(more)}
+      </p>
+    );
+  return (
+    <p>
+      {lead && <strong data-long={lead.length > 34}>{kept(lead)}</strong>}
+      {kept(more)}
+    </p>
   );
 }

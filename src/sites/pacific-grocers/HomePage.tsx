@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { answerTo, askLabel, pictureFor, requestIn, sameAnswer, spokenFor, wordsFor, type Answer } from "./answer";
+import { answerTo, askLabel, isQuestion, pictureFor, requestIn, sameAnswer, spokenFor, wordsFor, type Answer } from "./answer";
 import { Art } from "./Art";
 import { Shelf, type TagState } from "./Shelf";
-import { WritingLine } from "./Tag";
-import { askAsTyped, askFor, type AskDraft } from "./ask";
+import { Answered, WritingLine } from "./Tag";
+import { askFor, askForAnother, type AskDraft } from "./ask";
 import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
 import { SOLO } from "./sizes";
@@ -26,22 +26,13 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
 };
 
 const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
-const HEADINGS: Record<TagState, string> = {
-  empty: "What ran out?",
-  writing: "What ran out?",
-  looking: "What ran out?",
-  found: "Is this it?",
-  many: "",
-  related: "Do you carry",
-  asking: "Do you carry",
-};
-/** The line finishes the heading: "Two match" vienna, "Do you carry" rice. A whole question, or "need rice", isn't wrapped in another one. */
-function headingFor(state: TagState, answer: Answer, written: string): { heading: string; question: boolean } {
-  if (state === "many" && answer.kind === "many") return { heading: `${COUNTS[answer.items.length] ?? answer.items.length} match`, question: false };
-  if (state !== "asking" && state !== "related") return { heading: HEADINGS[state], question: false };
-  const { whole, led } = requestIn(written);
-  if (whole) return { heading: "You asked", question: true };
-  return led ? { heading: HEADINGS.empty, question: false } : { heading: HEADINGS[state], question: true };
+/** The line they wrote on finishes it: "Two match" vienna, "You asked" do you deliver to Yigo. It never says more than that. */
+function headingFor(state: TagState, answer: Answer, written: string): string {
+  if (state === "found") return "Is this it?";
+  if (state === "many" && answer.kind === "many" && answer.asks === 1) return `${COUNTS[answer.items.length] ?? answer.items.length} match`;
+  if (state === "related" && answer.kind === "related") return answer.items.length > 1 ? "Closest matches" : "Closest match";
+  if ((state === "related" || state === "asking") && (isQuestion(written) || ("said" in answer && answer.said?.lead))) return "You asked";
+  return "What ran out?";
 }
 
 /** Kept while the site is open, so Back from another page finds the tag as it was left. */
@@ -50,7 +41,8 @@ let lastWritten = "";
 function stateFor(answer: Answer, arrived: boolean): TagState {
   if (answer.kind === "writing") return "writing";
   if (answer.kind === "question") return "asking";
-  return arrived ? answer.kind : "looking";
+  if (!arrived) return "looking";
+  return answer.kind === "partly" ? "related" : answer.kind;
 }
 
 export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
@@ -85,8 +77,9 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const state: TagState = wanted ? stateFor(answer, picture !== null && arrived.includes(picture)) : "empty";
   const spoken = useSettled(state === "found" || state === "many" || state === "related" || state === "asking" ? spokenFor(answer, heard) : "", 150);
   const said = wordsFor(answer);
-  const { heading, question } = headingFor(state, answer, wanted);
-  const found = state === "found" && answer.kind === "found" ? answer.items[0] : undefined;
+  const heading = headingFor(state, answer, wanted);
+  const picking = state === "many" && answer.kind === "many" && answer.asks === 1;
+  const { saipan } = requestIn(wanted);
   const list = `${BASE}/lines?q=${encodeURIComponent(wanted)}`;
 
   // With a phone's keyboard up there is little room: keep the answer under the line in sight.
@@ -111,7 +104,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     e.preventDefault();
     // Enter can beat the pause, so it goes by what's written now.
     const now = answerTo(wanted, true);
-    if (now.kind === "many" && !now.list) void navigate(list);
+    if (now.kind === "many" && now.asks === 1) void navigate(list);
     else onAsk(askFor(wanted));
   }
 
@@ -129,7 +122,6 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 onBlur={() => setFocused(false)}
                 label="What ran out? Type an item."
                 placeholder="Type it here"
-                question={question}
               />
             </div>
             <div className="pg-tag-say" ref={say}>
@@ -140,23 +132,23 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               )}
               {state === "writing" && <p>Keep writing. We’ll look along the shelf.</p>}
               {state === "looking" && <p>Looking along the shelf…</p>}
-              {(found || state === "many" || state === "related" || state === "asking") && (
-                <p>
-                  {said.lead && <strong>{said.lead}</strong>}
-                  {said.more}
-                </p>
-              )}
+              {(state === "found" || state === "many" || state === "related" || state === "asking") && <Answered words={said} />}
             </div>
             <div className="pg-tag-do">
               <button type="submit" className="pg-btn">
-                {state === "many" && answer.kind === "many" && !answer.list ? (answer.items.length === 2 ? "See both" : `See all ${answer.items.length}`) : state === "looking" || state === "empty" ? "Ask us" : askLabel(answer, wanted)}
+                {picking && "items" in answer ? (answer.items.length === 2 ? "See both" : `See all ${answer.items.length}`) : state === "looking" || state === "empty" ? "Ask us" : askLabel(answer)}
               </button>
+              {saipan && (
+                <a className="pg-tag-call" href={telHref(CONTACT.saipanPhone)}>
+                  Call Saipan {CONTACT.saipanPhone}
+                </a>
+              )}
               <a className="pg-tag-call" href={telHref(CONTACT.primaryPhone)}>
-                Call {CONTACT.primaryPhone}
+                Call Guam {CONTACT.primaryPhone}
               </a>
-              {(state === "found" || (state === "many" && !(answer.kind === "many" && answer.list))) && (
+              {(state === "found" || picking) && (
                 <span className="pg-tag-more">
-                  <button type="button" onClick={() => onAsk(askAsTyped(written))}>
+                  <button type="button" onClick={() => onAsk(askForAnother(written))}>
                     Something else
                   </button>
                 </span>
@@ -190,8 +182,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               </span>
               <span className="pg-rail">
                 <span className="pg-rail-tag">
-                  See the {group.items.length === 1 ? "one" : group.items.length}
-                  <span className="pg-rail-more">&nbsp;we’ve featured</span>
+                  See {group.items.length} featured
                 </span>
               </span>
             </Link>

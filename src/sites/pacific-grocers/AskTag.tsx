@@ -1,24 +1,39 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { questionFor } from "./answer";
-import { askAsTyped, messageFor, spokenLine, type AskDraft } from "./ask";
-import { BRANCHES, CONTACT, telHref } from "./data";
+import { askAsWritten, messageFor, spokenLine, type AskDraft } from "./ask";
+import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
+
+const EXAMPLE = "Do you have Calrose rice, 50 lb bags?";
+
+interface Draft {
+  office?: BranchInfo["id"];
+  item: string;
+  edited: string | null;
+  business: string;
+  reply: string;
+}
+/** What was filled in, kept while the site is open, each under the ask it was written for. Another search or item starts fresh. */
+const drafts = new Map<string, Draft>();
 
 /**
  * The kit's ask sheet with one more line: which office. Guam takes a written question. Saipan lists
- * no email, so choosing it gives you the number and what to say. Nothing is sent.
+ * no email, so choosing it gives you the number and what to say. The words are in one box and
+ * nowhere else, and what's in the box is what goes. Nothing is sent.
  */
 export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void }) {
-  const [branch, setBranch] = useState(() => BRANCHES.find((b) => b.id === ask.office) ?? null);
+  const own = JSON.stringify(ask);
+  const [kept] = useState(() => drafts.get(own));
+  const [branch, setBranch] = useState(() => BRANCHES.find((b) => b.id === (kept?.office ?? ask.office)) ?? null);
   const [unchosen, setUnchosen] = useState(false);
-  const [item, setItem] = useState("");
-  const [edited, setEdited] = useState<string | null>(null);
-  const needed = item.trim();
-  const question = ask.question ?? (needed ? questionFor(needed) : null);
-  const text = edited ?? question ?? "";
-  const [business, setBusiness] = useState("");
-  const [reply, setReply] = useState("");
+  const [item, setItem] = useState(kept?.item ?? "");
+  const [edited, setEdited] = useState<string | null>(kept?.edited ?? null);
+  const text = edited ?? ask.question ?? askAsWritten(item).question ?? "";
+  const [business, setBusiness] = useState(kept?.business ?? "");
+  const [reply, setReply] = useState(kept?.reply ?? "");
   const [preview, setPreview] = useState(false);
+  useEffect(() => {
+    drafts.set(own, { office: branch?.id, item, edited, business, reply });
+  }, [own, branch, item, edited, business, reply]);
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
@@ -32,10 +47,10 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
   }, [preview]);
 
   const byPhone = branch !== null && !branch.email;
-  const title = `${byPhone ? "Call" : "Ask"} ${branch?.island ?? (ask.subject ? "" : CONTACT.businessName)}${ask.subject ? ` about ${ask.subject}` : ""}`.replace("  ", " ");
+  const verb = byPhone ? "Call" : "Ask";
+  const title = ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : ask.question && !byPhone ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`;
   const office = `${CONTACT.businessName} ${branch?.island ?? ""}`.trim();
-  const about = ask.question ? ask.about : askAsTyped(needed).about;
-  const message = messageFor(branch?.island ?? "", about, text, `${business} · ${reply}`);
+  const message = messageFor(branch?.island ?? "", ask.about, text, `${business} · ${reply}`);
 
   /** The office comes first, and says so beside the choice, before the browser points at any other box. */
   function check(e: { preventDefault: () => void }) {
@@ -48,6 +63,13 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
     e.preventDefault();
     if (branch && !byPhone && text.trim()) setPreview(true);
   }
+
+  const rows = ask.about.map(([label, value]) => (
+    <div key={label}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  ));
 
   if (preview && branch) {
     return (
@@ -92,13 +114,14 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
         {!ask.question && (
           <label className="kit-field">
             <span>What do you need?</span>
-            <input type="text" required pattern=".*\S.*" autoComplete="off" placeholder="Calrose rice, 50 lb bags" value={item} onChange={(e) => setItem(e.target.value)} />
+            <textarea rows={2} required autoComplete="off" placeholder="Calrose rice, 50 lb bags" value={item} onChange={(e) => setItem(e.target.value)} />
           </label>
         )}
         {byPhone ? (
           <div className="pg-callup">
-            <p>Call our {branch.island} office. {question ? "You could say:" : "For example:"}</p>
-            <blockquote>“{spokenLine(text.trim() || question || questionFor("calrose rice"))}”</blockquote>
+            <p>Call our {branch.island} office. {text.trim() ? "You could say:" : "For example:"}</p>
+            <blockquote>“{spokenLine(text.trim() || EXAMPLE)}”</blockquote>
+            {rows.length > 0 && <dl className="kit-rows">{rows}</dl>}
             <div className="kit-actions">
               <a className="kit-button" href={telHref(branch.primaryPhone)}>
                 Call {branch.primaryPhone}
@@ -121,18 +144,13 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
                     </dd>
                   </div>
                 )}
-                {ask.about.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
+                {rows}
               </dl>
             )}
             {ask.question && (
               <label className="kit-field">
-                <span>Your question</span>
-                <textarea rows={3} required value={text} onChange={(e) => setEdited(e.target.value)} />
+                <span>Your question. It goes just as it is here, so change anything you like.</span>
+                <textarea rows={Math.min(7, Math.max(3, Math.ceil(text.length / 38) + (text.includes("\n") ? 1 : 0)))} required value={text} onChange={(e) => setEdited(e.target.value)} />
               </label>
             )}
             <label className="kit-field">

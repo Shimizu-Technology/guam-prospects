@@ -30,5 +30,5 @@ export function rowHeight(items: readonly { id: string }[]): CSSProperties {
 export function sideBySide(ids: readonly string[]): CSSProperties {
   const wide = ids.reduce((sum, id) => sum + (cm[id]?.[0] ?? 0) + 1, 0);
   const tall = Math.max(...ids.map((id) => cm[id]?.[1] ?? 0));
-  return { "--fit": Math.min(1.2, 31 / wide, 25 / tall) } as CSSProperties;
+  return { "--fit": Math.min(1.5, 33 / wide, 26 / tall) } as CSSProperties;
 }

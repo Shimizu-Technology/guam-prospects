@@ -92,7 +92,7 @@ export function ContactPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 )}
               </dl>
               <button type="button" className="pg-btn" onClick={() => onAsk(makeOfficeAsk(b))}>
-                {b.email ? "Ask" : "Call"} {b.island}
+                Ask {b.island}
               </button>
             </div>
           ))}

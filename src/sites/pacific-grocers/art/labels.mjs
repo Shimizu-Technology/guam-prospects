@@ -237,8 +237,10 @@ for (const id of names) {
   const { w, h, body } = L[id];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${DEFS}${MORE}${body}</svg>`;
   // everything that isn't a featured item steps back: 15% less color
-  const saturation = id.startsWith("i-") ? 1 : 0.85;
-  fs.writeSync(file, await sharp(Buffer.from(svg)).resize(SIZE, SIZE, { fit: "fill" }).modulate({ saturation }).ensureAlpha().raw().toBuffer());
+  // The loudest wrappers step back further, so the gap and what lands in it lead.
+  const loud = ["box-sun", "juice-red", "can-coco"].includes(id);
+  const saturation = id.startsWith("i-") ? 1 : loud ? 0.66 : 0.85;
+  fs.writeSync(file, await sharp(Buffer.from(svg)).resize(SIZE, SIZE, { fit: "fill" }).modulate({ saturation, brightness: loud ? 0.84 : 1 }).ensureAlpha().raw().toBuffer());
 }
 fs.closeSync(file);
 fs.writeFileSync(path.join(dir, "labels.json"), JSON.stringify(names));
