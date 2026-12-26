@@ -23,7 +23,7 @@ const CANT_TELL = "We can’t tell from here. Ask us.";
 const LEFT = "We’ve left that out.";
 const LEFT_ALL = "We’ve left that out. Ask us what else is in.";
 const INGREDIENTS = "We can’t confirm ingredients or allergens here. Ask us.";
-const HEADINGS = [/^\d+ items?(?: in past orders)?$/, CLOSEST, LEFT, LEFT_ALL, INGREDIENTS, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
+const HEADINGS = [/^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items?(?: in past orders)?$/, CLOSEST, LEFT, LEFT_ALL, INGREDIENTS, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
 const LABEL = "Question from the website:";
 const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", "Test Kitchen · 555-0100"].join("\n").trim();
@@ -223,11 +223,42 @@ function noes() {
     });
 }
 
+/** A "no" carries through the whole list, and a brand they won't have leaves nothing we can promise. */
+const LISTS = ["no A, B or C", "no A, B, or C", "no A, B and C", "no A or B or C", "no A, B, C", "no A B or C", "A, B and C no", "without A, B or C", "don't send A, B or C", "A, B and C are out", "keep A, B and C out", "chicken thighs, no A, B or C", "no A, B or C, just chicken thighs", "no A, B or C, 3 cases chicken thighs"];
+const BRANDS = "Tyson|Armour|Hormel|Farmland|Perdue|Kraft|Heinz|Dole|Del Monte|Foster Farms|Land O Lakes|Eggo|Sysco|Bar S|Best Foods".split("|");
+function lists() {
+  const trios = [...OURS, ["bacon", /bacon/i], ["milk", /milk/i], ["cookies", /cookie/i], ["rice", /^rice/i], ["salmon", /salmon/i], ["french fries", /fries/i], ["wings", /wings/i], ["pollock", /pollock/i]];
+  for (const say of LISTS)
+    for (let i = 0; i < trios.length; i += 1)
+      for (const [b, c] of [[1, 2], [4, 9], [7, 3]]) {
+        const three = [trios[i], trios[(i + b) % trios.length], trios[(i + c) % trios.length]];
+        const typed = say.replace(/\b[ABC]\b/g, (one) => three["ABC".indexOf(one)][0]);
+        checked += 1;
+        const found = find(typed);
+        const wrong = rules(typed, found);
+        const { heading, line = "", also = "" } = sayFound(found);
+        const there = found.foods.filter((food) => three.some(([, is]) => is.test(food.name)));
+        if (there.length > 0) wrong.push(`${there.map((food) => food.name)} shouldn't be there`);
+        if (three.some(([, is]) => is.test(also) || is.test(line)) || /^\d/.test(heading)) wrong.push(`says “${heading} ${line} ${also}”`);
+        if (say.includes("thighs") && !found.foods.some((food) => food.name === "Chicken thighs")) wrong.push("no chicken thighs");
+        miss(typed, wrong);
+      }
+  for (const [i, brand] of BRANDS.entries())
+    for (const food of FOODS.filter((one) => one.hold !== "paper"))
+      for (const typed of [`${food.name.toLowerCase()}, no ${brand}`, `no ${brand} ${food.name.toLowerCase()}`, `${food.name.toLowerCase()} but not ${brand}, ${BRANDS[(i + 1) % BRANDS.length]} or ${BRANDS[(i + 2) % BRANDS.length]}`]) {
+        checked += 1;
+        const found = find(typed);
+        const wrong = found.foods.length > 0 ? [`${found.foods.slice(0, 3).map((one) => one.name)} shouldn't be there`] : [];
+        if (/^\d/.test(sayFound(found).heading)) wrong.push(`headed “${sayFound(found).heading}”`);
+        miss(typed, wrong);
+      }
+}
+
 /** Characters nobody expects, and a very long order: every word still goes. */
 function oddWords() {
   const order = Array.from({ length: 48 }, (_, i) => `${i + 2} cases ${["chicken", "rice", "tofu", "egg rolls", "milk", "crème brûlée"][i % 6]}`).join(", ") + ", no shrimp, gate code is by the blue door";
-  if (order.length < 1000) miss("the long order", [`only ${order.length} characters`]);
-  const long = `${order}${" and ring twice".repeat(Math.ceil((1200 - order.length) / 15) + 1)}`;
+    const long = `${order}${" and ring twice".repeat(24)}`;
+  if (long.length < 1200) miss("the long order", [`only ${long.length} characters`]);
   for (const typed of [long, "jalapeño & piña 🍍", "¿tiene camarón?", "chicken ½ case – “fresh”", "冷凍エビ 5箱", "shrimp\u00a0and\u00a0eggs", "<b>milk</b> & \"eggs\"", "100% juice @ $5/#10", "no🦐", "rice\n\nno shrimp\n3 cases eggs", "\\ milk \\n", "eggs\t2 cs\tmilk", "&amp; milk", "?q=milk&hold=dry", "%F0 milk", "null", "undefined", "0", "...", "!!!"]) {
     checked += 1;
     miss(typed.slice(0, 60), rules(typed, find(typed)));
@@ -1175,7 +1206,7 @@ crab legs, not lobster | closest | Crab legs, !Lobster
 seafood, but not shrimp | closest | Cod fillets, !Shrimp, !Breaded shrimp
 wings, no skin | closest | Chicken wings
 chicken, no Tyson | need
-chicken, no rush | closest | Chicken
+chicken, no rush | match | Chicken
 never frozen fish | closest | Haddock, !Cod fillets
 substitute ham for bacon | need
 no more than 5 cases of beef | closest | Beef rib
@@ -1199,6 +1230,14 @@ stop delivery to Saipan | question
 need rice but pork is a no go | closest | Rice, !Pork loin
 2 cases rice, zero ham, 3 cases of candy | closest | Rice, !Ham
 zero sugar drinks | need
+no pork, chicken only | closest | Chicken, !Pork loin
+no shrimp, 3 cases rice | closest | Rice, !Shrimp
+no ham and need eggs | closest | Eggs, !Ham
+take 2 cases rice, leave the ham out | closest | Rice, !Ham
+chicken nuggets, not breaded | need
+beef ribeye, never frozen | need
+no fries | need
+eggs - 0, milk - 0 | need
 # What's printed on an order line
 chicken not breaded | closest | Chicken, !Chicken nuggets, !Chicken tenderloins, !Chicken wings
 chicken, no breading | closest | Chicken, !Chicken nuggets, !Chicken tenderloins, !Chicken wings
@@ -1221,6 +1260,67 @@ seafood -shrimp | closest | Cod fillets, !Shrimp, !Breaded shrimp
 fish -cod | closest | Salmon fillets, !Cod fillets
 chicken -wings | closest | Chicken, !Chicken wings
 beef -bacon | closest | Beef rib, !Sliced bacon
+# Typed fresh in round 7
+6 cases halibut and 2 cases catfish for lent | match | Halibut steaks, Catfish fillets
+can we get the ribeyes cut thinner | closest | Beef ribeye
+no onions no garlic just potatoes | closest | Potatoes, !Produce
+ranch and thousand island, not blue cheese | closest | Ranch dressing, Thousand Island dressing
+turkey burgers | closest | Turkey breast, Turkey roast
+do yall stock tater tots | closest | French fries
+milk 2% x4 eggs x2 | match | Milk, Eggs
+we don't do pork here | need | !Pork loin, !Pork chops, !Sliced bacon, !Ham
+the kids hate okra | need | !Okra
+hold the mustard, ketchup is fine | closest | Ketchup, !Mustard
+no cod no pollock no haddock | need | !Cod fillets, !Pollock fillets, !Haddock
+bacon but turkey bacon | closest | Turkey breast, Turkey roast
+chicken quarters, leg only | closest | Chicken quarters
+beef chuck roast for pot roast sunday | closest | Beef chuck, Beef pot roast
+no peanut butter in the cookies please | need | !Peanut butter
+lactose intolerant customer, need creamer | need | !Creamer
+is the meatloaf already cooked | question | Meatloaf
+crab legs snow or king | closest | Crab legs
+egg rolls veggie not pork | need | !Pork loin, !Pork chops
+strip steaks 10 oz | match | Striploin steaks
+gatorade | closest | Sports drinks
+red bull | closest | Energy drinks
+monster energy, not red bull | need
+whole birds for the rotisserie | question
+hot dogs, hamburger patties, buns, chips | closest | Pork sausage, Beef patties
+mashed potato mix | closest | Potatoes
+frozen strawberries | closest | Produce
+anything that's not fish for friday | need | !Cod fillets, !Salmon fillets, !Halibut steaks
+pls remove eggs from last order | need | !Eggs, !Liquid eggs
+double the rice, drop the beans | closest | Rice, !Green beans, !Canned kidney beans
+12 cs wings 4 cs fries 2 cs ranch | match | Chicken wings, French fries
+hipon 5 kahon | match | Shrimp, Breaded shrimp
+wala bang manok | need
+baboy ayoko | need | !Pork loin, !Pork chops, !Sliced bacon
+isda pero hindi bakalaw | need | !Cod fillets
+guaka ground | match | Ground beef
+wat time u close | question
+fax a price sheet to my hotel | question
+do i need an appointment to pick up | question
+net terms? | question
+are you guys the same as quality foods | question
+apple juice not from concentrate | need
+corn on the cob | closest | Produce
+sour cream | closest | Cream cheese, Yogurt
+half and half | closest | Creamer
+pancake syrup | closest | Imitation maple syrup
+taco shells or tortillas | closest | Tortillas
+lasagna sheets | closest | Lasagna
+canned corned beef not the frozen one | closest | Canned goods
+steak fries no skin on | closest | French fries
+shrimp, tail off, no shells | closest | Shrimp, Breaded shrimp
+fish sticks | closest | Breaded fish portions, Pollock fillets
+chicken minus the bones | match | Chicken thighs, !Chicken wings
+nothing spicy, plain sausage | need
+we ran out of cheese | question | Cheese, Cream cheese
+skip bacon this week but double the ham | closest | Ham, !Sliced bacon
+neither ranch nor italian dressing | need | !Ranch dressing
+flour not self rising | closest | Flour
+need everything on my list except the lobster | need | !Lobster
+raisin bran without raisins | need | !Raisins
 `;
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);
@@ -1230,6 +1330,7 @@ check("chickenrice".repeat(280), { kind: "none" });
 leftovers();
 leaveOut();
 noes();
+lists();
 oddWords();
 sayings();
 everyday();

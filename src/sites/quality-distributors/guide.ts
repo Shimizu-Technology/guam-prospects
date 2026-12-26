@@ -172,7 +172,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "maple syrup, pancake syrup, maple, waffle syrup, breakfast syrup, corn syrup", foods: "imitation-maple-syrup" },
   { ask: "brown sugar, white sugar, granulated sugar, powdered sugar, icing sugar, cane sugar, raw sugar, sugar cube", foods: "sugar" },
   { ask: "sweetener, splenda, stevia", hold: "dry" },
-  { ask: "cake flour, bread flour, all purpose flour, white flour, rice flour, almond flour, mochiko, whole wheat flour", foods: "flour" },
+  { ask: "cake flour, bread flour, all purpose flour, white flour, rice flour, almond flour, mochiko, whole wheat flour, self rising flour", foods: "flour" },
   { ask: "chicharon, chicharron, pork rind, pretzel, popcorn, dorito, cheeto, pringle, tortilla chip, corn chip, nacho", foods: "potato-chips" },
   { ask: "chocolate chip cookie, oreo, biscuit", foods: "cookies" },
   { ask: "gum, chukulati, lollipop, chocolate bar, chocolate, milk chocolate, dark chocolate, jelly bean, snicker, kit kat, m m, reese, skittle, twix, gummy, chewing gum", foods: "candy", flavor: true },
@@ -204,6 +204,7 @@ export const HINTS: readonly Hint[] = [
 export const BONELESS = /\b(?:(?:without|with no|no|w\/?o) (?:the |any )?bones?\b(?! broth)(?:[ -]in\b)?|not bone[ -]in\b)/gi;
 /** Kitchen shorthand, other languages and spellings, in the words the lists use. Only for finding a match: the buyer's own words are kept. */
 export const SAME_WORDS: readonly [RegExp, string][] = [
+  [/\bkahon\b/g, "box"],
   [/\bb ?s\b|\bbnls sknls\b/g, "boneless skinless"],
   [/\bb ?i\b(?= )/g, "bone in"],
   [/\b(?:bnls|bnlss|bonless)\b/g, "boneless"],
@@ -299,7 +300,7 @@ export const STARTS_LIKE_ONE = new RegExp(`^${HELLO}(?:do|does|did|can (?:you|u|
 /** What a question can be about when it isn't a food. The first that fits is used. `answer` is something we publish. */
 export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" }[] = [
   {
-    about: /^(?!.*\bwhere).*\b(?:hours|open (?:on|today|now|tomorrow|late|at|until|sat\w*|sun\w*|mon\w*|week\w*|to the public)|(?:you|u|store|warehouse|office) open|opening (?:hours?|times?)|closed|closing|what time|when do you)\b/,
+    about: /^(?!.*\bwhere).*\b(?:hours|open (?:on|today|now|tomorrow|late|at|until|sat\w*|sun\w*|mon\w*|week\w*|to the public)|(?:you|u|store|warehouse|office) open|opening (?:hours?|times?)|closed|closing|wh?[au]t time|when do you|(?:you|u) close)\b/,
   },
   {
     about: /\b(?:(?:where (?:are|is|r)|wheres) (?:you|u|yall|(?:your|the) (?:\w+ )?(?:place|business|company|building|warehouse|office|store|shop)|your$)|located|location|address|directions|warehouse|office|your store|store located)\b/,
@@ -330,6 +331,7 @@ export const ABOUT_OURS = /^(?:is|are|does|do|was|were|where does|where is|where
 export const UNWANTED = /(?:(?:,\s*)?\bbut\s+)?\b(?:not|without|no|except(?: for)?|instead of|rather than)\s+(?:any\s+|the\s+)?(?!\d|have\b|carry\b|sell\b|sure\b|only\b|just\b)(?=\S)/i;
 /** Other ways to say "no", each put as "no" and the food, or as the food they do want and then "no". Read in this order. */
 export const LEAVE_OUT: [RegExp, string][] = [
+  [/,?\s*\bno (?:rush|hurry|worries|problem|big deal)\b/gi, ""],
   // Who it's for, and that it's an order, say nothing about the food: "no eggs for me".
   [/(?<=\S) (?:for (?:me|us)|(?:in|on|from) (?:the|my|our|this) order)(?=(?: please| thanks?| thank you)?\s*(?:$|[,.;!?\n]))/gi, ""],
   // "We're all set on rice", "zero ham", "get rid of the eggs"
@@ -351,13 +353,18 @@ export const LEAVE_OUT: [RegExp, string][] = [
   [/\b(?:(?:that|which) (?:is|are|was|were)(?:n['’]?t| not)|never) (?=(?:frozen|breaded|smoked|cooked|raw|sliced|thawed|precooked|boneless|bone)\b)/gi, "not "],
   // "Neither beef nor pork"
   [/\bneither (?:the |any )*/gi, "no "],
+  // "Baboy ayoko", "our kids hate okra"
+  [/^([^\d,.;:?!]{2,30}?),? (?:ayoko|ayaw(?: ko| namin)?|bawal|munga(?: yo['’]?)?)(?: po)?[.!]*$/gi, "no $1"],
+  [/\b(?:the|my|our) \w+ (?=(?:hates?|dislikes?|(?:wo|do|does|ca)n['’]?t (?:eat|like|touch|want|have)|(?:will not|cannot|never) (?:eats?|touch|want|have))\b)/gi, ""],
+  // "Ham, eggs and rice no", "ham, eggs and rice are out"
+  [/^((?!.*\b(?:yes|need|want|just|only|but|have|get|send|order)\b)[^\d.;:?!]+ (?:and|or|n|&) [^\d.;:?!,]+?),? (?:no(?:pe)?(?: thanks?| thank you| please)?|are (?:all )?(?:out|a (?:hard )?no(?:[ -]?go)?|off the (?:table|menu|list)))[.!]*$/gi, "no $1"],
   // "Pork is out, chicken only", "prawns are a no-go". "Chicken is out, need 5 cases" has run out of it.
   [/\b((?:(?!(?:but|and|need|want|just|only|so|because|please|the|our|my)\b)[^\s,.;:]+ ){0,4}?(?!(?:it|that|this|they|these|which)\b)[^\s,.;:]+) (?:is|are) (?:a )?(?:(?:hard |big |firm )?(?:no[ -]?go|no|nope|pass)\b|off the (?:table|menu|list)|off[ -]limits|a no|not (?:wanted|needed|allowed|ok|okay|welcome|for us))\b/gi, "no $1"],
   [/\b((?:(?!(?:but|and|need|want|just|only|so|because|please|the|our|my)\b)[^\s,.;:]+ ){0,4}?(?!(?:it|that|this|they|these|which)\b)[^\s,.;:]+) (?:is|are) out\b(?! of)(?=.*\b(?:only|just|instead)\b)/gi, "no $1"],
   // "Pork no", "bacon? no thanks"
   [/\b([^\s,.;:?!]+(?: [^\s,.;:?!]+)?)\s?[?:,-]?\s?\bno(?:pe)?(?: thanks?| thank you| way| po| please)?[.!]*(?=\s*(?:$|[,;]))/gi, "no $1"],
-  [/\b(?:(?:keep|leave|leaving|left|keeping) (?:out|off)|(?:take|taking) (?:out|off)(?= the| all| any)) (?:any |all |the )*(?=\S)/gi, "no "],
-  [/\b(?:keep|leave|leaving|keeping|take|taking|cut|cross|strike|scratch) (?:any |all |the |my |our )*((?:[^\s,.;]+ ){0,3}?[^\s,.;]+) (?:out|off)\b(?: of (?:it|this|that|them|there|the \w+|my \w+|our \w+)| (?:the|my|our) (?:list|order))?/gi, "no $1"],
+  [/\b(?:(?:keep|leave|leaving|left|keeping) (?:out|off)(?! (?:back|front|there|here)\b)|(?:take|taking) (?:out|off)(?= the| all| any)) (?:any |all |the )*(?=\S)/gi, "no "],
+  [/\b(?:keep|leave|leaving|keeping|take|taking|cut|cross|strike|scratch) (?:any |all |the |my |our )*((?:(?!(?:leave|keep|take|cut|but|need|send)\b)[^\s.;\d]+ ){0,7}?[^\s,.;\d]+) (?:out|off)\b(?: of (?:it|this|that|them|there|the \w+|my \w+|our \w+)| (?:the|my|our) (?:list|order))?/gi, "no $1"],
   [/\b(?:nothing|none|not anything) (?:with|that has|that have|that contains?|containing|has|made (?:with|from|of)|of|in) (?:any |all |the )*([^,.;]+?)(?: in (?:it|them))?(?=[,.;]|$)/gi, "no $1"],
   [
     /\b(?:omit|omitting|avoid|avoiding|skip|skipping|exclude|excluding|excepting|minus|hold the|nix|lose the|ditch|forget|86|eighty[ -]six|cancel|remove|scratch|drop(?! ?off| ?ship)|cut out|pass on|(?:stop|quit) (?:sending|ordering|buying|giving|bringing|with)?(?: us| me)?|hates?|dislikes?|sans|besides|(?:any|every)thing (?:but|except(?: for)?|besides|other than)|all but|other than|apart from|aside from|stay(?:ing)? away from|steer(?:ing)? clear of|sick of|tired of|not (?:(?:a )?(?:big )?fans? of|into|keen on|interested in|looking for|after)|no (?:need (?:for|of)|need|interest in|use for|thanks? (?:on|to|for)|longer (?:want|need|ordering|buying))|free (?:of|from)|munga|taya['’]?|ti ya['’]?-?hu|ayaw(?: ko| namin| kami)?|huwag(?: po)?(?: ang| ng)?|walang|wala|bawal(?: ang)?|hindi)(?: (?:ng|sa|ang|yo['’]?|any|all|the|more|our|my))* (?=\S)/gi,
@@ -368,6 +375,8 @@ export const LEAVE_OUT: [RegExp, string][] = [
 ];
 /** It says "no" and could mean either one: "substitute ham for bacon". */
 export const EITHER_WAY = /\bsubstitut\w* \S.* (?:for|with|by)\b/i;
+/** Brands made of everyday words. The orders print no brand, so nobody can say from here that a food isn't theirs. */
+export const NO_BRAND = /\b(?:no|not|without|except|but|or|and|,) (?:any )?(?:best foods|bar[ -]?s|great value|members? mark|green giant|chicken of the sea|land o['’]? ?lakes|kings hawaiian|uncle bens?|blue bonnet|sunny fresh|dairy pure|perfect fit|simply orange|rich['’]?s)\b/i;
 /** Left out for an allergy, a diet or a faith, by how it's put. */
 export const FOR_A_DIET = /\bfree\b(?! (?:delivery|shipping|sample|range))|(?<!bone|skin|seed)less\b|\bnon[ -]?\w|\b(?:eat|eats|eating|consume|touch|allerg\w*|intoleran\w*|diet\w*|relig\w*)\b|\b(?:can(?:['’]?t| ?not)|cannot) have\b/i;
 /** Foods made of several things. Nobody can say from here that the one they ruled out isn't in them. */

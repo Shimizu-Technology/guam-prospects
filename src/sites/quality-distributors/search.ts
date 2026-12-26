@@ -4,7 +4,7 @@ import { fold } from "../../kit/search";
 import { EVERYDAY } from "./everyday";
 import { FOODS, HOLDS, PAPER_LINE, holdOf, inHold, said, type Food, type Hold } from "./data";
 import {
-  ABOUT_OURS, AMOUNT, ANY_OF, ASIDE, ASKING, ASKING_IF, BONELESS, BUSINESS, CONTEXT, CUTS, DATE, EITHER_WAY, ENDING, ENDS_ASKING, FOR_A_DIET, HINTS, LEAVE_OUT, MADE, MADE_OF_MORE, NEVER_A_CHOICE, NEEDS, NEED_NOISE, NOISE, NOT_THE_SAME, NOT_WITHOUT, OWN, PACK, PACKS_LAST, PIECES, SAME_WORDS, SAYS_NOTHING, SHAPES, SHELLFISH, SIZES,
+  ABOUT_OURS, AMOUNT, ANY_OF, ASIDE, ASKING, ASKING_IF, BONELESS, BUSINESS, CONTEXT, CUTS, DATE, EITHER_WAY, ENDING, ENDS_ASKING, FOR_A_DIET, HINTS, LEAVE_OUT, MADE, MADE_OF_MORE, NEVER_A_CHOICE, NEEDS, NO_BRAND, NEED_NOISE, NOISE, NOT_THE_SAME, NOT_WITHOUT, OWN, PACK, PACKS_LAST, PIECES, SAME_WORDS, SAYS_NOTHING, SHAPES, SHELLFISH, SIZES,
   STARTS_LIKE_ONE, STOCK, TOO_PLAIN, UNWANTED, VAGUE, type Hint,
 } from "./guide";
 
@@ -35,6 +35,8 @@ export interface Found {
   paper?: boolean;
   /** What they said "no" to. out: read, and left out. ingredients: an allergy, a diet or a faith. unsure: we can't tell what, so nothing is listed. */
   no?: "out" | "ingredients" | "unsure";
+  /** They ruled out how the one food they named was ordered: "chicken nuggets as breaded". */
+  listedAs?: string;
   /** A food we know, that no order line names. */
   unlisted?: boolean;
   /** Things in a whole order that found nothing. */
@@ -263,7 +265,7 @@ const partsOf = (text: string): string[] => {
 };
 const CUT = new Map<string, string[]>();
 const partsWithin = (text: string): string[] =>
-  JOINED.reduce((now, one) => now.replace(one, "$1 "), (TAGALOG.test(text) ? text.replace(/ at /gi, " and ") : text).replace(/\band\/or\b/gi, "and")).split(/,(?!\d)|[;&+\n]|(?<=[a-z]{3})\/(?=[a-z]{3})|\s(?:and|or|n|plus|also|yan)\s/i);
+  JOINED.reduce((now, one) => now.replace(one, "$1 "), (TAGALOG.test(text) ? text.replace(/ at /gi, " and ") : text).replace(/\band\/or\b/gi, "and").replace(/\s(?:x\s?\d+|\d+\s?x)(?=\s)/gi, ",")).split(/,(?!\d)|[;&+\n]|(?<=[a-z]{3})\/(?=[a-z]{3})|\s(?:and|or|n|plus|also|yan)\s/i);
 
 /** "Eggs and egg rolls" is two things, and both are shown. */
 function several(thing: string): Answer | undefined {
@@ -457,6 +459,9 @@ const isFood = (word: string) => OWNED.has(single(word));
 /** Our own names that would read as a "no": "fat free milk" is one of the milks. */
 const NAMES = FOODS.flatMap((food) => [food.name, ...food.aka.split(", ").filter(Boolean)]).filter((name) => saysNo(name) || dietRequest(name, { isFood }));
 
+/** "Do you have enough wings", "to keep out back": a question and a place, and neither is a no. */
+const asked = (text: string) => text.replace(/\b(do|will|would|did) (you|u|yall|you guys) have (?:enough|plenty(?: of)?)\b/gi, "$1 $2 have").replace(/\bout (?=back|front)/gi, "");
+
 export function find(query: string): Found {
   const raw = query.trim();
   const typed = raw.replace(/\s+/g, " ");
@@ -464,7 +469,7 @@ export function find(query: string): Found {
   // "Cage free" and "no salt added" are needs, and those are read further on.
   const { rest, out } = without(aimed(plain).replace(new RegExp(NEEDS, "gi"), " "));
   // "Any milk in this week?" asks what's in, not what's in the milk.
-  const [asTyped, asRead] = [typed, plain].map((text) => dietRequest(text.replace(/\bin (this|next) week\b/gi, "$1 week").replace(/ in (?:the|my|our|this) order\b/gi, ""), { names: NAMES, isFood }));
+  const [asTyped, asRead] = [typed.replace(/\bno rush\b/gi, ""), plain].map((text) => dietRequest(text.replace(/\bin (this|next) week\b/gi, "$1 week").replace(/ in (?:the|my|our|this) order\b/gi, ""), { names: NAMES, isFood }));
   const diet = asTyped ?? asRead ?? null;
   const base = { typed: raw, sentence: isSentence(typed) };
   if (diet && (diet.kind !== "avoid" || FOR_A_DIET.test(typed) || diet.foods.some((word) => NEVER_A_CHOICE.has(single(word))))) {
@@ -473,20 +478,22 @@ export function find(query: string): Found {
   const found = look(typed, rest || typed);
   // "Cheese, but not cream cheese" leaves out the one, not every cheese.
   const banned = (diet?.foods ?? []).map(tokensOf).filter((words) => !out.some((longer) => longer.length > words.length && words.every((word) => longer.includes(word))));
-  const ruled = [...out, ...banned].filter((words) => words.length > 0);
-  const more = EITHER_WAY.test(typed) || saysNo(rest, NAMES);
+  // "No pork, chicken only" wants the chicken.
+  const wants = (words: string[]) => out.length > 0 && new RegExp(`\\b${words.join("s? ")}(?:e?s)? (?:only|instead|(?:is|are) (?:fine|good|ok|okay))\\b`, "i").test(plain);
+  const ruled = [...out, ...banned.filter((words) => !wants(words))].filter((words) => words.length > 0);
+  const more = EITHER_WAY.test(typed) || NO_BRAND.test(typed.replace(/,/g, " , ").replace(/\s+/g, " ")) && UNWANTED.test(plain) || saysNo(asked(rest), NAMES);
   if (ruled.length === 0 && !more) {
     return { ...found, typed: raw, whole: found.whole ?? understood(typed, found), many: severalIn(rest), others: unplaced(rest, found) };
   }
   // A "no" nobody here can read lists nothing at all.
-  const known = (words: string[]) => words.every((word) => WORDS.has(word)) || BUSINESS.some(({ about }) => about.test(words.join(" ")));
-  const read = !more && (out.every(known) || !saysNo(typed, NAMES)) && (!diet || out.length > 0);
-  if (!read) return { ...base, kind: found.answer ? "question" : "need", no: "unsure", foods: [], answer: found.answer };
+  const known = (words: string[]) => isKnown(words) || GUIDE.some((one) => words.every((word) => one.words.includes(word))) || words.every((word) => ASIDE.has(word) || SIZES.has(word)) || BUSINESS.some(({ about }) => about.test(words.join(" ")));
+  const read = !more && (out.every(known) || !saysNo(asked(typed), NAMES)) && (!diet || out.length > 0);
+  if (!read) return { ...base, kind: found.kind === "question" && BUSINESS.some(({ about }) => about.test(fold(typed))) ? "question" : "need", no: "unsure", foods: [], answer: found.answer };
   const wanted = rest ? found.foods.filter((food) => !isLeftOut(food, ruled, rest, diet)) : [];
   // "No pork, just egg rolls": nobody can say from here what's in those.
   const foods = diet?.foods.some((word) => !isFood(word)) ? wanted.filter((food) => !MADE_OF_MORE.test(food.name)) : wanted;
   // They're still part of the order, so they're named beside the rest.
-  const others = [...(unplaced(rest, found) ?? []), ...wanted.filter((food) => !foods.includes(food)).map((food) => said(food.name))];
+  const others = [...(unplaced(rest, found) ?? []), ...wanted.filter((food) => !foods.includes(food) && tokensOf(food.name).every((word) => tokensOf(rest).includes(word))).map((food) => said(food.name))];
   // How it's cut, kept or flavored isn't a food we've left out: "wings, no skin".
   const asides = ruled.every((words) => words.every((word) => ASIDE.has(word) || SIZES.has(word)));
   const isOne = !asides && ruled.some((words) => ENTRIES.some(({ food }) => isRuled(food, words)));
@@ -494,6 +501,10 @@ export function find(query: string): Found {
   if (asks || found.kind === "need") return { ...found, ...base, foods, many: severalIn(rest) };
   if (found.kind === "paper" || found.kind === "supplies") return { ...found, ...base };
   const no = foods.length > 0 ? (isOne ? "out" : undefined) : wanted.length > 0 || asides ? "unsure" : "out";
+  // "Nuggets, not breaded": the orders do say, so the page can too.
+  const [one, two] = found.foods;
+  const way = asides && foods.length === 0 && one && !two ? ruled.flat().find((word) => ENTRIES.find(({ food }) => food === one)?.lines.every((line) => line.has(word))) : undefined;
+  if (way) return { ...base, kind: "need", no, foods, listedAs: `${said(one!.name)} as ${way === "bonein" ? "bone-in" : way}` };
   return { ...base, kind: foods.length > 0 ? "closest" : "need", no, foods, many: severalIn(rest), others: others.length > 0 ? others : undefined };
 }
 
@@ -561,20 +572,35 @@ function isRuled(food: Food, words: string[]): boolean {
 }
 /** The words of it, with a slip put right: "no rasins" is no raisins. */
 const ruledWords = (text: string) => tokensOf(text).map((word) => (WORDS.has(word) || EVERYDAY.has(word) ? word : (spelled(word)[0] ?? word)));
+/** "No shrimp, bacon or fries", "no ham and eggs": what joins the next thing they've ruled out to the last. A new amount or "just" starts what they do want. */
+function carriesOn(after: string, last: string[]): string | null {
+  const or = /^\s*(?:,\s*)?n?or\s+(?:any |the )?/i.exec(after)?.[0];
+  if (or) return or;
+  if (last.length === 0 || last.every((word) => ASIDE.has(word) || SIZES.has(word))) return null;
+  const join = /^\s*(?:,\s*(?:and\s+|&\s*)?|and\s+|[&/+]\s*)?(?:any |the )?/i.exec(after)?.[0] ?? "";
+  const part = /^[^,;.?!&/+\n]*/.exec(after.slice(join.length))?.[0].split(/\s(?:and|or|but)\s/i)[0]?.trim() ?? "";
+  if (!part || /\d|\b(?:only|just|instead|yes|ok|okay|fine|please send|need|want|is|are)\b/i.test(part) || AMOUNT_AT_START.test(part)) return null;
+  const words = ruledWords(part);
+  return [3, 2, 1].some((size) => words.length >= size && words.slice(0, size).some((word) => !ASIDE.has(word)) && isKnown(words.slice(0, size))) ? join : null;
+}
+/** One of our foods, or another we've heard of. */
+const isKnown = (words: string[]) => ENTRIES.some(({ food }) => isRuled(food, words)) || GUIDE.some(({ text }) => text === words.join(" "));
 /** Takes out what they've ruled out, by its longest name: "beef, no ground beef for the 5th" is beef for the 5th. */
 function without(text: string): { rest: string; out: string[][] } {
   const out: string[][] = [];
   let rest = text;
   for (let no = UNWANTED.exec(rest); no; no = UNWANTED.exec(rest)) {
     let after = rest.slice(no.index + no[0].length);
-    for (let or: RegExpExecArray | null | undefined; or !== null; or = /^\s*(?:,\s*)?n?or\s+/i.exec(after)) {
-      if (or) after = after.slice(or[0].length);
-      const words = after.split(" ");
+    for (let next: string | null | undefined; next !== null; next = carriesOn(after, out.at(-1) ?? [])) {
+      after = after.slice(next?.length ?? 0);
+      const words = after.replace(/\s*([/&+])\s*/g, " $1 ").trim().split(" ");
       const names = (size: number) => {
         const part = ruledWords(words.slice(0, size).join(" "));
-        return words.length >= size && !FILLER.has(words[size - 1]!.toLowerCase()) && !/[,;.?!]./.test(words.slice(0, size).join(" ")) && part.length > 0 && (ENTRIES.some(({ food }) => isRuled(food, part)) || GUIDE.some(({ text: name }) => name === part.join(" ")));
+        return words.length >= size && !FILLER.has(words[size - 1]!.toLowerCase()) && !/[,;.?!]./.test(words.slice(0, size).join(" ")) && part.length > 0 && isKnown(part);
       };
-      const size = [3, 2, 1].find(names) ?? 1;
+      // A name we don't know could be two words long: "no Best Foods", "no Del Monte".
+      const end = words.slice(0, 3).findIndex((word) => /[,;.?!]$/.test(word) || /^(?:and|or|but|just|only|need|[&/+])$/i.test(word));
+      const size = [3, 2, 1].find(names) ?? (end < 0 ? Math.min(2, words.length) : Math.max(1, /[,;.?!]$/.test(words[end]!) ? end + 1 : end));
       const last = /[,;.?!]+$/.exec(words[size - 1] ?? "")?.[0] ?? "";
       out.push(ruledWords(words.slice(0, size).join(" ")));
       after = [last, ...words.slice(size)].join(" ");
@@ -655,11 +681,12 @@ const INGREDIENTS = "We can’t confirm ingredients or allergens here. Ask us.";
 const CANT_TELL = "We can’t tell from here. Ask us.";
 
 /** What the results say above the foods. It counts, and never says what we do or don't have now. */
-export function sayFound({ kind, typed, foods, whole, answer, paper, no, unlisted, others }: Found): { heading: string; line?: string; also?: string } {
+export function sayFound({ kind, typed, foods, whole, answer, paper, no, unlisted, others, listedAs }: Found): { heading: string; line?: string; also?: string } {
   const some = foods.length > 0;
   const also = [some && paper && PAPER_LINE, some && others && `Also in your question: ${others.join(", ")}.`].filter(Boolean).join(" ") || undefined;
   if (kind === "question") return { heading: "That’s one for our sales team.", line: answer || !some ? undefined : `Is it about ${foods.length === 1 ? said(foods[0]!.name) : "one of these"}?`, also };
   if (kind === "paper") return { heading: PAPER_LINE };
+  if (listedAs) return { heading: `Past orders list ${listedAs}. Ask us.` };
   if (no === "ingredients") return { heading: INGREDIENTS };
   if (no === "out") return some ? { heading: "We’ve left that out.", line: "Your question goes as you typed it.", also } : { heading: "We’ve left that out. Ask us what else is in." };
   if (kind === "need") return { heading: CANT_TELL };
