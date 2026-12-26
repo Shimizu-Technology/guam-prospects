@@ -196,7 +196,9 @@ function isNeed(typed: string, bans: Ban[]): boolean {
   if (INSIDE.test(plain(typed).replace(/[^a-z0-9]+/g, " "))) return true;
   const ruled = new Set(bans.flatMap((b) => b.tokens).flatMap((t) => [...t.means, single(t.word)]));
   if ([...ruled].some((w) => NEVER_BY_NAME.has(w))) return true;
-  const diet = dietRequest(typed, { names: BREADS.flatMap((b) => [b.name, b.brand]), isFood: (w) => LEAVE_OUT.has(w) });
+  // "We don't have any blueberry bagels left" is a shortage.
+  const said = ruled.size === 0 && /\bdont have any (?:more )?(?:[a-z]+ ){1,4}left\b/.test(plain(typed).replace(/['’]/g, "")) ? wordsOf(typed).join(" ") : typed;
+  const diet = dietRequest(said, { names: BREADS.flatMap((b) => [b.name, b.brand]), isFood: (w) => LEAVE_OUT.has(w) });
   // "Chocolate-free" reads as a promise about what's inside, so it's never answered from the names.
   return diet !== null && !(!/\bfree\b/i.test(typed) && diet.kind === "avoid" && diet.foods.every((f) => ruled.has(f) && (FLAVORS.has(f) || f in IMPLIES)));
 }
@@ -917,6 +919,10 @@ function lookUp(typed: string, { measures, text, parts: every, bans, loose, agai
   if (whole || joined.proper.length > 0) if (parts.length < 2 || everything) sure = settled(tokens, proper) ? proper : [];
   if (alone.length > 0 && tokens.every((t) => TALK.has(t.word) || FILLER.has(t.word))) proper = pool.filter((k) => alone.every((m) => fits(k, m) || (m.type === "number" && k.digits.has(m.keys[0] ?? ""))));
 
+  // Four packs are printed "10 trays / case" and the like.
+  const trays = !named && proper.length === 0 && /^trays?$/.test(tokens.filter((t) => !FILLER.has(t.word) && !TALK.has(t.word)).map((t) => t.word).join(" "));
+  if (trays) proper = pool.filter((k) => /\btrays?\b/.test(k.bread.pack));
+
   const strongs = [...proper, ...rest].length > 0 && tokens.some((t) => strong(t) || branded(t) || t.means.some((m) => FORMS.has(m)));
   const kin = [...proper, ...rest].length === 0 ? tokens.map((t) => KIN[single(t.word)]).filter((k) => k !== undefined) : [];
   if (kin.length > 0) rest = pool.filter((k) => kin.some((w) => k.kinds.has(w)));
@@ -943,7 +949,7 @@ function lookUp(typed: string, { measures, text, parts: every, bans, loose, agai
   const day = !strongs && !sheet && !other && (HOLIDAY.test(text) || (tokens.some((t) => WEEKDAY.test(t.word)) && tokens.every((t) => WEEKDAY.test(t.word) || TALK.has(t.word) || FILLER.has(t.word))) || /^\s*(?:12\/(?:24|25|31)|1\/1)\s*$/.test(typed) || (measures.length > 0 && measures.every((m) => m.type === "date") && tokens.every((t) => TALK.has(t.word) || FILLER.has(t.word))));
   const help = HELP.find(([, re]) => re.test(text))?.[0] ?? (day ? "hours" : undefined) ?? (!found && catalogue && !other ? "sheets" : undefined);
   const exact = whole && !extra;
-  const all_ = exact && !only && (proper.length > 0 || sheetOnly) && !/[$@]/.test(typed) && (sheetOnly || tokens.every((t) => t.means.length > 0 || FILLER.has(t.word)));
+  const all_ = exact && !only && (proper.length > 0 || sheetOnly) && !/[$@]/.test(typed) && (sheetOnly || trays || tokens.every((t) => t.means.length > 0 || FILLER.has(t.word)));
   const clear = !all_ && found && !sheet && !other && sure.length > 0;
   const out = bans.filter((ban) => !ban.tokens.some((t) => t.means.some((m) => BRAND_WORDS.has(m))));
   const asked = new Set(tokens.flatMap((t) => (t.not ? [] : t.means)));
