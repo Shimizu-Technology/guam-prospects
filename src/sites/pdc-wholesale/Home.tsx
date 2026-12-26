@@ -94,7 +94,7 @@ export function HomePage() {
               slug={SLUG}
               name="bananas"
               alt="A forklift carrying a pallet of Dole Premium Bananas through the warehouse"
-              sizes="(max-width: 899px) 180vw, 60vw"
+              sizes="(max-width: 899px) 180vw, 930px"
               fallback={<DrawnBananas />}
             />
           </RollDoor>
