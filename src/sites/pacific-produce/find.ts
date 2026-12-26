@@ -1263,7 +1263,7 @@ const ALSO_NO =
 
 /** A "no" about the order and not about a food: "no substitutions", "don't call before 8", "is shipping free". */
 const ABOUT_THE_ORDER =
-  /\b(?:no|not|never|without|do not|dont|don['’]t|please dont|cannot|cant|can['’]t) (?:any )?(?:forget(?: (?:the|my|our))?|be (?:late|early)|accept(?: any)? (?:sub\w*|partial\w*)|substitut\w*|subs|swaps|partials?(?: (?:shipments?|orders?|deliver\w*))?|back ?orders?|exceptions?|changes?|signature|contact|calls?|text|ring|knock|extra charge|fees?|minimum|invoice|paperwork|receipt|voicemail|earlier|parking)\b|\b(?:shipping|delivery|pickup)(?: is)? free\b|\b(?:price|figure|work|check|fill|find|ship|send|start|go|going)(?: it| this| that| them)? out\b(?! of)/g;
+  /\b(?:no|not|never|without|do not|dont|don['’]t|please dont|cannot|cant|can['’]t) (?:any )?(?:forget(?: (?:the|my|our))?|be (?:late|early)|accept(?: any)? (?:sub\w*|partial\w*)|substitut\w*|subs|swaps|partials?(?: (?:shipments?|orders?|deliver\w*))?|back ?orders?|exceptions?|changes?|signature|contact|calls?|text|ring|knock|extra charge|fees?|minimum|invoice|paperwork|receipt|voicemail|earlier|parking)\b|\b(?:do|will|would) you(?: guys| all)?(?: still)? have (?:plenty|enough)\b|\b(?:shipping|delivery|pickup)(?: is)? free\b|\b(?:price|figure|work|check|fill|find|ship|send|start|go|going)(?: it| this| that| them)? out\b(?! of)/g;
 
 /** A claim some records print, and the printed wordings close to it. */
 const CLAIMS: Record<string, string[]> = table({
