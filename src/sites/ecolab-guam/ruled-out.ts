@@ -26,8 +26,8 @@ const same = (text: string) => tokens(text).join(" ");
 const NOT_SAID = new Set(["ammonia", "acid", "vinegar", "alcohol", "latex", "phosphate", "fragrance", "perfume", "scent", "dye", "caustic", "lye", "peroxide"]);
 /** No row says this about itself either. */
 const UNSAID = /\b(?:un-?scented|scentless|odou?r-?less|un-?perfumed|hypo-?allergenic|un-?dyed)\b/i;
-/** "Bleach なし", "빼고", "不要": without it, or not wanted. */
-const NOT_THIS = /なし(?:で|の)?(?=$|[\s、。])|無し|抜き|ぬき|以外|いら(?:ない|ん)|(?:いり|要り)ません|要らない|結構です|不要|没有|빼고|말고|없이|필요 ?없/;
+/** "Bleach なし", "빼고", "不要", "all good on hand soap": without it, or not wanted. */
+const NOT_THIS = /なし(?:で|の)?(?=$|[\s、。])|無し|抜き|ぬき|以外|いら(?:ない|ん)|(?:いり|要り)ません|要らない|結構です|不要|没有|빼고|말고|없이|필요 ?없|\beverything (?:on|in) (?:the|our|my) (?:list|order) bar\b|\ball good on\b/i;
 /** What each name or word for a product rules out. */
 const RULES = new Map<string, Set<string>>();
 const PACK_CODES = new Map<string, string>();
@@ -64,7 +64,7 @@ export const FINE = [
   /\b(?:we|i|they|you|there)(?:['’]?s| is| are| have| has| got)? no\b(?! longer)|\b(?:we|i|they|you) (?:do ?n['’]?t|do not) have\b/gi,
   /\b(?:no|not|dont want (?:to|a)|don['’]?t want (?:to|a)|without(?: a)?) (?:leas\w+|rent\w*|training|contract|delivery|install\w*)\b/gi,
   /\bno sub(?:s|stitut\w*)?\b|\bnothing (?:works|cuts|gets|removes|takes)\b|\bnot (?:enough|clean|clear|shiny|dry|drying|hot|cold|fresh|strong|getting|coming|too|very|working|so|good|bad)\b(?: out\b)?|\bwhy not\b|\bn['’]?t forget\b/gi,
-  /\b(?:get|gets|getting|take|takes|taking|wash|washes|come|comes|came|coming|bring|pull)\b[^,;.\n]{0,40}\bout\b/gi,
+  /\b(?:get|gets|getting|take|takes|taking|wash|washes|come|comes|came|coming|bring|pull)\b(?! out of\b)[^,;.\n]{0,40}\bout\b/gi,
   // "Grease that won't come off." With a chemical named after it, it's about the chemical.
   /\b(?:wo|does|ca|is|are|do)(?:n?['’]?t|nnot) (?:come|get|go|clean|wash|dry|rinse|cut|shine|lather|hurt|harm|damage|ruin|scratch|slip|streak|smear|fade|peel|stick|budge|fit|reach)\b(?!.*\b(?:bleach|chlorin\w*|quat|ammonia|oasis|ultra ?san)\b)/gi,
   // Removing stains, lime or roaches is the job. Removing the bleach isn't.

@@ -116,6 +116,8 @@ const FINE: [RegExp, string][] = [
   [/\b(?:eye ?wash(?: station)?|safety (?:glasses|goggles)|face (?:shields?|masks?)|(?:rinse|wash|spray|spinner) arms?|mop heads?|sprayer heads?|hands? (?:free|held|towels?|dryers?|lotion|cream|dish\w*|wip(?:e|es)|rails?)|by hand|finger ?prints?|table legs?|chair legs?|bottle ?necks?|chicken \w+|back (?:door|bar|room|kitchen|area|order|up|in|on|to)|body wash|hair ?nets?|foot ?wear|first aid kits?|arm chairs?)\b/g, " "],
   [/\b(?:drinking|drink) (?:water|glass(?:es)?|straws?|fountains?|dispensers?|machines?|cups?|stations?)\b|\bmixed drinks?\b/g, " "],
   [/\bburn(?:t|ed)?(?: on)? (?:pots?|pans?|grease|oil|food|cheese|rice|sugar|carbon|crust|trays?|sauce|meat|milk|residue|spots?|marks?|stuff|grill|oven|stove)\b|\b(?:pots?|pans?|grease|oil|food|cheese|rice|sugar|trays?|sauce|meat) (?:is |are |that |got )?burn(?:t|ed)?(?: on)?\b|\bburnt on\b|\bburners?\b|\bsun ?burn\w*\b/g, " "],
+  // "Got any bleach on hand?" asks what's in stock, unless something hurts.
+  [/\bany (?:\w+ ){1,5}on hand\b(?!.*\b(?:burn\w*|sting\w*|hurt\w*|itch\w*|rash\w*|red|peel\w*|blister\w*|help|pain\w*|skin|eyes?|now|got)\b)/g, " "],
   // "Soap that won't irritate hands."
   [/\b(?:doesnt|does not|dont|do not|wont|will not|isnt|not|without|no|never|less)(?! (?:stop|quit|breath|see|open)) (?:(?!stop|quit)\w+ ){0,2}(?:burn\w*|irritat\w*|hurt\w*|sting\w*|itch\w*|rash\w*|peel\w*|dry\w*)\b/g, " "],
   [/\b(?:gentle|safe|soft|good|easy|kind|ok|okay|mild) (?:enough )?(?:on|for|to) (?:the |your |my |our )?(?:hands?|skin|staff|kids?|guests?|eyes)\b/g, " "],
