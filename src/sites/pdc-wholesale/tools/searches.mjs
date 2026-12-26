@@ -105,7 +105,7 @@ export const KEPT = [
   ["Actually no ribeye. Do you have striploin?", /Striploin/, { not: /Ribeye/ }], ["no brisket, just striploin", /Striploin/, { not: /Brisket/ }],
   // Odd characters and words that mean something to a computer
   ...["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "constructor", "__proto__", "toString", "hasOwnProperty", "[a-z]*+?", "hello", "x".repeat(3000)].map((typed) => [typed, null]),
-  ["eggs 🍜", /Eggs/], ["<pls> \"eggs\" & ½ case romaine", /Romaine/, { has: close(/Eggs/) }], ["eggs constructor", /Eggs/, { over: true }],
+  ["eggs 🍜", /Eggs/], ["<pls> \"eggs\" & ½ case romaine", /Romaine/, { has: close(/Eggs/) }], ["eggs constructor", "doubt"],
   // Ruled out, in the words of this list, misspelled, "for us", with a second one after "or", and inside an order
   ["2 cases bagels (no blueberry), 3 cases romaine", "unsure", { first: /Plain Bagels/, never: /Blueberry/, several: true }], ["bagels no bluebery for us", "unsure", { first: /Plain Bagels/, never: /Blueberry/ }], ["yogurt no strawbery", "unsure", { first: /Vanilla/, never: /Strawberry|Assorted/ }],
   ["cookies no rasins", "unsure"], ["bread without pumpernikel", "unsure"], ["sauce no haupea", "unsure"], ["apples no granny smith", /Apple Fuji/, { never: /Granny/, without: ["granny smith"] }], ["no lamb", "unsure"], ["no more tripe", "unsure"], ["no kimchi", "unsure"], ["we never buy spam", "unsure"],

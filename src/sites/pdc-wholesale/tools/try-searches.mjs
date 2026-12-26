@@ -104,7 +104,8 @@ function tryOne([typed, want, extra]) {
   if (not) need(!list.some((item) => not.test(label(item))), `counts ${list.filter((item) => not.test(label(item))).slice(0, 2).map(label).join(", ")}`);
   const groups = [list, ...near.map((group) => group.list)].flat();
   // Rule of thumb for "We left out X by name": something was, and nothing on screen is one
-  for (const { is } of found.doubt ? [] : outOf(items, typed).out) need(!groups.some(is), `shows ${groups.filter(is).slice(0, 2).map(label).join(", ")}, which they ruled out`);
+  const seen = found.doubt ? [...found.doubt.list, ...found.doubt.near.flatMap((group) => group.list)] : groups;
+  for (const { is } of outOf(items, typed).out) need(!seen.some(is), `shows ${seen.filter(is).slice(0, 2).map(label).join(", ")}, which they ruled out`);
   need(new Set(groups).size === groups.length || !typed, "the same item twice");
   problems.push(...everyWay(typed, found));
 
@@ -246,6 +247,11 @@ else {
     items.forEach((item, i) => {
       const names = [item, items[(i + 1) % items.length], items[(i * 7 + 13) % items.length]].map(fullName);
       const [a, b, c] = names;
+      // "Show what we matched" never brings back the piece that may be a no
+      const waits = [`${b} only, ${a} can wait`, `${a} can wait, 2 cases ${b}`, `2 cases ${b}, skip the ${a} this time`][i % 3];
+      const { doubt } = findItems(items, waits);
+      const back = doubt ? [...doubt.list, ...doubt.near.flatMap(({ list }) => list)].filter((one) => fullName(one) === a && a !== b) : [];
+      report([back.length > 0 && `brings back ${label(back[0])}`].filter(Boolean), waits);
       // On its own, and either side of "or"
       tryNo(`no ${i % 2 ? a.toLowerCase() : a}`, (one) => fullName(one) === a);
       for (const typed of [`no ${a} or ${b}`, `no ${b} or ${a}`]) tryNo(typed, (one) => names.slice(0, 2).includes(fullName(one)));

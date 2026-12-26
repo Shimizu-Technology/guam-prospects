@@ -619,18 +619,21 @@ export function ItemsPage() {
                       <button type="button" className="btn" onClick={source}>
                         Ask the office
                       </button>
-                      <button
-                        type="button"
-                        className="btn"
-                        data-line=""
-                        onClick={() => {
-                          open(`matched:${query}`);
-                          // The button goes away, so the results take its place. They're already in view.
-                          results.current?.focus({ preventScroll: true });
-                        }}
-                      >
-                        Show what we matched
-                      </button>
+                      {/* Only the pieces that read plainly on their own. When none does, there's nothing safe to show. */}
+                      {read.doubt && read.doubt.list.length + read.doubt.near.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn"
+                          data-line=""
+                          onClick={() => {
+                            open(`matched:${query}`);
+                            // The button goes away, so the results take its place. They're already in view.
+                            results.current?.focus({ preventScroll: true });
+                          }}
+                        >
+                          Show what we matched
+                        </button>
+                      )}
                     </span>
                   ) : (
                     <button type="button" className="btn" onClick={source}>

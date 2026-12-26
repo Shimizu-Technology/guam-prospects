@@ -192,7 +192,7 @@ export const DESCRIBES = new Set(
 export const VARIETIES = ("heirloom honeycrisp braeburn mcintosh ambrosia envy delicious campari kumato sungold concord muscat navel valencia satsuma clementine meyer persian ataulfo carabao vidalia cipollini pearl shallots bibb oakleaf lacinato tuscan savoy delicata enoki cremini crimini chanterelle " +
   "shishito padron tomahawk porterhouse tritip bavette picanha hanger kobe aged heritage kurobuta berkshire duroc iberico jidori muscovy argentine gulf maine spiny kumamoto kusshi koshihikari arborio nishiki cavendish bartlett bosc yellowfin bigeye bluefin skipjack albacore sockeye " +
   "dino dinosaur calypso kent keitt alphonso pippin cortland jonagold mutsu anjou comice seckel brandywine walla yukon fingerling kennebec idaho frisee butternut acorn kabocha pattypan maitake shimeji morel porcini poblano fresno anaheim cubanelle tangelo pomelo yuzu crenshaw galia thompson " +
-  "denver coulotte mignon amish cornish coho chinook atlantic alaskan norwegian ecuadorian ecuador thai indonesian vietnamese peruvian maui kula okinawan").split(" ");
+  "reef denver coulotte mignon amish cornish coho chinook atlantic alaskan norwegian ecuadorian ecuador thai indonesian vietnamese peruvian maui kula okinawan").split(" ");
 /** These change what the thing is, so what's listed is only close. */
 export const CHANGES = new Set("canned smoked dried roasted pickled marinated breaded cooked precooked powdered shredded sliced grated crushed fermented toasted grilled baked steamed boiled".split(" ").concat(VARIETIES));
 
