@@ -99,6 +99,14 @@ function fold(text: string): string[] {
     // "anything apart from rye", "donuts besides maple". Not "besides chicken, I need rice".
     .replace(/\bapart from /g, "other than ")
     .replace(/(\w) besides /g, "$1 other than ")
+    // "no need for shrimp", "no thanks on the milk"
+    .replace(/\b(?:no|dont|not) need (?:for |any )?(?=[a-z])/g, "no ")
+    .replace(/\bno thanks? (?:on|to|for) /g, "no ")
+    // "prawns are a no-go", "pork is off the table", "pork is out, chicken only". Not "chicken is out, need 5 cases".
+    .replace(/\b([a-z]+) (?:is|are) (?:a )?(?:no[\s-]?go|off the table|off limits|off-limits|a no)\b/g, "$1 free")
+    .replace(/\b([a-z]+) (?:is|are) out\b(?! of)(?=.*\b(?:only|just|instead)\b)/g, "$1 free")
+    // "No more beef". Not "we have no more beef" or "no more beef, need 5 cases".
+    .replace(/^\s*no more (?!.*\b(?:need|order|left|send|until|than)\b)/, "no ")
     // "nothing with dairy", "nothing containing nuts"
     .replace(/\bnothing (?:with|containing|that has|that contains|made with) /g, "no ")
     // "no red 40", "without yellow dye 5". Not "red 40 oz cups".
@@ -311,4 +319,39 @@ export function dietRequest(text: string, { names = [], isFood }: Options = {}):
     if (/[^\u0020-\u024f]/.test(written) && japanese.includes(written) && readJapanese(written)) japanese = japanese.replace(written, "|");
   }
   return readWords(typed.trim().split(" "), known) ?? readJapanese(japanese);
+}
+
+/** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
+const HARMLESS = [
+  /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
+  /\b(?:no|not) (?:rush|hurry|problem|worries|later|longer|idea|charge|clue|need to|more than|less than|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|sun\w*)\b/g,
+  /\b(?:dont|do not|didnt|did not) (?:know|remember|see|mind|deliver|forget|find|you|have to|need to)\b/g,
+  /\b(?:cant|cannot|can not|couldnt) (?:find|see|remember|wait|tell|you)\b/g,
+  /\bwhy (?:dont|doesnt|isnt|arent|do you not|is there no)\b/g,
+  /\bdo you not\b|\bwhether or not\b|\bor not\b|\bif not\b/g,
+  /\b(?:out of|out for|out to|sold out|out front|run out|ran out|running out|check out|take out|takeout)\b/g,
+  /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
+  /\b(?:fat|sugar|salt|caffeine|duty|toll|lead|acid|powder|latex)[\s-]free\b|\bno (?:sugar|salt|fat|sodium)\b/g,
+  /\bnot only\b|\bnothing else\b|\bno name\b|\bnon[\s-]?stick\b/g,
+];
+const SAYS_NO = new RegExp(
+  "\\b(?:no|not|nope|nah|without|minus|except|excepting|exclud\\w*|omit\\w*|avoid\\w*|skip\\w*|never|nothing|none|neither|nor|nix|ditch|sans|hates?|dislikes?|detests?|refuse\\w*|banned|forbidden|cant|cannot|dont|doesnt|wont|isnt|arent|shouldnt|mustnt|" +
+    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing)? but|all but|free|out|leave off|left off|take off|walang|wala|bawal|ayaw|huwag|" +
+    "makes? \\w+ (?:sick|ill)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|ない|ません|以外|不要",
+  "u",
+);
+
+/**
+ * True when a search says "no" to something, however it's worded. It doesn't say what.
+ * Use it last: when `dietRequest` and the site's own "leave out" reading both found nothing but this is true,
+ * list no items, say "We can't tell from here. Ask us." and send their text. Showing the food they ruled out is the worst answer there is.
+ */
+export function saysNo(text: string, names: Iterable<string> = []): boolean {
+  let typed = ` ${text.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o\b/g, "without").replace(/\s+/g, " ").trim()} `;
+  for (const name of names) {
+    const printed = name.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").trim();
+    if (printed && typed.includes(printed) && SAYS_NO.test(printed)) typed = typed.replaceAll(printed, " | ");
+  }
+  for (const harmless of HARMLESS) typed = typed.replace(harmless, " | ");
+  return SAYS_NO.test(typed);
 }
