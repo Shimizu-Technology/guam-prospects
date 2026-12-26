@@ -2,10 +2,10 @@ import { ADDRESS, EMAIL, HOURS } from "./facts";
 
 /** Questions for the company, and what it publishes about each. An empty answer means it publishes nothing. */
 const SERVICE: [asked: RegExp, says: string][] = [
-  [/\b(?:deliver(?:y|ies|ed|ing|s)?|shipping|shipped|ship(?! biscuits?\b))\b/, "Our drivers deliver to restaurants and hotels all over Guam."],
+  [/\b(?:deliver(?:y|ies|ed|ing|s)?|drivers?|shipping|shipped|ship(?! biscuits?\b))\b/, "Our drivers deliver to restaurants and hotels all over Guam."],
   [/\b(?:open|opened|opens|opening|close|closed|closes|closing|hours|holidays?)\b/, `${HOURS.map((h) => `${h.days}: ${h.time.replace(/^C/, "c")}`).join(". ")}.`],
   [
-    /\b(?:walk[- ]?ins?|pick(?:ed|ing)?[- ]?ups?|(?:i|we|people|customers|someone) (?:just )?come (?:in|by|over)|^come in$|visit|located|locations?|address|directions?|warehouses?|office|parking|where (?:are|r) (?:you|u|ya)|where is your)\b/,
+    /\b(?:walk[- ]?ins?|pick(?:ed|ing)?[- ]?ups?|(?:i|we|people|customers|someone) (?:just )?come (?:in|by|over)|^come in$|visit|located|locations?|address|directions? to|warehouses?|office|parking|where (?:in \w+ )?(?:are|r) (?:you|u|ya)|sell to (?:the )?(?:public|anyone|individuals?)|open to (?:the )?public|where is your)\b/,
     `Walk-ins are welcome at our main office: ${ADDRESS.join(", ")}.`,
   ],
   [/\b(?:e-?mail|phone|telephone|contact|call you|reach you|whatsapp)\b/, `646-7072 · ${EMAIL}`],

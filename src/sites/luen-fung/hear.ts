@@ -57,7 +57,7 @@ const CLOSERS = [
 const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20 };
 const MANY = `(?:\\d{1,4}|${Object.keys(NUMBERS).join("|")}|a|an|another|half a|a couple(?: of)?|couple(?: of)?|a few|few|several|a half|1/2|half)(?: more)?`;
 /** What a whole order is counted in. */
-const CASES = "(?:cases?|cs|boxes|box|bags?|sacks?|cartons?|ctns?|pails?|pallets?|buckets?|crates?|bundles?|orders?)";
+const CASES = "(?:cases?|cs|boxes|box|bags?|sacks?|cartons?|ctns?|pails?|pallets?|buckets?|crates?|bundles?|orders?|pairs?)";
 /** What's inside a case. With "of" it's an order: "6 cans of tuna". */
 const PIECES = "(?:bottles?|cans?|jars?|jugs?|tubs?|packs|pkgs?|packages?|trays?|rolls?|pieces?|pcs|units?|containers?|tubes?|cups?|sticks?|loaves|heads?)";
 
@@ -81,7 +81,9 @@ function peel(text: string, from: RegExp[]): string {
 }
 
 export function hear(typed: string): Heard {
-  const said = typed.toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, " ").trim();
+  const said = typed.toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, " ").trim()
+    // Franks print it as 5/1.
+    .replace(/(?<!\d ?[-–/] ?|\bto )\b(\d{1,2}) (?:per|to a|to the) (?:lb|pound)\b/, "$1/1");
   // "Which cheese do you have for pizza" is cheese.
   const which = said.match(/^(?:what|which)(?: (?:kinds?|types?|sizes?|sorts?|brands?) of)? (?!(?:do|is|are|does|can)\b)(.+?) (?:(?:do|can|would) (?:you|u|we|i)|are there|is there)\b/)?.[1];
   let core = peel(which ?? said, OPENERS);

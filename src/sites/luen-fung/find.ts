@@ -188,6 +188,8 @@ function takeApart(typed: string): Asked {
     weight: 5,
     met: (_r, line) => yes(new RegExp(`#${n}(?!\\d)|/${n}#`).test(line.packSize) || new RegExp(`#${n}(?!\\d)`).test(line.description)),
   }));
+  // "5 per lb" is printed 5/1.
+  take(/(?<=\s)(\d{1,3}) (?:per|to a|to the|a|in a) ?1?lb(?=\s)/g, (_, n = "") => ({ kind: "count", weight: 6, met: (_r, line) => yes(new RegExp(`(?<![\\d/])${n}/1(?![\\d/])`).test(line.description)) }));
   const RELATIVE = "(?:smaller|less|lower|fewer|larger|bigger|greater|higher|more)";
   take(new RegExp(`(?<=\\s)(${RELATIVE}) than (?:a )?(\\d{1,3})/(\\d{1,3})(?=\\s)`, "g"), (_, how = "", a = "", b = "") => {
     // A bigger count is a smaller shrimp.
@@ -930,7 +932,7 @@ function numbered(all: Line[], core: string, late = false): Reply | null {
 /* ---------------------------------------------------------------- which words a line answers */
 
 /** What a thing comes in. "5 bags of rice" is an amount of rice. */
-const COMES_IN = /^(?:case|cs|carton|box|bag|sack|pack|pk|package|pkg|pail|pallet|bucket|bottle|can|jar|jug|tub|bundle|crate|tin|drum|pouch|each|ea|lb|oz|pound|ounce|gallon|gal|kilo|kg|piece|pc|dozen|ct|count)$/;
+const COMES_IN = /^(?:case|cs|carton|box|bag|sack|pack|pk|package|pkg|pail|pallet|bucket|bottle|can|jar|jug|tub|bundle|crate|tin|drum|pouch|each|ea|lb|oz|pound|ounce|gallon|gal|kilo|kg|piece|pc|pair|dozen|ct|count)$/;
 /**
  * The words typed that a line doesn't answer. Each one is part of the line's name, brand, number, pack or kind,
  * or it's an amount, or it's filler. Anything else is something only a person can answer.
@@ -1022,6 +1024,8 @@ function isProduce(core: string, found: boolean): boolean {
 let requests: string[] | null = null;
 /** Words for things to eat, for the kit's reader of foods to leave out. */
 const isFood = ({ words }: Book) => (word: string) => !!words.get(word)?.food && isWholeWord(word) && !HOW.has(word) && !HOLDS.has(word);
+/** Words printed in names that only say where or which, so by themselves they aren't what a sentence is about. */
+const PLACED = /^(?:.{1,3}|back|front|bottom|table|side|home|home ?style|style|whole|half|point|round|center|list|page|time|order|price|more|same|other|hold|pick|cost)$/;
 /** The few printed names and brands that would themselves read as leaving something out: SWEET & LOW, LEE CHEUNG WO. */
 const namesLikeRequests = (pages: Book) =>
   (requests ??= [...new Set(pages.every.flatMap((l) => [l.description, l.brand]))].filter((d) => /\b(?:NO|NON|FREE|LOW|WO|W\/O|W\/OUT|WITHOUT)\b/.test(d)));
@@ -1093,12 +1097,13 @@ export function findLines(all: Line[], typed: string): Found {
     const found = heard.packs ? [...one.found].sort((a, b) => Number(readLine(b).packs === heard.packs) - Number(readLine(a).packs === heard.packs)) : one.found;
     return { ...NOTHING, kind: "match", lines: found, close: one.close, produce: isProduce(core, true), read: one.as === core ? query : lower.replace(core, one.as) };
   }
-  if (SEPARATE.test(core)) {
+  // "Tuna in oil or water" is one thing.
+  if (SEPARATE.test(core) && !/\b(?:in|with) \w+ or \w+$/.test(core)) {
     const each = several();
     if (each) return each;
   }
   // "Imitation crab for california rolls": what it's for doesn't change what it is.
-  const meantFor = core.match(/^(.+?) (?:for|with|from|to (?:make|use|put|go)) \S/)?.[1];
+  const meantFor = core.match(/^(.+?) (?:for|with|from|contains?|containing|to (?:make|use|put|go)) \S/)?.[1];
   if (!one && meantFor) {
     const thing = oneThing(all, pages, meantFor);
     // What it's for stays in the text, so the message has it.
@@ -1117,6 +1122,18 @@ export function findLines(all: Line[], typed: string): Found {
       const closest = [known, spoken(last)].map((as) => ({ as, r: look(all, pages, as, false) })).find(({ r }) => some(r));
       if (closest?.r) one = { ...closest.r, as: core };
     }
+  }
+  // "Can you hold some pork belly til Saturday": the longest run of words that's something on the list.
+  if (!one && (core.split(" ").length > 4 || /^(?:is|are|can|could|will|would|does|got|how|when|why)\b/.test(lower))) {
+    const words = core.replace(/[,?.!]/g, " ").split(/\s+/);
+    for (let size = Math.min(4, words.length - 1); size > 0 && !one; size -= 1)
+      for (let at = 0; at + size <= words.length && !one; at += 1) {
+        const run = words.slice(at, at + size);
+        const last = single(run[size - 1] ?? "");
+        if (run.some((w) => w.length < 3 || /\d/.test(w)) || PLACED.test(last) || HOW.has(last) || VAGUE.has(last) || CARTON.has(last) || !pages.words.get(last)?.printed || LEFT_OUT.has(run[0] ?? "")) continue;
+        const thing = look(all, pages, run.join(" "), false);
+        if (thing?.exact && thing.found.some((l) => readLine(l).heads.has(last))) one = { ...thing, as: core };
+      }
   }
   const produce = isProduce(core, false);
   if (!one || one.found.length + one.close.length === 0) return { ...NOTHING, produce, read: query };
