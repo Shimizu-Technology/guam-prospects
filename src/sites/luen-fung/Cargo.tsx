@@ -208,7 +208,7 @@ function Coming() {
   );
 }
 
-const NOTHING: Found = { found: [], says: "", asides: [], exact: true, tries: [] };
+
 
 /** What's behind the door: the lines for a painted word, for whatever was typed, or all of them. */
 export function Cargo({ view, still }: { view: View; still: boolean }) {

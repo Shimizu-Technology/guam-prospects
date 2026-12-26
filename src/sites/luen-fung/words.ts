@@ -31,7 +31,7 @@ const FOODS =
   "langoustine liver lobster mackerel marlin mortadella mussel mutton ostrich oyster pancetta pastrami perch pheasant pike pollock pork prosciutto quail rabbit salami salmon sardine sausage scallop shank shark shrimp " +
   "snapper sole spam squab squid steak swordfish tilapia tripe trout tuna turbot turkey veal venison wahoo walleye whitefish " +
   "brie buttermilk camembert cheddar cheese colby cream feta gorgonzola gouda gruyere halloumi havarti mascarpone milk paneer pecorino queso ricotta yogurt " +
-  "halo napa crisco hargow barbecue almond barley bouillon bran bulgur cardamom cashew chia chickpea chutney clove cloves couscous cumin farro flax ghee granola grits guacamole hazelnut hominy honey hummus kasha kimchi lentil macadamia malt maple millet " +
+  "poke halo napa crisco hargow barbecue almond barley bouillon bran bulgur cardamom cashew chia chickpea chutney clove cloves couscous cumin farro flax ghee granola grits guacamole hazelnut hominy honey hummus kasha kimchi lentil macadamia malt maple millet " +
   "molasses muesli nutella oatmeal oats orzo pecan pesto pistachio polenta quinoa relish risotto saffron semolina sherbet sorbet stevia sumac tahini tapenade truffle turmeric vermouth waffle walnut cocoa brownie " +
   // Not food, but not slips either
   "apron ladle spatula parchment clorox degreaser lysol ammonia mask masks placemat vacuum battery batteries diaper diapers receipt laundry simple tobacco candle candles kettle blender lighter matches magazine mirror pencil marker staple staples scissors ribbon balloon bucket mop broom dustpan plunger shaver razor lotion perfume deodorant toothbrush vitamin aspirin bandage " +
@@ -58,14 +58,14 @@ export function isRealWord(w: string): boolean {
 export const HOW = new Set(
   (
     "raw cooked uncooked fresh frozen chilled dried dry smoke slice shred grate dice chop crush cube mince whole full halve split peeled unpeeled deveined pitted " +
-    "breaded batter marinated stuffed seasoned salted unsalted sweetened unsweetened fried deep steamed grilled baked roast blanched boiled organic glutenfree " +
-    "lesssodium nosalt sugarfree light fatfree mini small medium large jumbo baby extra thin thick long short premium choice prime angus wagyu grassfed halal kosher " +
+    "breaded batter marinated stuffed seasoned salted unsalted sweetened unsweetened fried deep steamed grilled baked roast blanched boiled " +
+    "light mini small medium large jumbo baby extra thin thick long short premium choice prime angus wagyu kosher " +
     "spicy mild hot plain disposable wrapped clear lean canned can bottled instant imported local usda extravirgin heavyduty commercial boneless skinless " +
     "crinkle regular bulk retail individual powdered liquid ground center trimmed cleaned gutted scaled quality best good cheap generic natural pure"
   ).split(" ")
 );
 /** Words about the carton, which say nothing about what's in it. */
-export const CARTON = new Set("case cs carton pail sack each ea pkg package pack bulk order lbs wholesale brand style size per price".split(" "));
+export const CARTON = new Set("case cs carton pail sack each ea pkg package pack bulk order lbs wholesale brand product style size per price".split(" "));
 /** Left out when they come with something to eat: a "bag of rice" is rice. */
 export const HOLDS = new Set("bag box jar bottle tin tub bucket jug drum pouch tray".split(" "));
 

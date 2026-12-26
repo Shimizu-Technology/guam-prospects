@@ -42,8 +42,13 @@ export interface Read {
   /** How many packs in the case, and what's in each. */
   packs: number;
   each: Size | null;
-  /** Whole numbers printed anywhere in the name. */
+  /** The pack as it might be typed: 4/10lb, 4/10. */
+  packed: Set<string>;
+  /** Something you pour, so its ounces could be a gallon. */
+  fluid: boolean;
+  /** Whole numbers printed in the name that aren't sizes. */
   numbers: Set<string>;
+  /** The maker's own numbers, printed in the name. */
   codes: Set<string>;
   near: { tokens: string[]; says: string; rank: number }[];
 }
@@ -83,6 +88,10 @@ const ONE_THING: [RegExp, string][] = [
   [/\btenders\b/g, "1tender"],
   [/\bwater ?chestnuts?\b/g, "waterchestnut"],
   [/\btea ?bags?\b/g, "tea teabag"],
+  [/\bsoy ?sauces?\b/g, "soy sauce"],
+  [/\bpork ?bell(?:y|ies)\b/g, "pork belly"],
+  [/\btrash ?bags?\b/g, "trash bag"],
+  [/\bice[- ]?teas?\b|\biced[- ]teas?\b/g, "icedtea tea"],
   [/\bsiu ?mai\b|\bsui ?mai\b/g, "siumai"],
   [/\bfive ?spice\b/g, "fivespice"],
   [/\bmac (?:and|n|&) cheese\b/g, "macaroni cheese"],
@@ -99,10 +108,8 @@ const ONE_THING: [RegExp, string][] = [
   [/\bvermi?celli\b/g, "vermicelli"],
   [/\bdrum ?sticks?\b/g, "drumstick"],
   [/\bsea ?weeds?\b/g, "seaweed"],
-  [/\bgluten[- ]?free\b/g, "glutenfree"],
-  [/\bsugar[- ]?free\b/g, "sugarfree"],
-  [/\b(?:less|low|lite|reduced)[- ]sodium\b/g, "lesssodium"],
-  [/\bno salt(?: added)?\b/g, "nosalt"],
+  // Claims a line makes. needs.ts reads those, so here they're not words at all.
+  [/\b(?:milder\/)?(?:less sodium|reduced fat|no msg|no salt(?: added)?)\b|\b(?:gluten|sugar)[- ]?free\b/g, " "],
   [/\bheavy[- ]duty\b/g, "heavyduty"],
   [/\bextra[- ]virgin\b/g, "extravirgin"],
   [/\ball[- ]purpose\b|\ba\.p\./g, "allpurpose"],
@@ -155,10 +162,6 @@ const JOINED: Record<string, string> = {
   togo: "to go",
   takeout: "take out",
   carryout: "carry out",
-  glutenfree: "gluten free",
-  sugarfree: "sugar free",
-  lesssodium: "low sodium",
-  nosalt: "no salt",
   heavyduty: "heavy duty",
   extravirgin: "extra virgin",
   allpurpose: "all purpose",
@@ -181,6 +184,8 @@ const JOINED: Record<string, string> = {
   bakingsoda: "baking soda",
   liquidsmoke: "liquid smoke",
   stlouis: "St. Louis",
+  icedtea: "iced tea",
+  "1tiger": "black tiger",
   "1headon": "head-on",
   "1headoff": "head-off",
   "1shellon": "shell-on",
@@ -286,7 +291,7 @@ export function single(w: string): string {
   return SAME_WORD[s] ?? s;
 }
 
-const plainText = (s: string) =>
+export const plainText = (s: string) =>
   s
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -319,6 +324,9 @@ export function nameWords(name: string): string[] {
 }
 
 const UNITS: Record<string, string> = {
+  litres: "l",
+  ltrs: "l",
+  gr: "g",
   lb: "lb",
   lbs: "lb",
   pound: "lb",
@@ -373,6 +381,12 @@ const UNITS: Record<string, string> = {
   compt: "comp",
   compartment: "comp",
   compartments: "comp",
+  pk: "pk",
+  pks: "pk",
+  pkg: "pk",
+  pkgs: "pk",
+  pkge: "pk",
+  pack: "pk",
   dzn: "doz",
   dozen: "doz",
   doz: "doz",
@@ -385,9 +399,12 @@ const UNIT = Object.keys(UNITS)
 export const unitOf = (typed: string) => UNITS[typed] ?? typed;
 /** "50 lb", "16oz", '9"', "3-comp", "1/2 inch". */
 export const SIZE = new RegExp(`(?<![\\d./a-z])(\\d+(?:\\.\\d+)?|\\.\\d+)[ -]?(${UNIT})(?![a-z])`, "g");
-/** "4/10 lb", "10/2lb". */
-export const PACK = new RegExp(`(?<![\\d./a-z])(\\d+) ?/ ?(\\d+(?:\\.\\d+)?) ?(${UNIT})(?![a-z])`, "g");
 export const PAIR = /(?<![\d./a-z])(\d+) ?\/ ?(\d+)(?![\d/])/g;
+/** Numbers with a slash or an x between them, and the unit after: "10/2", "4x10 lb", "12 × 1 lb", "6/#10", "12/4/3.25 oz". */
+export const RUN = new RegExp(
+  `(?<![\\d./a-z#])(#?\\d[\\d.]*#?"?(?: ?(?:x|×|\\*|\\/|by) ?\\(?#?(?:\\d[\\d.]*|\\.\\d+)#?\\)?)+)(?: ?-? ?(${UNIT})(?![a-z]))?`,
+  "g"
+);
 export const SHAPE = /(\d+(?:\.\d+)?)"? ?x ?(\d+(?:\.\d+)?)"?(?: ?x ?(\d+(?:\.\d+)?))?/g;
 
 const PER: Record<string, [kind: string, much: number]> = {
@@ -402,12 +419,14 @@ const PER: Record<string, [kind: string, much: number]> = {
   oz: ["either", 1],
   doz: ["ct", 12],
   ct: ["ct", 1],
+  pk: ["ct", 1],
+  roll: ["ct", 1],
 };
-/** Whether two amounts are the same: 128 oz is a gallon, 16 oz is a pound. */
-export function sameSize(a: Size, b: Size): boolean {
+/** Whether two amounts are the same: 16 oz is a pound, and 128 oz is a gallon if it's something you pour. */
+export function sameSize(a: Size, b: Size, fluid = true): boolean {
   const [kindA, muchA] = PER[a.unit] ?? [a.unit, 1];
   const [kindB, muchB] = PER[b.unit] ?? [b.unit, 1];
-  const either = (one: string, other: string) => one === "either" && (other === "weight" || other === "liquid");
+  const either = (one: string, other: string) => one === "either" && (other === "weight" || (fluid && other === "liquid"));
   if (kindA !== kindB && !either(kindA, kindB) && !either(kindB, kindA)) return false;
   // Eight pounds of something printed as 128 oz is far more likely a gallon jug.
   if (a.unit !== b.unit && (a.unit === "lb" || b.unit === "lb") && Math.max(a.n * muchA, b.n * muchB) >= 128 && (a.unit === "oz" || b.unit === "oz"))
@@ -415,21 +434,44 @@ export function sameSize(a: Size, b: Size): boolean {
   return Math.abs(a.n * muchA - b.n * muchB) <= 0.006 * Math.max(a.n * muchA, b.n * muchB);
 }
 
+const POURED =
+  /\b(?:SAUCE|VINEGAR|OIL|JUICE|DRINK|WATER|MILK|SYRUP|DRESSING|MAYONNAISE|KETCHUP|CATSUP|MUSTARD|EXTRACT|CLEANER|BLEACH|LIQUID|SANITIZER|HONEY|SALSA|MIRIN|CREAMER|CREAM|SRIRACHA|FLUID|TEA|COLOR|MITSUKAN|SUSHI SU|MARINADE|POLISH|PINE-SOL)\b/;
+
 export const num = (s: string) => Number(s.replace(/,/g, ""));
 
-const PACKED = new RegExp(`^((?:\\d+ ?/ ?)*)(\\d+(?:\\.\\d+)?) ?(${UNIT})(?![a-z])`);
 const RANGE = new RegExp(`(\\d+(?:\\.\\d+)?)-(\\d+(?:\\.\\d+)?) ?(${UNIT})(?![a-z])`, "g");
+
+/** "4x10 lb", "4 × 10 lbs", "4/10#" and "4/10 LB" written one way. */
+export function packKey(s: string): string {
+  return plainText(s)
+    .replace(/,(?=\d{3})/g, "")
+    .replace(/ ?\((?!\d+x)[^)]*\)?/g, "")
+    .replace(/[()]/g, "")
+    .replace(/(?<=\d#?) ?(?:x|×|\*|\/|by) ?(?=#?[\d.])/g, "/")
+    .replace(/(?<=\/)(10)#/g, "#$1")
+    .replace(/(\d) ?-? ?([a-z'"#]+)\.?(?=[\s/]|$)/g, (whole, n: string, u: string) => (UNITS[u] ? `${n}${UNITS[u]}` : whole))
+    .replace(/(^|[/\s])0*\.(?=\d)/g, "$10.")
+    .replace(/\s+/g, "");
+}
+/** Every way a printed pack might be typed: with its unit or without, and without a leading "1/". */
+function packKeys(pack: string): Set<string> {
+  const key = packKey(pack);
+  const keys = new Set([key, key.replace(/^1\//, "")]);
+  for (const k of [...keys]) keys.add(k.replace(/(?<=\d)[a-z]+$/, ""));
+  return keys;
+}
 function packOf(pack: string): { packs: number; each: Size | null } {
-  const text = plainText(pack).replace(/,(?=\d{3})/g, "");
-  // "6/10#" is six #10 cans, printed backward.
-  if (/#$|#\d/.test(text)) return { packs: 1, each: null };
-  const m = text.match(PACKED);
+  const key = packKey(pack);
+  // "6/1/2 GAL" is six half gallons, not six packs of one two-gallon jug.
+  const half = key.match(/^(\d+)\/1\/2(gal)$/);
+  if (half?.[1]) return { packs: num(half[1]), each: { n: 0.5, unit: "gal" } };
+  const m = key.match(/^((?:\d+\/)*)(\d+(?:\.\d+)?)([a-z]+)/);
   if (!m?.[2] || !m[3]) return { packs: 1, each: null };
   const packs = (m[1] ?? "")
     .split("/")
-    .filter((n) => n.trim())
+    .filter(Boolean)
     .reduce((all, n) => all * num(n), 1);
-  return { packs, each: { n: num(m[2]), unit: unitOf(m[3]) } };
+  return { packs, each: { n: num(m[2]), unit: m[3] } };
 }
 
 /** Words that name a kind of thing by themselves. Where one is printed, that's what the line is. */
@@ -662,6 +704,7 @@ export function readLine(line: Line): Read {
 
   // Counts, shapes and sizes come out of the name one after another, so no number is read twice.
   let rest = ` ${plainText(d)} `.replace(/(?<=\s|\()[a-z#]*[-#]?\d{4,}[\w-]*/g, " ");
+  const packed = packKeys(line.packSize);
   const shapes = new Set<string>();
   rest = rest.replace(SHAPE, (whole, a: string, b: string, c?: string) => {
     shapes.add([a, b, c].filter(Boolean).join("x"));
@@ -703,13 +746,17 @@ export function readLine(line: Line): Read {
     shapes,
     packs,
     each,
-    numbers: new Set((plainText(d).match(/(?<![\d./])\d+(?:\.\d+)?(?![\d/])/g) ?? []).map((n) => String(Number(n)))),
-    codes: new Set([line.itemNumber, line.itemNumber.replace(/^0+/, ""), ...(d.match(/\d{4,}/g) ?? [])]),
+    packed,
+    fluid: POURED.test(d) && !/COOKIE|MUFFIN|DOUGH|BISCUIT|CRACKER|CHIP|TUNA|MACKEREL|SARDINE/.test(d),
+    numbers: new Set((plainText(d).match(LOOSE_NUMBER) ?? []).map((n) => String(Number(n)))),
+    codes: new Set(d.match(/\d{4,}/g) ?? []),
     near: nearTo(d).map(({ name, says, rank }) => ({ tokens: nearWords(name), says, rank })),
   };
   reads.set(line.id, read);
   return read;
 }
+
+const LOOSE_NUMBER = new RegExp(`(?<![\\d./a-z-])\\d{1,3}(?![\\d/.]| ?(?:${UNIT})(?![a-z]))`, "g");
 
 /** "3/8" as a number. */
 function part(pair: string): number {

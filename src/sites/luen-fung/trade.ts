@@ -19,6 +19,7 @@ const PHRASES: [typed: RegExp, word: string][] = [
   [/\bskin[- ]?on\b|\bskn?[-/]on\b/g, "1skinon"],
   [/\bskin[- ]?(?:off|less)\b|\bskls\b/g, "1skinoff"],
   [/\bhalf (?:and|&|n) half\b/g, "1halfhalf"],
+  [/\bb ?\/ ?t\b|\bbt\b(?! )|\bbt(?= (?:shrimp|prawn|\d))|\bblack tigers?\b|\btigers?(?= (?:shrimp|prawn))/g, "1tiger"],
   [/\bbone[- ]?in\b|\bb\/in?\b/g, "1bonein"],
   [/\bbone[- ]?(?:less|out)\b|\bbnls\b/g, "1boneless"],
 ];
@@ -36,6 +37,7 @@ export function tradeMarks(d: string): string {
   const marks: [boolean, string][] = [
     [shrimp && /H[-/]ON\b/.test(d), "1headon"],
     [shrimp && /H\/L\b/.test(d), "1headoff"],
+    [/^SHRIMP.*\bB\/T\b/.test(d), "1tiger"],
     [/\bH\/L\b/.test(d), "1hl"],
     [/\bH\/O\b/.test(d), "1ho"],
     [/\bS\/O\b/.test(d), "1so"],
