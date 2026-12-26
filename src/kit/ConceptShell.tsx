@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import "./kit.css";
+// Loaded with the page, not with the first sheet: it has to see the tap that opens that sheet.
+import "../templates/distributor/useModalFocus";
 
 /** Where each history entry was scrolled to, so Back returns the visitor to the same place. */
 const scrollByEntry = new Map<string, number>();
