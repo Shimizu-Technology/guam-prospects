@@ -55,13 +55,18 @@ const NOT_SUITABLE = new Set(["alley", "alleys", "valley", "gallery", "vegas", "
 /** Japanese foods typed in our letters, before "nashi" or "nuki" (without). On its own, nashi is a pear. */
 const ROMAJI = new Set("tamago butaniku buta gyuniku niku toriniku tori ebi kani ika tako kai sakana gyunyu komugi daizu soba shoyu miso mame goma nattsu piinattsu katsuobushi dashi wasabi negi tamanegi ninniku mayo mayonezu chiizu bata sake arukoru".split(" "));
 
-const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
-const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes"]);
+/** Real words one or two slips away from a food. "no batter" isn't "no butter". */
+const NOT_FOODS = new Set("better batter bitter butler daily floor clamp turnkey scallion addition additional gelato chopping".split(" "));
+
+const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "neither", "nor", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
+const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes", "show", "shows", "give", "list"]);
 const NEGATED = new Set(["dont", "doesnt", "cant", "cannot", "wont", "didnt", "isnt", "shouldnt", "mustnt", "arent"]);
 /** Words that can stand between "no" and the food. */
-const BETWEEN = new Set(["any", "added", "a", "an", "the", "of", "kind", "type", "trace", "traces", "tree", "real", "from", "ng", "sa", "na", "to"]);
+const BETWEEN = new Set(["any", "added", "a", "an", "the", "of", "kind", "type", "trace", "traces", "tree", "real", "from", "me", "us", "ko", "ako", "namin", "kami", "po", "ng", "sa", "na", "to"]);
 /** Something here "has eggs" when it stocks them. */
 const PLACES = new Set("store shop market supermarket warehouse branch location office company bakery place truck island guam saipan tinian rota harmon tamuning dededo barrigada tumon".split(" "));
+/** In "do ___ have eggs": people and lists, which have eggs by stocking them. */
+const NOT_THINGS = new Set("you we i they he she it u ya yall guy folk people anyone anybody someone somebody everyone everybody team staff driver supplier vendor distributor wholesaler farm hotel restaurant customer brand website site list catalog menu department section shipment order price sale special".split(" "));
 const JOIN = new Set(["or", "and", "nor", "at", "o", "tree"]);
 /** After "free": the buyer means no charge. */
 const FREE_OF_CHARGE = new Set(["delivery", "shipping", "sample", "pickup", "range", "refill", "charge", "trial", "gift", "parking", "on", "with", "cooler", "dispenser"]);
@@ -72,9 +77,14 @@ function fold(text: string): string[] {
     .replace(/[\u0300-\u036f]/g, "")
     .normalize("NFC")
     .toLowerCase()
-    .replace(/\bw\s?\/\s?o\b/g, "without")
+    .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
+    // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
+    .replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ")
+    .replace(/\bn0(?= )/g, "no")
+    .replace(/\bg\.\s?f\b\.?/g, "gf")
     .replace(/['’‘`´]/g, "")
     .replace(/\bf+r+e+\b/g, "free")
+    .replace(/\bp(?:ea)?nut?s?\b/g, "peanut")
     .replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|withouth|wthout|withought)\b/g, "without")
     .replace(/\bwhole[\s-]?(wheat|grain)/g, "$1")
     // "without red dye", "no food coloring", "artificial colors". Not "red food coloring", which is a bottle on a shelf.
@@ -82,6 +92,32 @@ function fold(text: string): string[] {
     .replace(/\bartificial(?:ly)? colou?r(?:s|ing|ings|ed)?\b/g, "colorant free")
     // "keep the dairy out", "leave the egg out of it". Not "keep the milk out of the sun".
     .replace(/\b(?:keep|leave|take|taking|leaving|keeping) (?:the |any |all )?([a-z]+(?: [a-z]+)?) (?:out|off)\b(?! of (?!it\b|them\b|this\b|mine\b|ours\b))/g, "skip $1")
+    // "coconut makes her sick", "strawberry gives him hives", "breaks out from strawberries", "coconut sensitivity", "reaction to eggs"
+    .replace(/\b(?:gives?|gave|giving) (?:me|him|her|them|us|my [a-z]+) (?:hives|a rash|rashes|a reaction|a stomach ?ache|migraines?|headaches?)\b/g, "allergy")
+    .replace(/\b(?:makes?|made) (?:me|him|her|them|us|my [a-z]+) (?:sick|ill|itch|itchy|swell|break out|throw up)\b/g, "allergy")
+    .replace(/\b(?:break|breaks|broke|breaking|broken) out (?:from|with|in hives from|when (?:he|she|they|i) eats?)\b/g, "allergic to")
+    .replace(/\b(?:sensitive|sensitivity|reacts|reaction|hives) (?:to|from) (?!heat|light|touch|water)/g, "allergic to ")
+    .replace(/\b(?:sensitivity|sensitivities|hives|allergic reaction|reactions?$)/g, "allergy")
+    // "hates coconut", "can't stand coconut", "not a fan of raisins", "sans onion"
+    .replace(/\b(?:hates?|hated|dislikes?|disliked|detests?|sans|can(?:t|not| not) stand|can(?:t|not| not) do|not (?:a )?(?:big )?fans? of|not into|sick of|tired of) /g, "no ")
+    // "anything apart from rye", "donuts besides maple". Not "besides chicken, I need rice".
+    .replace(/\bapart from /g, "other than ")
+    .replace(/(\w) besides /g, "$1 other than ")
+    // "no need for shrimp", "no thanks on the milk"
+    .replace(/\b(?:no|dont|not) need (?:for |any )?(?=[a-z])/g, "no ")
+    .replace(/\bno thanks? (?:on|to|for) /g, "no ")
+    // "prawns are a no-go", "pork is off the table", "pork is out, chicken only". Not "chicken is out, need 5 cases".
+    .replace(/\b([a-z]+) (?:is|are) (?:a )?(?:no[\s-]?go|off the table|off limits|off-limits|a no)\b/g, "$1 free")
+    .replace(/\b([a-z]+) (?:is|are) out\b(?! of)(?=.*\b(?:only|just|instead)\b)/g, "$1 free")
+    // "No more beef". Not "we have no more beef" or "no more beef, need 5 cases".
+    .replace(/^\s*no more (?!.*\b(?:need|order|left|send|until|than)\b)/, "no ")
+    // "swap bacon for ham", "replace the bacon with ham": the first one goes
+    .replace(/\b(?:swap|replace|switch|trade) (?:out )?(?:the |my |our )?([a-z]+(?: [a-z]+)?) (?:for|with) /g, "no $1 get ")
+    // "prefer chicken to pork"
+    .replace(/\bprefer ([a-z]+(?: [a-z]+)?) (?:to|over) /g, "$1 get no ")
+    // "86 shrimp", "cancel the bacon", "stop sending us milk", "not interested in pork", and CHamoru "munga babui", "taya babui", "ti ya-hu babui"
+    .replace(/\b(?:86|cancel|scratch|drop|(?:stop|quit) (?:sending|ordering|buying)(?: us| me)?|not interested in|pass on|munga|taya|ti ya-?hu) (?:the |any |yo )?(?=[a-z])/g, "no ")
+    .replace(/\btriggers?(?: is| are|:) (?=[a-z])/g, "allergic to ")
     // "nothing with dairy", "nothing containing nuts"
     .replace(/\bnothing (?:with|containing|that has|that contains|made with) /g, "no ")
     // "no red 40", "without yellow dye 5". Not "red 40 oz cups".
@@ -162,6 +198,13 @@ function readJapanese(text: string): DietRequest | null {
   return contents ? { kind: "contents", foods } : null;
 }
 
+/** The common food a misspelled word was meant to be. */
+function misspelledFood(word: string): string | undefined {
+  const one = single(word);
+  if (one.length < 5 || NOT_FOODS.has(one) || NOT_FOODS.has(word)) return undefined;
+  return [...FOODS].find((target) => target.length >= 5 && (near(one, target) || near(word, target)));
+}
+
 function readWords(words: string[], isFood: (word: string) => boolean): DietRequest | null {
   const food = words.map((word) => isFood(single(word)) || isFood(word));
   const foods = new Set<string>();
@@ -170,10 +213,18 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
   let contents = false;
 
   /** Foods in a row from here: "shrimp or crab", "nuts, eggs and milk". */
-  const takeFrom = (from: number): boolean => {
+  const takeFrom = (from: number, misspelled = false): boolean => {
     let at = from;
     while (at < from + 4 && BETWEEN.has(words[at] ?? "")) at++;
-    if (!food[at]) return false;
+    if (!food[at]) {
+      // "without walnts", "no choclate". Only after a plain "no", where a slip would show the food they ruled out.
+      const meant = misspelled ? misspelledFood(words[at] ?? "") : undefined;
+      if (!meant) return false;
+      foods.add(meant);
+      at++;
+      if (JOIN.has(words[at] ?? "") && !takeFrom(at + 1, true)) return true;
+      if (!food[at]) return true;
+    }
     while (food[at] || (JOIN.has(words[at] ?? "") && (food[at + 1] || food[at + 2]))) {
       if (food[at]) add(words[at] ?? "");
       at++;
@@ -184,7 +235,7 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
   words.forEach((word, i) => {
     const next = words[i + 1] ?? "";
     // "no shellfish", "without pork or beef", "zero nuts". Not "coke zero, milk". Not "no 10 can", "no more beef" or "no eggs left": those are running out.
-    if (NO.has(word) && (word !== "zero" || i === 0 || /^(?:with|has|have|contains?|and|or|wants?|needs?)$/.test(words[i - 1] ?? "")) && next !== "more" && !words.slice(i, i + 5).includes("left")) avoid = takeFrom(i + 1) || avoid;
+    if (NO.has(word) && (word !== "zero" || i === 0 || /^(?:with|has|have|contains?|and|or|wants?|needs?)$/.test(words[i - 1] ?? "")) && next !== "more" && !words.slice(i, i + 5).includes("left")) avoid = takeFrom(i + 1, true) || avoid;
     // "chicken, not pork", "ham, not salami". Not "fresh, not frozen tuna" or "rice, not sushi rice".
     if (word === "not" && (FOODS.has(single(next)) || (food[i + 1] && !food[i + 2]))) avoid = takeFrom(i + 1) || avoid;
     // "hotdogs that aren't pork". Not "why isn't chicken on your list".
@@ -201,6 +252,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (/^(?:has|have|got)$/.test(word) && /\bin (?:it|them|those|these)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
     // "does the peanut butter cookie have milk", "does the shake have nuts". Not "does your store have eggs" or "does the Harmon branch have eggs".
     if (word === "have" && words[0] === "does" && i <= 7 && (food.slice(1, i).some(Boolean) || /^(?:the|this|that)$/.test(words[1] ?? "")) && !words.slice(1, i).some((between) => PLACES.has(between))) contents = takeFrom(i + 1) || contents;
+    // "do the muffins have eggs", "do these have nuts", "does your bread have milk". Not "do you have eggs", "do your stores have milk" or "do the drivers have milk".
+    if (word === "have" && (words[0] === "do" || (words[0] === "does" && words[1] === "your")) && i >= 2 && i <= 7 && food[words.length - 1] && !words.slice(1, i).some((between) => PLACES.has(single(between)) || NOT_THINGS.has(single(between)))) contents = takeFrom(i + 1) || contents;
     // "does SkyFlakes have wheat". Not "does your store have nuts" or "does anyone have soy sauce".
     if (word === "have" && words[0] === "does" && i <= 5 && ALLERGENS.has(single(next)) && !words[i + 2] && !words.slice(1, i).some((between) => PLACES.has(between) || /^(?:any|some|every)(?:one|body)$|^(?:he|she|it|your|our)$/.test(between))) contents = takeFrom(i + 1) || contents;
     // "any nuts in mug", "any milk in the creamer". Not "any nuts in bulk" or "any eggs in Saipan".
@@ -229,6 +282,16 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
         }
         avoid = true;
       }
+    }
+    // "coconut? no thanks", "nuts not ok", "pork not allowed"
+    if (/^(?:no|not)$/.test(word) && /^(?:thanks|thank|thx|ok|okay|allowed|wanted|please)$/.test(next) && food[i - 1] && !food[i + 2]) {
+      add(words[i - 1] ?? "");
+      avoid = true;
+    }
+    // "pork no", "chicken yes, pork no"
+    if (word === "no" && !next && food[i - 1]) {
+      add(words[i - 1] ?? "");
+      avoid = true;
     }
     // "ramen tamago nashi", "ebi-nuki". Not "nashi pear" or "2 cases nashi".
     if (/^(?:nashi|nuki|iranai|irimasen|fuyou)$/.test(word) && !/^pears?$/.test(next) && (ROMAJI.has(words[i - 1] ?? "") || FOODS.has(single(words[i - 1] ?? "")))) {
@@ -272,4 +335,39 @@ export function dietRequest(text: string, { names = [], isFood }: Options = {}):
     if (/[^\u0020-\u024f]/.test(written) && japanese.includes(written) && readJapanese(written)) japanese = japanese.replace(written, "|");
   }
   return readWords(typed.trim().split(" "), known) ?? readJapanese(japanese);
+}
+
+/** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
+const HARMLESS = [
+  /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
+  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|need to|more than|less than|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|sun\w*)\b/g,
+  /\b(?:dont|do not|didnt|did not) (?:know|remember|see|mind|deliver|forget|find|you|have to|need to)\b/g,
+  /\b(?:cant|cannot|can not|couldnt) (?:find|see|remember|wait|tell|you)\b/g,
+  /\bwhy (?:dont|doesnt|isnt|arent|do you not|is there no)\b/g,
+  /\bdo you not\b|\bwhether or not\b|\bor not\b|\bif not\b/g,
+  /\b(?:out of|out for|out to|sold out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
+  /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
+  /\b(?:fat|sugar|salt|caffeine|duty|toll|lead|acid|powder|latex)[\s-]free\b|\bno (?:sugar|salt|fat|sodium)\b/g,
+  /\bnot only\b|\bnothing else\b|\bno name\b|\bnon[\s-]?stick\b/g,
+];
+const SAYS_NO = new RegExp(
+  "\\b(?:no|not|nope|nah|without|minus|except|excepting|exclud\\w*|omit\\w*|avoid\\w*|skip\\w*|never|nothing|none|neither|nor|nix|ditch|sans|hates?|dislikes?|detests?|refuse\\w*|banned|forbidden|cant|cannot|dont|doesnt|wont|isnt|arent|shouldnt|mustnt|" +
+    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing)? but|all but|free|out|leave off|left off|take off|86(?: the| on)|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth)|stop (?:sending|the|all|my|our|ordering)|replace|swap|switch|munga|taya|ti ya-?hu|pass on|quit|prefer|(?<![.\\d])0 (?=[a-z])|walang|wala|bawal|ayaw|huwag|" +
+    "makes? \\w+ (?:sick|ill)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|ない|ません|以外|不要",
+  "u",
+);
+
+/**
+ * True when a search says "no" to something, however it's worded. It doesn't say what.
+ * Use it last: when `dietRequest` and the site's own "leave out" reading both found nothing but this is true,
+ * list no items, say "We can't tell from here. Ask us." and send their text. Showing the food they ruled out is the worst answer there is.
+ */
+export function saysNo(text: string, names: Iterable<string> = []): boolean {
+  let typed = ` ${text.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no").replace(/\s+/g, " ").trim()} `;
+  for (const name of names) {
+    const printed = name.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").trim();
+    if (printed && typed.includes(printed) && SAYS_NO.test(printed)) typed = typed.replaceAll(printed, " | ");
+  }
+  for (const harmless of HARMLESS) typed = typed.replace(harmless, " | ");
+  return SAYS_NO.test(typed);
 }
