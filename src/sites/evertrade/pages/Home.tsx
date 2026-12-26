@@ -1,20 +1,28 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Beam, CupStack, LidInJaws, LidTop } from "../Caliper";
-import { covers, fitNote, listedFor, RIMS, rimOf, tally, thing, type Lid } from "../fit";
+import { covers, fitNote, listedFor, RIMS, rimOf, tally, thing, type Lid, type Rim } from "../fit";
 import { GlassBench } from "../GlassBench";
 import { BASE, codeOf, CONTACT, GROUPS, item, ITEMS, packOf } from "../lib";
 import { BagNest } from "../Nest";
 import { HoursScale, Row, Stops, Tight } from "../parts";
 import { fitQuestion } from "../lids";
+import { useAddress } from "../useAddress";
 import { cupNamed, GENERIC, pairSubject, versionOf } from "../pairs";
 
+/** The first lid listed for a cup, or the first at its rim. */
+const firstLid = (rim: Rim, cup: number) => Math.max(0, rim.lids.findIndex((one) => covers(one, rim.cups[cup]!)));
+
 function Bench() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const write = useAddress();
   const [mm, setMm] = useState(() => Number(params.get("rim")));
   const rim = rimOf(mm);
-  const [cupAt, setCupAt] = useState<number | null>(null);
-  const [lidAt, setLidAt] = useState(0);
+  const [cupAt, setCupAt] = useState<number | null>(() => {
+    const at = rim.cups.findIndex((one) => codeOf(one.id) === params.get("cup"));
+    return at < 0 || rim.cups.length < 2 ? null : at;
+  });
+  const [lidAt, setLidAt] = useState(() => (cupAt === null ? 0 : firstLid(rim, cupAt)));
   const [live, setLive] = useState<number | null>(null);
   const cup = cupAt === null ? null : (rim.cups[cupAt] ?? null);
   const many = rim.cups.length > 1;
@@ -27,17 +35,14 @@ function Bench() {
     setMm(next);
     setCupAt(null);
     setLidAt(0);
-    setParams((now) => {
-      now.set("rim", String(next));
-      return now;
-    }, { replace: true, preventScrollReset: true });
+    write({ rim: String(next), cup: null });
   }
   function pickCup(index: number) {
     const next = cupAt === index ? null : index;
     setCupAt(next);
+    write({ rim: String(rim.mm), cup: next === null ? null : codeOf(rim.cups[next]!.id) });
     // The drawing follows to a lid that's listed for this cup, if there is one.
-    const to = next === null ? null : rim.cups[next]!;
-    if (to && !covers(lid, to)) setLidAt(Math.max(0, rim.lids.findIndex((one) => covers(one, to))));
+    if (next !== null && !covers(lid, rim.cups[next]!)) setLidAt(firstLid(rim, next));
   }
   function slide(to: number) {
     const at = Math.min(109, Math.max(77, to));
@@ -57,7 +62,7 @@ function Bench() {
         </svg>
       }
       code={codeOf(l.id)}
-      note={<Tight>{`${packOf(item(l.id))} · ${cup && !l.noRim ? `For ${listedFor(l)}` : fitNote(l, rim)}`}</Tight>}
+      note={<Tight>{`${packOf(item(l.id))} · ${cup && !l.note ? `For ${listedFor(l)}` : fitNote(l, rim)}`}</Tight>}
       open={!sure(l)}
       subject={pairSubject(l.ids, l.noRim ? undefined : `${rim.mm} mm`, cup ? fitQuestion(l.id, cupNamed(cup.ids, `${rim.kind === "paper" ? "paper" : "clear"} ${thing(rim)}`), sure(l), codeOf(l.id)) : undefined)}
       chosen={lid === l}
@@ -110,6 +115,7 @@ function Bench() {
                         </span>
                       ))}
                       pack={packOf(item(c.id))}
+                      note={cup === null && !lid.noRim && !covers(lid, c) ? "Ask about fit" : undefined}
                       subject={pairSubject(c.ids, `${rim.mm} mm`)}
                       chosen={cupAt === i}
                       onChoose={many ? () => pickCup(i) : undefined}

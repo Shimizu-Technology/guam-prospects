@@ -126,8 +126,8 @@ export function Lids() {
       <nav className="lineup" id="chart-parts" aria-label="Cups by rim size">
         <div className="wide lineup-rims">
           {RIMS.map((r) => (
-            <button key={r.mm} type="button" aria-pressed={set === String(r.mm)} onClick={() => pick(String(r.mm))} style={{ flexGrow: r.mm, ["--rim" as string]: r.mm }} aria-label={`${r.mm} millimeter rim`}>
-              <svg viewBox={`0 0 ${r.mm} ${r.mm}`} aria-hidden="true">
+            <button key={r.mm} type="button" aria-pressed={set === String(r.mm)} onClick={() => pick(String(r.mm))} style={{ flexGrow: r.mm, ["--rim" as string]: r.mm }} aria-label={`${r.mm} millimeter rim${r.lids[0]!.noRim ? ", lid not confirmed" : ""}`}>
+              <svg viewBox={`0 0 ${r.mm} ${r.mm}`} aria-hidden="true" data-unsure={r.lids[0]!.noRim ? "" : undefined}>
                 <g transform={`translate(${r.mm / 2} ${r.mm / 2}) scale(${r.mm / 100})`}>
                   <LidTop kind={r.lids[0]!.kind} />
                 </g>

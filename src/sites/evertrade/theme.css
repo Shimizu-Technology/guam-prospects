@@ -302,6 +302,9 @@
       min-height: 44px;
     }
   }
+  & .foot-where {
+    text-wrap: balance;
+  }
   & .foot-name {
     font-size: 1.5rem;
     font-weight: 800;
@@ -861,8 +864,9 @@
       & .cue {
         margin-bottom: 5px;
       }
-      /* The list's own top line would run behind the cups. */
+      /* The list's own top line would run behind the cups, and every row keeps to the width beside them. */
       & .rows {
+        display: flow-root;
         border-top: 0;
       }
       & .row:first-child {
@@ -1425,7 +1429,7 @@
   }
   & .glass-name {
     display: grid;
-    min-height: 4.6em;
+    min-height: 6.7em;
     align-content: start;
     & b {
       font-size: 1.1875rem;
@@ -2128,6 +2132,14 @@
   }
   & .items-count {
     font-weight: 600;
+    overflow-wrap: anywhere;
+    &[data-none] {
+      font-size: 1.75rem;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
   }
   & .items-without {
     margin-top: 6px;
@@ -2152,10 +2164,7 @@
     overflow-wrap: anywhere;
   }
   & .items-near {
-    margin-top: 40px;
-    & > p {
-      margin: -4px 0 12px;
-    }
+    margin-top: 30px;
   }
   /* Each kind opens with a few of its sizes, drawn on one line at one scale. */
   & .group-head {
@@ -2238,13 +2247,18 @@
     text-underline-offset: 0.2em;
   }
   & .items-none {
-    margin-top: 24px;
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    margin-top: 10px;
     & h2 {
-      font-size: 2rem;
+      font-size: 1.75rem;
+      line-height: 1.08;
       overflow-wrap: anywhere;
     }
-    & p {
-      margin: 12px 0 20px;
+    & .button {
+      max-width: 100%;
+      margin-top: 4px;
     }
   }
   & .items-end {
@@ -2301,6 +2315,24 @@
       height: 48px;
       font-size: clamp(1.1875rem, 1rem + 0.8vw, 1.75rem);
       font-weight: 800;
+    }
+  }
+  /* The one lid with no rim listed is an outline here too. */
+  & .lineup-rims svg[data-unsure] {
+    & .lid-body {
+      fill: var(--white);
+      stroke: var(--brick);
+      stroke-width: 1.6;
+      stroke-dasharray: 5 3.6;
+    }
+    & :is(.lid-line, .lid-press, .lid-slot, .lid-shine) {
+      stroke: rgb(166 28 0 / 0.6);
+    }
+    & :is(.lid-deep, .lid-knurl) {
+      stroke: none;
+    }
+    & .lid-hole {
+      fill: rgb(166 28 0 / 0.25);
     }
   }
   & .lineup-more .wide {
@@ -2777,8 +2809,9 @@
       column-gap: 48px;
     }
     & .foot-row {
-      grid-template-columns: 1.4fr 1fr 1fr auto;
+      grid-template-columns: 1fr 1fr;
       align-items: start;
+      column-gap: 32px;
     }
     & .chart-rim {
       grid-template-columns: 1fr 1fr;
@@ -2813,24 +2846,48 @@
         display: inline;
       }
     }
+    /* The arrows and the button hold still while the glass between them changes. */
     & .glass-pick {
-      grid-template-columns: auto auto 1fr auto;
+      grid-template-columns: auto 1fr;
+      column-gap: 28px;
       & .button {
-        grid-column: auto;
+        grid-column: 2;
+        justify-self: start;
       }
     }
-    & .glass-step {
-      grid-row: auto;
-      align-self: center;
-    }
     & .glass-name {
-      min-height: 0;
+      min-height: 4.4em;
     }
     & .hours dl > div {
       padding-top: 18px;
     }
   }
 
+  /* A tall drawing stands beside its list, and stays short enough to see whole. */
+  @media (min-width: 700px) and (max-width: 999px) {
+    & .corner-grid,
+    & .measure-grid {
+      grid-template-columns: 303px minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      gap: 20px 40px;
+      align-items: start;
+    }
+    & .corner-grid {
+      grid-template-columns: minmax(0, 1fr) 303px;
+    }
+    & .measure-grid :is(.nest-fig, .boards) {
+      position: sticky;
+      top: 62px;
+      grid-column: 1;
+      grid-row: 1 / span 2;
+    }
+    & .pan-table thead td {
+      width: 14%;
+    }
+    & .measure-grid :is(.measure-say, .measure-list) {
+      grid-column: 2;
+    }
+  }
   /* Between a phone and a desk: the lid stays near life size, with the picker and the codes beside it. */
   @media (min-width: 700px) and (max-width: 999px) {
     --mm: 2.42px;
@@ -2972,9 +3029,25 @@
       gap: 72px;
       align-items: start;
     }
+    @media (min-width: 1180px) {
+      & .foot-row {
+        grid-template-columns: 1.4fr 1fr 1fr auto;
+      }
+    }
     & .glass-pick {
+      grid-template-columns: auto auto 1fr auto;
       padding-block: 26px 88px;
       gap: 28px;
+      & .button {
+        grid-column: auto;
+      }
+    }
+    & .glass-step {
+      grid-row: auto;
+      align-self: center;
+    }
+    & .glass-size {
+      min-width: 3.4em;
     }
     & .glass-size {
       font-size: 3.25rem;
@@ -3079,7 +3152,7 @@
       align-items: end;
     }
     & .items-head {
-      padding-block: 52px 36px;
+      padding-block: 34px 26px;
     }
     & .items-search {
       max-width: 720px;
@@ -3091,7 +3164,7 @@
       display: grid;
       grid-template-columns: 290px 1fr;
       gap: 72px;
-      padding-block: 40px 96px;
+      padding-block: 26px 96px;
     }
     & .items-rail {
       display: block;
@@ -3122,6 +3195,9 @@
       --pack-col: 164px;
     }
     & .items-group {
+      margin-top: 18px;
+    }
+    & .items-taste + .items-taste {
       margin-top: 34px;
     }
     & .items-group h2 {
@@ -3144,6 +3220,48 @@
       gap: 56px;
       padding-block: 30px 44px;
     }
+    /* The heading says what they are, so a size and its code share a line. */
+    & .entries-rim .entry {
+      grid-template-columns: 5.6em 1fr auto;
+      align-items: baseline;
+      & .entry-name > span {
+        display: none;
+      }
+      & :is(.entry-code, .entry-note) {
+        grid-column: 2;
+      }
+      & .entry-ask {
+        grid-column: 3;
+      }
+    }
+    /* The four small rims stand two by two: 80 beside 90, then 92 beside 96. */
+    @media (min-width: 1180px) {
+      & .chart-rims {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 64px;
+      }
+      & .chart-rim:nth-child(n + 5) {
+        grid-column: 1 / -1;
+      }
+      & .chart-rim:nth-child(-n + 4) {
+        --dial: 104px;
+        grid-row: span 2;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: subgrid;
+        gap: 18px 32px;
+        padding-block: 22px 34px;
+        & .chart-dial {
+          grid-column: 1 / -1;
+          grid-template-columns: var(--dial) 1fr;
+          align-content: end;
+          & svg {
+            grid-row: 1 / span 2;
+            margin-bottom: 0;
+          }
+        }
+      }
+    }
     & .chart-dial {
       grid-column: auto;
       grid-template-columns: 1fr;
@@ -3157,7 +3275,7 @@
       }
     }
     & .chart-close {
-      padding-block: 80px;
+      padding-block: 60px;
       & .wide {
         grid-template-columns: 1fr 1fr;
         grid-template-rows: 1fr auto;
@@ -3177,7 +3295,7 @@
       gap: 56px;
     }
     & .chart-named {
-      padding-block: 88px;
+      padding-block: 64px;
     }
     & .chart-pair,
     & .chart-none {
@@ -3255,6 +3373,7 @@
       font-weight: 800;
     }
     & .chart-rims {
+      display: block;
       padding-top: 0;
     }
     & .chart-rim {
@@ -3292,7 +3411,8 @@
     & .entry-name {
       flex: 0 1 auto;
     }
-    & .entries-rim .entry {
+    & .chart .entries-rim .entry {
+      display: flex;
       column-gap: 5px;
     }
     & .entries-rim .entry-name {

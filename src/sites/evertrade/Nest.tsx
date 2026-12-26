@@ -60,6 +60,12 @@ function Nest({
     <>
       <rect className="flat-hit" y={-s.h} width={s.w} height={s.h} />
       {draw(s, state(s))}
+      {covered(s) && s.w > chosen!.w && (
+        // Only its right edge shows, so its name runs up that edge.
+        <text className="flat-label" transform={`translate(${(s.w + chosen!.w) / 2 + font * 0.33} ${-s.h / 2}) rotate(-90)`} textAnchor="middle" fontSize={font * 0.9}>
+          {s.label}
+        </text>
+      )}
       {!covered(s) && (
         <text className="flat-label" data-light={state(s) !== "plain" || light ? "" : undefined} x={s.w - (labelIn?.(s, state(s)) ?? t * 0.28)} y={-s.h + labelAt(s, font)} textAnchor="end" fontSize={font}>
           {s.label}

@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigationType, useSearchParams } from "react-router";
 import { GroupArt } from "../GroupArt";
-import { AskContext, BASE, CONTACT, drawnFor, GROUPS, ITEMS, useAsk, type Subject } from "../lib";
+import { BASE, CONTACT, drawnFor, GROUPS, ITEMS, useAsk } from "../lib";
 import { ItemRow } from "../parts";
 import { askAnyway, search } from "../search";
+import { useAddress } from "../useAddress";
 
 const inside = (name: string) => name.toLowerCase().replace("libbey", "Libbey");
 
 export function Items() {
   const [params, setParams] = useSearchParams();
+  const ask = useAsk();
   const asked = params.get("q") ?? "";
   // The field keeps its own text so typing never waits on the address bar. Back and forward set it.
   const [typing, setTyping] = useState(asked);
@@ -25,56 +27,32 @@ export function Items() {
   const open = !query && !group;
   const where = group ? ` in ${inside(group.name)}` : "";
 
-  function set(next: { q?: string; in?: string }, replace = false) {
-    window.clearTimeout(pause.current);
-    pause.current = 0;
-    if (next.q !== undefined) setTyping(next.q);
-    const merged = { q: typing, in: group?.id ?? "", ...next };
-    setParams(Object.fromEntries(Object.entries(merged).filter(([, v]) => v)), { replace, preventScrollReset: true });
-  }
-  // The address follows a short pause in the typing. It's also written before a question opens or a link is followed.
-  const pause = useRef(0);
+  const write = useAddress();
   const field = useRef<HTMLInputElement>(null);
-  const settle = useRef(() => {});
-  useEffect(() => {
-    settle.current = () => {
-      if (pause.current) set({ q: typing }, true);
-    };
-  });
   function type(text: string) {
     setTyping(text);
-    window.clearTimeout(pause.current);
-    pause.current = window.setTimeout(() => settle.current(), 250);
+    write({ q: text });
   }
-  useEffect(() => () => window.clearTimeout(pause.current), []);
-  const openAsk = useAsk();
-  const ask = useCallback(
-    (subject: Subject) => {
-      settle.current();
-      openAsk(subject);
-    },
-    [openAsk],
-  );
   /** A kind opens at its top; Back returns to where it was picked. */
   function pick(id: string) {
-    set({ in: id });
+    const next = { ...(typing && { q: typing }), ...(id && { in: id }) };
+    setParams(next, { preventScrollReset: true });
     window.scrollTo(0, 0);
   }
 
   return (
-    <AskContext.Provider value={ask}>
     <div className="items" data-open={open ? "" : undefined}>
       <div className="items-head">
         <div className="wide">
           <h1>All {ITEMS.length} items</h1>
           <div className="items-search">
             <label htmlFor="find">Size, name or code</label>
-            <input id="find" type="search" value={typing} ref={field} onChange={(e) => type(e.target.value)} onBlur={() => settle.current()} placeholder="16 oz lid, hotel pan, KE-BHC99" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" />
+            <input id="find" type="search" value={typing} ref={field} onChange={(e) => type(e.target.value)} placeholder="16 oz lid, hotel pan, KE-BHC99" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" />
             {typing && (
               <button
                 type="button"
                 onClick={() => {
-                  set({ q: "" }, true);
+                  type("");
                   field.current?.focus();
                 }}
               >
@@ -116,12 +94,12 @@ export function Items() {
                     ? `Closest matches for “${query}”${where}`
                     : answer.head}
           </p>
-          {answer && !found.length && (
+          {answer && (!found.length || answer.partial) && (
             <div className="items-none">
               {near.length > 0 && answer.head && <h2>{answer.head}</h2>}
-              {answer.say && <p>{answer.say}</p>}
+              {answer.say && !found.length && <p>{answer.say}</p>}
               <button type="button" className="button" onClick={() => ask(askAnyway(answer))}>
-                {near.length ? "Ask about this search" : "Ask Evertrade"}
+                {near.length || found.length ? "Ask about this search" : "Ask Evertrade"}
               </button>
             </div>
           )}
@@ -193,6 +171,5 @@ export function Items() {
         </div>
       </div>
     </div>
-    </AskContext.Provider>
   );
 }

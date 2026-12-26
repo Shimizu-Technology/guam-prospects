@@ -512,5 +512,14 @@ check("XY-1234", { none: UNREAD });
 check("2 cases of C-KC16", { found: "C-KC16", message: null });
 if (!askFor(search("2 cases of C-KC16").found[0], search("2 cases of C-KC16")).rows.some((row) => row.join() === "Quantity,2 cases")) wrong.push("2 cases of C-KC16: no quantity row");
 
+ask("small to-go containers for sauce", { found: "", near: "FP-P100-PP ..." });
+check("where can I park", { found: "", go: true });
+ask("toothpicks individually wrapped", { found: "", near: "77120 ..." });
+ask("red solo cups 16 oz", { found: "", near: "C-KC16 ..." });
+ask("wooden stir sticks", { found: "", near: "ST525F ..." });
+ask("forks heavy weight black", { found: "", near: "U2005W_UPC ..." });
+for (const query of ["lid for 22oz tumbler", "wax paper", "bus tubs"]) check(query, { none: NOT_LISTED });
+ask("grocery bags with handles", { found: "" });
+
 console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right`);
 process.exit(wrong.length ? 1 : 0);

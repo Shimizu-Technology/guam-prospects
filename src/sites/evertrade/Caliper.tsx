@@ -46,7 +46,8 @@ export function LidTop({ kind, label, code }: { kind: LidKind; label?: string; c
           <circle className="lid-deep" r="25.6" />
           {kind === "dome" ? <circle className="lid-hole" r="9.5" /> : <circle className="lid-press" r="2.2" />}
           <path className="lid-shine" d="M-33 -12 A35 35 0 0 1 -12 -33" />
-          <path className="lid-shine" d="M-20 -8.5 A21.6 21.6 0 0 1 -8.5 -20" />
+          {/* Clear of the size written around the crown. */}
+          <path className="lid-shine" transform={label ? "rotate(-48)" : undefined} d="M-20 -8.5 A21.6 21.6 0 0 1 -8.5 -20" />
         </>
       )}
       {kind === "hot" && (
@@ -279,11 +280,18 @@ export function LidInJaws({ rim, kind, code, stamp, unsure, live, onMove, onDrop
     return ((e.clientX - box.left) / box.width) * 121 - 7;
   }
   const { take, handlers } = useSlide({ read, onMove, onDrop });
+  const cut = useId();
   return (
     <svg ref={plan} className="plan" viewBox="-7 -108 121 108" role="img" aria-label={stamp ? `${unsure ? "Outline of a lid to ask about" : "A lid"} at ${rim.mm} millimeters, between the jaws of a caliper` : `Outline of the lid listed for the ${rim.cups[0]?.size} cup, rim not listed, in a caliper set to the cup's ${rim.mm} millimeter rim`}>
-      {RIMS.filter((r) => r.mm > rim.mm).map((r) => (
-        <circle key={r.mm} className="ring" cx={r.mm / 2} cy={-r.mm / 2} r={r.mm / 2} />
-      ))}
+      {/* The larger rims stop at the tip of the moving jaw, so no line crosses the steel. */}
+      <clipPath id={cut}>
+        <path d={`M0 -108H121V-78H${rim.mm / 2}V0H0Z`} />
+      </clipPath>
+      <g clipPath={`url(#${cut})`}>
+        {RIMS.filter((r) => r.mm > rim.mm).map((r) => (
+          <circle key={r.mm} className="ring" cx={r.mm / 2} cy={-r.mm / 2} r={r.mm / 2} />
+        ))}
+      </g>
       <g className="held" data-unsure={unsure ? "" : undefined} style={{ transform: `scale(${rim.mm / 100})` }}>
         <g transform="translate(50 -50)">
           <LidTop kind={kind} label={stamp ? `${rim.mm} mm` : "rim not listed"} code={code} />

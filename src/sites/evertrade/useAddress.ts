@@ -1,0 +1,40 @@
+import { useCallback, useEffect, useRef } from "react";
+import { useNavigate } from "react-router";
+
+type Changes = Record<string, string | null>;
+
+/**
+ * Keeps a choice in the address, so it's still there after Back. It's written a moment after the last change,
+ * or at the next click, so a question or a link that follows right away doesn't lose it.
+ */
+export function useAddress(): (changes: Changes) => void {
+  const navigate = useNavigate();
+  const waiting = useRef<Changes | null>(null);
+  const timer = useRef(0);
+  const settle = useRef(() => {});
+  useEffect(() => {
+    settle.current = () => {
+      window.clearTimeout(timer.current);
+      const changes = waiting.current;
+      waiting.current = null;
+      if (!changes) return;
+      const params = new URLSearchParams(window.location.search);
+      for (const [name, value] of Object.entries(changes)) if (value) params.set(name, value); else params.delete(name);
+      const search = params.size ? `?${params}` : "";
+      if (search !== window.location.search) navigate({ search, hash: window.location.hash }, { replace: true, preventScrollReset: true });
+    };
+  });
+  useEffect(() => {
+    const now = () => settle.current();
+    document.addEventListener("click", now, true);
+    return () => {
+      document.removeEventListener("click", now, true);
+      window.clearTimeout(timer.current);
+    };
+  }, []);
+  return useCallback((changes: Changes) => {
+    waiting.current = { ...waiting.current, ...changes };
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => settle.current(), 250);
+  }, []);
+}

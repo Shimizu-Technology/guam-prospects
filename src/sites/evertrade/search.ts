@@ -116,7 +116,7 @@ const ALSO: [RegExp, string][] = [
   [/^Paper cup, white 4/, "espresso"],
   [/^Clear plastic cup/, "cold cup party cup iced"],
   [/^Squat plastic cup/, "party cup"],
-  [/^Portion cup/, "sauce cup ramekin souffle cup condiment cup dipping cup finadene cup jello shot"],
+  [/^Portion cup/, "sauce cup ramekin souffle cup condiment cup dipping cup finadene cup jello shot to go sauce container dressing container"],
   [/^Toilet tissue|^Jumbo toilet tissue/, "toilet paper bathroom tissue bath tissue tp"],
   [/paper towel/i, "hand towel papertowel"],
   [/^Hair net/, "hairnet"],
@@ -161,7 +161,7 @@ const ALSO: [RegExp, string][] = [
   [/[Ss]crub|[Ss]couring|sponge/, "scrubber sponge scrub pad scouring"],
   [/^T-shirt bag/, "tshirt bag plastic bag shopping bag grocery bag"],
   [/paper bag/, "lunch bag grocery bag"],
-  [/[Ss]tirrer|stir straw/, "coffee stirrer"],
+  [/[Ss]tirrer|stir straw/, "coffee stirrer stir stick stirring stick"],
   [/^Pleated chef hat|^Cook's hat/, "chef hat"],
   [/^Foam plate/, "styrofoam plate"],
   [/^Microwavable round/, "microwavable bowl"],
@@ -272,7 +272,7 @@ const COLOR = /^(black|white|red|blue|green|yellow|tan|beige|brown|clear|gr[ae]y
 const ECO = /^(compostable|biodegradable|eco|recyclable|recycled|bio)$/;
 /** Real things a kitchen asks for that aren't on the list. They're never read as a misspelling of something that is. */
 const REAL = new Set(
-  ("ladle packet shrimp egg pizza cutter dishwasher whisk wool fuel scale platter saucer candle kettle mixer blender grater greater basket scissor shear sterno pizza cake carrier sleeve holder coat shoe mat rag soap bleach sanitizer degreaser bucket cart table chair wok burner stove oven toaster " +
+  ("ladle packet tub shrimp egg pizza cutter dishwasher whisk wool fuel scale platter saucer candle kettle mixer blender grater greater basket scissor shear sterno pizza cake carrier sleeve holder coat shoe mat rag soap bleach sanitizer degreaser bucket cart table chair wok burner stove oven toaster " +
     "teapot thermos cooler ice machine rice cooker juicer sieve colander funnel tray plate rack shelf timer torch lighter label tape marker pen towel cloth linen menu sign syrup sugar salt pepper sauce soup salad sandwich burger bread butter beef pork " +
     "fish chicken noodle pasta coffee tea water wine beer soda milk cream dixie rubbermaid hobart vitamix parking saran solo ziploc glad charger bowl dish mug pot stock mask goggle vest boot trap filter battery bulb wax butcher waffle crepe donut cookie cone cork opener corkscrew " +
     "peeler zester masher tenderizer tablecloth doily skewer potato sushi hood vent sink faucet drain grease freezer refrigerator fridge wire cable paint hammer drill screw nail wrench ladder hose spray bottle jar tin box crate pallet bin").split(" ").flatMap((word) => [word, single(word)]),
@@ -481,7 +481,7 @@ const CLOSE = "Not the same, but close";
 /** Allergies, and what something is made of or safe for. Only the list's own words answer these. */
 const CLAIM = /free$|safe$|grade$|proof$|^(allerg\w*|halal|kosher|organic|vegan|nsf|compostable|biodegradable|eco|recyclable|recycled|bio|microwavable)$/;
 /** Real things made for or named with something that is on the list. */
-const UNLISTED = /\b(pizza|cake|cupcake|donut|egg|tool|tackle) (box|carton|container|tray)|\b(toilet|paint|tooth|basting|pastry) brush|\b(mop|ice|champagne) bucket|\b(trash|garbage|soda|beer|recycling) (can|bin)$|\bbaking (tray|sheet|pan)$|\b(wine|letter) opener|\b(can|pot|tumbler|jar|mug|bin|bucket) lid$|\bcoffee (filter|pot|maker|machine)|\bice (scoop|machine|cooler|cube|bag)|\b(cookie|mason|glass) jar|\b(rice|slow|pressure) cooker|\bsugar packet|\b(paper|receipt|thermal|register) roll$/;
+const UNLISTED = /\b(pizza|cake|cupcake|donut|egg|tool|tackle) (box|carton|container|tray)|\b(toilet|paint|tooth|basting|pastry) brush|\b(mop|ice|champagne) bucket|\b(trash|garbage|soda|beer|recycling) (can|bin)$|\bbaking (tray|sheet|pan)$|\b(wine|letter) opener|\b(can|pot|tumbler|jar|mug|bin|bucket) lid$|\blid\b.*\b(tumbler|mug|jar|pot|bucket|glass)$|\bwax paper$|\bbus tub$|\bcoffee (filter|pot|maker|machine)|\bice (scoop|machine|cooler|cube|bag)|\b(cookie|mason|glass) jar|\b(rice|slow|pressure) cooker|\bsugar packet|\b(paper|receipt|thermal|register) roll$/;
 
 const none = (ask: Ask, more: Partial<Answer> = {}): Answer => ({ raw: ask.raw, core: ask.core, found: [], near: [], nearTitle: CLOSE, more: [], ...more });
 /** Nothing close. A thing the list is known not to have is said to be missing. Anything else wasn't understood. */
@@ -496,7 +496,7 @@ const nothing = (ask: Ask, plain: string[] = []): Answer => {
 const SERVICE: [RegExp, string, string][] = [
   [/\bdeliver(?:y|ies|s)?\b|\bshipping\b|\bship\b/i, "Order before noon for same-day delivery", "Orders after 12 PM are delivered the next day. After noon on Saturday, ask which day."],
   [/\b(?:hours?|open(?:ing)? (?:today|now|late|sunday|saturday|on)|closed?|closing|what time)\b/i, "Open Monday to Saturday", "Monday to Thursday 8:30 AM to 4:00 PM, Friday to 5:00 PM, Saturday to 12:30 PM."],
-  [/\b(?:address|location|located|directions|where are you|pick ?up|parking)\b/i, "In Harmon", `${CONTACT.street}, ${CONTACT.city}`],
+  [/\b(?:address|location|located|directions|where are you|pick ?up|park(?:ing)?)\b/i, "In Harmon", `${CONTACT.street}, ${CONTACT.city}`],
   [/\b(?:phone|email|fax|contact)\b/i, `Call ${CONTACT.phone}`, `Fax and email are on the contact page.`],
   [/\b(?:jobs?|hiring|career|repair|fix|broken|install(?:ation)?|parts|rental?|rent|lease|credit|account|invoice|payment|pay|returns?|refund|price list|catalog(?:ue)?|discounts?|terms|minimum order|samples?|warranty)\b/i, "Ask Evertrade about that", "This list only covers items. Send the question as you typed it, or call."],
 ];
@@ -616,7 +616,7 @@ function general(ask: Ask, group: string): Answer {
     if (ask.not.length) return none(ask, { near: found, nearTitle: "The rest of what's listed", say: ask.not.some((word) => /latex|nut|dairy|gluten/.test(word)) ? CANT_TELL : undefined });
     return { ...base, found, near: near.filter((one) => !found.includes(one)), nearTitle: similarTitle };
   }
-  if (similar.length) return none(ask, { near, nearTitle: similarTitle, say: /\bsheet pan$/.test(text) ? "Sheet pans aren't listed. These are the liners." : undefined });
+  if (similar.length) return none(ask, { near: want.sizes.length ? [...similar].sort((a, b) => away(a, want.sizes) - away(b, want.sizes)).map((entry) => entry.one) : near, nearTitle: similarTitle, say: /\bsheet pan$/.test(text) ? "Sheet pans aren't listed. These are the liners." : undefined });
   if (refused) return nothing(ask, plain);
 
   if (bits.length > 1) {
@@ -625,7 +625,9 @@ function general(ask: Ask, group: string): Answer {
   }
 
   // Leave out as little as possible, descriptions before sizes, and never the thing itself.
-  const noun = plain.filter((word) => !ask.purpose.includes(word) && !DESCRIBING.has(word)).at(-1) ?? "";
+  // "Toothpicks individually wrapped" and "bags with handles" are toothpicks and bags. A "rice cooker" is neither.
+  const named = plain.filter((word) => !ask.purpose.includes(word) && !DESCRIBING.has(word));
+  const noun = (REAL.has(named.at(-1) ?? "") ? undefined : named.filter((word) => KIND.test(word)).at(-1)) ?? named.at(-1) ?? "";
   const kind = KIND.test(noun);
   if (!kind && ask.unknown.some((word) => !DESCRIBING.has(word))) return nothing(ask, plain);
   const holds = plain.some((word) => /^(cup|container|bag|lid|bowl)$/.test(word));
@@ -652,7 +654,10 @@ function general(ask: Ask, group: string): Answer {
     if (!names.some((word, i) => !DESCRIBING.has(word) || (i === names.length - 1 && /^(glass|foil|foam)$/.test(word)))) continue;
     const free = gone.find((g) => /free$/.test(g.token))?.token.replace(/free$/, "");
     const entries = pool.filter((entry) => matching(entry, left).length && !(free && entry.own.has(free)) && (!isLid(entry.one) || plain.includes("lid")));
-    if (entries.length) best = { cost, entries, tokens: gone.map((g) => g.token) };
+    // A kit that only has a fork in it costs more than the forks themselves.
+    const whole = cost + (kind && entries.length && !entries.some((entry) => entry.own.has(noun)) ? 1.8 : 0);
+    if (best && whole >= best.cost) continue;
+    if (entries.length) best = { cost: whole, entries, tokens: gone.map((g) => g.token) };
   }
   if (!best) return nothing(ask, plain);
   const eco = best.tokens.some((token) => ECO.test(token));

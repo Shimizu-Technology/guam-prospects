@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { bagGap, codeOf, item, ITEMS, packOf, subjectOf, useAsk, variantOf, type Item } from "../lib";
 import { BagNest, BoardNest, BoxNest } from "../Nest";
 import { Code, ItemRow, Row, Stops } from "../parts";
+import { useAddress } from "../useAddress";
 
 /* ---------- Trash bags ---------- */
 
@@ -11,9 +12,22 @@ const GALLONS = ["4–5 gal", "7–10 gal", "12–16 gal", "33 gal", "45 gal", "
 /** A link can open a section at one size: ?gal=55#bags. */
 const asked = (options: string[], start: string | null) => options.find((o) => start && o.startsWith(start) && !/\d/.test(o.charAt(start.length)));
 
-function Bags() {
+/** A choice that stays in the address, so Back brings it back. */
+function useKept(name: string, options: string[], first: string): [string, (next: string) => void] {
   const [params] = useSearchParams();
-  const [gal, setGal] = useState(() => asked(GALLONS, params.get("gal")) ?? "33 gal");
+  const write = useAddress();
+  const [value, setValue] = useState(() => asked(options, params.get(name)) ?? first);
+  return [
+    value,
+    (next) => {
+      setValue(next);
+      write({ [name]: /^\d+/.exec(next)?.[0] ?? next });
+    },
+  ];
+}
+
+function Bags() {
+  const [gal, setGal] = useKept("gal", GALLONS, "33 gal");
   const bags = ITEMS.filter((i) => i.group === "bags" && i.size === gal);
   return (
     <section id="bags" className="measure narrow" data-ground="white">
@@ -24,7 +38,7 @@ function Bags() {
         </div>
         <figure className="nest-fig">
           <BagNest value={gal} onChange={setGal} />
-          <figcaption className="fine">{gal === "4–5 gal" ? "4 to 5 gal sizes aren't listed, so it isn't drawn." : "Bags are drawn lying flat."}</figcaption>
+          <figcaption className="fine">{gal === "4–5 gal" ? "4 to 5 gal sizes aren't listed, so it isn't drawn." : "Bags are drawn lying flat. The list gives their sizes with no unit, so they're drawn as inches."}</figcaption>
         </figure>
         <div className="measure-list">
           <h3>{gal}</h3>
@@ -61,8 +75,7 @@ const MATERIALS: [string, RegExp][] = [
 ];
 
 function Boxes() {
-  const [params] = useSearchParams();
-  const [inch, setInch] = useState(() => asked(INCHES, params.get("box")) ?? "9″");
+  const [inch, setInch] = useKept("box", INCHES, "9″");
   const hinged = ITEMS.filter((i) => i.title.startsWith("Hinged container") && i.size?.startsWith(inch));
   return (
     <section id="boxes" className="measure" data-ground="slate" data-flip="">
@@ -281,7 +294,7 @@ function Dishers() {
 const COLORS: Record<string, string> = { White: "#ffffff", Red: "#c3271b", Yellow: "#f0c22f", Green: "#2f7d4b", Blue: "#2c62a8", Tan: "#c9a77c" };
 
 function Boards() {
-  const [color, setColor] = useState("Green");
+  const [color, setColor] = useKept("board", Object.keys(COLORS), "Green");
   const boards = [43, 46, 47, 48, 49].map(item);
   const code = (b: Item) => b.codes!.find(([label]) => label === color)?.[1];
   return (
@@ -347,14 +360,17 @@ const SECTIONS = [
 
 /** One line of links that stays at the top of a long page and marks the section in view. */
 function Jump() {
-  const [here, setHere] = useState("");
+  const [here, setHere] = useState("bags");
+  const { search } = useLocation();
   useEffect(() => {
     const inView = new Set<string>();
     // The section crossing a line a third of the way down is the one being read.
     const watch = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) if (isIntersecting) inView.add(target.id); else inView.delete(target.id);
-        setHere(SECTIONS.find(([id]) => inView.has(id))?.[0] ?? "");
+        // Above the first section it's the first that's next, and below the last it's still the last.
+        const below = (document.getElementById("boards")?.getBoundingClientRect().top ?? 0) < 0;
+        setHere(SECTIONS.find(([id]) => inView.has(id))?.[0] ?? (below ? "boards" : "bags"));
       },
       { rootMargin: "-33% 0px -66% 0px" },
     );
@@ -365,7 +381,7 @@ function Jump() {
     <nav className="jump" aria-label="On this page">
       <div className="wide">
         {SECTIONS.map(([id, name]) => (
-          <Link key={id} to={`#${id}`} replace aria-current={here === id ? "true" : undefined}>
+          <Link key={id} to={{ search, hash: `#${id}` }} replace aria-current={here === id ? "true" : undefined}>
             {name}
           </Link>
         ))}

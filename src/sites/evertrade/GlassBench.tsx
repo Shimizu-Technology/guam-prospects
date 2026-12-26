@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router";
 import { GLASSES, sketch } from "./glasses";
 import { codeOf, item, subjectOf, useAsk } from "./lib";
+import { useAddress } from "./useAddress";
 
 const DRAWN = (() => {
   let x = 14;
@@ -19,7 +20,8 @@ const TALL = 226;
 /** All 36 Libbey glasses, smallest to largest, standing on the ruler. */
 export function GlassBench() {
   // The glass stays in the address, so it's still there after a visit to another page.
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const write = useAddress();
   const [chosen, setChosen] = useState(() => {
     const kept = DRAWN.list.findIndex((g) => codeOf(g.id) === params.get("glass"));
     return kept < 0 ? DRAWN.list.findIndex((g) => g.id === 307) : kept;
@@ -40,10 +42,7 @@ export function GlassBench() {
   }, []);
   function pick(index: number) {
     setChosen(index);
-    setParams((now) => {
-      now.set("glass", codeOf(DRAWN.list[index]!.id));
-      return now;
-    }, { replace: true, preventScrollReset: true });
+    write({ glass: codeOf(DRAWN.list[index]!.id) });
   }
 
   function choose(index: number) {
@@ -78,7 +77,7 @@ export function GlassBench() {
                 role="radio"
                 aria-checked={i === chosen}
                 tabIndex={i === chosen ? 0 : -1}
-                aria-label={`${one.size ?? "Ounces not listed"}, ${one.title}`}
+                aria-label={`${one.size ?? "Ounces not listed"}, ${one.title}, ${codeOf(g.id)}`}
                 onClick={() => choose(i)}
                 style={{ width: `calc(var(--g) * ${g.slot + 26})` }}
               >
