@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import { createPortal } from "react-dom";
 import { AskSheet } from "../../kit/AskSheet";
 import { Art } from "./art";
-import { CONTACT, message, PICTURES, recordLine, SLUG, type Item } from "./data";
+import { CONTACT, PICTURES, recordLine, SLUG, type Item } from "./data";
 
 /** A line on the list, what they typed, or both. `typed` is sent as it stands. `about` is for a whole kind of food, with its question already written. */
 export type Asked = { item?: Item; typed?: string } | { about: string; question: string };
@@ -34,6 +34,11 @@ function Record({ item, within }: { item: Item; within: HTMLElement | null }) {
   );
 }
 
+/** What the box opens with when they only tapped a food. When they typed something, it's offered under the box and never added for them. */
+const ABOUT_ITEM = "Do you have this now? What pack sizes does it come in, and what do they cost?";
+/** Offered when no one food is picked. It fits an order, an allergy or a question about delivery. */
+const ABOUT_ANY = "What do you have now? What are the pack sizes and prices?";
+
 const AskContext = createContext<(asked: Asked) => void>(() => {});
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -46,6 +51,8 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const item = asked && "item" in asked ? asked.item : undefined;
   const name = asked && "about" in asked ? asked.about : item?.name;
+  const typed = asked && "typed" in asked ? asked.typed : undefined;
+  const plain = item ? ABOUT_ITEM : ABOUT_ANY;
   // Anything here is printed in the message, so it's only the food's name.
   const rows: [string, string][] = name ? [["Item", name]] : [];
   return (
@@ -58,7 +65,8 @@ export function AskProvider({ children }: { children: ReactNode }) {
             title={name ? `Ask about ${titleOf(name)}` : "Ask a question"}
             about={rows}
             contact={{ label: CONTACT.label, email: CONTACT.email, phone: CONTACT.phone }}
-            question={"about" in asked ? asked.question : message(asked.typed ?? "", item)}
+            question={"about" in asked ? asked.question : typed || plain}
+            suggest={typed ? plain : undefined}
             messageLabel="Question from the website:"
             onClose={close}
           />

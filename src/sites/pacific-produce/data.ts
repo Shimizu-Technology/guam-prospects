@@ -25,7 +25,7 @@ export interface Item extends Line {
 
 export const ITEMS = list as Item[];
 
-export const { hear, message } = makeFinder(ITEMS);
+export const { hear } = makeFinder(ITEMS);
 
 export interface Group {
   id: GroupId;

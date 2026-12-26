@@ -2,7 +2,7 @@
  * How the food list answers a search. A match means the thing typed is really on that line:
  * its name, another name for it, how it comes (fresh, frozen, canned) or its published size.
  * Anything less goes under its own heading, or isn't shown. What someone wants left out never brings up a food,
- * and the message they send is always their own words. Checked by find.test.mjs.
+ * and `leftover` says the rows don't account for everything they typed. Checked by find.test.mjs.
  */
 import { dietRequest } from "../../kit/diet.ts";
 
@@ -894,22 +894,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     return { kind: "foods", matches: found.matches, near, partly: found.partly, several: found.several };
   }
 
-  /** True when all they typed is the item's own name, or its name before the comma, give or take its spelling. */
-  function isName(typed: string, item: T): boolean {
-    const plain = (text: string) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(single);
-    // A slip is an unknown word a letter or two off. "Unsliced" isn't a slip of "sliced".
-    const slip = (word: string, meant: string) => !/\d/.test(word) && !known(word) && !word.endsWith(meant) && slips(word, meant) <= (meant.length > 6 ? 2 : 1);
-    const own = plain(typed);
-    return [item.name, item.name.split(",")[0]!].map(plain).some((name) => own.join("") === name.join("") || (own.length === name.length && own.every((w, i) => w === name[i] || slip(w, name[i]!))));
-  }
-
-  /** The message: exactly what they typed, with nothing added. Only an item's own name, or nothing, gets the plain question. */
-  function message(typed: string, item?: T): string {
-    const own = typed.trim();
-    return own && !(item && isName(own, item)) ? own : "Do you have this now? What pack sizes does it come in, and what do they cost?";
-  }
-
-  return { find, hear, message };
+  return { find, hear };
 }
 
 /** Too small to carry anything. Words like "no", "without", "for", "every" and "price" are never in here. */

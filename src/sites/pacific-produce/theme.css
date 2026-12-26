@@ -990,6 +990,9 @@
   & .kit-panel-head h2 {
     font-size: 1.625rem;
   }
+  & .kit-suggest {
+    text-wrap: balance;
+  }
   & .kit-button {
     border-radius: 14px;
   }
