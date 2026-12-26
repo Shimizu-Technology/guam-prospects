@@ -139,7 +139,7 @@ const list = (hold: HoldId, group: string | undefined, rows: [name: string, aka?
 export const MORE: readonly Food[] = [
   ...list("frozen", "Beef", [
     ["Ground beef", "minced beef, beef mince, hamburger meat", "bulk frozen"],
-    ["Beef patties", "ground beef patty, hamburger patty, burger patty"],
+    ["Beef patties", "ground beef patty, hamburger patty, burger patty, patty"],
     ["Striploin steaks", "striploin, beef striploin, beef striploin steak, strip steak, new york steak, new york strip, new york strip steak, ny strip, steak, beef steak", "boneless frozen"],
     ["T-bone steaks", "t bone, beef t bone, beef t bone steak, steak, beef steak"],
     ["Beef tenderloin", "tenderloin, beef tenderloin steak, tenderloin steak", "full frozen"],

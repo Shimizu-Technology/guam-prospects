@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { SOURCE_NOTE, many, said, type Food, type Hold } from "./data";
+import { SOURCE_NOTE, holdOf, many, said, type Food, type Hold } from "./data";
 import { unsaid, type Found } from "./search";
 
 export interface Ask {
@@ -15,6 +15,7 @@ export interface Ask {
  * one about this week. When any word is left over, what they typed is the question, exactly as they typed it.
  */
 export function askFood(food: Food, found?: Found): Ask {
+  if (food.hold === "paper") return askHold(holdOf("paper"));
   // More than one thing asked for: no row for one of them, and nothing of theirs on it.
   if (found?.many) return askWords(found);
   const { left, amount } = unsaid(food, found);

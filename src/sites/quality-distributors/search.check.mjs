@@ -14,7 +14,7 @@ const { outputFiles } = await build({
   format: "esm",
   logLevel: "error",
 });
-const { find, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { goodOf, find, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const SHORT = /^(?:Is|Are) .+ in this week\? Please send what you have, the case size and the price\.$/;
 /** The page's own headings. None of them says what we have. */
@@ -137,6 +137,9 @@ function catalog() {
 
 /** Dates never reach a heading, and an address never answers where food is from. */
 function sayings() {
+  // On the ship, paper is asked about as paper, with no word of the orders.
+  const paper = askFood(goodOf("paper-products"));
+  if (paper.note || !paper.question.startsWith("Do you sell paper products?")) miss("paper on the ship", [paper.question]);
   for (const [typed, heading] of [["beef 2026", "18 matches for “beef”"], ["chicken by 12/30/2026", "8 matches for “chicken”"], ["chiken", "8 matches for “chicken”"], ["eggs on the 24th", "2 matches for “eggs”"]]) {
     checked += 1;
     const { heading: said, line } = sayFound(find(typed));
@@ -875,6 +878,66 @@ do you have Thanksgiving hours | question
 can a food truck buy from you | question
 do your drivers unload | question
 how do I complain about an order | question
+# Typed fresh in round 5, once everything above passed
+bread with no dairy | need | !Dinner rolls
+is the lasagna safe for someone with a nut allergy | need | !Lasagna
+my kid cant have eggs | need | !Eggs
+soy free ranch | need | !Ranch dressing
+sausage without pork | need | !Pork sausage
+do you have halal goat | need
+vegitarian egg rolls | need | !Egg rolls
+anything but seafood | need | !Shrimp
+lactose free yogurt | need | !Yogurt
+chicken nuggets no gluten | need | !Chicken nuggets
+fish allergy | need | !Cod fillets
+no crab please | need | !Crab legs
+are your cookies kosher? | need | !Cookies
+is there milk in the waffles | need | Waffles, !Milk
+does the ham contain nitrates | need | Ham
+walang hipon | need | !Shrimp
+pancit without shrimp | need | !Shrimp
+other than beef what meat do you have | need | !Beef rib
+shellfish-free fried rice | need | !Shrimp
+bacon and bacon bits | closest | Sliced bacon
+rice & brown rice | closest | Rice
+turkey breast and whole turkey | match | Turkey breast, Whole turkey
+5 cases orange juice, 2 cases apple juice | closest | Orange juice
+chicken wings chicken thighs | match | Chicken wings, Chicken thighs
+coffee/creamer/sugar | match | Coffee, Creamer, Sugar
+ham turkey bacon eggs | closest | Ham
+corned beef and cabbage | closest | Corned beef
+steak and fries | match | Beef ribeye
+napkins and coffee | closest | Coffee
+paper cups and lids | paper
+paper straws | paper
+butcher paper | paper
+rice noodles | hold | !Rice
+milk 1 percent gallon | closest | Milk
+skim milk half pints | match | Milk
+eggs by the 3rd of January | match | Eggs
+need lobster for Dec 31, 2026 | match | Lobster
+pasta March 2027 | match | Pasta
+4 to 6 cases of potato chips | match | Potato chips
+$30 case of shrimp | match | Shrimp
+where do your eggs come from | question | Eggs
+where's the shrimp from | question | Shrimp
+where is your main warehouse | question
+what island are you on | question
+salmon belly and salmon fillets | closest | Salmon fillets
+karne norte at itlog | match | Corned beef, Eggs
+sinangag | closest | Rice
+harina de trigo | closest | Flour
+fresh liempo 20 kg | closest | Sliced bacon
+better butter | closest | Butter
+couple cases of okra | match | Okra
+frozen peas and carrots | closest | Green beans
+hamburger buns and patties | closest | Dinner rolls, Beef patties
+lobtser tails | match | Lobster
+enchilladas | match | Enchiladas
+tortilla chips and salsa | closest | Potato chips
+can chicken | closest | Chicken
+granola | closest | Granola bars
+can you hold 10 cases of rice until Monday | question | Rice
 `;
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);

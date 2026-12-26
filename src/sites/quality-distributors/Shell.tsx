@@ -68,49 +68,49 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
   return (
     <AskContext value={open}>
-     <BoxContext value={box}>
-      <ConceptShell
-        slug="quality-distributors"
-        businessName={CONTACT.name}
-        themeColor="#0a2342"
-        title={page in TITLES ? TITLES[page] : "Page not found"}
-        header={
-          <header className="qd-head">
-            <div className="qd-wrap">
-              <Link to={BASE} className="qd-name">
-                {CONTACT.name}
-              </Link>
-              <nav aria-label="Main">
-                <NavLink to={`${BASE}/holds`}>Find an item</NavLink>
-                <NavLink to={`${BASE}/contact`}>Contact</NavLink>
-                <a className="qd-head-phone" href={CONTACT.phoneHref} aria-label={`Call ${CONTACT.phone}`}>
-                  <span>{CONTACT.phone}</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M7.2 2.5L10 8L7.6 10.2C8.8 12.9 11.1 15.2 13.8 16.4L16 14L21.5 16.8V20.4C21.5 21 21 21.5 20.4 21.5C10.8 21 3 13.2 2.5 3.6C2.5 3 3 2.5 3.6 2.5Z" />
-                  </svg>
-                </a>
-              </nav>
-            </div>
-          </header>
-        }
-        footer={<Footer page={page} />}
-      >
-        <Hatches />
-        {children}
-        {ask && (
-          <AskSheet
-            // Another food, or the same one after another search, is another message.
-            key={`${ask.title}\n${ask.question}`}
-            title={ask.title}
-            about={ask.about}
-            question={ask.question}
-            contact={{ label: `${CONTACT.name} sales`, email: CONTACT.email, phone: CONTACT.phone }}
-            onClose={close}
-          />
-        )}
-        {ask?.note && <Note>{ask.note}</Note>}
-      </ConceptShell>
-     </BoxContext>
+      <BoxContext value={box}>
+        <ConceptShell
+          slug="quality-distributors"
+          businessName={CONTACT.name}
+          themeColor="#0a2342"
+          title={page in TITLES ? TITLES[page] : "Page not found"}
+          header={
+            <header className="qd-head">
+              <div className="qd-wrap">
+                <Link to={BASE} className="qd-name">
+                  {CONTACT.name}
+                </Link>
+                <nav aria-label="Main">
+                  <NavLink to={`${BASE}/holds`}>Find an item</NavLink>
+                  <NavLink to={`${BASE}/contact`}>Contact</NavLink>
+                  <a className="qd-head-phone" href={CONTACT.phoneHref} aria-label={`Call ${CONTACT.phone}`}>
+                    <span>{CONTACT.phone}</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M7.2 2.5L10 8L7.6 10.2C8.8 12.9 11.1 15.2 13.8 16.4L16 14L21.5 16.8V20.4C21.5 21 21 21.5 20.4 21.5C10.8 21 3 13.2 2.5 3.6C2.5 3 3 2.5 3.6 2.5Z" />
+                    </svg>
+                  </a>
+                </nav>
+              </div>
+            </header>
+          }
+          footer={<Footer page={page} />}
+        >
+          <Hatches />
+          {children}
+          {ask && (
+            <AskSheet
+              // Another food, or the same one after another search, is another message.
+              key={`${ask.title}\n${ask.question}`}
+              title={ask.title}
+              about={ask.about}
+              question={ask.question}
+              contact={{ label: `${CONTACT.name} sales`, email: CONTACT.email, phone: CONTACT.phone }}
+              onClose={close}
+            />
+          )}
+          {ask?.note && <Note>{ask.note}</Note>}
+        </ConceptShell>
+      </BoxContext>
     </AskContext>
   );
 }

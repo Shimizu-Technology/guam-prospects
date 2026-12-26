@@ -239,7 +239,7 @@ export function HoldsPage() {
               </button>
             ))}
           </div>
-          <p className="qd-from">Food from our 2007 to 2014 military orders, grouped for browsing</p>
+          <p className="qd-from">Food from <span className="qd-wide">our </span>2007 to 2014 <span className="qd-wide">military </span>orders, grouped for browsing</p>
         </div>
       </div>
 
@@ -285,9 +285,9 @@ export function HoldsPage() {
                 <h2 className="qd-h2">{say.heading}</h2>
                 {found.answer && <Known answer={found.answer} />}
                 <AskTyped found={found} />
+                {say.also && <p>{say.also}</p>}
                 {say.line && <p>{say.line}</p>}
                 {found.foods.length > 0 && <Foods foods={found.foods} found={found} />}
-                {say.also && <p>{say.also}</p>}
                 {found.hold && found.hold.id !== "paper" && (
                   <button type="button" className="qd-link" onClick={() => change({ hold: found.hold!.id, q: "" })}>
                     See the {found.hold.asked} we’ve supplied

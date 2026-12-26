@@ -245,9 +245,11 @@ const JOINED = [...HINTS.map((hint) => hint.ask), ...FOODS.flatMap((food) => [fo
   .filter((name) => / and /.test(name))
   .map((name) => name.replace(/s$/, "").split(" and "))
   .map(([before, after]) => new RegExp(`\\b(${before!.replace(/s$/, "")}s?)\\s*(?:\\band\\b|\\bn\\b|[&+])\\s*(?=${after}(?:e?s)?\\b)`, "gi"));
+/** In a list of these, "at" is "and". */
+const TAGALOG = /\b(?:itlog|manok|baboy|baka|isda|bigas|karne|gatas|hipon|sugpo|asukal|asin|kape|keso|liempo|giniling|tinapa|kanin)\b/i;
 /** What was typed, at every comma, slash, "and" and "or". Slashes in "80/20" and "b/s" stay. */
 const partsOf = (text: string): string[] =>
-  JOINED.reduce((now, one) => now.replace(one, "$1 "), text.replace(/\band\/or\b/gi, "and")).split(/,(?!\d)|[;&+\n]|(?<=[a-z]{3})\/(?=[a-z]{3})|\s(?:and|or|n|plus|also)\s/i);
+  JOINED.reduce((now, one) => now.replace(one, "$1 "), (TAGALOG.test(text) ? text.replace(/ at /gi, " and ") : text).replace(/\band\/or\b/gi, "and")).split(/,(?!\d)|[;&+\n]|(?<=[a-z]{3})\/(?=[a-z]{3})|\s(?:and|or|n|plus|also)\s/i);
 
 /** "Eggs and egg rolls" is two things, and both are shown. */
 function several(thing: string): Answer | undefined {
