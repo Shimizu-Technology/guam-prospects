@@ -402,7 +402,7 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   // "keep the shrimp out of the gyoza". Not "keep the milk out of the sun".
   typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");
   // "need the milk out of my walk-in", "how do we get out of the milk order"
-  typed = typed.replace(/\b(?:need|want|get) (?:\w+ ){1,3}out of (?=(?:my|our|the|here)\b)|\b(?:do|can) (?:we|i) get out of\b/g, "no ");
+  typed = typed.replace(/\b(?:need|want|get) (?:[\w%]+ ){1,4}out of (?=(?:my|our|the|here)\b)|\b(?:do|can) (?:we|i) get out of\b/g, "no ");
   return SAYS_NO.test(withoutHarmless(typed));
 }
 
