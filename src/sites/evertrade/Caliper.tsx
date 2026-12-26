@@ -177,7 +177,7 @@ const INCHES = Array.from({ length: 221 }, (_, i) => `M${(i * 25.4) / 8} 14V${i 
 const TICKS_TALL = Array.from({ length: 401 }, (_, i) => `M${i} 0V${i % 10 === 0 ? 7.4 : i % 5 === 0 ? 5 : 3.2}`).join("");
 const TENS = Array.from({ length: 70 }, (_, i) => (i + 1) * 10);
 
-export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | null; onMove: (mm: number) => void; onDrop: () => void }) {
+export function Beam({ mm, live, onMove, onDrop, onCancel }: { mm: number; live: number | null; onMove: (mm: number) => void; onDrop: () => void; onCancel: () => void }) {
   const at = live ?? mm;
   const box = useRef<HTMLDivElement>(null);
   /** Where the screen cuts the ruler off, in millimeters. */
@@ -202,18 +202,19 @@ export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | 
     const scale = [...box.current!.children].map((svg) => svg.getBoundingClientRect()).find((r) => r.width > 0)!;
     return ((e.clientX - scale.left) / scale.width) * 707 - 7;
   }
+  const onSlide = useRef(false);
   // The slide keeps its place under the pointer. A tap on the ruler itself goes to the nearest rim.
   const { take, handlers } = useSlide({
     read,
     onMove,
     onDrop,
+    onCancel,
     onTap: (to) => {
-      if (to > 118) return;
+      if (onSlide.current || to > 118) return;
       onMove(to);
       onDrop();
     },
   });
-  const onSlide = useRef(false);
   const hold = {
     ...handlers,
     onPointerDown: (e: PointerEvent) => {
@@ -221,7 +222,6 @@ export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | 
       const to = read(e);
       if (onSlide.current || to <= 118) take(e, at);
     },
-    onPointerUp: (e: PointerEvent) => (onSlide.current ? handlers.onPointerCancel(e) : handlers.onPointerUp(e)),
   };
   const reading = `${Math.round(at)} mm`;
   return (
@@ -273,13 +273,13 @@ export function Beam({ mm, live, onMove, onDrop }: { mm: number; live: number | 
  * The lid held between the jaws, with the other published rims as hairlines from the same corner.
  * `unsure` is a lid the list doesn't confirm for this cup: it's drawn as an outline, not a solid fit.
  */
-export function LidInJaws({ rim, kind, code, stamp, unsure, live, onMove, onDrop }: { rim: Rim; kind: LidKind; code: string; stamp: boolean; unsure: boolean; live: number | null; onMove: (mm: number) => void; onDrop: () => void }) {
+export function LidInJaws({ rim, kind, code, stamp, unsure, live, onMove, onDrop, onCancel }: { rim: Rim; kind: LidKind; code: string; stamp: boolean; unsure: boolean; live: number | null; onMove: (mm: number) => void; onDrop: () => void; onCancel: () => void }) {
   const plan = useRef<SVGSVGElement>(null);
   function read(e: PointerEvent) {
     const box = plan.current!.getBoundingClientRect();
     return ((e.clientX - box.left) / box.width) * 121 - 7;
   }
-  const { take, handlers } = useSlide({ read, onMove, onDrop });
+  const { take, handlers } = useSlide({ read, onMove, onDrop, onCancel });
   const cut = useId();
   return (
     <svg ref={plan} className="plan" viewBox="-7 -108 121 108" role="img" aria-label={stamp ? `${unsure ? "Outline of a lid to ask about" : "A lid"} at ${rim.mm} millimeters, between the jaws of a caliper` : `Outline of the lid listed for the ${rim.cups[0]?.size} cup, rim not listed, in a caliper set to the cup's ${rim.mm} millimeter rim`}>

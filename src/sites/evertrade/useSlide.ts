@@ -10,17 +10,18 @@ interface Hold {
 }
 
 /**
- * Dragging the caliper. A press alone never changes the rim. On touch it waits for a sideways move,
- * so a scroll that starts on the caliper stays a scroll.
+ * Dragging the caliper. A press alone never changes the rim. On touch it waits for a move that has gone 10 pixels sideways
+ * and further sideways than up or down, so a scroll that starts on the caliper stays a scroll, even a slanted one.
+ * When the browser takes the touch over, the slide goes back to where it was.
  */
-export function useSlide({ read, onMove, onDrop, onTap }: { read: (e: PointerEvent) => number; onMove: (mm: number) => void; onDrop: () => void; onTap?: (mm: number) => void }) {
+export function useSlide({ read, onMove, onDrop, onCancel, onTap }: { read: (e: PointerEvent) => number; onMove: (mm: number) => void; onDrop: () => void; onCancel: () => void; onTap?: (mm: number) => void }) {
   const hold = useRef<Hold | null>(null);
-  function end(e: PointerEvent, done: boolean) {
+  function end(e: PointerEvent, how: "up" | "cancel") {
     const held = hold.current;
     if (!held || held.id !== e.pointerId) return;
     hold.current = null;
-    if (held.moving) onDrop();
-    else if (done) onTap?.(read(e));
+    if (held.moving) (how === "cancel" ? onCancel : onDrop)();
+    else if (how === "up") onTap?.(read(e));
   }
   return {
     /** Takes hold with the slide at `at`. */
@@ -38,14 +39,14 @@ export function useSlide({ read, onMove, onDrop, onTap }: { read: (e: PointerEve
             hold.current = null;
             return;
           }
-          if (dx < (e.pointerType === "mouse" ? 2 : 6)) return;
+          if (dx < (e.pointerType === "mouse" ? 2 : 10)) return;
           held.moving = true;
           e.currentTarget.setPointerCapture(e.pointerId);
         }
         onMove(read(e) - held.grip);
       },
-      onPointerUp: (e: PointerEvent) => end(e, true),
-      onPointerCancel: (e: PointerEvent) => end(e, false),
+      onPointerUp: (e: PointerEvent) => end(e, "up"),
+      onPointerCancel: (e: PointerEvent) => end(e, "cancel"),
       onPointerLeave: (e: PointerEvent) => {
         if (hold.current && !hold.current.moving) hold.current = null;
         void e;

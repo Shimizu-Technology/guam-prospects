@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Beam, CupStack, LidInJaws, LidTop } from "../Caliper";
 import { covers, fitNote, listedFor, RIMS, rimOf, tally, thing, type Lid, type Rim } from "../fit";
@@ -51,10 +51,24 @@ function Bench() {
     setLidAt(at);
     write({ rim: String(rim.mm), lid: codeOf(rim.lids[at]!.id) });
   }
+  /** What was picked when the slide was taken hold of. */
+  const before = useRef({ mm: rim.mm, cupAt, lidAt });
   function slide(to: number) {
+    if (live === null) before.current = { mm: rim.mm, cupAt, lidAt };
     const at = Math.min(109, Math.max(77, to));
     setLive(at);
     pick(RIMS.reduce((a, b) => (Math.abs(b.mm - at) < Math.abs(a.mm - at) ? b : a)).mm);
+  }
+
+  /** The browser took the touch over, so nothing was chosen. */
+  function putBack() {
+    const { mm: rimWas, cupAt: cupWas, lidAt: lidWas } = before.current;
+    const was = rimOf(rimWas);
+    setLive(null);
+    setMm(rimWas);
+    setCupAt(cupWas);
+    setLidAt(lidWas);
+    write({ rim: String(rimWas), cup: cupWas === null ? null : codeOf(was.cups[cupWas]!.id), lid: codeOf(was.lids[lidWas]!.id) });
   }
 
   const yes = rim.lids.filter(sure);
@@ -87,11 +101,11 @@ function Bench() {
           <p>Evertrade supplies Guam's restaurants and hotels. Pick a rim size to see which cups and lids go together.</p>
           <Stops label="Rim size, mm" className="rims" name="rim" options={RIMS.map((r) => ({ value: r.mm, text: String(r.mm) }))} value={rim.mm} onChange={pick} />
         </div>
-        <LidInJaws rim={rim} kind={lid.kind} code={codeOf(lid.id)} stamp={!lid.noRim} unsure={!sure(lid)} live={live} onMove={slide} onDrop={() => setLive(null)} />
+        <LidInJaws rim={rim} kind={lid.kind} code={codeOf(lid.id)} stamp={!lid.noRim} unsure={!sure(lid)} live={live} onMove={slide} onDrop={() => setLive(null)} onCancel={putBack} />
       </div>
       <div className="beam">
         <div className="wide">
-          <Beam mm={rim.mm} live={live} onMove={slide} onDrop={() => setLive(null)} />
+          <Beam mm={rim.mm} live={live} onMove={slide} onDrop={() => setLive(null)} onCancel={putBack} />
         </div>
       </div>
       <div className="answer">

@@ -1262,7 +1262,7 @@ const AND_BOTH = /^\s*(?:and|&|n|'n'?)\s+([a-z][\w'-]*)/i;
 const RULES_OUT_NOTHING = [
   /\b(?:no|non|not|without)[- ](?:a |the |any |with )*(?:straw[- ])?(?:holes?|slots?|powder(?:ed)?|slip|skid)\b/gi,
   /\bpowder[- ]free\b/gi,
-  /\b(?:do not|does not|will not|can not|cannot|don'?t|doesn'?t|won'?t|can'?t|not) (?:leak|spill|melt|break|tear|crack|bend|tip|drip|stick|rip|slip|fit|match|care|matter|decide|work (?:with|on)|go (?:with|on))\w*/gi,
+  /\b(?:do not|does not|will not|can not|cannot|don'?t|doesn'?t|won'?t|can'?t|not) (?:leak|spill|melt|break|tear|crack|bend|tip|drip|stick|rip|slip|fit|match|care(?! (?:for|about) (?!which|what|whether|how|the (?:size|brand|colou?r|kind)))|matter|decide|work (?:with|on)|go (?:with|on))\w*/gi,
   /\b(?:if )?(?:you|u|they)(?: guys)? (?:do not|don'?t) (?:have(?! to\b)|carry|stock|sell)\b/gi,
   /\b(?:not|no) (?:just|the same|too|as|bigger|larger|smaller|taller|wider|deeper|(?:over|under)(?= \d)|listed)\b/gi,
   /\bnever (?:used|ordered|bought|tried)\b(?=.{0,40}\bbefore\b| (?:from|here|with) )/gi,
@@ -1501,6 +1501,7 @@ const SHOPPERS = new Set(
 const WITH_WHAT = /\b(?:use|take|takes|work|works|fit|fits|put|share)\b(?= (?:the same|this|these|that|my|with|on|for|in|[a-z]*-?\d|[a-z]+-))/gi;
 /** Whole phrases that only ask or explain, though a word in them could turn a sentence: "we go thru 5 cases", "can he pass by at 3", "to keep soup hot". */
 const EXPLAINS = [
+  /\b(?:did not|didn['’]?t) fit\b(?=[^\n]*\b(?:need|want|looking for)\b)|\babsolutely\b|\bcan you (?:fix|repair)\b/gi,
   /(?<=\bwhat\b.{2,50}) going for\b/gi,
   /\b(?:come|comes|coming) over\b/gi,
   /\bgave (?:me|us)\b(?= [a-z]{0,4}-?[a-z]*\d)/gi,
@@ -1573,6 +1574,7 @@ function unsureIn(text: string): string[] {
   const coded = pairsOut(said.replace(/([a-z])['’]s\b/gi, "$1s").replace(/^[ \t]*[-*•–]+[ \t]*/gm, ""))
     .replace(/[\w()#./-]*\d[\w()#./″"-]*/g, (all) => (/[a-z]/i.test(all) && !/^[\d./x×-]+(?:oz|in|mm|gal|lb|ct|pc|pcs|cs|pk|ply|mic|mil|ft|inch|comp|"|″)$/i.test(all) ? " itemcode " : all))
     .replace(TURNED, " itemcode ")
+    .replace(/\b([a-z]{3,})z\b/gi, (all, word: string) => (KIND.test(word.toLowerCase()) || LID_WORD.test(word.toLowerCase()) ? `${word}s` : all))
     .replace(/[a-z]{19,}/gi, "zqx")
     .replace(/\b[a-z]{6,}\b/gi, (all) => {
       const word = all.toLowerCase();
@@ -1650,17 +1652,17 @@ interface Limit {
   words: string;
   kind?: string;
 }
+/** "Not only paper cups, forks too" rules out nothing. */
+const NOT_ONLY = /\bnot (?:only|just)\b(?= (?:the |a |any )?(?:paper|plastic|foam|clear|white|black|cups?|plates?|forks?|spoons?|knives|lids?|napkins?|straws?|gloves?|\d))/gi;
 const LIMIT = /\b(?:only|just|strictly|solely|exclusively|purely|nothing but)\b/gi;
 /** "We only have foam", "only if you deliver", "not only paper" limit nothing. */
 const NO_LIMIT = /\b(?:ha(?:ve|s|d)|got|left|carry|carries|sells?|stock|if|when|unless|no|not|the only|only the|without|except|need not|\w+n['’]?t)\b(?! (?:clear|white|black|paper|plastic|foam|large|small|medium|one|\d))/i;
 const SMALL = /^(?:please|pls|plz|thanks|thank|you|the|a|an|in|ones?|kind|type|size|color|colour|material|for|of|all|everything|it|them|each|both|we|i|us|our|use|uses|buy|take|takes|want|need|order|is|are|be|must|should|ok|okay|x)$/;
-function limitsIn(typed: string): { text: string; limits: Limit[]; loose: { from: number; to: number }[] } {
+function limitsIn(typed: string): { text: string; limits: Limit[] } {
   let text = typed;
-  /** Where "only" and "just" say nothing about the item. "Would napkins just sit there" still has to be read with it. */
-  const loose: { from: number; to: number }[] = [];
   const limits: Limit[] = [];
   const blank = (from: number, to: number) => (text = text.slice(0, from) + " ".repeat(to - from) + text.slice(to));
-  for (const hit of typed.matchAll(/\bnot (?:only|just)\b/gi)) blank(hit.index, hit.index + hit[0].length);
+  for (const hit of typed.matchAll(NOT_ONLY)) blank(hit.index, hit.index + hit[0].length);
   const clauses = [...typed.matchAll(/(?:[^,;:\n.!?]|[.!?](?=\S))+/g)].map((hit) => ({ from: hit.index, to: hit.index + hit[0].length, said: hit[0] }));
   const names = (said: string) => said.toLowerCase().split(/[^a-z]+/).map(single).filter((word) => KIND.test(word) || LID_WORD.test(word));
   for (const { from, to, said } of clauses) {
@@ -1671,9 +1673,10 @@ function limitsIn(typed: string): { text: string; limits: Limit[]; loose: { from
     const about = (part: string): string | undefined => {
       const words = canon(part.replace(LIMIT, " ")).toLowerCase().split(/[^a-z0-9.#/]+/).filter((word) => word && !SMALL.test(word));
       const says = words.filter((word) => !/^(?:and|or)$/.test(word));
-      if (!says.length || !says.every((word) => aboutWhat(word) || sort(word) || /^#?\d[\d./x]*(?:oz|gal|mm|in|ft|mic|mil|ply|lb|qt|ml|cm)$/.test(word))) return undefined;
+      if (!says.length || !says.every((word) => aboutWhat(word) || (!asks && sort(word)) || /^#?\d[\d./x]*(?:oz|gal|mm|in|ft|mic|mil|ply|lb|qt|ml|cm)$/.test(word))) return undefined;
       return words.join(" ").replace(/\band\b/g, "or");
     };
+    const asks = /\b(?:need|want|order|buy|take)\b/i.test(said);
     const mine = names(said);
     const all = about(said);
     if (!mine.length) {
@@ -1695,13 +1698,9 @@ function limitsIn(typed: string): { text: string; limits: Limit[]; loose: { from
     const before = /(?:[a-z0-9″".-]+\s+){1,3}$/i.exec(said.slice(0, last.index).replace(LIMIT, (word) => " ".repeat(word.length)).replace(/.*\b(?:and|plus|or)\b/i, ""))?.[0];
     const own = after ?? (before && about(before));
     if (own) limits.push({ words: own, kind: single(last[0].toLowerCase()) });
-    for (const hit of said.matchAll(LIMIT)) {
-      const at = { from: from + hit.index, to: from + hit.index + hit[0].length };
-      if (/^(?:only|just)$/i.test(hit[0])) loose.push(at);
-      else blank(at.from, at.to);
-    }
+    for (const hit of said.matchAll(LIMIT)) blank(from + hit.index, from + hit.index + hit[0].length);
   }
-  return { text, limits, loose };
+  return { text, limits };
 }
 /** The limits that are about this thing. */
 const limitsOn = (thing: string, limits: Limit[]) => limits.filter(({ kind }) => !kind || thing.toLowerCase().split(/[^a-z]+/).some((word) => single(word) === kind));
@@ -1720,11 +1719,13 @@ function within(answer: Answer, thing: string, limits: Limit[]): Answer {
   const more = answer.found.length ? [] : answer.more.map((part) => ({ ...part, items: part.items.filter(fits) })).filter((part) => part.items.length);
   return answer.found.length || near.length ? { ...answer, near, more, ...(near.length ? {} : { nearTitle: undefined }) } : nothing(read(answer.core));
 }
-/** Everything said about what not to show, read before anything is matched. */
+/** What's ruled out and what it's limited to. The first is read from every word they typed, "strictly" as "only". */
 const reading = (typed: string) => {
-  const { text, limits, loose } = limitsIn(typed);
-  const { text: checked, outs, unsure } = ruledOut(text);
-  return { text: loose.reduce((left, { from, to }) => left.slice(0, from) + " ".repeat(to - from) + left.slice(to), checked), checked, outs, unsure, limits };
+  const { text: checked, outs, unsure } = ruledOut(typed.replace(/\b(?:strictly|solely|exclusively|purely|nothing but)\b/gi, (word) => "only".padEnd(word.length)).replace(NOT_ONLY, (all) => " ".repeat(all.length)));
+  const { text: kept, limits } = limitsIn(typed);
+  // A space for each letter in both, so what either one takes out is gone.
+  const text = [...checked.split("")].map((letter, i) => (kept[i] === " " && typed[i] !== " " ? " " : letter)).join("");
+  return { text, checked, outs, unsure, limits };
 };
 /** `found` holds only what has all of it. */
 function matchedBy(query: string, group = ""): Answer {

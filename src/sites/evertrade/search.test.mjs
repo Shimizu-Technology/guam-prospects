@@ -1388,8 +1388,9 @@ for (const [query, word] of [
   ["cups, paper only", /^paper cup/i], ["gloves, nitrile only", /nitrile/i], ["plates, cups, paper only", /^paper/i], ["only paper, 12 oz cups", /^paper cup/i], ["strictly paper, 12 oz cups", /^paper cup/i],
   ["12 oz cups, just paper", /^paper cup/i], ["cups 12 oz, 16 oz, paper only", /^paper cup/i], ["forks and knives, strictly plastic", /^plastic/i], ["hinged boxes, only bagasse", /bagasse/i], ["only bagasse: plates, bowls", /bagasse/i],
   ["paper only please, cups and bowls", /^paper cup/i], ["cups and plates paper only", /^paper/i], ["12 oz cups, paper cups only", /^paper cup/i], ["plates, paper or bagasse only", /paper|bagasse/i], ["napkins, dinner only", /^dinner napkin/i],
-  ["napkins, cups, foam only", /foam/i], ["straws, paper only", /paper (?:stir )?straw/i], ["napkins only", /napkin/i],
+  ["napkins, cups, foam only", /foam/i], ["straws, paper only", /paper (?:stir )?straw/i],
 ]) expect(query, under(word), "something outside the limit");
+expect("napkins only", (answer) => !answer.held && answer.found.length === searched("napkins").found.length, "not all the napkins");
 expect("only napkins, forks", (answer) => answer.parts?.length === 2, "not both");
 expect("just need paper cups, napkins", (answer) => answer.parts?.length === 2 && answer.found.some((one) => /napkin/i.test(one.title)), "the napkins are gone");
 expect("not only paper cups, forks too", (answer) => answer.found.some((one) => /^paper cup/i.test(one.title)), "the paper cups are gone");
