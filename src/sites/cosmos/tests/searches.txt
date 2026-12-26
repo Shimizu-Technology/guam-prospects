@@ -805,4 +805,4 @@ nobody has Trolli | match (part missed) | Trolli |  | as typed | Ask Cosmos
 is Axe not available | match (part missed) | Axe |  | as typed | Ask Cosmos
 can't find Sunsilk anywhere | match (part missed) | Sunsilk |  | as typed | Ask Cosmos
 Lipton yellow label only, not mint | diet |  |  | as typed | Ask Cosmos to check the label
-never mind the gum, send Mentos | match (more said) | Dentyne [Ice Arctic Chill; Ice Peppermint 9 packs of 16], Trident [Perfect Peppermint; Original Flavor; Watermelon Twist; White Spearmint 9 packs of 16], Mentos | 17 older | as typed | Ask Cosmos
+never mind the gum, send Mentos | match (more said) | Mentos |  | Mentos; as typed | Ask about Mentos
