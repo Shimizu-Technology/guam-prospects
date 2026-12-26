@@ -251,6 +251,67 @@ function NoSearch({ onAsk, onRetry }: { onAsk: () => void; onRetry: () => void }
   );
 }
 
+/** The seven groups. It marks the one on screen and keeps that one in view along the strip. */
+function Jump() {
+  const [now, setNow] = useState<string>();
+  const [end, setEnd] = useState(false);
+  const row = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const look = () => {
+      frame = 0;
+      const line = Math.min(260, window.innerHeight * 0.35);
+      const past = BREAD_GROUPS.filter((g) => (document.getElementById(idOf(g))?.getBoundingClientRect().top ?? Infinity) < line);
+      // The last group is too short to reach the line, so the foot of the page counts as reaching it.
+      const foot = window.scrollY > 0 && window.scrollY + window.innerHeight > document.documentElement.scrollHeight - 4;
+      setNow(foot ? BREAD_GROUPS[BREAD_GROUPS.length - 1] : past[past.length - 1]);
+    };
+    const soon = () => (frame ||= requestAnimationFrame(look));
+    look();
+    window.addEventListener("scroll", soon, { passive: true });
+    window.addEventListener("resize", soon);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", soon);
+      window.removeEventListener("resize", soon);
+    };
+  }, []);
+  const edge = useCallback(() => {
+    const at = row.current;
+    if (at) setEnd(at.scrollLeft + at.clientWidth > at.scrollWidth - 8);
+  }, []);
+  useEffect(() => {
+    edge();
+    window.addEventListener("resize", edge);
+    return () => window.removeEventListener("resize", edge);
+  }, [edge]);
+  useEffect(() => {
+    const at = row.current;
+    const mark = at?.querySelector<HTMLElement>("[aria-current]");
+    // Sideways only: scrollIntoView could move the page too.
+    if (at && mark) at.scrollLeft = mark.offsetLeft - at.offsetLeft - (at.clientWidth - mark.offsetWidth) / 2;
+  }, [now]);
+  return (
+    <nav className="jump" aria-label="Groups of breads and pastries" data-end={end || undefined}>
+      <ul ref={row} onScroll={edge}>
+        {BREAD_GROUPS.map((g) => (
+          <li key={g} style={inks(g)}>
+            <Link
+              to={{ pathname: `${HOME}/breads`, hash: idOf(g) }}
+              replace
+              aria-current={g === now ? "true" : undefined}
+              onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
+              onClick={() => requestAnimationFrame(() => document.getElementById(idOf(g))?.querySelector("h2")?.focus({ preventScroll: true }))}
+            >
+              {g}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export function BreadsPage() {
   const ask = useAsk();
   const [params] = useSearchParams();
@@ -353,24 +414,7 @@ export function BreadsPage() {
           )}
         </div>
       </div>
-      {!query.trim() && (
-        <nav className="jump" aria-label="Groups of breads and pastries">
-          <ul>
-            {BREAD_GROUPS.map((g) => (
-              <li key={g} style={inks(g)}>
-                <Link
-                  to={{ pathname: `${HOME}/breads`, hash: idOf(g) }}
-                  replace
-                  onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
-                  onClick={() => requestAnimationFrame(() => document.getElementById(idOf(g))?.querySelector("h2")?.focus({ preventScroll: true }))}
-                >
-                  {g}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      {!query.trim() && <Jump />}
       <div ref={list} className="id-wrap list">
         {found && unsure ? (
           <Unsure found={found} open={open} show={found.offer && show} />

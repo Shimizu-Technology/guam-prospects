@@ -266,6 +266,21 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
     },
     [sheet, onSheet],
   );
+  const putBack = useCallback(() => {
+    if (bare(sheet.id)) return window.history.back();
+    setPeeled(null);
+    setGone(null);
+    setRound((n) => n + 1);
+  }, [sheet.id]);
+  useEffect(() => {
+    if (!off || still) return;
+    // Caught on the way in: an open question box takes Escape for itself, and closes before the key gets back out here.
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open], [role=dialog]")) putBack();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [off, still, putBack]);
   const step = (by: number) => go(SHEETS[(SHEETS.indexOf(sheet) + by + SHEETS.length) % SHEETS.length] ?? sheet);
 
   const onArrow = (e: KeyboardEvent<HTMLElement>) => {
@@ -289,6 +304,13 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
 
   // Once someone is looking through the sheets, have the next picture ready.
   const next = SHEETS[(SHEETS.indexOf(sheet) + 1) % SHEETS.length];
+
+  // On phones it ends the tray's line; on wide screens it's under the card. Only one shows.
+  const back = off && !still && gone === sheet.id && (
+    <button type="button" className="put-back" onClick={putBack}>
+      Put sticker back
+    </button>
+  );
 
   return (
     <section
@@ -331,9 +353,10 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
       </div>
 
       <div className="tray">
-        <p aria-live="polite">
+        <p aria-live="polite" data-off={(off && !still) || undefined}>
           <b>{sheet.name}.</b> <span>{dated(sheet)}</span>
         </p>
+        {back}
         {/* One stop for Tab, before the sticker it changes. Arrow keys move between the seven. */}
         <div className="tray-row" role="radiogroup" aria-label="Choose a price sheet" onKeyDown={onArrow}>
           {SHEETS.map((s) => (
@@ -347,6 +370,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
 
       <div className="spot" ref={spot} key={sheet.id} data-turn={last ? "" : undefined}>
         <Label sheet={sheet} hidden={!still && !off} still={still} />
+        {back}
         {still ? <Sticker id={sheet.id} light={lightFor(sheet.art)} className="still-sticker" /> : gone !== sheet.id && <Peel key={round} sheet={sheet} loose={off} onLoose={onLoose} onGone={() => setGone(sheet.id)} onFlat={setFlat} />}
       </div>
       {touched && next && (

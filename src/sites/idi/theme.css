@@ -482,15 +482,54 @@
       min-height: 44px;
     }
   }
+  [data-site="idi"] .label[data-sheet="specialty"]:not([data-still]) .label-text {
+    gap: 2px;
+  }
+  /* The star's top spikes leave room for two lines */
+  [data-site="idi"] .label[data-sheet="snack"]:not([data-still]) h2 .label-small {
+    display: none;
+  }
 }
 /* While the sticker is on, nothing shows past its edge */
 [data-site="idi"] .label[inert] {
   mask: var(--shape) center / 100% 100% no-repeat;
 }
 
+/* Quiet, under the peeled card: at the end of the tray's own line, or below the card where there's open picture */
+[data-site="idi"] .put-back {
+  position: absolute;
+  z-index: 1;
+  top: -14px;
+  right: calc(var(--edge) - 4px);
+  display: grid;
+  align-items: end;
+  height: 44px;
+  padding: 0 4px 3px;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+[data-site="idi"] .spot .put-back {
+  display: none;
+}
+
 /* Reduced motion: the sticker with its details under it, nothing to peel */
 [data-site="idi"] .stage[data-still] {
-  --tall: 740px;
+  --tall: 752px;
+  /* The sticker, and the height of the card under it */
+  --still: clamp(128px, 62svh - 383px, var(--u) * 0.86);
+  --card: 162px;
+}
+@media (min-width: 700px) {
+  [data-site="idi"] .stage[data-still] {
+    --card: 142px;
+    --still: clamp(128px, 62svh - 400px, 300px);
+  }
 }
 [data-site="idi"] .stage[data-still] .spot {
   display: grid;
@@ -527,7 +566,7 @@
   font-size: 1rem;
 }
 [data-site="idi"] .still-sticker {
-  width: clamp(140px, 64svh - 380px, var(--u) * 0.86);
+  width: var(--still);
   aspect-ratio: 1;
   filter: drop-shadow(0 2px 3px rgb(40 10 0 / 0.4));
 }
@@ -617,6 +656,10 @@
 }
 
 @media (max-width: 389px) {
+  /* Two lines, so the stem has its room below them */
+  [data-site="idi"] .stage-words p {
+    font-size: 1rem;
+  }
   [data-site="idi"] .tray p {
     font-size: 0.9375rem;
     letter-spacing: -0.01em;
@@ -677,32 +720,22 @@
     margin-top: 2px;
   }
 }
-/* The narrowest phones: four and three, so the names keep their size and their room */
-@media (max-width: 359px) {
+/* The card says the dates, so the tray's line has room for the way back */
+@media (max-width: 499px) {
+  [data-site="idi"] .tray p[data-off] > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+/* Phones: the seven small stickers in two rows, four and three, so each has its room */
+@media (max-width: 430px) {
   [data-site="idi"] .stage {
-    --u: 200px;
-    --tall: 597px;
-    --tray: 162px;
-    --under: 10px;
-    --dy: 0.25;
+    --u: max(205px, min(76vw, (100svh - 405px - var(--peek)) / 1.36, 340px));
+    --tray: 172px;
+    --under: 20px;
   }
   [data-site="idi"] .tray {
     padding-top: 8px;
-  }
-  [data-site="idi"] .stage:has([data-sheet="lechef"].stage-now) {
-    --dy: 0.26;
-  }
-  [data-site="idi"] .label[data-sheet="specialty"]:not([data-still]) .label-text {
-    gap: 2px;
-  }
-  [data-site="idi"] .label[data-sheet="specialty"]:not([data-still]) .press {
-    min-height: 44px;
-  }
-  [data-site="idi"] .tray p b {
-    display: block;
-  }
-  [data-site="idi"] .tray-row [aria-checked="true"] .st {
-    transform: rotate(-5deg);
   }
   [data-site="idi"] .tray p {
     line-height: 1.2;
@@ -713,8 +746,8 @@
   }
   [data-site="idi"] .tray-row button {
     grid-column: span 2;
-    gap: 0;
-    height: 56px;
+    gap: 1px;
+    height: 68px;
     padding-top: 4px;
     letter-spacing: 0;
   }
@@ -725,7 +758,72 @@
     padding-inline: 5px;
   }
   [data-site="idi"] .tray-row .st {
+    width: 46px;
+  }
+  [data-site="idi"] .tray-row [aria-checked="true"] .st {
+    transform: rotate(-5deg);
+  }
+}
+@media (max-width: 430px) and (max-height: 759px) {
+  [data-site="idi"] .stage {
+    --tall: 618px;
+    --tray: 154px;
+    --under: 12px;
+  }
+  [data-site="idi"] .tray-row button {
+    gap: 0;
+    height: 58px;
+  }
+  [data-site="idi"] .tray-row .st {
+    width: 37px;
+  }
+}
+/* The narrowest phones */
+@media (max-width: 359px) {
+  [data-site="idi"] .stage {
+    --u: 190px;
+    --tall: 597px;
+    --tray: 162px;
+    --under: 6px;
+    --dy: 0.25;
+  }
+  [data-site="idi"] .stage:has([data-sheet="lechef"].stage-now) {
+    --dy: 0.26;
+  }
+  [data-site="idi"] .label[data-sheet="specialty"]:not([data-still]) .press {
+    min-height: 44px;
+  }
+  [data-site="idi"] .tray p b {
+    display: block;
+  }
+  [data-site="idi"] .put-back {
+    top: -19px;
+  }
+  [data-site="idi"] .tray p[data-off] > span {
+    position: static;
+    clip-path: none;
+  }
+  [data-site="idi"] .tray-row button {
+    gap: 0;
+    height: 56px;
+  }
+  [data-site="idi"] .tray-row .st {
     width: 34px;
+  }
+}
+/* The orange's stem stands just clear above the sticker, whatever size either one is.
+   In the picture its foot is 1.242 of --k down from the top edge. */
+@media (max-width: 699px), (max-width: 1100px) and (orientation: portrait) {
+  [data-site="idi"] .stage:has([data-sheet="produce"].stage-now) {
+    --high: max(var(--tall), min(1000px, 100svh - var(--peek)));
+    --below: calc(var(--tray) + var(--u) * 0.93 + var(--under, 26px));
+    --cover: calc((var(--high) - var(--below)) / 1.242 + 3px);
+  }
+  [data-site="idi"] .stage[data-still]:has([data-sheet="produce"].stage-now) {
+    --below: calc(var(--tray) + 28px + var(--card) + var(--still) * 0.93);
+  }
+  [data-site="idi"] .stage-now[data-sheet="produce"] .surface {
+    top: calc(100% - var(--below) - 6px - var(--k) * 1.242);
   }
 }
 
@@ -1174,7 +1272,7 @@ html:has([data-site="idi"] .find) {
   scroll-padding-top: 0;
 }
 [data-site="idi"] .list .press {
-  scroll-margin-block: 160px 24px;
+  scroll-margin-block: 150px 24px;
 }
 [data-site="idi"] .strip.strip-low {
   min-height: 0;
@@ -1185,7 +1283,9 @@ html:has([data-site="idi"] .find) {
   width: var(--w);
   height: calc(var(--w) * 2.1333);
   left: calc(100% - var(--w) - 4px);
-  mask-image: linear-gradient(90deg, transparent, #000 24%);
+  /* Faded on every side, so the picture's own edges never show on the page's color */
+  mask-image: linear-gradient(90deg, transparent, #000 24%, #000 90%, transparent), linear-gradient(transparent 12%, #000 34%);
+  mask-composite: intersect;
   top: calc(100% - var(--w) * 1.33);
 }
 @media (max-width: 559px) {
@@ -1245,6 +1345,13 @@ html:has([data-site="idi"] .find) {
   white-space: nowrap;
   box-shadow: 0 1px 1px rgb(40 15 0 / 0.35), 0 3px 7px rgb(40 15 0 / 0.16);
 }
+/* The group on screen now */
+[data-site="idi"] .jump a[aria-current] {
+  border-color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
 [data-site="idi"] .jump a:focus-visible {
   outline-color: var(--ink);
   outline-offset: 1px;
@@ -1284,37 +1391,53 @@ html:has([data-site="idi"] .find) {
 /* On a phone the label and Clear go above, so a whole sentence fits in the box */
 @media (max-width: 699px) {
   [data-site="idi"] .find {
-    padding-block: 8px 12px;
+    padding-block: 4px 8px;
   }
   [data-site="idi"] .find .id-wrap {
     flex-wrap: wrap;
-    /* The box's focus ring stays clear of the line under Clear */
-    gap: 10px 12px;
+    gap: 2px 12px;
   }
   [data-site="idi"] .find label {
     flex: 1;
-    line-height: 30px;
+    font-size: 0.9375rem;
+    line-height: 20px;
+  }
+  /* At the end of the box, where the bar stays short and a thumb still gets a full-size target */
+  [data-site="idi"] .find .id-wrap {
+    position: relative;
   }
   [data-site="idi"] .find .find-clear {
-    margin-block: -7px;
+    position: absolute;
+    z-index: 1;
+    right: calc(var(--edge) + 6px);
+    bottom: 4px;
+    min-width: 48px;
+    font-size: 0.9375rem;
+  }
+  [data-site="idi"] .find textarea:not(:placeholder-shown) {
+    padding-right: 60px;
   }
   [data-site="idi"] .find textarea {
     flex: 1 0 100%;
     order: 3;
     padding-inline: 16px;
   }
+  /* Only the search box stays with you. The groups scroll away with the page, and sideways, which the faded edge shows. */
   [data-site="idi"] .jump {
-    top: 112px;
+    position: static;
   }
   [data-site="idi"] .jump ul {
     gap: 6px;
+  }
+  [data-site="idi"] .jump:not([data-end]) ul {
+    mask-image: linear-gradient(270deg, transparent, #000 64px);
   }
   [data-site="idi"] .jump a {
     padding-inline: 10px;
     font-size: 1rem;
   }
   [data-site="idi"] .list .group {
-    scroll-margin-top: 160px;
+    scroll-margin-top: 72px;
   }
 }
 [data-site="idi"] .find-clear {
@@ -1813,6 +1936,7 @@ html:has([data-site="idi"] .find) {
     height: calc(var(--w) * 0.6053);
     left: calc(100% - var(--w) * 0.985);
     top: calc(100% - var(--w) * 0.455);
+    mask-image: linear-gradient(90deg, transparent, #000 22%, #000 93%, transparent), linear-gradient(transparent, #000 17%);
   }
   [data-site="idi"] .strip-low p {
     margin-top: 14px;
@@ -1925,6 +2049,20 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .tray-row .st {
     width: 54px;
   }
+  [data-site="idi"] .tray .put-back {
+    display: none;
+  }
+  [data-site="idi"] .spot .put-back {
+    top: calc(95% + 6px);
+    right: auto;
+    left: 50%;
+    display: grid;
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 999px;
+    translate: -50%;
+    font-size: 1.0625rem;
+  }
   [data-site="idi"] .stage[data-still] {
     --k: max(var(--u), 28.4vw, 49svh, 296px);
     min-height: 600px;
@@ -1940,8 +2078,9 @@ html:has([data-site="idi"] .find) {
 }
 @media (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {
   [data-site="idi"] .stage {
-    --u: min(60vw, 42svh, 520px);
+    --u: min(52vw, 39svh, 480px);
     --tray: 156px;
+    --under: 14px;
     max-height: 1100px;
   }
   [data-site="idi"] .stage-words h1 {
