@@ -465,7 +465,6 @@ chlorine free kitchen
 we got burned by smartpower
 send the ultra san back
 oasis 146 only confuses my staff
-double charged for blue towels
 bleach is a dealbreaker for us
 bleach is for amateurs
 sanitizer for people allergic to chlorine
