@@ -1273,7 +1273,7 @@ const RULES_OUT_NOTHING = [
 const NOT_CODE = /(?<!^\s*)(?<!\bitem )\b(?:not|no|without|except|minus|other than|instead of|anything but)\s+(?:the\s+|any\s+)?([a-z\d][\w()-]*\d[\w()-]*)((?:\s*(?:,\s*)?\b(?:or|nor)\s+[a-z\d][\w()-]*)*)(?!\s*(?:oz|ounce|mm|in\b|inch|gal|"))/gi;
 const wholeCode = (word: string) => flat(word).length > 3 && KNOWN.code(word);
 /** Other ways to say no that the shared check doesn't have. */
-const MORE_NO = /\b(?:is|are) all good\b(?=\s*[,;.]+\s*(?:just|only|but|we|i|need|send|get)\b)|\bhold (?:the|any)\b(?! (?:order|delivery))|\b(?:itch\w*|rash\w*|hives|react\w*|sensitiv\w*|away from|(?:switch|chang|mov|swap|go|going|convert|transition)\w* (?:[^\n;.]{0,60} )?from(?! (?:you|u|yall|evertrade|them)\b)|tired of|done with|get rid of|anti|ban|bans|quit|quitting|stopped|phas\w* out|against|lose the|scrap the|drop the|noo+|bad|worse|useless|awful|illegal|outlawed|complain\w*|forget|steer clear|hold off|hard pass|pass on|out of the question|aside|problems?|issues?|trouble|needs? to go|other \w+ than|any kind bar)\b|\boff (?:of )?(?:foam|styrofoam|plastic|latex|paper)\b|\b(?:all|any|every)(?: the| of the| your)? [a-z]+ but\b/i;
+const MORE_NO = /\blet (?:the|my|our|those|them) [^,;.\n]{2,30} ride\b|\b(?:is|are) on (?:their|its) own\b|\bswimming in\b|\b(?:is|are|been|got) (?:all )?(?:handled|covered|sorted|taken care of)\b|\b(?:hah|pff+t?|pfft|meh|psh+)\b|\b(?:is|are) all good\b(?=\s*[,;.]+\s*(?:just|only|but|we|i|need|send|get)\b)|\bhold (?:the|any)\b(?! (?:order|delivery))|\b(?:itch\w*|rash\w*|hives|react\w*|sensitiv\w*|away from|(?:switch|chang|mov|swap|go|going|convert|transition)\w* (?:[^\n;.]{0,60} )?from(?! (?:you|u|yall|evertrade|them)\b)|tired of|done with|get rid of|anti|ban|bans|quit|quitting|stopped|phas\w* out|against|lose the|scrap the|drop the|noo+|bad|worse|useless|awful|illegal|outlawed|complain\w*|forget|steer clear|hold off|hard pass|pass on|out of the question|aside|problems?|issues?|trouble|needs? to go|other \w+ than|any kind bar)\b|\boff (?:of )?(?:foam|styrofoam|plastic|latex|paper)\b|\b(?:all|any|every)(?: the| of the| your)? [a-z]+ but\b/i;
 /** "Foamless", "non-latex", "nofoam". Not "stainless" or "strawless". */
 const LESS = /\b(?:no(?:n[- ]?)?([a-z]{3,})|([a-z]+)[- ]?less)\b/gi;
 /** "Gloves -latex", the way a search engine takes it. A dash that starts a line is only a list. */
@@ -1620,7 +1620,7 @@ function plainOnly(raw: string, typed: string, group: string): Answer | undefine
     const said = typed.slice(cut.from, cuts[i + 1]?.from ?? typed.length);
     const answer = matchedBy(limited(cut.text, limits) + without, group);
     const listed = some(answer) || answer.parts !== undefined;
-    return { cut: cut.text, said, answer, listed, no: unsureIn(checked.slice(cut.from, cut.to)).length > 0 || (!listed && POINTS_BACK.test(cut.text)) };
+    return { cut: cut.text, said, answer, listed, no: unsureIn(checked.slice(cut.from, cut.to)).length > 0 || (!listed && (POINTS_BACK.test(cut.text) || unsureWords(`itemcode ${cut.text}`, isOurs).length > 0)) };
   });
   // "Napkins, forks and straws can wait": nobody can tell where that starts, so what's named just before it waits too.
   for (let i = pieces.length - 2; i >= 0; i -= 1) if (pieces[i + 1]!.no && (/(?:\band|&|\+|\bplus)\s*$/i.test(pieces[i]!.said) || !ASKS_ITSELF.test(pieces[i]!.said))) pieces[i]!.no = true;

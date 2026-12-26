@@ -1382,6 +1382,16 @@ for (const query of ["napkins can wait", "the napkins have to go", "yeet the nap
   const answer = searched(query);
   if (!quiet(answer) || answer.held) wrong.push(`${query}: something to show`);
 }
+for (const [query, hides] of [
+  ["2 cs straws, the gloves are on their own", "glove"], ["trash bags 2 cs plus gloves, let the straws ride", "straw"], ["need 2 cs napkins and the forks we are swimming in", "fork"], ["1 cs gloves, straws? pfft", "straw"],
+  ["bamboo chopsticks 2 cs. plastic forks, hah", "fork"], ["ladles and tongs, kitchen towels are handled", "towel"], ["tongs and aprons, mothball the hats", "hat"], ["cups 3 cs, lids got recalled", "lid"],
+  ["2 cs dinner napkins, give the beverage napkins a rest", "beverage"], ["mop heads 2, brooms belong to the last owner", "broom"], ["2 cs parchment, foil pans are ancient history", "foil pan"],
+]) {
+  count += 1;
+  const answer = searched(query);
+  const rows = [...everything(answer), ...(answer.held ? everything(answer.held) : [])];
+  if (rows.some((one) => one.title.toLowerCase().includes(hides))) wrong.push(`${query}: shows ${hides}`);
+}
 // "Only", "just" and "strictly" are about the whole request, on either side of a comma.
 const under = (word) => (answer) => !answer.held && answer.found.length > 0 && everything(answer).every((one) => word.test(one.title));
 for (const [query, word] of [
