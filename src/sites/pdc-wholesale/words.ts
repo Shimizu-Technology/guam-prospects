@@ -243,6 +243,8 @@ export const KINDS_OF = new Set("red green yellow white purple golden black brow
 /** Last in a phrase, it's the thing itself: "garlic powder" is no garlic, and "duck sauce" is no duck. */
 export const MADE =
   /^(?:powder|sauce|paste|starch|mix|beans?|syrup|bits|chips|salt|oil|soda|beer|ale|soup|seasoning|cooker|rack|rolls?|rings?|tots|browns|hash|salad|sandwich(?:es)?|cakes?|pies?|spread|seeds?|sticks|balls|extract|vinegar|fries|flavou?r(?:ing)?|marinade|rub|dip|buns?|cups?|boxes|bags|tongue|bones?)$/;
+/** What something comes in. It names no food: "ground beef 5 lb tubes" isn't candy in a tube. */
+export const COMES_IN = /^(?:tubes?|chubs?|pouch(?:es)?|sleeves?|pails?|buckets?|jugs?|packets?|pkts?|loaf|loaves|bricks?|slabs?|flats?|tins?|portions?)$/;
 /** What a listing would say if it were hot. */
 export const SPICY = /\b(?:spic(?:y|ed)|hot|chil[ie]|wasabi|mala|habanero|jalapeno|serrano|pepper|flamin|flaming|fuego|fire|korean)\b/i;
 
@@ -271,6 +273,7 @@ export const LEADS: [query: RegExp, shelf: RegExp, name: RegExp][] = [
   [/(?<!boneless )pork butt$/, /pork/, /pork butt bone in/],
   [/^cabbages?$/, /vegetables/, /green/],
   [/^squash(es)?$/, /vegetables/, /^squash/],
+  [/^onions?$/, /vegetables/, /^onions? (?:yellow|red|white)/],
 ];
 
 /** Foods that also turn up as a flavor, or in a name. When only these are typed, the flavored things come second, under their own heading. */
@@ -337,7 +340,7 @@ const SLASHED = "(?:0?[1-9]|1[0-2])/(?:0?[1-9]|[12]\\d|3[01])(?:/(?:20)?\\d\\d)?
 export const WHEN = new RegExp(`\\b(?:(?:needed |deliver(?:y|ed)? )?(?:by|for|before|on|until|till|from|starting) )?(?:every |each )?(?:${DAYS})\\b|\\b(?:by|before|on|for|until|till|from|due) ${SLASHED}`, "i");
 /** A bare "12/31", which is only a day when nothing on the list has that size. */
 export const MAYBE_DAY = new RegExp(`^${SLASHED}$`);
-const PLACES = "saipan|tinian|rota|cnmi|palau|koror|yap|chuuk|pohnpei|kosrae|majuro|kwajalein|ebeye|marshall islands|the marshalls|fsm|micronesia|tumon|tamuning|dededo|yigo|mangilao|barrigada|hag[aå]t[nñ]a|agana|hagatna|agat|santa rita|merizo|inarajan|talofofo|yona|piti|asan|sinajana|harmon|guam|hawaii|manila";
+const PLACES = "saipan|tinian|rota|cnmi|palau|koror|yap|chuuk|pohnpei|kosrae|majuro|kwajalein|ebeye|marshall islands|the marshalls|fsm|micronesia|tumon|tamuning|dededo|yigo|mangilao|barrigada|hag[aå]t[nñ]a|agana|hagatna|agat|santa rita|merizo|inarajan|talofofo|yona|piti|asan|sinajana|harmon|guam|andersen|hawaii|manila";
 export const WHERE = new RegExp(`\\b(?:(?:deliver(?:y|ed|s)?|ship(?:ping|ped|ment)?|sent|send)\\s+)?(?:to|in|for|on)\\s+(${PLACES})\\b|\\b(?:deliver(?:y|ed)?|ship(?:ping|ped)?)\\s+(${PLACES})\\b`, "i");
 
 /**
@@ -359,7 +362,7 @@ const SHIPS_TO: [place: RegExp, group: string][] = [
   [/yap|chuuk|pohnpei|kosrae|fsm|micronesia/i, "the Federated States of Micronesia"],
   [/majuro|kwajalein|ebeye|marshall/i, "the Marshall Islands"],
 ];
-const ON_GUAM = /guam|tumon|tamuning|dededo|yigo|mangilao|barrigada|hag[aå]t|agana|agat|santa rita|merizo|inarajan|talofofo|yona|piti|asan|sinajana|harmon/i;
+const ON_GUAM = /guam|tumon|tamuning|dededo|yigo|mangilao|barrigada|hag[aå]t|agana|agat|santa rita|merizo|inarajan|talofofo|yona|piti|asan|sinajana|harmon|andersen/i;
 const HOURS = "The office is open Monday to Friday, 8:00 am to 5:00 pm. It’s closed Saturday and Sunday.";
 const ADDRESS = "We’re at 370 Mendioka St., Dededo, GU 96929.";
 

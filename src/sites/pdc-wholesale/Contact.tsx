@@ -21,7 +21,7 @@ export function ContactPage() {
           image="truck"
           width={2048}
           height={1365}
-          focus={[0.5, 0.7]}
+          focus={[0.5, 0.66]}
           phoneFocus={[0.5, 0.6]}
           className="scene-truck"
           priority

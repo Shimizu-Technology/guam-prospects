@@ -1033,6 +1033,10 @@
     margin-top: 10px;
     font-weight: 600;
   }
+  .results .going {
+    max-width: 62ch;
+    margin: 0 0 14px;
+  }
   .results-count[data-none] {
     min-height: 0;
     margin: 0;
@@ -2075,18 +2079,18 @@
     }
     .cut-card {
       align-content: center;
-      gap: 16px;
-      padding: 24px clamp(28px, 3vw, 56px) 28px;
+      gap: 14px;
+      padding: 20px clamp(28px, 3vw, 56px) 24px;
     }
     .cut-card h1 {
       font-size: clamp(1.75rem, 2.75vw, 2.75rem);
       white-space: nowrap;
     }
     .cut-card form {
-      gap: 13px;
+      gap: 11px;
     }
     .cut-field :is(select, input) {
-      height: 50px;
+      height: 48px;
     }
     .cut-ways label span {
       min-height: 44px;
@@ -2131,8 +2135,8 @@
     }
     /* Tall enough for the whole lettering and the tires, short enough that the phone number is in the first window */
     .scene-truck {
-      height: clamp(300px, 41vw, 720px);
-      max-height: 68svh;
+      height: clamp(300px, 43.5vw, 760px);
+      max-height: 70svh;
     }
     .serve {
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);

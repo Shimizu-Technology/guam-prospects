@@ -5,8 +5,8 @@ import { fullName, type Item } from "./data";
 import { readRequest, type Request } from "./request";
 import { hasSize } from "./sizes";
 import {
-  ABOUT_SERVICE, ALSO, CHANGES, DESCRIBES, DIET_PROOF, DISHES, FLAVOR_STEMS, FLAVORED, folded, FOODS, IN_NAME_ONLY, KINDS_OF, LAST_RESORT, LEADS, MADE, MAYBE_DAY, MIGHT_BE, NEAREST, NOT_LISTED, OFFICE_ONE, plainMs, REAL_WORDS,
-  SHELF_WORDS, slip, SPICY, stem,
+  ABOUT_SERVICE, ALSO, CHANGES, COMES_IN, DESCRIBES, DIET_PROOF, DISHES, FLAVOR_STEMS, FLAVORED, folded, FOODS, IN_NAME_ONLY, KINDS_OF, LAST_RESORT, LEADS, MADE, MAYBE_DAY, MIGHT_BE, NEAREST, NOT_LISTED, OFFICE_ONE, plainMs, REAL_WORDS,
+  SHELF_WORDS, shipping, slip, SPICY, stem,
 } from "./words";
 
 /** What's printed for an item: brand, name, pack. */
@@ -96,6 +96,8 @@ export interface Found {
   unsure?: boolean;
   /** Some of the same food is listed without saying ("without skin"). */
   rest?: boolean;
+  /** "Can you ship frozen meat to Saipan": what we publish about getting it there, above what they asked for. */
+  going?: string;
 }
 type Match = Pick<Found, "list" | "near" | "guess" | "over">;
 const NOTHING: Match = { list: [], near: [] };
@@ -122,6 +124,8 @@ const plainly = (query: string) =>
     .replace(/\b(?:with(?:out| no)|w\/o|no|minus)\s+(?:the |any )?skins?(?:[ -]on)?\b|\bnot skin[ -]on\b|\bskins? (?:off|removed)\b/gi, "skinless")
     .replace(/\b(?:and |but )?nothing (?:with |that has |that contains |containing |that's |thats |too )?(?=[a-z])/gi, "no ");
 
+const GOING = /\b(?:deliver(?:y|ed)?|ship(?:ping|ped)?)\b/i;
+
 /** What's in the catalog for this, best first. */
 export function findItems(items: Item[], query: string): Found {
   const typed = query.trim();
@@ -133,6 +137,8 @@ export function findItems(items: Item[], query: string): Found {
   if (diet) return { request: { ...readRequest(asked), raw: typed }, ...diet, unsure: true };
   const out = ruledOut(items, asked);
   const found = search(out.allowed, out.asked, typed);
+  const { place } = readRequest(typed);
+  if (place && GOING.test(typed) && some(found)) found.going = shipping(place).answer;
   return out.doubt ? { ...found, near: [], unsure: true } : found;
 }
 
@@ -181,11 +187,14 @@ function nounsOf(items: Item[]): Set<string> {
 /** Does this name a food on the list? */
 const names = (items: Item[], words: string) => folded(words).split(" ").some((word) => nounsOf(items).has(stem(word)));
 
-const isThing = (items: Item[], words: string) => names(items, words) || (!folded(words).split(" ").every((word) => DESCRIBES.has(word) || CHANGES.has(word) || KINDS_OF.has(word)) && !readWork(words) && byName(items, words).list.length > 0 && !byName(items, words).guess);
+const isThing = (items: Item[], words: string) => names(items, words) || (!folded(words).split(" ").every((word) => COMES_IN.test(word) || DESCRIBES.has(word) || CHANGES.has(word) || KINDS_OF.has(word)) && !readWork(words) && byName(items, words).list.length > 0 && !byName(items, words).guess);
 
 const LINE = /(?<=[a-z])(?<! (?:to|or))\s+(?:and\s+)?(?=\d+ ?(?:cases?|cs|boxes|box|bxs?|bags?|sacks?|pallets?|lbs?|pounds?|kilos?|kgs?) (?:of )?[a-z])/i;
 /** A comma, a plus, an "and", or an amount that starts another line of the order. */
 const SPLIT = new RegExp(`\\s*(?:(?<!\\d),|,(?!\\d{3})|[;\\n+]|(?<=[a-z]\\s?)/(?=\\s?[a-z]{2}))\\s*(?:and\\s+)?|\\s+(?:and|&|or|plus)\\s+(?=\\S*[a-z])|${LINE.source}`, "i");
+
+/** "Hi, need" in front of "3 cases romaine" */
+const ONLY_ASKING = /^\s*(?:(?:hi|hello|hey|i|we|need|want|please|pls|get|order|can|may|send|us|me|also|buy|give|just)\b[\s!.]*)+$/i;
 
 /**
  * The things in a search, each with its own amount and size. A part that names nothing belongs to the one before it:
@@ -197,6 +206,10 @@ function partsOf(items: Item[], query: string): string[] {
   const kinds = (text: string) => folded(text).split(" ").filter((word) => KINDS_OF.has(word));
   const without = (text: string) => text.split(" ").filter((word) => !KINDS_OF.has(folded(word))).join(" ");
   for (const part of query.split(SPLIT)) {
+    if (ONLY_ASKING.test(part)) {
+      waiting = part;
+      continue;
+    }
     const { words, topic } = readRequest(part);
     const said = folded(words).split(" ").filter((word) => word && !FILLER.test(word));
     if (topic) continue;
@@ -302,6 +315,7 @@ function findByRules(items: Item[], request: Request, typed: string): Found {
     else if (match.guess) match = NOTHING;
   }
   if (!some(match)) match = inPieces(items, words);
+  if (!some(match)) match = byBrand(items, words);
   // "Wings for 300 people", "ribeye thick": found without a word of theirs
   else if (!match.guess && words.split(" ").some((word) => !FILLER.test(word) && !match.list.some((item) => has(item, word) || wordsOf(item).replaceAll(" ", "").includes(stem(word))))) match = { ...match, over: true };
   match = byState(match, request);
@@ -363,6 +377,13 @@ function inPieces(items: Item[], words: string): Match {
   if (!end || (all.length === 2 && end.from === 1 && MADE.test(last)) || (end.to < all.length && (REAL_WORDS.has(last) || MADE.test(last)))) return NOTHING;
   const list = [...new Set(runs.flatMap(({ match }) => match.list))];
   return { list, near: runs.flatMap(({ match }) => match.near.flatMap(({ why, list: these }) => apart(why, these.filter((item) => !list.includes(item))))), over: true };
+}
+
+/** "Orion choco pie" isn't listed, and other Orion things are. */
+function byBrand(items: Item[], words: string): Match {
+  const theirs = items.filter(({ brand }) => brand && !/^prime$/i.test(brand) && `${words} `.startsWith(`${folded(brand)} `));
+  const said = (item: Item) => words.split(" ").filter((word) => has(item, word)).length;
+  return { list: [], near: apart("close", theirs.sort((a, b) => said(b) - said(a))), over: true };
 }
 
 /* ---- Conditions: fresh or frozen, diet, size, how many ---- */

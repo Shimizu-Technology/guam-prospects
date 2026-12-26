@@ -25,6 +25,8 @@ export interface Request {
   diet?: string;
   state?: "fresh" | "frozen" | "chilled";
   topic?: Topic;
+  /** "Yigo", in "do you deliver to Yigo". */
+  place?: string;
 }
 
 const LEAD_IN = new RegExp(
@@ -135,6 +137,7 @@ export function readRequest(query: string): Request {
     .join(" ")
     .replace(/\bground (pork|beef|chicken) ground\b/, "ground $1")
     .replace(/^(pork|beef|chicken) ground$/, "ground $1")
+    .replace(/^(ground (?:beef|pork|chicken|turkey)) (?:tubes?|chubs?|logs?|bricks?|bulk)$/, "$1")
     .replace(/^(beef|ox) tail$/, "oxtail")
     .replace(/^cole ?slaw( mix)?$/, "shredded cabbage");
   let state: Request["state"];
@@ -159,5 +162,6 @@ export function readRequest(query: string): Request {
     diet,
     state,
     topic,
+    place,
   };
 }

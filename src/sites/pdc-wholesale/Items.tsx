@@ -166,7 +166,7 @@ export function ItemsPage() {
   const brand = namedBrand(query);
   // While someone is searching, the closest item comes first, whatever shelf it's on.
   const found = useMemo(() => findItems(items ?? [], query), [items, query]);
-  const { list: matches, over, cut, asked, request, unsure, rest } = found;
+  const { list: matches, over, cut, asked, request, unsure, rest, going } = found;
   const [ranked, near] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
     const here = (list: Item[]) => list.filter((item) => ids.has(item.category));
@@ -372,6 +372,7 @@ export function ItemsPage() {
             </span>
             {(query || filtered) && items && !(none && query) && showAll}
           </p>
+          {query && !none && going && <p className="going">{going}</p>}
           {query && !none && asked && cut && <CutLinks cut={cut} asked />}
           {query && count > 0 && (
             <>
