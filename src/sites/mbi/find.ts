@@ -113,7 +113,7 @@ const LOCAL = new Map(Object.entries({
   mannok: "chicken", manok: "chicken", guihan: "fish", isda: "fish", katne: "meat", karne: "meat", baka: "beef", guaka: "beef", gatas: "milk", leche: "milk", evaporada: "evaporated milk", keso: "cheese", kesu: "cheese", sabon: "soap",
   mantikilya: "butter", mantekiya: "butter", tubig: "water", kape: "coffee", kafe: "coffee", tsaa: "tea", tsokolate: "chocolate", sorbetes: "ice cream", baboy: "pork", babui: "pork", "karne norte": "corned beef",
   // Short words a finger slips on, and what people call orange juice.
-  piza: "pizza", pizzza: "pizza", sause: "sauce", sauses: "sauce", oj: "orange juice",
+  piza: "pizza", pizzza: "pizza", sause: "sauce", sauses: "sauce", oj: "orange juice", spag: "spaghetti",
 }));
 /** Tools for the last mop of the day. We list what goes in the bucket, not the mop. */
 const CLEANUP = new Set(["mop", "mopping", "broom", "bucket", "mop bucket", "sponge", "scrub", "scrubber", "degreaser"]);
@@ -404,11 +404,11 @@ export const printed = (p: Product) => [p.brand, p.name, ...(p.kinds ?? []), p.p
 /** A "no" about the order or how a thing comes, not about anything on the list. */
 const ORDER_NO = /\b(?:no|not|without)\s+(?:any\s+)?(?:sub(?:s|stitut\w*)|replacements?|back ?orders?|lids?|straws?|exceptions?|preference|packets?|sachets?|shells?|skin|bones?)\b/gi;
 /** Turned down in words the kit's last check doesn't have yet. Only ever used to list nothing. */
-const TURNED_DOWN = /\b(?:(?:stay|staying|keep|keeping) away from|steer(?:ing)? clear of|pass(?:ing)? on|(?:scratch|cut|drop|lose|cancel|scrap|bin|ban|remove) (?:the|all|any|every)|(?<!don['’]?t )(?<!do not )(?<!never )\bforget|nobody (?:likes|wants|buys|eats)|no one (?:likes|wants|buys|eats)|enough .{2,40} already|off the (?:table|menu|list)|(?:didn['’]?t|doesn['’]?t|don['’]?t|won['’]?t) sell|had enough|over it|(?:tired|sick|bored) (?:of|with)|too (?:expensive|pricey|salty|sweet|strong|big|small)|zero (?!sugar|fat|calories?|sodium|carbs?)|(?:swap|swapping|replace|replacing|replacement for)|(?:already|still) (?:have|got|stock)|(?:have|got) (?:plenty|enough|lots|too much))\b/i;
+const TURNED_DOWN = /\b(?:(?:stay|staying|keep|keeping) away from|steer(?:ing)? clear of|pass(?:ing)? on|(?:scratch|cut|drop|lose|cancel|scrap|bin|ban|remove) (?:the|all|any|every)|(?<!don['’]?t )(?<!do not )(?<!never )\bforget|nobody (?:likes|wants|buys|eats)|no one (?:likes|wants|buys|eats)|enough .{2,40} already|off the (?:table|menu|list)|(?:didn['’]?t|doesn['’]?t|don['’]?t|won['’]?t) sell|had enough|over it|(?:tired|sick|bored) (?:of|with)|too (?:expensive|pricey|salty|sweet|strong|big|small)|zero (?!sugar|fat|calories?|sodium|carbs?)|(?:swap|swapping|replace|replacing|replacement for)|(?<!\b(?:you|u|ya|y['’]?all|guys|they) )(?:already|still) (?:have|got|stock)|(?:have|got) (?:plenty|enough|lots|too much))\b/i;
 /** Lines of a list that open with a dash aren't a row of "no". */
 const BULLETS = /^\s*[-–—−•*]\s*(?=\S)/gmu;
 const refuses = (text: string, names: Iterable<string>) => {
-  const said = ((text.match(BULLETS) ?? []).length > 1 ? text.replace(BULLETS, "") : text).replace(/\bnot salted\b/gi, "unsalted").replace(ORDER_NO, " ");
+  const said = ((text.match(BULLETS) ?? []).length > 1 ? text.replace(BULLETS, "") : text).replace(/\bnot salted\b/gi, "unsalted").replace(ORDER_NO, " ").replace(/\b(?:i['’]?m|we['’]?re|live|located|based|(?:store|shop|cafe|hotel|restaurant) is) out (?:in|on|at|here|there)\b/gi, " ");
   return TURNED_DOWN.test(said) || saysNo(said, names);
 };
 /** An allergy, a diet or a religious rule, not a choice of flavor. */
@@ -453,9 +453,17 @@ export function orderParts(products: readonly Product[], text: string): string[]
 const nameOf = (part: string) => part.replace(new RegExp(`^(?:(?:and|also|or|plus|then)\\s+)?(?:${AMOUNT.source}|\\d+\\s+)?\\s*`, "i"), "").replace(/[,\s]*\b(?:please|pls|thanks|thank you)\b[.!\s]*$/i, "").replace(/[.!?;,]+$/, "").trim() || part;
 
 /** Other makers, kinds and everyday words people type beside ours. None can turn a sentence around. */
-const SEARCHED = "lipton wagyu angus condensed cool ranch dawn quick alkaline mint boba gum stage coffeemate kitkat sachet icecream fritolay something daughter son japan expires expiration frosting gift checkout".split(" ");
+const SEARCHED = "lipton wagyu angus condensed cool ranch dawn quick alkaline mint boba gum stage coffeemate kitkat sachet icecream fritolay something daughter son japan frosting gift checkout".split(" ");
 /** Words on our own packs that can also turn a sentence around: "Total" and "Gain" can't, "free" and "less" can. */
-const TURNS = new Set("go back less hold stay over was were off free lose pass drop cut out away left last enough stop skip without no not never keep covered".split(" "));
+const TURNS = new Set("go back less hold stay over was were off free lose pass drop cut out away left last enough stop skip without no not never keep covered stable".split(" "));
+/** The way people text. Each is safe only whole, so its words stay unknown anywhere else. */
+const TEXTING =
+  /\b(?:l(?:ol|mao)|ha(?:ha)+|yo|sup|he+y{2,}|hi{2,}|locker room|best[ -]?sellers?|how fast|call (?:me|us) back|(?:picture|photo|pic) of|surprise (?:my|our)|how does (?:it|this|ordering) work|fishing derby|(?:just )?checking (?:if|on|prices?)|came in (?=on|yet|today|this)|inquiring|can finally (?=stock|buy|order|get|carry)|(?:i|we) can put in|any way to get|(?:he|she) (?:wants|needs|loves|likes)|swing by|(?:any|a|by) chance (?:you|u|ya|of getting|to get)|(?:just|finally) opened (?:a|an|my|our|up)|(?:we.?re|i.?m|we are|i am) doing (?:a|an|our)|(?:un)?till? (?:i|we) get off work|(?:to )?put (?:by|near|next to|on) the (?:register|counter|shelf|shelves)|para sa|(?:candy|dessert|snack|gift|drinks?|kids|buffet) table|expir(?:y|ation) dates?|when (?:do|does|will) (?:[\\w'’]+ ){1,5}expire|(?:senior|community|youth|day ?care|child ?care) center|(?:breakfast|lunch|meal|school|feeding) program)\b/gi;
+/** A clause that asks for something. */
+const ASKS =
+  /\b(?:need|want|wanna|looking (?:for|4)|(?:can|could|may) (?:i|we|u|you) (?:please |pls )?(?:get|have|order|bring|send|add)|got any|(?:do|does) (?:you|u|ya|y['’]?all)(?: guys)? (?:have|got|sell|carry|stock)|(?:you|u) (?:have|got)|how much|price|quote|order(?:ing)?|like to (?:get|order|buy)|\d+ ?(?:x|cs|cases?|box(?:es)?|bottles?|bags?|packs?|trays?|tubs?|cartons?))\b/i;
+/** Small talk with one of these may be about what's asked for next: "they were stale", "that brand". */
+const BACK = /\b(?:it|its|it['’]s|they|them|these|this|that|those|ones?|same|either|neither|above|below|following|if|unless|until|when|but)\b/i;
 const latin = (text: string) => text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").match(/[a-z]+/g) ?? [];
 const ours = new WeakMap<readonly Product[], Set<string>>();
 function ownWords(products: readonly Product[]): Set<string> {
@@ -468,7 +476,7 @@ function ownWords(products: readonly Product[]): Set<string> {
 }
 /** Every word is one people use to look for things or to order them, or is on our list. Anything else might mean the opposite. */
 function plainly(products: readonly Product[], text: string, started: boolean): boolean {
-  const said = text.replace(/\bnot salted\b/gi, "unsalted").replace(ORDER_NO, " ").replace(/\bchocolate[ -]covered\b/gi, "chocolate");
+  const said = text.replace(/\bnot salted\b/gi, "unsalted").replace(ORDER_NO, " ").replace(TEXTING, " ").replace(/\bshelf[ -]stable\b/gi, " ").replace(/\bchocolate[ -]covered\b/gi, "chocolate");
   // The kit reads Latin letters. Other writing beside something we list could say anything about it.
   if (/(?!\p{Script=Latin})\p{L}/u.test(text)) return false;
   // One word is a name, however it's spelled. It takes two to say no.
@@ -477,7 +485,19 @@ function plainly(products: readonly Product[], text: string, started: boolean): 
   const last = started ? latin(text).at(-1) : undefined;
   const knows = (word: string) => known.has(word) || (word === last && [...known].some((w) => w.startsWith(word)));
   const listed = (part: string) => (({ items, like }) => items.length + like.length > 0)(look(products, part));
-  return unsureWords(said, knows, splitOrder(said, printedFoods(products)), listed).length === 0;
+  const plainIn = (part: string) => unsureWords(part, knows, splitOrder(part, printedFoods(products)), listed).length === 0;
+  if (plainIn(said)) return true;
+  // "Our dishwasher broke so we need more dish liquid": small talk that names nothing of ours, then a plain request.
+  // Only in that order: what follows a request could still take it back.
+  const clauses = said.split(/[.,;!?\n]+|\s(?:so|because|cuz|coz)\s/i).filter((clause) => /\p{L}/u.test(clause));
+  let asked = false;
+  for (const clause of clauses) {
+    if (listed(clause)) {
+      if (!ASKS.test(clause) || !plainIn(clause)) return false;
+      asked = true;
+    } else if (!plainIn(clause) && (asked || BACK.test(clause))) return false;
+  }
+  return asked;
 }
 
 export function find(products: readonly Product[], query: string): Found {
@@ -510,6 +530,26 @@ function understood(text: string): boolean {
   const words = list(inEnglish(text.replace(DATE, " ").replace(CLOCK, " ").replace(SIZE, " ").replace(AMOUNT, " ").replace(CHATTER, " ").replace(ORDER, " ")));
   const says = words.filter((w) => !SMALL.has(w) && !CUT.has(w));
   return says.length > 0 && says.every((w) => OTHER.has(w) || dietRequest(`no ${w}`) !== null);
+}
+
+/** "We ran out of ketchup again, can someone bring a box": in a long message, the things on our list that it names. */
+function named(products: readonly Product[], text: string): Product[] {
+  const words = list(text);
+  // "What do you have, -1 L": a size turned down, which only the list of names can't see.
+  if (words.length < 4 || words.length > MOST_WORDS || /(?:^|[\s,])non?[ -]?\d|(?:^|[\s,])-\s?\d/i.test(text)) return [];
+  const got: Product[] = [];
+  for (let from = 0; from < words.length; from++) {
+    for (let size = Math.min(3, words.length - from); size > 0; size--) {
+      const part = words.slice(from, from + size);
+      if (part.some((w) => SMALL.has(w)) || HARDWARE.has(words[from + size] ?? "")) continue;
+      const hits = findOne(products, part.join(" "));
+      if (hits.respelled || hits.started || hits.items.length === 0) continue;
+      got.push(...hits.items);
+      from += size - 1;
+      break;
+    }
+  }
+  return [...new Set(got)];
 }
 
 function look(products: readonly Product[], text: string): Found {
@@ -599,5 +639,6 @@ function look(products: readonly Product[], text: string): Found {
     const front = findOne(products, words.join(" "));
     if (!front.respelled && !front.started) like.push(...front.items);
   }
+  if (like.length === 0) like.push(...named(products, text));
   return result({ items: [], like, respelled: false, started: false }, false);
 }

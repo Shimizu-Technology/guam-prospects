@@ -15,7 +15,7 @@ import { AboutPage } from "./pages/About";
 import { ContactPage } from "./pages/Contact";
 import { HomePage } from "./pages/Home";
 import { MissingPage } from "./pages/Missing";
-import { placeIn, type Place } from "./places";
+import type { placeIn as PlaceIn, Place } from "./places";
 import site from "./site.json";
 import type { Shown } from "./Table";
 import "./theme.css";
@@ -28,7 +28,7 @@ if (/^\/mbi\/?$/.test(window.location.pathname)) {
   preload(src, { as: "image", fetchPriority: "high", ...(best && { imageSrcSet: best.srcSet, imageSizes: "100vw", type: best.type }) });
 }
 
-// The search is most of this site's code and only the list needs it, so Home doesn't wait for it.
+// Only the list page needs its own code, so Home doesn't wait for it.
 const loadRange = () => import("./pages/Range");
 const RangePage = lazy(() => loadRange().then(({ RangePage: Page }) => ({ default: Page })));
 if (window.location.pathname.startsWith("/mbi/range")) void loadRange().catch(() => {});
@@ -155,13 +155,33 @@ function officeFor({ island, saidThen }: Office, place: Place | undefined): Isla
   return island === null || island === place.office ? place.office : null;
 }
 
+// Reading a place out of a message takes the kit's word lists, so they come once a sheet could open, not with the page.
+let reader: typeof PlaceIn | undefined;
+const loadReader = () =>
+  import("./places").then(({ placeIn }) => {
+    reader = placeIn;
+    return placeIn;
+  });
+
 /** The shared sheet, with one question of ours at the top: which office answers. The number follows, and the form waits for it. */
 function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onPick: (office: Office) => void; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [text, setText] = useState(ask.question);
   const [asked, setAsked] = useState(false);
-  const place = placeIn(text);
+  const [placeIn, setPlaceIn] = useState(() => reader);
+  useEffect(() => {
+    if (placeIn) return;
+    let here = true;
+    loadReader().then(
+      (loaded) => here && setPlaceIn(() => loaded),
+      () => {},
+    );
+    return () => {
+      here = false;
+    };
+  }, [placeIn]);
+  const place = placeIn?.(text);
   const island = officeFor(picked, place);
   const office = island && (island === "cnmi" ? CNMI : GUAM);
   const contact = office ? { label: office.label, phone: office.phone.replace(" ", "\u00a0") } : { label: "The office you pick above" };
@@ -261,7 +281,7 @@ export default function MbiSite() {
   );
   // Fetched once this page is up, so the list opens at once.
   useEffect(() => {
-    const later = window.setTimeout(() => void loadRange().catch(() => {}), 3000);
+    const later = window.setTimeout(() => void Promise.all([loadReader(), loadRange(), import("./find")]).catch(() => {}), 3000);
     return () => window.clearTimeout(later);
   }, []);
   const path = pathname.replace(/\/+$/, "");

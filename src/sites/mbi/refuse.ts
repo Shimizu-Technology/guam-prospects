@@ -364,8 +364,8 @@ export function refusals(products: readonly Product[], text: string): Refusal {
       if (!join) break;
       let k = join.to;
       while (FILLER.has(at(k)) && !oneTerm(k, false)) k += 1;
-      // "No ketchup, any other sauce" wants the sauce.
-      if (!join.or && tokens.slice(join.to, k).some((t) => t.w === "other")) break;
+      // "No ketchup, any other sauce" wants the sauce. "No Doritos, need Lay's" wants the Lay's.
+      if (!join.or && tokens.slice(join.to, k).some((t) => /^(?:other|need|want|send|include)$/.test(t.w))) break;
       // "No mocha, carton or lavender" names a pack. "No mocha, 2 cartons of milk" starts the next line.
       const named = oneTerm(k, false);
       const pack = named !== undefined && (!isWord(named.to) || joinsAt(named.to) !== undefined);

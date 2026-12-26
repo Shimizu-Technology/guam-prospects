@@ -1,8 +1,8 @@
 import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
-import { find, type Found, type Service } from "../find";
-import { placeIn } from "../places";
+import type { find as Find, Found, Service } from "../find";
+import type { placeIn as PlaceIn } from "../places";
 import { ADDRESS, CNMI, CNMI_MAIL, GUAM, HOURS, KINDS, PRODUCTS, type Product } from "../hours";
 import { askAbout, askFor, kindsOf, pack, type Ask } from "../message";
 import { Painting } from "../Painting";
@@ -24,6 +24,20 @@ function Row({ product: p, found, ask }: { product: Product; found?: Found; ask:
     </li>
   );
 }
+
+// The word lists are most of this page's code, so the list shows first and the search follows.
+let finder: typeof Find | undefined;
+let reader: typeof PlaceIn | undefined;
+const loadFinder = () =>
+  Promise.all([import("../find"), import("../places")]).then(([{ find }, { placeIn }]) => {
+    reader = placeIn;
+    finder = find;
+    return find;
+  });
+if (new URLSearchParams(window.location.search).get("q")) void loadFinder().catch(() => {});
+
+/** What they typed, before the search is here to read it: nothing listed, nothing lost. */
+const unread = (text: string): Found => ({ text, items: [], like: [], respelled: false, started: false, whole: false, untold: false, unsure: false, known: false, refused: true, left: [], missing: [] });
 
 /** How many of each kind the full list opens with. */
 const FEW = 4;
@@ -100,7 +114,7 @@ const OFFICES = [
 
 /** Names the place they asked about, and gives that office's number when there's only one it could be. */
 function Answer({ service, text }: { service: Service; text: string }) {
-  const place = placeIn(text);
+  const place = reader?.(text);
   const office = OFFICES.find(({ id }) => id === place?.office);
   return (
     <div className="mbi-answer">
@@ -164,8 +178,27 @@ export function RangePage() {
   const looked = useDeferredValue(typed);
   const top = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const note = useRef<HTMLDivElement>(null);
 
-  const seenFor = useMemo(() => (looked ? find(PRODUCTS, looked) : undefined), [looked]);
+  const [find, setFind] = useState(() => finder);
+  const [lost, setLost] = useState(false);
+  const [wanted, setWanted] = useState(typed !== "");
+  useEffect(() => {
+    if (find) return;
+    let here = true;
+    const load = () =>
+      loadFinder().then(
+        (loaded) => here && setFind(() => loaded),
+        () => here && setLost(true),
+      );
+    const timer = window.setTimeout(load, wanted ? 0 : 2500);
+    return () => {
+      here = false;
+      window.clearTimeout(timer);
+    };
+  }, [find, wanted]);
+
+  const seenFor = useMemo(() => (looked ? (find?.(PRODUCTS, looked) ?? unread(looked)) : undefined), [find, looked]);
   // A sentence that might mean the opposite lists nothing until they ask to see it. A new search closes it again.
   const [shownFor, setShownFor] = useState("");
   const holding = Boolean(seenFor?.unsure) && shownFor !== looked;
@@ -201,7 +234,8 @@ export function RangePage() {
 
   let status = hour ? `${hour.name}: ${items.length} ${FROM}. Ask what’s in today.` : EVERYTHING;
   if (found) {
-    if (holding) status = "We may have read that wrong, so we haven’t guessed.";
+    if (!find) status = lost ? "The search didn’t load. Ask us." : "Looking…";
+    else if (holding) status = "We may have read that wrong, so we haven’t guessed.";
     else if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
     else if (items.length + like.length > 0) status = "These come closest. Your question goes as you typed it.";
     else if (within && found.items.length + found.like.length > 0) status = `None of these are listed under ${within.name}. Ask us.`;
@@ -221,7 +255,15 @@ export function RangePage() {
         Ask us
       </button>
       {holding && (
-        <button type="button" className="mbi-show" onClick={() => setShownFor(looked)}>
+        <button
+          type="button"
+          className="mbi-show"
+          onClick={() => {
+            setShownFor(looked);
+            // The button goes away, so the keyboard moves to the count above the list it opened.
+            note.current?.focus({ preventScroll: true });
+          }}
+        >
           Show what we matched
         </button>
       )}
@@ -255,7 +297,9 @@ export function RangePage() {
                 e.preventDefault();
                 save();
               }}
+              onFocus={() => setWanted(true)}
               onChange={(e) => {
+                setWanted(true);
                 setQuery(e.target.value);
                 setUnsaved(true);
               }}
@@ -292,7 +336,7 @@ export function RangePage() {
 
       <div className="mbi-wrap mbi-list">
         {found?.service && !holding && <Answer service={found.service} text={looked} />}
-        <div className="mbi-list-note" role="status">
+        <div className="mbi-list-note" role="status" ref={note} tabIndex={-1}>
           {(leftOut || status) && <p>{[leftOut, status].filter(Boolean).join(" ")}</p>}
           {!found && (
             <button type="button" className="mbi-button" onClick={() => ask({ title: "Ask a question", about: [], question: "" })}>

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { CASES, NEW_SEARCHES, NO_AGAIN } from "./find.cases.mjs";
+import { CASES, CHATTY, NEW_SEARCHES, NO_AGAIN, TRICKS } from "./find.cases.mjs";
 import { find, orderParts } from "./find.ts";
 import { askAbout, askFor, fullName } from "./message.ts";
 import { placeIn } from "./places.ts";
@@ -418,6 +418,22 @@ test(`${NOT_PLAIN.length + SAID.length} sentences that might mean no list nothin
   assert.ok(NOT_PLAIN.length > 180);
   const shown = [...NOT_PLAIN, ...SAID].flatMap((line) => SIX.map((item) => line.replaceAll("X", item))).filter((typed) => (({ items, like, unsure }) => items.length + like.length > 0 && !unsure)(find(products, typed)));
   assert.deepEqual(shown, []);
+});
+test("a no stops where they say what they need", () => {
+  for (const typed of ["no Doritos, need Lay's", "no Doritos, want Lay's and ketchup", "don't send Doritos, send Lay's"]) {
+    const { items, like, left } = find(products, typed);
+    const brands = [...items, ...like].map(({ brand }) => brand);
+    assert.ok(brands.includes("Lay's") && !brands.includes("Doritos"), typed);
+    assert.deepEqual(left, ["Doritos"], typed);
+  }
+});
+test("orders written the way people text them stay open", () => {
+  const held = CHATTY.filter((typed) => find(products, typed).unsure);
+  console.log(`${held.length} of ${CHATTY.length} chatty orders held back`);
+  assert.ok(held.length / CHATTY.length < 0.1, held.join("; "));
+});
+test("small talk before a request that isn't one keeps the list closed", () => {
+  assert.deepEqual(TRICKS.filter((typed) => { const { items, like, unsure } = find(products, typed); return items.length + like.length > 0 && !unsure; }), []);
 });
 test("ordinary searches are never held back", () => {
   const plain = [...new Set([...CASES.map(([typed]) => typed), ...NEW_SEARCHES.map(([typed]) => typed), ...names])].map((typed) => find(products, typed)).filter(({ items, like }) => items.length + like.length > 0);
