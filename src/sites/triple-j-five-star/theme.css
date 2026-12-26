@@ -705,8 +705,12 @@
   .fs-show .fs-face {
     align-self: start;
   }
+  /* On its own line under all three, so the buttons below stay level. */
   .fs-show .fs-face a {
+    display: block;
+    width: fit-content;
     padding-block: 11px;
+    margin-block: -6px -11px;
     color: inherit;
     text-decoration: underline 2px var(--gold);
     text-underline-offset: 4px;
@@ -2002,6 +2006,10 @@
       grid-template-columns: 1.9fr 1fr;
       align-items: start;
       gap: 72px;
+    }
+    /* Its first line starts level with the top of the heading's letters. */
+    .fs-who .fs-wrap > div {
+      padding-top: 10px;
     }
     .fs-names {
       padding-block: 88px 72px;
