@@ -2,6 +2,7 @@
 import { dietRequest } from "../src/kit/diet.ts";
 
 const YES = {
+  "cake without walnts": "walnut", "cake without peenuts": "peanut", "donuts no cocnut": "coconut", "no choclate": "chocolate", "bread without peecans or walnts": "pecan walnut", "no shrmp": "shrimp", "without almnds and eggs": "almond egg", "rolls apart from coconut": "coconut", "donuts besides chocolate": "chocolate", "my wife hates coconut": "coconut",
   "cookies don't show peanuts": "peanut", "cookies no pnut": "peanut", "no pnuts": "peanut", "don't give me pork": "pork", "please don’t list eggs": "egg", "muffins w/o eggs": "egg", "cookies w/o peanuts": "peanut",
   "egg gives him hives": "egg", "coconut makes her sick": "coconut", "he breaks out from peanuts": "peanut", "coconut sensitivity": "coconut", "milk reaction": "milk", "reaction to eggs": "egg", "sensitive to msg": "msg", "nuts give my son a rash": "nut",
   "my mom hates coconut": "coconut", "can't stand coconut": "coconut", "sans coconut": "coconut", "coconut? no thanks": "coconut", "dad hates chocolate cake": "chocolate", "not a fan of onions": "onion", "my kid hates nuts, cookies for Friday": "nut", "pork not allowed": "pork", "we don't like pork": "pork",
@@ -28,6 +29,7 @@ const YES = {
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
 const NO = [
+  "muffins no batter", "no better price", "no floor display", "no daily delivery", "no later than Friday", "no longer need chicken", "without charge", "no paper cups", "besides chicken I need rice", "no scallions", "no gelato", "no additional items", "without shrink wrap", "no cashier", "no crates", "no white bread", "no carton", "no matter what", "no flavor", "no sauce", "no cinnamon", "no stock",
   "pnut butter", "don't give up", "show me chicken", "please don't show prices", "list of eggs you carry",
   "sick of waiting for my order", "sensitive to light", "I hate waiting, 10 cases chicken", "is the chicken not good", "customers react to samples",
   "do you guys have eggs", "do your stores have milk", "do they have pork", "do the hotels have eggs", "does your Harmon store have nuts", "do you still have chicken", "do you not have pork", "why do you not have shrimp",
