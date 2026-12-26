@@ -72,7 +72,7 @@ function rules(query, answer) {
       for (const id of cup.ids) {
         const right = LISTED.get(id);
         for (const lid of shown) if (!right.includes(lid)) bad.push(`${codeOf(lid)} under ${codeOf(id)}`);
-        if (!/\b(?:not|no|without|except)\b/i.test(raw)) for (const lid of right) if (!shown.includes(lid)) bad.push(`${codeOf(lid)} missing under ${codeOf(id)}`);
+        if (!/\b(?:not|no|without|except|nothing|omit|avoid|free|out|skip|want)\b/i.test(raw)) for (const lid of right) if (!shown.includes(lid)) bad.push(`${codeOf(lid)} missing under ${codeOf(id)}`);
         if ((cup.mm ?? 0) !== rimOf(items.find((each) => each.id === id))) bad.push(`${codeOf(id)} at ${cup.mm} mm`);
       }
       for (const ids of [cup.ids, ...cup.lids]) {
@@ -618,6 +618,32 @@ for (const odd of ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽",
     wrong.push(`${query.slice(0, 40)}: ${error.message}`);
   }
   if (Date.now() - from > 1500) wrong.push(`${query.slice(0, 40)}: ${Date.now() - from} ms`);
+}
+
+/* ---------- 8c-1. What's ruled out is never shown ---------- */
+const HAS = { latex: /latex/i, foam: /foam/i, styrofoam: /foam/i, plastic: /\bplastic\b/i, paper: /^(?!.*paper[- ]wrapped)(?=.*\bpaper\b)/i, bagasse: /bagasse/i, karat: /\bkarat\b/i, cambro: /cambro|camwear/i, black: /\bblack\b/i, clear: /\bclear\b/i, vinyl: /vinyl/i, dome: /dome/i };
+let ruled = 0;
+for (const [kind, words] of Object.entries({ gloves: ["latex", "vinyl"], cups: ["foam", "styrofoam", "plastic", "paper", "clear"], plates: ["foam", "bagasse", "paper"], "takeout boxes": ["styrofoam", "plastic", "bagasse"], "trash bags": ["black", "clear"], tumblers: ["Cambro", "clear"], napkins: ["Karat"], tongs: ["Cambro", "plastic"], straws: ["paper", "Karat"], "16 oz cups with lids": ["foam", "paper", "plastic", "dome", "black"], "lid for a 12 oz cup": ["styrofoam", "clear", "Karat"], "C-KC16 with lids": ["dome"] })) for (const word of words) {
+  const has = (one) => HAS[word.toLowerCase()].test(one.title);
+  for (const query of [`${kind}, nothing with ${word}`, `${kind} nothing with ${word}`, `${kind} omit ${word}`, `omit ${word} ${kind}`, `${kind}, avoid ${word}`, `avoid ${word}, ${kind}`, `${word}-free ${kind}`, `leave out ${word}, ${kind}`, `${kind} leave out ${word}`, `keep the ${word} out, ${kind}`, `${kind}, no ${word}`, `${kind}, not ${word}`, `${kind} without ${word}`, `${kind} but not ${word}`, `${kind}, skip ${word}`, `${kind}, don't want ${word}`, `2 cases ${kind} avoid ${word}, 3 cases C-KC16`, `2 cases ${kind}\n3 cases forks\nno ${word} please`]) {
+    // "Omit dome 16 oz cups" isn't something anyone writes.
+    if (/^omit/.test(query) && /lid/.test(kind)) continue;
+    count += 1;
+    ruled += 1;
+    const answer = search(query);
+    for (const bad of rules(query, answer)) wrong.push(`${query}\n    ${bad}`);
+    const own = answer.parts ? answersIn(answer).filter((one) => !/^(?:3 cases )?(?:C-KC16|forks)$/.test(one.core.replace(/ not .*$/, ""))) : [answer];
+    const shown = own.flatMap((one) => [...groups(one).flat(), ...(one.chart?.cups ?? []).flatMap((cup) => [...(word === "dome" || word === "black" ? [] : [cup.ids[0]]), ...(word === "dome" || word === "black" ? cup.lids.flat() : [])].map((id) => items.find((it) => it.id === id)))]);
+    const slip = shown.find((one) => has(one) && !(word === "plastic" && !/plastic/i.test(one.title)));
+    if (slip) wrong.push(`${query}: shows ${slip.title}`);
+    if (askAnyway(answer).question !== query) wrong.push(`${query}: not sent as typed`);
+  }
+}
+// Every word the list can't place still gets a way to ask, and never the whole list.
+for (const word of ["hello", "the", "a", "please", "ok", "thanks", "2", "what", "zebra", "asdf", "?", "..."]) {
+  count += 1;
+  const answer = search(word);
+  if (answer.found.length > 60 || (!everything(answer).length && !answer.head) || (everything(answer).length && !answer.left)) wrong.push(`${word}: ${answer.found.length} rows, "${answer.head}"`);
 }
 
 /* ---------- 8c. Every code with an amount, a date and a second code ---------- */

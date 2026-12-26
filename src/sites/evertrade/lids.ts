@@ -44,6 +44,8 @@ const STYLE = list<(kind: Kind) => boolean>({
   straw: (k) => k === "straw" || k === "flat" || k === "dome",
 });
 const SAID_AS = list<string>({ domed: "dome", domes: "dome", sippy: "sipper", sip: "sipper", hole: "straw", holes: "straw", slot: "straw", straws: "straw" });
+/** Makers printed in a name. */
+const BRAND = /^(?:karat|dart|convermex)$/;
 /** Words that say nothing about which cup or lid. */
 const QUIET = new Set(
   ("for the a an of my our your to go takeaway takeout with and or that which what whats fit fits fitting goes on oz mm in size sized rim rims disposable drink drinks beverage use used please kind type types need needs i we it its this these those " +
@@ -125,7 +127,7 @@ function read(query: string): Reading {
       const ids = lidByCode(name) ?? (cup === undefined ? undefined : [cup]);
       const word = SAID_AS[name] ?? name;
       if (ids) out.banned.push(...ids);
-      else if (STYLE[word] || /^(?:white|black)$/.test(word) || MATERIAL.some(([test]) => test.test(word))) out.anti.push(word);
+      else if (STYLE[word] || /^(?:white|black)$/.test(word) || BRAND.test(word) || MATERIAL.some(([test]) => test.test(word))) out.anti.push(word);
       else return all;
     }
     return " ";
@@ -363,10 +365,11 @@ export function chartFor(query: string): Chart | null {
   if (!cups.length && !sold.length) PAIRS.filter((cup) => cup.lids.some((ids) => lidCodes.some((lid) => lid.includes(ids[0]!)))).forEach(add);
   const out = (id: number) => ask.banned.includes(id) || ask.anti.some((word) => (STYLE[word] ? STYLE[word]!(LID_KIND.get(id)!) : new RegExp(`, ${word}$`, "i").test(item(id).title)));
   const barred = ask.anti.flatMap((word) => MATERIAL.find(([test]) => test.test(word))?.[1] ?? []);
+  const brands = ask.anti.filter((word) => BRAND.test(word));
   /** The kind of lid they asked for comes first. All the others listed for the cup stay. */
   const first = (ids: number[]) => Number(!(lidCodes.some((lid) => lid.includes(ids[0]!)) || (ask.style.length > 0 && ask.style.every((word) => STYLE[word]!(LID_KIND.get(ids[0]!)!)))));
   const rows = cups
-    .filter((cup) => !barred.includes(cup.family) && cup.ids.some((id) => !ask.banned.includes(id)))
+    .filter((cup) => !barred.includes(cup.family) && !brands.some((word) => new RegExp(`\\b${word}\\b`, "i").test(item(cup.ids[0]!).title)) && cup.ids.some((id) => !ask.banned.includes(id)))
     .map((cup) => ({ ...cup, ids: cup.ids.filter((id) => !ask.banned.includes(id)), lids: cup.lids.map((ids) => ids.filter((id) => !out(id))).filter((ids) => ids.length).sort((a, b) => first(a) - first(b)) }));
   // A size alone ("C-KDL516 24 oz") brings the kind of cup that lid is for first.
   const byCode = clauses.flatMap((one) => one.cups);

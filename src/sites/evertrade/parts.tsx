@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { BASE, bagGap, CONTACT, item, nameOf, noteOf, packOf, rowName, useAsk, type Item, type Subject } from "./lib";
-import { GENERIC, versionOf, type CupLids } from "./pairs";
+import { GENERIC, PAIRS, versionOf, type CupLids } from "./pairs";
 import { askFor, askForCode, askForPair, codesAsked, type Answer } from "./search";
 import { useGuamNow } from "../../kit/guam-clock";
 
@@ -281,7 +281,8 @@ export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: An
           })}
         </ul>
       ) : (
-        <p className="cup-none">No lid listed. Ask.</p>
+        // A lid the buyer ruled out is still on the list.
+        <p className="cup-none">{PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
       )}
     </section>
   );
