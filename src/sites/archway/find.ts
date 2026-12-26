@@ -814,7 +814,7 @@ function order(parts: string[], typed: string, { out, printed, accounts, exactly
 
 /** Not about a product, but plain all the same: printing, the account, the shop. Nothing here can turn a sentence around. */
 const OFFICE = words(
-  "artwork art design designs designer proof proofs mockup mockups ink inks vector pdf png jpg file files pantone font fonts layout turnaround setup sided side sides wrap wraparound print prints preprinted blank emboss embossed sticker stickers label labels po purchase receipt receipts statement w9 net tax exempt gsa bid bids schedule standing recurring refill refills menu signature opening grand launch setup install model serial warranty manual voltage volt volts amp amps watt watts plumbed countertop portable tablet tablets btl btls brew percent mt rost ceremonial ok okay wife husband son daughter that fit fits added seat seats seater bazaar try trying combo giveaway giveaways hyatt hilton nikko dusit westin",
+  "artwork art design designs designer proof proofs mockup mockups ink inks vector pdf png jpg file files pantone font fonts layout turnaround setup sided side sides wrap wraparound print prints preprinted blank emboss embossed sticker stickers label labels po purchase receipt receipts statement w9 net tax exempt gsa bid bids schedule standing recurring refill refills menu signature opening grand launch setup install model serial warranty manual voltage volt volts amp amps watt watts plumbed countertop portable tablet tablets btl btls brew percent mt rost ceremonial ok okay wife husband son daughter that fit fits added seat seats seater bazaar try trying combo giveaway giveaways hyatt hilton nikko dusit westin locked unlocked door doors gate gates entrance knock honk ring bell doorbell park loading dock unload guard security building floor suite apt upstairs downstairs",
 );
 const SAYABLE = new Set(
   [
@@ -849,7 +849,8 @@ function doubtful(query: string): string[] {
     const faulty = machine && FAULT.test(part);
     const knows = (word: string) => (machine && ABOUT_MACHINES.has(word)) || (faulty && (BREAKS.has(word) || /^(?:up|down)$/.test(word))) || (diet && ABOUT_DIET.has(word)) || tidy(word).every((w) => SAYABLE.has(w) || SAYABLE.has(single(w))) || nearlyOurs(word);
     const goods = heard.some((w) => GOODS.has(w) || PRINT.has(w));
-    const plain = part.replace(SUGAR_FREE, " ").replace(/\bloose (?=tea|leaf|or\b)/gi, "");
+    // Nothing here is 25 letters long, and trying every spelling of it would hold up the page.
+    const plain = part.replace(/[a-z]{25,}/gi, "qz").replace(SUGAR_FREE, " ").replace(/\bloose (?=tea|leaf|or\b)/gi, "").replace(/\b(?:leave (?:it|them|everything) )?(?:at|by|to|in|through) (?:the |our )?(?:front|back|side|rear)\b/gi, " ");
     // A few strange words with an amount are an item that isn't listed. Without one they're a remark: "taro, meh".
     return unsureWords(plain, knows, [plain], () => item || machine || goods || !/\d/.test(part));
   });

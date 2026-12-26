@@ -670,6 +670,9 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
   };
   for (const q of REMARKS) if (shows(q).length > 0) note(q, `shows ${shows(q)[0]}`);
   for (const q of PLAINLY) if (find(q).unsure) note(q, `is held back over “${find(q).unsure!.join(", ")}”`);
+  // Where to leave an order is part of it.
+  const NOTE = "5 cases taro, 2 cases vanilla syrup";
+  for (const q of [LONG, `${NOTE}, call when you are here, the front is locked`, `${NOTE}, leave it at the back door`, `${NOTE}. Ring the bell at the side gate`, `${NOTE}, loading dock is at the back of the building`, `${NOTE}, guard will open the gate`]) if (find(q).unsure) note(q, `is held back over “${find(q).unsure!.join(", ")}”`);
   const [refusals, plain] = [kitList("NOT_PLAIN"), kitList("PLAIN")];
   if (refusals.length < 150 || plain.length < 25) note("scripts/plain-check.mjs", "can't be read");
   for (const item of SIX) {
