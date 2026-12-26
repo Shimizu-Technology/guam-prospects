@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import "./kit.css";
 
@@ -76,15 +76,21 @@ export function ConceptShell({
     return () => window.removeEventListener("scroll", remember);
   }, [key]);
 
-  useEffect(() => {
+  // A layout effect, so it runs before the page's own effects. A page that goes to one of its parts
+  // when it opens would otherwise be sent back to the top.
+  useLayoutEffect(() => {
     // The first load keeps the browser's own focus and scroll position.
     const before = shown;
     shown = { key, pathname };
     if (!before || before.key === key) return;
     const newPage = before.pathname !== pathname;
     const section = cameBack || !hash ? null : document.getElementById(decodeURIComponent(hash.slice(1)));
-    // A filter or search that changes only the address leaves the visitor where they are.
-    if (!newPage && !cameBack && !section) return;
+    // A filter or search that changes only the address leaves the visitor where they are. Nothing
+    // scrolls, so record the place here or Back to this entry would go to the top.
+    if (!newPage && !cameBack && !section) {
+      scrollByEntry.set(key, window.scrollY);
+      return;
+    }
     const top = cameBack ? (scrollByEntry.get(key) ?? 0) : 0;
     const go = () => (section ? section.scrollIntoView({ behavior: "instant" }) : window.scrollTo(0, top));
     go();
