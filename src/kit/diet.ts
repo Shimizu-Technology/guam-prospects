@@ -42,9 +42,9 @@ const FOODS = new Set(
 const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg".split(" "));
 
 const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
-  "vegan vegetarian pescatarian gluten meatless").split(" ");
+  "vegan vegetarian pescatarian gluten meatless muslim islamic jewish hindu jain passover ramadan").split(" ");
 /** Real words one slip away from a word above. */
-const NOT_SUITABLE = new Set(["vegas", "began", "energy", "alleged", "glutes", "median"]);
+const NOT_SUITABLE = new Set(["vegas", "began", "energy", "alleged", "glutes", "median", "muslin", "hind", "jean", "jeans", "jains"]);
 
 const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "contain", "contains", "include", "includes"]);
