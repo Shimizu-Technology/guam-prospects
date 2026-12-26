@@ -60,7 +60,7 @@ export function AskPage() {
     if (draft.about === ask.about) return draft.off && change(putBack(draft));
     if (draft.about !== null || !theirs) return setDraft(others.find((d) => d.about === ask.about) ?? drafts.open(ask));
     drafts.drop(draft);
-    change({ ...draft, about: ask.about, start: "", suggest: SIZES });
+    change({ ...draft, about: ask.about, start: "", suggest: SIZES, ours: undefined });
   }
   /** Where the keyboard goes when the form comes back. Nowhere, if they pressed something else to get here. */
   const next = useRef<Landing>("preview");

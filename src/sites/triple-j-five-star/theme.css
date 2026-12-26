@@ -449,7 +449,7 @@
   .fs-stage[data-moving]:not([data-held]) .fs-grip::before {
     content: "";
     position: absolute;
-    inset: -80px;
+    inset: min(-80px, -20cqw);
     border-radius: 50%;
   }
   .fs-stage[data-held] .fs-grip {

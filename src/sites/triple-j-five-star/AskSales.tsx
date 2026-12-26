@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { Drafts, itemLine, putBack, takeOff, type Ask, type Draft } from "./ask";
+import { addOurs, Drafts, itemLine, putBack, takeOff, write, type Ask, type Draft } from "./ask";
 import { elsewhere, ISLANDS, tapped } from "./island";
 
 /** Their words name one island and the form says the other. Both screens say so, and one tap fixes it. */
@@ -62,7 +62,7 @@ export function QuestionForm({ draft, onDraft, landing, onPreview }: { draft: Dr
     if (landing === "question") form.current?.querySelector("textarea")?.focus();
   }, [landing]);
   const set = (change: Partial<Draft>) => onDraft({ ...draft, ...change });
-  const { text, island } = draft;
+  const { text, island, suggest } = draft;
   const item = itemLine(draft);
   /** The button that was tapped is gone, so they carry on in the box. */
   const andWrite = (next: Draft) => {
@@ -118,15 +118,15 @@ export function QuestionForm({ draft, onDraft, landing, onPreview }: { draft: Dr
       </fieldset>
       <WrongIsland draft={draft} onDraft={onDraft} />
       <Field label="Your question" hint={draft.start && !draft.off ? undefined : "Name the cut or brand, how much, and when."} missing={blank(text) && "Write your question."}>
-        {(state) => <textarea name="question" rows={3} required value={text} onChange={(e) => set({ text: e.target.value })} {...state} />}
+        {(state) => <textarea name="question" rows={3} required value={text} onChange={(e) => onDraft(write(draft, e.target.value))} {...state} />}
       </Field>
-      {draft.suggest && !text.includes(draft.suggest) && (
+      {suggest && !draft.off && !text.includes(suggest) && (
         <button
           type="button"
           className="kit-suggest"
-          onClick={() => andWrite({ ...draft, text: [text.trimEnd(), draft.suggest].filter(Boolean).join("\n") })}
+          onClick={() => andWrite(addOurs(draft, suggest))}
         >
-          Add “{draft.suggest}”
+          Add “{suggest}”
         </button>
       )}
       <Field label="Your business" missing={blank(draft.business) && "Add your business name."}>

@@ -749,8 +749,8 @@ free delivery | none; see office
 free range eggs | no row
 no 10 can tomatoes | no row
 no. 5126 | none; start from the ten
-we have no more beef | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
-no eggs left, need 5 cases | no row
+we have no more beef | none; can't tell
+no eggs left, need 5 cases | none; can't tell
 need 5 cases of eggs, no rush | no row
 fat free milk | ~ pauls california-sunshine
 sugar free syrup | none; can't tell
@@ -777,7 +777,7 @@ wireless | none; start from the ten
 cheese pizza | no row
 can't find corned beef | no row; start from the ten
 do not deliver to Tumon | none; on Guam; see office
-free chicken sample | ~ tyson; see office
+free chicken sample | none; can't tell; see office
 chicken but not today | ~ tyson
 notebook | none; start from the ten
 nonstick pan | no row
@@ -787,11 +787,11 @@ does the brisket contain peanuts | none; can't tell
 is there pork in the hot dogs | none; can't tell
 brisket not ribeye | ~ brisket
 ribeye no bone | ~ ribeye rib-roast tomahawk
-no brisket today? | none
+no brisket today? | none; can't tell
 no, brisket please | none; can't tell
 fries no salt | ~ simplot; can't tell
 walang baboy na longganisa | none; can't tell
-wala bang baka | none; start from the ten
+wala bang baka | none; can't tell
 chicken wings no sauce | none; can't tell
 milk and chocolate milk | ~ pauls california-sunshine
 2 cases milk and chocolate milk | ~ pauls california-sunshine
@@ -850,7 +850,7 @@ kadun kåtne | no row; start from the ten
 sinigang | no row; start from the ten
 salmon fillets 20 lb | no row
 2 cases of chicken, no Tyson | no row
-no Kraft | none
+no Kraft | none; can't tell
 milk but not Pauls | ~ california-sunshine
 2 cases of tinala katne | = brisket
 2 boxes of loco moco | = patties
@@ -953,11 +953,11 @@ Kraft, nothing with dairy | none; can't tell
 nothing with dairy | none; can't tell
 Kraft, omit Tyson | ~ kraft
 Kraft, avoid Tyson | ~ kraft
-omit Tyson | none
-avoid Tyson | none
-Tyson-free | none
+omit Tyson | none; can't tell
+avoid Tyson | none; can't tell
+Tyson-free | none; can't tell
 Tyson free chicken | no row
-keep Tyson out | none
+keep Tyson out | none; can't tell
 chicken, stay away from Tyson | no row
 leave out beef stew | none; can't tell
 no milk | none; can't tell
@@ -1049,7 +1049,7 @@ is your beef halal certified | none; can't tell
 steak but no tomahawk | ~ ribeye strip t-bone tenderloin
 cheese, not kraft | no row
 ribeye, hold the short ribs | ~ ribeye rib-roast tomahawk; also hold
-anything except hormel | none
+anything except hormel | none; can't tell
 skip the tyson, just hereford | ~ hereford
 2 cs fries, 1 cs nuggets, 4 cs ice cream | ~ simplot tyson dreyers
 brisket + eggs + rice for Sunday brunch | ~ brisket; also eggs, rice for Sunday brunch
@@ -1058,3 +1058,118 @@ do you deliver to Tinian | none; see office
 what are your hours | none; see office
 can I open a wholesale account | none; see office
 do you supply Andersen commissary | none; see supply
+no brisquet, just ribeye | ~ ribeye rib-roast tomahawk
+without tysn, need nuggets | no row
+no hormle please | none; can't tell
+steak but no tomahok | none; can't tell
+no tenderlion for me | none; can't tell
+no Tyson for us | none; can't tell
+no brisket or ribeye for me | none; can't tell
+no brisket, ribeye or tomahawk | none; can't tell
+no brisket, no ribeye, need short rib | ~ short-rib
+2 cases ribeye (no Tyson), 3 cases Kraft | ~ ribeye rib-roast kraft tomahawk
+2 cases ribeye (no brisket), 3 cases Kraft | ~ ribeye rib-roast kraft tomahawk
+send everything on the list but the brisket | none; can't tell
+ditch the Kraft | none; can't tell
+Kraft is off the menu, need Pauls | none; can't tell
+cancel the brisket, keep the ribeye | none; can't tell
+swap the ribeye for tri-tip | none; can't tell
+replace Tyson with Hormel | none; can't tell
+stop sending Kraft | none; can't tell
+86 the brisket | none; can't tell
+we are done with Tyson | none; can't tell
+my chef hates short rib | none; can't tell
+not a fan of Hormel, what else | none; can't tell
+anything apart from tomahawk | none; can't tell
+steaks besides ribeye | none; can't tell
+Hormel makes my kids sick | none; can't tell
+nix the hot dogs | none; can't tell
+brisket is a no-go, tri-tip instead | none; can't tell
+w/out brisket | none; can't tell
+steaks -ribeye | none; can't tell
+n0 brisket | none; can't tell
+neither brisket nor ribeye | none; can't tell
+leave the tomahawk off | none; can't tell
+remove Simplot from my order | none; can't tell
+scratch the T-bone, make it strip loin | none; can't tell
+hold the Kraft | none; can't tell
+hold off on the brisket | none; can't tell
+can't have Saag's | none; can't tell
+never again Tyson | none; can't tell
+Tyson? no thanks | none; can't tell
+ribeye yes, brisket no | none; can't tell
+brisket not needed this week, just patties | none; can't tell
+instead of tenderloin give me strip | ~ strip
+prefer Hormel over Tyson | none; can't tell
+everything minus the ribeye roast | none; can't tell
+we no longer want Pauls | none; can't tell
+please dont send any more Nathan's | none; can't tell
+brisket: none | none; can't tell
+zero brisket, 4 cases ribeye | none; can't tell
+I don't want no brisket | none; can't tell
+too much brisket last time, less please | ~ brisket
+enough with the brisket | none; can't tell
+fed up with Tyson, got others? | none; can't tell
+switching from Tyson to something else | none; can't tell
+got anything other than Dreyers | none; can't tell
+exclude cab | none; can't tell
+only ribeye | ~ ribeye rib-roast tomahawk
+no rush on the brisket | ~ brisket
+brisket, no later than Friday | = brisket
+no problem with Tyson | ~ tyson
+why don't you have ribeye | ~ ribeye rib-roast tomahawk
+Kraft is off the menu, need Pauls | none; can't tell
+we are done with Tyson | none; can't tell
+hold off on the brisket | none; can't tell
+enough with the brisket | none; can't tell
+fed up with Tyson, got others? | none; can't tell
+switching from Tyson to something else | none; can't tell
+brisket, no later than Friday | = brisket
+no Tyson for us | none; can't tell
+milk but not the Pauls one | ~ california-sunshine
+any beef that isn't ribeye | ~ tenderloin brisket tomahawk patties rib-roast strip tri-tip t-bone short-rib cab
+quit sending us Tyson | none; can't tell
+Tyson is a hard pass | none; can't tell
+can you take Kraft off | none; can't tell
+we stopped using Hormel | none; can't tell
+lose the brisket | none; can't tell
+less brisket, more ribeye | ~ brisket ribeye rib-roast tomahawk
+forget the brisket | none; can't tell
+forget about ribeye, tri-tip only | none; can't tell
+don't bother with the T-bone | none; can't tell
+nobody here eats short rib | none; can't tell
+no more Tyson | none; can't tell
+no one orders brisket anymore | none; can't tell
+tired of brisket | none; can't tell
+allergic to Kraft cheese | none; can't tell
+drop Simplot | none; can't tell
+Simplot not wanted | none; can't tell
+void Pauls | none; can't tell
+pass on the ribeye | none; can't tell
+strip loin rather than ribeye | ~ strip
+nada Tyson | none; can't tell
+we no like Tyson | none; can't tell
+not feeling the ribeye today | none; can't tell
+please leave Kraft out of it | none; can't tell
+brisket is not for us | none; can't tell
+anything Hormel is a problem for my guests | none; can't tell
+rather not get Tyson | none; can't tell
+we'd prefer if it wasn't Tyson | none; can't tell
+no can do on the tomahawk | none; can't tell
+keep ribeye off the truck | none; can't tell
+take the t-bone away | none; can't tell
+strike the short rib | none; can't tell
+deduct 1 case Kraft | none; can't tell
+return the brisket | ~ brisket; see office
+too fatty, no brisket pls | none; can't tell
+all steaks sans tomahawk | none; can't tell
+Pauls? nope | none; can't tell
+negative on the Pauls | none; can't tell
+no Saags or Nathans, just Hormel | ~ hormel
+ribeye instead of tri tip | ~ ribeye rib-roast tomahawk
+every cut but short rib | none; can't tell
+beef, though not the brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+I didn't order Kraft | none; can't tell
+can we do without the ribeye roast | none; can't tell
+exclude brisket & tri-tip, 2 cs ribeye | ~ ribeye rib-roast tomahawk
+wrong item, should not be Tyson | none; can't tell

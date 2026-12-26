@@ -12,6 +12,8 @@ export interface Ask {
   near?: boolean;
   text: string;
   suggest?: string;
+  /** The question is ours, since they picked this without typing. */
+  plain?: boolean;
   /** An island or village they typed. It wins over the one they picked last time. */
   island?: Island | null;
 }
@@ -33,7 +35,7 @@ export function askAbout(item: Item, typed?: Typed, near = false): Ask {
     about: item.name,
     near,
     text: typed?.raw || standard(item),
-    suggest: typed?.raw ? SIZES : undefined,
+    ...(typed?.raw ? { suggest: SIZES } : { plain: true }),
     island: typed?.island,
   };
 }
@@ -54,6 +56,10 @@ export interface Draft {
   /** What it opened with, so we know which questions are theirs. */
   start: string;
   text: string;
+  /** Our plain question, while it's in the box because it opened there or they tapped Add. The same words typed by hand are theirs. */
+  ours?: string;
+  /** What Remove took out of the box and what it left, so Put back can undo exactly that. */
+  cut?: Pick<Draft, "text" | "ours"> & { left: string };
   suggest?: string;
   island: Island | null;
   /** Which blank page it was written on. See `clear`. */
@@ -80,11 +86,11 @@ export class Drafts {
     who = { business, reply };
     this.#kept.set(keyFor(written), written);
   }
-  open({ about, near, text, suggest, island }: Ask): Draft {
+  open({ about, near, text, suggest, plain, island }: Ask): Draft {
     const before = this.#kept.get(keyFor({ about, start: text, page }));
     // One they emptied when they took the item off has nothing in it to come back to.
     const fresh = !before || (before.off && !before.text.trim());
-    return { ...(fresh ? { about, near, start: text, text, suggest, page, island: island ?? remembered() } : before), ...who };
+    return { ...(fresh ? { about, near, start: text, text, ours: plain ? text : undefined, suggest, page, island: island ?? remembered() } : before), ...who };
   }
   drop(draft: Draft) {
     this.#kept.delete(keyFor(draft));
@@ -95,8 +101,19 @@ export class Drafts {
   }
 }
 
-/** Taking the item off keeps what they wrote. A question we wrote about it goes too, and comes back with it. */
-export const takeOff = (draft: Draft): Draft => ({ ...draft, off: true, text: draft.text === draft.start && !draft.suggest ? "" : draft.text });
-export const putBack = (draft: Draft): Draft => ({ ...draft, off: false, text: draft.text.trim() ? draft.text : draft.start });
+/** Our question, when it's still whole at the start or the end of what they have. */
+const hasOurs = (text: string, ours: string) => text.startsWith(ours) || text.endsWith(ours);
+/** What they type is theirs. Once our question isn't whole any more, that's theirs too. */
+export const write = (draft: Draft, text: string): Draft => ({ ...draft, text, ours: draft.ours && hasOurs(text, draft.ours) ? draft.ours : undefined });
+export const addOurs = (draft: Draft, ours: string): Draft => ({ ...draft, ours, text: [draft.text.trimEnd(), ours].filter(Boolean).join("\n") });
+
+/** Taking the item off takes our question about it too. Every word they typed stays. */
+export function takeOff(draft: Draft): Draft {
+  const { text, ours } = draft;
+  if (!ours) return { ...draft, off: true };
+  const left = text.startsWith(ours) ? text.slice(ours.length).trimStart() : text.slice(0, -ours.length).trimEnd();
+  return { ...draft, off: true, text: left, ours: undefined, cut: { text, ours, left } };
+}
+export const putBack = ({ cut, ...draft }: Draft): Draft => ({ ...draft, off: false, ...(cut?.left === draft.text && { text: cut.text, ours: cut.ours }) });
 /** The item's own line in the message. */
 export const itemLine = ({ about, near, off }: Draft) => (about && !off ? ([near ? "Closest item listed" : "About", about] as const) : null);
