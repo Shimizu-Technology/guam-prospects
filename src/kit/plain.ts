@@ -70,6 +70,8 @@ const SAFE = [
   /^(?!(?:no|the|who|which)\b)(?:[a-z]+ ){1,3}(?:diner|grill|cafe|kitchen|restaurant|bakery|bistro|hotel|bar|market|store|mart|resort|catering|school|deli) (?:needs|wants|would like|is looking for) /g,
   // "our bread guy didn't show up", "but this time make it 4", "whichever is cheaper", "stone ground"
   /\b(?:guy|driver|vendor|supplier|truck|delivery|order|shipment) (?:didnt|never) (?:show(?: up)?|come|arrive)\b|\bbut (?:this|next) time (?=(?:make|get|send|give|bring|add|i|we)\b)|\bwhichever (?:is |one is |ones are |are )?(?=(?:cheap|cheaper|cheapest|fast|faster|in stock|available|closer|fresher|better|easier)\b)|\bstone ground\b|\bstacks? of\b/g,
+  // "kitchen floor is disgusting, need floor cleaner": the mess, not the goods
+  /\b(?:floors?|kitchen|grills?|ovens?|hoods?|walls?|drains?|bathrooms?|toilets?|counters?|dishes|glasses|sinks?|tables?|windows?|fryers?|carpets?|tiles?|grout) (?:is|are|looks?|smells?|gets?) (?:so |really |very |super |pretty |always )?(?:disgusting|filthy|gross|nasty|dirty|greasy|sticky|grimy|bad)\b/g,
   // "still need that quote", "where do I put the rinse aid", "running a snack stand"
   /\bexplain (?!why\b)|\b(?:for|at) (?:a|an|the|my|our) (?:\w+ )?venue\b/g,
   /\bstill (?=(?:need|want|waiting|looking|interested|hoping)\b)|\bwhere (?:do|should|can|does) (?:i|we|it|the \w+) (?:put|go)\b|\b(?:running|run|runs) an? (?:\w+ ){1,2}(?:stand|truck|shop|booth|cafe|kitchen|store|business|bakery|market)\b/g,
@@ -143,7 +145,7 @@ for (const word of MORE.split(" ")) KNOWN.add(word);
  * Leave out brands that are also something you might do to an item, like Glad, Bounty, Dash, Cut or Swift.
  */
 const BESIDE = new Set((
-  "tyson hormel heinz kraft tillamook skippy jif folgers dole barilla kokuho libby libbys simplot lamb weston mccain ore ida darigold foremost meadow gold smithfield perdue butterball land lakes oscar mayer meyer sysco " +
+  "zep dawn purell gojo hobart diversey windex ajax comet tide palmolive febreze swiffer oxiclean scotch brite scotchbrite brillo sos hefty rubbermaid kimberly clark tyson hormel heinz kraft tillamook skippy jif folgers dole barilla kokuho libby libbys simplot lamb weston mccain ore ida darigold foremost meadow gold smithfield perdue butterball land lakes oscar mayer meyer sysco " +
   "del monte foster farms kirkland costco sams tulip nestle nescafe maxwell hills bros starbucks lipton arizona pepsi coke coca cola sprite fanta gatorade powerade aquafina dasani fiji evian frito lays doritos cheetos pringles ruffles oreo oreos nabisco " +
   "kelloggs quaker campbells progresso hunts contadina prego ragu knorr mccormick tabasco sriracha huy fong lee kum kikkoman aloha yamasa datu puti silver swan mama sita argentina purefoods magnolia nissin maruchan sapporo ichiban shin nongshim " +
   "hellmanns hidden ranch frenchs grey poupon philadelphia sargento velveeta borden dannon yoplait chobani haagen dazs dreyers breyers eggo aunt jemima bisquick pillsbury crocker betty bobs mill goya bumble bee starkist chicken sea jimmy dean johnsonville farmer " +
