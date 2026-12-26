@@ -924,7 +924,9 @@ function unsure(text: string, rest: string, ruled: boolean, unread: string[], ne
   if (unread.length > 0) return true;
   // "Allergic to Fanta": the kit knows no food in that, so nothing says which item to leave out.
   if (need) return foods.length === 0 && /\ballerg(?:ic|y|ies)\b|\b(?:sick|ill|itch\w*|hives|rash\w*|swell\w*|stomach|headaches?|migraines?)\b/i.test(text);
-  return OFF.test(text) || saysNo(runningOut(text), PRODUCT_NAMES) && (!ruled || saysNo(runningOut(rest)));
+  // "Foregost" is Foremost, not "forego".
+  const read = text.replace(/[a-z]{5,}/gi, (w) => (BRANDS.includes(spell(w.toLowerCase())) ? spell(w.toLowerCase()) : w));
+  return OFF.test(text) || saysNo(runningOut(read), PRODUCT_NAMES) && (!ruled || saysNo(runningOut(rest)));
 }
 /** "Is the milk halal" names the milk as the thing to check, not the thing to leave out. */
 const isHalal = (text: string) => /\b(?:halal|haram|kosher)\b/i.test(text) && !/allerg|intoleran|\bfree\b|vegan/i.test(text);
