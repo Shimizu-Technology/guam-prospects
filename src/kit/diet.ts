@@ -31,11 +31,15 @@ const FOODS = new Set(
     "egg milk dairy cheese butter cream lactose whey casein soy soya soybean wheat gluten flour barley rye oat corn yeast " +
     "peanut nut almond walnut pecan pistachio cashew hazelnut macadamia coconut sesame mustard celery sulfite sulphite msg " +
     "meat pork ham bacon lard beef chicken poultry turkey duck lamb gelatin sausage onion garlic mushroom pineapple chocolate alcohol " +
+    "aspartame sucralose saccharin stevia splenda xylitol sorbitol nitrate nitrite preservative additive dye colorant carrageenan bpa " +
     // Tagalog and Ilocano
     "baboy baka manok hipon isda alimango pusit itlog gatas keso mani toyo trigo karne " +
     // CHamoru
     "babui guaka katne mannok guihan uhang chada leche").split(" "),
 );
+
+/** Nobody shops for these, so "does pepsi have aspartame" can only be about what's in it. "Does your store have eggs" is about stock. */
+const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg".split(" "));
 
 const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
   "vegan vegetarian pescatarian gluten meatless").split(" ");
@@ -158,6 +162,10 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (word === "not" && FOODS.has(single(next))) avoid = takeFrom(i + 1) || avoid;
     // "does 000826 contain wheat", "is there egg in the noodles"
     if (word === "contain" || word === "contains" || (word === "there" && /^(?:is|are)$/.test(words[i - 1] ?? "") && words.slice(i + 2, i + 6).includes("in"))) contents = takeFrom(i + 1) || contents;
+    // "any nuts in the cadbury". Not "any shrimp in stock".
+    if (word === "any" && /\bin (?:the|your|this|that|these|those|it|them)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
+    // "does pepsi have aspartame"
+    if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "do not want fish"
     if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next)) avoid = takeFrom(i + 2) || avoid;
     // "anything but shrimp", "other than pork"

@@ -11,7 +11,8 @@ const YES = {
   "eggless mayo": "egg", "Is item 000826 gluten free?": "gluten", "allergens in fish sticks": "", "cookies with no nuts or eggs for Friday": "nut egg", "celliac": "",
   "can’t have dairy": "dairy", "plant-based milk": "", "veggie burger": "", "nothing with nuts, no nuts please": "nut", "non-dairy creamer": "dairy", "sesame free": "sesame",
   "soup without any added msg": "msg", "10 cases of chicken, no pork": "pork", "pork free hot links": "pork", "卵アレルギー": "", "グルテンフリー": "", "ナッツ抜き": "", "no babui": "babui", "beef free": "beef",
-  "chicken, not pork": "pork", "Do your noodles contain egg?": "egg", "Does 000826 contain wheat?": "wheat", "is there peanut in the sauce": "peanut", "do you have no pork sausage": "pork",
+  "chicken, not pork": "pork", "Do your noodles contain egg?": "egg", "Does 000826 contain wheat?": "wheat", "is there peanut in the sauce": "peanut", "do you have no pork sausage": "pork", "any nuts in the cadbury": "nut",
+  "does pepsi have aspartame": "aspartame", "does diet pepsi contain aspartame?": "aspartame", "drinks without aspartame": "aspartame", "no preservatives": "preservative", "dye free candy": "dye", "bacon no nitrates": "nitrate",
   "えびが食べられない": "えび", "卵が食べられません": "卵", "えびを除いて": "えび", "卵を使っていない麺": "卵", "卵を使わない麺": "卵", "小麦を含まない醤油": "小麦", "豚肉を含みません": "豚肉", "小麦フリー": "小麦", "エッグフリー": "えっぐ",
   "乳製品を避けたい": "乳製品", "豚肉不可": "豚肉", "豚肉NG": "豚肉", "魚以外": "魚", "卵除去": "卵", "えび無": "えび", "コシャー": "", "ハラーム": "", "はらる": "", "ハラール": "", "ムスリム向け": "", "精進料理": "", "アレルゲン": "", "ノンエッグ": "えっぐ",
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
@@ -20,7 +21,7 @@ const NO = [
   "pork", "chicken by Friday, free delivery", "free delivery", "free range eggs", "no 10 can tomatoes", "no. 5126", "we have no more beef", "no eggs left, need 5 cases", "need 5 cases of eggs, no rush",
   "fat free milk", "sugar free syrup", "caffeine free diet coke", "salt free", "no salt added corn", "boneless chicken", "skinless chicken", "seedless watermelon", "duty free", "las vegas",
   "energy drink", "need shrimp and crab", "milk and eggs", "not frozen chicken?", "do you sell pork?", "beef, chicken, pork 10 cases each", "alcohol wipes", "なし", "梨", "low fat milk", "stainless pan",
-  "wireless", "cheese pizza", "can't find corned beef", "do not deliver to Tumon", "free chicken sample", "chicken but not today", "notebook", "nonstick pan", "coffee creamer", "sin city", "kosher salt", "kosher dill pickles", "fresh not frozen tuna", "rice, not sushi rice", "large container",
+  "wireless", "cheese pizza", "can't find corned beef", "do not deliver to Tumon", "free chicken sample", "chicken but not today", "notebook", "nonstick pan", "coffee creamer", "sin city", "kosher salt", "kosher dill pickles", "fresh not frozen tuna", "rice, not sushi rice", "large container", "any shrimp in stock", "any chicken in bulk", "stevia packets", "do you have eggs", "do you have stevia",
   "栓抜き", "型抜き", "骨抜き", "骨なしの魚", "種なしの梅干し", "取っ手なしの鍋", "蓋なし", "袋なし", "氷なし", "在庫なし", "問題なし", "無塩バター", "バター無塩", "卵", "卵が入った麺", "いかがですか", "魚の骨抜き", "無洗米", "鍋", "えびと豚肉",
 ];
 let bad = 0;
