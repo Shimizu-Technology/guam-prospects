@@ -64,6 +64,7 @@ function fold(text: string): string[] {
     .replace(/\bw\s?\/\s?o\b/g, "without")
     .replace(/['’‘`´]/g, "")
     .replace(/\bf+r+e+\b/g, "free")
+    .replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|withouth|wthout|withought)\b/g, "without")
     .replace(/\bwhole[\s-]?(wheat|grain)/g, "$1")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
@@ -175,6 +176,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (/^(?:has|have)$/.test(word) && i <= 4 && /^(?:which|what)$/.test(words[0] ?? "") && !words.slice(1, i).some((between) => /^(?:do|does|you|we|i|they|stores?|shops?|brands?|sizes?|days?|times?|locations?)$/.test(between))) contents = takeFrom(i + 1) || contents;
     // "do your rolls have milk in them"
     if (/^(?:has|have|got)$/.test(word) && /\bin (?:it|them|those|these)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
+    // "does the peanut butter cookie have milk". Not "does your store have eggs": the thing asked about must be a food.
+    if (word === "have" && words[0] === "does" && i <= 7 && food.slice(1, i).some(Boolean)) contents = takeFrom(i + 1) || contents;
     // "does pepsi have aspartame"
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "we don't serve pork"
