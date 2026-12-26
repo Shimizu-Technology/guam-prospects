@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { useAsk } from "../ask";
 import { MachineDrawing } from "../art/Machine";
@@ -11,6 +11,7 @@ import site from "../site.json";
 
 function FindItem() {
   const navigate = useNavigate();
+  const { state } = useLocation() as { state: { find?: string } | null };
   return (
     <form
       className="tbs-find"
@@ -18,12 +19,14 @@ function FindItem() {
       onSubmit={(e) => {
         e.preventDefault();
         const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+        // Kept with this page's history entry, so Back finds the box as they left it.
+        window.history.replaceState({ ...window.history.state, usr: { ...state, find: q } }, "");
         navigate(`/archway/range${q ? `?q=${encodeURIComponent(q)}` : ""}`);
       }}
     >
       <label htmlFor="tbs-find">Looking for one thing? Search all {PRODUCTS.length}.</label>
       <div>
-        <input id="tbs-find" name="q" type="search" enterKeyHint="search" autoComplete="off" placeholder="Matcha, decaf, vanilla…" />
+        <input id="tbs-find" name="q" type="search" enterKeyHint="search" autoComplete="off" placeholder="Matcha, decaf, vanilla…" defaultValue={state?.find} />
         <button type="submit">Search</button>
       </div>
     </form>
@@ -66,7 +69,7 @@ export function HomePage() {
         <div className="tbs-wrap tbs-shelf-head">
           <h2 id="shelf-title">Thirty-one from Torani.</h2>
           <p>
-            15 original syrups, 13 Puremade and sugar free, and 3 sauces. Pick a bottle to ask about it.
+            15 original, 6 Puremade, 3 Puremade Zero Sugar and 4 Sugar Free syrups, plus 3 sauces. Pick a bottle to ask about it.
           </p>
             <button
               type="button"

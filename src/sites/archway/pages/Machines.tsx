@@ -1,29 +1,21 @@
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { MachineDrawing } from "../art/Machine";
-import { useAsk } from "../ask";
+import { ANOTHER, askMaker, makerId, NEEDS, useAsk } from "../ask";
 import { BUSINESS, MACHINE_BRANDS } from "../data";
-import { makerId } from "../find";
-
-/** The three request types on the business's own machines form. */
-const NEEDS: { label: string; row: string; title: (maker: string) => string; question: string }[] = [
-  { label: "Quote", row: "Ask for a quote", title: (m) => `Ask for a quote on ${m}`, question: "Which models can you get, and what do they cost?" },
-  { label: "Service", row: "Ask for service", title: (m) => `Ask about ${m} service`, question: "I can send a photo of the machine. The model is … and here’s what it’s doing: " },
-  { label: "Parts", row: "Ask for parts", title: (m) => `Ask about ${m} parts`, question: "I can send a photo of the machine. The model is … and the part I need is … " },
-];
 
 /** The six makers, and a way to ask about anything else. */
-const ROWS = [
-  ...MACHINE_BRANDS.map((m) => ({ id: makerId(m), name: m, asked: m, about: m })),
-  { id: "another", name: "Something else", asked: "another machine", about: "Not one of the six listed" },
-];
+const ROWS = [...MACHINE_BRANDS.map((m) => ({ id: makerId(m), name: m, maker: m })), { id: "another", name: "Something else", maker: ANOTHER }];
 
 export function MachinesPage() {
   const ask = useAsk();
   const { hash } = useLocation();
+  // A search arrives with the maker, what they need and the words they typed.
+  const [params] = useSearchParams();
   const found = ROWS.find((r) => `#${r.id}` === hash)?.id;
-  const [label, setLabel] = useState("Quote");
+  const [label, setLabel] = useState(() => NEEDS.find((n) => n.label.toLowerCase() === params.get("need"))?.label ?? "Quote");
   const need = NEEDS.find((n) => n.label === label) ?? NEEDS[0]!;
+  const looking = params.get("for") ?? "";
 
   // Coming from a search for one maker: bring that row into view after the page has settled at the top.
   useEffect(() => {
@@ -64,7 +56,7 @@ export function MachinesPage() {
           <ul>
             {ROWS.map((r) => (
               <li key={r.id} id={r.id} data-found={r.id === found || undefined}>
-                <button type="button" onClick={() => ask({ title: need.title(r.asked), about: [["Maker", r.about], ["Need", need.label]], question: need.question })}>
+                <button type="button" onClick={() => ask(askMaker(r.maker, need.label, looking))}>
                   <strong>{r.name}</strong>
                   <em>{need.row}</em>
                 </button>

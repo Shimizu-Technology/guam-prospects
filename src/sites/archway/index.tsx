@@ -132,6 +132,13 @@ function Footer() {
 }
 
 function Page({ title, children }: { title?: string; children: ReactNode }) {
+  // The shell learns where an entry is scrolled to from scroll events. Opening a layer or picking a filter
+  // adds an entry without one, so tell it, or Back would go to the top.
+  const { key } = useLocation();
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => window.dispatchEvent(new Event("scroll")));
+    return () => cancelAnimationFrame(frame);
+  }, [key]);
   return (
     <ConceptShell slug={site.slug} businessName={site.shortName} themeColor={ESPRESSO} title={title} header={<Header />} footer={<Footer />}>
       {children}

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { Band } from "./art/Cup";
 import { MachineDrawing } from "./art/Machine";
 import { VIEW } from "./art/view";
@@ -110,7 +110,9 @@ function detailFor(id: BandId): { title: string; body: ReactNode } {
           </p>
           <ul className="tbs-prints">
             {PRINTABLE.map(({ item, label }) => (
-              <li key={item}>{label}</li>
+              <li key={item}>
+                <Link to={`/archway/printing?item=${item}`}>{label}</Link>
+              </li>
             ))}
           </ul>
           <Link className="tbs-go" to="/archway/printing">
@@ -149,27 +151,12 @@ interface Lettering {
 }
 
 const LABELS = {
-  cups: { label: "Cups & printing", on: ESPRESSO, hint: "Cups and printing" },
-  machines: { label: "Machines & service", on: ESPRESSO, hint: "Machines and service" },
+  cups: { label: "Cups & printing", on: ESPRESSO, hint: "Cups & printing" },
+  machines: { label: "Machines & service", on: ESPRESSO, hint: "Machines & service" },
   ...Object.fromEntries(
     LAYERS.map((l) => [l.id, { label: l.short, on: l.on, count: countIn(l.id), hint: `${l.name}, ${countIn(l.id)} items` }]),
   ),
 } as Record<BandId, Lettering>;
-
-/**
- * A layer low on a phone opens below the screen. Bring its description and first two items up
- * (for the machines, the makers and the link), and leave everything where it is when they can already be seen.
- */
-function reveal(button: HTMLElement, detail: HTMLElement) {
-  const items = detail.querySelectorAll("li");
-  const enough = items[1] ?? detail.querySelector(".tbs-go");
-  const first = items[0] ?? enough;
-  if (!first || !enough || first.getBoundingClientRect().bottom <= window.innerHeight) return;
-  const short = enough.getBoundingClientRect().bottom + 20 - window.innerHeight;
-  const room = button.getBoundingClientRect().top - 12;
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollBy({ top: Math.min(short, room), behavior: still ? "instant" : "smooth" });
-}
 
 /** Up and Down step through the layers, whatever is open between them. */
 function step(e: KeyboardEvent<HTMLDivElement>) {
@@ -218,19 +205,52 @@ export function Drink() {
     return () => document.removeEventListener("keydown", close);
   });
 
-  // On a phone the layer above shuts as this one opens. Shut it at once and hold the tapped layer where the thumb is.
+  // On a phone the layer above shuts as this one opens. Do both at once, and hold the tapped layer where the thumb is.
+  const { key } = useLocation();
+  const how = useNavigationType();
+  const last = useRef({ key, open });
   useLayoutEffect(() => {
     const drink = root.current;
     const held = tapped.current;
+    const before = last.current;
     tapped.current = null;
-    if (!drink || !held || wide) return;
-    drink.dataset.swap = "";
-    const moved = held.button.getBoundingClientRect().top - held.top;
-    if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
-    delete drink.dataset.swap;
-    const detail = open && document.getElementById(`tbs-detail-${open}`);
-    if (detail) reveal(held.button, detail);
-  }, [open, wide]);
+    last.current = { key, open };
+    if (!drink || before.open === open) return;
+    if (!wide) {
+      // Settle at full height now, so Back can return to the right place on the page.
+      drink.dataset.swap = "";
+      drink.style.paddingTop = "";
+      const moved = () => (held?.button ?? drink).getBoundingClientRect().top - (held?.top ?? 0);
+      const by = moved();
+      if (held && Math.abs(by) > 1) window.scrollBy({ top: by, behavior: "instant" });
+      // The page can't scroll above its top, so there the lid comes down to the layer instead.
+      const short = held ? -moved() : 0;
+      if (short > 1) drink.style.paddingTop = `${short}px`;
+      delete drink.dataset.swap;
+    }
+    // Back and Forward leave focus on the layer they changed.
+    if (!held && how === "POP" && before.key !== key) drink.querySelector<HTMLElement>(`[data-band="${open ?? before.open}"] .tbs-band-button`)?.focus({ preventScroll: true });
+  }, [open, wide, key, how]);
+
+  // Once they've scrolled past it, trade that space for scroll. Nothing on screen moves.
+  useEffect(() => {
+    let idle = 0;
+    const settle = () => {
+      const space = parseFloat(root.current?.style.paddingTop || "0");
+      if (!root.current || space === 0 || window.scrollY < space) return;
+      root.current.style.paddingTop = "";
+      window.scrollBy({ top: -space, behavior: "instant" });
+    };
+    const later = () => {
+      window.clearTimeout(idle);
+      idle = window.setTimeout(settle, 180);
+    };
+    window.addEventListener("scroll", later, { passive: true });
+    return () => {
+      window.clearTimeout(idle);
+      window.removeEventListener("scroll", later);
+    };
+  }, []);
 
   const detail = (id: BandId) => {
     const { title, body } = detailFor(id);
@@ -278,9 +298,9 @@ export function Drink() {
               className="tbs-band-button"
               aria-expanded={isOpen}
               aria-controls={`tbs-detail-${id}`}
+              aria-label={hint}
               onClick={(e) => pick(id, e.currentTarget)}
             >
-              <span className="sr-only">{hint}</span>
               <Band id={id} label={label} on={on} open={isOpen} />
             </button>
             {!wide && detail(id)}
@@ -306,13 +326,11 @@ export function DrinkFilter({ value, onPick }: { value: string; onPick: (id: str
           key={l.id}
           type="button"
           aria-pressed={value === l.id}
+          aria-label={`${l.name}, ${countIn(l.id)} items`}
           data-dim={value !== "" && value !== l.id ? "" : undefined}
           style={{ marginTop: pct(VIEW[l.id].top - VIEW[LAYERS[i - 1]?.id ?? "cups"].bottom), zIndex: 9 - i }}
           onClick={() => onPick(value === l.id ? "" : l.id)}
         >
-          <span className="sr-only">
-            {l.name}, {countIn(l.id)} items
-          </span>
           <Band id={l.id} label={l.short} on={l.on} />
         </button>
       ))}

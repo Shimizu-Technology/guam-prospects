@@ -11,8 +11,14 @@ export const PRINTABLE: { item: PrintedItem; label: string }[] = [
 
 export function askPrint(item: string, name: string): Ask {
   return {
-    title: `Ask about printed ${item.toLowerCase()}`,
+    title: `Ask about printed ${item === "Other packaging" ? "packaging" : item.toLowerCase()}`,
     about: [["Printing", item], ...(name ? ([["Name to print", name]] as [string, string][]) : [])],
     question: "What sizes can you print, what’s the minimum, and how long does it take?",
   };
+}
+
+/** What a reader sees as single characters. A family emoji is one, however many code points it takes. */
+export function letters(text: string): string[] {
+  if (typeof Intl.Segmenter === "function") return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), (part) => part.segment);
+  return Array.from(text);
 }

@@ -27,9 +27,8 @@ export function SyrupShelf() {
               <ul>
                 {set.items.map(([id, short, liquid]) => (
                   <li key={id}>
-                    <button type="button" onClick={() => ask(askProduct(product(id)))}>
+                    <button type="button" aria-label={`Ask about ${product(id).name}`} onClick={() => ask(askProduct(product(id)))}>
                       <Bottle name={short} liquid={liquid} cap={set.cap} shape={set.shape} />
-                      <span className="sr-only">Ask about {product(id).name}</span>
                     </button>
                   </li>
                 ))}

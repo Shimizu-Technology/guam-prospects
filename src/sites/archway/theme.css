@@ -1,4 +1,10 @@
 /* The Beverage Source: one drink, cut into layers. Everything is scoped to this site. */
+
+/* Opening a layer must not move the page: the drink holds the tapped layer, and Back restores the scroll, by themselves. */
+html:has([data-site="archway"] .tbs-drink) {
+  overflow-anchor: none;
+}
+
 [data-site="archway"] {
   --d-font-display: "Solway", "Rockwell", serif;
   --d-font-sans: "Figtree Variable", "Avenir Next", sans-serif;
@@ -328,10 +334,12 @@
       pointer-events: none;
     }
   }
-  .tbs-band-button:focus-visible .tbs-band-art {
-    outline: 3px solid var(--espresso);
-    outline-offset: -6px;
-    border-radius: 12px;
+  .tbs-ring {
+    display: none;
+    pointer-events: none;
+  }
+  .tbs-band-button:focus-visible .tbs-ring {
+    display: inline;
   }
   /* The straw stands in the drink and the lid slides up it. When either is pulled away on its own, the straw goes with the lid. */
   .tbs-straw-out,
@@ -427,8 +435,20 @@
       border-bottom: 1px solid rgb(42 21 11 / 0.35);
     }
   }
-  .tbs-prints li {
-    padding: 9px 0;
+  .tbs-prints a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    text-decoration: none;
+    &::after {
+      content: "Try it";
+      font: 700 1rem/1 var(--d-font-sans);
+      letter-spacing: 0;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
   }
   .tbs-overview a {
     display: flex;
@@ -870,6 +890,18 @@
       text-align: left;
     }
   }
+  .tbs-related {
+    margin-top: 40px;
+    h2 {
+      font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.25rem);
+    }
+    .tbs-group {
+      margin-top: 14px;
+      ul {
+        border-top: 2px solid var(--espresso);
+      }
+    }
+  }
   .tbs-count {
     margin-top: 14px;
     font-weight: 600;
@@ -1074,6 +1106,11 @@
       span {
         font-weight: 500;
         font-variant-numeric: tabular-nums;
+        &[data-cut] {
+          font-weight: 700;
+          text-decoration: underline;
+          text-underline-offset: 4px;
+        }
       }
     }
     input {
@@ -1114,6 +1151,9 @@
       aspect-ratio: 36 / 50;
       padding: 0 8px;
       border-bottom: 3px solid var(--espresso);
+    }
+    li[data-picked] svg {
+      border-bottom: 9px solid var(--raspberry);
     }
     span {
       display: block;
@@ -1760,7 +1800,7 @@
       --drink: clamp(300px, min(33vw, 49svh), 500px);
       --between: clamp(28px, 3.6vw, 64px);
       /* Room for the straw, which grows with the drink. */
-      --drink-top: calc(var(--drink) * 0.167 - 6px);
+      --drink-top: calc(var(--drink) * 0.167 + 6px);
       --panel: calc((min(100vw, 1440px) - 2 * var(--side) - var(--drink) - 2 * var(--between)) / 2);
       grid-template-columns: minmax(0, 1fr) var(--drink) minmax(0, 1fr);
       grid-template-rows: auto 1fr;
@@ -1813,8 +1853,8 @@
       margin-top: 18px;
       font-size: 1.3125rem;
     }
-    .tbs-prints li {
-      padding: 13px 0;
+    .tbs-prints a {
+      min-height: 54px;
     }
     .tbs-overview a {
       min-height: 54px;
@@ -1924,6 +1964,12 @@
     .tbs-range-tools {
       margin-inline: 0;
       padding: 16px 0 20px;
+      /* Lets go of the top before the list runs out, so it never hangs over the last of the page. */
+      margin-bottom: 340px;
+      + div {
+        display: flow-root;
+        margin-top: -340px;
+      }
     }
     .tbs-chips {
       display: none;

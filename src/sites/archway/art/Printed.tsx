@@ -1,5 +1,6 @@
-import { useId } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { CREAM, ESPRESSO } from "../data";
+import { letters } from "../print";
 import { Can, front, lane, Ribs, slice, type Solid } from "./solid";
 
 interface Fit {
@@ -7,11 +8,45 @@ interface Fit {
   size: number;
 }
 
-/** A word cut into even pieces of at most `most` letters, hyphenated. */
+const pen = document.createElement("canvas").getContext("2d");
+let widths = new Map<string, number>();
+
+/** How wide a line prints at a type size of 1. */
+function widthOf(text: string): number {
+  const known = widths.get(text);
+  if (known !== undefined) return known;
+  let width = letters(text).length * 0.62;
+  if (pen) {
+    pen.font = "800 100px Solway, Georgia, serif";
+    // Matches the tightening on .tbs-letter.
+    width = pen.measureText(text).width / 100;
+  }
+  widths.set(text, width);
+  return width;
+}
+
+/** Lines are measured again once the real lettering has loaded. */
+let loads = 0;
+const onLoad = (change: () => void) => {
+  const again = () => {
+    widths = new Map();
+    loads += 1;
+    change();
+  };
+  document.fonts.addEventListener("loadingdone", again);
+  return () => document.fonts.removeEventListener("loadingdone", again);
+};
+
+/** A word cut into even pieces of at most `most` letters, hyphenated where that reads as one word. */
 function chop(word: string, most: number): string[] {
-  const n = Math.ceil(word.length / most);
-  const each = Math.ceil(word.length / n);
-  return Array.from({ length: n }, (_, i) => word.slice(i * each, (i + 1) * each) + (i < n - 1 ? "-" : ""));
+  const all = letters(word);
+  const each = Math.ceil(all.length / Math.ceil(all.length / most));
+  const pieces: string[] = [];
+  for (let i = 0; i < all.length; i += each) {
+    const joined = /[\p{Script=Latin}\p{N}]/u.test(all[i + each - 1] ?? "") && /[\p{Script=Latin}\p{N}]/u.test(all[i + each] ?? "");
+    pieces.push(all.slice(i, i + each).join("") + (joined ? "-" : ""));
+  }
+  return pieces;
 }
 
 /** Break a café's name into the lines that let it print largest, and break a word before it gets too small to read. */
@@ -19,22 +54,21 @@ function fit(name: string, width: number, max: number): Fit {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const whole = lay(words, width, max);
   if (whole.size >= max * 0.45) return whole;
-  return [12, 10, 9, 8, 7]
+  return [14, 12, 10, 9, 8, 7, 6, 5]
     .map((most) => lay(words.flatMap((word) => chop(word, most)), width, max))
     .reduce((best, next) => (next.size > best.size ? next : best), whole);
 }
 
 function lay(words: string[], width: number, max: number): Fit {
   let best: Fit = { rows: words, size: 0 };
-  for (const limit of new Set(words.flatMap((_, i) => words.slice(i).map((__, j) => words.slice(i, i + j + 1).join(" ").length)))) {
+  for (const limit of new Set(words.flatMap((_, i) => words.slice(i).map((__, j) => widthOf(words.slice(i, i + j + 1).join(" ")))))) {
     const rows: string[] = [];
     for (const word of words) {
       const last = rows.at(-1);
-      if (last !== undefined && `${last} ${word}`.length <= limit) rows[rows.length - 1] = `${last} ${word}`;
+      if (last !== undefined && widthOf(`${last} ${word}`) <= limit) rows[rows.length - 1] = `${last} ${word}`;
       else rows.push(word);
     }
-    const longest = Math.max(...rows.map((row) => row.length));
-    const size = Math.min(max, (width / longest) * 1.62, (max * 2.5) / rows.length);
+    const size = Math.min(max, width / Math.max(...rows.map(widthOf)), (max * 2.5) / rows.length);
     if (size > best.size) best = { rows, size };
   }
   return best;
@@ -43,6 +77,7 @@ function lay(words: string[], width: number, max: number): Fit {
 /** Lettering that follows a curved surface and always fits it. */
 function Printed({ name, cx, cy, width, bend, max, fill }: { name: string; cx: number; cy: number; width: number; bend: number; max: number; fill: string }) {
   const id = useId().replace(/[^a-z0-9]/gi, "");
+  useSyncExternalStore(onLoad, () => loads);
   const { rows, size } = fit(name, width, max);
   const lead = size * 1.02;
   const start = cy - ((rows.length - 1) * lead) / 2 + size * 0.32;

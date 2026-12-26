@@ -314,6 +314,17 @@ function Sign({ id, on, open }: { id: BandId; on: string; open: boolean }) {
   return <path d={`M${x - s} ${y}H${x + s}${open ? "" : `M${x} ${y - s}V${y + s}`}`} stroke={on} strokeWidth={id === "cups" ? 4.5 : 5.5} strokeLinecap="round" fill="none" className="tbs-sign" />;
 }
 
+/** Just inside one band's own edge, for the keyboard focus ring. */
+function outline(id: BandId): string {
+  if (id === "machines") return "M21 467L64 433H416L459 467V531H21Z";
+  if (id === "cups") {
+    const rim = half(0) + GLASS;
+    return `M${CX - rim} 0V-24L76 -34C84 -78 126 -106 190 -112H290C354 -106 396 -78 404 -34L${CX + rim} -24V0A${rim} ${rim * TILT} 0 0 1 ${CX - rim} 0Z`;
+  }
+  const { y0, y1 } = slab(id);
+  return face(y0 + 7, y1 - 6, 1);
+}
+
 /** One band of the drink as its own drawing, lettered around the glass. */
 export function Band({ id, label, on, lettered = true, open }: { id: BandId; label: string; on: string; lettered?: boolean; open?: boolean }) {
   const { top, bottom } = VIEW[id];
@@ -349,6 +360,12 @@ export function Band({ id, label, on, lettered = true, open }: { id: BandId; lab
         </>
       )}
       {open !== undefined && <Sign id={id} on={on} open={open} />}
+      {open !== undefined && (
+        <g className="tbs-ring" fill="none" strokeLinejoin="round">
+          <path d={outline(id)} stroke="#FFFAEB" strokeWidth={10} />
+          <path d={outline(id)} stroke="#2A150B" strokeWidth={5} />
+        </g>
+      )}
     </svg>
   );
 }

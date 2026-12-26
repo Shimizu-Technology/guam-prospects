@@ -19,7 +19,8 @@
     "images": "node scripts/build-images.mjs",
     "shots": "node scripts/shots.mjs",
     "check": "npm run typecheck && npm run lint && npm run design:check && npm run build && npm run hygiene",
-    "studio": "node scripts/studio.mjs"
+    "studio": "node scripts/studio.mjs",
+    "test:archway": "node scripts/check-archway-search.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

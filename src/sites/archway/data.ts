@@ -14,7 +14,7 @@ export interface Product {
 }
 
 /** Keep "3-gallon" and "8 oz" in one piece when a line wraps. */
-const hold = (size: string) => size.replace(/(\d)-(?=gallon)/g, "$1-\u2060").replace(/(\d)–(?=\d)/g, "$1–\u2060").replace(/(\d) (?=(?:lb|oz|kg|g|gallon)\b)/g, "$1\u00a0");
+const hold = (size: string) => size.replace(/(\d)-(?=gallon)/g, "$1-\u2060").replace(/(\d)–(?=\d)/g, "$1–\u2060").replace(/(\d+) per case/, "$1\u00a0per\u00a0case").replace(/(\d) (?=(?:lb|oz|kg|g|gallon)\b)/g, "$1\u00a0");
 
 export const PRODUCTS = (raw as Product[]).map((p) => ({ ...p, pack: hold(p.pack) }));
 
@@ -59,7 +59,7 @@ export const LAYERS: Layer[] = [
     noun: "coffees",
     color: "#3A1D10",
     on: CREAM,
-    line: "Lavazza from Italy, Kona and Jamaican Blue Mountain from Mountanos, and Devil Mountain’s Black Label.",
+    line: "Lavazza espresso and filter coffee, Kona and Jamaican Blue Mountain from Mountanos, and Devil Mountain’s Black Label.",
     first: ["lavazza-super-crema", "lavazza-gran-espresso", "colombian-supremo", "kona-fancy"],
   },
   {
@@ -102,7 +102,7 @@ export const LAYERS: Layer[] = [
     noun: "syrups and sauces",
     color: "#A3173A",
     on: CREAM,
-    line: "Torani: 15 original syrups, 13 Puremade and sugar free, and 3 sauces.",
+    line: "Torani: 15 original, 6 Puremade, 3 Puremade Zero Sugar and 4 Sugar Free syrups, plus 3 sauces.",
     first: ["puremade-vanilla-syrup", "brown-sugar-cinnamon-syrup", "passion-fruit-syrup", "puremade-dark-chocolate-sauce"],
   },
 ];
