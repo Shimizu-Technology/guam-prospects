@@ -1961,6 +1961,7 @@ button.pg-tank::after {
 }
 .pg-whole {
   display: inline-block;
+  white-space: nowrap;
 }
 .pg-rows .pg-btn {
   min-height: 44px;

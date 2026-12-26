@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { AskButton, type Ask } from "./AskButton";
 import { Counter } from "./Counter";
@@ -48,7 +48,15 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
                 <div className="pg-tag" style={{ "--c": LABELS[item.label!].color } as CSSProperties}>
                   <strong>{item.name}</strong>
                   <p>
-                    <span>{size},</span> <span>{count}</span>
+                    <span>{size},</span> <span>
+                      {/* Safari breaks "12-packs" at its hyphen */}
+                      {count?.split(" ").map((word, n) => (
+                        <Fragment key={word}>
+                          {n > 0 && " "}
+                          <span className="pg-whole">{word}</span>
+                        </Fragment>
+                      ))}
+                    </span>
                   </p>
                   <AskButton item={item} onAsk={onAsk} />
                 </div>
