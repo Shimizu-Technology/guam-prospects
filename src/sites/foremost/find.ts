@@ -892,7 +892,7 @@ function one(query: string, sentence: boolean, brand: Brand | undefined, hint = 
     if (a.cats.includes("milk") && a.unknown.some((w) => w === "skim" || w === "twopercent")) whole.close.sort((x, y) => Number(!x.id.startsWith("milk-lowfat")) - Number(!y.id.startsWith("milk-lowfat")));
   }
   // "Caffeine free Coke" isn't Caffeine Free Diet Coke: they named a version, and every row here is another one.
-  const other = (p: Product) => LIST.some((e) => e.p === p && e.core.some((w) => VARIANT.has(w) && !a.names.includes(w)));
+  const other = (p: Product) => LIST.some((e) => e.p === p && e.core.some((w) => VARIANT.has(w) && w !== "sweet" && !a.names.includes(w)));
   if (whole.items.length > 0 && a.names.some((w) => VARIANT.has(w)) && a.names.some((w) => !VARIANT.has(w)) && whole.items.every(other)) return { ...none, close: rowsOf(whole) };
   return whole.items.length > 0 ? whole : { ...whole, say: unlisted(query, a, whole) };
 }
@@ -1060,6 +1060,8 @@ const asked = (typed: string) =>
     .replace(/\b(?:versions?|kinds?|types?|ones) (?:of|for) (?:either|both|any|all|them)(?: of them)?\b/gi, " ")
     .replace(/\bpost[- ]mix\b/gi, "postmix")
     .replace(/\bchoco?\b/gi, "chocolate")
+    .replace(/\by[’']?all\b/gi, "you")
+    .replace(/\b(?:execpt|excpet|exept|expect|exempt|excep|ecxept|accept)(?= (?!it\b|that\b|orders?\b|cards?\b|checks?\b|credit\b|delivery\b|cash\b))/gi, (word, at: number, all: string) => (/^(?:exp|exem|acc)/i.test(word) && !/\b(?:any|anything|all|every|everything|each|both)\b/i.test(all.slice(0, at)) ? word : "except"))
     .replace(/\b(you|u) (?:guys|folks|all)\b/gi, "$1")
     .replace(/\bbar(?:ks?|cs?|cks)(?= root ?beer\b)/gi, "barqs")
     .replace(/\brocky rode?s?\b/gi, "rocky road");
@@ -1146,8 +1148,9 @@ function gate(typed: string, only: string[], f: Found): Found {
   const fits = exactly(typed);
   const exact = left.close.filter((p) => fits(p) === "yes");
   // "Bottled water for a 5k run": the bottles are the answer, and a brand with no size written down is one to ask about.
-  if (exact.length > 0 && left.close.every((p) => fits(p) !== "no")) return { ...left, kind: "items", items: [...left.items, ...exact], close: left.close.filter((p) => !exact.includes(p)) };
-  return { ...left, exact };
+  // Beside items that are just what they typed, the rest is there to ask about.
+  if (exact.length > 0 && (left.close.every((p) => fits(p) !== "no") || (!left.say && left.parts.every((part) => part.some((p) => exact.includes(p)))))) return { ...left, kind: "items", items: [...left.items, ...exact], close: left.close.filter((p) => !exact.includes(p)) };
+  return exact.length > 0 ? { ...left, exact } : left;
 }
 /** Said of the item itself: "frozen milk" and "half a bottle" aren't quite what's on the list. */
 const DESCRIBES = /^(?:fresh|frozen|real|empty|extra|small|smaller|smallest|large|larger|largest|big|bigger|biggest|mini|medium|individual|rental|rent|lease|repair|repairs|replacement|non)$/;
@@ -1159,26 +1162,31 @@ function exactly(typed: string): (p: Product) => Fit {
   /** A word right beside the item that nothing here knows, or one that makes it another thing: "apple juice", "frozen milk". */
   const odd = (query: string) => {
     const words = query.split(" ");
-    return words.some((w) => DESCRIBES.test(w)) || read(query).unknown.some((w) => VARIANT.has(w) || words.some((word, i) => single(word) === w && (ours(words[i - 1]) || ours(words[i + 1]))));
+    return words.some((w) => DESCRIBES.test(w)) || read(query).unknown.some((w) => VARIANT.has(w) || !/^(?:dropped|delivered|thinking|mostly|mainly|ordering|kindly)$/.test(w) && words.some((word, i) => single(word) === w && (ours(words[i - 1]) || ours(words[i + 1]))));
   };
   const wants = partsOf(typed).flatMap((part) => {
     const it = ask(part);
     // Choosing a flavor or a full-sugar soda is a choice we can read. A need for someone's health isn't.
-    if ((it.need && !(it.flavors.length > 0 && !it.strict) && !(REGULAR.test(part) && !it.strict)) || /(?!\p{Script=Latin})\p{L}/u.test(part)) return [];
-    return whole(trim(it.query).split(LISTED)).filter((q) => !odd(q)).flatMap((q) => (/\b(?:mccolls|crystalcreamery)\b/.test(q) ? q : split(q))).filter((q) => !q.includes(RIVAL) && !ELSEWHERE.test(q) && !ALCOHOL.test(q));
+    const chosen = !it.sugar && !it.calories && !ALLERGY.test(part) && !/\bfree\b|contain/i.test(part) && it.gone.length > 0 && it.foods.every((food) => FLAVOR.test(food) || OUR_FOODS.has(food) || SHAKE.test(food) || food === "snicker");
+    if ((it.need && !chosen && !(REGULAR.test(part) && !it.strict)) || /(?!\p{Script=Latin})\p{L}/u.test(part)) return [];
+    return whole(trim(it.query).split(LISTED)).filter((q) => !odd(q)).flatMap((q) => {
+      // "2 vanilla 2 strawberry ice cream" is two items.
+      const each = q.split(/ (?=\d+ [a-z])/);
+      return each.length > 1 && each.every(isThing) ? each : [q];
+    }).flatMap((q) => (/\b(?:mccolls|crystalcreamery)\b/.test(q) ? q : split(q))).filter((q) => !q.includes(RIVAL) && !ELSEWHERE.test(q) && !ALCOHOL.test(q));
   }).flatMap((query) => {
     const a = read(query);
     if (a.names.length + a.cats.length === 0 && !a.forms.some((f) => POUR.includes(f))) return [];
     const words = query.split(" ");
-    // "2 sprite" is how many. "Quench 500" is a size.
-    const sizes = a.loose.filter((n) => words.some((w, i) => Number(w) === n && ours(words[i - 1])));
+    // "2 sprite" and "sprite 5" are how many. "Quench 500" is a size.
+    const sizes = a.loose.filter((n) => (n > 9 || n % 1 !== 0) && words.some((w, i) => Number(w) === n && ours(words[i - 1])));
     return [{ a, sizes, version: a.names.some((w) => VARIANT.has(w)) && a.names.some((w) => !VARIANT.has(w)) }];
   });
   const rows = wants.map(({ a, sizes, version }) => {
     const all = LIST.filter((e) => a.names.every((w) => e.words.has(w)) && a.cats.every((c) => inCat(e, c))).map((e) => ({ e, fit: worst([...a.forms.map((f) => formFit(e, f)), ...a.sizes.map((s) => sizeFit(e, s)), ...a.counts.map((n) => countFit(e, n)), ...sizes.map((n) => looseFit(e, n))]) }));
     const fit = all.filter((row) => row.fit === "yes");
     // "Caffeine free Coke" isn't Caffeine Free Diet Coke.
-    return version && fit.every(({ e }) => e.core.some((w) => VARIANT.has(w) && !a.names.includes(w))) ? [] : all;
+    return version && fit.every(({ e }) => e.core.some((w) => VARIANT.has(w) && w !== "sweet" && !a.names.includes(w))) ? [] : all;
   });
   return (p) => {
     const found = rows.flatMap((row) => row.filter(({ e }) => e.p === p).map(({ fit }) => fit));
@@ -1216,7 +1224,7 @@ const OURS = new Set([
     "leak leaks leaking repair fridge convenience hospital marathon typhoon shelter mess hall supplies ebeye kwajalein hanom lechi leche joeten hilton " +
     "smart largest cow cows costco costcos cleanup worth question creamer creamers creme mlk broken rental patients mayor mayors mother email current headstart program k that everything anything " +
     "construction reopening camp league softball baseball basketball volleyball soccer practice daughter daughters son sons father wife husband cousin cousins " +
-    "grandkids grandkid grandson grandsons granddaughter granddaughters grandma grandpa auntie uncle nephew niece love loves loved " +
+    "nlt grandkids grandkid grandson grandsons granddaughter granddaughters grandma grandpa auntie uncle nephew niece love loves loved " +
     "fast yet she he deposit opened lets rn lol haha yo bro sis btw lmk ty tysm gonna tryna grab checking confirm confirming update status yesterday earlier recently newly homes household astumbo gathering thirsty hungry appreciate appreciated " +
     "expiry expiration refilled refilling uh uhh um says volunteered volunteering recyclable direct directly live living visiting arriving cooking topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition barcode receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donate donation donations happy sharing split shave space bill setup latte lattes " +
     "requesting governor governors reply charge exist sweeter sweetest answered working work fit married forgot fix craving lunchboxes lunchbox walk pictures picture freshest process pax",
@@ -1334,9 +1342,9 @@ function findOrder(typed: string): Found | null {
 function unplaced(answers: { part: string; f: Found }[]): string[] {
   return answers
     .filter(({ part, f }) => !firstOf(f) && f.gone.length === 0 && f.places.length === 0 && f.kind !== "service" && f.say !== CANT_TELL && !ask(part).ruled && !dietRequest(part) && read(phrases(plain(part.replace(DATES, " ")).replace(CROWD, " "))).unknown.some((w) => w.length > 2))
-    .map(({ part }) => part.replace(AMOUNTS, " ").replace(/\b\d+\s?(?:dozens?|dz|lbs?|pounds?|kg|sacks?)\b/gi, " ").replace(/^[\s,.:;-]+(?:of )?|^\s*of |[\s,.:;-]+$/g, "").replace(/\s+/g, " ").trim())
+    .map(({ part }) => part.replace(AMOUNTS, " ").replace(/\b\d+\s?(?:dozens?|dz|lbs?|pounds?|kg|sacks?)\b/gi, " ").replace(/\b(?:maybe|perhaps|buenas|buen dia)\b/gi, " ").replace(/^[\s,.:;-]+(?:of )?|^\s*of |[\s,.:;-]+$/g, "").replace(/\s+/g, " ").trim())
     // Longer than a few words, it's a sentence to read, not a thing to name.
-    .filter((part) => part && part.split(" ").length <= 4);
+    .filter((part) => part && part.split(" ").length <= 4 && !/\b(?:i|we|you|u|he|she|they|it|is|are|was|at|our|my|thinking)\b|[’'](?:re|s been|ll)\b/i.test(part));
 }
 
 /** A real word that's one letter from a brand, like "fresco", or a slip too short to be sure of. Only ever close. */

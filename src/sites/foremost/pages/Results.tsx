@@ -48,7 +48,7 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
   const ask = useAsk();
   const cow = useKeep()(`/${SLUG}/chamoorita`);
   const { parts, missing } = f.held ?? f;
-  const several = parts.length + missing.length > 1;
+  const several = parts.length + missing.length > 1 || typed.includes("\n");
   const askThis = (
     <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
       {several ? "Ask about this whole request" : "Ask a question"}
