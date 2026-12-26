@@ -296,7 +296,7 @@
     display: none;
   }
   & .tray-text h1 {
-    font-size: 7.45cqw;
+    font-size: 7.2cqw;
   }
   & .tray .tray-text h1 {
     white-space: nowrap;
@@ -1286,6 +1286,10 @@
       font-size: 4.5cqw;
       line-height: 0.98;
     }
+    &.page-missing .tray-text h1 {
+      font-size: 4cqw;
+      white-space: normal;
+    }
     & .tray-text p {
       margin-top: 1.6cqw;
       font-size: max(16px, 1.42cqw);
@@ -1543,11 +1547,6 @@
       aspect-ratio: 1256 / 144;
     }
 
-    &.page-missing .tray-text h1 {
-      font-size: 4cqw;
-      white-space: normal;
-    }
-
     & .contact-tray {
       width: min(100%, max(976px, calc((100svh - 190px) * 3.3404)));
     }
@@ -1650,7 +1649,7 @@
     }
   }
 }
-@media (max-width: 999px) {
+@media (max-width: 899px) {
   [data-site="pacific-produce"].page-missing .tray-text {
     justify-content: center;
     padding-block: 0;
@@ -1658,10 +1657,15 @@
   [data-site="pacific-produce"].page-missing .tray-text a {
     margin-block: -9px;
   }
-  [data-site="pacific-produce"].page-missing .tray-text h1 {
-    font-size: 7.2cqw;
-    white-space: nowrap;
+  [data-site="pacific-produce"].page-missing .tray .tray-text h1 {
+    font-size: 6.6cqw;
+    line-height: 1;
   }
+  [data-site="pacific-produce"].page-missing .tray-text p {
+    margin-top: 1cqw;
+  }
+}
+@media (max-width: 999px) {
   [data-site="pacific-produce"] .only-wide {
     display: none;
   }
@@ -1775,14 +1779,11 @@
       letter-spacing: -0.02em;
     }
     & .slot h1 {
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       font-size: 7.4cqw;
     }
-    & .slot-call > p:last-child {
-      margin-top: -5px;
-    }
     & .slot h2 {
-      margin-bottom: 0;
+      margin-bottom: 3px;
     }
     & .slot :is(a, p),
     & .slot-call > p:last-child {
