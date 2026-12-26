@@ -71,7 +71,7 @@ func shelfCase(_ x: Float, decks: [Float], top: Float, tags: Bool = true, hush: 
   var u: Float = 61; while u < x { for s in [Float(-1), 1] { fixed(slab(s * u - 1.6, s * u + 1.6, decks.min()! - 4, top, back - 1, back + 1.4), upright)
     var y = decks.min()!; while y < top { for q in [Float(-0.6), 0.6] { fixed(slab(s * u + q - 0.22, s * u + q + 0.22, y, y + 1.5, back + 1.4, back + 1.44), slot) }; y += 2.6 } }; u += 122 }
 }
-func store(gapHalf: Float = 16.2) {
+func store(gapHalf: Float = 16.2, rolled: Bool = true) {
   shelfCase(150, decks: [pitch, 0, -pitch, -2 * pitch - 4], top: 2 * pitch + 20, hush: 30)
   // the deck with the gap
   stock([Row(item: coco, facings: 2, stack: 2, gap: 0.2), Row(item: soy, facings: 3, gap: 0.4), Row(item: cereal, facings: 1), Row(item: tomato, facings: 3, stack: 2, gap: 0.2, tray: true), Row(item: chipO, facings: 1, gap: -1), Row(item: mayo, facings: 2, stack: 2), Row(item: rings, facings: 1), Row(item: pasta, facings: 2)], y: 0, from: gapHalf, side: -1, seed: 1)
@@ -85,7 +85,7 @@ func store(gapHalf: Float = 16.2) {
   stock([Row(item: riceB, facings: 2), Row(item: flour, facings: 2), Row(item: riceR, facings: 2)], y: -2 * pitch - 4, from: 0.2, side: -1, seed: 7)
   stock([Row(item: riceR, facings: 1), Row(item: flour, facings: 2), Row(item: riceB, facings: 3)], y: -2 * pitch - 4, from: 0.2, side: 1, seed: 8)
   // one can from next door has rolled over at the back of the gap, behind anything that comes to stand there
-  put(coco, V3(-12.6, 3.72, -40.5), turn: 0.95, tip: .pi / 2)
+  if rolled { put(coco, V3(-12.6, 3.72, -40.5), turn: 0.95, tip: .pi / 2) }
 }
 
 // ---------- renderer ----------
@@ -142,6 +142,7 @@ for want in args.dropFirst(6) {
   switch bits[0] {
   case "wide": store(); render("shelf-wide", V4(-125, 56, 125, -50), px: density)
   case "phone": store(); render("shelf-phone", V4(-42, 58, 42, -84), px: density)
+  case "clear": store(rolled: false); render("shelf-clear", V4(-16, 15, 0, 3), px: density) // that corner without the rolled can, laid over it once something stands in the gap
   case "look": store(); render("look", V4(-84, 50, 84, -42), px: density)
   case "fill": // the featured item, brought forward to fill the gap: only it is drawn, lit by the real shelf
     for f in featured() where bits.count < 2 || bits[1] == f.id { placed = []; store(); let step = f.item.w + f.gap; var r = Random(9)

@@ -26,10 +26,12 @@ function Goods({ id, on, onArrive }: { id: string; on: boolean; onArrive: (id: s
   }, [id, onArrive]);
   // Things that were never drawn together stand next to each other, at one scale.
   const each = id.split("+");
+  // At the narrowest there's room for one bowl cleaner, not a row of the same bottle.
+  const alone = id === "clorox-toilet-bowl-bleach" && window.matchMedia("(max-width: 359px)").matches;
   const { columns, style } = together(each);
   return (
-    <span ref={box} className="pg-gap-goods" data-on={on} data-apart={each.length > 1} style={each.length > 1 ? style : undefined}>
-      {each.length === 1 ? (
+    <span ref={box} className="pg-gap-goods" data-on={on} data-apart={each.length > 1 || alone} style={each.length > 1 || alone ? style : undefined}>
+      {each.length === 1 && !alone ? (
         <Art name={`fill-${id}`} sizes="380px" priority />
       ) : (
         columns.map((column) => (
@@ -81,6 +83,10 @@ export function Shelf({
       />
       <div className="pg-shelf-dim" aria-hidden="true" />
       <div className="pg-gap" aria-hidden="true">
+        {/* The same corner without the rolled can, so it doesn't show behind what comes to stand there. */}
+        <span className="pg-gap-clear">
+          <Art name="shelf-clear" sizes="380px" />
+        </span>
         {fetched.map((id) => (
           <Goods key={id} id={id} on={shown === id} onArrive={onArrive} />
         ))}

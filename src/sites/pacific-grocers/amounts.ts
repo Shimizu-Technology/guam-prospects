@@ -66,3 +66,14 @@ export function agrees(item: PublishedItem, { kind, n, unit, holder }: Amount): 
   if (!own || (holder && holder !== own.holder)) return false;
   return kind === "count" || n === (kind === "pack" ? own.pack : unit === "oz" ? own.oz : unit === "ml" ? own.ml : undefined);
 }
+
+const HELD_IN: [words: string[], own: (own: { holder: string; pack?: number }) => boolean][] = [
+  [["can", "cans", "canned", "tin", "tins"], (own) => own.holder === "can"],
+  [["bottle", "bottles", "btl", "btls"], (own) => own.holder === "bottle"],
+  [["pack", "packs"], (own) => own.pack !== undefined],
+];
+/** "No cans", "no bottles": which items come that way. Undefined for any other word. */
+export function comesIn(word: string | undefined): ((item: PublishedItem) => boolean) | undefined {
+  const [, test] = HELD_IN.find(([words]) => word !== undefined && words.includes(word)) ?? [];
+  return test && ((item) => { const own = PACKAGE[item.id]; return own !== undefined && test(own); });
+}

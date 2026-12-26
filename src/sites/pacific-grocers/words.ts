@@ -31,11 +31,26 @@ export const isPlace = (word: string) => VILLAGES.has(word) || SAIPAN.has(word) 
 /** Which of our two islands they named, by its own name or a village's. */
 const ON_SAIPAN = /\b(?:saipan|garapan|susupe|cnmi|capitol hill|navy hill|kagman|96950|chalan (?:kanoa|piao|laulau)|san (?:roque|vicente|antonio|jose)|as lito|tanapag|koblerville|dandan|oleai|gualo rai|marpi)\b/g;
 const ON_GUAM = new RegExp(`\\b(?:${[...VILLAGES].filter((v) => !["chalan", "pago", "santa", "rita", "base", "navy", "naval", "airport", "gpo", "toto", "anderson"].includes(v)).join("|")}|chalan pago|santa rita|micronesia mall|969(?:1[0-9]|2[0-9]|3[0-2]))\\b`);
-export function officeFor(typed: string): "guam" | "saipan" | undefined {
+function placeIn(typed: string): "guam" | "saipan" | undefined {
   const text = fold(typed);
   const rest = text.replace(ON_SAIPAN, " ");
   const guam = ON_GUAM.test(rest);
   return rest !== text ? (guam ? undefined : "saipan") : guam ? "guam" : undefined;
+}
+const TURNED = "(?:no|not|dont|doesnt|didnt|cant|cannot|wont|never|nor|neither|without|except|instead of|rather than|other than|anywhere but|skip|avoid|isnt|arent|shouldnt|stop)";
+/**
+ * The office to have ready. With a "no" in the same breath as a place ("do not send this to Saipan", "Guam, not Saipan")
+ * none is, and the form asks which.
+ */
+export function officeFor(typed: string): "guam" | "saipan" | undefined {
+  const clauses = typed.toLowerCase().replace(/['’‘`]/g, "").split(/[,;.!?\n()]+/);
+  const turned = (clause: string) => {
+    const [no] = new RegExp(`\\b${TURNED}\\b.*`).exec(clause.replace(/\bno (?:rush|hurry|problem|later)\b/g, "")) ?? [];
+    return no !== undefined && (placeIn(no) !== undefined || new RegExp(`\\b(?:no|not|never)(?: (?:please|thanks|this time|today|ok))?\\s*$`).test(clause) && placeIn(clause) !== undefined);
+  };
+  // "Saipan? No."
+  const answered = clauses.some((clause, i) => placeIn(clause) !== undefined && /^\s*(?:no|nope|never|not)\b(?:\s+(?:thanks|please|this time|today|there))?\s*$/.test(clauses[i + 1] ?? ""));
+  return answered || clauses.some(turned) ? undefined : placeIn(typed);
 }
 
 /** Ordinary words of a sentence. Next to an item's name they don't change which item it is; "brush" would. */
@@ -67,6 +82,16 @@ const LABEL = list("organic ingredient ingredients nutrition calorie calories so
 const HELD_BACK = "sugar|salt|sodium|fat|caffeine|cholesterol|calories?|carbs?|sweeteners?|bleach|scent|fragrance";
 /** What it's made of: the item they ask about can stand there while they ask. */
 export const asksContents = (typed: string) => /\b(?:ingredients?|nutrition\w*|calories?)\b/i.test(typed);
+/**
+ * "Does vienna have chicken?" asks what's inside, as "is there pork in treet?" does. "Do you have" asks about us, and "does it
+ * have a bigger size" about how it's packed. Gives the words they ask after. `ours` knows an item's words from a brand's.
+ */
+export function asksInside(typed: string, ours: (word: string) => boolean): string[] | null {
+  const [, what = "", inside = ""] = /\b(?:do|does|did)\s+(?!(?:you|u|ya|y['’]?all|yall|they|we|i|guam|saipan)\b)([^,;?!.\n]{2,60}?)\s+(?:have|has|got|contain|contains|include|includes)\s+([^;!.\n]+)/i.exec(typed) ?? [];
+  if (!what || !fold(what).split(" ").some(ours)) return null;
+  const after = fold(inside).split(" ").filter((word) => word && !FILLER.has(word) && !NEUTRAL.has(word) && (!isContext(word) || LABEL.has(word)));
+  return after.length > 0 ? after : null;
+}
 /** What it has to be: "sugar-free lemonade", "low sodium". Nothing we show prints that, so nothing is offered. "Diet Coke" is a name. */
 export const asksClaim = (typed: string) =>
   new RegExp(`\\b(?:organic|unsweetened|sugarless|unsalted|decaf\\w*|low[ -]cal|lower|diet(?! (?:coke|pepsi|sprite|dr|7|mountain|soda|cola|root)))\\b|\\b(?:${HELD_BACK})[ -]?free\\b|\\b(?:no|not|low|less|zero|0|without|reduced|non|light)[ -](?:any |added |in |much )*(?:${HELD_BACK})\\b`, "i").test(typed);
@@ -89,7 +114,7 @@ interface Asked {
   has: (...words: string[]) => boolean;
   typed: string;
   /** Their own words said Saipan and not Guam, or the other way round. */
-  office: ReturnType<typeof officeFor>;
+  office: ReturnType<typeof placeIn>;
   /** They want it shipped off Guam: "Chuuk", "the other islands", "Micronesia". */
   abroad: boolean;
   /** Nothing else was asked, so there's room to say all of it. */
@@ -222,7 +247,7 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
   if (!words.every(understood)) {
     const place = asked.every((topic) => topic.name === "deliver" || topic.name === "export") ? somewhereElse(words, typed, understood) : null;
     // "Deliver to Costco Guam" is a local delivery.
-    if (!place || officeFor(typed) !== "guam") return place;
+    if (!place || placeIn(typed) !== "guam") return place;
   }
 
   // "Can I pick up on Saturday?" needs the hours too.
@@ -236,7 +261,7 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
     alone: asked.length === 1,
     has,
     typed,
-    office: officeFor(typed),
+    office: placeIn(typed),
     abroad: OFF_GUAM.test(typed) || has(...EXPORTS, ...[...ELSEWHERE].filter((place) => !/^(?:islands?|micronesia)$/.test(place))),
   };
   const [lead, ...rest] = asked.sort((a, b) => first(a) - first(b)).map((topic) => topic.say(about)).filter((said) => said.lead);

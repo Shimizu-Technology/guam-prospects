@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { answerTo, askLabel, isAside, movedOn, nameOf, requestIn, sameAnswer, sentence, rulesOut, spokenFor, stillTrue, wordsFor } from "./answer.ts";
-import { askAsWritten, askFor, askForAnother, LABEL, makeBrandAsk, messageFor, withoutItem, withoutOurs } from "./ask.ts";
+import { askAsWritten, askFor, askForAnother, follow, LABEL, makeBrandAsk, messageFor, withoutItem, withoutOurs } from "./ask.ts";
 import { PUBLISHED_ITEMS } from "./data.ts";
 import { getWarehouseStatus } from "./hours.ts";
 import { FILLER, FILLER_PHRASES } from "./words.ts";
@@ -189,8 +189,45 @@ test("every size on the cards finds its items, however it's written", () => {
   }
 });
 
+test("a size or a pack they turn down is never shown, whichever side of the brand it's on", () => {
+  const SIZES = [["6-pack", "6-pack", "6 pack", "six pack", "6pk", "6-packs"], ["20 fl oz bottle", "20 fl oz", "20-oz", "20oz", "20 fl oz bottles", "20 ounce", "591 ml"], ["22 fl oz can", "22 fl oz", "22-oz", "22oz", "22 oz cans"], ["24 fl oz bottle", "24 fl oz", "24-oz", "24oz bottles"]];
+  const BRANDS = ["Armour", "AriZona", "Clorox"];
+  const shown = (typed) => { const answer = answerTo(typed, true); return "items" in answer ? answer.items : []; };
+  const wrong = [];
+  let tried = 0;
+  const check = (typed, brands, units) => {
+    tried++;
+    const left = PUBLISHED_ITEMS.filter((each) => brands.includes(each.brand) && !units.includes(each.unitShown)).map((each) => each.id);
+    const got = shown(typed).map((each) => each.id);
+    // Showing nothing and asking is always safe. Showing one they turned down never is.
+    if (got.some((id) => !left.includes(id)) || (got.length > 0 && got.length !== left.length)) wrong.push(`${typed}: ${got}`);
+    // Beside a brand that comes in it, the rest of the brand has to be there.
+    if (units.some((unit) => PUBLISHED_ITEMS.some((each) => brands.includes(each.brand) && each.unitShown === unit)) && got.length !== left.length) wrong.push(`${typed}: ${got.length} of ${left.length}`);
+  };
+  for (const [unit, ...ways] of SIZES) for (const way of ways) for (const brand of BRANDS) {
+    for (const typed of [`${brand} no ${way}`, `no ${way} ${brand}`, `${brand}, not the ${way}`, `${brand} without ${way}`, `${brand.toLowerCase()} except ${way}`, `do you have ${brand}, no ${way} please`, `${brand} hold the ${way}`]) check(typed, [brand], [unit]);
+    for (const [second, other] of SIZES) if (second !== unit) for (const typed of [`${brand} no ${way} or ${other}`, `${brand}, no ${other} and no ${way}`]) check(typed, [brand], [unit, second]);
+  }
+  for (const [unit, way] of SIZES) for (const [second, other] of SIZES) check(`Armour and AriZona, no ${way} or ${other}`, ["Armour", "AriZona"], [unit, second]);
+  assert.ok(tried > 600, String(tried));
+  assert.deepEqual(wrong.slice(0, 30), []);
+  // A size they do want still finds it, and a hold on cases is still a request.
+  assert.deepEqual(shown("arizona 20 oz no 22 oz").length, 3);
+  assert.equal(askFor("arizona no 20 oz", item("lemonade")).about.length, 1);
+});
+
 test("a village or an island names the office", () => {
   for (const [typed, office] of [["ketchup for Garapan", "saipan"], ["rice, San Roque", "saipan"], ["treet to Dededo", "guam"], ["rice", undefined], ["from Guam to Saipan", undefined], ["rice for Chuuk", undefined]]) for (const [, draft] of drafts(typed, ["treet"])) assert.equal(draft.office, office, typed);
+});
+
+test("a place they said no to never picks its office", () => {
+  const no = [
+    "Please do not send this to Saipan", "don't send to Saipan", "not Saipan", "never ship this to Garapan", "rice for Guam, not Saipan", "Send it to Guam instead of Saipan", "treet, but not for our Saipan store", "This is not for Barrigada", "Saipan? No.", "dont deliver to Dededo",
+    "We don’t want this going to Saipan", "no Saipan delivery please", "Everywhere except Saipan", "not Saipan but Guam", "2 cases treet. Do not ship to San Roque.", "Do NOT send to the Guam office", "vienna for Tumon rather than Garapan", "this never goes to Saipan", "Anywhere but Saipan", "Ship to Guam, never Saipan",
+    "It isn't for Saipan", "Saipan, no thanks",
+  ];
+  for (const typed of no) for (const [, draft] of drafts(typed, ["treet"])) assert.equal(draft.office, undefined, typed);
+  for (const [typed, office] of [["no rush, send to Saipan", "saipan"], ["We don't have an account. This is for Saipan.", "saipan"], ["treet for Barrigada, no peanuts", "guam"], ["no treet, just rice for Garapan", "saipan"]]) assert.equal(askFor(typed).office, office, typed);
 });
 
 test("something else", () => {
@@ -264,10 +301,12 @@ test("a long order arrives whole, its lines as they were pasted", () => {
 
 test("no search can stop the page", () => {
   for (const typed of ["🍜", "udon 🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷 treet", "%", "(((", "\\", "[", "constructor", "__proto__ treet", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "beef".repeat(750), "treet ".repeat(500), "1".repeat(3000), "\n\n\n", "treet\n\n"]) {
-    const from = performance.now();
+    const from = process.cpuUsage();
     for (const rested of [false, true]) sentence(wordsFor(answerTo(typed, rested)));
     for (const [, draft] of drafts(typed, ["treet"])) if (typed.trim()) assert.equal(draft.question, typed.trim());
-    assert.ok(performance.now() - from < 1500, `${typed.slice(0, 20)}: ${performance.now() - from}`);
+    // Its own time, not the clock's: this Mac is often busy with something else.
+    const { user } = process.cpuUsage(from);
+    assert.ok(user < 1_000_000, `${typed.slice(0, 20)}: ${user / 1000} ms`);
   }
 });
 
@@ -451,8 +490,27 @@ test("our question leaves from anywhere in the box, and every word of theirs sta
   const ours = askFor("", item("chicken")).suggest;
   const words = (text) => text.split(/\s+/).filter(Boolean);
   for (const [text, left] of [[ours, ""], [`${ours} Need 4 cases Tuesday.`, "Need 4 cases Tuesday."], [`${ours}\nNeed 4 cases Tuesday.`, "Need 4 cases Tuesday."], [`Hi,\n${ours}`, "Hi,"], [`Hi, ${ours} Thanks`, "Hi, Thanks"], [`Hi,\n${ours}\nThanks`, "Hi,\nThanks"], ["no question of ours", "no question of ours"]]) {
-    assert.equal(withoutOurs(text, ours), left);
-    assert.deepEqual(words(withoutOurs(text, ours)), words(text.replace(ours, " ")));
+    const at = text.indexOf(ours);
+    assert.equal(withoutOurs(text, at, ours.length), left);
+    assert.deepEqual(words(withoutOurs(text, at, ours.length)), words(text.replace(ours, " ")));
+  }
+  // Typed letter by letter before and after it, our question is followed by place, for every item.
+  for (const each of PUBLISHED_ITEMS) {
+    const plain = askFor("", each).suggest;
+    let [text, at] = [plain, 0];
+    const type = (where, more) => { for (const [i, letter] of [...more].entries()) { const next = text.slice(0, where + i) + letter + text.slice(where + i); at = follow(text, next, at, plain.length); text = next; } };
+    type(0, "Hi, for our store. ");
+    type(text.length, " Please call Monday.");
+    assert.equal(text.slice(at, at + plain.length), plain);
+    assert.equal(withoutOurs(text, at, plain.length), "Hi, for our store. Please call Monday.");
+    // The same sentence typed again, on either side, is theirs.
+    type(0, `${plain} `);
+    type(text.length, ` ${plain}`);
+    assert.equal(withoutOurs(text, at, plain.length), `${plain} Hi, for our store. Please call Monday. ${plain}`);
+    // A letter changed inside it, and all of it is theirs.
+    type(at + 5, "z");
+    assert.equal(at, -1);
+    assert.equal(withoutOurs(text, at, plain.length), text);
   }
 });
 

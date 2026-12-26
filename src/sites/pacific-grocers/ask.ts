@@ -69,12 +69,21 @@ export function makeOfficeAsk(branch: BranchInfo): AskDraft {
 export const LABEL = "Question from the website:";
 /** Taken off, the item leaves the title, the rows, the message and the question we offer. */
 export const withoutItem = (ask: AskDraft): AskDraft => ({ ...ask, subject: undefined, about: [], suggest: undefined, item: undefined });
-/** The words without our question, wherever they wrote around it. Every word of theirs stays. */
-export function withoutOurs(text: string, ours: string): string {
-  const at = text.indexOf(ours);
-  if (at < 0) return text;
-  const before = text.slice(0, at);
-  const after = text.slice(at + ours.length);
+/** Where our question, once at `start`, is after they type, or -1 when they've changed it and it's theirs. The kit's AskSheet follows it the same way. */
+export function follow(before: string, after: string, start: number, length: number): number {
+  if (start < 0) return -1;
+  let same = 0;
+  while (same < before.length && same < after.length && before[same] === after[same]) same++;
+  if (same >= start + length) return start;
+  let tail = 0;
+  while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+  return before.length - tail <= start ? start + after.length - before.length : -1;
+}
+/** The words without our question, wherever it sits among theirs. Every word of theirs stays, even the same sentence typed again. */
+export function withoutOurs(text: string, start: number, length: number): string {
+  if (start < 0) return text;
+  const before = text.slice(0, start);
+  const after = text.slice(start + length);
   if (!before.trim()) return after.trimStart();
   if (!after.trim()) return before.trimEnd();
   return /\n[ \t]*$/.test(before) || /^[ \t]*\n/.test(after) ? `${before.trimEnd()}\n${after.trimStart()}` : `${before.trimEnd()} ${after.trimStart()}`;

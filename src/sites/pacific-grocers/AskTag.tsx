@@ -1,21 +1,21 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { movedOn } from "./answer";
-import { messageFor, withoutItem, withoutOurs, type AskDraft } from "./ask";
+import { follow, messageFor, withoutItem, withoutOurs, type AskDraft } from "./ask";
 import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
 import { useSettled } from "./useSettled";
 import { officeFor } from "./words";
 
-const EXAMPLE = "Do you have Calrose rice, 50 lb bags?";
+const EXAMPLE = "Do you have Armour Beef Stew in stock? How much is a case?";
 
 interface Draft {
   office?: BranchInfo["id"];
   text: string;
   off: boolean;
-  /** Our question is in the box because they tapped Add. They could type the same words themselves. */
-  ours: boolean;
+  /** Where our question starts in the box once they tap Add, or -1. It's followed by place, because they could type the same words. */
+  ours: number;
   /** What Remove took out of the box and what it left, so Put back can restore it if nothing changed in between. */
-  cut: { before: string; after: string } | null;
+  cut: { before: string; after: string; ours: number } | null;
 }
 /** Who is asking, typed once a visit and never stored. */
 let asker = { business: "", reply: "" };
@@ -38,7 +38,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const [unchosen, setUnchosen] = useState(false);
   const [text, setText] = useState(kept?.text ?? opened.question ?? "");
   const plain = opened.suggest;
-  const [ours, setOurs] = useState(kept?.ours ?? false);
+  const [ours, setOurs] = useState(kept?.ours ?? -1);
   const [cut, setCut] = useState(kept?.cut ?? null);
   const [{ business, reply }, setAsker] = useState(asker);
   /** Kept as they type, so Back doesn't lose it. */
@@ -51,7 +51,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
     drafts.set(own, { office: branch?.id, text, off, ours, cut });
   }, [own, branch, text, off, ours, cut]);
   function write(next: string) {
-    if (plain && !next.includes(plain)) setOurs(false);
+    if (plain) setOurs(follow(text, next, ours, plain.length));
     setText(next);
   }
 
@@ -64,8 +64,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
     setSettledOn(mentioned);
   }
   // "No bleach, just paper towels" after tapping Clorox: ask whether it still belongs, and leave it to them.
-  const paused = useSettled(text, 500);
-  const theirs = ours && plain ? withoutOurs(paused, plain) : paused;
+  const theirs = useSettled(plain ? withoutOurs(text, ours, plain.length) : text, 500);
   const unsure = !off && opened.item !== undefined && theirs !== (opened.question ?? "") && movedOn(theirs, opened.item);
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
@@ -100,22 +99,24 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
 
   /** Their own words stay first. The button goes once it's used, so the cursor moves to what it changed. */
   function addSuggestion() {
-    setText([text.trimEnd(), ask.suggest].filter(Boolean).join("\n"));
-    setOurs(true);
+    if (!ask.suggest) return;
+    const next = [text.trimEnd(), ask.suggest].filter(Boolean).join("\n");
+    setText(next);
+    setOurs(next.length - ask.suggest.length);
     box.current?.focus();
   }
   /** Our question asks about the item, so it leaves and comes back with it. Their own words never do. The button they pressed is gone, so they carry on in the box. */
   function takeOff(next: boolean) {
     setOff(next);
-    if (next && ours && plain) {
-      const after = withoutOurs(text, plain);
-      setCut({ before: text, after });
+    if (next && ours >= 0 && plain) {
+      const after = withoutOurs(text, ours, plain.length);
+      setCut({ before: text, after, ours });
       setText(after);
-      setOurs(false);
+      setOurs(-1);
     } else if (!next && cut) {
       if (cut.after === text) {
         setText(cut.before);
-        setOurs(true);
+        setOurs(cut.ours);
       }
       setCut(null);
     }
@@ -216,7 +217,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
         {putBack}
         <label className="kit-field">
           <span>{opened.question || picked ? "Your question" : "What do you need?"}</span>
-          <textarea ref={box} rows={tall} required autoComplete="off" placeholder={picked ? "4 cases by Friday" : "Calrose rice, 50 lb bags"} value={text} onChange={(e) => write(e.target.value)} />
+          <textarea ref={box} rows={tall} required autoComplete="off" placeholder={picked ? "4 cases by Friday" : "Item, size and how many cases"} value={text} onChange={(e) => write(e.target.value)} />
         </label>
         {suggestion}
         {byPhone ? (
@@ -246,7 +247,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
             </div>
           </>
         )}
-        <p className="kit-demo">Demo only. Nothing is sent.</p>
+        <p className="kit-demo">{byPhone ? "Demo only. What you write isn’t sent. Call opens your phone." : "Demo only. Nothing is sent."}</p>
       </form>
     </Sheet>
   );

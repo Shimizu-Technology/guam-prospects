@@ -4,7 +4,7 @@ import { Art } from "./Art";
 import { Answered, kept, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { askAsWritten, askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
-import { alsoSaid, answerTo, AS_TYPED, askLabel, rulesOut, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
+import { alsoSaid, answerTo, AS_TYPED, askLabel, rulesOut, sentence, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
 import { BRAND_GROUPS, type PublishedItem } from "./data";
 import { rowHeight, SOLO } from "./sizes";
 
@@ -222,8 +222,8 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 {heading && <h2 className="pg-count">{heading}</h2>}
                 {asWritten && (
                   <Strip
-                    lead={published?.lead ?? (partly ? said.lead : AS_TYPED)}
-                    words={partly ? said.more : [published?.more, alsoSaid(answer)].filter(Boolean).join(" ")}
+                    lead={published?.lead ?? (partly ? (said.before ? sentence(said) : said.lead) : AS_TYPED)}
+                    words={partly ? (said.before ? "" : said.more) : [published?.more, alsoSaid(answer)].filter(Boolean).join(" ")}
                     ask={askLabel(answer, wanted)}
                     onClick={() => send(askFor(query))}
                   />

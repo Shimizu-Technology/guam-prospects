@@ -240,6 +240,26 @@
     height: calc(32 * var(--u));
     pointer-events: none;
   }
+  & .pg-gap-clear {
+    position: absolute;
+    left: calc(1 * var(--u));
+    top: calc(15 * var(--u));
+    width: calc(16 * var(--u));
+    height: calc(12 * var(--u));
+    opacity: 0;
+    /* It melts into the drawing around it. */
+    mask: linear-gradient(90deg, transparent, #000 7%, #000 90%, transparent), linear-gradient(transparent, #000 9%, #000 90%, transparent);
+    mask-composite: intersect;
+    & img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  & .pg-shelf:is([data-state="found"], [data-state="many"], [data-state="closest"]) .pg-gap-clear {
+    opacity: 1;
+    transition: opacity 110ms linear;
+  }
   & .pg-gap-goods {
     isolation: isolate;
     position: absolute;
@@ -541,13 +561,19 @@
     & .pg-brand[data-brand="AriZona"] {
       --cm: calc((100vw - 32px) / 35);
     }
+    /* One bottle, with its name standing on the shelf beside it. */
     & .pg-brand[data-brand="Clorox"] {
-      --cm: calc((100vw - 32px) / 42);
-    }
-  }
-  @media (min-width: 700px) {
-    & .pg-brand[data-brand="Clorox"] .pg-stack:nth-child(n + 2) {
-      display: none;
+      --cm: calc((100vw - 32px) / 40);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      & .pg-brand-name {
+        padding-bottom: 0.14em;
+        font-size: 23.4vw;
+      }
+      & .pg-rail {
+        grid-column: 1 / -1;
+      }
     }
   }
   & .pg-brand .pg-rail-tag {
@@ -639,6 +665,7 @@
       border: solid var(--frame);
       border-width: 7px 5px 9px;
       background:
+        linear-gradient(90deg, transparent, var(--calm, color-mix(in srgb, var(--side) 80%, transparent)) 14% 86%, transparent),
         repeating-linear-gradient(90deg, rgb(0 0 0 / 0.17) 0 2px, transparent 2px 13px, rgb(255 255 255 / 0.1) 13px 15px, transparent 15px 26px),
         linear-gradient(rgb(255 255 255 / 0.08), rgb(0 0 0 / 0.12)),
         var(--side);
@@ -657,6 +684,7 @@
     }
     & li:nth-child(2) {
       --side: #eceae2;
+      --calm: rgb(236 234 226 / 0.92);
       --frame: #c3c4c2;
       color: var(--deep);
     }
@@ -676,15 +704,9 @@
       max-width: 34em;
       font-weight: 500;
     }
-    /* The ribs fade out behind the words. */
     & > li > * {
       position: relative;
       z-index: 1;
-    }
-    & li > p {
-      margin: 8px -14px 0;
-      padding: 0 14px 4px;
-      background: radial-gradient(closest-side, var(--side) 70%, transparent) center / 112% 130%;
     }
   }
 
@@ -1949,6 +1971,21 @@
     & .pg-shelf {
       --above: -19;
     }
+    & .pg-head {
+      padding-block: 12px;
+      & h1 {
+        font-size: 2.25rem;
+      }
+      & p {
+        margin-top: 4px;
+        font-size: 1rem;
+      }
+    }
+  }
+  @media (max-width: 359px) and (max-height: 640px) {
+    & .pg-shelf {
+      --above: -5.5;
+    }
   }
   @media (min-width: 700px) and (max-width: 899px) {
     & .pg-office .pg-office-phone {
@@ -1963,6 +2000,42 @@
     }
   }
   @media (max-width: 359px) {
+    /* One item found: a smaller shelf and no spare room, so the way to ask for something else is on the screen. */
+    & .pg-tag:is([data-state="found"], [data-state="many"]) .pg-tag-say {
+      min-height: 0;
+    }
+    & :is(.pg-tag, .pg-strip) .pg-btn {
+      padding-inline: 10px;
+      font-size: 1.125rem;
+    }
+    & .pg-bay:has(> .pg-facings[data-count="1"]) {
+      --cm: 1.5vw;
+      padding-top: 12px;
+      & .pg-stack ~ .pg-stack {
+        display: none;
+      }
+      & .pg-facing button {
+        flex-direction: row;
+      }
+      & .pg-facing-deck {
+        flex: none;
+        width: 36%;
+        height: auto;
+      }
+      & .pg-stack {
+        height: auto;
+      }
+      & .pg-facings + .pg-strip {
+        margin-top: 10px;
+        padding-top: 10px;
+      }
+      & .pg-count {
+        padding-bottom: 6px;
+      }
+      & .pg-facing-tag {
+        padding-block: 8px 10px;
+      }
+    }
     & .pg-office dl > div {
       grid-template-columns: 6.2rem 1fr;
       font-size: 1rem;

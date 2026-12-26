@@ -23,7 +23,7 @@ export function WritingLine({
     <div className="pg-line" data-written={value.length > 0} data-long={value.length > 18 || value.includes("\n")} style={{ "--len": Math.max(0, ...value.split("\n").map((each) => each.length)) } as CSSProperties}>
       <label className="pg-line-word">
         {/* The same words behind the box, unseen, give it its height. */}
-        <span aria-hidden="true">{value ? value.replace(/\n$/, "\n\u00a0") : placeholder}</span>
+        <span aria-hidden="true">{value ? value.replace(/\n$/, "\n\u00a0") : "\u00a0"}</span>
         <textarea
           ref={box}
           rows={1}

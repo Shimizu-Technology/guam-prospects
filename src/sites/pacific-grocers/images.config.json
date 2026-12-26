@@ -50,6 +50,14 @@
       "height": 2100
     }
   },
+  "shelf-clear": {
+    "file": "art/shelf-clear.png",
+    "kind": "photo",
+    "quality": 60,
+    "widths": [
+      448
+    ]
+  },
   "warehouse": {
     "file": "dsc00632-hero.jpg",
     "kind": "photo",

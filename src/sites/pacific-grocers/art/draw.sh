@@ -21,6 +21,7 @@ newer "$out/labels.bin" labels.mjs "$out"/food-*.png || node labels.mjs "$out"
 if [ $# -ge 3 ]; then "$bin" . "$out" "$out" "$@"; exit; fi
 "$bin" . "$out" "$out" 700 14 wide
 "$bin" . "$out" "$out" 700 15 phone
+"$bin" . "$out" "$out" 700 28 clear
 "$bin" . "$out" "$out" 500 24 fill mix solo
 "$bin" . "$out" "$out" 600 11 week
 "$bin" . "$out" "$out" 600 13 week:phone
