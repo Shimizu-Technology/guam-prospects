@@ -821,6 +821,17 @@ export function lookUp(text: string): Found {
   return plainly.hits.length + plainly.beside.length > 0 ? { ...plainly, doubt, ask } : { ...found, searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why, lost: [], without: undefined, showing: undefined, rest: undefined, card: undefined, ask };
 }
 
+/** "Hanom gave us trouble": a drink, then what it did in words we don't know, is a story about it. "Dew for the shindig" isn't. */
+function tellsOf(part: string): boolean {
+  const strange = new Set(unsureWords(part, isOurs, [part]));
+  const words = part.toLowerCase().match(/[a-z]+/g) ?? [];
+  const after = words.slice(words.findIndex(named) + 1);
+  const end = after.findIndex((w) => /^(?:for|at|in|on|to|with|from|by)$/.test(w));
+  const said = end < 0 ? after : after.slice(0, end);
+  // "Gaterade fruit puch" is a slip in a name.
+  return said.length > 2 && said.some((w) => strange.has(w));
+}
+
 /**
  * What a held search may still show: the parts of it that read plainly by themselves, less anything another part
  * names. "Mug, Pepsi can wait a bit" has only the Mug to show.
@@ -829,7 +840,7 @@ function inPlainParts(text: string, typed: string, whole: Found): Found {
   const parts = splitOrder(text, { names: WHOLE });
   const names = (part: string) => (part.match(/[a-z]+/g) ?? []).some(named);
   const kept = new Set(partsToShow(parts.map(spelled), names));
-  const shown = parts.filter((part) => kept.has(spelled(part)));
+  const shown = parts.filter((part) => kept.has(spelled(part)) && !tellsOf(spelled(part)));
   // "Sub A&W for the Mug" is said both ways round, so either one may be what they're done with.
   if (shown.length === 0 || /\b(?:sub|subs|swap|switch|trade|replace|exchange|substitut\w*)\b/.test(text.toLowerCase())) return { ...whole, hits: [], beside: [] };
   const rows = (these: string[]) => search({ text: these.join(", "), change: false, who: false }, typed, () => {});

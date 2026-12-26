@@ -184,6 +184,13 @@ export function rewords(tools: Tools) {
     return changed ? parts.join("") : text;
   }
 
+  /** "Pepsi is sold out, do you have Dr Pepper instead" is about the Dr Pepper. */
+  function soldOut(text: string): string {
+    const m = text.match(/^((?:the |our |my )?([^,;\n!?.]+?) (?:is|are|was|were|s) (?:all |always |still |completely |currently )?(?:sold out|out of stock|out|unavailable|gone)(?: (?:here|now|today|again|everywhere|at \w+(?: \w+)?))?)[,;.!?\n]* (?:so |and |but )?(?=.*\binstead\b)/);
+    const rest = m && text.slice(m[0].length);
+    return m && rest && tools.drinks(m[2]!) && tools.names(rest) ? `no ${bare(m[2]!)}; ${rest.replace(/ ?\binstead\b(?! of)/g, "")}` : text;
+  }
+
   /** "No Gatorade except Cool Blue" asks for Cool Blue Gatorade. */
   function excepts(text: string): string {
     const m = /\b(?:no|not|dont want|without|skip) (?:any |the |more )?/g;
@@ -243,6 +250,8 @@ export function rewords(tools: Tools) {
     const start = tidy(typed);
     let text = start
       .replace(/\b(?:in (?:the )?place of|in lieu of|to replace|replacing|as a replacement for)\b/g, "instead of")
+      .replace(/\bstrictly (?=no\b)/g, "")
+      .replace(/\bstrictly\b(?! not\b)/g, "only")
       .replace(/\bneither\b(?=.* nor )/g, "no")
       .replace(/\bnor\b/g, "or")
       .replace(/\b(?:taya|walang|wala|sin) (?=(.+))/g, (whole, rest: string) => (take(rest) ? "no " : whole))
@@ -262,7 +271,7 @@ export function rewords(tools: Tools) {
       });
     // "Regular soda" is soda that isn't diet. With a diet one in the same order, both are wanted.
     if (!/\b(?:(?<!non[ -]?)diet|zero|sugar|not?|without|just|only)\b/.test(text)) text = text.replace(/\b(?:non ?-?diet|regular|normal|plain|ordinary) ((?:mountain |mtn |mt |dr |root )?(?:sodas?|soft drinks?|pop|colas?|pepsi|dew|pepper|beer|gatorade|7 ?-?up|crush))\b/g, "$1 no diet");
-    text = excepts(text);
+    text = excepts(soldOut(text));
     text = narrows(packs(text));
     const swapped = swaps(text);
     const turned = turns(swapped);
