@@ -87,7 +87,23 @@ export const KEPT = [
   ["I need 4 cases of chicken thighs, boneless only, by 3/7.", /Wayne Farms/, { not: /Bone-In/ }], ["pork without bone", /Boneless/, { not: /Bone.?In|Ribs|Hock|Feet|Shank/i }], ["pork no bone", /Boneless/, { not: /Bone.?In|Ribs|Hock|Feet|Shank/i }],
   ["boneless ribs", "unsure"], ["chicken breast without skin", /Skinless/, { not: /Diced|Ground/ }], ["boneless pork no skin", "unsure"], ["cookies, nothing with chocolate", "unsure"], ["cookies, no chocolate", "unsure"],
   ["chips not spicy", "unsure", { first: /Orion/, not: /Wasabi|Mala|Habanero|Chili/ }], ["I need tomatoes and red onions, no garlic", "unsure", { first: /Tomato/, not: /Garlic|Ketchup/ }], ["romaine and garlic, no onions", "unsure", { first: /Romaine/, not: /Onion/ }],
-  ["ice cream without red dye", "unsure", { first: /./ }], ["chicken, no tyson please", /Chicken/, { not: /Tyson/, over: false }],
+  ["ice cream without red dye", "unsure"], ["chicken, no tyson please", /Chicken/, { not: /Tyson/, over: false }],
+  // Said to be low in something, or without it: only what a listing prints itself
+  ["drinks no sugar", /Zero Sugar/, { not: /^(?!.*Zero Sugar)/, over: false }], ["sparkling no sugar", /Zero Sugar/, { not: /^(?!.*Zero Sugar)/ }], ["drinks without any sugar", /Zero Sugar/, { not: /^(?!.*Zero Sugar)/ }], ["zero sugar drinks", /Zero Sugar/, { not: /^(?!.*Zero Sugar)/ }],
+  ["sugarless gum", /SF Gum/, { not: /^(?!.*SF)/ }], ["cookies no sugar", "unsure"], ["yogurt without sugar", "unsure"], ["milk no salt", "unsure"], ["low sodium soy sauce", "unsure"], ["chips less salt", "unsure"], ["decaf coffee", "unsure"], ["fat free milk", "unsure"],
+  ["milk low fat", /Reduced Fat Milk/, { not: /Homogenized/ }], ["drinks no sugar no caffeine", "unsure"], ["sugar snap peas", /Sugar Snap/], ["lemons, eggs and sugar free gum", /^Lemon/, { over: false, not: /^Extra (?!.*SF)/ }],
+  // A hyphen in a size changes nothing
+  ["10-lb bag of rice", /4 × 10 lb/, { not: /50 lb|15 lb|8 × 5/, over: false }], ["15-lb rice", /1 × 15 lb/, { not: /50 lb/ }], ["50-lb bag calrose", /1 × 50 lb/, { not: /15 lb/ }], ["16-oz ground turkey", /20 × 16 oz/], ["1-gal ice cream", /1 gal/, { not: /14 oz/ }], ["5-gal ice cream", size(/Baskin|Ice Cream/)],
+  ["beef, not frozen", /Chilled/, { not: /^(?!.*Chill)/, has: confirm(/Beef Back Ribs/) }], ["pork never frozen", /Fresh/, { has: confirm(/Pork/), not: /Frozen/ }], ["romaine not frozen", /Romaine/],
+  ["raw shrimp 16/20", { why: "confirm", near: /16\/20/ }], ["cooked shrimp", /Cooked/, { not: /^(?!.*Cooked)/ }], ["cooked shrimp 8/12", size(/16\/20 Cooked/)], ["cooked crab", "unsure"],
+  ["donni sali", /Pepper Jalapeno/], ["donne sali", /Pepper Jalapeno/],
+  // Whole orders. What isn't here is named, never dropped
+  ["5 cases bacon 2 cases romaine", /Romaine/, { over: true, also: /^5 cases bacon$/ }], ["5 cases bacon\n2 cases romaine\n1 case eggs\n3 bags calrose", /Romaine/, { also: /^5 cases bacon$/ }], ["1. rice 2. eggs", /Calrose/, { over: false }], ["bacon tsaka eggs", /Eggs/, { also: /^bacon$/ }],
+  ["10 cs chicken thighs, 5 cs party wings, 2 sacks calrose", /Thighs/, { over: false }], ["romaine, 1 case dragon scales", /Romaine/, { also: /dragon scales/ }], ["romaine and do you deliver to Yigo", /Romaine/, { also: /do you deliver to Yigo/ }],
+  ["Actually no ribeye. Do you have striploin?", /Striploin/, { not: /Ribeye/ }], ["no brisket, just striploin", /Striploin/, { not: /Brisket/ }],
+  // Odd characters and words that mean something to a computer
+  ...["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "constructor", "__proto__", "toString", "hasOwnProperty", "[a-z]*+?", "hello", "x".repeat(3000)].map((typed) => [typed, null]),
+  ["eggs 🍜", /Eggs/], ["<pls> \"eggs\" & ½ case romaine", /Romaine/, { has: close(/Eggs/) }], ["eggs constructor", /Eggs/, { over: true }],
   ["ribs without bones", "unsure"], ["seafood no shellfish", "unsure"], ["snacks no nuts", "unsure"],
   // For the office
   ["is there a fee", "topic"], ["do you deliver to Yigo and is there a fee", "topic"], ["minimum order for delivery", "topic"], ["when is my order arriving", "topic"], ["minimum order for galunggong", /Galunggong/], ["what is your delivery fee", "topic"],

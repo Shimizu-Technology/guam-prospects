@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useGuamNow } from "../../kit/guam-clock";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { hoursNow, OFFICE, SLUG } from "./data";
 import { DrawnRack, DrawnSign, DrawnTrucks } from "./Drawn";
@@ -9,33 +9,37 @@ const SERVES = ["Hotels and resorts", "Restaurants and cafes", "Grocery and reta
 
 export function ContactPage() {
   const ask = useAsk();
-  const [hours, setHours] = useState(() => hoursNow());
-  useEffect(() => {
-    const timer = setInterval(() => setHours(hoursNow()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
+  const hours = hoursNow(useGuamNow());
 
   return (
     <>
-      <Scene
+      {/* On a wide screen the number sits beside the truck, so both are in the first window. */}
+      <section className="contact-top">
+        <Scene
           image="truck"
           width={2048}
           height={1365}
-          focus={[0.5, 0.66]}
+          focus={[0.5, 0.72]}
           phoneFocus={[0.5, 0.6]}
           className="scene-truck"
           priority
-          sizes="100vw"
+          sizes="(max-width: 899px) 100vw, 70vw"
           alt="A white refrigerated truck with PDC Wholesale lettered across its side"
           drawn={<DrawnTrucks />}
         />
-      <section className="cream">
-        <div className="wrap contact">
+        <div className="wrap contact-call">
           <h1>Call or write to the office</h1>
           <p className="big-links">
             <a href={OFFICE.tel}>{OFFICE.phone}</a>
             <a href={`mailto:${OFFICE.email}`}>{OFFICE.email}</a>
           </p>
+          <button type="button" className="btn" onClick={() => ask({ title: "Write to the office", about: [["About", "A general question"]], built: true })}>
+            Write a message
+          </button>
+        </div>
+      </section>
+      <section className="cream">
+        <div className="wrap contact">
           <dl className="contact-hours">
             <div>
               <dt>Hours</dt>
@@ -67,9 +71,6 @@ export function ContactPage() {
               </dd>
             </div>
           </dl>
-          <button type="button" className="btn" onClick={() => ask({ title: "Write to the office", about: [["About", "A general question"]] })}>
-            Write a message
-          </button>
         </div>
       </section>
 

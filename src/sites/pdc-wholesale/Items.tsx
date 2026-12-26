@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { askBrand, askItem, askSource } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, fullName, itemsNow, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
-import { dishIn, findItems, namedBrand, type Found, type Why } from "./find";
+import { dishIn, findItems, isClosest, namedBrand, type Found, type Why } from "./find";
 import type { CutTo } from "./cutting";
 import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
 
@@ -94,7 +94,7 @@ export function ItemsPage() {
   const [items, setItems] = useState<Item[] | null>(itemsNow);
   const [failed, setFailed] = useState(false);
   const results = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const finder = useRef<HTMLDivElement>(null);
   const past = useScrolledPast();
   const { open: menuOpen, setOpen: setMenu } = useMenu();
@@ -143,7 +143,7 @@ export function ItemsPage() {
     openAsk(next);
   }
   // Every way in starts from what's in the box now, even if the list is a word behind.
-  const pick = (item: Item) => ask(askItem(item, text));
+  const pick = (item: Item) => ask(askItem(item, text, isClosest(findItems(items ?? [], text), item)));
   const source = () => {
     const { unsure, request } = findItems(items ?? [], text);
     ask(askBrand(text) ?? askSource(text, unsure ? "diet" : request.topic ? "office" : "item"));
@@ -166,7 +166,7 @@ export function ItemsPage() {
   const brand = namedBrand(query);
   // While someone is searching, the closest item comes first, whatever shelf it's on.
   const found = useMemo(() => findItems(items ?? [], query), [items, query]);
-  const { list: matches, over, cut, asked, request, unsure, rest, going } = found;
+  const { list: matches, over, cut, asked, request, unsure, rest, going, also } = found;
   const [ranked, near] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
     const here = (list: Item[]) => list.filter((item) => ids.has(item.category));
@@ -195,6 +195,13 @@ export function ItemsPage() {
     const top = results.current?.getBoundingClientRect().top ?? 0;
     if (top < (finder.current?.getBoundingClientRect().bottom ?? 0) - 1) results.current?.scrollIntoView();
   }
+  // One line, until they paste or type more.
+  useLayoutEffect(() => {
+    const box = input.current;
+    if (!box) return;
+    box.style.height = "";
+    if (text) box.style.height = `${Math.max(box.offsetHeight, box.scrollHeight + box.offsetHeight - box.clientHeight)}px`;
+  }, [text, past]);
   useLayoutEffect(() => {
     if (!typing.current) return;
     typing.current = false;
@@ -251,10 +258,10 @@ export function ItemsPage() {
             Search by item, brand or pack size
           </label>
           <div className="find-box">
-            <input
+            <textarea
               ref={input}
               id="pdc-find"
-              type="search"
+              rows={1}
               enterKeyHint="search"
               autoComplete="off"
               autoCapitalize="none"
@@ -262,6 +269,12 @@ export function ItemsPage() {
               placeholder="Item, brand or pack"
               value={text}
               onChange={(e) => type(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter searches. Shift and Enter starts another line, for an order.
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }}
             />
             {text && (
               <button
@@ -373,6 +386,7 @@ export function ItemsPage() {
             {(query || filtered) && items && !(none && query) && showAll}
           </p>
           {query && !none && going && <p className="going">{going}</p>}
+          {query && !none && also && also.length > 0 && <p className="going">Also in your question: {also.join(", ")}.</p>}
           {query && !none && asked && cut && <CutLinks cut={cut} asked />}
           {query && count > 0 && (
             <>

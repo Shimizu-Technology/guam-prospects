@@ -14,7 +14,8 @@ export const FISH_RULE = "1 week ahead, 25 lb or more, can be mixed";
 export const FISH_QUESTION = "How soon can you get this, and what’s the price per pound?";
 type Rows = [label: string, value: string][];
 
-export function askItem(item: Item, typed = ""): Ask {
+/** `closest`: they typed something this item only comes near, and the row says so. */
+export function askItem(item: Item, typed = "", closest = false): Ask {
   const name = fullName(item);
   const base = cutBase(item);
   const fish = item.category === "philippine";
@@ -29,7 +30,7 @@ export function askItem(item: Item, typed = ""): Ask {
   return {
     title: `Ask about ${name}`,
     about: [
-      ["Item", name],
+      [closest ? "Closest item listed" : "Item", name],
       ...(item.pack ? ([["Pack", item.pack]] as Rows) : []),
       ...(item.volume && !only ? ([["Also sold", item.volume.pallet ? "By the pallet" : `At ${item.volume.cases}+ cases`]] as Rows) : []),
       ...(fish ? ([["Order rule", FISH_RULE]] as Rows) : []),
@@ -70,6 +71,7 @@ export function askCut(kind: Kind, order: Order): Ask {
   return {
     title: `${order.item || KINDS[kind].label}, cut to order`,
     about: rows.filter(([, value]) => value),
+    built: true,
     question: order.typed.trim() || (order.item || wanted.length > 0 ? "Can you do this?" : "What would you suggest?"),
     suggest: kind === "meat" ? "What’s the price per pound?" : "What’s the price?",
   };

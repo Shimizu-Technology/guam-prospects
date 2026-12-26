@@ -91,7 +91,8 @@ export interface Work {
   grind: boolean;
 }
 export function readWork(query: string): Work | undefined {
-  const all = fold(query.replace(/pre-? ?cut/gi, "precut")).split(" ");
+  // "Shrimp, tail off" isn't a tail.
+  const all = fold(query.replace(/pre-? ?cut/gi, "precut").replace(/\b(?:tails?|heads?|shells?) (?:on|off)\b/gi, " ")).trim().split(/\s+/);
   // "Can you chop onions" is work. "Pork chop" isn't.
   const is = (word: string, i: number) => WORK.test(word) || (word === "chop" && i === 0);
   const said = all.filter(is);

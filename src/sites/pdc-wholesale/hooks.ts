@@ -8,6 +8,8 @@ export interface Ask {
   question?: string;
   /** Offered under what they typed, and added only if they tap it. */
   suggest?: string;
+  /** The rows are what the buyer chose on the form, so there's no item to take off. */
+  built?: boolean;
   /** Where this item can be cut to order. */
   cut?: string;
 }

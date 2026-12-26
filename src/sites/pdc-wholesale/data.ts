@@ -1,3 +1,4 @@
+import type { GuamNow } from "../../kit/guam-clock";
 import meta from "./catalog-meta.json";
 
 export const SLUG = "pdc-wholesale";
@@ -104,13 +105,10 @@ export function fullName(item: Item) {
   return item.brand && !item.name.toLowerCase().startsWith(item.brand.toLowerCase()) ? `${item.brand} ${item.name}` : item.name;
 }
 
-/** Guam keeps UTC+10 all year. Posted hours: Monday to Friday, 8 to 5. */
-export function hoursNow(now = new Date()) {
-  const guam = new Date(now.getTime() + 10 * 3_600_000);
-  const day = guam.getUTCDay();
-  const hour = guam.getUTCHours();
-  const weekday = day >= 1 && day <= 5;
-  if (weekday && hour >= 8 && hour < 17) return { open: true, text: "Normally open right now, until 5:00 pm" };
-  if (weekday && hour < 8) return { open: false, text: "Normally opens at 8:00 am today" };
-  return { open: false, text: day === 5 || day === 6 ? "Normally opens Monday at 8:00 am" : "Normally opens tomorrow at 8:00 am" };
+/** Posted hours: Monday to Friday, 8 to 5. */
+export function hoursNow({ weekday, minutes }: Pick<GuamNow, "weekday" | "minutes">) {
+  const works = weekday >= 1 && weekday <= 5;
+  if (works && minutes >= 8 * 60 && minutes < 17 * 60) return { open: true, text: "Normally open right now, until 5:00 pm" };
+  if (works && minutes < 8 * 60) return { open: false, text: "Normally opens at 8:00 am today" };
+  return { open: false, text: weekday === 5 || weekday === 6 ? "Normally opens Monday at 8:00 am" : "Normally opens tomorrow at 8:00 am" };
 }

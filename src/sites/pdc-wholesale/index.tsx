@@ -74,7 +74,7 @@ export default function PdcWholesale() {
             question={asking.question}
             suggest={asking.suggest}
             messageLabel="Question from the website:"
-            removable={!asking.cut}
+            removable={!asking.built}
             contact={{ label: OFFICE.label, email: OFFICE.email, phone: OFFICE.phone }}
             onClose={() => setAsking(null)}
           />

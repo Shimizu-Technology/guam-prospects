@@ -467,7 +467,12 @@
   .ripening-in {
     display: grid;
     gap: 28px;
-    padding-block: 40px 44px;
+    /* Room for the bar that slides in once the opening is gone */
+    padding-block: 72px 44px;
+  }
+  /* "Look around" lands with the opening all the way out of view, so the bar comes in. */
+  .ripening {
+    scroll-margin-top: calc(var(--unhdr) - var(--slim) - 2px);
   }
   .ripening-text {
     display: grid;
@@ -913,7 +918,7 @@
     gap: 8px;
     padding-block: 10px;
   }
-  .finder input,
+  .finder textarea,
   .finder select {
     width: 100%;
     min-width: 0;
@@ -924,18 +929,21 @@
     color: var(--night);
     font: 650 1.1875rem/1.2 var(--d-font-sans);
   }
-  .finder input {
-    padding: 4px 14px 0;
+  .finder textarea {
+    display: block;
+    max-height: min(9.5rem, 30svh);
+    padding: 16px 14px 9px;
+    resize: none;
+  }
+  .finder [data-past] textarea {
+    max-height: 5rem;
   }
   .find-box {
     position: relative;
     grid-column: 1 / -1;
   }
-  .find-box input {
+  .find-box textarea {
     padding-right: 56px;
-  }
-  .find-box input::-webkit-search-cancel-button {
-    display: none;
   }
   .find-clear {
     position: absolute;
@@ -995,7 +1003,7 @@
   .finder [data-past] select {
     grid-column: 1;
   }
-  .finder input::placeholder {
+  .finder textarea::placeholder {
     color: #5c696b;
     opacity: 1;
   }
@@ -1410,17 +1418,24 @@
     height: 62vw;
     max-height: 420px;
   }
+  .contact-top {
+    background: var(--rack);
+  }
+  .contact-call {
+    display: grid;
+    gap: 24px;
+    justify-items: start;
+    padding-block: 44px 36px;
+  }
   .contact {
     display: grid;
-    gap: 28px;
-    padding-block: 48px 60px;
+    padding-block: 0 60px;
   }
   .contact dl {
     width: 100%;
     border-top: 4px solid;
   }
   .contact-hours + dl {
-    margin-top: -28px;
     border-top: 0;
   }
   .contact dl > div {
@@ -1440,9 +1455,6 @@
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
-  }
-  .contact > .btn {
-    justify-self: start;
   }
   .line {
     display: block;
@@ -1714,7 +1726,7 @@
       grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
       align-items: center;
       gap: 36px;
-      padding-block: 48px;
+      padding-block: 80px 48px;
     }
     .roll {
       height: 420px;
@@ -1993,9 +2005,9 @@
     .finder select {
       display: none;
     }
-    .finder input {
+    .finder textarea {
       height: 60px;
-      padding-inline: 18px 60px;
+      padding: 17px 60px 10px 18px;
       font-size: 1.375rem;
     }
     .items-body {
@@ -2015,6 +2027,10 @@
       max-height: calc(100dvh - 96px);
       margin-top: 14px;
       overflow-y: auto;
+      /* A shade at the foot while there's more below */
+      background:
+        linear-gradient(transparent, var(--rack) 70%) bottom / 100% 48px no-repeat local,
+        linear-gradient(transparent, rgb(15 35 39 / 0.22)) bottom / 100% 18px no-repeat scroll;
       padding: 0 8px 24px 0;
       font-size: 1rem;
     }
@@ -2042,6 +2058,19 @@
     .rooms li button {
       font-size: 0.9375rem;
       line-height: 1.15;
+    }
+    /* A mouse needs less room than a thumb, and then every shelf shows in a laptop's window. */
+    @media (hover: hover) and (pointer: fine) {
+      .rooms {
+        gap: 2px;
+        padding-bottom: 0;
+      }
+      .rooms button {
+        min-height: 34px;
+      }
+      .rooms > div {
+        padding-top: 2px;
+      }
     }
     .rooms > div {
       padding-top: 4px;
@@ -2106,37 +2135,45 @@
       grid-template-columns: 1fr 1fr;
       gap: clamp(48px, 7vw, 112px);
     }
+    .contact-top {
+      display: grid;
+      grid-template-columns: minmax(360px, 3fr) minmax(0, 7fr);
+      background: var(--night);
+      color: #fff;
+    }
+    .contact-call {
+      order: -1;
+      width: auto;
+      margin: 0;
+      align-content: center;
+      gap: 28px;
+      padding: 48px 24px 40px var(--edge);
+    }
+    .contact-call h1 {
+      font-size: clamp(2.25rem, 3.4vw, 3.75rem);
+    }
+    .contact-call .big-links a {
+      font-size: clamp(1.25rem, 1.75vw, 1.75rem);
+    }
+    /* All of the truck, from the top of its lettering to the ground under its tires */
+    .scene-truck {
+      height: clamp(380px, 36vw, 720px);
+      max-height: none;
+    }
     .contact {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      grid-template-rows: auto auto 1fr;
-      gap: 24px clamp(48px, 7vw, 112px);
-      padding-block: 44px 80px;
-    }
-    .contact .big-links {
-      grid-area: 1 / 2;
+      gap: clamp(48px, 7vw, 112px);
+      padding-block: 56px 72px;
     }
     .contact dl {
-      grid-area: 2 / 2 / span 2;
-      margin: 0;
       border-top: 4px solid;
     }
-    .contact .contact-hours {
-      grid-area: 3 / 1;
-      align-self: start;
+    .contact dl > div:last-child {
+      border-bottom: 0;
     }
     .contact .contact-hours > div {
       grid-template-columns: 1fr;
       gap: 2px;
-      border-bottom: 0;
-    }
-    .contact > .btn {
-      grid-area: 2 / 1;
-      align-self: start;
-    }
-    /* Tall enough for the whole lettering and the tires, short enough that the phone number is in the first window */
-    .scene-truck {
-      height: clamp(300px, 43.5vw, 760px);
-      max-height: 70svh;
     }
     .serve {
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);

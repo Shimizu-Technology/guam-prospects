@@ -4,6 +4,7 @@
  * searches made by joining products with amounts, weights, days, a second product and other words.
  * For every one, on every way into Ask, nothing typed may be missing from the message. Exits with an error when one is wrong.
  *   node src/sites/pdc-wholesale/tools/try-searches.mjs ["a search" "another"]
+ *   ONLY="Long orders" runs one part of it.
  */
 import { build } from "esbuild";
 import fs from "node:fs";
@@ -12,9 +13,9 @@ import { fileURLToPath } from "node:url";
 import * as cases from "./searches.mjs";
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const contents = 'export * from "./find"; export * from "./asks"; export { fullName } from "./data"; export { startCut } from "./cutting"; export { fold } from "../../kit/search";';
+const contents = 'export * from "./find"; export * from "./asks"; export { fullName } from "./data"; export { startCut } from "./cutting";';
 const { outputFiles } = await build({ stdin: { contents, resolveDir: site }, bundle: true, format: "esm", write: false, external: ["react", "react-router"] });
-const { askBrand, askCut, askItem, askSource, BLANK, change, findItems, fold, fullName, namedBrand, startCut } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { askBrand, askCut, askItem, askSource, BLANK, findItems, fullName, isClosest, namedBrand, startCut } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const { items } = JSON.parse(fs.readFileSync(path.join(site, "catalog.json"), "utf8"));
 
 const rows = (ask) => ask.about.map(([label, value]) => `${label}: ${value}`).join("\n");
@@ -34,7 +35,7 @@ function report(problems, line) {
 /* ---- The lost-words test: on every way into Ask, all they typed is there, and nothing else ---- */
 
 const lost = (typed, text) => typed.trim().split(/\s+/).filter((word) => !text.includes(word));
-const ROWS = new Set(["Item", "Pack", "Also sold", "Order rule", "Brand", "Cut to order"]);
+const ROWS = new Set(["Item", "Closest item listed", "Pack", "Also sold", "Order rule", "Brand", "Cut to order"]);
 function rules(typed, ask, item) {
   const problems = [];
   const need = (ok, problem) => ok || problems.push(problem);
@@ -46,7 +47,7 @@ function rules(typed, ask, item) {
   need(ask.question === text, `box says ${ask.question}`);
   need(/^[A-Z].*\?$/.test(ask.suggest ?? "") && !preview(ask).includes(ask.suggest), "nothing offered, or added without a tap");
   need(ask.about.every(([name, value]) => ROWS.has(name) && value), `rows ${rows(ask)}`);
-  if (item) need(rows(ask).startsWith(`Item: ${fullName(item)}`), "wrong rows");
+  if (item) need(rows(ask).replace(/^Closest item listed:/, "Item:").startsWith(`Item: ${fullName(item)}`), "wrong rows");
   return problems;
 }
 /** What the form would send if they went straight from the search to it: the one they tapped, and all they typed. */
@@ -61,7 +62,7 @@ function everyWay(typed, found) {
   const problems = [];
   const all = [...new Set([...found.list.slice(0, 3), ...found.near.flatMap(({ list }) => list.slice(0, 2))])];
   for (const item of all) {
-    const ask = askItem(item, typed);
+    const ask = askItem(item, typed, isClosest(found, item));
     problems.push(...rules(typed, ask, item).map((problem) => `${label(item)}: ${problem}`));
     if (ask.cut) problems.push(...viaForm(typed, ask.cut));
   }
@@ -76,7 +77,7 @@ const headingOf = (typed, found) => (found.unsure ? "unsure" : found.request.top
 function tryOne([typed, want, extra]) {
   const found = findItems(items, typed);
   const { list, near, guess, cut, asked } = found;
-  const { not, has, cut: link, first: lead, over } = extra instanceof RegExp ? { cut: extra } : (extra ?? {});
+  const { not, has, cut: link, first: lead, over, also } = extra instanceof RegExp ? { cut: extra } : (extra ?? {});
   const to = (cut ?? []).map(({ name }) => name).join(", ");
   const heading = headingOf(typed, found);
   const problems = [];
@@ -89,6 +90,7 @@ function tryOne([typed, want, extra]) {
   if (has) need(near.some(({ why, list }) => why === has.why && list.some((item) => has.near.test(label(item)))), `no ${has.why} group with that`);
   if (lead) need(list[0] && lead.test(label(list[0])), "wrong first result");
   if (over !== undefined) need(Boolean(found.over) === over, over ? "should say these come closest" : "should be plain items");
+  if (also) need(also.test(found.also?.join(" + ") ?? ""), `should name what it left out, not ${found.also?.join(" + ")}`);
   if (link) need(link.test(to), `cut link: ${to}`);
   if (not) need(!list.some((item) => not.test(label(item))), `counts ${list.filter((item) => not.test(label(item))).slice(0, 2).map(label).join(", ")}`);
   const groups = [list, ...near.map((group) => group.list)].flat();
@@ -97,8 +99,8 @@ function tryOne([typed, want, extra]) {
 
   const some = (few) => few.slice(0, 4).map(label).join(" · ");
   const first = list[0] ?? near[0]?.list[0];
-  const ask = first ? askItem(first, typed) : (askBrand(typed) ?? askSource(typed));
-  report(problems, `${typed.padEnd(20)} ${heading} ${list.length}${guess ? ` (${guess})` : ""}${found.over ? " over" : ""}${found.rest ? " rest" : ""}${asked ? " ASKED" : ""}${cut ? ` ->${cut.map(({ name }) => name).join("|")}` : ""}${found.request.topic ? ` "${found.request.topic.title} ${found.request.topic.answer}"` : ""}  ${some(list)}${near.map((group) => `  || ${group.why} ${group.list.length}: ${some(group.list)}`).join("")}\n        ${preview(ask).split("\n\nTest Kitchen")[0].replaceAll("\n", " / ")}`);
+  const ask = first ? askItem(first, typed, isClosest(found, first)) : (askBrand(typed) ?? askSource(typed));
+  report(problems, `${typed.padEnd(20)} ${heading} ${list.length}${guess ? ` (${guess})` : ""}${found.over ? " over" : ""}${found.rest ? " rest" : ""}${found.also?.length ? ` ALSO ${found.also.join(" + ")}` : ""}${asked ? " ASKED" : ""}${cut ? ` ->${cut.map(({ name }) => name).join("|")}` : ""}${found.request.topic ? ` "${found.request.topic.title} ${found.request.topic.answer}"` : ""}  ${some(list)}${near.map((group) => `  || ${group.why} ${group.list.length}: ${some(group.list)}`).join("")}\n        ${preview(ask).split("\n\nTest Kitchen")[0].replaceAll("\n", " / ")}`);
 }
 /** The longer lists: the heading it comes under, how many, and the first item. */
 function row(typed) {
@@ -166,6 +168,7 @@ if (only[0] === "--rows") {
 if (only.length > 0) only.forEach((typed) => tryOne([typed]));
 else {
   const count = (name, run) => {
+    if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
     const [before, from] = [wrong, ran];
     run();
     console.log(`${name}: ${ran - from - wrong + before} of ${ran - from} right`);
@@ -202,6 +205,19 @@ else {
     }
   });
   count("Made from the catalog", made);
+  // A pasted order of 1,200 characters and more, whose last words are the ones that matter, and every shelf's first item
+  count("Long orders", () => {
+    const firsts = [...new Map(items.map((item) => [item.category, item])).values()];
+    const lines = items.filter((_, i) => i % 17 === 0).map((item, i) => `${(i % 9) + 1} cases ${fullName(item)}`);
+    for (const [join, end] of [[", ", "No substitutions."], ["\n", "Call me before you load it."], [" and ", "and no peanuts anywhere."]]) {
+      const typed = `${lines.join(join)}${join}${end}`;
+      report([...(typed.length < 1200 ? [`only ${typed.length} characters`] : []), ...everyWay(typed, findItems(items, typed))], typed.slice(0, 60));
+    }
+    for (const item of firsts) for (const typed of [`no ${fullName(item)}, just eggs`, `Actually no ${fullName(item)}. Do you have eggs?`]) {
+      const found = findItems(items, typed);
+      report([found.list.includes(item) && item.name !== "Eggs" && "shows what they ruled out", ...rules(typed, askItem(item, typed), item)].filter(Boolean), typed);
+    }
+  });
   count("The cutting form", () => {
     for (const [what, link, kind, picked, says, question] of CUTS) {
       const problems = [];

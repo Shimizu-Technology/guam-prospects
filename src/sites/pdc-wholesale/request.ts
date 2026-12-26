@@ -18,12 +18,16 @@ export interface Request {
   text: string;
   /** The same, ready to match: no sizes, no diet, no "fresh". */
   words: string;
-  /** "Without bones", "no skin": only a listing that says so itself will do. */
-  must: ("boneless" | "skinless")[];
+  /** "Without bones", "no skin", "cooked": only a listing that says so itself will do. */
+  must: ("boneless" | "skinless" | "cooked")[];
+  /** "Raw": never one that's printed as cooked. */
+  raws: boolean;
   sizes: Size[];
   amount?: Amount;
   diet?: string;
-  state?: "fresh" | "frozen" | "chilled";
+  /** All of them, when there's more than one: "sugar free, caffeine free". */
+  diets: string[];
+  state?: "fresh" | "frozen" | "chilled" | "unfrozen";
   topic?: Topic;
   /** "Yigo", in "do you deliver to Yigo". */
   place?: string;
@@ -59,7 +63,8 @@ const EVERY = /\s*\b(?:(?:(?:once|twice|two times|\d+ (?:times|x|days)) )?(?:a|p
 
 export function readRequest(query: string): Request {
   const raw = query.trim().replace(/[’‘]/g, "'").replace(/\s+/g, " ");
-  let text = raw;
+  // "10-lb bag" is a 10 lb bag.
+  let text = raw.replace(/(\d)-(?=(?:lbs?|pounds?|oz|ounces?|kgs?|kilos?|g|grams?|ml|l|liters?|gal|gallons?|quarts?|pints?|ct|count|pks?|packs?|pcs?|pieces?|dozen|inch(?:es)?)\b)/gi, "$1 ");
   const take = (pattern: RegExp) => {
     const found = pattern.exec(text);
     if (found) text = `${text.slice(0, found.index)} ${text.slice(found.index + found[0].length)}`.replace(/\s+/g, " ").trim();
@@ -128,12 +133,20 @@ export function readRequest(query: string): Request {
     amount = { n: front.n, unit: "" };
     front.maybe = true;
   }
-  const dietAt = DIET.exec(rest);
-  const diet = dietAt?.[0].toLowerCase().replace(/-/g, " ");
-  let words = folded(dietAt ? rest.replace(dietAt[0], " ") : rest)
+  const diets: string[] = [];
+  let left = rest;
+  for (let said = DIET.exec(left); said; said = DIET.exec(left)) {
+    diets.push(said[0].toLowerCase().replace(/-/g, " "));
+    left = left.replace(said[0], " ");
+  }
+  const [diet] = diets;
+  let words = folded(left)
+    .replace(/\bdonn[ei]['’]? ?sali\b/g, "donne")
+    .replace(/\b(?:uncooked|not cooked)\b/g, "raw")
+    .replace(/\b(?:pre|fully )cooked\b|\bnot raw\b/g, "cooked")
     .replace(/\bc20\b/g, "c2o")
     .split(" ")
-    .map((word) => LOCAL[word] ?? word)
+    .map((word) => LOCAL.get(word) ?? word)
     .join(" ")
     .replace(/\bground (pork|beef|chicken) ground\b/, "ground $1")
     .replace(/^(pork|beef|chicken) ground$/, "ground $1")
@@ -142,10 +155,10 @@ export function readRequest(query: string): Request {
     .replace(/^cole ?slaw( mix)?$/, "shredded cabbage");
   let state: Request["state"];
   if (!/\b(mity|sure|pure) fresh\b|fresh (feet|hocks|spearmint|watermelon)|watercress/.test(words)) {
-    const said = /\b(fresh|frozen|chilled|refrigerated)(ly)?\b/.exec(words)?.[1];
+    const said = /\b(unfrozen|fresh|frozen|chilled|refrigerated)(ly)?\b/.exec(words)?.[1];
     if (said) {
-      state = said === "refrigerated" ? "chilled" : (said as Request["state"]);
-      words = words.replace(/\b(fresh|frozen|chilled|refrigerated)(ly)?\b/g, " ").replace(/\s+/g, " ").trim() || "produce";
+      state = /\bunfrozen\b/.test(words) ? "unfrozen" : said === "refrigerated" ? "chilled" : (said as Request["state"]);
+      words = words.replace(/\b(unfrozen|fresh|frozen|chilled|refrigerated)(ly)?\b/g, " ").replace(/\s+/g, " ").trim() || "produce";
     }
   }
   words = words.replace(/\b(sizes?|count|per|dozens?|packs?|packages?)\b/g, " ").replace(/\s+/g, " ").trim();
@@ -156,10 +169,12 @@ export function readRequest(query: string): Request {
     raw: query.trim(),
     text: onlyPlace ? raw.replace(/\?+$/, "") : text || raw,
     words,
-    must: (["boneless", "skinless"] as const).filter((one) => new RegExp(`\\b${one}\\b`).test(words)),
+    must: (["boneless", "skinless", "cooked"] as const).filter((one) => new RegExp(`\\b${one}\\b`).test(words)),
+    raws: /\braw\b/.test(words) && !/\braw energy\b/.test(words),
     sizes,
     amount,
     diet,
+    diets,
     state,
     topic,
     place,

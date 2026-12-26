@@ -34,7 +34,8 @@ export const SHELF_WORDS: Record<string, string> = {
 /** Other names for the very same item. A name that only might be the same goes in MIGHT_BE. */
 export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/vegetables/, /onion green/, "scallion spring onion"],
-  [/vegetables/, /bokchoy/, "pechay pak choi"],
+  [/vegetables/, /bokchoy/, "pechay pak choi bok choi"],
+  [/fruit|air-flown|frozen-veg/, /berry|berries/, "berries"],
   [/vegetables/, /cilantro/, "coriander"],
   [/vegetables/, /daikon|lobok/, "white radish labanos"],
   [/vegetables/, /chayote/, "sayote"],
@@ -99,14 +100,16 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
 ];
 
 /** Tagalog and CHamoru words for things the catalog lists. Read before any guess at spelling. */
-export const LOCAL: Record<string, string> = {
+const LOCAL_WORDS = {
   mahimahi: "mahi", diary: "dairy", bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
   mangga: "mango", pinya: "pineapple", pakwan: "watermelon", saging: "banana", ubas: "grapes", mansanas: "apple", kalabasa: "squash",
   manok: "chicken", mannok: "chicken", baboy: "pork", babui: "pork", baka: "beef", giniling: "ground", buntot: "tail", pakpak: "wings", atay: "liver",
   hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", katne: "meat", chotda: "banana", aga: "banana", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
   queso: "cheese", leche: "milk", pollo: "chicken",
-  bnls: "boneless", bonless: "boneless", sknls: "skinless", brst: "breast", chix: "chicken",
+  bnls: "boneless", bonless: "boneless", sknls: "skinless", brst: "breast", chix: "chicken", mozz: "mozzarella",
 };
+/** A map, so "constructor" is only a word. */
+export const LOCAL = new Map(Object.entries(LOCAL_WORDS));
 
 /** Might be the same, but the listing doesn't say so. Shown apart, with the buyer's own word in the message for PDC to confirm. */
 export const MIGHT_BE: [query: RegExp, instead: string][] = [
@@ -236,7 +239,7 @@ function shared(a: string, b: string): number {
 export const FOODS = new Set(
   ("banana papaya jalapeno habanero serrano poblano romaine iceberg pea okra corn mackerel shrimp prawn crab lobster oyster tuna hamachi mahi tilapia pompano wahoo trevally grouper scallion pechay camote portobello shiitake " +
     "beef pork chicken duck turkey lamb ribeye brisket oxtail striploin sirloin rib tripe tendon knuckle clod patti frank hotdog burger belli butt hock sparerib tenderloin ham wing drumette drumstick thigh gizzard liver fryer kalbi menudo pancit bulgogi " +
-    "milk chees cheddar mozzarella colbi egg yogurt cream rice ketchup mayonnaise mayo ranch dressing shoyu nutella bread bagel cooki waffl nugget sherbet popsicl juice coffee lemonad gum mint candi chocolat snicker skittl twix mm chip").split(" ").map(stem),
+    "milk chees cheddar mozzarella colbi egg yogurt cream rice ketchup mayonnaise mayo ranch dressing shoyu nutella bread bagel cooki waffl nugget sherbet popsicl juice coffee lemonad gum mint candi chocolat snicker skittl twix mm chip berri fish seafood produce vegetabl fruit").split(" ").map(stem),
 );
 /** Said of a food, and not a food: "onions, red and white", "eggs, 30 dozen, large". */
 export const KINDS_OF = new Set("red green yellow white purple golden black brown small medium large jumbo xl mini".split(" "));
@@ -347,12 +350,29 @@ export const WHERE = new RegExp(`\\b(?:(?:deliver(?:y|ed|s)?|ship(?:ping|ped|men
  * Printed facts a listing has to say itself: sugar, salt, caffeine, and how it was grown. Allergies, diets, religious
  * rules and foods to leave out are read by the shared reader, not here.
  */
-export const DIET = /\b((?:sugar|fat|caffeine|preservative|cage|hormone|antibiotic)s?[ -]?free|keto|organic|non[ -]?gmo|sugarless|zero sugar|low[ -](?:sodium|salt|carb|sugar|calorie|fat)(?! milk)|no (?:sugar|salt)(?: added)?|unsalted|diabetics?|sf|gf)\b/i;
+export const DIET = /\b((?:sugar|salt|sodium|fat|caffeine|calorie|preservative|cage|hormone|antibiotic)s?[ -]?free|keto|organic|non[ -]?gmo|sugarless|zero sugar|low[ -](?:sodium|salt|carb|sugar|calorie|fat)(?! milk)|unsalted|unsweetened|decaf(?:feinated)?|diabetics?|sf|gf)\b/i;
 export const DIET_PROOF: [need: RegExp, printed: RegExp][] = [
   [/gluten|^gf|celiac|coeliac/, /\bGF\b|gluten free/i],
-  [/^(sugar|sf$|zero sugar)/, /\bSF\b|zero sugar/i],
+  [/^(sugar|sf$|zero sugar|unsweetened)/, /\bSF\b|zero sugar|sugar free|unsweetened/i],
+  [/^low sugar/, /\bSF\b|(?:zero|low|less|reduced) sugar|sugar free|unsweetened/i],
+  [/^(salt|sodium) free|^unsalted/, /unsalted|salt free|no salt/i],
+  [/^low (salt|sodium)/, /unsalted|(?:low|less|reduced) (?:salt|sodium)/i],
+  [/^fat free/, /fat free|non ?fat/i],
+  [/^low fat/, /(?:low|less|reduced) fat|fat free|non ?fat/i],
+  [/^(caffeine free|decaf)/, /decaf|caffeine free/i],
   [/^organic/, /\borganic\b/i],
 ];
+/** Said every way, and read as one: "no sugar", "without any sugar", "sugarless", "less salt", "low in sodium". */
+const LEAN = "sugars?|salt|sodium|fats?|caffeine|calories?";
+const LEAN_NONE = new RegExp(`[\\s,]*\\b(?:(?:but |and )?(?:with )?(?:no|zero)|without|minus|free of)(?: any| added| extra)*\\s+(${LEAN})\\b(?! ?(?:snap|bab))(?: added)?((?:(?:,| or| and|/) ?(?:no |any )?(?:${LEAN})\\b)*)`, "gi");
+const LEAN_LOW = new RegExp(`[\\s,]*\\b(?:(?:but |and )?(?:with )?)(?:low(?:er)?|less|reduced|light on|light)(?: in)?[ -]+(${LEAN})\\b(?! milk)`, "gi");
+const each = (text: string) => text.toLowerCase().match(new RegExp(`\\b(?:${LEAN})\\b`, "g")) ?? [];
+export const leanWords = (text: string) =>
+  text
+    .replace(LEAN_NONE, (_, one: string, more: string) => each(`${one} ${more}`).map((word) => ` ${word.replace(/s$/, "")} free`).join(""))
+    .replace(LEAN_LOW, (_, one: string) => ` low ${one.toLowerCase().replace(/s$/, "")}`)
+    .replace(new RegExp(`\\b(${LEAN})[ -]?less\\b`, "gi"), "$1 free")
+    .trim();
 
 /* ---- Questions for the office, not for the list ---- */
 
