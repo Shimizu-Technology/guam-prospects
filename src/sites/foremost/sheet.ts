@@ -27,7 +27,7 @@ const TYPES: [RegExp, string][] = [
   [/^(?:dasani|smartwater)/, "Water"],
   [/^topo/, "Sparkling water"],
   [/^mm-/, "Juice drink"],
-  [/^paradise/, "Juice"],
+  [/^paradise/, "Juice and tea"],
 ];
 /** "Soda, cans" */
 function typeOf(p: Product): string {
