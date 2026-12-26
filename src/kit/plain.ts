@@ -62,6 +62,9 @@ const SAFE = [
   /\bwrite (?:up |me |us )+(?=an? |the )|\bback in\b(?= ?(?:$|yet|now|stock|this|today|soon))|\bsend (?:someone|somebody|anyone) (?=with|to|over|by)|\bkeeps? (?=well\b|long\b|fresh\b|asking\b)|\bacct\b|\bsari[ -]sari\b|\b(?:dont|do not) have (?:any|much|many) (?:more )?(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)(?:\w+ ){1,3}left\b(?! for)|\bloading (?:area|zone|dock|bay)\b|\bcar wash\b|\bparking (?:lot|ticket)\b|\bmeet (?:me |us |you )?(?:at|in|by) (?:the )?|\b(?:lil|little) bit of\b|\b(?:burger|lunch|breakfast|food|coffee|local|little|small|new|taco|bbq|boba) spot\b|\b(?:hubby|lemme|layaway|spilled|lookin)\b|\b(?:weekly|monthly|daily|next|usual|morning|regular) drop\b(?! (?:it|the|that|them|off)\b)|(?<=[a-z] )(?:ko|po)\b/g,
   // "wat kine taro you got", "the taro the navy used to get". Not "we used to get taro, now pita".
   /\bwa[th]t? kine?\b|(?<=\bthe (?:\w+ ){2,5})used to (?:get|buy|order|have|carry|use|sell|stock)\b(?!.*\b(?:but|now|anymore|instead|stopped|switched|until)\b)/g,
+  // "if you don't have taro, pita is fine". Not "no pita is fine".
+  /(?<=\b[a-z]+ )(?:is|are|would be|will be) (?:also |just |totally |perfectly )?(?:fine|ok|okay)\b(?= ?(?:$|[,.;!]|too\b|instead\b|with (?:us|me)\b|please\b|thanks?\b))/g,
+  /^ ?if (?:you|u|yall|you guys|they) (?:dont|do not) (?:have|carry|got) (?:any )?(?=[\w&]+(?: [\w&]+){0,3} ?$)/g,
   // Who's writing: "John here from Island Grind.", "this is Ana with Tumon Bay Cafe", "for Bayside Grill"
   /^(?:(?:(?:hi|hello|hey|yo) there|hi|hello|hey|yo|hafa adai|good morning|good afternoon|good evening)[ ,!]*)?(?:this is |its )?[a-z]+(?: [a-z]+)? (?:here )?(?:from|at|with|of) (?:[a-z&]+ ?){1,4}(?=[.,!?;\n]|$)(?<=\b(?:here|this is|its) .*)/g,
   /\b(?:at|from|for|with) (?:the )?(?!(?:the|our|my|a|an|your|this)\b)[a-z]+ (?:[a-z]+ )?(?:cafe|restaurant|grill|bakery|diner|bistro|hotel|bar|resort|coffee shop|bbq)\b/g,
