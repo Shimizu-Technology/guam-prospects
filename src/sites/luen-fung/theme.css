@@ -183,7 +183,7 @@
   max-width: 1094px;
 }
 .lf .lf-find-us .lf-photo img {
-  max-width: 1160px;
+  max-width: 1242px;
 }
 
 /* ---------- the building's blue top, with the way around ---------- */
@@ -697,6 +697,14 @@
   margin-top: 8px;
   color: var(--soft);
 }
+.lf .lf-cargo-ask {
+  margin-block: -11px;
+  padding: 11px 10px;
+  color: var(--blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .lf .lf-cargo-fact {
   max-width: 62ch;
   margin-top: 6px;
@@ -1160,6 +1168,10 @@
   border-top: 8px solid var(--eave);
   color: #fff;
 }
+.lf .lf-three-say {
+  margin-top: 10px;
+  font-size: 1.1875rem;
+}
 .lf .lf-three ul {
   margin: 22px 0 30px;
 }
@@ -1288,6 +1300,16 @@
       no-repeat,
     #3a3f47;
   color: #fff;
+}
+/* Contact has just said all of it, so this is one row where there's room. */
+.lf .lf-ground[data-brief] {
+  padding-block: 24px calc(18px + env(safe-area-inset-bottom));
+}
+.lf .lf-ground[data-brief] .lf-ground-base {
+  margin-top: 0;
+}
+.lf .lf-ground[data-brief] .lf-ground-phone {
+  font-size: 1.875rem;
 }
 .lf .lf-ground-grid {
   display: grid;
@@ -1506,10 +1528,10 @@
 }
 
 @media (max-width: 759px) and (max-height: 688px) {
-  /* The smallest phones: the two small lines share a slat, and the slats are cut to what's left under the name. */
+  /* The smallest phones: the two small lines share a slat. Every word keeps its own 44px, and the bumper goes below the screen. */
   .lf .lf-sign {
     --slats: 9;
-    --row: clamp(36px, calc((100svh - 240px) / 9), 44px);
+    --row: 44px;
   }
   .lf .lf-sign-top {
     height: var(--row);
@@ -1523,11 +1545,6 @@
   .lf .lf-line-one {
     font-size: 0.8125rem;
     line-height: 1.1;
-  }
-  .lf .lf-menu a,
-  .lf .lf-call {
-    height: 44px;
-    margin-block: calc((var(--row) - 44px) / 2);
   }
 }
 
@@ -1708,7 +1725,7 @@
   }
   .lf .lf-said-list li {
     display: grid;
-    align-self: end;
+    align-self: start;
     border-top: 2px solid var(--ink);
   }
   .lf .lf-said-list a {
@@ -1744,9 +1761,18 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 28px;
   }
-  .lf .lf-details-grid {
-    grid-template-columns: 5fr 7fr;
-    gap: 40px;
+  /* The four addresses, two by two. */
+  .lf .lf-details {
+    padding-block: 34px 38px;
+  }
+  .lf .lf-details .lf-emails {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 48px;
+    border-top: 0;
+  }
+  .lf .lf-details .lf-emails > div:nth-child(-n + 2) {
+    border-top: 2px solid var(--ink);
   }
   .lf .lf-ground-grid {
     grid-template-columns: 1.4fr 1fr auto;
@@ -1754,6 +1780,32 @@
   }
 }
 @media (min-width: 760px) and (max-width: 999px) {
+  /* The date beside what it's about. */
+  .lf .lf-since-grid {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 36px;
+  }
+  .lf .lf-since h1 {
+    --cap: 7.4vw;
+  }
+  .lf .lf-since .lf-lead {
+    margin-top: 0;
+  }
+  /* The words run on under the edge, and the last one fades into it. */
+  .lf .lf-words {
+    mask-image: none;
+  }
+  .lf .lf-strip[data-before] .lf-words {
+    mask-image: linear-gradient(90deg, transparent 22px, #000 74px);
+  }
+  .lf .lf-strip[data-after] .lf-words {
+    mask-image: linear-gradient(270deg, transparent 22px, #000 74px);
+  }
+  .lf .lf-strip[data-before][data-after] .lf-words {
+    mask-image: linear-gradient(90deg, transparent 22px, #000 74px calc(100% - 74px), transparent calc(100% - 22px));
+  }
   /* Short enough to stand beside the truck without a band left over under the photo. */
   .lf .lf-free-say {
     padding-block: 22px;
@@ -1858,11 +1910,19 @@
     text-align: right;
   }
   .lf .lf-said .lf-wrap {
-    grid-template-columns: 1.15fr 1fr 1fr;
-    gap: 40px 48px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 34px 28px;
+  }
+  /* The heading over one row of the five. */
+  .lf .lf-said-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-column: 1 / -1;
+    align-items: end;
+    gap: 0 48px;
   }
   .lf .lf-said-word {
-    font-size: 2.375rem;
+    font-size: clamp(1.75rem, 0.8rem + 1.5vw, 2.125rem);
   }
   .lf .lf-since {
     display: grid;
@@ -1980,7 +2040,7 @@
     grid-template-columns: 1fr;
   }
   .lf .lf-racks:has(> :empty) .lf-shelves {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
   .lf .lf-racks:has(> :empty) .lf-shelves > div {
     justify-content: flex-start;

@@ -6,7 +6,7 @@ import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import type { Line, OrderPart } from "./find";
-import { heading, items, leftOutSays, MISREAD, MORE as MORE_LINES, partSays, PRODUCE_TOO, SHOW_IT } from "./says";
+import { heading, items, leftOutSays, MISREAD, MORE as MORE_LINES, partSays, PRODUCE_TOO, SHOW_IT, WHOLE_LIST } from "./says";
 import { useList, useSearch } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -293,7 +293,8 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   };
   const found = answer?.lines ?? [];
   const asked = query ? now : undefined;
-  const groups = answer?.parts ?? [];
+  // A hello, a day or "please call back" isn't something to find. It's in the message, and nowhere on the list.
+  const groups = answer?.parts.filter((p) => p.kind !== "note") ?? [];
   const firstFound = groups.find((p) => p.lines.length > 0);
   const lines = query
     ? found
@@ -304,7 +305,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
         : (list ?? []);
 
   /** Nothing in it but fruit and vegetables, so it goes to their produce desk. */
-  const onlyProduce = !!answer?.produce && lines.length === 0 && groups.every((p) => p.kind === "produce" || p.kind === "note");
+  const onlyProduce = !!answer?.produce && lines.length === 0 && groups.every((p) => p.kind === "produce");
 
   function pick(id: string | null) {
     const next = new URLSearchParams(params);
@@ -320,7 +321,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
     if (answer) return answer.facts[0] ?? heading(answer);
     if (kind) return `${lines.length.toLocaleString("en-US")} of ${items(inPlace.length)}.`;
     if (place?.id === "rest") return `${items(inPlace.length)} the words on the truck don’t clearly cover.`;
-    return place ? `${items(inPlace.length)}.` : `${items(meta.total)}, in the order we print them.`;
+    return place ? `${items(inPlace.length)}.` : WHOLE_LIST(meta.total);
   }
 
   return (
@@ -336,6 +337,11 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
         <div className="lf-cargo-says">
           <p className="lf-cargo-note" role="status" ref={note} tabIndex={-1}>
             {says()}
+            {!list && (
+              <button type="button" className="lf-cargo-ask" onClick={() => ask(askUs(query ? now() : ""))}>
+                Ask us
+              </button>
+            )}
           </p>
           {answer && answer.leftOut.length > 0 && <p className="lf-cargo-fact lf-left-out">{leftOutSays(answer.leftOut)}</p>}
           {answer?.facts.slice(held ? 0 : 1).map((fact) => (
@@ -351,7 +357,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
               Call <a href={TEL}>646-7072</a> for current price and stock.
             </p>
           )}
-          {answer && (held || answer.kind === "order" || answer.kind !== "all" || answer.facts.length > 0) && !onlyProduce && (
+          {answer && (held || answer.kind === "order" || answer.kind !== "all" || answer.browse || answer.facts.length > 0) && !onlyProduce && (
             <button type="button" className="lf-button" onClick={() => ask(askUs(now(), answer.to))}>
               {answer.kind === "order" ? "Ask about this whole request" : "Ask us"}
             </button>

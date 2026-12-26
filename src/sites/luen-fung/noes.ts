@@ -9,7 +9,7 @@ import type { Line } from "./read";
 /** Every way of saying no that can come before one. */
 const NO =
   "(?:(?:(?:i|we) )?(?:do not|don'?t|dont|doesn'?t|doesnt|never|did not|didn'?t|would not|wouldn'?t|cannot|can'?t|won'?t) (?:want|need|like|send|give|bring|use|take|include|have|get|order|do)(?: (?:me|us|it|them))?|" +
-  "not looking for|not interested in|no need for|not (?:with|the kind with)|(?:leave|keep|take|cut) (?:out|off)|(?:i|we)(?:'?d| would) (?:rather|prefer) not(?: have)?|(?:any|anything|all|everything|every one|whatever) but|(?<=\\b(?:any|all|every|anything|everything)\\b[^,;\\n]{0,40})but|nothing|none|never|not|no|without|w\\/o|w\\/out|minus|except(?: for)?|skip|omit|avoid|exclud(?:e|ing)|sans|nix|hold)";
+  "not looking for|not interested in|no need for|not (?:with|the kind with)|(?:leave|keep|take|cut) (?:out|off)|(?:i|we)(?:'?d| would) (?:rather|prefer) not(?: have)?|(?:any|anything|all|everything|every one|whatever) but|(?<=\\b(?:any|all|every|anything|everything)\\b[^,;\\n]{0,40})but|nothing|none|never|not|no|without|w\\/ ?o|w\\/ ?out|minus|except(?: for)?|skip|omit|avoid|exclud(?:e|ing)|sans|nix|hold)";
 const SOFT = "(?:(?:please|pls|plz|and|but|just|also|only|or|with|ones?|that(?:'?s)?|is|are|it|they|must be|should be|preferably|definitely|absolutely) )*";
 const THE = "(?:(?:the|any|a|its|their|with|of|ones?|kind|that(?:'?s| is| are)?|too|have|has|having) )*";
 /** What can come after it, up to a comma, an amount or the end. */
@@ -49,7 +49,11 @@ const SIZES = spanning(listOf(PACKS));
 const PACKED = spanning(`(?:(?:packed|canned|packaged|soaked|stored) )?in (?:the )?${listOf(LIQUID)}|${LIQUID}[- ]packed`);
 const COUNTS = spanning(listOf(`(?:(?:size|count) )?${RANGE}`));
 /** "Don't send head on shrimp": the shrimp comes after. */
-const CUT_THEN = new RegExp(`\\b(?:(?:do not|don'?t|dont|never) (?:want|need|like|send|give|bring|use)(?: (?:me|us))?|leave out|skip|avoid|no need for|not looking for) ${THE}(${PART}[- ]?(?:on|off|in|less)|boneless|skinless|headless)(?= [a-z]{4})`, "g");
+const CUT_THEN = new RegExp(`\\b(?:(?:do not|don'?t|dont|never) (?:want|need|like|send|give|bring|use)(?: (?:me|us))?|leave out|skip|avoid|no need for|not looking for|instead of|rather than|other than) ${THE}(${PART}[- ]?(?:on|off|in|less)|boneless|skinless|headless)(?= [a-z]{4})`, "g");
+/** "Skin-free", "shell free". */
+const CUT_FREE = /[- ,]*\b(skin|shell|bone|head|tail)[- ]free\b/g;
+/** "Short ribs, bone in only" and "chicken thighs - boneless" say how the item before comes. */
+const CUT_ONLY = new RegExp(`(?<=[a-z]{3})[ \\t]*(?:[,;:(\\n–—]| -)[ \\t\\n]*${SOFT}((?:head|shell|tail|skin|rind|bone)[- ]?(?:on|off|in|less)|boneless|skinless|headless|peeled)(?: (?:only|one|ones|kind|if possible))*${DONE}`, "g");
 const LITES = spanning(listOf(LIGHT));
 /** "Regular only", "just the plain kind". */
 const REGULAR = new RegExp(`(?:^|(?<=[a-z0-9)])[ \\t]*[,;:.(\\n–—]+[ \\t\\n]*|(?<=[a-z0-9)])[ \\t]+(?=(?:[a-z]+ ){1,4}only\\b))${SOFT}${PLAIN}${DONE}`, "g");
@@ -123,14 +127,17 @@ export function readNoes(typed: string, regular: (before: string) => boolean): R
   const said = (cut: string) => ` no ${cut.replace("rind", "skin")}`;
   take(CUTS, (what) => ({ read: (what.match(new RegExp(CUT, "g")) ?? []).map(said).join("") }));
   take(CUT_THEN, (what) => ({ read: said(what) }));
+  take(CUT_FREE, (what) => ({ read: said(what) }));
+  // "Shrimp, headless, 1 case ribs": only where there's an item before it, on the same line or the last.
+  take(CUT_ONLY, (what) => ({ read: ` ${what}` }));
   const lighter = new RegExp(LIGHTER);
-  take(REGULAR, (_, before) => (regular(before) ? { read: " regular" } : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
+  take(REGULAR, (_, before) => (!/[a-z]{3}/.test(before) ? null : regular(before) ? { read: " regular" } : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   take(/\b(?:regular|normal) (?=(soy sauce|shoyu|sodas?|colas?|coke|pepsi|sprite|milk|mayo(?:nnaise)?|ketchup|coffee|salt|syrup)\b)/g, (thing) => (regular(thing) ? null : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   // "Shrimp but no shell" and "beef, but please no liver" are a no after a comma.
   for (const m of same.matchAll(BUT_NO)) if (free(m.index, m.index + m[0].length)) spans.push({ from: m.index, to: m.index + m[0].length, read: ", ", own: false, said: "" });
   spans.sort((a, b) => a.from - b.from);
 
-  const pieces: { at: number; end: number; from: number; to: number; span: boolean }[] = [];
+  const pieces: { at: number; end: number; from: number; to: number; span: boolean; but?: boolean }[] = [];
   const noes: No[] = [];
   const cuts: number[] = [];
   let out = "";
@@ -146,7 +153,7 @@ export function readNoes(typed: string, regular: (before: string) => boolean): R
     // With nothing before it on its line, it's about what comes next: "no tail please, shrimp".
     const first = !/[a-z0-9]/i.test(typed.slice(0, s.from));
     out += first && s.read ? `${s.read.trim()} ` : s.read;
-    pieces.push({ at, end: out.length, from: s.from, to: s.to, span: true });
+    pieces.push({ at, end: out.length, from: s.from, to: s.to, span: true, but: s.read === ", " });
     from = s.to;
     if (first) from += (typed.slice(from).match(/^[\s,;:.)]*/)?.[0] ?? "").length;
     if (s.read.startsWith(" no ")) cuts.push(at);
@@ -155,7 +162,7 @@ export function readNoes(typed: string, regular: (before: string) => boolean): R
   copy(typed.length);
   const typedFor = (a: number, b: number) => {
     // Its own words, and any no that comes straight after.
-    const touching = pieces.filter((p) => (p.span ? p.at >= a && p.at <= b && (p.at < b || p.end === p.at || p.end <= b) : p.at < b && p.end > a));
+    const touching = pieces.filter((p) => (p.but ? p.end === a : p.span ? p.at >= a && p.at <= b && (p.at < b || p.end === p.at || p.end <= b) : p.at < b && p.end > a));
     const start = touching[0];
     const last = touching.at(-1);
     if (!start || !last) return out.slice(a, b);

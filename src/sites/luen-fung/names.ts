@@ -9,7 +9,6 @@
 type Names = [line: RegExp, names: string];
 
 const SAME: Names[] = [
-  [/^DRINK CARBONATED SOFT DRINK/, "soda, soda pop, soft drink, fizzy drink"],
   // Seafood
   [/^SHRIMP (?!PASTE|DUMP|BALL|SHUMAI|BURGER)/, "prawn, ebi, hipon, uhang"],
   [/^SHRIMP SALAD/, "salad shrimp, bay shrimp"],
@@ -392,6 +391,7 @@ const SAME: Names[] = [
 ];
 
 const NEAR: Names[] = [
+  [/^DRINK CARBONATED SOFT DRINK/, "soda, soda pop, fizzy drink"],
   [/^CHICKEN.*(?:FRITTERS|POPCORN|KARAAGE|WING DING)|^KARAAGE/, "chicken nugget, nugget"],
   [/WRAPPER EGG ROLL/, "lumpia wrapper, spring roll wrapper"],
   [/RICE PAPER/, "spring roll wrapper, lumpia wrapper"],

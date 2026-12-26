@@ -123,17 +123,14 @@ export function AboutPage() {
               office.
             </p>
           </div>
-          <div>
-            <h2>
-              A <span className="lf-whole">USDA-approved</span> facility
-            </h2>
-            <p>Our Guam locations include one.</p>
-          </div>
         </div>
       </section>
       <section className="lf-three" aria-labelledby="lf-three-title">
         <div className="lf-wrap">
           <h2 id="lf-three-title">Two locations on Guam, one on Saipan</h2>
+          <p className="lf-three-say">
+            One of our Guam locations is a <span className="lf-whole">USDA-approved</span> facility.
+          </p>
           <ul>
             {PLACES.map((p) => (
               <li key={p.name}>

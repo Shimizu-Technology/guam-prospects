@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findLines } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY } from "./searches"; export { openNow } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findLines } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS } from "./searches"; export { openNow } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { findLines, heading, partSays, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, openNow, catalog } = await import(pathToFileURL(file).href);
+const { findLines, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, openNow, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -118,7 +118,7 @@ function spoken(typed, a) {
   answered += 1;
   const n = a.lines.length;
   const says = heading(a);
-  const allowed = [`${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`, ...HEADINGS];
+  const allowed = [`${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`, ...(a.browse ? [WHOLE_LIST(n)] : []), ...HEADINGS];
   if (a.kind === "order" ? !ORDER.test(says) && !HEADINGS.includes(says) && !(a.parts.length === 1 && MISSED.test(says)) && !(a.parts.filter((p) => p.kind !== "note").length === 1 && /^[\d,]+ items?$/.test(says)) : !allowed.includes(says) && !(a.missed && MISSED.test(says))) return `says “${says}”`;
   if (a.facts.some((f) => !FACTS.includes(f))) return `says “${a.facts.join(" ")}”`;
   if (a.kind === "all" && n === 0) return "no items, and says it understood";
@@ -128,7 +128,8 @@ function spoken(typed, a) {
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     const lost = letters(typed).find((w) => !has.has(w));
-    if (lost) return `lost “${lost}” from the order`;
+    // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
+    if (lost && !a.no) return `lost “${lost}” from the order`;
   }
   if (a.missed && !a.missed.every((w) => letters(typed).join(" ").includes(w.slice(0, 4)))) return `missed “${a.missed}”`;
   const line = shown(a)[0];
@@ -208,7 +209,8 @@ group("every printed range, as 40/50, 40-50 and 40 to 50", ranges, ({ a, b, l })
 
 const printedWords = uniq(all.flatMap((l) => (l.description.replace(/[#-]? ?[A-Z]*\d[\w-]*/g, " ").match(/\b[A-Z]{4,}\b/g) ?? []).map((w) => ({ typed: w.toLowerCase(), l }))));
 // "Razor" is only there in razor clams, and nobody typing it by itself means those.
-const JOINING = /^(razor|pail|gluten|ship|special|case|best|close|holiday|with|have|free|added|piece|pieces|ounce|pack|size|style|product)$/;
+// "On", "off", "open" and "free" are only ever part of something else.
+const JOINING = /^(open|razor|pail|gluten|ship|special|case|best|close|holiday|with|have|free|added|piece|pieces|ounce|pack|size|style|product)$/;
 group("every word printed in a name, by itself, leads to a line", printedWords.filter(({ typed }) => !JOINING.test(typed)), ({ typed }) => tryOne(typed, (a) => shown(a).length === 0));
 
 /* ---- a word that isn't answered goes along as typed ---- */
@@ -345,6 +347,19 @@ group("a sentence that might be a no shows nothing until it's asked for", [...KI
 const held = CHATTY.filter((typed) => findLines(all, typed).guess);
 group(`orders the way people text them: ${held.length} of ${CHATTY.length} wait for a tap`, [held], (list) => (list.length * 20 > CHATTY.length ? list.join(" | ") : ""));
 group("no to a size, a cut, a kind or a number", NOT_THESE, ([typed, never]) => tryOne(typed, (a) => { const l = shows(a, never); return l ? `shows ${row(l)}` : ""; }));
+
+/** Every way of joining a no to its item. */
+const JOINED_BY = [" ", ", ", "\n", " but ", ", but ", "\n\n", " - ", ". "];
+const inAll = (a) => shown(a).map((l) => l.itemNumber).join(" ");
+group("a no reads the same after a comma, a new line, “but” or nothing", EITHER_WAY.flatMap(([item, no, never]) => JOINED_BY.map((by) => [item, no, never, by])), ([item, no, never, by]) =>
+  tryOne(`${item}${by}${no}`, (a) => { const l = shows(a, never); if (l) return `shows ${row(l)}`; return inAll(a) === inAll(findLines(all, `${item} ${no}`)) ? "" : "isn’t what it is with nothing between"; }));
+/** Every cut there's a mark for: what a line prints when it's the one they don't want. */
+const CUTS_SAID = [["head on", /^SHRIMP.*(?:H[-/]ON|H\/O)/], ["heads", /^SHRIMP.*(?:H[-/]ON|H\/O)/], ["shell on", /^SHRIMP.*S[-/]ON/], ["tail on", /T-ON/], ["tail off", /T-OFF/], ["skin on", /^(?!SHRIMP).*(?:SKI?N?-ON|SKIN ON)|^FISH.* S-ON/], ["bone in", /\bB\/IN?\b|B-IN|BONE[- ]IN/], ["boneless", /BNLS|BONELESS|BL\/SL/]];
+const CUT_THINGS = ["shrimp", "salmon", "chicken", "ribeye", "beef", "pork", "chicken thighs", "fish fillet"];
+group("no to one cut or two of them, either way round, is never drawn", CUT_THINGS.flatMap((t) => CUTS_SAID.flatMap(([x, is], i) => { const [y, also] = CUTS_SAID[(i + 3) % CUTS_SAID.length]; return [[`${t}, no ${x}`, [is]], [`${t}\nnot ${x}`, [is]], [`${t}, no ${x} or ${y}`, [is, also]], [`${t}, no ${y} or ${x}`, [is, also]], [`2 cases ${t}, not ${x}, 1 case rice`, [is]]]; })), ([typed, never]) =>
+  tryOne(typed, (a) => { const l = shown(a).find((l) => never.some((is) => is.test(l.description))); return l ? `shows ${row(l)}` : ""; }));
+group("a question that names nothing to look for has no rows", NO_ROWS, ([typed, facts]) => tryOne(typed, (a) => (shown(a).length > 0 ? `shows ${row(shown(a)[0])}` : facts.test(a.facts.join(" ")) ? "" : `says ${a.facts.join(" ")}`)));
+group("“Left out” only names what isn't on the page", [...RULED_OUT.map(([t]) => t), ...EITHER_WAY.map(([item, no]) => `${item}, ${no}`), "beef, no 961620", "shrimp, no jasmine", "oxtail, not lite"], (typed) => tryOne(typed, (a) => (a.leftOut.length > 0 && shown(a).length === 0 ? `left out ${a.leftOut.join(" | ")} with nothing on the page` : "")));
 
 /** What each word covers. The narrow ones are whatever prints the word. */
 const FOODS = [

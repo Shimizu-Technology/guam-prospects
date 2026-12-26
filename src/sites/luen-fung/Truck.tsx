@@ -183,6 +183,20 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   // Lifting the door by hand shows the whole list behind it before the address gets there.
   const { shut, under, truck, handle } = useDoor(open, home, () => setSeen(WHOLE_LIST));
 
+  // Back from a painted word puts the keyboard on that word again.
+  const back = useNavigationType() === "POP";
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    if (open) opened.current = view.under;
+  }, [open, view.under]);
+  useEffect(() => {
+    const at = document.activeElement;
+    if (!shut || !back || !opened.current || (at && at !== document.body && at.id !== "content")) return;
+    truck.sign.current?.querySelector<HTMLElement>(`a[href$="under=${opened.current}"]`)?.focus({ preventScroll: true });
+    // Only when the door has just come down.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shut]);
+
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!open) void navigate(`${BASE}/list`);

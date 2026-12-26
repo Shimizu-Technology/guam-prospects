@@ -41,46 +41,65 @@ function Header({ signed }: { signed: boolean }) {
   );
 }
 
+function Ways() {
+  return (
+    <>
+      <a className="lf-ground-phone" href={TEL}>
+        646-7072
+      </a>
+      <a className="lf-ground-mail" href={`mailto:${EMAIL}`}>
+        {EMAIL}
+      </a>
+    </>
+  );
+}
+function Around() {
+  return (
+    <>
+      <nav aria-label="Footer">
+        {NAV.map((n) => (
+          <Link key={n.to} to={n.to}>
+            {n.label}
+          </Link>
+        ))}
+      </nav>
+      <ShimizuCredit slug={site.slug} />
+    </>
+  );
+}
 /** `brief` on the contact page, which has already given the address and the hours. */
 function Footer({ brief }: { brief: boolean }) {
+  if (brief)
+    return (
+      <footer className="lf-ground" data-brief>
+        <div className="lf-wrap lf-ground-base">
+          <Ways />
+          <Around />
+        </div>
+      </footer>
+    );
   return (
     <footer className="lf-ground">
       <div className="lf-wrap lf-ground-grid">
         <div>
-          <a className="lf-ground-phone" href={TEL}>
-            646-7072
-          </a>
-          <a className="lf-ground-mail" href={`mailto:${EMAIL}`}>
-            {EMAIL}
-          </a>
+          <Ways />
         </div>
-        {!brief && (
-          <>
-            <address>
-              {ADDRESS[0]}
-              <br />
-              {ADDRESS[1]}
-            </address>
-            <dl>
-              {HOURS.map((h) => (
-                <div key={h.days}>
-                  <dt>{h.days}</dt>
-                  <dd>{h.time}</dd>
-                </div>
-              ))}
-            </dl>
-          </>
-        )}
+        <address>
+          {ADDRESS[0]}
+          <br />
+          {ADDRESS[1]}
+        </address>
+        <dl>
+          {HOURS.map((h) => (
+            <div key={h.days}>
+              <dt>{h.days}</dt>
+              <dd>{h.time}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
       <div className="lf-wrap lf-ground-base">
-        <nav aria-label="Footer">
-          {NAV.map((n) => (
-            <Link key={n.to} to={n.to}>
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <ShimizuCredit slug={site.slug} />
+        <Around />
       </div>
     </footer>
   );
@@ -97,6 +116,7 @@ function Slip({ ask, onClose }: { ask: Ask; onClose: () => void }) {
         suggest={ask.suggest}
         // Whatever the box opens with, they typed it.
         typed={ask.question !== ""}
+        nameLabel="Your name or business"
         messageLabel="Question from the website:"
         // The address is part of the name, so Preview says where the message goes too.
         contact={{ label: `${COMPANY} (${ask.to ?? EMAIL})`, phone: "+1 671-646-7072" }}

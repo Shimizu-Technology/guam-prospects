@@ -1244,9 +1244,11 @@ function unread(text: string, need: Need | null, pages: Book): boolean {
   const { rest, out } = ruledOut(text.replace(/\s*\n\s*/g, ", "), pages);
   if (out.includes(UNREAD) || KITCHEN_NO.test(rest)) return true;
   printedNo ??= [...new Set(pages.every.flatMap((l) => [l.description, l.brand]))].filter((name) => saysNo(name));
-  const left = asTyped(withoutDashes(need ? need.rest : rest, pages)).replace(/\bdeliver\w*(?: is)? (?:for )?free\b/g, " ");
+  const left = asTyped(withoutDashes(need ? need.rest : rest, pages).replace(HOLDING, "save ")).replace(/\bdeliver\w*(?: is)? (?:for )?free\b/g, " ");
   return saysNo(left, printedNo) || NO_ELSEWHERE.test(text);
 }
+/** "Can you hold a case of ribeye for me until Monday" is asking for it. */
+const HOLDING = /\bhold (?=(?:me |us )?(?:a|an|one|two|three|some|my|our|\d+)\b.*\b(?:until|till?|for (?:me|us|pick ?up))\b)/i;
 /** "Oxtail なし": the word for no in Japanese, Chinese or Korean, after one in English. */
 const NO_ELSEWHERE = /[a-z0-9)]\s*(?:は|を|が)?\s*(?:な[しい]|ナシ|無|抜|ぬき|ヌキ|以外|除|ダメ|だめ|駄目|禁|いらな|要らな|やめ|不|嫌|别|別|勿|免|没|沒|빼|없|말고|싫)|(?:不|别|別|勿|免|没|沒)[^a-z]{0,3}\s*[a-z]/i;
 
@@ -1312,7 +1314,7 @@ const GREETS =
   /^(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day))\b ?)+(?:(?:its|it's|this is|im|i'm) )?(?:[a-z]+ )?(?:here|from|at|with)\b|^(?:(?:hi|hello|hey|yo) )*(?:how'?s it going|how are (?:you|u|ya)[a-z ]*|what'?s up|(?:sorry|hate) to bother (?:you|u)|hope [a-z' ]+ well)$/;
 /** "Trying to cut costs", "i need to place a big order", "cooking for my mother in law tonight", "how big are they". */
 const ERRAND =
-  /^(?:(?:hi|hello|hey) )?(?:(?:(?:i|we|im|i'm|were|we're|just|need|want|trying|looking|have|got|would like)(?: to)? )*(?:place|make|put in|got|have) (?:a|an|my|our) (?:(?:big|small|large|quick|new|special) )?order|(?:trying|looking|need|want) to (?:cut|save|lower) (?:on )?(?:costs?|money)|(?:(?:im|i'm|i am|were|we're) )?(?:cooking|baking|hosting|planning|catering|shopping) (?:for|a|an|my|our) [a-z' ]*(?:tonight|tomorrow|today|people|friends|family|in[- ]laws?|birthday|party|dinner|wedding|shower|weekend)(?: tonight| tomorrow| today)?|how (?:big|long|heavy|small|much|many) (?:is|are) (?:they|it|those|these|them))$/;
+  /^(?:(?:hi|hello|hey) )?(?:(?:(?:i|we|im|i'm|were|we're|just|need|want|trying|looking|have|got|would like)(?: to)? )*(?:place|make|put in|got|have) (?:a|an|my|our) (?:(?:big|small|large|quick|new|special) )?order|(?:trying|looking|need|want) to (?:cut|save|lower) (?:on )?(?:costs?|money)|(?:(?:im|i'm|i am|were|we're) )?(?:cooking|baking|hosting|planning|catering|shopping) (?:for|a|an|my|our) [a-z' ]*(?:tonight|tomorrow|today|people|friends|family|in[- ]laws?|birthday|party|dinner|wedding|shower|weekend)(?: tonight| tomorrow| today)?|how (?:big|long|heavy|small|much|many) (?:is|are) (?:they|it|those|these|them)|(?:(?:i.?m|we.?re|it.?s|this is|my|our) )*(?:first time|new)(?: (?:ordering|customer|buying|here|calling|to this|order))*|how (?:does|do) (?:it|this|that|ordering|i|we|you|this site|delivery)(?: (?:all|even))? (?:work|order|start|begin|place an order|set up an account)|(?:the |my |our )?same (?:order|thing|things|stuff|as)\b[a-z ]*\b(?:last|before|usual|always|time|week|month|yesterday)[a-z ]*|(?:(?:do|would) (?:you|u|ya)(?: guys)? have |got |need |want |looking for )?(?:anything|something|stuff|ideas)(?: (?:good|nice|easy|cheap))? for (?:a |an |the |my |our |some )?(?:[a-z']+ ){0,2}(?:party|fiesta|wedding|birthday|potluck|bbq|event|baptism|christening|graduation|luncheon|reunion|funeral|cookout))$/;
 function isTalk(text: string, pages: Book): boolean {
   const said = text.toLowerCase().replace(/\b\d+(?:st|nd|rd|th)\b/g, " ").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b(its|it's|this is|im|i'm|name is|name's) [a-z]+(?= (?:from|at|with|here)\b|$)/, "$1");
   if (ERRAND.test(said) || SAYS_BYE.test(said)) return true;
@@ -1437,6 +1439,12 @@ function clausesOf(text: string, pages: Book): Clause[] {
     const no = whole.toLowerCase().search(REFUSED);
     const comma = no < 0 || byName(pages.every, pages, whole) ? -1 : whole.indexOf(", ", no);
     return comma < 0 ? [whole] : [whole.slice(0, comma), ...whole.slice(comma + 2).split(/, +/)].filter((part) => /\S/.test(part));
+  }).flatMap((part) => {
+    // "2 cs hash browns. Delivery to Agat before 9am. Salamat": the rest of it is to us.
+    const stop = part.search(/(?<=[a-z]{3}|\d)[.!?]+\s+(?=[a-z])/i);
+    const after = stop < 0 ? "" : part.slice(stop).replace(/^[.!?\s]+/, "");
+    if (!after || byName(pages.every, pages, part) || saysNo(after)) return [part];
+    return after.split(/[.!?]+(?:\s+|$)/).every((said) => !said.trim() || isTalk(said, pages) || SAYS_BYE.test(said.toLowerCase()) || namesNothing(serviceIn(said)?.rest ?? said, pages, !!serviceIn(said)?.facts.length)) ? [part.slice(0, stop), after] : [part];
   }).flatMap((part) => {
     // "Shrimp 16/20, 21/25" is two counts of it.
     const counts = part.match(COUNTS);
@@ -1781,7 +1789,7 @@ interface Searched extends Found {
 }
 
 /** Words that are on lines, though nobody means those lines by them: "head on", "easy open", "gluten free". */
-const NOT_A_THING = new Set("on off open free over out up back in".split(" "));
+const NOT_A_THING = new Set("on off open free".split(" "));
 const DAYS = /^(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|today|tomorrow|tonight|weekends?|weekdays?|holidays?|mornings?|afternoons?|evenings?)$/;
 /** Whether there's nothing in it that could be a thing: only small words, days and how many. With `asked`, it's a question they answer elsewhere on the site. */
 function namesNothing(text: string, pages: Book, asked: boolean): boolean {
@@ -1869,7 +1877,7 @@ function bansIn(typed: string, pages: Book): Ban[] {
 
 /** The last check before anything's drawn. A line that's something they said no to is never on the page, however it got there. */
 function lastCheck(found: Found, typed: string, rest: string[], pages: Book): Found {
-  const bans = bansIn(typed, pages);
+  const bans = bansIn(typed.replace(HOLDING, "save "), pages);
   if (bans.length === 0) return found.leftOut.length > 0 ? { ...found, leftOut: found.leftOut.filter((said) => said.length > 0 && !/\b(?:substitut|replace|swap)/i.test(said)) } : found;
   const lower = typed.toLowerCase();
   const wantedToo = bans.reduce((text, b) => text.slice(0, b.from) + " ".repeat(b.to - b.from) + text.slice(b.to), lower);
@@ -1916,7 +1924,7 @@ export function findLines(all: Line[], typed: string): Found {
 }
 /** Holds back what might mean something else, and anything a no wasn't read in. */
 function settle(all: Line[], typed: string, found: Found, rest: string[] | undefined): Found {
-  const no = found.no || saysNo(typed, printedNo ?? []);
+  const no = found.no || saysNo(typed.replace(HOLDING, "save "), printedNo ?? []);
   // "Don't send this to accounting" never picks accounting.
   const read: Found = no ? { ...found, to: undefined, no, kind: found.kind === "none" ? "unsure" : found.kind, close: [] } : found;
   const shown = [...read.lines, ...read.close, ...read.parts.flatMap((p) => p.lines)];
@@ -1930,7 +1938,12 @@ function settle(all: Line[], typed: string, found: Found, rest: string[] | undef
   const isnt = /\d{4}/.test(typed) && read.parts.length === 0 ? opposites(typed) : [];
   if (isnt.length > 0 && shown.some((l) => isnt.some((mark) => readLine(l).marks.has(mark)))) return { ...NOTHING, facts: read.facts, kind: "unsure", no: true };
   if (!rest) return read;
-  if (TOGETHER.test(plainText(rest.join(", ")).replace(/'/g, ""))) return { ...read, guess: true, kind: read.kind === "all" ? "closest" : read.kind };
+  /** What to do with a sentence that may mean something else. One about a cut, or something being too heavy, could be a no to rows it matched, so those aren't offered at all. */
+  const mayBe = (): Found =>
+    /(?<!\b(?:mop|shower|ox|turkey|pork|beef|fish|chicken|pig|pigs|taco|soup|egg|pastry|pasta|lobster|marrow|neck|back|hard|soft|tortilla|salmon|yellow|garlic|lettuce|cabbage) )\b(?:heads?|tails?|shells?|skins?|bones?)\b(?![- ]?(?:on|off|in|less)\b)|\btoo (?:[a-z]+)\b/.test(typed.toLowerCase())
+      ? { ...NOTHING, facts: read.facts, kind: "unsure", no: read.no }
+      : { ...read, guess: true, kind: read.kind === "all" ? "closest" : read.kind };
+  if (TOGETHER.test(plainText(rest.join(", ")).replace(/'/g, ""))) return mayBe();
   // A part with nothing under it can't show what they meant to leave out.
   const empty = new Set(read.parts.length > 0 ? rest.filter((part) => read.parts.some((p) => p.lines.length === 0 && (p.typed === part || needOf(p.typed, pages)?.rest === part || ruledOut(p.typed, pages).rest === part))) : []);
   // HORN OF PLENTY, EASY OFF and LEE CHEUNG WO are only brands.
@@ -1944,7 +1957,7 @@ function settle(all: Line[], typed: string, found: Found, rest: string[] | undef
   // A piece holds an item when a word of it is on a line that was found, past how it comes: "large", "cases".
   const holds = (part: string) => (part.toLowerCase().match(/[a-z\d]+/g) ?? []).map((w) => [w, single(w)]).some((w) => !w.some((x) => HOW.has(x) || FILLER.has(x) || isEveryday(x)) && shown.some((l) => w.some((x) => readLine(l).words.has(x) || readLine(l).raw.has(x) || readLine(l).brand.has(x) || l.itemNumber.endsWith(x))));
   const strange = unsureWords(plain.join(", "), knows(pages, plain.join(" ")), plain, (part) => !nothing.has(part) && holds(part));
-  return strange.length > 0 ? { ...read, guess: true, kind: read.kind === "all" ? "closest" : read.kind } : read;
+  return strange.length > 0 ? mayBe() : read;
 }
 /** It says how many, or asks outright. */
 const ASKED_FOR = /^\W*(?:\d|(?:a|one|two|three|four|five|six) (?:cases?|box|bag))|\b(?:need|want|looking for|do (?:you|u)(?: guys)? (?:have|carry|sell)|(?:can|could) (?:i|we|u|you)(?: guys| please)? (?:get|have|send|bring))\b/;
@@ -2013,7 +2026,7 @@ function searchFor(all: Line[], typed: string, noes: No[]): Searched {
   if (need?.diet && clauses.length > 1) for (const c of clauses) if (/^(?:(?:and|but|or) )?(?:no|not|nor|without|minus|never) /i.test(c.typed) && !/\d/.test(c.typed)) c.refusal = c.note = true;
   let things = clauses.filter((c) => !c.note);
   const leftOut = clauses.filter((c) => c.refusal).map((c) => c.typed.replace(/^(?:and|or|nor|but) /i, "").replace(/[\s,.;]*(?:please|pls|plz|thanks?|thank you)?[\s,.;!]*$/i, "") || c.typed);
-  const rest = clauses.filter((c) => !c.refusal && !(clauses.length > 1 && GREETS.test(c.typed.toLowerCase().replace(/[^a-z' ]/g, " ").trim()))).map((c) => { const need = needOf(c.typed, pages); return need ? need.rest : ruledOut(c.typed, pages).rest; });
+  const rest = clauses.filter((c) => !c.refusal && !(clauses.length > 1 && SAYS_BYE.test(c.typed.toLowerCase().replace(/[.!,\s]+$/, ""))) && !(clauses.length > 1 && GREETS.test(c.typed.toLowerCase().replace(/[^a-z' ]/g, " ").trim()))).map((c) => { const need = needOf(c.typed, pages); return need ? need.rest : ruledOut(c.typed, pages).rest; });
   const answers: Pick<Found, "facts" | "to"> = { facts: things.length === 1 && things[0]?.search === query ? [] : (service?.facts ?? []), to: service?.to };
 
   // "Butter, need it without salt": the salt is about the butter, and the list can't be read that way.
@@ -2057,7 +2070,7 @@ function searchFor(all: Line[], typed: string, noes: No[]): Searched {
   }
   // "Pouch" by itself is still a word on the list.
   if (things.length === 0 && /^[a-z]+$/i.test(query) && !NOT_A_THING.has(query.toLowerCase()) && pages.words.has(single(query.toLowerCase()))) things = clauses;
-  if (things.length === 0) return answers.facts.length > 0 ? { ...NOTHING, no, ...answers, kind: "service" } : { ...NOTHING, no };
+  if (things.length === 0) return answers.facts.length > 0 ? { ...NOTHING, no, ...answers, kind: "service" } : { ...NOTHING, no, kind: clauses.some((c) => ERRAND.test(c.typed.toLowerCase().replace(/[^a-z' ]/g, " ").replace(/\s+/g, " ").trim())) ? "unsure" : "none" };
   if (things.length === 1 && things[0]) {
     const [thing] = things;
     const one = answerOne(pages, thing, thing.search === query ? query : (service?.rest ?? query), asWritten(thing));

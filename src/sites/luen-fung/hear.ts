@@ -25,7 +25,7 @@ const BYE =
   "(?:(?:and|so|also|then|please|pls|plz|just|kindly) )*(?:(?:can|could|would|will) (?:you|u|ya|someone|somebody|sales) )?(?:please |pls )?(?:" +
   "(?:call|text|e-?mail|ring|phone|message|contact|get back to|reply to|hit)(?: (?:me|us|back|up|asap|today|tomorrow|soon|anytime|first|please|pls|thanks|when (?:it.?s |they.?re |its |you can|you get a chance|possible)?(?:ready|in)?|if (?:any|you have) questions?|with (?:a |the |your )?(?:price|prices|total|quote|availability)|to confirm|at (?:this number|\\d[\\d -]*)))+|" +
   "let (?:me|us) know(?: (?:asap|soon|please|pls|today|tomorrow|thanks|when (?:it.?s |they.?re |its |you can|possible)?(?:ready|in)?|if (?:that|this|it|you)(?:.?s| is| can)?(?: (?:ok|okay|possible|works|available|do it|help))?|(?:the|your) (?:price|prices|total|cost|availability)|how much))*|" +
-  "(?:many |much )?thanks?(?: (?:you|u|again|in advance|so much|a lot|much|very much|everyone|all|guys|team|po))*|(?:see|talk to) (?:you|ya|u)(?: (?:soon|then|later|tomorrow))*|talk soon|have a (?:good|great|nice|blessed) (?:day|one|weekend|night)|cheers|(?:much )?appreciated?(?: (?:it|you|your help))?|god bless|take care|regards|best regards|sincerely|(?:looking forward|waiting) (?:to|for) (?:hearing from you|your (?:reply|call)))";
+  "(?:many |much )?thanks?(?: (?:you|u|again|in advance|so much|a lot|much|very much|everyone|all|guys|team|po))*|(?:see|talk to) (?:you|ya|u)(?: (?:soon|then|later|tomorrow))*|talk soon|have a (?:good|great|nice|blessed) (?:day|one|weekend|night)|cheers|(?:much )?appreciated?(?: (?:it|you|your help))?|god bless|(?:maraming )?salamat(?: po)?|si yu'?[ou]*'?s ma'?a?'?se'?|un dangkulo na si yu'?[ou]*'?s ma'?a?'?se'?|take care|regards|best regards|sincerely|(?:looking forward|waiting) (?:to|for) (?:hearing from you|your (?:reply|call)))";
 export const SAYS_BYE = new RegExp(`^${BYE}$`);
 const OPENERS = [
   "(?:(?:can|could|may) (?:i|we) )?mix (?:and|&|n) match(?: (?:some|different|the|a few|cases|boxes|bags|flavors|kinds|types))*(?: (?:of|with|on))?",
@@ -41,6 +41,7 @@ const OPENERS = [
   "(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day)|excuse me|quick question|sir|maam)",
   "(?:something|anything) (?:for|to)",
   `(?:(?:we|i) )?could (?:really )?use(?: some| a| more)*|(?:we|i) (?:normally |usually )?(?:use|go through|buy|order) (?:about |around |like )?\\d+ ${CASES}(?: of)?`,
+  "(?:we|i) (?:just )?(?:ordered|bought)(?: some| the| a| an)?",
   "(?:please|pls|plz|kindly|ok|okay|so|and|also|or|um|just|only)",
   `(?:do|does|did|can|could|would|will|may|might|are|have|has) ${YOU}(?: ${HAVE})*`,
   "(?:i|we|im|i'm|we're|i am|we are|i'd|we'd|i'll|we'll|my (?:restaurant|store|kitchen|boss|chef)|our (?:restaurant|store|kitchen|chef))(?: (?:just|really|also|still|currently|needs?|wants?|like|would|love|looking|searching|trying|hoping|wondering|after|in need of|interested in|run out of|ran out of|out of|low on|for|to|if|you|have|carry|sell|get|buy|order|find|purchase|source|some|take|got))+",
@@ -69,7 +70,8 @@ const CLOSERS = [
   `(?:for|before|after|during|by) (?:(?:a|an|the|my|our|his|her|this|that|next|tomorrow|tonight|sunday|saturday|friday|big|small) )*(?:[a-z]+(?:'?s)? ){0,2}(?:${SPOT}|${EVENT})`,
   "for (?:about |around |like )?\\d+ (?:people|guests|pax|persons|heads|kids|students)",
   "[?.!,;:]+",
-  "(?:please|pls|plz|thanks|thank you|thank u|thx|ty|asap|urgent(?:ly)?|si yu'?u?s ma'?a?se'?|salamat)",
+  "(?:please|pls|plz|thanks|thank you|thank u|thx|ty|asap|urgent(?:ly)?|si yu'?[ou]*'?s ma'?a?'?se'?|(?:maraming )?salamat(?: po)?|ok(?:ay)? bye|bye)",
+  "(?:still )?(?:so |too |that |really )?(?:expensive|pricey)|(?:can|could) (?:we|i|you) (?:please )?(?:add|get|have|do|make it|send) (?:\\d+|a few|a couple|some|one|two|three) more(?: (?:cases?|boxes|bags|cs))?|yesterday|last (?:mon|tues|wednes|thurs|fri|satur|sun)day",
   WHEN,
   TO,
   "(?:in|on|have in) ?-?stock|available|availability|on hand|for sale|right now|now|left|at the moment|currently",
