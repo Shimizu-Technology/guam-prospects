@@ -38,13 +38,18 @@ const FOODS = new Set(
     "babui guaka katne mannok guihan uhang chada leche").split(" "),
 );
 
+/** A brand asked about one of these ("does SkyFlakes have wheat") is a question about the label. */
+const ALLERGENS = new Set("wheat gluten lactose casein whey soy nut peanut egg milk dairy sesame sulfite shellfish".split(" "));
 /** Nobody shops for these, so "does pepsi have aspartame" can only be about what's in it. "Does your store have eggs" is about stock. */
 const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg fructose".split(" "));
 
-const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
-  "vegan vegetarian pescatarian gluten gf meatless muslim islamic jewish hindu jain passover ramadan").split(" ");
+const SUITABLE = ("arerugi arerugii areregii areregi guruten allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
+  "vegan vegetarian pescatarian gluten gf meatless muslim islamic jewish hindu jain passover ramadan " +
+  "diabetic diabetes keto ketogenic").split(" ");
 /** Real words one slip away from a word above. */
-const NOT_SUITABLE = new Set(["alley", "alleys", "valley", "gallery", "vegas", "began", "energy", "alleged", "glutes", "median", "muslin", "hind", "jean", "jeans", "jains"]);
+const NOT_SUITABLE = new Set(["alley", "alleys", "valley", "gallery", "vegas", "began", "energy", "alleged", "glutes", "median", "muslin", "hind", "jean", "jeans", "jains", "raman", "ramon"]);
+/** Japanese foods typed in our letters, before "nashi" or "nuki" (without). On its own, nashi is a pear. */
+const ROMAJI = new Set("tamago butaniku buta gyuniku niku toriniku tori ebi kani ika tako kai sakana gyunyu komugi daizu soba shoyu miso mame goma nattsu piinattsu katsuobushi dashi wasabi negi tamanegi ninniku mayo mayonezu chiizu bata sake arukoru".split(" "));
 
 const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes"]);
@@ -123,7 +128,7 @@ const AFTER_FOOD = "(?:類|製品|成分|粉|肉|由来|入り|えきす)?(?:な
 const J_AVOID = new RegExp(
   `(${JAPANESE_FOODS})${AFTER_FOOD}\\s?(?:抜き|ぬき|抜いて|無し|なし|無(?=$|\\s|の)|ふりー|不使用|未使用|除去|不可|ng|以外|除(?:いて|いた|く)|避け|食べ(?:られ)?(?:ない|ません|ず|れない|れません)|` +
     "使(?:わない|わず|いません|って(?:い)?(?:ない|ません)|用し(?:ない|て(?:い)?(?:ない|ません)))|含(?:まない|まず|みません|まれ(?:ない|ません|て(?:い)?(?:ない|ません))|んで(?:い)?(?:ない|ません))|" +
-    "入って(?:い)?(?:ない|ません)|入れ(?:ない|ず)|苦手|だめ|駄目|いらない|いりません|要らない)|のん(えっぐ|みるく|ちーず|ばたー|ぽーく)",
+    "入って(?:い)?(?:ない|ません)|入れ(?:ない|ず)|苦手|だめ|駄目|いらない|いりません|要(?:らない|りません)|不要)|のん(えっぐ|みるく|ちーず|ばたー|ぽーく)",
 );
 const J_CONTENTS = new RegExp(`(${JAPANESE_FOODS})${AFTER_FOOD}(?:入って(?:い)?(?:ます|る)|含(?:まれて(?:い)?(?:ます|る)|みます|まれます|んで(?:い)?(?:ます|る))|使(?:って|われて|用して)(?:い)?(?:ます|る))(?:の)?(?:か|\\?)`);
 const J_SUITABLE = /あれるぎ|あれるげん|ぐるてん|はらー?る|はらーむ|むすりむ|いすらむ|こーしゃ|こしゃー|びーがん|ゔぃーがん|べじたりあん|菜食|精進|せりあっく|不耐/;
@@ -183,6 +188,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (/^(?:has|have|got)$/.test(word) && /\bin (?:it|them|those|these)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
     // "does the peanut butter cookie have milk", "does the shake have nuts". Not "does your store have eggs" or "does the Harmon branch have eggs".
     if (word === "have" && words[0] === "does" && i <= 7 && (food.slice(1, i).some(Boolean) || /^(?:the|this|that)$/.test(words[1] ?? "")) && !words.slice(1, i).some((between) => PLACES.has(between))) contents = takeFrom(i + 1) || contents;
+    // "does SkyFlakes have wheat". Not "does your store have nuts" or "does anyone have soy sauce".
+    if (word === "have" && words[0] === "does" && i <= 5 && ALLERGENS.has(single(next)) && !words[i + 2] && !words.slice(1, i).some((between) => PLACES.has(between) || /^(?:any|some|every)(?:one|body)$|^(?:he|she|it|your|our)$/.test(between))) contents = takeFrom(i + 1) || contents;
     // "does pepsi have aspartame"
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "we don't serve pork"
@@ -201,6 +208,11 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
         }
         avoid = true;
       }
+    }
+    // "ramen tamago nashi", "ebi-nuki". Not "nashi pear" or "2 cases nashi".
+    if (/^(?:nashi|nuki|iranai|irimasen|fuyou)$/.test(word) && !/^pears?$/.test(next) && (ROMAJI.has(words[i - 1] ?? "") || FOODS.has(single(words[i - 1] ?? "")))) {
+      foods.add(ROMAJI.has(words[i - 1] ?? "") ? (words[i - 1] ?? "") : single(words[i - 1] ?? ""));
+      avoid = true;
     }
     // "nutfree", "eggless", "dairyless"
     const joined = /^(.{3,})(?:free|less)$/.exec(word)?.[1];
