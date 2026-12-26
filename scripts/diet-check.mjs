@@ -2,6 +2,7 @@
 import { dietRequest } from "../src/kit/diet.ts";
 
 const YES = {
+  "soba nuki": "soba", "soba arerugi": "", "ebi arerugii": "", "guruten free": "", "ebi iranai": "ebi", "buta iranai gyoza": "buta", "udon katsuobushi nuki": "katsuobushi", "shoyu komugi nashi": "komugi",
   "そばは要りません": "そば", "えびは不要": "えび", "ramen tamago nashi": "tamago", "tamago-nashi": "tamago", "shoyu nashi": "shoyu", "ramen butaniku nuki": "butaniku", "egg nashi": "egg",
   "soda for diabetics": "", "diabetic snacks": "", "keto bread": "", "sugar free soda for diabetics": "",
   "pork free": "pork", "pork-free sausage": "pork", "shrimp free noodles": "shrimp", "fish free": "fish", "no shellfish": "shellfish", "without shellfish": "shellfish",

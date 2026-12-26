@@ -41,7 +41,7 @@ const FOODS = new Set(
 /** Nobody shops for these, so "does pepsi have aspartame" can only be about what's in it. "Does your store have eggs" is about stock. */
 const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg fructose".split(" "));
 
-const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
+const SUITABLE = ("arerugi arerugii areregii areregi guruten allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
   "vegan vegetarian pescatarian gluten gf meatless muslim islamic jewish hindu jain passover ramadan " +
   "diabetic diabetes keto ketogenic").split(" ");
 /** Real words one slip away from a word above. */
@@ -206,7 +206,7 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
       }
     }
     // "ramen tamago nashi", "ebi-nuki". Not "nashi pear" or "2 cases nashi".
-    if (/^(?:nashi|nuki)$/.test(word) && !/^pears?$/.test(next) && (ROMAJI.has(words[i - 1] ?? "") || FOODS.has(single(words[i - 1] ?? "")))) {
+    if (/^(?:nashi|nuki|iranai|irimasen|fuyou)$/.test(word) && !/^pears?$/.test(next) && (ROMAJI.has(words[i - 1] ?? "") || FOODS.has(single(words[i - 1] ?? "")))) {
       foods.add(ROMAJI.has(words[i - 1] ?? "") ? (words[i - 1] ?? "") : single(words[i - 1] ?? ""));
       avoid = true;
     }
