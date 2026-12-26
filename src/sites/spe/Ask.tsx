@@ -13,7 +13,10 @@ type Need = "product" | "text" | "business" | "reply";
 const remembered = { business: "", reply: "" };
 
 /** What was written about one thing, kept for the visit. It belongs to that thing and that search only. */
-const drafts = new Map<string, { product: string; route: Route; text: string; off: boolean }>();
+const drafts = new Map<string, { product: string; route: Route; text: string; off: boolean; ours: Ours }>();
+
+/** Our own plain question: in the box, taken out along with the line, or not there (or no longer word for word). */
+type Ours = "in" | "out" | "";
 
 /** Something that looks like a phone number or an email, however it's typed: full-width digits, brackets, both at once. */
 const canReplyTo = (reply: string) => {
@@ -55,9 +58,10 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const [text, setText] = useState(draft?.text ?? opener);
   /** The line they tapped, taken off again: the message, like the form, no longer names it. */
   const [off, setOff] = useState(draft?.off ?? false);
-  const latest = useRef({ product, route, text, off });
+  const [ours, setOurs] = useState<Ours>(draft?.ours ?? (item && !("text" in subject && subject.text) ? "in" : ""));
+  const latest = useRef({ product, route, text, off, ours });
   useEffect(() => {
-    latest.current = { product, route, text, off };
+    latest.current = { product, route, text, off, ours };
   });
   const finished = useRef(false);
   useEffect(() => () => void (finished.current ? drafts.delete(key) : drafts.set(key, latest.current)), [key]);
@@ -92,7 +96,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const colon = ja ? "：" : ": ";
   const asked: Subject = byName ? { product } : item && off ? { topic: "general", text: text.trim() || " ", offer: item.group } : subject;
   const typed = "text" in subject && subject.text;
-  const suggestion = typed ? offerPair(asked) : null;
+  const suggestion = typed && !off ? offerPair(asked) : null;
   const offered = suggestion && plain(suggestion);
 
   const fixed = (need: Need) => missing[need] && setMissing({ ...missing, [need]: undefined });
@@ -115,18 +119,32 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
     setPreview(true);
   }
 
+  function write(value: string) {
+    setText(value);
+    if (ours === "in" && !value.includes(plain(offerPair(subject) ?? { en: opener, ja: opener }))) setOurs("");
+    fixed("text");
+  }
+
   /** Under their own words, never over them. The button goes once it's used, so the next thing to do is the box. */
   function addOffered() {
     if (!offered) return;
     setText(add(text, offered));
+    setOurs("in");
     fixed("text");
     box.current?.focus();
   }
 
   function takeOff(next: boolean) {
     setOff(next);
-    // Our own question about "these" means nothing without the line, so it goes and comes back with it.
-    if (!typed && text.trim() === (next ? opener : "")) setText(next ? "" : opener);
+    // Our own question about "these" means nothing without the line, so it goes and comes back with it. Their words stay, even the same ones.
+    const question = plain(offerPair(subject) ?? { en: opener, ja: opener });
+    if (next && ours === "in") {
+      setText(text.replace(question, "").replace(/\n{2,}/g, "\n").trim());
+      setOurs("out");
+    } else if (!next && ours === "out") {
+      setText(typed ? add(text, question) : [question, text.trim()].filter(Boolean).join("\n"));
+      setOurs("in");
+    }
     fixed("text");
     box.current?.focus();
   }
@@ -213,7 +231,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                   required={!byName}
                   value={text}
                   placeholder={opener && !off ? undefined : plain(copy.questionHint)}
-                  onChange={(e) => (setText(e.target.value), fixed("text"))}
+                  onChange={(e) => write(e.target.value)}
                 />
               )}
             </Field>

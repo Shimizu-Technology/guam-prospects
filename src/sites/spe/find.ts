@@ -1,4 +1,4 @@
-import { dietRequest } from "../../kit/diet";
+import { dietRequest, saysNo } from "../../kit/diet";
 import { LINES, line, type Line } from "./goods";
 import { readings, romaji } from "./readings";
 import type { GoodsId } from "./art/Goods";
@@ -33,6 +33,8 @@ export interface Result {
   exact?: boolean;
   /** A food to leave out, an allergy, a diet or a claim such as "low sodium": nothing here can answer it. */
   diet?: boolean;
+  /** Something is ruled out, so choosing Food or Supplies must keep the search. */
+  no?: boolean;
   /** Not about a product at all: terms of trade, or where and when. */
   topic?: "trade" | "place";
   /** Parts of a longer order with nothing on the list. The page names each one, so none goes missing. */
@@ -347,6 +349,14 @@ const slipped = (typed: string, target: string) => typed.length >= 5 && target.l
 
 /** Reads a misspelled word as the one it is a single slip from. What the buyer typed is still what gets sent. */
 function mend(tokens: Token[]): Token[] {
+  const known = MENDED.get(tokens);
+  if (known) return known;
+  const mended = respell(tokens);
+  MENDED.set(tokens, mended);
+  return mended;
+}
+const MENDED = new WeakMap<Token[], Token[]>();
+function respell(tokens: Token[]): Token[] {
   const out = [...tokens];
   // A short word beside the rest of its name: "soi sauce", "soy sace".
   for (const [i, { type, text: wrong }] of tokens.entries()) {
@@ -502,19 +512,25 @@ function read(typed: string) {
 
   let diet = pieces.some((piece) => piece.kind === "claim");
   const out = new Set<GoodsId>();
+  /** For each "no": whether it named something on the list. */
+  const noes: boolean[] = [];
   pieces.forEach((piece, i) => {
     const step = (from: number, side: -1 | 1) => {
       let j = from + side;
       while (pieces[j]?.kind === "filler" && pieces[j]!.text !== "is") j += side;
       return j;
     };
+    // "Do you not carry nori?" asks for it.
+    if (piece.text === "not" && pieces[i - 1]?.text === "you" && pieces[i - 2]?.text === "do") return;
     if (piece.kind === "not" || piece.kind === "notAfter") {
       let at = step(i, piece.kind === "not" ? 1 : -1);
       const ruledOut = (other?: Piece) => {
-        if (!other) return;
+        const known = other !== undefined && (["attr", "product", "alcohol"].includes(other.kind) || PLAIN.has(other.text));
+        noes.push(known);
+        if (!known) return;
         if (PLAIN.has(other.text)) diet = true;
         for (const id of ONLY.get(other.text) ?? []) out.add(id);
-        if (["attr", "product", "alcohol"].includes(other.kind)) aside(other);
+        aside(other);
       };
       ruledOut(pieces[at]);
       // "no lids or chopsticks"
@@ -527,7 +543,7 @@ function read(typed: string) {
     (piece.kind === "size" && /(?:can|tin|(?<!斗)缶)$/.test(piece.text)) || (/^(?:can|tin|缶)$/.test(piece.text) && (pieces[i + 1]?.text === "of" || (pieces[i - 1]?.kind === "product" && pieces[i + 1]?.kind !== "filler")));
   if (pieces.some(tinned))
     for (const piece of pieces) if (piece.kind === "product" && !piece.entry!.hits.some(({ id }) => id === "drinks")) drop(piece);
-  return { pieces, slip: slip || pieces.some((piece) => piece.slip), diet, out };
+  return { pieces, slip: slip || pieces.some((piece) => piece.slip), diet, out, noes };
 }
 
 interface Thing {
@@ -606,7 +622,7 @@ function forReader(typed: string, pieces: Piece[]): string {
       text = text.slice(0, tokens[0]!.from) + A_FOOD_EN + text.slice(tokens.at(-1)!.to);
       continue;
     }
-    if (isJapanese(key) || tokens.length > 1) text = text.slice(0, tokens[0]!.from) + (isJapanese(key) ? A_FOOD : key) + text.slice(tokens.at(-1)!.to);
+    if (isJapanese(key) || tokens.length > 1 || tokens.some(({ slip }) => slip)) text = text.slice(0, tokens[0]!.from) + (isJapanese(key) ? A_FOOD : key) + text.slice(tokens.at(-1)!.to);
   }
   return text;
 }
@@ -615,7 +631,7 @@ const PRINTED = LINES.flatMap(({ name, short }) => [name.en, short.en, printed(n
 /** What the kit's reader makes of it: a food to leave out, an allergy, a diet. */
 function askedToLeaveOut(typed: string) {
   const text = plainer(typed);
-  return dietRequest(forReader(text, cover(tokenize(text))), { names: PRINTED, isFood });
+  return dietRequest(forReader(text, cover(mend(tokenize(text)))), { names: PRINTED, isFood });
 }
 
 interface Reading extends Result {
@@ -804,8 +820,39 @@ function reaches(part: Part, from: Part, before: boolean, between: Part[]): bool
   return both.length > alone.length;
 }
 
+/** More ways to say no than the kit's last check knows. A wrong guess here only asks the buyer to write to us. Read in hiragana. */
+const NO_MORE = /\b(?:hold the|(?:86|eighty six) (?:the|all|on)|scrap|cancel\w*|quit\w*|stop(?:ped|ping)? (?:the|all|any|with|\w+ing)|against|away from|void|lay off|(?:steer|stay|keep|staying|keeping) (?:clear|away|off)|done with|pass on|cut (?:out )?the|get rid of|lose the|drop the|swap\w*|replac\w*|remov\w*|off (?:limits|my|our|the|this)|(?:forget|forgot) (?:about )?(?:the|that|those)|no ?(?:body|one)|ha(?:s|ve) to go|(?:problem|trouble|issue) (?:for|with)|\w+ less (?=[a-z])|(?:sick|tired) of|ng|dame|yamete|igai|nuki|iranai|muri|kekko)\b/;
+const NO_JA = /抜き|ぬき|除[いくき外]|避け|さけて|拒否|無理|苦手|(?<!好き)嫌[いっ]|だめ|駄目|不可|無用|無し|やめ|止め|断[りっわる]|省[いき]|外し|控えて|いらん|要ら|いらな|勘弁|きゃんせる|取り?消|は(?:結構|けっこう)(?!です?か)|はぱす|もう(?:いい|十分|充分)|中止|禁|間に合って|なくて(?:も)?(?:いい|よい|良い|大丈夫|結構)|見送|見合わせ|削[っりる]|抜[いか]|(?:入れ|使わ|載せ|のせ|含ま)ず|(?<=[ぁ-んー一-龯])(?<![とや])なし/;
+/** ありませんか asks for it, 足りない is running short of it, and 急ぎません is about time. None of them rules a thing out. */
+const POLITE = /(?:あり|ござい|おり|(?:売|扱)って(?:い)?|置いて(?:い)?|(?:もら|買)え|いただけ|頂け|くれ|くださ|でき)ません(?:か|でしょうか)|(?:ない|なかった)(?:です|でしょう)?か(?![らっ])|すみません|(?:分か|わか)(?:りません|らない)|見つか(?:りません|らない)|足り(?:ません|ない)|急(?:ぎません|がない)|かもしれ(?:ません|ない)|問題ない/g;
+/** Names that only sound like a no: 栓抜き, ナイフ, aji no moto. */
+const NO_NAMES: string[] = [];
+
+/** Does it say no to anything, in any wording? */
+function refuses(text: string): boolean {
+  if (!NO_NAMES.length) NO_NAMES.push(...[...OTHER, ...DICTIONARY.keys()].map(fold).filter((name) => name.length > 2 && !["not", "notAfter"].includes(DICTIONARY.get(name)?.kind ?? "") && (saysNo(name) || NO_JA.test(name) || NO_MORE.test(name))));
+  let rest = fold(text).replace(/[-‐]/g, " ").replace(POLITE, " | ");
+  for (const name of NO_NAMES) rest = rest.replaceAll(name, " | ");
+  return saysNo(rest) || NO_JA.test(rest) || NO_MORE.test(rest);
+}
+/** Whether we can tell what the "no" was about: the kit can, or each one names something on the list. */
+function understood(text: string): boolean {
+  if (askedToLeaveOut(text)) return true;
+  const { noes, diet } = read(text);
+  return diet || (noes.length > 0 && noes.every(Boolean));
+}
+
+/** The last word on every search: a "no" nobody could read lists nothing, because the thing they don't want is the worst thing to show. */
 export function search(query: string): Result {
   const typed = query.trim();
+  const result = look(typed);
+  if (!typed || !refuses(typed)) return result;
+  const saying = split(typed).filter(({ text }) => refuses(text));
+  if (saying.length ? saying.every(({ text }) => understood(text)) : understood(typed)) return { ...result, no: true };
+  return { found: [], other: { topic: "general", text: typed }, diet: true, no: true, topic: result.found.length ? undefined : result.topic };
+}
+
+function look(typed: string): Result {
   if (!typed) return { found: LINES.map((entry) => ({ line: entry, subject: { line: entry.id } })), other: { product: "" }, exact: true };
   prepare();
   const name = byName(typed);

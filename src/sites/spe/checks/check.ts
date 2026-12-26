@@ -3,7 +3,7 @@ import { LINES, line } from "../goods";
 import { add, message, offer, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
-import { INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, NOT_THIS, ODD, SAME, SEARCHES } from "./cases";
+import { ANY_NO, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NOT_A_NO, NOT_THIS, ODD, SAME, SEARCHES } from "./cases";
 import { outcome } from "./outcome";
 
 let wrong = 0;
@@ -152,6 +152,27 @@ for (const word of new Set(every)) {
 
 // What was ruled out is never the answer.
 for (const [query, never] of NOT_THIS) check("ruled out", `"${query}" without ${never}`, String(ids(query).split(" ").includes(never)), "false");
+
+// A "no" in any wording lists nothing, or at least never what was ruled out, and the buyer's words still go along whole.
+for (const [query, never] of ANY_NO) {
+  check("any other no", `"${query}" without ${never}`, String(never === "*" ? search(query).found.length === 0 : !ids(query).split(" ").includes(never)), "true");
+  check("any other no", `"${query}" keeps its words`, String(problem(query)), "null");
+}
+for (const query of NOT_A_NO) check("any other no", `"${query}" asks for something`, String(search(query).found.length > 0), "true");
+
+// The same with a letter missing from the food, in English: "no edammame", "without rammen for us".
+for (const entry of LINES) {
+  if (entry.group !== "food") continue;
+  for (const word of [...words(entry.words), ...words(entry.maybe)]) {
+    if (!/^[a-z]{5,}$/.test(word)) continue;
+    for (const slip of [word.slice(0, 2) + word[1] + word.slice(2), word.slice(0, 3) + word.slice(4)]) {
+      for (const frame of MISSPELLED_NO) {
+        const query = frame.replace("{x}", slip);
+        check("misspelled and ruled out", `"${query}" without ${entry.id}`, String(ids(query).split(" ").includes(entry.id)), "false");
+      }
+    }
+  }
+}
 
 // The lost-words test, on the draft and the message, whichever way in.
 const lost: string[] = [];

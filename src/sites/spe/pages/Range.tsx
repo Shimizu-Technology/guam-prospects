@@ -89,9 +89,10 @@ export function Range() {
   const everywhere = result.found;
   // A search looks past the filter rather than say a line isn't there when it is.
   const inGroup = everywhere.filter(({ line }) => group === "all" || line.group === group);
-  const found = inGroup.length > 0 ? inGroup : everywhere;
+  // Not when something is ruled out: "no lids", then Food, stays under Food with the search still there.
+  const found = inGroup.length > 0 || result.no ? inGroup : everywhere;
   // The underline always sits under what is really showing.
-  const shown: Group = inGroup.length > 0 ? group : "all";
+  const shown: Group = inGroup.length > 0 || result.no ? group : "all";
   const searching = typed !== "";
 
   // On a phone the masthead folds away for a search. Start at the top, so the box stays in view above its results.
@@ -116,9 +117,9 @@ export function Range() {
     if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
   }
 
-  /** A filter the search has nothing in clears the search, so the button always does something. */
+  /** A filter the search has nothing in clears the search, so the button always does something. A search that rules something out is never cleared this way. */
   function filter(value: Group) {
-    const nothing = value !== "all" && !everywhere.some(({ line }) => line.group === value);
+    const nothing = value !== "all" && !result.no && !everywhere.some(({ line }) => line.group === value);
     if (nothing) type("");
     write({ show: value === "all" ? "" : value, ...(nothing && { q: "" }) });
   }
@@ -148,7 +149,7 @@ export function Range() {
   function nothing(): { title: Pair; body: ReactNode } {
     if (result.alcohol) return { title: copy.alcoholTitle, body: t(copy.alcoholBody) };
     if (result.topic === "trade") return { title: copy.tradeTitle, body: t(copy.tradeBody) };
-    if (result.diet) return { title: copy.cantTell, body: t(copy.emptyBody) };
+    if (result.diet || result.no) return { title: copy.cantTell, body: t(copy.emptyBody) };
     return { title: copy.emptyTitle, body: t(copy.emptyBody) };
   }
 
