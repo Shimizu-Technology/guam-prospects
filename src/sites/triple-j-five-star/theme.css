@@ -449,7 +449,7 @@
   .fs-stage[data-moving]:not([data-held]) .fs-grip::before {
     content: "";
     position: absolute;
-    inset: min(-80px, -20cqw);
+    inset: clamp(-260px, -30cqw, -80px);
     border-radius: 50%;
   }
   .fs-stage[data-held] .fs-grip {
@@ -759,6 +759,7 @@
     line-height: 0.9;
   }
   .fs-find-head p {
+    text-wrap: balance;
     max-width: 58ch;
     margin-top: 18px;
     color: #e4eaf4;
