@@ -52,7 +52,10 @@ export interface Read {
   numbers: Set<string>;
   /** The maker's own numbers, printed in the name. */
   codes: Set<string>;
-  near: { tokens: string[]; says: string; rank: number }[];
+  /** The printed name as a run of words with nothing joined, the brand first. `named` is where the name starts. */
+  run: string[];
+  named: number;
+  near: { tokens: string[]; rank: number }[];
 }
 
 /** Two or three words that are one thing. Read the same way in the list and in the search box. */
@@ -110,7 +113,7 @@ const ONE_THING: [RegExp, string][] = [
   [/\bvermi?celli\b/g, "vermicelli"],
   [/\bdrum ?sticks?\b/g, "drumstick"],
   [/\bsea ?weeds?\b/g, "seaweed"],
-  // Claims a line makes. needs.ts reads those, so here they're not words at all.
+  // Claims a line makes. claims.ts reads those, so here they're not words at all.
   [/\b(?:milder\/)?(?:less sodium|reduced fat|no msg|no salt(?: added)?)\b|\b(?:gluten|sugar)[- ]?free\b/g, " "],
   [/\bheavy[- ]duty\b/g, "heavyduty"],
   [/\bextra[- ]virgin\b/g, "extravirgin"],
@@ -740,6 +743,8 @@ export function readLine(line: Line): Read {
     counts.add(`${Number(a)}/${Number(b)}`);
     return " ";
   });
+  // "SCALLOP 10-20" is the same count as 10/20.
+  for (const m of rest.matchAll(/(?<![\w#./-])(\d{1,3})-(\d{1,3})p?(?![\w./-])/g)) counts.add(`${Number(m[1])}/${Number(m[2])}`);
   const sizes: Size[] = [];
   for (const m of plainText(d).matchAll(SIZE)) if (m[1] && m[2]) sizes.push({ n: num(m[1]), unit: unitOf(m[2]) });
   // "2/12PK (157GM)" says what each one weighs after the pack.
@@ -752,7 +757,10 @@ export function readLine(line: Line): Read {
   const side = new Set(withIt > 3 ? nameWords(d.slice(withIt)) : []);
   if (withIt > 3) for (const w of nameWords(d.slice(0, withIt))) side.delete(w);
 
+  const brandRun = wordsIn(plainText(line.brand));
   const read: Read = {
+    run: [...brandRun, ...wordsIn(plainText(d))],
+    named: brandRun.length,
     side,
     only,
     heads,
@@ -770,8 +778,8 @@ export function readLine(line: Line): Read {
     packed,
     fluid: POURED.test(d) && !/COOKIE|MUFFIN|DOUGH|BISCUIT|CRACKER|CHIP|TUNA|MACKEREL|SARDINE/.test(d),
     numbers: new Set((plainText(d).match(LOOSE_NUMBER) ?? []).map((n) => String(Number(n)))),
-    codes: new Set(d.match(/\d{4,}/g) ?? []),
-    near: nearTo(d).map(({ name, says, rank }) => ({ tokens: nearWords(name), says, rank })),
+    codes: new Set([...(d.match(/\d{4,}/g) ?? []), ...d.toLowerCase().split(/[\s()/]+/).map((t) => t.replace(/^[#-]+|[,.-]+$/g, "")).filter((t) => /\d/.test(t) && t.length > 3)]),
+    near: nearTo(d).map(({ name, rank }) => ({ tokens: nearWords(name), rank })),
   };
   reads.set(line.id, read);
   return read;

@@ -2,7 +2,7 @@
  * What else people call the things on the list. Two tables, kept apart on purpose:
  *
  * SAME: another name for the very thing on the line. Typing it is a match.
- * NEAR: a different thing a kitchen might settle for. It's only ever shown under "Not the same, but close".
+ * NEAR: a different thing a kitchen might settle for. It's only ever shown under "Closest matches".
  *
  * Names are separated by commas. The last word of each is what the thing is ("fish sauce" is a sauce).
  */
@@ -42,6 +42,11 @@ const SAME: Names[] = [
   [/BAI TOP SHELL/, "sea snail, golbaengi, whelk"],
   [/SILK WORM/, "beondegi"],
   [/^FISH ATLANTIC COD/, "cod fillet"],
+  // CHamoru and Tagalog for the animal
+  [/^(BEEF (?!BASE|RAVIOLI|GYOZA|BULGOGI)|GROUND BEEF)/, "baka, guaka"],
+  [/^PORK (?!&)/, "baboy, babui"],
+  [/^RICE (JASMINE|CALROSE|GLUTINOUS)/, "bigas"],
+  [/^(EGG (WHOLE|WHITE|LIQUID)|QUAIL)/, "itlog"],
   // Beef
   [/^BEEF.*SHORTRIB/, "short ribs, kalbi, galbi, beef ribs"],
   [/^BEEF NZ TAILS/, "oxtail, ox tail, beef tail"],
@@ -375,8 +380,7 @@ const SAME: Names[] = [
   [/^SOFT FACIAL/, "box tissue"],
 ];
 
-/** `says` is what the page says first, for a brand Luen Fung doesn't list. */
-const NEAR: [line: RegExp, names: string, says?: string][] = [
+const NEAR: Names[] = [
   [/WRAPPER EGG ROLL/, "lumpia wrapper, spring roll wrapper"],
   [/RICE PAPER/, "spring roll wrapper, lumpia wrapper"],
   [/WRAPPER LUMPIA/, "egg roll wrapper"],
@@ -384,7 +388,7 @@ const NEAR: [line: RegExp, names: string, says?: string][] = [
   [/KIMCHI.*(NOODLE|RAMEN)|(NOODLE|RAMEN).*KIMCHI|^KIMCHI (SAUCE|BASE)|^KIM CHEE BASE|^SAUCE.*KIMCHI/, "kimchi, kimchee"],
   [/^SAUSAGE (CHAMORRO|CHINESE)|^HOTDOG "FIL/, "longanisa, longganisa, longaniza"],
   [/^SAUSAGE (CHAMORRO|PORTUGUESE)/, "chorizo, chorizo espanol, linguica"],
-  [/^PLASTIC ZIPPER/, "ziploc, ziplock", "We list other brands of zipper bag."],
+  [/^PLASTIC ZIPPER/, "ziploc, ziplock"],
   [/^COOKING SAUCE -3300/, "shaoxing wine, shaoxing, cooking wine, rice wine, chinese cooking wine, cooking sake"],
   [/^SAUCE YELLOW BEAN/, "soy sauce"],
   [/^MIRIN/, "shaoxing wine, shaoxing, cooking wine, sweet cooking wine, rice wine, sake, cooking sake, wine"],
@@ -397,16 +401,16 @@ const NEAR: [line: RegExp, names: string, says?: string][] = [
   [/^COCONUT (CREAM|POWDER)|^CREAM OF COCONUT/, "coconut milk, gata"],
   [/^MILK COCONUT|^CREAM OF COCONUT/, "coconut cream"],
   [/^SPICE (BLACK|WHITE) PEPPER (GROUND|COARSE|CRACKED|TABLE|PURE)/, "peppercorn, whole peppercorn, black peppercorn"],
-  [/^BLEACH LIQUID/, "clorox", "We list another brand of bleach."],
-  [/SOFT FACIAL/, "kleenex", "We list another brand of facial tissue."],
-  [/WRAP FILM|CLING WRAP/, "saran, saran wrap, glad wrap", "We list other brands of cling wrap."],
-  [/CHAFING FUEL/, "sterno", "We list another brand of chafing fuel."],
-  [/^SHORTENING/, "crisco", "We list other brands of shortening."],
-  [/^PEANUT BUTTER (CREAMY|CRUNCHY)-/, "skippy, jif", "We list another brand of peanut butter."],
-  [/^DISH WASHING/, "dawn dish soap, joy dish soap, ajax, palmolive", "We list another brand of dish soap."],
-  [/PAPER TOWEL.*ROLL|KITCHEN PAPER/, "bounty", "We list other brands of paper towel."],
-  [/BATHROOM TISSUE|TOILET TISSUE/, "charmin", "We list other brands of toilet paper."],
-  [/^(CLEAR|FOAM) CUP/, "solo cup, dixie cup", "We list other brands of cup."],
+  [/^BLEACH LIQUID/, "clorox"],
+  [/SOFT FACIAL/, "kleenex"],
+  [/WRAP FILM|CLING WRAP/, "saran, saran wrap, glad wrap"],
+  [/CHAFING FUEL/, "sterno"],
+  [/^SHORTENING/, "crisco"],
+  [/^PEANUT BUTTER (CREAMY|CRUNCHY)-/, "skippy, jif"],
+  [/^DISH WASHING/, "dawn dish soap, joy dish soap, ajax, palmolive"],
+  [/PAPER TOWEL.*ROLL|KITCHEN PAPER/, "bounty"],
+  [/BATHROOM TISSUE|TOILET TISSUE/, "charmin"],
+  [/^(CLEAR|FOAM) CUP/, "solo cup, dixie cup"],
   [/^FISH SWAI/, "basa, catfish, cream dory, dory"],
   [/^MARINATED|^FISH.*MILKFISH BNLS/, "tinapa, daing na bangus, daing"],
   [/^PORK (LOIN B|LOINS|CHOP)/, "tonkatsu, pork cutlet, katsu"],
@@ -496,5 +500,5 @@ const near = byStart(NEAR);
 
 export const alsoCalled = (d: string): string[] => same(d).flatMap(({ rule }) => rule[1].split(", "));
 
-export const nearTo = (d: string): { name: string; says: string; rank: number }[] =>
-  near(d).flatMap(({ rule: [, names, says = ""], rank }) => names.split(", ").map((name) => ({ name, says, rank })));
+export const nearTo = (d: string): { name: string; rank: number }[] =>
+  near(d).flatMap(({ rule: [, names], rank }) => names.split(", ").map((name) => ({ name, rank })));

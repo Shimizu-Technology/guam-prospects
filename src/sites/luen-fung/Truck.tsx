@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { Cargo, type View } from "./Cargo";
 import { BASE, COMPANY, TEL } from "./facts";
@@ -59,7 +59,7 @@ function Sign() {
         {WORDS.map((w) => (
           <Fragment key={w.id}>
             <li data-end={w.end}>
-              <Link to={`${BASE}/list?under=${w.id}`} onPointerEnter={get} onPointerDown={get} onFocus={get}>
+              <Link to={`${BASE}/list?under=${w.id}`} draggable={false} onPointerEnter={get} onPointerDown={get} onFocus={get}>
                 <Painted word={w.id as Lettering} className={w.id === "dry" ? "lf-wide-only" : ""} />
                 {w.id === "dry" && <Painted word="dry-narrow" className="lf-phone-only" />}
                 <span className="lf-sr">{w.says}</span>
@@ -115,18 +115,50 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
     setTyped(inAddress);
   }, [inAddress]);
 
-  function type(value: string) {
-    setTyped(value);
-    sent.current = value;
-    // The first letter is a step Back can undo. The rest rewrite it, however fast they come.
-    const typing = new URLSearchParams(window.location.search).has("q");
+  // The box as it is this instant, for a message written before the page catches up.
+  const now = useRef(typed);
+  useEffect(() => void (now.current = typed), [typed]);
+  const later = useRef(0);
+
+  const write = (value: string) => {
+    window.clearTimeout(later.current);
+    later.current = 0;
     void navigate(value || home ? `${pathname}?q=${encodeURIComponent(value)}` : pathname, {
-      replace: typing,
+      replace: new URLSearchParams(window.location.search).has("q"),
       preventScrollReset: true,
     });
+  };
+  /** Puts the address right straight away, before anything leaves this page. */
+  const catchUp = () => {
+    if (later.current) write(now.current);
+  };
+  useEffect(() => {
+    const drop = () => {
+      window.clearTimeout(later.current);
+      later.current = 0;
+    };
+    window.addEventListener("click", catchUp, true);
+    window.addEventListener("popstate", drop);
+    return () => {
+      window.removeEventListener("click", catchUp, true);
+      window.removeEventListener("popstate", drop);
+    };
+  });
+  function type(value: string) {
+    setTyped(value);
+    now.current = value;
+    sent.current = value;
+    window.clearTimeout(later.current);
+    // The first letter opens the door and is a step Back can undo. The rest rewrite it once the typing pauses.
+    if (!value || !new URLSearchParams(window.location.search).has("q")) write(value);
+    else later.current = window.setTimeout(write, 250, value);
   }
 
-  const view: View = { typed, under: params.get("under"), kind: params.get("kind"), visit: key };
+  // Rewriting the address is the same visit, so the rows on the screen stay put under a finger.
+  const rewritten = useNavigationType() === "REPLACE";
+  const [visit, setVisit] = useState(key);
+  if (!rewritten && visit !== key) setVisit(key);
+  const view: View = { typed, under: params.get("under"), kind: params.get("kind"), visit };
   const [seen, setSeen] = useState(view);
   if (open && !sameView(seen, view)) setSeen(view);
 
@@ -136,7 +168,10 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!open) void navigate(`${BASE}/list`);
-    else input.current?.blur();
+    else {
+      catchUp();
+      input.current?.blur();
+    }
   }
 
   return (
@@ -159,7 +194,7 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
             <div className="lf-bar" ref={truck.bar}>
               <form role="search" onSubmit={submit}>
                 <label htmlFor="lf-find">
-                  <Either first={open} one="Type an item" two={<>Tap a word<span className="lf-tiny-hide">, or type an item</span><span className="lf-tiny-only"> or search</span></>} />
+                  <Either first={open} one="Type an item" two={<><span className="lf-touch-only">Tap</span><span className="lf-mouse-only">Pick</span> a word<span className="lf-tiny-hide">, or type an item</span><span className="lf-tiny-only"> or search</span></>} />
                 </label>
                 <span className="lf-placard">
                   <input
@@ -218,7 +253,7 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
                 </Link>
               </form>
             </div>
-            {!shut && <Cargo view={open ? view : seen} still={!open} />}
+            {!shut && <Cargo view={open ? view : seen} still={!open} now={() => now.current.trim()} />}
           </div>
           <div className="lf-bumper" aria-hidden="true" ref={truck.bumper} hidden={!under}>
             <i />

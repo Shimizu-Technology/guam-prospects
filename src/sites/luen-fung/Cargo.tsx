@@ -1,11 +1,12 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useSearchParams } from "react-router";
-import { askAbout, askIfCarried, askProduce, useAsk } from "./ask";
+import { askAbout, askProduce, askUs, useAsk } from "./ask";
 import { BASE, TEL } from "./facts";
 import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import { findLines, type Found, type Line } from "./find";
+import { closest, heading, matches, PRODUCE_TOO } from "./says";
 import { useList, useRead } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -16,19 +17,26 @@ const openedTo = new Map<string, number>();
 
 const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`;
 
-/** What the rows answer, so the message about one can say what was asked for. */
+/** What the rows answer, for the message about one. The words come from the box, as they are when Ask is pressed. */
 interface Asked {
   answer: Found;
   typed: string;
+  all: Line[];
+  now: () => string;
 }
 
 function Row({ line, asked }: { line: Line; asked?: Asked }) {
   const ask = useAsk();
   const plain = spellOut(line.description);
   const pack = readPack(line);
+  function press() {
+    if (!asked) return ask(askAbout(line));
+    const typed = asked.now();
+    ask(askAbout(line, typed, typed === asked.typed ? asked.answer : findLines(asked.all, typed), asked.all));
+  }
   return (
     <li>
-      <button type="button" className="lf-line" onClick={() => ask(askAbout(line, asked?.answer, asked?.typed))}>
+      <button type="button" className="lf-line" onClick={press}>
         <span className="lf-line-what">
           <span className="lf-line-name">{line.description}</span>
           {plain && <span className="lf-line-plain">{plain}</span>}
@@ -171,11 +179,11 @@ function WordRow({ current }: { current: PlaceId | "all" | "" }) {
   return (
     <nav className="lf-strip" aria-label="Words on the truck">
       <div className="lf-words" ref={row}>
-        <Link to={`${BASE}/list`} aria-current={current === "all" ? "true" : undefined}>
+        <Link to={`${BASE}/list`} draggable={false} aria-current={current === "all" ? "true" : undefined}>
           The whole list
         </Link>
         {PLACES.map((p) => (
-          <Link key={p.id} to={`${BASE}/list?under=${p.id}`} aria-current={p.id === current ? "true" : undefined}>
+          <Link key={p.id} to={`${BASE}/list?under=${p.id}`} draggable={false} aria-current={p.id === current ? "true" : undefined}>
             {p.name}
           </Link>
         ))}
@@ -226,8 +234,18 @@ function Coming() {
   );
 }
 
+/** More lines, under a heading of their own. */
+function Beside({ title, visit, lines, asked }: { title: string; visit: string; lines: Line[]; asked?: Asked }) {
+  return (
+    <section className="lf-beside">
+      <h2>{title}</h2>
+      <Rows key={visit} visit={visit} lines={lines} asked={asked} first={12} />
+    </section>
+  );
+}
+
 /** What's behind the door: the lines for a painted word, for whatever was typed, or all of them. */
-export function Cargo({ view, still }: { view: View; still: boolean }) {
+export function Cargo({ view, still, now }: { view: View; still: boolean; now: () => string }) {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
   const typed = useDeferredValue(view.typed);
@@ -240,11 +258,8 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
 
   const inPlace = useMemo(() => (list && place ? list.filter((l) => l.places.includes(place.id)) : []), [list, place]);
   const answer = useMemo(() => (list && query ? findLines(list, typed) : null), [list, query, typed]);
-  const found = answer?.found ?? [];
-  const asides = answer?.asides ?? [];
-  const asked = answer ? { answer, typed: query } : undefined;
-  // Something close was found by asking for something else, and the message says so.
-  const beside = answer ? { answer: { ...answer, exact: answer.several }, typed: query } : undefined;
+  const found = answer?.lines ?? [];
+  const asked = answer && list ? { answer, typed: query, all: list, now } : undefined;
   const lines = query
     ? found
     : kind
@@ -263,7 +278,7 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
   function says(): string {
     if (failed) return "The list didn’t load.";
     if (!list) return "Bringing up the list…";
-    if (answer) return answer.says;
+    if (answer) return heading(answer, query);
     if (kind) return `${lines.length.toLocaleString("en-US")} of ${count(inPlace.length)}.`;
     if (place?.id === "rest") return `${count(inPlace.length)} the words on the truck don’t clearly cover.`;
     return place ? `${count(inPlace.length)}.` : `${count(meta.total)}, in the order we print them.`;
@@ -282,23 +297,29 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
           <p className="lf-cargo-note" role="status">
             {says()}
           </p>
-          {(lines.length > 0 || asides.length > 0) && (
+          {answer?.facts.slice(1).map((fact) => (
+            <p key={fact} className="lf-cargo-fact">
+              {fact}
+            </p>
+          ))}
+          {(lines.length > 0 || (answer && answer.several.length > 0)) && (
             <p className="lf-cargo-call">
               Call <a href={TEL}>646-7072</a> for current price and stock.
             </p>
           )}
+          {answer && answer.kind !== "match" && !answer.produce && (
+            <button type="button" className="lf-button" onClick={() => ask(askUs(now()))}>
+              Ask us
+            </button>
+          )}
         </div>
-        {answer && ((!answer.exact && found.length > 0 && !answer.respelled) || answer.several) && (
-          <button type="button" className="lf-ask-too" onClick={() => ask(askIfCarried(answer, query))}>
-            {answer.several ? "Ask about all of it at once" : `Ask if we carry “${answer.thing}”`}
-          </button>
-        )}
       </header>
       {place && place.kinds.length > 0 && <Kinds key={place.id} place={place} kind={kind} pick={pick} />}
-      {(place?.id === "produce" || (answer?.produce && found.length > 0)) && (
+      {(place?.id === "produce" || answer?.produce) && (
         <p className="lf-aside">
-          {place && "These are frozen. "}We carry chilled fruits and vegetables too, but the list doesn’t show them.{" "}
-          <button type="button" onClick={() => ask(askProduce(query))}>
+          {place && "These are frozen. "}
+          {PRODUCE_TOO}{" "}
+          <button type="button" onClick={() => ask(askProduce(place ? "" : now()))}>
             Ask what’s in
           </button>
         </p>
@@ -312,53 +333,13 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
         </div>
       )}
       {!list && !failed && <Coming />}
-      {answer && found.length === 0 && !answer.several && (
-        <div className="lf-none">
-          <p>
-            {answer.produce
-              ? "We carry chilled fruits and vegetables too, but the list doesn’t show them."
-              : answer.office
-                ? "This page only searches the list of what we sell."
-                : answer.needs.length > 0
-                  ? "We can only go by what’s printed on the list. Check with us before you order."
-                  : "The list may not have everything. Ask us, or try the name on the box."}
-          </p>
-          <button
-            type="button"
-            className="lf-button"
-            onClick={() => ask(answer.produce ? askProduce(query) : askIfCarried(answer, query))}
-          >
-            {answer.produce ? "Ask what’s in" : answer.office ? "Ask us" : "Ask if we carry it"}
-          </button>
-          {answer.tries.map((word) => (
-            <button key={word} type="button" className="lf-ask-too" onClick={() => setParams({ q: word })}>
-              Search “{word}” instead
-            </button>
-          ))}
-        </div>
-      )}
       {lines.length > 0 && <Rows key={`${view.visit}|${query}`} visit={`${view.visit}|${query}`} lines={lines} asked={asked} />}
-      {answer?.respelled && (
-        <p className="lf-meant">
-          Did you mean something else?{" "}
-          <button type="button" className="lf-ask-too" onClick={() => ask(askIfCarried(answer, query))}>
-            Ask if we carry “{answer.thing}”
-          </button>
-        </p>
-      )}
-      {asides.map((aside, i) => (
-        <section key={`${i} ${aside.title}`} className="lf-beside">
-          <h2>{aside.title}</h2>
-          {aside.note && <p>{aside.note}</p>}
-          <Rows
-            key={`${view.visit}|${query}|${aside.title}`}
-            visit={`${view.visit}|${query}|${aside.title}`}
-            lines={aside.lines}
-            asked={beside}
-            first={12}
-          />
-        </section>
+      {answer?.several.map((one) => (
+        <Beside key={one.typed} title={matches(one.lines.length, one.typed)} visit={`${view.visit}|${query}|${one.typed}`} lines={one.lines} asked={asked} />
       ))}
+      {answer && answer.close.length > 0 && (
+        <Beside title={closest(query)} visit={`${view.visit}|${query}|close`} lines={answer.close} asked={asked} />
+      )}
       {place && (
         <p className="lf-cargo-foot">
           The sorting under these words was done for this site. Our own list only says frozen, dry or non-food.

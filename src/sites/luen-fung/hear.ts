@@ -1,15 +1,11 @@
 /**
  * What's typed is often a sentence: "how much is a case of calamari?", "I need 40 lbs of chicken breast by
- * Friday". This takes off everything around the thing itself. Sizes stay. How many cases doesn't matter to
- * the list, so it comes off too, and goes in the message with the rest of what was typed.
+ * Friday". This takes off everything around the thing itself, only to look it up. Nothing here reaches the
+ * message: that carries what was typed.
  */
 export interface Heard {
   /** The thing, without the question around it. */
   core: string;
-  /** It was asked as a question, or said as a sentence. */
-  sentence: boolean;
-  /** How many of something: "10 cases". Not a size. */
-  quantity: string;
   /** "24 bottles": the case that holds that many comes first, and nothing is promised about it. */
   packs: number;
   /** Everything typed that might be a thing, when only the last part was taken for it. */
@@ -96,8 +92,6 @@ export function hear(typed: string): Heard {
   if (cued !== core) core = peel(peel(cued, OPENERS), CLOSERS);
   // "Is it fresh or frozen?" asks us, not the list.
   core = core.replace(/ (?:fresh|raw|whole|wild|imported) or (?:frozen|cooked|cut|sliced|farmed|farm raised|local)$| (?:(?:skin|head|tail|shell|bone)[- ]?(?:on|off|in|less)|boneless|peeled) or (?:(?:skin|head|tail|shell|bone)?[- ]?(?:on|off|in|less|out)|boneless|unpeeled)$/, "");
-  const bare = said.replace(/^(?:a|an|the|some|any) /, "").replace(/[?.!, ]+$/, "");
-  const sentence = core !== bare && /\s/.test(said) && !/^prices? \w+$|^[\w' -]+ prices?$/.test(said);
 
   let quantity = "";
   let packs = 0;
@@ -119,9 +113,5 @@ export function hear(typed: string): Heard {
       return " ";
     });
   if (core && quantity) core = peel(core, OPENERS);
-  return { core: core.replace(/\s+/g, " ").trim(), sentence: sentence || quantity !== "", quantity, packs, full };
+  return { core: core.replace(/\s+/g, " ").trim(), packs, full };
 }
-
-/** Something the office answers, not the list. */
-export const FOR_THE_OFFICE =
-  /\b(?:deliver(?:y|ies|ed|ing|s)?|shipping|ship|pick ?up|hours|open|opened|closed|close|closing|hiring|hire|jobs?|career|apply|credit|account|minimum|payment|pay|invoice|terms|address|location|directions?|refund|returns?|exchange|discount|repairs?|parts?|catalog|sample|samples|manager|email|phone|website|parking|holiday)\b/;

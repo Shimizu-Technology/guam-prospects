@@ -21,12 +21,17 @@ const PHRASES: [typed: RegExp, word: string][] = [
   [/\bhalf (?:and|&|n) half\b/g, "1halfhalf"],
   [/\bb ?\/ ?t\b|\bbt\b(?! )|\bbt(?= (?:shrimp|prawn|\d))|\bblack tigers?\b|\btigers?(?= (?:shrimp|prawn))/g, "1tiger"],
   [/\bbone[- ]?in\b|\bb\/in?\b/g, "1bonein"],
-  [/\bbone[- ]?(?:less|out)\b|\bbnls\b/g, "1boneless"],
+  [/\bbone[- ]?(?:less|out|off)\b|\bbnls\b/g, "1boneless"],
 ];
+
+const PARTS = /\b(?:without|no|w\/o|minus) (?:the |any |its )?(heads?|shells?|tails?|skins?|rinds?|bones?)\b(?:\s*(?:and|or|&|,)\s*(?:no |without )?(heads?|shells?|tails?|skins?|rinds?|bones?)\b)?/g;
+/** "Without shells" is shell off, the way the list marks it. */
+export const withoutParts = (query: string) =>
+  query.replace(PARTS, (_, a: string, b?: string) => [a, b].filter((x): x is string => !!x).map((x) => `${x.replace(/s$/, "").replace("rind", "skin")} off`).join(" "));
 
 /** What was typed, with every trade phrase as its one word. */
 export function asTyped(query: string): string {
-  let q = query.toLowerCase();
+  let q = withoutParts(query.toLowerCase());
   for (const [typed, word] of PHRASES) q = q.replace(typed, word);
   return q;
 }

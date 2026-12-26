@@ -68,7 +68,7 @@ export function readPack({ packSize: pack, description }: Pick<CatalogItem, "pac
   const size = `${Number(m[2])} ${UNITS[m[3]]}`;
   if (size === "1 count" && m[1] === "1") return "";
   if (m[1] === "1") return size;
-  const all = Math.round(Number(m[1]) * Number(m[2]) * 10) / 10;
+  const all = Math.round(Number(m[1]) * Number(m[2]) * 1000) / 1000;
   return `${m[1]} × ${size}${/^(LBS?|KGS?|GAL)$/.test(m[3]) ? ` · ${all} ${UNITS[m[3]]} total` : ""}`;
 }
 

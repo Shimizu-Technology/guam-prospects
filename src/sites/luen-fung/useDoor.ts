@@ -20,6 +20,8 @@ interface Pull {
   y: number;
   /** Once it's moving the door: how far up the door was, how tall it is, and how to move it. */
   door?: { from: number; height: number; set: (p: number) => void };
+  /** When and where it was first pressed. */
+  began: { y: number; t: number };
   /** The last few places it was, to tell a flick from a slow pull. */
   trail: { y: number; t: number }[];
 }
@@ -279,17 +281,31 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     };
   }
 
+  // While the handle is held, the page slides under the pointer. A browser that takes that for dragging a link
+  // stops sending moves, and the door would hang there.
+  useEffect(() => {
+    const no = (e: DragEvent) => {
+      if (pull.current) e.preventDefault();
+    };
+    window.addEventListener("dragstart", no, true);
+    return () => window.removeEventListener("dragstart", no, true);
+  }, []);
+
   /** The hand is off it, however that came about. */
-  function letGo() {
+  function letGo(at?: { y: number; t: number }) {
     const held = pull.current;
     pull.current = null;
     if (!held?.door || !run.current) return;
+    // Where it was let go counts too: a quick flick can be over in two moves.
+    if (at) held.trail = [...held.trail.filter((p) => at.t - p.t < 90), at];
     const last = held.trail[held.trail.length - 1];
     const before = held.trail[0];
+    const moved = last ? last.y - held.began.y : 0;
+    const quick = !!last && last.t - held.began.t < 350 && Math.abs(moved) >= 24;
     const speed = last && before && last.t > before.t ? (last.y - before.y) / (last.t - before.t) : 0;
     const far = held.door.from - ((last?.y ?? held.y) - held.y) / held.door.height;
-    // A flick says which way. Otherwise a third of the way there is enough.
-    const up = Math.abs(speed) > 0.35 ? speed < 0 : held.door.from > 0.5 ? far > 0.67 : far > 0.33;
+    // A flick or a short quick pull says which way. Otherwise a third of the way there is enough.
+    const up = Math.abs(speed) > 0.35 ? speed < 0 : quick ? moved < 0 : held.door.from > 0.5 ? far > 0.67 : far > 0.33;
     const { to } = run.current;
     if (up === open) swing(open, () => to);
     else if (up && held.door.from > 0) reopen();
@@ -301,7 +317,8 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       pulled.current = false;
       if (e.button !== 0 || !e.isPrimary) return;
-      pull.current = { y: e.clientY, trail: [{ y: e.clientY, t: e.timeStamp }] };
+      const at = { y: e.clientY, t: e.timeStamp };
+      pull.current = { y: e.clientY, began: at, trail: [at] };
       // From here on every move and the release come to the handle, wherever the pointer gets to.
       if (e.currentTarget.isConnected) e.currentTarget.setPointerCapture(e.pointerId);
     },
@@ -309,7 +326,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
       const held = pull.current;
       if (!held || !e.isPrimary) return;
       // Nothing is pressed, so the release was missed: it isn't being held.
-      if (e.buttons === 0) return letGo();
+      if (e.buttons === 0) return letGo({ y: e.clientY, t: e.timeStamp });
       if (!held.door) {
         if (Math.abs(e.clientY - held.y) < 7) return;
         pulled.current = true;
@@ -327,10 +344,10 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
       const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
       if (pull.current && !pull.current.door && (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom))
         pulled.current = true;
-      letGo();
+      letGo({ y: e.clientY, t: e.timeStamp });
     },
-    onPointerCancel: letGo,
-    onLostPointerCapture: letGo,
+    onPointerCancel: () => letGo(),
+    onLostPointerCapture: () => letGo(),
     onClick: (e: MouseEvent<HTMLElement>) => {
       if (pulled.current && e.detail > 0) {
         // The end of a pull, not a press.

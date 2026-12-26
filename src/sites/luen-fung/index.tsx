@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
@@ -86,21 +86,10 @@ function Footer({ brief }: { brief: boolean }) {
   );
 }
 
-/** The slip you ask on. Coming back from the preview puts you in the question, ready to change it. */
+/** The slip you ask on. */
 function Slip({ ask, onClose }: { ask: Ask; onClose: () => void }) {
-  const slip = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!slip.current) return;
-    const watch = new MutationObserver((changes) => {
-      for (const { addedNodes } of changes)
-        for (const node of addedNodes)
-          if (node instanceof HTMLFormElement) node.querySelector("textarea")?.focus({ preventScroll: true });
-    });
-    watch.observe(slip.current, { childList: true, subtree: true });
-    return () => watch.disconnect();
-  }, []);
   return (
-    <div data-site={site.slug} className="kit-root lf lf-slip" ref={slip}>
+    <div data-site={site.slug} className="kit-root lf lf-slip">
       <AskSheet
         title={ask.title}
         about={ask.about}

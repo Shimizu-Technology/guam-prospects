@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { ADDRESS, BASE, EMAILS, HOURS, MAP, ON_GUAM, PHONE, TEL, openNow } from "./facts";
+import { ADDRESS, BASE, EMAILS, HOURS, MAP, PLACES, PHONE, TEL, openNow } from "./facts";
 import { Painted } from "./Painted";
 import meta from "./catalog-meta.json";
 
@@ -142,7 +142,7 @@ export function AboutPage() {
         <div className="lf-wrap">
           <h2 id="lf-three-title">Two locations on Guam, one on Saipan</h2>
           <ul>
-            {ON_GUAM.map((p) => (
+            {PLACES.map((p) => (
               <li key={p.name}>
                 <h3>{p.name}</h3>
                 <p>{p.what}</p>

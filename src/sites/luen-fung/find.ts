@@ -1,5 +1,6 @@
-import { FOR_THE_OFFICE, hear } from "./hear";
-import { allSay, needsIn, type Need } from "./needs";
+import { needIn, type Need } from "./claims";
+import { hear } from "./hear";
+import { serviceIn } from "./service";
 import { spellOut } from "./plain";
 import {
   FORMS,
@@ -27,71 +28,43 @@ import { ANIMALS, CARTON, CUTS, HOLDS, HOW, SHORT, SLIPS, VAGUE, isRealWord, isW
 
 export type { Line } from "./read";
 
-/** Lines that aren't what was asked for, under a heading that says so. */
-export interface Aside {
-  title: string;
-  /** What to know about these before asking for one. */
-  note?: string;
-  lines: Line[];
-}
 /**
- * How a search went. `found` only ever holds the thing that was asked for. `says` is the whole answer in
- * words, including any part of the search the list can't meet.
+ * How a search went. The page says one of a few fixed things about it and nothing more: the rows show what's
+ * printed, and a person at Luen Fung answers the rest.
+ *
+ *   match    every word typed that names something is on these lines
+ *   closest  some of it is
+ *   none     nothing to show
+ *   unsure   it asks about an allergy, a diet or a claim, and no line prints the answer
+ *   service  a question for the company, with what's published about it
  */
 export interface Found {
-  found: Line[];
-  says: string;
-  asides: Aside[];
-  /** Everything typed was met. */
-  exact: boolean;
-  /** Words from the search that are on the list by themselves. */
-  tries: string[];
-  /** What was asked for, without the question around it. */
-  thing: string;
-  /** It came as a sentence, which goes in the message as it is. */
-  sentence: boolean;
-  /** Claims asked for: gluten free, halal. They go with every question. */
-  needs: Need[];
-  /** Found under another spelling, so asking for the spelling typed comes last. */
-  respelled: boolean;
-  /** More than one thing was asked for, each under its own heading. */
-  several: boolean;
-  /** A question about something other than what's on the list. */
-  office: boolean;
+  kind: "match" | "closest" | "none" | "unsure" | "service";
+  lines: Line[];
+  /** After the matches, lines near to what was asked for. */
+  close: Line[];
+  /** More than one thing was asked for: each one's own matches. */
+  several: { typed: string; lines: Line[] }[];
+  /** What's published, for a question to the company. */
+  facts: string[];
   /** Fresh fruit or vegetables, which they carry chilled and don't print on the list. */
   produce: boolean;
+  /** What was typed, with any misspelling put right, to tell which words a line answers. */
+  read: string;
 }
-const FOUND: Found = {
-  found: [],
-  says: "",
-  asides: [],
-  exact: true,
-  tries: [],
-  thing: "",
-  sentence: false,
-  needs: [],
-  respelled: false,
-  several: false,
-  office: false,
-  produce: false,
-};
-
-const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`;
 
 /* ---------------------------------------------------------------- the search, taken apart */
 
 /** One thing a line can meet or not, compared only with the field it belongs to. */
 interface Part {
-  says: string;
   weight: number;
   /** 2 when met, 1 when the whole case adds up to it, 0 when not. */
   met: (r: Read, line: Line) => 0 | 1 | 2;
+  kind: "how" | "count" | "size" | "pack" | "number" | "code";
   /** For a trade mark, the word it's kept as. */
   mark?: string;
-  kind: "how" | "count" | "size" | "pack" | "number" | "code";
-  size?: Size;
-  /** What none of the lines do, for a list and for one line: ["comes in 5 oz", "doesn’t come in 5 oz"]. */
-  not?: [none: string, one: string];
+  /** For a count, the two numbers, so the nearest counts can come first. */
+  pair?: [number, number];
 }
 interface Asked {
   /** The words for the thing itself, and the ones about how it's prepared, in the order typed. */
@@ -99,22 +72,23 @@ interface Asked {
   /** Words after "in" or "with", which only say what the thing comes in. */
   within: string[];
   parts: Part[];
+  /** Everything left after the parts, words and numbers, with nothing dropped. */
+  all: string[];
 }
 
-const FILLER = new Set("a an and of the for with x in n to or my some any please need want i we do you have is are there that this it s".split(" "));
+/** The one list of words that ask for nothing: everything else typed has to be answered by a line, or sent on. */
+const FILLER = new Set(
+  "a an the of and or my our some any please need want i we im id we'd do does you your u have has got is are there this that these those it its to in with x n s me us can could would like item items number no hi hello hey thanks thank".split(" ")
+);
+/** Left out of a search: the filler, and "for", which only leads up to what a thing is for. */
+const LEFT_OUT = new Set([...FILLER, "for"]);
 const yes = (is: boolean) => (is ? 2 : 0);
 const PIECES = /^(?:ct|pk|roll|doz)$/;
 
-const UNIT_SAYS: Record<string, string> = { in: "inch", ct: "count", pk: "pack", comp: "compartment", l: "liter", doz: "dozen" };
-const amount = ({ n, unit }: Size) => `${n.toLocaleString("en-US")} ${UNIT_SAYS[unit] ?? unit}${unit === "roll" && n !== 1 ? "s" : ""}`;
-
 function sizePart(size: Size): Part {
-  const says = amount(size);
   return {
-    says,
     kind: "size",
     weight: 3,
-    size,
     met: (r) => {
       const same = (s: Size) => sameSize(s, size, r.fluid);
       if ((r.each && same(r.each)) || r.sizes.some(same)) return 2;
@@ -125,12 +99,28 @@ function sizePart(size: Size): Part {
     },
   };
 }
-const countPart = (pair: string): Part => ({
-  says: pair.replace("u/", "U/"),
+/** A range printed with its unit, "3-5 OZ", met with the unit or without. */
+const inRange = (r: Read, a: number, b: number, unit: string) =>
+  r.ranges.some(([x, y]) => x.n === a && y.n === b && (!unit || x.unit === unit || (unit === "ct" && x.unit === "ct")));
+const countPart = (a: number, b: number): Part => ({
   kind: "count",
   weight: 6,
-  met: (r) => yes(r.counts.has(pair)),
-  not: [`is ${pair.replace("u/", "under ")}`, `isn’t ${pair.replace("u/", "under ")}`],
+  pair: [a, b],
+  met: (r) => yes(r.counts.has(`${a}/${b}`) || inRange(r, a, b, "")),
+});
+/** "Under 20", "smaller than 31/40": true of a count, or it isn't. Fewer to the pound is larger. */
+const limitPart = (fits: (low: number, high: number) => boolean, near: number): Part => ({
+  kind: "count",
+  weight: 6,
+  pair: [near, near],
+  met: (r, line) =>
+    yes(
+      /^(?:SHRIMP|PRAWN|SQUID)\b(?!.*(?:BURGER|DUMPLING))/.test(line.description) &&
+        [...r.counts].some((c) => {
+          const [a = "", b = ""] = c.split("/");
+          return a === "u" ? fits(1, Number(b) - 1) : fits(Number(a), Number(b));
+        })
+    ),
 });
 
 /**
@@ -143,28 +133,28 @@ function runPart(run: string, typedUnit = ""): Part | null {
   const nums = key.split("/");
   if (nums.length < 2) return null;
   const can = key.includes("#");
-  const pair = nums.length === 2 && !can ? `${Number(nums[0])}/${Number(nums[1])}` : "";
+  const [low, high] = [Number(nums[0]), Number(nums[1])];
+  const pair = nums.length === 2 && !can ? `${low}/${high}` : "";
   const shape = nums.join("x");
   const last = Number((nums[nums.length - 1] ?? "").replace("#", ""));
   const packs = nums.slice(0, -1).reduce((all, n) => all * Number(n), 1);
   // "4/10#" is ten pounds on an order sheet, and "6/10#" is a #10 can on a tin.
   const each = can ? (/#\d/.test(run) ? null : { n: last, unit: "lb" }) : unit ? { n: last, unit } : null;
   const isX = /x|×|\*|by/.test(run);
-  const says = `${run.replace(/ ?(?:x|×|\*|by) ?/g, " × ").replace(/ ?\/ ?/g, "/")}${unit ? ` ${UNIT_SAYS[unit] ?? unit}` : ""}`;
   // 16/20 climbs, and nobody packs shrimp sixteen to a case. That's a count.
-  const climbs = !isX && pair !== "" && Number(nums[0]) <= last && last <= 400 && (!unit || unit === "ct");
+  const climbs = !isX && pair !== "" && low <= last && last <= 400 && (!unit || unit === "ct");
   return {
-    says,
     kind: climbs ? "count" : "pack",
     weight: climbs ? 6 : 5,
+    pair: climbs ? [low, high] : undefined,
     met: (r) => {
       if (r.packed.has(unit ? `${key}${unit}` : key)) return 2;
       if (each && r.each && r.packs === packs && sameSize(r.each, each, r.fluid)) return 2;
       if (pair && (!unit || unit === "ct" || unit === "in") && r.counts.has(pair)) return 2;
+      if (pair && !isX && inRange(r, low, high, unit)) return 2;
       if ((!unit || unit === "in" || unit === "ft") && [...r.shapes].some((s) => s === shape || s.startsWith(`${shape}x`))) return 2;
       return 0;
     },
-    not: climbs ? [`is ${says}`, `isn’t ${says}`] : [`is packed ${says}`, `isn’t packed ${says}`],
   };
 }
 
@@ -173,6 +163,8 @@ function takeApart(typed: string): Asked {
   let t = ` ${joinUp(asTyped(typed))
     .replace(/(\d),(?=\d{3}\b)/g, "$1")
     .replace(/(?<=\/\d+)p(?=\/\d)/g, "")
+    // 40-50, 40/50 and "40 to 50" are one range.
+    .replace(/(?<![\w#./-])(\d{1,4}) ?(?:-|–| to ) ?(\d{1,4})(?![\w./-]*[/.-]\d)/g, "$1/$2")
     .replace(/\bchicken tender\b/g, "chicken 1tender")} `;
   const take = (find: RegExp, read: (...m: string[]) => Part | null) => {
     t = t.replace(find, (...m: string[]) => {
@@ -182,55 +174,37 @@ function takeApart(typed: string): Asked {
       return " ";
     });
   };
-  const mark = (word: string): Part => ({
-    says: spoken(word),
-    mark: word,
-    kind: "how",
-    weight: 4,
-    met: (r) => yes(r.marks.has(word)),
-    not: [`is marked ${spoken(word)}`, `isn’t marked ${spoken(word)}`],
-  });
+  const mark = (word: string): Part => ({ mark: word, kind: "how", weight: 4, met: (r) => yes(r.marks.has(word)) });
 
   // "1headon" and the rest: trade marks, already made into single words.
   take(/\b(1(?!tender)[a-z]+)\b/g, (_, word = "") => (spoken(word) === word ? null : mark(word)));
   take(/(?<=\s)#?(\d{4,})(?=\s)(?! (?:ct|count|pcs?|pieces?|[a-z]))/g, (_, code = "") => ({
-    says: code,
     kind: "code",
     weight: 9,
     met: (r) => yes(r.codes.has(code) || r.packs * (r.each?.unit === "ct" ? r.each.n : 0) === Number(code)),
-    not: [`has ${code} on it`, `doesn’t have ${code} on it`],
   }));
   take(/(?<=\s)(?:#|no\.? ?|number )(\d{1,2})(?=\s)(?: cans?\b| tins?\b)?/g, (_, n = "") => ({
-    says: `#${n}`,
     kind: "pack",
     weight: 5,
     met: (_r, line) => yes(new RegExp(`#${n}(?!\\d)|/${n}#`).test(line.packSize) || new RegExp(`#${n}(?!\\d)`).test(line.description)),
-    not: [`comes in #${n}`, `doesn’t come in #${n}`],
   }));
-  take(RUN, (_, run = "", unit) => runPart(run, typeof unit === "string" ? unit : ""));
-  take(/(?<=\s)(?:u ?[/-]? ?|under )(\d{1,2})\b(?! ?(?:lb|oz|kg))/g, (_, n = "") => countPart(`u/${Number(n)}`));
-  take(/(?<![\d./a-z])(\d+)-(\d+) ?(lbs?|oz|gal|gm?|#)?(?![a-z\d-])/g, (_, a = "", b = "", u) => {
-    if (typeof u !== "string" || !u) return countPart(`${Number(a)}/${Number(b)}`);
-    const unit = unitOf(u);
-    const says = `${a}–${b} ${unit}`;
-    return {
-      says,
-      kind: "size",
-      weight: 3,
-      met: (r) => yes(r.ranges.some(([x, y]) => x.unit === unit && x.n === num(a) && y.n === num(b))),
-      not: [`is ${says}`, `isn’t ${says}`],
-    };
+  const RELATIVE = "(?:smaller|less|lower|fewer|larger|bigger|greater|higher|more)";
+  take(new RegExp(`(?<=\\s)(${RELATIVE}) than (?:a )?(\\d{1,3})/(\\d{1,3})(?=\\s)`, "g"), (_, how = "", a = "", b = "") => {
+    // A bigger count is a smaller shrimp.
+    if (/smaller/.test(how)) return limitPart((low) => low >= Number(b), Number(b) + 1);
+    if (/larger|bigger/.test(how)) return limitPart((_low, high) => high < Number(a), Number(a) - 1);
+    return null;
   });
+  take(/(?<=\s)(?:u ?[/-]? ?|under )(\d{1,2})\b(?! ?(?:lb|oz|kg|gal|\/|"|in\b))(?: ?(?:ct|count)\b)?/g, (_, n = "") => limitPart((_low, high) => high < Number(n), Number(n) - 1));
+  take(RUN, (_, run = "", unit) => runPart(run, typeof unit === "string" ? unit : ""));
   take(SIZE, (_, n = "", u = "") => sizePart({ n: num(n), unit: unitOf(u) }));
   if (/\b(?:shrimp|prawns?)\b/.test(t) || parts.some((p) => p.mark === "1tiger"))
-    take(/(?<=\s)(\d{1,3}) (\d{1,3})(?=\s)/g, (_, a = "", b = "") => (num(a) < num(b) ? countPart(`${Number(a)}/${Number(b)}`) : null));
+    take(/(?<=\s)(\d{1,3}) (\d{1,3})(?=\s)/g, (_, a = "", b = "") => (num(a) < num(b) ? countPart(Number(a), Number(b)) : null));
   // "1000 clear cups" is how many. "sugar 50" is the pack.
   take(/(?<=\s)(\d+(?:\.\d+)?)(?=\s+([a-z])?)/g, (_, n = "", word) => {
     const many = Number(n);
     const counted = typeof word === "string" && word !== "";
-    const says = many.toLocaleString("en-US");
     return {
-      says: counted ? `${says} count` : says,
       kind: "number",
       weight: 3,
       met: (r) => {
@@ -239,15 +213,13 @@ function takeApart(typed: string): Asked {
         if (pieces && r.each && r.each.n * r.packs === many) return 1;
         return counted && r.packs === many ? 2 : 0;
       },
-      not: counted ? [`comes ${says} to a pack or case`, `doesn’t come ${says} to a pack or case`] : [`is marked ${says}`, `isn’t marked ${says}`],
     };
   });
   // "vinegar gallon"
   if (!parts.some((p) => p.kind === "size")) take(/\b(gallons?|gal|quarts?|dozen|kilos?|kg)\b/g, (_, u = "") => sizePart({ n: 1, unit: unitOf(u) }));
 
-  const words = wordsIn(t)
-    .map((w) => SHORT[w] ?? w)
-    .filter((w) => !FILLER.has(w) && !/^(lb|oz|kg|gm|ct|pc|ltr|inch|count|pound|ounce|piece|pk)$/.test(w));
+  const every = wordsIn(t).map((w) => SHORT[w] ?? w);
+  const words = every.filter((w) => !LEFT_OUT.has(w) && !/^(lb|oz|kg|gm|ct|pc|ltr|inch|count|pound|ounce|piece|pk)$/.test(w));
   const left = words.filter((w) => !CARTON.has(w));
   for (const w of [...left]) {
     if (!w.startsWith("1") || w === "1tender") continue;
@@ -255,7 +227,12 @@ function takeApart(typed: string): Asked {
     parts.push(mark(w));
   }
   const after = t.match(/^ +\S.*? (?:in|with|w|for) (.+)$/)?.[1];
-  return { words: left.length > 0 ? left : parts.length > 0 ? [] : words, within: after ? wordsIn(after) : [], parts };
+  return {
+    words: left.length > 0 ? left : parts.length > 0 ? [] : words,
+    within: after ? wordsIn(after) : [],
+    parts,
+    all: [...every.filter((w) => !w.startsWith("1") || w === "1tender"), ...(t.match(/(?<![a-z\d])\d[\d.]*(?![a-z\d])/g) ?? [])],
+  };
 }
 
 /* ---------------------------------------------------------------- the words of the list */
@@ -481,7 +458,7 @@ function inOrder(lines: Line[], words: string[]): Line[] {
   const rows = lines.map((line, order) => {
     const shape = shapeOf(line);
     const r = readLine(line);
-    const brand = words.some((w) => r.brand.has(w));
+    const brand = words.some((w) => r.brand.has(w) && !r.words.has(w));
     if (brand) byBrand.set(shape.sort, (byBrand.get(shape.sort) ?? 0) + 1);
     return { line, order, shape, brand, score: plainness(shape, words) };
   });
@@ -512,6 +489,7 @@ const SHELVES: [RegExp, PlaceId, string?][] = [
   [/^(drinks?|beverages?)$/, "dry", "drinks"],
   [/^dried goods$/, "dry", "dried"],
 ];
+const shelved = (typed: string) => SHELVES.some(([is]) => is.test(typed));
 function shelf(all: Line[], typed: string): Line[] | null {
   const [, id, kindId] = SHELVES.find(([is]) => is.test(typed)) ?? [];
   const place = placeById(id ?? null);
@@ -562,6 +540,8 @@ interface Branded {
   /** Only some of the brand's name was typed. */
   partly: boolean;
 }
+/** Brands printed as the place a thing comes from, or that read as one. "French fries" aren't by French's. */
+const PLACE_NAMES = /^(?:china|korean?|taiwan|thailand|philippine|australian?|canada|poland|danish|norwegian|french|california|wisconsin)$/;
 /** The longest brand in what was typed. */
 function brandIn(all: Line[], text: string, book: Book): Branded | null {
   const { whole, part } = brandsOf(book.every);
@@ -581,7 +561,8 @@ function brandIn(all: Line[], text: string, book: Book): Branded | null {
           lines,
           rest: `${text.slice(0, first.at)} ${text.slice(last.end)}`.replace(/\s+/g, " ").trim(),
           partly: from === part,
-          common: words.length === 1 && listed(words[0] ?? ""),
+          // "French" is a place, and "French's" is the mustard.
+          common: words.length === 1 && (listed(words[0] ?? "") || PLACE_NAMES.test(words[0] ?? "")) && !/^french'?s$/i.test(text.slice(first.at, last.end)),
         };
       }
   return null;
@@ -589,14 +570,17 @@ function brandIn(all: Line[], text: string, book: Book): Branded | null {
 
 /* ---------------------------------------------------------------- the answer */
 
-const quoted = (s: string) => `“${s}”`;
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const join = (words: string[]) => words.map(spoken).join(" ");
-const CLOSE = "Not the same, but close";
+/** An answer to one thing. */
+interface Reply {
+  found: Line[];
+  close: Line[];
+  /** Every size, count and way of preparing it was met. */
+  exact: boolean;
+}
+const reply = (found: Line[], close: Line[] = [], exact = true): Reply => ({ found, close: [...new Set(close)].filter((l) => !found.includes(l)), exact });
 
 /** Lines for something else that a kitchen might take instead, nearest first. */
-function closeTo(all: Line[], words: string[]): { lines: Line[]; says: string } {
-  let says = "";
+function closeTo(all: Line[], words: string[]): Line[] {
   const rows = inOrder(all.filter((line) => readLine(line).near.length > 0), words).flatMap((line) => {
     const r = readLine(line);
     const near = r.near.find(
@@ -605,62 +589,32 @@ function closeTo(all: Line[], words: string[]): { lines: Line[]; says: string } 
         tokens.every((t) => words.includes(t)) &&
         words.every((w) => tokens.includes(w) || r.words.has(w) || HOW.has(w))
     );
-    if (near?.says) says = near.says;
     return near ? [{ line, rank: near.rank }] : [];
   });
-  return { lines: rows.sort((a, b) => a.rank - b.rank).map((row) => row.line), says };
-}
-
-/** "Smoked", not the "smoke" it's kept as. */
-const asWritten = (typed: string, word: string) =>
-  typed
-    .toLowerCase()
-    .split(/[^a-z]+/)
-    .find((w) => single(w) === word) ?? spoken(word);
-
-/** "None of these 8 items comes in 5 oz." Whole sentences, never made from the words typed. */
-function noneOf(n: number, unmet: Part[]): string {
-  const [none, one] = [0, 1].map((i) => unmet.map((p) => p.not?.[i] ?? (i ? `doesn’t come in ${p.says}` : `comes in ${p.says}`)));
-  return n === 1 ? `This one ${(one ?? []).join(" and ")}.` : `None of these ${n.toLocaleString("en-US")} items ${(none ?? []).join(" or ")}.`;
-}
-const NUMBER = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
-/** "Two 40 lb cases." */
-function casesOf(lines: Line[], says: string): string {
-  const kind = lines.every((l) => l.uom === "CS") ? "case" : "pack";
-  const n = lines.length;
-  return n > 10 ? `${count(n)} in ${says} ${kind}s.` : `${NUMBER[n]} ${says} ${kind}${n === 1 ? "" : "s"}.`;
+  return rows.sort((a, b) => a.rank - b.rank).map((row) => row.line);
 }
 
 /** How far a line's count is from the one asked for. */
-function countAway(r: Read, asked: string): number {
-  const middle = (pair: string) => {
-    const [a = "", b = ""] = pair.toLowerCase().split("/");
-    return a === "u" ? Number(b) - 1 : (Number(a) + Number(b)) / 2;
-  };
-  return Math.min(999, ...[...r.counts].map((c) => Math.abs(middle(c) - middle(asked))));
-}
-
-/** An answer before it's put in the buyer's words. No `says` means every part was met. */
-interface Reply {
-  found: Line[];
-  says: string;
-  asides: Aside[];
-  exact: boolean;
+function countAway(r: Read, [low, high]: [number, number]): number {
+  return Math.min(
+    999,
+    ...[...r.counts].map((pair) => {
+      const [a = "", b = ""] = pair.split("/");
+      return Math.abs((a === "u" ? Number(b) - 1 : (Number(a) + Number(b)) / 2) - (low + high) / 2);
+    })
+  );
 }
 
 interface Question {
-  typed: string;
   terms: Term[];
   how: string[];
   parts: Part[];
   said: string[];
   within?: string[];
-  /** A cut the list doesn't have, of an animal it does. */
-  dropped?: string[];
   /** Every one of the lines is the thing already: a brand by itself. */
   given?: boolean;
 }
-function answer(all: Line[], pages: Book, { typed, terms, how, parts, said, within = [], dropped = [], given = false }: Question): Reply | null {
+function answer(all: Line[], pages: Book, { terms, how, parts, said, within = [], given = false }: Question): Reply | null {
   const before = terms.filter((term) => !within.includes(term.word)).length || terms.length;
   // A line that's only close to exactly this isn't this.
   const onlyClose = (r: Read) => r.near.some((n) => n.tokens.length === said.length && n.tokens.every((w, i) => w === said[i]));
@@ -669,11 +623,7 @@ function answer(all: Line[], pages: Book, { typed, terms, how, parts, said, with
       ? all.filter((line) => isThing(readLine(line), terms, pages, before) && !onlyClose(readLine(line)))
       : all;
   if (things.length === 0) return null;
-  const lacks = (w: string): Part["not"] => [`says ${quoted(asWritten(typed, w))}`, `doesn’t say ${quoted(asWritten(typed, w))}`];
-  const every: Part[] = [
-    ...how.map((w): Part => ({ says: asWritten(typed, w), kind: "how", weight: 4, met: (r) => yes(r.words.has(w) || r.marks.has(w)), not: lacks(w) })),
-    ...parts,
-  ];
+  const every: Part[] = [...how.map((w): Part => ({ kind: "how", weight: 4, met: (r) => yes(r.words.has(w) || r.marks.has(w)) })), ...parts];
   const rows = things.map((line) => {
     const r = readLine(line);
     const met = every.map((p) => p.met(r, line));
@@ -693,30 +643,20 @@ function answer(all: Line[], pages: Book, { typed, terms, how, parts, said, with
     const shrimp = (l: Line) => (readLine(l).heads.has("shrimp") ? 0 : 1);
     found = [...found].sort((a, b) => shrimp(a) - shrimp(b));
   }
-
-  const unmet = every.filter((_, i) => met[i] === 0);
-  for (const cut of dropped) unmet.push({ says: cut, kind: "how", weight: 0, met: () => 0, not: lacks(cut) });
-  const addsUp = every.find((_, i) => met[i] === 1);
-  const asides: Aside[] = [];
-  if (unmet.length === 0) {
-    if (addsUp) return { found, says: casesOf(found, addsUp.says), asides, exact: true };
-    const at = every.findIndex((p) => p.kind === "size" || p.kind === "number");
-    if (at >= 0) {
-      const adds = rows.filter((r) => r.met.every((m, i) => (i === at ? m === 1 : m === 2))).map((r) => r.line);
-      if (adds.length > 0) asides.push({ title: `Adds up to ${every[at]?.says ?? ""} a case`, lines: ordered(adds, met) });
-    }
-    return { found, says: "", asides, exact: true };
+  if (met.every((m) => m > 0)) {
+    // Ten 2 lb bags are 20 lb of shrimp too, after the 20 lb box.
+    const adds = rows.filter((r) => !found.includes(r.line) && r.met.every((m) => m > 0)).map((r) => r.line);
+    return reply([...found, ...ordered(adds, met)]);
   }
-  const asked = unmet.find((p) => p.kind === "count");
-  if (asked && found.some((l) => countAway(readLine(l), asked.says) < 999))
+  const asked = every.find((p, i) => met[i] === 0 && p.pair)?.pair;
+  if (asked && found.some((l) => countAway(readLine(l), asked) < 999))
     found = found
-      .map((line, i) => ({ line, i, away: countAway(readLine(line), asked.says) }))
+      .map((line, i) => ({ line, i, away: countAway(readLine(line), asked) }))
       // Dried shrimp has no count to compare.
       .filter((row) => row.away < 999)
       .sort((a, b) => a.away - b.away || a.i - b.i)
       .map((r) => r.line);
-  else if (asked) return { found, says: noneOf(found.length, unmet), asides, exact: false };
-  return { found, says: `${noneOf(found.length, unmet)}${asked && found.length > 1 ? " The closest counts come first." : ""}`, asides, exact: false };
+  return reply(found, [], false);
 }
 
 const inName = (l: Line, words: string[]) => {
@@ -724,19 +664,36 @@ const inName = (l: Line, words: string[]) => {
   return words.every((w) => r.raw.has(w) || r.words.has(w) || r.marks.has(w));
 };
 /** Packed the way that was asked for, with the words in the name, though it may be something else. */
-function inTheName(all: Line[], words: string[], parts: Part[], but: Line[] = []) {
-  const lines = all.filter((l) => inName(l, words) && parts.every((p) => p.met(readLine(l), l) > 0) && !but.includes(l));
-  return { lines: inOrder(lines, words), what: `${parts.map((p) => p.says).join(", ")}, with ${quoted(join(words))} in the name` };
+const inTheName = (all: Line[], words: string[], parts: Part[], but: Line[] = []) =>
+  inOrder(all.filter((l) => inName(l, words) && parts.every((p) => p.met(readLine(l), l) > 0) && !but.includes(l)), words);
+
+/** The words typed, printed side by side: "rice stick", "beef gyoza", and "dishwashing" for DISH WASHING. */
+function printedTogether(all: Line[], text: string): Line[] {
+  const typed = wordsIn(plainText(text));
+  const whole = typed.join("");
+  if (whole.length < 5 || /\d/.test(text)) return [];
+  return all.filter((l) => {
+    const { run, named } = readLine(l);
+    for (let from = 0; from < run.length; from += 1) {
+      if (!whole.startsWith(run[from] ?? "")) continue;
+      let sofar = "";
+      let to = from;
+      while (to < run.length && sofar.length < whole.length) sofar += run[to++] ?? "";
+      // One word that's one word there too is only a word in the name. And "dragon fruit" isn't fruit by Dragon.
+      if (sofar === whole && (typed.length > 1 || to - from > 1) && (from >= named || to - named > 1)) return true;
+    }
+    return false;
+  });
 }
 
 /** One reading of some words, spelled as they are. */
 function read(all: Line[], pages: Book, text: string, open: boolean, given = false): Reply | null {
   const { words: list, within, parts } = takeApart(text);
-  if (list.length === 0 && parts.length === 0) return given ? { found: all, says: "", asides: [], exact: true } : null;
+  if (list.length === 0 && parts.length === 0) return given ? reply(all) : null;
   if (list.length === 0) {
-    const reply = answer(all, pages, { typed: text, terms: [], how: [], parts, said: [], given });
+    const plain = answer(all, pages, { terms: [], how: [], parts, said: [], given });
     // "U15" is a count, and only shrimp is counted that way.
-    return reply ?? (!given && parts.length === 1 && parts[0]?.says.startsWith("U/") ? read(all, pages, `${text} shrimp`, false) : null);
+    return plain ?? (!given && parts.length === 1 && parts[0]?.pair && /\bu ?\/? ?\d|under/.test(text) ? read(all, pages, `${text} shrimp`, false) : null);
   }
 
   // A bag of rice is rice. A trash bag is a bag.
@@ -751,66 +708,38 @@ function read(all: Line[], pages: Book, text: string, open: boolean, given = fal
   const thingWords = held.filter((w) => !HOW.has(w));
   // "16/20 peeled" names nothing, and every part of it is still on a line.
   if (thingWords.length === 0 && parts.length > 0) {
-    const all3 = answer(all, pages, { typed: text, terms: [], how: held, parts, said: held });
-    if (all3) return all3;
+    const bare = answer(all, pages, { terms: [], how: held, parts, said: held });
+    if (bare) return bare;
   }
   const named = thingWords.length > 0 ? thingWords : held;
   const how = thingWords.length > 0 ? held.filter((w) => HOW.has(w)) : [];
   const terms = named.map((w) => termFor(pages, w, open && w === list[list.length - 1]));
   let near = closeTo(all, held);
   // A tray can be the thing itself.
-  if (near.lines.length === 0 && held !== list) near = closeTo(all, list);
-  const close = (found: Line[]): Aside[] => {
-    const lines = near.lines.filter((l) => !found.includes(l));
-    return lines.length > 0 ? [{ title: CLOSE, lines }] : [];
-  };
-  const none = (asides: Aside[]): Reply => ({ found: [], says: near.says, asides, exact: false });
+  if (near.length === 0 && held !== list) near = closeTo(all, list);
   if (terms.every((x): x is Term => !!x)) {
-    const first = answer(all, pages, { typed: text, terms, how, parts, said: held, within });
+    const first = answer(all, pages, { terms, how, parts, said: held, within });
     // "Whole milk" isn't milk with a part missing: there's something closer to offer.
-    if (first && !first.exact && parts.length === 0 && near.lines.length > 0) return none(close([]));
-    // "Shrimp 10/33 ct" is a pack of shrimp shumai. The pack is printed, and so is the word, and it says which.
-    if (parts.length > 0) {
-      const { lines, what } = inTheName(all, held, parts, first?.found);
-      if (lines.length > 0) {
-        const packed = parts.some((p) => p.kind === "pack" || p.kind === "count");
-        if (!first || (packed && !first.exact))
-          return { found: lines, says: `${count(lines.length)}: ${what}.`, asides: first ? [{ title: "Other packs", lines: first.found }] : [], exact: true };
-        {
-          const more = lines.filter((l) => !first.asides.some((a) => a.lines.includes(l)));
-          if (more.length > 0) first.asides.push({ title: capital(what), lines: more });
-        }
-      }
-    }
+    if (first && !first.exact && parts.length === 0 && near.length > 0) return reply([], near, false);
+    // "Shrimp 10/33 ct" is a pack of shrimp shumai. The pack is printed, and so is the word.
+    const packed = parts.length > 0 ? inTheName(all, held, parts, first?.found) : [];
+    if (packed.length > 0 && (!first || (!first.exact && parts.some((p) => p.kind === "pack" || p.kind === "count" || p.kind === "size")))) return reply(packed, first?.found);
     if (first) {
       const word = terms[0];
-      first.asides.push(...close(first.found));
-      if (terms.length === 1 && word && !word.begun && how.length === 0 && parts.length === 0) {
-        const also = all.filter((l) => {
-          const r = readLine(l);
-          return r.flat.includes(` ${word.word} `) && !r.heads.has(word.word) && !near.lines.includes(l) && !first.found.includes(l);
-        });
-        if (also.length > 0) first.asides.push({ title: `With ${quoted(spoken(word.word))} in the name`, lines: inOrder(also, [word.word]) });
-      }
-      return first;
-    }
-    // Everything typed is in the name, side by side, but the line is something else.
-    const phrase = ` ${held.join(" ")} `;
-    const besides = all.filter((l) => readLine(l).flat.includes(phrase) && !near.lines.includes(l));
-    if (besides.length > 0 && parts.length === 0) {
-      const f = none(close([]));
-      f.says ||= `${besides.length === 1 ? "This one only has" : "These only have"} it in the name.`;
-      f.asides.push({ title: `With ${quoted(join(held))} in the name`, lines: inOrder(besides, held) });
-      return f;
+      const also =
+        terms.length === 1 && word && !word.begun && how.length === 0 && parts.length === 0
+          ? inOrder(all.filter((l) => readLine(l).flat.includes(` ${word.word} `) && !readLine(l).heads.has(word.word)), [word.word])
+          : [];
+      return reply(first.found, [...first.close, ...packed, ...near, ...also], first.exact);
     }
   }
-  if (near.lines.length > 0) return none(close([]));
+  if (near.length > 0) return reply([], near, false);
   // A cut we don't list of an animal we do.
   const animal = named.filter((w) => ANIMALS.has(w));
-  const cuts = named.filter((w) => CUTS.has(w) && !ANIMALS.has(w));
-  if (animal.length > 0 && cuts.length > 0 && animal.length + cuts.length === named.length) {
+  if (animal.length > 0 && animal.length < named.length && named.every((w) => ANIMALS.has(w) || CUTS.has(w))) {
     const kept = animal.map((w) => termFor(pages, w, false));
-    if (kept.every((x): x is Term => !!x)) return answer(all, pages, { typed: text, terms: kept, how: [], parts: [], said: animal, dropped: cuts });
+    const cuts = kept.every((x): x is Term => !!x) && answer(all, pages, { terms: kept, how: [], parts: [], said: animal });
+    if (cuts) return { ...cuts, exact: false };
   }
   return null;
 }
@@ -823,62 +752,51 @@ function branded(all: Line[], pages: Book, text: string, open: boolean): Reply |
   // "Dragon fruit" is a fruit, not fruit by Dragon.
   if (!takeApart(rest).words.every((w) => takeApart(text).words.includes(w))) return null;
   const plain = read(all, pages, text, open);
-  // "Spare ribs" are ribs, not ribs by Spare Time.
-  if (partly && rest && plain && plain.found.length > 0) return plain;
-  if (!rest || takeApart(rest).words.length + takeApart(rest).parts.length === 0) {
+  const asked = takeApart(rest);
+  if (asked.words.length + asked.parts.length === 0) {
     const theirs = inOrder(lines, takeApart(text).words);
-    if (!plain?.exact || plain.found.length === 0) return { found: theirs, says: "", asides: [], exact: true };
-    if (common && plain.found.some((l) => !lines.includes(l) && inName(l, takeApart(text).words))) {
-      const others = theirs.filter((l) => !plain.found.includes(l));
-      if (others.length > 0) plain.asides.unshift({ title: `${lines[0]?.brand} brand`, lines: others });
-      return plain;
-    }
+    if (/\bbrand\b/.test(text) || !plain?.exact || plain.found.length === 0) return reply(theirs);
+    // "Crab" is crab. The biscuits with that name on the box come after it.
+    if (common && plain.found.some((l) => !lines.includes(l) && inName(l, takeApart(text).words))) return reply(plain.found, [...theirs, ...plain.close]);
     // Best Foods makes mayonnaise. A food tray isn't one of theirs.
     const typedAll = wordsIn(plainText(text));
     const others = typedAll.length < plainTokens(text).length ? [] : plain.found.filter((l) => !lines.includes(l) && inName(l, typedAll));
-    return { found: [...theirs, ...others], says: "", asides: others.length > 0 ? plain.asides : [], exact: true };
+    return reply([...theirs, ...others], others.length > 0 ? plain.close : []);
   }
-  if (common && plain?.exact && plain.found.length > 0) return plain;
   const theirs = read(lines, pages, rest, open, true);
-  if (theirs && !theirs.exact && theirs.found.length > 0) {
-    // "Franks 5/4 lb" is hot dogs, though Frank's is a brand of sauce.
-    const { words, parts } = takeApart(text);
-    const { lines: named, what } = parts.length > 0 ? inTheName(all, words, parts) : { lines: [], what: "" };
-    if (named.length > 0) return { found: named, says: `${count(named.length)}: ${what}.`, asides: [{ title: `${lines[0]?.brand} brand`, lines: theirs.found }], exact: true };
-  }
-  if (theirs && theirs.found.length > 0) return theirs;
-  // "French fries" are fries, though French's makes mustard.
-  if (plain && plain.found.length > 0 && plain.exact && takeApart(text).words.length > takeApart(rest).words.length) return plain;
+  const having = lines.filter((l) => inName(l, asked.words) && asked.parts.every((p) => p.met(readLine(l), l) > 0));
+  // "Spare ribs" are ribs, not ribs by Spare Time. "China crab" is any crab from there.
+  if ((partly || common) && plain?.exact && plain.found.length > 0)
+    return !partly && PLACE_NAMES.test(takeApart(text).words[0] ?? "") && asked.words.length > 0 ? reply([...new Set([...plain.found, ...(theirs?.exact ? theirs.found : []), ...having])], plain.close) : plain;
+  // A name that's also a food only counts as the brand beside something else of theirs: "crab 10 lb" is crab.
+  if (theirs && theirs.exact && theirs.found.length > 0 && !(common && asked.words.length === 0 && plain && plain.found.length > 0))
+    return asked.words.length > 0 ? reply([...theirs.found, ...inOrder(having.filter((l) => !theirs.found.includes(l)), asked.words)], theirs.close) : theirs;
+  // "Franks 5/4 lb" is hot dogs, though Frank's is a brand of sauce.
+  const { words, parts } = takeApart(text);
+  const packed = parts.length > 0 ? inTheName(all, words, parts) : [];
+  if (packed.length > 0) return reply(packed, theirs?.found);
   // "Dragon drinking" is their DRINKING WATER: everything typed is there, if not as the name of the thing.
-  const { words, parts } = takeApart(rest);
-  const having = lines.filter((l) => inName(l, words) && parts.every((p) => p.met(readLine(l), l) > 0));
-  if (having.length > 0) return { found: inOrder(having, words), says: "", asides: [], exact: true };
-  if (common) return null;
-  // "Tabasco in small bottles": it's theirs, and the list doesn't say small.
-  if (words.length > 0 && words.every((w) => HOW.has(w) || HOLDS.has(w))) return answer(lines, pages, { typed: text, terms: [], how: words.filter((w) => HOW.has(w)), parts, said: [], given: true });
+  if (having.length > 0) return reply(inOrder(having, asked.words));
+  if (plain && plain.found.length > 0 && (common || partly || (plain.exact && words.length > asked.words.length))) return plain;
+  if (common || partly) return null;
+  // Theirs, though not in that size.
+  if (theirs && theirs.found.length > 0) return theirs;
+  if (asked.words.length > 0 && asked.words.every((w) => HOW.has(w) || HOLDS.has(w))) return reply(inOrder(lines, []), [], false);
   // They list the brand, and they list the thing, but not that brand of it.
-  const others = read(all, pages, rest, open);
-  return {
-    found: [],
-    says: "",
-    asides: [
-      ...(others && others.exact && others.found.length > 0 ? [{ title: CLOSE, note: "These are other brands.", lines: others.found }] : (others?.asides ?? []).slice(0, 1)),
-      { title: `More from ${lines[0]?.brand}`, lines: inOrder(lines, []) },
-    ],
-    exact: false,
-  };
+  const others = asked.words.some((w) => pages.words.has(w)) ? read(all, pages, rest, open) : null;
+  // "Silver Swan" isn't by Swan. It's another brand.
+  if (!some(others)) return null;
+  return reply([], [...(others?.found ?? []), ...(others?.close ?? []), ...inOrder(lines, [])], false);
 }
 
 const asPrinted = (s: string) => plainText(s).replace(/[^a-z0-9]+/g, " ").trim();
 let printedNames: Map<string, Line[]> | null = null;
-/** A name typed just as it's printed, with or without the brand or the pack after it. */
+/** A name typed just as it's printed, with or without the brand before it, or the brand or the pack after it. */
 function byName(all: Line[], { every }: Book, text: string): Line[] | null {
   if (!printedNames) {
-    printedNames = new Map();
-    for (const line of every) {
-      const key = asPrinted(line.description);
-      printedNames.set(key, [...(printedNames.get(key) ?? []), line]);
-    }
+    const names = (printedNames = new Map<string, Line[]>());
+    for (const line of every)
+      for (const key of new Set([asPrinted(line.description), asPrinted(`${line.brand} ${line.description}`)])) names.set(key, [...(names.get(key) ?? []), line]);
   }
   const typed = asPrinted(text);
   const same = printedNames.get(typed)?.filter((l) => all.includes(l));
@@ -895,14 +813,15 @@ function byName(all: Line[], { every }: Book, text: string): Line[] | null {
 
 /** All the ways of reading some words, before anything is taken for a misspelling. */
 function look(all: Line[], pages: Book, text: string, open: boolean): Reply | null {
-  const named = byName(all, pages, text);
-  if (named) return { found: named, says: "", asides: [], exact: true };
-  const whole = shelf(all, text.toLowerCase());
-  if (whole) return { found: whole, says: "", asides: [], exact: true };
-  return branded(all, pages, text, open) ?? read(all, pages, text, open);
+  const named = byName(all, pages, text) ?? shelf(all, text.toLowerCase());
+  if (named) return reply(named);
+  const seen = branded(all, pages, text, open) ?? read(all, pages, text, open);
+  if (seen?.exact && seen.found.length > 0) return seen;
+  const together = printedTogether(all, text);
+  return together.length > 0 ? reply(inOrder(together, takeApart(text).words), [...(seen?.found ?? []), ...(seen?.close ?? [])]) : seen;
 }
 
-const some = (reply: Reply | null): reply is Reply => !!reply && (reply.found.length > 0 || reply.asides.length > 0);
+const some = (r: Reply | null): r is Reply => !!r && r.found.length + r.close.length > 0;
 
 /** The same words with one run together or split: "porkbelly", "tall boy". */
 function otherSpacings(pages: Book, text: string, all: Line[]): string[] {
@@ -941,36 +860,26 @@ function otherSpellings(pages: Book, text: string, open: boolean): string[] {
   return changed ? tried.filter((t) => t !== text) : [];
 }
 
-type Answered = Pick<Found, "found" | "says" | "asides" | "exact"> & Partial<Found>;
-
-/** The answer for one thing. `shown` is how it's quoted back. */
-function lookUp(all: Line[], pages: Book, core: string, shown: string, open: boolean): Answered | null {
-  const put = (reply: Reply): Answered => ({
-    ...reply,
-    says: reply.says && reply.found.length > 0 ? reply.says : reply.found.length > 0 ? `${count(reply.found.length)} for ${quoted(shown)}.` : `Nothing on the list matches ${quoted(shown)}.${reply.says ? ` ${reply.says}` : ""}`,
-  });
+interface Looked extends Reply {
+  /** The words these lines answer, where they aren't quite the ones typed. */
+  as: string;
+}
+/** The answer for one thing. */
+function lookUp(all: Line[], pages: Book, core: string, open: boolean): Looked | null {
   const plain = look(all, pages, core, open);
-  if (some(plain)) return put(plain);
+  if (some(plain)) return { ...plain, as: core };
   for (const text of otherSpacings(pages, core, all)) {
-    const reply = look(all, pages, text, false);
-    if (reply && reply.found.length > 0) return put(reply);
+    const spaced = look(all, pages, text, false);
+    if (spaced && spaced.found.length > 0) return { ...spaced, as: text };
   }
   // "Soda" is only there in BAKING SODA.
-  const words = wordsIn(plainText(core)).filter((w) => !FILLER.has(w) && !CARTON.has(w));
+  const words = wordsIn(plainText(core)).filter((w) => !LEFT_OUT.has(w) && !CARTON.has(w));
   const phrase = ` ${words.join(" ")} `;
-  const besides = words.length > 0 && !/\d/.test(core) ? all.filter((l) => ` ${wordsIn(plainText(l.description)).join(" ")} `.includes(phrase)) : [];
-  if (besides.length > 0)
-    return {
-      found: [],
-      says: `Nothing on the list matches ${quoted(shown)}. ${besides.length === 1 ? "This one only has" : "These only have"} it in the name.`,
-      asides: [{ title: `With ${quoted(words.join(" "))} in the name`, lines: inOrder(besides, words) }],
-      exact: false,
-    };
+  const besides = words.length > 0 && !/\d/.test(core) ? all.filter((l) => ` ${readLine(l).run.join(" ")} `.includes(phrase) && inName(l, words)) : [];
+  if (besides.length > 0) return { ...reply([], inOrder(besides, words), false), as: core };
   for (const text of otherSpellings(pages, core, open)) {
-    const reply = look(all, pages, text, false);
-    if (!some(reply)) continue;
-    const lead = reply.found.length === 0 ? `Nothing on the list matches ${quoted(text)}.` : reply.says || `${count(reply.found.length)} for ${quoted(text)}.`;
-    return { ...reply, says: `${lead} Nothing is spelled ${quoted(shown)}.`, exact: false, respelled: reply.found.length > 0 };
+    const put = look(all, pages, text, false);
+    if (some(put)) return { ...put, exact: false, as: text };
   }
   return null;
 }
@@ -980,106 +889,126 @@ function lookUp(all: Line[], pages: Book, core: string, shown: string, open: boo
 let byNumber: Map<string, Line> | null = null;
 let byValue: Map<number, Line[]> | null = null;
 const NUMBERED = /^(?:(?:item|items|product|code|sku|number|numbers|num|no|nos|and|or)\b[\s.:]*|[#\s,;&])*/;
-/** One or more item numbers, exactly as they're printed, zeros and all. */
-function numbered(all: Line[], typed: string, shown: string, late = false): Answered | null {
+/** "961-620" is 961620, and "120-150" is a range. */
+const joinNumber = (text: string) => text.replace(/(?<![\d-])(\d{3})[ -](\d{3})(?![\d-])/g, (as, a: string, b: string) => (byNumber?.has(a + b) ? a + b : as));
+const NUMBER = /(?<![\w./-])\d+(?![\w./-]| ?(?:lb|oz|ct|count|gal|g|ml|kg)\b)/g;
+/** One or more item numbers, exactly as they're printed, zeros and all. Zeros typed in front are part of the number. */
+function numbered(all: Line[], core: string, late = false): Reply | null {
   byNumber ??= new Map(all.map((l) => [l.itemNumber, l]));
   if (!byValue) {
     byValue = new Map();
     for (const l of all) byValue.set(Number(l.itemNumber), [...(byValue.get(Number(l.itemNumber)) ?? []), l]);
   }
-  const core = hear(typed).core.replace(/(?<![\d-])(\d{3})[ -](\d{3})(?![\d-])/, "$1$2");
-  const digits = core.match(/(?<![\d./x-])\d+(?![\d./x-]| ?(?:lb|oz|ct|count|gal|g|ml|kg)\b)/g) ?? [];
-  const exact = [...new Set(digits)].flatMap((n) => (n.length > 4 ? (byNumber?.get(n) ?? []) : []));
-  if (exact.length > 0) {
-    // 71020 and 071020 are two different things.
-    const twins = exact.flatMap((l) => byValue?.get(Number(l.itemNumber)) ?? []).filter((l) => !exact.includes(l));
-    return {
-      found: exact,
-      says: `${count(exact.length)} for ${quoted(shown)}.`,
-      asides: twins.length > 0 ? [{ title: CLOSE, note: "The same number with a different zero in front. It’s another item.", lines: twins }] : [],
-      exact: true,
-    };
+  const text = joinNumber(core);
+  const exact = [...new Set(text.match(NUMBER) ?? [])].flatMap((n) => (n.length > 4 ? (byNumber?.get(n) ?? []) : []));
+  if (exact.length > 0) return reply(exact, exact.flatMap((l) => byValue?.get(Number(l.itemNumber)) ?? []));
+  const only = text.replace(NUMBERED, "");
+  const starts = /^\d{2,}$/.test(only) ? all.filter((l) => l.itemNumber.startsWith(only)) : [];
+  // The maker's own codes, whole: 01315504-01.
+  const inName = /\d/.test(only) && only.length > 3 ? all.filter((l) => readLine(l).codes.has(only)) : [];
+  if (inName.length > 0) {
+    // Zeros in front start an item number first.
+    const lines = only.startsWith("0") ? [...new Set([...starts, ...inName])] : inName;
+    return reply(lines, [...starts, ...(/^\d+$/.test(only) ? (byValue.get(Number(only)) ?? []) : [])]);
   }
-  const only = core.replace(NUMBERED, "");
-  if (!/^\d{2,}$/.test(only)) return null;
+  // A pack printed in letters: C.W.
+  if (/^[a-z]\.[a-z]\.?$/.test(only)) {
+    const packs = all.filter((l) => asPrinted(l.packSize) === asPrinted(only));
+    if (packs.length > 0) return reply([...packs, ...all.filter((l) => ` ${asPrinted(l.description)} `.includes(` ${asPrinted(only)} `))]);
+  }
+  // "#10" is a can.
+  if (!/^\d{2,}$/.test(only) || /^#\d{1,2}$/.test(text.trim())) return null;
   const same = byValue.get(Number(only)) ?? [];
-  const inName = all.filter((l) => readLine(l).codes.has(only));
-  if (inName.length > 0 && only.length > 3)
-    return { found: inName, says: `${count(inName.length)} with ${only} printed in the name.`, asides: same.length > 0 ? [{ title: CLOSE, note: "The same number with zeros in front.", lines: same }] : [], exact: true };
-  const named = /[a-z#]/.test(core);
-  if (same.length > 0 && (named || only.length > 2))
-    return { found: same, says: `Item ${same.map((l) => l.itemNumber).join(" and ")}. We print it with zeros in front.`, asides: [], exact: true };
+  if (only.startsWith("0")) return starts.length > 0 ? reply(starts) : same.length > 0 ? reply(same) : reply([], [], false);
+  const named = /[a-z#]/.test(text);
+  if (same.length > 0 && (named || only.length > 2)) return reply(same, only.length > 2 ? starts : []);
   if (only.length < 4 && !named && !late) return null;
-  const starts = all.filter((l) => l.itemNumber.startsWith(only) || l.itemNumber.replace(/^0+/, "").startsWith(only));
-  if (starts.length === 0 || only.length > 5) return { found: [], says: `No item number ${only} on the list.`, asides: [], exact: false };
-  return { found: starts, says: `No item ${only}. ${count(starts.length)} start${starts.length === 1 ? "s" : ""} with it.`, asides: [], exact: false };
+  const within = all.filter((l) => l.itemNumber.replace(/^0+/, "").startsWith(only));
+  return only.length > 5 ? reply([], [], false) : reply([...starts, ...within.filter((l) => !starts.includes(l))]);
 }
 
-/* ---------------------------------------------------------------- what someone can and can't eat */
+/* ---------------------------------------------------------------- which words a line answers */
 
-function claimed(all: Line[], pages: Book, needs: Need[], core: string, shown: string, open: boolean): Answered {
-  const says = allSay(needs);
-  const has = (l: Line) => needs.every((n) => n.printed.test(l.description));
-  const printed = all.filter(has);
-  const sayIt = (n: number) => `${count(n)} ${n === 1 ? "says" : "say"} ${says}.`;
-  const { words, parts } = takeApart(core);
-  if (words.every((w) => CARTON.has(w)) && parts.length === 0)
-    return printed.length > 0
-      ? { found: printed, says: sayIt(printed.length), asides: [], exact: true }
-      : { found: [], says: `Nothing on the list says ${says}. Ask us.`, asides: [], exact: false };
-  const right = printed.length > 0 ? lookUp(printed, pages, core, shown, open) : null;
-  if (right && right.found.length > 0)
-    return { ...right, says: right.exact ? sayIt(right.found.length) : `${sayIt(right.found.length)} ${right.says}`, asides: [] };
-
-  const other = lookUp(all, pages, core, shown, open);
-  const lines = (other?.found.length ? other.found : (other?.asides.find((a) => a.title === CLOSE)?.lines ?? [])).filter(
-    (l) => !has(l) && !needs.some((n) => n.never?.test(l.description))
-  );
-  const asides: Aside[] = [];
-  const placed = new Set<Line>();
-  if (needs.length === 1)
-    for (const nearly of needs[0]?.nearly ?? []) {
-      const some = lines.filter((l) => !placed.has(l) && nearly.printed.test(l.description));
-      some.forEach((l) => placed.add(l));
-      if (some.length > 0) asides.push({ title: `These say ${quoted(nearly.says)}`, note: `That’s how it’s printed. It isn’t the same as ${says}.`, lines: some });
-    }
-  const rest = lines.filter((l) => !placed.has(l));
-  if (rest.length > 0) asides.push({ title: CLOSE, note: `The list doesn’t say whether these are ${allSay(needs, "or")}. Ask us first.`, lines: rest });
-  if (printed.length > 0) asides.push({ title: `These do say ${says}`, lines: printed });
-  return {
-    found: [],
-    says: printed.length > 0 ? `Nothing that matches says ${says}. Ask us.` : `Nothing on the list says ${says}. Ask us.`,
-    asides,
-    exact: false,
-  };
+/** What a thing comes in. "5 bags of rice" is an amount of rice. */
+const COMES_IN = /^(?:case|cs|carton|box|bag|sack|pack|pk|package|pkg|pail|pallet|bucket|bottle|can|jar|jug|tub|bundle|crate|tin|drum|pouch|each|ea|lb|oz|pound|ounce|gallon|gal|kilo|kg|piece|pc|dozen|ct|count)$/;
+/**
+ * The words typed that a line doesn't answer. Each one is part of the line's name, brand, number, pack or kind,
+ * or it's an amount, or it's filler. Anything else is something only a person can answer.
+ */
+export function leftOver(line: Line, typed: string): string[] {
+  const date = typed.match(DATE);
+  if (date) return date;
+  const r = readLine(line);
+  const printed = asPrinted(`${line.brand} ${line.description} ${line.packSize} ${line.itemNumber}`);
+  if (` ${printed} `.includes(` ${asPrinted(typed)} `) && asPrinted(typed)) return [];
+  let mine = false;
+  const text = joinNumber(typed.toLowerCase()).replace(NUMBER, (n) => {
+    if (n.length < 2 || !(line.itemNumber.startsWith(n) || Number(n) === Number(line.itemNumber) || line.itemNumber.replace(/^0+/, "").startsWith(n)) || (n.length < 3 && !/\b(?:item|number|no)\b/.test(typed))) return n;
+    mine = true;
+    return " ";
+  });
+  if (mine && !/[a-z0-9]/.test(text)) return [];
+  const codes = text.split(/[\s,?()]+/).filter((t) => r.codes.has(t.replace(/^#/, "")));
+  const { parts, all } = takeApart(codes.reduce((t, c) => t.replace(c, " "), text));
+  const squashed = asPrinted(`${line.brand} ${line.description}`).replace(/ /g, "");
+  const names = [...r.words, ...r.brand];
+  const words = all.filter((w, i) => {
+    if (FILLER.has(w) || COMES_IN.test(w) || r.words.has(w) || r.brand.has(w) || r.marks.has(w) || r.raw.has(w) || r.heads.has(w)) return false;
+    // Still being typed.
+    if (i === all.length - 1 && w.length > 2 && names.some((n) => n.startsWith(w))) return false;
+    if (w.length > 4 && squashed.includes(w.replace(/[^a-z0-9]/g, ""))) return false;
+    return true;
+  });
+  const unmet = parts.filter((p) => p.met(r, line) === 0);
+  // One amount goes with the item: "20 lb", "5 cases". A second number could be anything.
+  const amounts = unmet.filter((p) => p.kind === "size" || p.kind === "number");
+  // Two things were asked about, and this is one of them.
+  if (/ (?:and|&|plus) /.test(asTyped(typed)) && !/&|\bAND\b/.test(`${line.description} ${line.brand}`)) words.push("and");
+  if (amounts.length > 1 || (amounts.length > 0 && parts.length > amounts.length)) words.push("amounts");
+  if (unmet.length > amounts.length) words.push("size");
+  return words;
 }
 
 /* ---------------------------------------------------------------- the search */
 
-const SEPARATE = /\s*(?:[,;+\n]|\band\b|&|\bplus\b|\balso\b|\bor\b)\s*/;
+/** A date is never a size or an amount: "Jan 15", "by 12/31". */
+const DATE =
+  /\b(?:by |on |before |until |for )?(?:the )?(?:(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)(?:uary|ruary|ch|il|ust|ember|ober)?\.? \d{1,2}(?:st|nd|rd|th)?\b(?!\/)|(?<![\d/])\d{1,2}(?:st|nd|rd|th)\b)|\b(?:by|(?<!price |prices |quote )on|before|until) (?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])(?:\/\d{2,4})?(?! ?(?:lb|oz|ct|kg|gm|gal))\b/gi;
+const SEPARATE = /\s*(?:[,;+/\n]|\band\b|&|\bplus\b|\balso\b|\bor\b)\s*/;
+const NOTHING: Found = { kind: "none", lines: [], close: [], several: [], facts: [], produce: false, read: "" };
+
+const oneThing = (all: Line[], pages: Book, text: string, open = false): Looked | null => {
+  const number = numbered(all, text);
+  if (number) return { ...number, as: text };
+  const thing = lookUp(all, pages, text, open);
+  // "961" is on no line, so it's the start of an item number.
+  const starts = !thing && /^\d{3}$/.test(text) && numbered(all, text, true);
+  return starts ? { ...starts, as: text } : thing;
+};
+/** Whether the lines are the very thing: every size met, and no word left over. */
+const whole = (r: Looked) => {
+  const first = r.found[0];
+  return r.exact && !!first && (shelved(r.as) || leftOver(first, r.as).length === 0);
+};
+
 /** "Rice, oxtail and calamari": each found by itself, or none of them are. */
-function eachOf(all: Line[], pages: Book, core: string): Answered | null {
+function eachOf(all: Line[], pages: Book, core: string, by: RegExp = SEPARATE): Found["several"] {
   const things: string[] = [];
-  for (const part of core.split(SEPARATE)) {
+  for (const part of core.split(by)) {
     const thing = hear(part).core;
     if (!thing) continue;
     // "Jasmine rice, 25 lb" is one thing and its size.
-    if (things.length > 0 && takeApart(thing).words.length === 0) things.push(`${things.pop() ?? ""} ${thing}`);
+    if (things.length > 0 && takeApart(thing).words.length === 0 && !/\d{5}/.test(thing)) things.push(`${things.pop() ?? ""} ${thing}`);
     else things.push(thing);
   }
-  if (things.length < 2 || things.length > 8) return null;
-  const answers = things.map((t) => ({ t, reply: lookUp(all, pages, t, t, false) }));
-  if (!answers.some(({ reply }) => reply && reply.found.length > 0 && !reply.respelled)) return null;
-  const missed = answers.filter(({ reply }) => !reply || reply.found.length === 0).map(({ t }) => quoted(t));
-  return {
-    found: [],
-    says: missed.length > 0 ? `You asked for ${things.length} things. Nothing on the list matches ${missed.join(" or ")}.` : `You asked for ${things.length} things. Each has its own part below.`,
-    asides: answers.flatMap(({ t, reply }) =>
-      reply && reply.found.length > 0 ? [{ title: capital(t), note: reply.says, lines: reply.found }] : []
-    ),
-    exact: false,
-    several: true,
-  };
+  if (things.length < 2 || things.length > 8) return [];
+  const answers = things.map((typed) => ({ typed, r: oneThing(all, pages, typed) }));
+  const several = answers.flatMap(({ typed, r }) => (r && whole(r) ? [{ typed, lines: r.found }] : []));
+  if (by === SEPARATE) return several;
+  // Three words in a row are three things only if every one of them is, and no line is two of them: "soy sauce".
+  const lines = several.flatMap((s) => s.lines);
+  const apart = several.every((s) => s.lines.some((l) => readLine(l).heads.has(single(s.typed))));
+  return several.length === things.length && apart && new Set(lines).size === lines.length ? several : [];
 }
 
 const CHILLED =
@@ -1087,69 +1016,120 @@ const CHILLED =
 /** Asked for as fresh, or something that's only ever sold fresh and isn't on the list. */
 function isProduce(core: string, found: boolean): boolean {
   if (/\b(?:fresh|chilled)\b/.test(core)) return CHILLED.test(core) && !/\b(?:juice|paste|sauce|powder|frozen|canned)\b/.test(core);
-  const word = core.replace(/s$/, "");
-  return !found && CHILLED.test(core) && core.split(" ").length < 3 && !/\b(?:juice|jam|jelly|pie|sauce|chips?|powder|oil|candy|cake|syrup|dried|canned|frozen)\b/.test(word);
+  return !found && CHILLED.test(core) && core.split(" ").length < 3 && !/\b(?:juice|jam|jelly|pie|sauce|chips?|powder|oil|candy|cake|syrup|dried|canned|frozen)\b/.test(core);
+}
+
+let requests: string[] | null = null;
+/** Words for things to eat, for the kit's reader of foods to leave out. */
+const isFood = ({ words }: Book) => (word: string) => !!words.get(word)?.food && isWholeWord(word) && !HOW.has(word) && !HOLDS.has(word);
+/** The few printed names and brands that would themselves read as leaving something out: SWEET & LOW, LEE CHEUNG WO. */
+const namesLikeRequests = (pages: Book) =>
+  (requests ??= [...new Set(pages.every.flatMap((l) => [l.description, l.brand]))].filter((d) => /\b(?:NO|NON|FREE|LOW|WO|W\/O|W\/OUT|WITHOUT)\b/.test(d)));
+
+/** The lines that print what was asked for, of the thing that was asked for. */
+function printing(all: Line[], pages: Book, need: Need): Line[] {
+  const lines = all.filter((l) => need.met(l.description));
+  if (lines.length === 0) return [];
+  const core = hear(need.rest).core;
+  const { words, parts } = takeApart(core);
+  if (words.every((w) => CARTON.has(w)) && parts.length === 0 && !/\d/.test(core)) return lines;
+  const r = oneThing(all, pages, core);
+  // Asked among every line, then kept to the ones that print it, so a sauce can't stand in for tomatoes.
+  const among = r && whole(r) ? r.found.filter((l) => lines.includes(l)) : [];
+  if (among.length > 0) return among;
+  const alone = lookUp(lines, pages, core, false);
+  return alone && whole(alone) ? alone.found : [];
 }
 
 /** Search the list. */
 export function findLines(all: Line[], typed: string): Found {
   const query = typed.trim().replace(/\s+/g, " ");
+  const lower = query.toLowerCase();
   const pages = bookOf(all);
-  const { needs, rest } = needsIn(query);
-  const heard = hear(rest);
-  const { core } = heard;
-  const claims = needs.map((n) => n.says).join(" ");
-  const sentence = heard.sentence || (needs.length > 0 && hear(query).sentence);
-  const thing = sentence ? [claims, core].filter(Boolean).join(" ") : query;
-  const open = !/[\s?.!]$/.test(typed) && rest.endsWith(core);
-  const done = (a: Answered): Found => ({ ...FOUND, thing, sentence, needs, ...a, produce: isProduce(core, a.found.length > 0) });
-
   const named = byName(all, pages, query);
   if (named) {
     // "Coconut cream" is one line's whole name, and what three others are.
-    const more = needs.length > 0 ? null : (branded(all, pages, core, false) ?? read(all, pages, core, false));
-    const found = [...named, ...(more?.exact ? more.found.filter((l) => !named.includes(l)) : [])];
-    return done({ found, says: `${count(found.length)} for ${quoted(query)}.`, asides: more?.exact ? more.asides : [], exact: true, needs: [] });
+    const more = look(all, pages, hear(query).core, false);
+    const also = more?.exact ? more.found.filter((l) => !named.includes(l) && leftOver(l, query).length === 0) : [];
+    return { ...NOTHING, kind: "match", lines: [...named, ...also], close: (more?.close ?? []).filter((l) => !named.includes(l) && !also.includes(l)), read: query };
   }
-  const number = needs.length === 0 && numbered(all, query, sentence ? core : query);
-  if (number) return done(number);
-  if (needs.length > 0) return done(claimed(all, pages, needs, core, thing, open));
-  const apart = takeApart(core);
-  // Nothing named yet: "do you have" is still being typed. "---" isn't anything.
-  if (apart.words.length === 0 && apart.parts.length === 0 && !brandIn(all, core, pages))
-    return core ? done({ found: [], says: `Nothing on the list matches ${quoted(query)}.`, asides: [], exact: false }) : done({ found: all, says: `${count(all.length)}.`, asides: [], exact: true });
+  const onShelf = shelved(lower) && shelf(all, lower);
+  if (onShelf) return { ...NOTHING, kind: "match", lines: onShelf, read: query };
 
-  let one = lookUp(all, pages, core, sentence ? core : query, open);
+  const need = needIn(query, namesLikeRequests(pages), isFood(pages));
+  if (need) {
+    const lines = printing(all, pages, need);
+    return { ...NOTHING, kind: lines.length > 0 ? "match" : "unsure", lines, read: query };
+  }
+
+  const heard = hear(query.replace(DATE, " "));
+  const service = serviceIn(query);
+  if (service) {
+    const thing = oneThing(all, pages, heard.core);
+    // SHIP BISCUIT is a biscuit.
+    const itself = thing && whole(thing) && leftOver(thing.found[0] as Line, lower).length === 0;
+    if (!itself) {
+      const core = hear(service.rest).core;
+      const about = takeApart(core).all.some((w) => !FILLER.has(w)) || /\d{4,}/.test(core) ? oneThing(all, pages, core) : null;
+      const { words } = takeApart(core);
+      // "What time" isn't something by Spare Time.
+      const thing = about?.found[0];
+      const lines = about && thing && whole(about) && (/\d{4,}/.test(core) || words.some((w) => readLine(thing).heads.has(w) || readLine(thing).words.has(w))) ? about.found : [];
+      return { ...NOTHING, kind: "service", facts: service.facts, close: lines, read: query };
+    }
+  }
+
+  const { core } = heard;
+  if (!core) return { ...NOTHING, read: query };
+  const open = !/[\s?.!]$/.test(typed) && lower.endsWith(core);
+  const several = (by = SEPARATE): Found | null => {
+    const each = eachOf(all, pages, core, by);
+    const every = each.length > 0 ? each : heard.full !== core ? eachOf(all, pages, heard.full, by) : [];
+    return every.length > 0 ? { ...NOTHING, kind: "closest", several: every, read: query } : null;
+  };
+
+  let one = oneThing(all, pages, core, open);
+  if (one && whole(one)) {
+    const found = heard.packs ? [...one.found].sort((a, b) => Number(readLine(b).packs === heard.packs) - Number(readLine(a).packs === heard.packs)) : one.found;
+    return { ...NOTHING, kind: "match", lines: found, close: one.close, produce: isProduce(core, true), read: one.as === core ? query : lower.replace(core, one.as) };
+  }
+  if (SEPARATE.test(core)) {
+    const each = several();
+    if (each) return each;
+  }
   // "Imitation crab for california rolls": what it's for doesn't change what it is.
-  const meantFor = one || SEPARATE.test(core) ? "" : (core.match(/^(.+?) (?:for|with|to (?:make|use|put|go)) \S/)?.[1] ?? "");
-  if (meantFor) one = lookUp(all, pages, meantFor, meantFor, false);
-  if (one && (one.found.length === 0 || !one.exact || one.respelled) && SEPARATE.test(core)) {
-    const several = eachOf(all, pages, core);
-    if (several) return done(several);
+  const meantFor = core.match(/^(.+?) (?:for|with|from|to (?:make|use|put|go)) \S/)?.[1];
+  if (!one && meantFor) {
+    const thing = oneThing(all, pages, meantFor);
+    // What it's for stays in the text, so the message has it.
+    if (thing) one = { ...thing, as: core.replace(meantFor, thing.as) };
   }
-  if (one) {
-    if (heard.packs) one.found = [...one.found].sort((a, b) => Number(readLine(b).packs === heard.packs) - Number(readLine(a).packs === heard.packs));
-    return done(one);
+  if (!one && /^[a-z]+(?: [a-z]+){2,}$/.test(core)) {
+    const each = several(/\s+/);
+    if (each) return each;
   }
-  const several = eachOf(all, pages, core) ?? (heard.full !== core ? eachOf(all, pages, heard.full) : null);
-  if (several) return done(several);
-  const started = /^\d{3}$/.test(core) && numbered(all, query, query, true);
-  if (started) return done(started);
-  if (FOR_THE_OFFICE.test(query.toLowerCase())) return done({ found: [], says: "The list can’t answer that. Call us, or ask here.", asides: [], exact: false, office: true });
-
-  const { words } = apart;
-  const tries = words.filter((w) => {
-    if (VAGUE.has(w) || HOW.has(w) || w.length < 4) return false;
-    return all.some((l) => readLine(l).heads.has(w) && readLine(l).flat.includes(` ${w} `));
-  });
-  return done({
-    found: [],
-    says: `Nothing on the list matches ${quoted(thing)}.`,
-    asides: [],
-    exact: false,
-    tries: words.length > 1 ? [...new Set(tries)].reverse().slice(0, 2).map(spoken) : [],
-  });
+  // "Paper straws" are straws. The last word is the thing, and only the ones before it can go.
+  if (!one) {
+    const { words } = takeApart(meantFor ?? core);
+    const last = words[words.length - 1];
+    if (last && words.length > 1 && pages.words.has(last) && !VAGUE.has(last) && !HOW.has(last) && !CARTON.has(last)) {
+      const known = words.filter((w, i) => i === words.length - 1 || pages.words.has(w)).map(spoken).join(" ");
+      const closest = [known, spoken(last)].map((as) => ({ as, r: look(all, pages, as, false) })).find(({ r }) => some(r));
+      if (closest?.r) one = { ...closest.r, as: core };
+    }
+  }
+  const produce = isProduce(core, false);
+  if (!one || one.found.length + one.close.length === 0) return { ...NOTHING, produce, read: query };
+  return { ...NOTHING, kind: "closest", lines: [...one.found, ...one.close], produce, read: one.as && one.as !== core ? lower.replace(core, one.as) : query };
 }
+
+/** Whether a line answers everything that was typed, so the short message is enough. */
+export const answers = (line: Line, typed: string, found?: Found) =>
+  leftOver(line, found?.read ?? typed).length === 0 || shelved(typed.trim().toLowerCase());
+export const asksForClaim = (typed: string, all: Line[]) => {
+  const pages = bookOf(all);
+  return !byName(all, pages, typed.trim()) && needIn(typed, namesLikeRequests(pages), isFood(pages)) !== null;
+};
 
 /** Reads a line ahead of time, so the first search is as quick as the tenth. */
 export function readAhead(line: Line) {

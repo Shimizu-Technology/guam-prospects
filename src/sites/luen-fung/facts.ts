@@ -16,10 +16,11 @@ export const EMAILS = [
   { label: "Accounting", address: "accounting@luenfungent.com" },
 ] as const;
 
-/** The two on Guam. Nothing is published about what the Saipan one does. */
-export const ON_GUAM = [
+/** Their three locations. Only its name is published for the one on Saipan. */
+export const PLACES = [
   { name: "Tamuning main office", what: "General inquiries and purchases" },
   { name: "Harmon distribution center", what: "Franchise produce and ice cream" },
+  { name: "Saipan location", what: "Luen Fung Enterprises (Saipan)" },
 ] as const;
 
 export const HOURS = [
