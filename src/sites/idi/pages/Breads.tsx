@@ -127,7 +127,7 @@ function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: 
 }
 
 function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
-  const { typed, matches, all, several, closest, help, byName, missed } = found;
+  const { typed, matches, all, several, closest, help, byName, maybe, missed } = found;
   const sheet = sheetById(found.sheet ?? null);
   // A bakery sheet follows the breads it belongs with; any other sheet is the better answer, so it leads.
   const card = sheet && <SheetCard sheet={sheet} typed={typed} open={open} />;
@@ -143,6 +143,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
       <div role="status" className="said">
         <h2 tabIndex={-1}>{headline(found)}</h2>
         {missed.length > 0 && <p>Also in your question: {missed.join(", ")}.</p>}
+        {maybe.length > 0 && <p>We can&rsquo;t tell what&rsquo;s in {maybe.length > 1 ? "these, so they’re" : "this one, so it’s"} left out: {maybe.map((b) => b.name).join(", ")}.</p>}
         {byName && <p>We&rsquo;re going by names only. Ask us what&rsquo;s in them.</p>}
       </div>
       {several && whole("Ask about all of this")}

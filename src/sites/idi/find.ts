@@ -3,7 +3,7 @@ import { splitOrder } from "../../kit/order";
 import { unsureWords } from "../../kit/plain";
 import { BREADS, type Bread, type SheetId } from "./data";
 import { digits, limits, marked, MARKS, plain, printed, read, within, type Measure } from "./measure";
-import { ABOUT_BREAD, ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, GOODS, IMPLIES, KIN, KINDS, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
+import { ABOUT_BREAD, ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, GOODS, IMPLIES, KIN, KINDS, MAYBE, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
 
 /**
  * The bread search. Every word typed is either part of an item, an amount, or on one short list of filler.
@@ -31,6 +31,8 @@ export interface Found {
   other?: string;
   /** A flavor was ruled out, and the rows left are only the ones whose names don't say it. */
   byName: boolean;
+  /** Left out because the name doesn't say whether it has the flavor they ruled out. */
+  maybe: Bread[];
   /** Items of an order that no row here is near, in their words. */
   missed: string[];
   /** A diet, allergy or religious need, or a "no" this can't read. IDI's list prints none, so no row is offered beside it. */
@@ -246,7 +248,7 @@ const sortOf = (tokens: Token[]) => (tokens.some((t) => t.means.some((m) => KIND
 /** "Blueberry bagels x" is a no to blueberry bagels; "bagels blueberry x" is a no to blueberry. */
 function crossedOut(said: string): string {
   const words = said.split(/\s+/);
-  const means = (i: number): Token => ({ word: words[i] ?? "", ...mean(words[i] ?? "", false) });
+  const means = (i: number): Token => ({ word: words[i] ?? "", ...mean((words[i] ?? "").toLowerCase(), false) });
   let at = words.length - 1;
   const out = [means(at)];
   if (out[0]?.means.some((m) => KIND_WORDS.has(m)))
@@ -257,7 +259,7 @@ function crossedOut(said: string): string {
 /** Splits the request where it names another thing, and sets aside what it rules out. */
 function parse(typed: string) {
   // "Blueberry 0" and "blueberry x" on an order are a no.
-  const { found, words } = read(typed.replace(/((?:[a-z][a-z'’-]*[ \t]+)*?[a-z'’-]{3,})\s*[:=–-]?\s+[0x✗✘✖❌](?=\s*(?:[,;.)\n]|$))/giu, (_, said: string) => crossedOut(said)));
+  const { found, words } = read(typed.replace(/((?:[a-z][a-z'’-]*[ \t]+)*?[a-z'’-]{3,})\s*[:=–-]?\s+[0x✗✘✖❌](?=\s*(?:[,;.)\n]|$))/giu, (all, said: string, at: number, whole: string) => crossedOut(said) + (/^\s*[,;\n]\s*\S/.test(whole.slice(at + all.length)) ? " ; need" : "")));
   const list = wordsOf(limits(found, words));
   const meant = (word: string, i: number): Token => ({ word, ...mean(word, i === list.length - 1 && !/\s$/.test(typed)) });
   const parts: Token[][] = [[]];
@@ -401,6 +403,14 @@ const ruledOut = (k: Known, bans: Ban[]) =>
     return hasKind(ban) ? words.every((t) => says(k, t)) && ban.sizes.every((m) => fits(k, m)) : words.some((t) => says(k, t)) || ban.sizes.some((m) => fits(k, m));
   });
 
+/** Words that can stand right beside a flavor without making it another thing: "chocolate for the party", "chocolate sticks" is not one. */
+const LINKS = new Set("for to by on at from if when before after until till this next every per and or but with about more extra also pls plz asap tomorrow tonight weekly daily monthly because since so as maybe".split(" "));
+
+const PLACES = new Set("hotel office school party cafe store restaurant shop kitchen church team staff guest customer client kid boss event breakfast lunch dinner brunch meeting truck resort bakery class morning monday tuesday wednesday thursday friday saturday sunday people person good new small little big".split(" "));
+
+/** The name doesn't say the flavor they ruled out, but it may well be in there: "Frosted mini donuts" and chocolate. */
+const mayHave = (k: Known, bans: Ban[]) => bans.some((ban) => !hasKind(ban) && ban.tokens.some((t) => (t.means.length > 0 ? t.means : [single(t.word)]).some((m) => MAYBE[m]?.some((w) => k.says.has(w)))));
+
 /** The rows for one part of the request, best first. */
 function rows(pool: Known[], part: Token[], measures: Measure[], numbers: Measure[]): { proper: Known[]; rest: Known[]; plain: boolean } {
   const said = part.filter((t) => t.means.length > 0 && !t.not);
@@ -435,10 +445,18 @@ function rows(pool: Known[], part: Token[], measures: Measure[], numbers: Measur
   const brands = guarded.filter(branded);
   const other = part.filter((t) => t.means.length === 0 && !FILLER.has(t.word) && !TALK.has(t.word));
   if (guarded.length < said.length && strongs.length === 0) return { proper: [], rest: [], plain: false };
-  if (strongs.length === 0 && brands.length === 0 && other.some((t) => !NEGATION.test(t.word))) return { proper: [], rest: [], plain: false };
+  // "Chocolate milk" and "cheese grater" are other things. "Anything chocolate for a meeting at the Hyatt" is still chocolate.
+  const goods = (t: Token) => KIT_FOODS.has(t.word) || KIT_FOODS.has(single(t.word)) || GOODS.has(single(t.word)) || OTHER_BREADS.has(single(t.word)) || OTHER_AFTER.has(t.word) || OTHER_SALES.test(t.word);
+  const flavor = (t: Token | undefined) => t !== undefined && said.includes(t) && t.means.some((m) => FLAVORS.has(m));
+  const beside = (t: Token) => {
+    const at = part.indexOf(t);
+    // "Our hotel needs something with cinnamon" is an order; "ran out of love for raisin" isn't.
+    return !LINKS.has(t.word) && (flavor(part[at - 1]) || flavor(part[at + 1]) || (part.slice(at).some(flavor) && !ASKING.has(t.word) && !PLACES.has(single(t.word))));
+  };
+  if (strongs.length === 0 && brands.length === 0 && other.some((t) => !NEGATION.test(t.word) && (!said.some(flavor) || goods(t) || beside(t)))) return { proper: [], rest: [], plain: false };
 
   const kinds = said.filter((t) => t.means.some((m) => KIND_WORDS.has(m) || (t.start === true && [...KIND_WORDS].some((s) => s.startsWith(m)))));
-  const firm = said.filter((t) => !t.means.every((m) => SOFT.has(m)) || strongs.length === 0);
+  const firm = said.filter((t) => !t.means.every((m) => SOFT.has(m)) || (strongs.length === 0 && !said.some((x) => x.means.some((m) => FLAVORS.has(m)))));
   const all = pool.filter((k) => said.every((t) => has(k, t)));
   const kindly = (k: Known) => kinds.every((t) => isKind(k, t)) || (kinds.length > 1 && isKind(k, kinds[kinds.length - 1] as Token) && kinds.every((t) => has(k, t)));
   const sized = (k: Known) => measures.every((m) => fits(k, m));
@@ -472,7 +490,7 @@ function rows(pool: Known[], part: Token[], measures: Measure[], numbers: Measur
       rest.push(...sort(pool.filter((k) => count(k) === most && most > 0)));
     }
   }
-  const flavorOnly = strongs.length === 0 && brands.length === 0 && said.every((t) => t.means.every((m) => FLAVORS.has(m)));
+  const flavorOnly = strongs.length === 0 && brands.length === 0 && firm.every((t) => t.means.every((m) => FLAVORS.has(m)));
   return { proper: flavorOnly ? [] : proper, rest: flavorOnly ? [...proper, ...rest] : rest, plain: other.length === 0 && !banned };
 }
 
@@ -483,7 +501,9 @@ function sheetFor(text: string, tokens: Token[], strongs: boolean): SheetId | un
   if (/\bsnacks?\b/.test(text)) return "snack";
   if (tokens.some((t) => OTHER_BREADS.has(single(t.word)) && !t.not) && strongs) return "lechef";
   if (strongs) return undefined;
-  const words = tokens.filter((t) => !FILLER.has(t.word) && !TALK.has(t.word)).map((t) => single(t.word));
+  // "Cheese for a party" is about cheese.
+  const until = tokens.findIndex((t, i) => /^(?:for|by|at|on|before|until|till)$/.test(t.word) && tokens.slice(0, i).some((x) => FOODS.has(single(x.word))));
+  const words = tokens.slice(0, until < 0 ? undefined : until).filter((t) => !FILLER.has(t.word) && !TALK.has(t.word)).map((t) => single(t.word));
   const guess = (w: string) => (FOODS.has(w) || VOCAB.has(w) || known(w) ? w : (nearest(w, FOODS.keys()) ?? nearest(w, OTHER_BREADS) ?? w));
   const read = words.map(guess);
   const food = (w: string) => FOODS.has(w) || DESCRIBE.has(w) || CUTS.has(w) || SHEET_NAMES.some(([, re]) => re.test(w));
@@ -507,7 +527,11 @@ const uniq = (list: Known[]) => [...new Set(list)].map((k) => k.bread);
  */
 const wanted = (text: string) => parse(text).parts.flat().filter((t) => !t.not && t.means.length > 0).length;
 function chunks(typed: string): string[] {
-  const pieces = splitOrder(typed, { names: NAMES });
+  // "Croissants, no blueberry 1 case bagels": the "no" ends where the next amount starts.
+  const pieces = splitOrder(typed, { names: NAMES }).flatMap((piece) => {
+    const [, no, next] = /^(\W*(?:no|not|without|w\/o|minus)\b\D*?)\s+(\d+ ?(?:x\b|cs|case|box|bag|pack|pkg|tray|dz|doz|lb|ea\b)\w*\b.*)$/is.exec(piece) ?? [];
+    return no && next ? [no, next] : [piece];
+  });
   if (pieces.length < 2) return [typed];
   const out: string[] = [];
   let at = 0;
@@ -537,11 +561,20 @@ function chunks(typed: string): string[] {
     else if (bans.length > 0 && (!joined || last)) last = last ? `${last} and ${piece}` : piece;
   }
   if (out.length < 2) return [typed];
-  return out.map((c, i) => `${first}${c}${last && i < out.length - 1 ? `, ${last}` : ""}`);
+  const end = last ? parse(last).bans : [];
+  return out.map((c, i) => `${first}${c}${last && i < out.length - 1 && !end.some((ban) => !hasKind(ban) && asksFor(parse(c), ban)) ? `, ${last}` : ""}`);
+}
+
+/** Whether an item of the order asks for the very thing another one rules out. */
+function asksFor({ parts }: Parsed, ban: Ban): boolean {
+  const wanted = new Set(parts.flat().flatMap((t) => (t.not ? [] : t.means)));
+  const asked = (t: Token) => (t.means.length > 0 ? t.means : [single(t.word)]).some((m) => wanted.has(m) || (IMPLIES[m] ?? []).some((w) => wanted.has(w)));
+  const out = ban.tokens.filter((t) => t.means.length > 0 || single(t.word) in IMPLIES);
+  return hasKind(ban) ? out.every(asked) : out.some(asked);
 }
 
 function match(typed: string): Found {
-  const nothing: Found = { typed, matches: [], all: false, several: false, closest: [], byName: false, need: true, missed: [] };
+  const nothing: Found = { typed, matches: [], all: false, several: false, closest: [], byName: false, maybe: [], need: true, missed: [] };
   const whole = parse(typed);
   const cut = whole.bans.length > 0 || whole.unread ? chunks(typed) : [typed];
   const each = cut.length > 1 ? cut.map(parse) : [whole];
@@ -552,7 +585,13 @@ function match(typed: string): Found {
     const { help } = lookUp(typed, whole);
     return help && !named ? { ...nothing, need: false, help } : nothing;
   }
-  const found = each.length === 1 ? lookUp(typed, whole) : together(typed, cut.map((c, i) => lookUp(c, each[i] as Parsed)));
+  // "2 cases croissants, no blueberry, and 1 case bagels": no blueberry anywhere, unless one of them asks for it.
+  const orders = each.map((p, i) => ({ ...p, bans: [...p.bans, ...each.flatMap((q, j) => (i === j ? [] : q.bans.filter((ban) => ban.tokens.length > 0 && !asksFor(p, ban))))] }));
+  const look = (every: boolean) => (each.length === 1 ? lookUp(typed, whole, every) : together(typed, cut.map((c, i) => lookUp(c, orders[i] as Parsed, every))));
+  const listed = look(false);
+  const shown = [...listed.matches, ...listed.closest];
+  const every = each.some((p) => p.bans.length > 0) ? look(true) : listed;
+  const found = { ...listed, maybe: [...every.matches, ...every.closest].filter((b) => !shown.includes(b) && orders.some((p) => mayHave(LIST.find((k) => k.bread === b) as Known, p.bans))) };
   if (found.matches.length + found.closest.length === 0) return (whole.bans.length > 0 || whole.measures.some((m) => m.limit)) && !found.sheet && !found.help ? nothing : found;
   return { ...found, missed: missed(typed, [...found.matches, ...found.closest]) };
 }
@@ -591,8 +630,12 @@ export function find(typed: string): Found {
 function together(typed: string, all: Found[]): Found {
   const first = <K extends "sheet" | "help" | "other">(k: K): Found[K] => all.find((f) => f[k] !== undefined)?.[k];
   const closest = [...new Set(all.flatMap((f) => [...f.matches, ...f.closest]))];
-  return { typed, matches: [], all: false, several: true, closest, byName: all.some((f) => f.byName), need: false, missed: [], sheet: first("sheet"), named: all.some((f) => f.named === true), help: closest.length > 0 ? undefined : first("help"), other: closest.length > 0 ? undefined : first("other") };
+  return { typed, matches: [], all: false, several: true, closest, byName: all.some((f) => f.byName), maybe: [], need: false, missed: [], sheet: first("sheet"), named: all.some((f) => f.named === true), help: closest.length > 0 ? undefined : first("help"), other: closest.length > 0 ? undefined : first("other") };
 }
+
+const PACKED = /^(?:case|cs|box|bag|tray|pack|package|pkg|carton|ctn|pallet|sleeve|lb|pound|oz|ea|each|dozen|pc|piece)e?s?$/;
+/** What can follow an amount without being an item: "3 cases asap", "2 boxes tomorrow". */
+const NOT_GOODS = /^(?:asap|urgent\w*|today|tomorrow|tmrw|tonight|mornings?|afternoon|evening|noon|weeks?|weekly|months?|monthly|days?|daily|max|min|minimum|maximum|total|more|extra|again|maybe|possible|same|usual|pax|people|persons?|guests?|kids)$/;
 
 /** The items of an order that found no row, in their own words, so none is dropped silently. */
 function missed(typed: string, shown: Bread[]): string[] {
@@ -601,11 +644,13 @@ function missed(typed: string, shown: Bread[]): string[] {
   const out = new Set(parse(typed).bans.flatMap((b) => b.tokens.flatMap((t) => t.means)));
   const tidy = (piece: string) => piece.replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, "");
   // Only foods and goods, or something with an amount. A greeting, a name or a question about pick-up isn't a missing item.
-  const thing = (piece: string) => {
-    const { measures, parts } = parse(piece);
+  const thing = (whole: string) => {
+    const { measures, parts } = parse(whole.replace(/(?<=\w\s)\b(?:for|to|by|at|before)\b.*$/is, ""));
     const words = parts.flat().map((t) => t.word).filter((w) => !FILLER.has(w) && !TALK.has(w) && !ASKING.has(w));
     const known = (w: string) => KIT_FOODS.has(w) || KIT_FOODS.has(single(w)) || FOODS.has(single(w)) || OTHER_BREADS.has(single(w)) || GOODS.has(single(w)) || OTHER_SALES.test(w);
-    return words.some(known) || (measures.some((m) => m.type === "amount") && words.some((w) => w.length > 2 && unsureWords(w, ours).length > 0));
+    // "Box", left over from "12 pkg / box", is how something is packed.
+    if (words.every((w) => PACKED.test(w))) return false;
+    return words.some(known) || (measures.some((m) => m.type === "amount") && !words.some((w) => WEEKDAY.test(w) || NOT_GOODS.test(w)));
   };
   return pieces.filter((piece) => {
     if (!thing(piece)) return false;
@@ -626,12 +671,12 @@ const RAW = /dough|batter|^puff pastry/i;
 /** "Ready to eat muffins", "only baked croissants". Asking whether something comes baked isn't this, and neither is "unbaked". */
 const MADE = /\bready (?:to eat|made)\b|(?<!\b(?:not|un|half|par|be|or|is|are|it|they|get) )\bbaked\b(?! (?:or|from|by|in|at|off|here)\b)/;
 
-function lookUp(typed: string, { measures, text, parts, bans, loose, again }: Parsed): Found {
+function lookUp(typed: string, { measures, text, parts, bans, loose, again }: Parsed, all = false): Found {
   const tokens = parts.flat();
   const unmade = /\bunbaked\b|\bready to bake\b/.test(text);
   const made = MADE.test(text) && !tokens.some((t) => /^(?:dough|batter)/.test(t.word));
   const bounds = measures.filter((m) => m.limit);
-  const pool = LIST.filter((k) => !ruledOut(k, bans) && !(made && RAW.test(k.bread.name)) && !(unmade && !RAW.test(k.bread.name)) && bounds.every((m) => fits(k, m)));
+  const pool = LIST.filter((k) => !ruledOut(k, bans) && (all || !mayHave(k, bans)) && !(made && RAW.test(k.bread.name)) && !(unmade && !RAW.test(k.bread.name)) && bounds.every((m) => fits(k, m)));
   const sizes = measures.filter((m) => m.type === "size");
   const amounts = measures.filter((m) => m.type === "amount");
   const numbers = measures.filter((m) => m.type === "number");
@@ -647,7 +692,7 @@ function lookUp(typed: string, { measures, text, parts, bans, loose, again }: Pa
   // "Bagels, milk" isn't bagel milk, so what was between them stays between them.
   const joined = rows(pool, parts.flatMap((p, i) => (i === 0 ? p : [{ word: "", means: [] }, ...p])), sizes.length > 0 ? sizes : [], numbers);
   const everything = parts.length > 1 && !again && LIST.some((k) => tokens.filter((t) => t.means.length > 0 && !t.not).every((t) => has(k, t)));
-  if (parts.length < 2 || everything) ({ proper, rest, plain: whole } = joined);
+  if (parts.length < 2 || (everything && joined.proper.length + joined.rest.length > 0)) ({ proper, rest, plain: whole } = joined);
   else {
     const split = parts.map((p) => rows(pool, p, parts.length > 1 ? [] : sizes, []));
     rest = split.flatMap((s) => [...s.proper, ...s.rest]);
@@ -687,6 +732,7 @@ function lookUp(typed: string, { measures, text, parts, bans, loose, again }: Pa
     help: help === "hours" || (!strongs && !sheet) ? help : undefined,
     other: help ? undefined : other,
     byName: flavorOut && found,
+    maybe: [],
     need: false,
     missed: [],
   };

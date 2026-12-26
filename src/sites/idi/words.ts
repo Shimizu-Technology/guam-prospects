@@ -167,12 +167,19 @@ export const REAL = list(
 );
 
 /** Things people order beside food. With the foods, they're what an unanswered part of an order is worth naming for. */
-export const GOODS = list("napkin towel tissue cup plate bowl lid straw fork spoon knife utensil glove foil wrap container bag box tray");
+export const GOODS = list(
+  "napkin towel tissue cup plate bowl lid straw fork spoon knife utensil glove foil wrap container bag box tray candle tablecloth soap bleach detergent " +
+    "rice noodle ramen pasta spaghetti macaroni flour sugar salt pepper oil vinegar sauce ketchup mustard mayo mayonnaise dressing syrup jam jelly honey spice soup broth cereal oatmeal bean lentil spam corned jerky " +
+    "milk cream yogurt juice soda coke pepsi sprite water tea coffee beer wine drink ice creamer popsicle gelato ube kimchi tofu lumpia dumpling pizza taco burrito nacho fry fries nugget patty burger salad snack chip cracker popcorn candy gum",
+);
 
 export const MONTHS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 
 /** Leaving one of these out also leaves out the names that all but say it. */
 export const IMPLIES: Record<string, string[]> = { chocolate: ["fudge", "oreo", "brownie"], sesame: ["everything"], cheese: ["cheesecake"], fruit: ["blueberry", "banana", "apple", "raisin"], berry: ["blueberry"] };
+
+/** Names that don't say a flavor many of them have. With that flavor ruled out, these are left out and the page says why. */
+export const MAYBE: Record<string, string[]> = { chocolate: ["frosted", "snowball", "tiramisu"], almond: ["claw"] };
 
 /** Eggs, meat and seafood. IDI's own sign-up form lists them; this page's list is breads and pastries. */
 export const OTHER_SALES =
