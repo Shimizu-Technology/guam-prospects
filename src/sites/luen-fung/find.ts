@@ -1469,8 +1469,6 @@ function clausesOf(text: string, pages: Book): Clause[] {
     return said ? { ...clauseOf(said, pages), typed: part, said } : clauseOf(part, pages);
   });
   if (hello) clauses.unshift({ typed: hello.trim(), search: "", name: hello.trim(), out: [], note: true });
-  // "Oysters, no shell": the shell goes with the oysters.
-  if (clauses.length > 1) for (const c of clauses) if (/^(?:(?:and )?(?:head|shell|tail|skin|bone) off ?)+$/.test(withoutParts(c.typed.toLowerCase().replace(/[^a-z/ ]/g, "").trim())) && /\b(?:no|without|minus|w\/o)\b/i.test(c.typed)) c.note = true;
   // "Cheese, need 2 cases": how many, of the cheese.
   if (clauses.length > 1) for (const c of clauses) if (c.typed.toLowerCase().replace(HOW_MANY, " ") !== c.typed.toLowerCase() && !/\d/.test(c.typed.toLowerCase().replace(HOW_MANY, " ")) && takeApart(c.typed.toLowerCase().replace(HOW_MANY, " ")).all.every((w) => FILLER.has(w) || WANTING.has(w))) c.note = true;
   const refuses = clauses.map((c) => c.out.some((is) => is !== NOT_LISTED) || (c.note && cutsNot(c.typed).length + opposites(c.typed).length > 0));

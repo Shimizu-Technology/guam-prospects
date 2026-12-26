@@ -52,11 +52,9 @@ const COUNTS = spanning(listOf(`(?:(?:size|count) )?${RANGE}`));
 const CUT_THEN = new RegExp(`\\b(?:(?:do not|don'?t|dont|never) (?:want|need|like|send|give|bring|use)(?: (?:me|us))?|leave out|skip|avoid|no need for|not looking for|instead of|rather than|other than) ${THE}(${PART}[- ]?(?:on|off|in|less)|boneless|skinless|headless)(?= [a-z]{4})`, "g");
 /** "Skin-free", "shell free". */
 const CUT_FREE = /[- ,]*\b(skin|shell|bone|head|tail)[- ]free\b/g;
-/** "Short ribs, bone in only" and "chicken thighs - boneless" say how the item before comes. */
-const CUT_ONLY = new RegExp(`(?<=[a-z]{3})[ \\t]*(?:[,;:(\\n–—]| -)[ \\t\\n]*${SOFT}((?:head|shell|tail|skin|rind|bone)[- ]?(?:on|off|in|less)|boneless|skinless|headless|peeled)(?: (?:only|one|ones|kind|if possible))*${DONE}`, "g");
 const LITES = spanning(listOf(LIGHT));
 /** "Regular only", "just the plain kind". */
-const REGULAR = new RegExp(`(?:^|(?<=[a-z0-9)])[ \\t]*[,;:.(\\n–—]+[ \\t\\n]*|(?<=[a-z0-9)])[ \\t]+(?=(?:[a-z]+ ){1,4}only\\b))${SOFT}${PLAIN}${DONE}`, "g");
+const REGULAR = new RegExp(`(?:^|(?<=[a-z0-9)])[ \\t]*[,;:.(\\n–—]+[ \\t\\n]*|(?<=[a-z0-9)])[ \\t]+-+[ \\t]+|(?<=[a-z0-9)])[ \\t]+(?=(?:[a-z]+ ){1,4}only\\b))${SOFT}${PLAIN}${DONE}`, "g");
 const BUT_NO = new RegExp(`(?<=[a-z0-9)])(?<!\\b(?:anything|nothing|everything|all|any))[ ,;\\t\\n]*[ ,;\\t\\n]but +(?:(?:please|pls|just|definitely|also|with|i|we) +)*(?=(?:no|not|without|minus|leave out|skip|hold|don'?t|do not|never)\\b)`, "g");
 
 export type Is = (line: Line) => boolean;
@@ -128,8 +126,8 @@ export function readNoes(typed: string, regular: (before: string) => boolean): R
   take(CUTS, (what) => ({ read: (what.match(new RegExp(CUT, "g")) ?? []).map(said).join("") }));
   take(CUT_THEN, (what) => ({ read: said(what) }));
   take(CUT_FREE, (what) => ({ read: said(what) }));
-  // "Shrimp, headless, 1 case ribs": only where there's an item before it, on the same line or the last.
-  take(CUT_ONLY, (what) => ({ read: ` ${what}` }));
+  // "Bone in only" is the bone in.
+  take(/(?<=\b(?:head|shell|tail|skin|rind|bone)[- ]?(?:on|off|in|less)|\b(?:boneless|skinless|headless|peeled)) only\b/g, () => ({ read: "" }));
   const lighter = new RegExp(LIGHTER);
   take(REGULAR, (_, before) => (!/[a-z]{3}/.test(before) ? null : regular(before) ? { read: " regular" } : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   take(/\b(?:regular|normal) (?=(soy sauce|shoyu|sodas?|colas?|coke|pepsi|sprite|milk|mayo(?:nnaise)?|ketchup|coffee|salt|syrup)\b)/g, (thing) => (regular(thing) ? null : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
