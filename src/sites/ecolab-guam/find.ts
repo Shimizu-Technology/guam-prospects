@@ -462,13 +462,25 @@ function doubts(asked: string, repair: boolean): string[] {
   const aboutIt = said.some((s) => !isListed(s.text) && /\b(?:i|im|ive|we|were|weve|they|he|she|it|its|us|them|what a|dont|doesnt|didnt|cant|wont)\b/.test(s.text));
   // "Force" by itself is nothing we list. In "Orange Force" it's part of the name.
   const inName = new Set(namedIn(wish).flatMap(({ says }) => plain(says).split(" ")));
-  return unsureWords(
-    text,
-    knows,
-    aboutIt ? [text] : said.map((s) => s.text),
-    (part) => inName.has(part) || isListed(part),
-  );
+  const listed = new Map<string, boolean>();
+  const holds = (part: string) => {
+    if (!listed.has(part)) listed.set(part, inName.has(part) || isListed(part));
+    return listed.get(part)!;
+  };
+  const found = unsureWords(text, knows, aboutIt ? [text] : said.map((s) => s.text), holds);
+  if (found.length > 0) return found;
+  // "Got burned on hand soap last time" reads the same as "got burned on bleach last time".
+  const short = text.replace(LONG_NAMES, "item");
+  return short === text ? [] : unsureWords(short, knows, [short], (part) => /\bitem\b/.test(part) || holds(part));
 }
+/** Everything here that takes more than one word to say, longest first. */
+const LONG_NAMES = new RegExp(
+  `\\b(?:${[...new Set(PRODUCTS.flatMap((p) => [p.name, ...(p.names ?? []), ...(SHORT[p.id] ?? []), ...WORDS[p.id]!.is]).map(spell))]
+    .filter((says) => says.includes(" "))
+    .sort((a, b) => b.length - a.length)
+    .join("|")})s?\\b`,
+  "g",
+);
 
 /** "What do you sell", "menu", "show me everything you got". */
 const BROWSING = new RegExp(

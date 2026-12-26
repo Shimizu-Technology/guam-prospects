@@ -41,7 +41,7 @@ export const highTemp = (text: string) => HIGH_TEMP.test(text) && !/\blaundry\b/
 const BY_HAND =
   /\b(?:soft ?serve|ice cream machines?|compartments?|tables?|tabletops?|counters?|countertops?|bottles?|spray\w*|buckets?|pails?|wip(?:e|es|ing)|mop\w*|floors?|sinks?|cutting boards?|surfaces?|cloths?|rags?|shel(?:f|ves)|walls?|chairs?|menus?|ice machines?|salad bars?|buffets?|sneeze guards?|fridges?|refrigerators?|coolers?|slicers?|toilets?|bathrooms?|restrooms?|by hand)\b/;
 /** "5 gallon bucket" and "2 pails" are only how it's sold. */
-export const byHand = (text: string) => BY_HAND.test(text.replace(/\b\d+ ?(?:g|gal|gals|gallons?)? ?(?:buckets?|pails?|bottles?|jugs?)\b|\bpails? of\b/g, " "));
+export const byHand = (text: string) => BY_HAND.test(text.replace(/\bon (?:my|our|the|your) shel(?:f|ves)\b/g, " ").replace(/\b\d+ ?(?:g|gal|gals|gallons?)? ?(?:buckets?|pails?|bottles?|jugs?)\b|\bpails? of\b/g, " "));
 
 /** "4 oasis 2 orange force 1 stainless": every number starts a line, when there's more than one and nothing is measured. */
 const STARTS = /(?<![\p{L}\p{N}.,/×x#-]|\bomega )(?!1(?:46|37)\b)\d{1,3}\s+(?!(?:x|by|and|or|for|with|the|to|per|gals?|gallons?|oz|ounces?|ppm|lbs?|inch(?:es)?|lit(?:er|re)s?|comp(?:artments?)?|bays?|basins?|sinks?|racks?|doors?|tanks?|degrees?|people|persons?|guests?|(?:bath|rest)?rooms?|kitchens?|restaurants?|stores?|machines?|days?|weeks?|months?|years?|percent|cases?|cs|ctns?|cartons?|boxe?s?|bx|ea|each|pcs|pieces?|packs?|pks?|pails?|buckets?|drums?|jugs?|bottles?|rolls?|dozens?|dz|doz)\b)(?=\p{L}{3})/giu;
