@@ -42,11 +42,11 @@ const FOODS = new Set(
 const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg".split(" "));
 
 const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
-  "vegan vegetarian pescatarian gluten meatless").split(" ");
+  "vegan vegetarian pescatarian gluten meatless muslim islamic jewish hindu jain passover ramadan").split(" ");
 /** Real words one slip away from a word above. */
-const NOT_SUITABLE = new Set(["vegas", "began", "energy", "alleged", "glutes", "median"]);
+const NOT_SUITABLE = new Set(["vegas", "began", "energy", "alleged", "glutes", "median", "muslin", "hind", "jean", "jeans", "jains"]);
 
-const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "sin"]);
+const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "contain", "contains", "include", "includes"]);
 const NEGATED = new Set(["dont", "doesnt", "cant", "cannot", "wont", "didnt", "isnt", "shouldnt", "mustnt", "arent"]);
 /** Words that can stand between "no" and the food. */
@@ -63,6 +63,7 @@ function fold(text: string): string[] {
     .toLowerCase()
     .replace(/\bw\s?\/\s?o\b/g, "without")
     .replace(/['’‘`´]/g, "")
+    .replace(/\bf+r+e+\b/g, "free")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
     .split(" ")
@@ -158,8 +159,12 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     const next = words[i + 1] ?? "";
     // "no shellfish", "without pork or beef". Not "no 10 can", "no more beef" or "no eggs left": those are running out.
     if (NO.has(word) && next !== "more" && !words.slice(i, i + 5).includes("left")) avoid = takeFrom(i + 1) || avoid;
-    // "chicken, not pork". Not "fresh, not frozen tuna" or "rice, not sushi rice".
-    if (word === "not" && FOODS.has(single(next))) avoid = takeFrom(i + 1) || avoid;
+    // "chicken, not pork", "ham, not salami". Not "fresh, not frozen tuna" or "rice, not sushi rice".
+    if (word === "not" && (FOODS.has(single(next)) || (food[i + 1] && !food[i + 2]))) avoid = takeFrom(i + 1) || avoid;
+    // "hotdogs that aren't pork". Not "why isn't chicken on your list".
+    if (/^(?:arent|isnt)$/.test(word) && i > 0 && !/^(?:why|how)$/.test(words[i - 1] ?? "")) avoid = takeFrom(i + 1) || avoid;
+    // "hold the pork", "leave out the egg". Not "hold the chicken until Friday".
+    if ((/^(?:hold|skip|remove)$/.test(word) || (word === "out" && /^(?:leave|leaving|left)$/.test(words[i - 1] ?? ""))) && !words.some((later) => /^(?:until|till|til|for|order)$/.test(later))) avoid = takeFrom(i + 1) || avoid;
     // "does 000826 contain wheat", "is there egg in the noodles"
     if (word === "contain" || word === "contains" || (word === "there" && /^(?:is|are)$/.test(words[i - 1] ?? "") && words.slice(i + 2, i + 6).includes("in"))) contents = takeFrom(i + 1) || contents;
     // "any nuts in the cadbury". Not "any shrimp in stock".
@@ -168,8 +173,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "do not want fish"
     if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next)) avoid = takeFrom(i + 2) || avoid;
-    // "anything but shrimp", "other than pork"
-    if ((word === "but" && /^(?:any|every)(?:thing)?$/.test(words[i - 1] ?? "")) || (word === "than" && words[i - 1] === "other")) avoid = takeFrom(i + 1) || avoid;
+    // "anything but shrimp", "all meat but pork", "other than pork"
+    if ((word === "but" && [words[i - 1], words[i - 2]].some((before) => /^(?:all|(?:any|every)(?:thing)?)$/.test(before ?? ""))) || (word === "than" && words[i - 1] === "other")) avoid = takeFrom(i + 1) || avoid;
     if (word === "free") {
       // "free of nuts", "free from dairy"
       if ((next === "of" || next === "from") && takeFrom(i + 2)) avoid = true;
