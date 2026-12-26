@@ -11,7 +11,7 @@ function Row({ product: p, found, ask }: { product: Product; found?: Found; ask:
   const detail = [p.kinds?.join(", "), pack(p)].filter(Boolean).join(" · ");
   return (
     <li>
-      <button type="button" onClick={() => ask(askAbout(p, found))}>
+      <button type="button" onClick={() => ask(askAbout(p, found?.text))}>
         <strong>{p.name}</strong>
         <span className="mbi-row-meta">
           {p.brand !== p.name && <span className="mbi-row-brand">{p.brand || "Ask which cuts and case weights"}</span>}
@@ -178,8 +178,8 @@ export function RangePage() {
 
   let status = hour ? `${hour.name}: ${items.length} listings ${POSTS}.` : EVERYTHING;
   if (found) {
-    if (found.whole) status = `${items.length} ${items.length === 1 ? "match" : "matches"} for “${typed}”.`;
-    else if (items.length + like.length > 0) status = `Closest matches for “${typed}”.`;
+    if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
+    else if (items.length + like.length > 0) status = "These come closest. Your question goes as you typed it.";
     else if (found.service) status = "";
     else status = found.untold ? "We can’t tell from here. Ask us." : "We couldn’t match that wording. Ask us.";
   }

@@ -46,7 +46,7 @@ export function ContactPage() {
                 </dd>
               </div>
             </dl>
-            <button type="button" className="mbi-button" onClick={() => ask({ title: "Write to MBI", about: [["About", "A general question"]], question: "", island: place.island })}>
+            <button type="button" className="mbi-button" onClick={() => ask({ title: "Ask a question", about: [], question: "", island: place.island })}>
               Write to {place.island === "guam" ? "Guam" : "Saipan"}
             </button>
           </section>

@@ -156,10 +156,6 @@
   #mbi-island-note:not(:empty) {
     margin-top: 8px;
   }
-  /* The label goes above their words in the finished message. In the form, "Your question" already says it. */
-  .kit-rows > div:has(> dd:empty) {
-    display: none;
-  }
   .mbi-island :focus-visible {
     outline: none;
     box-shadow: none;

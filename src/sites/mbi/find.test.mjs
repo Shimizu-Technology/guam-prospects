@@ -4,13 +4,12 @@ import fs from "node:fs";
 import test from "node:test";
 import { CASES } from "./find.cases.mjs";
 import { find } from "./find.ts";
-import { askAbout, askFor, FILLER, fullName, LEAD_IN } from "./message.ts";
+import { askAbout, askFor, fullName, onlyItsName } from "./message.ts";
 import { placeIn } from "./places.ts";
 
 const products = JSON.parse(fs.readFileSync(new URL("./products.json", import.meta.url), "utf8"));
 const ids = (list) => list.map((p) => p.id).sort();
-const lines = (ask) => [...ask.about.map(([label, value]) => `${label}: ${value}`), ask.question].join("\n").replaceAll("\u00a0", " ");
-const SHORT = /^(?:Is this in stock, and what’s the price\?|Which (?:fish|cuts of (?:poultry|US beef)) do you have in stock, and what’s the price\?)$/;
+const STANDARD = /^(?:Is this in stock, and what’s the price\?|Which (?:fish|cuts of (?:poultry|US beef)) do you have in stock, and what’s the price\?)$/;
 
 test("every case names products that exist", () => {
   const known = new Set(products.map((p) => p.id));
@@ -27,26 +26,7 @@ for (const [typed, found, like, respelled] of CASES) {
   });
 }
 
-/* ---------- the lost-words test ---------- */
-// Reads words its own way, not with message.ts, so a mistake there can't hide here.
-const plain = (text) =>
-  text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f'’.,]/g, "")
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/(\d)\s*(?:fl\s*)?(oz|ounces?|lbs?|pounds?|g|kg|ml|l|liters?|ct|pk|packs?|pieces?|sticks?)\b/g, "$1 $2")
-    .replace(/[^\p{L}\p{N}#%$]+/gu, " ")
-    .trim()
-    .split(" ")
-    .filter(Boolean);
-const base = (w) => w.length < 3 ? w : w.replace(/^(?:ounces?)$/, "oz").replace(/^(?:lbs|pounds?)$/, "lb").replace(/^liters?$/, "l").replace(/^packs?$/, "pk").replace(/ies$/, "y").replace(/(?<=ss|sh|ch|x)es$/, "").replace(/(?<=[^s])s$/, "");
-const lost = (typed, message, started) => {
-  const kept = plain(message).map(base);
-  const words = plain(typed.replace(LEAD_IN, " ")).map(base);
-  return words.filter((w, i) => !FILLER.has(w) && !kept.includes(w) && !(started && i === words.length - 1 && kept.some((k) => k.startsWith(w))));
-};
-
+/* ---------- the lost-words test: what they typed is the question ---------- */
 const LEFT = [
   "by Jan 15", "12/31", "for the 5th",
   "for 300 people", "without shells", "every week", "by Friday", "and rice", "contain peanuts", "no onions", "not frozen", "price", "delivered to Saipan", "under $5", "in glass", "20 lb",
@@ -65,49 +45,43 @@ const SEARCHES = [
   ]),
 ];
 
-test(`no typed word is lost, in ${SEARCHES.length} searches and every message each can send`, () => {
+test(`what they typed is the question, in ${SEARCHES.length} searches and every message each can send`, () => {
   const failures = [];
   let messages = 0;
+  let plain = 0;
   for (const typed of SEARCHES) {
     const got = find(products, typed);
     for (const p of [...got.items, ...got.like]) {
-      const ask = askAbout(p, got);
-      const gone = lost(typed, lines(ask), got.started);
+      const { question, about } = askAbout(p, got);
       messages += 1;
-      if (gone.length > 0) failures.push(`${typed} → ${p.id}: lost ${gone.join(", ")}`);
-      // Two kinds of message and no third: the short one, or exactly what was typed, with nothing added.
-      if (ask.question !== typed && !SHORT.test(ask.question)) failures.push(`${typed} → ${p.id}: rewritten as ${ask.question}`);
-      if (ask.about.some(([label]) => label === "Looking for")) failures.push(`${typed}: a "Looking for" row`);
+      if (JSON.stringify(about) !== JSON.stringify([["Item", fullName(p)]])) failures.push(`${typed} → ${p.id}: rows ${JSON.stringify(about)}`);
+      if (question === typed) continue;
+      // The one exception, checked here by letters alone: nothing but this item's own name, give or take a slip.
+      plain += 1;
+      const name = fullName(p).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").split(" ");
+      const strange = typed.toLowerCase().normalize("NFC").replace(/['’]/g, "").split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !/^(?:and|n|s)$/.test(w) && !name.some((n) => n.startsWith(w.slice(0, 2))) && !name.join("").includes(w));
+      if (!STANDARD.test(question) || strange.length > 0) failures.push(`${typed} → ${p.id}: became “${question}”`);
     }
-    if (askFor(typed).question !== typed || askFor(typed).about.some(([label, value]) => label !== "Question from the website" || value)) failures.push(`${typed}: asked with a template`);
+    const general = askFor(typed);
+    if (general.question !== typed || general.about.length > 0 || general.title !== "Ask a question") failures.push(`${typed}: not as typed`);
   }
-  console.log(`${SEARCHES.length} searches, ${messages} messages, ${failures.length} with a lost or rewritten word`);
+  console.log(`${SEARCHES.length} searches, ${messages} messages, ${plain} with the plain question, ${failures.length} wrong`);
   assert.deepEqual(failures.slice(0, 40), []);
 });
 
-test("the short message says which one and how many, and nothing they didn't say", () => {
-  const say = (typed, id) => lines(askAbout(products.find((p) => p.id === id), find(products, typed)));
-  assert.equal(say("10 cases of ketchup", "heinz-tomato-ketchup"), "Product: Heinz Tomato ketchup\nQuantity: 10 cases\nIs this in stock, and what’s the price?");
-  assert.equal(say("sunkist mango juice small carton", "sunkist-juice-small-carton"), "Product: Sunkist Juice, small carton\nKind: Mango\nIs this in stock, and what’s the price?");
-  assert.equal(say("16 oz butter", "anchor-pure-new-zealand-butter-unsalted"), "Product: Anchor Pure New Zealand butter, unsalted\nPack: 16 oz (454 g)\nIs this in stock, and what’s the price?");
-  assert.equal(say("2 lb butter", "anchor-pure-new-zealand-butter-unsalted"), "Closest listed: Anchor Pure New Zealand butter, unsalted, 16 oz (454 g)\nQuestion from the website: \n2 lb butter");
-  assert.equal(say("8 pack bar soap", "dial-bar-soap"), "Product: Dial Bar soap, 3 pack and 8 pack\nQuestion from the website: \n8 pack bar soap");
-  assert.equal(say("ketchup for 300 people", "heinz-tomato-ketchup"), "Product: Heinz Tomato ketchup\nQuestion from the website: \nketchup for 300 people");
-  assert.equal(say("chicken thighs", "poultry"), "Closest listed: Poultry\nQuestion from the website: \nchicken thighs");
+test("the plain question only when they typed the item's own name", () => {
+  const says = (typed, id) => askAbout(products.find((p) => p.id === id), find(products, typed)).question;
+  for (const [typed, id] of [["ketchup", "heinz-tomato-ketchup"], ["Heinz", "heinz-tomato-ketchup"], ["kechup", "heinz-tomato-ketchup"], ["ketch", "heinz-tomato-ketchup"], ["anchor buttr unsalted", "anchor-pure-new-zealand-butter-unsalted"], ["butter, unsalted", "anchor-pure-new-zealand-butter-unsalted"]]) assert.match(says(typed, id), STANDARD, typed);
+  for (const [typed, id] of [
+    ["10 cases of ketchup", "heinz-tomato-ketchup"], ["ketchup?", "heinz-tomato-ketchup"], ["do you have ketchup", "heinz-tomato-ketchup"], ["ketchup for 300 people", "heinz-tomato-ketchup"], ["no ketchup", "heinz-tomato-ketchup"], ["catsup packets", "heinz-tomato-ketchup"],
+    ["sunkist mango juice small carton", "sunkist-juice-small-carton"], ["16 oz butter", "anchor-pure-new-zealand-butter-unsalted"], ["2 lb butter", "anchor-pure-new-zealand-butter-unsalted"], ["salted butter", "anchor-pure-new-zealand-butter-unsalted"], ["butter and ketchup", "heinz-tomato-ketchup"],
+    ["8 pack bar soap", "dial-bar-soap"], ["chicken thighs", "poultry"], ["I sell Anchor butter", "anchor-pure-new-zealand-butter-unsalted"], ["10 Funfetti light ice cream cups", "nestle-funfetti-light-ice-cream-cups"], ["gum Jan 15", "extra-refreshers-gum"], ["10 cases of ketchup and 5 cases of bbq sauce", "heinz-tomato-ketchup"],
+  ]) assert.equal(says(typed, products.some((p) => p.id === id) ? id : products.find((p) => p.is.includes("gum")).id), typed);
 });
 
-test("a date is never a quantity or a size", () => {
-  for (const typed of ["gum Jan 15", "gum 1/15", "gum by the 15th", "gum 15 Jan"]) {
-    const got = find(products, typed);
-    assert.equal(got.items.length, 2, typed);
-    for (const p of got.items) assert.ok(askAbout(p, got).question.startsWith(typed) && !lines(askAbout(p, got)).includes("Quantity"), typed);
-  }
-});
-
-test("each quantity stays with its own item, or the whole text goes as typed", () => {
-  const typed = "10 cases of ketchup and 5 cases of bbq sauce";
-  const got = find(products, typed);
-  for (const p of got.items) assert.equal(askAbout(p, got).question, typed);
+test("everything they typed was understood, or the page says closest", () => {
+  for (const typed of ["ketchup", "3 cases of ketchup", "ketchup for Saipan", "ketchup by Friday", "do you have ketchup?", "low fat milk"]) assert.equal(find(products, typed).whole, true, typed);
+  for (const typed of ["kechup", "ketchup for 300 people", "salted butter", "2 lb butter", "ketchup and rice", "ketchup under $20", "organic ketchup", "chips, not Doritos", "oat milk"]) assert.equal(find(products, typed).whole, false, typed);
 });
 
 test("needs and questions about MBI", () => {

@@ -194,7 +194,7 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
         if (e.target instanceof HTMLTextAreaElement) setText(e.target.value);
       }}
     >
-      <AskSheet title={ask.title} about={ask.about} question={ask.question} contact={contact} onClose={onClose} />
+      <AskSheet title={ask.title} about={ask.about} question={ask.question} messageLabel="Question from the website:" contact={contact} onClose={onClose} />
       {slot &&
         createPortal(
           <fieldset className="mbi-island" aria-describedby={note ? "mbi-island-note" : undefined}>
