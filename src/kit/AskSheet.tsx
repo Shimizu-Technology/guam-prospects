@@ -173,6 +173,7 @@ export function AskSheet({
   question = "",
   questionLabel = "Your question",
   messageLabel,
+  suggest,
   nameLabel = "Your business",
   onClose,
 }: {
@@ -184,6 +185,8 @@ export function AskSheet({
   questionLabel?: string;
   /** A line above the buyer's text in the message, such as "Question from the website:". Never part of what they can edit. */
   messageLabel?: string;
+  /** A plain question the buyer can add with one tap, for when the box opens with only what they typed. It's never added for them. */
+  suggest?: string;
   /** Use "Name or business" where shoppers ask too. */
   nameLabel?: string;
   onClose: () => void;
@@ -197,6 +200,7 @@ export function AskSheet({
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
+  const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!preview) {
@@ -216,6 +220,12 @@ export function AskSheet({
     setText(value);
     if (value === question) drafts.delete(draftKey);
     else drafts.set(draftKey, value);
+  }
+
+  function addSuggestion() {
+    write([text.trimEnd(), suggest].filter(Boolean).join("\n"));
+    // The button goes once it's used, so the next thing to do is the box.
+    box.current?.focus();
   }
 
   function submit(e: FormEvent) {
@@ -260,8 +270,13 @@ export function AskSheet({
           </dl>
           <label className="kit-field">
             <span>{questionLabel}</span>
-            <textarea name="question" rows={3} required value={text} onChange={(e) => write(e.target.value)} />
+            <textarea ref={box} name="question" rows={3} required value={text} onChange={(e) => write(e.target.value)} />
           </label>
+          {suggest && !text.includes(suggest) && (
+            <button type="button" className="kit-suggest" onClick={addSuggestion}>
+              Add &ldquo;{suggest}&rdquo;
+            </button>
+          )}
           <div className="kit-pair">
             <label className="kit-field">
               <span>{nameLabel}</span>
