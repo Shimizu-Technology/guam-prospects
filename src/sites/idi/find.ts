@@ -648,7 +648,7 @@ function match(typed: string): Found {
 }
 
 /** Words this file has run together, and the lists of foods and breads it knows. Nothing here can turn a sentence around. */
-const OURS = new Set([PACK_WORD, "otherbrand", ...VOCAB, ...Object.keys(SAME), ...FOODS.keys(), ...OTHER_BREADS, ...OTHER_BEFORE, ...OTHER_AFTER, ...DESCRIBE, ...CUTS, ...ABOUT_BREAD, ...SHEET_NAMES.map(([name]) => name), "freeze", "frozen", "specialty", "pkg", "pkgs", "pricesheet", "airflown", "otherroll", "bread", "bakery", "pastry"]);
+const OURS = new Set([PACK_WORD, "otherbrand", ...VOCAB, ...Object.keys(SAME), ...FOODS.keys(), ...OTHER_BREADS, ...OTHER_BEFORE, ...OTHER_AFTER, ...DESCRIBE, ...CUTS, ...ABOUT_BREAD, ...SHEET_NAMES.map(([name]) => name), "freeze", "frozen", "specialty", "current", "latest", "updated", "newest", "pkg", "pkgs", "pricesheet", "airflown", "otherroll", "bread", "bakery", "pastry"]);
 const ours = (word: string) => OURS.has(word) || OURS.has(single(word));
 /** "Cinammon", "crosant": spelled as the list has it, before the kit asks whether each word is one it knows. */
 const spelled = (left: string) => left.replace(/[a-z]{6,}/g, (w) => (ours(w) || known(w) ? w : mean(w, false).means.join(" ") || w));
@@ -663,9 +663,13 @@ export function strange(left: string): string[] {
   return unsureWords(text, ours, splitOrder(text, { names: NAMES }), near);
 }
 
+/** `10", 14 cut` is printed as one pack, so its comma doesn't end anything. */
+const CUT = /(\d ?(?:["”″]|in\b|inch(?:es)?\b)) ?, ?(\d+ ?cut\b)/gi;
+
 /** The whole search. When a sentence isn't a plain one, it says so instead of guessing, and the page lists nothing until they ask. */
 export function find(typed: string): Found {
-  return { ...lastCheck(typed, search(typed.replace(SENTENCE, "; ").replace(NO_ENDS, "$1; "))), typed };
+  const read = typed.replace(CUT, "$1 $2");
+  return { ...lastCheck(read, search(read.replace(SENTENCE, "; ").replace(NO_ENDS, "$1; "))), typed };
 }
 
 const CLAUSE = /[,;.!?\n]+(?!\d)|\b(?:but|though|although|however|instead|just|only|and)\b/i;

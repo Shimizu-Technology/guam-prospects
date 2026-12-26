@@ -1523,7 +1523,7 @@ we don't have any room left for cheesecake |  |  | can’t tell
 2 cases croissants, no chocolate 1 case chocolate muffins | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant; Chocolate muffin | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Double chocolate chip muffin batter |
 bagels & scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
 we have no croissants at home, need more | *croissants | *croissant doughs |
-we have no blueberry bagels at home, need plain bagels |  |  | can’t tell
+we have no blueberry bagels at home, need plain bagels | Blueberry bagel; Plain bagel |  |
 have no muffin batter in the freezer | *batters |  |
 we have no nuts at home |  |  | can’t tell
 bagels, have no blueberry | Plain bagel; Everything bagel |  |
@@ -1531,3 +1531,12 @@ do you have no bagels |  |  | can’t tell
 muffins but have no batter | *muffins |  | asks first
 bagels, we don't really care what brand | *bagels |  |
 don't care which kind, need muffins | *muffins | *batters |
+Please send me the current cheese price sheet. |  |  | cheese sheet
+please send the current cheese price sheet |  |  | cheese sheet
+send me the cheese price sheet |  |  | cheese sheet
+Please send me the current snack price sheet |  |  | snack sheet
+send current freeze sheet |  |  | freeze sheet
+no 10", 14 cut or Plain bagel |  |  | can’t tell
+no 10", 14 cut or almond |  |  | can’t tell
+10", 14 cut | *cakes |  |
+cheesecake 10", 14 cut | *cheesecakes |  |
