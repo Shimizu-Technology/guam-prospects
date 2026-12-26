@@ -273,7 +273,7 @@ group(`${SENTENCES.length} ways of asking, for ${things.length} things`, SENTENC
 /* ---- places ---- */
 
 group("rice for every village shows the rice and the answer about delivery", VILLAGES.flatMap((v) => ["deliver rice to …", "rice delivered to …", "2 cases rice in …", "rice, delivery to … Friday", "need rice for our restaurant in …"].map((s) => s.replace("…", v))), (typed) =>
-  tryOne(typed, (a) => !/^RICE/.test(lead(a)?.description ?? "") || !a.facts.includes(FACTS[0]))
+  tryOne(typed, (a) => a.guess || !/^RICE/.test(lead(a)?.description ?? "") || !a.facts.includes(FACTS[0]))
 );
 
 /* ---- whole orders ---- */

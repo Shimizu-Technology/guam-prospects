@@ -163,6 +163,8 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
     else if (said[1] === gap[0]) spans.push({ from: said[0], to: gap[1], read: " ", own: false, said: "" });
     else spans.push({ from: gap[0], to: gap[1], read: " ", own: false, said: "" }, { from: said[0], to: said[1], read: "", own: false, said: "" });
   }
+  // "Not too spicy" is not spicy.
+  for (const m of same.matchAll(/(?<=\bnot )(?:(?:too|so|very|really|overly|super|that) )+(?=(?:spicy|hot|salty|sweet|sour|seasoned|salted|sweetened|breaded|smoked|marinated)\b)/g)) if (free(m.index, m.index + m[0].length)) spans.push({ from: m.index, to: m.index + m[0].length, read: "", own: false, said: "" });
   // "Pork belly and oxtail only" is just the two of them.
   for (const b of asked) {
     const only = b.text.match(ONLY_LAST)?.[1];

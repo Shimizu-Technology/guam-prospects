@@ -57,6 +57,8 @@ const VILLAGES =
   "mongmong[- ]toto[- ]maite|mongmong|toto|maite|piti|santa rita[- ]sumai|santa rita|sumai|sinajana|sinahanya|talofofo|talo'fo'fo|tamuning|tamuneng|tumon|tomhom|umatac|humatak|yigo|yona|yo'na|guam";
 /** The islands past Guam, and the villages on them. */
 const ISLANDS = "saipan|garapan|susupe|chalan kanoa|san roque|tinian|rota|cnmi|(?:northern )?marianas|palau|koror|chuuk|pohnpei|kosrae|yap|majuro|kwajalein|marshall islands|marshalls?|micronesia|fsm";
+/** Every one of them, as words. */
+export const PLACES_NAMED = `${VILLAGES}|${ISLANDS}`;
 /** Ready to look for in text that's lowercase and without accents, so Hagåtña and Humåtak are read too. */
 export const ON_GUAM = new RegExp(`\\b(?:${VILLAGES})(?![a-z])`);
 export const ELSEWHERE_NAMED = new RegExp(`\\b(?:${ISLANDS}|(?:to|in) (?:hawaii|japan|korea|china|the (?:philippines|states|mainland)|manila))\\b`);
