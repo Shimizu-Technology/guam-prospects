@@ -58,19 +58,43 @@ interface Piece {
 }
 /** Japanese, Chinese and emoji have no spaces, so a line can end after almost any character. */
 const FREE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々〆\p{Extended_Pictographic}]/u;
+const CAFE = /(スペシャルティ|コーヒー|カフェ|エスプレッソ|ロースターズ|ロースタリー|ロースター|ベーカリー|キッチン|ショップ|スタンド)/u;
+const HAN = /^\p{Script=Han}/u;
+const KATAKANA = /^[\p{Script=Katakana}ー]/u;
 /** Never first on a line: long marks, small kana, closing marks. */
 const HANGS = /^[ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ、。，．・：；？！」』）】〕〉》’”)\]!?.,:;]/u;
 /** Never last on a line. */
 const OPENS = /[「『（【〔〈《‘“([]$/u;
 
-function pieces(words: string[]): Piece[] {
+/** Where each Japanese or Chinese word starts, counted in letters. Without a word list to go by, any letter can start one. */
+function starts(word: string, cut: Cut): Set<number> | undefined {
+  if (cut === "anywhere" || !FREE.test(word) || typeof Intl.Segmenter !== "function") return undefined;
+  const at = new Set<number>();
+  let count = 0;
+  const segments = Array.from(new Intl.Segmenter("ja", { granularity: "word" }).segment(word), ({ segment }) => segment);
+  // The word list runs café words together: ティコーヒー.
+  for (const segment of cut === "words" && CAFE.test(word) ? word.split(CAFE).filter(Boolean) : segments) {
+    const before = letters(word)[count - 1] ?? "";
+    // A run of katakana is one word, whatever the word list makes of it: タムニング. And 店 stays with 専門.
+    const joined = (cut === "never" && KATAKANA.test(before) && KATAKANA.test(segment)) || (letters(segment).length === 1 && HAN.test(segment) && HAN.test(before));
+    if (!joined) at.add(count);
+    count += letters(segment).length;
+  }
+  return at;
+}
+
+/** Whether a run of katakana too long to print large can break: スペシャルティ / コーヒー, or as a last resort anywhere. */
+type Cut = "never" | "words" | "anywhere";
+
+function pieces(words: string[], cut: Cut = "never"): Piece[] {
   const out: Piece[] = [];
   for (const word of words) {
+    const whole = starts(word, cut);
     letters(word).forEach((one, i) => {
       const last = out.at(-1);
       const before = letters(last?.text ?? "").at(-1) ?? "";
       if (i === 0) out.push({ text: one, spaced: true });
-      else if (last && (HANGS.test(one) || OPENS.test(last.text) || !(FREE.test(one) || FREE.test(before)))) last.text += one;
+      else if (last && ((whole && !whole.has(i)) || HANGS.test(one) || OPENS.test(last.text) || !(FREE.test(one) || FREE.test(before)))) last.text += one;
       else out.push({ text: one, spaced: false });
     });
   }
@@ -82,8 +106,11 @@ function fit(name: string, width: number, max: number, tall: number): Fit {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const whole = lay(pieces(words), width, max, tall);
   if (whole.size >= max * 0.3) return whole;
+  const between = lay(pieces(words, "words"), width, max, tall);
+  if (between.size >= max * 0.3 && between.size > whole.size) return between;
   return [14, 12, 10, 9, 8, 7, 6, 5]
     .map((most) => lay(pieces(words.flatMap((word) => (FREE.test(word) ? [word] : chop(word, most)))), width, max, tall))
+    .concat(lay(pieces(words, "anywhere"), width, max, tall))
     .reduce((best, next) => (next.size > best.size ? next : best), whole);
 }
 

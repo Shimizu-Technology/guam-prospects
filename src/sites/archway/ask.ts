@@ -73,7 +73,7 @@ export const ANOTHER = "another machine";
 export const NEEDS: { label: Need; row: string; title: (maker: string) => string; question: string; hint?: string }[] = [
   { label: "Quote", row: "Ask for a quote", title: (m) => `Ask for a quote on ${m}`, question: "Which models can you get, and what do they cost?" },
   { label: "Service", row: "Ask for service", title: (m) => (m === ANOTHER ? "Ask about service for another machine" : `Ask about ${m} service`), question: "", hint: "Say what it’s doing. You can send a photo later." },
-  { label: "Parts", row: "Ask for parts", title: (m) => (m === ANOTHER ? "Ask about parts for another machine" : `Ask about ${m} parts`), question: "", hint: "Say which part you need. You can send a photo later." },
+  { label: "Parts", row: "Ask for parts", title: (m) => (m === ANOTHER ? "Ask about parts for another machine" : `Ask about ${m} parts`), question: "", hint: "Say which part. You can send a photo later." },
 ];
 
 /** `typed` is what they searched for to get here. */

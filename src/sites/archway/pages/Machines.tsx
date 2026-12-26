@@ -1,11 +1,19 @@
 import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
+import { SitePhoto } from "../../../kit/SitePhoto";
 import { MachineDrawing } from "../art/Machine";
-import { ANOTHER, askMaker, makerId, NEEDS, useAsk } from "../ask";
+import { ANOTHER, askMaker, makerId, NEEDS, useAsk, type Need } from "../ask";
 import { BUSINESS, MACHINE_BRANDS } from "../data";
+import site from "../site.json";
 
 /** The six makers, and a way to ask about anything else. */
 const ROWS = [...MACHINE_BRANDS.map((m) => ({ id: makerId(m), name: m, maker: m })), { id: "another", name: "Something else", maker: ANOTHER }];
+
+const READY: Record<Need, string[]> = {
+  Quote: ["The model, if you know it", "How many you need", "The day you need it by"],
+  Service: ["The model", "A photo of the machine", "What it’s doing"],
+  Parts: ["The model", "A photo of the machine", "Which part you need"],
+};
 
 export function MachinesPage() {
   const ask = useAsk();
@@ -52,7 +60,15 @@ export function MachinesPage() {
                 </button>
               ))}
             </div>
-            <p>Then pick the maker. For service or parts, have the model and a photo of the machine ready.</p>
+            <p>Then pick the maker. It helps to have ready:</p>
+            <ul>
+              {READY[need.label].map((thing) => (
+                <li key={thing}>{thing}</li>
+              ))}
+            </ul>
+            <div className="tbs-need-photo">
+              <SitePhoto slug={site.slug} name={site.imagery.machine.image} alt={site.imagery.machine.alt} sizes="40vw" fallback={null} />
+            </div>
           </div>
           <ul>
             {ROWS.map((r) => (

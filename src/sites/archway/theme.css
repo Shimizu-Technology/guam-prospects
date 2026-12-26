@@ -188,6 +188,15 @@ html:has([data-site="archway"] .tbs-drink) {
     background: none;
   }
 
+  .kit-field small {
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+  .kit-field > small {
+    display: block;
+    margin: -2px 0 7px;
+  }
+
   /* ---------- Header ---------- */
   .tbs-header {
     position: relative;
@@ -215,16 +224,21 @@ html:has([data-site="archway"] .tbs-drink) {
     text-decoration: none;
     white-space: nowrap;
   }
-  .tbs-mark {
+  .tbs-division {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .tbs-emblem {
     flex: none;
-    width: 40px;
-    height: 40px;
-    img,
-    svg {
+    width: 104px;
+    &:empty {
+      display: none;
+    }
+    img {
       display: block;
       width: 100%;
-      height: 100%;
-      object-fit: contain;
+      height: auto;
     }
   }
   .tbs-menu-button {
@@ -556,6 +570,17 @@ html:has([data-site="archway"] .tbs-drink) {
       text-decoration: underline;
       text-decoration-thickness: 2px;
       text-underline-offset: 5px;
+      &[aria-current] {
+        margin-inline: -9px;
+        padding-inline: 9px;
+        border-radius: 8px;
+        background: var(--gold);
+        color: var(--espresso);
+        text-decoration: none;
+        span {
+          color: inherit;
+        }
+      }
     }
     span {
       color: var(--gold);
@@ -669,7 +694,7 @@ html:has([data-site="archway"] .tbs-drink) {
     padding: 40px 0 0;
   }
   .tbs-machine-copy {
-    padding: 34px var(--side) 0;
+    padding: 34px var(--side) var(--gap);
     .tbs-button {
       margin-top: 24px;
     }
@@ -678,8 +703,9 @@ html:has([data-site="archway"] .tbs-drink) {
     display: grid;
     grid-template-columns: auto auto;
     justify-content: start;
-    gap: 6px 32px;
-    padding: 34px var(--side) var(--gap);
+    gap: 6px clamp(14px, 7vw, 32px);
+    padding-top: 34px;
+    font-size: clamp(1.125rem, 6vw, 1.375rem) !important;
   }
 
   /* ---------- Delivery ---------- */
@@ -1108,8 +1134,6 @@ html:has([data-site="archway"] .tbs-drink) {
         font-variant-numeric: tabular-nums;
         &[data-cut] {
           font-weight: 700;
-          text-decoration: underline;
-          text-underline-offset: 4px;
         }
       }
     }
@@ -1257,7 +1281,20 @@ html:has([data-site="archway"] .tbs-drink) {
     gap: 34px;
   }
   .tbs-need {
-    > div {
+    ul {
+      margin-top: 8px;
+      padding-left: 1.1em;
+      border: 0;
+      list-style: disc;
+    }
+    li {
+      padding-block: 2px;
+      border: 0;
+    }
+    .tbs-need-photo {
+      display: none;
+    }
+    > [role="group"] {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       margin: 20px 0 16px;
@@ -1721,15 +1758,25 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     .tbs-machine {
       display: grid;
-      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
-      grid-template-rows: auto auto;
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
     }
     .tbs-machine-art {
       grid-area: 1 / 2;
-      align-self: start;
+      position: relative;
+      min-height: 480px;
+      picture,
+      img,
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 40% 50%;
+      }
     }
     .tbs-machine-copy {
-      grid-area: 1 / 1 / span 2;
+      grid-area: 1 / 1;
       align-self: center;
       padding: 56px clamp(28px, 4vw, 64px) 56px max(var(--side), calc((100vw - 1440px) / 2 + var(--side)));
       h2 {
@@ -1740,14 +1787,12 @@ html:has([data-site="archway"] .tbs-drink) {
       }
     }
     .tbs-machine-makers {
-      grid-area: 2 / 2;
-      display: grid;
-      grid-template-columns: repeat(3, auto);
-      justify-content: start;
-      gap: 4px clamp(24px, 3.4vw, 56px);
-      padding: 34px var(--side) 56px 0;
+      gap: 4px clamp(20px, 2.6vw, 40px);
+      margin-top: 32px;
+      padding-top: 26px;
+      border-top: 1px solid rgb(247 242 226 / 0.28);
       white-space: nowrap;
-      font-size: clamp(1.25rem, 2.1vw, 2rem) !important;
+      font-size: clamp(1.1875rem, 1.9vw, 1.75rem) !important;
     }
     .tbs-deliver-grid {
       grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -1791,10 +1836,6 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     .tbs-brand {
       font-size: 1.5rem;
-    }
-    .tbs-mark {
-      width: 46px;
-      height: 46px;
     }
     .tbs-nav {
       gap: clamp(18px, 2.2vw, 34px);
@@ -2037,6 +2078,19 @@ html:has([data-site="archway"] .tbs-drink) {
     .tbs-need {
       position: sticky;
       top: 32px;
+      .tbs-need-photo {
+        display: block;
+        margin-top: 28px;
+        &:empty {
+          display: none;
+        }
+        img {
+          display: block;
+          width: 100%;
+          height: auto;
+          border-radius: 10px;
+        }
+      }
     }
     .tbs-makers li button {
       min-height: 80px;

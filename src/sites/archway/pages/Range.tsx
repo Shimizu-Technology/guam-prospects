@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
 import { askPartner, askProduct, useAsk } from "../ask";
 import { Pack } from "../art/Packs";
@@ -126,19 +126,43 @@ export function RangePage() {
   const ask = useAsk();
   const roomy = useSyncExternalStore(subscribe, isRoomy);
   const [params, setParams] = useSearchParams();
-  const typed = params.get("q") ?? "";
+  const address = params.get("q") ?? "";
+  // The list follows every letter. The address follows once they pause: Safari stops a page that changes it too often.
+  const [typed, setTyped] = useState(address);
+  const [seen, setSeen] = useState(address);
+  const [sent, setSent] = useState<string | null>(null);
+  if (address !== seen) {
+    setSeen(address);
+    // Back, Forward or a link changed it, not their typing.
+    if (address !== sent) {
+      setSent(null);
+      setTyped(address);
+    }
+  }
   const q = typed.trim();
   const layer = LAYERS.find((l) => l.id === params.get("layer"));
 
   function go(next: { q?: string; layer?: string }, replace: boolean) {
     const merged = { q: typed, layer: layer?.id ?? "", ...next };
+    if (merged.q !== address) setSent(merged.q);
     const out = new URLSearchParams();
     if (merged.q) out.set("q", merged.q);
     if (merged.layer) out.set("layer", merged.layer);
     setParams(out, { replace, preventScrollReset: true });
   }
   // Typing edits one entry; picking a layer adds one, so Back undoes it.
-  const type = (text: string) => go({ q: text }, true);
+  const settle = () => {
+    if (typed !== address) go({}, true);
+  };
+  const late = useRef(settle);
+  useEffect(() => {
+    late.current = settle;
+  });
+  useEffect(() => {
+    if (typed === address) return;
+    const timer = window.setTimeout(() => late.current(), 250);
+    return () => window.clearTimeout(timer);
+  }, [typed, address]);
   const pick = (id: string) => {
     if (id !== (layer?.id ?? "")) go({ layer: id }, false);
   };
@@ -180,7 +204,8 @@ export function RangePage() {
   if (items.length === 0) count = nowhere || unlisted ? none : `Here’s where to go for “${q}”:`;
 
   return (
-    <div className="tbs-range">
+    // Whatever they tap next, the address has their search first, so Back finds it.
+    <div className="tbs-range" onClickCapture={settle}>
       <div className="tbs-wrap tbs-range-grid">
         <div className="tbs-range-side">
           <h1>What we carry</h1>
@@ -202,13 +227,19 @@ export function RangePage() {
                 autoComplete="off"
                 value={typed}
                 placeholder="Matcha, Lavazza, 5 lb…"
-                onChange={(e) => type(e.target.value)}
+                onChange={(e) => setTyped(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                  settle();
+                  // The keyboard covers half of a phone.
+                  if (!roomy) e.currentTarget.blur();
+                }}
               />
               {typed && (
                 <button
                   type="button"
                   onClick={() => {
-                    type("");
+                    setTyped("");
                     document.getElementById("tbs-q")?.focus();
                   }}
                 >
@@ -262,7 +293,7 @@ export function RangePage() {
                 {unread ? (
                   <>
                     <p>Try a word or a size, like matcha or 5 lb.</p>
-                    <button type="button" className="tbs-button" onClick={() => type("")}>
+                    <button type="button" className="tbs-button" onClick={() => setTyped("")}>
                       Show all {PRODUCTS.length} items
                     </button>
                   </>

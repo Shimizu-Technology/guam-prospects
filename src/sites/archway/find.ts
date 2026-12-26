@@ -250,7 +250,7 @@ const TOPICS = words(
 
 /** Said along with the thing, not the thing. */
 const FILLER = words(
-  "a an and or of the for with some any do does did you your u have has carry sell stock got need needs want wants would like im i am we us our my me looking look get buy buying find please thanks thank in on by per to is are there can could best cheap good guam bulk size sizes sized each supplier suppliers supply supplies cafe cafes shop store restaurant hotel blend blends hi hello hey much many how what whats which who where when it its this that these those if so also just really over under about than then there here into onto through until during while before after since without within around anything something nothing everything someone somebody anyone anybody everyone thing things one ones going come comes coming make makes making made use uses using used work works working worked ask asking tell know think time times way maybe please kindly currently regularly usually always still already again too very more most less other another same different both every all only not dont doesnt cant wont im ive id weve wed were was been being start starting business new brand people customers customer guests kids serving servings yield yields portion portions couple pair few several handful bunch dozen small smaller bigger biggest large little lot lots bit good ok okay safe suitable right fit fits better great nice decent high low quick friday monday tuesday wednesday thursday today tomorrow asap week next available show give send list lists ur r cheapest cheaper selection kind kinds type types brand brands product products item items from at be yall guys free",
+  "a an and or of the for with some any do does did you your u have has carry sell stock got need needs want wants would like im i am we us our my me looking look get buy buying find please thanks thank in on by per to is are there can could best cheap good guam bulk size sizes sized each supplier suppliers supply supplies cafe cafes shop store restaurant hotel blend blends hi hello hey much many how what whats which who where when it its this that these those if so also just really over under about than then there here into onto through until during while before after since without within around anything something nothing everything someone somebody anyone anybody everyone thing things one ones going come comes coming make makes making made use uses using used work works working worked ask asking tell know think time times way maybe please kindly currently regularly usually always still already again too very more most less other another same different both every all only not dont doesnt cant wont im ive id weve wed were was been being start starting business new brand people customers customer guests kids serving servings yield yields portion portions couple pair few several handful bunch dozen stuff month months monthly weekly daily year yearly out small smaller bigger biggest large little lot lots bit good ok okay safe suitable right fit fits better great nice decent high low quick friday monday tuesday wednesday thursday today tomorrow asap week next available show give send list lists ur r cheapest cheaper selection kind kinds type types brand brands product products item items from at be yall guys free",
 );
 /** Fine to leave out when nothing says it: "hot tea" is tea. */
 const SOFT = words("hot fresh premium quality gourmet drink drinks beverage beverages mix commercial real authentic instock pure restock cafe style tasting fancy favorite popular organicc");
@@ -367,7 +367,9 @@ function nearest(asked: string[], forms: (word: string) => string[], byName = fa
     const count = (p: Product, list: string[]) => list.filter((w) => forms(w).some((f) => hit(tokens(p).own, f, true))).length;
     const score = (p: Product) => count(p, names) * 10 + (count(p, names) > 0 ? count(p, asked) : 0);
     const best = Math.max(...PRODUCTS.map(score));
-    return PRODUCTS.filter((p) => score(p) === best);
+    const top = PRODUCTS.filter((p) => score(p) === best);
+    // "Torani pumps" isn't all 31 Torani syrups.
+    return top.length > 15 ? [] : top;
   }
   if (byName) return [];
   // "coffee mugs" is about mugs, and there aren't any.
@@ -438,7 +440,8 @@ const farPlace = (raw: string) => {
 function deliveryLeads(raw: string, typed: string, all: string[]): Lead[] {
   const listed = all.map((w) => PLACES[w]).find(Boolean);
   const place = listed ?? all.map((w) => FAR[w] ?? VILLAGES[w]).find(Boolean);
-  const beyond = listed !== undefined || all.some((w) => w in FAR) || farPlace(raw) !== undefined;
+  const village = all.some((w) => w in VILLAGES);
+  const beyond = listed !== undefined || all.some((w) => w in FAR) || (!village && farPlace(raw) !== undefined);
   const answer: Lead | undefined = !beyond
     ? { title: "Spend over $50 and delivery on Guam is free", action: "Delivery and hours", to: "/archway/contact" }
     : /\bfree\b|\$ ?50\b|\b50 dollars\b/i.test(raw)
@@ -478,7 +481,7 @@ const PRICED = /@\s*\$?\d+(?:[.,]\d+)*|\$\s?\d+(?:[.,]\d+)* ?(?:each|ea|per|a)\b
 const FLAVOR_WORDS = new Set(PRODUCTS.flatMap((p) => tokens(p).name).filter((w) => w.length > 3 && !kindOf(w) && !WEAK.has(w) && !/\d/.test(w)));
 const NAMES = PRODUCTS.map((p) => p.name);
 
-const RULING = /\b(?:(?:but )?not|no|except(?: for)?|without|minus|besides|other than|(?:anything|everything|all) but|instead of)\s+(?:(?:the|any|from|your)\s+)*/gi;
+const RULING = /\b(?:(?:but )?not|(?:are|is)n['’]?t|no|except(?: for)?|without|minus|besides|other than|(?:anything|everything|all) but|instead of)\s+(?:(?:the|any|from|your)\s+)*/gi;
 const BRANDS = [...new Set([...PRODUCTS.map((p) => p.brand), ...PARTNERS, ...MACHINE_BRANDS])];
 /** Enough of a brand to rule it out by: "Dr. Smoothie" by both words, "Lavazza" or "Curtis" by the one. */
 const SHORT = words("lavazza torani mountanos harney lotus shangri aiya mocafe cappuccine curtis wilbur rancilio egro karat teazone drsmoothie frozenbean pb2 mighty devil rio");
@@ -641,7 +644,10 @@ export function find(query: string, typed = query.trim()): Found {
   // "taro matcha vanilla" is too, when nothing here is two of them at once.
   const names = (w: string) => !kindOf(w) && !measures(w) && !WEAK.has(w) && !MACHINES.has(w) && !GOODS.has(w) && PRODUCTS.some((p) => hit(tokens(p).name, w, true));
   const spaced = typedParts.length === 1 && core.length > 1 && core.every(names) && !PRODUCTS.some((p) => core.filter((w) => hit(tokens(p).own, w, true)).length > 1);
-  const parts = spaced ? core : typedParts;
+  // "strawberry puree or syrup" is the puree and the syrup, both strawberry.
+  const [, ofIt = "", one = "", another = ""] = /^(.*\S)\s+(\S+)\s+(?:or|and)\s+(\S+)$/i.exec(thing(raw, false)) ?? [];
+  const either = kindOf(tidy(one)[0] ?? "") !== undefined && kindOf(tidy(another)[0] ?? "") !== undefined && !kindOf(tidy(ofIt).at(-1) ?? "");
+  const parts = either ? [`${ofIt} ${one}`, `${ofIt} ${another}`] : spaced ? core : typedParts;
   const several = parts.length > 1 && core.length > 1 && items.length === 0 && !goodsOnly && !machineOnly && diets.length === 0 && facts.length === 0 && !diabetic && !avoiding && !wholeTopic && !delivery && !use;
   if (several) {
     // "vanilla and caramel syrup" is two syrups.
@@ -700,7 +706,7 @@ export function find(query: string, typed = query.trim()): Found {
     related = wide.filter((p) => !items.includes(p) && !banned(p) && clear(p) && (items.length === 0 || sourced(p)));
     if (items.length === 0 && related.length > 6) related = [];
     // The one they named, with what its page says, and not the others like it.
-    if (diets.some((w) => HAS[w] === hasMilk) && related.some((p) => MILK.has(p.id) && (isNamed(p) || sauce(p)))) related = related.filter((p) => isNamed(p) || sauce(p));
+    if (diets.some((w) => HAS[w] === hasMilk) && related.some((p) => MILK.has(p.id) && (isNamed(p) || sauce(p)))) related = related.filter(related.some(sauce) ? sauce : isNamed);
     if (items.length > 0) note = "Matched on wording from the product pages. Check with us before you rely on it.";
     else {
       heading = CANT_TELL;
@@ -731,6 +737,8 @@ export function find(query: string, typed = query.trim()): Found {
   const contactOnly = topical.length > 0 && topical.every(isContact);
   const visiting = /\b(?:you|u|store|shop)\b.*\b(?:open|closed?)\b|\bopen (?:on|during|till|until|late|early)\b/i.test(raw) && items.length === 0 && leads.length === 0;
   if (meant.length === 0 && /\bwhere\b.*\b(?:you|u|store|shop|place|office)\b/i.test(raw)) leads.push(CONTACT_LEAD, own(typed));
+  else if (/\b(?:have|got) an? (?:store|shop|office|location|storefront)\b/i.test(raw) && items.length === 0 && leads.length === 0) leads.push(CONTACT_LEAD, own(typed));
+  else if (/\b(?:come|stop|drop|swing) by\b/i.test(raw) && items.length === 0 && leads.length === 0) leads.push(HOURS_LEAD, own(typed));
   else if (contactOnly && !machineOnly && (beyond.length === 0 || visiting)) {
     if (visiting) related = [];
     leads.push(topical.some((w) => HOURS.has(w) || /^(?:hours?|open|opening|clos\w+|saturday|sunday)$/.test(w)) ? HOURS_LEAD : CONTACT_LEAD);
@@ -746,11 +754,13 @@ export function find(query: string, typed = query.trim()): Found {
     ask = askThis(typed);
   }
   // "hello" isn't a thing to carry.
-  if (meant.length === 0 && !diabetic && diets.length === 0 && items.length + related.length + leads.length === 0 && raw.split(" ").length < 3) return { items, related, leads, unread: true };
+  if (meant.length === 0 && !diabetic && diets.length === 0 && items.length + related.length + leads.length === 0 && /^(?:hi|hello|hey|hafa adai|håfa adai|thanks?|thank you|ok(?:ay)?|yes|test(?:ing)?|a|the)[.! ]*$/i.test(raw)) return { items, related, leads, unread: true };
   if (missing.length > 0) {
     // Only ever their own words in quotes.
     note = missing.every((part) => typed.includes(part)) ? `We couldn’t match ${missing.map((part) => `“${part}”`).join(" or ")}.` : "We couldn’t match all of that.";
     ask = askThis(typed);
+    // The way to ask sits with that line, so it isn't offered twice.
+    if (items.length > 0) leads.splice(0, leads.length, ...leads.filter((lead) => lead.ask?.question !== typed || lead.ask.about.length > 0));
   }
 
   // What they named in full comes first: "100% crushed strawberry" before the strawberry banana.

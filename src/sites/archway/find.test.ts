@@ -165,6 +165,46 @@ const SHORT: Case[] = [
   c("taro by 1/5", 1), c("taro jan 15", 1), c("matcha by the 5th", 2), c("vanilla syrup 12/31", 1, { near: 2 }), c("1/2 gallon", 2), c("coffee by dec 20", 10),
 ];
 
+const PRICE = "What’s the price, and do you have it now?";
+const SIZES = "What sizes does this come in, how many to a case, and what’s the price?";
+/** Every search named in the round 6 reviews. */
+const ROUND_6: Case[] = [
+  c("2 bags of black label 5 lb ground", 1), c("2 bags of Kona Fancy ground", 1), c("2 bags of Kona Fancy whole bean", 1), c("kona fancy ground", 1), c("5 lb Black Label", 1), c("1 lb Black Label", 1), c("2 bags of 5 lb Black Label", 1), c("3 bags 5 lb Black Label ground", 1),
+  c("decaf 5 lb ground", 1), c("french roast whole bean", 1), c("jamaican blue mountain ground", 1), c("2 bags ground Colombian Supremo", 1), c("2 bags whole bean Colombian Supremo", 1), c("10 bags of Lavazza Super Crema whole bean", 1),
+  c("Rancilio quote 3 units", 0, { says: "Rancilio quote 3 units", keeps: "Maker: Rancilio; Need: Quote" }), c("Rancilio quote 3 units by May 6", 0, { keeps: "Maker: Rancilio; Need: Quote" }), c("2 boxes Karat", 0, { says: "2 boxes Karat", keeps: "Brand: Karat" }), c("3 cases Tea Zone", 0, { says: "3 cases Tea Zone", keeps: "Brand: Tea Zone" }),
+  c("2 bags of Super Crema and 10 boxes of green tea", 8, { has: ["lavazza-super-crema", "japanese-sencha-tea-box-of-50"], says: "2 bags of Super Crema and 10 boxes of green tea" }),
+  c("a couple of cases of super crema", 1, { has: ["lavazza-super-crema"] }), c("couple cases of vanilla syrup", 1, { near: 2 }), c("can I get a couple bags of kona", 2), c("how many servings per bag of taro", 1, { has: ["taro"] }),
+  c("Do you have taro?", 1), c("toranni vanila", 1, { near: 2 }), c("3 cases of 5 lb Colombian Supremo", 1, { first: "colombian-supremo", near: ["decaf-colombian-supremo"] }),
+  c("machta", 2, { has: MATCHA }), c("machaa", 2, { has: MATCHA }), c("tapoica", 0, { near: 0, says: "tapoica" }), c("sugar free chocolate", 0, { says: "sugar free chocolate" }), c("2x caramel syrup", 1, { first: "caramel-syrup" }),
+  c("milk White Chocolate Sauce", 0, { near: ["puremade-white-chocolate-sauce"], note: "Its page lists milk." }), c("dairy free White Chocolate Sauce", 0, { near: ["puremade-white-chocolate-sauce"], note: "Its page lists milk." }), c("dairy free Caramel Sauce", 0, { near: ["puremade-caramel-sauce"], note: "Its page lists milk." }),
+  c("dairy free Thai Tea", 0, { near: ["thai-tea"], note: "Its page lists milk." }), c("dairy free Java Chip", 0, { near: ["java-chip"], note: "Its page lists milk." }), c("does thai tea contain milk?", 0, { near: ["thai-tea"], note: "Its page lists milk." }),
+  c("2 cases of taro and 3 bags of matcha by 1/15", 3), c("2 cases taro and 4 bottles Torani caramel by Feb 1", 3), c("My Rancilio is broken, can you fix it by Friday?", 0, { keeps: "Maker: Rancilio; Need: Service" }), c("Is Thai tea dairy-free? My customer has a milk allergy.", 0, { near: ["thai-tea"], note: "Its page lists milk." }),
+  c("5-lb coffee", 4), c("Rancilio leaking steam", 0, { keeps: "Maker: Rancilio; Need: Service" }), c("Can we get 4 cases of Frozen Bean Taro delivered by Thursday?", 1), c("Do you deliver 5 cases of taro to Saipan by next Friday?", 1), c("12 bottles Torani vanilla and 3 cases Lavazza Gran Espresso", 2),
+  c("oat milk", 0), c("dairy free", 0), c("lactose free", 1), c("toranni", 31), c("strowberry", 5), c("taroo", 1), c("rancillio", 0), c("2 boxes tropical passion 3-gallon", 1),
+  // What they ruled out is never the answer
+  c("coffee, no Lavazza", 6, { first: "black-label" }), c("all coffee except decaf", 8), c("caramel but not the syrup", 3), c("not Torani", 0, { near: 0, says: "not Torani" }), c("colombian not decaf", 1, { near: 0 }), c("vanilla syrup not sugar free", 1, { near: 0 }),
+  // Amounts we don't touch
+  c("5-6 cases of taro", 1), c("5 or 6 cases of taro", 1), c("2 1/2 cases taro", 1), c("1/2 case taro", 1), c("taro 3 cases @ $20", 1), c("a case of taro", 1), c("vanilla, vanilla bean", 1), c("taro matcha vanilla", 6),
+];
+
+/** The question an item opens with, for a search that names it and nothing else, and for one that says more. */
+const PICKED: [q: string, id: string, question: string][] = [
+  ["lavaza", "lavazza-super-crema", PRICE], ["toranni vanila", "puremade-vanilla-syrup", SIZES], ["machta", "green-tea-matcha", PRICE], ["earl gray", "organic-earl-grey", SIZES], ["3 cases of 5 lb Colombian Supremo", "colombian-supremo", PRICE], ["we need taro please", "taro", PRICE],
+  ["lavaza ground", "lavazza-super-crema", "lavaza ground"], ["Do you have taro?", "taro", "Do you have taro?"], ["taro?", "taro", "taro?"], ["sugar free mango", "mango-syrup", "sugar free mango"], ["vanilla syrup", "vanilla-bean", "vanilla syrup"], ["cappuccino", "red-velvet", "cappuccino"],
+];
+
+/** Sixty more, tried after all of that passed. 49 were right the first time; none lost a word. */
+const FRESH_7: Case[] = [
+  c("couple jugs of lotus", 2), c("need a few bags of thai tea by monday", 1), c("gran espresso 6 per case how much", 1), c("do u have decaf in whole bean", 2), c("1 lb kona whole bean", 1), c("black label 1lb whole bean 4 bags", 1), c("half a case of java chip", 1), c("dozen bottles hazelnut syrup", 2), c("10-12 bags of taro a month", 1),
+  c("peanut butter powder 16 oz", 1), c("torani pumps", 0, { near: 0 }), c("syrup pumps for 1 gallon jugs", 0, { near: 0 }), c("vanilla frappe", 1), c("vanilla frappe powder not sugar free", 1), c("chai for hotel buffet, 200 guests", 1), c("can you match $18 on super crema", 0, { near: 1 }), c("hot choclate mix", 2), c("bluberry syrup", 1), c("passionfruit syrup", 1),
+  c("green tea no matcha", 0), c("what size bags does the colombian come in", 1), c("is the kona 100% kona", 0, { near: 2 }), c("iced tea for a wedding on jan 30", 7), c("english breakfast 3 boxes and earl grey 2 boxes", 2), c("sencha", 1), c("strawberry puree or syrup", 4), c("strawberry purée", 2), c("lotus energy strawberry 2 jugs", 1),
+  c("dr smothie mango", 1), c("harney and sons tea", 5), c("where do your beans come from", 10), c("do your frappe powders have caffeine", 0), c("sugar free syrups that arent torani", 0, { near: 0 }), c("soy milk", 0, { near: 0 }), c("does the peanut butter have peanuts", 1), c("nut free frappes for a school", 0),
+  c("cups with lids 16oz 1000", 0), c("karat 16oz cups 2 cases", 0, { keeps: "Brand: Karat" }), c("print our logo on 12 oz hot cups", 0, { to: "/archway/printing" }), c("napkin printing minimum", 0, { to: "/archway/printing" }), c("tea zone tapioca 6 bags", 0, { keeps: "Brand: Tea Zone" }),
+  c("rancillio classe 5 steam wand", 0, { keeps: "Maker: Rancilio; Need: Parts" }), c("wilbur curtis g3 brewer leaking from bottom", 0, { keeps: "Maker: Wilbur Curtis; Need: Service" }), c("egro machine price", 0, { keeps: "Maker: Egro; Need: Quote" }), c("our turbo chef says error f3", 0, { keeps: "Maker: Turbo Chef; Need: Service" }), c("robot coupe bowl for r2n", 0, { keeps: "Maker: Robot Coupe" }),
+  c("do you service machines you didnt sell", 0, { keeps: "Need: Service" }), c("machine rental for event", 0), c("free delivery to dededo", 0, { lines: 2, to: "/archway/contact" }), c("deliver to agat on saturday", 0, { lines: 2, to: "/archway/contact" }), c("ship 4 cases to rota", 0, { lines: 2 }), c("are you open christmas eve", 0, { to: "/archway/contact" }),
+  c("can i come by at 12:30", 0, { to: "/archway/contact" }), c("do you have a store", 0, { to: "/archway/contact" }), c("how to become a wholesale customer", 0), c("invoice from last month", 0), c("out of red velvet, need 2 more", 1), c("same order as last time", 0), c("whats new", 0, { says: "whats new" }), c("caramel macchiato stuff", 0),
+];
+
 /** Things they don't list. None may be turned into something they do. */
 const UNLISTED: Case[] = [
   c("rice", 0, { near: 0 }), c("spam", 0, { near: 0 }), c("oat milk", 0, { near: 0 }), c("almond milk", 0, { near: 0 }), c("coffee creamer", 0, { near: 0 }),
@@ -210,7 +250,7 @@ const stem = (word: string) => word.replace(/(smooth|cook)ies$/, "$1ie").replace
 /** Misspellings that a row spells right. */
 const SPELT: Record<string, string> = {
   lavaza: "lavazza", toranni: "torani", vanila: "vanilla", machta: "matcha", machaa: "matcha", macha: "matcha", tapoica: "tapioca", taroo: "taro", teazone: "tea",
-  hazlenut: "hazelnut", expresso: "espresso", carmel: "caramel", rasberry: "raspberry", cappucine: "cappuccine", gray: "grey", bannana: "banana", cofee: "coffee", chamomille: "chamomile",
+  hazlenut: "hazelnut", expresso: "espresso", carmel: "caramel", rasberry: "raspberry", cappucine: "cappuccine", gray: "grey", bannana: "banana", cofee: "coffee", chamomille: "chamomile", strowberry: "strawberry", bluberry: "blueberry", smothie: "smoothie",
 };
 
 /** Words they typed that the message doesn't carry. */
@@ -381,7 +421,7 @@ function generated(fail: Fail): string[] {
 /** One line for each thing that's wrong. Empty when the search does what it should. */
 export function check(): { cases: number; messages: number; lost: number; wrong: string[] } {
   const wrong: string[] = [];
-  const all = [...REVIEWS, ...SENTENCES, ...LATER, ...ROUND_5, ...FRESH, ...SHORT, ...UNLISTED];
+  const all = [...REVIEWS, ...SENTENCES, ...LATER, ...ROUND_5, ...FRESH, ...SHORT, ...ROUND_6, ...FRESH_7, ...UNLISTED];
   const note = (q: string, what: string) => wrong.push(`“${q}”: ${what}`);
   const made = generated(note);
   // Everyday words are never a misspelling of something here.
@@ -391,6 +431,11 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
     if (maker && !/^(?:parts?|services?)$/.test(word)) note(word, `goes to ${maker.title}`);
   }
   const words = lostWords([...all.map(({ q }) => q).filter((q) => q.trim()), ...made], note);
+
+  for (const [q, id, question] of PICKED) {
+    const got = askProduct(PRODUCTS.find((p) => p.id === id)!, q).question;
+    if (got !== question) note(q, `opens ${id} with “${got}”`);
+  }
 
   for (const { q, n, has, near, says, to, keeps, note: under, first, lines } of all) {
     const { items, related, leads, ask, heading, relatedAs } = find(q);

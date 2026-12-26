@@ -33,9 +33,9 @@
     "file": "tbs-logo-converted.png",
     "kind": "logo",
     "widths": [
-      96,
-      144,
-      192
+      104,
+      208,
+      312
     ],
     "extract": {
       "left": 104,

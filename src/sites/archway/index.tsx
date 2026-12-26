@@ -8,7 +8,7 @@ import { SitePhoto } from "../../kit/SitePhoto";
 import { EmptyCup } from "./art/EmptyCup";
 import { AskContext, type Ask } from "./ask";
 import { AskForm } from "./AskForm";
-import { BUSINESS, CREAM, ESPRESSO, LAYERS } from "./data";
+import { BUSINESS, CREAM, ESPRESSO } from "./data";
 import { ContactPage } from "./pages/Contact";
 import { HomePage } from "./pages/Home";
 import { MachinesPage } from "./pages/Machines";
@@ -25,26 +25,12 @@ const NAV: { to: string; label: string; color: string; on: string }[] = [
   { to: "/archway/contact", label: "Contact", color: "#F6BC45", on: ESPRESSO },
 ];
 
-function Mark() {
-  return (
-    <span className="tbs-mark">
-      <SitePhoto
-        slug={site.slug}
-        name="emblem"
-        alt=""
-        sizes="(min-width: 1024px) 46px, 40px"
-        priority
-        fallback={
-          <svg viewBox="0 0 44 44" aria-hidden="true">
-            {LAYERS.map((l, i) => (
-              <path key={l.id} d={`M${4 + i} ${4 + i * 7.4}H${40 - i}L${39.2 - i} ${11 + i * 7.4}H${4.8 + i}Z`} fill={l.color} />
-            ))}
-          </svg>
-        }
-      />
-    </span>
-  );
-}
+/** Their own mark, large enough for all four pictures in it to read. */
+const Emblem = () => (
+  <div className="tbs-emblem">
+    <SitePhoto slug={site.slug} name="emblem" alt="The Beverage Source emblem: coffee beans, gears, a drop and a steaming cup" sizes="104px" fallback={null} />
+  </div>
+);
 
 function Header() {
   const { pathname } = useLocation();
@@ -66,8 +52,7 @@ function Header() {
     <header className="tbs-header">
       <div className="tbs-wrap tbs-header-row">
         <Link to="/archway" className="tbs-brand" aria-label="The Beverage Source, home">
-          <Mark />
-          <span>The Beverage Source</span>
+          The Beverage Source
         </Link>
         <button
           id="tbs-menu-button"
@@ -124,7 +109,10 @@ function Footer() {
         <EmptyCup className="tbs-footer-cup" />
       </div>
       <div className="tbs-wrap tbs-footer-base">
-        <span>The Beverage Source is a division of Archway, Inc.</span>
+        <div className="tbs-division">
+          <Emblem />
+          <span>The Beverage Source is a division of Archway, Inc.</span>
+        </div>
         <ShimizuCredit slug={site.slug} />
       </div>
     </footer>

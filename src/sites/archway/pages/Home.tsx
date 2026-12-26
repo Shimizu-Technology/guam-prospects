@@ -119,12 +119,12 @@ export function HomePage() {
           <Link className="tbs-button" data-tone="gold" to="/archway/machines">
             Ask about a machine
           </Link>
+          <ul className="tbs-machine-makers">
+            {MACHINE_BRANDS.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
         </div>
-        <ul className="tbs-machine-makers">
-          {MACHINE_BRANDS.map((b) => (
-            <li key={b}>{b}</li>
-          ))}
-        </ul>
       </section>
 
       <section className="tbs-deliver" aria-labelledby="deliver-title">
