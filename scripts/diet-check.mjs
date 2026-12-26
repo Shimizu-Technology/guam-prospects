@@ -2,6 +2,8 @@
 import { dietRequest } from "../src/kit/diet.ts";
 
 const YES = {
+  "egg gives him hives": "egg", "coconut makes her sick": "coconut", "he breaks out from peanuts": "peanut", "coconut sensitivity": "coconut", "milk reaction": "milk", "reaction to eggs": "egg", "sensitive to msg": "msg", "nuts give my son a rash": "nut",
+  "my mom hates coconut": "coconut", "can't stand coconut": "coconut", "sans coconut": "coconut", "coconut? no thanks": "coconut", "dad hates chocolate cake": "chocolate", "not a fan of onions": "onion", "my kid hates nuts, cookies for Friday": "nut", "pork not allowed": "pork", "we don't like pork": "pork",
   "candy without food coloring": "dye", "ice cream without red dye": "dye", "no artificial colors": "dye", "without artificial colours or nuts": "dye nut", "keep the dairy out": "dairy", "leave the egg out of it": "egg", "nothing with nuts": "nut", "take the fish off the list": "fish", "omit shellfish please": "shellfish",
   "do the muffins have eggs": "egg", "do these have nuts?": "nut", "does your bread have milk": "milk", "do your buns have egg or milk": "egg milk", "do muffins have dairy": "dairy", "which drinks have red 40": "dye", "red 40 free": "dye", "red dye 40": "dye", "yellow 5": "dye", "FD&C red 40": "dye", "tartrazine": "tartrazine", "pku": "pku", "any nuts in mug": "nut", "is there egg wash on the challah": "egg", "does dr pepper have nuts": "nut",
   "does SkyFlakes have wheat?": "wheat", "Does Lucky Me have egg": "egg",
@@ -25,6 +27,7 @@ const YES = {
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
 const NO = [
+  "sick of waiting for my order", "sensitive to light", "I hate waiting, 10 cases chicken", "is the chicken not good", "customers react to samples",
   "do you guys have eggs", "do your stores have milk", "do they have pork", "do the hotels have eggs", "does your Harmon store have nuts", "do you still have chicken", "do you not have pork", "why do you not have shrimp",
   "red food coloring", "natural food coloring 1 gal", "keep the milk out of the sun", "keep the freezer door out", "keep the rice out until noon", "leave the boxes out front", "no red cups", "no color cups", "nothing with a logo",
   "is there shrimp in stock", "is there milk in gallons", "blue 2 cases", "yellow 5 gal bucket", "gatorade yellow 6 pack", "red 40 oz cups", "any nuts in bulk", "any nuts in 5 lb bags", "any eggs in Saipan", "is there milk on the truck", "red cups 40 count", "blue 1 inch tape",
