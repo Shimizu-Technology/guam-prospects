@@ -17,7 +17,6 @@ import { MissingPage } from "./pages/Missing";
 import { RangePage } from "./pages/Range";
 import site from "./site.json";
 import type { Shown } from "./Table";
-import "./fonts/fonts.css";
 import "./theme.css";
 
 // The painting for this hour is the first screen, so ask for it before React starts drawing.
