@@ -5,6 +5,8 @@ export interface Ask {
   title: string;
   about: [string, string][];
   question: string;
+  /** The search it came from. */
+  typed?: string;
 }
 
 /** Their text exactly as typed. A few words that ask nothing get one fixed line after them. */
@@ -17,6 +19,7 @@ export const askSheet = (s: Sheet, typed = ""): Ask => ({
     ["Last changed", `${s.changed}, as of ${AS_OF}`],
   ],
   question: covers(typed, s.id).all ? `Please send me the current ${s.inline} price sheet.` : asTyped(typed),
+  typed,
 });
 
 export const askIsland = (island: string): Ask => ({
@@ -36,8 +39,9 @@ export function askBread(b: Bread, typed = ""): Ask {
       ["Pack", b.pack],
     ],
     question: all ? (amount ? `For ${amount}: w${plain}` : `W${plain}`) : asTyped(typed),
+    typed,
   };
 }
 
-export const askAnything = (typed: string): Ask => ({ title: "Ask a question", about: [], question: asTyped(typed) });
+export const askAnything = (typed: string): Ask => ({ title: "Ask a question", about: [], question: asTyped(typed), typed });
 

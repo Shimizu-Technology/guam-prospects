@@ -66,7 +66,7 @@ snack packs | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claw
 le chef | Plain bagel; Everything bagel … 34 |  |
 oreo |  | Oreo cookie cheesecake |
 oreo cookies |  | Oreo cookie cheesecake |
-cookies without chocolate |  | Peanut butter cookie; Cinnamon oat raisin cookie; Oreo cookie cheesecake |
+cookies without chocolate |  |  | can’t tell
 2 cases of bagels and 3 cases of croissants |  | Plain bagel; Everything bagel … 11 |
 hot dog buns and hamburger buns |  | *buns |
 Breakfast claws & Swedish horns variety pack | Breakfast claws & Swedish horns variety pack |  |
@@ -460,3 +460,98 @@ large |  | Large cinnamon roll |
 mini |  | *donuts |
 white rice |  |  |
 chocolate milk |  |  |
+bagels croissants muffins |  | Plain bagel; Everything bagel … 18 |
+bagels/croissants |  | Plain bagel; Everything bagel … 11 |
+blueberry bagels chocolate muffins |  | Blueberry bagel; Chocolate muffin; Double chocolate chip muffin batter |
+muffins and muffin batter |  | Chocolate muffin; Banana nut muffin; Blueberry muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter |
+3 cases muffins muffin batter |  | *batters |
+bagels, scones, donuts |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts |
+Nature's Own, honey wheat loaf | Honey wheat loaf |  |
+no chocolate cookies |  |  | can’t tell
+walang mani |  |  | can’t tell
+croissants no butter |  |  | can’t tell
+sugar free cookies |  |  | can’t tell
+contain peanuts |  |  | can’t tell
+do the croissants contain nuts |  |  | can’t tell
+buns no sesame |  |  | can’t tell
+i dont eat pork |  |  | can’t tell
+croissants not frozen |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+cookies without raisins |  |  | can’t tell
+cheese danish |  | Apple danish; Bear claw danish |
+chocolate croissant dough |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Almond filled croissant; Butter croissant; Blueberry cream cheese croissant |
+croissant bagel |  | Almond filled croissant; Chocolate bar croissant … 11 |
+puff pastry dough |  | Puff pastry sheets; Almond filled croissant … 17 |
+5-6 cases of bagels |  | *bagels |
+5 or 6 cases of bagels |  | *bagels |
+2 1/2 cases croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+1/2 case hot dog buns |  | Hot dog buns |
+3 cases of scones @ $40 |  | *scones |
+bagels under $30 |  | *bagels |
+3 cases of bagels | *bagels |  |
+a dozen bagels | *bagels |  |
+half a dozen donuts | *donuts |  |
+3 cases bagels 2 cases scones |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |
+do you deliver to my house |  |  | show islands
+pickup in Saipan |  |  | show hours
+do u have any plain bagels |  | Plain bagel |
+whats in the variety pack | Breakfast claws & Swedish horns variety pack |  |
+bagels for a wedding 200 guests |  | *bagels |
+swedish horns 6 count | Swedish horns |  |
+i need muffin batter 20 lbs | *batters |  |
+cheese cake new york style 14 slices |  | New York cheesecake |
+do you sell croissant dough by the sheet |  | Croissant dough sheet |
+puff pastry 9 ct | Puff pastry sheets |  |
+large cinnamon rolls frozen or fresh |  | Large cinnamon roll |
+wonder hamburger bun 8 pk | Hamburger buns |  |
+hotdog buns wonder 12 per case | Hot dog buns |  |
+honey wheat bread natures own 20oz | Honey wheat loaf |  |
+blueberry scones and chocolate scones |  | Blueberry scone; Chocolate scone |
+napolean pastry | Jesuit breakfast Napoleon |  |
+raisin snail svenhards | Raisin snails |  |
+tastykake donuts powdered | Powdered mini donuts |  |
+powder donuts |  | *donuts |
+choc fudge croissants | Rectangle chocolate fudge croissant |  |
+ciabatta sandwich rolls |  | Sandwich ciabatta square |
+apple danishes for church |  | Apple danish |
+can i get a sample of the tiramisu |  | Tiramisu cake |
+how many brownies in a case | Fudge nut brownie |  |
+brownie 2.25x3.4 | Fudge nut brownie |  |
+oat raisin cookies 30 ct | Cinnamon oat raisin cookie |  |
+2.7 oz cookies | *cookies |  |
+chocolate chip cookies 2.7oz | Chocolate chip cookie |  |
+does the peanut butter cookie have milk |  | Peanut butter cookie |
+egg allergy what can i order |  |  | can’t tell
+halal bread |  |  | can’t tell
+bread without milk |  |  | can’t tell
+do you have ube bread |  | *breads |
+taro rolls |  |  |
+king cake |  | *cakes |
+fresh strawberries |  |  | produce sheet
+frozen mango |  |  | freeze sheet
+romaine 24 ct |  |  | produce sheet
+swiss cheese slices |  |  | cheese sheet
+who handles invoices |  |  | show accounts
+can i pick up at 8am |  |  | show hours
+open new years day? |  |  | show hours
+do you ship to rota |  |  | show islands
+email for sales |  |  | show contact
+where can i see prices |  |  | show sheets
+freeze sheet |  |  | freeze sheet
+send me the specialty list |  |  | specialty sheet
+air flown produce list |  |  | air sheet
+snack list for my store |  |  | snack sheet
+le chef price list |  |  | lechef sheet
+whats new this week |  |  |
+doritos |  |  |
+coca cola |  |  |
+paper plates |  |  |
+mini croissants |  | *croissants |
+croissant sandwich |  | *croissants |
+2 cases of butter croissants and 1 case plain bagels |  | Butter croissant; Plain bagel |
+4 cs hot dog buns | Hot dog buns |  |
+1/2 case muffins |  | Chocolate muffin; Banana nut muffin; Blueberry muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter |
+bagels every monday |  | *bagels |
+need 10 boxes frosted mini donuts by dec 30 |  | Frosted mini donuts |
+pink snowballs 8 pkg | Pink snowball |  |
+butterbread | Butterbread loaf |  |
+white loaf 20 oz wonder | Classic white round top loaf |  |

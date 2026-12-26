@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { askAnything, askBread, askSheet, type Ask } from "../asks";
@@ -43,7 +43,8 @@ function Rows({ breads, typed = "", open }: { breads: Bread[]; typed?: string; o
 }
 
 /** What IDI has published about hours, places and people, for searches that ask about those. */
-function Answer({ help }: { help: Help }) {
+function Answer({ help, typed }: { help: Help; typed: string }) {
+  const asked = ISLANDS.find((name) => typed.toLowerCase().includes(name.toLowerCase()));
   const more = (
     <Link to={`${HOME}/contact`} className="go">
       Hours and contact
@@ -52,6 +53,9 @@ function Answer({ help }: { help: Help }) {
   if (help === "hours")
     return (
       <div className="answer">
+        <p>
+          Pick-up is at {ADDRESS[0]} in Barrigada, Guam.
+        </p>
         <Desks />
         <Holidays />
         {more}
@@ -79,7 +83,8 @@ function Answer({ help }: { help: Help }) {
     return (
       <div className="answer">
         <p>
-          We serve customers on {ISLANDS.slice(0, -1).join(", ")} and {ISLANDS[ISLANDS.length - 1]}.
+          {asked ? `${asked} is one of the five islands where we serve customers: ` : "We serve customers on "}
+          {ISLANDS.slice(0, -1).join(", ")} and {ISLANDS[ISLANDS.length - 1]}.
         </p>
         {more}
       </div>
@@ -136,7 +141,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
       <div role="status" className="said">
         <h2>{headline(found)}</h2>
       </div>
-      {help && <Answer help={help} />}
+      {help && <Answer help={help} typed={typed} />}
       {!after && card}
       {matches.length > 0 && <Rows breads={matches} typed={typed} open={open} />}
       {closest.length > 0 && (
@@ -183,12 +188,18 @@ export function BreadsPage() {
     const at = top.current?.getBoundingClientRect().top ?? 0;
     if (at < -1 || (at > 1 && window.innerWidth < 700)) window.scrollTo(0, window.scrollY + at);
   };
+  // After the list has changed under it, or a shorter page would leave the box partway down.
+  const typing = useRef(false);
+  useLayoutEffect(() => {
+    if (typing.current) raise();
+    typing.current = false;
+  }, [query]);
   const type = (next: string) => {
+    typing.current = next !== query;
     setQuery(next);
     latest.current = next;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(settle, 250);
-    raise();
   };
   const open = (next: Ask) => {
     settle();
@@ -197,7 +208,7 @@ export function BreadsPage() {
 
   return (
     <Page title="Breads and pastries" sheet={lechef}>
-      <Strip sheet={lechef} title="Breads and pastries">
+      <Strip sheet={lechef} title="Breads and pastries" low>
         <p>{BREADS.length} items, with the brand and the pack. Preview a question for Sales about any one.</p>
       </Strip>
       <div ref={top} />

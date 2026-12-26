@@ -1,3 +1,4 @@
+import { dietRequest } from "../../kit/diet";
 import { BREADS, type Bread, type SheetId } from "./data";
 import { digits, plain, printed, read, type Measure } from "./measure";
 import { ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, KIN, KINDS, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
@@ -33,7 +34,7 @@ export function single(w: string): string {
 }
 
 const join = (text: string) => PAIRS.reduce((t, [re, to]) => t.replace(re, to), text);
-const wordsOf = (text: string) => join(plain(text).replace(/['’‘`]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9|]+/g, " ").trim()).split(" ").filter(Boolean);
+const wordsOf = (text: string) => join(plain(text).replace(/['’‘`]/g, "").replace(/&/g, " and ").replace(/([a-z])\s*[,/;]\s*(?=[a-z])/g, "$1 ; ").replace(/[^a-z0-9|;]+/g, " ").trim()).split(" ").filter(Boolean);
 
 interface Known {
   bread: Bread;
@@ -108,9 +109,12 @@ function mean(word: string, last: boolean): Omit<Token, "word"> {
   return { means: [] };
 }
 
-/** Diet, allergy and religious needs. The list prints none of these. */
-const NEED =
-  /\b(?:gluten|glutten|celiac|coeliac|vegans?|vegetarians?|plant based|halal|haram|kosher|pareve|allerg\w*|alergy|alergic|lactose|keto|paleo|diabetics?|sugarless|eggless|unsweetened|msg|gmo|preservatives?|contains?|containing|ingredients?|nutrition\w*|calories?|cholesterol|(?:sugar|dairy|(?:tree |pea)?nuts?|eggs?|soy|wheat|fat|salt|milk|alcohol|pork|lard|meat|yeast|sesame|butter|corn|grain|carb)s? ?free|free (?:of|from) \w+|low (?:sodium|salt|sugar|fat|carbs?|calorie)|(?:no|non|without|zero) (?:added )?(?:sugar|dairy|(?:tree )?nuts?|peanuts?|eggs?|soy|wheat|gluten|fat|salt|milk|alcohol|pork|lard|meat|yeast|sesame|carbs?)|(?:sugar|dairy|egg|nut|peanut|milk|soy|wheat) (?:intoleran\w+|sensitiv\w+))\b/;
+/** Foods someone may ask to have left out, besides the common ones the kit knows. */
+const LEAVE_OUT = new Set([...FLAVORS].filter((w) => !["mini", "large", "bear", "hotdog", "hamburger"].includes(w)));
+/** What's in an item. The list prints none of it, whether or not a food is being avoided. */
+const INSIDE = /\b(?:contains?|containing|ingredients?|nutrition\w*|calories?|cholesterol|keto|paleo|low carb|diabetics?|preservatives?|sugarless|unsweetened|(?:sugar|fat|salt|sodium|carb|caffeine) ?free|(?:low|no|reduced) (?:added )?(?:sodium|salt|sugar|fat|carbs?))\b/;
+const isNeed = (typed: string) =>
+  dietRequest(typed, { names: BREADS.flatMap((b) => [b.name, b.brand]), isFood: (w) => LEAVE_OUT.has(w) }) !== null || INSIDE.test(plain(typed).replace(/[^a-z0-9]+/g, " "));
 
 const HELP: [Help, RegExp][] = [
   ["accounts", /\b(?:accounts?|accounting|invoices?|bills?|billing|statements?|payments?|pay|paying|credit)\b/],
@@ -138,7 +142,7 @@ function parse(typed: string) {
   let not = 0;
   list.forEach((word, i) => {
     if (word === "|") return;
-    if (/^(?:and|or|plus|also)$/.test(word)) {
+    if (/^(?:and|or|plus|also|;)$/.test(word)) {
       parts.push([]);
       not = 0;
       return;
@@ -149,7 +153,9 @@ function parse(typed: string) {
     else if (!FILLER.has(word)) not -= 1;
     (parts[parts.length - 1] as Token[]).push(token);
   });
-  return { measures: found, text: list.join(" "), parts: parts.filter((p) => p.length > 0), loose: list.filter((w) => w === "and" || w === "or" || w === "plus" || w === "also") };
+  // "Muffins and muffin batter": one food's name is inside the other's, so an amount could belong to either.
+  const said = parts.flat().flatMap((t) => t.means.filter((m) => KIND_WORDS.has(m)));
+  return { again: new Set(said).size < said.length, measures: found, text: list.filter((w) => w !== ";").join(" "), parts: parts.filter((p) => p.length > 0), loose: list.filter((w) => w === "and" || w === "or" || w === "plus" || w === "also") };
 }
 
 const has = (k: Known, t: Token) => t.means.length > 0 && t.means.every((m) => k.says.has(m) || k.kinds.has(m) || (t.start === true && [...k.says, ...k.kinds].some((s) => s.startsWith(m))));
@@ -203,6 +209,18 @@ function rows(part: Token[], measures: Measure[], numbers: Measure[]): { proper:
   if (proper.length === 0) rest.push(...sort(all.filter((k) => !sized(k))));
   if (firm.length < said.length) rest.push(...sort(pool.filter((k) => firm.every((t) => has(k, t)) && kindly(k))));
   if (proper.length + rest.length === 0) {
+    // "Bagels croissants muffins" is three foods with nothing but spaces between them.
+    const ends = strongs.filter((t) => strong(t));
+    if (ends.length > 1) {
+      let from = 0;
+      const each = ends.flatMap((t) => {
+        const upTo = part.slice(from, part.indexOf(t) + 1);
+        from = part.indexOf(t) + 1;
+        const got = rows(upTo, [], []);
+        return [...got.proper, ...got.rest];
+      });
+      return { proper: [], rest: each, plain: false };
+    }
     const heads = strongs.length > 0 ? strongs : brands;
     const head = heads.filter(strong).pop() ?? heads[heads.length - 1];
     if (head) rest.push(...sort(pool.filter((k) => (strongs.length > 0 ? isKind(k, head) : has(k, head)))));
@@ -237,11 +255,11 @@ function sheetFor(text: string, tokens: Token[], strongs: boolean): SheetId | un
 const uniq = (list: Known[]) => [...new Set(list)].map((k) => k.bread);
 
 export function find(typed: string): Found {
-  const { measures, text, parts, loose } = parse(typed);
-  const tokens = parts.flat();
-  const need = NEED.test(text);
+  const need = isNeed(typed);
   if (need) return { typed, matches: [], closest: [], need };
 
+  const { measures, text, parts, loose, again } = parse(typed);
+  const tokens = parts.flat();
   const sizes = measures.filter((m) => m.type === "size");
   const amounts = measures.filter((m) => m.type === "amount");
   const numbers = measures.filter((m) => m.type === "number");
@@ -254,7 +272,7 @@ export function find(typed: string): Found {
   let rest: Known[] = [];
   let whole = true;
   const joined = rows(parts.flat(), sizes.length > 0 ? sizes : [], numbers);
-  const everything = parts.length > 1 && LIST.some((k) => tokens.filter((t) => t.means.length > 0 && !t.not).every((t) => has(k, t)));
+  const everything = parts.length > 1 && !again && LIST.some((k) => tokens.filter((t) => t.means.length > 0 && !t.not).every((t) => has(k, t)));
   if (parts.length < 2 || everything) ({ proper, rest, plain: whole } = joined);
   else {
     const split = parts.map((p) => rows(p, parts.length > 1 ? [] : sizes, []));
@@ -267,7 +285,7 @@ export function find(typed: string): Found {
   const kin = [...proper, ...rest].length === 0 ? tokens.map((t) => KIN[single(t.word)]).filter((k) => k !== undefined) : [];
   if (kin.length > 0) rest = LIST.filter((k) => kin.some((w) => k.kinds.has(w)));
 
-  const extra = numbers.length > 0 || measures.some((m) => m.type === "date") || (loose.length > 0 && !everything);
+  const extra = again || numbers.length > 0 || measures.some((m) => m.type === "date") || (loose.length > 0 && !everything);
   const sheet = sheetFor(text, tokens, strongs);
   const doc = /\bpricesheet\b|\bsheets?\b|\blists?\b/.test(text);
   if (sheet && doc) [proper, rest] = [[], []];
@@ -286,21 +304,24 @@ export function find(typed: string): Found {
 /** What a message has to carry: whether an item (or a sheet) says every word typed, and the amount asked for. */
 export function covers(typed: string, by: Bread | SheetId): { all: boolean; amount?: string } {
   if (!typed.trim()) return { all: true };
-  const { measures, text, parts, loose } = parse(typed);
+  if (isNeed(typed)) return { all: false };
+  const { measures, text, parts, loose, again } = parse(typed);
   const amounts = measures.filter((m) => m.type === "amount");
   const others = measures.filter((m) => m.type !== "amount");
-  if (NEED.test(text)) return { all: false };
   if (typeof by === "string") {
     const own = { produce: /^produce$/, air: /^(?:airflown|produce)$/, cheese: /^cheese$/, freeze: /^freeze$/, specialty: /^specialty$/, lechef: /^(?:lechef|bakery)$/, snack: /^snacks?$/ }[by];
-    const left = text.split(" ").filter((w) => w && w !== "|" && !FILLER.has(w) && !own.test(w) && !/^(?:pricesheet|sheets?|lists?|pdf|prices?|current|latest|send|me)$/.test(w));
+    const left = text.split(" ").filter((w) => w && !FILLER.has(w) && !own.test(w) && !/^(?:pricesheet|sheets?|lists?|pdf|prices?|current|latest|send|me)$/.test(w));
     return { all: left.length === 0 && measures.length === 0 };
   }
   const k = LIST.find((x) => x.bread === by);
   if (!k) return { all: false };
   const split = loose.filter((w) => !(w === "and" && by.name.includes("&")));
-  const all = split.length === 0 && amounts.length < 2 && others.every((m) => m.type === "size" && fits(k, m)) && parts.flat().every((t) => FILLER.has(t.word) || (!t.not && has(k, t)));
-  const amount = amounts[0]?.raw.replace(/\s+of$/, "").replace(/^dozen/, "a dozen");
-  return { all: all && !/^[b-z]/.test(amount?.replace(/^(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|half)\b/, "1") ?? ""), amount };
+  const all = split.length === 0 && !again && amounts.length < 2 && others.every((m) => m.type === "size" && fits(k, m)) && parts.flat().every((t) => FILLER.has(t.word) || (!t.not && has(k, t)));
+  // "8 pkg" or "12-pack" could be the size or the order, so it isn't guessed at.
+  const unsure = amounts.some((m) => fits(k, m)) || others.some((m) => /pa?c?k$/.test(m.raw));
+  // Only a plain whole number and its unit can stand by itself. "Half a dozen", "5-6 cases" or a price goes as typed.
+  const amount = amounts[0]?.raw.replace(/\s+of$/, "");
+  return { all: all && !unsure && !/[$@]/.test(typed) && (amount === undefined || /^\d+\s*[a-z]+$/.test(amount)), amount };
 }
 
 /** Whole questions and requests stand by themselves. "Oxtail" or "halal chicken" needs a line after it. */

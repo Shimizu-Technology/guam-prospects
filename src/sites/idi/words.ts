@@ -89,7 +89,7 @@ export const FLAVORS = list("cheese cream butter peanut chocolate fudge nut almo
 export const SOFT = list("breakfast sandwich");
 
 /** "Fish cake", "crab claw": the word before says it's another food. */
-export const OTHER_BEFORE = list("fish crab rice shrimp ice beef pork chicken lobster sea toilet paper towel soap foil film layer tootsie stock king salmon tuna turnip taro moon urinal baking cooling bed plastic wax parchment");
+export const OTHER_BEFORE = list("fish crab rice shrimp ice beef pork chicken lobster sea toilet paper towel soap foil film layer tootsie stock salmon tuna turnip taro moon urinal baking cooling bed plastic wax parchment");
 /** "Bread flour", "muffin tin": the word after says it's another thing. */
 export const OTHER_AFTER = list("flour crumb crumbs tin tins pan pans mix mixes maker knife knives warmer soda juice milk sauce dressing syrup powder pudding liner liners board boards topper toppers box boxes bag bags cutter cutters patty patties meat machine oven mixer rack racks spread stuffing");
 

@@ -36,17 +36,18 @@ function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still:
           </span>
         </p>
         <button type="button" className="press" onClick={() => ask(askSheet(sheet))}>
-          Ask for this sheet
+          <span className="ask-long">Ask for this sheet</span>
+          <span className="ask-short">Ask for it</span>
         </button>
       </div>
     </div>
   );
 }
 
-/** The chef's hat lifts at its brim: the usual corner would fold over the end of "Le Chef". */
-const RESTS: Partial<Record<Sheet["id"], Rest>> = { lechef: { x: -0.96, y: 0.28, line: 0.075 } };
+/** The chef's hat lifts at the foot: the usual corner would fold over the end of "Le Chef". */
+const RESTS: Partial<Record<Sheet["id"], Rest>> = { lechef: { x: -0.74, y: -0.67, line: 0.15 } };
 /** Where each lifted corner is, so a finger on the curl itself takes hold. */
-const CURL: Partial<Record<Sheet["id"], [x: number, y: number]>> = { lechef: [900, 420] };
+const CURL: Partial<Record<Sheet["id"], [x: number, y: number]>> = { lechef: [810, 880] };
 /** The sticker's own outline, a finger's width wider, plus the curl. Measured in a box 1.24 stickers across. */
 const HIT = "scale(.00080645) translate(120 120)";
 
@@ -258,7 +259,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
 
       <div className="tray">
         <p aria-live="polite">
-          <b>{sheet.name}</b> <span>{changed(sheet)}</span>
+          <b>{sheet.name}.</b> <span>{changed(sheet)}</span>
         </p>
         <div className="tray-row" role="group" aria-label="Choose a price sheet">
           {SHEETS.map((s) => (
