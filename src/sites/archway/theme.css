@@ -948,6 +948,21 @@ html:has([data-site="archway"] .tbs-drink) {
       }
     }
   }
+  /* All six on one row on a tablet. */
+  @media (min-width: 768px) and (max-width: 899px) {
+    .tbs-chips {
+      gap: 4px;
+      button {
+        gap: 5px;
+        padding-inline: 7px;
+        font-size: 0.875rem;
+      }
+      i {
+        width: 12px;
+        height: 16px;
+      }
+    }
+  }
   .tbs-related {
     margin-top: 40px;
     h2 {
