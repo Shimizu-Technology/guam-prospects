@@ -1156,7 +1156,7 @@ function gate(typed: string, only: string[], f: Found): Found {
 const DESCRIBES = /^(?:fresh|frozen|real|empty|extra|small|smaller|smallest|large|larger|largest|big|bigger|biggest|mini|medium|individual|rental|rent|lease|repair|repairs|replacement|non)$/;
 /** Whether an item is just what they typed. How many, where to and when don't change that. Another size, brand or flavor does. */
 function exactly(typed: string): (p: Product) => Fit {
-  const ours = (w = "") => NAMES.has(single(w)) || CAT_WORDS.has(single(w)) || read(w).forms.length > 0 || UNITS.test(w);
+  const ours = (w = "") => NAMES.has(single(w)) || CAT_WORDS.has(single(w)) || read(w).forms.length > 0 || UNITS.test(w) || /^packs?$/.test(w);
   /** "Whole milk, 500 mL" and "milk, frozen": a size or a word by itself belongs to the item before it. */
   const whole = (parts: string[]) => parts.reduce<string[]>((all, part) => (all.length > 0 && read(part).names.length + read(part).cats.length === 0 ? [...all.slice(0, -1), `${all.at(-1) ?? ""} ${part}`] : [...all, part]), []);
   /** A word right beside the item that nothing here knows, or one that makes it another thing: "apple juice", "frozen milk". */
@@ -1418,6 +1418,10 @@ function unsure(text: string, rest: string, ruled: boolean, unread: string[], ne
   if (need) return foods.length === 0 && /\ballerg(?:ic|y|ies)\b|\b(?:sick|ill|itch\w*|hives|rash\w*|swell\w*|stomach|headaches?|migraines?)\b/i.test(text);
   // "Foregost" is Foremost, not "forego".
   const read = text.replace(/[a-z]{5,}/gi, (w) => (BRANDS.includes(spell(w.toLowerCase())) ? spell(w.toLowerCase()) : w));
+  // "We have Coke, Sprite but need milk": what they have isn't what they're after.
+  const has = /^\s*(?:we|i)(?:[’']ve)? (?:(?:still|already) )?(?:have|got) ([^.\n]*?),? but (?:(?:we|i) )?(?:(?:only|just|really) )?need\b/i.exec(text)?.[1];
+  const after = has ? text.slice(text.indexOf(has) + has.length).toLowerCase() : "";
+  if (has && !has.toLowerCase().split(/\W+/).filter(isHead).every((w) => after.includes(w)) && !/\b(?:machines?|fountains?|coolers?|dispensers?|accounts?|guns?)\b/i.test(has) && hasHead(correct(phrases(plain(has))))) return true;
   return OFF.test(text) || saysNo(runningOut(read), PRODUCT_NAMES) && (!ruled || saysNo(runningOut(rest)));
 }
 /** "Is the milk halal" names the milk as the thing to check, not the thing to leave out. */
