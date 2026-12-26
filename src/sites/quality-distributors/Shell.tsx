@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
@@ -36,6 +37,13 @@ function Footer({ page }: { page: string }) {
       </div>
     </footer>
   );
+}
+
+/** Where our list comes from, at the foot of the Ask sheet. The buyer reads it; the message doesn't carry it. */
+function Note({ children }: { children: string }) {
+  const [panel, setPanel] = useState<Element | null>(null);
+  useLayoutEffect(() => setPanel(document.querySelector(".kit-panel")), []);
+  return panel && createPortal(<p className="qd-source">{children}</p>, panel);
 }
 
 /** One frame for every page, so the ask sheet and the header never remount. */
@@ -84,6 +92,7 @@ export function Shell({ children }: { children: ReactNode }) {
             onClose={close}
           />
         )}
+        {ask?.note && <Note>{ask.note}</Note>}
       </ConceptShell>
     </AskContext>
   );

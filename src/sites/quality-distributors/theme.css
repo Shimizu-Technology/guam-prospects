@@ -31,7 +31,7 @@
   --gut: clamp(18px, 4vw, 56px);
 
   /* One drawing unit. A hold is 440 of them from floor to deckhead, and the whole hull 588. */
-  --hold: clamp(240px, (100svh - 416px) * 0.748, 410px);
+  --hold: clamp(240px, (100svh - 444px) * 0.748, 410px);
   --u: calc(var(--hold) / 440);
 
   --k-bg: #fff;
@@ -53,7 +53,8 @@
 }
 @media (min-width: 700px) {
   [data-site="quality-distributors"] {
-    --hold: clamp(330px, (100svh - 262px) * 0.748, 680px);
+    /* Tall windows get a taller ship, but never one too long to read across */
+    --hold: clamp(330px, min((100svh - 262px) * 0.748, 48vw), 680px);
     font-size: 1.125rem;
   }
 }
@@ -222,9 +223,6 @@ html:not([data-qd]) body::after {
   .qd-hello .qd-h1 {
     font-size: clamp(2.05rem, 8.6vw, 2.6rem);
   }
-  .qd-line {
-    display: inline-block;
-  }
   .qd-nowrap {
     white-space: nowrap;
   }
@@ -327,11 +325,11 @@ html:not([data-qd]) body::after {
   .qd-good[aria-current] .qd-art {
     transform: translateY(calc(var(--u) * -7)) scale(1.05);
   }
-  /* A stores tag, hung on whatever a tap will ask about */
+  /* A stores tag, hung from the corner of whatever was asked about */
   .qd-tag {
     position: absolute;
-    top: calc(var(--u) * var(--h) * 0.5);
-    left: 50%;
+    top: calc(var(--u) * -8);
+    right: calc(var(--u) * -10);
     padding: 3px 12px 4px 22px;
     background:
       radial-gradient(circle at 11px 50%, var(--ink) 3px, transparent 3.6px),
@@ -339,18 +337,7 @@ html:not([data-qd]) body::after {
     color: var(--red);
     font: 700 clamp(14px, calc(var(--u) * 22), 18px) / 1.35 var(--d-font-sans);
     clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 70%, 0 30%);
-    transform: translate(-50%, -50%);
     pointer-events: none;
-  }
-  /* Before anything is chosen it's only a hint, so it looks like a note and not a tag to press */
-  .qd-tag[data-hint] {
-    padding: 2px 9px 3px;
-    background: var(--ink);
-    color: #fff;
-    clip-path: none;
-    font-size: clamp(12px, calc(var(--u) * 19), 16px);
-    font-weight: 600;
-    white-space: nowrap;
   }
   .qd-good:focus-visible {
     outline: 3px solid #fff;
@@ -391,8 +378,11 @@ html:not([data-qd]) body::after {
     outline-color: #fff;
   }
   .qd-says {
-    min-height: 3em;
+    min-height: 4.5em;
     font-size: 1rem;
+  }
+  .qd-mouse {
+    display: none;
   }
 
   /* Guam and Saipan */
@@ -651,6 +641,20 @@ html:not([data-qd]) body::after {
   .qd-else {
     margin-top: 10px;
   }
+  .qd-grouping {
+    padding-block: 18px 30px;
+  }
+  .qd-answer {
+    display: grid;
+    justify-items: start;
+  }
+  .qd-answer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
   .qd-shelves {
     display: flex;
     flex-wrap: wrap;
@@ -660,6 +664,10 @@ html:not([data-qd]) body::after {
   }
   .qd-shelves li {
     flex: 1 1 48%;
+  }
+  /* An odd one out never gets a shelf to itself */
+  .qd-shelves[data-odd] li:nth-child(-n + 3) {
+    flex-basis: 32%;
   }
   .qd-shelves button {
     display: flex;
@@ -769,6 +777,18 @@ html:not([data-qd]) body::after {
 
   .kit-button {
     text-decoration: none;
+  }
+
+  .qd-source {
+    flex: none;
+    padding: 9px 20px 11px;
+    border-top: 1.5px solid var(--k-line);
+    color: var(--slate);
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  .kit-panel:has(.kit-message) .qd-source {
+    display: none;
   }
 
   /* Our sales address is long: this keeps it on one line in the Ask sheet on a phone. */
@@ -919,6 +939,14 @@ html:not([data-qd]) body::after {
     vector-effect: non-scaling-stroke;
   }
 
+  @media (hover: hover) and (pointer: fine) {
+    .qd-touch {
+      display: none;
+    }
+    .qd-mouse {
+      display: inline;
+    }
+  }
   @media (hover: hover) {
     .qd-btn:hover {
       background: #a5182a;
@@ -971,6 +999,12 @@ html:not([data-qd]) body::after {
     }
   }
 }
+/* Once you're searching, the results matter more than how the page works. */
+@media (max-width: 699px) {
+  [data-site="quality-distributors"] .qd-find[data-searching] .qd-find-head p {
+    display: none;
+  }
+}
 /* Short phones keep the hold names, the line under them and the Ask button on the first screen. */
 @media (max-width: 699px) and (max-height: 700px) {
   [data-site="quality-distributors"] {
@@ -985,11 +1019,27 @@ html:not([data-qd]) body::after {
     .qd-sea .qd-btn {
       min-height: 46px;
     }
-    .qd-says {
-      font-size: 0.9375rem;
-      line-height: 1.4;
+    .qd-do {
       min-height: 2.8em;
     }
+    .qd-from-line {
+      order: 1;
+    }
+    .qd-good span {
+      padding-block: 0;
+      line-height: 1.2;
+    }
+    .qd-says {
+      display: contents;
+      font-size: 0.9375rem;
+      line-height: 1.4;
+    }
+  }
+}
+@media (max-width: 699px) and (max-height: 600px) {
+  [data-site="quality-distributors"] .qd-hello .qd-h1 {
+    font-size: 1.5rem;
+    text-wrap: wrap;
   }
 }
 @media (min-width: 700px) {
@@ -1018,7 +1068,7 @@ html:not([data-qd]) body::after {
     }
     .qd-says {
       min-height: 0;
-      max-width: 34rem;
+      max-width: 40rem;
       font-size: 1.0625rem;
     }
 
@@ -1103,7 +1153,8 @@ html:not([data-qd]) body::after {
       grid-template-columns: clamp(120px, 17vw, 240px) minmax(0, 1fr);
       gap: 24px;
     }
-    .qd-shelves li {
+    .qd-shelves li,
+    .qd-shelves[data-odd] li:nth-child(-n + 3) {
       flex-basis: calc(100% / var(--m) - 1px);
     }
     .qd-shelves .qd-art {
@@ -1179,7 +1230,8 @@ html:not([data-qd]) body::after {
     .qd-from {
       padding-block: 6px 9px;
     }
-    .qd-shelves li {
+    .qd-shelves li,
+    .qd-shelves[data-odd] li:nth-child(-n + 3) {
       flex-basis: calc(100% / var(--n) - 1px);
     }
     .qd-stem {

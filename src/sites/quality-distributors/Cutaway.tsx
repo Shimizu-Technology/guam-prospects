@@ -3,13 +3,13 @@ import { useLocation, useNavigationType, useSearchParams } from "react-router";
 import { GoodArt } from "./art";
 import { SHIP, ShipDrawing } from "./art/Ship";
 import { askFood, askHold, useAsk } from "./ask";
-import { GOODS, HOLDS, PAPER_LINE, SOURCE_LINE, goodOf, holdOf, isHold, many, said, type Good, type HoldId } from "./data";
+import { GOODS, HOLDS, SOURCE_LINE, goodOf, holdOf, isHold, many, said, type Good, type HoldId } from "./data";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const glide = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const quick = (t: number) => 1 - (1 - t) ** 3;
-/** Where the opening picture starts on a phone, in drawing units: at the bulkhead, with the bow a swipe back. */
-const START = 160;
+/** Where the opening picture starts on a phone, in drawing units: with the edge of the bow and its anchor in view. */
+const START = 60;
 const home = (el: HTMLElement) => (el.clientWidth < 700 ? (START * el.scrollWidth) / SHIP.width : 0);
 const centerOf = (good: Good) => holdOf(good.hold).x - SHIP.left + good.x + (good.w * good.s) / 2;
 
@@ -17,9 +17,6 @@ const ALONG = [
   { by: -1, label: "Back along the ship", d: "M13 3L6 10L13 17" },
   { by: 1, label: "Further along the ship", d: "M7 3L14 10L7 17" },
 ] as const;
-
-/** Half the hint's width at this scale, so it's never hung half off the screen. Its type size is in theme.css. */
-const roomFor = (unit: number) => Math.max(12, Math.min(16, unit * 19)) * 4 + 9;
 
 type Trip = "jump" | "quick" | "glide";
 
@@ -39,8 +36,6 @@ export function Cutaway() {
   const [here, setHere] = useState<{ hold: HoldId; item: string | null }>({ hold: asked, item: picked?.id ?? null });
   const mine = goodOf(here.item);
   const hold = holdOf(mine?.hold ?? here.hold);
-  /** With nothing chosen, the first food in view wears the hint, nudged along if only one side of it shows. */
-  const [first, setFirst] = useState<{ id?: string; nudge: number }>({ nudge: 0 });
   const [ends, setEnds] = useState({ start: true, end: false });
   const ask = useAsk();
 
@@ -90,23 +85,6 @@ export function Cutaway() {
     trip.current = requestAnimationFrame(step);
   }, []);
 
-  const hang = useCallback((near: HoldId) => {
-    const el = view.current;
-    if (!el) return;
-    const u = el.scrollWidth / SHIP.width;
-    const room = roomFor(u);
-    const from = el.scrollLeft + room;
-    const to = el.scrollLeft + el.clientWidth - room;
-    const fits = GOODS.filter((good) => centerOf(good) * u > from && centerOf(good) * u < to);
-    const own = fits.filter((good) => good.hold === near);
-    const left = (good: Good) => holdOf(good.hold).x + good.x;
-    const best = (own.length > 0 ? own : fits).sort((a, b) => left(a) - left(b))[0];
-    const off = (good: Good) => Math.max(from, Math.min(to, centerOf(good) * u)) - centerOf(good) * u;
-    const part = best ?? GOODS.find((good) => Math.abs(off(good)) < (good.w * good.s * u) / 2 - room / 2);
-    const nudge = part ? Math.round(off(part)) : 0;
-    setFirst((now) => (now.id === part?.id && now.nudge === nudge ? now : { id: part?.id, nudge }));
-  }, []);
-
   /** A hold that fits is centered; a wider one opens at its forward bulkhead. The last goes right to the stern when that fits. */
   const goToHold = useCallback(
     (id: HoldId, how?: Trip) => {
@@ -133,8 +111,7 @@ export function Cutaway() {
     setHere({ hold: asked, item: picked?.id ?? null });
     if (picked) travel(centerOf(picked) * unit(), first ? "jump" : "glide");
     else goToHold(asked, first ? "jump" : "glide");
-    hang(asked);
-  }, [key, state, wasBack, asked, picked, goToHold, travel, hang]);
+  }, [key, state, wasBack, asked, picked, goToHold, travel]);
 
   const write = useCallback(
     (hold: HoldId, item: string | null, replace: boolean) => {
@@ -185,7 +162,6 @@ export function Cutaway() {
       }
       setEnds({ start, end });
     }
-    hang(hold.id);
     if (aimed.current) return;
     // A chosen food keeps its hold for as long as it can be seen. After that it's the hold filling most of the view.
     const from = el.scrollLeft / unit() + SHIP.left;
@@ -210,11 +186,10 @@ export function Cutaway() {
       wide = el.scrollWidth;
       across = el.clientWidth;
       travel(center, "jump", aimed.current);
-      hang(hold.id);
     });
     sized.observe(el);
     return () => sized.disconnect();
-  }, [travel, hang, hold.id]);
+  }, [travel]);
   useEffect(
     () => () => {
       cancelAnimationFrame(trip.current);
@@ -294,7 +269,15 @@ export function Cutaway() {
     if (e.key === "ArrowLeft") step(e, -1);
   }
 
-  const tagged = mine?.id ?? first.id;
+  /** Tab brings a food that's partly off the screen to the middle, its name included. */
+  function onFocus(good: Good, button: HTMLElement) {
+    const el = view.current;
+    if (!el || !button.matches(":focus-visible")) return;
+    const { left, right } = el.getBoundingClientRect();
+    const cut = [...button.children].some((part) => part.getBoundingClientRect().left < left + 2 || part.getBoundingClientRect().right > right - 2);
+    if (cut) travel(centerOf(good) * unit(), "quick");
+  }
+
   /** One screen along, less a sliver to keep your place. */
   function along(by: 1 | -1) {
     const el = view.current;
@@ -329,13 +312,14 @@ export function Cutaway() {
                 tabIndex={good.hold === hold.id ? 0 : -1}
                 style={{ "--x": holdOf(good.hold).x - SHIP.left + good.x, "--y": good.y, "--w": good.w * good.s, "--h": good.h * good.s } as CSSProperties}
                 onClick={() => pick(good)}
+                onFocus={(e) => onFocus(good, e.currentTarget)}
                 onDragStart={(e) => e.preventDefault()}
               >
                 <GoodArt good={good} />
                 <span>{good.name}</span>
-                {good.id === tagged && (
-                  <b className="qd-tag" data-hint={mine ? undefined : ""} style={mine ? undefined : { marginLeft: first.nudge }}>
-                    {mine ? "Ask" : "Tap a food to ask"}
+                {mine === good && (
+                  <b className="qd-tag" aria-hidden="true">
+                    Ask
                   </b>
                 )}
               </button>
@@ -364,17 +348,21 @@ export function Cutaway() {
           </div>
           <p className="qd-says" aria-live="polite">
             {hold.id === "paper" ? (
-              PAPER_LINE
+              <span className="qd-do">Tap to ask about paper.</span>
             ) : mine ? (
               <>
-                <span className="qd-line">
+                <span className="qd-do">
                   <strong>{mine.name}.</strong> {many(mine.name) ? "Are they" : "Is it"} in this week?
                 </span>{" "}
-                <span className="qd-line">{SOURCE_LINE}</span>
+                <span className="qd-from-line">{SOURCE_LINE}</span>
               </>
             ) : (
               <>
-                <span className="qd-line">Tap a food and ask if it’s in this week.</span> <span className="qd-line">{SOURCE_LINE}</span>
+                <span className="qd-do">
+                  <span className="qd-touch">Swipe</span>
+                  <span className="qd-mouse">Drag</span> the ship. Tap an item to ask if it’s in this week.
+                </span>{" "}
+                <span className="qd-from-line">{SOURCE_LINE}</span>
               </>
             )}
           </p>

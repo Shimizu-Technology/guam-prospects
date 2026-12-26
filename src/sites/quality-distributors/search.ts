@@ -1,27 +1,42 @@
 import { fold } from "../../kit/search";
-import { FOODS, HOLDS, PAPER_LINE, holdOf, inHold, many, type Food, type Hold } from "./data";
-import { ASIDE, CHAT, CHAT_END, HINTS, NOT_THE_SAME, PACK, PACKS_LAST, SHAPES, SIZES, VAGUE, type Hint } from "./guide";
+import { FOODS, HOLDS, PAPER_LINE, holdOf, inHold, many, said, type Food, type Hold } from "./data";
+import {
+  ABOUT_OURS, ANY_OF, ASIDE, ASKING, ASKING_IF, BUSINESS, CONTEXT, ENDING, ENDS_ASKING, HINTS, NEEDS, NEED_NOISE, NOISE, NOT_THE_SAME, NOT_WITHOUT, PACK, PACKS_LAST, SAME_WORDS, SHAPES, SIZES,
+  STARTS_LIKE_ONE, VAGUE, type Hint,
+} from "./guide";
 
 /**
  * A match is a food the orders name, by that name or another word for exactly the same thing.
- * Anything looser is a suggestion, and the page and the question both say so.
+ * Anything looser is a suggestion, and the page says so. What was typed is only ever tidied to find
+ * a match: `typed` and `thing` are the buyer's own words, and they're what the message carries.
  */
 export interface Found {
   /**
-   * match: we've supplied it. start: half a word typed so far. closest: something near it. dish: what could go in it.
-   * hold: nothing near, but we know which shelves. paper, supplies and none have nothing to show.
+   * match: we've supplied it. start: half a word typed so far. near: listed, but not with all they said about it.
+   * closest: something like it. dish: what could go in it. hold: nothing close, but we know which shelves.
+   * need: halal, gluten free and so on, which the orders don't record. question: not about finding a food.
+   * paper, supplies and none have nothing to show.
    */
-  kind: "match" | "start" | "closest" | "dish" | "hold" | "paper" | "supplies" | "none";
-  /** What they asked for in their own words, without "do you have". */
-  words: string;
+  kind: "match" | "start" | "near" | "closest" | "dish" | "hold" | "need" | "question" | "paper" | "supplies" | "none";
+  /** Exactly what they typed. */
+  typed: string;
+  /** The part that names what they're after, still in their words: "do you have 21/25 shrimp?" is after 21/25 shrimp. */
+  thing: string;
+  /** They wrote a whole question or request, so that is the question. */
+  sentence: boolean;
   foods: Food[];
   hold?: Hold;
   /** The spelling we took it for. */
   read?: string;
-  /** They gave a size or a pack, which the orders don't show. */
+  /** They gave a size, grade or pack, which the orders don't show. */
   sized?: boolean;
-  /** They said frozen or chilled, and the order lines for these don't. */
-  unsaid?: "frozen" | "chilled";
+  /** "halal", and the rest of what they asked for without it. */
+  need?: string;
+  rest?: string;
+  /** What we publish that answers a question. */
+  answer?: "place" | "call";
+  /** A question for a topic typed on its own: "delivery". */
+  bare?: string;
 }
 
 const single = (word: string) =>
@@ -34,21 +49,13 @@ const single = (word: string) =>
         : word.replace(/s$/, "");
 
 const FILLER = new Set(["a", "an", "the", "of", "and", "n", "with", "for", "in"]);
-/** One spelling for everything: "apple sauce", "Filets", "8-cut" and "1000 Island" as the lists have them. */
-function tokensOf(text: string): string[] {
-  return fold(text)
-    .replace(/\b(?:8 ?(?:cut|pc|piece|pieces)|eight piece)\b/g, "eight cut")
-    .replace(/^peppers$/, "bell pepper")
-    .replace(/\bbeaf\b/g, "beef")
-    .replace(/\bporc\b/g, "pork")
-    .replace(/\begs\b/g, "egg")
-    .replace(/\b1000 island\b/g, "thousand island")
-    .replace(/\bfillets?\b|\bfilets?\b/g, "fillet")
-    .replace(/\bbar b ?q\b|\bbbq\b/g, "bbq")
+/** One spelling for everything: "apple sauce", "Filets", "ckn brst" and "1000 Island" as the lists have them. */
+const tidy = (text: string) => SAME_WORDS.reduce((now, [from, to]) => now.replace(from, to), fold(text));
+const tokensOf = (text: string): string[] =>
+  tidy(text)
     .split(" ")
     .filter((word) => word && !FILLER.has(word))
     .map(single);
-}
 
 const KINDS: Record<string, string[]> = { Beef: ["beef", "meat"], Pork: ["pork", "meat"], "Chicken and turkey": ["poultry", "meat"], Seafood: ["seafood"], Bakery: ["bakery"] };
 const listed = (text: string) => text.split(", ").filter(Boolean).map(tokensOf);
@@ -56,21 +63,22 @@ const listed = (text: string) => text.split(", ").filter(Boolean).map(tokensOf);
 const ENTRIES = FOODS.map((food) => ({
   food,
   phrases: [tokensOf(food.name), ...listed(food.aka), ...(food.group ? (KINDS[food.group] ?? []) : []).map((word) => [word])],
-  says: new Set(tokensOf(food.says ?? "")),
+  /** One set of words for each order line. */
+  lines: (food.says ?? "").split(";").map((line) => new Set(tokensOf(line))),
 }));
 const GUIDE = HINTS.flatMap((hint) => hint.ask.split(", ").map((text) => ({ hint, words: tokensOf(text) })));
-const FOOD_WORDS = new Set(ENTRIES.flatMap(({ phrases, says }) => [...phrases.flat(), ...says]));
-const WORDS = new Set([...FOOD_WORDS, ...GUIDE.flatMap(({ words }) => words), ...SIZES, ...NOT_THE_SAME, ...SHAPES]);
+const FOOD_WORDS = new Set(ENTRIES.flatMap(({ phrases, lines }) => [...phrases.flat(), ...lines.flatMap((line) => [...line])]));
+const WORDS = new Set([...FOOD_WORDS, ...GUIDE.flatMap(({ words }) => words), ...SIZES, ...NOT_THE_SAME, ...SHAPES, ...ASIDE, ...NOISE]);
 
 /** Same words in any order, or the same letters with the spaces elsewhere. */
 const same = (asked: string[], phrase: string[], extra?: Set<string>) =>
   asked.join("") === phrase.join("") || (phrase.every((word) => asked.includes(word)) && asked.every((word) => phrase.includes(word) || extra?.has(word)));
 
-/** Every food this names, the ones called exactly that first. */
+/** Every food this names, the ones called exactly that first. Everything said about it has to be in one order line. */
 function named(asked: string[]): Food[] {
   if (asked.length === 0) return [];
-  return ENTRIES.flatMap(({ food, phrases, says }) => {
-    const at = phrases.findIndex((phrase) => same(asked, phrase, says));
+  return ENTRIES.flatMap(({ food, phrases, lines }) => {
+    const at = phrases.findIndex((phrase) => lines.some((line) => same(asked, phrase, line)));
     return at < 0 ? [] : [{ food, rank: at === 0 ? 0 : 1 }];
   })
     .sort((a, b) => a.rank - b.rank)
@@ -84,6 +92,18 @@ function headed(asked: string[]): Food[] {
     for (let i = 0; i < words.length; i += 1) {
       const rest = words.slice(i);
       const foods = i > 0 && rest.length === 1 && VAGUE.has(rest[0]!) ? [] : named(rest);
+      if (foods.length > 0) return foods.slice(0, 4);
+    }
+  }
+  return [];
+}
+
+/** Foods named anywhere in a longer question, longest name first. */
+function mentioned(asked: string[]): Food[] {
+  for (let size = Math.min(4, asked.length); size > 0; size -= 1) {
+    for (let i = 0; i + size <= asked.length; i += 1) {
+      const part = asked.slice(i, i + size);
+      const foods = size === 1 && VAGUE.has(part[0]!) ? [] : named(part);
       if (foods.length > 0) return foods.slice(0, 4);
     }
   }
@@ -113,77 +133,107 @@ function slips(a: string, b: string): number {
   return rows[a.length]![b.length]!;
 }
 
-/** The word it was probably meant to be. Real foods we know of are never bent into others. */
-function spelled(word: string): string {
-  if (WORDS.has(word) || word.length < 4 || /\d/.test(word)) return word;
-  let best = word;
+/** The words it was probably meant to be, all as likely. Real foods we know of are never bent into others. */
+function spelled(word: string): string[] {
+  if (WORDS.has(word) || word.length < 4 || /\d/.test(word)) return [word];
+  let best = [word];
   let fewest = word.length >= 8 ? 3 : 2;
   const letters = (text: string) => [...text].sort().join("");
   for (const known of [...FOOD_WORDS, ...WORDS]) {
-    if (known[0] !== word[0] || known.length < 4 || Math.abs(known.length - word.length) >= fewest) continue;
+    if (known[0] !== word[0] || known.length < 4 || Math.abs(known.length - word.length) > fewest) continue;
     // Four letters are too few to change one: "frog" isn't anything else. Dropped or swapped is fine.
     if (word.length < 5 && letters(known) !== letters(word) && (known.length <= word.length || !FOOD_WORDS.has(known))) continue;
     const count = slips(word, known);
-    if (count < fewest) [best, fewest] = [known, count];
+    if (count < fewest) [best, fewest] = [[known], count];
+    else if (count === fewest && best[0] !== word && !best.includes(known)) best.push(known);
   }
   return best;
 }
 
-type Answer = Pick<Found, "kind" | "foods" | "hold" | "sized" | "unsaid">;
+/** The spelling put right. "Frech toast" could be fresh or French, and only one of those is on the list. */
+function mended(words: string[]): string[] {
+  const ways = words.reduce<string[][]>((all, word) => all.flatMap((way) => spelled(word).map((one) => [...way, one])).slice(0, 24), [[]]);
+  const right = ways.find((way) => named(way).length > 0);
+  if (right) return right;
+  // "Spair ribs" only looks like something once it's one word.
+  for (let i = 0; i + 1 < words.length; i += 1) {
+    for (const one of spelled(words[i]! + words[i + 1]!)) {
+      const way = [...words.slice(0, i), one, ...words.slice(i + 2)];
+      if (named(way).length > 0) return way;
+    }
+  }
+  return ways[0]!;
+}
+
+type Answer = Pick<Found, "kind" | "foods" | "hold" | "sized">;
 const byId = (ids = "") => (ids ? ids.split(" ") : []).flatMap((id) => FOODS.find((food) => food.id === id) ?? []);
 
-function answer(hint: Hint): Answer {
-  const foods = byId(hint.foods);
+const PROTEINS: Record<string, string> = { chicken: "Chicken and turkey", turkey: "Chicken and turkey", beef: "Beef", pork: "Pork", shrimp: "Seafood", prawn: "Seafood", fish: "Seafood", seafood: "Seafood" };
+/** "Chicken kelaguen" has no use for shrimp. */
+function forDish(foods: Food[], asked: string[]): Food[] {
+  const word = asked.find((one) => one in PROTEINS);
+  if (!word) return foods;
+  const groups = new Set(Object.values(PROTEINS));
+  const kept = foods.filter((food) => !groups.has(food.group ?? "") || (food.group === PROTEINS[word] && tokensOf(food.name).includes(word)));
+  const own = kept.some((food) => groups.has(food.group ?? "")) ? [] : named([word]).slice(0, 3);
+  return [...own, ...kept];
+}
+
+function answer(hint: Hint, asked: string[]): Answer {
+  const foods = hint.dish ? forDish(byId(hint.foods), asked) : byId(hint.foods);
   const hold = hint.hold && holdOf(hint.hold);
   if (hint.supplies) return { kind: "supplies", foods: [] };
   if (hold?.id === "paper") return { kind: "paper", foods: [], hold };
   if (foods.length > 0) return { kind: hint.dish ? "dish" : "closest", foods, hold: hold ?? (hint.dish ? undefined : holdOf(foods[0]!.hold)) };
   return hold ? { kind: "hold", foods: [], hold } : { kind: "none", foods: [] };
 }
-const closest = (foods: Food[]): Answer => ({ kind: "closest", foods, hold: holdOf(foods[0]!.hold) });
+const show = (kind: "near" | "closest", foods: Food[]): Answer => ({ kind, foods, hold: holdOf(foods[0]!.hold) });
 
+const isName = (asked: string[]) => ENTRIES.some(({ phrases }) => phrases.some((phrase) => phrase.join("") === asked.join("")));
 function lookUp(asked: string[], exactly = false): Answer | undefined {
-  const inOrder = ENTRIES.some(({ phrases }) => phrases.some((phrase) => phrase.join("") === asked.join("")));
   const listedAs = GUIDE.find(({ words }) => words.join(" ") === asked.join(" "));
-  if (listedAs && !inOrder) return answer(listedAs.hint);
+  if (listedAs && !isName(asked)) return answer(listedAs.hint, asked);
   const foods = named(asked);
   if (foods.length > 0) return { kind: "match", foods };
   if (exactly) return undefined;
-  const plainer = SHAPES.has(asked.at(-1) ?? "") ? named(asked.slice(0, -1)) : [];
-  if (plainer.length > 0) return closest(plainer.slice(0, 4));
+  // The food is listed, only not with everything they said about it.
+  const bare = asked.filter((word) => !ASIDE.has(word));
+  const plain = bare.length < asked.length && !asked.some((word) => NOT_THE_SAME.has(word)) ? named(bare) : [];
+  const says = (food: Food) => tokensOf(food.name).filter((word) => asked.includes(word)).length;
+  if (plain.length > 0) return show("near", plain.sort((a, b) => says(b) - says(a)).slice(0, 4));
   const hint = guided(asked, false);
-  if (hint?.supplies || (hint && answer(hint).kind === "paper")) return answer(hint);
+  if (hint?.supplies || (hint && answer(hint, asked).kind === "paper")) return answer(hint, asked);
   if (asked.some((word) => NOT_THE_SAME.has(word))) return { kind: "none", foods: [] };
-  if (hint) return answer(hint);
-  const bare = asked.filter((word) => !ASIDE.has(word) && !SHAPES.has(word));
-  const plain = bare.length < asked.length ? named(bare) : [];
-  const near = plain.length > 0 ? plain.slice(0, 4) : headed(asked);
-  if (near.length > 0) return closest(near);
+  const plainer = SHAPES.has(bare.at(-1) ?? "") ? named(bare.slice(0, -1)) : [];
+  if (plainer.length > 0) return show("closest", plainer.slice(0, 4));
+  if (hint) return answer(hint, asked);
+  const near = headed(asked);
+  if (near.length > 0) return show("closest", near);
   const flavor = guided(asked, true);
-  return flavor && answer(flavor);
+  if (flavor) return answer(flavor, asked);
+  const first = bare.length > 1 ? named(bare.slice(0, -1)) : [];
+  return first.length > 0 && !WORDS.has(bare.at(-1)!) ? show("closest", first.slice(0, 4)) : undefined;
 }
 
 /** "Eggs and bacon" is two things we've supplied. */
-function several(query: string, plain: string): Answer | undefined {
-  const parts = (/[,&+]/.test(query) ? query.replace(CHAT, "").split(/[,&+]| and | or /i).map(fold) : plain.split(/ and | or /)).map((part) => tokensOf(part.replace(PACK, ""))).filter((part) => part.length > 0);
+function several(thing: string): Answer | undefined {
+  const parts = thing
+    .split(/,(?!\d)|[&+]| and | or |\n/i)
+    .map((part) => coreOf(fold(part).replace(PACK, "")).asked)
+    .filter((part) => part.length > 0);
   if (parts.length < 2) return undefined;
-  const each = parts.map((part) => lookUp(part));
+  const each = parts.map((part) => lookUp(part) ?? respelled(part)?.hit);
   const foods = [...new Set(each.flatMap((part) => part?.foods ?? []))];
+  if (each.some((part) => part?.kind === "supplies") && foods.length === 0) return { kind: "supplies", foods: [] };
+  if (each.every((part) => part?.kind === "paper")) return { kind: "paper", foods: [], hold: holdOf("paper") };
   if (foods.length === 0) return undefined;
-  return each.every((part) => part?.kind === "match") ? { kind: "match", foods } : closest(foods);
+  return each.every((part) => part?.kind === "match") ? { kind: "match", foods } : show("closest", foods);
 }
 
 /** "Ketchup packets" is ketchup, in a pack the orders don't show. */
 function unpacked(asked: string[]): Answer | undefined {
   const hit = asked.length > 1 && PACKS_LAST.has(asked.at(-1)!) ? lookUp(asked.slice(0, -1), true) : undefined;
   return hit && { ...hit, sized: true };
-}
-
-/** "Frozen waffles" are the waffles we keep with the frozen food, though no order line says so. */
-function stored(asked: string[]): Answer | undefined {
-  const how = (["frozen", "chilled"] as const).find((word) => asked.includes(word));
-  const foods = how ? named(asked.filter((word) => word !== how)).filter((food) => food.hold === how) : [];
-  return foods.length > 0 ? { kind: "match", foods, unsaid: how } : undefined;
 }
 
 /** What's typed so far, when it could still become one of our foods. */
@@ -193,51 +243,192 @@ function started(asked: string[], known = false): Answer | undefined {
   const fits = (phrase: string[]) => asked.slice(0, -1).every((word) => phrase.includes(word)) && phrase.some((word) => word.startsWith(last));
   const foods = ENTRIES.filter(({ phrases }) => phrases.some(fits)).map(({ food }) => food);
   if (foods.length > 0) return { kind: "start", foods };
-  const hint = GUIDE.find(({ words }) => words.join(" ").startsWith(asked.join(" ")))?.hint;
-  return hint && answer(hint);
+  const hint = known ? undefined : GUIDE.find(({ words }) => words.join(" ").startsWith(asked.join(" ")))?.hint;
+  return hint && answer(hint, asked);
+}
+
+/** The words that name the food, without sizes, grades and packs. */
+function coreOf(text: string): { full: string[]; core: string[]; asked: string[]; sized: boolean } {
+  const full = tokensOf(text);
+  const core = full.filter((word) => !SIZES.has(word) && !/\d/.test(word));
+  // "Good" says nothing on its own, but canned goods is a name.
+  const asked = named(core).length > 0 ? core : core.filter((word) => !NOISE.has(word));
+  return { full, core, asked: asked.length > 0 ? asked : core, sized: core.length < full.length };
+}
+
+/** The same words with the spelling put right, when that finds something. */
+function respelled(asked: string[]): { hit: Answer; read: string } | undefined {
+  const fixed = mended(asked);
+  if (fixed.join(" ") === asked.join(" ")) return undefined;
+  const hit = lookUp(fixed);
+  return hit && hit.kind !== "none" ? { hit, read: fixed.join(" ") } : undefined;
+}
+
+/** What the words lead to, best reading first: exactly as typed, then spelled right, then anything looser. */
+function search(thing: string): (Answer & { read?: string }) | undefined {
+  // Low-fat milks are in the orders; the percent sign isn't a size.
+  const text = /^[12] ?%$/.test(thing) ? "reduced fat milk" : /\bmilk\b/i.test(thing) ? thing.replace(/\b[12] ?(?:%|percent)/gi, "reduced fat ") : thing;
+  const folded = fold(text);
+  const packed = folded.replace(PACK, "");
+  const { full, core, asked, sized: hasSize } = coreOf(packed);
+  if (packed === folded && hasSize && asked.length === 0 && full.some((word) => word === "can" || word === "tin")) return { kind: "match", foods: byId("canned"), sized: true };
+  if (asked.every((word) => NOISE.has(word))) return undefined;
+  if (asked.length === 1 && hasSize && PACKS_LAST.has(asked[0]!)) return /can|tin/.test(asked[0]!) ? { kind: "match", foods: byId("canned"), sized: true } : undefined;
+  const sized = packed !== folded || hasSize;
+  const mark = (hit: Answer): Answer => (sized ? { sized, ...hit } : hit);
+
+  // "Pork chops and pork loin" is two foods, though a pork chop is from the loin.
+  const each = several(text);
+  const one = lookUp(full, true);
+  const exact = each?.kind === "match" && one && each.foods.length > one.foods.length ? each : (one ?? each);
+  if (exact) return mark(exact);
+  const spot = lookUp(asked, true) ?? unpacked(asked);
+  if (spot) return mark(spot);
+  // "Chick" is most of chicken before it's a misspelling of chuck.
+  const soon = started(asked);
+  if (soon?.kind === "start") return soon;
+  const whole = mended(core);
+  const fixed = named(whole).length > 0 ? whole : mended(asked);
+  const read = fixed.join(" ");
+  const right = read === asked.join(" ") ? undefined : (lookUp(fixed, true) ?? unpacked(fixed));
+  if (right) return { ...mark(right), read };
+  const loose = soon ?? lookUp(asked);
+  const unknown = asked.some((word) => !WORDS.has(word));
+  if (loose && !unknown) return mark(loose);
+  const better = respelled(asked);
+  if (better) return { ...mark(better.hit), read: better.read };
+  if (loose) return mark(loose);
+  const begun = started(asked, true);
+  return begun && mark(begun);
+}
+
+/** What they typed, one key to a word, so words taken off the front or back of one come off the other. */
+function split(typed: string): { raw: string[]; keys: string } {
+  const raw = typed.split(/\s+/).filter(Boolean);
+  return { raw, keys: raw.map((word) => fold(word).replace(/ /g, "_") || "_").join(" ") };
+}
+const count = (text: string) => text.split(" ").filter(Boolean).length;
+
+/** "Do you have 21/25 shrimp?" is a question about 21/25 shrimp. */
+function heard(typed: string): { thing: string; asking: boolean } {
+  const { raw, keys } = split(typed);
+  let from = 0;
+  let to = raw.length;
+  let left = keys;
+  // "We're opening a cafe and need coffee": the asking starts at a later clause.
+  for (let i = 1; i < raw.length - 1 && !ASKING.test(`${left} `); i += 1) {
+    if (!/[,.;:!?]$/.test(raw[i - 1]!) && !/^(?:and|so|but|then)$/i.test(raw[i - 1]!)) continue;
+    const rest = keys.split(" ").slice(i).join(" ");
+    if (ASKING.test(`${rest} `)) [from, left] = [i, rest];
+  }
+  const start = from;
+  const front = ASKING.exec(`${left} `)?.[0] ?? (ENDS_ASKING.test(left) ? ASKING_IF.exec(left)?.[0] : undefined) ?? ANY_OF.exec(left)?.[0];
+  if (front && count(front) < raw.length) {
+    from = start + count(front);
+    left = keys.split(" ").slice(from).join(" ");
+  }
+  for (let end = ENDING.exec(left); end && end.index > 0; end = ENDING.exec(left)) {
+    left = left.slice(0, end.index);
+    to = from + count(left);
+  }
+  const thing = raw.slice(from, to).join(" ").replace(/[?!.,;:]+$/, "");
+  return { thing: thing || typed, asking: front !== undefined };
 }
 
 export function find(query: string): Found {
-  const typed = fold(query);
-  const words = query.trim().replace(/[?!.]+$/, "").slice(-Math.max(1, typed.length + 40));
-  const plain = typed.replace(CHAT, "").replace(CHAT_END, "") || typed;
-  const mine = plain === typed ? words : plain;
+  const typed = query.trim().replace(/\s+/g, " ");
+  const { keys } = split(typed);
+  const plain = keys.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  const { thing, asking } = heard(typed);
+  const sentence = /[?]$/.test(typed) || (STARTS_LIKE_ONE.test(plain) && count(plain) > 1) || (asking && thing !== typed);
+  const base: Found = { kind: "none", typed, thing, sentence, foods: [] };
+
   // "Dry goods" is a whole hold, not one shelf of it.
-  const all = HOLDS.find(({ name, asked }) => [name.toLowerCase(), asked].includes(plain));
-  if (all) return { kind: "match", words: mine, foods: inHold(all.id) };
+  const name = fold(thing);
+  const shelf = name.replace(/ (?:foods?|goods|items?|products?|stuff)$/, "");
+  const all = HOLDS.find((hold) => hold.name.toLowerCase() === shelf);
+  if (all) return { ...base, kind: "match", foods: inHold(all.id) };
 
-  // Low-fat milks are in the orders; the percent sign isn't a size.
-  const fat = /\bmilk\b/.test(plain) ? query.toLowerCase().replace(/\b[12] ?(?:%|percent)/g, "reduced fat ").replace(CHAT, "") : plain;
-  const packed = fat.replace(PACK, "");
-  const full = tokensOf(packed);
-  const core = full.filter((word) => !SIZES.has(word) && !/\d/.test(word));
-  const sized = packed !== fat || core.length < full.length;
-  const asked = core.length > 0 ? core : full;
-  const base = { words: mine, ...(sized && core.length > 0 ? { sized } : {}) };
+  const topic = BUSINESS.find(({ about }) => about.test(plain));
+  const bare = topic?.bare?.[plain];
+  const lone = topic && !sentence && !bare ? search(thing) : undefined;
+  if (topic && !(lone && lone.kind === "match")) {
+    const foods = mentioned(coreOf(plain).asked.filter((word) => word !== "food"));
+    return { ...base, kind: "question", foods, answer: topic.answer, ...(bare ? { bare } : {}) };
+  }
 
-  const whole = lookUp(full, true) ?? several(query, plain) ?? unpacked(asked) ?? stored(asked) ?? lookUp(full, sized);
-  if (whole) return { ...(whole.kind === "match" && packed === fat ? { words: mine } : base), ...whole };
-  const hit = lookUp(asked) ?? started(asked);
-  if (hit) return { ...base, ...hit };
-  const fixed = asked.map(spelled);
-  const read = `${fixed.join(" ")}${plain.endsWith("s") && !fixed.at(-1)?.endsWith("s") ? "s" : ""}`.replace(/ys$/, "ies").replace(/(o|ch|sh)s$/, "$1es");
-  const meant = fixed.join(" ") === asked.join(" ") ? undefined : lookUp(fixed);
-  if (meant) return { ...base, ...meant, ...(meant.kind === "match" ? { read } : {}) };
-  return { ...base, kind: "none", foods: [], ...started(asked, true) };
+  const need = NEEDS.exec(plain)?.[0];
+  if (need && !/\bfat free\b/.test(need)) return needed(base, need);
+  if (ABOUT_OURS.test(plain) && !ENDS_ASKING.test(keys)) return { ...base, kind: "question", foods: mentioned(coreOf(plain).asked) };
+
+  const context = split(thing).keys.replace(CONTEXT, "");
+  const core = context && count(context) < count(thing) ? split(thing).raw.slice(0, count(context)).join(" ") : thing;
+  const hit = (core === thing ? undefined : search(thing)?.kind === "match" ? search(thing) : undefined) ?? search(core);
+  // The message carries the whole sentence, so "for a restaurant" needn't be in the heading as well.
+  // "We're out of eggs, do you have any" names the food before it asks.
+  const before = / (?:do you|you guys|you|got)(?: guys)?(?: have| got| carry| sell)? (?:any|some)$/.test(` ${plain}`) && hit?.kind !== "match" ? mentioned(coreOf(plain).asked) : [];
+  if (before.length > 0) return { ...base, kind: "match", foods: before, thing: before[0]!.name.toLowerCase(), sentence: true };
+  // Someone asking "do you take phone orders" isn't after a phone.
+  const vague = sentence && !asking && !["match", "near", "start", "paper", "dish"].includes(hit?.kind ?? "none");
+  if (hit && hit.kind !== "none" && !vague) return { ...base, ...(sentence ? { thing: core } : {}), ...hit };
+  // A whole question that names nothing we know of is a question, not an item.
+  if (sentence && !asking) return { ...base, kind: "question", foods: mentioned(coreOf(core).asked) };
+  return { ...base, ...hit };
+}
+
+/** Halal, gluten free and the like: the need goes with every question, and is never swapped for the ordinary thing. */
+function needed(base: Found, need: string): Found {
+  const { raw } = split(base.thing);
+  const words = need.split(" ");
+  const flat = raw.map((word) => fold(word));
+  // Find the typed words that make up the need: "gluten-free" is one, "gluten free" two.
+  let own = "";
+  let rest = raw;
+  for (let i = 0; i < raw.length && !own; i += 1) {
+    for (let j = i + 1; j <= raw.length; j += 1) {
+      if (flat.slice(i, j).join(" ").trim() !== words.join(" ")) continue;
+      own = raw.slice(i, j).join(" ").replace(/[,?.!]+$/, "");
+      rest = [...raw.slice(0, i), ...raw.slice(j)];
+      break;
+    }
+  }
+  const left = rest.filter((word) => !NEED_NOISE.test(fold(word)) && !/^(?:is|are|your|you|do|the|that|and|or|for|any|a|with)$/.test(fold(word)));
+  const found = left.length > 0 && !NOT_WITHOUT.test(need) ? search(left.join(" ").replace(CONTEXT, "")) : undefined;
+  const foods = found && (found.kind === "match" || found.kind === "near") ? found.foods : [];
+  return { ...base, kind: "need", need: own || need, foods, rest: left.length > 0 ? left.join(" ").replace(/[,?.!]+$/, "") : undefined };
 }
 
 /** What the results say above the foods. */
-export function sayFound({ kind, words, foods, read, sized, unsaid }: Found): { heading: string; line?: string } {
+export function sayFound({ kind, thing, foods, read, sized, need, rest, answer: known }: Found): { heading: string; line?: string } {
   const paper = foods.length > 0 && foods.every((food) => food.hold === "paper");
+  const title = foods.length === 1 ? foods[0]!.name : undefined;
   if (kind === "match") {
-    const line = read ? `You typed “${words}”.` : unsaid ? `The orders don’t say if ${foods.length > 1 || many(foods[0]?.name ?? "") ? "these were" : "it was"} ${unsaid}.` : sized && !paper ? "The orders don’t show sizes or packs, so say what you need." : undefined;
-    return { heading: `“${read ?? words}”`, line };
+    const line = [read && `You typed “${thing}”.`, sized && !paper && "The orders don’t show sizes, grades or packs. Yours goes in the question."].filter(Boolean).join(" ") || undefined;
+    return { heading: read && title ? title : `“${read && !/\d/.test(thing) ? read : thing}”`, line };
   }
-  if (kind === "start") return { heading: `Starting with “${words}”` };
-  const heading = `We don’t have “${words}” listed. Ask us.`;
+  if (kind === "start") return { heading: `Starting with “${thing}”` };
+  if (kind === "question") return { heading: "Ask us that.", line: known || foods.length === 0 ? undefined : `Is it about ${foods.length === 1 ? said(title!) : "one of these"}?` };
+  if (kind === "need") return { heading: `Ask us about ${need} ${rest ?? "food"}.`, line: foods.length > 0 ? `Our order list doesn’t say if ${foods.length > 1 || many(title!) ? "these are" : "this is"} ${need}.` : `Our order list doesn’t record what’s ${need}.` };
+  if (kind === "near") return { heading: `Close to “${thing}”`, line: `${foods.length === 1 ? `${title} ${many(title!) ? "are" : "is"}` : "These are"} on our list, but no order says all of that. Ask us.` };
+  const heading = `We don’t have “${thing}” listed. Ask us.`;
   if (kind === "closest") return { heading, line: "The closest from our 2007 to 2014 orders:" };
   if (kind === "dish") return { heading, line: "Possible ingredients from our 2007 to 2014 orders:" };
   if (kind === "paper") return { heading, line: PAPER_LINE };
   if (kind === "supplies") return { heading, line: "Our lists only cover food." };
+  if (kind === "none") return { heading: `We couldn’t match “${thing}”. Ask us.` };
   return { heading };
+}
+
+/** "Steak" or "seafood" only says which part of the list they came from. */
+export function broad({ thing, foods }: Found): boolean {
+  const words = tokensOf(thing).filter((word) => !NOISE.has(word));
+  return foods.length > 2 && ENTRIES.filter(({ phrases }) => phrases.some((phrase) => same(words, phrase))).length > 2;
+}
+
+/** The words they used that a food's own name doesn't already say. */
+export function beyond(food: Food, found: Found): boolean {
+  const { thing, read } = found;
+  if (read && !/\d/.test(thing) && thing.split(" ").length <= tokensOf(food.name).length) return false;
+  const known = new Set(tokensOf(food.name));
+  return !broad(found) && !tokensOf(thing).every((word) => known.has(word));
 }

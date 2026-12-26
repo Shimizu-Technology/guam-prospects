@@ -17,31 +17,31 @@ export interface Hint {
 
 export const HINTS: readonly Hint[] = [
   // Guam's own table
-  { ask: "red rice, hineksa agaga, hineksa, fried rice, brown rice, white rice, calrose, calrose rice, jasmine rice, jasmine, basmati, basmati rice, sushi rice, short grain rice, long grain rice, wild rice", foods: "rice" },
-  { ask: "kelaguen, chicken kelaguen", foods: "chicken chicken-breasts chicken-thighs shrimp beef-top-round produce", dish: true },
-  { ask: "shrimp kelaguen", foods: "shrimp produce", dish: true },
-  { ask: "beef kelaguen", foods: "beef-top-round produce", dish: true },
+  { ask: "red rice, hineksa agaga, hineksa, fried rice, brown rice, white rice, calrose, calrose rice, jasmine rice, jasmine, basmati, basmati rice, sushi rice, sinangag, arroz caldo, rice porridge, short grain rice, long grain rice, wild rice", foods: "rice" },
+  { ask: "kelaguen", foods: "chicken chicken-breasts chicken-thighs shrimp beef-top-round produce", dish: true },
   { ask: "finadene, fina denne, finadenne, finadeni", foods: "produce", dish: true },
   { ask: "kadon pika, kadun pika, kadu, kadon, chalakiles, estufao, estufado, adobo, tinola", foods: "chicken chicken-thighs eight-cut-chicken rice", dish: true },
   { ask: "tinaktak", foods: "ground-beef green-beans", dish: true },
   { ask: "loco moco", foods: "beef-patties rice eggs", dish: true },
   { ask: "musubi", foods: "rice", dish: true },
+  { ask: "bbq rib, barbecue rib, barbeque rib, smoked rib", foods: "pork-spareribs beef-short-ribs beef-rib" },
   { ask: "bbq, barbecue, barbeque, fiesta", foods: "chicken pork-spareribs beef-short-ribs chicken-quarters", dish: true, flavor: true },
+  { ask: "sandwich bread, sandwich loaf, pan tosta, tosta", foods: "dinner-rolls" },
   { ask: "sinigang, sisig, pork adobo", foods: "pork-spareribs diced-pork pork-loin", dish: true },
   { ask: "bulgogi, tapa, tapsilog", foods: "beef-ribeye beef-top-round", dish: true },
   { ask: "fish taco", foods: "tortillas cod", dish: true },
   { ask: "shrimp taco", foods: "tortillas shrimp", dish: true },
-  { ask: "tostada, taco shell, tortilla wrap, sandwich wrap", foods: "tortillas" },
-  { ask: "titiyas, taco, quesadilla, fajita", foods: "tortillas beef-fajita-strips", dish: true },
+  { ask: "titiyas, titiyas maies, titiyas arina, tostada, taco shell, tortilla wrap, wrap, flatbread", foods: "tortillas" },
+  { ask: "taco, quesadilla, fajita", foods: "tortillas beef-fajita-strips", dish: true },
   { ask: "burger, hamburger, cheeseburger, slider", foods: "beef-patties ground-beef", dish: true },
   { ask: "lumpia, spring roll, eggroll wrapper, egg roll wrapper, lumpia wrapper", foods: "egg-rolls" },
   { ask: "gyoza, potsticker, dumpling, siomai, siopao, wonton, wonton wrapper, empanada", hold: "frozen" },
   {
-    ask: "poke, sashimi, sushi, ahi, ahi tuna, ahi poke, tuna steak, tuna loin, tuna poke, fresh tuna, frozen tuna, yellowfin, yellowfin tuna, mahi, mahi mahi, hamachi, yellowtail, skipjack, tilapia, snapper, parrotfish, parrot fish, laggua, emperor fish, emperor, mafute, wahoo, marlin, salmon belly, milkfish, bangus, mackerel, saba, tatakitok, manahak, bass, sea bass, swordfish, sole, flounder, grouper, monkfish, perch",
+    ask: "poke, sashimi, sushi, ahi, ahi tuna, ahi poke, tuna steak, tuna loin, tuna poke, fresh tuna, frozen tuna, yellowfin, yellowfin tuna, mahi, mahi mahi, hamachi, yellowtail, skipjack, tilapia, snapper, parrotfish, parrot fish, laggua, emperor fish, emperor, mafute, wahoo, marlin, salmon belly, milkfish, bangus, galunggong, mahimahi, opakapaka, ono, onaga, mackerel, saba, tatakitok, manahak, bass, sea bass, swordfish, sole, flounder, grouper, monkfish, perch",
     foods: "salmon-fillets halibut-steaks cod",
   },
   { ask: "white fish, whitefish, swai, basa, pangasius, fish and chips, fish fillet, fresh fish, whole fish", foods: "cod pollock-fillets haddock catfish-fillets" },
-  { ask: "octopus, gamson, frog leg, frog, squid, calamari, eel, unagi, fish head, fish roe, fish cake, fish ball", hold: "frozen" },
+  { ask: "octopus, gamson, frog leg, frog, squid, pusit, calamari, eel, unagi, fish head, fish roe, fish cake, fish ball", hold: "frozen" },
   { ask: "scallop, mussel, clam, oyster, crawfish, crayfish, langoustine", foods: "shrimp lobster crab-legs" },
   { ask: "king crab, king crab leg, snow crab, snow crab leg, crab meat, crabmeat, dungeness crab, dungeness, blue crab, soft shell crab, whole crab", foods: "crab-legs" },
   { ask: "surimi, crab stick, crab cake", hold: "frozen" },
@@ -49,7 +49,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "fish stick, fish finger, battered fish", foods: "breaded-fish-portions pollock-fillets" },
   { ask: "tempura shrimp, shrimp tempura, popcorn shrimp, coconut shrimp", foods: "breaded-shrimp shrimp" },
   {
-    ask: "shoyu, soy sauce, soya sauce, soy, kikkoman, tamari, ponzu, fish sauce, patis, bagoong, shrimp paste, oyster sauce, hoisin, hoisin sauce, teriyaki, teriyaki sauce, sauce, hot sauce, chili sauce, sweet chili sauce, sriracha, tabasco, steak sauce, worcestershire, worcestershire sauce, vinegar, rice vinegar, coconut vinegar, balsamic, miso, mirin, chili oil, sambal, gochujang, dinanche, donne dinanche, achote, achiote, annatto, coconut milk, coconut cream, coconut, coconut water, curry, curry powder, curry paste",
+    ask: "shoyu, toyo, suka, soy sauce, soya sauce, soy, kikkoman, tamari, ponzu, fish sauce, patis, bagoong, shrimp paste, oyster sauce, hoisin, hoisin sauce, teriyaki, teriyaki sauce, sauce, hot sauce, chili sauce, sweet chili sauce, sriracha, tabasco, steak sauce, worcestershire, worcestershire sauce, vinegar, rice vinegar, coconut vinegar, balsamic, miso, mirin, chili oil, sambal, gochujang, dinanche, donne dinanche, achote, achiote, annatto, coconut milk, coconut cream, coconut, coconut water, curry, curry powder, curry paste",
     hold: "dry",
     flavor: true,
   },
@@ -65,7 +65,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "inside round, topside, roast beef, deli roast beef, london broil, eye of round, bottom round, rump, rump roast", foods: "beef-top-round beef-pot-roast" },
   { ask: "chuck roast, chuck steak", foods: "beef-chuck beef-pot-roast" },
   { ask: "kalbi, galbi, flanken", foods: "beef-short-ribs" },
-  { ask: "oxtail, beef shank, shank, osso buco", foods: "stewing-beef beef-short-ribs" },
+  { ask: "oxtail, ox tail, beef shank, shank, osso buco", foods: "stewing-beef beef-short-ribs" },
   { ask: "tripe, tongue, beef tongue, beef cheek, beef liver, liver, beef heart, beef bone, soup bone, marrow bone, kidney, intestine", hold: "frozen" },
   { ask: "shabu shabu, sukiyaki, sliced beef, shaved beef, shaved steak, philly steak, beef teriyaki, beef broccoli", foods: "beef-ribeye beef-top-round" },
   { ask: "beef stew", foods: "stewing-beef" },
@@ -79,6 +79,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "popcorn chicken, chicken patty, chicken burger, chicken katsu, chicken cutlet, chicken cordon bleu, chicken finger, chicken strip, breaded chicken", foods: "chicken-tenderloins chicken-nuggets" },
   { ask: "turkey bacon, turkey ham, turkey sausage, turkey burger", foods: "turkey-breast turkey-roast" },
   { ask: "canadian bacon, bacon bit, pancetta, slab bacon", foods: "bacon ham" },
+  { ask: "tocino, humba, carnitas", foods: "diced-pork pork-loin" },
   { ask: "pork belly, belly, samgyupsal", foods: "bacon pork-spareribs pork-loin diced-pork pork-chops" },
   {
     ask: "pig, whole pig, suckling pig, lechon, pork shoulder, pork butt, boston butt, pulled pork, pork leg, carnitas, kalua pork, pork cutlet, tonkatsu, pork tenderloin, pork steak, pork hock, pork feet, char siu, ham hock, roast pork",
@@ -97,7 +98,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "sour cream", foods: "cream-cheese yogurt" },
   { ask: "evaporated milk, condensed milk, canned milk", foods: "dry-milk" },
   { ask: "margarine, ghee", foods: "butter" },
-  { ask: "lard, crisco", foods: "shortening" },
+  { ask: "lard, mantika, crisco", foods: "shortening" },
   {
     ask: "american cheese, swiss cheese, mozzarella, mozzarella cheese, parmesan, parmesan cheese, feta, cottage cheese, ricotta, provolone, monterey jack, pepper jack, colby jack, blue cheese, brie, gouda, sliced cheese, shredded cheese, cheese slice, cheese stick, pizza cheese, cheese sauce, nacho cheese, queso",
     foods: "cheese",
@@ -105,29 +106,30 @@ export const HINTS: readonly Hint[] = [
   { ask: "greek yogurt, frozen yogurt", foods: "yogurt" },
   { ask: "egg white, egg yolk, scrambled egg", foods: "liquid-eggs eggs" },
   {
-    ask: "vegetable, veg, veggie, salad, salad mix, spring mix, mixed green, lettuce, romaine, iceberg, iceberg lettuce, arugula, cabbage, bok choy, napa cabbage, tomato, carrot, onion, green onion, scallion, red onion, shallot, leek, broccoli, cauliflower, spinach, kale, cucumber, celery, bell pepper, green pepper, red pepper, jalapeno, chili pepper, hot pepper, boonie pepper, donne, donne sali, doni sali, donni sali, garlic, ginger, herb, cilantro, parsley, basil, mint, chive, mushroom, squash, zucchini, pumpkin, eggplant, beet, radish, daikon, asparagus, artichoke, avocado, bean sprout, long bean, kangkong, bitter melon, taro, yam, cassava, breadfruit, lemmai, plantain, brussels sprout, snow pea",
+    ask: "vegetable, gollai, gulay, tumates, kamatis, talong, veg, veggie, salad, salad mix, spring mix, mixed green, lettuce, romaine, iceberg, iceberg lettuce, arugula, cabbage, bok choy, napa cabbage, tomato, carrot, onion, green onion, scallion, red onion, siboyas, sibuyas, shallot, leek, broccoli, cauliflower, spinach, kale, cucumber, celery, bell pepper, green pepper, red pepper, jalapeno, donne pika, siling labuyo, chili pepper, hot pepper, boonie pepper, donne, donne sali, doni sali, donni sali, garlic, ahos, bawang, luya, ginger, herb, cilantro, parsley, basil, mint, chive, mushroom, squash, zucchini, pumpkin, eggplant, beet, radish, daikon, asparagus, artichoke, avocado, bean sprout, long bean, kangkong, bitter melon, taro, suni, yam, nika, cassava, mendeoka, breadfruit, lemmai, plantain, brussels sprout, snow pea",
     foods: "produce",
     flavor: true,
   },
   {
-    ask: "fruit, fresh fruit, apple, banana, orange, lemon, lime, calamansi, grape, mango, papaya, berry, strawberry, blueberry, raspberry, cranberry, watermelon, melon, cantaloupe, honeydew, fresh pineapple, dragon fruit, kiwi, pear, peach, plum, cherry, starfruit, grapefruit, pomegranate, guava, lychee, passion fruit",
+    ask: "fruit, prutas, fresh fruit, apple, mansana, saging, banana, orange, lemon, lime, calamansi, grape, mango, papaya, berry, strawberry, blueberry, raspberry, cranberry, watermelon, melon, cantaloupe, honeydew, chandia, fresh pineapple, dragon fruit, kiwi, pear, peach, plum, cherry, starfruit, grapefruit, pomegranate, guava, lychee, passion fruit",
     foods: "produce",
     flavor: true,
   },
-  { ask: "sweet potato, russet, russet potato, red potato, baking potato", foods: "potatoes" },
+  { ask: "sweet potato, kamuti, kamote, russet, russet potato, red potato, baking potato", foods: "potatoes" },
   { ask: "tater tot, hash brown, potato wedge, curly fries, waffle fries, sweet potato fries, steak fries", foods: "french-fries" },
   { ask: "mashed potato, potato salad", foods: "potatoes" },
   { ask: "frozen vegetable, mixed vegetable, pea, green pea, edamame, frozen broccoli, frozen corn, string bean, wax bean", foods: "green-beans okra" },
-  { ask: "corn, sweet corn, corn on the cob", foods: "produce", flavor: true },
+  { ask: "corn, maies, mais, ilotes, sweet corn, corn on the cob", foods: "produce", flavor: true },
 
   // Bakery and sweets
   { ask: "croissant, danish, donut, doughnut, cinnamon roll, turnover, scone, puff pastry, phyllo, baked good", foods: "pastries" },
-  { ask: "cake, cheesecake, cupcake, brownie, pie, apple pie, latiya, banana bread, dessert, pie crust, pie shell, pastry shell", foods: "pastries muffins" },
+  { ask: "cake, cheesecake, cupcake, brownie, pie, apple pie, latiya, banana bread, dessert, apigigi, bibingka, ensaymada, pie crust, pie shell, pastry shell", foods: "pastries muffins" },
   { ask: "blueberry muffin, chocolate muffin, english muffin, corn muffin", foods: "muffins" },
   { ask: "pancake, hotcake, crepe", foods: "waffles french-toast" },
-  { ask: "bread, bagel, bun, hamburger bun, hot dog bun, hotdog bun, sandwich bread, white bread, wheat bread, bread loaf, toast, garlic bread, baguette, sourdough, pita, naan, breadstick, pandesal, pan de sal, brioche, hawaiian roll", foods: "dinner-rolls" },
+  { ask: "bread, bagel, bun, hamburger bun, hot dog bun, hotdog bun, white bread, wheat bread, bread loaf, toast, garlic bread, baguette, sourdough, pita, naan, breadstick, pandesal, pan de sal, brioche, hawaiian roll, pan, tinapay", foods: "dinner-rolls" },
   { ask: "ice cream, gelato, sorbet, popsicle, sherbet, ice, ice cube, shave ice, mochi ice cream, frozen dessert", hold: "frozen" },
   { ask: "pizza, frozen pizza, cheese pizza, pepperoni pizza, pizza dough", foods: "pizza-crusts", flavor: true },
+  { ask: "chicken parmesan, chicken parm, chicken alfredo", foods: "chicken-breasts pasta cheese", dish: true },
   { ask: "mac and cheese, macaroni and cheese", foods: "pasta cheese" },
   { ask: "breakfast burrito, chimichanga", foods: "burritos" },
   { ask: "tv dinner, frozen meal, entree, ready meal, frozen entree", foods: "lasagna enchiladas meatloaf" },
@@ -138,11 +140,11 @@ export const HINTS: readonly Hint[] = [
   { ask: "instant noodle, cup noodle, instant ramen, rice noodle, bihon, vermicelli", hold: "dry" },
   { ask: "oatmeal, oat, corn flake, grits, rolled oat, muesli, cheerio", foods: "cereal" },
   { ask: "granola", foods: "granola-bars cereal" },
-  { ask: "canned vegetable, canned corn, cream corn, creamed corn, canned mushroom, canned tomato, diced tomato, crushed tomato, canned fruit, fruit cocktail, canned peach, canned bean, canned soup, pork and bean, baked bean", foods: "canned" },
+  { ask: "canned vegetable, canned green bean, canned pea, canned carrot, canned corn, cream corn, creamed corn, canned mushroom, canned tomato, diced tomato, crushed tomato, canned fruit, fruit cocktail, canned peach, canned bean, canned soup, pork and bean, baked bean", foods: "canned" },
   { ask: "pineapple chunk, pineapple ring, pineapple tidbit, sliced pineapple", foods: "canned-pineapple" },
   { ask: "black bean, pinto bean, red bean, red kidney bean, white bean, navy bean, mung bean, refried bean, garbanzo bean, chickpea, garbanzo", foods: "canned-kidney-beans" },
   {
-    ask: "tomato sauce, tomato paste, spaghetti sauce, pasta sauce, marinara, pizza sauce, salsa, alfredo sauce, pesto, soup, chowder, clam chowder, cream of mushroom, chicken soup, noodle soup, chicken noodle soup, olive, pickle, relish, sauerkraut, caper, lentil, dried bean, gravy, broth, chicken broth, beef broth, vegetable broth, stock, chicken stock, beef stock, bouillon, soup base, dashi",
+    ask: "tomato sauce, tomato paste, spaghetti sauce, pasta sauce, marinara, pizza sauce, salsa, alfredo sauce, pesto, soup, chowder, clam chowder, cream of mushroom, chicken soup, noodle soup, chicken noodle soup, olive, black olive, pickle, relish, sauerkraut, caper, lentil, dried bean, gravy, broth, chicken broth, beef broth, vegetable broth, stock, chicken stock, beef stock, bouillon, soup base, dashi",
     hold: "dry",
     flavor: true,
   },
@@ -151,18 +153,18 @@ export const HINTS: readonly Hint[] = [
   { ask: "italian dressing, caesar dressing, caesar, vinaigrette, blue cheese dressing, honey mustard dressing", foods: "ranch-dressing thousand-island-dressing" },
   { ask: "honey mustard, dijon, dijon mustard, dry mustard, mustard powder, brown mustard", foods: "mustard" },
   {
-    ask: "salt, sea salt, pepper, black pepper, white pepper, peppercorn, spice, seasoning, msg, ajinomoto, garlic powder, onion powder, garlic salt, chili powder, chili flake, cayenne, paprika, cumin, oregano, thyme, rosemary, turmeric, cinnamon, nutmeg, vanilla, vanilla extract, baking powder, baking soda, yeast, cornstarch, corn starch, breadcrumb, bread crumb, panko, cocoa, cocoa powder, gelatin, food coloring, tempura, tempura batter, tapioca, frosting, sprinkle, cake mix, brownie mix, pancake mix, cornmeal, corn meal, masa, honey, jam, jelly, agave, marmalade, nutella, molasses, seaweed, nori, water chestnut, bamboo shoot, rice cake, rice cracker, mochi, beef jerky, jerky, nut, peanut, cashew, almond, walnut, pecan, pistachio, macadamia, trail mix, banana chip, dried fruit, cracker, saltine, baby food, baby formula, infant formula, protein powder, marshmallow, chocolate syrup",
+    ask: "salt, asiga, asin, sea salt, pepper, black pepper, white pepper, peppercorn, spice, seasoning, msg, ajinomoto, garlic powder, onion powder, garlic salt, chili powder, chili flake, cayenne, paprika, cumin, oregano, thyme, rosemary, turmeric, cinnamon, nutmeg, vanilla, vanilla extract, baking powder, baking soda, yeast, cornstarch, corn starch, breadcrumb, bread crumb, panko, cocoa, cocoa powder, gelatin, food coloring, tempura, tempura batter, tapioca, frosting, sprinkle, cake mix, brownie mix, pancake mix, cornmeal, corn meal, masa, honey, miet, jam, jelly, agave, marmalade, nutella, molasses, seaweed, nori, water chestnut, bamboo shoot, rice cake, rice cracker, mochi, beef jerky, jerky, nut, peanut, cashew, almond, walnut, pecan, pistachio, macadamia, trail mix, banana chip, dried fruit, cracker, saltine, baby food, baby formula, infant formula, protein powder, marshmallow, chocolate syrup",
     hold: "dry",
     flavor: true,
   },
-  { ask: "peanut butter and jelly, almond butter, nut butter", foods: "peanut-butter" },
+  { ask: "almond butter, nut butter", foods: "peanut-butter" },
   { ask: "maple syrup, pancake syrup, maple, waffle syrup, breakfast syrup, corn syrup", foods: "imitation-maple-syrup" },
   { ask: "brown sugar, white sugar, granulated sugar, powdered sugar, icing sugar, cane sugar, raw sugar, sugar cube", foods: "sugar" },
   { ask: "sweetener, splenda, stevia", hold: "dry" },
   { ask: "cake flour, bread flour, all purpose flour, white flour, rice flour, almond flour, mochiko, whole wheat flour", foods: "flour" },
-  { ask: "pretzel, popcorn, dorito, cheeto, pringle, tortilla chip, corn chip, nacho", foods: "potato-chips" },
+  { ask: "chicharon, chicharron, pork rind, pretzel, popcorn, dorito, cheeto, pringle, tortilla chip, corn chip, nacho", foods: "potato-chips" },
   { ask: "chocolate chip cookie, oreo, biscuit", foods: "cookies" },
-  { ask: "gum, lollipop, chocolate bar, chocolate, milk chocolate, dark chocolate, jelly bean, snicker, kit kat, m m, reese, skittle, twix, gummy, chewing gum", foods: "candy", flavor: true },
+  { ask: "gum, chukulati, lollipop, chocolate bar, chocolate, milk chocolate, dark chocolate, jelly bean, snicker, kit kat, m m, reese, skittle, twix, gummy, chewing gum", foods: "candy", flavor: true },
   { ask: "red bull, monster, monster energy, rockstar", foods: "energy-drinks" },
   { ask: "gatorade, powerade, electrolyte, electrolyte drink", foods: "sports-drinks" },
   { ask: "cola, coke, coca cola, diet coke, pepsi, sprite, 7up, 7 up, root beer, ginger ale, tonic, tonic water, club soda, sparkling water, seltzer, soda water, soda can", foods: "carbonated-drinks" },
@@ -179,26 +181,145 @@ export const HINTS: readonly Hint[] = [
   },
   { ask: "cup, lid, cup lid, coffee lid, plate, bowl, straw, bag, box, pizza box, takeout box, take out box, takeout, to go box, to go container, takeout container, food container, container, food tray, tray, packaging, disposable, carton", hold: "paper", flavor: true },
   {
-    ask: "soap, dish soap, hand soap, detergent, dish detergent, laundry, laundry detergent, laundry soap, dishwashing liquid, bleach, degreaser, cleaner, floor cleaner, glass cleaner, cleaning supplies, sanitizer, hand sanitizer, disinfectant, sponge, scrubber, mop, broom, bucket, trash bag, garbage bag, bin liner, trash liner, can liner, glove, plastic glove, latex glove, nitrile glove, hairnet, apron, face mask, mask, foil, aluminum foil, tin foil, foil pan, foil container, aluminum pan, aluminum tray, plastic wrap, cling wrap, cling film, saran wrap, film, ziploc, plastic bag, plastic cup, plastic plate, plastic container, plastic, foam, foam cup, foam plate, foam box, styrofoam, styrofoam cup, clamshell, styrofoam clamshell, fork, plastic fork, spoon, plastic spoon, knife, knives, butter knife, steak knife, cutlery, utensil, chopstick, toothpick, skewer, charcoal, propane, candle, lighter, battery, shampoo, toothpaste, diaper, wet wipe, wipe, pan, frying pan, pot, cooking pot, wok, cookware, cutting board, rice cooker, coffee maker, coffee machine, espresso machine, ice machine, blender, mixer, oven, fryer, freezer, chiller, refrigerator, equipment, pet food, dog food, cat food, uniform, shirt, shoe, towel, table, chair, menu, cigarette, cigar, tobacco, motor oil, engine oil, gasoline, vape, medicine, flower, fertilizer, light bulb, tape, pen, phone, tire",
+    ask: "soap, dish soap, hand soap, detergent, dish detergent, laundry, laundry detergent, laundry soap, dishwashing liquid, bleach, degreaser, cleaner, floor cleaner, glass cleaner, cleaning supplies, sanitizer, hand sanitizer, disinfectant, sponge, scrubber, mop, broom, bucket, trash bag, garbage bag, bin liner, trash liner, can liner, glove, plastic glove, latex glove, nitrile glove, hairnet, apron, face mask, mask, foil, aluminum foil, tin foil, foil pan, foil container, aluminum pan, aluminum tray, plastic wrap, cling wrap, cling film, saran wrap, film, ziploc, plastic bag, plastic cup, plastic plate, plastic container, plastic, foam, foam cup, foam plate, foam box, styrofoam, styrofoam cup, clamshell, styrofoam clamshell, fork, plastic fork, spoon, plastic spoon, knife, knives, butter knife, steak knife, cutlery, utensil, chopstick, toothpick, skewer, charcoal, propane, candle, lighter, battery, shampoo, toothpaste, diaper, wet wipe, wipe, frying pan, sheet pan, sauce pan, baking pan, pot, cooking pot, wok, cookware, cutting board, rice cooker, coffee maker, coffee machine, espresso machine, ice machine, blender, mixer, oven, fryer, freezer, chiller, refrigerator, equipment, pet food, dog food, cat food, uniform, shirt, shoe, towel, table, chair, menu, cigarette, cigar, tobacco, motor oil, engine oil, gasoline, vape, medicine, flower, fertilizer, light bulb, tape, pen, phone, tire",
     supplies: true,
   },
 ];
 
-/** Small talk around the thing itself. */
-export const CHAT =
-  /^(?:(?:hi|hello|please|um)\s+)*(?:(?:do|did|can|could|would) (?:you|u|you guys|i|we)(?: guys)? (?:have|sell|carry|stock|get|got|buy|order)(?: any| some)?|(?:have|has) you got(?: any)?|you got(?: any)?|(?:i|we)(?:m| am|re| are)? (?:need|want|looking for|look for)(?: some| any)?|looking for(?: some| any)?|need(?: some)?|got(?: any)?|any|some|price of|price for|how much is|how much for|how much are)\s+/;
-export const CHAT_END = /\s+(?:please|pls|this week|today|now|in stock|on guam|in guam|guam|price|prices|cost|for sale|wholesale)$/;
+/** Kitchen shorthand, other languages and spellings, in the words the lists use. Only for finding a match: the buyer's own words are kept. */
+export const SAME_WORDS: readonly [RegExp, string][] = [
+  [/\bb ?s\b|\bbnls sknls\b/g, "boneless skinless"],
+  [/\bb ?i\b(?= )/g, "bone in"],
+  [/\b(?:bnls|bnlss|bonless)\b/g, "boneless"],
+  [/\b(?:sknls|sknlss|skls)\b/g, "skinless"],
+  [/\b(?:chix|chx|ckn|chkn|chk|chikin)\b/g, "chicken"],
+  [/\b(?:brsts?|brst)\b/g, "breast"],
+  [/\b(?:tky|trky|turk)\b/g, "turkey"],
+  [/\b(?:frz|fzn|frzn|froz)\b/g, "frozen"],
+  [/\b(?:grd|grnd)\b/g, "ground"],
+  [/\b(?:brd|brdd)\b/g, "breaded"],
+  [/\b(?:stks?)\b/g, "steak"],
+  [/\bwngs?\b/g, "wing"],
+  [/\bthghs?\b/g, "thigh"],
+  [/\b(?:veggies?|vegs?)\b/g, "vegetable"],
+  [/\bpotatos?\b/g, "potato"],
+  [/\btomatos?\b/g, "tomato"],
+  [/\bmayo\b/g, "mayonnaise"],
+  [/\byogh?urts?\b/g, "yogurt"],
+  [/\bcheezes?\b/g, "cheese"],
+  [/\bbeaf\b/g, "beef"],
+  [/\bporc\b/g, "pork"],
+  [/\begs\b/g, "egg"],
+  [/\bkarne(?: ng|ng)? ?(?=ba(?:ka|boy)\b)|\b(?:ng|na)\b(?= (?:baka|baboy|maalat|manok)\b)/g, ""],
+  [/\bma?nn?ok(?= \w)/g, "chicken"],
+  [/\bp ?(?:and )?d\b/g, "peeled deveined"],
+  [/\bmaalat\b/g, "salted"],
+  [/\bni(?:yok|yog)\b/g, "coconut"],
+  [/\bkatnen babui\b|\bbabui\b|\bbaboy\b/g, "pork"],
+  [/\bkatnen guaka\b|\bkatne\b|\bbaka\b/g, "beef"],
+  [/\b(?:guihan|isda)\b/g, "fish"],
+  [/\bapple sauce\b/g, "applesauce"],
+  [/\brib eyes?\b/g, "ribeye"],
+  [/\bstrip loins?\b/g, "striploin"],
+  [/\bbar b ?q\b|\bbbq\b/g, "bbq"],
+  [/\b(?:8|eight) ?(?:cut|pc|piece|pieces)(?= |$)/g, "eight cut"],
+  [/^peppers$/, "bell pepper"],
+  [/\b1000 island\b/g, "thousand island"],
+  [/\bfillets?\b|\bfilets?\b/g, "fillet"],
+  [/\bcans? (?=tomato|corn|peach|pea\b|peas|bean|soup|fruit|mushroom|pineapple|vegetable|green bean|chili|kidney)/g, "canned "],
+];
+
+/**
+ * How buyers start and end a request. Matched against the words one space apart, so the count of words taken off
+ * is also how many to take off what they typed.
+ */
+const HELLO = "(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day)|there|please|pls|um|so|ok|also|just|kao|(?:(?:can|could) (?:you|u) (?:please )?|please )?(?:tell|let) (?:me|us)(?: know)?(?: if| whether)?|(?:i was |im |just |i am )?wondering (?:if|whether)|do you know if|if) )*";
+const ANY = "(?: (?:me|us))?(?: (?:any|some|your|the|more|fresh stock of))?";
+export const ASKING = new RegExp(
+  `^${HELLO}(?:` +
+    [
+      "(?:(?:can|could|would) (?:you|i|we|u) |(?:i|we|id|wed) (?:need|want|would like|like) |need |want )?(?:please )?(?:(?:send|give|email|get|text|quote|share|see) )?(?:(?:me|us) )?(?:(?:a|an|your|the|some|this weeks) )?(?:(?:current|latest|best|case|full) )?(?:price|prices|pricing|quote|quotes|quotation|cost|costs|price list|list) (?:for|of|on)",
+      "does (?:anyone|anybody|someone|your (?:store|company|warehouse))(?: there| here)? (?:have|sell|carry|stock)",
+      "(?:do|does|did|can|could|would|will) (?:you|u|ya|yall|i|we|they)(?: guys| all| still| also| currently| ever| usually| normally)* (?:have|has|sell|carry|stock|get|got|buy|order|supply|offer|purchase|find|keep)",
+      "(?:have|has) you got|you got|you have|yall got|got|guaha|guaha hamyu",
+      "(?:meron|mayroon|may)(?: ba)?(?: kayong| kayo ng| kayo| po)?(?: ba)?",
+      "(?:magkano|kuanto)(?: po)?(?: ba)?(?: ang| i)?",
+      "(?:i|we|im|were|id|wed)(?: am| are| do| just| also| currently| really| will| would)* (?:need|want|like|have to buy|looking for|look for|looking to (?:buy|order|get)|searching for|trying to (?:find|get|buy))(?: to (?:buy|order|get|find))?",
+      "(?:is|are) there any",
+      "(?:can|could|would) (?:you|u) (?:please )?quote(?: me| us)?|quote(?: me| us)?",
+      "(?:am |are )?looking (?:for|to buy|to order)|searching for|need(?: to (?:buy|order|get))?|want(?: to (?:buy|order|get))?",
+      "where (?:can|do|could) (?:i|we) (?:buy|get|find|order)|who (?:sells|has|carries)",
+      "(?:whats |what is |what are )?(?:the )?(?:price|prices|pricing|cost|quote) (?:of|for|on)",
+      "how much (?:is|are|for|does|do|would)(?: a| an| it)?",
+    ].join("|") +
+    `)${ANY} `,
+);
+/** These only make a request together with an ending such as "do you have" or "in stock". */
+export const ASKING_IF = new RegExp(`^${HELLO}(?:(?:what|which)(?: other)?(?: kinds?| types?| sorts?)?(?: of)?|is there|are there|is|are)${ANY} `);
+export const ANY_OF = /^(?:any|some) /;
+export const ENDING = / (?:please|pls|po|thanks|thank you|ty|this week|right now|now|in stock|on hand|in the (?:freezer|warehouse|store)|available|on island|(?:on|in) guam|price|prices|pricing|cost|for sale|(?:do|can|would) (?:you|u|yall|i|we)(?: guys)?(?: still| usually| currently)? (?:have|carry|sell|stock|offer|supply|get|order|buy)|you (?:have|got|carry|sell)|there|ba|kayo|cost)$/;
+export const ENDS_ASKING = / (?:in stock|on hand|available|(?:do|can|would) (?:you|u|yall|i|we)(?: guys)?(?: still| usually| currently)? (?:have|carry|sell|stock|offer|supply|get|order|buy)|you (?:have|got|carry|sell)|this week|in this week|on island)(?: (?:right now|now|today|please|this week|currently))*$/;
+/** Who, when and how often. Left out of the match, never out of the message. */
+export const CONTEXT = / (?:(?:for|by|before|until|till|every|each|next|per|to (?:serve|feed|use|make|cook)) .+|asap|today|tomorrow|tonight|weekly|daily|monthly|a (?:week|month|day)|wholesale|on (?:mon|tues|wednes|thurs|fri|satur|sun)day)$/;
+export const WHEN = /\b(?:today|tonight|tomorrow|asap|week|weekly|month|monthly|day|daily|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/;
+export const STARTS_LIKE_ONE = new RegExp(`^${HELLO}(?:do|does|did|can (?:you|u|i|we)|could|would|will|is|are|was|have you|what|whats|which|where|wheres|when|whens|who|whos|how|hows|why|need|looking|searching|want|i|im|we|were|you|any|got|tell|send|meron|mayroon|may|magkano|kuanto|guaha)\\b`);
+
+/** What a question can be about when it isn't a food. The first that fits is used. `answer` is something we publish. */
+export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call"; bare?: Record<string, string> }[] = [
+  {
+    about: /\b(?:where (?:are|is|r) (?:you|u|your|yall|the (?:warehouse|office|store|shop))|wheres your|located|location|address|directions|warehouse|office|your store|store located)\b/,
+    answer: "place",
+    bare: { address: "What’s your address?", location: "Where are you located?", directions: "How do we get to you?", warehouse: "Where’s your warehouse?" },
+  },
+  {
+    about: /\b(?:who (?:handles|do i|do we|can i|should i|should we|is (?:my|our|the|your)|to)|contact|telephone|phone number|your (?:phone|number|email)|call you|email|e mail|speak (?:to|with)|talk to|sales (?:rep|person|team|contact|manager)|salesman)\b/,
+    answer: "call",
+    bare: { contact: "Who should we contact?", email: "What’s your email address?", "phone number": "What’s your phone number?" },
+  },
+  {
+    about: /\b(?:deliver|delivers|delivered|delivery|deliveries|delivering|shipping|shipment|ship (?:to|it|them|this|orders?)|you ship|freight|saipan|tinian|cnmi|palau|chuuk|yap|pohnpei|kosrae|kwajalein|marshall islands)\b/,
+    bare: { delivery: "Do you deliver?", shipping: "Do you ship orders?", saipan: "Do you supply Saipan?" },
+  },
+  { about: /\b(?:pick ?up|picking up|will call|walk ins?|walk in|come by|drop by|come in|stop by|visit)\b/, bare: { pickup: "Can we pick up an order?", "pick up": "Can we pick up an order?", "will call": "Do you have will call?" } },
+  {
+    about: /\b(?:hours|open (?:on|today|now|tomorrow|late|at|until|sat\w*|sun\w*|mon\w*|week\w*|to the public)|(?:you|u|store|warehouse|office) open|opening (?:hours?|times?)|closed|closing|what time|when do you)\b/,
+    bare: { hours: "What are your hours?" },
+  },
+  {
+    about: /\b(?:accounts?|credit|net 30|net thirty|payment|pay (?:by|with|in|on|for)|cash|credit card|invoices?|invoicing|tax|license|sign up|register|apply|application|become a (?:customer|distributor|dealer)|set up (?:an?|our))\b/,
+    bare: { account: "How do we open an account?", accounts: "How do we open an account?", credit: "Do you offer credit?", payment: "How can we pay?" },
+  },
+  {
+    about: /\b(?:minimums?|moq|smallest order|lead times?|cut ?off|how (?:soon|fast|long|often)|how do (?:i|we|you) (?:order|buy|place|pay|get|sign|become|open|start)|how to order|place an order|order online|online|website|catalogu?e?s?|price ?lists?|product list|brochure|samples?|discounts?|returns?|refunds?|exchange|(?:phone|online|email|text|small|large|big|bulk|special) orders?|take orders?|split cases?|break cases?|broken cases?)\b/,
+    bare: { minimum: "Is there a minimum order?", "minimum order": "Is there a minimum order?", moq: "Is there a minimum order?", catalog: "Can you send a catalog?", "price list": "Can you send a price list?", samples: "Can we get samples?" },
+  },
+  { about: /\b(?:jobs?|hiring|careers?|work for you|sponsor|sponsorship|donate|donation|football|soccer)\b/, bare: { jobs: "Are you hiring?", careers: "Are you hiring?" } },
+  { about: /^(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|day)|thanks?|thank you|si yuus maase)$|\b(?:retail|households?|individuals?|the public|(?:supply|serve|sell to|work with) (?:\w+ )?(?:schools?|restaurants?|hotels?|stores?|shops?|churches|caterers|families|people|everyone|anyone|the military|the navy|the base))\b|^(?:what (?:do|can) (?:you|u|yall)(?: guys)? (?:have|sell|carry|do|offer|supply)|whats (?:in|available|new|good)|what (?:is|are) (?:in|available|your|the best)|whats .*this week|whats your)\b/ },
+];
+/** Says something about how our food is graded or where it's from, and isn't a food itself. */
+export const ABOUT_OURS = /^(?:is|are|does|do|was|were|where does|where is|where are|how (?:old|fresh)) (?:your|the|this|these|all|it|that)\b/;
+
+/** What a buyer can't do without. The orders don't record any of these, so nothing here is ever a match. */
+export const NEEDS =
+  /\b(?:halal|kosher|organic|vegan|vegetarian|plant based|meatless|(?:gluten|glutin|dairy|lactose|nut|peanut|tree nut|sugar|egg|soy|wheat|shellfish|allergen|pork|msg|gmo|salt|sodium|grain|hormone|antibiotic|nitrate|cage) ?free|glutenfree|gf|non dairy|nondairy|non gmo|no (?:msg|salt|sugar|pork|nuts|gluten|dairy|added sugar)|(?:low|reduced|lower|less) (?:sodium|salt|sugar|carb|calorie|cholesterol)|sugarless|keto(?: friendly)?|diabetic(?: friendly)?|free range|grass fed|allergy friendly|unsalted|unsweetened)\b/;
+/** With one of these the ordinary food is no use, or worse, so it isn't offered at all. */
+export const NOT_WITHOUT = /\b(?:vegan|vegetarian|plant based|meatless|non ?dairy|keto|diabetic|gf|no (?:nuts|gluten|dairy|pork|msg)|(?:gluten|glutin|dairy|lactose|nut|peanut|egg|soy|wheat|shellfish|allergen|pork|msg|sugar|grain) ?free|glutenfree|sugarless)\b/;
+export const NEED_NOISE = /^(?:certified|food|foods|options?|products?|items?|stuff|meals?|friendly|cert|certificate|things?|anything|everything)$/;
+/** Words that don't narrow anything down. */
+export const NOISE = new Set("food cut kind type sort selection option product item stuff brand good best cheap cheapest quality wholesale bulk supplier supply restaurant hotel commercial foodservice service order".split(" "));
 /** "Case of eggs" is eggs, and how they're packed is part of the question. */
-export const PACK = /^(?:an? )?(?:\w+ ){0,3}?(?:case|cases|box|boxes|bag|bags|can|cans|bottle|bottles|tray|trays|flat|flats|pack|packs|packet|packets|carton|cartons|sack|sacks|pallet|pallets|gallon|gallons|pound|pounds|lb|lbs|kilo|kilos|dozen|jar|jars|tub|tubs|loaf|loaves|crate|crates) of /;
-/** Sizes and amounts. The orders don't show them. */
-export const SIZES = new Set("lb lbs pound oz ounce kg kilo gram g ml liter gal gallon ct count dozen doz pk pack inch in case bulk wholesale large medium small big mini jumbo extra xl xxl thick thin size family individual single serve each unit quart pint half".split(" "));
+export const PACK = /^(?:an? )?(?:\w+ ){0,3}?(?:case|cases|cs|box|boxes|bag|bags|can|cans|tin|tins|bottle|bottles|tray|trays|flat|flats|pack|packs|packet|packets|carton|cartons|sack|sacks|pallet|pallets|gallon|gallons|gal|pound|pounds|lb|lbs|kilo|kilos|kg|dozen|jar|jars|tub|tubs|loaf|loaves|crate|crates|bunch|head|heads) of /;
+/** Sizes, amounts, grades and packing codes. The orders don't show them for sale. */
+export const SIZES = new Set(
+  "lb lbs pound oz ounce kg kilo gram g ml liter ltr gal gallon ct count dozen doz pk pack pc piece inch in case cs bulk large medium small big mini jumbo extra xl xxl thick thin size sized family individual single serve each unit quart qt pint half up down over under avg average choice select usda prime grade aa ivp iqf iw cvp vac vacuum lip on certified trimmed untrimmed denuded portioned loose layer foodservice chub layflat dz ea shingle shingled layout catch weight boxed bagged count".split(" "),
+);
 /** These turn a food into something else, so nothing near it is worth offering. */
 export const NOT_THE_SAME = new Set("non no not without free vegan vegetarian meatless plant based imitation mock fake impossible beyond substitute alternative dairyless eggless sugarless".split(" "));
 /** Cuts and shapes at the end: "halibut fillet" is still halibut. */
 export const SHAPES = new Set("fillet filet steak piece strip stick slice cube portion chunk nugget meat loin dip".split(" "));
 /** How it's cut, kept or raised. The orders say something else, or nothing, so the food is close and no more. */
-export const ASIDE = new Set("bone boneless skin skinless on off fresh raw cooked dried smoked sliced diced shredded chopped whole breaded unbreaded peeled organic halal kosher local deli salted unsalted grade a".split(" "));
+export const ASIDE = new Set("bone boneless skin skinless on off fresh raw cooked dried smoked sliced diced shredded chopped whole breaded unbreaded peeled deveined marinated seasoned frozen chilled fully pre precooked local salted grade a deli tail head shell".split(" "));
 /** Packs named at the end: "ketchup packets" is ketchup. */
-export const PACKS_LAST = new Set("bag box can jar packet pouch bottle tub case pack sachet carton".split(" "));
+export const PACKS_LAST = new Set("bag box can tin jar packet pouch bottle tub case pack sachet carton sack tray crate".split(" "));
 /** Too broad to lead anywhere from the end of a longer name: a sushi roll isn't a dinner roll. */
 export const VAGUE = new Set("sauce chip roll round loin water drink beverage snack sweets rib".split(" "));

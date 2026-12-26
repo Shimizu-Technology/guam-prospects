@@ -241,7 +241,7 @@ function Bow() {
       <Shape d="M-66 -46H6L22 -18H114V0H-49Z" f={INK} w={2} />
       <Line d="M-20 -9H112" s={WHITE} w={1.4} />
       <Fill d={marks.map(([x, y]) => `M${x - 17} ${y - 10}h13v4h-13Z`).join("")} />
-      <g style={DRAFT} fill={INK}>
+      <g style={DRAFT} fill={INK} aria-hidden="true">
         {marks.map(([x, y, n]) => (
           <text key={n} x={x} y={y}>
             {n}
@@ -277,7 +277,7 @@ function Bottom() {
       <Line d="M40 440C48 486 66 526 108 526" w={8} />
       <Line d="M40 440H4448" w={6} />
       <Line d="M58 484H4400" s={WHITE} w={1.6} o={0.5} />
-      <g style={DRAFT} fill={WHITE}>
+      <g style={DRAFT} fill={WHITE} aria-hidden="true">
         <text x={62} y={482}>
           10
         </text>

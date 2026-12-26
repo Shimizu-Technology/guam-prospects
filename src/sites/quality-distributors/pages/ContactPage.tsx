@@ -15,7 +15,7 @@ export function ContactPage() {
           </div>
         </div>
         <div>
-          <p>Tell us what your kitchen needs and we’ll tell you what’s in this week.</p>
+          <p>Ask about this week’s availability, case sizes and prices.</p>
           <button type="button" className="qd-btn" onClick={() => ask(askAnything)}>
             Write a question
           </button>

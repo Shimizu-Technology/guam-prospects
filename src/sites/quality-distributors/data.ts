@@ -32,7 +32,7 @@ export const HOLDS: readonly Hold[] = [
     asked: "frozen food",
     x: 150,
     w: 1230,
-    question: "What’s in the freezer this week? We’re looking for beef, chicken, pork or seafood.",
+    question: "What frozen food is in this week? Please send a list with case sizes and prices.",
   },
   {
     id: "chilled",
@@ -40,7 +40,7 @@ export const HOLDS: readonly Hold[] = [
     asked: "chilled food",
     x: 1416,
     w: 1010,
-    question: "What’s in the chiller this week? We’re looking for eggs, dairy or fresh produce.",
+    question: "What chilled food is in this week? Please send a list with case sizes and prices.",
   },
   {
     id: "dry",
@@ -48,7 +48,7 @@ export const HOLDS: readonly Hold[] = [
     asked: "dry goods",
     x: 2462,
     w: 1090,
-    question: "What’s in dry storage this week? We’re looking for rice, canned goods or drinks.",
+    question: "What dry goods are in this week? Please send a list with case sizes and prices.",
   },
   {
     id: "paper",
@@ -63,8 +63,9 @@ export const HOLDS: readonly Hold[] = [
 /** Paper products are something to ask about, not something we list. */
 export const PAPER_LINE = "Ask us about paper products.";
 /** Every food listed is from here, and says so wherever it can be picked or asked about. Paper products aren't. */
-export const SOURCE = "Our military orders, 2007 to 2014";
-export const SOURCE_LINE = "From our military orders, 2007 to 2014.";
+export const SOURCE_LINE = "Grouped for browsing. Examples from our military orders, 2007 to 2014.";
+/** Beside the question, for the buyer to read. It isn't part of what they send. */
+export const SOURCE_NOTE = "From Quality Distributors’ military orders, 2007 to 2014.";
 
 export const holdOf = (id: HoldId): Hold => HOLDS.find((hold) => hold.id === id) ?? HOLDS[0]!;
 export const isHold = (id: string | null): id is HoldId => HOLDS.some((hold) => hold.id === id);
@@ -75,7 +76,10 @@ export interface Food {
   hold: HoldId;
   /** Other names for exactly this, and the kinds of food it is. Separated by commas. Checked against the order lines. */
   aka: string;
-  /** Words the order lines add, so "frozen salmon" is still a match. */
+  /**
+   * Words the order lines add, so "frozen salmon" is still a match. One order line to a part, split by semicolons:
+   * raw wings and breaded wings were ordered, raw breaded wings weren't.
+   */
   says?: string;
   group?: string;
   /** Found by searching, but left off the lists. */
@@ -97,33 +101,33 @@ export interface Good extends Food {
 
 /** Foods from past military orders, plus paper products as a kind of goods. */
 export const GOODS: readonly Good[] = [
-  { id: "beef-rib", name: "Beef rib", hold: "frozen", group: "Beef", aka: "rib", says: "frozen", w: 160, h: 250, x: 34, y: 34, s: 0.8, on: "dark" },
-  { id: "beef-loin", name: "Beef loin", hold: "frozen", group: "Beef", aka: "loin", says: "frozen", w: 130, h: 250, x: 204, y: 34, s: 0.82, on: "dark" },
-  { id: "beef-ribeye", name: "Beef ribeye", hold: "frozen", group: "Beef", aka: "ribeye, ribeye roll, beef ribeye roll, ribeye steak, beef ribeye steak, steak, beef steak", says: "boneless frozen", w: 170, h: 160, x: 338, y: 42, s: 0.98, on: "dark" },
-  { id: "beef-top-round", name: "Beef top round", hold: "frozen", group: "Beef", aka: "top round, round, beef round", says: "boneless cooked frozen", w: 170, h: 270, x: 514, y: 30, s: 0.77, on: "dark" },
+  { id: "beef-rib", name: "Beef rib", hold: "frozen", group: "Beef", aka: "rib", w: 160, h: 250, x: 34, y: 34, s: 0.8, on: "dark" },
+  { id: "beef-loin", name: "Beef loin", hold: "frozen", group: "Beef", aka: "loin", w: 130, h: 250, x: 207, y: 34, s: 0.78, on: "dark" },
+  { id: "beef-ribeye", name: "Beef ribeye", hold: "frozen", group: "Beef", aka: "ribeye, ribeye roll, beef ribeye roll, ribeye steak, beef ribeye steak, steak, beef steak", says: "boneless frozen", w: 170, h: 160, x: 330, y: 39, s: 0.92, on: "dark" },
+  { id: "beef-top-round", name: "Beef top round", hold: "frozen", group: "Beef", aka: "top round, round, beef round", says: "boneless cap off cooked frozen", w: 170, h: 270, x: 488, y: 30, s: 0.73, on: "dark" },
   { id: "bacon", name: "Sliced bacon", hold: "frozen", group: "Pork", aka: "bacon", says: "frozen", w: 230, h: 120, x: 36, y: 286, s: 1 },
-  { id: "shrimp", name: "Shrimp", hold: "frozen", group: "Seafood", aka: "prawn, uhang, shellfish", says: "whole raw peeled deveined frozen", w: 220, h: 160, x: 292, y: 262, s: 0.9 },
-  { id: "chicken", name: "Chicken", hold: "frozen", group: "Chicken and turkey", aka: "", w: 216, h: 122, x: 710, y: 51, s: 0.84 },
+  { id: "shrimp", name: "Shrimp", hold: "frozen", group: "Seafood", aka: "prawn, uhang, hipon, shellfish", says: "whole raw peeled deveined frozen", w: 220, h: 160, x: 318, y: 273, s: 0.84 },
+  { id: "chicken", name: "Chicken", hold: "frozen", group: "Chicken and turkey", aka: "mannok, manok", w: 216, h: 122, x: 710, y: 51, s: 0.84 },
   { id: "waffles", name: "Waffles", hold: "frozen", group: "Bakery", aka: "", w: 172, h: 140, x: 904, y: 46, s: 0.75 },
-  { id: "pastries", name: "Pastries", hold: "frozen", group: "Bakery", aka: "", w: 230, h: 110, x: 1032, y: 63, s: 0.8 },
-  { id: "lobster", name: "Lobster", hold: "frozen", group: "Seafood", aka: "lobster tail, shellfish", says: "raw frozen", w: 230, h: 238, x: 664, y: 216, s: 0.8 },
-  { id: "crab-legs", name: "Crab legs", hold: "frozen", group: "Seafood", aka: "crab, crab claw, crab leg and claw, shellfish", w: 226, h: 176, x: 846, y: 256, s: 0.86 },
-  { id: "cod", name: "Cod fillets", hold: "frozen", group: "Seafood", aka: "cod, cod fish, fish", says: "raw frozen", w: 230, h: 120, x: 1034, y: 305, s: 0.84 },
+  { id: "pastries", name: "Pastries", hold: "frozen", group: "Bakery", aka: "", w: 230, h: 110, x: 1036, y: 63, s: 0.8 },
+  { id: "lobster", name: "Lobster", hold: "frozen", group: "Seafood", aka: "lobster tail, mahongang, shellfish", says: "raw frozen", w: 230, h: 238, x: 664, y: 216, s: 0.8 },
+  { id: "crab-legs", name: "Crab legs", hold: "frozen", group: "Seafood", aka: "crab, crab claw, crab leg and claw, panglao, shellfish", w: 226, h: 176, x: 850, y: 261, s: 0.83 },
+  { id: "cod", name: "Cod fillets", hold: "frozen", group: "Seafood", aka: "cod, cod fish, codfish, fish", says: "raw frozen", w: 230, h: 120, x: 1040, y: 308, s: 0.82 },
 
-  { id: "milk", name: "Milk", hold: "chilled", aka: "dairy, skim milk, low fat milk, lowfat milk, nonfat milk, non fat milk, fat free milk, reduced fat milk", says: "chilled", w: 252, h: 276, x: 22, y: 141, s: 0.96 },
-  { id: "butter", name: "Butter", hold: "chilled", aka: "dairy", w: 240, h: 150, x: 330, y: 34, s: 0.76 },
-  { id: "cheese", name: "Cheese", hold: "chilled", aka: "dairy, cheddar, cheddar cheese, reduced fat cheddar", w: 240, h: 210, x: 292, y: 229, s: 0.84 },
+  { id: "milk", name: "Milk", hold: "chilled", aka: "dairy, skim milk, low fat milk, lowfat milk, nonfat milk, non fat milk, fat free milk, reduced fat milk, leche, gatas", says: "skim nonfat chilled; low fat lowfat chilled", w: 252, h: 276, x: 22, y: 141, s: 0.96 },
+  { id: "butter", name: "Butter", hold: "chilled", aka: "dairy, mantekiya", w: 240, h: 150, x: 330, y: 34, s: 0.76 },
+  { id: "cheese", name: "Cheese", hold: "chilled", aka: "dairy, cheddar, cheddar cheese, reduced fat cheddar, kesu, keso", w: 240, h: 210, x: 292, y: 229, s: 0.84 },
   {
     id: "produce", name: "Produce", hold: "chilled", aka: "fresh produce",
     w: 300, h: 230, x: 520, y: 208, s: 0.86,
   },
-  { id: "eggs", name: "Eggs", hold: "chilled", aka: "fresh egg, shell egg", w: 260, h: 150, x: 778, y: 276, s: 0.86 },
+  { id: "eggs", name: "Eggs", hold: "chilled", aka: "fresh egg, shell egg, chada, chada fresko, itlog", w: 260, h: 150, x: 778, y: 276, s: 0.86 },
 
   { id: "pasta", name: "Pasta", hold: "dry", aka: "", w: 288, h: 262, x: 28, y: 175, s: 0.88 },
   { id: "cereal", name: "Cereal", hold: "dry", aka: "breakfast cereal, variety pack cereal", w: 228, h: 262, x: 296, y: 181, s: 0.86 },
   { id: "canned", name: "Canned goods", hold: "dry", aka: "canned food, can good, tinned food", w: 200, h: 254, x: 506, y: 182, s: 0.88 },
-  { id: "energy-drinks", name: "Energy drinks", hold: "dry", aka: "drink, beverage", w: 258, h: 212, x: 698, y: 232, s: 0.82 },
-  { id: "candy", name: "Candy", hold: "dry", aka: "candy bar, sweets, snack", w: 240, h: 254, x: 916, y: 238, s: 0.66 },
+  { id: "energy-drinks", name: "Energy drinks", hold: "dry", aka: "drink, beverage", w: 258, h: 212, x: 706, y: 232, s: 0.82 },
+  { id: "candy", name: "Candy", hold: "dry", aka: "candy bar, hard candy, sweets, kande, snack", w: 240, h: 254, x: 920, y: 238, s: 0.66 },
 
   { id: "paper-products", name: "Paper products", hold: "paper", aka: "paper, paper good, paper supplies", w: 560, h: 380, x: 66, y: 32, s: 0.985 },
 ];
@@ -142,7 +146,7 @@ export const MORE: readonly Food[] = [
     ["Beef short ribs", "short rib, rib", "bone in frozen"],
     ["Beef brisket", "brisket"],
     ["Beef chuck", "chuck, shoulder clod, beef shoulder clod, beef chuck shoulder clod", "cooked frozen"],
-    ["Beef pot roast", "pot roast, roast", "cooked frozen"],
+    ["Beef pot roast", "pot roast, roast", "frozen"],
     ["Stewing beef", "stew beef, beef for stewing, stew meat, beef stew meat, stewing meat", "frozen"],
     ["Beef fajita strips", "fajita strip, beef fajita, fajita meat, beef strip", "raw"],
     ["Corned beef", "", "cooked frozen"],
@@ -152,14 +156,14 @@ export const MORE: readonly Food[] = [
   ...list("frozen", "Chicken and turkey", [
     ["Chicken breasts", "chicken, chicken breast fillet, breast", "raw frozen"],
     ["Chicken thighs", "chicken, thigh", "boneless frozen"],
-    ["Chicken wings", "chicken, wing", "raw cooked breaded unbreaded frozen"],
+    ["Chicken wings", "chicken, wing", "unbreaded frozen; unbreaded raw frozen; breaded"],
     ["Chicken tenderloins", "chicken, chicken tender, tenderloin", "breaded"],
-    ["Chicken nuggets", "chicken, nugget", "breaded cooked frozen"],
+    ["Chicken nuggets", "chicken, nugget", "breaded frozen"],
     ["Eight-cut chicken", "chicken, cut up chicken", "frozen"],
-    ["Chicken quarters", "chicken, quartered chicken", "cooked frozen"],
+    ["Chicken quarters", "chicken, quartered chicken", "frozen"],
     ["Turkey breast", "turkey, breast", "boneless cooked sliced frozen"],
     ["Turkey roast", "turkey, roast", "boneless"],
-    ["Whole turkey", "turkey", "frozen"],
+    ["Whole turkey", "turkey, pabu", "frozen"],
   ]),
   ...list("frozen", "Pork", [
     ["Pork loin", "loin"],
@@ -169,21 +173,22 @@ export const MORE: readonly Food[] = [
     ["Pork sausage", "sausage"],
   ]),
   ...list("frozen", "Seafood", [
-    ["Breaded shrimp", "shrimp, prawn, uhang, shellfish", "whole cooked frozen"],
+    ["Breaded shrimp", "shrimp, prawn, uhang, hipon, shellfish", "whole frozen"],
     ["Salmon fillets", "salmon, fish", "raw frozen"],
     ["Halibut steaks", "halibut, fish", "raw frozen"],
     ["Catfish fillets", "catfish, fish", "raw frozen"],
-    ["Pollock fillets", "pollock, fish", "raw stuffed frozen"],
+    ["Pollock fillets", "pollock, fish", "raw frozen; raw stuffed frozen"],
     ["Haddock", "fish"],
     ["Trout fillets", "trout, fish"],
-    ["Breaded fish portions", "breaded fish, fish portion, fish", "cooked frozen"],
+    ["Breaded fish portions", "breaded fish, fish portion, fish", "frozen"],
   ]),
-  ...list("frozen", "Bakery", [["Muffins", "", "variety frozen"], ["Dinner rolls", "roll, bread roll", "unbaked frozen"], ["French toast", "", "whole grain frozen"], ["Pizza crusts"], ["Tortillas"]]),
+  ...list("frozen", "Bakery", [["Muffins", "", "variety frozen"], ["Dinner rolls", "roll, bread roll", "unbaked frozen"], ["French toast", "", "whole grain cinnamon frozen"], ["Pizza crusts"], ["Tortillas"]]),
   ...list("frozen", "Meals and sides", [
     ["Lasagna", "lasagna with meat, meat lasagna", "frozen"],
     ["Enchiladas"],
     ["Egg rolls"],
     ["Burritos"],
+    ["Sandwiches", "sandwich, peanut butter jelly sandwich, pb j, pbj, peanut butter and jelly", "frozen"],
     ["Meatloaf"],
     ["French fries", "fries, straight cut fries", "frozen"],
     ["Green beans", "bean", "frozen"],
@@ -192,26 +197,26 @@ export const MORE: readonly Food[] = [
     ["Liquid eggs", "egg, liquid whole egg", "frozen"],
   ]),
   ...list("chilled", undefined, [
-    ["Chocolate milk", "milk, dairy, choc milk", "skim nonfat low fat lowfat chilled"],
+    ["Chocolate milk", "milk, dairy, choc milk", "skim nonfat chilled; low fat lowfat chilled"],
     ["Cream cheese", "cheese, dairy", "chilled"],
     ["Yogurt", "yoghurt, dairy", "low fat lowfat assorted chilled"],
-    ["Ham", "", "boneless cooked chilled frozen"],
-    ["Potatoes"],
+    ["Ham", "", "boneless cooked chilled; boneless cooked frozen"],
+    ["Potatoes", "batatas, patatas"],
   ]),
   ...list("dry", undefined, [
-    ["Rice"],
+    ["Rice", "pugas, bigas"],
     ["Flour", "wheat flour"],
-    ["Sugar"],
-    ["Coffee"],
+    ["Sugar", "asukat, asukal"],
+    ["Coffee", "kafe, kape"],
     ["Creamer", "coffee creamer"],
     ["Dry milk", "milk, dairy, dried milk, powdered milk, milk powder, instant milk", "instant nonfat"],
-    ["Peanut butter"],
+    ["Peanut butter", "mantekiyan kakaguates"],
     ["Light tuna", "tuna, tuna fish, fish"],
     ["Canned pineapple", "pineapple", "crushed"],
     ["Canned kidney beans", "kidney bean, bean", "dark"],
     ["Canned chili", "chili, chili con carne", ""],
     ["Raisins", "snack"],
-    ["Potato chips", "chip, potato crisp, snack", "variety"],
+    ["Potato chips", "chip, potato crisp, inafliton batatas, snack", "variety"],
     ["Cookies", "snack"],
     ["Granola bars", "snack"],
     ["Ketchup", "catsup, tomato ketchup"],
