@@ -579,8 +579,23 @@ const A_FOOD = "魚";
 const A_FOOD_EN = "fish";
 /** "Without", in Japanese typed in our letters. On its own, or before "pear", nashi is a fruit. */
 const NASHI = /^(?:nashi|nuki|iranai|irimasen|fuyou)$/;
-/** ebi wa nashi, tamago wo nuite: the kit reads the plain form, and "no shrimp in the gyoza" for keeping it out of them. A picture beside "no" is a food: "no 🦐". */
-const plainer = (text: string) => text.replace(/\b(?:keep|leave)\s+(?:the\s+)?([\p{L}\s'-]{2,30}?)\s+out of\b/giu, "no $1 in").replace(/\p{Extended_Pictographic}/gu, (picture, at: number) => (isJapanese(text.slice(at + picture.length, at + picture.length + 2)) ? A_FOOD : ` ${A_FOOD_EN} `)).replace(/([a-z])[\s-]+(?:(?:wa|ga|wo|o|mo)[\s-]+)?(?:nuite|nukide|nukino|nashide|nashino|dame|fuka|tabenai|taberarenai|tabemasen|taberaremasen)\b/gi, "$1 nuki").replace(/([a-z])[\s-]+(?:wa|ga|wo|o|mo)[\s-]+(?=(?:nashi|nuki|iranai|irimasen|fuyou)\b)/gi, "$1 ");
+/**
+ * Other ways of saying "without" or "allergic to", put the plain way the kit's reader knows. Most
+ * lines have one: えびは嫌い, ebi wa nashi, and "keep the shrimp out of the gyoza" for "no shrimp in the gyoza".
+ */
+const PLAIN_WAY: [RegExp, string][] = [
+  [/\b(?:keep|leave)\s+(?:the\s+)?([\p{L}\s'-]{2,30}?)\s+out of\b/giu, "no $1 in"],
+  [/\s+upsets?\s+(?:my|his|her|their|the)\s+(?:stomach|tummy)\b/gi, " allergy"],
+  [/[はがも]?(?<!好き)(?:嫌い|きらい|キライ)|は(?:結構|けっこう)です(?!か)|はいいです(?!か)|[はを]?(?:ご)?遠慮(?=し|さ|い|願|$)|[はを](?:控えて|ひかえて|外し|はずし)/g, "なし"],
+  [/[でがに]?(?:蕁麻疹|じんましん|ジンマシン)|に(?:反応|あたる|あたりま|あたりや|あたった)|が(?:体に)?合わな/g, "アレルギー"],
+  [/([a-z])[\s-]+(?:(?:wa|ga|wo|o|mo)[\s-]+)?(?:nuite|nukide|nukino|nashide|nashino|dame|fuka|tabenai|taberarenai|tabemasen|taberaremasen|kirai|nigate)\b/gi, "$1 nuki"],
+  [/([a-z])[\s-]+(?:wa|ga|wo|o|mo)[\s-]+(?=(?:nashi|nuki|iranai|irimasen|fuyou)\b)/gi, "$1 "],
+];
+/** A picture beside "no" is a food: "no 🦐". */
+function plainer(text: string): string {
+  const pictured = text.replace(/\p{Extended_Pictographic}/gu, (picture, at: number) => (isJapanese(text.slice(at + picture.length, at + picture.length + 2)) ? A_FOOD : ` ${A_FOOD_EN} `));
+  return PLAIN_WAY.reduce((said, [other, plain]) => said.replace(other, plain), pictured);
+}
 /** The kit's reader takes a food as one word, so "red miso" goes to it joined. In Japanese it knows only the common foods, so ours go as one of those. */
 function forReader(typed: string, pieces: Piece[]): string {
   let text = typed;

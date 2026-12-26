@@ -972,10 +972,10 @@ export const SAME: string[][] = [
 ];
 
 /** Ways of saying a food must stay out. Around any food of ours, nothing may be listed. */
-export const LEAVE_OUT: string[] = ["no {x}", "without {x}", "{x} free", "{x}-free gyoza", "keep the {x} out", "nothing with {x}", "omit {x}", "avoid {x}", "leave out {x}", "allergic to {x}", "noodles without {x}", "{x}アレルギー", "{x}抜き", "{x}なし", "{x}不使用のお菓子", "{x}が入っていない麺"];
+export const LEAVE_OUT: string[] = ["no {x}", "without {x}", "{x} free", "{x}-free gyoza", "keep the {x} out", "nothing with {x}", "omit {x}", "avoid {x}", "leave out {x}", "allergic to {x}", "noodles without {x}", "{x}アレルギー", "{x}抜き", "{x}なし", "{x}不使用のお菓子", "{x}が入っていない麺", "{x}は嫌い", "{x}が嫌いです", "{x}で蕁麻疹が出る", "{x}は結構です", "{x}に反応します", "{x}を控えています", "{x}は遠慮します", "{x}を外してください", "{x}が合わない", "my son hates {x}", "{x} gives me hives", "{x} upsets my stomach"];
 
 /** The same in Japanese typed in our letters, after any food of ours. */
-export const LEAVE_OUT_ROMAJI: string[] = ["{x} nashi", "{x} nuki", "{x}-nuki", "{x} iranai", "{x} arerugi", "gyoza {x} nashi", "{x} nuki no ramen", "5 cases udon, {x} nashi"];
+export const LEAVE_OUT_ROMAJI: string[] = ["{x} nashi", "{x} nuki", "{x}-nuki", "{x} iranai", "{x} arerugi", "gyoza {x} nashi", "{x} nuki no ramen", "5 cases udon, {x} nashi", "{x} kirai", "{x} wa nigate desu"];
 
 /** Things that once stopped a page, or could. Tried alone and beside a real search, in every box. */
 export const ODD: string[] = ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "5️⃣", "𩸽", "𠮷", "葛󠄀", "%", "%E3%81", "(((", "\\\\", "[a-z", "$&", "{n}", "|", "<b>", "constructor", "__proto__", "toString", "hasOwnProperty", "\ud83c", "\u200b", "ｶﾞ", "العربية", "김치"];
