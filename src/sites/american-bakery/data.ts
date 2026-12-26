@@ -85,7 +85,7 @@ export const BREADS: Bread[] = [
   { name: "Wheat Hot Dog Buns", pack: "6 to a pack", group: "buns" },
   { name: "Brioche Buns", pack: "4 to a pack", group: "buns", also: "burger" },
   { name: "King Sweet Buns", pack: "4 to a pack", group: "buns", also: "burger large" },
-  { name: "Pan de Leche Bun", pack: "6 to a pack", group: "buns", also: "milk leche" },
+  { name: "Pan de Leche Bun", pack: "6 to a pack", group: "buns", also: "milk leche bread" },
   { name: "Stick Bun", pack: "6 to a pack", group: "buns" },
 
   { name: "Pan de Sal", pack: "10 to a pack", group: "rolls", also: "filipino bread" },

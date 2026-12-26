@@ -14,6 +14,11 @@
  * 6. None of the thousand commonest English words is taken for a bread.
  * 7. Kinds: wheat never shows white, or the other way around.
  * 8. The size typed comes first, and an amount is never a size.
+ * 9. "3 cases of" and "every Friday" leave a bread they named an exact one.
+ * 10. A bread they ruled out is never shown, however they said it.
+ * 11. No character or word stops the search, and anything typed gets a way to ask.
+ * 12. In a long order, every bread is shown and everything else is named.
+ * 13. What the bakery doesn't publish gets one plain line, never something that sounds like an answer.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -37,6 +42,7 @@ const describe = (typed) => {
     `» ${typed}`,
     f.line,
     f.note !== f.line && f.note,
+    f.rest,
     f.breads.length && `= ${names(f.breads)}`,
     f.near.length && `~ ${names(f.near)}`,
     f.ask && "ask",
@@ -123,7 +129,7 @@ for (const b of ["pan de sal", "hamburger buns", "buns", "rolls", "wheat bread",
   for (const when of WHENS) {
     for (const typed of [`${b} ${when}`, `${when} ${b}`]) {
       typedAll.push(typed);
-      check(typed, list(find(typed)) === list(find(`${b} sometime`)), `A date changed the breads. Without it: ${list(find(`${b} sometime`))}\nWith it:`);
+      check(typed, list(find(typed)) === list(find(b)), `A date changed the breads. Without it: ${list(find(b))}\nWith it:`);
     }
   }
 }
@@ -176,12 +182,93 @@ for (const b of BREADS) {
   }
 }
 
+/* 9. An amount and a day are understood. */
+const ORDERS = ["3 cases of @", "@ 200 pcs every friday", "20 packs @ for Tuesday and Thursday mornings", "need 2 dozen @ by Dec 28, 4pm", "@ x 40", "a case of @ tomorrow", "50 pcs @ weekly", "can I get 6 boxes of @ on Saturday morning?", "Send me 12 packs of @ every monday please"];
+for (const b of BREADS) {
+  const n = b.name.toLowerCase();
+  for (const order of ORDERS) {
+    const typed = order.replace("@", () => n);
+    typedAll.push(typed);
+    check(typed, names(find(typed).breads) === names(find(n).breads), `As many as for “${n}” alone (${names(find(n).breads)}):`);
+  }
+}
+
+/* 10. Ruled out. */
+const RULED_OUT = ["no @", "do not send @", "don't send @", "don’t want any @", "never @", "omit @", "omit the @", "avoid @", "leave out @", "leave out the @", "leave the @ out", "keep the @ out", "keep @ out", "nothing with @", "without @", "skip the @", "hold the @", "exclude @", "minus @", "please no @", "@-free", "anything but @", "hello, no @ please"];
+for (const [i, b] of BREADS.entries()) {
+  const n = b.name.toLowerCase().replace(/, 4-pack$/, "");
+  const other = BREADS[(i * 11 + 20) % BREADS.length];
+  const apart = !b.name.split(/[ ,]+/).some((w) => other.name.includes(w));
+  for (const no of RULED_OUT) {
+    // One word, or "pan de sal", can carry "-free".
+    if (no === "@-free" && / /.test(n) && !/^pan de sal$/.test(n)) continue;
+    const shown = (typed) => {
+      typedAll.push(typed);
+      const f = find(typed);
+      return [f, [...f.breads, ...f.near]];
+    };
+    const said = no.replace("@", () => n);
+    const [alone, left] = shown(said);
+    check(said, !left.some((x) => x.name.replace(/, 4-pack$/, "").toLowerCase() === n) && alone.ask, `Ruled out ${b.name}:`);
+    if (!apart) continue;
+    for (const typed of [`${said}, just ${other.name.toLowerCase()}`, `${other.name.toLowerCase()}, ${said}`, `10 ${other.name.toLowerCase()} but ${said}`]) {
+      const [f, both] = shown(typed);
+      check(typed, !both.some((x) => x.name.replace(/, 4-pack$/, "").toLowerCase() === n), `Ruled out ${b.name}:`);
+      if (f.line !== "We can’t tell from here. Ask us.") check(typed, both.includes(other), `Still wants ${other.name}:`);
+    }
+  }
+}
+
+/* 11. Odd characters and words. */
+const ODD = ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "[", "*", "+", "?", "$&", "\n\n", "constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "hello", "the", "a", "x", "1", "and", "or", "no", "don't", "keep the out", "a".repeat(3000), "🍞".repeat(1500), "bread ".repeat(500), "1 ".repeat(1500), "no ".repeat(1000), "食".repeat(3000)];
+for (const odd of ODD) {
+  for (const typed of [odd, `pan de sal ${odd}`, `${odd} pan de sal`, `${odd}, 3 cases of croutons`]) {
+    typedAll.push(typed);
+    let f;
+    const began = performance.now();
+    try {
+      f = find(typed);
+    } catch (e) {
+      f = { line: String(e), breads: [], near: [] };
+    }
+    const took = performance.now() - began;
+    count += 1;
+    if (!(f.breads.length || f.ask) || /Error/.test(f.line) || took > 1500) wrong.push(`Stopped, slow (${Math.round(took)} ms) or no way to ask: ${typed.slice(0, 60)}\n${f.line}`);
+  }
+}
+
+/* 12. Whole orders: every bread in it is shown, and everything else is named. */
+const ELSE = ["eggs", "bacon", "paper towels", "orange juice", "bagels", "rice", "sausage", "napkins"];
+const JOIN = [", ", "\n", " and ", " & ", "; ", " + "];
+for (let i = 0; i < 240; i += 1) {
+  const picked = [0, 1, 2].map((k) => BREADS[(i * 13 + k * 17) % BREADS.length]);
+  const extra = ELSE[i % ELSE.length];
+  const items = [...picked.map((b, k) => `${k + 2} ${["cases of ", "packs ", "", "dozen "][(i + k) % 4]}${b.name.toLowerCase()}`), `3 ${extra}`];
+  const typed = [...items.slice(i % 4), ...items.slice(0, i % 4)].join(JOIN[i % JOIN.length]);
+  typedAll.push(typed);
+  const f = find(typed);
+  const shown = [...f.breads, ...f.near];
+  check(typed, picked.every((b) => shown.includes(b)) && f.rest?.includes(extra), `Shows ${names(picked)}, and names “${extra}”:`);
+}
+const LONG = `${BREADS.slice(0, 48).map((b, i) => `${i + 2} packs ${b.name.toLowerCase()}`).join(", ")}, 4 trays of lumpia wrappers. Leave out the croutons. No substitutions and no peanuts`;
+typedAll.push(LONG);
+check(LONG, LONG.length > 1200 && askSearch(LONG).question.endsWith("No substitutions and no peanuts") && find(LONG).line === "We can’t tell from here. Ask us.", "A long order keeps its last words, and an allergy in them comes first:");
+
+/* 13. Not published. */
+const NOT_PUBLISHED = ["delivery days", "minimum order", "min order?", "what's the minimum", "minimum order for hotels", "shelf life", "lead time", "how long does it last", "what days do you deliver", "which days do you deliver", "when do you deliver to Tumon", "how often do you deliver", "do you deliver to Saipan", "do you deliver to homes", "delivery fee", "delivery schedule", "how far in advance do I order", "do you give samples", "net 30", "can I freeze it"];
+for (const typed of NOT_PUBLISHED) {
+  typedAll.push(typed);
+  const f = find(typed);
+  check(typed, f.line === "We don’t list that here. Ask us." && f.ask && !f.breads.length && !f.near.length && !f.note?.includes("deliver"), "One plain line:");
+}
+
 /* 5. The message. Rows hold the bread that was tapped and nothing worked out from the words. */
 let sent = 0;
 for (const typed of new Set(typedAll)) {
   const f = find(typed);
   const whole = askSearch(typed);
   if (whole.question !== typed || whole.about.length || !whole.suggest) wrong.push(`Not what was typed: ${JSON.stringify(whole)}`);
+  if (/\b(?:isn’t|aren’t|don’t have|don’t (?:make|sell|bake|carry)|no such|yes|no)\b/i.test(f.line.replace("in our online list", "").replace(/but (?:it isn’t|they aren’t)/, ""))) wrong.push(`Says something doesn’t exist for “${typed}”: ${f.line}`);
   if (/match/i.test(f.line) && f.line !== "We couldn’t match that wording. Ask us.") wrong.push(`Claims a match for “${typed}”: ${f.line}`);
   sent += 1;
   for (const b of [...f.breads, ...f.near]) {
@@ -189,6 +276,7 @@ for (const typed of new Set(typedAll)) {
     const a = askAbout(b, typed);
     const own = askAbout(b);
     if (JSON.stringify(a.about) !== JSON.stringify(own.about)) wrong.push(`A row of our own for “${typed}”: ${JSON.stringify(a.about)}`);
+    if (askAbout(b, typed, true).about[0].join() !== `Closest item listed,${b.name}` || askAbout(b, typed, true).question !== typed) wrong.push(`The closest one should say so: ${typed}`);
     if (a.question !== typed || a.suggest !== own.question || own.suggest) wrong.push(`Not what was typed for “${typed}”: ${JSON.stringify(a)}`);
   }
 }
