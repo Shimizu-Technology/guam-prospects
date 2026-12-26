@@ -10,8 +10,9 @@ import { Sticker } from "../peel/Sticker";
 
 export function SheetsPage() {
   const ask = useAsk();
-  // The pictures and stickers further down wait for the two on screen, so those aren't sharing a phone's connection with five others.
-  const [first, setFirst] = useState(() => !getPrivateImage(SLUG, `${SHEETS[1]?.art}-wide`));
+  // The other pictures and stickers wait until the first picture is on screen, so it isn't sharing a phone's connection with six others.
+  const [first, setFirst] = useState(() => !getPrivateImage(SLUG, `${SHEETS[0]?.art}-wide`));
+  const painted = () => requestAnimationFrame(() => setTimeout(() => setFirst(true)));
   return (
     <Page title="Price sheets">
       <div className="id-wrap lead">
@@ -21,8 +22,8 @@ export function SheetsPage() {
       <ul className="bands">
         {SHEETS.map((s, i) => (
           <li key={s.id} style={{ "--on": s.ink, background: s.ground } as CSSProperties} data-sheet={s.id}>
-            {(i < 2 || first) && <Surface sheet={s} wideOnly priority={i < 2} onDone={i === 1 ? () => setFirst(true) : undefined} />}
-            {(i < 2 || first) && <Sticker id={s.id} light={lightFor(s.art)} lazy />}
+            {(i === 0 || first) && <Surface sheet={s} wideOnly priority={i === 0} onDone={i === 0 ? painted : undefined} />}
+            {(i === 0 || first) && <Sticker id={s.id} light={lightFor(s.art)} lazy />}
             {/* The button's own hit area covers the sticker too (see .band .press::after) */}
             <div className="id-wrap band">
               <h2>{s.name}</h2>
