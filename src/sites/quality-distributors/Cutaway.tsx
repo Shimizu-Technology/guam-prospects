@@ -18,8 +18,8 @@ const ALONG = [
   { by: 1, label: "Further along the ship", d: "M7 3L14 10L7 17" },
 ] as const;
 
-/** Room for the hint, so it's never hung half off the screen. */
-const ROOM = 62;
+/** Half the hint's width at this scale, so it's never hung half off the screen. Its type size is in theme.css. */
+const roomFor = (unit: number) => Math.max(12, Math.min(16, unit * 19)) * 4 + 9;
 
 type Trip = "jump" | "quick" | "glide";
 
@@ -39,8 +39,8 @@ export function Cutaway() {
   const [here, setHere] = useState<{ hold: HoldId; item: string | null }>({ hold: asked, item: picked?.id ?? null });
   const mine = goodOf(here.item);
   const hold = holdOf(mine?.hold ?? here.hold);
-  /** With nothing chosen, the first food in view wears the hint. */
-  const [first, setFirst] = useState<string>();
+  /** With nothing chosen, the first food in view wears the hint, nudged along if only one side of it shows. */
+  const [first, setFirst] = useState<{ id?: string; nudge: number }>({ nudge: 0 });
   const [ends, setEnds] = useState({ start: true, end: false });
   const ask = useAsk();
 
@@ -94,10 +94,17 @@ export function Cutaway() {
     const el = view.current;
     if (!el) return;
     const u = el.scrollWidth / SHIP.width;
-    const fits = GOODS.filter((good) => centerOf(good) * u > el.scrollLeft + ROOM && centerOf(good) * u < el.scrollLeft + el.clientWidth - ROOM);
+    const room = roomFor(u);
+    const from = el.scrollLeft + room;
+    const to = el.scrollLeft + el.clientWidth - room;
+    const fits = GOODS.filter((good) => centerOf(good) * u > from && centerOf(good) * u < to);
     const own = fits.filter((good) => good.hold === near);
     const left = (good: Good) => holdOf(good.hold).x + good.x;
-    setFirst((own.length > 0 ? own : fits).sort((a, b) => left(a) - left(b))[0]?.id);
+    const best = (own.length > 0 ? own : fits).sort((a, b) => left(a) - left(b))[0];
+    const off = (good: Good) => Math.max(from, Math.min(to, centerOf(good) * u)) - centerOf(good) * u;
+    const part = best ?? GOODS.find((good) => Math.abs(off(good)) < (good.w * good.s * u) / 2 - room / 2);
+    const nudge = part ? Math.round(off(part)) : 0;
+    setFirst((now) => (now.id === part?.id && now.nudge === nudge ? now : { id: part?.id, nudge }));
   }, []);
 
   /** A hold that fits is centered; a wider one opens at its forward bulkhead. The last goes right to the stern when that fits. */
@@ -167,7 +174,17 @@ export function Cutaway() {
     if (!el) return;
     const start = el.scrollLeft < 16;
     const end = el.scrollLeft > el.scrollWidth - el.clientWidth - 16;
-    if (start !== ends.start || end !== ends.end) setEnds({ start, end });
+    if (start !== ends.start || end !== ends.end) {
+      // An arrow with nowhere left to go hands the keyboard to the other one.
+      const [back, on] = Array.from(arrows.current?.children ?? []) as HTMLElement[];
+      const gone = start ? back : end ? on : undefined;
+      const other = start ? on : back;
+      if (gone && other && gone === document.activeElement) {
+        other.hidden = false;
+        other.focus({ preventScroll: true });
+      }
+      setEnds({ start, end });
+    }
     hang(hold.id);
     if (aimed.current) return;
     // A chosen food keeps its hold for as long as it can be seen. After that it's the hold filling most of the view.
@@ -181,12 +198,6 @@ export function Cutaway() {
     const at = HOLDS.reduce((most, one) => (seen(one) > seen(most) ? one : most));
     if (mine || at.id !== here.hold) look(at.id, null);
   }
-  // An arrow with nowhere left to go hands the keyboard to the other one.
-  useLayoutEffect(() => {
-    const [back, on] = Array.from(arrows.current?.children ?? []) as HTMLElement[];
-    if (ends.start && document.activeElement === back) on?.focus({ preventScroll: true });
-    if (ends.end && document.activeElement === on) back?.focus({ preventScroll: true });
-  }, [ends]);
   // Turning a phone changes the ship's size. Stay in the same place on it.
   useEffect(() => {
     const el = view.current;
@@ -283,7 +294,7 @@ export function Cutaway() {
     if (e.key === "ArrowLeft") step(e, -1);
   }
 
-  const tagged = mine?.id ?? first;
+  const tagged = mine?.id ?? first.id;
   /** One screen along, less a sliver to keep your place. */
   function along(by: 1 | -1) {
     const el = view.current;
@@ -323,7 +334,7 @@ export function Cutaway() {
                 <GoodArt good={good} />
                 <span>{good.name}</span>
                 {good.id === tagged && (
-                  <b className="qd-tag" data-hint={mine ? undefined : ""}>
+                  <b className="qd-tag" data-hint={mine ? undefined : ""} style={mine ? undefined : { marginLeft: first.nudge }}>
                     {mine ? "Ask" : "Tap a food to ask"}
                   </b>
                 )}

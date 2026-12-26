@@ -27,7 +27,7 @@ const LISTS = "Our lists only cover food.";
  * The question is the one for the first food, or for the words themselves when there are no foods.
  */
 const CASES = `
-# Claude's report
+# Once wrong
 bass | closest | Salmon fillets, !Candy, !Granola bars
 chicken thighs bone in | closest | Chicken thighs | | ${CLOSEST} | Do you have chicken thighs bone in this week? If not, are chicken thighs in?
 whole chicken | closest | Eight-cut chicken | | ${CLOSEST} | Do you have whole chicken this week? If not, is eight-cut chicken in?
@@ -55,7 +55,7 @@ uhang | match | Shrimp
 kelaguen | dish | Chicken | | ${DISH} | Is chicken in this week? We’re looking for “kelaguen”.
 shoyu | hold | | dry
 NY strip | match | Striploin steaks
-# Neon's and Astra's reports
+# Near misses, other names and things we don't have
 non-dairy milk | none | !Milk | | | Do you have non-dairy milk this week?
 hamachi | closest | Salmon fillets, !Ham
 cola | closest | Carbonated drinks | | ${CLOSEST} | Do you have cola this week? If not, are carbonated drinks in?

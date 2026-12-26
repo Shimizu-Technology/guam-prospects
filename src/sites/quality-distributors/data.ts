@@ -60,7 +60,7 @@ export const HOLDS: readonly Hold[] = [
   },
 ];
 
-/** We only know that paper gets hauled, so nothing on the site says it's sold. It's something to ask about. */
+/** Paper products are something to ask about, not something we list. */
 export const PAPER_LINE = "Ask us about paper products.";
 /** Every food listed is from here, and says so wherever it can be picked or asked about. Paper products aren't. */
 export const SOURCE = "Our military orders, 2007 to 2014";
