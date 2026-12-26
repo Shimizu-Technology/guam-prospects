@@ -131,6 +131,8 @@ function Peel({ sheet, loose, onLoose, onGone, onFlat }: { sheet: Sheet; loose: 
   };
   const pull = (keyboard: boolean) => {
     byKeyboard.current = keyboard;
+    // From here it always comes off, so Back already means "put it back".
+    noteStep(sheet.id);
     if (engine.current && live) engine.current.pull();
     else {
       onLoose(keyboard);
@@ -188,6 +190,10 @@ function Peel({ sheet, loose, onLoose, onGone, onFlat }: { sheet: Sheet; loose: 
 
 /** A peeled sticker is one step in the visit's history, so Back puts it back before it leaves the page. */
 const bare = (id: string) => ((window.history.state as { peeled?: string } | null)?.peeled === id ? id : null);
+
+const noteStep = (id: string) => {
+  if (!bare(id)) window.history.pushState({ ...window.history.state, peeled: id }, "");
+};
 
 /** The opening: one food surface edge to edge, one sticker on it. */
 export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet) => void }) {
@@ -254,7 +260,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
     (keyboard: boolean) => {
       setPeeled(sheet.id);
       setTouched(true);
-      if (!bare(sheet.id)) window.history.pushState({ ...window.history.state, peeled: sheet.id }, "");
+      noteStep(sheet.id);
       if (keyboard) requestAnimationFrame(() => spot.current?.querySelector<HTMLElement>(".label button")?.focus());
     },
     [sheet.id],
