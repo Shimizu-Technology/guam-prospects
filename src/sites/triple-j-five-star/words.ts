@@ -281,12 +281,11 @@ function slips(a: string, b: string): number {
   return rows[a.length]?.[b.length] ?? 0;
 }
 
-/** The names a buyer can read on this page, whole and in part, with the spelling printed there. */
-export const PRINTED = new Map(
+/** The names a buyer can read on this page, whole and in part. */
+const PRINTED = new Set(
   ITEMS.flatMap((i) => [i.name, ...(i.kind === "cut" ? i.dishes.map((d) => d.name) : [i.short])]).flatMap((name) => {
     const words = fold(name).split(" ");
-    const said = name.replace(/[®,]/g, "").split(/[\s-]+/);
-    return words.flatMap((_, from) => words.slice(from).map((_, n): [string, string] => [keyOf(words.slice(from, from + n + 1)), said.slice(from, from + n + 1).join(" ")]));
+    return words.flatMap((_, from) => words.slice(from).map((_, n) => keyOf(words.slice(from, from + n + 1))));
   }),
 );
 
@@ -294,17 +293,17 @@ export const PRINTED = new Map(
  * The nearest printed name to a misspelling, if there's one near enough. Words this file only knows
  * behind the scenes are never offered: "chuck" is a cut, not a slip for "chicken".
  */
-export function guess(typed: string): { sense: Sense; key: string; off: number } | undefined {
+export function guess(typed: string): { sense: Sense; off: number } | undefined {
   if (typed.length < 4 || /\d/.test(typed)) return undefined;
   // Two slips in a short word is too many for a guess, but this one is common.
-  if (typed === "brisquet") return { sense: table.get("brisket") as Sense, key: "brisket", off: 1 };
-  let found: { sense: Sense; key: string; off: number } | undefined;
+  if (typed === "brisquet") return { sense: table.get("brisket") as Sense, off: 1 };
+  let found: { sense: Sense; off: number } | undefined;
   for (const [key, sense] of table) {
     if (!PRINTED.has(key)) continue;
     const allowed = Math.min(key.length, typed.length) >= 8 ? 2 : 1;
     if (key.length < 5 || key[0] !== typed[0] || Math.abs(key.length - typed.length) > allowed || sense.is === "filler" || sense.is === "plain") continue;
     const off = slips(typed, key);
-    if (off <= allowed && off < (found?.off ?? 9)) found = { sense, key, off };
+    if (off <= allowed && off < (found?.off ?? 9)) found = { sense, off };
   }
   return found;
 }

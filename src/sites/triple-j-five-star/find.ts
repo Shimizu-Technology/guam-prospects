@@ -9,8 +9,6 @@ export interface Piece {
   is: Sense | { is: "comma" } | { is: "unknown" } | { is: "part"; senses: Sense[] };
   words: string[];
   text: string;
-  /** The printed name this is a misspelling of. */
-  meant?: string;
 }
 /** What on this page answers one thing they asked about. */
 interface Rows {
@@ -67,7 +65,7 @@ function pieces(typed: string): Piece[] {
     }
     let room = 1;
     while (room < LONGEST && tokens[i + room] && !tokens[i + room]?.piece) room += 1;
-    const make = (n: number, is: Piece["is"], meant?: string): Piece => ({ is, words: run(i, i + n).map((t) => t.word), text: text.slice(token.start, tokens[i + n - 1]?.end), meant });
+    const make = (n: number, is: Piece["is"]): Piece => ({ is, words: run(i, i + n).map((t) => t.word), text: text.slice(token.start, tokens[i + n - 1]?.end) });
     const joined = (n: number) => keyOf(run(i, i + n).map((t) => t.word));
     let hit: Piece | undefined;
     for (let n = room; n > 0 && !hit; n -= 1) {
@@ -87,13 +85,13 @@ function pieces(typed: string): Piece[] {
       if (senses.length > 0) hit = make(1, { is: "part", senses });
     }
     if (!hit || ((hit.is.is === "filler" || hit.is.is === "plain") && hit.words.length < room)) {
-      let best: { n: number; sense: Sense; key: string; off: number } | undefined;
+      let best: { n: number; sense: Sense; off: number } | undefined;
       for (let n = Math.min(room, 4); n > 0; n -= 1) {
         if (known(n)) continue;
         const near = guess(joined(n));
         if (near && near.off < (best?.off ?? 9)) best = { n, ...near };
       }
-      if (best) hit = make(best.n, best.sense, best.key);
+      if (best) hit = make(best.n, best.sense);
     }
     hit ??= make(1, { is: "unknown" });
     out.push(hit);

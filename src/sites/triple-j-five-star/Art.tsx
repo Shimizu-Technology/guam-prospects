@@ -10,7 +10,7 @@ import site from "./site.json";
 
 const ART = {
   tenderloin: { src: tenderloin, width: 1500, height: 640, alt: "Drawing of a whole raw tenderloin with one filet cut from the thick end" },
-  brisket: { src: brisket, width: 1400, height: 720, alt: "Drawing of a whole raw brisket: a long, thin flat, a seam of fat, and the thicker point rising at one end" },
+  "brisket-raw": { src: brisket, width: 1400, height: 720, alt: "Drawing of a whole raw brisket: a long, thin flat, a seam of fat, and the thicker point rising at one end" },
   "brisket-smoked": { src: brisketSmoked, width: 1400, height: 720, alt: "Drawing of a smoked brisket under dark bark, with seven thin slices fanned out in front of it" },
   "tomahawk-raw": { src: tomahawkRaw, width: 1500, height: 918, alt: "Drawing of a raw, marbled tomahawk steak with its long rib bone" },
   "tomahawk-grilled": { src: tomahawkSeared, width: 1500, height: 918, alt: "Drawing of a tomahawk steak, seared dark with crossed grill marks" },

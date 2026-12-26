@@ -31,11 +31,11 @@ function BrandRow({ item, typed }: { item: Brand; typed?: Typed }) {
   const ask = useAsk();
   return (
     <li className="fs-brand">
-      <button type="button" onClick={() => ask(askAbout(item, typed))} aria-label={`${item.name} Ask sales`}>
+      <button type="button" onClick={() => ask(askAbout(item, typed))}>
         <span>
           <BrandName name={item.name} />
-        </span>
-        <em aria-hidden="true">Ask</em>
+        </span>{" "}
+        <em>Ask</em>
       </button>
     </li>
   );

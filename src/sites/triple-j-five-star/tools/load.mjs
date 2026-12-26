@@ -18,5 +18,5 @@ export async function load() {
     const rows = items.map((item) => ({ id: item.id, ...askAbout(item, typed) }));
     return { ...found, query, named: named.map((i) => i.id), closest: closest.map((i) => i.id), island: typed.island, out: [...typed.out], rows, own: askFor(typed) };
   }
-  return { answer, standard: (item) => askAbout(item).text, elsewhere, CUTS, BRANDS, done: () => vite.close() };
+  return { answer, elsewhere, CUTS, BRANDS, done: () => vite.close() };
 }

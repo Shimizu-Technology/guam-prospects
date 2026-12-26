@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Frame, type StillName } from "../Art";
-import { askAbout, askSearch, Drafts, type Ask, type Draft } from "../ask";
+import { askAbout, askSearch, Drafts, HELP, SIZES, type Ask, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
 import { BASE, cutById, HEAD_OFFICE } from "../data";
 
@@ -61,13 +61,13 @@ export function AskPage() {
     if (draft.about === ask.about) return;
     if (draft.about !== null || !theirs || draft.was) return setDraft(others.find((d) => d.about === ask.about) ?? drafts.open(ask));
     drafts.drop(draft);
-    change({ ...draft, about: ask.about, start: "" });
+    change({ ...draft, about: ask.about, start: "", suggest: SIZES });
   }
   /** Taking the cut off keeps what they wrote. */
   function remove() {
     if (!theirs) return setDraft(drafts.open(BLANK));
     drafts.drop(draft);
-    change({ ...draft, about: null, start: "", was: draft.about ?? undefined });
+    change({ ...draft, about: null, start: "", suggest: HELP, was: draft.about ?? undefined });
   }
   /** Where the keyboard goes when the form comes back. Nowhere, if they pressed something else to get here. */
   const next = useRef<Landing>("preview");

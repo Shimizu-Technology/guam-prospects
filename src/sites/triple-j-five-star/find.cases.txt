@@ -490,7 +490,7 @@ kraft cheddar 5 lb loaf | ~ kraft
 vanilla ice cream bulk tub | ~ dreyers
 gatorade | none; start from the ten
 beef tomahawk saipan friday | ~ tomahawk; on Saipan
-brisket burnt ends | ~ brisket
+brisket burnt ends | = brisket
 frozen beef patties 6 oz | ~ patties
 prime brisket | ~ brisket
 choice strip loin | ~ strip

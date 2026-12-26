@@ -292,7 +292,7 @@
       width: 22px;
     }
     .fs-header nav a {
-      padding-inline: 5px;
+      padding-inline: 4px;
       font-size: 0.9375rem;
     }
     .fs-header nav a:last-child {
@@ -589,8 +589,8 @@
   .fs-tomahawk .fs-stage {
     --tall: min(100vw, 545px);
     --a: 34deg;
-    --sx: -33cqw;
-    --sy: 37cqh;
+    --sx: max(-33cqw, var(--inset) - 50cqw);
+    --sy: min(37cqh, 50cqh - var(--inset));
   }
   .fs-two {
     border-top: 7px solid var(--gold);
@@ -817,6 +817,11 @@
     gap: 0 14px;
     padding-block: 12px;
   }
+  /* Without the photos, the names start at the edge. */
+  .fs-cut:not(:has(.fs-thumb)) {
+    grid-template-columns: 0 1fr auto;
+    column-gap: 0;
+  }
   .fs-thumb {
     grid-row: 1 / 3;
     width: 100%;
@@ -896,7 +901,10 @@
   .fs-none {
     display: grid;
     justify-items: start;
-    gap: 12px;
+    gap: 14px;
+  }
+  .fs-none + ul {
+    margin-top: 28px;
   }
   .fs-none h2 {
     margin: 0;
@@ -1261,6 +1269,14 @@
   .fs-field {
     margin-bottom: 14px;
   }
+  .fs-field + .kit-suggest {
+    margin: -10px 0 8px;
+    text-decoration: underline 2px var(--gold);
+    text-underline-offset: 4px;
+  }
+  .fs-preview .fs-wrong {
+    margin-top: 14px;
+  }
   /* Their words name the other island. It stays until one of them changes. */
   .fs-wrong {
     display: flex;
@@ -1418,6 +1434,10 @@
   @media (min-width: 700px) {
     --pad: 32px;
     --hd: 70px;
+    .fs-missing-art {
+      width: min(100% - 2 * var(--pad), 720px);
+      margin-left: var(--pad);
+    }
     .fs-brandmark {
       font-size: 1.625rem;
     }
@@ -1562,9 +1582,8 @@
     .fs-two {
       display: grid;
       grid-template-columns: minmax(0, 605px) minmax(0, 545px);
-      justify-content: center;
       gap: 0 min(50px, 4vw);
-      padding: 64px var(--pad) 72px;
+      padding: 64px max(var(--pad), 50vw - 640px) 72px;
     }
     .fs-two .fs-show {
       display: block;
@@ -1576,6 +1595,15 @@
     }
     .fs-two .fs-show-text {
       padding: 26px 0 0;
+    }
+    .fs-two:not(:has(.fs-strip)) {
+      grid-template-columns: 1fr;
+    }
+    .fs-two:not(:has(.fs-strip)) .fs-show {
+      display: grid;
+      grid-template-columns: 605px 1fr;
+      align-items: center;
+      gap: 0 50px;
     }
     .fs-two .fs-credit {
       padding-inline: 12px;
@@ -1672,11 +1700,14 @@
     .fs-series-photo {
       height: 100%;
     }
+    .fs-series-photo {
+      max-height: 592px;
+    }
     .fs-series-text {
       align-content: center;
       gap: 20px;
       max-width: 620px;
-      padding: 64px var(--pad) 64px 56px;
+      padding: 40px var(--pad) 40px 56px;
     }
     .fs-series-text li a {
       min-height: 64px;
@@ -1716,7 +1747,7 @@
     }
     .fs-missing .fs-wrap {
       position: absolute;
-      inset: 64px 50% auto 0;
+      inset: 64px 50% auto max(0px, 50vw - 680px);
       margin: 0;
     }
     .fs-missing-art {

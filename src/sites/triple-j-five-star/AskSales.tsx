@@ -106,13 +106,26 @@ export function QuestionForm({ draft, onDraft, onClear, landing, onPreview }: { 
       </fieldset>
       <WrongIsland draft={draft} onDraft={onDraft} />
       <Field label="Your question" hint={draft.start ? undefined : "Name the cut or brand, how much, and when."} missing={blank(text) && "Write your question."}>
-        {(state) => <textarea rows={3} required value={text} onChange={(e) => set({ text: e.target.value })} {...state} />}
+        {(state) => <textarea name="question" rows={3} required value={text} onChange={(e) => set({ text: e.target.value })} {...state} />}
       </Field>
+      {draft.suggest && !text.includes(draft.suggest) && (
+        <button
+          type="button"
+          className="kit-suggest"
+          onClick={() => {
+            set({ text: [text.trimEnd(), draft.suggest].filter(Boolean).join("\n") });
+            // The button goes once it's used, so the next thing to do is the box.
+            form.current?.querySelector("textarea")?.focus();
+          }}
+        >
+          Add “{draft.suggest}”
+        </button>
+      )}
       <Field label="Your business" missing={blank(draft.business) && "Add your business name."}>
-        {(state) => <input type="text" required autoComplete="organization" value={draft.business} onChange={(e) => set({ business: e.target.value })} {...state} />}
+        {(state) => <input type="text" name="business" required autoComplete="organization" value={draft.business} onChange={(e) => set({ business: e.target.value })} {...state} />}
       </Field>
       <Field label="Phone or email for the reply" missing={blank(draft.reply) && "Add a phone number or an email."}>
-        {(state) => <input type="text" required autoComplete="email" value={draft.reply} onChange={(e) => set({ reply: e.target.value })} {...state} />}
+        {(state) => <input type="text" name="reply" required autoComplete="email" value={draft.reply} onChange={(e) => set({ reply: e.target.value })} {...state} />}
       </Field>
       <div className="kit-actions">
         <button ref={button} type="submit" className="kit-button">

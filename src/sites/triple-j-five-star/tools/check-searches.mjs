@@ -4,15 +4,15 @@
  *
  *   node src/sites/triple-j-five-star/tools/check-searches.mjs
  *
- * The one rule for messages: whatever they typed is the question, exactly. Only a cut or brand's own name
- * gets the plain standard question. So every search here checks every Ask it leads to, word for word.
+ * The one rule for messages: whatever they typed is the question, exactly. So every search here checks
+ * every Ask it leads to, word for word.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { load } from "./load.mjs";
 import { shows } from "./shows.mjs";
 
-const { answer, standard, elsewhere, CUTS, BRANDS, done } = await load();
+const { answer, elsewhere, CUTS, BRANDS, done } = await load();
 let failed = 0;
 const fail = (test, query, wanted, got) => {
   failed += 1;
@@ -21,17 +21,15 @@ const fail = (test, query, wanted, got) => {
 const count = {};
 const ITEMS = [...CUTS, ...BRANDS];
 const ABOUT = new Map([...CUTS.map((c) => [c.id, `${c.name}, Certified Angus Beef®`]), ...BRANDS.map((b) => [b.id, b.name])]);
-const STANDARD = new Map(ITEMS.map((i) => [i.id, standard(i)]));
 
-/** Their words on every way in. `own` is the item whose bare name this is, the only one that may be rewritten. */
-function ask(test, query, own) {
+/** Their words on every way in. */
+function ask(test, query) {
   count[test] = (count[test] ?? 0) + 1;
   const a = answer(query);
   if (a.own.about !== null || a.own.text !== query.trim()) fail(test, query, "their text exactly, with no subject", a.own);
   for (const row of a.rows) {
     if (row.about !== ABOUT.get(row.id)) fail(test, query, `the row to say only ${ABOUT.get(row.id)}`, row.about);
-    const wanted = row.id === own ? STANDARD.get(own) : query.trim();
-    if (row.text !== wanted) fail(test, query, wanted, row.text);
+    if (row.text !== query.trim()) fail(test, query, "their text exactly", row.text);
     if (a.out.includes(row.id)) fail(test, query, `no row for ${row.id}, which they ruled out`, shows(a));
   }
   return a;
@@ -39,14 +37,12 @@ function ask(test, query, own) {
 
 /* ---------------------------------------------------------------- every name printed on the site finds its own row first */
 const NAMES = [
-  ...CUTS.flatMap((c) => [[c.name, c.id, true], ...c.dishes.map((d) => [d.name, c.id, false])]),
-  ...BRANDS.flatMap((b) => [[b.name, b.id, true], [b.short, b.id, true]]),
+  ...CUTS.flatMap((c) => [[c.name, c.id], ...c.dishes.map((d) => [d.name, c.id])]),
+  ...BRANDS.flatMap((b) => [[b.name, b.id], [b.short, b.id]]),
 ];
-const NAME_ITSELF = new Set(NAMES.filter(([, , own]) => own).map(([name]) => name.toLowerCase()));
-for (const [name, id, own] of NAMES) {
-  const itself = own || NAME_ITSELF.has(name.toLowerCase()) ? id : undefined;
+for (const [name, id] of NAMES) {
   for (const typed of [name, name.toLowerCase(), name.toUpperCase(), name.replace(/[’®,]/g, ""), name.replace(/-/g, " ")]) {
-    const a = ask("names", typed, itself);
+    const a = ask("names", typed);
     if (a.rows[0]?.id !== id || !a.whole) fail("names", typed, `${id} first`, shows(a));
   }
   for (const typed of [`do you have ${name}?`, `2 cases of ${name}`, `Håfa adai ${name}`]) {
@@ -67,7 +63,6 @@ const PLACES = [["for Guam", "Guam"], ["to Saipan", "Saipan"], ["for Garapan", "
 const NEEDS = ["halal", "no shellfish", "pork free", "gluten free", "walang baboy", "alergic to eggs", "without nuts", "vegan"];
 const names = [...new Set(NAMES.map(([name]) => name))];
 const idOf = new Map(NAMES.map(([name, id]) => [name, id]));
-/** With one of these added, it's still the name of something: "smoked brisket", "2% California Sunshine Milk". */
 for (const name of names) {
   for (const extra of [...AMOUNTS, ...DATES, ...LEFT]) for (const query of [`${extra} ${name}`, `${name} ${extra}`]) ask("added words", query);
   for (const [words, island] of PLACES)
@@ -110,16 +105,14 @@ const EVERYDAY =
   "about after again also always amount another around away back been before being below best better between bring budget business call card carry catch change charge check chief children church class clean clear close come cost could couple course daily date deal deliver different dinner door down drive drop during each early easy email enough even event every extra family fast feed feel fill find fine first five folks follow food forget form four fresh friend from full game gather getting give good great group grow guest half hall hand happen happy hard have hear heavy help here high hold home hope hotel hour house however hungry idea into just keep kids kind kitchen know land large last late later learn least leave left less letter light like line list little live local long look love lunch made make many maybe mean meet member mind minute money month more morning most move much must name near need never next nice night none note nothing number offer office often okay once only open order other over page paid part party past people person pick pickup place plan play please plenty point present price problem quality question quick quote reach ready real receive regular repeat reply rest right road room rush safe same save school seat seen sell send serve service serving servings share ship shop short should show side sign since size slow small some soon sorry sort speak staff stand start stay still stock stop store street such supply sure table take talk team tell than thank that their them then there these they thing think this those time today together tomorrow tonight town travel truck type under until upon used usual very visit wait walk want warm week weekend well went were what when where which while whole will wish with without wonder work world would write year yesterday your chuck trip crisp basket tender tyke craft herald simple nation sage panel hornet";
 for (const word of EVERYDAY.split(" ")) {
   const a = ask("everyday", word);
-  if (a.typed.pieces.some((p) => p.meant)) fail("everyday", word, "no correction", a.typed.pieces);
+  if (a.whole) fail("everyday", word, "no correction", shows(a));
 }
 
 /* ---------------------------------------------------------------- the written cases */
 for (const line of fs.readFileSync(path.resolve(import.meta.dirname, "../find.cases.txt"), "utf8").split("\n")) {
   if (!line || line.startsWith("#")) continue;
   const [query, wanted] = line.split(" | ");
-  const itself = answer(query).rows.find((row) => row.text === STANDARD.get(row.id))?.id;
-  if (itself && !/^[^\s,]+(?:[\s-][^\s,]+){0,3}$/.test(query)) fail("cases", query, "their own words", STANDARD.get(itself));
-  const a = ask("cases", query, itself);
+  const a = ask("cases", query);
   if (shows(a) !== wanted) fail("cases", query, wanted, shows(a));
 }
 
