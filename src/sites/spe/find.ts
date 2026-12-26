@@ -1026,7 +1026,7 @@ const HOLDS_NO = ["aji no moto", ...DRY];
 /** "We're running low" is why they want more. */
 const RUNNING_LOW = /残り(?:が|も)?(?:わずか|少な(?:い|く(?:なって)?))|少なくなって|(?:なく|無く)なりそう|切れそう/g;
 /** "Takeout bento containers" takes nothing out. */
-const TAKEOUT = /\btakeout\b|\btake out (?=(?:[a-z]+ )?(?:containers?|box(?:es)?|bags?|trays?|packaging)\b)/g;
+const TAKEOUT = /\btakeout\b|\btake out (?=(?:[a-z]+ )?(?:containers?|box(?:es)?|bags?|trays?|packaging)\b)|\b(?:my|our|the) (?:\w+ )?(?:cook|chef|manager|buyer|purchaser|guy|girl|driver|cashier|helper|server|dishwasher) (?:just )?quit\b/g;
 /** Does it say no to anything, in any wording? */
 function refuses(text: string): boolean {
   if (!NO_NAMES.length) NO_NAMES.push(...[...OTHER, ...HOLDS_NO, ...DICTIONARY.keys()].map(fold).filter((name) => name.length > 2 && !["not", "notAfter"].includes(DICTIONARY.get(name)?.kind ?? "") && (saysNo(name) || NO_JA.test(name) || NO_MORE.test(name))));
@@ -1130,6 +1130,11 @@ function spell(typed: string): { said: string; undo: [string, string][] } {
   }
   // "Nori wa ikura desu ka" asks the price of the nori. Salmon roe has nothing to do with it.
   said = change(said, /(?<=(?:^|\s)(?:wa|ha)\s+)ikura(?=\W*$|\s)|(?<![a-z])ikura(?=\s*(?:desu|shimasu|shimas|kurai|gurai|kana)(?![a-z]))/gi, () => "nedan");
+  // Run out, and they say so: "no more udon on my shelf, need 5 cases", "we don't have any udon left", "still have udon?".
+  said = change(said, /(?<![a-z])no more (?=(?:[\w&'’]+ ){1,4}(?:on|in|at) (?:my|our|the) (?:shel(?:f|ves)|store|shop|restaurant|place|kitchen|freezer|stockroom)(?![a-z]).*(?<![a-z])(?:need|send|order|get)(?![a-z]))/gi, () => "out of ");
+  said = change(said, /(?<![a-z])(?:we|i) (?:do not|don['’]?t) have any(?: more)? ((?:[\w&'’]+ ){1,4})left(?![a-z])(?! for)/gi, (_, what) => `we're out of ${what!.trim()}`);
+  said = change(said, /(?<![a-z])(?:we|i) (?:just )?spilled (?:an?|one|some|half an?|our last) (?:case|box|bag|bottle)[\s,.;]+(?:so |and )?(?=(?:we |i )?need more(?![a-z]))/gi, () => "");
+  said = change(said, /^\s*still (?=(?:have|got|carry|sell)(?![a-z])[^,.;\n]*\?\s*$)/gi, () => "do you still ");
   // "Kome to nori" is two things.
   if (!/\b(?:add|change|switch|swap|from|prefer|convert|turn|next|compare|go|over|close)\b/i.test(said))
     said = change(said, /(?<![a-z])([a-z]+)\s+to\s+(?=([a-z]+)(?![a-z]))/gi, (whole, a, b) => (ROMAJI.has(a!.toLowerCase()) && ROMAJI.has(b!.toLowerCase()) ? `${a} and ` : whole!));

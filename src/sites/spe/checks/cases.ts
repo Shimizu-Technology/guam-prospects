@@ -1753,6 +1753,17 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["ikura 2 kg", "fish frozen-fish"],
   ["nori to ikura", "seaweed fish frozen-fish"],
   ["ikura desu ka", "nothing"],
+  ["no more udon on my shelf, need 5 cases", "noodles · close"],
+  ["no more udon", "nothing · diet"],
+  ["no more udon for us", "nothing · diet"],
+  ["we don't have any udon left", "noodles · close"],
+  ["we don't have any udon left, send soba", "noodles · close"],
+  ["still have udon?", "noodles · close"],
+  ["still have udon", "nothing · unsure"],
+  ["my cook quit so I'm doing orders now, 4 cs udon", "noodles"],
+  ["we spilled a case, need more udon", "noodles · close"],
+  ["quit the udon", "nothing · diet"],
+  ["we don't have any use for udon", "nothing · diet"],
 ];
 
 /** One thing, however it is written. */
@@ -1860,7 +1871,7 @@ export const MESSAGES: { subject: Subject; route: Route; en: string; ja: string 
     subject: { line: "noodles" },
     route: "either",
     en: "About: Noodles\n\nQuestion from the website:\nWhich of these can you supply, and in what sizes? How long would they take to reach us?\n\nTest Kitchen\nchef@example.com",
-    ja: "お問い合わせ品目：麺類\n\nお問い合わせ内容：\nこの品目でお取り扱いのある商品と、各商品の規格・入数、納期の目安を教えてください。\n\nTest Kitchen\nchef@example.com",
+    ja: "お問い合わせ品目：麺類\n\nお問い合わせ内容：\nこの品目でお取り扱いのある商品と、各商品の規格・入数、納期の目安をお知らせください。\n\nTest Kitchen\nchef@example.com",
   },
   {
     subject: { line: "tofu", text: "豆腐" },
@@ -1872,7 +1883,7 @@ export const MESSAGES: { subject: Subject; route: Route; en: string; ja: string 
     subject: { line: "fish" },
     route: "either",
     en: "About: Fresh fish & seafood\n\nQuestion from the website:\nWhich of these can you supply, and in what sizes? How long would they take to reach us?\n\nTest Kitchen\nchef@example.com",
-    ja: "お問い合わせ品目：生鮮魚介類\n\nお問い合わせ内容：\nこの品目でお取り扱いのある商品と、各商品の規格・入数、納期の目安を教えてください。\n\nTest Kitchen\nchef@example.com",
+    ja: "お問い合わせ品目：生鮮魚介類\n\nお問い合わせ内容：\nこの品目でお取り扱いのある商品と、各商品の規格・入数、納期の目安をお知らせください。\n\nTest Kitchen\nchef@example.com",
   },
   {
     subject: { line: "noodles", text: "Can you get 2 cases of udon and 5 kg of miso by Friday?" },
