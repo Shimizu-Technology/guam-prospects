@@ -10,22 +10,13 @@ export interface Ask {
 export const AskContext = createContext<(ask: Ask) => void>(() => undefined);
 export const useAsk = () => useContext(AskContext);
 
-export const askAbout = (b: Bread): Ask => ({
+export const askAbout = (b: Bread, question = "We’d like to order this for our kitchen. How do you pack it for wholesale, and which days can you deliver?"): Ask => ({
   title: `Ask about ${b.name}`,
   about: [
     ["Bread", b.name],
     ["Listed as", b.pack],
   ],
-  question: "We’d like to order this for our kitchen. How do you pack it for wholesale, and which days can you deliver?",
-});
-
-/** For something typed in the search that isn't in the list. */
-export const askFor = (what: string, baked = false): Ask => ({
-  title: `Ask about ${what}`,
-  about: [["About", `${what}, not in the online list`]],
-  question: baked
-    ? `We’d like to order ${what}. How do you pack it for wholesale, and which days can you deliver?`
-    : `Do you bake ${what.replace(/[“”]/g, "")}? If you do, how is it packed, and which days can you deliver?`,
+  question,
 });
 
 export const ASK_WHOLESALE: Ask = {

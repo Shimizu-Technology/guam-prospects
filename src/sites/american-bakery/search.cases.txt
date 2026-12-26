@@ -1,0 +1,1799 @@
+» halal
+We can’t tell from here. Ask us.
+? We need halal bread. Which of your breads would fit, and what’s in them?
+
+» halal bread
+We can’t tell from here. Ask us.
+? We need halal bread. Which of your breads would fit, and what’s in them?
+
+» kosher
+We can’t tell from here. Ask us.
+? We need kosher bread. Which of your breads would fit, and what’s in them?
+
+» vegan
+We can’t tell from here. Ask us.
+? We need vegan bread. Which of your breads would fit, and what’s in them?
+
+» gluten free
+We can’t tell from here. Ask us.
+? We need gluten free bread. Which of your breads would fit, and what’s in them?
+
+» gluten free sandwich bread
+We can’t tell from here. Ask us.
+? We need gluten free sandwich bread. Which of your breads would fit, and what’s in them?
+
+» gluten-free cake
+We can’t tell from here. Ask us.
+? We need gluten-free cake. Which of your breads would fit, and what’s in them?
+
+» vegan cakes
+We can’t tell from here. Ask us.
+? We need vegan cakes. Which of your breads would fit, and what’s in them?
+
+» dairy free hamburger buns
+We can’t tell from here. Ask us.
+? We need dairy free hamburger buns. Which of your breads would fit, and what’s in them?
+
+» egg free
+We can’t tell from here. Ask us.
+? We need egg free bread. Which of your breads would fit, and what’s in them?
+
+» nut free rolls
+We can’t tell from here. Ask us.
+? We need nut free rolls. Which of your breads would fit, and what’s in them?
+
+» no nuts
+We can’t tell from here. Ask us.
+? We’re asking about “no nuts”. Which of your breads would fit, and what’s in them?
+
+» sesame free
+We can’t tell from here. Ask us.
+? We need sesame free bread. Which of your breads would fit, and what’s in them?
+
+» sugar free bread
+We can’t tell from here. Ask us.
+? We need sugar free bread. Which of your breads would fit, and what’s in them?
+
+» sesame buns
+Our list says “with seeds”, but not which seeds. Ask us.
+? We’re looking for sesame buns. Are the seeds on your hamburger buns sesame?
+~ [Closest we list] Hamburger Buns with Seeds
+
+» sesame
+Our list says “with seeds”, but not which seeds. Ask us.
+? We’re looking for buns with sesame seeds. Are the seeds on your hamburger buns sesame?
+~ [Closest we list] Hamburger Buns with Seeds
+
+» 1 lb bread crumbs
+1 item matches “1 lb bread crumbs”.
+= Bread Crumbs
+
+» croutons 1lb
+1 item matches “croutons 1lb”.
+= Croutons
+
+» 1 lb wheat bread
+2 breads match “1 lb wheat bread”.
+= Wheat Bread, Regular | Sungrain Whole Wheat
+
+» 1.5 lb pullman
+2 breads match “1.5 lb pullman”.
+= Pullman, Regular | Wheat Bread Pullman
+
+» 12 buns
+We don’t list 12 to a pack.
+? We need 12 buns. Which pack would you suggest, and which days can you deliver?
+~ [Closest we list] Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» 12 rolls
+3 breads match “12 rolls”.
+= Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls
+
+» 6 count hot dog buns
+2 breads match “6 count hot dog buns”.
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» 12 ct rolls
+3 breads match “12 ct rolls”.
+= Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls
+
+» half dozen hamburger buns
+3 breads match “half dozen hamburger buns”.
+= Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns
+
+» a dozen dinner rolls
+2 breads match “a dozen dinner rolls”.
+= Japanese Dinner Roll | Wheat Dinner Roll
+
+» dozen
+3 breads match “dozen”.
+= Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls
+
+» 454g croutons
+1 item matches “454g croutons”.
+= Croutons
+
+» 680 g pullman
+2 breads match “680 g pullman”.
+= Pullman, Regular | Wheat Bread Pullman
+
+» hot dog rolls
+2 breads match “hot dog rolls”.
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» hamburger rolls
+4 breads match “hamburger rolls”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» burger rolls
+6 breads match “burger rolls”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
+
+» hamburger buns without seeds
+1 bread matches “hamburger buns without seeds”.
+= Hamburger Buns
+
+» burger buns no seeds
+1 bread matches “burger buns no seeds”.
+= Hamburger Buns
+
+» unseeded buns
+1 bread matches “unseeded buns”.
+= Hamburger Buns
+
+» case of hamburger buns
+4 breads match “hamburger buns”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+r We’d like a case of this for our kitchen. How do you pack it for wholesale, and which days can you deliver?
+
+» bulk hamburger buns
+4 breads match “hamburger buns”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+r We’d like to order this for our kitchen. We’d like to buy in bulk. How do you pack it for wholesale, and which days can you deliver?
+
+» 2 cases of pan de sal
+1 bread matches “pan de sal”.
+= Pan de Sal
+r We’d like 2 cases of this for our kitchen. How do you pack it for wholesale, and which days can you deliver?
+
+» focaccia round
+1 bread matches “focaccia round”.
+= Focaccia
+
+» thick cut
+2 breads match “thick cut”.
+= Texas Toast, Regular | Texas Toast
+
+» pita pocket
+1 bread matches “pita pocket”.
+= Pita Bread
+
+» enriched white bread
+2 breads match “enriched white bread”.
+= Pullman, Regular | Pullman
+
+» star bread
+We couldn’t match “star bread” in our list.
+? Do you bake star bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Star Roll Butter
+
+» whole loaf
+2 breads match “whole loaf”.
+= Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
+
+» whole
+2 breads match “whole”.
+= Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
+
+» baguette
+We bake French bread too, but it isn’t in our online list.
+? Do you bake baguettes, and do you sell them wholesale? If you do, which days can you deliver?
+
+» pound cake
+We bake cakes too, but they aren’t in our online list.
+? Do you bake pound cake, and do you sell it wholesale? If you do, which days can you deliver?
+
+» cream cheese danish
+We bake danishes too, but they aren’t in our online list.
+? Do you bake cream cheese danishes, and do you sell them wholesale? If you do, which days can you deliver?
+~ [Closest we list] Cream Cheese Roll | Cream Cheese Roll, 4-pack
+
+» loaf bread
+17 breads match “loaf bread”.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Roman Meal | Sungrain Whole Wheat
+
+» pullman loaf
+8 breads match “pullman loaf”.
+= Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» wheat toast
+We couldn’t match “wheat toast” in our list.
+? Do you bake wheat toast? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
+
+» unsliced white bread
+We couldn’t match “unsliced white bread” in our list.
+? Do you bake unsliced white bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
+
+» hawaiian rolls
+We couldn’t match “hawaiian rolls” in our list.
+? Do you bake Hawaiian rolls? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] King Sweet Buns | Japanese Dinner Roll | Pan de Leche, Small
+
+» french toast
+These might suit “french toast”. Ask us to be sure.
+? We’re serving French toast. Which bread would you suggest?
+~ [You could ask about] Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» grilled cheese
+These might suit “grilled cheese”. Ask us to be sure.
+? We’re serving grilled cheese. Which bread would you suggest?
+~ [You could ask about] Pullman, Regular | Pullman | Texas Toast, Regular | Sourdough Loaf
+
+» soup
+These might suit “soup”. Ask us to be sure.
+? We’re serving soup. Which bread would you suggest?
+~ [You could ask about] Croutons
+
+» caesar salad
+These might suit “caesar salad”. Ask us to be sure.
+? We’re serving Caesar salad. Which bread would you suggest?
+~ [You could ask about] Croutons
+
+» BLT
+These might suit “BLT”. Ask us to be sure.
+? We’re serving BLTs. Which bread would you suggest?
+~ [You could ask about] Pullman, Regular | Pullman | Wheat Bread Pullman
+
+» eggs Benedict
+These might suit “eggs Benedict”. Ask us to be sure.
+? We’re serving eggs Benedict. Which bread would you suggest?
+~ [You could ask about] English Muffin, Regular | English Muffin, Wheat
+
+» sandwich buns
+We couldn’t match “sandwich buns” in our list.
+? Do you bake sandwich buns? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hamburger Buns | King Hamburger Buns | Hot Dog Buns
+
+» sandwich rolls
+We couldn’t match “sandwich rolls” in our list.
+? Do you bake sandwich rolls? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hamburger Buns | King Hamburger Buns | Hot Dog Buns
+
+» club sandwich
+These might suit “club sandwich”. Ask us to be sure.
+? We’re serving club sandwiches. Which bread would you suggest?
+~ [You could ask about] Pullman, Regular | Pullman | Wheat Bread Pullman
+
+» sandwich bread
+2 breads match “sandwich bread”.
+= Pullman, Regular | Pullman
+
+» sandwich
+We make sandwiches too, but they aren’t in our online list.
+? Do you sell sandwiches wholesale? If you do, how do you pack them, and which days can you deliver?
+~ [Bread for your own] Pullman, Regular | Pullman
+
+» minimum order
+That isn’t in the bread list. Ask us.
+? What’s the smallest wholesale order you take?
+
+» delivery
+We deliver to most stores, restaurants and hotels. Ask us about yours.
+? Do you deliver to our address, and on which days?
+
+» deliver to Saipan
+We deliver to most stores, restaurants and hotels. Ask us about yours.
+? Do you deliver to Saipan, and on which days?
+
+» jumbo hot dog buns
+We couldn’t match “jumbo hot dog buns” in our list.
+? Do you bake jumbo hot dog buns? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hot Dog Buns | Wheat Hot Dog Buns
+
+» mini burger buns
+We couldn’t match “mini burger buns” in our list.
+? Do you bake mini burger buns? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hamburger Buns | Hamburger Buns with Seeds
+
+» hamburguer
+4 breads match “hamburguer”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» broiche
+1 bread matches “broiche”.
+= Brioche Buns
+
+» pandisal
+1 bread matches “pandisal”.
+= Pan de Sal
+
+» crutons
+1 item matches “crutons”.
+= Croutons
+
+» 5" buns
+1 bread matches “5" buns”.
+= King Hamburger Buns
+
+» 24oz white
+1 bread matches “24oz white”.
+= Pullman, Regular
+
+» dinner roll 12 pack
+2 breads match “dinner roll 12 pack”.
+= Japanese Dinner Roll | Wheat Dinner Roll
+
+» dinner rolls
+2 breads match “dinner rolls”.
+= Japanese Dinner Roll | Wheat Dinner Roll
+
+» whole wheat
+1 bread matches “whole wheat”.
+= Sungrain Whole Wheat
+~ [Closest we list] Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» whole wheat bread
+1 bread matches “whole wheat bread”.
+= Sungrain Whole Wheat
+~ [Closest we list] Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» whole grain bread
+1 bread matches “whole grain bread”.
+= Sungrain Whole Wheat
+~ [Closest we list] Roman Meal | Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» wheat bread
+7 breads match “wheat bread”.
+= Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
+
+» do you have hot dog buns?
+2 breads match “hot dog buns”.
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» how much is taro
+1 bread matches “taro”. We don’t show prices here, so ask us.
+= Taro Rolls
+r We’d like to order this for our kitchen. How much is it, how do you pack it for wholesale, and which days can you deliver?
+
+» need pan de sal by Friday
+1 bread matches “pan de sal”.
+= Pan de Sal
+r We’d like to order this for our kitchen. We need it by Friday. How do you pack it for wholesale, and which days can you deliver?
+
+» pan de sal, croutons
+2 items match “pan de sal, croutons”.
+= Pan de Sal | Croutons
+? We’d like to order pan de sal and croutons. How do you pack them for wholesale, and which days can you deliver?
+
+» pan de sal and bagels
+1 bread matches “pan de sal”. We couldn’t match “bagels”.
+= Pan de Sal
+? We’d like to order pan de sal and bagels. Do you have them all? How do you pack them for wholesale, and which days can you deliver?
+
+» 100 pan de sal
+1 bread matches “100 pan de sal”.
+= Pan de Sal
+r We need 100 of this for our kitchen. How do you pack it for wholesale, and which days can you deliver?
+
+» pullman 24
+2 breads match “pullman 24”.
+= Pullman, Regular | Wheat Bread Pullman
+
+» 24 oz
+3 breads match “24 oz”.
+= Pullman, Regular | Texas Toast, Regular | Wheat Bread Pullman
+
+» bread
+19 breads match “bread”.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pita Bread
+
+» toast
+4 breads match “toast”.
+= Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Butter Toast
+
+» buns
+10 breads match “buns”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» rolls
+14 items match “rolls”.
+= Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» pies
+3 items match “pies”.
+= Pumpkin Pie | Custard Pie | Pie Crust
+
+» apple pie
+We couldn’t match “apple pie” in our list.
+? Do you bake apple pies? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Apple Turnover
+
+» bagels
+We couldn’t match “bagels” in our list.
+? Do you bake bagels? If you do, how are they packed, and which days can you deliver?
+
+» croissant
+We couldn’t match “croissant” in our list.
+? Do you bake croissants? If you do, how are they packed, and which days can you deliver?
+
+» rice
+We couldn’t match “rice” in our list.
+? We’re looking for “rice”. Do you have it, or something close?
+
+» wonder bread
+We haven’t listed “wonder bread” here. Ask us.
+? Do you carry Wonder Bread, or bake something like it?
+
+» texas toast 24 oz
+1 bread matches “texas toast 24 oz”.
+= Texas Toast, Regular
+
+» 10 inch hot dog buns
+We don’t list that size.
+? We’re looking for “10 inch hot dog buns”. Do you make that size? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Hot Dog Buns | Wheat Hot Dog Buns
+
+» raisin bread
+1 bread matches “raisin bread”.
+= Wheat Raisin Loaf
+
+» brioche rolls
+We couldn’t match “brioche rolls” in our list.
+? Do you bake brioche rolls? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Brioche Buns
+
+» spanish bread
+We couldn’t match “spanish bread” in our list.
+? Do you bake Spanish bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Spanish Roll | Spanish Roll, 4-pack
+
+» milk bread
+2 breads match “milk bread”.
+= Pan de Leche, Large | Pan de Leche, Small
+
+» french bread
+We bake French bread too, but it isn’t in our online list.
+? Do you sell French bread wholesale? If you do, how do you pack it, and which days can you deliver?
+
+» danish
+We bake danishes too, but they aren’t in our online list.
+? Do you sell danishes wholesale? If you do, how do you pack them, and which days can you deliver?
+
+» cake
+We bake cakes too, but they aren’t in our online list.
+? Do you sell cakes wholesale? If you do, how do you pack them, and which days can you deliver?
+
+» minimum
+That isn’t in the bread list. Ask us.
+? What’s the smallest wholesale order you take?
+
+» minimum order hamburger buns
+4 breads match “hamburger buns”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+r We’d like to order this for our kitchen. What’s the smallest order? How do you pack it for wholesale, and which days can you deliver?
+
+» what is your minimum order?
+That isn’t in the bread list. Ask us.
+? What’s the smallest wholesale order you take?
+
+» halal hamburger buns
+We can’t tell from here. Ask us.
+? We need halal hamburger buns. Which of your breads would fit, and what’s in them?
+
+» is your bread halal?
+We can’t tell from here. Ask us.
+? Is your bread halal? Which of your breads would fit, and what’s in them?
+
+» are the buns vegan
+We can’t tell from here. Ask us.
+? Are the buns vegan? Which of your breads would fit, and what’s in them?
+
+» does the pullman have milk
+We can’t tell from here. Ask us.
+? Does the pullman have milk? Which of your breads would fit, and what’s in them?
+
+» contains nuts?
+We can’t tell from here. Ask us.
+? We’re asking about “contains nuts”. Which of your breads would fit, and what’s in them?
+
+» nut allergy
+We can’t tell from here. Ask us.
+? We’re asking about “nut allergy”. Which of your breads would fit, and what’s in them?
+
+» dairy-free
+We can’t tell from here. Ask us.
+? We need dairy-free bread. Which of your breads would fit, and what’s in them?
+
+» eggless rolls
+We can’t tell from here. Ask us.
+? We need eggless rolls. Which of your breads would fit, and what’s in them?
+
+» low sodium bread
+We can’t tell from here. Ask us.
+? We need low sodium bread. Which of your breads would fit, and what’s in them?
+
+» organic bread
+We can’t tell from here. Ask us.
+? We need organic bread. Which of your breads would fit, and what’s in them?
+
+» white bread
+2 breads match “white bread”.
+= Pullman, Regular | Pullman
+
+» white bread sliced
+2 breads match “white bread sliced”.
+= Pullman, Regular | Pullman
+
+» brown bread
+3 breads match “brown bread”.
+= Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular
+
+» rye bread
+We couldn’t match “rye bread” in our list.
+? Do you bake rye bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Roman Meal | Sungrain Whole Wheat | Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
+
+» multigrain bread
+We couldn’t match “multigrain bread” in our list.
+? Do you bake multigrain bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Roman Meal | Sungrain Whole Wheat | Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
+
+» corn bread
+We couldn’t match “corn bread” in our list.
+? Do you bake corn bread? If you do, how is it packed, and which days can you deliver?
+
+» banana bread
+We couldn’t match “banana bread” in our list.
+? Do you bake banana bread? If you do, how is it packed, and which days can you deliver?
+
+» cheese rolls
+We couldn’t match “cheese rolls” in our list.
+? Do you bake cheese rolls? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Cream Cheese Roll | Cream Cheese Roll, 4-pack
+
+» cheese bread
+We couldn’t match “cheese bread” in our list.
+? Do you bake cheese bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Cream Cheese Roll | Cream Cheese Roll, 4-pack
+
+» donuts
+We couldn’t match “donuts” in our list.
+? Do you bake donuts? If you do, how are they packed, and which days can you deliver?
+
+» cookies
+We couldn’t match “cookies” in our list.
+? Do you bake cookies? If you do, how are they packed, and which days can you deliver?
+
+» muffins
+2 breads match “muffins”.
+= English Muffin, Regular | English Muffin, Wheat
+
+» blueberry muffins
+We couldn’t match “blueberry muffins” in our list.
+? Do you bake blueberry muffins? If you do, how are they packed, and which days can you deliver?
+
+» english muffins
+2 breads match “english muffins”.
+= English Muffin, Regular | English Muffin, Wheat
+
+» pancakes
+We couldn’t match “pancakes” in our list.
+? Do you bake pancakes? If you do, how are they packed, and which days can you deliver?
+
+» tortillas
+We couldn’t match “tortillas” in our list.
+? Do you bake tortillas? If you do, how are they packed, and which days can you deliver?
+
+» naan
+We couldn’t match “naan” in our list.
+? Do you bake naan? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Pita Bread
+
+» pizza dough
+We couldn’t match “pizza dough” in our list.
+? Do you bake pizza dough? If you do, how is it packed, and which days can you deliver?
+
+» flour
+We couldn’t match “flour” in our list.
+? We’re looking for “flour”. Do you have it, or something close?
+
+» milk
+3 breads match “milk”.
+= Pan de Leche Bun | Pan de Leche, Large | Pan de Leche, Small
+
+» butter
+3 items match “butter”.
+= Butter Toast | Butter Roll | Star Roll Butter
+
+» coffee
+We couldn’t match “coffee” in our list.
+? We’re looking for “coffee”. Do you have it, or something close?
+
+» eggs
+We couldn’t match “eggs” in our list.
+? We’re looking for “eggs”. Do you have it, or something close?
+
+» chicken
+We couldn’t match “chicken” in our list.
+? We’re looking for “chicken”. Do you have it, or something close?
+
+» plates
+We couldn’t match “plates” in our list.
+? We’re looking for “plates”. Do you have it, or something close?
+
+» napkins
+We couldn’t match “napkins” in our list.
+? We’re looking for “napkins”. Do you have it, or something close?
+
+» ice cream
+We couldn’t match “ice cream” in our list.
+? We’re looking for “ice cream”. Do you have it, or something close?
+
+» taro ice cream
+We couldn’t match “taro ice cream” in our list.
+? We’re looking for “taro ice cream”. Do you have it, or something close?
+
+» wedding cake
+We bake cakes too, but they aren’t in our online list.
+? Do you bake wedding cake, and do you sell it wholesale? If you do, which days can you deliver?
+
+» birthday cake
+We bake cakes too, but they aren’t in our online list.
+? Do you bake birthday cake, and do you sell it wholesale? If you do, which days can you deliver?
+
+» chocolate cake
+We bake cakes too, but they aren’t in our online list.
+? Do you bake chocolate cake, and do you sell it wholesale? If you do, which days can you deliver?
+
+» cheesecake
+We couldn’t match “cheesecake” in our list.
+? Do you bake cheesecake? If you do, how is it packed, and which days can you deliver?
+
+» cupcakes
+1 item matches “cupcakes”.
+= Kababayan Cupcakes
+
+» cinnamon rolls
+1 item matches “cinnamon rolls”.
+= Cinnamon Rolls
+
+» cinnamon bread
+We couldn’t match “cinnamon bread” in our list.
+? Do you bake cinnamon bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Cinnamon Rolls
+
+» sticky buns
+We couldn’t match “sticky buns” in our list.
+? Do you bake sticky buns? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Cinnamon Rolls
+
+» hoagie rolls
+We couldn’t match “hoagie rolls” in our list.
+? Do you bake hoagie rolls? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hot Dog Buns | Wheat Hot Dog Buns
+
+» sub rolls
+We couldn’t match “sub rolls” in our list.
+? Do you bake sub rolls? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hot Dog Buns | Wheat Hot Dog Buns
+
+» kaiser rolls
+We couldn’t match “kaiser rolls” in our list.
+? Do you bake kaiser rolls? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hamburger Buns | Hamburger Buns with Seeds
+
+» pretzel buns
+We couldn’t match “pretzel buns” in our list.
+? Do you bake pretzel buns? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hamburger Buns | Hamburger Buns with Seeds
+
+» slider buns
+These might suit “slider buns”. Ask us to be sure.
+? We need slider buns. Which of your breads would you suggest?
+~ [You could ask about] Hamburger Buns | Hamburger Buns with Seeds
+
+» sliders
+These might suit “sliders”. Ask us to be sure.
+? We’re serving sliders. Which bread would you suggest?
+~ [You could ask about] Hamburger Buns | Hamburger Buns with Seeds
+
+» potato rolls
+We couldn’t match “potato rolls” in our list.
+? Do you bake potato rolls? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hamburger Buns | Hamburger Buns with Seeds
+
+» ciabatta
+We couldn’t match “ciabatta” in our list.
+? Do you bake ciabatta? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Focaccia
+
+» panko
+We couldn’t match “panko” in our list.
+? Do you bake panko? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Bread Crumbs
+
+» texas toast wheat
+We couldn’t match “texas toast wheat” in our list.
+? Do you bake Texas toast wheat? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» hot dogs
+These might suit “hot dogs”. Ask us to be sure.
+? We’re serving hot dogs. Which bread would you suggest?
+~ [You could ask about] Hot Dog Buns | Wheat Hot Dog Buns
+
+» burgers
+These might suit “burgers”. Ask us to be sure.
+? We’re serving burgers. Which bread would you suggest?
+~ [You could ask about] Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns
+
+» burger
+6 breads match “burger”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
+
+» hamburger
+4 breads match “hamburger”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» garlic bread
+These might suit “garlic bread”. Ask us to be sure.
+? We’re serving garlic bread. Which bread would you suggest?
+~ [You could ask about] Texas Toast, Regular | Sourdough Loaf
+
+» breadsticks
+We couldn’t match “breadsticks” in our list.
+? Do you bake breadsticks? If you do, how are they packed, and which days can you deliver?
+
+» bread sticks
+We couldn’t match “bread sticks” in our list.
+? Do you bake bread sticks? If you do, how are they packed, and which days can you deliver?
+
+» jobs
+That isn’t in the bread list. Ask us.
+? Are you hiring? How do we apply?
+
+» are you hiring
+That isn’t in the bread list. Ask us.
+? Are you hiring? How do we apply?
+
+» hours
+We’re open every day: Army Drive 6 am to 7 pm, Micronesia Mall 10 am to 8 pm.
+? Are you open on holidays too?
+
+» what time do you open
+We’re open every day: Army Drive 6 am to 7 pm, Micronesia Mall 10 am to 8 pm.
+? Are you open on holidays too?
+
+» wholesale price list
+We don’t show prices here. Ask us.
+? Could you send us your wholesale prices?
+
+» price list
+We don’t show prices here. Ask us.
+? Could you send us your wholesale prices?
+
+» prices
+We don’t show prices here. Ask us.
+? Could you send us your wholesale prices?
+
+» how much are hamburger buns
+4 breads match “hamburger buns”. We don’t show prices here, so ask us.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+r We’d like to order this for our kitchen. How much is it, how do you pack it for wholesale, and which days can you deliver?
+
+» price of pullman bread
+8 breads match “pullman bread”. We don’t show prices here, so ask us.
+= Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+r We’d like to order this for our kitchen. How much is it, how do you pack it for wholesale, and which days can you deliver?
+
+» deliver pan de sal to yigo
+1 bread matches “pan de sal”.
+= Pan de Sal
+r We’d like to order this for our kitchen. It’s for delivery to Yigo. How do you pack it for wholesale, and which days can you deliver?
+
+» do you deliver
+We deliver to most stores, restaurants and hotels. Ask us about yours.
+? Do you deliver to our address, and on which days?
+
+» delivery to Tinian
+We deliver to most stores, restaurants and hotels. Ask us about yours.
+? Do you deliver to Tinian, and on which days?
+
+» do you deliver on sunday
+We deliver to most stores, restaurants and hotels. Ask us about yours.
+? Do you deliver to our address on Sunday?
+
+» catering
+That isn’t in the bread list. Ask us.
+? Do you supply bread for catering?
+
+» bread for my restaurant
+19 breads match “bread”.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pita Bread
+r We’d like to order this for our kitchen. It’s for my restaurant. How do you pack it for wholesale, and which days can you deliver?
+
+» bread for 50 people
+19 breads match “bread”.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pita Bread
+r We’d like to order this for our kitchen. It’s for 50 people. How do you pack it for wholesale, and which days can you deliver?
+
+» hot dog buns for our hotel by friday
+2 breads match “hot dog buns”.
+= Hot Dog Buns | Wheat Hot Dog Buns
+r We’d like to order this for our kitchen. We need it by Friday. It’s for our hotel. How do you pack it for wholesale, and which days can you deliver?
+
+» 2 cases of hot dog buns and 1 case of hamburger buns
+6 breads match “2 cases of hot dog buns and 1 case of hamburger buns”.
+= Hot Dog Buns | Wheat Hot Dog Buns | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+? We’d like to order 2 cases of hot dog buns and 1 case of hamburger buns. How do you pack them for wholesale, and which days can you deliver?
+
+» hamburger buns, hot dog buns
+6 breads match “hamburger buns, hot dog buns”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns
+? We’d like to order hamburger buns and hot dog buns. How do you pack them for wholesale, and which days can you deliver?
+
+» hamburger buns and hot dog buns
+6 breads match “hamburger buns and hot dog buns”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns
+? We’d like to order hamburger buns and hot dog buns. How do you pack them for wholesale, and which days can you deliver?
+
+» wheat and white bread
+9 breads match “wheat and white bread”.
+= Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat | Pullman, Regular | Pullman
+? We’d like to order wheat and white bread. How do you pack them for wholesale, and which days can you deliver?
+
+» soup and salad
+These might suit “soup and salad”. Ask us to be sure.
+? We’re serving soup and salad. Which bread would you suggest?
+~ [You could ask about] Croutons
+
+» ham and cheese sandwich
+These might suit “ham and cheese sandwich”. Ask us to be sure.
+? We’re serving ham and cheese sandwiches. Which bread would you suggest?
+~ [You could ask about] Pullman, Regular | Pullman | Wheat Bread Pullman
+
+» egg sandwich
+These might suit “egg sandwich”. Ask us to be sure.
+? We’re serving egg sandwiches. Which bread would you suggest?
+~ [You could ask about] Pullman, Regular | Pullman | Wheat Bread Pullman
+
+» bread for sandwiches
+2 breads match “bread for sandwiches”.
+= Pullman, Regular | Pullman
+
+» bread for french toast
+These might suit “bread for french toast”. Ask us to be sure.
+? We need bread for French toast. Which of your breads would you suggest?
+~ [You could ask about] Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» buns for burgers
+These might suit “buns for burgers”. Ask us to be sure.
+? We need buns for burgers. Which of your breads would you suggest?
+~ [You could ask about] Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns
+
+» sandwich loaf
+2 breads match “sandwich loaf”.
+= Pullman, Regular | Pullman
+
+» 9 inch pie
+3 items match “9 inch pie”.
+= Pumpkin Pie | Custard Pie | Pie Crust
+
+» 9in pita
+1 bread matches “9in pita”.
+= Pita Bread
+
+» 10 inch pita
+We don’t list that size.
+? We’re looking for “10 inch pita”. Do you make that size? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Pita Bread
+
+» 28oz
+3 breads match “28oz”.
+= Pullman | Texas Toast | Wheat Bread
+
+» 28 oz wheat
+1 bread matches “28 oz wheat”.
+= Wheat Bread
+
+» 16 oz wheat bread
+2 breads match “16 oz wheat bread”.
+= Wheat Bread, Regular | Sungrain Whole Wheat
+
+» 5 lb croutons
+We don’t list that weight.
+? We’re looking for “5 lb croutons”. Do you make that size? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Croutons
+
+» 1 pound croutons
+1 item matches “1 pound croutons”.
+= Croutons
+
+» a pound of bread crumbs
+1 item matches “a pound of bread crumbs”.
+= Bread Crumbs
+
+» hamburger buns 12
+We don’t list 12 to a pack.
+? We’re looking for “hamburger buns 12”. Which pack would you suggest, and which days can you deliver?
+~ [Closest we list] Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» hamburger buns 12 oz
+1 bread matches “hamburger buns 12 oz”.
+= Hamburger Buns
+
+» 12oz hamburger buns
+1 bread matches “12oz hamburger buns”.
+= Hamburger Buns
+
+» 8 pack hot dog buns
+We don’t list 8 to a pack.
+? We’re looking for “8 pack hot dog buns”. Which pack would you suggest, and which days can you deliver?
+~ [Closest we list] Hot Dog Buns | Wheat Hot Dog Buns
+
+» 4 pack brioche
+1 bread matches “4 pack brioche”.
+= Brioche Buns
+
+» brioche 4-pack
+1 bread matches “brioche 4-pack”.
+= Brioche Buns
+
+» six pack hamburger buns
+3 breads match “six pack hamburger buns”.
+= Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns
+
+» 10 pcs pan de sal
+1 bread matches “10 pcs pan de sal”.
+= Pan de Sal
+
+» 12 pack
+3 breads match “12 pack”.
+= Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls
+
+» 6
+12 items match “6”.
+= Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Pan de Leche Bun | Stick Bun | Pan de Leche, Large | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Kababayan Cupcakes
+
+» raisin roll 12 slices
+1 bread matches “raisin roll 12 slices”.
+= Raisin Roll
+
+» raisin roll 12 pieces
+1 bread matches “raisin roll 12 pieces”.
+= Raisin Roll
+
+» half loaf
+2 breads match “half loaf”.
+= Japanese Pullman, Half Loaf | Wheat Japanese Pullman, Half Loaf
+
+» half loaf japanese
+2 breads match “half loaf japanese”.
+= Japanese Pullman, Half Loaf | Wheat Japanese Pullman, Half Loaf
+
+» wheat japanese
+2 breads match “wheat japanese”.
+= Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» uncut japanese pullman
+1 bread matches “uncut japanese pullman”.
+= Japanese Pullman, Uncut
+
+» unsliced
+2 breads match “unsliced”.
+= Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
+
+» unsliced pullman
+1 bread matches “unsliced pullman”.
+= Japanese Pullman, Uncut
+
+» uncut wheat bread
+We couldn’t match “uncut wheat bread” in our list.
+? Do you bake uncut wheat bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
+
+» texas toast uncut
+1 bread matches “texas toast uncut”.
+= Texas Toast, Uncut Loaf
+
+» sliced bread
+13 breads match “sliced bread”.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Wheat Bread Pullman | Wheat Bread | Japanese Pullman | Japanese Pullman, Half Loaf | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast
+
+» sourdough
+1 bread matches “sourdough”.
+= Sourdough Loaf
+
+» sour dough
+1 bread matches “sour dough”.
+= Sourdough Loaf
+
+» sourdough starter
+We couldn’t match “sourdough starter” in our list.
+? Do you bake sourdough starter? If you do, how is it packed, and which days can you deliver?
+
+» roman meal
+1 bread matches “roman meal”.
+= Roman Meal
+
+» sungrain
+1 bread matches “sungrain”.
+= Sungrain Whole Wheat
+
+» shokupan
+5 breads match “shokupan”.
+= Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» japanese milk bread
+We couldn’t match “japanese milk bread” in our list.
+? Do you bake Japanese milk bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut
+
+» pan de leche small
+1 bread matches “pan de leche small”.
+= Pan de Leche, Small
+
+» pandeleche
+3 breads match “pandeleche”.
+= Pan de Leche, Large | Pan de Leche, Small | Pan de Leche Bun
+
+» leche
+3 breads match “leche”.
+= Pan de Leche Bun | Pan de Leche, Large | Pan de Leche, Small
+
+» ensaymada
+We couldn’t match “ensaymada” in our list.
+? Do you bake ensaymada? If you do, how is it packed, and which days can you deliver?
+
+» pan de coco
+We couldn’t match “pan de coco” in our list.
+? Do you bake pan de coco? If you do, how is it packed, and which days can you deliver?
+
+» king buns
+2 breads match “king buns”.
+= King Hamburger Buns | King Sweet Buns
+
+» king sweet
+1 bread matches “king sweet”.
+= King Sweet Buns
+
+» stick bun
+1 bread matches “stick bun”.
+= Stick Bun
+
+» butter toast
+1 bread matches “butter toast”.
+= Butter Toast
+
+» star roll
+1 item matches “star roll”.
+= Star Roll Butter
+
+» star
+1 item matches “star”.
+= Star Roll Butter
+
+» turnovers
+1 item matches “turnovers”.
+= Apple Turnover
+
+» apple turn over
+1 item matches “apple turn over”.
+= Apple Turnover
+
+» custard
+1 item matches “custard”.
+= Custard Pie
+
+» pumpkin
+1 item matches “pumpkin”.
+= Pumpkin Pie
+
+» pie crust
+1 item matches “pie crust”.
+= Pie Crust
+
+» pie shells
+1 item matches “pie shells”.
+= Pie Crust
+
+» focaccia sheet
+1 bread matches “focaccia sheet”.
+= Focaccia
+
+» sheet of focaccia
+1 bread matches “sheet of focaccia”.
+= Focaccia
+
+» foccacia
+1 bread matches “foccacia”.
+= Focaccia
+
+» focacia
+1 bread matches “focacia”.
+= Focaccia
+
+» cinamon rolls
+1 item matches “cinamon rolls”.
+= Cinnamon Rolls
+
+» piza
+We couldn’t match “piza” in our list.
+? We’re looking for “piza”. Do you have it, or something close?
+
+» xyzzy
+We couldn’t match “xyzzy” in our list.
+? We’re looking for “xyzzy”. Do you have it, or something close?
+
+» seeded buns
+1 bread matches “seeded buns”.
+= Hamburger Buns with Seeds
+
+» seeded hot dog buns
+We couldn’t match “seeded hot dog buns” in our list.
+? Do you bake seeded hot dog buns? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hot Dog Buns | Wheat Hot Dog Buns
+
+» hot dog buns without seeds
+We couldn’t match “hot dog buns without seeds” in our list.
+? We’re looking for “hot dog buns without seeds”. Do you have it, or something close? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Hot Dog Buns | Wheat Hot Dog Buns
+
+» large hamburger buns
+1 bread matches “large hamburger buns”.
+= King Hamburger Buns
+
+» big buns
+1 bread matches “big buns”.
+= King Hamburger Buns
+
+» small rolls
+1 bread matches “small rolls”.
+= Pan de Leche, Small
+
+» soft rolls
+We couldn’t match “soft rolls” in our list.
+? Do you bake soft rolls? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls
+
+» fresh pan de sal
+1 bread matches “fresh pan de sal”.
+= Pan de Sal
+
+» frozen dough
+We couldn’t match “frozen dough” in our list.
+? We’re looking for “frozen dough”. Do you have it, or something close? If so, how do you pack it for wholesale, and which days can you deliver?
+
+» toasted bread
+We couldn’t match “toasted bread” in our list.
+? Do you bake toasted bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman
+
+» whole wheat hamburger buns
+We couldn’t match “whole wheat hamburger buns” in our list.
+? Do you bake whole wheat hamburger buns? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Wheat Hamburger Buns
+
+» wheat burger buns
+1 bread matches “wheat burger buns”.
+= Wheat Hamburger Buns
+
+» wheat dinner rolls
+1 bread matches “wheat dinner rolls”.
+= Wheat Dinner Roll
+
+» white dinner rolls
+We couldn’t match “white dinner rolls” in our list.
+? Do you bake white dinner rolls? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Japanese Dinner Roll
+
+» croutons for caesar salad
+1 item matches “croutons”.
+= Croutons
+r We’d like to order this for our kitchen. It’s for Caesar salad. How do you pack it for wholesale, and which days can you deliver?
+
+» bread crumbs for katsu
+1 item matches “bread crumbs”.
+= Bread Crumbs
+r We’d like to order this for our kitchen. It’s for katsu. How do you pack it for wholesale, and which days can you deliver?
+
+» filipino bread
+3 breads match “filipino bread”.
+= Pan de Sal | Pan de Leche, Large | Pan de Leche, Small
+
+» pastries
+9 items match “pastries”.
+= Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» desserts
+9 items match “desserts”.
+= Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» pita chips
+We couldn’t match “pita chips” in our list.
+? Do you bake pita chips? If you do, how are they packed, and which days can you deliver?
+
+» do you have halal bread?
+We can’t tell from here. Ask us.
+? We need halal bread. Which of your breads would fit, and what’s in them?
+
+» where are you located
+We’re at 2301 Army Drive, Tamuning, and in Micronesia Mall, Dededo.
+? Where are you located?
+
+» sourdoug
+1 bread matches “sourdoug”.
+= Sourdough Loaf
+
+» pumkin pie
+1 item matches “pumkin pie”.
+= Pumpkin Pie
+
+» brioch buns
+1 bread matches “brioch buns”.
+= Brioche Buns
+
+» tarro rolls
+1 bread matches “tarro rolls”.
+= Taro Rolls
+
+» cinnamin rolls
+1 item matches “cinnamin rolls”.
+= Cinnamon Rolls
+
+» pan de sall
+1 bread matches “pan de sall”.
+= Pan de Sal
+
+» frech toast
+These might suit “frech toast”. Ask us to be sure.
+? We’re serving French toast. Which bread would you suggest?
+~ [You could ask about] Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» turnovr
+1 item matches “turnovr”.
+= Apple Turnover
+
+» english mufin
+2 breads match “english mufin”.
+= English Muffin, Regular | English Muffin, Wheat
+
+» sesame hot dog buns
+Our list says “with seeds”, but not which seeds. Ask us.
+? We’re looking for sesame hot dog buns. Are the seeds on your hamburger buns sesame?
+~ [Closest we list] Hamburger Buns with Seeds
+
+» butter toast and pan de sal
+2 breads match “butter toast and pan de sal”.
+= Butter Toast | Pan de Sal
+? We’d like to order butter toast and pan de sal. How do you pack them for wholesale, and which days can you deliver?
+
+» how much is delivery
+We deliver to most stores, restaurants and hotels. Ask us about yours.
+? Do you deliver to our address, and on which days? How much would it be?
+
+» 6 to a pack
+12 items match “6 to a pack”.
+= Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Pan de Leche Bun | Stick Bun | Pan de Leche, Large | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Kababayan Cupcakes
+
+» 4 to a pack
+6 items match “4 to a pack”.
+= King Hamburger Buns | Brioche Buns | King Sweet Buns | Spanish Roll, 4-pack | Cream Cheese Roll, 4-pack | Apple Turnover
+
+» 9 to a pack
+1 bread matches “9 to a pack”.
+= Pan de Leche, Small
+
+» 12 to a pack
+3 breads match “12 to a pack”.
+= Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls
+
+» by the piece
+6 items match “by the piece”.
+= Spanish Roll | Focaccia | Pita Bread | Cream Cheese Roll | Pumpkin Pie | Pie Crust
+
+» sold by the piece
+6 items match “sold by the piece”.
+= Spanish Roll | Focaccia | Pita Bread | Cream Cheese Roll | Pumpkin Pie | Pie Crust
+
+» piece
+6 items match “piece”.
+= Spanish Roll | Focaccia | Pita Bread | Cream Cheese Roll | Pumpkin Pie | Pie Crust
+
+» pieces
+6 items match “pieces”.
+= Spanish Roll | Focaccia | Pita Bread | Cream Cheese Roll | Pumpkin Pie | Pie Crust
+
+» sold by the loaf
+14 breads match “sold by the loaf”.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Uncut | Wheat Japanese Pullman | Sourdough Loaf | Roman Meal | Sungrain Whole Wheat
+
+» by the half loaf
+2 breads match “by the half loaf”.
+= Japanese Pullman, Half Loaf | Wheat Japanese Pullman, Half Loaf
+
+» by the pack
+24 items match “by the pack”.
+= Butter Toast | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Spanish Roll, 4-pack | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover
+
+» focaccia by the piece
+1 bread matches “focaccia by the piece”.
+= Focaccia
+
+» focaccia by the sheet
+1 bread matches “focaccia by the sheet”.
+= Focaccia
+
+» sliced
+13 breads match “sliced”.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Wheat Bread Pullman | Wheat Bread | Japanese Pullman | Japanese Pullman, Half Loaf | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast
+
+» enriched white
+2 breads match “enriched white”.
+= Pullman, Regular | Pullman
+
+» bread basket
+These might suit “bread basket”. Ask us to be sure.
+? We’re serving a bread basket. Which bread would you suggest?
+~ [You could ask about] Japanese Dinner Roll | Wheat Dinner Roll
+
+» loaves
+17 breads match “loaves”.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Roman Meal | Sungrain Whole Wheat
+
+» thick
+2 breads match “thick”.
+= Texas Toast, Regular | Texas Toast
+
+» 3 inch bun
+We don’t list that size.
+? We’re looking for “3 inch bun”. Do you make that size? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» benedict
+These might suit “benedict”. Ask us to be sure.
+? We’re serving eggs Benedict. Which bread would you suggest?
+~ [You could ask about] English Muffin, Regular | English Muffin, Wheat
+
+» katsu
+These might suit “katsu”. Ask us to be sure.
+? We’re serving katsu. Which bread would you suggest?
+~ [You could ask about] Bread Crumbs
+
+» cakes
+We bake cakes too, but they aren’t in our online list.
+? Do you sell cakes wholesale? If you do, how do you pack them, and which days can you deliver?
+
+» danishes
+We bake danishes too, but they aren’t in our online list.
+? Do you sell danishes wholesale? If you do, how do you pack them, and which days can you deliver?
+
+» sandwiches
+We make sandwiches too, but they aren’t in our online list.
+? Do you sell sandwiches wholesale? If you do, how do you pack them, and which days can you deliver?
+~ [Bread for your own] Pullman, Regular | Pullman
+
+» apple turnover
+1 item matches “apple turnover”.
+= Apple Turnover
+
+» croutons
+1 item matches “croutons”.
+= Croutons
+
+» 6 to a pack buns
+7 breads match “6 to a pack buns”.
+= Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Pan de Leche Bun | Stick Bun
+
+» 9 to a pack rolls
+1 bread matches “9 to a pack rolls”.
+= Pan de Leche, Small
+
+» 10 to a pack
+1 bread matches “10 to a pack”.
+= Pan de Sal
+
+» pulman
+8 breads match “pulman”.
+= Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» focachia
+1 bread matches “focachia”.
+= Focaccia
+
+» brioshe
+1 bread matches “brioshe”.
+= Brioche Buns
+
+» hamburgar
+4 breads match “hamburgar”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» kabaayan
+1 item matches “kabaayan”.
+= Kababayan Cupcakes
+
+» kabayan
+1 item matches “kabayan”.
+= Kababayan Cupcakes
+
+» breadcrums
+1 item matches “breadcrums”.
+= Bread Crumbs
+
+» crotouns
+1 item matches “crotouns”.
+= Croutons
+
+» pumkin
+1 item matches “pumkin”.
+= Pumpkin Pie
+
+» pan desal
+1 bread matches “pan desal”.
+= Pan de Sal
+
+» pan de lece
+3 breads match “pan de lece”.
+= Pan de Leche, Large | Pan de Leche, Small | Pan de Leche Bun
+
+» sourdoh
+1 bread matches “sourdoh”.
+= Sourdough Loaf
+
+» kababayan
+1 item matches “kababayan”.
+= Kababayan Cupcakes
+
+» 10 oz
+We don’t list that weight.
+? We’re looking for “10 oz”. What do you make near that size, and which days can you deliver?
+~ [Closest we list] Hamburger Buns
+
+» 20 oz
+We don’t list that weight.
+? We’re looking for “20 oz”. What do you make near that size, and which days can you deliver?
+~ [Closest we list] Pullman, Regular | Texas Toast, Regular | Wheat Bread Pullman | Wheat Bread, Regular | Butter Toast | Sungrain Whole Wheat
+
+» sub
+These might suit “sub”. Ask us to be sure.
+? We’re serving subs. Which bread would you suggest?
+~ [You could ask about] Hot Dog Buns | Wheat Hot Dog Buns
+
+» buns without seeds
+1 bread matches “buns without seeds”.
+= Hamburger Buns
+
+» bun with seeds
+1 bread matches “bun with seeds”.
+= Hamburger Buns with Seeds
+
+» case of pan de sal
+1 bread matches “pan de sal”.
+= Pan de Sal
+r We’d like a case of this for our kitchen. How do you pack it for wholesale, and which days can you deliver?
+
+» lemon pie
+We couldn’t match “lemon pie” in our list.
+? Do you bake lemon pies? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Pumpkin Pie | Custard Pie
+
+» pizza
+We couldn’t match “pizza” in our list.
+? Do you bake pizza? If you do, how is it packed, and which days can you deliver?
+
+» muffin tops
+We couldn’t match “muffin tops” in our list.
+? Do you bake muffin tops? If you do, how are they packed, and which days can you deliver?
+
+» english
+2 breads match “english”.
+= English Muffin, Regular | English Muffin, Wheat
+
+» japanese
+6 breads match “japanese”.
+= Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Japanese Dinner Roll | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» taro
+1 bread matches “taro”.
+= Taro Rolls
+
+» white
+2 breads match “white”.
+= Pullman, Regular | Pullman
+
+» wheat
+11 breads match “wheat”.
+= Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Wheat Hamburger Buns | Wheat Hot Dog Buns | Wheat Dinner Roll | English Muffin, Wheat | Sungrain Whole Wheat
+
+» king
+2 breads match “king”.
+= King Hamburger Buns | King Sweet Buns
+
+» 8 to a pack
+We don’t list 8 to a pack.
+? We’re looking for “8 to a pack”. What do you make near that size, and which days can you deliver?
+~ [Closest we list] Pan de Leche, Small
+
+» 14 inch
+We don’t list that size.
+? We’re looking for “14 inch”. What do you make near that size, and which days can you deliver?
+~ [Closest we list] Pita Bread | Pumpkin Pie | Custard Pie | Pie Crust
+
+» white pullman 28oz
+1 bread matches “white pullman 28oz”.
+= Pullman
+
+» halal burger buns 6 pack
+We can’t tell from here. Ask us.
+? We need halal burger buns 6 pack. Which of your breads would fit, and what’s in them?
+
+» we need 40 loaves of sliced bread every monday
+13 breads match “sliced bread”.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Wheat Bread Pullman | Wheat Bread | Japanese Pullman | Japanese Pullman, Half Loaf | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast
+r We’d like 40 loaves of this for our kitchen. We need it every Monday. How do you pack it for wholesale, and which days can you deliver?
+
+» thick sliced toast
+2 breads match “thick sliced toast”.
+= Texas Toast, Regular | Texas Toast
+
+» dinner rolls 24 count
+We don’t list 24 to a pack.
+? We’re looking for “dinner rolls 24 count”. Which pack would you suggest, and which days can you deliver?
+~ [Closest we list] Japanese Dinner Roll | Wheat Dinner Roll
+
+» wheat hotdog buns
+1 bread matches “wheat hotdog buns”.
+= Wheat Hot Dog Buns
+
+» poppy seed buns
+We couldn’t match “poppy seed buns” in our list.
+? Do you bake poppy seed buns? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Hamburger Buns with Seeds
+
+» big burger buns 5 inch
+1 bread matches “big burger buns 5 inch”.
+= King Hamburger Buns
+
+» pandesal 20 pcs
+We don’t list 20 to a pack.
+? We’re looking for “pandesal 20 pcs”. Which pack would you suggest, and which days can you deliver?
+~ [Closest we list] Pan de Sal
+
+» sourdough boule
+We couldn’t match “sourdough boule” in our list.
+? Do you bake sourdough boule? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Sourdough Loaf
+
+» raisin toast
+We couldn’t match “raisin toast” in our list.
+? Do you bake raisin toast? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Wheat Raisin Loaf
+
+» half a dozen cinnamon rolls
+1 item matches “half a dozen cinnamon rolls”.
+= Cinnamon Rolls
+
+» cheeseburger buns
+These might suit “cheeseburger buns”. Ask us to be sure.
+? We need cheeseburger buns. Which of your breads would you suggest?
+~ [You could ask about] Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns
+
+» clam chowder
+These might suit “clam chowder”. Ask us to be sure.
+? We’re serving clam chowder. Which bread would you suggest?
+~ [You could ask about] Croutons
+
+» chicken katsu
+These might suit “chicken katsu”. Ask us to be sure.
+? We’re serving chicken katsu. Which bread would you suggest?
+~ [You could ask about] Bread Crumbs
+
+» tuna sandwich
+These might suit “tuna sandwich”. Ask us to be sure.
+? We’re serving tuna sandwiches. Which bread would you suggest?
+~ [You could ask about] Pullman, Regular | Pullman | Wheat Bread Pullman
+
+» bruschetta
+These might suit “bruschetta”. Ask us to be sure.
+? We’re serving bruschetta. Which bread would you suggest?
+~ [You could ask about] Texas Toast, Regular | Sourdough Loaf
+
+» pretzels
+We couldn’t match “pretzels” in our list.
+? Do you bake pretzels? If you do, how are they packed, and which days can you deliver?
+
+» matcha roll
+We couldn’t match “matcha roll” in our list.
+? Do you bake matcha rolls? If you do, how are they packed, and which days can you deliver?
+
+» key lime pie
+We couldn’t match “key lime pie” in our list.
+? Do you bake key lime pies? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Pumpkin Pie | Custard Pie
+
+» ube rolls
+We couldn’t match “ube rolls” in our list.
+? Do you bake ube rolls? If you do, how are they packed, and which days can you deliver?
+
+» purple rolls
+1 bread matches “purple rolls”.
+= Taro Rolls
+
+» kosher hot dog buns
+We can’t tell from here. Ask us.
+? We need kosher hot dog buns. Which of your breads would fit, and what’s in them?
+
+» is there egg in the brioche
+We can’t tell from here. Ask us.
+? Is there egg in the brioche? Which of your breads would fit, and what’s in them?
+
+» 9" pie shell
+1 item matches “9" pie shell”.
+= Pie Crust
+
+» large pita
+We couldn’t match “large pita” in our list.
+? Do you bake large pita? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Pita Bread
+
+» hot cross buns
+We couldn’t match “hot cross buns” in our list.
+? Do you bake hot cross buns? If you do, how are they packed, and which days can you deliver?
+
+» texas toast thin sliced
+We couldn’t match “texas toast thin sliced” in our list.
+? We’re looking for “texas toast thin sliced”. Do you have it, or something close? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Texas Toast, Regular | Texas Toast
+
+» round bread
+1 bread matches “round bread”.
+= Focaccia
+
+» bread ends
+We couldn’t match “bread ends” in our list.
+? We’re looking for “bread ends”. Do you have it, or something close? If so, how do you pack it for wholesale, and which days can you deliver?
+
+» chocolate croissants
+We couldn’t match “chocolate croissants” in our list.
+? Do you bake chocolate croissants? If you do, how are they packed, and which days can you deliver?
+
+» 2 lb loaf
+We don’t list that weight.
+? We’re looking for “2 lb loaf”. Do you make that size? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Pullman | Texas Toast | Wheat Bread
+
+» 16 ounce wheat
+2 breads match “16 ounce wheat”.
+= Wheat Bread, Regular | Sungrain Whole Wheat
+
+» english muffins for eggs benedict
+2 breads match “english muffins”.
+= English Muffin, Regular | English Muffin, Wheat
+r We’d like to order this for our kitchen. It’s for eggs Benedict. How do you pack it for wholesale, and which days can you deliver?
+
+» do you sell day old bread
+We couldn’t match “day old bread” in our list.
+? We’re looking for “day old bread”. Do you have it, or something close? If so, how do you pack it for wholesale, and which days can you deliver?
+
+» melon pan
+We couldn’t match “melon pan” in our list.
+? We’re looking for “melon pan”. Do you have it, or something close?
+
+» white dinner roll dozen
+We couldn’t match “white dinner roll dozen” in our list.
+? We’re looking for “white dinner roll dozen”. Do you have it, or something close? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Japanese Dinner Roll
+
+» pullman no crust
+We couldn’t match “pullman no crust” in our list.
+? We’re looking for “pullman no crust”. Do you have it, or something close? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Pullman, Regular | Pullman
+
+» cream cheese rolls by the piece
+1 item matches “cream cheese rolls by the piece”.
+= Cream Cheese Roll
+
+» 3 lb bread
+We don’t list that weight.
+? We’re looking for “3 lb bread”. Do you make that size? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Pullman | Texas Toast | Wheat Bread
+
+» what's in the pan de sal
+We can’t tell from here. Ask us.
+? What's in the pan de sal? Which of your breads would fit, and what’s in them?
+
+» burger buns 4 pack
+3 breads match “burger buns 4 pack”.
+= King Hamburger Buns | Brioche Buns | King Sweet Buns
+
+» hotdog buns 24
+2 breads match “hotdog buns 24”.
+= Hot Dog Buns | Wheat Hot Dog Buns
+r We need 24 of this for our kitchen. How do you pack it for wholesale, and which days can you deliver?
+
+» nut-free cinnamon rolls
+We can’t tell from here. Ask us.
+? We need nut-free cinnamon rolls. Which of your breads would fit, and what’s in them?
+
+» lobster rolls
+These might suit “lobster rolls”. Ask us to be sure.
+? We’re serving lobster rolls. Which bread would you suggest?
+~ [You could ask about] Hot Dog Buns | Wheat Hot Dog Buns
+
+» bread for bread pudding
+These might suit “bread for bread pudding”. Ask us to be sure.
+? We need bread for bread pudding. Which of your breads would you suggest?
+~ [You could ask about] Texas Toast, Regular | Texas Toast | Wheat Raisin Loaf
+
+» thick white bread
+We couldn’t match “thick white bread” in our list.
+? Do you bake thick white bread? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast
+
+» toast bread
+4 breads match “toast bread”.
+= Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Butter Toast
+
+» 6pk english muffins
+2 breads match “6pk english muffins”.
+= English Muffin, Regular | English Muffin, Wheat
+
+» filipino rolls
+5 breads match “filipino rolls”.
+= Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Spanish Roll | Spanish Roll, 4-pack
+
+» banh mi
+We couldn’t match “banh mi” in our list.
+? We’re looking for “banh mi”. Do you have it, or something close?
+
+» sliced sourdough
+1 bread matches “sliced sourdough”.
+= Sourdough Loaf
+
+» unsliced sourdough
+We couldn’t match “unsliced sourdough” in our list.
+? Do you bake unsliced sourdough? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Sourdough Loaf
+
+» japanese bread half
+2 breads match “japanese bread half”.
+= Japanese Pullman, Half Loaf | Wheat Japanese Pullman, Half Loaf
+
+» sweet buns
+1 bread matches “sweet buns”.
+= King Sweet Buns
+
+» cream puffs
+We couldn’t match “cream puffs” in our list.
+? We’re looking for “cream puffs”. Do you have it, or something close?
+
+» wheat pita
+We couldn’t match “wheat pita” in our list.
+? Do you bake wheat pita? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Pita Bread
+
+» mini pan de sal
+We couldn’t match “mini pan de sal” in our list.
+? Do you bake mini pan de sal? If you do, how is it packed, and which days can you deliver?
+~ [Closest we list] Pan de Sal
+
+» two dozen dinner rolls
+We don’t list 24 to a pack.
+? We’re looking for “two dozen dinner rolls”. Which pack would you suggest, and which days can you deliver?
+~ [Closest we list] Japanese Dinner Roll | Wheat Dinner Roll
+
+» bread bowls
+We couldn’t match “bread bowls” in our list.
+? Do you bake bread bowls? If you do, how are they packed, and which days can you deliver?
+
+» seasoned croutons
+We couldn’t match “seasoned croutons” in our list.
+? Do you bake seasoned croutons? If you do, how are they packed, and which days can you deliver?
+~ [Closest we list] Croutons
+
+» do you have anything vegan
+We can’t tell from here. Ask us.
+? We’re ask

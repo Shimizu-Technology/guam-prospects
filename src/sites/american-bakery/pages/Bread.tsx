@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import type { SceneName } from "../art/groupScenes";
 import { Still } from "../art/Still";
-import { askAbout, askFor, useAsk } from "../ask";
+import { askAbout, useAsk } from "../ask";
 import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
 import { find } from "../search";
 import site from "../site.json";
@@ -36,13 +36,13 @@ function GroupPicture({ id }: { id: GroupId }) {
   );
 }
 
-function Rows({ items }: { items: Bread[] }) {
+function Rows({ items, question }: { items: Bread[]; question?: string }) {
   const ask = useAsk();
   return (
     <ul className="ab-rows">
       {items.map((b) => (
         <li key={b.name}>
-          <button type="button" onClick={() => ask(askAbout(b))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
+          <button type="button" onClick={() => ask(askAbout(b, question))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
             <strong>{b.name}</strong>
             <span>{b.pack}</span>
             <em aria-hidden="true">Ask</em>
@@ -119,8 +119,6 @@ export function BreadPage() {
 
   const words = query.trim();
   const found = useMemo(() => (words ? find(words) : null), [words]);
-  const count = found?.breads.length ?? 0;
-  const near = found?.closest.length ?? 0;
 
   // On a phone the kinds run off the side, so the one chosen comes into view.
   const chips = useRef<HTMLDivElement>(null);
@@ -136,7 +134,7 @@ export function BreadPage() {
         <h1>All {BREADS.length} breads, buns and pies</h1>
         <div className="ab-search" role="search">
           <label htmlFor="ab-q">Find a bread</label>
-          <input id="ab-q" type="search" value={box.words} placeholder="pan de sal, 24 oz" autoComplete="off" onChange={(e) => type(e.target.value)} />
+          <input id="ab-q" type="search" value={box.words} placeholder="Try pan de sal" autoComplete="off" onChange={(e) => type(e.target.value)} />
           {box.words && (
             <button type="button" onClick={showAll}>
               Clear
@@ -156,9 +154,7 @@ export function BreadPage() {
       </div>
 
       <p className="ab-wrap ab-count" role="status">
-        {count > 0 && `${count} ${count === 1 ? "bread matches" : "breads match"} “${words}”`}
-        {found && !count && !found.baked && (found.otherSize ? `We don’t list “${words}” in that size` : `We don’t list “${words}” online`)}
-        {found?.baked?.line}
+        {found?.line}
       </p>
       {!found && !show && <Shelves />}
       {!found && show && (
@@ -168,21 +164,21 @@ export function BreadPage() {
       )}
       {found && (
         <div className="ab-wrap ab-found">
-          {count > 0 && <Rows items={found.breads} />}
-          {!count && (
+          {found.breads.length > 0 && <Rows items={found.breads} question={found.rowQuestion} />}
+          {found.ask && (
             <p className="ab-call">
-              <button type="button" className="ab-button" onClick={() => ask(askFor(found.baked?.name ?? `“${words}”`, Boolean(found.baked)))}>
-                Ask about {found.baked?.name ?? `“${words}”`}
+              <button type="button" className="ab-button" onClick={() => ask(find(box.words).ask ?? found.ask!)}>
+                {found.breads.length > 0 ? "Ask about all of these" : found.ask.title}
               </button>
               <span>
                 or call <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
               </span>
             </p>
           )}
-          {near > 0 && (
+          {found.closest.length > 0 && (
             <>
-              <h2>{found.otherSize ? "What we list" : "Closest we list"}</h2>
-              <Rows items={found.closest} />
+              <h2>{found.heading}</h2>
+              <Rows items={found.closest} question={found.closestQuestion} />
             </>
           )}
           <button type="button" className="ab-more ab-every" onClick={showAll}>
