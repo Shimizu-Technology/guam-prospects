@@ -20,11 +20,14 @@ const CLOSEST = "These come closest.";
 const AS_TYPED = "Your question goes as you typed it.";
 const CANT_TELL = "We can’t tell from here. Ask us.";
 /** The page's own headings. None of them says what we have, or that anything matched. */
-const LEFT = "We’ve left that out.";
-const LEFT_ALL = "We’ve left that out. Ask us what else is in.";
+const NO_BRANDS = /^Our past orders don’t list brands\. Ask us about [^.]+\.$/;
+/** "We’ve left out shrimp. Crab legs come closest." When it can't be put by name, "that". */
+const LEFT = /^We’ve left (?:that out|out [^.]+)\. [^.]+ comes? closest\.$/;
+const LEFT_ALL = /^We’ve left (?:that out|out [^.]+)\. Ask us what else is in\.$/;
+const fits = (text, want) => (want instanceof RegExp ? want.test(text) : text === want);
 const NOT_SURE = "We may have read that wrong, so we haven’t guessed.";
 const INGREDIENTS = "We can’t confirm ingredients or allergens here. Ask us.";
-const HEADINGS = [/^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items?(?: in past orders)?$/, CLOSEST, LEFT, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
+const HEADINGS = [/^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items?(?: in past orders)?$/, CLOSEST, NO_BRANDS, LEFT, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
 const LABEL = "Question from the website:";
 const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", "Test Kitchen · 555-0100"].join("\n").trim();
@@ -64,7 +67,7 @@ function rules(text, found) {
   }
   const { heading, line = "", also = "" } = sayFound(found);
   if (!HEADINGS.some((one) => (one instanceof RegExp ? one.test(heading) : one === heading))) wrong.push(`headed “${heading}”`);
-  if ([CLOSEST, LEFT].includes(heading) !== line.startsWith(AS_TYPED)) wrong.push(`headed “${heading}”, with “${line}”`);
+  if ((heading === CLOSEST || LEFT.test(heading)) !== (found.brands ? NO_BRANDS.test(line.replace(/ Possible.*/, "")) : line.startsWith(AS_TYPED))) wrong.push(`headed “${heading}”, with “${line}”`);
   if (`${heading} ${line} ${also}`.split("Ask us").length > 2) wrong.push(`says “Ask us” twice: ${heading} ${line} ${also}`);
   return wrong;
 }
@@ -138,7 +141,7 @@ function sayings() {
   }
   for (const [typed, want] of [["Do you have shrimp in stock?", "2 items in past orders"], ["any milk in this week", "3 items in past orders"], ["shrimp", "2 items"], ["soy sauce", "That’s not listed in our past orders. Ask us."], ["cornish hen", "We couldn’t match that wording. Ask us."], ["no shrimp", LEFT_ALL], ["no eggs for me", LEFT_ALL], ["swap bacon for ham", LEFT], ["meat -pork", LEFT], ["vinegar", "That’s not listed in our past orders. Ask us."], ["tofu", "That’s not listed in our past orders. Ask us."], ["trigger: shellfish", INGREDIENTS], ["halal beef", INGREDIENTS], ["hello", "That’s one for our sales team."], ["cancel my order", "That’s one for our sales team."], ["bone-in", "1 item"]]) {
     checked += 1;
-    miss(typed, sayFound(find(typed)).heading === want ? [] : [`headed “${sayFound(find(typed)).heading}”`]);
+    miss(typed, fits(sayFound(find(typed)).heading, want) ? [] : [`headed “${sayFound(find(typed)).heading}”`]);
   }
   for (const [typed, place] of [["where is your beef from", undefined], ["where are your eggs from", undefined], ["where are you", "place"], ["where is your warehouse", "place"], ["wheres your office", "place"], ["What are your warehouse hours?", undefined], ["is the warehouse open on Sunday", undefined]]) {
     checked += 1;
@@ -161,7 +164,7 @@ function everyday() {
 
 /** One letter wrong, missing or doubled, anywhere in a one-word name. Skipped when that spells something else we know. */
 // The kit takes the three meatloafs for "meatless".
-const REAL = new Set("meatleaf meatlosf meatloas batter bitter product paste jam yam ice floor creamed custard".split(" "));
+const REAL = new Set("meatleaf meatlosf meatloas batter bitter product paste jam yam ice floor creamed custard eggo".split(" "));
 function slipsOfTheFinger() {
   for (const { name } of FOODS.filter((food) => !/[ -]/.test(food.name))) {
     const word = name.toLowerCase();
@@ -197,7 +200,7 @@ function leaveOut() {
       const found = find(typed);
       const wrong = rules(typed, found);
       if (found.kind !== "need" || found.foods.length > 0) wrong.push(`${found.kind}: ${found.foods.slice(0, 3).map((one) => one.name)}`);
-      if (![LEFT_ALL, INGREDIENTS].includes(sayFound(found).heading)) wrong.push(`headed “${sayFound(found).heading}”`);
+      if (!LEFT_ALL.test(sayFound(found).heading) && sayFound(found).heading !== INGREDIENTS) wrong.push(`headed “${sayFound(found).heading}”`);
       miss(typed, wrong);
     }
   }
@@ -256,6 +259,70 @@ function lists() {
       }
 }
 
+/** However much of it, and however it's cut, a "no" reaches the food. What they do want still shows. */
+const HOW_MUCH = "no X|no X or Y|no Y or X|no 2 cases of X|no 40 lb X|no 16/20 X|no jumbo X|don't send 3 cs X|not 2 boxes of X|no 5 lb bags of X|cancel 2 cases of X|don't bring 2 boxes of X|please hold the 3 cases of X|take 2 cases of X off my order|zero cases of X|leave the two cases of X off|X x, thanks|do not include any boxes of X|2 cases rice, no 10 lb X or 2 cases of Y|remove 1 case of X and add 2 cases of rice|instead of X, rice|X x / rice ok|X? no thanks, rice|no X, just rice".split("|");
+function howMuch() {
+  const foods = FOODS.filter((food) => food.hold !== "paper");
+  for (const say of HOW_MUCH)
+    foods.forEach((food, i) => {
+      const other = foods[(i + 37) % foods.length];
+      const typed = say.replace(/\bX\b/, food.name.toLowerCase()).replace(/\bY\b/, other.name.toLowerCase());
+      checked += 1;
+      const found = find(typed);
+      const wrong = rules(typed, found);
+      const gone = say.includes("Y") ? [food, other] : [food];
+      for (const one of gone) if ([...found.foods, ...(found.guess?.foods ?? [])].includes(one)) wrong.push(`shows ${one.name}`);
+      const { heading } = sayFound(found);
+      if (/^\d/.test(heading) || (heading === NOT_SURE && food.name !== "Rice")) wrong.push(`headed “${heading}”`);
+      // An allergen stops the whole order, and "no sugar" is a diet.
+      if (say.includes("rice") && !gone.some((one) => ["Rice", "Peanut butter", "Sugar"].includes(one.name)) && !found.foods.some((one) => one.name === "Rice")) wrong.push("no rice");
+      miss(typed, wrong);
+    });
+}
+
+/** A whole order in one breath: every food in it is shown, or named under the heading. */
+const EXTRAS = ["foil", "soy sauce", "tofu", "napkins"];
+const ORDERS = [(a) => a.join(" "), (a, x) => `need ${a.join(" ")} and ${x}`, (a, x) => `hey can we get ${a[0]} ${a[1]} plus ${a[2]} ${x} ${a[3]} for friday`, (a, x) => `2 cs ${a[0]} 1 cs ${a[1]} 3 cs ${a[2]} 1 cs ${x} 4 cs ${a[3]}`, (a) => `kids menu ${a[0]} and ${a[1]}`];
+function nothingLost() {
+  const foods = FOODS.filter((food) => food.hold !== "paper" && !food.quiet);
+  ORDERS.forEach((order, n) =>
+    foods.forEach((_, i) => {
+      const four = [0, 17, 41, 73].map((step) => foods[(i + step * (n + 1)) % foods.length]);
+      const extra = EXTRAS[i % EXTRAS.length];
+      const typed = order(four.map((food) => food.name.toLowerCase()), extra);
+      // "Peanut butter cheese pizza" and "napkins cream cheese" run two names together.
+      if (/peanut butter cheese|napkins cream cheese/.test(typed)) return;
+      checked += 1;
+      const found = find(typed);
+      const also = (sayFound(found).also ?? "").toLowerCase();
+      const wrong = rules(typed, found);
+      for (const food of four.filter((one) => typed.includes(one.name.toLowerCase()))) if (!found.foods.includes(food) && !also.includes(food.name.toLowerCase())) wrong.push(`${food.name} is gone`);
+      if (typed.includes(extra) && !also.includes(extra === "napkins" ? "paper" : extra)) wrong.push(`${extra} is gone: ${also}`);
+      miss(typed, wrong);
+    }),
+  );
+}
+
+/** A brand in front of a food shows the food and asks about the brand. It's never read as a food itself. */
+const MAKERS = [...BRANDS.filter((one) => !["Armour", "Farmland", "Eggo"].includes(one)), "Lamb Weston", "Oscar Mayer", "Chicken of the Sea", "Bumble Bee", "Land O'Lakes", "Hidden Valley", "Farmer John", "Butterball", "Foremost", "Meadow Gold", "Tillamook", "Simplot"];
+function makers() {
+  for (const brand of MAKERS) {
+    const alone = find(brand);
+    checked += 1;
+    miss(brand, [...rules(brand, alone), ...(alone.foods.length > 0 ? [`shows ${alone.foods[0].name}`] : [])]);
+    for (const food of FOODS.filter((one) => one.hold !== "paper"))
+      for (const typed of [`${brand} ${food.name.toLowerCase()}`, `need 3 cases of ${brand.toLowerCase()} ${food.name.toLowerCase()} by friday`]) {
+        checked += 1;
+        const found = find(typed);
+        const { heading, line = "" } = sayFound(found);
+        const wrong = rules(typed, found);
+        if (found.foods[0] !== food) wrong.push(`${found.foods[0]?.name ?? "nothing"} comes first`);
+        if (heading !== CLOSEST || !line.toLowerCase().includes(`ask us about ${brand.toLowerCase()}.`)) wrong.push(`says “${heading} ${line}”`);
+        miss(typed, wrong);
+      }
+  }
+}
+
 /** Sentences that aren't plain searches list nothing until the buyer asks to see it. Plain ones aren't held up. */
 const NOT_PLAIN = ["the @ tasted like cardboard", "our landlord banned @ from the building", "@ got recalled didn't it", "I'm breaking up with @", "somebody else handles our @", "the walk-in is overflowing with @", "@ belongs in the trash", "please spare my customers the @", "we ate @ for a month straight, enough", "bury the @", "@ disagrees with my stomach", "our freezer won't fit any @", "scale back the @", "@ was a flop at the wedding", "I regret buying @", "veto on @", "mother in law is anti @", "drop everything called @", "whoever ordered @ made a mistake", "we outgrew @", "@ is the one thing I never want to see", "let @ rot", "sworn off @", "tired of seeing @ every monday", "@ expired last time you sent it", "the doctor told me to quit @", "retire the @", "@ scares my kids", "phase out @ by june", "don't even think about @", "@ upsets the baby", "we lost money on @", "my cook refuses to touch @", "nobody ordered @", "the @ can stay on the truck", "@ smells funny", "boycotting @", "unsubscribe me from @", "we swapped @ out months ago", "@ lost its spot on our menu", "we voted against @", "tell the driver @ stays in the van", "@ and I are not friends", "grandpa choked on @, never mind", "our lent menu bans @", "save @ for the other customers", "@ keeps getting thrown away here", "let's pretend @ doesn't exist", "nobody touched the @ at the party", "please forget I mentioned @", "@ is a waste of money", "the inspector flagged our @", "donate the @ somewhere", "enough with the @ already", "@ has worn out its welcome", "sub something for the @", "@ triggers my gout", "we'll survive without @", "nobody needs @ around here", "the last thing i need is @", "why would i want @", "i need @ like i need a hole in my head", "you keep trying to sell me @", "i need @ gone by friday", "send @ to somebody else", "if i wanted @ i'd say so", "i want @ out of my kitchen", "do you have to send @ every time", "we need rice, the @ has to go", "i thought i wanted @ but no", "need less @ on the truck", "want @? not me", "send the @ back", "you sell @ that tastes like rubber", "i need you to stop with the @", "order of @ was a disaster", "@? we've moved on", "need @ like yesterday's trash", "can you get @ off my invoice", "we need a break from @", "give @ a rest"];
 const PLAIN = ["could I get twenty pounds of chicken thighs by thursday", "hello do you supply bacon to small cafes", "looking for cheapest price on eggs per case", "we have a food truck in dededo and need ground beef weekly", "how many eggs come in a case", "do you guys carry halibut or salmon steaks", "need lobster tails for a wedding of 150", "rice 50lb bag price", "pork spareribs for a fiesta saturday", "want to order 4 cases of french fries", "what kind of cheese do you have", "is your shrimp peeled and deveined", "milk for our school cafeteria", "got any crab legs this month", "quote please: 10 cs butter, 5 cs cream cheese", "send me a price for whole turkey", "i run a bakery and need flour and sugar in bulk", "do you have beef short ribs sliced thin for korean bbq", "our hotel buffet needs waffles and syrup", "chicken nuggets for kids party", "canned corn", "50 cases of energy drinks for a gym", "where can i buy cod fillets in tamuning", "interested in opening an account and ordering yogurt", "corned beef for hash", "do you have potatoes today", "i need tortillas for taco tuesday", "ketchup and mustard packets for a snack bar", "ice cream and cookies", "mom needs ham for easter", "pasta, tomato sauce and cheese for 200 people", "beef patties 6 oz for burgers", "jumbo shrimp for scampi", "who sells okra on guam", "coffee and creamer for the office", "frozen egg rolls 200 count", "peanut butter and jelly", "striploin steaks aged 21 days", "hey its sam from the beach grill, can u do 4 cs chicken wings for sat", "hafa adai! need ribeyes for my dads 70th birthday", "yo you got bacon rn", "can i swing by tomorrow and grab 2 boxes of shrimp", "hi mam good am, how much po ang manok per case", "my nephew's christening is on the 14th and i need about 80 lbs of pork spareribs", "sorry to bother you, any idea when you'll have lobster", "running a food stall at the night market, looking for hot dogs and corned beef", "could you let me know if eggs are cheaper by the pallet", "we do breakfast plates every morning so we need eggs, bacon and rice", "just checking on milk for the daycare", "hey boss do you have the big bags of rice", "need something for sunday brunch, maybe waffles and syrup", "our chef is asking about halibut steaks", "im new on island and opening a small cafe, need coffee and creamer", "what would 20 cases of french fries run me", "do you happen to carry catfish", "hoping to get 3 cs ground beef before the long weekend", "the church is feeding 300 this friday, need rice and chicken thighs", "good evening, do you guys have okra by any chance", "wondering if you have cream cheese for cheesecakes", "can you hook me up with some crab legs", "4 cs butter pls and thank u!!", "hello again, same as last month, 10 cases chicken quarters", "its for my sister's wedding in december, thinking lobster and ribeye", "do you still have those chicken nuggets", "quick one: price on turkey breast?", "we're a family restaurant in malesso, need cod fillets weekly", "gonna need more ketchup and mustard for the snack shack", "my boss wants to know if you sell peanut butter by the case", "hey, following up on the pork loin i asked about", "any chance of getting potatoes delivered to yigo", "looking to stock up on canned goods for typhoon season", "can i order online or do i text you, i need 5 cases of candy", "got a big softball tournament, need gatorade and granola bars", "please call me about beef patties when you get a chance", "how are your pork chops packed", "need egg rolls asap for a retirement party", "trying to feed 12 hungry teenagers, chicken tenderloins and fries", "would love some salmon for new years eve", "good morning maam, would like to ask if you have tilapia or cod", "hey its me again lol need 6 cs bacon", "can yall squeeze in an order of 3 cases eggs for monday", "our usual guy ran late this week so we need chicken breasts today", "throwing a luau, need pork loin for 80 ppl", "pls send me your best price for short ribs", "do i have to be a business to buy rice from you", "we're opening back up after renovations and need waffles", "planning my grandmas 90th, want crab legs and lobster", "is it possible to get half a case of yogurt", "random question do you carry flour tortillas", "u guys got corned beef hash or just corned beef", "i saw your truck in harmon, do you sell shrimp to regular people", "hiya, 2 bags sugar and 2 bags flour if you got it", "what do you recommend for a steak night", "just need a few cases of peanut butter for the food bank", "hey there, my team is playing sunday and we want hot dogs", "can you do cream cheese in the big blocks", "looking for the pork chops you sold my aunt", "do you deliver ice cream or just frozen meat", "need turkey for thanksgiving, around 20 lbs each", "hi, first time buyer here, wanna try your beef patties", "any specials on cereal", "my wife wants okra for gumbo", "hows the price on butter these days", "gimme 10 cases energy drinks", "heard you guys have good prices on lobster", "need muffins and pastries for a morning meeting", "ty! also add 1 case mustard", "whats up guys, we need 5 cases of chicken quarters by noon", "lol forgot to order, please send 2 cases bacon", "hi its sam, do you have corned beef in the small cans", "our delivery got messed up elsewhere so i need eggs asap", "hey bud can you do 3 cs shrimp for thursday", "i'd like to order some lobster for my anniversary dinner", "we just signed a lease in tamuning and need rice, flour and sugar", "do u sell halibut by the pound", "making chowder tonight, looking for cod", "what kind of pork chops do you carry", "our soccer team eats a ton of pasta, can you send 10 cases", "do you guys carry french toast for hotel breakfasts", "looking for beef short ribs, korean style if you know what i mean", "hey can i get a rough price on turkey breast", "the kids want chicken nuggets every single day haha so need 6 cases", "can i pay cash for 2 cases of butter", "need 4 cs yogurt and 2 cs milk for the preschool", "hello po, magkano po ang bigas", "is there a chance you have salmon", "pls add 3 cs potatoes to tuesdays truck", "wife says get more coffee, need 2 cases", "do you carry the good bacon, the thick kind", "i run the snack bar at the pool, need candy and chips", "do you have okra or anything like it", "need mustard packets, like the little ones", "got room for one more order? 2 cases ground beef", "im cooking for 60 marines, need pork spareribs", "can you check if you have catfish", "do you sell cookies already baked", "i wanna try the egg rolls", "please quote 20 cases of canned pineapple", "whos the best person to talk to about lobster", "need cereal for my campers", "do you have ham for sandwiches", "need 3 cases of ground beef for meatballs", "yo can i get a price on lobster", "hey auntie, do you have the big chocolate milk for the kids party", "looking for turkey roast for our employee dinner", "can u bring 2 cs rice and 1 cs sugar to the dock by 6am", "hey do yall do shrimp by the 5 lb box", "please send bacon, eggs and potatoes for our breakfast truck", "do you carry anything for tacos, like ground beef or tortillas", "how many cases of chicken wings can you do by saturday", "we're hosting a tailgate and need hot dogs", "hey its sam, i need to double my yogurt this week", "do you have peanut butter in single packs", "need striploin steaks cut 8 oz if possible", "hi there, whats the smallest order of crab legs you take", "4 cs coffee, same address as before", "can i add cream cheese to my order from this morning", "send me 6 cs energy drinks before the race", "my freezer is empty, need chicken thighs and pork chops", "hello! interested in okra, how is it packed", "need rice. how fast can you get here", "do you have beef patties for a school of 300", "whats good for a potluck, thinking egg rolls or french fries", "any lobster coming in before valentines", "would like 10 lbs butter if thats ok", "do you have halibut, asking for a customer", "need candy for the parade throw", "hey chief, need corned beef by the case", "ok im ready to order, 5 cs chicken 2 cs shrimp", "do you have beef top round for roast beef sandwiches"];
@@ -267,7 +334,7 @@ function guesses() {
       const found = find(typed);
       const { heading, line = "", also = "" } = sayFound(found);
       const wrong = rules(typed, found);
-      if (found.foods.length > 0 || `${heading}${line}${also}`.toLowerCase().includes(name)) wrong.push(`shows ${found.foods.slice(0, 3).map((food) => food.name)} under “${heading} ${line} ${also}”`);
+      if (found.foods.length > 0 || (!LEFT_ALL.test(heading) && `${heading}${line}${also}`.toLowerCase().includes(name))) wrong.push(`shows ${found.foods.slice(0, 3).map((food) => food.name)} under “${heading} ${line} ${also}”`);
       if (found.guess && heading !== NOT_SURE) wrong.push(`headed “${heading}”`);
       if (found.guess) wrong.push(...rules(typed, found.guess));
       miss(typed, wrong);
@@ -879,7 +946,7 @@ do you have fresh eggs or liquid eggs | match | Eggs
 need waffles asap | match | Waffles
 salmon 6oz portions | closest | Salmon fillets
 beef patties 4/1 | match | Beef patties
-shrimp 26/30 p&d tail on | closest | Shrimp
+shrimp 26/30 p&d tail on | near | Shrimp
 bacon, eggs, rice | match | Sliced bacon
 milk 1/2 pint | match | Milk
 IQF chicken tenderloins 2/5 lb | match | Chicken tenderloins
@@ -966,7 +1033,7 @@ who owns quality distributors | question
 # Typed fresh once every message was built this way
 eggs for a school of 400 kids | match | Eggs
 do you have bacon that isn't smoked | closest | Sliced bacon
-chicken wings but not breaded | need | !Chicken wings
+chicken wings but not breaded | match | Chicken wings
 we need lobster on the 14th | match | Lobster
 cheapest rice you have | match | Rice
 4 bags of rice and 2 cases of eggs | match | Rice
@@ -1276,8 +1343,8 @@ beef ribeye, never frozen | need
 no fries | need
 eggs - 0, milk - 0 | need
 # What's printed on an order line
-chicken not breaded | closest | Chicken, !Chicken nuggets, !Chicken tenderloins, !Chicken wings
-chicken, no breading | closest | Chicken, !Chicken nuggets, !Chicken tenderloins, !Chicken wings
+chicken not breaded | closest | Chicken, !Chicken nuggets, !Chicken tenderloins
+chicken, no breading | closest | Chicken, !Chicken nuggets, !Chicken tenderloins
 shrimp not breaded | closest | Shrimp, !Breaded shrimp
 fish not frozen | closest | Haddock, !Cod fillets, !Salmon fillets
 beef not cooked | closest | Beef rib, !Beef top round, !Corned beef
@@ -1357,6 +1424,59 @@ skip bacon this week but double the ham | closest | Ham, !Sliced bacon
 neither ranch nor italian dressing | need | !Ranch dressing
 flour not self rising | closest | Flour
 need everything on my list except the lobster | need | !Lobster
+Kokuho rice | closest | Rice
+Libby's corned beef | closest | Corned beef
+2 cs Tyson wings, 1 cs Simplot fries | closest | Chicken wings, French fries
+do you have Hormel bacon | closest | Sliced bacon
+applewood smoked bacon | closest | Sliced bacon
+crinkle cut fries | closest | French fries
+shoestring fries | closest | French fries
+parboiled rice | closest | Rice
+salmon whole side | closest | Salmon fillets
+p&d shrimp | match | Shrimp
+2 cases p&d shrimp, 1 case eggs | match | Shrimp, Eggs
+bacon x / eggs ok | closest | Eggs, !Sliced bacon
+shrimp x lobster ok | closest | Lobster, !Shrimp, !Breaded shrimp
+wings x 3 | match | Chicken wings
+shrimp x large | match | Shrimp
+kids menu nuggets and fries | closest | Chicken nuggets, French fries
+need burger patties buns fries and foil | closest | Beef patties, Ground beef, Dinner rolls, French fries
+bacon, sausage, ham. actually scratch the ham | closest | Sliced bacon, Pork sausage, !Ham
+Instead of shrimp, crab legs | closest | Crab legs, !Shrimp
+we dont need shrimp anymore, just crab | closest | Crab legs, !Shrimp
+Lamb Weston fries | closest | French fries
+no eggs and no 8-cut chicken | need | !Eggs, !Eight-cut chicken
+no shrimp or 2 cases of lobster, just cod | closest | Cod fillets, !Shrimp, !Lobster
+do not send 2 cases of shrimp | need | !Shrimp
+No 16/20 shrimp, just cod | closest | Cod fillets, !Shrimp, !Breaded shrimp
+remove 1 case of shrimp and add 2 cases of eggs | closest | Eggs, Liquid eggs, !Shrimp
+2 cases bacon, no substitutions | match | Sliced bacon | Your question goes as you typed it.
+Tyson chicken thighs 2 x 10 lb | closest | Chicken thighs | Our past orders don’t list brands. Ask us about Tyson and the 2 x 10 lb pack.
+Marufuku eggs | closest | Eggs
+2 cs Krusteaz waffles | closest | Waffles | Our past orders don’t list brands. Ask us about Krusteaz.
+Minute Maid orange juice | closest | Orange juice | Our past orders don’t list brands. Ask us about Minute Maid.
+Skip Krusteaz waffles | need | !Waffles
+unbreaded chicken nuggets | need | !Chicken nuggets
+unbreaded fish | closest | Cod fillets, !Breaded fish portions
+non-breaded fish | closest | Cod fillets, !Breaded fish portions
+unbreaded shrimp | closest | Shrimp, !Breaded shrimp
+un-breaded shrimp | closest | Shrimp, !Breaded shrimp
+chicken, unbreaded | closest | Chicken, !Chicken nuggets, !Chicken tenderloins
+unbreaded wings | match | Chicken wings
+no Gatorade, need sports drinks | need | !Sports drinks
+no Red Bull, need energy drinks | need | !Energy drinks
+no Coke, need carbonated drinks | need | !Carbonated drinks
+no Oreo, need cookies | need | !Cookies
+no Snickers, need candy | need | !Candy
+no Spam, need canned goods | need | !Canned goods
+no Doritos, need potato chips | need | !Potato chips
+no Hidden Valley Ranch, need dressing | need | !Ranch dressing
+pork? no thanks, chicken thighs | closest | Chicken thighs, !Pork loin
+skip the frozen cheese | need | !Cheese
+thinking about adding lobster to the menu, what sizes do you get | closest | Lobster
+trying to plan a menu for our golf tournament, thinking brisket and corn | closest | Beef brisket
+Looking for coffee and creamer for our office in Tamuning | match | Coffee, Creamer
+hi can i order 1 case of cereal or is that too small | closest | Cereal
 raisin bran without raisins | need | !Raisins
 `;
 
@@ -1368,6 +1488,9 @@ leftovers();
 leaveOut();
 noes();
 lists();
+howMuch();
+nothingLost();
+makers();
 guesses();
 oddWords();
 sayings();

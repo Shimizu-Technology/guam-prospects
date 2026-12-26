@@ -137,6 +137,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "cake, cheesecake, cupcake, brownie, pie, apple pie, latiya, banana bread, dessert, apigigi, bibingka, ensaymada, pie crust, pie shell, pastry shell", foods: "pastries muffins" },
   { ask: "blueberry muffin, chocolate muffin, english muffin, corn muffin", foods: "muffins" },
   { ask: "pancake, hotcake, crepe", foods: "waffles french-toast" },
+  { ask: "eggo", foods: "waffles" },
   { ask: "bread, bagel, bun, hamburger bun, hot dog bun, hotdog bun, white bread, wheat bread, bread loaf, toast, garlic bread, baguette, sourdough, pita, naan, breadstick, pandesal, pan de sal, brioche, hawaiian roll, pan, tinapay", foods: "dinner-rolls" },
   { ask: "ice cream, gelato, sorbet, popsicle, sherbet, ice, ice cube, shave ice, mochi ice cream, frozen dessert", hold: "frozen" },
   { ask: "pizza, frozen pizza, cheese pizza, pepperoni pizza, pizza dough", foods: "pizza-crusts", flavor: true },
@@ -234,7 +235,7 @@ export const SAME_WORDS: readonly [RegExp, string][] = [
   [/\bbone in\b/g, "bonein"],
   [/\b(?:non|un) breaded\b/g, "unbreaded"],
   [/\bbreading\b/g, "breaded"],
-  [/\bp ?(?:and )?d\b/g, "peeled deveined"],
+  [/\bp ?(?:and |n )?d\b/g, "peeled deveined"],
   [/\b(bun|wing|rib|egg|chip|nugget|tender)z\b/g, "$1s"],
   [/\bmaalat\b/g, "salted"],
   [/\bni(?:yok|yog)\b/g, "coconut"],
@@ -279,7 +280,7 @@ export const ASKING = new RegExp(
       "(?:meron|mayroon|may)(?: po)?(?: ba)?(?: kayong| kayo ng| kayo| po)?(?: ba)?",
       "(?:magkano|kuanto)(?: po)?(?: ba)?(?: ang| i)?",
       "(?:i|we|im|were|id|wed)(?: am| are| do| just| also| currently| really| will| would)* (?:need|want|like|have to buy|looking for|look for|looking to (?:buy|order|get)|searching for|trying to (?:find|get|buy))(?: to (?:buy|order|get|find))?",
-      "(?:is|are) there any",
+      "(?:is|are) there any|is it possible to (?:get|order|buy)|(?:can|could) (?:you|u|yall|we|i) (?:please )?do(?= \\d)",
       "(?:can|could|would) (?:you|u) (?:please )?quote(?: me| us)?|quote(?: me| us)?",
       "(?:am |are )?looking (?:for|to buy|to order)|searching for|need(?: to (?:buy|order|get))?|want(?: to (?:buy|order|get))?",
       "where (?:can|do|could) (?:i|we) (?:buy|get|find|order)|who (?:sells|has|carries)",
@@ -303,7 +304,7 @@ export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" }[] =
     about: /^(?!.*\bwhere).*\b(?:hours|open (?:on|today|now|tomorrow|late|at|until|sat\w*|sun\w*|mon\w*|week\w*|to the public)|(?:you|u|store|warehouse|office) open|opening (?:hours?|times?)|closed|closing|wh?[au]t time|when do you|(?:you|u) close)\b/,
   },
   {
-    about: /\b(?:(?:where (?:are|is|r)|wheres) (?:you|u|yall|(?:your|the) (?:\w+ )?(?:place|business|company|building|warehouse|office|store|shop)|your$)|located|location|address|directions|warehouse|office|your store|store located)\b/,
+    about: /\b(?:(?:where (?:are|is|r)|wheres) (?:you|u|yall|(?:your|the) (?:\w+ )?(?:place|business|company|building|warehouse|office|store|shop)|your$)|located|location|address|directions|warehouse|(?<!\b(?:our|my|their|an?|school) )office|your store|store located)\b/,
     answer: "place",
   },
   {
@@ -325,13 +326,26 @@ export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" }[] =
   { about: /^(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|day)|thanks?|thank you|si yuus maase)$|\b(?:retail|households?|individuals?|the public|(?:supply|serve|sell to|work with) (?:\w+ )?(?:schools?|restaurants?|hotels?|stores?|shops?|churches|caterers|families|people|everyone|anyone|the military|the navy|the base))\b|^(?:what (?:do|can) (?:you|u|yall)(?: guys)? (?:have|sell|carry|do|offer|supply)|whats (?:in|available|new|good)|what (?:is|are) (?:in|available|your|the best)|whats .*this week|whats your)\b/ },
 ];
 /** Says something about how our food is graded or where it's from, and isn't a food itself. */
-export const ABOUT_OURS = /^(?:is|are|does|do|was|were|where does|where is|where are|how (?:old|fresh)) (?:your|the|this|these|all|it|that)\b/;
+export const ABOUT_OURS = /^(?:is|are|does|do|was|were|where does|where is|where are|how (?:old|fresh)) (?:your|the|this|these|all|it(?! possible)|that)\b/;
 
 /** "Not frozen", "without shells", "instead of beef": what comes next is what they don't want, so it's never the answer. */
-export const UNWANTED = /(?:(?:,\s*)?\bbut\s+)?\b(?:not|without|no|except(?: for)?|instead of|rather than)\s+(?:any\s+|the\s+)?(?!\d|have\b|carry\b|sell\b|sure\b|only\b|just\b)(?=\S)/i;
+export const UNWANTED = /(?:(?:,\s*)?\bbut\s+)?\b(?:not|without|no|except(?: for)?|instead of|rather than)\s+(?:any\s+|the\s+)?(?!\d+(?![ -]?(?:cut|pcs?|pieces?)\b)|have\b|carry\b|sell\b|sure\b|only\b|just\b)(?=\S)/i;
+const COUNT = "(?:#?\\d[\\d.,/x×%-]*|half|an?|one|two|three|four|five|six|seven|eight|nine|ten|dozen|couple|few|single)";
+const UNIT = "(?:lbs?|pounds?|#|oz|ounces?|kg|kilos?|ct|counts?|cs|cases?|boxe?s?|bags?|cartons?|trays?|sacks?|pallets?|packs?|pks?|pcs?|dozen|gallons?|gal|bottles?|tubs?|(?:cans?|tins?|jars?)(?= of))";
+const BIG = "(?:small|medium|large|xl|xxl|jumbo|colossal|big|extra(?! virgin)|size)";
+/** "2 cases of", "16/20", "40 lb", "jumbo": how much of the food, or how big, in front of its name. "Eight-cut" is part of the name. */
+const LOT = `(?:(?:(?:${COUNT}|${UNIT}|${BIG}|of|x|any|the|those)(?:[ -]+|(?<=\\d)(?=[a-z])))+)(?=[a-z])(?!(?:and|or|but|just|only|cut|pcs?|pieces?|piece|need|send)\\b)`;
+/** A "no" goes through how much of it to the food itself: "no 16/20 shrimp" is no shrimp. */
+export const NO_LOT = new RegExp(`\\b(not|without|no|except(?: for)?|instead of|rather than)\\s+${LOT}`, "gi");
+export const LOT_FIRST = new RegExp(`^\\s*${LOT}`, "i");
+/** Words that can't be the food somebody put an "x" after. */
+const NOT_X = "(?!(?:ok|okay|yes|x|and|but|or|need|want|just|no|not|brand)\\b)";
+
 /** Other ways to say "no", each put as "no" and the food, or as the food they do want and then "no". Read in this order. */
 export const LEAVE_OUT: [RegExp, string][] = [
-  [/,?\s*\bno (?:rush|hurry|worries|problem|big deal)\b/gi, ""],
+  [/,?\s*\bno (?:rush|hurry|worries|problem|big deal|subs?|substitut\w+)\b|,?\s*\bnot too (?:thick|thin|big|small|large|spicy|salty|fatt?y?|lean)\b/gi, ""],
+  // "Bacon x / eggs ok", but not "wings x 3", "2 x 10 lb" or "x large"
+  [new RegExp(`(?<=^|[\\s,;/&.])((?:${NOT_X}[a-z][a-z'’-]* ){0,3}?${NOT_X}[a-z][a-z'’-]*)\\s+x(?=\\s*(?:[,;/.&!]|$)|\\s+(?!(?:large|small|heavy|lean|wide|long)\\b)[a-z])`, "gi"), "no the $1;"],
   // Who it's for, and that it's an order, say nothing about the food: "no eggs for me".
   [/(?<=\S) (?:for (?:me|us)|(?:in|on|from) (?:the|my|our|this) order)(?=(?: please| thanks?| thank you)?\s*(?:$|[,.;!?\n]))/gi, ""],
   // "We're all set on rice", "zero ham", "get rid of the eggs"
@@ -346,6 +360,8 @@ export const LEAVE_OUT: [RegExp, string][] = [
   [/\bw\s?\/\s?o(?:ut)?\b/gi, "without"],
   [/\bn0(?= )/gi, "no"],
   [/(^|\s)-(?=[a-z]{3})/gi, "$1no "],
+  // "Instead of shrimp, crab legs": what follows the comma is what they'd like.
+  [/\b(?:instead of|rather than|in place of) (?:the |any )?([^,;.]+),\s*(?=\S)/gi, "no the $1; "],
   // "Swap bacon for ham", "prefer chicken to pork": one goes and the other is what they're after.
   [/\b(?:swap|replace|switch|trade|change)(?: out)?(?: from)? (?:any |all |the |my |our |that )*([^,.;]+?) (?:for|with|to) (?=\S)/gi, "no $1, just "],
   [/\bprefer(?:s|red)? ([^,;]+?) (?:to|over|instead of|rather than) (?:any |all |the )*(?=\S)/gi, "$1, no "],
@@ -362,12 +378,14 @@ export const LEAVE_OUT: [RegExp, string][] = [
   // "Ham, eggs and rice no", "ham, eggs and rice are out"
   [/^((?!.*\b(?:yes|need|want|just|only|but|have|get|send|order)\b)[^\d.;:?!]+ (?:and|or|n|&) [^\d.;:?!,]+?),? (?:no(?:pe)?(?: thanks?| thank you| please)?|are (?:all )?(?:out|a (?:hard )?no(?:[ -]?go)?|off the (?:table|menu|list)))[.!]*$/gi, "no $1"],
   // "Pork is out, chicken only", "prawns are a no-go". "Chicken is out, need 5 cases" has run out of it.
-  [/\b((?:(?!(?:but|and|need|want|just|only|so|because|please|the|our|my)\b)[^\s,.;:]+ ){0,4}?(?!(?:it|that|this|they|these|which)\b)[^\s,.;:]+) (?:is|are) (?:a )?(?:(?:hard |big |firm )?(?:no[ -]?go|no|nope|pass)\b|off the (?:table|menu|list)|off[ -]limits|a no|not (?:wanted|needed|allowed|ok|okay|welcome|for us))\b/gi, "no $1"],
+  [/\b((?:(?!(?:but|and|need|want|just|only|so|because|please|the|our|my)\b)[^\s,.;:]+ ){0,4}?(?!(?:it|that|this|they|these|which)\b)[^\s,.;:]+) (?:is|are) (?:a )?(?:(?:hard |big |firm )?(?:no[ -]?go|no|nope|pass)\b|off the (?:table|menu|list)|off[ -]limits|off(?=\s*(?:$|[,.;!?]|(?:this|for|today|now)\b))|a no|not (?:wanted|needed|allowed|ok|okay|welcome|for us))\b/gi, "no $1"],
   [/\b((?:(?!(?:but|and|need|want|just|only|so|because|please|the|our|my)\b)[^\s,.;:]+ ){0,4}?(?!(?:it|that|this|they|these|which)\b)[^\s,.;:]+) (?:is|are) out\b(?! of)(?=.*\b(?:only|just|instead)\b)/gi, "no $1"],
+  // "Pork? No thanks, chicken thighs": that's the end of the pork. "Pork no, bacon no" can go on.
+  [/\b([^\s,.;:?!]+(?: [^\s,.;:?!]+)?)\s?(?:\?\s?no(?:pe)?(?: thanks?| thank you| way| po| please)?|[:,-]?\s?\bno(?:pe)? (?:thanks?|thank you))[.!]*\s*[,;]/gi, "no the $1;"],
   // "Pork no", "bacon? no thanks"
   [/\b([^\s,.;:?!]+(?: [^\s,.;:?!]+)?)\s?[?:,-]?\s?\bno(?:pe)?(?: thanks?| thank you| way| po| please)?[.!]*(?=\s*(?:$|[,;]))/gi, "no $1"],
   [/\b(?:(?:keep|leave|leaving|left|keeping) (?:out|off)(?! (?:back|front|there|here)\b)|(?:take|taking) (?:out|off)(?= the| all| any)) (?:any |all |the )*(?=\S)/gi, "no "],
-  [/\b(?:keep|leave|leaving|keeping|take|taking|cut|cross|strike|scratch) (?:any |all |the |my |our )*((?:(?!(?:leave|keep|take|cut|but|need|send)\b)[^\s.;\d]+ ){0,7}?[^\s,.;\d]+) (?:out|off)\b(?: of (?:it|this|that|them|there|the \w+|my \w+|our \w+)| (?:the|my|our) (?:list|order))?/gi, "no $1"],
+  [/\b(?:keep|leave|leaving|keeping|take|taking|cut|cross|strike|scratch) (?:any |all |the |my |our )*(?:\d+ (?:\w+ of )?)?((?:(?!(?:leave|keep|take|cut|but|need|send)\b)[^\s.;\d]+ ){0,7}?[^\s,.;\d]+) (?:out|off)\b(?: of (?:it|this|that|them|there|the \w+|my \w+|our \w+)| (?:the|my|our) (?:list|order))?/gi, "no $1"],
   [/\b(?:nothing|none|not anything) (?:with|that has|that have|that contains?|containing|has|made (?:with|from|of)|of|in) (?:any |all |the )*([^,.;]+?)(?: in (?:it|them))?(?=[,.;]|$)/gi, "no $1"],
   [
     /\b(?:omit|omitting|avoid|avoiding|skip|skipping|exclude|excluding|excepting|minus|hold the|nix|lose the|ditch|forget|86|eighty[ -]six|cancel|remove|scratch|drop(?! ?off| ?ship)|cut out|pass on|(?:stop|quit) (?:sending|ordering|buying|giving|bringing|with)?(?: us| me)?|hates?|dislikes?|sans|besides|(?:any|every)thing (?:but|except(?: for)?|besides|other than)|all but|other than|apart from|aside from|stay(?:ing)? away from|steer(?:ing)? clear of|sick of|tired of|not (?:(?:a )?(?:big )?fans? of|into|keen on|interested in|looking for|after)|no (?:need (?:for|of)|need|interest in|use for|thanks? (?:on|to|for)|longer (?:want|need|ordering|buying))|free (?:of|from)|munga|taya['’]?|ti ya['’]?-?hu|ayaw(?: ko| namin| kami)?|huwag(?: po)?(?: ang| ng)?|walang|wala|bawal(?: ang)?|hindi)(?: (?:ng|sa|ang|yo['’]?|any|all|the|more|our|my))* (?=\S)/gi,
@@ -375,11 +393,25 @@ export const LEAVE_OUT: [RegExp, string][] = [
   ],
   [/\bno more (?!than\b)(?!.*\b(?:need|order|left|send|until)\b)(?=\S)/gi, "no "],
   [/\b(?:(?:do not|don['’]?t|does not|doesn['’]?t|won['’]?t|will not|never) (?:want|need|send|include|add|bring|like|use|take|serve|give|put(?: in)?)|can(?:['’]?t| ?not) (?:do|use|stand|take|serve)) (?:me |us )?(?:any |all |the |more )*(?=\S)/gi, "no "],
+  // "Not breaded", "no breading on them": the orders do say which ones are.
+  [/\b(?:un|non|not)[ -]?breaded\b|\b(?:no|without) (?:any |the )?(?:breading\b|breaded(?=\s*(?:$|[,.;!?])))(?: on (?:the|those|my|them|it))?|\bbread(?:ing|ed)[- ]free\b/gi, "unbreaded"],
 ];
 /** It says "no" and could mean either one: "substitute ham for bacon". */
 export const EITHER_WAY = /\bsubstitut\w* \S.* (?:for|with|by)\b/i;
-/** Brands made of everyday words. The orders print no brand, so nobody can say from here that a food isn't theirs. */
-export const NO_BRAND = /\b(?:no|not|without|except|but|or|and|,) (?:any )?(?:best foods|bar[ -]?s|great value|members? mark|green giant|chicken of the sea|land o['’]? ?lakes|kings hawaiian|uncle bens?|blue bonnet|sunny fresh|dairy pure|perfect fit|simply orange|rich['’]?s)\b/i;
+/**
+ * Brands with a food or an everyday word in them, so "Lamb Weston fries" isn't lamb. The kit knows the plain ones, like Tyson.
+ * The orders print no brand, so nobody can say from here that a food is theirs, or that it isn't.
+ */
+export const BRANDS =
+  "lamb weston|chicken of the sea|bumble ?bee|land o ?lakes|hidden valley|farmer johns?|oscar (?:mayer|meyer)|best foods|bar s|great value|members? mark|green giant|kings hawaiian|uncle bens?|blue bonnet|blue diamond|sunny fresh|dairy pure|perfect fit|simply orange|richs|foster farms?|meadow gold|del monte|sara lee|jimmy dean|betty crocker|aunt jemima|bobs red mill|jack daniels?|grey poupon|huy fong|silver swan|datu puti|mama sitas?|hills bros|kirkland signature|wonder bread(?= \\w)|frito lays?|gordons|jennie o|ore ida|frenchs|c ?& ?h|swiss miss(?= \\w)|marufuku";
+/** And the ones with a place of their own in HINTS. "No Coke" can't mean any soda here is safe to offer. */
+export const HINT_BRANDS = "kikkoman|tabasco|spam|tulip|coffee ?mate|crisco|kewpie|splenda|ajinomoto|doritos?|cheetos?|pringles?|oreos?|nutella|snickers?|kit kats?|m ?& ?ms?|reeses?|skittles?|twix|red bull|monster(?= energy|$)|rockstar|gatorade|powerade|diet coke|coke|coca cola|pepsi|sprite|7 ?up|hawaiian punch|swiss miss|kleenex|saran wrap|ziploc|cheerios?|eggo";
+/** People and everyday things as often as brands: "it's Scott from the food truck". */
+export const NOT_ALWAYS_BRANDS = new Set("ida oscar monte sams hills arizona fiji lee mama aloha hidden grey philadelphia betty bobs mill sea jimmy dean farmer farmland gordon rich richs sara georgia pacific scott excel center side john magnolia argentina solo dart kum shin land lakes".split(" "));
+/** The kit counts these with brands, since they stand in front of a food the same way. */
+export const KITCHEN = new Set("applewood hickory crinkle shoestring curly wedge tater parboiled calrose jasmine basmati russet yukon idaho iqf vac vacuum colossal ppd pd crumbled panko parcooked butterflied center side wagyu bisquick sriracha ibp".split(" "));
+/** "2 x 10 lb": the pack they'd like, said back to them beside a brand. */
+export const PACK_SAID = /\b\d+ ?[x×/] ?\d+(?:\.\d+)? ?(?:lbs?|#|oz|kg|ct|gal|pcs?)(?![a-z])|\b\d+\/#10\b/gi;
 /** Left out for an allergy, a diet or a faith, by how it's put. */
 export const FOR_A_DIET = /\bfree\b(?! (?:delivery|shipping|sample|range))|(?<!bone|skin|seed)less\b|\bnon[ -]?\w|\b(?:eat|eats|eating|consume|touch|allerg\w*|intoleran\w*|diet\w*|relig\w*)\b|\b(?:can(?:['’]?t| ?not)|cannot) have\b/i;
 /** Foods made of several things. Nobody can say from here that the one they ruled out isn't in them. */
