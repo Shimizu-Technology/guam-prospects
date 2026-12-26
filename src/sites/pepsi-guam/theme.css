@@ -1153,6 +1153,7 @@ button.pg-tank::after {
   box-shadow: 0 1px 3px rgb(13 23 48 / 0.55);
 }
 .pg-tag strong {
+  text-wrap: balance;
   grid-column: 1 / -1;
   font: 800 1.375rem/0.95 var(--d-font-display);
   text-transform: uppercase;
@@ -1866,6 +1867,7 @@ button.pg-tank::after {
   margin-bottom: 8px;
 }
 .pg-group-words h2 {
+  text-wrap: balance;
   font: 800 2.5rem/0.9 var(--d-font-display);
   text-transform: uppercase;
 }
