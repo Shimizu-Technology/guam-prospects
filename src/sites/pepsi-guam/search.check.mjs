@@ -1,12 +1,12 @@
 /**
- * Checks what the drink search finds and what it writes in the message.
+ * Checks what the drink search finds, and that the message is always what was typed.
  *
  *   node src/sites/pepsi-guam/search.check.mjs                  every check below and every case in search.cases.txt
  *   node src/sites/pepsi-guam/search.check.mjs "pepsi 3 gal"    print the answer to one search
  *
- * search.words.txt is common words that must find nothing. search.cases.txt has one search per line: what was typed | the rows | the message.
+ * search.words.txt is common words that must find nothing. search.cases.txt has one search per line: what was typed | the rows.
  * In the rows "=" means every word was understood, "~" means these come closest and "//" comes before what is
- * only close. The message is "typed" for their own words, exactly, or "ours" for the item's standard question.
+ * only close.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -27,10 +27,7 @@ const rows = (f) => {
   const all = f.hits.length > 0 ? `${f.exact ? "=" : "~"} ${ids(f.hits)}` : (f.card ?? "nothing");
   return all + (f.beside.length > 0 ? ` // ${ids(f.beside)}` : "") + (f.unsure ? " ?" : "");
 };
-const answer = (typed) => {
-  const f = lookUp(typed);
-  return `${typed} | ${rows(f)} | ${(f.hits[0]?.ask ?? f.ask)?.question === typed.trim() ? "typed" : "ours"}`;
-};
+const answer = (typed) => `${typed} | ${rows(lookUp(typed))}`;
 
 const given = process.argv.slice(2);
 if (given.length > 0) {
@@ -49,12 +46,6 @@ const LEAVE_OUT = /\b(?:halal|kosher|vegan|gluten|allerg\w+|(?:dairy|nut|peanut|
 const SUGAR_FREE = /\b(?:diet|zero|sugar[ -]?free|sugarless|no sugar)\b/i;
 /** Two drinks in one search, so only one of them need be sugar-free. */
 const TWO = /,|\/| and | n |\b(pepper|lime) .*\1\b/i;
-/** The names each drink goes by here, written out again so the check doesn't take the site's word for them. */
-const NAMES = Object.entries({
-  Pepsi: "pepsi", "Pepsi-Cola syrup": "pepsi", "Dr Pepper": "dr pepper", "Dr Pepper syrup": "dr pepper", "A&W Root Beer": "a&w", "Mountain Dew": "mountain dew", "Mountain Dew syrup": "mountain dew",
-}).reduce((all, [item, names]) => ({ ...all, [item]: names.split(", ") }), {});
-/** Words left in a search that are more than a name. A buyer who typed one of these is asking something. */
-const MORE = /\d+ ?(?:oz|gal|cases?|cs|boxe?s?|bags?|pack|pk|cans?|bottles?|lbs?)\b|[?$@]|\b(?:do|does|have|need|want|please|and|for|by|no|not|without|price|how|cans|bottles|cases?|syrup|halal)\b/i;
 
 /** True of every answer, whatever was typed. */
 function check(typed) {
@@ -62,17 +53,15 @@ function check(typed) {
   const f = lookUp(typed);
   const requests = [...f.hits, ...f.beside].map((h) => ({ ...h.ask, item: h.item })).concat(f.ask ?? []);
   if (f.searched && requests.length === 0) fail(typed, "a dead end: no row and nothing to ask");
-  if (f.ask && (f.ask.question !== typed.trim() || f.ask.about.length > 0)) fail(typed, `Ask us isn't just their words: ${JSON.stringify(f.ask)}`);
-  for (const { about, question, item } of requests) {
+  if (f.ask && f.ask.about.length > 0) fail(typed, `Ask us isn't just their words: ${JSON.stringify(f.ask)}`);
+  for (const { about, question, suggest, item } of requests) {
     // The rows are the item that was tapped, as the list prints it. Nothing is worked out from the words.
     if (item) {
       const printed = [item.name, item.detail];
       if (about[0]?.[0] !== "Product" || about[0][1] !== item.name || about.some(([, value]) => !printed.includes(value))) fail(typed, `rows that aren't the item's own: ${JSON.stringify(about)}`);
     }
-    if (question === typed.trim()) continue;
-    if (question !== item?.question) fail(typed, `a sentence of ours that isn't the item's standard one: ${question}`);
-    const own = [item?.name.toLowerCase(), ...(NAMES[item?.name] ?? [])];
-    if (!own.includes(typed.trim().toLowerCase()) && MORE.test(typed) && !MORE.test(item?.name ?? "")) fail(typed, `more than a name, and it became: ${question}`);
+    if (question !== typed.trim()) fail(typed, `the box opens with something they didn't type: ${question}`);
+    if (item ? suggest !== item.question : !/^[A-Z].+\?$/.test(suggest ?? "")) fail(typed, `the question we offer isn't a standard one: ${suggest}`);
   }
   if (SUGAR_FREE.test(typed) && !TWO.test(typed) && !/\b(?:not|instead of) /.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
   if (LEAVE_OUT.test(typed) && (f.hits.length > 0 || f.beside.length > 0)) fail(typed, "offers a row to someone with an allergy or a diet");
@@ -148,15 +137,14 @@ for (const p of PRODUCTS) {
   }
 }
 
-/** Two at a time: nobody's amount or pack may move to the other, so the message is what they typed. */
+/** Two at a time: both are there, with one Ask about all of it. */
 const some = PRODUCTS.filter((p) => !p.searchOnly && p.id !== "gatorade-2025");
 for (const [i, a] of some.entries()) {
   const b = some[(i * 7 + 5) % some.length];
   if (a.name === b.name) continue;
   for (const typed of [`${a.name} and ${b.name}`, `${named(a)}, ${named(b)}`, `10 cases of ${named(a)} and 5 cases of ${named(b)}`]) {
     const f = check(typed);
-    if (!f.several || f.ask?.question !== typed || f.ask.about.length > 0) fail(typed, "no Ask about all of it");
-    for (const h of f.hits) if (h.ask.question !== typed && f.hits.length > 1) fail(typed, `writes its own message about two things: ${h.ask.question}`);
+    if (!f.several || !f.ask) fail(typed, "no Ask about all of it");
     for (const p of [a, b]) if (!f.hits.some((h) => h.item.name === p.name) && !/^10/.test(typed)) fail(typed, `leaves out ${p.name}: ${rows(f)}`);
   }
 }
@@ -167,8 +155,7 @@ for (const [short, long] of listed.flatMap((a) => listed.filter((b) => a.name !=
   for (const typed of [`${short} and ${long}`, `${long} and ${short}`, `${short} ${long}`, `10 cases of ${short} and ${long}`, `${long}/${short}`]) {
     const f = check(typed);
     for (const name of /^10/.test(typed) ? [short] : [short, long]) if (!f.hits.some((h) => h.item.name === name)) fail(typed, `leaves out ${name}: ${rows(f)}`);
-    for (const h of f.hits) if (h.ask.question !== typed) fail(typed, `writes its own message about two things: ${h.ask.question}`);
-    if (!f.several || f.ask?.question !== typed || f.ask.about.length > 0) fail(typed, "no Ask about all of it");
+    if (!f.several || !f.ask) fail(typed, "no Ask about all of it");
   }
 }
 

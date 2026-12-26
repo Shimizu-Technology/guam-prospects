@@ -104,6 +104,12 @@
 [data-site="pepsi-guam"] :is(.kit-main, h2):focus-visible {
   outline: none;
 }
+/* The question box grows with what's in it, so nothing is cut off once our question is added under theirs. */
+[data-site="pepsi-guam"] .kit-panel textarea {
+  field-sizing: content;
+  min-height: 90px;
+  max-height: 14rem;
+}
 [data-site="pepsi-guam"] .kit-panel h2 {
   font-size: 2rem;
   font-weight: 800;

@@ -14,6 +14,8 @@ export interface AskRequest {
   title: string;
   about: [label: string, value: string][];
   question: string;
+  /** Our own question, offered under the box when the box already holds what they typed. */
+  suggest?: string;
 }
 
 const TITLES: Record<string, string | undefined> = {
@@ -55,11 +57,6 @@ export default function PepsiGuamSite() {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
-  // The sheet's two contact boxes say what they hold, but a browser offers saved details more readily when they have names.
-  useEffect(() => {
-    if (!ask) return;
-    for (const box of document.querySelectorAll<HTMLInputElement>(".kit-panel input[autocomplete]")) box.name ||= box.autocomplete;
-  }, [ask]);
   const onAsk = (p: Product) => open(requestFor(p));
 
   return (
@@ -71,7 +68,7 @@ export default function PepsiGuamSite() {
         <Route path="harmon" element={<HarmonPage onAskAbout={open} />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {ask && <AskSheet title={ask.title} about={ask.about} contact={ASK_CONTACT} question={ask.question} messageLabel="Question from the website:" onClose={() => setAsk(null)} />}
+      {ask && <AskSheet title={ask.title} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.suggest} messageLabel="Question from the website:" onClose={() => setAsk(null)} />}
     </SiteFrame>
   );
 }

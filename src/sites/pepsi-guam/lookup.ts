@@ -4,8 +4,8 @@ import type { AskRequest } from "./index";
 import { ADDRESS, AROUND, DIET, DIET_CLOSE, FILLER, LEFT_OUT, NEEDS, NOT_A_SLIP, NOT_THESE, SERVICE, TOO_PLAIN, TROUBLE, US, US_ASKED, WORDS } from "./names";
 
 /*
- * Whatever a buyer types is the question, exactly. The one exception is a drink's own name and nothing else,
- * which starts with our standard question. So the words are read here only to find rows, never to write anything.
+ * Whatever a buyer types is the question, exactly. The words are read here only to find rows, never to write
+ * anything. Our own question is offered beside theirs, for them to add or not.
  */
 
 /** A row on the list, and the message its Ask button opens. */
@@ -406,17 +406,20 @@ const needWord = (w: string) => needs.some((run) => run.includes(w)) || diet.som
 
 /* ---------- The message ---------- */
 
-export function requestFor(item: Product, question = item.question): AskRequest {
+/** With nothing typed the box opens with our question. Otherwise it holds their words, and ours is one tap away. */
+export function requestFor(item: Product, typed?: string): AskRequest {
   const about: [string, string][] = [["Product", item.name]];
   if (item.id === "gatorade-2025") about.push(["Flavors", item.detail]);
   else if (/\d (?:oz|together)|\d-gallon/.test(item.detail)) about.push(["Pack", item.detail]);
-  return { title: `Ask about ${item.name}`, about, question };
+  return { title: `Ask about ${item.name}`, about, ...(typed ? { question: typed, suggest: item.question } : { question: item.question }) };
 }
 
-/** A drink's own name and nothing else, slips of the finger included. Only then does our own question go in the box. */
-const onlyNames = ({ item, names }: Entry, typed: string, all: Token[]) =>
-  typed.toLowerCase() === item.name.toLowerCase() ||
-  (!/[?!]/.test(typed) && names.some((run) => run.length === all.length && run.every((w, i) => all[i]!.w === w || all[i]!.fix === w)));
+/** Their words, about no drink in particular. */
+const inTheirWords = (question: string, suggest: string): AskRequest => ({ title: "Ask a question", about: [], question, suggest });
+const PRICE = "Do you have this now, and what would it cost us?";
+const PRICES = "Do you have these now, and what would they cost us?";
+const FITS = "Do you have a drink that fits this, and what would it cost us?";
+const REPLY = "When can someone get back to us about this?";
 
 /** Marks what comes after "no", "without" or "anything but". "No sugar" is a kind of drink, so it isn't marked. */
 function markOut(all: Token[]): void {
@@ -454,7 +457,7 @@ export function lookUp(text: string): Found {
   if (!typed) return nothing;
   // An allergy, a diet or a food to leave out: nothing on the list speaks to it, so no row is offered.
   if (dietRequest(typed, { names: NAMES, isFood: (w) => LEFT_OUT.has(w) })) {
-    return { ...nothing, searched: true, unsure: true, ask: { title: "Ask a question", about: [], question: typed } };
+    return { ...nothing, searched: true, unsure: true, ask: inTheirWords(typed, FITS) };
   }
   const all = read(typed);
   const last = all.at(-1);
@@ -468,12 +471,12 @@ export function lookUp(text: string): Found {
   const packWord = (t?: Token) => t !== undefined && (t.t === "count" || t.t === "size" || /^(?:can|bottle|bib)$/.test(t.w));
   const kept = all.filter((t, i) => t.t !== "word" || !(FILLER.has(t.w) || t.w === "of" || t.w === "each" || (t.w === "in" && packWord(all[i + 1]))));
   const words = kept.filter((t) => t.t !== "sep");
-  if (words.length === 0) return all.length > 0 ? nothing : { ...nothing, searched: true, card: "call", ask: { title: "Ask a question", about: [], question: typed } };
+  if (words.length === 0) return all.length > 0 ? nothing : { ...nothing, searched: true, card: "call", ask: inTheirWords(typed, REPLY) };
 
   if (anywhere(words, aboutUs).size > 0 && words.every((t) => US.has(t.w))) {
-    return { ...nothing, searched: true, card: anywhere(all, address).size > 0 ? "address" : "call", ask: { title: "Ask a question", about: [], question: typed } };
+    return { ...nothing, searched: true, card: anywhere(all, address).size > 0 ? "address" : "call", ask: inTheirWords(typed, REPLY) };
   }
-  if (anywhere(words, trouble).size > 0) return { ...nothing, searched: true, card: "call", ask: { title: "Ask a question", about: [], question: typed } };
+  if (anywhere(words, trouble).size > 0) return { ...nothing, searched: true, card: "call", ask: inTheirWords(typed, REPLY) };
   const together = answer(words);
   const twice = twoNames(words);
   const answers = !twice && together.matches.some((m) => m.covered.size === words.length) ? [together] : separate(kept, together);
@@ -491,7 +494,7 @@ export function lookUp(text: string): Found {
         continue;
       }
       if (hits.some((h) => h.item === m.entry.item)) continue;
-      hits.push({ item: m.entry.item, ask: requestFor(m.entry.item, onlyNames(m.entry, typed, all) ? undefined : typed) });
+      hits.push({ item: m.entry.item, ask: requestFor(m.entry.item, typed) });
     }
     close.push(...a.close.map((p) => p.id));
   }
@@ -507,12 +510,12 @@ export function lookUp(text: string): Found {
   const unsure = hits.length === 0 && anywhere(words, [...needs, ...diet]).size > 0;
   const found: Found = { searched: true, exact, hits, beside, several, unsure };
   if (exact && !several) return found;
-  found.ask = { title: "Ask a question", about: [], question: typed };
   if (hits.length === 0) {
     const asksDelivery = words.some((t) => /^(?:deliver|ship)/.test(t.w));
     if (!asksDelivery && anywhere(all, address).size > 0) found.card = "address";
     else if (anywhere(words, service).size > 0) found.card = "call";
   }
+  found.ask = inTheirWords(typed, found.card ? REPLY : unsure ? FITS : several ? PRICES : PRICE);
   return found;
 }
 
