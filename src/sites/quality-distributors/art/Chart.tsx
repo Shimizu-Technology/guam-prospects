@@ -45,9 +45,9 @@ const LEAN = "translate(100 512) rotate(14) translate(-100 -640)";
 const NAMES: { name: string; x: number; y: number; kind?: string; end?: boolean }[] = [
   { name: "Guam", x: 170, y: 604 },
   { name: "Harmon", x: 192, y: 500, kind: "qd-chart-here" },
-  { name: "Rota", x: 278, y: 439, kind: "qd-chart-small" },
-  { name: "Tinian", x: 325, y: 289, kind: "qd-chart-small", end: true },
-  { name: "Saipan", x: 375, y: 199, end: true },
+  { name: "Rota", x: 288, y: 446, kind: "qd-chart-small" },
+  { name: "Tinian", x: 302, y: 292, kind: "qd-chart-small", end: true },
+  { name: "Saipan", x: 358, y: 150, end: true },
   { name: "Distances not to scale", x: 600, y: 604, kind: "qd-chart-scale", end: true },
 ];
 
@@ -62,7 +62,7 @@ const ISLES = [
 /** Guam, Rota, Tinian and Saipan, leaning a little so the chain fits a phone. */
 export function Chart() {
   return (
-    <svg className="qd-chart" viewBox="0 146 620 480" role="img" aria-label="Chart from Guam in the south, past Rota and Tinian, to Saipan in the north. Guam and Saipan are in red: we supplied both by 2011.">
+    <svg className="qd-chart" viewBox="0 112 620 514" role="img" aria-label="Chart from Guam in the south, past Rota and Tinian, to Saipan in the north. Guam and Saipan are in red: we supplied both by 2011.">
       <g transform={LEAN}>
         {ISLES.map(({ d, at }) => (
           <g key={d} transform={at}>
@@ -84,7 +84,7 @@ export function Chart() {
           N
         </text>
       </g>
-      <g transform="translate(372 546)">
+      <g transform="translate(352 546)">
         <rect y={-19} width={24} height={24} fill={RED} stroke={INK} strokeWidth={2.4} />
         <text className="qd-chart-here" x={36}>
           Supplied by 2011

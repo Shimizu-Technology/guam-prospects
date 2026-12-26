@@ -146,7 +146,7 @@ function sayings() {
     const { heading: said, line } = sayFound(find(typed));
     miss(typed, [said !== (count ? `${count} item${count > 1 ? "s" : ""}` : CLOSEST) && `headed “${said}”`, line !== (count ? undefined : AS_TYPED) && `says “${line}”`].filter(Boolean));
   }
-  for (const [typed, want] of [["Do you have shrimp in stock?", "2 items in past orders"], ["any milk in this week", "3 items in past orders"], ["shrimp", "2 items"], ["soy sauce", "That’s not listed in our past orders. Ask us."], ["cornish hen", "We couldn’t match that wording. Ask us."], ["no shrimp", LEFT_ALL], ["no eggs for me", LEFT_ALL], ["swap bacon for ham", LEFT], ["meat -pork", LEFT], ["vinegar", "That’s not listed in our past orders. Ask us."], ["tofu", "That’s not listed in our past orders. Ask us."], ["trigger: shellfish", INGREDIENTS], ["halal beef", INGREDIENTS], ["hello", "That’s one for our sales team."], ["cancel my order", "That’s one for our sales team."], ["bone-in", "1 item"]]) {
+  for (const [typed, want] of [["Do you have shrimp in stock?", "2 items in past orders"], ["any milk in this week", "3 items in past orders"], ["shrimp", "2 items"], ["what's in this week for beef", "18 items in past orders"], ["whats in for beef this week", "18 items in past orders"], ["do you carry soy sauce or oyster sauce?", "That’s not listed in our past orders. Ask us."], ["soy sauce", "That’s not listed in our past orders. Ask us."], ["cornish hen", "We couldn’t match that wording. Ask us."], ["no shrimp", LEFT_ALL], ["no eggs for me", LEFT_ALL], ["swap bacon for ham", LEFT], ["meat -pork", LEFT], ["vinegar", "That’s not listed in our past orders. Ask us."], ["tofu", "That’s not listed in our past orders. Ask us."], ["trigger: shellfish", INGREDIENTS], ["halal beef", INGREDIENTS], ["hello", "That’s one for our sales team."], ["cancel my order", "That’s one for our sales team."], ["bone-in", "1 item"]]) {
     checked += 1;
     miss(typed, fits(sayFound(find(typed)).heading, want) ? [] : [`headed “${sayFound(find(typed)).heading}”`]);
   }
@@ -671,7 +671,39 @@ imitation crab | none | !Crab legs
 napkins | paper |  | paper
 soap | supplies
 espresso machine | supplies | !Coffee
-truffle oil | closest | Salad oil
+truffle oil | hold | !Salad oil | dry
+sesame oil | hold | !Salad oil | dry
+do you carry soy sauce or oyster sauce? | hold | !Shrimp, !Lobster, !Crab legs | dry
+soy or fish sauce | hold | !Cod fillets | dry
+cream of shrimp | hold | !Shrimp | dry
+cream of chicken soup | hold | !Chicken | dry
+do you carry crab paste | hold | !Crab legs | dry
+do you have chicken bouillon or beef broth? | hold | !Chicken, !Ground beef | dry
+need beef or chicken broth | hold | !Chicken, !Ground beef | dry
+turkey gravy | hold | !Whole turkey | dry
+shrimp chips | hold | !Shrimp | dry
+2 cs chicken bouillon, 1 cs eggs | closest | Eggs, !Chicken
+2 cs shrimp and oyster sauce | closest | Shrimp, !Lobster
+no oyster sauce, need shrimp | closest | Shrimp
+beef soup bones | closest | Beef rib
+omit bacon, need eggs and waffles | closest | Eggs, Liquid eggs, Waffles, !Sliced bacon
+skip bacon, need eggs and waffles | closest | Eggs, Liquid eggs, Waffles, !Sliced bacon
+hold bacon, need eggs and waffles | closest | Eggs, Liquid eggs, Waffles, !Sliced bacon
+eggs and waffles, hold bacon | closest | Eggs, Liquid eggs, Waffles, !Sliced bacon
+hold 2 cases bacon for friday | closest | Sliced bacon
+hold bacon, need it friday | need
+eggs waffles no bacon | closest | Eggs, Liquid eggs, Waffles
+hold the cheese, need beef patties and dinner rolls | closest | Beef patties, Dinner rolls
+ham and bean soup | hold | !Ham | dry
+no bacon, need egg rolls | need | !Egg rolls
+no milk, need waffles | need | !Waffles
+no shell fish, want chicken and cod | need | !Chicken, !Cod fillets, !Shrimp
+no shell-fish, want chicken and cod | need | !Chicken, !Cod fillets, !Shrimp
+do you have shell fish | match | Shrimp, Lobster, Crab legs
+what's in this week for beef | match | !Pork loin
+what is in this week for beef and seafood? | match | !Pork loin
+what beef is in this week | match | !Pork loin
+what's in the chicken nuggets | question | Chicken nuggets
 rice vinegar | hold | !Rice | dry
 milk chocolate | closest | Candy, !Milk
 orange chicken | closest | Chicken, !Orange juice
@@ -1060,7 +1092,7 @@ we go through 30 lbs of bacon a week, can you supply that | closest | Sliced bac
 do you have enough chicken wings for a super bowl party | match | Chicken wings
 can you match costco's price on milk | question
 is there a limit on how much rice I can buy | question | Rice
-what do you have for breakfast buffets | question
+what do you have for breakfast buffets | closest
 got any deals on steak | match | Beef ribeye
 how long do your eggs last | question | Eggs
 are your eggs local | question | Eggs

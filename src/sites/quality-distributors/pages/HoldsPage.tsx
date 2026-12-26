@@ -288,11 +288,11 @@ export function HoldsPage() {
               </button>
             ))}
           </div>
-          <p className="qd-from">
-            Food from our <span className="qd-nowrap">2007 to 2014 military orders,</span> grouped for browsing
-          </p>
         </div>
       </div>
+      <p className="qd-wrap qd-from">
+        Food from our <span className="qd-nowrap">2007 to 2014 military orders,</span> grouped for browsing
+      </p>
 
       <p className="sr-only" role="status">
         {away ?? (say && [say.heading, say.line, say.also].filter(Boolean).join(" "))}
@@ -317,9 +317,14 @@ export function HoldsPage() {
                         </button>
                       </p>
                     )}
-                    <p>
-                      Not what you meant? <AskTyped found={found} link />
-                    </p>
+                    {found.many ? (
+                      // A whole order that was understood: asking about all of it is the next step.
+                      <AskTyped found={found} />
+                    ) : (
+                      <p>
+                        Not what you meant? <AskTyped found={found} link />
+                      </p>
+                    )}
                   </div>
                 </div>
               ) : matched && elsewhere ? (

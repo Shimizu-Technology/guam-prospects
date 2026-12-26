@@ -10,8 +10,6 @@ const glide = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 
 const quick = (t: number) => 1 - (1 - t) ** 3;
 /** Drawing units to the pixel. Narrow screens stop short of the open sea, so it's the drawing that's measured. */
 const unitOf = (el: HTMLElement) => (el.querySelector(".qd-ship-art")?.getBoundingClientRect().width ?? SHIP.width) / SHIP.width;
-/** Where the opening picture starts on a phone, in drawing units: with the edge of the bow and its anchor in view. */
-const START = 60;
 const lastOf = (el: HTMLElement) => el.scrollWidth - el.clientWidth;
 /** What the edge of the screen mustn't cut: each food's name, and the draft marks on the bow. From the bow to where each begins and ends. */
 const whole = (el: HTMLElement) => Array.from(el.querySelectorAll(".qd-good > span, .qd-draft"), (part) => edges(el, part));
@@ -27,23 +25,65 @@ const nameOf = (el: HTMLElement, id: string) => edges(el, el.querySelector(`[dat
 /** Does either edge of the screen cut one? */
 const cuts = (names: [number, number][], at: number, wide: number, spare: number) =>
   names.some(([left, right]) => (left - spare < at && right + spare > at) || (left - spare < at + wide && right + spare > at + wide));
-/** The nearest place to stop between two others where neither edge of the screen cuts one, with room to spare if there is any. */
-function clear(el: HTMLElement, to: number, from: number, until: number, names = whole(el)): number | undefined {
-  const wide = el.clientWidth;
+/** How much of the foods themselves the edges slice through at a stop, in pixels. */
+const sliced = (arts: [number, number][], at: number, wide: number) =>
+  arts.reduce((all, [left, right]) => all + [at, at + wide].reduce((sum, edge) => sum + Math.max(0, Math.min(edge - left, right - edge)), 0), 0);
+const artsOf = (el: HTMLElement) => {
+  const zero = el.getBoundingClientRect().left - el.scrollLeft;
+  return Array.from(el.querySelectorAll(".qd-good .qd-art"), (part): [number, number] => [part.getBoundingClientRect().left - zero, part.getBoundingClientRect().right - zero]);
+};
+/** The nearest place to stop between two others where neither edge of the screen cuts a name, with room to spare if there is any, and slices as little food as it can. */
+function clear(el: HTMLElement, to: number, from: number, until: number): number | undefined {
+  const [names, arts, wide] = [whole(el), artsOf(el), el.clientWidth];
   // Whole pixels, the only places a page can stop at.
   const [low, high] = [Math.max(0, Math.ceil(from)), Math.min(lastOf(el), Math.floor(until))];
-  to = Math.round(to);
   for (const spare of [6, 3, 1, 0]) {
-    const cut = (at: number) => cuts(names, at, wide, spare);
-    for (let by = 0; by <= Math.max(high - to, to - low); by += 1) for (const at of [to + by, to - by]) if (at >= low && at <= high && !cut(at)) return at;
+    let best: number | undefined;
+    let least = Infinity;
+    for (let at = low; at <= high; at += 1) {
+      const cost = Math.abs(at - to) + sliced(arts, at, wide);
+      if (cost < least && !cuts(names, at, wide, spare)) [best, least] = [at, cost];
+    }
+    if (best !== undefined) return best;
   }
   return undefined;
 }
+/** Close enough to the bow to be the bow: less than half way to the first food's name. */
+const atBow = (el: HTMLElement, at: number) => at < nameOf(el, "beef-rib")[0] / 2;
 function near(el: HTMLElement, to: number): number {
-  const [rib] = nameOf(el, "beef-rib");
-  // The first stop is always the first food. If something has to be cut there, it's the marks on the bow.
-  if (to < rib) return clear(el, to, 0, rib) ?? clear(el, to, 0, rib, whole(el).slice(1)) ?? to;
   return clear(el, to, to - 30, to + 30) ?? clear(el, to, to - 130, to + 130) ?? clear(el, to, 0, lastOf(el)) ?? to;
+}
+/** Where a hold is seen from. One that fits is centered; a wider one opens at its forward bulkhead. */
+function restOf(el: HTMLElement, id: HoldId): number {
+  const { x, w } = holdOf(id);
+  const u = unitOf(el);
+  if (id === "frozen") return 0;
+  const from = (w + 40) * u <= el.clientWidth ? (x - SHIP.left + w / 2) * u - el.clientWidth / 2 : (x - SHIP.left - 20) * u;
+  // Paper's one name is at the far side of its hold, so that hold is seen from as far on as it takes to read it.
+  const at = id === "paper" ? Math.max(from, nameOf(el, "paper-products")[1] + 10 - el.clientWidth) : from;
+  return near(el, Math.max(0, Math.min(lastOf(el), at)));
+}
+/**
+ * Every place the ship stops: the bow, each hold, the stern, and enough between them that no name is passed by.
+ * The hold names, the arrows and a mouse drag all come to rest at one of these.
+ */
+function stopsOf(el: HTMLElement): number[] {
+  const [names, wide, last] = [whole(el), el.clientWidth, lastOf(el)];
+  const stops = [0];
+  for (let at = 0; at < last - 2; ) {
+    const next = Math.min(last, ...names.filter(([left, right]) => right > at + wide && left > at + 2).map(([left]) => left));
+    // A tap is worth at least a quarter of the screen, when there's a clear place that far on.
+    at = next >= last ? last : (clear(el, next, at + wide / 4, next) ?? clear(el, next, at + 2, next) ?? next);
+    stops.push(at);
+  }
+  return [...new Set([...stops, ...HOLDS.map(({ id }) => restOf(el, id))])].sort((a, b) => a - b);
+}
+/** The first picture is the whole bow, so the food at its far edge keeps its name until the ship moves. */
+function letter(el: HTMLElement) {
+  for (const button of el.querySelectorAll<HTMLElement>(".qd-good")) {
+    const [left, right] = edges(el, button.querySelector(":scope > span")!);
+    button.toggleAttribute("data-over", left < el.clientWidth && right > el.clientWidth);
+  }
 }
 /** The far end is the stern, less whatever would leave a name cut there. */
 function moor(el: HTMLElement) {
@@ -51,6 +91,7 @@ function moor(el: HTMLElement) {
   hull.style.width = "";
   const last = lastOf(el);
   hull.style.width = `${(clear(el, last, last - 130, last) ?? last) + el.clientWidth}px`;
+  letter(el);
 }
 const centerOf = (good: Good) => holdOf(good.hold).x - SHIP.left + good.x + (good.w * good.s) / 2;
 
@@ -103,8 +144,13 @@ export function Cutaway() {
   const calm = useRef(0);
   /** A finger is on the ship. */
   const held = useRef(false);
-  /** The first place to stop, at this width. */
-  const first = useRef({ of: 0, at: 0 });
+  /** Every place to stop, at this size. */
+  const stops = useRef<{ of: string; at: number[] }>({ of: "", at: [] });
+  const stopsNow = (el: HTMLElement) => {
+    const of = `${el.scrollWidth} ${el.clientWidth}`;
+    if (stops.current.of !== of) stops.current = { of, at: stopsOf(el) };
+    return stops.current.at;
+  };
   /** Coasting after a drag. A tap then only stops the ship. */
   const coasting = useRef(false);
   const caught = useRef(false);
@@ -146,19 +192,7 @@ export function Cutaway() {
     trip.current = requestAnimationFrame(step);
   }, []);
 
-  /** Where a hold is seen from. One that fits is centered; a wider one opens at its forward bulkhead. */
-  const restOf = useCallback((id: HoldId): number => {
-    const el = view.current;
-    if (!el) return 0;
-    const { x, w } = holdOf(id);
-    const u = unitOf(el);
-    if (id === "frozen") return near(el, el.clientWidth < 700 ? START * u : 0);
-    const from = (w + 40) * u <= el.clientWidth ? (x - SHIP.left + w / 2) * u - el.clientWidth / 2 : (x - SHIP.left - 20) * u;
-    // Paper's one name is at the far side of its hold, so that hold is seen from as far on as it takes to read it.
-    const at = id === "paper" ? Math.max(from, nameOf(el, "paper-products")[1] + 10 - el.clientWidth) : from;
-    return near(el, Math.max(0, Math.min(lastOf(el), at)));
-  }, []);
-  const goToHold = useCallback((id: HoldId, how?: Trip) => travel(restOf(id) + (view.current?.clientWidth ?? 0) / 2, how), [restOf, travel]);
+  const goToHold = useCallback((id: HoldId, how?: Trip) => view.current && travel(restOf(view.current, id) + view.current.clientWidth / 2, how), [travel]);
 
   /** A food is brought to the middle, or as near to it as leaves every name whole. All of it stays in view, or its name does. */
   const toFood = useCallback(
@@ -182,8 +216,8 @@ export function Cutaway() {
     // The names are wider or narrower in our own type.
     void document.fonts.ready.then(() => {
       moor(el);
-      first.current.of = 0;
-      if (aimed.current && !trip.current) el.scrollLeft = near(el, el.scrollLeft);
+      stops.current.of = "";
+      if (aimed.current && !trip.current && el.scrollLeft >= 1) el.scrollLeft = near(el, el.scrollLeft);
     });
   }, []);
 
@@ -253,8 +287,10 @@ export function Cutaway() {
       const el = view.current;
       if (!el || trip.current || held.current || drag.current?.moved) return;
       hang();
-      if (!cuts(whole(el), el.scrollLeft, el.clientWidth, 0.5)) return;
-      travel(near(el, el.scrollLeft) + el.clientWidth / 2, "ease", aimed.current);
+      // Left near the bow, it's back at the bow. A food just past it can bring the ship there and stay.
+      const home = !aimed.current && atBow(el, el.scrollLeft);
+      if (el.scrollLeft < 1 || (!home && !cuts(whole(el), el.scrollLeft, el.clientWidth, 0.5))) return;
+      travel((home ? 0 : near(el, el.scrollLeft)) + el.clientWidth / 2, "ease", aimed.current);
     }, 130);
   }
 
@@ -262,9 +298,7 @@ export function Cutaway() {
     const el = view.current;
     if (!el) return;
     rest();
-    // Nothing to pick lies forward of the first view. The other way it's the stern.
-    if (first.current.of !== el.clientWidth) first.current = { of: el.clientWidth, at: restOf("frozen") };
-    const start = el.scrollLeft <= first.current.at + 8;
+    const start = el.scrollLeft <= 2;
     const end = el.scrollLeft >= lastOf(el) - 2;
     if (start !== ends.start || end !== ends.end) {
       // An arrow with nowhere left to go hands the keyboard to the other one.
@@ -299,7 +333,7 @@ export function Cutaway() {
     const sized = new ResizeObserver(() => {
       if (el.scrollWidth === wide && el.clientWidth === across) return;
       moor(el);
-      const center = ((el.scrollLeft + across / 2) / wide) * el.scrollWidth;
+      const center = el.scrollLeft <= 2 ? 0 : ((el.scrollLeft + across / 2) / wide) * el.scrollWidth;
       wide = el.scrollWidth;
       across = el.clientWidth;
       travel(center, "jump", aimed.current);
@@ -348,12 +382,17 @@ export function Cutaway() {
     const d = drag.current;
     if (!d) return;
     delete e.currentTarget.dataset.dragging;
-    // Let go on the move and it glides on. Held still first, it stays.
-    if (d.moved && !still() && Math.abs(d.speed) > 2 && e.timeStamp - d.at < 80) {
+    if (d.moved) {
       const el = e.currentTarget;
-      travel(near(el, Math.max(0, Math.min(lastOf(el), el.scrollLeft + d.speed * 8))) + el.clientWidth / 2, "glide", false);
-      coasting.current = true;
-    } else if (d.moved) rest();
+      // Let go on the move and it glides on. Either way it's bound for the nearest stop, and a real drag never ends where it began.
+      const flung = Math.abs(d.speed) > 2 && e.timeStamp - d.at < 80;
+      const by = el.scrollLeft - d.from;
+      const to = el.scrollLeft + (flung ? d.speed * 8 : 0);
+      const ahead = stopsNow(el).filter((stop) => Math.abs(by) > el.clientWidth * 0.12 && (stop - d.from) * by > 0);
+      const at = (ahead.length > 0 ? ahead : stopsNow(el)).reduce((best, one) => (Math.abs(one - to) < Math.abs(best - to) ? one : best));
+      travel(at + el.clientWidth / 2, flung ? "glide" : "ease", false);
+      coasting.current = trip.current > 0;
+    }
     // The click that ends a drag comes right after this; let it see that it was a drag.
     window.setTimeout(() => (drag.current = null));
   }
@@ -368,6 +407,8 @@ export function Cutaway() {
     if (drag.current?.moved || caught.current) return;
     hang(button);
     ask(askFood(good));
+    // From the first picture, a food at its edge comes into view behind the question.
+    if (button.hasAttribute("data-over") && ends.start) toFood(good, "quick");
     setHere({ hold: good.hold, item: good.id });
     write(good.hold, good.id, true);
   }
@@ -400,24 +441,18 @@ export function Cutaway() {
     if (cut) toFood(good, "quick");
   }
 
-  /** On to the first name that doesn't fit yet, with every name on screen whole. Past the last one it's the bow or the stern. */
+  /** On to the furthest stop that passes no name by, and back the same way. */
   function along(by: 1 | -1) {
     const el = view.current;
     if (!el) return;
     const wide = el.clientWidth;
     const at = trip.current ? goal.current : el.scrollLeft;
     const names = whole(el);
-    // A tap is worth at least a quarter of the screen, when there's a clear place that far on.
-    const least = wide / 4;
-    let to: number;
-    if (by > 0) {
-      const next = Math.min(lastOf(el), ...names.filter(([, right]) => right > at + wide).map(([left]) => left));
-      to = clear(el, next, at + least, next) ?? clear(el, next, at + 2, next) ?? next;
-    } else {
-      const next = Math.max(first.current.at, ...names.filter(([left]) => left < at).map(([, right]) => right - wide));
-      to = clear(el, next, next, at - least) ?? clear(el, next, next, at - 2) ?? next;
-    }
-    travel(to + wide / 2, "glide", false);
+    const ahead = stopsNow(el).filter((stop) => (stop - at) * by > 2);
+    const reach = by > 0 ? Math.min(Infinity, ...names.filter(([, right]) => right > at + wide + 1).map(([left]) => left)) : Math.max(0, ...names.filter(([left]) => left < at - 1).map(([, right]) => right - wide));
+    const [near, ...far] = by > 0 ? ahead : ahead.reverse();
+    if (near === undefined) return;
+    travel(([near, ...far].filter((stop) => (reach - stop) * by >= 0).at(-1) ?? near) + wide / 2, "glide", false);
   }
 
   return (
@@ -426,6 +461,7 @@ export function Cutaway() {
         <div
           ref={view}
           className="qd-view"
+          data-bow={ends.start ? "" : undefined}
           onScroll={onScroll}
           onWheel={halt}
           onPointerDown={onDown}
@@ -445,6 +481,7 @@ export function Cutaway() {
                 className="qd-good"
                 data-on={good.on}
                 data-id={good.id}
+                data-deck={good.y + good.h * good.s > 380 ? "" : undefined}
                 aria-current={mine === good || undefined}
                 // Tab stops at the ship once. From there the arrow keys go through all of it.
                 tabIndex={good === stop ? 0 : -1}

@@ -5,7 +5,7 @@ import { fold } from "../../kit/search";
 import { EVERYDAY } from "./everyday";
 import { FOODS, HOLDS, PAPER_LINE, holdOf, inHold, many, said, type Food, type Hold } from "./data";
 import {
-  ABOUT_OURS, AMOUNT, ANY_OF, ASIDE, ASKING, ASKING_IF, BEFORE_A_FOOD, BONELESS, BRANDS, BROWSING, BUSINESS, CONTEXT, CUTS, DATE, EITHER_WAY, ENDING, ENDS_ASKING, FOR_A_DIET, HINTS, HINT_BRANDS, KITCHEN, LEAVE_OUT, LOT_FIRST, MADE, MADE_OF_MORE, NEVER_A_CHOICE, NEEDS, NEED_NOISE, NOISE, NOT_ALWAYS_BRANDS, NO_LOT, NOT_THE_SAME, NOT_WITHOUT, OWN, PACK, PACKS_LAST, PACK_SAID, PIECES, SAME_WORDS, SAYS_NOTHING, SHAPES, SHELLFISH, SIZES,
+  ABOUT_OURS, AMOUNT, ANY_OF, ASIDE, ASKING, ASKING_IF, BEFORE_A_FOOD, BONELESS, BRANDS, BROWSING, BUSINESS, CONTEXT, CUTS, DATE, EITHER_WAY, ENDING, ENDS_ASKING, FOR_A_DIET, HINTS, HINT_BRANDS, KITCHEN, LEAVE_OUT, LARD, LOT_FIRST, MADE, MADE_OF_MORE, MEATS, MIGHT_HAVE_MEAT, NEVER_A_CHOICE, NEEDS, NEED_NOISE, NOISE, NOT_ALWAYS_BRANDS, NO_LOT, NOT_THE_SAME, NOT_WITHOUT, ONE_NAME, OWN, PACK, PACKS_LAST, PACK_SAID, PIECES, PLAIN_BAKES, SAME_WORDS, SAYS_NOTHING, SHAPES, SHELLFISH, SIZES,
   STARTS_LIKE_ONE, STOCK, TOO_PLAIN, UNWANTED, VAGUE, type Hint,
 } from "./guide";
 
@@ -609,11 +609,17 @@ function reading(query: string): Found {
   const ticked = unmarked(raw);
   // A cross or a tick that could belong to either of two things.
   if (ticked === undefined) return { typed: raw, sentence: isSentence(raw), kind: "need", no: "unsure", foods: [] };
-  const whole = ticked
+  const whole = weekly(ticked.replace(/\bdis week\b/gi, "this week"))
     .replace(/([,;:.?!]?)[^\S\n]*\n\s*/g, (_, end: string) => `${end || ";"} `)
     .replace(/\s+/g, " ")
     .replace(/\bp ?(?:&|and|n) ?d\b/gi, "peeled deveined")
     .replace(/\bt[ -]?bone/gi, "t-bone")
+    .replace(/\bshell[ -]fish/gi, "shellfish")
+    // "Soy or oyster sauce" is two sauces, and "beef or chicken broth" two broths.
+    .replace(/\b(soy|soya|fish|oyster|hoisin)(,? (?:or|and|&) |\/)(?=(?:soy|soya|fish|oyster|hoisin) sauce\b)/gi, "$1 sauce$2")
+    .replace(/\b(chicken|beef|pork|turkey|fish|vegetable|veggie|mushroom)(,? (?:or|and|&) |\/)(?=(?:chicken|beef|pork|turkey|fish|vegetable|veggie|mushroom) (broth|stock|bouillon|gravy|base|soup)\b)/gi, "$1 $3$2")
+    // "Eggs waffles" is two foods, though "egg waffles" would be one.
+    .replace(/\b(?!chips)([a-z]{3,}s) (?=(?:burritos?|enchiladas?|lasagnas?|sandwich(?:es)?|tortillas?|cookies|candy|pastries|muffins|waffles)\b)/gi, (say, food: string) => (FOOD_WORDS.has(single(food.toLowerCase())) && single(food.toLowerCase()) !== food.toLowerCase() ? `${food}, ` : say))
     // "Chicken nothighs"
     .replace(/\bno([a-z]{3,})\b/gi, (word, food: string) => (!WORDS.has(single(word.toLowerCase())) && !EVERYDAY.has(word.toLowerCase()) && FOOD_WORDS.has(single(food.toLowerCase())) ? `no ${food}` : word));
   const { marked, brands } = branded(whole);
@@ -664,7 +670,8 @@ function reading(query: string): Found {
   const kept = tokensOf(rest);
   const crossedOff = (ticked !== raw && ticked.includes("no the ")) || (out.length > 0 && out.every((words) => words.every((word) => kept.includes(word))));
   // "No pork, just egg rolls": nobody can say from here what's in those.
-  const foods = !crossedOff && diet?.foods.some((word) => !isFood(word)) ? wanted.filter((food) => !MADE_OF_MORE.test(food.name)) : wanted;
+  const doubts = crossedOff ? [] : (diet?.foods ?? []).filter((word) => !isFood(word));
+  const foods = wanted.filter(({ name }) => !doubts.some((word) => MADE_OF_MORE.test(name) && (LARD.test(word) ? !PLAIN_BAKES.lard.test(name) : /^cheeses?$/i.test(word) ? !PLAIN_BAKES.cheese.test(name) : !MEATS.test(word) || MIGHT_HAVE_MEAT.test(name))));
   // They're still part of the order, so they're named beside the rest.
   const others = [...(unplaced(rest, { ...found, foods: wanted }, ruled) ?? []), ...wanted.filter((food) => !foods.includes(food) && isItself(food, kept)).map((food) => said(food.name))];
   // How it's cut, kept or flavored isn't a food we've left out: "wings, no skin".
@@ -750,6 +757,15 @@ function unmarked(text: string): string | undefined {
   return lines.join("\n");
 }
 
+const WHEN = "(?:this week|next week|today|now|right now|currently|tomorrow|lately|at the moment)";
+const WHATS_IN = new RegExp(
+  `^((?:(?:hi|hey|hello|hafa adai|good (?:morning|afternoon|evening)|so|ok)[\\s,!.]*)*)wh?at(?:['’]?s| is| are)? (?:(?:coming |fresh |new |all )?in (?:stock )?(?:${WHEN} (?:for|in|on|by way of)|for)|(?:available|new|fresh|good|coming in) ${WHEN} (?:for|in|on)|(?:do |did )?(?:you|u|yall)(?: guys| all)? (?:have|got|carry|sell)(?: in stock| in)?(?: ${WHEN})? (?:for|in the way of|in)) (?:the |your |any )?(.+?)(?: ${WHEN})?[?.!\\s]*$`,
+  "i",
+);
+/** "What's in this week for beef?" is "do you have beef this week?" */
+const WHICH_IS_IN = new RegExp(`^wh?at (?:kinds? of |types? of |sort of )?(.+?) (?:is|are|do you have|you got|have you got|did you get) (?:in|available|in stock)(?: ${WHEN})?[?.!\\s]*$`, "i");
+const weekly = (text: string): string => text.replace(WHICH_IS_IN, (say, foods: string) => (partsOf(foods).every(isOne) ? `do you have ${foods} this week?` : say)).replace(WHATS_IN, (say, hello: string, foods: string) => (partsOf(foods).every(isOne) ? `${hello}do you have ${foods} this week?` : say));
+
 /** "All your beef", "every seafood you have": the word asks for the lot, and the list already is. */
 const everyOne = (text: string): string => {
   const all = text.replace(/\b(?:all|every|each|everything)(?: single)?(?: (?:kinds?|types?|sorts?))?(?: of)?(?: (?:the|your|ur|our))?(?: (?:kinds?|types?|sorts?) of)?\s+(?=([a-z]+))/gi, (say, next: string) => {
@@ -762,6 +778,10 @@ const everyOne = (text: string): string => {
 /** "We have enough rice, need flour": they've told us what they don't need. Only when it's a food they have. */
 const stockedUp = (text: string): string =>
   text
+    // "Hold bacon, need eggs". To hold two cases of it, or until Friday, is to put it by.
+    .replace(/(^(?:please |pls )?|[,.;!?]\s*)hold ([a-z][a-z' -]*?)(?:\s*[,.;]\s*|\s+(?:and|but) (?=need|want|send|get|give|just|only)|\s*$)(?!\s*(?:we |i )?(?:need|want) (?:it|them|that|those)\b)/gi, (say, start: string, food: string) =>
+      isKnown(ruledWords(food.replace(/^(?:the|any|all|my|our) /i, ""))) && (start.trim() !== "" || say.length < text.length) ? `${start}no the ${food}; ` : say,
+    )
     .replace(/\b(?:we|i)(?:['’]?(?:re|m)| are| am) off (?:the )?([a-z]+(?: [a-z]+)?)/gi, (say, food: string) => (isOne(food) ? `no ${food}` : say))
     .replace(
       /(^|[,.;!?]\s*|\b(?:so|and|but|since|because)\s+)(?:(?:we|i)(?:['’]?ve)?\s+)?((?:(?:already|still|have|got|enough|plenty(?: of)?|lots of|tons of|a lot of)\s+)+)(?:the |our )?([^,.;!?]+?)(?: already| left| on hand| in stock| for now| this week)*(?:\s*[,.;]\s*|\s+)(?:(?:and|so|but|just|only|now|we|i|please|pls)\s+)*(?=((?:(?:need|want|get|send|give|add|(?:could|can) use)\b|(?<=\b(?:just|only)\s+)\S)[^.;!?]*))/gi,
@@ -923,7 +943,11 @@ function unplaced(text: string, { kind, foods }: Found, ruled: string[][] = []):
     if (asked.length === 0 || (hit && (hit.foods.length > 0 || hit.kind === "paper")) || mentioned(asked, true).length > 0) return [];
     const counted = AMOUNT_AT_START.test(part);
     // "We just opened a boba shop" only names boba.
-    const words = part.replace(/[?!.]+$/, "").split(/\s+/).filter((word) => tokensOf(word).some((one) => asked.includes(one) && !SAYS_NOTHING.has(one) && (counted || WORDS.has(one) || !isReal(one))));
+    const joined = asked.filter((one) => ONE_NAME.has(one)).join(" ");
+    const words = part
+      .replace(/[?!.]+$/, "")
+      .split(/\s+/)
+      .filter((word) => (joined && joined.includes(single(fold(word)))) || tokensOf(word).some((one) => asked.includes(one) && !SAYS_NOTHING.has(one) && (counted || WORDS.has(one) || !isReal(one))));
     const known = hit?.unlisted || hit?.kind === "supplies" || (counted && words.every((word) => !EVERYDAY.has(fold(word))));
     return known && words.length > 0 && words.length < 5 ? [words.join(" ")] : [];
   });
@@ -931,8 +955,8 @@ function unplaced(text: string, { kind, foods }: Found, ruled: string[][] = []):
   const typed = text.split(/[\s,;/&+]+/).map((word) => word.replace(/[?!.:()]+/g, ""));
   for (const { words, hit } of all) {
     if (hit.foods.length > 0 || hit.kind === "paper" || ruled.some((no) => no.join(" ") === words.join(" "))) continue;
-    const at = typed.findIndex((_, i) => tokensOf(typed.slice(i, i + words.length).join(" ")).join(" ") === words.join(" "));
-    const name = at < 0 ? words.join(" ") : typed.slice(at, at + words.length).join(" ");
+    // "Oyster sauce" was read as one word, and it's said back as they wrote it.
+    const [name = words.join(" ")] = [0, 1, 2, 3].flatMap((more) => typed.flatMap((_, i) => (tokensOf(typed.slice(i, i + words.length + more).join(" ")).join(" ") === words.join(" ") ? [typed.slice(i, i + words.length + more).join(" ")] : [])));
     if (name && !lost.some((one) => one.toLowerCase().includes(name.toLowerCase()))) lost.push(name);
   }
   // A brand has a line of its own.

@@ -17,7 +17,19 @@ export interface Hint {
   cut?: boolean;
 }
 
+/** "Oyster sauce" isn't oysters and "chicken bouillon" isn't chicken: each is read as one word, wherever it stands. */
+const MADE_FROM = "chicken|beef|pork|ham|turkey|duck|lamb|bacon|sausage|fish|seafood|shrimp|prawn|lobster|crab|clam|oyster|mussel|squid|anchovy|bone|vegetable|veggie|mushroom|tomato|potato|soy|soya";
+const MADE_INTO = "sauce|paste|broth|stock|bouillon|gravy|base|soup|chowder|bisque|consomme|powder|seasoning|flavoring|extract|cracker|juice|oil";
+const CREAM_OF = "mushroom|chicken|shrimp|celery|potato|broccoli|onion|asparagus|tomato|corn|crab|seafood";
+const SAUCES: Hint = {
+  ask: [...MADE_FROM.split("|").flatMap((food) => MADE_INTO.split("|").map((made) => `${food} ${made}`)).filter((name) => !/^(?:soya? (?!sauce)|(?:vegetable|veggie) (?:oil|juice)|tomato (?:juice|cracker))/.test(name)), ...CREAM_OF.split("|").map((food) => `cream of ${food}`), "shrimp chip", "prawn chip", "egg drop soup", "egg flower soup", "ham and bean soup", "bean soup", "split pea soup"].join(", "),
+  hold: "dry",
+};
+/** Those names, each as the one word it's read as. */
+export const ONE_NAME = new Set(SAUCES.ask.split(", ").map((name) => name.replace(/ /g, "")));
+
 export const HINTS: readonly Hint[] = [
+  SAUCES,
   // Guam's own table
   { ask: "red rice, hineksa agaga, hineksa, fried rice, brown rice, white rice, calrose, calrose rice, jasmine rice, jasmine, basmati, basmati rice, sushi rice, sinangag, arroz caldo, rice porridge, short grain rice, long grain rice, wild rice, cooked rice, kanin", foods: "rice" },
   { ask: "kelaguen", foods: "chicken chicken-breasts chicken-thighs shrimp beef-top-round produce", dish: true },
@@ -163,7 +175,8 @@ export const HINTS: readonly Hint[] = [
     hold: "dry",
     flavor: true,
   },
-  { ask: "cooking oil, olive oil, canola oil, canola, vegetable oil, corn oil, peanut oil, sesame oil, coconut oil, fryer oil, frying oil, fry oil, soybean oil, truffle oil, palm oil, avocado oil", foods: "salad-oil" },
+  { ask: "cooking oil, olive oil, canola oil, canola, vegetable oil, corn oil, peanut oil, fryer oil, frying oil, fry oil, soybean oil, palm oil", foods: "salad-oil" },
+  { ask: "truffle oil, sesame oil, coconut oil, avocado oil, flaxseed oil, walnut oil, infused oil", hold: "dry" },
   { ask: "mayo, mayonnaise, best food, best food mayo, kewpie, kewpie mayo, tartar sauce, aioli", hold: "dry" },
   { ask: "italian dressing, caesar dressing, caesar, vinaigrette, blue cheese dressing, honey mustard dressing", foods: "ranch-dressing thousand-island-dressing" },
   { ask: "honey mustard, dijon, dijon mustard, dry mustard, mustard powder, brown mustard", foods: "mustard" },
@@ -264,6 +277,14 @@ export const SAME_WORDS: readonly [RegExp, string][] = [
   [/^peppers$/, "bell pepper"],
   [/\b1000 island\b/g, "thousand island"],
   [/\bfillets?\b|\bfilets?\b/g, "fillet"],
+  [/\b(?:boull?i?on|bull?i?on|bouill?on|boullion)\b/g, "bouillon"],
+  [new RegExp(`\\bcream of (${CREAM_OF})s?(?: soups?)?\\b`, "g"), "creamof$1"],
+  [/\b(shrimp|prawn) chips?\b/g, "$1chip"],
+  [/\begg (drop|flower) soups?\b/g, "egg$1soup"],
+  [/\b(?:(ham) (?:and |n |with )?)?beans? soups?\b/g, "$1beansoup"],
+  [/\bsplit peas? soups?\b/g, "splitpeasoup"],
+  // Soup bones are bones.
+  [new RegExp(`\\b(?!(?:soya? (?!sauce)|(?:vegetable|veggie) (?:oil|juice)|tomato (?:juice|cracker)))(${MADE_FROM})s? (?:noodle )?(${MADE_INTO})s?(?: (?:base|cubes?|powder|mix|packets?|concentrate|soup))*\\b(?! (?:bone|meat|cut)s?\\b)`, "g"), "$1$2"],
   [/\bcans? (?=tomato|corn|peach|pea\b|peas|bean|soup|fruit|mushroom|pineapple|vegetable|green bean|chili|kidney)/g, "canned "],
 ];
 
@@ -434,11 +455,18 @@ export const PACK_SAID = /\b\d+ ?[x×/] ?\d+(?:\.\d+)? ?(?:lbs?|#|oz|kg|ct|gal|p
 /** Left out for an allergy, a diet or a faith, by how it's put. */
 export const FOR_A_DIET = /\bfree\b(?! (?:delivery|shipping|sample|range))|(?<!bone|skin|seed)less\b|\bnon[ -]?\w|\b(?:eat|eats|eating|consume|touch|allerg\w*|intoleran\w*|diet\w*|relig\w*)\b|\b(?:can(?:['’]?t| ?not)|cannot) have\b/i;
 /** Foods made of several things. Nobody can say from here that the one they ruled out isn't in them. */
+export const MIGHT_HAVE_MEAT = /egg roll|sausage|lasagna|enchilada|burrito|sandwich|meatloaf|canned (?:goods|chili)|dressing|sauce|pasta/i;
+/** Lard and gelatin come from these, so more could have them in it. */
+export const LARD = /^(?:pork|pig|meat|beef|lard)s?$/;
+/** Baked without it, far more often than not. */
+export const PLAIN_BAKES = { lard: /waffle|toast/i, cheese: /waffle|toast|dinner roll|muffin|cereal|cookie|candy|granola/i };
+/** Nobody would look for these in a waffle or a dinner roll, so "no bacon, eggs and waffles" gets both. */
+export const MEATS = /\b(?:bacon|ham|chicken|turkey|poultry|sausage|hot ?dog|frank|shrimp|prawn|lobster|crab|fish|seafood|cod|salmon|tuna|halibut|catfish|steak|ribs?|wings?|thighs?|nuggets?|onions?|tomato(?:es)?|mushrooms?|peppers?)s?\b/i;
 export const MADE_OF_MORE = /breaded|nugget|chicken tenderloin|sausage|waffle|pastr|muffin|roll|toast|crust|tortilla|lasagna|enchilada|burrito|sandwich|meatloaf|canned (?:goods|chili)|candy|cookie|granola|dressing|sauce|cereal|pasta|chips/i;
 /** Asked for one shellfish left out, the others aren't offered in its place. */
 export const SHELLFISH = /shrimp|lobster|crab/i;
 /** Whether it's in, and not what it is. */
-export const STOCK = /\b(?:in stock|on hand|available|availability|in this week|do (?:you|u|ya|yall)(?: guys)?(?: still| currently)? have|have you got|you got|got any|is there|are there)\b/i;
+export const STOCK = /\b(?:wh?at(?:['’]?s| is) in for|in stock|on hand|available|availability|(?:this|dis) week|do (?:you|u|ya|yall)(?: guys)?(?: still| currently)? have|have you got|you got|got any|is there|are there)\b/i;
 /** Left out for an allergy, a diet or a faith, however it's put. */
 export const NEVER_A_CHOICE = new Set("shellfish nut peanut almond walnut cashew pecan pistachio hazelnut macadamia sesame soy soya soybean wheat gluten dairy lactose casein whey meat gelatin lard alcohol msg sulfite sulphite nitrate nitrite".split(" "));
 

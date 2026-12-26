@@ -30,7 +30,9 @@ function Room({ x, w, back, side, sideHatch, ceiling, floor, line, planks = 18 }
       <Line d={many(planks, (t) => `M${r1(x + w * t)} 0L${r1(l + (r - l) * t)} 38`)} s={line} w={2} />
       <Line d={`M${l} 38V350M${r} 38V350M${l} 350H${r}M${l} 38H${r}M${x} 0L${l} 38M${x + w} 0L${r} 38M${x} 440L${l} 350M${x + w} 440L${r} 350`} s={line} w={2} />
       <Fill d={`M${x + 34} 396H${x + w - 34}L${x + w} 409H${x}Z`} f={HALF} o={0.3} />
-      <Shape d={`M${x} 409H${x + w}V440H${x}Z`} w={2.6} />
+      <g className="qd-ledge" data-deck="">
+        <Shape d={`M${x} 409H${x + w}V440H${x}Z`} w={2.6} />
+      </g>
     </>
   );
 }
@@ -40,8 +42,10 @@ function Shelf({ x, y, w }: { x: number; y: number; w: number }) {
     <>
       <Line d={`M${x + 14} 36V${y}M${x + w - 14} 36V${y}M${x + w / 2} 36V${y}`} w={6} />
       <Line d={`M${x + 14} 36V${y}M${x + w - 14} 36V${y}M${x + w / 2} 36V${y}`} s={ICE} w={2} />
-      <Shape d={`M${x} ${y}H${x + w}V${y + 31}H${x}Z`} f={WHITE} w={2.8} />
-      <Fill d={`M${x} ${y + 31}H${x + w}L${x + w - 10} ${y + 43}H${x + 10}Z`} f={HEAVY} />
+      <g className="qd-ledge">
+        <Shape d={`M${x} ${y}H${x + w}V${y + 31}H${x}Z`} f={WHITE} w={2.8} />
+        <Fill d={`M${x} ${y + 31}H${x + w}L${x + w - 10} ${y + 43}H${x + 10}Z`} f={HEAVY} />
+      </g>
     </>
   );
 }
