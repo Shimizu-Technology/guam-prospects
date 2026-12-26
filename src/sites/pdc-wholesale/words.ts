@@ -289,10 +289,14 @@ export const DIET_CLASH: [need: RegExp, shelf: RegExp, name: RegExp][] = [
   [/^(halal|kosher|pork)/, /pork/, /./],
 ];
 
+/** Where PDC says it ships. No need to ask whether it does. */
+const SHIPS_TO = /saipan|tinian|rota|cnmi|yap|chuuk|pohnpei|kosrae|majuro|kwajalein|ebeye|marshall|fsm|micronesia/i;
+const askDelivery = (_: string, where = "us") => (SHIPS_TO.test(where) ? `What does shipping to ${where} cost, and what’s the smallest order?` : `Do you deliver to ${where}, and what’s the smallest order?`);
+
 /** Questions for the office, not for the list. */
 export const TOPICS: [asks: RegExp, title: string, question: (typed: string, where?: string) => string][] = [
   [/^(?:are you |is pdc )?(jobs?|job (openings?|application)|hiring|careers?|employment|vacanc(y|ies)|work (for|with|at) (you|pdc)|apply( for (a )?job)?|(driver|warehouse) jobs?)$/, "Ask about jobs", () => "Are you hiring, and how do I apply?"],
-  [/^(free )?(deliver(y|ies)?|delivered|shipping|ship|freight)( (fees?|costs?|schedule|minimum|days?))?$/, "Ask about delivery", (_, where) => (where ? `Do you deliver to ${where}, and what’s the smallest order?` : "Do you deliver to us, and what’s the smallest order?")],
+  [/^(free )?(deliver(y|ies)?|delivered|shipping|ship|freight)( (fees?|costs?|schedule|minimum|days?))?$/, "Ask about delivery", askDelivery],
   [/\bparts$|\b(repairs?|install(ation)?|spare parts?|parts for|maintenance|technician)\b/, "Ask the office", (typed) => `Can you help with “${typed}”, or tell us who can?`],
   [/^(price ?lists?|prices?|pricing|catalogu?e?s?|brochure|product list|specials?|deals?|discounts?|sale)$/, "Ask for prices", () => "Can you send us your current catalog and prices?"],
   [/^((open|opening|set up|new) (an? )?(wholesale )?account|accounts?|credit( terms| application)?|net 30|payment terms|minimum orders?|order minimum|invoices?|returns?( policy)?|refunds?|pick ?up|will ?call|samples?|customer service)$/, "Ask the office", (typed) => `I have a question about “${typed}”. Who should I talk to?`],
