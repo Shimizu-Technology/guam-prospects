@@ -168,9 +168,9 @@ const TWO_WAYS = "Listed two ways: its title says food container, its text says 
 /** What a lid the list doesn't settle always says, wherever it's shown. */
 export const LID_NOTE: Record<number, string> = {
   192: "For 8 oz hot cups. Rim not listed, so ask.",
-  360: "Its listing names 4J6 and 6J6. Ask which.",
+  360: "Listed for 4J6 and 6J6. Ask which.",
   361: TWO_WAYS,
-  362: "Its listing names 8SJ20, 12SJ20 and 16MJ20. Ask which.",
+  362: "Listed for 8SJ20, 12SJ20 and 16MJ20. Ask which.",
   363: TWO_WAYS,
 };
 /** Styrofoam containers and the lids whose title gives the same ounces. */

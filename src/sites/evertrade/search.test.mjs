@@ -382,7 +382,7 @@ for (const cup of cupRows) {
   const row = PAIRS.find((one) => one.ids.includes(cup.id));
   if (!row || row.lids.flat().sort().join() !== [...LISTED.get(cup.id)].sort().join()) wrong.push(`the pair table for ${codes(cup)[0]}: ${row?.lids.flat().map(codeOf)}`);
 }
-for (const lid of lidRows) if (BY_TITLE[codes(lid)[0]] && !/^(?:Listed two ways: its title says food container, its text says cup|Its listing names (?:4J6 and 6J6|8SJ20, 12SJ20 and 16MJ20))\. Ask which\.$/.test(noteOf(lid))) wrong.push(`${codes(lid)[0]} says "${noteOf(lid)}"`);
+for (const lid of lidRows) if (BY_TITLE[codes(lid)[0]] && !/^(?:Listed two ways: its title says food container, its text says cup|Listed for (?:4J6 and 6J6|8SJ20, 12SJ20 and 16MJ20))\. Ask which\.$/.test(noteOf(lid))) wrong.push(`${codes(lid)[0]} says "${noteOf(lid)}"`);
 /** The words for each kind of cup. */
 const CALLED = {
   clear: ["clear cup", "plastic cup", "clear plastic cup", "cold cup", "iced coffee cup"],
@@ -681,7 +681,7 @@ for (const query of ["12 oz cups without lidds", "16 oz clear cups no lidds for 
   if (!rows.length || rows.some((one) => one.group === "lids")) wrong.push(`${query}: ${rows.length} rows, lids among them`);
 }
 // A "no" that can't be read lists nothing, offers nothing to open, and still sends every word.
-for (const query of ["gloves no zorblax", "plates without zebra", "cups not 12 oz", "trash bags no 33 gal", "we hate foam plates", "gloves, my wife can't touch latex", "we're off foam, show me 16 oz cups", "napkins, karat not our thing", "plates, foam doesn't work for me", "gloves leaving latex aside", "12 oz cups, foam need not apply", "let's pass on foam, 12 oz cups", "steer clear of foam, takeout boxes", "gloves, latex would be a problem", "gloves, we had an issue with latex", "16 oz lids, none with a dome", "98mm lids, domes are useless to us", "tongs of any kind bar plastic", "forks, wood gives splinters so not that", "cups, styrofoam is illegal now", "customers complain about foam plates", "gloves with latex are a no", "no-foam takeout boxes", "we've banned foam cups", "other cups than foam ones", "gloves: latex = bad", "cups, forget foam", "bowls foam excluded", "plates noo foam", "gloves -latex", "latex makes my crew itch, gloves", "gloves but hold the latex", "napkins from anyone but karat", "paper cups please, the foam kind isn't welcome", "need bowls, foam is not an option", "trash bags 33 gal, clear won't do", "gloves, vinyl or nitrile, latex forbidden", "2 cs foam plates - no wait, not foam, bagasse", "don't give me plastic straws", "wooden stirrers never plastic", "tumblers, cambro is too pricey, others?", "i cannot use bagasse, 9x9 boxes", "gloves that are neither latex nor vinyl", "no more styrofoam cups, switch us to paper 12 oz", "plates 9 inch hold the foam", "gloves allergic latex", "could i get cups that won't be foam", "86 the foam cups", "swap the foam for paper cups 12 oz", "prefer paper over foam cups", "gloves munga latex", "stop sending foam plates", "nobody likes foam plates", "deli containers but the foam version is a hard pass", "takeout boxes but plastic is out of the question", "hold off on foam cups", "our clinic bans latex so 4 boxes of gloves", "styrofoam plates are not what I want", "cups 16oz (foam = no)", "tired of plastic forks, what else", "2 cases lids for C-KC16, dome wont work for us", "tongs, plastic ones melt on us", "cambro stuff is off limits, need pitchers", "plates: bagasse yes, foam no"]) for (const group of ["", "cups", "gloves"]) {
+for (const query of ["gloves no zorblax", "plates without zebra", "we hate foam plates", "gloves, my wife can't touch latex", "we're off foam, show me 16 oz cups", "napkins, karat not our thing", "plates, foam doesn't work for me", "gloves leaving latex aside", "12 oz cups, foam need not apply", "let's pass on foam, 12 oz cups", "steer clear of foam, takeout boxes", "gloves, latex would be a problem", "gloves, we had an issue with latex", "16 oz lids, none with a dome", "98mm lids, domes are useless to us", "tongs of any kind bar plastic", "forks, wood gives splinters so not that", "cups, styrofoam is illegal now", "customers complain about foam plates", "gloves with latex are a no", "no-foam takeout boxes", "we've banned foam cups", "other cups than foam ones", "gloves: latex = bad", "cups, forget foam", "bowls foam excluded", "plates noo foam", "gloves -latex", "latex makes my crew itch, gloves", "gloves but hold the latex", "napkins from anyone but karat", "paper cups please, the foam kind isn't welcome", "need bowls, foam is not an option", "trash bags 33 gal, clear won't do", "gloves, vinyl or nitrile, latex forbidden", "2 cs foam plates - no wait, not foam, bagasse", "don't give me plastic straws", "wooden stirrers never plastic", "tumblers, cambro is too pricey, others?", "i cannot use bagasse, 9x9 boxes", "gloves that are neither latex nor vinyl", "no more styrofoam cups, switch us to paper 12 oz", "plates 9 inch hold the foam", "gloves allergic latex", "could i get cups that won't be foam", "86 the foam cups", "swap the foam for paper cups 12 oz", "prefer paper over foam cups", "gloves munga latex", "stop sending foam plates", "nobody likes foam plates", "deli containers but the foam version is a hard pass", "takeout boxes but plastic is out of the question", "hold off on foam cups", "our clinic bans latex so 4 boxes of gloves", "styrofoam plates are not what I want", "cups 16oz (foam = no)", "tired of plastic forks, what else", "2 cases lids for C-KC16, dome wont work for us", "tongs, plastic ones melt on us", "cambro stuff is off limits, need pitchers", "plates: bagasse yes, foam no"]) for (const group of ["", "cups", "gloves"]) {
   count += 1;
   const answer = search(query, group);
   if (everything(answer).length || answer.chart || answer.parts || answer.go || answer.head !== CANT_TELL) wrong.push(`${query} (${group}): lists ${everything(answer).length}, "${answer.head}"`);
@@ -1172,6 +1172,81 @@ for (const [query, never, some] of [
   ["paper plates only no foam", /foam/i, /plate/i], ["plates that aren't foam", /foam/i, /plate/i], ["cups that are not plastic", /plastic/i, /paper/i], ["boxes w/out foam", /foam/i, /bagasse/i], ["gloves no powder no latex", /latex/i, /vinyl/i],
   ["napkins not karat, straws not karat", /karat/i, /straw/i], ["foam free clamshells", /foam/i, /bagasse/i], ["chef knife not red handle", /zzz/, /knife/i], ["cutting board not white or blue", /zzz/, /board/i], ["cutting boards any color but red", /zzz/, /board/i],
 ]) expect(query, (answer) => !onPage(answer).some((one) => never.test(one.title)) && onPage(answer).some((one) => some.test(one.title)), "shows one ruled out, or nothing");
+
+/* ---------- 15. A number ruled out is gone too ---------- */
+/** Numbers printed for one code of an item, read here from its own text: ounces, inches, rims, gallons, depth, compartments and counts. */
+const FRACTIONS = { "½": 0.5, "⅓": 1 / 3, "⅔": 2 / 3, "¼": 0.25, "¾": 0.75, "⅙": 1 / 6, "⅑": 1 / 9, "⅜": 0.375, "⅞": 0.875, "⅛": 0.125 };
+const values = (text) => [...text.matchAll(/(\d[\d,]*(?:\.\d+)?)?([½⅓⅔¼¾⅙⅑⅜⅞⅛])?/g)].filter((hit) => hit[0]).map((hit) => Number((hit[1] ?? "0").replace(/,/g, "")) + (FRACTIONS[hit[2]] ?? 0));
+function numbersOf(one, label = "") {
+  // An item with a size beside each code says it there. One with colors shares its own size.
+  const sized = /\d|[½⅓⅔¼¾⅙⅑]/.test(label);
+  const size = sized ? label : (one.size ?? "");
+  const out = {};
+  const add = (unit, list) => (out[unit] = [...(out[unit] ?? []), ...list]);
+  const range = /(\d+)–(\d+) (oz|gal)/.exec(size);
+  if (range) add(range[3], Array.from({ length: range[2] - range[1] + 1 }, (_, i) => Number(range[1]) + i));
+  else for (const unit of ["oz", "gal", "mm", "ft"]) if (new RegExp(`\\d[½⅓⅔¼¾]? ?${unit}\\b`).test(size)) add(unit, values(size.replace(/\d+ × /g, "")));
+  if (/″/.test(size) && !/ft/.test(size)) add("inch", values(size.replace(/^[½⅓⅔¼⅙⅑]\s*(?:size)?,?\s+(?=\d)/, "")).filter((n) => n >= 0.25));
+  const rim = /(\d+) mm rim/.exec(one.detail ?? "");
+  if (rim) add("mm", [Number(rim[1])]);
+  const walls = /(\d) compartment/.exec(one.title);
+  if (walls) add("compartment", [Number(walls[1])]);
+  const ply = /(\d)[- ]ply/.exec(one.title);
+  if (ply) add("ply", [Number(ply[1])]);
+  const mic = /(\d+) mic/.exec(one.title);
+  if (mic) add("mic", [Number(mic[1])]);
+  if (one.pack && /\d/.test(one.pack)) add("count", [...values(one.pack), ...[...one.pack.matchAll(/(\d+)(?: [a-z]+ of| ×|\/) ?(\d+)/g)].map((hit) => hit[1] * hit[2])]);
+  return out;
+}
+const NUMBERED = [
+  ["clear cups", /^Clear plastic cup/], ["paper cups", /^Paper cup/], ["foam cups", /^Styrofoam cup/], ["portion cups", /^Portion cup/], ["takeout boxes", /^(?:Hinged container|Fold-To-Go)/], ["9x9 boxes", /^Hinged container.*/, (one) => /^9″/.test(one.size)],
+  ["trash bags", /^Trash bag/], ["tongs", /^Tong/], ["cutting boards", /^Cutting board/, (one) => /″/.test(one.size ?? "")], ["steam table pans", /^Steam table pan/], ["foil pans", /^Aluminum pan,/], ["frying pans", /^Frying pan/],
+  ["libbey glasses", null, (one) => one.group === "glass"], ["pitchers", /^Pitcher/], ["tumblers", /^Tumbler/], ["squeeze bottles", /^Squeeze bottle/], ["straws", /straw/i, (one) => one.group === "straws"], ["napkins", /napkin/i, (one) => !/^Dispenser for/.test(one.title)],
+  ["plates", /plate,|^Foam plate/], ["gloves", /gloves/i], ["dishers", /^Disher/], ["portioners", /^Food portioner/], ["paper towels", /paper towel/i, (one) => !/^Dispenser for/.test(one.title)], ["toilet paper", /toilet tissue/i], ["chef knives", /^(?:Chef's|Cook's) knife/], ["brown paper bags", /^Brown paper bag/],
+];
+const NO_SAID = [(n, u) => `no ${n} ${u}`, (n, u) => `not ${n} ${u}`, (n, u) => `without ${n}${u === "inch" ? '"' : ` ${u}`}`, (n, u) => `, no ${n}-${u}`, (n, u) => `except the ${n} ${u} ones`, (n, u) => `but not ${n} ${u}`, (n, u) => `no foam or ${n} ${u}`, (n, u) => `no ${n} ${u} or red`, (n, u) => `other than ${n} ${u} please`, (n, u) => `skip the ${n} ${u}`];
+let refusedNumbers = 0;
+for (const [name, title, more = () => true] of NUMBERED) {
+  const its = items.filter((one) => (!title || title.test(one.title)) && more(one));
+  if (!its.length) wrong.push(`${name}: nothing on the list to test`);
+  const faces = its.flatMap((one) => (one.codes?.length ? one.codes : [["", ""]]).map(([label, c]) => ({ one, code: c, has: numbersOf(one, label) })));
+  const all = new Set(faces.flatMap(({ has }) => Object.entries(has).flatMap(([unit, list]) => list.map((n) => `${unit}|${n}`))));
+  for (const [i, key] of [...all].entries()) {
+    const [unit, text] = key.split("|");
+    const n = Number(text);
+    const typed = String(Math.round(n * 1000) / 1000);
+    if (unit !== "count" && n > 999) continue;
+    const gone = (one, label) => (numbersOf(one, label)[unit] ?? []).some((have) => Math.abs(have - n) < 0.002);
+    for (const say of unit === "count" ? [NO_SAID[i % 4], NO_SAID[4]] : NO_SAID) {
+      const query = `${name} ${say(typed, unit)}`.replace(" ,", ",");
+      refusedNumbers += 1;
+      expect(query, (answer) => !onPage(answer).some((one) => codesLeft(one, answer).some(([label]) => gone(one, label)) || (!one.codes?.length && gone(one, ""))), `shows ${typed} ${unit}`);
+      // What's left of the same kind is still there.
+      const left = faces.some(({ one, has }) => !(has[unit] ?? []).some((have) => Math.abs(have - n) < 0.002) && !/foam|\bred\b/i.test(`${one.title} ${(one.codes ?? []).flat().join(" ")}`));
+      if (left) expect(query, (answer) => onPage(answer).some((one) => its.some((each) => each.id === one.id)), "nothing left of it");
+    }
+  }
+}
+if (refusedNumbers < 1500) wrong.push(`only ${refusedNumbers} numbers were ruled out`);
+// The ways the three reports typed it, and a few more, each with what has to go and what has to stay.
+for (const [query, never, some] of [
+  ...["no 3 compartment", "no 3-compartment", "no 3 comp", "no three compartment", "without the 3 compartment ones", "but not 3 compartment", "3 compartment not needed", "no compartments", "no dividers", "undivided"].map((no) => [`9x9 boxes ${no}`, /^(?:KE-BHC99-3C|SJ93)$/, /^(?:KE-BHC99-1C|SJ91)$/]),
+  ["non 3-compartment 9x9 clamshells", /^(?:KE-BHC99-3C|SJ93)$/, /^SJ91$/], ["9x9 boxes no 1 compartment", /^(?:KE-BHC99-1C|SP-CHC9X3|SJ91)$/, /^SJ93$/], ["9x9 boxes no foam or 3 compartment", /^SJ|3C$/, /1C$/], ["9x9 boxes no 3 compartment or foam", /^SJ|3C$/, /1C$/],
+  ["98mm cups no 12-14 oz", /^C-KC12$/, /^C-KC16$/], ["98mm cups no 12–14 oz", /^C-KC12$/, /^C-KC16$/], ["98mm cups no 12 to 14 ounce", /^C-KC12$/, /^C-KC16$/], ["98mm lids no 12-14 oz", /^C-KC12$/, /^C-KC16$/],
+  ["1/3 pans no 6 inch deep", /^8816[^2]*6$/, /^88/], ["clear cups no 12, 16 or 20 oz", /^C-KC(?:12|16|20)/, /^C-KC24$/], ["clear cups no 12/16 oz", /^C-KC1[26]/, /^C-KC24$/],
+  ["2 cs 9x9 boxes no 3 compartment, 3 cs tongs no 12 inch", /^(?:KE-BHC99-3C|SJ93)$/, /^SJ91$/],
+]) expect(query, (answer) => { const shown = onPage(answer).flatMap((one) => codesLeft(one, answer).map(([, c]) => c)); return !shown.some((c) => never.test(c)) && shown.some((c) => some.test(c)); }, "shows what was ruled out, or nothing");
+for (const [query, never] of [["gloves no XL", "X-Large"], ["gloves no large", "Large"], ["gloves no L or M", "Medium"]]) expect(query, (answer) => answer.found.length > 1 && !answer.found.some((one) => codesLeft(one, answer).some(([label]) => label === never)), `offers ${never}`);
+// "No" beside a hole describes the lid that's wanted.
+for (const no of ["no straw hole", "no hole", "without straw holes", "with no straw hole", "no hole for straw", "no straw slot", "no-hole", "not with a hole"]) expect(`98mm lids ${no}`, (answer) => lidsShown(answer).length > 1 && lidsShown(answer).every((c) => /-NHU?$/.test(c)), "a lid with a hole");
+// A number that isn't a refusal.
+for (const [query, found] of [["scoop no 8", "PM-ICD8"], ["disher no. 12", "PM-ICD12"]]) expect(query, (answer) => answer.found.length === 1 && /#(?:8|12)\b/.test(answer.found[0].title), `not ${found}`);
+
+/* ---------- 16. A guess at a spelling says it's a guess ---------- */
+for (const query of ["squegee", "squeegee", "squegees", "sqeegee", "ladel", "wisk", "colandar", "toastr", "blendor", "griter"]) expect(query, (answer) => !everything(answer).length && Boolean(answer.head), "shows a different kind of thing");
+for (const query of ["napkings", "libby glasses", "9x9 bagase", "vinly glovs", "stryofoam cups", "thermometor", "cam bro pitcher", "aluminun half pan"]) expect(query, (answer) => answer.found.length > 0 && !answer.left, "a plain slip isn't read");
+for (const query of ["napkins squegee", "squegee, napkins", "2 cs napkins, squegee"]) expect(query, (answer) => (answer.also ?? []).includes("squegee") && answer.found.every((one) => /napkin|cutlery/i.test(one.title)), "loses the squeegee");
+
 
 console.log(`Cups with lids: ${sweep.searches} searches, ${sweep.listed} listed pairs, ${sweep.unlisted} not listed, ${sweep.wrongRows} lids under a cup they aren't listed for. Orders: ${orders}. Codes with a slip: ${slipped}. Everyday words: ${everyday}.`);
 console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right`);

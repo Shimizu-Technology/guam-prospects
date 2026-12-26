@@ -1,5 +1,6 @@
 import { LID_NOTE } from "./fit";
 import { codeOf, decimal, flat, item, ITEMS, type Item } from "./lib";
+import { refusedIn } from "./numbers";
 import { LID_KIND, PAIRS, type CupLids, type Family } from "./pairs";
 
 /**
@@ -121,7 +122,7 @@ const madeOf = (words: string[], id: number) => words.some((word) => /^(?:foam|s
 function read(query: string): Reading {
   let text = decimal(query.replace(/(\d),(?=\d{3}\b)/g, "$1")).toLowerCase().replace(/souffl[eé]/g, "souffle").replace(/fi[nñ]adene/g, "finadene").replace(/[’']/g, "");
   text = text
-    .replace(/\bno[- ](?:straw[- ])?(?:holes?|slots?)\b|\bwithout (?:a |the )?(?:straw )?holes?\b|\bsolid\b|\bclosed\b/g, " nohole ")
+    .replace(/\b(?:no|not|non|without|w\/o|minus|zero)[- ]+(?:(?:a|the|any|with|have) )*(?:straw[- ])?(?:holes?|slots?|openings?)\b(?: for (?:a |the )?straws?\b)?|\b(?:hole|slot)[- ]?less\b|\bhole[- ]free\b|\bsolid\b|\bclosed\b/g, " nohole ")
     .replace(/\bstraw[- ]?less\b/g, " strawless ")
     .replace(/\bto[- ]go\b/g, " ")
     // Milk tea and iced tea go in a cold cup. "Hot tea" and "tea" don't.
@@ -134,6 +135,8 @@ function read(query: string): Reading {
       const cup = cupByCode(name);
       const ids = lidByCode(name) ?? (cup === undefined ? undefined : [cup]);
       const word = SAID_AS[name] ?? name;
+      // A number ruled out is dealt with once every row is in.
+      if (refusedIn(name)) continue;
       if (ids) out.banned.push(...ids);
       else if (STYLE[word] || /^(?:white|black)$/.test(word) || BRAND.test(word) || MATERIAL.some(([test]) => test.test(word))) out.anti.push(word);
       else return all;
