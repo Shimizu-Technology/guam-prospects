@@ -27,7 +27,9 @@ const refusal = (heat: string) =>
 const TURNED = { spicy: [refusal(HEAT.spicy), /\b(?:only|just) mild\b|\bmild (?:ones? )?only\b/giu], mild: [refusal(HEAT.mild), /\b(?:only|just) spicy\b|\bspicy (?:ones? )?only\b/giu] };
 /** The bakery's own rule for a cake they can walk out with. It names no flavor, because nobody can say which are in. */
 const READY_MADE = "Most flavors are ready made as 9-inch rounds, with some 8 × 12 in popular flavors and 12 × 16 in chiffon. Ask which are in.";
-const READY = /\b(?:same[ -]day|(?:ready|pre|already)[ -]?made|ready to go|walk[ -]?ins?|off the shelf|right now|(?:in|at|from) (?:the|your) (?:store|shop|case|display)|in[ -](?:store|shop|stock))\b/gi;
+const READY = /\b(?:same[ -]day|(?:ready|pre|already)[ -]?made|ready to go|ready (?:to|for) pick[ -]?up|last[ -]minute|walk[ -]?ins?|off the shelf|right now|(?:in|at|from) (?:the|your) (?:store|shop|case|display)|in[ -](?:store|shop|stock))\b/gi;
+/** "Any cakes ready", unless they say a later day. */
+const READY_NOW = /(?<=\b(?:any|any cakes?|anything|something|what(?:['’]?s| is|s)?) )ready\b/gi;
 /** For a policy the bakery doesn't publish. */
 export const NOT_GIVEN = "The menu doesn’t give this. Ask the bakery.";
 /** The bakery publishes no terms for these, so there's no day and no guarantee. */
@@ -156,7 +158,7 @@ const GLUE = new Set(
   ("a an the some any i we you u he she it its this that these those them they me us my our your of for and or with in on at to by from as so if about because just only really also but " +
     "do does did have has had having got get getting can could would will is are am was be should may what whats which who when where how why much many " +
     "want need like looking look find buy buying order ordering orders sell carry make makes made bake baked offer give bring pick up put add use using eat try know tell show see " +
-    "please pls plz thanks thank hello hi hey hafa adai good morning im id ill dont care asap urgent urgently bg pk pkg ct everything catalog catalogue selection else best popular favorite favorites favourite recommend recommended first grab grabbing totally forgot crew whole sized size sizes kind kinds type types flavor flavors flavour flavours option options menu list available availability stock left still now " +
+    "please pls plz thanks thank hello hi hey hafa adai good morning im id ill dont care asap urgent urgently bg pk pkg ct everything catalog catalogue selection else best popular favorite favorites favourite recommend recommended first grab grabbing totally forgot crew bringing suggestion suggestions suggest whole sized size sizes kind kinds type types flavor flavors flavour flavours option options menu list available availability stock left still now " +
     "something anything thing things assorted assortment mixed variety there here all every each other another else more most very too not no without without yes " +
     "son daughter wife husband mom mother dad father kid kids friend friends office work family him her person someone people same day ready enough last minute dozen dozens doz box boxes bag bags pack packs piece pieces pcs loaf loaves tray trays slice half couple few several inch inches one two three four five six seven eight ten eleven twelve twenty thirty forty fifty hundred " +
     "wholesale bulk restaurant restaurants hotel hotels cafe cafes catering caterer kitchen kitchens per week month year how price prices cost costs cheap write writing name names " +
@@ -309,13 +311,13 @@ function namedBy(page: Page, words: string[]): Item[] {
 }
 
 /** What it's for. A cake is made for one of these, and bread is only bread. */
-const OCCASION = new Set("school hospital staff office class classroom teacher teachers church rosary nobena novena funeral wake fiesta party parties birthday potluck meeting event bbq barbecue barbeque picnic breakfast brunch lunch snack snacks beach camping wedding shower christening baptism graduation gathering".split(" "));
+const OCCASION = new Set("coworker coworkers base school hospital staff office class classroom teacher teachers church rosary nobena novena funeral wake fiesta party parties birthday potluck meeting event bbq barbecue barbeque picnic breakfast brunch lunch snack snacks beach camping wedding shower christening baptism graduation gathering".split(" "));
 
 const COLOR = /^(?:pink|blue|purple|gold|silver|black|white|red|green|yellow|orange|teal|lavender)$/;
 
 /** The rows for the words that could name something. */
 function match(page: Page, given: string[], text: string): Hits {
-  const words = page === "cakes" || !/\bfor\b/i.test(text) ? given : given.filter((word) => !OCCASION.has(word));
+  const words = page === "cakes" || !/\b(?:for|to|at)\b/i.test(text) ? given : given.filter((word) => !OCCASION.has(word));
   if (words.length === 0) return NONE;
   const kinds = words.filter(kindOf);
   if (kinds.length > 0 && words.every((word) => kindOf(word) || word === "fresh")) {
@@ -328,7 +330,9 @@ function match(page: Page, given: string[], text: string): Hits {
   if (all.length > 0) {
     // "Hot dogs" are a food, and the bakery sells the bun. A cheesecake isn't a cake of that flavor.
     const another = ANOTHER_FOOD.test(query) || (words.includes("cake") && !/cheese/.test(query) && all.every((item) => /cheesecake/i.test(item.name)));
-    return { rows: all, close: another };
+    // Roses are piped on a custom cake too.
+    const piped = page === "cakes" && words.includes("cake") && /\broses\b/i.test(text);
+    return { rows: piped ? [custom, ...all] : all, close: another };
   }
   const onlyCake = kinds.some((word) => kindOf(word) === "cake") && kinds.every((word) => kindOf(word) === "cake");
   if (page === "cakes") {
@@ -571,6 +575,10 @@ function diet(page: Page, typed: string, rest: string): Pick<Found, "heading" | 
 /** What a policy question on the cakes page is about: a cake, or one of the things beside them. */
 export const isCake = (item: Item) => !!item.about || !!item.custom || (/cakes$/i.test(item.name) && !/^cupcakes$|cupcakes$/i.test(item.name));
 
+/** "What time does pan de sal come out", "when do donuts sell out". No menu says, and the shop's hours aren't the answer. */
+const BAKED_AT = /\b(?:what time|when)\b[^,;.?!]*\b(?:(?:com(?:e|es|ing)|sell|sells|run|runs|sold|put|taken) out|out of the oven|restock\w*)\b|\bwhat time\b[^,;.?!]*\b(?:made|baked|bake|ready|done|fresh|gone|left)\b/i;
+const OPEN_AT = /\b(?:hours|open|opens|opening|close|closed|closes|closing|what time|holidays?)\b(?!\s*face)/i;
+const OUT = /\b(?:(?:com(?:e|es|ing)|sell|sells|run|runs|sold|put|taken) out|out of the oven|restock\w*|gone|done|usually|normally)\b|\b(?:what time|when)\b(?: (?:does|do|is|are|will|did))?/gi;
 const PRICE = /\b(?:pric(?:es?|ing|ey)|costs?|how much(?! (?:notice|time|advance))|expensive|cheap\w*|rates?|quotes?|estimates?)\b|\$/i;
 /** What the bakery publishes about the shop, one rule for each question. Null when its menus say nothing. */
 const SERVICE: [RegExp, (page: Page, now: OrderClock, typed: string, rows: Item[], day?: number) => string, onlyNamed?: boolean][] = [
@@ -585,11 +593,15 @@ const SERVICE: [RegExp, (page: Page, now: OrderClock, typed: string, rows: Item[
     },
   ],
   [PRICE, () => NOT_GIVEN],
-  [/\b(?:hours|open|opens|opening|close|closed|closes|closing|what time|holidays?)\b(?!\s*face)/i, (_, now, __, ___, day) => hoursRule(now, day), true],
+  [BAKED_AT, () => "The menu doesn’t give that time. Ask the bakery."],
+  [OPEN_AT, (_, now, __, ___, day) => hoursRule(now, day), true],
   [/\bhow (?:far|long|early|soon|much notice|many days)\b(?!.*\b(?:last|keep|good|stay|big)\b)|\b(?:in |far )?advance\b|\blead ?times?\b|\bcut ?off\b|\bdeadline\b/i, (page, now, typed, rows) => (page === "breads" ? breadRule(now, typed, rows) : page === "cakes" ? cakeNotice(rows, typed) : NOT_GIVEN), true],
   [/\bhow long (?:does|do|will|can|is)\b.*\b(?:last|keep|good|stay)\b|\blasts? (?:longer|more|for|\d)|(?<!\b(?:our|my|the|a|your|for|grocery|convenience) )\b(?:stor(?:e|ing|age)|freez\w*|refrigerat\w*|shelf life|expir\w*)\b/i, (page) => (page === "breads" ? "Use the bread within 2 to 3 days. Keep it cool and dry, or refrigerate or freeze it to keep it longer." : NOT_GIVEN), true],
   [/\b(?:address|located|location|directions?|parking(?! lot)|where (?:is|are) (?:you|the (?:shop|store|bakery)))\b/i, () => "121 Route 10, at the Barrigada Tri-Intersection. Next to Shell/Foody’s, across from 76 Circle K.", true],
 ];
+const HOURS = /\b(?:hours|open|opens|opening|close|closed|closes|closing)\b/i;
+/** The rules that answer what they asked. */
+const servicesFor = (typed: string) => SERVICE.filter(([words]) => words.test(typed) && !(words === OPEN_AT && BAKED_AT.test(typed) && !HOURS.test(typed)));
 /** Breakfast and savory items, which have no published notice. */
 const noNotice = (rows: Item[]) => rows.length > 0 && rows.every(({ lead }) => lead === null);
 function breadRule(now: OrderClock, typed: string, rows: Item[]): string {
@@ -958,7 +970,7 @@ function wholeOrder(page: Page, typed: string, parts: Part[], now: OrderClock): 
   const all = here.length === parts.length && found.every(({ count }) => count > 0);
   const dates = unique(found.flatMap((part) => part.dates));
   const isHoliday = (line: string) => /so call first\.$/.test(line);
-  const services = SERVICE.filter(([words]) => words.test(typed)).map(([, answer]) => answer(page, now, typed, rows, day?.day));
+  const services = servicesFor(typed).map(([, answer]) => answer(page, now, typed, rows, day?.day));
   return {
     ...NOTHING,
     rows,
@@ -982,12 +994,14 @@ export function wordsFor(item: Item, typed: string, now: OrderClock): string {
 function one(page: Page, typed: string, now: OrderClock, shared: DayTyped | null = null, named = false): Found {
   const { day: theirs, size, people, open, photo, sizeWords, rest } = read(page, typed, now);
   const day = theirs ?? shared;
-  const asked = SERVICE.filter(([words]) => words.test(typed));
+  const asked = servicesFor(typed);
+  const bakedAt = asked.some(([words]) => words === BAKED_AT);
   // "How much is delivery" has its answer already.
   const services = asked.length > 1 ? asked.filter(([words]) => words !== PRICE) : asked;
   const regular = isRegular(page, typed);
-  const readyMade = page === "cakes" && rest.search(READY) >= 0;
-  let words = meant(readyMade ? rest.replace(READY, " ") : rest);
+  const atOnce = page === "cakes" && (day?.day ?? now.today) <= now.today && rest.search(READY_NOW) >= 0;
+  const readyMade = page === "cakes" && (rest.search(READY) >= 0 || atOnce);
+  let words = meant(readyMade ? rest.replace(READY, " ").replace(READY_NOW, " ") : bakedAt ? rest.replace(OUT, " ") : rest);
   // On the donuts page a dozen with no flavor is a dozen of any of them.
   if (page === "donuts" && words.length === 1 && words[0] === "dozen") words = ["donut"];
   // "Menu" and "what do you have" ask for the page they're on, and so does a day by itself.
@@ -997,7 +1011,7 @@ function one(page: Page, typed: string, now: OrderClock, shared: DayTyped | null
   const bySize = !!sizeWords || people > 0 || open;
   const soon = readyMade || (page === "cakes" && day?.day === now.today);
   /** A cake to take home, with no flavor said. */
-  const anyCake = soon && !photo && (words.length > 0 || bySize || readyMade) && words.every((word) => kindOf(word) === "cake" || (OCCASION.has(word) && /cake/i.test(rest)));
+  const anyCake = soon && !photo && (words.length > 0 || bySize || readyMade) && words.every((word) => kindOf(word) === "cake" || (OCCASION.has(word) && word !== "wedding" && (readyMade || /cake/i.test(rest))));
   const occasion = anyCake && words.some((word) => OCCASION.has(word));
   if (occasion) words = ["cake"];
   let hits = browsing ? { rows: pages[page].items, close: false } : page === "cakes" && (bySize || photo || anyCake) && words.every((word) => kindOf(word) === "cake") ? { rows: ofKind("cakes", "cake").filter(sized), close: people > 80 || (!!sizeWords && !size) } : match(page, words, rest);
@@ -1009,7 +1023,7 @@ function one(page: Page, typed: string, now: OrderClock, shared: DayTyped | null
   }
   if (services.length > 0) {
     // "Do you deliver cakes" is only about the shop. "Haupia cake, delivered" is about the haupia cake too.
-    const named = words.some((word) => !kindOf(word) || !PAGE_KINDS.has(kindOf(word)!)) || bySize || photo;
+    const named = words.some((word) => !kindOf(word) || !PAGE_KINDS.has(kindOf(word)!)) || bySize || photo || (bakedAt && words.length > 0);
     if (!named || (hits.close && services.some(([, , onlyNamed]) => onlyNamed))) hits = NONE;
   }
   // A tiered cake is made to order, so the form for one comes first.
@@ -1090,7 +1104,7 @@ function one(page: Page, typed: string, now: OrderClock, shared: DayTyped | null
   if (browsing && page === "cakes" && /\bsizes?\b/i.test(rest)) return { ...NOTHING, heading: SIZES_PRINTED, sizes: SIZES, only: true };
   const { rows, close } = hits;
   if (regular && rows.length > 0 && !notes.includes(REGULAR)) notes.push(REGULAR);
-  const understood = rows.length > 0 && !close && !ready && services.every(([words]) => words === PRICE) && (browsing || !leftOver(rest.replace(PRICE, " "), rows));
+  const understood = rows.length > 0 && !close && !ready && services.every(([words]) => words === PRICE || words === BAKED_AT) && (browsing || !leftOver(rest.replace(PRICE, " ").replace(bakedAt ? OUT : "", " "), rows));
   const heading = ready ? ready : understood ? items(rows.length) : rows.length > 0 ? CLOSEST : (notes.shift() ?? (regular ? REGULAR : NO_MATCH));
   const chosen = sizeFor(people);
   const sizes = page !== "cakes" || size || !rows.some(sized) ? [] : open || people > 80 ? SIZES : chosen ? [chosen] : ready ? SIZES.filter(({ stock }) => stock) : [];

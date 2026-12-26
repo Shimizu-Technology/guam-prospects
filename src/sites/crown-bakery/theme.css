@@ -35,6 +35,7 @@
   /* One stripe of the awning. The menu lettering uses the same measure. */
   --cb-w: calc(100vw / 4.6);
   --cb-canopy: 54px;
+  --cb-notice: 46px;
   --cb-gutter: 20px;
   --cb-pad: 72px;
 
@@ -44,17 +45,17 @@
   color: var(--ink);
   font: 400 1.125rem/1.5 var(--d-font-sans);
 }
-/* On a shorter phone the photo gives up what the words and the call button need, and no more. */
-@media (max-width: 699px) and (max-height: 820px) {
-  [data-site="crown-bakery"] {
-    --cb-bread-h: clamp(56px, 100svh - 588px, 188px);
-  }
-}
-/* A small phone still gets the call button on its first screen: less cloth, shorter photos. */
+/* A small phone still gets the call button on its first screen: less cloth, a shorter photo. */
 @media (max-width: 699px) and (max-height: 620px) {
   [data-site="crown-bakery"] {
     --cb-canopy: 40px;
     --cb-bread-h: 30px;
+  }
+}
+/* The concept line takes two rows on the narrowest phones. */
+@media (min-width: 375px) {
+  [data-site="crown-bakery"] {
+    --cb-notice: 29px;
   }
 }
 @media (min-width: 700px) {
@@ -436,8 +437,35 @@
   }
   .cb-counter .cb-photo img,
   .cb-counter .cb-photo .cb-photo-art {
-    height: calc(var(--cb-w) * 0.42 + var(--cb-bread-h, 188px));
     object-fit: cover;
+  }
+  /*
+   * On a phone the photo takes what the words and the call button leave of the first screen, so the slider under it is never cut
+   * through. It shows an edge of its band, then its heading, then all of it as far as its hours, by how tall the screen is.
+   */
+  @media (max-width: 699px) {
+    .cb-hero {
+      --top: calc(var(--cb-notice) + 62px + var(--cb-canopy) + var(--cb-w) * 1.12);
+      --peek: calc(14px + clamp(0px, (100svh - 820px) * 99, 50px) + clamp(0px, (100svh - 900px) * 99, 90px));
+      display: grid;
+      min-height: min(100svh - var(--top) - var(--peek), 600px);
+    }
+    .cb-hero-grid {
+      width: 100%;
+      grid-template-rows: 1fr auto;
+    }
+    .cb-counter {
+      min-height: calc(var(--cb-w) * 0.42 + var(--cb-bread-h, 56px));
+    }
+    .cb-counter .cb-photo {
+      position: relative;
+    }
+    .cb-counter .cb-photo img,
+    .cb-counter .cb-photo .cb-photo-art {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+    }
   }
   /* The rows of braids, above the edge of the tray. Their file is 600 px wide, so it's a window in the wall and never a full bleed. */
   .cb-counter .cb-photo img {
@@ -1059,13 +1087,6 @@
       display: none;
     }
   }
-  /* The cake's lettering is at the very top of the picture: it slides down until the cloth hangs clear of it. */
-  .cb-topped > picture > img,
-  .cb-topped > img {
-    height: calc(var(--cb-w) * 0.42 + 156px);
-    object-position: 50% 10px;
-  }
-
   .cb-nowrap {
     white-space: nowrap;
   }
@@ -1394,7 +1415,11 @@
   }
   .cb-fold h2 svg {
     margin-left: auto;
-    transition: rotate 180ms ease-out;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cb-fold h2 svg {
+      transition: rotate 180ms ease-out;
+    }
   }
   .cb-fold [aria-expanded="true"] svg {
     rotate: 180deg;
@@ -1853,10 +1878,17 @@
       align-items: start;
     }
     .cb-intro-breads,
-    .cb-intro-donuts,
-    .cb-intro-cakes {
+    .cb-intro-donuts {
       grid-template-columns: 1fr min(52%, 620px);
       gap: 48px;
+    }
+    /* The question on the left and what to do on the right, so the cakes drawn to scale come up under both. */
+    .cb-intro-cakes > div:first-child {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      column-gap: 40px;
+    }
+    .cb-intro-cakes h1 {
+      grid-row: 1 / 3;
     }
     .cb-intro > div:first-child {
       padding-bottom: 48px;
@@ -2204,10 +2236,12 @@
       font-size: 0.875rem;
     }
     .cb-intro-breads,
-    .cb-intro-donuts,
-    .cb-intro-cakes {
+    .cb-intro-donuts {
       grid-template-columns: 1fr 45%;
       gap: 36px;
+    }
+    .cb-intro-cakes {
+      padding-bottom: 32px;
     }
     /* A tall, narrow cabinet: one kind to a shelf. */
     .cb-intro .cb-loaves-out {
@@ -2272,24 +2306,16 @@
     }
     /* Short enough that the whole size chart under it, captions and all, fits the first screen. */
     .cb-intro-cakes {
-      grid-template-columns: 1fr min(44%, 480px);
-      gap: 48px;
-      padding-top: 6px;
+      grid-template-columns: 1fr;
+      padding-top: 24px;
     }
     .cb-intro-cakes > div:first-child {
-      gap: 12px;
-      padding-bottom: 24px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      gap: 14px 48px;
+      padding-bottom: 34px;
     }
     .cb-intro-cakes p {
       max-width: 44em;
-    }
-    .cb-intro-cakes .cb-lead {
-      min-height: 0;
-      margin-top: calc(var(--cb-w) * -0.42 - 6px);
-      margin-bottom: 0;
-    }
-    .cb-intro-cakes .cb-topped img {
-      object-position: 50% 34px;
     }
     .cb-group[data-drawn] li button {
       min-height: 96px;

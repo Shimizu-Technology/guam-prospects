@@ -38,9 +38,9 @@ const PICTURE = {
   slices: "Slices of dark pumpernickel and a lighter bread, fanned out on a wooden board",
 };
 
-function Row({ item, side, detail, art, usual, closest }: { item: Item; closest?: boolean; side?: string | null; detail?: string; art?: BreadArtName; usual?: string }) {
+function Row({ item, side, detail, art, usual, closest, found }: { item: Item; closest?: boolean; /** In search results, where nothing above says which menu it is on. */ found?: boolean; side?: string | null; detail?: string; art?: BreadArtName; usual?: string }) {
   const ask = useContext(AskHere);
-  const from = item.twin && `On the ${item.twin.toLowerCase()} menu`;
+  const from = found && item.twin && `On the ${item.twin.toLowerCase()} menu`;
   const notice = noticeText(item);
   const under = [from, item.options, notice?.replace(/\u00a0/g, " ") !== usual && notice].filter(Boolean).join(". ");
   return (
@@ -372,7 +372,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         <div className="cb-wrap cb-results">
           <ul className="cb-rows">
             {rows.map((item) => (
-              <Row key={item.id} item={item} detail={item.about} closest={close || undefined} />
+              <Row key={item.id} found item={item} detail={item.about} closest={close || undefined} />
             ))}
           </ul>
           {after && notes.length > 0 && <p className="cb-note">{notes.join(" ")}</p>}

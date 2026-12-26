@@ -17,6 +17,8 @@ const KNOB = 22;
 
 /** How far a finger goes before it can be a drag. A thumb scrolling the page leans 13 to 35 degrees. */
 const DRAG = 10;
+/** A drag this short that then turns up or down the page was a scroll after all. */
+const TURNED = 28;
 
 /** How far along the day a time is, 0 at 6 am and 1 at 8 pm. */
 const along = (minutes: number) => (minutes - OPENS) / (CLOSES - OPENS);
@@ -35,7 +37,7 @@ function DayRail() {
   const track = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   /** Where a finger went down and the time before it did. It's a drag once it has gone well sideways, and further that way than up or down. */
-  const press = useRef<{ x: number; y: number; dragging: boolean; before: Trial | null } | null>(null);
+  const press = useRef<{ x: number; y: number; far: number; touch: boolean; dragging: boolean; before: Trial | null } | null>(null);
 
   const name = dayName(day, now.today);
   // Before 6 the slider can only start when they open, so it says so.
@@ -74,13 +76,20 @@ function DayRail() {
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          press.current = { x: e.clientX, y: e.clientY, dragging: e.pointerType === "mouse", before: trial };
+          press.current = { x: e.clientX, y: e.clientY, far: 0, touch: e.pointerType !== "mouse", dragging: e.pointerType === "mouse", before: trial };
           if (press.current.dragging) point(e.clientX, true);
         }}
         onPointerMove={(e) => {
           const down = press.current;
           if (!down) return;
           const [across, along] = [Math.abs(e.clientX - down.x), Math.abs(e.clientY - down.y)];
+          down.far = Math.max(down.far, across);
+          // Up or down first, or right after a small start to the side: they're moving the page, whatever the finger does next.
+          if (down.touch && along >= (down.dragging ? TURNED : DRAG) && along > across && down.far < TURNED) {
+            if (down.dragging) setTrial(down.before);
+            press.current = null;
+            return;
+          }
           if (across >= DRAG && across > along) down.dragging = true;
           if (down.dragging) point(e.clientX);
         }}
@@ -278,7 +287,7 @@ export function Home() {
               See the cakes
             </Link>
           </div>
-          <Photo later name="guamcake" alt="Round cake printed with the Guam flag, edged in red piping" sizes="(max-width: 699px) 100vw, 460px" fallback={<CakeTop w={9} h={9} round />} />
+          <Photo later name="haupia" alt="Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava" sizes="(max-width: 699px) 100vw, 460px" fallback={<CakeTop w={9} h={9} round />} />
         </div>
       </section>
 

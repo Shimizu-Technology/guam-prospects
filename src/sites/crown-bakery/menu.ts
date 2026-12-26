@@ -219,7 +219,7 @@ export const custom: Item = {
   tags: "cake party",
   also:
     "custom customized personalized special design decorated theme themed picture print printed edible image character cartoon superhero princess unicorn dinosaur " +
-    "number logo company sports team flag birthday wedding anniversary graduation baby shower christening baptism baptismal communion " +
+    "number numbers name names flower flowers floral hibiscus plumeria rose roses orchid balloon balloons characters logo company sports team flag birthday wedding anniversary graduation baby shower christening baptism baptismal communion " +
     "debut quince quinceanera tier tiered spiderman spider foto christmas valentines mothers fathers easter",
 };
 const party = group("Specialty cakes", "For a party", "cakes", { photo: "guamcake" });
