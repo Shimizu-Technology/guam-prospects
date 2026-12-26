@@ -143,8 +143,8 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
       <div role="status" className="said">
         <h2 tabIndex={-1}>{headline(found)}</h2>
         {missed.length > 0 && <p>Also in your question: {missed.join(", ")}.</p>}
-        {maybe.length > 0 && <p>We can&rsquo;t tell what&rsquo;s in {maybe.length > 1 ? "these, so they’re" : "this one, so it’s"} left out: {maybe.map((b) => b.name).join(", ")}.</p>}
         {byName && <p>We&rsquo;re going by names only. Ask us what&rsquo;s in them.</p>}
+        {maybe.length > 0 && <p>We can&rsquo;t tell about {new Intl.ListFormat("en-US").format(maybe.map((b) => b.name))}, so we left them out.</p>}
       </div>
       {several && whole("Ask about all of this")}
       {help && <Answer help={help} typed={typed} />}
