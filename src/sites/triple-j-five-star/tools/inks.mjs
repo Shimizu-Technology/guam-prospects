@@ -20,10 +20,3 @@ export const BEEF = ink(["#411a10", "#743820", "#97522f", "#b56d3f"], [0.24, 0.4
 /** Juice on a fresh cut: one light tone, in small strokes. */
 export const JUICE = ink(["#dba06a"], []);
 export const RING = ink(["#5e1c1a", "#93392f", "#b25543"], [0.24, 0.6]);
-
-export const RICE = ink(["#d3c1a0", "#e8dcc3", "#f6eedd", "#fffbf3"], [0.2, 0.44, 0.7]);
-export const PLATE = ink(["#c5b190", "#e6d8bc", "#fbf3e0"], [0.3, 0.55]);
-export const RIM = ink(["#07142c", "#0f2a55", "#1b3f78"], [0.3, 0.8]);
-export const GRAVY = ink(["#240d05", "#43200c", "#653312"], [0.32, 0.72], "#c98744", 0.42);
-export const WHITE = ink(["#cdbb9c", "#ece1cb", "#fffdf6"], [0.3, 0.55]);
-export const YOLK = ink(["#c86c06", "#ee9d12", "#ffc433"], [0.3, 0.62], "#fff0bd", 0.5);

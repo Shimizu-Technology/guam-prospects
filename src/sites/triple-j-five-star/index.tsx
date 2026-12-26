@@ -1,12 +1,11 @@
 import "@fontsource/grenze/latin-800.css";
 import "@fontsource-variable/hanken-grotesk/wght.css";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
-import { ASK_ANYTHING, AskContext, useAsk, type Ask } from "./ask";
+import { AskContext, askSearch, useAsk, type Ask } from "./ask";
 import { AskSales } from "./AskSales";
 import { BASE, SERIES, SLUG } from "./data";
-import { heard } from "./island";
 import { AskPage } from "./pages/AskPage";
 import { CutsPage } from "./pages/Cuts";
 import { HomePage } from "./pages/Home";
@@ -29,7 +28,7 @@ function Header() {
         <nav aria-label="Main">
           <NavLink to={`${BASE}/cuts`}>
             <span>
-              Cuts<span> and brands</span>
+              Cuts<span> & brands</span>
             </span>
           </NavLink>
           <NavLink to={`${BASE}/who-we-supply`} className="fs-supply-link">
@@ -51,7 +50,7 @@ function Footer() {
         {pathname.replace(/\/$/, "") !== `${BASE}/ask` && (
           <div className="fs-footer-ask">
             <p>What are you cooking?</p>
-            <button type="button" className="fs-btn" onClick={() => ask(ASK_ANYTHING)}>
+            <button type="button" className="fs-btn" onClick={() => ask(askSearch())}>
               Ask sales
             </button>
           </div>
@@ -88,10 +87,6 @@ const ICON = `data:image/svg+xml,${encodeURIComponent(
 
 export default function FiveStarSite() {
   const [ask, setAsk] = useState<Ask | null>(null);
-  const open = useCallback((next: Ask) => {
-    if (next.island) heard(next.island);
-    setAsk(next);
-  }, []);
   const { pathname } = useLocation();
   useEffect(() => setAsk(null), [pathname]);
   useEffect(() => {
@@ -103,7 +98,7 @@ export default function FiveStarSite() {
   }, []);
 
   return (
-    <AskContext.Provider value={open}>
+    <AskContext.Provider value={setAsk}>
       <Routes>
         <Route index element={<Page><HomePage /></Page>} />
         <Route path="cuts" element={<Page title="Cuts and brands"><CutsPage /></Page>} />

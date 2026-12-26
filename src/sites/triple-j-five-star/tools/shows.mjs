@@ -1,6 +1,13 @@
-/** One search result as a short line: "=" for matches, "~" for closest. */
+/** One search result as a short line: "=" when every word was a name here, "~" for the closest, "+" for more that come close. */
 export const shows = (a) =>
-  [a.named.length && `= ${a.named.join(" ")}`, a.closest.length && `~ ${a.closest.join(" ")}`, !a.rows.length && "none", a.unsure && "can't tell", a.island && `on ${a.island}`, a.see && `see ${a.see}`].filter(Boolean).join("; ");
-export const LINE = "\nCan you help with this?";
-/** The message, or how it carries their own text. */
-export const says = (q, text) => (text === q ? "as typed" : text === q + LINE ? "as typed, then the line" : text);
+  [
+    a.named.length + a.closest.length > 0 && (a.whole ? `= ${a.named.join(" ")}${a.closest.length ? ` + ${a.closest.join(" ")}` : ""}` : `~ ${[...a.named, ...a.closest].join(" ")}`),
+    a.missing && `no video: ${a.missing}`,
+    a.named.length + a.closest.length === 0 && !a.missing && "none",
+    a.start && "start from the ten",
+    a.unsure && "can't tell",
+    a.island && `on ${a.island}`,
+    a.see && `see ${a.see}`,
+  ]
+    .filter(Boolean)
+    .join("; ");

@@ -1,4 +1,6 @@
 /** Small things worth remembering for one visit. Private windows can refuse storage, so memory comes first. */
+/** What's in the search box on the cuts page. */
+export const SEARCH = "five-star-search";
 const memory = new Map<string, string>();
 
 export function kept(key: string): string | null {

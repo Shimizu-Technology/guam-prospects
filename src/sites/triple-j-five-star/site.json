@@ -3,9 +3,18 @@
   "slug": "triple-j-five-star",
   "businessName": "Triple J Five Star Wholesale Foods",
   "shortName": "Triple J Five Star",
-  "routes": ["", "cuts", "who-we-supply", "ask", "not-here"],
+  "routes": [
+    "",
+    "cuts",
+    "who-we-supply",
+    "ask",
+    "not-here"
+  ],
   "structure": "dish-to-cut-stages",
-  "preloadFonts": ["grenze-latin-800-normal", "hanken-grotesk-latin-wght-normal"],
+  "preloadFonts": [
+    "grenze-latin-800-normal",
+    "hanken-grotesk-latin-wght-normal"
+  ],
   "theme": {
     "navy": "#0B1E3F",
     "deep": "#07142C",
@@ -21,19 +30,37 @@
       "alt": "Two chefs in tall white hats carve a seared beef tenderloin at a wooden board",
       "sizes": "100vw"
     },
-    "series": {
-      "image": "brisket",
-      "alt": "A gloved hand beside smoked brisket under dark bark, on a wooden board",
-      "sizes": "(min-width: 1000px) 60vw, 100vw"
+    "stills": {
+      "tomahawk-grilled": "A chef lifts a grilled tomahawk steak by its long bone, over the flames",
+      "tomahawk-raw": "The same chef holds two raw tomahawk steaks on a wooden board",
+      "brisket-smoked": "Smoked brisket under dark bark, cut open on a wooden board",
+      "brisket-raw": "A whole raw brisket on a cutting board",
+      "strip-grilled": "Marinated strip loin on a smoking grill",
+      "strip-raw": "A raw strip loin on a cutting board, with a knife along its edge",
+      "ribs-carved": "Thick pink slices of a two-bone tomahawk, with its long bones, on a wooden board",
+      "row-tenderloin": "Slices of beef Wellington",
+      "row-brisket": "Smoked brisket",
+      "row-tomahawk": "A raw tomahawk steak",
+      "row-patties": "A raw beef patty",
+      "row-ribeye": "Two ribeye steaks on a flat grill",
+      "row-rib-roast": "A raw ribeye roast",
+      "row-strip": "A raw strip loin",
+      "row-tri-tip": "Tri-tip, charred and sliced",
+      "row-t-bone": "T-bone, grilled and sliced on a wooden board",
+      "row-short-rib": "Small plates of braised short rib"
     }
   },
   "signatureMoment": {
     "heading": "The plate, then the case",
     "story": "A gold star pulls a gold line across each dish, and the raw cut takes its place. Asking sales about it is one tap at any point.",
-    "still": "The gold line rests partway across, with the dish on one side and the first of the raw cut on the other."
+    "still": "The gold line rests at the edge of the food, with the whole dish on one side and the start of the raw cut on the other."
   },
   "system": {
     "name": "Dish, cut, question",
-    "steps": ["The dish", "The cut", "Ask sales"]
+    "steps": [
+      "The dish",
+      "The cut",
+      "Ask sales"
+    ]
   }
 }

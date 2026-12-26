@@ -19,8 +19,6 @@ export interface Cut {
   /** How it reads mid-sentence. */
   said: string;
   dishes: Dish[];
-  /** A choice the videos show, so sales can answer in one go. */
-  choice?: string;
 }
 
 export interface Brand {
@@ -28,7 +26,7 @@ export interface Brand {
   id: string;
   /** Written the way the parent company's page writes it. */
   name: string;
-  /** The name in front of a product: "Hormel bacon", "Nathan’s hot dogs". */
+  /** The name people use for it. */
   short: string;
   /** What to ask for when only the name was given. Without it, the question is which products there are. */
   itself?: string;
@@ -69,7 +67,6 @@ export const CUTS: Cut[] = [
       { name: "Grilled tomahawk", watch: episode("wma4lj4kbqk") },
       { name: "Two-bone tomahawk", watch: episode("tTO-bmGQ7bo") },
     ],
-    choice: "One bone or two?",
   },
   { kind: "cut", id: "patties", name: "Beef patties", said: "beef patties", dishes: [{ name: "Loco moco", watch: episode("bPvfLFFRBkU") }] },
   { kind: "cut", id: "ribeye", name: "Ribeye", said: "ribeye", dishes: [{ name: "Teppanyaki", watch: episode("qBeaEvcKcXk") }] },
@@ -77,7 +74,7 @@ export const CUTS: Cut[] = [
   { kind: "cut", id: "strip", name: "Strip loin", said: "strip loin", dishes: [{ name: "Strip loin, kalbi style", watch: episode("EeUD04PYsnE") }] },
   { kind: "cut", id: "tri-tip", name: "Tri-tip", said: "tri-tip", dishes: [{ name: "Tri-tip kalbi", watch: episode("U9Ot6Wy_HPA") }] },
   { kind: "cut", id: "t-bone", name: "T-bone", said: "T-bone", dishes: [{ name: "T-bone over live fire", watch: episode("GWgjsQkIELY") }] },
-  { kind: "cut", id: "short-rib", name: "Short rib", said: "short rib", dishes: [{ name: "Short rib bourguignon", watch: episode("MTu0ozeAbdM") }], choice: "Bone-in or boneless?" },
+  { kind: "cut", id: "short-rib", name: "Short rib", said: "short rib", dishes: [{ name: "Short rib bourguignon", watch: episode("MTu0ozeAbdM") }] },
 ];
 
 /** The thirteen names in the parent company's own list, in its order. */

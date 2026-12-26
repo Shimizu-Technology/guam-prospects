@@ -1,34 +1,28 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { TrimmedArt, type ArtName } from "../Art";
+import { Still, type StillName } from "../Art";
 import { askAbout, askFor, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
 import { BASE, BRANDS, CAB, CUTS, HEAD_OFFICE, SERIES, type Brand, type Cut, type Item } from "../data";
 import { find, type Found, type Typed } from "../find";
-import { keep, kept } from "../kept";
-
-const DRAWN: Partial<Record<string, ArtName>> = { tenderloin: "tenderloin", brisket: "brisket", tomahawk: "tomahawk-raw", patties: "patties" };
+import { keep, kept, SEARCH } from "../kept";
 
 function CutRow({ cut, typed }: { cut: Cut; typed?: Typed }) {
   const ask = useAsk();
-  const art = DRAWN[cut.id];
   return (
-    <li className="fs-cut" data-art={art && ""}>
-      <div>
-        <h3>{cut.name}</h3>
-        <p className="fs-dishes">
-          <span>Watch</span>
-          {cut.dishes.map((d) => (
-            <a key={d.watch} href={d.watch} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${d.name} on YouTube`}>
-              {d.name}
-            </a>
-          ))}
-        </p>
-      </div>
-      {art && <TrimmedArt name={art} />}
+    <li className="fs-cut">
+      <Still name={`row-${cut.id}` as StillName} className="fs-thumb" />
+      <h3>{cut.name}</h3>
       <button type="button" className="fs-ask" onClick={() => ask(askAbout(cut, typed))} aria-label={`Ask about ${cut.said}`}>
         Ask
       </button>
+      <p className="fs-dishes">
+        {cut.dishes.map((d) => (
+          <a key={d.watch} href={d.watch} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${d.name} on YouTube`}>
+            {d.name}
+          </a>
+        ))}
+      </p>
     </li>
   );
 }
@@ -47,55 +41,65 @@ function BrandRow({ item, typed }: { item: Brand; typed?: Typed }) {
   );
 }
 
-const KEY = "five-star-search";
-const [PICTURED, PLAIN] = [CUTS.filter((c) => DRAWN[c.id]), CUTS.filter((c) => !DRAWN[c.id])];
 
 /** `typed` is the search that led here, so the question carries what they asked for. */
 const Rows = ({ items, typed }: { items: Item[]; typed?: Typed }) => <ul>{items.map((i) => (i.kind === "cut" ? <CutRow key={i.id} cut={i} typed={typed} /> : <BrandRow key={i.id} item={i} typed={typed} />))}</ul>;
 
-/** The headings only count and quote. The rows show what's printed, and nothing here says what isn't. */
-const LOST = "We couldn’t match that wording.";
+/** The heading only counts, or says how close these come. It never says what an item is, or that we have it. */
 const UNSURE = "We can’t tell from here. Ask us.";
-const heading = ({ named, closest, unsure }: Found, query: string) =>
-  named.length > 0 ? `${named.length} ${named.length === 1 ? "match" : "matches"} for “${query}”` : closest.length > 0 ? `Closest matches for “${query}”` : unsure ? UNSURE : LOST;
+const CLOSE = "These come closest. Your question goes as you typed it.";
+function heading({ named, closest, whole, unsure, missing }: Found) {
+  if (named.length + closest.length === 0) return unsure ? UNSURE : missing ? `${missing} isn’t in our videos. Ask us, or start from these.` : "We couldn’t match that wording. Ask us.";
+  return whole ? `${named.length} ${named.length === 1 ? "item" : "items"}` : CLOSE;
+}
 
 function Results({ query }: { query: string }) {
   const ask = useAsk();
   const found = useMemo(() => find(query), [query]);
-  const { typed, named, closest, exact, unsure, see } = found;
+  const { typed, named, closest, whole, unsure, missing, start, see } = found;
   const some = named.length + closest.length > 0;
   return (
     <div className="fs-wrap">
       {some ? (
         <>
-          <h2 className="fs-count">{heading(found, query)}</h2>
+          <h2 className="fs-count">{heading(found)}</h2>
           {unsure && <p className="fs-diet">{UNSURE}</p>}
-          {named.length > 0 && <Rows items={named} typed={typed} />}
-          {named.length > 0 && closest.length > 0 && <h2 className="fs-more">Closest matches</h2>}
-          {closest.length > 0 && <Rows items={closest} typed={typed} />}
-          {!exact && (
-            <button type="button" className="fs-link" onClick={() => ask(askFor(typed))}>
-              Not it? Ask in your own words
-            </button>
+          <Rows items={whole ? named : [...named, ...closest]} typed={typed} />
+          {whole && closest.length > 0 && (
+            <>
+              <h2 className="fs-more">Close to it</h2>
+              <Rows items={closest} typed={typed} />
+            </>
           )}
+          <button type="button" className="fs-link" onClick={() => ask(askFor(typed))}>
+            Not it? Ask in your own words
+          </button>
         </>
       ) : (
-        <div className="fs-none">
-          <h2>{heading(found, query)}</h2>
-          <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
-            Ask us
-          </button>
-          {see === "office" && (
-            <a className="fs-link" href={HEAD_OFFICE} target="_blank" rel="noopener noreferrer">
-              Head office contact page
-            </a>
+        <>
+          <div className="fs-none">
+            <h2>{heading(found)}</h2>
+            <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
+              Ask us
+            </button>
+            {see === "office" && (
+              <a className="fs-link" href={HEAD_OFFICE} target="_blank" rel="noopener noreferrer">
+                Head office contact page
+              </a>
+            )}
+            {see === "supply" && (
+              <Link className="fs-link" to={`${BASE}/who-we-supply`}>
+                Who we supply
+              </Link>
+            )}
+          </div>
+          {start && (
+            <>
+              {!missing && <h2 className="fs-more">Or start from these</h2>}
+              <Rows items={CUTS} typed={typed} />
+            </>
           )}
-          {see === "supply" && (
-            <Link className="fs-link" to={`${BASE}/who-we-supply`}>
-              Who we supply
-            </Link>
-          )}
-        </div>
+        </>
       )}
     </div>
   );
@@ -107,7 +111,7 @@ function Count({ query }: { query: string }) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const found = query ? find(query) : undefined;
-      say(!found ? "" : heading(found, query) + (found.named.length + found.closest.length > 0 || found.unsure ? "" : " You can ask us."));
+      say(found ? heading(found) : "");
     }, 500);
     return () => window.clearTimeout(timer);
   }, [query]);
@@ -120,7 +124,7 @@ function Count({ query }: { query: string }) {
 
 export function CutsPage() {
   // Someone who looks at another page and comes back finds their search as they left it.
-  const [typed, setTyped] = useState(() => kept(KEY) ?? "");
+  const [typed, setTyped] = useState(() => kept(SEARCH) ?? "");
   const query = typed.trim();
   const bar = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -128,7 +132,7 @@ export function CutsPage() {
   const search = (next: string) => {
     typing.current = true;
     setTyped(next);
-    keep(KEY, next);
+    keep(SEARCH, next);
   };
   // Searching from halfway down the list starts the answers right under the bar, not behind it.
   useLayoutEffect(() => {
@@ -190,11 +194,9 @@ export function CutsPage() {
           <div className="fs-wrap fs-columns">
             <section aria-labelledby="cuts">
               <h2 id="cuts">
-                <BrandName name={CAB} /> cuts, and what chefs made with them
+                <BrandName name={CAB} /> cuts, and what to watch chefs make with them
               </h2>
-              <Rows items={PICTURED} />
-              <h2 className="fs-more">Six more from the series</h2>
-              <Rows items={PLAIN} />
+              <Rows items={CUTS} />
             </section>
             <section aria-labelledby="brands">
               <h2 id="brands">Brands</h2>

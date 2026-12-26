@@ -1,17 +1,17 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { getPrivateImage } from "../../../lib/privateAssets";
-import { Art, Spread } from "../Art";
+import { Art, Spread, Still, type StillName } from "../Art";
 import { askAbout, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
-import { CutStage, StageText, Way } from "../CutStage";
+import { CutStage, StageText } from "../CutStage";
 import { BASE, BRANDS, CAB, cutById, SLUG } from "../data";
 import site from "../site.json";
 import { Star } from "../Star";
 
 const { hero } = site.imagery;
-const TWO_BONE = cutById("tomahawk").dishes.find((d) => d.name.startsWith("Two"))?.watch;
+const FILMED = getPrivateImage(SLUG, hero.image) !== null;
 
 function Opening() {
   const [at, setAt] = useState(0);
@@ -23,30 +23,27 @@ function Opening() {
         onAt={setAt}
         label="Tenderloin, from the dish to the raw cut"
         says={["The carved dish, and the start of the raw cut", "Half dish, half raw cut", "The raw tenderloin", "raw cut"]}
-        way={<Way phone="up" wide="right" />}
         dish={
-          <>
-            <SitePhoto
-              slug={SLUG}
-              name={hero.image}
-              mobileName={hero.mobileImage}
-              alt={hero.alt}
-              sizes={hero.sizes}
-              priority
-              className="fs-photo"
-              fallback={<Spread lazy={false} />}
-            />
-            <p className="fs-credit">Hyatt Regency Guam chefs, Meat Minutes</p>
-          </>
+          <SitePhoto
+            slug={SLUG}
+            name={hero.image}
+            mobileName={hero.mobileImage}
+            alt={hero.alt}
+            sizes={hero.sizes}
+            priority
+            className="fs-photo"
+            fallback={<Spread lazy={false} />}
+          />
         }
         under={<Art name="tenderloin" className="fs-fixed" lazy={false} />}
+        credit={FILMED && "Hyatt Regency Guam chefs, Meat Minutes"}
       >
         <StageText
           className="fs-text"
           turned={turned}
           cut={cutById("tenderloin")}
           see="See it raw"
-          back={getPrivateImage(SLUG, hero.image) ? "See the chefs" : "See the dishes"}
+          back={FILMED ? "See the chefs" : "See the dishes"}
           onTurn={() => setAt(turned ? 0 : 1)}
           before={
             <>
@@ -71,32 +68,68 @@ function Opening() {
   );
 }
 
-function Brisket() {
+/** A dish from the series on one side of the line, and the same cut raw on the other. */
+function Pair({ id, of, name, side, label, says, see, back, before, after }: { id: "tomahawk" | "brisket" | "strip"; of: [dish: StillName, raw: StillName]; name: string; side: "left" | "right"; label: string; says: [string, string, string, string]; see: string; back: string; before: ReactNode; after: ReactNode }) {
   const [at, setAt] = useState(0);
   const turned = at > 0.5;
   return (
-    <section className="fs-brisket" aria-label="Brisket">
-      <CutStage
+    <section className={`fs-show fs-${id}`} aria-label={name}>
+      <CutStage side={side} at={at} onAt={setAt} label={label} says={says} dish={<Still name={of[0]} />} under={<Still name={of[1]} />} credit={getPrivateImage(SLUG, of[0]) !== null && "Meat Minutes"} />
+      <StageText className="fs-show-text" turned={turned} cut={cutById(id)} see={see} back={back} onTurn={() => setAt(turned ? 0 : 1)} before={before} after={after} />
+    </section>
+  );
+}
+
+const Watch = ({ id, dish, children }: { id: string; dish: string; children: ReactNode }) => (
+  <a href={cutById(id).dishes.find((d) => d.name === dish)?.watch} target="_blank" rel="noopener noreferrer">
+    {children}
+  </a>
+);
+
+function Pairs() {
+  return (
+    <>
+      <Pair
+        id="tomahawk"
+        of={["tomahawk-grilled", "tomahawk-raw"]}
+        name="Tomahawk"
         side="right"
-        at={at}
-        onAt={setAt}
-        label="Brisket, from smoked to raw"
-        says={["Smoked and sliced", "Half smoked, half raw", "Raw", "raw"]}
-        way={<Way phone="up" wide="left" />}
-        dish={<Art name="brisket-smoked" className="fs-fixed" />}
-        under={<Art name="brisket" className="fs-fixed" />}
-      >
-        <StageText
-          className="fs-text"
-          turned={turned}
-          cut={cutById("brisket")}
+        label="Tomahawk, from grilled to raw"
+        says={["Grilled", "Half grilled, half raw", "Raw", "raw"]}
+        see="See it raw"
+        back="See it grilled"
+        before={
+          <>
+            <h2>Grilled tomahawk</h2>
+            <p>
+              {CAB}, over an open flame.{" "}
+              <Watch id="tomahawk" dish="Grilled tomahawk">
+                Watch the grilled tomahawk
+              </Watch>
+            </p>
+          </>
+        }
+        after={
+          <>
+            <h2>Tomahawk</h2>
+            <p>{CAB}, on its long rib bone.</p>
+          </>
+        }
+      />
+      <div className="fs-two">
+        <Pair
+          id="brisket"
+          of={["brisket-smoked", "brisket-raw"]}
+          name="Brisket"
+          side="right"
+          label="Brisket, from smoked to raw"
+          says={["Smoked", "Half smoked, half raw", "Raw", "raw"]}
           see="See it raw"
           back="See it smoked"
-          onTurn={() => setAt(turned ? 0 : 1)}
           before={
             <>
               <h2>Smoked brisket</h2>
-              <p>{CAB}, seasoned, slow-smoked and sliced.</p>
+              <p>{CAB}, seasoned and slow-smoked.</p>
             </>
           }
           after={
@@ -106,92 +139,33 @@ function Brisket() {
             </>
           }
         />
-      </CutStage>
-    </section>
-  );
-}
-
-function Tomahawk() {
-  const [at, setAt] = useState(0);
-  const turned = at > 0.5;
-  return (
-    <section className="fs-half fs-tomahawk" aria-label="Tomahawk">
-      <CutStage
-        both
-        at={at}
-        onAt={setAt}
-        label="Tomahawk, from raw to seared"
-        says={["Raw", "Half raw, half seared", "Seared", "seared"]}
-        way="right"
-        dish={<Art name="tomahawk-raw" className="fs-fixed" />}
-        under={<Art name="tomahawk-seared" className="fs-fixed" />}
-      />
-      <StageText
-        className="fs-half-text"
-        turned={turned}
-        cut={cutById("tomahawk")}
-        see="See it seared"
-        back="See it raw"
-        onTurn={() => setAt(turned ? -1 : 1)}
-        before={
-          <>
-            <h2>Tomahawk</h2>
-            <p>{CAB}, on its long rib bone.</p>
-          </>
-        }
-        after={
-          <>
-            <h2>Tomahawk</h2>
-            <p>
-              {CAB}, off the grill.{" "}
-              <a href={TWO_BONE} target="_blank" rel="noopener noreferrer">
-                Watch the two-bone tomahawk
-              </a>
-            </p>
-          </>
-        }
-      />
-    </section>
-  );
-}
-
-function LocoMoco() {
-  const [at, setAt] = useState(0);
-  const turned = at > 0.5;
-  return (
-    <section className="fs-half fs-loco" aria-label="Loco moco">
-      <CutStage
-        side="right"
-        at={at}
-        onAt={setAt}
-        label="Loco moco, from the plate to the raw patties"
-        says={["The plate", "Half plate, half raw patties", "The raw patties", "raw patties"]}
-        way="up"
-        dish={<Art name="loco-moco" className="fs-fixed" />}
-        under={<Art name="loco-raw" className="fs-fixed" />}
-      />
-      <StageText
-        className="fs-half-text"
-        turned={turned}
-        cut={cutById("patties")}
-        thing="patties"
-        see="See the patties"
-        back="See the plate"
-        onTurn={() => setAt(turned ? 0 : 1)}
-        before={
-          <>
-            <h2>Loco moco</h2>
-            <p>{CAB} patties under gravy and a fried egg, with rice.</p>
-          </>
-        }
-        after={
-          <>
-            <h2>Beef patties</h2>
-            <p>{CAB}, before the gravy goes on.</p>
-          </>
-        }
-      />
-    </section>
+        {/* There's no drawing of this one, so a build without the photos goes without it. */}
+        {getPrivateImage(SLUG, "strip-raw") && (
+          <Pair
+            id="strip"
+            of={["strip-grilled", "strip-raw"]}
+            name="Strip loin"
+            side="left"
+            label="Strip loin, from the grill to the raw cut"
+            says={["On the grill", "Half grilled, half raw", "Raw", "raw"]}
+            see="See it raw"
+            back="See it grilled"
+            before={
+              <>
+                <h2>Strip loin, kalbi style</h2>
+                <p>{CAB}, marinated and grilled.</p>
+              </>
+            }
+            after={
+              <>
+                <h2>Strip loin</h2>
+                <p>{CAB}, before the marinade.</p>
+              </>
+            }
+          />
+        )}
+      </div>
+    </>
   );
 }
 
@@ -239,11 +213,7 @@ export function HomePage() {
   return (
     <>
       <Opening />
-      <Brisket />
-      <div className="fs-pair">
-        <Tomahawk />
-        <LocoMoco />
-      </div>
+      <Pairs />
       <Names />
       <Who />
     </>

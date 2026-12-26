@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Art } from "../Art";
+import { Still } from "../Art";
 import { BASE } from "../data";
 
 export function MissingPage() {
@@ -11,7 +11,7 @@ export function MissingPage() {
           Find a cut or brand
         </Link>
       </div>
-      <Art name="tomahawk-raw" lazy={false} />
+      <Still name="tomahawk-raw" className="fs-missing-art" drawn="fs-missing-art" lazy={false} />
     </section>
   );
 }

@@ -1,9 +1,7 @@
-import { SitePhoto } from "../../../kit/SitePhoto";
-import { Art } from "../Art";
+import { Art, Still } from "../Art";
 import { cutById, DIVISIONS, SERIES, SLUG } from "../data";
-import site from "../site.json";
+import { getPrivateImage } from "../../../lib/privateAssets";
 
-const { series } = site.imagery;
 /** One episode for each of the first four cuts. */
 const EPISODES = [["tenderloin", 1], ["brisket", 0], ["tomahawk", 1], ["patties", 0]].flatMap(([id, n]) => cutById(id as string).dishes[n as number] ?? []);
 
@@ -12,13 +10,19 @@ export function SupplyPage() {
     <>
       <section className="fs-supply">
         <div className="fs-wrap">
-          <h1>Who we supply</h1>
-          <ul className="fs-trade">
-            <li>Hotels</li>
-            <li>Restaurants</li>
-            <li>Retail grocery stores</li>
-          </ul>
-          <p className="fs-lead">Several of the top names on Guam and Saipan are trade customers. We distribute wholesale food in various parts of Micronesia.</p>
+          <p className="fs-over">Who we supply</p>
+          <h1 className="fs-trade">
+            <span>Hotels, </span>
+            <span>Restaurants, </span>
+            <span>Retail grocery stores</span>
+          </h1>
+          <p className="fs-lead">
+            Several of the top names on Guam and Saipan are trade customers. We distribute wholesale food in various parts of Micronesia, as part of{" "}
+            <a href={DIVISIONS} target="_blank" rel="noopener noreferrer">
+              Triple J Enterprises
+            </a>
+            , founded in 1984.
+          </p>
         </div>
       </section>
       <section className="fs-military">
@@ -35,7 +39,7 @@ export function SupplyPage() {
       </section>
       <section className="fs-series">
         <div className="fs-series-pic">
-          <SitePhoto slug={SLUG} name={series.image} alt={series.alt} sizes={series.sizes} className="fs-series-photo" fallback={<Art name="brisket-smoked" className="fs-series-art" />} />
+          {getPrivateImage(SLUG, "ribs-carved") ? <Still name="ribs-carved" className="fs-series-photo" /> : <Art name="tomahawk-grilled" className="fs-series-art" />}
         </div>
         <div className="fs-series-text">
           <h2>Meat Minutes</h2>
@@ -52,17 +56,6 @@ export function SupplyPage() {
           <a className="fs-link" href={SERIES} target="_blank" rel="noopener noreferrer">
             Every episode on YouTube
           </a>
-        </div>
-      </section>
-      <section className="fs-parent">
-        <div className="fs-wrap">
-          <p>
-            Five Star is part of{" "}
-            <a href={DIVISIONS} target="_blank" rel="noopener noreferrer">
-              Triple J Enterprises
-            </a>
-            , founded in 1984.
-          </p>
         </div>
       </section>
     </>

@@ -1,6 +1,4 @@
 import { FACE, FAT, RAW } from "./inks.mjs";
-import { grindBump, grindSurface } from "./grind.mjs";
-import { locoMoco, locoRaw } from "./loco-moco.mjs";
 import { clamp, dot, ellipsoid, fbm, noise, norm, smax, smin, smoothstep } from "./math.mjs";
 import { marbling } from "./photo.mjs";
 import { ROASTS } from "./roasts.mjs";
@@ -31,7 +29,7 @@ function loinBody([x, y, z]) {
 }
 const loinCut = ([x, y, z]) => (x - 1.02) * LOIN_FACE[0] + y * LOIN_FACE[1] + z * LOIN_FACE[2];
 /** One filet, cut from the head and leaning back against nothing in particular. */
-const FILET = { at: [1.53, -0.14, 0.66], n: norm([0.36, 0.72, 0.6]), r: 0.37, half: 0.15 };
+const FILET = { at: [1.53, -0.14, 0.66], n: norm([0.34, 0.62, 0.71]), r: 0.41, half: 0.13 };
 const FILET_U = norm([FILET.n[2], 0, -FILET.n[0]]);
 const FILET_V = [FILET.n[1] * FILET_U[2] - FILET.n[2] * FILET_U[1], FILET.n[2] * FILET_U[0] - FILET.n[0] * FILET_U[2], FILET.n[0] * FILET_U[1] - FILET.n[1] * FILET_U[0]];
 function filetSpace([x, y, z]) {
@@ -45,7 +43,7 @@ function filet(p) {
   const [u, v, w] = filetSpace(p);
   const d2 = filetEdge(u, v);
   const dy = Math.abs(w) - FILET.half;
-  const q = 0.055;
+  const q = 0.028;
   return Math.hypot(Math.max(d2 + q, 0), Math.max(dy + q, 0)) + Math.min(Math.max(d2 + q, dy + q), 0) - q;
 }
 const eye = await marbling({ file: "ribeye.jpg", middle: [575, 425], radius: 235, lean: 52, white: 200 });
@@ -58,7 +56,7 @@ function grain(u, v, edge, seed, size) {
   // The thin seam between the two muscles.
   const seam = Math.abs(Math.hypot(u * 0.94 + 0.03, v * 1.05) - size * 0.99) < 0.009 + 0.01 * noise(u * 8, v * 8, 4) && u > 0 && v < 0;
   const fleck = eye(a, b) * smoothstep(1.02, 0.86, Math.hypot(a, b));
-  if (seam || fleck > 0.4) return { mat: 2, tone: 1, hatch: 0, gloss: 26, wet: 0.3 };
+  if (seam || fleck > 0.45) return { mat: 2, tone: 1, hatch: 0, gloss: 26, wet: 0.3 };
   const strand = noise(a * 26, b * 9, seed) + 0.6 * noise(a * 11, b * 24, seed + 4);
   const deep = smoothstep(-0.16, -0.02, edge);
   return { mat: 1, hatch: 0, tone: 0.8, add: 0.17 * strand + 0.3 * fbm(a * 1.6, b * 2.2, seed, 3) + 0.5 * fleck - 0.34 * deep + 0.16 * (v / size) + 0.05, gloss: 34, wet: 0.75 };
@@ -78,7 +76,7 @@ const tenderloin = {
     const body = loinBody(p);
     if (filet(p) < smax(body, loinCut(p), 0.03)) {
       const [u, v, w] = filetSpace(p);
-      if (Math.abs(w) > FILET.half - 0.045) return grain(u, v, filetEdge(u, v), 3, FILET.r);
+      if (Math.abs(w) > FILET.half - 0.024) return grain(u, v, filetEdge(u, v), 3, FILET.r);
       const fat = noise(u * 5, v * 5, w * 5) > 0.15;
       return { mat: fat ? 2 : 0, phi: w * 48 + noise(u * 4, v * 4), tone: 0.95, gloss: 30, wet: 0.5 };
     }
@@ -102,33 +100,6 @@ const tenderloin = {
   },
 };
 
-/* --------------------------------------------------------------------- patties */
-const PATTIES = [
-  [-0.62, 0.0, 0.05, 0.98, 0.03],
-  [0.72, 0.0, 0.42, 0.95, -0.02],
-  [0.08, 0.38, -0.2, 0.96, 0.05],
-];
-function patty([x, y, z], [cx, cy, cz, r, tilt]) {
-  const yy = y - cy - tilt * (x - cx) * 2;
-  const d2 = Math.hypot(x - cx, z - cz) - r - 0.035 * noise(x * 2.4 + cx, z * 2.4, cy);
-  const dy = Math.abs(yy) - 0.16;
-  const q = 0.13;
-  return Math.hypot(Math.max(d2 + q, 0), Math.max(dy + q, 0)) + Math.min(Math.max(d2 + q, dy + q), 0) - q;
-}
-const patties = {
-  width: 1100,
-  height: 644,
-  tolerance: 2.1,
-  smallest: 30,
-  camera: { eye: [0, 5.6, 6.6], target: [0.05, 0.08, 0.05], zoom: 2.3 },
-  near: 6,
-  far: 11,
-  step: 0.6,
-  inks: [RAW, FACE, FAT],
-  map: (p) => Math.min(...PATTIES.map((q) => patty(p, q))) + grindBump(...p),
-  surface: grindSurface,
-};
-
 /** The thick, cut end faces left, so it's the end that shows first beside the gold line. */
 const flip = ([x, y, z]) => [-x, y, z];
 const loinView = {
@@ -140,9 +111,6 @@ const loinView = {
 
 export const SCENES = {
   tenderloin: loinView,
-  patties,
   ...ROASTS,
   ...STEAKS,
-  "loco-moco": locoMoco,
-  "loco-raw": locoRaw,
 };

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { askAbout, useAsk } from "./ask";
 import type { Cut } from "./data";
 import { Star } from "./Star";
@@ -22,37 +22,35 @@ const within = (v: number, low: number, high: number) => Math.min(high, Math.max
 
 /**
  * The dish, the cut, and the gold line between them. `--fs-p` runs the whole stage: 0 is at rest
- * with both sides showing, 1 is all cut and, for `both`, -1 is all dish. The star is the handle.
- * It stays under the finger, the line follows at its own angle, and letting go finishes the move.
+ * with the dish whole and the cut just coming in, and 1 is all cut. The star is the handle. It stays
+ * under the finger, the line follows at its own angle, and letting go finishes the move.
  */
 export function CutStage({
   className = "",
   side = "left",
-  both = false,
   at,
   onAt,
   label,
   says,
-  way,
   dish,
   under,
+  credit,
   children,
 }: {
   className?: string;
   /** Where the second picture comes in from. */
   side?: "left" | "right";
-  both?: boolean;
   at: number;
   onAt: (next: number) => void;
   /** What the star does, for a screen reader. */
   label: string;
   /** What's showing at the start, near the middle and at the end, and what the percentage counts. */
   says: [start: string, middle: string, end: string, counts: string];
-  /** The direction on the star's tag. */
-  way: ReactNode;
   dish: ReactNode;
   /** Painted on the second side, holding still while the line passes over it. */
   under: ReactNode;
+  /** Who filmed it. */
+  credit?: string | false;
   children?: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -65,7 +63,8 @@ export function CutStage({
   const [start] = useState(at);
   // "See it raw" moves it too, and a tag pointing off the picture would be wrong.
   if (!moved && at !== start) setMoved(true);
-  const low = both ? -1 : 0;
+  /** The line leans differently on a phone, so the way the star goes is read from the page. */
+  const [rises, setRises] = useState(false);
 
   useEffect(() => {
     const el = stage.current;
@@ -74,9 +73,23 @@ export function CutStage({
     el.style.setProperty("--fs-slide", "0px");
   }, [at, held]);
 
+  useLayoutEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const look = () => {
+      const { along, across, from, to, rest, end } = layout();
+      const gone = (i: 0 | 1) => Math.abs((to - from) * along[i] + (end - rest) * across[i]);
+      setRises(gone(1) > gone(0));
+    };
+    const watch = new ResizeObserver(look);
+    watch.observe(el);
+    look();
+    return () => watch.disconnect();
+  }, []);
+
   function go(next: number) {
     setMoved(true);
-    onAt(within(next, low, 1));
+    onAt(within(next, 0, 1));
   }
 
   /** The line's angle and its stopping places, in pixels, as the stylesheet has them right now. */
@@ -84,7 +97,7 @@ export function CutStage({
     const css = getComputedStyle(rail.current as Element);
     const px = (name: string) => parseFloat(css.getPropertyValue(name));
     const turn = (px("--fs-turn") * Math.PI) / 180;
-    return { along: [Math.cos(turn), Math.sin(turn)] as Point, across: [-Math.sin(turn), Math.cos(turn)] as Point, grip: px("--fs-grip"), rest: px("--fs-rest"), end: px("--fs-end"), back: px("--fs-back") };
+    return { along: [Math.cos(turn), Math.sin(turn)] as Point, across: [-Math.sin(turn), Math.cos(turn)] as Point, grip: px("--fs-grip"), from: px("--fs-from"), to: px("--fs-to"), rest: px("--fs-rest"), end: px("--fs-end") };
   }
 
   function down(e: PointerEvent<HTMLDivElement>) {
@@ -120,12 +133,12 @@ export function CutStage({
       setHeld(true);
       el.dataset.held = "";
     }
-    const { along, across, rest, end, back } = layout();
+    const { along, across, rest, end } = layout();
     const halfWide = Math.max(0, el.clientWidth / 2 - INSET);
     const halfTall = Math.max(0, el.clientHeight / 2 - INSET);
     const spot: Point = [within(h.star[0] + moved[0], -halfWide, halfWide), within(h.star[1] + moved[1], -halfTall, halfTall)];
-    const edge = within(spot[0] * across[0] + spot[1] * across[1], end, both ? back : rest);
-    h.p = edge <= rest ? (rest - edge) / (rest - end) : -(edge - rest) / (back - rest);
+    const edge = within(spot[0] * across[0] + spot[1] * across[1], end, rest);
+    h.p = (rest - edge) / (rest - end);
     h.drift = 0.7 * h.drift - ((e.clientX - h.last[0]) * across[0] + (e.clientY - h.last[1]) * across[1]);
     h.last = [e.clientX, e.clientY];
     el.style.setProperty("--fs-p", String(h.p));
@@ -145,27 +158,24 @@ export function CutStage({
     // The last thing the finger did decides. If it had stopped, the whole drag does.
     const way = Math.abs(h.drift) > 4 ? h.drift : travel;
     if (Math.abs(travel) < 12) return;
-    const stops = both ? [-1, 0, 1] : [0, 1];
-    // A star that started beside the edge may have had no room to move. The drag still counts.
-    const stuck = Math.abs(h.p - at) < 0.02;
-    const open = stops.filter((s) => !(stuck && s === at));
-    const next = way > 0 ? open.find((s) => s > h.p - 0.02) : open.reverse().find((s) => s < h.p + 0.02);
-    go(next ?? (way > 0 ? 1 : low));
+    go(way > 0 ? 1 : 0);
   }
 
   function key(e: KeyboardEvent<HTMLDivElement>) {
-    // The same two keys do the same thing on every picture, whichever way its line leans.
+    // Up always brings the cut in. Sideways, the star goes the way of the key.
+    const across = side === "left" ? 0.25 : -0.25;
+    const other = at > 0.5 ? 0 : 1;
     const next: Record<string, number> = {
-      ArrowRight: at + 0.25,
-      ArrowLeft: at - 0.25,
+      ArrowRight: at + across,
+      ArrowLeft: at - across,
       ArrowUp: at + 0.25,
       ArrowDown: at - 0.25,
       PageUp: at + 0.5,
       PageDown: at - 0.5,
-      Home: low,
+      Home: 0,
       End: 1,
-      Enter: at > 0.5 ? low : 1,
-      " ": at > 0.5 ? low : 1,
+      Enter: other,
+      " ": other,
     };
     const to = next[e.key];
     if (to === undefined) return;
@@ -173,7 +183,7 @@ export function CutStage({
     go(to);
   }
 
-  const share = Math.round(((at - low) / (1 - low)) * 100);
+  const share = Math.round(at * 100);
   return (
     <div
       ref={stage}
@@ -194,6 +204,7 @@ export function CutStage({
           className="fs-grip"
           role="slider"
           tabIndex={0}
+          aria-orientation={rises ? "vertical" : "horizontal"}
           aria-label={label}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -205,13 +216,14 @@ export function CutStage({
           onPointerCancel={up}
           onKeyDown={key}
           onClick={() => {
-            if (!dragged.current) go(at > 0.5 ? low : 1);
+            if (!dragged.current) go(at > 0.5 ? 0 : 1);
           }}
         >
           <Star />
-          {!moved && <span aria-hidden="true">Drag {way}</span>}
+          {!moved && <span aria-hidden="true">Drag {rises ? "up" : side === "left" ? "right" : "left"}</span>}
         </div>
       </div>
+      {credit && <p className="fs-credit">{credit}</p>}
       {children}
     </div>
   );
@@ -252,15 +264,5 @@ export function StageText({ className, turned, before, after, cut, thing = cut.s
         </button>
       </div>
     </div>
-  );
-}
-
-/** The line lies flatter on a phone, so the star goes another way there. */
-export function Way({ phone, wide }: { phone: string; wide: string }) {
-  return (
-    <>
-      <span className="fs-narrow">{phone}</span>
-      <span className="fs-broad">{wide}</span>
-    </>
   );
 }
