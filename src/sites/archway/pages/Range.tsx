@@ -274,7 +274,7 @@ export function RangePage() {
             <div ref={results}>
               {box && (
                 <div className="tbs-empty" data-close={found.length + close.length > 0 || undefined} role="status">
-                  <h2>{line}</h2>
+                  <h2 data-long={line.length > 60 || undefined}>{line}</h2>
                   {unread && <p>Try a word or a size, like matcha or 5 lb.</p>}
                   {source && <p>If you need a syrup, frappe powder or tea flavor that isn’t on this list, we’ll source it for you.</p>}
                   <button type="button" className="tbs-button" onClick={() => ask(only ? askPartner(only, q) : askThis(q))}>

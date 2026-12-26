@@ -63,7 +63,12 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const start = () => spot.get(key) ?? -1;
 
   function write(next: typeof draft) {
-    if (ours && start() >= 0) spot.set(key, follow(draft.question, next.question, start(), ours.length));
+    if (ours && start() >= 0) {
+      const at = follow(draft.question, next.question, start(), ours.length);
+      // Pasted back with something on both sides of it, it's still ours when it's there once.
+      const only = next.question.indexOf(ours) === next.question.lastIndexOf(ours) ? next.question.indexOf(ours) : -1;
+      spot.set(key, at >= 0 ? at : only);
+    }
     setDraft(next);
     if (next.question === question && !Object.values(next.values).some(Boolean)) drafts.delete(key);
     else drafts.set(key, next);

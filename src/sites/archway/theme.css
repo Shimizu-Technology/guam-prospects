@@ -673,14 +673,6 @@ html:has([data-site="archway"] .tbs-drink) {
     }
   }
 
-  /* Beside the shelf's name, where there's room for both. */
-  @media (min-width: 380px) {
-    .tbs-shelf-slide {
-      margin-top: -1.5em;
-      pointer-events: none;
-    }
-  }
-
   /* ---------- Printing teaser ---------- */
   .tbs-print {
     background: var(--matcha);
@@ -948,9 +940,11 @@ html:has([data-site="archway"] .tbs-drink) {
   @media (min-width: 640px) {
     .tbs-chips {
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
       button {
-        padding-inline: 10px 12px;
+        gap: 6px;
+        padding-inline: 8px 9px;
+        font-size: 0.9375rem;
       }
     }
   }
@@ -1153,6 +1147,12 @@ html:has([data-site="archway"] .tbs-drink) {
     h2 {
       font-size: 1.9rem;
       overflow-wrap: anywhere;
+      /* A printed ingredient list runs to a few lines. */
+      &[data-long] {
+        max-width: 34em;
+        font-size: 1.4rem;
+        line-height: 1.25;
+      }
     }
     p {
       margin: 12px 0 20px;
