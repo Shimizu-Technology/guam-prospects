@@ -1,15 +1,12 @@
 import { dietRequest } from "../../kit/diet";
 import { fold, searchItems } from "../../kit/search";
-import { askAbout, type Ask } from "./ask";
 import { BREADS, BUSINESS, bread, type Bread } from "./data";
 
 /**
  * The search on the bread page.
  *
  * `find` picks which breads to show. The line over them only counts them, or says they come
- * closest. `askRow` and `askSearch` write the message, and that's always exactly what was typed.
- * The one exception is a search that is only the bread's own name: that gets the plain question
- * about price and stock.
+ * closest. It has no say in the message, which is always exactly what was typed (see `ask.ts`).
  *
  * `npm run test:american-bakery` checks both.
  */
@@ -131,22 +128,6 @@ function meant(w: string, last: boolean): string {
   // "Hot" isn't the start of "hotdog" here: "hot cross buns".
   return searchItems([...OTHER, ...VOCABULARY].filter((v) => v.length > 3 && !v.startsWith(w)), w, (v) => v)[0] ?? w;
 }
-
-/* ---------- The message ---------- */
-
-/** Only this bread's own name was typed, all of it or the part before the comma. A misspelling counts. */
-const onlyItsName = (typed: string, b: Bread) => {
-  const words = typedWords(typed).map((w) => meant(w, false)).join(" ");
-  const run = (text: string) => fold(text).replace(/ /g, "");
-  // "Hot dog rolls" finds the hot dog buns, but that isn't what they're called here.
-  return [b.name, b.name.split(",")[0]!].some((name) => typedWords(name).join(" ") === words && searchItems([run(name)], run(typed), (v) => v).length > 0);
-};
-
-/** One bread was tapped: its row, and what they typed. */
-export const askRow = (typed: string, b: Bread): Ask => (onlyItsName(typed, b) ? askAbout(b) : askAbout(b, typed.trim()));
-
-/** Nothing was tapped, so no bread is named for them. */
-export const askSearch = (typed: string): Ask => ({ title: "Ask a question", about: [], question: typed.trim() });
 
 /* ---------- Sizes ---------- */
 

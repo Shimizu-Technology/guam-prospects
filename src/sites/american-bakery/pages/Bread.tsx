@@ -3,9 +3,9 @@ import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import type { SceneName } from "../art/groupScenes";
 import { Still } from "../art/Still";
-import { askAbout, useAsk, type Ask } from "../ask";
+import { askAbout, askSearch, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
-import { askRow, askSearch, find } from "../search";
+import { find } from "../search";
 import site from "../site.json";
 
 const FIRST = 3;
@@ -49,7 +49,7 @@ function Rows({ items, typed, open }: { items: Bread[]; typed?: string; open?: (
     <ul className="ab-rows">
       {items.map((b) => (
         <li key={b.name}>
-          <button type="button" onClick={() => (open ?? ask)(typed ? askRow(typed, b) : askAbout(b))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
+          <button type="button" onClick={() => (open ?? ask)(askAbout(b, typed))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
             <strong>{b.name}</strong>
             <span>{b.pack}</span>
             <em aria-hidden="true">Ask</em>

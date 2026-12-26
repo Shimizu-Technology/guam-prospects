@@ -317,12 +317,10 @@ ask
 » pandisal
 1 item
 = Pan de Sal
-name only
 
 » crutons
 1 item
 = Croutons
-name only
 
 » 5" buns
 1 item
@@ -358,7 +356,6 @@ name only
 » wheat bread
 7 items
 = Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
-name only
 
 » do you have hot dog buns?
 2 items
@@ -505,8 +502,7 @@ We can’t tell from here. Ask us.
 ask
 
 » does the pullman have milk
-These come closest. Your question goes as you typed it.
-~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut
+We can’t tell from here. Ask us.
 ask
 
 » contains nuts?
@@ -592,7 +588,6 @@ ask
 » english muffins
 2 items
 = English Muffin, Regular | English Muffin, Wheat
-name only
 
 » pancakes
 We couldn’t match that wording. Ask us.
@@ -675,7 +670,6 @@ ask
 » cinnamon rolls
 1 item
 = Cinnamon Rolls
-name only
 
 » cinnamon bread
 These come closest. Your question goes as you typed it.
@@ -1045,7 +1039,6 @@ ask
 » roman meal
 1 item
 = Roman Meal
-name only
 
 » sungrain
 1 item
@@ -1063,12 +1056,10 @@ ask
 » pan de leche small
 1 item
 = Pan de Leche, Small
-name only
 
 » pandeleche
 3 items
 = Pan de Leche, Large | Pan de Leche, Small | Pan de Leche Bun
-name only
 
 » leche
 3 items
@@ -1094,12 +1085,10 @@ ask
 » stick bun
 1 item
 = Stick Bun
-name only
 
 » butter toast
 1 item
 = Butter Toast
-name only
 
 » star roll
 1 item
@@ -1116,7 +1105,6 @@ name only
 » apple turn over
 1 item
 = Apple Turnover
-name only
 
 » custard
 1 item
@@ -1129,7 +1117,6 @@ name only
 » pie crust
 1 item
 = Pie Crust
-name only
 
 » pie shells
 1 item
@@ -1146,17 +1133,14 @@ name only
 » foccacia
 1 item
 = Focaccia
-name only
 
 » focacia
 1 item
 = Focaccia
-name only
 
 » cinamon rolls
 1 item
 = Cinnamon Rolls
-name only
 
 » piza
 We couldn’t match that wording. Ask us.
@@ -1223,7 +1207,6 @@ ask
 » wheat dinner rolls
 1 item
 = Wheat Dinner Roll
-name only
 
 » white dinner rolls
 These come closest. Your question goes as you typed it.
@@ -1272,7 +1255,6 @@ ask
 » pumkin pie
 1 item
 = Pumpkin Pie
-name only
 
 » brioch buns
 We couldn’t match that wording. Ask us.
@@ -1281,17 +1263,14 @@ ask
 » tarro rolls
 1 item
 = Taro Rolls
-name only
 
 » cinnamin rolls
 1 item
 = Cinnamon Rolls
-name only
 
 » pan de sall
 1 item
 = Pan de Sal
-name only
 
 » frech toast
 These come closest. Your question goes as you typed it.
@@ -1305,7 +1284,6 @@ ask
 » english mufin
 2 items
 = English Muffin, Regular | English Muffin, Wheat
-name only
 
 » sesame hot dog buns
 We can’t tell from here. Ask us.
@@ -1426,12 +1404,10 @@ ask
 » apple turnover
 1 item
 = Apple Turnover
-name only
 
 » croutons
 1 item
 = Croutons
-name only
 
 » 6 to a pack buns
 7 items
@@ -1448,12 +1424,10 @@ name only
 » pulman
 8 items
 = Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
-name only
 
 » focachia
 1 item
 = Focaccia
-name only
 
 » brioshe
 1 item
@@ -1474,12 +1448,10 @@ name only
 » breadcrums
 1 item
 = Bread Crumbs
-name only
 
 » crotouns
 1 item
 = Croutons
-name only
 
 » pumkin
 1 item
@@ -1488,12 +1460,10 @@ name only
 » pan desal
 1 item
 = Pan de Sal
-name only
 
 » pan de lece
 3 items
 = Pan de Leche, Large | Pan de Leche, Small | Pan de Leche Bun
-name only
 
 » sourdoh
 1 item
@@ -1605,7 +1575,6 @@ ask
 » wheat hotdog buns
 1 item
 = Wheat Hot Dog Buns
-name only
 
 » poppy seed buns
 These come closest. Your question goes as you typed it.
@@ -2138,12 +2107,10 @@ ask
 » WHEAT BREAD!!!
 7 items
 = Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
-name only
 
 » hot-dog buns
 2 items
 = Hot Dog Buns | Wheat Hot Dog Buns
-name only
 
 » burger buns 4 inch
 These come closest. Your question goes as you typed it.
@@ -2377,7 +2344,6 @@ ask
 » texas toats
 3 items
 = Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
-name only
 
 » cinammon role
 1 item
@@ -2557,12 +2523,10 @@ ask
 » pandasal
 1 item
 = Pan de Sal
-name only
 
 » pandesal
 1 item
 = Pan de Sal
-name only
 
 » 100 buns
 These come closest. Your question goes as you typed it.
@@ -2676,12 +2640,10 @@ ask
 » wheat hamburger buns
 1 item
 = Wheat Hamburger Buns
-name only
 
 » wheat hot dog buns
 1 item
 = Wheat Hot Dog Buns
-name only
 
 » wheat english muffins
 1 item
@@ -2690,7 +2652,6 @@ name only
 » wheat japanese pullman
 2 items
 = Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
-name only
 
 » whole wheat pullman
 These come closest. Your question goes as you typed it.
@@ -2755,7 +2716,6 @@ ask
 » sourdough loaf
 1 item
 = Sourdough Loaf
-name only
 
 » sourdough uncut loaf
 These come closest. Your question goes as you typed it.
@@ -3087,12 +3047,10 @@ ask
 » hamburgr buns
 4 items
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-name only
 
 » sourdoh loaf
 1 item
 = Sourdough Loaf
-name only
 
 » raisen bread
 1 item
@@ -3101,7 +3059,6 @@ name only
 » texas tost
 3 items
 = Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
-name only
 
 » roman meal 10 loaves
 These come closest. Your question goes as you typed it.

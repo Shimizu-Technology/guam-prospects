@@ -5,6 +5,8 @@ export interface Ask {
   title: string;
   about: [string, string][];
   question: string;
+  /** A question they can add with one tap, when the box opens with what they typed. */
+  suggest?: string;
 }
 
 export const AskContext = createContext<(ask: Ask) => void>(() => undefined);
@@ -12,14 +14,26 @@ export const useAsk = () => useContext(AskContext);
 
 const NOT_BREAD = new Set(["crumbs", "sweet", "pies"]);
 
-/** One bread: its row, and one plain question about it. Or their own words, when they typed more than its name. */
-export const askAbout = (b: Bread, question = `${b.pack.startsWith("Ask") ? "How is this packed" : "Is this in stock"}, and what’s the wholesale price?`): Ask => ({
-  title: `Ask about ${b.name}`,
-  about: [
-    [NOT_BREAD.has(b.group) ? "Item" : "Bread", b.name],
-    ["Listed as", b.pack],
-  ],
-  question,
+/** One bread: its row, and one plain question about it. When they typed something, that's the question, and ours is only offered. */
+export const askAbout = (b: Bread, typed?: string): Ask => {
+  const plain = `${b.pack.startsWith("Ask") ? "How is this packed" : "Is this in stock"}, and what’s the wholesale price?`;
+  return {
+    title: `Ask about ${b.name}`,
+    about: [
+      [NOT_BREAD.has(b.group) ? "Item" : "Bread", b.name],
+      ["Listed as", b.pack],
+    ],
+    question: typed ?? plain,
+    suggest: typed ? plain : undefined,
+  };
+};
+
+/** The whole search as a question. Nothing was tapped, so no bread is named for them. */
+export const askSearch = (typed: string): Ask => ({
+  title: "Ask a question",
+  about: [],
+  question: typed,
+  suggest: "What does this cost wholesale, and is it in stock?",
 });
 
 export const ASK_WHOLESALE: Ask = {

@@ -626,6 +626,7 @@
     cursor: pointer;
   }
   & .ab-diet {
+    text-wrap: balance;
     margin-top: 8px;
     color: var(--soft);
     font-size: 1rem;

@@ -7,8 +7,7 @@
  *      = breads           (every word describes them, in order)
  *      ~ breads           (the closest, in order)
  *      ask                (the page also offers the whole search as a question)
- *      name only          (the first row starts with the plain question, because only its name was typed)
- * 2. Every bread's own name finds it first, with the plain question.
+ * 2. Every bread's own name finds it first.
  * 3. A diet word never shows a bread.
  * 4. A date is never a size or a count.
  * 5. The message is exactly what was typed, for every search here and every bread joined with other words.
@@ -23,19 +22,17 @@ import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bundle = await build({
-  stdin: { contents: `export { find, askRow, askSearch } from "./search"; export { askAbout } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
+  stdin: { contents: `export { find } from "./search"; export { askAbout, askSearch } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
   bundle: true,
   write: false,
   format: "esm",
   platform: "node",
 });
-const { find, askRow, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+const { find, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 
 const names = (list) => list.map((b) => b.name).join(" | ");
-const nameOnly = (typed, b) => askRow(typed, b).question === askAbout(b).question;
 const describe = (typed) => {
   const f = find(typed);
-  const first = f.breads[0] ?? f.near[0];
   return [
     `» ${typed}`,
     f.line,
@@ -43,7 +40,6 @@ const describe = (typed) => {
     f.breads.length && `= ${names(f.breads)}`,
     f.near.length && `~ ${names(f.near)}`,
     f.ask && "ask",
-    first && nameOnly(typed, first) && "name only",
   ]
     .filter(Boolean)
     .join("\n");
@@ -61,9 +57,6 @@ if (process.argv[2] === "--write") {
   process.exit(0);
 }
 
-/** Misspelled names, and a plural inside one, in `search.cases.txt`. */
-const SLIPS = new Set(["pandisal", "pandasal", "crutons", "crotouns", "foccacia", "focacia", "focachia", "cinamon rolls", "cinnamin rolls", "pumkin pie", "tarro rolls", "pan de sall", "english mufin", "pulman", "breadcrums", "pan de lece", "texas toats", "texas tost", "hamburgr buns", "sourdoh loaf", "english muffins, wheat"]);
-
 let count = 0;
 const wrong = [];
 const check = (typed, ok, why) => {
@@ -79,7 +72,7 @@ for (const block of blocks) {
   check(typed, describe(typed) === block, `Expected:\n${block}\nGot:`);
 }
 
-/* 2. Every bread, by its name and as its row prints it, comes first. Only the name alone gets the plain question. */
+/* 2. Every bread, by its name and as its row prints it, comes first. */
 const isFirst = (f, b) => {
   const got = (f.breads[0] ?? f.near[0])?.name;
   // "Pullman" and "Texas Toast" are each two loaves. The regular one is listed first.
@@ -88,9 +81,8 @@ const isFirst = (f, b) => {
 for (const b of BREADS) {
   for (const typed of [b.name, b.name.toLowerCase().replace(/,/g, ""), `${b.name} ${b.pack}`, `Do you have ${b.name.toLowerCase()}?`]) {
     const f = find(typed);
-    const alone = !typed.startsWith("Do") && !typed.endsWith(b.pack);
     const there = typed === `${b.name} ${b.pack}` ? [...f.breads, ...f.near].includes(b) : f.breads.includes(b) && isFirst(f, b);
-    check(typed, there && nameOnly(typed, b) === alone, `“${b.name}” should come first${alone ? ", with the plain question" : ""}:`);
+    check(typed, there, `“${b.name}” should come first:`);
   }
 }
 
@@ -185,23 +177,19 @@ for (const b of BREADS) {
 }
 
 /* 5. The message. Rows hold the bread that was tapped and nothing worked out from the words. */
-const letters = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/s$/, "");
-const NAMES = new Set(BREADS.flatMap((b) => [letters(b.name), letters(b.name.split(",")[0])]));
 let sent = 0;
-let plain = 0;
 for (const typed of new Set(typedAll)) {
   const f = find(typed);
   const whole = askSearch(typed);
-  if (whole.question !== typed.trim() || whole.about.length) wrong.push(`Not what was typed: ${JSON.stringify(whole)}`);
+  if (whole.question !== typed || whole.about.length || !whole.suggest) wrong.push(`Not what was typed: ${JSON.stringify(whole)}`);
   if (/match/i.test(f.line) && f.line !== "We couldn’t match that wording. Ask us.") wrong.push(`Claims a match for “${typed}”: ${f.line}`);
   sent += 1;
   for (const b of [...f.breads, ...f.near]) {
     sent += 1;
-    const a = askRow(typed, b);
-    if (JSON.stringify(a.about) !== JSON.stringify(askAbout(b).about)) wrong.push(`A row of our own for “${typed}”: ${JSON.stringify(a.about)}`);
-    if (a.question === typed.trim()) continue;
-    plain += 1;
-    if (a.question !== askAbout(b).question || !(NAMES.has(letters(typed)) || SLIPS.has(typed))) wrong.push(`Not what was typed for “${typed}”: ${a.question}`);
+    const a = askAbout(b, typed);
+    const own = askAbout(b);
+    if (JSON.stringify(a.about) !== JSON.stringify(own.about)) wrong.push(`A row of our own for “${typed}”: ${JSON.stringify(a.about)}`);
+    if (a.question !== typed || a.suggest !== own.question || own.suggest) wrong.push(`Not what was typed for “${typed}”: ${JSON.stringify(a)}`);
   }
 }
 
@@ -209,4 +197,4 @@ if (wrong.length) {
   console.error(`${wrong.slice(0, Number(process.env.SHOW ?? 40)).join("\n\n")}\n\n${wrong.length} faults in ${count} searches.`);
   process.exit(1);
 }
-console.log(`All ${count} searches find the right thing. ${sent} messages from ${new Set(typedAll).size} searches: ${plain} for a name alone, the rest exactly as typed.`);
+console.log(`All ${count} searches find the right thing. ${sent} messages from ${new Set(typedAll).size} searches, each exactly as typed.`);
