@@ -100,7 +100,7 @@ export default function Evertrade() {
             contact={{ label: "Evertrade", email: CONTACT.email, phone: CONTACT.phone }}
             messageLabel="Question from the website:"
             question={asking.question ?? PLAIN}
-            suggest={asking.suggest}
+            suggest={asking.suggest ?? (asking.question ? undefined : PLAIN)}
             onClose={closeAsk}
           />
         </div>

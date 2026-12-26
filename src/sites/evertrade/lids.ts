@@ -111,6 +111,9 @@ interface Reading {
 }
 const RIM_SIZES = new Set(PAIRS.flatMap((cup) => cup.mm ?? []));
 
+/** A material they ruled out, by the name the list prints: "no foam" is also the styrofoam container and the lid for it. */
+const madeOf = (words: string[], id: number) => words.some((word) => /^(?:foam|styrofoam|styro|plastic|paper)$/.test(word) && new RegExp(/^(?:foam|styro)/.test(word) ? "foam" : `\\b${word}\\b`, "i").test(item(id).title));
+
 /** Takes a search apart. Each cup described is a clause of its own. */
 function read(query: string): Reading {
   let text = decimal(query.replace(/(\d),(?=\d{3}\b)/g, "$1")).toLowerCase().replace(/souffl[eé]/g, "souffle").replace(/fi[nñ]adene/g, "finadene").replace(/[’']/g, "");
@@ -363,13 +366,13 @@ export function chartFor(query: string): Chart | null {
   }
   // "Which cups does C-KDL626 fit" is the chart from the lid's side.
   if (!cups.length && !sold.length) PAIRS.filter((cup) => cup.lids.some((ids) => lidCodes.some((lid) => lid.includes(ids[0]!)))).forEach(add);
-  const out = (id: number) => ask.banned.includes(id) || ask.anti.some((word) => (STYLE[word] ? STYLE[word]!(LID_KIND.get(id)!) : new RegExp(`, ${word}$`, "i").test(item(id).title)));
+  const out = (id: number) => ask.banned.includes(id) || madeOf(ask.anti, id) || ask.anti.some((word) => (STYLE[word] ? STYLE[word]!(LID_KIND.get(id)!) : new RegExp(`, ${word}$`, "i").test(item(id).title)));
   const barred = ask.anti.flatMap((word) => MATERIAL.find(([test]) => test.test(word))?.[1] ?? []);
   const brands = ask.anti.filter((word) => BRAND.test(word));
   /** The kind of lid they asked for comes first. All the others listed for the cup stay. */
   const first = (ids: number[]) => Number(!(lidCodes.some((lid) => lid.includes(ids[0]!)) || (ask.style.length > 0 && ask.style.every((word) => STYLE[word]!(LID_KIND.get(ids[0]!)!)))));
   const rows = cups
-    .filter((cup) => !barred.includes(cup.family) && !brands.some((word) => new RegExp(`\\b${word}\\b`, "i").test(item(cup.ids[0]!).title)) && cup.ids.some((id) => !ask.banned.includes(id)))
+    .filter((cup) => !barred.includes(cup.family) && !madeOf(ask.anti, cup.ids[0]!) && !brands.some((word) => new RegExp(`\\b${word}\\b`, "i").test(item(cup.ids[0]!).title)) && cup.ids.some((id) => !ask.banned.includes(id)))
     .map((cup) => ({ ...cup, ids: cup.ids.filter((id) => !ask.banned.includes(id)), lids: cup.lids.map((ids) => ids.filter((id) => !out(id))).filter((ids) => ids.length).sort((a, b) => first(a) - first(b)) }));
   // A size alone ("C-KDL516 24 oz") brings the kind of cup that lid is for first.
   const byCode = clauses.flatMap((one) => one.cups);
@@ -381,15 +384,16 @@ export function chartFor(query: string): Chart | null {
   closest ||= rows.length > 0 && ((ask.style.length > 0 && !has((id) => (/\bor\b/.test(said) ? ask.style.some.bind(ask.style) : ask.style.every.bind(ask.style))((word) => STYLE[word]!(LID_KIND.get(id)!)))) || (ask.color !== undefined && !has((id) => new RegExp(`, ${ask.color}$`, "i").test(item(id).title))));
   const shown = new Set(rows.flatMap((cup) => cup.lids.flat()));
   const lids = lidCodes.filter((ids) => !ids.some((id) => shown.has(id))).flat().map(item);
-  if (!rows.length && !sold.length) return null;
-  return { cups: rows, sold, lids, closest };
+  const left = sold.filter((one) => !madeOf(ask.anti, one.id));
+  if (!rows.length && !left.length) return null;
+  return { cups: rows, sold: left, lids, closest };
 }
 
 /** Lids asked for by their shape alone: "dome lid no hole", "black lids". */
 export function lidsOf(query: string): Item[] | null {
   const ask = read(query);
   if (!ask.lidWord || ask.clauses.length || ask.lidCodes.length || ask.odd.length || !(ask.style.length || ask.color || ask.anti.length)) return null;
-  const right = (id: number) => ask.style.every((word) => STYLE[word]!(LID_KIND.get(id)!)) && !ask.anti.some((word) => (STYLE[word] ? STYLE[word]!(LID_KIND.get(id)!) : new RegExp(`, ${word}$`, "i").test(item(id).title))) && (!ask.color || new RegExp(`, ${ask.color}$`, "i").test(item(id).title));
+  const right = (id: number) => !madeOf(ask.anti, id) && ask.style.every((word) => STYLE[word]!(LID_KIND.get(id)!)) && !ask.anti.some((word) => (STYLE[word] ? STYLE[word]!(LID_KIND.get(id)!) : new RegExp(`, ${word}$`, "i").test(item(id).title))) && (!ask.color || new RegExp(`, ${ask.color}$`, "i").test(item(id).title));
   const all = ITEMS.filter((one) => LID_KIND.has(one.id) && right(one.id));
   return all.length ? all : null;
 }
