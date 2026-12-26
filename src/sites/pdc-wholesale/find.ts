@@ -179,8 +179,8 @@ const plainly = (query: string) =>
 
 const GOING = /\b(?:deliver(?:y|ed)?|ship(?:ping|ped)?)\b/i;
 
-/** Words that can turn a sentence around, even if a listing has one ("Caramel To-go", "coming out of our ears", "hot dogs"). */
-const TURNS = new Set("go back less hold stay over was off out up not no dead bad spare ear dog".split(" "));
+/** Words that can turn a sentence around, even if a listing has one ("Caramel To-go", "coming out of our ears", "hot dogs", "Milky Way"). */
+const TURNS = new Set("go back less hold stay over was off out up not no dead bad spare ear dog way leave drop knock blow freeze dud seriously outrageous".split(" "));
 const turns = (word: string) => TURNS.has(word) || TURNS.has(word.replace(/s$/, ""));
 const known = new WeakMap<Item[], Set<string>>();
 /** Is this word about something here? Every word on the list and every one the search is ready for. */
@@ -205,9 +205,15 @@ function turnedNames(items: Item[]): RegExp[] {
     const pairs = new Set(["spare rib", "back rib", "pig ear", "corn ear", "hot dog", "corn dog"]);
     for (const { name } of items) {
       const words = name.toLowerCase().match(/[a-z]+/g) ?? [];
-      words.forEach((word, i) => turns(word) && i > 0 && pairs.add(words.slice(i - ((words[i - 1]?.length ?? 0) < 3 ? 2 : 1), i + 1).join(" ")));
+      words.forEach((word, i) => {
+        // "Drop Knock Out" is one run of them, and "Juicy" goes with it
+        if (!turns(word) || turns(words[i + 1] ?? "")) return;
+        let from = i;
+        while (from > 0 && turns(words[from] ?? "")) from -= 1;
+        pairs.add(words.slice(Math.max(0, (words[from]?.length ?? 0) < 3 ? from - 1 : from), i + 1).join(" "));
+      });
     }
-    turned.set(items, (all = [...pairs].map((pair) => new RegExp(`\\b${pair.replaceAll(" ", "[ -]?")}s?\\b`, "gi"))));
+    turned.set(items, (all = [...pairs].sort((a, b) => b.length - a.length).map((pair) => new RegExp(`\\b${pair.replaceAll(" ", "[ -]?")}s?\\b`, "gi"))));
   }
   return all;
 }

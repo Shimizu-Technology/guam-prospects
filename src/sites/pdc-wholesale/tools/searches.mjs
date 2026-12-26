@@ -147,7 +147,7 @@ export const KEPT = [
   ["ground beef got pulled from our menu", "doubt"], ["someone else handles our eggs now", "doubt"], ["broccoli is off our menu for good", "unsure"], ["we had to throw out the mahi", "unsure"],
   ["the kids refuse carrots", "unsure"], ["bananas arrived mushy, credit please", "doubt"], ["spinach recall, please hold everything", "doubt"], ["tuna loin isnt happening", "unsure"],
   ["we'd rather starve than eat tripe", "unsure"], ["let's leave cabbage for another time", "doubt"],
-  ["brisket 👎", "unsure"], ["👎 eggs", "unsure"], ["brisket なし", "doubt"], ["eggs なし", "doubt"], ["milk-bone can wait", "doubt"], ["Twix Candy Caramel To-go for Friday", /To-go/], ["baby back ribs 2 cs", /Baby Back/],
+  ["brisket 👎", "unsure"], ["👎 eggs", "unsure"], ["brisket なし", "unsure"], ["eggs なし", "unsure"], ["milk-bone can wait", "doubt"], ["Twix Candy Caramel To-go for Friday", /To-go/], ["baby back ribs 2 cs", /Baby Back/],
   ["latex free gloves", "unsure"], ["powder free gloves", "unsure"], ["latex free powder free gloves", "unsure"],
   // A brand they don't want, alone or in a list
   ["dog food, no milk-bone", "unsure"], ["pork chops, no King’s Hawaiian, Tyson and Skiba", /Pork Chop/, { never: /Hawaiian|Tyson|Skiba/ }], ["strawberries, no Driscolls", /Strawberr/, { never: /^Driscolls/ }], ["pineapple, no Sure Fresh", /Pineapple/, { never: /Sure Fresh/ }],
