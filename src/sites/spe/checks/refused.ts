@@ -1,0 +1,58 @@
+import { search } from "../find";
+import { LINES, type Line } from "../goods";
+import { readings, romaji } from "../readings";
+
+/** Ways of ruling {w} out, alone, first, last and in a list, with {x} and {y} wanted beside it. */
+const ENGLISH = ["no {w}", "{x}, no {w}", "no {w}, {x}", "{x} w/o {w}", "{x} without {w}", "{x} -{w}", "{x}, not {w}", "{x} except {w}", "{w}-free {x}", "{w}less {x}", "{x}, {y}, no {w}", "{x}, no {w}, {y}"];
+const JAPANESE = [
+  "{w}は対象外", "{w}を除く", "{w}は不要", "{w}じゃない", "{w}なし", "{w}抜き", "{w}以外", "{w}不使用", "{w}×",
+  "{w}は対象外、{x}", "{x}、{w}は対象外", "{x}、{w}は対象外、{y}", "{w}を除く{x}", "{x}（{w}を除く）", "{w}は不要、{x}のみ", "{x}、{y}、{w}は不要",
+  "{w}じゃない{x}", "{w}ではない{x}", "{w}でない{x}", "{w}じゃなくて{x}", "{w}ではなく、{x}", "{w}なしの{x}", "{x}、{w}なし", "{w}抜きの{x}", "{x}（{w}抜き）", "{w}以外の{x}", "{x}（{w}以外）", "{w}不使用の{x}", "{w}不使用{x}", "{w}フリーの{x}", "{x} -{w}", "{x}、{w}×",
+];
+const ROMAJI = ["{w} wa taishougai", "{w} wo nozoku", "{w} wa fuyou", "{w} janai", "{w} nashi", "{w} nuki", "{w} igai", "{w} fushiyou", "{x}, {w} wa fuyou", "{w} o nozoku, {x}", "{w} janakute {x}", "{x}, {y}, {w} wa iranai", "{w} nuki no {x}", "{x}, {w} nashi"];
+
+const words = (text = "") => text.split(",").map((word) => word.trim()).filter(Boolean);
+const plain = (text: string) => text.toLowerCase().normalize("NFKC").replace(/[\s|・、。’'&-]/g, "").replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+/** 昆布, こんぶ, kombu and konbu are one thing on a card in either language. */
+function written(word: string): string[] {
+  const own = plain(word);
+  const kana = readings.filter((pair) => pair.some((form) => plain(form) === own)).flatMap((pair) => pair.map(plain));
+  const all = [own, ...kana];
+  return [...new Set([...all, ...all.flatMap((form) => (/^[\u3041-\u309fー]+$/.test(form) ? romaji(form) : []))])].filter((form) => form.length > (/[a-z]/.test(form) ? 2 : 0));
+}
+const card = ({ name, short, detail }: Line) => [name, short, detail].flatMap((pair) => (pair ? [plain(pair.en), plain(pair.ja)] : []));
+const ids = (query: string) => search(query).found.map(({ line }) => line.id as string);
+
+/** Every line, every name on its card and everything in its picture, ruled out in every wording. Nothing shown may print it or picture it, or be there only because it was named. */
+export function refused(check: (group: string, what: string, got: string, want: string) => void) {
+  const script = (word: string) => (/[a-z]/i.test(word) ? "en" : "ja");
+  LINES.forEach((entry, at) => {
+    const own = [entry.name.en, entry.short.en, entry.name.ja, entry.short.ja].map((name) => name.replaceAll("|", ""));
+    const each = [...new Set([...own, ...words(entry.drawn), ...words(entry.words).filter((_, i) => i % 9 === 0)])].filter((word) => !/^(?:sugar|salt|塩|砂糖|梨|nashi)$/.test(word));
+    const wanted = (from: Line, lang: string, skip: string) => words(from.words).find((word) => script(word) === lang && word !== skip && ids(word).length > 0 && !written(word).some((form) => written(skip).some((other) => form.includes(other) || other.includes(form))));
+    for (const w of each) {
+      const lang = script(w);
+      const kana = readings.find((pair) => pair.some((form) => plain(form) === plain(w)))?.[1] ?? w;
+      const latin = lang === "ja" ? romaji(plain(kana))[0] : undefined;
+      for (const other of [entry, LINES[(at + 5) % LINES.length]!, LINES[(at + 9) % LINES.length]!]) {
+        const x = wanted(other, lang, w);
+        const y = wanted(LINES[(at + 3) % LINES.length]!, lang, w);
+        if (!x || !y) continue;
+        const allowed = new Set([...ids(x), ...ids(y)]);
+        const inRomaji = latin && latin.length > 3 && ids(latin).length ? ROMAJI.map((frame) => [frame, latin] as const) : [];
+        for (const [frame, no] of [...(lang === "en" ? ENGLISH : JAPANESE).map((text) => [text, w] as const), ...inRomaji]) {
+          const query = frame.replace("{w}", no).replace("{x}", x).replace("{y}", y);
+          const { found, other: rest } = search(query);
+          const bad = found.filter(({ line, subject }) => {
+            if (!frame.includes("{x}") || !allowed.has(line.id)) return true;
+            const forms = written(no);
+            if (forms.some((form) => card(line).some((text) => text.includes(form)))) return true;
+            return !("crate" in subject && subject.crate) && words(line.drawn).some((thing) => written(thing).some((form) => forms.includes(form)));
+          });
+          check("ruled out, every line", `"${query}" (${no})`, bad.map(({ line }) => line.id).join(" "), "");
+          check("ruled out, every line", `"${query}" keeps its words`, String("text" in rest && rest.text), query);
+        }
+      }
+    }
+  });
+}
