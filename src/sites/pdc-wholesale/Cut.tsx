@@ -137,7 +137,7 @@ export function CutPage() {
               )}
               <label className="cut-field">
                 <span>
-                  How much, and when <small>a guess is fine</small>
+                  How much, and when <small>roughly</small>
                 </span>
                 <input type="text" autoComplete="off" placeholder={kind === "meat" ? "Like 40 lb a week" : "Like 16 bags a week"} value={order.much} onChange={(e) => set({ much: e.target.value })} />
               </label>

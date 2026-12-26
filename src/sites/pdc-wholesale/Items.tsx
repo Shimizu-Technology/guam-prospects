@@ -342,21 +342,21 @@ export function ItemsPage() {
         <div ref={results} id="pdc-results" className="results" tabIndex={-1} role="group" aria-label="Results">
           <p className="results-count" role="status" data-none={(none && Boolean(query)) || undefined}>
             <span className={none && query ? "sr" : undefined}>
-            {failed
-              ? "The list didn’t load. Reload the page, or call the office."
-              : !items
-                ? "Getting the list…"
-                : topic && query
-                  ? topic.title
-                : brand
-                  ? `${brand} ${brand.includes(" and ") ? "aren’t" : "isn’t"} in the printed catalog`
-                : unsure && count === 0
-                  ? "We can’t tell from here. Ask us."
-                : query && count + near.length === 0
-                  ? `We couldn’t match that wording${where ? ` in ${where}` : ""}. Ask us.`
-                : query && (count === 0 || guess)
-                  ? `Closest matches for “${query}”${where ? ` in ${where}` : ""}`
-                : `${count} ${query ? (count === 1 ? "match" : "matches") : count === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${where ? ` in ${where}` : ""}`}
+              {failed
+                ? "The list didn’t load. Reload the page, or call the office."
+                : !items
+                  ? "Getting the list…"
+                  : topic && query
+                    ? topic.title
+                  : brand
+                    ? `${brand} ${brand.includes(" and ") ? "aren’t" : "isn’t"} in the printed catalog`
+                  : unsure && count === 0
+                    ? "We can’t tell from here. Ask us."
+                  : query && count + near.length === 0
+                    ? `We couldn’t match that wording${where ? ` in ${where}` : ""}. Ask us.`
+                  : query && (count === 0 || guess)
+                    ? `Closest matches for “${query}”${where ? ` in ${where}` : ""}`
+                  : `${count} ${query ? (count === 1 ? "match" : "matches") : count === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${where ? ` in ${where}` : ""}`}
             </span>
             {(query || filtered) && items && !(none && query) && showAll}
           </p>
