@@ -81,6 +81,8 @@ function fold(text: string): string[] {
     // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
     .replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ")
     .replace(/\bn0(?= )/g, "no").replace(/\b(?:x|s)?cept(?= [a-z])/g, "except")
+    // "no pig", "pig free", "we don't eat swine": pork. "pigs feet" reads the same in a printed name, so it still matches.
+    .replace(/\b(?:pigs?|swine|hogs?)\b/g, "pork")
     // "pork-less"
     .replace(/([a-z]{3,})-less\b/g, "$1less")
     .replace(/\bg\.\s?f\b\.?/g, "gf")
@@ -354,7 +356,9 @@ const HARMLESS = [
   /\bdo you not\b|\bwhether or not\b|\bor not\b|\bif not\b/g,
   // "すみません", "うどんはありませんか" and "醤油が足りない" order or ask; none of them refuses
   /すみません|かもしれ(?:ない|ません)|(?:あり|くれ|もらえ|いただけ|頂け|でき|出来|売って)ませんか|(?:は|が|って|も)ないですか|足り(?:ない|ません|なくて)|(?:残り|在庫が?|ストックが?)少な(?:い|く)|(?<=が|も)残り少な(?:い|く)/g,
-  /\b(?:out of|out for|out to|sold out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
+  // "お米の在庫がないので急ぎです" (we've run out), "no preference on shipping"
+  /(?:在庫|ストック)(?:が|も)(?:もう|ほとんど|まったく|全く|全然)?(?:ない|ありません|なくな\S?)(?=(?:ので|から|ため|の為|って|、|$|\s))|\bno preference\b/g,
+  /\b(?:out of|(?<!\bcount (?:me|us|him|her|them) )out for|out to|sold out|(?:try|test)(?:ing)? (?:it |them |this |these )?out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
   /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
   /\b(?:fat|sugar|suger|sugr|shugar|salt|caffeine|duty|toll|lead|acid)[\s-]free\b|\bno (?:sugar|suger|sugr|salt|fat|sodium)\b/g,
   // "hold the chicken until Friday", "forget the last email", "we already have an account"
@@ -362,6 +366,9 @@ const HARMLESS = [
   /\b(?:sick|tired) of (?:waiting|driving|calling|looking|searching|paying)\b|\bdidnt (?:get|receive|sell out)\b/g,
   // An order's notes: "no substitutions", "don't call before 8", "is shipping free", "do you have enough bacon for 200 people"
   /\b(?:no|without) (?:substitut\w*|subs|replacements?|partials?|back ?orders?|shortages?|exceptions?|signature|deposit|minimum)\b/g,
+  // "3 cases blue towels, not 2", "not 2 but 3 cases of"
+  /\bnot (?:\d+|one|two|three|four|five|six)(?= ?(?:$|[,.;]))|\bnot (?:\d+|one|two|three|four|five|six) but (?=\d|one|two|three|four|five|six)/g,
+  /\bno need (?:for |to |of )?(?:deliver\w*|shipping|ship|(?:a |an |any )?(?:receipt|invoice|call|bags?|utensils|rush|hurry|reply|quote|sample))\b/g,
   /\b(?:dont|do not) need (?:delivery|shipping|(?:a |any )?(?:receipt|invoice|bags?|utensils)\b)/g,
   /\b(?:dont|do not) (?:call|text|email|ring|knock|come|arrive|leave (?:it|them) (?:outside|out))\b/g,
   /\b(?:is|are) (?:the )?(?:shipping|delivery|samples?|parking|pick ?up) free\b/g,
@@ -378,13 +385,14 @@ const HARMLESS = [
   // "no swaps", "no invoice yet", "or salmon if you're out", "sorry, can't make it Friday", "don't drop them at the gate"
   /\b(?:no|without) (?:swaps?|swapping|(?:invoice|receipt|invoices|receipts)(?= ?(?:yet|please|pls|thanks|$|[,.;]))|fax|website)\b|\bif (?:youre|you are|theyre|its|you guys are|yall are) (?:sold )?out\b|\b(?:cant|cannot|can not) (?:decide|choose|pick (?:it |them |this )?up|make it(?! with)|come(?! near)|get there|leave work|read|open|log in|reach)\b|\b(?:dont|do not) drop (?:it|them|this|the (?:order|boxes|delivery)) (?:at|by|off)\b/g,
   /\bnot (?:too|so|super|overly) (?:thick|thin|big|small|large|sweet|salty|spicy|hard|soft|sour|oily|dark)\b/g,
+  /\bcom(?:e|es|ing) out (?:wet|cloudy|dirty|spotty|spotted|streaky|greasy|hazy|sticky|foggy|clean|white|gray|grey)\b/g,
   /\bnot only\b|\bnothing else\b|\bno name\b|\bnon[\s-]?stick\b/g,
 ];
 const SAYS_NO = new RegExp(
   "\\b(?:no|not|nope|nah|without|minus|except|excepting|exclud\\w*|omit\\w*|avoid\\w*|skip(?:s|ped|ping)?|(?:all|any(?:thing)?|every(?:thing)?) bar (?!soap|stools?|mix\\w*|food|snacks?|suppl\\w*)(?=[a-z])|off the table|had enough|(?:just|only) (?:kidding|joking)|jk|cure for|(?<=[a-z] )(?:alternatives?|substitutes?)$|lose (?!weight|track|count|power)(?=[a-z]{3,}(?: |$)(?!weight))|(?:will|would|could|might|can) (?:kill|hurt) (?:me|us|him|her|them|my|our|his|the|someone)|to the (?:hospital|emergency room)|leave (?!it|them|that|this|(?:the |my |our )?(?:order|delivery|boxes))(?:\\w+ ){1,3}at (?:the|your) (?:shop|bakery|warehouse)|never|nothing|none|neither|nor|nix|ditch|sans|hates?|dislikes?|detests?|refuse(?! (?:bags?|sacks?|bins?|liners?|containers?))\\w*|banned|forbidden|cant|cannot|dont|dnt|dosnt|doesnt|wont|isnt|arent|shouldnt|mustnt|" +
     "non[ -](?!(?:stick|fat|dairy|slip|skid|woven|alcohol\\w*|carbonated|absorbent|perishable|food|gmo|toxic|abrasive|scratch\\w*|sterile|medicated|vented|reusable|disposable|profit|military|commercial|sparkling|iodized|refillable|breakable|insulated|exclusive|stop|returnable|drip|glare|corrosive|prescription)\\b)(?=[a-z])|alternatives? (?:to|for)|substitutes? (?:to|for)|different (?:\\w+ )?(?:than|from|to)|" +
-    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing|one)? (?:\\w+ ){0,3}but|all (?:\\w+ ){0,3}but|all (?:\\w+ ){1,2}bar(?= [a-z])|unless|barring|exceptions? (?:of|for)|all the (?:\\w+ ){1,4}(?:i|we|you|they) (?:need|want|can use)|stay(?:ing)? away from|steer clear of|hold the|forget|(?:sick|tired) of|already (?:have|got|carry|stock)|(?:have|got) (?:plenty|enough)|didnt (?:sell|like|want|move|work|care)|(?<=(?:^|[,;.|] ?|with |want |need |and |have ) ?)zero (?=[a-z])|free|out|leave off|left off|take off|86(?:d| the| on)|(?<![\\d./$-] ?)86 (?!cases?|cs|ctns?|cartons?|box|boxes|bags?|bibs?|doz\\w*|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|lbs?|pounds?|kg|kilos?|oz|ounces?|gal\\w*|liters?|l|ml|ct|count|proof|more|of|x|in|inch\\w*|ft|each)(?=[a-z])|hold(?:ing)? off on|discontinu\\w*|for(?:e)?go(?:ing|es|ne)?|excl|dropping|(?<=(?:^|[,;.|]|please|now|and) ?)(?:pause|pausing|stopping|ban|banning|stop(?! by| at| in| sign| light| watch)|cut(?= the | out ))(?= [a-z])|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth|(?:the |my |our |it )?(?:\\w+ ){0,3}(?:at|by) (?:the|our|my|your) )|stop (?:sending|the|all|my|our|ordering)|replace|swap|switch(?:ing|ed)? (?:away )?from|switch|(?:done|finished|fed up|through) with|off (?:the|my|our) (?:menu|list|order)|nada|hard pass|stopped (?:using|buying|ordering|carrying|selling|stocking|serving)|(?:lose|strike|void|deduct) (?:the|that|those|all)|negative on|munga|taya|ti ya-?hu|iranai|irimasen|janai|fuyou|nozoku|nozoite|kirai|nigate|nuite|nuki|pass on|quit|prefer (?:\\w+ ){1,3}(?:to|over)|nobody|no one|save for|(?:were|we are|im|i am) good on|enough (?:\\w+ ){1,3}already|rather (?:\\w+ ){1,5}than|(?:sent|got|received) (?:\\w+ ){1,4}by mistake|scrap (?:the|that|those|all|my|our)|lay off|unacceptable|veto\\w*|deal[ -]?breakers?|(?:have|got) too (?:much|many)|(?:keep|leave) (?:\\w+ ){1,3}away|(?<=\\w )sin (?=[a-z])|ti malago|(?:keep|leave|take) (?:\\w+ ){1,3}(?:off|out)|(?<![.\\d])0 (?!trim)(?=[a-z])|(?<=[,;] ?)bar (?!soap|stools?|mix|food|snacks?|suppl)(?=[a-z])|(?<=[a-z]) x(?= ?(?:[,;|]|$))|boycott\\w*|donot|next time(?= ?(?:$|[,.;]))|walang|wala|bawal|ayaw|huwag|" +
-    "makes? \\w+ (?:sick|ill)|upsets? (?:my|his|her|their|our)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|\\? ?no\\b|(?<=[a-z]) ?[-:=] ?0(?![\\d.])|ない|ません|以外|不要|いらな|(?<=[a-z]) ?(?:なし|無し|抜き|ナシ|ﾅｼ|ヌキ)|🙅|빼고|対象外|を除|(?:では|じゃ)なく|(?<=[^\\s\\d] ?)[×✕✖❌✗✘](?! ?\\d)|^ ?[✕✖❌✗✘]|🚫|👎|🤮|🤢",
+    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing|one)? (?:\\w+ ){0,3}but|all (?:\\w+ ){0,3}but|all (?:\\w+ ){1,2}bar(?= [a-z])|unless|barring|exceptions? (?:of|for)|all the (?:\\w+ ){1,4}(?:i|we|you|they) (?:need|want|can use)|stay(?:ing)? away from|steer clear of|hold the|forget|(?:sick|tired) of|already (?:have|got|carry|stock)|(?:have|got) (?:plenty|enough)|didnt (?:sell|like|want|move|work|care)|(?<=(?:^|[,;.|] ?|with |want |need |and |have ) ?)zero (?=[a-z])|free|out|leave off|left off|take off|86(?:d| the| on)|(?<![\\d./$-] ?)86 (?!cases?|cs|ctns?|cartons?|box|boxes|bags?|bibs?|doz\\w*|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|lbs?|pounds?|kg|kilos?|oz|ounces?|gal\\w*|liters?|l|ml|ct|count|proof|more|of|x|in|inch\\w*|ft|each)(?=[a-z])|hold(?:ing)? off on|discontinu\\w*|for(?:e)?go(?:ing|es|ne)?|excl|dropping|(?<=(?:^|[,;.|]|please|now|and) ?)(?:pause|pausing|stopping|ban|banning|stop(?! by| at| in| sign| light| watch)|cut(?= the | out ))(?= [a-z])|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth|(?:the |my |our |it )?(?:\\w+ ){0,3}(?:at|by) (?:the|our|my|your) )|stop (?:sending|the|all|my|our|ordering)|replace|swap|switch(?:ing|ed)? (?:away )?from|switch|(?:done|finished|fed up|through) with|off (?:the|my|our) (?:menu|list|order)|nada|hard pass|stopped (?:using|buying|ordering|carrying|selling|stocking|serving)|(?:lose|strike|void|deduct) (?:the|that|those|all)|negative on|munga|taya|ti ya-?hu|iranai|irimasen|janai|fuyou|nozoku|nozoite|kirai|nigate|nuite|nuki|pass on|quit|prefer (?:\\w+ ){1,3}(?:to|over)|nobody|no one|save for|(?:were|we are|im|i am) good on|enough (?:\\w+ ){1,3}already|rather (?:\\w+ ){1,5}than|(?:sent|got|received) (?:\\w+ ){1,4}by mistake|scrap (?:the|that|those|all|my|our)|lay off|unacceptable|veto\\w*|deal[ -]?breakers?|(?:have|got) too (?:much|many)|(?:keep|leave) (?:\\w+ ){1,3}away|(?<=\\w )sin (?=[a-z])|ti malago|(?:keep|leave|take) (?:\\w+ ){1,3}(?:off|out)|(?<![.\\d])0 (?!trim)(?=[a-z])|(?<=[,;] ?)bar (?!(?:soaps?|stools?|mix\\w*|foods?|snacks?|suppl\\w*|glass\\w*|mats?|towels?|mops?|rags?|cloths?|sinks?|napkins?|straws?|picks?|spoons?|cadd(?:y|ies)|counters?|tops?|tools?|equipment|fridges?|coolers?|syrups?|area|staff|use|service|orders?|menu|keepers?|friends?|and|cleaners?|detergent|sanitizer)\\b)(?=[a-z])|(?<=[a-z]) x(?= ?(?:[,;|]|$))|boycott\\w*|donot|next time(?= ?(?:$|[,.;]))|walang|wala|bawal|ayaw|huwag|" +
+    "makes? \\w+ (?:sick|ill)|upsets? (?:my|his|her|their|our)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|\\? ?no\\b|(?<=[a-z]) ?[-:=] ?0(?![\\d.])|ない|ません|以外|不要|いらな|(?<=[a-z]) ?(?:なし|無し|抜き|ナシ|ﾅｼ|ヌキ)|(?<![日時分月曜朝夜いれ])は(?:もう)?(?:大丈夫|だいじょうぶ)(?:です(?!か)|(?=、|,|。| |$))|自家製(?:です|なので|だから)|(?:地元|現地|他社|他店|別の(?:店|業者))(?:で|から)(?:仕入|買|購入)|自分(?:たち)?で作|(?<=は|も)(?:結構|けっこう)(?=です|でーす| |$)|\\bkekk?ou desu|(?:やっぱり?|やはり).{1,20}だけ|(?<=^ ?|[\\s,;])!(?=[a-z]{3})|🙅|빼고|対象外|を除|(?:では|じゃ)なく|(?<=[^\\s\\d] ?)[×✕✖❌✗✘](?! ?\\d)|^ ?[✕✖❌✗✘]|🚫|👎|🤮|🤢",
   "u",
 );
 
@@ -413,8 +421,14 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");
   // "need the milk out of my walk-in", "how do we get out of the milk order"
   typed = typed.replace(/\b(?:need|want|get) (?:[\w%]+ ){1,4}out of (?=(?:my|our|the|here)\b)|\b(?:do|can) (?:we|i) get out of\b/g, "no ");
+  // "beer, take out stout", "actually take out the gin". Not "take out containers" or "do you do take out".
+  typed = typed.replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|actually|just|now|you|then) )take ?out (?=[a-z])(?!(?:contain\w*|box\w*|orders?|food|trays?|cups?|bags?|bowls?|plates?|lids?|menus?|window|packag\w*|suppl\w*|clamshells?|utensils|spoons?|forks?|cutlery|napkins?|sauces?|for|and|or|place|shop|restaurant|business|counter|stand|service|only|orders)\b)/g, "$1no ");
+  // "shrimp, no 16/20", "rice no 50#". Not "no 10 can" or "no. 5 bags": those are numbers.
+  typed = typed.replace(/\bno (?=\d[\d.]* ?(?:#|\/ ?\d|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?)\b))/g, "not no ");
   // "milk 6, ice cream 0", "coke x5, sprite x0". "Coke 0" alone may be Coke Zero.
   if (/\d/.test(typed.replace(/\b0\b/g, "")) && /[a-z)] ?x?0(?= ?(?:[,;|]|cases?\b|cs\b|and\b|$))/.test(typed.replace(/\d[\d.,]*0\b/g, "9"))) return true;
+  // "ultra san x0 oasis x2"
+  if (/[a-z)] x ?0(?![\d.])/.test(typed)) return true;
   return SAYS_NO.test(withoutHarmless(typed));
 }
 
