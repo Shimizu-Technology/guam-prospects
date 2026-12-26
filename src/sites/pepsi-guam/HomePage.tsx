@@ -1,25 +1,30 @@
+import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import { AskButton, type Ask } from "./AskButton";
 import { Counter } from "./Counter";
 import { IceBag } from "./art/IceBag";
 import { LIQUIDS } from "./art/liquids";
-import { Bay, type Spot } from "./art/Packs";
+import { Bay } from "./art/Packs";
 import { Vessel } from "./art/Vessel";
-import { BUSINESS, product } from "./data";
+import { BUSINESS, packOf, product } from "./data";
+import { LABELS } from "./art/labels";
+import { useWide } from "./useWide";
 
-const FULL: Spot[] = [{ x: 6 }, { x: 164 }, { x: 322 }];
-/** Full rows, and gaps where one was bought. */
-const BAYS: { id: string; kind: "bottle" | "can"; seed: number; spots: Spot[]; back?: number[] }[] = [
-  { id: "pepsi-20oz", kind: "bottle", seed: 5, spots: [{ x: 4 }, { x: 160 }, { x: 318 }] },
-  { id: "aw-root-beer-20oz", kind: "bottle", seed: 9, spots: [{ x: 14 }, { x: 310 }], back: [90, 168, 246] },
-  { id: "diet-dr-pepper-cans", kind: "can", seed: 12, spots: FULL, back: [94, 252] },
-  { id: "hawaiian-punch-cans", kind: "can", seed: 15, spots: [{ x: 10 }, { x: 318 }], back: [88, 168, 248] },
+/** What stands on the shelf, left to right. */
+const BAYS: { id: string; kind: "bottle" | "can" }[] = [
+  { id: "pepsi-20oz", kind: "bottle" },
+  { id: "dr-pepper-20oz", kind: "bottle" },
+  { id: "aw-root-beer-20oz", kind: "bottle" },
+  { id: "diet-dr-pepper-cans", kind: "can" },
+  { id: "brisk-lemon-cans", kind: "can" },
+  { id: "hawaiian-punch-cans", kind: "can" },
 ];
 
 const UNPACKED = ["gatorade", "baja-blast", "brisk-raspberry", "tropicana-punch"];
 
-/** One lit shelf of a store cooler, with the names where the shelf tags go. */
+/** One lit shelf of a store cooler, with a tag in the strip under each drink. */
 function CoolerShelf({ onAsk }: { onAsk: Ask }) {
+  const across = useWide() ? 2 : 3;
   return (
     <section className="pg-cooler" aria-labelledby="pg-cooler-title">
       <div className="pg-wrap pg-cooler-words">
@@ -30,25 +35,30 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
       </div>
       <ul className="pg-shelfrow">
         <li className="pg-bay-more" aria-hidden="true">
-          <Bay kind="bottle" label="pepsi" seed={6} spots={FULL} />
+          <Bay kind="bottle" label="pepsi" seed={6} across={2} />
+          <div className="pg-edge" />
         </li>
-        {BAYS.map(({ id, kind, seed, spots, back }) => {
+        {BAYS.map(({ id, kind }, i) => {
           const item = product(id);
+          const { size, count } = packOf(item);
           return (
             <li key={id}>
-              <Bay kind={kind} label={item.label!} seed={seed} spots={spots} back={back} />
-              <div className="pg-tag">
-                <p>
+              <Bay kind={kind} label={item.label!} seed={5 + i * 3} across={across} />
+              <div className="pg-edge">
+                <div className="pg-tag" style={{ "--c": LABELS[item.label!].color } as CSSProperties}>
                   <strong>{item.name}</strong>
-                  <span>{item.detail}</span>
-                </p>
-                <AskButton item={item} onAsk={onAsk} line />
+                  <p>
+                    <span>{size},</span> <span>{count}</span>
+                  </p>
+                  <AskButton item={item} onAsk={onAsk} />
+                </div>
               </div>
             </li>
           );
         })}
         <li className="pg-bay-more" aria-hidden="true">
-          <Bay kind="can" label="hawaiianPunch" seed={17} spots={FULL} />
+          <Bay kind="can" label="hawaiianPunch" seed={17} across={2} />
+          <div className="pg-edge" />
         </li>
       </ul>
       <div className="pg-wrap pg-cooler-more">
@@ -95,10 +105,10 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Bottled or packaged on Guam.</h2>
-            <p>Our March 2026 Guam Product Seal listing names locally bottled and packaged soft drinks, Chamorro Punch, tea and water.</p>
+            <p>Our March 2026 Guam Product Seal listing names locally bottled or packaged soft drinks, Chamorro Punch, tea and water.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="chamorro-punch" seed={3} say="On that March listing. Ask how it comes." onAsk={onAsk} />
+            <OnShelf id="chamorro-punch" seed={3} say="Ask which sizes it comes in." onAsk={onAsk} />
             <OnShelf id="chamorro-cha" seed={11} say="Launched in March 2015. Ask if it’s available." onAsk={onAsk} />
           </ul>
         </div>
@@ -109,7 +119,7 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
           </div>
           <ul className="pg-glasses">
             <OnShelf id="hanom-water" seed={21} say="Ask if it’s in, and in which sizes." onAsk={onAsk} />
-            <OnShelf id="ice" say="Ask for sizes." onAsk={onAsk} />
+            <OnShelf id="ice" say="Ask for bag sizes." onAsk={onAsk} />
           </ul>
         </div>
       </div>

@@ -116,6 +116,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
             <p>
               {drink.bagInBox ? "This box and this CO2 feed the nozzle out front." : "Ask how this base is packed."}
               <span className="pg-another"> Pick another drink.</span>
+              <span className="pg-drawn">The boxes, hoses and tank are drawings.</span>
             </p>
           ) : (
             <>

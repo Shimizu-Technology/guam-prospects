@@ -38,7 +38,7 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
 
       <section className="pg-about">
         <div className="pg-wrap pg-about-in">
-          <div>
+          <div className="pg-where">
             <h2 className="pg-title">Where we are.</h2>
             <address>
               210 Rojas Street
@@ -60,7 +60,7 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
               for yours? Ask about an account.
             </p>
           </div>
-          <div className="pg-about-far">
+          <div>
             <h2 className="pg-title">Off island.</h2>
             <p>
               Calvo Enterprises wrote in 2019 that Pepsi and Gatorade had gone out through the Marianas and on to American

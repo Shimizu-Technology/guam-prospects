@@ -9,6 +9,18 @@
   font-weight: 800;
   src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2") format("woff2");
 }
+/* Stands in while the headline face loads: the phone's own bold, set to the same width and line, so nothing runs into the wall or moves */
+@font-face {
+  font-family: "Barlow Stand-in";
+  font-weight: 800;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold"), local("Roboto Bold"), local("Roboto-Bold"),
+    local("Liberation Sans Bold");
+  size-adjust: 69%;
+  ascent-override: 145%;
+  descent-override: 29%;
+  line-gap-override: 0%;
+}
 @font-face {
   font-family: "IBM Plex Sans";
   font-style: normal;
@@ -32,7 +44,7 @@
 }
 
 [data-site="pepsi-guam"] {
-  --d-font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --d-font-display: "Barlow Condensed", "Barlow Stand-in", "Arial Narrow", sans-serif;
   --d-font-sans: "IBM Plex Sans", "Helvetica Neue", sans-serif;
 
   --blue: #12307c;
@@ -533,6 +545,10 @@
 }
 /* Behind the counter it is a button, like the boxes beside it */
 button.pg-tank {
+  /* Never under 44px to a thumb, however narrow the tank is drawn */
+  --tap: max(var(--tank), 44px);
+  left: calc(var(--tank-left) + var(--tank) - var(--tap));
+  width: var(--tap);
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -540,13 +556,14 @@ button.pg-tank {
 }
 button.pg-tank svg {
   display: block;
-  width: 100%;
+  width: var(--tank);
+  margin-left: auto;
   height: auto;
 }
 button.pg-tank::after {
   content: "";
   position: absolute;
-  inset: 0 -5px 0 -8px;
+  inset: 0 -4px 0 0;
 }
 /* The rest of its line, up to the trough */
 .pg-tank-pipe {
@@ -1076,35 +1093,33 @@ button.pg-tank::after {
 .pg-cooler-words .pg-title {
   color: var(--blue);
 }
-/* One dark cabinet: a light along the top, wire shelves, and the tags clipped under them */
+/* One dark cabinet: a light along the top, wire shelves, and a strip along each edge for the tags */
 .pg-shelfrow {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: #081329;
-  border-bottom: 12px solid #050c1c;
-}
-.pg-shelfrow::before {
-  content: "";
-  grid-column: 1 / -1;
-  height: 24px;
-  background: linear-gradient(#050c1c 0 12px, #fff 12px 19px, #cfe4fb);
+  background: #050c1c;
+  border-block: 12px solid #050c1c;
 }
 .pg-shelfrow > li {
   display: grid;
   grid-template-rows: auto 1fr;
 }
-/* The light falls from above and is gone by the shelf, the same in every bay */
+/* The light is over the drinks and gone by the shelf, the same in every bay */
 .pg-bay-art {
   display: block;
-  width: 100%;
-  aspect-ratio: 474 / 624;
-  background: linear-gradient(#cfe4fb, #7ea6d8 7%, #3c639f 20%, #1c3b70 42%, #10264e 70%, #0b1a36);
+  /* No hairline where two bays meet on a part of a pixel */
+  width: calc(100% + 1px);
+  aspect-ratio: 474 / 582;
+  background: linear-gradient(#fff 0 7px, #cfe4fb 7px, #7ea6d8 9%, #3c639f 22%, #1c3b70 44%, #10264e 72%, #0b1a36);
 }
-/* On a phone the cans have a shelf of their own, no taller than they need */
+/* On a phone the last two stand one high, so the shelf ends sooner */
 @media (max-width: 699px) {
-  .pg-bay-art[data-kind="can"] {
-    aspect-ratio: 474 / 430;
+  .pg-shelfrow > li:nth-child(n + 6) .pg-bay-art {
+    aspect-ratio: 474 / 340;
+  }
+  .pg-shelfrow > li:nth-child(n + 6) .pg-upper {
+    display: none;
   }
 }
 .pg-band-name {
@@ -1118,30 +1133,54 @@ button.pg-tank::after {
   display: none !important;
   overflow: hidden;
 }
-.pg-tag {
-  display: grid;
-  align-content: space-between;
-  justify-items: start;
-  gap: 12px;
-  margin: 0 8px 18px;
-  padding: 13px 12px 14px;
-  background: #fff;
-  box-shadow: 0 -5px 0 #dfe7f0;
+/* The strip along the front of the shelf, one length from end to end */
+.pg-edge {
+  padding: 9px 5px 10px;
+  background: linear-gradient(#f9fbfd 0 3px, #8a9ab0 3px 4px, #dfe7f0 4px 7px, #b9c6d6 8px, #d3dde8 60%, #c1cddb calc(100% - 7px), #7d8da4 calc(100% - 6px) calc(100% - 5px), #fff calc(100% - 4px) calc(100% - 2px), #60718a);
 }
-.pg-tag p {
+/* A printed tag under the strip's clear cover */
+.pg-tag {
+  position: relative;
   display: grid;
-  gap: 5px;
-  line-height: 1.25;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+  gap: 4px 6px;
+  height: 100%;
+  padding: 9px 8px 8px 10px;
+  border-top: 5px solid var(--c);
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(13 23 48 / 0.55);
 }
 .pg-tag strong {
-  font: 800 1.75rem/0.95 var(--d-font-display);
+  grid-column: 1 / -1;
+  font: 800 1.375rem/0.95 var(--d-font-display);
   text-transform: uppercase;
 }
-.pg-tag .pg-btn-line {
-  color: var(--red);
+.pg-tag p {
+  font-size: 0.9375rem;
+  line-height: 1.25;
 }
-.pg-tag .pg-btn-line:hover {
-  background: #fdeced;
+.pg-tag p > span {
+  display: inline-block;
+}
+.pg-tag .pg-btn {
+  align-self: end;
+  min-height: 44px;
+  padding: 0 11px;
+}
+/* Too narrow for the pack and the button side by side */
+@media (max-width: 374px), (min-width: 1024px) and (max-width: 1199px) {
+  .pg-tag .pg-btn {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+}
+/* The whole tag is the button */
+.pg-tag .pg-btn::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0 0;
 }
 .pg-cooler-more {
   display: grid;
@@ -1185,7 +1224,7 @@ button.pg-tank::after {
 }
 @media (min-width: 700px) {
   .pg-shelfrow {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
   .pg-cooler-more ul {
     display: grid;
@@ -1201,27 +1240,28 @@ button.pg-tank::after {
     padding-block: 84px 44px;
     font-size: 1.25rem;
   }
-  .pg-tag {
-    margin: 0 14px 24px;
-    padding: 18px 18px 20px;
-  }
-  .pg-tag strong {
-    font-size: 2rem;
-  }
   .pg-cooler-more {
     padding-block: 40px 64px;
   }
 }
-@media (min-width: 1330px) {
+/* The width where the counter turns wide too, and each bay is faced two across */
+@media (min-width: 1024px) {
   .pg-shelfrow {
-    grid-template-columns: 1fr repeat(4, 328px) 1fr;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .pg-bay-art {
+    aspect-ratio: 316 / 582;
+  }
+}
+@media (min-width: 1360px) {
+  .pg-shelfrow {
+    grid-template-columns: 1fr repeat(6, 222px) 1fr;
   }
   .pg-bay-more {
     display: grid !important;
-    background: linear-gradient(#cfe4fb, #7ea6d8 7%, #3c639f 20%, #1c3b70 42%, #10264e 70%, #0b1a36) top / 100% 432px no-repeat;
   }
   .pg-bay-more svg {
-    width: 328px;
+    width: 223px;
   }
   .pg-bay-more:first-child {
     justify-content: end;
@@ -1473,7 +1513,7 @@ button.pg-tank::after {
     --head: 84px;
     --valve: 122px;
     --floor: 46px;
-    --box: clamp(150px, min(19.4vw, calc((100svh - 462px) / 1.767)), 320px);
+    --box: clamp(150px, min(19.4vw, calc((100svh - 488px) / 1.767)), 320px);
     --tank: calc(var(--box) * 0.54);
     --plate: clamp(250px, 21.5vw, 340px);
     --plate-font: clamp(46px, 4vw, 62px);
@@ -1531,7 +1571,7 @@ button.pg-tank::after {
 .pg-lines p {
   line-height: 1.3;
 }
-.pg-chosen-wide > .pg-cut-note {
+.pg-chosen-wide > .pg-drawn {
   display: block;
   min-height: 0;
   padding-block: 0 10px;
@@ -1652,7 +1692,19 @@ button.pg-tank::after {
 .pg-need p:has(+ .pg-need-more) {
   margin-bottom: 4px;
 }
+@media (min-width: 700px) {
+  .pg-need-in {
+    grid-template-columns: 1fr 1fr;
+    gap: 40px 44px;
+  }
+  .pg-need-machine {
+    grid-column: 1 / -1;
+  }
+}
 @media (min-width: 900px) {
+  .pg-need-machine {
+    grid-column: auto;
+  }
   .pg-need-in {
     grid-template-columns: 150px repeat(3, 1fr);
     align-items: start;
@@ -1717,7 +1769,7 @@ button.pg-tank::after {
   position: sticky;
   top: 0;
   z-index: 5;
-  padding-block: 7px 5px;
+  padding-block: 6px 3px;
   background:
     repeating-linear-gradient(90deg, rgb(70 92 120 / 0.07) 0 1px, transparent 1px 4px),
     linear-gradient(#fff, #e6edf5 12%, #cbd6e3 80%, #93a4b9);
@@ -1754,18 +1806,25 @@ button.pg-tank::after {
   background: none;
   font-weight: 700;
 }
-/* All of them in sight, on two rows where one won't hold them */
+/* One row on a phone, sliding sideways off the edge of the page */
 .pg-filters {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   gap: 5px;
-  padding: 6px 0 3px;
+  margin-inline: -20px;
+  padding: 5px 20px 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.pg-filters::-webkit-scrollbar {
+  display: none;
 }
 .pg-filters button {
-  flex: 1 0 auto;
+  flex: none;
   min-width: 48px;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 2px solid #17202f;
   border-radius: 5px;
   background: #fff;
@@ -1778,8 +1837,8 @@ button.pg-tank::after {
   color: #fff;
 }
 .pg-found {
-  min-height: 70vh;
-  scroll-margin-top: 172px;
+  min-height: calc(100vh - 100px);
+  scroll-margin-top: 104px;
 }
 .pg-group {
   position: relative;
@@ -1820,11 +1879,11 @@ button.pg-tank::after {
   border-top: 4px solid var(--ink);
 }
 .pg-instead h3 {
-  font: 800 1.75rem/1 var(--d-font-display);
+  font: 800 1.375rem/1.05 var(--d-font-display);
   text-transform: uppercase;
 }
 .pg-answer-name {
-  font: 800 2.25rem/0.95 var(--d-font-display);
+  font: 800 1.375rem/1.05 var(--d-font-display);
   text-transform: uppercase;
   color: var(--blue);
   overflow-wrap: anywhere;
@@ -1833,10 +1892,8 @@ button.pg-tank::after {
   margin-top: 8px;
   font-weight: 700;
 }
-.pg-none-after {
-  margin-top: 22px;
-  padding-top: 22px;
-  border-top: 4px solid var(--ink);
+.pg-answer-ask {
+  margin-top: 12px;
 }
 .pg-group[data-behind] h2 {
   color: var(--lamp);
@@ -1904,6 +1961,9 @@ button.pg-tank::after {
   display: block;
   font-size: 0.9375rem;
 }
+.pg-whole {
+  display: inline-block;
+}
 .pg-rows .pg-btn {
   min-height: 44px;
   padding: 4px 16px;
@@ -1914,14 +1974,11 @@ button.pg-tank::after {
 .pg-none {
   display: grid;
   gap: 12px;
-  padding-block: 14px;
-}
-.pg-none h3 {
-  font: 800 1.75rem/1 var(--d-font-display);
-  text-transform: uppercase;
+  padding-block: 4px 14px;
 }
 .pg-none h2 {
-  font: 800 2.25rem/0.95 var(--d-font-display);
+  text-wrap: balance;
+  font: 800 1.375rem/1.05 var(--d-font-display);
   text-transform: uppercase;
   color: var(--blue);
   overflow-wrap: anywhere;
@@ -1930,6 +1987,10 @@ button.pg-tank::after {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+.pg-none [data-call] {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
 }
 .pg-none p > a {
   display: inline-flex;
@@ -1975,11 +2036,19 @@ button.pg-tank::after {
   }
   .pg-filters {
     flex: none;
-    flex-wrap: nowrap;
+    margin: 0;
     padding: 0;
   }
+  .pg-answer-name,
+  .pg-none h2 {
+    font-size: 2.5rem;
+    line-height: 0.95;
+  }
+  .pg-instead h3 {
+    font-size: 1.75rem;
+  }
   .pg-found {
-    scroll-margin-top: 96px;
+    scroll-margin-top: 90px;
   }
   .pg-group {
     padding-block: 46px 50px;
@@ -2023,6 +2092,12 @@ button.pg-tank::after {
   }
 }
 
+@media (min-width: 700px) and (max-width: 899px) {
+  .pg-filters {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
 @media (max-width: 599px) {
   .pg-rows {
     --art: 76px;
@@ -2043,10 +2118,6 @@ button.pg-tank::after {
   }
 }
 @media (max-width: 359px) {
-  .pg-filters button {
-    padding: 0 6px;
-    font-size: 0.96875rem;
-  }
   .pg-rows {
     --art: 66px;
   }
@@ -2097,7 +2168,7 @@ button.pg-tank::after {
 }
 .pg-wallphone {
   display: block;
-  width: 250px;
+  width: 240px;
   height: 330px;
   margin: 26px auto 0;
   overflow: hidden;
@@ -2111,7 +2182,7 @@ button.pg-tank::after {
     padding-block: 36px;
   }
   .pg-phone-number {
-    font-size: 11.4vw;
+    font-size: 9.2vw;
   }
   .pg-wallphone {
     margin: 0;
@@ -2151,22 +2222,43 @@ button.pg-tank::after {
 .pg-about p {
   margin-top: 12px;
 }
+/* What goes on the envelope, big enough to copy from across a desk */
 .pg-about address {
-  font-style: normal;
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.4;
+  font: 800 clamp(1.5rem, 8.9vw, 4.5rem) / 0.98 var(--d-font-display);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 .pg-about .pg-btn {
   margin-top: 18px;
   color: var(--red);
 }
+@media (min-width: 700px) {
+  .pg-about-in {
+    grid-template-columns: 1fr 1fr;
+    gap: 48px 44px;
+  }
+  .pg-where {
+    grid-column: 1 / -1;
+  }
+}
 @media (min-width: 900px) {
   .pg-about-in {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 64px;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 56px 72px;
     padding-block: 84px 96px;
   }
+  .pg-where {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+}
+
+/* Said beside every picture of the back room */
+.pg-drawn {
+  font-size: 0.9375rem;
+}
+.pg-counter-say .pg-drawn {
+  display: block;
+  margin-top: 4px;
 }
 
 .pg-lost {

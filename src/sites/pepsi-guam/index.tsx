@@ -55,6 +55,11 @@ export default function PepsiGuamSite() {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+  // The sheet's two contact boxes say what they hold, but a browser offers saved details more readily when they have names.
+  useEffect(() => {
+    if (!ask) return;
+    for (const box of document.querySelectorAll<HTMLInputElement>(".kit-panel input[autocomplete]")) box.name ||= box.autocomplete;
+  }, [ask]);
   const onAsk = (p: Product) => open(requestFor(p));
 
   return (

@@ -19,11 +19,13 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
   const picture = useRef<HTMLDivElement>(null);
   const names = useRef<HTMLUListElement>(null);
   useArrowKeys(picture, (by) => {
-    // Focus on a name goes along with the drink.
-    if (names.current?.contains(document.activeElement)) {
-      names.current.querySelectorAll("button")[(here + by + DRINKS.length) % DRINKS.length]?.focus({ preventScroll: true });
-    }
-    choose(slot + by);
+    // From a name that has the focus, the next one along. Otherwise from the drink in the picture.
+    const plates = [...(names.current?.querySelectorAll("button") ?? [])];
+    const from = plates.findIndex((plate) => plate === document.activeElement);
+    if (from < 0) return choose(slot + by);
+    const to = (from + by + DRINKS.length) % DRINKS.length;
+    plates[to]!.focus({ preventScroll: true });
+    choose(slot + to - here);
   });
 
   return (
@@ -106,7 +108,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
             </p>
             <AskButton item={item} onAsk={onAsk} />
           </div>
-          <p className="pg-wrap pg-cut-note">The boxes, hoses and tank here are drawings.</p>
+          <p className="pg-wrap pg-drawn">The boxes, hoses and tank here are drawings.</p>
         </div>
       </div>
 
@@ -116,8 +118,8 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
           <Tank className="pg-need-tank" />
           <div>
             <h2 className="pg-title">CO2 for the fountain.</h2>
-            <p>Ask about CO2 for your fountain.</p>
-            <AskButton item={product("co2")} onAsk={onAsk} />
+            <p>Tell us what fountain you use and ask how we supply CO2.</p>
+            <AskButton item={product("co2")} onAsk={onAsk} words="Ask about CO2" />
           </div>
           <div>
             <h2 className="pg-title">Also for the fountain.</h2>
@@ -133,7 +135,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
               ))}
             </ul>
           </div>
-          <div>
+          <div className="pg-need-machine">
             <h2 className="pg-title">Putting in a machine?</h2>
             <p>Tell us what you have in mind and what you&rsquo;d like to pour.</p>
             <button type="button" className="pg-btn pg-btn-line" onClick={() => onAskAbout(EQUIPMENT)}>
