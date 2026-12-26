@@ -10,7 +10,7 @@ export interface Expect {
   every?: RegExp;
   /** How many lines. */
   n?: number;
-  /** What the page says. Without it, a match has to read "N items for …" and a miss "Nothing on the list for …". */
+  /** What the page says. Without it, a match has to read "N items for …" and a miss "Nothing on the list matches …". */
   says?: RegExp;
   /** What leads under "Not the same, but close". Without it, that heading mustn't be there on a miss. */
   close?: RegExp;
@@ -19,21 +19,21 @@ export interface Expect {
 }
 export type Search = [typed: string, first: RegExp | null, more?: Expect];
 
-const NO_CASE = (lb: string) => new RegExp(`^No ${lb} lb case of .*add up to ${lb} lb`);
+const CASES = (n: string, lb: string) => new RegExp(`^${n} ${lb} lb (?:case|pack)s?\\.$`);
 
 /** Named in the round 4 reports as wrong. */
 const REPORTED: Search[] = [
-  ["chicken wings 40 lb", /^CHICKEN.*WINGS.*(4\/10|8\/5) LB/, { every: /WING/, n: 3, says: NO_CASE("40") }],
-  ["chicken wings 40 lbs", /^CHICKEN.*WINGS.*(4\/10|8\/5) LB/, { every: /WING/, n: 3, says: NO_CASE("40") }],
-  ["wings 40lb", /^CHICKEN.*WINGS.*(4\/10|8\/5) LB/, { every: /WING/, n: 3, says: NO_CASE("40") }],
+  ["chicken wings 40 lb", /^CHICKEN.*WINGS.*(4\/10|8\/5) LB/, { every: /WING/, n: 3, says: CASES("Three", "40") }],
+  ["chicken wings 40 lbs", /^CHICKEN.*WINGS.*(4\/10|8\/5) LB/, { every: /WING/, n: 3, says: CASES("Three", "40") }],
+  ["wings 40lb", /^CHICKEN.*WINGS.*(4\/10|8\/5) LB/, { every: /WING/, n: 3, says: CASES("Three", "40") }],
   ["chicken wings 4/10 lb", /WINGS.*4\/10 LB/, { every: /WINGS/, n: 2 }],
   ["chicken wings 30 lb", /^CHICKEN WING TRAY PACK.*228103/, { n: 1 }],
-  ["chicken breast 40 lb", /^CHICKEN BREAST BNLS\/SKLS.*4\/10 LB|10\/4 LB/, { every: /BREAST/, says: NO_CASE("40") }],
-  ["chicken legs 50 lb", /^CHICKEN (LEG|WHOLE LEG|DRUM)/, { every: /LEG|DRUMSTICK/, says: /^No 50 lb case of chicken legs\. The chicken legs we list/ }],
-  ["short ribs 40 lb", /SHORTRIB/, { every: /SHORTRIB/, says: /^No 40 lb case of short ribs\./ }],
-  ["back ribs 40 lb", /BACK RIBS/, { every: /BACK RIBS/, says: /^No 40 lb case of back ribs\./ }],
-  ["tenders 10 lb", /TENDER/, { every: /TENDER/, says: /^No 10 lb case of tenders\./ }],
-  ["whole wings", /^CHICKEN WING/, { every: /WING/, says: /^No whole wings on the list\. The wings we list/ }],
+  ["chicken breast 40 lb", /^CHICKEN BREAST BNLS\/SKLS.*4\/10 LB|10\/4 LB/, { every: /BREAST/, says: CASES("Two", "40") }],
+  ["chicken legs 50 lb", /^CHICKEN (LEG|WHOLE LEG|DRUM)/, { every: /LEG|DRUMSTICK/, says: /^None of these \d+ items comes in 50 lb\./ }],
+  ["short ribs 40 lb", /SHORTRIB/, { every: /SHORTRIB/, says: /^None of these \d+ items comes in 40 lb\./ }],
+  ["back ribs 40 lb", /BACK RIBS/, { every: /BACK RIBS/, says: /^None of these \d+ items comes in 40 lb\./ }],
+  ["tenders 10 lb", /TENDER/, { every: /TENDER/, says: /^None of these \d+ items comes in 10 lb\./ }],
+  ["whole wings", /^CHICKEN WING/, { every: /WING/, says: /^None of these 8 items says “whole”\./ }],
   ["sugar 50#", /^SUGAR.*1\/50 LB/, { every: /^SUGAR/, n: 1 }],
   ["steak", /^BEEF.*(SIRLOIN|RIBEYE|STEAK)/, { every: /^(BEEF|FISH)/ }],
   ["mac salad", null],
@@ -57,12 +57,12 @@ const REPORTED: Search[] = [
   ["longanisa", null, { close: /^SAUSAGE CHAMORRO/ }],
   ["longganisa", null, { close: /^SAUSAGE CHAMORRO/ }],
   ["non-food", /./, { n: 218 }],
-  ["shrimp 99/99", /^SHRIMP.*91\/110/, { every: /^SHRIMP/, says: /^No 99\/99 shrimp on the list/ }],
-  ["shrimp 20/30", /^SHRIMP.*2[16]\/(25|30)/, { every: /^SHRIMP/, says: /^No 20\/30 shrimp on the list/ }],
-  ["shrimp 30/40", /^SHRIMP.*31\/40/, { every: /^SHRIMP/, says: /^No 30\/40 shrimp on the list/ }],
-  ["shrimp 10/20", /^SHRIMP.*13\/15/, { every: /^SHRIMP/, says: /^No 10\/20 shrimp on the list/ }],
+  ["shrimp 99/99", /^SHRIMP.*91\/110/, { every: /^SHRIMP/, says: /^None of these 58 items is 99\/99\. The closest counts/ }],
+  ["shrimp 20/30", /^SHRIMP.*2[16]\/(25|30)/, { every: /^SHRIMP/, says: /^None of these 58 items is 20\/30\. The closest counts/ }],
+  ["shrimp 30/40", /^SHRIMP.*31\/40/, { every: /^SHRIMP/, says: /^None of these 58 items is 30\/40\. The closest counts/ }],
+  ["shrimp 10/20", /^SHRIMP.*13\/15/, { every: /^SHRIMP/, says: /^None of these 58 items is 10\/20\. The closest counts/ }],
   ["10/10", null],
-  ["12/12", null],
+  ["12/12", /12\/12/, { every: /12\/12/ }],
   ["red rice", null],
   ["dragon fruit", null],
   ["canned mushrooms", /^MUSHROOM/, { every: /^MUSHROOM (?!DRIED)/ }],
@@ -80,12 +80,12 @@ const REPORTED: Search[] = [
   ["coconut milk", /^MILK COCONUT/, { every: /^MILK COCONUT/, close: /COCONUT/ }],
   ["ice-cream", /^(ICE BAR|CUP VANILLA)/, { every: /^(ICE BAR|CUP VANILLA)/ }],
   ["pho", null, { close: /RICE STICK|TENDON/ }],
-  ["mochi", null, { says: /^Nothing on the list is just “mochi”/, close: /GLUTINOUS|SWEET RICE/, named: /MOCHI/ }],
-  ["green onions", null, { says: /^Nothing on the list is just “green onions”/, close: /RAKKYO/, named: /GREEN ONION/ }],
-  ["shrimpp", /^SHRIMP (WHITE|B\/T)/, { says: /^Nothing spelled “shrimpp”\. Showing “shrimp”/ }],
-  ["toilet papper", /TISSUE/, { every: /(BATHROOM|TOILET)/, says: /Showing “toilet paper”/ }],
+  ["mochi", null, { says: /^Nothing on the list matches “mochi”\. These only have it/, close: /GLUTINOUS|SWEET RICE/, named: /MOCHI/ }],
+  ["green onions", null, { says: /^Nothing on the list matches “green onions”\. These only have it/, close: /RAKKYO/, named: /GREEN ONION/ }],
+  ["shrimpp", /^SHRIMP (WHITE|B\/T)/, { says: /^61 items for “shrimp”\. Nothing is spelled “shrimpp”/ }],
+  ["toilet papper", /TISSUE/, { every: /(BATHROOM|TOILET)/, says: /^\d+ items? for “toilet paper”\. Nothing is spelled/ }],
   ["diet coke", null],
-  ["999999", null],
+  ["999999", null, { says: /^No item number 999999/ }],
 ];
 
 /** Named in the reports, or in earlier rounds, as right. They have to stay right. */
@@ -110,11 +110,11 @@ const KEPT: Search[] = [
   ["bulalo", null, { close: /^BEEF.*(SHANK|BONES)/ }],
   ["pata", null, { close: /^PORK (HOCK|FEET)/ }],
   ["ube", /PURPLE YAM/, { every: /PURPLE YAM/ }],
-  ["shirmp", /^SHRIMP/, { says: /Showing “shrimp”/ }],
-  ["chiken wing", /^CHICKEN WING/, { every: /WING/, says: /Showing “chicken wing”/ }],
-  ["brocoli", /BROCCOLI/, { every: /BROCCOLI/, says: /Showing “broccoli”/ }],
-  ["vinager", /VINEGAR/, { every: /VINEGAR|-SU |SUSHI SU/, says: /Showing “vinegar”/ }],
-  ["mayonaise", /^DRESSING MAYONNAISE/, { every: /MAYONNAISE/, says: /Showing “mayonnaise”/ }],
+  ["shirmp", /^SHRIMP/, { says: /^\d+ items? for “shrimp”\. Nothing is spelled/ }],
+  ["chiken wing", /^CHICKEN WING/, { every: /WING/, says: /^\d+ items? for “chicken wing”\. Nothing is spelled/ }],
+  ["brocoli", /BROCCOLI/, { every: /BROCCOLI/, says: /^\d+ items? for “broccoli”\. Nothing is spelled/ }],
+  ["vinager", /VINEGAR/, { every: /VINEGAR|-SU |SUSHI SU/, says: /^\d+ items? for “vinegar”\. Nothing is spelled/ }],
+  ["mayonaise", /^DRESSING MAYONNAISE/, { every: /MAYONNAISE/, says: /^\d+ items? for “mayonnaise”\. Nothing is spelled/ }],
   ["achote", null],
   ["finadene", null],
   ["spam", null],
@@ -177,7 +177,7 @@ const KEPT: Search[] = [
   ["bleach", /^BLEACH LIQUID/, { n: 1 }],
   ["dish soap", /^DISH WASHING/, { n: 1 }],
   ["tater-tots", /TATER PUFF/, { n: 1 }],
-  ["jalepeno", /JALAPENO/, { says: /Showing “jalapeno”/ }],
+  ["jalepeno", /JALAPENO/, { says: /^\d+ items? for “jalapeno”\. Nothing is spelled/ }],
   ["lite soy sauce", /^SOY SAUCE LITE/, { every: /LITE/ }],
   ["ribeye steak 12 oz", /^BEEF RIBEYE STEAK.*12OZ/, { every: /RIBEYE.*12 ?OZ/ }],
   ["55 gallon trash bags", /TRASH BAG.*55-60 GAL/, { every: /55-60 GAL/ }],
@@ -200,7 +200,7 @@ const NEW: Search[] = [
   ["st louis ribs", /ST\. LOUIS/, { n: 1 }],
   ["turkey 18/20", /^TURKEY WHOLE.*18\/20/, { n: 1 }],
   ["whole tilapia", /^FISH TILAPIA WHOLE/, { every: /TILAPIA WHOLE/ }],
-  ["salmon portions 6 oz", /SALMON/, { every: /SALMON/, says: /^No / }],
+  ["salmon portions 6 oz", /SALMON/, { every: /SALMON/, says: /^None of these 7/ }],
   ["cooked shrimp 31/40", /^SHRIMP.*31\/40 COOKED/, { every: /31\/40 COOKED/ }],
   ["raw octopus", /^OCTOPUS.*RAW/, { every: /OCTOPUS.*RAW/ }],
   ["imitation crab", /^CRAB (STICK|FLAKES)/, { every: /IMI|IMM/ }],
@@ -243,17 +243,17 @@ const NEW: Search[] = [
   ["paper towels multifold", /^PAPER TOWEL.*MULTIFOLD/, { every: /MULTIFOLD/ }],
   ["charcoal 20 lb", /^CHARCOAL.*1\/20 LB/, { n: 1 }],
   ["lamb shoulder", null, { close: /^LAMB LEG/ }],
-  ["beef cheek", /BEEF/, { every: /BEEF/, says: /^No beef cheek on the list\. The beef we list/ }],
+  ["beef cheek", /BEEF/, { every: /BEEF/, says: /says “cheek”/ }],
   // Wrong the first time, in the three sets of 40 typed after the file was written.
   ["instant coffee", /^MAXIM/, { every: /^MAXIM/ }],
-  ["shrimp 100/200 cooked", /^SHRIMP.*100\/200/, { says: /^Nothing on the list is all of .* Without “cooked”/ }],
+  ["shrimp 100/200 cooked", /^SHRIMP.*100\/200/, { says: /doesn’t say “cooked”/ }],
   ["pocky strawberry", /POCKY/, { every: /STRAWBERRY/ }],
   ["pancake mix", /^MIX BUTTERMILK/, { every: /MIX/ }],
-  ["olive oil gallon", /OLIVE/, { every: /OLIVE/, says: /^No 1 gallon olive oil/, close: /CANOLA/ }],
+  ["olive oil gallon", /OLIVE/, { every: /OLIVE/, says: /^None of these 6 items comes in 1 gal/, close: /CANOLA/ }],
   ["honey", /^HONEY/, { every: /^HONEY/ }],
   ["churros", /^CHURRO/, { every: /^CHURRO (?!SLEEVES)/ }],
-  ["smoked mussels", /^MUSSEL/, { says: /^No smoked mussels/ }],
-  ["fresh tilapia", /TILAPIA/, { every: /TILAPIA/, says: /^No fresh tilapia on the list\. The tilapia we list/ }],
+  ["smoked mussels", /^MUSSEL/, { says: /says “smoked”/ }],
+  ["fresh tilapia", /TILAPIA/, { every: /TILAPIA/, says: /says “fresh”/ }],
 ];
 
 /** Things Luen Fung's list doesn't have. None of them may turn into something else. */
@@ -280,7 +280,7 @@ const NOT_SOLD: Search[] = [
   ["chef hat", null],
   ["oven mitts", null],
   ["mop bucket", null],
-  ["cream cheese", null, { says: /^Nothing on the list is just “cream cheese”/, named: /CREAM CHEESE/ }],
+  ["cream cheese", null, { says: /^Nothing on the list matches “cream cheese”\. These only have it/, named: /CREAM CHEESE/ }],
   ["sour cream", null],
   ["blue cheese", null],
   ["ranch powder", null],

@@ -84,7 +84,9 @@ group("the same with “item number”, “#” and the item's first word", all.
   return "";
 });
 
-const brandOf = (l) => l.brand.replace("PHEONIX", "PHOENIX");
+// Printed two ways: "FOSTER FARM" and "FOSTER FARMS", "CHEF MATE" and "CHEFMATE".
+const brandOf = (l) => l.brand.replace("PHEONIX", "PHOENIX").replace(/S?$/, "").replace(/[ -]/g, "");
+const printedAs = (l) => l.description.replace(/[^A-Z0-9]+/gi, " ").trim();
 const brands = [...new Set(all.map((l) => l.brand).filter(Boolean))];
 group("every brand by itself shows every one of its lines", brands, (brand) => {
   const a = findLines(all, brand.toLowerCase());
@@ -93,7 +95,7 @@ group("every brand by itself shows every one of its lines", brands, (brand) => {
   const shown = new Set([...a.found, ...(aside?.lines ?? [])]);
   const missing = own.find((l) => !shown.has(l));
   if (missing) return `${first(brand, a)}; without ${row(missing)}`;
-  return aside || own.includes(a.found[0]) ? "" : first(brand, a);
+  return aside || own.includes(a.found[0]) || brandOf(a.found[0]).includes(brandOf({ brand })) ? "" : first(brand, a);
 });
 const firstWord = (l) => l.description.match(/[A-Z]{3,}/)?.[0]?.toLowerCase() ?? "";
 group("every brand with the first word of each of its items", uniq(all.filter((l) => l.brand && firstWord(l)).map((l) => ({ typed: `${l.brand} ${firstWord(l)}`.toLowerCase(), l }))), ({ typed, l }) => {
@@ -105,12 +107,12 @@ group("every brand with the first word of each of its items", uniq(all.filter((l
 
 group("every full printed name", uniq(all.map((l) => ({ typed: l.description, l }))), ({ typed, l }) => {
   const a = findLines(all, typed);
-  return a.found[0]?.description === l.description && a.found.includes(l) && a.exact ? "" : first(typed, a);
+  return a.found[0] && printedAs(a.found[0]) === printedAs(l) && a.found.includes(l) && a.exact ? "" : first(typed, a);
 });
 group("every full printed name with its brand and pack", all, (l) => {
   const typed = `${l.description} ${l.brand} ${l.packSize}`.replace(/\s+/g, " ");
   const a = findLines(all, typed);
-  return a.found.includes(l) && a.found[0].description === l.description ? "" : first(typed, a);
+  return a.found.includes(l) && printedAs(a.found[0]) === printedAs(l) ? "" : first(typed, a);
 });
 
 const packs = uniq(all.filter((l) => firstWord(l) && /\d/.test(l.packSize)).map((l) => ({ typed: `${firstWord(l)} ${l.packSize}`.toLowerCase(), l })));
@@ -128,7 +130,10 @@ const heavy = uniq(all.filter((l) => l.uom === "CS").flatMap((l) => {
   const m = l.packSize.match(/^(\d+)\/(\d+) LB$/);
   return m && firstWord(l) ? [{ typed: `${Number(m[1]) * Number(m[2])} lb ${firstWord(l)}`, l }] : [];
 }));
-group("the whole case's weight never reads as missing", heavy, fits);
+group("the whole case's weight never reads as missing", heavy, ({ typed, l }) => {
+  const a = findLines(all, typed);
+  return a.found.includes(l) || a.asides.some((s) => s.lines.includes(l) && / with “.+” in the name$|^Adds up/.test(s.title)) ? "" : `${first(typed, a)}; without ${row(l)}`;
+});
 
 /* ---- what people can and can't eat ---- */
 

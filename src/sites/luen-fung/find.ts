@@ -148,7 +148,7 @@ function runPart(run: string, typedUnit = ""): Part | null {
   const isX = /x|×|\*|by/.test(run);
   const says = `${run.replace(/ ?(?:x|×|\*|by) ?/g, " × ").replace(/ ?\/ ?/g, "/")}${unit ? ` ${UNIT_SAYS[unit] ?? unit}` : ""}`;
   // 16/20 climbs, and nobody packs shrimp sixteen to a case. That's a count.
-  const climbs = !isX && pair !== "" && Number(nums[0]) < last && last <= 400 && (!unit || unit === "ct");
+  const climbs = !isX && pair !== "" && Number(nums[0]) <= last && last <= 400 && (!unit || unit === "ct");
   return {
     says,
     kind: climbs ? "count" : "pack",
@@ -187,7 +187,7 @@ function takeApart(typed: string): Asked {
   });
 
   // "1headon" and the rest: trade marks, already made into single words.
-  take(/\b(1(?!tender)[a-z]+)\b/g, (_, word = "") => mark(word));
+  take(/\b(1(?!tender)[a-z]+)\b/g, (_, word = "") => (spoken(word) === word ? null : mark(word)));
   take(/(?<=\s)#?(\d{4,})(?=\s)(?! (?:ct|count|pcs?|pieces?|[a-z]))/g, (_, code = "") => ({
     says: code,
     kind: "code",
@@ -238,7 +238,7 @@ function takeApart(typed: string): Asked {
     };
   });
   // "vinegar gallon"
-  if (!parts.some((p) => p.kind === "size")) take(/\b(gallons?|gal|quarts?|dozen)\b/g, (_, u = "") => sizePart({ n: 1, unit: unitOf(u) }));
+  if (!parts.some((p) => p.kind === "size")) take(/\b(gallons?|gal|quarts?|dozen|kilos?|kg)\b/g, (_, u = "") => sizePart({ n: 1, unit: unitOf(u) }));
 
   const words = wordsIn(t)
     .map((w) => SHORT[w] ?? w)
@@ -262,6 +262,8 @@ interface Word {
   printed: boolean;
 }
 interface Book {
+  /** The whole list, whatever part of it is being searched. */
+  every: Line[];
   /** Every word in a name or another name. */
   words: Map<string, Word>;
   brands: Set<string>;
@@ -287,7 +289,7 @@ function bookOf(all: Line[]): Book {
     }
     for (const w of r.brand) brands.add(w);
   }
-  return (book = { words, brands });
+  return (book = { every: all, words, brands });
 }
 
 /** Letters added, dropped, changed or swapped with a neighbor to turn one word into the other. */
@@ -555,20 +557,21 @@ interface Branded {
 }
 /** The longest brand in what was typed. */
 function brandIn(all: Line[], text: string, book: Book): Branded | null {
-  const { whole, part } = brandsOf(all);
+  const { whole, part } = brandsOf(book.every);
+  const here = all === book.every ? null : new Set(all);
   const tokens = plainTokens(text);
   for (const from of [whole, part])
     for (let size = Math.min(6, tokens.length); size > 0; size -= 1)
       for (let at = 0; at + size <= tokens.length; at += 1) {
         const run = tokens.slice(at, at + size);
-        const lines = from.get(run.map((t) => t.key).join(""));
+        const lines = [...(from.get(run.map((t) => t.key).join("")) ?? [])].filter((l) => !here || here.has(l));
         const [first, last] = [run[0], run[run.length - 1]];
-        if (!lines || !first || !last) continue;
+        if (lines.length === 0 || !first || !last) continue;
         const words = run.map((t) => single(t.key));
         const listed = (w: string) => FORMS.has(w) || isWholeWord(w) || HOW.has(w) || (from === part && (book.words.has(w) || w.length < 3 || /\d/.test(w)));
         if (from === part && words.every(listed)) continue;
         return {
-          lines: [...lines],
+          lines,
           rest: `${text.slice(0, first.at)} ${text.slice(last.end)}`.replace(/\s+/g, " ").trim(),
           common: words.length === 1 && listed(words[0] ?? ""),
         };
@@ -579,6 +582,7 @@ function brandIn(all: Line[], text: string, book: Book): Branded | null {
 /* ---------------------------------------------------------------- the answer */
 
 const quoted = (s: string) => `“${s}”`;
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const join = (words: string[]) => words.map(spoken).join(" ");
 const CLOSE = "Not the same, but close";
 
@@ -722,6 +726,11 @@ function read(all: Line[], pages: Book, text: string, open: boolean, given = fal
     if (without.length > 0 && !real) held = without;
   }
   const thingWords = held.filter((w) => !HOW.has(w));
+  // "16/20 peeled" names nothing, and every part of it is still on a line.
+  if (thingWords.length === 0 && parts.length > 0) {
+    const all3 = answer(all, pages, { typed: text, terms: [], how: held, parts, said: held });
+    if (all3) return all3;
+  }
   const named = thingWords.length > 0 ? thingWords : held;
   const how = thingWords.length > 0 ? held.filter((w) => HOW.has(w)) : [];
   const terms = named.map((w) => termFor(pages, w, open && w === list[list.length - 1]));
@@ -737,6 +746,23 @@ function read(all: Line[], pages: Book, text: string, open: boolean, given = fal
     const first = answer(all, pages, { typed: text, terms, how, parts, said: held, within });
     // "Whole milk" isn't milk with a part missing: there's something closer to offer.
     if (first && !first.exact && parts.length === 0 && near.lines.length > 0) return none(close([]));
+    // "Shrimp 10/33 ct" is a pack of shrimp shumai. The pack is printed, and so is the word, and it says which.
+    if (parts.length > 0) {
+      const lines = inOrder(
+        all.filter((l) => {
+          const r = readLine(l);
+          return held.every((w) => r.raw.has(w) || r.words.has(w) || r.marks.has(w)) && parts.every((p) => p.met(r, l) > 0) && !first?.found.includes(l);
+        }),
+        held
+      );
+      if (lines.length > 0) {
+        const what = `${parts.map((p) => p.says).join(", ")}, with ${quoted(join(held))} in the name`;
+        const packed = parts.some((p) => p.kind === "pack" || p.kind === "count");
+        if (!first || (packed && !first.exact))
+          return { found: lines, says: `${count(lines.length)}: ${what}.`, asides: first ? [{ title: "Other packs", lines: first.found }] : [], exact: true };
+        first.asides.push({ title: capital(what), lines });
+      }
+    }
     if (first) {
       const word = terms[0];
       first.asides.push(...close(first.found));
@@ -775,11 +801,14 @@ function branded(all: Line[], pages: Book, text: string, open: boolean): Reply |
   const brand = brandIn(all, text, pages);
   if (!brand) return null;
   const { lines, rest, common } = brand;
+  // "Dragon fruit" is a fruit, not fruit by Dragon.
+  if (!takeApart(rest).words.every((w) => takeApart(text).words.includes(w))) return null;
   const plain = read(all, pages, text, open);
+  const inName = (l: Line, words: string[]) => words.every((w) => readLine(l).raw.has(w) || readLine(l).words.has(w) || readLine(l).marks.has(w));
   if (!rest || takeApart(rest).words.length + takeApart(rest).parts.length === 0) {
     const theirs = inOrder(lines, takeApart(text).words);
     if (!plain?.exact || plain.found.length === 0) return { found: theirs, says: "", asides: [], exact: true };
-    if (common) {
+    if (common && plain.found.some((l) => !lines.includes(l) && inName(l, takeApart(text).words))) {
       const others = theirs.filter((l) => !plain.found.includes(l));
       if (others.length > 0) plain.asides.unshift({ title: `${lines[0]?.brand} brand`, lines: others });
       return plain;
@@ -789,7 +818,11 @@ function branded(all: Line[], pages: Book, text: string, open: boolean): Reply |
   if (common && plain?.exact && plain.found.length > 0) return plain;
   const theirs = read(lines, pages, rest, open, true);
   if (theirs && theirs.found.length > 0) return theirs;
-  if (plain && plain.found.length > 0 && plain.exact) return plain;
+  if (plain && plain.found.length > 0 && plain.exact && plain.found.some((l) => lines.includes(l))) return plain;
+  // "Dragon drinking" is their DRINKING WATER: everything typed is there, if not as the name of the thing.
+  const { words, parts } = takeApart(rest);
+  const having = lines.filter((l) => inName(l, words) && parts.every((p) => p.met(readLine(l), l) > 0));
+  if (having.length > 0) return { found: inOrder(having, words), says: "", asides: [], exact: true };
   if (common) return null;
   // They list the brand, and they list the thing, but not that brand of it.
   const others = read(all, pages, rest, open);
@@ -807,17 +840,17 @@ function branded(all: Line[], pages: Book, text: string, open: boolean): Reply |
 const asPrinted = (s: string) => plainText(s).replace(/[^a-z0-9]+/g, " ").trim();
 let printedNames: Map<string, Line[]> | null = null;
 /** A name typed just as it's printed, with or without the brand or the pack after it. */
-function byName(all: Line[], text: string): Line[] | null {
+function byName(all: Line[], { every }: Book, text: string): Line[] | null {
   if (!printedNames) {
     printedNames = new Map();
-    for (const line of all) {
+    for (const line of every) {
       const key = asPrinted(line.description);
       printedNames.set(key, [...(printedNames.get(key) ?? []), line]);
     }
   }
   const typed = asPrinted(text);
-  const same = printedNames.get(typed);
-  if (same) return typed.includes(" ") ? same : null;
+  const same = printedNames.get(typed)?.filter((l) => all.includes(l));
+  if (same?.length) return typed.includes(" ") ? same : null;
   const words = typed.split(" ");
   for (let n = words.length - 1; n > 1; n -= 1) {
     const lines = printedNames.get(words.slice(0, n).join(" "));
@@ -830,7 +863,7 @@ function byName(all: Line[], text: string): Line[] | null {
 
 /** All the ways of reading some words, before anything is taken for a misspelling. */
 function look(all: Line[], pages: Book, text: string, open: boolean): Reply | null {
-  const named = byName(all, text);
+  const named = byName(all, pages, text);
   if (named) return { found: named, says: "", asides: [], exact: true };
   const whole = shelf(all, text.toLowerCase());
   if (whole) return { found: whole, says: "", asides: [], exact: true };
@@ -905,13 +938,13 @@ let byNumber: Map<string, Line> | null = null;
 let byValue: Map<number, Line[]> | null = null;
 const NUMBERED = /^(?:(?:item|items|product|code|sku|number|numbers|num|no|nos|and|or)\b[\s.:]*|[#\s,;&])*/;
 /** One or more item numbers, exactly as they're printed, zeros and all. */
-function numbered(all: Line[], typed: string, shown: string): Answered | null {
+function numbered(all: Line[], typed: string, shown: string, late = false): Answered | null {
   byNumber ??= new Map(all.map((l) => [l.itemNumber, l]));
   if (!byValue) {
     byValue = new Map();
     for (const l of all) byValue.set(Number(l.itemNumber), [...(byValue.get(Number(l.itemNumber)) ?? []), l]);
   }
-  const { core } = hear(typed);
+  const core = hear(typed).core.replace(/(?<![\d-])(\d{3})[ -](\d{3})(?![\d-])/, "$1$2");
   const digits = core.match(/(?<![\d./x-])\d+(?![\d./x-]| ?(?:lb|oz|ct|count|gal|g|ml|kg)\b)/g) ?? [];
   const exact = [...new Set(digits)].flatMap((n) => (n.length > 4 ? (byNumber?.get(n) ?? []) : []));
   if (exact.length > 0) {
@@ -933,7 +966,7 @@ function numbered(all: Line[], typed: string, shown: string): Answered | null {
   const named = /[a-z#]/.test(core);
   if (same.length > 0 && (named || only.length > 2))
     return { found: same, says: `Item ${same.map((l) => l.itemNumber).join(" and ")}. We print it with zeros in front.`, asides: [], exact: true };
-  if (only.length < 4 && !named) return null;
+  if (only.length < 4 && !named && !late) return null;
   const starts = all.filter((l) => l.itemNumber.startsWith(only) || l.itemNumber.replace(/^0+/, "").startsWith(only));
   if (starts.length === 0 || only.length > 5) return { found: [], says: `No item number ${only} on the list.`, asides: [], exact: false };
   return { found: starts, says: `No item ${only}. ${count(starts.length)} start${starts.length === 1 ? "s" : ""} with it.`, asides: [], exact: false };
@@ -991,7 +1024,7 @@ function eachOf(all: Line[], pages: Book, core: string): Answered | null {
     found: [],
     says: missed.length > 0 ? `You asked for ${things.length} things. Nothing on the list matches ${missed.join(" or ")}.` : `You asked for ${things.length} things. Each has its own part below.`,
     asides: answers.flatMap(({ t, reply }) =>
-      reply && reply.found.length > 0 ? [{ title: t.charAt(0).toUpperCase() + t.slice(1), note: reply.says, lines: reply.found }] : []
+      reply && reply.found.length > 0 ? [{ title: capital(t), note: reply.says, lines: reply.found }] : []
     ),
     exact: false,
     several: true,
@@ -1011,11 +1044,20 @@ export function findLines(all: Line[], typed: string): Found {
   const open = !/[\s?.!]$/.test(typed) && rest.endsWith(core);
   const done = (a: Answered): Found => ({ ...FOUND, thing, sentence, needs, ...a });
 
+  const named = byName(all, pages, query);
+  if (named) {
+    // "Coconut cream" is one line's whole name, and what three others are.
+    const more = needs.length > 0 ? null : lookUp(all, pages, core, query, false);
+    const found = [...named, ...(more?.exact ? more.found.filter((l) => !named.includes(l)) : [])];
+    return done({ found, says: `${count(found.length)} for ${quoted(query)}.`, asides: more?.exact ? more.asides : [], exact: true, needs: [] });
+  }
   const number = needs.length === 0 && numbered(all, query, query);
   if (number) return done(number);
   if (needs.length > 0) return done(claimed(all, pages, needs, core, thing, open));
   const apart = takeApart(core);
-  if (apart.words.length === 0 && apart.parts.length === 0) return done({ found: all, says: `${count(all.length)}.`, asides: [], exact: true });
+  // Nothing named yet: "do you have" is still being typed. "---" isn't anything.
+  if (apart.words.length === 0 && apart.parts.length === 0 && !brandIn(all, core, pages))
+    return core ? done({ found: [], says: `Nothing on the list matches ${quoted(query)}.`, asides: [], exact: false }) : done({ found: all, says: `${count(all.length)}.`, asides: [], exact: true });
 
   const one = lookUp(all, pages, core, sentence ? core : query, open);
   if (one && (one.found.length === 0 || !one.exact || one.respelled) && SEPARATE.test(core)) {
@@ -1028,6 +1070,8 @@ export function findLines(all: Line[], typed: string): Found {
   }
   const several = eachOf(all, pages, core);
   if (several) return done(several);
+  const started = /^\d{3}$/.test(core) && numbered(all, query, query, true);
+  if (started) return done(started);
   if (FOR_THE_OFFICE.test(query.toLowerCase())) return done({ found: [], says: "The list can’t answer that. Call us, or ask here.", asides: [], exact: false, office: true });
 
   const { words } = apart;

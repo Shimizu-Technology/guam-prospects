@@ -27,6 +27,8 @@ export interface Read {
   brand: Set<string>;
   /** Words that only come after "with": the bun on a slider. */
   side: Set<string>;
+  /** The printed words one at a time, with nothing joined. */
+  raw: Set<string>;
   /** The name as one run of words, to look for a phrase in. */
   flat: string;
   /** How it's prepared, as the marks printed on it: head on, skinless, breaded. */
@@ -131,6 +133,8 @@ const ONE_THING: [RegExp, string][] = [
   [/\b(?:mac|macaroni) salads?\b/g, "macaronisalad"],
   [/\b(?:potato|egg|fruit|tuna|chicken|green|garden|cucumber) salads?\b/g, "madesalad"],
   [/\bhair ?nets?\b/g, "hairnet"],
+  [/\bdeep ?fryers?\b/g, "deepfryer"],
+  [/\btray ?packs?\b/g, "traypack"],
   [/\bluncheon meats?\b/g, "luncheonmeat"],
   [/\bfoie ?gras\b/g, "foiegras"],
   [/\bbell peppers?\b/g, "bellpepper"],
@@ -138,7 +142,7 @@ const ONE_THING: [RegExp, string][] = [
   [/\bsun ?flower oil\b/g, "sunfloweroil"],
   [/\bbok ?choys?\b/g, "bokchoy"],
   [/\b(?:diet|coca)[- ]?(?:coke|cola|pepsi)\b/g, "coke"],
-  [/\bcream cheese\b/g, "creamcheese cheese"],
+  [/\bcream cheese\b/g, "creamcheese"],
   [/\bsour cream\b/g, "sourcream"],
   [/\bbaking soda\b/g, "bakingsoda"],
   [/\bhoney-dipt\b/g, "honeydipt"],
@@ -185,6 +189,8 @@ const JOINED: Record<string, string> = {
   liquidsmoke: "liquid smoke",
   stlouis: "St. Louis",
   icedtea: "iced tea",
+  deepfryer: "deep fryer",
+  traypack: "tray pack",
   "1tiger": "black tiger",
   "1headon": "head-on",
   "1headoff": "head-off",
@@ -402,7 +408,7 @@ export const SIZE = new RegExp(`(?<![\\d./a-z])(\\d+(?:\\.\\d+)?|\\.\\d+)[ -]?($
 export const PAIR = /(?<![\d./a-z])(\d+) ?\/ ?(\d+)(?![\d/])/g;
 /** Numbers with a slash or an x between them, and the unit after: "10/2", "4x10 lb", "12 × 1 lb", "6/#10", "12/4/3.25 oz". */
 export const RUN = new RegExp(
-  `(?<![\\d./a-z#])(#?\\d[\\d.]*#?"?(?: ?(?:x|×|\\*|\\/|by) ?\\(?#?(?:\\d[\\d.]*|\\.\\d+)#?\\)?)+)(?: ?-? ?(${UNIT})(?![a-z]))?`,
+  `(?<![\\d./a-z#])(#?\\d[\\d.]*#?"?(?: ?(?:x|×|\\*|\\/|by) ?\\(?#?(?:\\d[\\d.]*|\\.\\d+)(?:-\\.?\\d[\\d.]*)?#?\\)?)+)(?: ?-? ?(${UNIT})(?![a-z]))?`,
   "g"
 );
 export const SHAPE = /(\d+(?:\.\d+)?)"? ?x ?(\d+(?:\.\d+)?)"?(?: ?x ?(\d+(?:\.\d+)?))?/g;
@@ -612,7 +618,9 @@ const HEADS: [RegExp, string][] = [
   [/^CAKE FUNNEL/, "funnelcake cake"],
   [/^BUTTER WHIPPED/, "butter"],
   [/^KIMCHI (SAUCE|BASE)|^KIM CHEE BASE/, "sauce base"],
-  [/^BIBIMBAP|^DON |^GYUDON|^YAKISOBA BOWL/, "bowl topping"],
+  [/^BIBIMBAP/, "bowl bibimbap"],
+  [/^DON |^GYUDON/, "bowl topping don gyudon donburi"],
+  [/^YAKISOBA BOWL/, "bowl yakisoba"],
   [/^HARD CANDY/, "candy"],
   [/^BATH TOWELS/, "bathtowel towel"],
   [/^SOFT FACIAL/, "tissue"],
@@ -738,6 +746,7 @@ export function readLine(line: Line): Read {
     heads,
     words: named,
     brand: new Set(nameWords(line.brand.replace("PHEONIX", "PHOENIX"))),
+    raw: new Set(wordsIn(plainText(d))),
     flat: ` ${all.join(" ")} `,
     marks,
     counts,

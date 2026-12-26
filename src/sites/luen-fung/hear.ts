@@ -17,7 +17,7 @@ export interface Heard {
 const YOU = "(?:you|u|ya|we|i|they|luen fung)(?: (?:guys|all|folks|still|also|currently|ever|happen to|please|now|just|maybe))*";
 const HAVE =
   "(?:have|got|get|carry|carrying|sell|selling|stock|stocking|offer|supply|bring in|order|buy|purchase|find|see|like|try|to|give me|send me|quote me|tell me|sell me|get me|deliver|ship|the|a price (?:on|for))";
-const WHAT = "(?:is|are|does|do|would|will|for|the|your|price|prices|pricing|cost|costs|rate|of|on|about|a|an|it|be|kinds?|types?|brands?|sizes?|sorts?|available|today|current)";
+const WHAT = "(?:is|are|does|do|would|will|for|the|your|price|prices|pricing|cost|costs|rate|of|on|about|a|an|it|be|kinds?|types?|brands?|sizes?|sorts?|available|today|current|you|u|we|charge|charging|got|have|carry|sell|stock|asking)";
 const OPENERS = [
   "(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day)|excuse me|quick question|sir|maam)",
   "(?:please|pls|plz|kindly|ok|okay|so|and|also|or|um)",
@@ -28,7 +28,7 @@ const OPENERS = [
   "(?:price|prices|pricing|cost|quote|rate|availability|stock|inventory)(?: (?:check|list|quote))?(?: (?:of|for|on|per|please))+",
   "(?:price|prices|pricing)",
   "(?:is|are|r)(?: there)?(?: (?:the|your|any|some|this|these|those|my|our))*",
-  "(?:any|some|the|a|an|your|got any|got|needs?|want|wanted|wanting|get me|give me|send me|show me|find me|where can i (?:find|get|buy)|where (?:is|are)|who (?:sells|has)|have any|carry|order|ordering|reorder|to order|buy|buying|to buy|purchase|restock(?:ing)?|out of|more|for|of|my|our)",
+  "(?:any|some|the|a|an|your|got any|got|needs?|want|wanted|wanting|get me|give me|send me|show me|find me|where can i (?:find|get|buy)|where (?:is|are)|who (?:sells|has)|have any|carry|order|ordering|reorder|to order|quote|buy|buying|to buy|purchase|restock(?:ing)?|out of|more|for|of|my|our)",
 ].map((o) => new RegExp(`^(?:${o})(?=[\\s,:!.?]|$)[\\s,:!.]*`));
 
 const DAY = "(?:mon|tues|wednes|thurs|fri|satur|sun)days?";

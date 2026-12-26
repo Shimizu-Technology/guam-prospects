@@ -35,7 +35,7 @@ const FOODS =
   "molasses muesli nutella oatmeal oats orzo pecan pesto pistachio polenta quinoa relish risotto saffron semolina sherbet sorbet stevia sumac tahini tapenade truffle turmeric vermouth waffle walnut cocoa brownie " +
   // Not food, but not slips either
   "apron ladle spatula parchment clorox degreaser lysol ammonia mask masks placemat vacuum battery batteries diaper diapers receipt laundry simple tobacco candle candles kettle blender lighter matches magazine mirror pencil marker staple staples scissors ribbon balloon bucket mop broom dustpan plunger shaver razor lotion perfume deodorant toothbrush vitamin aspirin bandage " +
-  "net nets foie gras luncheon commercial oven donne sali diet coke cola pepsi sprite beer whiskey vodka coconut dragon fresh steak rice bread meat pasta " +
+  "soda tuba poke wine net nets foie gras luncheon commercial oven donne sali diet coke cola pepsi sprite beer whiskey vodka coconut dragon fresh steak rice bread meat pasta " +
   "sandwich pizza burger taco burrito cereal pancake donut croissant lunch dinner grape latex vinyl nitrile foil shelf shelves uniform shoe shoes hat bottle " +
   "cooker rice fryer freezer fridge refrigerator thermometer scale tongs whisk grater peeler opener cart trolley tank hose pipe bulb cord wok table chair umbrella menu register paint tape glue rope string bucket mop broom " +
   "dustpan hanger pillow blanket sheet shampoo conditioner deodorant razor comb brush lotion sunscreen vitamin aspirin bandage cotton formula cosmetics perfume toy balloon card envelope folder notebook printer ink label";
@@ -61,11 +61,11 @@ export const HOW = new Set(
     "breaded batter marinated stuffed seasoned salted unsalted sweetened unsweetened fried deep steamed grilled baked roast blanched boiled " +
     "light mini small medium large jumbo baby extra thin thick long short premium choice prime angus wagyu kosher " +
     "spicy mild hot plain disposable wrapped clear lean canned can bottled instant imported local usda extravirgin heavyduty commercial boneless skinless " +
-    "crinkle regular bulk retail individual powdered liquid ground center trimmed cleaned gutted scaled quality best good cheap generic natural pure"
+    "crinkle regular bulk retail individual powdered liquid ground center trimmed cleaned gutted scaled quality generic natural pure"
   ).split(" ")
 );
 /** Words about the carton, which say nothing about what's in it. */
-export const CARTON = new Set("case cs carton pail sack each ea pkg package pack bulk order lbs wholesale brand product style size per price".split(" "));
+export const CARTON = new Set("case cs carton pail sack each ea pkg package pack bulk order lbs wholesale brand product style best good cheap great size per price".split(" "));
 /** Left out when they come with something to eat: a "bag of rice" is rice. */
 export const HOLDS = new Set("bag box jar bottle tin tub bucket jug drum pouch tray".split(" "));
 
