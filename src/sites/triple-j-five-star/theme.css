@@ -215,6 +215,17 @@
   .fs-header nav a:last-child {
     margin-right: -8px;
   }
+  /* Before our font arrives the letters are wider. Then the longest name takes two lines, and Ask stays on the screen. */
+  .fs-brandmark,
+  .fs-header nav a {
+    flex: none;
+  }
+  .fs-header nav .fs-supply-link {
+    flex: 0 1 auto;
+    line-height: 1.1;
+    text-align: center;
+    white-space: normal;
+  }
   .fs-header nav a[aria-current="page"] {
     text-decoration: underline;
     text-decoration-color: var(--gold);
@@ -227,6 +238,9 @@
   }
   /* The name takes two lines on a phone, so all three pages fit beside it. */
   @media (max-width: 559px) {
+    .fs-header .fs-wrap {
+      gap: 2px;
+    }
     .fs-brandmark b {
       display: block;
     }
@@ -258,9 +272,6 @@
     }
     .fs-header .fs-supply-link {
       width: 72px;
-      line-height: 1.1;
-      text-align: center;
-      white-space: normal;
     }
     /* One bar under both lines. An underline would run through the second. */
     .fs-header .fs-supply-link[aria-current="page"] {
