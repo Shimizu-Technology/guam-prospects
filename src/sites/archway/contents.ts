@@ -14,7 +14,7 @@ const MEANS = table<RegExp>({
   nut: /\b(?:nuts?|nutty|peanuts?|hazelnuts?|pistachios?|macadamias?|almonds?|coconuts?)\b|\bpb2\b/,
   flavor: /\bflavor(?:s|ings?)?\b/,
   dye: /\bfd c\b|\bcolor\b/,
-  fruit: /\b(?:fruits?|juice|puree|pineapple|guava|orange|lemon|elderberr|strawberr|raspberr|blueberr|cranberr|mango|peach|banana|citrus|berry)/,
+  fruit: /\b(?:fruits?|juice|puree|pineapple|guava|orange|lemon|elderberr|strawberr|raspberr|blueberr|cranberr|mango|peach|banana|citrus|berry|\w*melon|honeydew|passion|bergamot)/,
   berry: /berr(?:y|ies)\b/,
   mint: /mint\b/,
   citrus: /\b(?:citrus|oranges?|lemons?|limes?|bergamot|grapefruit)\b/,

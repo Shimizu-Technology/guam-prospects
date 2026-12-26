@@ -250,6 +250,7 @@ const RULED_OUT: [q: string, never: RegExp][] = [
 const KONA = ["kona-fancy", "kona-mocha"];
 const ROUND_9: Case[] = [
   c("matcha no milk", 0, { near: 0 }), c("java chip no soy", 0, { near: 0 }), c("java chip without milk", 0, { near: 0 }), c("coconut allergy thai tea", 0, { near: 0 }), c("no dairy white chocolate", 0, { near: 0 }),
+  c("we need 2 cs of ea: vanilla, caramel, mocha", 12, { near: 1 }), c("syrup, everything but fruit flavors", 11, { near: 3 }),
   c("frappe no coffee", 14, { first: "thai-tea" }), c("frappe without coffee", 14), c("frappe powder no coffee", 14), c("kids frappe, no coffee", 14), c("frappe no tea", 16), c("powder without tea", 19), c("chocolate no coffee", 5, { near: 0 }),
   c("mango no banana", 2, { near: 0 }), c("mango no pineapple", 2, { near: 0 }), c("Torani vanilla, no sugar", 2, { near: 0 }), c("3 cases mango puree + Torani vanilla, no sugar", 2, { near: 0, has: ["sugar-free-vanilla-syrup"] }), c("sugar free chai", 0, { near: 0 }),
   c("syrup but not hazelnut", 24), c("syrups except caramel", 15), c("frappe not taro", 19), c("no taro, just matcha", 2, { has: MATCHA }),
@@ -348,7 +349,7 @@ const FRESH_10: Case[] = [
 /** What they named is here, so the page counts it. The rest of the sentence goes with the question. */
 const COUNTED = "how much is kona fancy|yo you got that blueberry syrup|honey dew|is the cotton candy powder still a thing|2 cases taro delivered to Yigo|taro and matcha for a cafe in Tamuning|hey can i get 2 of the chai and 1 of the red velvet for pickup friday".split("|");
 /** The reviewers were told we may have read these wrong. They're plain. */
-const NOT_HELD = "suger free vanilla|zero suger caramel|Hey, John here from Island Grind. Low on taro and matcha. 3 bags each pls|Hi this is Tumon Bay Cafe, can we get 2 cases super crema and 1 case earl grey|Can you help us out with 3 bags of taro|hey its Marie at the snack shack, we're almost out of taro again, 2 bags pls|rancillo parts|turbo cheff oven|honey dew|kona moca|rasberry syrup|pure made".split("|");
+const NOT_HELD = "suger free vanilla|zero suger caramel|Hey, John here from Island Grind. Low on taro and matcha. 3 bags each pls|Hi this is Tumon Bay Cafe, can we get 2 cases super crema and 1 case earl grey|Can you help us out with 3 bags of taro|hey its Marie at the snack shack, we're almost out of taro again, 2 bags pls|Hi, Mike with Pay-Less here. do you sell karat straws|rancillo parts|turbo cheff oven|honey dew|kona moca|rasberry syrup|pure made".split("|");
 /** And these aren't, however they start. */
 const STILL_HELD = "it's awful with milk, taro|this is the wrong store, taro|it's garbage at the end, taro".split("|");
 /** Here it's only the closest. */
@@ -680,7 +681,7 @@ const FOOD: [x: string, printed: RegExp][] = [
   ["whey", /whey|milk|cream|casein|yogurt|butter/], ["milk", /whey|milk|cream|casein|yogurt|butter/], ["dairy", /whey|milk|cream|casein|yogurt|butter/], ["mint", /mint/], ["spearmint", /mint/], ["banana", /banana/], ["stevia", /stevia/], ["sucralose", /sucralose/],
   ["erythritol", /erythritol/], ["monk fruit", /monk fruit/], ["citrus", /citrus|orange|lemon|bergamot/], ["bergamot", /bergamot/], ["strawberry", /strawberr/], ["blueberry", /blueberr/], ["raspberry", /raspberr/], ["elderberry", /elderberr/], ["pineapple", /pineapple/],
   ["coconut", /coconut/], ["hazelnut", /hazelnut/], ["macadamia", /macadamia/], ["pistachio", /pistachio/], ["peanut", /peanut/], ["soy", /soy|lecithin/], ["vanilla", /vanilla/], ["caramel", /caramel/], ["chocolate", /chocolate|cocoa|mocha/], ["cocoa", /chocolate|cocoa|mocha/],
-  ["cinnamon", /cinnamon/], ["cardamom", /cardamom/], ["clove", /clove/], ["mango", /mango/], ["peach", /peach/], ["passion fruit", /passion/], ["watermelon", /watermelon/], ["hibiscus", /hibiscus/], ["jasmine", /jasmine/], ["guava", /guava/], ["toffee", /toffee/], ["butterscotch", /butterscotch/],
+  ["cinnamon", /cinnamon/], ["cardamom", /cardamom/], ["clove", /clove/], ["mango", /mango/], ["peach", /peach/], ["passion fruit", /passion/], ["watermelon", /watermelon/], ["hibiscus", /hibiscus/], ["jasmine", /jasmine/], ["guava", /guava/], ["toffee", /toffee/], ["butterscotch", /butterscotch/], ["fruit", /fruit|juice|puree|berr|mango|peach|banana|melon|honeydew|passion|citrus|orange|lemon|bergamot|pineapple|guava/],
   ["brown sugar", /brown sugar/], ["corn syrup", /corn syrup/], ["red 40", /red #40/], ["yellow 5", /yellow #5/], ["sodium benzoate", /sodium benzoate/], ["xanthan gum", /xanthan/], ["salt", /salt/], ["inulin", /inulin/], ["pectin", /pectin/], ["lecithin", /lecithin|soy/], ["carrageenan", /carrageenan/],
   ["natural flavors", /natural flavor/], ["caramel color", /caramel color/], ["honey", /\bhoney\b/], ["sugar", /(?<!zero )sugar(?! free)|cane|corn syrup|dextrose|juice (?:from )?concentrate/], ["sweeteners", /(?<!zero )sugar(?! free)|cane|stevia|sucralose|acesulfame|erythritol|monk fruit|inulin|corn syrup|dextrose|juice (?:from )?concentrate/],
 ];

@@ -811,7 +811,7 @@ const describes = (part: string) => !PHRASE_NAMES.includes(read(part).all.filter
 /** "Whole order:" */
 const LEAD_IN = /^([^:\d]{1,60}):\s*(?=\S)/;
 /** Only when it says nothing but that a list is coming: "Sizes for taro:" is part of the question. */
-const listing = (text: string) => text.replace(LEAD_IN, (lead, says: string) => (tidy(says).every((w) => FILLER.has(w) || BREAKS.has(w) || ORDERING.has(w) || POLITE.has(w) || /^(?:whole|full|list|following|items?|putting|placing|heres|week|month|today)$/.test(w)) ? "" : lead));
+const listing = (text: string) => text.replace(/^[^:,\n]{0,30}\b\d+ ?(?:cs|cases?|bags?|boxe?s?|bottles?|btls?) (?:of )?ea(?:ch)?(?: of)?:?\s+(?=\p{L}[^\n]*[,&]|\p{L}[^\n]* and )/iu, "").replace(LEAD_IN, (lead, says: string) => (tidy(says).every((w) => FILLER.has(w) || BREAKS.has(w) || ORDERING.has(w) || POLITE.has(w) || /^(?:whole|full|list|following|items?|putting|placing|heres|week|month|today)$/.test(w)) ? "" : lead));
 
 /** A "no" the diet words above already answer. */
 const NO_DIET = /\b(?:no|without|with no|zero|non|free of|free from)[- ]+(?:any |added )?(?:caffeine|sugar|fat|carbs?|calories|gmo)(?: added)?\b|\b(?:caffeine|gluten|dairy|lactose|soy|gmo|carb)[- ]free\b|\b(?:non|un)[- ]?(?:gmo|sweetened|dairy)\b/gi;
@@ -1009,10 +1009,10 @@ const CHATTY = [
 const ASKED_IN_JAPANESE = /抹茶|珈琲|コーヒー|紅茶|緑茶|お茶|煎茶|チャイ|タロ|シロップ|バニラ|キャラメル|ココア|パウダー|スムージー|マンゴー|ください|下さい|お願いします|おねがいします|ありますか|欲しい(?:です)?|ほしい(?:です)?|注文(?:したい(?:です)?)?|値段|価格|いくら(?:ですか)?|在庫|配達|ケース|グラム|キロ|[個箱袋本杯をとのがはー、。]/gu;
 
 /** "It's Marie at the snack shack, " and "Hi this is Tumon Bay Cafe, " say who's asking. */
-const WHO = /^(?:(?:hi|hey|hello|good (?:morning|afternoon|evening))[,!.]? )?(?:it['’]?s|this is|i['’]?m|we['’]?re) (?:\p{L}+ (?:here )?(?:from|with|at|over at) (?:the )?(?:[\p{L}'’]+ ){0,3}[\p{L}'’]+|(?:the )?(?:[\p{L}'’]+ ){1,3}(?:caf[eé]|restaurant|hotel|shop|stand|kiosk|bakery|grill|kitchen|market|store|truck))\s*(?=[,.!])/iu;
+const WHO = /^(?:(?:hi|hey|hello)[,!.]? )\p{Lu}\p{L}+ (?:from|with|at) (?:[\p{L}'’-]+ ){0,3}[\p{L}'’-]+\s*(?=[,.!])|^(?:(?:hi|hey|hello|good (?:morning|afternoon|evening))[,!.]? )?(?:it['’]?s|this is|i['’]?m|we['’]?re) (?:\p{L}+ (?:here )?(?:from|with|at|over at) (?:the )?(?:[\p{L}'’-]+ ){0,3}[\p{L}'’-]+|(?:the )?(?:[\p{L}'’]+ ){1,3}(?:caf[eé]|restaurant|hotel|shop|stand|kiosk|bakery|grill|kitchen|market|store|truck))\s*(?=[,.!])/iu;
 const plainly = (text: string) => !/\b(?:no|not|never|\p{L}+n['’]?t|sick|done|tired|over|against|wrong|worst|last|old|other|mess|trash|garbage)\b/iu.test(text.replace(/\bover at\b/i, "")) && tidy(text).every((w) => around(w) || w === "cafe" || !PRODUCTS.some((p) => hit(tokens(p).name, w, true)))
   // A name has a capital, or "here" after it. "It's awful with milk" isn't who they are.
-  && (/\s(?:from|with|at)\s/i.test(text) ? /\p{Ll}\s+\p{Lu}\p{Ll}+ (?:here )?(?:from|with|at|over at)\b|\bhere (?:from|with|at)\b/u.test(text) : true);
+  && (/\s(?:from|with|at)\s/i.test(text) ? /(?:^|[\s,!.])\p{Lu}\p{Ll}+ (?:here )?(?:from|with|at|over at)\b|\bhere (?:from|with|at)\b/u.test(text) : true);
 
 /** The words of a search that aren't plain searching or ordering, part by part. */
 function doubtful(query: string): string[] {
