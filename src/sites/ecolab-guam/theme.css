@@ -750,6 +750,10 @@
   .eg-chart {
     --dock: 30px;
   }
+  .eg-chart:not([data-read]) .eg-pad {
+    top: calc(6px - var(--dock));
+    height: calc(var(--dock) - 8px);
+  }
   .eg-switch button {
     padding-block: 1px 7px;
   }

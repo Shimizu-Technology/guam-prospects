@@ -52,14 +52,14 @@ const SOFT_NO = new RegExp(
   String.raw`\b(?:hold|zero|done with|finished with|stop\w*|quit|enough|drop|dump|lose|scratch|against|forget|pass on|away from|less|x the|didnt|wasnt|werent|wouldnt|havent|leave|cancel\w*|remove|return\w*|swap\w*|switch\w*|replac(?:e|ing)|chang(?:e|ing)|moving|tired|sick)(?: \w+){0,4}? ${BRANDS}\b|\b${BRANDS}\b.*\b(?:rash|headaches?|itch\w*|sick|at home|is done|is over|didnt|doesnt|deal ?breaker|out of the question|away from|off (?:my|our|the|limits))\b|\b${BRANDS}less\b`,
 );
 /** These say no to a problem, or are part of what a thing is called. */
-const FINE = [
+export const FINE = [
   /\bno[\s-]rinse\b|\b(?:touch|hands|streak|spot|lint|residue|scratch)[\s-]free\b|\b(?:no|without|not) (?:leav\w+ )?(?:streaks?|streaking|spots?|spotting|residue|scratch\w*|smears?|film|suds|foam)\b/gi,
-  /\b(?:we|i|they|you|there)(?:['’]?s| is| are| have| has| got)? no\b|\b(?:we|i|they|you) (?:do ?n['’]?t|do not) have\b/gi,
+  /\b(?:we|i|they|you|there)(?:['’]?s| is| are| have| has| got)? no\b(?! longer)|\b(?:we|i|they|you) (?:do ?n['’]?t|do not) have\b/gi,
   /\b(?:no|not|dont want (?:to|a)|don['’]?t want (?:to|a)|without(?: a)?) (?:leas\w+|rent\w*|training|contract|delivery|install\w*)\b/gi,
   /\bno sub(?:s|stitut\w*)?\b|\bnothing (?:works|cuts|gets|removes|takes)\b|\bnot (?:enough|clean|clear|shiny|dry|drying|hot|cold|fresh|strong|getting|coming|too|very|working|so|good|bad)\b(?: out\b)?|\bwhy not\b|\bn['’]?t forget\b/gi,
-  /\b(?:get|gets|getting|take|takes|taking|wash|washes|come|comes|coming|bring|pull)\b[^,;.\n]{0,40}\bout\b/gi,
+  /\b(?:get|gets|getting|take|takes|taking|wash|washes|come|comes|came|coming|bring|pull)\b[^,;.\n]{0,40}\bout\b/gi,
   // "Grease that won't come off." With a chemical named after it, it's about the chemical.
-  /\b(?:wo|does|ca|is|are|do)(?:n?['’]?t|nnot) (?:come|get|go|clean|wash|dry|rinse|cut|shine|lather|hurt|harm|damage|ruin|scratch|slip|stick|budge|fit|reach)\b(?!.*\b(?:bleach|chlorin\w*|quat|ammonia|oasis|ultra ?san)\b)/gi,
+  /\b(?:wo|does|ca|is|are|do)(?:n?['’]?t|nnot) (?:come|get|go|clean|wash|dry|rinse|cut|shine|lather|hurt|harm|damage|ruin|scratch|slip|streak|smear|fade|peel|stick|budge|fit|reach)\b(?!.*\b(?:bleach|chlorin\w*|quat|ammonia|oasis|ultra ?san)\b)/gi,
   // Removing stains, lime or roaches is the job. Removing the bleach isn't.
   new RegExp(String.raw`\bremov(?:e|es|ing)\b(?!(?:[\s-]\w+){0,4}[\s-]${BRANDS}\b)`, "gi"),
 ];

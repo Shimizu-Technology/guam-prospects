@@ -82,7 +82,7 @@ export function single(word: string): string {
   return word.endsWith("s") ? word.slice(0, -1) : word;
 }
 
-const spell = (text: string) => SPELLINGS.reduce((t, [from, to]) => t.replace(from, to), plain(text)).replace(/\s+/g, " ").trim();
+export const spell = (text: string) => SPELLINGS.reduce((t, [from, to]) => t.replace(from, to), plain(text)).replace(/\s+/g, " ").trim();
 export const tokens = (text: string) => spell(text).split(" ").filter(Boolean).map(single);
 
 /** The words as they're spelled when they're typed right. */

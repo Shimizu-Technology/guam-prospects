@@ -52,6 +52,7 @@ async function close(page) {
 /** Always on the page: a line for each way it can reach someone, in the labels' own terms. */
 const SAFETY =
   "Never mix chemicals. Use water only. Eyes Rinse slowly and gently with water for 15 to 20 minutes. Take out contact lenses after the first 5. Skin or clothes Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20 minutes. Swallowed Ultra San™ and Oasis™ 146 labels: don’t induce vomiting unless a poison control center or doctor tells you to. Breathed in Get to fresh air. Then call the label’s emergency line, 1-800-328-0026, or 911.";
+const UNSURE = "We may have read that wrong, so we haven’t guessed.";
 const squash = (text) => text.replace(/\s+/g, " ");
 
 // The search, the button that opens its sheet, and the rows the sheet shows. Nothing else is worked out from the words.
@@ -103,6 +104,60 @@ for (const engine of ["chromium", "webkit"]) {
         await page.close();
       });
     }
+
+    for (const width of [320, 390, 1280]) {
+      test(`a sentence we may have read wrong shows nothing until it's asked for, at ${width}`, async () => {
+        for (const [typed, row] of [["orange force and i broke up", "orange-force"], ["we outlawed bleach for the counters", "oasis-146"]]) {
+          const page = await open(engine, products(typed), width);
+          const show = page.getByRole("button", { name: "Show what we matched" });
+          await show.waitFor();
+          assert.equal(await page.locator(".eg-results-head h2").innerText(), UNSURE);
+          assert.equal(await page.locator(".eg-never").count(), 1, "the safety block stays");
+          assert.equal(await page.locator(".eg-row, .eg-strips, .eg-found, .eg-heads-up").count(), 0);
+          const said = `${await page.locator(".eg-results").innerText()} ${await page.locator("[role=status]").innerText()}`.replace(squash(SAFETY), "");
+          assert.doesNotMatch(squash(said).replace("Ultra San™ and Oasis™ 146 labels", ""), /orange force|ultra san|oasis|sanitizer|\b\d+ items?\b|closest/i, "no product, category or count");
+          assert.ok((await page.locator("[role=status]").innerText()).includes(UNSURE));
+
+          await page.getByRole("button", { name: WHOLE }).click();
+          assert.equal(await question(page).inputValue(), typed);
+          assert.deepEqual(await page.locator(".kit-rows dt").allInnerTexts(), ["Goes to"]);
+          await fillIn(page);
+          assert.ok((await preview(page)).includes(`Question from the website:\n${typed}\n`));
+          await close(page);
+
+          await show.click();
+          await page.locator(`#${row}`).waitFor();
+          assert.equal(await show.count(), 0);
+          assert.equal(await page.evaluate(() => document.activeElement?.tagName), "H2", "the keyboard goes on from the heading");
+          // One more letter is a new search.
+          await box(page).evaluate((el) => (el.focus(), el.setSelectionRange(el.value.length, el.value.length)));
+          await box(page).pressSequentially(" x");
+          await show.waitFor();
+          assert.equal(await page.locator(".eg-row").count(), 0);
+          await box(page).press("Backspace");
+          await box(page).press("Backspace");
+          await page.waitForTimeout(100);
+          assert.equal(await page.locator(".eg-row").count(), 0, "and it doesn't come back by itself");
+          await search(page, "orange force");
+          await page.locator("#orange-force").waitFor();
+          assert.equal(await show.count(), 0);
+          await page.close();
+        }
+      });
+    }
+
+    test("an accident shows what to do, however it's worded", async () => {
+      const page = await open(engine, products());
+      for (const typed of ["bleach got in my eye and i never want it again", "swallowed ultra san, done with this stuff"]) {
+        await search(page, typed);
+        await page.locator(".eg-never[data-hurt]").waitFor();
+        assert.equal(await page.getByRole("button", { name: "Show what we matched" }).count(), 0);
+        assert.equal(await page.getByText(UNSURE).count(), 0);
+        assert.equal(await page.locator(".eg-row").count(), 0);
+        assert.ok(await page.getByRole("link", { name: "Call 911" }).isVisible());
+      }
+      await page.close();
+    });
 
     test("a pack that was tapped is on the message, and only that one", async () => {
       const page = await open(engine, products("need oasis 146 1 gal"));

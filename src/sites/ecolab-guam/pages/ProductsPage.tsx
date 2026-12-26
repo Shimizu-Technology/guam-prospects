@@ -177,10 +177,13 @@ function spillLine(asked: string) {
   return named.includes("ultra-san") ? SPILL_LINE : named.length === 1 ? NO_SPILL_LINE : undefined;
 }
 
+/** These name a product, or say which one fits. */
+const NAMES_ONE = new Set<Need>(["silver", "heat", "counter", "sink", "ranges", "reading"]);
+
 /** What has to be read before the results: what's safe, what fits, and who to call. */
-function HeadsUp({ found }: { found: Found }) {
+function HeadsUp({ found, unsure }: { found: Found; unsure?: boolean }) {
   return found.needs.map((need) => {
-    if (need === "hurt") return null;
+    if (need === "hurt" || (unsure && NAMES_ONE.has(need))) return null;
     const { title, urgent, help, link } = SAYS[need];
     const text = need === "spill" ? spillLine(found.asked) : SAYS[need].text;
     return (
@@ -226,6 +229,8 @@ function inGroup(id: Product["pad"]) {
 /** What has to be read before the first aid. */
 const BEFORE = new Set<Need | undefined>(["mix", "spill", "emergency"]);
 
+const UNSURE = "We may have read that wrong, so we haven’t guessed.";
+
 export function ProductsPage() {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
@@ -238,6 +243,14 @@ export function ProductsPage() {
   const found = useMemo(() => find(query), [query]);
   const hurt = !!found?.needs.includes("hurt");
   const steps = found?.routes.length ? found.routes : ROUTES;
+  /** They asked to see what an unsure search matched. The next search closes it. */
+  const [shown, setShown] = useState(false);
+  const unsure = !!found?.unsure.length && !shown;
+  const heard = useRef<HTMLHeadingElement>(null);
+  // The button they tapped is gone, so a keyboard or a screen reader goes on from the heading.
+  useEffect(() => {
+    if (shown) heard.current?.focus({ preventScroll: true });
+  }, [shown]);
   /** One line tall until there's more, for a whole order pasted in. */
   useLayoutEffect(() => {
     const el = field.current!;
@@ -257,6 +270,7 @@ export function ProductsPage() {
 
   function search(next: string) {
     setQuery(next);
+    setShown(false);
     unsaved.current = next.trim() ? next : "";
     window.clearTimeout(later.current);
     later.current = window.setTimeout(save, 250);
@@ -320,13 +334,13 @@ export function ProductsPage() {
       </div>
       <p className="eg-sr" role="status">
         {hurt && `${steps.map((r) => `${FIRST_AID[r].from}: ${FIRST_AID[r].short}`).join(" ")} Call 911 or ${EMERGENCY.line}.`}
-        {found && !hurt && [...found.needs.map((n) => n !== "hurt" && SAYS[n].title), heading(found)].filter(Boolean).join(" ")}
+        {found && !hurt && [...found.needs.map((n) => n !== "hurt" && !(unsure && NAMES_ONE.has(n)) && SAYS[n].title), unsure ? UNSURE : heading(found)].filter(Boolean).join(" ")}
       </p>
 
       <div ref={results} className="eg-results">
         {found && BEFORE.has(found.needs[0]) && <HeadsUp found={found} />}
         <Never hurt={hurt ? found!.routes : undefined} asked={typed} />
-        {found && !BEFORE.has(found.needs[0]) && <HeadsUp found={found} />}
+        {found && !BEFORE.has(found.needs[0]) && <HeadsUp found={found} unsure={unsure} />}
         {hurt && (
           <div className="eg-results-head">
             <button type="button" className="eg-link" onClick={() => search("")}>
@@ -334,9 +348,24 @@ export function ProductsPage() {
             </button>
           </div>
         )}
-        {found && !hurt && (
+        {found && unsure && (
+          <div className="eg-results-head" data-unsure="">
+            <h2>{UNSURE}</h2>
+            <div className="eg-actions">
+              <button type="button" className="eg-button" onClick={() => ask(askAnything(typed))}>
+                Review my question
+              </button>
+              <button type="button" className="eg-link" onClick={() => setShown(true)}>
+                Show what we matched
+              </button>
+            </div>
+          </div>
+        )}
+        {found && !hurt && !unsure && (
           <div className="eg-results-head">
-            <h2>{heading(found)}</h2>
+            <h2 ref={heard} tabIndex={-1}>
+              {heading(found)}
+            </h2>
             {found.exact && !found.understood && <p>Your question goes as you typed it.</p>}
             {found.unknown.length > 0 && <p>We couldn’t match {found.unknown.join(" or ")}.</p>}
             {found.also.length > 0 && <p>Also in your question: {found.also.join(", ")}.</p>}
@@ -354,7 +383,7 @@ export function ProductsPage() {
             </div>
           </div>
         )}
-        {found?.strips && (
+        {found?.strips && !unsure && (
           <div className="eg-strips">
             <h3>Test strips</h3>
             <p>Ask Harmon which strips fit the sanitizer you use.</p>
@@ -388,7 +417,7 @@ export function ProductsPage() {
             </section>
           ))}
 
-        {found && found.rows.length > 0 && (
+        {found && !unsure && found.rows.length > 0 && (
           <ul className="eg-found">
             {found.rows.map((p) => (
               <Row key={p.id} p={p} typed={typed} closest={!found.understood && !found.exact} without={found.without} hint={p === firstWithPacks(found.rows)} />

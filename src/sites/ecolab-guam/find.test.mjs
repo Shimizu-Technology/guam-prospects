@@ -1,12 +1,13 @@
 // The product search: what it finds, what it says first, and that the buyer's words are the question.
 // Run: npm run test:ecolab
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { PADS, PRODUCTS, SHARED_CODE, TESTS, twoPacks } from "./data.ts";
 import { find, onlyNames } from "./find.ts";
 import * as ask from "./questions.ts";
 import { REAL_WORDS } from "./real-words.ts";
-import { ACCIDENTS, NOES, NOT_ACCIDENTS, ORDERS } from "./searches.mjs";
+import { ACCIDENTS, EVERYDAY, NOES, NOT_ACCIDENTS, ORDERS, TURNED_DOWN } from "./searches.mjs";
 import { respell } from "./spelling.ts";
 
 const rowsOf = (found) => [found.shared && "shared", found.strips && "strips", ...found.rows.map((p) => p.id)].filter(Boolean);
@@ -1711,4 +1712,48 @@ test("a question about a reading opens with that reading, and has its own draft"
     }
     assert.equal(new Set(asked.map((a) => a.title + a.question)).size, t.readings.length);
   }
+});
+
+/* ---------- When it may have been read wrong ---------- */
+
+const matched = (found) => found.rows.length > 0 || found.strips;
+/** The page lists these without being asked to. */
+const shownFor = (typed) => {
+  const found = find(typed);
+  return matched(found) && found.unsure.length === 0;
+};
+const saidIn = (list) => list.trim().split("\n").map((l) => l.split(" | ")[0]);
+/** The kit's own two lists, from its check. */
+const kit = readFileSync(new URL("../../../scripts/plain-check.mjs", import.meta.url), "utf8");
+const kitList = (name) => JSON.parse(`[${kit.split(`const ${name} = [`)[1].split("\n];")[0].trim().replace(/,$/, "")}]`);
+
+test("a sentence that turns an item down lists nothing by itself, however it's put", () => {
+  assert.deepEqual(saidIn(TURNED_DOWN).filter(shownFor), []);
+  const lines = kitList("NOT_PLAIN");
+  assert.ok(lines.length > 150);
+  for (const item of ["bleach", "oasis 146", "orange force", "smartpower", "hand soap", "blue towels"]) {
+    assert.deepEqual(lines.map((l) => l.replaceAll("X", item)).filter(shownFor), [], item);
+  }
+});
+
+test("an ordinary search or order is never held back, or hardly ever", () => {
+  for (const item of ["bleach", "oasis 146", "orange force", "smartpower", "hand soap", "blue towels"]) {
+    assert.deepEqual(kitList("PLAIN").map((l) => l.replaceAll("X", item)).filter((l) => !shownFor(l)), [], item);
+  }
+  const ordinary = [...new Set([...saidIn(TYPED), ...saidIn(ORDERS), ...saidIn(NOT_ACCIDENTS), ...saidIn(EVERYDAY)])].filter((l) => matched(find(l)));
+  const held = ordinary.filter((l) => find(l).unsure.length > 0);
+  assert.ok(ordinary.length > 900 && held.length < ordinary.length * 0.01, `${held.length} of ${ordinary.length}: ${held.join(" / ")}`);
+});
+
+test("an accident, a spill or two chemicals mixed is read first, so it's never just a doubt", () => {
+  for (const typed of [...saidIn(ACCIDENTS), "spilled bleach all over the walk in", "we mixed bleach and ammonia", "bleach got in my eye and i never want it again"]) {
+    const found = find(typed);
+    assert.deepEqual([found.unsure, matched(found)], [[], false], typed);
+    assert.ok(found.needs.length > 0, typed);
+  }
+});
+
+test("other writing left beside a match is a doubt, and asking for it isn't", () => {
+  for (const typed of ["oasis 146 いらない", "bleach 싫어요", "ultra san 不要"]) assert.equal(shownFor(typed), false, typed);
+  for (const typed of ["oasis 146 ください", "oasis 146 2箱", "ultra san 가격"]) assert.equal(shownFor(typed), true, typed);
 });

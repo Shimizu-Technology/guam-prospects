@@ -345,3 +345,319 @@ food safe spray wont hurt kids
 skin so soft lotion soap
 got my order wrong, sent bleach instead of quat
 `;
+
+/** Ways to turn an item down that nobody listed beforehand. Nothing is shown for these until it's asked for. */
+export const TURNED_DOWN = `
+orange force and i broke up
+bleach and i are finished
+my boss put his foot down on bleach
+the health inspector frowned at our ultra san
+orange force eats the paint off our hood
+we gave the oasis 146 to our sister store
+lime a way turned my crew's stomachs
+quat and I had a bad breakup
+corporate pulled bleach from every site
+new policy: chlorine is history
+bleach fell out of favor here
+nobody misses the orange force
+the owner blacklisted ultra san
+stainblaster ruined two tablecloths
+we ditched solid brilliance ages ago
+tried the blue towels once, regretted it
+sanitizer pero ayoko bleach
+bleach makes the dishwashers cry
+not one more drop of chlorine in my kitchen
+aquanomic wrecked our linens
+please unsubscribe me from orange force
+the bar glass detergent sits unopened
+donated all our oasis 146
+we outgrew smartpower
+bleach can take a hike
+sanitizer, chlorine scares my staff
+kindly spare our noses the bleach
+i refuse to pay for ultra san
+orange force flopped for us
+the quat was a waste
+solid power xl got vetoed by the chef
+hand soap dries everyone out, switching brands
+delimer isnt worth it
+we already burned through our budget for bleach
+send anything, bleach excepted
+bar mats keep tripping people, returning them
+steer clear of the chlorine for us
+the chef swore off ultra san
+dry wipes shed lint, done
+our contract forbids quat
+bleach: over my dead body
+ultra san is on my naughty list
+the oasis 146 went down the drain, literally
+my cooks revolt when they see orange force
+management soured on smartpower
+we phased bleach out in march
+hide the lime a way from my crew
+solid brilliance never earned its keep
+hard to love that quat
+the hotel frowns upon chlorine
+downgrade us from smartpower
+blue towels fall apart in a day
+hand soap from you guys was watery
+sanitizer thats kinder than bleach
+one bleach incident was plenty for us
+could orange force please disappear from our invoices
+my landlord prohibits chlorine
+stainblaster bleached my aprons
+we caved and went with a rival for bar glass detergent
+we are weaning ourselves off quat
+dont even think about ultra san
+the aquanomic contract lapsed and good
+bleach triggers my asthma
+bar mats got tossed yesterday
+oasis 146 is the wrong one, my bad
+ultra san 5 gal arrived by mistake
+stainless polish turned the fridge purple
+i regret buying solid power xl
+sanitizer, any kind the bleach haters like
+wala na kaming gamit sa bleach
+ayaw ng asawa ko ng chlorine
+mungnga yu ni bleach
+oasis 146 いりません
+bleach 싫어요
+ultra san 不要了
+orange force は結構です
+retire the dry wipes
+we outlawed the delimer
+smartpower? over it
+the pest guys scared my guests
+ultra san belongs in the trash
+i would sooner drink seawater than buy smartpower
+bleach has no place in my kitchen
+orange force was a one time thing
+kindly strike the hand soap
+blue towels were last years mistake
+we have moved past quat
+smartpower lost our business
+swap the oasis 146 for something gentler
+whoever ordered ultra san is in trouble
+bleach ruined the last batch of uniforms
+let the dish machine lease expire
+the health inspector frowned at our chlorine
+return label for orange force please
+chlorine free kitchen
+we got burned by smartpower
+send the ultra san back
+oasis 146 only confuses my staff
+double charged for blue towels
+bleach is a dealbreaker for us
+bleach is for amateurs
+sanitizer for people allergic to chlorine
+save the orange force for some other sucker
+trading in our dish machine for a hobart
+exchange blue towels for white
+ultra san makes the bartender sneeze
+hand soap? hard pass
+quat doesnt agree with my hands
+bleach got us written up
+my mistake on the 4 pails of ultra san
+oasis 146 for nobody
+swear off bleach
+stop auto shipping blue towels
+smartpower is history
+wish we never bought orange force
+ditching bleach for something new
+trade ultra san for vinegar
+orange force, thanks but nah
+`;
+
+/** Ordinary searches and orders. What they matched is shown right away. */
+export const EVERYDAY = `
+need oasis 146 for our food truck in mangilao by thursday
+can you quote 4 pails of ultra san and a case of blue towels
+what do you recommend for greasy hoods
+hand soap for 6 restrooms at the hotel
+looking to lease an undercounter dish machine
+is the 15 gallon oasis cheaper per gallon
+whats the best thing for lime buildup on our dishwasher
+roaches in the kitchen, can someone come this week
+bar glass detergent for a new bar in tumon
+laundry detergent for 80 rooms
+smartpower for ES-2000
+does orange force work on fryer baskets
+need test strips for quat and chlorine
+rinse aid for spotty glasses
+sanitizer for prep tables and cutting boards
+floor cleaner for greasy tile
+do you carry stainless polish in spray cans
+foam hand sanitizer for the lobby
+1 case dry wipes and 2 cases sink and surface
+stain remover for curry on napkins
+we have ants near the ice machine
+how much is a pail of ultra san delivered to yigo
+water filter for our ice machine
+wedding this saturday, need 3 cases of blue towels
+school cafeteria needs hand soap and floor cleaner
+can we get a demo of the dish machine
+ultra san for low temp hobart
+detergent for conveyor dishwasher at the hospital
+please add 2 cases orange force to our monthly delivery
+bed bugs at our apartment building
+solid power xl two cases please
+pan tastic 5 gal for pots
+oasis 146 for wiping rags in a bucket
+something for scuff marks on the lobby floor
+towels came out gray, need laundry chemicals
+toilet cleaner for hard water stains
+bar mat 12 x 12, need 10
+is sink and surface safe on stainless
+oasis 146 ください
+오아시스 oasis 146 가격 얼마예요
+do you service dish machines on the navy base
+2 pails ultra san, 1 case hand soap, deliver to tumon friday
+what sanitizer do we use in a 3 compartment sink
+wine glasses look cloudy after the wash
+detergent for a glass washer under the bar
+need a quote for a new cafe opening in january
+what's in stock for lime scale
+oven cleaner that cuts baked on grease
+towels for wiping tables in the dining room
+small flies around the bar drains
+black streaks on our stainless hood
+hand soap that smells nice for guest bathrooms
+monthly pest service for a 40 seat restaurant
+how much for 3 boxes of oasis 146 multi quat
+sanitizer for ice cream scoops
+i run a food truck and need sanitizer and test strips
+wash rags for the kitchen, blue ones
+cheapest way to get ultra san to saipan
+low temp dishwasher chemicals please
+soap for the pot sink
+grease on the kitchen floor is slippery
+does ecolab sell hand sanitizer stations
+wine stain remover for tablecloths
+sizes for orange force
+who do i talk to about a dish machine lease
+rats behind the dumpster
+smartpower rinse aid
+cloudy ice from our ice machine filter
+our health inspector wants test strips
+need chemicals for a new laundry room
+bar soap or foam soap for staff
+polish for our stainless steel elevator doors
+we clean 30 condos and need laundry detergent
+quat sanitizer bucket for each station
+floor degreaser concentrate, 2.5 gallon
+descaler for a commercial dishwasher
+best product to clean a flat top grill
+sanitizer spray for high chairs
+paper towels and hand soap for the church hall
+refill for foam soap dispensers
+same order as last month please, ultra san and blue towels
+do you have msds for orange force
+smells like sewage by the floor drain
+coffee stains on white cups
+restaurant opening soon need everything from soap to sanitizer
+delimer for a steam table
+can i pick up 2 cases of blue towels today
+sour smell in our towels after washing
+tablets or liquid for quat sanitizer
+how fast can you deliver ultra san
+stock up on bleach before the typhoon
+presoak for silverware
+is orange force safe on aluminum
+need price on solid brilliance and solid power xl
+bugs in the dry storage
+cleaner for glass doors with fingerprints
+detergent and rinse for hobart am15
+oasis 146 dispenser on the wall
+ph of oasis 146
+my dishwasher sprays but plates are still dirty
+we just bought a hotel in tumon and need laundry chemicals
+sanitizer for baby bottles and sippy cups at a daycare
+what do you use to clean a walk in freezer floor
+detergent leaking from the dispenser
+hand soap 1 gallon pump
+ultra san for a cma low temp machine
+flies in the dining room
+whats the difference between oasis 146 and ultra san
+need someone to install a dish machine in dededo
+rust stains on sheets
+cleaner for ice machine scale
+do i need a lease for the dish machine
+two boxes of chlorine strips please
+blue towels 150 count
+can orange force go on painted walls
+degreaser for hood filters
+pots and pans soap
+sanitizing wipes for gym equipment
+bar towels
+my glasses smell like eggs
+does the hand sanitizer have alcohol
+soap for greasy hands mechanics
+commercial laundry detergent for a nursing home
+i need a case of oasis 146 by tomorrow morning
+ice machine water filter replacement
+steel polish
+who services dish machines on guam
+wipes for menus and tables
+quat test strips 100 pack
+detergent for a door type dishwasher
+cleaning chemicals for a sushi bar
+towels for spills behind the bar
+can we set up monthly orders of ultra san and smartpower
+wash hands signs
+powder detergent for dishes
+kitchen degreaser safe around food
+scale on our steam table
+price list for sanitizers
+ants in the pastry case
+sanitizer for cutting boards after chicken
+stainless steel cleaner that doesnt streak
+order 3 ultra san 1 orange force 2 hand soap for guam memorial
+laundry bleach for white towels
+need to restock everything before liberation day
+do you deliver to rota
+how many ounces in a pail of ultra san
+mopping solution for tile floors
+odor in the grease trap
+looking for the green bar soap
+presoak for lasagna pans
+sanitizer for popsicle molds
+ultra san for our new location in yigo
+hand soap for the preschool sinks
+what do i put in the third compartment
+clean grease off a hood
+laundry stain spray for lipstick on collars
+4 pails of ultra san for the banquet kitchen
+hi im the manager at a hotel, looking for laundry soap
+dish soap for hand washing
+sanitizer tablets
+is your bar glass detergent good for crystal
+order blue towels online
+need a pest guy for our warehouse
+do you rent ice machines
+delivery days for dededo
+hand sanitizer refills for the clinic
+detergent that works in hard water
+cleaner for greasy vent hoods and filters
+polish stainless prep tables
+2 boxes sink and surface wipes for a snack truck
+toilet bowl cleaner
+our bar needs new mats
+floor cleaner for a gym
+ultra san 5 gallon
+smartpower for a door machine
+rinse aid 1 gal
+roach spray
+need sanitizer today
+do your blue towels shed lint
+sanitizing buckets
+how do i get lime off my dish machine
+laundry for a 200 room hotel
+can your tech look at our dish machine this week
+soap dispenser for a restroom
+kitchen starter kit
+chlorine test paper
+mosquito control for outdoor seating
+do you have green towels
+liquid detergent in 5 gallon pails
+smells coming from the drain at the bar
+`;
