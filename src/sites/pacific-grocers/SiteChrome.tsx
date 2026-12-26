@@ -27,7 +27,7 @@ function Header() {
     <header className="pg-header">
       <div className="pg-wrap">
         <Link to={BASE} className="pg-logo" aria-label="Pacific Grocers, home">
-          <SitePhoto slug="pacific-grocers" name="logo" mobileName="logo-phone" sizes="(max-width: 699px) 250px, 360px" priority alt="" fallback={<span>Pacific Grocers</span>} />
+          <SitePhoto slug="pacific-grocers" name="logo" mobileName="logo-phone" sizes="(max-width: 699px) 280px, 360px" priority alt="" fallback={<span>Pacific Grocers</span>} />
         </Link>
         <button ref={button} type="button" className="pg-menu" aria-expanded={open} aria-controls="pg-nav" onClick={() => setOpenAt(open ? null : key)}>
           {open ? "Close" : "Menu"}
