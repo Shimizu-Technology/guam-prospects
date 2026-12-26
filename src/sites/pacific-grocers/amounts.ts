@@ -50,7 +50,7 @@ const PACKAGE: Record<string, { holder: string; oz?: number; ml?: number; pack?:
   "armour-treet": { holder: "can" },
   "armour-premium-luncheon": { holder: "can" },
   "armour-beef-stew": { holder: "can" },
-  "armour-potted-meat": { holder: "can", oz: 3 },
+  "armour-potted-meat": { holder: "can" },
   "armour-vienna-original": { holder: "can", pack: 6 },
   "armour-vienna-chicken": { holder: "can", pack: 6 },
   "arizona-fruit-punch": { holder: "bottle", oz: 20, ml: 591 },

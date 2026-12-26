@@ -18,7 +18,7 @@ export const FILLER_PHRASES = [
 export const NEUTRAL = list("and or plus with by from size sizes sized flavor flavors flavored flavour flavoured brand brands product products item items kind kinds type types can cans tin tins bottle bottles btl btls pack packs package packages each per case cases cs pallet pallets come comes anything something everything other");
 
 export const TIME = list(
-  "today tonight tomorrow morning afternoon evening night noon midnight week weeks weekend weekends weekday weekdays weekly daily month months monthly year years day days hour hours minutes monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays mon tue tues wed thu thur thurs fri sat sun am pm oclock now asap urgent urgently early earlier late later soon time times when until till til by before after on at every next this last through between holiday holidays christmas thanksgiving january february march april june july august september october november december jan feb apr aug sept sep oct nov dec",
+  "today tonight tomorrow morning afternoon evening night noon midnight week weeks weekend weekends weekday weekdays weekly daily month months monthly year years day days hour hours minutes monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays mon tue tues wed thu thur thurs fri sat sun am pm oclock now asap urgent urgently early earlier late later soon time times when until till til by before after on at every next this last through between holiday holidays christmas thanksgiving easter labor memorial liberation independence january february march april june july august september october november december jan feb apr aug sept sep oct nov dec",
 );
 const VILLAGES = list(
   "guam tumon tamuning dededo yigo mangilao barrigada hagatna agana sinajana chalan pago ordot asan maina piti agat santa rita sumay talofofo inarajan inalahan merizo malesso umatac humatak yona mongmong toto maite harmon anderson andersen afb malojloj ipan nimitz base navy naval airport gpo",
@@ -29,8 +29,8 @@ const ELSEWHERE = list("rota tinian palau koror yap majuro marshall marshalls kw
 export const isPlace = (word: string) => VILLAGES.has(word) || SAIPAN.has(word) || EXPORTS.has(word) || ELSEWHERE.has(word);
 
 /** Which of our two islands they named, by its own name or a village's. */
-const ON_SAIPAN = /\b(?:saipan|garapan|susupe|cnmi|capitol hill|navy hill|kagman|chalan (?:kanoa|piao|laulau)|san (?:roque|vicente|antonio|jose)|as lito|tanapag|koblerville|dandan|oleai|gualo rai|marpi)\b/g;
-const ON_GUAM = new RegExp(`\\b(?:${[...VILLAGES].filter((v) => !["chalan", "pago", "santa", "rita", "base", "navy", "naval", "airport", "gpo", "toto", "anderson"].includes(v)).join("|")}|chalan pago|santa rita|micronesia mall)\\b`);
+const ON_SAIPAN = /\b(?:saipan|garapan|susupe|cnmi|capitol hill|navy hill|kagman|96950|chalan (?:kanoa|piao|laulau)|san (?:roque|vicente|antonio|jose)|as lito|tanapag|koblerville|dandan|oleai|gualo rai|marpi)\b/g;
+const ON_GUAM = new RegExp(`\\b(?:${[...VILLAGES].filter((v) => !["chalan", "pago", "santa", "rita", "base", "navy", "naval", "airport", "gpo", "toto", "anderson"].includes(v)).join("|")}|chalan pago|santa rita|micronesia mall|969(?:1[0-9]|2[0-9]|3[0-2]))\\b`);
 export function officeFor(typed: string): "guam" | "saipan" | undefined {
   const text = fold(typed);
   const rest = text.replace(ON_SAIPAN, " ");
@@ -47,13 +47,31 @@ const SENTENCE = list(
     "contain contains containing made make makes expire expires expiration expired date dates last lasts keep keeps ship ships shipping shipped shipment export exports deliver delivers delivering delivery deliveries delivered pickup pick closed close closes closing opening opens hours address location located directions job jobs hiring hire rep reps representative salesman catalog catalogue list lists merchandising merchandiser merchandisers sampling demo demos walk walkin emergency " +
     "line lines ordered orders ordering reorder delay delayed missing wrong damaged return refund replace replaced confirm confirmed asap mr mrs ms maam sir good ok okay yes hope having think wondering wonder help helping using use used cook cooking serve serving like likes prefer usual usually regular if " +
     "needed needing required require accept accepts take takes took taking taken go goes going gone went come coming came start starts starting put puts find found looking look looks try trying tried change changed changes set sets add added sorry hey maybe perhaps actually already almost always never sometimes often later sooner quick quickly fast rush ready happy great nice new old first second third next previous same total amount number both half full whole part rest set able unable must could well youre youve theyre thats theres isnt arent wasnt werent havent hasnt havent ill ive hes shes were problem question questions issue reply answer respond response back forward please regards sincerely attn dear team folks anybody everybody somebody nobody somewhere ebt snap wic visa mastercard amex venmo zelle paypal credit receipt receipts vat gst per plus including include includes included such like similar equivalent alternative alternatives substitute substitutes option options kind type usd dollar dollars buck bucks cent cents under below above between near nearest close far roughly approximately approx total " +
-    "dozen oz ozs ounce ounces fl fluid ml gal gals gallon gallons quart quarts pint pints liter liters litre lb lbs pound pounds kg gram grams jar jars jug jugs bag bags box boxes carton cartons crate tray trays packed large larger big bigger small smaller mini jumbo family bulk full",
+    "cards invoicing refunds returns apply application resume vacancy parking website online app portal login instagram facebook whatsapp owner owners membership member members donation donations sponsor sponsorship insurance license permit w9 certificate coupon coupons financing loan statement statements wholesaler distributor zip code discontinued recall recalled dock loading forklift barbecue bbq jalapeno buffalo",
 );
+/** How it's packed. On its own it's still something they want to buy. */
+const PACKING = list(
+  "dozen oz ozs ounce ounces fl fluid ml gal gals gallon gallons quart quarts pint pints liter liters litre lb lbs pound pounds kg gram grams jar jars jug jugs bag bags box boxes carton cartons crate tray trays packed large larger big bigger small smaller mini jumbo family bulk full half",
+);
+/** Ordinary business that no product answers: "do you take cards", "minimum order", "who do I talk to". */
+const BUSINESS = list("card cards credit account accounts minimum minimums min payment payments pay paying terms invoice invoices invoicing bill job jobs hiring hire apply application resume vacancy parking refund refunds return returns receipt receipts ebt snap wic visa mastercard amex venmo zelle paypal cash check cheque owner owners website online app membership financing donation donations sponsorship insurance license stamps dock forklift");
+/** Asked about us, not about something to buy. `strange` is any word we can't place. */
+export function isBusiness(words: readonly string[], typed: string, strange: boolean): boolean {
+  if (/^(?:(?:hi|hello|hey|hafa adai|good \w+)\b[\s,!.]*)*(?:who|whos|who['’]s|why|when|what time|how(?! (?:much|many|big|large)\b))\b/i.test(typed)) return true;
+  if (/\bprice ?lists?\b|\bcatalog(?:ue)?s?\b/i.test(typed)) return true;
+  if (strange) return QUESTION.test(typed) && words.some((word) => BUSINESS.has(word));
+  return words.some((word) => isContext(word) && !PACKING.has(word) && !/\d/.test(word));
+}
 /** Foods to leave out, and who a food is safe for, are the kit's to read (`dietRequest`). These are the other things a label prints and we don't. */
 const LABEL = list("organic ingredient ingredients nutrition calorie calories sodium caffeine cholesterol unsweetened sweetened halal kosher vegan vegetarian gluten allergy allergies allergic allergen allergens msg");
-export const asksLabel = (typed: string) => /\b(?:organic|ingredients?|nutrition\w*|calories?|unsweetened|diet)\b|\b(?:sugar|salt|sodium|fat|caffeine|cholesterol)[ -]?free\b|\b(?:no|low|less|zero|without|reduced|non)[ -](?:added )?(?:sugar|salt|sodium|fat|caffeine|cholesterol)\b|\bdecaf\w*\b/i.test(typed);
-export const isContext = (word: string) => SENTENCE.has(word) || TIME.has(word) || LABEL.has(word) || isPlace(word);
-export const NEGATIONS = list("no not without except minus dont excluding wo");
+const HELD_BACK = "sugar|salt|sodium|fat|caffeine|cholesterol|calories?|carbs?|sweeteners?|bleach|scent|fragrance";
+/** What it's made of: the item they ask about can stand there while they ask. */
+export const asksContents = (typed: string) => /\b(?:ingredients?|nutrition\w*|calories?)\b/i.test(typed);
+/** What it has to be: "sugar-free lemonade", "low sodium". Nothing we show prints that, so nothing is offered. "Diet Coke" is a name. */
+export const asksClaim = (typed: string) =>
+  new RegExp(`\\b(?:organic|unsweetened|sugarless|unsalted|decaf\\w*|low[ -]cal|lower|diet(?! (?:coke|pepsi|sprite|dr|7|mountain|soda|cola|root)))\\b|\\b(?:${HELD_BACK})[ -]?free\\b|\\b(?:no|not|low|less|zero|0|without|reduced|non|light)[ -](?:any |added |in |much )*(?:${HELD_BACK})\\b`, "i").test(typed);
+export const isContext = (word: string) => SENTENCE.has(word) || PACKING.has(word) || NEGATIONS.has(word) || TIME.has(word) || LABEL.has(word) || isPlace(word);
+export const NEGATIONS = list("no not without except minus dont excluding exclude wo avoid avoiding omit omitting skip nothing never");
 export const QUESTION = /^(?:(?:hi|hello|hey|yo|hafa adai|h[aå]fa adai|good (?:morning|afternoon|evening))\b[\s,!.]*)*(?:do|does|did|can|could|would|will|is|are|have|has|how|hows|what|whats|what['’]s|when|where|wheres|where['’]s|which|who|why)\b/i;
 
 /** What Pacific Grocers publishes, said in answer to a question about it. */
@@ -80,7 +98,7 @@ interface Topic {
   may: Set<string>;
   say: (asked: Asked) => Said;
 }
-const AROUND = "your ur youre my our it this that all any anywhere everywhere much how what whats when where which will would be for and or on at from about give tell know ask offer offers available possible if so just also still really";
+const AROUND = "around your ur youre my our it this that all any anywhere everywhere much how what whats when where which will would be for and or on at from about give tell know ask offer offers available possible if so just also still really";
 const REST = "Ask us the rest.";
 const ISLANDS = "We export to Saipan, Chuuk, Kosrae and Pohnpei.";
 const GUAM_ADDRESS = "196 Juan C. Fejeran St., Barrigada, GU 96913.";
@@ -96,9 +114,8 @@ const delivering = (asked: Asked): Said => {
   if (asked.abroad || asked.office === "saipan") return exporting(asked);
   // The published words are about local orders from a business, so a home is the office's to confirm.
   if (has(...HOME)) return { lead: "“We charge NO delivery fees for all local orders.”", more: "That’s what we publish for Guam. Ask the office to confirm your address." };
-  const simple = !has("how", "much", "minimum", "minimums", "when", "what", "whats", "or", "time", "hours") && !/\d/.test(typed) && !namesTime(has);
-  const yes = simple && /^[^a-z]*(?:(?:hi|hello|hey|yo|hafa adai|good \w+)\b[\s,!.]*)*(?:do|can|could|will|would) (?:you|u|yall|you guys|you all)(?: guys| all| also| still| do| offer| have)* (?:free )?(?:deliver|delivery|deliveries)\b/i.test(typed);
-  return { lead: yes ? "Yes, free anywhere on Guam." : "Local delivery is free anywhere on Guam.", more: `Emergency runs included.${simple ? "" : ` ${REST}`}` };
+  const simple = !has("how", "much", "minimum", "minimums", "when", "what", "whats", "or", "time", "hours") && !/\d/.test(typed.replace(/\b969\d\d\b/g, "")) && !namesTime(has);
+  return { lead: "Local delivery is free anywhere on Guam.", more: `Emergency runs included.${simple ? "" : ` ${REST}`}` };
 };
 const HOME = "home homes house houses apartment apartments condo residence residential residences doorstep door".split(" ");
 
@@ -106,13 +123,13 @@ const TOPICS: Topic[] = [
   {
     name: "deliver",
     is: list("deliver delivers delivering delivery deliveries delivered"),
-    may: list(`${AROUND} ${HOME.join(" ")} free charge charges cost costs fee fees price prices minimum minimums order orders emergency emergencies rush same whole other outer nearby island islands wide islandwide local store stores restaurant restaurants hotel hotels shop business office village villages area south southern north northern go service services run runs truck trucks air sea off`),
+    may: list(`${AROUND} ${HOME.join(" ")} free charge charges cost costs fee fees price prices minimum minimums order orders emergency emergencies rush same whole other outer nearby island islands wide islandwide local store stores restaurant restaurants hotel hotels shop business office village villages area south southern north northern go service services run runs truck trucks air sea off boat plane barge cargo freight neighbor neighboring overseas outside zip code`),
     say: delivering,
   },
   {
     name: "export",
     is: list("export exports exporting ship ships shipping shipment shipments freight"),
-    may: list(`${AROUND} other outer nearby air sea cargo ocean freight container containers cost costs fee fees price prices quote order orders minimum store restaurant hotel island islands off to`),
+    may: list(`${AROUND} other outer nearby neighbor neighboring overseas outside zip code boat plane barge air sea cargo ocean freight container containers cost costs fee fees price prices quote order orders minimum store restaurant hotel island islands off to`),
     say: (asked) => (asked.office === "guam" && !asked.abroad ? delivering(asked) : exporting(asked)),
   },
   {
@@ -158,17 +175,19 @@ const TOPICS: Topic[] = [
   {
     name: "hours",
     is: list("hours open opens opening openings close closes closed closing sunday sundays"),
-    may: list(`${AROUND} business office offices branch branches warehouse store shop today late early now until usual regular normal holiday holidays new`),
-    say: ({ has, alone }) => {
+    may: list(`${AROUND} business office offices branch branches warehouse store shop today late early now until usual regular normal holiday holidays new good years`),
+    say: ({ has, typed, alone }) => {
       const both = alone ? "The same on Guam and Saipan. Call ahead on holidays." : "";
       if (has("sunday", "sundays", "sun")) return { lead: "Closed Sunday.", more: `Monday to Friday 8 am to 5 pm, Saturday 8 am to noon. ${both}` };
       if (has("weekend", "weekends")) return { lead: "Saturday 8 am to noon, closed Sunday.", more: `Monday to Friday 8 am to 5 pm. ${both}` };
       if (has("saturday", "saturdays", "sat")) return { lead: "Saturday 8 am to noon.", more: `Monday to Friday 8 am to 5 pm, closed Sunday. ${both}` };
-      if (has("holiday", "holidays", "christmas", "thanksgiving")) return { lead: "Call ahead on holidays.", more: "Our usual week, on Guam and Saipan: Monday to Friday 8 am to 5 pm, Saturday 8 am to noon, closed Sunday." };
+      if (/\bholidays?\b|\bchristmas\b|\bthanksgiving\b|\beaster\b|\bnew year|\bgood friday\b|\b(?:labor|memorial|liberation|independence) day\b|\b4th of july\b/i.test(typed)) return { lead: "Call ahead on holidays.", more: "Our usual week, on Guam and Saipan: Monday to Friday 8 am to 5 pm, Saturday 8 am to noon, closed Sunday." };
       return { lead: "Monday to Friday 8 am to 5 pm, Saturday 8 am to noon, closed Sunday.", more: both };
     },
   },
 ];
+/** Anywhere we'd ship to rather than drive to. */
+const OFF_GUAM = /\b(?:islands|(?:any|another|other|outer|nearby|neighbor(?:ing)?|different)(?: other)? island|(?:off|outside|out)[ -](?:of )?(?:the )?(?:island|guam)|overseas|micronesia(?! mall)|9694[0-4]|96951|96952|96960|96970)\b|\b(?:by|via) (?:air|sea|boat|plane|barge|ocean|ship)\b|\b(?:air|sea|ocean) (?:cargo|freight)\b/i;
 /** On the time list for reading a sentence, but no time by themselves. */
 const NOT_TIMES = list("this on at by last every through between");
 const namesTime = (has: Asked["has"]) => has(...[...TIME].filter((word) => !NOT_TIMES.has(word)));
@@ -181,6 +200,8 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
   const has = (...some: string[]) => some.some((word) => words.includes(word));
   let asked = TOPICS.filter((topic) => words.some((word) => topic.is.has(word)));
   const names = (name: Topic["name"]) => asked.some((topic) => topic.name === name);
+  // An island or a village by itself: whether we get there is the likeliest question.
+  if (asked.length === 0 && words.length > 0 && words.every(isPlace)) asked = TOPICS.filter((topic) => topic.name === "deliver");
   if (asked.length === 0 || has("account", "accounts", "job", "jobs")) return null;
   // "Sunday" is a question about hours only beside another one: "pickup on Sunday", but not "need rice Sunday".
   if (asked.length === 1 && names("hours") && !has("hours", "open", "opens", "opening", "openings", "close", "closes", "closed", "closing")) return null;
@@ -198,7 +219,7 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
     has,
     typed,
     office: officeFor(typed),
-    abroad: /\b(?:islands|(?:other|outer|nearby) island)\b|\bmicronesia\b(?! mall)/i.test(typed) || has(...EXPORTS, ...[...ELSEWHERE].filter((place) => !/^(?:islands?|micronesia)$/.test(place))),
+    abroad: OFF_GUAM.test(typed) || has(...EXPORTS, ...[...ELSEWHERE].filter((place) => !/^(?:islands?|micronesia)$/.test(place))),
   };
   const [lead, ...rest] = asked.sort((a, b) => first(a) - first(b)).map((topic) => topic.say(about)).filter((said) => said.lead);
   if (!lead) return null;

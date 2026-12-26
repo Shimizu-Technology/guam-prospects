@@ -27,9 +27,9 @@ func slabOf(_ a: Float, _ b: Float, _ c: Float, _ h: Float, soft: Float) -> Int 
 }
 func plateUnder(_ r: Float) { let k = paint(0xf7f4ec, 0.16, spec: 0.06)
   lay(add(loft(r, r, r, [V2(r * 0.42, 0), V2(r * 0.36, -0.1), V2(r * 0.3, 0.1), V2(0.3, 1.2), V2(0, 1.45), V2(0.06, 1.62), V2(0.35, 1.6), V2(r * 0.26, 0.75), V2(r * 0.34, 0.5), V2(r - 0.01, 0.46)], segs: 128)), k, matrix_identity_float4x4) }
-/// Half a lemon, its cut face to the front.
-func halfLemon(_ t: simd_float4x4, _ s: Float) {
-  let peel = food(0xf5c81e, 0.32, spec: 0.05, bump: 0.12, scale: 5, mottle: 0.2), flesh = skinned("f-citrus", 0.24, bump: 0.1, scale: 2.4)
+/// Half a lemon or an orange, its cut face to the front.
+func halfLemon(_ t: simd_float4x4, _ s: Float, orange: Bool = false) {
+  let peel = food(orange ? 0xf08019 : 0xf5c81e, 0.32, spec: 0.05, bump: 0.12, scale: 5, mottle: 0.2), flesh = skinned(orange ? "f-orange" : "f-citrus", 0.24, bump: 0.1, scale: 2.4)
   var pr: [V2] = []; for q in 0...14 { let g = Float.pi / 2 * Float(q) / 14; pr.append(V2(5 * (1 - sin(g)), 5 * (1 - cos(g)) * 0.9)) }; let up = t * spun(.pi / 2, X) * grown(V3(s, s, s)); lay(add(loft(5, 5, 5, pr, segs: 96)), peel, up)
   var d = Mesh(); d.p = [V3(0, 0, 0)]; d.n = [Z]; d.uv = [V2(0.5, 0.5)]; for i in 0...96 { let a = 2 * Float.pi * Float(i) / 96; d.p.append(V3(cos(a) * 5, sin(a) * 5, 0)); d.n.append(Z); d.uv.append(V2(0.5 + cos(a) / 2, 0.5 - sin(a) / 2)) }; for i in 1...UInt32(96) { d.i += [0, i, i + 1] }; lay(add(d), flesh, t * moved(V3(0, 0, 4.5 * s)) * grown(V3(s, s, 1)))
 }
@@ -49,18 +49,18 @@ func still(_ name: String) -> (win: V4, eye: V3) {
   var r = Random(name.count * 7 + 3)
   switch name {
   case "vienna", "chicken":
-    plateUnder(10.6); let k = food(name == "vienna" ? 0xc6764f : 0xdba566, 0.3, spec: 0.05, bump: 0.05, scale: 1.4, mottle: 0.22), cut = food(name == "vienna" ? 0xd99a78 : 0xecc491, 0.5, bump: 0.12, scale: 4, mottle: 0.3)
+    plateUnder(10.6); let k = food(name == "vienna" ? 0xc6764f : 0xdba566, 0.42, spec: 0.045, bump: 0.035, scale: 2.6, mottle: 0.4), cut = food(name == "vienna" ? 0xd99a78 : 0xecc491, 0.55, bump: 0.12, scale: 6, mottle: 0.6)
     var pr: [V2] = [V2(1.14, 0)]; for q in 0...8 { let g = Float.pi / 2 * Float(q) / 8; pr.append(V2(0.22 * (1 - sin(g)), 0.22 * (1 - cos(g)))) }; pr += [V2(-0.03, 1.6), V2(-0.03, 4.4)]; for q in 0...8 { let g = Float.pi / 2 * Float(q) / 8; pr.append(V2(0.22 * (1 - cos(g)), 6 - 0.22 * (1 - sin(g)))) }
     let body = add(loft(1.15, 1.15, 1.15, pr, segs: 72)), end = add(loft(0.93, 0.93, 0.93, [V2(0, 5.99), V2(0.05, 6.02), V2(0.92, 6.03)], segs: 48))
     let at: [(Float, Float, Float, Float)] = [(-6.6, 1.7, -1.2, 0.42), (-5.4, 1.7, 1.6, 0.40), (-4.0, 1.7, 4.4, 0.36), (0.2, 1.7, -2.6, 0.38), (1.4, 1.7, 0.3, 0.44), (2.3, 1.7, 3.2, 0.40), (-4.2, 3.6, 0.1, 0.30), (-2.9, 3.6, 2.8, 0.5), (1.8, 3.6, -0.6, 0.34), (-1.2, 5.4, 1.2, 0.42)]
     for (x, y, z, a) in at { let t = moved(V3(x, y, z)) * spun(a, Y) * spun(-.pi / 2 + r.range(-0.03, 0.03), Z); lay(body, k, t); lay(end, cut, t) }
     herb(V3(-8.6, 1.3, 2.4), 1.3, seed: 3); herb(V3(8.4, 1.3, 1), 1.3, seed: 4); herb(V3(1.4, 1.2, 7), 1.1, seed: 5); return (V4(-11.4, 9, 11.4, -8), V3(0, 62, 100))
   case "treet": // browned slices, fanned on a plate
-    plateUnder(10.6); let k = food(0xc96a50, 0.34, spec: 0.05, bump: 0.16, scale: 2.2, mottle: 0.5), brown = food(0xa04a22, 0.36, spec: 0.055, bump: 0.2, scale: 1.8, mottle: 0.9); let s = slabOf(4.9, 3.2, 1.5, 1.15, soft: 0.2), sear = slabOf(4.45, 2.75, 1.3, 0.2, soft: 0.08)
+    plateUnder(10.6); let k = food(0xc4614a, 0.46, spec: 0.045, bump: 0.075, scale: 5.5, mottle: 0.75), brown = food(0x97431e, 0.44, spec: 0.05, bump: 0.14, scale: 3.4, mottle: 1.15); let s = slabOf(4.9, 3.2, 1.5, 1.15, soft: 0.2), sear = slabOf(4.45, 2.75, 1.3, 0.2, soft: 0.08)
     for i in 0..<5 { let t = moved(V3(-5.6 + Float(i) * 2.55, 2.1 + (i == 0 ? 0 : 0.2), 0.2 + Float(i % 2) * 0.3)) * spun(-0.12 - Float(i) * 0.04, Y) * spun(0.36, Z) * spun(0.5, X) * spun(.pi / 2, Y); lay(s, k, t); lay(sear, brown, t * moved(V3(0, 1.02, 0))) }
     herb(V3(8, 1.4, 2.6), 1.5, seed: 6); herb(V3(-8.8, 1.3, 1.6), 1.1, seed: 9); return (V4(-11.4, 9, 11.4, -8), V3(0, 62, 100))
   case "premium": // the whole block, two slices cut
-    plateUnder(10.6); let k = food(0xcb6f5a, 0.3, spec: 0.055, bump: 0.12, scale: 2.6, mottle: 0.42)
+    plateUnder(10.6); let k = food(0xc66452, 0.44, spec: 0.045, bump: 0.07, scale: 5.5, mottle: 0.75)
     let loaf = slabOf(4.2, 2.7, 1.4, 7.4, soft: 0.25), s = slabOf(4.2, 2.7, 1.4, 1.0, soft: 0.16)
     let lying = spun(-0.42, Y) * spun(-.pi / 2, Z) * spun(.pi / 2, Y); lay(loaf, k, moved(V3(-7.6, 4.0, -2.6)) * lying)
     for i in 0..<3 { lay(s, k, moved(V3(1.1 + Float(i) * 2.0, 3.3 - Float(i) * 0.55, 0.3 + Float(i) * 0.9)) * spun(-0.42, Y) * spun(-.pi / 2 + 0.42 + Float(i) * 0.24, Z) * spun(.pi / 2, Y)) }
@@ -80,13 +80,11 @@ func still(_ name: String) -> (win: V4, eye: V3) {
       switch [0, 1, 3, 2, 1, 0, 3, 1, 0, 2, 1, 3, 0, 1, 2, 3, 0, 1, 2, 0, 3, 1, 0, 2][i] { case 0, 2: lay(meat, beef, spin); case 1: lay(coin, carrot, spin * moved(V3(0, -0.1, 0))); default: lay(cube, potato, spin * moved(V3(0, -0.9, 0))) } }
     for _ in 0..<16 { let a = r.range(0, 6.28), t = sqrt(r.next()) * 7.6; lay(dot, pea, moved(V3(cos(a) * t, 7.5 + (1 - t / 7.6) * 1.8, sin(a) * t))) }
     return (V4(-11, 15.6, 11, -5), V3(0, 78, 100))
-  case "punch": // mixed fruit: half a lemon, a bunch of grapes, two strawberries and two cherries
-    let a = food(0x5b2088, 0.22, spec: 0.055, bump: 0.02, scale: 1.4, mottle: 0.45), b = food(0x7a35a8, 0.24, spec: 0.055, bump: 0.02, scale: 1.4, mottle: 0.4), g = ball(48) { $0 * V3(1.7, 1.85, 1.7) }
-    for j in 0..<4 { let n = [3, 4, 3, 2][j]; for i in 0..<n { for z in 0..<2 { let back = Float(z); lay(g, (i + j + z) % 3 == 0 ? b : a, moved(V3(5.4 + (Float(i) - Float(n - 1) / 2) * 2.9 + r.range(-0.2, 0.2) + back * 1.1, 14 - Float(j) * 2.7 + r.range(-0.2, 0.2), -1 - back * 2)) * spun(r.range(-0.5, 0.5), Z)) } } }
-    let green = food(0x3e8a30, 0.42, bump: 0.05, scale: 2, mottle: 0.4); for (x, a, t) in [(Float(4), Float(2.6), Float(0.2)), (6, 0.5, 0.15)] { lay(leaf(5.6, 3.6, curl: 1.2), green, moved(V3(x, 15.2, 0.6)) * spun(a, Z) * spun(t + 1.1, X)) }
-    halfLemon(moved(V3(-4.4, 10.6, -1)) * spun(0.16, Y) * spun(-0.2, X), 1.16)
-    strawberry(moved(V3(-5.6, 3.9, 5.4)) * spun(0.3, Z), 1.12); strawberry(moved(V3(1.2, 3.7, 6.4)) * spun(-0.2, Z), 1.12)
-    cherry(V3(6.6, 2.3, 5.4), lean: -0.3); cherry(V3(10, 2.4, 3.6), lean: 0.12)
+  case "punch": // what goes in a punch: half an orange, half a lemon, strawberries and cherries
+    let green = food(0x3e8a30, 0.42, bump: 0.05, scale: 2, mottle: 0.4); for (x, a, t) in [(Float(0.4), Float(2.2), Float(0.2)), (1.8, 0.9, 0.15)] { lay(leaf(5.6, 3.6, curl: 1.2), green, moved(V3(x, 13.6, -3)) * spun(a, Z) * spun(t + 1.1, X)) }
+    halfLemon(moved(V3(5.8, 11.2, -1.4)) * spun(-0.18, Y) * spun(-0.2, X), 1.3, orange: true); halfLemon(moved(V3(-5, 10.2, -0.4)) * spun(0.18, Y) * spun(-0.22, X), 1.05)
+    strawberry(moved(V3(-6.2, 3.9, 5.4)) * spun(0.3, Z), 1.12); strawberry(moved(V3(0.4, 3.7, 6.4)) * spun(-0.2, Z), 1.12)
+    cherry(V3(6.2, 2.4, 6), lean: -0.3); cherry(V3(10.2, 2.4, 4.4), lean: 0.12)
     return (V4(-11, 19.4, 13, -1.6), V3(0, 24, 120))
   case "melon":
     let rind = skinned("f-rind", 0.26, bump: 0.02), flesh = skinned("f-flesh", 0.34, bump: 0.16, scale: 2), skinGreen = food(0x2c7030, 0.3, mottle: 0.5)

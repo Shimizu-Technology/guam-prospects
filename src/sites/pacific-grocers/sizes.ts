@@ -22,7 +22,7 @@ export const SOLO: Record<string, CSSProperties> = Object.fromEntries(
 
 /** A row is only as tall as the tallest thing standing on it. */
 export function rowHeight(items: readonly { id: string }[]): CSSProperties {
-  const tallest = Math.max(...items.map(({ id }) => (cm[id]?.[1] ?? 0) * (cm[id]?.[2] ?? 1)));
+  const tallest = Math.max(...items.map(({ id }) => (cm[id]?.[1] ?? 0) * (cm[id]?.[2] ?? 1) * (id === "armour-potted-meat" ? 1.95 : 1)));
   return { "--tallest": tallest } as CSSProperties;
 }
 

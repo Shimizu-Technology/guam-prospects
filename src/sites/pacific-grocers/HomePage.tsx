@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { answerTo, askLabel, isQuestion, pictureFor, sameAnswer, spokenFor, wordsFor, type Answer } from "./answer";
+import { answerTo, askLabel, isQuestion, pictureFor, sameAnswer, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
 import { Art } from "./Art";
 import { Shelf, type TagState } from "./Shelf";
 import { Answered, WritingLine } from "./Tag";
@@ -55,7 +55,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
 
   const wanted = written.trim();
   const heard = useHeard(wanted);
-  const rested = useSettled(wanted, 2600) === wanted;
+  const rested = useSettled(wanted, 1500) === wanted;
   const settled = useMemo(() => answerTo(heard, rested && heard === wanted), [heard, wanted, rested]);
   const next = "items" in settled ? pictureFor(settled.items) : null;
   const likely = useMemo(() => {
@@ -66,15 +66,15 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const [arrived, setArrived] = useState<string[]>([]);
   const onArrive = useCallback((id: string) => setArrived((ids) => (ids.includes(id) ? ids : [...ids, id])), []);
 
-  // The shelf holds its last answer while more words are written after it, and changes once: when the
-  // next answer is known and the thing itself is ready to stand there.
+  // What's on the shelf stays only while it still answers the line as it stands, letter by letter. The next
+  // thing comes out once there's a pause and its picture is ready.
   const [held, setHeld] = useState<{ text: string; answer: Answer } | null>(null);
   const ready = heard !== "" && settled.kind !== "writing" && (next === null || arrived.includes(next));
   if (!wanted) {
     if (held) setHeld(null);
   } else if (ready && (held?.text !== heard || !sameAnswer(held.answer, settled))) setHeld({ text: heard, answer: settled });
-  const holds = held !== null && (wanted.startsWith(held.text) || sameAnswer(answerTo(wanted), held.answer));
-  const answer: Answer = holds ? held.answer : heard === wanted ? settled : { kind: "writing", likely: [] };
+  const stands = useMemo(() => held && (held.text === wanted ? held.answer : stillTrue(held.answer, wanted)), [held, wanted]);
+  const answer: Answer = stands ?? (heard === wanted ? settled : { kind: "writing", likely: [] });
   const picture = "items" in answer ? pictureFor(answer.items) : null;
   const state: TagState = wanted ? stateFor(answer, picture !== null && arrived.includes(picture)) : "empty";
   const spoken = useSettled(state === "found" || state === "many" || state === "closest" || state === "asking" ? spokenFor(answer, heard) : "", 150);
@@ -129,7 +129,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             <div className="pg-tag-say" ref={say}>
               {state === "empty" && (
                 <p>
-                  <b>Free local delivery anywhere on Guam, emergency runs included.</b> Wholesale food and supplies for stores, restaurants and hotels.
+                  <b>Free local delivery anywhere on Guam, emergency runs included.</b> Wholesale food and supplies for stores, restaurants and hotels. Exports to {formatList(EXPORT_ISLANDS)}.
                 </p>
               )}
               {state === "writing" && <p>Keep writing. We’ll look along the shelf.</p>}

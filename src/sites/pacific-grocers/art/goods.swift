@@ -23,7 +23,8 @@ var mats: [Mat] = []
 let labelNames = try! JSONDecoder().decode([String].self, from: try! Data(contentsOf: labelDir.appendingPathComponent("labels.json")))
 func tile(_ n: String) -> Int32 { guard let i = labelNames.firstIndex(of: n) else { fatalError("no wrapper \(n)") }; return Int32(i) }
 func add(_ m: Mesh) -> Int { meshes.append(m); return meshes.count - 1 }
-func mat(_ m: Mat) -> Int { mats.append(m); return mats.count - 1 }
+/// Real cans and cartons are duller than they look in a studio: wide, soft highlights, never a hard glare. Liquids keep theirs.
+func mat(_ m: Mat) -> Int { var m = m; if m.kind == 1 { m.rough += 0.09 } else if m.kind != 2, m.rough < 0.55 { m.rough += 0.5 * (0.55 - m.rough) }; mats.append(m); return mats.count - 1 }
 /// Color strength for everything mixed after it is set. Stock steps back a little; featured items and the case keep full color.
 var strength: Float = 1
 func hex(_ v: UInt32) -> V4 { let c = pure(v); let g = 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z; return V4(g + (c.x - g) * strength, g + (c.y - g) * strength, g + (c.z - g) * strength, 1) }

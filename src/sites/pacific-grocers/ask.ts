@@ -1,5 +1,6 @@
-import { answerTo, nameOf } from "./answer.ts";
-import { BRAND_GROUPS, type BranchInfo, type PublishedItem } from "./data.ts";
+import { fold } from "../../kit/search.ts";
+import { answerTo, gapTo, isAside, nameOf } from "./answer.ts";
+import { type BranchInfo, type PublishedItem } from "./data.ts";
 import { officeFor } from "./words.ts";
 
 /**
@@ -7,6 +8,8 @@ import { officeFor } from "./words.ts";
  * question is only offered beside it. It's in the box from the start when they typed nothing and pressed a button.
  */
 export interface AskDraft {
+  /** Said over the form in place of the usual heading. */
+  title?: string;
   /** The one item it's about, for the heading: "Ask Guam about Beef Stew". */
   subject?: string;
   about: [label: string, value: string][];
@@ -18,15 +21,12 @@ export interface AskDraft {
   office?: BranchInfo["id"];
 }
 
-const shown = (item: PublishedItem) => `${item.brand} ${item.name}${item.unitShown && `, ${item.unitShown}`}`;
-const COUNTS = ["", "", "two", "three", "four", "five", "six"];
-/** A whole brand is named once, not item by item. */
-function row(items: PublishedItem[], label: string): AskDraft["about"] {
-  const said = BRAND_GROUPS.flatMap(({ brand, items: all }) => {
-    const here = items.filter((item) => item.brand === brand);
-    return all.length > 1 && here.length === all.length ? [`${COUNTS[all.length] ?? all.length} ${brand} ${all[0]?.category === "Beverages" ? "drinks" : "items"}`] : here.map(shown);
-  });
-  return said.length > 0 ? [[label, said.join("; ")]] : [];
+/** The plain name. The brand goes with it when they wrote the brand, or picked the item off the shelf without a word. Its size never does. */
+const plainName = (item: PublishedItem, typed: string) => (!typed.trim() || fold(typed).split(" ").includes(item.brand.toLowerCase()) ? nameOf(item) : item.short);
+/** The item they picked, and what's different about ours when we could only come close. */
+function rowsFor(item: PublishedItem, typed: string): AskDraft["about"] {
+  const { near, size } = gapTo(typed, item);
+  return [[near ? "Closest item shown" : "Item", plainName(item, typed)], ...(size ? [["Closest size shown", size] satisfies [string, string]] : [])];
 }
 
 const asTyped = (typed: string) => typed.trim() || undefined;
@@ -38,18 +38,16 @@ const inStock = (item: PublishedItem) => `Do you have ${nameOf(item)} in stock? 
  * a row only when a single item answers every word they wrote.
  */
 export function askFor(typed: string, item?: PublishedItem): AskDraft {
-  const answer = item ? undefined : answerTo(typed, true);
-  const about = item ?? (answer?.kind === "found" ? answer.items[0] : undefined);
+  const answer = answerTo(typed, true);
+  const about = item ?? (answer.kind === "found" ? answer.items[0] : undefined);
   const plain = about && inStock(about);
   const question = asTyped(typed);
-  return { subject: about?.short, about: about ? row([about], "Item") : [], question: question ?? plain, suggest: question && (plain ?? SUGGEST), office: officeFor(typed) };
+  return { subject: about?.short, about: about ? rowsFor(about, typed) : [], question: question ?? plain, suggest: question && !isAside(answer) ? (plain ?? SUGGEST) : undefined, office: officeFor(typed) };
 }
 
-/** For "Something else" and "Not the one you need?": what they wrote, and the ones they've just said it isn't. */
+/** For "Something else" and "Not the one you need?": their words, a neutral title, and nothing about the item they've passed over. */
 export function askForAnother(typed: string): AskDraft {
-  const answer = answerTo(typed, true);
-  const items = "items" in answer ? answer.items : [];
-  return { about: row(items, items.length > 1 ? "Not these" : "Not this one"), question: asTyped(typed), suggest: asTyped(typed) && SUGGEST, office: officeFor(typed) };
+  return { title: "Ask in your own words", about: [], question: asTyped(typed), office: officeFor(typed) };
 }
 
 /** With nothing to go on but the box in the sheet, what they write there is the message. */
@@ -58,7 +56,7 @@ export function askAsWritten(typed: string): AskDraft {
 }
 
 export function makeBrandAsk(brand: PublishedItem["brand"]): AskDraft {
-  return { about: [["Brand", brand]], question: `Do you carry other ${brand} products?` };
+  return { subject: brand, about: [["Brand", brand]], question: `Do you carry other ${brand} products?` };
 }
 
 export function makeOfficeAsk(branch: BranchInfo): AskDraft {
@@ -67,6 +65,8 @@ export function makeOfficeAsk(branch: BranchInfo): AskDraft {
 
 /** Stands over the buyer's words in the message, so a bare "oxtail" reads as a question and the words stay theirs. */
 export const LABEL = "Question from the website:";
+/** Taken off, the item leaves the title, the rows, the message and the question we offer. */
+export const withoutItem = (ask: AskDraft): AskDraft => ({ ...ask, subject: undefined, about: [], suggest: ask.suggest && SUGGEST });
 /** The message as Guam's office would read it. */
 export function messageFor(island: string, about: AskDraft["about"], question: string, from: string): string {
   return [`Office: ${island}`, ...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", from].join("\n").trim();

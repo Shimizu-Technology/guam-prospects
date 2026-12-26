@@ -2,7 +2,7 @@ import { useRef, type CSSProperties } from "react";
 import { X } from "lucide-react";
 import { type Words } from "./answer";
 
-/** The line on a yellow shelf tag that you write on. A long one runs on to more lines, as many as it needs. */
+/** The line on a yellow shelf tag that you write on. A long one runs on to more lines, as many as it needs, and a pasted list keeps its own. Shift and Enter adds a line. */
 export function WritingLine({
   value,
   onChange,
@@ -20,17 +20,17 @@ export function WritingLine({
 }) {
   const box = useRef<HTMLTextAreaElement>(null);
   return (
-    <div className="pg-line" data-written={value.length > 0} data-long={value.length > 60} style={{ "--len": value.length } as CSSProperties}>
+    <div className="pg-line" data-written={value.length > 0} data-long={value.length > 18 || value.includes("\n")} style={{ "--len": Math.max(0, ...value.split("\n").map((each) => each.length)) } as CSSProperties}>
       <label className="pg-line-word">
         {/* The same words behind the box, unseen, give it its height. */}
-        <span aria-hidden="true">{value || placeholder}</span>
+        <span aria-hidden="true">{value ? value.replace(/\n$/, "\n\u00a0") : placeholder}</span>
         <textarea
           ref={box}
           rows={1}
           value={value}
-          onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, " "))}
+          onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
             e.preventDefault();
             e.currentTarget.form?.requestSubmit();
           }}

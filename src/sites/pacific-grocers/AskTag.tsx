@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { askAsWritten, messageFor, type AskDraft } from "./ask";
+import { askAsWritten, messageFor, withoutItem, type AskDraft } from "./ask";
 import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
 import { officeFor } from "./words";
 
@@ -10,6 +10,7 @@ interface Draft {
   office?: BranchInfo["id"];
   item: string;
   edited: string | null;
+  off: boolean;
   business: string;
   reply: string;
 }
@@ -21,9 +22,13 @@ const drafts = new Map<string, Draft>();
  * no email, so choosing it gives you the number and what to say. The words are in one box and
  * nowhere else, and what's in the box is what goes. Nothing is sent.
  */
-export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void }) {
-  const own = JSON.stringify(ask);
+export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () => void }) {
+  const own = JSON.stringify(opened);
   const [kept] = useState(() => drafts.get(own));
+  // They may write "no treet, just rice" after tapping Treet, so what they tapped can come off the message, and go back.
+  const [off, setOff] = useState(kept?.off ?? false);
+  const ask = off ? withoutItem(opened) : opened;
+  const [picked] = opened.about;
   const [branch, setBranch] = useState(() => BRANCHES.find((b) => b.id === (kept?.office ?? ask.office)) ?? null);
   const [unchosen, setUnchosen] = useState(false);
   const [item, setItem] = useState(kept?.item ?? "");
@@ -33,8 +38,8 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
   const [reply, setReply] = useState(kept?.reply ?? "");
   const [preview, setPreview] = useState(false);
   useEffect(() => {
-    drafts.set(own, { office: branch?.id, item, edited, business, reply });
-  }, [own, branch, item, edited, business, reply]);
+    drafts.set(own, { office: branch?.id, item, edited, off, business, reply });
+  }, [own, branch, item, edited, off, business, reply]);
   /** An island or a village they add names the office, over whichever was chosen before. */
   function reword(next: string, set: (value: string) => void) {
     const named = officeFor(next);
@@ -57,7 +62,7 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
 
   const byPhone = branch !== null && !branch.email;
   const verb = byPhone ? "Call" : "Ask";
-  const title = ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : ask.question && !byPhone ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`;
+  const title = ask.title ?? (ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : ask.question && !byPhone ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
   const office = `${CONTACT.businessName} ${branch?.island ?? ""}`.trim();
   const message = messageFor(branch?.island ?? "", ask.about, text, `${business} · ${reply}`);
 
@@ -78,6 +83,11 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
     setEdited([text.trimEnd(), ask.suggest].filter(Boolean).join("\n"));
     (box.current ?? line.current)?.focus();
   }
+  /** The button they pressed is gone, so they carry on in their words. */
+  function takeOff(next: boolean) {
+    setOff(next);
+    (box.current ?? line.current)?.focus();
+  }
   const suggestion = ask.suggest && !text.includes(ask.suggest) && (
     <button type="button" className="kit-suggest" onClick={addSuggestion}>
       Add “{ask.suggest}”
@@ -86,11 +96,23 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
 
   const tall = Math.min(7, Math.max(3, text.split("\n").reduce((lines, each) => lines + Math.max(1, Math.ceil(each.length / 38)), 0)));
   const rows = ask.about.map(([label, value]) => (
-    <div key={label}>
+    <div key={label} data-remove={label === picked?.[0] || undefined}>
       <dt>{label}</dt>
       <dd>{value}</dd>
+      {label === picked?.[0] && (
+        <dd>
+          <button type="button" className="kit-remove" onClick={() => takeOff(true)} aria-label={`Remove ${value} from the message`}>
+            Remove
+          </button>
+        </dd>
+      )}
     </div>
   ));
+  const putBack = off && picked && (
+    <button type="button" className="kit-suggest" onClick={() => takeOff(false)}>
+      Put back “{picked[1]}”
+    </button>
+  );
 
   if (preview && branch) {
     return (
@@ -146,6 +168,7 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
             </blockquote>
             {suggestion}
             {rows.length > 0 && <dl className="kit-rows">{rows}</dl>}
+            {putBack}
             <div className="kit-actions">
               <a className="kit-button" href={telHref(branch.primaryPhone)}>
                 Call {branch.primaryPhone}
@@ -171,6 +194,7 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
                 {rows}
               </dl>
             )}
+            {putBack}
             {ask.question && (
               <label className="kit-field">
                 <span>Your question</span>

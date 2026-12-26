@@ -3,8 +3,8 @@ import { useLocation, useSearchParams } from "react-router";
 import { Art } from "./Art";
 import { Answered, kept, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
-import { askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
-import { answerTo, AS_TYPED, askLabel, sameAnswer, spokenFor, wordsFor } from "./answer";
+import { askAsWritten, askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
+import { alsoSaid, answerTo, AS_TYPED, askLabel, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
 import { BRAND_GROUPS, type PublishedItem } from "./data";
 import { rowHeight, SOLO } from "./sizes";
 
@@ -20,8 +20,10 @@ function parseBrand(value: string | null): BrandFilter {
 const countOf = (items: readonly unknown[]) => `${items.length} item${items.length === 1 ? "" : "s"}`;
 const closestOf = (items: readonly unknown[]) => (items.length === 1 ? "This comes closest." : "These come closest.");
 
-/** How many of one item stand across a shelf it has to itself. Those that don't fit aren't seen. */
-const ACROSS = Array.from({ length: 11 }, (_, i) => i);
+/** Side by side on a shelf an item has to itself. Those that don't fit aren't seen. */
+const ACROSS = [0, 1, 2];
+/** The smallest can stands two high, as it does on Home, so it isn't lost beside the wide ones. */
+const highOf = (id: string) => (id === "armour-potted-meat" ? [0, 1] : [0]);
 
 function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem; withBrand: boolean; /** There's another button for the whole request, so this one says which item it's for. */ named?: boolean; /** It has the shelf, or half of it, to itself: one or two in all, or the last of an odd number on a phone. */ faced?: boolean; onAsk: (item: PublishedItem) => void }) {
   return (
@@ -29,8 +31,12 @@ function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem;
       <button type="button" onClick={() => onAsk(item)}>
         <span className="pg-facing-deck">
           {(faced ? ACROSS : [0]).map((i) => (
-            <span key={i} className="pg-solo" style={SOLO[item.id]} aria-hidden={i > 0}>
-              <Art name={`solo-${item.id}`} sizes="240px" />
+            <span key={i} className="pg-stack" aria-hidden={i > 0}>
+              {highOf(item.id).map((high) => (
+                <span key={high} className="pg-solo" style={SOLO[item.id]}>
+                  <Art name={`solo-${item.id}`} sizes="240px" />
+                </span>
+              ))}
             </span>
           ))}
         </span>
@@ -61,6 +67,7 @@ function Strip({ lead, words, ask, onClick }: { lead?: string; words: string; as
   );
 }
 const MORE = "We carry over 5,000 products.";
+const WAITING: Answer = { kind: "writing", likely: [] };
 
 export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -78,14 +85,15 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
 
   const wanted = query.trim();
   const heard = useHeard(wanted, given.trim());
-  const rested = useSettled(wanted, 2600) === wanted;
+  const rested = useSettled(wanted, 1500) === wanted;
   // The same reading as Home. While they're still writing, it shows what it could become without counting it as an answer.
-  const answer = useMemo(() => answerTo(heard, heard === given.trim() || (rested && heard === wanted)), [heard, wanted, rested, given]);
-  const results = "items" in answer ? answer.items : answer.kind === "writing" && heard ? answer.likely : [];
-  const nothing = answer.kind === "question";
-  const searching = nothing || results.length > 0;
-  // What's showing belongs to the line as it was. Until it catches up, it can't be pressed by mistake.
-  const stale = heard !== wanted && !sameAnswer(answerTo(wanted), answer);
+  const last = useMemo(() => answerTo(heard, heard === given.trim() || (rested && heard === wanted)), [heard, wanted, rested, given]);
+  // The moment the words change, what's showing goes unless it still answers them.
+  const answer = useMemo(() => (heard === wanted ? last : (stillTrue(last, wanted) ?? WAITING)), [last, heard, wanted]);
+  const results = "items" in answer ? answer.items : answer.kind === "writing" ? answer.likely : [];
+  const searching = wanted !== "";
+  // With nothing to stand on the shelf, their own words and the way to ask do.
+  const nothing = searching && results.length === 0;
 
   /**
    * The address follows the line after a short pause, in the entry they're on, so Back returns to these words. It's written
@@ -130,7 +138,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   }, [heard]);
 
   const shelves = BRAND_GROUPS.filter((group) => brand === "All" || group.brand === brand);
-  const said = wordsFor(answer);
+  const said = answer.kind === "writing" ? { before: "", lead: "", more: heard === wanted ? "Keep writing, or ask us." : "Looking along the shelf…" } : wordsFor(answer);
   const together = answer.kind === "many" && answer.asks > 1;
   const published = answer.kind === "closest" ? answer.said : null;
   const heading = answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
@@ -145,9 +153,9 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
 
   return (
     <>
-      <section className="pg-head pg-wrap" data-tucked={nothing} aria-labelledby="pg-lines-title">
+      <section className="pg-head pg-wrap" data-tucked={searching} aria-labelledby="pg-lines-title">
         <h1 id="pg-lines-title">Eleven items we’ve featured</h1>
-        <p>All from our 2024 and 2025 promotions, and only a small part of what we supply. If yours isn’t here, write it on the tag.</p>
+        <p>All from our 2024 and 2025 promotions, and only a small part of what we supply. If yours isn’t shown, type it here and ask us.</p>
       </section>
 
       <form className="pg-find" onSubmit={submit} role="search">
@@ -169,7 +177,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           ))}
         </div>
         <span className="pg-sr" role="status">
-          {spokenFor(answer, heard)}
+          {answer.kind === "writing" ? "" : spokenFor(answer, wanted)}
         </span>
       </form>
 
@@ -179,14 +187,14 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           <Art name="shelf-wide" mobileName="shelf-phone" priority />
         </div>
       )}
-      <div ref={shown} inert={stale} data-stale={stale}>
+      <div ref={shown}>
         {nothing ? (
           <section className="pg-missing" data-found="none" aria-label="Your question">
             <div className="pg-missing-picture">
               <Art name="shelf-wide" mobileName="shelf-phone" />
             </div>
             <div className="pg-missing-tag">
-              <h2 data-long={heard.length > 32}>“{heard}”</h2>
+              <h2 data-long={wanted.length > 32 || wanted.includes("\n")}>“{wanted}”</h2>
               <Answered words={said} />
               <div className="pg-tag-do">
                 <button type="button" className="pg-btn" onClick={() => send(askFor(query))}>
@@ -206,7 +214,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 {asWritten && (
                   <Strip
                     lead={published?.lead ?? AS_TYPED}
-                    words={published?.more ?? ""}
+                    words={[published?.more, alsoSaid(answer)].filter(Boolean).join(" ")}
                     ask="Ask about my whole request"
                     onClick={() => send(askFor(query))}
                   />
@@ -216,7 +224,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                     <Facing key={item.id} item={item} withBrand named={asWritten} faced={results.length < 3 || (i === results.length - 1 && i % 2 === 0)} onAsk={(one) => send(askFor(query, one))} />
                   ))}
                 </ul>
-                {!asWritten && <Strip lead={answer.kind === "writing" ? "Need a different one?" : results.length === 1 ? "Not the one you need?" : "Not one of these?"} words={MORE} ask="Ask us" onClick={() => send(askForAnother(query))} />}
+                {!asWritten && <Strip lead={answer.kind === "writing" ? "Need a different one?" : results.length === 1 ? "Not the one you need?" : "Not one of these?"} words={MORE} ask="Ask in your own words" onClick={() => send(askForAnother(query))} />}
               </section>
             ) : (
               shelves.map((group) => (
@@ -224,14 +232,32 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                   <h2 id={`pg-${group.brand}`} className="pg-unit-name">
                     {group.brand}
                   </h2>
-                  <ul className="pg-facings" data-count={group.items.length}>
+                  <ul className="pg-facings" data-count={group.items.length === 1 ? "beside" : group.items.length}>
                     {group.items.map((item, i) => (
-                      <Facing key={item.id} item={item} withBrand={false} faced={i === group.items.length - 1 && i % 2 === 0} onAsk={(one) => send(askFor(query, one))} />
+                      <Facing key={item.id} item={item} withBrand={false} faced={group.items.length > 1 && i === group.items.length - 1 && i % 2 === 0} onAsk={(one) => send(askFor(query, one))} />
                     ))}
+                    {group.items.length === 1 && (
+                      <li className="pg-panel">
+                        <p>
+                          <strong>{MORE}</strong> These eleven are only the ones we’ve featured.
+                        </p>
+                        <button type="button" className="pg-btn" onClick={() => send(askAsWritten(""))}>
+                          Ask us
+                        </button>
+                      </li>
+                    )}
                   </ul>
-                  <Strip lead={MORE} words="" ask="Ask us" onClick={() => send(wanted ? askFor(query) : makeBrandAsk(group.brand))} />
+                  {group.items.length > 1 && <Strip lead={`Need another ${group.brand} item?`} words="" ask={`Ask about ${group.brand}`} onClick={() => send(makeBrandAsk(group.brand))} />}
                 </section>
               ))
+            )}
+            {!searching && (brand === "Armour" || brand === "AriZona") && (
+              <div className="pg-more pg-wrap">
+                <p>{MORE}</p>
+                <button type="button" className="pg-quiet" onClick={() => send(askAsWritten(""))}>
+                  Ask us
+                </button>
+              </div>
             )}
           </div>
         )}

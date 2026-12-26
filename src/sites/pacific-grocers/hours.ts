@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useGuamNow, type GuamNow } from "../../kit/guam-clock.ts";
 
 export interface WarehouseStatus {
   open: boolean;
@@ -19,13 +19,9 @@ const HOLIDAY_NOTE = "Call ahead on holidays.";
  *   Sat:     8:00 am – 12:00 pm
  *   Sun:     Closed
  */
-export function getWarehouseStatus(now: Date = new Date()): WarehouseStatus {
-  const chst = new Date(now.getTime() + 10 * 60 * 60 * 1000);
-  const day = chst.getUTCDay(); // 0 = Sun, 1 = Mon ... 6 = Sat
-  const hour = chst.getUTCHours();
-  const minute = chst.getUTCMinutes();
-  const mins = hour * 60 + minute;
-
+export function getWarehouseStatus({ weekday: day, minutes: mins }: Pick<GuamNow, "weekday" | "minutes">): WarehouseStatus {
+  const hour = Math.floor(mins / 60);
+  const minute = mins % 60;
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
   const ampm = hour < 12 ? "am" : "pm";
   const timeLabel = `${h12}:${String(minute).padStart(2, "0")}\u00a0${ampm}`;
@@ -95,13 +91,5 @@ export function getWarehouseStatus(now: Date = new Date()): WarehouseStatus {
   };
 }
 
-export function useWarehouseStatus(): WarehouseStatus {
-  const [status, setStatus] = useState<WarehouseStatus>(() => getWarehouseStatus());
-
-  useEffect(() => {
-    const id = window.setInterval(() => setStatus(getWarehouseStatus()), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  return status;
-}
+/** Kept right through noon, closing and midnight while the page stays open. */
+export const useWarehouseStatus = (): WarehouseStatus => getWarehouseStatus(useGuamNow());

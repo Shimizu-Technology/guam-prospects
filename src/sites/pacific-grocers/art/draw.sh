@@ -12,7 +12,7 @@ newer "$out/type.json" "$out/type" || "$out/type" "$out/type.json" \
   changa=$fonts/@fontsource/changa-one/files/changa-one-latin-400-normal.woff2 \
   tall=$fonts/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff2 \
   wide=$fonts/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2:800:112
-[ -f "$out/labels.json" ] || node labels.mjs "$out"
+newer "$out/labels.json" labels.mjs || node labels.mjs "$out"
 bin="$out/shelf-art"
 newer "$bin" goods.swift featured.swift food.swift main.swift || swiftc -O -swift-version 5 -o "$bin" goods.swift featured.swift food.swift main.swift
 # the food first, because the wrappers carry pictures of it
