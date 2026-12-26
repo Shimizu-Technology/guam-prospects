@@ -229,7 +229,7 @@
     opacity: 1;
   }
   /* Every answer brings the light back, the question too. */
-  & .pg-shelf:is([data-state="found"], [data-state="many"], [data-state="related"], [data-state="asking"]) .pg-shelf-dim {
+  & .pg-shelf:is([data-state="found"], [data-state="many"], [data-state="closest"], [data-state="asking"]) .pg-shelf-dim {
     opacity: 0;
   }
   & .pg-gap {
@@ -1023,8 +1023,8 @@
   & .pg-strip:has(+ .pg-facings) {
     margin-block: 0 18px;
   }
-  /* How many there are, and for what. */
-  & .pg-matches {
+  /* How many there are, or that these only come close. */
+  & .pg-count {
     padding-bottom: 14px;
     font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
     line-height: 1.05;

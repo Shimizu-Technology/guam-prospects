@@ -4,7 +4,7 @@ import { Art } from "./Art";
 import { Answered, kept, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
-import { answerTo, askLabel, sameAnswer, spokenFor, wordsFor, type Answer } from "./answer";
+import { answerTo, AS_TYPED, askLabel, sameAnswer, spokenFor, wordsFor } from "./answer";
 import { BRAND_GROUPS, type PublishedItem } from "./data";
 import { rowHeight, SOLO } from "./sizes";
 
@@ -16,14 +16,9 @@ function parseBrand(value: string | null): BrandFilter {
   return "All";
 }
 
-/** What's on the shelf below, counted and no more. A long line isn't said again: it's right above. */
-function headingFor(answer: Answer, heard: string): string {
-  const of = heard.length > 32 ? "" : ` for “${heard}”`;
-  if (answer.kind === "found") return `1 match${of}`;
-  if (answer.kind === "many") return `${answer.items.length} matches${of}`;
-  if (answer.kind === "related" || answer.kind === "partly") return `Closest match${answer.items.length > 1 ? "es" : ""}${of}`;
-  return "";
-}
+/** What's on the shelf below, counted, and no claim made for it. */
+const countOf = (items: readonly unknown[]) => `${items.length} item${items.length === 1 ? "" : "s"}`;
+const closestOf = (items: readonly unknown[]) => (items.length === 1 ? "This comes closest." : "These come closest.");
 
 /** How many of one item stand across a shelf it has to itself. Those that don't fit aren't seen. */
 const ACROSS = Array.from({ length: 11 }, (_, i) => i);
@@ -84,7 +79,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const wanted = query.trim();
   const heard = useHeard(wanted, given.trim());
   const rested = useSettled(wanted, 2600) === wanted;
-  // The same reading as Home. While they're still writing, it shows what it could become without calling that a match.
+  // The same reading as Home. While they're still writing, it shows what it could become without counting it as an answer.
   const answer = useMemo(() => answerTo(heard, heard === given.trim() || (rested && heard === wanted)), [heard, wanted, rested, given]);
   const results = "items" in answer ? answer.items : answer.kind === "writing" && heard ? answer.likely : [];
   const nothing = answer.kind === "question";
@@ -137,7 +132,9 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const shelves = BRAND_GROUPS.filter((group) => brand === "All" || group.brand === brand);
   const said = wordsFor(answer);
   const together = answer.kind === "many" && answer.asks > 1;
-  const asWritten = answer.kind === "related" || answer.kind === "partly" || together;
+  const published = answer.kind === "closest" ? answer.said : null;
+  const heading = answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
+  const asWritten = answer.kind === "closest" || together;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -204,12 +201,12 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         ) : (
           <div className="pg-unit">
             {searching ? (
-              <section className="pg-bay pg-wrap" aria-label={headingFor(answer, heard) || "Featured items it could be"} style={rowHeight(results)}>
-                {headingFor(answer, heard) && <h2 className="pg-matches">{headingFor(answer, heard)}</h2>}
+              <section className="pg-bay pg-wrap" aria-label={heading || "Featured items it could be"} style={rowHeight(results)}>
+                {heading && <h2 className="pg-count">{heading}</h2>}
                 {asWritten && (
                   <Strip
-                    lead={(answer.kind === "partly" && answer.said?.lead) || "It goes to the office just as you wrote it."}
-                    words={(answer.kind === "partly" && answer.said?.more) || ""}
+                    lead={published?.lead ?? AS_TYPED}
+                    words={published?.more ?? ""}
                     ask="Ask about my whole request"
                     onClick={() => send(askFor(query))}
                   />

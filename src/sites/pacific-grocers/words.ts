@@ -4,7 +4,7 @@ import { fold } from "../../kit/search.ts";
 
 const list = (words: string) => new Set(words.trim().split(/\s+/));
 
-/** Said around any request. Only these may be left out of a message; `requests.test.mjs` holds the same list, so it can't grow unnoticed. */
+/** Said around any request. Any other word beside an item, and it only comes close. `requests.test.mjs` holds the same list, so it can't grow unnoticed. */
 export const FILLER = list(
   "do does you u yall guys i im ive we weve were me us have has got get carry sell stock need needs want wants order buy the a an some any more please pls thanks thank hi hello hey yo hafa adai in of to is are there",
 );
@@ -14,8 +14,8 @@ export const FILLER_PHRASES = [
   "can i", "can we", "can you", "can u", "could i", "could we", "could you", "may i", "may we", "would like", "id like", "wed like",
 ].map((phrase) => phrase.split(" "));
 
-/** Said about any item, so they don't make it a different one. They stay in the message. */
-export const NEUTRAL = list("and or plus with by from size sizes sized flavor flavors flavored flavour flavoured brand brands product products item items kind kinds type types can cans tin tins bottle bottles btl btls pack packs package packages each per case cases come comes anything something everything other");
+/** Said about any item, so they don't make it a different one. */
+export const NEUTRAL = list("and or plus with by from size sizes sized flavor flavors flavored flavour flavoured brand brands product products item items kind kinds type types can cans tin tins bottle bottles btl btls pack packs package packages each per case cases cs pallet pallets come comes anything something everything other");
 
 export const TIME = list(
   "today tonight tomorrow morning afternoon evening night noon midnight week weeks weekend weekends weekday weekdays weekly daily month months monthly year years day days hour hours minutes monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays mon tue tues wed thu thur thurs fri sat sun am pm oclock now asap urgent urgently early earlier late later soon time times when until till til by before after on at every next this last through between holiday holidays christmas thanksgiving january february march april june july august september october november december jan feb apr aug sept sep oct nov dec",
@@ -46,7 +46,8 @@ const SENTENCE = list(
     "price prices pricing priced cost costs fee fees charge charges free quote invoice invoices bill tax pay paying payment cash check cheque card credit terms term net account accounts open minimum minimums min maximum max limit available availability left inside large " +
     "contain contains containing made make makes expire expires expiration expired date dates last lasts keep keeps ship ships shipping shipped shipment export exports deliver delivers delivering delivery deliveries delivered pickup pick closed close closes closing opening opens hours address location located directions job jobs hiring hire rep reps representative salesman catalog catalogue list lists merchandising merchandiser merchandisers sampling demo demos walk walkin emergency " +
     "line lines ordered orders ordering reorder delay delayed missing wrong damaged return refund replace replaced confirm confirmed asap mr mrs ms maam sir good ok okay yes hope having think wondering wonder help helping using use used cook cooking serve serving like likes prefer usual usually regular if " +
-    "needed needing required require accept accepts take takes took taking taken go goes going gone went come coming came start starts starting put puts find found looking look looks try trying tried change changed changes set sets add added sorry hey maybe perhaps actually already almost always never sometimes often later sooner quick quickly fast rush ready happy great nice new old first second third next previous same total amount number both half full whole part rest set able unable must could well youre youve theyre thats theres isnt arent wasnt werent havent hasnt havent ill ive hes shes were problem question questions issue reply answer respond response back forward please regards sincerely attn dear team folks anybody everybody somebody nobody somewhere ebt snap wic visa mastercard amex venmo zelle paypal credit receipt receipts vat gst per plus including include includes included such like similar equivalent alternative alternatives substitute substitutes option options kind type usd dollar dollars buck bucks cent cents under below above between near nearest close far roughly approximately approx total",
+    "needed needing required require accept accepts take takes took taking taken go goes going gone went come coming came start starts starting put puts find found looking look looks try trying tried change changed changes set sets add added sorry hey maybe perhaps actually already almost always never sometimes often later sooner quick quickly fast rush ready happy great nice new old first second third next previous same total amount number both half full whole part rest set able unable must could well youre youve theyre thats theres isnt arent wasnt werent havent hasnt havent ill ive hes shes were problem question questions issue reply answer respond response back forward please regards sincerely attn dear team folks anybody everybody somebody nobody somewhere ebt snap wic visa mastercard amex venmo zelle paypal credit receipt receipts vat gst per plus including include includes included such like similar equivalent alternative alternatives substitute substitutes option options kind type usd dollar dollars buck bucks cent cents under below above between near nearest close far roughly approximately approx total " +
+    "dozen oz ozs ounce ounces fl fluid ml gal gals gallon gallons quart quarts pint pints liter liters litre lb lbs pound pounds kg gram grams jar jars jug jugs bag bags box boxes carton cartons crate tray trays packed large larger big bigger small smaller mini jumbo family bulk full",
 );
 /** Foods to leave out, and who a food is safe for, are the kit's to read (`dietRequest`). These are the other things a label prints and we don't. */
 const LABEL = list("organic ingredient ingredients nutrition calorie calories sodium caffeine cholesterol unsweetened sweetened halal kosher vegan vegetarian gluten allergy allergies allergic allergen allergens msg");
@@ -203,5 +204,4 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
   if (!lead) return null;
   return { lead: lead.lead, more: [lead.more, ...rest.flatMap((said) => [said.lead, said.more])].map((said) => said.trim()).filter(Boolean).join(" ") };
 }
-export const isTopic = (word: string) => TOPICS.some((topic) => topic.is.has(word));
 export const TOPIC_WORDS = TOPICS.flatMap((topic) => [...topic.is]);

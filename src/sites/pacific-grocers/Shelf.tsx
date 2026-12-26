@@ -4,9 +4,9 @@ import { STACKED, together } from "./sizes";
 
 /**
  * What the visitor has written on the tag: nothing, half a word, something we've featured (looking,
- * until its picture is here), several of them, one in another size or count, or something to ask about.
+ * until its picture is here), several of them, some that only come close, or something to ask about.
  */
-export type TagState = "empty" | "writing" | "looking" | "found" | "many" | "related" | "asking";
+export type TagState = "empty" | "writing" | "looking" | "found" | "many" | "closest" | "asking";
 
 /** One product, or a few of them, standing in the gap once it has arrived. */
 function Goods({ id, on, onArrive }: { id: string; on: boolean; onArrive: (id: string) => void }) {
@@ -61,7 +61,7 @@ export function Shelf({
   state: TagState;
   /** The drawing that answers what's written. */
   picture: string | null;
-  /** The best match for what's typed so far. Only its picture is fetched, ahead of the answer. */
+  /** The best guess for what's typed so far. Only its picture is fetched, ahead of the answer. */
   likely: string | null;
   onArrive: (id: string) => void;
   reaching: boolean;
@@ -69,7 +69,7 @@ export function Shelf({
 }) {
   const [fetched, setFetched] = useState<string[]>([]);
   if (likely && !fetched.includes(likely)) setFetched([...fetched, likely]);
-  const shown = state === "found" || state === "many" || state === "related" ? picture : null;
+  const shown = state === "found" || state === "many" || state === "closest" ? picture : null;
   return (
     <div className="pg-shelf" data-state={state} data-reaching={reaching}>
       <Art

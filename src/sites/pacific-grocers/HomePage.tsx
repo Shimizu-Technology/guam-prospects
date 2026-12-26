@@ -28,12 +28,12 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
 };
 
 const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
-/** The line they wrote on finishes it: "Two match" vienna, "You asked" do you deliver to Yigo. It never says more than that. */
+/** The line they wrote on finishes it: "Two items" vienna, "You asked" do you deliver to Yigo. It never says more than that. */
 function headingFor(state: TagState, answer: Answer, written: string): string {
   if (state === "found") return "Is this it?";
-  if (state === "many" && answer.kind === "many" && answer.asks === 1) return `${COUNTS[answer.items.length] ?? answer.items.length} match`;
-  if (state === "related" && answer.kind === "related") return answer.items.length > 1 ? "Closest matches" : "Closest match";
-  if ((state === "related" || state === "asking") && (isQuestion(written) || ("said" in answer && answer.said?.lead))) return "You asked";
+  if (state === "many" && answer.kind === "many" && answer.asks === 1) return `${COUNTS[answer.items.length] ?? answer.items.length} items`;
+  if (state === "closest" && answer.kind === "closest" && !answer.said) return "The closest";
+  if (state === "closest" || (state === "asking" && isQuestion(written))) return "You asked";
   return "What ran out?";
 }
 
@@ -44,7 +44,7 @@ function stateFor(answer: Answer, arrived: boolean): TagState {
   if (answer.kind === "writing") return "writing";
   if (answer.kind === "question") return "asking";
   if (!arrived) return "looking";
-  return answer.kind === "partly" ? "related" : answer.kind;
+  return answer.kind;
 }
 
 export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
@@ -77,7 +77,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const answer: Answer = holds ? held.answer : heard === wanted ? settled : { kind: "writing", likely: [] };
   const picture = "items" in answer ? pictureFor(answer.items) : null;
   const state: TagState = wanted ? stateFor(answer, picture !== null && arrived.includes(picture)) : "empty";
-  const spoken = useSettled(state === "found" || state === "many" || state === "related" || state === "asking" ? spokenFor(answer, heard) : "", 150);
+  const spoken = useSettled(state === "found" || state === "many" || state === "closest" || state === "asking" ? spokenFor(answer, heard) : "", 150);
   const said = wordsFor(answer);
   const heading = headingFor(state, answer, wanted);
   const picking = state === "many" && answer.kind === "many" && answer.asks === 1;
@@ -134,7 +134,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               )}
               {state === "writing" && <p>Keep writing. We’ll look along the shelf.</p>}
               {state === "looking" && <p>Looking along the shelf…</p>}
-              {(state === "found" || state === "many" || state === "related" || state === "asking") && <Answered words={said} />}
+              {(state === "found" || state === "many" || state === "closest" || state === "asking") && <Answered words={said} />}
             </div>
             <div className="pg-tag-do">
               <button type="submit" className="pg-btn">
