@@ -303,7 +303,7 @@ export const CASES = [
 
   ["5 cases heinz ketchup and 2 cases ox & palm", [...KETCHUP, ...CORNED], none],
   ["how long does uht milk last", ["anchor-uht-milk"], none],
-  ["macadamia nuts not chocolate", MACS, none],
+  ["macadamia nuts not chocolate", none, none],
   ["toothpaste travel size", none, ["colgate-toothpaste"]],
 
   ["butter sheets, frozen, for our croissants", [BUTTER[2]], none],
@@ -312,7 +312,7 @@ export const CASES = [
   ["smoked cheddar 5 kg wheel", none, CHEDDAR],
   ["ice cream scoop", none, none],
   ["sauce", ["heinz-bbq-sauce-original-sweet-thick", "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese"], none],
-  ["is there wheat in the bibingka mix", none, none],
+  ["is there wheat in the bibingka mix", ["white-king-bibingka-mix"], none],
 
   ["gum Jan 15", GUM, none],
   ["ketchup by 12/31", KETCHUP, none],
@@ -321,13 +321,20 @@ export const CASES = [
   ["pakari blackcurrant", ["kapiti-pakari-cheddar"], none],
   ["ground beef 80/20 and ketchup", KETCHUP, ["us-beef"]],
 
+  ["milk eggs butter", [...MILK, ...BUTTER], none],
+  ["ketchup/spaghetti", ["heinz-tomato-ketchup", "fiesta-spaghetti"], none],
+  ["milk and chocolate milk", [...MILK, "selecta-moo-chocolate-drink"], none],
+  ["peanut butter chocolate milk", none, ["anchor-flavored-milk", "selecta-moo-chocolate-drink"]],
+
+  ["body wash not bar soap", BODY, none],
+
   // a need: only a product that prints the words, never a guess
   ["halal chicken", none, none],
   ["nut free chocolate", none, none],
   ["sugar free gum", none, none],
   ["no salt added ketchup", none, none],
   ["dairy free ice cream", none, none],
-  ["do the chips contain peanuts", none, none],
+  ["do the chips contain peanuts", CHIPS, none],
   ["organic milk", none, none],
   ["low fat ice cream", none, none],
 

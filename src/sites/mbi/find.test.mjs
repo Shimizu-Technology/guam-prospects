@@ -115,13 +115,13 @@ test("each quantity stays with its own item, or the whole text goes as typed", (
 });
 
 test("needs and questions about MBI", () => {
-  for (const typed of ["halal chicken", "gluten-free pasta", "sugar free gum", "nut free chocolate", "vegan ice cream", "is the milk organic", "peanut allergy", "low fat milk without sugar", "kosher"]) {
+  for (const typed of ["halal chicken", "gluten-free pasta", "sugar free gum", "nut free chocolate", "vegan ice cream", "is the milk organic", "peanut allergy", "low fat milk without sugar", "kosher", "fish free", "no shellfish", "anything but shrimp", "alergic to eggs", "walang isda", "i dont eat pork", "pizza without pepperoni", "chocolate no nuts", "halaal beef"]) {
     const got = find(products, typed);
     assert.ok(got.untold && got.items.length + got.like.length === 0, typed);
   }
   assert.equal(find(products, "low fat milk").untold, false);
   for (const [typed, service] of [["do you deliver to Saipan", "delivery"], ["what time do you open", "hours"], ["your address", "address"], ["open an account", "contact"], ["pick up", "contact"], ["are you open Sunday", "hours"]]) assert.equal(find(products, typed).service, service, typed);
-  for (const typed of ["deli containers", "butter", "party size lasagna", "hot pockets", "body wash"]) assert.ok(!find(products, typed).service && !find(products, typed).untold, typed);
+  for (const typed of ["deli containers", "butter", "party size lasagna", "hot pockets", "body wash", "unsalted butter", "chicken no skin", "ketchup bottles not packets", "cadbury fruit & nut"]) assert.ok(!find(products, typed).service && !find(products, typed).untold, typed);
 });
 
 test("the island in a message", () => {

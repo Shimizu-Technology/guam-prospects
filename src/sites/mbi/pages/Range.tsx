@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { find, type Found, type Service } from "../find";
 import { ADDRESS, CNMI, CNMI_MAIL, GUAM, HOURS, KINDS, PRODUCTS, type Product } from "../hours";
-import { askAbout, askFor } from "../message";
+import { askAbout, askFor, type Ask } from "../message";
 import { Painting } from "../Painting";
 
-function Row({ product: p, found }: { product: Product; found?: Found }) {
-  const ask = useAsk();
+function Row({ product: p, found, ask }: { product: Product; found?: Found; ask: (ask: Ask) => void }) {
   const detail = [p.kinds?.join(", "), p.pack].filter(Boolean).join(" · ");
   return (
     <li>
@@ -26,7 +25,7 @@ function Row({ product: p, found }: { product: Product; found?: Found }) {
 }
 
 /** One stretch of the list: everything of a kind, everything for an hour, or everything found. */
-function Stretch({ id, name, products, found }: { id?: string; name?: string; products: Product[]; found?: Found }) {
+function Stretch({ id, name, products, found, ask }: { id?: string; name?: string; products: Product[]; found?: Found; ask: (ask: Ask) => void }) {
   const groups = [...new Set(products.map((p) => p.group))];
   const Group = name ? "h3" : "h2";
   return (
@@ -39,7 +38,7 @@ function Stretch({ id, name, products, found }: { id?: string; name?: string; pr
             {products
               .filter((p) => p.group === group)
               .map((p) => (
-                <Row key={p.id} product={p} found={found} />
+                <Row key={p.id} product={p} found={found} ask={ask} />
               ))}
           </ul>
         </div>
@@ -87,7 +86,7 @@ function Answer({ service }: { service: Service }) {
 }
 
 export function RangePage() {
-  const ask = useAsk();
+  const openAsk = useAsk();
   const { state, key } = useLocation();
   const [params, setParams] = useSearchParams();
   const hour = HOURS.find((h) => h.id === params.get("hour"));
@@ -95,10 +94,33 @@ export function RangePage() {
   const [query, setQuery] = useState(params.get("q") ?? "");
   const ours = useNavigationType() === "REPLACE" && Boolean((state as { typed?: boolean } | null)?.typed);
   const [seen, setSeen] = useState(key);
+  const [unsaved, setUnsaved] = useState(false);
   if (seen !== key) {
     setSeen(key);
-    if (!ours) setQuery(params.get("q") ?? "");
+    if (!ours) {
+      setQuery(params.get("q") ?? "");
+      setUnsaved(false);
+    }
   }
+  // The address follows after a pause. Safari stops a page that rewrites it on every letter.
+  const save = () => {
+    if (!unsaved) return;
+    setUnsaved(false);
+    const next = new URLSearchParams(params);
+    if (query) next.set("q", query);
+    else next.delete("q");
+    setParams(next, { replace: true, state: { typed: true } });
+  };
+  const ask = (next: Ask) => {
+    save();
+    openAsk(next);
+  };
+  const saveNow = useEffectEvent(save);
+  useEffect(() => {
+    if (!unsaved) return;
+    const timer = window.setTimeout(() => saveNow(), 250);
+    return () => window.clearTimeout(timer);
+  }, [unsaved, query]);
   const typed = query.trim();
   const top = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
@@ -154,10 +176,7 @@ export function RangePage() {
               autoComplete="off"
               onChange={(e) => {
                 setQuery(e.target.value);
-                const next = new URLSearchParams(params);
-                if (e.target.value) next.set("q", e.target.value);
-                else next.delete("q");
-                setParams(next, { replace: true, state: { typed: true } });
+                setUnsaved(true);
               }}
             />
           </label>
@@ -193,9 +212,9 @@ export function RangePage() {
           </nav>
         )}
         {view === "all" || view === "search" ? (
-          (found ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} />)
+          (found ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} ask={ask} />)
         ) : (
-          <Stretch products={items} />
+          <Stretch products={items} ask={ask} />
         )}
         {found && (
           <div className="mbi-ask-typed">
