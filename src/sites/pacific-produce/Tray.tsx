@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Serving, Steel } from "./art";
 import { useAsk } from "./ask";
@@ -10,15 +10,16 @@ interface Served {
   last?: number;
 }
 
-/** Kept while the visitor looks around, so Back brings back the same tray. */
-let kept: { served: Record<WellId, Served>; picked: WellId | null } = {
+/** Kept while the visitor looks around, so Back brings back the same tray. The first food is picked to start with, so the card is never empty. */
+let kept: { served: Record<WellId, Served>; picked: WellId } = {
   served: { protein: { now: 0 }, vegetable: { now: 0 }, fruit: { now: 0 }, starch: { now: 0 } },
-  picked: null,
+  picked: "protein",
 };
 
 export function Tray() {
   const [state, setState] = useState(kept);
   const [warm, setWarm] = useState(false);
+  const [touched, setTouched] = useState(false);
   const ask = useAsk();
 
   useEffect(() => {
@@ -36,75 +37,81 @@ export function Tray() {
     return () => window.removeEventListener("load", start);
   }, []);
 
-  const serve = (id: WellId, index: number) =>
+  const serve = (id: WellId, index: number) => {
+    setTouched(true);
     setState((s) =>
       s.served[id].now === index ? { ...s, picked: id } : { served: { ...s.served, [id]: { now: index, last: s.served[id].now } }, picked: id },
     );
+  };
 
-  const picked = WELLS.find((w) => w.id === state.picked);
-  const now = picked ? state.served[picked.id].now : 0;
-  const item = picked?.servings[now]!.item;
-  const other = picked ? (now + 1) % picked.servings.length : 0;
+  const picked = WELLS.find((w) => w.id === state.picked)!;
+  const now = state.served[picked.id].now;
+  const item = picked.servings[now]!.item;
+  const other = (now + 1) % picked.servings.length;
+  const text = place(["phone", "text"], ["desktop", "text"]);
 
   return (
     <div className="service">
       <Steel phone="phone" desktop="desktop" className="tray" sizes="100vw" priority early>
-        <div className="tray-text on-steel" style={place(["phone", "text"], ["desktop", "text"])}>
+        <div className="tray-text on-steel" style={text}>
           <h1>
             One tray, <br />
             one supplier.
           </h1>
           <p>Frozen meats, fresh produce and canned goods for Guam’s kitchens and stores.</p>
         </div>
+        <p className="cue" style={text}>
+          Pick a food to ask about
+        </p>
 
-        {WELLS.map((w) => {
+        {WELLS.map((w, i) => {
           const { now: shown, last } = state.served[w.id];
           return (
-            <button
-              key={w.id}
-              type="button"
-              className="well"
-              style={place(["phone", w.id], ["desktop", w.id], [6, 11])}
-              aria-pressed={state.picked === w.id}
-              onClick={() => serve(w.id, shown)}
-            >
-              <span className="well-food">
-                <Serving
-                  key={shown}
-                  well={w.id}
-                  art={w.servings[shown]!.art}
-                  last={last === undefined ? undefined : w.servings[last]!.art}
-                  next={warm ? w.servings[(shown + 1) % w.servings.length]!.art : undefined}
-                />
-              </span>
-              <span className="well-name">{w.servings[shown]!.short}</span>
-            </button>
+            <Fragment key={w.id}>
+              <button
+                type="button"
+                className="well"
+                style={{ ...place(["phone", w.id], ["desktop", w.id], [6, 11]), zIndex: WELLS.length - i }}
+                aria-pressed={picked === w}
+                onClick={() => serve(w.id, shown)}
+              >
+                <span className="well-food">
+                  <Serving
+                    key={shown}
+                    well={w.id}
+                    art={w.servings[shown]!.art}
+                    last={last === undefined ? undefined : w.servings[last]!.art}
+                    next={warm ? w.servings[(shown + 1) % w.servings.length]!.art : undefined}
+                  />
+                </span>
+                <span className="well-name">{w.servings[shown]!.short}</span>
+              </button>
+              {/* Right after its food, so Ask is the next stop on a keyboard. It always sits in the same place. */}
+              {picked === w && (
+                <div className="slip" style={text}>
+                  <p className="slip-name">
+                    <strong>{item.name}</strong>
+                    <span>{packOf(item)}</span>
+                  </p>
+                  <button type="button" className="button" onClick={() => ask({ item })}>
+                    Ask
+                  </button>
+                  <button type="button" className="swap" onClick={() => serve(w.id, other)}>
+                    Show {w.servings[other]!.short.toLowerCase()}
+                  </button>
+                </div>
+              )}
+            </Fragment>
           );
         })}
       </Steel>
-
-      <div className="order" style={place(["phone", "text"], ["desktop", "text"])}>
-        <div className="slip">
-          <p className="slip-name" role="status">
-            <strong>{item ? item.name : "Pick a food to ask"}</strong>
-            {item && <span>{packOf(item)}</span>}
-          </p>
-          {picked && item && (
-            <>
-              <button type="button" className="button" onClick={() => ask(item)}>
-                Ask<span className="sr-only"> about {item.name}</span>
-              </button>
-              <button type="button" className="swap" onClick={() => serve(picked.id, other)}>
-                Show {picked.servings[other]!.short.toLowerCase()} instead
-              </button>
-            </>
-          )}
-        </div>
-        <p className="see-all">
-          <span>Example packs, from public supply records.</span>
-          <Link to={`/${SLUG}/list`}>See all {ITEMS.length} foods</Link>
-        </p>
-      </div>
+      <p className="sr-only" role="status">
+        {touched && `${item.name}. ${packOf(item)}`}
+      </p>
+      <p className="see-all">
+        <span>These foods and packs are examples from public supply records.</span>
+        <Link to={`/${SLUG}/list`}>See all {ITEMS.length} foods</Link>
+      </p>
     </div>
   );
 }

@@ -24,14 +24,17 @@
   ],
   "imagery": {
     "hero": {
-      "image": "phone-tray",
-      "media": "(max-width: 759px)",
+      "image": "desktop-tray",
+      "mobileImage": "phone-tray",
+      "splitAt": 760,
+      "sizes": "100vw",
+      "mobileSizes": "100vw",
       "alt": "A drawn steel cafeteria tray seen from above, with photos of real food in its compartments"
     }
   },
   "signatureMoment": {
     "heading": "One tray, one supplier",
-    "story": "Pick a compartment to ask about the food in it, or swap it for something else on the list. With reduced motion the change is instant."
+    "story": "The card names the food that’s picked and asks Pacific Produce about it. Pick another compartment and the card follows, or show a second food in the same one. With reduced motion the change is instant."
   },
   "system": [
     {

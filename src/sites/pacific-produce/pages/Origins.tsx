@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Art, Steel } from "../art";
 import { useAsk } from "../ask";
-import { SLUG } from "../data";
+import { ITEMS, SLUG } from "../data";
 import { place, type TrayName } from "../layout";
 import { Page } from "../parts";
 
@@ -10,7 +10,7 @@ const HALF = "(min-width: 760px) 46vw, 100vw";
 /** Opens the question about a whole line of food. */
 function useAskLine() {
   const ask = useAsk();
-  return (name: string) => ask({ name, question: `What ${name.toLowerCase()} can you supply? What case sizes, and what does a case cost?` });
+  return (name: string) => ask({ about: name, question: `What ${name.toLowerCase()} do you have now? What are the case sizes and prices?` });
 }
 
 /** One tray under each container. Every compartment does the same thing: it opens the question about that line. */
@@ -21,11 +21,7 @@ function Lines({ tray, lines }: { tray: TrayName; lines: [id: string, name: stri
       {lines.map(([id, name]) => (
         <button key={id} type="button" className="pick" style={place([tray, id], [tray, id])} onClick={() => ask(name)}>
           <span>
-            <span className="sr-only">Ask about </span>
-            {name}
-            <span className="pick-ask" aria-hidden="true">
-              Ask
-            </span>
+            {name} <span className="pick-ask">Ask</span>
           </span>
         </button>
       ))}
@@ -60,13 +56,14 @@ export default function Origins() {
             />
           </section>
         </div>
+        <p className="drawn">Drawings, not photos of their containers.</p>
       </div>
       <section className="both" aria-labelledby="from-both">
         <div className="both-text">
           <h2 id="from-both">Canned goods from both</h2>
           <div>
             <Link to={`/${SLUG}/list?group=canned`} className="text-link">
-              See them on the list
+              See {ITEMS.filter((it) => it.group === "canned").length} examples from public records
             </Link>
             <button type="button" className="button" onClick={() => askLine("Canned goods")}>
               Ask about canned goods

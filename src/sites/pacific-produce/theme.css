@@ -271,12 +271,15 @@
     justify-content: center;
     padding: 2cqw 6.4cqw;
   }
+  /* One line on a phone, two in the tall compartment. */
   & .tray-text h1 br {
-    display: inline;
+    display: none;
   }
   & .tray-text h1 {
-    font-size: 9.2cqw;
-    line-height: 0.98;
+    font-size: 7.45cqw;
+  }
+  & .tray .tray-text h1 {
+    white-space: nowrap;
   }
   & .tray-text p {
     margin-top: 2cqw;
@@ -301,17 +304,20 @@
     height: 100%;
     object-fit: cover;
   }
-  /* The name of the food on the strip of steel under its compartment. It's part of the button. */
+  /* The name of the food on the strip of steel under its compartment, underlined because it's something to press. It's part of the button. */
   & .well-name {
     position: absolute;
     top: 100%;
     left: 0;
     right: 0;
-    height: 5.2cqw;
+    height: 5.6cqw;
     font-weight: 700;
     font-size: clamp(14px, 4.1cqw, 21px);
-    line-height: 5.2cqw;
+    line-height: 5.6cqw;
     text-align: center;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
     white-space: nowrap;
     text-shadow: 0 1px 0 rgb(255 255 255 / 0.65);
   }
@@ -329,15 +335,13 @@
   }
   & .well[aria-pressed="true"] .well-name {
     color: #083f64;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
+    text-decoration-thickness: 3px;
   }
   & .well:focus-visible {
     border-radius: var(--pr);
     outline-offset: 0;
     outline-width: 4px;
-    z-index: 2;
+    z-index: 5 !important;
   }
   & .food-lands {
     opacity: 0;
@@ -346,17 +350,25 @@
     opacity: 1;
   }
 
-  & .order {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 10px 6px 4px;
+  /* The one instruction, on the steel above the food. */
+  & .cue {
+    position: absolute;
+    left: 3.4cqw;
+    right: 3.4cqw;
+    top: calc(var(--py) + var(--ph));
+    height: 4.1cqw;
+    font-weight: 600;
+    font-size: clamp(13px, 3.85cqw, 21px);
+    line-height: 4.1cqw;
+    text-align: center;
+    text-shadow: 0 1px 0 rgb(255 255 255 / 0.65);
   }
   & .see-all {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
+    padding: 4px 6px 0;
     font-size: 0.9375rem;
     line-height: 1.25;
   }
@@ -371,13 +383,24 @@
     text-decoration-thickness: 2px;
     text-underline-offset: 5px;
   }
-  /* Always the same height, so nothing moves when a food is picked. */
+  /* The card for the food that's picked. Its height is fixed, so nothing moves when the food changes. */
+  & .tray {
+    --slip: 6.75rem;
+    margin-bottom: calc(var(--slip) + 8px);
+  }
   & .slip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 8px);
     display: grid;
     grid-template-columns: 1fr auto;
     align-content: center;
     align-items: center;
-    gap: 4px 12px;
+    gap: 0 12px;
+    height: var(--slip);
+    padding: 6px 10px 0 16px;
+    border-radius: 16px;
     background: #fff;
     color: var(--ink);
     box-shadow: 0 1px 2px rgb(8 18 26 / 0.35), 0 4px 14px rgb(8 18 26 / 0.18);
@@ -385,15 +408,13 @@
   & .slip-name strong {
     display: block;
     font-weight: 700;
+    font-size: 1.125rem;
     line-height: 1.15;
   }
   & .slip-name span {
     display: block;
     color: var(--ink-2);
     line-height: 1.3;
-  }
-  & .slip-name strong:only-child {
-    font-size: 1.25em;
   }
   & .swap {
     grid-column: 1 / -1;
@@ -597,6 +618,10 @@
     max-width: 46em;
     text-wrap: balance;
   }
+  & .origins-top .drawn {
+    margin: 26px 0 0;
+    padding: 0;
+  }
   & .list-top {
     padding-bottom: 8px;
   }
@@ -652,24 +677,13 @@
     z-index: 5;
     padding: 10px var(--side);
     background: var(--slab);
-    box-shadow: 0 0 0 1px var(--slab);
+    box-shadow: 0 -1px 0 1px var(--slab);
     color: #fff;
   }
-  & .counter.source {
-    padding: 2px var(--side) 14px;
-    font-size: 1rem;
-    line-height: 1.35;
-    text-wrap: pretty;
-    scroll-margin-top: 74px;
-  }
-  /* Rows slide under a soft edge instead of a hard cut. */
-  & .finder::after {
-    content: "";
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 12px;
-    background: linear-gradient(rgb(16 34 46 / 0.22), transparent);
-    pointer-events: none;
+  & .finder-source {
+    margin-top: 6px;
+    font-size: 0.9375rem;
+    line-height: 1.25;
   }
   & .finder form {
     display: flex;
@@ -686,14 +700,11 @@
   }
   & .results {
     padding: 28px var(--side) 72px;
-    scroll-margin-top: 74px;
+    scroll-margin-top: var(--finder, 96px);
     min-height: 70vh;
   }
   & .results section:not(.group) {
     margin-top: 40px;
-  }
-  & .unsaid {
-    margin-bottom: 8px;
   }
   & .no-size {
     margin-top: 6px;
@@ -706,38 +717,27 @@
   & .group + .group {
     margin-top: 52px;
   }
-  /* The picture slides up under the search. The name stays while its rows go by. */
+  /* The picture scrolls away. The name stops right under the search, on its own ruled strip, while its rows go by. */
   & .group-head {
-    position: sticky;
-    top: 42px;
-    z-index: 2;
-    display: flex;
-    align-items: end;
-    gap: 16px;
-    margin-inline: calc(-1 * var(--side));
-    padding: 0 var(--side);
-    background: var(--paper);
-  }
-  & .group-head::after {
-    content: "";
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 14px;
-    background: linear-gradient(var(--paper), transparent);
-    pointer-events: none;
+    display: contents;
   }
   & .group-head h2 {
-    padding-bottom: 8px;
+    position: sticky;
+    top: calc(var(--finder, 96px) - 1px);
+    z-index: 2;
+    margin-inline: calc(-1 * var(--side));
+    padding: 10px var(--side) 9px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
     font-size: 1.375rem;
   }
   & .group .no-size {
     margin: 10px 0 2px;
   }
   & .group-art {
-    flex: none;
+    display: block;
     width: 104px;
     height: 84px;
-    margin-bottom: 6px;
     object-fit: cover;
     border-radius: 18px;
   }
@@ -757,7 +757,7 @@
     min-height: 58px;
     padding: 9px 0;
     text-align: left;
-    scroll-margin: 150px 0 24px;
+    scroll-margin: calc(var(--finder, 96px) + 56px) 0 24px;
   }
   & .row-name {
     font-weight: 600;
@@ -767,7 +767,8 @@
   & .row-pack {
     display: block;
     margin-top: 2px;
-    font-weight: 500;
+    color: var(--ink-2);
+    font-weight: 400;
     font-size: 1rem;
   }
   & .row-ask {
@@ -779,12 +780,10 @@
   & .group .text-link {
     margin-top: 10px;
   }
-  & .only {
+  & .found {
     margin-bottom: 10px;
     font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.375rem);
-  }
-  & .results section.is-only {
-    margin-top: 0;
+    overflow-wrap: anywhere;
   }
   & .missing {
     margin-top: 22px;
@@ -805,13 +804,14 @@
     overflow-wrap: anywhere;
   }
   & .none p {
-    margin: 14px 0 20px;
+    margin: 14px 0 0;
   }
   & .none .button {
     white-space: normal;
     overflow-wrap: anywhere;
   }
   & .none-ask {
+    margin-top: 20px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -959,23 +959,9 @@
   }
 }
 
-/* ---------- up to a small laptop: the card sits on the counter, right under the food ---------- */
+/* ---------- up to a small laptop ---------- */
 @media (max-width: 999px) {
   [data-site="pacific-produce"] {
-    & .slip {
-      min-height: 116px;
-      padding: 10px 10px 4px 16px;
-      border-radius: 16px;
-    }
-    & .slip-name strong {
-      font-size: 1.125rem;
-    }
-    & .slip-name span {
-      font-size: 1rem;
-    }
-    & .slip .button {
-      padding-inline: 26px;
-    }
     /* While someone types, what they find sits right under the search box. */
     &.is-searching .list-tray {
       display: none;
@@ -1017,18 +1003,70 @@
       border-width: 0.4cqw;
     }
     & .well-name {
-      height: 2.4cqw;
+      height: 2.6cqw;
       font-size: clamp(15px, 1.55cqw, 24px);
-      line-height: 2.4cqw;
+      line-height: 2.5cqw;
+    }
+    /* The card stands in the left compartment, under the headline and beside the food. */
+    & .tray {
+      --slip: 6.5rem;
+      --gap: 1.1cqw;
+      margin-bottom: 0;
+    }
+    & .slip {
+      left: calc(var(--dx) + var(--gap));
+      right: auto;
+      top: calc(var(--dy) + var(--dh) - var(--slip) - var(--gap));
+      grid-template-columns: auto 1fr;
+      width: calc(var(--dw) - 2 * var(--gap));
+      padding: 8px 2.3cqw 0;
+      border-radius: calc(var(--dr) - var(--gap));
+    }
+    & .slip-name {
+      grid-column: 1 / -1;
+    }
+    & .slip-name :is(strong, span) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & .slip .button {
+      padding-inline: 14px;
+      min-height: 44px;
+    }
+    & .swap {
+      grid-column: auto;
+      font-size: 0.9375rem;
+      white-space: nowrap;
+    }
+    & .cue {
+      left: calc(var(--dx) + 3.4cqw);
+      right: auto;
+      top: calc(var(--dy) + var(--dh) - var(--slip) - var(--gap) - 1.9em);
+      height: auto;
+      font-size: max(16px, 1.4cqw);
+      line-height: 1.4;
+      text-align: left;
+    }
+    & .see-all {
+      justify-content: flex-start;
+      gap: 24px;
+      padding: 4px 1.9cqw 0;
+      font-size: 1rem;
     }
     & .service {
       max-width: none;
     }
     & .tray-text {
-      padding: 1cqw 3.4cqw;
+      justify-content: flex-start;
+      padding: 2.6cqw 3.4cqw 0;
+    }
+    & .tray-text h1 br {
+      display: inline;
     }
     & .tray-text h1 {
       font-size: 4.5cqw;
+      line-height: 0.98;
     }
     & .tray-text p {
       margin-top: 1.6cqw;
@@ -1076,24 +1114,6 @@
     }
   }
 }
-/* A tablet's card is one line: the food, the swap, Ask. */
-@media (min-width: 760px) and (max-width: 999px) {
-  [data-site="pacific-produce"] {
-    & .slip {
-      grid-template-columns: 1fr auto auto;
-      gap: 24px;
-      min-height: 76px;
-      padding: 10px 14px 10px 22px;
-    }
-    & .swap {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    & .order {
-      padding: 12px 10px 4px;
-    }
-  }
-}
 @media (min-width: 1000px) {
   [data-site="pacific-produce"] {
     font-size: 1.125rem;
@@ -1135,7 +1155,7 @@
     & .service {
       max-width: none;
       /* As big as the window allows, and never so tall that the food drops off the screen. */
-      width: min(100%, max(976px, calc((100svh - 104px) * 1.8203)));
+      width: min(100%, max(976px, calc((100svh - 150px) * 1.8203)));
     }
     & :is(.tray-text, .well, .pick, .slot) {
       left: var(--dx);
@@ -1158,50 +1178,27 @@
       margin-top: 1.5cqw;
       font-size: max(16px, 1.5cqw);
     }
-    & .order {
-      position: absolute;
-      left: var(--dx);
-      top: var(--dy);
-      justify-content: flex-end;
-      gap: 0.8cqw;
-      width: var(--dw);
-      height: var(--dh);
-      padding: 0 3.4cqw 2.7cqw 3.4cqw;
-      color: var(--ink);
-      pointer-events: none;
-    }
-    & .order > * {
-      pointer-events: auto;
+    & .tray {
+      --slip: max(6.75rem, 9.4cqw);
     }
     & .slip {
-      min-height: calc(100px + 1.6cqw);
-      padding: 1.1cqw 1.1cqw 0.3cqw 1.5cqw;
-      border-radius: 1.4cqw;
+      grid-template-columns: 1fr auto;
+      padding: 1cqw 1.2cqw 0 2.3cqw;
+    }
+    & .slip-name {
+      grid-column: auto;
     }
     & .slip-name strong {
-      font-size: max(16px, 1.45cqw);
+      font-size: max(17px, 1.5cqw);
     }
+    & .slip-name span,
     & .swap {
       font-size: max(16px, 1.3cqw);
     }
-    & .slip-name span {
-      font-size: max(15px, 1.25cqw);
-    }
     & .slip .button {
-      padding-inline: 1.6cqw;
+      padding-inline: 1.8cqw;
       font-size: max(16px, 1.35cqw);
-      border-radius: 0.9cqw;
-    }
-    & .see-all {
-      gap: 1.6cqw;
-      font-size: max(15.5px, 1.2cqw);
-    }
-    & .see-all a {
-      font-size: max(16px, 1.35cqw);
-    }
-    /* On the counter these are white. Here they sit on the steel. */
-    & .order .see-all :focus-visible {
-      outline-color: var(--ink);
+      border-radius: 1cqw;
     }
 
     & .lookup {
@@ -1242,8 +1239,21 @@
       padding: 0 1cqw;
       font-size: max(15px, 1.5cqw);
     }
+    & .finder {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
     & .finder form {
-      max-width: 720px;
+      flex: 0 1 720px;
+    }
+    & .finder-source {
+      margin: 0;
+      font-size: 1.0625rem;
+    }
+    & .row-pack,
+    & .no-size {
+      font-size: 1.0625rem;
     }
     & .list-top {
       padding-bottom: 10px;
@@ -1269,17 +1279,16 @@
     }
     /* Which group this is stays in view down a long one. */
     & .group-head {
+      position: sticky;
+      top: calc(var(--finder, 74px) + 24px);
       display: block;
-      top: 98px;
       align-self: start;
-      margin: 0;
-      padding: 0;
-    }
-    & .group-head::after {
-      display: none;
     }
     & .group-head h2 {
+      position: static;
+      margin: 0;
       padding: 0;
+      border: 0;
       font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.375rem);
     }
     & .group .no-size {
@@ -1301,7 +1310,6 @@
     & .sides {
       grid-template-columns: 1fr 1fr;
       gap: clamp(28px, 4vw, 72px);
-      padding-bottom: 36px;
     }
     & .both {
       padding-top: 64px;
@@ -1423,6 +1431,9 @@
   }
 }
 @media (max-width: 999px) {
+  [data-site="pacific-produce"].page-missing .tray-text a {
+    margin-block: -9px;
+  }
   [data-site="pacific-produce"].page-missing .tray-text h1 {
     font-size: 7.2cqw;
     white-space: nowrap;
@@ -1483,27 +1494,16 @@
     & .top nav a {
       font-size: 0.9375rem;
     }
-    /* One line for the heading leaves room for the whole sentence under it. */
-    & .tray-text h1 br {
-      display: none;
-    }
-    & .tray-text h1 {
-      font-size: 7.1cqw;
-      white-space: nowrap;
-    }
     & .tray-text p {
       margin-top: 1.4cqw;
       font-size: 15px;
       line-height: 1.22;
     }
-    & .order {
-      gap: 8px;
-      padding-top: 5px;
+    & .tray {
+      --slip: 5.875rem;
     }
     & .slip {
-      align-content: start;
-      min-height: 104px;
-      padding: 5px 6px 2px 13px;
+      padding: 5px 6px 0 13px;
     }
     & .slip-name strong {
       font-size: 1rem;
@@ -1541,22 +1541,9 @@
     }
   }
 }
-/* The narrowest wide tray: the same things, set closer. */
-@media (min-width: 1000px) and (max-width: 1199px) {
-  [data-site="pacific-produce"] {
-    & .tray-text {
-      padding-top: 2.6cqw;
-    }
-    & .order {
-      gap: 4px;
-      padding-bottom: 2.2cqw;
-    }
-    & .slip {
-      padding-top: 8px;
-    }
-    & .slip .button {
-      min-height: 44px;
-      padding-block: 6px;
-    }
+/* The smallest phones keep the sentence to two lines. */
+@media (max-width: 345px) {
+  [data-site="pacific-produce"] .tray-text p {
+    font-size: 14px;
   }
 }

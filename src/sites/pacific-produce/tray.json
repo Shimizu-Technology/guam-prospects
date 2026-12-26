@@ -1,16 +1,16 @@
 {
   "phone": {
-    "width": 390, "height": 540, "unitsPerCm": 15, "radius": 34,
+    "width": 390, "height": 458, "unitsPerCm": 15, "radius": 34,
     "wells": {
-      "text": { "x": 13, "y": 13, "w": 364, "h": 150, "r": 26, "flat": true },
-      "protein": { "x": 13, "y": 175, "w": 214, "h": 152, "r": 30 },
-      "vegetable": { "x": 239, "y": 175, "w": 138, "h": 152, "r": 30 },
-      "fruit": { "x": 13, "y": 359, "w": 164, "h": 120, "r": 30 },
-      "starch": { "x": 189, "y": 359, "w": 188, "h": 120, "r": 30 }
+      "text": { "x": 13, "y": 13, "w": 364, "h": 116, "r": 26, "flat": true },
+      "protein": { "x": 13, "y": 151, "w": 214, "h": 124, "r": 28 },
+      "vegetable": { "x": 239, "y": 151, "w": 138, "h": 124, "r": 28 },
+      "fruit": { "x": 13, "y": 303, "w": 164, "h": 98, "r": 28 },
+      "starch": { "x": 189, "y": 303, "w": 188, "h": 98, "r": 28 }
     },
     "stamps": [
-      { "text": "HARMON INDUSTRIAL PARK, GUAM", "x": 24, "y": 526, "size": 12.6 },
-      { "text": "MORE THAN 55 YEARS", "x": 239, "y": 526, "size": 12.6 }
+      { "text": "HARMON INDUSTRIAL PARK, GUAM", "x": 24, "y": 445, "size": 12.6 },
+      { "text": "MORE THAN 55 YEARS", "x": 239, "y": 445, "size": 12.6 }
     ]
   },
   "desktop": {

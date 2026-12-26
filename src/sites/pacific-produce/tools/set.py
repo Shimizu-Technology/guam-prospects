@@ -109,7 +109,14 @@ def serve(name, tray, scene):
     write(f"{tray}-{name}", img)
 
 
-def fill(name, tray, well, photo, inset, radius, **g):
+def crisp(rgb, d, much):
+    """Deeper shadows between the flakes, without changing the color of the whole."""
+    grey = rgb.mean(-1, keepdims=True)
+    soft = cv2.GaussianBlur(grey, (0, 0), 14 * d)[..., None]
+    return np.clip(rgb * (np.clip(grey, 0.05, 1) / np.clip(soft, 0.05, 1)) ** much, 0, 1)
+
+
+def fill(name, tray, well, photo, inset, radius, much=0, **g):
     """A compartment full to the wall: the photo itself, shaded where the wall stands over it."""
     if ONLY and name not in ONLY:
         return
@@ -120,7 +127,7 @@ def fill(name, tray, well, photo, inset, radius, **g):
     z = max(cw / im.shape[1], ch / im.shape[0])
     im = cv2.resize(im, None, fx=z, fy=z, interpolation=cv2.INTER_AREA)
     top, left = (im.shape[0] - ch) // 2, (im.shape[1] - cw) // 2
-    food = grade(im[top : top + ch, left : left + cw], **g) ** 2.2
+    food = grade(crisp(im[top : top + ch, left : left + cw], u, much), **g) ** 2.2
     yy, xx = np.mgrid[:ch, :cw].astype(np.float32)
 
     def inside(dx, dy):  # distance to the edge of the filling, positive inside
@@ -129,7 +136,7 @@ def fill(name, tray, well, photo, inset, radius, **g):
         return radius * d - np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - np.minimum(np.maximum(qx, qy), 0)
 
     wall = np.clip(1 - inside(9 * u, 11 * u) / (17 * u), 0, 1) ** 1.3 * 0.6
-    seam = np.clip(1 - inside(0, 0) / (7 * u), 0, 1) ** 1.5 * 0.55
+    seam = np.clip(1 - inside(0, 0) / (7 * u), 0, 1) ** 1.5 * 0.7
     m = np.clip(inside(0, 0) + 0.5, 0, 1)[..., None]
     write(f"{tray}-{name}", img * (1 - m) + food * ((1 - wall) * (1 - seam))[..., None] * m)
 
@@ -178,7 +185,7 @@ for food, scene in FOODS.items():
 serve("tomatoes-wide", "desktop", {**FOODS["tomatoes"], "well": "fruit", "pieces": [at("tomatoes", 0, -6, 238, 8)]})
 serve("macaroni-wide", "desktop", {**FOODS["macaroni"], "well": "fruit", "pieces": [at("macaroni", 0, -2, 210, 2)]})
 for tray in ("desktop", "phone"):
-    fill("oatmeal", tray, "starch", "oatmeal", *((17, 40) if tray == "desktop" else (10, 22)), wb=(1, 1, 1.06), exp=1.5, sat=0.82)
+    fill("oatmeal", tray, "starch", "oatmeal", *((17, 40) if tray == "desktop" else (10, 22)), much=0.65, wb=(1, 1, 1.05), exp=1.36, sat=0.9)
 fill("popcorn", "desktop", "fruit", "popcorn", 17, 40)
 can("chili", "chili", wb=(1, 1, 1.05), exp=0.98, sat=0.88)
 can("peanut-butter", "peanut-butter", wb=(1, 1.02, 1.02), sat=0.88)

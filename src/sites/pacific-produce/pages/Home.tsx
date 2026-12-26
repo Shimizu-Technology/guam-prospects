@@ -24,7 +24,7 @@ function LookUp() {
         <form role="search" onSubmit={go}>
           <label htmlFor="home-search">Search the {ITEMS.length} foods</label>
           <div className="search">
-            <input id="home-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bacon, romaine" autoComplete="off" maxLength={160} />
+            <input id="home-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bacon, romaine" autoComplete="off" maxLength={500} />
             <button type="submit" className="button">
               Search
             </button>
@@ -54,15 +54,10 @@ export function Cans() {
     <ul className="cans">
       {CANS.map(({ art, short, item }) => (
         <li key={item.id}>
-          <button type="button" onClick={() => ask(item)}>
+          <button type="button" onClick={() => ask({ item })}>
             <Art desktop={`can-${art}`} sizes="(min-width: 1000px) 19vw, (min-width: 760px) 30vw, 34vw" />
-            <span>
-              <span className="sr-only">Ask about </span>
-              {short}
-            </span>
-            <span className="can-ask" aria-hidden="true">
-              Ask
-            </span>
+            <span>{short}</span>
+            <span className="can-ask">Ask</span>
           </button>
         </li>
       ))}
@@ -80,7 +75,7 @@ export default function Home() {
       <section className="by-can" aria-labelledby="by-can">
         <div className="by-can-text">
           <h2 id="by-can">Cans by the case.</h2>
-          <p>These three come six to a case, in 10 lb. size cans.</p>
+          <p>In the public records, these three come six to a case, in 10 lb. size cans.</p>
           <Link to={`/${SLUG}/list?group=canned`} className="text-link">
             See all {ITEMS.filter((it) => it.group === "canned").length} canned goods
           </Link>

@@ -1,4 +1,4 @@
-import type { Line } from "./find";
+import { makeFinder, type Line } from "./find";
 import list from "./items.json";
 
 export const SLUG = "pacific-produce";
@@ -24,6 +24,8 @@ export interface Item extends Line {
 }
 
 export const ITEMS = list as Item[];
+
+export const { hear, message } = makeFinder(ITEMS);
 
 export interface Group {
   id: GroupId;
@@ -85,8 +87,11 @@ export const PICTURES: Record<string, string> = Object.fromEntries([
   ...CANS.map((s) => [s.item.id, `can-${s.art}`]),
 ]);
 
-/** Said wherever the list or a count of it shows. */
-export const SOURCE = `These ${ITEMS.length} foods and pack sizes come from public supply records, not Pacific Produce’s own catalog. Ask what’s available today.`;
+/** Said beside the list, on Home and at the top of the list itself. Shorter forms of it stand beside the tray, the cans and the search. */
+export const SOURCE = "These foods and pack sizes come from public supply records, not Pacific Produce’s own catalog. Ask what’s available today.";
 
 /** A line with no published size says so where it stands alone. The list says it once for each group. */
 export const packOf = (it: Item) => it.pack ?? "Ask for case sizes";
+
+/** What the public record prints about a line besides its name. */
+export const recordOf = (it: Item) => [it.pack, it.says].filter(Boolean).join(" · ");

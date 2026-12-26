@@ -155,7 +155,7 @@ kernel void trace(uint2 grid [[thread_position_in_grid]],
       float3 P = ry.origin + ry.direction * h.distance;
       Mat mt = material(m, po, no, in.seed, in.tint);
       // letters pressed into a tray are filled with dark enamel, so they read at any size
-      if (m == STEEL) { float w0 = 1 - bc.x - bc.y; float ink = uvs[in.vertexStart + i0][0] * w0 + uvs[in.vertexStart + i1][0] * bc.x + uvs[in.vertexStart + i2][0] * bc.y; mt.metal *= mix(float3(1), float3(0.13, 0.17, 0.21), smoothstep(0.35, 0.65, ink)); mt.rough = mix(mt.rough, 0.5, ink); }
+      if (m == STEEL) { float w0 = 1 - bc.x - bc.y; float ink = uvs[in.vertexStart + i0][0] * w0 + uvs[in.vertexStart + i1][0] * bc.x + uvs[in.vertexStart + i2][0] * bc.y; mt.metal *= mix(float3(1), float3(0.035, 0.05, 0.065), smoothstep(0.35, 0.65, ink)); mt.rough = mix(mt.rough, 0.5, ink); }
       // bump, in object space
       float e = m == STEEL ? 0.006 : 0.012; float b0 = bumpH(m, po, in.seed, in.tint);
       float3 g = float3(bumpH(m, po + float3(e,0,0), in.seed, in.tint), bumpH(m, po + float3(0,e,0), in.seed, in.tint), bumpH(m, po + float3(0,0,e), in.seed, in.tint)) - b0; g /= e;
