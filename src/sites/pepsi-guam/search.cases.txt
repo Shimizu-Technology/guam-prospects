@@ -1296,7 +1296,7 @@ pepsi doesn't belong in our cooler | nothing ?
 strike the lemonade | nothing ?
 deduct the ice | nothing ?
 who needs tropicana anyway | ! ~ tropicana-punch
-the ice melted, we want our money back | nothing + the ice melted; we want our money back
+the ice melted, we want our money back | ! ~ ice + we want our money back
 we're a coke only shop, not pepsi | nothing ?
 pepsi has been discontinued here | nothing ?
 no seas malo con pepsi | nothing ?
@@ -1309,7 +1309,7 @@ never mind dr pepper | nothing ?
 pepsi is bad for our kids | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 gatorade was for the old coach | ! ~ gatorade gatorade-2025
 mug costs a fortune for a small cafe | ! ~ mug-bib
-ice is useless for us | nothing
+ice is useless for us | ! ~ ice
 we have no room for dew | nothing ?
 pepsi is a thing of the past for us | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 too much sugar in pepsi for my mom | nothing ?

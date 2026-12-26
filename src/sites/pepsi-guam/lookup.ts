@@ -752,7 +752,7 @@ const STILL_ASKING = [...ASKING, /\boff island\b/g, /\b(?:do|does) (?:you|u|ya|y
   /\b(?:its|this is|im) (?!not\b|enough\b|done\b|over\b)\S+ (?=from (?:the|a|our)\b)|\b\S+ (?=here (?:from|at|with)\b)/g];
 
 /** Plain words, and still a "no": "count me out for root beer", "the ice is for someone else". */
-const AGAINST = /\bfor (?:someone|somebody|anyone|anybody) else\b|\bcount (?:me|us) out\b|\blast thing (?:we|i|they)\b|\bthumbs down\b|\bshort of\b|\bcan stay\b|\bwasted on\b|\bfrom a guy\b|\bmakes? a mess\b|\bcontract\b.* (?:up|over|ending)$|\bstays? with\b|\bwho asked\b|\bcompetitors?\b|\? ?(?:ha|haha|lol|nah)\b|\b(?:everything|anything|list|menu) bar\b/;
+const AGAINST = /\bfor (?:someone|somebody|anyone|anybody) else\b|\bcount (?:me|us) out\b|\blast thing (?:we|i|they)\b|\bthumbs down\b|\bshort of\b|\bcan stay\b|\bwasted on\b|\bfrom a guy\b|\bmakes? a mess\b|\bcontract\b.* (?:up|over|ending)$|\bstays? with\b|\bwho asked\b|\bsorry (?!to\b|for\b|about\b|im\b|i\b|we\b|but\b|if\b|its\b|can\b|need\b|just\b|\d)[a-z]+(?: [a-z]+)?$|\bcompetitors?\b|\? ?(?:ha|haha|lol|nah)\b|\b(?:everything|anything|list|menu) bar\b/;
 
 /** True when what's left, once everything they ruled out is set aside, isn't worded like a plain search or order. */
 function doubtful(all: Token[], typed = ""): boolean {
