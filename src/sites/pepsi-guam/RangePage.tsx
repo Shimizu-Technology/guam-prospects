@@ -8,7 +8,7 @@ import { LIQUIDS } from "./art/liquids";
 import { OnePack } from "./art/Packs";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { askIfIn, BUSINESS, DRINKS, GROUPS, LISTED, packOf, pastOrders, type Group, type Product } from "./data";
+import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, pastOrders, whenSupplied, type Group, type Product } from "./data";
 import type { AskRequest } from "./index";
 import { lookUp, requestFor, type Found } from "./lookup";
 import { useStripEdges } from "./useStripEdges";
@@ -67,6 +67,7 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
             <strong>{family[0]!.name}</strong>
             {family.map((item) => {
               const { size, count } = packOf(item);
+              const [when, ask] = whenSupplied(item);
               return (
                 <div key={item.id} className="pg-pack">
                   <p>
@@ -80,12 +81,15 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
                       size
                     )}
                     {found && item.seal && <small>{item.seal}</small>}
-                    {item.last ? (
+                    {when && (
                       <small>
-                        Last federal order found: {item.last}. <span className="pg-whole">{askIfIn(item)}.</span>
+                        {when}
+                        {ask && (
+                          <>
+                            . <span className="pg-whole">{ask}.</span>
+                          </>
+                        )}
                       </small>
-                    ) : (
-                      item.older && <small>{askIfIn(item)}</small>
                     )}
                   </p>
                   <AskButton item={item} onAsk={onAsk} line />
@@ -411,7 +415,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               const [drinks, water] = [items.filter((p) => !p.apart), items.filter((p) => p.apart)];
               return (
                 <div key={g.id} className="pg-group" data-group="local">
-                  <div className="pg-wrap pg-group-halves">
+                  <div className="pg-wrap pg-group-pair">
                     <section aria-labelledby="pg-g-local">
                       <GroupWords id="pg-g-local" title={g.title} note={g.note} items={drinks} />
                       <Rows items={drinks} onAsk={ask} dark />

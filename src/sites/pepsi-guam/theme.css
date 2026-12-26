@@ -251,6 +251,7 @@
   --back: calc(var(--box) * 1.767 + var(--floor) + 34px);
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   background: #f4f8fc;
   overflow: hidden;
 }
@@ -270,8 +271,21 @@
   text-transform: uppercase;
   color: var(--blue);
 }
-.pg-poster > span {
+.pg-poster span {
   white-space: nowrap;
+}
+.pg-sides {
+  display: grid;
+}
+.pg-sides > span {
+  grid-area: 1 / 1;
+}
+.pg-sides > [aria-hidden] {
+  visibility: hidden;
+}
+.pg-front-line,
+.pg-too {
+  display: block;
 }
 .pg-drop {
   display: block;
@@ -688,7 +702,7 @@ button.pg-tank::after {
   font-size: 0.9375rem;
   font-weight: 700;
 }
-@media (max-width: 359px) {
+@media (max-width: 389px) {
   .pg-chosen strong {
     font-size: 1.5rem;
   }
@@ -863,17 +877,50 @@ button.pg-tank::after {
   .pg-front-short {
     display: block;
   }
-  [data-side="behind"] .pg-drop {
-    display: inline;
-  }
   .pg-counter .pg-poster {
     font-size: 2.6rem;
   }
-  .pg-counter[data-side="behind"] .pg-poster {
-    font-size: 2.15rem;
-  }
   .pg-counter-words {
     padding-block: 9px 7px;
+  }
+}
+
+/* A short phone gets the drink's name and its Ask right under the switch, before the picture */
+@media (max-width: 699px) and (max-height: 740px) {
+  .pg-lip,
+  .pg-lip-in {
+    display: contents;
+  }
+  .pg-scene {
+    order: 2;
+  }
+  .pg-lip :is(.pg-gas, .pg-lip-link) {
+    order: 3;
+    padding: 6px 20px 10px;
+    background: var(--blue);
+    color: #fff;
+    --focus: #fff;
+  }
+  .pg-lip .pg-gas {
+    background: #1d140d;
+    color: var(--cream);
+    --focus: var(--lamp);
+  }
+  .pg-lip .pg-chosen {
+    order: 1;
+    z-index: 3;
+    margin: 0;
+  }
+  .pg-lip .pg-chosen::before {
+    inset: 100% auto auto 50%;
+    border-width: 12px 13px 0;
+    border-color: var(--cream) transparent transparent;
+  }
+  .pg-run > .pg-chosen-wide {
+    order: 1;
+  }
+  .pg-run > .pg-cut {
+    order: 2;
   }
 }
 
@@ -925,6 +972,13 @@ button.pg-tank::after {
   }
 }
 
+@media (min-width: 600px) and (max-width: 699px) {
+  .pg-counter {
+    --scene: clamp(360px, calc(100svh - 500px), 560px);
+    --valve: 110px;
+  }
+}
+
 /* A tablet on end: the switch stands beside the words, and the whole glass and its Ask fit above the fold */
 @media (min-width: 700px) and (max-width: 1023px) {
   .pg-counter {
@@ -944,6 +998,10 @@ button.pg-tank::after {
     margin: 12px 0 0;
     padding: 0 0 22px 40px;
     font-size: 1.0625rem;
+  }
+  .pg-counter .pg-too {
+    font-size: 1.3rem;
+    white-space: nowrap;
   }
   .pg-switch {
     align-self: center;
@@ -994,7 +1052,11 @@ button.pg-tank::after {
     /* As big as fits under the nozzle that hangs over it */
     font-size: clamp(5.4rem, min(8.7vw, (var(--scene) - 342px) / 2.48), 8.35rem);
   }
-  .pg-poster > span {
+  /* Each side has a place of its own here, so it needn't keep room for the other */
+  .pg-sides > [aria-hidden] {
+    display: none;
+  }
+  .pg-counter[data-side="front"] .pg-poster .pg-sides > span > span {
     display: block;
   }
   .pg-counter-say {
@@ -1014,9 +1076,6 @@ button.pg-tank::after {
     top: 34px;
     bottom: auto;
     font-size: clamp(4.4rem, 6.6vw, 6.9rem);
-  }
-  [data-side="behind"] .pg-poster > span {
-    display: inline;
   }
   [data-side="behind"] .pg-counter-say {
     top: 40px;
@@ -1917,7 +1976,7 @@ button.pg-tank::after {
   font: 800 2.5rem/0.9 var(--d-font-display);
   text-transform: uppercase;
 }
-.pg-group-halves {
+.pg-group-pair {
   display: grid;
   gap: 40px;
 }
@@ -2116,9 +2175,6 @@ button.pg-tank::after {
     gap: 4px 32px;
     margin-bottom: 12px;
   }
-  .pg-group-halves .pg-group-words {
-    grid-template-columns: 1fr;
-  }
   .pg-group-words h2 {
     font-size: 3.25rem;
   }
@@ -2130,13 +2186,6 @@ button.pg-tank::after {
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: 64px;
-  }
-  .pg-group-halves {
-    grid-template-columns: 1fr 1fr;
-    gap: 64px;
-  }
-  .pg-group-halves .pg-rows {
-    grid-template-columns: 1fr;
   }
   .pg-rows li {
     grid-template-columns: 76px 1fr;
@@ -2255,18 +2304,18 @@ button.pg-tank::after {
 }
 @media (min-width: 900px) {
   .pg-phone-in {
-    grid-template-columns: 1fr 340px;
+    grid-template-columns: minmax(0, 1fr) min(340px, 27vw);
     gap: 40px;
     min-height: min(680px, calc(100svh - 92px));
     padding-block: 40px;
     font-size: 1.25rem;
   }
   .pg-phone-number {
-    font-size: clamp(6.5rem, 10.4vw, 9.5rem);
+    font-size: clamp(5.5rem, 10.4vw, 9.5rem);
     margin: 26px 0 18px;
   }
   .pg-wallphone {
-    width: 380px;
+    width: min(380px, 30vw);
     height: auto;
     margin: 0 0 0 -30px;
   }
@@ -2308,23 +2357,22 @@ button.pg-tank::after {
 }
 @media (min-width: 900px) {
   .pg-about-in {
-    grid-template-columns: 1.35fr 1fr;
-    gap: 56px 72px;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 44px 72px;
     padding-block: 84px 96px;
   }
-  .pg-about-in > * {
-    grid-row: 1 / span 2;
+  .pg-about-in > .pg-where {
+    grid-area: 1 / 1 / 3 / 2;
   }
-  .pg-about-in > :is(.pg-where, .pg-off) {
-    grid-area: 1 / 1 / 2 / 2;
+  /* Four lines, as tall as the two blocks beside it */
+  .pg-about address {
+    font-size: min(5.9vw, 5.1rem);
   }
-  .pg-about-in > .pg-off {
-    grid-row: 2 / 3;
+  .pg-about address > span {
+    display: block;
   }
-  /* It stands alone beside two blocks, so it is set a size up */
-  .pg-about-in > :not(.pg-where, .pg-off) p {
-    font-size: 1.25rem;
-    line-height: 1.6;
+  .pg-about address > span ~ br {
+    display: none;
   }
 }
 

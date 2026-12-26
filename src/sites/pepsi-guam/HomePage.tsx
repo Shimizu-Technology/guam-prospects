@@ -31,7 +31,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
         <h2 id="pg-cooler-title" className="pg-title">
           And for the cooler.
         </h2>
-        <p>We&rsquo;ve supplied Pepsi, Dr&nbsp;Pepper and A&amp;W in bottles and cans, and Diet Dr&nbsp;Pepper, Mountain Dew, 7UP, Orange and Strawberry Crush, Hawaiian Punch and Brisk Lemon in cans. Ask what&rsquo;s in now.</p>
+        <p>From past orders. Ask what&rsquo;s in now. Also ask about Pepsi, Dr&nbsp;Pepper, A&amp;W, Mountain Dew, 7UP, and Orange or Strawberry Crush in cans.</p>
       </div>
       <ul className="pg-shelfrow">
         <li className="pg-bay-more" aria-hidden="true">
@@ -124,10 +124,10 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Water and ice.</h2>
-            <p>We&rsquo;ve supplied drinking water, Hanom included. Packaged ice was on our January 2026 Guam Product Seal listing.</p>
+            <p>Packaged ice was on our January 2026 Guam Product Seal listing. We&rsquo;ve supplied Hanom water too.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="drinking-water" seed={21} say="Last federal order found: September 2026. Ask which brand and sizes." onAsk={onAsk} />
+            <OnShelf id="drinking-water" seed={21} say="We supplied drinking water in September 2026. Ask which brands and sizes are available." onAsk={onAsk} />
             <OnShelf id="ice" say="January 2026 listing. Ask if it’s in, and the bag sizes." onAsk={onAsk} />
           </ul>
         </div>

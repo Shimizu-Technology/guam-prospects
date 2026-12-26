@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Link, NavLink } from "react-router";
+import { useState, type ReactNode } from "react";
+import { Link, NavLink, useLocation } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { BUSINESS } from "./data";
 
@@ -10,7 +10,18 @@ const LINKS = [
   ["/pepsi-guam/harmon", "Contact"],
 ] as const;
 
+/** The counter and the fountain show one drink at a time. Whichever was picked last is the one the menu opens them on. */
+const SHOWS_A_DRINK = /^\/pepsi-guam(?:\/fountain)?\/?$/;
+function usePicked() {
+  const { pathname, search } = useLocation();
+  const [picked, setPicked] = useState("");
+  const drink = new URLSearchParams(search).get("drink") ?? "";
+  if (SHOWS_A_DRINK.test(pathname) && drink !== picked) setPicked(drink);
+  return (to: string) => (picked && SHOWS_A_DRINK.test(to) ? `${to}?drink=${encodeURIComponent(picked)}` : to);
+}
+
 export function SiteFrame({ title, children }: { title?: string; children: ReactNode }) {
+  const withDrink = usePicked();
   return (
     <ConceptShell
       slug="pepsi-guam"
@@ -25,7 +36,7 @@ export function SiteFrame({ title, children }: { title?: string; children: React
             </Link>
             <nav aria-label="Main">
               {LINKS.map(([to, label]) => (
-                <NavLink key={to} to={to} end>
+                <NavLink key={to} to={withDrink(to)} end>
                   {label}
                 </NavLink>
               ))}

@@ -90,7 +90,7 @@ for (const p of PRODUCTS) {
     own(p.name, "its name");
     own(`do you have ${p.name}?`, "asking for it");
   }
-  const printed = p.detail.replace(/^(?:Ask|Launched|Last|January) .*/, "");
+  const printed = p.detail.replace(/^(?:Ask|Launched|Supplied|January) .*/, "");
   if (!gatorade2025 && p.id !== "gatorade") own(`${p.name} ${printed}`, "its whole row");
   for (const pack of packs(p)) {
     own(`${named(p)} ${pack}`, "name and pack");
@@ -181,8 +181,10 @@ for (const [i, a] of words.entries()) {
     for (const typed of [`2 cases of ${d}, no ${a}, ${b} or ${c}`, `no ${a}, ${b}, or ${c}, just ${d}`, `${d} but no ${a} or ${b} or ${c}`]) {
       const f = check(typed);
       for (const { item } of [...f.hits, ...f.beside]) if ([a, b, c].some((word) => isNamed(item, word))) fail(typed, `offers what they ruled out: ${item.name}`);
-      if (!f.unsure && !f.hits.some((h) => isNamed(h.item, d)) && ![a, b, c].some((word) => PRODUCTS.filter((p) => isNamed(p, d)).every((p) => isNamed(p, word)))) fail(typed, `leaves out ${d}, which they asked for: ${rows(f)}`);
+      // "Cool Blue, no Gatorade" is one we can't tell.
+      if ([a, b, c].some((word) => PRODUCTS.filter((p) => isNamed(p, d)).every((p) => isNamed(p, word)))) continue;
       if (f.unsure) fail(typed, "can't tell, and it's plain");
+      else if (!f.hits.some((h) => isNamed(h.item, d))) fail(typed, `leaves out ${d}, which they asked for: ${rows(f)}`);
     }
   }
   for (const typed of [`just ${a}`, `only ${a}`, `${a} only`, `sodas, just ${a}`, `just 2 cases of ${a}`]) {

@@ -43,7 +43,7 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
             <address>
               210 Rojas Street
               <br />
-              Harmon Industrial Park
+              <span>Harmon</span> <span>Industrial Park</span>
               <br />
               {BUSINESS.city}
             </address>

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { BoxLine, Tank } from "./art/BackRoom";
 import { Glass } from "./art/Glass";
@@ -15,6 +15,19 @@ import { useWide } from "./useWide";
 
 const slotStyle = (slot: number, drink: Drink) =>
   ({ "--slot": slot, "--c": drink.color, "--cd": drink.dark }) as CSSProperties;
+
+/**
+ * The words for both sides, one over the other, with the other side's out of sight. They keep the taller one's
+ * room, so nothing under them moves when the counter turns.
+ */
+function Sides({ behind, front, back }: { behind: boolean; front: ReactNode; back: ReactNode }) {
+  return (
+    <span className="pg-sides">
+      <span aria-hidden={behind || undefined}>{front}</span>
+      <span aria-hidden={!behind || undefined}>{back}</span>
+    </span>
+  );
+}
 
 export function Counter({ onAsk }: { onAsk: Ask }) {
   const { behind, slot, drink, flip, choose } = useCounter();
@@ -71,6 +84,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
     return ["here", "next", "far", "last"][away];
   };
 
+  const another = <span className="pg-another"> Pick another drink.</span>;
   const turn = (
     <div className="pg-switch">
       <span id="pg-side" className="sr-only">
@@ -85,7 +99,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
         }}
       >
         <span className="pg-throw" aria-hidden="true" />
-        <span>{behind ? "Back to the glass" : "See the syrup and CO2"}</span>
+        <Sides behind={behind} front="See the syrup and CO2" back="Back to the glass" />
       </button>
     </div>
   );
@@ -101,30 +115,37 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
     >
       <div className="pg-counter-words">
         <h1 id="pg-counter-title" className="pg-poster">
-          {behind ? (
-            <>
-              <span>Behind</span> <span className="pg-drop">the counter.</span>
-            </>
-          ) : (
-            <>
-              <span>Guam&rsquo;s</span> <span>Pepsi</span> <span className="pg-drop">bottler.</span>
-            </>
-          )}
+          <Sides
+            behind={behind}
+            front={
+              <>
+                <span>Guam&rsquo;s</span> <span>Pepsi</span> <span className="pg-drop">bottler.</span>
+              </>
+            }
+            back={
+              <>
+                <span>Behind</span> <span className="pg-drop">the counter.</span>
+              </>
+            }
+          />
         </h1>
         <div className="pg-counter-say">
-          {behind ? (
-            <p>
-              {drink.bagInBox ? "This box and this CO2 feed the nozzle out front." : "Ask how this base is packed."}
-              <span className="pg-another"> Pick another drink.</span>
-              <span className="pg-drawn">The boxes, hoses and tank are drawings.</span>
-            </p>
-          ) : (
-            <>
-              <p className="pg-front-line">Fountain syrup, CO2, cans and bottles, and drinks bottled or packaged on Guam.</p>
-              <p className="pg-front-short">Syrup, CO2, cans and bottles.</p>
-              <p className="pg-too">On Guam, <span className="pg-whole">we&rsquo;ve supplied</span> Dr&nbsp;Pepper too.</p>
-            </>
-          )}
+          <Sides
+            behind={behind}
+            front={
+              <>
+                <span className="pg-front-line">Fountain syrup, CO2, cans and bottles, and drinks bottled or packaged on Guam.</span>
+                <span className="pg-front-short">Syrup, CO2, cans and bottles.</span>
+                <span className="pg-too">On Guam, <span className="pg-whole">we&rsquo;ve supplied</span> Dr&nbsp;Pepper too.</span>
+              </>
+            }
+            back={
+              <>
+                <Sides behind={!drink.bagInBox} front={<>This box and this CO2 feed the nozzle out front.{another}</>} back={<>Ask how this base is packed.{another}</>} />
+                <span className="pg-drawn">The boxes, hoses and tank are drawings.</span>
+              </>
+            }
+          />
         </div>
       </div>
 

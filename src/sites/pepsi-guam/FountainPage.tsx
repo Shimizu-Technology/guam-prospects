@@ -5,7 +5,7 @@ import { LIQUIDS } from "./art/liquids";
 import { Valve } from "./art/Valve";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { askIfIn, DRINKS, EQUIPMENT, FROM_ORDERS, product } from "./data";
+import { DRINKS, EQUIPMENT, FROM_ORDERS, product, whenSupplied } from "./data";
 import type { AskRequest } from "./index";
 import { Plate } from "./Plate";
 import { useArrowKeys } from "./useArrowKeys";
@@ -125,14 +125,14 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
           </div>
           <div>
             <h2 className="pg-title">Also for the fountain.</h2>
-            <p>Ask us how these are packed.</p>
+            <p>Past orders. Ask what&rsquo;s in now, and how it&rsquo;s packed.</p>
             <ul className="pg-need-more">
               {["7up-fountain", "orange-lemon-lime-base"].map(product).map((more) => (
                 <li key={more.id}>
                   <button type="button" onClick={() => onAsk(more)}>
                     {more.id === "7up-fountain" ? "7UP" : more.name}
                   </button>
-                  <small>{askIfIn(more)}</small>
+                  <small>{whenSupplied(more)[0]}</small>
                 </li>
               ))}
             </ul>
