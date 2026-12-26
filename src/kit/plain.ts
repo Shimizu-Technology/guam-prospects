@@ -49,7 +49,7 @@ const OCCASIONS =
 
 /** Everyday words of asking and planning. */
 const ASKING =
-  "bday bdays kinda lil ig tn rn omg wats bestfriend bestfriends breakup fluffy mitzvah grad grads congrats unsliced tiniest unreal visiting coworker coworkers usually normally typically basket baskets hamper hampers gift gifts giveaway giveaways hav wanting try trying tried asked asks asking think thinking thought plan plans planning planned hope hoping wonder wondering curious question questions quick quickly idea ideas suggest suggestion suggestions recommendation recommendations advice advise prefer preferably ideally hopefully possible please kindly dear regards sincerely cheers greetings hiya welcome " +
+  "kao guaha pabili meron mixed bday bdays kinda lil ig tn rn omg wats bestfriend bestfriends breakup fluffy mitzvah grad grads congrats unsliced tiniest unreal visiting coworker coworkers usually normally typically basket baskets hamper hampers gift gifts giveaway giveaways hav wanting try trying tried asked asks asking think thinking thought plan plans planning planned hope hoping wonder wondering curious question questions quick quickly idea ideas suggest suggestion suggestions recommendation recommendations advice advise prefer preferably ideally hopefully possible please kindly dear regards sincerely cheers greetings hiya welcome " +
   "pax charge charges charged bid bids bidding tender proposal proposals bringing love loves loved loving enjoy enjoys enjoyed feed feeding feeds serve serves served fill filling host hosting hosted celebrate celebrating launch launching expand expanding grow growing increase increasing double doubling up stocking heard hear hearing read reading noticed found googled referred recommended told mentioned word " +
   "that these which whose what's something anything everything everywhere anywhere somewhere someplace place places everyone everybody anybody people group groups first second third fourth fifth once twice again around across along big great nice awesome amazing delicious yummy tasty favorite beautiful pretty cute fancy fun simple easy proper decent ok okay yes yeah yep sure " +
   "money cost cents bucks compare comparable comparison match matching competitive carries stocks makes made making maker makers producer producers grower growers importer importers vendor vendors source sources sourcing sourced supplied quantity volume tier minimums case-price unitprice monthly biweekly fortnight recurring standing routine schedule scheduled scheduling date dates calendar deadline within least ahead advance soonest earliest latest starting begin beginning beginner started turning turns years-old old birthday heat humidity humid weather sun outdoor outdoors indoor inside outside car van storage store storing kept thaw thawing thawed defrost reheat reheating heating oven microwave stove grill fryer fryers mixer machine";
@@ -212,7 +212,7 @@ function wordsOf(part: string, ranOut = false): string[] {
 }
 
 /** In an order we're unsure of, words that may mean "not this one": "shrimp can wait", "we still have shrimp", "last time you sent shrimp". */
-const DOUBT = /\b(?:reek\w*|stink\w*|suck\w*|smell\w*|waits?|waited|waiting|still|already|later|pause\w*|skip\w*|avoid\w*|sent|before|was|were|had|but|except|whatever|only if|unless|sitting|full of|stocked up|plenty)\b/;
+const DOUBT = /\b(?:reek\w*|stink\w*|suck\w*|smell\w*|waits?|waited|waiting|still|already|later|pause\w*|skip\w*|avoid\w*|sent|before|was|were|had|but|except|whatever|only if|unless|sitting|full of|stocked up|plenty|no(?!odles?\b|ri\b|rth|tice|tes?\b|vember|rmal|zzle|n[a-z]|vel|w\b|on\b|ugat|isette|pal)[a-z]{4,})\b/;
 
 /**
  * What "Show what we matched" may list when `unsureWords` found something: the items of the order that read plainly on their own.
@@ -225,7 +225,13 @@ export function partsToShow(parts: readonly string[], matched: (part: string) =>
   };
   // "chicken. cancel that": a piece that may be a no and names nothing of ours could be about any of them.
   if (parts.some((part) => !matched(part) && !clear(part))) return [];
-  return parts.filter((part) => matched(part) && clear(part));
+  // "steaks other than ribeye and tbone" is cut before "tbone": after a no, a bare item may belong to it until they ask for something.
+  let refusing = false;
+  return parts.filter((part) => {
+    if (!clear(part)) refusing = true;
+    else if (/\d|\b(?:need|want|get|send|give|order|bring|just|only|please|pls|have|like|take)\b/i.test(part)) refusing = false;
+    return !refusing && matched(part) && clear(part);
+  });
 }
 
 /**
