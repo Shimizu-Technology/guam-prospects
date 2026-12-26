@@ -692,6 +692,11 @@ swiss cheese and plain bagels |  | Plain bagel |
 where do I pick up my order |  |  | show hours
 are you closed on new year's day |  |  | show hours
 do you open sundays |  |  | show hours
+saturday |  |  | show hours
+what about saturday |  |  | show hours
+sundays? |  |  | show hours
+friday |  |  | show hours
+weekends |  |  | show hours
 what's your fax |  |  | show contact
 how do we set up an account |  |  | show join
 I need a copy of my invoice |  |  | show accounts

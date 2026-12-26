@@ -185,6 +185,7 @@ const HELP: [Help, RegExp][] = [
 /** The list of prices itself, not a sheet of dough. */
 const DOC = /\bpricesheet\b|(?<!\b(?:pastry|dough|croissant|puff) )\bsheets?\b|\blists?\b/;
 /** The days IDI posts, by name. A row wins over these: "Christmas cookies". */
+const WEEKDAY = /^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weekends?|weekdays?)$/;
 const HOLIDAY = /\b(?:new ?years?|nye|christmas|xmas|half day|thanksgiving|liberation day|independence day|labor day|memorial day|veterans day|good friday|easter)\b/;
 
 const SHEET_NAMES: [SheetId, RegExp][] = [
@@ -583,7 +584,7 @@ function lookUp(typed: string, { measures, text, parts, bans, loose, again }: Pa
   const flavorOut = bans.some((ban) => ban.tokens.length > 0 && !hasKind(ban) && !ban.tokens.every((t) => t.means.some((m) => BRAND_WORDS.has(m))));
 
   // "Turkey for Thanksgiving" and "price of eggs" are about the food.
-  const day = !strongs && !sheet && !other && (HOLIDAY.test(text) || /^\s*(?:12\/(?:24|25|31)|1\/1)\s*$/.test(typed) || (measures.length > 0 && measures.every((m) => m.type === "date") && tokens.every((t) => TALK.has(t.word) || FILLER.has(t.word))));
+  const day = !strongs && !sheet && !other && (HOLIDAY.test(text) || (tokens.some((t) => WEEKDAY.test(t.word)) && tokens.every((t) => WEEKDAY.test(t.word) || TALK.has(t.word) || FILLER.has(t.word))) || /^\s*(?:12\/(?:24|25|31)|1\/1)\s*$/.test(typed) || (measures.length > 0 && measures.every((m) => m.type === "date") && tokens.every((t) => TALK.has(t.word) || FILLER.has(t.word))));
   const help = HELP.find(([, re]) => re.test(text))?.[0] ?? (day ? "hours" : undefined) ?? (!found && catalogue && !other ? "sheets" : undefined);
   const exact = whole && !extra;
   return {
