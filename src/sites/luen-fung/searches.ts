@@ -593,6 +593,12 @@ const DELIVERS = /^Our drivers deliver/;
 const CANT_DELIVER = /^We can’t tell from here\. Ask us\. Our drivers deliver/;
 /** Every search named in the three round 7 reports, and in the list that came with them. */
 const ROUND_7: Search[] = [
+  // How many, said after the thing
+  ["cheese, need 2 cases", /^CHEESE/],
+  ["rice, need 5 bags", /^RICE/],
+  ["cheese no swiss, 2 cases", /^CHEESE/, { near: true }],
+  ["fries, not seasoned, oxtail", /^FRIES/, { parts: [/^FRIES/, null, OXTAIL] }],
+  ["not sure, pork or beef", /^PORK/, { parts: [null, /^PORK/, /^BEEF/] }],
   // Whole orders
   ["2 cases oxtail, 1 case 16/20 shrimp", OXTAIL, { parts: [OXTAIL, SHRIMP_16], says: /^Lines for both, in the order you typed them\.$/ }],
   ["31/40 shrimp and jasmine rice", /31\/40/, { parts: [/^SHRIMP.*31\/40/, /^RICE JASMINE/] }],

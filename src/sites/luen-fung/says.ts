@@ -17,7 +17,8 @@ const short = (name: string) => (name.length > 40 ? `“${[...name].slice(0, 38)
 const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
 /** What a part of an order that isn't just a count of lines says under its heading. */
-export function partSays({ kind, lines }: OrderPart): string {
+export function partSays({ kind, lines, carried }: OrderPart): string {
+  if (carried) return "We read this as left out too. It goes with your question.";
   if (kind === "note") return "It goes with your question.";
   if (kind === "produce") return "Chilled produce isn’t on this list. It goes with your question.";
   if (kind === "unsure" && lines.length === 0) return "We can’t tell from here. It goes with your question.";

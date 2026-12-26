@@ -105,7 +105,7 @@ const FACTS = [
 const HEADINGS = ["These come closest. Your question goes as you typed it.", "We couldn’t match that wording. Ask us.", "We can’t tell from here. Ask us.", "We carry chilled fruits and vegetables too, but the list doesn’t show them."];
 /** Over a whole order. The only words in it that aren't ours are the names of its parts. */
 const ORDER = /^(?:Lines for (?:both|all \d+), in the order you typed them\.|(?:[\d,]+ .{1,30} lines?\. |Lines for \d+ of \d+\. )?Nothing here for (?:.+|\d+ of them, named below)\. Ask about (?:both|all \d+)\.)$/su;
-const PARTS = /^(?:[\d,]+ items?|These come closest\.|(?:Not found by that name\. |We can’t tell from here\. |Chilled produce isn’t on this list\. )?It goes with your question\.)$/;
+const PARTS = /^(?:[\d,]+ items?|These come closest\.|(?:Not found by that name\. |We can’t tell from here\. |Chilled produce isn’t on this list\. |We read this as left out too\. )?It goes with your question\.)$/;
 /** What they can add with a tap. */
 const PLAIN = /^(?:Do you have this in stock, and what is the price (?:per (?:case|pound|box|dozen|piece|each)|for the pack listed)\?|What can you tell me about this\?|Which chilled fruits and vegetables do you have, and how are they packed\?)$/;
 const LABELS = new Set(["Item", "Closest item listed", "That is", "From", "Pack size", "Sold", "Brand, no.", "Item number", "About"]);
@@ -318,6 +318,7 @@ const without = [...new Set(all.flatMap((l) => { const [first, ...more] = l.desc
 group("a word left out of its own shelf never shows, spelled right or wrong", without.flatMap(([thing, word]) => [[thing, word, word], [thing, word, word.length > 6 ? word.slice(0, 3) + word[4] + word[3] + word.slice(5) : word]].map(([t, w, as], i) => [[`${t}, no ${as}`, `2 cases ${t} (no ${as}), 1 case oxtail`, `${t} without ${as} for us`][(i + w.length) % 3], w])), ([typed, word]) =>
   tryOne(typed, (a) => { const l = shows(a, new RegExp(`(?<!W/O |W/OUT |LESS |NON-|CLAM )\\b${word}\\b`, "i")); return l ? `shows ${row(l)}` : ""; }));
 
+group("a desk they said no to is never picked", ["please do not send this to accounting", "not the produce email", "don't send to retail sales email", "rice, not the accounting email"], (typed) => tryOne(typed, (a) => (a.to ? `goes to ${a.to}` : "")));
 /** Every brand, against the lines it's on, alone and in threes. */
 const ofBrand = [...Map.groupBy(all.filter((l) => /[a-z]{3}/i.test(l.brand)), (l) => l.brand)].map(([brand, lines]) => ({ brand, lines, thing: lines[0].description.split(/[^A-Za-z]+/).find((w) => w.length > 2)?.toLowerCase() ?? "food" }));
 group("every brand said no to is never shown for its own things", ofBrand.flatMap(({ brand, lines, thing }, i) => [[`${thing}, no ${brand.toLowerCase()}`, lines], [`${lines[0].description.toLowerCase()} but not ${brand.toLowerCase()}`, lines], [`2 cases ${thing} without ${brand.toLowerCase()}, 1 case oxtail`, lines]].filter((_, k) => k === i % 3 || k === 0)), ([typed, lines]) =>

@@ -66,6 +66,8 @@ export interface OrderPart {
   /** `note` is something said about the order, like "no substitutions". */
   kind: "all" | "closest" | "none" | "unsure" | "produce" | "note";
   lines: Line[];
+  /** "No jasmine, calrose": the "no" was read as going on to this one, and the page says so. */
+  carried?: boolean;
 }
 
 /* ---------------------------------------------------------------- the search, taken apart */
@@ -1313,6 +1315,8 @@ function clausesOf(text: string, pages: Book): Clause[] {
   const clauses = (cut.length > 0 ? cut : [text]).map((part) => clauseOf(part, pages));
   // "Oysters, no shell": the shell goes with the oysters.
   if (clauses.length > 1) for (const c of clauses) if (/^(?:(?:and )?(?:head|shell|tail|skin|bone) off ?)+$/.test(withoutParts(c.typed.toLowerCase().replace(/[^a-z/ ]/g, "").trim())) && /\b(?:no|without|minus|w\/o)\b/i.test(c.typed)) c.note = true;
+  // "Cheese, need 2 cases": how many, of the cheese.
+  if (clauses.length > 1) for (const c of clauses) if (c.typed.toLowerCase().replace(HOW_MANY, " ") !== c.typed.toLowerCase() && !/\d/.test(c.typed.toLowerCase().replace(HOW_MANY, " ")) && takeApart(c.typed.toLowerCase().replace(HOW_MANY, " ")).all.every((w) => FILLER.has(w) || WANTING.has(w))) c.note = true;
   // "No wings, thighs or feet": the no carries on until something's asked for again.
   let from = 0;
   const joined = clauses.map((c) => {
@@ -1553,7 +1557,8 @@ const NOTHING: Found = { kind: "none", lines: [], close: [], parts: [], facts: [
 export function findLines(all: Line[], typed: string): Found {
   const found = search(all, typed);
   if (!found.no && !saysNo(typed, printedNo ?? [])) return found;
-  return { ...found, no: true, kind: found.kind === "none" ? "unsure" : found.kind, close: [] };
+  // "Don't send this to accounting" never picks accounting.
+  return { ...found, to: undefined, no: true, kind: found.kind === "none" ? "unsure" : found.kind, close: [] };
 }
 function search(all: Line[], typed: string): Found {
   const text = typed.trim();
@@ -1617,7 +1622,7 @@ function search(all: Line[], typed: string): Found {
   }
   const parts = (things.length > clauses.length ? things : clauses).map((c): OrderPart => {
     const { name } = c;
-    if (c.note) return { typed: c.typed, name, kind: "note", lines: [] };
+    if (c.note) return { typed: c.typed, name, kind: "note", lines: [], carried: c.maybeNot };
     const { kind, lines, close, produce } = answerPart(pages, c, c === clauses.at(-1) && asWritten(c));
     const shown = lines.length > 0 ? lines : close;
     if (shown.length > 0) return { typed: c.typed, name, kind: lines.length > 0 ? kind : "closest", lines: shown };

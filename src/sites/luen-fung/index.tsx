@@ -95,6 +95,8 @@ function Slip({ ask, onClose }: { ask: Ask; onClose: () => void }) {
         about={ask.about}
         question={ask.question}
         suggest={ask.suggest}
+        // Whatever the box opens with, they typed it.
+        typed={ask.question !== ""}
         messageLabel="Question from the website:"
         // The address is part of the name, so Preview says where the message goes too.
         contact={{ label: `${COMPANY} (${ask.to ?? EMAIL})`, phone: "+1 671-646-7072" }}
