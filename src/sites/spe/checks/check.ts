@@ -2,7 +2,7 @@ import { search } from "../find";
 import { LINES } from "../goods";
 import { about, message, starter } from "../message";
 import type { Lang, Subject } from "../lang";
-import { LEFTOVERS, MESSAGES, SAME, SEARCHES } from "./cases";
+import { LEAVE_OUT, LEFTOVERS, MESSAGES, SAME, SEARCHES } from "./cases";
 import { outcome } from "./outcome";
 
 let wrong = 0;
@@ -60,6 +60,21 @@ for (const entry of LINES) {
     every.push(word);
     check("generated searches", `"${word}" finds ${entry.id}`, String(ids(word).split(" ").includes(entry.id)), "true");
     for (const other of new Set([swap(word), back(word), wide(word), word.toUpperCase(), ` ${word}？`])) check("generated searches", `"${other}" like "${word}"`, ids(other), ids(word));
+  }
+}
+
+// A food to leave out: list nothing, say so, and send the buyer's words. Sugar and salt are printed facts, not foods to avoid.
+for (const entry of LINES) {
+  if (entry.group !== "food") continue;
+  for (const word of [...words(entry.words), ...words(entry.maybe)]) {
+    if (/^(?:sugar|salt)$/i.test(word)) continue;
+    for (const frame of LEAVE_OUT) {
+      // Each word with the wording of its own language.
+      if (/^[a-z ]+$/i.test(word) !== /^[a-z{} ]+$/.test(frame)) continue;
+      const query = frame.replace("{x}", word);
+      const { found, diet, other } = search(query);
+      check("foods to leave out", `"${query}"`, `${found.length} ${diet} ${"text" in other && other.text}`, `0 true ${query}`);
+    }
   }
 }
 

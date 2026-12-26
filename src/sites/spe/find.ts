@@ -1,3 +1,4 @@
+import { dietRequest } from "../../kit/diet";
 import { LINES, line, type Line } from "./goods";
 import type { GoodsId } from "./art/Goods";
 import type { Subject } from "./lang";
@@ -37,7 +38,7 @@ export interface Result {
   exact?: boolean;
   /** The words that were matched, as typed, when there is more to the search than them. */
   on?: string[];
-  /** Diet and allergy words: nothing here can answer them. */
+  /** A food to leave out, an allergy, a diet or a claim such as "low sodium": nothing here can answer it. */
   diet?: boolean;
   /** Not about a product at all: terms of trade, or where and when. */
   topic?: "trade" | "place";
@@ -53,11 +54,15 @@ const FILLER = list("do, does, you, have, has, got, carry, sell, the, a, an, any
 const AND = list("and, or, plus, と, や, または, and also");
 /** What follows describes the thing before it: "bowls for ramen". */
 const LINK = list("for, with, in, on, from, to, by, at, per, like");
-/** What follows is not wanted. */
-const NOT = list("no, not, without, non, avoid");
-/** What comes before is not wanted: 海老アレルギー, "soy free". */
-const NOT_AFTER = list("free, allergy, allergic, allergen, なし, 使っていない, 入っていない, 含まない, 食べられない, 抜き, 不使用, フリー, アレルギー");
-const DIET = list("halal, kosher, vegan, vegetarian, gluten, contain, low sodium, reduced sodium, less sodium, low salt, no salt added, low sugar, organic certified, ハラル, ハラール, コーシャ, ビーガン, ヴィーガン, ベジタリアン, グルテン, 減塩, 低糖, 糖質, 低カロリー, 含まれ, 入っていま");
+/**
+ * Foods to leave out, allergies and diets are read by the kit, before anything here. What is left for
+ * these words is sugar, salt and supplies: "sugar free candy", "bento boxes, no lids".
+ */
+const NOT = list("no, not, without, non");
+const NOT_AFTER = list("free");
+const PLAIN = new Set(["sugar", "salt", "sodium"]);
+/** Printed facts about a product that nothing here prints. */
+const CLAIM = list("low sodium, reduced sodium, less sodium, low salt, no salt added, low sugar, organic certified, 減塩, 低糖, 糖質, 低カロリー, 無糖, シュガーフリー, ノンシュガー");
 const ALCOHOL = list(
   "sake, beer, wine, shochu, soju, liquor, alcohol, spirit, whisky, whiskey, vodka, gin, rum, tequila, umeshu, highball, chuhai, nihonshu, 酒, お酒, 日本酒, 清酒, 焼酎, しょうちゅう, ビール, 生ビール, ワイン, 赤ワイン, 白ワイン, 酒類, アルコール, ウイスキー, ウィスキー, 梅酒, チューハイ, ハイボール, 発泡酒, にほんしゅ, スピリッツ, さけ, おさけ",
 );
@@ -169,7 +174,7 @@ function tokenize(raw: string): Token[] {
 
 /* ---------- The dictionary ---------- */
 
-type Kind = "product" | "light" | "attr" | "filler" | "and" | "link" | "not" | "notAfter" | "diet" | "alcohol" | "trade" | "place" | "elsewhere" | "other" | "size" | "left";
+type Kind = "product" | "light" | "attr" | "filler" | "and" | "link" | "not" | "notAfter" | "claim" | "alcohol" | "trade" | "place" | "elsewhere" | "other" | "size" | "left";
 interface Hit {
   id: GoodsId;
   maybe: boolean;
@@ -200,7 +205,7 @@ for (const [kind, words] of [
   ["trade", TRADE],
   ["elsewhere", ELSEWHERE],
   ["alcohol", ALCOHOL],
-  ["diet", DIET],
+  ["claim", CLAIM],
   ["other", OTHER],
 ] as [Kind, string[]][]) {
   for (const word of words) DICTIONARY.set(squeeze(word), { kind, hits: [], attrs: [], alcohol: kind === "alcohol" });
@@ -358,7 +363,7 @@ function read(typed: string) {
   const products = pieces.filter((piece) => piece.kind === "product");
   for (const piece of products) if (piece.text === "いくら" && products.some((other) => other.text !== "いくら")) drop(piece);
 
-  let diet = pieces.some((piece) => piece.kind === "diet");
+  let diet = pieces.some((piece) => piece.kind === "claim");
   pieces.forEach((piece, i) => {
     const step = (side: -1 | 1) => {
       let j = i + side;
@@ -367,8 +372,10 @@ function read(typed: string) {
     };
     if (piece.kind === "not" || piece.kind === "notAfter") {
       const other = piece.kind === "not" ? step(1) : pieces[i - 1];
-      diet = true;
-      if (other?.kind === "product" || other?.kind === "alcohol") drop(other);
+      if (!other || other.kind !== "product") return;
+      if (PLAIN.has(other.text)) diet = true;
+      else if (other.entry!.hits.some((hit) => line(hit.id).group === "food")) return;
+      drop(other);
     }
     if (piece.kind === "elsewhere") for (const other of [step(-1), step(1)]) if (other?.kind === "product") drop(other);
   });
@@ -378,17 +385,19 @@ function read(typed: string) {
 interface Thing {
   hits: Hit[];
   pieces: Piece[];
+  /** Other things named right before it with nothing between: "miso ramen". An amount could belong to either. */
+  before: Thing[];
 }
 const isLeft = (piece?: Piece) => piece?.kind === "left";
 const sure = (piece: Piece) => piece.kind === "product" && piece.entry!.hits.some((hit) => !hit.maybe);
 
-/** The last thing named in each part of the text: "shrimp noodles" are noodles, "udon and tofu" is two things. */
+/** The last thing named in each part of the text: "shrimp noodles" are noodles, "udon and tofu" is two things, and "udon tofu nori" is a list. */
 function heads(pieces: Piece[]): Thing[] {
   const found: Thing[] = [];
   let current: Thing | null = null;
   let closed = false;
   const close = () => {
-    if (current) found.push(current);
+    if (current) found.push(...(current.before.length > 1 ? current.before : []), current);
     current = null;
   };
   pieces.forEach((piece, i) => {
@@ -405,7 +414,8 @@ function heads(pieces: Piece[]): Thing[] {
     const { hits } = piece.entry!;
     // "soba noodles", "yellowtail sashimi": two words for one thing, so only the lines both belong to.
     const both: Hit[] = current ? hits.filter((hit) => current!.hits.some(({ id }) => id === hit.id)) : [];
-    current = both.length ? { hits: both, pieces: [...current!.pieces, piece] } : { hits, pieces: [piece] };
+    if (both.length) current = { ...current!, hits: both, pieces: [...current!.pieces, piece] };
+    else current = { hits, pieces: [piece], before: current ? [...(current as Thing).before, current] : [] };
   });
   close();
   return found;
@@ -420,11 +430,29 @@ function sentence(typed: string, tokens: Token[]): boolean {
   return tokens.filter((token) => token.type === "word").length > 6 || tokens.filter((token) => token.type === "char").length > 22;
 }
 
+/** One of our foods, for the kit's reader. A drink with alcohol counts: "no sake in it" is the same kind of request. */
+function isFood(word: string): boolean {
+  if (PLAIN.has(word)) return false;
+  const known = DICTIONARY.get(word);
+  return known?.kind === "alcohol" || (known?.kind === "product" && known.hits.some((hit) => line(hit.id).group === "food"));
+}
+/** The kit's reader takes a food as one word, so "red miso" and "sea urchin" go to it joined. Full-width letters go as plain ones. */
+function forReader(typed: string, pieces: Piece[]): string {
+  let text = typed;
+  for (const { kind, text: key, tokens } of [...pieces].reverse()) {
+    if (kind === "product" && tokens.length > 1 && isFood(key) && !isJapanese(key)) text = text.slice(0, tokens[0]!.from) + key + text.slice(tokens.at(-1)!.to);
+  }
+  return text.normalize("NFKC");
+}
+const PRINTED = LINES.flatMap(({ name, short }) => [name.en, short.en]);
+
 export function search(query: string): Result {
   const typed = query.trim();
   if (!typed) return { found: LINES.map((entry) => ({ line: entry })), other: { product: "" }, exact: true };
   const { tokens, pieces, slip, diet } = read(typed);
   const brief = !sentence(typed, tokens);
+  // No line here prints what it is free of or fit for, so nothing is listed and the buyer's words go as they are.
+  if (dietRequest(forReader(typed, pieces), { names: PRINTED, isFood })) return { found: [], other: { topic: "general", text: typed, brief }, diet: true };
   const other: Subject = brief ? { product: typed } : { topic: "general", text: typed };
   const none: Result = { found: [], other, diet };
 
@@ -442,9 +470,16 @@ export function search(query: string): Result {
   /** What this line can account for decides the message: short, or the buyer's own text. */
   const answer = (id: GoodsId, maybe: boolean): Found => {
     const known = (piece: Piece) => piece.kind === "filler" || piece.kind === "size" || piece.kind === "product" || (piece.entry?.attrs.includes(id) ?? false);
-    if (things.length > 1 || sizes.length > 1 || !pieces.every(known)) return { line: line(id), text: typed, brief, maybe };
+    if (things.length > 1 || sizes.length > 1 || (sizes.length && things[0]?.before.length) || !pieces.every(known)) return { line: line(id), text: typed, brief, maybe };
     const word = raw(pieces.filter((piece) => piece.kind !== "filler"));
     return { line: line(id), word: NAMES.get(squeeze(word)) === id ? undefined : word, sized: sizes.length > 0 || undefined, maybe };
+  };
+
+  /** In "tofu and frozen tofu", only the second is frozen. */
+  const beside = (attr: Piece, { pieces: own }: Thing) => {
+    const gap = pieces.slice(pieces.indexOf(attr) + 1, pieces.indexOf(own[0]!));
+    const after = pieces.indexOf(own.at(-1)!) + 1 === pieces.indexOf(attr) && pieces[pieces.indexOf(attr) + 1]?.kind !== "product";
+    return after || (pieces.indexOf(attr) < pieces.indexOf(own[0]!) && gap.every((piece) => piece.kind === "attr" || piece.kind === "light" || piece.text === "の"));
   };
 
   const found: Found[] = [];
@@ -454,6 +489,7 @@ export function search(query: string): Result {
     if (!hits.length) continue;
     // With "frozen" or "fresh" beside it, only the lines that say so.
     for (const attr of attrs) {
+      if (things.length > 1 && !beside(attr, thing)) continue;
       const some = hits.filter((hit) => attr.entry!.attrs.includes(hit.id));
       if (some.length) hits = some;
       else if (/^(?:frozen|冷凍)/.test(attr.text) && hits.some((hit) => line(hit.id).group === "food")) hits = [{ id: "frozen-foods", maybe: true, tail: false }];
