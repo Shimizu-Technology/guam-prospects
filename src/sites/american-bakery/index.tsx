@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { type FormEvent, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
@@ -121,7 +121,7 @@ function Footer() {
       </div>
       <div className="ab-wrap ab-footer-base">
         <p className="ab-photo-credit">
-          Photos: American Bakery’s website, with old addresses and a date removed from some labels. Shimizu Technology drew the loaf and the focaccia.
+          Photos: American Bakery’s website, with old addresses and a date removed from some labels. Shimizu Technology made the drawings.
         </p>
         <ShimizuCredit slug={site.slug} />
       </div>
@@ -154,6 +154,13 @@ export default function AmericanBakerySite() {
   // Back closes the sheet along with the page it was opened on.
   useEffect(() => setAsk(null), [pathname]);
 
+  /** The words beside each empty field (theme.css) stand in for the browser's own bubble, which only shows one and then goes. */
+  const sayWhatsMissing = (e: FormEvent<HTMLElement>) => {
+    e.preventDefault();
+    const field = e.target as HTMLInputElement;
+    if (field === field.form?.querySelector(":invalid")) field.focus();
+  };
+
   return (
     <AskContext.Provider value={open}>
       <Routes>
@@ -164,7 +171,7 @@ export default function AmericanBakerySite() {
         <Route path="*" element={<Page title="Page not found"><MissingPage /></Page>} />
       </Routes>
       {ask && (
-        <div data-site={site.slug} className="kit-root ab-sheet-root">
+        <div data-site={site.slug} className="kit-root ab-sheet-root" onInvalidCapture={sayWhatsMissing}>
           <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={() => setAsk(null)} />
         </div>
       )}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { Drawing } from "../art/Drawing";
@@ -34,13 +34,13 @@ function GroupPicture({ id }: { id: GroupId }) {
 }
 
 /** In a search, each bread's message carries what was typed. */
-function Rows({ items, typed, open }: { items: Bread[]; typed?: string; open?: (ask: Ask) => void }) {
+function Rows({ items, typed, closest, open }: { items: Bread[]; typed?: string; closest?: boolean; open?: (ask: Ask) => void }) {
   const ask = useAsk();
   return (
     <ul className="ab-rows">
       {items.map((b) => (
         <li key={b.name}>
-          <button type="button" onClick={() => (open ?? ask)(askAbout(b, typed))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
+          <button type="button" onClick={() => (open ?? ask)(askAbout(b, typed, closest))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
             <strong>{b.name}</strong>
             <span>{b.pack}</span>
             <em aria-hidden="true">Ask</em>
@@ -160,7 +160,14 @@ export function BreadPage() {
     }
   };
 
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  // One line tall until the words need more.
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }, [box.words]);
   const words = box.words.trim();
   const found = useMemo(() => (words ? find(words) : null), [words]);
 
@@ -180,7 +187,25 @@ export function BreadPage() {
         <div>
           <div className="ab-search" role="search">
             <label htmlFor="ab-q">Find a bread</label>
-            <input ref={input} id="ab-q" type="search" value={box.words} placeholder="Try pan de sal" autoComplete="off" onChange={(e) => type(e.target.value)} onBlur={catchUp} />
+            {/* A pasted order keeps its lines. Enter searches, and Shift and Enter start a new line. */}
+            <textarea
+              ref={input}
+              id="ab-q"
+              rows={1}
+              value={box.words}
+              placeholder="Try pan de sal"
+              autoComplete="off"
+              enterKeyHint="search"
+              onChange={(e) => type(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                catchUp();
+                // On a phone the keyboard goes away, and the answer is under it.
+                if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
+              }}
+              onBlur={catchUp}
+            />
             {box.words && (
               <button
                 type="button"
@@ -209,6 +234,7 @@ export function BreadPage() {
 
       <div className="ab-wrap ab-count" role="status">
         {found && <p>{found.line}</p>}
+        {found?.rest && <p className="ab-rest">{found.rest}</p>}
         {found?.note && found.note !== found.line && <p>{found.note}</p>}
       </div>
       {!found && !show && <Shelves />}
@@ -233,7 +259,7 @@ export function BreadPage() {
           )}
           {found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} />}
           {found.breads.length > 0 && found.near.length > 0 && <h2>Not the same, but close</h2>}
-          {found.near.length > 0 && <Rows items={found.near} typed={words} open={openAsk} />}
+          {found.near.length > 0 && <Rows items={found.near} closest typed={words} open={openAsk} />}
           <button type="button" className="ab-more ab-every" onClick={showAll}>
             Show all {BREADS.length} items
           </button>
