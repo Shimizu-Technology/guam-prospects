@@ -1,6 +1,6 @@
 import { dietRequest, FOODS, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
-import { unsureWords } from "../../kit/plain";
+import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
 import { BRANDS, CUTS, itemById, ITEMS, type Item } from "./data";
 import type { Island } from "./island";
@@ -65,7 +65,7 @@ export interface Typed {
 const plain = (text: string) => text.replace(/[’‘`´]/g, "’").replace(/[‐‑‒–—―−﹣－]/g, "-");
 
 /** Words that sound like a "no" and aren't, blanked so nothing changes place: "never ordered Hereford before", "nothing fancy", "not just ribeye". */
-const HARMLESS = /\b(?:have |had )?never (?=(?:ordered|tried|bought|made|cooked|used|had|done|grilled|smoked|eaten)\b[^,.;!?\n]{1,40}\b(?:before|yet)\b)|\bnothing (?:too )?(?:fancy|crazy|special|major|big)\b|\bnot (?:just|only)\b(?= )/gi;
+const HARMLESS = /\b(?:have |had )?never (?=(?:ordered|tried|bought|made|cooked|used|had|done|grilled|smoked|eaten)\b[^,.;!?\n]{1,40}\b(?:before|yet)\b)|\bnothing (?:too )?(?:fancy|crazy|special|major|big)\b|\bnot (?:just|only)\b(?= )|\bfor (?:a|the|our|my) grill[ -]?outs?\b/gi;
 const calm = (text: string) => plain(text).replace(HARMLESS, (said) => " ".repeat(said.length));
 
 /** "40", "5-6" and "1/2" say how many. "1/15" and "5th" say when. "80/20", "2%" and "16oz" say what kind. */
@@ -426,7 +426,7 @@ const EVERYDAY = new RegExp(
     .join("|"),
   "gi",
 );
-const MORE_WORDS = ["yo", "til", "tv", "spot", "doing", "job", "feature", "craving", "competition", "vacation", "obsessed", "dis", "dat", "thickened", "current", "niyo", "nyo", "ninyo"];
+const MORE_WORDS = ["yo", "til", "tv", "spot", "doing", "job", "feature", "craving", "competition", "vacation", "obsessed", "dis", "dat", "thickened", "current", "strictly", "solely", "exclusively", "niyo", "nyo", "ninyo"];
 /** Japanese for ordering and asking a price. */
 const ORDER_JA = /ください|下さい|ありますか|お願いします|お願い|欲しい|ほしい|注文|いくら|値段|価格|ですか|です|グアム|サイパン|ケース|箱|個|枚|本|[をはがのでもとに、。ー]/gu;
 /** "Still water", "hot dog" and "shelf stable" are fine as products. "Still have brisket", "the dog can eat it" and "stale" aren't. */
@@ -468,6 +468,10 @@ const MAY_HOLD: [RegExp, string[]][] = [
 const leads = (p: Piece): string[] =>
   p.is.is === "brand" ? [p.is.id] : p.is.is === "cab" ? ["cab"] : p.is.is === "cut" || p.is.is === "dish" ? [...p.is.ids, ...(p.is.near ?? [])] : p.is.is === "kind" ? (KINDS[p.is.kind]?.brands ?? []) : p.is.is === "other" ? (p.is.close ?? []) : p.is.is === "steak" ? STEAKS : p.is.is === "roast" ? ROASTS : p.is.is === "beef" || p.is.is === "meat" ? [...EVERY_CUT, "cab"] : ids([p]);
 
+/** "Only ribeye", "just 2 cases of ribeye", "ribeye only". Not "just need ribeye", which only means they need it. */
+const ONLY_NEXT = /\b(?:only|just|strictly|solely|exclusively)[\s\d:]*(?:(?:the|a|an|of|x|cases?|cs|boxe?s?|bags?|packs?|pcs?|pieces?|lbs?|pounds?)\b[\s\d]*)*$/i;
+const ONLY_AFTER = /^\s*(?:(?:steaks?|cuts?|please|pls)\s+)?(?:only|strictly|solely|exclusively|alone)\b(?! if\b)|^\s*,\s*only\s*[.!]?\s*$/i;
+
 /** A sentence, or the part of one that starts over: "changed my mind about Tyson, | just Kraft please". */
 const CLAUSE = /[.;!?\n]+|,(?!\d)|(?<=\S\s+)\b(?=(?:but|so|just|only|instead)\b)/gi;
 function clauses(text: string): { from: number; to: number }[] {
@@ -486,7 +490,11 @@ export function read(text: string): Typed {
   const all = pieces(text).map((p, i, list): Piece => (/^plates?$/.test(p.words.join()) && list[i - 1] && is("dish", "use", "kind", "cut")(list[i - 1] as Piece) ? { ...p, is: { is: "plain" } } : p));
   const { out: ruled, by, lost } = ruledOut(all);
   const out = new Set([...ruled].flatMap(leads));
-  const list = all.filter((p, i) => !ruled.has(p) && !(p.is.is === "unknown" && i > 0 && LIMIT.test(`${all[i - 1]?.words.join(" ")} ${p.words.join(" ")}`)));
+  const wanted = all.filter((p, i) => !ruled.has(p) && !(p.is.is === "unknown" && i > 0 && LIMIT.test(`${all[i - 1]?.words.join(" ")} ${p.words.join(" ")}`)));
+  // "Beef, ribeye only" is ribeye. The "only" reaches back over the comma, so the wider word asks for nothing more.
+  const sole = wanted.filter((p) => ONLY_NEXT.test(calm(text).slice(0, p.at)) || ONLY_AFTER.test(calm(text).slice(p.at + p.text.length)));
+  const narrow = sole.some(is("cut", "dish")) ? is("beef", "meat", "cab", "steak", "roast") : sole.some(is("steak", "roast")) ? is("beef", "meat", "cab") : () => false;
+  const list = wanted.filter((p) => !narrow(p));
   // "Ribeye roast, no ribeye" still wants the roast.
   const first = (p: Piece) => (p.is.is === "cut" || p.is.is === "dish" ? p.is.ids?.[0] : undefined);
   const unwanted = new Set([...ruled].map(first));
@@ -501,7 +509,7 @@ export function read(text: string): Typed {
   const boneless = /\b(?:deboned|bone ?less|(?:no|without|minus|w\/o) (?:the )?bones?|(?<!\bt )bones? (?:out|off))\b/i.test(plain(text).replace(/-/g, " ")) && !/\bnot (?:bone ?less|deboned)\b/i.test(text);
   if (boneless) BONE_IN.forEach((id) => out.add(id));
   /** A cut left out beside one they do want: "ribeye, no roast please". They know what they're after, so nothing close is added. */
-  const exact = NO_SWAPS.test(text) || (list.some(is("cut")) && [...ruled].some(is("cut", "steak", "roast")));
+  const exact = NO_SWAPS.test(text) || sole.some(is("cut", "brand")) || (list.some(is("cut")) && [...ruled].some(is("cut", "steak", "roast")));
   /** Something an episode may cook with. "No Tyson chicken" is about a brand. */
   const cooking = [...ruled].some(is("kind", "other", "animal", "use")) && ![...ruled].some(is("brand"));
   // "No pork, just sausage": nothing here says what a sausage is made of, so that one is a question for sales.
@@ -612,6 +620,28 @@ const SAYS_NO = /^(?:no|not|non|none|without|minus|less|never|nothing|dont|dnt|a
 /** Asking for the brands themselves, not for one of them. */
 const ALL_BRANDS = /^(?:(?:what|which|all|list of)? ?(?:the |your )?brands?(?: (?:do|can) you (?:have|carry|sell|stock|get)| list| (?:are|is) there)?)$/;
 
+const rowsFor = ({ wants, exact, pieces: all, out }: Typed) => {
+  const gather = (key: "named" | "closest") => [...new Set(wants.flatMap((w) => w[key]))].filter((id) => !out.has(id));
+  // "Ribeye, no substitutions" is ribeye alone, though "ribeye" can mean the roast too.
+  const itself = (id: string) => !EVERY_CUT.includes(id) || all.some((p) => (p.is.is === "cut" && p.is.ids[0] === id) || (p.is.is === "dish" && p.is.ids.includes(id)));
+  return { named: gather("named").filter((id) => !exact || itself(id)), closest: gather("closest") };
+};
+/**
+ * What "Show what we matched" may list: only what the parts of the order that read plainly on their own ask for,
+ * and never anything another part names. "Ribeye only, brisket can wait" gives ribeye.
+ */
+function plainly(text: string): (id: string) => boolean {
+  const parts = splitOrder(text, { names: NAMES }).map((part) => {
+    const typed = read(part);
+    return { part, typed, ids: new Set([...typed.pieces.flatMap(leads), ...typed.out]) };
+  });
+  const clear = new Set(partsToShow(parts.map(({ part }) => part), (part) => parts.some((p) => p.part === part && p.ids.size > 0)));
+  const shown = new Set<string>();
+  for (const { part, typed } of parts) if (clear.has(part) && !typed.no && typed.strange.length === 0) Object.values(rowsFor(typed)).flat().forEach((id) => shown.add(id));
+  for (const { part, typed, ids } of parts) if (!clear.has(part) || typed.no || typed.strange.length > 0) ids.forEach((id) => shown.delete(id));
+  return (id) => shown.has(id);
+}
+
 export function find(query: string): Found {
   const typed = read(query);
   const nothing = { named: [], closest: [], whole: false, order: false, also: [], unsure: false, boneless: false, fresh: false, cooking: false, allCab: false, noBeef: false, asksFirst: false, missing: false, start: false };
@@ -620,15 +650,14 @@ export function find(query: string): Found {
   const see = typed.pieces.flatMap((p) => (p.is.is === "service" && p.is.see) || [])[0];
   // Nothing here is printed as safe or allowed for anyone, so a food to leave out never gets a list. Neither does a "no" we can't read.
   if (dietRequest(typed.rest, { names: NAMES, isFood }) || typed.no) return { ...nothing, typed, see, unsure: true, allCab: typed.noCab };
-  const gather = (key: "named" | "closest") => [...new Set(typed.wants.flatMap((w) => w[key]))].filter((id) => !typed.out.has(id));
-  // "Ribeye, no substitutions" is ribeye alone, though "ribeye" can mean the roast too.
-  const alone = (ids: string[]) => (typed.exact ? ids.filter((id) => typed.pieces.some((p) => (p.is.is === "cut" || p.is.is === "dish") && p.is.ids[0] === id) || !EVERY_CUT.includes(id)) : ids);
-  const all = { named: alone(gather("named")), closest: gather("closest") };
+  const all = rowsFor(typed);
   const matched = all.named.length + all.closest.length > 0;
-  const named = all.named.filter((id) => !typed.doubt.has(id));
-  const closest = (typed.exact && named.length > 0 ? [] : all.closest).filter((id) => !named.includes(id) && !typed.doubt.has(id));
-  const none = named.length + closest.length === 0;
   const asksFirst = matched && typed.strange.length > 0;
+  const plain = asksFirst ? plainly(typed.raw) : () => true;
+  const may = (id: string) => !typed.doubt.has(id) && plain(id);
+  const named = all.named.filter(may);
+  const closest = all.closest.filter((id) => !named.includes(id) && may(id) && !(typed.exact && named.length > 0 && (id === "cab" || EVERY_CUT.includes(id))));
+  const none = named.length + closest.length === 0;
   const { food } = typed;
   // They only said what they don't want, so there's nothing left to list.
   const unsure = typed.pieces.some(is("claim")) || (typed.limit && !typed.fresh) || (none && !asksFirst && (typed.refused || typed.only || typed.doubt.size > 0));
@@ -638,7 +667,7 @@ export function find(query: string): Found {
     closest: closest.map(itemById),
     whole: named.length > 0 && typed.clear,
     order: typed.wants.filter((w) => w.said || w.named.length + w.closest.length > 0).length > 1,
-    also: none ? [] : typed.wants.filter((w) => w.said && ![...w.named, ...w.closest].some((id) => !typed.out.has(id))).map((w) => w.said).filter((said, i, all) => all.findIndex((s) => fold(s) === fold(said)) === i),
+    also: none || asksFirst ? [] : typed.wants.filter((w) => w.said && ![...w.named, ...w.closest].some((id) => !typed.out.has(id))).map((w) => w.said).filter((said, i, all) => all.findIndex((s) => fold(s) === fold(said)) === i),
     unsure,
     boneless: typed.boneless && [...named, ...closest].some((id) => EVERY_CUT.includes(id)),
     fresh: typed.fresh && !none,

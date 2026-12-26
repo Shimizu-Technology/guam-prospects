@@ -207,6 +207,34 @@ for (const one of ITEMS)
       if (got.includes(two.id)) fail("no more", query, `${two.id} left out`, got);
     }
   }
+/* ---------------------------------------------------------------- "Show what we matched" never brings back what they may have ruled out */
+for (const one of ITEMS)
+  for (const two of ITEMS) {
+    if (one === two || one.id === "cab" || two.id === "cab") continue;
+    const [a, b] = [one, two].map(called);
+    for (const query of [`${a} only, ${b} can wait`, `${b} can wait, ${a} only`, `${a}, we still have ${b}`, `last time you sent ${b}, need ${a}`, `${a}, park the ${b}`, `${a}. ${b} is sitting in our freezer`, `2 cases ${a}, ${b} can chill for now`]) {
+      const got = listed(ask("matched", query));
+      if (got.includes(two.id)) fail("matched", query, `${two.id} left out`, got);
+    }
+    // Nothing says which one this is about.
+    const both = listed(ask("matched", `${a}, ${b}. cancel that`));
+    if (both.length > 0) fail("matched", `${a}, ${b}. cancel that`, "nothing to show", both);
+    for (const query of [`only ${a}, ${b}`, `${a}, ${b} only`, `just ${a} and ${b}`]) {
+      const got = listed(ask("only", query));
+      if (got.length !== 2 || !got.includes(one.id) || !got.includes(two.id)) fail("only", query, `${one.id} and ${two.id}`, got);
+    }
+  }
+/* "Only" covers the whole request, on either side of a comma. */
+for (const cut of CUTS)
+  for (const wide of ["beef", "meat", "Certified Angus Beef", "beef for Saipan"])
+    for (const said of [`just ${called(cut)}`, `only ${called(cut)}`, `strictly ${called(cut)}`, `${called(cut)} only`, `${called(cut)} strictly`, `just ${called(cut)}, 2 cases`]) {
+      const a = ask("only", `${wide}, ${said}`);
+      if (listed(a).join() !== cut.id || a.asksFirst) fail("only", `${wide}, ${said}`, `${cut.id} and nothing else`, shows(a));
+    }
+for (const [query, ...want] of [["2 cases chicken, 3 cases ribeye only", "tyson", "ribeye"], ["fries, Simplot strictly", "simplot"], ["steaks, strictly ribeye", "ribeye"]]) {
+  const got = listed(ask("only", query));
+  if (got.length !== want.length || !want.every((id) => got.includes(id))) fail("only", query, want.join(" "), got);
+}
 /* Said about something, and not a "no" to it. */
 for (const item of ITEMS) {
   const thing = called(item);

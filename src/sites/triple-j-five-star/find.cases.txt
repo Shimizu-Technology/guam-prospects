@@ -1113,7 +1113,7 @@ fed up with Tyson, got others? | none; can't tell
 switching from Tyson to something else | none; can't tell
 got anything other than Dreyers | none; can't tell
 exclude cab | none; can't tell; all angus
-only ribeye | ~ ribeye rib-roast tomahawk
+only ribeye | ~ ribeye
 no rush on the brisket | ~ brisket
 brisket, no later than Friday | = brisket
 no problem with Tyson | ~ tyson
@@ -1571,7 +1571,7 @@ steak, I'd sooner starve than eat ribeye | ~ strip t-bone tenderloin
 chicken, Tyson burned us once already | asks first; none
 cheese, please nothing Kraft-ish | none; can't tell
 beef, brisket won't be necessary | none; can't tell
-beef cuts, tomahawk is too much for us | asks first; ~ tenderloin brisket patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+beef cuts, tomahawk is too much for us | asks first; none
 ice cream, dreyer's can stay in your freezer | none; can't tell
 steak, hold up on the ribeye | asks first; ~ strip t-bone tenderloin
 sausage, saag's isn't our thing | none; can't tell
@@ -1644,3 +1644,48 @@ we sell plate lunches, need chicken and beef every week | ~ tenderloin brisket t
 hello! 4 cs water, 2 cs hotdogs, 1 cs brisket pls and thank u | ~ brisket hawaii-water nathans
 we sell Tyson | asks first; none
 Triple J's Institutional Food Services division | none; start from the ten
+ribeye only, brisket can wait | asks first; ~ ribeye
+brisket can wait, ribeye only | asks first; ~ ribeye
+fries, we still have ribeye | asks first; ~ simplot
+last time you sent brisket, need tenderloin | asks first; ~ tenderloin
+Tyson, Hormel can chill for now | asks first; ~ tyson
+2 cases ribeye, brisket is sitting in our freezer | asks first; ~ ribeye rib-roast tomahawk
+chicken. cancel that | none; can't tell
+beef, ribeye only | ~ ribeye
+beef, just ribeye | ~ ribeye
+steaks, strictly ribeye | ~ ribeye
+strictly ribeye | ~ ribeye
+ribeye only | ~ ribeye
+ribeye, brisket only | ~ ribeye brisket
+only ribeye, brisket | ~ ribeye brisket
+just ribeye, tenderloin | ~ ribeye tenderloin
+chicken, Tyson only | ~ tyson
+Tyson, chicken only | ~ tyson
+Certified Angus Beef, brisket only | ~ brisket
+sausage, only Saag's | ~ saags
+Hormel, bacon only | ~ hormel
+fries, Simplot strictly | ~ simplot
+ice cream, just Dreyer's, 3 cases | ~ dreyers
+beef for Saipan, just tri tip, 2 cases | ~ tri-tip; on Saipan
+just checking if you have brisket | ~ brisket
+just need ribeye and brisket | ~ ribeye rib-roast brisket tomahawk
+brisket only for Friday | ~ brisket
+strictly business, need ribeye | ~ ribeye rib-roast tomahawk
+steaks but not the ribeye ones | ~ strip t-bone tenderloin
+don't send the ribeye one | none; can't tell
+beef, not the bone-in ones | none; can't tell
+do you deliver to dededo on saturday? | none; on Guam; see office
+fries only, brisket can wait | asks first; ~ simplot
+ribeye only, we still have brisket | asks first; ~ ribeye
+beef, ribeye only, brisket can wait | asks first; ~ ribeye
+beef patties only | ~ patties
+beef, steaks only | ~ ribeye strip t-bone tomahawk tenderloin
+only 2 cases of ribeye | ~ ribeye
+ribeye, brisket, strictly CAB | ~ ribeye rib-roast brisket tomahawk; also CAB
+just kalbi | ~ strip tri-tip short-rib
+loco moco only | ~ patties
+steak and ribeye only | ~ ribeye
+2 cases chicken, 3 cases ribeye only | ~ ribeye tyson
+not only brisket, ribeye too | ~ brisket ribeye rib-roast tomahawk
+brisket just for Friday | ~ brisket
+beef, only ribeye and brisket | ~ ribeye brisket
