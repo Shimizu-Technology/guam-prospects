@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import "./kit.css";
 
@@ -76,15 +76,31 @@ export function ConceptShell({
     return () => window.removeEventListener("scroll", remember);
   }, [key]);
 
-  useEffect(() => {
-    // The first load keeps the browser's own focus and scroll position.
+  // A layout effect, so it runs before the page's own effects. A page that goes to one of its parts
+  // when it opens would otherwise be sent back to the top.
+  useLayoutEffect(() => {
     const before = shown;
     shown = { key, pathname };
-    if (!before || before.key === key) return;
+    if (before?.key === key) return;
+    const named = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    if (!before) {
+      // The first load keeps the browser's own focus and scroll position. But the browser looked for a
+      // linked section before the page was there, so a link straight to one has to be followed here.
+      const [arrival] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+      if (!named || arrival?.type !== "navigate") return;
+      const go = () => named.scrollIntoView({ behavior: "instant" });
+      go();
+      const frame = requestAnimationFrame(go);
+      return () => cancelAnimationFrame(frame);
+    }
     const newPage = before.pathname !== pathname;
-    const section = cameBack || !hash ? null : document.getElementById(decodeURIComponent(hash.slice(1)));
-    // A filter or search that changes only the address leaves the visitor where they are.
-    if (!newPage && !cameBack && !section) return;
+    const section = cameBack ? null : named;
+    // A filter or search that changes only the address leaves the visitor where they are. Nothing
+    // scrolls, so record the place here or Back to this entry would go to the top.
+    if (!newPage && !cameBack && !section) {
+      scrollByEntry.set(key, window.scrollY);
+      return;
+    }
     const top = cameBack ? (scrollByEntry.get(key) ?? 0) : 0;
     const go = () => (section ? section.scrollIntoView({ behavior: "instant" }) : window.scrollTo(0, top));
     go();
