@@ -1,6 +1,6 @@
 import { dietRequest, saysNo } from "../../kit/diet";
 import { unsureWords } from "../../kit/plain";
-import { LINES, line, type Line } from "./goods";
+import { LISTED as LINES, listed as line, type Listed as Line } from "./listed";
 import { readings, romaji } from "./readings";
 import type { GoodsId } from "./art/Goods";
 import type { Subject } from "./lang";
@@ -1124,7 +1124,7 @@ function hold(typed: string, result: Result): Result {
   if (!result.found.length || byName(typed)) return result;
   if (!OURS.size) for (const words of [FILLER, AND, LINK, LIGHT, TRADE, PLACE, OTHER, ELSEWHERE, ALCOHOL, DRY, ...LINES.map(({ name, short, detail, words: own, maybe = "", attrs = "", drawn }) => [name.en, short.en, detail?.en ?? "", own, maybe, attrs, drawn]), [...ROMAJI.keys()], [...PLACES], [...PARTS], [...UNIT], [...DESCRIBES]]) for (const word of words) for (const { type, text } of tokenize(word)) if (type === "word" && !TURNS_ROUND.test(text)) OURS.add(text);
   const rest = takeOut(typed)?.rest ?? typed;
-  if (TURNED_DOWN.test(typed) || /[、,，\n]\s*(?:なし|無し|nashi)\s*(?:$|[、。,，.\n])/i.test(typed)) return { found: [], held: result.found, other: result.other };
+  if (TURNED_DOWN.test(typed) || /[、,，\n]\s*(?:(?:なし|無し)\s*(?:$|[、。,，.\n])|nashi\s*[.!]?\s*$)/i.test(typed)) return { found: [], held: result.found, other: result.other };
   const whole = joined(typed);
   // Still typing the start of one of our words.
   if ([...DICTIONARY].some(([key, { kind }]) => kind === "product" && key.startsWith(whole))) return result;

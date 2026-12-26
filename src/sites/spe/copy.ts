@@ -97,6 +97,10 @@ export const range = {
   pickOne: p("Pick a line and ask what we can supply on Guam.", "グアムでの|取り扱いについては、|品目を選んで|お問い合わせください。"),
   cantTell: p("We can’t tell from here. Ask us.", "このサイトでは|確認できません。|お問い合わせください。"),
   /** Words that aren't plain searching or ordering, so it may mean the opposite of what it matched. No line is named or counted. */
+  waiting: p("Looking through the list…", "品目を|確認しています…"),
+  failedTitle: p("The search didn’t load.", "検索機能を|読み込めませんでした。"),
+  failedBody: p("Try again, or ask us and your words go in the message.", "もう一度|お試しいただくか、|ご入力内容のまま、|お問い合わせください。"),
+  failedRetry: p("Try the search again", "もう一度|検索する"),
   unsure: p("We may have read that wrong, so we haven’t guessed.", "ご入力内容を|読み違えている|可能性があります。"),
   unsureBody: p("Ask us, and your words go in the message.", "そのため、|品目は|表示しておりません。|ご入力内容のまま、|お問い合わせいただけます。"),
   unsureShow: p("Show what we matched", "該当しそうな品目を|表示する"),

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { noFillets, type Found } from "./find";
-import { useSite } from "./lang";
+import { noFillets } from "./finder";
+import type { Line } from "./goods";
+import { useSite, type Subject } from "./lang";
 import { Crate, Goods } from "./art/Goods";
 import { words } from "./Words";
 
@@ -21,7 +22,7 @@ function Name({ text, ja }: { text: string; ja: boolean }) {
 }
 
 /** Product lines standing on the horizon. Each one opens a question about itself; the mark beside its name says so. */
-export function Shelf({ found, extra }: { found: Found[]; extra?: ReactNode }) {
+export function Shelf({ found, extra }: { found: { line: Line; subject: Subject }[]; extra?: ReactNode }) {
   const { t, lang, ask } = useSite();
   const other = lang === "en" ? "ja" : "en";
   return (

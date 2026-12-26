@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { CONTACT, contact, range as copy, store, type Pair } from "../copy";
-import { prepare, search as look } from "../find";
-import type { Line } from "../goods";
-import { addressNow, stateNow, useSite } from "../lang";
+import type { Result } from "../find";
+import { loadFinder, loadFinderAgain, readyFinder, useFinder } from "../finder";
+import { LINES, type Line } from "../goods";
+import { addressNow, stateNow, useSite, type Subject } from "../lang";
 import { Masthead } from "../parts";
 import { OtherAsk, Shelf } from "../Shelf";
 import { SiteLink } from "../SiteLink";
@@ -62,6 +63,9 @@ function useQuery(inUrl: string, write: (value: string) => void, lang: string) {
   return { query, type, settle };
 }
 
+/** The whole list, which needs no search. */
+const EVERYTHING = { found: LINES.map((line) => ({ line, subject: { line: line.id } })), other: { product: "" }, exact: true };
+
 /** Past this a server turns the address away, and a reload would show an error. A pasted order that long is kept beside the address instead. */
 const FITS = 4000;
 
@@ -91,7 +95,18 @@ export function Range() {
   const box = useRef<HTMLTextAreaElement>(null);
   /** The search they asked to see the matches of, after the page said it may have misread it. A new search closes it again. */
   const [shown, setShown] = useState<string>();
-  const read = look(query);
+  const finder = useFinder();
+  // The page comes first, then the search, so it is there before anyone reaches the box.
+  useEffect(() => {
+    void loadFinder();
+  }, []);
+  /** Their words are in the box and the search isn't here yet. Asking already works. */
+  const waiting = typed !== "" && typeof finder !== "object";
+  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "topic" | "also" | "exact" | "other"> & { found: { line: Line; subject: Subject }[] } = !typed
+    ? EVERYTHING
+    : typeof finder === "object"
+      ? finder.search(query)
+      : { found: [], other: { topic: "general", text: typed } };
   const unsure = read.held !== undefined && shown !== typed;
   const result = read.held && !unsure ? { ...read, found: read.held } : read;
   const everywhere = result.found;
@@ -153,6 +168,7 @@ export function Range() {
         title: group === "food" ? copy.noFood : copy.noGoods,
         body: t(everywhere.length === 1 ? copy.otherOne : copy.otherMany, { n: String(everywhere.length), group: plain(group === "food" ? copy.goods : copy.food) }),
       };
+    if (waiting) return { title: copy.failedTitle, body: t(copy.failedBody) };
     if (unsure) return { title: copy.unsure, body: t(copy.unsureBody) };
     if (result.alcohol) return { title: copy.alcoholTitle, body: t(copy.alcoholBody) };
     if (result.topic === "trade") return { title: copy.tradeTitle, body: t(copy.tradeBody) };
@@ -165,6 +181,13 @@ export function Range() {
   function reveal() {
     setShown(typed);
     count.current?.focus();
+  }
+
+  /** At worst the page loads again. The words are in the address by then, so they come back with it. */
+  function again() {
+    settle();
+    count.current?.focus();
+    void loadFinderAgain();
   }
 
   function everything() {
@@ -218,7 +241,7 @@ export function Range() {
                 value={query}
                 placeholder={plain(copy.placeholder)}
                 onChange={(e) => type(e.target.value)}
-                onFocus={prepare}
+                onFocus={() => void readyFinder()}
                 onKeyDown={enter}
                 onBlur={settle}
                 enterKeyHint="search"
@@ -252,6 +275,10 @@ export function Range() {
             <Shelf found={found} extra={roomForOne ? other(false) : undefined} />
             {!asksFirst && !roomForOne && other(true)}
           </>
+        ) : waiting && finder !== "failed" ? (
+          <p className="spe-waiting" role="status">
+            {t(copy.waiting)}
+          </p>
         ) : (
           <div className="spe-empty">
             {result.topic === "place" && !unsure ? (
@@ -288,8 +315,8 @@ export function Range() {
                   {t(copy.placeLink)}
                 </SiteLink>
               )}
-              <button type="button" className="spe-link" onClick={unsure ? reveal : elsewhere ? () => filter("all") : everything}>
-                {t(unsure ? copy.unsureShow : elsewhere ? copy.showAll : copy.emptyBack)}
+              <button type="button" className="spe-link" onClick={waiting ? again : unsure ? reveal : elsewhere ? () => filter("all") : everything}>
+                {t(waiting ? copy.failedRetry : unsure ? copy.unsureShow : elsewhere ? copy.showAll : copy.emptyBack)}
               </button>
             </div>
           </div>

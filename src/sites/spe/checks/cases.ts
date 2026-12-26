@@ -1349,7 +1349,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["スタッフの食事用にお米を探しています", "rice · close"],
   ["ホテルの朝食ビュッフェで出す納豆", "tofu · close"],
   ["大きめの鍋を2つ", "kitchen · close"],
-  ["子どもたちに人気のお菓子", "nothing · unsure"],
+  ["子どもたちに人気のお菓子", "snacks · close"],
   ["刺身用のまぐろ、週2回", "fish · also 週2回"],
   ["割り箸を1万膳", "kitchen · close"],
   ["抹茶アイス用の抹茶", "drinks · close"],

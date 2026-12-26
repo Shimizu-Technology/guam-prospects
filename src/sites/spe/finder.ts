@@ -1,0 +1,39 @@
+import { useSyncExternalStore } from "react";
+
+/** The search and its word lists. Nothing but Product lines needs them, so they load apart from the rest. */
+type Finder = typeof import("./find");
+let finder: Finder | "failed" | undefined;
+let loading: Promise<void> | undefined;
+const waiting = new Set<() => void>();
+
+function settle(found: Promise<Finder>): Promise<void> {
+  return found
+    .then((loaded) => {
+      finder = loaded;
+    })
+    .catch(() => {
+      finder ??= "failed";
+    })
+    .then(() => waiting.forEach((tell) => tell()));
+}
+export const loadFinder = () => (loading ??= settle(import("./find")));
+/** Safari remembers a file that failed, even after a reload. A new address for the same file is asked for afresh. */
+export async function loadFinderAgain() {
+  const file = document.querySelector<HTMLLinkElement>('link[rel="modulepreload"][href*="/find-"]')?.href;
+  if (file) await settle(import(/* @vite-ignore */ `${file}?again=${Date.now()}`) as Promise<Finder>);
+  if (typeof finder !== "object") window.location.reload();
+}
+
+/** The search once it is here, "failed" if it could not load, or undefined while it is on its way. */
+export const useFinder = () =>
+  useSyncExternalStore(
+    (tell) => {
+      waiting.add(tell);
+      return () => waiting.delete(tell);
+    },
+    () => finder,
+  );
+/** A line picked from a search was picked with the search loaded. Anything else names no fish. */
+export const noFillets = (text?: string) => typeof finder === "object" && finder.noFillets(text);
+/** Get the lists ready while the buyer reaches for the keyboard, not on their first letter. */
+export const readyFinder = () => loadFinder().then(() => typeof finder === "object" && finder.prepare());

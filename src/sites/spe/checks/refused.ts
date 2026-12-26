@@ -1,5 +1,5 @@
 import { search } from "../find";
-import { LINES, type Line } from "../goods";
+import { LISTED as LINES, type Listed as Line } from "../listed";
 import { readings, romaji } from "../readings";
 
 /** Ways of ruling {w} out, alone, first, last and in a list, with {x} and {y} wanted beside it. */

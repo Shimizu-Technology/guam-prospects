@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { ask as copy, CONTACT, fill, ui, type Pair } from "./copy";
-import { noFillets } from "./find";
+import { noFillets } from "./finder";
 import { line, UNCUT } from "./goods";
 import { useSite, type Subject } from "./lang";
 import { about, add, message, ourQuestion, starter, type Route } from "./message";

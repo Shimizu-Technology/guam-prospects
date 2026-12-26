@@ -1714,6 +1714,17 @@ html:has([data-site="spe"]) {
     }
   }
 }
+/* Only if the search is slow to arrive. Most people never see it. */
+.spe-waiting {
+  min-height: 60vh;
+  padding: 24px var(--pad) 72px;
+  animation: spe-wait 0.01s 0.4s backwards;
+}
+@keyframes spe-wait {
+  from {
+    opacity: 0;
+  }
+}
 .spe-empty {
   padding: 24px var(--pad) 72px;
 

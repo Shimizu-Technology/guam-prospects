@@ -1,5 +1,5 @@
 import { search } from "../find";
-import { LINES, line } from "../goods";
+import { LISTED as LINES, listed as line } from "../listed";
 import { add, message, offer, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
@@ -82,7 +82,8 @@ for (const entry of LINES) {
 for (const entry of LINES) {
   if (entry.group !== "food") continue;
   for (const word of [...words(entry.words), ...words(entry.maybe)]) {
-    if (/^(?:sugar|salt|砂糖|塩|しお|さとう)$/i.test(word)) continue;
+    // "Non-alcoholic" is no food to leave out.
+    if (/^(?:sugar|salt|砂糖|塩|しお|さとう|non alcohol(?:ic)?|ノンアル(?:コール)?)$/i.test(word)) continue;
     for (const frame of LEAVE_OUT) {
       // Each word with the wording of its own language.
       if (/^[a-z' ]+$/i.test(word) !== /^[a-z{} ]+$/.test(frame)) continue;
@@ -97,7 +98,7 @@ for (const entry of LINES) {
 for (const entry of LINES) {
   if (entry.group !== "food") continue;
   for (const word of [...words(entry.words), ...words(entry.maybe)]) {
-    if (!/^[a-z' ]+$/i.test(word) || /^(?:sugar|salt|nashi)$/.test(word)) continue;
+    if (!/^[a-z' ]+$/i.test(word) || /^(?:sugar|salt|nashi|non alcohol(?:ic)?)$/.test(word)) continue;
     for (const frame of LEAVE_OUT_ROMAJI) {
       const query = frame.replace("{x}", word);
       const { found, diet } = search(query);
