@@ -281,6 +281,7 @@ export function HoldsPage() {
                 <button type="button" className="qd-btn" onClick={() => change({ hold: elsewhere.hold })}>
                   Look in {holdOf(elsewhere.hold).name.toLowerCase()}
                 </button>
+                <AskTyped found={found} link />
               </div>
             ) : (
               <div className="qd-wrap qd-none">

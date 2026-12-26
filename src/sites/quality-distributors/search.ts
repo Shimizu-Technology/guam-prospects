@@ -3,7 +3,7 @@ import { fold } from "../../kit/search";
 import { EVERYDAY } from "./everyday";
 import { FOODS, HOLDS, PAPER_LINE, holdOf, inHold, said, type Food, type Hold } from "./data";
 import {
-  ABOUT_OURS, AMOUNT, ANY_OF, ASIDE, ASKING, ASKING_IF, BONELESS, BUSINESS, CHOICE, CONTEXT, CUTS, DATE, ENDING, ENDS_ASKING, HINTS, MADE, NEVER_A_CHOICE, NEEDS, NEED_NOISE, NOISE, NOT_THE_SAME, NOT_WITHOUT, OWN, PACK, PACKS_LAST, PIECES, SAME_WORDS, SAYS_NOTHING, SHAPES, SIZES,
+  ABOUT_OURS, AMOUNT, ANY_OF, ASIDE, ASKING, ASKING_IF, BONELESS, BUSINESS, CHOICE, CONTEXT, CUTS, DATE, ENDING, ENDS_ASKING, HINTS, LEAVE_OUT, MADE, NEVER_A_CHOICE, NEEDS, NEED_NOISE, NOISE, NOT_THE_SAME, NOT_WITHOUT, OWN, PACK, PACKS_LAST, PIECES, SAME_WORDS, SAYS_NOTHING, SHAPES, SIZES,
   STARTS_LIKE_ONE, UNWANTED, VAGUE, type Hint,
 } from "./guide";
 
@@ -427,18 +427,20 @@ function heard(typed: string): { thing: string; asking: boolean } {
 
 const NAMES = FOODS.map((food) => food.name);
 const OWNED = new Set([...OWN].map(single));
+const isOurs = (name: string) => FOODS.some((food) => fold(food.name) === fold(name));
 const isFood = (word: string) => OWNED.has(single(word));
 
 export function find(query: string): Found {
   const typed = query.trim().replace(/\s+/g, " ");
-  const { rest, out } = without(aimed(typed));
-  const diet = dietRequest(typed, { names: NAMES, isFood });
+  const plain = LEAVE_OUT.reduce((text, [say, no]) => text.replace(say, no), typed).replace(/^(.+?)[- ]free$/i, (whole, name: string) => (isOurs(name) ? `no ${name}` : whole));
+  const { rest, out } = without(aimed(plain));
+  const diet = dietRequest(plain, { names: NAMES, isFood });
   if (diet) {
     // Asked whether a food contains another, the food they ask about is shown and the other never is.
     const banned = diet.foods.map(single);
-    const asked = coreOf(typed).asked.filter((word) => !banned.includes(word));
+    const asked = coreOf(plain).asked.filter((word) => !banned.includes(word));
     const about = () => mentioned(asked, true).filter((food) => !tokensOf(food.name).some((word) => banned.includes(word)));
-    return { kind: "need", typed, sentence: isSentence(typed), foods: diet.kind === "contents" ? about() : diet.kind === "avoid" && CHOICE.test(typed) ? chosen(rest, out, banned) : [] };
+    return { kind: "need", typed, sentence: isSentence(typed), foods: diet.kind === "contents" ? about() : diet.kind === "avoid" && CHOICE.test(plain) ? chosen(rest, out, banned) : [] };
   }
   const found = look(typed, rest);
   const foods = found.foods.filter((food) => !out.some((words) => isRuled(food, words)));

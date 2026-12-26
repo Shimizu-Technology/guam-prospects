@@ -175,7 +175,7 @@ function slipsOfTheFinger() {
 }
 
 /** Foods to leave out, allergies and diets, beside every food. Nothing is listed or named, and what they typed is the message. */
-const LEAVE_OUT = "no @|without @|avoid @|anything but @|allergic to @|halal @|kosher @|halaal @|hallal @|@ free|vegan @|i dont eat @|walang @".split("|");
+const LEAVE_OUT = "no @|without @|avoid @|anything but @|allergic to @|halal @|kosher @|halaal @|hallal @|@ free|vegan @|i dont eat @|walang @|keep the @ out|keep @ out of it|leave out the @|leave the @ out|nothing with @|nothing containing @|omit @|skip the @|dont send @|free of @|not a fan of @".split("|");
 function leaveOut() {
   for (const food of FOODS.filter((one) => one.hold !== "paper")) {
     const whole = food.name.toLowerCase();
@@ -636,6 +636,55 @@ beef 2026 | match | Beef rib
 chicken by 12/30/2026 | match | Chicken
 need 5 cases of eggs by Jan 15 | match | Eggs
 # Food to leave out
+keep the dairy out | need
+nothing with dairy | need
+nothing with dairy in it please | need
+omit Tyson | none
+avoid Tyson | none
+Tyson-free | none
+nothing with Tyson in it | none
+leave out beef stew | need
+pork chops-free | need | !Pork chops
+milk fat free | match
+leave out the bacon, just rice | need | !Sliced bacon
+no bacon, just rice | need | !Sliced bacon
+chicken, omit the wings | closest | Chicken, !Chicken wings
+chicken, leave out the thighs please | closest | Chicken, !Chicken thighs
+rice and beans, leave out the kidney beans | closest | Rice, !Canned kidney beans
+beef but keep the patties out | closest | Beef rib, !Beef patties
+beef, hold the patties | closest | Beef rib, !Beef patties
+milk but leave out the chocolate | need | Milk, !Chocolate milk
+chicken nuggets, nothing with cheese | need | !Cheese
+can you leave the pork out | need | !Pork loin
+don't want sausage, only bacon | need | !Pork sausage
+steer clear of peanuts | need
+rice, anything but brown | closest | Rice
+why don't you have rice | question | Rice
+don't need delivery, just rice | question | Rice
+cases of rice to keep out back | closest | Rice
+take out boxes | paper
+# Nothing we can place, and nothing that stops the page
+hello | question
+thanks | question
+the | none
+a | none
+hi there | none
+... | none
+🍜 | none
+udon 🍜 | closest | Pasta
+🙏🏽 | none
+👨‍👩‍👧 | none
+🇬🇺 | none
+𩸽 | none
+𠮷 | none
+% | none
+((( | none
+\\ | none
+constructor | none
+__proto__ | none
+toString | none
+hasOwnProperty | none
+milk constructor | closest | Milk
 no shellfish | need | !Shrimp
 milk no lactose | need | !Milk
 i dont eat pork | need | !Sliced bacon
@@ -1047,6 +1096,8 @@ Do you have boneless skinless chicken breast for Tuesday? | near | Chicken breas
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);
 catalog();
+check("rice ".repeat(600).trim(), { kind: find("rice ".repeat(600)).kind });
+check("chickenrice".repeat(280), { kind: "none" });
 leftovers();
 leaveOut();
 sayings();

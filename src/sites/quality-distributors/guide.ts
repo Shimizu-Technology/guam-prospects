@@ -319,6 +319,14 @@ export const ABOUT_OURS = /^(?:is|are|does|do|was|were|where does|where is|where
 
 /** "Not frozen", "without shells", "instead of beef": what comes next is what they don't want, so it's never the answer. */
 export const UNWANTED = /(?:(?:,\s*)?\bbut\s+)?\b(?:not|without|no|except(?: for)?|instead of|rather than)\s+(?:any\s+|the\s+)?(?!\d|have\b|carry\b|sell\b|sure\b|only\b|just\b)(?=\S)/i;
+/** Other ways to say "no": "keep the dairy out", "nothing with shrimp", "omit the wings", "don't send bacon". */
+export const LEAVE_OUT: [RegExp, string][] = [
+  [/\b(?:keep|leave|leaving|keeping) (?:out |off )(?:any |all |the )*(?=\S)/gi, "no "],
+  [/\b(?:keep|leave|leaving|keeping|take) (?:any |all |the )*((?:[^\s,.;]+ ){0,3}?[^\s,.;]+) (?:out|off)\b(?: of (?:it|this|that|them|there|the \w+|my \w+|our \w+))?/gi, "no $1"],
+  [/\b(?:nothing|none|not anything) (?:with|that has|that have|that contains?|containing|has|made (?:with|from|of)|of|in) (?:any |all |the )*([^,.;]+?)(?: in (?:it|them))?(?=[,.;]|$)/gi, "no $1"],
+  [/\b(?:omit|omitting|avoid|avoiding|skip|skipping|exclude|excluding|minus|hold the|nix|lose the|(?:any|every)thing (?:but|except|besides|other than)|other than|apart from|aside from|stay(?:ing)? away from|steer(?:ing)? clear of|not (?:a fan of|into|keen on)|free (?:of|from)) (?:any |all |the )*(?=\S)/gi, "no "],
+  [/\b(?:do not|don['’]?t|does not|doesn['’]?t|never) (?:want|need|send|include|add|bring|like|give (?:me|us)|put(?: in)?) (?:me |us )?(?:any |all |the )*(?=\S)/gi, "no "],
+];
 /** They like one sort and not another. The kit reads these as foods to leave out. */
 export const CHOICE = /(?:\bbut(?: with)? (?:not?|without)|,\s*not)\s/i;
 /** Left out for an allergy, a diet or a faith, however it's put. */

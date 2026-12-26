@@ -816,7 +816,10 @@ html:not([data-qd]) body::after {
     font-size: 0.875rem;
     line-height: 1.35;
   }
-  .kit-panel:has(.kit-message) .qd-source {
+  .kit-panel:has(.kit-message) .qd-source,
+  /* Once a food is taken off the message, nothing here still talks about it. */
+  .kit-panel:not(:has([data-remove])) .qd-source,
+  .kit-suggest ~ .kit-suggest {
     display: none;
   }
 
