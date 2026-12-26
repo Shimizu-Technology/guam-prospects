@@ -100,7 +100,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
 
 /** Tagalog and CHamoru words for things the catalog lists. Read before any guess at spelling. */
 export const LOCAL: Record<string, string> = {
-  mahimahi: "mahi", bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
+  mahimahi: "mahi", diary: "dairy", bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
   mangga: "mango", pinya: "pineapple", pakwan: "watermelon", saging: "banana", ubas: "grapes", mansanas: "apple", kalabasa: "squash",
   manok: "chicken", mannok: "chicken", baboy: "pork", babui: "pork", baka: "beef", giniling: "ground", buntot: "tail", pakpak: "wings", atay: "liver",
   hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", katne: "meat", chotda: "banana", aga: "banana", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
@@ -189,6 +189,12 @@ export const REAL_WORDS = new Set(
     "beer wine vodka whiskey sake soju tequila cider lager liquor soda sprite fanta gatorade powerade tea matcha cocoa napkins towels tissue plates cups lids straws forks spoons knives containers trays foil wrap gloves soap bleach detergent sponge broom bucket candles " +
     "bacon pepperoni salami prosciutto bologna longanisa tocino chorizo spam jerky veal venison goat mutton rabbit quail goose peking burrito taco pizza sandwich waffle pancake muffin donut doughnut croissant pretzel brownie pie pudding custard jelly jam " +
     "beans lentils chickpeas edamame sprouts artichoke okra turnip rutabaga endives cucumber cucumbers pasteles bagoong patis sitaw ampalaya kangkong malunggay tuyo tinapa bangus pusit tahong balut " +
+    // Everyday English a letter or two from something here: "minutes" isn't "mints"
+    "what could check sports while plan better below popular done minutes apply levels late forms strong bring century protein battery external block heard minister shirt processes produced signed expert theme " +
+    "portable theatre maintain battle bytes remain colors firms montana winner romance bits editing strange plane brings giant mining producer blind chairs burning passing serves cloudy maria sealed fred billy roles " +
+    "shoot shore moments strap proceed tales mistake steering mins neutral ultimately bearing brad violent drunk starring tongue chains pitch mounting mario lover strain radius clouds absent spirits float monetary " +
+    "butler fired chances reduces burton cheers monaco minus slides lindsay smell luis favors sewing munich dealt boating louise accent pockets sally whale radios mines groove blake tiles mambo blond wiley bored " +
+    "ricky " +
     "batteries charcoal paper bags boxes labels scale freezer cooler truck pallet cigarettes tobacco vitamins medicine shampoo diapers formula")
     .split(" "),
 );

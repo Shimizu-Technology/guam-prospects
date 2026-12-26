@@ -57,6 +57,10 @@ export const KEPT = [
   ["sliced ham", close(/Chopped Ham/)], ["beef tenderloin", null], ["prime 500 ml", /PRIME/], ["8/12 shrimp head on", /8\/12 \(Head On\)/], ["mackerel", /Mackerel/], ["orange soda", null], ["gummy bears", close(/Gumm/)],
   ["snapper", null], ["red snapper", null], ["pig feet", /Pork Fresh Feet/], ["sweet corn", /Corn on the Cob/, { not: /Turtle/ }], ["sugar free gum", /SF Gum/], ["coconut milk", null], ["iceburg lettuce", /Iceberg/],
   ["lettuce 24 ct", size(/Lettuce/)], ["10 lb rice", /4 × 10 lb/], ["frozen peas", /Green Peas/],
+  // What they rule out is never the answer, and an everyday word is never a slip for an item
+  ["chicken, no tyson", /Chicken/, { not: /Tyson/ }], ["strawberries but not driscolls", /Strawberr/, { not: /^Driscolls/ }], ["ice cream no baskin robbins", /Lucerne/, { not: /Baskin/ }], ["chips except orion", /Heartland/, { not: /Orion/ }],
+  ["gum, not eclipse", /Gum/, { not: /Eclipse/ }], ["tyson chicken but no feet", /Tyson/, { not: /Feet/ }], ["romaine not sure how many", /Romaine/], ["minutes", null], ["could", null], ["tongue", null], ["servings", null], ["a couple of cases", null],
+  ["hindi baboy", "unsure"], ["muslim friendly", "unsure"],
   // Sixty written before the site had answered any of them
   ["you guys got any brisket left? need 3 for a party saturday", /Brisket/], ["2 bxs lemons", /^Lemon/], ["one pallet of coconut water for the hotel", /Coconut Water/],
   ["6 cases oj, thursday am", /Orange Juice/], ["price on snickers", /Snickers/], ["snickers 36ct", /Snickers/], ["what flavors of ice cream do you have", /Ice Cream|Baskin|Lucerne/],
@@ -74,7 +78,6 @@ export const KEPT = [
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, message]. */
-const asTyped = (typed, pick, says = "") => [typed, pick, says, `${typed}\nCan you help with this?`];
 const whole = (typed, pick, says = "") => [typed, pick, says, typed];
 const FISH = "Order rule: 1 week ahead, 25 lb or more, can be mixed";
 export const MESSAGES = [
@@ -89,21 +92,23 @@ export const MESSAGES = [
   ["Milk-Bone", null, "Brand: Milk-Bone", "Which Milk-Bone items can I get, and in what case sizes?"],
   ["", null, "", ""],
   // Two products: neither one gets an amount
-  asTyped("2 cases of chicken wings and 3 cases of rice", /Party Wings IQF ED/),
-  asTyped("2 cases of chicken wings and 3 cases of rice", /1 × 50 lb/),
-  asTyped("3 cases of rice and 2 cases of chicken wings", /1 × 50 lb/),
-  asTyped("3 cases of rice and 2 cases of chicken wings", /Party Wings IQF ED/),
-  asTyped("onion green and pepper jalapeno", /^Onion Green/),
+  whole("2 cases of chicken wings and 3 cases of rice", /Party Wings IQF ED/),
+  whole("2 cases of chicken wings and 3 cases of rice", /1 × 50 lb/),
+  whole("3 cases of rice and 2 cases of chicken wings", /1 × 50 lb/),
+  whole("3 cases of rice and 2 cases of chicken wings", /Party Wings IQF ED/),
+  whole("onion green and pepper jalapeno", /^Onion Green/),
   // Days, how often, and amounts that aren't one whole number
   whole("I need 3 cases of chicken wings for 12/31", /Party Wings IQF ED/),
-  asTyped("20 lbs chicken wings next week", /Party Wings IQF ED/),
+  whole("20 lbs chicken wings next week", /Party Wings IQF ED/),
   whole("Can I get 25 lb of galunggong by January 8?", /^Galunggong/, FISH),
   whole("need 200 lb ground beef every week", /80% Processed/),
-  asTyped("ground beef weekly", /80% Processed/), asTyped("half a pallet of eggs", /XL Eggs/), asTyped("5-6 cases of romaine", /^Lettuce Romaine$/), asTyped("2 1/2 cases of eggs", /XL Eggs/),
-  asTyped("eggs under $40", /XL Eggs/), asTyped("50 lb rice delivery Monday", /1 × 50 lb/), whole("how much is a 40 lb case of Dole bananas for Monday?", /Dole/),
+  whole("ground beef weekly", /80% Processed/), whole("half a pallet of eggs", /XL Eggs/), whole("5-6 cases of romaine", /^Lettuce Romaine$/), whole("2 1/2 cases of eggs", /XL Eggs/),
+  whole("eggs under $40", /XL Eggs/), whole("50 lb rice delivery Monday", /1 × 50 lb/), whole("how much is a 40 lb case of Dole bananas for Monday?", /Dole/),
+  // "California or Mexico" doesn't say which
+  ["avocado", /^Avocado/, "", "Is this available, how is it packed, and what’s the price?"], whole("mexico avocado", /^Avocado/), whole("oxtail for sunday", /Oxtail/),
   // Any other word
-  asTyped("ribs without bones", /Spareribs/, "Also sold: At 50+ cases"), asTyped("halal chicken", null), asTyped("dairy free", null), asTyped("chicken for kelaguen", /Boneless Skinless Tray Pack/), asTyped("bangus", null),
-  whole("do you deliver to saipan", null), whole("how do i open an account", null), asTyped("dog food", null, "Brand: Milk-Bone"), asTyped("Milk-Bone for Friday", null, "Brand: Milk-Bone"),
+  whole("ribs without bones", /Spareribs/, "Also sold: At 50+ cases"), whole("halal chicken", null), whole("dairy free", null), whole("chicken for kelaguen", /Boneless Skinless Tray Pack/), whole("bangus", null),
+  whole("do you deliver to saipan", null), whole("how do i open an account", null), whole("dog food", null, "Brand: Milk-Bone"), whole("Milk-Bone for Friday", null, "Brand: Milk-Bone"),
 ];
 
 /** The cutting form, on its own or opened from a search: [what, link or null, kind, what they change, rows, question]. */
@@ -123,5 +128,5 @@ export const CUTS = [
   ["a day from the search", from("shredded lettuce for saturday"), "vegetables", {}, "Start with: Lettuce, not sure which / We want it: Shredded / How much, and when: for Saturday", "Which lettuce would you use, and what’s the price?"],
   ["a weight from the search", from("40 lbs of ribeye", /Ribeye/), "meat", { ways: ["portion"] }, "Start with: Beef ribeye / We want it: Portioned / How much, and when: 40 lbs", "Can you do this, and what’s the price per pound?"],
   ["a size and a day", from("ribeye 10 oz for friday", /Ribeye/), "meat", {}, "Start with: Beef ribeye / We want it: Not sure yet / Size or weight: 10 oz / How much, and when: for Friday", "What can you do with this, and what’s the price per pound?"],
-  ["words with no box of their own", from("romaine without the core", /^Lettuce Romaine$/), "vegetables", {}, "Start with: Lettuce, romaine / We want it: Not sure yet", "romaine without the core\nCan you help with this?"],
+  ["words with no box of their own", from("romaine without the core", /^Lettuce Romaine$/), "vegetables", {}, "Start with: Lettuce, romaine / We want it: Not sure yet", "romaine without the core"],
 ];

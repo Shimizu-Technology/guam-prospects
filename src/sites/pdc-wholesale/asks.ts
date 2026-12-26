@@ -3,7 +3,7 @@ import { cutBase, cutLink, KINDS, kindsOf, type Kind, type Order } from "./cutti
 import { fullName, type Item } from "./data";
 import { namedBrand } from "./find";
 import type { Ask } from "./hooks";
-import { asTyped, leftOver, read } from "./say";
+import { leftOver, read } from "./say";
 
 /**
  * Every message a buyer can start from a search or the cutting form. The item's own facts go in rows. The question is
@@ -22,7 +22,7 @@ export function askItem(item: Item, typed = ""): Ask {
   const only = item.volume?.only ? item.volume.cases : undefined;
 
   function question(): string {
-    if (text) return asTyped(text);
+    if (text) return text;
     if (amount) return `Can you quote ${amount} of ${name}${fish ? ", and how soon can you get it" : ""}?`;
     if (fish) return FISH_QUESTION;
     if (only) return `Is this available, and what’s the price for ${only} full cases or more?`;
@@ -43,7 +43,7 @@ export function askItem(item: Item, typed = ""): Ask {
 }
 
 /** No item picked: what they typed, and nothing made of it. */
-export const askSource = (typed: string): Ask => ({ title: "Ask a question", about: [], question: typed.trim() ? asTyped(typed) : "" });
+export const askSource = (typed: string): Ask => ({ title: "Ask a question", about: [], question: typed.trim() });
 
 export function askBrand(typed: string): Ask | undefined {
   const brand = namedBrand(typed);
@@ -51,7 +51,7 @@ export function askBrand(typed: string): Ask | undefined {
   return {
     title: `Ask about ${brand}`,
     about: [["Brand", brand]],
-    question: leftOver(typed, brand).length > 0 ? asTyped(typed) : `Which ${brand} items can I get, and in what case sizes?`,
+    question: leftOver(typed, brand).length > 0 ? typed.trim() : `Which ${brand} items can I get, and in what case sizes?`,
   };
 }
 
@@ -94,6 +94,6 @@ export function askCut(kind: Kind, order: Order): Ask {
   return {
     title: order.item ? `${order.item}, cut to order` : `${KINDS[kind].label}, cut to order`,
     about,
-    question: typed ? asTyped(typed) : `${first}, and ${price}${weigh}`,
+    question: typed || `${first}, and ${price}${weigh}`,
   };
 }

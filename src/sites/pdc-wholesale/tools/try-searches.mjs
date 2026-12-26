@@ -19,7 +19,7 @@ const { items } = JSON.parse(fs.readFileSync(path.join(site, "catalog.json"), "u
 
 const rows = (ask) => ask.about.map(([label, value]) => `${label}: ${value}`).join("\n");
 /** The draft, and the message as the shared sheet previews it. */
-const preview = (ask) => [...ask.about.map(([label, value]) => `${label}: ${value}`), "", ask.question, "", "Test Kitchen · 555-0100"].join("\n");
+const preview = (ask) => [...ask.about.map(([label, value]) => `${label}: ${value}`), "Question from the website:", "", ask.question, "", "Test Kitchen · 555-0100"].join("\n");
 const label = (item) => `${item.brand} ${item.name}${item.pack ? ` [${item.pack}]` : ""}`.trim();
 let wrong = 0;
 let ran = 0;
@@ -53,7 +53,7 @@ function rules(typed, ask, item) {
   const gone = lost(typed, ask);
   need(gone.length === 0, `lost: ${gone.join(", ")}`);
   const text = typed.trim();
-  const own = ask.question === text || ask.question === `${text}\nCan you help with this?`;
+  const own = ask.question === text;
   need(own || !ask.question.includes("“"), "their words inside a sentence of ours");
   need(!/Looking for|Searched for|Needed|undefined|NaN/.test(rows(ask)), "a rewritten row");
   const quantity = /^Quantity: (.*)$/m.exec(rows(ask))?.[1];

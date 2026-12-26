@@ -60,6 +60,9 @@ export function read(typed: string, item?: Item): Said {
   const text = typed.trim();
   if (!text) return {};
   if (!item) return { text };
+  // "California or Mexico" on the listing doesn't say which one they asked for.
+  const either = /(\w+) or (\w+)/i.exec(item.name)?.slice(1).filter((one) => new RegExp(`\\b${one}\\b`, "i").test(text));
+  if (either?.length === 1) return { text };
   const there = `${fullName(item)} ${item.pack}`;
   const covers = (part: string) => leftOver(part, there).length === 0 && readSizes(part).sizes.every((size) => hasSize(there, size) === "each");
   const [amount, second] = [...text.matchAll(AMOUNT)];
@@ -72,7 +75,3 @@ export function read(typed: string, item?: Item): Said {
   if (!counted && leftOver(text.slice(0, amount.index), "").length > 0) return { text };
   return covers(rest) ? { amount: amount[0] } : { text };
 }
-
-const ASKS = /\?|^\W*(?:how|what|whats|when|where|which|who|why|is|are|do|does|did|can|could|would|will|please|need|want|looking|i|im|ive|we|were|quote|send|give|get|deliver|bring|order|any|got|have|hi|hello|hey|show|let|tell|help)\b|\b(?:need|want|looking for|please|can you|do you|call me|email me)\b/i;
-/** A few words on their own get one fixed line, which can't be wrong about them. A whole question gets nothing added. */
-export const asTyped = (text: string) => (ASKS.test(text.trim().replace(/['’]/g, "")) ? text.trim() : `${text.trim()}\nCan you help with this?`);

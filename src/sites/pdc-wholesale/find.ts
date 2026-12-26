@@ -113,7 +113,22 @@ function cuts(list: Item[], verb: Verb | undefined, typed: string): Found["cut"]
 
 /** What's in the catalog for this, best first. */
 export function findItems(items: Item[], query: string): Found {
-  const request = readRequest(query);
+  const [allowed, asked] = ruledOut(items, query);
+  return asked === query || leaveOut(items, query) ? search(items, query) : search(allowed, asked, query);
+}
+
+/** "Chicken, no Tyson", "strawberries but not Driscolls": what they don't want is never the answer. */
+function ruledOut(items: Item[], query: string): [allowed: Item[], asked: string] {
+  const said = /^(.*[a-z].*?)[\s,]+(?:but |and |just |with )*(?:no|not|except(?: for)?|without|minus|other than|but)\s+(?!(?:sure|later|if|more|less)\b)([^,;.?!]+)/i.exec(query);
+  if (!said || namesOf(items).some((name) => folded(name) === folded(query))) return [items, query];
+  const unwanted = folded(said[2] ?? "").split(" ").filter((word) => word.length > 2 && vocab(items).has(word));
+  const allowed = items.filter((item) => unwanted.length === 0 || !unwanted.every((word) => has(item, word)));
+  return allowed.length === items.length ? [items, query] : [allowed, `${said[1]}${query.slice(said[0].length)}`];
+}
+
+/** `typed` is the whole of it, when `query` is only the part to look for. */
+function search(items: Item[], query: string, typed = query): Found {
+  const request = { ...readRequest(query), raw: typed.trim() };
   const nothing: Found = { request, ...NOTHING };
   if (!query.trim()) return { ...nothing, list: items };
   const diet = leaveOut(items, query);
@@ -134,8 +149,8 @@ export function findItems(items: Item[], query: string): Found {
   if (either.list.length + either.near.length > 0) return either;
   // "Any brisket left? Need 3 for a party": one sentence of it names the thing.
   const sentences = query.split(/(?<=[a-z][?!.])\s+(?=[a-z])/i);
-  const named = sentences.length > 1 ? sentences.map((one) => findOne(items, readRequest(one))).find(({ list }) => list.length > 0) : undefined;
-  return named ? { ...named, request, cut: named.cut && cuts(named.list, undefined, query) } : either;
+  const named = sentences.length > 1 ? sentences.map((one) => findOne(items, { ...readRequest(one), raw: request.raw })).find(({ list }) => list.length > 0) : undefined;
+  return named ? { ...named, request } : either;
 }
 const LINES = /(?<=[a-z])(?<! (?:to|or))\s+(?:and\s+)?(?=\d+ ?(?:cases?|cs|boxes|box|bxs?|bags?|sacks?|pallets?|lbs?|pounds?|kilos?|kgs?) (?:of )?[a-z])/i;
 
@@ -311,7 +326,7 @@ function byVolume(match: Match, { amount }: Request): Match {
 /** The dish a search names, on its own or in "chicken for kelaguen". */
 export const dishIn = (words: string) => Object.keys(DISHES).find((dish) => ` ${words} `.includes(` ${dish} `));
 /** What comes after says who it's for or how, not what it is: "wings for 300 people", "ribs without bones". */
-const ASIDE = /^(.+?) (?:for|without|with|that|which|who|to|if|not|no|by|from|until|because|so|we|i|and we|per|every|about|around|near|before|after|at|on|please|today|tomorrow) .*$/;
+const ASIDE = /^(.+?) (?:for|but|except|minus|without|with|that|which|who|to|if|not|no|by|from|until|because|so|we|i|and we|per|every|about|around|near|before|after|at|on|please|today|tomorrow) .*$/;
 
 function lookUp(items: Item[], words: string): Match {
   const dish = dishIn(words);

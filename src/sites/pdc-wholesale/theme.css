@@ -108,6 +108,10 @@
     line-height: 1.12;
     letter-spacing: -0.015em;
   }
+  /* A label for the finished message only. On the form, their box has its own. */
+  .kit-rows > div:has(dd:empty) {
+    display: none;
+  }
   .kit-button,
   .btn {
     border-radius: 0;
