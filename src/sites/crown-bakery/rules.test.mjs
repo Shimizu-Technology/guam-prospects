@@ -165,7 +165,7 @@ function sweep(at, trouble) {
       else if (says.length > 0) check(says.every((d) => d === right), `${it.full}: ${rows} | ${sheet.text}`);
       check(!/order now/i.test(rows), rows);
       // Their day, for today, tomorrow and the two after, at every size: the sheet and the search give the rule's own line.
-      if (at.minutes % 180 === 0) {
+      if (at.minutes % 30 === 0) {
         for (const size of it.about || it.custom ? [undefined, ...SIZES.map(({ name }) => name)] : [undefined]) {
           for (const [n, word] of ["today", "tomorrow"].entries()) {
             const typed = `${size ? plain(size).replace(" in", " inch").replace(" × ", "x") : ""} ${it.custom ? "photo cake" : it.full.replace(/ \(.*/, "")} ${word}`.trim();
