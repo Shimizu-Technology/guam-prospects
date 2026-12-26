@@ -331,6 +331,11 @@ const ALONE = new RegExp(`^(?:any )?(?:${BASICS})$`, "i");
 const ASKS_WHATS_IN = new RegExp(`^(?:which|what|any|do|does|is|are|has)\\b.*\\b(?:has|have|with|any|contains?|uses?|made (?:with|of|from)|in|got)\\b\\s+(?:any |the |real )?(?:${BASICS})\\b(?!\\s+(?:rolls?|bread|buns?|cookies?|pies?|puffs?|horns?|pudding|donuts?|cakes?|melt|sugar|cream|and sugar|frosting|icing|butter))|^(?:any|is there|are there) (?:any )?(?:${BASICS})\\b(?:\\s+(?:in|on|wash)\\b|\\??$)|^(?:${BASICS})\\s+(?:in|on)\\b`, "i");
 
 const mentionsNuts = (item: Item) => /(?<!coco|do)nuts?\b|walnut|pecan|pistachio|almond/i.test(`${item.full} ${item.about ?? ""}`);
+/** A food as the menu prints it for an item: "nut free" is walnuts in the carrot cake. */
+function printedFood(item: Item, food: string): string[] {
+  const nuts = tokens(item.about ?? "").filter((word) => NUTS.test(word));
+  return NUTS.test(food) && nuts.length > 0 ? nuts.map((word) => (word === "nut" ? "nuts" : word)) : [food.toLowerCase()];
+}
 /** The item a question is about, by its whole name. */
 function namedIn(page: Page, text: string): Item[] {
   const typed = new Set(tokens(text).map(stem));
@@ -365,10 +370,15 @@ function foodsAsked(page: Page, rest: string, asked: string[]): string[] | null 
 
 /** Where what they rule out stops: "no pan de sal, just ensaymada", "instead of carrot cake do you have velvet". */
 const STOP = "(?=\\s*(?:[,;.!?()]|$|\\b(?:for (?:me|us|my)|just|only|but|please|pls|instead|do you|can (?:i|you|we)|is there|i(?:['’]d| want| need)?|and (?:\\d|i|just|only|some|an?|do|can))\\b))";
+/** What starts something new after a comma. Anything else there is still part of the "no": "no maple, ube or chocolate". */
+const FRESH = "(?:\\d|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|half|some|just|only|but|please|pls|thanks?|thank|hi|hello|i(?:['’](?:d|m|ll))?|we(?:['’](?:d|re|ll))?|you|can|could|may|do|does|is|are|will|what|which|how|want|need|give|make|get|have|send|for|to|with|in|on|at|by|from|pick(?:up)?|deliver\\w*|instead|maybe|rather|extra|today|tonight|tomorrow|tmrw?|tmw|next|this|(?:mon|tues?|wed(?:nes)?|thur?s?|fri|sat(?:ur)?|sun)(?:day)?)";
+/** The rest of a list of things they rule out. */
+const CARRIED = `(?:\\s*,\\s*(?:(?:and|or|nor|&|no|not)\\s+)*(?!${FRESH}\\b)[^,;.!?()]+?${STOP})*`;
+const LISTED = /\s*(?:,|&|\/|\+|\b(?:or|nor|and)\b)\s*(?:(?:or|nor|and|no|not)\b\s*)*/i;
 const RULED_OUT = [
-  /\b(?:leave|keep|take|cut)\s+(?:out |off )?(?:(?:the|any|all)\s+)?((?!out\b|off\b)[^,;.!?]+?)\s+(?:out|off)\b/giu,
+  /\b(?:leave|keep|take|cut)\s+(?:out |off )?(?:(?:the|any|all)\s+)?((?!out\b|off\b)[^;.!?\d]+?)\s+(?:out|off)\b/giu,
   new RegExp(
-    "\\b(?:(?:any(?:thing)?|every(?:thing)?|all|nothing|something|with)\\s+)?(?:(?<=nothing )(?:with|containing|that has)|(?<=(?:any|anything|everything|all) )but|with no|without|w\\/o|w\\/out|no|not(?! (?:sure|too|very|so|only|just|yet)\\b)|minus|except(?: for)?|omit(?:ting)?|avoid(?:ing)?|exclud(?:e|ing)|skip(?:ping)?|hold (?:the|off(?: on)?)|leav(?:e|ing) (?:out|off)|keep out|take (?:out|off) (?:the|any)|other than|besides|apart from|aside from|instead of|rather than|(?:do(?:n['’]?t| not)|can(?:['’]?t|not)) (?:want|like|need|put|add|include|have|eat|use))\\s+(?:(?:any|the|an?|of|with|in)\\s+)*([^,;.!?()]+?)" + STOP,
+    "\\b(?:(?:any(?:thing)?|every(?:thing)?|all|nothing|something|with)\\s+)?(?:(?<=nothing )(?:with|containing|that has)|(?<=(?:any|anything|everything|all) )but|with no|without|w\\/o|w\\/out|no|not(?! (?:sure|too|very|so|only|just|yet)\\b)|minus|except(?: for)?|omit(?:ting)?|avoid(?:ing)?|exclud(?:e|ing)|skip(?:ping)?|hold (?:the|off(?: on)?)|leav(?:e|ing) (?:out|off)|keep out|take (?:out|off) (?:the|any)|other than|besides|apart from|aside from|instead of|rather than|(?:do(?:n['’]?t| not)|can(?:['’]?t|not)) (?:want|like|need|put|add|include|have|eat|use))\\s+(?:(?:any|the|an?|of|with|in)\\s+)*([^,;.!?()]+?" + STOP + CARRIED + ")",
     "giu",
   ),
 ];
@@ -400,8 +410,9 @@ const TURNED_DOWN = new RegExp(
 /** A cake size, a sheet or a head count, wherever it stands. */
 const FIGURES = [PAIR, INCHES, SHEET, PEOPLE];
 /** What they rule out, and their words without it. A day, a size or a head count in the part that goes still counts. */
-export function ruledOut(typed: string, now: OrderClock): { out: string[]; keep: string } {
+export function ruledOut(typed: string, now: OrderClock): { out: string[]; keep: string; unsure: boolean } {
   const out: string[] = [];
+  let unsure = false;
   let keep = typed;
   for (const words of [...RULED_OUT, FREE]) {
     keep = keep.replace(words, (all: string, span: string, at: number, text: string) => {
@@ -410,16 +421,24 @@ export function ruledOut(typed: string, now: OrderClock): { out: string[]; keep:
       const said = words === FREE ? freeOf(span) : span;
       const before = words === FREE ? span.slice(0, span.length - said.length) : "";
       const whole = all.slice(before.length);
-      if (NOT_RULED_OUT.test(whole)) return all;
+      // "Leave the rye here, take the nuts out" is two things, and the last check reads it.
+      if (NOT_RULED_OUT.test(whole) || (/,/.test(said) && /\b(?:leave|keep|take|cut|want|need)\b/i.test(said))) return all;
       const spots = [...(dayIn(whole, now)?.spots ?? [])];
-      for (const figure of FIGURES) spots.push(...[...spots.reduce((left, spot) => left.replace(spot, " "), said).matchAll(new RegExp(figure, figure.flags.replace("g", "") + "g"))].map(([figures]) => figures.trim()));
+      // The 4 in "French rolls 4 in" is part of the name.
+      const counted = said.replace(/\bfrench (?:rolls?|breads?) \d+\s*(?:"|”|in(?:ch(?:es)?)?\b)/gi, " ");
+      for (const figure of FIGURES) spots.push(...[...spots.reduce((left, spot) => left.replace(spot, " "), counted).matchAll(new RegExp(figure, figure.flags.replace("g", "") + "g"))].map(([figures]) => figures.trim()));
       const thing = tidy(spots.reduce((left, spot) => left.replace(spot, " "), said));
       if (meant(thing).length === 0) return all;
-      out.push(...thing.split(/\s*(?:&|\bor\b|\band\b)\s*/i).filter((part) => meant(part).length > 0));
+      const [first = "", ...others] = thing.split(LISTED).filter((part) => meant(part).length > 0);
+      // "No rush, carrot cake" and "no candles, two layers" rule out nothing on the menu.
+      if (/,/.test(said) && meant(first).every((word) => NOT_FOOD.has(word))) return all.replace(said, said.slice(said.indexOf(",")));
+      out.push(first, ...others);
+      // "No maple, ube": a second no, or what they'd like instead.
+      if (others.length === 1 && /,/.test(thing) && !/\b(?:or|nor|and)\b|[&/+]/i.test(thing)) unsure = true;
       return `${before} ${spots.join(" ")} `;
     });
   }
-  return { out, keep: tidy(keep.replace(/^[\s,;.]+|[\s,;]+$/g, "")) };
+  return { out, keep: tidy(keep.replace(/^[\s,;.]+|[\s,;]+$/g, "")), unsure };
 }
 /** A misspelled word as the page's own menu spells it, when it's one slip from it. */
 function spelled(page: Page, text: string): string {
@@ -560,11 +579,15 @@ export function find(page: Page, query: string, now: OrderClock): Found {
   // What they rule out is never shown. Whether anything else has it isn't ours to say.
   const { day, size, photo, rest } = read(page, typed, now);
   const food = diet(page, typed, rest);
-  const { out, keep } = ruledOut(typed, now);
+  const { out, keep, unsure } = ruledOut(typed, now);
   const cant = { ...NOTHING, heading: CANT_TELL, only: true };
+  if (unsure) return cant;
   if (out.length > 0) {
     const things = out.map((thing) => spelled(page, thing));
     const byName = (thing: string) => tokens(thing).length > 1 && pages[page].items.some(({ name }) => fold(name) === fold(thing));
+    // "Carrot cake no walnuts": the menu says there are some.
+    const cake = page === "cakes" ? cakeNamed(keep) : undefined;
+    if (cake && things.every((thing) => tokens(thing).length <= 2 && names(cake, thing))) return { ...cant, heading: `The menu names ${unique(things.flatMap((thing) => printedFood(cake, thing))).join(" and ")} in ${cake.name}. Ask us.` };
     // A food settles it. An item's whole name is only that item, and an allergy beside it is still in `keep`.
     if (!things.every(byName) && (food?.heading === CANT_TELL || things.some((thing) => !byName(thing) && diet(page, `no ${thing}`, `no ${thing}`)))) return cant;
     const found = things.map((thing) => ({ thing, items: hiddenBy(page, thing) }));

@@ -179,10 +179,9 @@ export function picked(about: Asking): string | null {
 const pageOf = (about: Asking): Page => (about.kind === "item" ? about.item.page : about.kind === "search" ? about.page : about.kind === "size" ? "cakes" : "breads");
 
 /** The same sheet once they've taken the item off: only their words, and whatever they filled in themselves. */
-export function withoutItem(about: Asking, now: OrderClock, { question: words, size, flavor, wording, photo }: Answers): { asking: Asking; about: Question } {
+export function withoutItem(about: Asking, now: OrderClock, { question: words }: Answers): { asking: Asking; about: Question } {
   const whole = question(about, now);
   const page = pageOf(about);
-  const ordering = !!(size || flavor || wording || photo);
   return {
     asking: { kind: "search", words: words.trim(), page },
     about: {
@@ -195,28 +194,34 @@ export function withoutItem(about: Asking, now: OrderClock, { question: words, s
       offers: [],
       when: whole.when,
       cake: whole.cake && { size: true, flavor: true },
-      to: words.trim() && !ordering ? addressFor(page, words, now) : whole.to,
+      to: whole.to,
     },
   };
+}
+
+/** The bakery's other address, when that's where their words belong once the item is off. It's offered, and only a tap changes where the message goes. */
+export function belongsTo(about: Asking, now: OrderClock, { question: words, size, flavor, wording, photo }: Answers): string {
+  return words.trim() && !(size || flavor || wording || photo) ? addressFor(pageOf(about), words, now) : question(about, now).to;
 }
 
 /**
  * An item put back after they chose its size or its flavor for themselves. What they chose since is what goes,
  * and the item is only the cake around it, so the message never has two answers to one thing.
+ * `own` is set by the tap on Put back, so nothing typed afterwards swaps the item.
  */
-export function putBack(about: Asking, now: OrderClock, answers: Answers): { asking: Asking; about: Question; item: string; instead: string } | null {
-  const { size = "", flavor = "" } = answers;
+export function putBack(about: Asking, now: OrderClock, answers: Answers, own: boolean): { asking: Asking; about: Question; item: string; instead: string } | null {
+  const { size = "" } = answers;
   if (about.kind === "size" && size && size !== about.size) {
     const chosen: Asking = { ...aboutSize(SIZES.find(({ name }) => name === size)!), typed: about.typed };
     return { asking: chosen, about: question(chosen, now), item: picked(chosen)!, instead: `You changed ${about.size} to ${size}.` };
   }
-  if (about.kind !== "item" || !about.item.about || !flavor.trim()) return null;
+  if (about.kind !== "item" || !about.item.about || !own) return null;
   const { text, offers } = question(about, now);
   return {
     asking: withoutItem(about, now, answers).asking,
     about: { title: "Ask about a cake", rows: [], terms: [PHOTO, DELIVERY, DEPOSIT], text, offers, when: true, cake: { size: true, flavor: true }, to: CAKE_EMAIL },
     item: "Cake",
-    instead: `You changed the flavor from ${about.item.name} to “${flavor.trim()}”. Clear it to go back to ${about.item.name}.`,
+    instead: `The flavor you typed stands in for ${about.item.name}.`,
   };
 }
 

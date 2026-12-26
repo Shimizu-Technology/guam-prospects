@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
 import { clockTime } from "./order-clock";
-import { addOffer, bringBack, formFor, messageFor, takeOff, type Draft } from "./draft";
+import { addOffer, backToFirst, bringBack, formFor, messageFor, takeOff, type Draft } from "./draft";
 import { crossed } from "./rules";
 import { SIZES } from "./sizes";
 import { useShop, type Asking } from "./state";
@@ -43,7 +43,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
     setDraft(next);
   }
   const form = formFor(asking, draft, now, trial ? shown : undefined);
-  const { about, asked, item, off, instead, words, offers, fields, notes } = form;
+  const { about, asked, item, off, instead, first, elsewhere, words, offers, fields, notes } = form;
   const { title, rows, terms, cake, to } = about;
   const { day, size, flavor, wording, photo } = fields;
   const [opened] = useState(now);
@@ -158,6 +158,11 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
               </button>
             )}
             {instead && <p className="cb-instead">{instead}</p>}
+            {first && (
+              <button type="button" className="kit-suggest" onClick={() => change(backToFirst(draft))}>
+                Go back to {first}
+              </button>
+            )}
             {terms && (
               <details className="cb-terms-fold">
                 <summary>{terms[0]![0] === "Photo" ? "Photo, delivery and deposit" : "Notice, photo, delivery and deposit"}</summary>
@@ -176,6 +181,11 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
             <span>Your question</span>
             <textarea ref={box} rows={3} required value={words} onChange={(e) => edit({ words: e.target.value, since: now })} />
           </label>
+          {elsewhere && (
+            <button type="button" className="kit-suggest" onClick={() => change({ ...draft, to: elsewhere })}>
+              Send to {elsewhere} instead
+            </button>
+          )}
           {offers.map((offer) => (
             <button key={offer} type="button" className="kit-suggest" onClick={() => change(addOffer(asking, draft, form, offer, now))}>
               Add “{offer}”

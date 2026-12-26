@@ -1,5 +1,5 @@
 import type { OrderClock } from "./order-clock";
-import { cautions, dayRead, message, picked, putBack, question, withoutItem, type Answers, type Question } from "./question";
+import { belongsTo, cautions, dayRead, message, picked, putBack, question, withoutItem, type Answers, type Question } from "./question";
 import type { Asking } from "./state";
 
 /** What they've filled in on a sheet. Nothing here is ever filled in for them. */
@@ -14,6 +14,10 @@ export interface Draft {
   photo?: boolean;
   /** They took the item they tapped off the message. */
   off?: boolean;
+  /** Put back after they typed a flavor of their own, which stands in for the item. */
+  own?: boolean;
+  /** The other address, once they've tapped it. */
+  to?: string;
   /** Our questions they added with a tap. A buyer can type the same words. */
   added?: string[];
   /** What Remove took out of the box with the item, and what it left. */
@@ -32,6 +36,10 @@ export interface Form {
   off: boolean;
   /** Said beside the item when something they chose since stands in for part of it. */
   instead: string | null;
+  /** The item they tapped first, when their own flavor stands in for it. */
+  first: string | null;
+  /** The other address, when their words belong there. */
+  elsewhere: string | null;
   words: string;
   offers: string[];
   /** The fields on the form with what's in them. A field that isn't there has no entry. */
@@ -51,8 +59,11 @@ export function formFor(asking: Asking, draft: Draft, now: OrderClock, tried?: O
   const { day = "", dayAt = now, size = "", flavor = "", wording = "", photo = false } = draft;
   const filled: Answers = { question: words, day, dayAt, size, flavor, wording, photo };
   // What they chose after taking the item off stays chosen when it comes back.
-  const again = tapped === null ? null : putBack(asking, now, filled);
-  const { asking: asked, about } = off ? withoutItem(asking, now, filled) : (again ?? { asking, about: whole });
+  const again = tapped === null ? null : putBack(asking, now, filled, !!draft.own && !off);
+  const { asking: asked, about: plain } = off ? withoutItem(asking, now, filled) : (again ?? { asking, about: whole });
+  // Typing never moves the message to the other address. It's offered, and a tap does it.
+  const about = off && draft.to ? { ...plain, to: draft.to } : plain;
+  const other = off ? belongsTo(asking, now, filled) : about.to;
   const { when, cake } = about;
   const fields: Form["fields"] = {
     ...(when && { day }),
@@ -69,6 +80,8 @@ export function formFor(asking: Asking, draft: Draft, now: OrderClock, tried?: O
     item: again?.item ?? tapped,
     off,
     instead: off ? null : (again?.instead ?? null),
+    first: !off && draft.own && again ? tapped : null,
+    elsewhere: other === about.to ? null : other,
     words,
     offers: about.offers.filter((offer) => !words.includes(offer)),
     fields,
@@ -93,11 +106,16 @@ export function addOffer(asking: Asking, draft: Draft, { words }: Form, offer: s
 
 /** Our own questions say "this", so they leave with the item, and come back with it if nothing changed. Their words never leave, even when they're the same. */
 export function takeOff(draft: Draft, { words }: Form): Draft {
-  if (draft.words === undefined) return { ...draft, off: true };
+  if (draft.words === undefined) return { ...draft, off: true, own: false };
   const left = withoutOurs(words, draft.added ?? []);
-  return { ...draft, off: true, words: left, cut: { before: words, after: left } };
+  return { ...draft, off: true, own: false, words: left, cut: { before: words, after: left } };
 }
 export function bringBack(draft: Draft, { words }: Form): Draft {
-  const { cut, ...rest } = draft;
-  return { ...rest, off: false, ...(cut?.after === words && { words: cut.before }) };
+  const { cut, flavor } = draft;
+  const own = !!flavor?.trim();
+  return { ...draft, off: false, own, to: undefined, cut: undefined, flavor: own ? flavor : undefined, ...(cut?.after === words && { words: cut.before }) };
+}
+/** Their own flavor out, and the item they tapped first in its place. */
+export function backToFirst(draft: Draft): Draft {
+  return { ...draft, flavor: undefined, own: false };
 }
