@@ -83,7 +83,7 @@ function Frame({ children }: { children: ReactNode }) {
       </ConceptShell>
       {question && (
         <div data-site="cosmos" className="cz-ask">
-          <AskSheet key={question.title} title={question.title} about={question.about} question={question.question} messageLabel={question.label} suggest={question.suggest} contact={CONTACT} onClose={() => setQuestion(null)} />
+          <AskSheet key={question.title} title={question.title} about={question.about} question={question.question} messageLabel={question.label} suggest={question.suggest} typed={question.typed} contact={CONTACT} onClose={() => setQuestion(null)} />
         </div>
       )}
     </AskContext.Provider>

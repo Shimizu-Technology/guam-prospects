@@ -10,6 +10,8 @@ export interface Question {
   label?: string;
   /** Our plain question, which they can add with a tap. */
   suggest?: string;
+  /** The question is their own words, so Remove leaves it whole. */
+  typed?: boolean;
 }
 
 export const AskContext = createContext<(question: Question) => void>(() => {});
@@ -24,7 +26,7 @@ export const isClose = ({ kind, left, read }: Found) => kind === "close" || left
 
 /** Whatever they typed is the question, exactly, with ours offered under it. When they only tapped, it starts with ours, which leaves again if they take the item off. */
 const sheet = (typed: string, rows: Row[], ours: string, title = "Ask a question"): Question =>
-  typed ? { title, about: rows, question: typed, label: "Question from the website:", suggest: ours } : { title, about: rows, question: ours, suggest: ours };
+  typed ? { title, about: rows, question: typed, label: "Question from the website:", suggest: ours, typed: true } : { title, about: rows, question: ours, suggest: ours };
 /** Beside words it doesn't quite fit, the item says it's only the closest. */
 const about = (close: boolean, label: string, name: string): Row[] => [[close ? "Closest item listed" : label, name]];
 const near = (found: Found) => found.typed !== "" && isClose(found);

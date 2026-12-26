@@ -455,7 +455,8 @@
       width: 100%;
       height: 60px;
       line-height: 56px;
-      white-space: nowrap;
+      /* Not nowrap: Safari then turns typed spaces into ones that don't break. */
+      white-space: pre;
       caret-color: var(--navy);
       font-family: var(--d-font-display);
       font-weight: 800;
@@ -670,7 +671,8 @@
     height: 48px;
     font: 800 1.5rem/48px var(--d-font-display);
     font-stretch: 90%;
-    white-space: nowrap;
+    /* Not nowrap: Safari then turns typed spaces into ones that don't break. */
+    white-space: pre;
   }
   & .cz-find textarea::placeholder {
     color: var(--navy);
@@ -932,7 +934,7 @@
       border-bottom: 4px solid var(--navy);
       font: 800 2rem/54px var(--d-font-display);
       font-stretch: 95%;
-      white-space: nowrap;
+      white-space: pre;
     }
     & textarea:focus {
       box-shadow: 0 0 0 3px var(--navy);

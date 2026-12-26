@@ -226,7 +226,7 @@ function refused() {
       (found) => {
         const { button, question } = mainAsk(found);
         const says = JSON.stringify([found.offer, found.also, found.unlisted, found.called, found.older, found.more, button, question.about, question.title]);
-        return !found.brands.some((brand) => brands.includes(brand)) && !brands.some(({ name }) => says.includes(name)) && !items.some(([brand, item]) => found.posted.get(brand.id)?.includes(item));
+        return !found.brands.some((brand) => brands.includes(brand)) && !brands.some(({ name }) => says.includes(name)) && !items.some(([brand, item]) => found.brands.includes(brand) && found.posted.get(brand.id)?.includes(item));
       },
       "was refused",
     );
