@@ -40,6 +40,7 @@ export type Sense =
 /** "eggs" and "egg", "berries" and "berry", "patties" and "patty" are one word. */
 export function single(word: string): string {
   if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
+  if (word.length > 4 && /[^s]ses$|[^z]zes$/.test(word)) return word.slice(0, -1);
   if (word.length > 4 && /(?:[sxz]|ch|sh|to)es$/.test(word)) return word.slice(0, -2);
   if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
   return word;
@@ -66,10 +67,13 @@ export const KINDS: { brands: string[]; heads: string; with: Set<string> }[] = (
 const table = new Map<string, Sense>();
 /** Every word in the table, so a real word is never "corrected" into another one. */
 export const KNOWN = new Set<string>();
+/** Small words that only count when they're typed as one, so "no T-bone" isn't "not bone". */
+const ALONE = new Set<string>();
 const put = (phrases: string, sense: Sense | ((phrase: string) => Sense)) => {
   for (const phrase of phrases.split("|")) {
     const words = fold(phrase).split(" ");
     words.forEach((w) => KNOWN.add(single(w)));
+    if (words.length === 1 && typeof sense !== "function" && (sense.is === "plain" || sense.is === "filler")) ALONE.add(keyOf(words));
     table.set(keyOf(words), typeof sense === "function" ? sense(phrase) : sense);
   }
 };
@@ -170,7 +174,7 @@ put(
   { is: "use" },
 );
 for (const line of [
-  "Kelaguen", "Kelaguen katne|katne kelaguen|beef kelaguen|kelaguen guaka", "Tinaktak|tinaktak katne|beef tinaktak", "Estufao|estufao katne|estufado|beef estufao", "Kadon katne|kadun katne|katne kadon|katden katne", "Kadon|kadun|kadon pika|kadun pika",
+  "Kelaguen|beef kelaguen|kelaguen beef", "Kelaguen katne|katne kelaguen|kelaguen guaka", "Tinaktak|tinaktak katne|beef tinaktak", "Estufao|estufao katne|beef estufao", "Estufado", "Kadon katne|katne kadon", "Kadun katne", "Kadon", "Kadun", "Kadon pika", "Kadun pika",
   "Bulalo|beef bulalo", "Nilaga|nilagang baka|beef nilaga|nilagang", "Caldereta|beef caldereta|calderetang baka", "Kaldereta|kalderetang baka|beef kaldereta|kaldereta baka", "Kare kare|kare kareng baka|beef kare kare", "Bistek|bistek tagalog|beef bistek", "Tapa|beef tapa|tapang baka|tapsilog", "Mechado|beef mechado|mechadong baka",
   "Adobo|beef adobo|adobong baka", "Sinigang|beef sinigang|sinigang na baka", "Pares|beef pares",
 ])
@@ -231,14 +235,14 @@ cut("t-bone", "t bone|t bone steak|beef t bone");
 cut("short-rib", "short rib|beef short rib|short rib of beef");
 dish(["tenderloin"], "holiday tenderloin");
 dish(["tenderloin"], "beef Wellington|Wellington");
-dish(["brisket"], "smoked brisket|bbq brisket|barbecue brisket|brisket on focaccia|brisket focaccia|focaccia brisket|brisket muffuletta|brisket tinala katne");
+dish(["brisket"], "burnt ends|smoked brisket|bbq brisket|barbecue brisket|brisket on focaccia|brisket focaccia|focaccia brisket|brisket muffuletta|brisket tinala katne");
 dish(["brisket"], "focaccia|focaccia sandwich");
 dish(["brisket"], "muffuletta|muffaletta");
 /* Katne is any meat. Only the whole name is the dish. */
 dish(["brisket"], "tinala katne|tinalak katne");
 dish(["brisket"], "tinalaktak");
 dish(["brisket"], "tinala|tinalak");
-dish(["tomahawk"], "grilled tomahawk");
+dish(["tomahawk"], "grilled tomahawk|two bone tomahawk");
 dish(["patties"], "loco moco");
 dish(["rib-roast"], "holiday rib roast|holiday prime rib");
 dish(["ribeye"], "teppanyaki|tappanyaki|teppan");
@@ -258,7 +262,7 @@ export const isFood = (word: string) => {
   return sense !== undefined && !/^(?:salt|sugar|ice|rub)$/.test(word) && (FOOD.includes(sense.is) || (sense.is === "other" && !sense.goods));
 };
 
-export const senseOf = (key: string) => table.get(key);
+export const senseOf = (key: string, words = 1) => (words > 1 && ALONE.has(key) ? undefined : table.get(key));
 export const LONGEST = 6;
 
 /** Letters added, dropped, changed or swapped with a neighbor to turn one word into the other. */

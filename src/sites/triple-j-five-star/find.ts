@@ -26,6 +26,8 @@ export interface Typed {
   wants: Rows[];
   /** Cuts and brands they said they don't want. */
   out: Set<string>;
+  /** The text without those, for the diet reader. "Steak, not ribeye" is a choice of cut, not an allergy. */
+  rest: string;
   island: Island | null;
 }
 
@@ -69,7 +71,7 @@ function pieces(typed: string): Piece[] {
     const joined = (n: number) => keyOf(run(i, i + n).map((t) => t.word));
     let hit: Piece | undefined;
     for (let n = room; n > 0 && !hit; n -= 1) {
-      const sense = senseOf(joined(n));
+      const sense = senseOf(joined(n), n);
       if (sense) hit = make(n, sense);
     }
     const known = (n: number) => run(i, i + n).every((t) => KNOWN.has(single(t.word)));
@@ -114,12 +116,15 @@ function ruledOut(list: Piece[]): Set<Piece> {
     const word = said[i] as string;
     const pair = /^(?:other than|aside from|apart from)$/.test(`${word} ${said[i + 1]}`);
     const but = word === "but" && said.slice(0, i).some((w) => /^(?:any|anything|everything|all|brand|brands)$/.test(w));
-    if (!OUT.test(word) && !pair && !but) return;
+    // "Cheese that isn't Kraft", but not "isn't Kraft on your list?"
+    const isnt = i > 0 && /^(?:isnt|arent)$/.test(word);
+    if (!OUT.test(word) && !pair && !but && !isnt) return;
     let at = i + 1;
     while (BETWEEN.test(said[at] ?? "")) at += 1;
     while (list[at] && is("cut", "brand", "cab", "dish")(list[at] as Piece)) {
       out.add(list[at] as Piece);
-      at += /^(?:or|and|nor)$/.test(said[at + 1] ?? "") ? 2 : 1;
+      if (!/^(?:or|and|nor)$/.test(said[at + 1] ?? "")) break;
+      at += 2;
     }
   });
   return out;
@@ -186,7 +191,7 @@ function look(what: Piece[]): Rows {
 
 /** "Brisket for tacos": what comes after "for" or "with" is what they'll do with it. */
 function want(list: Piece[]): Rows {
-  const side = list.findIndex((p, i) => is("for", "with")(p) && list.slice(0, i).some(THING));
+  const side = list.findIndex((p, i) => is("for", "with")(p) && list.slice(0, i).some((q) => THING(q) && !is("unknown")(q)));
   return look((side < 0 ? list : list.slice(0, side)).filter((p) => !is("filler", "for", "with", "comma", "and", "service", "island")(p)));
 }
 
@@ -207,7 +212,8 @@ export function read(text: string): Typed {
       else if (!is("comma")(p)) groups.at(-1)?.push(p);
     });
   const islands = [...new Set(list.flatMap((p) => (p.is.is === "island" ? [p.is.island] : [])))];
-  return { raw: text.trim(), pieces: all, wants: groups.map(want), out, island: islands.length === 1 ? (islands[0] ?? null) : null };
+  const rest = [...ruled].reduce((left, p) => left.replace(p.text, "it"), text.replace(/[’‘`´]/g, "’"));
+  return { raw: text.trim(), rest, pieces: all, wants: groups.map(want), out, island: islands.length === 1 ? (islands[0] ?? null) : null };
 }
 
 export interface Found {
@@ -233,7 +239,7 @@ const NAMES = ITEMS.flatMap((i) => [i.name, ...(i.kind === "cut" ? i.dishes.map(
 export function find(query: string): Found {
   const typed = read(query);
   // Nothing here is printed as safe or allowed for anyone, so a food to leave out never gets a list.
-  if (dietRequest(query, { names: NAMES, isFood })) return { typed, named: [], closest: [], whole: false, unsure: true, start: false };
+  if (dietRequest(typed.rest, { names: NAMES, isFood })) return { typed, named: [], closest: [], whole: false, unsure: true, start: false };
   const gather = (key: keyof Rows) => [...new Set(typed.wants.flatMap((w) => w[key]))].filter((id) => !typed.out.has(id));
   const named = gather("named");
   const closest = gather("closest").filter((id) => !named.includes(id));
@@ -244,7 +250,7 @@ export function find(query: string): Found {
     typed,
     named: named.map(itemById),
     closest: closest.map(itemById),
-    whole: named.length > 0 && typed.pieces.every((p) => is("cut", "dish", "brand", "cab", "beef", "meat", "filler", "comma", "and", "island", "part")(p) && !("loose" in p.is)),
+    whole: named.length > 0 && typed.pieces.every((p) => is("cut", "dish", "brand", "cab", "beef", "meat", "filler", "comma", "and", "island")(p) && !("loose" in p.is)),
     unsure,
     missing: none ? typed.pieces.flatMap((p) => ("called" in p.is && p.is.called) || [])[0] : undefined,
     start: none && !unsure && !see && typed.out.size === 0 && !typed.pieces.some((p) => is("animal", "kind", "rival")(p) || (p.is.is === "other" && p.is.goods)),

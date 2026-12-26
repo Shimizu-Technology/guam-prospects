@@ -194,7 +194,7 @@ export function CutsPage() {
           <div className="fs-wrap fs-columns">
             <section aria-labelledby="cuts">
               <h2 id="cuts">
-                <BrandName name={CAB} /> cuts, and what to watch chefs make with them
+                <BrandName name={CAB} /> cuts, and the episodes they’re in
               </h2>
               <Rows items={CUTS} />
             </section>

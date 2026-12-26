@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Still, type StillName } from "../Art";
+import { Frame, type StillName } from "../Art";
 import { askAbout, askSearch, Drafts, type Ask, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
 import { BASE, cutById, HEAD_OFFICE } from "../data";
@@ -165,7 +165,7 @@ export function AskPage() {
             />
           )}
         </div>
-        <Still key={picked?.cut.id} name={`row-${picked?.cut.id}` as StillName} className="fs-askpage-art" />
+        <Frame key={picked?.cut.id} name={`row-${picked?.cut.id}` as StillName} className="fs-askpage-art" />
         <p className="fs-askpage-note">
           <a href={HEAD_OFFICE} target="_blank" rel="noopener noreferrer">
             Head office contact page

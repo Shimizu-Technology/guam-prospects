@@ -1,13 +1,13 @@
 {
   "tenderloin": { "file": "tenderloin.jpg", "kind": "photo", "widths": [1280], "quality": 60 },
-  "tenderloin-phone": { "file": "tenderloin.jpg", "kind": "photo", "widths": [616], "quality": 60, "extract": { "left": 430, "top": 0, "width": 616, "height": 720 } },
+  "tenderloin-phone": { "file": "tenderloin.jpg", "kind": "photo", "widths": [800], "quality": 56, "extract": { "left": 330, "top": 0, "width": 800, "height": 720 } },
   "tomahawk-grilled": { "file": "stills/wma4lj4kbqk_maxresdefault.jpg", "kind": "photo", "widths": [720], "quality": 62, "extract": { "left": 0, "top": 0, "width": 720, "height": 720 } },
   "tomahawk-raw": { "file": "stills/wma4lj4kbqk_maxres2.jpg", "kind": "photo", "widths": [720], "quality": 62, "extract": { "left": 440, "top": 0, "width": 720, "height": 720 } },
   "brisket-smoked": { "file": "stills/bcZ0pU7svd8_maxres2.jpg", "kind": "photo", "widths": [861], "quality": 62, "extract": { "left": 419, "top": 74, "width": 861, "height": 646 } },
   "brisket-raw": { "file": "stills/5R5kn0T_4IQ_maxres2.jpg", "kind": "photo", "widths": [605], "quality": 66, "extract": { "left": 300, "top": 249, "width": 605, "height": 454 } },
   "strip-grilled": { "file": "stills/EeUD04PYsnE_maxres2.jpg", "kind": "photo", "widths": [600], "quality": 66, "extract": { "left": 640, "top": 330, "width": 600, "height": 319 } },
   "strip-raw": { "file": "stills/EeUD04PYsnE_maxres1.jpg", "kind": "photo", "widths": [545], "quality": 66, "extract": { "left": 285, "top": 430, "width": 545, "height": 290 } },
-  "ribs-carved": { "file": "stills/tTO-bmGQ7bo_maxres2.jpg", "kind": "photo", "widths": [780, 1060], "quality": 60, "extract": { "left": 150, "top": 128, "width": 1060, "height": 592 } },
+  "ribs-carved": { "file": "stills/tTO-bmGQ7bo_maxres2.jpg", "kind": "photo", "widths": [1060], "quality": 60, "extract": { "left": 150, "top": 128, "width": 1060, "height": 592 } },
   "row-tenderloin": { "file": "stills/bcZ0pU7svd8_maxres3.jpg", "kind": "photo", "widths": [375], "quality": 62, "extract": { "left": 375, "top": 465, "width": 375, "height": 250 } },
   "row-brisket": { "file": "stills/bcZ0pU7svd8_maxres2.jpg", "kind": "photo", "widths": [420], "quality": 62, "extract": { "left": 480, "top": 150, "width": 690, "height": 460 } },
   "row-tomahawk": { "file": "stills/wma4lj4kbqk_maxres1.jpg", "kind": "photo", "widths": [420], "quality": 62, "extract": { "left": 500, "top": 270, "width": 540, "height": 360 } },
@@ -16,6 +16,6 @@
   "row-rib-roast": { "file": "stills/Jh8xR6nhNU4_maxres1.jpg", "kind": "photo", "widths": [420], "quality": 62, "extract": { "left": 440, "top": 60, "width": 690, "height": 460 } },
   "row-strip": { "file": "stills/EeUD04PYsnE_maxres1.jpg", "kind": "photo", "widths": [420], "quality": 62, "extract": { "left": 300, "top": 430, "width": 435, "height": 290 } },
   "row-tri-tip": { "file": "stills/U9Ot6Wy_HPA_maxres1.jpg", "kind": "photo", "widths": [378], "quality": 62, "extract": { "left": 690, "top": 8, "width": 378, "height": 252 } },
-  "row-t-bone": { "file": "stills/GWgjsQkIELY_maxresdefault.jpg", "kind": "photo", "widths": [300], "quality": 62, "extract": { "left": 480, "top": 262, "width": 300, "height": 200 } },
+  "row-t-bone": { "file": "stills/GWgjsQkIELY_maxresdefault.jpg", "kind": "photo", "widths": [225], "quality": 66, "extract": { "left": 500, "top": 336, "width": 225, "height": 150 } },
   "row-short-rib": { "file": "stills/MTu0ozeAbdM_maxres2.jpg", "kind": "photo", "widths": [420], "quality": 62, "extract": { "left": 250, "top": 80, "width": 870, "height": 580 } }
 }

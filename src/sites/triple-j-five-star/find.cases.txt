@@ -1,838 +1,944 @@
-# What was typed | what shows | the message for the first row, or for their own words when nothing shows.
-# "=" is a match and "~" a closest match. "As typed" is their text and nothing else. "Then the line" adds "Can you help with this?"
+# What was typed | what shows.
+# "=" means every word is a name on the page, "~" the closest things, "+" more that come close.
+# What the message says isn't written here, because there's one rule: it's what they typed, exactly.
 # Checked by tools/check-searches.mjs. To add one, run it through tools/ask.mjs and read what comes back before pasting it.
-Tenderloin | = tenderloin | Do you have tenderloin? Which pack sizes, and at what price?
-Brisket | = brisket | Do you have brisket? Which pack sizes, and at what price?
-Tomahawk | = tomahawk | Do you have tomahawk? One bone or two? Which pack sizes, and at what price?
-Beef patties | = patties | Do you have beef patties? Which pack sizes, and at what price?
-Ribeye | = ribeye rib-roast; ~ tomahawk | Do you have ribeye? Which pack sizes, and at what price?
-Ribeye roast | = rib-roast | Do you have ribeye roast? Which pack sizes, and at what price?
-Strip loin | = strip | Do you have strip loin? Which pack sizes, and at what price?
-Tri-tip | = tri-tip | Do you have tri-tip? Which pack sizes, and at what price?
-T-bone | = t-bone | Do you have T-bone? Which pack sizes, and at what price?
-Short rib | = short-rib | Do you have short rib? Bone-in or boneless? Which pack sizes, and at what price?
-Certified Angus Beef® | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib | Which Certified Angus Beef® products do you have, in what pack sizes, and at what price?
-Simplot | = simplot | Which Simplot products do you have, in what pack sizes, and at what price?
-Hereford | = hereford | Which Hereford products do you have, in what pack sizes, and at what price?
-Pauls | = pauls | Which Pauls products do you have, in what pack sizes, and at what price?
-California Sunshine Milk | = california-sunshine | Do you have California Sunshine Milk? Which pack sizes, and at what price?
-Tyson | = tyson | Which Tyson products do you have, in what pack sizes, and at what price?
-Dreyer’s | = dreyers | Which Dreyer’s products do you have, in what pack sizes, and at what price?
-Kraft | = kraft | Which Kraft products do you have, in what pack sizes, and at what price?
-Hormel Foods | = hormel | Which Hormel Foods products do you have, in what pack sizes, and at what price?
-Hawaii Water | = hawaii-water | Do you have Hawaii Water? Which pack sizes, and at what price?
-Pampanga’s Best | = pampangas | Which Pampanga’s Best products do you have, in what pack sizes, and at what price?
-Saag’s | = saags | Which Saag’s products do you have, in what pack sizes, and at what price?
-Nathan’s famous hotdogs | = nathans | Do you have Nathan’s famous hotdogs? Which pack sizes, and at what price?
-holiday tenderloin | = tenderloin | as typed, then the line
-beef wellington | = tenderloin | Do you have tenderloin for beef Wellington? Which pack sizes, and at what price?
-wellington | = tenderloin | Do you have tenderloin for beef Wellington? Which pack sizes, and at what price?
-smoked brisket | = brisket | as typed, then the line
-brisket on focaccia | = brisket | as typed, then the line
-muffuletta | = brisket | Do you have brisket for muffuletta? Which pack sizes, and at what price?
-tinala’ katne | = brisket | Do you have brisket for Tinala’ katne? Which pack sizes, and at what price?
-tinala katne | = brisket | Do you have brisket for Tinala’ katne? Which pack sizes, and at what price?
-tinalan katne | = brisket | Do you have brisket for Tinala’ katne? Which pack sizes, and at what price?
-tinala' kåtne | = brisket | Do you have brisket for Tinala’ katne? Which pack sizes, and at what price?
-tinala k atne | = brisket | Do you have brisket for Tinala’ katne? Which pack sizes, and at what price?
-grilled tomahawk | = tomahawk | as typed, then the line
-two-bone tomahawk | = tomahawk | Do you have two-bone tomahawk? Which pack sizes, and at what price?
-2 bone tomahawk | = tomahawk | Do you have 2 bone tomahawk? Which pack sizes, and at what price?
-loco moco | = patties | Do you have beef patties for loco moco? Which pack sizes, and at what price?
-loco-moco | = patties | Do you have beef patties for loco moco? Which pack sizes, and at what price?
-locomoco | = patties | Do you have beef patties for loco moco? Which pack sizes, and at what price?
-holiday rib roast | = rib-roast | as typed, then the line
-teppanyaki | = ribeye | Do you have ribeye for teppanyaki? Which pack sizes, and at what price?
-strip loin kalbi | = strip | as typed, then the line
-tri-tip kalbi | = tri-tip | as typed, then the line
-kalbi | = strip tri-tip; ~ short-rib | Do you have strip loin for kalbi? Which pack sizes, and at what price?
-galbi | = strip tri-tip; ~ short-rib | as typed, then the line
-t-bone over live fire | = t-bone | as typed, then the line
-short rib bourguignon | = short-rib | as typed, then the line
-beef bourguignon | = short-rib | as typed, then the line
-kelaguen | none | as typed, then the line
-beef kelaguen | none | as typed, then the line
-red rice | none | as typed, then the line
-kadon pika | none | as typed, then the line
-chicken kelaguen | ~ tyson | as typed, then the line
-finadene | none | as typed, then the line
-chamorro bbq | ~ brisket short-rib | as typed, then the line
-bbq | ~ brisket short-rib | as typed, then the line
-tenderloin | = tenderloin | Do you have tenderloin? Which pack sizes, and at what price?
-filet mignon | = tenderloin | Do you have filet mignon? Which pack sizes, and at what price?
-fillets | = tenderloin | Do you have fillets? Which pack sizes, and at what price?
-brisket | = brisket | Do you have brisket? Which pack sizes, and at what price?
-briskets | = brisket | Do you have briskets? Which pack sizes, and at what price?
-beef brisket | = brisket | Do you have beef brisket? Which pack sizes, and at what price?
-tomahawk | = tomahawk | Do you have tomahawk? One bone or two? Which pack sizes, and at what price?
-tomahawk steaks | = tomahawk | Do you have tomahawk steaks? One bone or two? Which pack sizes, and at what price?
-beef patties | = patties | Do you have beef patties? Which pack sizes, and at what price?
-beef patty | = patties | Do you have beef patty? Which pack sizes, and at what price?
-burgers | = patties | Do you have burgers? Which pack sizes, and at what price?
-ground beef | ~ patties | as typed, then the line
-hamburger buns | none | as typed, then the line
-ribeye roast | = rib-roast | Do you have ribeye roast? Which pack sizes, and at what price?
-ribeye | = ribeye rib-roast; ~ tomahawk | Do you have ribeye? Which pack sizes, and at what price?
-rib eye | = ribeye rib-roast; ~ tomahawk | Do you have rib eye? Which pack sizes, and at what price?
-rib-eyes | = ribeye rib-roast; ~ tomahawk | Do you have rib-eyes? Which pack sizes, and at what price?
-prime rib | = rib-roast | Do you have prime rib? Which pack sizes, and at what price?
-ribeye steaks | = ribeye rib-roast; ~ tomahawk | Do you have ribeye steaks? Which pack sizes, and at what price?
-strip loin | = strip | Do you have strip loin? Which pack sizes, and at what price?
-NY strip | = strip | Do you have NY strip? Which pack sizes, and at what price?
-New York strip | = strip | Do you have New York strip? Which pack sizes, and at what price?
-striploin | = strip | Do you have striploin? Which pack sizes, and at what price?
-tri tip | = tri-tip | Do you have tri tip? Which pack sizes, and at what price?
-tri-tips | = tri-tip | Do you have tri-tips? Which pack sizes, and at what price?
-tritip | = tri-tip | Do you have tritip? Which pack sizes, and at what price?
-t bones | = t-bone | Do you have t bones? Which pack sizes, and at what price?
-tbones | = t-bone | Do you have tbones? Which pack sizes, and at what price?
-short rib | = short-rib | Do you have short rib? Bone-in or boneless? Which pack sizes, and at what price?
-short ribs | = short-rib | Do you have short ribs? Bone-in or boneless? Which pack sizes, and at what price?
-boneless short ribs | = short-rib | Do you have boneless short ribs? Which pack sizes, and at what price?
-bone in ribeye | = ribeye tomahawk rib-roast | Do you have bone in ribeye? Which pack sizes, and at what price?
-pork ribs | ~ short-rib | as typed, then the line
-beef ribs | = short-rib; ~ ribeye rib-roast tomahawk | Do you have beef ribs? Bone-in or boneless? Which pack sizes, and at what price?
-beef | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-CAB | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib | Which Certified Angus Beef® products do you have, in what pack sizes, and at what price?
-certified angus beef | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib | Which Certified Angus Beef® products do you have, in what pack sizes, and at what price?
-simplot | = simplot | Which Simplot products do you have, in what pack sizes, and at what price?
-hereford | = hereford | Which Hereford products do you have, in what pack sizes, and at what price?
-pauls | = pauls | Which Pauls products do you have, in what pack sizes, and at what price?
-Paul’s | = pauls | Which Pauls products do you have, in what pack sizes, and at what price?
-tyson | = tyson | Which Tyson products do you have, in what pack sizes, and at what price?
-dreyers | = dreyers | Which Dreyer’s products do you have, in what pack sizes, and at what price?
-kraft | = kraft | Which Kraft products do you have, in what pack sizes, and at what price?
-hawaii water | = hawaii-water | Do you have Hawaii Water? Which pack sizes, and at what price?
-pampangas best | = pampangas | Which Pampanga’s Best products do you have, in what pack sizes, and at what price?
-saags | = saags | Which Saag’s products do you have, in what pack sizes, and at what price?
-Nathan's famous hotdogs | = nathans | Do you have Nathan’s famous hotdogs? Which pack sizes, and at what price?
-nathans hot dogs | = nathans | Do you have Nathan’s hot dogs? Which pack sizes, and at what price?
-milk | ~ pauls california-sunshine | Do you have milk from Pauls? Which pack sizes, and at what price?
-chicken | ~ tyson | Do you have chicken from Tyson? Which pack sizes, and at what price?
-chicken wings | ~ tyson | Do you have chicken wings from Tyson? Which pack sizes, and at what price?
-Tyson chicken | = tyson | Do you have Tyson chicken? Which pack sizes, and at what price?
-Tyson chicken wings | = tyson | Do you have Tyson chicken wings? Which pack sizes, and at what price?
-Tyson nuggets | = tyson | Do you have Tyson nuggets? Which pack sizes, and at what price?
-ice cream | ~ dreyers | Do you have ice cream from Dreyer’s? Which pack sizes, and at what price?
-fries | ~ simplot | Do you have fries from Simplot? Which pack sizes, and at what price?
-french fries | ~ simplot | Do you have french fries from Simplot? Which pack sizes, and at what price?
-potatoes | ~ simplot | Do you have potatoes from Simplot? Which pack sizes, and at what price?
-corned beef | none | as typed, then the line
-hereford corned beef | = hereford | as typed, then the line
-cheese | ~ kraft | Do you have cheese from Kraft? Which pack sizes, and at what price?
-Kraft cheese | = kraft | Do you have Kraft cheese? Which pack sizes, and at what price?
-Spam | ~ hormel | Do you have Spam from Hormel? Which pack sizes, and at what price?
-bacon | ~ hormel | Do you have bacon from Hormel? Which pack sizes, and at what price?
-pork | ~ hormel pampangas | Do you have pork from Hormel? Which pack sizes, and at what price?
-tocino | ~ pampangas | Do you have tocino from Pampanga’s Best? Which pack sizes, and at what price?
-longganisa | ~ pampangas | Do you have longganisa from Pampanga’s Best? Which pack sizes, and at what price?
-sausage | ~ saags | Do you have sausage from Saag’s? Which pack sizes, and at what price?
-hot dogs | ~ nathans | Do you have hot dogs from Nathan’s? Which pack sizes, and at what price?
-water | ~ hawaii-water | Do you have water? Which pack sizes, and at what price?
-eggs | none | as typed, then the line
-rice | none | as typed, then the line
-shrimp | none | as typed, then the line
-salmon | none | as typed, then the line
-pork belly | none | as typed, then the line
-tofu | none | as typed, then the line
-wagyu | none | as typed, then the line
-briskit | = brisket | Do you have brisket? Which pack sizes, and at what price?
-brsiket | = brisket | Do you have brisket? Which pack sizes, and at what price?
-tenderlion | = tenderloin | Do you have tenderloin? Which pack sizes, and at what price?
-tomahwak | = tomahawk | Do you have tomahawk? One bone or two? Which pack sizes, and at what price?
-ribey | = ribeye rib-roast | as typed, then the line
-t-bon | = t-bone | as typed, then the line
-locco moco | = patties | Do you have beef patties for loco moco? Which pack sizes, and at what price?
-loco moko | = patties | Do you have beef patties for loco moco? Which pack sizes, and at what price?
-tinala katni | = brisket | as typed, then the line
-teppanyki | = ribeye | Do you have ribeye for teppanyaki? Which pack sizes, and at what price?
-tyosn | = tyson | Which Tyson products do you have, in what pack sizes, and at what price?
-simplot fries | = simplot | Do you have Simplot fries? Which pack sizes, and at what price?
-simplott | = simplot | Which Simplot products do you have, in what pack sizes, and at what price?
-dreyers ice cream | = dreyers | Do you have Dreyer’s ice cream? Which pack sizes, and at what price?
-dryers | = dreyers | Which Dreyer’s products do you have, in what pack sizes, and at what price?
-hor mel | = hormel | Which Hormel Foods products do you have, in what pack sizes, and at what price?
-hormell | = hormel | Which Hormel Foods products do you have, in what pack sizes, and at what price?
-kraf | = kraft | as typed, then the line
-kraft singles | = kraft | as typed, then the line
-pampanga tocino | = pampangas | Do you have Pampanga’s Best tocino? Which pack sizes, and at what price?
-hawaiian water | = hawaii-water | Do you have Hawaii Water? Which pack sizes, and at what price?
-beef patties 4 oz | = patties | as typed, then the line
-10 lb brisket | = brisket | as typed, then the line
-tuna | none | as typed, then the line
-ham | ~ hormel | Do you have ham from Hormel? Which pack sizes, and at what price?
-jam | none | as typed, then the line
-lamb | none | as typed, then the line
-crab | none | as typed, then the line
-oat milk | none | as typed, then the line
-beef hot dogs | ~ nathans | Do you have beef hot dogs from Nathan’s? Which pack sizes, and at what price?
-rib | = short-rib ribeye rib-roast; ~ tomahawk | as typed, then the line
-frozen chicken | ~ tyson | as typed, then the line
-steaks | ~ ribeye strip t-bone tomahawk tenderloin | as typed, then the line
-burger patties | = patties | Do you have burger patties? Which pack sizes, and at what price?
-chicken patties | ~ tyson | Do you have chicken patties from Tyson? Which pack sizes, and at what price?
-beef short ribs | = short-rib | Do you have beef short ribs? Bone-in or boneless? Which pack sizes, and at what price?
-short rib kalbi | = short-rib | as typed, then the line
-boneless | none | as typed, then the line
-filet | = tenderloin | Do you have filet? Which pack sizes, and at what price?
-hot dog buns | none | as typed, then the line
-sandwich | ~ brisket | as typed, then the line
-turkey | none | as typed, then the line
-pork tenderloin | ~ tenderloin | as typed, then the line
-duck | none | as typed, then the line
-cabbage | none | as typed, then the line
-hot sauce | none | as typed, then the line
-tomohawk | = tomahawk | Do you have tomahawk? One bone or two? Which pack sizes, and at what price?
-tinalaktak | = brisket | as typed, then the line
-muffaletta | = brisket | Do you have brisket for muffuletta? Which pack sizes, and at what price?
-bourginon | = short-rib | Do you have short rib for bourguignon? Bone-in or boneless? Which pack sizes, and at what price?
-oxtail | none | as typed, then the line
-bone in short rib | = short-rib | Do you have bone in short rib? Which pack sizes, and at what price?
-short rib bone in | = short-rib | Do you have short rib bone in? Which pack sizes, and at what price?
-kraft mac and cheese | = kraft | Do you have Kraft mac and cheese? Which pack sizes, and at what price?
-hormel black label bacon | = hormel | as typed, then the line
-nathans beef hot dogs | = nathans | Do you have Nathan’s beef hot dogs? Which pack sizes, and at what price?
-dreyers vanilla ice cream | = dreyers | Do you have Dreyer’s vanilla ice cream? Which pack sizes, and at what price?
-tyson chicken wings case | = tyson | as typed, then the line
-ribeye price | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-price of ribeye | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-bone-in ribeye | = ribeye tomahawk rib-roast | Do you have bone-in ribeye? Which pack sizes, and at what price?
-cab ribeye | = ribeye rib-roast cab; ~ tomahawk | Do you have cab ribeye? Which pack sizes, and at what price?
-burger buns | none | as typed, then the line
-baby back ribs | ~ short-rib | as typed, then the line
-usda prime | none | as typed, then the line
-Tyson, Tyson chicken wings | = tyson | as typed, then the line
-t | = tenderloin brisket tomahawk ribeye tri-tip t-bone tyson | as typed, then the line
-b | = brisket patties short-rib | as typed, then the line
-be | = patties | as typed, then the line
-ri | = ribeye rib-roast short-rib | as typed, then the line
-do you deliver brisket to saipan? | = brisket; on Saipan; see office | as typed
-what time do you open? | none; see office | as typed
-cookies and cream ice cream | ~ dreyers | Do you have cookies and cream ice cream from Dreyer’s? Which pack sizes, and at what price?
-turkey burger | none | as typed, then the line
-bacon cheeseburger | = patties | as typed, then the line
-ribeye 1 1/2 inch thick | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-brisket for 40 people | = brisket | as typed, then the line
-milk 2% | ~ pauls california-sunshine | Do you have milk 2% from Pauls? Which pack sizes, and at what price?
-hereford ribeye | = hereford ribeye rib-roast; ~ tomahawk | as typed, then the line
-CHICKEN WINGS | ~ tyson | Do you have CHICKEN WINGS from Tyson? Which pack sizes, and at what price?
-NY STRIP | = strip | Do you have NY STRIP? Which pack sizes, and at what price?
-who are you | none | as typed
-asdf chicken | ~ tyson | as typed, then the line
-12 pack hot dogs | ~ nathans | as typed, then the line
-boneless short ribs 10 lb case | = short-rib | as typed
-who sells spam | ~ hormel | as typed
-mac and cheese | ~ kraft | Do you have mac and cheese from Kraft? Which pack sizes, and at what price?
-macaroni | none | as typed, then the line
-spare ribs | ~ short-rib | as typed, then the line
-ice cream sandwich | none | as typed, then the line
-hawaii | = hawaii-water | as typed, then the line
-steak and eggs | ~ ribeye strip t-bone tomahawk tenderloin | as typed, then the line
-ribeye & t-bone | = ribeye rib-roast t-bone; ~ tomahawk | as typed, then the line
-salt and pepper | none | as typed, then the line
-beef for kelaguen | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-chicken for kelaguen | ~ tyson | as typed, then the line
-sweet potato fries | ~ simplot | Do you have sweet potato fries from Simplot? Which pack sizes, and at what price?
-sweet potato | none | as typed, then the line
-chicken feet | none | as typed, then the line
-tomahawk $$$ | = tomahawk | as typed, then the line
-usda prime ribeye | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-two bone tomahawk 40 oz | = tomahawk | as typed, then the line
-2-bone tomahawk | = tomahawk | Do you have 2-bone tomahawk? Which pack sizes, and at what price?
-one bone tomahawk | = tomahawk | Do you have one bone tomahawk? Which pack sizes, and at what price?
-bone-in tomahawk | = tomahawk | Do you have bone-in tomahawk? Which pack sizes, and at what price?
-do you have treet? | none | as typed
-how much is brisket? | = brisket | as typed
-how much is brisket per lb | = brisket | as typed
-need rice by Friday | none | as typed
-need 2 cases of brisket by Friday | = brisket | as typed
-brisket, ribeye | = brisket ribeye rib-roast; ~ tomahawk | as typed, then the line
-brisket and fries | = brisket; ~ simplot | as typed, then the line
-chicken wings and fries | ~ tyson simplot | as typed, then the line
-tomahawk saipan | = tomahawk; on Saipan | as typed, then the line
-delivery | none; see office | as typed, then the line
-do you deliver? | none; see office | as typed
-are you hiring | none; see office | as typed
-12 buns | none | as typed, then the line
-beef patties 1/3 lb | = patties | as typed, then the line
-quarter pounder patties | = patties | as typed, then the line
-80/20 beef patties | = patties | as typed, then the line
-24 bottles of water | ~ hawaii-water | I need 24 bottles of water. Which pack sizes do you have, and at what price?
-1 case of spam | ~ hormel | I need 1 case of spam from Hormel. Which pack sizes do you have, and at what price?
-halal brisket | none; can't tell | as typed, then the line
-gluten free chicken nuggets | none; can't tell | as typed, then the line
-vegan burger | none; can't tell | as typed, then the line
-ore-ida fries | ~ simplot | as typed, then the line
-perdue chicken | ~ tyson | as typed, then the line
-coke | none | as typed, then the line
-french toast | none | as typed, then the line
-brisket for tacos | = brisket | as typed, then the line
-brisket tacos | = brisket | as typed, then the line
-beef stew | none | as typed, then the line
-brisket rub | ~ brisket | as typed, then the line
-brisket sauce | ~ brisket | as typed, then the line
-wagyu ribeye | ~ ribeye | as typed, then the line
-tyson fries | = tyson; ~ simplot | Do you have Tyson fries? Which pack sizes, and at what price?
-kraft paper bags | none | as typed, then the line
-tomahawk ribeye | = tomahawk ribeye | Do you have tomahawk ribeye? One bone or two? Which pack sizes, and at what price?
-smoked salmon | none | as typed, then the line
-porterhouse | ~ t-bone | as typed, then the line
-sirloin | none | as typed, then the line
-chicken broth | none | as typed, then the line
-ice cream cones | none | as typed, then the line
-strawberry milk | ~ pauls california-sunshine | Do you have strawberry milk from Pauls? Which pack sizes, and at what price?
-evaporated milk | none | as typed, then the line
-fish burger | none | as typed, then the line
-5 tomahawks | = tomahawk | as typed, then the line
-xyzzy | none | as typed, then the line
-prime rib bone in | = rib-roast | Do you have prime rib bone in? Which pack sizes, and at what price?
-hot dogs with buns | ~ nathans | as typed, then the line
-certified angus beef brisket | = brisket cab | Do you have Certified Angus Beef® brisket? Which pack sizes, and at what price?
-a5 wagyu | none | as typed, then the line
-wings | ~ tyson | Do you have wings from Tyson? Which pack sizes, and at what price?
-tomahawk, two bone, saipan | = tomahawk; on Saipan | as typed, then the line
-frozen | none | as typed, then the line
-loco moco patties | = patties | as typed, then the line
-boneless ribeye roast 8 lb | = rib-roast | as typed, then the line
-do you guys sell tri tip and how much is it | = tri-tip | as typed
-steak for party | ~ ribeye strip t-bone tomahawk tenderloin | as typed, then the line
-do you carry prime rib for christmas | = rib-roast | as typed
-two bone tomahawk, 45 oz | = tomahawk | as typed, then the line
-double bone tomahawk | = tomahawk | Do you have double bone tomahawk? Which pack sizes, and at what price?
-boneless short ribs, 3 cases | = short-rib | as typed, then the line
-6 cans of spam | ~ hormel | I need 6 cans of spam from Hormel. Which pack sizes do you have, and at what price?
-case of 24 hawaii water | = hawaii-water | as typed, then the line
-454g ribeye | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-454 g ribeye | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-16 lb brisket | = brisket | as typed, then the line
-16 pounds of brisket | = brisket | I need 16 pounds of brisket. Which pack sizes do you have, and at what price?
-quarter pound patties | = patties | as typed, then the line
-pauls whole milk 1 gallon | = pauls; ~ california-sunshine | as typed, then the line
-soy milk | none | as typed, then the line
-almond milk | none | as typed, then the line
-beef sausage | ~ saags | Do you have beef sausage from Saag’s? Which pack sizes, and at what price?
-chorizo | none | as typed, then the line
-chamorro sausage | none | as typed, then the line
-turkey hot dogs | ~ nathans | as typed, then the line
-corn dogs | none | as typed, then the line
-lamb chops | none | as typed, then the line
-pork chops | none | as typed, then the line
-veal | none | as typed, then the line
-beef jerky | none | as typed, then the line
-beef broth | none | as typed, then the line
-beef tongue | none | as typed, then the line
-flank steak | none | as typed, then the line
-skirt steak | none | as typed, then the line
-picanha | none | as typed, then the line
-steak knives | none | as typed, then the line
-steak fries | ~ simplot | Do you have steak fries from Simplot? Which pack sizes, and at what price?
-steak sauce | none | as typed, then the line
-soy sauce | none | as typed, then the line
-ground chicken | ~ tyson | Do you have ground chicken from Tyson? Which pack sizes, and at what price?
-ground turkey | none | as typed, then the line
-fried chicken | ~ tyson | Do you have fried chicken from Tyson? Which pack sizes, and at what price?
-chicken soup | ~ tyson | as typed, then the line
-hash browns | ~ simplot | Do you have hash browns from Simplot? Which pack sizes, and at what price?
-tater tots | ~ simplot | Do you have tater tots from Simplot? Which pack sizes, and at what price?
-onion rings | none | as typed, then the line
-potato chips | none | as typed, then the line
-potato salad | none | as typed, then the line
-ranch dressing | ~ kraft | Do you have ranch dressing from Kraft? Which pack sizes, and at what price?
-cream cheese | ~ kraft | Do you have cream cheese from Kraft? Which pack sizes, and at what price?
-cheesecake | none | as typed, then the line
-sour cream | none | as typed, then the line
-whipped cream | none | as typed, then the line
-coconut water | none | as typed, then the line
-sparkling water | none | as typed, then the line
-water bottles | ~ hawaii-water | Do you have water bottles from Hawaii Water? Which pack sizes, and at what price?
-pepperoni pizza | none | as typed, then the line
-pepperoni | ~ hormel | Do you have pepperoni from Hormel? Which pack sizes, and at what price?
-breakfast sausage | ~ saags | Do you have breakfast sausage from Saag’s? Which pack sizes, and at what price?
-bratwurst | ~ saags | Do you have bratwurst from Saag’s? Which pack sizes, and at what price?
-deli ham | ~ hormel | Do you have deli ham from Hormel? Which pack sizes, and at what price?
-kosher brisket | none; can't tell | as typed, then the line
-grass fed ribeye | = ribeye rib-roast; ~ tomahawk; can't tell | as typed, then the line
-organic milk | ~ pauls california-sunshine; can't tell | as typed, then the line
-sugar free ice cream | ~ dreyers; can't tell | as typed, then the line
-is your chicken halal? | none; can't tell | as typed
-oscar mayer hot dogs | ~ nathans | as typed, then the line
-foremost milk | ~ pauls california-sunshine | as typed, then the line
-velveeta | none | as typed, then the line
-costco | none | as typed, then the line
-tacos | none | as typed, then the line
-lumpia | none | as typed, then the line
-burger | = patties | Do you have burger? Which pack sizes, and at what price?
-smash burgers | = patties | as typed, then the line
-hamburger | = patties | Do you have hamburger? Which pack sizes, and at what price?
-meatballs | ~ patties | as typed, then the line
-paper plates | none | as typed, then the line
-gloves | none | as typed, then the line
-cooking oil | none | as typed, then the line
-butter | none | as typed, then the line
-peanut butter | none | as typed, then the line
-bagels | none | as typed, then the line
-hawaiian rolls | none | as typed, then the line
-catering | none; see office | as typed, then the line
-what is the minimum order | none; see office | as typed
-can i open an account | none; see office | as typed
-where are you located | none; see office | as typed
-phone number | none; see office | as typed, then the line
-steak | ~ ribeye strip t-bone tomahawk tenderloin | as typed, then the line
-roast | ~ rib-roast tenderloin brisket | as typed, then the line
-meat | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-angus beef | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib | Which Certified Angus Beef® products do you have, in what pack sizes, and at what price?
-black angus ribeye | = ribeye rib-roast cab; ~ tomahawk | Do you have black angus ribeye? Which pack sizes, and at what price?
-hereford beef | = hereford | Do you have Hereford beef? Which pack sizes, and at what price?
-rib-eye steak 12oz | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-frozen tri tip | = tri-tip | as typed, then the line
-smoked sausage | ~ saags | Do you have smoked sausage from Saag’s? Which pack sizes, and at what price?
-tenderloin and ribeye and t bone | = tenderloin ribeye rib-roast t-bone; ~ tomahawk | as typed
-wellington for 12 people | = tenderloin | as typed, then the line
-kalbi short ribs | = short-rib | as typed, then the line
-la galbi | = strip tri-tip; ~ short-rib | as typed, then the line
-short ribs flanken cut | = short-rib | as typed, then the line
-whole brisket 14 lb need by thursday | = brisket | as typed
-tyson nuggets 5 lb bag | = tyson | as typed, then the line
-simplot fries 6/5 lb | = simplot | as typed, then the line
-nathans 8 ct | = nathans | as typed, then the line
-kraft american cheese 120 slices | = kraft | as typed, then the line
-hormel bacon 15 lb case price | = hormel | as typed
-need rice by friday | none | as typed
-ribeye steak | = ribeye rib-roast; ~ tomahawk | Do you have ribeye steak? Which pack sizes, and at what price?
-brisket for friday | = brisket | as typed, then the line
-beef wellington for 12 | = tenderloin | as typed, then the line
-brisket, 10 lb, for tacos | = brisket | as typed, then the line
-tyson wings 5 lb bag for party | = tyson | as typed
-hawaii water for wedding | = hawaii-water | as typed, then the line
-tyson for party | = tyson | as typed, then the line
-bone in tenderloin | = tenderloin | Do you have bone in tenderloin? Which pack sizes, and at what price?
-tenderloin tips | = tenderloin | as typed, then the line
-burnt ends | none | as typed, then the line
-corned beef brisket | ~ brisket | as typed, then the line
-kraft parmesan | = kraft | Do you have Kraft parmesan? Which pack sizes, and at what price?
-hormel chili | = hormel | as typed, then the line
-canned chili | none | as typed, then the line
-tyson chicken strips 5lb | = tyson | as typed, then the line
-popcorn chicken | ~ tyson | Do you have popcorn chicken from Tyson? Which pack sizes, and at what price?
-chicken thighs boneless skinless | ~ tyson | as typed, then the line
-curly fries | ~ simplot | Do you have curly fries from Simplot? Which pack sizes, and at what price?
-nathan's skinless franks | = nathans | Do you have Nathan’s skinless franks? Which pack sizes, and at what price?
-frankfurters | ~ nathans | Do you have frankfurters from Nathan’s? Which pack sizes, and at what price?
-chocolate ice cream 3 gallon tub | ~ dreyers | as typed
-ice | none | as typed, then the line
-bottled water 40 pack | ~ hawaii-water | as typed, then the line
-chocolate milk | ~ pauls california-sunshine | Do you have chocolate milk from Pauls? Which pack sizes, and at what price?
-milkshake | none | as typed, then the line
-tomahawk chop | = tomahawk | Do you have tomahawk chop? One bone or two? Which pack sizes, and at what price?
-tomahawk pork chop | ~ tomahawk | as typed, then the line
-rib eye cap | ~ ribeye | as typed, then the line
-denver steak | none | as typed, then the line
-steakhouse fries | ~ simplot | Do you have steakhouse fries from Simplot? Which pack sizes, and at what price?
-do you have any tri tip in stock today | = tri-tip | as typed
-can I get a quote on 20 cases of beef patties | = patties | as typed
-strip steaks 10 oz portion cut | = strip | as typed
-briket flat | = brisket | as typed, then the line
-point cut brisket | = brisket | as typed, then the line
-beef cheeks | none | as typed, then the line
-smoked turkey | none | as typed, then the line
-pampanga's best longanisa hamonado | = pampangas | Do you have Pampanga’s Best longanisa hamonado? Which pack sizes, and at what price?
-pork tocino | ~ pampangas | as typed, then the line
-saag's andouille | = saags | as typed, then the line
-impossible burger | none | as typed, then the line
-lactose free milk | none; can't tell | as typed, then the line
-sysco | none | as typed, then the line
-trash bags | none | as typed, then the line
-sliced cheese for burgers | ~ kraft | as typed, then the line
-ribeye for 50 guests on saturday | = ribeye rib-roast; ~ tomahawk | as typed
-prime rib roast bone-in 7 bone | = rib-roast | Do you have prime rib roast bone-in 7 bone? Which pack sizes, and at what price?
-brisket, 2 cases, and fries | = brisket; ~ simplot | as typed, then the line
-tomahawk, two bone, 10 cases, for a wedding | = tomahawk | as typed
-brisket for tacos and burritos | = brisket | as typed, then the line
-chuck | none | as typed, then the line
-flank | none | as typed, then the line
-tinaktak | none | as typed, then the line
-bbq short ribs | = short-rib | as typed, then the line
-hot link | ~ saags | Do you have hot link from Saag’s? Which pack sizes, and at what price?
-hot links | ~ saags | Do you have hot links from Saag’s? Which pack sizes, and at what price?
-roast beef | none | as typed, then the line
-estufao | none | as typed, then the line
-dairy | ~ pauls california-sunshine | Do you have dairy from Pauls? Which pack sizes, and at what price?
-skirt | none | as typed, then the line
-yogurt | none | as typed, then the line
-tomahwk | = tomahawk | Do you have tomahawk? One bone or two? Which pack sizes, and at what price?
-tysson | = tyson | Which Tyson products do you have, in what pack sizes, and at what price?
-bbq ribs | = short-rib ribeye rib-roast; ~ tomahawk | as typed, then the line
-bbq chicken | ~ tyson | Do you have bbq chicken from Tyson? Which pack sizes, and at what price?
-kalbi short rib | = short-rib | as typed, then the line
-nuggets | ~ tyson | Do you have nuggets from Tyson? Which pack sizes, and at what price?
-short ribs for bbq | = short-rib | as typed, then the line
-chuk | none | as typed, then the line
-chiken | none | as typed, then the line
-bacn | none | as typed, then the line
-tepanyaki | = ribeye | Do you have ribeye for teppanyaki? Which pack sizes, and at what price?
-simplt fries | = simplot | Do you have Simplot fries? Which pack sizes, and at what price?
-bourgignon | = short-rib | Do you have short rib for bourguignon? Bone-in or boneless? Which pack sizes, and at what price?
-beef knives | none | as typed, then the line
-beef shank | none | as typed, then the line
-tenderloin for 80 plates | = tenderloin | as typed, then the line
-ribeye roast bone in 6 lb | = rib-roast | as typed
-tyson drumsticks 40 lb case | = tyson | as typed, then the line
-crinkle cut fries | ~ simplot | Do you have crinkle cut fries from Simplot? Which pack sizes, and at what price?
-simplot tater gems | = simplot | as typed, then the line
-lobster tail | none | as typed, then the line
-short ribs korean style | = short-rib | as typed, then the line
-hormel pepperoni sliced | = hormel | Do you have Hormel pepperoni sliced? Which pack sizes, and at what price?
-turkey bacon | ~ hormel | Do you have turkey bacon from Hormel? Which pack sizes, and at what price?
-nathans | = nathans | Do you have Nathan’s famous hotdogs? Which pack sizes, and at what price?
-hereford steaks | = hereford | Do you have Hereford steaks? Which pack sizes, and at what price?
-kraft cheddar 5 lb loaf | = kraft | as typed, then the line
-vanilla ice cream bulk tub | ~ dreyers | as typed, then the line
-gatorade | none | as typed, then the line
-beef tomahawk saipan friday | = tomahawk; on Saipan | as typed, then the line
-brisket burnt ends | = brisket | as typed, then the line
-frozen beef patties 6 oz | = patties | as typed, then the line
-prime brisket | = brisket | as typed, then the line
-choice strip loin | = strip | as typed, then the line
-loco moco gravy | none | as typed, then the line
-fish sticks | none | as typed, then the line
-canned corned beef | none | as typed, then the line
-smoked ham | ~ hormel | as typed, then the line
-pork sausage patties | ~ saags | as typed, then the line
-2% milk gallon | ~ pauls california-sunshine | as typed, then the line
-dreyers cookie dough 3 gal | = dreyers | as typed, then the line
-case price tri tip | = tri-tip | as typed, then the line
-chicken cordon bleu | ~ tyson | as typed, then the line
-wholesale rice 50 lb bag | none | as typed, then the line
-beef wellingtons | = tenderloin | Do you have tenderloin for beef Wellington? Which pack sizes, and at what price?
-steak for grilling | ~ ribeye strip t-bone tomahawk tenderloin | as typed, then the line
-hawaii water 5 gallon | = hawaii-water | as typed, then the line
-tri tip and brisket | = tri-tip brisket | as typed, then the line
-teppanyaki beef | = ribeye | as typed, then the line
-saags pastrami | = saags | as typed, then the line
-hot dogs bulk 200 count | ~ nathans | as typed, then the line
-kosher hot dogs | none; can't tell | as typed, then the line
-heinz ketchup | none | as typed, then the line
-beef ribs for bbq | = short-rib; ~ ribeye rib-roast tomahawk | as typed, then the line
-brisket for Saipan | = brisket; on Saipan | as typed, then the line
-tenderloin for hotel in Tumon | = tenderloin; on Guam | as typed, then the line
-can you deliver ribeye to Tumon every tuesday | = ribeye rib-roast; ~ tomahawk; on Guam; see office | as typed
-need brisket every week, about 5 cases | = brisket | as typed
-what sizes do tomahawks come in | = tomahawk | as typed
-is the brisket choice or prime | = brisket | as typed
-do you sell to the public | none; see supply | as typed
-choice ribeye lip on | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-may brisket ba kayo | = brisket | as typed
-20 pcs tomahawk for december 31 | = tomahawk | as typed
-need 100 lbs of brisket for a wedding on jan 5 | = brisket | as typed
-need brisket for 12/31 | = brisket | as typed
-50 lb brisket 12/31/26 | = brisket | as typed, then the line
-brisket by January 15 | = brisket | as typed, then the line
-10 lbs of tri-tip by Jan 15 | = tri-tip | as typed
-brisket by 1/15 | = brisket | as typed, then the line
-How much is ribeye per pound? | = ribeye rib-roast; ~ tomahawk | as typed
-40 lbs tenderloin | = tenderloin | I need 40 lbs of tenderloin. Which pack sizes do you have, and at what price?
-5 cases tyson wings and 3 cases fries | = tyson; ~ simplot | as typed
-2 cases of brisket by friday | = brisket | as typed
-2 cases of brisket | = brisket | I need 2 cases of brisket. Which pack sizes do you have, and at what price?
-what brands of beef do you carry | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed
-foster farms chicken | ~ tyson | as typed, then the line
-katne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-katne guaka | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-karne ng baka | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-kåtne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-May manok ba kayo? | ~ tyson | as typed
-manok | ~ tyson | Do you have manok from Tyson? Which pack sizes, and at what price?
-mannok | ~ tyson | Do you have mannok from Tyson? Which pack sizes, and at what price?
-baka | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-guaka | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-gatas | ~ pauls california-sunshine | Do you have gatas from Pauls? Which pack sizes, and at what price?
-baboy | ~ hormel pampangas | Do you have baboy from Hormel? Which pack sizes, and at what price?
-babui | ~ hormel pampangas | Do you have babui from Hormel? Which pack sizes, and at what price?
-kaldereta | none | as typed, then the line
-guihan | none | as typed, then the line
-uhang | none | as typed, then the line
-hineksa | none | as typed, then the line
-lengua | none | as typed, then the line
-liempo | none | as typed, then the line
-tapsilog | none | as typed, then the line
-pork adobo | ~ hormel pampangas | as typed, then the line
-kelaguen mannuk | ~ tyson | as typed, then the line
-kraft paper | none | as typed, then the line
-halal chicken | none; can't tell | as typed, then the line
-dairy free ice cream | none; can't tell | as typed, then the line
-no pork sausage | none; can't tell | as typed, then the line
-Beef Wellington | = tenderloin | Do you have tenderloin for beef Wellington? Which pack sizes, and at what price?
-tri-tip | = tri-tip | Do you have tri-tip? Which pack sizes, and at what price?
-brikset | = brisket | Do you have brisket? Which pack sizes, and at what price?
-rib-eye | = ribeye rib-roast; ~ tomahawk | Do you have rib-eye? Which pack sizes, and at what price?
-ribye | = ribeye rib-roast; ~ tomahawk | Do you have ribeye? Which pack sizes, and at what price?
-Tyosn | = tyson | Which Tyson products do you have, in what pack sizes, and at what price?
-2 cases of ribeye for Saipan by Friday | = ribeye rib-roast; ~ tomahawk; on Saipan | as typed
-Do you deliver to Saipan? | none; on Saipan; see office | as typed
-Can I get 2 cases of brisket in Saipan by Friday? | = brisket; on Saipan | as typed
-boneless short rib | = short-rib | Do you have boneless short rib? Which pack sizes, and at what price?
-ny strip | = strip | Do you have ny strip? Which pack sizes, and at what price?
-Nathan's | = nathans | Do you have Nathan’s famous hotdogs? Which pack sizes, and at what price?
-Purefoods | none | as typed, then the line
-dreyrs | = dreyers | Which Dreyer’s products do you have, in what pack sizes, and at what price?
-tison | = tyson | Which Tyson products do you have, in what pack sizes, and at what price?
-Do you have boneless ribeye? | = ribeye rib-roast; ~ tomahawk | Do you have boneless ribeye? Which pack sizes, and at what price?
-How much for 5 cases of brisket? | = brisket | as typed
-Do you deliver brisket to Saipan? | = brisket; on Saipan; see office | as typed
-3 cases ribeye tomorrow | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-10 cases patties ASAP | = patties | as typed, then the line
-40 lbs tenderloin by Friday | = tenderloin | as typed, then the line
-5 cases brisket and 3 cases ribeye | = brisket ribeye rib-roast; ~ tomahawk | as typed
-Need 10 cases Tyson chicken for Jan 15 | = tyson | as typed
-hot dog | ~ nathans | Do you have hot dog from Nathan’s? Which pack sizes, and at what price?
-chicken thighs 40 lb case | ~ tyson | as typed, then the line
-do you carry wagyu tomahawk | ~ tomahawk | as typed
-5 cases of tyson | = tyson | as typed, then the line
-a case of spam | ~ hormel | I need a case of spam from Hormel. Which pack sizes do you have, and at what price?
-BRISKET | = brisket | Do you have brisket? Which pack sizes, and at what price?
-2 cases t bones | = t-bone | I need 2 cases of t bones. Which pack sizes do you have, and at what price?
-beef patties 80/20 | = patties | as typed, then the line
-brisket Jan 15 | = brisket | as typed, then the line
-15 Jan brisket | = brisket | as typed, then the line
-december 31 ribeye | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-ribeye 12/31 | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-tenderloin 12/31/26 | = tenderloin | as typed, then the line
-tomahawk 1/15 | = tomahawk | as typed, then the line
-Jan 15 | none | as typed, then the line
-december 31 | none | as typed, then the line
-12/31 | none | as typed, then the line
-12/31/26 | none | as typed, then the line
-1/15 | none | as typed, then the line
-by the 5th | none | as typed, then the line
-brisket by the 5th | = brisket | as typed, then the line
-Tyson foster farms chicken | = tyson | as typed, then the line
-Hormel pork adobo | = hormel; ~ pampangas | as typed, then the line
-Tyson chicken kelaguen | = tyson | as typed, then the line
-do you sell to the public? | none; see supply | as typed
-tenderloin for 300 people | = tenderloin | as typed, then the line
-brisket without shells | = brisket | as typed, then the line
-brisket contain peanuts | none; can't tell | as typed, then the line
-Certified Angus Beef | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib | Which Certified Angus Beef® products do you have, in what pack sizes, and at what price?
-Saag's smoked | = saags | as typed, then the line
-2% milk | ~ pauls california-sunshine | Do you have 2% milk from Pauls? Which pack sizes, and at what price?
-vegan | none; can't tell | as typed, then the line
-turkey brisket | none | as typed, then the line
-2 packs hot dogs | ~ nathans | I need 2 packs of hot dogs from Nathan’s. Which pack sizes do you have, and at what price?
-1 pack hot dogs | ~ nathans | as typed, then the line
-can of spam | ~ hormel | as typed
-cans of spam | ~ hormel | as typed, then the line
-cheeseburger | = patties | as typed, then the line
-peanut allergy | none; can't tell | as typed, then the line
-no salt added bacon | ~ hormel; can't tell | as typed, then the line
-merlot | none | as typed, then the line
-hours | none; see office | as typed, then the line
-address | none; see office | as typed, then the line
-do u have brisket | = brisket | Do you have brisket? Which pack sizes, and at what price?
-how much for a whole brisket | = brisket | as typed
-brisket for smoking | = brisket | as typed, then the line
-tenderloin for Christmas eve | = tenderloin | as typed, then the line
-filet mignon 6 oz | = tenderloin | as typed, then the line
-t bone steaks for grilling | = t-bone | as typed, then the line
-nystrip | = strip | Do you have nystrip? Which pack sizes, and at what price?
-NY steak bone in | = strip | Do you have NY steak bone in? Which pack sizes, and at what price?
-ribeye steaks boneless | = ribeye rib-roast; ~ tomahawk | Do you have ribeye steaks boneless? Which pack sizes, and at what price?
-bone-in ribeye roast | = rib-roast | Do you have bone-in ribeye roast? Which pack sizes, and at what price?
-rib roast 5 bones | = rib-roast | Do you have rib roast 5 bones? Which pack sizes, and at what price?
-two bone tomahawk for birthday | = tomahawk | as typed, then the line
-tomahawk with bone | = tomahawk | as typed, then the line
-3 boxes of beef patties | = patties | I need 3 boxes of beef patties. Which pack sizes do you have, and at what price?
-half a case of brisket | = brisket | I need half a case of brisket. Which pack sizes do you have, and at what price?
-12 lbs ground chuck | ~ patties | as typed, then the line
-short ribs for kare kare | = short-rib | as typed, then the line
-flanken short ribs | = short-rib | as typed, then the line
-tri tip whole untrimmed | = tri-tip | as typed, then the line
-beef for stew | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-Tyson drumsticks | = tyson | Do you have Tyson drumsticks? Which pack sizes, and at what price?
-chicken leg quarters | ~ tyson | Do you have chicken leg quarters from Tyson? Which pack sizes, and at what price?
-10 cases chicken leg quarters | ~ tyson | I need 10 cases of chicken leg quarters from Tyson. Which pack sizes do you have, and at what price?
-chicken nuggets for school lunch | ~ tyson | as typed, then the line
-frozen french fries | ~ simplot | Do you have frozen french fries from Simplot? Which pack sizes, and at what price?
-simplot hash browns 3 cases | = simplot | I need 3 cases of Simplot hash browns. Which pack sizes do you have, and at what price?
-american cheese slices | ~ kraft | Do you have american cheese slices from Kraft? Which pack sizes, and at what price?
-kraft ranch | = kraft | as typed, then the line
-spam lite | ~ hormel | Do you have spam lite from Hormel? Which pack sizes, and at what price?
-spam 25% less sodium | ~ hormel | as typed, then the line
-hormel pepperoni | = hormel | Do you have Hormel pepperoni? Which pack sizes, and at what price?
-longanisa and tocino | ~ pampangas | as typed, then the line
-sweet longganisa | ~ pampangas | Do you have sweet longganisa from Pampanga’s Best? Which pack sizes, and at what price?
-Saags hot links | = saags | Do you have Saag’s hot links? Which pack sizes, and at what price?
-hot dog 8 inch | ~ nathans | as typed, then the line
-uht milk 1 liter | ~ pauls california-sunshine | as typed, then the line
-pauls milk | = pauls; ~ california-sunshine | Do you have Pauls milk? Which pack sizes, and at what price?
-mango ice cream | ~ dreyers | Do you have mango ice cream from Dreyer’s? Which pack sizes, and at what price?
-dreyers vanilla 1.5 qt | = dreyers | as typed, then the line
-case of bottled water | ~ hawaii-water | as typed, then the line
-hereford corned beef by Feb 3 | = hereford | as typed
-Feb 14 tenderloin 20 lbs | = tenderloin | as typed, then the line
-prime rib for Dec 25 | = rib-roast | as typed, then the line
-gluten-free beef patties | none; can't tell | as typed, then the line
-is spam halal | none; can't tell | as typed
-nut allergy ice cream | none; can't tell | as typed, then the line
-venison | none | as typed, then the line
-mahi mahi fillet | none | as typed, then the line
-canned tuna | none | as typed, then the line
-bean sprouts | none | as typed, then the line
-do you ship to Rota | none; see office | as typed
-brisket to Tinian next week | = brisket | as typed, then the line
-can i pick up on Saturday | none; see office | as typed
-magkano ang brisket | = brisket | as typed
-kao guaha katne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed
-beef patties, buns and cheese | = patties; ~ kraft | as typed, then the line
-milk allergy ice cream | none; can't tell | as typed, then the line
-peanut free chicken | none; can't tell | as typed, then the line
-no dairy | none; can't tell | as typed, then the line
-pork free | none; can't tell | as typed, then the line
-pork-free sausage | none; can't tell | as typed, then the line
-shrimp free noodles | none; can't tell | as typed, then the line
-fish free | none; can't tell | as typed, then the line
-no shellfish | none; can't tell | as typed, then the line
-without shellfish | none; can't tell | as typed, then the line
-avoid shellfish | none; can't tell | as typed, then the line
-no fish | none; can't tell | as typed, then the line
-no seafood | none; can't tell | as typed, then the line
-no meat | none; can't tell | as typed, then the line
-avoid milk | none; can't tell | as typed, then the line
-anything but shrimp | none; can't tell | as typed, then the line
-shrimp alergy | none; can't tell | as typed, then the line
-anaphylaxis to shrimp | none; can't tell | as typed, then the line
-walang baboy | none; can't tell | as typed, then the line
-walang gatas | none; can't tell | as typed, then the line
-no peanuts in cookies | none; can't tell | as typed, then the line
-no eggs in the pasta | none; can't tell | as typed, then the line
-halal pork | none; can't tell | as typed, then the line
-kosher pork | none; can't tell | as typed, then the line
-alergic to eggs | none; can't tell | as typed, then the line
-allergic to eggs and milk | none; can't tell | as typed, then the line
-halaal beef | none; can't tell | as typed, then the line
-hallal chicken | none; can't tell | as typed, then the line
-i dont eat pork | none; can't tell | as typed, then the line
-I don’t eat pork or beef | none; can't tell | as typed
-nut free wedding cake | none; can't tell | as typed, then the line
-carrot cake no tree nuts | none; can't tell | as typed, then the line
-gluten intolerance | none; can't tell | as typed, then the line
-lactose intolerant | none; can't tell | as typed, then the line
-vegan chili | none; can't tell | as typed, then the line
-vegitarian | none; can't tell | as typed, then the line
-gluten free pasta | none; can't tell | as typed, then the line
-glutenfree | none; can't tell | as typed, then the line
-w/o soy | none; can't tell | as typed, then the line
-without soy | none; can't tell | as typed, then the line
-free of nuts | none; can't tell | as typed, then the line
-dairy and egg free | none; can't tell | as typed, then the line
-eggless mayo | none; can't tell | as typed, then the line
-Is item 000826 gluten free? | none; can't tell | as typed
-allergens in fish sticks | none; can't tell | as typed, then the line
-cookies with no nuts or eggs for Friday | none; can't tell | as typed
-celliac | none; can't tell | as typed, then the line
-can’t have dairy | none; can't tell | as typed
-plant-based milk | none; can't tell | as typed, then the line
-veggie burger | none; can't tell | as typed, then the line
-nothing with nuts, no nuts please | none; can't tell | as typed
-non-dairy creamer | none; can't tell | as typed, then the line
-sesame free | none; can't tell | as typed, then the line
-soup without any added msg | none; can't tell | as typed, then the line
-10 cases of chicken, no pork | none; can't tell | as typed
-pork free hot links | none; can't tell | as typed, then the line
-卵アレルギー | none; can't tell | as typed, then the line
-グルテンフリー | none; can't tell | as typed, then the line
-ナッツ抜き | none; can't tell | as typed, then the line
-no babui | none; can't tell | as typed, then the line
-beef free | none; can't tell | as typed, then the line
-chicken by Friday, free delivery | ~ tyson; see office | as typed, then the line
-free delivery | none; see office | as typed, then the line
-free range eggs | none | as typed, then the line
-no 10 can tomatoes | none | as typed, then the line
-no. 5126 | none | as typed, then the line
-we have no more beef | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
-no eggs left, need 5 cases | none | as typed
-need 5 cases of eggs, no rush | none | as typed
-fat free milk | ~ pauls california-sunshine | as typed, then the line
-sugar free syrup | none; can't tell | as typed, then the line
-caffeine free diet coke | none | as typed, then the line
-salt free | none | as typed, then the line
-no salt added corn | none; can't tell | as typed, then the line
-boneless chicken | ~ tyson | as typed, then the line
-skinless chicken | ~ tyson | Do you have skinless chicken from Tyson? Which pack sizes, and at what price?
-seedless watermelon | none | as typed, then the line
-duty free | none | as typed, then the line
-las vegas | none | as typed, then the line
-energy drink | none | as typed, then the line
-need shrimp and crab | none | as typed
-milk and eggs | ~ pauls california-sunshine | as typed, then the line
-not frozen chicken? | ~ tyson | as typed
-do you sell pork? | ~ hormel pampangas | Do you have pork from Hormel? Which pack sizes, and at what price?
-beef, chicken, pork 10 cases each | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab; ~ tyson hormel pampangas | as typed
-alcohol wipes | none | as typed, then the line
-なし | none | as typed, then the line
-梨 | none | as typed, then the line
-low fat milk | ~ pauls california-sunshine | Do you have low fat milk from Pauls? Which pack sizes, and at what price?
-stainless pan | none | as typed, then the line
-wireless | none | as typed, then the line
-cheese pizza | none | as typed, then the line
-can't find corned beef | none | as typed
-do not deliver to Tumon | none; on Guam; see office | as typed
-free chicken sample | ~ tyson; see office | as typed, then the line
-chicken but not today | ~ tyson | as typed, then the line
-notebook | none | as typed, then the line
-nonstick pan | none | as typed, then the line
-coffee creamer | none | as typed, then the line
-sin city | none | as typed, then the line
-does the brisket contain peanuts | none; can't tell | as typed
-is there pork in the hot dogs | none; can't tell | as typed
-brisket not ribeye | = brisket ribeye rib-roast; ~ tomahawk | as typed, then the line
-ribeye no bone | = ribeye rib-roast; ~ tomahawk | as typed, then the line
-no brisket today? | none; can't tell | as typed
-no, brisket please | none; can't tell | as typed, then the line
-fries no salt | ~ simplot; can't tell | as typed, then the line
-walang baboy na longganisa | none; can't tell | as typed, then the line
-wala bang baka | none | as typed, then the line
-chicken wings no sauce | none; can't tell | as typed, then the line
-milk and chocolate milk | ~ pauls california-sunshine | as typed, then the line
-2 cases milk and chocolate milk | ~ pauls california-sunshine | as typed
-eggs and egg rolls | none | as typed, then the line
-milk eggs butter | none | as typed, then the line
-milk/eggs/butter | ~ pauls california-sunshine | as typed, then the line
-brisket/ribeye | = brisket ribeye rib-roast; ~ tomahawk | as typed, then the line
-brisket ribeye | = brisket ribeye rib-roast; ~ tomahawk | as typed, then the line
-chicken wings 2 cases chicken thighs | ~ tyson | as typed
-chicken wings, nuggets | ~ tyson | as typed, then the line
-low sodium spam | ~ hormel; can't tell | Do you have low sodium spam from Hormel? Which pack sizes, and at what price?
-alergic to shrimp do you have brisket | none; can't tell | as typed
-beef hot dogs no pork | none; can't tell | as typed, then the line
-brisket without fries | none; can't tell | as typed, then the line
-no katne | none; can't tell | as typed, then the line
-porkless sausage | none; can't tell | as typed, then the line
-my kid is allergic to peanuts, any ice cream? | none; can't tell | as typed
-celiac safe fries | none; can't tell | as typed, then the line
-brisket no onions | none; can't tell | as typed, then the line
-we dont serve beef, got chicken? | ~ tyson | as typed
-vegetarian hot dogs | none; can't tell | as typed, then the line
-muslim friendly chicken | ~ tyson | as typed, then the line
-hindi halal ba ang beef | none; can't tell | as typed, then the line
-tomahawk/ribeye 5 cases | = tomahawk ribeye rib-roast | as typed, then the line
-bacon ham spam | ~ hormel | as typed, then the line
-2 cases wings 2 cases nuggets | ~ tyson | as typed
-20 lb strip loin | = strip | as typed, then the line
-three cases of tri tip | = tri-tip | I need three cases of tri tip. Which pack sizes do you have, and at what price?
-nathans hot dogs 6 inch | = nathans | as typed, then the line
-prime rib roast boneless | = rib-roast | Do you have prime rib roast boneless? Which pack sizes, and at what price?
-steak for steak night Friday | ~ ribeye strip t-bone tomahawk tenderloin | as typed, then the line
-is the milk fresh | ~ pauls california-sunshine | as typed
-hormel bacon for breakfast buffet | = hormel | as typed, then the line
-Dec 24 prime rib pickup | = rib-roast; see office | as typed, then the line
-order for 01/05 brisket | = brisket | as typed
-short rib 3 bone | = short-rib | Do you have short rib 3 bone? Which pack sizes, and at what price?
-grilled chicken breast | ~ tyson | as typed, then the line
-frozen corn | none | as typed, then the line
-sprite | none | as typed, then the line
-hash browns | ~ simplot | Do you have hash browns from Simplot? Which pack sizes, and at what price?
-do you supply schools | none | as typed
-saags bratwurst | = saags | Do you have Saag’s bratwurst? Which pack sizes, and at what price?
-cheddar cheese 5 lb block | ~ kraft | as typed, then the line
-kalbi for barbecue saturday | = strip tri-tip; ~ short-rib | as typed, then the line
-beef welington | = tenderloin | as typed, then the line
+Tenderloin | = tenderloin
+Brisket | = brisket
+Tomahawk | = tomahawk
+Beef patties | = patties
+Ribeye | = ribeye rib-roast + tomahawk
+Ribeye roast | = rib-roast
+Strip loin | = strip
+Tri-tip | = tri-tip
+T-bone | = t-bone
+Short rib | = short-rib
+Certified Angus Beef® | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+Simplot | = simplot
+Hereford | = hereford
+Pauls | = pauls
+California Sunshine Milk | = california-sunshine
+Tyson | = tyson
+Dreyer’s | = dreyers
+Kraft | = kraft
+Hormel Foods | = hormel
+Hawaii Water | = hawaii-water
+Pampanga’s Best | = pampangas
+Saag’s | = saags
+Nathan’s famous hotdogs | = nathans
+holiday tenderloin | = tenderloin
+beef wellington | = tenderloin
+wellington | = tenderloin
+smoked brisket | = brisket
+brisket on focaccia | = brisket
+muffuletta | = brisket
+tinala’ katne | = brisket
+tinala katne | = brisket
+tinalan katne | = brisket
+tinala' kåtne | = brisket
+tinala k atne | = brisket
+grilled tomahawk | = tomahawk
+two-bone tomahawk | = tomahawk
+2 bone tomahawk | ~ tomahawk
+loco moco | = patties
+loco-moco | = patties
+locomoco | = patties
+holiday rib roast | = rib-roast
+teppanyaki | = ribeye
+strip loin kalbi | = strip
+tri-tip kalbi | = tri-tip
+kalbi | = strip tri-tip + short-rib
+galbi | = strip tri-tip + short-rib
+t-bone over live fire | = t-bone
+short rib bourguignon | = short-rib
+beef bourguignon | = short-rib
+kelaguen | no video: Kelaguen; start from the ten
+beef kelaguen | no video: Kelaguen; start from the ten
+red rice | none; start from the ten
+kadon pika | no video: Kadon pika; start from the ten
+chicken kelaguen | ~ tyson
+finadene | none; start from the ten
+chamorro bbq | ~ brisket short-rib
+bbq | ~ brisket short-rib
+tenderloin | = tenderloin
+filet mignon | = tenderloin
+fillets | = tenderloin
+brisket | = brisket
+briskets | = brisket
+beef brisket | = brisket
+tomahawk | = tomahawk
+tomahawk steaks | = tomahawk
+beef patties | = patties
+beef patty | = patties
+burgers | = patties
+ground beef | ~ patties
+hamburger buns | none; start from the ten
+ribeye roast | = rib-roast
+ribeye | = ribeye rib-roast + tomahawk
+rib eye | = ribeye rib-roast + tomahawk
+rib-eyes | = ribeye rib-roast + tomahawk
+prime rib | = rib-roast
+ribeye steaks | = ribeye rib-roast + tomahawk
+strip loin | = strip
+NY strip | = strip
+New York strip | = strip
+striploin | = strip
+tri tip | = tri-tip
+tri-tips | = tri-tip
+tritip | = tri-tip
+t bones | = t-bone
+tbones | = t-bone
+short rib | = short-rib
+short ribs | = short-rib
+boneless short ribs | ~ short-rib
+bone in ribeye | ~ ribeye tomahawk rib-roast
+pork ribs | ~ short-rib
+beef ribs | = short-rib + ribeye rib-roast tomahawk
+beef | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+CAB | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+certified angus beef | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+simplot | = simplot
+hereford | = hereford
+pauls | = pauls
+Paul’s | = pauls
+tyson | = tyson
+dreyers | = dreyers
+kraft | = kraft
+hawaii water | = hawaii-water
+pampangas best | = pampangas
+saags | = saags
+Nathan's famous hotdogs | = nathans
+nathans hot dogs | ~ nathans
+milk | ~ pauls california-sunshine
+chicken | ~ tyson
+chicken wings | ~ tyson
+Tyson chicken | ~ tyson
+Tyson chicken wings | ~ tyson
+Tyson nuggets | ~ tyson
+ice cream | ~ dreyers
+fries | ~ simplot
+french fries | ~ simplot
+potatoes | ~ simplot
+corned beef | no video: Corned beef; start from the ten
+hereford corned beef | ~ hereford
+cheese | ~ kraft
+Kraft cheese | ~ kraft
+Spam | ~ hormel
+bacon | ~ hormel
+pork | ~ hormel pampangas
+tocino | ~ pampangas
+longganisa | ~ pampangas
+sausage | ~ saags
+hot dogs | ~ nathans
+water | ~ hawaii-water
+eggs | none; start from the ten
+rice | none; start from the ten
+shrimp | none
+salmon | none
+pork belly | none; start from the ten
+tofu | none; start from the ten
+wagyu | none
+briskit | = brisket
+brsiket | = brisket
+tenderlion | = tenderloin
+tomahwak | = tomahawk
+ribey | ~ ribeye rib-roast
+t-bon | ~ t-bone
+locco moco | = patties
+loco moko | = patties
+tinala katni | = brisket
+teppanyki | = ribeye
+tyosn | = tyson
+simplot fries | ~ simplot
+simplott | = simplot
+dreyers ice cream | ~ dreyers
+dryers | = dreyers
+hor mel | = hormel
+hormell | = hormel
+kraf | ~ kraft
+kraft singles | ~ kraft
+pampanga tocino | ~ pampangas
+hawaiian water | = hawaii-water
+beef patties 4 oz | ~ patties
+10 lb brisket | ~ brisket
+tuna | none
+ham | ~ hormel
+jam | none; start from the ten
+lamb | none
+crab | none
+oat milk | none; start from the ten
+beef hot dogs | ~ nathans
+rib | ~ short-rib ribeye rib-roast tomahawk
+frozen chicken | ~ tyson
+steaks | ~ ribeye strip t-bone tomahawk tenderloin
+burger patties | = patties
+chicken patties | ~ tyson
+beef short ribs | = short-rib
+short rib kalbi | = short-rib
+boneless | none; start from the ten
+filet | = tenderloin
+hot dog buns | none; start from the ten
+sandwich | ~ brisket
+turkey | none
+pork tenderloin | ~ tenderloin
+duck | none
+cabbage | none; start from the ten
+hot sauce | none; start from the ten
+tomohawk | = tomahawk
+tinalaktak | = brisket
+muffaletta | = brisket
+bourginon | = short-rib
+oxtail | no video: Oxtail; start from the ten
+bone in short rib | ~ short-rib
+short rib bone in | ~ short-rib
+kraft mac and cheese | ~ kraft
+hormel black label bacon | ~ hormel
+nathans beef hot dogs | ~ nathans
+dreyers vanilla ice cream | ~ dreyers
+tyson chicken wings case | ~ tyson
+ribeye price | ~ ribeye rib-roast tomahawk
+price of ribeye | ~ ribeye rib-roast tomahawk
+bone-in ribeye | ~ ribeye tomahawk rib-roast
+cab ribeye | = ribeye rib-roast cab + tomahawk
+burger buns | none; start from the ten
+baby back ribs | ~ short-rib
+usda prime | none; start from the ten
+Tyson, Tyson chicken wings | ~ tyson
+t | ~ tenderloin brisket tomahawk ribeye tri-tip t-bone tyson
+b | ~ brisket patties short-rib
+be | ~ patties
+ri | ~ ribeye rib-roast short-rib
+do you deliver brisket to saipan? | ~ brisket; on Saipan; see office
+what time do you open? | none; see office
+cookies and cream ice cream | ~ dreyers
+turkey burger | none
+bacon cheeseburger | ~ patties
+ribeye 1 1/2 inch thick | ~ ribeye rib-roast tomahawk
+brisket for 40 people | ~ brisket
+milk 2% | ~ pauls california-sunshine
+hereford ribeye | = hereford ribeye rib-roast + tomahawk
+CHICKEN WINGS | ~ tyson
+NY STRIP | = strip
+who are you | none; start from the ten
+asdf chicken | ~ tyson
+12 pack hot dogs | ~ nathans
+boneless short ribs 10 lb case | ~ short-rib
+who sells spam | ~ hormel
+mac and cheese | ~ kraft
+macaroni | none; start from the ten
+spare ribs | ~ short-rib
+ice cream sandwich | none; start from the ten
+hawaii | ~ hawaii-water
+steak and eggs | ~ ribeye strip t-bone tomahawk tenderloin
+ribeye & t-bone | = ribeye rib-roast t-bone + tomahawk
+salt and pepper | none; start from the ten
+beef for kelaguen | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+chicken for kelaguen | ~ tyson
+sweet potato fries | ~ simplot
+sweet potato | none; start from the ten
+chicken feet | none; start from the ten
+tomahawk $$$ | ~ tomahawk
+usda prime ribeye | ~ ribeye rib-roast tomahawk
+two bone tomahawk 40 oz | ~ tomahawk
+2-bone tomahawk | ~ tomahawk
+one bone tomahawk | ~ tomahawk
+bone-in tomahawk | ~ tomahawk
+do you have treet? | none; start from the ten
+how much is brisket? | ~ brisket
+how much is brisket per lb | ~ brisket
+need rice by Friday | none; start from the ten
+need 2 cases of brisket by Friday | ~ brisket
+brisket, ribeye | = brisket ribeye rib-roast + tomahawk
+brisket and fries | ~ brisket simplot
+chicken wings and fries | ~ tyson simplot
+tomahawk saipan | = tomahawk; on Saipan
+delivery | none; see office
+do you deliver? | none; see office
+are you hiring | none; see office
+12 buns | none; start from the ten
+beef patties 1/3 lb | ~ patties
+quarter pounder patties | ~ patties
+80/20 beef patties | ~ patties
+24 bottles of water | ~ hawaii-water
+1 case of spam | ~ hormel
+halal brisket | none; can't tell
+gluten free chicken nuggets | none; can't tell
+vegan burger | none; can't tell
+ore-ida fries | ~ simplot
+perdue chicken | ~ tyson
+coke | none
+french toast | none; start from the ten
+brisket for tacos | ~ brisket
+brisket tacos | ~ brisket
+beef stew | none; start from the ten
+brisket rub | ~ brisket
+brisket sauce | ~ brisket
+wagyu ribeye | ~ ribeye
+tyson fries | ~ tyson simplot
+kraft paper bags | none; start from the ten
+tomahawk ribeye | = tomahawk ribeye
+smoked salmon | none
+porterhouse | ~ t-bone
+sirloin | no video: Sirloin; start from the ten
+chicken broth | none; start from the ten
+ice cream cones | none; start from the ten
+strawberry milk | ~ pauls california-sunshine
+evaporated milk | none; start from the ten
+fish burger | none
+5 tomahawks | ~ tomahawk
+xyzzy | none; start from the ten
+prime rib bone in | ~ rib-roast
+hot dogs with buns | ~ nathans
+certified angus beef brisket | = brisket cab
+a5 wagyu | none
+wings | ~ tyson
+tomahawk, two bone, saipan | ~ tomahawk; on Saipan
+frozen | none; start from the ten
+loco moco patties | = patties
+boneless ribeye roast 8 lb | ~ rib-roast
+do you guys sell tri tip and how much is it | ~ tri-tip
+steak for party | ~ ribeye strip t-bone tomahawk tenderloin
+do you carry prime rib for christmas | ~ rib-roast
+two bone tomahawk, 45 oz | ~ tomahawk
+double bone tomahawk | ~ tomahawk
+boneless short ribs, 3 cases | ~ short-rib
+6 cans of spam | ~ hormel
+case of 24 hawaii water | ~ hawaii-water
+454g ribeye | ~ ribeye rib-roast tomahawk
+454 g ribeye | ~ ribeye rib-roast tomahawk
+16 lb brisket | ~ brisket
+16 pounds of brisket | ~ brisket
+quarter pound patties | ~ patties
+pauls whole milk 1 gallon | ~ pauls california-sunshine
+soy milk | none; start from the ten
+almond milk | none; start from the ten
+beef sausage | ~ saags
+chorizo | none; start from the ten
+chamorro sausage | none; start from the ten
+turkey hot dogs | ~ nathans
+corn dogs | none; start from the ten
+lamb chops | none
+pork chops | none; start from the ten
+veal | none
+beef jerky | none; start from the ten
+beef broth | none; start from the ten
+beef tongue | no video: Beef tongue; start from the ten
+flank steak | no video: Flank steak; start from the ten
+skirt steak | no video: Skirt steak; start from the ten
+picanha | no video: Picanha; start from the ten
+steak knives | none
+steak fries | ~ simplot
+steak sauce | none; start from the ten
+soy sauce | none; start from the ten
+ground chicken | ~ tyson
+ground turkey | none
+fried chicken | ~ tyson
+chicken soup | ~ tyson
+hash browns | ~ simplot
+tater tots | ~ simplot
+onion rings | none; start from the ten
+potato chips | none; start from the ten
+potato salad | none; start from the ten
+ranch dressing | ~ kraft
+cream cheese | ~ kraft
+cheesecake | none; start from the ten
+sour cream | none; start from the ten
+whipped cream | none; start from the ten
+coconut water | none; start from the ten
+sparkling water | none; start from the ten
+water bottles | ~ hawaii-water
+pepperoni pizza | none
+pepperoni | ~ hormel
+breakfast sausage | ~ saags
+bratwurst | ~ saags
+deli ham | ~ hormel
+kosher brisket | none; can't tell
+grass fed ribeye | ~ ribeye rib-roast tomahawk; can't tell
+organic milk | ~ pauls california-sunshine; can't tell
+sugar free ice cream | ~ dreyers; can't tell
+is your chicken halal? | none; can't tell
+oscar mayer hot dogs | ~ nathans
+foremost milk | ~ pauls california-sunshine
+velveeta | none
+costco | none
+tacos | none; start from the ten
+lumpia | none; start from the ten
+burger | = patties
+smash burgers | ~ patties
+hamburger | = patties
+meatballs | ~ patties
+paper plates | none
+gloves | none
+cooking oil | none; start from the ten
+butter | none; start from the ten
+peanut butter | none; start from the ten
+bagels | none; start from the ten
+hawaiian rolls | none; start from the ten
+catering | none; see office
+what is the minimum order | none; see office
+can i open an account | none; see office
+where are you located | none; see office
+phone number | none; see office
+steak | ~ ribeye strip t-bone tomahawk tenderloin
+roast | ~ rib-roast tenderloin brisket
+meat | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+angus beef | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+black angus ribeye | = ribeye rib-roast cab + tomahawk
+hereford beef | = hereford
+rib-eye steak 12oz | ~ ribeye rib-roast tomahawk
+frozen tri tip | ~ tri-tip
+smoked sausage | ~ saags
+tenderloin and ribeye and t bone | = tenderloin ribeye rib-roast t-bone + tomahawk
+wellington for 12 people | ~ tenderloin
+kalbi short ribs | = short-rib
+la galbi | = strip tri-tip + short-rib
+short ribs flanken cut | ~ short-rib
+whole brisket 14 lb need by thursday | ~ brisket
+tyson nuggets 5 lb bag | ~ tyson
+simplot fries 6/5 lb | ~ simplot
+nathans 8 ct | ~ nathans
+kraft american cheese 120 slices | ~ kraft
+hormel bacon 15 lb case price | ~ hormel
+need rice by friday | none; start from the ten
+ribeye steak | = ribeye rib-roast + tomahawk
+brisket for friday | ~ brisket
+beef wellington for 12 | ~ tenderloin
+brisket, 10 lb, for tacos | ~ brisket
+tyson wings 5 lb bag for party | ~ tyson
+hawaii water for wedding | ~ hawaii-water
+tyson for party | ~ tyson
+bone in tenderloin | ~ tenderloin
+tenderloin tips | ~ tenderloin
+burnt ends | = brisket
+corned beef brisket | ~ brisket
+kraft parmesan | ~ kraft
+hormel chili | ~ hormel
+canned chili | none; start from the ten
+tyson chicken strips 5lb | ~ tyson
+popcorn chicken | ~ tyson
+chicken thighs boneless skinless | ~ tyson
+curly fries | ~ simplot
+nathan's skinless franks | ~ nathans
+frankfurters | ~ nathans
+chocolate ice cream 3 gallon tub | ~ dreyers
+ice | none; start from the ten
+bottled water 40 pack | ~ hawaii-water
+chocolate milk | ~ pauls california-sunshine
+milkshake | none; start from the ten
+tomahawk chop | = tomahawk
+tomahawk pork chop | ~ tomahawk
+rib eye cap | ~ ribeye
+denver steak | no video: Denver steak; start from the ten
+steakhouse fries | ~ simplot
+do you have any tri tip in stock today | ~ tri-tip
+can I get a quote on 20 cases of beef patties | ~ patties
+strip steaks 10 oz portion cut | ~ strip
+briket flat | ~ brisket
+point cut brisket | ~ brisket
+beef cheeks | no video: Beef cheek; start from the ten
+smoked turkey | none
+pampanga's best longanisa hamonado | ~ pampangas
+pork tocino | ~ pampangas
+saag's andouille | ~ saags
+impossible burger | none
+lactose free milk | none; can't tell
+sysco | none
+trash bags | none; start from the ten
+sliced cheese for burgers | ~ kraft
+ribeye for 50 guests on saturday | ~ ribeye rib-roast tomahawk
+prime rib roast bone-in 7 bone | ~ rib-roast
+brisket, 2 cases, and fries | ~ brisket simplot
+tomahawk, two bone, 10 cases, for a wedding | ~ tomahawk
+brisket for tacos and burritos | ~ brisket
+chuck | no video: Chuck; start from the ten
+flank | no video: Flank steak; start from the ten
+tinaktak | no video: Tinaktak; start from the ten
+bbq short ribs | ~ short-rib
+hot link | ~ saags
+hot links | ~ saags
+roast beef | no video: Roast beef; start from the ten
+estufao | no video: Estufao; start from the ten
+dairy | ~ pauls california-sunshine
+skirt | no video: Skirt steak; start from the ten
+yogurt | none; start from the ten
+tomahwk | = tomahawk
+tysson | = tyson
+bbq ribs | ~ short-rib ribeye rib-roast tomahawk
+bbq chicken | ~ tyson
+kalbi short rib | = short-rib
+nuggets | ~ tyson
+short ribs for bbq | ~ short-rib
+chuk | none; start from the ten
+chiken | none; start from the ten
+bacn | none; start from the ten
+tepanyaki | = ribeye
+simplt fries | ~ simplot
+bourgignon | = short-rib
+beef knives | none
+beef shank | no video: Beef shank; start from the ten
+tenderloin for 80 plates | ~ tenderloin
+ribeye roast bone in 6 lb | ~ rib-roast
+tyson drumsticks 40 lb case | ~ tyson
+crinkle cut fries | ~ simplot
+simplot tater gems | ~ simplot
+lobster tail | none
+short ribs korean style | ~ short-rib
+hormel pepperoni sliced | ~ hormel
+turkey bacon | ~ hormel
+nathans | = nathans
+hereford steaks | ~ hereford
+kraft cheddar 5 lb loaf | ~ kraft
+vanilla ice cream bulk tub | ~ dreyers
+gatorade | none; start from the ten
+beef tomahawk saipan friday | ~ tomahawk; on Saipan
+brisket burnt ends | ~ brisket
+frozen beef patties 6 oz | ~ patties
+prime brisket | ~ brisket
+choice strip loin | ~ strip
+loco moco gravy | none; start from the ten
+fish sticks | none
+canned corned beef | no video: Corned beef; start from the ten
+smoked ham | ~ hormel
+pork sausage patties | ~ saags
+2% milk gallon | ~ pauls california-sunshine
+dreyers cookie dough 3 gal | ~ dreyers
+case price tri tip | ~ tri-tip
+chicken cordon bleu | ~ tyson
+wholesale rice 50 lb bag | none; start from the ten
+beef wellingtons | = tenderloin
+steak for grilling | ~ ribeye strip t-bone tomahawk tenderloin
+hawaii water 5 gallon | ~ hawaii-water
+tri tip and brisket | = tri-tip brisket
+teppanyaki beef | = ribeye
+saags pastrami | ~ saags
+hot dogs bulk 200 count | ~ nathans
+kosher hot dogs | none; can't tell
+heinz ketchup | none
+beef ribs for bbq | ~ short-rib ribeye rib-roast tomahawk
+brisket for Saipan | ~ brisket; on Saipan
+tenderloin for hotel in Tumon | ~ tenderloin; on Guam
+can you deliver ribeye to Tumon every tuesday | ~ ribeye rib-roast tomahawk; on Guam; see office
+need brisket every week, about 5 cases | ~ brisket
+what sizes do tomahawks come in | ~ tomahawk
+is the brisket choice or prime | ~ brisket
+do you sell to the public | none; see supply
+choice ribeye lip on | ~ ribeye rib-roast tomahawk
+may brisket ba kayo | ~ brisket
+20 pcs tomahawk for december 31 | ~ tomahawk
+need 100 lbs of brisket for a wedding on jan 5 | ~ brisket
+need brisket for 12/31 | ~ brisket
+50 lb brisket 12/31/26 | ~ brisket
+brisket by January 15 | ~ brisket
+10 lbs of tri-tip by Jan 15 | ~ tri-tip
+brisket by 1/15 | ~ brisket
+How much is ribeye per pound? | ~ ribeye rib-roast tomahawk
+40 lbs tenderloin | ~ tenderloin
+5 cases tyson wings and 3 cases fries | ~ tyson simplot
+2 cases of brisket by friday | ~ brisket
+2 cases of brisket | ~ brisket
+what brands of beef do you carry | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+foster farms chicken | ~ tyson
+katne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+katne guaka | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+karne ng baka | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+kåtne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+May manok ba kayo? | ~ tyson
+manok | ~ tyson
+mannok | ~ tyson
+baka | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+guaka | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+gatas | ~ pauls california-sunshine
+baboy | ~ hormel pampangas
+babui | ~ hormel pampangas
+kaldereta | no video: Kaldereta; start from the ten
+guihan | none; start from the ten
+uhang | none; start from the ten
+hineksa | none; start from the ten
+lengua | no video: Beef tongue; start from the ten
+liempo | none; start from the ten
+tapsilog | no video: Tapa; start from the ten
+pork adobo | ~ hormel pampangas
+kelaguen mannuk | ~ tyson
+kraft paper | none; start from the ten
+halal chicken | none; can't tell
+dairy free ice cream | none; can't tell
+no pork sausage | none; can't tell
+Beef Wellington | = tenderloin
+tri-tip | = tri-tip
+brikset | = brisket
+rib-eye | = ribeye rib-roast + tomahawk
+ribye | = ribeye rib-roast + tomahawk
+Tyosn | = tyson
+2 cases of ribeye for Saipan by Friday | ~ ribeye rib-roast tomahawk; on Saipan
+Do you deliver to Saipan? | none; on Saipan; see office
+Can I get 2 cases of brisket in Saipan by Friday? | ~ brisket; on Saipan
+boneless short rib | ~ short-rib
+ny strip | = strip
+Nathan's | = nathans
+Purefoods | none
+dreyrs | = dreyers
+tison | = tyson
+Do you have boneless ribeye? | ~ ribeye rib-roast tomahawk
+How much for 5 cases of brisket? | ~ brisket
+Do you deliver brisket to Saipan? | ~ brisket; on Saipan; see office
+3 cases ribeye tomorrow | ~ ribeye rib-roast tomahawk
+10 cases patties ASAP | ~ patties
+40 lbs tenderloin by Friday | ~ tenderloin
+5 cases brisket and 3 cases ribeye | ~ brisket ribeye rib-roast tomahawk
+Need 10 cases Tyson chicken for Jan 15 | ~ tyson
+hot dog | ~ nathans
+chicken thighs 40 lb case | ~ tyson
+do you carry wagyu tomahawk | ~ tomahawk
+5 cases of tyson | ~ tyson
+a case of spam | ~ hormel
+BRISKET | = brisket
+2 cases t bones | ~ t-bone
+beef patties 80/20 | ~ patties
+brisket Jan 15 | ~ brisket
+15 Jan brisket | ~ brisket
+december 31 ribeye | ~ ribeye rib-roast tomahawk
+ribeye 12/31 | ~ ribeye rib-roast tomahawk
+tenderloin 12/31/26 | ~ tenderloin
+tomahawk 1/15 | ~ tomahawk
+Jan 15 | none; start from the ten
+december 31 | none; start from the ten
+12/31 | none; start from the ten
+12/31/26 | none; start from the ten
+1/15 | none; start from the ten
+by the 5th | none; start from the ten
+brisket by the 5th | ~ brisket
+Tyson foster farms chicken | ~ tyson
+Hormel pork adobo | ~ hormel pampangas
+Tyson chicken kelaguen | ~ tyson
+do you sell to the public? | none; see supply
+tenderloin for 300 people | ~ tenderloin
+brisket without shells | ~ brisket
+brisket contain peanuts | none; can't tell
+Certified Angus Beef | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+Saag's smoked | ~ saags
+2% milk | ~ pauls california-sunshine
+vegan | none; can't tell
+turkey brisket | none
+2 packs hot dogs | ~ nathans
+1 pack hot dogs | ~ nathans
+can of spam | ~ hormel
+cans of spam | ~ hormel
+cheeseburger | ~ patties
+peanut allergy | none; can't tell
+no salt added bacon | ~ hormel; can't tell
+merlot | none; start from the ten
+hours | none; see office
+address | none; see office
+do u have brisket | = brisket
+how much for a whole brisket | ~ brisket
+brisket for smoking | ~ brisket
+tenderloin for Christmas eve | ~ tenderloin
+filet mignon 6 oz | ~ tenderloin
+t bone steaks for grilling | ~ t-bone
+nystrip | = strip
+NY steak bone in | ~ strip
+ribeye steaks boneless | ~ ribeye rib-roast tomahawk
+bone-in ribeye roast | ~ rib-roast
+rib roast 5 bones | ~ rib-roast
+two bone tomahawk for birthday | ~ tomahawk
+tomahawk with bone | ~ tomahawk
+3 boxes of beef patties | ~ patties
+half a case of brisket | ~ brisket
+12 lbs ground chuck | ~ patties
+short ribs for kare kare | ~ short-rib
+flanken short ribs | ~ short-rib
+tri tip whole untrimmed | ~ tri-tip
+beef for stew | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+Tyson drumsticks | ~ tyson
+chicken leg quarters | ~ tyson
+10 cases chicken leg quarters | ~ tyson
+chicken nuggets for school lunch | ~ tyson
+frozen french fries | ~ simplot
+simplot hash browns 3 cases | ~ simplot
+american cheese slices | ~ kraft
+kraft ranch | ~ kraft
+spam lite | ~ hormel
+spam 25% less sodium | ~ hormel
+hormel pepperoni | ~ hormel
+longanisa and tocino | ~ pampangas
+sweet longganisa | ~ pampangas
+Saags hot links | ~ saags
+hot dog 8 inch | ~ nathans
+uht milk 1 liter | ~ pauls california-sunshine
+pauls milk | ~ pauls california-sunshine
+mango ice cream | ~ dreyers
+dreyers vanilla 1.5 qt | ~ dreyers
+case of bottled water | ~ hawaii-water
+hereford corned beef by Feb 3 | ~ hereford
+Feb 14 tenderloin 20 lbs | ~ tenderloin
+prime rib for Dec 25 | ~ rib-roast
+gluten-free beef patties | none; can't tell
+is spam halal | none; can't tell
+nut allergy ice cream | none; can't tell
+venison | none
+mahi mahi fillet | none
+canned tuna | none
+bean sprouts | none; start from the ten
+do you ship to Rota | none; see office
+brisket to Tinian next week | ~ brisket
+can i pick up on Saturday | none; see office
+magkano ang brisket | ~ brisket
+kao guaha katne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+beef patties, buns and cheese | ~ patties kraft
+milk allergy ice cream | none; can't tell
+peanut free chicken | none; can't tell
+no dairy | none; can't tell
+pork free | none; can't tell
+pork-free sausage | none; can't tell
+shrimp free noodles | none; can't tell
+fish free | none; can't tell
+no shellfish | none; can't tell
+without shellfish | none; can't tell
+avoid shellfish | none; can't tell
+no fish | none; can't tell
+no seafood | none; can't tell
+no meat | none; can't tell
+avoid milk | none; can't tell
+anything but shrimp | none; can't tell
+shrimp alergy | none; can't tell
+anaphylaxis to shrimp | none; can't tell
+walang baboy | none; can't tell
+walang gatas | none; can't tell
+no peanuts in cookies | none; can't tell
+no eggs in the pasta | none; can't tell
+halal pork | none; can't tell
+kosher pork | none; can't tell
+alergic to eggs | none; can't tell
+allergic to eggs and milk | none; can't tell
+halaal beef | none; can't tell
+hallal chicken | none; can't tell
+i dont eat pork | none; can't tell
+I don’t eat pork or beef | none; can't tell
+nut free wedding cake | none; can't tell
+carrot cake no tree nuts | none; can't tell
+gluten intolerance | none; can't tell
+lactose intolerant | none; can't tell
+vegan chili | none; can't tell
+vegitarian | none; can't tell
+gluten free pasta | none; can't tell
+glutenfree | none; can't tell
+w/o soy | none; can't tell
+without soy | none; can't tell
+free of nuts | none; can't tell
+dairy and egg free | none; can't tell
+eggless mayo | none; can't tell
+Is item 000826 gluten free? | none; can't tell
+allergens in fish sticks | none; can't tell
+cookies with no nuts or eggs for Friday | none; can't tell
+celliac | none; can't tell
+can’t have dairy | none; can't tell
+plant-based milk | none; can't tell
+veggie burger | none; can't tell
+nothing with nuts, no nuts please | none; can't tell
+non-dairy creamer | none; can't tell
+sesame free | none; can't tell
+soup without any added msg | none; can't tell
+10 cases of chicken, no pork | none; can't tell
+pork free hot links | none; can't tell
+卵アレルギー | none; can't tell
+グルテンフリー | none; can't tell
+ナッツ抜き | none; can't tell
+no babui | none; can't tell
+beef free | none; can't tell
+chicken by Friday, free delivery | ~ tyson; see office
+free delivery | none; see office
+free range eggs | none; start from the ten
+no 10 can tomatoes | none; start from the ten
+no. 5126 | none; start from the ten
+we have no more beef | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+no eggs left, need 5 cases | none; start from the ten
+need 5 cases of eggs, no rush | none; start from the ten
+fat free milk | ~ pauls california-sunshine
+sugar free syrup | none; can't tell
+caffeine free diet coke | none
+salt free | none; start from the ten
+no salt added corn | none; can't tell
+boneless chicken | ~ tyson
+skinless chicken | ~ tyson
+seedless watermelon | none; start from the ten
+duty free | none; start from the ten
+las vegas | none; start from the ten
+energy drink | none; start from the ten
+need shrimp and crab | none
+milk and eggs | ~ pauls california-sunshine
+not frozen chicken? | ~ tyson
+do you sell pork? | ~ hormel pampangas
+beef, chicken, pork 10 cases each | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab tyson hormel pampangas
+alcohol wipes | none; start from the ten
+なし | none; start from the ten
+梨 | none; start from the ten
+low fat milk | ~ pauls california-sunshine
+stainless pan | none
+wireless | none; start from the ten
+cheese pizza | none
+can't find corned beef | no video: Corned beef; start from the ten
+do not deliver to Tumon | none; on Guam; see office
+free chicken sample | ~ tyson; see office
+chicken but not today | ~ tyson
+notebook | none; start from the ten
+nonstick pan | none
+coffee creamer | none; start from the ten
+sin city | none; start from the ten
+does the brisket contain peanuts | none; can't tell
+is there pork in the hot dogs | none; can't tell
+brisket not ribeye | ~ brisket
+ribeye no bone | ~ ribeye rib-roast tomahawk
+no brisket today? | none
+no, brisket please | none; can't tell
+fries no salt | ~ simplot; can't tell
+walang baboy na longganisa | none; can't tell
+wala bang baka | none; start from the ten
+chicken wings no sauce | none; can't tell
+milk and chocolate milk | ~ pauls california-sunshine
+2 cases milk and chocolate milk | ~ pauls california-sunshine
+eggs and egg rolls | none; start from the ten
+milk eggs butter | none
+milk/eggs/butter | ~ pauls california-sunshine
+brisket/ribeye | = brisket ribeye rib-roast + tomahawk
+brisket ribeye | = brisket ribeye rib-roast + tomahawk
+chicken wings 2 cases chicken thighs | ~ tyson
+chicken wings, nuggets | ~ tyson
+low sodium spam | ~ hormel; can't tell
+alergic to shrimp do you have brisket | none; can't tell
+beef hot dogs no pork | none; can't tell
+brisket without fries | none; can't tell
+no katne | none; can't tell
+porkless sausage | none; can't tell
+my kid is allergic to peanuts, any ice cream? | none; can't tell
+celiac safe fries | none; can't tell
+brisket no onions | none; can't tell
+we dont serve beef, got chicken? | none; can't tell
+vegetarian hot dogs | none; can't tell
+muslim friendly chicken | none; can't tell
+hindi halal ba ang beef | none; can't tell
+tomahawk/ribeye 5 cases | ~ tomahawk ribeye rib-roast
+bacon ham spam | ~ hormel
+2 cases wings 2 cases nuggets | ~ tyson
+20 lb strip loin | ~ strip
+three cases of tri tip | ~ tri-tip
+nathans hot dogs 6 inch | ~ nathans
+prime rib roast boneless | ~ rib-roast
+steak for steak night Friday | ~ ribeye strip t-bone tomahawk tenderloin
+is the milk fresh | ~ pauls california-sunshine
+hormel bacon for breakfast buffet | ~ hormel
+Dec 24 prime rib pickup | ~ rib-roast; see office
+order for 01/05 brisket | ~ brisket
+short rib 3 bone | ~ short-rib
+grilled chicken breast | ~ tyson
+frozen corn | none; start from the ten
+sprite | none
+do you supply schools | none; start from the ten
+saags bratwurst | ~ saags
+cheddar cheese 5 lb block | ~ kraft
+kalbi for barbecue saturday | ~ strip tri-tip short-rib
+beef welington | = tenderloin
+chuck roast | no video: Chuck roast; start from the ten
+bulalo | no video: Bulalo; start from the ten
+nilaga | no video: Nilaga; start from the ten
+caldereta | no video: Caldereta; start from the ten
+kare kare | no video: Kare kare; start from the ten
+kare kare beef | no video: Kare kare; start from the ten
+bistek | no video: Bistek; start from the ten
+tapa | no video: Tapa; start from the ten
+kelaguen katne | no video: Kelaguen katne; start from the ten
+kadon katne | no video: Kadon katne; start from the ten
+kadun kåtne | no video: Kadun katne; start from the ten
+sinigang | no video: Sinigang; start from the ten
+salmon fillets 20 lb | none
+2 cases of chicken, no Tyson | none
+no Kraft | none
+milk but not Pauls | ~ california-sunshine
+2 cases of tinala katne | ~ brisket
+2 boxes of loco moco | ~ patties
+Do you have 2 cases of brisket? | ~ brisket
+Håfa adai brisket | = brisket
+tinåla' kåtne | = brisket
+tinåla’ kåtne | = brisket
+2 cases brisket and 5 lb short rib by 1/4 Saipan | ~ brisket short-rib; on Saipan
+Pampanga’s Best tocino 3 cases Guam | ~ pampangas; on Guam
+Tyson chicken no soy, milk allergy Saipan | none; can't tell; on Saipan
+Saipan 3/4 lb brsket | ~ brisket; on Saipan
+magkano ang 2 kilo ng baka | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+Need 3 cases brisket Friday. No soy. | none; can't tell
+2 cases brsket, 3 kg short ribs by 1/4 Saipan. No soy. | none; can't tell; on Saipan
+brisquet | = brisket
+a dozen ribeye | ~ ribeye rib-roast tomahawk
+2 dozen patties | ~ patties
+strip-loin | = strip
+squid | none
+I need 2 cases brisket and 40 lbs short rib by Friday 1/15 for Saipan | ~ brisket short-rib; on Saipan
+tyson wings 4 cases | ~ tyson
+longanisa 3 boxes | ~ pampangas
+12 oz new york strip x 24, dec 31 | ~ strip
+tomahauk 6 pcs | ~ tomahawk
+halal ribeye 20kg next friday | none; can't tell
+peanut allergy, which ice cream is safe? | none; can't tell
+no more than 3 cases of tri-tip, bone out | ~ tri-tip
+brisket saipan | = brisket; on Saipan
+40 lbs brisket | ~ brisket
+50 lb ribeye for 12/31 | ~ ribeye rib-roast tomahawk
+brisket for Friday Dec 30 | ~ brisket
+40 lbs brisket and 20 lbs short rib | ~ brisket short-rib
+Simplot fries 6 cases | ~ simplot
+10 cases tocino | ~ pampangas
+40 lbs brisket for Saipan | ~ brisket; on Saipan
+3 cases brisket for Saipan | ~ brisket; on Saipan
+tendrloin | = tenderloin
+karne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+round steak | no video: Round; start from the ten
+beef shanks for soup | no video: Beef shank; start from the ten
+oxtails 5 lb | no video: Oxtail; start from the ten
+bulalo bones | no video: Bulalo; start from the ten
+kalderetang baka for 80 | no video: Kaldereta; start from the ten
+kelaguen mannok | ~ tyson
+sirloin tips 10 lb | no video: Sirloin; start from the ten
+skirt steak and brisket | ~ brisket
+ribeye instead of strip loin | ~ ribeye rib-roast tomahawk
+brisket or short rib, not tri-tip | ~ brisket short-rib
+hot dogs but not Nathan's | none
+cheese that isn't Kraft | none
+no Hormel, any other bacon? | none
+fries, any brand except Simplot | none
+ice cream without Dreyer's | none
+I don't want tomahawk, just ribeye | ~ ribeye rib-roast
+water, but not Hawaii Water | none
+is the tocino halal | none; can't tell
+kid with egg allergy, mayo ok? | none; can't tell
+no dairy please | none; can't tell
+do you deliver to Rota | none; see office
+who do I call about an invoice | none; see office
+can the public buy meat | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab; see supply
+open on Sunday? | none; see office
+brisket for Koblerville | ~ brisket; on Saipan
+Yona, 3 cases patties | ~ patties; on Guam
+tenderloin, As Lito | = tenderloin; on Saipan
+Agana Heights store needs milk | ~ pauls california-sunshine; on Guam
+ribeye for Guam and Saipan | ~ ribeye rib-roast tomahawk
+wellingtons | = tenderloin
+mufaletta | = brisket
+tri tips | = tri-tip
+rib roasts 4 | ~ rib-roast
+new yorks | = strip
+filets 8 oz | ~ tenderloin
+prime rib for 40 on New Year's | ~ rib-roast
+hamburger patties 1/3 lb | ~ patties
+mac n cheese | ~ kraft
+spam 24 cans | ~ hormel
+longaniza hamonado | ~ pampangas
+french fries crinkle cut | ~ simplot
+saags hot links | ~ saags
+nathans 6 inch | ~ nathans
+angus | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+CAB strip loin 0x1 | ~ strip cab
+a couple of cases | none; start from the ten
+leave a message | none; start from the ten
+what do you recommend for a bbq | ~ brisket short-rib
+thanks | none; start from the ten
+baby octopus | none
+paper cups | none
+kåtne para fiesta | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+carne asada meat for tacos | none; start from the ten

@@ -31,7 +31,7 @@ function Header() {
               Cuts<span> & brands</span>
             </span>
           </NavLink>
-          <NavLink to={`${BASE}/who-we-supply`} className="fs-supply-link">
+          <NavLink to={`${BASE}/who-we-supply`}>
             Who we supply
           </NavLink>
           <NavLink to={`${BASE}/ask`}>Ask</NavLink>

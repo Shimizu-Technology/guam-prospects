@@ -12,8 +12,8 @@ export function SupplyPage() {
         <div className="fs-wrap">
           <p className="fs-over">Who we supply</p>
           <h1 className="fs-trade">
-            <span>Hotels, </span>
-            <span>Restaurants, </span>
+            <span>Hotels </span>
+            <span>Restaurants </span>
             <span>Retail grocery stores</span>
           </h1>
           <p className="fs-lead">

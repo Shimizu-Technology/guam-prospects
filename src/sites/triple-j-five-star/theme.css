@@ -1,3 +1,36 @@
+/* Fonts every device has, drawn at the size of ours, so nothing wraps differently or moves when ours arrive. */
+@font-face {
+  font-family: "Grenze Georgia";
+  src: local("Georgia Bold"), local("Georgia-Bold");
+  font-weight: 800;
+  size-adjust: 76.6%;
+  ascent-override: 143.6%;
+  descent-override: 49.6%;
+}
+@font-face {
+  font-family: "Grenze Times";
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Noto Serif Bold");
+  font-weight: 800;
+  size-adjust: 91.5%;
+  ascent-override: 120.2%;
+  descent-override: 41.5%;
+}
+@font-face {
+  font-family: "Hanken Arial";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 100 900;
+  size-adjust: 98.5%;
+  ascent-override: 101.5%;
+  descent-override: 30.5%;
+}
+@font-face {
+  font-family: "Hanken Roboto";
+  src: local("Roboto"), local("Roboto-Regular");
+  font-weight: 100 900;
+  size-adjust: 109%;
+  ascent-override: 91.7%;
+  descent-override: 27.5%;
+}
 /* How far the gold line has gone. Registered so it can ease from any point a drag leaves it. */
 @property --fs-p {
   syntax: "<number>";
@@ -51,8 +84,8 @@
   --soft: #c9d4e6;
   --beef: #a82c31;
 
-  --d-font-display: "Grenze", "Rockwell Condensed", Georgia, serif;
-  --d-font-sans: "Hanken Grotesk Variable", "Helvetica Neue", sans-serif;
+  --d-font-display: "Grenze", "Grenze Georgia", "Grenze Times", Georgia, serif;
+  --d-font-sans: "Hanken Grotesk Variable", "Hanken Arial", "Hanken Roboto", sans-serif;
 
   --k-bg: var(--cream);
   --k-ink: var(--navy);
@@ -220,16 +253,9 @@
   .fs-header nav a:last-child {
     margin-right: -8px;
   }
-  /* Before our font arrives the letters are wider. Then the longest name takes two lines, and Ask stays on the screen. */
   .fs-brandmark,
   .fs-header nav a {
     flex: none;
-  }
-  .fs-header nav .fs-supply-link {
-    flex: 0 1 auto;
-    line-height: 1.1;
-    text-align: center;
-    white-space: normal;
   }
   .fs-header nav a[aria-current="page"] {
     text-decoration: underline;
@@ -256,32 +282,21 @@
       gap: 0;
     }
   }
-  /* On the narrowest phones the long name goes on two lines, like the brand beside it. */
+  /* On the narrowest phones everything is a little smaller, and still on one line. */
   @media (max-width: 384px) {
-    .fs-header .fs-wrap {
-      gap: 6px;
-    }
     .fs-brandmark {
-      gap: 7px;
-      font-size: 1.25rem;
+      gap: 6px;
+      font-size: 1.1875rem;
     }
     .fs-brandmark svg {
-      width: 24px;
+      width: 22px;
     }
     .fs-header nav a {
-      padding-inline: 6px;
-      font-size: 1rem;
+      padding-inline: 5px;
+      font-size: 0.9375rem;
     }
     .fs-header nav a:last-child {
-      margin-right: -6px;
-    }
-    .fs-header .fs-supply-link {
-      width: 72px;
-    }
-    /* One bar under both lines. An underline would run through the second. */
-    .fs-header .fs-supply-link[aria-current="page"] {
-      text-decoration: none;
-      background: linear-gradient(var(--gold), var(--gold)) 50% calc(100% - 1px) / 56px 3px no-repeat;
+      margin-right: -9px;
     }
   }
 
@@ -503,18 +518,19 @@
     max-height: 790px;
     --a: 11deg;
     /* The words need this much, and the photo gets the rest. */
-    --words: 300px;
+    --words: 260px;
     --sx: (var(--inset) - 50cqw);
     --sy: (50cqh - var(--words) - 44px);
-    --w: 108cqw;
+    --w: min(126cqw, 1.3 * (100cqh - var(--words)));
     /* The cut waits off the side until the line lets it in. */
     --x: calc((var(--shown) - 1) * 130cqw);
-    --y: calc(-50cqh + (100cqh - var(--words)) * 0.54);
-    --r: -24deg;
+    --y: calc(-50cqh + (100cqh - var(--words)) * 0.6);
+    --r: -40deg;
   }
   .fs-opening .fs-photo {
-    top: var(--lift, 0px);
-    height: auto;
+    /* Down to where the line leaves the picture. On a short phone more of the photo's width shows, never less of the food. */
+    height: calc(100cqh - var(--words) - 44px + (100cqw - var(--inset)) * tan(var(--a)));
+    object-position: 54% 100%;
   }
   .fs-opening .fs-credit {
     top: 0;
@@ -816,6 +832,7 @@
     grid-column: 2 / -1;
     display: flex;
     flex-wrap: wrap;
+    align-content: flex-start;
     column-gap: 16px;
   }
   .fs-dishes a {
@@ -918,6 +935,9 @@
   .fs-trade span + span {
     margin-top: 0.1em;
   }
+  .fs-lead a {
+    white-space: nowrap;
+  }
   .fs-lead {
     text-wrap: balance;
     max-width: 46ch;
@@ -977,12 +997,12 @@
     padding-bottom: 4px;
     color: var(--cream);
     font: 800 1.625rem/1 var(--d-font-display);
-    text-decoration: underline transparent 3px;
+    text-decoration: underline 2px var(--gold);
     text-underline-offset: 5px;
   }
   @media (hover: hover) {
     .fs-series-text li a:hover {
-      text-decoration-color: var(--gold);
+      text-decoration-thickness: 4px;
     }
   }
   .fs-spread {
@@ -1085,10 +1105,20 @@
   .fs-missing .fs-btn {
     margin-top: 24px;
   }
-  .fs-missing-art {
+  .fs-frame {
+    position: relative;
+    margin: 0;
+  }
+  .fs-frame img {
     display: block;
-    width: min(100%, 720px);
+    width: 100%;
     height: auto;
+  }
+  .fs-frame .fs-credit {
+    padding-inline: 12px;
+  }
+  .fs-missing-art {
+    width: min(100%, 720px);
     margin-top: 40px;
   }
 
@@ -1231,6 +1261,47 @@
   .fs-field {
     margin-bottom: 14px;
   }
+  /* Their words name the other island. It stays until one of them changes. */
+  .fs-wrong {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border: 2px solid #92202a;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .fs-wrong span {
+    flex: 1 1 14rem;
+  }
+  .fs-wrong button {
+    min-height: 44px;
+    font-weight: 700;
+    text-decoration: underline 2px var(--gold);
+    text-underline-offset: 4px;
+  }
+  .fs-others {
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--navy);
+  }
+  .fs-others p {
+    font-weight: 600;
+  }
+  .fs-others button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    overflow: hidden;
+    text-align: left;
+    text-decoration: underline 2px var(--gold);
+    text-overflow: ellipsis;
+    text-underline-offset: 4px;
+    white-space: nowrap;
+  }
   .fs-field .kit-field {
     margin-bottom: 0;
   }
@@ -1271,12 +1342,15 @@
     font-size: 1.125rem;
   }
 
+  .fs-br {
+    display: none;
+  }
   /* Small phones: the roast, the headline and the button still share the first screen. */
   @media (max-width: 699px) and (max-height: 760px) {
     .fs-opening .fs-stage {
-      --words: 236px;
-      --a: 9deg;
-      --lift: max(-13.5cqw, 100cqh - 142cqw - 90px);
+      --words: 224px;
+      --a: 8deg;
+      --r: -28deg;
     }
     .fs-opening h1 {
       font-size: 2.125rem;
@@ -1287,6 +1361,16 @@
     }
   }
   @media (max-width: 374px) {
+    .fs-cut {
+      grid-template-columns: 84px 1fr auto;
+      column-gap: 12px;
+    }
+    .fs-cut h3 {
+      font-size: 1.5rem;
+    }
+    .fs-cut .fs-ask {
+      min-width: 58px;
+    }
     .fs-go {
       flex-wrap: nowrap;
       gap: 12px;
@@ -1307,9 +1391,27 @@
       font-size: 1.3125rem;
     }
   }
-  @media (min-width: 560px) {
+  @media (min-width: 460px) {
     .fs-header nav span span {
       display: inline;
+    }
+  }
+  /* Wider than the pictures are, so each one goes beside its words and none is stretched. */
+  @media (min-width: 560px) {
+    .fs-show {
+      display: grid;
+      grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+      align-items: center;
+    }
+    .fs-show-text {
+      padding-block: 18px;
+    }
+    .fs-tomahawk .fs-stage {
+      --tall: min(58vw, 720px);
+      max-width: 720px;
+    }
+    .fs-brisket .fs-stage {
+      --tall: min(58vw, 440px);
     }
   }
 
@@ -1325,14 +1427,6 @@
     .fs-header nav a {
       padding-inline: 14px;
     }
-    .fs-pair {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
-    .fs-loco .fs-stage {
-      border-top: 0;
-      border-left: 7px solid var(--gold);
-    }
     .fs-list ul {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1341,42 +1435,23 @@
     .fs-list li:last-child {
       border-bottom: 0;
     }
-    /* Both rows of buttons line up, however long the words above them run. */
-    .fs-half {
-      display: grid;
-      grid-template-rows: auto 1fr;
+    .fs-opening h1 {
+      font-size: 3.5rem;
     }
-    .fs-half-text {
-      grid-template-rows: 1fr auto;
-    }
-    .fs-half .fs-face {
-      align-self: start;
-    }
-    .fs-opening,
-    .fs-brisket,
-    .fs-pair {
-      --headline: clamp(3.125rem, 7.3vw, 4.25rem);
-    }
-    .fs-half .fs-stage {
-      height: clamp(330px, min(50vw, 100svh - 262px), 680px);
+    .fs-opening h2,
+    .fs-show h2 {
+      font-size: 2.75rem;
     }
     .fs-opening .fs-stage {
-      --rest: calc(50cqh * cos(var(--a)) - 372px);
-      --w: 80cqw;
-      --x: calc(-8cqw + var(--shown) * 8cqw);
-      --y: calc(50cqh - 382px - var(--shown) * 60px);
+      min-height: 640px;
+      --words: 262px;
+      --a: 6deg;
+      --w: 106cqw;
+      --y: calc(-50cqh + (100cqh - var(--words)) * 0.5);
+      --r: -20deg;
     }
     .fs-opening .fs-photo {
-      height: 530px;
-      object-position: 62% 0;
-    }
-    .fs-brisket .fs-stage {
-      height: 700px;
-      --w: 760px;
-      --a: 16deg;
-      --rest: calc(50cqh * cos(var(--a)) - 304px);
-      --grip: -30cqw;
-      --y: calc(-50cqh + 206px);
+      object-position: 62% 100%;
     }
     .fs-names h2 {
       max-width: 40ch;
@@ -1402,13 +1477,6 @@
     --pad: 40px;
     font-size: 1.125rem;
 
-    .fs-br,
-    .fs-broad {
-      display: inline;
-    }
-    .fs-narrow {
-      display: none;
-    }
     .fs-opening .fs-stage {
       height: calc(100svh - var(--hd) - 30px);
       min-height: 580px;
@@ -1416,20 +1484,21 @@
       --a: 66deg;
       /* Where the line crosses the middle of the stage, measured from the left. */
       --cross: max(50cqw + 40px, 100cqw - 1080px);
-      --rest: calc((50cqw - var(--cross)) * sin(var(--a)));
-      /* Up beside the pillar, clear of both chefs. */
-      --grip: calc(80px - 50cqh);
-      --far: 0px;
-      --w: min(74cqw, 1090px);
-      --x: 9cqw;
-      --y: calc(50cqh - 206px);
-      --r: 0deg;
+      /* The star waits up beside the pillar, clear of both chefs. */
+      --sy: (80px - 50cqh);
+      --sx: (var(--cross) - 50cqw + var(--sy) / tan(var(--a)));
+      --w: min(84cqw, 1160px);
+      --x: 14cqw;
+      /* Up from below, so it never crosses the headline. */
+      --y: calc(34px + (1 - var(--shown)) * 110cqh);
+      --r: -25deg;
     }
     .fs-opening .fs-photo {
       left: auto;
       right: min(0px, calc(50cqw - 840px));
       width: 1280px;
       height: 720px;
+      object-position: 50% 0;
     }
     .fs-opening .fs-spread {
       right: max(0px, calc(50cqw - 700px));
@@ -1442,7 +1511,10 @@
       right: auto;
       top: 44px;
       bottom: auto;
-      width: 580px;
+      width: 680px;
+    }
+    .fs-br {
+      display: inline;
     }
     .fs-text {
       gap: 22px;
@@ -1455,30 +1527,76 @@
       right: 0;
       padding-inline: 16px var(--pad);
     }
-    .fs-opening,
-    .fs-brisket,
-    .fs-pair {
-      --headline: clamp(4rem, 6vw, 5rem);
+    .fs-opening h1 {
+      font-size: clamp(4.75rem, 6.5vw, 5.5rem);
+      line-height: 0.88;
     }
-    .fs-opening :is(h1, h2),
-    .fs-brisket h2 {
-      line-height: 0.9;
+    .fs-opening h2,
+    .fs-show h2 {
+      font-size: 3.5rem;
+      line-height: 0.92;
+    }
+    .fs-opening .fs-grip > span {
+      left: auto;
+      right: calc(100% - 6px);
     }
 
-    .fs-brisket .fs-stage {
-      height: 700px;
-      --a: 66deg;
-      --cross: min(50cqw + 150px, 1040px);
-      --rest: calc((var(--cross) - 50cqw) * sin(var(--a)));
-      --grip: -220px;
-      --w: min(66cqw, 960px);
-      --x: -17cqw;
-      --y: 0px;
+    .fs-tomahawk {
+      grid-template-columns: minmax(0, 720px) minmax(0, 1fr);
     }
-    .fs-brisket .fs-text {
-      left: calc(var(--cross) + 84px);
-      right: var(--pad);
-      bottom: 56px;
+    .fs-tomahawk .fs-stage {
+      --tall: min(720px, 56vw);
+    }
+    .fs-tomahawk h2 {
+      font-size: 4.25rem;
+    }
+    .fs-two p {
+      max-width: none;
+    }
+    .fs-tomahawk .fs-show-text {
+      gap: 24px;
+      max-width: 720px;
+      padding-left: 64px;
+    }
+    /* The two frames are the same height, and as wide as each one really is. */
+    .fs-two {
+      display: grid;
+      grid-template-columns: minmax(0, 605px) minmax(0, 545px);
+      justify-content: center;
+      gap: 0 min(50px, 4vw);
+      padding: 64px var(--pad) 72px;
+    }
+    .fs-two .fs-show {
+      display: block;
+      border: 0;
+    }
+    .fs-two .fs-stage {
+      max-width: none;
+      --tall: 290px;
+    }
+    .fs-two .fs-show-text {
+      padding: 26px 0 0;
+    }
+    .fs-two .fs-credit {
+      padding-inline: 12px;
+    }
+    .fs-brisket .fs-stage {
+      --dish: 0 45%;
+      --raw: 0 100%;
+      --a: 60deg;
+      --sx: (50cqw - 66px);
+      --sy: (50cqh - 70px);
+    }
+    .fs-brisket .fs-grip > span {
+      right: auto;
+      left: auto;
+      top: calc(100% - 10px);
+    }
+    .fs-strip .fs-stage {
+      --raw: 50% 50%;
+      --dish: 50% 50%;
+      --a: 60deg;
+      --sx: (26cqw - 50cqw);
     }
     .fs-find-head {
       padding-block: 44px 34px;
@@ -1508,18 +1626,12 @@
       column-gap: 40px;
     }
     .fs-cut {
-      padding-block: 18px 12px;
-    }
-    .fs-trim {
-      --tall: 205px;
-      margin-block: 14px 26px;
-    }
-    /* The drawings end at the row's edge, so the next heading follows them and not a gap. */
-    .fs-list ul + .fs-more {
-      margin-top: 28px;
+      grid-template-columns: 210px 1fr auto;
+      gap: 0 22px;
+      padding-block: 18px;
     }
     .fs-cut h3 {
-      font-size: 2.75rem;
+      font-size: 2.5rem;
     }
     .fs-supply {
       padding-block: 40px 72px;
@@ -1528,8 +1640,9 @@
       display: grid;
       grid-template-columns: 1fr 24rem;
     }
-    .fs-supply h1 {
+    .fs-over {
       grid-column: 1 / -1;
+      font-size: 1.375rem;
     }
     .fs-trade {
       grid-area: 2 / 1 / 3 / -1;
@@ -1569,12 +1682,6 @@
       min-height: 64px;
       font-size: 2.125rem;
     }
-    .fs-parent {
-      padding-block: 56px;
-    }
-    .fs-parent p {
-      font-size: 2.25rem;
-    }
     .fs-askpage {
       padding-block: 56px 88px;
     }
@@ -1593,10 +1700,7 @@
     .fs-askpage-art {
       grid-area: 3 / 1;
       display: block;
-      width: 100%;
-      height: 230px;
-      object-fit: contain;
-      object-position: 0 50%;
+      width: 375px;
     }
     .fs-askpage-form {
       grid-area: 1 / 2 / 4 / 3;
@@ -1607,9 +1711,17 @@
       min-height: 560px;
       position: relative;
     }
-    .fs-missing > img {
-      width: 840px;
-      margin: -90px 0 0 auto;
+    .fs-missing {
+      padding-block: 0;
+    }
+    .fs-missing .fs-wrap {
+      position: absolute;
+      inset: 64px 50% auto 0;
+      margin: 0;
+    }
+    .fs-missing-art {
+      width: min(50vw, 720px);
+      margin: 0 0 0 auto;
     }
     .fs-who {
       padding-block: 96px;
@@ -1621,16 +1733,6 @@
     }
     .fs-names {
       padding-block: 88px 72px;
-    }
-    .fs-half-text {
-      padding-block: 34px 64px;
-    }
-    .fs-half-text p {
-      max-width: 48ch;
-    }
-    /* The page's own left edge, which moves in on wide screens. This column is half the page. */
-    .fs-tomahawk .fs-half-text {
-      padding-left: max(var(--pad), calc(100% - 640px));
     }
   }
 }
