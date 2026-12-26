@@ -1,4 +1,4 @@
-import { claimsIn, needIn, type Need } from "./claims";
+import { needIn, type Need } from "./claims";
 import { PRICED, UNSURE_HOW_MANY, hear } from "./hear";
 import { serviceIn } from "./service";
 import { spellOut } from "./plain";
@@ -1134,12 +1134,6 @@ export function findLines(all: Line[], typed: string): Found {
     const left = found[0] ? leftOver(found[0], shelved(one.as) ? lower.replace(core, " ") : lower.replace(core, one.as)).filter((w) => !WANTING.has(w)) : [];
     return { ...NOTHING, kind: left.length > 0 ? "closest" : "all", lines: found, close: one.close, produce: isProduce(core, true) };
   }
-  // Its own name, misspelled, is still its name.
-  const nearest = one && (one.found[0] ?? one.close[0]);
-  if (one && nearest && isOwnName(nearest, lower)) {
-    const [lines, close] = one.found.length > 0 ? [one.found, one.close] : [one.close, []];
-    return { ...NOTHING, kind: "all", lines, close, produce: isProduce(core, false) };
-  }
   // "Tuna in oil or water" is one thing.
   if (SEPARATE.test(core) && !/\b(?:in|with) \w+ or \w+$/.test(core)) {
     const each = several();
@@ -1181,31 +1175,6 @@ export function findLines(all: Line[], typed: string): Found {
   const produce = isProduce(core, false);
   if (!one || one.found.length + one.close.length === 0) return { ...NOTHING, produce };
   return { ...NOTHING, kind: "closest", lines: [...one.found, ...one.close], produce };
-}
-
-/** Without its ending, so berry and berries are one word. */
-const stem = (w: string) => w.replace(/ies$/, "y").replace(/ves$/, "f").replace(/(?<=[sxzo]|[cs]h)es$|(?<=[^s])s$/, "");
-const letters = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-/** Whether only a line's own name, brand or number was typed, misspelled or not, and nothing else. */
-export function isOwnName(line: Line, typed: string): boolean {
-  const said = letters(typed);
-  const full = [line.description, line.brand, `${line.brand} ${line.description}`, `${line.description} ${line.brand}`, line.itemNumber].map(letters);
-  if (said && full.includes(said) && !/\?/.test(typed)) return true;
-  const r = readLine(line);
-  if (r.codes.has(typed.toLowerCase().replace(/^#/, "")) && ` ${letters(line.description)} `.includes(` ${said} `)) return true;
-  // A size, a second thing, a question or a claim is more than a name.
-  if (/[\d,;/+&?!$@\n]/.test(typed) || claimsIn(typed).claims.size > 0) return false;
-  const words = said.split(" ");
-  const own = letters(`${line.brand} ${line.description} ${spellOut(line.description)}`).split(" ");
-  const meansOf = (w: string) => {
-    const same = own.find((o) => stem(o) === stem(w));
-    if (same || w.length < 4 || isEveryday(w) || isRealWord(w)) return same;
-    return own.find((o) => o === SLIPS[w] || (o.length > 3 && o[0] === w[0] && slips(w, o) <= (w.length > 6 ? 2 : 1)));
-  };
-  const means = words.map(meansOf);
-  if (new Set(means).size < words.length || means.includes(undefined)) return false;
-  // "Soda" is a word in BAKING SODA, not its name.
-  return means.some((o) => o && r.heads.has(single(o))) || letters(line.brand).split(" ").every((o) => means.includes(o));
 }
 
 /** Reads a line ahead of time, so the first search is as quick as the tenth. */

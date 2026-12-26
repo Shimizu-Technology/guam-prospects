@@ -41,8 +41,6 @@ const all = catalog.items.map((item) => {
 const row = (l) => `${l.description} | ${l.brand} | ${l.packSize} | ${l.itemNumber}`;
 const written = ({ about, question }) => `${about.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${question}`;
 
-const SHORT = /^Do you have this in stock, and what is the price (?:per (?:case|pound|box|dozen|piece|each)|for the pack listed)\?$/;
-const isShort = (ask) => SHORT.test(ask.question);
 
 const asked = process.argv.slice(2);
 if (asked[0] === "--short") {
@@ -52,8 +50,7 @@ if (asked[0] === "--short") {
     const name = (l) => l.description.slice(0, 38);
     const first = a.lines[0] ?? a.several[0]?.lines[0] ?? a.close[0];
     const ask = first ? askAbout(first, typed) : askUs(typed);
-    const message = isShort(ask) ? "short" : "typed";
-    console.log(`${typed}  [${a.kind} ${a.lines.length}${a.close.length ? `+${a.close.length}` : ""}${a.produce ? " produce" : ""}, ${message}] ${a.lines.slice(0, 3).map(name).join(" ; ")}${a.several.map((s) => ` {${s.typed}: ${s.lines.length} ${name(s.lines[0])}}`).join("")}${a.lines.length === 0 && a.close[0] ? ` ~ ${name(a.close[0])}` : ""}`);
+    console.log(`${typed}  [${a.kind} ${a.lines.length}${a.close.length ? `+${a.close.length}` : ""}${a.produce ? " produce" : ""}] ${a.lines.slice(0, 3).map(name).join(" ; ")}${a.several.map((s) => ` {${s.typed}: ${s.lines.length} ${name(s.lines[0])}}`).join("")}${a.lines.length === 0 && a.close[0] ? ` ~ ${name(a.close[0])}` : ""}`);
   }
   process.exit(0);
 }
@@ -87,13 +84,6 @@ const uniq = (list) => [...new Map(list.map((x) => [JSON.stringify(x.typed), x])
 /** Everything shown for a search, in the order it's shown. */
 const shown = (a) => [...a.lines, ...a.several.flatMap((s) => s.lines), ...a.close];
 const got = (typed, a) => `${typed}  →  ${heading(a)} ${shown(a)[0] ? row(shown(a)[0]) : ""}`;
-const stem = (w) => w.replace(/(?:ies|ves|es|[ysfe])$/, "");
-/** Letters added, dropped or changed between two words. */
-const away = (a, b) => {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i += 1) row = row.reduce((next, up, j) => [...next, j === 0 ? i : Math.min(up + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))], []);
-  return row[b.length];
-};
 
 /* ---- it says nothing but its own few things ---- */
 
@@ -104,6 +94,8 @@ const FACTS = [
   "646-7072 · main@luenfungent.com",
   "We can’t tell from here. Ask us.",
 ];
+/** What they can add with a tap, and what an empty box opens with. */
+const PLAIN = /^(?:Do you have this in stock, and what is the price (?:per (?:case|pound|box|dozen|piece|each)|for the pack listed)\?|What can you tell me about this\?|Which chilled fruits and vegetables do you have, and how are they packed\?)$/;
 const LABELS = new Set(["Item", "That is", "From", "Pack size", "Sold", "Brand, no.", "Item number", "About"]);
 let answered = 0;
 /** What's wrong with anything the page or a message says about a search. Empty when it's all from the fixed set. */
@@ -117,17 +109,12 @@ function spoken(typed, a) {
   if (a.kind === "all" && n === 0) return "no items, and says it understood";
   if (new Set(shown(a)).size < a.lines.length + a.close.length) return "a line twice";
   const line = shown(a)[0];
-  if (a.kind === "closest" && shown(a).slice(0, 8).some((l) => isShort(askAbout(l, typed)))) return "says the question goes as typed, and it doesn’t";
   for (const ask of [askUs(typed), askProduce(typed), ...(line ? [askAbout(line, typed)] : [])]) {
     if (!/^Ask (?:a question|about this item|about fruit and vegetables)$/.test(ask.title)) return `title “${ask.title}”`;
     if (ask.about.some(([label]) => !LABELS.has(label))) return `row “${ask.about.map(([l]) => l).join(", ")}”`;
-    const { question } = ask;
-    if (question === typed.trim()) continue;
-    if (!isShort(ask)) return `asks “${question}”`;
-    // The plain question is only for the item's own name, brand or number: every word typed is in its rows, a slip or two aside.
-    const rows = written({ ...ask, question: "" }).toLowerCase().split(/[^\p{L}\p{N}]+/u);
-    const lost = typed.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !rows.some((r) => stem(w) === stem(r) || (w.length > 3 && away(w, r) <= 2)));
-    if (lost.length > 0) return `the message lost “${lost.join(", ")}”: ${written(ask).replace(/\n+/g, " / ")}`;
+    const { question, suggest } = ask;
+    if (question !== typed.trim()) return `asks “${question}”`;
+    if (!PLAIN.test(suggest)) return `offers “${suggest}”`;
   }
   return "";
 }
@@ -141,6 +128,8 @@ const tryOne = (typed, check) => {
 /** Everyday words that are another name for something printed (feet are paws, light is LITE), or the start of one. */
 const ALSO = /^(?:ear|feet|film|foot|gas|half|heat|leg|light|paper|produce|serve|shoulder|stick)$/;
 const BEGINS = /^(?:at|but|does|lie|made|nor|shall|should|take|taken)$/;
+
+group("a line tapped with nothing typed opens with the plain question", all, (l) => { const { question, suggest } = askAbout(l); return PLAIN.test(question) && suggest === undefined ? "" : `${row(l)} asks “${question}”`; });
 
 /* ---- made from the list ---- */
 
@@ -170,8 +159,8 @@ const firstWord = (l) => l.description.match(/[A-Z]+-[A-Z]{3,}|[A-Z]{3,}/)?.[0]?
 group("every brand with the first word of each of its items", uniq(all.filter((l) => l.brand && firstWord(l)).map((l) => ({ typed: `${l.brand} ${firstWord(l)}`.toLowerCase(), l }))).filter(({ typed }) => typed !== "dragon fruit"), ({ typed, l }) =>
   tryOne(typed, (a) => (a.kind !== "all" && !/PHEONIX/.test(l.brand)) || !a.lines.includes(l))
 );
-group("every full printed name", uniq(all.map((l) => ({ typed: l.description, l }))), ({ typed, l }) => tryOne(typed, (a) => a.kind !== "all" || !a.lines.includes(l) || printedAs(a.lines[0]) !== printedAs(l) || !isShort(askAbout(l, typed))));
-group("every brand and its full printed name", uniq(all.filter((l) => l.brand).map((l) => ({ typed: `${l.brand} ${l.description}`.toLowerCase(), l }))), ({ typed, l }) => tryOne(typed, (a) => a.kind !== "all" || !a.lines.includes(l) || !isShort(askAbout(l, typed))));
+group("every full printed name", uniq(all.map((l) => ({ typed: l.description, l }))), ({ typed, l }) => tryOne(typed, (a) => a.kind !== "all" || !a.lines.includes(l) || printedAs(a.lines[0]) !== printedAs(l)));
+group("every brand and its full printed name", uniq(all.filter((l) => l.brand).map((l) => ({ typed: `${l.brand} ${l.description}`.toLowerCase(), l }))), ({ typed, l }) => tryOne(typed, (a) => a.kind !== "all" || !a.lines.includes(l)));
 group("every full printed name with its brand and pack", all, (l) => tryOne(`${l.description} ${l.brand} ${l.packSize}`.replace(/\s+/g, " "), (a) => a.kind !== "all" || !a.lines.includes(l)));
 group("every pack as printed", [...new Set(all.map((l) => l.packSize))].filter((p) => /[A-Z0-9]{2}|\//i.test(p)), (typed) => tryOne(typed, (a) => a.kind !== "all" || all.some((l) => l.packSize === typed && !shown(a).includes(l))));
 
@@ -203,7 +192,7 @@ group("every word printed in a name, by itself, leads to a line", printedWords.f
 const LEFT = ["contains wheat", "contain peanuts", "for tempura", "for 300 people", "and rice", "without preservatives", "every week", "by Friday", "for the 15th", "by Jan 15", "on 12/31", "but not frozen", "from Saipan", "for a wedding", "cheaper than last time", "same as last order", "and 4 cases of soy sauce", "with free delivery", "halal", "leave at the back door"];
 const some = all.filter((_, i) => i % 9 === 0);
 group(`${LEFT.length} things a list can't answer, after ${some.length} printed names and numbers`, some.flatMap((l, i) => LEFT.flatMap((left, k) => ((i + k) % 2 ? [`${l.description.toLowerCase()} ${left}`] : [`${l.itemNumber} ${left}`]).map((typed) => ({ typed, l })))), ({ typed, l }) =>
-  tryOne(typed, (a) => (isShort(askAbout(l, typed)) ? "the short message" : ""))
+  tryOne(typed, () => (askAbout(l, typed).question === typed ? "" : "not as typed"))
 );
 
 /* ---- the commonest words in English ---- */
@@ -224,7 +213,7 @@ const AMOUNTS = ["5-6 cases", "5 or 6 cases", "2 1/2 cases", "1/2 case", "2.5 ca
 const PRICES = ["$5", "@ 4.99", "at $30 a case"];
 const named = all.filter((_, i) => i % 40 === 0);
 group("a half, a range or a price goes along as typed, and is never looked up", named.flatMap((l) => [...AMOUNTS.map((n) => `${n} ${l.itemNumber}`), ...PRICES.map((p) => `${l.itemNumber} ${p}`)].map((typed) => ({ typed, l }))), ({ typed, l }) =>
-  tryOne(typed, (a) => shown(a)[0] !== l || a.several.length > 0 || (isShort(askAbout(l, typed)) && "the short message"))
+  tryOne(typed, (a) => shown(a)[0] !== l || a.several.length > 0)
 );
 
 /* ---- what people can and can't eat ---- */
@@ -240,8 +229,7 @@ group("every diet word against every kind of item lists only what prints it", cl
     const bad = shown(a).find((l) => !printed.test(l.description));
     if (bad) return `shows ${row(bad)}`;
     if (!["all", "closest", "unsure"].includes(a.kind)) return `is ${a.kind}`;
-    const line = a.lines[0];
-    return line && isShort(askAbout(line, typed)) ? "the short message" : "";
+    return "";
   })
 );
 
@@ -251,7 +239,7 @@ const things = "oxtail|calamari|chicken thighs|jasmine rice|soy sauce|16/20 shri
 group(`${SENTENCES.length} ways of asking, for ${things.length} things`, SENTENCES.flatMap((s) => things.map((t) => [s, t])), ([sentence, thing]) => {
   const plain = findLines(all, thing);
   const typed = sentence.replace("…", thing);
-  return tryOne(typed, (a) => (a.lines[0] && isShort(askAbout(a.lines[0], typed)) && "the plain question") || a.lines.length !== plain.lines.length || a.lines[0] !== plain.lines[0]);
+  return tryOne(typed, (a) => a.lines.length !== plain.lines.length || a.lines[0] !== plain.lines[0]);
 });
 
 /* ---- written by hand ---- */
