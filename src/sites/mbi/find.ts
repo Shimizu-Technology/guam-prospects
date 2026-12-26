@@ -31,11 +31,11 @@ export interface Found {
 export type Service = "delivery" | "address" | "hours" | "contact";
 type Hits = Pick<Found, "items" | "like" | "respelled" | "started">;
 
-const AMOUNT = /(?<!#\s*)\b(?:\d+|half(?:\s+an?)?)\s*(?:cases?|cs|cartons?|ctns?|boxes|box|bx|bottles?|btls?|cans?|bags?|jars?|tubs?|pallets?|dozens?|pcs|ea)\b(?:\s+of\b)?/gi;
+const AMOUNT = /(?<!#\s*)\b(?:\d+|half(?:\s+an?)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|a dozen|a couple(?: of)?|a few)\s*(?:cases?|cs|cartons?|ctns?|boxes|box|bx|bottles?|btls?|cans?|bags?|jars?|tubs?|pallets?|dozens?|pcs|ea)\b(?:\s+of\b)?/gi;
 const PER_CASE = /\b(?:cases?|packs?|boxe?s?)\s+of\s+\d+\b/gi;
 /* ---------- words that say nothing about the thing ---------- */
 const CHATTER =
-  /\b(?:do you (?:have|sell|carry|stock)|have you got|looking for|i(?: would|'d)? (?:need|want|like)|we (?:need|want)|can i (?:get|buy|order)|where can i (?:get|buy)|is there|price (?:of|for|on)|cost of|how much (?:is|are|for)|in stock|on hand|please|wholesale|bulk|by the case|cases? of|(?:for|to) (?:my|our|a|the) (?:restaurant|hotel|store|shop|cafe|kitchen|bakery|office|party)|for (?:restaurants?|hotels?|stores?|baking))\b/gi;
+  /\b(?:do (?:you|u|y'?all)(?: guys)? (?:have|sell|carry|stock|got)|have you got|looking for|i(?: would|'d)? (?:need|want|like)|we (?:need|want)|can i (?:get|buy|order)|where can i (?:get|buy)|is there|price (?:of|for|on)|cost of|how much (?:is|are|for)|in stock|on hand|please|wholesale|bulk|by the case|cases? of|(?:for|to) (?:my|our|a|the) (?:restaurant|hotel|store|shop|cafe|kitchen|bakery|office|party)|for (?:restaurants?|hotels?|stores?|baking))\b/gi;
 const SMALL = new Set(["a", "an", "and", "of", "the", "for", "with", "some", "any", "your", "my", "n", "brand", "brands", "product", "products", "case", "cases", "guam", "saipan"]);
 const HOLDS = /\b(?:bottles?|cans?|jars?|tubs?|cartons?|bags?|box(?:es)?|pouch(?:es)?|packs?|packets?) of\b/gi;
 const HOLDER = new Set(["bottle", "can", "jar", "tub", "carton"]);
@@ -304,7 +304,7 @@ const MONEY = /(?:\b(?:under|below|less than|around|about|at|for|over|up to|max(
 /** Joined names that a split at "and" would break. */
 const JOINED = /\b(mac|macaroni|meat|ox|kisses|grow|fish|salt|oil|sweet|half|surf|peanut butter|ham|cookies?|hot|pork|rice|bread) (?:and|&|n) (cheese|sauce|palm|hugs|gain|thick|cheddar|chips?|vinegar|pepper|sour|half|turf|jelly|eggs?|cream|creme|spicy|beans?|butter)\b/gi;
 /** Between two parts of a sentence. */
-const BETWEEN = /[,;:.?!+()\n]+(?=\s|$)|(?<!\d\s*)\/(?!\s*\d)|&|\b(?:for|without|with|no|not|by|every|each|per|before|after|from|to|in|on|at|or|and|plus|that|which|if|but|until|instead|than|because|about|via|as|contains?|containing|come|comes|does|do|can (?:you|i|we|they)|will|is|are)\b/gi;
+const BETWEEN = /[,;:.?!+()\n]+(?=\s|$)|(?<!\d\s*)\/(?!\s*\d)|&|\b(?:for|without|with|no|not|by|every|each|per|before|after|from|to|in|on|at|or|and|plus|para(?: sa)?|that|which|if|but|until|instead|than|because|about|via|as|contains?|containing|come|comes|does|do|can (?:you|i|we|they)|will|is|are)\b/gi;
 /** Said about an order, not about a product. Only skipped while looking. */
 const ORDER =
   /\b(?:how (?:much|many|soon|long|often)|price[sd]?|pricing|cost|costs|quote|cheap(?:er|est)?|order|orders|ordering|buy|sells?|sold|have|has|got|get|use|returns?|returned|need|needed|people|persons?|guests?|pax|kids|week|weeks|weekly|weekends?|day|days|daily|month|months|monthly|today|tomorrow|tonight|asap|soon|now|next|this|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|october|november|december|christmas|thanksgiving|wedding|party|event|catering|restaurants?|hotels?|stores?|schools?|guam|saipan|tinian|rota|cnmi|marianas|available|availability|lasts?|keeps?|expired?|deliver(?:y|ed|ies)?|ship(?:ped|ping)?|pick ?up|samples?|discount|what|when|you|your|we|our|i|my|me|it|they|the|a|an|of|please|thanks?|hi|hello)\b/gi;
@@ -314,6 +314,8 @@ const HARDWARE = new Set("scoop dispenser machine maker glass cup lid holder dis
 
 /** "Detergent, not crystals": what follows isn't wanted, so it isn't looked for. */
 const REFUSED = /\b(?:without|no|not|minus)\s+(?:any\s+|the\s+)?[\p{L}'’-]+(?:\s+[\p{L}'’-]+)?/giu;
+/** Says something about who or what it's for that no row answers, so nothing here is more than close. */
+const UNANSWERED = /\b(?:kids?|child(?:ren)?|people|persons?|guests?|pax|expir\w*|lasts?|keeps?)\b/i;
 
 /**
  * Sugar, salt, fat and the like are facts a pack prints, so they only match a product that prints them. Foods to
@@ -407,7 +409,7 @@ export function find(products: readonly Product[], query: string): Found {
   const out = ruledOut(products, plain);
   const result = (hits: Hits, whole: boolean): Found => {
     const kept = { items: hits.items.filter((p) => !out.has(p)), like: hits.like.filter((p) => !out.has(p)) };
-    return { ...hits, ...kept, text, whole: whole && kept.items.length > 0 && !hits.respelled && out.size === 0 && !text.match(MONEY), untold: false, ...(service && { service }) };
+    return { ...hits, ...kept, text, whole: whole && kept.items.length > 0 && !hits.respelled && out.size === 0 && !text.match(MONEY) && !text.match(REFUSED) && !UNANSWERED.test(text), untold: false, ...(service && { service }) };
   };
 
   const nothing: Hits = { items: [], like: [], respelled: false, started: false };

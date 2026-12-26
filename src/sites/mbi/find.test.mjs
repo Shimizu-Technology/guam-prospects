@@ -74,8 +74,8 @@ test("an item picked without typing opens with the plain question, and the kind 
 });
 
 test("everything they typed was understood, or the page says closest", () => {
-  for (const typed of ["ketchup", "3 cases of ketchup", "ketchup for Saipan", "ketchup by Friday", "do you have ketchup?", "low fat milk"]) assert.equal(find(products, typed).whole, true, typed);
-  for (const typed of ["kechup", "ketchup for 300 people", "salted butter", "2 lb butter", "ketchup and rice", "ketchup under $20", "organic ketchup", "chips, not Doritos", "oat milk"]) assert.equal(find(products, typed).whole, false, typed);
+  for (const typed of ["ketchup", "3 cases of ketchup", "ketchup for Saipan", "ketchup by Friday", "do you have ketchup?", "do you guys carry evaporated milk", "two pallets of ketchup", "low fat milk"]) assert.equal(find(products, typed).whole, true, typed);
+  for (const typed of ["kechup", "ketchup for 300 people", "salted butter", "2 lb butter", "ketchup and rice", "ketchup under $20", "organic ketchup", "chips, not Doritos", "oat milk", "kids shampoo no tears", "laundry soap not liquid"]) assert.equal(find(products, typed).whole, false, typed);
 });
 
 test("needs and questions about MBI", () => {
