@@ -3,11 +3,12 @@ import { keep, kept } from "./kept";
 
 export type Island = "Guam" | "Saipan";
 const KEY = "five-star-island";
+/** Set once they've tapped an island themselves. */
+const TAPPED = "five-star-island-tapped";
 
-/** An island typed in the search counts as an answer. If it isn't the one picked before, they choose again. */
+/** An island typed in a search counts as an answer until they've tapped one. After that, only a tap changes it. */
 export function heard(next: Island) {
-  const before = kept(KEY);
-  if (before !== next) keep(KEY, before ? "" : next);
+  if (!kept(TAPPED)) keep(KEY, next);
 }
 
 /** The other island, when their own words name it and not the one that's picked. */
@@ -28,6 +29,7 @@ export function useIsland(): [Island | null, (next: Island) => void] {
     (next) => {
       set(next);
       keep(KEY, next);
+      keep(TAPPED, "yes");
     },
   ];
 }

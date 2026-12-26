@@ -7,28 +7,14 @@ export async function load() {
   const vite = await createServer({ root, configFile: false, appType: "custom", logLevel: "error", server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
   const site = "/src/sites/triple-j-five-star";
   const { find } = await vite.ssrLoadModule(`${site}/find.ts`);
-  const { askAbout, askFor, questionFor } = await vite.ssrLoadModule(`${site}/ask.ts`);
-  /** One search in full: what shows, then the message the first choice would send. */
+  const { askAbout, askFor } = await vite.ssrLoadModule(`${site}/ask.ts`);
+  const { CUTS, BRANDS } = await vite.ssrLoadModule(`${site}/data.ts`);
+  /** One search in full: the rows it shows, and what each row's Ask would open with. */
   function answer(query) {
-    const f = find(query);
-    const top = f.named[0] ?? f.related[0];
-    const list = (items) => items.map((i) => i.id).join(" ");
-    const ask = top ? askAbout(top, f.typed) : askFor(f.typed);
-    return {
-      query,
-      match: list(f.named),
-      ask: list(f.related),
-      cook: list(f.cook),
-      close: list(f.close),
-      why: top ? "" : f.why,
-      about: ask.item,
-      message: ask.question,
-      theirs: askFor(f.typed).question,
-      island: ask.island ?? "",
-      diet: f.diet,
-      exact: f.exact,
-      pick: (id) => askAbout([...f.named, ...f.related, ...f.cook, ...f.close].find((i) => i.id === id), f.typed),
-    };
+    const { typed, named, closest, diet, see } = find(query);
+    const rows = [...named, ...closest].map((item) => ({ id: item.id, ...askAbout(item, typed) }));
+    const own = askFor(typed);
+    return { query, named: named.map((i) => i.id), closest: closest.map((i) => i.id), diet, see, island: typed.island, rows, own, text: (rows[0] ?? own).text };
   }
-  return { answer, questionFor, done: () => vite.close() };
+  return { answer, CUTS, BRANDS, done: () => vite.close() };
 }

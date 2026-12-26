@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 import { Art, type ArtName } from "../Art";
 import { askAbout, askFor, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
-import { BRANDS, CAB, CUTS, SERIES, type Brand, type Cut, type Item } from "../data";
+import { BASE, BRANDS, CAB, CUTS, HEAD_OFFICE, SERIES, type Brand, type Cut, type Item } from "../data";
 import { find, type Found, type Typed } from "../find";
 import { keep, kept } from "../kept";
 
@@ -52,73 +53,61 @@ const [PICTURED, PLAIN] = [CUTS.filter((c) => DRAWN[c.id]), CUTS.filter((c) => !
 /** `typed` is the search that led here, so the question carries what they asked for. */
 const Rows = ({ items, typed }: { items: Item[]; typed?: Typed }) => <ul>{items.map((i) => (i.kind === "cut" ? <CutRow key={i.id} cut={i} typed={typed} /> : <BrandRow key={i.id} item={i} typed={typed} />))}</ul>;
 
-const WHY: Record<Found["why"], string> = {
-  absent: "Not on this page.",
-  rival: "We haven’t listed that here.",
-  service: "That’s one for sales.",
-  lost: "We couldn’t match that wording.",
-};
-const matches = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
+/** The headings only count and quote. The rows show what's printed, and nothing here says what isn't. */
+const LOST = "We couldn’t match that wording.";
+const heading = ({ named, closest }: Found, query: string) =>
+  named.length > 0 ? `${named.length} ${named.length === 1 ? "match" : "matches"} for “${query}”` : closest.length > 0 ? `Closest matches for “${query}”` : LOST;
 
 function Results({ query }: { query: string }) {
   const ask = useAsk();
   const found = useMemo(() => find(query), [query]);
-  const { typed, named, related, close, cook, exact, why, diet } = found;
-  const theirs = useMemo(() => askFor(typed), [typed]);
-  const some = named.length + related.length > 0;
-  const words = why === "service" ? `“${query}”` : theirs.item;
+  const { typed, named, closest, exact, diet, see } = found;
+  const some = named.length + closest.length > 0;
   return (
     <div className="fs-wrap">
-      {some && diet && <p className="fs-diet">This page doesn’t say what’s {diet}. Your question will ask.</p>}
-      {named.length > 0 && (
+      {some ? (
         <>
-          <h2 className="fs-count">{matches(named.length)}</h2>
-          <Rows items={named} typed={typed} />
+          <h2 className="fs-count">{heading(found, query)}</h2>
+          {diet && <p className="fs-diet">We can’t tell from here. Ask us.</p>}
+          {named.length > 0 && <Rows items={named} typed={typed} />}
+          {named.length > 0 && closest.length > 0 && <h2 className="fs-more">Closest matches</h2>}
+          {closest.length > 0 && <Rows items={closest} typed={typed} />}
+          {!exact && (
+            <button type="button" className="fs-link" onClick={() => ask(askFor(typed))}>
+              Not it? Ask in your own words
+            </button>
+          )}
         </>
-      )}
-      {related.length > 0 && (
-        <>
-          <h2 className={named.length > 0 ? "fs-more" : "fs-count"}>{named.length > 0 ? "Also ask about" : `For “${query}”, ask about ${related.length === 1 ? "this name" : "these"} first`}</h2>
-          <Rows items={related} typed={typed} />
-        </>
-      )}
-      {some && !exact && (
-        <button type="button" className="fs-link" onClick={() => ask(theirs)}>
-          {typed.wants.length > 1 ? `Ask about “${query}” in one message` : `Not it? Ask about “${query}”`}
-        </button>
-      )}
-      {!some && (
+      ) : (
         <div className="fs-none">
-          <h2>{WHY[why]}</h2>
-          <button type="button" className="fs-btn" onClick={() => ask(theirs)}>
-            {why === "service" ? "Ask about" : "Ask for"} {words}
+          <h2>{LOST}</h2>
+          {diet && <p className="fs-diet">We can’t tell from here. Ask us.</p>}
+          <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
+            Ask us
           </button>
+          {see === "office" && (
+            <a className="fs-link" href={HEAD_OFFICE} target="_blank" rel="noopener noreferrer">
+              Head office contact page
+            </a>
+          )}
+          {see === "supply" && (
+            <Link className="fs-link" to={`${BASE}/who-we-supply`}>
+              Who we supply
+            </Link>
+          )}
         </div>
-      )}
-      {cook.length > 0 && (
-        <>
-          <h2 className="fs-more">You could make it with</h2>
-          <Rows items={cook} typed={typed} />
-        </>
-      )}
-      {close.length > 0 && (
-        <>
-          <h2 className="fs-more">Not the same, but close</h2>
-          <Rows items={close} typed={typed} />
-        </>
       )}
     </div>
   );
 }
 
-/** Screen readers hear how many, once the typing stops. The rows themselves stay quiet until they're visited. */
+/** Screen readers hear the heading once the typing stops. The rows themselves stay quiet until they're visited. */
 function Count({ query }: { query: string }) {
   const [said, say] = useState("");
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      if (!query) return say("");
-      const { named, related, why } = find(query);
-      say(named.length > 0 ? matches(named.length) : related.length > 0 ? `${related.length} to ask about` : `${WHY[why]} You can ask sales.`);
+      const found = query ? find(query) : undefined;
+      say(!found ? "" : heading(found, query) + (found.named.length + found.closest.length > 0 ? "" : " You can ask us."));
     }, 500);
     return () => window.clearTimeout(timer);
   }, [query]);

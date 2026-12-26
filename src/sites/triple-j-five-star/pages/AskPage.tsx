@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Art, type ArtName } from "../Art";
-import { ASK_ANYTHING, askAbout, draftOf } from "../ask";
+import { ASK_ANYTHING, ASK_PAGE, askAbout, draftOf, remember, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
 import { BASE, cutById, HEAD_OFFICE } from "../data";
 
 const DRAWN: [id: string, art: ArtName][] = [["tenderloin", "tenderloin"], ["brisket", "brisket"], ["tomahawk", "tomahawk-raw"], ["patties", "patties"]];
-const QUICK = DRAWN.map(([id, art]) => ({ cut: cutById(id), item: askAbout(cutById(id)).item ?? "", art }));
+const QUICK = DRAWN.map(([id, art]) => ({ cut: cutById(id), ask: askAbout(cutById(id)), art }));
 
 /** The preview gets a history entry of its own, so the phone's Back button returns to the form. */
 const STEP = "fsPreview";
@@ -36,7 +36,13 @@ function usePreview(onBack: () => void) {
 }
 
 export function AskPage() {
-  const [draft, setDraft] = useState(() => draftOf(ASK_ANYTHING));
+  const [draft, setDraft] = useState(() => draftOf(ASK_ANYTHING, ASK_PAGE));
+  const change = (next: Draft) => {
+    setDraft(next);
+    remember(next, ASK_PAGE);
+  };
+  /** A question they've written stays theirs. One of ours goes with the cut it was about. */
+  const about = (next: string | null, start: string) => change({ ...draft, about: next, start, text: draft.text === draft.start ? start : draft.text });
   /** Where the keyboard goes when the form comes back. Nowhere, if they pressed something else to get here. */
   const next = useRef<Landing>("preview");
   const [landing, setLanding] = useState<Landing>();
@@ -45,7 +51,7 @@ export function AskPage() {
     next.current = "preview";
   });
   const sheet = useRef<HTMLDivElement>(null);
-  const picked = QUICK.find((q) => q.item === draft.item);
+  const picked = QUICK.find((q) => q.ask.about === draft.about);
 
   return (
     <section className="fs-askpage">
@@ -56,18 +62,17 @@ export function AskPage() {
           <div className="fs-quick">
             <p id="quick">Fill in a cut</p>
             <ul aria-labelledby="quick">
-              {QUICK.map(({ cut, item }) => (
+              {QUICK.map(({ cut, ask }) => (
                 <li key={cut.id}>
                   <button
                     type="button"
-                    aria-pressed={draft.item === item}
+                    aria-pressed={draft.about === ask.about}
                     onClick={() => {
                       if (preview.on) {
                         next.current = undefined;
                         preview.back();
                       }
-                      // A question they've already written stays theirs.
-                      setDraft({ ...draft, item, text: draft.text || null });
+                      about(ask.about, ask.text);
                     }}
                   >
                     {cut.name}
@@ -87,15 +92,19 @@ export function AskPage() {
               done="Ask another"
               onEdit={preview.back}
               onDone={() => {
-                setDraft({ ...draft, item: "", text: null });
-                next.current = "item";
+                change({ ...draft, about: null, start: "", text: "" });
+                next.current = "question";
                 preview.back();
               }}
             />
           ) : (
             <QuestionForm
               draft={draft}
-              onDraft={setDraft}
+              onDraft={change}
+              onClear={() => {
+                about(null, "");
+                sheet.current?.querySelector("textarea")?.focus();
+              }}
               landing={landing}
               onPreview={() => {
                 preview.open();
