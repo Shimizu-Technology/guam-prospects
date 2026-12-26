@@ -86,18 +86,18 @@ const follow = (typed) => {
   const f = find(typed);
   const rows = [...f.matches, ...f.closest];
   const head = headline(f);
-  if (/match(?:es)?\b(?! that wording)|closest(?!\. Your question goes as you typed it\.)/i.test(head)) failures["not their words"].push(`“${typed}” is headed “${head}”`);
+  if (/match(?:es)?\b(?! that wording)|closest(?!\. Preview your question for Sales\.)/i.test(head)) failures["not their words"].push(`“${typed}” is headed “${head}”`);
   const all = [
     ...f.matches.map((b) => [askBread(b, typed, !f.all), ["Item|Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
     ...f.closest.map((b) => [askBread(b, typed, true), ["Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
-    ...(f.sheet ? [sheetById(f.sheet)] : []).map((s) => [askSheet(s, typed), ["Price sheet", "Last changed"], [s.name, s.changed]]),
+    ...(f.sheet ? [sheetById(f.sheet)] : []).map((s) => [askSheet(s, typed), ["Price sheet", s.dated[0]], [s.name, s.dated[1]]]),
     [askAnything(typed), [], []],
   ];
   for (const [ask, labels, values] of all) {
     messages += 1;
     const wrong = (why) => failures["not their words"].push(`“${typed}” to ${ask.title}: ${why}`);
     // Every row beside it is printed on the item that was picked.
-    if (ask.about.length !== labels.length || !ask.about.every(([k, v], i) => labels[i].split("|").includes(k) && (k === "Last changed" ? v.startsWith(values[i]) : v === values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
+    if (ask.about.length !== labels.length || !ask.about.every(([k, v], i) => labels[i].split("|").includes(k) && (/^(?:Prices|Effective|Posted)$/.test(k) ? v.startsWith(values[i]) : v === values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
     if (ask.question !== typed.trim() || ask.typed !== typed) wrong(`says “${ask.question}”`);
   }
   return rows;

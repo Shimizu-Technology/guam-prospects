@@ -10,7 +10,7 @@ export const FILLER = list(" a an the do does you have got carry sell any some p
 /** Everyday question words. They don't stop a match being a match, but they do stay in the message. */
 export const TALK = list(
   "what whats which kind kinds type types sort flavor flavors is are was how much many price prices pricing cost costs can could would will i im id get where wheres find there to order buy want looking look for size sizes " +
-    "come comes in left available stock today now guys hi hello hey hafa adai thanks thank us me my our your it its like still all show tell about right sir maam check know if on this that they them with anyone someone item items product products per each one ones only just instead",
+    "come comes in left available stock today now guys hi hello hey hafa adai thanks thank us me my our your it its like still all show tell about right sir maam check know if on this that they them with anyone someone anything something stuff item items product products per each one ones only just instead",
 );
 
 /** More words of asking. They are never a misspelled item, and they keep the text as typed. */
@@ -21,12 +21,17 @@ export const ASKING = list(
 /** The same word written another way. */
 export const SAME: Record<string, string> = {
   doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", chef: "lechef", lechef: "lechef",
-  snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
+  snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", oatmeal: "oat", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
 };
 
 /** Two or three words that are one thing. Written as they're read: lowercase, no apostrophes, single spaces. */
 export const PAIRS: [RegExp, string][] = [
   [/\b(do|did|are|is|will|can) (you|they|we) not (?=(?:have|carry|sell|stock|offer|open|get|deliver|ship)\b)/g, "$1 $2 "],
+  // Run out, so they want more.
+  [/\b(?:no more|no|not any|dont have any(?: more)?|(?:almost |nearly |all )?out of) ((?:[a-z]+ ){1,4}?)left\b(?! out)/g, "$1"],
+  [/\b(?:(?:we|i|weve|ive) )?(?:have |has |got |have got )all the ([a-z]+(?: [a-z]+){0,3}?) (?:we|i|they) (?:need|want|can (?:use|sell))\b/g, "without $1 ; need"],
+  [/\b(?:(?:we|i|weve|ive) (?:have |ve )?)?already (?:have|got|had|bought|ordered) (?:(?:the|my|our|some|enough|all) )*/g, "without "],
+  [/\bwith the exception of\b/g, "except"],
   // Ways of saying no, all read as "without". What none of these catch lists nothing at all (see `find`).
   [/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|wthout|withought|exept|execpt|excpt|sans|neither)\b/g, "without"],
   [/\b(?:replace|swap|switch|trade)(?: out)? (?:the |my |our |those )?([a-z]+(?: [a-z]+){0,3}?) (?:with|for|to)\b/g, "without $1 ; need"],
@@ -52,6 +57,8 @@ export const PAIRS: [RegExp, string][] = [
   [/\bcheese cakes?\b/g, "cheesecake"],
   [/\bsno(?:w )?balls?\b|\bsno balls?\b/g, "snowball"],
   [/\bdo ?nuts?\b/g, "donut"],
+  [/\bdonut powder(?:ed)?\b/g, "powdered donut"],
+  [/\bmuffin mix(?:es)?\b/g, "muffin batter"],
   [/\b(?:petits? )?pains? au chocolate?s?\b|\bchocolatines?\b/g, "chocolate bar croissant"],
   [/\b(?:french |curly |steak |waffle )?fr(?:ies|ys)\b|\bfrench fry\b/g, "frenchfry"],
   [/\bhash ?browns?\b/g, "hashbrown"],
@@ -152,10 +159,13 @@ export const REAL = list(
     "loan roll role rolls rose bake baker baked baking bear bears beard board bond bone bonus box boxes bread breads bean beans beef blue black butter batter bottle bottles banner bandage crunchy frost frozen freeze freezer mufti muffler danger double daily donate dough donor",
 );
 
+/** Things people order beside food. With the foods, they're what an unanswered part of an order is worth naming for. */
+export const GOODS = list("napkin towel tissue cup plate bowl lid straw fork spoon knife utensil glove foil wrap container bag box tray");
+
 export const MONTHS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 
 /** Leaving one of these out also leaves out the names that all but say it. */
-export const IMPLIES: Record<string, string[]> = { chocolate: ["fudge", "oreo", "brownie"], sesame: ["everything"] };
+export const IMPLIES: Record<string, string[]> = { chocolate: ["fudge", "oreo", "brownie"], sesame: ["everything"], cheese: ["cheesecake"], fruit: ["blueberry", "banana", "apple", "raisin"], berry: ["blueberry"] };
 
 /** Eggs, meat and seafood. IDI's own sign-up form lists them; this page's list is breads and pastries. */
 export const OTHER_SALES =

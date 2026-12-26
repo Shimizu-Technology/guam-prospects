@@ -11,6 +11,8 @@ export interface Measure {
   raw?: string;
   /** Any one of these on an item is a fit. */
   keys: string[];
+  /** "Under 4 oz", "at least 12 ct": anything on this side of it fits. */
+  limit?: "under" | "over" | "most" | "least";
 }
 
 const UNIT: Record<string, string> = {
@@ -46,6 +48,8 @@ const READERS: [RegExp, (m: string[]) => Measure][] = [
   [new RegExp(String.raw`${N}\s*-?\s*(?:pack|pk)${END}`), (m) => ({ type: "size", keys: ["ct", "/case", "pkg", "pack"].map((u) => `${num(m[1] ?? "")}${u}`) })],
   // 2 cases of, half a dozen
   [new RegExp(String.raw`(?<![a-z0-9])(?:(?:half|a|the) )*${COUNT}\s*(?:more |full )?${C}${END}(?:\s+of\b)?`), (m) => ({ type: "amount", keys: [m[0]?.match(/^\s*(\d+)/)?.[1] ?? ""].filter(Boolean).map((n) => `${n}${CONTAINER[m[1] ?? ""]}`) })],
+  // x4, 3x: how many to send
+  [/(?<![a-z0-9])x\s?\d+(?![a-z0-9/"'.])|(?<![a-z0-9.])\d+\s?x(?=\s+[a-z]{3})/, () => ({ type: "amount", keys: [] })],
   [/\b(?:dozens?|dz|cases?|boxes|trays?) of\b|\bdozen\b/, () => ({ type: "amount", keys: [] })],
   [new RegExp(String.raw`(?<![a-z0-9.])${N}(?![a-z0-9/])`), (m) => ({ type: "number", keys: [num(m[1] ?? "")] })],
 ];
@@ -58,6 +62,7 @@ export const plain = (text: string) =>
     .toLowerCase()
     .replace(/[“”″]|''|’’/g, '"')
     .replace(/×/g, "x")
+    .replace(/[−‒–—](?=[a-z])/g, "-")
     .replace(/½/g, ".5");
 
 /** Where each measure stood is kept with one letter nobody types, so "no 4 oz" still knows which size the "no" is about. */
@@ -76,6 +81,44 @@ export function read(text: string): { found: Measure[]; words: string } {
     }
   }
   return { found, words: rest };
+}
+
+const LESS = "under|below|less than|fewer than|smaller than|lighter than|shorter than";
+const MORE = "over|above|more than|bigger than|larger than|heavier than|greater than|longer than";
+const AHEAD = new RegExp(`\\b(?:(no|not|never) (?:any )?)?(?:(${LESS})|(${MORE})|(at least|min(?:imum)?(?: of)?)|(at most|up to|max(?:imum)?(?: of)?))\\s+(?:an? |about |the )?([${MARKS}])`, "g");
+const AFTER = new RegExp(`([${MARKS}])\\s+(?:(?:or|and|&)\\s+(?:(up|over|above|more|bigger|larger|heavier|greater)|(under|below|down|less|smaller|lighter))|(minimum|min|plus)|(maximum|max|tops))\\b`, "g");
+
+/** Reads "under", "at least", "or bigger" beside a size, and takes the words out. Beside an amount to order they change nothing here. */
+export function limits(found: Measure[], words: string): string {
+  const set = (mark: string, limit: Measure["limit"]) => {
+    const m = found[marked(mark)];
+    if (m && m.type === "size") m.limit = limit;
+    return ` ${mark} `;
+  };
+  return words
+    .replace(/\s+/g, " ")
+    .replace(AHEAD, (_, not, less, more, least, _most, mark) => set(mark, less ? (not ? "least" : "under") : more ? (not ? "most" : "over") : least ? "least" : "most"))
+    .replace(AFTER, (_, mark, more, less, least) => set(mark, more || least ? "least" : less ? "most" : "most"));
+}
+
+/** A size as a number and what it's counted in, with pounds as ounces: "10lb" is 160 oz. */
+function amount(key: string): [number, string] | null {
+  const m = key.match(/^([\d.]+)(\/?[a-z]+)$/);
+  if (!m) return null;
+  return m[2] === "lb" ? [Number(m[1]) * 16, "oz"] : [Number(m[1]), m[2] ?? ""];
+}
+/** Whether any of these printed sizes is what was asked for, or on the right side of the limit. */
+export function within(sizes: Set<string>, m: Measure): boolean {
+  if (!m.limit) return m.keys.some((key) => sizes.has(key));
+  return m.keys.some((key) => {
+    const want = amount(key);
+    if (!want) return false;
+    return [...sizes].some((s) => {
+      const has = amount(s);
+      if (!has || has[1] !== want[1]) return false;
+      return m.limit === "under" ? has[0] < want[0] : m.limit === "over" ? has[0] > want[0] : m.limit === "most" ? has[0] <= want[0] : has[0] >= want[0];
+    });
+  });
 }
 
 /** Everything true of a printed size and pack, so "10 lb", "20 lb" and "2/10 lb" all fit "2 / 10 lb". */

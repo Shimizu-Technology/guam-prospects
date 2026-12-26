@@ -52,7 +52,7 @@ export function headline({ matches, all, closest, need, sheet, named, help, othe
   if (need) return "We can’t tell from here. Ask us.";
   if (unsure) return "We may have read that wrong, so we haven’t guessed.";
   if (all) return matches.length === 0 ? "1 price sheet" : `${matches.length} ${matches.length === 1 ? "item" : "items"}`;
-  if (matches.length + closest.length > 0) return "These come closest. Your question goes as you typed it.";
+  if (matches.length + closest.length > 0) return "These come closest. Preview your question for Sales.";
   if (sheet) return `${named ? "" : "Not on this list. "}Ask about the ${sheetById(sheet)?.inline} sheet.`;
   if (help) return ANSWERS[help];
   if (other) return `This list is breads and pastries. Ask Sales about ${other === "egg" ? "eggs" : other}.`;
