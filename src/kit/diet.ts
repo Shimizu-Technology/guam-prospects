@@ -369,6 +369,8 @@ const HARMLESS = [
   /\b(?:no|without) (?:substitut\w*|subs|replacements?|partials?|back ?orders?|shortages?|exceptions?|signature|deposit|minimum)\b/g,
   // "3 cases blue towels, not 2", "not 2 but 3 cases of"
   /\bnot (?:\d+|one|two|three|four|five|six)(?= ?(?:$|[,.;]))|\bnot (?:\d+|one|two|three|four|five|six) but (?=\d|one|two|three|four|five|six)/g,
+  // "its hot out here", "our manager is out sick", "there's no celery anywhere, do you have some"
+  /\b(?:hot|cold|warm|nice|raining|rainy|humid|windy|sunny) out(?: here| there| today)?\b|\bout sick\b|\bsounds? (?:good|great|nice)\b|\b(?:theres|there is|there are|found|find|see) no (?:\w+ ){1,3}anywhere\b/g,
   // "we have no soap left, send Dove", "other than that, 2 cases of Dove"
   /\b(?:have|got|has|theres|is|are) (?:almost |nearly |basically )?no (?:more )?(?:\w+ ){1,3}left\b|\bother than that\b(?= ?[,.;]| (?:i|we|just|can|need|want)\b)/g,
   // "2 cases of OMO and no delivery": how it gets there, not what it is
