@@ -452,7 +452,7 @@ function read(query: string): Ask {
   const bare = core.replace(LEAD, "").replace(TAIL, "").trim();
   if (bare) core = bare;
   const lid = WITH_LID.exec(core);
-  let text = core.replace(/\b(?:hi|hey|hello)\b(?: there\b)?(?![\s-]*ball)/gi, " ").replace(/\b(?:any|some)thing for shaved? ice\b/gi, " ").replace(/\b(?:i|we|you|u) can\b(?! opener)/gi, " ").replace(/\bcan (?=(?:you|u|ya|yall|i|we|my|he|she|they|someone|somebody|anyone)\b)/gi, " ").replace(/\bfood (?=truck|stand|stall|booth)/gi, " ").replace(/^(?:is|are) there (?:(?:a|an|any) )?/i, "").replace(new RegExp(WITH_LID, "gi"), " ").replace(DATE, " ").replace(DAY, " ").replace(PLACE, " ");
+  let text = core.replace(/\b(?:hi|hey|hello)\b(?: there\b)?(?![\s-]*ball)/gi, " ").replace(/\b(?:(?:any|some)thing for|do|does|sells?|makes?) shaved? ice\b/gi, " ").replace(/\bhow (?:heavy|thick|thin|big|small|long|short|wide|tall|deep|large) (?=(?:is|are|do|does)\b)/gi, " ").replace(/\b\d+ more\b/gi, " ").replace(/\b(?:i|we|you|u) can\b(?! opener)/gi, " ").replace(/\bcan (?=(?:you|u|ya|yall|i|we|my|he|she|they|someone|somebody|anyone)\b)/gi, " ").replace(/\bfood (?=truck|stand|stall|booth)/gi, " ").replace(/^(?:is|are) there (?:(?:a|an|any) )?/i, "").replace(new RegExp(WITH_LID, "gi"), " ").replace(DATE, " ").replace(DAY, " ").replace(PLACE, " ");
   text = stripTimes(text);
   text = text.replace(HOW_MANY, (all, at: number) => (/^\s*(each|ea|packs?|pcs?|pieces?)\s*$/i.test(all) && at === 0 ? all : " "));
   // "Large gloves 2 boxes" is how many boxes of gloves. "2 boxes" alone is boxes.
@@ -1264,8 +1264,8 @@ const RULES_OUT_NOTHING = [
   /\bpowder[- ]free\b/gi,
   /\b(?:do not|does not|will not|can not|cannot|don'?t|doesn'?t|won'?t|can'?t|not) (?:leak|spill|melt|break|tear|crack|bend|tip|drip|stick|rip|slip|fit|match|care|matter|decide|work (?:with|on)|go (?:with|on))\w*/gi,
   /\b(?:if )?(?:you|u|they)(?: guys)? (?:do not|don'?t) (?:have|carry|stock|sell)\b/gi,
-  /\b(?:not|no) (?:just|the same|too|as|bigger|larger|smaller|taller|wider|deeper|over|under|listed)\b/gi,
-  /\bnever (?:used|ordered|bought|tried)\b/gi,
+  /\b(?:not|no) (?:just|the same|too|as|bigger|larger|smaller|taller|wider|deeper|(?:over|under)(?= \d)|listed)\b/gi,
+  /\bnever (?:used|ordered|bought|tried)\b(?=.{0,40}\bbefore\b| (?:from|here|with) )/gi,
   /\b(?:do not|don'?t) forget\b/gi,
   /\b(?:delivery|shipping)(?: is)? free\b|\b(?:is|are) (?:the |your )?(?:delivery|shipping|pickup) free\b/gi,
 ];
@@ -1434,6 +1434,8 @@ function ruledOut(text: string): Ruled {
     }
     end += /^(?:\s+(?:needed|necessary|required|ones?|kind|at all|whatsoever)\b)*/i.exec(left.slice(end))![0].length;
     if (hit[1]!.split(/ or /i).some((some) => !some.split(" ").some((word) => on(named(word, 0).word)))) unsure = true;
+    // "Skip the napkins this round": a word that isn't on the list ends what they named.
+    if (names.some((one, i) => !on(one.word) && !/^(?:from|on|in|of|at|about)$/.test(one.word) && names.slice(0, i).some((before) => on(before.word)) && names.slice(i).some((after) => on(after.word)))) unsure = true;
     const known = names.filter((one) => on(one.word));
     const banned = known.filter((one) => !KIND.test(one.word) && !LID_WORD.test(one.word) && one.word !== "hole");
     const nouns = known.filter((one) => !banned.includes(one));
@@ -1476,7 +1478,7 @@ const namesIn = (text: string) => read(text).words.filter((word) => VOCABULARY.h
 /** Every word this list and its shoppers use for what's on it. */
 const OURS = new Set([...VOCABULARY.keys(), ...DESCRIBING, ...REAL, ...ITEMS.flatMap((one) => `${one.title} ${one.detail ?? ""} ${one.pack ?? ""} ${(one.codes ?? []).map(([label]) => label).join(" ")}`.toLowerCase().match(/[a-z]+/g) ?? []), ...GROUPS.flatMap((g) => g.name.toLowerCase().match(/[a-z]+/g) ?? [])]);
 /** Words on the list that can turn a sentence around. They're ours only inside a name: "to-go box", "cutting board". */
-const TURNS = /^(?:gives|go|goe|goes|going|less|out|off|over|back|hold|was|stay|cut|cutting|dust|dusting|fine|strike|stripe|single|break|drop|end|kill|lost|last|old|dead|bad|wait|against|away|stop)$/;
+const TURNS = /^(?:gives|economy|chopping|block|go|goe|goes|going|less|out|off|over|back|hold|was|stay|cut|cutting|dust|dusting|fine|strike|stripe|single|break|drop|end|kill|lost|last|old|dead|bad|wait|against|away|stop)$/;
 /** Two words of a printed name with such a word in it: "old fashioned", "square end", "fine mesh". */
 const PRINTED_PAIRS = new Set(
   ITEMS.flatMap((one) => {
@@ -1490,9 +1492,10 @@ const SHOPPERS = new Set(
     "matching sharp tooth halal kosher organic vegan nsf eco friendly recyclable recycled biodegradable compostable lumpia pancit empanada poke musubi togo espresso cappuccino slush slushie milkshake frappe").split(" "),
 );
 /** A question about what goes with what: "can I use this lid on", "do these take the same lid". */
-const WITH_WHAT = /\b(?:use|take|takes|work|works|fit|fits|put|share)\b(?= (?:the same|an?|this|these|that|my|with|on|for|in|[a-z]*-?\d|[a-z]+-))/gi;
+const WITH_WHAT = /\b(?:use|take|takes|work|works|fit|fits|put|share)\b(?= (?:the same|this|these|that|my|with|on|for|in|[a-z]*-?\d|[a-z]+-))/gi;
 /** Whole phrases that only ask or explain, though a word in them could turn a sentence: "we go thru 5 cases", "can he pass by at 3", "to keep soup hot". */
 const EXPLAINS = [
+  /(?<=\bwhat\b.{2,50}) going for\b/gi,
   /\b(?:come|comes|coming) over\b/gi,
   /\bgave (?:me|us)\b(?= [a-z]{0,4}-?[a-z]*\d)/gi,
   /\b(?:its|it's|this is|im|i'm) [a-z]+ (?=from (?:the|our|my) )/gi,
@@ -1502,9 +1505,9 @@ const EXPLAINS = [
   /\b(?:said|says) (?:you|u|yall|you guys|evertrade) (?:have|has|had|sell|sells|sold|carry|carries|got|might have)\b/gi,
 ];
 const LEFT_OVER = /\b((?:got|have|has|is there|are there) (?:any|some)\b[^,;.\n]{2,50}?) left\b(?=\s*(?:$|[?!.,]|in stock|over there))/gi;
-const TURNED = /\b(?:cut[- ]resistant|(?<!\b(?:has|have|had|needs?|got|gotta) )to[- ]?go|(?:what|that|which|lids?|cups?|tops?|it|this) (?:goes|go) (?:on|with|for)|takeout|take[- ]out|cutting[- ]boards?|dust[- ]?pans?|off[- ]fold|straw[- ]?less|foldtogo)\b/gi;
+const TURNED = /\b(?:cut[- ]resistant|(?<!\b(?:has|have|had|needs?|got|gotta) )to[- ]?go|(?:what|that|which|lids?|cups?|tops?|it|this) (?:goes|go) (?:on|with|for)|takeout|take[- ]out|(?:cutting|chopping)[- ]boards?|dust[- ]?pans?|off[- ]fold|straw[- ]?less|foldtogo)\b/gi;
 const oursSoFar = new Map<string, boolean>();
-const isOurs = (word: string) => {
+const isOurs = (word: string): boolean => {
   if (oursSoFar.size > 20000) oursSoFar.clear();
   const known = oursSoFar.get(word) ?? ownWord(word);
   oursSoFar.set(word, known);
@@ -1526,22 +1529,58 @@ const OTHER_LETTERS = /(?![\p{Script=Latin}\p{Script=Common}])\p{L}/u;
 const ASKED_IN_JAPANESE = /(?:は|が|を)?(?:ありますか|ありますでしょうか|ください|下さい|お願いします|おねがいします|お願い|欲しいです|ほしいです|買いたいです|注文したいです|注文|在庫はありますか|いくらですか|値段|価格)|ありがとう(?:ございます)?|こんにちは|おはようございます|すみません|(?<=\d ?)(?:個|箱|ケース|枚|本|袋)|있어요|있나요|주세요|얼마예요|감사합니다/gu;
 /** Signs that are only friendly, or a picture of what's asked for. */
 const FRIENDLY = /[👍🙏😊🙂😀😁😃😄😅🤗😍❤♥💕✅✔☑🤙👋🌺🌴🎉🎂🎈🎄🥤☕🍽🍴🥄🔪🍺🍷🍹🥃🧋🍦🍧🍜🍚🍱🥡🧻🧤📦🛒🚚📞📧©®™]\uFE0F?|[\u{1F3FB}-\u{1F3FF}]/gu;
+const names = (word: string) => !/^cases?$/.test(word) && [word, single(word)].some((one) => KIND.test(one) || LID_WORD.test(one) || (VOCABULARY.has(one) && !QUIET.has(one) && !DESCRIBING.has(one) && !TURNS.test(one)));
+const sold = new Map<string, boolean>();
+/** A word that can only mean something on the list. "Kitchen" and "coffee" are in names here, and everywhere else too. */
+function sells(word: string): boolean {
+  const kind = (one: string) => KIND.test(one) || LID_WORD.test(one);
+  const known = sold.get(word) ?? (kind(word) || kind(single(word)) || (unsureWords(word, () => false).length > 0 && names(respell(word) ?? word)));
+  if (sold.size < 5000) sold.set(word, known);
+  return known;
+}
 /** Words in what's left of a search that aren't plain searching or ordering, so it may say something we can't read. */
 function unsureIn(text: string): string[] {
   // Codes and sizes aren't words.
-  let said = text.replace(DATE, " ");
+  let said = text.replace(/\bnot (?=(?:until|till|before)\b)/gi, " ").replace(DATE, " ");
   for (const pattern of [...RULES_OUT_NOTHING, ...EXPLAINS]) said = said.replace(pattern, " ");
   said = said.replace(LEFT_OVER, "$1");
   if (FIT.test(said) || /^\s*(?:can|could|will|would|do|does|which|what|is|are)\b|\?/i.test(said)) said = said.replace(WITH_WHAT, " ");
-  const plain = pairsOut(said).replace(/[\w()#./-]*\d[\w()#./″"-]*/g, (all) => (/[a-z]/i.test(all) && !/^[\d./x×-]+(?:oz|in|mm|gal|lb|ct|pc|pcs|cs|pk|ply|mic|mil|ft|inch|comp|"|″)$/i.test(all) ? " itemcode " : all)).replace(TURNED, " itemcode ").replace(/[a-z]{19,}/gi, "zqx").replace(/\b[a-z]{6,}\b/gi, (word) => (TURNS.test(word.toLowerCase()) || TURNS.test(single(word.toLowerCase())) || guessed(word.toLowerCase()) ? word : (respell(word.toLowerCase()) ?? word))).replace(/\b(?:c|ke|fp|sj|pm|sp|sew|per|pem|ge|gn|js|kn)-(?=\s|$)/gi, " ");
-  const matches = (part: string) => {
-    if (part.includes("itemcode")) return true;
-    const answer = oneThing(part, "");
-    return answer.found.length > 0 || answer.near.length > 0 || answer.chart !== undefined;
-  };
+  const coded = pairsOut(said)
+    .replace(/[\w()#./-]*\d[\w()#./″"-]*/g, (all) => (/[a-z]/i.test(all) && !/^[\d./x×-]+(?:oz|in|mm|gal|lb|ct|pc|pcs|cs|pk|ply|mic|mil|ft|inch|comp|"|″)$/i.test(all) ? " itemcode " : all))
+    .replace(TURNED, " itemcode ")
+    .replace(/[a-z]{19,}/gi, "zqx")
+    .replace(/\b[a-z]{6,}\b/gi, (all) => {
+      const word = all.toLowerCase();
+      if (TURNS.test(word) || TURNS.test(single(word)) || guessed(word)) return all;
+      // "Scrubbed from the list" isn't a scrubber.
+      if (/(?:ed|ing)$/.test(word)) return !isOurs(word) && !unsureWords(word, isOurs).length && unsureWords(word, () => false).length ? "zqx" : all;
+      return respell(word) ?? all;
+    })
+    .replace(/\b(?:c|ke|fp|sj|pm|sp|sew|per|pem|ge|gn|js|kn)-(?=\s|$)/gi, " ");
+  // "16 oz clear cups" is one thing, however many words it takes.
+  const plain = coded.replace(/(?:\b(?:\d[\d./×x-]*\s*(?:oz|ounce|in|inch|mm|gal|gallon)?|[a-z]+)\b[ -]*)+/gi, (run) => {
+    const words = run.split(/(?<=[ -])/);
+    const inItem = (one = "") => !/^bar\b/i.test(one) && (/^\d/.test(one) || /^(?:oz|ounce|inch|mm|gal|gallon)\b/i.test(one) || DESCRIBING.has(one.trim().toLowerCase()) || names(one.trim().toLowerCase()));
+    const out: string[] = [];
+    for (let at = 0; at < words.length; at += 1) {
+      let to = at;
+      while (inItem(words[to])) to += 1;
+      while (to > at && !names(words[to - 1]!.trim().toLowerCase())) to -= 1;
+      if (to - at > 1) out.push("itemcode ");
+      else out.push(words[at]!);
+      if (to - at > 1) at = to - 1;
+    }
+    return out.join("");
+  }).replace(/itemcode(?:[\s-]+itemcode)+/g, "itemcode");
+  // Whether a piece of what's typed names something on the list.
+  const matches = (part: string) => (stripAmounts(part, KNOWN).replace(/^\W*\d+\s*(?:x|boxes|box|bags?|rolls?|bundles?|sleeves?)\b(?=\s+[a-z])/i, " ").toLowerCase().match(/[a-z]{3,}/g) ?? []).some((word) => word === "itemcode" || sells(word));
   // "Napkins なし", "napkins ⛔": a letter or a sign we don't read is a word we don't know.
   const signs = text.replace(ASKED_IN_JAPANESE, " ").replace(FRIENDLY, " ");
   if (OTHER_LETTERS.test(signs) || /\p{Extended_Pictographic}/u.test(signs)) return ["?"];
+  // A lid or a straw has a hole. Nothing else here does.
+  if (/\bholes?\b/i.test(said) && !/\b(?:lids?|straws?|tops?|covers?)\b/i.test(said)) return ["hole"];
+  // The shared check knows more ways to say no beside one plain word than beside "16 oz clear cups" or a code.
+  if (saysNo(plain.replaceAll("itemcode", "napkins"), NAMES)) return ["no"];
   // None of something is no order for it.
   if (/(?:^|[,;\n])\s*0\s+(?!\.)/.test(text)) return ["0"];
   return unsureWords(plain, isOurs, cutsOf(plain, KNOWN).map((cut) => cut.text), matches);
