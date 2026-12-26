@@ -34,25 +34,26 @@ const LEAD_IN = new RegExp(
     "(?:hi|hello|hey|good (?:morning|afternoon)|h[aå]fa adai)\\b[ ,!.]*(?:there|pdc)?",
     "(?:do|did|does|can|could|would|will) (?:you|u|we|i|pdc|y'?all)(?: guys)?(?: please)?(?: (?:have|carry|sell|stock|supply|get|got|do|make|bring in|order|buy|offer|deliver|ship|source|find|quote|send|give|need|want|like))?(?: (?:me|us))?(?: a (?:quote|price))?(?: (?:for|on|to))?(?: any| some)?",
     "(?:i|we)(?:'m| am|'re| are|'d| would)? ?(?:like|need|want|looking for|after|trying to find|in need of|have to (?:get|find)|gotta get|am|are)(?: to (?:order|buy|get|find|ask about|know))?(?: any| some)?",
-    "(?:what|which) (?:kinds?|types?|brands?|sorts?|sizes?) of",
+    "(?:what|which) (?:kinds?|types?|brands?|sorts?|sizes?|flavou?rs?) of",
+    "(?:what(?:'s| is| are)|whats) in (?:the|your)",
     "how much (?:is|are|does|do|for|would)(?: (?:a|an|the|your|one))?",
     "(?:what(?:'s| is| are)|whats) (?:the |your )?(?:price|cost|prices)(?: (?:of|for|on))?(?: (?:a|an|the|your))?",
     "(?:the )?(?:price|cost|quote|pricing|prices)(?: check)? (?:of|for|on)(?: (?:a|an|the|your))?",
     "(?:is|are) (?:there|the|your)(?: any| some)?",
     "(?:where|how) (?:can|do) (?:i|we) (?:get|buy|find|order)(?: some| any)?",
     "(?:looking for|need|want|get me|give me|got|any|have any|buy|order|show me|find|please|quote|i'?ll take|send(?: me| us)?)(?: any| some)?",
-    "(?:you|u) (?:have|got|carry|sell)(?: any| some)?",
+    "(?:you|u)(?: guys)? (?:have|got|carry|sell)(?: any| some)?",
   ].join("|")})(?=\\s|$)[ ,:]*`,
   "i",
 );
-const TAIL = /[\s,]*(?:\?+|!+|\.+|\bplease\b|\bpls\b|\bthank(?:s| you)\b|\b(?:in stock|available|for sale|on hand|right now)\b|\b(?:prices?|pricing|cost|quote|how much)\b|\bfor (?:my|our|a|the) (?:restaurant|store|hotel|cafe|café|kitchen|shop|business|party|event|fiesta)\b|\band delivery\b|\b(?:by|per) (?:the )?case\b|\bdo (?:you|u)(?: guys)? (?:have|carry|sell|stock)\b|\bdelivered\b)$/i;
+const TAIL = /[\s,]*(?:\?+|!+|\.+|\bplease\b|\bpls\b|\bthank(?:s| you)\b|\b(?:in stock|available|for sale|on hand|right now|left)\b|\b(?:prices?|pricing|cost|quote|how much)\b|\bfor (?:my|our|a|the) (?:restaurant|store|hotel|cafe|café|kitchen|shop|business|party|event|fiesta)\b|\band delivery\b|\b(?:by|per) (?:the )?case\b|\bdo (?:you|u)(?: guys)? (?:have|carry|sell|stock)\b|\bdelivered\b)$/i;
 
 const NUMBERS: Record<string, number> = { half: 0.5, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, twenty: 20, fifty: 50 };
-const CONTAINER: Record<string, string> = { cs: "case", cse: "case", case: "case", boxe: "box", box: "box", bag: "bag", sack: "sack", can: "can", bottle: "bottle", tray: "tray", carton: "carton", tub: "tub", jar: "jar", head: "head", bunch: "bunch", bunche: "bunch", crate: "crate", unit: "unit" };
+const CONTAINER: Record<string, string> = { cs: "case", cse: "case", case: "case", boxe: "box", box: "box", bx: "box", bag: "bag", sack: "sack", can: "can", bottle: "bottle", tray: "tray", carton: "carton", tub: "tub", jar: "jar", head: "head", bunch: "bunch", bunche: "bunch", crate: "crate", unit: "unit" };
 const AMOUNT =
-  /(?<![\d.,/x#]\s?|\w)(?:(fewer than|less than|under|below|up to|at least|over|more than)\s+)?(\d+|half(?= )|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty)\s*\+?\s*(?:a |full |whole |big |small )?(cases?|cse?|boxe?s?|bags?|sacks?|cans?|bottles?|trays?|cartons?|tubs?|jars?|heads?|bunch(?:e?s)?|crates?|units?)\b(?:\s*(?:of|or more|minimum))?/i;
+  /(?<![\d.,/x#]\s?|\w)(?:(fewer than|less than|under|below|up to|at least|over|more than)\s+)?(\d+|half(?= )|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty)\s*\+?\s*(?:a |full |whole |big |small )?(cases?|cse?|boxe?s?|bxs?|bags?|sacks?|cans?|bottles?|trays?|cartons?|tubs?|jars?|heads?|bunch(?:e?s)?|crates?|units?)\b(?:\s*(?:of|or more|minimum))?/i;
 /** "5-6 cases", "5 or 6 cases", "2 1/2 cases": an amount, though not one to do sums with. */
-const ROUGH = /(?<![\d.,/x#]\s?|\w)(?:\d+\s*(?:-|–|to|or)\s*\d+|(?:\d+\s+)?\d\/\d|\d+\.\d+|(?:\d+\s*)?[½¼¾])\s*(?:of a |a )?(cases?|cse?|boxe?s?|bags?|sacks?|cartons?|trays?|heads?|crates?|pallets?)\b(?:\s*of)?/i;
+const ROUGH = /(?<![\d.,/x#]\s?|\w)(?:\d+\s*(?:-|–|to|or)\s*\d+|(?:\d+\s+)?\d\/\d|\d+\.\d+|(?:\d+\s*)?[½¼¾])\s*(?:of a |a )?(cases?|cse?|boxe?s?|bxs?|bags?|sacks?|cartons?|trays?|heads?|crates?|pallets?)\b(?:\s*of)?/i;
 const PALLET = /\b(?:(half(?: a| an)?|\d+(?:\.\d+)?|by the|an?|one)\s+)?(?:full |whole )?pallets?\b(?:\s*of)?(?:\s*(?:quantity|price|pricing|load|deal))?/i;
 const EVERY = /\s*\b(?:(?:(?:once|twice|two times|\d+ (?:times|x|days)) )?(?:a|per|each|every)\s?(?:other )?(?:week|month|day|morning|two weeks|\d+ (?:weeks|days))s?|(?:bi-?)?weekly|monthly|daily|on a regular basis|regularly)\b/i;
 
@@ -86,6 +87,8 @@ export function readRequest(query: string): Request {
     packed = inside.toLowerCase();
     return size;
   });
+  // "30 dozen x 4" is four of them.
+  text = text.replace(/(?<=[a-z]) x ?\d+$/i, "");
   let amount: Amount | undefined;
   const rough = take(ROUGH);
   const pallet = rough ? null : take(PALLET);

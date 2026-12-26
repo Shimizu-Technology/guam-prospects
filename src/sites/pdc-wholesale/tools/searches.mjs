@@ -57,6 +57,20 @@ export const KEPT = [
   ["sliced ham", close(/Chopped Ham/)], ["beef tenderloin", null], ["prime 500 ml", /PRIME/], ["8/12 shrimp head on", /8\/12 \(Head On\)/], ["mackerel", /Mackerel/], ["orange soda", null], ["gummy bears", close(/Gumm/)],
   ["snapper", null], ["red snapper", null], ["pig feet", /Pork Fresh Feet/], ["sweet corn", /Corn on the Cob/, { not: /Turtle/ }], ["sugar free gum", /SF Gum/], ["coconut milk", null], ["iceburg lettuce", /Iceberg/],
   ["lettuce 24 ct", size(/Lettuce/)], ["10 lb rice", /4 × 10 lb/], ["frozen peas", /Green Peas/],
+  // Sixty written before the site had answered any of them
+  ["you guys got any brisket left? need 3 for a party saturday", /Brisket/], ["2 bxs lemons", /^Lemon/], ["one pallet of coconut water for the hotel", /Coconut Water/],
+  ["6 cases oj, thursday am", /Orange Juice/], ["price on snickers", /Snickers/], ["snickers 36ct", /Snickers/], ["what flavors of ice cream do you have", /Ice Cream|Baskin|Lucerne/],
+  ["pork belly skin on", confirm(/Pork Belly/)], ["pork belly for lechon", /Pork Belly/], ["lechon", null], ["thin cut ribeye for bulgogi", confirm(/Ribeye/)], ["pork chops", /Pork Chop/],
+  ["boneless chicken thigh 10 cs", /Thighs Boneless/], ["frozen shrimp 5 lb bag", confirm(/Shrimp/)], ["do you have organic bananas", diet(/Bananas/)],
+  ["is your ground beef fresh or frozen", confirm(/Ground Beef/)], ["where does your beef come from", null], ["tomatoes roma 25 lb", size(/Roma/)], ["cherry tomatos", /Tomato Cherry/],
+  ["avocados 48 ct", size(/Avocado/)], ["mangoes and papayas", /Mango/], ["papaya", /Papaya/], ["pineapple", /Pineapple/], ["pineaple", /Pineapple/], ["cilantro", /Cilantro/],
+  ["parsley and cilantro", /Parsley|Cilantro/], ["kale 1 case weekly tuesdays", /Kale/], ["spring mix", null], ["baby carrots", confirm(/Carrots/)], ["hawaiian rolls", /King's Hawaiian/],
+  ["kings hawaiian buns for sliders 10 cases by the 4th of july", /King's Hawaiian/], ["cream cheese", /Cream Cheese/], ["mozzarella", /String Cheese/], ["string cheese", /String/], ["gum", /Gum/],
+  ["m and ms", /M&M/], ["whats in the bagels", /Bagels/], ["contains peanuts?", "unsure"], ["my son is allergic to shellfish", "unsure"], ["pork free", "unsure"], ["no pork no lard", "unsure"],
+  ["keto snacks", "unsure"], ["can i pick up my order today", "topic"], ["phone number", "topic"], ["open sunday?", "topic"], ["are you hiring", "topic"], ["do you take credit cards", null],
+  ["can i come look at the warehouse", null], ["mahimahi fillet 12kg", /Mahi/], ["10 kilos parrotfish", /Parrot/], ["tilapia", /Tilapia/], ["bistek", dish(/./)], ["tinola", dish(/./)],
+  ["chicken kelaguen", dish(/Chicken/)], ["red rice", close(/Calrose/)], ["ube ice cream", close(/Ice Cream|Baskin|Lucerne/)], ["4 cases lettuce 2 cases tomato 1 case onion", /Lettuce|Tomato|Onion/],
+  ["eggs xl 30 doz x 4", /XL Eggs/], ["beef short ribs flanken cut 1/2 inch", confirm(/Short Ribs/)], ["ground pork 90 lean", confirm(/Ground Pork/)],
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, message]. */

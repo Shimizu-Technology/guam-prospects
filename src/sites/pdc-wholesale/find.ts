@@ -23,17 +23,38 @@ function textOf(item: Item): string {
   texts.set(item.id, text);
   return text;
 }
+const plains = new Map<number, string>();
+/** Every word an item can be found by, folded. */
+function wordsOf(item: Item): string {
+  let words = plains.get(item.id);
+  if (words === undefined) plains.set(item.id, (words = fold(textOf(item))));
+  return words;
+}
 const stemsOf = new Map<number, Set<string>>();
 function has(item: Item, word: string): boolean {
   let stems = stemsOf.get(item.id);
-  if (!stems) stemsOf.set(item.id, (stems = new Set(fold(textOf(item)).split(" ").map(stem))));
+  if (!stems) stemsOf.set(item.id, (stems = new Set(wordsOf(item).split(" ").map(stem))));
   return stems.has(stem(word));
 }
 /** Every word on the list. Kept per list: a search can come before the catalog has loaded. */
 const vocabularies = new WeakMap<Item[], Set<string>>();
 function vocab(items: Item[]): Set<string> {
   let known = vocabularies.get(items);
-  if (!known) vocabularies.set(items, (known = new Set(items.flatMap((item) => fold(textOf(item)).split(" ")))));
+  if (!known) vocabularies.set(items, (known = new Set(items.flatMap((item) => wordsOf(item).split(" ")))));
+  return known;
+}
+
+/** Two words side by side on a listing, by what they make when typed as one. */
+const pairs = new WeakMap<Item[], Map<string, string[]>>();
+function pairsOf(items: Item[]): Map<string, string[]> {
+  let known = pairs.get(items);
+  if (!known) {
+    pairs.set(items, (known = new Map()));
+    for (const item of items) {
+      const all = wordsOf(item).split(" ");
+      for (let i = 0; i + 1 < all.length; i += 1) known.set(`${all[i]}${all[i + 1]}`, all.slice(i, i + 2));
+    }
+  }
   return known;
 }
 
@@ -101,10 +122,22 @@ export function findItems(items: Item[], query: string): Found {
   // "Ribeye, romaine" is two things. "Peas and carrots" is one, when the catalog has it.
   const parts = request.text.split(/\s*[,;]\s*(?:and\s+)?/).filter(Boolean);
   if (parts.length > 1) return together(items, request, parts);
+  // "4 cases lettuce 2 cases tomato": every amount starts another line of the order.
+  const lines = query.split(LINES).filter((line) => /[a-z]/i.test(line.replace(LINES, "")));
+  if (lines.length > 1) {
+    const all = together(items, request, lines, true);
+    if (all) return all;
+  }
   const found = findOne(items, request);
   const both = request.text.split(/\s+(?:and|&|\+|or)\s+/i).filter((part) => /[a-z]/i.test(part));
-  return both.length > 1 && found.list.length === 0 ? (together(items, request, both, true) ?? found) : found;
+  const either = both.length > 1 && found.list.length === 0 ? (together(items, request, both, true) ?? found) : found;
+  if (either.list.length + either.near.length > 0) return either;
+  // "Any brisket left? Need 3 for a party": one sentence of it names the thing.
+  const sentences = query.split(/(?<=[a-z][?!.])\s+(?=[a-z])/i);
+  const named = sentences.length > 1 ? sentences.map((one) => findOne(items, readRequest(one))).find(({ list }) => list.length > 0) : undefined;
+  return named ? { ...named, request, cut: named.cut && cuts(named.list, undefined, query) } : either;
 }
+const LINES = /(?<=[a-z])(?<! (?:to|or))\s+(?:and\s+)?(?=\d+ ?(?:cases?|cs|boxes|box|bxs?|bags?|sacks?|pallets?|lbs?|pounds?|kilos?|kgs?) (?:of )?[a-z])/i;
 
 /** The shared reader's answer first, on every search: a wrong match here could hurt someone. */
 function leaveOut(items: Item[], query: string): Match | undefined {
@@ -334,7 +367,7 @@ function byName(items: Item[], query: string): Match {
   // "Rib eye" is "ribeye", and "butter nut" is "butternut"
   for (let i = 0; i + 1 < typed.length; i += 1) {
     const [a = "", b = ""] = [typed[i], typed[i + 1]];
-    if ((known.has(a + b) || known.has(`${a}${b}s`)) && !items.some((item) => ` ${fold(textOf(item))} `.includes(` ${a} ${b} `))) typed = [...typed.slice(0, i), a + b, ...typed.slice(i + 2)];
+    if ((known.has(a + b) || known.has(`${a}${b}s`)) && !items.some((item) => ` ${wordsOf(item)} `.includes(` ${a} ${b} `))) typed = [...typed.slice(0, i), a + b, ...typed.slice(i + 2)];
   }
   if (typed.length === 0) return NOTHING;
   const words = typed.join(" ");
@@ -343,10 +376,16 @@ function byName(items: Item[], query: string): Match {
   // "Ham" is ham, not hamachi.
   const exact = whole(typed);
   if (exact.length > 0) return sort(exact, words);
+  // "Mahimahi fillet": two words of the listing typed as one
+  const split = typed.flatMap((word) => (word.length < 6 || known.has(word) ? [word] : (pairsOf(items).get(word) ?? [word])));
+  if (split.length > typed.length) {
+    const apart = whole(split);
+    if (apart.length > 0) return sort(apart, split.join(" "));
+  }
   // "Lapulapu" and "coldbrew": the same letters without the space
   if (typed.length === 1 && words.length > 5) {
     const run = items.filter((item) => {
-      const tokens = fold(textOf(item)).split(" ");
+      const tokens = wordsOf(item).split(" ");
       return tokens.some((_, i) => [tokens.slice(i, i + 2), tokens.slice(i, i + 3)].some((pair) => stem(pair.join("")) === stem(words)));
     });
     if (run.length > 0) return sort(run, words);
@@ -354,7 +393,7 @@ function byName(items: Item[], query: string): Match {
   // The start of a word counts until it's finished.
   const last = typed[typed.length - 1] ?? "";
   if (last.length > 1 && !REAL_WORDS.has(last)) {
-    const starts = items.filter((item) => typed.slice(0, -1).every((word) => has(item, word)) && fold(textOf(item)).split(" ").some((token) => token.startsWith(last)));
+    const starts = items.filter((item) => typed.slice(0, -1).every((word) => has(item, word)) && wordsOf(item).split(" ").some((token) => token.startsWith(last)));
     if (starts.length > 0) return { list: searchItems(starts, words, textOf).filter((item) => starts.includes(item)).concat(starts).filter((item, i, all) => all.indexOf(item) === i), near: [], guess: "start" };
   }
   const meant = typed.map((word) => (items.some((item) => has(item, word)) ? word : slipFor(word, known)));

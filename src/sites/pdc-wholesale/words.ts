@@ -100,7 +100,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
 
 /** Tagalog and CHamoru words for things the catalog lists. Read before any guess at spelling. */
 export const LOCAL: Record<string, string> = {
-  bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
+  mahimahi: "mahi", bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
   mangga: "mango", pinya: "pineapple", pakwan: "watermelon", saging: "banana", ubas: "grapes", mansanas: "apple", kalabasa: "squash",
   manok: "chicken", mannok: "chicken", baboy: "pork", babui: "pork", baka: "beef", giniling: "ground", buntot: "tail", pakpak: "wings", atay: "liver",
   hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", katne: "meat", chotda: "banana", aga: "banana", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
@@ -161,6 +161,7 @@ export const DISHES: Record<string, string[]> = {
   tinola: ["whole chicken", "ginger", "onion white"],
   lumpia: ["ground pork", "carrots", "cabbage green"],
   "french toast": ["wheat bread", "eggs", "homogenized milk"],
+  bistek: ["beef striploin", "onion white", "soy sauce", "lemon"],
   poke: ["tuna loin", "onion green"],
   "beef stew": ["stew meat", "carrots", "potato russet"],
   "fruit salad": ["pineapple", "grapes", "melon"],
@@ -170,7 +171,7 @@ export const DISHES: Record<string, string[]> = {
 export const DESCRIBES = new Set(
   ("hass haas baby organic usda choice select prime grade graded aa aaa angus wagyu certified premium fancy quality jumbo large medium small mini xl extra super colossal local imported domestic australian zealand hawaiian californian mexican japanese " +
     "ripe unripe raw boneless bone skinless skin whole half lean fatty thick thin seedless salted unsalted sweet sweetened unsweetened plain original bulk loose individually wrapped cheap good best " +
-    "wild farmed caught headless head peeled deveined tail on off in free range pasture grass fed natural pure trimmed cleaned boston st louis style cut new york quartered assorted mixed regular classic")
+    "wild farmed caught headless head peeled deveined tail on off in free range pasture grass fed natural pure trimmed cleaned boston st louis style cut new york quartered flanken assorted mixed regular classic")
     .split(" "),
 );
 /** These change what the thing is, so what's listed is only close. */
@@ -331,7 +332,7 @@ export const TOPICS: [asks: RegExp, about: (where?: string) => Topic][] = [
   [/\b(?:phone|telephone|contact|whatsapp|fax) (?:number|info|details)\b|^(?:phone|email|contact|call|telephone)$|\b(?:your|an?|the) email(?: address)?\b|\bwho (?:do|can|should) (?:i|we) (?:talk|speak|call|contact|email)\b|\btalk to (?:someone|somebody|a person|sales)\b/, () => topic("Phone and email", PHONE)],
   [/\bparts$|\b(?:repairs?|install(?:ation)?|spare parts?|parts for|maintenance|technician)\b/, () => topic("Repairs and parts")],
   [/^(?:your |a |the |current |full )*(?:price ?lists?|prices?|pricing|catalogu?e?s?|brochure|product list|specials?|deals?|discounts?|sale)$/, () => topic("Prices and catalog", "Prices aren’t on this site. Ask the office for the current catalog and prices.")],
-  [/^(?:your |a |the )*(?:minimum orders?|order minimum|minimum|smallest order|invoices?|returns?(?: policy)?|refunds?|pick ?up|will ?call|samples?|customer service)$|\b(?:what is|whats|what are|is there an?|have an?|your) (?:minimum|order minimum|smallest order|return policy)/, () => topic("Orders", "Fresh Philippine seafood needs a week and 25 lb or more, which can be mixed. For anything else, ask the office.")],
+  [/^(?:your |a |the )*(?:minimum orders?|order minimum|minimum|smallest order|invoices?|(?:can (?:i|we) )?(?:come )?pick ?up (?:my|our|an|the) orders?|returns?(?: policy)?|refunds?|pick ?up|will ?call|samples?|customer service)$|\b(?:what is|whats|what are|is there an?|have an?|your) (?:minimum|order minimum|smallest order|return policy)/, () => topic("Orders", "Fresh Philippine seafood needs a week and 25 lb or more, which can be mixed. For anything else, ask the office.")],
   [new RegExp(`^(?:do |does |can |could |will |would |is |are |how |much |what |whats |when |where |your |the |you |u |pdc |guys |free |same day |next day |there |a |an |we |i |get |have |it |to |for |my |our |about |offer |days |on |cost |fees? |charge |orders? |home |house |restaurant |hotel |store )*(?:deliver(?:y|ies|ed|s)?|shipping|ships?|shipped|freight|export)(?: (?:fees?|costs?|charges?|schedules?|minimums?|days?|times?|orders?|on|to|my|our|the|a|house|home|address|hotel|restaurant|store|here|there|us|me|free|same day|for|much|is|how|included|available|please|guam|anywhere|you|do|out|off|islands?|other|every|day|week|weekends?))*$`), shipping],
 ];
 
