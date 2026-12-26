@@ -456,7 +456,8 @@ interface Asked {
 
 const COLORS = new Set(list("red green yellow purple brown whole sliced peeled pitted seedless mixed assorted cooked precooked wheat mini unsweetened imitation enriched instant variety cut half lite sweet portuguese skinless lesssalt lowsalt fatfree lessfat lowfat noaddedsugar lightsyrup readytoeat waterpacked valuepack chamorro individual regular cube bird log"));
 
-const WHICH_ONE = new Set(list("dragon star passion italian polish french german spanish mexican korean japanese chinese thai filipino vietnamese indian greek swiss american canadian hawaiian summer"));
+/** Ordinary words that say which one in front of a food: "Boston lettuce", "Polish sausage". None can turn a sentence into a no. */
+const WHICH_ONE = new Set(list("dragon star passion italian polish french german spanish mexican korean japanese chinese thai filipino vietnamese indian greek swiss american canadian hawaiian english summer winter savoy holland boston blood rock tropical mountain"));
 
 export function makeFinder<T extends Line>(items: readonly T[]) {
   const lines = items.map(ready);
@@ -924,7 +925,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   /** What the kit can't tell is plain searching or ordering, once the headings, the phone numbers, the thanks and every "no" we could read are out. */
   function unread(rest: string): string[] {
     // Exact words only. The kit allows one slip of its own.
-    const own = (word: string) => !TURNS.has(word) && (foods.has(word) || foods.has(single(word)) || [NAMED, SCENE].some((set) => set.has(word) || set.has(single(word))));
+    const own = (word: string) => !TURNS.has(word) && (foods.has(word) || foods.has(single(word)) || [NAMED, SCENE, WHICH_ONE].some((set) => set.has(word) || set.has(single(word))));
     const lines = rest.replace(DETAILS, " ").replace(/\bright now\b/gi, "now").replace(/\bbut\s*(?=\n|$)/gi, "").replace(new RegExp(ABOUT_THE_ORDER.source, "gi"), " ").split("\n");
     const bye = lines.findIndex((line, i) => i > 0 && GOODBYE.test(line.toLowerCase()));
     // "Please call Tasi at the loading dock" is about the delivery. A line with a food in it, or one that points back at the foods, is always read.

@@ -62,7 +62,7 @@ wings x5 thighs x5 drumsticks x5 = chicken-wings chicken-thighs | drumsticks
 
 // Kinds of a food that aren't one of ours.
 2 cases dragon fruit, bacon = bacon | dragon fruit
-star fruit = red-apples |
+star fruit = red-apples | star fruit
 bacon, garbanzo beans = bacon | garbanzo
 bacon, italian sausage = bacon | italian
 snow peas, bacon = bacon peas | snow
