@@ -1,6 +1,7 @@
-import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router";
+import { lazy, Suspense, type ReactNode } from "react";
+import { Route, Routes, useLocation, useNavigate } from "react-router";
 import { sites } from "virtual:sites";
+import { CrashGuard } from "./kit/CrashGuard";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ShimizuLanding } from "./pages/ShimizuLanding";
 
@@ -18,13 +19,24 @@ function SiteLoadingFallback() {
   );
 }
 
+/** Catches what a page's own guard can't: an error in the site's outer frame. */
+function SiteGuard({ children }: { children: ReactNode }) {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <CrashGuard place={pathname + search} onStartOver={() => navigate(pathname, { replace: true })}>
+      {children}
+    </CrashGuard>
+  );
+}
+
 export function App() {
   return (
     <Suspense fallback={<SiteLoadingFallback />}>
       <Routes>
         <Route path="/" element={<ShimizuLanding />} />
         {SITE_ROUTES.map(({ slug, Site }) => (
-          <Route key={slug} path={`/${slug}/*`} element={<Site />} />
+          <Route key={slug} path={`/${slug}/*`} element={<SiteGuard><Site /></SiteGuard>} />
         ))}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
