@@ -41,6 +41,9 @@ export const QUESTION = "Ask a question";
 /** What they typed is the message, to the letter. */
 export const askThis = (typed: string): Ask => ({ title: QUESTION, about: [], question: typed });
 
+/** The same, as a row on the list with their words on it. */
+export const askOwn = (typed: string) => ({ title: `“${typed}”`, action: "Ask us about this", ask: askThis(typed) });
+
 /** The box opens with exactly what they typed, and offers our plain question under it. Only when they typed nothing is ours in the box. */
 export const opening = (typed: string, usual: string): Pick<Ask, "question" | "suggest" | "ours"> => ({ ...(typed ? { question: typed, suggest: usual || undefined } : { question: usual }), ours: usual || undefined });
 

@@ -33,6 +33,8 @@ const spaces = new Map<string, number>();
 
 const SHUT = "none";
 const WIDE = "(min-width: 768px)";
+/** A phone on its side: wide enough for the list beside the drink, and too short to see both ends of it. */
+const SIDEWAYS = "(min-width: 768px) and (max-height: 480px)";
 
 function useWide() {
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
@@ -45,13 +47,13 @@ function useWide() {
   return wide;
 }
 
-function LayerDetail({ layer }: { layer: Layer }) {
+function LayerDetail({ layer, wide }: { layer: Layer; wide: boolean }) {
   const ask = useAsk();
   const total = countIn(layer.id);
   const brands = [...new Set(PRODUCTS.filter((p) => p.layer === layer.id).map((p) => p.brand))];
   return (
     <>
-      <p className="tbs-detail-line">{layer.line}</p>
+      {wide && <p className="tbs-detail-line">{layer.line}</p>}
       <ul className="tbs-picks">
         {layer.first.map((id) => {
           const p = product(id);
@@ -74,6 +76,8 @@ function LayerDetail({ layer }: { layer: Layer }) {
           );
         })}
       </ul>
+      {/* On a phone the items come first, so one is on the screen as soon as the layer opens. */}
+      {!wide && <p className="tbs-detail-line">{layer.line}</p>}
       {brands.length > 3 && <p className="tbs-detail-brands">{brands.join(", ")}</p>}
       {total > layer.first.length ? (
         <Link className="tbs-go" to={`/archway/range?layer=${layer.id}`}>
@@ -116,15 +120,15 @@ function Overview({ shown }: { shown: boolean }) {
   );
 }
 
-function detailFor(id: BandId): { title: string; body: ReactNode } {
+const PRINTED = "Your café’s logo, printed on any of these.";
+
+function detailFor(id: BandId, wide: boolean): { title: string; body: ReactNode } {
   if (id === "cups")
     return {
       title: "The cup, printed",
       body: (
         <>
-          <p className="tbs-detail-line">
-            Your café’s logo, printed on any of these.
-          </p>
+          {wide && <p className="tbs-detail-line">{PRINTED}</p>}
           <ul className="tbs-prints">
             {PRINTABLE.map(({ item, label }) => (
               <li key={item}>
@@ -132,24 +136,29 @@ function detailFor(id: BandId): { title: string; body: ReactNode } {
               </li>
             ))}
           </ul>
+          {!wide && <p className="tbs-detail-line">{PRINTED}</p>}
           <Link className="tbs-go" to="/archway/printing">
             Try your café’s name on them
           </Link>
         </>
       ),
     };
+  const toMachines = (
+    <Link className="tbs-go" to="/archway/machines">
+      Ask about a machine or service
+    </Link>
+  );
   if (id === "machines")
     return {
       title: "The machine behind it",
       body: (
         <>
+          {!wide && toMachines}
           <p className="tbs-detail-line">
             Coffee machines, blenders and rapid ovens. We sell and install them, and factory-trained technicians service them.
           </p>
           <p className="tbs-detail-brands">{MACHINE_BRANDS.join(", ")}</p>
-          <Link className="tbs-go" to="/archway/machines">
-            Ask about a machine or service
-          </Link>
+          {wide && toMachines}
           <div className="tbs-detail-art" aria-hidden="true">
             <MachineDrawing />
           </div>
@@ -157,7 +166,7 @@ function detailFor(id: BandId): { title: string; body: ReactNode } {
       ),
     };
   const layer = LAYERS.find((l) => l.id === id)!;
-  return { title: layer.name, body: <LayerDetail layer={layer} /> };
+  return { title: layer.name, body: <LayerDetail layer={layer} wide={wide} /> };
 }
 
 interface Lettering {
@@ -303,6 +312,22 @@ export function Drink() {
     };
   }, [open, wide]);
 
+  // On its side, a phone shows the list from the layer they tapped. A long one from a low layer needs more page under it.
+  useLayoutEffect(() => {
+    const drink = root.current;
+    if (!drink) return;
+    const short = window.matchMedia(SIDEWAYS);
+    const fit = () => {
+      drink.style.marginBottom = "";
+      const list = open && short.matches ? drink.querySelector(`#tbs-detail-${open} .tbs-detail-inner`) : null;
+      const over = list ? list.getBoundingClientRect().bottom - drink.getBoundingClientRect().bottom : 0;
+      if (over > 0) drink.style.marginBottom = `${Math.ceil(over) + 44}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [open, wide]);
+
   // Once they've scrolled past it, trade that space for scroll. Nothing on screen moves.
   useEffect(() => {
     let idle = 0;
@@ -325,7 +350,7 @@ export function Drink() {
   }, []);
 
   const detail = (id: BandId) => {
-    const { title, body } = detailFor(id);
+    const { title, body } = detailFor(id, wide);
     const { count } = LABELS[id];
     return (
       <div
@@ -363,7 +388,7 @@ export function Drink() {
             className="tbs-band"
             data-band={id}
             data-state={at < 0 ? "still" : isOpen ? "open" : i < at ? "above" : "below"}
-            style={{ marginTop: overlap(i), zIndex: ORDER.length - i, "--layer": color, "--y": `${place(i, stand.at, stand.y)}px` } as CSSProperties}
+            style={{ marginTop: overlap(i), zIndex: ORDER.length - i, "--layer": color, "--y": `${place(i, stand.at, stand.y)}px`, "--from": (VIEW[id].top - VIEW.cups.top) / 480 } as CSSProperties}
           >
             <button
               type="button"

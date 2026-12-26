@@ -319,7 +319,9 @@ function outline(id: BandId): string {
   if (id === "machines") return "M21 467L64 433H416L459 467V531H21Z";
   if (id === "cups") {
     const rim = half(0) + GLASS;
-    return `M${CX - rim} 0V-24L76 -34C84 -78 126 -106 190 -112H290C354 -106 396 -78 404 -34L${CX + rim} -24V0A${rim} ${rim * TILT} 0 0 1 ${CX - rim} 0Z`;
+    // Low enough to clear the p and the g of "printing".
+    const under = 11;
+    return `M${CX - rim} ${under}V-24L76 -34C84 -78 126 -106 190 -112H290C354 -106 396 -78 404 -34L${CX + rim} -24V${under}A${rim} ${rim * TILT} 0 0 1 ${CX - rim} ${under}Z`;
   }
   const { y0, y1 } = slab(id);
   return face(y0 + 7, y1 - 6, 1);

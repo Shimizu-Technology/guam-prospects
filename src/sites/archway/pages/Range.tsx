@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ASKED, askPartner, askProduct, askThis, useAsk } from "../ask";
+import { ASKED, askOwn, askPartner, askProduct, askThis, useAsk } from "../ask";
 import { Pack } from "../art/Packs";
 import { countIn, LAYERS, PARTNERS, product, PRODUCTS, warnings, type Layer, type Product } from "../data";
 import { DrinkFilter } from "../Drink";
@@ -114,7 +114,7 @@ function Leads({ leads }: { leads: Lead[] }) {
   const ask = useAsk();
   return (
     <ul className="tbs-leads">
-      {leads.map((lead) => {
+      {leads.map((lead, i) => {
         const inside = (
           <>
             <strong>{lead.title}</strong>
@@ -123,7 +123,8 @@ function Leads({ leads }: { leads: Lead[] }) {
         );
         const about = lead.ask;
         return (
-          <li key={`${lead.title} ${lead.action}`}>
+          // Two of them can say the same thing, so the title alone isn't a key.
+          <li key={`${i} ${lead.to ?? lead.title}`}>
             {about ? (
               <button type="button" onClick={() => ask(about)}>
                 {inside}
@@ -209,7 +210,7 @@ export function RangePage() {
   }, [q]);
   const midword = rested !== q && answer.unsure?.length === 1 && typed.toLowerCase().endsWith(answer.unsure[0]!);
   const unsure = answer.unsure !== undefined && opened !== q && !midword;
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], careful, named } = unsure ? UNSURE : answer;
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], careful, byName, named, sure = false } = unsure ? UNSURE : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -243,12 +244,14 @@ export function RangePage() {
   else if (partners.length > 0 && related.length === 0) line = `${partners.join(", ").replace(/, (?=[^,]*$)/, " and ")} ${partners.length === 1 ? "is one of" : "are among"} our partner brands. Ask which items and sizes we carry.`;
   else if (items.length === 0 && leads.length > 0 && (!unlisted || leads.some((lead) => lead.to))) line = "Here’s where to go:";
   else if (items.length + related.length === 0) line = "We couldn’t match that wording. Ask us.";
-  else if (!understood) line = "These come closest. Your question goes as you typed it.";
+  else if (!understood && !sure) line = "Closest matches. We’ll send your exact words.";
   // Whenever the list isn't the whole answer, the first thing under the search is a way to send it.
-  const box = q !== "" && answer !== LOADING && ((items.length === 0 && leads.length === 0) || partners.length > 0 || !understood) && !leads.some((lead) => lead.ask?.question === q);
+  const box = q !== "" && answer !== LOADING && ((items.length === 0 && leads.length === 0) || partners.length > 0 || (!understood && !sure)) && !leads.some((lead) => lead.ask?.question === q);
+  // What they named is here, so it's counted. The rest of what they wrote still has its own way to us.
+  const ways = !box && !understood && q !== "" && !leads.some((lead) => lead.ask?.question === q) ? [askOwn(q), ...leads] : leads;
   const only = partners.length === 1 ? partners[0] : undefined;
   // An item they were shown because nothing was quite it says so in the message too. One with an allergy beside it just says what it is.
-  const isClose = (from: "items" | "related") => (p: Product) => q !== "" && !named?.has(p) && relatedTitle !== ASKED && (from === "related" || !understood);
+  const isClose = (from: "items" | "related") => (p: Product) => q !== "" && !named?.has(p) && relatedTitle !== ASKED && (from === "related" || (!understood && !sure));
 
   return (
     // Whatever they tap next, the address has their search first, so Back finds it.
@@ -341,11 +344,12 @@ export function RangePage() {
                   {line}
                 </p>
               )}
-              {leads.length > 0 && <Leads leads={leads} />}
+              {ways.length > 0 && <Leads leads={ways} />}
               {left.length > 0 && items.length + related.length > 0 && (
                 <p className="tbs-also">
                   We left out {left.join(", ").replace(/, (?=[^,]*$)/, " and ")}
                   {careful && ", and items whose pages don’t print ingredients"}.
+                  {byName && " Some of these pages don’t print ingredients. Ask us to check."}
                 </p>
               )}
               {notes.map((note) => (

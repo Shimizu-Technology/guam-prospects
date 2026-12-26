@@ -14,6 +14,9 @@ const spot = new Map<string, number>();
 /** What Remove took out of the box and what it left, so Put back restores it when nothing changed in between. */
 const cut = new Map<string, { before: string; after: string; start: number }>();
 
+/** Said before they tap Preview, so nothing stops them there. */
+const listNeeds = (more: string[]) => `We need ${[...more, "your question"].join(", ")} and a phone or email.`;
+
 /** Where a sentence that started at `start` is after an edit, or -1 if the edit touched it. */
 function follow(before: string, after: string, start: number, length: number): number {
   let same = 0;
@@ -25,6 +28,20 @@ function follow(before: string, after: string, start: number, length: number): n
 }
 /** What they tapped to get here, as the first row. */
 const PICKED = new Set(["Item", "Closest item listed", "Brand", "Maker", "Printing"]);
+/** Rows they chose or typed themselves. Taking the item off leaves these. */
+const THEIRS = new Set(["Name to print", "Need"]);
+
+/** They tapped Ask on it again, so it's back in the message, however they left it. What they wrote stays. */
+function reopen(key: string, question: string) {
+  if (!takenOff.delete(key)) return;
+  const gone = cut.get(key);
+  cut.delete(key);
+  const draft = drafts.get(key);
+  if (gone === undefined || draft?.question !== gone.after) return;
+  spot.set(key, gone.start);
+  if (gone.before === question && !Object.values(draft.values).some(Boolean)) drafts.delete(key);
+  else drafts.set(key, { ...draft, question: gone.before });
+}
 
 /**
  * The kit's Ask sheet, with what this business's own machine form has and the kit's doesn't: a box for the model, and a hint beside the question.
@@ -34,16 +51,33 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const { title, about, fields = [], hint, question, suggest, ours } = ask;
   const [key] = useState(() => JSON.stringify([title, about, question]));
   const [draft, setDraft] = useState(() => {
-    if (!drafts.has(key) && !takenOff.has(key) && ours !== undefined && suggest === undefined && !spot.has(key)) spot.set(key, question.lastIndexOf(ours));
+    reopen(key, question);
+    if (!drafts.has(key) && ours !== undefined && suggest === undefined && !spot.has(key)) spot.set(key, question.lastIndexOf(ours));
     return drafts.get(key) ?? { question, values: {} };
   });
   const [business, setBusiness] = useState(() => sender?.business || ask.business || "");
   const [reply, setReply] = useState(() => sender?.reply ?? "");
   const [preview, setPreview] = useState(false);
   // Someone taps Taro, then writes "no taro, just matcha". They can take the item off, and put it back.
-  const [off, setOff] = useState(() => takenOff.has(key));
+  const [off, setOff] = useState(false);
   const picked = about[0] && PICKED.has(about[0][0]) ? about[0][1] : undefined;
-  const rows = off ? [] : about;
+  const rows = off ? about.filter(([label]) => THEIRS.has(label)) : about;
+  // What Preview still needs, by box.
+  const [asked, setAsked] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const needs: Record<string, string> = {
+    ...Object.fromEntries(fields.filter(({ label, required }) => required && !draft.values[label]?.trim()).map(({ label }) => [label, `Tell us the ${label.toLowerCase()}.`])),
+    ...(draft.question.trim() ? {} : { question: "Write your question." }),
+    ...(reply.trim() ? {} : { reply: "Add a phone number or an email, so we can answer." }),
+  };
+  /** The message beside a box that's still empty after they asked for the preview. */
+  const need = (name: string) =>
+    asked && needs[name] ? (
+      <small id={`tbs-need-${name}`} className="tbs-blank">
+        {needs[name]}
+      </small>
+    ) : null;
+  const marks = (name: string) => ({ "aria-required": true, "data-needs": needs[name] ? "" : undefined, "aria-invalid": (asked && Boolean(needs[name])) || undefined, "aria-describedby": asked && needs[name] ? `tbs-need-${name}` : undefined });
   const message = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -112,6 +146,11 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (Object.keys(needs).length > 0) {
+      setAsked(true);
+      form.current?.querySelector<HTMLElement>("[data-needs]")?.focus();
+      return;
+    }
     sender = { business, reply };
     setPreview(true);
   }
@@ -123,7 +162,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
           <p>
             <strong>Demo only. Nothing was sent.</strong> This is the message {BUSINESS.name} would get:
           </p>
-          <p className="kit-message">{messageFor({ ...ask, about: rows }, { ...draft, from: `${business} · ${reply}` })}</p>
+          <p className="kit-message">{messageFor({ ...ask, about: rows }, { ...draft, from: [business, reply].filter((said) => said.trim()).join(" · ") })}</p>
           <div className="kit-actions">
             <a className="kit-button" href={BUSINESS.tel}>
               Call {BUSINESS.phone}
@@ -149,7 +188,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
           </div>
         </div>
       ) : (
-        <form onSubmit={submit}>
+        <form ref={form} onSubmit={submit} noValidate>
           <dl className="kit-rows">
             {[...rows, ["Goes to", `${BUSINESS.name} · ${BUSINESS.email}`] as const].map(([label, value], i) => {
               const removable = i === 0 && !off && picked !== undefined;
@@ -179,13 +218,15 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
                 {label}
                 {!required && <small> (optional)</small>}
               </span>
-              <input type="text" name={label.toLowerCase()} autoComplete="off" required={required} value={draft.values[label] ?? ""} onChange={(e) => write({ ...draft, values: { ...draft.values, [label]: e.target.value } })} />
+              <input type="text" name={label.toLowerCase()} autoComplete="off" {...(required ? marks(label) : {})} value={draft.values[label] ?? ""} onChange={(e) => write({ ...draft, values: { ...draft.values, [label]: e.target.value } })} />
+              {need(label)}
             </label>
           ))}
           <label className="kit-field">
             <span>Your question</span>
             {hint && <small>{hint}</small>}
-            <textarea ref={box} name="question" rows={3} required value={draft.question} onChange={(e) => write({ ...draft, question: e.target.value })} />
+            <textarea ref={box} name="question" rows={3} {...marks("question")} value={draft.question} onChange={(e) => write({ ...draft, question: e.target.value })} />
+            {need("question")}
           </label>
           {ours && !off && !draft.question.includes(ours) && (
             <button
@@ -204,14 +245,18 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
           )}
           <div className="kit-pair">
             <label className="kit-field">
-              <span>Your business</span>
-              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => from({ business: e.target.value, reply })} />
+              <span>
+                Your business<small> (optional)</small>
+              </span>
+              <input type="text" name="organization" autoComplete="organization" value={business} onChange={(e) => from({ business: e.target.value, reply })} />
             </label>
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => from({ business, reply: e.target.value })} />
+              <input type="text" name="reply" {...marks("reply")} autoComplete="email" value={reply} onChange={(e) => from({ business, reply: e.target.value })} />
+              {need("reply")}
             </label>
           </div>
+          <p className="tbs-needed">{listNeeds(fields.filter(({ required }) => required).map(({ label }) => `the ${label.toLowerCase()}`))}</p>
           <div className="kit-actions">
             <button ref={button} type="submit" className="kit-button">
               Preview message
