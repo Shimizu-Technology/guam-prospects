@@ -31,7 +31,7 @@ const FOODS = new Set(
     "egg milk dairy cheese butter cream lactose whey casein soy soya soybean wheat gluten flour barley rye oat corn yeast " +
     "peanut nut almond walnut pecan pistachio cashew hazelnut macadamia coconut sesame mustard celery sulfite sulphite msg " +
     "meat pork ham bacon lard beef chicken poultry turkey duck lamb gelatin sausage onion garlic mushroom pineapple chocolate alcohol " +
-    "aspartame sucralose saccharin stevia splenda xylitol sorbitol nitrate nitrite preservative additive dye colorant carrageenan bpa " +
+    "aspartame sucralose saccharin stevia splenda xylitol sorbitol nitrate nitrite preservative additive dye colorant carrageenan bpa fructose " +
     // Tagalog and Ilocano
     "baboy baka manok hipon isda alimango pusit itlog gatas keso mani toyo trigo karne " +
     // CHamoru
@@ -39,12 +39,12 @@ const FOODS = new Set(
 );
 
 /** Nobody shops for these, so "does pepsi have aspartame" can only be about what's in it. "Does your store have eggs" is about stock. */
-const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg".split(" "));
+const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg fructose".split(" "));
 
 const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
   "vegan vegetarian pescatarian gluten gf meatless muslim islamic jewish hindu jain passover ramadan").split(" ");
 /** Real words one slip away from a word above. */
-const NOT_SUITABLE = new Set(["vegas", "began", "energy", "alleged", "glutes", "median", "muslin", "hind", "jean", "jeans", "jains"]);
+const NOT_SUITABLE = new Set(["alley", "alleys", "valley", "gallery", "vegas", "began", "energy", "alleged", "glutes", "median", "muslin", "hind", "jean", "jeans", "jains"]);
 
 const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes"]);
@@ -68,6 +68,9 @@ function fold(text: string): string[] {
     .replace(/\bf+r+e+\b/g, "free")
     .replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|withouth|wthout|withought)\b/g, "without")
     .replace(/\bwhole[\s-]?(wheat|grain)/g, "$1")
+    // "no red 40", "without yellow dye 5". Not "red 40 oz cups".
+    .replace(/\b(no|without|avoid|any) (?:red|yellow|blue) (?:dye )?(?:#|no\.? ?|number )?(?:40|[1-6])\b(?! ?(?:oz|lb|ct|gal|pack|case|inch))/g, "$1 dye")
+    .replace(/\b(?:high[\s-]fructose )?corn syrup\b|\bhfcs\b/g, "fructose")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
     .split(" ")
