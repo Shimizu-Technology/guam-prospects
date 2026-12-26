@@ -1125,7 +1125,7 @@ Tyson is a hard pass | none; can't tell
 can you take Kraft off | none; can't tell
 we stopped using Hormel | none; can't tell
 lose the brisket | none; can't tell
-less brisket, more ribeye | asks first; ~ ribeye rib-roast tomahawk
+less brisket, more ribeye | asks first; none
 forget the brisket | none; can't tell
 forget about ribeye, tri-tip only | none; can't tell
 don't bother with the T-bone | none; can't tell
