@@ -302,7 +302,7 @@ export function AskSheet({
               </dd>
             </div>
           </dl>
-          {off && picked.length > 0 && (
+          {off && picked[0] && (
             <button type="button" className="kit-suggest" onClick={() => takeOff(false)}>
               Put back &ldquo;{picked[0][1]}&rdquo;
             </button>
