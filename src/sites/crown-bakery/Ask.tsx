@@ -31,7 +31,7 @@ const drafts = new Map<string, Draft>();
 const sheetKey = (about: Asking) =>
   about.kind === "item" ? `${about.item.id} ${about.kitchen || about.bulk ? "kitchen" : ""}` : about.kind === "size" ? `size ${about.size}` : about.kind === "search" ? `search ${about.words.trim().toLowerCase()}` : "supply";
 
-const datesIn = (text = "") => (text.match(/\w+day, \w+ \d+/g) ?? []).join();
+const datesIn = (text = "") => (text.match(/\w+day,\s\w+\s\d+/g) ?? []).join();
 
 /** One question about one thing, with a call link beside it. It shows a preview; nothing is sent. */
 function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
