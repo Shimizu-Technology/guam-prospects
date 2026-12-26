@@ -45,5 +45,5 @@ export const askFor = ({ text, untold, service }: Pick<Found, "text" | "untold" 
   title: "Ask a question",
   about: [],
   question: text,
-  suggest: untold ? "Which of your products fit this, and what do their labels say?" : service ? "When can someone call me back?" : "Is this in stock, and what’s the price?",
+  suggest: untold ? "Can you check the labels for me?" : service ? "When can someone call me back?" : "Is this in stock, and what’s the price?",
 });
