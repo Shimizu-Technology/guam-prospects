@@ -6,7 +6,7 @@
  *
  * search.words.txt is common words that must find nothing. search.cases.txt has one search per line: what was typed | the rows.
  * In the rows "=" means every word was understood, "~" means these come closest and "//" comes before what is
- * only close, "?" is "We can't tell from here. Ask us." and "+" comes before the parts of an order nothing answers.
+ * only close, "!" before the rows means they wait for a tap, "?" is "We can't tell from here. Ask us." and "+" comes before the parts of an order nothing answers.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -25,7 +25,7 @@ const rows = (f) => {
   if (!f.searched) return "the list";
   const ids = (hits) => (hits.length > 12 ? `${hits.length} rows` : hits.map((h) => h.item.id).join(" "));
   const all = f.hits.length > 0 ? `${f.exact ? "=" : "~"} ${ids(f.hits)}` : (f.card ?? "nothing");
-  return all + (f.beside.length > 0 ? ` // ${ids(f.beside)}` : "") + (f.unsure ? " ?" : "") + (f.lost.length > 0 ? ` + ${f.lost.join("; ")}` : "");
+  return (f.doubt ? "! " : "") + all + (f.beside.length > 0 ? ` // ${ids(f.beside)}` : "") + (f.unsure ? " ?" : "") + (f.lost.length > 0 ? ` + ${f.lost.join("; ")}` : "");
 };
 const answer = (typed) => `${typed} | ${rows(lookUp(typed))}`;
 

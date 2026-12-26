@@ -260,7 +260,7 @@ diet soda | = diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base
 iced tea | = brisk-lemon-cans brisk-raspberry chamorro-cha
 ice tea | = brisk-lemon-cans brisk-raspberry chamorro-cha
 tallboy pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
-tall boy pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+tall boy pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 a dozen gatorade | ~ gatorade gatorade-2025
 10 lb ice | ~ ice
 co2 leaking | call
@@ -643,7 +643,7 @@ we r out of pepsi syrup, 6 boxes asap | ~ pepsi-bib
 u guys got dr pepper in glass | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 restaurant opening in april need fountain set up | call
 4 cs 20oz A&W n 4 cs diet dr p | ~ aw-root-beer-20oz diet-dr-pepper-cans
-is chamorro punch still made | ~ chamorro-punch
+is chamorro punch still made | ! ~ chamorro-punch
 mt. dew cans x 15 | ~ dew-cans
 whats the smallest order | nothing
 Pepsi 12oz (24pk) - 10 | ~ pepsi-cans
@@ -657,7 +657,7 @@ do u deliver to Yigo | call
 ice for a fishing boat, 40 bags | ~ ice
 co2 refill 20 lb | ~ co2-20lb // co2
 bag in box pepsi 5 gal x 3 | ~ pepsi-bib
-diet anything | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base
+diet anything | ! nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base
 non caffeinated soda | = caffeine-free-cola
 caffeine-free drinks | = caffeine-free-cola
 root beer syrup 2 boxes | = mug-bib
@@ -695,7 +695,7 @@ diabetic friendly soda | nothing ?
 2 pallets assorted | nothing
 half case of 7up | ~ 7up-cans 7up-fountain
 one dozen cans pepsi | ~ pepsi-cans
-$20 worth of pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+$20 worth of pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 pepsi by 1/15, 12 cases | ~ pepsi-20oz pepsi-cans pepsi-bib
 guam made water 1 gallon | ~ sealed-water
 Is Dr Pepper 20oz available for Jan 5th? | ~ dr-pepper-20oz
@@ -706,7 +706,7 @@ A and W cans | = aw-root-beer-cans
 Orange soda | = orange-crush-cans
 dr p | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 pepsi in Saipan | ~ pepsi-20oz pepsi-cans pepsi-bib
-is the 7up still 24 to a case | ~ 7up-cans
+is the 7up still 24 to a case | ! ~ 7up-cans
 mug root beer 5 gal bib please | = mug-bib
 brisk lemon 24 pk | = brisk-lemon-cans
 gatorade fierce | = gatorade-fierce-blue-cherry
@@ -1136,10 +1136,10 @@ pepsi 591ml bottles | ~ pepsi-20oz
 fountain root beer | = mug-bib
 bag in box dr pepper 5 gal | = dr-pepper-bib
 mountain dew 2 cases baja 1 case | ~ dew-cans baja-blast
-wat kind of gatorade u got | ~ gatorade gatorade-2025
+wat kind of gatorade u got | ! ~ gatorade gatorade-2025
 gatorade red | ~ gatorade gatorade-2025
 blue gatorade | = gatorade-cool-blue gatorade-fierce-blue-cherry
-electrolyte drinks for our baseball team | ~ gatorade gatorade-2025
+electrolyte drinks for our baseball team | ! ~ gatorade gatorade-2025
 do you sell to food trucks | nothing
 minimum order for syrup | call
 crush orange cans 24 | = orange-crush-cans

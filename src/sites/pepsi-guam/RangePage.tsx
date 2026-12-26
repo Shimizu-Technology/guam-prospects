@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { BoxLine, Tank } from "./art/BackRoom";
 import { Vessel } from "./art/Vessel";
@@ -184,8 +185,11 @@ function useLookup() {
   };
 }
 
-/** Nothing matched, or a question for a person: their words can still go to us, by phone or as they typed them. */
-function NoRows({ found, onAskAbout }: { found: Found; onAskAbout: (r: AskRequest) => void }) {
+/**
+ * Nothing matched, or a question for a person: their words can still go to us, by phone or as they typed them.
+ * With `onShow` something did match, but the sentence may have meant the opposite, so they choose whether to look.
+ */
+function NoRows({ found, onAskAbout, onShow }: { found: Found; onAskAbout: (r: AskRequest) => void; onShow?: () => void }) {
   return (
     <div className="pg-none">
       {found.card === "address" ? (
@@ -194,7 +198,7 @@ function NoRows({ found, onAskAbout }: { found: Found; onAskAbout: (r: AskReques
           <p>{BUSINESS.city}</p>
         </>
       ) : (
-        <h2>{found.card === "call" ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us."}</h2>
+        <h2>{onShow ? DOUBT : found.card === "call" ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us."}</h2>
       )}
       <div data-call={found.card !== undefined || undefined}>
         <button type="button" className={found.card ? "pg-btn pg-btn-line" : "pg-btn"} onClick={() => onAskAbout(found.ask!)}>
@@ -203,6 +207,11 @@ function NoRows({ found, onAskAbout }: { found: Found; onAskAbout: (r: AskReques
         <a className={found.card ? "pg-btn" : "pg-btn pg-btn-line"} href={BUSINESS.phoneHref}>
           Call {BUSINESS.phone}
         </a>
+        {onShow && (
+          <button type="button" className="pg-btn pg-btn-line" onClick={onShow}>
+            Show what we matched
+          </button>
+        )}
       </div>
       {found.card === "address" && (
         <p>
@@ -214,6 +223,7 @@ function NoRows({ found, onAskAbout }: { found: Found; onAskAbout: (r: AskReques
 }
 
 const UNSURE = "We can’t tell from here. Ask us.";
+const DOUBT = "We may have read that wrong, so we haven’t guessed.";
 
 export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void }) {
   const { text, show, type, settle, choose } = useLookup();
@@ -224,6 +234,14 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   useStripEdges(strip);
   const query = text.trim();
   const found = lookUp(query);
+  // Asking to see the matches holds for those words only. Another search closes them again.
+  const [shownFor, setShownFor] = useState<string>();
+  const doubt = found.doubt === true && shownFor !== query;
+  const answer = useRef<HTMLHeadingElement>(null);
+  const showMatched = () => {
+    flushSync(() => setShownFor(query));
+    (answer.current ?? list.current)?.focus({ preventScroll: true });
+  };
   const label = GROUPS.find((g) => g.id === show)?.label;
   const hits = found.hits.filter((h) => !show || h.item.group === show);
   const beside = found.beside.filter((h) => !show || h.item.group === show);
@@ -238,8 +256,9 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const ask: Ask = (item) => askAbout([...found.hits, ...found.beside].find((h) => h.item === item)?.ask ?? requestFor(item, query));
   // Coming from far down the list, start the new one at its top, clear of the search bar.
   const toTop = () => {
-    const el = list.current;
-    if (el && el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).scrollMarginTop)) el.scrollIntoView({ block: "start", behavior: "instant" });
+    if (!list.current || !bar.current) return;
+    const covered = bar.current.offsetHeight - list.current.getBoundingClientRect().top;
+    if (covered > 0) window.scrollBy({ top: -covered, behavior: "instant" });
   };
   const pick = (g: Group | null) => {
     choose(g);
@@ -247,6 +266,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   };
   const look = (value: string) => {
     type(value);
+    setShownFor(undefined);
     toTop();
   };
 
@@ -262,6 +282,22 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
     const frame = requestAnimationFrame(raise);
     return () => cancelAnimationFrame(frame);
   }, [text]);
+  // A pasted order makes the bar taller once it's drawn, so what it now covers comes back out from under it.
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    let height = el.offsetHeight;
+    const watch = new ResizeObserver(() => {
+      const grew = el.offsetHeight - height;
+      height = el.offsetHeight;
+      if (!grew || !list.current) return;
+      const covered = height - list.current.getBoundingClientRect().top;
+      // Far down the list, the rows stay where they are.
+      if (covered > 0 && (document.activeElement === box.current || covered <= grew + 1)) window.scrollBy({ top: -covered, behavior: "instant" });
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   // The filters slide sideways on a phone. The one that's on is always in sight.
   useEffect(() => {
     const row = strip.current;
@@ -275,7 +311,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const without = found.without ? `We left out ${found.without}.` : "";
   const heading = found.rest ? without : near ? `These come closest${under}.` : count;
   const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [near && "Your question goes as you typed it.", without].filter(Boolean).join(" ");
-  const status = !query ? "" : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us.";
+  const status = !query ? "" : doubt ? DOUBT : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us.";
 
   return (
     <div className="pg-drinks">
@@ -356,7 +392,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
         {status}
       </p>
 
-      <div ref={list} className="pg-found">
+      <div ref={list} tabIndex={-1} className="pg-found">
         {!found.searched && found.ask && (
           <section className="pg-group" aria-label="What we found">
             <div className="pg-wrap">
@@ -367,9 +403,11 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
         {found.searched ? (
           <section className="pg-group" aria-label="What we found">
             <div className="pg-wrap">
-              {found.hits.length > 0 ? (
+              {doubt ? (
+                <NoRows found={found} onAskAbout={askAbout} onShow={showMatched} />
+              ) : found.hits.length > 0 ? (
                 <div className="pg-answer">
-                  <h2 className="pg-answer-name">{heading}</h2>
+                  <h2 ref={answer} tabIndex={-1} className="pg-answer-name">{heading}</h2>
                   {asTyped && <p>{asTyped}</p>}
                   {hits.length > 0 && <p className="pg-past">{pastOrders(hits.map((h) => h.item))}</p>}
                   {found.lost.length > 0 && <p className="pg-unplaced">Also in your question: {found.lost.join(", ").replace(/[.,;!?\s]+$/, "")}.</p>}
@@ -396,7 +434,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               ) : (
                 <NoRows found={found} onAskAbout={askAbout} />
               )}
-              {beside.length > 0 && (
+              {!doubt && beside.length > 0 && (
                 <div className="pg-instead">
                   <h3>{found.unsure ? "“Sugar-free” or “Zero” in the name" : "Not the same, but close"}</h3>
                   <p className="pg-past">{pastOrders(beside.map((h) => h.item))}</p>

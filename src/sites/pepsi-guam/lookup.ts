@@ -1,5 +1,6 @@
 import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
+import { unsureWords } from "../../kit/plain";
 import { LISTED, PRODUCTS, product, type Product } from "./data";
 import type { AskRequest } from "./index";
 import { ADDRESS, AROUND, DIET, DIET_CLOSE, FILLER, LEFT_OUT, NEEDS, NOT_A_SLIP, NOT_THESE, SERVICE, TOO_PLAIN, TROUBLE, US, US_ASKED, WORDS } from "./names";
@@ -26,6 +27,8 @@ export interface Found {
   several: boolean;
   /** They need something our list doesn't speak to, such as halal or no aspartame. No row is offered, except what says "sugar-free" on its own name when that is all they asked. */
   unsure: boolean;
+  /** They used words that aren't about looking or ordering, so we may have misread it. The rows wait until they ask to see them. */
+  doubt?: boolean;
   /** The parts of an order no row answers, as they typed them. */
   lost: string[];
   /** What they ruled out, by name: "Pepsi and Mug". */
@@ -77,6 +80,7 @@ const DONE = "(?= *(?:$|[;,\\n)]|(?:for|to|at|this|next|please|pls|now|today|nee
 const plain = (typed: string) =>
   typed
     .replace(/[\t\u00a0]+/g, " ")
+    .replace(/\u{1F44E}|\u{1F6AB}|\u274C|\u26D4/gu, " no ")
     .replace(/(\d?) ?([\u00bc-\u00be\u2153-\u215e])/g, "$1 $2")
     .normalize("NFKD")
     .replace(/\u2044/g, "/")
@@ -611,7 +615,7 @@ function markOut(all: Token[]): boolean {
 /** Words that look like a "no" and aren't: "you don't have Pepsi?", a CO2 tank swap, and a buyer leaving Coke. */
 const ASKING = [
   /\b(?:you|u|ya|yall|guys) (?:dont|do not|no longer|cant|wont) (?:have|carry|sell|got|get|stock)\b/g,
-  /\b(?:co2|tank|cylinder) (?:tank )?swap\b|\bswap (?:out )?(?:a |an |the |my |our |one )?(?:empty )?(?:co2|tank|cylinder)\b/g,
+  /\b(?:co2|tank|cylinder) (?:tank )?(?:swap|exchange)\b|\bswap (?:out )?(?:a |an |the |my |our |one )?(?:empty )?(?:co2|tank|cylinder)\b/g,
   /\bswitch(?:ing)? (?:over )?from (?:coke|coca cola)\b/g,
   /\b(?:gatorade )?zero gatorade\b/g,
 ];
@@ -624,7 +628,8 @@ const DROPPED = /\b(?:were (?:good|ok|okay|fine|set|all set) (?:on|for|with)|(?:
  * can read, "no orange" or "anything but Pepsi", is set aside first. The rest is read by the kit.
  */
 function unreadNo(all: Token[]): boolean {
-  if (outs(all).some(unsaid)) return true;
+  // "Pepsi is not for us" leaves only the "for".
+  if (outs(all).some((thing) => unsaid(thing) || thing.join(" ") === "for")) return true;
   const read = new Set<number>();
   for (const n of new Set(all.map((t) => t.not))) {
     if (n === undefined) continue;
@@ -716,17 +721,35 @@ interface Part {
   all: Token[];
 }
 
-/** The rows for what they typed. When it holds a "no" we can't read, no row is offered, since it may be the one they ruled out. */
-export function lookUp(text: string): Found {
-  const { found, unread } = find(text);
-  if (!unread || (found.card && found.hits.length + found.beside.length === 0)) return found;
-  return { ...found, searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, lost: [], without: undefined, rest: undefined, card: undefined, ask: inTheirWords(text.trim(), FITS) };
+/** The words that name what we list: brands, flavors, kinds, packs and the other companies' drinks we answer for. */
+const LIST_WORDS = new Set([...ENTRIES.flatMap((e) => [...e.said, ...e.printed, ...[e.names, e.kinds, e.must, e.loose, e.near].flat(2), ...phrase(e.item.detail)]), ...diet.flat(), ..."co calory tallboy twist voltage tropical snow welch welchs".split(" ")]);
+/** Asking, not turning down: "do you still have Crush", and the "but" that is left when what comes after it has been read. */
+const STILL_ASKING = [...ASKING, /\b(?:do|does) (?:you|u|ya|yall) (?:guys )?still (?:have|carry|sell|make|stock)\b/g, /\bbut (?=not until\b)/g];
+
+/** True when what's left, once everything they ruled out is set aside, isn't worded like a plain search or order. */
+function doubtful(all: Token[]): boolean {
+  const parts: Token[][] = [[]];
+  for (const t of all) {
+    if (t.t === "sep") parts.push([]);
+    else if (!t.not && !t.no) parts.at(-1)!.push(t.fix ? { ...t, w: t.fix } : t);
+  }
+  const read = all.some((t) => t.not);
+  const words = (part: Token[]) => STILL_ASKING.reduce((left, asking) => left.replace(asking, " "), part.filter((t) => !read || t.w !== "but").map((t) => t.w).join(" "));
+  const named = new Set(parts.filter((part) => part.some((t) => t.t === "word" && LIST_WORDS.has(t.w) && !PACK.has(t.w) && !COLORS.has(t.w))).map(words));
+  const texts = parts.map(words).filter(Boolean);
+  return unsureWords(texts.join(", "), (w) => LIST_WORDS.has(w), texts, (part) => named.has(part)).length > 0;
 }
 
-function find(text: string): { found: Found; unread: boolean } {
+/** The rows for what they typed. When it holds a "no" we can't read, no row is offered, since it may be the one they ruled out. */
+export function lookUp(text: string): Found {
   let unread = false;
-  const found = search(text, (all, clear) => (unread = !clear || unreadNo(all)));
-  return { found, unread };
+  let doubt = false;
+  const found = search(text, (all, clear) => {
+    unread = !clear || unreadNo(all);
+    doubt = !unread && doubtful(all);
+  });
+  if (found.hits.length + found.beside.length === 0 ? unread && !found.card : unread) return { ...found, searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, lost: [], without: undefined, rest: undefined, card: undefined, ask: inTheirWords(text.trim(), FITS) };
+  return doubt && !found.unsure && found.hits.length + found.beside.length > 0 ? { ...found, doubt, ask: found.ask ?? inTheirWords(text.trim(), PRICE) } : found;
 }
 
 function search(text: string, marked: (all: Token[], clear: boolean) => void): Found {
@@ -746,6 +769,7 @@ function search(text: string, marked: (all: Token[], clear: boolean) => void): F
   // Only one order says "caffeine free", and only of a cola. What no record says, we don't either.
   if (places(all.filter((t) => t.t !== "sep"), ["caffeine", "free"]).length > 0) {
     if (NO_CAFFEINE_OR.test(typed) || all.some((t, i) => saysOut(all, i, new Set()) > 0 || (t.t === "word" && !CAFFEINE_FREE.has(said(t)) && !FILLER.has(t.w) && !AROUND.has(t.w) && !PACK.has(t.w)))) return unsure;
+    marked(all, true);
     const item = product("caffeine-free-cola");
     return { ...nothing, searched: true, exact: all.every((t) => t.t !== "size" && t.t !== "count"), hits: [{ item, ask: requestFor(item, typed) }], ask: inTheirWords(typed, PRICE) };
   }
@@ -877,7 +901,7 @@ function sugarNamed(typed: string): Product[] | undefined {
   const spoken = [rest.map((t) => (t.t === "sep" ? "," : t.w)).join(" "), ...out.map((thing) => `no ${thing.join(" ")}`)].join(", ");
   // "No sugar added" is a claim about a recipe.
   const added = less.some((thing) => thing.indexOf("added") > thing.indexOf("sugar"));
-  if (!clear || added || (out.length > 0 && !allOurs(out)) || out.some(unsaid) || needsAsking([...rest, ...all.filter((t) => t.not && !lessNo.has(t.not))]) || dietRequest(spoken, { names: NAMES, isFood: (w) => LEFT_OUT.has(w) }) || unreadNo(rest)) return [];
+  if (!clear || added || (out.length > 0 && !allOurs(out)) || out.some(unsaid) || needsAsking([...rest, ...all.filter((t) => t.not && !lessNo.has(t.not))]) || dietRequest(spoken, { names: NAMES, isFood: (w) => LEFT_OUT.has(w) }) || unreadNo(rest) || doubtful(rest)) return [];
   const words = rest.filter((t) => t.t === "word" && !FILLER.has(t.w) && !AROUND.has(t.w) && !/^(?:soda|soft|drink|beverage|pop|carbonated|base|system)$/.test(t.w));
   return SAYS_SUGAR_FREE.filter((p) => {
     const e = entryOf(p);
