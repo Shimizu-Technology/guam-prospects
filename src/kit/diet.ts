@@ -42,7 +42,7 @@ const FOODS = new Set(
 const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg".split(" "));
 
 const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen celiac coeliac intolerant intolerance halal haram kosher " +
-  "vegan vegetarian pescatarian gluten meatless muslim islamic jewish hindu jain passover ramadan").split(" ");
+  "vegan vegetarian pescatarian gluten gf meatless muslim islamic jewish hindu jain passover ramadan").split(" ");
 /** Real words one slip away from a word above. */
 const NOT_SUITABLE = new Set(["vegas", "began", "energy", "alleged", "glutes", "median", "muslin", "hind", "jean", "jeans", "jains"]);
 
@@ -64,6 +64,7 @@ function fold(text: string): string[] {
     .replace(/\bw\s?\/\s?o\b/g, "without")
     .replace(/['’‘`´]/g, "")
     .replace(/\bf+r+e+\b/g, "free")
+    .replace(/\bwhole[\s-]?(wheat|grain)/g, "$1")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
     .split(" ")
@@ -165,11 +166,15 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     // "hotdogs that aren't pork". Not "why isn't chicken on your list".
     if (/^(?:arent|isnt)$/.test(word) && i > 0 && !/^(?:why|how)$/.test(words[i - 1] ?? "")) avoid = takeFrom(i + 1) || avoid;
     // "hold the pork", "leave out the egg". Not "hold the chicken until Friday".
-    if ((/^(?:hold|skip|remove)$/.test(word) || (word === "out" && /^(?:leave|leaving|left)$/.test(words[i - 1] ?? ""))) && !words.some((later) => /^(?:until|till|til|for|order)$/.test(later))) avoid = takeFrom(i + 1) || avoid;
+    if ((/^(?:hold|skip|remove)$/.test(word) || (/^(?:out|off)$/.test(word) && /^(?:leave|leaving|left)$/.test(words[i - 1] ?? ""))) && !words.some((later) => /^(?:until|till|til|for|order)$/.test(later))) avoid = takeFrom(i + 1) || avoid;
     // "does 000826 contain wheat", "is there egg in the noodles"
     if (word === "contain" || word === "contains" || (word === "there" && /^(?:is|are)$/.test(words[i - 1] ?? "") && words.slice(i + 2, i + 6).includes("in"))) contents = takeFrom(i + 1) || contents;
     // "any nuts in the cadbury". Not "any shrimp in stock".
     if (word === "any" && /\bin (?:the|your|this|that|these|those|it|them)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
+    // "which breads have milk". Not "which stores have milk" or "what brands have chicken".
+    if (/^(?:has|have)$/.test(word) && i <= 4 && /^(?:which|what)$/.test(words[0] ?? "") && !words.slice(1, i).some((between) => /^(?:do|does|you|we|i|they|stores?|shops?|brands?|sizes?|days?|times?|locations?)$/.test(between))) contents = takeFrom(i + 1) || contents;
+    // "do your rolls have milk in them"
+    if (/^(?:has|have|got)$/.test(word) && /\bin (?:it|them|those|these)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
     // "does pepsi have aspartame"
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "we don't serve pork"
