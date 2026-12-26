@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
-import { askBrand, askItem, askOlder, askText, DATED, LIMIT, loose, mainAsk, roomLeft, said, status, useAsk } from "./ask";
+import { askBrand, askItem, askOlder, askText, DATED, loose, mainAsk, said, status, useAsk } from "./ask";
 import { Field } from "./Field";
 import { find, only as onlyThat, type Found } from "./find";
 import { fitText } from "./fit";
@@ -294,8 +294,7 @@ export function Stage() {
   const several = clearing && brands.length > 1;
   const told = status(found);
   let line = "Cosmos supplies Guam’s stores, hotels and kitchens. Find a name, then ask if it’s in.";
-  if (roomLeft(text)) line = roomLeft(text);
-  else if (answerText && answered) line = "Keep typing, or clear it to restock the wall.";
+  if (answerText && answered) line = "Keep typing, or clear it to restock the wall.";
   else if (told) line = told;
 
   const size = room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;
@@ -330,7 +329,7 @@ export function Stage() {
           <Search className="cz-mark" strokeWidth={3} aria-hidden="true" onClick={() => input.current?.focus()} />
           <span>
             {!text && <i aria-hidden="true" />}
-            <Field field={input} aria-label="Type a brand or a product" placeholder={PROMPT} maxLength={LIMIT} value={text} long={long} style={long ? undefined : { fontSize: lettering.size, fontStretch: `${lettering.stretch}%` }} onText={type} onEnter={submit} />
+            <Field field={input} aria-label="Type a brand or a product" placeholder={PROMPT} value={text} long={long} style={long ? undefined : { fontSize: lettering.size, fontStretch: `${lettering.stretch}%` }} onText={type} onEnter={submit} />
           </span>
           {text && (
             <button
@@ -372,7 +371,7 @@ export function Stage() {
                   type="button"
                   aria-label={only ? `Ask about ${brand.name}` : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
                   style={{ width: w, height: h, paddingInline: slim((spot ?? home).scale), paddingTop: low((spot ?? home).scale), boxSizing: "content-box" }}
-                  onClick={() => (only ? asking(askBrand(brand, typed)) : pick(brand.id))}
+                  onClick={() => (only ? asking(askBrand(brand, found)) : pick(brand.id))}
                 >
                   <Pack id={drawingOf(brand, found)} />
                 </button>
@@ -412,7 +411,7 @@ export function Stage() {
                     <ul className="cz-items" data-names="">
                       {older.slice(0, older.length - rows === 1 ? undefined : rows).map((name) => (
                         <li key={name}>
-                          <button type="button" onClick={() => asking(askOlder(name, typed))}>
+                          <button type="button" onClick={() => asking(askOlder(name, found))}>
                             <span>{name}</span>
                           </button>
                         </li>
@@ -471,7 +470,7 @@ function Items({ brand, found, most, onAsk }: { brand: Brand; found: Found; most
     <ul className="cz-items">
       {posted.slice(0, posted.length - rest).map((item) => (
         <li key={item.name + item.size}>
-          <button type="button" onClick={() => onAsk(askItem(brand, item, found.typed))}>
+          <button type="button" onClick={() => onAsk(askItem(brand, item, found))}>
             <span>{item.name}</span>
             {item.size && <small>{item.size}</small>}
           </button>

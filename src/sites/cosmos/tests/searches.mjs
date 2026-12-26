@@ -70,6 +70,13 @@ function catalog() {
   }
 }
 
+/** A whole order, 1,200 characters of it, with the words that matter at the end. */
+function long() {
+  part = "long orders";
+  const order = "We run a small hotel in Tumon and need Lipton tea, Dove soap, shampoo, paper towels, Skittles and detergent for ninety rooms every other week. ".repeat(9).slice(0, 1180);
+  for (const end of ["and no peanuts", "No substitutions and no peanuts.", "only if it gets here by Friday", "but not Suave"]) check(`${order} ${end}`, (found, { question }) => question.endsWith(end) && (!end.includes("peanuts") || found.kind === "diet") && !found.brands.some(({ id }) => end.includes("Suave") && id === "suave"), "lost the end of it");
+}
+
 const UNLISTED = "Tide,Clorox,Heinz,Pantene,Kit Kat,toothpaste,toilet paper,milk,rice,ketchup,bread,eggs,Coke,Pepsi,Spam,Colgate,paper towels,Head & Shoulders,Doritos,bottled water,butter,chicken wings,trash bags,Kleenex,Pampers,Red Bull,cooking oil,Oreo,batteries,Arm & Hammer".split(",");
 function pairs() {
   part = "pairs";
@@ -124,9 +131,10 @@ function exact() {
   for (const typed of searched) {
     const found = find(typed);
     const picked = found.kind === "all" ? [] : found.brands.map(({ id }) => only(found, id));
-    const ways = [mainAsk(found).question, ...picked.map((one) => mainAsk(one).question), ...picked.flatMap(({ brands: [brand] }) => [askBrand(brand, typed), ...brand.posted.map((item) => askItem(brand, item, typed))]), ...[...found.older, ...found.more].slice(0, 12).map((name) => askOlder(name, typed))];
+    const ways = [mainAsk(found).question, ...picked.map((one) => mainAsk(one).question), ...picked.flatMap((one) => [askBrand(one.brands[0], one), ...one.brands[0].posted.map((item) => askItem(one.brands[0], item, one))]), ...[...found.older, ...found.more].slice(0, 12).map((name) => askOlder(name, found))];
+    const closest = status(found).includes("closest.");
     counts[part] += ways.length + 1;
-    for (const way of ways) if (way.question !== typed || !way.label || !way.suggest) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
+    for (const way of ways) if (way.question !== typed || !way.label || !way.suggest || (closest && way.about.some(([label]) => !/^(Closest item listed|About)$/.test(label)))) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
     const says = status(found).replace("We couldn’t match that wording.", "");
     if (/match|undefined/i.test(says)) wrong.push(`${part}: ${typed}\n     says ${says}`);
   }
@@ -146,6 +154,7 @@ if (asked) {
   common();
   leftovers();
   ruledOut();
+  long();
   exact();
   for (const line of new Set(wrong)) console.error(`${line}\n`);
   for (const [name, count] of Object.entries(counts)) console.log(`${name}: ${count - wrong.filter((line) => line.startsWith(`${name}: `)).length} of ${count}`);

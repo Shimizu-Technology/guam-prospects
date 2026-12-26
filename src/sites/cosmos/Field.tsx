@@ -16,12 +16,15 @@ export function Field({ value, onText, onEnter, long, field, ...rest }: Props) {
     const el = own.current;
     if (!el) return;
     const fit = () => {
+      const from = el.scrollTop;
       el.style.height = "";
       delete el.dataset.long;
       if (!(long ?? el.scrollWidth > el.clientWidth + 1)) return;
       el.dataset.long = "";
       el.style.height = "0";
       el.style.height = `${el.scrollHeight}px`;
+      // Past the tallest it gets, stay with the end being written, or wherever they were reading.
+      el.scrollTop = document.activeElement === el && el.selectionEnd === el.value.length ? el.scrollHeight : from;
     };
     fit();
     window.addEventListener("resize", fit);

@@ -15,35 +15,41 @@ export interface Question {
 export const AskContext = createContext<(question: Question) => void>(() => {});
 export const useAsk = () => useContext(AskContext);
 
-/** The most one request can hold, and what's said as it fills up. */
-export const LIMIT = 300;
-export const roomLeft = (text: string) => (text.length < LIMIT - 60 ? "" : text.length < LIMIT ? `Room for ${LIMIT - text.length} more characters.` : "That’s all this line holds. You can add more in the message.");
-
 /* ---------- the message ---------- */
 
 type Row = [label: string, value: string];
 
-/** Whatever they typed is the question, exactly, with ours offered under it. When they only tapped, it starts with ours. */
-const sheet = (typed: string, rows: Row[], ours: string, title = rows[0] ? `Ask about ${rows[0][1]}` : "Ask a question"): Question =>
-  typed ? { title, about: rows, question: typed, label: "Question from the website:", suggest: ours } : { title, about: rows, question: ours };
+/** Something they typed isn't accounted for, so what's shown is only the closest. */
+export const isClose = ({ kind, left, read }: Found) => kind === "close" || left || read;
 
-export const askBrand = (brand: Brand, typed = "") => sheet(typed, [["Brand", brand.name]], brand.last ? "Do you still carry this, and what does it cost?" : "Which products are in stock, and what do they cost?");
-export const askItem = (brand: Brand, item: Posted, typed = "") =>
-  sheet(typed, [["Brand", brand.name], ...(item.name === brand.name ? [] : [["Product", item.size ? `${item.name}, ${item.size}` : item.name] as Row])], brand.last ? "Do you still carry this, and how much is a case?" : "Is this in stock, and how much is a case?");
+/** Whatever they typed is the question, exactly, with ours offered under it. When they only tapped, it starts with ours. */
+const sheet = (typed: string, rows: Row[], ours: string, title = "Ask a question"): Question =>
+  typed ? { title, about: rows, question: typed, label: "Question from the website:", suggest: ours } : { title, about: rows, question: ours };
+/** Beside words it doesn't quite fit, the item says it's only the closest. */
+const about = (found: Found, name: string, rows: Row[]): Row[] => (found.typed && isClose(found) ? [["Closest item listed", name]] : rows);
+
+export const askBrand = (brand: Brand, found: Found) =>
+  sheet(found.typed, about(found, brand.name, [["Brand", brand.name]]), brand.last ? "Do you still carry this, and what does it cost?" : "Which products are in stock, and what do they cost?", `Ask about ${brand.name}`);
+export const askItem = (brand: Brand, item: Posted, found: Found) => {
+  const product = item.size ? `${item.name}, ${item.size}` : item.name;
+  const rows: Row[] = [["Brand", brand.name], ...(item.name === brand.name ? [] : [["Product", product] as Row])];
+  return sheet(found.typed, about(found, item.name.includes(brand.name) ? product : `${brand.name} ${product}`, rows), brand.last ? "Do you still carry this, and how much is a case?" : "Is this in stock, and how much is a case?", `Ask about ${brand.name}`);
+};
 /** Only ever a full name from the old catalog, because the row says it was in there. */
-export const askOlder = (name: string, typed = "") => sheet(typed, [["Older catalog", name]], "This was in an older catalog of yours. Do you still carry it?");
+export const askOlder = (name: string, found: Found) => sheet(found.typed, about(found, `${name} (older catalog)`, [["Older catalog", name]]), "This was in an older catalog of yours. Do you still carry it?", `Ask about ${name}`);
 export const askText = (typed: string, ours = "What’s in stock, and what does it cost?") => sheet(typed, [], ours);
 export const askDisplay = (typed = "") => sheet(typed, [["About", "A display for our store"]], "Which brands could we put on display, and what would you need from us?", "Ask about a display");
 /** From under one of the two drawn displays. */
 export const askLike = (display: string): Question => ({ title: "Ask for one like this", about: [["About", `A display like ${display}`]], question: "Could we have one like this in our store, and what would you need from us?" });
 
 /** The one button under an answer and the message behind it, the same wherever the text was typed. It only names a brand when that's all they asked about. */
-export function mainAsk({ kind, brands, older, typed, missed, picked }: Found): { button: string; question: Question } {
+export function mainAsk(found: Found): { button: string; question: Question } {
+  const { kind, brands, older, typed, missed, picked } = found;
   const [brand] = brands;
   if (kind === "display") return { button: "Ask about a display", question: askDisplay(typed) };
   if (kind === "diet") return { button: "Ask Cosmos to check the label", question: askText(typed, "Could you check the label and tell me what it says?") };
-  if (kind === "older" && older.length === 1 && !missed) return { button: "Ask about this one", question: askOlder(older[0]!, typed) };
-  if (kind === "match" && brand && brands.length === 1 && (picked || (!missed && older.every((name) => olderOf(brand).includes(name))))) return { button: `Ask about ${brand.name}`, question: askBrand(brand, typed) };
+  if (kind === "older" && older.length === 1 && !missed) return { button: "Ask about this one", question: askOlder(older[0]!, found) };
+  if (kind === "match" && brand && brands.length === 1 && (picked || (!missed && older.every((name) => olderOf(brand).includes(name))))) return { button: `Ask about ${brand.name}`, question: askBrand(brand, found) };
   // Hours and delivery don't have a price.
   return { button: "Ask Cosmos", question: kind === "service" || kind === "all" ? askText(typed, "What would you need from us to order?") : askText(typed) };
 }
@@ -65,12 +71,12 @@ export function said({ kind, brands, older }: Found): { title: string; line: str
 
 /** How many there are when every word was understood. Otherwise, that these come closest and nothing they typed is lost. */
 export function status(found: Found): string {
-  const { kind, brands, older, left, read } = found;
+  const { kind, brands, older } = found;
   if (kind === "all") return "";
   const answer = kind === "older" ? undefined : said(found);
   if (answer) return `${answer.title}${/[.]$/.test(answer.title) ? "" : "."} ${answer.line}`;
   const catalog = older.length > 0 ? `${older.length} ${older.length === 1 ? "name" : "names"} from a 2014–2020 catalog.` : "";
-  const close = kind === "close" || left || read;
+  const close = isClose(found);
   const count = kind === "older" || close ? "" : `${brands.length} ${brands.length === 1 ? "brand" : "brands"}.`;
   const closest = close ? `${brands.length + older.length === 1 ? "This comes" : "These come"} closest.` : "";
   return [count, closest, close ? "Your question goes as you typed it." : "", catalog].filter(Boolean).join(" ");

@@ -4,7 +4,7 @@ import { ChevronRight, Search, X } from "lucide-react";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, LIMIT, loose, mainAsk, roomLeft, said, status, useAsk, type Question } from "./ask";
+import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, said, status, useAsk, type Question } from "./ask";
 import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
 import { find, only, type Found } from "./find";
@@ -185,7 +185,7 @@ function BrandEntry({ brand, items, found }: Group) {
         <ul className="cz-items">
           {items.map((item) => (
             <li key={item.name + item.size}>
-              <button type="button" onClick={() => ask(askItem(brand, item, found.typed))}>
+              <button type="button" onClick={() => ask(askItem(brand, item, found))}>
                 <span>{item.name}</span>
                 {item.size && <small>{item.size}</small>}
               </button>
@@ -349,7 +349,7 @@ function Brands() {
           }}
         >
           <Search size={22} strokeWidth={2.5} aria-hidden="true" />
-          <Field field={field} aria-label="Search brands and products" placeholder="Brand or product" maxLength={LIMIT} value={text} onText={type} onEnter={submit} />
+          <Field field={field} aria-label="Search brands and products" placeholder="Brand or product" value={text} onText={type} onEnter={submit} />
           {text && (
             <button
               type="button"
@@ -380,11 +380,6 @@ function Brands() {
       </div>
       </div>
       <div id="cz-list" className="cz-list" ref={answers}>
-        {roomLeft(text) && (
-          <p className="cz-found" role="status">
-            {roomLeft(text)}
-          </p>
-        )}
         <p className="cz-sr" role="status">
           {status(found)}
         </p>
@@ -448,7 +443,7 @@ function Brands() {
             <ul>
               {visibleOlder.map((name) => (
                 <li key={name}>
-                  <button type="button" onClick={() => asking(askOlder(name, found.typed))}>
+                  <button type="button" onClick={() => asking(askOlder(name, found))}>
                     {name}
                   </button>
                 </li>
@@ -588,7 +583,6 @@ function Contact() {
               id="cz-which"
               field={field}
               required
-              maxLength={LIMIT}
               aria-invalid={empty}
               aria-describedby="cz-which-note"
               placeholder="e.g. Lipton"
@@ -604,7 +598,7 @@ function Contact() {
             </button>
           </div>
           <p id="cz-which-note" role="alert">
-            {empty && !typed ? "Type a product or a brand first." : roomLeft(name)}
+            {empty && !typed && "Type a product or a brand first."}
           </p>
           {typed && (
             <div className="cz-heard">

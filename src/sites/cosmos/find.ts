@@ -298,6 +298,10 @@ const WORDS = each([...CARDS.flatMap(({ own, items }) => [...own, ...items.flatM
 const KNOWN = new Set(WORDS);
 const real = (text: string) => text.length < 4 || talk(text) || KNOWN.has(single(text)) || THINGS.has(text) || THINGS.has(single(text)) || PLAINLY.has(text) || PLAINLY.has(single(text)) || other(text) !== undefined || NAMES.has(text) || /\d/.test(text);
 
+/** Each word is looked up once, so a long order stays quick to type in. */
+const nearestName = kept((text) => nearest(text, BRAND_KEYS));
+const nearestWord = kept((text) => nearest(text, [...WORDS, ...THINGS]));
+
 /** The start of something here, so it's a word still being typed: "lipt", "sham", "popc". */
 const begins = (text: string) => text.length > 2 && (CARDS.some(({ tails }) => tails.some((tail) => tail.startsWith(text))) || KINDS.some((kind) => kind.startsWith(text)) || PAST.some(({ asks }) => asks.some((phrase) => run(phrase).startsWith(text))));
 
@@ -320,11 +324,14 @@ function spelled(list: Token[]): Token[] | undefined {
     const before = word(out[out.length - 1]);
     const after = word(list[i + 1]);
     const tries: [string, number, number][] = [[text, 0, 0], ...(before && !talk(before) ? [[before + text, 1, 0] as [string, number, number]] : []), ...(after ? [[text + after, 0, 1] as [string, number, number]] : [])];
-    const hit = tries.flatMap(([joined, back, on]) => (nearest(joined, BRAND_KEYS) ? [{ to: nearest(joined, BRAND_KEYS)!, back, on }] : []))[0];
+    const hit = tries.flatMap(([joined, back, on]) => {
+      const to = nearestName(joined);
+      return to ? [{ to, back, on }] : [];
+    })[0];
     // Nearest to something Cosmos doesn't list, so it stays as it was typed.
     const target = hit && NAMES.get(hit.to);
     const named = target && !("other" in target) ? hit : undefined;
-    const like = nearest(single(text), [...WORDS, ...THINGS]);
+    const like = nearestWord(single(text));
     // Short words are too alike to guess at, unless they sound the same or only a vowel slipped: "cofee", but not "banner" for batter.
     const thing = like && (sound(like) === sound(single(text)) || swapped(like, single(text)) || (text.length > 5 && (text.length > 7 || bones(like) === bones(single(text))))) ? like : undefined;
     const closer = thing && (!hit || (!named && off(single(text), thing)! < off(text, hit.to)!)) ? thing : undefined;

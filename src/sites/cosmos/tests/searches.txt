@@ -303,8 +303,8 @@ mayonaise 1 gallon | older | Best Foods | Best Foods Mayonnaise, 1 gallon | Best
 hand soap 1 gallon | match (part missed) | Lysol [Hand soap], Dove [Hand wash], Lifebuoy [Hand wash] |  |  | Ask Cosmos
 Can we get a store display for OMO? | display (more said) | OMO |  | A display for our store | Ask about a display
 Can I get a display for Best Foods? | display (more said) | Best Foods |  | A display for our store | Ask about a display
-Looking for 1 gallon mayonnaise for our kitchen | older (more said) | Best Foods | Best Foods Mayonnaise, 1 gallon | Best Foods Mayonnaise, 1 gallon | Ask about this one
-Best Foods 1 gallon for our kitchen | older (more said) | Best Foods | Best Foods Mayonnaise, 1 gallon | Best Foods Mayonnaise, 1 gallon | Ask about this one
+Looking for 1 gallon mayonnaise for our kitchen | older (more said) | Best Foods | Best Foods Mayonnaise, 1 gallon | Best Foods Mayonnaise, 1 gallon (older catalog) | Ask about this one
+Best Foods 1 gallon for our kitchen | older (more said) | Best Foods | Best Foods Mayonnaise, 1 gallon | Best Foods Mayonnaise, 1 gallon (older catalog) | Ask about this one
 hotel housekeeping shampoo | match (more said) | TRESemmé [Keratin Smooth shampoo], Sunsilk [Smooth & Manageable shampoo], Vaseline [Hair Care shampoo], Suave [Wild Cherry Blossom shampoo] | 4 older |  | Ask Cosmos
 OMO Ultrafast 98.15 oz for our hotel laundry | match (more said) | OMO [Ultrafast Cleaning Liquid 98.15 oz] |  | OMO | Ask about OMO
 ultrafast | match | OMO [Ultrafast Cleaning Liquid 98.15 oz] |  | OMO | Ask about OMO
@@ -323,7 +323,7 @@ Spam | none (more said) |  |  |  | Ask Cosmos
 Tide | none (more said) |  |  |  | Ask Cosmos
 Pepsi | none (more said) |  |  |  | Ask Cosmos
 lyssl | match (read) | Lysol |  | Lysol | Ask about Lysol
-lisol wipes | older (read) | Lysol | Lysol Sanitizing Wipes | Lysol Sanitizing Wipes | Ask about this one
+lisol wipes | older (read) | Lysol | Lysol Sanitizing Wipes | Lysol Sanitizing Wipes (older catalog) | Ask about this one
 hershys | match (read) | Hershey’s |  | Hershey’s | Ask about Hershey’s
 ferrero rosher | match (read) | Ferrero |  | Ferrero | Ask about Ferrero
 Skittels | match (read) | Skittles |  | Skittles | Ask about Skittles
@@ -450,7 +450,7 @@ Do you ship to Saipan? | service (more said) |  |  |  | Ask Cosmos
 do you have a price list? | service |  |  |  | Ask Cosmos
 who is your sales rep? | service (more said) |  |  |  | Ask Cosmos
 Is Dove body wash available? | match (more said) | Dove [Deep Moisture body wash] |  | Dove | Ask about Dove
-do you still sell potato buds | older (more said) | Betty Crocker | Betty Crocker Potato Buds | Betty Crocker Potato Buds | Ask about this one
+do you still sell potato buds | older (more said) | Betty Crocker | Betty Crocker Potato Buds | Betty Crocker Potato Buds (older catalog) | Ask about this one
 Suave shampoo and conditioner for 50 rooms | match (more said) | Suave [Wild Cherry Blossom shampoo; Almond & Shea conditioner] |  | Suave | Ask about Suave
 Quote for 20 cases of Best Foods squeeze mayo | match (more said) | Best Foods [Real Mayonnaise, squeeze bottle] |  | Best Foods | Ask about Best Foods
 We ran out of toilet bowl cleaner | match (more said) | Lime-A-Way [Toilet Bowl Cleaner] | Lysol Toilet Bowl Cleaner |  | Ask Cosmos
