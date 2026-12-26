@@ -112,7 +112,7 @@ function spoken(typed, a) {
     if (!/^Ask (?:a question|about this item|about fruit and vegetables)$/.test(ask.title)) return `title “${ask.title}”`;
     if (ask.about.some(([label]) => !LABELS.has(label))) return `row “${ask.about.map(([l]) => l).join(", ")}”`;
     const { question } = ask;
-    if (!isShort(ask) && question !== typed.trim() && question !== `${typed.trim()}\n\nCan you help with this?`) return `asks “${question}”`;
+    if (!isShort(ask) && question !== typed.trim()) return `asks “${question}”`;
     // Every word typed is in the message as typed, or in the item's own rows.
     const words = written(ask).toLowerCase().split(/[^\p{L}\p{N}]+/u);
     const lost = typed.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !words.includes(w));

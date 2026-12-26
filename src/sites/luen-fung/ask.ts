@@ -14,16 +14,6 @@ export interface Ask {
 export const AskContext = createContext<(ask: Ask) => void>(() => undefined);
 export const useAsk = () => useContext(AskContext);
 
-/** Reads as a question or a request by itself, however it's worded. */
-const ASKS =
-  /\?|^(?:how|what|when|where|which|who|why|is|are|am|do|does|did|can|could|would|will|may|should|has|have|please|pls|hi|hello|hey|hafa|send|give|get|need|want|looking|quote|order|show|find|tell|any|i|im|we|my|our)\b|\b(?:need|want|looking for|please|pls|send me|give me|how much|do you|can you|can i|i'm|we're)\b/i;
-
-/** The buyer's own words, untouched. A few words that don't ask anything get one plain question after them. */
-export function inTheirWords(typed: string): string {
-  const said = typed.trim();
-  return ASKS.test(said) || said.split(/\s+/).length > 8 ? said : `${said}\n\nCan you help with this?`;
-}
-
 /** What a line says about itself, for the message. */
 function itemRows(item: Line): [string, string][] {
   const plain = spellOut(item.description);
@@ -46,7 +36,7 @@ export function askAbout(item: Line, typed = "", answer?: Found, all: Line[] = [
   const about = itemRows(item);
   const said = typed.trim();
   const title = "Ask about this item";
-  if (said && (!answers(item, said, answer) || asksForClaim(said, all))) return { title, about, question: inTheirWords(said) };
+  if (said && (!answers(item, said, answer) || asksForClaim(said, all))) return { title, about, question: said };
   // "Oxtail" is printed as TAILS, and "5 bags" isn't printed at all, so what was typed goes along.
   const shown = flat(about.map(([, value]) => value).join(" "));
   if (said && !shown.includes(flat(said))) about.push(["I searched for", said]);
@@ -54,7 +44,7 @@ export function askAbout(item: Line, typed = "", answer?: Found, all: Line[] = [
 }
 
 /** Everything that was typed, as it was typed, with no item beside it. */
-export const askUs = (typed: string): Ask => ({ title: "Ask a question", about: [], question: inTheirWords(typed) });
+export const askUs = (typed: string): Ask => ({ title: "Ask a question", about: [], question: typed.trim() });
 
 /** About the chilled produce, which the list leaves out. It goes to their produce address. */
 export const askProduce = (typed: string): Ask =>

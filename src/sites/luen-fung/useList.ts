@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { readAhead, type Line } from "./find";
 import { wordsFor, type CatalogItem } from "./sort";
+// A file of its own, fetched when someone reaches for the list. As a module, the build packs shared code in with it.
+import listFile from "./catalog.json?url";
 
 let lines: Line[] | null = null;
 let loading: Promise<Line[]> | null = null;
@@ -33,11 +35,17 @@ function begin(wait: number) {
   }, wait);
 }
 
+async function fetchList(): Promise<CatalogItem[]> {
+  const answer = await fetch(listFile);
+  if (!answer.ok) throw new Error(`The list answered ${answer.status}`);
+  return ((await answer.json()) as { items: CatalogItem[] }).items;
+}
+
 /** Fetches the 2,239-line list the first time anyone needs it. */
 export function loadList(): Promise<Line[]> {
-  loading ??= import("./catalog.json").then(
-    (file) => {
-      lines = (file.default.items as CatalogItem[]).map((item) => {
+  loading ??= fetchList().then(
+    (items) => {
+      lines = items.map((item) => {
         const words = wordsFor(item);
         return { ...item, places: words.length ? words : ["rest"] };
       });
