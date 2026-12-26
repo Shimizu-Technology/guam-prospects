@@ -106,6 +106,7 @@ const ALSO: Record<string, string> = {
   "Tiramisu (Coffee Cake)": "tiramisu",
   "Cupcake cakes": "cup cake",
   "Latiya Kafe": "coffee cafe",
+  "Ube Cheesecake": "ubae",
 };
 /** What each list is, so "cake" finds the cakes and not the cookies. */
 const KIND: Partial<Record<Category, string>> = {
@@ -201,7 +202,7 @@ function group(category: Category, title: string, page: Page, extra: Partial<Pic
 /** The published names carry the days ("Maple Bacon - Sunday/Wednesday"); the page shows them on their own. */
 const premium: Item[] = [
   { id: "maple-bacon", full: "Maple Bacon", name: "Maple Bacon", options: "Sunday and Wednesday", group: "On their own days", lead: null, page: "donuts", days: [0, 3], also: "", tags: "donut doughnut sunday wednesday" },
-  { id: "ube", full: "Ube (with Ube Cream or Toasted Coconut)", name: "Ube", options: "With ube cream or toasted coconut, Tuesday and Thursday", group: "On their own days", lead: null, page: "donuts", days: [2, 4], also: "purple yam", tags: "donut doughnut tuesday thursday" },
+  { id: "ube", full: "Ube (with Ube Cream or Toasted Coconut)", name: "Ube", options: "With ube cream or toasted coconut, Tuesday and Thursday", group: "On their own days", lead: null, page: "donuts", days: [2, 4], also: "ubae purple yam", tags: "donut doughnut tuesday thursday" },
 ];
 
 /** Their "Specialty Cakes and Customization", first in its list as it is on their page. */

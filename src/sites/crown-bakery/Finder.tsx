@@ -36,14 +36,14 @@ const PICTURE = {
   slices: "Slices of dark pumpernickel and a lighter bread, fanned out on a wooden board",
 };
 
-function Row({ item, side, detail, art, usual }: { item: Item; side?: string | null; detail?: string; art?: BreadArtName; usual?: string }) {
+function Row({ item, side, detail, art, usual, closest }: { item: Item; closest?: boolean; side?: string | null; detail?: string; art?: BreadArtName; usual?: string }) {
   const ask = useContext(AskHere);
   const from = item.twin && `On the ${item.twin.toLowerCase()} menu`;
   const notice = noticeText(item);
   const under = [from, item.options, notice?.replace(/\u00a0/g, " ") !== usual && notice].filter(Boolean).join(". ");
   return (
     <li>
-      <button type="button" onClick={() => ask({ kind: "item", item })}>
+      <button type="button" onClick={() => ask({ kind: "item", item, closest })}>
         {art && <BreadArt name={art} className="cb-item-art" />}
         <span className="cb-item">
           <span className="cb-item-name">{item.name}</span>
@@ -133,7 +133,7 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
       </div>
       {tucked && photo}
       <div className={photo && !tucked ? "cb-group-pair" : "cb-group-list"}>
-        <ul className="cb-rows" data-short={long || undefined} data-odd={(group.items.length <= 5 && group.items.length % 2 === 1) || undefined}>
+        <ul className="cb-rows" data-short={long || undefined}>
           {group.items.map((item) => (
             <Row key={item.id} item={item} side={lead ? ticket[0] : null} usual={group.usual} art={lead ? DRAWN[item.name] : undefined} />
           ))}
@@ -169,7 +169,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const { noun, items, example } = pages[page];
   const words = useDeferredValue(query).trim();
-  const { rows, heading, dates, notes, sizes, regular, only } = find(page, words, now);
+  const { rows, heading, dates, notes, sizes, regular, only, close, missing } = find(page, words, now);
   // Under a list from the menu, the note is about everything that isn't on it.
   const after = only && rows.length > 0;
   const others = words && !only ? (Object.keys(pages) as Page[]).filter((key) => key !== page).map((key) => ({ key, hits: find(key, words, now) })).filter(({ hits }) => hits.rows.length > 0 && !hits.close && !hits.only) : [];
@@ -253,6 +253,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
       <p className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
         {words ? (heading === NO_MATCH && others.length > 0 ? CLOSEST : heading) : "Pick an item to ask about it."}
       </p>
+      {missing.length > 0 && <p className="cb-wrap cb-also">Also in your question: {missing.join(", ")}.</p>}
       {words && !after && dates.length + notes.length > 0 && (
         <div className="cb-wrap cb-note">
           {[...dates, ...notes].map((line) => (
@@ -311,7 +312,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         <div className="cb-wrap cb-results">
           <ul className="cb-rows">
             {rows.map((item) => (
-              <Row key={item.id} item={item} detail={item.about} />
+              <Row key={item.id} item={item} detail={item.about} closest={close || undefined} />
             ))}
           </ul>
           {after && notes.length > 0 && <p className="cb-note">{notes.join(" ")}</p>}

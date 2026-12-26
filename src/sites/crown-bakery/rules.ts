@@ -76,9 +76,9 @@ export function rule({ item = {}, size, photo, day, at }: Order): Rule {
   const check = item.lead === "artisan" && past2;
   const onRequest = !!item.custom || (size !== undefined && isLargest(size));
 
-  /** The days the bakery works on it. A size not picked yet could still be one that needs days. */
-  const work = item.lead === "next" ? 1 : (notice ?? (size === undefined ? item.notice?.days : undefined) ?? (onRequest ? UNSAID : 0));
-  /** The first big holiday from the day the work would start to the day after pickup. */
+  /** The days from the order to the pickup. After 2 pm bread is for the day after next, and today still counts. A size not picked yet could still be one that needs days. */
+  const work = item.lead === "next" ? (past2 ? 2 : 1) : (notice ?? (size === undefined ? item.notice?.days : undefined) ?? (onRequest ? UNSAID : 0));
+  /** The first big holiday from the day of the order to the day after pickup. */
   const near = (pickup: number): number | null => {
     for (let on = Math.min(pickup, Math.max(placed, pickup - work)); on <= pickup + 1; on++) if (holidayOn(on)) return on;
     return null;
@@ -130,8 +130,8 @@ export function rule({ item = {}, size, photo, day, at }: Order): Rule {
 const NAMES_ITSELF = /^(?:Artisan|Custom|For a photo|The shop)/;
 const list = (names: string[]) => (names.length > 3 ? `${names[0]}, ${names[1]} and ${names.length - 2} more` : names.join(", ").replace(/, ([^,]*)$/, " and $1"));
 
-/** The same lines for several items at once. When a line isn't true of all of them, it names the ones it's about. */
-export function limitLines(items: Subject[], order: Omit<Order, "item">): string[] {
+/** The same lines for several items at once. When a line isn't true of all of them, or there's more in the order, it names the ones it's about. */
+export function limitLines(items: Subject[], order: Omit<Order, "item">, named = false): string[] {
   const about = new Map<string, string[]>();
   let holiday: string | undefined;
   for (const item of items) {
@@ -141,7 +141,7 @@ export function limitLines(items: Subject[], order: Omit<Order, "item">): string
     }
   }
   const all = new Set(items.map(({ name }) => name)).size;
-  const lines = [...about].map(([text, names]) => (names.length === all || NAMES_ITSELF.test(text) ? text : `${list(names)}: ${text[0]!.toLowerCase()}${text.slice(1)}`));
+  const lines = [...about].map(([text, names]) => ((!named && names.length === all) || NAMES_ITSELF.test(text) ? text : `${list(names)}: ${text[0]!.toLowerCase()}${text.slice(1)}`));
   return holiday ? [holiday, ...lines] : lines;
 }
 

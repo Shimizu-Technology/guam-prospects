@@ -44,23 +44,17 @@
   color: var(--ink);
   font: 400 1.125rem/1.5 var(--d-font-sans);
 }
-/* On a short phone the photo gives up what the words and the call button need, and no more. */
-@media (max-width: 699px) and (max-height: 700px) {
+/* On a shorter phone the photo gives up what the words and the call button need, and no more. */
+@media (max-width: 699px) and (max-height: 820px) {
   [data-site="crown-bakery"] {
-    --cb-bread-h: clamp(56px, 100svh - 542px, 140px);
-  }
-}
-/* The narrowest phones: the ribbon and the headline each take a line more. */
-@media (max-width: 359px) and (max-height: 700px) {
-  [data-site="crown-bakery"] {
-    --cb-bread-h: clamp(56px, 100svh - 562px, 140px);
+    --cb-bread-h: clamp(56px, 100svh - 588px, 220px);
   }
 }
 /* A small phone still gets the call button on its first screen: less cloth, shorter photos. */
 @media (max-width: 699px) and (max-height: 620px) {
   [data-site="crown-bakery"] {
-    --cb-canopy: 54px;
-    --cb-bread-h: 56px;
+    --cb-canopy: 40px;
+    --cb-bread-h: 30px;
   }
 }
 @media (min-width: 700px) {
@@ -381,6 +375,12 @@
   .cb-front:not([data-tall]) .cb-shade {
     height: calc(var(--cb-w) * 1.25);
   }
+  /* On a phone the opening photo is right under the cloth, and the shade would only show past its edge. */
+  @media (max-width: 699px) {
+    .cb-front[data-tall] .cb-shade {
+      display: none;
+    }
+  }
   .cb-shade-art {
     display: block;
     width: 100%;
@@ -429,9 +429,9 @@
     height: calc(var(--cb-w) * 0.42 + var(--cb-bread-h, 220px));
     object-fit: cover;
   }
-  /* One whole turn of the braid, its end, and the edge of the tray. */
+  /* The rows of braids, above the edge of the tray. */
   .cb-counter .cb-photo img {
-    object-position: 50% 91%;
+    object-position: 50% 0;
   }
   .cb-counter .cb-photo-art {
     aspect-ratio: auto;
@@ -459,6 +459,7 @@
   }
   .cb-terms {
     line-height: 1.35;
+    text-wrap: pretty;
   }
   .cb-act {
     display: grid;
@@ -803,12 +804,9 @@
   }
   @media (max-width: 699px) {
     .cb-box .cb-photo,
+    .cb-cake-today .cb-photo,
     .cb-shop .cb-photo {
       margin-inline: calc(var(--cb-gutter) * -1);
-    }
-    .cb-cake-today .cb-photo {
-      width: min(250px, 72%);
-      margin-inline: auto;
     }
   }
   .cb-days {
@@ -849,6 +847,26 @@
     .cb-day-off,
     .cb-day-name {
       font-size: 0.9375rem;
+    }
+  }
+  /* A phone's stripes are too narrow for words: a dot marks a day to call about, and the line under the strip has the same dot. */
+  @media (max-width: 699px) {
+    .cb-day-note,
+    .cb-days-line::before {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: var(--cb-dot, var(--crown));
+      color: transparent;
+    }
+    .cb-days li:nth-child(odd) {
+      --cb-dot: #fffaea;
+    }
+    .cb-days-line::before {
+      display: inline-block;
+      margin: 0 8px 1px 0;
+      content: "";
     }
   }
   .cb-days li:not([data-made])[aria-current] {
@@ -1113,6 +1131,13 @@
     font: 700 1.5rem/1.2 var(--d-font-display);
     text-wrap: balance;
   }
+  .cb-also {
+    max-width: calc(46rem + 2 * var(--cb-gutter));
+    margin-inline: 0;
+    padding-top: 6px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
   .cb-count:not([data-answer]) + .cb-note {
     padding-top: 6px;
   }
@@ -1200,20 +1225,12 @@
     .cb-group[data-photo] {
       display: grid;
     }
-    /* Their cake photo is a small file, so on a phone it stays small enough to be sharp. */
-    .cb-group:has(> .cb-photo-guamcake) {
-      grid-template-columns: 1fr 46%;
-      align-items: end;
-    }
-    .cb-group:has(> .cb-photo-guamcake) > .cb-group-list {
-      grid-column: 1 / -1;
-    }
     .cb-group .cb-photo-guamcake {
-      margin: 0;
+      margin: 0 calc(var(--cb-gutter) * -1) 6px;
     }
     .cb-group .cb-photo-guamcake img {
-      aspect-ratio: 1;
-      object-position: 50% 45%;
+      aspect-ratio: 5 / 4;
+      object-position: 50% 40%;
     }
     /* The fan of slices closes the list, down to the green band. */
     .cb-group .cb-photo-slices {
@@ -1375,6 +1392,10 @@
   }
   .cb-moved p + p {
     margin-top: 6px;
+  }
+  .cb-instead {
+    margin: 2px 0 12px;
+    font-weight: 600;
   }
   .cb-terms-fold {
     margin: -6px 0 14px;
@@ -1667,6 +1688,9 @@
   }
 
   @media (max-width: 359px) {
+    .cb-where {
+      display: none;
+    }
     h1:not(.cb-sentence) {
       font-size: 2.2rem;
     }
@@ -1871,10 +1895,6 @@
     .cb-rows {
       columns: 2;
       column-gap: 48px;
-    }
-    /* An odd one out in a short list runs the full width, so both columns end level. */
-    .cb-group .cb-rows[data-odd] > li:last-child {
-      column-span: all;
     }
     .cb-rows > li {
       break-inside: avoid;
@@ -2172,6 +2192,9 @@
       inset: 0;
       height: 100%;
     }
+    .cb-counter .cb-photo img {
+      object-position: 50% 6%;
+    }
     .cb-hero-text {
       align-content: start;
       gap: 13px;
@@ -2305,6 +2328,11 @@
     }
   }
 
+  @media (min-width: 1280px) {
+    .cb-numbers + .cb-rule {
+      padding-top: calc(var(--cb-pad) / 2);
+    }
+  }
   @media (min-width: 1000px) and (max-width: 1199px) {
     .cb-footer-grid {
       grid-template-columns: 18rem auto minmax(0, 20rem);

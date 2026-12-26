@@ -1,4 +1,4 @@
-import { dayNumber, holidayOn, longDate, nextShopDay, weekdayIndex, type OrderClock } from "./order-clock.ts";
+import { dayNumber, holidayOn, nextShopDay, weekdayIndex, type OrderClock } from "./order-clock.ts";
 
 /** A day somebody typed, in a search or in a pickup field. */
 export interface DayTyped {
@@ -64,11 +64,3 @@ export function dayIn(text: string, now: OrderClock): DayTyped | null {
   const time = TIME.exec(rest)?.[0];
   return { day, spots: [...spots.map(({ at }) => at), ...(time ? [time] : [])] };
 }
-
-/** "Tomorrow 3 pm" becomes "Sunday, December 27, 3 pm". A weekday or a date stays as they wrote it. */
-export const dated = (text: string, now: OrderClock) =>
-  text.replace(RELATIVE, (words, at: number) => {
-    const part = /\b(?:morning|afternoon|evening|night)\b|^tonight$/i.exec(words)?.[0].toLowerCase();
-    const after = text.slice(at + words.length);
-    return `${longDate(relativeDay(words, now.today))}${part ? `, ${part === "tonight" ? "evening" : part}` : ""}${/^\s+[\w(]/.test(after) ? "," : ""}`;
-  });

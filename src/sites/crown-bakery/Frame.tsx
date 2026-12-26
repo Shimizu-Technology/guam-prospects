@@ -71,7 +71,7 @@ export function Storefront({ tall }: { tall: boolean }) {
 }
 
 /** Each page closes with its own rule; the 2 pm one is only about bread. */
-const CLOSING: Record<string, string> = { donuts: "Ask about a dozen.", cakes: "Ask about a cake." };
+const CLOSING: Record<string, string> = { "": "Ask about bread.", donuts: "Ask about a dozen.", cakes: "Ask about a cake." };
 
 export function SiteFooter({ page }: { page: string }) {
   const { now } = useShop();

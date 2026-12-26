@@ -11,6 +11,7 @@ const load = (file) => vite.ssrLoadModule(`/src/sites/crown-bakery/${file}`);
 const { find, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
 const { question, message, cautions, withoutItem } = await load("question.ts");
 const { SIZES, aboutSize } = await load("sizes.ts");
+const { formFor, messageFor, addOffer, takeOff, bringBack } = await load("draft.ts");
 const { orderClock } = await load("order-clock.ts");
 const { pages, custom } = await load("menu.ts");
 
@@ -61,8 +62,12 @@ const FOUND = {
     ["small buns for sliders 6 dozen","Slider Buns",0], ["spanish roll and turtle roll","Spanish Rolls",2], ["ensaymada blueberry only, 10 pcs, tomorrow morning","Ensaymada (Plain/Blueberry)",0],
     ["baguette in the morning tomorrow","French Baguette",1], ["rolls w/ raisins","Cinnamon Raisin Rolls",3], ["how long will pan de sal stay good","Pan de Sal",0],
     ["we run a food truck and need hoagies weekly","Hoagies",0], ["any siopao for lunch today","Siopao (Chicken - mild and spicy)",0], ["rye, 2 loaves, slice thin please","Rye",0],
-    ["buns for 100 hotdogs saturday baseball game","Hot Dog Buns",0], ["sourdough w/out rosemary","Sourdough",0], ["how much notice for bagels","Bagels (Plain)",0],
-    ["cinnamon raisin rolls whole wheat","Cinnamon Raisin Rolls (Whole Wheat)",1], ["order 20 french baguettes for a wedding","French Baguette",0], ["ang pandesal ninyo mainit pa","Pan de Sal",0],
+    ["buns for 100 hotdogs saturday baseball game","Hot Dog Buns",0], ["how much notice for bagels","Bagels (Plain)",0], ["cinnamon raisin rolls whole wheat","Cinnamon Raisin Rolls (Whole Wheat)",1],
+    ["order 20 french baguettes for a wedding","French Baguette",0], ["ang pandesal ninyo mainit pa","Pan de Sal",0], ["3 dz pan de sal for tmrw morning","Pan de Sal",0],
+    ["pan de leche and spanish rolls for nobena","Pan de Leche",0], ["u guys got ciabata today?","Ciabatta",0], ["half dozen siopao, 1 loaf texas toast","Siopao (Chicken - mild and spicy)",2],
+    ["sliced whole wheat","Whole Wheat",0], ["buns for 40 burgers saturday","Hamburger Buns",3], ["hot dog buns x 60","Hot Dog Buns",0], ["ensymada blueberry","Ensaymada (Plain/Blueberry)",1],
+    ["how much for 5 doz pan de sal","Pan de Sal",0], ["6 in french rolls and 12 in french bread","French Rolls 6\"",2], ["bagles and creme cheese","Bagels (Plain)",0],
+    ["do you slice the rye","Rye",0], ["is the sourdough vegan","Sourdough",2], ["2 baguettes n 1 boule for friday","French Baguette",0], ["rye, pumpernickel, and napkins","Rye",0],
     ["rye tomorrow","Rye",2], ["ciabatta tomorrow","Ciabatta",1], ["Do you sell rye?","Rye",2], ["Do you have pan de sal?","Pan de Sal",2], ["pån tosta","Pan Tosta",1],
     ["siopow","Siopao (Chicken - mild and spicy)",1], ["2 dozen pan de sal for tomorrow","Pan de Sal",2], ["vegan rolls","Dinner Rolls (Whole Wheat)",4],
     ["How much deposit for a loaf of rye?","Rye",0], ["how much deposit do i put down for 4 loaves of rye","Rye",0], ["pandesal for tomorrow","Pan de Sal",2],
@@ -84,17 +89,24 @@ const FOUND = {
     ["texas toast by 5pm today","Texas Toast",1], ["is the bread baked daily","Pullman White",0], ["ordering for a funeral 200 rolls saturday","Pan de Sal",0],
     ["baguette for next week","French Baguette",1], ["do you have bread on new years","Pullman White",41], ["hot pandesal","Pan de Sal",0], ["garlic rolls","Pan de Sal",0],
     ["order 10 pullman loaves","Pullman White",1], ["what breads can i get today","Pullman White",37], ["are the bagels boiled","Bagels (Plain)",0], ["pulman","Pullman White",1],
-    ["brown bread for tues","Whole Wheat",1], ["is your bread sliced","Pullman White",0], ["50 whole wheat hot-dog buns for Friday","Hot Dog Buns (Whole Wheat)",1],
-    ["Sourdough boule for Sunday","Sourdough Boule",1], ["sourdough boule for monday","Sourdough Boule",1], ["pork siopao","Siopao (Chicken - mild and spicy)",0],
-    ["what breads do you have today","Pullman White",37], ["how much is a loaf of rye","Rye",0], ["rye and croissant","Rye",0], ["sliced sourdough","Sourdough",0], ["warm pan de sal","Pan de Sal",0],
-    ["fresh bread","Pullman White",0], ["hamburger bun","Hamburger Buns",2], ["french bread 12\"","French Bread 12\"",1], ["french toast","French Bread 12\"",0],
-    ["bread for sandwiches","Pullman White",2], ["sandwich bread","Pullman White",2], ["does the sourdough have milk","Sourdough",0], ["100 pan de sal for tomorrow","Pan de Sal",2],
-    ["pan de sal tomorrow","Pan de Sal",2], ["rye today","Rye",2], ["pan de sal every morning","Pan de Sal",2], ["10 dozen pan de sal every monday and thursday","Pan de Sal",2],
+    ["brown bread for tues","Whole Wheat",1], ["which breads have raisins","Cinnamon Raisin Rolls",3], ["what bread has cheese","Cinnabun w/Cream Cheese Icing",1],
+    ["which rolls have butter","Butter Rolls (Plain or Whole Wheat)",2], ["what breads contain wheat","Whole Wheat",6], ["siopao but not spicy","Siopao (Chicken - mild and spicy)",0],
+    ["bread but not sourdough","Pullman White",0], ["artisan bread tomorrow","French Baguette",4], ["artisan bread today","French Baguette",4], ["artisan","French Baguette",4], ["hogie","Hoagies",1],
+    ["baggette","French Baguette",1], ["pan de sal, eggs and milk","Pan de Sal",0], ["2 dozen pan de sal, 3 rye and a gallon of milk","Pan de Sal",0],
+    ["cinnamon and raisin bread","Cinnamon Raisin Rolls",2], ["hot dog and hamburger buns","Hot Dog Buns",4], ["rolls without pan de sal for me","Dinner Rolls (Plain)",0],
+    ["bread no pumpernickel for us","Pullman White",0], ["3 dozen pandesal & 2 French bread 12in for Monday morning, please slice the wheat","Pan de Sal",0],
+    ["2 dozen dinner rolls (no pan de sal), 3 rye","Dinner Rolls (Plain)",0], ["hold the pan de sal for me","Pan de Sal",0], ["hold 2 dozen pan de sal for me","Pan de Sal",0],
+    ["pandeleche","Pan de Leche",1], ["bagle","Bagels (Plain)",1], ["shopao","Siopao (Chicken - mild and spicy)",1], ["8 inch french bread","French Rolls 4\"",0], ["sour dough","Sourdough",3],
+    ["enough pan de sal for 50 people","Pan de Sal",0], ["leave at 6 am, siopao to go","Siopao (Chicken - mild and spicy)",0], ["bread for the hospital staff","Pullman White",0],
+    ["is your bread sliced","Pullman White",0], ["50 whole wheat hot-dog buns for Friday","Hot Dog Buns (Whole Wheat)",1], ["Sourdough boule for Sunday","Sourdough Boule",1],
+    ["sourdough boule for monday","Sourdough Boule",1], ["pork siopao","Siopao (Chicken - mild and spicy)",0], ["what breads do you have today","Pullman White",37],
+    ["how much is a loaf of rye","Rye",0], ["rye and croissant","Rye",0], ["sliced sourdough","Sourdough",0], ["warm pan de sal","Pan de Sal",0], ["fresh bread","Pullman White",0],
+    ["hamburger bun","Hamburger Buns",2], ["french bread 12\"","French Bread 12\"",1], ["french toast","French Bread 12\"",0], ["bread for sandwiches","Pullman White",2],
+    ["sandwich bread","Pullman White",2], ["does the sourdough have milk","Sourdough",0], ["100 pan de sal for tomorrow","Pan de Sal",2], ["pan de sal tomorrow","Pan de Sal",2],
+    ["rye today","Rye",2], ["pan de sal every morning","Pan de Sal",2], ["10 dozen pan de sal every monday and thursday","Pan de Sal",2],
     ["i need 20 dozen hamburger buns for my restaurant","Hamburger Buns",0], ["artisan bread","French Baguette",4], ["whole grain","9-Grain",0], ["multigrain","9-Grain",1],
     ["whole wheat bread","Whole Wheat",6], ["bread","Pullman White",41], ["hafa adai do you have ensaymada","Ensaymada (Plain/Blueberry)",1],
     ["ensaymada for new years","Ensaymada (Plain/Blueberry)",1], ["4 inch rolls","French Rolls 4\"",1], ["bagels for sunday morning at 8am","Bagels (Plain)",0],
-    ["which breads have raisins","Cinnamon Raisin Rolls",3], ["what bread has cheese","Cinnabun w/Cream Cheese Icing",1], ["which rolls have butter","Butter Rolls (Plain or Whole Wheat)",2],
-    ["what breads contain wheat","Whole Wheat",6],
   ],
   donuts: [
     ["glazed","Glazed",9], ["dozen glazed","Glazed",9], ["half dozen glazed","Glazed",9], ["what donuts do you have today","Ube (with Ube Cream or Toasted Coconut)",20],
@@ -112,12 +124,17 @@ const FOUND = {
     ["do the ube ones have dairy","Ube (with Ube Cream or Toasted Coconut)",0], ["how much for a half-half dozen","Half-Half dozen (half glazed, half chocolate)",0],
     ["apple fritters and twists for 15 coworkers","Apple Fritter",0], ["maple bacon wed","Maple Bacon",1], ["are the donuts fresh in the morning","Maple Bacon",0],
     ["chocolate sprinkle donut","Chocolate (with rainbow sprinkles)",1], ["blueberry donut filled","Blueberry",0], ["ube with coconut thurs","Ube (with Ube Cream or Toasted Coconut)",1],
+    ["maple bacon for sunday","Maple Bacon",1], ["ube donut on friday","Ube (with Ube Cream or Toasted Coconut)",1],
+    ["dozen half glazed half chocolate","Half-Half dozen (half glazed, half chocolate)",2], ["aple fritter","Apple Fritter",0],
+    ["fruity peebles","Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)",1], ["glazed twist and cinnamon swirl","Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)",2],
+    ["chocolate w sprinkles","Chocolate",0], ["anything except maple","Ube (with Ube Cream or Toasted Coconut)",0], ["2 dozen glazed, 1 dozen blueberry, 6 ube","Glazed",11],
+    ["boston cream","Custard-topped Chocolate",0], ["donuts for 30 kids at school","Maple Bacon",0], ["cherry donut","Cherry-topped Glazed",1],
     ["Do you make ube?","Ube (with Ube Cream or Toasted Coconut)",1], ["ube tomorrow","Ube (with Ube Cream or Toasted Coconut)",1], ["Do you have maple bacon?","Maple Bacon",1],
     ["mapel bakon","Maple Bacon",1], ["maple bakon","Maple Bacon",1], ["half half dozen","Half-Half dozen (half glazed, half chocolate)",1],
     ["which donuts have nuts?","Chocolate (with Nuts or Coconut)",3], ["apple friter","Apple Fritter",1], ["boston cream donut","Custard-topped Chocolate",0],
     ["donuts for new year's eve","Glazed",19], ["ube and maple bacon","Ube (with Ube Cream or Toasted Coconut)",2], ["nuts","Chocolate (with Nuts or Coconut)",3],
     ["maple bacon Monday","Maple Bacon",1], ["2 dozen glazed for Saturday","Glazed",9], ["glazd","Glazed",9], ["cruller","Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)",0],
-    ["churro","Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)",0], ["boston cream","Custard-topped Chocolate",0], ["ube friday","Ube (with Ube Cream or Toasted Coconut)",1],
+    ["churro","Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)",0], ["ube friday","Ube (with Ube Cream or Toasted Coconut)",1],
     ["do you have ube donuts on friday","Ube (with Ube Cream or Toasted Coconut)",1], ["bacon maple","Maple Bacon",1], ["2 dozen glazed for monday morning","Glazed",9],
     ["donut with nuts on top","Chocolate (with Nuts or Coconut)",3], ["sprinkle donuts","Vanilla Glazed (plain or with rainbow sprinkles)",4], ["bavarian creme donut","Custard-topped Chocolate",0],
     ["cereal donut","Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)",2], ["when is ube","Ube (with Ube Cream or Toasted Coconut)",0],
@@ -125,15 +142,20 @@ const FOUND = {
     ["plain cake donut","Glazed",0], ["ube dozen thursday","Ube (with Ube Cream or Toasted Coconut)",1], ["can i get maple bacon on a tuesday","Maple Bacon",1],
     ["strawberry frosted","Strawberry Glazed (Plain, Sprinkles, or Coconut)",0], ["blueberry donut","Blueberry",2], ["glazed donuts 6 am","Glazed",0],
     ["2 boxes of assorted for monday","Half-Half dozen (half glazed, half chocolate)",0], ["maple bars","Maple (Plain or with Nuts, Sprinkles, or Coconut)",0],
-    ["custard","Custard-topped Chocolate",1], ["ube for Thursday","Ube (with Ube Cream or Toasted Coconut)",1], ["ube on friday","Ube (with Ube Cream or Toasted Coconut)",1],
-    ["A dozen maple bacon for Wednesday","Maple Bacon",1], ["i want a dozen glazed donuts for tomorrow","Glazed",9], ["maple bacon monday","Maple Bacon",1],
-    ["2 dozen assorted donuts for saturday","Glazed",0], ["a dozen glazed","Glazed",9], ["do you have maple bacon today","Maple Bacon",1],
-    ["is ube available tomorrow","Ube (with Ube Cream or Toasted Coconut)",0], ["ube today","Ube (with Ube Cream or Toasted Coconut)",1], ["how much is a dozen donuts","Maple Bacon",0],
+    ["custard","Custard-topped Chocolate",1], ["which donuts have coconut","Ube (with Ube Cream or Toasted Coconut)",5],
+    ["what donuts have sprinkles","Vanilla Glazed (plain or with rainbow sprinkles)",4], ["which donuts have bacon","Maple Bacon",1],
+    ["what donuts have nuts for sunday","Chocolate (with Nuts or Coconut)",3], ["which ones have ube","Ube (with Ube Cream or Toasted Coconut)",1], ["glazed and chocolate","Glazed",13],
+    ["chocolate and glazed","Chocolate",13], ["a dozen glazed and chocolate donuts","Glazed",13], ["a 9-inch carrot cake and 12 ube donuts","Ube (with Ube Cream or Toasted Coconut)",0],
+    ["donuts without maple for me","Ube (with Ube Cream or Toasted Coconut)",0], ["donuts besides maple","Ube (with Ube Cream or Toasted Coconut)",0],
+    ["ubae","Ube (with Ube Cream or Toasted Coconut)",1], ["purple yam","Ube (with Ube Cream or Toasted Coconut)",1], ["half half","Half-Half dozen (half glazed, half chocolate)",1],
+    ["fruty pebbles","Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)",1], ["donut variety. Omit Oreo","Maple Bacon",0],
+    ["don't forget the maple donuts","Maple (Plain or with Nuts, Sprinkles, or Coconut)",0], ["ube for Thursday","Ube (with Ube Cream or Toasted Coconut)",1],
+    ["ube on friday","Ube (with Ube Cream or Toasted Coconut)",1], ["A dozen maple bacon for Wednesday","Maple Bacon",1], ["i want a dozen glazed donuts for tomorrow","Glazed",9],
+    ["maple bacon monday","Maple Bacon",1], ["2 dozen assorted donuts for saturday","Glazed",0], ["a dozen glazed","Glazed",9], ["do you have maple bacon today","Maple Bacon",1],
+    ["is ube available tomorrow","Ube (with Ube Cream or Toasted Coconut)",0], ["ube today","Ube (with Ube Cream or Toasted Coconut)",1],
     ["half glazed half chocolate","Half-Half dozen (half glazed, half chocolate)",2], ["mixed dozen","Half-Half dozen (half glazed, half chocolate)",0], ["donuts for 20 people","Maple Bacon",0],
     ["whats the donut today","Ube (with Ube Cream or Toasted Coconut)",0], ["bacon","Maple Bacon",1], ["blueberry","Blueberry",2], ["cinnamon","Cinnamon Sugar",3], ["fritters","Apple Fritter",1],
-    ["apple fritter for thursday","Apple Fritter",1], ["which donuts have coconut","Ube (with Ube Cream or Toasted Coconut)",5],
-    ["what donuts have sprinkles","Vanilla Glazed (plain or with rainbow sprinkles)",4], ["which donuts have bacon","Maple Bacon",1],
-    ["what donuts have nuts for sunday","Chocolate (with Nuts or Coconut)",3], ["which ones have ube","Ube (with Ube Cream or Toasted Coconut)",1],
+    ["apple fritter for thursday","Apple Fritter",1],
   ],
   cakes: [
     ["birthday","Custom and photo cakes",1], ["birthday cake for 30 people","Custom and photo cakes",1], ["cake for 30","Custom and photo cakes",30], ["carrot cake for 30","Carrot Cake",1],
@@ -145,7 +167,7 @@ const FOUND = {
     ["spiderman","Custom and photo cakes",1], ["foto cake","Custom and photo cakes",1], ["unicorn cake","Custom and photo cakes",1], ["paw patrol birthday cake","Custom and photo cakes",0],
     ["number 7 cake","Custom and photo cakes",1], ["carrot cake","Carrot Cake",1], ["carrot birthday cake","Carrot Cake",2], ["carrot cake 8x12","Carrot Cake",1], ["18 x 24 carrot","Carrot Cake",1],
     ["9 inch ube cheesecake","Ube Cheesecake",1], ["12 by 8 chocolate cake","Chocolate Chiffon Cake",15], ["red velvet","Velvet Cake",3], ["red velvit","Velvet Cake",3],
-    ["strawberry cake","Strawberry Mousse Cake",6], ["chocolate no ganache","Ultimate Chocolate Cake (No Ganache)",1], ["haupia","Haupia Cake",3], ["cheesecake","Cheesecake",3],
+    ["strawberry cake","Strawberry Mousse Cake",6], ["chocolate no ganache","Ultimate Chocolate Cake (No Ganache)",0], ["haupia","Haupia Cake",3], ["cheesecake","Cheesecake",3],
     ["coffee cake","Tiramisu (Coffee Cake)",1], ["cupcakes","Cupcakes",3], ["2 dozen cupcakes","Cupcakes",3], ["birthday cupcakes","Cupcakes",4], ["custom cupcakes","Cupcakes",4],
     ["cupcakes for my son","Cupcakes",0], ["jelly roll","Jelly Rolls",1], ["cookies","Chocolate Sugar Cookies",9], ["ube crinkles","Crinkles (Chocolate, Red Velvet, Blue Velvet, Strawberry, Ube)",1],
     ["apple pie","Apple Pie",2], ["pecan","Pecan Pie",1], ["cream puffs","Cream Puffs",1], ["scones","Blueberry Scone",4], ["is there alcohol in the tiramisu","Tiramisu (Coffee Cake)",0],
@@ -162,11 +184,16 @@ const FOUND = {
     ["cake for 18 people and 5 kids","Custom and photo cakes",30], ["cake for 3 adults and 4 kids","Custom and photo cakes",30], ["custom cake shaped like a truck","Custom and photo cakes",0],
     ["strawberry shortcake for my nana's 80th on the 30th","Strawberry Shortcake",0], ["do i need to order cream puffs ahead","Cream Puffs",0],
     ["photo cake 12x16 for wednesday","Custom and photo cakes",1], ["guam flag cake","Custom and photo cakes",0], ["2 tier chiffon cake for 80 guests, sept 12","Custom and photo cakes",17],
-    ["velvet cake for my grandpa's 90th tomorrow delivered to Yigo","Velvet Cake",0], ["ultimate chocolate no ganache 8x12","Ultimate Chocolate Cake (No Ganache)",1],
+    ["velvet cake for my grandpa's 90th tomorrow delivered to Yigo","Velvet Cake",0], ["ultimate chocolate no ganache 8x12","Ultimate Chocolate Cake (No Ganache)",0],
     ["cupcakes with frozen theme for 25 kids","Cupcakes",0], ["mocha mousse for 30","Mocha Mousse Cake",1], ["pecan pie and pumpkin pie for thursday","Pecan Pie",3],
-    ["cheap birthday cake","Custom and photo cakes",0], ["is the cheesecake baked or no bake","Cheesecake",0], ["cake for 50 or 60 pax","Custom and photo cakes",30],
-    ["what cake is best for a wedding","Custom and photo cakes",0], ["shortbread cookies 5 dozen","Shortbread Cookies",1], ["deposit for an eclair tray","Eclairs",0],
-    ["sheet cake 40 people blue frosting graduation saturday","Custom and photo cakes",0], ["German chocolate cake tomorrow for 30","German Chocolate Cake",1],
+    ["cheap birthday cake","Custom and photo cakes",0], ["cake for 50 or 60 pax","Custom and photo cakes",30], ["what cake is best for a wedding","Custom and photo cakes",0],
+    ["shortbread cookies 5 dozen","Shortbread Cookies",1], ["deposit for an eclair tray","Eclairs",0], ["sheet cake 40 people blue frosting graduation saturday","Custom and photo cakes",0],
+    ["carrot cake 8x12 for saturday","Carrot Cake",1], ["guava cake and 2 dozen cupcakes for 40 ppl","Guava Cake",6], ["chocolate haupia 12 x 16 pickup sat 10am","Chocolate Haupia Cake",0],
+    ["christening cake for 60","Custom and photo cakes",1], ["red velvet tmrw 9 in","Velvet Cake",2], ["cheesecake for tomorrow, full sheet","Cheesecake",2],
+    ["cake w my kids picture on it","Custom and photo cakes",0], ["lemon pie or pecan pie","Lemon Meringue Pie",2], ["latiya for 25","Latiya",1],
+    ["apple turnover and a dozen eclairs","Apple Turnover",3], ["cake pops 3 dozen pink","Cake pops",0], ["strawberry shortcake 9 inch today","Strawberry Shortcake",2],
+    ["oreo cake and pumpkin pie for thursday, no rush","Oreo Cake",0], ["jelly role","Jelly Rolls",0], ["macarons and cream puffs","Cream Puffs",0],
+    ["quinceanera cake 3 tiers 80 guests","Custom and photo cakes",1], ["German chocolate cake tomorrow for 30","German Chocolate Cake",1],
     ["Oreo cake for 12 kids and 12 parents tomorrow","Oreo Cake",1], ["carrot cake monday","Carrot Cake",1], ["Can you do a photo cake by tomorrow morning?","Custom and photo cakes",1],
     ["Do I need a deposit for cupcakes?","Cupcakes",0], ["Do you make carrot cake?","Carrot Cake",1], ["latija","Latiya",2], ["latiya","Latiya",2], ["latiya kafe","Latiya Kafe",1],
     ["haupia sunrize","Haupia Sunrise Cake",1], ["haupia sunrise","Haupia Sunrise Cake",1], ["8 x 12 cheesecake for Tuesday","Cheesecake",2],
@@ -205,9 +232,7 @@ const FOUND = {
     ["mocha cake with strawberry filling","Mocha Mousse Cake",0], ["birthday cake with name","Custom and photo cakes",0], ["cream cheese frosting","Chiffon Cake",0],
     ["chocolate mousse","Chocolate Mousse Cake",8], ["red velvet cupcakes","Velvet Cake",0], ["pie for 8","Apple Pie",16], ["buttercream only","Chiffon Cake",0],
     ["same day photo cake","Custom and photo cakes",0], ["mini cakes","Mini cakes",1], ["sheet cake for 100","Custom and photo cakes",0], ["custard pie sat","Custard Pie",1],
-    ["boston cream pie nuts?","Oreo Peanut Butter Pie",9], ["ready made cake","Custom and photo cakes",0], ["do you have a cake I can pick up today","Custom and photo cakes",26],
-    ["cake I can pick up today","Custom and photo cakes",26], ["i need a birthday cake for 30 people","Custom and photo cakes",1], ["12x16 carrot cake","Carrot Cake",1],
-    ["birthday cake for saturday","Custom and photo cakes",1], ["birthday cake for my mom's 60th","Custom and photo cakes",0], ["9x13 cake","Custom and photo cakes",0],
+    ["boston cream pie nuts?","Oreo Peanut Butter Pie",9], ["birthday cake for my mom's 60th","Custom and photo cakes",0], ["9x13 cake","Custom and photo cakes",0],
     ["cake with raspberry filling","Chiffon Cake",0], ["red velvet cake for 50 people on sunday","Velvet Cake",2], ["cake for 20-25 people","Custom and photo cakes",30],
     ["party of 15","Custom and photo cakes",30], ["do you do wedding cakes","Custom and photo cakes",1], ["can you make a cake for tomorrow","Custom and photo cakes",26],
     ["does the rocky road have nuts","Rocky Road Cake",1], ["pie for thanksgiving","Apple Pie",16], ["pumpkin pie","Pumpkin Pie",2], ["pumpkin pies for christmas","Pumpkin Pie",2],
@@ -232,7 +257,20 @@ const FOUND = {
     ["what cakes have coconut for 30 people tomorrow","Chocolate Haupia Cake",6], ["cakes with coconut","Chocolate Haupia Cake",5], ["coconut","Coconut Cream Pie",6],
     ["what cakes have guava filling","Chiffon Cake",0], ["what do you have for a birthday","Custom and photo cakes",1], ["what cakes have you got today","Custom and photo cakes",26],
     ["which cakes have 3 layers","Custom and photo cakes",0], ["cheese","Carrot Cake",8], ["which pies have pumpkin","Pumpkin Pie",3], ["what has coffee in it","Tiramisu (Coffee Cake)",1],
-    ["which cakes are made with carrots","Carrot Cake",1],
+    ["which cakes are made with carrots","Carrot Cake",1], ["Chocolate but not ganache","Ultimate Chocolate Cake (No Ganache)",0],
+    ["chocolate cake no ganache","Ultimate Chocolate Cake (No Ganache)",0], ["pie but no cheesecake","Apple Pie",0], ["ube but smaller","Ube Cheesecake",0],
+    ["a 9-inch carrot cake and 12 ube donuts","Carrot Cake",0], ["2 dozen cupcakes and a 9 inch haupia","Cupcakes",6], ["how much for a 9 inch cake","Custom and photo cakes",0],
+    ["9 inch ube today","Ube Cheesecake",1], ["9 inch carrot cake today","Carrot Cake",1], ["12x16 carrot cake today","Carrot Cake",1], ["carrot cake for 20 saturday","Carrot Cake",1],
+    ["tirimisu","Tiramisu (Coffee Cake)",1], ["latiyå","Latiya",2], ["vanilla and chocolate cake","Black Forest Cake",5],
+    ["chocolate cake with blueberry and cream cheese","Chocolate Chiffon Cake",0], ["red velvet cake and birthday candles","Velvet Cake",0], ["cake without haupia for me","Custom and photo cakes",0],
+    ["cake no ganache or haupia","Ultimate Chocolate Cake (No Ganache)",0], ["ubae","Ube Cheesecake",1], ["cake no rush","Custom and photo cakes",0],
+    ["carrot cake without writing for 20","Carrot Cake",0], ["cheesecake without the crust","Cheesecake",0], ["latia","Latiya",2], ["haupea","Haupia Cake",3], ["tiramazu","Tiramisu (Coffee Cake)",1],
+    ["12 kids and 15 adults","Custom and photo cakes",30], ["2 cakes for 15","Custom and photo cakes",30], ["which cakes have coconut","Chocolate Haupia Cake",6],
+    ["cake for nana, she's not a fan of carrot","Custom and photo cakes",0], ["any cake as long as it's not haupia","Custom and photo cakes",0],
+    ["don't forget the candles, carrot cake","Carrot Cake",0], ["cake to take away today","Custom and photo cakes",0], ["is one 9 inch enough for 12 people","Custom and photo cakes",0],
+    ["we are over 40 people, haupia cake","Haupia Cake",0], ["ready made cake","Custom and photo cakes",0], ["do you have a cake I can pick up today","Custom and photo cakes",26],
+    ["cake I can pick up today","Custom and photo cakes",26], ["i need a birthday cake for 30 people","Custom and photo cakes",1], ["12x16 carrot cake","Carrot Cake",1],
+    ["birthday cake for saturday","Custom and photo cakes",1],
   ],
 };
 
@@ -240,43 +278,57 @@ const FOUND = {
 const CANT = {
   breads: [
     "my daughter can't have eggs", "anything safe for a nut allergy", "bread without sugar", "lactose intolerant", "sesame", "vegetarian siopao", "low sodium bread",
-    "can someone with celiac eat the rye", "gluten-free sourdough", "no sesame on challah", "gluten free", "dairy free", "egg free", "any nuts?", "do breads contain eggs?", "vegan pan de sal",
-    "are butter rolls vegan", "gluten free vegan", "vegan and gluten free", "no whole wheat", "wheat free", "peanut allergy", "celiac", "no pork", "kosher challah", "halal", "egg",
-    "bread with no dairy", "gluten-free sandwich bread", "any bread thats not made with milk", "my kid is celiac which bread is ok", "yeast free", "bread w/o eggs", "nut-free bakery", "low gluten",
-    "halal bread", "gluten free bread", "gluten-free", "dairy free rolls", "eggless bread", "keto bread", "is the challah kosher", "im allergic to nuts what bread is safe", "does anything have eggs",
-    "which breads have milk or eggs",
+    "can someone with celiac eat the rye", "sourdough w/out rosemary", "bread for a barbecue, nothing with raisins", "dinner rolls but skip the wheat ones",
+    "my auntie is allergic to sesame, which bread", "gluten-free sourdough", "no sesame on challah", "gluten free", "dairy free", "egg free", "any nuts?", "do breads contain eggs?",
+    "vegan pan de sal", "are butter rolls vegan", "gluten free vegan", "vegan and gluten free", "no whole wheat", "wheat free", "peanut allergy", "celiac", "no pork", "kosher challah", "halal",
+    "egg", "bread with no dairy", "gluten-free sandwich bread", "any bread thats not made with milk", "my kid is celiac which bread is ok", "yeast free", "bread w/o eggs", "nut-free bakery",
+    "low gluten", "does anything have eggs", "which breads have milk or eggs", "i hate raisins", "mom hates pan de sal", "can't stand rye", "bread without rasins", "bread apart from rye",
+    "bread besides rye", "without pumpernikel", "my son hates rasins", "2 cases bagels (no blueberry), 3 cases muffins", "leave the raisins out for me", "walang baboy", "no babui",
+    "2 dozen rolls, raisin ones make him throw up", "loaf bread but my kids won't touch pumpernickel", "ensaymada and siopao, nix the bagels", "pan de sal and leave the stuffed ones at the shop",
+    "2 cases bagels (no bluebery), 3 doz buns", "sourdough. NOT rye. NOT pumpernikel.", "bread, whichever isn't jalapeno", "halal bread", "gluten free bread", "gluten-free", "dairy free rolls",
+    "eggless bread", "keto bread", "is the challah kosher", "im allergic to nuts what bread is safe",
   ],
   donuts: [
     "are the donuts fried in lard", "egg and dairy free", "maple without the bacon", "diabetic friendly donuts", "allergic to coconut", "no sprinkles please",
-    "donuts no nuts please, my son is allergic", "something without coconut", "vegan doughnuts", "vegan donuts", "peanut allergy", "do any donuts have pork", "halal maple bacon",
-    "nut free chocolate donut", "vegan donut", "donuts without nuts", "eggless donuts", "peanut free donuts", "a dozen donuts w/ no nuts", "any vegan or eggless", "are the sprinkles halal",
-    "peanuts on donuts?", "no chocolate", "nut free donuts", "chocolate donut no sprinkles", "gluten free", "what donuts have dairy",
+    "donuts no nuts please, my son is allergic", "something without coconut", "2 doz assorted no nuts", "vegan doughnuts", "vegan donuts", "peanut allergy", "do any donuts have pork",
+    "halal maple bacon", "nut free chocolate donut", "vegan donut", "donuts without nuts", "eggless donuts", "peanut free donuts", "a dozen donuts w/ no nuts", "any vegan or eggless",
+    "are the sprinkles halal", "peanuts on donuts?", "no chocolate", "what donuts have dairy", "donuts without spinkles", "donuts no cocnut", "donuts, i hate ube",
+    "dozen donuts and please forget the maple bacon", "we're over ube, 2 dozen donuts", "donuts, coconut is a no from me", "1 dozen mixed, keep sprinkles away from it",
+    "1 dz donuts minus blueberry for us", "3 dozen (none of the maple), 1 dozen glazed", "donuts, i'm so over sprinkles", "nut free donuts", "chocolate donut no sprinkles", "gluten free",
   ],
   cakes: [
     "my mom is allergic to walnuts", "eggless birthday cake for 20", "chocolate cake with no nuts", "sugarless pie", "cake that is not vegan", "carrot cake but hold the walnuts",
-    "coconut allergy wedding cake", "halal birthday cake friday", "egg-free birthday cake", "black forest without cherries", "egg allergy", "nut free", "sugar free", "vegan cake",
-    "carrot cake without walnuts", "which cakes have alcohol", "tiramisu without rum", "not too sweet cake", "gf cake", "non dairy cake", "nut free wedding cake", "Allergic to tree nuts",
-    "Carrot cake no tree nuts", "No tree nuts chocolate", "No added sugar", "no animal products", "peanut allergy", "no whole wheat", "dairy free pumpkin pie", "keto brownies",
-    "something without coconut", "do you have dairy free or vegan cake", "cake without egg for my son", "is the frosting made with butter", "walnut-free carrot cake", "cake that is less sweet",
-    "rum free tiramisu", "cake with no fondant", "halal cake", "vegan wedding cake", "nut free carrot cake", "gluten free birthday cake", "sugar free cheesecake", "carrot cake no nuts", "vegan",
-    "what cakes are nut free", "do you have any cakes without coconut", "what cakes have pineapple", "which cakes have no coconut", "what cakes don't have coconut",
-    "coconut allergy, what cakes have coconut", "allergic to coconut", "no coconut", "cakes without coconut",
+    "coconut allergy wedding cake", "halal birthday cake friday", "egg-free birthday cake", "black forest without cherries", "is the cheesecake baked or no bake",
+    "birthday cake for my nana, she cant have nuts", "no coconut cake for 20 please, my son breaks out", "do you do sugar free cake", "chocolate cake minus the cherries",
+    "cheesecake, anything but ube", "egg allergy", "nut free", "sugar free", "vegan cake", "carrot cake without walnuts", "which cakes have alcohol", "tiramisu without rum", "not too sweet cake",
+    "gf cake", "non dairy cake", "nut free wedding cake", "Allergic to tree nuts", "Carrot cake no tree nuts", "No tree nuts chocolate", "No added sugar", "no animal products", "peanut allergy",
+    "no whole wheat", "dairy free pumpkin pie", "keto brownies", "something without coconut", "do you have dairy free or vegan cake", "cake without egg for my son",
+    "is the frosting made with butter", "walnut-free carrot cake", "cake that is less sweet", "rum free tiramisu", "cake with no fondant", "gluten free birthday cake", "sugar free cheesecake",
+    "carrot cake no nuts", "vegan", "what cakes are nut free", "do you have any cakes without coconut", "what cakes have pineapple", "which cakes have no coconut", "what cakes don't have coconut",
+    "coconut allergy, what cakes have coconut", "allergic to coconut", "no coconut", "cakes without coconut", "strawberry gives him hives", "he breaks out from strawberries", "strawberry reaction",
+    "coconut makes her sick", "Coconut makes me sick", "coconut sensitivity", "my mom hates coconut", "I hate coconut", "can't stand coconut", "sans coconut", "coconut? no thanks",
+    "dad hates chocolate cake", "i hate raisins", "no choclate cake for 20", "cake for 20 no choclate", "anything besides coconut", "my dad hates carrot cake", "coconut not ok",
+    "dislike raisins cookies", "cake without strawberies", "cake without walnts", "cake without peenuts", "cake without choclate", "cake, my wife hates ube", "no haupea", "no haupea or carrot",
+    "i hate rasins", "no xyzzy cake", "besides carrot cake, what do you have", "cake but not too sweet", "卵アレルギー", "nut-free cake", "eggless cake", "cake without coconut", "cake without rum",
+    "cake for 20, mango gives her a rash", "birthday cake, zero guava", "pies, had enough pumpkin already", "cake but god no fondant", "cakes w/o straberry or mangoo for my mom",
+    "cream puffs, éclairs not needed", "cookies, my dad is sick of oatmeal", "lose the cherries, black forest cake for 15", "pie, pecan would kill my son", "forget me not flower cake",
+    "haupia cake is too much coconut for us", "halal cake", "vegan wedding cake", "nut free carrot cake",
   ],
 };
 
 /** Nothing on the menu, so nothing listed. */
 const NONE = {
   breads: [
-    "do you guys take card", "oatmeal bread", "truffle focaccia", "titiyas", "naan", "halo halo", "wonder bread", "croissant", "garlic bread", "coffee", "spam", "birthday cake", "are you hiring",
-    "monkey bread", "how many slices in a loaf", "cheese bread", "half sheet", "jobs", "kelaguen", "Kings hawaiian", "bake sale",
+    "do you guys take card", "oatmeal bread", "garlic bread", "truffle focaccia", "titiyas", "naan", "halo halo", "wonder bread", "croissant", "coffee", "spam", "birthday cake", "are you hiring",
+    "monkey bread", "how many slices in a loaf", "cheese bread", "a 9-inch carrot cake and 12 ube donuts", "half sheet", "jobs", "kelaguen", "Kings hawaiian", "bake sale",
   ],
   donuts: [
-    "bear claw", "do you sell coffee", "old fashioned", "can I return them", "bibingka", "buñelos", "jelly donut", "donut holes", "donut wall for a wedding", "long john",
-    "dozens for a school of 300", "cheapest donut", "halo halo", "jelly filled", "half and half", "what is the special today", "coffee", "custom donuts", "birthday donuts",
+    "bear claw", "do you sell coffee", "old fashioned", "can I return them", "donut holes", "whats fresh today", "bibingka", "buñelos", "jelly donut", "donut wall for a wedding", "long john",
+    "dozens for a school of 300", "premium donuts today", "halo halo", "jelly filled", "half and half", "what is the special today", "coffee", "custom donuts", "birthday donuts",
   ],
   cakes: [
-    "snickerdoodles", "ice cream cake", "tres leches cake", "macarons", "not sure yet", "lumpia", "flan", "candles", "birthday balloons", "wedding dress", "buko pie", "bread", "price list",
-    "cassata", "do you take credit cards", "halo halo", "tres leches", "leche flan", "what sizes do you have",
+    "snickerdoodles", "ice cream cake", "tres leches", "tres leches cake", "macarons", "not sure yet", "lumpia", "flan", "candles", "birthday balloons", "wedding dress", "buko pie", "bread",
+    "cassata", "do you take credit cards", "leche flan", "what sizes do you have", "halo halo",
   ],
 };
 
@@ -290,14 +342,15 @@ const SAID = {
     ["are you closed on liberation day","Wednesday, July 21 is Liberation Day. The shop is open most holidays, so call first."],
     ["do u deliver to andersen","The cake menu offers delivery. The bread menu doesn’t mention it."],
     ["bread that lasts longer than 3 days","Use the bread within 2 to 3 days. Keep it cool and dry, or refrigerate or freeze it to keep it longer."],
-    ["do you deliver bread","The cake menu offers delivery. The bread menu doesn’t mention it."], ["wholesale account for hotel kitchen","Regular and wholesale orders. Ask about days and terms."],
-    ["restaurant","Regular and wholesale orders. Ask about days and terms."], ["do you ship to saipan?","The cake menu offers delivery. The bread menu doesn’t mention it."],
+    ["what time do u open sunday","The shop is open 6 am to 8 pm daily, including most holidays."], ["do you deliver bread","The cake menu offers delivery. The bread menu doesn’t mention it."],
+    ["wholesale account for hotel kitchen","Regular and wholesale orders. Ask about days and terms."], ["restaurant","Regular and wholesale orders. Ask about days and terms."],
+    ["do you ship to saipan?","The cake menu offers delivery. The bread menu doesn’t mention it."],
     ["Do you deliver bread to Tumon hotels?","The cake menu offers delivery. The bread menu doesn’t mention it."], ["wholesale","Regular and wholesale orders. Ask about days and terms."],
     ["five dozen","Regular and wholesale orders. Ask about days and terms."],
     ["how long does the bread last","Use the bread within 2 to 3 days. Keep it cool and dry, or refrigerate or freeze it to keep it longer."],
     ["what time do you close","Open now, until 8 pm. The shop is open 6 am to 8 pm daily, including most holidays."],
-    ["where are you","121 Route 10, at the Barrigada Tri-Intersection. Next to Shell/Foody’s, across from 76 Circle K."],
-    ["can i freeze the bread","Use the bread within 2 to 3 days. Keep it cool and dry, or refrigerate or freeze it to keep it longer."],
+    ["where are you","121 Route 10, at the Barrigada Tri-Intersection. Next to Shell/Foody’s, across from 76 Circle K."], ["price","The menu doesn’t give this. Ask us."],
+    ["how much","The menu doesn’t give this. Ask us."], ["can i freeze the bread","Use the bread within 2 to 3 days. Keep it cool and dry, or refrigerate or freeze it to keep it longer."],
     ["what time do you open","Open now, until 8 pm. The shop is open 6 am to 8 pm daily, including most holidays."],
     ["where are you located","121 Route 10, at the Barrigada Tri-Intersection. Next to Shell/Foody’s, across from 76 Circle K."],
     ["how far ahead do i need to order bread","Order by 2 pm, with a deposit, for the next day. The four artisan breads take two days."],
@@ -305,17 +358,19 @@ const SAID = {
   ],
   donuts: [
     ["do i have to pay a deposit on 5 dozen donuts","The menu doesn’t give this. Ask us."], ["donut delivery","The cake menu offers delivery. The donut menu doesn’t mention it."],
-    ["do you ship to saipan?","The cake menu offers delivery. The donut menu doesn’t mention it."], ["wholesale","Regular and wholesale orders. Ask about days and terms."],
+    ["do you ship to saipan?","The cake menu offers delivery. The donut menu doesn’t mention it."], ["cheapest donut","The menu doesn’t give this. Ask us."],
+    ["how much is a dozen donuts","The menu doesn’t give this. Ask us."], ["wholesale","Regular and wholesale orders. Ask about days and terms."],
   ],
   cakes: [
     ["is delivery free","Cakes can be delivered for a fee based on distance, with advance notice."], ["if i cancel do i get my deposit back","The menu doesn’t give this. Ask us."],
+    ["can you ship a cake to saipan","Cakes can be delivered for a fee based on distance, with advance notice."], ["cancel my order","The menu doesn’t give this. Ask us."],
     ["cake delivery","Cakes can be delivered for a fee based on distance, with advance notice."], ["is the deposit refundable","The menu doesn’t give this. Ask us."],
     ["can I pay deposit online?","Cakes take a 50% deposit when you order, in the shop or online."], ["refund","The menu doesn’t give this. Ask us."],
-    ["cancel my order","The menu doesn’t give this. Ask us."], ["do you ship to saipan?","Cakes can be delivered for a fee based on distance, with advance notice."],
-    ["Do you deliver cakes to Tamuning?","Cakes can be delivered for a fee based on distance, with advance notice."],
+    ["do you ship to saipan?","Cakes can be delivered for a fee based on distance, with advance notice."],
+    ["Do you deliver cakes to Tamuning?","Cakes can be delivered for a fee based on distance, with advance notice."], ["price list","The menu doesn’t give this. Ask us."],
     ["how long before do i order","Some cakes need 3 or 4 days. Each one says how many. Custom designs, large cakes and photos need notice too."],
-    ["do you deliver cakes","Cakes can be delivered for a fee based on distance, with advance notice."],
     ["how much deposit for a cake","Cakes take a 50% deposit when you order, in the shop or online."], ["can i pay online","Cakes take a 50% deposit when you order, in the shop or online."],
+    ["cost","The menu doesn’t give this. Ask us."], ["do you deliver cakes","Cakes can be delivered for a fee based on distance, with advance notice."],
   ],
 };
 
@@ -457,8 +512,12 @@ test("a thing they rule out is never on a row, however they say it", () => {
   const things = { breads: ["raisins", "rye", "pan de sal", "sourdough", "cinnamon", "ham", "coconut"], donuts: ["coconut", "nuts", "ube", "maple bacon", "sprinkles"], cakes: ["coconut", "nuts", "carrot cake", "cherries", "chocolate", "pumpkin pie", "fruit", "german chocolate cake"] };
   for (const [page, list] of Object.entries(things)) for (const thing of list) for (const way of ways) {
     const typed = way.replace("X", thing);
-    const { heading, rows } = find(page, typed, now);
-    assert.deepEqual([heading, rows.map(({ full }) => full)], [CANT_TELL, []], `${page}: ${typed}`);
+    const { heading, rows, count } = find(page, typed, now);
+    // "Anything but maple" is the rest of the page, when it's a name and not a food that could be in the others.
+    if (/^(?:any|every)thing /.test(way) && rows.length > 0) {
+      const word = thing.replace(/s$/, "");
+      assert.deepEqual([heading, count, rows.filter(({ full, about = "" }) => `${full} ${about}`.toLowerCase().includes(word)).map(({ full }) => full)], [CLOSEST, 0, []], `${page}: ${typed}`);
+    } else assert.deepEqual([heading, rows.map(({ full }) => full)], [CANT_TELL, []], `${page}: ${typed}`);
     assert.equal(general(page, typed).asked.text, typed);
   }
   // What they do want is still found, and never counted as an answer.
@@ -523,21 +582,262 @@ test("whatever they typed is the question, exactly, on every way in, and nothing
       const [head, ...rest] = [asked.subject ?? asked.title.replace("Ask about", "About"), ...(about.item?.twin ? [`Menu: ${about.item.twin}`] : [])];
       const whole = `${plain([head, ...rest].join("\n"))}\n\nQuestion from the website:\n${plain(typed)}\n\nAna · 671-555-0100`.trimStart();
       if (asked.text !== typed || preview !== whole) gone.push(`${typed}: ${preview}`);
-      if (asked.suggest && typed.includes(asked.suggest)) gone.push(`${typed}: suggested twice`);
     }
   }
   assert.deepEqual(gone.slice(0, 5), [], `${gone.length} of ${cases}`);
   assert.ok(cases > 12000, String(cases));
 });
 
-test("a tap with nothing typed opens with a plain question, and after a search it's only offered", () => {
-  for (const [page, it] of everyItem) {
-    const { text, suggest } = open({ kind: "item", item: it }).asked;
-    assert.ok(text.endsWith("?") && suggest === undefined, it.full);
-    const typed = picked(page, it.name, it).asked;
-    assert.ok(typed.text === it.name && typed.suggest.endsWith("?") && !/\b(?:today|tomorrow|\w+day)\b/i.test(typed.suggest), it.full);
+test("a tap with nothing typed opens with a plain question, a day is only offered, and after a search so is the question", () => {
+  const dated = /\b(?:today|tomorrow|\w+day)\b/i;
+  for (const at of [now, guam("2027-01-12T15:00:00"), guam("2027-01-12T21:00:00"), guam("2027-01-01T15:00:00")]) for (const [page, it] of everyItem) {
+    const { text, offers } = open({ kind: "item", item: it }, at).asked;
+    assert.ok(text.endsWith("?") && !dated.test(text) && offers.every((offer) => offer.endsWith("?") && offer !== text), it.full);
+    assert.equal(offers.length > 0, page === "breads" || !!it.days, it.full);
+    // One question to a line, and never "Are you open today? If not…".
+    assert.doesNotMatch(offers.join(" "), /If not/, it.full);
+    const typed = picked(page, it.name, it, at).asked;
+    assert.ok(typed.text === it.name && typed.offers.length === 1 && typed.offers[0].endsWith("?") && !dated.test(typed.offers[0]), it.full);
   }
   for (const about of [{ kind: "supply" }, aboutSize(SIZES[0])]) assert.ok(open(about).asked.text.endsWith("?"));
+});
+
+/** The searches from the ninth round, and the foods that may never be on a row for them. */
+const NEVER = {
+  breads: [
+    [/raisin/i, "i hate raisins", "bread without rasins", "my son hates rasins", "leave the raisins out for me", "rasin free bread", "bread with raisins left off"],
+    [/^(?:Stuffed )?Pan de Sal/i, "rolls without pan de sal for me", "mom hates pan de sal", "2 dozen dinner rolls (no pan de sal), 3 rye", "rolls no pandesal for us", "rolls besides pan de sal"],
+    [/pumpernickel/i, "bread no pumpernickel for us", "without pumpernikel", "bread without pumpernickle or rye"],
+    [/\brye\b/i, "bread apart from rye", "bread besides rye", "can't stand rye", "anything but rye for us"],
+    [/blueberry/i, "2 cases bagels (no blueberry), 3 cases muffins", "ensaymada no bluberry"],
+    [/sourdough/i, "bread but not sourdough", "bread except sour dough"],
+  ],
+  donuts: [
+    [/maple/i, "donuts without maple for me", "donuts besides maple", "besides maple", "a dozen donuts no maple or ube"],
+    [/\bube\b/i, "donuts, i hate ube", "a dozen donuts no maple or ube", "donuts without ubae"],
+    [/sprinkle/i, "donuts without spinkles"],
+    [/coconut/i, "donuts no cocnut", "2 dozen donuts, no coconut on any"],
+  ],
+  cakes: [
+    [/coconut/i, "coconut makes her sick", "Coconut makes me sick", "coconut sensitivity", "my mom hates coconut", "I hate coconut", "can't stand coconut", "sans coconut", "coconut? no thanks", "coconut not ok", "anything besides coconut", "cake without coconut"],
+    [/strawberr/i, "strawberry gives him hives", "he breaks out from strawberries", "strawberry reaction", "cake without strawberies"],
+    [/chocolate/i, "dad hates chocolate cake", "no choclate cake for 20", "cake for 20 no choclate", "cake without choclate"],
+    [/raisin/i, "i hate raisins", "i hate rasins", "dislike raisins cookies"],
+    [/haupia/i, "cake without haupia for me", "cake no ganache or haupia", "no haupea", "no haupea or carrot"],
+    [/ganache(?!\))/i, "Chocolate but not ganache", "chocolate cake no ganache", "no ganache", "cake no ganache or haupia", "chocolate cake without ganache for us"],
+    [/cheesecake/i, "pie but no cheesecake"],
+    [/carrot/i, "my dad hates carrot cake", "besides carrot cake, what do you have", "9 inch cake no carot for 10"],
+    [/\bube\b/i, "cake, my wife hates ube"],
+    [/walnut|pecan|pistachio|almond|(?<!coco|do)nuts?\b/i, "cake without walnts", "cake without peenuts", "nut-free cake"],
+  ],
+};
+test("round nine: a food they rule out is on no row, on any page, however it's said or spelled", () => {
+  for (const [on, list] of Object.entries(NEVER)) for (const [food, ...searches] of list) for (const typed of searches) for (const page of Object.keys(pages)) {
+    const { rows } = find(page, typed, now);
+    const wrong = rows.filter(({ full, about = "" }) => food.test(`${full} ${about}`.replace(/\(No Ganache\)/, "")));
+    assert.deepEqual(wrong.map(({ full }) => full), [], `${on}, seen on ${page}: ${typed}`);
+  }
+  // Every ending, a second food after "or", and the middle of an order.
+  for (const [page, thing, other] of [["breads", "raisins", "sourdough"], ["donuts", "maple", "ube"], ["cakes", "haupia", "carrot"]]) {
+    for (const no of ["no X", "without X", "besides X", "apart from X", "not X", "i hate X", "minus X", "sans X"]) for (const end of ["", " for me", " for us", ` or ${other}`, " please", " for 20", " on saturday"]) {
+      const kind = { breads: "bread", donuts: "donuts", cakes: "cake" }[page];
+      const typed = `${kind} ${no.replace("X", thing)}${end}`;
+      const gone = [thing, ...(end.includes(other) ? [other] : [])].map((word) => word.replace(/s$/, ""));
+      const wrong = find(page, typed, now).rows.filter(({ full, about = "" }) => gone.some((word) => `${full} ${about}`.toLowerCase().includes(word)));
+      assert.deepEqual(wrong.map(({ full }) => full), [], typed);
+    }
+  }
+});
+
+test("a no the search can't read lists nothing, offers no shortcut, and goes as typed", () => {
+  const odd = {
+    breads: ["nix the rye", "ditch the sourdough please", "bread, hold off on the raisins", "raisins are a hard no", "we're not raisin people", "none of that pumpernickel", "never again with the ciabatta", "bread that isn't sourdough", "rolls, nope to butter ones",
+      "2 dozen rolls, raisin ones make him throw up", "loaf bread but my kids won't touch pumpernickel", "ensaymada and siopao, nix the bagels", "pan de sal and leave the stuffed ones at the shop", "2 cases bagels (no bluebery), 3 doz buns", "sourdough. NOT rye. NOT pumpernikel.", "bread, whichever isn't jalapeno"],
+    donuts: ["ditch the ube", "none with nuts", "maple is banned in our house", "no more maple", "sprinkles are off the table", "anything that isn't chocolate", "never ube", "donuts, coconut can stay out",
+      "dozen donuts and please forget the maple bacon", "we're over ube, 2 dozen donuts", "donuts, coconut is a no from me", "1 dozen mixed, keep sprinkles away from it", "1 dz donuts minus blueberry for us", "3 dozen (none of the maple), 1 dozen glazed", "donut variety. Omit Oreo"],
+    cakes: ["mango is forbidden", "she refuses carrot", "guava is a no-go", "neither mocha nor ube", "nothing haupia", "raisins are out, just carrot", "cake my kid won't eat has pumpkin", "nah to the black forest", "cake, never cherry", "excluding the velvet",
+      "cake for 20, mango gives her a rash", "cake for nana, she's not a fan of carrot", "any cake as long as it's not haupia", "birthday cake, zero guava", "pies, had enough pumpkin already", "cake but god no fondant", "cakes w/o straberry or mangoo for my mom", "cream puffs, éclairs not needed", "cookies, my dad is sick of oatmeal", "lose the cherries, black forest cake for 15", "pie, pecan would kill my son"],
+  };
+  for (const [page, list] of Object.entries(odd)) for (const typed of list) {
+    const { rows, sizes, regular, heading } = find(page, typed, now);
+    if (rows.length > 0) {
+      const words = typed.toLowerCase().match(/rye|sourdough|raisin|pumpernickel|ciabatta|butter|ube|nuts|maple|sprinkle|coconut|mango|carrot|guava|mocha|haupia|pumpkin|black forest|cherry|velvet|oreo/g);
+      const wrong = rows.filter(({ full, about = "" }) => words.some((word) => `${full} ${about}`.toLowerCase().includes(word)));
+      assert.deepEqual(wrong.map(({ full }) => full), [], typed);
+    } else assert.deepEqual([heading, sizes, regular], [CANT_TELL, [], false], typed);
+    assert.equal(general(page, typed).asked.text, typed);
+  }
+  // A no about something else isn't about a food.
+  for (const [page, typed] of [["cakes", "carrot cake no rush"], ["breads", "pan de sal, not today, tomorrow"], ["cakes", "carrot cake without writing"], ["breads", "rye no. 2"]]) assert.ok(find(page, typed, now).rows.length > 0, typed);
+});
+
+test("small words never stand for a longer one on the menu", () => {
+  const has = (page, typed, pattern) => find(page, typed, now).rows.some(({ full }) => pattern.test(full));
+  for (const [page, typed, wrong] of [["breads", "siopao but not spicy", /butter/i], ["breads", "bread but not sourdough", /^butter$/i], ["cakes", "ube but smaller", /butter/i], ["cakes", "cake shaped like a car", /carrot/i], ["cakes", "cake for my van", /vanilla/i], ["donuts", "donuts for the shop", /pop/i], ["cakes", "a cake with a map on it", /maple/i]]) assert.ok(!has(page, typed, wrong), typed);
+  assert.ok(has("breads", "siopao but not spicy", /siopao/i));
+  // One that's still being typed finds what it starts.
+  assert.ok(has("cakes", "car", /carrot/i) && has("cakes", "van", /vanilla|neapolitan|marble/i) === has("cakes", "vani", /vanilla|neapolitan|marble/i));
+});
+
+test("a whole order: every part on its own, with its own number and kind", () => {
+  const names = (page, typed, at = now) => find(page, typed, at).rows.map(({ full }) => plain(full));
+  assert.deepEqual(names("donuts", "glazed and chocolate").slice(0, 2), ["Glazed", "Chocolate"]);
+  assert.deepEqual(names("donuts", "chocolate and glazed").slice(0, 2), ["Chocolate", "Glazed"]);
+  // An item with both follows. It never stands in for them.
+  assert.ok(names("donuts", "glazed and chocolate").indexOf("Half-Half dozen (half glazed, half chocolate)") > 1 || names("donuts", "glazed and chocolate").some((name) => /half/i.test(name)));
+  const cakes = find("cakes", "a 9-inch carrot cake and 12 ube donuts", now);
+  assert.deepEqual([cakes.rows.map(({ name }) => name), cakes.dates, cakes.heading], [["Carrot Cake"], [], CLOSEST]);
+  assert.deepEqual(find("donuts", "a 9-inch carrot cake and 12 ube donuts", now).rows.map(({ name }) => name), ["Ube"]);
+  assert.deepEqual(names("breads", "a 9-inch carrot cake and 12 ube donuts"), []);
+  assert.deepEqual(names("cakes", "2 dozen cupcakes and a 9 inch haupia").slice(0, 2), ["Cupcakes", "Haupia Cake"]);
+  // Each size is for its own cake, in the search and on the sheet.
+  const two = "9-inch carrot cake and a 12x16 tiramisu tomorrow";
+  assert.deepEqual(names("cakes", two).slice(0, 2), ["Carrot Cake", "Tiramisu (Coffee Cake)"]);
+  assert.ok(find("cakes", two, now).dates.every((line) => /Tiramisu/.test(line)));
+  assert.deepEqual(picked("cakes", two, item("Carrot Cake")).warned, []);
+  assert.match(picked("cakes", two, item("Tiramisu (Coffee Cake)")).warned.join(" "), /3 days/);
+  // What no page has is named once, in their words.
+  assert.deepEqual(find("breads", "pan de sal, eggs and milk", now).missing, ["eggs", "milk"]);
+  assert.deepEqual(find("cakes", "carrot cake, pink and gold, for 20", now).missing, []);
+});
+
+test("an artisan search for tomorrow keeps the four breads, with the first day they can be ready", () => {
+  for (const typed of ["artisan bread tomorrow", "artisan bread today", "artisan tomorrow"]) {
+    const { rows, dates } = find("breads", typed, now);
+    assert.deepEqual([rows.length, dates.map(plain)], [4, ["Artisan breads take two days, so Thursday, January 14 at the earliest."]], typed);
+  }
+});
+
+test("a price is something the menu doesn't give", () => {
+  for (const page of Object.keys(pages)) for (const typed of ["price", "how much", "cost", "prices", "how much?"]) assert.deepEqual([find(page, typed, now).heading, find(page, typed, now).rows], [NOT_GIVEN, []], typed);
+  const { rows, notes } = find("cakes", "how much is a carrot cake", now);
+  assert.deepEqual([rows[0].name, notes], ["Carrot Cake", [NOT_GIVEN]]);
+});
+
+test("the stock line is never beside a cake that needs its days", () => {
+  const notes = (typed) => find("cakes", typed, now).notes.map(plain).join(" ");
+  assert.doesNotMatch(notes("9 inch ube cheesecake today"), /shop today|flavors/);
+  assert.match(notes("9 inch carrot cake today"), /^In the shop today at 9 in round: most flavors, ready made\.$/);
+  assert.match(notes("9 inch chocolate cake today"), /^Other flavors in the shop today at 9 in round: most, ready made\.$/);
+});
+
+const WHO = { name: "Ana", reply: "671-555-0100" };
+/** What a form shows, field by field, against what Preview would send. */
+function agrees(form, where) {
+  const sent = messageFor(form, WHO);
+  const { fields, words, item: row, off, about } = form;
+  const line = (label) => [...sent.split("\n\nQuestion from the website:")[0].matchAll(new RegExp(`^${label}: (.*)$`, "gm"))].map((m) => m[1]);
+  assert.ok(line("Size").length <= 1 && line("Flavor").length <= 1, where);
+  assert.equal(line("Flavor")[0] ?? "", fields.flavor ?? "", where);
+  assert.equal(line("Pickup(?: or delivery)?")[0] ?? "", fields.day ?? "", where);
+  // One size: in the item's own name, or in the field, and never two that differ.
+  const sizes = SIZES.map(({ name }) => name).filter((name) => sent.split("\n\nQuestion")[0].replace("-\u2060inch", "\u00a0in").includes(name));
+  assert.ok(sizes.length <= 1, `${where}: ${sizes}`);
+  if (fields.size) assert.deepEqual(sizes, [fields.size], where);
+  if (row && !off) assert.ok(sent.startsWith(about.subject ?? about.title.replace("Ask about", "About")), where);
+  if (off) assert.doesNotMatch(sent, /^About/, where);
+  if (words.trim()) assert.ok(sent.includes(`Question from the website:\n${words.trim()}`), where);
+  return sent;
+}
+
+test("Preview holds only what the form shows, after every order of tap, change, Remove, type and Put back", () => {
+  const steps = {
+    remove: (about, draft, form) => (form.off || !form.item ? draft : takeOff(draft, form)),
+    back: (about, draft, form) => (form.off ? bringBack(draft, form) : draft),
+    type: (about, draft) => ({ ...draft, words: "no thanks, just ensaymada" }),
+    day: (about, draft, form) => (form.fields.day === undefined ? draft : { ...draft, day: "tomorrow at 7", dayAt: now }),
+    size: (about, draft, form) => (form.fields.size === undefined ? draft : { ...draft, size: SIZES[0].name }),
+    flavor: (about, draft, form) => (form.fields.flavor === undefined ? draft : { ...draft, flavor: "Guava" }),
+    clear: (about, draft, form) => (form.fields.flavor === undefined ? draft : { ...draft, flavor: "" }),
+    add: (about, draft, form) => (form.offers[0] ? addOffer(about, draft, form, form.offers[0], now) : draft),
+  };
+  const names = Object.keys(steps);
+  const starts = [
+    { kind: "item", item: item("Pullman White") },
+    { kind: "item", item: item("Glazed") },
+    { kind: "item", item: item("Maple Bacon") },
+    { kind: "item", item: item("Carrot Cake") },
+    { kind: "item", item: custom },
+    aboutSize(SIZES[2]),
+    { kind: "item", item: item("Carrot Cake"), typed: "cake for 30 kids" },
+    { ...aboutSize(SIZES[2]), typed: "cake for 30" },
+  ];
+  let paths = 0;
+  const walk = (about, draft, path) => {
+    const form = formFor(about, draft, now);
+    agrees(form, `${about.item?.full ?? about.size}: ${path.join(", ")}`);
+    paths++;
+    if (path.length === 4) return;
+    for (const name of names) if (name !== path.at(-1)) walk(about, steps[name](about, draft, form), [...path, name]);
+  };
+  for (const about of starts) walk(about, {}, []);
+  assert.ok(paths > 20000, String(paths));
+  const after = (about, ...path) => path.reduce((draft, name) => steps[name](about, draft, formFor(about, draft, now)), {});
+  // The two the graders found, and Neon's two.
+  const size = formFor(starts[5], after(starts[5], "remove", "size", "back"), now);
+  assert.deepEqual([size.fields.size, plain(size.item), plain(size.about.title)], [SIZES[0].name, "9 in round cake", "Ask about a 9-inch round cake"]);
+  const flavor = formFor(starts[3], after(starts[3], "remove", "flavor", "back"), now);
+  assert.deepEqual([flavor.fields.flavor, flavor.item, flavor.about.title], ["Guava", "Cake", "Ask about a cake"]);
+  assert.match(flavor.instead, /from Carrot Cake to “Guava”/);
+  assert.equal(formFor(starts[3], after(starts[3], "remove", "flavor", "back", "clear"), now).item, "Carrot Cake");
+  // Remove takes our question and leaves theirs, even when it's the same words, and Put back brings ours back.
+  for (const about of starts.slice(0, 6)) {
+    const ours = formFor(about, {}, now).words;
+    assert.equal(formFor(about, after(about, "remove"), now).words, "");
+    assert.equal(formFor(about, after(about, "remove", "back"), now).words, ours);
+    if (formFor(about, {}, now).offers.length > 0) {
+      const added = formFor(about, after(about, "add"), now).words;
+      assert.equal(formFor(about, after(about, "add", "remove"), now).words, "");
+      assert.equal(formFor(about, after(about, "add", "remove", "back"), now).words, added);
+    }
+    const same = { words: ours };
+    assert.equal(formFor(about, takeOff(same, formFor(about, same, now)), now).words, ours);
+  }
+});
+
+test("the day goes in their words, and our reading stands beside it", () => {
+  const about = { kind: "item", item: item("Glazed") };
+  const at = guam("2026-12-27T21:00:00");
+  const form = formFor(about, { day: "tomorrow at 7", dayAt: at }, at);
+  assert.match(messageFor(form, WHO), /\nPickup: tomorrow at 7\n/);
+  assert.equal(plain(form.notes[0]), "We read your day as Monday, December 28. Your message keeps your own words.");
+  // After midnight it's still the day they meant.
+  assert.equal(formFor(about, { day: "tomorrow at 7", dayAt: at }, guam("2026-12-28T01:00:00")).notes[0], form.notes[0]);
+  assert.ok(!formFor(about, { day: "whenever", dayAt: at }, at).notes.some((line) => /We read/.test(line)));
+});
+
+test("Remove reads the cake from their words before it calls it custom", () => {
+  const about = { kind: "item", item: item("Carrot Cake"), typed: "carrot cake for 20 saturday" };
+  const draft = { day: "Thursday", dayAt: now, size: SIZES[1].name };
+  const before = formFor(about, draft, now);
+  const after = formFor(about, takeOff(draft, before), now);
+  const rules = (form) => form.notes.map(plain).filter((line) => !/We read/.test(line)).join(" ");
+  assert.match(rules(before), /3 days/);
+  assert.match(rules(after), /3 days/);
+  assert.doesNotMatch(rules(after), /Custom/);
+});
+
+test("a row that only came close says so in the message", () => {
+  const near = question({ kind: "item", item: item("Pan Tosta"), typed: "naan", closest: true }, now);
+  assert.equal(message(near, { question: "naan", ...WHO }), "Closest item listed: Pan Tosta\n\nQuestion from the website:\nnaan\n\nAna · 671-555-0100");
+  assert.match(message(question({ kind: "item", item: item("Pan Tosta"), typed: "pan tosta" }, now), { question: "pan tosta", ...WHO }), /^About Pan Tosta/);
+});
+
+test("odd characters and very long orders never stop the page, and no word is lost", () => {
+  const long = `${Array.from({ length: 24 }, (_, i) => `${i + 2} dozen ${["pan de sal", "glazed donuts", "dinner rolls", "ube donuts"][i % 4]} for table ${i + 1}`).join(", ")}, and please no peanuts in any of it`;
+  const padded = `${"We’re feeding the whole village after Mass. ".repeat(22)}${long}`.slice(-1200);
+  const order = `${"9 inch carrot cake, 3 ciabatta, 2 dozen maple bacon and a pumpkin pie; ".repeat(17)}Leave it with my sister Ana.`;
+  for (const typed of ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\\\", "constructor", "__proto__", "toString", "hasOwnProperty", "a".repeat(3000), "[a-z]+(", "$&", "ube 🍩 and 🍞", long, padded, order]) for (const page of Object.keys(pages)) {
+    const started = process.cpuUsage().user;
+    const { rows } = find(page, typed, now);
+    assert.ok(process.cpuUsage().user - started < 4_000_000, `${typed.slice(0, 40)}: slow`);
+    for (const about of [{ kind: "search", words: typed, page }, ...rows.slice(0, 2).map((it) => ({ kind: "item", item: it, typed }))]) {
+      const form = formFor(about, {}, now);
+      assert.equal(form.words, typed.trim());
+      assert.ok(messageFor(form, WHO).includes(typed.trim()), typed.slice(0, 40));
+    }
+  }
+  assert.ok(order.length > 1200 && find("breads", padded, now).rows.length === 0);
 });
 
 test("Preview has only what they filled in", () => {

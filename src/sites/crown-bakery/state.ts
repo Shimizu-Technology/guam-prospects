@@ -51,7 +51,7 @@ export function useFirstPaint(): boolean {
 }
 
 export type Asking =
-  | { kind: "item"; item: Item; /** Asked from the kitchen list, so the question is how many and which days. */ kitchen?: boolean; /** What they typed to find it. */ typed?: string }
+  | { kind: "item"; item: Item; /** Asked from the kitchen list, so the question is how many and which days. */ kitchen?: boolean; /** What they typed to find it. */ typed?: string; /** The row was near what they typed, not the thing itself. */ closest?: boolean }
   | { kind: "size"; size: string; servings: string; stock?: string; ahead: string; typed?: string }
   | { kind: "supply"; typed?: string }
   | { kind: "search"; words: string; page: Page };

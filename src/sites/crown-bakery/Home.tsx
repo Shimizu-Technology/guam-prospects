@@ -37,26 +37,23 @@ function DayRail() {
   const name = dayName(day, now.today);
   const flag = trial === null && live && now.minutes >= OPENS && now.minutes < CLOSES ? "Now" : name[0]!.toUpperCase() + name.slice(1);
 
-  function choose(to: number) {
-    const minutes = live && to === now.minutes ? to : Math.min(LAST, to);
-    if (live && minutes === now.minutes) setTrial(null);
-    else setTrial({ day, minutes });
-  }
-  /** Keys move it in fives, and it can always come to rest on this very minute. */
+  /** A time picked stays picked. Only "Back to now" returns to the clock. */
+  const choose = (minutes: number) => setTrial({ day, minutes: Math.min(LAST, minutes) });
+  /** Keys move it in fives. */
   function step(raw: number) {
     if (raw === value) return;
     // Home, End and the page keys go where they say. Only single steps stop at this minute.
     if (Math.abs(raw - value) > 1) return choose(Math.round(raw / 5) * 5);
     const next = Math.min(LAST, Math.max(OPENS, (raw < value ? Math.floor(raw / 5) : Math.ceil(raw / 5)) * 5));
     if (raw > value && next <= value) return;
-    const crossed = live && (next - now.minutes) * (value - now.minutes) < 0;
-    choose(crossed ? now.minutes : next);
+    choose(next);
   }
-  function point(x: number) {
+  /** The red mark is 2:00 exactly, with room for a fingertip. */
+  function point(x: number, tapped = false) {
     const box = track.current!.getBoundingClientRect();
     const at = Math.min(1, Math.max(0, (x - box.left - KNOB / 2) / (box.width - KNOB)));
-    const minutes = OPENS + Math.round((at * (CLOSES - OPENS)) / 5) * 5;
-    choose(live && Math.abs(minutes - now.minutes) < 5 ? now.minutes : minutes);
+    const mark = Math.abs(at - along(CUTOFF)) * (box.width - KNOB);
+    choose(mark <= (tapped ? 10 : 2) ? CUTOFF : OPENS + Math.round((at * (CLOSES - OPENS)) / 5) * 5);
   }
 
   return (
@@ -73,7 +70,7 @@ function DayRail() {
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           press.current = { x: e.clientX, dragging: e.pointerType === "mouse" };
-          if (press.current.dragging) point(e.clientX);
+          if (press.current.dragging) point(e.clientX, true);
         }}
         onPointerMove={(e) => {
           const down = press.current;
@@ -82,9 +79,10 @@ function DayRail() {
           if (down.dragging) point(e.clientX);
         }}
         onPointerUp={(e) => {
-          if (!press.current) return;
+          const down = press.current;
+          if (!down) return;
           press.current = null;
-          point(e.clientX);
+          point(e.clientX, Math.abs(e.clientX - down.x) <= 3);
           input.current?.focus({ preventScroll: true });
         }}
         onPointerCancel={() => {
@@ -172,7 +170,10 @@ export function Home() {
           </div>
           <div className="cb-hero-text">
             <h1 className="cb-sentence">
-              <span className="cb-kicker">{says.kicker}</span> {says.headline}
+              <span className="cb-kicker">
+                <span className="cb-where">Barrigada, </span>
+                {says.kicker}
+              </span> {says.headline}
             </h1>
             <p className="cb-terms">{says.line}</p>
             {says.action === "call" ? (
@@ -217,9 +218,9 @@ export function Home() {
           <div className="cb-wrap">
             <div className="cb-shelf-row">
               <div className="cb-shelf-head">
-                <h2 id="cb-loaves">{doorsDay !== null && holiday !== null ? "Call first for bread" : trial !== null ? `${isPast(now, shown) ? "If you’d ordered" : "If you order"} at ${clockTime(shown.minutes)}` : "On the shelves"}</h2>
+                <h2 id="cb-loaves">{doorsDay !== null && holiday !== null ? "Call first for bread" : trial !== null ? `${isPast(now, shown) ? "If you’d ordered" : `If you order${shown.today === now.today ? "" : ` ${dayName(shown.today, now.today)}`}`} at ${clockTime(shown.minutes)}` : "On the shelves"}</h2>
                 <p>
-                  {doorsDay === null ? "Most breads are in the shop daily. " : holiday === null && `${holidayNote(doorsDay, now.today)}, so call before you come. `}
+                  {doorsDay === null ? holiday !== null && "Most breads are in the shop daily. " : holiday === null && `${holidayNote(doorsDay, now.today)}, so call before you come. `}
                   {holiday === null ? "With a deposit, yours is guaranteed for the day on its ticket." : `${holidayNote(holiday, now.today)}, so call to check pickup days.`}
                 </p>
               </div>

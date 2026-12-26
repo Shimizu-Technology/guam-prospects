@@ -14,8 +14,9 @@ const say = await load("opening.ts");
 const { question, cautions, message } = await load("question.ts");
 const { pages, custom } = await load("menu.ts");
 const { SIZES, aboutSize } = await load("sizes.ts");
-const { dayIn, dated } = await load("days.ts");
+const { dayIn } = await load("days.ts");
 const { find } = await load("search.ts");
+const drafts = await load("draft.ts");
 
 const plain = (text) => text.replace(/\u00a0/g, " ").replace(/\u2060/g, "");
 const guam = (text) => orderClock(new Date(`${text}+10:00`));
@@ -117,7 +118,7 @@ function truth(it, { size, day: asked, at }) {
   const order = at.minutes <= CUTOFF ? at.today : at.today + 1;
   const large = size && !size.startsWith("9");
   const needs = it.lead === "artisan" ? 2 : it.notice ? (it.notice.from && size && !large ? 0 : it.notice.days) : 0;
-  const slow = it.lead === "next" ? 1 : needs || (it.custom || size?.startsWith("18") ? 4 : 0);
+  const slow = it.lead === "next" ? (at.minutes > CUTOFF && at.minutes < CLOSES ? 2 : 1) : needs || (it.custom || size?.startsWith("18") ? 4 : 0);
   let next = placed;
   if (it.days) while (!it.days.includes(weekdayIndex(next))) next++;
   const first = it.lead === "next" ? order + 1 : it.days ? next : placed + slow;
@@ -168,7 +169,7 @@ test("one date rule: search, the item's sheet, the general sheet and Preview agr
     assert.equal(/at the earliest/.test(said), right.early, `${where}: ${said}`);
     if (right.early) assert.ok(said.includes(`${right.needs === 2 ? "two" : right.needs} days, so ${plain(longDate(right.placed + right.needs))} at the earliest`), `${where}: ${said}`);
     assert.equal(/The cutoff for/.test(said), !!right.late, `${where}: ${said}`);
-    if (right.late && ![-1, 0, 1].some((d) => holidayOn(right.first + d))) assert.ok(said.includes(`guaranteed for ${plain(longDate(right.first))}`), `${where}: ${said}`);
+    if (right.late && right.holiday === null) assert.ok(said.includes(`guaranteed for ${plain(longDate(right.first))}`), `${where}: ${said}`);
     assert.equal(/Made on/.test(said), !!it.days && (!right.made || right.closed), `${where}: ${said}`);
     assert.equal(/has closed/.test(said), right.closed, `${where}: ${said}`);
   }
@@ -209,7 +210,7 @@ test("with no day asked: the headline, footer, slider, tickets, strip, sheets an
       const right = truth(it, { at, size });
       const lines = cautions(about, at, { question: sheet.text, size }).map(plain);
       assert.deepEqual(lines, right.holiday === null ? [] : [plain(holidayLine(right.holiday))], `${where} ${it.full}`);
-      const rows = plain(`${sheet.rows.flat().join(" ")} ${sheet.text}`);
+      const rows = plain(`${sheet.rows.flat().join(" ")} ${sheet.offers.join(" ")}`);
       if (right.holiday !== null) assert.doesNotMatch(rows, /guaranteed/, where);
       else if (it.lead === "next") assert.ok(rows.includes(`${weekday(right.first)} pickup Order with a deposit`) && rows.includes(plain(longDate(right.first))), `${where}: ${rows}`);
       else if (it.lead === "artisan" || it.days) assert.ok(rows.includes(plain(longDate(right.first))), `${where}: ${rows}`);
@@ -225,7 +226,7 @@ test("every item, at every one of those times, never promises a day it can't", (
     const { holiday } = truth({ ...it, custom: it.custom || (it.group === "For a party" && !it.stocked) }, { at });
     const about = { kind: "item", item: it };
     const sheet = question(about, at);
-    const all = plain(`${sheet.rows.flat().join(" ")} ${sheet.text} ${cautions(about, at, { question: sheet.text }).join(" ")}`);
+    const all = plain(`${sheet.rows.flat().join(" ")} ${sheet.text} ${sheet.offers.join(" ")} ${cautions(about, at, { question: sheet.text }).join(" ")}`);
     assert.equal(/so call first/.test(all), holiday !== null, `${it.full} ${at.minutes}: ${all}`);
     assert.equal(/guaranteed/.test(all), it.lead === "next" && holiday === null, all);
   }
@@ -250,6 +251,52 @@ test("the slider, at every five minutes of the day, for every real hour", () => 
   }
 });
 
+test("a big holiday from the day of the order to the day after pickup always says to call, everywhere", () => {
+  const { formFor } = drafts;
+  const holidays = Array.from({ length: 400 }, (_, n) => day("2026-12-20") + n).filter((d) => holidayOn(d));
+  assert.ok(holidays.length >= 7, String(holidays.length));
+  for (const holiday of holidays) for (const d of [-3, -2, -1, 0, 1]) for (const minutes of [300, 600, 840, 841, 900, 1199, 1200, 1290]) {
+    const at = orderClockAt(holiday + d, minutes);
+    const where = `${plain(longDate(holiday))} ${d} ${minutes}`;
+    const placed = minutes < CLOSES ? at.today : at.today + 1;
+    const pickup = (minutes <= CUTOFF ? at.today : at.today + 1) + 1;
+    const near = Array.from({ length: pickup + 1 - placed + 1 }, (_, i) => placed + i).some((one) => holidayOn(one) !== null);
+    const open = say.opening(at);
+    const sheet = formFor({ kind: "item", item: PULLMAN }, {}, at);
+    const said = { ticket: say.breadTicket(at, at).join(" "), footer: say.closing(at), sheet: [...sheet.about.rows.flat(), ...sheet.offers, ...sheet.notes].join(" "), home: `${open.headline} ${open.line}` };
+    for (const [place, text] of Object.entries(said)) {
+      if (near) assert.ok(/call|close/i.test(text) && !/guaranteed|it’s guaranteed/i.test(text), `${where}, ${place}: ${text}`);
+      assert.doesNotMatch(text, /open today\? If not/i, where);
+    }
+    if (!near) assert.match(said.ticket, /Guaranteed/, where);
+    // And at every place on the slider.
+    const on = say.sliderDay(at);
+    for (let to = 360; to < CLOSES; to += 15) {
+      const shown = orderClockAt(on, to);
+      const ready = (to <= CUTOFF ? on : on + 1) + 1;
+      const close = Array.from({ length: ready + 1 - on + 1 }, (_, i) => on + i).some((one) => holidayOn(one) !== null);
+      assert.equal(/Call first/.test(say.breadTicket(at, shown)[0]), close, `${where}, slider ${to}`);
+      assert.equal(/Call to check/i.test(say.tryAt(at, shown)), close || /call to check/i.test(say.tryAt(at, shown)), where);
+      if (close) assert.doesNotMatch(say.tryAt(at, shown), /pickup: order/, `${where}, slider ${to}`);
+    }
+  }
+});
+
+test("a sheet opened with the slider moved is about now, says so, and offers the other day", () => {
+  const { formFor } = drafts;
+  const now = guam("2027-01-10T21:00:00"); // Sunday night. The slider is on Monday.
+  const { about, words, offers } = formFor({ kind: "item", item: PULLMAN }, {}, now, orderClockAt(now.today + 1, 16 * 60 + 25));
+  const rows = Object.fromEntries(about.rows.map(([label, value]) => [plain(label), plain(value)]));
+  assert.match(rows["Ordering now"], /^Tuesday pickup\. Order with a deposit by 2 pm Monday/);
+  assert.match(rows["Ordering tomorrow at 4:25 pm"], /^Wednesday pickup\. Order with a deposit by 2 pm Tuesday/);
+  assert.doesNotMatch(words, /day/);
+  assert.deepEqual(offers.map(plain), ["Can I order this for pickup on Tuesday, January 12?", "Can I order this for pickup on Wednesday, January 13?"]);
+  // Earlier today can't be ordered any more, so only now is on the sheet.
+  const late = guam("2027-01-11T15:00:00");
+  assert.deepEqual(formFor({ kind: "item", item: PULLMAN }, {}, late, orderClockAt(late.today, 600)).about.rows.filter(([label]) => /Ordering/.test(label)).length, 1);
+  assert.deepEqual(question({ kind: "item", item: BAGUETTE }, late).rows.find(([label]) => label === "Order"), ["Order", "Two days ahead. Ask about the deposit"]);
+});
+
 test("the lines the graders caught", () => {
   for (const [at, wrong, right] of [["2026-12-24T21:00:00", "It’s Christmas", "Tomorrow is Christmas"], ["2026-12-31T21:00:00", "It’s New Year", "Tomorrow is New Year’s Day"]]) {
     const now = guam(at);
@@ -259,7 +306,8 @@ test("the lines the graders caught", () => {
   assert.equal(say.donutHeadline(guam("2026-12-30T21:00:00")), "Usually ube on Thursdays. Call first tomorrow.");
   assert.deepEqual(say.donutWeek(guam("2026-12-26T17:41:00")).lines.map(plain), ["Fri is New Year’s Day: call first Thu and Fri."]);
   const late = say.opening(guam("2026-12-26T17:41:00"));
-  assert.deepEqual([late.headline, late.line].map(plain), ["Monday pickup: order bread by 2 pm Sunday.", "With a deposit, it’s guaranteed. Open until 8. Call to check what’s left."]);
+  assert.deepEqual([late.headline, late.line].map(plain), ["Monday pickup: order bread by 2 pm Sunday.", "Most breads are in the shop daily. A deposit guarantees yours. Artisan breads take two days."]);
+  assert.equal(plain(late.kicker), "5:41 pm. Open until 8.");
   assert.equal(plain(say.opening(guam("2027-01-11T05:45:00")).headline), "Tuesday pickup: order bread by 2 pm today.");
 });
 
@@ -268,9 +316,6 @@ test("a typed day is a real day", () => {
   const on = (text) => { const found = dayIn(text, now); return found?.day === undefined ? null : plain(longDate(found.day)); };
   assert.deepEqual(["today", "for tomorrow", "Friday", "thursday 3 pm", "wenesday", "Jan 15", "1/2", "by the 5th", "new year's eve", "christmas", "Thursday, December 31", "Friday January 1"].map(on), ["Thursday, December 31", "Friday, January 1", "Friday, January 1", "Thursday, January 7", "Wednesday, January 6", "Friday, January 15", "Saturday, January 2", "Tuesday, January 5", "Thursday, December 31", "Saturday, December 25", "Thursday, December 31", "Friday, January 1"]);
   assert.deepEqual(["every monday", "next friday", "monday and thursday", "this weekend", "7th birthday", "rye", "my mom's 30th", "for her 21st", "sister's 12th", "70th", "my dads 60th"].map(on), Array(11).fill(null));
-  assert.equal(plain(dated("Tomorrow 3 pm", now)), "Friday, January 1, 3 pm");
-  assert.equal(plain(dated("Pickup tomorrow morning", now)), "Pickup Friday, January 1, morning");
-  assert.equal(dated("Saturday, 3 pm", now), "Saturday, 3 pm");
 });
 
 test("search answers a question about opening on a holiday with the holiday, and nothing else", () => {

@@ -65,8 +65,8 @@ export function promiseTerms(now: OrderClock): string {
 /** The bread rule at this hour, in one line. It closes every page that sells bread. */
 export const closing = (now: OrderClock) => (breadHoliday(now) === null ? promiseLine(now, now.today) : "Call to check pickup days.");
 
-/** What the promise rests on. It stands beside every one. */
-export const TERMS = "With a deposit, it’s guaranteed. Artisan breads take two days.";
+/** What the promise rests on, after what needs no promise: anyone can walk in. */
+export const TERMS = "Most breads are in the shop daily. A deposit guarantees yours. Artisan breads take two days.";
 const HOLIDAYS = "The shop is open most holidays.";
 
 /** What the page says first: the clock, the bread they can have, and what to do about it. */
@@ -81,7 +81,6 @@ export function opening(now: OrderClock): Opening {
   }
   const holiday = holidayOn(today + 1) ? today + 1 : breadHoliday(now);
   const kicker = state === "open" ? `${time}. Open until${NB}8.` : phase === "before-open" ? `${time}. Opens at${NB}6.` : holiday === today + 1 ? `${time}. Closed now.` : `${time}. Closed until 6${NB}am.`;
-  const after = phase === "after-cutoff";
   if (holiday !== null) {
     // The night before, the first question is whether the shop opens at all.
     const come = phase === "after-close" && holiday === today + 1;
@@ -91,7 +90,7 @@ export function opening(now: OrderClock): Opening {
   if (state === "open" && left >= 0 && left <= 30) {
     return { kicker, headline: `${left === 0 ? "Last minute" : `${left} ${left === 1 ? "minute" : "minutes"} left`} to order for ${weekday(today + 1)} pickup.`, line: TERMS, action };
   }
-  return { kicker: after ? `${time}. Open now.` : kicker, headline: promiseLine(now, today), line: after ? `With a deposit, it’s guaranteed. Open until${NB}8. Call to check what’s left.` : TERMS, action };
+  return { kicker, headline: promiseLine(now, today), line: TERMS, action };
 }
 
 /** Whether a time tried on the slider has already gone by. */

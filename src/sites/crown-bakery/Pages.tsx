@@ -24,11 +24,11 @@ export function Breads() {
           <h1>{call ? `Call first ${call}.` : "Most breads are in the shop daily."}</h1>
           <p>
             {!call && "Some are baked in small numbers. "}
-            {holiday !== null
-              ? call
-                ? `${holidayNote(shutDay!, now.today)}, so check what’s on the shelves and which days you can pick up.`
-                : `${holidayNote(holiday, now.today)}, so call to check pickup days.`
-              : promiseTerms(now)}{" "}
+            {shutDay !== null
+              ? `${holidayNote(shutDay, now.today)}, so check what’s on the shelves and which days you can pick up.`
+              : holiday !== null
+                ? `${holidayNote(holiday, now.today)}, so call to check pickup days.`
+                : promiseTerms(now)}{" "}
             Order the four artisan breads two days ahead.
           </p>
         </div>
