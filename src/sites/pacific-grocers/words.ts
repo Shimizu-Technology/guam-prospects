@@ -1,8 +1,7 @@
 import { fold } from "../../kit/search.ts";
+import { ELSEWHERE, EXPORTS, isPlace, list, placeIn } from "./places.ts";
 
 /** The words a request is made of, sorted by what each one does. Anything on none of these lists is kept, never guessed at. */
-
-const list = (words: string) => new Set(words.trim().split(/\s+/));
 
 /** Said around any request. Any other word beside an item, and it only comes close. `requests.test.mjs` holds the same list, so it can't grow unnoticed. */
 export const FILLER = list(
@@ -20,39 +19,6 @@ export const NEUTRAL = list("and or plus with by from size sizes sized flavor fl
 export const TIME = list(
   "today tonight tomorrow morning afternoon evening night noon midnight week weeks weekend weekends weekday weekdays weekly daily month months monthly year years day days hour hours minutes monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays mon tue tues wed thu thur thurs fri sat sun am pm oclock now asap urgent urgently early earlier late later soon time times when until till til by before after on at every next this last through between holiday holidays christmas thanksgiving easter labor memorial liberation independence january february march april june july august september october november december jan feb apr aug sept sep oct nov dec",
 );
-const VILLAGES = list(
-  "guam tumon tamuning dededo yigo mangilao barrigada hagatna agana sinajana chalan pago ordot asan maina piti agat santa rita sumay talofofo inarajan inalahan merizo malesso umatac humatak yona mongmong toto maite harmon anderson andersen afb malojloj ipan nimitz base navy naval airport gpo",
-);
-const SAIPAN = list("saipan garapan susupe cnmi capitol kagman kanoa roque tanapag koblerville dandan oleai gualo marpi");
-const EXPORTS = list("chuuk kosrae pohnpei");
-const ELSEWHERE = list("rota tinian palau koror yap majuro marshall marshalls kwajalein fsm hawaii honolulu manila philippines japan korea australia usa mainland island islands micronesia");
-export const isPlace = (word: string) => VILLAGES.has(word) || SAIPAN.has(word) || EXPORTS.has(word) || ELSEWHERE.has(word);
-
-/** Which of our two islands they named, by its own name or a village's. */
-const ON_SAIPAN = /\b(?:saipan|garapan|susupe|cnmi|capitol hill|navy hill|kagman|96950|chalan (?:kanoa|piao|laulau)|san (?:roque|vicente|antonio|jose)|as lito|tanapag|koblerville|dandan|oleai|gualo rai|marpi)\b/g;
-const ON_GUAM = new RegExp(`\\b(?:${[...VILLAGES].filter((v) => !["chalan", "pago", "santa", "rita", "base", "navy", "naval", "airport", "gpo", "toto", "anderson"].includes(v)).join("|")}|chalan pago|santa rita|micronesia mall|969(?:1[0-9]|2[0-9]|3[0-2]))\\b`);
-function placeIn(typed: string): "guam" | "saipan" | undefined {
-  const text = fold(typed);
-  const rest = text.replace(ON_SAIPAN, " ");
-  const guam = ON_GUAM.test(rest);
-  return rest !== text ? (guam ? undefined : "saipan") : guam ? "guam" : undefined;
-}
-const TURNED = "(?:no|not|dont|doesnt|didnt|cant|cannot|wont|never|nor|neither|without|except|instead of|rather than|other than|anywhere but|skip|avoid|isnt|arent|shouldnt|stop)";
-/**
- * The office to have ready. With a "no" in the same breath as a place ("do not send this to Saipan", "Guam, not Saipan")
- * none is, and the form asks which.
- */
-export function officeFor(typed: string): "guam" | "saipan" | undefined {
-  const clauses = typed.toLowerCase().replace(/['’‘`]/g, "").split(/[,;.!?\n()]+/);
-  const turned = (clause: string) => {
-    const [no] = new RegExp(`\\b${TURNED}\\b.*`).exec(clause.replace(/\bno (?:rush|hurry|problem|later)\b/g, "")) ?? [];
-    return no !== undefined && (placeIn(no) !== undefined || new RegExp(`\\b(?:no|not|never)(?: (?:please|thanks|this time|today|ok))?\\s*$`).test(clause) && placeIn(clause) !== undefined);
-  };
-  // "Saipan? No."
-  const answered = clauses.some((clause, i) => placeIn(clause) !== undefined && /^\s*(?:no|nope|never|not)\b(?:\s+(?:thanks|please|this time|today|there))?\s*$/.test(clauses[i + 1] ?? ""));
-  return answered || clauses.some(turned) ? undefined : placeIn(typed);
-}
-
 /** Ordinary words of a sentence. Next to an item's name they don't change which item it is; "brush" would. */
 const SENTENCE = list(
   "my our your ur stuff thing things his her their mine ours it its this that these those here my for to at on out off up down about around into over under than then too also just only but if so because as no not dont doesnt didnt cant wont without except minus instead very really still ever yet again once twice " +
@@ -62,7 +28,8 @@ const SENTENCE = list(
     "contain contains containing made make makes expire expires expiration expired date dates last lasts keep keeps ship ships shipping shipped shipment export exports deliver delivers delivering delivery deliveries delivered pickup pick closed close closes closing opening opens hours address location located directions job jobs hiring hire rep reps representative salesman catalog catalogue list lists merchandising merchandiser merchandisers sampling demo demos walk walkin emergency " +
     "line lines ordered orders ordering reorder delay delayed missing wrong damaged return refund replace replaced confirm confirmed asap mr mrs ms maam sir good ok okay yes hope having think wondering wonder help helping using use used cook cooking serve serving like likes prefer usual usually regular if " +
     "needed needing required require accept accepts take takes took taking taken go goes going gone went come coming came start starts starting put puts find found looking look looks try trying tried change changed changes set sets add added sorry hey maybe perhaps actually already almost always never sometimes often later sooner quick quickly fast rush ready happy great nice new old first second third next previous same total amount number both half full whole part rest set able unable must could well youre youve theyre thats theres isnt arent wasnt werent havent hasnt havent ill ive hes shes were problem question questions issue reply answer respond response back forward please regards sincerely attn dear team folks anybody everybody somebody nobody somewhere ebt snap wic visa mastercard amex venmo zelle paypal credit receipt receipts vat gst per plus including include includes included such like similar equivalent alternative alternatives substitute substitutes option options kind type usd dollar dollars buck bucks cent cents under below above between near nearest close far roughly approximately approx total " +
-    "cards invoicing refunds returns apply application resume vacancy parking website online app portal login instagram facebook whatsapp owner owners membership member members donation donations sponsor sponsorship insurance license permit w9 certificate coupon coupons financing loan statement statements wholesaler distributor zip code discontinued recall recalled dock loading forklift barbecue bbq jalapeno buffalo individual individuals public",
+    "cards invoicing refunds returns apply application resume vacancy parking website online app portal login instagram facebook whatsapp owner owners membership member members donation donations sponsor sponsorship insurance license permit w9 certificate coupon coupons financing loan statement statements wholesaler distributor zip code discontinued recall recalled dock loading forklift barbecue bbq jalapeno buffalo individual individuals public " +
+    "lol lmao haha hahaha hehe lmk omg btw fyi tho thru tmrw b4 po opo ko na ang lang naman din nga nangga siguro bro bruh sis cuz dude boss hubby wifey tita tito nino nina ate kuya lola lolo nephew niece pic pics photo photos gcash cashapp apple gonna gotta wanna kinda sorta love loves loving corner downstairs upstairs yesterday hii hiii gm lil lemme tryna trynna layaway surprise display displays supplier booth feed feeds airport cargo kayo ba may meron saw ad ads n nd thx tnx ty restock restocking crazy ppl coop waiting maam/sir chance machine vending cafeteria highschool plates grab double thru busy them",
 );
 /** How it's packed. On its own it's still something they want to buy. */
 const PACKING = list(
@@ -99,7 +66,7 @@ export const isContext = (word: string) => SENTENCE.has(word) || PACKING.has(wor
 /** Ordinary words that can turn a sentence around: "send it back", "over it", "treet has to go", "leave it off". */
 const TURNS = list(
   "over under off out up down about around into around back less few fewer instead without except minus no not dont doesnt didnt cant wont isnt arent wasnt werent havent hasnt shouldnt couldnt wouldnt never ever yet again once twice hold holds holding keep keeps last lasts left leave go goes going gone went was be been being did done doing return returns refund refunds replace replaced recall recalled wrong damaged missing delay delayed problem problems issue change changed changes " +
-    "different another nobody somewhere unable stop use used discontinued sometimes close closed far sorry rather put puts substitute substitutes alternative alternatives nothing taken took expire expires expired skip omit omitting avoid avoiding exclude excluding wo end ends lost lose had else both only just but if because as how why who whos too very really so",
+    "different another nobody somewhere unable stop use used discontinued sometimes close closed far sorry rather put puts substitute substitutes alternative alternatives nothing taken took already still expire expires expired skip omit omitting avoid avoiding exclude excluding wo end ends lost lose had else both only just but if because as how why who whos too very really so",
 );
 export const mayTurn = (word: string) => TURNS.has(word) || NEGATIONS.has(word);
 /** Ordinary asking and ordering, and nothing that could mean no. */

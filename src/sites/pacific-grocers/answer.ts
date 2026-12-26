@@ -3,7 +3,7 @@ import { splitOrder } from "../../kit/order.ts";
 import { unsureWords } from "../../kit/plain.ts";
 import { fold } from "../../kit/search.ts";
 import { agrees, comesIn, takeAmounts, TAKEN, type Amount } from "./amounts.ts";
-import { formatList, PUBLISHED_ITEMS, type PublishedItem } from "./data.ts";
+import { AS_TYPED, formatList, nameOf, PUBLISHED_ITEMS, type PublishedItem } from "./data.ts";
 import { asksClaim, asksContents, asksInside, FILLER, FILLER_PHRASES, isBusiness, isContext, isPlain, mayTurn, NEGATIONS, NEUTRAL, publishedFor, QUESTION, singlesOut, TOPIC_WORDS, type Said } from "./words.ts";
 
 /**
@@ -151,7 +151,7 @@ function withoutRead(line: string, tokens: Token[]): string {
   return left;
 }
 /** Asking and ordering in Japanese, and marks. Any other writing beside an item could say anything. */
-const PLAIN_JAPANESE = /ください|下さい|お願いします|おねがいします|ありますか|欲しい|ほしい|注文|値段|いくら|ケース|箱|本|個|缶|[のをはがと、。？！・\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u200D\uFE0F]/gu;
+const PLAIN_JAPANESE = /ください|下さい|お願いします|おねがいします|ありますか|欲しい|ほしい|注文|値段|いくら|ケース|箱|本|個|缶|[のをはがと、。？！・\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}]|\u200D|\uFE0F/gu;
 /**
  * The last check, the other way round. No list of ways to say no is ever finished, so a sentence with words that aren't
  * plain asking or ordering is one we may have misread. It gives the words we aren't sure of.
@@ -160,8 +160,12 @@ function unsure(line: string, tokens: Token[]): string[] {
   const rest = PLAIN_ASKING.reduce((left, way) => left.replace(way, (_, ...parts) => (typeof parts[0] === "string" ? parts[0] : " ")), withoutRead(line, tokens));
   const [foreign] = /(?!\p{Script=Latin})\p{L}+/u.exec(rest.replace(PLAIN_JAPANESE, "")) ?? [];
   if (foreign) return [foreign];
+  // "Hii, this is Jun from the car wash, wanna get 2 cs arizona": what's said before the order names nothing of ours, so it can't turn it down.
+  const pieces = rest.split(/(?<=[,.;!?\n])/);
+  const first = pieces.findIndex((piece) => namedIn(tokensOf(piece)).length > 0);
+  const order = first > 0 && ORDERS.test(pieces[first] ?? "") && !pieces.slice(0, first).some((piece) => fold(piece).split(" ").some(mayTurn)) ? pieces.slice(first).join("") : rest;
   // "For the tennis club", "for bingo night": who or what it's for, at the end of a piece, whatever they call it.
-  const asked = rest.replace(/\bfor ((?:[\p{L}'’-]+ ?){1,4})(?=\s*(?:$|[,.;?!\n]))/giu, (whole, who: string) => (fold(who).split(" ").some((word) => mayTurn(word) || NOWHERE.has(word) || knownAs(word)) ? whole : " "));
+  const asked = order.replace(/\bfor ((?:[\p{L}'’-]+ ?){1,4})(?=\s*(?:$|[,.;?!\n]))/giu, (whole, who: string) => (fold(who).split(" ").some((word) => mayTurn(word) || NOWHERE.has(word) || knownAs(word)) ? whole : " "));
   const long = /\S{40,}/.exec(rest);
   if (long) return [long[0]];
   // Read as one of our names, run together or misspelled.
@@ -171,9 +175,11 @@ function unsure(line: string, tokens: Token[]): string[] {
   return unsureWords(asked, (word) => KNOWN.has(word) || read.has(word) || OURS.has(word) || FOR_WHOM.has(word) || isPlain(word), splitOrder(asked, { names: PRINTED }), (part) => namedIn(tokensOf(part)).length > 0);
 }
 /** What we publish about ourselves, how people ask what's in something, and two everyday kinds of rice. None of these can turn a sentence around. */
-const OURS = new Set("pacific grocers export exports exporting freight cargo sea air contain contains containing still til everything something yo jasmine calrose".split(" "));
+const OURS = new Set("pacific grocers export exports exporting freight cargo sea air contain contains containing til everything something yo jasmine calrose".split(" "));
+/** The start of an order, or of a question about one. */
+const ORDERS = /^\s*(?:(?:and|so|ok|okay|pls|please|just|i|we|u|you|can|could|would|may|hi|hey)\s+)*(?:\d|(?:a|half a|one|two|three|four|five|six|ten) (?:case|cases|cs|pallet|dozen)|need|want|wanna|get|got any|any|order|looking for|send|bring|add|have any|do (?:you|u)|does|price|how (?:much|many)|lemme get|gimme)\b/i;
 /** "For the trash" and "for nobody" are no one's order. */
-const NOWHERE = new Set("nobody noone none now trash garbage bin dump birds dogs rats pigs landfill us me reasons reason rash heartburn allergy allergies good".split(" "));
+const NOWHERE = new Set("nobody noone none now others other trash garbage bin dump birds dogs rats pigs landfill us me reasons reason rash heartburn allergy allergies good".split(" "));
 /** Who it's for, what for, and how it gets there: the things a buyer on an island names beside an item. Things and places only, never a word for what they think of it. */
 const FOR_WHOM = new Set(
   ("typhoon typhoons hurricane storm supplies supply stocking kit kits emergency shipment shipments shipping expiration expiry program programs project sari station stations apartment apartments condo condos villa villas barracks dorm dorms golf course courses football soccer softball baseball basketball volleyball league camping camp camps hike hiking race marathon " +
@@ -186,7 +192,10 @@ const PLAIN_ASKING = [
   /^((?:we(?:['’]re)? |i(?:['’]m)? )?(?:(?:ran |run |running )?(?:out of|low on)|need)\b[^,;.\n]*) again\b/gi,
   /\b(?:running low on|running low|low on|ran out of|run out of|running out of|out of)\b/gi,
   /\banything (?:from|by|in|with)\b/gi,
-  /\blet (?:me|us) know (?:when|if|how|what)\b|\bhow long (?:do|does|can|will) (?:you|it|they|we|i) (?:keep|last)\b|\bgas stations?\b|\bput (?:me|us) down for\b|\bstanding orders?\b|\bhoping (?:to get|for)\b|\bplace an? order\b|\bchecking on\b|\bwondering (?:about|if)\b|\bi heard you (?:carry|have|sell)\b|\bgo through(?= \d)/gi,
+  /\blet (?:me|us) know (?:when|if|how|what)\b|\bhow long (?:do|does|can|will) (?:you|it|they|we|i) (?:keep|last)\b|\bgas stations?\b|\bput (?:me|us) down for\b|\bstanding orders?\b|\bhoping (?:to get|for)\b|\bplace an? order\b|\bsorry (?:to (?:bug|bother|text|ask)(?: you)?|for the late (?:text|message|notice))\b|\b(?:swing|swinging|running|run|stop|stopping|pass|passing) by\b|\brunning (?:to|late)\b|\bwhat['’]?s the ticket\b|\bsqueeze (?:in|me in|us in)\b|\b(?:is|are) turning(?= \d)|\bheads up\b|\bin a bit\b|\bjust checking\b|\bhook (?:me|us) up with\b|\bcar ?wash\b|\bdrop (?:off )?(?=\d)|\bsaw (?:you(?:r|rs)?|ur) (?:ad|ads|post|posts|flyer|booth|promo)\b|\b(?:ad|ads) for\b|\bwe can use\b|\bany chance (?=(?:you|u|ya|yall|we|i) (?:have|got|can|could|get|carry|sell)\b)|\bset aside(?= \d)|\b(?:still )?waiting (?:on|for)\b|\bcrazy (?:about|for)\b|\bran thru\b|\bco-?op\b|\bhold on\b(?= (?:let|a sec|one sec))|\bleaving (?=(?:on |this |next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|today|tomorrow|tonight)|\bright (?:number|place|office|person) (?:for|to)\b|\blookin\b|\blooking for a\b|\bdo (?:you|u|ya|yall|you guys) still(?= (?:have|got|carry|sell|stock)\b)|\bwhatever(?= [^,;.\n]{0,30}\byou have\b)/gi,
+  // "Hey, it's Rose from the corner store"
+  /\b(?:it['’]?s|this is|i['’]?m|its me)\s+[\p{L}'’]+(?=\s+(?:from|at|with|over at|again|here)\b)/giu,
+  /\bplace an? order\b|\bchecking on\b|\bwondering (?:about|if)\b|\bi heard you (?:carry|have|sell)\b|\bgo through(?= \d)/gi,
   // "Do the Armour cans have pull tops", "does treet need refrigeration": a question about it, whatever it asks after.
   new RegExp(String.raw`^\s*(?:do|does|is|are|will|can)\s+(?:the |your |those |these )?(?:${VOCABULARY.join("|")})\b[^,;.\n]{0,40}?\s(?:have|need|come|require|include)\b(?! to\b| no\b)[^,;.\n]*\??\s*$`, "gi"),
   /\b(?:have|got)( [^,;.\n]{1,40}?) left\b(?=\s*(?:$|[?,;.\n]))/gi,
@@ -220,7 +229,7 @@ const refusedSize = (token: Token) => token.refused === true && ((token.amount !
 /** Whether a package they turned down is this item's. */
 const packedAs = (item: PublishedItem, { amount, words }: Token) => (amount ? agrees(item, amount) : comesIn(words[0])?.(item) === true);
 
-const JOINS = /^(?:and|or|nor|plus|[&+/])$/i;
+const JOINS = /^(?:and|n|nd|or|nor|plus|[&+/])$/i;
 
 type Role = "filler" | "neutral" | "amount" | "break" | "known" | "context" | "unknown";
 interface Token {
@@ -275,6 +284,8 @@ function tokensOf(line: string): Token[] {
     }
     const token = tokens[i];
     const word = open(i);
+    // "Treet n vienna", but not "n beef stew", which may turn into a "no".
+    if (word === "n" && (i === 0 || tokens[i - 1]?.role === "break")) continue;
     if (token && word) Object.assign(token, roleOf(word, i === unfinished));
     // A lone "%" or "@" has no word in it, so it doesn't change what they named.
     else if (token?.role === "unknown") token.role = "context";
@@ -611,7 +622,6 @@ function guessFor(typed: string, rested: boolean): Answer {
   return items.length > 1 ? { kind: "many", items, asks: named.length, also: [] } : { kind: "found", items };
 }
 const MISREAD: Said = { lead: "We may have read that wrong, so we haven’t guessed.", more: "", ask: "Ask my question" };
-export const SHOW_GUESS = "Show what we matched";
 /** The answer as it stands on the page: our guess, once they've tapped to see it for these same words. */
 export const opened = (answer: Answer, open: boolean): Answer => (open && answer.kind === "question" && answer.guess ? answer.guess : answer);
 const NOT_SHOWN: Said = { lead: "Only eleven of our 5,000+ products are shown here.", more: "Ask us about it." };
@@ -666,8 +676,6 @@ export function movedOn(text: string, id: string): boolean {
   return goods.length > 0 && !named.some((run) => run.items.some((item) => item.id === id)) && !itemsFor(new Set(goods.flatMap((token) => token.words))).some((item) => item.id === id);
 }
 
-export const nameOf = (item: PublishedItem) => `${item.brand} ${item.short}`;
-
 /** "Armour Potted Meat in a 3 oz can". */
 function featuredAs(items: PublishedItem[], asks = 1): string {
   const [first] = items;
@@ -682,6 +690,8 @@ function featuredAs(items: PublishedItem[], asks = 1): string {
 /** All they wrote is the name of a thing: "bleach", "calrose rice". No amount, no "no", nothing asked. */
 function justNamed(typed: string): boolean {
   const { tokens } = requestIn(typed);
+  const latin = /\p{Script=Latin}/u.test(typed);
+  if (latin && /(?!\p{Script=Latin})\p{L}/u.test(typed)) return false;
   return typed.trim().length <= 22 && tokens.length > 0 && tokens.length < 4 && tokens.every((t) => !t.refused && (t.role === "known" || t.role === "unknown") && /^[\p{L}\p{M}'’-]+$/u.test(t.typed)) && !/\n/.test(typed.trim());
 }
 /** The button that sends what they wrote. It names a thing only when there's nothing else to it, and the tag never says "Ask us" twice. */
@@ -692,9 +702,8 @@ export function askLabel(answer: Answer, typed: string): string {
   if (answer.kind === "question" && answer.said.ask) return answer.said.ask;
   if (answer.kind === "question" && answer.aside && answer.said !== CANT_TELL) return /\bask us\b/i.test(sentence(wordsFor(answer))) ? "Ask my question" : "Ask us";
   if (!justNamed(typed) && typed.trim().split(/\s+/).length < 3) return "Ask my question";
-  return justNamed(typed) && !(answer.kind === "question" && answer.said === CANT_TELL) ? `Ask about ${typed.trim().replace(/\s+/g, " ")}` : "Ask about my whole request";
+  return justNamed(typed) && !(answer.kind === "question" && (answer.said === CANT_TELL || answer.said === LEAVE_OUT)) ? `Ask about ${typed.trim().replace(/\s+/g, " ")}` : "Ask about my whole request";
 }
-export const AS_TYPED = "Your question goes as you typed it.";
 
 export interface Words {
   /** Said just ahead of the names: "We’ve featured". */

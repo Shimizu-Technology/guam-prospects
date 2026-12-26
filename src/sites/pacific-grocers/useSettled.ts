@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { pauseFor } from "./answer";
+import { reading } from "./reading";
 
 /** Settles a value, so a screen reader hears the answer once the typing stops. */
 export function useSettled<T>(value: T, ms = 700): T {
@@ -20,7 +20,7 @@ export function useHeard(typed: string, given = ""): string {
   if (heard !== typed && (!typed || typed === given)) setHeard(typed);
   useEffect(() => {
     if (!typed) return;
-    const id = window.setTimeout(() => setHeard(typed), pauseFor(typed));
+    const id = window.setTimeout(() => setHeard(typed), reading().pauseFor(typed));
     return () => window.clearTimeout(id);
   }, [typed]);
   return typed ? heard : "";

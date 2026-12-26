@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { movedOn } from "./answer";
 import { follow, messageFor, withoutItem, withoutOurs, type AskDraft } from "./ask";
 import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
 import { useSettled } from "./useSettled";
-import { officeFor } from "./words";
+import { officeFor } from "./places";
+import { reading } from "./reading";
 
 const EXAMPLE = "Do you have Armour Beef Stew in stock? How much is a case?";
 
@@ -65,7 +65,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   }
   // "No bleach, just paper towels" after tapping Clorox: ask whether it still belongs, and leave it to them.
   const theirs = useSettled(plain ? withoutOurs(text, ours, plain.length) : text, 500);
-  const unsure = !off && opened.item !== undefined && theirs !== (opened.question ?? "") && movedOn(theirs, opened.item);
+  const unsure = !off && opened.item !== undefined && theirs !== (opened.question ?? "") && reading().movedOn(theirs, opened.item);
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);

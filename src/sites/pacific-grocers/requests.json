@@ -633,7 +633,7 @@
     ["$20 treet", "closest", "treet"],
     ["do you accept EBT", "question", "", "We don’t have that answer here. Ask us."],
     ["do you take visa?", "question", "", "We don’t have that answer here. Ask us."],
-    ["i want to sell you armour treet", "found", "treet"],
+    ["i want to sell you armour treet", "question", "", "We may have read that wrong, so we haven’t guessed."],
     ["2 cases treet by friday under $40, no pork, rice too", "question", "", "We can’t tell from here. Ask us."],
     ["allergic to peanuts, need 10 lb rice and 3 cs mango by 12/31", "question", "", "We can’t tell from here. Ask us."],
     ["is the beef stew gluten free", "question", "", "We can’t tell from here. Ask us."],

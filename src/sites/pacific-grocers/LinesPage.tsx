@@ -4,8 +4,9 @@ import { Art } from "./Art";
 import { Answered, kept, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { askAsWritten, askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
-import { alsoSaid, answerTo, AS_TYPED, askLabel, opened, rulesOut, sentence, SHOW_GUESS, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
-import { BRAND_GROUPS, type PublishedItem } from "./data";
+import { type Answer } from "./answer";
+import { AS_TYPED, BRAND_GROUPS, SHOW_GUESS, type PublishedItem } from "./data";
+import { loadReading, UNREAD, useReading } from "./reading";
 import { rowHeight, SOLO } from "./sizes";
 
 const BRAND_FILTERS = ["All", "Armour", "AriZona", "Clorox"] as const;
@@ -76,6 +77,8 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const given = searchParams.get("q") ?? "";
   const [query, setQuery] = useState(given);
   const [reached, setReached] = useState(false);
+  const read = useReading(reached || query !== "");
+  const { alsoSaid, answerTo, askLabel, opened, rulesOut, sentence, spokenFor, stillTrue, wordsFor } = read;
   // Back, Forward and the brand buttons all arrive as a new entry, and the line follows its address.
   const [entry, setEntry] = useState(key);
   if (entry !== key) {
@@ -90,9 +93,9 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   // Our guess at a sentence we weren't sure of comes out only on a tap, and only for those words.
   const [openFor, setOpenFor] = useState("");
   if (openFor && openFor !== wanted) setOpenFor("");
-  const last = useMemo(() => opened(answerTo(heard, heard === given.trim() || (rested && heard === wanted)), openFor === heard), [heard, wanted, rested, given, openFor]);
+  const last = useMemo(() => opened(answerTo(heard, heard === given.trim() || (rested && heard === wanted)), openFor === heard), [answerTo, opened, heard, wanted, rested, given, openFor]);
   // The moment the words change, what's showing goes unless it still answers them.
-  const answer = useMemo(() => (heard === wanted ? last : (stillTrue(last, wanted) ?? WAITING)), [last, heard, wanted]);
+  const answer = useMemo(() => (heard === wanted ? last : (stillTrue(last, wanted) ?? WAITING)), [stillTrue, last, heard, wanted]);
   const searching = wanted !== "";
   // "No beef stew", then Armour: the line stays with the brand, so what they ruled out never comes back.
   const holding = searching && rulesOut(wanted);
@@ -123,6 +126,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     onAsk(draft);
   };
   function write(value: string) {
+    void loadReading();
     setQuery(value);
     if (!value.trim()) keep("");
   }
@@ -148,7 +152,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   }, [heard]);
 
   const shelves = BRAND_GROUPS.filter((group) => brand === "All" || group.brand === brand);
-  const said = answer.kind === "writing" ? { before: "", lead: "", more: heard === wanted ? "Keep writing, or ask us." : "Looking along the shelf…" } : wordsFor(answer);
+  const said = answer.kind === "writing" ? { before: "", lead: "", more: heard === wanted && read !== UNREAD ? "Keep writing, or ask us." : "Looking along the shelf…" } : wordsFor(answer);
   const together = answer.kind === "many" && answer.asks > 1;
   const published = answer.kind === "closest" ? answer.said : null;
   // Some of a longer order is here. The strip says how much of it, and what isn't.

@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { answerTo, askLabel, isQuestion, opened, pictureFor, sameAnswer, SHOW_GUESS, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
+import { type Answer } from "./answer";
 import { Art } from "./Art";
 import { Shelf, type TagState } from "./Shelf";
 import { Answered, WritingLine } from "./Tag";
 import { askFor, askForAnother, type AskDraft } from "./ask";
-import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, telHref, type PublishedItem } from "./data";
+import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, SHOW_GUESS, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
+import { officeFor } from "./places";
+import { loadReading, reading, UNREAD, useReading } from "./reading";
 import { STACKED } from "./sizes";
 import { useHeard, useSettled } from "./useSettled";
 import { WarehouseFallback } from "./WarehouseFallback";
-import { officeFor } from "./words";
 
 const BASE = "/pacific-grocers";
 
@@ -32,7 +33,7 @@ function headingFor(state: TagState, answer: Answer, written: string): string {
   if (state === "found") return "Is this it?";
   if (state === "many" && answer.kind === "many" && answer.asks === 1) return `${COUNTS[answer.items.length] ?? answer.items.length} items`;
   if (state === "closest" && answer.kind === "closest" && !answer.said) return "The closest";
-  if (state === "closest" || (state === "asking" && isQuestion(written))) return "You asked";
+  if (state === "closest" || (state === "asking" && reading().isQuestion(written))) return "You asked";
   return "What ran out?";
 }
 
@@ -49,6 +50,8 @@ function stateFor(answer: Answer, arrived: boolean): TagState {
 export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const [written, setWritten] = useState(lastWritten);
   const [focused, setFocused] = useState(false);
+  const read = useReading(focused || written !== "");
+  const { answerTo, askLabel, opened, pictureFor, sameAnswer, spokenFor, stillTrue, wordsFor } = read;
   const status = useWarehouseStatus();
   const navigate = useNavigate();
 
@@ -58,13 +61,13 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   // Our guess at a sentence we weren't sure of comes out only on a tap, and only for those words.
   const [openFor, setOpenFor] = useState("");
   if (openFor && openFor !== wanted) setOpenFor("");
-  const settled = useMemo(() => opened(answerTo(heard, rested && heard === wanted), openFor === heard), [heard, wanted, rested, openFor]);
+  const settled = useMemo(() => opened(answerTo(heard, rested && heard === wanted), openFor === heard), [answerTo, opened, heard, wanted, rested, openFor]);
   const next = "items" in settled ? pictureFor(settled.items) : null;
   const likely = useMemo(() => {
     if (next || wanted.length < 3) return next;
     const now = answerTo(wanted);
     return pictureFor("items" in now ? now.items : now.kind === "writing" ? now.likely : []);
-  }, [next, wanted]);
+  }, [answerTo, pictureFor, next, wanted]);
   const [arrived, setArrived] = useState<string[]>([]);
   const onArrive = useCallback((id: string) => setArrived((ids) => (ids.includes(id) ? ids : [...ids, id])), []);
 
@@ -75,7 +78,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   if (!wanted) {
     if (held) setHeld(null);
   } else if (ready && (held?.text !== heard || !sameAnswer(held.answer, settled))) setHeld({ text: heard, answer: settled });
-  const stands = useMemo(() => held && (held.text === wanted ? held.answer : stillTrue(held.answer, wanted)), [held, wanted]);
+  const stands = useMemo(() => held && (held.text === wanted ? held.answer : stillTrue(held.answer, wanted)), [stillTrue, held, wanted]);
   const answer: Answer = stands ?? (heard === wanted ? settled : { kind: "writing", likely: [] });
   const picture = "items" in answer ? pictureFor(answer.items) : null;
   const state: TagState = wanted ? stateFor(answer, picture !== null && arrived.includes(picture)) : "empty";
@@ -101,6 +104,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   }, [focused, state]);
 
   function write(value: string) {
+    void loadReading();
     lastWritten = value;
     setWritten(value);
   }
@@ -134,7 +138,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                   <b>Free local delivery anywhere on Guam, emergency runs included.</b> Wholesale food and supplies for stores, restaurants and hotels. Exports to {formatList(EXPORT_ISLANDS)}.
                 </p>
               )}
-              {state === "writing" && <p>Keep writing. We’ll look along the shelf.</p>}
+              {state === "writing" && <p>{read === UNREAD ? "Looking along the shelf…" : "Keep writing. We’ll look along the shelf."}</p>}
               {state === "looking" && <p>Looking along the shelf…</p>}
               {(state === "found" || state === "many" || state === "closest" || state === "asking") && <Answered words={said} />}
             </div>

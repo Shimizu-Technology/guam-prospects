@@ -1,7 +1,7 @@
 import { fold } from "../../kit/search.ts";
-import { answerTo, gapTo, isAside, nameOf } from "./answer.ts";
-import { type BranchInfo, type PublishedItem } from "./data.ts";
-import { officeFor } from "./words.ts";
+import { nameOf, type BranchInfo, type PublishedItem } from "./data.ts";
+import { officeFor } from "./places.ts";
+import { reading } from "./reading.ts";
 
 /**
  * Writes the message. What the buyer typed is the question, exactly, every time and every way in. Our own plain
@@ -27,7 +27,7 @@ export interface AskDraft {
 const plainName = (item: PublishedItem, typed: string) => (!typed.trim() || fold(typed).split(" ").includes(item.brand.toLowerCase()) ? nameOf(item) : item.short);
 /** The item they picked, and what's different about ours when we could only come close. */
 function rowsFor(item: PublishedItem, typed: string): AskDraft["about"] {
-  const { near, size } = gapTo(typed, item);
+  const { near, size } = reading().gapTo(typed, item);
   return [[near ? "Closest item shown" : "Item", plainName(item, typed)], ...(size ? [["Closest size shown", size] satisfies [string, string]] : [])];
 }
 
@@ -40,6 +40,7 @@ const inStock = (item: PublishedItem) => `Do you have ${nameOf(item)} in stock? 
  * a row only when a single item answers every word they wrote.
  */
 export function askFor(typed: string, item?: PublishedItem): AskDraft {
+  const { answerTo, isAside } = reading();
   const answer = answerTo(typed, true);
   const about = item ?? (answer.kind === "found" ? answer.items[0] : undefined);
   const plain = about && inStock(about);

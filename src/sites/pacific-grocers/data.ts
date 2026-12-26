@@ -186,3 +186,7 @@ export function telHref(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   return `tel:+1${digits}`;
 }
+
+export const nameOf = (item: PublishedItem) => `${item.brand} ${item.short}`;
+export const AS_TYPED = "Your question goes as you typed it.";
+export const SHOW_GUESS = "Show what we matched";
