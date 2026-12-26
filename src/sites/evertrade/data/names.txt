@@ -71,15 +71,15 @@
 69|plates|Plastic fork, white||1,000 per case (10 bags of 100)|Medium weight|
 70|plates|Plastic spoon, white||1,000 per case (10 bags of 100)|Medium weight|
 71|pans|Aluminum oval pan||50 per case||
-72|pans|Aluminum pan, half, shallow|Half|100 per case||
-73|pans|Aluminum pan, half, medium|Half|100 per case||
-74|pans|Aluminum oval pan||25 per case||
-75|pans|Aluminum pan, full, medium|Full|50 per case||
-76|pans|Aluminum pan, half, deep, Prestige|Half|100 per case||
-77|pans|Aluminum pan, full, deep|Full|50 per case||
-78|pans|Aluminum pan, half, deep, Western|Half|100 per case||
+72|pans|Aluminum pan, half, shallow|Half|Sold each, 100 per case||
+73|pans|Aluminum pan, half, medium|Half|Sold each, 100 per case||
+74|pans|Aluminum oval pan||Sold each, 25 per case||
+75|pans|Aluminum pan, full, medium|Full|Sold each, 50 per case||
+76|pans|Aluminum pan, half, deep, Prestige|Half|Sold each, 100 per case||
+77|pans|Aluminum pan, full, deep|Full|Sold each, 50 per case||
+78|pans|Aluminum pan, half, deep, Western|Half|Sold each, 100 per case||
 79|pans|Aluminum rectangle roaster|2/3|50 per case||
-80|pans|Aluminum pan cover, full|Full|50 per case||
+80|pans|Aluminum pan cover, full|Full|Sold each, 50 per case||
 81|bags|Trash bag, biodegradable, black, 16 mic|33 gal|250 per case|33 × 40″|
 82|bags|Trash bag, biodegradable, natural, 16 mic|33 gal|250 per case|33 × 40″|
 83|bags|Trash bag, biodegradable, black, 16 mic|12–16 gal|500 per case|24 × 33″|
@@ -205,7 +205,7 @@
 203|tumblers|Tumbler, Cambro Laguna, clear|12 oz|Sold each, 36 per case||
 204|tumblers|Tumbler, Cambro, blue|16 oz|Sold each, 72 per case||
 205|tumblers|Tumbler, Cambro, ruby red|16 oz|Sold each, 72 per case||
-206|pans|Aluminum pan, full, shallow|Full|50 per case||
+206|pans|Aluminum pan, full, shallow|Full|Sold each, 50 per case||
 207|bags2|White paper bag|#2|500 per pack||
 208|bags2|White paper bag|#4|500 per pack||
 209|bags2|White paper bag|#6|500 per pack||

@@ -35,7 +35,7 @@ export function GlassBench() {
   useLayoutEffect(() => {
     // A phone starts with the chosen glass in the middle.
     center(chosen, "auto");
-    // Only on arrival. Picking a glass scrolls by itself.
+    // Only on arrival. Choosing a glass centers it too.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   function pick(index: number) {
@@ -79,7 +79,7 @@ export function GlassBench() {
                 aria-checked={i === chosen}
                 tabIndex={i === chosen ? 0 : -1}
                 aria-label={`${one.size ?? "Ounces not listed"}, ${one.title}`}
-                onClick={() => pick(i)}
+                onClick={() => choose(i)}
                 style={{ width: `calc(var(--g) * ${g.slot + 26})` }}
               >
                 <svg viewBox={`${-(g.slot + 26 - g.art.width) / 2} ${-TALL} ${g.slot + 26} ${TALL + 1}`} aria-hidden="true">

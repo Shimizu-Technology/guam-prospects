@@ -470,8 +470,10 @@
     font-size: 0.875rem;
     line-height: 1.3;
     color: var(--ink-2);
+    /* "Sold each," then "50 per case" under it, until one line has room for both. */
     & span {
-      display: none;
+      display: block;
+      text-wrap: balance;
     }
   }
   & .row[data-nosize] {
@@ -1688,19 +1690,34 @@
 
   /* ---------- Sizes ---------- */
   & .sizes-head {
-    padding-block: 34px 22px;
-    & nav {
+    padding-block: 34px 18px;
+  }
+  & .jump {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--white);
+    border-bottom: 1.5px solid var(--ink);
+    & .wide {
       display: flex;
-      flex-wrap: wrap;
-      gap: 0 22px;
-      margin-top: 12px;
-      & a {
-        display: inline-flex;
-        align-items: center;
-        min-width: 44px;
-        min-height: 44px;
-        font-weight: 600;
+      justify-content: space-between;
+    }
+    & a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      font-weight: 600;
+      text-decoration: none;
+      &[aria-current] {
+        box-shadow: inset 0 -4px 0 var(--amber);
       }
+    }
+    /* What a link or the Tab key brings up stops below the bar. */
+    & ~ section {
+      /* The page already stops links 76px short of the top, for sites with a fixed header. This bar is 46. */
+      scroll-margin-top: -34px;
     }
   }
   & .measure {
@@ -2987,6 +3004,10 @@
     & .sizes-head {
       padding-block: 56px 28px;
     }
+    & .jump .wide {
+      justify-content: flex-start;
+      gap: 40px;
+    }
     & .measure {
       padding-block: 80px 88px;
     }
@@ -3199,7 +3220,11 @@
     & a {
       text-decoration: none;
     }
-    & :is(.top, .lineup, .foot-rule, .foot-where, .chart-close, .chart-head p:not(.chart-from), .chart-head .button, .chart-parts, .entry-ask, .pack, .chart-end, .chart-named-head p, .chart-rim h3, .chart-dial p small) {
+    & :is(:focus, :focus-visible) {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    & :is(.top, .jump, .lineup, .foot-rule, .foot-where, .chart-close, .chart-head p:not(.chart-from), .chart-head .button, .chart-parts, .entry-ask, .pack, .chart-end, .chart-named-head p, .chart-rim h3, .chart-dial p small) {
       display: none;
     }
     & .chart {

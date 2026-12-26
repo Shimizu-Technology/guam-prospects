@@ -153,7 +153,11 @@ export function Row({
       {pack && (
         <span className="row-pack">
           {sold}
-          {rest.length > 0 && <span>, {rest.join(", ")}</span>}
+          {rest.length > 0 && (
+            <>
+              , <span>{rest.join(", ")}</span>
+            </>
+          )}
         </span>
       )}
       {note && <span className="row-note">{note}</span>}

@@ -127,7 +127,7 @@ check("32 oz clear cup lid", { found: L107, near: "", says: "Do you have C-KC107
 for (const oz of [12, 16, 20]) for (const word of ["hot", "coffee", "paper"]) check(`${oz}oz ${word} cup lid`, { found: HOT90, near: "", says: `for ${oz} oz ${word} cups`, never: /24 oz/ });
 for (const word of ["hot", "coffee", "paper"]) {
   check(`8 oz ${word} cup lid`, { found: "C-KDL508", says: `for 8 oz ${word} cups` });
-  check(`24 oz ${word} cup lid`, { found: "", near: HOT90, says: `24 oz ${word} cup lid`, head: /^No lid is confirmed for a 24 oz/, never: /C-KDL508/ });
+  check(`24 oz ${word} cup lid`, { found: "", near: HOT90, says: `24 oz ${word} cup lid`, head: /^No lid is listed for a 24 oz/, never: /C-KDL508/ });
 }
 check("12 oz foam cup lid", { found: "12SL(L12STL)", says: "for 12 oz foam cups" });
 check("16 oz styrofoam cup lid", { found: "16SL", says: "for 16 oz styrofoam cups" });
@@ -174,7 +174,7 @@ check("16 oz coffee lid", { found: HOT90, says: "for 16 oz coffee cups", never: 
 check("16 oz dome lid", { found: `${DOME98} ${HOT90}`, says: "C-KDL626 for 16 oz cups", never: /12–14 oz/ });
 check("24 oz dome lid", { found: DOME98, near: HOT90, says: "for 24 oz cups" });
 check("12 oz dome lid", { found: HOT90, near: DOME98, says: "for 12 oz cups" });
-check("C-KC12 dome lid", { found: "", near: DOME98, says: ["Which dome lid fits C-KC12"], head: /No dome lid is confirmed for C-KC12/ });
+check("C-KC12 dome lid", { found: "", near: DOME98, says: ["Which dome lid fits C-KC12"], head: /No dome lid is listed for C-KC12/ });
 check("KC626TS", { found: "C-KC626TS", says: "C-KC626TS" });
 check("H662TS", { found: CLEAR92 });
 check("20 ounce iced coffee cup lid", { found: `${FLAT98} ${DOME98}`, says: "for 20 oz iced coffee cups" });
@@ -290,6 +290,18 @@ check("ketchup", { found: "", near: "1100 2101", says: "ketchup" });
 
 /* ---------- 7. Things that aren't on the list ---------- */
 // A word the list doesn't say is never passed off as a match, and what's offered is the nearest one listed.
+/** The question sent about the first thing offered as close. */
+function asks(query, want) {
+  count += 1;
+  const answer = search(query);
+  const question = askFor(answer.near[0], answer).question ?? "";
+  if (question !== want) wrong.push(`${query}: asks "${question}", not "${want}"`);
+}
+asks("compostable cups", "Is there a compostable version of C-KC9? What does it cost?");
+asks("is there a compostable cup", "Is there a compostable cup? The closest I found is C-KC9.");
+asks("compostable plate", "Is KE-BPR06-1C compostable? What does it cost?");
+for (const cup of ["6SJ12", "4FC6", "8FC20", "12FC20", "16FC20", "32FC48"]) check(`${cup} lid`, { found: "", head: new RegExp(`^No lid is listed for ${cup}$`), says: cup });
+for (const pan of ["5110", "5120AP", "5130AP", "5000AP", "5112", "5122AP", "5132PSS", "5132AP", "5248-25"]) check(pan, { found: pan, says: /Sold as: Sold each, (25|50|100) per case/ });
 check("paper bowl lid", { found: "", near: "BL22CL BL32CL" });
 check("bowl lid", { found: "BL22CL BL32CL" });
 check("heavy duty forks", { found: "", near: "U2005W_UPC ..." });

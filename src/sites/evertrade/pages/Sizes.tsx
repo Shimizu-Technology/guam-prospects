@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { bagGap, codeOf, item, ITEMS, packOf, subjectOf, useAsk, variantOf, type Item } from "../lib";
 import { BagNest, BoardNest, BoxNest } from "../Nest";
@@ -220,7 +220,7 @@ function Pans() {
         <p className="fine">
           A dash means that size isn't on Evertrade's list.
         </p>
-        <h3 className="foil-head" id="foil">Aluminum pans, by the case</h3>
+        <h3 className="foil-head" id="foil">Aluminum pans</h3>
         <ul className="rows two">
           {foil.map((p) => (
             <ItemRow key={p.id} one={p} size={p.size ?? "Oval"} name={p.size ? p.title.replace(/^Aluminum (pan, (full|half), |pan |rectangle )/, "").replace(", full", "").replace(/^./, (c) => c.toUpperCase()) : "Pan"} />
@@ -337,21 +337,52 @@ function Boards() {
   );
 }
 
+const SECTIONS = [
+  ["bags", "Bags"],
+  ["boxes", "Boxes"],
+  ["pans", "Pans"],
+  ["dishers", "Dishers"],
+  ["boards", "Boards"],
+] as const;
+
+/** One line of links that stays at the top of a long page and marks the section in view. */
+function Jump() {
+  const [here, setHere] = useState("");
+  useEffect(() => {
+    const inView = new Set<string>();
+    // The section crossing a line a third of the way down is the one being read.
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) if (isIntersecting) inView.add(target.id); else inView.delete(target.id);
+        setHere(SECTIONS.find(([id]) => inView.has(id))?.[0] ?? "");
+      },
+      { rootMargin: "-33% 0px -66% 0px" },
+    );
+    for (const [id] of SECTIONS) watch.observe(document.getElementById(id)!);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <nav className="jump" aria-label="On this page">
+      <div className="wide">
+        {SECTIONS.map(([id, name]) => (
+          <Link key={id} to={`#${id}`} replace aria-current={here === id ? "true" : undefined}>
+            {name}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 export function Sizes() {
   return (
     <>
       <div className="sizes-head">
         <div className="wide">
           <h1>Sizes, measured</h1>
-          <nav aria-label="On this page">
-            <Link to="#bags">Trash bags</Link>
-            <Link to="#boxes">Takeout boxes</Link>
-            <Link to="#pans">Pans</Link>
-            <Link to="#dishers">Dishers</Link>
-            <Link to="#boards">Cutting boards</Link>
-          </nav>
         </div>
       </div>
+      <Jump />
       <Bags />
       <Boxes />
       <Pans />

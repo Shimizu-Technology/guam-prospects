@@ -331,7 +331,7 @@ function read(query: string): Ask {
   if (bare) core = bare;
   const sentence = /^(?:can|could|do|does|is|are|what|when|where|how|who|will|which|why|would|should|did)\b/i.test(core) || core.split(" ").length > 9;
   const withLid = /\b(?:with|and|w\/|&|\+)\s*(?:matching |the )?(?:lids?|covers?|tops?)\b/i.test(core);
-  let text = core.replace(/\s*(?:\b(?:with|and)|w\/|&|\+)\s*(?:matching |the )?(?:lids?|covers?|tops?)\b/gi, " ");
+  let text = core.replace(/^(?:is|are) there (?:(?:a|an|any) )?/i, "").replace(/\s*(?:\b(?:with|and)|w\/|&|\+)\s*(?:matching |the )?(?:lids?|covers?|tops?)\b/gi, " ");
   text = text.replace(HOW_MANY, (all, at: number) => (/^\s*(each|ea|packs?|pcs?|pieces?)\s*$/i.test(all) && at === 0 ? all : " "));
   const pan = /\bpans?\b/i.test(text) && !/sheet|liner|parch|fry|dust/i.test(text);
   if (pan) for (const [word, part] of [["half", "1/2"], ["third", "1/3"], ["quarter", "1/4"], ["sixth", "1/6"], ["ninth", "1/9"]] as const) text = text.replace(new RegExp(`\\b${word}\\b`, "gi"), ` ${part} `);
@@ -692,7 +692,11 @@ export function askFor(one: Item, answer: Answer | null): Subject {
   const code = subject.rows.find(([label]) => label === "Code")?.[1];
   const lids = readLids(answer.core) === null && /\b(?:with|and|w\/|&|\+)\s*(?:matching |the )?(?:lids?|covers?|tops?)\b/i.test(answer.core) && fitOf(one.id);
   // "Can you fix my can opener?" is the question, whichever opener it's about.
-  const question = answer.go && found ? answer.about : written ?? (found ? (lids ? `Do you have ${code ?? "this"} and a lid that fits it? What do they cost?` : undefined) : answer.sentence ? `${answer.about} The closest I found is ${code ?? nameOf(one)}.` : `Do you carry ${quote(answer.core)}? The closest I found is ${code ?? nameOf(one)}. What does it cost?`);
+  // "Compostable cups": the cups are listed, so the question is about that version of them.
+  const quality = found ? undefined : /^(compostable|biodegradable|recyclable|recycled|heavy duty)$/i.exec(answer.missing)?.[0].toLowerCase();
+  const which = code ?? nameOf(one);
+  const version = quality && (quality !== "heavy duty" && /bagasse|paper|wooden|bamboo/i.test(one.title) ? `Is ${which} ${quality}? What does it cost?` : `Is there a ${quality} version of ${which}? What does it cost?`);
+  const question = version && !answer.sentence ? version : answer.go && found ? answer.about : written ?? (found ? (lids ? `Do you have ${code ?? "this"} and a lid that fits it? What do they cost?` : undefined) : answer.sentence ? `${answer.about} The closest I found is ${code ?? nameOf(one)}.` : `Do you carry ${quote(answer.core)}? The closest I found is ${code ?? nameOf(one)}. What does it cost?`);
   const dress = (to: Subject): Subject => {
     const next: Subject = { ...to, rows: [...to.rows], question: question ?? to.question };
     const said = canon([to.name, ...to.rows.map(([, value]) => value), next.question ?? "", one.size ?? ""].join(" "));

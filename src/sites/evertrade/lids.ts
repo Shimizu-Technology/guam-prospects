@@ -82,7 +82,7 @@ export interface LidAnswer {
   found: Item[];
   near: Item[];
   nearTitle?: string;
-  /** Said first when no lid is confirmed. */
+  /** Said first when no lid is listed. */
   head?: string;
   say?: string;
   /** The question for one lid, when the search says enough to write it. */
@@ -258,7 +258,7 @@ function forCup(query: LidQuery, cup: number): LidAnswer {
     found: yes.map(item),
     near: near.map(item),
     nearTitle: other ? `Other lids for ${code}` : fit.mm ? (near.some((id) => !FACT.get(id)!.mm) ? "Listed by ounces, with no rim. Ask if it fits" : `Same ${fit.mm} mm rim. Ask if ${near.length > 1 ? "they fit" : "it fits"}`) : "Same ounces. Ask if it fits",
-    head: yes.length ? undefined : `No ${style ? `${style} ` : ""}lid is confirmed for ${code}`,
+    head: yes.length ? undefined : `No ${style ? `${style} ` : ""}lid is ${near.some((id) => !FACT.get(id)!.mm && fit.mm) ? "confirmed" : "listed"} for ${code}`,
     say: !yes.length && ask.length ? `The list doesn't say ${ask.length > 1 ? "these fit" : "this fits"} ${code}.` : undefined,
     questions,
     about: `Which ${style ? `${style} ` : ""}lid fits ${named}? ${PRICE}`,
@@ -312,7 +312,8 @@ export function lidSearch(query: LidQuery): LidAnswer | null {
     return answer;
   }
   const what = [size, style, query.noun && query.noun.replace(/s$/, "")].filter(Boolean).join(" ");
-  answer.head = `No lid is confirmed for ${what || mm ? an(`${[size, query.noun.replace(/s$/, "") || (size ? "cup" : "")].filter(Boolean).join(" ")}${mm === undefined ? "" : `${size || query.noun ? " with " : ""}${size || query.noun ? an(`${mm} mm rim`) : `${mm} mm rim`}`}`.trim()) : "that"}`;
+  // C-KDL508 is listed for an 8 oz hot cup, only without a rim, so that one is unconfirmed, not unlisted.
+  answer.head = `No lid is ${open.size && [...open.keys()].every((id) => !FACT.get(id)!.mm) ? "confirmed" : "listed"} for ${what || mm ? an(`${[size, query.noun.replace(/s$/, "") || (size ? "cup" : "")].filter(Boolean).join(" ")}${mm === undefined ? "" : `${size || query.noun ? " with " : ""}${size || query.noun ? an(`${mm} mm rim`) : `${mm} mm rim`}`}`.trim()) : "that"}`;
   if (style && !open.size) answer.head = `No ${style} lid is listed for ${an([size, query.noun.replace(/s$/, "") || "cup"].filter(Boolean).join(" "))}`;
   if (open.size) return answer;
   // Nothing at that size. The same kind of lid for other sizes can still help, under its own heading.

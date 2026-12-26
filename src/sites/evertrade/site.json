@@ -12,7 +12,7 @@
     "ink": "#2b0f08",
     "slate": "#e6ebef"
   },
-  "preloadFonts": ["national-park-latin-wght-normal"],
+  "preloadFonts": ["national-park-latin-wght-normal", "barlow-latin-600-normal", "barlow-latin-500-normal"],
   "imagery": {
     "hero": {
       "kind": "typographic",

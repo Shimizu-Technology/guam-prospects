@@ -126,8 +126,8 @@ function Bench() {
                 )}
                 {open.length > 0 && (
                   <>
-                    <h3>{cup && !yes.length ? <Tight>{`No confirmed lid for ${cup.size}`}</Tight> : cup ? <Tight>{`Not listed for the ${cup.size}`}</Tight> : "Lid to ask about"}</h3>
-                    {cup && <p className="cue">{`Same ${rim.mm} mm rim. Ask if ${open.length > 1 ? "they fit" : "it fits"}.`}</p>}
+                    <h3>{cup && !yes.length ? <Tight>{`No lid listed for ${cup.size}`}</Tight> : cup ? <Tight>{`Not listed for the ${cup.size}`}</Tight> : "Lid to ask about"}</h3>
+                    {cup && <p className="cue">{`Same ${rim.mm} mm rim. Ask to be sure.`}</p>}
                     <ul className="rows">{open.map(lidRow)}</ul>
                   </>
                 )}
