@@ -16,8 +16,10 @@ export const BROWNFAT = ink(["#6b3510", "#b06a24", "#dfa04a", "#f8d28a"], [0.24,
 export const PINK = ink(["#7c2a24", "#b9544a", "#db8272", "#efaa97"], [0.24, 0.5, 0.86], "#ffe3d6", 0.5);
 /** Smoked: black bark, brown beef, and the rosy ring between them. */
 export const BARK = ink(["#0d0605", "#1f100a", "#38200f", "#5a351b"], [0.3, 0.56, 0.86], "#c98a52", 0.5);
-export const BEEF = ink(["#4a2417", "#7d452c", "#a0633f", "#bd8459"], [0.24, 0.5, 0.86], "#ecc79c", 0.5);
-export const RING = ink(["#6b1f1f", "#a53c37", "#c25a50"], [0.24, 0.6]);
+export const BEEF = ink(["#411a10", "#743820", "#97522f", "#b56d3f"], [0.24, 0.48, 0.8], "#ecc79c", 0.5);
+/** Juice on a fresh cut: one light tone, in small strokes. */
+export const JUICE = ink(["#dba06a"], []);
+export const RING = ink(["#5e1c1a", "#93392f", "#b25543"], [0.24, 0.6]);
 
 export const RICE = ink(["#b79f7c", "#ddcbaa", "#f3e8d0", "#fffaf0"], [0.3, 0.52, 0.74]);
 export const PLATE = ink(["#c5b190", "#e6d8bc", "#fbf3e0"], [0.3, 0.55]);

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { draftOf, questionFor, rememberWho, type Ask, type Draft } from "./ask";
-import { useIsland, type Island } from "./island";
+import { draftOf, rememberWho, textOf, type Ask, type Draft } from "./ask";
+import { otherIsland, useIsland, type Island } from "./island";
 
 const ISLANDS: Island[] = ["Guam", "Saipan"];
 
@@ -23,14 +23,23 @@ function Field({ label, missing, children }: { label: string; missing: string | 
   );
 }
 
+export type Landing = "preview" | "item" | undefined;
+
 /** The one question form, the same in the sheet and on the Ask page. Nothing is sent. */
-export function QuestionForm({ draft, onDraft, fixed = false, onPreview }: { draft: Draft; onDraft: (next: Draft) => void; fixed?: boolean; onPreview: () => void }) {
+export function QuestionForm({ draft, onDraft, fixed = false, landing, onPreview }: { draft: Draft; onDraft: (next: Draft) => void; fixed?: boolean; landing?: Landing; onPreview: () => void }) {
   const [island, setIsland] = useIsland();
   const [tried, setTried] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const islandNote = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  // Back from the message lands on the button that opened it, not on the page.
+  useEffect(() => {
+    if (landing === "preview") button.current?.focus();
+    if (landing === "item") form.current?.querySelector("input")?.focus();
+  }, [landing]);
   const set = (change: Partial<Draft>) => onDraft({ ...draft, ...change });
-  const text = draft.text ?? questionFor(draft.item, island);
+  const text = textOf(draft);
+  const other = otherIsland(`${draft.item} ${text}`, island);
   const blank = (value: string) => tried && !value.trim();
 
   function submit(e: FormEvent) {
@@ -66,6 +75,11 @@ export function QuestionForm({ draft, onDraft, fixed = false, onPreview }: { dra
             Pick Guam or Saipan.
           </p>
         )}
+        {other && (
+          <p role="status" className="fs-missed">
+            Your message also says {other}.
+          </p>
+        )}
       </fieldset>
       <Field label="Your question" missing={blank(text) && "Write your question."}>
         {(state) => <textarea rows={3} required value={text} onChange={(e) => set({ text: e.target.value })} {...state} />}
@@ -77,7 +91,7 @@ export function QuestionForm({ draft, onDraft, fixed = false, onPreview }: { dra
         {(state) => <input type="text" required autoComplete="email" value={draft.reply} onChange={(e) => set({ reply: e.target.value })} {...state} />}
       </Field>
       <div className="kit-actions">
-        <button type="submit" className="kit-button">
+        <button ref={button} type="submit" className="kit-button">
           Preview message
         </button>
       </div>
@@ -99,7 +113,7 @@ export function Preview({ draft, onEdit, onDone, done }: { draft: Draft; onEdit:
       <p>
         <strong>Demo only. Nothing was sent.</strong> This is what sales would get:
       </p>
-      <p className="kit-message">{`About: ${draft.item}\nFor: ${island}\n\n${draft.text ?? questionFor(draft.item, island)}\n\n${draft.business} · ${draft.reply}`}</p>
+      <p className="kit-message">{`About: ${draft.item}\nFor: ${island}\n\n${textOf(draft)}\n\n${draft.business} · ${draft.reply}`}</p>
       <div className="kit-actions">
         <button type="button" className="kit-button" data-quiet="" onClick={onEdit}>
           Edit
@@ -115,13 +129,17 @@ export function Preview({ draft, onEdit, onDone, done }: { draft: Draft; onEdit:
 export function AskSales({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const [draft, setDraft] = useState(() => draftOf(ask));
   const [preview, setPreview] = useState(false);
+  const [landing, setLanding] = useState<Landing>();
   return (
-    <Sheet title={ask.title} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
+    <Sheet title={ask.title} onClose={onClose} step={preview} onStepBack={() => {
+        setPreview(false);
+        setLanding("preview");
+      }}>
       {preview ? (
         // The kit's own × knows how to leave through the browser history, so Done borrows it.
         <Preview draft={draft} done="Done" onEdit={() => window.history.back()} onDone={(b) => b.closest(".kit-panel")?.querySelector<HTMLButtonElement>(".kit-close")?.click()} />
       ) : (
-        <QuestionForm draft={draft} onDraft={setDraft} fixed={ask.item !== null} onPreview={() => setPreview(true)} />
+        <QuestionForm draft={draft} onDraft={setDraft} fixed={ask.item !== null} landing={landing} onPreview={() => setPreview(true)} />
       )}
     </Sheet>
   );

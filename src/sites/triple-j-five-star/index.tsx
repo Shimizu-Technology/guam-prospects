@@ -6,6 +6,7 @@ import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { ASK_ANYTHING, AskContext, useAsk, type Ask } from "./ask";
 import { AskSales } from "./AskSales";
 import { BASE, SERIES, SLUG } from "./data";
+import { heard } from "./island";
 import { AskPage } from "./pages/AskPage";
 import { CutsPage } from "./pages/Cuts";
 import { HomePage } from "./pages/Home";
@@ -87,7 +88,10 @@ const ICON = `data:image/svg+xml,${encodeURIComponent(
 
 export default function FiveStarSite() {
   const [ask, setAsk] = useState<Ask | null>(null);
-  const open = useCallback((next: Ask) => setAsk(next), []);
+  const open = useCallback((next: Ask) => {
+    if (next.island) heard(next.island);
+    setAsk(next);
+  }, []);
   const { pathname } = useLocation();
   useEffect(() => setAsk(null), [pathname]);
   useEffect(() => {

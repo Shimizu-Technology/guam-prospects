@@ -2,6 +2,7 @@ import { FACE, FAT, RAW } from "./inks.mjs";
 import { grindBump, grindSurface } from "./grind.mjs";
 import { locoMoco, locoRaw } from "./loco-moco.mjs";
 import { clamp, dot, ellipsoid, fbm, noise, norm, smax, smin, smoothstep } from "./math.mjs";
+import { marbling } from "./photo.mjs";
 import { ROASTS } from "./roasts.mjs";
 import { STEAKS } from "./steaks.mjs";
 
@@ -30,14 +31,16 @@ function loinBody([x, y, z]) {
 }
 const loinCut = ([x, y, z]) => (x - 1.02) * LOIN_FACE[0] + y * LOIN_FACE[1] + z * LOIN_FACE[2];
 /** One filet, cut from the head and leaning back against nothing in particular. */
-const FILET = { at: [1.62, -0.14, 0.62], n: norm([0.36, 0.72, 0.6]), r: 0.41, half: 0.15 };
+const FILET = { at: [1.53, -0.14, 0.66], n: norm([0.36, 0.72, 0.6]), r: 0.37, half: 0.15 };
 const FILET_U = norm([FILET.n[2], 0, -FILET.n[0]]);
 const FILET_V = [FILET.n[1] * FILET_U[2] - FILET.n[2] * FILET_U[1], FILET.n[2] * FILET_U[0] - FILET.n[0] * FILET_U[2], FILET.n[0] * FILET_U[1] - FILET.n[1] * FILET_U[0]];
 function filetSpace([x, y, z]) {
   const q = [x - FILET.at[0], y - FILET.at[1], z - FILET.at[2]];
   return [dot(q, FILET_U), dot(q, FILET_V), dot(q, FILET.n)];
 }
-const filetEdge = (u, v) => Math.hypot(u * 0.92, v * 1.04) - FILET.r - 0.05 * noise(u * 3 + 1, v * 3, 2) - 0.015 * Math.sin(Math.atan2(v, u) * 3);
+/** Not a disk: the big round muscle, and the smaller one that rides along its side. */
+const twoMuscles = (u, v, r) => smin(Math.hypot(u * 0.94 + 0.03, v * 1.05) - r, Math.hypot(u - r * 0.62, v + r * 0.66) - r * 0.4, 0.05) - 0.035 * noise(u * 3 + 1, v * 3, 2) - 0.012 * noise(u * 9, v * 9, 5);
+const filetEdge = (u, v) => twoMuscles(u, v, FILET.r);
 function filet(p) {
   const [u, v, w] = filetSpace(p);
   const d2 = filetEdge(u, v);
@@ -45,10 +48,20 @@ function filet(p) {
   const q = 0.055;
   return Math.hypot(Math.max(d2 + q, 0), Math.max(dy + q, 0)) + Math.min(Math.max(d2 + q, dy + q), 0) - q;
 }
-function grain(u, v, edge, seed) {
-  if (edge > -0.03 + 0.022 * noise(u * 9, v * 9, seed)) return { mat: 2, phi: edge * 60, tone: 0.98, wet: 0.3 };
-  const web = Math.abs(fbm(u * 6 + seed, v * 6, 4, 3)) < 0.02 + 0.012 * noise(u * 9, v * 9, 1) && noise(u * 5, v * 5, seed) > -0.25;
-  return { mat: web ? 2 : 1, hatch: 0, tone: 0.86, add: 0.2 * fbm(u * 5, v * 11, seed, 3), gloss: 26, wet: 0.45 };
+const eye = await marbling({ file: "ribeye.jpg", middle: [575, 425], radius: 235, lean: 52, white: 200 });
+/** A fresh face: fine flecks of fat from a real steak, fibers cut across, and a darker edge where it curves away. */
+function grain(u, v, edge, seed, size) {
+  const [c, s] = [Math.cos(seed), Math.sin(seed)];
+  const [a, b] = [(u * c - v * s) / size, (u * s + v * c) / size];
+  const rim = noise(Math.atan2(v, u) * 1.6 + seed, seed, 3);
+  if (edge > -0.012 - 0.03 * smoothstep(-0.15, 0.5, rim) + 0.012 * noise(u * 14, v * 14, seed)) return { mat: rim > -0.15 ? 2 : 0, tone: 0.95, hatch: 0, wet: 0.3 };
+  // The thin seam between the two muscles.
+  const seam = Math.abs(Math.hypot(u * 0.94 + 0.03, v * 1.05) - size * 0.99) < 0.009 + 0.01 * noise(u * 8, v * 8, 4) && u > 0 && v < 0;
+  const fleck = eye(a, b) * smoothstep(1.02, 0.86, Math.hypot(a, b));
+  if (seam || fleck > 0.4) return { mat: 2, tone: 1, hatch: 0, gloss: 26, wet: 0.3 };
+  const strand = noise(a * 26, b * 9, seed) + 0.6 * noise(a * 11, b * 24, seed + 4);
+  const deep = smoothstep(-0.16, -0.02, edge);
+  return { mat: 1, hatch: 0, tone: 0.8, add: 0.17 * strand + 0.3 * fbm(a * 1.6, b * 2.2, seed, 3) + 0.5 * fleck - 0.34 * deep + 0.16 * (v / size) + 0.05, gloss: 34, wet: 0.75 };
 }
 
 const tenderloin = {
@@ -65,12 +78,12 @@ const tenderloin = {
     const body = loinBody(p);
     if (filet(p) < smax(body, loinCut(p), 0.03)) {
       const [u, v, w] = filetSpace(p);
-      if (Math.abs(w) > FILET.half - 0.045) return grain(u, v, filetEdge(u, v), 3);
+      if (Math.abs(w) > FILET.half - 0.045) return grain(u, v, filetEdge(u, v), 3, FILET.r);
       const fat = noise(u * 5, v * 5, w * 5) > 0.15;
       return { mat: fat ? 2 : 0, phi: w * 48 + noise(u * 4, v * 4), tone: 0.95, gloss: 30, wet: 0.5 };
     }
     if (loinCut(p) > -0.024) {
-      const face = grain(z * 0.8 - x * 0.6, y, body, 7);
+      const face = grain(z * 0.8 - (x - 1.02) * 0.6, y + 0.03, body, 0.6, 0.45);
       return { ...face, tone: face.tone * 1.25 };
     }
     const cx = clamp(x, LOIN[0], LOIN[1]);

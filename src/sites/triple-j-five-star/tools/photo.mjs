@@ -75,6 +75,13 @@ export async function steakFace({ file, outline, turn, scale, lean, white, blur 
   };
 }
 
+/** The marbling inside one muscle, from a round patch of a photo. 0 is lean, 1 is fat. */
+export async function marbling({ file, middle, radius, lean, white, blur = 1 }) {
+  const { data, info } = await sharp(path.join(REFS, file)).blur(blur).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const green = (x, y) => data[(clamp(Math.round(y), 0, info.height - 1) * info.width + clamp(Math.round(x), 0, info.width - 1)) * 3 + 1];
+  return grid(700, 1.2, (u, v) => clamp((green(middle[0] + u * radius, middle[1] + v * radius) - lean) / (white - lean), 0, 1));
+}
+
 export const RIBEYE = {
   file: "ribeye.jpg",
   lean: 40,

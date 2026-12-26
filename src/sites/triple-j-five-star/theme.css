@@ -237,9 +237,30 @@
       gap: 0;
     }
   }
+  /* On the narrowest phones the long name goes on two lines, like the brand beside it. */
   @media (max-width: 384px) {
+    .fs-header .fs-wrap {
+      gap: 6px;
+    }
+    .fs-brandmark {
+      gap: 7px;
+      font-size: 1.25rem;
+    }
+    .fs-brandmark svg {
+      width: 24px;
+    }
+    .fs-header nav a {
+      padding-inline: 6px;
+      font-size: 1rem;
+    }
+    .fs-header nav a:last-child {
+      margin-right: -6px;
+    }
     .fs-header .fs-supply-link {
-      display: none;
+      width: 72px;
+      line-height: 1.1;
+      text-align: center;
+      white-space: normal;
     }
   }
 
@@ -380,6 +401,8 @@
     padding: 3px 9px 4px;
     white-space: nowrap;
     transform: translateX(-50%);
+    /* The gold edge keeps the tag whole where it hangs over the navy side. */
+    border: 1px solid var(--gold);
     background: var(--navy);
     color: var(--cream);
     font: 700 0.9375rem/1.2 var(--d-font-sans);
@@ -456,7 +479,7 @@
     --w: 92cqw;
     /* It glides to the middle as the line lets it out. */
     --x: calc(-6cqw + var(--shown) * 6cqw);
-    --y: calc(50cqh - 209px - 30cqw - var(--shown) * 110px);
+    --y: calc(50cqh - 209px - 30cqw - var(--shown) * 74px);
     --r: calc(-10deg - var(--shown) * 16deg);
   }
   .fs-opening .fs-photo {
@@ -481,15 +504,19 @@
 
   /* ---------------------------------------------------------------- brisket */
   .fs-brisket .fs-stage {
-    height: clamp(560px, 100svh, 700px);
+    height: calc(62vw + 340px);
     border-top: 7px solid var(--gold);
-    --a: 24deg;
-    --rest: calc(50cqh * cos(var(--a)) - max(320px, 480px - 35cqw));
-    --grip: -28cqw;
+    --a: 30deg;
+    /* The star waits here, just under the slices, and the line runs up through the raw end. */
+    --sx: (62px - 50cqw);
+    --sy: (62cqw + 97px - 50cqh);
+    --rest: calc(var(--sx) * sin(var(--a)) + var(--sy) * cos(var(--a)));
+    --grip: calc(var(--sx) * cos(var(--a)) - var(--sy) * sin(var(--a)));
     --far: 0px;
     --w: 104cqw;
     --x: 0cqw;
-    --y: calc(-50cqh + 62cqw - 22px);
+    /* It settles down beside its name as the line clears it. */
+    --y: calc(-50cqh + 62cqw - 62px + var(--shown) * 58px);
   }
   .fs-brisket .fs-text {
     left: var(--pad);
@@ -537,7 +564,7 @@
     --rest: calc(50cqh * cos(var(--a)) + 50cqw * sin(var(--a)) - 50cqmin);
     --w: min(102cqw, 124cqh);
     --x: 0px;
-    --y: 0px;
+    --y: calc(var(--shown) * 11cqh);
     border-top: 7px solid var(--gold);
   }
 
@@ -802,6 +829,20 @@
   .fs-list .fs-link {
     margin-top: 18px;
     overflow-wrap: anywhere;
+  }
+  /* Said aloud, never shown. */
+  .fs-heard {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .fs-diet {
+    max-width: 52ch;
+    margin-bottom: 22px;
+    font-weight: 600;
   }
   .fs-none {
     display: grid;
@@ -1103,9 +1144,11 @@
     border: 1px solid var(--navy);
     font-weight: 700;
   }
+  /* The company's own royal blue, kept for the one thing that has to be right: which island. */
   .fs-islands input:checked + span {
-    background: var(--navy);
-    color: var(--gold);
+    border-color: var(--royal);
+    background: var(--royal);
+    color: #fff;
   }
   .fs-islands input:focus-visible + span {
     outline: 3px solid var(--k-focus);
@@ -1171,11 +1214,6 @@
     }
   }
   @media (max-width: 374px) {
-    .fs-brisket .fs-stage {
-      --rest: calc(50cqh * cos(var(--a)) - 262px);
-      --grip: -16cqw;
-      --y: calc(-50cqh + 62cqw - 30px);
-    }
     .fs-go {
       flex-wrap: nowrap;
       gap: 12px;
@@ -1187,6 +1225,10 @@
     }
     .fs-go > .fs-quiet {
       padding: 0;
+    }
+    .fs-brisket .fs-stage {
+      --a: 32deg;
+      --sy: (62cqw + 72px - 50cqh);
     }
     /* The longest name fits its line. */
     .fs-names li button {
@@ -1262,6 +1304,7 @@
       font-size: 5rem;
     }
     .fs-brisket .fs-stage {
+      height: 700px;
       --w: 760px;
       --a: 16deg;
       --rest: calc(50cqh * cos(var(--a)) - 336px);
@@ -1504,6 +1547,10 @@
     }
     .fs-half-text p {
       max-width: 48ch;
+    }
+    /* The page's own left edge, which moves in on wide screens. This column is half the page. */
+    .fs-tomahawk .fs-half-text {
+      padding-left: max(var(--pad), calc(100% - 640px));
     }
   }
 }

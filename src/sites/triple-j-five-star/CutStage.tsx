@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { askAbout, useAsk } from "./ask";
 import type { Cut } from "./data";
-import { starMoved, useStarMoved } from "./star-cue";
 import { Star } from "./Star";
 
 type Point = [number, number];
@@ -47,8 +46,8 @@ export function CutStage({
   onAt: (next: number) => void;
   /** What the star does, for a screen reader. */
   label: string;
-  /** What's showing at the start, partway and at the end. */
-  says: [string, string, string];
+  /** What's showing at the start, near the middle and at the end, and what the percentage counts. */
+  says: [start: string, middle: string, end: string, counts: string];
   /** The direction on the star's tag. */
   way: ReactNode;
   dish: ReactNode;
@@ -61,7 +60,8 @@ export function CutStage({
   const hold = useRef<Hold | null>(null);
   const dragged = useRef(false);
   const [held, setHeld] = useState(false);
-  const cued = !useStarMoved();
+  /** The tag goes once this star has been moved. The other pictures keep theirs, since each one goes its own way. */
+  const [moved, setMoved] = useState(false);
   const low = both ? -1 : 0;
 
   useEffect(() => {
@@ -72,7 +72,7 @@ export function CutStage({
   }, [at, held]);
 
   function go(next: number) {
-    starMoved();
+    setMoved(true);
     onAt(within(next, low, 1));
   }
 
@@ -143,7 +143,10 @@ export function CutStage({
     const way = Math.abs(h.drift) > 4 ? h.drift : travel;
     if (Math.abs(travel) < 12) return;
     const stops = both ? [-1, 0, 1] : [0, 1];
-    const next = way > 0 ? stops.find((s) => s > h.p - 0.02) : stops.reverse().find((s) => s < h.p + 0.02);
+    // A star that started beside the edge may have had no room to move. The drag still counts.
+    const stuck = Math.abs(h.p - at) < 0.02;
+    const open = stops.filter((s) => !(stuck && s === at));
+    const next = way > 0 ? open.find((s) => s > h.p - 0.02) : open.reverse().find((s) => s < h.p + 0.02);
     go(next ?? (way > 0 ? 1 : low));
   }
 
@@ -168,6 +171,7 @@ export function CutStage({
     go(to);
   }
 
+  const share = Math.round(((at - low) / (1 - low)) * 100);
   return (
     <div
       ref={stage}
@@ -191,8 +195,8 @@ export function CutStage({
           aria-label={label}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Math.round(((at - low) / (1 - low)) * 100)}
-          aria-valuetext={at <= low ? says[0] : at >= 1 ? says[2] : says[1]}
+          aria-valuenow={share}
+          aria-valuetext={share <= 0 ? says[0] : share >= 100 ? says[2] : Math.abs(share - 50) <= 10 ? says[1] : `${share} percent ${says[3]}`}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -203,7 +207,7 @@ export function CutStage({
           }}
         >
           <Star />
-          {cued && <span aria-hidden="true">Drag {way}</span>}
+          {!moved && <span aria-hidden="true">Drag {way}</span>}
         </div>
       </div>
       {children}

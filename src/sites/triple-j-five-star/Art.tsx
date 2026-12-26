@@ -10,7 +10,7 @@ import tomahawkSeared from "./art/tomahawk-seared.svg";
 const ART = {
   tenderloin: { src: tenderloin, width: 1500, height: 640, alt: "Drawing of a whole raw tenderloin with one filet cut from the thick end" },
   brisket: { src: brisket, width: 1400, height: 720, alt: "Drawing of a whole raw brisket, thin at one end and thick at the other, with a heavy fat cap" },
-  "brisket-smoked": { src: brisketSmoked, width: 1400, height: 720, alt: "Drawing of a smoked brisket under dark bark, half of it cut into seven slices" },
+  "brisket-smoked": { src: brisketSmoked, width: 1400, height: 720, alt: "Drawing of a smoked brisket under dark bark, half of it cut into six slices" },
   "tomahawk-raw": { src: tomahawkRaw, width: 1500, height: 918, alt: "Drawing of a raw, marbled tomahawk steak with its long rib bone" },
   "tomahawk-seared": { src: tomahawkSeared, width: 1500, height: 918, alt: "Drawing of the same tomahawk steak, seared dark with crossed grill marks" },
   patties: { src: patties, width: 1100, height: 644, alt: "Drawing of three raw beef patties" },

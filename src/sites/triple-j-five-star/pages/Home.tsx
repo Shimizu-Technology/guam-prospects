@@ -14,15 +14,14 @@ const { hero } = site.imagery;
 function Opening() {
   const [at, setAt] = useState(0);
   const turned = at > 0.5;
-  const way = <Way phone="up" wide="right" />;
   return (
     <section className="fs-opening" aria-label="Tenderloin">
       <CutStage
         at={at}
         onAt={setAt}
         label="Tenderloin, from the dish to the raw cut"
-        says={["The carved dish", "Part dish, part raw cut", "The raw tenderloin"]}
-        way={way}
+        says={["The carved dish", "Half dish, half raw cut", "The raw tenderloin", "raw cut"]}
+        way={<Way phone="up" wide="right" />}
         dish={
           <>
             <SitePhoto
@@ -55,7 +54,7 @@ function Opening() {
                 wholesale, for <br className="fs-br" />
                 Guam and Saipan.
               </h1>
-              <p>Drag the star {way} for the raw cut.</p>
+              <p>Ask about price and pack sizes.</p>
             </>
           }
           after={
@@ -73,7 +72,6 @@ function Opening() {
 function Brisket() {
   const [at, setAt] = useState(0);
   const turned = at > 0.5;
-  const way = <Way phone="up" wide="left" />;
   return (
     <section className="fs-brisket" aria-label="Brisket">
       <CutStage
@@ -81,8 +79,8 @@ function Brisket() {
         at={at}
         onAt={setAt}
         label="Brisket, from smoked to raw"
-        says={["Smoked and sliced", "Part smoked, part raw", "Raw"]}
-        way={way}
+        says={["Smoked and sliced", "Half smoked, half raw", "Raw", "raw"]}
+        way={<Way phone="up" wide="left" />}
         dish={<Art name="brisket-smoked" className="fs-fixed" />}
         under={<Art name="brisket" className="fs-fixed" />}
       >
@@ -96,13 +94,13 @@ function Brisket() {
           before={
             <>
               <h2>Smoked brisket</h2>
-              <p>Seasoned, slow-smoked and sliced. Drag the star {way} to see it raw.</p>
+              <p>{CAB}, seasoned, slow-smoked and sliced.</p>
             </>
           }
           after={
             <>
               <h2>Brisket</h2>
-              <p>{CAB}. Drag the star back to see it smoked.</p>
+              <p>{CAB}. Meat Minutes also cooks it as Tinala’ katne.</p>
             </>
           }
         />
@@ -121,7 +119,7 @@ function Tomahawk() {
         at={at}
         onAt={setAt}
         label="Tomahawk, from raw to seared"
-        says={["Raw", "Half raw, half seared", "Seared"]}
+        says={["Raw", "Half raw, half seared", "Seared", "seared"]}
         way="right"
         dish={<Art name="tomahawk-raw" className="fs-fixed" />}
         under={<Art name="tomahawk-seared" className="fs-fixed" />}
@@ -136,13 +134,13 @@ function Tomahawk() {
         before={
           <>
             <h2>Tomahawk</h2>
-            <p>{CAB}. Drag the star right to sear it.</p>
+            <p>{CAB}, on its long rib bone.</p>
           </>
         }
         after={
           <>
             <h2>Tomahawk</h2>
-            <p>{CAB}. Drag the star left to see it raw.</p>
+            <p>{CAB}, off the grill. Meat Minutes has a two-bone one too.</p>
           </>
         }
       />
@@ -160,7 +158,7 @@ function LocoMoco() {
         at={at}
         onAt={setAt}
         label="Loco moco, from the plate to the raw patties"
-        says={["The plate", "Part plate, part raw patties", "The raw patties"]}
+        says={["The plate", "Half plate, half raw patties", "The raw patties", "raw patties"]}
         way="up"
         dish={<Art name="loco-moco" className="fs-fixed" />}
         under={<Art name="loco-raw" className="fs-fixed" />}
@@ -176,13 +174,13 @@ function LocoMoco() {
         before={
           <>
             <h2>Loco moco</h2>
-            <p>It starts with {CAB} patties. Drag the star up to see them.</p>
+            <p>{CAB} patties under gravy and a fried egg, with rice.</p>
           </>
         }
         after={
           <>
             <h2>Beef patties</h2>
-            <p>{CAB}. Drag the star down for the plate.</p>
+            <p>{CAB}, before the gravy goes on.</p>
           </>
         }
       />
