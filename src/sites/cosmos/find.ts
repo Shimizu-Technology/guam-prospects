@@ -729,23 +729,3 @@ export function only(found: Found, id: string | null): Found {
   const older = found.older.filter((name) => olderOf(brand).includes(name));
   return { ...found, kind: "match", picked: true, left: found.left || found.kind === "none", brands: [brand], older, more: olderOf(brand).filter((name) => !older.includes(name)), offer: undefined };
 }
-
-/** What was typed, when it's one whole name and nothing else. Spelling doesn't count against it. */
-const whole = kept((typed): { said: string; name?: Name } => {
-  const list = tokens(typed);
-  const right = spelled(list) ?? list;
-  const at = nameAt(right, 0);
-  return { said: keyOf(right), name: at?.length === right.length ? at.name : undefined };
-});
-export function isBrand(typed: string, brand: Brand): boolean {
-  const { name } = whole(typed);
-  return name !== undefined && "card" in name && name.card.brand === brand && !name.items;
-}
-export function isItem(typed: string, brand: Brand, item: Posted): boolean {
-  const { said, name } = whole(typed);
-  return isBrand(typed, brand) || said === key(item.name) || (name !== undefined && "card" in name && (name.items ?? []).some((one) => one.item === item));
-}
-export function isOlder(typed: string, older: string): boolean {
-  const { said, name } = whole(typed);
-  return said === key(older) || (name !== undefined && ("past" in name ? name.past.some((one) => one.name === older) : "card" in name && !name.items && olderOf(name.card.brand).includes(older)));
-}

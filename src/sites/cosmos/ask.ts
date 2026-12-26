@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { isBrand, isItem, isOlder, olderOf, type Found } from "./find";
+import { olderOf, type Found } from "./find";
 import type { Brand, Posted } from "./names";
 
 export interface Question {
@@ -8,6 +8,8 @@ export interface Question {
   question: string;
   /** Above the buyer's own text in the message. */
   label?: string;
+  /** Our plain question, which they can add with a tap. */
+  suggest?: string;
 }
 
 export const AskContext = createContext<(question: Question) => void>(() => {});
@@ -21,17 +23,17 @@ export const roomLeft = (text: string) => (text.length < LIMIT - 60 ? "" : text.
 
 type Row = [label: string, value: string];
 
-/** Whatever they typed is the question, exactly. Only a name on its own, or nothing at all, starts with ours. */
-const sheet = (typed: string, nameOnly: boolean, rows: Row[], ours: string, title = rows[0] ? `Ask about ${rows[0][1]}` : "Ask a question"): Question =>
-  typed && !nameOnly ? { title, about: rows, question: typed, label: "Question from the website:" } : { title, about: rows, question: ours };
+/** Whatever they typed is the question, exactly, with ours offered under it. When they only tapped, it starts with ours. */
+const sheet = (typed: string, rows: Row[], ours: string, title = rows[0] ? `Ask about ${rows[0][1]}` : "Ask a question"): Question =>
+  typed ? { title, about: rows, question: typed, label: "Question from the website:", suggest: ours } : { title, about: rows, question: ours };
 
-export const askBrand = (brand: Brand, typed = "") => sheet(typed, isBrand(typed, brand), [["Brand", brand.name]], brand.last ? "Do you still carry this, and what does it cost?" : "Which products are in stock, and what do they cost?");
+export const askBrand = (brand: Brand, typed = "") => sheet(typed, [["Brand", brand.name]], brand.last ? "Do you still carry this, and what does it cost?" : "Which products are in stock, and what do they cost?");
 export const askItem = (brand: Brand, item: Posted, typed = "") =>
-  sheet(typed, isItem(typed, brand, item), [["Brand", brand.name], ...(item.name === brand.name ? [] : [["Product", item.size ? `${item.name}, ${item.size}` : item.name] as Row])], brand.last ? "Do you still carry this, and how much is a case?" : "Is this in stock, and how much is a case?");
+  sheet(typed, [["Brand", brand.name], ...(item.name === brand.name ? [] : [["Product", item.size ? `${item.name}, ${item.size}` : item.name] as Row])], brand.last ? "Do you still carry this, and how much is a case?" : "Is this in stock, and how much is a case?");
 /** Only ever a full name from the old catalog, because the row says it was in there. */
-export const askOlder = (name: string, typed = "") => sheet(typed, isOlder(typed, name), [["Older catalog", name]], "This was in an older catalog of yours. Do you still carry it?");
-export const askText = (typed: string) => sheet(typed, false, [], "Which products are in stock, and what do they cost?");
-export const askDisplay = (typed = "") => sheet(typed, false, [["About", "A display for our store"]], "Which brands could we put on display, and what would you need from us?", "Ask about a display");
+export const askOlder = (name: string, typed = "") => sheet(typed, [["Older catalog", name]], "This was in an older catalog of yours. Do you still carry it?");
+export const askText = (typed: string, ours = "What’s in stock, and what does it cost?") => sheet(typed, [], ours);
+export const askDisplay = (typed = "") => sheet(typed, [["About", "A display for our store"]], "Which brands could we put on display, and what would you need from us?", "Ask about a display");
 /** From under one of the two drawn displays. */
 export const askLike = (display: string): Question => ({ title: "Ask for one like this", about: [["About", `A display like ${display}`]], question: "Could we have one like this in our store, and what would you need from us?" });
 
@@ -39,10 +41,11 @@ export const askLike = (display: string): Question => ({ title: "Ask for one lik
 export function mainAsk({ kind, brands, older, typed, missed, picked }: Found): { button: string; question: Question } {
   const [brand] = brands;
   if (kind === "display") return { button: "Ask about a display", question: askDisplay(typed) };
-  if (kind === "diet") return { button: "Ask Cosmos to check the label", question: askText(typed) };
+  if (kind === "diet") return { button: "Ask Cosmos to check the label", question: askText(typed, "Could you check the label and tell me what it says?") };
   if (kind === "older" && older.length === 1 && !missed) return { button: "Ask about this one", question: askOlder(older[0]!, typed) };
   if (kind === "match" && brand && brands.length === 1 && (picked || (!missed && older.every((name) => olderOf(brand).includes(name))))) return { button: `Ask about ${brand.name}`, question: askBrand(brand, typed) };
-  return { button: "Ask Cosmos", question: askText(typed) };
+  // Hours and delivery don't have a price.
+  return { button: "Ask Cosmos", question: kind === "service" || kind === "all" ? askText(typed, "What would you need from us to order?") : askText(typed) };
 }
 
 /* ---------- what the page says about it ---------- */
@@ -62,7 +65,7 @@ export function said({ kind, brands, older }: Found): { title: string; line: str
 
 /** How many there are when every word was understood. Otherwise, that these come closest and nothing they typed is lost. */
 export function status(found: Found): string {
-  const { kind, brands, older, left, read, typed } = found;
+  const { kind, brands, older, left, read } = found;
   if (kind === "all") return "";
   const answer = kind === "older" ? undefined : said(found);
   if (answer) return `${answer.title}${/[.]$/.test(answer.title) ? "" : "."} ${answer.line}`;
@@ -70,7 +73,7 @@ export function status(found: Found): string {
   const close = kind === "close" || left || read;
   const count = kind === "older" || close ? "" : `${brands.length} ${brands.length === 1 ? "brand" : "brands"}.`;
   const closest = close ? `${brands.length + older.length === 1 ? "This comes" : "These come"} closest.` : "";
-  return [count, closest, close && mainAsk(found).question.question === typed ? "Your question goes as you typed it." : "", catalog].filter(Boolean).join(" ");
+  return [count, closest, close ? "Your question goes as you typed it." : "", catalog].filter(Boolean).join(" ");
 }
 /** Two words or more that name nothing, like "do you sell to restaurants", can still be sent. */
 export const loose = ({ kind, typed }: Found) => kind === "all" && typed.includes(" ");

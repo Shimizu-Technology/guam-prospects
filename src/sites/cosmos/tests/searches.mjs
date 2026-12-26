@@ -4,16 +4,16 @@
  *
  * The catalog: every brand, product, size and older name finds itself, alone and in a sentence.
  * Pairs: a listed name beside something Cosmos doesn't list never brings a pack or a claim for it.
- * Exact words: by every way in, the question is what was typed. Only a name on its own starts with ours.
+ * Exact words: by every way in, the question is what was typed.
  * Ruled out: "no Skittles" never brings Skittles.
  * Everyday words: none of the common ones is "corrected" into a product.
- * By hand: each line of searches.txt, as `typed | what matched | packs | older names | rows and text | button`.
+ * By hand: each line of searches.txt, as `typed | what matched | packs | older names | rows | button`.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { answer, site } from "./load.mjs";
 
-const { find, only, mainAsk, askItem, askOlder, isBrand, isItem, isOlder, status, BRANDS, OLDER, OTHERS, fold } = site;
+const { find, only, mainAsk, askItem, askOlder, askBrand, status, BRANDS, OLDER, OTHERS, fold } = site;
 const lines = (file) => readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8").split("\n").filter((line) => line && !line.startsWith("# "));
 
 const wrong = [];
@@ -117,25 +117,18 @@ function ruledOut() {
   for (const { id, name } of BRANDS) for (const say of SAYS) check(say(name), (found) => found.brands.every((brand) => brand.id !== id), "was ruled out");
 }
 
-/** By every way in, the question is what was typed, unless that was only the item's own name. And no answer claims a match. */
-function lost() {
+/** By every way in, the question is exactly what was typed. And no answer claims a match. */
+function exact() {
   part = "exact words";
   counts[part] = 0;
   for (const typed of searched) {
     const found = find(typed);
     const picked = found.kind === "all" ? [] : found.brands.map(({ id }) => only(found, id));
-    const brands = picked.map((one) => one.brands[0]);
-    const main = mainAsk(found).question;
-    const ways = [
-      [main, () => (main.about[0]?.[0] === "Brand" ? isBrand(typed, brands[0]) : main.about[0]?.[0] === "Older catalog" && isOlder(typed, found.older[0]))],
-      ...picked.map((one) => [mainAsk(one).question, () => isBrand(typed, one.brands[0])]),
-      ...brands.flatMap((brand) => brand.posted.map((item) => [askItem(brand, item, typed), () => isItem(typed, brand, item)])),
-      ...[...found.older, ...found.more].slice(0, 12).map((name) => [askOlder(name, typed), () => isOlder(typed, name)]),
-    ];
+    const ways = [mainAsk(found).question, ...picked.map((one) => mainAsk(one).question), ...picked.flatMap(({ brands: [brand] }) => [askBrand(brand, typed), ...brand.posted.map((item) => askItem(brand, item, typed))]), ...[...found.older, ...found.more].slice(0, 12).map((name) => askOlder(name, typed))];
     counts[part] += ways.length + 1;
-    for (const [way, nameOnly] of ways) if ((way.question !== typed) !== nameOnly() || Boolean(way.label) !== (way.question === typed)) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
+    for (const way of ways) if (way.question !== typed || !way.label || !way.suggest) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
     const says = status(found).replace("We couldn’t match that wording.", "");
-    if (/match|undefined/i.test(says) || (says.includes("goes as you typed it") && main.question !== typed)) wrong.push(`${part}: ${typed}\n     says ${says}`);
+    if (/match|undefined/i.test(says)) wrong.push(`${part}: ${typed}\n     says ${says}`);
   }
 }
 
@@ -153,7 +146,7 @@ if (asked) {
   common();
   leftovers();
   ruledOut();
-  lost();
+  exact();
   for (const line of new Set(wrong)) console.error(`${line}\n`);
   for (const [name, count] of Object.entries(counts)) console.log(`${name}: ${count - wrong.filter((line) => line.startsWith(`${name}: `)).length} of ${count}`);
   if (wrong.length > 0) process.exitCode = 1;

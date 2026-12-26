@@ -23,7 +23,12 @@ interface Room {
 }
 
 const tidy = (text: string) => text.trim().replace(/\s+/g, " ");
-const address = (name: string, pick: string) => (name ? `?name=${encodeURIComponent(name)}${pick ? `&pick=${pick}` : ""}` : "");
+/** What was typed, and what was tapped. A pack tapped on the whole wall was never typed, so it stands alone. */
+const address = (name: string, pick: string) => {
+  const parts = [...(name ? [`name=${encodeURIComponent(name)}`] : []), ...(pick ? [`pick=${pick}`] : [])];
+  return parts.length > 0 ? `?${parts.join("&")}` : "";
+};
+const shownFor = (name: string, pick: string) => name || (byId.get(pick)?.name ?? "");
 
 /** What the wall keeps with each step, so Back takes one at a time. */
 interface Step {
@@ -49,7 +54,9 @@ export function Stage() {
   const full = params.get("wall") === "all";
   const ask = useAsk();
 
-  const [text, setText] = useState(urlName);
+  const [text, setText] = useState(shownFor(urlName, urlPick));
+  /** Only tapped. The field shows its name, and the message starts with our question. */
+  const [tapped, setTapped] = useState(!urlName && urlPick !== "");
   /** One of several matches, tapped. What was typed stays in the field. */
   const [picked, setPicked] = useState(urlPick);
   const written = useRef(address(urlName, urlPick));
@@ -76,8 +83,9 @@ export function Stage() {
     if (address(urlName, urlPick) === written.current) return;
     window.clearTimeout(timer.current);
     written.current = address(urlName, urlPick);
-    setText(urlName);
+    setText(shownFor(urlName, urlPick));
     setPicked(urlPick);
+    setTapped(!urlName && urlPick !== "");
   }, [urlName, urlPick]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -94,25 +102,27 @@ export function Stage() {
   function type(value: string) {
     setText(value);
     setPicked("");
+    setTapped(false);
     window.clearTimeout(timer.current);
     if (tidy(value) === "") clear();
     else timer.current = window.setTimeout(() => write(tidy(value), "", false), 250);
   }
 
-  /** From the whole wall, a tap types the name. From several matches, it leaves one standing and the words as they were. */
+  /** One left standing. The words stay as they were typed, if there were any. */
   function pick(id: string) {
-    const name = query || byId.get(id)!.name;
     // Back returns to what was typed, even if that was only a moment ago.
-    if (query) write(query, picked, false);
-    setText(name);
-    setPicked(query ? id : "");
-    write(name, query ? id : "", true);
+    if (query) write(typed, picked, false);
+    if (!typed) setText(byId.get(id)!.name);
+    setPicked(id);
+    setTapped(!typed);
+    write(typed, id, true);
   }
 
   function clear() {
     window.clearTimeout(timer.current);
     setText("");
     setPicked("");
+    setTapped(false);
     if (written.current === "") return;
     written.current = "";
     if (depth.current > 0) navigate(-depth.current);
@@ -121,14 +131,15 @@ export function Stage() {
 
   /** An open sheet adds its own history entry, so the address has to be right first. */
   function asking(question: Parameters<typeof ask>[0]) {
-    write(tidy(text), picked, false);
+    write(typed, picked, false);
     window.setTimeout(() => ask(question));
   }
 
   /* ---------- what's left standing ---------- */
 
   const query = tidy(text);
-  const found = useMemo(() => onlyThat(find(query), picked), [query, picked]);
+  const typed = tapped ? "" : query;
+  const found = useMemo(() => ({ ...onlyThat(find(query), picked), typed }), [query, picked, typed]);
   const { kind, brands, older } = found;
   const clearing = kind !== "all";
   const only = clearing && brands.length === 1 ? brands[0] : undefined;
@@ -254,7 +265,7 @@ export function Stage() {
   function submit(e?: FormEvent) {
     e?.preventDefault();
     window.clearTimeout(timer.current);
-    if (query) write(query, picked, false);
+    if (query) write(typed, picked, false);
     if (window.matchMedia("(pointer: coarse)").matches) input.current?.blur();
     else stage.current?.querySelector<HTMLElement>("[data-main]")?.focus();
   }
@@ -361,7 +372,7 @@ export function Stage() {
                   type="button"
                   aria-label={only ? `Ask about ${brand.name}` : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
                   style={{ width: w, height: h, paddingInline: slim((spot ?? home).scale), paddingTop: low((spot ?? home).scale), boxSizing: "content-box" }}
-                  onClick={() => (only ? asking(askBrand(brand, query)) : pick(brand.id))}
+                  onClick={() => (only ? asking(askBrand(brand, typed)) : pick(brand.id))}
                 >
                   <Pack id={drawingOf(brand, found)} />
                 </button>
@@ -401,7 +412,7 @@ export function Stage() {
                     <ul className="cz-items" data-names="">
                       {older.slice(0, older.length - rows === 1 ? undefined : rows).map((name) => (
                         <li key={name}>
-                          <button type="button" onClick={() => asking(askOlder(name, query))}>
+                          <button type="button" onClick={() => asking(askOlder(name, typed))}>
                             <span>{name}</span>
                           </button>
                         </li>
@@ -420,12 +431,12 @@ export function Stage() {
               {main.button}
             </button>
             {packed && older.length + found.more.length > 0 && !gone.includes("older") && (
-              <Link className="cz-aside" to={`brands?q=${encodeURIComponent(query)}${picked ? `&pick=${picked}` : ""}`}>
+              <Link className="cz-aside" to={`brands${address(typed, picked).replace("?name=", "?q=")}`}>
                 {older.length > 0 ? `${older[0]}${older.length > 1 ? ` and ${older.length - 1} more` : ""}, in a 2014–2020 catalog` : `${found.more.length} more in a 2014–2020 catalog`}
               </Link>
             )}
             {found.read && !found.missed && !gone.includes("guess") && (
-              <button type="button" className="cz-aside" onClick={() => asking(askText(query))}>
+              <button type="button" className="cz-aside" onClick={() => asking(askText(typed))}>
                 Not it? Ask Cosmos
               </button>
             )}
@@ -468,7 +479,7 @@ function Items({ brand, found, most, onAsk }: { brand: Brand; found: Found; most
       ))}
       {rest > 0 && (
         <li>
-          <Link to={`brands?q=${encodeURIComponent(found.typed)}&pick=${brand.id}`}>{rest} more</Link>
+          <Link to={`brands${address(found.typed, brand.id).replace("?name=", "?q=")}`}>{rest} more</Link>
         </li>
       )}
     </ul>

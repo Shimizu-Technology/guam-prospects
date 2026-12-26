@@ -964,6 +964,11 @@
       grid-template-columns: 4.5rem 1fr;
     }
   }
+  & .kit-suggest {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    text-underline-offset: 5px;
+  }
   & .kit-button {
     font: 800 1.0625rem/1.15 var(--d-font-display);
     font-stretch: 92%;

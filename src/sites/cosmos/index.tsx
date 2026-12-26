@@ -8,7 +8,7 @@ import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, LIM
 import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
 import { find, only, type Found } from "./find";
-import { AISLES, CONTACT, type AisleId, type Brand, type Posted } from "./names";
+import { AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./names";
 import { NumberShelf, Pack, PackDefs } from "./Packs";
 import { drawingOf, sizeOf } from "./sizes";
 import { Stage } from "./Stage";
@@ -82,7 +82,7 @@ function Frame({ children }: { children: ReactNode }) {
       </ConceptShell>
       {question && (
         <div data-site="cosmos" className="cz-ask">
-          <AskSheet key={question.title} title={question.title} about={question.about} question={question.question} messageLabel={question.label} contact={CONTACT} onClose={() => setQuestion(null)} />
+          <AskSheet key={question.title} title={question.title} about={question.about} question={question.question} messageLabel={question.label} suggest={question.suggest} contact={CONTACT} onClose={() => setQuestion(null)} />
         </div>
       )}
     </AskContext.Provider>
@@ -203,21 +203,24 @@ function Brands() {
   const { key, state } = useLocation();
   const navigate = useNavigate();
   const typed = params.get("q") ?? "";
-  const [text, setText] = useState(typed);
+  /** Tapped on the wall and never typed: the field shows its name, and the message starts with our question. */
+  const tapped = typed ? undefined : byId.get(params.get("pick") ?? "");
+  const start = typed || (tapped?.name ?? "");
+  const [text, setText] = useState(start);
   /** Offered in place of a miss, and tapped. What was typed stays in the field. */
   const [picked, setPicked] = useState(params.get("pick"));
   const [all, setAll] = useState(false);
-  const written = useRef(typed);
+  const written = useRef(start);
   const timer = useRef(0);
   const aisle = AISLES.find((a) => a.id === params.get("aisle"))?.id;
 
   useEffect(() => {
-    if (typed === written.current) return;
+    if (start === written.current) return;
     window.clearTimeout(timer.current);
-    written.current = typed;
-    setText(typed);
+    written.current = start;
+    setText(start);
     setPicked(params.get("pick"));
-  }, [typed, params]);
+  }, [start, params]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const go = (q: string, nextAisle: AisleId | undefined, replace: boolean) => {
@@ -276,7 +279,8 @@ function Brands() {
   }, [aisle]);
 
   const query = text.trim();
-  const found = useMemo(() => only(find(query), picked), [query, picked]);
+  const onlyTapped = tapped !== undefined && picked === tapped.id && query === tapped.name;
+  const found = useMemo(() => ({ ...only(find(query), picked), ...(onlyTapped && { typed: "" }) }), [query, picked, onlyTapped]);
   const { kind } = found;
   const older = [...found.older, ...found.more];
   const packed = kind === "match" || kind === "close";
@@ -444,7 +448,7 @@ function Brands() {
             <ul>
               {visibleOlder.map((name) => (
                 <li key={name}>
-                  <button type="button" onClick={() => asking(askOlder(name, query))}>
+                  <button type="button" onClick={() => asking(askOlder(name, found.typed))}>
                     {name}
                   </button>
                 </li>
