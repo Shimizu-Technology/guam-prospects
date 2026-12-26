@@ -409,7 +409,8 @@ const TURNED_DOWN = /\b(?:(?:stay|staying|keep|keeping) away from|steer(?:ing)? 
 const BULLETS = /^\s*[-–—−•*]\s*(?=\S)/gmu;
 const refuses = (text: string, names: Iterable<string>) => {
   const said = ((text.match(BULLETS) ?? []).length > 1 ? text.replace(BULLETS, "") : text).replace(/\bnot salted\b/gi, "unsalted").replace(ORDER_NO, " ").replace(/\b(?:i['’]?m|we['’]?re|live|located|based|(?:store|shop|cafe|hotel|restaurant) is) out (?:in|on|at|here|there)\b/gi, " ");
-  return TURNED_DOWN.test(said) || saysNo(said, names);
+  // "Everything on the list bar the Doritos". "All bar soap" is soap.
+  return TURNED_DOWN.test(said) || /\b(?:everything|anything|list|menu|lot) bar (?!soaps?$)/i.test(said) || saysNo(said, names);
 };
 /** An allergy, a diet or a religious rule, not a choice of flavor. */
 const MEDICAL = /allerg|allerj|alerg|intoleran|sensitiv|c(?:o)?eliac|\b(?:sick|ill|hives|rash|itch\w*|reacts?|reactions?|epipen|anaphyla\w*|halal|halaal|kosher|vegan|vegetarian|free)\b/i;
@@ -455,13 +456,14 @@ const nameOf = (part: string) => part.replace(new RegExp(`^(?:(?:and|also|or|plu
 /** Other makers, kinds and everyday words people type beside ours. None can turn a sentence around. */
 const SEARCHED = "lipton wagyu angus condensed cool ranch dawn quick alkaline mint boba gum stage coffeemate kitkat sachet icecream fritolay something daughter son japan frosting gift checkout".split(" ");
 /** Words on our own packs that can also turn a sentence around: "Total" and "Gain" can't, "free" and "less" can. */
-const TURNS = new Set("go back less hold stay over was were off free lose pass drop cut out away left last enough stop skip without no not never keep covered stable".split(" "));
+const TURNS = new Set("go back less hold stay over was were off free lose pass drop cut out away left last enough stop skip without no not never keep covered stable scrubber".split(" "));
 /** The way people text. Each is safe only whole, so its words stay unknown anywhere else. */
 const TEXTING =
   /\b(?:l(?:ol|mao)|ha(?:ha)+|yo|sup|he+y{2,}|hi{2,}|locker room|best[ -]?sellers?|how fast|call (?:me|us) back|(?:picture|photo|pic) of|surprise (?:my|our)|how does (?:it|this|ordering) work|fishing derby|(?:just )?checking (?:if|on|prices?)|came in (?=on|yet|today|this)|inquiring|can finally (?=stock|buy|order|get|carry)|(?:i|we) can put in|any way to get|(?:he|she) (?:wants|needs|loves|likes)|swing by|(?:any|a|by) chance (?:you|u|ya|of getting|to get)|(?:just|finally) opened (?:a|an|my|our|up)|(?:we.?re|i.?m|we are|i am) doing (?:a|an|our)|(?:un)?till? (?:i|we) get off work|(?:to )?put (?:by|near|next to|on) the (?:register|counter|shelf|shelves)|para sa|(?:candy|dessert|snack|gift|drinks?|kids|buffet) table|expir(?:y|ation) dates?|when (?:do|does|will) (?:[\\w'’]+ ){1,5}expire|(?:senior|community|youth|day ?care|child ?care) center|(?:breakfast|lunch|meal|school|feeding) program)\b/gi;
 /** A clause that asks for something. */
 const ASKS =
   /\b(?:need|want|wanna|looking (?:for|4)|(?:can|could|may) (?:i|we|u|you) (?:please |pls )?(?:get|have|order|bring|send|add)|got any|(?:do|does) (?:you|u|ya|y['’]?all)(?: guys)? (?:have|got|sell|carry|stock)|(?:you|u) (?:have|got)|how much|price|quote|order(?:ing)?|like to (?:get|order|buy)|\d+ ?(?:x|cs|cases?|box(?:es)?|bottles?|bags?|packs?|trays?|tubs?|cartons?))\b/i;
+const REMARK = /\b(?:not|no|never|it|its|they|them|that|this|those|these|he|she|was|were|is|are|bar|but)\b/i;
 /** Small talk with one of these may be about what's asked for next: "they were stale", "that brand". */
 const BACK = /\b(?:it|its|it['’]s|they|them|these|this|that|those|ones?|same|either|neither|above|below|following|if|unless|until|when|but)\b/i;
 const latin = (text: string) => text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").match(/[a-z]+/g) ?? [];
@@ -485,7 +487,16 @@ function plainly(products: readonly Product[], text: string, started: boolean): 
   const last = started ? latin(text).at(-1) : undefined;
   const knows = (word: string) => known.has(word) || (word === last && [...known].some((w) => w.startsWith(word)));
   const listed = (part: string) => (({ items, like }) => items.length + like.length > 0)(look(products, part));
-  const plainIn = (part: string) => unsureWords(part, knows, splitOrder(part, printedFoods(products)), listed).length === 0;
+  // "Can the ube ice cream" isn't "can the ube ice cream ship to Rota?"
+  const canned = said.match(/^\s*(?:please |pls )?can the ([^?]+)$/i)?.[1];
+  if (canned && look(products, canned).whole) return false;
+  // "3 dragonfruit" in an order is something we don't list. "Not mine" and "they reek" are about what's beside them.
+  const plainIn = (part: string) => {
+    const lines = splitOrder(part, printedFoods(products));
+    const remark = lines.some((line) => REMARK.test(line) && !listed(line));
+    const reads = (parts: string[]) => unsureWords(part, knows, parts, listed).length === 0;
+    return reads(lines) && (!remark || reads([part]));
+  };
   if (plainIn(said)) return true;
   // "Our dishwasher broke so we need more dish liquid": small talk that names nothing of ours, then a plain request.
   // Only in that order: what follows a request could still take it back.
@@ -495,7 +506,7 @@ function plainly(products: readonly Product[], text: string, started: boolean): 
     if (listed(clause)) {
       if (!ASKS.test(clause) || !plainIn(clause)) return false;
       asked = true;
-    } else if (!plainIn(clause) && (asked || BACK.test(clause))) return false;
+    } else if (BACK.test(clause) ? unsureWords(clause, knows).length > 0 : asked && !plainIn(clause)) return false;
   }
   return asked;
 }
@@ -513,7 +524,9 @@ export function find(products: readonly Product[], query: string): Found {
   if (health || (diet && (diet.kind !== "avoid" || left.length === 0 || MEDICAL.test(plain))) || (left.length === 0 && reads(aboutContents(products, plain)))) return nothing;
   // A "no" we can't place could be about any row, so none is shown.
   if (unread || refuses(rest, names) || (left.length > 0 && reads(rest))) return nothing;
-  const sure = (found: Found): Found => (found.items.length + found.like.length > 0 && !plainly(products, left.length > 0 ? rest : text, found.started) ? { ...found, unsure: true, whole: false } : found);
+  // "Doritos, not mine": what they said no to is an everyday word, not a thing, so it may be about the Doritos.
+  const odd = left.some((said) => /^\p{Ll}+$/u.test(said) && !ownWords(products).has(said) && !OTHER.has(said) && dietRequest(`no ${said}`) === null && unsureWords(said, () => false).length === 0);
+  const sure = (found: Found): Found => (found.items.length + found.like.length > 0 && (odd || !plainly(products, left.length > 0 ? rest : text, found.started)) ? { ...found, unsure: true, whole: false } : found);
   if (left.length === 0) return sure(look(products, text));
 
   const wants = /[\p{L}\p{N}]/u.test(rest.replace(CHATTER, " ").replace(/\b(?:any|every|all)(?:thing|one)?\b/gi, " "));
