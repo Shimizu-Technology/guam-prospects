@@ -418,6 +418,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");
   // "need the milk out of my walk-in", "how do we get out of the milk order"
   typed = typed.replace(/\b(?:need|want|get) (?:[\w%]+ ){1,4}out of (?=(?:my|our|the|here)\b)|\b(?:do|can) (?:we|i) get out of\b/g, "no ");
+  // "beer, take out stout", "actually take out the gin". Not "take out containers" or "do you do take out".
+  typed = typed.replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|actually|just|now|you|then) )take ?out (?=[a-z])(?!(?:contain\w*|box\w*|orders?|food|trays?|cups?|bags?|bowls?|plates?|lids?|menus?|window|packag\w*|suppl\w*|clamshells?|utensils|spoons?|forks?|cutlery|napkins?|sauces?|for|and|or|place|shop|restaurant|business|counter|stand|service|only|orders)\b)/g, "$1no ");
   // "shrimp, no 16/20", "rice no 50#". Not "no 10 can" or "no. 5 bags": those are numbers.
   typed = typed.replace(/\bno (?=\d[\d.]* ?(?:#|\/ ?\d|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?)\b))/g, "not no ");
   // "milk 6, ice cream 0", "coke x5, sprite x0". "Coke 0" alone may be Coke Zero.
