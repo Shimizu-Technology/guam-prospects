@@ -61,7 +61,7 @@ export const home = {
   askOther: p("General question", "その他のお問い合わせ"),
 
   shelfTitle: p("See it on the shelf.\nAsk about buying wholesale.", "店頭で実物を|ご確認ください。"),
-  shelfBody: p("Tokyo Mart in Tamuning is our own grocery store. It opened in 1974. If something on the shelf belongs on your menu, ask our Harmon warehouse about buying it wholesale.", "タムニングの |TOKYO MART（東京マート）は、|当社が運営する|日本食料品店です。|1974年に|開店しました。|店頭で|気になる商品が|見つかりましたら、|卸売での|仕入れについて、|当社（ハーモン倉庫）まで|お問い合わせください。"),
+  shelfBody: p("Tokyo Mart in Tamuning is our own grocery store. It opened in 1974. If something on the shelf belongs on your menu, ask our Harmon warehouse about buying it wholesale.", "TOKYO MART（東京マート）は、|当社が|タムニングで|運営する|日本食料品店です。|1974年に|開店しました。|店頭で|気になる商品が|見つかりましたら、|卸売での|仕入れについて、|当社（ハーモン倉庫）まで|お問い合わせください。"),
   shelfLink: p("About Tokyo Mart", "TOKYO MART について"),
 
   past: p("In the early days: two air shipments a week and one ship a month.", "創業当初は、|航空便が週2便、|船便が月1便でした。"),
