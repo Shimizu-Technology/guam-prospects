@@ -4,7 +4,8 @@
  *
  * The catalog: every brand, product, size and older name finds itself, alone and in a sentence.
  * Pairs: a listed name beside something Cosmos doesn't list never brings a pack or a claim for it.
- * Lost words: every word typed is in the message or its rows, by every way into it.
+ * Exact words: by every way in, the question is what was typed. Only a name on its own starts with ours.
+ * Ruled out: "no Skittles" never brings Skittles.
  * Everyday words: none of the common ones is "corrected" into a product.
  * By hand: each line of searches.txt, as `typed | what matched | packs | older names | rows and text | button`.
  */
@@ -12,13 +13,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { answer, site } from "./load.mjs";
 
-const { find, only, mainAsk, askItem, askOlder, askBrand, status, BRANDS, OLDER, OTHERS, fold } = site;
+const { find, only, mainAsk, askItem, askOlder, isBrand, isItem, isOlder, status, BRANDS, OLDER, OTHERS, fold } = site;
 const lines = (file) => readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8").split("\n").filter((line) => line && !line.startsWith("# "));
 
 const wrong = [];
 const counts = {};
 let part = "";
-/** Everything searched for in any part, so the lost-words check covers it all. */
+/** Everything searched for in any part, so the exact-words check covers it all. */
 const searched = new Set();
 function check(typed, right, why) {
   counts[part] = (counts[part] ?? 0) + 1;
@@ -49,7 +50,7 @@ function catalog() {
       if (!item.size) continue;
       const sized = (found) => first(found) && found.posted.get(brand.id)[0].size === item.size && found.asked.get(brand.id) === 1;
       for (const size of [item.size, item.size.replace(" oz", "oz"), item.size.replace(" oz", " ounces")]) check(`${full} ${size}`, sized, "should find that size");
-      check(`${full}, ${item.size}`, (found, { question }) => sized(found) && !question.includes(full), "should find that size, with nothing left over");
+      check(`${full}, ${item.size}`, (found) => sized(found) && !found.left, "should find that size, with nothing left over");
       check(spoken(`${full} ${item.size}`), sized, "should find that size");
       const [amount, unit] = [parseFloat(item.size), item.size.replace(/^[\d.]+/, "")];
       check(item.size, (found) => found.brands.some(({ id }) => id === brand.id) && found.posted.get(brand.id).slice(0, found.asked.get(brand.id) ?? 9).some((one) => one.size === item.size), "a size alone should find it");
@@ -80,7 +81,8 @@ function pairs() {
       const honest = (listed, others) => (found) => {
         const old = others.includes("Kit Kat");
         const words = status(found);
-        return ids(found.brands) === ids(listed) && found.kind === "match" && (found.missed || (old && others.length === 1)) && found.older.every((name) => old && name.startsWith("Kit Kat")) && !others.some((name) => words.includes(name)) && !/both|all |on the wall|in stock/.test(words) && words.startsWith(listed.length === 1 ? "1 brand matches." : `${listed.length} brands match.`);
+        const { question } = mainAsk(found);
+        return ids(found.brands) === ids(listed) && found.kind === "match" && (found.missed || (old && others.length === 1)) && found.older.every((name) => old && name.startsWith("Kit Kat")) && !/both|all |on the wall|in stock/.test(words) && (words.includes("closest.") || old) && question.about.length === 0;
       };
       for (const [typed, listed, others] of [
         [`${brand.name} and ${other}`, [brand], [other]],
@@ -109,22 +111,31 @@ function leftovers() {
   for (const { name } of OLDER) check(`${name} ${MORE[(i += 1) % MORE.length]}`, () => true, "");
 }
 
-/** Whether everything typed can be read in one message, in the buyer's own words or on a row. */
-function kept(typed, { about, question }) {
-  if (question === typed) return true;
-  const shown = fold(`${about.map(([, value]) => value).join(" ")}`);
-  const run = shown.replace(/ /g, "");
-  return run.includes(fold(typed).replace(/ /g, "")) || fold(typed).split(" ").every((word) => ` ${shown} `.includes(` ${word} `) || ` ${shown} `.includes(` ${word}s `));
+function ruledOut() {
+  part = "ruled out";
+  const SAYS = [(name) => `no ${name}`, (name) => `anything but ${name}`, (name) => `candy or shampoo, but not ${name}`, (name) => `We don’t want ${name}, what else do you have?`, (name) => `soap without ${name}`, (name) => `no Lysol or ${name}`];
+  for (const { id, name } of BRANDS) for (const say of SAYS) check(say(name), (found) => found.brands.every((brand) => brand.id !== id), "was ruled out");
 }
+
+/** By every way in, the question is what was typed, unless that was only the item's own name. And no answer claims a match. */
 function lost() {
-  part = "lost words";
+  part = "exact words";
   counts[part] = 0;
   for (const typed of searched) {
     const found = find(typed);
     const picked = found.kind === "all" ? [] : found.brands.map(({ id }) => only(found, id));
-    const ways = [mainAsk(found).question, ...picked.map((one) => mainAsk(one).question), ...picked.flatMap((one) => [askBrand(one.brands[0], typed), ...one.posted.get(one.brands[0].id).map((item) => askItem(one.brands[0], item, typed))]), ...[...found.older, ...found.more].slice(0, 12).map((name) => askOlder(name, typed))];
-    counts[part] += ways.length;
-    for (const way of ways) if (!kept(typed, way) || /undefined|Looking for|Do you carry this/.test(JSON.stringify(way).replace(JSON.stringify(typed).slice(1, -1), ""))) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
+    const brands = picked.map((one) => one.brands[0]);
+    const main = mainAsk(found).question;
+    const ways = [
+      [main, () => (main.about[0]?.[0] === "Brand" ? isBrand(typed, brands[0]) : main.about[0]?.[0] === "Older catalog" && isOlder(typed, found.older[0]))],
+      ...picked.map((one) => [mainAsk(one).question, () => isBrand(typed, one.brands[0])]),
+      ...brands.flatMap((brand) => brand.posted.map((item) => [askItem(brand, item, typed), () => isItem(typed, brand, item)])),
+      ...[...found.older, ...found.more].slice(0, 12).map((name) => [askOlder(name, typed), () => isOlder(typed, name)]),
+    ];
+    counts[part] += ways.length + 1;
+    for (const [way, nameOnly] of ways) if ((way.question !== typed) !== nameOnly() || Boolean(way.label) !== (way.question === typed)) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
+    const says = status(found).replace("We couldn’t match that wording.", "");
+    if (/match|undefined/i.test(says) || (says.includes("goes as you typed it") && main.question !== typed)) wrong.push(`${part}: ${typed}\n     says ${says}`);
   }
 }
 
@@ -141,6 +152,7 @@ if (asked) {
   pairs();
   common();
   leftovers();
+  ruledOut();
   lost();
   for (const line of new Set(wrong)) console.error(`${line}\n`);
   for (const [name, count] of Object.entries(counts)) console.log(`${name}: ${count - wrong.filter((line) => line.startsWith(`${name}: `)).length} of ${count}`);

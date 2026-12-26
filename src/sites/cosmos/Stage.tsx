@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
-import { askItem, askOlder, askText, DATED, LIMIT, loose, mainAsk, roomLeft, said, status, useAsk } from "./ask";
+import { askBrand, askItem, askOlder, askText, DATED, LIMIT, loose, mainAsk, roomLeft, said, status, useAsk } from "./ask";
 import { Field } from "./Field";
 import { find, only as onlyThat, type Found } from "./find";
 import { fitText } from "./fit";
@@ -359,9 +359,9 @@ export function Stage() {
               <li key={brand.id} data-out={spot ? undefined : ""} inert={!spot} style={style}>
                 <button
                   type="button"
-                  aria-label={only ? main.button : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
+                  aria-label={only ? `Ask about ${brand.name}` : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
                   style={{ width: w, height: h, paddingInline: slim((spot ?? home).scale), paddingTop: low((spot ?? home).scale), boxSizing: "content-box" }}
-                  onClick={() => (only ? asking(main.question) : pick(brand.id))}
+                  onClick={() => (only ? asking(askBrand(brand, query)) : pick(brand.id))}
                 >
                   <Pack id={drawingOf(brand, found)} />
                 </button>
@@ -424,7 +424,7 @@ export function Stage() {
                 {older.length > 0 ? `${older[0]}${older.length > 1 ? ` and ${older.length - 1} more` : ""}, in a 2014–2020 catalog` : `${found.more.length} more in a 2014–2020 catalog`}
               </Link>
             )}
-            {found.read && !gone.includes("guess") && (
+            {found.read && !found.missed && !gone.includes("guess") && (
               <button type="button" className="cz-aside" onClick={() => asking(askText(query))}>
                 Not it? Ask Cosmos
               </button>

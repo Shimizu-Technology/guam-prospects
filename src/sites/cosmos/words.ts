@@ -57,6 +57,9 @@ export const TALK = new Set(
   ).split(" "),
 );
 
+/** The few that add nothing to a request. After any other word, the page says the buyer's text goes as they typed it. */
+export const FILLER = new Set("a an the of and or some any i im ive id me my mine we were weve us our you your yall u ya do does did is are am it this that these those what which have has got get carry sell stock supply can could would will like want wanted need needed needing buy order looking look find please pls hi hello hey hafa adai thanks thank brand brands product products".split(" "));
+
 /** Common words that do change a request, or that sit a letter away from a brand. Spelling help leaves them alone. */
 export const PLAINLY = new Set(
   (

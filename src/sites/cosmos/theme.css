@@ -964,10 +964,6 @@
       grid-template-columns: 4.5rem 1fr;
     }
   }
-  /* A label for the message, above the buyer's own words. The box here has its own. */
-  & .kit-rows > div:has(dd:empty) {
-    display: none;
-  }
   & .kit-button {
     font: 800 1.0625rem/1.15 var(--d-font-display);
     font-stretch: 92%;

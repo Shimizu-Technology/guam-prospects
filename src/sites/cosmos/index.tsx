@@ -82,7 +82,7 @@ function Frame({ children }: { children: ReactNode }) {
       </ConceptShell>
       {question && (
         <div data-site="cosmos" className="cz-ask">
-          <AskSheet key={question.title} title={question.title} about={question.about} question={question.question} contact={CONTACT} onClose={() => setQuestion(null)} />
+          <AskSheet key={question.title} title={question.title} about={question.about} question={question.question} messageLabel={question.label} contact={CONTACT} onClose={() => setQuestion(null)} />
         </div>
       )}
     </AskContext.Provider>
@@ -390,7 +390,7 @@ function Brands() {
             <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
               {main.button}
             </button>
-            {found.read && (
+            {found.read && !found.missed && (
               <button type="button" className="cz-aside" onClick={() => asking(askText(query))}>
                 Not it? Ask Cosmos
               </button>
@@ -605,7 +605,7 @@ function Contact() {
           {typed && (
             <div className="cz-heard">
               <p role="status">{heard}</p>
-              {found.read && (
+              {found.read && !found.missed && (
                 <button type="button" className="cz-aside" onClick={() => ask(askText(typed))}>
                   Not it? Ask Cosmos
                 </button>
