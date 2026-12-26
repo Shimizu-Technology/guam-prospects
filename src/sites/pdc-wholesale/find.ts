@@ -194,7 +194,7 @@ const cutAway = (query: string) => query.replace(TAKEN_OFF, " trimmed").replace(
 
 /** "No bones" is boneless, "nothing with chocolate" is no chocolate, "no sugar" is sugar free. */
 const plainly = (query: string) =>
-  leanWords(cutAway(query.replace(/\b(?:single|individual)[ -]serv(?:ings?|ed)\b/gi, "single serve").replace(ORDER_FOR, "").replace(DROP_AT, " ").replace(/\b(?:maybe|perhaps|possibly)\s+(?=[a-z\d])/gi, " ").replace(/\bstrictly\b/gi, "only")).replace(RAN_OUT, "$2 $1").replace(WANTED, ", ").replace(/\bprefer (.+?) (?:to|over|than) (.+)$/i, "$1, no $2").replace(CHANGED_MIND, "$2, no $1").replace(LAST_SAID, "$2, no $1"))
+  leanWords(cutAway(query.replace(/\b(?:single|individual)[ -]serv(?:ings?|ed)\b/gi, "single serve").replace(ORDER_FOR, "").replace(DROP_AT, " ").replace(/\b(?:maybe|perhaps|possibly)\s+(?=[a-z\d])/gi, " ").replace(/\bstrictly\b/gi, "only").replace(/[\s,]*\bif (?:at all |it['’]?s )?possible\b/gi, " ")).replace(RAN_OUT, "$2 $1").replace(WANTED, ", ").replace(/\bprefer (.+?) (?:to|over|than) (.+)$/i, "$1, no $2").replace(CHANGED_MIND, "$2, no $1").replace(LAST_SAID, "$2, no $1"))
     .replace(/[\s,]*\b(?:(?:but |and |just )*(?:not|never|non|no)[ -]+(?:the |any )?frozen(?: ones?\b)?|unfrozen)\b/gi, " unfrozen")
     .replace(/\b(?:with(?:out| no)|w\/o|no|minus|not)\s+(?:the |any )?bones?(?:[ -]in)?\b|\bbones? (?:out|off|removed)\b/gi, "boneless")
     .replace(/\b(?:with(?:out| no)|w\/o|no|minus)\s+(?:the |any )?skins?(?:[ -]on)?\b|\bnot skin[ -]on\b|\bskins? (?:off|removed)\b/gi, "skinless")
@@ -423,7 +423,7 @@ function goodsIn(part: string): string | undefined {
   // "Proa," in front of an order is who it's for.
   return /^[A-Z][a-z]{2,}$/.test(part.trim()) && !REAL_WORDS.has(bare[0] ?? "") && !FOODS.has(stem(bare[0] ?? "")) ? undefined : said;
 }
-const NO_GOODS = /^(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|dozens?|half|few|couple|cases?|cs|box(?:es)?|bags?|packs?|pallets?|pieces?|pcs?|trays?|lbs?|pounds?|oz|kilos?|kgs?|each|total|of|the|some|any|more|extra|and|or|x|order|orders|quote|price|prices|usual|same|need|needs|want|have|get|like|everything|anything|something|else|list|stuff|things?|items?)$/;
+const NO_GOODS = /^(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|dozens?|half|few|couple|cases?|cs|box(?:es)?|bags?|packs?|pallets?|pieces?|pcs?|trays?|lbs?|pounds?|oz|kilos?|kgs?|each|total|of|the|some|any|more|extra|and|or|x|order|orders|quote|price|prices|usual|same|need|needs|want|have|get|like|everything|anything|something|nothing|else|list|stuff|things?|items?)$/;
 const ONLY_KINDS = new RegExp(`^(?:${[...KINDS_OF].join("|")}| )+$`);
 
 /**
