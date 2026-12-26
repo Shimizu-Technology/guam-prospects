@@ -2,7 +2,8 @@ import { Fragment, useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { BASE, bagGap, codesAsked, CONTACT, noteOf, packOf, rowName, subjectOf, useAsk, variantOf, type Item, type Subject } from "./lib";
+import { BASE, bagGap, CONTACT, noteOf, packOf, rowName, useAsk, variantOf, type Item, type Subject } from "./lib";
+import { askFor, codesAsked, type Answer } from "./search";
 
 export function Wordmark() {
   return (
@@ -111,7 +112,7 @@ export function Row({
   pack,
   subject,
   art,
-  dim,
+  open,
   note,
   chosen,
   onChoose,
@@ -125,7 +126,8 @@ export function Row({
   pack?: string;
   subject: Subject;
   art?: ReactNode;
-  dim?: boolean;
+  /** The list doesn't settle this one, so it never looks like a match. */
+  open?: boolean;
   note?: ReactNode;
   /** Rows that also change a drawing. */
   chosen?: boolean;
@@ -158,7 +160,7 @@ export function Row({
     </>
   );
   return (
-    <li className="row" data-dim={dim ? "" : undefined} data-on={chosen ? "" : undefined} data-nosize={!art && !size ? "" : undefined}>
+    <li className="row" data-open={open ? "" : undefined} data-on={chosen ? "" : undefined} data-nosize={!art && !size ? "" : undefined}>
       {onChoose ? (
         <button type="button" className="row-main" aria-pressed={chosen} onClick={onChoose}>
           {inside}
@@ -185,27 +187,24 @@ export function Code({ children }: { children: string }) {
 }
 
 /** Any item on the list. One with several codes opens to show each, and opens at the ones a search asked for. */
-export function ItemRow({ one, size = one.size, name = rowName(one), asked = "", without = "" }: { one: Item; size?: string; name?: string; asked?: string; without?: string }) {
+export function ItemRow({ one, size = one.size, name = rowName(one), answer = null }: { one: Item; size?: string; name?: string; answer?: Answer | null }) {
   const ask = useAsk();
   const codes = one.codes ?? [];
-  const wanted = codesAsked(one, asked);
+  const wanted = answer ? codesAsked(one, answer.core) : [];
   const [view, setView] = useState<"none" | "wanted" | "all">(wanted.length ? "wanted" : "none");
   const open = view !== "none";
   const shown = view === "wanted" ? wanted : codes;
   const gap = bagGap(one);
   const note = noteOf(one) || gap;
   const many = codes.length > 1;
-  const about = subjectOf(one);
-  if (without) about.question = `Do you have this in ${without}? What does it cost?`;
-  // The codes a search asked for come first in the question too, and one alone needs no choosing.
-  if (about.pick && wanted.length) about.pick.of.sort((a, b) => Number(wanted.some(([, c]) => c === b.code)) - Number(wanted.some(([, c]) => c === a.code)));
+  const about = askFor(one, answer);
   return (
     <Row
       size={size}
       name={name}
       detail={note ? { text: note, always: gap !== "" || one.group === "cups" || one.group === "lids" } : undefined}
       pack={packOf(one)}
-      subject={wanted.length === 1 ? variantOf(one, ...wanted[0]!) : about}
+      subject={about}
       code={
         many ? (
           <button type="button" className="row-codes" aria-expanded={open} onClick={() => setView(view === "all" ? "none" : "all")}>
@@ -222,7 +221,7 @@ export function ItemRow({ one, size = one.size, name = rowName(one), asked = "",
           <ul className="variants">
             {shown.map(([label, code]) => (
               <li key={label + code}>
-                <button type="button" onClick={() => ask(variantOf(one, label, code))}>
+                <button type="button" onClick={() => ask(about.pick?.of.find((choice) => choice.code === code)?.subject ?? (wanted.length === 1 && wanted[0]![1] === code ? about : variantOf(one, label, code)))}>
                   <span>{label}</span>
                   <b>
                     <Code>{code}</Code>

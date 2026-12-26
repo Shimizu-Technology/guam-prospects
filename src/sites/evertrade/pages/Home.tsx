@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Beam, CupStack, LidInJaws, LidTop } from "../Caliper";
-import { covers, fitNote, RIMS, rimOf, tally } from "../fit";
+import { covers, fitNote, listedFor, RIMS, rimOf, tally, thing, type Lid } from "../fit";
 import { GlassBench } from "../GlassBench";
 import { BASE, codeOf, CONTACT, GROUPS, item, ITEMS, packOf } from "../lib";
 import { BagNest } from "../Nest";
 import { HoursScale, Row, Stops, Tight } from "../parts";
-import { GENERIC, pairSubject, versionOf } from "../pairs";
+import { fitQuestion } from "../lids";
+import { cupNamed, GENERIC, pairSubject, versionOf } from "../pairs";
 
 function Bench() {
   const [params, setParams] = useSearchParams();
@@ -18,19 +19,51 @@ function Bench() {
   const cup = cupAt === null ? null : (rim.cups[cupAt] ?? null);
   const many = rim.cups.length > 1;
   const lid = (rim.lids[lidAt] ?? rim.lids[0])!;
+  /** Only what the list says itself: the lid gives this rim, and its ounces cover the cup that's picked. */
+  const sure = (one: Lid) => !one.noRim && (cup === null || covers(one, cup));
 
   function pick(next: number) {
     if (next === rim.mm) return;
     setMm(next);
     setCupAt(null);
     setLidAt(0);
-    setParams({ rim: String(next) }, { replace: true, preventScrollReset: true });
+    setParams((now) => {
+      now.set("rim", String(next));
+      return now;
+    }, { replace: true, preventScrollReset: true });
+  }
+  function pickCup(index: number) {
+    const next = cupAt === index ? null : index;
+    setCupAt(next);
+    // The drawing follows to a lid that's listed for this cup, if there is one.
+    const to = next === null ? null : rim.cups[next]!;
+    if (to && !covers(lid, to)) setLidAt(Math.max(0, rim.lids.findIndex((one) => covers(one, to))));
   }
   function slide(to: number) {
     const at = Math.min(109, Math.max(77, to));
     setLive(at);
     pick(RIMS.reduce((a, b) => (Math.abs(b.mm - at) < Math.abs(a.mm - at) ? b : a)).mm);
   }
+
+  const yes = rim.lids.filter(sure);
+  const open = rim.lids.filter((one) => !sure(one));
+  const lidRow = (l: Lid) => (
+    <Row
+      key={l.name}
+      name={l.name}
+      art={
+        <svg className="row-lid" viewBox="-52 -52 104 104" aria-hidden="true">
+          <LidTop kind={l.kind} />
+        </svg>
+      }
+      code={codeOf(l.id)}
+      note={<Tight>{`${packOf(item(l.id))} · ${cup && !l.noRim ? `For ${listedFor(l)}` : fitNote(l, rim)}`}</Tight>}
+      open={!sure(l)}
+      subject={pairSubject(l.ids, l.noRim ? undefined : `${rim.mm} mm`, cup ? fitQuestion(l.id, cupNamed(cup.ids, `${rim.kind === "paper" ? "paper" : "clear"} ${thing(rim)}`), sure(l), codeOf(l.id)) : undefined)}
+      chosen={lid === l}
+      onChoose={() => setLidAt(rim.lids.indexOf(l))}
+    />
+  );
 
   return (
     <section className="bench" data-sliding={live === null ? undefined : ""}>
@@ -42,7 +75,7 @@ function Bench() {
           <p>Evertrade supplies Guam's restaurants and hotels. Pick a rim size to see which cups and lids go together.</p>
           <Stops label="Rim size, mm" className="rims" name="rim" options={RIMS.map((r) => ({ value: r.mm, text: String(r.mm) }))} value={rim.mm} onChange={pick} />
         </div>
-        <LidInJaws rim={rim} kind={lid.kind} code={codeOf(lid.id)} stamp={!lid.noRim} live={live} onMove={slide} onDrop={() => setLive(null)} />
+        <LidInJaws rim={rim} kind={lid.kind} code={codeOf(lid.id)} stamp={!lid.noRim} unsure={!sure(lid)} live={live} onMove={slide} onDrop={() => setLive(null)} />
       </div>
       <div className="beam">
         <div className="wide">
@@ -51,10 +84,10 @@ function Bench() {
       </div>
       <div className="answer">
         <div className="wide answer-grid" style={{ ["--rim" as string]: rim.mm }}>
-          <CupStack rim={rim} chosen={cupAt} onChoose={(i) => many && setCupAt(cupAt === i ? null : i)} />
+          <CupStack rim={rim} chosen={cupAt} onChoose={(i) => many && pickCup(i)} />
           <div className="answer-lists">
             <h2 aria-live="polite">
-              <span className="keep">{rim.mm} mm:</span> {tally(rim).split(", ")[0]}, <span className="keep">{tally(rim).split(", ")[1]}</span>
+              <span>{rim.mm} mm:</span> <span>{tally(rim).split(", ")[0]},</span> <span>{tally(rim).split(", ")[1]}</span>
             </h2>
             <div className="answer-cols">
               <div className="answer-cups">
@@ -79,35 +112,25 @@ function Bench() {
                       pack={packOf(item(c.id))}
                       subject={pairSubject(c.ids, `${rim.mm} mm`)}
                       chosen={cupAt === i}
-                      onChoose={many ? () => setCupAt(cupAt === i ? null : i) : undefined}
+                      onChoose={many ? () => pickCup(i) : undefined}
                     />
                   ))}
                 </ul>
               </div>
               <div className="answer-lids">
-                <h3>{cup ? <Tight>{`Lids for the ${cup.size}`}</Tight> : rim.lids.length === 1 ? "The lid" : "Lids"}</h3>
-                <ul className="rows">
-                  {rim.lids.map((l, i) => {
-                    const off = cup !== null && !covers(l, cup);
-                    return (
-                      <Row
-                        key={l.name}
-                        name={l.name}
-                        art={
-                          <svg className="row-lid" viewBox="-52 -52 104 104" aria-hidden="true">
-                            <LidTop kind={l.kind} />
-                          </svg>
-                        }
-                        code={codeOf(l.id)}
-                        note={<Tight>{`${packOf(item(l.id))} · ${fitNote(l, rim)}`}</Tight>}
-                        dim={off}
-                        subject={pairSubject(l.ids, l.noRim ? undefined : `${rim.mm} mm`, cup !== null && !off && !l.note)}
-                        chosen={lidAt === i}
-                        onChoose={() => setLidAt(i)}
-                      />
-                    );
-                  })}
-                </ul>
+                {yes.length > 0 && (
+                  <>
+                    <h3>{cup ? <Tight>{`Listed for the ${cup.size}`}</Tight> : yes.length === 1 ? "The lid" : "Lids"}</h3>
+                    <ul className="rows">{yes.map(lidRow)}</ul>
+                  </>
+                )}
+                {open.length > 0 && (
+                  <>
+                    <h3>{cup && !yes.length ? <Tight>{`No confirmed lid for ${cup.size}`}</Tight> : cup ? <Tight>{`Not listed for the ${cup.size}`}</Tight> : "Lid to ask about"}</h3>
+                    {cup && <p className="cue">{`Same ${rim.mm} mm rim. Ask if ${open.length > 1 ? "they fit" : "it fits"}.`}</p>}
+                    <ul className="rows">{open.map(lidRow)}</ul>
+                  </>
+                )}
               </div>
             </div>
             <p className="answer-foot">

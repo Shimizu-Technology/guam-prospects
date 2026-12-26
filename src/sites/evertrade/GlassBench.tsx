@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useSearchParams } from "react-router";
 import { GLASSES, sketch } from "./glasses";
 import { codeOf, item, subjectOf, useAsk } from "./lib";
 
@@ -17,7 +18,12 @@ const TALL = 226;
 
 /** All 36 Libbey glasses, smallest to largest, standing on the ruler. */
 export function GlassBench() {
-  const [chosen, setChosen] = useState(DRAWN.list.findIndex((g) => g.id === 307));
+  // The glass stays in the address, so it's still there after a visit to another page.
+  const [params, setParams] = useSearchParams();
+  const [chosen, setChosen] = useState(() => {
+    const kept = DRAWN.list.findIndex((g) => codeOf(g.id) === params.get("glass"));
+    return kept < 0 ? DRAWN.list.findIndex((g) => g.id === 307) : kept;
+  });
   const ask = useAsk();
   const list = useRef<HTMLDivElement>(null);
   const glass = item(DRAWN.list[chosen]?.id ?? 307);
@@ -28,12 +34,21 @@ export function GlassBench() {
   }
   useLayoutEffect(() => {
     // A phone starts with the chosen glass in the middle.
-    center(DRAWN.list.findIndex((g) => g.id === 307), "auto");
+    center(chosen, "auto");
+    // Only on arrival. Picking a glass scrolls by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  function pick(index: number) {
+    setChosen(index);
+    setParams((now) => {
+      now.set("glass", codeOf(DRAWN.list[index]!.id));
+      return now;
+    }, { replace: true, preventScrollReset: true });
+  }
 
   function choose(index: number) {
     const next = Math.min(DRAWN.list.length - 1, Math.max(0, index));
-    setChosen(next);
+    pick(next);
     center(next, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
     return next;
   }
@@ -64,7 +79,7 @@ export function GlassBench() {
                 aria-checked={i === chosen}
                 tabIndex={i === chosen ? 0 : -1}
                 aria-label={`${one.size ?? "Ounces not listed"}, ${one.title}`}
-                onClick={() => setChosen(i)}
+                onClick={() => pick(i)}
                 style={{ width: `calc(var(--g) * ${g.slot + 26})` }}
               >
                 <svg viewBox={`${-(g.slot + 26 - g.art.width) / 2} ${-TALL} ${g.slot + 26} ${TALL + 1}`} aria-hidden="true">

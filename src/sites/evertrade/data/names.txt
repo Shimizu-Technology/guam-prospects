@@ -42,11 +42,11 @@
 40|gloves|Grill and oven mitts|13″, 17″|Sold by the pair||13″=SOM13; 17″=SOM17
 41|knives|Chef's knife, assorted handles (Japan)|12″||Brown, green, red or white handle|-
 42|cleaning|Cotton mop head|#16, #24|Sold each, 1 dozen per case||#16=16 BCT cotton; #24=24 BCT cotton
-43|flatware|Carving knife|12⅞″ overall||Wave cut, hollow handle, one piece, silver-plated stainless steel|
+43|flatware|Carving knife|12⅞″ overall||Wave cut, hollow handle, one piece, finger grip, silver-plated stainless steel|
 44|cleaning|Rayon mop head|#16, #24|Sold each, 1 dozen per case||#16=16 BCT rayon; #24=24 BCT rayon
 45|flatware|Dinner knife, Regal|8¾″||Extra heavy weight stainless steel, mirror polish|
 46|takeout|Microwavable rectangular container and lid (China)|12, 28, 30 oz|150 per case|The 30 oz has 2 compartments|12 oz=IM-FC1012B_CN; 28 oz=IM-FC1028B_CN; 30 oz, 2 compartments=IM-FC1030B 2C-CN
-47|flatware|Dinner knife, Swedish Modern|8¼″||Wave cut, heavy weight stainless steel, satin handles|
+47|flatware|Dinner knife, Swedish Modern|8¼″||Wave cut, heavy weight stainless steel, mirror polish, satin handles|
 48|takeout|Microwavable round container and lid (China)|16, 32 oz|150 per case||16 oz=IM-FC4016B_CN; 32 oz=IM-FC4032B_CN
 49|takeout|Microwavable rectangular container and lid, black (Taiwan)|12, 24, 30, 38 oz|150 per case|The 30 oz has 2 compartments|12 oz=IM-FC1012B_T; 24 oz=IM-FC1024B_T; 38 oz=IM-FC1038B_T; 30 oz, 2 compartments=IM-FC1030B-2C_T
 50|takeout|Microwavable round container and lid, black (Taiwan)|24, 48 oz|150 per case||24 oz=IM-FC4024B_T; 48 oz=IM-FC4048B_T
@@ -55,7 +55,7 @@
 53|flatware|Dinner knife, Windsor|8⅜″||Wave cut, heavy weight stainless steel, mirror polish|
 54|flatware|Dinner knife, Dominion|7⅞″||Wave cut, medium weight stainless steel, mirror polish|
 55|knives|Paring knife (Japan)|3″||Molybdenum stainless steel, brown ABS handle|
-56|knives|Paring knife (China)|3″||Straight edge, molybdenum stainless steel, black handle|
+56|knives|Paring knife (China)|3″||Straight edge, molybdenum stainless steel, black polypropylene handle|
 57|knives|Boning knife, red|6″|||
 58|knives|Butcher sharpening steel|10, 12, 14″||Magnetized fine cut, tempered steel|PC12010/12/14
 59|knives|Cleaver|6″, 9″||Molybdenum stainless steel|
@@ -154,7 +154,7 @@
 152|plates|Plastic fork, bulk box||1,000 per box|Medium weight|
 153|plates|Plastic spoon, bulk box||1,000 per box|Medium weight|
 154|paper|Jumbo toilet tissue roll|1000 ft|12 per case||JS-JRT1000
-155|plates|Cutlery kit, white||250 kits|Poly wrapped: knife, fork, soup spoon and single-ply napkin|
+155|plates|Cutlery kit, white||250 kits|Medium-heavy weight. Poly wrapped: knife, fork, soup spoon and single-ply napkin|
 156|plates|Plastic spork||1,000 per case (10 sleeves of 100)|Medium weight|
 157|plates|Wooden spoon||1,000||
 158|plates|Wooden fork||1,000||

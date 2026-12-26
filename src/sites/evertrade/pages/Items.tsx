@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigationType, useSearchParams } from "react-router";
-import { BASE, CONTACT, drawnFor, GROUPS, ITEMS, search, useAsk } from "../lib";
+import { GroupArt } from "../GroupArt";
+import { BASE, CONTACT, drawnFor, GROUPS, ITEMS, useAsk } from "../lib";
 import { ItemRow } from "../parts";
+import { askAnyway, search } from "../search";
 
 const inside = (name: string) => name.toLowerCase().replace("libbey", "Libbey");
 
@@ -17,8 +19,10 @@ export function Items() {
   }, [moved, asked]);
   const query = typing.trim();
   const group = GROUPS.find((g) => g.id === params.get("in"));
-  const { found, without, say } = useMemo((): ReturnType<typeof search> => (query ? search(query, group?.id) : { found: ITEMS.filter((i) => i.group === group?.id), without: "" }), [query, group?.id]);
-  const drawn = useMemo(() => drawnFor(found), [found]);
+  const answer = useMemo(() => (query ? search(query, group?.id) : null), [query, group?.id]);
+  const found = useMemo(() => answer?.found ?? ITEMS.filter((i) => i.group === group?.id), [answer, group?.id]);
+  const near = answer?.near ?? [];
+  const link = useMemo(() => answer?.go ?? drawnFor(found.length ? found : (answer?.near ?? [])), [answer, found]);
   const open = !query && !group;
 
   function set(next: { q?: string; in?: string }, replace = false) {
@@ -70,34 +74,59 @@ export function Items() {
             </button>
           )}
           <p className="items-count" role="status">
-            {open ? "A few of each kind. Open one to see all of it." : `${found.length} ${found.length === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${group ? ` in ${inside(group.name)}` : query && found.length > 1 ? ", closest first" : ""}`}
+            {open
+              ? "A few of each kind. Open one to see all of it."
+              : answer && !found.length
+                ? `No exact match for “${query}”${group ? ` in ${inside(group.name)}` : ""}`
+                : `${found.length} ${found.length === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${group ? ` in ${inside(group.name)}` : query && found.length > 1 && !answer?.parts ? ", closest first" : ""}`}
           </p>
-          {without && found.length > 0 && <p className="items-without">The list doesn't say “{without}” for {found.length === 1 ? "this" : "these"}. Ask to be sure.</p>}
-          {say && <p className="items-without">{say}</p>}
-          {!open && drawn && (
-            <Link className="items-drawn" to={`${BASE}${drawn.to}`}>
-              {drawn.say}
-            </Link>
-          )}
-          {!open && found.length === 0 && (
+          {answer && !found.length && (
             <div className="items-none">
-              <h2>Nothing listed for “{query}”</h2>
-              <p>Try just the size, or part of the code.</p>
-              <button
-                type="button"
-                className="button"
-                onClick={() => ask({ name: `“${query}”`, rows: [["Looking for", query]], question: "Do you carry this? I couldn't find it on the list." })}
-              >
-                Ask Evertrade if they carry it
+              <h2>{answer.head}</h2>
+              <p>{answer.go ? answer.say : "Send the question as you typed it. They may have it, or something close."}</p>
+              <button type="button" className="button" onClick={() => ask(askAnyway(answer))}>
+                Ask about “{answer.core}”
               </button>
             </div>
           )}
-          {!open && found.length > 0 && (
+          {answer?.say && found.length > 0 && <p className="items-without">{answer.say}</p>}
+          {!open && link && (
+            <Link className="items-drawn" to={`${BASE}${link.to}`}>
+              {link.say}
+            </Link>
+          )}
+          {!open && found.length > 0 && !answer?.parts && (
             <section className="items-group">
-              {group && !query && <h2>{group.name}</h2>}
+              {group && !query && (
+                <div className="group-head">
+                  <h2>{group.name}</h2>
+                  <GroupArt group={group.id} />
+                </div>
+              )}
               <ul className="rows">
                 {found.map((i) => (
-                  <ItemRow key={`${i.id}${query}`} one={i} asked={query} without={without} />
+                  <ItemRow key={`${i.id}${query}`} one={i} answer={answer} />
+                ))}
+              </ul>
+            </section>
+          )}
+          {answer?.parts?.map((part) => (
+            <section key={part.title} className="items-group">
+              <h2 className="items-part">{part.title}</h2>
+              <ul className="rows">
+                {part.items.map((i) => (
+                  <ItemRow key={`${i.id}${query}`} one={i} answer={answer} />
+                ))}
+              </ul>
+            </section>
+          ))}
+          {answer && near.length > 0 && (
+            <section className="items-group items-near">
+              <h2 className="items-part">{answer.nearTitle}</h2>
+              {!found.length && answer.say && !answer.go && <p>{answer.say}</p>}
+              <ul className="rows">
+                {near.map((i) => (
+                  <ItemRow key={`${i.id}${query}`} one={i} answer={answer} />
                 ))}
               </ul>
             </section>
@@ -105,7 +134,10 @@ export function Items() {
           {open &&
             GROUPS.map((g) => (
               <section key={g.id} className="items-group items-taste" aria-labelledby={`g-${g.id}`}>
-                <h2 id={`g-${g.id}`}>{g.name}</h2>
+                <div className="group-head">
+                  <h2 id={`g-${g.id}`}>{g.name}</h2>
+                  <GroupArt group={g.id} />
+                </div>
                 <ul className="rows">
                   {ITEMS.filter((i) => i.group === g.id)
                     .slice(0, 3)

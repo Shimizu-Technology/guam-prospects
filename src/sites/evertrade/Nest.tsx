@@ -111,9 +111,9 @@ const n = (v: number) => v.toFixed(2);
 
 /* ---------- Bags ---------- */
 
-const BAGS: Flat[] = [
+export const BAGS: Flat[] = [
   { key: "7–10 gal", w: 24, h: 24, label: "7–10 gal" },
-  { key: "12–16 gal", w: 24, h: 33, label: "12–16" },
+  { key: "12–16 gal", w: 24, h: 33, label: "12–16 gal" },
   { key: "33 gal", w: 33, h: 40, label: "33 gal" },
   { key: "45 gal", w: 40, h: 48, label: "45 gal" },
   { key: "55 gal", w: 36, h: 60, label: "55 gal" },

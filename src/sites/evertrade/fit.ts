@@ -42,7 +42,7 @@ export const RIMS: Rim[] = [
     kind: "paper",
     what: "Paper hot cup",
     cups: [{ id: 388, ids: [388, 389], size: "8 oz", oz: 8, name: "Paper cup" }],
-    lids: [{ id: 192, ids: [192], kind: "hot", name: "Sipper dome lid", from: 8, to: 8, noRim: true, note: "Listed for the 8 oz hot cup, with no rim size. Ask to be sure." }],
+    lids: [{ id: 192, ids: [192], kind: "hot", name: "Sipper dome lid", from: 8, to: 8, noRim: true, note: "For 8 oz hot cups. Lid rim not listed, so ask to be sure." }],
   },
   {
     mm: 90,
@@ -117,7 +117,8 @@ export const rimOf = (mm: number): Rim => (RIMS.find((r) => r.mm === mm) ?? RIMS
 export const thing = (rim: Rim) => (rim.kind === "tub" ? "food container" : "cup");
 const COUNTS = ["no", "one", "two", "three", "four", "five"];
 /** "four cup sizes, one lid": a size can have a white and a generic code. */
-export const tally = (rim: Rim) => `${COUNTS[rim.cups.length]} ${thing(rim).replace("food ", "")} size${rim.cups.length === 1 ? "" : "s"}, ${COUNTS[rim.lids.length]} lid${rim.lids.length === 1 ? "" : "s"}`;
+export const tally = (rim: Rim) =>
+  `${COUNTS[rim.cups.length]} ${thing(rim).replace("food ", "")} size${rim.cups.length === 1 ? "" : "s"}, ${COUNTS[rim.lids.length]} lid${rim.lids.length === 1 ? "" : "s"}${rim.lids.every((lid) => lid.noRim) ? " to ask about" : ""}`;
 export const covers = (lid: Lid, cup: Cup) => lid.from <= (cup.low ?? cup.oz) && lid.to >= cup.oz;
 /** What to say beside a lid: its listed sizes, and any cup at the same rim that the listing leaves out. */
 export function fitNote(lid: Lid, rim: Rim): string {
@@ -152,24 +153,24 @@ export const BY_NAME: { id: string; title: string; short: string; pairs: { cups:
   },
   {
     id: "bowls",
-    title: "Styrofoam bowls and soup containers",
+    title: "Styrofoam bowls",
     short: "Foam bowls",
     pairs: [
       { cups: [411], lids: [412] },
       { cups: [410], lids: [413] },
-      { cups: [356], lids: [363], note: "Matched by size only. Ask to be sure." },
     ],
   },
 ];
 
 /**
- * The lid's title gives these sizes, but its text names other cups (4J6, 6J6, 8SJ20, 12SJ20, 16MJ20),
- * so no match is claimed.
+ * The lid's title gives these sizes, but its text names other cups (4J6, 6J6, 8SJ20, 12SJ20, 16MJ20)
+ * or only a size, so no match is claimed.
  */
 export const ASK_WHICH: { cups: number[]; lids: number[]; say: string }[] = [
   { cups: [353, 354], lids: [360], say: "Ask which lid. The 6JL is listed for 4J6 and 6J6." },
   { cups: [355, 358], lids: [362], say: "Ask which lid. The 20JL is listed for 8SJ20, 12SJ20 and 16MJ20." },
   { cups: [359], lids: [361, 362], say: "Ask which lid. The 12JL is listed for a 12 oz styrofoam cup, the 20JL for 8SJ20, 12SJ20 and 16MJ20." },
+  { cups: [356], lids: [363], say: "Matched by size only. Ask to be sure." },
 ];
 
 /** On the list, with no lid listed for them. */

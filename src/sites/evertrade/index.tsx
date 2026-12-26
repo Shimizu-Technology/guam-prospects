@@ -25,7 +25,7 @@ function PickSheet({ subject, onDone }: { subject: Subject; onDone: (next: Subje
   return (
     <Sheet title={glue(`Which ${subject.name}?`)} onClose={() => onDone(next.current)}>
       <p className="pick-say">
-        {of.length} {kind} are listed. Pick the one you need.
+        {of.length === 2 ? "Two" : of.length} {kind} are listed. Pick the one you need.
       </p>
       <ul className="variants">
         {of.map((one) => (

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CupFamily, LidTop } from "../Caliper";
 import { ASK_WHICH, BY_NAME, fitNote, NO_LID, RIMS, thing } from "../fit";
@@ -77,25 +77,53 @@ export function Lids() {
 
   /** A phone shows one part at a time. A wide screen shows all of it and goes to the part picked. */
   function pick(id: string) {
-    setParams({ set: id }, { replace: true, preventScrollReset: true });
-    if (window.matchMedia("(min-width: 700px)").matches) document.getElementById(`set-${id}`)?.scrollIntoView();
+    const wide = window.matchMedia("(min-width: 700px)").matches;
+    const rim = RIMS.some((r) => String(r.mm) === id);
+    // On a phone the other parts are picked below the rows, so Back returns to them.
+    setParams({ set: id }, { replace: wide || rim, preventScrollReset: true });
+    if (wide || !rim) goTo.current = id;
+    // The part already showing still scrolls into view.
+    if (id === set) arrive();
   }
+  const goTo = useRef("");
+  function arrive() {
+    if (goTo.current) document.getElementById(goTo.current === "all" ? "chart-parts" : `set-${goTo.current}`)?.scrollIntoView();
+    goTo.current = "";
+  }
+  // Scrolls once the picked part is on the page.
+  useLayoutEffect(arrive, [set]);
   const away = (...ids: string[]) => (set === "all" || ids.includes(set) ? undefined : "");
 
+  const more = (
+    <>
+      {MORE.map(([id, name]) => (
+        <button key={id} type="button" aria-pressed={set === id} onClick={() => pick(id)}>
+          {name}
+        </button>
+      ))}
+      <button type="button" className="lineup-all" aria-pressed={set === "all"} onClick={() => pick("all")}>
+        Whole chart
+      </button>
+    </>
+  );
+  const print = (
+    <button type="button" className="button" onClick={() => window.print()}>
+      Print it for the wall
+    </button>
+  );
+
   return (
-    <div className="chart">
+    <div className="chart" data-all={set === "all" ? "" : undefined}>
       <div className="wide chart-head">
         <h1>Cup and lid chart</h1>
         <div>
           <p className="chart-from">From Evertrade's October 2024 list</p>
           <p>Every match here is one that list gives. Where it isn't clear, the chart says to ask.</p>
-          <button type="button" className="button" onClick={() => window.print()}>
-            Print it for the wall
-          </button>
+          {print}
         </div>
       </div>
 
-      <nav className="lineup" aria-label="Parts of this chart">
+      <nav className="lineup" id="chart-parts" aria-label="Cups by rim size">
         <div className="wide lineup-rims">
           {RIMS.map((r) => (
             <button key={r.mm} type="button" aria-pressed={set === String(r.mm)} onClick={() => pick(String(r.mm))} style={{ flexGrow: r.mm, ["--rim" as string]: r.mm }} aria-label={`${r.mm} millimeter rim`}>
@@ -109,16 +137,7 @@ export function Lids() {
           ))}
         </div>
         <div className="lineup-more">
-          <div className="wide">
-            {MORE.map(([id, name]) => (
-              <button key={id} type="button" aria-pressed={set === id} onClick={() => pick(id)}>
-                {name}
-              </button>
-            ))}
-            <button type="button" className="lineup-all" aria-pressed={set === "all"} onClick={() => pick("all")}>
-              Whole chart
-            </button>
-          </div>
+          <div className="wide">{more}</div>
         </div>
       </nav>
 
@@ -144,7 +163,7 @@ export function Lids() {
               </ul>
             </div>
             <div>
-              <h3>{r.lids.length === 1 ? "Lid" : "Lids"}</h3>
+              <h3>{r.lids.length > 1 ? "Lids" : r.lids[0]!.noRim ? "Lid to ask about" : "Lid"}</h3>
               <ul>
                 {r.lids.map((l) => (
                   <Entry key={l.name} id={l.id} name={l.name} codes={[[codeOf(l.id)]]} note={lidNote(l.id, fitNote(l, r))} subject={pairSubject(l.ids, l.noRim ? undefined : `${r.mm} mm`)} />
@@ -212,7 +231,7 @@ export function Lids() {
             {ASK_WHICH.map((p) => (
               <div key={p.cups.join()} className="chart-pair" data-ask="">
                 <p>{p.say}</p>
-                <ul>{p.cups.map((id) => cupEntry(id, `Which lid fits the ${codeOf(id)}?`))}</ul>
+                <ul>{p.cups.map((id) => cupEntry(id, `Which lid fits ${codeOf(id)}? What does each cost?`))}</ul>
                 <ul>{p.lids.map((id) => lidEntry(id))}</ul>
               </div>
             ))}
@@ -222,6 +241,12 @@ export function Lids() {
           <h3>No lid listed</h3>
           <ul className="chart-none">{NO_LID.map((id) => cupEntry(id, "Is there a lid for this?"))}</ul>
         </section>
+        {/* A phone picks the other parts here, after the rows it came for. */}
+        <div className="chart-parts">
+          <h2>Other cups</h2>
+          <nav aria-label="Other parts of this chart">{more}</nav>
+          {print}
+        </div>
         <p className="chart-end">
           Not here? <Link to={`${BASE}/items`}>Search all the items</Link> or call <a href={CONTACT.tel}>{CONTACT.phone}</a>.
         </p>
