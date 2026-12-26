@@ -4,6 +4,7 @@ import { contactsFor, islandFor, messageOf, placesIn, PRODUCTS, searchProducts, 
 /** An island's region is part of its address. A region alone means every island in it. */
 const PLACES = {
   "10 cases sprite for Saipan, CNMI": "saipan", "Coke syrup, Pohnpei, FSM": "pohnpei", "Guam, Micronesia": "guam", "Yap, FSM": "yap", "Rota CNMI": "rota", "Colonia, Pohnpei": "pohnpei", "Kolonia, Pohnpei": "pohnpei",
+  "Please do not send this to Saipan": "", "we are not in Saipan": "", "not Saipan, Guam": "", "don't ship to Rota": "", "milk for Saipan, no rush": "saipan", "fountain machine not working at our branch in Tamuneng": "guam", "Saipan juice no orange": "saipan", "ice cream no nuts for Saipan": "saipan",
   "ice cream Saipan, Northern Mariana Islands": "saipan", "Majuro, Marshall Islands": "majuro", "milk for a store near Micronesia Mall": "guam", "Chuck's Steakhouse, 5 gal coke": "", "Chuck wants milk": "",
   CNMI: "saipan tinian rota", "milk for Saipan and Guam": "guam saipan",
   "As Lito": "saipan", "As Perdido": "saipan", "As Matuis": "saipan", "As Teo": "saipan", Finasisu: "saipan", Papago: "saipan", "Lower Base": "saipan", "Puerto Rico": "saipan", "Chalan Msgr. Guerrero": "saipan",
@@ -60,7 +61,7 @@ export function outTest() {
     const typed = `${how} ${p.full ?? p.name}`;
     if (ids(typed).includes(p.id)) say(typed, `${p.id} is still a row`);
   }
-  for (const typed of ["coffee no sugar", "sugar-free coffee", "ice cream no chocolate"]) if (ids(typed).length > 0 || sideFor(undefined, typed) !== "foremost") say(typed, `shows ${ids(typed)}, goes to ${sideFor(undefined, typed)}`);
+  for (const typed of ["coffee no sugar", "sugar-free coffee", "ice cream no nuts"]) if (ids(typed).length > 0 || sideFor(undefined, typed) !== "foremost") say(typed, `shows ${ids(typed)}, goes to ${sideFor(undefined, typed)}`);
   if (ids("ice cream no strawberry").length !== 6 || sideFor(undefined, "ice cream no strawberry") !== "foremost") say("ice cream no strawberry", "should show the other six");
   for (const typed of ["fountain vs cans", "fountain against cans", "fountain or cans", "fountain and cans"]) {
     const rows = ids(typed);
@@ -137,6 +138,57 @@ export function noTest() {
     if (ids(typed).length === 0) say(typed, "shows nothing");
   }
   console.log(`${count} searches with a "no": ${wrong} wrong`);
+  return wrong;
+}
+
+/** Foods people avoid, by every kind of thing we list. A kind of thing is never listed for one: it would read as if these had none. */
+const FOODS = ["nuts", "peanuts", "peanut butter", "almonds", "milk", "dairy", "lactose", "soy", "wheat", "gluten", "eggs"];
+const KINDS = ["ice cream", "milkshakes", "smoothies", "iced coffee", "coffee", "milk", "soda", "water", "juice", "tea", "sports drinks", "drinks"];
+const AVOID = ["K no F", "F free K", "K, my customer is allergic to F", "do the K have F", "K without F for our store", "K for someone who can't have F"];
+/** What each flavor is in, by name, description or picture. */
+const HAS = {
+  chocolate: /chocolate|mocha|super-protein|indulgence-(?:banana|mint|rocky|cookies)|freal-(?:mint|snickers|pb-cup|oreo|mystery)/, mint: /mint|mystery/, vanilla: /vanilla|super-protein|mystery/, strawberry: /strawberry|mystery/,
+  banana: /banana|mystery/, orange: /orange|-oj/, grape: /grape/, cherry: /cherry/, "fruit punch": /punch/, lemon: /lemon|sprite/, mango: /mango|mystery/, cookies: /cookies|oreo|mystery/, oreo: /oreo/, mocha: /mocha|super-protein/,
+};
+export function avoidTest() {
+  let wrong = 0;
+  let count = 0;
+  const rows = (typed) => [...searchProducts(typed).items, ...searchProducts(typed).close];
+  const say = (typed, why) => {
+    wrong += 1;
+    if (wrong <= 60) console.log(`✗ ${typed}: ${why}`);
+  };
+  for (const kind of KINDS) for (const food of FOODS) for (const how of AVOID) {
+    // "Water, no milk" is an order without milk, so the water stays.
+    if (food === "milk" ? /^(?:milk|soda|water|juice|tea|sports drinks|drinks)$/.test(kind) : kind === "milk" && /dairy|lactose/.test(food)) continue;
+    const typed = how.replace("K", kind).replace("F", how.startsWith("F") ? food.replace(/s$/, "") : food);
+    count += 1;
+    if (rows(typed).length > 0) say(typed, `shows ${rows(typed).slice(0, 4).map((p) => p.id)}`);
+    if (!searchProducts(typed).say) say(typed, "nothing says why");
+  }
+  for (const [i, [flavor, inside]] of Object.entries(HAS).entries()) {
+    const [other, alsoInside] = Object.entries(HAS)[(i + 3) % Object.keys(HAS).length];
+    for (const kind of ["ice cream", "milkshakes", "f'real", "iced coffee", "soda", "juice", "drinks"]) for (const [typed, out] of [
+      [`${kind} no ${flavor}`, [inside]], [`${kind}, no ${flavor} please`, [inside]], [`no ${flavor} ${kind}`, [inside]], [`${kind} without ${flavor} or ${other}`, [inside, alsoInside]], [`${kind} no ${flavor} no ${other}`, [inside, alsoInside]], [`Saipan ${kind} no ${flavor} or ${other}`, [inside, alsoInside]],
+    ]) {
+      count += 1;
+      const left = rows(typed).filter((p) => out.some((test) => test.test(p.id)));
+      if (left.length > 0) say(typed, `shows ${left.map((p) => p.id)}`);
+      if (rows(typed).length === 0 && !searchProducts(typed).say) say(typed, "nothing says why");
+    }
+    const typed = `ice cream, allergic to ${flavor}`;
+    if (rows(typed).length > 0) say(typed, "is an allergy, and shows rows");
+  }
+  // No sugar: only what says Zero in its name. Calories, carbs and diabetes can't be told from a name.
+  for (const [what, want] of [["coke", 3], ["soda", 5], ["sprite", 2], ["powerade", 1], ["bodyarmor", 1], ["vitaminwater", 1], ["drinks", 8], ["ice cream", 0], ["milk", 0], ["juice", 0], ["iced coffee", 0], ["fanta", 0]]) for (const how of ["X no sugar", "no sugar X", "sugar free X", "sugar-free X", "X without sugar", "X with no sugar please"]) {
+    const typed = how.replace("X", what);
+    count += 1;
+    if (rows(typed).length !== want || rows(typed).some((p) => !/Zero/.test(p.name))) say(typed, `shows ${rows(typed).map((p) => p.id)}`);
+  }
+  for (const typed of ["no calorie soda", "zero calorie coke", "low calorie drinks", "calorie free soda", "low sugar juice", "no added sugar juice", "keto drinks", "soda for a diabetic", "low carb milk"]) if (rows(typed).length > 0 || !searchProducts(typed).say) say(typed, `shows ${rows(typed).map((p) => p.id)}`);
+  for (const [typed, out] of [["quench no 20 oz or 600ml", /20oz|600/], ["quench no 591 ml", /20oz/], ["quench no 350 or 600", /350|600/], ["water no 6 L or 1.5 L", /6l|15l/], ["milk no quarts", /quart/], ["coke syrup no 2.5 gal", /-25$/]]) if (rows(typed).length === 0 || rows(typed).some((p) => out.test(p.id))) say(typed, `shows ${rows(typed).map((p) => p.id)}`);
+  if (!rows("quench no 591 ml").some((p) => p.id === "quench-600")) say("quench no 591 ml", "600 mL is another bottle");
+  console.log(`${count} searches with a food, a flavor or sugar left out: ${wrong} wrong`);
   return wrong;
 }
 

@@ -9,13 +9,13 @@ const STORY: { year: string; text: ReactNode; patch?: PatchName }[] = [
   { year: "1949", text: "International Dairy Supply Co. is awarded a contract for milk and ice cream for the military on Guam, under the Blue Seal label.", patch: "y1949" },
   { year: "1950", text: "Governor Carlton Skinner asks that the people of Guam be able to buy it too." },
   { year: "1961", text: "The Foremost F replaces the Blue Seal label." },
-  { year: "1976", text: <>Foremost Foods becomes a non-exclusive distributor for <Coke />.</> },
-  { year: "1979", text: "A cow with no name starts appearing in Foremost’s print ads, to make drinking milk enticing to children.", patch: "y1979" },
+  { year: "1976", text: <>Foremost Foods becomes a non-exclusive distributor for <Coke />.</>, patch: "y1976" },
+  { year: "1979", text: "A cow with no name starts appearing in Foremost’s print ads, to make drinking milk enticing to children." },
   { year: "1984", text: "An islandwide contest among public elementary schools gives her one: Chamoorita." },
   { year: "1988", text: <>Foremost wins the franchise rights, and <Coke /> Beverage Co. (Guam), Inc. is formed.</>, patch: "y1988" },
   { year: "1991", text: "Foremost UHT milk is launched." },
-  { year: "2013", text: "The company moves to Barrigada Heights, where Chamoorita stands outside.", patch: "y2013" },
-  { year: "2023", text: "Solar panels go up on the warehouse roof." },
+  { year: "2013", text: "The company moves to Barrigada Heights, where Chamoorita stands outside." },
+  { year: "2023", text: "Solar panels go up on the warehouse roof.", patch: "y2023" },
 ];
 
 export function ChamooritaPage() {

@@ -13,10 +13,47 @@ const who = { business: "", reply: "" };
 const drafts = new Map<string, string>();
 /** Where they took the tapped item off, so reopening one doesn't bring it back. */
 const takenOff = new Set<string>();
-/** Where our plain question is in the box because they tapped Add. They can type the same words, and those stay. */
-const added = new Set<string>();
-/** What Remove cut, and what it left, so Put back restores it exactly if nothing changed in between. */
-const cut = new Map<string, { before: string; after: string }>();
+/** Where our plain question starts in the box, or -1 once it's gone or edited. They can type the same words, and those stay. */
+const ours = new Map<string, number>();
+/** What Remove cut and where it was, and what it left, so Put back restores it exactly if nothing changed in between. */
+const cut = new Map<string, { before: string; after: string; start: number }>();
+
+/** Follows our question as they write around it: it moves with what's typed before it, and it's theirs once they change it. */
+function follow(before: string, after: string, start: number, length: number): number {
+  if (start < 0) return -1;
+  let same = 0;
+  while (same < before.length && same < after.length && before[same] === after[same]) same += 1;
+  if (same >= start + length) return start;
+  let tail = 0;
+  while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail += 1;
+  return before.length - tail <= start ? start + after.length - before.length : -1;
+}
+
+/**
+ * The question they were last writing, so a reload in the same tab doesn't lose it. It's kept by the browser until the
+ * tab closes. Their business and their reply address never are, and neither is a question with a number or an email in it.
+ */
+const KEPT = "foremost-question";
+const PERSONAL = /@|\d{3}\W*\d{4}/;
+function keepDraft(request: string) {
+  try {
+    const text = drafts.get(request) ?? null;
+    if (PERSONAL.test(`${request}${text}`)) sessionStorage.removeItem(KEPT);
+    else sessionStorage.setItem(KEPT, JSON.stringify({ request, text, ours: ours.get(request) ?? null, off: takenOff.has(request) }));
+  } catch {
+    // Some private windows allow no storage. The draft still lasts until a reload.
+  }
+}
+try {
+  const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as { request?: unknown; text?: unknown; ours?: unknown; off?: unknown } | null;
+  if (typeof kept?.request === "string") {
+    if (typeof kept.text === "string") drafts.set(kept.request, kept.text);
+    if (typeof kept.ours === "number") ours.set(kept.request, kept.ours);
+    if (kept.off === true) takenOff.add(kept.request);
+  }
+} catch {
+  // Nothing kept, or not allowed to look.
+}
 
 /** What the place and the company were last set from. Typing never changes them; a tap does. */
 interface Settled {
@@ -70,7 +107,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const side = inquiry.product || about.length === 0 ? sideFor(item, settled.read) : inquiry.side;
   const several = settled.heard.length > 1 ? names(settled.heard) : undefined;
   const contacts = contactsFor(place ?? (several ? settled.heard : undefined), side);
-  const offices = contacts.map((c) => whole(c.label)).join(" or ");
+  const offices = contacts.length > 1 ? `${whole(WHO[side])}, ${contacts.map((c) => c.office).join(" or ")}` : whole(contacts[0]?.label ?? "");
   const message = messageOf(about, place?.name ?? several, text, `${business} · ${reply}`);
 
   // What their edits seem to change, read without holding up the typing. It's offered under the box, and nothing moves until they tap.
@@ -81,42 +118,49 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   if (inText.length > 0 && names(inText) !== names(settled.heard) && !(inText.length === 1 && inText[0]?.id === placeId)) offers.push([`${placeId || several ? "Change" : "Set"} your place to ${names(inText)}`, { picked: null, heard: inText }]);
   if (now.far && place) offers.push([`Take ${place.name} off`, { picked: "" }]);
   const wanted = sideFor(item, words);
-  if (words !== settled.read && wanted !== side && (inquiry.product || about.length === 0) && (item || sideOf(now))) offers.push([wanted === "both" ? `Send it to ${whole(WHO[side === "coke" ? "foremost" : "coke"])} too` : `Send it to ${whole(WHO[wanted])} only`, { read: words }]);
+  const other = whole(WHO[side === "coke" ? "foremost" : "coke"]);
+  const forOther = words !== settled.read && wanted !== side && (inquiry.product || about.length === 0) && (item || sideOf(now));
+  if (forOther) offers.push([wanted === "both" ? `Send it to ${other} too` : `Send it to ${whole(WHO[wanted])} only`, { read: words }]);
 
   // Our plain question says "this", so it's only offered with the item it's about.
   const suggest = off ? undefined : inquiry.suggest;
-  const endsWithOurs = (value: string) => inquiry.suggest !== undefined && (value === inquiry.suggest || value.endsWith(`\n${inquiry.suggest}`));
+  const length = inquiry.suggest?.length ?? 0;
+  const start = () => ours.get(request) ?? (inquiry.ours ? 0 : -1);
   function takeOff(next: boolean) {
     setOff(next);
     let left = text;
     if (next) {
       takenOff.add(request);
-      // Ours leaves with the item. The buyer's own words never do, even when they're the same.
-      if (inquiry.suggest && endsWithOurs(text) && (inquiry.ours || added.has(request))) {
-        const after = text.slice(0, -inquiry.suggest.length).trimEnd();
-        cut.set(request, { before: text, after });
-        write(after);
-        left = after;
+      // Ours leaves with the item, wherever it sits. The buyer's own words never do, even when they're the same.
+      const at = start();
+      if (at >= 0 && length > 0) {
+        const head = text.slice(0, at);
+        const tail = text.slice(at + length);
+        const gap = !head.trim() || !tail.trim() ? "" : /\n\s*$/.test(head) || /^\s*\n/.test(tail) ? "\n" : " ";
+        left = head.trimEnd() + gap + tail.trimStart();
+        cut.set(request, { before: text, after: left, start: at });
+        write(left, -1);
       }
     } else {
       takenOff.delete(request);
       const gone = cut.get(request);
       cut.delete(request);
       if (gone?.after === text) {
-        write(gone.before);
+        write(gone.before, gone.start);
         left = gone.before;
-        added.add(request);
       }
     }
+    keepDraft(request);
     // They changed what it's about, so the company is worked out again.
     decide({ read: left });
     // The button they tapped is gone, so the next thing to do is the box.
     box.current?.focus();
   }
-  function write(value: string) {
-    if (!endsWithOurs(value)) added.delete(request);
+  function write(value: string, at = follow(text, value, start(), length)) {
+    ours.set(request, at);
     setText(value);
     drafts.set(request, value);
+    keepDraft(request);
   }
   /** Kept as they type, so Back before the preview doesn't lose it. */
   function remember(next: Partial<typeof who>) {
@@ -137,6 +181,21 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
           <p>
             <strong>Demo only. Nothing was sent.</strong> This is your message for {whole(WHO[side])}. {contacts.length > 0 ? `Suggested office: ${offices}.` : "Pick your place to see which office to call."}
           </p>
+          {forOther && wanted === "both" && (
+            <div className="sent-too">
+              <p>Your question also names something from {other}.</p>
+              <button
+                type="button"
+                className="kit-suggest"
+                onClick={() => {
+                  decide({ read: words });
+                  shown.current?.focus({ preventScroll: true });
+                }}
+              >
+                Send it to {other} too
+              </button>
+            </div>
+          )}
           <p className="kit-message">{message}</p>
           <div className="kit-actions">
             {contacts.map((c) => (
@@ -229,8 +288,8 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
               type="button"
               className="kit-suggest"
               onClick={() => {
-                write([text.trimEnd(), suggest].filter(Boolean).join("\n"));
-                added.add(request);
+                const next = [text.trimEnd(), suggest].filter(Boolean).join("\n");
+                write(next, next.length - suggest.length);
                 // The button goes once it's used, so the next thing to do is the box.
                 box.current?.focus();
               }}

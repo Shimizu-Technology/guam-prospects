@@ -59,14 +59,21 @@ function Call() {
   );
 }
 
-/** On a phone: their office if there's one, or Guam. */
+/** On a phone: their office if there's one, or Guam. Two offices are on Contact. */
 function Dial() {
   const place = usePlace();
+  const keep = useKeep();
   const [office, second] = contactsFor(place ?? { id: "guam", name: "Guam", area: "" }, "both");
-  if (!office || second) return null;
+  const receiver = <Phone size={21} strokeWidth={2.5} aria-hidden="true" />;
+  if (!office || second)
+    return (
+      <Link className="hd-dial" to={keep(`/${SLUG}/contact`)} aria-label="Call Guam or Saipan">
+        {receiver}
+      </Link>
+    );
   return (
     <a className="hd-dial" href={tel(office.phone)} aria-label={`Call ${office.office}, ${office.phone}`}>
-      <Phone size={21} strokeWidth={2.5} aria-hidden="true" />
+      {receiver}
     </a>
   );
 }

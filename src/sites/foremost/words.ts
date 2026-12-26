@@ -63,6 +63,8 @@ const PHRASES: [RegExp, string][] = [
   [/\bsnicker\b/g, "snickers"],
   [/\bsweetened(?! condensed)\b/g, "sweet"],
   [/\bmint choc(?:olate)? chip\b|\bchocolate mint(?: chip)?\b/g, "mint chocolate chip"],
+  // Water and milk in CHamoru.
+  [/\bhanom\b/g, "water"], [/\ble(?:chi|che)\b/g, "milk"],
   [/\blemon ?(?:and )?lime\b/g, "lemonlime"], [/\b(?:fruit ?)?punch\b/g, "fruitpunch"],
   [/\broot ?beers?\b/g, "rootbeer"], [/\bginger ?ales?\b/g, "gingerale"], [/\bginger ?beers?\b/g, "gingerbeer"],
   [/\bice ?creams?\b/g, "icecream"], [/\b(?:iced?|cold|canned) coffees?\b/g, "coffee"], [/\b(?:iced?|cold) teas?\b/g, "tea"],
@@ -165,7 +167,7 @@ export const ASKING = new Set("a an the of and or plus is are do does you u ya y
 export const FILLER = new Set(
   ("a an the any some of for in on at to by from with and or , is are am be been was it its this that these those there here do does did you your yours u ya we our ours us i im id ive me my mine they them he she could would will should may might must " +
     "have has had got get getting carry carries carried sell sells selling sold stock stocks stocked supply supplies supplied offer offers bring brings bringing provide have need needs needed want wants wanted wanna looking look find finding search searching show see send give like love try interested ask asking tell know " +
-    "what whats which when where who how why if so please pls thanks thank thx hi hello hey hafa adai good morning afternoon evening much many more less long often soon also just only still already now current currently again too very really about around regarding re " +
+    "actually what whats which when where who how why if so please pls thanks thank thx hi hello hey hafa adai good morning afternoon evening much many more less long often soon also just only still already now current currently again too very really about around regarding re " +
     "price prices priced pricing cost costs quote quotes rate rates cheap cheaper cheapest best good deal deals discount wholesale retail bulk available availability size sizes sized come comes kind kinds type types brand brands flavor flavors flavour flavours variety varieties option options product products item items line lines list thing things stuff something anything all every other others else " +
     "order orders ordered ordering reorder buy buying purchase purchasing deliver delivers delivered delivery deliveries ship ships shipped shipping shipment pick pickup up drop off out over into per each every " +
     "case cases box boxes flat flats pallet pallets pack packs packed package packages packaging pk refill refills restock supplier suppliers distributor distributors vendor " +

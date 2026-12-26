@@ -99,15 +99,20 @@
   .hd nav a[aria-current="page"] { color: #fff; }
   .hd nav a[aria-current="page"] .spot { opacity: 1; transform: scale(1.06, 1.12); }
   .hd-call { display: none; }
-  /* A phone gets the receiver alone. The smallest have no room for it beside three links. */
-  .hd-dial { display: none; place-items: center; width: 44px; height: 44px; margin-right: -8px; color: #c8121a; }
-  @media (min-width: 375px) and (max-width: 759px) {
+  /* A phone gets the receiver alone. */
+  .hd-dial { display: none; flex: none; place-items: center; width: 44px; height: 44px; margin-right: -8px; color: #c8121a; }
+  @media (max-width: 759px) {
     .hd-dial { display: grid; }
     .hd { gap: 2px; }
     .hd nav a { padding-inline: 7.5px; }
   }
+  @media (max-width: 374px) {
+    .hd { gap: 0; }
+    .hd-logo img { height: 40px; }
+    .hd nav a { padding-inline: 3.5px; }
+  }
   @media (max-width: 359px) {
-    .hd nav a { padding-inline: 7px; font-size: 0.9375rem; }
+    .hd nav a { font-size: 0.9375rem; }
   }
   @media (min-width: 760px) {
     .hd { gap: 20px; padding-block: 10px; }
@@ -382,18 +387,18 @@
     .own p { margin-top: 8px; }
     .own-art { height: 400px; }
     .own-milk { grid-column: 1 / 8; margin-top: 40px; }
-    .own-milk .own-art { height: 380px; }
-    .own-milk .spot { left: -14%; width: 92%; height: 100%; }
-    /* The four-pack is 150px wide and the tub 220, so both stay sharp on a screen twice as dense. They stand on one line inside her patch. */
-    .own-milk .cut { bottom: 23%; }
-    .own-milk .cut:nth-of-type(1) { left: 13%; height: 161px; }
-    .own-milk .cut:nth-of-type(2) { left: 41%; right: auto; height: 158px; }
-    .own-milk .cut:nth-of-type(3) { left: 57%; height: 104px; }
-    .own-ice { grid-column: 8 / 13; margin-top: -20px; align-self: end; }
-    .own-ice .own-art { height: 340px; }
-    .own-ice .spot { right: -14%; width: 112%; height: 100%; }
-    .own-ice .cut:nth-of-type(1) { right: 6%; bottom: 25%; height: 138px; }
-    .own-ice .cut:nth-of-type(2) { right: 60%; bottom: 25%; height: 80px; }
+    /* The four-pack is 150px wide and the tub 220, the largest that stay sharp on a dense screen, so each patch is cut to fit them. */
+    .own-milk .own-art { height: 236px; }
+    .own-milk .spot { left: -48px; width: 484px; height: 100%; }
+    .own-milk .cut { bottom: 28px; }
+    .own-milk .cut:nth-of-type(1) { left: 58px; height: 161px; }
+    .own-milk .cut:nth-of-type(2) { left: 216px; right: auto; height: 158px; }
+    .own-milk .cut:nth-of-type(3) { left: 306px; height: 104px; }
+    .own-ice { grid-column: 8 / 13; align-self: end; }
+    .own-ice .own-art { height: 236px; }
+    .own-ice .spot { left: -24px; right: auto; width: 470px; height: 100%; }
+    .own-ice .cut:nth-of-type(1) { left: 196px; right: auto; bottom: 46px; height: 138px; }
+    .own-ice .cut:nth-of-type(2) { left: 22px; right: auto; bottom: 46px; height: 100px; }
     .own-water { grid-column: 1 / 7; margin-top: 88px; }
     .own-water .own-art { height: 360px; }
     .own-water .spot { left: -10%; width: 84%; }
@@ -714,18 +719,8 @@
     .meet-photo { height: 56vw; max-height: 480px; }
     .years ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; align-items: center; }
     .years .years-big { margin: 0 0 0 calc(var(--pad) * -1); }
-    /* The black patches change sides down the page. The year after one on the right sits lower, on its left. */
-    .years li:nth-child(2) { grid-area: 1 / 2; }
-    .years li:nth-child(3) { grid-area: 2 / 1; }
-    .years li:nth-child(4) { grid-area: 2 / 2; }
-    .years li:nth-child(5) { grid-area: 3 / 2; }
-    .years li:nth-child(6) { grid-area: 3 / 1; }
-    .years li:nth-child(7) { grid-area: 4 / 1; }
-    .years li:nth-child(8) { grid-area: 4 / 2; }
-    .years li:nth-child(9) { grid-area: 5 / 2; }
-    .years li:nth-child(10) { grid-area: 5 / 1; }
-    .years li:is(:nth-child(5), :nth-child(9)) { margin: 0 calc(var(--pad) * -1) 0 0; }
-    .years li:is(:nth-child(6), :nth-child(10)) { align-self: end; }
+    /* Every row reads left to right. The black patches change sides down the page. */
+    .years .years-big:nth-child(even) { margin: 0 calc(var(--pad) * -1) 0 0; }
     .years-big p { font-size: 1rem; }
     .visit { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 0 max(var(--pad), calc((100vw - 1360px) / 2 + var(--pad))); }
     .visit > div { padding-block: 56px; }
@@ -743,12 +738,12 @@
   @media (min-width: 900px) {
     .years { padding-top: 112px; }
     .years ol { grid-template-columns: repeat(12, 1fr); gap: 36px 32px; margin-top: 48px; }
-    .years li:nth-child(n) { grid-column: 8 / 13; }
-    .years li:is(:nth-child(1), :nth-child(3), :nth-child(7)) { grid-column: 1 / 8; }
-    .years li:is(:nth-child(5), :nth-child(9)) { grid-column: 6 / 13; }
-    .years li:is(:nth-child(6), :nth-child(10)) { grid-column: 1 / 6; }
+    .years li:nth-child(odd) { grid-column: 1 / 8; }
+    .years li:nth-child(even) { grid-column: 8 / 13; }
+    .years li:nth-child(3), .years li:nth-child(9) { grid-column: 1 / 6; }
+    .years li:nth-child(4), .years li:nth-child(10) { grid-column: 6 / 13; }
     .years .years-big { margin: 0 0 0 -40px; }
-    .years .years-big:is(:nth-child(5), :nth-child(9)) { margin: 0 -40px 0 0; }
+    .years .years-big:nth-child(even) { margin: 0 -40px 0 0; }
     .years-big strong { font-size: 4.75rem; }
     .years-big p { font-size: 1.125rem; max-width: 34ch; }
     .years li > strong { font-size: 2.25rem; }
@@ -821,6 +816,7 @@
   @media (max-width: 639px) { .sent .kit-actions a { flex-basis: 100%; } }
   @media (max-width: 379px) { .inquiry .kit-rows > div { grid-template-columns: 4.75rem 1fr; gap: 10px; } }
   .kit-message { margin: 10px 0 20px; }
+  .sent-too { margin-top: 12px; }
   .kit-demo { margin-top: 10px; }
   .kit-panel h2:focus-visible { outline: none; }
   .kit-panel { font-size: 1.0625rem; border-radius: 34px 26px 0 0; }

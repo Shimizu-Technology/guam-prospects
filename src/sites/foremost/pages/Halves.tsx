@@ -144,8 +144,8 @@ export function Halves({ pictures }: { pictures: boolean }) {
         </SpotCrop>
         <div className="house-text">
           <h2>Both halves share one warehouse.</h2>
-          <p>Barrigada Heights has a large ambient warehouse and temperature-controlled cold storage. Solar panels went on the roof in 2023.</p>
-          <p>We supply restaurants, stores, the U.S. military and Government of Guam agencies.</p>
+          <p>Our Barrigada Heights building has a large ambient warehouse and temperature-controlled cold storage. Solar panels went on the roof in 2023.</p>
+          <p>We supply restaurants, stores and the U.S. military, and we’ve supplied Government of Guam agencies.</p>
           <p className="btns">
             <Link className="btn-black" to={keep(`/${SLUG}/contact`)}>
               Contact us

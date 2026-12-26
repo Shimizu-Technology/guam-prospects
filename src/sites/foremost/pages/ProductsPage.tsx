@@ -4,7 +4,7 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import { Patch, Spot, type SpotShape } from "../art/art";
 import { Cutout } from "../art/LazyCutout";
 import { GROUPS, packLine, PRODUCTS, type Group, type Product } from "../data";
-import { CANT_TELL, firstOf, searchProducts, sideOf, type Found } from "../find";
+import { CANT_TELL, firstOf, NOT_LISTED, searchProducts, sideOf, WE_SUPPLY, type Found } from "../find";
 import { aboutPlace, contactsFor, GUAM, ISLANDS, listed, SAIPAN, SLUG, tel, WHO, whole, type Island, type Office as OfficeAddress, type Side } from "../places";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
 
@@ -73,8 +73,7 @@ function Office({ place, side, about = "Questions about these are" }: { place?: 
   if (offices.length === 0) return `${about} for ${whole(WHO[side])}. Pick your place when you ask, and we’ll suggest an office.`;
   const list = offices.map((c, i) => (
     <Fragment key={c.phone}>
-      {i > 0 && " or "}
-      {whole(c.label)}, <a href={tel(c.phone)}>{whole(c.phone)}</a>
+      {i > 0 ? ` or ${c.office}` : whole(c.label)}, <a href={tel(c.phone)}>{whole(c.phone)}</a>
       {c.letters && ` (${whole(c.letters)})`}
     </Fragment>
   ));
@@ -116,13 +115,14 @@ function Section({ group, items, children }: { group: Group; items: Product[]; c
 const NOTHING = "We couldn’t match that wording. Ask us.";
 const CLOSEST = "These come closest. Your question goes as you typed it.";
 
-/** What stands above the results, on the page and for a screen reader. It never says what an item is or isn't. */
+/** What stands above the results, on the page and for a screen reader. It says what a name says or what they left out, never what's in an item. */
 function headline(f: Found): string {
   if (f.kind === "place") return listed(f.places.length === ISLANDS.length ? ["Micronesia"] : f.places.map((p) => p.name));
   if (f.items.length > 0) return f.items.length === 1 ? "1 item" : `${f.items.length} items`;
-  if (f.close.length > 0) return CLOSEST;
+  if (f.close.length > 0) return f.head ?? CLOSEST;
   if (f.offices) return "Our offices";
   if (f.cow) return "Chamoorita";
+  if (f.say && NOT_LISTED.test(f.say)) return f.say;
   return f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL || f.gone.length > 0 ? CANT_TELL : NOTHING;
 }
 
@@ -185,7 +185,7 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
     return (
       <div className="none">
         <h2>{headline(f)}</h2>
-        {f.say && f.say !== CANT_TELL && <p>{f.say}</p>}
+        {f.say && f.say !== CANT_TELL && <p>{NOT_LISTED.test(f.say) ? WE_SUPPLY : f.say}</p>}
         {f.cow ? (
           <p>
             She’s the Foremost cow. <Link to={cow}>Read how she got her name</Link>.
