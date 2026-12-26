@@ -8,10 +8,10 @@
  * Use it last, after `dietRequest`, the site's own "leave out" reading and `saysNo`:
  * Give it what's left after that reading ("brisket, no ribeye" is read, so pass "brisket").
  *   If it returns words and the search matched something, list nothing. Say "We may have read that wrong, so we haven't guessed.",
- *   offer Ask with their words, and a button, "Show what we matched", that lists the matches. A new search closes it again.
+ *   offer Ask with their words, and a button, "Show what we matched", that lists the matches for `partsToShow` only. A new search closes it again.
  */
 
-import { FOODS, RAN_OUT, spellNo, withoutHarmless } from "./diet.ts";
+import { FOODS, RAN_OUT, saysNo, spellNo, withoutHarmless } from "./diet.ts";
 
 /** Words that only ever help a search or an order along. Nothing here can turn one into a "no": so no "go", "back", "less", "hold", "was" or "over". */
 const HELPERS =
@@ -22,7 +22,7 @@ const HELPERS =
   "take make makes made making start starting set help know tell show see check ask asking quote quotes quotation price prices pricing priced cost costs much many long often soon asap urgent rush how what whats which where wheres when whens why kind kinds type types sort sorts size sizes sized brand brands flavor flavors flavour flavours color colors options option choice choices selection variety varieties assorted mix mixed match list menu catalog catalogue catalogs brochure sample samples sampler info information details detail item items product products line lines goods stuff things thing " +
   "and or plus also with for of to in on at by from near around about per into inside than as if so then too same similar like such eg ie etc vs versus between only just maybe probably possibly actually really very quite exactly approx approximately roughly up least most max maximum minimum min at total altogether together separate separately either " +
   "one two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty hundred dozen dozens half halves quarter quarters third couple few several single singles double triple pair pairs set sets lot lots bunch enough plenty amount amounts quantity quantities qty number numbers no# " +
-  "case cases cs box boxes boxed bx carton cartons ctn ctns crate crates pack packs pk pks packed packs packaged packaging package packages bag bags bagged sack sacks sacked bundle bundles bin bins bulk pallet pallets container containers can cans canned bottle bottles bottled jar jars jug jugs tub tubs tube tubes tin tins tray trays flat flats sheet sheets roll rolls sleeve sleeves stick sticks bar bars piece pieces pcs pc pce ea unit units count ct ctn loaf loaves slice slices sliced block blocks brick bricks wheel cup cups bowl bowls plate plates head heads bib bibs keg kegs tank tanks drum drums pail pails bucket buckets cylinder cylinders refill refills pouch pouches packet packets portion portions portioned serving servings " +
+  "case cases cs box boxes boxed bx carton cartons ctn ctns crate crates pack packs pk pks packed packs packaged packaging package packages pkg pkgs bg bgs bag bags bagged sack sacks sacked bundle bundles bin bins bulk pallet pallets container containers can cans canned bottle bottles bottled jar jars jug jugs tub tubs tube tubes tin tins tray trays flat flats sheet sheets roll rolls sleeve sleeves stick sticks bar bars piece pieces pcs pc pce ea unit units count ct ctn loaf loaves slice slices sliced block blocks brick bricks wheel cup cups bowl bowls plate plates head heads bib bibs keg kegs tank tanks drum drums pail pails bucket buckets cylinder cylinders refill refills pouch pouches packet packets portion portions portioned serving servings " +
   "oz ozs ounce ounces lb lbs pound pounds pounder g gr gram grams kg kgs kilo kilos kilogram ton tons gal gals gallon gallons qt qts quart quarts pt pint pints l lt ltr liter liters litre litres ml cl fl in inch inches ft feet foot cm mm sq x by dz doz pk wt weight weigh weighs " +
   "am pm noon midnight today tonight tomorrow tmr tmrw now later week weeks weekly weekend weekends month months monthly year years yearly daily next every hour hours minute minutes early late before after until till during monday tuesday wednesday thursday friday saturday sunday mon tue tues wed weds thu thur thurs fri sat sun mondays tuesdays wednesdays thursdays fridays saturdays sundays january february march april june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec christmas xmas thanksgiving easter eve halloween valentines fourth holiday holidays season seasonal new years summer lent liberation " +
   "breakfast lunch dinner brunch supper snack snacks dessert desserts meal meals party parties wedding weddings birthday birthdays christening baptism baptismal fiesta fiestas nobena novena rosary funeral fundraiser fundraisers event events festival fair carnival bbq bbqs barbecue barbeque picnic beach graduation reunion shower baby anniversary potluck banquet buffet catering cater cocktail reception conference meeting concert game games tournament sale " +
@@ -49,7 +49,7 @@ const OCCASIONS =
 
 /** Everyday words of asking and planning. */
 const ASKING =
-  "usually normally typically basket baskets hamper hampers gift gifts giveaway giveaways hav wanting try trying tried asked asks asking think thinking thought plan plans planning planned hope hoping wonder wondering curious question questions quick quickly idea ideas suggest suggestion suggestions recommendation recommendations advice advise prefer preferably ideally hopefully possible please kindly dear regards sincerely cheers greetings hiya welcome " +
+  "kao guaha pabili meron mixed bday bdays kinda lil ig tn rn omg wats bestfriend bestfriends breakup fluffy mitzvah grad grads congrats unsliced tiniest unreal visiting coworker coworkers usually normally typically basket baskets hamper hampers gift gifts giveaway giveaways hav wanting try trying tried asked asks asking think thinking thought plan plans planning planned hope hoping wonder wondering curious question questions quick quickly idea ideas suggest suggestion suggestions recommendation recommendations advice advise prefer preferably ideally hopefully possible please kindly dear regards sincerely cheers greetings hiya welcome " +
   "pax charge charges charged bid bids bidding tender proposal proposals bringing love loves loved loving enjoy enjoys enjoyed feed feeding feeds serve serves served fill filling host hosting hosted celebrate celebrating launch launching expand expanding grow growing increase increasing double doubling up stocking heard hear hearing read reading noticed found googled referred recommended told mentioned word " +
   "that these which whose what's something anything everything everywhere anywhere somewhere someplace place places everyone everybody anybody people group groups first second third fourth fifth once twice again around across along big great nice awesome amazing delicious yummy tasty favorite beautiful pretty cute fancy fun simple easy proper decent ok okay yes yeah yep sure " +
   "money cost cents bucks compare comparable comparison match matching competitive carries stocks makes made making maker makers producer producers grower growers importer importers vendor vendors source sources sourcing sourced supplied quantity volume tier minimums case-price unitprice monthly biweekly fortnight recurring standing routine schedule scheduled scheduling date dates calendar deadline within least ahead advance soonest earliest latest starting begin beginning beginner started turning turns years-old old birthday heat humidity humid weather sun outdoor outdoors indoor inside outside car van storage store storing kept thaw thawing thawed defrost reheat reheating heating oven microwave stove grill fryer fryers mixer machine";
@@ -67,6 +67,10 @@ const SAFE = [
   /^ ?if (?:you|u|yall|you guys|they) (?:dont|do not) (?:have|carry|got) (?:any )?(?=[\w&]+(?: [\w&]+){0,3} ?$)/g,
   // "our kids go crazy for taro", "do you accept EBT", "hey bud", "I'm doing orders now"
   /\bgo(?:es)? (?:crazy|nuts|wild) (?:for|over)\b|\baccept(?:s|ing)? (?=(?:ebt|snap|wic|cards?|credit|checks?|cash|visa|amex|food stamps)\b)|\b(?:hey|hi|yo|thanks|thank you) (?:bud|buddy|man|bro|boss|dude|pal|friend|sis|chief)\b|\bdoing (?:the |our |my )?(?:orders?|ordering|inventory)\b/g,
+  // "your taro is the bomb", "graveyard shift", "book club", "bat mitzvah", "still have taro?"
+  /\b(?:is|are|was|were) (?:the|da) bomb\b|\b(?:graveyard|night|day|morning|swing) shift\b|\bbook club\b|\bbat (?=mitzvah)|^ ?(?:do |u |you |yall |guys )*still (?:have|got|get|sell|selling|make|making|carry|stock)(?= .*\?)/g,
+  // "C&H brown sugar", "Arm & Hammer"
+  /\bc ?(?:&|and|n) ?h (?=[a-z])/g,
   // Who's writing: "John here from Island Grind.", "this is Ana with Tumon Bay Cafe", "for Bayside Grill"
   /^(?:(?:(?:hi|hello|hey|yo) there|hi|hello|hey|yo|hafa adai|good morning|good afternoon|good evening)[ ,!]*)?(?:this is |its )?[a-z]+(?: [a-z]+)? (?:here )?(?:from|at|with|of) (?:[a-z&]+ ?){1,4}(?=[.,!?;\n]|$)(?<=\b(?:here|this is|its) .*)/g,
   /\b(?:at|from|for|with) (?:the )?(?!(?:the|our|my|a|an|your|this)\b)[a-z]+ (?:[a-z]+ )?(?:cafe|restaurant|grill|bakery|diner|bistro|hotel|bar|resort|coffee shop|bbq)\b/g,
@@ -156,7 +160,7 @@ for (const word of MORE.split(" ")) KNOWN.add(word);
  * Leave out brands that are also something you might do to an item, like Glad, Bounty, Dash, Cut or Swift.
  */
 const BESIDE = new Set((
-  "rosarita minute maid krusteaz hillshire tropicana bays mission egglands best hebrew national trident domino wesson chef boyardee nathans ocean spray welchs nature valley post general mills ritz stouffers marie callenders rhodes king arthur medal badia argo crystal franks cholula lea perrins armour bob evans pierre koch pilgrims wayne sanderson gortons kamps fisher viking cavendish lynden alexia birds eye pictsweet norpac bridgford guerrero banderita miguel ling rana cecco ronzoni mahatma botan nishiki lundberg riceland maid planters peter pan smuckers guldens plochmans kens wishbone newmans log cabin butterworths karo mazola snowdrift international delight yuban lion mjb alpen geyser arrowhead deer park pepper lucerne challenge plugra kerrygold cloverdale harris creekstone snake river omaha " +
+  "palm motts arm hammer sunny select ballpark rosarita minute maid krusteaz hillshire tropicana bays mission egglands best hebrew national trident domino wesson chef boyardee nathans ocean spray welchs nature valley post general mills ritz stouffers marie callenders rhodes king arthur medal badia argo crystal franks cholula lea perrins armour bob evans pierre koch pilgrims wayne sanderson gortons kamps fisher viking cavendish lynden alexia birds eye pictsweet norpac bridgford guerrero banderita miguel ling rana cecco ronzoni mahatma botan nishiki lundberg riceland maid planters peter pan smuckers guldens plochmans kens wishbone newmans log cabin butterworths karo mazola snowdrift international delight yuban lion mjb alpen geyser arrowhead deer park pepper lucerne challenge plugra kerrygold cloverdale harris creekstone snake river omaha " +
   "zep dawn purell gojo hobart diversey windex ajax comet tide palmolive febreze swiffer oxiclean scotch brite scotchbrite brillo sos hefty rubbermaid kimberly clark tyson hormel heinz kraft tillamook skippy jif folgers dole barilla kokuho libby libbys simplot lamb weston mccain ore ida darigold foremost meadow gold smithfield perdue butterball land lakes oscar mayer meyer sysco " +
   "del monte foster farms kirkland costco sams tulip nestle nescafe maxwell hills bros starbucks lipton arizona pepsi coke coca cola sprite fanta gatorade powerade aquafina dasani fiji evian frito lays doritos cheetos pringles ruffles oreo oreos nabisco " +
   "kelloggs quaker campbells progresso hunts contadina prego ragu knorr mccormick tabasco sriracha huy fong lee kum kikkoman aloha yamasa datu puti silver swan mama sita argentina purefoods magnolia nissin maruchan sapporo ichiban shin nongshim " +
@@ -200,6 +204,36 @@ function asksFor(words: string[], known: (word: string) => boolean, item: (word:
   return (doing && ABOUT.test(text)) || (/^(?:.* )?(?:can you|could you|please|pls)\b/.test(text) && AMOUNT_OF.test(text));
 }
 
+function wordsOf(part: string, ranOut = false): string[] {
+  const typed = spellNo(part.normalize("NFKD").toLowerCase()).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/([a-z]{3,})-less\b/g, "$1less").replace(/\bb4\b/g, "before")
+  .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
+  const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )/g, " ") : typed;
+  return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
+}
+
+/** In an order we're unsure of, words that may mean "not this one": "shrimp can wait", "we still have shrimp", "last time you sent shrimp". */
+const DOUBT = /\b(?:reek\w*|stink\w*|suck\w*|smell\w*|waits?|waited|waiting|still|already|later|pause\w*|skip\w*|avoid\w*|sent|before|was|were|had|but|except|whatever|only if|unless|sitting|full of|stocked up|plenty|no(?!odles?\b|ri\b|rth|tice|tes?\b|vember|rmal|zzle|n[a-z]|vel|w\b|on\b|ugat|isette|pal)[a-z]{4,})\b/;
+
+/**
+ * What "Show what we matched" may list when `unsureWords` found something: the items of the order that read plainly on their own.
+ * "rice only, shrimp can wait" gives ["rice only"]. Match only these, never the whole text. When it gives [], leave the button out and offer Ask.
+ */
+export function partsToShow(parts: readonly string[], matched: (part: string) => boolean): string[] {
+  const clear = (part: string) => {
+    const typed = wordsOf(part).join(" ");
+    return !saysNo(part) && !SPOILS.test(typed) && !TOGETHER.test(typed) && !DOUBT.test(typed);
+  };
+  // "chicken. cancel that": a piece that may be a no and names nothing of ours could be about any of them.
+  if (parts.some((part) => !matched(part) && !clear(part))) return [];
+  // "steaks other than ribeye and tbone" is cut before "tbone": after a no, a bare item may belong to it until they ask for something.
+  let refusing = false;
+  return parts.filter((part) => {
+    if (!clear(part)) refusing = true;
+    else if (/\d|\b(?:need|want|get|send|give|order|bring|just|only|please|pls|have|like|take)\b/i.test(part)) refusing = false;
+    return !refusing && matched(part) && clear(part);
+  });
+}
+
 /**
  * The words we don't know, or [] when the text reads as a plain search or order.
  * `knows` says whether a word is one of the site's own: every word in its names, brands, descriptions and search words.
@@ -209,12 +243,7 @@ function asksFor(words: string[], known: (word: string) => boolean, item: (word:
 export function unsureWords(text: string, knows: (word: string) => boolean, parts: readonly string[] = [text], matched: (part: string) => boolean = () => true): string[] {
   // The order may be cut between "Treet is out" and "need 3 cases", so this one is read from the whole text.
   const ranOut = text.toLowerCase().search(RAN_OUT) >= 0;
-  const words = (part: string) => {
-    const typed = spellNo(part.normalize("NFKD").toLowerCase()).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/([a-z]{3,})-less\b/g, "$1less").replace(/\bb4\b/g, "before")
-      .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
-    const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )/g, " ") : typed;
-    return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
-  };
+  const words = (part: string) => wordsOf(part, ranOut);
   // One word alone is a search, however it's spelled.
   if (/^\s*[a-z'’-]+\s*$/i.test(text)) return [];
   // Beside one of the site's own words, "Hormel" is a brand of it. On its own it's a word we don't know.
