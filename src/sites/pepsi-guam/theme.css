@@ -1888,10 +1888,6 @@ button.pg-tank::after {
   color: var(--blue);
   overflow-wrap: anywhere;
 }
-.pg-answer-note {
-  margin-top: 8px;
-  font-weight: 700;
-}
 .pg-answer-ask {
   margin-top: 12px;
 }

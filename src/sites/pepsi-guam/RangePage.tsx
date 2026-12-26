@@ -218,8 +218,6 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const hits = found.hits.filter((h) => !show || h.item.group === show);
   const beside = found.beside.filter((h) => !show || h.item.group === show);
   const elsewhere = GROUPS.map((g) => ({ ...g, n: found.hits.filter((h) => h.item.group === g.id).length })).filter((g) => show && g.id !== show && g.n > 0);
-  const said = <>&ldquo;{query}&rdquo;</>;
-  const count = `${hits.length} ${hits.length === 1 ? "match" : "matches"} for`;
   const under = show ? ` under ${label}` : "";
 
   // The question is about the words in the box now, and Back from it comes home to them.
@@ -261,8 +259,11 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
     if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: "instant" });
   }, [show]);
 
-  const heading = found.exact || hits.length === 0 ? count : "Closest matches for";
-  const status = !found.searched ? "" : found.hits.length > 0 ? `${heading} ${query}${under}.` : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us.";
+  // How many, or how near. Never what they are.
+  const near = !found.exact && hits.length > 0;
+  const heading = near ? `These come closest${under}.` : `${hits.length} ${hits.length === 1 ? "item" : "items"}${under}`;
+  const asTyped = "Your question goes as you typed it.";
+  const status = !found.searched ? "" : found.hits.length > 0 ? (near ? `${heading} ${asTyped}` : heading) : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us.";
 
   return (
     <div className="pg-drinks">
@@ -272,7 +273,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             <h1 className="pg-title">Every drink, front to back.</h1>
             <p>
               From the cooler out front to the syrup behind. These are past orders, local launches and Guam Product Seal listings. Ask
-              what&rsquo;s available today.
+              what&rsquo;s available today. For an allergy or a diet, ask us too: we can&rsquo;t tell from here.
             </p>
           </div>
           <div className="pg-lineup" aria-hidden="true">
@@ -332,11 +333,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             <div className="pg-wrap">
               {found.hits.length > 0 ? (
                 <div className="pg-answer">
-                  <h2 className="pg-answer-name">
-                    {heading} {said}
-                    {under}
-                  </h2>
-                  {found.unsure && <p className="pg-answer-note">{UNSURE}</p>}
+                  <h2 className="pg-answer-name">{heading}</h2>
+                  {near && <p>{asTyped}</p>}
                   {found.ask && (
                     <button type="button" className="pg-btn pg-answer-ask" onClick={() => askAbout(found.ask!)}>
                       {found.several ? "Ask about all of this" : "Ask us"}

@@ -138,7 +138,7 @@ export const SERVICE =
   "deliver, delivery, delivered, delivering, ship, shipping, pickup, pick up, hour, open, opening, close, closed, closing, phone, telephone, number, call, email, contact, job, hiring, career, apply, employment, repair, fix, broken, broke, leak, leaking, leaky, clogged, stopped, not working, not work, out of order, technician, service, maintenance, machine, dispenser, equipment, install, installation, rent, rental, lease, cooler, fridge, refrigerator, price, price list, pricing, cost, how much, account, credit, wholesale, distributor, minimum, minimum order, invoice, bill, payment, manager, owner, sponsor, donation, donate, tour, recycle, recycling, deposit, return, refund, soda machine, soda dispenser, drink machine, fountain machine, vending machine, free delivery";
 
 /** Something has stopped working. That's a call, whichever drink they name. */
-export const TROUBLE = "broken, broke, leak, leaking, leaky, clogged, not working, not work, out of order, repair, technician";
+export const TROUBLE = "broken, broke, leak, leaking, leaky, clogged, not working, not work, repair, technician";
 
 /** "Pepsi phone number" is about us, not about a drink. */
 export const US = new Set("pepsi cola guam bottling company office harmon tamuning phone telephone number hour address location direction map job hiring career email contact open opening close closing time what when".split(" "));

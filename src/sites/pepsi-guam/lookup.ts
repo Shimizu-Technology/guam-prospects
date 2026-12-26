@@ -4,9 +4,8 @@ import type { AskRequest } from "./index";
 import { ADDRESS, AROUND, DIET, DIET_CLOSE, FILLER, LEFT_OUT, NEEDS, NOT_A_SLIP, NOT_THESE, SERVICE, TOO_PLAIN, TROUBLE, US, US_ASKED, WORDS } from "./names";
 
 /*
- * Every word a buyer types is accounted for. It is part of a row (its name, size, count or kind), a quantity,
- * or one of a few words like "the". Only when one row accounts for all of them, in its exact pack, do we write
- * the message, and then it's one short question. Everything else goes as they typed it, with nothing added.
+ * Whatever a buyer types is the question, exactly. The one exception is a drink's own name and nothing else,
+ * which starts with our standard question. So the words are read here only to find rows, never to write anything.
  */
 
 /** A row on the list, and the message its Ask button opens. */
@@ -17,7 +16,7 @@ export interface Hit {
 export interface Found {
   /** False for an empty box, or only "do you have". The page shows its whole list then. */
   searched: boolean;
-  /** True when every word was accounted for. */
+  /** True when every word was understood. */
   exact: boolean;
   hits: Hit[];
   /** Something else that may do, under its own heading. */
@@ -43,8 +42,6 @@ interface Token {
   fix?: string;
   /** Still being typed, so it stands for any word that starts this way. */
   open?: boolean;
-  /** "10 cases" */
-  say?: string;
   /** Ruled out: "no orange". Each thing they rule out has a number of its own. */
   not?: number;
 }
@@ -77,6 +74,11 @@ const plain = (typed: string) =>
     .replace(/\bcan (?=(?:i|we|you|u|ya|someone)\b)|^can (?!of\b)(?=.* )/g, "could ")
     .replace(/\bbags?[ -](?:in|n)[ -](?:a[ -])?box(?:es)?\b|\bbibs?\b/g, "bib")
     .replace(/\bsugarfree\b/g, "sugar free")
+    .replace(/\blemon ?lime\b/g, "lemon lime")
+    .replace(/\b(?:(?:non|de)[ -]?|(?:no|zero|without) )caff?ein(?:e|ated)\b/g, "caffeine free")
+    .replace(/\bw\/o\b/g, "without")
+    .replace(/\bw\/ ?/g, "with ")
+    .replace(/ n (?=[a-z\d])/g, " and ")
     .replace(/\bhi[ -]?c\b/g, "hic")
     .replace(/\bbottled ?(?:or|\/) ?packaged\b/g, "bottled")
     .replace(/\bice tea\b/g, "iced tea")
@@ -98,13 +100,8 @@ const one = (w: string) => {
   return w.length > 3 && w.endsWith("s") && !/ss$|us$|is$/.test(w) ? w.slice(0, -1) : w;
 };
 
-const UNIT = "(?:cases?|cs|boxe?s?|pallets?|bags?|bibs?|packs?|cans?|bottles?)";
 /** Each rule reads from the front of what is left. The first that fits wins. */
 const RULES: [RegExp, (m: RegExpMatchArray) => Partial<Token>[]][] = [
-  // A price, a range and a fraction are never an amount we may repeat. They stay in the buyer's own words.
-  [/^(?:[$₱€£@] ?\d[\d.,]*|\d[\d.,]* ?(?:\$|dollars?\b|bucks?\b|usd\b|cents?\b))/, () => [{}]],
-  [new RegExp(`^\\d+(?:\\.\\d+)? ?(?:-|to|or) ?\\d+(?:\\.\\d+)?(?![\\d/x])(?: ?${UNIT}\\b(?: of\\b)?)?`), () => [{}]],
-  [new RegExp(`^(?:\\d+ )?\\d{1,2}\\/\\d{1,2} ?(?:an? |of an? )?${UNIT}\\b(?: of\\b)?`), () => [{}]],
   [/^(?:,|;|&|\+|\/|\band\b|\bor\b|\bplus\b)/, () => [{ t: "sep" }]],
   // A date is never a count or a size.
   [new RegExp(`^(?:${MONTH} \\d{1,2}(?:st|nd|rd|th)?\\b(?! ?(?:oz|gal|cans?|bottles?|cases?|boxe?s?|pack))|\\d{1,2} ${MONTH}\\b|\\d+(?:st|nd|rd|th)\\b|\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?(?! ?(?:${OZ}|\\d|cans?|bottles?)))`), () => [{}]],
@@ -113,12 +110,9 @@ const RULES: [RegExp, (m: RegExpMatchArray) => Partial<Token>[]][] = [
   [new RegExp(`^(\\d*\\.?\\d+|${NUMBERS.join("|")}) ?(${OZ}|gallons?|gals?|liters?|litres?|ltrs?|lt|l|ml|lbs?|pounds?)(?![a-z0-9])`), (m) => [{ t: "size", w: `${numeral(m[1]!)}${UNITS.find(([re]) => re.test(m[2]!))![1]}` }]],
   [new RegExp(`^(${NUMBER}) ?(?:packs?|pks?|ct|count|pcs)\\b`), (m) => [{ t: "count", w: numeral(m[1]!) }]],
   [new RegExp(`^(\\d+) ?(?:per|to a|in a|a|together|\\/)(?: ?(?:box|case|cs|pack)\\b|(?<=together))`), (m) => [{ t: "count", w: m[1]! }]],
-  [/^(box|case) of (\d+)\b(?! ?(?:oz|gal|x|\/))/, (m) => [{ t: "qty", w: m[1]!, say: `a ${m[1]}` }, { t: "count", w: m[2]! }]],
-  [new RegExp(`^(${NUMBER}|a|an) (cases?|cs|boxe?s?|pallets?|bags?|tanks?|cylinders?)\\b(?! \\d)(?: of (\\d+)\\b(?! ?(?:oz|gal|x|\\/))| of\\b)?`), (m) => {
-    const what = m[2] === "cs" ? "cases" : m[2]!;
-    return [{ t: "qty", w: one(what), say: `${m[1]} ${what}` }, ...(m[3] ? [{ t: "count" as const, w: m[3] }] : [])];
-  }],
-  [new RegExp(`^(${NUMBER}) bib\\b(?: of\\b)?`), (m) => [{ t: "qty", w: "box", say: `${m[1]} ${/^(?:1|one)$/.test(m[1]!) ? "box" : "boxes"}` }, { w: "bib" }]],
+  [/^(box|case) of (\d+)\b(?! ?(?:oz|gal|x|\/))/, (m) => [{ t: "qty", w: m[1]! }, { t: "count", w: m[2]! }]],
+  [new RegExp(`^(${NUMBER}|a|an) (cases?|cs|boxe?s?|pallets?|bags?|tanks?|cylinders?)\\b(?! \\d)(?: of (\\d+)\\b(?! ?(?:oz|gal|x|\\/))| of\\b)?`), (m) => [{ t: "qty", w: m[2] === "cs" ? "case" : one(m[2]!) }, ...(m[3] ? [{ t: "count" as const, w: m[3] }] : [])]],
+  [new RegExp(`^(${NUMBER}) bib\\b(?: of\\b)?`), () => [{ t: "qty", w: "box" }, { w: "bib" }]],
   [/^x ?(\d+)\b/, (m) => [{ t: "count", w: m[1]! }]],
   [/^(\d+) (?=cans?\b|bottles?\b)/, (m) => [{ t: "count", w: m[1]! }]],
   [/^(?!(?:19|20)\d\d\b)\d+(?![\d.%]|\p{L})/u, () => [{ t: "number" }]],
@@ -245,8 +239,6 @@ interface Match {
   covered: Set<number>;
   /** Covered only by something that isn't it. */
   loose: Set<number>;
-  /** Words that say what sort of drink it is, or how it comes. */
-  kinds: number[][];
   /** Reached only by the name of something else, or sugar-free by another name. */
   other: boolean;
   /** A word on its name makes it a different drink, and they didn't type it. */
@@ -262,7 +254,6 @@ function match(entry: Entry, tokens: Token[], blocked: Set<number>): Match | und
   const poured = entry.poured && runs(entry.names).some(sure) && tokens.some((t) => /^(?:syrup|bib|fountain)$/.test(t.w) || t.w === size);
   if (entry.item.searchOnly && !poured && !runs(entry.must).some(sure)) return undefined;
   const covered = new Set<number>();
-  const kinds: number[][] = [];
   let named = false;
   let level = 0;
   const cover = (at: number[], as: number) => {
@@ -282,13 +273,9 @@ function match(entry: Entry, tokens: Token[], blocked: Set<number>): Match | und
       cover([i], plainly ? 1 : 2);
     } else if (t.t === "qty" ? fits(entry.item, t.w) : [...entry.printed].some((w) => (t.open && t.t === "word" ? same(t, w) && t.w.length > 1 : t.w === w))) {
       cover([i], 1);
-      if (t.t === "word") kinds.push([i]);
     }
   });
-  for (const at of runs(entry.kinds)) {
-    kinds.push(at);
-    cover(at, at.every((i) => PACK.has(tokens[i]!.w)) ? 1 : 2);
-  }
+  for (const at of runs(entry.kinds)) cover(at, at.every((i) => PACK.has(tokens[i]!.w)) ? 1 : 2);
   // A quantity alone names nothing.
   if (level < 2 && [...covered].every((i) => tokens[i]!.t === "qty")) level = 0;
   const loose = new Set<number>();
@@ -314,7 +301,7 @@ function match(entry: Entry, tokens: Token[], blocked: Set<number>): Match | und
   const { sugarFree, searchOnly } = entry.item;
   const other = (near && !own) || (named && sugarFree === true && sugar.size > 0 && ![...sugar].some((i) => entry.name.some((w) => same(tokens[i]!, w))));
   const apart = named && !searchOnly && ((sugarFree === true && sugar.size === 0) || !entry.changes.every((w) => tokens.some((t) => !t.not && same(t, w))));
-  return { entry, level, covered: new Set([...covered, ...loose]), loose, kinds, other, apart };
+  return { entry, level, covered: new Set([...covered, ...loose]), loose, other, apart };
 }
 
 /** Whether something comes that way: nobody orders ice by the case or CO2 by the box. */
@@ -419,17 +406,6 @@ const needWord = (w: string) => needs.some((run) => run.includes(w)) || diet.som
 
 /* ---------- The message ---------- */
 
-/** A question or a request goes exactly as typed, even when we know every word of it. */
-const ASKS = /\?|^(?:please|pls|plz)\b|\b(?:who|what|when|where|which|why|how|do|does|did|is|are|can(?= (?:i|we|you|u|ya)\b)|could|would|will|should|need|want|looking|be|give|send|deliver|bring|tell|let|get|have|help|any)\b/i;
-
-function short(m: Match, tokens: Token[]): string {
-  const { item } = m.entry;
-  const amount = tokens.find((t) => t.t === "qty")?.say;
-  if (!amount) return item.question;
-  const it = !item.many && /^(?:a|an|1|one) /.test(amount) ? "it" : "them";
-  return `We’d like ${amount} of ${item.says}. Do you have ${it} now, and what would ${it === "it" ? "it" : "they"} cost us?`;
-}
-
 export function requestFor(item: Product, question = item.question): AskRequest {
   const about: [string, string][] = [["Product", item.name]];
   if (item.id === "gatorade-2025") about.push(["Flavors", item.detail]);
@@ -437,12 +413,10 @@ export function requestFor(item: Product, question = item.question): AskRequest 
   return { title: `Ask about ${item.name}`, about, question };
 }
 
-/** "Pepsi soda" asks for a word the sheet wouldn't say, so it can't be our short question. */
-function unsaid(m: Match, tokens: Token[]): boolean {
-  const { item } = m.entry;
-  const says = new Set([...requestFor(item).about.map(([, value]) => value), item.says].flatMap(phrase));
-  return m.kinds.flat().some((i) => !tokens[i]!.open && !says.has(tokens[i]!.fix ?? tokens[i]!.w));
-}
+/** A drink's own name and nothing else, slips of the finger included. Only then does our own question go in the box. */
+const onlyNames = ({ item, names }: Entry, typed: string, all: Token[]) =>
+  typed.toLowerCase() === item.name.toLowerCase() ||
+  (!/[?!]/.test(typed) && names.some((run) => run.length === all.length && run.every((w, i) => all[i]!.w === w || all[i]!.fix === w)));
 
 /** Marks what comes after "no", "without" or "anything but". "No sugar" is a kind of drink, so it isn't marked. */
 function markOut(all: Token[]): void {
@@ -458,11 +432,14 @@ function markOut(all: Token[]): void {
     else if (/^(?:than|of)$/.test(word(i)) && /^(?:other|rather|instead)$/.test(word(i - 1))) from = i + 1;
     if (from === 0 || (kinds.has(i) && kinds.has(from) && word(from + 1) !== "free")) continue;
     thing += 1;
+    let marked = false;
     for (let j = from; j < all.length; j += 1) {
       const t = all[j]!;
       if (t.t === "sep") thing += 1;
-      if (t.t === "sep" ? !/^(?:or|\/)$/.test(t.w) : t.t !== "word" || (j > from && AROUND.has(t.w)) || /^(?:but|just|only|please|instead)$/.test(t.w)) break;
-      if (t.t === "word" && !FILLER.has(t.w)) t.not = thing;
+      if (t.t === "sep" ? !/^(?:or|\/)$/.test(t.w) : t.t !== "word" || (marked && AROUND.has(t.w)) || /^(?:but|just|only|please|instead)$/.test(t.w)) break;
+      if (t.t !== "word" || FILLER.has(t.w) || t.w === "to") continue;
+      t.not = thing;
+      marked = true;
     }
   }
 }
@@ -502,12 +479,8 @@ export function lookUp(text: string): Found {
   const answers = !twice && together.matches.some((m) => m.covered.size === words.length) ? [together] : separate(kept, together);
 
   const exact = answers.every((a) => a.whole && a.matches.length > 0);
+  // More than one thing asked for, so one Ask has to be about none of them in particular.
   const several = answers.length > 1 || twice || answers.some((a) => a.list);
-  // One thing asked for, every word of it on the row, and one amount at most: the only time we write the message.
-  const amounts = words.filter((t) => t.t === "qty" || t.t === "count").length;
-  const ours = !several && !ASKS.test(typed) && amounts < 2 && !words.some((t) => t.t === "number");
-  const plainly = (a: Answer, m: Match) => ours && a.whole && m.loose.size === 0 && m.covered.size === a.tokens.length && !unsaid(m, a.tokens);
-  const theirs = typed;
   const hits: Hit[] = [];
   const close: string[] = [];
   for (const a of answers) {
@@ -518,7 +491,7 @@ export function lookUp(text: string): Found {
         continue;
       }
       if (hits.some((h) => h.item === m.entry.item)) continue;
-      hits.push({ item: m.entry.item, ask: requestFor(m.entry.item, plainly(a, m) ? short(m, a.tokens) : theirs) });
+      hits.push({ item: m.entry.item, ask: requestFor(m.entry.item, onlyNames(m.entry, typed, all) ? undefined : typed) });
     }
     close.push(...a.close.map((p) => p.id));
   }
@@ -529,17 +502,12 @@ export function lookUp(text: string): Found {
   // "Diet soda" or "diet Fanta": the other sugar-free ones may do.
   const drink = hits.length > 0 || words.some((t) => OURS.has(t.fix ?? t.w));
   if (wantsDiet && drink && !answers.some((a) => a.matches.some((m) => m.level === 3 && m.loose.size === 0))) close.push(...DIET_CLOSE);
-  const beside = [...new Set(close)].map(product).filter((p) => !hits.some((h) => h.item === p) && !ruledOut(ENTRIES.find((e) => e.item === p)!, out)).map((item) => ({ item, ask: requestFor(item, theirs) }));
+  const beside = [...new Set(close)].map(product).filter((p) => !hits.some((h) => h.item === p) && !ruledOut(ENTRIES.find((e) => e.item === p)!, out)).map((item) => ({ item, ask: requestFor(item, typed) }));
 
-  // "Diet" is answered when every row for that part of the search prints it.
-  const printed = (a: Answer, i: number) => {
-    const shown = a.matches.filter((m) => hits.some((h) => h.item === m.entry.item));
-    return shown.length > 0 && shown.every((m) => m.covered.has(i) && !m.loose.has(i));
-  };
-  const unsure = answers.some((a) => [...anywhere(a.tokens, [...needs, ...diet])].some((i) => !a.tokens[i]!.not && !printed(a, i)));
+  const unsure = hits.length === 0 && anywhere(words, [...needs, ...diet]).size > 0;
   const found: Found = { searched: true, exact, hits, beside, several, unsure };
   if (exact && !several) return found;
-  found.ask = { title: "Ask a question", about: [], question: theirs };
+  found.ask = { title: "Ask a question", about: [], question: typed };
   if (hits.length === 0) {
     const asksDelivery = words.some((t) => /^(?:deliver|ship)/.test(t.w));
     if (!asksDelivery && anywhere(all, address).size > 0) found.card = "address";
