@@ -69,9 +69,18 @@ function useBackCloses(onClose: () => void, step: boolean, onStepBack?: () => vo
 
 const LeaveSheet = createContext<() => void>(() => {});
 
-function DoneButton() {
+function DoneButton({ onDone }: { onDone: () => void }) {
+  const leave = useContext(LeaveSheet);
   return (
-    <button type="button" className="kit-button" data-quiet="" onClick={useContext(LeaveSheet)}>
+    <button
+      type="button"
+      className="kit-button"
+      data-quiet=""
+      onClick={() => {
+        onDone();
+        leave();
+      }}
+    >
       Done
     </button>
   );
@@ -146,6 +155,11 @@ export interface AskContact {
 
 /** Who is asking, kept for the visit so a buyer with three questions types it once. Never stored. */
 const remembered = new Map<string, { business: string; reply: string }>();
+/**
+ * An edited question, kept for the visit so closing the sheet by accident doesn't lose it. The key is
+ * everything the sheet opened with, so a new search or another item always starts with its own words.
+ */
+const drafts = new Map<string, string>();
 const conceptKey = () => window.location.pathname.split("/")[1] ?? "";
 
 /**
@@ -171,7 +185,9 @@ export function AskSheet({
   nameLabel?: string;
   onClose: () => void;
 }) {
-  const [text, setText] = useState(question);
+  // The key the sheet opened with, even if the site changes its props while it's open.
+  const [draftKey] = useState(() => JSON.stringify([conceptKey(), title, about, question]));
+  const [text, setText] = useState(() => drafts.get(draftKey) ?? question);
   const [business, setBusiness] = useState(() => remembered.get(conceptKey())?.business ?? "");
   const [reply, setReply] = useState(() => remembered.get(conceptKey())?.reply ?? "");
   const [preview, setPreview] = useState(false);
@@ -192,6 +208,12 @@ export function AskSheet({
   }, [preview]);
 
   const message = [...about.map(([label, value]) => `${label}: ${value}`), "", text, "", `${business} · ${reply}`].join("\n").trim();
+
+  function write(value: string) {
+    setText(value);
+    if (value === question) drafts.delete(draftKey);
+    else drafts.set(draftKey, value);
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -216,7 +238,7 @@ export function AskSheet({
             <button type="button" className="kit-button" data-quiet="" onClick={() => window.history.back()}>
               Edit
             </button>
-            <DoneButton />
+            <DoneButton onDone={() => drafts.delete(draftKey)} />
           </div>
         </div>
       ) : (
@@ -235,7 +257,7 @@ export function AskSheet({
           </dl>
           <label className="kit-field">
             <span>{questionLabel}</span>
-            <textarea rows={3} required value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea rows={3} required value={text} onChange={(e) => write(e.target.value)} />
           </label>
           <div className="kit-pair">
             <label className="kit-field">
