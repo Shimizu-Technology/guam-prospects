@@ -54,7 +54,7 @@ const NO = [
 ];
 /** Worded in ways no list of foods will ever cover. A site lists nothing for these unless it can read them. */
 const SAYS_NO = [
-  "keep the shrimp out of the gyoza", "no 🦐", "shrimp upsets my stomach", "ebi wa iranai", "tamago wo nuite", "ebi kirai", "ebi nigate",
+  "keep the shrimp out of the gyoza", "no 🦐", "shrimp upsets my stomach", "米は対象外", "魚は対象外", "肉と魚は対象外です", "うどんを除く", "tofu wo nozoku", "tofu ha fuyou", "soba janai", "ebi wa iranai", "tamago wo nuite", "ebi kirai", "ebi nigate",
   "えびは嫌い", "えびで蕁麻疹", "えびは結構です", "えびは遠慮します", "えびを控えています", "えびを外して", "えびが合わない", "えびにあたる", "ウニいりません", "うどん以外はありませんか",
   "drop the ube", "drop the ube in the rolls", "please drop the ube and rye", "non-Tyson chicken", "non tyson chicken", "non-Kraft cheese", "different brand than Tyson", "alternative to Tyson", "substitute for Simplot fries", "dnt need rye", "done with Kraft", "fed up with rye", "we're switching from Kraft", "Kraft is off the menu", "take rye off our list", "nada Tyson", "Tyson is a hard pass", "we stopped using Tyson", "lose the rye", "strike the ube", "deduct the ube", "negative on rye",
   "tåya' ube", "TÅYA’ rye", "munga' rye", "ube bread, tåya' rye",
