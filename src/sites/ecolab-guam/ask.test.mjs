@@ -132,7 +132,7 @@ for (const engine of ["chromium", "webkit"]) {
           assert.equal(await page.evaluate(() => document.activeElement?.tagName), "H2", "the keyboard goes on from the heading");
           // One more letter is a new search.
           await box(page).evaluate((el) => (el.focus(), el.setSelectionRange(el.value.length, el.value.length)));
-          await box(page).pressSequentially(" x");
+          await box(page).pressSequentially(" y");
           await show.waitFor();
           assert.equal(await page.locator(".eg-row").count(), 0);
           await box(page).press("Backspace");

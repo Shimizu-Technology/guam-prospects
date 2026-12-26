@@ -26,6 +26,8 @@ const same = (text: string) => tokens(text).join(" ");
 const NOT_SAID = new Set(["ammonia", "acid", "vinegar", "alcohol", "latex", "phosphate", "fragrance", "perfume", "scent", "dye", "caustic", "lye", "peroxide"]);
 /** No row says this about itself either. */
 const UNSAID = /\b(?:un-?scented|scentless|odou?r-?less|un-?perfumed|hypo-?allergenic|un-?dyed)\b/i;
+/** "Blue towels, bar mats" is two items. In "everything bar mats" it would be a no, and that one is left alone. */
+const BARS = /(?<!\b(?:all|any\w*|every\w*)\b[^,;.\n]*)\bbar (?:mats?|matting|glass\w*|towels?|sinks?|drains?|soaps?|rags?|tops?|counters?|detergents?|supplies)\b/gi;
 /** "Bleach なし", "빼고", "不要", "all good on hand soap": without it, or not wanted. */
 const NOT_THIS = /なし(?:で|の)?(?=$|[\s、。])|無し|抜き|ぬき|以外|いら(?:ない|ん)|(?:いり|要り)ません|要らない|結構です|不要|没有|빼고|말고|없이|필요 ?없|\beverything (?:on|in) (?:the|our|my) (?:list|order) bar\b|\ball good on\b/i;
 /** What each name or word for a product rules out. */
@@ -188,6 +190,6 @@ function read(query: string, no: boolean): RuledOut {
   if (diet && diet.kind !== "contents") unread = true;
   if (UNSAID.test(query) || NOT_THIS.test(query)) unread = true;
   if (SOFT_NO.test(plain(corrected(rest)).replace(/\bdont forget\b|\bswitch(?:ing)? (?:over )?to\b|\bhold (?=(?:\d+|an?|some|one|two|three) .*\b(?:for (?:me|us)|until|till)\b)/g, " "))) unread = true;
-  if (saysNo(FINE.reduce((t, fine) => t.replace(fine, " | "), rest), PRINTED)) unread = true;
+  if (saysNo([...FINE, BARS].reduce((t, fine) => t.replace(fine, " | "), rest), PRINTED)) unread = true;
   return { ids, packs, unread, rest: rest.replace(/[^\S\n]+/g, " ").replace(/[\s,;]+$/, "").trim() };
 }
