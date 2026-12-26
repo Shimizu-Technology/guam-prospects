@@ -81,6 +81,7 @@ export default function PdcWholesale() {
             about={asking.about}
             question={asking.question}
             suggest={asking.suggest}
+            typed={asking.typed}
             messageLabel="Question from the website:"
             removable={!asking.built}
             contact={{ label: OFFICE.label, email: OFFICE.email, phone: OFFICE.phone }}

@@ -9,7 +9,7 @@ import type { Ask } from "./hooks";
  * typed, and a plain one of ours is only offered under it. Our question opens the box when they typed nothing, and
  * the sheet is told it's ours, so it leaves with the item when they take that off.
  */
-export const asking = (typed: string, plain: string) => ({ question: typed.trim() || plain, suggest: plain });
+export const asking = (typed: string, plain: string) => ({ question: typed.trim() || plain, suggest: plain, typed: typed.trim() !== "" });
 
 export const FISH_RULE = "1 week ahead, 25 lb or more, can be mixed";
 export const FISH_QUESTION = "How soon can you get this, and what’s the price per pound?";

@@ -15,6 +15,8 @@ export interface Ask {
   question?: string;
   /** Offered under what they typed, and added only if they tap it. */
   suggest?: string;
+  /** The question is theirs, so taking the item off never takes it out, even when it reads like ours. */
+  typed?: boolean;
   /** The rows are what the buyer chose on the form, so there's no item to take off. */
   built?: boolean;
   /** Where this item can be cut to order. */

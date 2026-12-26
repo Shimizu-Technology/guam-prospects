@@ -39,7 +39,7 @@ export function SheetCut({ ask, to }: { ask: Ask; to: string }) {
                   const step = sheetStep();
                   if (step) leftFor.set(step, ask);
                   // Our own plain question is about the item as it comes, so it stays behind.
-                  navigate(withDraft(to, draft === ask.suggest ? undefined : draft));
+                  navigate(withDraft(to, !ask.typed && draft === ask.suggest ? undefined : draft));
                 }}
               >
                 Cut to order
