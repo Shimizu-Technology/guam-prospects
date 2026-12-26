@@ -59,7 +59,7 @@ apple juice = ~ orange-juice
 spaghetti = ~ macaroni rigatoni medium-pasta
 fries = ~ potatoes
 french fries = ~ potatoes
-salmon = ~ tuna fish-sticks
+salmon = -
 yellow onion = ~ green-onions
 
 // Details the record doesn't have
@@ -89,7 +89,7 @@ turkey = whole-turkey turkey-roll ground-turkey
 vegetable oil = vegetable-oil-5 vegetable-oil-1
 beef = beef-patties beef-hot beef-stew beef-top corned-beef ~ chili-con ^ beef-base cup-noodles-beef
 chicken = chicken-patties chicken-thighs chicken-wings ^ chicken-base cup-noodles-chicken
-shrimp = ~ tuna fish-sticks ^ cup-noodles-shrimp
+shrimp = ^ cup-noodles-shrimp
 
 // Other names, slips and lists
 baken = bacon
@@ -111,7 +111,7 @@ apples and oranges = red-apples oranges
 ham, bacon = pullman bacon
 
 // Things not on the list
-butter = -
+butter = ^ popcorn
 honey = -
 salt = -
 water = -

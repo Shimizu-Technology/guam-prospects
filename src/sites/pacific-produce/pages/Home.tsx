@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { Art } from "../art";
 import { useAsk } from "../ask";
-import { CANS, GROUPS, ITEMS, SLUG } from "../data";
+import { CANS, GROUPS, ITEMS, SLUG, SOURCE } from "../data";
 import { Page } from "../parts";
 import { Tray } from "../Tray";
 
@@ -16,12 +16,15 @@ function LookUp() {
   };
   return (
     <section className="lookup" aria-labelledby="lookup">
-      <h2 id="lookup">Need something else on the menu?</h2>
+      <div className="lookup-text">
+        <h2 id="lookup">Need something else on the menu?</h2>
+        <p>{SOURCE}</p>
+      </div>
       <div>
         <form role="search" onSubmit={go}>
-          <label htmlFor="home-search">{ITEMS.length} foods to start from</label>
+          <label htmlFor="home-search">Search the {ITEMS.length} foods</label>
           <div className="search">
-            <input id="home-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bacon, romaine" autoComplete="off" maxLength={80} />
+            <input id="home-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bacon, romaine" autoComplete="off" maxLength={160} />
             <button type="submit" className="button">
               Search
             </button>
@@ -77,7 +80,7 @@ export default function Home() {
       <section className="by-can" aria-labelledby="by-can">
         <div className="by-can-text">
           <h2 id="by-can">Cans by the case.</h2>
-          <p>Big kitchen cans, 10 lb. size, six to a case.</p>
+          <p>These three come six to a case, in 10 lb. size cans.</p>
           <Link to={`/${SLUG}/list?group=canned`} className="text-link">
             See all {ITEMS.filter((it) => it.group === "canned").length} canned goods
           </Link>

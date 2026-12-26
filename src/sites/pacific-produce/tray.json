@@ -1,26 +1,26 @@
 {
   "phone": {
-    "width": 390, "height": 517, "unitsPerCm": 15, "radius": 34,
+    "width": 390, "height": 540, "unitsPerCm": 15, "radius": 34,
     "wells": {
-      "text": { "x": 13, "y": 13, "w": 364, "h": 156, "r": 26, "flat": true },
-      "protein": { "x": 13, "y": 181, "w": 214, "h": 164, "r": 30 },
-      "vegetable": { "x": 239, "y": 181, "w": 138, "h": 164, "r": 30 },
-      "fruit": { "x": 13, "y": 357, "w": 164, "h": 128, "r": 30 },
-      "starch": { "x": 189, "y": 357, "w": 188, "h": 128, "r": 30 }
+      "text": { "x": 13, "y": 13, "w": 364, "h": 150, "r": 26, "flat": true },
+      "protein": { "x": 13, "y": 175, "w": 214, "h": 152, "r": 30 },
+      "vegetable": { "x": 239, "y": 175, "w": 138, "h": 152, "r": 30 },
+      "fruit": { "x": 13, "y": 359, "w": 164, "h": 120, "r": 30 },
+      "starch": { "x": 189, "y": 359, "w": 188, "h": 120, "r": 30 }
     },
     "stamps": [
-      { "text": "HARMON INDUSTRIAL PARK, GUAM", "x": 24, "y": 505, "size": 12.6 },
-      { "text": "MORE THAN 55 YEARS", "x": 239, "y": 505, "size": 12.6 }
+      { "text": "HARMON INDUSTRIAL PARK, GUAM", "x": 24, "y": 526, "size": 12.6 },
+      { "text": "MORE THAN 55 YEARS", "x": 239, "y": 526, "size": 12.6 }
     ]
   },
   "desktop": {
-    "width": 1256, "height": 690, "unitsPerCm": 28, "radius": 62,
+    "width": 1256, "height": 688, "unitsPerCm": 28, "radius": 62,
     "wells": {
       "text": { "x": 24, "y": 24, "w": 456, "h": 536, "r": 48, "flat": true },
-      "protein": { "x": 502, "y": 24, "w": 432, "h": 354, "r": 54 },
-      "vegetable": { "x": 956, "y": 24, "w": 276, "h": 354, "r": 54 },
-      "fruit": { "x": 502, "y": 400, "w": 312, "h": 266, "r": 54 },
-      "starch": { "x": 836, "y": 400, "w": 396, "h": 266, "r": 54 }
+      "protein": { "x": 502, "y": 24, "w": 432, "h": 322, "r": 54 },
+      "vegetable": { "x": 956, "y": 24, "w": 276, "h": 322, "r": 54 },
+      "fruit": { "x": 502, "y": 394, "w": 312, "h": 242, "r": 54 },
+      "starch": { "x": 836, "y": 394, "w": 396, "h": 242, "r": 54 }
     },
     "stamps": [
       { "text": "HARMON INDUSTRIAL PARK, GUAM", "x": 52, "y": 617, "size": 23 },

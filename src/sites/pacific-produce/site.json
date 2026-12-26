@@ -25,13 +25,13 @@
   "imagery": {
     "hero": {
       "image": "phone-tray",
-      "media": "(max-width: 999px)",
+      "media": "(max-width: 759px)",
       "alt": "A drawn steel cafeteria tray seen from above, with photos of real food in its compartments"
     }
   },
   "signatureMoment": {
     "heading": "One tray, one supplier",
-    "story": "Tap a compartment to ask about the food in it. Tap again and it changes to something else on the list. With reduced motion the change is instant."
+    "story": "Pick a compartment to ask about the food in it, or swap it for something else on the list. With reduced motion the change is instant."
   },
   "system": [
     {

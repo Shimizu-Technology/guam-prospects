@@ -61,7 +61,7 @@
   {"id": "corned-beef-hash", "name": "Corned beef hash", "group": "canned", "state": "canned", "names": ["corned beef hash", "hash", "corned beef"], "kinds": ["meat"], "near": ["breakfast"]},
   {"id": "corned-beef", "name": "Corned beef", "group": "canned", "state": "canned", "names": ["corned beef", "cornbeef", "beef"], "kinds": ["meat"]},
   {"id": "pork-and-beans", "name": "Pork and beans", "group": "canned", "state": "canned", "names": ["pork bean", "bean"], "kinds": ["pork"], "near": ["baked"]},
-  {"id": "luncheon-meat-lite-or-25-less-salt", "name": "Luncheon meat, lite or 25% less salt", "group": "canned", "pack": "24 per case", "state": "canned", "names": ["luncheon meat", "lunch meat", "lunchmeat", "spam"], "more": ["light", "low", "reduced", "sodium"], "kinds": ["meat"], "near": ["pork", "ham"]},
+  {"id": "luncheon-meat-lite-or-25-less-salt", "name": "Luncheon meat, lite or 25% less salt", "group": "canned", "pack": "24 per case", "state": "canned", "names": ["luncheon meat", "lunch meat", "lunchmeat", "spam", "luncheon"], "more": ["light", "low", "reduced", "sodium"], "kinds": ["meat"], "near": ["pork", "ham"]},
   {"id": "tuna-water-packed", "name": "Tuna, water-packed", "group": "canned", "state": "canned", "names": ["tuna", "tuna fish"], "kinds": ["fish", "seafood"], "near": ["chunk", "light", "solid", "albacore", "oil"]},
   {"id": "mushrooms-sliced", "name": "Mushrooms, sliced", "group": "canned", "pack": "10 lb. size can, 6 per case", "state": "canned", "names": ["mushroom"], "near": ["button", "piece", "stem"]},
   {"id": "olives-pitted", "name": "Olives, pitted", "group": "canned", "pack": "10 lb. size can, 6 per case", "state": "canned", "names": ["olive"], "near": ["black", "green", "ripe"]},
@@ -92,6 +92,6 @@
   {"id": "raisins", "name": "Raisins", "group": "pantry", "names": ["raisin", "dried fruit"], "more": ["dried"], "kinds": ["snack"], "near": ["golden"]},
   {"id": "fruit-snacks-individual-packs", "name": "Fruit snacks, individual packs", "group": "pantry", "pack": "36 or 40 ct. value pack", "names": ["fruit snack", "snack"], "near": ["gummy"]},
   {"id": "fruit-snacks-assorted", "name": "Fruit snacks, assorted", "group": "pantry", "pack": "90 ct. value pack", "names": ["fruit snack", "snack"], "near": ["gummy"]},
-  {"id": "popcorn-lite-butter", "name": "Popcorn, lite butter", "group": "pantry", "names": ["popcorn"], "more": ["natural", "light"], "kinds": ["snack"], "near": ["microwave", "kernel"]},
+  {"id": "popcorn-lite-butter", "name": "Popcorn, lite butter", "group": "pantry", "names": ["popcorn"], "more": ["natural", "light"], "kinds": ["snack"], "near": ["microwave", "kernel"], "flavor": ["butter"]},
   {"id": "soup-bowls-ready-to-eat-variety-pack", "name": "Soup bowls, ready to eat, variety pack", "group": "pantry", "pack": "7.5 oz. or 15.5 oz., 8 or 12 pack", "names": ["soup", "soup bowl"], "more": ["microwave", "microwavable"]}
 ]

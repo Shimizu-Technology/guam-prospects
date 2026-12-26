@@ -104,10 +104,11 @@ func container(_ kinds: [Int]) -> ([Mesh], [Placed]) {
 }
 
 /// Closed cans on a steel shelf. No labels, because they stand for all of them.
-func canShelf(_ n: Int) -> ([Mesh], [Placed]) {
+/// A wide shelf runs off both ends with gaps on top. A short one is a tidy stack, every can whole.
+func canShelf(_ n: Int, whole: Bool = false) -> ([Mesh], [Placed]) {
   var s = Set(); let step: Float = 1.63; let x0 = -Float(n - 1) / 2 * step
-  for d in 0..<2 { for i in 0..<n { s.put(s.can, 40, V3(x0 + (Float(i) + Float(d) * 0.5) * step + s.r.range(-0.02, 0.02), 0.895, -Float(d) * 1.45), turn: s.r.range(0, 6)) } }
-  for i in 0..<n - 1 where i % 7 != 5 && i % 7 != 6 { s.put(s.can, 40, V3(x0 + (Float(i) + 0.5) * step, 0.895 + 1.79, -0.4 + s.r.range(-0.05, 0.05)), turn: s.r.range(0, 6)) }
+  for d in 0..<2 { for i in 0..<n - (whole ? d : 0) { s.put(s.can, 40, V3(x0 + (Float(i) + Float(d) * 0.5) * step + s.r.range(-0.02, 0.02), 0.895, -Float(d) * 1.45), turn: s.r.range(0, 6)) } }
+  for i in 0..<n - 1 where whole || (i % 7 != 5 && i % 7 != 6) { s.put(s.can, 40, V3(x0 + (Float(i) + 0.5) * step, 0.895 + 1.79, -0.4 + s.r.range(-0.05, 0.05)), turn: s.r.range(0, 6)) }
   s.slab(V3(0, -0.13, -0.8), V3(60, 0.13, 1.9), V3(0.6, 0.63, 0.65), 40)
   return (s.m, s.out)
 }
@@ -160,7 +161,7 @@ func scene(_ name: String) {
   case "origin-asia": shot(container([0]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
   case "origin-us": shot(container([1, 2, 3]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
   case "origin-cans": shot(canShelf(27), 1256, 40, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 60))
-  case "origin-cans-phone": shot(canShelf(9), 390, 13.4, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 40))
+  case "origin-cans-phone": shot(canShelf(8, whole: true), 390, 13.4, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 40))
   case "name": let w: Float = 12.4, h: Float = 2.4; render(name, namePlate(w, h).0, namePlate(w, h).1, win: SIMD4(-w / 2, h / 2, w / Float(Int(208 * density)), 0.5), w: Int(208 * density), h: Int(Float(Int(208 * density)) * h / w), eye: V3(0, 0, 60))
   default: print("unknown", name)
   }

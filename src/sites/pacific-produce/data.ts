@@ -57,7 +57,7 @@ export type WellId = "protein" | "vegetable" | "fruit" | "starch";
 export interface Serving {
   /** Name of the picture. */
   art: string;
-  /** What it's called on a button. */
+  /** The name on the steel under it. */
   short: string;
   item: Item;
 }
@@ -65,11 +65,11 @@ export interface Serving {
 const serve = (art: string, short: string, id: string): Serving => ({ art, short, item: item(id) });
 
 /** What each compartment of the opening tray can hold. Every one is on the list. */
-export const WELLS: { id: WellId; name: string; servings: Serving[] }[] = [
-  { id: "protein", name: "Meat", servings: [serve("bacon", "Bacon", "bacon-pre-cooked"), serve("wings", "Wings", "chicken-wings-frozen")] },
-  { id: "vegetable", name: "Vegetable", servings: [serve("broccoli", "Broccoli", "broccoli"), serve("tomatoes", "Tomatoes", "tomatoes")] },
-  { id: "fruit", name: "Fruit", servings: [serve("watermelon", "Watermelon", "watermelon"), serve("grapes", "Grapes", "red-seedless-grapes")] },
-  { id: "starch", name: "Oatmeal and pasta", servings: [serve("oatmeal", "Oatmeal", "oatmeal-regular"), serve("macaroni", "Macaroni", "macaroni")] },
+export const WELLS: { id: WellId; servings: Serving[] }[] = [
+  { id: "protein", servings: [serve("bacon", "Bacon", "bacon-pre-cooked"), serve("wings", "Chicken wings", "chicken-wings-frozen")] },
+  { id: "vegetable", servings: [serve("broccoli", "Broccoli", "broccoli"), serve("tomatoes", "Tomatoes", "tomatoes")] },
+  { id: "fruit", servings: [serve("watermelon", "Watermelon", "watermelon"), serve("grapes", "Grapes", "red-seedless-grapes")] },
+  { id: "starch", servings: [serve("oatmeal", "Oatmeal", "oatmeal-regular"), serve("macaroni", "Macaroni", "macaroni")] },
 ];
 
 /** Lines published as "10 lb. size can, 6 per case". */
@@ -78,6 +78,15 @@ export const CANS: Serving[] = [
   serve("tomato", "Tomato sauce", "tomato-sauce"),
   serve("peanut-butter", "Peanut butter", "peanut-butter"),
 ];
+
+/** Lines with a picture of their own. */
+export const PICTURES: Record<string, string> = Object.fromEntries([
+  ...WELLS.flatMap((w) => w.servings.map((s) => [s.item.id, `desktop-${s.art}`])),
+  ...CANS.map((s) => [s.item.id, `can-${s.art}`]),
+]);
+
+/** Said wherever the list or a count of it shows. */
+export const SOURCE = `These ${ITEMS.length} foods and pack sizes come from public supply records, not Pacific Produce’s own catalog. Ask what’s available today.`;
 
 /** A line with no published size says so where it stands alone. The list says it once for each group. */
 export const packOf = (it: Item) => it.pack ?? "Ask for case sizes";

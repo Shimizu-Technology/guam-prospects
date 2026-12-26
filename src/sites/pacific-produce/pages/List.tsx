@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { Art, Steel } from "../art";
 import { useAsk } from "../ask";
-import { CONTACT, GROUPS, ITEMS, SLUG, tel, type Group, type GroupId, type Item } from "../data";
-import { makeFinder } from "../find";
+import { CONTACT, GROUPS, ITEMS, SLUG, SOURCE, tel, type Group, type GroupId, type Item } from "../data";
+import { makeFinder, type Heard } from "../find";
 import { place } from "../layout";
 import { Page } from "../parts";
 
-const { find: findItems, adds } = makeFinder(ITEMS);
+const { hear, adds } = makeFinder(ITEMS);
 
 /** How many of each group a phone shows before "Show all". A wide screen shows every row. */
 const FIRST = 6;
@@ -20,16 +20,18 @@ interface RowsProps {
   short?: boolean;
   /** The search that found them, so the message can carry it. */
   typed?: string;
+  /** Their question, when they typed a whole one. The message carries it as it is. */
+  question?: string;
   close?: boolean;
   /** Lines where the size typed only falls inside the published range. */
   confirm?: Item[];
 }
 
-function Rows({ items, short = false, typed = "", close = false, confirm = [] }: RowsProps) {
+function Rows({ items, short = false, typed = "", question, close = false, confirm = [] }: RowsProps) {
   const ask = useAsk();
   const open = (it: Item) => {
     const fit = close ? ("close" as const) : confirm.includes(it) ? ("size" as const) : undefined;
-    ask({ ...it, fit, searched: typed && (fit || adds(typed, it)) ? typed : undefined });
+    ask({ id: it.id, name: it.name, pack: it.pack, fit, question, searched: typed && !question && (fit || adds(typed, it)) ? typed : undefined });
   };
   return (
     <ul className={short ? "rows is-short" : "rows"}>
@@ -70,6 +72,7 @@ function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
   };
   return (
     <div ref={box}>
+      <NoSize items={all} />
       <Rows items={all} short={short} />
       {short && (
         <button type="button" className="text-link show-all" onClick={show}>
@@ -83,6 +86,53 @@ function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
 function GroupArt({ group }: { group: Group }) {
   const can = group.id === "canned";
   return <Art desktop={can ? `can-${group.art}` : `desktop-${group.art}`} sizes="(min-width: 1000px) 24vw, 30vw" className={can ? "group-art is-can" : "group-art"} />;
+}
+
+/** "4 x 10 lb." with no food beside it. */
+const onlySize = (text: string) => /\d/.test(text) && !/\p{L}{4,}/u.test(text);
+
+/** The heading and the first lines over a search that isn't a plain match. The words typed are never a heading. */
+function Miss({ heard, call, onAsk }: { heard: Heard<Item>; call: ReactNode; onAsk: () => void }) {
+  const some = heard.near.length + heard.flavor.length + (heard.also?.length ?? 0) > 0;
+  const size = onlySize(heard.food);
+  let title = "Not on this sample.";
+  let text: ReactNode = `“${heard.food}” isn’t one of these ${ITEMS.length} foods, but Pacific Produce may carry it. Ask, or call with the item and quantity.`;
+  let button = "Ask Pacific Produce";
+  if (heard.kind === "blank") {
+    title = "Type a food or a pack size.";
+    text = "Bacon, romaine or 50 lb. rice, for example. You can also type a whole question.";
+  } else if (heard.kind === "question") {
+    title = "That’s one for Pacific Produce.";
+    text = (
+      <>
+        The list only covers foods and pack sizes. Send your question, or call. Their address and numbers are on the <Link to={`/${SLUG}/contact`}>contact page</Link>.
+      </>
+    );
+    button = "Ask this question";
+  } else if (heard.kind === "need") {
+    title = "The records don’t say.";
+    text = heard.note ?? `They don’t mention which foods are ${heard.need}. Ask Pacific Produce before you order.`;
+  } else if (some) {
+    title = "No exact match.";
+    text = "Pacific Produce may still carry it. Ask, or call with the item and quantity.";
+  } else if (size) {
+    text = "No example pack here is that size. Pacific Produce may still have it.";
+  } else if (!heard.known) {
+    title = "We couldn’t match that wording.";
+    text = `“${heard.food}” may be on the list under another name. Try another word, or ask.`;
+  }
+  return (
+    <div className="none">
+      <h2>{title}</h2>
+      {text && <p>{text}</p>}
+      <div className="none-ask">
+        <button type="button" className="button" onClick={onAsk}>
+          {button}
+        </button>
+        {call}
+      </div>
+    </div>
+  );
 }
 
 const inQuotes = (words: string[]) => words.map((w) => `“${w}”`).join(" or ");
@@ -139,9 +189,9 @@ export default function List() {
   const search = useSearch();
   const ask = useAsk();
   const typed = search.text.trim();
-  const searching = typed !== "";
   const picked = GROUPS.find((g) => g.id === search.group);
-  const found = useMemo(() => findItems(search.text), [search.text]);
+  const heard = useMemo(() => hear(search.text), [search.text]);
+  const searching = heard.kind !== "list";
 
   const pick = (id: GroupId | null) => {
     search.go(search.text, id);
@@ -150,20 +200,33 @@ export default function List() {
     if (results && results.getBoundingClientRect().top < 0) results.scrollIntoView();
   };
 
+  // A search from further down the page starts at its first result.
+  useEffect(() => {
+    const source = document.getElementById("source");
+    if (searching && source && source.getBoundingClientRect().top < 60) source.scrollIntoView();
+  }, [searching, typed]);
+
   const here = (items: Item[]) => (picked ? items.filter((it) => it.group === picked.id) : items);
-  const matches = here(found.matches);
-  const elsewhere = found.matches.filter((it) => !matches.includes(it));
+  const matches = here(heard.matches);
+  const elsewhere = heard.matches.filter((it) => !matches.includes(it));
   // Close ones and flavors stand on their own, so they come from the whole list when nothing matches.
-  const near = found.matches.length > 0 ? here(found.near) : found.near;
-  const flavor = found.matches.length > 0 ? here(found.flavor) : found.flavor;
-  const missed = searching && found.matches.length === 0;
-  const total = found.matches.length;
-  const shownRows = searching ? [...matches, ...elsewhere, ...near, ...flavor] : [];
-  const askTyped = (
-    <button type="button" className={missed ? "button" : "text-link"} onClick={() => ask({ name: typed })}>
-      Ask about “{typed}”
-    </button>
-  );
+  const all = heard.matches.length === 0;
+  const near = all ? heard.near : here(heard.near);
+  const flavor = all ? heard.flavor : here(heard.flavor);
+  const also = all ? (heard.also ?? []) : here(heard.also ?? []);
+  const missed = searching && all;
+  const total = heard.matches.length;
+  const shownRows = searching ? [...matches, ...elsewhere, ...near, ...flavor, ...also] : [];
+  const rows = { typed, question: heard.sentence };
+  // "Low-sodium spam": the one line that comes close, and the one thing to ask about it.
+  const salty = heard.note && !heard.sentence ? "I need something low in sodium. The record says “lite or 25% less salt.” How much sodium is in it, and what does a case cost?" : undefined;
+
+  const askTyped = () => {
+    if (heard.kind !== "foods") return ask({ question: heard.question });
+    if (!heard.sentence && onlySize(heard.food)) return ask({ question: `What do you carry in this size: ${heard.food}?` });
+    const several = /[,;]|\band\b/.test(heard.food) ? "Can you supply these? What case sizes do they come in, and what does a case cost?" : undefined;
+    ask({ name: heard.food, title: "Ask Pacific Produce", question: heard.sentence ?? several });
+  };
   const call = (
     <a href={tel(CONTACT.phone)} className="text-link">
       {CONTACT.phone}
@@ -174,7 +237,7 @@ export default function List() {
     <Page name="list" title="Food list" className={searching ? "is-searching" : undefined}>
       <div className="counter list-top">
         <h1>What can go on your tray</h1>
-        <p>{ITEMS.length} foods to start from. Search or pick a compartment, then ask about the one you need.</p>
+        <p>Search, or pick a compartment, then ask about the food you need.</p>
       </div>
 
       <div className="finder">
@@ -197,7 +260,7 @@ export default function List() {
             placeholder={picked ? `Search ${picked.short.toLowerCase()}` : "Search all foods"}
             autoComplete="off"
             enterKeyHint="search"
-            maxLength={80}
+            maxLength={160}
           />
           {(search.text || picked) && (
             <button type="button" className="clear" onClick={() => search.go("", null)}>
@@ -207,8 +270,13 @@ export default function List() {
         </form>
       </div>
 
+      {/* Always here, whatever is typed. */}
+      <p className="counter source" id="source">
+        {SOURCE}
+      </p>
+
       <div className="counter list-tray">
-        <Steel phone="listPhone" desktop="listDesktop" className="picker" sizes="100vw" priority>
+        <Steel phone="listPhone" desktop="listDesktop" className="picker" sizes="100vw" priority early>
           {GROUPS.map((g) => (
             <button
               key={g.id}
@@ -222,60 +290,62 @@ export default function List() {
             </button>
           ))}
         </Steel>
-        <p className="finder-note">A sample from public supply records, not everything they carry. Confirm pack sizes when you ask.</p>
       </div>
 
       <div className="results" id="results">
         <p className="sr-only" role="status">
-          {missed
-            ? near.length + flavor.length > 0
-              ? `No exact match. ${near.length + flavor.length} close.`
-              : "Not on this list."
-            : searching
+          {!searching
+            ? picked
+              ? `${ITEMS.filter((it) => it.group === picked.id).length} foods`
+              : ""
+            : !missed
               ? `${total} ${total === 1 ? "food" : "foods"} found`
-              : picked
-                ? `${ITEMS.filter((it) => it.group === picked.id).length} foods`
-                : ""}
+              : shownRows.length > 0
+                ? `No exact match. ${shownRows.length} close.`
+                : "No match."}
         </p>
         {searching ? (
           <>
-            {missed && (
-              <div className="none">
-                <h2>{near.length + flavor.length > 0 ? `No exact match for “${typed}”.` : `“${typed}” isn’t on this list.`}</h2>
-                <p>Pacific Produce may still be able to help. Ask, or call with the item and quantity.</p>
-                <div className="none-ask">
-                  {askTyped}
-                  {call}
-                </div>
-              </div>
-            )}
+            {missed && !heard.only && <Miss heard={heard} call={call} onAsk={askTyped} />}
+            {missed && heard.only && <h2 className="only">Only {heard.only} on this list.</h2>}
             {matches.length > 0 && picked && <h3>In {picked.short.toLowerCase()}</h3>}
-            {matches.length > 0 && <Rows items={matches} typed={typed} confirm={found.confirm} />}
+            {matches.length > 0 && <Rows items={matches} {...rows} confirm={heard.confirm} />}
             {elsewhere.length > 0 && picked && (
               <section aria-labelledby="elsewhere">
-                <h3 id="elsewhere">
-                  {matches.length > 0 ? "Elsewhere on the list" : `Nothing in ${picked.short.toLowerCase()} matches “${typed}”. Found elsewhere on the list:`}
-                </h3>
-                <Rows items={elsewhere} typed={typed} confirm={found.confirm} />
+                <h3 id="elsewhere">{matches.length > 0 ? "Elsewhere on the list" : `Not in ${picked.short.toLowerCase()}. Found elsewhere on the list:`}</h3>
+                <Rows items={elsewhere} {...rows} confirm={heard.confirm} />
               </section>
             )}
+            {heard.missing && heard.missing.length > 0 && <p className="missing">Not on this sample: {heard.missing.join(", ")}. Pacific Produce may still carry {heard.missing.length === 1 ? "it" : "them"}.</p>}
             {near.length > 0 && (
-              <section aria-labelledby="near">
-                <h3 id="near">Not the same, but close</h3>
-                {found.unsaid.length > 0 && <p className="unsaid">The list doesn’t say {inQuotes(found.unsaid)} for {near.length === 1 ? "this one" : "these"}. Ask to confirm.</p>}
-                <Rows items={near} typed={typed} close />
+              <section aria-labelledby="near" className={heard.only ? "is-only" : undefined}>
+                <h3 id="near" className={heard.only ? "sr-only" : undefined}>
+                  {heard.note ? "Related" : "Not the same, but close"}
+                </h3>
+                {heard.unsaid.length > 0 && <p className="unsaid">The list doesn’t say {inQuotes(heard.unsaid)} for {near.length === 1 ? "this one" : "these"}. Ask to confirm.</p>}
+                <Rows items={near} typed={typed} question={salty ?? heard.sentence} close />
               </section>
             )}
             {flavor.length > 0 && (
               <section aria-labelledby="flavor">
                 <h3 id="flavor">Only as a flavor</h3>
-                <Rows items={flavor} typed={typed} close />
+                <Rows items={flavor} {...rows} close />
+              </section>
+            )}
+            {also.length > 0 && (
+              <section aria-labelledby="also">
+                <h3 id="also">Also has that word in its name</h3>
+                <Rows items={also} {...rows} close />
               </section>
             )}
             <NoSize items={shownRows} />
-            {!missed && (
+            {(!missed || heard.only) && (
               <p className="not-it">
-                Not it? {askTyped} or call {call}
+                Something else?{" "}
+                <button type="button" className="text-link" onClick={askTyped}>
+                  Ask Pacific Produce
+                </button>{" "}
+                or call {call}
               </p>
             )}
           </>
@@ -284,10 +354,7 @@ export default function List() {
             <section key={g.id} className="group" aria-labelledby={`group-${g.id}`}>
               <div className="group-head">
                 <GroupArt group={g} />
-                <div>
-                  <h2 id={`group-${g.id}`}>{g.name}</h2>
-                  <NoSize items={ITEMS.filter((it) => it.group === g.id)} />
-                </div>
+                <h2 id={`group-${g.id}`}>{g.name}</h2>
               </div>
               <GroupRows group={g} whole={Boolean(picked)} />
             </section>

@@ -160,14 +160,14 @@ def at(name, x, y, w, r=0, **more):
 FOODS = {
     "bacon": dict(well="protein", h=8, grade=dict(wb=(1.0, 1.06, 1.14), exp=1.42, sat=0.86), pieces=[
         at("bacon-1", -4, -46, 326), at("bacon-2", 6, -86, 322, -3), at("bacon-3", -3, 20, 328, 6), at("bacon-4", 3, 78, 330, 4)]),
-    "wings": dict(well="protein", h=16, grade=dict(wb=(0.98, 1.02, 1.08), sat=0.88), pieces=[at("wings", 0, 2, 312)]),
+    "wings": dict(well="protein", h=16, grade=dict(wb=(1.0, 0.97, 1.0), sat=0.9), pieces=[
+        at("wings-2", -92, -48, 176, -6), at("wings-5", 92, -56, 184, 8), at("wings-1", -100, 62, 142, 64), at("wings-3", 98, 56, 176, -6), at("wings-4", -2, 14, 158, 6)]),
     "broccoli": dict(well="vegetable", h=16, grade=dict(exp=1.06, sat=0.84), pieces=[at("broccoli", 0, 0, 222)]),
     "tomatoes": dict(well="vegetable", h=9, grade=dict(exp=0.92, sat=0.9), pieces=[at("tomatoes", -2, 4, 262, -76)]),
     "watermelon": dict(well="fruit", h=13, grade=dict(wb=(1.02, 1, 0.95), sat=0.95), pieces=[
         at("watermelon-1", -68, -26, 108, -10), at("watermelon-2", 74, -26, 98), at("watermelon-3", 6, -52, 96, 30),
         at("watermelon-4", -16, 42, 112, 6), at("watermelon-5", 72, 48, 100, -8)]),
     "grapes": dict(well="fruit", h=16, grade=dict(exp=1.12), pieces=[at("grapes", 2, 0, 222, turned=True)]),
-    "oatmeal": dict(well="starch", h=12, grade=dict(wb=(1.02, 1, 0.96), exp=0.86), pieces=[at("oatmeal", 0, -1, 204)]),
     "macaroni": dict(well="starch", h=17, grade=dict(wb=(0.93, 1.05, 1.06), exp=1.16, sat=0.70), pieces=[at("macaroni", 0, -2, 246, 2)]),
 }
 
@@ -177,6 +177,8 @@ for food, scene in FOODS.items():
 # pictures for the food list, all in the same shape of tray
 serve("tomatoes-wide", "desktop", {**FOODS["tomatoes"], "well": "fruit", "pieces": [at("tomatoes", 0, -6, 238, 8)]})
 serve("macaroni-wide", "desktop", {**FOODS["macaroni"], "well": "fruit", "pieces": [at("macaroni", 0, -2, 210, 2)]})
+for tray in ("desktop", "phone"):
+    fill("oatmeal", tray, "starch", "oatmeal", *((17, 40) if tray == "desktop" else (10, 22)), wb=(1, 1, 1.06), exp=1.5, sat=0.82)
 fill("popcorn", "desktop", "fruit", "popcorn", 17, 40)
 can("chili", "chili", wb=(1, 1, 1.05), exp=0.98, sat=0.88)
 can("peanut-butter", "peanut-butter", wb=(1, 1.02, 1.02), sat=0.88)

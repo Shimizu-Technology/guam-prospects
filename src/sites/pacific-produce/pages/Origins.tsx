@@ -10,46 +10,32 @@ const HALF = "(min-width: 760px) 46vw, 100vw";
 /** Opens the question about a whole line of food. */
 function useAskLine() {
   const ask = useAsk();
-  return (about: string) =>
-    ask({ name: about.charAt(0).toUpperCase() + about.slice(1), question: `What ${about} can you supply? What case sizes, and what does a case cost?` });
+  return (name: string) => ask({ name, question: `What ${name.toLowerCase()} can you supply? What case sizes, and what does a case cost?` });
 }
 
-function AskLine({ about }: { about: string }) {
-  const ask = useAskLine();
-  return (
-    <button type="button" className="button" onClick={() => ask(about)}>
-      Ask about {about}
-    </button>
-  );
-}
-
-/** One tray under each container. A compartment opens that part of the food list, or the question when the list has nothing from there. */
-function Lines({ tray, lines }: { tray: TrayName; lines: { id: string; name: string; find?: string }[] }) {
+/** One tray under each container. Every compartment does the same thing: it opens the question about that line. */
+function Lines({ tray, lines }: { tray: TrayName; lines: [id: string, name: string][] }) {
   const ask = useAskLine();
   return (
     <Steel phone={tray} desktop={tray} className="lines" sizes={HALF}>
-      {lines.map((l) => {
-        const at = place([tray, l.id], [tray, l.id]);
-        return l.find ? (
-          <Link key={l.id} to={`/${SLUG}/list?${l.find}`} className="pick" style={at}>
-            <span>
-              {l.name}
-              <span className="sr-only"> on the food list</span>
-            </span>
-          </Link>
-        ) : (
-          <button key={l.id} type="button" className="pick" style={at} onClick={() => ask(l.name.toLowerCase())}>
+      {lines.map(([id, name]) => (
+        <button key={id} type="button" className="pick" style={place([tray, id], [tray, id])} onClick={() => ask(name)}>
+          <span>
             <span className="sr-only">Ask about </span>
-            {l.name}
-          </button>
-        );
-      })}
+            {name}
+            <span className="pick-ask" aria-hidden="true">
+              Ask
+            </span>
+          </span>
+        </button>
+      ))}
     </Steel>
   );
 }
 
 /** Two containers with their doors open, Asia on the left and the United States on the right, the way they sit either side of Guam. */
 export default function Origins() {
+  const askLine = useAskLine();
   return (
     <Page name="origins" title="Where it comes from">
       <div className="counter origins-top">
@@ -59,8 +45,7 @@ export default function Origins() {
           <section aria-labelledby="from-asia">
             <Art desktop="origin-asia" sizes={HALF} priority className="container" alt="Drawing of an open refrigerated container stacked with cartons marked seafood." />
             <h2 id="from-asia">Asia</h2>
-            <Lines tray="fromAsia" lines={[{ id: "seafood", name: "Seafood" }]} />
-            <AskLine about="seafood" />
+            <Lines tray="fromAsia" lines={[["seafood", "Seafood"]]} />
           </section>
           <section aria-labelledby="from-us">
             <Art desktop="origin-us" sizes={HALF} className="container" alt="Drawing of an open refrigerated container stacked with cartons marked beef, chicken and pork." />
@@ -68,12 +53,11 @@ export default function Origins() {
             <Lines
               tray="fromUs"
               lines={[
-                { id: "beef", name: "Beef", find: "group=protein&q=beef" },
-                { id: "chicken", name: "Chicken", find: "group=protein&q=chicken" },
-                { id: "pork", name: "Pork", find: "group=protein&q=pork" },
+                ["beef", "Beef"],
+                ["chicken", "Chicken"],
+                ["pork", "Pork"],
               ]}
             />
-            <AskLine about="beef, chicken and pork" />
           </section>
         </div>
       </div>
@@ -84,7 +68,9 @@ export default function Origins() {
             <Link to={`/${SLUG}/list?group=canned`} className="text-link">
               See them on the list
             </Link>
-            <AskLine about="canned goods" />
+            <button type="button" className="button" onClick={() => askLine("Canned goods")}>
+              Ask about canned goods
+            </button>
           </div>
         </div>
         <Art phone="origin-cans-phone" desktop="origin-cans" sizes="100vw" className="can-row" />

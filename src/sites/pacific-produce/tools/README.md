@@ -7,7 +7,7 @@ The steel is drawn: trays, cans, cartons, containers, the cold store and the nam
 - `stores.swift`: the letters pressed into the trays, the cold store, the two open containers, the shelf of closed cans and the name plate
 - `kernel.metal`: the path tracer and the surface of each material, under one warm light from the upper left
 - `main.swift`: loads `../tray.json`, renders, and writes PNGs
-- `set.py`: matches each photo's light and color to the tray, then adds contact shadows, thrown shadows and a hint of the food's color in the steel. Popcorn and the open cans are filled to the wall with one uncut photo
+- `set.py`: matches each photo's light and color to the tray, then adds contact shadows, thrown shadows and a hint of the food's color in the steel. Oatmeal, popcorn and the open cans are filled to the wall with one uncut photo
 - `trace.mjs`: the flat version a build shows when the finished pictures are missing
 
 `../tray.json` holds the compartments and the pressed letters for the renderer and the page alike. Change a compartment there and its foods need setting again.
@@ -19,4 +19,6 @@ The steel is drawn: trays, cans, cartons, containers, the cold store and the nam
 
 ## The search
 
-`../find.ts` decides what the food list answers. `node find.test.mjs` checks it against every name, state and published size, and the searches in `find.cases.txt`. Run it after any change to `../items.json` or `../find.ts`.
+`../find.ts` decides what the food list answers. `find()` matches foods to words. `hear()` sits in front of it and works out what kind of search it is: foods, a question with a food in it, a question with none, a diet word the records can't answer, or something too vague to search.
+
+`node find.test.mjs` checks both. It builds a search from every name, word and published size, puts every diet word beside every food, then reads `find.cases.txt` and `hear.cases.txt`. When someone types something that goes wrong, add it to `hear.cases.txt` first. Run the test after any change to `../items.json` or `../find.ts`.

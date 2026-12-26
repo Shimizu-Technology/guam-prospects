@@ -54,24 +54,6 @@
   descent-override: 24.2%;
   line-gap-override: 0%;
 }
-@font-face {
-  font-family: "PP Tray";
-  font-weight: 600 700;
-  src: local("Arial Bold"), local("Arial-BoldMT");
-  size-adjust: 85.0%;
-  ascent-override: 118.8%;
-  descent-override: 34.1%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "PP Tray R";
-  font-weight: 600 700;
-  src: local("Roboto Bold"), local("Roboto-Bold");
-  size-adjust: 96.5%;
-  ascent-override: 104.7%;
-  descent-override: 30.1%;
-  line-gap-override: 0%;
-}
 [data-site="pacific-produce"] {
   --d-font-display: "Special Gothic Variable", "PP Head", "PP Head R", sans-serif;
   --d-font-sans: "Special Gothic Variable", "PP Text", "PP Text R", sans-serif;
@@ -138,7 +120,7 @@
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
-[data-site="pacific-produce"] :is(.cold, .foot, .top, .choices, .see-all, .origins-top, .finder) :focus-visible {
+[data-site="pacific-produce"] :is(.cold, .foot, .top, .see-all, .finder) :focus-visible {
   outline-color: #fff;
 }
 /* On steel, the dark one. */
@@ -303,9 +285,14 @@
   }
 
   & .well {
-    overflow: hidden;
     padding: 0;
     isolation: isolate;
+  }
+  & .well-food {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--pr);
   }
   & .well .food {
     position: absolute;
@@ -314,20 +301,40 @@
     height: 100%;
     object-fit: cover;
   }
+  /* The name of the food on the strip of steel under its compartment. It's part of the button. */
+  & .well-name {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 5.2cqw;
+    font-weight: 700;
+    font-size: clamp(14px, 4.1cqw, 21px);
+    line-height: 5.2cqw;
+    text-align: center;
+    white-space: nowrap;
+    text-shadow: 0 1px 0 rgb(255 255 255 / 0.65);
+  }
   /* Picked: a painted line round the lip of the compartment. */
-  & .well::after {
+  & .well-food::after {
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: var(--pr);
+    border-radius: inherit;
     border: 0.85cqw solid var(--blue);
     opacity: 0;
-    transition: opacity 180ms ease;
   }
-  & .well[data-picked]::after {
+  & .well[aria-pressed="true"] .well-food::after {
     opacity: 1;
   }
+  & .well[aria-pressed="true"] .well-name {
+    color: #083f64;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
   & .well:focus-visible {
+    border-radius: var(--pr);
     outline-offset: 0;
     outline-width: 4px;
     z-index: 2;
@@ -344,31 +351,6 @@
     flex-direction: column;
     gap: 10px;
     padding: 10px 6px 4px;
-  }
-  & .choices {
-    display: grid;
-    grid-template-columns: repeat(4, auto);
-    gap: 8px;
-  }
-  /* Both names share one cell, so the button is always as wide as the longer one. */
-  & .choices button {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    min-height: 44px;
-    padding: 0 4px;
-    border: 1px solid rgb(255 255 255 / 0.5);
-    border-radius: 12px;
-    font-weight: 600;
-    font-size: 1rem;
-    white-space: nowrap;
-  }
-  & .choices button span {
-    grid-area: 1 / 1;
-    visibility: hidden;
-  }
-  & .choices button span[data-now] {
-    visibility: visible;
   }
   & .see-all {
     display: flex;
@@ -389,16 +371,13 @@
     text-decoration-thickness: 2px;
     text-underline-offset: 5px;
   }
-  & .choices button[aria-pressed="true"] {
-    border-color: #fff;
-    background: #fff;
-    color: var(--ink);
-  }
+  /* Always the same height, so nothing moves when a food is picked. */
   & .slip {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: center;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 4px 12px;
     background: #fff;
     color: var(--ink);
     box-shadow: 0 1px 2px rgb(8 18 26 / 0.35), 0 4px 14px rgb(8 18 26 / 0.18);
@@ -413,6 +392,20 @@
     color: var(--ink-2);
     line-height: 1.3;
   }
+  & .slip-name strong:only-child {
+    font-size: 1.25em;
+  }
+  & .swap {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 44px;
+    color: var(--blue);
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
 
   /* ---------- look something up ---------- */
   & .lookup {
@@ -420,6 +413,11 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
     padding: clamp(56px, 8vw, 112px) var(--side);
+  }
+  & .lookup-text p {
+    margin-top: 14px;
+    max-width: 34em;
+    color: var(--ink-2);
   }
   & .lookup label {
     display: block;
@@ -467,10 +465,6 @@
     color: var(--blue);
     font-variant-numeric: tabular-nums;
   }
-  & .shelf-count svg {
-    transition: transform 160ms ease;
-  }
-
   /* ---------- cans ---------- */
   & .by-can {
     padding: clamp(48px, 7vw, 96px) var(--side) clamp(56px, 8vw, 112px);
@@ -627,6 +621,13 @@
     text-align: center;
     text-decoration: none;
   }
+  & .pick-ask {
+    display: block;
+    font-size: 0.8em;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
   & .pick::before {
     content: "";
     position: absolute;
@@ -635,7 +636,6 @@
     border-radius: calc(var(--pr) * 0.62);
     background: var(--blue);
     opacity: 0;
-    transition: opacity 160ms ease;
   }
   & .pick {
     isolation: isolate;
@@ -652,12 +652,24 @@
     z-index: 5;
     padding: 10px var(--side);
     background: var(--slab);
+    box-shadow: 0 0 0 1px var(--slab);
     color: #fff;
   }
-  & .finder-note {
-    margin-top: 12px;
-    font-size: 0.9375rem;
-    line-height: 1.3;
+  & .counter.source {
+    padding: 2px var(--side) 14px;
+    font-size: 1rem;
+    line-height: 1.35;
+    text-wrap: pretty;
+    scroll-margin-top: 74px;
+  }
+  /* Rows slide under a soft edge instead of a hard cut. */
+  & .finder::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 12px;
+    background: linear-gradient(rgb(16 34 46 / 0.22), transparent);
+    pointer-events: none;
   }
   & .finder form {
     display: flex;
@@ -694,24 +706,43 @@
   & .group + .group {
     margin-top: 52px;
   }
+  /* The picture slides up under the search. The name stays while its rows go by. */
   & .group-head {
+    position: sticky;
+    top: 42px;
+    z-index: 2;
     display: flex;
-    align-items: center;
+    align-items: end;
     gap: 16px;
-    margin-bottom: 14px;
+    margin-inline: calc(-1 * var(--side));
+    padding: 0 var(--side);
+    background: var(--paper);
+  }
+  & .group-head::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 14px;
+    background: linear-gradient(var(--paper), transparent);
+    pointer-events: none;
   }
   & .group-head h2 {
-    font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.375rem);
+    padding-bottom: 8px;
+    font-size: 1.375rem;
+  }
+  & .group .no-size {
+    margin: 10px 0 2px;
   }
   & .group-art {
     flex: none;
     width: 104px;
     height: 84px;
+    margin-bottom: 6px;
     object-fit: cover;
     border-radius: 18px;
   }
   & .group-art.is-can {
-    height: 104px;
+    object-fit: contain;
     border-radius: 0;
   }
   & .rows li {
@@ -726,6 +757,7 @@
     min-height: 58px;
     padding: 9px 0;
     text-align: left;
+    scroll-margin: 150px 0 24px;
   }
   & .row-name {
     font-weight: 600;
@@ -740,12 +772,29 @@
   }
   & .row-ask {
     font-weight: 700;
-    text-decoration: underline;
+    text-decoration: underline rgb(16 34 46 / 0.4);
     text-decoration-thickness: 2px;
     text-underline-offset: 5px;
   }
   & .group .text-link {
     margin-top: 10px;
+  }
+  & .only {
+    margin-bottom: 10px;
+    font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.375rem);
+  }
+  & .results section.is-only {
+    margin-top: 0;
+  }
+  & .missing {
+    margin-top: 22px;
+  }
+  & .none p a {
+    padding-block: 11px;
+    font-weight: 700;
+  }
+  & a[href^="tel:"] {
+    white-space: nowrap;
   }
   & .none {
     padding: 0 0 4px;
@@ -800,14 +849,9 @@
     margin-bottom: 18px;
   }
   & .lines .pick {
+    min-height: 44px;
     font-size: clamp(16px, 4.6cqw, 24px);
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 5px;
-  }
-  & .sides .button {
-    background: #fff;
-    color: var(--ink);
+    line-height: 1.12;
   }
   & .both {
     padding-top: 52px;
@@ -883,6 +927,24 @@
   }
 
   /* the sheet */
+  & .ask-food {
+    order: -1;
+    flex: none;
+    width: 92px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 16px;
+  }
+  & .ask-food.is-can {
+    width: 76px;
+    height: 76px;
+    border-radius: 0;
+  }
+  & .kit-panel-head:has(.ask-food) h2 {
+    flex: 1;
+    align-self: center;
+    font-size: 1.4375rem;
+  }
   & .kit-panel-head h2 {
     font-size: 1.625rem;
   }
@@ -897,16 +959,12 @@
   }
 }
 
-/* ---------- phone: the choices and the slip sit on the counter, clear of the food ---------- */
+/* ---------- up to a small laptop: the card sits on the counter, right under the food ---------- */
 @media (max-width: 999px) {
   [data-site="pacific-produce"] {
-    /* The white bar comes first, so it shows on the shortest phones and right under the food just tapped. */
     & .slip {
-      order: -1;
-    }
-    & .slip {
-      min-height: 64px;
-      padding: 8px 9px 8px 16px;
+      min-height: 116px;
+      padding: 10px 10px 4px 16px;
       border-radius: 16px;
     }
     & .slip-name strong {
@@ -916,7 +974,7 @@
       font-size: 1rem;
     }
     & .slip .button {
-      padding-inline: 20px;
+      padding-inline: 26px;
     }
     /* While someone types, what they find sits right under the search box. */
     &.is-searching .list-tray {
@@ -936,6 +994,55 @@
 }
 @media (min-width: 760px) {
   [data-site="pacific-produce"] {
+    /* The opening tray and the list's turn on their side here. */
+    & .steel.is-early {
+      aspect-ratio: var(--d-ratio);
+      max-width: none;
+    }
+    & .steel.is-early::before {
+      inset: 0.2cqw;
+      border-radius: var(--d-corner);
+    }
+    & .is-early > :is(.tray-text, .well, .pick) {
+      left: var(--dx);
+      top: var(--dy);
+      width: var(--dw);
+      height: var(--dh);
+      border-radius: var(--dr);
+    }
+    & .well-food {
+      border-radius: var(--dr);
+    }
+    & .well-food::after {
+      border-width: 0.4cqw;
+    }
+    & .well-name {
+      height: 2.4cqw;
+      font-size: clamp(15px, 1.55cqw, 24px);
+      line-height: 2.4cqw;
+    }
+    & .service {
+      max-width: none;
+    }
+    & .tray-text {
+      padding: 1cqw 3.4cqw;
+    }
+    & .tray-text h1 {
+      font-size: 4.5cqw;
+    }
+    & .tray-text p {
+      margin-top: 1.6cqw;
+      font-size: max(17px, 1.42cqw);
+      line-height: 1.35;
+    }
+    & .picker {
+      width: 100%;
+      margin: 0;
+    }
+    & .is-early .pick {
+      padding: 0 1cqw;
+      font-size: max(14.5px, 1.5cqw);
+    }
     & .cans {
       grid-template-columns: repeat(3, 1fr);
       gap: 28px;
@@ -966,6 +1073,24 @@
     & .shelf-links {
       grid-template-columns: 1fr 1fr;
       column-gap: 32px;
+    }
+  }
+}
+/* A tablet's card is one line: the food, the swap, Ask. */
+@media (min-width: 760px) and (max-width: 999px) {
+  [data-site="pacific-produce"] {
+    & .slip {
+      grid-template-columns: 1fr auto auto;
+      gap: 24px;
+      min-height: 76px;
+      padding: 10px 14px 10px 22px;
+    }
+    & .swap {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    & .order {
+      padding: 12px 10px 4px;
     }
   }
 }
@@ -1024,22 +1149,14 @@
     }
     & .tray-text {
       justify-content: flex-start;
-      padding: 3.1cqw 4.2cqw 0 3.6cqw;
+      padding: 3.6cqw 3.4cqw 0 3.4cqw;
     }
     & .tray-text h1 {
-      font-family: "Special Gothic Variable", "PP Tray", "PP Tray R", sans-serif;
-      font-size: 5.4cqw;
-      font-stretch: 90%;
-      letter-spacing: -0.03em;
+      font-size: 4.35cqw;
     }
     & .tray-text p {
-      margin-top: 1.1cqw;
-      font-size: max(15px, 1.42cqw);
-      line-height: 1.35;
-    }
-    & .well::after {
-      border-width: 0.4cqw;
-      border-radius: var(--dr);
+      margin-top: 1.5cqw;
+      font-size: max(16px, 1.5cqw);
     }
     & .order {
       position: absolute;
@@ -1057,47 +1174,33 @@
       pointer-events: auto;
     }
     & .slip {
-      /* Room for the button from the start, so nothing above moves when it arrives. */
-      min-height: calc(48px + 2.2cqw);
-      padding: 1.1cqw 1.1cqw 1.1cqw 1.5cqw;
+      min-height: calc(100px + 1.6cqw);
+      padding: 1.1cqw 1.1cqw 0.3cqw 1.5cqw;
       border-radius: 1.4cqw;
     }
     & .slip-name strong {
       font-size: max(16px, 1.45cqw);
     }
+    & .swap {
+      font-size: max(16px, 1.3cqw);
+    }
     & .slip-name span {
-      font-size: max(14px, 1.2cqw);
+      font-size: max(15px, 1.25cqw);
     }
     & .slip .button {
       padding-inline: 1.6cqw;
       font-size: max(16px, 1.35cqw);
       border-radius: 0.9cqw;
     }
-    & .choices {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.65cqw;
-    }
-    & .choices button {
-      min-height: max(44px, 3.7cqw);
-      border: 1.5px solid var(--ink);
-      border-radius: 0.95cqw;
-      font-size: max(16px, 1.4cqw);
-    }
-    & .choices button[aria-pressed="true"] {
-      border-color: var(--ink);
-      background: var(--ink);
-      color: #fff;
-    }
     & .see-all {
       gap: 1.6cqw;
-      font-size: max(14px, 1.15cqw);
+      font-size: max(15.5px, 1.2cqw);
     }
     & .see-all a {
       font-size: max(16px, 1.35cqw);
     }
     /* On the counter these are white. Here they sit on the steel. */
-    & .order :is(.choices, .see-all) :focus-visible {
+    & .order .see-all :focus-visible {
       outline-color: var(--ink);
     }
 
@@ -1135,11 +1238,6 @@
     & .origins-top {
       padding: 28px var(--side) 26px;
     }
-    & .picker {
-      width: 100%;
-      max-width: none;
-      margin: 0;
-    }
     & .pick {
       padding: 0 1cqw;
       font-size: max(15px, 1.5cqw);
@@ -1172,10 +1270,20 @@
     /* Which group this is stays in view down a long one. */
     & .group-head {
       display: block;
-      position: sticky;
       top: 98px;
       align-self: start;
       margin: 0;
+      padding: 0;
+    }
+    & .group-head::after {
+      display: none;
+    }
+    & .group-head h2 {
+      padding: 0;
+      font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.375rem);
+    }
+    & .group .no-size {
+      margin: 0 0 6px;
     }
     & .group-art,
     & .group-art.is-can {
@@ -1250,6 +1358,15 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-site="pacific-produce"] {
+    & .well-food::after {
+      transition: opacity 180ms ease;
+    }
+    & .pick::before {
+      transition: opacity 160ms ease;
+    }
+    & .shelf-count svg {
+      transition: transform 160ms ease;
+    }
     & .button {
       transition: transform 140ms var(--ease-out);
     }
@@ -1282,23 +1399,20 @@
     [data-site="pacific-produce"] .cans button:hover :is(img, svg) {
       transform: translateY(-4px);
     }
+    [data-site="pacific-produce"] .shelf-links a:hover svg {
+      transform: translateX(4px);
+    }
   }
 }
 @media (hover: hover) and (pointer: fine) {
   [data-site="pacific-produce"] {
-    & .well:hover::after {
+    & .well:not([aria-pressed="true"]):hover .well-food::after {
       opacity: 0.45;
-    }
-    & .well[data-picked]:hover::after {
-      opacity: 1;
     }
     & :is(.top nav a, .foot nav a, .shelf-links a):hover {
       text-decoration: underline;
       text-decoration-thickness: 2px;
       text-underline-offset: 6px;
-    }
-    & .shelf-links a:hover svg {
-      transform: translateX(4px);
     }
     & .rows button:hover .row-ask {
       text-decoration-thickness: 4px;
@@ -1315,6 +1429,14 @@
   }
   [data-site="pacific-produce"] .only-wide {
     display: none;
+  }
+}
+@media (min-width: 760px) {
+  [data-site="pacific-produce"] .is-early .only-phone {
+    display: none;
+  }
+  [data-site="pacific-produce"] .is-early .only-wide {
+    display: block;
   }
 }
 @media (min-width: 1000px) {
@@ -1345,7 +1467,7 @@
       font-size: 1.5rem;
     }
     & .top {
-      height: 48px;
+      height: 46px;
       padding-inline: 12px;
     }
     & .plate-art {
@@ -1376,11 +1498,12 @@
     }
     & .order {
       gap: 8px;
-      padding-top: 8px;
+      padding-top: 5px;
     }
     & .slip {
-      min-height: 56px;
-      padding: 6px 7px 6px 13px;
+      align-content: start;
+      min-height: 104px;
+      padding: 5px 6px 2px 13px;
     }
     & .slip-name strong {
       font-size: 1rem;
@@ -1392,13 +1515,6 @@
       min-height: 44px;
       padding-inline: 14px;
       font-size: 1rem;
-    }
-    & .choices {
-      gap: 5px;
-    }
-    & .choices button {
-      padding: 0 2px;
-      font-size: 0.9375rem;
     }
     & .picker .pick {
       padding: 0 4cqw;
@@ -1429,22 +1545,14 @@
 @media (min-width: 1000px) and (max-width: 1199px) {
   [data-site="pacific-produce"] {
     & .tray-text {
-      padding-top: 2.7cqw;
-    }
-    & .tray-text h1 {
-      font-size: 4.7cqw;
-    }
-    & .tray-text p {
-      margin-top: 0.8cqw;
-      line-height: 1.25;
+      padding-top: 2.6cqw;
     }
     & .order {
-      gap: 6px;
-      padding-bottom: 2.4cqw;
+      gap: 4px;
+      padding-bottom: 2.2cqw;
     }
     & .slip {
-      min-height: 56px;
-      padding-block: 5px;
+      padding-top: 8px;
     }
     & .slip .button {
       min-height: 44px;

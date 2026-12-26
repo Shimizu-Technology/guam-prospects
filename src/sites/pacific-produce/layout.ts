@@ -20,8 +20,10 @@ export interface Stamp {
   size: number;
 }
 
-/** From this width the tray turns on its side. */
+/** From this width a picture with two shapes uses the wide one. */
 export const WIDE = "(min-width: 1000px)";
+/** The opening tray and the food list's turn on their side sooner, so the food and its card share a tablet's screen. */
+export const EARLY = "(min-width: 760px)";
 
 const pct = (n: number) => `${+(n * 100).toFixed(3)}%`;
 

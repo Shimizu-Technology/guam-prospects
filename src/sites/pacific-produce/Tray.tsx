@@ -42,16 +42,13 @@ export function Tray() {
     );
 
   const picked = WELLS.find((w) => w.id === state.picked);
-  const item = picked?.servings[state.served[picked.id].now]!.item;
-  // The first tap picks the food in view. The next one changes it.
-  const tap = (id: WellId) => {
-    const { now } = state.served[id];
-    serve(id, state.picked === id ? (now + 1) % WELLS.find((w) => w.id === id)!.servings.length : now);
-  };
+  const now = picked ? state.served[picked.id].now : 0;
+  const item = picked?.servings[now]!.item;
+  const other = picked ? (now + 1) % picked.servings.length : 0;
 
   return (
     <div className="service">
-      <Steel phone="phone" desktop="desktop" className="tray" sizes="100vw" priority>
+      <Steel phone="phone" desktop="desktop" className="tray" sizes="100vw" priority early>
         <div className="tray-text on-steel" style={place(["phone", "text"], ["desktop", "text"])}>
           <h1>
             One tray, <br />
@@ -61,63 +58,51 @@ export function Tray() {
         </div>
 
         {WELLS.map((w) => {
-          const { now, last } = state.served[w.id];
-          const next = (now + 1) % w.servings.length;
-          const isPicked = state.picked === w.id;
+          const { now: shown, last } = state.served[w.id];
           return (
             <button
               key={w.id}
               type="button"
               className="well"
               style={place(["phone", w.id], ["desktop", w.id], [6, 11])}
-              data-picked={isPicked || undefined}
-              aria-label={isPicked ? `${w.name}: ${w.servings[now]!.short}. Change to ${w.servings[next]!.short}` : `${w.name}: ${w.servings[now]!.short}. Pick`}
-              onClick={() => tap(w.id)}
+              aria-pressed={state.picked === w.id}
+              onClick={() => serve(w.id, shown)}
             >
-              <Serving
-                key={now}
-                well={w.id}
-                art={w.servings[now]!.art}
-                last={last === undefined ? undefined : w.servings[last]!.art}
-                next={warm ? w.servings[next]!.art : undefined}
-              />
+              <span className="well-food">
+                <Serving
+                  key={shown}
+                  well={w.id}
+                  art={w.servings[shown]!.art}
+                  last={last === undefined ? undefined : w.servings[last]!.art}
+                  next={warm ? w.servings[(shown + 1) % w.servings.length]!.art : undefined}
+                />
+              </span>
+              <span className="well-name">{w.servings[shown]!.short}</span>
             </button>
           );
         })}
       </Steel>
 
       <div className="order" style={place(["phone", "text"], ["desktop", "text"])}>
-        {/* A name does the same as its picture. Each keeps room for its longest name, so nothing moves when it changes. */}
-        <ul className="choices" aria-label="On the tray now">
-          {WELLS.map((w) => {
-            const { now } = state.served[w.id];
-            return (
-              <li key={w.id}>
-                <button type="button" aria-pressed={state.picked === w.id} onClick={() => tap(w.id)}>
-                  {w.servings.map((s, index) => (
-                    <span key={s.art} aria-hidden={index !== now} data-now={index === now || undefined}>
-                      {s.short}
-                    </span>
-                  ))}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
         <div className="slip">
-          <div className="slip-name" role="status">
-            <strong>{item ? item.name : "Tap a food to ask"}</strong>
-            <span>{item ? packOf(item) : "Tap again to change it"}</span>
-          </div>
-          {item && (
-            <button type="button" className="button" onClick={() => ask(item)}>
-              Ask<span className="sr-only"> about {item.name}</span>
-            </button>
+          <p className="slip-name" role="status">
+            <strong>{item ? item.name : "Pick a food to ask"}</strong>
+            {item && <span>{packOf(item)}</span>}
+          </p>
+          {picked && item && (
+            <>
+              <button type="button" className="button" onClick={() => ask(item)}>
+                Ask<span className="sr-only"> about {item.name}</span>
+              </button>
+              <button type="button" className="swap" onClick={() => serve(picked.id, other)}>
+                Show {picked.servings[other]!.short.toLowerCase()} instead
+              </button>
+            </>
           )}
         </div>
         <p className="see-all">
-          <span>Pack sizes here are examples from public supply records.</span>
-          <Link to={`/${SLUG}/list`}>See all {ITEMS.length}</Link>
+          <span>Example packs, from public supply records.</span>
+          <Link to={`/${SLUG}/list`}>See all {ITEMS.length} foods</Link>
         </p>
       </div>
     </div>
