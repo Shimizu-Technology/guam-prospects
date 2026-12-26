@@ -72,12 +72,11 @@ for (const engine of ["chromium", "webkit"]) {
         const page = await open(engine, products());
         await search(page, typed);
         await page.getByRole("button", { name: button, exact: true }).first().click();
-        assert.ok((await question(page).inputValue()).startsWith(typed), await question(page).inputValue());
+        assert.equal(await question(page).inputValue(), typed);
         await fillIn(page);
         const message = await preview(page);
-        assert.ok(message.includes(typed), message);
+        assert.ok(message.endsWith(`Question from the website:\n${typed}\n\nTest Kitchen · 555-0100`), message);
         for (const line of says) assert.ok(squash(message).includes(line), `${line} is missing from ${message}`);
-        assert.match(message, /Test Kitchen · 555-0100/);
         await page.close();
       });
     }
@@ -94,7 +93,7 @@ for (const engine of ["chromium", "webkit"]) {
       // Another request for the same thing starts with its own words.
       await search(page, "orange force price in Yigo");
       await page.getByRole("button", { name: /^Ask about Orange Force/ }).click();
-      assert.match(await question(page).inputValue(), /^orange force price in Yigo/);
+      assert.equal(await question(page).inputValue(), "orange force price in Yigo");
       assert.equal(await page.getByLabel("Your business").inputValue(), "Test Kitchen", "who is asking is typed once");
       await close(page);
 
@@ -108,7 +107,7 @@ for (const engine of ["chromium", "webkit"]) {
       await page.getByRole("button", { name: "Done" }).click();
       await page.locator(".kit-panel").waitFor({ state: "detached" });
       await page.getByRole("button", { name: /^Ask about Orange Force/ }).click();
-      assert.match(await question(page).inputValue(), /^orange force for 3 kitchens/);
+      assert.equal(await question(page).inputValue(), "orange force for 3 kitchens");
       await page.close();
     });
 

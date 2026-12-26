@@ -9,7 +9,6 @@ import { REAL_WORDS } from "./real-words.ts";
 import { respell } from "./spelling.ts";
 
 const FROM = "Test Kitchen · 555-0100";
-const HELP = "Can you help with this?";
 const SKIPPED = new Set("a an the do does you u have got carry sell any some please pls i we need want can could get buy me us of hi hello".split(" "));
 
 /** Every sheet the page can open for what was typed, filled in the way it opens. */
@@ -45,7 +44,7 @@ function honest(typed) {
   const { found, all } = sheets(typed);
   for (const { id, about, message } of all) {
     const where = `"${typed}", ${id}\n${message}`;
-    if (about.question !== typed && about.question !== `${typed}\n${HELP}`) {
+    if (about.question !== typed) {
       // One plain question, and nothing typed is missing from the sheet.
       assert.match(about.question, /^[A-Z][^?\n]*\?$/, where);
       const says = words(message);
@@ -57,7 +56,7 @@ function honest(typed) {
     if (p) {
       assert.ok(message.includes(p.name), where);
       if (p.caution) assert.ok(message.includes(p.caution.join(": ")), `keeps the limit: ${where}`);
-    } else if (id === "own words") assert.equal(message, `${about.question}\n\n${FROM}`);
+    } else if (id === "own words") assert.equal(message, `${ask.FROM_SITE}\n${typed}\n\n${FROM}`);
   }
   return { found, all };
 }
@@ -815,7 +814,7 @@ test("every name, brand and model finds its row first, and asks one plain questi
         const { found, all } = honest(typed);
         assert.equal(found.rows[0]?.id, p.id, typed);
         const sheet = all.find((s) => s.id === p.id);
-        assert.doesNotMatch(sheet.about.question, new RegExp(HELP.replace("?", "\\?")), typed);
+        assert.notEqual(sheet.about.question, typed);
         if (typed.startsWith("2")) assert.ok(sheet.message.includes("How many: 2 cases"), sheet.message);
       }
     }
@@ -878,9 +877,44 @@ test("whatever is typed after an item, every word of it is sent", () => {
   assert.ok(tried >= 1200, `${tried} tried`);
 });
 
-test("only a few words that don't ask anything get the line under them", () => {
-  for (const typed of ["bleach", "live roaches", "es-2000 not draining", "can liners", "my strip reads 0", "oasis 146 by Friday"]) assert.equal(ask.asTyped(typed), `${typed}\n${HELP}`);
-  for (const typed of ["how much is orange force", "need 5 cases by Friday", "we need soap", "can you deliver to Tumon", "Do you sell mops?", "price?", "please send me the sheet for oasis 146", "hi, do you fix ice machines"]) assert.equal(ask.asTyped(typed), typed);
+test("nothing is added to what was typed, however short it is", () => {
+  for (const typed of ["live roaches", "es-2000 not draining", "can liners", "my strip reads 0", "oasis 146 by Friday", "how much is orange force", "need 5 cases by Friday", "price?"]) {
+    for (const { about, message } of honest(typed).all) {
+      assert.equal(about.question, typed);
+      assert.ok(message.endsWith(`\n\n${ask.FROM_SITE}\n${typed}\n\n${FROM}`) || message === `${ask.FROM_SITE}\n${typed}\n\n${FROM}`, message);
+    }
+  }
+});
+
+test("part of a case, a range, a price or two amounts goes as typed, with no amount picked out", () => {
+  for (const typed of ["5-6 cases of orange force", "5 or 6 cases orange force", "2 1/2 cases oasis 146", "1/2 case orange force", "orange force $40", "2 cases orange force @ 30", "2 cases orange force and 3 cases oasis 146", "2-3 pails 6113961"]) {
+    for (const { about } of honest(typed).all) {
+      assert.equal(about.question, typed);
+      assert.ok(!about.about.some(([label]) => label === "How many"), typed);
+    }
+  }
+});
+
+test("what they said they don't want is never the answer", () => {
+  const cases = [
+    ["sanitizer not oasis 146", "oasis-146"],
+    ["sanitizer, no bleach", "ultra-san"],
+    ["no bleach sanitizer", "ultra-san"],
+    ["cleaner without chlorine", "ultra-san"],
+    ["anything but ultra san", "ultra-san"],
+    ["oasis 146 instead of bleach", "ultra-san"],
+    ["degreaser but not orange force", "orange-force"],
+    ["detergent except smartpower", "smartpower"],
+    ["sanitizer not 6113961", "ultra-san"],
+  ];
+  for (const [typed, id] of cases) assert.ok(!rowsOf(honest(typed).found).includes(id), `${typed}: ${rowsOf(find(typed))}`);
+  assert.deepEqual(rowsOf(honest("not lime away").found), []);
+  const { found, all } = honest("dish machine, not ES-2000");
+  assert.equal(found.rows[0].id, "dishmachines");
+  assert.doesNotMatch(all[0].message, /Model:/);
+  assert.equal(packOf(find("oasis 146, not the 1 gal").rows[0], find("oasis 146, not the 1 gal")), undefined);
+  // These say something else.
+  for (const [typed, id] of [["no rinse sanitizer", "oasis-146"], ["we have no bleach", "ultra-san"], ["why not oasis 146", "oasis-146"]]) assert.equal(find(typed).rows[0].id, id, typed);
 });
 
 /* ---------- Spelling ---------- */
@@ -889,6 +923,52 @@ test("a real word is never corrected into another one", () => {
   for (const w of [...REAL_WORDS].filter((x) => !/^sliver/.test(x))) assert.equal(respell(w), w);
   for (const w of "data heat live remove approach head daga lime drain chlorinate tumon dededo yigo tamuning barrigada saipan friday people without vinegar".split(" ")) assert.equal(respell(w), w);
   for (const [slip, word] of Object.entries({ clorine: "chlorine", bleech: "bleach", santizer: "sanitizer", dishwahser: "dishwasher", cockroch: "cockroach", degreser: "degreaser", sliver: "silver", detergant: "detergent" })) assert.equal(respell(slip), word);
+});
+
+const COMMON = `
+the of and to in is you that it he was for on are as with his they at be this have from or one had by word but not what all were we when your can said there use an each which she
+do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first water
+been call who its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after thing our just name good
+sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around form three small set put end does another
+well large must big even such because turn here why ask went men read need land different home us move try kind hand picture again change off play spell air away animal house point
+page letter mother answer found study still learn should world high every near add food between own below country plant last school father keep tree never start city earth eye
+light thought head under story saw left few while along might close something seem next hard open example begin life always those both paper together got group often run important
+until children side feet car mile night walk white sea began grow took river four carry state once book hear stop without second later miss idea enough eat face watch far really
+almost let above girl sometimes mountain cut young talk soon list song being leave family music color stand sun question fish area mark dog horse bird problem complete room knew
+since ever piece told usually friend easy heard order red door sure become top ship across today during short better best however low hour black product happen whole measure
+remember early wave reach listen wind rock space cover fast several hold himself toward five step morning pass vowel true hundred against pattern numeral table north slow money map
+farm pull draw voice cold notice south sing war ground fall king town unit figure certain field travel wood fire upon done english road half ten fly gave box finally wait correct
+oh quick person became shown minute strong verb star front feel fact inch street decide contain course surface produce building ocean class note nothing rest careful scientist
+inside wheel stay green known island week less machine base ago stood plane system behind ran round boat game force brought understand warm common bring explain dry though language
+shape deep thousand yes clear equation yet government fill heat full hot check object am rule among noun power cannot able six size dark ball material special heavy fine pair
+circle include built matter square perhaps bill felt suddenly test direction center farmer ready anything divide general energy subject europe moon region return believe dance
+member pick simple cell paint mind love cause rain exercise egg train blue wish drop develop window difference distance heart sit sum summer wall forest probably leg sat main
+winter wide written length reason kept interest arm brother race present beautiful store job edge past sign record finish discover wild happy beside gone sky glass million west lay
+weather root instrument meet third month paragraph raise represent soft whether cloth flower shall teacher held describe drive cross speak solve appear metal son either ice sleep
+village factor result jump snow ride care floor hill push baby buy century outside everything tall already instead phrase soil bed copy free hope spring case laugh nation quite
+type themselves temperature bright lead everyone method section lake consonant within dictionary hair age amount scale pound although per broken moment tiny possible gold milk
+quiet natural lot stone act middle speed count cat someone sail roll bear wonder smile angle fraction africa kill melody bottom trip hole poor fight surprise french die beat
+exactly remain dress iron fingers row least catch climb wrote shout continue itself else plain gas england burn design join foot law ear grass grew skin valley cent key president
+brown trouble cool cloud lost sent symbol wear bad save experiment engine alone drawing east pay single touch information express mouth yard equal decimal yourself control practice
+report straight rise statement stick party seed suppose woman coast bank period wire choose clean visit bit whose receive garden please strange caught fell team god captain direct
+ring serve child desert increase history cost maybe business separate break uncle hunting flow lady student human art feeling supply corner electric insect crop tone hit sand
+doctor provide thus cook bone tail board modern compound fit addition belong safe soldier guess silent trade rather compare crowd poem enjoy element indicate except expect flat
+seven interesting sense string blow famous value wing movement pole exciting branch thick blood lie spot bell fun loud consider suggest thin position entered fruit tie rich dollar
+send sight chief japanese stream planet rhythm eight science major observe tube necessary weight meat lift process army hat property particular swim term current park sell shoulder
+industry wash block spread cattle wife sharp company radio action capital factory settled yellow southern truck fair print chance born level triangle molecule france repeat column
+western church sister oxygen plural various agreed opposite wrong chart prepare pretty solution fresh shop suffix especially shoe actually nose afraid dead sugar adjective fig
+office huge gun similar death score forward stretch experience rose allow fear worker washington greek women bought led march northern create british difficult match win steel
+total deal determine evening hoe rope cotton apple detail entire corn substance smell tool condition cow track arrive locate sir seat division effect underline view couple servings
+`.trim().split(/\s+/);
+/** The everyday words that do name something here. */
+const OURS = new Set("water hand open problem ship fly surface machine test blue job glass third cloth ice floor scale broken roll control clean insect position steel".split(" "));
+
+test("an everyday word is never turned into a product, a brand or a page", () => {
+  for (const w of COMMON) {
+    assert.equal(respell(w), w);
+    const found = find(w);
+    if (found && !OURS.has(w)) assert.deepEqual([...rowsOf(found), ...found.needs], [], w);
+  }
 });
 
 test("a misspelling finds the thing and is sent the way it was typed", () => {
@@ -1019,6 +1099,7 @@ test("a question about a reading never states a number the cook didn't type", ()
     const about = ask.askAboutReading(t);
     assert.equal(about.line.required, true);
     assert.doesNotMatch(messageOf(about).split("\n")[0], /\d/);
+    assert.doesNotMatch(about.question, /\d/);
     assert.ok(messageOf(about, "300").startsWith("Reading: 300 ppm\n"));
     assert.ok(messageOf(about, "between 200 and 400 ppm").startsWith("Reading: between 200 and 400 ppm\n"));
     assert.ok(messageOf(about, "300").includes(`Label says: ${t.caution}`));

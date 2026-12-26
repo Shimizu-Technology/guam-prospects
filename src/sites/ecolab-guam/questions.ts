@@ -1,6 +1,7 @@
 import type { Pad, Product, StripTest } from "./data.ts";
 import { SHARED_CODE } from "./data.ts";
 import { packOf, QUANTITY, type Found } from "./find.ts";
+import { ruledOut } from "./ruled-out.ts";
 import { sized } from "./sizes.ts";
 import { plain, single } from "./spelling.ts";
 
@@ -9,8 +10,8 @@ import { plain, single } from "./spelling.ts";
  *
  * - Every word typed is already on the sheet (the product's name, its code, its pack, how many):
  *   one plain question.
- * - Anything is left over: what was typed, letter for letter, is the message. Nothing is rewritten,
- *   and nothing is added to it but the item it was asked beside.
+ * - Anything is left over: what was typed, letter for letter, is the message. Nothing is rewritten
+ *   and nothing is added. The item it was asked beside goes on its own row.
  */
 
 /** One question about one thing, ready to preview. */
@@ -26,19 +27,10 @@ export interface AskAbout {
 }
 
 export const NOT_SURE = "Not sure yet";
-const HELP = "Can you help with this?";
 
 /** The only words that can be dropped without losing anything. */
 const FILLER = new Set("a an the do does you u have got carry sell any some please pls i we need want can could get buy me us of hi hello".split(" "));
 
-const POLITE = String.raw`(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day)|please|pls|so|and|also|ok|okay|sir|maam|there)[\s,.!]+)*`;
-/** A question or a request already says what it wants. */
-const ASKS = new RegExp(
-  String.raw`\?|^\s*${POLITE}(?:(?:who|whos|what|whats|when|where|why|how|which|is|are|does|do|did|will|would|should|could|has|have you|anyone|anybody)\b|can (?:i|we|you|u|it|they|this|that|the|someone|anyone|my|our|your)\b|(?:(?:i|we|you guys|my \w+|our \w+)(?: \w+)? )?(?:need|needs|want|wants|wanna|would like|looking)\b|(?:i|we)['’]?(?:d| would) like\b|(?:send|give|get|bring|tell|help|call|email|text|let|quote|deliver|ship|show) (?:me|us|to|it|them|my|our|the|\d)\b)`,
-  "i",
-);
-/** What was typed, as it was typed. A few words that don't ask anything get one fixed line under them. */
-export const asTyped = (typed: string) => (ASKS.test(typed) ? typed : `${typed}\n${HELP}`);
 
 const caution = (p: Product): [string, string][] => (p.caution ? [p.caution] : []);
 const packLabel = (k: { size: string; code?: string }) => (k.code ? `${k.size} (${k.code})` : k.size);
@@ -78,7 +70,7 @@ function plainQuestion(p: Product, name?: string): string {
 }
 
 export function askAboutProduct(p: Product, typed = "", found: Found | null = null): AskAbout {
-  const name = named(p, typed);
+  const name = named(p, ruledOut(typed).rest);
   const packs = (p.packs ?? []).map(packLabel);
   const pack = found ? packOf(p, found) : undefined;
   const count = typed.match(QUANTITY)?.length === 1 ? typed.match(QUANTITY)![0].replace(/\s+of$/i, "") : undefined;
@@ -103,7 +95,7 @@ export function askAboutProduct(p: Product, typed = "", found: Found | null = nu
     ],
     // A size that isn't on the list stays in the buyer's words, with no listed pack beside it.
     pick: packs.length > 1 && (!found?.size || pack || !own) ? { ...PACK, options: [...packs, NOT_SURE], chosen: pack && packLabel(pack) } : undefined,
-    question: own ? asTyped(typed) : plainQuestion(p, name),
+    question: own ? typed : plainQuestion(p, name),
   };
 }
 
@@ -112,18 +104,18 @@ export const askAboutSharedCode = (typed: string): AskAbout => ({
   title: `Ask about ${SHARED_CODE.code}`,
   about: [["Code", SHARED_CODE.code]],
   pick: { label: "Which one do you mean?", row: "Item", options: [...SHARED_CODE.items.map((i) => i.label), NOT_SURE] },
-  question: leftOver(typed, "", { code: SHARED_CODE.code }).length > 0 ? asTyped(typed) : `Is ${SHARED_CODE.code} available on Guam, and what does it cost?`,
+  question: leftOver(typed, "", { code: SHARED_CODE.code }).length > 0 ? typed : `Is ${SHARED_CODE.code} available on Guam, and what does it cost?`,
 });
 
 export const askAboutStrips = (typed: string): AskAbout => ({
   title: "Ask about test strips",
   about: [["About", "Test strips"]],
   line: { label: "Sanitizer you use (optional)", row: "We use" },
-  question: leftOver(typed, "test strips", {}).length > 0 ? asTyped(typed) : "Which test strips fit our sanitizer, and what do they cost?",
+  question: leftOver(typed, "test strips", {}).length > 0 ? typed : "Which test strips fit our sanitizer, and what do they cost?",
 });
 
 /** Their words, and nothing else. */
-export const askAnything = (typed = ""): AskAbout => ({ title: "Ask a question", about: [], question: typed && asTyped(typed) });
+export const askAnything = (typed = ""): AskAbout => ({ title: "Ask a question", about: [], question: typed });
 
 export const askAboutPad = (pad: Pad): AskAbout => ({
   title: `Ask about ${pad.inAsk}`,
@@ -146,8 +138,11 @@ export const askAboutReading = (test: StripTest): AskAbout => ({
     unit: "ppm",
     required: true,
   },
-  question: "Can you help with this reading?",
+  question: "What should we do at this reading?",
 });
+
+/** Above their words in the message, so it's plain whose they are. */
+export const FROM_SITE = "Question from the website:";
 
 /** The message as the office would get it. */
 export function messageFor(ask: AskAbout, said: { pick?: string; line?: string; question: string; from: string }): string {
@@ -159,5 +154,5 @@ export function messageFor(ask: AskAbout, said: { pick?: string; line?: string; 
     ...(ask.pick && said.pick ? [[ask.pick.row, said.pick]] : []),
     ...(ask.line && !ask.line.required && line ? [[ask.line.row, line]] : []),
   ];
-  return [...rows.map(([label, value]) => `${label}: ${value}`), "", said.question.trim(), "", said.from].join("\n").trim();
+  return [...rows.map(([label, value]) => `${label}: ${value}`), "", FROM_SITE, said.question.trim(), "", said.from].join("\n").trim();
 }

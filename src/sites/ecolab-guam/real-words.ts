@@ -5,6 +5,7 @@
  */
 export const REAL_WORDS = new Set(
   `
+heard held herd hear hears heal heals heap heaps wind winds wing wings wink wins cloud clouds
 actresses adaptives aday additions additively additiver additivers addressed addressee addressees addresser
 addressers addressor addressors adductive adoptives agen agens agenty aggresses alay ament aments ammoniate
 ammoniates ammonites ammoniumed ammoniumers ammonoids anam anan anans anas andy anent ansay anty argent

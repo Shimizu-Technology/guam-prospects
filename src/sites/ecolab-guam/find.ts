@@ -1,5 +1,6 @@
 import { PRODUCTS, SHARED_CODE, type Product } from "./data.ts";
 import { brokenRow, byHand, FOR_THE_OFFICE, highTemp, needs, reading, withoutQuestion, type Need } from "./needs.ts";
+import { ruledOut } from "./ruled-out.ts";
 import { fits, sized, type Size } from "./sizes.ts";
 import { corrected, plain, single, tokens } from "./spelling.ts";
 import { STRIPS, WORDS, type Words } from "./words.ts";
@@ -14,7 +15,7 @@ import { STRIPS, WORDS, type Words } from "./words.ts";
  */
 
 /** Typed in full they're other things. They only start like something here. */
-const NOT_A_START = new Set("bath bed bee blue bucket can car chemical deli dip drain dry egg fab food fruit gas hot ice kit kitchen low mac metal mini multi pant pep ramen rest rin san sheet sing small spa spot sun tow wash wet".split(" "));
+const NOT_A_START = new Set("man line large high hard cut war wait train soft speed count cloud single touch term bath bed bee blue bucket can car chemical deli dip drain dry egg fab food fruit gas hot ice kit kitchen low mac metal mini multi pant pep ramen rest rin san sheet sing small spa spot sun tow wash wet".split(" "));
 /** Said around the thing, never the thing itself. */
 const FILLER = new Set(
   ("a about actually again ago all also always am an and any anybody anyone anything are around as ask at away back bad badly be been before being best better between big both brand bring but buy by call came can cant case cheap cheaper check come coming commercial connect container cost could couple current currently customer " +
@@ -268,10 +269,12 @@ export function find(query: string): Found | null {
   if (tokens(asked).every((w) => NAMES_US.has(w))) return null;
 
   const need = needs(asked);
-  const code = findCodes(asked);
+  /** What they want, without what they said they don't. */
+  const { ids: refused, rest: wish } = ruledOut(asked);
+  const code = findCodes(wish);
   const base = { asked, needs: need, codes: code.codes, unknown: code.unknown };
-  const result = (match: Match, more: Partial<Found> = {}): Found => ({ ...base, exact: false, ...match, ...more, rows: [...new Set(match.rows)] });
-  const named = () => [...new Set([...code.rows, ...typedByName(asked)])];
+  const result = (match: Match, more: Partial<Found> = {}): Found => ({ ...base, exact: false, ...match, ...more, rows: [...new Set(match.rows)].filter((p) => !refused.has(p.id)) });
+  const named = () => [...new Set([...code.rows, ...typedByName(wish)])];
   const text = reading(asked);
 
   // Nothing is offered for a mixture. A list with two things in it still shows both.
@@ -294,7 +297,7 @@ export function find(query: string): Found | null {
   if (need.some((n) => FOR_THE_OFFICE.has(n)) || need.includes("reading")) return result({ rows: named(), strips: false });
 
   /** What fits: nothing low-temp for a high-temp machine, and nothing for a dispenser to wipe down a table. */
-  const fitting = (rows: Product[]) => rows.filter((p) => p.id !== "ultra-san" || !(highTemp(text) || (byHand(text) && !code.rows.includes(p) && !typedByName(asked).includes(p))));
+  const fitting = (rows: Product[]) => rows.filter((p) => p.id !== "ultra-san" || !(highTemp(text) || (byHand(text) && !code.rows.includes(p) && !typedByName(wish).includes(p))));
 
   if (code.rows.length > 0) {
     if (code.codes[0] !== SHARED_CODE.code || code.codes.length > 1) return result({ rows: fitting(code.rows), strips: false }, { exact: code.rest === "" });
@@ -302,11 +305,13 @@ export function find(query: string): Found | null {
     const meant = ranked(kept(tokens(code.rest))).filter((p) => code.rows.includes(p));
     return meant.length === 1 ? result({ rows: meant, strips: false }) : result({ rows: code.rows, strips: false }, { shared: true, exact: code.rest === "" });
   }
-  const started = startOfCode(asked);
+  const started = startOfCode(wish);
   if (started.length > 0) return result({ rows: started, strips: false }, { unknown: [] });
 
+  if (wish !== asked && tokens(wish).length === 0) return result(NONE);
+
   const { size, rest } = sized(
-    asked
+    wish
       .replace(DATES, " ")
       .replace(OF_WATER, " ")
       .replace(QUANTITY, " ")
@@ -315,7 +320,7 @@ export function find(query: string): Found | null {
   let wanted = (size ? rest.replace(/\b(?:buckets?|size|refills?)\b/gi, " ") : rest).replace(ASKING, " ").replace(/\s+/g, " ").trim();
   if (need.includes("sheets") || need.includes("ranges")) wanted = withoutQuestion(plain(wanted));
   // Ultra San isn't for a table, but the page may have a sanitizer that is.
-  if (need.includes("automatic") && !typedByName(asked).some((p) => p.id === "ultra-san")) wanted = corrected(wanted).replace(/\b(?:bleach|chlorine)(?: sanitizers?)?\b/gi, "sanitizer");
+  if (need.includes("automatic") && !typedByName(wish).some((p) => p.id === "ultra-san")) wanted = corrected(wanted).replace(/\b(?:bleach|chlorine)(?: sanitizers?)?\b/gi, "sanitizer");
 
   if (kept(tokens(wanted)).length === 0) {
     const rows = size ? PRODUCTS.filter((p) => p.packs?.some((k) => fits(k.size, size))) : [];

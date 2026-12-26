@@ -1,3 +1,4 @@
+import { ruledOut } from "./ruled-out.ts";
 import { corrected, plain } from "./spelling.ts";
 
 /*
@@ -47,12 +48,14 @@ const CLEANERS =
 const CLEANER = new RegExp(`\\b(?:${CLEANERS})\\b`, "g");
 const MIXING = /\b(?:mix(?:ed|ing|es|tures?)?(?! drinks?)|combin\w+|together|blend\w*|add(?:ed|ing)?|pour(?:ed|ing)?|fumes?|react\w*)\b/;
 const JOINED = /\b(?:with|and|plus|n)\b/;
+/** "2 cases of bleach and 1 of soap" goes in a van, not a bucket. */
+const ORDER = /\b(?:\d+|an?|one|two|three|four|five|six|ten|dozen) (?:cases?|boxes|box|bottles?|jugs?|pails?|drums?|cartons?|cs)\b|\b(?:buy|order\w*|sell|carry|prices?|pricing|costs?|quotes?|deliver\w*|in stock)\b/;
 /** One product whose own name says two things. */
 const OWN_NAMES = /\bsink (?:and |n )?surface(?: cleaners?)?(?: sanitizer)?\b|\bcleaners? sanitizer\b|\bsanitizer cleaners?\b/g;
 const HANDS = /\bhand (?:sanitizer|gel|soap)\b/;
 
 function mixing(query: string, text: string): Need | undefined {
-  const joined = JOINED.test(text) || /[+&]/.test(query);
+  const joined = /\bwith\b/.test(text) || ((JOINED.test(text) || /[+&]/.test(query)) && !ORDER.test(text));
   const verb = MIXING.test(text);
   const meet = verb || HARSH.test(text) || /\bwith\b/.test(text);
   const said = (meet ? CODES.reduce((t, [code, name]) => t.replace(code, name), text) : text).replace(OWN_NAMES, " sanitizer ");
@@ -138,8 +141,8 @@ export function needs(query: string): Need[] {
   if (mix) found.push(mix);
   if (/\bsilver(?! ?fish)|\btarnish/.test(text.replace(/\b(?:solid )?silver power\b/g, " "))) found.push("silver");
   if (highTemp(text) && (SANITIZER.test(text) || CHLORINE.test(text) || QUAT.test(text) || /\b(?:strips?|ppm|chemicals?|test|6113961|1677 52)\b/.test(text))) found.push("heat");
-  if (broken(text)) found.push("repair");
-  else if (CHLORINE.test(text) && byHand(text) && !mix && !found.includes("heat")) found.push("automatic");
+  if (broken(reading(ruledOut(query, { no: false }).rest))) found.push("repair");
+  else if (CHLORINE.test(reading(ruledOut(query).rest)) && byHand(text) && !mix && !found.includes("heat")) found.push("automatic");
   for (const [need, words] of QUESTIONS) {
     if (!words.test(text) || (need === "contact" && found.includes("repair"))) continue;
     if (need === "reading" && SHOPPING.test(text) && !/\b(?:reads?|says|shows?|turned)\b/.test(text)) continue;

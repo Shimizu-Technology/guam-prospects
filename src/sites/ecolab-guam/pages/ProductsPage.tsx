@@ -220,6 +220,12 @@ export function ProductsPage() {
                 </button>
               </>
             )}
+            {/* A near match isn't a match, so their own question comes before it. */}
+            {!found.exact && !found.shared && (rows.length > 0 || found.strips) && (
+              <button type="button" className="eg-link" onClick={() => ask(askAnything(typed))}>
+                Ask in your own words
+              </button>
+            )}
             {rows.length === 0 && !found.strips && (
               <div className="eg-actions">
                 <button type="button" className="eg-button" onClick={() => ask(askAnything(typed))}>
@@ -276,7 +282,7 @@ export function ProductsPage() {
 
         {found && (
           <div className="eg-more">
-            {(rows.length > 0 || found.strips) && (
+            {(found.exact || found.shared) && (
               <button type="button" className="eg-link" onClick={() => ask(askAnything(typed))}>
                 Ask in your own words
               </button>
