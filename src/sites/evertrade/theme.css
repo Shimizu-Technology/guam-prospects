@@ -2342,7 +2342,7 @@
       color: var(--ink-2);
     }
   }
-  & .items-more {
+  & :is(.items-more, .items-held) {
     min-height: 48px;
     font-weight: 700;
     color: var(--brick);

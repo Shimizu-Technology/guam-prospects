@@ -2,9 +2,10 @@ import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "rea
 import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { BASE, bagGap, CONTACT, item, nameOf, noteOf, packOf, rowName, useAsk, type Item, type Subject } from "./lib";
+import { finder, loadFinder } from "./finder";
+import { BASE, bagGap, CONTACT, item, nameOf, noteOf, packOf, rowName, subjectOf, useAsk, variantOf, type Item, type Subject } from "./lib";
 import { GENERIC, PAIRS, versionOf, type CupLids } from "./pairs";
-import { askFor, askForCode, askForPair, codesAsked, codesLeft, type Answer } from "./search";
+import type { Answer } from "./search";
 import { useGuamNow } from "../../kit/guam-clock";
 
 export function Wordmark() {
@@ -196,8 +197,8 @@ export function Code({ children }: { children: string }) {
 /** Any item on the list. One with several codes opens to show each, and opens at the ones a search asked for. */
 export function ItemRow({ one, size = one.size, name = rowName(one), answer = null }: { one: Item; size?: string; name?: string; answer?: Answer | null }) {
   const ask = useAsk();
-  const codes = codesLeft(one, answer);
-  const asked = answer ? codesAsked(one, answer) : [];
+  const codes = answer ? finder().codesLeft(one, answer) : (one.codes ?? []);
+  const asked = answer ? finder().codesAsked(one, answer) : [];
   const wanted = asked.length < codes.length ? asked : [];
   const [view, setView] = useState<"none" | "wanted" | "all">(wanted.length ? "wanted" : "none");
   const open = view !== "none";
@@ -205,7 +206,7 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
   const gap = bagGap(one);
   const note = [noteOf(one), gap].filter(Boolean).join(". ");
   const many = codes.length > 1;
-  const about = askFor(one, answer);
+  const about = answer ? finder().askFor(one, answer) : subjectOf(one);
   return (
     <Row
       size={size}
@@ -229,7 +230,7 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
           <ul className="variants">
             {shown.map(([label, code]) => (
               <li key={label + code}>
-                <button type="button" onClick={() => ask(askForCode(one, label, code, answer))}>
+                <button type="button" onClick={() => ask(answer ? finder().askForCode(one, label, code, answer) : variantOf(one, label, code))}>
                   <span>{label}</span>
                   <b>
                     <Code>{code}</Code>
@@ -250,6 +251,7 @@ export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: An
   const ask = useAsk();
   const kinds = cup.ids.map(item);
   const one = kinds[0]!;
+  const { askForPair } = finder();
   const about = askForPair(cup.ids, answer);
   const name = nameOf(kinds.length > 1 ? { ...one, title: one.title.replace(/, white$/, "") } : one);
   return (
@@ -309,6 +311,7 @@ export function FindBox({ id, label, value, placeholder, onChange, onEnter, chil
           ref={box}
           rows={1}
           value={value}
+          onFocus={() => void loadFinder().catch(() => {})}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;

@@ -17,7 +17,20 @@ const { outputFiles } = await build({
 });
 // React is only there for the page's hooks, which a search never touches.
 const code = outputFiles[0].text.replace(/^import .* from "react";$/m, "const createContext = () => ({}), useContext = () => null;");
-const { search, askFor, askForPair, askAnyway, codesAsked, codesLeft, codeOf, noteOf, RIMS, BY_NAME, ASK_WHICH, NO_LID, LID_NOTE, fitNote, listedFor, covers, PAIRS, fitQuestion, cupNamed } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+const { search: searched, askFor, askForPair, askAnyway, codesAsked, codesLeft, codeOf, noteOf, RIMS, BY_NAME, ASK_WHICH, NO_LID, LID_NOTE, fitNote, listedFor, covers, PAIRS, fitQuestion, cupNamed } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+/**
+ * Every section but the last looks at what was matched, whether or not the page lists it at once.
+ * `held` counts the sentences it stops to check, and the last section says which ones it must.
+ */
+const held = [];
+let asked = 0;
+function search(query, group) {
+  const answer = searched(query, group);
+  asked += 1;
+  if (!answer.held) return answer;
+  held.push(query);
+  return answer.held;
+}
 const { items } = JSON.parse(readFileSync(`${here}data/items.json`, "utf8"));
 
 /** Every word in the names on the list. */
@@ -1229,7 +1242,7 @@ for (const [name, title, more = () => true] of NUMBERED) {
   }
 }
 if (refusedNumbers < 1500) wrong.push(`only ${refusedNumbers} numbers were ruled out`);
-// The ways the three reports typed it, and a few more, each with what has to go and what has to stay.
+// More ways to rule out a number, each with what has to go and what has to stay.
 for (const [query, never, some] of [
   ...["no 3 compartment", "no 3-compartment", "no 3 comp", "no three compartment", "without the 3 compartment ones", "but not 3 compartment", "3 compartment not needed", "no compartments", "no dividers", "undivided"].map((no) => [`9x9 boxes ${no}`, /^(?:KE-BHC99-3C|SJ93)$/, /^(?:KE-BHC99-1C|SJ91)$/]),
   ["non 3-compartment 9x9 clamshells", /^(?:KE-BHC99-3C|SJ93)$/, /^SJ91$/], ["9x9 boxes no 1 compartment", /^(?:KE-BHC99-1C|SP-CHC9X3|SJ91)$/, /^SJ93$/], ["9x9 boxes no foam or 3 compartment", /^SJ|3C$/, /1C$/], ["9x9 boxes no 3 compartment or foam", /^SJ|3C$/, /1C$/],
@@ -1270,6 +1283,78 @@ for (const query of ["C-KC16", "napkins", "What does this cost, and do you have 
   if (subjects.some((one) => one.typed !== true || (one.pick?.of ?? []).some((choice) => choice.subject.typed !== true))) wrong.push(`${query}: the search isn't marked as typed`);
 }
 
-console.log(`Cups with lids: ${sweep.searches} searches, ${sweep.listed} listed pairs, ${sweep.unlisted} not listed, ${sweep.wrongRows} lids under a cup they aren't listed for. Orders: ${orders}. Codes with a slip: ${slipped}. Everyday words: ${everyday}.`);
+/* ---------- 18. A sentence we may have misread lists nothing until they ask ---------- */
+const NOT_GUESSED = "We may have read that wrong, so we haven't guessed.";
+/** Nothing to see and nothing to open but their own question, word for word. */
+const quiet = (answer) => !groups(answer).flat().length && !answer.parts && !answer.chart && !answer.go && !answer.title;
+for (const query of [
+  "foam plates went out with the last health inspection", "the vinyl gloves tear the second you put them on", "our toothpicks have been sitting there since March", "napkins got dropped by corporate", "gotta part ways with the foam cups", "latex gloves broke out my hands",
+  "scratch what I said about tongs", "the bagasse boxes leak gravy all over", "karat napkins fell apart on us", "tell the driver to take the trash bags back", "the pitchers cracked, forget those", "straws belong in the past",
+  "mayor says foam plates must end", "plastic forks snap too easily", "tired old steak knives, replace with anything", "we threw away the clamshells", "hairnets make my staff itch", "9x9 boxes were a disaster",
+  "moving away from styrofoam cups", "please unsubscribe us from napkins", "aprons shrank after one wash", "chef knife rusted in a week", "I regret buying the squeeze bottles", "wife vetoed the tumblers",
+  "stirrers never got used", "the dome lids pop off", "cutting boards warp in our dishwasher", "C-KC16 collapsed when filled", "our toilet paper is coming from Payless now", "the tongs are junk",
+  "paper cups drip", "gloves smell funny", "don't bother with straws", "customers threw the wooden forks at us", "returning the 5112 pans", "owner despises parasols",
+  "foam is on its way out, plates", "bus boys lost the trash bags so we stopped", "shot glasses shattered, not again", "swear off plastic wrap",
+]) {
+  count += 1;
+  const answer = searched(query);
+  if (!quiet(answer) || ![NOT_GUESSED, CANT_TELL, UNREAD].includes(answer.head)) wrong.push(`${query}: lists something`);
+  if (askAnyway(answer).question !== query) wrong.push(`${query}: the question isn't what was typed`);
+}
+// Letters and signs we don't read.
+for (const thing of ["napkins", "foam plates", "C-KC16", "98mm lids"]) for (const no of ["X なし", "Xなし", "なし X", "X 無し", "X 不要", "X いらない", "X 要りません", "X 없이", "X 👎", "👎 X", "X 🚫", "🚫 X", "X ❌", "❌ X", "X ⛔", "🙅 X", "X ☹"]) {
+  const query = no.replace("X", thing);
+  count += 1;
+  if (!quiet(searched(query))) wrong.push(`${query}: lists something`);
+}
+for (const query of ["napkins 👍", "2 cs napkins 🙏", "C-KC16 ください", "napkins ありますか", "16 oz clear cups 🥤", "tongs ✅"]) {
+  count += 1;
+  if (!searched(query).found.length) wrong.push(`${query}: lists nothing`);
+}
+// Orders the way people text them. Each is answered at once.
+let closed = 0;
+const CHATTY = [
+  "hey do u guys have those 9x9 to go boxes, the white ones", "hi po, how much for one case of clear cups 16oz with dome lids", "my auntie is doing a nobena for 80 people, need foam plates and napkins", "we just opened a boba place in tamuning, looking for fat straws and 98mm cups",
+  "sorry to bother, do you still sell the black nitrile gloves in medium", "can my husband pass by at 3 to grab 2 cases of trash bags", "its for my sons first birthday, small paper cups and napkins pls", "whats the biggest stock pot you guys carry",
+  "ours broke this morning, need a can opener asap", "i run a food truck in dededo and need hinged boxes with 3 compartments", "do u have the same tongs like the ones at the buffet, 12 inch", "good morning ma'am, may i know the price of 8oz foam cups per case",
+  "need hair nets for our new kitchen staff, maybe 2 boxes", "hafa! got any sixth pans 4 inch deep left", "for our softball team banquet saturday, 100 dinner napkins and foam plates", "does anyone there know which lid goes on a 16oz clear cup",
+  "boss wants a new chef knife 10 inch, whats available", "my mom needs portion cups with lids for her finadene business", "hey its me again from the bakery, same parchment paper sheets please", "we go thru like 5 cases of paper towels a month, do you do delivery",
+  "looking for a good scoop for rice, something sturdy", "just checking if you have mop heads and handles", "can i get a few squeeze bottles, the clear kind for sauces", "the health inspector told us to get color cutting boards, what do you have",
+  "need aprons for 6 servers, black if possible", "quick question do you have libbey pint glasses", "hello, planning a wedding in june, need wine glasses for 150 guests", "do you guys have anything to keep soup hot, like a ladle and inserts",
+  "my cousin said you sell cambro pitchers, how much", "i need aluminum foil the big roll, for the church fiesta", "is there a minimum order for bamboo chopsticks", "hi there! we're a small ramen shop and need noodle strainers",
+  "got a big catering job friday, 200 cutlery kits and half size foil pans", "would love to see your steak knives if u have a dozen", "how fast can i get 3 cases of toilet paper to our office in hagatna", "trying to find a thermometer for the fryer",
+  "what sizes do the frying pans come in", "im opening a cafe with my sister and we need paper cups 12oz with lids and stirrers", "school lunch program needs 1000 compartment plates", "anybody know if the 12 oz paper cups are good for hot coffee",
+  "hii are u open today, i need 3 bundles of grocery bags", "good afternoon, may we ask for a quote on 50 cases of hinged boxes 8x8", "my dad owns a bbq stand by the beach and he needs foil and tongs", "running low on straws again, same ones as last month",
+  "do u carry anything for shaved ice, like cups and spoon straws", "we ran out of large vinyl gloves, can u send 5 cases tomorrow", "whos the person to talk to about bulk toilet paper", "im looking at your cutting boards, do they come in yellow",
+  "can someone help me find lids for 20oz foam cups", "hello po, magkano ang bamboo skewer", "our school is having a fair next week and we need 500 small napkins", "is the black apron cotton or plastic",
+  "ok so i need 2 steam table pans full size and the lids", "random question but do you have hair nets in white", "my restaurant is in agat, can you bring over 4 cases of deli containers", "got kids coming over this weekend, need plastic forks and spoons",
+  "wanna order some libbey wine glasses for my moms house", "whats your cheapest paper towel", "need it by wednesday, 10 rolls of film wrap 18 inch", "the lady on the phone gave me C-KC16, how many in a case",
+  "hi its john from the hotel, send me the usual trash bags 33 gallon", "u guys have squeeze bottles for mayo and ketchup?", "which gloves are best for handling raw chicken", "do your clear cups fit a regular dome lid",
+  "we do meal prep and need microwave safe containers with lids", "could you put aside 2 boxes of chef hats for me", "im new to this, what size pan fits in a half size steam table", "trying to stock our new bar, need shakers and jiggers and strainers",
+  "grandpa wants a good knife for fish", "how thick are the 55 gallon trash bags", "we need mop heads for the village community center", "looking to buy a disher for ice cream, size 16 or 20",
+  "do you have those little cups for soy sauce", "planning ahead for christmas, gonna need lots of foil trays", "hey can you check if FP-IMR16 is something you have", "need something to scrape the grill with",
+  "2 pitchers and 12 tumblers for our office party", "do you deliver to andersen, we want 10 cases of 12oz foam cups", "the straws should be wrapped, 7.75 inch", "is it cheaper if i buy 20 cases of napkins",
+];
+for (const query of CHATTY) {
+  count += 1;
+  if (searched(query).held) closed += 1;
+}
+if (closed > CHATTY.length / 20) wrong.push(`${closed} of ${CHATTY.length} everyday orders were held back`);
+// What's behind the button is what was matched, and it still carries every word.
+for (const query of ["the napkins have to go", "napkins can wait", "we have foam plates covered"]) {
+  count += 1;
+  const { held: behind } = searched(query);
+  if (!behind || !everything(behind).length || lost(query, askFor(everything(behind)[0], behind))) wrong.push(`${query}: nothing behind the button, or not their words`);
+}
+// The list has powder free gloves by name, and none that say latex free.
+for (const query of ["latex free gloves", "latex-free gloves", "latex free powder free gloves"]) {
+  count += 1;
+  if (!quiet(searched(query))) wrong.push(`${query}: lists gloves`);
+}
+for (const query of ["powder free gloves", "powder-free gloves", "gloves powder free"]) expect(query, (answer) => !answer.held && answer.found.length > 0 && everything(answer).every((one) => /powder[- ]free/i.test(`${one.title} ${one.detail ?? ""}`)), "not only the powder free ones");
+// Every search before this, but for the ones above.
+if (held.length > asked / 200) wrong.push(`${held.length} of ${asked} searches were held back`);
+
+console.log(`Cups with lids: ${sweep.searches} searches, ${sweep.listed} listed pairs, ${sweep.unlisted} not listed, ${sweep.wrongRows} lids under a cup they aren't listed for. Orders: ${orders}. Codes with a slip: ${slipped}. Everyday words: ${everyday}. Held back: ${held.length} of ${asked}.`);
 console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right`);
 process.exit(wrong.length ? 1 : 0);

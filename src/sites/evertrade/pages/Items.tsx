@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigationType, useSearchParams } from "react-router";
 import { GroupArt } from "../GroupArt";
-import { BASE, CONTACT, drawnFor, GROUPS, item, ITEMS, SOURCE, useAsk, type Item } from "../lib";
+import { useFinder } from "../finder";
+import { BASE, CONTACT, drawnFor, GROUPS, item, ITEMS, PLAIN, SOURCE, useAsk, type Item } from "../lib";
 import { CupRows, FindBox, ItemRow } from "../parts";
-import { askAnyway, search, type Answer } from "../search";
+import type { Answer } from "../search";
 import { useAddress } from "../useAddress";
 
 const inside = (name: string) => name.toLowerCase().replace("libbey", "Libbey");
@@ -67,6 +68,9 @@ function heading(answer: Answer, where: string): string {
 }
 const some = (answer: Answer) => answer.found.length > 0 || answer.near.length > 0 || Boolean(answer.chart) || Boolean(answer.parts);
 
+/** The same results, asked about in the words typed since. */
+const typedAs = (answer: Answer, raw: string): Answer => ({ ...answer, raw, parts: answer.parts?.map((part) => ({ ...part, answer: typedAs(part.answer, raw) })) });
+
 export function Items() {
   const [params, setParams] = useSearchParams();
   const ask = useAsk();
@@ -79,24 +83,40 @@ export function Items() {
   }, [moved, asked]);
   const query = typing.trim();
   const group = GROUPS.find((g) => g.id === params.get("in"));
-  const read = useMemo(() => (query ? search(query, group?.id) : null), [query, group?.id]);
+  const { find, failed, again } = useFinder();
+  const read = useMemo(() => (query && find ? find.search(query, group?.id) : null), [query, group?.id, find]);
   // What was matched for a sentence that may mean something else, once they've asked to see it. A new search closes it.
   const [opened, setOpened] = useState("");
-  const answer = read?.held && opened === query ? read.held : read;
+  // Halfway through a word, the last results stay up. Once they stop typing, or paste a sentence, it's checked.
+  const [last, setLast] = useState<{ query: string; answer: Answer } | null>(null);
+  const [stopped, setStopped] = useState("");
+  const midWord = Boolean(read?.held && last && stopped !== query && query.startsWith(last.query) && !/\S\s+\S/.test(query.slice(last.query.length)));
+  useEffect(() => {
+    if (!midWord) return;
+    const timer = window.setTimeout(() => setStopped(query), 500);
+    return () => window.clearTimeout(timer);
+  }, [midWord, query]);
+  const answer = useMemo(() => {
+    if (midWord) return typedAs(last!.answer, query);
+    return read?.held && opened === query ? read.held : read;
+  }, [midWord, last, query, read, opened]);
+  const waiting = Boolean(query) && !answer;
   const shown = ITEMS.filter((i) => i.group === group?.id);
   const whole = answer && (answer.left || answer.order || answer.chart || !answer.found.length);
   const link = useMemo(() => {
+    if (waiting) return null;
     if (!answer) return drawnFor(ITEMS.filter((i) => i.group === group?.id));
     if (answer.go) return answer.go;
     if (answer.parts) return null;
     if (answer.chart) return drawnFor(answer.chart.cups.flatMap((cup) => cup.ids.map(item)));
     return drawnFor(answer.found.length ? answer.found : answer.near);
-  }, [answer, group?.id]);
+  }, [answer, group?.id, waiting]);
   const open = !query && !group;
   const where = group ? ` in ${inside(group.name)}` : "";
 
   const write = useAddress();
   function type(text: string) {
+    if (read && !read.held) setLast({ query, answer: read });
     // Inside a kind, the first letter is a step of its own, so Back returns to that kind.
     write({ q: text }, Boolean(group && !typing && text));
     setTyping(text);
@@ -152,8 +172,18 @@ export function Items() {
             </button>
           )}
           <p className="items-count" role="status" data-none={answer && !some(answer) ? "" : undefined}>
-            {open ? "A few of each kind. Open one to see all of it." : answer ? heading(answer, where) : `${shown.length} items in ${inside(group!.name)}`}
+            {open ? "A few of each kind. Open one to see all of it." : waiting ? (failed ? "The search didn't load. Your words are still here." : "Looking…") : answer ? heading(answer, where) : `${shown.length} items in ${inside(group!.name)}`}
           </p>
+          {waiting && failed && (
+            <div className="items-none">
+              <button type="button" className="button" onClick={() => ask({ name: "", title: "Ask a question", rows: [], question: query, suggest: PLAIN, typed: true })}>
+                Ask a question
+              </button>
+              <button type="button" className="items-held" onClick={again}>
+                Try the search again
+              </button>
+            </div>
+          )}
           {answer && (
             <div className="items-none">
               {answer.also && (
@@ -164,7 +194,7 @@ export function Items() {
               {some(answer) && answer.head && <p>{answer.head}</p>}
               {answer.say && <p>{answer.say}</p>}
               {whole && (
-                <button type="button" className="button" onClick={() => ask(askAnyway(answer))}>
+                <button type="button" className="button" onClick={() => ask(find!.askAnyway(answer))}>
                   {some(answer) ? "Ask about this search" : "Ask a question"}
                 </button>
               )}
@@ -180,11 +210,11 @@ export function Items() {
               {link.say}
             </Link>
           )}
-          {!open && !answer && (
+          {!query && group && (
             <section className="items-group">
               <div className="group-head">
-                <h2>{group!.name}</h2>
-                <GroupArt group={group!.id} />
+                <h2>{group.name}</h2>
+                <GroupArt group={group.id} />
               </div>
               <ul className="rows">
                 {shown.map((i) => (
