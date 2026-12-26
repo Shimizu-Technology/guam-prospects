@@ -884,7 +884,7 @@ bagels, we have enough blueberry |  | Plain bagel; Everything bagel |
 we've got plenty of muffins, need scones |  | *scones |
 muffins and I'm sick of blueberry |  | Chocolate muffin; Banana nut muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
 cookies zero raisins |  | Chocolate chip cookie; Peanut butter cookie; Oreo cookie cheesecake |
-do you have enough bagels for 300 people |  |  | can’t tell
+do you have enough bagels for 300 people |  | *bagels |
 we have lots of kids, need donuts |  |  | can’t tell
 can you pass on the message about bagels |  |  | can’t tell
 we can't have nuts, need muffins |  |  | can’t tell
