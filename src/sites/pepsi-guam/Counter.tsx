@@ -8,7 +8,7 @@ import { Valve } from "./art/Valve";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
 import { Plate } from "./Plate";
-import { DRINKS, FROM_ORDERS, product, type Drink } from "./data";
+import { DRINKS, product, type Drink } from "./data";
 import { useArrowKeys } from "./useArrowKeys";
 import { at, useCounter } from "./useCounter";
 import { useWide } from "./useWide";
@@ -248,7 +248,6 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
               </span>
               <span className="sr-only">. Drink {place}. </span>
               <span>{comesAs}</span>
-              <small>{FROM_ORDERS}</small>
             </p>
             <AskButton item={item} onAsk={onAsk} />
           </div>

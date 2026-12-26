@@ -32,6 +32,8 @@ const SHAPES = {
   water: { RIM_Y: 196, LEVEL: 262, RIM_X: 138, BASE_X: 122 },
   /** Low and wide, for punch over ice. */
   low: { RIM_Y: 296, LEVEL: 356, RIM_X: 188, BASE_X: 160 },
+  /** A jug with a handle, wider at the foot, for water by the table. */
+  jug: { RIM_Y: 116, LEVEL: 226, RIM_X: 104, BASE_X: 146 },
 } as const;
 export type GlassShape = keyof typeof SHAPES;
 
@@ -262,6 +264,14 @@ export function Glass({
       <ellipse cx={CX} cy={BASE_Y + 14} rx={BASE_X + 60} ry="25" fill={url("cast")} />
       <ellipse cx={CX} cy={BASE_Y + 7} rx={BASE_X + 8} ry="17" fill={url("shadow")} />
 
+      {shape === "jug" && (
+        <g fill="none" strokeLinecap="round">
+          <path d="M302 200C392 176 398 268 376 344C360 400 344 424 330 440" stroke={edgeInk} strokeOpacity={dark ? 0.8 : 0.5} strokeWidth="27" />
+          <path d="M302 200C392 176 398 268 376 344C360 400 344 424 330 440" stroke={dark ? "#35558c" : "#dbe6f2"} strokeWidth="21" />
+          <path d="M306 195C382 178 390 262 370 338C356 390 342 414 330 430" stroke="#fff" strokeOpacity="0.85" strokeWidth="5" />
+        </g>
+      )}
+
       {/* Back of the rim, seen through the glass */}
       <ellipse cx={CX} cy={RIM_Y} rx={RIM_X - 2} ry="24" fill={dark ? "#9fc0ea" : "#c9d8ea"} fillOpacity={dark ? 0.12 : 0.3} stroke={edgeInk} strokeOpacity="0.55" strokeWidth="2.5" />
       <path d={`M${wallL(RIM_Y)} ${RIM_Y}A${RIM_X - WALL} 18 0 0 1 ${wallR(RIM_Y)} ${RIM_Y}`} fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="2" />
@@ -331,7 +341,8 @@ export function Glass({
           <path d={`M${CX - 13} -14C${CX - 13} 40 ${CX - 8} 80 ${CX - 9} ${LEVEL + 4}Q${CX} ${LEVEL + 12} ${CX + 9} ${LEVEL + 4}C${CX + 8} 80 ${CX + 13} 40 ${CX + 13} -14Z`} fill={url("stream")} opacity={Math.max(0.5, liquid.body)} />
           <path d={`M${CX - 5} -10C${CX - 6} 50 ${CX - 2} 90 ${CX - 4} ${LEVEL - 6}`} fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="3" strokeLinecap="round" />
           <path d={`M${CX + 7} 10C${CX + 6} 60 ${CX + 4} 80 ${CX + 5} ${LEVEL - 20}`} fill="none" stroke="#fff" strokeOpacity="0.3" strokeWidth="2" strokeLinecap="round" />
-          {/* Foam thrown up where it lands, so it climbs with the drink */}
+          {/* Foam thrown up where it lands, so it climbs with the drink. A still one has none to throw. */}
+          {!still && (
           <g className="pg-rise">
           {[[-26, 2, 9], [-14, -5, 8], [0, 3, 12], [15, -4, 9], [27, 3, 8], [-37, 7, 5], [39, 7, 6]].map(([x, y, r], i) => (
             <circle key={i} cx={CX + x!} cy={LEVEL + y!} r={r} fill={liquid.foam} stroke={liquid.foamShade} strokeOpacity="0.55" strokeWidth="1" />
@@ -340,6 +351,7 @@ export function Glass({
             <circle key={`d${i}`} cx={CX + x!} cy={LEVEL + y!} r={r} fill={liquid.glow} opacity="0.9" />
           ))}
           </g>
+          )}
         </g>
       )}
 

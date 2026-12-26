@@ -3,7 +3,7 @@ import { splitOrder } from "../../kit/order";
 import { unsureWords } from "../../kit/plain";
 import { LISTED, PRODUCTS, product, type Product } from "./data";
 import type { AskRequest } from "./index";
-import { ADDRESS, AROUND, DIET, DIET_CLOSE, FILLER, LEFT_OUT, NEEDS, NOT_A_SLIP, NOT_THESE, OTHERS, SERVICE, TOO_PLAIN, TROUBLE, US, US_ASKED, WORDS } from "./names";
+import { ADDRESS, AROUND, DIET, DIET_CLOSE, FILLER, LEFT_OUT, FOR_WHAT, NEEDS, NOT_A_SLIP, NOT_THESE, OTHERS, SERVICE, TOO_PLAIN, TROUBLE, US, US_ASKED, WORDS } from "./names";
 
 /*
  * Whatever a buyer types is the question, exactly. The words are read here only to find rows, never to write
@@ -658,12 +658,14 @@ function unreadNo(all: Token[]): boolean {
   const done = (t: Token) => (t.not !== undefined && read.has(t.not)) || (t.no !== undefined && t.no.every((n) => read.has(n) || !named.has(n)));
   const rest = all.map((t) => (t.t === "sep" ? "," : done(t) ? "" : (t.fix ?? t.w))).join(" ");
   if (DROPPED.test(rest)) return true;
-  return saysNo(ASKING.reduce((left, asking) => left.replace(asking, " "), rest.replace(/ +/g, " ")), NAMES);
+  return saysNo(ASKING.reduce((left, asking) => left.replace(asking, " "), rest.replace(/ +/g, " ").replace(/\b7up\b/g, "sevenup")), KIT_NAMES);
 }
 
 /* ---------- The search ---------- */
 
 const NAMES = PRODUCTS.map((p) => p.name);
+/** The kit reads a name from its first letter, and 7UP hasn't got one. */
+const KIT_NAMES = NAMES.map((name) => name.replace("7UP", "sevenup"));
 /** An "and" or an "&" inside one of these isn't between two drinks. */
 const WHOLE = ["A&W", "A & W", "A and W", "A n W", "bottled/packaged", "mom and pop", "mom & pop", "mom n pop"];
 
@@ -737,9 +739,17 @@ interface Part {
 }
 
 /** The words that name what we list: brands, flavors, kinds, packs and the other companies' drinks we answer for. */
-const LIST_WORDS = new Set([...ENTRIES.flatMap((e) => [...e.said, ...e.printed, ...[e.names, e.kinds, e.must, e.loose, e.near].flat(2), ...phrase(e.item.detail)]), ...diet.flat(), ..."co calory tallboy twist voltage tropical snow welch welchs".split(" ")]);
+const LIST_WORDS = new Set([...ENTRIES.flatMap((e) => [...e.said, ...e.printed, ...[e.names, e.kinds, e.must, e.loose, e.near].flat(2), ...phrase(e.item.detail)]), ...diet.flat(), ...FOR_WHAT]);
 /** Asking, not turning down: "do you still have Crush", and the "but" that is left when what comes after it has been read. */
-const STILL_ASKING = [...ASKING, /\b(?:do|does) (?:you|u|ya|yall) (?:guys )?still (?:have|carry|sell|make|stock)\b/g, /\bbut (?=not until\b)/g];
+const STILL_ASKING = [...ASKING, /\b(?:do|does) (?:you|u|ya|yall) (?:guys )?still (?:have|carry|sell|make|stock)\b/g, /\bbut (?=not until\b)/g, /\b\d+ (?:buck |dollar )?worth of\b/g, /\bis .{2,40} still (?=made\b|\d)/g, /\banything (?=else|with|like|in|for)\b|\bdiet anything\b/g];
+
+/** "Pepsi for our quinceanera": what a drink is for can be anything, and it doesn't change what they asked for. A sentence after "for" might. */
+const PURPOSE = /^(.+?) for ((?:\S+ ?){1,5})$/;
+const NOT_A_PURPOSE = /\b(?:i|we|you|he|she|it|they|that|which|who|is|are|was|were|has|had|have|cant|dont|wont|didnt|aint|now|good|ever|nobody|nothing|never|someone|somebody|else|them|trash|garbage|dump|landfill|drain|sink|toilet|rats?|dogs?|pigs?|losers?|return|refund|credit)\b/;
+const purposeAside = (text: string) => {
+  const [, before, after] = text.match(PURPOSE) ?? [];
+  return before && !NOT_A_PURPOSE.test(after!) && before.split(" ").some((w) => LIST_WORDS.has(w)) ? before : text;
+};
 
 /** True when what's left, once everything they ruled out is set aside, isn't worded like a plain search or order. */
 function doubtful(all: Token[]): boolean {
@@ -749,7 +759,7 @@ function doubtful(all: Token[]): boolean {
     else if (!t.not && !t.no) parts.at(-1)!.push(t.fix ? { ...t, w: t.fix } : t);
   }
   const read = all.some((t) => t.not);
-  const words = (part: Token[]) => STILL_ASKING.reduce((left, asking) => left.replace(asking, " "), part.filter((t) => !read || t.w !== "but").map((t) => t.w).join(" "));
+  const words = (part: Token[]) => purposeAside(STILL_ASKING.reduce((left, asking) => left.replace(asking, " "), part.filter((t) => !read || t.w !== "but").map((t) => t.w).join(" ")).trim());
   const named = new Set(parts.filter((part) => part.some((t) => t.t === "word" && LIST_WORDS.has(t.w) && !PACK.has(t.w) && !COLORS.has(t.w))).map(words));
   const texts = parts.map(words).filter(Boolean);
   return unsureWords(texts.join(", "), (w) => LIST_WORDS.has(w), texts, (part) => named.has(part)).length > 0;
@@ -986,6 +996,7 @@ function leftOut(out: string[][], gone: Product[]): string | undefined {
       .replace(/\bsugar free\b/, "sugar-free")
       .replace(/\bcan$/, "cans")
       .replace(/\bbottle$/, "bottles")
+      .replace(/\bbottle (?=water|drink|tea)/, "bottled ")
       .replace(/\bbib$/, "bag-in-box")
       .replace(/\b2x12$/, "boxes of two 12-packs")
       .replace(/\b(\d+)pk$/, "$1-packs")

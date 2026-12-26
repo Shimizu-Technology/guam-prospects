@@ -43,7 +43,7 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
             <address>
               210 Rojas Street
               <br />
-              <span>Harmon</span> <span>Industrial Park</span>
+              Harmon Industrial Park
               <br />
               {BUSINESS.city}
             </address>
@@ -56,8 +56,7 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
               we&rsquo;re still part of Calvo Enterprises.
             </p>
             <p>
-              We&rsquo;ve supplied the military on Guam. Restaurants, grocery and convenience stores here have taken part in our promotions. Want to buy
-              for yours? Ask about an account.
+              We&rsquo;ve supplied the military on Guam. Buying for a restaurant or a store? Ask about an account.
             </p>
           </div>
           <div className="pg-off">

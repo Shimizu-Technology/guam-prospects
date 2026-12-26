@@ -70,6 +70,10 @@ function check(typed) {
   }
   if (SUGAR_FREE.test(typed) && !f.rest && !TWO.test(typed) && !/\b(?:not|without|anything but|instead of) |\bno (?!sugar)/i.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
   if (LEAVE_OUT.test(typed) && (f.hits.length > 0 || f.beside.length > 0)) fail(typed, "offers a row to someone with an allergy or a diet");
+  // "We left out" names something that would have been there, in words a list would print.
+  if (f.without !== undefined && /\b(?:can|bottle|\d+pk|bib|drink|undefined)\b/.test(f.without)) fail(typed, `says "We left out ${f.without}"`);
+  if (f.rest && f.without && f.hits.length >= PRODUCTS.filter((p) => !p.searchOnly).length && !f.hits.some((h) => h.item.searchOnly)) fail(typed, `leaves out ${f.without} and shows the whole list`);
+  if (f.doubt && !f.ask) fail(typed, "holds the rows back and gives them nothing to ask");
   if (NEED.test(typed) && f.exact) fail(typed, "says it understood a need we can't speak to");
   return f;
 }
@@ -160,6 +164,28 @@ for (const [word, name] of Object.entries(RULED)) {
     }
   }
 }
+/** An order form with a 0 on it, a flavor called a drink, and a need beside a drink are each a "no" too. */
+const NONE = [
+  ...["cases", "case", "cs", "boxes", "bx", "bags", "packs", "pallets", "units", "ea"].flatMap((unit) => [(x) => `0 ${unit} ${x}`, (x) => `${x} 0 ${unit}`, (x) => `${x}: 0 ${unit}`, (x) => `zero ${unit} of ${x}`]),
+  (x) => `0 ${x}`, (x) => `${x} 0`, (x) => `${x} x0`, (x) => `${x} - 0`, (x) => `${x}, qty: 0`, (x) => `(0) ${x}`, (x) => `mug 2 cases, ${x} 0 cases`, (x) => `${x} 0 cs mug 2 cs`,
+  ...["drinks", "drink", "ones", "flavor", "flavors"].map((word) => (x) => `no ${x} ${word}`),
+  ...["caffeine", "sugar"].flatMap((need) => [(x) => `no ${need} or ${x}`, (x) => `no ${x} or ${need}`, (x) => `no ${need}, no ${x}`, (x) => `without ${need} or ${x}`]),
+];
+for (const [word, name] of Object.entries({ ...RULED, "root beer": "Root Beer", cherry: "Cherry", lemon: "[Ll]emon", "lemon-lime": "Lemon-[Ll]ime", raspberry: "Raspberry" })) {
+  for (const make of NONE) {
+    const typed = make(word);
+    // Mug is a root beer, so an order for one without the other is one we can't tell.
+    if (/^(?:mug|root beer)$/.test(word) && /mug 2 c/.test(typed)) continue;
+    const f = check(typed);
+    const same = [...f.hits, ...f.beside].find((h) => new RegExp(`\\b${name}`).test(`${h.item.name} ${h.item.id.startsWith("gatorade") ? h.item.detail : ""}`));
+    if (same) fail(typed, `offers what they ruled out: ${same.item.name}`);
+    if (/mug 2 c/.test(typed) && !f.hits.some((h) => h.item.id === "mug-bib")) fail(typed, "loses the Mug they asked for");
+  }
+}
+for (const typed of ["no diet", "not diet", "no diet or pepsi", "no zero drinks", "gatorade, no diet"]) for (const h of check(typed).hits) if (/diet|zero|sugar-free/i.test(`${h.item.name} ${h.item.detail}`)) fail(typed, `offers what they ruled out: ${h.item.name}`);
+/** A color nothing printed settles. */
+for (const color of ["red", "green", "yellow", "purple"]) for (const typed of [`no ${color}`, `no ${color} drinks`, `gatorade no ${color}`, `no pepsi or ${color}`]) if (!check(typed).unsure) fail(typed, "guesses which drinks are that color");
+
 /** Three at a time, through commas, "and" and "or". Nothing on the list may show, and what they asked for beside it must. */
 const isNamed = (item, word) => new RegExp(`\\b${RULED[word]}\\b`).test(`${item.name} ${item.id.startsWith("gatorade") ? item.detail : ""}`);
 const LISTS = [
@@ -243,6 +269,11 @@ for (const odd of ODD) {
     }
   }
 }
+
+/* ---------- Plain words for an order never hold the rows back ---------- */
+
+const WHY = ["for our quinceanera", "for a robotics club", "for typhoon season", "for the soccer kids in Dededo", "by Friday morning please", "how much is a case", "do you still carry it", "for my food truck in Tumon", "same as last month", "delivered to our warehouse"];
+for (const p of some) for (const why of WHY) if (check(`${named(p)} ${why}`).doubt) fail(`${named(p)} ${why}`, "holds back an ordinary search");
 
 /* ---------- Every search with a written answer ---------- */
 

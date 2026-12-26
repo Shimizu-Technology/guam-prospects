@@ -322,8 +322,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
           <div>
             <h1 className="pg-title">The drinks, front to back.</h1>
             <p>
-              From the cooler out front to the syrup behind. These are past orders, local launches and Guam Product Seal listings. Ask
-              what&rsquo;s available today. For an allergy or a diet, ask us too: we can&rsquo;t tell from here.
+              From the cooler out front to the syrup behind. This list comes from past orders, local launches and Guam Product Seal
+              listings, so ask what&rsquo;s in now. For an allergy or a diet, ask us too: we can&rsquo;t tell from here.
             </p>
           </div>
           <div className="pg-lineup" aria-hidden="true">
@@ -439,7 +439,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               {!doubt && beside.length > 0 && (
                 <div className="pg-instead">
                   <h3>{found.unsure ? "“Sugar-free” or “Zero” in the name" : "Not the same, but close"}</h3>
-                  <p className="pg-past">{pastOrders(beside.map((h) => h.item))}</p>
+                  {hits.length === 0 && <p className="pg-past">{pastOrders(beside.map((h) => h.item))}</p>}
                   <Rows items={beside.map((h) => h.item)} onAsk={ask} found />
                 </div>
               )}

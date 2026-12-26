@@ -31,7 +31,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
         <h2 id="pg-cooler-title" className="pg-title">
           And for the cooler.
         </h2>
-        <p>From past orders. Ask what&rsquo;s in now. Also ask about Pepsi, Dr&nbsp;Pepper, A&amp;W, Mountain Dew, 7UP, and Orange or Strawberry Crush in cans.</p>
+        <p>This shelf comes from past orders, so ask what&rsquo;s in now. Ask about Pepsi, Dr&nbsp;Pepper, A&amp;W, Mountain Dew, 7UP, and Orange or Strawberry Crush in cans too.</p>
       </div>
       <ul className="pg-shelfrow">
         <li className="pg-bay-more" aria-hidden="true">
@@ -76,10 +76,12 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
           <ul>
             {UNPACKED.map(product).map((item) => (
               <li key={item.id}>
-                <button type="button" onClick={() => onAsk(item)}>
-                  {item.name}
-                </button>
-                {item.id === "gatorade" && <span>six flavors, plus Zero</span>}
+                <Vessel shape={item.vessel} liquid={LIQUIDS[item.liquid!]} from={52} lite />
+                <p>
+                  <strong>{item.name}</strong>
+                  {item.id === "gatorade" && <span>Six flavors, plus Zero</span>}
+                </p>
+                <AskButton item={item} onAsk={onAsk} line />
               </li>
             ))}
           </ul>
@@ -118,7 +120,7 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
           </div>
           <ul className="pg-glasses">
             <OnShelf id="chamorro-punch" seed={3} say="Ask which sizes it comes in." onAsk={onAsk} />
-            <OnShelf id="chamorro-cha" seed={11} say="Launched in March 2015. Ask if it’s available." onAsk={onAsk} />
+            <OnShelf id="chamorro-cha" seed={11} say="Launched in March 2015. Ask if it’s in." onAsk={onAsk} />
           </ul>
         </div>
         <div>
@@ -127,8 +129,8 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
             <p>Packaged ice was on our January 2026 Guam Product Seal listing. We&rsquo;ve supplied Hanom water too.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="drinking-water" seed={21} say="Ordered in September 2026. Ask which brands and sizes are available." onAsk={onAsk} />
-            <OnShelf id="ice" say="January 2026 listing. Ask if it’s in, and the bag sizes." onAsk={onAsk} />
+            <OnShelf id="drinking-water" seed={21} say="Ask which brands and sizes we have." onAsk={onAsk} />
+            <OnShelf id="ice" say="Ask which bag sizes we have." onAsk={onAsk} />
           </ul>
         </div>
       </div>

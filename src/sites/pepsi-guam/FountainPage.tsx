@@ -106,11 +106,14 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
             <p aria-live="polite">
               <strong>{drink.name}</strong>
               <span>{drink.bagInBox ? "Syrup, 5-gallon bag-in-box" : "Ask how this base is packed."}</span>
-              <small>{FROM_ORDERS}</small>
             </p>
             <AskButton item={item} onAsk={onAsk} />
           </div>
-          <p className="pg-wrap pg-drawn">The boxes, hoses and tank here are drawings.</p>
+        </div>
+        <div className="pg-run-note">
+          <p className="pg-wrap pg-drawn">
+            {FROM_ORDERS} <span className="pg-whole">The boxes, hoses and tank are drawings.</span>
+          </p>
         </div>
       </div>
 
@@ -124,8 +127,8 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
             <AskButton item={product("co2")} onAsk={onAsk} words="Ask about CO2" />
           </div>
           <div>
-            <h2 className="pg-title">Also from past orders.</h2>
-            <p>Ask what&rsquo;s in now, and how it&rsquo;s packed.</p>
+            <h2 className="pg-title">Ask about these too.</h2>
+            <p>We&rsquo;ve had orders for these as well. Ask how they&rsquo;re packed.</p>
             <ul className="pg-need-more">
               {["orange-lemon-lime-base", "7up-fountain"].map(product).map((more) => (
                 <li key={more.id}>
