@@ -15,15 +15,20 @@
   --k-on-accent: #101d17;
   --k-radius: 0px;
   --pad: 5vw;
+  display: flex;
+  flex-direction: column;
   background: var(--k-bg);
   color: var(--k-ink);
   font: 500 1rem/1.4 var(--k-font);
   & :focus-visible {
-    outline: 3px solid #125da7;
+    outline: 3px solid var(--k-on-accent);
     outline-offset: 3px;
   }
   & button {
     cursor: pointer;
+  }
+  & .cg-mast {
+    display: contents;
   }
   & header {
     position: sticky;
@@ -34,7 +39,7 @@
     justify-content: space-between;
     align-items: center;
     background: var(--k-bg);
-    padding: 12px var(--pad);
+    padding: 8px var(--pad);
     gap: 5px;
   }
   & .cg-name,
@@ -49,8 +54,8 @@
     align-items: center;
     min-height: 44px;
   }
-  & header p {
-    grid-area: 2/1/3/3;
+  & .cg-mast p {
+    padding: 0 var(--pad) 10px;
     font-size: clamp(1rem, 4.6vw, 1.3rem);
     letter-spacing: -0.025em;
   }
@@ -94,20 +99,22 @@
     cursor: grabbing;
   }
   & nav {
-    --strip: 231vw;
-    --height: min(77vw, 405px);
+    /* Match the source sizes in site.json and Mural. */
+    --strip: min(285vw, 1500px);
+    --height: min(72vw, 405px);
     --pan: 0px;
   }
   & nav:is([data-view="1"], [data-view="2"]) {
     --height: clamp(200px, 45vw, 316px);
-    --strip: max(103vw, calc(var(--height) * 3.65));
-    --pan: calc(50vw - var(--strip) / 2);
+    --strip: clamp(min(250vw, 1100px), 135.75vw, 2172px);
+    --pan: calc(50cqw - var(--strip) * 0.4);
   }
   & nav[data-view="2"] {
-    --pan: calc(50vw - var(--strip) * 5 / 6);
+    --pan: calc(50cqw - var(--strip) * 0.706);
   }
   & .cg-street {
     height: var(--height);
+    container-type: inline-size;
     transition: height 0.42s ease-out;
   }
   & .cg-mural {
@@ -115,7 +122,7 @@
     pointer-events: none;
     width: var(--strip);
     height: 100%;
-    transform: translateX(clamp(calc(100vw - var(--strip) * 1.3333), calc(var(--pan) + var(--drag)), 0px));
+    transform: translateX(clamp(calc(100cqw - var(--strip)), calc(var(--pan) + var(--drag)), 0px));
     transition:
       width 0.42s ease-out,
       transform 0.42s ease-out;
@@ -123,21 +130,19 @@
   & .cg-mural[data-drag="true"] {
     transition: none;
   }
-  & .cg-return {
-    position: absolute;
-    left: 100%;
-    top: 0;
-    width: 100%;
-    height: 100%;
-  }
   & .cg-mural img {
     width: 100%;
-    height: auto;
-    min-height: 100%;
-    max-height: 112%;
+    height: min(112%, calc(var(--strip) / 3));
+    transition:
+      height 0.42s ease-out,
+      bottom 0.42s ease-out;
     max-width: none;
     position: absolute;
     bottom: 0;
+  }
+  & nav:is([data-view="1"], [data-view="2"]) .cg-mural img {
+    height: 116%;
+    bottom: -4%;
   }
   & .cg-caption {
     padding: 9px var(--pad);
@@ -147,8 +152,15 @@
     border-bottom: 1px solid #17282040;
     text-wrap: balance;
   }
-  & main {
-    scroll-margin-top: 50px;
+  & main,
+  & section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    scroll-margin-top: 70px;
+  }
+  & nav:is([data-view="1"], [data-view="2"]) + main .cg-intro {
+    margin-block: auto;
   }
   & .cg-index {
     display: flex;
@@ -181,6 +193,7 @@
     outline-color: currentColor;
   }
   & section {
+    justify-content: space-between;
     padding: clamp(28px, 3vw, 58px) var(--pad);
   }
   & .cg-intro p:not(.kit-demo) {
@@ -287,10 +300,12 @@
     color: var(--k-bg);
     display: flex;
     flex-direction: column;
+    row-gap: 10px;
     padding: 16px var(--pad);
     font-size: 14px;
   }
   & footer a {
+    margin-left: 5px;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -304,7 +319,31 @@
     margin-top: 10px;
     font-size: 14px;
   }
+  @media (width < 650px) {
+    & nav[data-view="0"] .cg-mural img {
+      height: calc(var(--strip) / 3);
+      bottom: -10.5%;
+    }
+    & nav[data-view="0"] + main h1 {
+      margin-bottom: 7px;
+    }
+    & nav[data-view="0"] + main section {
+      padding-top: 18px;
+    }
+    & .cg-loads {
+      margin-top: 10px;
+    }
+    & .cg-case {
+      width: 84%;
+    }
+    & .cg-loads button {
+      gap: 5px;
+    }
+  }
   @media (max-width: 385px) {
+    & .cg-sign {
+      top: 2%;
+    }
     & .cg-call {
       padding-inline: 8px;
       gap: 5px;
@@ -313,13 +352,14 @@
       font-size: 7.65vw;
       white-space: nowrap;
     }
-    & .cg-loads button {
-      font-size: 15px;
+    & .cg-loads {
+      font-size: clamp(15px, 4.6vw, 16px);
+      column-gap: 2vw;
     }
   }
   @media (min-width: 650px) {
     & nav {
-      --strip: 150vw;
+      --strip: 185vw;
       --height: min(50vw, 390px);
     }
     & .cg-index a {
@@ -328,20 +368,31 @@
       padding: 16px 0;
     }
     & header {
+      display: contents;
+    }
+    & .cg-mast {
+      position: sticky;
+      top: 0;
+      z-index: 4;
       display: flex;
+      align-items: center;
+      padding-inline: var(--pad);
+      background: var(--k-bg);
       gap: 2vw;
       padding-block: 20px;
     }
     & .cg-name {
       font-size: 4.8vw;
     }
-    & header p {
+    & .cg-mast p {
+      padding: 0;
       font-size: clamp(17px, 1.8vw, 28px);
       max-width: 16ch;
       line-height: 1.1;
     }
     & .cg-call {
       margin-left: auto;
+      order: 1;
       min-height: clamp(48px, 4.6vw, 76px);
       font-size: clamp(18px, 2vw, 34px);
     }
@@ -366,8 +417,8 @@
     }
     & .cg-loads {
       grid-template-columns: repeat(4, 1fr);
-      gap: 3vw;
-      font-size: clamp(17px, 1.6vw, 30px);
+      gap: 2vw;
+      font-size: clamp(min(2.15vw, 16px), 1.8vw, 30px);
       margin-top: 3vw;
     }
     & .cg-case {
@@ -376,7 +427,7 @@
   }
   @media (min-width: 950px) {
     & nav {
-      --strip: 100vw;
+      --strip: min(115vw, 1840px);
       --height: min(33.33vw, 370px);
     }
     & section {
@@ -415,6 +466,7 @@
   & [aria-invalid="true"] {
     border: 2px solid #9b2608 !important;
   }
+  & .cg-map,
   & .cg-delivery {
     min-height: 46px;
     display: flex;
@@ -423,6 +475,28 @@
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+  & .cg-map {
+    width: fit-content;
+  }
+  & .cg-company {
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+  & .cg-options {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  & .cg-options .cg-action {
+    margin: 0;
+    padding-inline: clamp(10px, 1.3vw, 22px);
+    font-size: clamp(16px, 1.4vw, 20px);
+  }
+  & .cg-options button:not(:hover) {
+    background: transparent;
+    color: var(--k-ink);
+    box-shadow: inset 0 0 0 2px;
   }
   & .cg-manual {
     margin-top: 14px;
@@ -455,22 +529,25 @@
   }
   & footer a:focus-visible,
   & .cg-sign:focus-visible {
-    outline-color: white;
+    outline-color: var(--k-bg);
   }
   @media (prefers-reduced-motion: reduce) {
     & .cg-mural,
+    & .cg-mural img,
     & .cg-street {
       transition: none;
       --drag: 0px !important;
     }
   }
   & .cg-scene {
+    max-width: 1600px;
+    margin-inline: auto;
     position: relative;
     overflow: hidden;
   }
   & .cg-sign {
     position: absolute;
-    top: 5%;
+    top: 3.5%;
     min-height: 44px;
     left: -5px;
     background: #17523f;
@@ -499,7 +576,7 @@
   & .cg-loads svg {
     display: inline;
     vertical-align: middle;
-    width: 1.1em;
+    width: 1em;
   }
   & .cg-loads button span:last-child {
     display: block;
@@ -512,26 +589,6 @@
   }
 }
 [data-site="carson-guam"] {
-  & .cg-return::after {
-    content: "";
-    position: absolute;
-    left: -0.4%;
-    bottom: 9%;
-    width: 0.8%;
-    height: 96%;
-    background: linear-gradient(90deg, #2c2b26, #746450 24%, #b99770 60%, #66503e 62%, #362d22);
-    box-shadow: 2px 0 #24190950;
-  }
-
-  & .cg-return canvas {
-    position: absolute;
-    bottom: 0;
-    left: -1px;
-    width: 33.3334%;
-    height: auto;
-    min-height: 100%;
-    max-height: 112%;
-  }
   & nav[data-view="2"] + main h1 {
     font-size: clamp(3rem, 13vw, 6rem);
   }

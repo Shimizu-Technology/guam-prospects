@@ -16,7 +16,7 @@
   "imagery": {
     "hero": {
       "image": "street",
-      "sizes": "(max-width: 649px) 231vw, (max-width: 949px) 150vw, 103vw",
+      "sizes": "(width < 650px) min(285vw, 1500px), (width < 950px) 185vw, min(115vw, 1840px)",
       "alt": "An imagined view of Guerrero Street with 100, 102 and 104 painted across the walls."
     }
   },

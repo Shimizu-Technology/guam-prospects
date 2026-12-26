@@ -1,4 +1,4 @@
 {
-  "street": {"file":"street.png","kind":"photo","widths":[1200,1800,2172],"quality":54},
-  "loads": {"file":"loads.png","kind":"photo","widths":[660,1254],"quality":54}
+  "street": {"file":"revised/street.png","kind":"photo","widths":[960,1200,1500,1800,2172],"quality":54},
+  "loads": {"file":"revised/loads.png","kind":"photo","widths":[660,1254],"quality":54}
 }

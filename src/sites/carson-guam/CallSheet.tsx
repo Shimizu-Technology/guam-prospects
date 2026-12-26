@@ -32,14 +32,19 @@ export function CallSheet({
   const [preview, setPreview] = useState(false);
   const script = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const returning = useRef(false);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const returning = useRef<"back" | "edit" | null>(null);
 
   useEffect(() => {
     if (preview) {
-      returning.current = true;
+      returning.current = "back";
       script.current?.closest(".kit-panel-body")?.scrollTo(0, 0);
       script.current?.focus({ preventScroll: true });
-    } else if (returning.current) opener.current?.focus();
+    } else if (returning.current === "edit" && editor.current) {
+      editor.current.focus();
+      const end = editor.current.value.length;
+      editor.current.setSelectionRange(end, end);
+    } else if (returning.current === "back") opener.current?.focus();
   }, [preview]);
 
   const errors = {
@@ -91,7 +96,14 @@ export function CallSheet({
             <a className="kit-button" href={tel}>
               Call {phone}
             </a>
-            <button className="kit-button" data-quiet="" onClick={() => history.back()}>
+            <button
+              className="kit-button"
+              data-quiet=""
+              onClick={() => {
+                returning.current = "edit";
+                history.back();
+              }}
+            >
               Edit
             </button>
             <button className="kit-button" data-quiet="" onClick={close}>
@@ -106,6 +118,7 @@ export function CallSheet({
               {category ? "Item or question" : "Your question"} {category && <Counter value={words} />}
             </span>
             <textarea
+              ref={editor}
               rows={2}
               value={words}
               onChange={(e) => setWords(e.target.value)}
@@ -152,7 +165,7 @@ export function CallSheet({
           <label className="kit-field">
             <span>Phone or email for a reply</span>
             <input
-              autoComplete="email"
+              autoComplete="off"
               required
               value={reply}
               onChange={(e) => setReply(e.target.value)}

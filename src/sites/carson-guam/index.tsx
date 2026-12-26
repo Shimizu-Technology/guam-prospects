@@ -15,15 +15,13 @@ const stops = [
   { label: "What we haul", path: "/carson-guam/" },
   { label: "Ask", path: "/carson-guam/ask" },
   { label: "Address", path: "/carson-guam/address" },
-];
+] as const;
 const cargo = ["Fresh produce", "Refrigerated food", "Beverages", "Paper products"];
 
 const painting = getPrivateImage(site.slug, "street");
 const avif = painting?.srcSets.find((source) => source.type === "image/avif");
-// Repeat the first bay beyond the right edge so 104 can sit in the center.
-// Draw from the loaded image. A second img refetches on no-store previews.
-function Mural() {
-  const continuation = useRef<HTMLCanvasElement>(null);
+// Set srcset once, after sizes, so the home preload is reused on no-store previews.
+function Mural({ inner }: { inner: boolean }) {
   const ref = useRef<HTMLImageElement>(null);
   useLayoutEffect(() => {
     const img = ref.current;
@@ -32,29 +30,20 @@ function Mural() {
     else img.src = street;
   }, []);
   return (
-    <>
-      <img
-        ref={ref}
-        onLoad={(e) => {
-          const source = e.currentTarget;
-          continuation.current?.getContext("2d")?.drawImage(source, 0, 0, 2172, 724);
-        }}
-        alt=""
-        width={2172}
-        height={724}
-        fetchPriority="high"
-        sizes={site.imagery.hero.sizes}
-        onError={(e) => {
-          if (e.currentTarget.srcset) {
-            e.currentTarget.removeAttribute("srcset");
-            e.currentTarget.src = painting?.src ?? street;
-          }
-        }}
-      />
-      <div className="cg-return">
-        <canvas ref={continuation} width={724} height={724} />
-      </div>
-    </>
+    <img
+      ref={ref}
+      alt={site.imagery.hero.alt}
+      width={2172}
+      height={724}
+      fetchPriority="high"
+      sizes={inner ? "clamp(min(250vw, 1100px), 135.75vw, 2172px)" : site.imagery.hero.sizes}
+      onError={(e) => {
+        if (e.currentTarget.srcset) {
+          e.currentTarget.removeAttribute("srcset");
+          e.currentTarget.src = painting?.src ?? street;
+        }
+      }}
+    />
   );
 }
 
@@ -95,7 +84,6 @@ function Street({ index }: { index: number }) {
       <div className="cg-scene">
         <div
           className="cg-street"
-          aria-hidden="true"
           onPointerDown={(e) => {
             if (!e.isPrimary || e.button !== 0) return;
             start.current = e.clientX;
@@ -114,7 +102,9 @@ function Street({ index }: { index: number }) {
             if (Math.abs(dx) > 32) move(-Math.sign(dx));
             else if (Math.abs(dx) < 6) {
               const rect = e.currentTarget.firstElementChild!.getBoundingClientRect();
-              const hit = Math.floor((3 * (e.clientX - rect.left)) / rect.width) % 3;
+              // The two breaks in the painted facades are at x=576 and x=1160.
+              const x = ((e.clientX - rect.left) / rect.width) * 2172;
+              const hit = x < 576 ? 0 : x < 1160 ? 1 : 2;
               if (hit === index) document.getElementById("cg-stop")?.scrollIntoView();
               else move(hit - index);
             }
@@ -132,7 +122,7 @@ function Street({ index }: { index: number }) {
             data-drag={!!drag}
             style={{ "--drag": drag + "px" } as CSSProperties}
           >
-            <Mural />
+            <Mural inner={index > 0} />
           </div>
         </div>
         <Link to="/carson-guam/address" aria-label="Guerrero St address" className="cg-sign" data-view={index}>
@@ -272,15 +262,29 @@ function Address() {
   return (
     <div className="cg-intro">
       <div>
+        <p className="cg-company">{site.businessName}</p>
         <h1>100 · 102 · 104</h1>
         <p>Guerrero Street, Harmon, Guam</p>
       </div>
       <div>
         <p>Call first to ask if you can visit, and which building.</p>
-        <button className="cg-action" onClick={copy} aria-live="polite">
-          {status === "copied" ? "Address copied" : "Copy address"}
-          <Copy size={18} aria-hidden="true" />
-        </button>
+        <a
+          className="cg-map"
+          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open in Maps <ArrowUpRight size={18} aria-hidden="true" />
+        </a>
+        <div className="cg-options">
+          <a className="cg-action" href={tel} aria-label={`Call ${phone}`}>
+            <Phone size={18} aria-hidden="true" /> Call
+          </a>
+          <button className="cg-action" onClick={copy} aria-live="polite">
+            {status === "copied" ? "Address copied" : "Copy address"}
+            <Copy size={18} aria-hidden="true" />
+          </button>
+        </div>
         {status === "manual" && (
           <label className="kit-field cg-manual">
             <span>Use Copy on the selected address.</span>
@@ -299,7 +303,7 @@ export default function Carson() {
   const [item, setItem] = useState("");
   const [contact, remember] = useState({ business: "", reply: "" });
   useEffect(() => setAsk(null), [pathname]);
-  const next = stops[index + 1];
+  const next = stops[index + 1] ?? stops[0];
   return (
     <ConceptShell
       slug={site.slug}
@@ -308,16 +312,18 @@ export default function Carson() {
       title={stops[index]?.label ?? "Page not found"}
       header={
         <>
-          <header>
-            <Link className="cg-name" to="/carson-guam/">
-              Carson Guam
-            </Link>
+          <div className="cg-mast">
+            <header>
+              <Link className="cg-name" to="/carson-guam/">
+                Carson Guam
+              </Link>
+              <a className="cg-call" href={tel}>
+                <Phone size={20} fill="currentColor" aria-hidden="true" />
+                {phone}
+              </a>
+            </header>
             <p>Food wholesaler in Harmon, Guam</p>
-            <a className="cg-call" href={tel}>
-              <Phone size={20} fill="currentColor" aria-hidden="true" />
-              {phone}
-            </a>
-          </header>
+          </div>
           <Street index={index} />
         </>
       }
@@ -338,11 +344,9 @@ export default function Carson() {
         ) : (
           <h1>Page not found</h1>
         )}
-        {next && (
-          <Link className="cg-next" to={next.path}>
-            {next.label} <ArrowRight aria-hidden="true" />
-          </Link>
-        )}
+        <Link className="cg-next" to={next.path}>
+          {next.label} <ArrowRight aria-hidden="true" />
+        </Link>
       </section>
       {ask && <CallSheet request={ask} close={() => setAsk(null)} contact={contact} remember={remember} />}
     </ConceptShell>
