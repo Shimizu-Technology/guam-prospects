@@ -69,7 +69,7 @@ function pieces(typed: string): Piece[] {
       continue;
     }
     const mark = String.fromCodePoint(text.codePointAt(at) as number);
-    if (/[,;+&\n]/.test(mark) || (mark === "/" && /\p{L}/u.test(text[at - 1] ?? "") && /\p{L}/u.test(text[at + 1] ?? ""))) tokens.push({ word: "", start: at, end: at + 1, piece: { is: { is: "comma" }, words: [], text: mark, at } });
+    if (/[,;+&\n]/.test(mark) || (mark === "/" && /[\p{L}®™]/u.test(text[at - 1] ?? "") && /\p{L}/u.test(text[at + 1] ?? ""))) tokens.push({ word: "", start: at, end: at + 1, piece: { is: { is: "comma" }, words: [], text: mark, at } });
     // A question mark or a full stop can go. Any other mark means something.
     else if (!/[\s.?!’'"()/®™-]/.test(mark)) tokens.push({ word: "", start: at, end: at + mark.length, piece: { is: { is: "plain" }, words: [], text: mark, at } });
     at += mark.length;
@@ -154,16 +154,25 @@ function ruledOut(list: Piece[]): { out: Set<Piece>; by: Set<Piece> } {
     let at = pair ? i + 2 : i + 1;
     while (BETWEEN.test(said[at] ?? "")) at += 1;
     if (list[at] && NAMED(list[at] as Piece)) list.slice(i, at).forEach((p) => by.add(p));
+    // The "no" carries on through "A, B or C" and "A, B, C". "No brisket, ribeye 5 cases" wants the ribeye.
+    const run: number[] = [];
+    let joined = false;
     while (list[at] && NAMED(list[at] as Piece)) {
-      out.add(list[at] as Piece);
-      const next = at + 1 + Number(is("comma")(list[at + 1] ?? (list[at] as Piece)) && /^(?:or|and|nor)$/.test(said[at + 2] ?? ""));
-      // "No brisket, ribeye or tomahawk" is three things. "No brisket, ribeye" could be a choice of ribeye.
-      const listed = list.slice(at + 1).findIndex((p, j) => !(j % 2 ? NAMED(p) : is("comma")(p)));
-      const joined = is("comma")(list[next] ?? (list[at] as Piece)) && listed > 0 && /^(?:or|and|nor)$/.test(said[at + 1 + listed] ?? "");
-      if (!joined && !/^(?:or|and|nor)$/.test(said[next] ?? "")) break;
-      at = next + 1;
-      while (/^(?:no|not|nor|any|the)$/.test(said[at] ?? "")) by.add(list[at++] as Piece);
+      run.push(at);
+      let next = at + 1;
+      let word = false;
+      while (list[next] && (is("comma")(list[next] as Piece) || /^(?:or|and|nor|no|not|any|the)$/.test(said[next] ?? ""))) {
+        word ||= /^(?:or|and|nor|no|not)$/.test(said[next] ?? "");
+        next += 1;
+      }
+      if (next === at + 1 || !NAMED(list[next] ?? (list[i] as Piece))) break;
+      joined = word;
+      list.slice(at + 1, next).forEach((p) => is("comma")(p) || by.add(p));
+      at = next;
     }
+    const after = list[at + 1];
+    if (run.length > 1 && !joined && after && is("number", "unit", "for", "date")(after) && !/^(?:me|us)$/.test(said[at + 2] ?? "")) run.pop();
+    run.forEach((k) => out.add(list[k] as Piece));
   });
   return { out, by };
 }

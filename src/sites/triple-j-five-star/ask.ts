@@ -14,7 +14,7 @@ export interface Ask {
   suggest?: string;
   /** The question is ours, since they picked this without typing. */
   plain?: boolean;
-  /** An island or village they typed. It wins over the one they picked last time. */
+  /** An island or village they typed. It never changes one they've picked. The form points out the difference instead. */
   island?: Island | null;
 }
 
@@ -90,7 +90,7 @@ export class Drafts {
     const before = this.#kept.get(keyFor({ about, start: text, page }));
     // One they emptied when they took the item off has nothing in it to come back to.
     const fresh = !before || (before.off && !before.text.trim());
-    return { ...(fresh ? { about, near, start: text, text, ours: plain ? text : undefined, suggest, page, island: island ?? remembered() } : before), ...who };
+    return { ...(fresh ? { about, near, start: text, text, ours: plain ? text : undefined, suggest, page, island: remembered() ?? island ?? null } : before), ...who };
   }
   drop(draft: Draft) {
     this.#kept.delete(keyFor(draft));

@@ -89,7 +89,7 @@ for (const name of names) {
   for (const item of ITEMS) {
     if (item.id === idOf.get(name)) continue;
     const out = item.kind === "cut" ? item.said : item.short;
-    for (const query of [`${name}, no ${out}`, `${name} but not ${out}`, `${name} without ${out}`, `no ${out}, ${name}`, `${name}, omit ${out}`, `${name}, avoid ${out}`, `${name}, ${out}-free`, `${name}, keep the ${out} out`, `${name}, leave out ${out}`, `${name}, nothing with ${out}`]) {
+    for (const query of [`${name}, no ${out}`, `${name} but not ${out}`, `${name} without ${out}`, `no ${out}, just ${name}`, `no ${out}, 2 cases ${name}`, `${name}, omit ${out}`, `${name}, avoid ${out}`, `${name}, ${out}-free`, `${name}, keep the ${out} out`, `${name}, leave out ${out}`, `${name}, nothing with ${out}`]) {
       const a = ask("ruled out", query);
       if (!a.out.includes(item.id)) fail("ruled out", query, `${item.id} left out`, shows(a));
       if (!a.rows.some((row) => row.id === idOf.get(name))) fail("ruled out", query, `${idOf.get(name)} still listed`, shows(a));
@@ -100,6 +100,24 @@ for (const item of ITEMS) {
   const out = item.kind === "cut" ? item.said : item.short;
   for (const query of [`no ${out}`, `anything but ${out}`, `other than ${out}`, `2 cases of chicken, no ${out}`, `milk but not ${out}`, `bacon, not ${out}`, `steak, not ${out}`]) ask("ruled out", query);
 }
+
+/* "Fries, no Simplot": a brand they refuse isn't the closest thing to its own food. */
+const MADE = { simplot: ["fries", "hash browns"], pauls: ["milk", "uht milk"], "california-sunshine": ["milk", "fresh milk"], tyson: ["chicken", "nuggets"], dreyers: ["ice cream"], kraft: ["cheese", "mac and cheese"], hormel: ["spam", "bacon"], "hawaii-water": ["water", "bottled water"], pampangas: ["tocino", "longanisa"], saags: ["sausage"], nathans: ["hot dogs", "beef franks"], hereford: ["beef"], cab: ["beef", "steak"] };
+const refused = (query, ids) => {
+  const a = ask("refused", query);
+  const shown = ids.filter((id) => a.rows.some((row) => row.id === id));
+  if (shown.length > 0) fail("refused", query, `${shown.join(" and ")} left out`, shows(a));
+};
+for (const { id, short } of BRANDS) for (const food of MADE[id]) for (const query of [`${food}, no ${short}`, `${food} no ${short}`, `${food} (not ${short})`, `no ${short} ${food}`, `3 cases ${food}, no ${short}, for Friday`, `${food}, ${short}? no`, `${food}, stop ${short}`]) refused(query, [id]);
+/* "No A, B or C" is three things, however they're joined. */
+const called = (item) => (item.kind === "cut" ? item.said : item.short);
+ITEMS.forEach((one, i) => {
+  for (const [j, k] of [[1, 2], [3, 7], [5, 11]]) {
+    const trio = [one, ITEMS[(i + j) % ITEMS.length], ITEMS[(i + k) % ITEMS.length]];
+    const [a, b, c] = trio.map(called);
+    for (const query of [`no ${a}, ${b} or ${c}`, `no ${a}, ${b}, or ${c}`, `no ${a}, ${b} and ${c}`, `no ${a}, ${b}, ${c}`, `no ${a}/${b}/${c}`, `no ${a}, no ${b}, no ${c}`, `skip ${a}, ${b} & ${c}`]) refused(query, trio.map((t) => t.id));
+  }
+});
 
 /* ---------------------------------------------------------------- whole orders: nothing in one goes missing without being named */
 for (const name of names) {
