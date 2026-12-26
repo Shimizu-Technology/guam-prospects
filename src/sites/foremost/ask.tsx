@@ -13,6 +13,10 @@ const who = { business: "", reply: "" };
 const drafts = new Map<string, string>();
 /** Where they took the tapped item off, so reopening one doesn't bring it back. */
 const takenOff = new Set<string>();
+/** Where our plain question is in the box because they tapped Add. They can type the same words, and those stay. */
+const added = new Set<string>();
+/** What Remove cut, and what it left, so Put back restores it exactly if nothing changed in between. */
+const cut = new Map<string, { before: string; after: string }>();
 
 /** One question about one thing. The place decides which office gets it, and the message says so. */
 function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry; onClose: () => void }) {
@@ -60,32 +64,45 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
 
   // Our plain question says "this", so it's only offered with the item it's about.
   const suggest = off ? undefined : inquiry.suggest;
+  const endsWithOurs = (value: string) => inquiry.suggest !== undefined && (value === inquiry.suggest || value.endsWith(`\n${inquiry.suggest}`));
   function takeOff(next: boolean) {
     setOff(next);
     if (next) {
       takenOff.add(request);
-      const ours = inquiry.suggest ?? inquiry.question;
-      // It leaves with the item too. The buyer's own words never do.
-      if (ours && (text === ours || text.endsWith(`\n${ours}`))) write(text.slice(0, -ours.length).trimEnd());
+      // Ours leaves with the item. The buyer's own words never do, even when they're the same.
+      if (inquiry.suggest && endsWithOurs(text) && (inquiry.ours || added.has(request))) {
+        const after = text.slice(0, -inquiry.suggest.length).trimEnd();
+        cut.set(request, { before: text, after });
+        write(after);
+      }
     } else {
       takenOff.delete(request);
-      // Typed nothing, and the box is empty: it opens the way it did the first time.
-      if (!text.trim() && !inquiry.suggest) write(inquiry.question);
+      const gone = cut.get(request);
+      cut.delete(request);
+      if (gone?.after === text) {
+        write(gone.before);
+        added.add(request);
+      }
     }
     // The button they tapped is gone, so the next thing to do is the box.
     box.current?.focus();
   }
   function write(value: string) {
+    if (!endsWithOurs(value)) added.delete(request);
     const now = placesIn(value);
     if (now.length > 0 && listed(now.map((i) => i.name)) !== listed(inText.map((i) => i.name))) setPicked(null);
     setText(value);
     drafts.set(request, value);
   }
+  /** Kept as they type, so Back before the preview doesn't lose it. */
+  function remember(next: Partial<typeof who>) {
+    Object.assign(who, next);
+    if (next.business !== undefined) setBusiness(next.business);
+    if (next.reply !== undefined) setReply(next.reply);
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    // Only a tapped spot or the menu saves a place. One read from their words is for this message.
-    Object.assign(who, { business, reply });
     setPreview(true);
   }
 
@@ -137,6 +154,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
                   id={picker}
                   value={placeId}
                   onChange={(e) => {
+                    // Only this menu or a tapped spot saves a place. One read from their words is for this message.
                     setPicked(e.target.value);
                     pickPlace(e.target.value);
                   }}
@@ -188,6 +206,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
               className="kit-suggest"
               onClick={() => {
                 write([text.trimEnd(), suggest].filter(Boolean).join("\n"));
+                added.add(request);
                 // The button goes once it's used, so the next thing to do is the box.
                 box.current?.focus();
               }}
@@ -198,11 +217,11 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
           <div className="kit-pair">
             <label className="kit-field">
               <span>Your business</span>
-              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => remember({ business: e.target.value })} />
             </label>
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => remember({ reply: e.target.value })} />
             </label>
           </div>
           <div className="kit-actions">

@@ -8,8 +8,10 @@ export interface Sheet {
   side: Side;
   /** What the box opens with: their words exactly as typed, or a plain question if they typed nothing. */
   question: string;
-  /** The plain question, offered under their words. It's never added for them. */
+  /** The plain question. It opens the box when they typed nothing, and is offered under their words when they did. */
   suggest?: string;
+  /** The box opened with our question, not theirs. */
+  ours?: boolean;
   /** The places the search named. One starts the place picker. */
   places?: Island[];
   /** The item they tapped. They can take it off the message. */
@@ -49,7 +51,7 @@ function plainQuestion(p: Product): string {
 }
 
 /** Their words are the question, always. With none, it's the plain one. */
-const boxWith = (typed: string, ours: string) => (typed ? { question: typed, suggest: ours } : { question: ours });
+const boxWith = (typed: string, ours: string) => (typed ? { question: typed, suggest: ours } : { question: ours, suggest: ours, ours: true });
 
 /** The plain question to offer when no item is picked. */
 export function plainFor(text: string): string {

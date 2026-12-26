@@ -17,7 +17,7 @@ import { answer, done, PRODUCTS, searchProducts } from "./load.mjs";
 import { leftTest, ruledTest, typedTest } from "./typed.mjs";
 import { dateTest, slipTest } from "./slips.mjs";
 import { pairTest, useTest } from "./uses.mjs";
-import { longTest, outTest, placeTest } from "./orders.mjs";
+import { longTest, noTest, outTest, placeTest } from "./orders.mjs";
 
 const file = new URL("searches.json", import.meta.url);
 const cases = JSON.parse(readFileSync(file, "utf8"));
@@ -81,4 +81,4 @@ for (const want of cases) {
 }
 console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
 const notTyped = typedTest([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
-await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + placeTest() + outTest() + longTest());
+await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + placeTest() + outTest() + noTest() + longTest());

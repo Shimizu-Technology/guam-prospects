@@ -72,6 +72,43 @@ export function outTest() {
   return wrong;
 }
 
+/** Ways of ruling out X. It's never a row after any of them, whether we can read it (the rest is shown) or can't (nothing is, and Ask is offered). */
+const NO_X = ["no X", "no X for me", "without X for us", "w/o X", "drinks minus X", "drinks except X", "drinks other than X", "drinks apart from X", "drinks besides X", "drinks aside from X", "drinks, not X", "drinks sans X", "anything but X", "all your drinks but X", "drinks -X", "drinks 🚫 X", "nix the X", "ditch the X", "drinks, drop the X", "drinks, forget the X", "drinks, lose the X", "get rid of the X", "leave the X out", "leave X behind", "skip X please", "please don't send X", "don't want X", "we can't have X", "never X", "none of the X", "hates X", "stop sending X", "remove X", "X is banned", "X is off the list", "X is a no go", "X excluded", "X not wanted", "X? no thanks", "neither milk nor X", "drinks rather than X", "replace X with milk", "milk instead of X", "makes him sick, X", "he's allergic to X", "walang X", "ayaw ko ng X", "sick of X", "no longer want X", "drinks, with the exception of X", "any drink bar X", "nobody here drinks X", "X upsets my stomach", "X gives my son hives", "we have plenty of X", "3 cases milk (no X), 2 cases Quench 6 L"];
+/** One slip in what they ruled out. */
+const SLIPS = [["ice cream no strawbery", /strawberry/], ["ice cream no choclate for us", /chocolate|rocky|mint/], ["ice cream without vannila or strawbery for me", /vanilla|strawberry/], ["fanta no ornge", /orange/], ["milk without whol", /whole/], ["soda, no sprtie or cherri coke for us", /sprite|cherry/], ["coke no diett", /diet/], ["iced coffee no moca or vanila for me", /mocha|vanilla/], ["2 cases fanta (no ornge), 3 cases coke", /orange/], ["2 cases coke cans (no diet), 3 cases sprite", /diet/], ["5 tubs ice cream (no strawbery), 2 cases whole milk", /strawberry/], ["water, no dasni", /dasani/], ["soda, no fanta, sprite, or barqs", /fanta|sprite|barqs/], ["soda, no fanta/sprite", /fanta|sprite/], ["soda (no sprite, fanta)", /fanta|sprite/], ["soda, no fanta sprite barqs", /fanta|sprite|barqs/]];
+/** A "no" that rules nothing out, so the rows stay. */
+const STILL = ["coke, no rush", "we have no more coke", "no more coke, need 5 cases", "no sprite left", "coke is out, need 5 cases", "out of coke", "do you not have sprite", "why don't you have sprite", "can't find quench", "not sure what size, coke syrup", "free delivery for milk", "caffeine free diet coke", "nothing but coke", "don't forget the coke", "drop the milk at our store", "do you have enough sprite for 300 people"];
+export function noTest() {
+  let wrong = 0;
+  let count = 0;
+  const ids = (typed) => [...searchProducts(typed).items, ...searchProducts(typed).close].map((p) => p.id);
+  const say = (typed, why) => {
+    wrong += 1;
+    if (wrong <= 60) console.log(`✗ ${typed}: ${why}`);
+  };
+  for (const [i, how] of NO_X.entries()) for (const [j, p] of PRODUCTS.entries()) {
+    // A quarter of the list for each wording, a different quarter each time.
+    if ((i + j) % 4 !== 0) continue;
+    const name = p.full ?? p.name;
+    // "Milk instead of milk" says nothing.
+    if (p.group === "milk" && /milk/.test(how)) continue;
+    const typed = how.replace("X", name);
+    count += 1;
+    if (ids(typed).includes(p.id)) say(typed, `${p.id} is still a row`);
+    if (ids(typed).length === 0 && !searchProducts(typed).say) say(typed, "nothing is shown, and nothing says why");
+  }
+  for (const [typed, out] of SLIPS) {
+    count += 1;
+    if (ids(typed).some((id) => out.test(id))) say(typed, `shows ${ids(typed).filter((id) => out.test(id))}`);
+  }
+  for (const typed of STILL) {
+    count += 1;
+    if (ids(typed).length === 0) say(typed, "shows nothing");
+  }
+  console.log(`${count} searches with a "no": ${wrong} wrong`);
+  return wrong;
+}
+
 /** A whole order, over 1,200 characters, with the words that matter at the end. */
 export const ORDER = `Hafa adai, please quote these for our store in Susupe for next week:
 ${["12 cases Coke cans", "6 cases Diet Coke cans", "4 cases Sprite cans", "3 cases Fanta Orange", "2 bibs 5 gal Coke syrup", "1 bib Diet Coke 2.5 gal", "10 cases Dasani", "5 cases Powerade Mountain Blast", "8 cases whole milk quarts", "8 cases 1% milk 250 mL", "6 tubs Banana Susana", "4 tubs Rocky Road", "3 cases Blend Mocha", "5 cases Quench 6 L", "1 CO2 tank", "4 dozen eggs"].join("\n")}

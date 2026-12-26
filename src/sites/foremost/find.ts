@@ -1,4 +1,4 @@
-import { dietRequest } from "../../kit/diet";
+import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { isCoke, PRODUCTS, type Product } from "./data";
 import { ISLANDS, type Island, type Side } from "./places";
@@ -274,12 +274,39 @@ const correct = (words: string) => words.split(" ").map(spell).join(" ");
 export const placesIn = (text: string) => takePlaces(ruleOut(phrases(correct(plain(text)))).rest).places;
 /** Every way of ruling something out, said one way: "don't want coke", "keep the dairy out", "Pepsi-free". */
 const LEAVE_OUT: [RegExp, string][] = [
+  [/\bnothing but\b/g, "only"],
   [/\b(?:dont|do not|doesnt|didnt|not|never) (?:really |even )?(?:want|need|like|send|include|bring|add|order|use|drink|give)(?: me| us)?\b/g, "no"],
-  [/\b(?:keep|leave|take|cut) (?:the |any |all )?([a-z]+(?: [a-z]+)?) (?:out|off)\b(?: of (?:it|this|them)\b)?/g, "no $1"],
-  [/\b(?:leave out|skip|omit|avoid|exclude|nothing (?:with|containing|that has))\b/g, "no"],
+  [/\b(?:keep|leave|take|cut) (?:the |any |all )?([a-z0-9.,]+(?: [a-z0-9.,]+){0,6}?) (?:out|off|behind)\b(?: of (?:it|this|them)\b)?(?! (?:front|back|at|by|on)\b)/g, "no $1"],
+  [/\b(?:replace|swap|switch) (?:out )?(?:the |my |our )?(.+?) (?:with|for)\b/g, "no $1 ,"],
+  [/\b(?:leave out|remove|pass on|quit|save for|less the|(?:with )?(?:the )?exceptions? of|skip|omit|avoid|exclud(?:e|ing)|excl|sans|nix|ditch|scratch|hates?|(?:aside|apart) from|get rid of|none of|sick of|tired of|stop (?:sending|ordering|buying|carrying|getting)|nothing (?:with|containing|that has)|nothing(?! (?:but|else|other|left|beats)\b))\b/g, "no"],
+  // "Don't forget the Coke" and "drop the milk at our store" are asking for them.
+  [/(?<!\b(?:dont|not|never) )\b(?:drop|lose|forget|cancel) (?:the |about the )(?!.*\b(?:at|to|off|by)\b)/g, "no "],
+  // "All your soda but Fanta".
+  [/^((?:.* )?(?:all|any|every|everything|anything)\b.*?),? (?:but|bar|save) (?!no\b|not\b|i\b|we\b|only\b|also\b|just\b)/g, "$1 no "],
   // "Hold 5 cases for me" is asking for them.
   [/\bhold (?:the )?(?!(?:\d|the|on|it|for|a|some|my|our|until)\b)(?!.*\b(?:for (?:me|us|pick ?up)|until|till)\b)/g, "no "],
 ];
+/** "We have no more Coke", "no Sprite left" and "Coke is out, need 5 cases" are asking for it. "No more Coke" alone isn't. "No caffeine" is a name here, and a machine "not working" is a repair. */
+const WANTS_MORE = /\b(?:need|order|send|until|than)\b/i;
+const runningOut = (text: string) => {
+  const only = text.replace(/\bnothing but\b/gi, "only").replace(/\b(?:no|without|zero) caffeine\b/gi, "caffeine free").replace(/\b(?:not|isn[’']?t|doesn[’']?t|won[’']?t) work(?:ing)?\b/gi, " ");
+  const more = /^\s*no more\b/i.test(text) && !WANTS_MORE.test(text) && !/\bleft\b/i.test(text) ? only : only.replace(/\bno more\b/gi, " ");
+  const left = more.replace(/\bno\b(?=(?: \S+){0,4} left\b)/gi, " ");
+  return WANTS_MORE.test(left) ? left.replace(/\b(is|are|were|was|all) out\b(?! of)/gi, "$1") : left;
+};
+/** Ways of saying no that the kit's last check doesn't know yet. */
+const OFF = /\b(?:is|are) off (?:the|our|my) \w+|\b(?:no longer|nashi|nuki|fed up with|hard pass|had enough|(?<!you )have enough|too much|plenty|enough already|nobody|no ?one|upsets?|stomach|hives|gross|yuck|reacts?|reaction)\b/i;
+/** Marks that say no, and lists after a "no": "soda 🚫 Sprite", "soda -sprite", "no Fanta/Sprite", "(no Sprite, Fanta)" and "no Fanta, Sprite or Barq's" leave out all of them. */
+const NO_LIST = "(?:no|not|without|minus|skip|except|hold|avoid)\\b";
+const orList = (s: string) => s.replace(/\s*[/,]\s*(?:(?:or|and|nor)\b\s*)?/g, " or ");
+const spellOut = (text: string) =>
+  (/\n|\d.* [-!][a-z]/i.test(text) ? text : text.replace(/(?<=[a-z] )[-!](?=[a-z])/gi, "no "))
+    // "I don't drink Coke. Sprite?" ends the "no" at the full stop.
+    .replace(new RegExp(`((?:\\b${NO_LIST}|n[’']?t\\b) [a-z][^.!?:;\\n]*)[.!?:;]+ (?=[a-z])`, "gi"), "$1, ")
+    .replace(/[🚫❌✖⛔👎]\uFE0F?/gu, " no ")
+    .replace(new RegExp(`\\(${NO_LIST}[^()\\d]*\\)`, "gi"), orList)
+    .replace(new RegExp(`\\b${NO_LIST} [a-z'’ ]+(?:/[a-z'’]+)+`, "gi"), orList)
+    .replace(new RegExp(`\\b${NO_LIST} [a-z'’]+(?: [a-z'’]+)?(?:, ?[a-z'’]+(?: [a-z'’]+)?)*,? (?:or|nor) `, "gi"), orList);
 const leaveOut = (line: string) => LEAVE_OUT.reduce((s, [from, to]) => s.replace(from, to), line);
 
 /** Stands in for another company's brand while the rest of a search is read. */
@@ -495,17 +522,20 @@ const SENT = /^(.*?) , ?(?:please )?(?:deliver(?:y|ed)?|ship(?:ped)?|send|sent) 
 /** "not", then what it rules out: "no Tyson", "but not the diet one", "anything but cherry". */
 const NOT = /^(?:no|not|nor|without|except|excluding|besides|minus|anything but|everything but|all but|instead of|rather than|other than)$/;
 /** What they ruled out never picks a row, and never is one. */
-function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean; kinds: string[] } {
+function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean; kinds: string[]; unread: string[] } {
   const words = leaveOut(line).split(" ");
   const rest: string[] = [];
   const gone = new Set<Product>();
   const kinds = new Set<string>();
+  /** What they ruled out that isn't on our list, or that we can't read. */
+  const unread: string[] = [];
   const isName = (w = "") => w === RIVAL || read(w).names.length + read(w).cats.length > 0;
+  const isForm = (w = "") => read(w).forms.length > 0;
   let ruled = false;
   for (let i = 0; i < words.length; ) {
     const size = NOT.test(`${words[i]} ${words[i + 1] ?? ""}`) ? 2 : NOT.test(words[i] ?? "") ? 1 : 0;
     // "No more coke" and "do you not have Sprite" are asking for it.
-    const asking = size > 0 && (words[i + 1] === "more" || words.slice(i, i + 5).includes("left") || (words[i] === "not" && words[i - 1] === "you" && /^(?:have|carry|sell)$/.test(words[i + 1] ?? "")));
+    const asking = size > 0 && ((words[i + 1] === "more" && (i > 0 || WANTS_MORE.test(line))) || words.slice(i, i + 5).includes("left") || (words[i] === "not" && /^work/.test(words[i + 1] ?? "")) || (words[i] === "not" && words[i - 1] === "you" && /^(?:have|carry|sell)$/.test(words[i + 1] ?? "")));
     if (size === 0 || asking) {
       rest.push(words[i] ?? "");
       i += 1;
@@ -518,18 +548,28 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
     const more = () => /^(?:or|nor|and)$/.test(words[i] ?? "") && isName(words[i + 1]);
     do {
       if (more()) i += 1;
-      while (/^(?:the|any|a|an|for|from|by|in|of)$/.test(words[i] ?? "")) i += 1;
+      while (/^(?:the|any|all|a|an|for|from|by|in|of|more|your|my|our|that|those|this|these)$/.test(words[i] ?? "")) i += 1;
       const from = i;
       while (isName(words[i])) i += 1;
+      // "No fountain syrup" is all of it. "No Sprite cans, only syrup" is the cans.
+      if (i === from || /\b(?:only|just|instead)\b/.test(line)) while (isForm(words[i])) i += 1;
       if (i === from) while (/^[\d.]+$/.test(words[i] ?? "")) i += 1;
       if (i === from || /^[\d.]+$/.test(words[i - 1] ?? "")) i += 1;
-      const a = read(words.slice(from, i).join(" "));
-      if (nothing(a) || a.unknown.length > 0) continue;
+      const what = words.slice(from, i).join(" ");
+      const a = read(what);
+      if (nothing(a) || a.unknown.length > 0) {
+        if (!what.includes(RIVAL) && takePlaces(what).places.length === 0 && saysNo(`no ${words.slice(from, i + 1).join(" ")}`)) unread.push(what);
+        continue;
+      }
       if (a.names.length > 0) for (const cat of a.cats) kinds.add(cat);
-      for (const e of LIST) if (a.names.every((w) => e.words.has(w)) && a.cats.every((c) => inCat(e, c)) && a.forms.every((f) => formFit(e, f) === "yes") && a.sizes.every((s) => sizeFit(e, s) === "yes")) gone.add(e.p);
+      const out = (a: Asked) => LIST.filter((e) => a.names.every((w) => e.words.has(w)) && a.cats.every((c) => inCat(e, c)) && a.forms.every((f) => formFit(e, f) === "yes" || (POUR.includes(f) && e.p.group === "fountain" && e.form !== "gas")) && a.sizes.every((s) => sizeFit(e, s) === "yes"));
+      // "No Fanta Sprite Barq's" is three things, not one with all three names.
+      const each = out(a).length > 0 ? out(a) : what.split(" ").map(read).filter((w) => !nothing(w)).flatMap(out);
+      if (each.length === 0) unread.push(what);
+      for (const e of each) gone.add(e.p);
     } while (more());
   }
-  return { rest: rest.join(" ").replace(/^(?:, |and )+/, "").trim(), gone: [...gone], ruled, kinds: [...kinds] };
+  return { rest: rest.join(" ").replace(/^(?:, |and )+/, "").trim(), gone: [...gone], ruled, kinds: [...kinds], unread };
 }
 
 /** A word nothing here used to find the rows: "for my party", "x2", "by Friday". Then the rows are only the closest. */
@@ -696,8 +736,15 @@ function against(p: Product, foods: string[], words: Set<string> | undefined): b
 let asked: { typed: string; found: Found } | null = null;
 /** The page, the inquiry and the preview ask about the same words, so the last answer is kept. */
 export function searchProducts(typed: string): Found {
-  if (asked?.typed !== typed) asked = { typed, found: findOrder(typed) ?? findNear(typed) };
+  if (asked?.typed !== typed) asked = { typed, found: sure(typed, findOrder(typed) ?? findNear(typed)) };
   return asked.found;
+}
+/** The last check: they ruled something out in words we can't read, so no item is shown. It might be the one. */
+function sure(typed: string, f: Found): Found {
+  // Nothing is left once it's out, or it can't be told from what is.
+  if (!firstOf(f)) return f.kind === "none" && !f.say && f.gone.length > 0 ? { ...f, say: CANT_TELL } : f;
+  if (!ask(typed.trim()).unsure) return f;
+  return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, say: CANT_TELL, named: sideOf(f) };
 }
 
 const AMOUNTS = /\b(?:\d+|an?|one|two|three|four|five|six|ten)\s?(?:cases?|cs|ctns?|cartons?|box(?:es)?|bx|bags?|bibs?|packs?|pallets?|bottles?|cans?|tubs?|jugs?|tanks?)\b/gi;
@@ -746,14 +793,14 @@ function findNear(typed: string): Found {
 
 /** What a text asks for, and what it rules out, before anything is looked up. */
 function ask(text: string) {
-  const undated = text.replace(DATES, " ").replace(RANGE, " ").replace(/\b([a-z’']+)-free\b/gi, (all, word: string) => (read(phrases(plain(word))).names.length > 0 && !/^(?:sugar|milk)$/i.test(word) ? `no ${word}` : all));
+  const undated = spellOut(text).replace(DATES, " ").replace(RANGE, " ").replace(/\b([a-z’']+)-free\b/gi, (all, word: string) => (read(phrases(plain(word))).names.length > 0 && !/^(?:sugar|milk)$/i.test(word) ? `no ${word}` : all));
   const uncrowded = plain(undated);
   const raw = uncrowded.replace(CROWD, " ").replace(/\s+/g, " ").trim();
   // Our own things that hide a rival's word, like Mountain Blast, are settled by an exact match below.
   const others = [...RIVALS, ...SISTERS];
   const rival = brandIn(raw, false, others) ?? brandIn(correct(raw), false, others) ?? brandIn(raw.split(" ").map((w) => (BRANDS.includes(spell(w)) ? spell(w) : w)).join(" "), true, others);
   const spelled = correct(rival?.marked ?? raw);
-  const { rest, gone, ruled, kinds } = ruleOut(phrases(spelled));
+  const { rest, gone, ruled, kinds, unread } = ruleOut(phrases(spelled));
   const { places, rest: named } = takePlaces(rest);
   // "No whole milk" and nothing else is still about milk.
   const query = kinds.length > 0 && !named.split(" ").some((w) => w.length > 1 && !FILLER.has(w)) ? kinds.join(" ") : named;
@@ -762,6 +809,8 @@ function ask(text: string) {
   const foods = need ? [...need.foods.map(single), ...(/\bvegan\b|\bplant[ -]based\b/i.test(text) ? ["vegan"] : []), ...(/\bgluten\b|\bgf\b|\bceliac\b/i.test(text) ? ["gluten"] : [])] : [];
   return {
     raw, rival, others, spelled, rest: query === named ? rest : query, gone, ruled, places, query, sugar, foods,
+    // "Pepsi-free" is everything here.
+    unsure: unsure(rival ? text.replace(/\b([a-z’']+)[- ]free\b/gi, (all, word: string) => (brandIn(plain(word), false, others) ? " " : all)) : text, rest, ruled, unread.filter((what) => !what.split(" ").some((w) => DIET_WORD.test(w) || foods.some((food) => food === single(w) || slips(food, single(w)) < 3))), Boolean(need), foods),
     far: places.length === 0 && FAR_AWAY.test(spelled),
     kind: need?.kind,
     need: Boolean(need) || sugar,
@@ -769,6 +818,13 @@ function ask(text: string) {
     against: (p: Product) => Boolean(need) && need?.kind !== "contents" && !isHalal(text) && against(p, foods, LIST.find((e) => e.p === p)?.words),
     cut: undated !== text || raw !== uncrowded || ruled || UNREAD.test(text),
   };
+}
+/** A "no" is left that neither reader could place. */
+function unsure(text: string, rest: string, ruled: boolean, unread: string[], need: boolean, foods: string[]): boolean {
+  if (unread.length > 0) return true;
+  // "Allergic to Fanta": the kit knows no food in that, so nothing says which item to leave out.
+  if (need) return foods.length === 0 && /\ballerg(?:ic|y|ies)\b|\b(?:sick|ill|itch\w*|hives|rash\w*|swell\w*|stomach|headaches?|migraines?)\b/i.test(text);
+  return OFF.test(text) || saysNo(runningOut(text), PRODUCT_NAMES) && (!ruled || saysNo(runningOut(rest)));
 }
 /** "Is the milk halal" names the milk as the thing to check, not the thing to leave out. */
 const isHalal = (text: string) => /\b(?:halal|haram|kosher)\b/i.test(text) && !/allerg|intoleran|\bfree\b|vegan/i.test(text);
@@ -800,7 +856,7 @@ function find(typed: string): Found {
   const f: Found = kept && !nothing(read(kept)) && read(kept).names.length + read(kept).cats.length > 0 ? look(kept, { ...it, query: kept, rest: kept, cut: true }, out) : out;
   const rows = [...f.items, ...f.close];
   const byName = it.sugar && !/\b(?:diet|zero)\b/.test(kept);
-  const hidden = it.kind === "avoid" && it.foods.some((food) => /^(?:chocolate|cocoa)$/.test(food)) && rows.some((p) => ["ice-cream", "dairy", "coffee"].includes(p.group));
+  const hidden = it.kind !== "contents" && it.foods.some((food) => /^(?:chocolate|cocoa)$/.test(food)) && rows.some((p) => ["ice-cream", "dairy", "coffee"].includes(p.group));
   const close = byName || hidden ? [] : rows.filter((p) => !it.against(p));
   return { ...f, kind: close.length > 0 ? "close" : "none", items: [], close, sister: undefined, say: CANT_TELL, named: rows.length > 0 ? together(rows.map(sideOfItem)) : undefined };
 }

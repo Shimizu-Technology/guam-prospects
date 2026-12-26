@@ -34,7 +34,7 @@ export function typedTest(searches) {
       else if (!suggest) why = "no plain question to add";
       else if (!PRODUCTS.some((p) => p.id === what)) why = about.length > 0 ? "a row nobody tapped" : "";
       else if (about.some(([label]) => !LABELS.has(label)) || rowsOf(about) !== rowsOf(alone.about)) why = "a row came from their words";
-      else if (alone.question !== suggest || alone.suggest) why = "the plain question isn't what the box opens with alone";
+      else if (alone.question !== suggest || alone.suggest !== suggest) why = "the plain question isn't what the box opens with alone";
       if (!why) continue;
       wrong += 1;
       if (wrong <= 40) console.log(`✗ ${typed} → ${what}: ${why}`);
