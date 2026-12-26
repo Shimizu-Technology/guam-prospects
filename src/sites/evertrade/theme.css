@@ -3362,7 +3362,7 @@
       align-self: start;
       position: sticky;
       /* On a window too short for all of it, it stops at its last row instead of its first. */
-      top: min(16px, calc(100vh - 802px));
+      top: min(16px, calc(100vh - 796px));
       & button {
         display: flex;
         justify-content: space-between;
