@@ -130,6 +130,7 @@ function Footer({ phones }: { phones: boolean }) {
   );
 }
 
+const officeName = (island: Island) => (island === "cnmi" ? "Saipan and the Northern Marianas" : "Guam");
 const ISLANDS: { id: Island; name: string }[] = [
   { id: "guam", name: "Guam" },
   { id: "cnmi", name: "Saipan and the Northern Marianas" },
@@ -141,9 +142,15 @@ interface Office {
   saidThen?: string;
 }
 
+/** "Not Guam" isn't what "Guam" was, so an office picked for one is asked again for the other. */
+const saidAs = (place: Place | undefined) => place && `${place.no ? "not " : ""}${place.name}`;
+
+/** The office each draft was written for, so opening it for the other office can say so. */
+const writtenFor = new Map<string, Island>();
+
 /** The office this message goes to. A place in the message beats an office picked earlier, unless they picked it knowing that. */
 function officeFor({ island, saidThen }: Office, place: Place | undefined): Island | null {
-  if (!place || saidThen === place.name) return island;
+  if (!place || saidThen === saidAs(place)) return island;
   if (place.office === "either") return null;
   return island === null || island === place.office ? place.office : null;
 }
@@ -160,7 +167,13 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
   const contact = office ? { label: office.label, phone: office.phone.replace(" ", "\u00a0") } : { label: "The office you pick above" };
   // They named a place the kept choice doesn't cover, or pressed Preview without choosing.
   const unsure = !island && (picked.island !== null || place !== undefined);
-  const note = island || !(asked || unsure) ? "" : place ? `Your message says ${place.name}. Pick the office that should reply.` : "Pick the office that should reply.";
+  // Drafts are kept by their title and item, so one written for Guam can open under "Write to Saipan".
+  const draft = JSON.stringify([ask.title, ask.about, ask.question]);
+  const [wasFor] = useState(() => writtenFor.get(draft));
+  const [kept, setKept] = useState(false);
+  const moved = kept && wasFor && ask.island && wasFor !== ask.island ? `You started this message for ${officeName(wasFor)}.` : "";
+  const why = island || !(asked || unsure) ? "" : place ? `Your message ${place.no ? "mentions" : "says"} ${place.name}. Pick the office that should reply.` : "Pick the office that should reply.";
+  const note = [moved, why].filter(Boolean).join(" ");
 
   useLayoutEffect(() => {
     const place_ = document.createElement("div");
@@ -169,8 +182,12 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
     setSlot(place_);
     // A draft kept from earlier in the visit opens with its own words.
     if (box) setText(box.value);
+    setKept(Boolean(box && box.value !== ask.question && box.value.trim()));
     return () => place_.remove();
-  }, []);
+  }, [ask.question]);
+  useEffect(() => {
+    if (island && text.trim()) writtenFor.set(draft, island);
+  }, [draft, island, text]);
 
   const stop = useEffectEvent((e: Event) => {
     if (island) return;
@@ -199,14 +216,14 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
         if (e.target instanceof HTMLTextAreaElement) setText(e.target.value);
       }}
     >
-      <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} messageLabel="Question from the website:" contact={contact} onClose={onClose} />
+      <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} typed={ask.typed} messageLabel="Question from the website:" contact={contact} onClose={onClose} />
       {slot &&
         createPortal(
           <fieldset className="mbi-island" aria-describedby={note ? "mbi-island-note" : undefined}>
             <legend>Which office should reply?</legend>
             {ISLANDS.map(({ id, name }) => (
               <label key={id}>
-                <input type="radio" name="island" checked={island === id} onChange={() => onPick({ island: id, saidThen: place?.name })} />
+                <input type="radio" name="island" checked={island === id} onChange={() => onPick({ island: id, saidThen: saidAs(place) })} />
                 <span>{name}</span>
               </label>
             ))}

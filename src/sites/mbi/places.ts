@@ -1,3 +1,4 @@
+import { saysNo } from "../../kit/diet.ts";
 import { fold } from "../../kit/search.ts";
 import type { Island } from "./island";
 
@@ -27,8 +28,10 @@ const PLACE = new RegExp(
 export interface Place {
   /** The office for what they named. `either`: they named both, or somewhere else. */
   office: Island | "either";
-  /** The name as they typed it. */
+  /** The name, written the way a sign would. */
   name: string;
+  /** A "no" is in the same sentence, so it could be the office they don't want. Then `office` is `either`: they pick. */
+  no?: boolean;
 }
 
 /** Matches in the folded text and hands back the words as typed, which line up one for one. */
@@ -44,15 +47,36 @@ function named(text: string, names: string[]): string | undefined {
   return undefined;
 }
 
+/** "rota" is Rota, "cnmi" is CNMI. */
+const written = (name: string) =>
+  name
+    .split(" ")
+    .map((word) => (/^(?:cnmi|nmi|fsm)$/i.test(word) ? word.toUpperCase() : word.replace(/^\p{L}/u, (first) => first.toUpperCase())))
+    .join(" ");
+
+/** Any "no" at all. Wider than the kit's, because here a wrong yes sends the message to the wrong office. */
+const NO = /\b(?:no|not|dont|don['’]?t|do not|never|nor|neither|without|instead|rather than|except|excluding|avoid|skip|other than|anywhere but|anyone but|away from|stop|cancel|wrong|mistake|isn['’]?t|aren['’]?t|won['’]?t|can['’]?t|cannot|shouldn['’]?t|doesn['’]?t|didn['’]?t|wasn['’]?t|outside(?: of)?|beyond|used to|closed|moved from|left)\b/i;
+
 /** Where they say it's for. Undefined when they name no place. */
 export function placeIn(text: string): Place | undefined {
+  const place = whereIn(text);
+  if (!place) return undefined;
+  const beside = text.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => whereIn(sentence));
+  const no = beside.some((sentence) => NO.test(sentence) || saysNo(sentence));
+  return { ...place, name: written(place.name), ...(no && { office: "either" as const, no }) };
+}
+function whereIn(typed: string): Place | undefined {
+  // "Guam-style corned beef" is a dish.
+  const text = typed.replace(/[\p{L}ñå]+[-‐ ]style\b/giu, " ");
   const zip = (island: Island) => ZIP.find(([pattern, id]) => id === island && pattern.test(text))?.[0].exec(text)?.[0];
+  const other = named(text, ELSEWHERE);
   const guam = named(text, NAMES.guam) ?? zip("guam");
   const cnmi = named(text, NAMES.cnmi) ?? zip("cnmi");
-  if (guam && cnmi) return { office: "either", name: `${guam} and ${cnmi}` };
+  if (guam && cnmi) return { office: "either", name: `${written(guam)} and ${written(cnmi)}` };
+  // "From Guam to Palau", "Palau store, via Saipan": which office is theirs to say.
+  if (other && (guam || cnmi)) return { office: "either", name: other };
   if (guam) return { office: "guam", name: guam };
   if (cnmi) return { office: "cnmi", name: cnmi };
-  const other = named(text, ELSEWHERE);
   return other ? { office: "either", name: other } : undefined;
 }
 

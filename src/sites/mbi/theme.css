@@ -399,10 +399,10 @@
     letter-spacing: -0.022em;
   }
   .mbi-wall > p {
-    top: calc(var(--head) + 26.4vw);
+    top: calc(var(--head) + 25.6vw);
     font-size: clamp(1rem, 4.1vw, 1.5rem);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1.17;
   }
   .mbi-hours {
     display: grid;
@@ -803,6 +803,9 @@
   .mbi-list-note:empty {
     display: none;
   }
+  .mbi-list-note > .mbi-button {
+    margin-top: 12px;
+  }
   .mbi-ask-typed {
     margin-top: 16px;
   }
@@ -1047,6 +1050,23 @@
     }
     .mbi-ways b {
       font-size: 1.0625rem;
+    }
+    /* While they search, the hours fold into one row that slides, so the first result is on the first screen. */
+    .mbi-range .mbi-band {
+      height: 70px;
+    }
+    .mbi-ways[data-folded] .mbi-hours {
+      display: flex;
+      margin-inline: calc(var(--side) * -1);
+      padding-inline: calc(var(--side) - 10px);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    .mbi-ways[data-folded] .mbi-hours button {
+      flex: none;
+      padding-inline: 10px;
+      scroll-margin-inline: 40px;
     }
     .mbi-apron {
       position: relative;
@@ -1319,6 +1339,10 @@
       grid-template-columns: minmax(200px, 0.32fr) 1fr;
       gap: 32px;
       margin-top: 44px;
+    }
+    /* Under the rows it opens, not under their heading. */
+    .mbi-more {
+      margin-left: calc(max(200px, (100% - 32px) * 0.2424) + 32px);
     }
     .mbi-list-group > :is(h2, h3) {
       padding-top: 10px;

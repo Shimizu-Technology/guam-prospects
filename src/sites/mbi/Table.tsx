@@ -106,9 +106,22 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     return () => cancelAnimationFrame(frame);
   }, [hour, here, dragging, still, moveTo]);
 
-  function follow(e: PointerEvent<HTMLDivElement>) {
+  // A finger that lands on the window may be scrolling the page. It drags the sun after 8 px sideways, or picks an hour with a clean tap.
+  const finger = useRef<{ x: number; y: number } | null>(null);
+  const timeUnder = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    const asked = timeAt((e.clientX - box.left) / box.width, picture);
+    return timeAt((e.clientX - box.left) / box.width, picture);
+  };
+  function take(e: PointerEvent<HTMLDivElement>) {
+    finger.current = null;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging(true);
+    setGliding(false);
+    setTouched(true);
+    follow(e);
+  }
+  function follow(e: PointerEvent<HTMLDivElement>) {
+    const asked = timeUnder(e);
     onHour(Math.round(asked));
     // The sun waits at the last painting that has arrived.
     const next = Math.min(ready.at(-1) ?? hour, Math.max(ready[0] ?? hour, asked));
@@ -152,7 +165,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
         className="mbi-window"
         role="slider"
         tabIndex={0}
-        aria-label="Time of day. Moves the sun"
+        aria-label="Time of day"
         aria-valuemin={0}
         aria-valuemax={LAST}
         aria-valuenow={hour}
@@ -161,16 +174,31 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
         style={paneStyle(picture)}
         onKeyDown={step}
         onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          setDragging(true);
-          setGliding(false);
-          setTouched(true);
-          follow(e);
+          if (e.button !== 0 || !e.isPrimary) return;
+          if (e.pointerType === "mouse") take(e);
+          else finger.current = { x: e.clientX, y: e.clientY };
         }}
-        onPointerMove={(e) => dragging && follow(e)}
-        onPointerUp={() => setDragging(false)}
-        onPointerCancel={() => setDragging(false)}
+        onPointerMove={(e) => {
+          if (dragging) return follow(e);
+          const from = finger.current;
+          if (!from) return;
+          const across = Math.abs(e.clientX - from.x);
+          const down = Math.abs(e.clientY - from.y);
+          if (across >= 8 && across > down) take(e);
+          else if (down >= 8) finger.current = null;
+        }}
+        onPointerUp={(e) => {
+          if (finger.current) {
+            setTouched(true);
+            onHour(Math.round(timeUnder(e)));
+          }
+          finger.current = null;
+          setDragging(false);
+        }}
+        onPointerCancel={() => {
+          finger.current = null;
+          setDragging(false);
+        }}
       />
     </div>
   );

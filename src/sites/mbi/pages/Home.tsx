@@ -10,7 +10,7 @@ import { StillTable, Table, type Shown } from "../Table";
 const BRANDS: { name: string; what: string }[] = [
   { name: "Heinz", what: "Tomato ketchup and BBQ sauce" },
   { name: "Ox & Palm", what: "Corned beef" },
-  { name: "Fonterra", what: "Anchor Food Professionals butter and cream cheese" },
+  { name: "Fonterra", what: "Anchor butter, cream and milk, and Kāpiti cheese" },
   { name: "Nestlé", what: "Ice cream" },
   { name: "Colgate-Palmolive", what: "Toothpaste, dish liquid and hand wash" },
   { name: "Abbott Nutrition", what: "Infant formula and nutrition shakes" },
@@ -28,7 +28,8 @@ interface HomeProps {
 
 export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
   const ask = useAsk();
-  const showing = hourAt(scene.shown);
+  // The names are for the hour they asked for, at once. The light takes its own time.
+  const showing = hourAt(hour);
 
   return (
     <>
@@ -36,7 +37,7 @@ export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
         <Table hour={hour} onHour={onHour} onScene={onScene} />
         <div className="mbi-wall">
           <h1>From first bake to last mop.</h1>
-          <p>Wholesale food for hotels, restaurants and stores on Guam and in the Northern Marianas.</p>
+          <p>Wholesale food and cleaning supplies for hotels, restaurants and stores on Guam and in the Northern Marianas.</p>
           <div className="mbi-hours" role="group" aria-label="Pick an hour">
             {HOURS.map((h, i) => (
               <button key={h.id} type="button" aria-pressed={i === hour} onClick={() => onHour(i)}>
@@ -48,7 +49,7 @@ export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
         <div className="mbi-apron">
           <h2>
             {showing.name}
-            {scene.shown === now && <small> Now on Guam</small>}
+            {hour === now && <small> Now on Guam</small>}
           </h2>
           <ul key={showing.id}>
             {showing.on.map(({ id, label, x, by, also, kind }) => {

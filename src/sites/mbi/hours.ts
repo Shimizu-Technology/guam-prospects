@@ -6,6 +6,8 @@ export interface Product {
   group: string;
   brand: string;
   name: string;
+  /** Brand and name together, when they need their own wording. */
+  full?: string;
   kinds?: string[];
   pack?: string;
   /** What it is, in the words a buyer types, one of each. Never shown. */
@@ -44,7 +46,7 @@ export const HOURS: Hour[] = [
       { id: "anchor-food-professionals-lamination-butter-sheets-unsalted", label: "Butter sheets for croissants", x: 0.49, by: "Anchor Food Professionals" },
       { id: "anchor-whipping-cream", label: "Whipping cream", x: 0.79 },
     ],
-    picture: "Curls of butter on a slice of bread, a flaky croissant and a cup heaped with whipped cream under a lamp before dawn",
+    picture: "Curls of butter on a slice of bread, a flaky croissant on a plate and a cup heaped with whipped cream under a lamp before dawn",
     gist: "Butter, cream, baking",
     wall: "#744c00",
   },
@@ -54,8 +56,8 @@ export const HOURS: Hour[] = [
     time: "7 am",
     dark: false,
     on: [
-      { id: "quaker-old-fashioned-oats", label: "Old Fashioned oats", x: 0.313 },
-      { id: "sunkist-premium-juice", label: "Premium orange juice", x: 0.515, kind: "Orange" },
+      { id: "quaker-old-fashioned-oats", label: "Old Fashioned oats", x: 0.308 },
+      { id: "sunkist-premium-juice", label: "Premium orange juice", x: 0.523, kind: "Orange" },
       { id: "tasters-choice-instant-coffee", label: "Instant coffee", x: 0.8 },
     ],
     picture: "A red bowl of oatmeal with dried cranberries, a tall glass of orange juice among oranges, and cups of black coffee in low morning sun",
@@ -72,8 +74,8 @@ export const HOURS: Hour[] = [
       { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", x: 0.675, also: "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese" },
       { id: "heinz-tomato-ketchup", label: "Tomato ketchup", x: 0.886 },
     ],
-    picture: "A pepperoni pizza, a plate of spaghetti with hot dog slices and cubes of white cheese, and a small steel dish of ketchup at noon",
-    gist: "Pizza, pasta, ketchup, corned beef",
+    picture: "A pepperoni pizza, a plate of spaghetti with hot dog slices and cubes of white cheese, and a small dish of ketchup at noon",
+    gist: "Pizza, pasta, corned beef",
     wall: "#f3cf14",
   },
   {
@@ -96,7 +98,7 @@ export const HOURS: Hour[] = [
     time: "7 pm",
     dark: true,
     on: [
-      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.48 },
+      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.42 },
       { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.742 },
       { id: "drumstick-variety-pack", label: "Ice cream cones", x: 0.887 },
     ],
@@ -111,10 +113,10 @@ export const HOURS: Hour[] = [
     dark: true,
     on: [
       { id: "fabuloso-multi-purpose-cleaner", label: "Multi-purpose cleaner", x: 0.4 },
-      { id: "palmolive-dish-liquid", label: "Dish liquid", x: 0.537 },
-      { id: "dial-bar-soap", label: "Bar soap", x: 0.78 },
+      { id: "palmolive-dish-liquid", label: "Dish liquid", x: 0.562 },
+      { id: "dial-bar-soap", label: "Bar soap", x: 0.864 },
     ],
-    picture: "The table wiped down after closing: a purple jug of cleaner, green dish liquid, a blue jug of laundry detergent, a bar of soap and a folded yellow cloth by a lit lamp",
+    picture: "The table wiped down after closing: a purple jug of cleaner, green dish liquid, a bar of soap on a wooden rack and a folded yellow cloth by a lit lamp",
     gist: "Dish liquid, laundry, soap",
     wall: "#6e3e00",
   },

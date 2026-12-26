@@ -3,7 +3,7 @@ import { getPrivateImage, type PrivateImage } from "../../lib/privateAssets";
 
 /** The two pictures. The panes are where the window opens onto this live sky, in picture units. */
 export const PICTURES = {
-  phone: { w: 780, h: 1100, pane: { x: 95, y: 411, w: 590, h: 322 }, horizon: 668, table: 796, bars: [390], bar: 516, body: 34 },
+  phone: { w: 780, h: 1160, pane: { x: 95, y: 471, w: 590, h: 322 }, horizon: 728, table: 856, bars: [390], bar: 576, body: 34 },
   desktop: { w: 1600, h: 680, pane: { x: 554, y: 84, w: 890, h: 326 }, horizon: 345, table: 468, bars: [851, 1148], bar: 191, body: 32 },
 } as const;
 export type PictureName = keyof typeof PICTURES;
@@ -15,7 +15,7 @@ export function paneStyle(picture: PictureName): CSSProperties {
 
 /** Where "Drag the sun" is lettered at each hour: inside one pane, clear of the window bars and what stands in front. */
 export const HINTS: Record<PictureName, [x: number, y: number][]> = {
-  phone: [[240, 590], [242, 478], [290, 590], [530, 480], [540, 590], [488, 474]],
+  phone: [[240, 650], [242, 538], [290, 650], [530, 540], [540, 650], [488, 534]],
   desktop: [[708, 270], [742, 150], [968, 222], [940, 250], [1314, 262], [1246, 146]],
 };
 

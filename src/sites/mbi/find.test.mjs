@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { CASES } from "./find.cases.mjs";
+import { CASES, NEW_SEARCHES, NO_AGAIN } from "./find.cases.mjs";
 import { find, orderParts } from "./find.ts";
 import { askAbout, askFor, fullName } from "./message.ts";
 import { placeIn } from "./places.ts";
+import { has, list } from "./words.ts";
 
 const products = JSON.parse(fs.readFileSync(new URL("./products.json", import.meta.url), "utf8"));
 const ids = (list) => list.map((p) => p.id).sort();
@@ -89,7 +90,7 @@ test("everything they typed was understood, or the page says closest", () => {
 });
 
 test("needs and questions about MBI", () => {
-  for (const typed of ["halal chicken", "gluten-free pasta", "sugar free gum", "nut free chocolate", "vegan ice cream", "is the milk organic", "peanut allergy", "low fat milk without sugar", "kosher", "fish free", "no shellfish", "anything but shrimp", "alergic to eggs", "walang isda", "i dont eat pork", "pizza without pepperoni", "chocolate no nuts", "halaal beef", "does the chocolate have peanuts", "which chocolate has peanuts", "does the chocolate have nuts", "any nuts in the cookie sandwich", "is there peanut in the kit kat", "peanut free snacks for a school in Guam", "Milk for 40 kids, no nuts, severe peanut allergy", "lactose free milk", "dairy free creamer", "peanut allergy snacks", "kosher beef", "vegan butter", "no pork", "soy free", "egg free", "shellfish allergy"]) {
+  for (const typed of ["halal chicken", "gluten-free pasta", "sugar free gum", "nut free chocolate", "vegan ice cream", "is the milk organic", "peanut allergy", "low fat milk without sugar", "kosher", "fish free", "no shellfish", "anything but shrimp", "alergic to eggs", "walang isda", "i dont eat pork", "chocolate no nuts", "halaal beef", "does the chocolate have peanuts", "which chocolate has peanuts", "does the chocolate have nuts", "any nuts in the cookie sandwich", "is there peanut in the kit kat", "peanut free snacks for a school in Guam", "Milk for 40 kids, no nuts, severe peanut allergy", "lactose free milk", "dairy free creamer", "peanut allergy snacks", "kosher beef", "vegan butter", "no pork", "soy free", "egg free", "shellfish allergy"]) {
     const got = find(products, typed);
     assert.ok(got.untold && got.items.length + got.like.length === 0, typed);
   }
@@ -198,9 +199,7 @@ test("a food or a brand they ruled out never shows", () => {
     }
   }
   // Foods are the kit's to read: nothing is listed at all.
-  for (const out of ["dairy", "peanuts", "pork", "shellfish", "beef stew"]) for (const way of WAYS) for (const typed of [`snacks, ${way(out)}`, `snacks ${way(out)}`]) {
-    // The kit doesn't read a two-word food before "-free" yet.
-    if (/stew-free/.test(typed)) continue;
+  for (const out of ["dairy", "peanuts", "pork", "shellfish"]) for (const way of WAYS) for (const typed of [`snacks, ${way(out)}`, `snacks ${way(out)}`]) {
     const got = find(products, typed);
     if (got.items.length + got.like.length > 0 || !got.untold) shown.push(typed);
   }
@@ -272,4 +271,134 @@ test("what they do want still shows beside what they don't", () => {
   for (const typed of ["no rush on the ketchup", "ketchup, not today", "I can't find ketchup", "do you not have ketchup", "ketchup, no lids", "ketchup, no substitutions", "drop off ketchup at the dock"]) assert.ok(rows(typed).includes("Heinz"), typed);
   // A "no" we can't place lists nothing.
   for (const typed of ["Kleenex, not the blue ones", "shampoo not in the big bottle", "5 cases ketchup 2 cases butter. No substitutions and no peanuts"]) assert.ok(find(products, typed).untold, typed);
+});
+
+/* ---------- rounds 4 and 5: every search in the reviews ---------- */
+const shownFor = (typed) => {
+  const got = find(products, typed);
+  return [...got.items, ...got.like];
+};
+
+test("the reviews' searches: what they ruled out is gone, and the rest is there", () => {
+  const NESTLE = /^(?:nestle|drumstick)/;
+  for (const [typed, out, stays] of [
+    ["chips no lays, cheetos, or doritos", /^(?:lays|cheetos|doritos)/],
+    ["chips no Lay’s, Doritos or Cheetos", /^(?:lays|cheetos|doritos)/],
+    ["chips no lays, cheetos", /^(?:lays|cheetos)/, "doritos-nacho-cheese"],
+    ["chips no lays, cheetos, doritos", /^(?:lays|cheetos|doritos)/],
+    ["chips without lays, cheetos", /^(?:lays|cheetos)/, "doritos-nacho-cheese"],
+    ["chips except lays, cheetos", /^(?:lays|cheetos)/, "doritos-nacho-cheese"],
+    ["chips no lays no doritos", /^(?:lays|doritos)/, "cheetos-crunchy-flamin-hot"],
+    ["chips no lays no cheetos", /^(?:lays|cheetos)/, "doritos-nacho-cheese"],
+    ["chips not lays not cheetos", /^(?:lays|cheetos)/, "doritos-nacho-cheese"],
+    ["chips -lays -cheetos", /^(?:lays|cheetos)/, "doritos-nacho-cheese"],
+    ["chips, no Lay's, no Cheetos", /^(?:lays|cheetos)/, "doritos-nacho-cheese"],
+    ["chips -doritos", /^doritos/, "lays-potato-chips"],
+    ["chips non-lays", /^lays/, "doritos-nacho-cheese"],
+    ["tåya' doritos chips", /^doritos/],
+    ["taya doritos", /^doritos/],
+    ["Lay's yes, Doritos no", /^doritos/, "lays-potato-chips"],
+    ["chips no hot & spicy", /^cheetos/, "lays-potato-chips"],
+    ["2 cs lays, 3 cs cheetos, no doritos", /^doritos/, "lays-potato-chips"],
+    ["2 cs lays, 3 cs cheetos, no doritos", /^doritos/, "cheetos-crunchy-flamin-hot"],
+    ["chocolate, no Hershey's, Reese's or Cadbury", /^(?:hersheys|reeses|cadbury)/, "hawaiian-host-mango-dipped-chocolate"],
+    ["chocolate no hershey's, reese's, cadbury", /^(?:hersheys|reeses|cadbury)/, "hawaiian-host-mango-dipped-chocolate"],
+    ["chocolate no hershey no reeses no cadbury", /^(?:hersheys|reeses|cadbury)/, "hawaiian-host-mango-dipped-chocolate"],
+    ["ice cream no oreo, drumstick, or nestle", /^(?:oreo|drumstick|nestle)/, "magnolia-gold-label-ube-ice-cream"],
+    ["ice cream no nestle, drumstick, oreo", /^(?:oreo|drumstick|nestle)/, "magnolia-gold-label-ube-ice-cream"],
+    ["ice cream no nestle, no drumstick, no oreo", /^(?:oreo|drumstick|nestle)/, "magnolia-gold-label-ube-ice-cream"],
+    ["ice cream no nestlé", NESTLE, "magnolia-gold-label-ube-ice-cream"],
+    ["ice cream no Nestle", NESTLE, "magnolia-gold-label-ube-ice-cream"],
+    ["ice cream no ube", /ube/, "drumstick-variety-pack"],
+    ["chicken, no beef", /beef/, "poultry"],
+    ["cleaning no fabuloso, ajax, purex", /^(?:fabuloso|ajax|purex)/, "palmolive-dish-liquid"],
+    ["cleaning no fabuloso no ajax no purex", /^(?:fabuloso|ajax|purex)/, "palmolive-dish-liquid"],
+    ["soap no dial, palmolive", /^(?:dial|palmolive)/],
+    ["soap -dial", /^dial/, "palmolive-antibacterial-hand-wash-lime"],
+    ["body wash except dial, softsoap", /^(?:dial|softsoap)/, "irish-spring-charcoal-refresh-body-wash"],
+    ["shakes no ensure, glucerna", /^(?:ensure|glucerna)/, "pediasure-grow-gain-shake"],
+    ["butter not anchor", /^anchor/],
+    ["dairy no fonterra", /^(?:anchor|kapiti)/, "carnation-evaporated-milk"],
+    ["butter no fonterra", /^(?:anchor|kapiti)/],
+    ["cheese no fonterra", /^(?:anchor|kapiti)/],
+    ["everything but the butter", /butter-(?:sheets|unsalted)|spreadable/],
+  ]) {
+    const ids_ = shownFor(typed).map((p) => p.id);
+    assert.deepEqual(ids_.filter((id) => out.test(id)), [], typed);
+    if (stays) assert.ok(ids_.includes(stays), `${typed}: ${stays} is missing from ${ids_}`);
+    assert.ok(find(products, typed).left.length > 0, `${typed}: doesn't say what was left out`);
+    // Every order line is on a row or named.
+    assert.deepEqual(find(products, typed).missing, [], typed);
+  }
+  const brandsOf = (typed) => new Set(shownFor(typed).map((p) => p.brand));
+  assert.deepEqual([...brandsOf("Fonterra")].sort(), ["Anchor", "Anchor Food Professionals", "Kāpiti"]);
+  assert.deepEqual(find(products, "ice cream no ube").left, ["ube"]);
+  for (const [typed, id] of [["karne norte", "ox-palm-corned-beef"], ["nestle drumstick", "drumstick-variety-pack"], ["nestle coffee mate", "coffee-mate-powder-creamer"], ["piza", "digiorno-rising-crust-pizza-pepperoni"], ["bbq sause", "heinz-bbq-sauce-original-sweet-thick"], ["oj", "sunkist-premium-juice"]]) {
+    assert.ok(shownFor(typed).some((p) => p.id === id), `${typed}: ${ids(shownFor(typed))}`);
+  }
+  assert.ok(!shownFor("baboy").some((p) => /formula|baby/i.test(`${p.name} ${p.is}`)));
+  assert.equal(find(products, "min order").service, "contact");
+  assert.equal(shownFor("min order").length, 0);
+  assert.deepEqual([find(products, "nondairy creamer").untold, ids(shownFor("nondairy creamer"))], [find(products, "non-dairy creamer").untold, ids(shownFor("non-dairy creamer"))]);
+});
+
+const shows = (p) => list([p.brand, p.name, p.full ?? "", ...(p.kinds ?? [])].join(" ").replace("T.Grand", "tgrand"));
+const NAMES = [
+  ...[...new Set(products.map((p) => p.brand).filter(Boolean))].map((brand) => [brand, (p) => p.brand === brand]),
+  ...Object.entries({
+    Nestle: ["Nestlé", "Nestlé Toll House", "Drumstick"], "Hershey’s": ["Hershey's", "Reese's", "Cadbury"], Fonterra: ["Anchor", "Anchor Food Professionals", "Kāpiti"], "Frito-Lay": ["Lay's", "Doritos", "Cheetos"], Anchor: ["Anchor", "Anchor Food Professionals"],
+    "Colgate-Palmolive": ["Colgate", "Palmolive", "Ajax", "Softsoap", "Fabuloso", "Irish Spring"], Abbott: ["Ensure", "Glucerna", "Similac", "PediaSure"], Magnolia: ["Magnolia Gold Label"],
+  }).map(([name, brands]) => [name, (p) => brands.includes(p.brand)]),
+];
+const FLAVORS = [...new Set([...products.flatMap((p) => p.kinds ?? []), "ube", "strawberry", "vanilla", "chocolate", "mango", "matcha", "caramel", "lemon", "apple", "orange", "pepperoni", "spicy", "truffle", "nori", "oolong", "cinnamon", "lavender"])]
+  // "Milk chocolate" isn't chocolate milk, though a row prints both words.
+  .filter((name) => name !== "Milk Chocolate")
+  .map((name) => [name, (p) => has(shows(p), list(name))]);
+
+test("no brand, family or flavor gets past a “no”, one at a time or three in a row", () => {
+  const ONE = [(a) => `no ${a}`, (a) => `-${a}`, (a) => `non-${a}`, (a) => `not ${a}`, (a) => `except ${a}`, (a) => `tåya' ${a}`];
+  const MANY = [(a, b, c) => `no ${a}, ${b} or ${c}`, (a, b, c) => `no ${a}, ${b}, ${c}`, (a, b) => `except ${a}, ${b}`, (a, b, c) => `no ${a} no ${b} no ${c}`, (a, b, c) => `-${a} -${b} -${c}`, (a, b, c) => `not ${a} & ${b} and ${c}`, (a, b, c) => `no ${a}/${b}/${c}`];
+  const shown = [];
+  // An hour only narrows these rows, so what's true here is true at every hour.
+  const check = (typed, ruledOut) => {
+    if (shownFor(typed).some((p) => ruledOut.some(([, is]) => is(p)))) shown.push(typed);
+  };
+  for (const pool of [NAMES, FLAVORS]) for (const [i, x] of pool.entries()) {
+    for (const [k, way] of ONE.entries()) check(`${k % 2 ? "what do you have, " : "chips, chocolate, ice cream, soap, juice, tea, milk "}${way(x[0])}`, [x]);
+    for (const [k, way] of MANY.entries()) {
+      const three = [x, pool[(i * 3 + k + 1) % pool.length], pool[(i * 5 + k * 2 + 2) % pool.length]].slice(0, way.length);
+      check(`what do you have, ${way(...three.map(([name]) => name))}`, three);
+    }
+  }
+  assert.deepEqual(shown, []);
+});
+
+test("a place beside a “no”, or beside another place, never picks an office", () => {
+  for (const typed of [
+    "Please do not route this to the Guam office", "Please do not send this to Saipan", "not Guam: butter", "Palau store, not Guam: butter", "no Guam, Palau store: butter", "outside Guam: butter", "shipping from Guam to Palau: ketchup", "for Palau via Guam: butter",
+    "not Tumon, deliver to Palau: butter", "from Guam to Chuuk: corned beef", "not Saipan: butter", "Palau store, not Saipan: butter", "shipping from Saipan to Palau: chips", "not CNMI: butter", "Palau store, not Guam, need butter", "not Guam, deliver to Palau",
+    "not Saipan, deliver to Palau", "don't deliver to Dededo", "never ship to Rota", "send it to our Garapan store instead of Tamuning", "Tinian, not Saipan", "we don't have a store in Hagåtña", "anywhere but Guam", "ketchup, but don’t call the Saipan number", "skip Tumon this week",
+    "we're no longer in Yigo", "our Agat store never got it", "instead of Garapan", "rather than Guam", "not for the Mangilao kitchen", "Please don't bill Saipan", "the Susupe store isn't open", "NOT GUAM",
+  ]) assert.ok([undefined, "either"].includes(placeIn(typed)?.office), `${typed}: ${placeIn(typed)?.office}`);
+  assert.equal(placeIn("Guam-style corned beef"), undefined);
+  assert.equal(placeIn("for rota")?.name, "Rota");
+  // A plain place still helps.
+  assert.equal(placeIn("10 cases for our store in Dededo")?.office, "guam");
+});
+
+test("no title says a brand twice", () => {
+  for (const p of products) {
+    const words = list(askAbout(p).title);
+    for (const word of list(p.brand)) assert.equal(words.filter((w) => w === word).length, list(p.name).includes(word) && !p.full && p.brand !== p.name ? words.filter((w) => w === word).length : 1, `${askAbout(p).title}`);
+  }
+  assert.equal(askAbout(products.find((p) => p.id === "reeses-everyday-reeses")).title, "Ask about Reese's peanut butter cups");
+});
+
+test("first tries, kept: 25 more ways to say no, and 60 searches", () => {
+  for (const [typed, out] of NO_AGAIN) assert.ok(!shownFor(typed).some((p) => out.test(p.id)), typed);
+  for (const [typed, id] of NEW_SEARCHES) {
+    const rows = shownFor(typed).map((p) => p.id);
+    if (id) assert.ok(rows.includes(id), `${typed}: ${rows}`);
+    else assert.deepEqual(rows, [], typed);
+  }
 });

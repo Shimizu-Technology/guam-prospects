@@ -10,11 +10,20 @@ export interface Ask {
   question: string;
   /** Our plain question. Under their words it's only offered. When the box opens with it, it leaves and comes back with the item. */
   suggest?: string;
+  /** The box opens with their own words, so Remove never takes them out. */
+  typed?: boolean;
   /** Set when the visitor has already said which office they want. */
   island?: Island;
 }
 
-export const fullName = (p: Product): string => (p.brand && p.brand !== p.name ? `${p.brand} ${p.name}` : p.name);
+export const fullName = (p: Product): string => p.full ?? (p.brand && p.brand !== p.name ? `${p.brand} ${p.name}` : p.name);
+
+/** Flavors in a row, but one size or shape or another: "1 L or small carton". */
+export const kindsOf = (p: Product): string => {
+  const kinds = p.kinds ?? [];
+  const shapes = kinds.length > 1 && kinds.every((kind) => /^(?:[\d.]+ ?\w+|(?:small |large )?(?:carton|bottle|can|cone|bar|cup|jar|tub))$/i.test(kind));
+  return shapes ? `${kinds.slice(0, -1).join(", ")} or ${kinds.at(-1)?.toLowerCase()}` : kinds.join(", ");
+};
 
 /** A size stays on one line: "8 fl oz", "170 g". */
 export const pack = (p: Product): string => (p.pack ?? "").replace(/(\d) (?=(?:fl|oz|g|kg|mL|L|pk|ct|pack|pieces|sticks|servings)\b)/g, "$1\u00a0").replace(/fl oz/g, "fl\u00a0oz").replace(/ × /g, "\u00a0×\u00a0");
@@ -36,7 +45,7 @@ export function askAbout(p: Product, found?: Pick<Found, "text" | "whole">, show
   const about: [string, string][] = [[typed && !found.whole ? "Closest item listed" : "Item", fullName(p)]];
   if (shown) about.push(["Kind", shown]);
   const title = `Ask about ${p.brand || p.name === "US beef" ? fullName(p) : p.name.toLowerCase()}`;
-  return { title, about, question: typed || standard(p), suggest: standard(p) };
+  return { title, about, question: typed || standard(p), suggest: standard(p), typed: Boolean(typed) };
 }
 
 /** Two things that go on one plate, in one question. */
@@ -50,5 +59,6 @@ export const askFor = ({ text, untold, service }: Pick<Found, "text" | "untold" 
   title: "Ask a question",
   about: [],
   question: text,
+  typed: true,
   suggest: untold ? "Can you check this for me?" : service ? "When can someone call me back?" : "Is this in stock, and what’s the price?",
 });

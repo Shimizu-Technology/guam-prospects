@@ -4,11 +4,11 @@ import { useAsk } from "../ask";
 import { find, type Found, type Service } from "../find";
 import { placeIn } from "../places";
 import { ADDRESS, CNMI, CNMI_MAIL, GUAM, HOURS, KINDS, PRODUCTS, type Product } from "../hours";
-import { askAbout, askFor, pack, type Ask } from "../message";
+import { askAbout, askFor, kindsOf, pack, type Ask } from "../message";
 import { Painting } from "../Painting";
 
 function Row({ product: p, found, ask }: { product: Product; found?: Found; ask: (ask: Ask) => void }) {
-  const detail = [p.kinds?.join(", "), pack(p)].filter(Boolean).join(" · ");
+  const detail = [kindsOf(p), pack(p)].filter(Boolean).join(" · ");
   return (
     <li>
       <button type="button" onClick={() => ask(askAbout(p, found))}>
@@ -76,9 +76,12 @@ const byRank = (products: Product[]) =>
     kind ? [{ kind, items: products.filter((p) => kind.groups.includes(p.group)) }] : [],
   );
 
+/** "Doritos", "Doritos and Lay's", "Doritos, Lay's and Cheetos". */
+const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join());
+
 const STOCK = "Stock changes, so ask if it’s in before you plan around it.";
-const POSTS = "from our past posts. Ask what’s in today";
-const EVERYTHING = `${PRODUCTS.length} listings ${POSTS}, or about anything else.`;
+const FROM = "listings from our company profile and past posts";
+const EVERYTHING = `${PRODUCTS.length} ${FROM}. Ask what’s in today.`;
 
 /** What MBI publishes about itself, for a search that asks about them and not about a product. */
 const ANSWERS: Record<Service, string> = {
@@ -191,14 +194,17 @@ export function RangePage() {
     else setParams({ hour: id });
   };
 
-  let status = hour ? `${hour.name}: ${items.length} listings ${POSTS}.` : EVERYTHING;
+  let status = hour ? `${hour.name}: ${items.length} ${FROM}. Ask what’s in today.` : EVERYTHING;
   if (found) {
     if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
     else if (items.length + like.length > 0) status = "These come closest. Your question goes as you typed it.";
     else if (within && found.items.length + found.like.length > 0) status = `None of these are listed under ${within.name}. Ask us.`;
     else if (found.service) status = "";
-    else status = found.untold ? "We can’t tell from here. Ask us." : "We couldn’t match that wording. Ask us.";
+    else if (found.untold) status = "We can’t tell from here. Ask us.";
+    else if (found.left.length > 0) status = "Nothing else on this list fits. Ask us.";
+    else status = found.known ? "That’s not on this list. Ask us, we may still have it." : "We couldn’t match that wording. Ask us.";
   }
+  const leftOut = found && found.left.length > 0 ? `We left out ${listed(found.left)}.` : "";
 
   // Nothing here is the thing itself, so asking comes before what's only close.
   const askFirst = found !== undefined && items.length === 0;
@@ -258,7 +264,7 @@ export function RangePage() {
           </div>
         </form>
       </search>
-      <div className="mbi-ways">
+      <div className="mbi-ways" data-folded={looked !== "" || undefined}>
         <div className="mbi-wrap">
           <div className="mbi-hours" role="group" aria-label="Show everything, or one hour of the day">
             <button type="button" aria-pressed={view === "all"} onClick={() => setParams(within ? { q: query } : {})}>
@@ -276,7 +282,12 @@ export function RangePage() {
       <div className="mbi-wrap mbi-list">
         {found?.service && <Answer service={found.service} text={looked} />}
         <div className="mbi-list-note" role="status">
-          {status && <p>{status}</p>}
+          {(leftOut || status) && <p>{[leftOut, status].filter(Boolean).join(" ")}</p>}
+          {!found && (
+            <button type="button" className="mbi-button" onClick={() => ask({ title: "Ask a question", about: [], question: "" })}>
+              Ask us
+            </button>
+          )}
           {found && found.missing.length > 0 && <p>Also in your question: {found.missing.join(", ")}.</p>}
         </div>
         {askFirst && askUs}
