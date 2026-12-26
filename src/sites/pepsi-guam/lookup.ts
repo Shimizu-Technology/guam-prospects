@@ -31,6 +31,8 @@ export interface Found {
   unsure: boolean;
   /** Why no row is offered: a change to an order, or a "no" we can't place. Without it, a need such as an allergy. */
   why?: "change" | "no";
+  /** With rows: they are taking one of our drinks off an order for these. */
+  change?: boolean;
   /** They asked what there is, so the page shows its whole list. */
   browse?: boolean;
   /** Where naming what was left out says less than what is left: "7UP and Pepsi cans". */
@@ -950,7 +952,7 @@ function search({ text, change, who }: Reworded, asTyped: string, marked: (all: 
   // Any part of an order with no row of its own is named, so nothing they asked for goes quiet.
   const answered = new Set(answers.flatMap((a) => a.matches.flatMap((m) => [...m.covered].map((i) => a.tokens[i]!))));
   const lost = parts.length > 1 ? parts.filter((part) => part.all.some((t, i) => t.t === "word" && !t.not && !t.no && kept.includes(t) && !CHAT.has(t.w) && !(t.w === "can" && /^(?:i|we|you|u)$/.test(part.all[i + 1]?.w ?? "")) && !(part.all.some((u) => u.not) && (AROUND.has(t.w) || t.w === "all"))) && !part.all.some((t) => answered.has(t)) && goods(part)).map((part) => inTheirSpelling(part.text, typed)).filter((part) => part !== "") : [];
-  const found: Found = { searched: true, exact, hits, beside, several, unsure: false, lost, without: leftOut(out, gone), showing: showing(out, gone, hits) };
+  const found: Found = { searched: true, exact, hits, beside, several, unsure: false, lost, without: leftOut(out, gone), showing: showing(out, gone, hits), change: change && out.some((thing) => PRODUCTS.some((p) => ruledOut(entryOf(p), [thing]))) };
   if (exact && !several) return found;
   if (hits.length === 0) {
     const theirs = anywhere(words, others);
