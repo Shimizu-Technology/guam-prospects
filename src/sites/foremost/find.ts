@@ -358,7 +358,7 @@ const ZERO_NAMED = /\b(?:coke|cola|sprite|powerade|vitamin ?water|body ?armou?r)
 const noneOf = (text: string) => {
   let none = false;
   const left = text.replace(/(^|[,;\n]) *([a-z’'][a-z’' ]*?) (0|zero)(?= *(?:[,;.\n]|$))/gi, (all, mark: string, what: string, n: string, at: number) => {
-    if (!/[1-9]/.test(text) || (n === "zero" && ZERO_NAMED.test(what)) || (!mark && !/[,;\n]\s*[a-z][^,;\n]*\d/i.test(text.slice(at + all.length)))) return all;
+    if (!/[1-9]/.test(text.replace(/co2/gi, "")) || (n.toLowerCase() === "zero" && ZERO_NAMED.test(what)) || (!mark && !/[,;\n]\s*[a-z][^,;\n]*\d/i.test(text.slice(at + all.length)))) return all;
     none = true;
     return `${mark} no ${what},`;
   });
