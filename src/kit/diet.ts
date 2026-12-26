@@ -1,6 +1,6 @@
 /**
  * Does this search ask to leave a food out, or whether a food is safe or allowed for someone?
- * "pork free", "no shellfish", "allergic to eggs", "halal beef", "walang baboy".
+ * "pork free", "no shellfish", "allergic to eggs", "halal beef", "walang baboy", 卵アレルギー, えびが食べられない.
  *
  * Run it before matching products. When it answers, list nothing except an item whose own source prints the claim,
  * show "We can't tell from here. Ask us.", and send the buyer's text exactly as typed.
@@ -9,9 +9,12 @@
  */
 
 export interface DietRequest {
-  /** "avoid": they named a food they don't want. "suitable": an allergy, a diet or a religious rule. */
-  kind: "avoid" | "suitable";
-  /** The foods they named, folded to lowercase and singular. Never list anything that is, or contains, one of these. */
+  /**
+   * "avoid": they named a food they don't want. "suitable": an allergy, a diet or a religious rule.
+   * "contents": they ask whether something contains a food ("does 000826 contain wheat?"). The item they ask about may be shown, never the food.
+   */
+  kind: "avoid" | "suitable" | "contents";
+  /** The foods they named, folded to lowercase and singular (Japanese in hiragana). Never list anything that is, or contains, one of these. */
   foods: string[];
 }
 
@@ -39,7 +42,7 @@ const SUITABLE = ("allergy allergic allergen anaphylaxis anaphylactic epipen cel
 /** Real words one slip away from a word above. */
 const NOT_SUITABLE = new Set(["vegas", "began", "energy", "alleged", "glutes", "median"]);
 
-const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "not", "wo", "walang", "wala", "bawal", "ayaw", "sin"]);
+const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "contain", "contains", "include", "includes"]);
 const NEGATED = new Set(["dont", "doesnt", "cant", "cannot", "wont", "didnt", "isnt", "shouldnt", "mustnt", "arent"]);
 /** Words that can stand between "no" and the food. */
@@ -50,8 +53,9 @@ const FREE_OF_CHARGE = new Set(["delivery", "shipping", "sample", "pickup", "ran
 
 function fold(text: string): string[] {
   return text
-    .normalize("NFD")
+    .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
     .toLowerCase()
     .replace(/\bw\s?\/\s?o\b/g, "without")
     .replace(/['’‘`´]/g, "")
@@ -97,14 +101,42 @@ function near(word: string, target: string): boolean {
   return false;
 }
 
-/** Japanese is written without spaces, so these are read from the text itself. */
-const JAPANESE = /アレルギ|グルテン|ハラル|ハラール|ビーガン|ヴィーガン|ベジタリアン|コーシャ|不使用|入っていない|入ってない|.(?:抜き|ぬき|無し|なし)(?:$|[\sのでをはが、。])/;
+/** Japanese foods, in hiragana and kanji. Katakana is turned into hiragana before reading, so エビ, えび and ｴﾋﾞ are one word. */
+const JAPANESE_FOODS =
+  "鶏卵|卵|玉子|たまご|えっぐ|まよねーず|乳製品|牛乳|乳糖|乳|みるく|ちーず|ばたー|くりーむ|小麦粉|小麦|麦|大豆|豆乳|そば|蕎麦|落花生|ぴーなっつ|あーもんど|かしゅーなっつ|なっつ|くるみ|胡桃|木の実|" +
+  "えび|海老|かに|蟹|いか|烏賊|たこ|蛸|貝|牡蠣|かき|鮭|さけ|さば|鯖|鮑|あわび|いくら|魚卵|魚介|甲殻|魚|しーふーど|豚肉|豚|ぽーく|らーど|牛肉|牛|びーふ|鶏肉|鶏|ちきん|羊肉|羊|肉|べーこん|はむ|" +
+  "ごま|胡麻|ぜらちん|化学調味料|うま味調味料|保存料|添加物|にんにく|玉ねぎ|ねぎ|きのこ|もも|りんご|きうい|ばなな|やまいも|山芋";
+const AFTER_FOOD = "(?:類|製品|成分|粉|肉|由来|入り|えきす)?(?:など)?(?:を|が|は|も|の)?";
+const J_AVOID = new RegExp(
+  `(${JAPANESE_FOODS})${AFTER_FOOD}\\s?(?:抜き|ぬき|抜いて|無し|なし|無(?=$|\\s|の)|ふりー|不使用|未使用|除去|不可|ng|以外|除(?:いて|いた|く)|避け|食べ(?:られ)?(?:ない|ません|ず|れない|れません)|` +
+    "使(?:わない|わず|いません|って(?:い)?(?:ない|ません)|用し(?:ない|て(?:い)?(?:ない|ません)))|含(?:まない|まず|みません|まれ(?:ない|ません|て(?:い)?(?:ない|ません))|んで(?:い)?(?:ない|ません))|" +
+    "入って(?:い)?(?:ない|ません)|入れ(?:ない|ず)|苦手|だめ|駄目|いらない|いりません|要らない)|のん(えっぐ|みるく|ちーず|ばたー|ぽーく)",
+);
+const J_CONTENTS = new RegExp(`(${JAPANESE_FOODS})${AFTER_FOOD}(?:入って(?:い)?(?:ます|る)|含(?:まれて(?:い)?(?:ます|る)|みます|まれます|んで(?:い)?(?:ます|る))|使(?:って|われて|用して)(?:い)?(?:ます|る))(?:の)?(?:か|\\?)`);
+const J_SUITABLE = /あれるぎ|あれるげん|ぐるてん|はらー?る|はらーむ|むすりむ|いすらむ|こーしゃ|こしゃー|びーがん|ゔぃーがん|べじたりあん|菜食|精進|せりあっく|不耐/;
+
+/** Half-width kana and full-width letters become the usual ones, and katakana becomes hiragana. */
+function kana(text: string): string {
+  return text.normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g, (letter) => String.fromCharCode(letter.charCodeAt(0) - 0x60));
+}
+
+/** Japanese is written without spaces, so it's read from the text itself. 栓抜き and 骨なし aren't requests: neither starts with a food. */
+function readJapanese(text: string): DietRequest | null {
+  const avoid = J_AVOID.exec(text);
+  const contents = J_CONTENTS.exec(text);
+  const food = avoid?.[1] ?? avoid?.[2] ?? contents?.[1];
+  const foods = food ? [food] : [];
+  if (J_SUITABLE.test(text)) return { kind: "suitable", foods: foods.length ? foods : [...(new RegExp(`(${JAPANESE_FOODS})${AFTER_FOOD}あれる`).exec(text)?.slice(1, 2) ?? [])] };
+  if (avoid) return { kind: "avoid", foods };
+  return contents ? { kind: "contents", foods } : null;
+}
 
 function readWords(words: string[], isFood: (word: string) => boolean): DietRequest | null {
   const food = words.map((word) => isFood(single(word)) || isFood(word));
   const foods = new Set<string>();
   const add = (word: string) => foods.add(isFood(single(word)) ? single(word) : word);
   let avoid = false;
+  let contents = false;
 
   /** Foods in a row from here: "shrimp or crab", "nuts, eggs and milk". */
   const takeFrom = (from: number): boolean => {
@@ -122,6 +154,10 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     const next = words[i + 1] ?? "";
     // "no shellfish", "without pork or beef". Not "no 10 can", "no more beef" or "no eggs left": those are running out.
     if (NO.has(word) && next !== "more" && !words.slice(i, i + 5).includes("left")) avoid = takeFrom(i + 1) || avoid;
+    // "chicken, not pork". Not "fresh, not frozen tuna" or "rice, not sushi rice".
+    if (word === "not" && FOODS.has(single(next))) avoid = takeFrom(i + 1) || avoid;
+    // "does 000826 contain wheat", "is there egg in the noodles"
+    if (word === "contain" || word === "contains" || (word === "there" && /^(?:is|are)$/.test(words[i - 1] ?? "") && words.slice(i + 2, i + 6).includes("in"))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "do not want fish"
     if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next)) avoid = takeFrom(i + 2) || avoid;
     // "anything but shrimp", "other than pork"
@@ -152,7 +188,7 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     }
   });
 
-  const suitable = words.findIndex((word) => SUITABLE.some((target) => word === target || single(word) === target || near(word, target) || near(single(word), target)));
+  const suitable = words.findIndex((word, i) => !(word === "kosher" && /^(?:salt|dill)/.test(words[i + 1] ?? "")) && SUITABLE.some((target) => word === target || single(word) === target || near(word, target) || near(single(word), target)));
   const plantBased = words.some((word, i) => word === "plant" && words[i + 1] === "based") || words.some((word, i) => word === "veggie" && /^(?:burger|patt|dog|sausage|meat)/.test(words[i + 1] ?? ""));
   if (suitable >= 0) {
     if (words[suitable + 1] === "to") takeFrom(suitable + 2);
@@ -160,17 +196,20 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     return { kind: "suitable", foods: [...foods] };
   }
   if (plantBased) return { kind: "suitable", foods: [...foods] };
-  return avoid ? { kind: "avoid", foods: [...foods] } : null;
+  if (avoid) return { kind: "avoid", foods: [...foods] };
+  return contents ? { kind: "contents", foods: [...foods] } : null;
 }
 
 export function dietRequest(text: string, { names = [], isFood }: Options = {}): DietRequest | null {
   const known = (word: string) => FOODS.has(word) || (isFood?.(word) ?? false);
   let typed = ` ${fold(text).join(" ")} `;
+  let japanese = kana(text);
   for (const name of names) {
     const printed = fold(name);
     // Only a name that would read as a request needs taking out.
     if (printed.length > 1 && typed.includes(` ${printed.join(" ")} `) && readWords(printed, known)) typed = typed.replace(` ${printed.join(" ")} `, " | ");
+    const written = kana(name);
+    if (/[^\u0020-\u024f]/.test(written) && japanese.includes(written) && readJapanese(written)) japanese = japanese.replace(written, "|");
   }
-  const found = readWords(typed.trim().split(" "), known);
-  return found ?? (JAPANESE.test(text) ? { kind: "suitable", foods: [] } : null);
+  return readWords(typed.trim().split(" "), known) ?? readJapanese(japanese);
 }
