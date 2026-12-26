@@ -79,7 +79,10 @@ export function Items() {
   }, [moved, asked]);
   const query = typing.trim();
   const group = GROUPS.find((g) => g.id === params.get("in"));
-  const answer = useMemo(() => (query ? search(query, group?.id) : null), [query, group?.id]);
+  const read = useMemo(() => (query ? search(query, group?.id) : null), [query, group?.id]);
+  // What was matched for a sentence that may mean something else, once they've asked to see it. A new search closes it.
+  const [opened, setOpened] = useState("");
+  const answer = read?.held && opened === query ? read.held : read;
   const shown = ITEMS.filter((i) => i.group === group?.id);
   const whole = answer && (answer.left || answer.order || answer.chart || !answer.found.length);
   const link = useMemo(() => {
@@ -163,6 +166,11 @@ export function Items() {
               {whole && (
                 <button type="button" className="button" onClick={() => ask(askAnyway(answer))}>
                   {some(answer) ? "Ask about this search" : "Ask a question"}
+                </button>
+              )}
+              {answer.held && (
+                <button type="button" className="items-held" onClick={() => setOpened(query)}>
+                  Show what we matched
                 </button>
               )}
             </div>
