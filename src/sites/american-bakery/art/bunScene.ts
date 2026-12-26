@@ -1,20 +1,12 @@
-import { crownAt, quatMul, quatY, seeded, type Piece, type Quat, type Scene, type Shade, type Vec3 } from "./shapes";
+import { quatY, seeded, type Piece, type Scene, type Shade, type Vec3 } from "./shapes";
 
-/** Where each bun sits, as spacing along the board. The King is drawn against its published 5 inches. */
+/** Where each bun sits, as spacing along the board. */
 export interface BunSpot {
-  kind: "plain" | "seeded" | "king" | "hotdog";
+  kind: "plain" | "hotdog";
   x: number;
   z: number;
   size: number;
 }
-
-const turnTo = (n: Vec3): Quat => {
-  // Shortest turn from straight up to the surface normal.
-  const [x, y, z] = n;
-  const w = 1 + y;
-  const l = Math.hypot(z, w, x) || 1;
-  return [z / l, 0, -x / l, w / l];
-};
 
 export function bunScene(spots: BunSpot[]): Scene {
   const pieces: Piece[] = [];
@@ -31,21 +23,6 @@ export function bunScene(spots: BunSpot[]): Scene {
       return;
     }
     place("bun", x, z, size, i * 1.7, 0.13 + i * 0.21, [size * 0.5, size * 0.3, size * 0.5]);
-    if (kind !== "seeded") return;
-    for (let n = 0; n < 170; n++) {
-      const a = r() * Math.PI * 2;
-      const d = Math.sqrt(r()) * 0.41;
-      const { y, slope } = crownAt(d);
-      const l = Math.hypot(1, slope);
-      const normal: Vec3 = [(Math.cos(a) * slope) / l, 1 / l, (Math.sin(a) * slope) / l];
-      pieces.push({
-        mesh: "seed",
-        pos: [x + Math.cos(a) * d * size, y * size, z + Math.sin(a) * d * size],
-        quat: quatMul(turnTo(normal), quatY(r() * 6.3)),
-        scale: [0.048 * size, 0.017 * size, 0.028 * size],
-        seed: r(),
-      });
-    }
   });
   for (let n = 0; n < 46; n++) {
     const size = 0.012 + 0.02 * Math.pow(r(), 3);

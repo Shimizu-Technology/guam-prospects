@@ -1,7 +1,7 @@
 /** Shapes and lens for the plain drawing of the bread, the stand-in when the pictures aren't there. */
 export type Vec3 = [number, number, number];
 export type Quat = [number, number, number, number];
-export type MeshName = "slice" | "heel" | "heelFar" | "uncut" | "cube" | "grain" | "heap" | "board" | "ground" | "bun" | "longBun" | "seed" | "tile";
+export type MeshName = "slice" | "heel" | "heelFar" | "uncut" | "cube" | "grain" | "heap" | "board" | "ground" | "bun" | "longBun" | "tile";
 
 export interface Piece {
   mesh: MeshName;
@@ -150,16 +150,6 @@ export const BUN: [number, number][] = (() => {
   out[out.length - 1]![0] = 0;
   return out;
 })();
-
-/** Crown height and slope at a distance from the middle, for a bun one unit across. */
-export function crownAt(d: number): { y: number; slope: number } {
-  for (let i = BUN.length - 1; i > 12; i--) {
-    const [r0, y0] = BUN[i]!;
-    const [r1, y1] = BUN[i - 1]!;
-    if (d >= r0 && d <= r1) return { y: y0 + ((y1 - y0) * (d - r0)) / (r1 - r0), slope: (y0 - y1) / (r1 - r0) };
-  }
-  return { y: 0.15, slope: 4 };
-}
 
 /** A hot dog bun stands taller for its width and is cut higher up. */
 export const longY = (y: number) => (y < 0.1165 ? y * 2.7 : 0.3146 + (y - 0.1165) * 1.28);

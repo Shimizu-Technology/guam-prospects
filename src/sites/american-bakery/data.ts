@@ -10,7 +10,7 @@ export const BUSINESS = {
 
 export interface Store {
   name: string;
-  what: string;
+  what?: string;
   address: [string, string];
   hours: string;
   map: string;
@@ -28,7 +28,6 @@ export const STORES: Store[] = [
   },
   {
     name: "Micronesia Mall",
-    what: "Our store at the mall",
     address: ["1088 W Marine Corps Drive", "Dededo, Guam 96929"],
     hours: "Every day, 10 am to 8 pm",
     map: mapLink("American Bakery, Micronesia Mall, Dededo, Guam"),
@@ -72,8 +71,8 @@ export const BREADS: Bread[] = [
   { name: "Sourdough Loaf", pack: "Sold by the loaf", group: "loaves", also: "sliced" },
   { name: "Wheat Raisin Loaf", pack: "Ask how it’s packed", group: "loaves", also: "sliced" },
   { name: "Butter Toast", pack: "16 oz pack", group: "loaves", also: "sliced" },
-  { name: "Roman Meal", pack: "Regular loaf", group: "loaves", also: "loaf" },
-  { name: "Sungrain Whole Wheat", pack: "16 oz loaf", group: "loaves", also: "whole grain wheat loaf" },
+  { name: "Roman Meal", pack: "Regular loaf, Roman Meal brand", group: "loaves", also: "loaf" },
+  { name: "Sungrain Whole Wheat", pack: "16 oz loaf, Sungrain brand", group: "loaves", also: "whole grain wheat loaf" },
 
   { name: "Croutons", pack: "16 oz bag", group: "crumbs" },
   { name: "Bread Crumbs", pack: "16 oz bag", group: "crumbs" },
@@ -126,6 +125,8 @@ export const bread = (name: string): Bread => {
 export interface Cut {
   id: string;
   tab: string;
+  /** The button, naming what it asks about. */
+  ask: string;
   main: Bread;
   /** Published size, where there is one. */
   size?: string;
@@ -133,46 +134,51 @@ export interface Cut {
   art: string;
 }
 
-/** The loaf from end to end, in the order it lies on the board. */
+/** From the loaf to the crumb, in the order they lie on the board. Every photo is from the bakery's own product page for that bread. */
 export const CUTS: Cut[] = [
   {
     id: "sliced",
     tab: "Sliced",
-    main: bread("Pullman, Regular"),
-    size: "24 oz loaf",
+    ask: "Ask about this bread",
+    main: bread("Pullman"),
+    size: "28 oz loaf",
     note: "Our signature white bread. We call it “the first to sell out” at local supermarkets.",
-    art: "a white loaf cut into thick slices, standing in a row on the board",
+    art: "a square white Pullman loaf, with three slices laid in front of it",
   },
   {
     id: "thick",
     tab: "Thick",
+    ask: "Ask about this bread",
     main: bread("Texas Toast, Regular"),
     size: "24 oz loaf",
     note: "Cut thick, for toast.",
-    art: "a golden loaf with three thick slices leaning in front of it",
+    art: "a square Texas Toast loaf, with three thick slices standing in front of it",
   },
   {
     id: "whole",
     tab: "Whole",
+    ask: "Ask about this bread",
     main: bread("Texas Toast, Uncut Loaf"),
     size: "Whole loaf",
     note: "Not sliced, so you cut it as thick as you like.",
-    art: "a long golden loaf with a row of domes along its top, not cut anywhere",
+    art: "a long, pale, square-sided loaf that hasn’t been sliced",
   },
   {
     id: "croutons",
     tab: "Croutons",
+    ask: "Ask about croutons",
     main: bread("Croutons"),
     size: "16 oz bag",
-    note: "For salads and soup.",
-    art: "a pile of croutons",
+    note: "Made from loaf bread, for salads and soup. Bags may look different today.",
+    art: "a clear bag of croutons with a red and a blue stripe",
   },
   {
     id: "crumbs",
     tab: "Crumbs",
+    ask: "Ask about bread crumbs",
     main: bread("Bread Crumbs"),
     size: "16 oz bag",
-    note: "For breading, topping and binding.",
-    art: "a heap of bread crumbs",
+    note: "Made from loaf bread, for breading and topping. Bags may look different today.",
+    art: "a clear bag of bread crumbs with a red and a blue stripe",
   },
 ];

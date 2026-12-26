@@ -19,15 +19,15 @@
     "hero": {
       "image": "wide-1",
       "mobileImage": "tall-0",
-      "alt": "A white loaf cut into thick slices, standing in a row on a wooden board"
+      "alt": "A square white Pullman loaf on a wooden board, with three slices laid in front of it"
     }
   },
   "signatureMoment": {
-    "heading": "One loaf, every cut",
-    "story": "Drag along a wooden board and the loaf goes from slices to thick toast, an uncut loaf, croutons and crumbs. Each cut names the real product and its published size."
+    "heading": "From loaf to crumb",
+    "story": "Drag along a wooden board, from sliced loaves to croutons and crumbs. Every photo is from the bakery’s own product list, with the real name and published size."
   },
   "system": {
-    "name": "Cuts of the loaf",
+    "name": "From loaf to crumb",
     "cuts": ["Sliced", "Thick", "Whole", "Croutons", "Crumbs"]
   }
 }

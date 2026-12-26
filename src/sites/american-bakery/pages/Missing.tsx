@@ -10,7 +10,7 @@ export function MissingPage() {
           The bread is, though. <Link to="/american-bakery/bread">See the full list</Link> or <Link to="/american-bakery">go back to the start</Link>.
         </p>
       </div>
-      <Still className="ab-missing-art" image="crumbs" flat="crumbs" label="Croutons and bread crumbs on a wooden board." sizes="(max-width: 899px) 100vw, 640px" />
+      <Still className="ab-missing-art" image="crumbs" flat="crumbs" label="A bag of croutons and a bag of bread crumbs on a wooden board." sizes="(max-width: 899px) 100vw, 640px" />
     </section>
   );
 }

@@ -6,12 +6,14 @@
  *      line the page says, and a second line when the bakery publishes an answer
  *      = matches          (every one, in order)
  *      ~ closest          (every one, in order)
- *      ? message          (what "Ask a question" sends: "as typed", "as typed + help" when "Can you help with this?"
- *                          goes under it, or "short", and the bread's row if it has one)
+ *      ? message          (what "Ask a question" sends: "as typed" or "short", and the bread's row if it has one)
  *      r message          (what the first row sends)
  * 2. Every bread's own name and pack finds it first.
  * 3. A diet word never shows a bread.
  * 4. A date is never a size or a count.
+ * 6. None of the thousand commonest English words is taken for a bread.
+ * 7. Kinds: wheat never shows white, or the other way around.
+ * 8. The size typed comes first, and an amount is never a size.
  * 5. Lost words: for every search above, and for every bread joined with other words, each word typed
  *    must be in the finished message or the bread's row. This counts words its own way, not search.ts's.
  */
@@ -22,16 +24,16 @@ import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bundle = await build({
-  stdin: { contents: `export { find, askRow, askSearch, needsAsk, HELP } from "./search"; export { askAbout } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
+  stdin: { contents: `export { find, askRow, askSearch, needsAsk } from "./search"; export { askAbout } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
   bundle: true,
   write: false,
   format: "esm",
   platform: "node",
 });
-const { find, askRow, askSearch, needsAsk, HELP, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+const { find, askRow, askSearch, needsAsk, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 
 const names = (list) => list.map((b) => b.name).join(" | ");
-const kind = (typed, a) => (a.question === typed.trim() ? "as typed" : a.question === `${typed.trim()}\n${HELP}` ? "as typed + help" : BREADS.some((b) => askAbout(b).question === a.question) ? "short" : `WRONG: ${a.question}`);
+const kind = (typed, a) => (a.question === typed.trim() ? "as typed" : BREADS.some((b) => askAbout(b).question === a.question) ? "short" : `WRONG: ${a.question}`);
 const describe = (typed) => {
   const f = find(typed);
   const first = f.breads[0] ?? f.near[0];
@@ -133,6 +135,56 @@ for (const b of ["pan de sal", "hamburger buns", "buns", "rolls", "wheat bread",
   }
 }
 
+/* 6. An everyday word is never taken for a bread, unless it's printed on one or says what kind it is. */
+const COMMON = [...new Set(readFileSync(join(here, "common-words.txt"), "utf8").trim().split(/\s+/))];
+const PRINTED = BREADS.map((b) => `${b.name} ${b.pack} ${b.also ?? ""}`.toLowerCase()).join(" ").split(/[^a-z]+/);
+const LISTED = [...new Set(PRINTED), "pastry", "dessert", "shell"];
+// A word someone may still be typing ("turn" for turnover), and three they mean: breakfast rolls, all the breads, and "desert" for dessert.
+const MEANS = (w) => LISTED.some((p) => p.startsWith(w)) || ["breakfast", "all", "desert"].includes(w);
+for (const w of COMMON) {
+  typedAll.push(w, `${w} for friday`);
+  if (PRINTED.includes(w) || PRINTED.includes(w.replace(/s$/, "")) || MEANS(w)) continue;
+  const f = find(w);
+  check(w, !f.breads.length && !f.near.length, "An everyday word shouldn't find a bread:");
+}
+
+/** A whole search that is only another name, or a misspelled one, for the bread on the row. */
+const SAME_NAME = { white: "Pullman", shokupan: "Japanese Pullman", rolls: "", roll: "", shells: "Crust", seeded: "Seeds", unsliced: "Uncut", burger: "Hamburger", pandisal: "Pan de Sal", pandasal: "Pan de Sal", sall: "Pan de Sal", desal: "Pan de Sal", breadcrums: "Bread Crumbs", lece: "Pan de Leche" };
+/* 7. A wheat search never shows a white bread, and the other way around. A flavor only shows breads with that flavor. */
+const SHAPES = ["pullman", "texas toast", "loaf", "uncut loaf", "half loaf", "hamburger buns", "hot dog buns", "dinner rolls", "english muffins", "japanese pullman", "pita", "brioche buns", "pan de sal"];
+const WHITE_ONE = /^(?:Pullman|Texas|Japanese|Hamburger|King Hamburger|Hot Dog|English Muffin, Regular)/;
+const KINDS = { wheat: (n) => !WHITE_ONE.test(n), "whole wheat": (n) => !WHITE_ONE.test(n), white: (n) => !/wheat/i.test(n), sourdough: (n) => /sourdough/i.test(n), raisin: (n) => /raisin/i.test(n), taro: (n) => /taro/i.test(n) };
+for (const [kindTyped, fits] of Object.entries(KINDS)) {
+  for (const shape of SHAPES) {
+    for (const typed of [`${kindTyped} ${shape}`, `20 ${kindTyped} ${shape} by friday`, `${shape}, ${kindTyped}`]) {
+      typedAll.push(typed);
+      const f = find(typed);
+      const shown = [...f.breads, ...f.near];
+      check(typed, shown.length > 0 && (typed.includes(",") || shown.every((b) => fits(b.name))), `Only ${kindTyped} breads:`);
+    }
+  }
+}
+
+/* 8. The bread with the size typed comes first, whatever amount or date is beside it, and an amount changes nothing. */
+const list = (typed) => names([...find(typed).breads, ...find(typed).near]);
+for (const b of BREADS) {
+  const size = /\d+ (?:oz|inches)/.exec(b.pack)?.[0];
+  const n = b.name.toLowerCase().replace(/, (?:regular|uncut loaf)$/, "");
+  for (const typed of size ? [`${size} ${n} x 100`, `2 dozen ${n} ${size} by 12/28, 4pm`, `50 ${n} ${size} for friday`] : []) {
+    typedAll.push(typed);
+    const f = find(typed);
+    check(typed, (f.breads[0] ?? f.near[0])?.pack.includes(size), `The one listed as ${size} first:`);
+  }
+  // "Cream Cheese Roll, 4-pack" has a number in its name.
+  if (/\d/.test(n)) continue;
+  for (const amount of ["4", "6", "9", "10", "12", "24"]) {
+    for (const typed of [`${amount} ${n}`, `${n} x ${amount}`, `${amount} packs ${n}`, `${n} ${amount} pcs`]) {
+      typedAll.push(typed);
+      check(typed, list(typed) === list(`3 ${n}`), `An amount changed the breads. With 3: ${list(`3 ${n}`)}\nWith it:`);
+    }
+  }
+}
+
 const FILLER = new Set("a an the of i we do you u have has got need want would like please pls some any hi hello can could get me us our my im id sell carry make bake thanks thank".split(" "));
 const words = (text) => text.normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase().replace(/(\d)([a-z])/g, "$1 $2").split(/[\s,;:.?!"“”()\-–—]+(?=\D|$)|[\s,;:?!"“”()\-–—]+/).filter(Boolean);
 const same = (a, b) => a === b || `${a}s` === b || a === `${b}s` || `${a}es` === b || a === `${b}es` || (a === "loaves" && b === "loaf") || (a === "loaf" && b === "loaves");
@@ -153,19 +205,16 @@ for (const typed of new Set(typedAll)) {
   const asks = [askSearch(typed), ...[...f.breads, ...f.near].map((b) => askRow(typed, b))];
   for (const a of asks) {
     sent += 1;
+    const how = kind(typed, a);
     const have = words([...a.about.flat(), a.question].join(" "));
     const run = have.join("");
-    const gone = words(typed).filter((w) => !FILLER.has(w) && !have.some((h) => same(w, h) || slip(w, h)) && !(w.length > 5 && run.includes(w)) && !(w.length > 2 && words(typed).join("").includes(w) && have.some((h) => h.length > w.length && h.includes(w) && words(typed).join("").includes(h))));
+    const gone = words(typed).filter((w) => !FILLER.has(w) && !have.some((h) => same(w, h) || slip(w, h)) && !(how === "short" && w in SAME_NAME && a.about[0][1].includes(SAME_NAME[w])) && !(w.length > 5 && run.includes(w)) && !(w.length > 2 && words(typed).join("").includes(w) && have.some((h) => h.length > w.length && h.includes(w) && words(typed).join("").includes(h))));
     if (gone.length) {
       lost += 1;
       wrong.push(`Lost ${gone.join(", ")} from “${typed}”: ${JSON.stringify(a)}`);
     }
     // Nothing of ours is ever wrapped around their words.
-    const how = kind(typed, a);
     if (how.startsWith("WRONG")) wrong.push(`Rewrote “${typed}”: ${a.question}`);
-    // A question mark is a question already. One or two words never are.
-    if (how === "as typed + help" && typed.includes("?")) wrong.push(`Asked twice: “${typed}”`);
-    if (how === "as typed" && typed.trim().split(/\s+/).length < 3 && !/\?|^(?:what|how|who|when|where|why|which|need|want|we|can|do|is|are|have)\b/i.test(typed)) wrong.push(`Too bare: “${typed}”`);
   }
 }
 

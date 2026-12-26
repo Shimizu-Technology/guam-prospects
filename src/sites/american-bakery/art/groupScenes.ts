@@ -17,10 +17,10 @@ const board = (scene: Scene, x = 0) => {
   return scene;
 };
 
-/** A white loaf and a wheat loaf, both just opened. */
+/** Two white loaves, both just opened. */
 export function twoLoaves(): Picture {
   const scene: Scene = { pieces: [], shades: [] };
-  for (const [z, right, wheat, seed] of [[-0.72, 0.6, 1, 0.3], [0.62, 0, 0, 0.6]] as const) {
+  for (const [z, right, wheat, seed] of [[-0.72, 0.6, 0, 0.3], [0.62, 0, 0, 0.6]] as const) {
     addLoaf(scene, right, right + 3.4, seed, { z, wheat, far: true });
     lay(right, 6, 0.115, 1, wheat ? 0.7 : 0.95, 1.1).forEach((l, i) => addSlice(scene, l, 0.115, right - (5 - i) * 0.115, seed + i * 0.09, { z, wheat }));
   }
@@ -39,9 +39,8 @@ export function croutonsAndCrumbs(): Picture {
 export function mixedBuns(): Picture {
   return {
     scene: bunScene([
-      { kind: "king", x: -0.62, z: -0.55, size: 1.24 },
-      { kind: "seeded", x: 0.66, z: -0.3, size: 1 },
-      { kind: "hotdog", x: -0.1, z: 0.82, size: 0.5 },
+      { kind: "plain", x: -0.62, z: -0.5, size: 1.1 },
+      { kind: "hotdog", x: 0.35, z: 0.5, size: 0.5 },
     ]),
     camera: view([0.02, 0.1, 0.16], 0.2, 0.56, 7.3, 1),
   };
@@ -65,18 +64,5 @@ export function focacciaSheet(): Picture {
   return { scene: board(scene), camera: view([-0.15, 0.05, 0.05], 0.55, 0.62, 7.6) };
 }
 
-/** The four buns: a row on a wide screen, two by two on a phone. */
-export function bunBoard(): Picture {
-  return {
-    scene: bunScene([
-      { kind: "plain", x: -0.75, z: -0.66, size: 0.94 },
-      { kind: "seeded", x: 0.7, z: -0.7, size: 0.94 },
-      { kind: "king", x: -0.75, z: 0.62, size: 1.18 },
-      { kind: "hotdog", x: 0.7, z: 0.62, size: 0.4 },
-    ]),
-    camera: view([0, -0.05, 0], 0, 0.62, 9.6, 1),
-  };
-}
-
-export const SCENES = { loaves: twoLoaves, crumbs: croutonsAndCrumbs, buns: mixedBuns, focaccia: focacciaSheet, board: bunBoard };
+export const SCENES = { loaves: twoLoaves, crumbs: croutonsAndCrumbs, buns: mixedBuns, focaccia: focacciaSheet };
 export type SceneName = keyof typeof SCENES;

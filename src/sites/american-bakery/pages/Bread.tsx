@@ -5,25 +5,31 @@ import type { SceneName } from "../art/groupScenes";
 import { Still } from "../art/Still";
 import { askAbout, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
-import { askRow, askSearch, find, needsAsk } from "../search";
+import { askRow, askSearch, find } from "../search";
 import site from "../site.json";
 
 const FIRST = 3;
 
-const MADE: Partial<Record<GroupId, { image: string; flat: SceneName; label: string }>> = {
-  loaves: { image: "loaves", flat: "loaves", label: "A wheat loaf with half of it cut into slices." },
-  crumbs: { image: "crumbs", flat: "crumbs", label: "A pile of croutons beside a heap of bread crumbs." },
-  buns: { image: "buns-group", flat: "buns", label: "A large seeded bun, a smaller seeded bun and three hot dog buns." },
+const MADE: Partial<Record<GroupId, { image: string; flat: SceneName; label: string; bag?: boolean }>> = {
+  loaves: { image: "loaves", flat: "loaves", label: "A sliced Pullman loaf and a loaf of Texas Toast on a wooden board." },
+  crumbs: { image: "crumbs", flat: "crumbs", label: "A bag of croutons and a bag of bread crumbs on a wooden board.", bag: true },
 };
-const PHOTOS: Partial<Record<GroupId, { name: string; alt: string; bag?: boolean }>> = {
-  rolls: { name: "pan-de-sal-wide", alt: "Pan de sal in its bag", bag: true },
-  flat: { name: "focaccia", alt: "A round focaccia in its bag", bag: true },
-  sweet: { name: "cinnamon-wide", alt: "Iced cinnamon rolls on a baking tray" },
+const PHOTOS: Partial<Record<GroupId, { name: string; alt: string }>> = {
+  buns: { name: "hot-dog-buns-wide", alt: "Hot dog buns in their bag" },
+  rolls: { name: "pan-de-sal-wide", alt: "Pan de sal in its bag" },
+  flat: { name: "focaccia", alt: "A round focaccia in its bag" },
+  sweet: { name: "cinnamon-rolls", alt: "Iced cinnamon rolls in a wrapped pack" },
 };
 
 function GroupPicture({ id }: { id: GroupId }) {
   const made = MADE[id];
-  if (made) return <Still className="ab-group-art" {...made} sizes="(max-width: 899px) 100vw, 32vw" />;
+  if (made)
+    return (
+      <figure>
+        <Still className="ab-group-art" image={made.image} flat={made.flat} label={made.label} sizes="(max-width: 899px) 100vw, 40vw" />
+        {made.bag && <figcaption className="ab-photo-note">Bags may look different today.</figcaption>}
+      </figure>
+    );
   const photo = PHOTOS[id];
   if (!photo) return null;
   return (
@@ -31,12 +37,12 @@ function GroupPicture({ id }: { id: GroupId }) {
       <div className="ab-group-art" data-photo={id}>
         <SitePhoto slug={site.slug} name={photo.name} alt={photo.alt} sizes="(max-width: 899px) 100vw, 32vw" />
       </div>
-      {photo.bag && <figcaption className="ab-photo-note">Bags may look different today.</figcaption>}
+      <figcaption className="ab-photo-note">{id === "sweet" ? "Packs" : "Bags"} may look different today.</figcaption>
     </figure>
   );
 }
 
-/** In a search, each bread's message accounts for the words typed. */
+/** In a search, each bread's message carries what was typed. */
 function Rows({ items, typed, open }: { items: Bread[]; typed?: string; open?: (ask: Ask) => void }) {
   const ask = useAsk();
   return (
@@ -192,6 +198,7 @@ export function BreadPage() {
               Clear
             </button>
           )}
+          <p>Allergies or a special diet? This list doesn’t show ingredients, so ask us.</p>
         </div>
       </div>
       <div ref={chips} className="ab-wrap ab-chips" role="group" aria-label="Kinds of bread" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && showChosen()}>
@@ -217,7 +224,7 @@ export function BreadPage() {
       )}
       {found && (
         <div className="ab-wrap ab-found">
-          {needsAsk(words, found) && (
+          {found.ask && (
             <p className="ab-call">
               <button type="button" className="ab-button" onClick={() => openAsk(askSearch(words))}>
                 Ask a question
@@ -228,7 +235,7 @@ export function BreadPage() {
             </p>
           )}
           {found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} />}
-          {found.breads.length > 0 && found.near.length > 0 && <h2>Closest matches</h2>}
+          {found.breads.length > 0 && found.near.length > 0 && <h2>Not the same, but close</h2>}
           {found.near.length > 0 && <Rows items={found.near} typed={words} open={openAsk} />}
           <button type="button" className="ab-more ab-every" onClick={showAll}>
             Show all {BREADS.length} items

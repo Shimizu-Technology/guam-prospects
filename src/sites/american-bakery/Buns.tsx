@@ -1,0 +1,30 @@
+import { SitePhoto } from "../../kit/SitePhoto";
+import { askAbout, useAsk } from "./ask";
+import { bread } from "./data";
+import site from "./site.json";
+
+const BUNS = ["Hot Dog Buns", "Hamburger Buns", "Hamburger Buns with Seeds", "King Hamburger Buns"].map(bread);
+
+/** Their own photo of the hot dog buns, beside four buns to ask about. The others have no photo of their own, so none is shown. */
+export function Buns() {
+  const ask = useAsk();
+  return (
+    <div className="ab-buns">
+      <figure>
+        <SitePhoto slug={site.slug} name="hot-dog-buns" alt="Hot dog buns in their bag, on a round of wood" sizes="(max-width: 899px) 100vw, 55vw" />
+        <figcaption className="ab-photo-note">Hot dog buns, 6 to a pack. Bags may look different today.</figcaption>
+      </figure>
+      <ul>
+        {BUNS.map((b) => (
+          <li key={b.name}>
+            <h3>{b.name}</h3>
+            <p>{b.pack}</p>
+            <button type="button" className="ab-ask" onClick={() => ask(askAbout(b))}>
+              Ask<span className="ab-hidden"> about {b.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

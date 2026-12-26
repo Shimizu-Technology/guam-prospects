@@ -1,232 +1,227 @@
 » halal
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » halal bread
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » kosher
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » vegan
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » gluten free
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » gluten free sandwich bread
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » gluten-free cake
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » vegan cakes
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » dairy free hamburger buns
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » egg free
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » nut free rolls
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » no nuts
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » sesame free
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » sugar free bread
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » sesame buns
 We can’t tell from here. Ask us.
 ~ Hamburger Buns with Seeds
-? as typed + help, about Hamburger Buns with Seeds
-r as typed + help
+? as typed, about Hamburger Buns with Seeds
+r as typed
 
 » sesame
 We can’t tell from here. Ask us.
 ~ Hamburger Buns with Seeds
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 1 lb bread crumbs
 1 match for “1 lb bread crumbs”
 = Bread Crumbs
-? as typed + help, about Bread Crumbs
-r as typed + help
+? as typed, about Bread Crumbs
+r as typed
 
 » croutons 1lb
 1 match for “croutons 1lb”
 = Croutons
-? as typed + help, about Croutons
-r as typed + help
+? as typed, about Croutons
+r as typed
 
 » 1 lb wheat bread
 2 matches for “1 lb wheat bread”
 = Wheat Bread, Regular | Sungrain Whole Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 1.5 lb pullman
 2 matches for “1.5 lb pullman”
 = Pullman, Regular | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 12 buns
 Closest matches for “12 buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 12 rolls
 Closest matches for “12 rolls”
-~ Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
-? as typed + help
-r as typed + help
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+? as typed
+r as typed
 
 » 6 count hot dog buns
 2 matches for “6 count hot dog buns”
 = Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help, about Hot Dog Buns
-r as typed + help
+? as typed, about Hot Dog Buns
+r as typed
 
 » 12 ct rolls
 3 matches for “12 ct rolls”
 = Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » half dozen hamburger buns
-3 matches for “half dozen hamburger buns”
-= Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+Closest matches for “half dozen hamburger buns”
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+? as typed, about Hamburger Buns
+r as typed
 
 » a dozen dinner rolls
-2 matches for “a dozen dinner rolls”
-= Japanese Dinner Roll | Wheat Dinner Roll
-? as typed + help
-r as typed + help
+Closest matches for “a dozen dinner rolls”
+~ Japanese Dinner Roll | Wheat Dinner Roll
+? as typed
+r as typed
 
 » dozen
-3 matches for “dozen”
-= Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls
-? as typed + help
-r as typed + help
+We couldn’t match that wording. Ask us.
+? as typed
 
 » 454g croutons
 1 match for “454g croutons”
 = Croutons
-? as typed + help, about Croutons
-r as typed + help
+? as typed, about Croutons
+r as typed
 
 » 680 g pullman
 2 matches for “680 g pullman”
 = Pullman, Regular | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » hot dog rolls
 2 matches for “hot dog rolls”
 = Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help, about Hot Dog Buns
-r as typed + help
+r short
 
 » hamburger rolls
 4 matches for “hamburger rolls”
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+r short
 
 » burger rolls
 6 matches for “burger rolls”
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
-? as typed + help
-r as typed + help
+r short
 
 » hamburger buns without seeds
 Closest matches for “hamburger buns without seeds”
 ~ Hamburger Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » burger buns no seeds
 Closest matches for “burger buns no seeds”
 ~ Hamburger Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » unseeded buns
 Closest matches for “unseeded buns”
 ~ Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » case of hamburger buns
 Closest matches for “case of hamburger buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » bulk hamburger buns
 Closest matches for “bulk hamburger buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » 2 cases of pan de sal
 Closest matches for “2 cases of pan de sal”
 ~ Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+? as typed, about Pan de Sal
+r as typed
 
 » focaccia round
 1 match for “focaccia round”
 = Focaccia
-? as typed + help, about Focaccia
-r as typed + help
+? as typed, about Focaccia
+r as typed
 
 » thick cut
 2 matches for “thick cut”
 = Texas Toast, Regular | Texas Toast
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pita pocket
 1 match for “pita pocket”
 = Pita Bread
-? as typed + help, about Pita Bread
-r as typed + help
+? as typed, about Pita Bread
+r as typed
 
 » enriched white bread
 2 matches for “enriched white bread”
 = Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » star bread
 Closest matches for “star bread”
 ~ Star Roll Butter
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » whole loaf
 2 matches for “whole loaf”
@@ -236,127 +231,126 @@ r short
 » whole
 2 matches for “whole”
 = Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
-? as typed + help
-r as typed + help
+r short
 
 » baguette
 We bake French bread too, but it isn’t in our online list.
-? as typed + help
+? as typed
 
 » pound cake
-We couldn’t match that wording. Ask us.
-? as typed + help
+We bake cakes too, but they aren’t in our online list.
+? as typed
 
 » cream cheese danish
 Closest matches for “cream cheese danish”
+We bake danishes too, but they aren’t in our online list.
 ~ Cream Cheese Roll | Cream Cheese Roll, 4-pack
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » loaf bread
 17 matches for “loaf bread”
 = Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Roman Meal | Sungrain Whole Wheat
-? as typed + help
-r as typed + help
+r short
 
 » pullman loaf
 8 matches for “pullman loaf”
 = Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
-? as typed + help
-r as typed + help
+r short
 
 » wheat toast
 Closest matches for “wheat toast”
 ~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » unsliced white bread
 Closest matches for “unsliced white bread”
 ~ Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » hawaiian rolls
 Closest matches for “hawaiian rolls”
 ~ King Sweet Buns | Japanese Dinner Roll | Pan de Leche, Small
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » french toast
 Closest matches for “french toast”
 ~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » grilled cheese
 Closest matches for “grilled cheese”
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Sourdough Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » soup
 Closest matches for “soup”
 ~ Croutons
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » caesar salad
 Closest matches for “caesar salad”
 ~ Croutons
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » BLT
 Closest matches for “BLT”
 ~ Pullman, Regular | Pullman | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » eggs Benedict
 Closest matches for “eggs Benedict”
 ~ English Muffin, Regular | English Muffin, Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sandwich buns
 Closest matches for “sandwich buns”
 ~ Hamburger Buns | King Hamburger Buns | Hot Dog Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sandwich rolls
 Closest matches for “sandwich rolls”
 ~ Hamburger Buns | King Hamburger Buns | Hot Dog Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » club sandwich
 Closest matches for “club sandwich”
+We make sandwiches too, but they aren’t in our online list.
 ~ Pullman, Regular | Pullman | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sandwich bread
 2 matches for “sandwich bread”
 = Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sandwich
 Closest matches for “sandwich”
 We make sandwiches too, but they aren’t in our online list.
 ~ Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » minimum order
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » delivery
 We deliver to most stores, restaurants and hotels.
-? as typed + help
+? as typed
 
 » deliver to Saipan
 We deliver to most stores, restaurants and hotels.
@@ -365,14 +359,14 @@ We deliver to most stores, restaurants and hotels.
 » jumbo hot dog buns
 Closest matches for “jumbo hot dog buns”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help, about Hot Dog Buns
-r as typed + help
+? as typed, about Hot Dog Buns
+r as typed
 
 » mini burger buns
 Closest matches for “mini burger buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » hamburguer
 4 matches for “hamburguer”
@@ -387,32 +381,31 @@ r short
 » pandisal
 1 match for “pandisal”
 = Pan de Sal
-? as typed + help
-r as typed + help
+r short
 
 » crutons
 1 match for “crutons”
 = Croutons
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 5" buns
 1 match for “5" buns”
 = King Hamburger Buns
-? as typed + help, about King Hamburger Buns
-r as typed + help
+? as typed, about King Hamburger Buns
+r as typed
 
 » 24oz white
 1 match for “24oz white”
 = Pullman, Regular
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » dinner roll 12 pack
 2 matches for “dinner roll 12 pack”
 = Japanese Dinner Roll | Wheat Dinner Roll
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » dinner rolls
 2 matches for “dinner rolls”
@@ -435,8 +428,8 @@ r short
 1 match for “whole grain bread”
 = Sungrain Whole Wheat
 ~ Roman Meal | Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » wheat bread
 7 matches for “wheat bread”
@@ -464,26 +457,26 @@ r as typed
 » pan de sal, croutons
 2 matches for “pan de sal, croutons”
 = Pan de Sal | Croutons
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pan de sal and bagels
 Closest matches for “pan de sal and bagels”
 ~ Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+? as typed, about Pan de Sal
+r as typed
 
 » 100 pan de sal
 Closest matches for “100 pan de sal”
 ~ Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+? as typed, about Pan de Sal
+r as typed
 
 » pullman 24
 Closest matches for “pullman 24”
 ~ Pullman, Regular | Wheat Bread Pullman | Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 24 oz
 3 matches for “24 oz”
@@ -508,8 +501,7 @@ r short
 » rolls
 14 matches for “rolls”
 = Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
-? as typed + help
-r as typed + help
+r short
 
 » pies
 3 matches for “pies”
@@ -519,24 +511,24 @@ r short
 » apple pie
 Closest matches for “apple pie”
 ~ Apple Turnover
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bagels
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » croissant
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » rice
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » wonder bread
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » texas toast 24 oz
 1 match for “texas toast 24 oz”
@@ -546,8 +538,8 @@ r short
 » 10 inch hot dog buns
 Closest matches for “10 inch hot dog buns”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help, about Hot Dog Buns
-r as typed + help
+? as typed, about Hot Dog Buns
+r as typed
 
 » raisin bread
 1 match for “raisin bread”
@@ -557,8 +549,8 @@ r short
 » brioche rolls
 Closest matches for “brioche rolls”
 ~ Brioche Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » spanish bread
 Closest matches for “spanish bread”
@@ -568,30 +560,30 @@ r short
 » milk bread
 2 matches for “milk bread”
 = Pan de Leche, Large | Pan de Leche, Small
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » french bread
 We bake French bread too, but it isn’t in our online list.
-? as typed + help
+? as typed
 
 » danish
 We bake danishes too, but they aren’t in our online list.
-? as typed + help
+? as typed
 
 » cake
 We bake cakes too, but they aren’t in our online list.
-? as typed + help
+? as typed
 
 » minimum
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » minimum order hamburger buns
 Closest matches for “minimum order hamburger buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » what is your minimum order?
 We couldn’t match that wording. Ask us.
@@ -599,7 +591,7 @@ We couldn’t match that wording. Ask us.
 
 » halal hamburger buns
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » is your bread halal?
 We can’t tell from here. Ask us.
@@ -610,8 +602,10 @@ We can’t tell from here. Ask us.
 ? as typed
 
 » does the pullman have milk
-We can’t tell from here. Ask us.
+Closest matches for “does the pullman have milk”
+~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut
 ? as typed
+r as typed
 
 » contains nuts?
 We can’t tell from here. Ask us.
@@ -619,61 +613,60 @@ We can’t tell from here. Ask us.
 
 » nut allergy
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » dairy-free
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » eggless rolls
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » low sodium bread
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » organic bread
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » white bread
 2 matches for “white bread”
 = Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+r short
 
 » white bread sliced
 2 matches for “white bread sliced”
 = Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » brown bread
 3 matches for “brown bread”
 = Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » rye bread
 Closest matches for “rye bread”
 ~ Roman Meal | Sungrain Whole Wheat | Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » multigrain bread
 Closest matches for “multigrain bread”
 ~ Roman Meal | Sungrain Whole Wheat | Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » corn bread
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » banana bread
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » cheese rolls
 Closest matches for “cheese rolls”
@@ -683,16 +676,16 @@ r short
 » cheese bread
 Closest matches for “cheese bread”
 ~ Cream Cheese Roll | Cream Cheese Roll, 4-pack
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » donuts
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » cookies
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » muffins
 2 matches for “muffins”
@@ -701,7 +694,7 @@ r short
 
 » blueberry muffins
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » english muffins
 2 matches for “english muffins”
@@ -710,31 +703,31 @@ r short
 
 » pancakes
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » tortillas
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » naan
 Closest matches for “naan”
 ~ Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pizza dough
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » flour
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » milk
 3 matches for “milk”
 = Pan de Leche Bun | Pan de Leche, Large | Pan de Leche, Small
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » butter
 3 matches for “butter”
@@ -743,49 +736,49 @@ r short
 
 » coffee
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » eggs
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » chicken
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » plates
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » napkins
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » ice cream
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » taro ice cream
 Closest matches for “taro ice cream”
 ~ Taro Rolls
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » wedding cake
-We couldn’t match that wording. Ask us.
-? as typed + help
+We bake cakes too, but they aren’t in our online list.
+? as typed
 
 » birthday cake
-We couldn’t match that wording. Ask us.
-? as typed + help
+We bake cakes too, but they aren’t in our online list.
+? as typed
 
 » chocolate cake
-We couldn’t match that wording. Ask us.
-? as typed + help
+We bake cakes too, but they aren’t in our online list.
+? as typed
 
 » cheesecake
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » cupcakes
 1 match for “cupcakes”
@@ -800,74 +793,74 @@ r short
 » cinnamon bread
 Closest matches for “cinnamon bread”
 ~ Cinnamon Rolls
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sticky buns
 Closest matches for “sticky buns”
 ~ Cinnamon Rolls
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » hoagie rolls
 Closest matches for “hoagie rolls”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sub rolls
 Closest matches for “sub rolls”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » kaiser rolls
 Closest matches for “kaiser rolls”
 ~ Hamburger Buns | Hamburger Buns with Seeds
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pretzel buns
 Closest matches for “pretzel buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » slider buns
 Closest matches for “slider buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sliders
 Closest matches for “sliders”
 ~ Hamburger Buns | Hamburger Buns with Seeds
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » potato rolls
 Closest matches for “potato rolls”
 ~ Hamburger Buns | Hamburger Buns with Seeds
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » ciabatta
 Closest matches for “ciabatta”
 ~ Focaccia
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » panko
 Closest matches for “panko”
 ~ Bread Crumbs
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » texas toast wheat
 Closest matches for “texas toast wheat”
-~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
-? as typed + help
-r as typed + help
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
+? as typed
+r as typed
 
 » hot dogs
 Closest matches for “hot dogs”
@@ -877,14 +870,13 @@ r short
 » burgers
 Closest matches for “burgers”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » burger
 6 matches for “burger”
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
-? as typed + help
-r as typed + help
+r short
 
 » hamburger
 4 matches for “hamburger”
@@ -894,20 +886,20 @@ r short
 » garlic bread
 Closest matches for “garlic bread”
 ~ Texas Toast, Regular | Sourdough Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » breadsticks
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » bread sticks
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » jobs
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » are you hiring
 We couldn’t match that wording. Ask us.
@@ -915,7 +907,7 @@ We couldn’t match that wording. Ask us.
 
 » hours
 Army Drive is open every day 6 am to 7 pm, and Micronesia Mall every day 10 am to 8 pm.
-? as typed + help
+? as typed
 
 » what time do you open
 Army Drive is open every day 6 am to 7 pm, and Micronesia Mall every day 10 am to 8 pm.
@@ -923,15 +915,15 @@ Army Drive is open every day 6 am to 7 pm, and Micronesia Mall every day 10 am t
 
 » wholesale price list
 We don’t show prices here.
-? as typed + help
+? as typed
 
 » price list
 We don’t show prices here.
-? as typed + help
+? as typed
 
 » prices
 We don’t show prices here.
-? as typed + help
+? as typed
 
 » how much are hamburger buns
 Closest matches for “how much are hamburger buns”
@@ -944,8 +936,8 @@ r as typed
 Closest matches for “price of pullman bread”
 We don’t show prices here.
 ~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » deliver pan de sal to yigo
 Closest matches for “deliver pan de sal to yigo”
@@ -960,7 +952,7 @@ We deliver to most stores, restaurants and hotels.
 
 » delivery to Tinian
 We deliver to most stores, restaurants and hotels.
-? as typed + help
+? as typed
 
 » do you deliver on sunday
 We deliver to most stores, restaurants and hotels.
@@ -968,19 +960,19 @@ We deliver to most stores, restaurants and hotels.
 
 » catering
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » bread for my restaurant
 Closest matches for “bread for my restaurant”
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bread for 50 people
 Closest matches for “bread for 50 people”
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » hot dog buns for our hotel by friday
 Closest matches for “hot dog buns for our hotel by friday”
@@ -997,62 +989,64 @@ r as typed
 » hamburger buns, hot dog buns
 6 matches for “hamburger buns, hot dog buns”
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » hamburger buns and hot dog buns
 6 matches for “hamburger buns and hot dog buns”
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » wheat and white bread
 9 matches for “wheat and white bread”
 = Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat | Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » soup and salad
 Closest matches for “soup and salad”
 ~ Croutons
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » ham and cheese sandwich
 Closest matches for “ham and cheese sandwich”
+We make sandwiches too, but they aren’t in our online list.
 ~ Pullman, Regular | Pullman | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » egg sandwich
 Closest matches for “egg sandwich”
+We make sandwiches too, but they aren’t in our online list.
 ~ Pullman, Regular | Pullman | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bread for sandwiches
 Closest matches for “bread for sandwiches”
 ~ Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bread for french toast
 Closest matches for “bread for french toast”
 ~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » buns for burgers
 Closest matches for “buns for burgers”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sandwich loaf
 2 matches for “sandwich loaf”
 = Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 9 inch pie
 3 matches for “9 inch pie”
@@ -1062,14 +1056,14 @@ r short
 » 9in pita
 1 match for “9in pita”
 = Pita Bread
-? as typed + help, about Pita Bread
-r as typed + help
+? as typed, about Pita Bread
+r as typed
 
 » 10 inch pita
 Closest matches for “10 inch pita”
 ~ Pita Bread
-? as typed + help, about Pita Bread
-r as typed + help
+? as typed, about Pita Bread
+r as typed
 
 » 28oz
 3 matches for “28oz”
@@ -1089,26 +1083,26 @@ r short
 » 5 lb croutons
 Closest matches for “5 lb croutons”
 ~ Croutons
-? as typed + help, about Croutons
-r as typed + help
+? as typed, about Croutons
+r as typed
 
 » 1 pound croutons
 1 match for “1 pound croutons”
 = Croutons
-? as typed + help, about Croutons
-r as typed + help
+? as typed, about Croutons
+r as typed
 
 » a pound of bread crumbs
 1 match for “a pound of bread crumbs”
 = Bread Crumbs
-? as typed + help, about Bread Crumbs
-r as typed + help
+? as typed, about Bread Crumbs
+r as typed
 
 » hamburger buns 12
 Closest matches for “hamburger buns 12”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » hamburger buns 12 oz
 1 match for “hamburger buns 12 oz”
@@ -1123,54 +1117,54 @@ r short
 » 8 pack hot dog buns
 Closest matches for “8 pack hot dog buns”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help, about Hot Dog Buns
-r as typed + help
+? as typed, about Hot Dog Buns
+r as typed
 
 » 4 pack brioche
 1 match for “4 pack brioche”
 = Brioche Buns
-? as typed + help, about Brioche Buns
-r as typed + help
+? as typed, about Brioche Buns
+r as typed
 
 » brioche 4-pack
 1 match for “brioche 4-pack”
 = Brioche Buns
-? as typed + help, about Brioche Buns
-r as typed + help
+? as typed, about Brioche Buns
+r as typed
 
 » six pack hamburger buns
 3 matches for “six pack hamburger buns”
 = Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » 10 pcs pan de sal
-1 match for “10 pcs pan de sal”
-= Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+Closest matches for “10 pcs pan de sal”
+~ Pan de Sal
+? as typed, about Pan de Sal
+r as typed
 
 » 12 pack
 3 matches for “12 pack”
 = Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 6
 Closest matches for “6”
 ~ Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Pan de Leche Bun | Stick Bun | Pan de Leche, Large | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Kababayan Cupcakes
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » raisin roll 12 slices
 1 match for “raisin roll 12 slices”
 = Raisin Roll
-? as typed + help, about Raisin Roll
-r as typed + help
+? as typed, about Raisin Roll
+r as typed
 
 » raisin roll 12 pieces
-1 match for “raisin roll 12 pieces”
-= Raisin Roll
+Closest matches for “raisin roll 12 pieces”
+~ Raisin Roll
 r short
 
 » half loaf
@@ -1196,20 +1190,18 @@ r short
 » unsliced
 2 matches for “unsliced”
 = Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
-? as typed + help
-r as typed + help
+r short
 
 » unsliced pullman
 1 match for “unsliced pullman”
 = Japanese Pullman, Uncut
-? as typed + help
-r as typed + help
+r short
 
 » uncut wheat bread
 Closest matches for “uncut wheat bread”
-~ Wheat Bread | Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
-? as typed + help
-r as typed + help
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
+? as typed
+r as typed
 
 » texas toast uncut
 1 match for “texas toast uncut”
@@ -1219,8 +1211,8 @@ r short
 » sliced bread
 13 matches for “sliced bread”
 = Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Wheat Bread Pullman | Wheat Bread | Japanese Pullman | Japanese Pullman, Half Loaf | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sourdough
 1 match for “sourdough”
@@ -1235,8 +1227,8 @@ r short
 » sourdough starter
 Closest matches for “sourdough starter”
 ~ Sourdough Loaf
-? as typed + help, about Sourdough Loaf
-r as typed + help
+? as typed, about Sourdough Loaf
+r as typed
 
 » roman meal
 1 match for “roman meal”
@@ -1251,14 +1243,13 @@ r short
 » shokupan
 5 matches for “shokupan”
 = Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
-? as typed + help
-r as typed + help
+r short
 
 » japanese milk bread
 Closest matches for “japanese milk bread”
 ~ Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pan de leche small
 1 match for “pan de leche small”
@@ -1277,13 +1268,13 @@ r short
 
 » ensaymada
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » pan de coco
 Closest matches for “pan de coco”
 ~ Pan de Sal | Pan de Leche, Small
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » king buns
 2 matches for “king buns”
@@ -1343,20 +1334,19 @@ r short
 » pie shells
 1 match for “pie shells”
 = Pie Crust
-? as typed + help, about Pie Crust
-r as typed + help
+r short
 
 » focaccia sheet
 1 match for “focaccia sheet”
 = Focaccia
-? as typed + help, about Focaccia
-r as typed + help
+? as typed, about Focaccia
+r as typed
 
 » sheet of focaccia
 1 match for “sheet of focaccia”
 = Focaccia
-? as typed + help, about Focaccia
-r as typed + help
+? as typed, about Focaccia
+r as typed
 
 » foccacia
 1 match for “foccacia”
@@ -1375,81 +1365,78 @@ r short
 
 » piza
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » xyzzy
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » seeded buns
 1 match for “seeded buns”
 = Hamburger Buns with Seeds
-? as typed + help, about Hamburger Buns with Seeds
-r as typed + help
+r short
 
 » seeded hot dog buns
 Closest matches for “seeded hot dog buns”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help, about Hot Dog Buns
-r as typed + help
+? as typed, about Hot Dog Buns
+r as typed
 
 » hot dog buns without seeds
 Closest matches for “hot dog buns without seeds”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » large hamburger buns
 1 match for “large hamburger buns”
 = King Hamburger Buns
-? as typed + help, about King Hamburger Buns
-r as typed + help
+? as typed, about King Hamburger Buns
+r as typed
 
 » big buns
 1 match for “big buns”
 = King Hamburger Buns
-? as typed + help, about King Hamburger Buns
-r as typed + help
+? as typed, about King Hamburger Buns
+r as typed
 
 » small rolls
 1 match for “small rolls”
 = Pan de Leche, Small
-? as typed + help
-r as typed + help
+r short
 
 » soft rolls
 Closest matches for “soft rolls”
 ~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » fresh pan de sal
 Closest matches for “fresh pan de sal”
 ~ Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+? as typed, about Pan de Sal
+r as typed
 
 » frozen dough
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » toasted bread
 Closest matches for “toasted bread”
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » whole wheat hamburger buns
 Closest matches for “whole wheat hamburger buns”
 ~ Wheat Hamburger Buns
-? as typed + help, about Wheat Hamburger Buns
-r as typed + help
+? as typed, about Wheat Hamburger Buns
+r as typed
 
 » wheat burger buns
 1 match for “wheat burger buns”
 = Wheat Hamburger Buns
-? as typed + help, about Wheat Hamburger Buns
-r as typed + help
+r short
 
 » wheat dinner rolls
 1 match for “wheat dinner rolls”
@@ -1459,44 +1446,44 @@ r short
 » white dinner rolls
 Closest matches for “white dinner rolls”
 ~ Japanese Dinner Roll
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » croutons for caesar salad
 Closest matches for “croutons for caesar salad”
 ~ Croutons
-? as typed + help, about Croutons
-r as typed + help
+? as typed, about Croutons
+r as typed
 
 » bread crumbs for katsu
 Closest matches for “bread crumbs for katsu”
 ~ Bread Crumbs
-? as typed + help, about Bread Crumbs
-r as typed + help
+? as typed, about Bread Crumbs
+r as typed
 
 » filipino bread
 3 matches for “filipino bread”
 = Pan de Sal | Pan de Leche, Large | Pan de Leche, Small
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pastries
 9 matches for “pastries”
 = Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » desserts
 9 matches for “desserts”
 = Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pita chips
 Closest matches for “pita chips”
 ~ Pita Bread
-? as typed + help, about Pita Bread
-r as typed + help
+? as typed, about Pita Bread
+r as typed
 
 » do you have halal bread?
 We can’t tell from here. Ask us.
@@ -1509,24 +1496,24 @@ We’re at 2301 Army Drive, Tamuning, and in Micronesia Mall, Dededo.
 » sourdoug
 1 match for “sourdoug”
 = Sourdough Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pumkin pie
 1 match for “pumkin pie”
 = Pumpkin Pie
-? as typed + help, about Pumpkin Pie
-r as typed + help
+? as typed, about Pumpkin Pie
+r as typed
 
 » brioch buns
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » tarro rolls
 1 match for “tarro rolls”
 = Taro Rolls
-? as typed + help, about Taro Rolls
-r as typed + help
+? as typed, about Taro Rolls
+r as typed
 
 » cinnamin rolls
 1 match for “cinnamin rolls”
@@ -1536,14 +1523,13 @@ r short
 » pan de sall
 1 match for “pan de sall”
 = Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+r short
 
 » frech toast
 Closest matches for “frech toast”
 ~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » turnovr
 1 match for “turnovr”
@@ -1553,20 +1539,20 @@ r short
 » english mufin
 2 matches for “english mufin”
 = English Muffin, Regular | English Muffin, Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sesame hot dog buns
 We can’t tell from here. Ask us.
 ~ Hamburger Buns with Seeds
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » butter toast and pan de sal
 2 matches for “butter toast and pan de sal”
 = Butter Toast | Pan de Sal
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » how much is delivery
 We deliver to most stores, restaurants and hotels.
@@ -1605,20 +1591,20 @@ r short
 » piece
 6 matches for “piece”
 = Spanish Roll | Focaccia | Pita Bread | Cream Cheese Roll | Pumpkin Pie | Pie Crust
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pieces
 6 matches for “pieces”
 = Spanish Roll | Focaccia | Pita Bread | Cream Cheese Roll | Pumpkin Pie | Pie Crust
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sold by the loaf
 14 matches for “sold by the loaf”
 = Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Uncut | Wheat Japanese Pullman | Sourdough Loaf | Roman Meal | Sungrain Whole Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » by the half loaf
 2 matches for “by the half loaf”
@@ -1628,81 +1614,82 @@ r short
 » by the pack
 24 matches for “by the pack”
 = Butter Toast | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Spanish Roll, 4-pack | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » focaccia by the piece
 1 match for “focaccia by the piece”
 = Focaccia
-r short
+? as typed, about Focaccia
+r as typed
 
 » focaccia by the sheet
 1 match for “focaccia by the sheet”
 = Focaccia
-r short
+? as typed, about Focaccia
+r as typed
 
 » sliced
 14 matches for “sliced”
 = Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Wheat Bread Pullman | Wheat Bread | Japanese Pullman | Japanese Pullman, Half Loaf | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Raisin Roll
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » enriched white
 2 matches for “enriched white”
 = Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bread basket
 Closest matches for “bread basket”
 ~ Japanese Dinner Roll | Wheat Dinner Roll
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » loaves
 17 matches for “loaves”
 = Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Roman Meal | Sungrain Whole Wheat
-? as typed + help
-r as typed + help
+r short
 
 » thick
 2 matches for “thick”
 = Texas Toast, Regular | Texas Toast
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 3 inch bun
 Closest matches for “3 inch bun”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » benedict
 Closest matches for “benedict”
 ~ English Muffin, Regular | English Muffin, Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » katsu
 Closest matches for “katsu”
 ~ Bread Crumbs
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » cakes
 We bake cakes too, but they aren’t in our online list.
-? as typed + help
+? as typed
 
 » danishes
 We bake danishes too, but they aren’t in our online list.
-? as typed + help
+? as typed
 
 » sandwiches
 Closest matches for “sandwiches”
 We make sandwiches too, but they aren’t in our online list.
 ~ Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » apple turnover
 1 match for “apple turnover”
@@ -1722,8 +1709,8 @@ r short
 » 9 to a pack rolls
 1 match for “9 to a pack rolls”
 = Pan de Leche, Small
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 10 to a pack
 1 match for “10 to a pack”
@@ -1733,8 +1720,8 @@ r short
 » pulman
 8 matches for “pulman”
 = Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » focachia
 1 match for “focachia”
@@ -1759,44 +1746,41 @@ r short
 » kabayan
 1 match for “kabayan”
 = Kababayan Cupcakes
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » breadcrums
 1 match for “breadcrums”
 = Bread Crumbs
-? as typed + help, about Bread Crumbs
-r as typed + help
+r short
 
 » crotouns
 1 match for “crotouns”
 = Croutons
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pumkin
 1 match for “pumkin”
 = Pumpkin Pie
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pan desal
 1 match for “pan desal”
 = Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+r short
 
 » pan de lece
 3 matches for “pan de lece”
 = Pan de Leche, Large | Pan de Leche, Small | Pan de Leche Bun
-? as typed + help
-r as typed + help
+r short
 
 » sourdoh
 1 match for “sourdoh”
 = Sourdough Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » kababayan
 1 match for “kababayan”
@@ -1806,26 +1790,26 @@ r short
 » 10 oz
 Closest matches for “10 oz”
 ~ Hamburger Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 20 oz
 Closest matches for “20 oz”
 ~ Pullman, Regular | Texas Toast, Regular | Wheat Bread Pullman | Wheat Bread, Regular | Butter Toast | Sungrain Whole Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sub
 Closest matches for “sub”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » buns without seeds
 Closest matches for “buns without seeds”
 ~ Hamburger Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bun with seeds
 1 match for “bun with seeds”
@@ -1835,24 +1819,24 @@ r short
 » case of pan de sal
 Closest matches for “case of pan de sal”
 ~ Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+? as typed, about Pan de Sal
+r as typed
 
 » lemon pie
 Closest matches for “lemon pie”
 ~ Pumpkin Pie | Custard Pie
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pizza
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » muffin tops
 Closest matches for “muffin tops”
 ~ English Muffin, Regular | English Muffin, Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » english
 2 matches for “english”
@@ -1872,8 +1856,7 @@ r short
 » white
 2 matches for “white”
 = Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+r short
 
 » wheat
 11 matches for “wheat”
@@ -1888,24 +1871,24 @@ r short
 » 8 to a pack
 Closest matches for “8 to a pack”
 ~ Pan de Leche, Small
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 14 inch
 Closest matches for “14 inch”
 ~ Pita Bread | Pumpkin Pie | Custard Pie | Pie Crust
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » white pullman 28oz
 1 match for “white pullman 28oz”
 = Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » halal burger buns 6 pack
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » we need 40 loaves of sliced bread every monday
 Closest matches for “we need 40 loaves of sliced bread every monday”
@@ -1916,14 +1899,14 @@ r as typed
 » thick sliced toast
 2 matches for “thick sliced toast”
 = Texas Toast, Regular | Texas Toast
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » dinner rolls 24 count
 Closest matches for “dinner rolls 24 count”
 ~ Japanese Dinner Roll | Wheat Dinner Roll
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » wheat hotdog buns
 1 match for “wheat hotdog buns”
@@ -1933,96 +1916,97 @@ r short
 » poppy seed buns
 Closest matches for “poppy seed buns”
 ~ Hamburger Buns with Seeds
-? as typed + help, about Hamburger Buns with Seeds
-r as typed + help
+? as typed, about Hamburger Buns with Seeds
+r as typed
 
 » big burger buns 5 inch
 1 match for “big burger buns 5 inch”
 = King Hamburger Buns
-? as typed + help, about King Hamburger Buns
-r as typed + help
+? as typed, about King Hamburger Buns
+r as typed
 
 » pandesal 20 pcs
 Closest matches for “pandesal 20 pcs”
 ~ Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+? as typed, about Pan de Sal
+r as typed
 
 » sourdough boule
 Closest matches for “sourdough boule”
 ~ Sourdough Loaf
-? as typed + help, about Sourdough Loaf
-r as typed + help
+? as typed, about Sourdough Loaf
+r as typed
 
 » raisin toast
 Closest matches for “raisin toast”
 ~ Wheat Raisin Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » half a dozen cinnamon rolls
-1 match for “half a dozen cinnamon rolls”
-= Cinnamon Rolls
-? as typed + help, about Cinnamon Rolls
-r as typed + help
+Closest matches for “half a dozen cinnamon rolls”
+~ Cinnamon Rolls
+? as typed, about Cinnamon Rolls
+r as typed
 
 » cheeseburger buns
 Closest matches for “cheeseburger buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » clam chowder
 Closest matches for “clam chowder”
 ~ Croutons
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » chicken katsu
 Closest matches for “chicken katsu”
 ~ Bread Crumbs
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » tuna sandwich
 Closest matches for “tuna sandwich”
+We make sandwiches too, but they aren’t in our online list.
 ~ Pullman, Regular | Pullman | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bruschetta
 Closest matches for “bruschetta”
 ~ Texas Toast, Regular | Sourdough Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pretzels
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » matcha roll
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » key lime pie
 Closest matches for “key lime pie”
 ~ Pumpkin Pie | Custard Pie
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » ube rolls
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » purple rolls
 1 match for “purple rolls”
 = Taro Rolls
-? as typed + help, about Taro Rolls
-r as typed + help
+? as typed, about Taro Rolls
+r as typed
 
 » kosher hot dog buns
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » is there egg in the brioche
 We can’t tell from here. Ask us.
@@ -2031,58 +2015,58 @@ We can’t tell from here. Ask us.
 » 9" pie shell
 1 match for “9" pie shell”
 = Pie Crust
-? as typed + help, about Pie Crust
-r as typed + help
+? as typed, about Pie Crust
+r as typed
 
 » large pita
 Closest matches for “large pita”
 ~ Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » hot cross buns
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » texas toast thin sliced
 Closest matches for “texas toast thin sliced”
 ~ Texas Toast, Regular | Texas Toast
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » round bread
 1 match for “round bread”
 = Focaccia
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bread ends
 Closest matches for “bread ends”
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » chocolate croissants
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » 2 lb loaf
 Closest matches for “2 lb loaf”
 ~ Pullman | Texas Toast | Wheat Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 16 ounce wheat
 2 matches for “16 ounce wheat”
 = Wheat Bread, Regular | Sungrain Whole Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » english muffins for eggs benedict
 Closest matches for “english muffins for eggs benedict”
 ~ English Muffin, Regular | English Muffin, Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » do you sell day old bread
 We couldn’t match that wording. Ask us.
@@ -2090,19 +2074,19 @@ We couldn’t match that wording. Ask us.
 
 » melon pan
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » white dinner roll dozen
 Closest matches for “white dinner roll dozen”
 ~ Japanese Dinner Roll
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pullman no crust
 Closest matches for “pullman no crust”
 ~ Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » cream cheese rolls by the piece
 1 match for “cream cheese rolls by the piece”
@@ -2112,8 +2096,8 @@ r short
 » 3 lb bread
 Closest matches for “3 lb bread”
 ~ Pullman | Texas Toast | Wheat Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » what's in the pan de sal
 We can’t tell from here. Ask us.
@@ -2122,36 +2106,36 @@ We can’t tell from here. Ask us.
 » burger buns 4 pack
 3 matches for “burger buns 4 pack”
 = King Hamburger Buns | Brioche Buns | King Sweet Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » hotdog buns 24
 Closest matches for “hotdog buns 24”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help, about Hot Dog Buns
-r as typed + help
+? as typed, about Hot Dog Buns
+r as typed
 
 » nut-free cinnamon rolls
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » lobster rolls
 Closest matches for “lobster rolls”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bread for bread pudding
 Closest matches for “bread for bread pudding”
 ~ Texas Toast, Regular | Texas Toast | Wheat Raisin Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » thick white bread
 Closest matches for “thick white bread”
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » toast bread
 4 matches for “toast bread”
@@ -2161,30 +2145,30 @@ r short
 » 6pk english muffins
 2 matches for “6pk english muffins”
 = English Muffin, Regular | English Muffin, Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » filipino rolls
 5 matches for “filipino rolls”
 = Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Spanish Roll | Spanish Roll, 4-pack
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » banh mi
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » sliced sourdough
 1 match for “sliced sourdough”
 = Sourdough Loaf
-? as typed + help, about Sourdough Loaf
-r as typed + help
+? as typed, about Sourdough Loaf
+r as typed
 
 » unsliced sourdough
 Closest matches for “unsliced sourdough”
 ~ Sourdough Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » japanese bread half
 2 matches for “japanese bread half”
@@ -2198,37 +2182,37 @@ r short
 
 » cream puffs
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » wheat pita
 Closest matches for “wheat pita”
 ~ Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » mini pan de sal
 Closest matches for “mini pan de sal”
 ~ Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+? as typed, about Pan de Sal
+r as typed
 
 » two dozen dinner rolls
 Closest matches for “two dozen dinner rolls”
 ~ Japanese Dinner Roll | Wheat Dinner Roll
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bread bowls
 Closest matches for “bread bowls”
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » seasoned croutons
 Closest matches for “seasoned croutons”
 ~ Croutons
-? as typed + help, about Croutons
-r as typed + help
+? as typed, about Croutons
+r as typed
 
 » do you have anything vegan
 We can’t tell from here. Ask us.
@@ -2237,20 +2221,20 @@ We can’t tell from here. Ask us.
 » texas toast 28
 Closest matches for “texas toast 28”
 ~ Texas Toast | Texas Toast, Regular | Texas Toast, Uncut Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » crumbs for fried chicken
 Closest matches for “crumbs for fried chicken”
 ~ Bread Crumbs
-? as typed + help, about Bread Crumbs
-r as typed + help
+? as typed, about Bread Crumbs
+r as typed
 
 » pie crust 10 inch
 Closest matches for “pie crust 10 inch”
 ~ Pie Crust
-? as typed + help, about Pie Crust
-r as typed + help
+? as typed, about Pie Crust
+r as typed
 
 » is the wheat bread 100% whole wheat
 Closest matches for “is the wheat bread 100% whole wheat”
@@ -2272,22 +2256,24 @@ r short
 » garlic toast
 Closest matches for “garlic toast”
 ~ Texas Toast, Regular | Sourdough Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » lumpia wrappers
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » hamburger buns, croutons and pita
 6 matches for “hamburger buns, croutons and pita”
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Croutons | Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » do the buns have seeds
-We can’t tell from here. Ask us.
-? as typed
+Closest matches for “do the buns have seeds”
+~ Hamburger Buns with Seeds
+? as typed, about Hamburger Buns with Seeds
+r as typed
 
 » are the hot dog buns top split
 Closest matches for “are the hot dog buns top split”
@@ -2315,19 +2301,19 @@ r as typed
 
 » hamburger buns but no wheat
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » anything except pumpkin pie
 Closest matches for “anything except pumpkin pie”
 ~ Custard Pie | Pie Crust
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » bread without raisins
 Closest matches for “bread without raisins”
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » is there milk in the pan de leche
 We can’t tell from here. Ask us.
@@ -2335,33 +2321,33 @@ We can’t tell from here. Ask us.
 
 » wheat allergy safe rolls
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » no sugar added bread
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » shellfish
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » lard free pan de sal
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » pork free
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » better buns
 Closest matches for “better buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » butter free rolls
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » how long does pan de sal stay fresh
 Closest matches for “how long does pan de sal stay fresh”
@@ -2377,35 +2363,35 @@ r as typed
 
 » 24 bottles
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » #10 can
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » 2x24oz pullman
 Closest matches for “2x24oz pullman”
 ~ Pullman, Regular | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 12/case hamburger buns
 Closest matches for “12/case hamburger buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » ice tea
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » tallboy
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » potted meat 5 oz
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » i need rice by Friday
 We couldn’t match that wording. Ask us.
@@ -2423,15 +2409,15 @@ r as typed
 
 » same order as last week
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » cancel my order
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » invoice
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » can i pick up at the mall
 We couldn’t match that wording. Ask us.
@@ -2443,25 +2429,25 @@ Army Drive is open every day 6 am to 7 pm, and Micronesia Mall every day 10 am t
 
 » ship to rota
 We deliver to most stores, restaurants and hotels.
-? as typed + help
+? as typed
 
 » part time work
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » oven repair
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » love's bread
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » gardenia white bread
 Closest matches for “gardenia white bread”
 ~ Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pan
 4 matches for “pan”
@@ -2471,24 +2457,23 @@ r short
 » roll
 14 matches for “roll”
 = Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
-? as typed + help
-r as typed + help
+r short
 
 » loaf 28
 Closest matches for “loaf 28”
 ~ Pullman | Texas Toast | Wheat Bread | Pullman, Regular | Texas Toast, Regular | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Roman Meal | Sungrain Whole Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » kelaguen
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » chicken kelaguen with pita
 Closest matches for “chicken kelaguen with pita”
 ~ Pita Bread
-? as typed + help, about Pita Bread
-r as typed + help
+? as typed, about Pita Bread
+r as typed
 
 » taro bread
 Closest matches for “taro bread”
@@ -2498,26 +2483,26 @@ r short
 » ube pandesal
 Closest matches for “ube pandesal”
 ~ Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+? as typed, about Pan de Sal
+r as typed
 
 » pan de sal con queso
 Closest matches for “pan de sal con queso”
 ~ Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+? as typed, about Pan de Sal
+r as typed
 
 » パン
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » 빵
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » 🍞
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » ?
 We couldn’t match that wording. Ask us.
@@ -2525,7 +2510,7 @@ We couldn’t match that wording. Ask us.
 
 » the
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » do you have
 We couldn’t match that wording. Ask us.
@@ -2549,24 +2534,24 @@ r short
 » burger buns 4 inch
 Closest matches for “burger buns 4 inch”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » mini croissants
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » hamburger buns $5
 Closest matches for “hamburger buns $5”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » 50% wheat
 Closest matches for “50% wheat”
 ~ Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Wheat Hamburger Buns | Wheat Hot Dog Buns | Wheat Dinner Roll | English Muffin, Wheat | Sungrain Whole Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » i would like to order 20 dozen dinner rolls for a wedding on june 5 delivered to tumon
 Closest matches for “i would like to order 20 dozen dinner rolls for a wedding on june 5 delivered to tumon”
@@ -2578,8 +2563,8 @@ r as typed
 » bread that is not sliced
 Closest matches for “bread that is not sliced”
 ~ Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » large pan de leche
 1 match for “large pan de leche”
@@ -2589,20 +2574,20 @@ r short
 » pan de leche large 9 pack
 Closest matches for “pan de leche large 9 pack”
 ~ Pan de Leche, Large
-? as typed + help, about Pan de Leche, Large
-r as typed + help
+? as typed, about Pan de Leche, Large
+r as typed
 
 » stale bread for pigs
 Closest matches for “stale bread for pigs”
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » hamburger buns for free samples
 Closest matches for “hamburger buns for free samples”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » whats the difference between pullman and texas toast
 Closest matches for “whats the difference between pullman and texas toast”
@@ -2631,32 +2616,34 @@ r as typed
 » 4 packs brioche + 2 croutons
 Closest matches for “4 packs brioche + 2 croutons”
 ~ Brioche Buns | Croutons
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » hot dog buns 8ct
 Closest matches for “hot dog buns 8ct”
 ~ Hot Dog Buns | Wheat Hot Dog Buns
-? as typed + help, about Hot Dog Buns
-r as typed + help
+? as typed, about Hot Dog Buns
+r as typed
 
 » foot long buns
 Closest matches for “foot long buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » gluten friendly pita
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » does the focaccia have rosemary
-We can’t tell from here. Ask us.
-? as typed
+Closest matches for “does the focaccia have rosemary”
+~ Focaccia
+? as typed, about Focaccia
+r as typed
 
 » contains alcohol
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » how thick is texas toast
 Closest matches for “how thick is texas toast”
@@ -2668,8 +2655,8 @@ r as typed
 Closest matches for “price for 100 packs hamburger buns”
 We don’t show prices here.
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » u got pan de sal
 1 match for “u got pan de sal”
@@ -2679,8 +2666,8 @@ r short
 » gimme rolls
 Closest matches for “gimme rolls”
 ~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » send me a catalog
 We couldn’t match that wording. Ask us.
@@ -2690,44 +2677,44 @@ We couldn’t match that wording. Ask us.
 Closest matches for “croutons 16oz case price”
 We don’t show prices here.
 ~ Croutons
-? as typed + help, about Croutons
-r as typed + help
+? as typed, about Croutons
+r as typed
 
 » crumbs, no seasoning
 Closest matches for “crumbs, no seasoning”
 ~ Bread Crumbs
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » without crust white bread
 Closest matches for “without crust white bread”
 ~ Pullman, Regular | Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » muffins blueberry
 Closest matches for “muffins blueberry”
 ~ English Muffin, Regular | English Muffin, Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » english muffins split
 Closest matches for “english muffins split”
 ~ English Muffin, Regular | English Muffin, Wheat
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pumpkin pie 12 inch
 Closest matches for “pumpkin pie 12 inch”
 ~ Pumpkin Pie
-? as typed + help, about Pumpkin Pie
-r as typed + help
+? as typed, about Pumpkin Pie
+r as typed
 
 » 2 pumpkin pies for thanksgiving
 Closest matches for “2 pumpkin pies for thanksgiving”
 ~ Pumpkin Pie
-? as typed + help, about Pumpkin Pie
-r as typed + help
+? as typed, about Pumpkin Pie
+r as typed
 
 » are you open thanksgiving
 Army Drive is open every day 6 am to 7 pm, and Micronesia Mall every day 10 am to 8 pm. Ask us about holidays.
@@ -2735,7 +2722,7 @@ Army Drive is open every day 6 am to 7 pm, and Micronesia Mall every day 10 am t
 
 » phone number
 Call us at +1 (671) 588-1501.
-? as typed + help
+? as typed
 
 » who owns american bakery
 We couldn’t match that wording. Ask us.
@@ -2747,19 +2734,19 @@ We can’t tell from here. Ask us.
 
 » keto bun
 We can’t tell from here. Ask us.
-? as typed + help
+? as typed
 
 » buns that arent sweet
 Closest matches for “buns that arent sweet”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | Pan de Leche Bun | Stick Bun
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » sweet bread
 Closest matches for “sweet bread”
 ~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » raisin
 2 matches for “raisin”
@@ -2769,8 +2756,8 @@ r short
 » bread w/ raisins
 Closest matches for “bread w/ raisins”
 ~ Wheat Raisin Loaf
-? as typed + help, about Wheat Raisin Loaf
-r as typed + help
+? as typed, about Wheat Raisin Loaf
+r as typed
 
 » half pullman wheat
 1 match for “half pullman wheat”
@@ -2779,19 +2766,19 @@ r short
 
 » costco rolls
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » smaller hamburger buns
 Closest matches for “smaller hamburger buns”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » extra large pita
 Closest matches for “extra large pita”
 ~ Pita Bread
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pan de leche vs pan de sal
 4 matches for “pan de leche vs pan de sal”
@@ -2802,56 +2789,56 @@ r as typed
 » refund for moldy pullman
 Closest matches for “refund for moldy pullman”
 ~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 20% off rolls
 Closest matches for “20% off rolls”
 ~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » texas toats
 3 matches for “texas toats”
 = Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » cinammon role
 1 match for “cinammon role”
 = Cinnamon Rolls
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » pan de sal Jan 15
 Closest matches for “pan de sal Jan 15”
 ~ Pan de Sal
-? as typed + help, about Pan de Sal
-r as typed + help
+? as typed, about Pan de Sal
+r as typed
 
 » buns by the 5th
 Closest matches for “buns by the 5th”
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » rolls 12/31
 Closest matches for “rolls 12/31”
 ~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 1/2 loaf pullman
 2 matches for “1/2 loaf pullman”
 = Japanese Pullman, Half Loaf | Wheat Japanese Pullman, Half Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
 
 » 4-5 inch buns
 Closest matches for “4-5 inch buns”
 ~ King Hamburger Buns
-? as typed + help, about King Hamburger Buns
-r as typed + help
+? as typed, about King Hamburger Buns
+r as typed
 
 » brioche
 1 match for “brioche”
@@ -2861,12 +2848,12 @@ r short
 » seedless buns
 Closest matches for “seedless buns”
 ~ Hamburger Buns
-? as typed + help, about Hamburger Buns
-r as typed + help
+? as typed, about Hamburger Buns
+r as typed
 
 » Dec 24
 We couldn’t match that wording. Ask us.
-? as typed + help
+? as typed
 
 » half loaf pullman
 2 matches for “half loaf pullman”
@@ -2876,5 +2863,830 @@ r short
 » ½ loaf japanese pullman
 2 matches for “½ loaf japanese pullman”
 = Japanese Pullman, Half Loaf | Wheat Japanese Pullman, Half Loaf
-? as typed + help
-r as typed + help
+? as typed
+r as typed
+
+» wheat pullman 20 loaves
+Closest matches for “wheat pullman 20 loaves”
+~ Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+? as typed
+r as typed
+
+» whole wheat pullman 24 oz
+Closest matches for “whole wheat pullman 24 oz”
+~ Wheat Bread Pullman
+? as typed
+r as typed
+
+» need 20 dozen burger buns by friday, no sesame
+We can’t tell from here. Ask us.
+? as typed
+
+» 20 dozen burger buns by friday, no sesame
+We can’t tell from here. Ask us.
+? as typed
+
+» 5 inch burger buns x 100
+Closest matches for “5 inch burger buns x 100”
+~ King Hamburger Buns
+? as typed, about King Hamburger Buns
+r as typed
+
+» 5” hamburger buns
+1 match for “5” hamburger buns”
+= King Hamburger Buns
+? as typed, about King Hamburger Buns
+r as typed
+
+» wheat texas toast
+Closest matches for “wheat texas toast”
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
+? as typed
+r as typed
+
+» 2 dozen 5-inch hamburger buns by 12/28, 4pm
+Closest matches for “2 dozen 5-inch hamburger buns by 12/28, 4pm”
+~ King Hamburger Buns | Hamburger Buns
+? as typed
+r as typed
+
+» 2x pan de leche small, 3x large on Tue
+Closest matches for “2x pan de leche small, 3x large on Tue”
+~ Pan de Leche, Small | Pan de Leche, Large
+? as typed
+r as typed
+
+» 2x pan de leche small, 3x pan de leche large on Tue
+Closest matches for “2x pan de leche small, 3x pan de leche large on Tue”
+~ Pan de Leche, Small | Pan de Leche, Large
+? as typed
+r as typed
+
+» Need 2 x 28oz Texas toast & 6 x 24oz Pullman by Fri
+Closest matches for “Need 2 x 28oz Texas toast & 6 x 24oz Pullman by Fri”
+~ Texas Toast | Pullman, Regular | Wheat Bread Pullman
+? as typed
+r as typed
+
+» pullman 24oz
+2 matches for “pullman 24oz”
+= Pullman, Regular | Wheat Bread Pullman
+r short
+
+» French bread 10 loaves for Sunday brunch
+We bake French bread too, but it isn’t in our online list.
+? as typed
+
+» French bread 5 loaves Friday
+We bake French bread too, but it isn’t in our online list.
+? as typed
+
+» danishes 2 dozen tomorrow
+We bake danishes too, but they aren’t in our online list.
+? as typed
+
+» sheet cakes for 40 guests Saturday
+We bake cakes too, but they aren’t in our online list.
+? as typed
+
+» sandwiches for 30 people
+We make sandwiches too, but they aren’t in our online list.
+? as typed
+
+» 30 packs king hamburger buns 5 inch for Friday morning
+Closest matches for “30 packs king hamburger buns 5 inch for Friday morning”
+~ King Hamburger Buns
+? as typed, about King Hamburger Buns
+r as typed
+
+» 20 loaves pullman regular and 15 packs pan de sal for Tuesday
+Closest matches for “20 loaves pullman regular and 15 packs pan de sal for Tuesday”
+~ Pullman, Regular | Pan de Sal
+? as typed
+r as typed
+
+» sesame-free nut-free hamburger buns 10 packs Saturday
+We can’t tell from here. Ask us.
+? as typed
+
+» no sesame buns
+We can’t tell from here. Ask us.
+? as typed
+
+» 12 loaves 28 oz pullman and 8 packs 6-count hot dog buns, dairy-free check, for Thursday 6am
+We can’t tell from here. Ask us.
+? as typed
+
+» pullman 24 oz and brioche buns, egg-free?, Friday 7am
+We can’t tell from here. Ask us.
+? as typed
+
+» gluten free sourdough bagels 24 dozen Monday
+We can’t tell from here. Ask us.
+? as typed
+
+» pullman 24 oz for May 12 and 6 packs hamburger buns
+Closest matches for “pullman 24 oz for May 12 and 6 packs hamburger buns”
+~ Pullman, Regular | Wheat Bread Pullman | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+? as typed
+r as typed
+
+» 6 packs hot dog buns and 4 packs brioche buns for Sunday
+Closest matches for “6 packs hot dog buns and 4 packs brioche buns for Sunday”
+~ Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns
+? as typed
+r as typed
+
+» wheat bread 16 oz 12 loaves Monday
+Closest matches for “wheat bread 16 oz 12 loaves Monday”
+~ Wheat Bread, Regular | Sungrain Whole Wheat
+? as typed
+r as typed
+
+» 10 loaves sourdough
+Closest matches for “10 loaves sourdough”
+~ Sourdough Loaf
+? as typed, about Sourdough Loaf
+r as typed
+
+» pandasal
+1 match for “pandasal”
+= Pan de Sal
+r short
+
+» pandesal
+1 match for “pandesal”
+= Pan de Sal
+r short
+
+» 100 buns
+Closest matches for “100 buns”
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+? as typed
+r as typed
+
+» pan de leche large and small
+2 matches for “pan de leche large and small”
+= Pan de Leche, Large | Pan de Leche, Small
+? as typed
+r as typed
+
+» pullman 24 oz and 28 oz
+3 matches for “pullman 24 oz and 28 oz”
+= Pullman, Regular | Wheat Bread Pullman | Pullman
+? as typed
+r as typed
+
+» 10 packs dinner rolls, 5 packs taro
+Closest matches for “10 packs dinner rolls, 5 packs taro”
+~ Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls
+? as typed
+r as typed
+
+» pan de sal / croutons
+2 matches for “pan de sal / croutons”
+= Pan de Sal | Croutons
+? as typed
+r as typed
+
+» hot dog buns, 20 packs
+Closest matches for “hot dog buns, 20 packs”
+~ Hot Dog Buns | Wheat Hot Dog Buns
+? as typed, about Hot Dog Buns
+r as typed
+
+» do the hamburger buns contain milk
+We can’t tell from here. Ask us.
+? as typed
+
+» wheat hamburger buns but not the hot dog ones
+Closest matches for “wheat hamburger buns but not the hot dog ones”
+~ Wheat Hamburger Buns
+? as typed
+r as typed
+
+» is butter toast sliced
+Closest matches for “is butter toast sliced”
+~ Butter Toast
+? as typed, about Butter Toast
+r as typed
+
+» white pullman
+2 matches for “white pullman”
+= Pullman, Regular | Pullman
+r short
+
+» white texas toast
+Closest matches for “white texas toast”
+~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+? as typed
+r as typed
+
+» white loaf
+2 matches for “white loaf”
+= Pullman, Regular | Pullman
+r short
+
+» white uncut loaf
+Closest matches for “white uncut loaf”
+~ Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
+? as typed
+r as typed
+
+» white half loaf
+Closest matches for “white half loaf”
+~ Pullman, Regular | Pullman | Japanese Pullman, Half Loaf
+? as typed
+r as typed
+
+» white hamburger buns
+Closest matches for “white hamburger buns”
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns
+? as typed, about Hamburger Buns
+r as typed
+
+» white hot dog buns
+Closest matches for “white hot dog buns”
+~ Hot Dog Buns
+? as typed, about Hot Dog Buns
+r as typed
+
+» white english muffins
+Closest matches for “white english muffins”
+~ English Muffin, Regular
+? as typed
+r as typed
+
+» white japanese pullman
+Closest matches for “white japanese pullman”
+~ Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut
+? as typed
+r as typed
+
+» white pita
+Closest matches for “white pita”
+~ Pita Bread
+? as typed
+r as typed
+
+» wheat pullman
+3 matches for “wheat pullman”
+= Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+r short
+
+» wheat loaf
+7 matches for “wheat loaf”
+= Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
+r short
+
+» wheat uncut loaf
+Closest matches for “wheat uncut loaf”
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
+? as typed
+r as typed
+
+» wheat half loaf
+1 match for “wheat half loaf”
+= Wheat Japanese Pullman, Half Loaf
+r short
+
+» wheat hamburger buns
+1 match for “wheat hamburger buns”
+= Wheat Hamburger Buns
+r short
+
+» wheat hot dog buns
+1 match for “wheat hot dog buns”
+= Wheat Hot Dog Buns
+r short
+
+» wheat english muffins
+1 match for “wheat english muffins”
+= English Muffin, Wheat
+r short
+
+» wheat japanese pullman
+2 matches for “wheat japanese pullman”
+= Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+r short
+
+» whole wheat pullman
+Closest matches for “whole wheat pullman”
+~ Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+? as typed
+r as typed
+
+» whole wheat texas toast
+Closest matches for “whole wheat texas toast”
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
+? as typed
+r as typed
+
+» whole wheat loaf
+1 match for “whole wheat loaf”
+= Sungrain Whole Wheat
+~ Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+r short
+
+» whole wheat uncut loaf
+Closest matches for “whole wheat uncut loaf”
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
+? as typed
+r as typed
+
+» whole wheat half loaf
+Closest matches for “whole wheat half loaf”
+~ Wheat Japanese Pullman, Half Loaf
+? as typed
+r as typed
+
+» whole wheat hot dog buns
+Closest matches for “whole wheat hot dog buns”
+~ Wheat Hot Dog Buns
+? as typed, about Wheat Hot Dog Buns
+r as typed
+
+» whole wheat dinner rolls
+Closest matches for “whole wheat dinner rolls”
+~ Wheat Dinner Roll
+? as typed, about Wheat Dinner Roll
+r as typed
+
+» whole wheat english muffins
+Closest matches for “whole wheat english muffins”
+~ English Muffin, Wheat
+? as typed
+r as typed
+
+» whole wheat japanese pullman
+Closest matches for “whole wheat japanese pullman”
+~ Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+? as typed
+r as typed
+
+» whole wheat pita
+Closest matches for “whole wheat pita”
+~ Pita Bread
+? as typed
+r as typed
+
+» sourdough pullman
+Closest matches for “sourdough pullman”
+~ Sourdough Loaf
+? as typed
+r as typed
+
+» sourdough texas toast
+Closest matches for “sourdough texas toast”
+~ Sourdough Loaf
+? as typed
+r as typed
+
+» sourdough loaf
+1 match for “sourdough loaf”
+= Sourdough Loaf
+r short
+
+» sourdough uncut loaf
+Closest matches for “sourdough uncut loaf”
+~ Sourdough Loaf
+? as typed
+r as typed
+
+» sourdough half loaf
+Closest matches for “sourdough half loaf”
+~ Sourdough Loaf
+? as typed
+r as typed
+
+» sourdough hamburger buns
+Closest matches for “sourdough hamburger buns”
+~ Sourdough Loaf
+? as typed
+r as typed
+
+» sourdough hot dog buns
+Closest matches for “sourdough hot dog buns”
+~ Sourdough Loaf
+? as typed
+r as typed
+
+» sourdough dinner rolls
+Closest matches for “sourdough dinner rolls”
+~ Sourdough Loaf
+? as typed
+r as typed
+
+» sourdough english muffins
+Closest matches for “sourdough english muffins”
+~ Sourdough Loaf
+? as typed
+r as typed
+
+» sourdough japanese pullman
+Closest matches for “sourdough japanese pullman”
+~ Sourdough Loaf
+? as typed
+r as typed
+
+» sourdough pita
+Closest matches for “sourdough pita”
+~ Sourdough Loaf
+? as typed
+r as typed
+
+» raisin pullman
+Closest matches for “raisin pullman”
+~ Wheat Raisin Loaf | Raisin Roll
+? as typed
+r as typed
+
+» raisin texas toast
+Closest matches for “raisin texas toast”
+~ Wheat Raisin Loaf | Raisin Roll
+? as typed
+r as typed
+
+» raisin loaf
+1 match for “raisin loaf”
+= Wheat Raisin Loaf
+r short
+
+» raisin uncut loaf
+Closest matches for “raisin uncut loaf”
+~ Wheat Raisin Loaf
+? as typed
+r as typed
+
+» raisin half loaf
+Closest matches for “raisin half loaf”
+~ Wheat Raisin Loaf
+? as typed
+r as typed
+
+» raisin hamburger buns
+Closest matches for “raisin hamburger buns”
+~ Wheat Raisin Loaf | Raisin Roll
+? as typed
+r as typed
+
+» raisin hot dog buns
+Closest matches for “raisin hot dog buns”
+~ Wheat Raisin Loaf | Raisin Roll
+? as typed
+r as typed
+
+» raisin dinner rolls
+Closest matches for “raisin dinner rolls”
+~ Raisin Roll
+? as typed
+r as typed
+
+» raisin english muffins
+Closest matches for “raisin english muffins”
+~ Wheat Raisin Loaf | Raisin Roll
+? as typed
+r as typed
+
+» raisin japanese pullman
+Closest matches for “raisin japanese pullman”
+~ Wheat Raisin Loaf | Raisin Roll
+? as typed
+r as typed
+
+» raisin pita
+Closest matches for “raisin pita”
+~ Wheat Raisin Loaf | Raisin Roll
+? as typed
+r as typed
+
+» taro pullman
+Closest matches for “taro pullman”
+~ Taro Rolls
+? as typed
+r as typed
+
+» taro texas toast
+Closest matches for “taro texas toast”
+~ Taro Rolls
+? as typed
+r as typed
+
+» taro loaf
+Closest matches for “taro loaf”
+~ Taro Rolls
+? as typed
+r as typed
+
+» taro uncut loaf
+Closest matches for “taro uncut loaf”
+~ Taro Rolls
+? as typed
+r as typed
+
+» taro half loaf
+Closest matches for “taro half loaf”
+~ Taro Rolls
+? as typed
+r as typed
+
+» taro hamburger buns
+Closest matches for “taro hamburger buns”
+~ Taro Rolls
+? as typed
+r as typed
+
+» taro hot dog buns
+Closest matches for “taro hot dog buns”
+~ Taro Rolls
+? as typed
+r as typed
+
+» taro dinner rolls
+Closest matches for “taro dinner rolls”
+~ Taro Rolls
+? as typed
+r as typed
+
+» taro english muffins
+Closest matches for “taro english muffins”
+~ Taro Rolls
+? as typed
+r as typed
+
+» taro japanese pullman
+Closest matches for “taro japanese pullman”
+~ Taro Rolls
+? as typed
+r as typed
+
+» taro pita
+Closest matches for “taro pita”
+~ Taro Rolls
+? as typed
+r as typed
+
+» we need 15 loaves of wheat pullman every monday
+Closest matches for “we need 15 loaves of wheat pullman every monday”
+~ Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+? as typed
+r as typed
+
+» can I get 40 king burger buns for saturday
+Closest matches for “can I get 40 king burger buns for saturday”
+~ King Hamburger Buns | King Sweet Buns
+? as typed
+r as typed
+
+» hot dog buns 8 packs for a fundraiser 1/15
+Closest matches for “hot dog buns 8 packs for a fundraiser 1/15”
+~ Hot Dog Buns | Wheat Hot Dog Buns
+? as typed, about Hot Dog Buns
+r as typed
+
+» do you have shokupan uncut
+1 match for “do you have shokupan uncut”
+= Japanese Pullman, Uncut
+r short
+
+» white pullman 28 oz x 12
+Closest matches for “white pullman 28 oz x 12”
+~ Pullman
+? as typed
+r as typed
+
+» 8 dozen dinner rolls for a wedding Jan 9
+Closest matches for “8 dozen dinner rolls for a wedding Jan 9”
+~ Japanese Dinner Roll | Wheat Dinner Roll
+? as typed
+r as typed
+
+» pan de sal 200 pcs
+Closest matches for “pan de sal 200 pcs”
+~ Pan de Sal
+? as typed, about Pan de Sal
+r as typed
+
+» small pan de leche 6 packs and hot dog buns 6 packs
+Closest matches for “small pan de leche 6 packs and hot dog buns 6 packs”
+~ Pan de Leche, Small | Hot Dog Buns | Wheat Hot Dog Buns
+? as typed
+r as typed
+
+» large pan de leche vs small
+2 matches for “large pan de leche vs small”
+= Pan de Leche, Large | Pan de Leche, Small
+? as typed
+r as typed
+
+» 16oz croutons and crumbs
+2 matches for “16oz croutons and crumbs”
+= Croutons | Bread Crumbs
+? as typed
+r as typed
+
+» 9 inch pie crust 3 dozen
+Closest matches for “9 inch pie crust 3 dozen”
+~ Pie Crust
+? as typed, about Pie Crust
+r as typed
+
+» 9" pita 50 pieces
+Closest matches for “9" pita 50 pieces”
+~ Pita Bread
+? as typed, about Pita Bread
+r as typed
+
+» half loaf japanese wheat
+1 match for “half loaf japanese wheat”
+= Wheat Japanese Pullman, Half Loaf
+r short
+
+» custard pie for thanksgiving
+Closest matches for “custard pie for thanksgiving”
+~ Custard Pie
+? as typed, about Custard Pie
+r as typed
+
+» do you make french bread rolls
+We bake French bread too, but it isn’t in our online list.
+? as typed
+
+» baguettes 12 by friday
+We bake French bread too, but it isn’t in our online list.
+? as typed
+
+» cakes for a christening
+We bake cakes too, but they aren’t in our online list.
+? as typed
+
+» how much are danishes per dozen
+We bake danishes too, but they aren’t in our online list. We don’t show prices here.
+? as typed
+
+» sandwich platter
+We make sandwiches too, but they aren’t in our online list.
+? as typed
+
+» wheat brioche buns
+Closest matches for “wheat brioche buns”
+~ Brioche Buns
+? as typed, about Brioche Buns
+r as typed
+
+» sweet buns king size
+Closest matches for “sweet buns king size”
+~ King Sweet Buns
+? as typed, about King Sweet Buns
+r as typed
+
+» slider buns 100 pcs
+Closest matches for “slider buns 100 pcs”
+~ Hamburger Buns | Hamburger Buns with Seeds
+? as typed
+r as typed
+
+» cinnamon rolls 6 pack
+1 match for “cinnamon rolls 6 pack”
+= Cinnamon Rolls
+? as typed, about Cinnamon Rolls
+r as typed
+
+» sourdough bread sliced
+1 match for “sourdough bread sliced”
+= Sourdough Loaf
+? as typed, about Sourdough Loaf
+r as typed
+
+» english muffins wheat 10 packs
+Closest matches for “english muffins wheat 10 packs”
+~ English Muffin, Wheat
+? as typed, about English Muffin, Wheat
+r as typed
+
+» focaccia by the sheet, 4 sheets
+Closest matches for “focaccia by the sheet, 4 sheets”
+~ Focaccia
+? as typed
+r as typed
+
+» bread crumbs 5 lbs
+Closest matches for “bread crumbs 5 lbs”
+~ Bread Crumbs
+? as typed, about Bread Crumbs
+r as typed
+
+» croutons without garlic
+We can’t tell from here. Ask us.
+? as typed
+
+» is the pan de sal vegan
+We can’t tell from here. Ask us.
+? as typed
+
+» peanut allergy, need hamburger buns
+We can’t tell from here. Ask us.
+? as typed
+
+» muslim friendly buns
+We can’t tell from here. Ask us.
+? as typed
+
+» buns with no egg wash
+We can’t tell from here. Ask us.
+? as typed
+
+» do you deliver to Yigo
+We deliver to most stores, restaurants and hotels.
+? as typed
+
+» what time do you close
+Army Drive is open every day 6 am to 7 pm, and Micronesia Mall every day 10 am to 8 pm.
+? as typed
+
+» where is the mall store
+We’re at 2301 Army Drive, Tamuning, and in Micronesia Mall, Dededo.
+? as typed
+
+» open christmas day?
+Army Drive is open every day 6 am to 7 pm, and Micronesia Mall every day 10 am to 8 pm. Ask us about holidays.
+? as typed
+
+» wholesale account sign up
+Wholesale customers can sign up or log in from our For kitchens page.
+? as typed
+
+» army drive
+We’re at 2301 Army Drive, Tamuning, and in Micronesia Mall, Dededo.
+? as typed
+
+» do you bake on Guam
+We couldn’t match that wording. Ask us.
+? as typed
+
+» thik toast
+2 matches for “thik toast”
+= Texas Toast, Regular | Texas Toast
+? as typed
+r as typed
+
+» hamburgr buns
+4 matches for “hamburgr buns”
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+r short
+
+» sourdoh loaf
+1 match for “sourdoh loaf”
+= Sourdough Loaf
+? as typed, about Sourdough Loaf
+r as typed
+
+» raisen bread
+1 match for “raisen bread”
+= Wheat Raisin Loaf
+? as typed
+r as typed
+
+» texas tost
+3 matches for “texas tost”
+= Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+? as typed
+r as typed
+
+» roman meal 10 loaves
+Closest matches for “roman meal 10 loaves”
+~ Roman Meal
+? as typed, about Roman Meal
+r as typed
+
+» 24 oz loaves 30 of them
+Closest matches for “24 oz loaves 30 of them”
+~ Pullman, Regular | Texas Toast, Regular | Wheat Bread Pullman
+? as typed
+r as typed
+
+» 24 pullman and 12 texas toast
+Closest matches for “24 pullman and 12 texas toast”
+~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+? as typed
+r as typed
+
+» pullman, 24 loaves, uncut
+Closest matches for “pullman, 24 loaves, uncut”
+~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+? as typed
+r as typed
+
+» tortillas 100
+We couldn’t match that wording. Ask us.
+? as typed
+
+» gluten-free buns 5 inch
+We can’t tell from here. Ask us.
+? as typed
+
+» pullman and 10 rolls
+Closest matches for “pullman and 10 rolls”
+~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+? as typed
+r as typed

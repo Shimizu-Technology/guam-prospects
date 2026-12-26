@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { Still } from "../art/Still";
@@ -12,8 +13,20 @@ const TELL = [
   ["Anything special", "Regular, thick or uncut, the smallest order, how it’s packed. Ask, and we’ll tell you."],
 ];
 
+const desktop = window.matchMedia("(min-width: 900px)");
+/** The long board needs a wide window. Below that, the sheet and the squares sit closer together. */
+const useLongBoard = () =>
+  useSyncExternalStore(
+    (changed) => {
+      desktop.addEventListener("change", changed);
+      return () => desktop.removeEventListener("change", changed);
+    },
+    () => desktop.matches,
+  );
+
 export function KitchensPage() {
   const ask = useAsk();
+  const long = useLongBoard();
   const focaccia = bread("Focaccia");
   return (
     <>
@@ -35,7 +48,7 @@ export function KitchensPage() {
       </section>
 
       <section className="ab-section ab-sheet">
-        <Still className="ab-sheet-art" image="focaccia-sheet" phone="focaccia-tall" flat="focaccia" label="A long wooden board with a large piece of focaccia at one end and two cut squares at the other." sizes="100vw" priority />
+        <Still className="ab-sheet-art" image={long ? "focaccia-sheet" : "focaccia-tall"} flat="focaccia" label="A long wooden board with a large piece of focaccia at one end and two cut squares at the other." sizes="100vw" priority />
         <div className="ab-wrap ab-sheet-grid">
           <p className="ab-sheet-note">This is another baker’s focaccia. Ask us how ours is topped.</p>
           <div className="ab-sheet-text">
@@ -50,12 +63,8 @@ export function KitchensPage() {
         </div>
       </section>
 
-      <section className="ab-section">
+      <section className="ab-section ab-tell-section">
         <div className="ab-wrap ab-tell">
-          <figure className="ab-plant">
-            <SitePhoto slug={site.slug} name="plant" mobileName="plant-phone" alt="The front of the American Bakery building, with its sign over two floors of windows" sizes="(max-width: 1440px) 95vw, 1340px" />
-            <figcaption>Our main store and factory on Army Drive</figcaption>
-          </figure>
           <h2>What to tell us</h2>
           <dl>
             {TELL.map(([what, why]) => (
@@ -65,6 +74,10 @@ export function KitchensPage() {
               </div>
             ))}
           </dl>
+          <figure className="ab-plant">
+            <SitePhoto slug={site.slug} name="plant" mobileName="plant-phone" alt="The front of the American Bakery building, with its sign over two floors of windows" sizes="(max-width: 899px) 95vw, 880px" />
+            <figcaption>Our main store and factory on Army Drive</figcaption>
+          </figure>
         </div>
       </section>
 

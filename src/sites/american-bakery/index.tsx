@@ -40,7 +40,7 @@ function Header() {
     <header className="ab-header">
       <div className="ab-wrap ab-header-row">
         <Link to="/american-bakery" className="ab-brand" aria-label="American Bakery, home">
-          <SitePhoto slug={site.slug} name="logo" alt="" sizes="48px" priority />
+          <SitePhoto slug={site.slug} name="logo" alt="" sizes="(min-width: 900px) 60px, 48px" priority />
           <span>American Bakery</span>
         </Link>
         <button id="ab-menu-button" type="button" className="ab-menu-button" aria-expanded={open} aria-controls="ab-nav" onClick={() => setOpenAt(open ? null : pathname)}>
@@ -100,9 +100,7 @@ function Footer() {
       </div>
       <div className="ab-wrap ab-footer-base">
         <p className="ab-photo-credit">
-          The breads on wooden boards are photos of other bread, set on a board we drew. The bagged breads, cinnamon rolls and building are American Bakery’s own photos. Croutons by{" "}
-          <a href="https://commons.wikimedia.org/wiki/File:13-09-01-kochtreffen-wien-Bi-frie-002.jpg">Bi-frie</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>) and hot dog buns by{" "}
-          <a href="https://commons.wikimedia.org/wiki/File:New_England_style_hot_dog_bun.jpg">Joy</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), both cut out and recolored.
+          The photos of our bread and building come from American Bakery’s own website. We cut some of the bread out and drew the wooden board under it. The focaccia on our <Link to="/american-bakery/kitchens">For kitchens</Link> page is another baker’s.
         </p>
         <ShimizuCredit slug={site.slug} />
       </div>
@@ -121,7 +119,16 @@ function Page({ title, children }: { title?: string; children: ReactNode }) {
 
 export default function AmericanBakerySite() {
   const [ask, setAsk] = useState<Ask | null>(null);
-  const open = useCallback((next: Ask) => setAsk(next), []);
+  // The step that Back undoes is there before the sheet is, so a quick Back can't leave the page. The kit's sheet takes this step over as its own.
+  const open = useCallback((next: Ask) => {
+    if (!window.history.state?.kitSheet) window.history.pushState({ ...window.history.state, kitSheet: `ask-${Date.now()}` }, "");
+    setAsk(next);
+  }, []);
+  useEffect(() => {
+    const back = () => !window.history.state?.kitSheet && setAsk(null);
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
   const { pathname } = useLocation();
   // Back closes the sheet along with the page it was opened on.
   useEffect(() => setAsk(null), [pathname]);
@@ -137,7 +144,7 @@ export default function AmericanBakerySite() {
       </Routes>
       {ask && (
         <div data-site={site.slug} className="kit-root ab-sheet-root">
-          <AskSheet title={ask.title} about={ask.about} question={ask.question} contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={() => setAsk(null)} />
+          <AskSheet title={ask.title} about={ask.about} question={ask.question} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone.replace("-", "-\u2060") }} onClose={() => setAsk(null)} />
         </div>
       )}
     </AskContext.Provider>

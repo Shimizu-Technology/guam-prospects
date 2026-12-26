@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { LoafStage } from "../art/LoafStage";
 import { askAbout, useAsk } from "../ask";
-import { BunBoard } from "../BunBoard";
+import { Buns } from "../Buns";
 import { bread, BUSINESS, CUTS } from "../data";
 import { kept } from "../kept";
 import { Shelf } from "../Shelf";
@@ -31,9 +31,9 @@ function Opening() {
         <LoafStage stop={stop} onStop={setStop} label={`Bread on a long wooden board: ${cut.art}.`} />
         <div className="ab-wrap ab-hero-words">
           <h1>
-            One loaf,
+            From loaf
             <br />
-            every cut.
+            to crumb.
           </h1>
           <p>
             Guam restaurants, hotels and stores can <Link to="/american-bakery/kitchens">buy our bread wholesale</Link>.
@@ -41,7 +41,7 @@ function Opening() {
         </div>
       </div>
       <div className="ab-wrap ab-cut">
-          <div className="ab-cut-tabs" role="tablist" aria-label="How the loaf is cut" onKeyDown={keys}>
+          <div className="ab-cut-tabs" role="tablist" aria-label="How you’d like it" onKeyDown={keys}>
             {CUTS.map((c, i) => (
               <button
                 key={c.id}
@@ -68,7 +68,7 @@ function Opening() {
               <p>{cut.note}</p>
             </div>
             <button type="button" className="ab-button" onClick={() => ask(askAbout(cut.main))}>
-              Ask about this bread
+              {cut.ask}
             </button>
           </div>
       </div>
@@ -106,7 +106,7 @@ export function HomePage() {
             <Link to="/american-bakery/bread?show=buns">See all ten buns</Link>
           </div>
         </div>
-        <BunBoard />
+        <Buns />
       </section>
 
       <section className="ab-section ab-shelf-section">

@@ -145,7 +145,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
   }
 
   const kind = view && kindFor(view.size);
-  const u = view ? unit(view.size) : 0;
+  const u = view ? unit(view.size, view.lines) : 0;
   const tiles = useMemo(() => (kind ? tilesOf(kind, u) : []), [kind, u]);
   const drawn = tiles.length > 0 && !getPrivateImage(site.slug, tiles[0]!.name);
   const [first] = useState(stop);

@@ -18,7 +18,7 @@ export function StoresPage() {
             {STORES.map((s) => (
               <li key={s.name}>
                 <h2>{s.name}</h2>
-                <p>{s.what}</p>
+                {s.what && <p>{s.what}</p>}
                 <p className="ab-hours">{s.hours}</p>
                 <address>
                   {s.address[0]}

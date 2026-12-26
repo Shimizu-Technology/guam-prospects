@@ -50,9 +50,7 @@ function draw(scene: Scene, camera: Camera, width: number, height: number): Shap
 
   const layers: { depth: number; shapes: Shape[] }[] = [];
   const add = (depth: number, shapes: Shape[]) => shapes.length && layers.push({ depth, shapes });
-  const buns = scene.pieces.filter((p) => p.mesh === "bun");
   const loose: Vec3[] = [];
-  const seeds = new Map<Piece, Vec3[][]>();
 
   for (const p of scene.pieces) {
     const own = p.self === undefined ? undefined : scene.shades[p.self];
@@ -173,12 +171,8 @@ function draw(scene: Scene, camera: Camera, width: number, height: number): Shap
         if (i === 10) shapes.push(...poly(ring(r + 0.004, y, long ? RING.filter((a) => Math.sin(a) > 0.1) : RING), { fill: "none", stroke: long ? "#8a5526" : "#c99b5e", width: long ? 2 : 1 }));
       });
       add(depth, shapes);
-    } else if (p.mesh === "seed") {
-      const bun = buns.reduce((best, b) => (Math.hypot(b.pos[0] - p.pos[0], b.pos[2] - p.pos[2]) < Math.hypot(best.pos[0] - p.pos[0], best.pos[2] - p.pos[2]) ? b : best), buns[0]!);
-      if (seen(p.pos, spin(p, [0, 1, 0]))) seeds.set(bun, [...(seeds.get(bun) ?? []), circle(8).map((a) => place(p, [Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5]))]);
     } else if (p.mesh === "grain") loose.push(p.pos);
   }
-  for (const [bun, list] of seeds) add(at(bun.pos).depth - 0.2, list.flatMap((points) => poly(points, { fill: "#f8e8c4", stroke: "#b9823f", width: 0.5 })));
 
   // The board, its grain, and the shade under everything.
   const x0 = camera.target[0] - 4.2;
