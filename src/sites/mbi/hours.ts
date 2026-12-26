@@ -98,7 +98,7 @@ export const HOURS: Hour[] = [
     time: "7 pm",
     dark: true,
     on: [
-      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.42 },
+      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.49 },
       { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.742 },
       { id: "drumstick-variety-pack", label: "Ice cream cones", x: 0.887 },
     ],

@@ -33,10 +33,12 @@ function Stretch({ id, name, products: all, found, ask, open = true, onOpen }: {
   const root = useRef<HTMLElement>(null);
   const products = open || all.length <= FEW + 1 ? all : all.slice(0, FEW);
   const groups = [...new Set(products.map((p) => p.group))];
-  const Group = name ? "h3" : "h2";
+  // A search that lands in one group needs one heading, and the first result comes up sooner.
+  const title = found && groups.length === 1 ? undefined : name;
+  const Group = title ? "h3" : "h2";
   return (
     <section ref={root} className="mbi-stretch" id={id} aria-label={name}>
-      {name && <h2>{name}</h2>}
+      {title && <h2>{title}</h2>}
       {groups.map((group) => (
         <div key={group} className="mbi-list-group">
           <Group>{group}</Group>

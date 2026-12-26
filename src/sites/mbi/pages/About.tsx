@@ -5,7 +5,7 @@ const YEARS = [
   { year: "2015", text: "We become Guam’s official Heinz distributor." },
   { year: "2016", text: "Five warehouses become one: the former Pay-Less Supermarkets warehouse in Maite." },
   { year: "2024", text: "We turn 50. With Anchor, we give chef uniforms to the culinary arts program at Guam Community College." },
-  { year: "2025", text: "In June, our U.S. DOT filing lists 15 trucks." },
+  { year: "2025", text: "In June, our U.S. DOT filing listed 15 trucks." },
 ];
 
 export function AboutPage() {

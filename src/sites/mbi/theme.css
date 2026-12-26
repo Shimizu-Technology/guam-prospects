@@ -751,6 +751,9 @@
   .mbi-list-group {
     margin-top: 24px;
   }
+  .mbi-stretch > .mbi-list-group:first-child {
+    margin-top: 0;
+  }
   .mbi-list-group > h2 {
     font-size: clamp(2rem, 1.5rem + 1.2vw, 2.75rem);
   }
