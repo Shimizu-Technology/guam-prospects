@@ -46,6 +46,7 @@ const LEAD_IN = new RegExp(
     "(?:is|are) (?:there|the|your)(?: any| some)?",
     "(?:where|how) (?:can|do) (?:i|we) (?:get|buy|find|order)(?: some| any)?",
     "(?:looking for|need|want|get me|give me|got|any|have any|buy|order|show me|find|please|quote|i'?ll take|send(?: me| us)?)(?: any| some)?",
+    "(?:just )?do(?= \\d)",
     "(?:you|u)(?: guys)? (?:have|got|carry|sell)(?: any| some)?",
   ].join("|")})(?=\\s|$)[ ,:]*`,
   "i",
