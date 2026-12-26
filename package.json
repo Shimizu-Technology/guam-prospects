@@ -18,7 +18,7 @@
     "assets:idi": "node scripts/fetch-assets-idi.mjs",
     "images": "node scripts/build-images.mjs",
     "shots": "node scripts/shots.mjs",
-    "diet:check": "node scripts/diet-check.mjs",
+    "diet:check": "node scripts/diet-check.mjs && node scripts/order-check.mjs",
     "check": "npm run typecheck && npm run lint && npm run diet:check && npm run design:check && npm run build && npm run hygiene",
     "studio": "node scripts/studio.mjs"
   },
