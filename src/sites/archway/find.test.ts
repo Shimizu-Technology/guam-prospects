@@ -300,6 +300,7 @@ const SAYS: [q: string, says: string][] = [
 /** What was left out, said back in our names for it. */
 const LEFT: [q: string, says: string][] = [
   ["syrup but not hazelnut", "hazelnut"], ["syrups except caramel", "caramel"], ["frappe not taro", "taro"], ["coffee, no Lavazza", "Lavazza"], ["frappe no coffee", "coffee"], ["syrup but not hazelnut or caramel", "hazelnut|caramel"], ["vanilla syrup not sugar free", "sugar-free"], ["taro", ""],
+  ["syrup, no vanilla, caramel or hazelnut", "vanilla|caramel|hazelnut"], ["no taro, just matcha", "taro"], ["tea, no Harney, Shangri-La or Mighty Leaf", "Harney & Sons|Shangri-La|Mighty Leaf Tea"],
 ];
 /** About one part of an order. */
 const NOTES: [q: string, says: string][] = [
@@ -531,7 +532,7 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
   for (const [q, item] of [["napkins", "napkins"], ["tumbler", "tumblers"], ["java jacket", "jackets"], ["packaging", "packaging"], ["print logo on cups", "cups"], ["cups", "cups"]] as const)
     if (new URL(find(q).leads[0]?.to ?? "", "https://x.test").searchParams.get("item") !== item) note(q, `doesn't open printing on ${item}`);
   // Every part of an order that isn't here is named, so none goes missing.
-  for (const [q, missing] of [["5 cases taro 2 cases romaine", "2 cases romaine"], ["taro\nmatcha\n3 cases eggs", "3 cases eggs"], ["taro, eggs, matcha, milk", "eggs|milk"], ["3 cases of taro", ""], ["2 cases taro and 100 straws", "100 straws"], ["taro, matcha (no dairy), 100 cups", "taro|100 cups"], ["turbo air fridge repair and napkins", "napkins"], ["vegan lotus mango, taro", "taro"], ["2 cases thai tea, kona, earl grey, sf vanilla, logo napkins, rancilio repair", ""]] as const)
+  for (const [q, missing] of [["5 cases taro 2 cases romaine", "2 cases romaine"], ["taro\nmatcha\n3 cases eggs", "3 cases eggs"], ["taro, eggs, matcha, milk", "eggs|milk"], ["3 cases of taro", ""], ["2 cases taro and 100 straws", "100 straws"], ["taro, matcha (no dairy), 100 cups", "taro|100 cups"], ["turbo air fridge repair and napkins", "napkins"], ["vegan lotus mango, taro", "taro"], ["no vanilla, 2 cases taro and matcha", "2 cases taro"], ["kona, super crema, no lavazza", "super crema"], ["2 cases thai tea, kona, earl grey, sf vanilla, logo napkins, rancilio repair", ""]] as const)
     if ((find(q).missing ?? []).join("|") !== missing) note(q, `leaves out ${(find(q).missing ?? []).join("|") || "nothing"}`);
   for (const [q, says] of SAYS) if (find(q).heading !== says) note(q, `is told “${find(q).heading ?? "nothing"}”`);
   for (const [q, says] of LEFT) if ((find(q).left ?? []).join("|") !== says) note(q, `says it left out ${(find(q).left ?? []).join("|") || "nothing"}`);
@@ -542,6 +543,24 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
     for (const fault of messages(q).flatMap((ask) => faults(q, ask))) note(q, `a message ${fault}`);
   };
   for (const [q, ids] of RULED_OUT) never(q, ids);
+  // Every brand against its own items, and every three items in a row.
+  for (const brand of new Set(PRODUCTS.map((p) => p.brand))) {
+    const theirs = PRODUCTS.filter((p) => p.brand === brand);
+    for (const q of [...theirs.map((p) => `${p.name}, no ${brand}`), `coffee, tea, syrup or frappe, no ${brand}`, `anything but ${brand}, 2 cases taro`]) {
+      const { items, related, heading } = find(q);
+      for (const p of [...items, ...related]) if (p.brand === brand) note(q, `lists ${p.id}`);
+      if (heading?.includes("Our ")) note(q, "talks about the one they ruled out");
+    }
+  }
+  const short = (p: Product) => p.name.replace(/[“”]/g, "").replace(/, .*$/, "").toLowerCase();
+  PRODUCTS.forEach((p, i) => {
+    const three = [p, PRODUCTS[(i + 11) % PRODUCTS.length]!, PRODUCTS[(i + 29) % PRODUCTS.length]!];
+    for (const and of ["or", "and"]) {
+      const q = `everything, no ${short(three[0]!)}, ${short(three[1]!)} ${and} ${short(three[2]!)}`;
+      const { items, related } = find(q);
+      for (const one of three) if (items.includes(one) || related.includes(one)) note(q, `lists ${one.id}`);
+    }
+  });
   // Every flavor, spelled right, a letter short and a letter doubled.
   for (const flavor of ["vanilla", "caramel", "hazelnut", "strawberry", "raspberry", "blueberry", "coconut", "mango", "matcha", "macadamia", "watermelon", "honeydew", "pistachio"])
     for (const word of [flavor, flavor.slice(0, 3) + flavor.slice(4), `${flavor.slice(0, 4)}${flavor[3]}${flavor.slice(4)}`])

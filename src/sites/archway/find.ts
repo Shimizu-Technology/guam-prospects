@@ -471,6 +471,22 @@ const NAMES = PRODUCTS.flatMap((p) => (/[“”]/.test(p.name) ? [p.name, p.name
 
 const RULING =
   /\b(?:hates?|dislikes?|sick of|tired of|can(?:no|['’]?)t stand|(?:do|does)n['’]?t (?:like|want|need)|not (?:a )?(?:big )?fans? of|(?:but )?not|(?:are|is)n['’]?t|no|except(?: for)?|without|minus|besides|other than|apart from|aside from|rather than|(?:anything|everything|all) but|instead of|none of|omit|avoid(?:ing)?|skip|nix|sans|ditch|pass on|hold|exclud(?:e|ing)|leave(?: out| off)?(?! [^,.;]*\b(?:at|by|with|on|in|outside|near|behind|for)\b)|nothing (?:from|with|by)|never|scratch|sin|not feeling|complain(?:s|ed|ing)? about|(?:i['’]?m|we['’]?re|so) over)\s+(?:(?:the|any|from|your|of|that|those|more)\s+)*/gi;
+/** "No vanilla, caramel or hazelnut" is three things they don't want. "No taro, just matcha" is one. */
+function carried(text: string): string {
+  let out = text;
+  for (const { 0: no, index } of text.matchAll(RULING)) {
+    const from = index + no.length;
+    const rest = /^[^.;:?!()\n]*/.exec(text.slice(from))![0];
+    const parts = rest.split(",");
+    // The last of them has "or", "and" or "nor" before it. Until then it's names and nothing else.
+    const last = parts.findIndex((part, k) => (k > 0 && /^\s*(?:or|and|nor)\s/i.test(part)) || /\S\s+(?:or|and|nor)\s/i.test(part));
+    if (last < 1 || parts.slice(0, last + 1).some((part) => /\d(?!\d*%)|\b(?:just|only|but|please|send|give|other|any|some|we|i)\b/i.test(part.replace(/\bplease\s*$/i, "")))) continue;
+    const list = parts.slice(0, last + 1).join(",");
+    // The same length, so the matches after it still line up.
+    out = out.slice(0, from) + list.replace(/,/g, "\u0000") + out.slice(from + list.length);
+  }
+  return out.replace(/\0\s*(?:(?:or|and|nor|no)\s+)?/gi, " or ");
+}
 /** "Syrup but not hazelnut" picks between our own flavors. "No hazelnut" may be about what's in it. */
 const PICKING = /not|n['’]?t\b|except|other than|besides|apart|aside|rather|but|instead/i;
 /** An allergy, not a choice of flavor. */
@@ -496,6 +512,13 @@ const PHRASE_NAMES = [
 const PROPER = /^(?:thai|kona|jamaican|colombian|english|lavazza|torani|lotus|aiya|harney|mocafe|japanese|italian|french)$/;
 const proper = (text: string) => text.split(" ").map((w) => (PROPER.test(w) ? w[0]!.toUpperCase() + w.slice(1) : w)).join(" ");
 
+/** Whole names of more than one word, longest first, so "no honeydew crème" doesn't stop at the honeydew. */
+const WHOLE = [...new Set(PRODUCTS.map((p) => p.name))].map((name) => [fold(name), name.split(" ").length] as const).filter(([, n]) => n > 1).sort((a, b) => b[0].length - a[0].length);
+/** "Dr. Smoothie" and "Dek (Decaf)" have marks that would end a sentence. */
+const MARKED = [...new Set([...PRODUCTS.map((p) => p.name), ...BRANDS])]
+  .filter((name) => /[.()]/.test(name))
+  .map((name) => [new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), name.replace(/[.()]/g, "")] as const);
+
 interface Ruled {
   /** The search without what they ruled out. */
   text: string;
@@ -518,7 +541,7 @@ function ruledOut(said: string): Ruled {
   // With an allergy, a flavor is a food. The diet words read those.
   const allergic = ALLERGIC.test(said);
   // "Torani-free" and "leave the Torani out" say it the other way around.
-  const raw = said
+  const raw = carried(MARKED.reduce((all, [name, bare]) => all.replace(name, bare), said))
     .replace(BRAND_FREE, "no $1,")
     .replace(/\bw\/ ?o(?:ut)?\b/gi, "without")
     .replace(/\b(?:leave|keep)\s+(?:the\s+)?((?:\S+\s+){1,3}?)(?:out|off)\b/gi, "no $1");
@@ -542,6 +565,8 @@ function ruledOut(said: string): Ruled {
         continue;
       }
       const rest = tidy(names.slice(i).join(" ")).join(" ");
+      const whole = allergic ? undefined : WHOLE.find(([name]) => `${fold(names.slice(i).join(" "))} `.startsWith(`${name} `));
+      if (whole) gone.push((p) => fold(p.name) === whole[0]);
       const brand = BRAND_STARTS.find(([, start]) => `${rest} `.startsWith(`${start} `))?.[0];
       const phrase = allergic ? undefined : PHRASE_NAMES.find((name) => `${rest} `.startsWith(`${name} `));
       const long = brand ? brand.split(" ").length : phrase ? phrase.split(" ").length : 1;
@@ -559,7 +584,12 @@ function ruledOut(said: string): Ruled {
         // The label may have a "%" the count of words leaves out.
         for (used = 1; used < names.length - i && fold(names.slice(i, i + used).join(" ")) !== label; ) used += 1;
       } else if (brand) rule(brand, (p) => p.brand === brand);
-      else if (SHORT.has(word)) rule(proper(word), (p) => hit(tidy(p.brand), word, true));
+      else if (SHORT.has(word)) {
+        const maker = BRANDS.find((name) => tidy(name).includes(word));
+        rule(maker ?? proper(word), (p) => hit(tidy(p.brand), word, true));
+        // "Mighty Leaf" is two of the brand's own words.
+        while (maker && i + used < names.length && names[i + used] && tidy(maker).includes(tidy(names[i + used]!)[0] ?? "")) used += 1;
+      }
       else if (SUGARLESS.has(word) || SUGARLESS.has(pair)) {
         rule("sugar-free", (p) => hit(tokens(p).own, "sugarfree"));
         used = SUGARLESS.has(word) ? 1 : 2;
@@ -573,7 +603,9 @@ function ruledOut(said: string): Ruled {
         const strict = !picking && CAREFUL.has(flavor);
         careful ||= strict;
         rule(proper(flavor), (p) => hit(tokens(p).own, flavor, true) || holds(p, flavor, picking) || (strict && !printsAll(p)));
-      } else break;
+      } else if (whole) left.push(proper(whole[0]));
+      else break;
+      used = Math.max(used, whole?.[1] ?? 0);
       named = true;
       i += used - 1;
       last = i + 1;
@@ -622,7 +654,7 @@ const COUNTABLE = /^(?:nut|peanut|egg|hazelnut|almond|walnut|pecan|pistachio|dye
 function cannotSay(named: Product[], noun: string, needs: string[], foods: string[]): string {
   // "Dairy" and "milk" are one food.
   const once = foods.filter((food, i) => foods.findIndex((other) => foodOf(other) === foodOf(food)) === i);
-  const without = once.map((food) => (COUNTABLE.test(food) ? `${food}s` : food)).join(" or ");
+  const without = once.map((food) => (COUNTABLE.test(food) ? `${food}s` : food)).join(", ").replace(/, (?=[^,]*$)/, " or ");
   const adjective = needs.length === 1 && foods.length === 0 ? NEED[needs[0]!] : undefined;
   const looked = foods.length > 0 ? foods : needs.flatMap((need) => NEED_FOODS[need] ?? []);
   const facts = named.map((p) => [p.name, printedFact(p, looked)] as const).filter((fact): fact is [string, string] => fact[1] !== undefined);
@@ -758,7 +790,7 @@ function order(parts: string[], typed: string, { out, printed, accounts, exactly
   // One message takes the whole order, whichever item they pick.
   const leads = [own(typed), ...each.flatMap(({ found }) => found.leads.filter((lead) => lead.to))].filter((lead, i, all) => all.findIndex((other) => other.to === lead.to) === i);
   const missing = each.filter(({ words, found }) => found.items.length + found.related.length === 0 && !found.leads.some((lead) => lead.to) && !(found.heading && found.items.length === 0 && notes.includes(found.heading)) && !describes(words)).map(({ words }) => words);
-  if (printed) missing.push(...dropped.filter(({ words }) => !missing.includes(words)).map(({ words }) => words));
+  missing.push(...dropped.filter(({ words, found }) => !missing.includes(words) && (printed || !why(found.items, words))).map(({ words }) => words));
   return {
     items,
     related,

@@ -9,10 +9,20 @@ let sender: { business: string; reply: string } | undefined;
 const drafts = new Map<string, { question: string; values: Record<string, string> }>();
 /** The messages whose item was taken off, kept the same way. */
 const takenOff = new Set<string>();
-/** The messages where our plain question is in the box because it opened with it, or they tapped Add. They can type the same words, and those are theirs. */
-const added = new Set<string>();
+/** Where our plain question starts in each box, or -1 once they change it. It's followed by place, because they can type the same words. */
+const spot = new Map<string, number>();
 /** What Remove took out of the box and what it left, so Put back restores it when nothing changed in between. */
-const cut = new Map<string, { before: string; after: string }>();
+const cut = new Map<string, { before: string; after: string; start: number }>();
+
+/** Where a sentence that started at `start` is after an edit, or -1 if the edit touched it. */
+function follow(before: string, after: string, start: number, length: number): number {
+  let same = 0;
+  while (same < before.length && same < after.length && before[same] === after[same]) same += 1;
+  if (same >= start + length) return start;
+  let tail = 0;
+  while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail += 1;
+  return before.length - tail <= start ? start + after.length - before.length : -1;
+}
 /** What they tapped to get here, as the first row. */
 const PICKED = new Set(["Item", "Closest item listed", "Brand", "Maker", "Printing"]);
 
@@ -24,7 +34,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const { title, about, fields = [], hint, question, suggest, ours } = ask;
   const [key] = useState(() => JSON.stringify([title, about, question]));
   const [draft, setDraft] = useState(() => {
-    if (!drafts.has(key) && !takenOff.has(key) && ours !== undefined && suggest === undefined) added.add(key);
+    if (!drafts.has(key) && !takenOff.has(key) && ours !== undefined && suggest === undefined && !spot.has(key)) spot.set(key, question.lastIndexOf(ours));
     return drafts.get(key) ?? { question, values: {} };
   });
   const [business, setBusiness] = useState(() => sender?.business || ask.business || "");
@@ -50,11 +60,10 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     message.current?.focus({ preventScroll: true });
   }, [preview]);
 
-  /** Where our plain question still stands, word for word, and only once. */
-  const whereOurs = (text: string) => (ours !== undefined && text.indexOf(ours) === text.lastIndexOf(ours) ? text.indexOf(ours) : -1);
+  const start = () => spot.get(key) ?? -1;
 
   function write(next: typeof draft) {
-    if (whereOurs(next.question) < 0) added.delete(key);
+    if (ours && start() >= 0) spot.set(key, follow(draft.question, next.question, start(), ours.length));
     setDraft(next);
     if (next.question === question && !Object.values(next.values).some(Boolean)) drafts.delete(key);
     else drafts.set(key, next);
@@ -64,23 +73,24 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     setOff(next);
     if (next) {
       takenOff.add(key);
-      // Our own question asks about that item, so it goes too. Their words never do, even when they're the same.
+      // Our own question asks about that item, so it goes too, wherever they wrote around it. Their words never do, even when they're the same.
       const before = draft.question;
-      const at = whereOurs(before);
-      if (ours && added.has(key) && at >= 0) {
-        // What they wrote around it stays, on the same line or not. Only the space beside our question goes with it.
-        const rest = before.slice(at + ours.length);
-        const lead = before.slice(0, at);
-        const after = rest.trim() === "" ? lead.trimEnd() : lead + rest.replace(/^\s+/, "");
-        cut.set(key, { before, after });
+      const at = start();
+      if (ours && at >= 0) {
+        const head = before.slice(0, at);
+        const tail = before.slice(at + ours.length);
+        const gap = head.trim() && tail.trim() ? (/\n\s*$/.test(head) || /^\s*\n/.test(tail) ? "\n" : " ") : "";
+        const after = head.trimEnd() + gap + tail.trimStart();
+        cut.set(key, { before, after, start: at });
         write({ ...draft, question: after });
+        spot.set(key, -1);
       }
     } else {
       takenOff.delete(key);
       const gone = cut.get(key);
       if (gone?.after === draft.question) {
         write({ ...draft, question: gone.before });
-        added.add(key);
+        spot.set(key, gone.start);
       }
       cut.delete(key);
     }
@@ -123,7 +133,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
               onClick={() => {
                 drafts.delete(key);
                 takenOff.delete(key);
-                added.delete(key);
+                spot.delete(key);
                 cut.delete(key);
                 // Past the message and the sheet, the way × leaves.
                 window.history.go(-2);
@@ -177,8 +187,9 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
               type="button"
               className="kit-suggest"
               onClick={() => {
-                write({ ...draft, question: [draft.question.trimEnd(), ours].filter(Boolean).join("\n") });
-                added.add(key);
+                const next = [draft.question.trimEnd(), ours].filter(Boolean).join("\n");
+                write({ ...draft, question: next });
+                spot.set(key, next.length - ours.length);
                 // The button goes once it's used, so the next thing to do is the box.
                 box.current?.focus();
               }}
