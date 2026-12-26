@@ -172,6 +172,7 @@ export function AskSheet({
   contact,
   question = "",
   questionLabel = "Your question",
+  messageLabel,
   nameLabel = "Your business",
   onClose,
 }: {
@@ -181,6 +182,8 @@ export function AskSheet({
   contact: AskContact;
   question?: string;
   questionLabel?: string;
+  /** A line above the buyer's text in the message, such as "Question from the website:". Never part of what they can edit. */
+  messageLabel?: string;
   /** Use "Name or business" where shoppers ask too. */
   nameLabel?: string;
   onClose: () => void;
@@ -207,7 +210,7 @@ export function AskSheet({
     previewRef.current?.focus({ preventScroll: true });
   }, [preview]);
 
-  const message = [...about.map(([label, value]) => `${label}: ${value}`), "", text, "", `${business} · ${reply}`].join("\n").trim();
+  const message = [...about.map(([label, value]) => `${label}: ${value}`), "", ...(messageLabel ? [messageLabel] : []), text, "", `${business} · ${reply}`].join("\n").trim();
 
   function write(value: string) {
     setText(value);
@@ -257,16 +260,16 @@ export function AskSheet({
           </dl>
           <label className="kit-field">
             <span>{questionLabel}</span>
-            <textarea rows={3} required value={text} onChange={(e) => write(e.target.value)} />
+            <textarea name="question" rows={3} required value={text} onChange={(e) => write(e.target.value)} />
           </label>
           <div className="kit-pair">
             <label className="kit-field">
               <span>{nameLabel}</span>
-              <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
             </label>
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
             </label>
           </div>
           <div className="kit-actions">
