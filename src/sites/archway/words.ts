@@ -71,7 +71,7 @@ const PHRASES: [RegExp, string | ((all: string, word: string) => string)][] = [
   [/\b(?:no sugar|sugarless|skinny|without (?:any )?sugar|s f|sf)\b/g, "sugarfree"],
   [/\bsugar ?free\b/g, "sugarfree"],
   [/\bzero sugar\b/g, "zerosugar"],
-  [/\bblue (?:mt|mtn|mnt)\b/g, "blue mountain"],
+  [/\bblue (?:mt|mtn|mnt)\b|\b(?:mt|mtn|mnt|mountain) blue\b/g, "blue mountain"],
   [/\bwhite mocha\b/g, "white chocolate"],
   [/\bfilter coffee\b/g, "filtro"],
   [/\bwhole ?beans?\b/g, "wholebean"],
@@ -199,6 +199,8 @@ export const SAME = table<string>({
   cappucinno: "cappuccino",
   mocca: "mocha",
   moka: "mocha",
+  moca: "mocha",
+  mocah: "mocha",
   drizzle: "sauce",
   frap: "frappe",
   frappes: "frappe",
@@ -248,10 +250,10 @@ export function closest(list: string[], word: string): string[] {
 }
 
 const OPENERS: RegExp[] = [
-  /^(?:hi|hello|hey|hafa adai|håfa adai|good (?:morning|afternoon))\b[\s,!.]*/iu,
+  /^(?:hi|hello|hey|hafa adai|håfa adai|(?:good )?(?:morning|afternoon|evening)|buenas|yo)\b[\s,!.]*/iu,
   /^(?:please|also|ok|so|um)\b[\s,]*/i,
   /^(?:do|does|did|would|can|could) (?:you|u|ya|y['’]?all|they|your (?:shop|store))(?: guys)? (?:also |still |even )?(?:have|carry|sell|stock|offer|do|supply|got|get|source|order|bring in)\b\s*/i,
-  /^(?:can|could|may) (?:i|we) (?:get|order|buy|have)\b\s*/i,
+  /^(?:can|could|may) (?:i|we) (?:get|order|buy|have)\b|^(?:can|could|would|will) (?:you|u|ya) (?:please |pls )?(?:put (?:me|us) down for|send(?: me| us)?|bring(?: me| us)?|set aside)\b\s*/i,
   /^(?:have you got|got|are there|is there|you have|you carry|you sell|where can (?:i|we) (?:get|buy|find))\b\s*/i,
   /^(?:i|we)(?:['’]?(?:m|re|d|ll)| am| are| would| will| really)? ?(?:need|want|like|looking for|searching for|looking|after|order|buy|get|interested in)(?: to (?:buy|order|get|find|see))?\b\s*/i,
   /^(?:need|want|looking for|searching for|find|show me|get me|give me|send me|buy|to buy|to order)\b\s*/i,
