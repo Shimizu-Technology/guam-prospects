@@ -909,7 +909,8 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
     const allowed = (its: T[]) => its.filter((it) => !out.has(it));
     const heard = lookUp(query, rest, rest === low && !/\s$/.test(query));
-    const found = { ...heard, matches: allowed(heard.matches), near: allowed(heard.near) };
+    // "Beef, not stew meat": what they ruled out isn't named back to them either.
+    const found = { ...heard, matches: allowed(heard.matches), near: allowed(heard.near), ...(heard.unlisted && { unlisted: heard.unlisted.filter((name) => !ruledSomethingOut(written(name))) }) };
     if (heard.kind === "foods" && found.matches.length + found.near.length === 0) return nothing;
     return found;
   }

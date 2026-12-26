@@ -265,6 +265,26 @@ read("no.cases.txt").forEach((wording, i) => {
   }
 });
 
+/* 12. "No A, B or C" carries through every comma, "and" and "or". A brand or kind they refuse is never shown or named back. */
+const named = (heard) => (heard.unlisted ?? []).join(" ").toLowerCase();
+const LISTED = Object.entries(RULED);
+LISTED.forEach(([own, name], i) => {
+  const [b, c, want] = [3, 7, 5].map((step) => LISTED[(i + step) % LISTED.length]);
+  for (const no of ["no", "without", "not", "but no", "except", "hold the"]) {
+    for (const list of [`${name}, ${b[1]} or ${c[1]}`, `${name}, ${b[1]} and ${c[1]}`, `${name}, ${b[1]}, ${c[1]}`, `${name}/${b[1]}/${c[1]}`, `${name}, no ${b[1]}, no ${c[1]}`]) {
+      const text = `2 cs ${want[1]}, ${no} ${list}`;
+      const heard = hear(text);
+      check(!rows(heard).some((it) => [own, b[0], c[0]].some((x) => it.name.toLowerCase().includes(x))) && ![own, b[0], c[0]].some((x) => named(heard).includes(x)), `${text}: shows or names one`);
+    }
+  }
+});
+for (const [food, refused] of [["luncheon meat", "spam"], ["peanut butter", "jif"], ["mayonnaise", "kewpie"], ["mayonnaise", "best foods"], ["bacon", "hormel"], ["bananas", "dole"], ["cup noodles", "nissin"], ["cup noodles", "shrimp"], ["sausage", "portuguese"], ["beef", "stew meat"], ["lettuce", "iceberg"], ["chicken", "wings"], ["carrots", "frozen"], ["pasta", "rigatoni"]]) {
+  for (const text of [`${food}, no ${refused}`, `${food}, not ${refused}`, `${food} without ${refused} or kirkland`]) {
+    const heard = hear(text);
+    check(!named(heard).includes(refused) && !rows(heard).some((it) => it.name.toLowerCase().includes(refused.replace(/s$/, "")) || (refused === "spam" && it.id.startsWith("luncheon"))), `${text}: shows or names ${refused}`);
+  }
+}
+
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);
 process.exit(failed.length > 0 ? 1 : 0);
