@@ -2,6 +2,7 @@
 import { dietRequest, saysNo } from "../src/kit/diet.ts";
 
 const YES = {
+  "muffins −walnuts": "walnut", "muffins –walnuts": "walnut",
   "strawberry reaction smoothie base": "", "egg reaction, need muffins": "egg",
   "rice instead of pork": "pork", "chicken rather than pork": "pork", "instead of beef, chicken": "beef",
   "neither beef nor pork": "beef pork", "not interested in pork": "pork", "prefer chicken to pork": "pork", "86 shrimp": "shrimp", "cancel the bacon": "bacon", "drop the bacon": "bacon", "swap bacon for ham": "bacon", "replace the bacon with ham": "bacon", "stop sending us milk": "milk", "no more chicken": "chicken", "no need rice, no pork": "pork", "pork no": "pork", "munga babui": "babui", "taya' babui": "babui", "ti ya-hu babui": "babui", "ayaw ko ng manok": "manok", "trigger: shellfish": "shellfish",
@@ -54,6 +55,7 @@ const NO = [
 ];
 /** Worded in ways no list of foods will ever cover. A site lists nothing for these unless it can read them. */
 const SAYS_NO = [
+  "bagels with the exception of blueberry", "I have all the bagels I need, just muffins please", "we've got all the rice we can use",
   "all rolls bar raisin", "rolls unless raisin", "cakes barring chocolate",
   "latex free gloves", "latex-free gloves", "latexfree gloves", "powder free gloves", "powder-free gloves", "powderless gloves", "no latex gloves", "gloves without powder", "sausage pork-less",
   "any frozen seafood but shrimp", "any other bread but rye", "all your frozen fish but bangus", "0 cases ube, 2 cases rye", "ube 0 cs", "we've had enough rye", "had enough of ube", "lose rye", "pecan would kill my son", "rye will kill me", "ube would send my son to the hospital", "leave the rye at the shop", "everything bar Skittles", "Tide is off the table", "skipping the rye", "chef refuses ube", "rye is unacceptable", "chef vetoed the ube", "ube is a dealbreaker", "ube is a deal breaker", "keep the shrimp out of the gyoza", "no 🦐", "shrimp upsets my stomach", "米は対象外", "ウニ×", "ウニ、いくら ✕", "shrimp ❌", "うどんではなく、そば", "そばじゃなくて、うどん", "魚は対象外", "肉と魚は対象外です", "うどんを除く", "tofu wo nozoku", "tofu ha fuyou", "soba janai", "scrap the rye", "lay off the ube", "keep the rye away from my order", "we have too much rye", "rolls sin queso", "ti malago ube", "we have enough rye", "we're good on mug, send dew", "enough pepsi already", "all sodas save for pepsi", "rather have water than gatorade", "last time you sent dew by mistake", "ebi wa iranai", "tamago wo nuite", "ebi kirai", "ebi nigate",
