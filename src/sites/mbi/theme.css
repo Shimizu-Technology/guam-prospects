@@ -1478,31 +1478,26 @@
     .mbi-plate img {
       object-position: 50% 58%;
     }
-    /* Three even columns: there isn't the width to stand each name under its picture. */
+    /* Under its own picture, like the wide table. Each name may take the room up to its neighbors, on two or three lines. */
     .mbi-apron ul {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0 20px;
-      height: auto;
-      margin: 0;
-      padding-bottom: 8px;
+      height: 112px;
     }
     .mbi-apron li {
-      position: static;
-      width: auto;
+      width: calc(var(--w) * 100% - 4px);
       min-width: 0;
-      transform: none;
     }
     .mbi-apron li button {
-      padding: 8px 0 6px;
-      text-align: left;
-    }
-    .mbi-apron li button::before {
-      content: none;
+      padding: 12px 0 6px;
+      line-height: 1.2;
     }
     .mbi-apron strong {
-      font-size: 1.625rem;
+      font-size: 1.4375rem;
+      line-height: 1.05;
       white-space: normal;
+      text-wrap: balance;
+    }
+    .mbi-apron li span:not(.mbi-visually-hidden) {
+      font-size: 1rem;
     }
   }
   @media (min-width: 1100px) {

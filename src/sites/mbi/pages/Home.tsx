@@ -52,12 +52,12 @@ export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
             {hour === now && <small> Now on Guam</small>}
           </h2>
           <ul key={showing.id}>
-            {showing.on.map(({ id, label, x, by, also, kind }) => {
+            {showing.on.map(({ id, label, x, by, also, kind }, i, all) => {
               const p = productById(id);
               const second = also && productById(also);
               return (
                 p && (
-                  <li key={id} style={{ "--x": x } as CSSProperties}>
+                  <li key={id} style={{ "--x": x, "--w": 2 * Math.min(x, 1 - x, (x - (all[i - 1]?.x ?? -1)) / 2, ((all[i + 1]?.x ?? 2) - x) / 2) } as CSSProperties}>
                     <button type="button" onClick={() => ask(second ? askAboutBoth(label, p, second) : askAbout(p, undefined, kind))}>
                       <strong>{label}</strong>
                       <span>{by ?? p.brand}</span>
