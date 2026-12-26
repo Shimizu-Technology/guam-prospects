@@ -16,11 +16,18 @@ export interface Arrangement {
 const LEDGE = 9;
 const HEADROOM = 200;
 
-const span = (ids: string[], gap: number) => ids.reduce((sum, id) => sum + sizeOf(id).w + gap, gap);
+/** The least a thumb can hit. */
+export const THUMB = 44;
+/** Clear of the edge of the screen. A phone's own gap is enough. */
+const side = (width: number) => (width < 760 ? 2 : 20);
+
+/** A slim bottle still gets a thumb's width of shelf. */
+const room = (id: string, least: number) => Math.max(sizeOf(id).w, least);
+const span = (ids: string[], gap: number, least = 0) => ids.reduce((sum, id) => sum + room(id, least) + gap, gap);
 
 /** Split packs into `count` rows of near-equal width without changing their order. */
-function split(ids: string[], count: number, gap: number): string[][] {
-  const widths = ids.map((id) => sizeOf(id).w + gap);
+function split(ids: string[], count: number, gap: number, least = 0): string[][] {
+  const widths = ids.map((id) => room(id, least) + gap);
   const ideal = widths.reduce((a, b) => a + b, 0) / count;
   const known = new Map<string, { cost: number; start: number }>();
 
@@ -50,21 +57,24 @@ function split(ids: string[], count: number, gap: number): string[][] {
 }
 
 /** The full wall: rows run edge to edge, each scaled to the width it has. */
-export function stockWall(ids: string[], width: number): Arrangement {
+export function stockWall(ids: string[], full: number): Arrangement {
   const gap = 13;
+  const edge = side(full);
+  const width = full - edge * 2;
+  const least = THUMB / (full < 760 ? 0.62 : 0.7);
   // Three rows on a computer, so every name is on the first screen. A phone gets a taller, tighter wall.
   const rowHeight = width < 760 ? 138 : 175;
-  const count = width >= 1100 ? 3 : Math.max(3, Math.round((span(ids, gap) * (rowHeight / HEADROOM)) / width));
+  const count = width >= 1100 ? 3 : Math.max(3, Math.round((span(ids, gap, least) * (rowHeight / HEADROOM)) / width));
   const spots = new Map<string, Spot>();
   const floors: number[] = [];
   let y = 14;
-  for (const row of split(ids, count, gap)) {
-    const scale = width / span(row, gap);
+  for (const row of split(ids, count, gap, least)) {
+    const scale = width / span(row, gap, least);
     const floor = y + HEADROOM * scale;
-    let x = gap * scale;
+    let x = edge + gap * scale;
     for (const id of row) {
-      spots.set(id, { x, y: floor - sizeOf(id).h * scale, scale });
-      x += (sizeOf(id).w + gap) * scale;
+      spots.set(id, { x: x + ((room(id, least) - sizeOf(id).w) / 2) * scale, y: floor - sizeOf(id).h * scale, scale });
+      x += (room(id, least) + gap) * scale;
     }
     floors.push(floor);
     y = floor + LEDGE + 6;
@@ -76,16 +86,19 @@ export function stockWall(ids: string[], width: number): Arrangement {
 export const STRIP = 54;
 
 /** A first screen too short for every name: as many as fill it, on whole shelves, the last one standing on the strip. */
-export function frontWall(ids: string[], width: number, height: number): Arrangement {
+export function frontWall(ids: string[], full: number, height: number, shelves = 0): Arrangement {
   const gap = 13;
-  const count = Math.max(1, Math.round((height - STRIP - LEDGE) / (width < 760 ? 146 : 165)));
+  const edge = side(full);
+  const width = full - edge * 2;
+  const least = THUMB / (full < 760 ? 0.62 : 0.7);
+  const count = shelves || Math.max(1, Math.round((height - STRIP - LEDGE) / (full < 760 ? 146 : 165)));
   const space = height - STRIP - LEDGE - 10 - (count - 1) * (LEDGE + 6);
-  let rows = split(ids.slice(0, count * 2), count, gap);
+  let rows = split(ids.slice(0, count * 2), count, gap, least);
   let spare = 0;
   let best = Infinity;
   for (let n = count * 2; n < ids.length; n += 1) {
-    const tried = split(ids.slice(0, n), count, gap);
-    const tall = tried.map((row) => (HEADROOM * width) / span(row, gap));
+    const tried = split(ids.slice(0, n), count, gap, least);
+    const tall = tried.map((row) => (HEADROOM * width) / span(row, gap, least));
     const left = space - tall.reduce((a, b) => a + b, 0);
     // Fill the space, on shelves of much the same height: three big packs under five small ones looks like a mistake.
     const cost = left + 400 * Math.max(0, Math.max(...tall) / Math.min(...tall) - 1.15);
@@ -95,18 +108,20 @@ export function frontWall(ids: string[], width: number, height: number): Arrange
       spare = left / count;
     }
   }
+  // Even with every pack on them, that many shelves stand too tall.
+  if (best === Infinity && count > 1) return frontWall(ids, full, height, count - 1);
   const spots = new Map<string, Spot>();
   const floors: number[] = [];
   let y = 10;
   for (const row of rows) {
-    const scale = Math.min(width / span(row, gap), space / count / HEADROOM + 0.12);
-    const floor = y + spare + HEADROOM * (width / span(row, gap));
+    const scale = Math.min(width / span(row, gap, least), space / count / HEADROOM + 0.12);
+    const floor = y + spare + HEADROOM * (width / span(row, gap, least));
     // A shelf that would come out too tall keeps its size and spreads out instead.
-    const between = (width - row.reduce((sum, id) => sum + sizeOf(id).w * scale, 0)) / (row.length + 1);
-    let x = between;
+    const between = (width - row.reduce((sum, id) => sum + room(id, least) * scale, 0)) / (row.length + 1);
+    let x = edge + between;
     for (const id of row) {
-      spots.set(id, { x, y: floor - sizeOf(id).h * scale, scale });
-      x += sizeOf(id).w * scale + between;
+      spots.set(id, { x: x + ((room(id, least) - sizeOf(id).w) / 2) * scale, y: floor - sizeOf(id).h * scale, scale });
+      x += room(id, least) * scale + between;
     }
     floors.push(floor);
     y = floor + LEDGE + 6;

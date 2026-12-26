@@ -1,4 +1,4 @@
-import { Ball, SignText } from "./Packs";
+import { SignText } from "./Packs";
 
 /* Store displays, drawn from Cosmos's own photos of them at Pay-Less Mangilao and Don Don Donki in 2025. */
 
@@ -33,29 +33,37 @@ function Leaf({ x, y, a, s = 1, c = "#1f8a4c" }: { x: number; y: number; a: numb
   );
 }
 
-function Bamboo({ x, y, w, h, n }: { x: number; y: number; w: number; h: number; n: number }) {
+/** Poles side by side, each one round. `cut` shows their sawn ends along the top. */
+function Bamboo({ x, y, w, h, n, cut = false }: { x: number; y: number; w: number; h: number; n: number; cut?: boolean }) {
   const each = w / n;
-  const tones = ["#b9702f", "#a35d24", "#c9823c"];
+  const tones = ["#c78545", "#b67636", "#d3965a"];
   return (
     <>
-      <rect x={x} y={y} width={w} height={h} fill="#4a260e" />
+      <rect x={x} y={y} width={w} height={h} fill="#3a1d0a" />
       {Array.from({ length: n }, (_, i) => {
-        const left = x + i * each + 1.5;
-        const wide = each - 3;
+        const left = x + i * each + 0.8;
+        const wide = each - 1.6;
+        const mid = left + wide / 2;
         return (
           <g key={i}>
             <rect x={left} y={y} width={wide} height={h} fill={tones[(i * 2) % 3]} />
-            <rect x={left + wide * 0.16} y={y} width={wide * 0.2} height={h} fill="#fff" fillOpacity=".28" />
-            <rect x={left + wide * 0.72} y={y} width={wide * 0.28} height={h} fill="#000" fillOpacity=".24" />
             {[0.24, 0.74].map((f) => {
               const at = y + h * ((f + (i % 3) * 0.17) % 1);
               return (
-                <g key={f}>
-                  <rect x={left} y={at} width={wide} height="4" fill="#4a260e" />
-                  <rect x={left} y={at + 4} width={wide} height="3" fill="#fff" fillOpacity=".3" />
+                <g key={f} fill="none" strokeLinecap="round">
+                  <path d={`M${left} ${at}Q${mid} ${at + 6} ${left + wide} ${at}`} stroke="#5f3210" strokeWidth="4" />
+                  <path d={`M${left + 1} ${at + 5}Q${mid} ${at + 11} ${left + wide - 1} ${at + 5}`} stroke="#ffe3b4" strokeOpacity=".75" strokeWidth="2.500" />
+                  <path d={`M${left} ${at - 5}Q${mid} ${at + 1} ${left + wide} ${at - 5}`} stroke="#7d4a1d" strokeOpacity=".55" strokeWidth="2" />
                 </g>
               );
             })}
+            <rect x={left} y={y} width={wide} height={h} fill="url(#cz-round)" />
+            {cut && (
+              <>
+                <ellipse cx={mid} cy={y} rx={wide / 2} ry="6" fill="#e9bf86" />
+                <ellipse cx={mid} cy={y} rx={wide / 3.2} ry="3.600" fill="#5f3210" />
+              </>
+            )}
           </g>
         );
       })}
@@ -68,6 +76,7 @@ function Case({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
     <>
       <rect x={x} y={y} width={w} height={h} fill="#c89358" />
       <rect x={x} y={y} width={w} height={h} fill="url(#cz-face)" />
+      <path d={`M${x} ${y}h${w}v16h${-w}Z`} fill="url(#cz-under)" />
       <path d={`M${x} ${y + 1}H${x + w}`} stroke="#ecca97" strokeWidth="2" />
       <path d={`M${x} ${y}V${y + h}M${x} ${y + h}H${x + w}`} stroke="#7d5327" strokeWidth="1.500" />
       <path d={`M${x + w / 2 - 11} ${y}V${y + h * 0.36}h22V${y}`} fill="#e2c390" />
@@ -88,6 +97,7 @@ function Trays({ x, count }: { x: number; count: number }) {
         <path d={`M${x} ${floor - 20}H${x + 180}V${floor}H${x}Z`} fill="#ffd21c" />
         <path d={`M${x} ${floor - 5}H${x + 180}V${floor}H${x}Z`} fill="#c99a00" />
         <path d={`M${x + 14} ${floor - 12}H${x + 166}`} stroke="#2447b8" strokeWidth="5" />
+        <path d={`M${x} ${floor}h180v${i ? 20 : 26}h-180Z`} fill="url(#cz-under)" />
       </g>
     );
   });
@@ -128,12 +138,13 @@ function PalmSeal() {
 export function Endcap({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 700 900" role="img" aria-label="Drawing of a store display under a sign reading Biba Mes CHamoru: stacked SkyFlakes tubs between trays of Best Foods jars, on a bamboo base with a palm and a proa in the shape of a Guam seal, ringed with hibiscus">
+      <ellipse cx="350" cy="898" rx="372" ry="13" fill="url(#cz-pool)" />
       <Leaf x={250} y={150} a={-58} s={1.05} />
       <Leaf x={450} y={150} a={58} s={1.05} />
       <Leaf x={290} y={122} a={-26} s={0.82} c="#2aa35c" />
       <Leaf x={410} y={122} a={26} s={0.82} c="#2aa35c" />
       <Leaf x={350} y={126} a={0} s={0.8} />
-      <Bamboo x={214} y={64} w={272} h={150} n={9} />
+      <Bamboo x={214} y={64} w={272} h={150} n={9} cut />
       <SignText t="Biba" x={350} y={101} w={150} cap={46} fill="#ffffff" edge="#d8203a" />
       <g transform="rotate(-2 350 168)">
         <SignText t="Mes CHamoru!" x={350} y={166} w={336} cap={46} fill="#ffffff" edge="#d8203a" />
@@ -147,7 +158,7 @@ export function Endcap({ className }: { className?: string }) {
       <Trays x={32} count={3} />
       <Trays x={488} count={4} />
       <Bamboo x={20} y={628} w={660} h={272} n={20} />
-      <path d="M20 628H680V638H20Z" fill="#000" fillOpacity=".3" />
+      <path d="M20 628H680V656H20Z" fill="url(#cz-under)" />
       <PalmSeal />
       <Leaf x={226} y={826} a={-96} s={0.5} />
       <Leaf x={474} y={826} a={96} s={0.5} />
@@ -167,7 +178,7 @@ export function Endcap({ className }: { className?: string }) {
 }
 
 const RED = "#df2b33";
-const BLUE = "#a9cfe2";
+const BLUE = "#a3c8d8";
 const WHITE = "#ffffff";
 /** Bunches along the top of the board, big balloons first so the small ones sit in front. */
 const BALLOONS: [x: number, y: number, r: number, c: string][] = [
@@ -210,8 +221,34 @@ const BALLOONS: [x: number, y: number, r: number, c: string][] = [
   [884, 222, 20, RED],
 ];
 
+function Balloon({ x, y, r, c }: { x: number; y: number; r: number; c: string }) {
+  return (
+    <>
+      <circle cx={x + r * 0.06} cy={y + r * 0.12} r={r} fill="#141c52" fillOpacity=".16" />
+      <circle cx={x} cy={y} r={r} fill={c} />
+      <circle cx={x} cy={y} r={r} fill="url(#cz-balloon)" />
+      <path d={`M${x + r * 0.1} ${y + r * 0.86}Q${x + r * 0.62} ${y + r * 0.72} ${x + r * 0.84} ${y + r * 0.22}`} stroke="#fff" strokeOpacity=".22" strokeWidth={r * 0.07} strokeLinecap="round" fill="none" />
+    </>
+  );
+}
+
+/** A foil star, folded down the middle of every point. */
+function Star({ x, y, r, lit, dim }: { x: number; y: number; r: number; lit: string; dim: string }) {
+  const at = (turn: number, far: number) => `${(x + Math.sin(turn) * far).toFixed(1)} ${(y - Math.cos(turn) * far).toFixed(1)}`;
+  return Array.from({ length: 10 }, (_, i) => {
+    const turn = (i * Math.PI) / 5 + 0.2;
+    const far = i % 2 ? r * 0.82 : r;
+    return (
+      <g key={i}>
+        <path d={`M${x} ${y}L${at(turn - 0.31, r * 0.34)}L${at(turn, far)}Z`} fill={lit} />
+        <path d={`M${x} ${y}L${at(turn + 0.31, r * 0.34)}L${at(turn, far)}Z`} fill={dim} />
+      </g>
+    );
+  });
+}
+
 /** Three steps of cartons, three jugs on each, and the sign that said which one it was. */
-function Bank({ x, sign, card, jug }: { x: number; sign: string; card: string; jug: string }) {
+function Bank({ x, sign, card, jug, small = 0 }: { x: number; sign: string; card: string; jug: string; small?: number }) {
   return (
     <>
       {[392, 524, 656].map((floor) => (
@@ -220,12 +257,16 @@ function Bank({ x, sign, card, jug }: { x: number; sign: string; card: string; j
             <Case key={k} x={x + k * 112} y={floor} w={112} h={floor === 656 ? 68 : 132} />
           ))}
           {[0, 1, 2].map((k) => (
-            <use key={k} href={jug} x={x + k * 112 + 10} y={floor - 125} width="92" height="126" />
+            <g key={k}>
+              <ellipse cx={x + k * 112 + 60} cy={floor + 1} rx="54" ry="7" fill="url(#cz-pool)" />
+              <use href={jug} x={x + k * 112 + 10 + small / 2} y={floor - 125 + small * 1.37} width={92 - small} height={126 - small * 1.37} />
+            </g>
           ))}
         </g>
       ))}
       <g transform={`rotate(-1.500 ${x + 168} 690)`}>
-        <rect x={x + 44} y={664} width="248" height="54" fill="#000" fillOpacity=".25" />
+        <rect x={x + 45} y={667} width="248" height="54" fill="#0b102f" fillOpacity=".2" />
+        <rect x={x + 43} y={663} width="248" height="54" fill="#0b102f" fillOpacity=".2" />
         <rect x={x + 41} y={660} width="248" height="54" fill={card} />
         <SignText t={sign} x={x + 165} y={687} w={206} cap={28} fill="#1b2766" edge={card} />
       </g>
@@ -238,8 +279,11 @@ function Washer() {
   return (
     <>
       {/* a bottle of each, on the cartons behind */}
-      <use href="#cz-p-omo" x="400" y="262" width="92" height="126" />
+      <use href="#cz-jug" x="400" y="262" width="92" height="126" />
       <use href="#cz-jug-lavender" x="508" y="262" width="92" height="126" />
+      {/* its own shadow, on the cartons either side and the floor */}
+      <path d="M372 470H628V724H372Z" fill="#0b102f" fillOpacity=".12" />
+      <path d="M382 460H618V724H382Z" fill="#0b102f" fillOpacity=".16" />
       {/* control panel, sloping back */}
       <path d="M396 446L406 388Q408 378 420 378H580Q592 378 594 388L604 446Z" fill="#c3ccdb" />
       <path d="M402 440L411 391Q413 384 421 384H579Q587 384 589 391L598 440Z" fill="#fff" />
@@ -275,15 +319,21 @@ function Washer() {
 export function DetergentDisplay({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 1000 760" role="img" aria-label="Drawing of a store display: OMO detergent stacked on cartons, Ultrafast on the left and Lavender on the right, either side of a top-loading washing machine with a sign on its front reading Win a washing machine, with red, white and blue balloons along the board behind">
-      <path d="M44 140H956V724H44Z" fill="#24337a" />
-      <path d="M44 140H956V150H44Z" fill="#6d7cc4" />
+      <ellipse cx="500" cy="748" rx="498" ry="14" fill="url(#cz-pool)" />
+      <path d="M44 140H956V724H44Z" fill="#55684f" />
+      <path d="M44 140H956V724H44Z" fill="url(#cz-face)" />
+      <path d="M44 140H956V147H44Z" fill="#7f9277" />
       {BALLOONS.map(([x, y, r, c]) => (
-        <Ball key={`${x}-${y}`} x={x} y={y} r={r} c={c} />
+        <Balloon key={`${x}-${y}`} x={x} y={y} r={r} c={c} />
       ))}
-      <Bank x={48} sign="Ultrafast" card="#bfe0f5" jug="#cz-p-omo" />
-      <Bank x={616} sign="Lavender" card="#dcc8fb" jug="#cz-jug-lavender" />
+      <Star x={128} y={196} r={74} lit="#f04a50" dim="#a51520" />
+      <Star x={880} y={206} r={74} lit="#e9eef4" dim="#93a3b5" />
+      <Bank x={48} sign="Ultrafast" card="#bfe0f5" jug="#cz-jug" />
+      <Bank x={616} sign="Lavender" card="#f6c3cf" jug="#cz-jug-lavender" small={10} />
       <Washer />
+      <path d="M44 718H956V732H44Z" fill="url(#cz-under)" />
       <path d="M30 722H970V750H30Z" fill="#1b1c22" />
+      <path d="M30 722H970V725H30Z" fill="#fff" fillOpacity=".18" />
       <path d="M90 734H210V750H90ZM440 734H560V750H440ZM790 734H910V750H790Z" fill="#000" />
     </svg>
   );

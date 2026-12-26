@@ -4,7 +4,7 @@ import { ChevronRight, Search, X } from "lucide-react";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { answerLine, AskContext, askItem, askOlder, askThing, mainAsk, useAsk, type Question } from "./ask";
+import { answerLine, askAsTyped, AskContext, askDisplay, askLike, askItem, askOlder, brief, LIMIT, mainAsk, OUR_STORE, roomLeft, useAsk, type Question } from "./ask";
 import { DetergentDisplay, Endcap } from "./Displays";
 import { find } from "./find";
 import { AISLES, CONTACT, type AisleId, type Brand, type Posted } from "./names";
@@ -122,7 +122,7 @@ function Home() {
         </figure>
         <div>
           <h2>Seen at Pay-Less</h2>
-          <p>You’ll find Cosmos products at stores including <span className="cz-keep">Pay-Less</span> and <span className="cz-keep">Don Don Donki</span>. Its Best Foods campaign won a Unilever award in 2023.</p>
+          <p>Best Foods went on display at <span className="cz-keep">Pay-Less</span> in March 2025, and OMO at <span className="cz-keep">Don Don Donki</span> in April 2025. The Best Foods campaign won Cosmos a Unilever award in 2023.</p>
           <Link className="cz-button" to={`${HOME}/displays`}>
             See the displays and the award
           </Link>
@@ -178,6 +178,7 @@ function BrandEntry({ brand, items }: Group) {
       </span>
       <div>
         <h3>{brand.name}</h3>
+        {brand.last && <p className="cz-last">Last posted in {brand.last}. Ask if they still carry it.</p>}
         <ul className="cz-items">
           {items.map((item) => (
             <li key={item.name + item.size}>
@@ -261,7 +262,7 @@ function Brands() {
   const found = useMemo(() => find(query), [query]);
   const { kind, older } = found;
   const said = answerLine(found);
-  const main = mainAsk(found, query);
+  const main = mainAsk(found);
   const columns = useSyncExternalStore(onResize, columnsNow);
   const shownAisle = query ? undefined : aisle;
   const sections = AISLES.filter((a) => !shownAisle || a.id === shownAisle)
@@ -317,7 +318,7 @@ function Brands() {
           }}
         >
           <Search size={22} strokeWidth={2.5} aria-hidden="true" />
-          <input type="text" inputMode="search" enterKeyHint="search" aria-label="Search brands and products" placeholder="Brand or product" autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={60} value={text} onChange={(e) => type(e.target.value)} />
+          <input type="text" inputMode="search" enterKeyHint="search" aria-label="Search brands and products" placeholder="Brand or product" autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={LIMIT} value={text} onChange={(e) => type(e.target.value)} />
           {text && (
             <button type="button" aria-label="Clear search" onClick={() => type("")}>
               <X size={22} strokeWidth={2.5} aria-hidden="true" />
@@ -341,20 +342,25 @@ function Brands() {
       </div>
       </div>
       <div id="cz-list" className="cz-list">
+        {roomLeft(text) && (
+          <p className="cz-found" role="status">
+            {roomLeft(text)}
+          </p>
+        )}
         <div className={query && (found.read || (kind === "wall" && count > 0)) ? "cz-found" : "cz-sr"}>
-          <p role="status">{found.read ? `Showing ${found.read} for “${query}”.` : kind === "wall" ? `${count} for “${query}”` : ""}</p>
+          <p role="status">{found.read ? `Showing ${found.read} for “${brief(found.thing)}”.` : kind === "wall" ? `${count} for “${brief(found.name)}”${found.size ? `, but no ${brief(found.size)} size is listed` : ""}` : ""}</p>
           {found.read && (
-            <button type="button" className="cz-aside" onClick={() => ask(askThing(`“${query}”`))}>
-              Not it? Ask about “{query}”
+            <button type="button" className="cz-aside" onClick={() => ask(askAsTyped(found))}>
+              Not it? Ask about “{brief(found.thing)}”
             </button>
           )}
         </div>
-        {kind === "item" && (
+        {(kind === "item" || (kind === "display" && found.brands.length > 0)) && (
           <div className="cz-wanted">
             <h2>{said.title}</h2>
             <p>{said.line}</p>
             <button type="button" className="cz-button" onClick={() => ask(main.question)}>
-              Ask about {main.label}
+              {main.button}
             </button>
           </div>
         )}
@@ -362,7 +368,6 @@ function Brands() {
           <section key={a.id} aria-labelledby={`cz-${a.id}`}>
             <div className="cz-band" data-aisle={a.id}>
               <h2 id={`cz-${a.id}`}>{a.title}</h2>
-              {!query && <PackRow ids={a.packs} />}
             </div>
             <div className="cz-entries" data-few={!query && !shownAisle ? "" : undefined}>
               {inColumns(a.groups, columns === 3 && a.groups.length === 4 ? 4 : columns).map((column, i) => (
@@ -380,7 +385,7 @@ function Brands() {
             )}
           </section>
         ))}
-        {(kind === "none" || kind === "principal") && (
+        {(kind === "none" || kind === "principal" || (kind === "display" && found.brands.length === 0)) && (
           <div className="cz-none">
             <span aria-hidden="true">
               <Pack id="carton" />
@@ -389,11 +394,11 @@ function Brands() {
               <h2>{said.title}</h2>
               <p>{said.line}</p>
               <button type="button" className="cz-button" onClick={() => ask(main.question)}>
-                Ask about {main.label}
+                {main.button}
               </button>
-              {found.guess && (
-                <button type="button" className="cz-aside" onClick={() => type(found.guess?.name ?? "")}>
-                  Did you mean {found.guess.name}?
+              {found.offer && (
+                <button type="button" className="cz-aside" onClick={() => type(found.offer?.name ?? "")}>
+                  {found.offer.say}
                 </button>
               )}
             </div>
@@ -434,26 +439,26 @@ function Displays() {
         <div>
           <h1>On the floor at Pay-Less</h1>
           <p>In March 2025, Best Foods went on display at Pay-Less in Mangilao, Micromall, Sumay and Yigo. This is Mangilao’s, with SkyFlakes stacked up the middle.</p>
+          <a className="cz-aside" href="#cz-yours">
+            Want one in your store?
+          </a>
         </div>
-        <Endcap className="cz-endcap" />
+        <div className="cz-shown">
+          <Endcap className="cz-endcap" />
+          <button type="button" className="cz-button" onClick={() => ask(askLike("Best Foods at Pay-Less Mangilao, March 2025"))}>
+            Ask for one like this
+          </button>
+        </div>
       </section>
       <section className="cz-floor" data-floor="pale">
         <div>
           <h2>{"And at Don\u00a0Don\u00a0Donki"}</h2>
           <p>OMO liquid detergent went on display in April 2025. The washing machine was the prize: buying a bottle gave shoppers a chance to win it.</p>
         </div>
-        <DetergentDisplay className="cz-detergent" />
-      </section>
-      <section className="cz-floor" data-floor="navy">
-        <h2>Run a store?</h2>
-        <div>
-          <p>Ask which brands could go on display, and what it takes.</p>
-          <button
-            type="button"
-            className="cz-button"
-            onClick={() => ask({ title: "Ask about a display", about: [["About", "A display for our store"]], question: "Which brands could we put on display, and what would you need from us?" })}
-          >
-            Ask about a display
+        <div className="cz-shown">
+          <DetergentDisplay className="cz-detergent" />
+          <button type="button" className="cz-button" onClick={() => ask(askLike("OMO at Don Don Donki, April 2025"))}>
+            Ask for one like this
           </button>
         </div>
       </section>
@@ -462,6 +467,19 @@ function Displays() {
         <div>
           <p>Unilever gave Cosmos this award at its Singapore conference in September 2023, for the Best Foods “Make Taste Not Waste” campaign.</p>
           <p>Market execution is the work done inside the store: getting a product onto the shelf, on display and in front of shoppers.</p>
+        </div>
+      </section>
+      <section className="cz-floor" data-floor="navy" id="cz-yours">
+        <h2>Run a store?</h2>
+        <div>
+          <p>Ask which brands could go on display, and what it takes.</p>
+          <button
+            type="button"
+            className="cz-button"
+            onClick={() => ask(askDisplay(OUR_STORE, ""))}
+          >
+            Ask about a display
+          </button>
         </div>
       </section>
     </>
@@ -480,7 +498,7 @@ function Contact() {
     e.preventDefault();
     setEmpty(!typed);
     if (!typed) return field.current?.focus();
-    ask(mainAsk(find(typed), typed).question);
+    ask(mainAsk(find(typed)).question);
   }
 
   /* The same answer the wall gives, in a sentence. */
@@ -495,11 +513,11 @@ function Contact() {
       found.brands.length > 1
         ? `${found.brands.length} names: ${found.brands.slice(0, 4).map((one) => one.name).join(", ")}${found.brands.length > 4 ? " and more" : ""}.`
         : item && found.asked.get(brand.id) === 1
-          ? `${brand.name} is here: ${item.name}${item.size ? `, ${item.size}` : ""}.`
-          : `${brand.name} is here.`;
+          ? `${brand.name} is on the wall: ${item.name}${item.size ? `, ${item.size}` : ""}.`
+          : `${brand.name} is on the wall.`;
   else if (found.kind === "older") heard = `${said.title}: ${found.older.slice(0, 3).join(", ")}${found.older.length > 3 ? ` and ${found.older.length - 3} more` : ""}.`;
   else if (found.kind === "item" && found.older.length > 1) heard = `${said.title} An older catalog (2014 to 2020) had ${found.older.length} like that.`;
-  else if (found.kind !== "all") heard = found.kind === "none" ? `${said.title}. ${said.line}` : `${said.title} ${said.line}`.trim();
+  else if (found.kind !== "all") heard = found.kind === "none" || found.kind === "display" ? `${said.title}. ${said.line}` : `${said.title} ${said.line}`.trim();
 
   return (
     <>
@@ -527,28 +545,28 @@ function Contact() {
             <label htmlFor="cz-which">Or write. Which product?</label>
           </h2>
           <div>
-            <input id="cz-which" ref={field} type="text" required maxLength={60} autoComplete="off" aria-invalid={empty} aria-describedby="cz-which-note" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Lipton" />
+            <input id="cz-which" ref={field} type="text" required maxLength={LIMIT} autoComplete="off" aria-invalid={empty} aria-describedby="cz-which-note" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Lipton" />
             <button type="submit" className="cz-button">
               Ask
             </button>
           </div>
           <p id="cz-which-note" role="alert">
-            {empty && !typed ? "Type a product or a brand first." : ""}
+            {empty && !typed ? "Type a product or a brand first." : roomLeft(name)}
           </p>
           {typed && (
             <div className="cz-heard">
               <p role="status">
-                {found.read && `Showing ${found.read} for “${typed}”. `}
+                {found.read && `Showing ${found.read} for “${brief(found.thing)}”. `}
                 {heard}
               </p>
               {found.read && (
-                <button type="button" className="cz-aside" onClick={() => ask(askThing(`“${typed}”`))}>
-                  Not it? Ask about “{typed}”
+                <button type="button" className="cz-aside" onClick={() => ask(askAsTyped(found))}>
+                  Not it? Ask about “{brief(found.thing)}”
                 </button>
               )}
-              {found.guess && (
-                <button type="button" className="cz-aside" onClick={() => setName(found.guess?.name ?? "")}>
-                  Did you mean {found.guess.name}?
+              {found.offer && (
+                <button type="button" className="cz-aside" onClick={() => setName(found.offer?.name ?? "")}>
+                  {found.offer.say}
                 </button>
               )}
             </div>

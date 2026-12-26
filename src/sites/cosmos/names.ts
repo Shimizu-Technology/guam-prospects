@@ -21,6 +21,8 @@ export interface Brand {
   maker: string;
   /** What it is, when no single product says so. */
   is: string;
+  /** When Cosmos last posted it, if that was a good while ago. */
+  last?: string;
   /** Products Cosmos has posted, or pictures on its brands page. */
   posted: Posted[];
 }
@@ -33,7 +35,7 @@ export const AISLES: { id: AisleId; title: string; line: string; packs: string[]
 ];
 
 const p = (name: string, is: string, size?: string): Posted => ({ name, is, size });
-const b = (id: string, name: string, aisle: AisleId, about: Partial<Pick<Brand, "also" | "slips" | "maker" | "is">>, ...posted: Posted[]): Brand => ({ id, name, aisle, also: "", slips: "", maker: "", is: "", ...about, posted });
+const b = (id: string, name: string, aisle: AisleId, about: Partial<Pick<Brand, "also" | "slips" | "maker" | "is" | "last">>, ...posted: Posted[]): Brand => ({ id, name, aisle, also: "", slips: "", maker: "", is: "", ...about, posted });
 
 const MILLS = "General Mills";
 const CEREAL = "cereal breakfast";
@@ -46,9 +48,9 @@ export const BRANDS: Brand[] = [
     "best-foods",
     "Best Foods",
     "pantry",
-    { also: "Hellmann’s", slips: "hellmans,helmans,helmanns", maker: "Unilever" },
-    p("Real Mayonnaise, squeeze bottle", "mayo mayonaise mayonnaise condiment spread"),
-    p("Real Mayonnaise, jar", "mayo mayonaise mayonnaise condiment spread"),
+    { maker: "Unilever" },
+    p("Real Mayonnaise, squeeze bottle", "mayo mayonnaise condiment spread"),
+    p("Real Mayonnaise, jar", "mayo mayonnaise condiment spread"),
   ),
   b("tresemme", "TRESemmé", "care", { slips: "tresseme,tresemmy,tressemme,tresemi,tresame", maker: "Unilever" }, p("Keratin Smooth shampoo", "shampoo hair")),
   b("cinnamon-toast-crunch", "Cinnamon Toast Crunch", "pantry", { also: "CTC", slips: "cinamon,cinammon", maker: MILLS }, p("Cinnamon Toast Crunch", CEREAL)),
@@ -87,7 +89,7 @@ export const BRANDS: Brand[] = [
   ),
   b("mms", "M&M’s", "candy", { also: "MMs,M and Ms", slips: "mnm,mnms,m n ms,eminem,emandems", maker: "Mars", is: "candy chocolate chocolates" }, p("Chocolate", "plain"), p("Peanut", "")),
   b("axe", "Axe", "care", { maker: "Unilever" }, p("Apollo body spray", "bodyspray")),
-  b("lipton", "Lipton", "pantry", { slips: "liptons,lipten", maker: "Unilever", is: "tea teabags" }, p("Yellow Label", "black", "25 bags"), p("Black Tea Mint", "", "25 bags"), p("Black Tea Cardamom", "", "25 bags"), p("Black Tea bags", "", "100 bags")),
+  b("lipton", "Lipton", "pantry", { slips: "liptons,lipten", is: "tea teabags" }, p("Yellow Label", "black", "25 bags"), p("Black Tea Mint", "", "25 bags"), p("Black Tea Cardamom", "", "25 bags"), p("Black Tea bags", "", "100 bags")),
   b("snickers", "Snickers", "candy", { slips: "snicker,snikers", maker: "Mars", is: "candy chocolate chocolates" }, p("Snickers bar", "candybar")),
   b("trolli", "Trolli", "candy", { slips: "trolly,trolley,troli", is: "candy gummy gummi gummies" }, p("Classic Bears", "gummy")),
   b("st-ives", "St. Ives", "care", { also: "Saint Ives", slips: "st yves", maker: "Unilever", is: "skin" }, p("Fresh Skin scrub", "face apricot"), p("Gentle Smoothing scrub", "face"), p("Soothing body lotion", "moisturizer cream")),
@@ -108,12 +110,12 @@ export const BRANDS: Brand[] = [
     "tropigo-hawaii",
     "TropiGo Hawai’i",
     "candy",
-    { slips: "tropico,tropigo hawaii", is: "candy gummy gummi fruit" },
-    p("Mango gummies", "", "5 oz"),
-    p("Passion Fruit gummies", "", "5 oz"),
-    p("Plum “Ume” gummies", "", "5 oz"),
-    p("Pineapple gummies", "", "5 oz"),
-    p("Lychee gummies", "", "5 oz"),
+    { slips: "tropico,tropigo hawaii", is: "candy gummy gummi fruit", last: "early 2024" },
+    p("Mango gummies", "142 g", "5 oz"),
+    p("Passion Fruit gummies", "142 g", "5 oz"),
+    p("Plum “Ume” gummies", "142 g", "5 oz"),
+    p("Pineapple gummies", "142 g", "5 oz"),
+    p("Lychee gummies", "142 g", "5 oz"),
   ),
   // Raffaello is a Ferrero name, so the list and the message say Ferrero.
   b("ferrero-rocher", "Ferrero", "candy", { also: "Ferrero Rocher", slips: "ferero,ferraro,fererro,ferrerro", is: "candy chocolate chocolates hazelnut" }, p("Ferrero Rocher", ""), p("Grand Ferrero Rocher", ""), p("Raffaello", "rafaello raffaelo coconut")),

@@ -1,18 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
-import { answerLine, askItem, askOlder, askThing, mainAsk, useAsk } from "./ask";
-import { find } from "./find";
+import { answerLine, askAsTyped, askItem, askOlder, brief, LIMIT, mainAsk, roomLeft, useAsk } from "./ask";
+import { find, listOf } from "./find";
 import { fitText } from "./fit";
-import { alone, frontWall, gather, stockWall, STRIP, type Arrangement } from "./layout";
+import { alone, frontWall, gather, stockWall, STRIP, THUMB, type Arrangement } from "./layout";
 import { BRANDS, byId, type Brand, type Posted } from "./names";
 import { Pack } from "./Packs";
 import { sizeOf } from "./sizes";
 
 const ORDER = BRANDS.map((brand) => brand.id);
 const LEDGES = 12;
-/** The least a thumb can hit. */
-const THUMB = 44;
 const PROMPT = "Say the name";
 
 interface Room {
@@ -33,6 +31,11 @@ export function Stage() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const steps: number = (state as { wallSteps?: number } | null)?.wallSteps ?? 0;
+  // Two steps can be taken before the page has drawn the first one.
+  const depth = useRef(steps);
+  useEffect(() => {
+    depth.current = steps;
+  }, [steps]);
   const urlName = params.get("name") ?? "";
   const ask = useAsk();
 
@@ -70,7 +73,8 @@ export function Stage() {
     if (name === written.current) return;
     const push = newStep || written.current === "";
     written.current = name;
-    navigate({ search: name ? `?name=${encodeURIComponent(name)}` : "" }, { replace: !push, state: { wallSteps: push ? steps + 1 : steps }, preventScrollReset: true });
+    if (push) depth.current += 1;
+    navigate({ search: name ? `?name=${encodeURIComponent(name)}` : "" }, { replace: !push, state: { wallSteps: depth.current }, preventScrollReset: true });
   }
 
   function type(value: string) {
@@ -81,10 +85,16 @@ export function Stage() {
   }
 
   function pick(id: string) {
-    // From "hand soap", Lysol means Lysol hand soap.
+    // From "hand soap", Lysol means Lysol hand soap, and the rest of the sentence stays.
     const { name: brand } = byId.get(id)!;
-    const longer = `${brand} ${found.read || found.text}`;
-    const name = brands.length > 1 && found.asked.has(id) && find(longer).asked.has(id) ? longer : brand;
+    const wanted = found.read || found.text;
+    const longer = query.includes(wanted) ? query.replace(wanted, `${brand} ${wanted}`) : `${brand} ${wanted}`;
+    const name = brands.length > 1 && !found.pieces && found.asked.has(id) && longer.length <= LIMIT && find(longer).asked.has(id) ? longer : brand;
+    swap(name);
+  }
+  /** Back returns to what was typed, even if that was only a moment ago. */
+  function swap(name: string) {
+    if (query) write(query, false);
     setText(name);
     write(name, true);
   }
@@ -94,7 +104,7 @@ export function Stage() {
     setText("");
     if (written.current === "") return;
     written.current = "";
-    if (steps > 0) navigate(-steps);
+    if (depth.current > 0) navigate(-depth.current);
     else navigate({ search: "" }, { replace: true });
   }
 
@@ -239,21 +249,28 @@ export function Stage() {
   }
 
   const called = only?.name ?? found.name;
-  const main = mainAsk(found, query);
+  const main = mainAsk(found);
   const said = answerLine(found);
-  let status = "Cosmos brings these names to Guam’s stores, hotels and kitchens. Type or tap one.";
-  if (found.read) status = `Showing ${found.read} for “${query}”.`;
+  const names = found.pieces?.join(", ") ?? "";
+  let status = "Cosmos supplies Guam’s stores, hotels and kitchens. Tap a pack or type a name to ask if it’s available.";
+  if (roomLeft(text)) status = roomLeft(text);
+  else if (found.read) status = `Showing ${found.read} for “${brief(found.thing)}”.`;
+  else if (kind === "display") status = "Ask Cosmos for a display.";
+  else if (found.diet) status = "Labels aren’t shown on this wall.";
   else if (kind === "principal") status = `${called} is on the Cosmos home page.`;
-  else if (kind === "item" && only) status = `${only.name} is on the wall.`;
+  else if (kind === "item" && only) status = found.size ? `No ${brief(found.size)} is listed for it.` : `${only.name} is on the wall.`;
+  else if (only?.last) status = `Cosmos’s last ${only.name} post is from ${only.last}.`;
   else if (only) status = `${only.name}: ${only.posted.length} ${only.posted.length === 1 ? "product" : "products"} to ask about.`;
   else if (kind === "older") status = "From an older Cosmos catalog.";
-  else if (missing) status = `Not one of the ${BRANDS.length}.`;
+  else if (missing) status = found.business && !found.sure ? "That’s one for the sales team." : "That wording didn’t match a pack.";
+  else if (names && names.length < 40) status = `${listOf(found.pieces ?? [])} ${found.pieces?.length === 2 ? "are both" : "are all"} on the wall.`;
+  else if (found.size) status = `${brands.length} names match, but no ${brief(found.size)} size is listed.`;
   else if (clearing) status = `${brands.length} names match. Tap one, or keep typing.`;
-  const askAll = clearing && brands.length > 1 && found.asked.size > 0 && !found.read ? () => asking(main.question) : undefined;
-  const notIt = found.read ? () => asking(askThing(`“${query}”`)) : undefined;
+  const askAll = clearing && brands.length > 1 && (found.asked.size > 0 || kind === "display") && !found.read ? () => asking(main.question) : undefined;
+  const notIt = found.read ? () => asking(askAsTyped(found)) : undefined;
 
   const size = room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;
-  const lettering = fitText(text || PROMPT, fieldWidth - (text ? 60 : 8), size, text ? 110 : undefined);
+  const lettering = fitText(text || PROMPT, fieldWidth - (text ? 78 : 26), size, text ? 110 : undefined);
   const written1 = { fontSize: Math.max(22, lettering.size), fontStretch: `${lettering.stretch}%` };
 
   return (
@@ -265,12 +282,12 @@ export function Stage() {
           <p role="status">{status}</p>
           {notIt && !answered && (
             <button type="button" onClick={notIt}>
-              Not it? Ask about “{query}”
+              Not it? Ask about “{brief(found.thing)}”
             </button>
           )}
           {askAll && (
             <button type="button" onClick={askAll}>
-              Ask about {main.label}
+              {main.button}
             </button>
           )}
         </div>
@@ -287,7 +304,7 @@ export function Stage() {
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
-            maxLength={60}
+            maxLength={LIMIT}
             value={text}
             style={written1}
             onChange={(e) => type(e.target.value)}
@@ -317,16 +334,20 @@ export function Stage() {
           {BRANDS.map((brand, i) => {
             const spot = shown.spots.get(brand.id);
             const home = wall.spots.get(brand.id) ?? stock.spots.get(brand.id)!;
+            const { w, h } = sizeOf(brand.id);
+            // The button is a thumb wide and tall even when the pack isn't.
+            const slim = (scale: number) => Math.max(0, (THUMB / scale - w) / 2);
+            const low = (scale: number) => Math.max(0, THUMB / scale - h);
             const lean = ((i * 47) % 29) - 14;
             const style: CSSProperties = spot
-              ? { transform: `translate(${spot.x}px, ${spot.y}px) scale(${spot.scale})`, transitionDelay: clearing ? "0ms" : `${(i * 37) % 130}ms` }
-              : { transform: `translate(${home.x}px, ${shown.height + 50}px) rotate(${lean}deg) scale(${home.scale})`, transitionDelay: `${(i * 53) % 110}ms` };
+              ? { transform: `translate(${spot.x - slim(spot.scale) * spot.scale}px, ${spot.y - low(spot.scale) * spot.scale}px) scale(${spot.scale})`, transitionDelay: clearing ? "0ms" : `${(i * 37) % 130}ms` }
+              : { transform: `translate(${home.x - slim(home.scale) * home.scale}px, ${shown.height + 50}px) rotate(${lean}deg) scale(${home.scale})`, transitionDelay: `${(i * 53) % 110}ms` };
             return (
               <li key={brand.id} data-out={spot ? undefined : ""} inert={!spot} style={style}>
                 <button
                   type="button"
-                  aria-label={only ? `Ask about ${main.label}` : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
-                  style={{ width: sizeOf(brand.id).w, height: sizeOf(brand.id).h, "--grow": `${Math.max(0, (THUMB / (spot ?? home).scale - sizeOf(brand.id).w) / 2)}px` } as CSSProperties}
+                  aria-label={only ? main.button : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
+                  style={{ width: w, height: h, paddingInline: slim((spot ?? home).scale), paddingTop: low((spot ?? home).scale), boxSizing: "content-box" }}
                   onClick={() => (only ? asking(main.question) : pick(brand.id))}
                 >
                   <Pack id={brand.id} />
@@ -354,7 +375,7 @@ export function Stage() {
               <>
                 <h2 className="cz-sr">{only.name}</h2>
                 {listed === 0 && <p className="cz-lead">Ask if it’s in, and in what size.</p>}
-                {listed > 0 && !gone.includes("line") && <p>{rows > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
+                {listed > 0 && !gone.includes("line") && <p>{only.last ? "Ask if they still carry it." : rows > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
                 {rows > 0 && <Items brand={only} posted={found.posted.get(only.id) ?? only.posted} most={rows} onAsk={asking} />}
               </>
             ) : (
@@ -373,7 +394,7 @@ export function Stage() {
                     ))}
                     {older.length > rows && (
                       <li>
-                        <Link to={`brands?q=${encodeURIComponent(found.read || query)}`}>{older.length - rows} more</Link>
+                        <Link to={`brands?q=${encodeURIComponent(found.read || found.text)}`}>{older.length - rows} more</Link>
                       </li>
                     )}
                   </ul>
@@ -381,7 +402,7 @@ export function Stage() {
               </>
             )}
             <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
-              Ask about {main.label}
+              {main.button}
             </button>
             {found.family.length > 0 && !gone.includes("family") && (
               <div className="cz-family">
@@ -394,18 +415,18 @@ export function Stage() {
               </div>
             )}
             {kind === "wall" && older.length > 0 && !gone.includes("older") && (
-              <Link className="cz-aside" to={`brands?q=${encodeURIComponent(found.read || query)}`}>
+              <Link className="cz-aside" to={`brands?q=${encodeURIComponent(found.read || found.text)}`}>
                 {older.length} more in a 2014–2020 catalog
               </Link>
             )}
             {notIt && !gone.includes("guess") && (
               <button type="button" className="cz-aside" onClick={notIt}>
-                Not it? Ask about “{query}”
+                Not it? Ask about “{brief(found.thing)}”
               </button>
             )}
-            {found.guess && !gone.includes("guess") && (
-              <button type="button" className="cz-aside" onClick={() => found.guess && pick(found.guess.id)}>
-                Did you mean {found.guess.name}?
+            {found.offer && !gone.includes("guess") && (
+              <button type="button" className="cz-aside" onClick={() => found.offer && swap(found.offer.name)}>
+                {found.offer.say}
               </button>
             )}
           </div>

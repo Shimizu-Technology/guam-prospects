@@ -1,285 +1,535 @@
-# typed | kind | brands left standing | older-catalog names | the lines in the message
-lysol | wall | Lysol | 5 older | Brand: Lysol
-omo | wall | OMO |  | Brand: OMO
-tresemme | wall | TRESemmé | TRESemmé Shampoo & Conditioner, TRESemmé Styling Aid | Brand: TRESemmé
-m&ms | wall | M&M’s | 8 older | Brand: M&M’s
-mars | wall | Mars | Milky Way Bites, Milky Way Midnite Mini, Milky Way Mini | Brand: Mars
-mars bar | wall | Mars |  | Brand: Mars; Product: Mars bar
-hershey | wall | Hershey’s | Hershey’s Cookies ’n’ Creme, Hershey’s Kisses, Hershey’s Milk Chocolate with Almonds | Brand: Hershey’s
-hershey bar | wall | Hershey’s |  | Brand: Hershey’s; Product: Chocolate bar
-ferrero | wall | Ferrero | Ferrero Collection, Ferrero Kusschen | Brand: Ferrero
-hellmanns | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon, Best Foods Sandwich Spread | Brand: Best Foods; Looking for: hellmanns
-best foods | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon, Best Foods Sandwich Spread | Brand: Best Foods
-st ives | wall | St. Ives | 4 older | Brand: St. Ives
-diversey | principal |  |  | Brand: Diversey
-unilever | wall | Best Foods, TRESemmé, OMO, Sunsilk, Dove, Axe, Lipton, St. Ives, Vaseline, Suave, Lifebuoy, Cream Silk |  | Looking for: Unilever
-general mills | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Chex Mix, Cocoa Puffs, Betty Crocker |  | Looking for: General Mills
-mayo | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; Looking for: mayo
-squeeze mayo | wall | Best Foods |  | Brand: Best Foods; Product: Real Mayonnaise, squeeze bottle
-1 gallon | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon
-1 gallon mayo | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon
-gallon | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon
-light mayo | item | Best Foods | Best Foods Light Mayonnaise | Product: Best Foods Light Mayonnaise
-sandwich spread | item | Best Foods | Best Foods Sandwich Spread | Product: Best Foods Sandwich Spread
-omo 65 | wall | OMO |  | Brand: OMO; Product: Lavender liquid detergent, 65.4 oz
-omo 98 oz | wall | OMO |  | Brand: OMO; Product: Ultrafast Cleaning Liquid, 98.15 oz
-omo 9 | item | OMO |  | Brand: OMO; Looking for: 9
-omo 50 oz | item | OMO |  | Brand: OMO; Looking for: 50 oz
-omo lavender | wall | OMO |  | Brand: OMO; Product: Lavender liquid detergent, 65.4 oz
-detergent | wall | OMO |  | Brand: OMO; Looking for: detergent
-laundry soap | wall | OMO |  | Brand: OMO; Looking for: laundry soap
-laundry detergent bulk | wall | OMO |  | Brand: OMO; Looking for: laundry detergent bulk
-do you have rice? | none |  |  | Looking for: rice
-do you carry mayo | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; Looking for: mayo
-we need laundry soap | wall | OMO |  | Brand: OMO; Looking for: laundry soap
-lysol 19 oz | item | Lysol |  | Brand: Lysol; Looking for: 19 oz
-lysol wipes | item | Lysol | Lysol Sanitizing Wipes | Product: Lysol Sanitizing Wipes
-disinfectant wipes | item | Lysol | Lysol Sanitizing Wipes | Product: Lysol Sanitizing Wipes; Looking for: disinfectant wipes
-disinfectant | wall | Lysol |  | Brand: Lysol; Product: Disinfectant Spray
-lysol spray | wall | Lysol |  | Brand: Lysol; Product: Disinfectant Spray
-toilet bowl cleaner | wall | Lime-A-Way | Lysol Toilet Bowl Cleaner | Brand: Lime-A-Way; Product: Toilet Bowl Cleaner
-lime remover | wall | Lime-A-Way |  | Brand: Lime-A-Way; Looking for: lime remover
-air freshener | wall | Air Wick |  | Brand: Air Wick; Looking for: air freshener
-airwick plug in | item | Air Wick |  | Brand: Air Wick; Looking for: plug in
-air wick lavender | wall | Air Wick |  | Brand: Air Wick; Product: Lavender air freshener
-cleaning supplies | wall | Lysol, OMO, Air Wick, Lime-A-Way |  | Looking for: cleaning supplies
-toiletries | wall | TRESemmé, Sunsilk, Dove, Axe, St. Ives, Vaseline, Suave, Lifebuoy, Cream Silk |  | Looking for: toiletries
-groceries | wall | Best Foods, Cinnamon Toast Crunch, Nutella, Cheerios, Lipton, Trix, SkyFlakes, Lucky Charms, Golden Grahams, Chex Mix, Cocoa Puffs, Betty Crocker |  | Looking for: groceries
-hand soap | wall | Lysol, Dove, Lifebuoy |  | Looking for: hand soap
-hotel soap | wall | Lysol, Dove, Lifebuoy |  | Looking for: hotel soap
-bar soap | wall | Dove | Lever 2000 Bar Fresh Aloe, Lever 2000 Bar Original | Brand: Dove; Looking for: bar soap
-dish soap | none |  |  | Looking for: dish soap
-shampoo | wall | TRESemmé, Sunsilk, Vaseline, Suave | 4 older | Looking for: shampoo
-shampoo for hotel | wall | TRESemmé, Sunsilk, Vaseline, Suave | 4 older | Looking for: shampoo for hotel
-travel size shampoo | wall | TRESemmé, Sunsilk, Vaseline, Suave | 4 older | Looking for: travel size shampoo
-kids shampoo | item | Suave | Suave Kids Shampoo | Product: Suave Kids Shampoo
-baby shampoo | none |  |  | Looking for: baby shampoo
-conditioner | wall | Suave, Cream Silk | Dove Shampoo & Conditioner, Suave Shampoo & Conditioner, TRESemmé Shampoo & Conditioner | Looking for: conditioner
-body wash | wall | Dove | 4 older | Brand: Dove; Product: Deep Moisture body wash
-lotion | wall | St. Ives | 7 older | Brand: St. Ives; Product: Soothing body lotion
-deodorant | older |  | 9 older | Looking for: deodorant
-axe deodorant | item | Axe | Axe Deodorant Invisible Solid, Axe Deodorant Stick | Looking for: Axe deodorant
-hand sanitizer | wall | Dove, Suave |  | Looking for: hand sanitizer
-petroleum jelly | wall | Vaseline |  | Brand: Vaseline; Looking for: petroleum jelly
-jelly | none |  |  | Looking for: jelly
-face scrub | wall | St. Ives | Noxzema Daily Facial Scrub | Brand: St. Ives; Looking for: face scrub
-hair gel | older |  | Axe Styling Aid, Suave Styling Aid, TRESemmé Styling Aid | Looking for: hair gel
-hair spray | item | TRESemmé | TRESemmé Styling Aid | Product: TRESemmé Styling Aid; Looking for: hair spray
-tea | wall | Lipton |  | Brand: Lipton; Looking for: tea
-green tea | item | Lipton |  | Brand: Lipton; Looking for: green tea
-iced tea | item | Lipton | Lipton Iced Tea Mix | Product: Lipton Iced Tea Mix
-ice tea | item | Lipton | Lipton Iced Tea Mix | Product: Lipton Iced Tea Mix
-100 tea bags | wall | Lipton |  | Brand: Lipton; Product: Black Tea bags, 100 bags
-lipton 25 bags | wall | Lipton |  | Brand: Lipton; Looking for: lipton 25 bags
-black tea | wall | Lipton |  | Brand: Lipton; Looking for: black tea
-cereal | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Cocoa Puffs | 16 older | Looking for: cereal
-chocolate cereal | older |  | Chocolate Cheerios, Chocolate Lucky Charms | Looking for: chocolate cereal
-honey nut cheerios | item | Cheerios | Honey Nut Cheerios, Honey Nut Cheerios Medley Crunch | Looking for: honey nut Cheerios
-cheerios | wall | Cheerios | 6 older | Brand: Cheerios
-crackers | wall | SkyFlakes |  | Brand: SkyFlakes; Looking for: crackers
-saltines | wall | SkyFlakes |  | Brand: SkyFlakes; Looking for: saltines
-pancake mix | wall | Betty Crocker |  | Brand: Betty Crocker; Looking for: pancake mix
-cake mix | item | Betty Crocker | Betty Crocker Supermoist Cake Mix Red Velvet, Betty Crocker Supermoist Cake Mix Yellow | Looking for: Betty Crocker cake mix
-brownie | item | Betty Crocker | Betty Crocker Fudge Brownie Mix, Betty Crocker Turtle Brownie Mix, Betty Crocker Walnut Brownie Mix | Looking for: Betty Crocker brownie
-muffin mix | item | Betty Crocker | Betty Crocker Wild Berry Muffin Mix | Product: Betty Crocker Wild Berry Muffin Mix
-cookies | older |  | 12 older | Looking for: cookies
-snacks | wall | Nutella, SkyFlakes, Chex Mix |  | Looking for: snacks
-trail mix | item | Chex Mix | Chex Mix Trail Mix | Product: Chex Mix Trail Mix
-pretzels | older |  | 4 older | Looking for: pretzels
-chips | none |  |  | Looking for: chips
-pepper | none |  |  | Looking for: pepper
-bleach | none |  |  | Looking for: bleach
-noodles | none |  |  | Looking for: noodles
-cars | none |  |  | Looking for: cars
-cup noodles | none |  |  | Looking for: Cup Noodles
-gum | wall | Dentyne, Trident | 17 older | Looking for: gum
-mints | wall | Mentos | 5 older | Brand: Mentos; Looking for: mints
-mint | wall | Mentos, Lipton, Dentyne, Trident |  | Looking for: mint
-peppermint gum | wall | Dentyne, Trident | Bubbaloo Peppermint | Looking for: peppermint gum
-watermelon gum | wall | Trident | Bubblicious Watermelon | Brand: Trident; Product: Watermelon Twist; Looking for: watermelon gum
-bubble gum | older |  | 5 older | Looking for: bubble gum
-chocolate | wall | Nutella, M&M’s, Snickers, Kinder, Hershey’s, Ferrero, Reese’s, Mars | 9 older | Looking for: chocolate
-chocolate bar | wall | Snickers, Kinder, Hershey’s, Mars | 29 older | Looking for: chocolate bar
-chocolate milk | none |  |  | Looking for: chocolate milk
-milk chocolate | older |  | Dove Almond Milk Chocolate, Dove Milk Chocolate with Almonds, Hershey’s Milk Chocolate with Almonds | Looking for: milk chocolate
-dark chocolate | older |  | 6 older | Looking for: dark chocolate
-dove | wall | Dove | Dove Deodorant, Dove Men’s Body Wash, Dove Shampoo & Conditioner | Brand: Dove
-dove soap | wall | Dove |  | Brand: Dove; Looking for: dove soap
-dove chocolate | older |  | 4 older | Looking for: dove chocolate
-dove dark chocolate | older |  | Dove Almond Dark Chocolate, Dove Dark Chocolate with Almonds | Looking for: dove dark chocolate
-dove men body wash | item | Dove | Dove Men’s Body Wash | Product: Dove Men’s Body Wash
-gummies | wall | Trolli, Sour Patch Kids, TropiGo Hawai’i, eFrutti | 7 older | Looking for: gummies
-gummy bears | wall | Trolli |  | Brand: Trolli; Product: Classic Bears; Looking for: gummy bears
-gummy worms | item | Trolli | Trolli Sour Brite Crawlers | Product: Trolli Sour Brite Crawlers; Looking for: gummy worms
-sour candy | wall | Sour Patch Kids |  | Brand: Sour Patch Kids; Product: Watermelon; Looking for: sour candy
-christmas candy | wall | Skittles, Mentos, M&M’s, Snickers, Trolli, Kinder, Starburst, Sour Patch Kids, Hershey’s, TropiGo Hawai’i, Ferrero, Reese’s, eFrutti, Mars |  | Looking for: christmas candy
-mango gummies | wall | TropiGo Hawai’i |  | Brand: TropiGo Hawai’i; Product: Mango gummies, 5 oz
-dried mango | older |  | 4 older | Looking for: dried mango
-mango | none |  |  | Looking for: mango
-lychee | none |  |  | Looking for: lychee
-mini burger | wall | eFrutti |  | Brand: eFrutti; Product: Mini Burger gummi candy
-burger buns | none |  |  | Looking for: burger buns
-hot dog | none |  |  | Looking for: hot dog
-hot dog gummy | wall | eFrutti |  | Brand: eFrutti; Product: Hot Dog gummi candy; Looking for: hot dog gummy
-peanut butter | none |  |  | Looking for: peanut butter
-peanut butter cup | wall | Reese’s |  | Brand: Reese’s; Product: 2 Peanut Butter Cups, 42 g
-reeses pieces | item | Reese’s | Reese’s Pieces | Product: Reese’s Pieces
-snickers almond | item | Snickers | Snickers Almond | Product: Snickers Almond
-kit kat | older |  | 4 older | Product: Kit Kat
-twix | older |  | 4 older | Product: Twix
-butterfinger | older |  | Nestlé Butterfinger | Product: Nestlé Butterfinger
-nestle | older |  | 8 older | Looking for: Nestlé
-skittles tropical | item | Skittles |  | Brand: Skittles; Looking for: tropical
-starburst tropical | wall | Starburst |  | Brand: Starburst; Product: Tropical, Sharing Size
-tropical | none |  |  | Looking for: tropical
-cherry | none |  |  | Looking for: cherry
-straight | none |  |  | Looking for: straight
-shea butter | wall | Dove |  | Brand: Dove; Product: Shea Butter bar
-lavender | wall | OMO, Air Wick |  | Looking for: lavender
-hazelnut | wall | Nutella, Ferrero |  | Looking for: hazelnut
-watermelon | none |  |  | Looking for: watermelon
-classic | none |  |  | Looking for: classic
-mayoniase | wall as mayonnaise | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; Looking for: mayonnaise
-choclate | wall as chocolate | Nutella, M&M’s, Snickers, Kinder, Hershey’s, Ferrero, Reese’s, Mars | 9 older | Looking for: chocolate
-detergant | wall as detergent | OMO |  | Brand: OMO; Looking for: detergent
-recees | wall as Reese’s | Reese’s | Reese’s Peanut Butter Puffs, Reese’s Pieces, Reese’s Stick | Brand: Reese’s
-snikers | wall as Snickers | Snickers | 4 older | Brand: Snickers
-herhsey | wall as Hershey’s | Hershey’s | Hershey’s Cookies ’n’ Creme, Hershey’s Kisses, Hershey’s Milk Chocolate with Almonds | Brand: Hershey’s
-lisal | wall as Lysol | Lysol | 5 older | Brand: Lysol
-kinder beuno | wall as Kinder bueno | Kinder |  | Brand: Kinder; Looking for: Kinder bueno
-skitles | wall as Skittles | Skittles |  | Brand: Skittles
-nutela | wall as Nutella | Nutella |  | Brand: Nutella
-cherios | wall as Cheerios | Cheerios | 6 older | Brand: Cheerios
-tresame | wall as TRESemmé | TRESemmé | TRESemmé Shampoo & Conditioner, TRESemmé Styling Aid | Brand: TRESemmé
-vasoline | wall as Vaseline | Vaseline | 6 older | Brand: Vaseline
-shampo | wall | TRESemmé, Sunsilk, Vaseline, Suave |  | Looking for: shampo
-condtioner | wall as conditioner | Suave, Cream Silk | Dove Shampoo & Conditioner, Suave Shampoo & Conditioner, TRESemmé Shampoo & Conditioner | Looking for: conditioner
-crakers | wall as crackers | SkyFlakes |  | Brand: SkyFlakes; Looking for: crackers
-deoderant | older as deodorant |  | 9 older | Looking for: deodorant
-tide | none |  |  | Looking for: Tide
-tide pods | none |  |  | Looking for: Tide pods
-clorox | none |  |  | Looking for: Clorox
-coke | none |  |  | Looking for: Coke
-red bull | none |  |  | Looking for: Red Bull
-spam | none |  |  | Looking for: Spam
-colgate | none |  |  | Looking for: Colgate
-pampers | none |  |  | Looking for: Pampers
-charmin | none |  |  | Looking for: Charmin
-water | none |  |  | Looking for: water
-beer | none |  |  | Looking for: beer
-toilet paper | none |  |  | Looking for: toilet paper
-paper towels | none |  |  | Looking for: paper towels
-trash bags | none |  |  | Looking for: trash bags
-gloves | none |  |  | Looking for: gloves
-eggs | none |  |  | Looking for: eggs
-frozen chicken | none |  |  | Looking for: frozen chicken
-cooking oil | none |  |  | Looking for: cooking oil
-sugar | none |  |  | Looking for: sugar
-coffee | older |  | Lion Coffee, Lion Coffee Whole Bean | Looking for: coffee
-creamer | none |  |  | Looking for: creamer
-soup | older |  | 4 older | Looking for: soup
-pasta sauce | older |  | 12 older | Looking for: pasta sauce
-flour | older |  | Gold Medal All Purpose Flour, Gold Medal Self Rising Flour | Looking for: flour
-ketchup | none |  |  | Looking for: ketchup
-bug spray | none |  |  | Looking for: bug spray
-cooking spray | none |  |  | Looking for: cooking spray
-glass cleaner | older |  | Glass Plus Trigger | Product: Glass Plus Trigger; Looking for: glass cleaner
-floor cleaner | older |  | Mop & Glo | Product: Mop & Glo; Looking for: floor cleaner
-degreaser | none |  |  | Looking for: degreaser
-sour patch watermelon | wall | Sour Patch Kids |  | Brand: Sour Patch Kids; Product: Watermelon
-trident 9 pack | wall | Trident |  | Brand: Trident; Product: White Spearmint, 9 packs of 16
-b-ready 15 pack | wall | Nutella |  | Brand: Nutella; Product: B-ready, 15 pack
-b-ready 5 pack | none |  |  | Looking for: b-ready 5 pack
-skyflakes 10 pack | wall | SkyFlakes |  | Brand: SkyFlakes; Product: Crackers, 10 single packs
-skyflakes garlic | item | SkyFlakes | M.Y. San SkyFlakes Garlic | Product: M.Y. San SkyFlakes Garlic
-xyzzy | none |  |  | Looking for: xyzzy
-cosmos | all | everything |  | Looking for: the brands you carry
-kinder eggs | item | Kinder |  | Brand: Kinder; Looking for: eggs
-airwick spray | wall | Air Wick |  | Brand: Air Wick; Looking for: airwick spray
-mentos strawberry | wall | Mentos |  | Brand: Mentos; Product: Strawberry
-lever 2000 | older |  | Lever 2000 Bar Fresh Aloe, Lever 2000 Bar Original, Lever 2000 Pomegranate/Coconut Water | Looking for: Lever 2000
-nature valley | older |  | 11 older | Looking for: Nature Valley
-st ives body wash | item | St. Ives | St. Ives Body Wash | Product: St. Ives Body Wash
-windex | none |  |  | Looking for: Windex
-pine sol | none |  |  | Looking for: Pine-Sol
-dishwasher tabs | none |  |  | Looking for: dishwasher tabs
-hand wash | wall | Lysol, Dove, Lifebuoy |  | Looking for: hand wash
-anti-bacterial soap | wall | Lifebuoy |  | Brand: Lifebuoy; Product: Hand wash; Looking for: anti-bacterial soap
-coco pops | none |  |  | Looking for: coco pops
-cinnamon cereal | wall | Cinnamon Toast Crunch |  | Brand: Cinnamon Toast Crunch; Product: Cinnamon Toast Crunch; Looking for: cinnamon cereal
-strawberry mentos | wall | Mentos |  | Brand: Mentos; Product: Strawberry
-lipton 100 | wall | Lipton |  | Brand: Lipton; Product: Black Tea bags, 100 bags
-mayonnaise 1 gal | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon
-mayonnaise 5 gallon | item | Best Foods |  | Brand: Best Foods; Looking for: mayonnaise 5 gallon
-detergent 65.4 oz | wall | OMO |  | Brand: OMO; Product: Lavender liquid detergent, 65.4 oz
-chex mix bold | item | Chex Mix | Chex Mix Bold Party | Product: Chex Mix Bold Party
-gum trident white | wall | Trident |  | Brand: Trident; Product: White Spearmint, 9 packs of 16; Looking for: gum trident white
-nutella b-ready | wall | Nutella |  | Brand: Nutella; Looking for: nutella b-ready
-granola | older |  | 11 older | Looking for: granola
-m&m peanut butter | item | M&M’s | M&M’s Peanut Butter | Product: M&M’s Peanut Butter
-skyflakes single | wall | SkyFlakes |  | Brand: SkyFlakes; Product: Crackers, single pack
-sunscreen lotion | none |  |  | Looking for: sunscreen lotion
-trolli octopus | item | Trolli | Trolli Sour Brite Octopus | Product: Trolli Sour Brite Octopus
-cough syrup | none |  |  | Looking for: cough syrup
-condoms | none |  |  | Looking for: condoms
-raisinets | older |  | Nestlé Raisinets | Product: Nestlé Raisinets
-vasaline lotion | item as Vaseline | Vaseline | 6 older | Looking for: Vaseline lotion
-mayo jar | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; Product: Real Mayonnaise, jar
-hershey chocolate bar | wall | Hershey’s |  | Brand: Hershey’s; Product: Chocolate bar
-hersheys chocolate | wall | Hershey’s | Hershey’s Cookies ’n’ Creme, Hershey’s Kisses, Hershey’s Milk Chocolate with Almonds | Brand: Hershey’s; Looking for: hersheys chocolate
-skyflakes pack | wall | SkyFlakes | 6 older | Brand: SkyFlakes; Looking for: skyflakes pack
-lipton bags | wall | Lipton | Lipton Iced Tea Mix | Brand: Lipton; Looking for: lipton bags
-omo bottle | wall | OMO |  | Brand: OMO; Looking for: omo bottle
-candy bar | wall | Snickers, Kinder, Hershey’s, Mars | 29 older | Looking for: candy bar
-choclate bar | wall as chocolate bar | Snickers, Kinder, Hershey’s, Mars | 29 older | Looking for: chocolate bar
-snickers candy bar | wall | Snickers |  | Brand: Snickers; Product: Snickers bar; Looking for: snickers candy bar
-vaseline tube | wall | Vaseline |  | Brand: Vaseline; Product: Petroleum jelly, tube
-room spray | wall | Air Wick |  | Brand: Air Wick; Looking for: room spray
-body spray | wall | Axe |  | Brand: Axe; Product: Apollo body spray
-spray | none |  |  | Looking for: spray
-liquid soap 1 gallon | none |  |  | Looking for: liquid soap 1 gallon
-breakfast bars | none |  |  | Looking for: breakfast bars
-fruit gummies 5 oz | wall | TropiGo Hawai’i |  | Brand: TropiGo Hawai’i; Looking for: fruit gummies 5 oz
-surface disinfectant | wall | Lysol |  | Brand: Lysol; Product: Disinfectant Spray; Looking for: surface disinfectant
-snacks 15 pack | wall | Nutella |  | Brand: Nutella; Product: B-ready, 15 pack; Looking for: snacks 15 pack
-gum 9 pack | wall | Dentyne, Trident |  | Looking for: gum 9 pack
-hand santizer | wall as hand sanitizer | Dove, Suave |  | Looking for: hand sanitizer
-moisturizer | wall | St. Ives | St. Ives Moisturizer | Brand: St. Ives; Product: Soothing body lotion; Looking for: moisturizer
-men's shampoo | item | Suave | Suave Men’s Shampoo | Product: Suave Men’s Shampoo
-mens deodorant | older |  | Degree Men Cool Comfort, Degree Men Cool Rush, Degree Men Sport | Looking for: mens deodorant
-toilet bowl brush | none |  |  | Looking for: toilet bowl brush
-lysol 1 gallon | item | Lysol |  | Brand: Lysol; Looking for: 1 gallon
-cheerios family size | wall | Cheerios | 6 older | Brand: Cheerios; Looking for: cheerios family size
-sugar free gum | older |  | Stride Spark Sugar Free Kinetic Fruit, Stride Sugar Free Spearmint, Stride Sugar Free Winterblue | Looking for: sugar free gum
-caramel candy | older |  | 5 older | Looking for: caramel candy
-licorice | none |  |  | Looking for: licorice
-passion fruit juice | none |  |  | Looking for: passion fruit juice
-red velvet cake | item | Betty Crocker | Betty Crocker Supermoist Cake Mix Red Velvet | Product: Betty Crocker Supermoist Cake Mix Red Velvet
-taco seasoning | none |  |  | Looking for: taco seasoning
-spaghetti noodles | older |  | Anthony’s Spaghetti pasta | Product: Anthony’s Spaghetti pasta; Looking for: spaghetti noodles
-lemon tea | item | Lipton |  | Brand: Lipton; Looking for: lemon tea
-axe body wash | item | Axe | Axe Shower Gel | Product: Axe Shower Gel; Looking for: axe body wash
-ferrero 16 pack | item | Ferrero |  | Brand: Ferrero; Looking for: 16 pack
-sunsilk conditioner | item | Sunsilk |  | Brand: Sunsilk; Looking for: conditioner
-mayonnaise packets | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; Looking for: mayonnaise packets
-ranch dressing | none |  |  | Looking for: ranch dressing
-trix cereal | wall | Trix |  | Brand: Trix; Product: Trix; Looking for: trix cereal
-floor wax | none |  |  | Looking for: floor wax
-oven cleaner | none |  |  | Looking for: oven cleaner
-air freshener refill | wall | Air Wick |  | Brand: Air Wick; Looking for: air freshener refill
-omo powder | item | OMO |  | Brand: OMO; Looking for: powder
-stain remover | none |  |  | Looking for: stain remover
-shampoo and conditioner | older |  | Dove Shampoo & Conditioner, Suave Shampoo & Conditioner, TRESemmé Shampoo & Conditioner | Looking for: shampoo and conditioner
-hand cream | item | St. Ives | St. Ives Hand Cream | Product: St. Ives Hand Cream
-baby lotion | none |  |  | Looking for: baby lotion
-dove shampoo | item | Dove | Dove Shampoo & Conditioner | Product: Dove Shampoo & Conditioner
-dove bar soap | wall | Dove |  | Brand: Dove; Looking for: dove bar soap
-irish spring | none |  |  | Looking for: Irish Spring
-hershey syrup | item | Hershey’s |  | Brand: Hershey’s; Looking for: syrup
-kitkat minis | older |  | Kit Kat Minis | Product: Kit Kat Minis
-m&m pretzel | item | M&M’s | M&M’s Pretzel Choco | Product: M&M’s Pretzel Choco
-reese cups | wall | Reese’s |  | Brand: Reese’s; Product: 2 Peanut Butter Cups, 42 g
-mentos gum | item | Mentos |  | Brand: Mentos; Looking for: gum
-pop tarts | none |  |  | Looking for: Pop-Tarts
-potato chips | none |  |  | Looking for: potato chips
-snickers ice cream | item | Snickers |  | Brand: Snickers; Looking for: ice cream
+# What each search finds and what the message says, looked at line by line. Compare with: node src/sites/cosmos/tests/searches.mjs
+# typed | kind (and what a slip was read as) | brands left standing | older-catalog names | the lines in the message, and whether the sentence goes in whole | the button
+lysol | wall | Lysol | 5 older | Brand: Lysol | Ask about Lysol
+omo | wall | OMO |  | Brand: OMO | Ask about OMO
+tresemme | wall | TRESemmé | TRESemmé Shampoo & Conditioner, TRESemmé Styling Aid | Brand: TRESemmé | Ask about TRESemmé
+m&ms | wall | M&M’s | 8 older | Brand: M&M’s | Ask about M&M’s
+mars | wall | Mars | Milky Way Bites, Milky Way Midnite Mini, Milky Way Mini | Brand: Mars | Ask about Mars
+mars bar | wall | Mars |  | Brand: Mars; Product: Mars bar | Ask about Mars bar
+hershey | wall | Hershey’s | Hershey’s Cookies ’n’ Creme, Hershey’s Kisses, Hershey’s Milk Chocolate with Almonds | Brand: Hershey’s | Ask about Hershey’s
+hershey bar | wall | Hershey’s |  | Brand: Hershey’s; Product: Chocolate bar | Ask about Hershey’s Chocolate bar
+ferrero | wall | Ferrero | Ferrero Collection, Ferrero Kusschen | Brand: Ferrero | Ask about Ferrero
+hellmanns | none |  |  | Looking for: Hellmann’s | Ask about Hellmann’s
+best foods | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon, Best Foods Sandwich Spread | Brand: Best Foods | Ask about Best Foods
+st ives | wall | St. Ives | 4 older | Brand: St. Ives | Ask about St. Ives
+diversey | principal |  |  | Brand: Diversey | Ask about Diversey
+unilever | wall | Best Foods, TRESemmé, OMO, Sunsilk, Dove, Axe, St. Ives, Vaseline, Suave, Lifebuoy, Cream Silk |  | Looking for: Unilever | Ask about Unilever
+general mills | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Chex Mix, Cocoa Puffs, Betty Crocker |  | Looking for: General Mills | Ask about General Mills
+mayo | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; Looking for: mayo | Ask about Best Foods
+squeeze mayo | wall | Best Foods |  | Brand: Best Foods; Product: Real Mayonnaise, squeeze bottle | Ask about Real Mayonnaise, squeeze bottle
+1 gallon | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon | Ask about Mayonnaise, 1 gallon
+1 gallon mayo | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon | Ask about Mayonnaise, 1 gallon
+gallon | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon | Ask about Mayonnaise, 1 gallon
+light mayo | item | Best Foods | Best Foods Light Mayonnaise | Product: Best Foods Light Mayonnaise | Ask about Light Mayonnaise
+sandwich spread | item | Best Foods | Best Foods Sandwich Spread | Product: Best Foods Sandwich Spread | Ask about Sandwich Spread
+omo 65 | wall | OMO |  | Brand: OMO; Product: Lavender liquid detergent, 65.4 oz | Ask about Lavender liquid detergent
+omo 98 oz | wall | OMO |  | Brand: OMO; Product: Ultrafast Cleaning Liquid, 98.15 oz | Ask about Ultrafast Cleaning Liquid
+omo 9 | item | OMO |  | Brand: OMO; Looking for: 9 | Ask about OMO 9
+omo 50 oz | item | OMO |  | Brand: OMO; Looking for: 50 oz | Ask about OMO 50 oz
+omo lavender | wall | OMO |  | Brand: OMO; Product: Lavender liquid detergent, 65.4 oz | Ask about Lavender liquid detergent
+detergent | wall | OMO |  | Brand: OMO; Looking for: detergent | Ask about OMO
+laundry soap | wall | OMO |  | Brand: OMO; Looking for: laundry soap | Ask about OMO
+laundry detergent bulk | wall | OMO |  | Brand: OMO; their sentence | Ask about OMO
+do you have rice? | none |  |  | Looking for: rice; their sentence | Ask about rice
+do you carry mayo | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; their sentence | Ask about Best Foods
+we need laundry soap | wall | OMO |  | Brand: OMO; their sentence | Ask about OMO
+lysol 19 oz | item | Lysol |  | Brand: Lysol; Looking for: 19 oz | Ask about Lysol 19 oz
+lysol wipes | item | Lysol | Lysol Sanitizing Wipes | Product: Lysol Sanitizing Wipes | Ask about Sanitizing Wipes
+disinfectant wipes | item | Lysol | Lysol Sanitizing Wipes | Product: Lysol Sanitizing Wipes; Looking for: disinfectant wipes | Ask about Sanitizing Wipes
+disinfectant | wall | Lysol |  | Brand: Lysol; Product: Disinfectant Spray | Ask about Lysol Disinfectant Spray
+lysol spray | wall | Lysol |  | Brand: Lysol; Product: Disinfectant Spray | Ask about Lysol Disinfectant Spray
+toilet bowl cleaner | wall | Lime-A-Way | Lysol Toilet Bowl Cleaner | Brand: Lime-A-Way; Product: Toilet Bowl Cleaner | Ask about Toilet Bowl Cleaner
+lime remover | wall | Lime-A-Way |  | Brand: Lime-A-Way; Looking for: lime remover | Ask about Lime-A-Way
+air freshener | wall | Air Wick |  | Brand: Air Wick; Looking for: air freshener | Ask about Air Wick
+airwick plug in | item | Air Wick |  | Brand: Air Wick; Looking for: plug in | Ask about Air Wick plug in
+air wick lavender | wall | Air Wick |  | Brand: Air Wick; Product: Lavender air freshener | Ask about Lavender air freshener
+cleaning supplies | wall | Lysol, OMO, Air Wick, Lime-A-Way |  | Looking for: cleaning supplies | Ask about cleaning supplies
+toiletries | wall | TRESemmé, Sunsilk, Dove, Axe, St. Ives, Vaseline, Suave, Lifebuoy, Cream Silk |  | Looking for: toiletries | Ask about toiletries
+groceries | wall | Best Foods, Cinnamon Toast Crunch, Nutella, Cheerios, Lipton, Trix, SkyFlakes, Lucky Charms, Golden Grahams, Chex Mix, Cocoa Puffs, Betty Crocker |  | Looking for: groceries | Ask about groceries
+hand soap | wall | Lysol, Dove, Lifebuoy |  | Looking for: hand soap | Ask about hand soap
+hotel soap | wall | Lysol, Dove, Lifebuoy |  | Looking for: soap; their sentence | Ask about soap
+bar soap | wall | Dove | Lever 2000 Bar Fresh Aloe, Lever 2000 Bar Original | Brand: Dove; Looking for: bar soap | Ask about Dove
+dish soap | none |  |  | Looking for: dish soap | Ask about dish soap
+shampoo | wall | TRESemmé, Sunsilk, Vaseline, Suave | 4 older | Looking for: shampoo | Ask about shampoo
+shampoo for hotel | wall | TRESemmé, Sunsilk, Vaseline, Suave | 4 older | Looking for: shampoo; their sentence | Ask about shampoo
+travel size shampoo | wall | TRESemmé, Sunsilk, Vaseline, Suave | 4 older | Looking for: travel size shampoo | Ask about travel size shampoo
+kids shampoo | item | Suave | Suave Kids Shampoo | Product: Suave Kids Shampoo | Ask about Kids Shampoo
+baby shampoo | none |  |  | Looking for: baby shampoo | Ask about baby shampoo
+conditioner | wall | Suave, Cream Silk | Dove Shampoo & Conditioner, Suave Shampoo & Conditioner, TRESemmé Shampoo & Conditioner | Looking for: conditioner | Ask about conditioner
+body wash | wall | Dove | 4 older | Brand: Dove; Product: Deep Moisture body wash | Ask about Deep Moisture body wash
+lotion | wall | St. Ives | 7 older | Brand: St. Ives; Product: Soothing body lotion | Ask about Soothing body lotion
+deodorant | older |  | 9 older | Looking for: deodorant | Ask about deodorant
+axe deodorant | item | Axe | Axe Deodorant Invisible Solid, Axe Deodorant Stick | Looking for: Axe deodorant | Ask about Axe deodorant
+hand sanitizer | wall | Dove, Suave |  | Looking for: hand sanitizer | Ask about hand sanitizer
+petroleum jelly | wall | Vaseline |  | Brand: Vaseline; Looking for: petroleum jelly | Ask about Vaseline
+jelly | none |  |  | Looking for: jelly | Ask about jelly
+face scrub | wall | St. Ives | Noxzema Daily Facial Scrub | Brand: St. Ives; Looking for: face scrub | Ask about St. Ives
+hair gel | older |  | Axe Styling Aid, Suave Styling Aid, TRESemmé Styling Aid | Looking for: hair gel | Ask about hair gel
+hair spray | item | TRESemmé | TRESemmé Styling Aid | Product: TRESemmé Styling Aid; Looking for: hair spray | Ask about Styling Aid
+tea | wall | Lipton |  | Brand: Lipton; Looking for: tea | Ask about Lipton
+green tea | item | Lipton |  | Brand: Lipton; Looking for: green tea | Ask about Lipton green tea
+iced tea | item | Lipton | Lipton Iced Tea Mix | Product: Lipton Iced Tea Mix | Ask about Iced Tea Mix
+ice tea | item | Lipton | Lipton Iced Tea Mix | Product: Lipton Iced Tea Mix | Ask about Iced Tea Mix
+100 tea bags | wall | Lipton |  | Brand: Lipton; Product: Black Tea bags, 100 bags | Ask about Lipton Black Tea bags
+lipton 25 bags | wall | Lipton |  | Brand: Lipton; Looking for: Lipton 25 bags | Ask about Lipton
+black tea | wall | Lipton |  | Brand: Lipton; Looking for: black tea | Ask about Lipton
+cereal | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Cocoa Puffs | 16 older | Looking for: cereal | Ask about cereal
+chocolate cereal | older |  | Chocolate Cheerios, Chocolate Lucky Charms | Looking for: chocolate cereal | Ask about chocolate cereal
+honey nut cheerios | item | Cheerios | Honey Nut Cheerios | Product: Honey Nut Cheerios | Ask about Honey Nut Cheerios
+cheerios | wall | Cheerios | 6 older | Brand: Cheerios | Ask about Cheerios
+crackers | wall | SkyFlakes |  | Brand: SkyFlakes; Looking for: crackers | Ask about SkyFlakes
+saltines | wall | SkyFlakes |  | Brand: SkyFlakes; Looking for: saltines | Ask about SkyFlakes
+pancake mix | wall | Betty Crocker |  | Brand: Betty Crocker; Looking for: pancake mix | Ask about Betty Crocker
+cake mix | item | Betty Crocker | Betty Crocker Supermoist Cake Mix Red Velvet, Betty Crocker Supermoist Cake Mix Yellow | Looking for: Betty Crocker cake mix | Ask about Betty Crocker cake mix
+brownie | item | Betty Crocker | Betty Crocker Fudge Brownie Mix, Betty Crocker Turtle Brownie Mix, Betty Crocker Walnut Brownie Mix | Looking for: Betty Crocker brownie | Ask about Betty Crocker brownie
+muffin mix | item | Betty Crocker | Betty Crocker Wild Berry Muffin Mix | Product: Betty Crocker Wild Berry Muffin Mix | Ask about Wild Berry Muffin Mix
+cookies | older |  | 12 older | Looking for: cookies | Ask about cookies
+snacks | wall | Nutella, SkyFlakes, Chex Mix |  | Looking for: snacks | Ask about snacks
+trail mix | item | Chex Mix | Chex Mix Trail Mix | Product: Chex Mix Trail Mix | Ask about Trail Mix
+pretzels | older |  | 4 older | Looking for: pretzels | Ask about pretzels
+chips | none |  |  | Looking for: chips | Ask about chips
+pepper | none |  |  | Looking for: pepper | Ask about pepper
+bleach | none |  |  | Looking for: bleach | Ask about bleach
+noodles | none |  |  | Looking for: noodles | Ask about noodles
+cars | none |  |  | Looking for: cars | Ask about cars
+cup noodles | none |  |  | Looking for: Cup Noodles | Ask about Cup Noodles
+gum | wall | Dentyne, Trident | 17 older | Looking for: gum | Ask about gum
+mints | wall | Mentos | 5 older | Brand: Mentos; Looking for: mints | Ask about Mentos
+mint | wall | Mentos, Lipton, Dentyne, Trident |  | Looking for: mint | Ask about mint
+peppermint gum | wall | Dentyne, Trident | Bubbaloo Peppermint | Looking for: peppermint gum | Ask about peppermint gum
+watermelon gum | wall | Trident | Bubblicious Watermelon | Brand: Trident; Product: Watermelon Twist; Looking for: watermelon gum | Ask about Trident Watermelon Twist
+bubble gum | older |  | 5 older | Looking for: bubble gum | Ask about bubble gum
+chocolate | wall | Nutella, M&M’s, Snickers, Kinder, Hershey’s, Ferrero, Reese’s, Mars | 9 older | Looking for: chocolate | Ask about chocolate
+chocolate bar | wall | Snickers, Kinder, Hershey’s, Mars | 29 older | Looking for: chocolate bar | Ask about chocolate bar
+chocolate milk | none |  |  | Looking for: chocolate milk | Ask about chocolate milk
+milk chocolate | older |  | Dove Almond Milk Chocolate, Dove Milk Chocolate with Almonds, Hershey’s Milk Chocolate with Almonds | Looking for: milk chocolate | Ask about milk chocolate
+dark chocolate | older |  | 6 older | Looking for: dark chocolate | Ask about dark chocolate
+dove | wall | Dove | Dove Deodorant, Dove Men’s Body Wash, Dove Shampoo & Conditioner | Brand: Dove | Ask about Dove
+dove soap | wall | Dove |  | Brand: Dove; Looking for: Dove soap | Ask about Dove
+dove chocolate | older |  | 4 older | Looking for: Dove chocolate | Ask about Dove chocolate
+dove dark chocolate | older |  | Dove Almond Dark Chocolate, Dove Dark Chocolate with Almonds | Looking for: Dove dark chocolate | Ask about Dove dark chocolate
+dove men body wash | item | Dove | Dove Men’s Body Wash | Product: Dove Men’s Body Wash | Ask about Men’s Body Wash
+gummies | wall | Trolli, Sour Patch Kids, TropiGo Hawai’i, eFrutti | 7 older | Looking for: gummies | Ask about gummies
+gummy bears | wall | Trolli |  | Brand: Trolli; Product: Classic Bears; Looking for: gummy bears | Ask about Trolli Classic Bears
+gummy worms | item | Trolli | Trolli Sour Brite Crawlers | Product: Trolli Sour Brite Crawlers; Looking for: gummy worms | Ask about Sour Brite Crawlers
+sour candy | wall | Sour Patch Kids |  | Brand: Sour Patch Kids; Product: Watermelon; Looking for: sour candy | Ask about Sour Patch Kids Watermelon
+christmas candy | wall | Skittles, Mentos, M&M’s, Snickers, Trolli, Kinder, Starburst, Sour Patch Kids, Hershey’s, TropiGo Hawai’i, Ferrero, Reese’s, eFrutti, Mars |  | Looking for: christmas candy | Ask about christmas candy
+mango gummies | wall | TropiGo Hawai’i |  | Brand: TropiGo Hawai’i; Product: Mango gummies, 5 oz | Ask about Mango gummies
+dried mango | older |  | 4 older | Looking for: dried mango | Ask about dried mango
+mango | none |  |  | Looking for: mango | Ask about mango
+lychee | none |  |  | Looking for: lychee | Ask about lychee
+mini burger | wall | eFrutti |  | Brand: eFrutti; Product: Mini Burger gummi candy | Ask about Mini Burger gummi candy
+burger buns | none |  |  | Looking for: burger buns | Ask about burger buns
+hot dog | none |  |  | Looking for: hot dog | Ask about hot dog
+hot dog gummy | wall | eFrutti |  | Brand: eFrutti; Product: Hot Dog gummi candy; Looking for: hot dog gummy | Ask about Hot Dog gummi candy
+peanut butter | none |  |  | Looking for: peanut butter | Ask about peanut butter
+peanut butter cup | wall | Reese’s |  | Brand: Reese’s; Product: 2 Peanut Butter Cups, 42 g | Ask about 2 Peanut Butter Cups
+reeses pieces | item | Reese’s | Reese’s Pieces | Product: Reese’s Pieces | Ask about Pieces
+snickers almond | item | Snickers | Snickers Almond | Product: Snickers Almond | Ask about Almond
+kit kat | older |  | 4 older | Product: Kit Kat | Ask about Kit Kat
+twix | older |  | 4 older | Product: Twix | Ask about Twix
+butterfinger | older |  | Nestlé Butterfinger | Product: Nestlé Butterfinger | Ask about Nestlé Butterfinger
+nestle | older |  | 8 older | Looking for: Nestlé | Ask about Nestlé
+skittles tropical | item | Skittles |  | Brand: Skittles; Looking for: tropical | Ask about Skittles tropical
+starburst tropical | wall | Starburst |  | Brand: Starburst; Product: Tropical, Sharing Size | Ask about Tropical, Sharing Size
+tropical | wall | Starburst |  | Brand: Starburst; Product: Tropical, Sharing Size | Ask about Tropical, Sharing Size
+cherry | none |  |  | Looking for: cherry | Ask about cherry
+straight | wall | Cream Silk |  | Brand: Cream Silk; Product: Standout Straight conditioner | Ask about Standout Straight conditioner
+shea butter | wall | Dove |  | Brand: Dove; Product: Shea Butter bar | Ask about Dove Shea Butter bar
+lavender | wall | OMO, Air Wick |  | Looking for: lavender | Ask about lavender
+hazelnut | wall | Nutella, Ferrero |  | Looking for: hazelnut | Ask about hazelnut
+watermelon | none |  |  | Looking for: watermelon | Ask about watermelon
+classic | wall | Trolli |  | Brand: Trolli; Product: Classic Bears | Ask about Trolli Classic Bears
+mayoniase | wall as mayonnaise | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; Looking for: mayonnaise | Ask about Best Foods
+choclate | wall as chocolate | Nutella, M&M’s, Snickers, Kinder, Hershey’s, Ferrero, Reese’s, Mars | 9 older | Looking for: chocolate | Ask about chocolate
+detergant | wall as detergent | OMO |  | Brand: OMO; Looking for: detergent | Ask about OMO
+recees | wall as Reese’s | Reese’s | Reese’s Peanut Butter Puffs, Reese’s Pieces, Reese’s Stick | Brand: Reese’s | Ask about Reese’s
+snikers | wall as Snickers | Snickers | 4 older | Brand: Snickers | Ask about Snickers
+herhsey | wall as Hershey’s | Hershey’s | Hershey’s Cookies ’n’ Creme, Hershey’s Kisses, Hershey’s Milk Chocolate with Almonds | Brand: Hershey’s | Ask about Hershey’s
+lisal | wall as Lysol | Lysol | 5 older | Brand: Lysol | Ask about Lysol
+kinder beuno | wall as Kinder bueno | Kinder |  | Brand: Kinder; Looking for: Kinder bueno | Ask about Kinder
+skitles | wall as Skittles | Skittles |  | Brand: Skittles | Ask about Skittles
+nutela | wall as Nutella | Nutella |  | Brand: Nutella | Ask about Nutella
+cherios | wall as Cheerios | Cheerios | 6 older | Brand: Cheerios | Ask about Cheerios
+tresame | wall as TRESemmé | TRESemmé | TRESemmé Shampoo & Conditioner, TRESemmé Styling Aid | Brand: TRESemmé | Ask about TRESemmé
+vasoline | wall as Vaseline | Vaseline | 6 older | Brand: Vaseline | Ask about Vaseline
+shampo | wall | TRESemmé, Sunsilk, Vaseline, Suave |  | Looking for: shampo | Ask about shampo
+condtioner | wall as conditioner | Suave, Cream Silk | Dove Shampoo & Conditioner, Suave Shampoo & Conditioner, TRESemmé Shampoo & Conditioner | Looking for: conditioner | Ask about conditioner
+crakers | wall as crackers | SkyFlakes |  | Brand: SkyFlakes; Looking for: crackers | Ask about SkyFlakes
+deoderant | older as deodorant |  | 9 older | Looking for: deodorant | Ask about deodorant
+tide | none |  |  | Looking for: Tide | Ask about Tide
+tide pods | none |  |  | Looking for: Tide pods | Ask about Tide pods
+clorox | none |  |  | Looking for: Clorox | Ask about Clorox
+coke | none |  |  | Looking for: Coke | Ask about Coke
+red bull | none |  |  | Looking for: Red Bull | Ask about Red Bull
+spam | none |  |  | Looking for: Spam | Ask about Spam
+colgate | none |  |  | Looking for: Colgate | Ask about Colgate
+pampers | none |  |  | Looking for: Pampers | Ask about Pampers
+charmin | none |  |  | Looking for: Charmin | Ask about Charmin
+water | none |  |  | Looking for: water | Ask about water
+beer | none |  |  | Looking for: beer | Ask about beer
+toilet paper | none |  |  | Looking for: toilet paper | Ask about toilet paper
+paper towels | none |  |  | Looking for: paper towels | Ask about paper towels
+trash bags | none |  |  | Looking for: trash bags | Ask about trash bags
+gloves | none |  |  | Looking for: gloves | Ask about gloves
+eggs | none |  |  | Looking for: eggs | Ask about eggs
+frozen chicken | none |  |  | Looking for: frozen chicken | Ask about frozen chicken
+cooking oil | none |  |  | Looking for: cooking oil | Ask about cooking oil
+sugar | none |  |  | Looking for: sugar | Ask about sugar
+coffee | older |  | Lion Coffee, Lion Coffee Whole Bean | Looking for: coffee | Ask about coffee
+creamer | none |  |  | Looking for: creamer | Ask about creamer
+soup | older |  | 4 older | Looking for: soup | Ask about soup
+pasta sauce | older |  | 12 older | Looking for: pasta sauce | Ask about pasta sauce
+flour | older |  | Gold Medal All Purpose Flour, Gold Medal Self Rising Flour | Looking for: flour | Ask about flour
+ketchup | none |  |  | Looking for: ketchup | Ask about ketchup
+bug spray | none |  |  | Looking for: bug spray | Ask about bug spray
+cooking spray | none |  |  | Looking for: cooking spray | Ask about cooking spray
+glass cleaner | older |  | Glass Plus Trigger | Product: Glass Plus Trigger; Looking for: glass cleaner | Ask about Glass Plus Trigger
+floor cleaner | older |  | Mop & Glo | Product: Mop & Glo; Looking for: floor cleaner | Ask about Mop & Glo
+degreaser | none |  |  | Looking for: degreaser | Ask about degreaser
+sour patch watermelon | wall | Sour Patch Kids |  | Brand: Sour Patch Kids; Product: Watermelon | Ask about Sour Patch Kids Watermelon
+trident 9 pack | wall | Trident |  | Brand: Trident; Product: White Spearmint, 9 packs of 16 | Ask about Trident White Spearmint
+b-ready 15 pack | wall | Nutella |  | Brand: Nutella; Product: B-ready, 15 pack | Ask about Nutella B-ready
+b-ready 5 pack | item | Nutella |  | Brand: Nutella; Looking for: b-ready 5 pack | Ask about Nutella b-ready 5 pack
+skyflakes 10 pack | wall | SkyFlakes |  | Brand: SkyFlakes; Product: Crackers, 10 single packs | Ask about SkyFlakes Crackers
+skyflakes garlic | item | SkyFlakes | M.Y. San SkyFlakes Garlic | Product: M.Y. San SkyFlakes Garlic | Ask about it
+xyzzy | none |  |  | Looking for: xyzzy | Ask about xyzzy
+cosmos | all | everything |  | Looking for: the brands you carry | Ask about the range
+kinder eggs | item | Kinder |  | Brand: Kinder; Looking for: eggs | Ask about Kinder eggs
+airwick spray | wall | Air Wick |  | Brand: Air Wick; Looking for: Air Wick spray | Ask about Air Wick
+mentos strawberry | wall | Mentos |  | Brand: Mentos; Product: Strawberry | Ask about Mentos Strawberry
+lever 2000 | older |  | Lever 2000 Bar Fresh Aloe, Lever 2000 Bar Original, Lever 2000 Pomegranate/Coconut Water | Looking for: Lever 2000 | Ask about Lever 2000
+nature valley | older |  | 11 older | Looking for: Nature Valley | Ask about Nature Valley
+st ives body wash | item | St. Ives | St. Ives Body Wash | Product: St. Ives Body Wash | Ask about Body Wash
+windex | none |  |  | Looking for: Windex | Ask about Windex
+pine sol | none |  |  | Looking for: Pine-Sol | Ask about Pine-Sol
+dishwasher tabs | none |  |  | Looking for: dishwasher tabs | Ask about dishwasher tabs
+hand wash | wall | Lysol, Dove, Lifebuoy |  | Looking for: hand wash | Ask about hand wash
+anti-bacterial soap | wall | Lifebuoy |  | Brand: Lifebuoy; Product: Hand wash; Looking for: anti-bacterial soap | Ask about Lifebuoy Hand wash
+coco pops | none |  |  | Looking for: coco pops | Ask about coco pops
+cinnamon cereal | wall | Cinnamon Toast Crunch |  | Brand: Cinnamon Toast Crunch; Product: Cinnamon Toast Crunch; Looking for: cinnamon cereal | Ask about Cinnamon Toast Crunch
+strawberry mentos | wall | Mentos |  | Brand: Mentos; Product: Strawberry | Ask about Mentos Strawberry
+lipton 100 | wall | Lipton |  | Brand: Lipton; Product: Black Tea bags, 100 bags | Ask about Lipton Black Tea bags
+mayonnaise 1 gal | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon | Ask about Mayonnaise, 1 gallon
+mayonnaise 5 gallon | item | Best Foods |  | Brand: Best Foods; Looking for: mayonnaise 5 gallon | Ask about mayonnaise 5 gallon
+detergent 65.4 oz | wall | OMO |  | Brand: OMO; Product: Lavender liquid detergent, 65.4 oz | Ask about Lavender liquid detergent
+chex mix bold | item | Chex Mix | Chex Mix Bold Party | Product: Chex Mix Bold Party | Ask about Bold Party
+gum trident white | wall | Trident |  | Brand: Trident; Product: White Spearmint, 9 packs of 16; Looking for: gum Trident white | Ask about Trident White Spearmint
+nutella b-ready | wall | Nutella |  | Brand: Nutella; Looking for: Nutella b-ready | Ask about Nutella
+granola | older |  | 11 older | Looking for: granola | Ask about granola
+m&m peanut butter | item | M&M’s | M&M’s Peanut Butter | Product: M&M’s Peanut Butter | Ask about Peanut Butter
+skyflakes single | wall | SkyFlakes |  | Brand: SkyFlakes; Product: Crackers, single pack | Ask about Crackers, single pack
+sunscreen lotion | none |  |  | Looking for: sunscreen lotion | Ask about sunscreen lotion
+trolli octopus | item | Trolli | Trolli Sour Brite Octopus | Product: Trolli Sour Brite Octopus | Ask about Sour Brite Octopus
+cough syrup | none |  |  | Looking for: cough syrup | Ask about cough syrup
+condoms | none |  |  | Looking for: condoms | Ask about condoms
+raisinets | older |  | Nestlé Raisinets | Product: Nestlé Raisinets | Ask about Nestlé Raisinets
+vasaline lotion | item as Vaseline | Vaseline | 6 older | Looking for: Vaseline lotion | Ask about Vaseline lotion
+mayo jar | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; Product: Real Mayonnaise, jar | Ask about Real Mayonnaise, jar
+hershey chocolate bar | wall | Hershey’s |  | Brand: Hershey’s; Product: Chocolate bar | Ask about Hershey’s Chocolate bar
+hersheys chocolate | wall | Hershey’s | Hershey’s Cookies ’n’ Creme, Hershey’s Kisses, Hershey’s Milk Chocolate with Almonds | Brand: Hershey’s; Looking for: Hershey’s chocolate | Ask about Hershey’s
+skyflakes pack | wall | SkyFlakes | 6 older | Brand: SkyFlakes; Looking for: SkyFlakes pack | Ask about SkyFlakes
+lipton bags | wall | Lipton | Lipton Iced Tea Mix | Brand: Lipton; Looking for: Lipton bags | Ask about Lipton
+omo bottle | wall | OMO |  | Brand: OMO; Looking for: OMO bottle | Ask about OMO
+candy bar | wall | Snickers, Kinder, Hershey’s, Mars | 29 older | Looking for: candy bar | Ask about candy bar
+choclate bar | wall as chocolate bar | Snickers, Kinder, Hershey’s, Mars | 29 older | Looking for: chocolate bar | Ask about chocolate bar
+snickers candy bar | wall | Snickers |  | Brand: Snickers; Product: Snickers bar; Looking for: Snickers candy bar | Ask about Snickers bar
+vaseline tube | wall | Vaseline |  | Brand: Vaseline; Product: Petroleum jelly, tube | Ask about Petroleum jelly, tube
+room spray | wall | Air Wick |  | Brand: Air Wick; Looking for: room spray | Ask about Air Wick
+body spray | wall | Axe |  | Brand: Axe; Product: Apollo body spray | Ask about Axe Apollo body spray
+spray | wall | Lysol, Lime-A-Way |  | Looking for: spray | Ask about spray
+liquid soap 1 gallon | wall | Lysol, Dove, Lifebuoy |  | Looking for: liquid soap 1 gallon | Ask about liquid soap 1 gallon
+breakfast bars | none |  |  | Looking for: breakfast bars | Ask about breakfast bars
+fruit gummies 5 oz | wall | TropiGo Hawai’i |  | Brand: TropiGo Hawai’i; Looking for: fruit gummies 5 oz | Ask about TropiGo Hawai’i
+surface disinfectant | wall | Lysol |  | Brand: Lysol; Product: Disinfectant Spray; Looking for: surface disinfectant | Ask about Lysol Disinfectant Spray
+snacks 15 pack | wall | Nutella |  | Brand: Nutella; Product: B-ready, 15 pack; Looking for: snacks 15 pack | Ask about Nutella B-ready
+gum 9 pack | wall | Dentyne, Trident |  | Looking for: gum 9 pack | Ask about gum 9 pack
+hand santizer | wall as hand sanitizer | Dove, Suave |  | Looking for: hand sanitizer | Ask about hand sanitizer
+moisturizer | wall | St. Ives | St. Ives Moisturizer | Brand: St. Ives; Product: Soothing body lotion; Looking for: moisturizer | Ask about Soothing body lotion
+men's shampoo | item | Suave | Suave Men’s Shampoo | Product: Suave Men’s Shampoo | Ask about Men’s Shampoo
+mens deodorant | older |  | Degree Men Cool Comfort, Degree Men Cool Rush, Degree Men Sport | Looking for: mens deodorant | Ask about mens deodorant
+toilet bowl brush | none |  |  | Looking for: toilet bowl brush | Ask about toilet bowl brush
+lysol 1 gallon | item | Lysol |  | Brand: Lysol; Looking for: 1 gallon | Ask about Lysol 1 gallon
+cheerios family size | wall | Cheerios | 6 older | Brand: Cheerios; Looking for: Cheerios family size | Ask about Cheerios
+sugar free gum | older |  | Stride Spark Sugar Free Kinetic Fruit, Stride Sugar Free Spearmint, Stride Sugar Free Winterblue | Looking for: sugar free gum | Ask about sugar free gum
+caramel candy | older |  | 5 older | Looking for: caramel candy | Ask about caramel candy
+licorice | none |  |  | Looking for: licorice | Ask about licorice
+passion fruit juice | none |  |  | Looking for: passion fruit juice | Ask about passion fruit juice
+red velvet cake | item | Betty Crocker | Betty Crocker Supermoist Cake Mix Red Velvet | Product: Betty Crocker Supermoist Cake Mix Red Velvet | Ask about it
+taco seasoning | none |  |  | Looking for: taco seasoning | Ask about taco seasoning
+spaghetti noodles | older |  | Anthony’s Spaghetti pasta | Product: Anthony’s Spaghetti pasta; Looking for: spaghetti noodles | Ask about it
+lemon tea | item | Lipton |  | Brand: Lipton; Looking for: lemon tea | Ask about Lipton lemon tea
+axe body wash | item | Axe | Axe Shower Gel | Product: Axe Shower Gel; Looking for: Axe body wash | Ask about Shower Gel
+ferrero 16 pack | item | Ferrero |  | Brand: Ferrero; Looking for: 16 pack | Ask about Ferrero 16 pack
+sunsilk conditioner | item | Sunsilk |  | Brand: Sunsilk; Looking for: conditioner | Ask about Sunsilk conditioner
+mayonnaise packets | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; Looking for: mayonnaise packets | Ask about Best Foods
+ranch dressing | none |  |  | Looking for: ranch dressing | Ask about ranch dressing
+trix cereal | wall | Trix |  | Brand: Trix; Product: Trix; Looking for: Trix cereal | Ask about Trix
+floor wax | none |  |  | Looking for: floor wax | Ask about floor wax
+oven cleaner | none |  |  | Looking for: oven cleaner | Ask about oven cleaner
+air freshener refill | wall | Air Wick |  | Brand: Air Wick; Looking for: air freshener refill | Ask about Air Wick
+omo powder | item | OMO |  | Brand: OMO; Looking for: powder | Ask about OMO powder
+stain remover | none |  |  | Looking for: stain remover | Ask about stain remover
+shampoo and conditioner | wall | TRESemmé, Sunsilk, Vaseline, Suave, Cream Silk |  | Looking for: shampoo and conditioner | Ask about shampoo and conditioner
+hand cream | item | St. Ives | St. Ives Hand Cream | Product: St. Ives Hand Cream | Ask about Hand Cream
+baby lotion | none |  |  | Looking for: baby lotion | Ask about baby lotion
+dove shampoo | item | Dove | Dove Shampoo & Conditioner | Product: Dove Shampoo & Conditioner | Ask about Shampoo & Conditioner
+dove bar soap | wall | Dove |  | Brand: Dove; Looking for: Dove bar soap | Ask about Dove
+irish spring | none |  |  | Looking for: Irish Spring | Ask about Irish Spring
+hershey syrup | item | Hershey’s |  | Brand: Hershey’s; Looking for: syrup | Ask about Hershey’s syrup
+kitkat minis | older |  | Kit Kat Minis | Product: Kit Kat Minis | Ask about Kit Kat Minis
+m&m pretzel | item | M&M’s | M&M’s Pretzel Choco | Product: M&M’s Pretzel Choco | Ask about Pretzel Choco
+reese cups | wall | Reese’s |  | Brand: Reese’s; Product: 2 Peanut Butter Cups, 42 g | Ask about 2 Peanut Butter Cups
+mentos gum | item | Mentos |  | Brand: Mentos; Looking for: gum | Ask about Mentos gum
+pop tarts | none |  |  | Looking for: Pop-Tarts | Ask about Pop-Tarts
+potato chips | none |  |  | Looking for: potato chips | Ask about potato chips
+snickers ice cream | item | Snickers |  | Brand: Snickers; Looking for: ice cream | Ask about Snickers ice cream
+Surf | none |  |  | Looking for: Surf | Ask about Surf
+A&W | none |  |  | Looking for: A&W | Ask about A&W
+Puffs | none |  |  | Looking for: Puffs | Ask about Puffs
+Cheer | none |  |  | Looking for: Cheer | Ask about Cheer
+Do you have shampoo in stock? | wall | TRESemmé, Sunsilk, Vaseline, Suave | 4 older | Looking for: shampoo; their sentence | Ask about shampoo
+do you have mayo in stock? | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; their sentence | Ask about Best Foods
+Do you have detergent in stock? | wall | OMO |  | Brand: OMO; their sentence | Ask about OMO
+is cereal in stock | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Cocoa Puffs | 16 older | Looking for: cereal; their sentence | Ask about cereal
+need shampoo for my hotel | wall | TRESemmé, Sunsilk, Vaseline, Suave | 4 older | Looking for: shampoo; their sentence | Ask about shampoo
+We're looking for cereal for a hotel breakfast buffet | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Cocoa Puffs | 16 older | Looking for: cereal; their sentence | Ask about cereal
+cheerios, trix | wall | Cheerios, Trix |  | Looking for: Cheerios and Trix | Ask about Cheerios and Trix
+do you have M&M's and Skittles | wall | M&M’s, Skittles |  | Looking for: M&M’s and Skittles; their sentence | Ask about M&M’s and Skittles
+how much is a case of skittles | wall | Skittles |  | Brand: Skittles; their sentence | Ask about Skittles
+is lysol in stock | wall | Lysol | 5 older | Brand: Lysol; their sentence | Ask about Lysol
+I need 10 cases of Snickers by Friday | wall | Snickers | 4 older | Brand: Snickers; their sentence | Ask about Snickers
+mayonaise 1 gallon | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon | Ask about Mayonnaise, 1 gallon
+hand soap 1 gallon | wall | Lysol, Dove, Lifebuoy |  | Looking for: hand soap 1 gallon | Ask about hand soap 1 gallon
+Can we get a store display for OMO? | display | OMO |  | About: A display for our store; Brand: OMO; their sentence | Ask about OMO on display
+Can I get a display for Best Foods? | display | Best Foods |  | About: A display for our store; Brand: Best Foods; their sentence | Ask about Best Foods on display
+Looking for 1 gallon mayonnaise for our kitchen | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon; their sentence | Ask about Mayonnaise, 1 gallon
+Best Foods 1 gallon for our kitchen | item | Best Foods | Best Foods Mayonnaise, 1 gallon | Product: Best Foods Mayonnaise, 1 gallon; their sentence | Ask about Mayonnaise, 1 gallon
+hotel housekeeping shampoo | wall | TRESemmé, Sunsilk, Vaseline, Suave | 4 older | Looking for: shampoo; their sentence | Ask about shampoo
+OMO Ultrafast 98.15 oz for our hotel laundry | wall | OMO |  | Brand: OMO; Product: Ultrafast Cleaning Liquid, 98.15 oz; their sentence | Ask about Ultrafast Cleaning Liquid
+ultrafast | wall | OMO |  | Brand: OMO; Product: Ultrafast Cleaning Liquid, 98.15 oz | Ask about Ultrafast Cleaning Liquid
+deep moisture | wall | Dove |  | Brand: Dove; Product: Deep Moisture body wash | Ask about Deep Moisture body wash
+trigger spray | wall | Lime-A-Way |  | Brand: Lime-A-Way; Product: Trigger spray cleaner | Ask about Trigger spray cleaner
+Dove and Lysol | wall | Dove, Lysol |  | Looking for: Dove and Lysol | Ask about Dove and Lysol
+Can you deliver Lipton to Tumon? | wall | Lipton | Lipton Iced Tea Mix | Brand: Lipton; their sentence | Ask about Lipton
+I want to order 4 cases of OMO Lavender liquid detergent 65.4 oz for my store | wall | OMO |  | Brand: OMO; Product: Lavender liquid detergent, 65.4 oz; their sentence | Ask about Lavender liquid detergent
+Hellmann's | none |  |  | Looking for: Hellmann’s | Ask about Hellmann’s
+hellmans | none |  |  | Looking for: Hellmann’s | Ask about Hellmann’s
+Hellmann's 1 gallon | none |  |  | Looking for: Hellmann’s 1 gallon | Ask about Hellmann’s 1 gallon
+Zig-Zag | none |  |  | Looking for: Zig-Zag | Ask about Zig-Zag
+Xerox | none |  |  | Looking for: Xerox | Ask about Xerox
+FDS | none |  |  | Looking for: FDS | Ask about FDS
+Spam | none |  |  | Looking for: Spam | Ask about Spam
+Tide | none |  |  | Looking for: Tide | Ask about Tide
+Pepsi | none |  |  | Looking for: Pepsi | Ask about Pepsi
+lyssl | wall as Lysol | Lysol | 5 older | Brand: Lysol | Ask about Lysol
+lisol wipes | item as Lysol | Lysol | Lysol Sanitizing Wipes | Product: Lysol Sanitizing Wipes | Ask about Sanitizing Wipes
+hershys | wall as Hershey’s | Hershey’s | Hershey’s Cookies ’n’ Creme, Hershey’s Kisses, Hershey’s Milk Chocolate with Almonds | Brand: Hershey’s | Ask about Hershey’s
+ferrero rosher | wall as Ferrero | Ferrero | Ferrero Collection, Ferrero Kusschen | Brand: Ferrero | Ask about Ferrero
+Skittels | wall as Skittles | Skittles |  | Brand: Skittles | Ask about Skittles
+butter | none |  |  | Looking for: butter | Ask about butter
+milk | none |  |  | Looking for: milk | Ask about milk
+Unilever | wall | Best Foods, TRESemmé, OMO, Sunsilk, Dove, Axe, St. Ives, Vaseline, Suave, Lifebuoy, Cream Silk |  | Looking for: Unilever | Ask about Unilever
+M.Y. San | wall | SkyFlakes | 6 older | Brand: SkyFlakes; Looking for: M.Y. San | Ask about SkyFlakes
+Monde M.Y. San | wall | SkyFlakes | 6 older | Brand: SkyFlakes; Looking for: Monde M.Y. San | Ask about SkyFlakes
+Mondelez | wall | Sour Patch Kids, Dentyne, Trident |  | Looking for: Mondelez | Ask about Mondelez
+Dove chocolate | older |  | 4 older | Looking for: Dove chocolate | Ask about Dove chocolate
+Twix | older |  | 4 older | Product: Twix | Ask about Twix
+Kit Kat | older |  | 4 older | Product: Kit Kat | Ask about Kit Kat
+Hershey's Kisses | item | Hershey’s | Hershey’s Kisses | Product: Hershey’s Kisses | Ask about Kisses
+Potato Buds | item | Betty Crocker | Betty Crocker Potato Buds | Product: Betty Crocker Potato Buds | Ask about Potato Buds
+Chick-O-Stick | older |  | Chick-O-Stick | Product: Chick-O-Stick | Ask about Chick-O-Stick
+cardamom | wall | Lipton |  | Brand: Lipton; Product: Black Tea Cardamom, 25 bags | Ask about Lipton Black Tea Cardamom
+yellow label | wall | Lipton |  | Brand: Lipton; Product: Yellow Label, 25 bags | Ask about Lipton Yellow Label
+apollo | wall | Axe |  | Brand: Axe; Product: Apollo body spray | Ask about Axe Apollo body spray
+breadsticks | wall | Nutella |  | Brand: Nutella; Product: Nutella & Go with breadsticks | Ask about Nutella & Go with breadsticks
+fresh skin | wall | St. Ives |  | Brand: St. Ives; Product: Fresh Skin scrub | Ask about St. Ives Fresh Skin scrub
+go fresh | wall | Dove |  | Brand: Dove; Product: Go Fresh bar | Ask about Dove Go Fresh bar
+arctic chill | wall | Dentyne |  | Brand: Dentyne; Product: Ice Arctic Chill | Ask about Dentyne Ice Arctic Chill
+spearmint | wall | Trident |  | Brand: Trident; Product: White Spearmint, 9 packs of 16 | Ask about Trident White Spearmint
+raffaello | wall | Ferrero |  | Brand: Ferrero; Product: Raffaello | Ask about Ferrero Raffaello
+peanut butter cups | wall | Reese’s |  | Brand: Reese’s; Product: 2 Peanut Butter Cups, 42 g | Ask about 2 Peanut Butter Cups
+omo ultrafast 98.15 oz | wall | OMO |  | Brand: OMO; Product: Ultrafast Cleaning Liquid, 98.15 oz | Ask about Ultrafast Cleaning Liquid
+Lipton 100 bags | wall | Lipton |  | Brand: Lipton; Product: Black Tea bags, 100 bags | Ask about Lipton Black Tea bags
+M&M's Peanut | wall | M&M’s |  | Brand: M&M’s; Product: Peanut | Ask about M&M’s Peanut
+in stock | all | everything |  | About: A question for Cosmos; their sentence | Ask Cosmos
+Do you deliver to Tumon? | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+are you hiring | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+do you have | all | everything |  | About: A question for Cosmos; their sentence | Ask Cosmos
+need | all | everything |  | About: A question for Cosmos; their sentence | Ask Cosmos
+price list | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+can you fix my washing machine | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+do you have treet? | none |  |  | Looking for: treet; their sentence | Ask about treet
+how much is taro | none |  |  | Looking for: taro; their sentence | Ask about taro
+need rice by Friday | none |  |  | Looking for: rice; their sentence | Ask about rice
+gluten free cereal | none |  |  | Looking for: gluten free cereal | Ask Cosmos to check
+is skittles halal | item | Skittles |  | Brand: Skittles; their sentence | Ask about Skittles
+halal | none |  |  | Looking for: halal; their sentence | Ask Cosmos to check
+vegan candy | none |  |  | Looking for: vegan candy | Ask Cosmos to check
+do you have nut free chocolate for our school? | none |  |  | Looking for: nut free chocolate; their sentence | Ask Cosmos to check
+sugar free | none |  |  | Looking for: sugar free; their sentence | Ask Cosmos to check
+12 pack | none |  |  | Looking for: 12 pack | Ask about 12 pack
+24 bottles | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+snickers 12 pack | item | Snickers |  | Brand: Snickers; Looking for: 12 pack | Ask about Snickers 12 pack
+1 case of lysol | wall | Lysol | 5 older | Brand: Lysol; their sentence | Ask about Lysol
+lysol 2 cases | wall | Lysol | 5 older | Brand: Lysol; their sentence | Ask about Lysol
+#10 can | none |  |  | Looking for: #10 can | Ask about #10 can
+mayo #10 can | item | Best Foods |  | Brand: Best Foods; Looking for: mayo #10 can | Ask about Best Foods mayo #10 can
+6 cans | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+skittles and gum | wall | Skittles, Dentyne, Trident |  | Looking for: Skittles and gum | Ask about Skittles and gum
+lysol spray and omo lavender | wall | Lysol, OMO |  | Looking for: Lysol spray and OMO lavender | Ask about both
+mango and lychee gummies | wall | TropiGo Hawai’i |  | Looking for: mango and lychee gummies | Ask about mango and lychee gummies
+lipton mint and cardamom | wall | Lipton |  | Looking for: Lipton mint and cardamom | Ask about Lipton mint and cardamom
+mac and cheese | none |  |  | Looking for: mac and cheese | Ask about mac and cheese
+milk and cereal | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Cocoa Puffs |  | Looking for: milk and cereal | Ask about milk and cereal
+shampoo, soap, lotion | wall | TRESemmé, Sunsilk, Vaseline, Suave, Lysol, Dove, Lifebuoy, St. Ives |  | Looking for: shampoo, soap and lotion | Ask about shampoo, soap and lotion
+snickers skittles | wall | Snickers, Skittles |  | Looking for: Snickers and Skittles | Ask about Snickers and Skittles
+trix and tide | item | Trix |  | Looking for: Trix and Tide | Ask about Trix and Tide
+diversey and lysol | item | Lysol |  | Looking for: Diversey and Lysol | Ask about Diversey and Lysol
+nutella & go | wall | Nutella |  | Brand: Nutella; Product: Nutella & Go with breadsticks | Ask about Nutella & Go with breadsticks
+omo 98 oz x 4 | wall | OMO |  | Brand: OMO; Product: Ultrafast Cleaning Liquid, 98.15 oz; their sentence | Ask about Ultrafast Cleaning Liquid
+french toast | none |  |  | Looking for: french toast | Ask about french toast
+where can I buy skittles | wall | Skittles |  | Brand: Skittles; their sentence | Ask about Skittles
+what sizes does lysol come in | wall | Lysol | 5 older | Brand: Lysol; their sentence | Ask about Lysol
+what kinds of cereal do you carry? | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Cocoa Puffs | 16 older | Looking for: cereal; their sentence | Ask about cereal
+which shampoos do you have | wall | TRESemmé, Sunsilk, Vaseline, Suave | 4 older | Looking for: shampoos; their sentence | Ask about shampoos
+do you sell to restaurants? | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+what time do you open | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+can i order trix online | wall | Trix |  | Brand: Trix; their sentence | Ask about Trix
+I am the manager of a hotel and we would like to order some shampoo and conditioner please | wall | TRESemmé, Sunsilk, Vaseline, Suave, Cream Silk |  | Looking for: shampoo and conditioner; their sentence | Ask about shampoo and conditioner
+hi do u have lysol | wall | Lysol | 5 older | Brand: Lysol; their sentence | Ask about Lysol
+Hafa adai, do you carry SkyFlakes? | wall | SkyFlakes | 6 older | Brand: SkyFlakes; their sentence | Ask about SkyFlakes
+please send me a price for 5 cases of nutella | wall | Nutella |  | Brand: Nutella; their sentence | Ask about Nutella
+expiration date on snickers | wall | Snickers | 4 older | Brand: Snickers; their sentence | Ask about Snickers
+something for breakfast | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+cheapest detergent | wall | OMO |  | Brand: OMO; their sentence | Ask about OMO
+dog shampoo | none |  |  | Looking for: dog shampoo | Ask about dog shampoo
+shampoo for dogs | none |  |  | Looking for: shampoo for dogs | Ask about shampoo for dogs
+tide detergent | none |  |  | Looking for: Tide detergent | Ask about Tide detergent
+OMO 50 oz | item | OMO |  | Brand: OMO; Looking for: 50 oz | Ask about OMO 50 oz
+5 oz mango gummies | wall | TropiGo Hawai’i |  | Brand: TropiGo Hawai’i; Product: Mango gummies, 5 oz | Ask about Mango gummies
+142 g mango gummies | wall | TropiGo Hawai’i |  | Brand: TropiGo Hawai’i; Product: Mango gummies, 5 oz; Looking for: 142 g mango gummies | Ask about Mango gummies
+omo 65.4oz | wall | OMO |  | Brand: OMO; Product: Lavender liquid detergent, 65.4 oz | Ask about Lavender liquid detergent
+omo 65.4 ounces | wall | OMO |  | Brand: OMO; Product: Lavender liquid detergent, 65.4 oz | Ask about Lavender liquid detergent
+sour patch | wall | Sour Patch Kids |  | Brand: Sour Patch Kids | Ask about Sour Patch Kids
+chips and salsa | none |  |  | Looking for: chips and salsa | Ask about chips and salsa
+do you guys carry nutella | wall | Nutella |  | Brand: Nutella; their sentence | Ask about Nutella
+got any gum? | wall | Dentyne, Trident | 17 older | Looking for: gum; their sentence | Ask about gum
+bulk candy for halloween | wall | Skittles, Mentos, M&M’s, Snickers, Trolli, Kinder, Starburst, Sour Patch Kids, Hershey’s, TropiGo Hawai’i, Ferrero, Reese’s, eFrutti, Mars |  | Looking for: candy; their sentence | Ask about candy
+price on lipton tea 100 count | wall | Lipton |  | Brand: Lipton; Product: Black Tea bags, 100 bags; their sentence | Ask about Lipton Black Tea bags
+skittles 24 ct | item | Skittles |  | Brand: Skittles; Looking for: 24 ct | Ask about Skittles 24 ct
+snikers bars | wall as Snickers | Snickers |  | Brand: Snickers; Product: Snickers bar | Ask about Snickers bar
+OMO refill | wall | OMO |  | Brand: OMO; Looking for: OMO refill | Ask about OMO
+fabric softener | none |  |  | Looking for: fabric softener | Ask about fabric softener
+hand sanitiser for our front desk | wall | Dove, Suave |  | Looking for: hand sanitiser; their sentence | Ask about hand sanitiser
+body lotion for hotel rooms | wall | St. Ives | 6 older | Brand: St. Ives; Product: Soothing body lotion; their sentence | Ask about Soothing body lotion
+Lysol disinfecting wipes | item | Lysol | Lysol Sanitizing Wipes | Product: Lysol Sanitizing Wipes; Looking for: Lysol disinfecting wipes | Ask about Sanitizing Wipes
+disinfectant spray | wall | Lysol |  | Brand: Lysol; Product: Disinfectant Spray | Ask about Lysol Disinfectant Spray
+bathroom cleaner | wall | Lime-A-Way |  | Brand: Lime-A-Way; Looking for: bathroom cleaner | Ask about Lime-A-Way
+descaler | wall | Lime-A-Way |  | Brand: Lime-A-Way; Looking for: descaler | Ask about Lime-A-Way
+cereals | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Cocoa Puffs | 16 older | Looking for: cereals | Ask about cereals
+kids cereal | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Cocoa Puffs | 16 older | Looking for: cereal; their sentence | Ask about cereal
+breakfast cereal for 200 guests | wall | Cinnamon Toast Crunch, Cheerios, Trix, Lucky Charms, Golden Grahams, Cocoa Puffs |  | Looking for: breakfast cereal; their sentence | Ask about breakfast cereal
+pancake mix 5 lb | item | Betty Crocker |  | Brand: Betty Crocker; Looking for: pancake mix 5 lb | Ask about pancake mix 5 lb
+syrup | none |  |  | Looking for: syrup | Ask about syrup
+mayo packets for takeout | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; their sentence | Ask about Best Foods
+mayonnaise tubs | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; Looking for: mayonnaise tubs | Ask about Best Foods
+tea bags for hotel rooms | wall | Lipton |  | Brand: Lipton; their sentence | Ask about Lipton
+black tea and green tea | wall | Lipton |  | Looking for: black tea and green tea | Ask about black tea and green tea
+crackers for soup | wall | SkyFlakes |  | Brand: SkyFlakes; their sentence | Ask about SkyFlakes
+sky flakes | wall | SkyFlakes | 6 older | Brand: SkyFlakes | Ask about SkyFlakes
+Snickers, Mars and Twix | wall | Snickers, Mars | 4 older | Looking for: Snickers, Mars and Twix | Ask about Snickers, Mars and Twix
+kinder bueno white | wall | Kinder |  | Brand: Kinder; Product: Bueno White | Ask about Kinder Bueno White
+ferrero rocher 24 pieces | item | Ferrero |  | Brand: Ferrero; Looking for: 24 pieces | Ask about Ferrero Rocher 24 pieces
+chocolate gift box | wall | Nutella, M&M’s, Snickers, Kinder, Hershey’s, Ferrero, Reese’s, Mars | 9 older | Looking for: chocolate; their sentence | Ask about chocolate
+gummy bears 5 lb bag | item | Trolli |  | Brand: Trolli; Looking for: gummy bears 5 lb bag | Ask about gummy bears 5 lb bag
+sour candy please | wall | Sour Patch Kids |  | Brand: Sour Patch Kids; Product: Watermelon; their sentence | Ask about Sour Patch Kids Watermelon
+What laundry detergent do you have? | wall | OMO |  | Brand: OMO; their sentence | Ask about OMO
+Where can I find SkyFlakes in Dededo? | wall | SkyFlakes | 6 older | Brand: SkyFlakes; their sentence | Ask about SkyFlakes
+Do you ship to Saipan? | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+do you have a price list? | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+who is your sales rep? | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+Is Dove body wash available? | wall | Dove |  | Brand: Dove; Product: Deep Moisture body wash; their sentence | Ask about Deep Moisture body wash
+do you still sell potato buds | item | Betty Crocker | Betty Crocker Potato Buds | Product: Betty Crocker Potato Buds; their sentence | Ask about Potato Buds
+Suave shampoo and conditioner for 50 rooms | wall | Suave |  | Looking for: Suave shampoo and conditioner; their sentence | Ask about both
+Quote for 20 cases of Best Foods squeeze mayo | wall | Best Foods |  | Brand: Best Foods; Product: Real Mayonnaise, squeeze bottle; their sentence | Ask about Real Mayonnaise, squeeze bottle
+We ran out of toilet bowl cleaner | wall | Lime-A-Way | Lysol Toilet Bowl Cleaner | Brand: Lime-A-Way; Product: Toilet Bowl Cleaner; their sentence | Ask about Toilet Bowl Cleaner
+peppermint | wall | Mentos, Dentyne, Trident |  | Looking for: peppermint | Ask about peppermint
+organic tea | none |  |  | Looking for: organic tea | Ask Cosmos to check
+is lipton caffeine free | item | Lipton |  | Brand: Lipton; their sentence | Ask about Lipton
+Pepsi and Coke | none |  |  | Looking for: Pepsi and Coke | Ask about Pepsi and Coke
+Tresemme or Pantene | item | TRESemmé |  | Looking for: TRESemmé and Pantene | Ask about TRESemmé and Pantene
+heinz ketchup 1 gallon | none |  |  | Looking for: Heinz ketchup 1 gallon | Ask about Heinz ketchup 1 gallon
+hersheys cookies n cream | item | Hershey’s | Hershey’s Cookies ’n’ Creme | Product: Hershey’s Cookies ’n’ Creme; Looking for: Hershey’s cookies n cream | Ask about Cookies ’n’ Creme
+cheerios honey nut | item | Cheerios | Honey Nut Cheerios, Honey Nut Cheerios Medley Crunch | Looking for: Cheerios honey nut | Ask about Cheerios honey nut
+cocoa puffs and milk | item | Cocoa Puffs |  | Looking for: Cocoa Puffs and milk | Ask about Cocoa Puffs and milk
+air freshner | wall as air freshener | Air Wick |  | Brand: Air Wick; Looking for: air freshener | Ask about Air Wick
+lavendar detergent | wall as lavender detergent | OMO |  | Brand: OMO; Product: Lavender liquid detergent, 65.4 oz | Ask about Lavender liquid detergent
+vaseline 100 ml | item | Vaseline |  | Brand: Vaseline; Looking for: 100 ml | Ask about Vaseline 100 ml
+petrolium jelly | wall as petroleum jelly | Vaseline |  | Brand: Vaseline; Looking for: petroleum jelly | Ask about Vaseline
+deodorant for men | older |  | Degree Men Cool Comfort, Degree Men Cool Rush, Degree Men Sport | Looking for: deodorant for men | Ask about deodorant for men
+toothpaste | none |  |  | Looking for: toothpaste | Ask about toothpaste
+Need 3 pallets of water | none |  |  | Looking for: water; their sentence | Ask about water
+can i return a damaged case | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+trident spearmint gum 9 pk | wall | Trident |  | Brand: Trident; Product: White Spearmint, 9 packs of 16; Looking for: Trident spearmint gum 9 pk | Ask about Trident White Spearmint
+m and ms peanut | wall | M&M’s |  | Brand: M&M’s; Product: Peanut | Ask about M&M’s Peanut
+Do you guys have Cheerios? | wall | Cheerios | 6 older | Brand: Cheerios; their sentence | Ask about Cheerios
+lookin for lysol | wall | Lysol | 5 older | Brand: Lysol; their sentence | Ask about Lysol
+what's the price of Nutella | wall | Nutella |  | Brand: Nutella; their sentence | Ask about Nutella
+need a quote on M&Ms for our school fundraiser | wall | M&M’s | 8 older | Brand: M&M’s; their sentence | Ask about M&M’s
+kitchen degreaser for a restaurant | none |  |  | Looking for: kitchen degreaser; their sentence | Ask about kitchen degreaser
+soap for guest rooms | wall | Lysol, Dove, Lifebuoy |  | Looking for: soap; their sentence | Ask about soap
+Dove soap bars | wall | Dove |  | Brand: Dove; Looking for: Dove soap bars | Ask about Dove
+conditioner for damaged hair | wall | Suave, Cream Silk | Dove Shampoo & Conditioner, Suave Shampoo & Conditioner, TRESemmé Shampoo & Conditioner | Looking for: conditioner; their sentence | Ask about conditioner
+hair conditioner | wall | Suave, Cream Silk |  | Looking for: hair conditioner | Ask about hair conditioner
+OMO liquid 5 cases | wall | OMO |  | Brand: OMO; their sentence | Ask about OMO
+omo detergent for the laundromat | wall | OMO |  | Brand: OMO; their sentence | Ask about OMO
+is Betty Crocker still available | wall | Betty Crocker | 27 older | Brand: Betty Crocker; their sentence | Ask about Betty Crocker
+cake frosting | none |  |  | Looking for: cake frosting | Ask about cake frosting
+Skittles, Starburst and Trolli | wall | Skittles, Starburst, Trolli |  | Looking for: Skittles, Starburst and Trolli | Ask about all 3
+Sunsilk pink | item | Sunsilk |  | Brand: Sunsilk; Looking for: pink | Ask about Sunsilk pink
+sunsilk black shampoo | item | Sunsilk |  | Brand: Sunsilk; Looking for: black shampoo | Ask about Sunsilk black shampoo
+Axe body spray 150ml | item | Axe |  | Brand: Axe; Looking for: body spray 150ml | Ask about Axe body spray 150ml
+Reese's 42g | wall | Reese’s |  | Brand: Reese’s; Product: 2 Peanut Butter Cups, 42 g | Ask about 2 Peanut Butter Cups
+theater candy | wall | Skittles, Mentos, M&M’s, Snickers, Trolli, Kinder, Starburst, Sour Patch Kids, Hershey’s, TropiGo Hawai’i, Ferrero, Reese’s, eFrutti, Mars |  | Looking for: candy; their sentence | Ask about candy
+candy for a movie theater concession stand | wall | Skittles, Mentos, M&M’s, Snickers, Trolli, Kinder, Starburst, Sour Patch Kids, Hershey’s, TropiGo Hawai’i, Ferrero, Reese’s, eFrutti, Mars |  | Looking for: candy; their sentence | Ask about candy
+chocolate bars for vending machines | wall | Snickers, Kinder, Hershey’s, Mars | 29 older | Looking for: chocolate bars; their sentence | Ask about chocolate bars
+snacks for vending machine | wall | Nutella, SkyFlakes, Chex Mix |  | Looking for: snacks; their sentence | Ask about snacks
+Gatorade | none |  |  | Looking for: Gatorade | Ask about Gatorade
+Doritos | none |  |  | Looking for: Doritos | Ask about Doritos
+Nescafe | none |  |  | Looking for: Nescafé | Ask about Nescafé
+cofee | older as coffee |  | Lion Coffee, Lion Coffee Whole Bean | Looking for: coffee | Ask about coffee
+instant noodles | none |  |  | Looking for: instant noodles | Ask about instant noodles
+canned tuna | none |  |  | Looking for: canned tuna | Ask about canned tuna
+Kinder Joy | item | Kinder |  | Brand: Kinder; Looking for: Joy | Ask about Kinder Joy
+kinder surprise | wall | Kinder |  | Brand: Kinder; their sentence | Ask about Kinder
+tropigo lychee | wall | TropiGo Hawai’i |  | Brand: TropiGo Hawai’i; Product: Lychee gummies, 5 oz | Ask about Lychee gummies
+plum candy | wall | TropiGo Hawai’i |  | Brand: TropiGo Hawai’i; Product: Plum “Ume” gummies, 5 oz; Looking for: plum candy | Ask about Plum “Ume” gummies
+Lipton yellow label tea bags 25 | wall | Lipton |  | Brand: Lipton; Product: Yellow Label, 25 bags; Looking for: Lipton yellow label tea bags 25 | Ask about Lipton Yellow Label
+hot tea | item | Lipton |  | Brand: Lipton; Looking for: hot tea | Ask about Lipton hot tea
+mouthwash | none |  |  | Looking for: mouthwash | Ask about mouthwash
+Listerine | none |  |  | Looking for: Listerine | Ask about Listerine
+Dial soap | none |  |  | Looking for: Dial soap | Ask about Dial soap
+Dettol | none |  |  | Looking for: Dettol | Ask about Dettol
+Ajax | none |  |  | Looking for: Ajax | Ask about Ajax
+Downy | none |  |  | Looking for: Downy | Ask about Downy
+Sprite | none |  |  | Looking for: Sprite | Ask about Sprite
+Oreo | none |  |  | Looking for: Oreo | Ask about Oreo
+Ritz crackers | none |  |  | Looking for: Ritz crackers | Ask about Ritz crackers
+saltine crackers bulk | wall | SkyFlakes |  | Brand: SkyFlakes; their sentence | Ask about SkyFlakes
+chex | wall | Chex Mix | 9 older | Brand: Chex Mix | Ask about Chex Mix
+lucky charm cereal | wall | Lucky Charms |  | Brand: Lucky Charms; Product: Lucky Charms; Looking for: Lucky Charms cereal | Ask about Lucky Charms
+frosted flakes | none |  |  | Looking for: Frosted Flakes | Ask about Frosted Flakes
+Golden Graham | wall | Golden Grahams |  | Brand: Golden Grahams | Ask about Golden Grahams
+mayonnaise for a sandwich shop | wall | Best Foods | Best Foods Light Mayonnaise, Best Foods Mayonnaise, 1 gallon | Brand: Best Foods; their sentence | Ask about Best Foods
+Best Foods squeeze 10 pack | item | Best Foods |  | Brand: Best Foods; Looking for: squeeze 10 pack | Ask about squeeze 10 pack
+Can you put a Skittles rack in our gas station? | display | Skittles |  | About: A display for our store; Brand: Skittles; their sentence | Ask about Skittles on display
+we want an endcap for Dove | display | Dove |  | About: A display for our store; Brand: Dove; their sentence | Ask about Dove on display
+how do I open an account | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+where is your warehouse | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+minimum order? | none |  |  | About: A question for Cosmos; their sentence | Ask Cosmos
+do you have anything for allergies | none |  |  | Looking for: allergies; their sentence | Ask Cosmos to check
+nutella single serve | wall | Nutella |  | Brand: Nutella; their sentence | Ask about Nutella
+trident gum bulk | wall | Trident | 4 older | Brand: Trident; their sentence | Ask about Trident
+lifebouy | wall as Lifebuoy | Lifebuoy |  | Brand: Lifebuoy | Ask about Lifebuoy
+baby wipes | none |  |  | Looking for: baby wipes | Ask about baby wipes
