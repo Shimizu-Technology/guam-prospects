@@ -51,6 +51,7 @@ const LEAD_IN = new RegExp(
     "(?:where|how) (?:can|do) (?:i|we) (?:get|buy|find|order)(?: some| any)?",
     "(?:looking for|need|want|get me|give me|got|any|have any|buy|order|show me|find|please|quote|i'?ll take|send(?: me| us)?)(?: any| some)?",
     "(?:just )?do(?= \\d)",
+    "(?:(?:i|we)(?:'m| am|'re| are)? )?(?:(?:looking|trying|wanting|want|need|hoping) to )?(?:stock(?:ing)? up|restock(?:ing)?|re-?up|load(?:ing)? up)(?: (?:on|with))?(?: some| more)?",
     "(?:you|u)(?: guys)? (?:have|got|carry|sell)(?: any| some)?",
   ].join("|")})(?=\\s|$)[ ,:]*`,
   "i",

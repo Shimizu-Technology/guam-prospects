@@ -158,6 +158,23 @@
     color: var(--night);
   }
 
+  /* Words sit on one flat slat, with the ribs above and below them. */
+  .hd,
+  .slim {
+    --slat: 17px;
+    background:
+      linear-gradient(
+          transparent calc(50% - var(--slat) - 1px),
+          var(--door-line) 0 calc(50% - var(--slat)),
+          #edbd49 0 calc(50% - var(--slat) + 1px),
+          var(--door) 0 calc(50% + var(--slat)),
+          var(--door-line) 0 calc(50% + var(--slat) + 1px),
+          transparent 0
+        )
+        no-repeat,
+      repeating-linear-gradient(to bottom, var(--door) 0 13px, #edbd49 13px 14px, var(--door-line) 14px 15px) var(--door);
+  }
+
   /* Header */
   .hd {
     position: relative;
@@ -294,6 +311,16 @@
     position: absolute;
     right: var(--pad);
     top: max(14px, env(safe-area-inset-top));
+    padding-left: 14px;
+    background: linear-gradient(var(--door), var(--door)) 0 50% / 100% 28px no-repeat;
+  }
+  /* Each room is on a slat of its own, so the ribs run between the names and never through them. */
+  .menu-rooms li,
+  .menu-pages {
+    margin-inline: calc(var(--pad) * -1);
+    padding-inline: var(--pad);
+    background: var(--door);
+    box-shadow: inset 0 1px #edbd49, inset 0 -1px var(--door-line);
   }
   .menu-rooms a {
     display: block;
@@ -307,9 +334,9 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0 24px;
-    margin-top: 20px;
-    padding-top: 10px;
-    border-top: 3px solid;
+    margin-top: 22px;
+    padding-block: 6px 2px;
+    border-block: 3px solid;
   }
   .menu-pages a {
     display: flex;
@@ -503,6 +530,15 @@
     inset: auto 0 0;
     height: 12px;
     background: linear-gradient(rgb(12 14 12 / 0.85), rgb(12 14 12 / 0.3)), var(--floor-photo, none) center / 600px, #6b665a;
+  }
+  /* The door runs deep inside its tracks */
+  .roll::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    box-shadow: inset 16px 0 14px -10px rgb(5 8 7 / 0.9), inset -16px 0 14px -10px rgb(5 8 7 / 0.9), inset 0 14px 14px -8px rgb(5 8 7 / 0.55);
+    pointer-events: none;
   }
   .roll-room,
   .roll-room img {
@@ -1000,8 +1036,32 @@
   .finder select {
     grid-column: 1 / -1;
   }
+  /* Once the opening is gone it's one slim row, and the list gets the screen. */
+  .finder [data-past] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 7.25rem) auto;
+    padding-block: 6px;
+  }
+  .finder [data-past] textarea {
+    height: 48px;
+    padding: 13px 44px 6px 12px;
+    font-size: 1.0625rem;
+  }
   .finder [data-past] select {
-    grid-column: 1;
+    grid-column: auto;
+    padding: 3px 30px 0 10px;
+    background-position: right 9px center !important;
+    background-size: 13px 8px !important;
+    font-size: 0.9375rem;
+    text-overflow: ellipsis;
+  }
+  .finder [data-past] .find-box {
+    grid-column: auto;
+  }
+  .finder [data-past] .find-clear {
+    right: 0;
+  }
+  .finder [data-past] .find-menu {
+    padding-inline: 6px 2px;
   }
   .finder textarea::placeholder {
     color: #5c696b;
@@ -1082,6 +1142,27 @@
   .results section:not([data-shut]) + [data-shut] {
     margin-top: 28px;
     border-top: 4px solid;
+  }
+  /* An order, line by line */
+  .results .order-line {
+    padding-top: 28px;
+  }
+  .results .order-line h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 16px;
+    overflow-wrap: anywhere;
+  }
+  .results .order-line small {
+    color: #47575a;
+    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: 0;
+  }
+  .browsing {
+    margin: 4px 0 18px;
   }
   .results section h2 .num {
     font-weight: 400;
@@ -1778,6 +1859,15 @@
       grid-column: 3;
       text-align: right;
     }
+    /* With no pack printed, Ask comes in beside the name. */
+    .item:not(:has(.item-pack:not(:empty))) {
+      grid-template-columns: fit-content(calc(100% - 5rem)) auto;
+      justify-content: start;
+      gap: 2px 20px;
+    }
+    .item:not(:has(.item-pack:not(:empty))) .item-ask {
+      grid-column: 2;
+    }
     .cut-ways {
       grid-template-columns: repeat(3, 1fr);
     }
@@ -1855,7 +1945,7 @@
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
       align-items: center;
       gap: clamp(48px, 6vw, 96px);
-      padding-block: 80px;
+      padding-block: 76px 60px;
     }
     .roll {
       width: auto;
@@ -1876,7 +1966,7 @@
     }
     #cold .scene,
     #dry .scene {
-      height: clamp(480px, 46vw, 680px);
+      height: clamp(460px, 40vw, 600px);
     }
     /* The trucks, the word and the phone number in one window */
     #fleet {
@@ -1893,7 +1983,7 @@
     .stock {
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
       gap: clamp(56px, 7vw, 112px);
-      padding-block: 80px;
+      padding-block: 60px;
     }
     .stock-text,
     .meat-text {
@@ -1912,8 +2002,11 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
     }
+    /* No bigger than the photo is sharp */
     .meat-photo {
+      align-self: center;
       height: auto;
+      aspect-ratio: 8 / 5;
     }
     .meat-photo img,
     .meat-photo .drawn {
@@ -1923,27 +2016,27 @@
     }
     .meat-text {
       align-content: center;
-      padding: 72px var(--edge) 72px clamp(48px, 6vw, 96px);
+      padding: 52px var(--edge) 52px clamp(48px, 6vw, 96px);
     }
     .four {
-      padding-block: 56px 72px;
+      padding-block: 40px 48px;
     }
     .four button {
-      padding: 20px 0 16px;
+      padding: 14px 0 11px;
     }
     .four svg {
-      height: clamp(76px, 8.4vw, 128px);
+      height: clamp(52px, 5.8vw, 88px);
     }
     .dry {
-      gap: 32px;
-      padding-block: 72px;
+      gap: 26px;
+      padding-block: 56px;
     }
     .names {
       display: none;
     }
     .aisles a {
       grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) 4rem;
-      padding: 14px 0 9px;
+      padding: 11px 0 7px;
     }
     .aisles span:not(.num, .sr) {
       grid-column: 2;
@@ -1955,7 +2048,7 @@
     .fish .wrap {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       gap: 20px clamp(48px, 7vw, 112px);
-      padding-block: 80px 64px;
+      padding-block: 60px 48px;
     }
     .fish-list {
       column-gap: 40px;
@@ -1977,7 +2070,7 @@
     }
     .veg-photo img,
     .veg-photo .drawn {
-      height: clamp(480px, 46vw, 680px);
+      height: clamp(460px, 40vw, 600px);
     }
     .veg-text {
       align-content: center;
@@ -2207,11 +2300,11 @@
     }
     .about-photo,
     .about > .drawn {
-      /* Low in the picture, where the sign stands. Above it is mostly palms and sky. */
+      /* To the foot of the picture, so the sign stands on its base. Above it is mostly palms and sky. */
       height: auto;
-      max-height: 560px;
-      aspect-ratio: 1350 / 480;
-      object-position: 50% 92%;
+      max-height: 620px;
+      aspect-ratio: 1350 / 540;
+      object-position: 50% 100%;
     }
   }
   @media (hover: hover) {

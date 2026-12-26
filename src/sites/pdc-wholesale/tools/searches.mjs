@@ -5,6 +5,7 @@
  *   "unsure": an allergy, a diet or a food to leave out. Or { why, near }: nothing counts, and what's near sits under that heading.
  *   extra: a pattern for the cutting link, or { not, cut, has, over, first }: what may not be listed, the link, a heading that has to be there too,
  *   never: what may not be shown anywhere, near or not. several: whether it offers to ask about the whole order.
+ *   without: what the page says it left out. lines: an order read back line by line. browse: the whole list. also: null when nothing is named as missing.
  *   whether it says these come closest, and what leads under "We can't tell from here".
  */
 const near = (why) => (want) => ({ near: want, why });
@@ -86,7 +87,7 @@ export const KEPT = [
   ["red and white onions", /Onion Red/], ["onions, red and white", /Onion Red/, { not: /Yellow|Green/ }], ["milk/eggs/romaine", /Milk/, { not: /Butter/ }], ["ribeye and yellow onions", /Ribeye/, { over: false }], ["2 cs iceberg, 1 cs green onion chopped", /Iceberg/, /Green onion/],
   // What they rule out stays out
   ["I need 4 cases of chicken thighs, boneless only, by 3/7.", /Wayne Farms/, { not: /Bone-In/ }], ["pork without bone", /Boneless/, { not: /Bone.?In|Ribs|Hock|Feet|Shank/i }], ["pork no bone", /Boneless/, { not: /Bone.?In|Ribs|Hock|Feet|Shank/i }],
-  ["boneless ribs", "unsure"], ["chicken breast without skin", /Skinless/, { not: /Diced|Ground/ }], ["boneless pork no skin", "unsure"], ["cookies, nothing with chocolate", "unsure"], ["cookies, no chocolate", "unsure"],
+  ["boneless ribs", confirm(/Ribs/), /back ribs/], ["chicken breast without skin", /Skinless/, { not: /Diced|Ground/ }], ["boneless pork no skin", confirm(/Boneless/), /Pork loin/], ["cookies, nothing with chocolate", "unsure"], ["cookies, no chocolate", "unsure"],
   ["chips not spicy", "unsure", { first: /Orion/, not: /Wasabi|Mala|Habanero|Chili/ }], ["I need tomatoes and red onions, no garlic", "unsure", { first: /Tomato/, not: /Garlic|Ketchup/ }], ["romaine and garlic, no onions", "unsure", { first: /Romaine/, not: /Onion/ }],
   ["ice cream without red dye", "unsure"], ["chicken, no tyson please", /Chicken/, { not: /Tyson/, over: false }],
   // Said to be low in something, or without it: only what a listing prints itself
@@ -100,11 +101,11 @@ export const KEPT = [
   ["donni sali", /Pepper Jalapeno/], ["donne sali", /Pepper Jalapeno/],
   // Whole orders. What isn't here is named, never dropped
   ["5 cases bacon 2 cases romaine", /Romaine/, { over: true, also: /^5 cases bacon$/ }], ["5 cases bacon\n2 cases romaine\n1 case eggs\n3 bags calrose", /Romaine/, { also: /^5 cases bacon$/ }], ["1. rice 2. eggs", /Calrose/, { over: false }], ["bacon tsaka eggs", /Eggs/, { also: /^bacon$/ }],
-  ["10 cs chicken thighs, 5 cs party wings, 2 sacks calrose", /Thighs/, { over: false }], ["romaine, 1 case dragon scales", /Romaine/, { also: /dragon scales/ }], ["romaine and do you deliver to Yigo", /Romaine/, { also: /do you deliver to Yigo/ }],
+  ["10 cs chicken thighs, 5 cs party wings, 2 sacks calrose", /Thighs/, { over: false }], ["romaine, 1 case dragon scales", /Romaine/, { also: /dragon scales/ }], ["romaine and do you deliver to Yigo", /Romaine/, { going: /Yigo/, over: false }],
   ["Actually no ribeye. Do you have striploin?", /Striploin/, { not: /Ribeye/ }], ["no brisket, just striploin", /Striploin/, { not: /Brisket/ }],
   // Odd characters and words that mean something to a computer
   ...["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "constructor", "__proto__", "toString", "hasOwnProperty", "[a-z]*+?", "hello", "x".repeat(3000)].map((typed) => [typed, null]),
-  ["eggs 🍜", /Eggs/], ["<pls> \"eggs\" & ½ case romaine", /Romaine/, { has: close(/Eggs/) }], ["eggs constructor", "doubt"],
+  ["eggs 🍜", /Eggs/], ["<pls> \"eggs\" & ½ case romaine", /Romaine/, { has: close(/Eggs/) }], ["eggs constructor", /Eggs/, { over: true }],
   // Ruled out, in the words of this list, misspelled, "for us", with a second one after "or", and inside an order
   ["2 cases bagels (no blueberry), 3 cases romaine", "unsure", { first: /Plain Bagels/, never: /Blueberry/, several: true }], ["bagels no bluebery for us", "unsure", { first: /Plain Bagels/, never: /Blueberry/ }], ["yogurt no strawbery", "unsure", { first: /Vanilla/, never: /Strawberry|Assorted/ }],
   ["cookies no rasins", "unsure"], ["bread without pumpernikel", "unsure"], ["sauce no haupea", "unsure"], ["apples no granny smith", "unsure"], ["no lamb", "unsure"], ["no more tripe", "unsure"], ["no kimchi", "unsure"], ["we never buy spam", "unsure"],
@@ -116,13 +117,13 @@ export const KEPT = [
   ["ice cream, anything except vanilla please", /Baskin/, { never: /Vanilla/ }], ["need 4 cs potatoes, nothing sweet", /Potato/, { never: /Sweet/ }], ["3 cases cabbage (not the red one) and 2 cases carrots", /Cabbage Green/, { never: /Cabbage Red/, several: true }], ["eggs but not XL", /Large Eggs/, { never: /XL/ }],
   ["mints but def not peppermint", /Spearmint/, { never: /Peppermint/ }], ["skip any mackerel, all other philippine fish ok", /Hasa/, { never: /Mackerel/ }], ["my guests cant do pork so what meat do you have", "unsure", { never: /Pork/ }], ["fresh herbs. nix the cilantro", /Basil/, { never: /Cilantro/ }],
   ["no rasberries or blackberrys for us, blueberries only", "unsure", { first: /Blueberr/, never: /Raspberr|Blackberr/ }], ["hold the lettuce, we need 3 cases of eggs", "unsure", { first: /Eggs/, never: /Lettuce/ }], ["86 the tripe, send oxtail", /Oxtail/, { never: /Tripe/ }], ["swap romaine for iceberg", /Iceberg/, { never: /Romaine/ }],
-  ["Doritos no. Lays no. Orion ok", "unsure"], ["fruit, no nuts", "unsure", { first: /Apple/ }], ["fruit for a nut allergy", "unsure"], ["shrimp no head", confirm(/Shrimp/), { never: /Head On/ }], ["grapes no seeds", /Seedless/],
+  ["Doritos no. Lays no. Orion ok", "unsure"], ["fruit, no nuts", "unsure", { first: /Apple/, without: [] }], ["fruit for a nut allergy", "unsure"], ["shrimp no head", confirm(/Shrimp/), { never: /Head On/ }], ["grapes no seeds", /Seedless/],
   ["beef ribs but keep the short ribs off my order", /Back Ribs/, { never: /Short/ }], ["shrimp but nada cooked", /Shrimp/, { never: /Cooked/ }], ["chix wings nt the drumettes", /Wings/, { never: /Drumette/ }], ["greens, zero kale", /./, { never: /Kale/ }], ["mushrooms -portobello -shiitake", /Mushroom/, { never: /Portobello|Shiitake/ }],
   ["fish fillet -tilapia", /Mahi/, { never: /Tilapia/ }], ["need dressing that is not ranch", /Dressing/, { never: /Ranch/ }], ["no orion no heartland chips", /Juantonio/, { never: /Orion|Heartland/ }], ["tomatoes nix roma", /Tomato/, { never: /Roma/ }], ["candy but we are done with skittles", /./, { never: /Skittles/ }], ["pork ribs any but st louis", /Ribs/, { never: /St Louis/ }],
-  ["ice cream w/out any baskin", /Lucerne/, { never: /Baskin/ }], ["gimme all the squash you got, just not butternut or kabocha pls", close(/Squash/), { never: /Butternut|Kabocha/ }], ["your cheapest rice, not the 50 lb", "unsure"], ["apples (granny smith excluded)", "unsure"], ["nothing from franz", "unsure"],
+  ["ice cream w/out any baskin", /Lucerne/, { never: /Baskin/ }], ["gimme all the squash you got, just not butternut or kabocha pls", close(/Squash/), { never: /Butternut|Kabocha/ }], ["your cheapest rice, not the 50 lb", close(/8 × 5/), { never: /50 lb/, without: ["50 lb"] }], ["apples (granny smith excluded)", "unsure"], ["nothing from franz", "unsure"],
   // Sugar, salt and fat: only what the name says itself
   ...["drinks no sugar", "drinks without sugar", "zero sugar drinks"].map((typed) => [typed, /Zero Sugar/, { never: /^(?!.*Zero Sugar)/, over: false }]), ["gum no sugar", /SF/, { never: /^(?!.*SF)/ }], ["gum without sugar", /SF/, { never: /^(?!.*SF)/ }],
-  ...["candy no sugar", "coffee no sugar", "coffee without sugar", "milk no fat", "milk without fat", "pork no fat", "cookies no sugar", "no sugar snap peas"].map((typed) => [typed, "unsure"]),
+  ...["candy no sugar", "coffee no sugar", "coffee without sugar", "milk no fat", "milk without fat", "cookies no sugar", "no sugar snap peas"].map((typed) => [typed, "unsure"]),
   // The "no" first, and more than one thing after it
   ["no thighs chicken", /Chicken/, { never: /Thigh/ }], ["no wings or thighs chicken", /Chicken/, { never: /Thigh|Wings/ }], ["no red onions", /Onion White/, { never: /Red/ }], ["no iceberg lettuce", /Lettuce/, { never: /Iceberg/ }], ["no beef ribs", "unsure"],
   ...["bell pepper without red or green", "bell pepper no red and green", "bell pepper no red no green"].map((typed) => [typed, /Bell Pepper (Orange|Yellow)/, { never: /Red|Green/ }]), ["bell pepper except red", /Bell Pepper/, { never: /Red/ }], ["bell pepper no green", /Bell Pepper/, { never: /Green/ }],
@@ -135,7 +136,7 @@ export const KEPT = [
   ["pork no bone", /Boneless/, { never: /Bone.?In/i }], ["pork butt without bone", /Boneless/], ["pork no ribs", /Pork/, { never: /Ribs/ }], ["pork butt not menudo", /Pork Butt/, { never: /Menudo/ }], ["chicken no skin", /Skinless/], ["chicken no breast", /Chicken/, { never: /Breast/ }], ["beef no ground", /Beef/, { never: /Ground/ }],
   ["beef no ribs", /Beef/, { never: /Ribs/ }], ["beef no tripe", /Beef/, { never: /Tripe/ }], ["beef without oxtail", /Beef/, { never: /Oxtail/ }], ["fish no mackerel", /Tuna/, { never: /Mackerel/ }], ["lapu lapu no brown", /Red Seniorita/, { never: /Brown/ }], ["strawberry no driscolls", /Strawberr/, { never: /^Driscolls/ }], ["cheese no cheddar", /Lucerne/, { never: /Cheddar/ }], ["drinks no coffee", /C2O/, { never: /Coffee/ }],
   // A "no" that rules nothing out
-  ["5 cases eggs, no substitutions", /Eggs/, { also: /no substitutions/ }], ["if you don't have ribeye, send striploin", /Ribeye/, {}], ["do you not have pork belly", /Pork Belly/], ["no more beef, need 5 cases", /Beef/], ["eggs not sure how many", /Eggs/], ["free range eggs", confirm(/Eggs/)],
+  ["5 cases eggs, no substitutions", /Eggs/, { also: null }], ["pork no fat", /Belly/, { over: true, cut: /Meat/ }], ["if you don't have ribeye, send striploin", /Ribeye/, {}], ["do you not have pork belly", /Pork Belly/], ["no more beef, need 5 cases", /Beef/], ["eggs not sure how many", /Eggs/], ["free range eggs", confirm(/Eggs/)],
   // Not a plain search: nothing is listed until they ask to see it. Written before any of them was tried.
   ["nobody touched the oxtail last time", "unsure"], ["the ribeye is getting returned", "doubt"], ["our chef walked away from brisket", "doubt"], ["romaine keeps rotting on us", "doubt"],
   ["eggs went bad, lets revisit in march", "doubt"], ["the owner put his foot down on spareribs", "doubt"], ["pork belly didn't move at all", "unsure"], ["please yank the tilapia from my standing order", "doubt"],
@@ -160,15 +161,36 @@ export const KEPT = [
   ["frozen ribeye", /Frozen/, { never: /Chilled/ }], ["chilled ribeye", /Chilled/, { never: /Frozen/ }], ["fresh tuna", null], ["whole tilapia", /Whole/, { never: /Fillet/ }], ["tilapia fillet", /Fillet/, { never: /Whole/ }], ["sliced swiss cheese", /Sliced/, { never: /Chunk/ }], ["swiss cheese chunk", /Chunk/, { never: /Sliced/ }],
   // How to order, and more than one thing at once
   ...["how do I order", "how to order", "How do I place an order?", "I want to order", "how can we order from you"].map((typed) => [typed, "topic"]), ["how do i order rice", /Calrose/],
-  ["2 cases chicken thighs and 10 lb onions", /Thighs/, { several: true }], ["chicken thighs", /Thigh/, { several: false }], ["No chicken. Only onions,  2 × 5 lb!", "unsure", { never: /Chicken/ }], ["Change to 3 cases for Monday, no Friday delivery!", "topic"], ["chicken no pork", "unsure"], ["2 cases rib-eye for Friday", /Ribeye/, /ribeye/],
+  ["2 cases chicken thighs and 10 lb onions", /Thighs/, { several: true }], ["chicken thighs", /Thigh/, { several: false }], ["No chicken. Only onions,  2 × 5 lb!", "unsure", { has: size(/Onion/), never: /Chicken/ }], ["Change to 3 cases for Monday, no Friday delivery!", "topic"], ["chicken no pork", "unsure", { first: /Chicken/, never: /Pork|Nuggets/, without: ["pork"] }], ["2 cases rib-eye for Friday", /Ribeye/, /ribeye/],
   ["chikcen", /Chicken/], ["bawang", /^Garlic/], ["pugas", /Calrose/], ["hipon", /Shrimp/], ["asparagus", /Asparagus/, /Asparagus/], ["broccoli", /Broccoli/, /Broccoli/], ["pork butt", /Pork Butt/, /butt/], ["peanut butter mms", /Peanut Butter Single/],
-  ["ribs without bones", "unsure"], ["seafood no shellfish", "unsure"], ["snacks no nuts", "unsure"],
+  ["ribs without bones", confirm(/Ribs/), /back ribs/], ["seafood no shellfish", "unsure", { first: /Tuna/, never: /Shrimp|Prawn|Crab|Lobster|Oyster/, without: ["shellfish"] }], ["snacks no nuts", "unsure"],
   // For the office
   ["is there a fee", "topic"], ["do you deliver to Yigo and is there a fee", "topic"], ["minimum order for delivery", "topic"], ["when is my order arriving", "topic"], ["minimum order for galunggong", /Galunggong/], ["what is your delivery fee", "topic"],
   ["ship to Ebeye", "topic"], ["do you ship to Majuro", "topic"],
   // A cut word and something the form starts with
   ["diced onions", /Onion/, /Onions, yellow/], ["chopped cabbage", /Cabbage/, /Cabbage, green/], ["diced pork butt", /Pork Butt/, /butt, boneless/], ["pork belly sliced thin", /Pork Belly/, /belly/], ["custom label chicken breast", /Chicken Breast/, /breast/],
   ["sliced beef for bulgogi", /Beef/, /^Meat$/], ["Can you dice 15 lb of yellow onions for Monday?", /Onion Yellow/, /yellow/], ["I need 10 pounds of diced chicken breast for Friday", /Diced/, /breast/], ["ribeye sliced for shabu", /Ribeye/, /ribeye/],
+  // A size, a pack or a state they don't want, and only then what's left
+  ["shrimp, no 16/20", /Shrimp/, { never: /16\/20/, without: ["16/20"] }], ["rice no 50#", /Calrose/, { never: /50 lb/, without: ["50#"] }], ["shrimp no cooked", /Shrimp/, { never: /Cooked/, without: ["cooked"] }],
+  // A kind of thing they don't want is every member of it, or nothing's listed
+  ["chicken no dark meat", /Breast/, { never: /Thigh|Drumstick|Leg/, without: ["dark meat"] }], ["fruits no tropical", /Apple/, { never: /Mango|Papaya|Pineapple|Banana|Dragon/, without: ["tropical"] }], ["vegetables no leafy greens", /Asparagus/, { never: /Lettuce|Kale|Spinach|Romaine/, without: ["leafy greens"] }],
+  ...["yogurt no fruit", "ice cream bars no fruit flavor", "cookies no chocolate", "snacks no peanuts"].map((typed) => [typed, "unsure"]),
+  // Raw single foods that don't name it
+  ["seafood no shrimp", "unsure", { first: /Crab/, never: /Shrimp|Prawn/, without: ["shrimp"] }], ["seafood without prawns", "unsure", { first: /Crab/, never: /Prawn/, without: ["prawns"] }], ["fish no lapu lapu", "unsure", { first: /Tuna/, never: /Lapu/, without: ["lapu lapu"] }],
+  ["chicken and beef, no pork", "unsure", { first: /Chicken/, never: /Pork/, without: ["pork"], lines: ["chicken", "beef"] }], ["frozen vegetables no corn", "unsure", { first: /Broccoli/, never: /Corn|Asparagus/, without: ["corn"] }],
+  // How it comes belongs to the food beside it
+  ...["60 lb ground beef, fresh not frozen", "Our restaurant needs 60 lbs of ground beef weekly, 80/20, fresh not frozen"].map((typed) => [typed, confirm(/Ground Beef/), { never: /Apple/, cut: /Ground beef/ }]),
+  // Cutting work, not something they don't want
+  ["brisket, no fat cap 40 lb", /Brisket/, { cut: /brisket/ }], ["ribeye 1 inch steaks, no bone", confirm(/Ribeye/), { cut: /ribeye/ }], ["pork belly no skin", confirm(/Pork Belly/), { cut: /belly/ }], ["lettuce chopped, no core", /Lettuce/, { cut: /Vegetables/ }],
+  // A food they know and a word we don't
+  ["romain lettuce", /Romaine/], ["yellowfin tuna", close(/Tuna/)], ["hamachi kama", /Hamachi/], ["heirloom tomatoes", close(/Tomato/)], ["honeycrisp apples", close(/Apple/)],
+  ["order for Proa: 4 cs short ribs, 2 cs ribeye", /Short Ribs/, { lines: ["4 cs short ribs", "2 cs ribeye"] }], ["skip the shrimp and send lobster tail", "unsure", { first: /Lobster Tail/, never: /Shrimp/ }], ["no red onions, white ones only", /Onion White/, { never: /Red/ }], ["pork but", /Pork Butt/],
+  ["chuck roast", close(/Chuck Roll/)], ["chkn wings", /Wings/], ["baby back ribs", /Baby Back/], ["zucini", /Zucchini/], ["single-serve", /PC/], ["portion control", /PC/], ["looking to stock up on coconut water before summer heat", /Coconut Water/],
+  ["2 cs eggs, leave at back door", /Eggs/, { never: /Leaves|Leaf/, also: null }],
+  // What's left out is only ever something to buy
+  ["Håfa adai! Can I get 40 lb dole bananas, 2 cases romaine and one box limes", /Dole/, { also: null, lines: ["40 lb dole bananas", "2 cases romaine", "one box limes"] }], ["hey do you have 40 lb dole bananas and 50 lb diamond g rice", /Dole/, { also: null }],
+  ...["do you deliver to dededo on saturday?", "is delivery free", "can i open an account"].map((typed) => [typed, "topic"]),
+  ...["what do you sell", "what do you have", "menu", "everything", "full list", "what flavors do you have"].map((typed) => [typed, /Apple Fuji/, { browse: true }]),
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */
@@ -190,23 +212,26 @@ export const MESSAGES = [
 /** The cutting form, on its own or opened from a search: [what, link or null, kind, what they change, rows, question]. */
 const from = (typed, item, name) => ({ typed, item, name });
 export const CUTS = [
-  ["nothing picked", null, "meat", {}, "Cut to order: Meat", "What would you suggest?"],
-  ["only an item", null, "meat", { item: "Beef brisket" }, "Cut to order: Beef brisket", "Can you do this?"],
-  ["a blend", null, "meat", { item: "Ground beef", ways: ["grind"], tells: { grind: "chuck and brisket, 80/20" }, size: "5 lb packs" }, "Cut to order: Ground beef / We want it: Ground or a custom blend / Blend: chuck and brisket, 80/20 / Size or weight: 5 lb packs", "Can you do this?"],
-  ["a blend, then not", null, "meat", { item: "Ground beef", ways: ["repack"], tells: { grind: "chuck and brisket" } }, "Cut to order: Ground beef / We want it: Repacked", "Can you do this?"],
-  ["three ways", null, "meat", { item: "Pork loin, boneless", ways: ["slice", "repack", "label"] }, "Cut to order: Pork loin, boneless / We want it: Sliced, repacked, under our label", "Can you do this?"],
-  ["a specialty cut", null, "meat", { item: "Pork loin, boneless", ways: ["special"], tells: { special: "tied for roasting" } }, "Cut to order: Pork loin, boneless / We want it: Tied for roasting", "Can you do this?"],
-  ["trimmed, and another cut", null, "vegetables", { item: "Asparagus", ways: ["trim", "other"], tells: { other: "Thin slices for salads" } }, "Cut to order: Asparagus / We want it: Trimmed, thin slices for salads", "Can you do this?"],
-  ["bags with no weight", null, "vegetables", { item: "Asparagus", ways: ["trim"], much: "16 bags a week" }, "Cut to order: Asparagus / We want it: Trimmed / How much, and when: 16 bags a week", "Can you do this?"],
+  ["nothing picked", null, "meat", {}, "Cut to order: Meat", "What would you suggest, and what’s the price per pound?"],
+  ["only an item", null, "meat", { item: "Beef brisket" }, "Cut to order: Beef brisket", "Can you do this, and what’s the price per pound?"],
+  ["a blend", null, "meat", { item: "Ground beef", ways: ["grind"], tells: { grind: "chuck and brisket, 80/20" }, size: "5 lb packs" }, "Cut to order: Ground beef / We want it: Ground or a custom blend / Blend: chuck and brisket, 80/20 / Size or weight: 5 lb packs", "Can you do this, and what’s the price per pound?"],
+  ["a blend, then not", null, "meat", { item: "Ground beef", ways: ["repack"], tells: { grind: "chuck and brisket" } }, "Cut to order: Ground beef / We want it: Repacked", "Can you do this, and what’s the price per pound?"],
+  ["three ways", null, "meat", { item: "Pork loin, boneless", ways: ["slice", "repack", "label"] }, "Cut to order: Pork loin, boneless / We want it: Sliced, repacked, under our label", "Can you do this, and what’s the price per pound?"],
+  ["a specialty cut", null, "meat", { item: "Pork loin, boneless", ways: ["special"], tells: { special: "tied for roasting" } }, "Cut to order: Pork loin, boneless / We want it: Tied for roasting", "Can you do this, and what’s the price per pound?"],
+  ["trimmed, and another cut", null, "vegetables", { item: "Asparagus", ways: ["trim", "other"], tells: { other: "Thin slices for salads" } }, "Cut to order: Asparagus / We want it: Trimmed, thin slices for salads", "Can you do this, and what’s the price?"],
+  ["bags with no weight", null, "vegetables", { item: "Asparagus", ways: ["trim"], much: "16 bags a week" }, "Cut to order: Asparagus / We want it: Trimmed / How much, and when: 16 bags a week", "Can you do this, and what’s the price?"],
   // From a search: what they tapped, and their words in the question
   ["a kind of vegetable", from("shredded lettuce for saturday"), "vegetables", {}, "Cut to order: Vegetables", "shredded lettuce for saturday"],
-  ["a weight", from("40 lbs of ribeye", /Ribeye/), "meat", { ways: ["portion"] }, "Cut to order: Beef ribeye / We want it: Portioned", "40 lbs of ribeye"],
-  ["a size and a day", from("ribeye 10 oz for friday", /Ribeye/), "meat", {}, "Cut to order: Beef ribeye", "ribeye 10 oz for friday"],
+  ["a weight", from("40 lbs of ribeye", /Ribeye/), "meat", { ways: ["portion"] }, "Cut to order: Sukarne Beef Ribeye Frozen / We want it: Portioned", "40 lbs of ribeye"],
+  ["a size and a day", from("ribeye 10 oz for friday", /Ribeye/), "meat", {}, "Cut to order: Sukarne Beef Ribeye Frozen", "ribeye 10 oz for friday"],
   ["two weights", from("sliced pork belly 1/4 inch, 30 lb for Friday"), "meat", {}, "Cut to order: Pork belly", "sliced pork belly 1/4 inch, 30 lb for Friday"],
   ["a share of an amount", from("sliced red onions 1/8 inch, 20 lb weekly"), "vegetables", {}, "Cut to order: Onions, red", "sliced red onions 1/8 inch, 20 lb weekly"],
-  ["a day like a size", from("beef short ribs 30 lb for December 31", /Center Cut/), "meat", {}, "Cut to order: Beef short ribs", "beef short ribs 30 lb for December 31"],
+  ["a day like a size", from("beef short ribs 30 lb for December 31", /Center Cut/), "meat", {}, "Cut to order: Beef Short Ribs (Center Cut)", "beef short ribs 30 lb for December 31"],
   ["two things", from("2 cs iceberg, 1 cs green onion chopped", null, "Green onion"), "vegetables", {}, "Cut to order: Green onion", "2 cs iceberg, 1 cs green onion chopped"],
   ["a dish", from("sliced beef for bulgogi"), "meat", {}, "Cut to order: Meat", "sliced beef for bulgogi"],
   ["a sentence", from("Can you dice 15 lb of yellow onions for Monday?"), "vegetables", {}, "Cut to order: Onions, yellow", "Can you dice 15 lb of yellow onions for Monday?"],
-  ["only its name", from("ribeye", /Ribeye/), "meat", {}, "Cut to order: Beef ribeye", "ribeye"],
+  ["only its name", from("ribeye", /Ribeye/), "meat", {}, "Cut to order: Sukarne Beef Ribeye Frozen", "ribeye"],
+  // The grade and the pack come along, and go when they start with something else
+  ["a grade", from("asparagus", /Asparagus Medium/), "vegetables", {}, "Cut to order: Asparagus Medium", "asparagus"], ["the other grade", from("asparagus", /Asparagus Large/), "vegetables", {}, "Cut to order: Asparagus Large", "asparagus"],
+  ["a pack", from("party wings", /Party Wings IQF EE/), "meat", {}, "Cut to order: Party Wings IQF EE / Listed pack: 12 × 3 lb", "party wings"], ["another start", from("party wings", /Party Wings IQF EE/), "meat", { item: "Drumette" }, "Cut to order: Drumette", "party wings"],
 ];

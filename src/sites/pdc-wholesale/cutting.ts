@@ -1,6 +1,6 @@
 import { fold } from "../../kit/search";
 import bases from "./bases.json";
-import { BASE, type Item } from "./data";
+import { BASE, fullName, type Item } from "./data";
 
 /**
  * What the meat plant and the vegetable line can start from, by animal, and what PDC says it does with it.
@@ -126,6 +126,13 @@ export function cutLink(base: string, typed = "", kind: Kind = kindOf(base) ?? "
   return `${BASE}/cut?${params}`;
 }
 
+/** From one item to the form, by the name and pack it's listed with, so a grade like Medium or Large isn't lost. */
+export function cutFrom(item: Item, base: string, typed = "") {
+  const listed = new URLSearchParams({ listed: fullName(item) });
+  if (item.pack) listed.set("pack", item.pack);
+  return `${cutLink(base, typed)}&${listed}`;
+}
+
 export interface CutTo {
   /** What to call it: the cut's own name, or "Meat" when there are too many to choose for the buyer. */
   name: string;
@@ -141,6 +148,8 @@ export function cutLinks(bases: string[], typed: string): CutTo[] {
 
 export interface Order {
   item: string;
+  /** The item they came from on the list, offered first under "Start with". */
+  listed?: { name: string; pack: string };
   /** Any number of them, and none until they pick. */
   ways: string[];
   /** The blend, or the cut that isn't on the form, by the choice it goes with. Sent only while that choice is picked. */
@@ -149,8 +158,10 @@ export interface Order {
   keep: string;
   /** How much, and when: "40 lb a week", "3 cases for Saturday". */
   much: string;
-  /** What they typed on the list. It's the question, and they can change it. */
+  /** Their question, word for word: what they typed on the list, or what they left in the question sheet. It outlasts any change on the form. */
   typed: string;
+  /** Our plain question, while it's still inside theirs. */
+  ours: string;
 }
 /** The same link with the question as it stands in the sheet, even when they've emptied it. Undefined leaves it out. */
 export function withDraft(to: string, draft: string | undefined) {
@@ -163,6 +174,10 @@ export function withDraft(to: string, draft: string | undefined) {
 /** The form as a link from the list opens it. */
 export function startCut(params: URLSearchParams, blank: Order): { kind: Kind; order: Order } {
   const kind: Kind = params.get("kind") === "vegetables" ? "vegetables" : "meat";
-  const item = params.get("item") ?? "";
-  return { kind, order: { ...blank, item: kindOf(item) === kind ? item : "", typed: params.get("for") ?? "" } };
+  const base = params.get("item") ?? "";
+  const item = kindOf(base) === kind ? base : "";
+  const name = params.get("listed") ?? "";
+  const same = item !== "" && name.length < 120 && words(item).some((word) => words(name).includes(word));
+  const listed = same ? { name, pack: (params.get("pack") ?? "").slice(0, 60) } : undefined;
+  return { kind, order: { ...blank, item: listed?.name ?? item, ...(listed && { listed }), typed: params.get("for") ?? "" } };
 }

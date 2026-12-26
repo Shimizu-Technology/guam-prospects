@@ -1,4 +1,4 @@
-import { cutBase, cutLink, KINDS, type Kind, type Order } from "./cutting";
+import { cutBase, cutFrom, KINDS, type Kind, type Order } from "./cutting";
 import { fullName, type Item } from "./data";
 import type { Ask } from "./hooks";
 
@@ -37,7 +37,7 @@ export function askItem(item: Item, typed = "", closest = false): Ask {
       ...(item.volume && !only ? ([["Also sold", item.volume.pallet ? "By the pallet" : `At ${item.volume.cases}+ cases`]] as Rows) : []),
       ...(fish ? ([["Order rule", FISH_RULE]] as Rows) : []),
     ],
-    cut: base && cutLink(base, typed),
+    cut: base && cutFrom(item, base, typed),
     ...asking(typed, plain),
   };
 }
@@ -49,7 +49,7 @@ export const askSource = (typed: string, about: "item" | "diet" | "office" = "it
   ...asking(typed, about === "item" ? "Can you get this, and what’s the price?" : about === "diet" ? "Which items would work for this?" : "Can someone call me about this?"),
 });
 
-export const BLANK: Order = { item: "", ways: [], tells: {}, size: "", keep: "", much: "", typed: "" };
+export const BLANK: Order = { item: "", ways: [], tells: {}, size: "", keep: "", much: "", typed: "", ours: "" };
 
 /** Only what they picked or filled in. A box they left alone isn't in the message. */
 export function askCut(kind: Kind, order: Order): Ask {
@@ -59,17 +59,20 @@ export function askCut(kind: Kind, order: Order): Ask {
   const wanted = ways.flatMap(({ id, label, ours, tell }) => (tell?.must ? (told(id) ? [told(id)] : []) : [ours ?? label])).map((said, i) => (i === 0 ? said.charAt(0).toUpperCase() : said.charAt(0).toLowerCase()) + said.slice(1));
   const rows: Rows = [
     ["Cut to order", order.item || KINDS[kind].label],
+    ["Listed pack", (order.item === order.listed?.name && order.listed?.pack) || ""],
     ["We want it", wanted.join(", ")],
     ["Blend", told("grind")],
     [kind === "meat" ? "Size or weight" : "Size", order.size.trim()],
     ["Chilled or frozen", order.keep],
     ["How much, and when", order.much.trim()],
   ];
+  // Once they've written around our question it stays as it was, whatever they change on the form.
+  const plain = order.ours || `${order.item || wanted.length > 0 ? "Can you do this" : "What would you suggest"}, and what’s the price${kind === "meat" ? " per pound" : ""}?`;
   return {
     title: `${order.item || KINDS[kind].label}, cut to order`,
     about: rows.filter(([, value]) => value),
-    built: true,
-    question: order.typed.trim() || (order.item || wanted.length > 0 ? "Can you do this?" : "What would you suggest?"),
-    suggest: kind === "meat" ? "What’s the price per pound?" : "What’s the price?",
+    question: order.typed.trim() ? order.typed : plain,
+    suggest: plain,
+    typed: order.typed.trim() !== "" && !order.ours,
   };
 }

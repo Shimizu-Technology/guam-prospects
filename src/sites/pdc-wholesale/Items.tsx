@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { askItem, askSource } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, fullName, itemsNow, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
-import type { Found, Why } from "./find";
+import type { Found, Line, Why } from "./find";
 import type { CutTo } from "./cutting";
 import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
 
@@ -16,8 +16,8 @@ const NOT_YET: Found = { request: { raw: "", words: "" } as Found["request"], li
 const findItems = (items: Item[] | null, words: string) => (items && finding ? finding.findItems(items, words) : NOT_YET);
 
 const FIRST = 8;
-/** Shelves open to start with. */
-const OPEN = 2;
+/** Rows under each line of an order. The rest is one tap away. */
+const FIRST_LINE = 3;
 /** Enough to scan on a search. The rest is one tap away. */
 const FIRST_FOUND = 40;
 /** Shelves the plant or the vegetable line can cut from, and which side of the form that is. */
@@ -27,7 +27,7 @@ const CUTTABLE: Record<string, string> = { beef: "", pork: "", poultry: "", vege
 const openedAt = new Map<string, string[]>();
 
 /** What a group is, for whoever is reading down the list. */
-function headingFor(why: Why, { request }: Found): string {
+function headingFor(why: Why, { request }: Pick<Found, "request">): string {
   if (why === "confirm") return "Might be what you mean";
   if (why === "total") return "That’s the whole case, not each one";
   if (why === "size") return "Other sizes, or no size printed";
@@ -60,6 +60,31 @@ function ItemRow({ item, showShelf, pick }: { item: Item; showShelf?: boolean; p
   );
 }
 
+/** One line of an order, in their words, with what's listed for it. */
+function OrderLine({ line, id, all, more, pick }: { line: Line; id: string; all: boolean; more: () => void; pick: (item: Item) => void }) {
+  const [group] = line.near;
+  const rows = line.list.length > 0 ? line.list : (group?.list ?? []);
+  const label = line.list.length === 0 && group ? headingFor(group.why, line) : line.over ? "These come closest" : "";
+  return (
+    <section className="near order-line" aria-labelledby={id}>
+      <h2 id={id}>
+        “{line.said}”{label && <small>{label}</small>}
+      </h2>
+      <ul className="item-list">
+        {(all ? rows : rows.slice(0, FIRST_LINE)).map((item) => (
+          <ItemRow key={item.id} item={item} showShelf pick={pick} />
+        ))}
+      </ul>
+      {!all && rows.length > FIRST_LINE && (
+        <button type="button" className="more" onClick={more}>
+          Show all {rows.length}
+          <span className="sr"> for {line.said}</span>
+        </button>
+      )}
+    </section>
+  );
+}
+
 /** PDC's own offer, at the end of every search for a thing. */
 function Source({ pick, unsure }: { pick: () => void; unsure?: boolean }) {
   return (
@@ -76,6 +101,7 @@ const howMany = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
 /** "Red", "red and white", "red, white and green". */
 const listed = (words: string[]) => [...new Set(words)].join(", ").replace(/, ([^,]+)$/, " and $1");
 const CLOSEST = "These come closest. Your question goes as you typed it.";
+const CLOSEST_LINES = "These come closest, line by line. Your question goes as you typed it.";
 const UNSURE = "We can’t tell from here. Ask us.";
 /** The sentence has words we don't know, so it could mean the opposite. Nothing is listed until they ask to see it. */
 const DOUBT = "We may have read that wrong, so we haven’t guessed.";
@@ -104,7 +130,7 @@ export function ItemsPage() {
   const shelfId = params.get("shelf") ?? "";
   const roomId = params.get("room") ?? "";
   const [text, setText] = useState(params.get("q") ?? "");
-  const query = useDeferredValue(text.trim());
+  const asking = useDeferredValue(text.trim());
   const [items, setItems] = useState<Item[] | null>(() => (finding ? itemsNow() : null));
   const [failed, setFailed] = useState(false);
   const results = useRef<HTMLDivElement>(null);
@@ -161,8 +187,8 @@ export function ItemsPage() {
   // Every way in starts from what's in the box now, even if the list is a word behind.
   const pick = (item: Item) => ask(askItem(item, text, finding?.isClosest(findItems(items, text), item)));
   const source = () => {
-    const { unsure, request, doubt } = findItems(items, text);
-    ask(finding?.askBrand(text) ?? askSource(text, unsure ? "diet" : request.topic || doubt ? "office" : "item"));
+    const { unsure, request, doubt, browse } = findItems(items, text);
+    ask(finding?.askBrand(text) ?? askSource(text, unsure ? "diet" : request.topic || doubt || browse ? "office" : "item"));
   };
   useEffect(() => () => window.clearTimeout(pending.current), [key]);
   const inAddress = params.get("q") ?? "";
@@ -179,17 +205,22 @@ export function ItemsPage() {
     () => ROOMS.filter((room) => !roomId || room.id === roomId).flatMap((room) => room.shelves.filter((shelf) => !shelfId || shelf.id === shelfId)),
     [roomId, shelfId],
   );
-  const brand = items ? finding?.namedBrand(query) : undefined;
   // While someone is searching, the closest item comes first, whatever shelf it's on.
-  const read = useMemo(() => findItems(items, query), [items, query]);
+  const read = useMemo(() => findItems(items, asking), [items, asking]);
+  /** "What do you sell" is no search: it's the whole list by shelf, with the office above it. */
+  const browsing = Boolean(read.browse);
+  const query = browsing ? "" : asking;
+  const brand = items ? finding?.namedBrand(query) : undefined;
   const showing = opened.includes(`matched:${query}`);
   const found = showing && read.doubt ? read.doubt : read;
   const doubt = Boolean(read.doubt) && !showing;
   const { list: matches, over, cut, asked, request, unsure, rest, going, also, several, without } = found;
-  const [ranked, near] = useMemo(() => {
+  const [ranked, near, lines] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
     const here = (list: Item[]) => list.filter((item) => ids.has(item.category));
-    return [here(found.list), found.near.map((group) => ({ ...group, list: here(group.list) })).filter(({ list }) => list.length > 0)] as const;
+    const close = (near: Found["near"]) => near.map((group) => ({ ...group, list: here(group.list) })).filter(({ list }) => list.length > 0);
+    const byLine = found.lines?.map((line) => ({ ...line, list: here(line.list), near: close(line.near) })).filter(({ list, near }) => list.length + near.length > 0) ?? [];
+    return [here(found.list), close(found.near), byLine.length > 1 ? byLine : []] as const;
   }, [found, shelves]);
   const byShelf = useMemo(
     () => (query ? [] : shelves.map((shelf) => ({ shelf, items: ranked.filter((item) => item.category === shelf.id) })).filter((group) => group.items.length > 0)),
@@ -201,7 +232,7 @@ export function ItemsPage() {
   const { topic } = request;
   /** Nothing to list. The heading below says so, and the line above it is only for screen readers. */
   const none = Boolean(items && count === 0 && (near.length === 0 || everywhere > 0));
-  // The whole list is a long way down, so past the first two shelves it's names and counts until one is picked.
+  // The whole list is a long way down, so it's names and counts until one is picked, and the range shows at once.
   const folds = byShelf.length > 2;
   const filtered = Boolean(shelfId || roomId);
   const where = shelfOf(shelfId)?.label ?? ROOMS.find((room) => room.id === roomId)?.name;
@@ -225,7 +256,7 @@ export function ItemsPage() {
     if (!typing.current) return;
     typing.current = false;
     settle();
-  }, [query]);
+  }, [asking]);
 
   function toResults() {
     results.current?.focus({ preventScroll: true });
@@ -408,19 +439,34 @@ export function ItemsPage() {
                   : query && without && without.length > 0 && count + near.length > 0
                     ? `${count > 0 ? `${howMany(count)}. ` : ""}We left out ${listed(without)} by name.${unsure ? " Ask us about ingredients or allergies." : ""}`
                   : unsure && query
-                    ? `${howMany(count)} that ${count === 1 ? "says" : "say"} so. Ask us about ingredients or allergies.`
+                    ? `${count === 0 ? "" : request.diet || /gluten|celiac|coeliac|\bgf\b/i.test(query) ? `${howMany(count)} that ${count === 1 ? "says" : "say"} so. ` : `${howMany(count)}. `}Ask us about ingredients or allergies.`
                   : query && count + near.length === 0
                     ? `We couldn’t match that wording${where ? ` in ${where}` : ""}. Ask us.`
+                  : query && lines.length > 0
+                    ? count === 0 || over
+                      ? CLOSEST_LINES
+                      : `${howMany(count)}, line by line`
                   : query && (count === 0 || over)
                     ? CLOSEST
                   : `${howMany(count)}${where ? ` in ${where}` : ""}`}
             </span>
             {(query || filtered) && items && !(none && query) && showAll}
           </p>
+          {browsing && items && (
+            <p className="none-go browsing">
+              <button type="button" className="btn" data-dark="" onClick={source}>
+                Ask the office
+              </button>
+              <a className="text-link" data-solo="" href={OFFICE.tel}>
+                Call {OFFICE.phone}
+              </a>
+            </p>
+          )}
           {query && !none && going && <p className="going">{going}</p>}
           {query && !none && also && also.length > 0 && <p className="going">Also in your question: {also.join(", ")}.</p>}
           {query && !none && asked && cut && <CutLinks cut={cut} asked />}
-          {query && count > 0 && (
+          {query && lines.map((line, i) => <OrderLine key={`${i} ${line.said}`} line={line} id={`line-${i}`} all={opened.includes(`line${i}:${query}`)} more={() => open(`line${i}:${query}`)} pick={pick} />)}
+          {query && lines.length === 0 && count > 0 && (
             <>
               <h2 className="sr">Closest first</h2>
               <ul className="item-list found">
@@ -445,6 +491,7 @@ export function ItemsPage() {
             </p>
           )}
           {query &&
+            lines.length === 0 &&
             everywhere === 0 &&
             near.map(({ why, list }) => (
               <section key={why} className="near" aria-labelledby={`near-${why}`}>
@@ -462,12 +509,12 @@ export function ItemsPage() {
               </section>
             ))}
           {query && !none && !rest && <Source pick={source} unsure={unsure} />}
-          {byShelf.map(({ shelf, items: list }, place) => {
-            const shut = folds && place >= OPEN && !opened.includes(`shelf:${shelf.id}`);
+          {byShelf.map(({ shelf, items: list }) => {
+            const shut = folds && !opened.includes(`shelf:${shelf.id}`);
             const all = Boolean(shelfId) || opened.includes(shelf.id) || list.length <= FIRST + 2;
             return (
               <section key={shelf.id} aria-labelledby={`shelf-${shelf.id}`} data-shut={shut || undefined}>
-                {folds && place >= OPEN ? (
+                {folds ? (
                   <h2>
                     <button
                       type="button"

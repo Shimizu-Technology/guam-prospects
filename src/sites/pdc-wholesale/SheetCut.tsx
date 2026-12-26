@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { withDraft } from "./cutting";
-import { leftFor, sheetStep, type Ask } from "./hooks";
+import { leftFor, sheetStep, without, type Ask } from "./hooks";
 
 /**
  * "Need it cut? Cut to order", as one more row in the question sheet. The shared sheet has no place for a link,
@@ -38,8 +38,10 @@ export function SheetCut({ ask, to }: { ask: Ask; to: string }) {
                   const draft = rows.closest("form")?.querySelector("textarea")?.value;
                   const step = sheetStep();
                   if (step) leftFor.set(step, ask);
-                  // Our own plain question is about the item as it comes, so it stays behind.
-                  navigate(withDraft(to, !ask.typed && draft === ask.suggest ? undefined : draft));
+                  // Our own plain question is about the item as it comes, so it stays behind. Their words never do.
+                  const ours = ask.typed && ask.question?.includes(ask.suggest ?? "") ? "" : (ask.suggest ?? "");
+                  const theirs = without(draft ?? "", ours);
+                  navigate(withDraft(to, theirs === "" && draft !== "" ? undefined : theirs));
                 }}
               >
                 Cut to order

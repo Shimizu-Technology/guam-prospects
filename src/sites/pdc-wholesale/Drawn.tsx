@@ -65,6 +65,15 @@ const SCRAPES = marks(46, (next) => {
   const [x, y, long] = [60 + next() * 1200, 1044 - next() ** 2 * 190, 8 + next() ** 3 * 120];
   return `M${x.toFixed(0)} ${y.toFixed(0)}l${long.toFixed(0)} ${(next() * 5 - 2.5).toFixed(1)}`;
 });
+/** Paint gone along the slats' edges, thickest by the tracks where the door rubs on its way up. */
+const RUBBED = marks(150, (next) => {
+  const side = next() < 0.5;
+  const reach = next() ** 2.4 * 330;
+  const y = 122 + Math.round(next() * 18) * SLAT + 49;
+  return `M${(side ? 30 + reach : 1320 - reach).toFixed(0)} ${y.toFixed(1)}h${((side ? 1 : -1) * (5 + next() ** 2 * 46)).toFixed(0)}`;
+});
+/** Bare spots and dust on the hinge plates and the sign. */
+const WORN = marks(34, (next) => `M${(next() * 190).toFixed(0)} ${(next() * 120).toFixed(0)}l${(next() * 9 - 2).toFixed(1)} ${(next() * 5).toFixed(1)}`);
 /** Sheet metal is never quite flat, so the light pools on it. */
 const WAVES = [[250, 560, 250, 70, 1], [1090, 740, 230, 60, 1], [280, 800, 260, 62, 0], [1060, 480, 240, 66, 0], [760, 960, 330, 46, 0]];
 
@@ -99,6 +108,23 @@ export function DrawnDoor({ mark }: { mark: string }) {
         <linearGradient id="pdc-hinge" x2="0" y2="1">
           <stop offset="0" stopColor="#f6f7f2" />
           <stop offset="1" stopColor="#a9aea6" />
+        </linearGradient>
+        {/* Galvanized plate that's had years of dust */}
+        <linearGradient id="pdc-plate" x1="0.1" x2="0.4" y2="1">
+          <stop offset="0" stopColor="#c6c2ab" />
+          <stop offset="0.45" stopColor="#a5a290" />
+          <stop offset="1" stopColor="#787666" />
+        </linearGradient>
+        <linearGradient id="pdc-sign" x1="0.15" x2="0.5" y2="1">
+          <stop offset="0" stopColor="#a24a3b" />
+          <stop offset="0.5" stopColor="#8f3b2f" />
+          <stop offset="1" stopColor="#762f25" />
+        </linearGradient>
+        {/* The tracks stand proud of the door, so its edges are always in their shade. */}
+        <linearGradient id="pdc-track">
+          <stop offset="0" stopColor="#0d0902" stopOpacity="0.85" />
+          <stop offset="0.35" stopColor="#0d0902" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#0d0902" stopOpacity="0" />
         </linearGradient>
         <linearGradient id="pdc-glass" x2="0.6" y2="1">
           <stop offset="0" stopColor="#8d9a92" />
@@ -154,6 +180,8 @@ export function DrawnDoor({ mark }: { mark: string }) {
           <path d={`M0 ${y + 3}h1350`} stroke="#ecca78" strokeWidth="2.5" opacity="0.75" />
         </g>
       ))}
+      <path d={RUBBED} fill="none" stroke="#3a2a0c" strokeWidth="3" opacity="0.4" />
+      <path d={RUBBED} fill="none" stroke="#d9d2bb" strokeWidth="1.5" opacity="0.55" transform="translate(2 -1)" />
       <path d={SCRAPES} fill="none" stroke="#2c2413" strokeWidth="2" opacity="0.26" />
       <path d={SCRAPES} fill="none" stroke="#f4dda0" strokeWidth="1.2" opacity="0.32" transform="translate(5 2)" />
       {/* The skin has creased where something leaned on it, as it has on the real one */}
@@ -165,7 +193,10 @@ export function DrawnDoor({ mark }: { mark: string }) {
           <g key={`${x} ${y}`}>
             <path d={`M${x - 9} ${y + 13}h16l-5 ${70 + ((x * y) % 60)}h-6z`} fill="url(#pdc-run)" />
             <path d={`M${x - 21} ${y - 10}h46v28h-46z`} fill="#2f2006" opacity="0.4" />
-            <path d={`M${x - 23} ${y - 15}h46v11h-46zM${x - 23} ${y + 2}h46v11h-46z`} fill="url(#pdc-hinge)" />
+            <path d={`M${x - 23} ${y - 15}h46v11h-46zM${x - 23} ${y + 2}h46v11h-46z`} fill="url(#pdc-plate)" />
+            <path d={`M${x - 23} ${y + 12.5}h46M${x - 23} ${y - 4.5}h46`} stroke="#2f2006" strokeWidth="1.6" opacity="0.6" />
+            <path d={`M${x - 20} ${y - 14}h${12 + (x % 17)}M${x + 4} ${y + 3}h${9 + (y % 9)}`} stroke="#ece7d2" strokeWidth="1.4" opacity="0.6" />
+            <path d={`M${x + 2} ${y - 8}l9 3M${x - 12} ${y + 9}l8 -3`} stroke="#6b4d22" strokeWidth="2.4" opacity="0.5" />
             <path d={`M${x - 14} ${y - 1}h28`} stroke="#3c3f39" strokeWidth="7" />
             <path d={`M${x - 15} ${y - 9.5}h.1M${x + 15} ${y - 9.5}h.1M${x - 15} ${y + 7.5}h.1M${x + 15} ${y + 7.5}h.1`} stroke="#5c6058" strokeWidth="5" strokeLinecap="round" />
           </g>
@@ -176,13 +207,23 @@ export function DrawnDoor({ mark }: { mark: string }) {
         {mark}
       </text>
       <path d="M578 517h196v118H578z" fill="#2f2006" opacity="0.38" transform="translate(3 5)" />
-      <rect x="575" y="512" width="190" height="120" rx="7" fill="#a93a30" />
+      <rect x="575" y="512" width="190" height="120" rx="7" fill="url(#pdc-sign)" />
       <path d="M575 519a7 7 0 0 1 7-7h176a7 7 0 0 1 7 7l-190 58z" fill="#fff" opacity="0.09" />
-      <rect x="581" y="518" width="178" height="108" rx="4" fill="none" stroke="#eedfcf" strokeWidth="2.5" />
-      <g fill="#f3e8da" fontWeight="800" fontSize="29" textAnchor="middle">
+      <rect x="581" y="518" width="178" height="108" rx="4" fill="none" stroke="#d9c6b0" strokeWidth="2.5" opacity="0.8" />
+      <g fill="#e4d5c0" fontWeight="800" fontSize="29" textAnchor="middle">
         <text x="670" y="551">ETHYLENE</text>
         <text x="670" y="583">GAS</text>
         <text x="670" y="615">IN USE</text>
+      </g>
+      <clipPath id="pdc-badge">
+        <rect x="575" y="512" width="190" height="120" rx="7" />
+      </clipPath>
+      <g clipPath="url(#pdc-badge)">
+        <rect x="575" y="512" width="190" height="120" fill="url(#pdc-skin)" />
+        <path d={WORN} fill="none" stroke="#3b1712" strokeWidth="2.6" opacity="0.38" transform="translate(575 512)" />
+        <path d={WORN} fill="none" stroke="#e9c9a4" strokeWidth="1.3" opacity="0.34" transform="translate(577 513)" />
+        <path d="M575 632v-26c26 12 60 18 96 18s70-4 94-14v22z" fill="#2a0f0a" opacity="0.28" />
+        <path d="M575 512h9l-9 8zM765 632v-11l-12 11zM765 540l-4 5 4 6z" fill="#b89043" opacity="0.8" />
       </g>
       {/* Thick rubber round a double pane, with the room dim behind it */}
       <rect x="498" y="672" width="344" height="196" rx="60" fill="#fbe3a0" opacity="0.32" transform="translate(0 4)" />
@@ -211,6 +252,8 @@ export function DrawnDoor({ mark }: { mark: string }) {
       {[0, 1322].map((x) => (
         <rect key={x} x={x} width="28" height="1080" fill="url(#pdc-steel)" />
       ))}
+      <path d="M28 0h74v1080H28z" fill="url(#pdc-track)" />
+      <path d="M28 0h74v1080H28z" fill="url(#pdc-track)" transform="matrix(-1 0 0 1 1350 0)" />
       <rect y="1052" width="1350" height="28" fill="url(#pdc-hinge)" />
       <path d="M0 1052h1350M0 1066h1350" stroke="#70766e" strokeWidth="2.5" />
       <rect width="1350" height="1080" fill="url(#pdc-sides)" />

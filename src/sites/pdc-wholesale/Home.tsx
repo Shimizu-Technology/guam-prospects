@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigationType } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { asking, FISH_QUESTION, FISH_RULE } from "./asks";
@@ -45,11 +45,15 @@ const FISH_SHORT: Record<string, string> = {
 
 export function HomePage() {
   const ask = useAsk();
-  // "Look around" lands on the door, and so does the keyboard. Tab goes on from there.
+  // "Look around" lands on the door, and so does the keyboard. Tab goes on from there, and Back returns to the button.
   const { hash, key } = useLocation();
   const came = useNavigationType() !== "POP";
+  const before = useRef(hash);
+  const look = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     if (came && hash === "#ripening") document.querySelector<HTMLElement>(".ripening .roll-pull")?.focus({ preventScroll: true });
+    if (!came && hash === "" && before.current === "#ripening") look.current?.focus({ preventScroll: true });
+    before.current = hash;
   }, [came, hash, key]);
 
   return (
@@ -76,7 +80,7 @@ export function HomePage() {
               Find an item
             </Link>
             {/* A step the router knows, so Back returns here. */}
-            <Link className="btn" data-line="" to={`${BASE}#ripening`}>
+            <Link ref={look} className="btn" data-line="" to={`${BASE}#ripening`}>
               Look around
             </Link>
           </div>

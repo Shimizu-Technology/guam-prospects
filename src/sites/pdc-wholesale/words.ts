@@ -63,6 +63,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/beef/, /ribeye|top sirloin/, "steak"],
   [/beef/, /franks/, "hot dog hotdog frankfurter"],
   [/pork/, /spareribs/, "ribs spare"],
+  [/pork/, /babyback/, "baby back"],
   [/pork/, /hot links/, "sausage"],
   [/pork/, /belly/, "liempo"],
   [/pork/, /feet|ears|snout|stomach|hocks/, "pig"],
@@ -85,7 +86,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/sauces/, /ketchup/, "catsup"],
   [/sauces/, /mayonnaise/, "mayo"],
   [/sauces/, /dressing|vinaigrette/, "salad dressing"],
-  [/sauces/, /^mars masterfoods pc /, "portion packets"],
+  [/sauces/, /^mars masterfoods pc /, "portion packets single serve individual portion control"],
   [/gum/, /mints/, "mints"],
   [/gum/, /^(?!.*mints)/, "gum"],
   [/gum/, /\bsf\b/, "sugar free sugarless"],
@@ -106,7 +107,7 @@ const LOCAL_WORDS = {
   manok: "chicken", mannok: "chicken", baboy: "pork", babui: "pork", baka: "beef", giniling: "ground", buntot: "tail", pakpak: "wings", atay: "liver",
   hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", katne: "meat", chotda: "banana", aga: "banana", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
   queso: "cheese", leche: "milk", pollo: "chicken",
-  bnls: "boneless", bonless: "boneless", sknls: "skinless", brst: "breast", chix: "chicken", mozz: "mozzarella",
+  bnls: "boneless", bonless: "boneless", sknls: "skinless", brst: "breast", chix: "chicken", chkn: "chicken", chikn: "chicken", chckn: "chicken", chiken: "chicken", kama: "collars", romain: "romaine", romane: "romaine", zucini: "zucchini", zuchini: "zucchini", zuchinni: "zucchini", zuccini: "zucchini", courgette: "zucchini", courgettes: "zucchini", mozz: "mozzarella",
 };
 /** A map, so "constructor" is only a word. */
 export const LOCAL = new Map(Object.entries(LOCAL_WORDS));
@@ -142,6 +143,8 @@ export const NEAREST: [query: RegExp, instead: string[]][] = [
   [/^lamb (chops?|racks?|shanks?|shoulders?)$/, ["lamb"]],
   [/^(crab ?(legs?|meat|clusters?|sticks?|cakes?)|(king|snow|blue|mud) crabs?( legs?)?|alimango|alimasag|panglao)$/, ["dungeness crab"]],
   [/^prime ribs?( roast)?$/, ["ribeye"]],
+  [/^(beef )?((skirt|hanger|bavette|flat iron) steaks?|tri ?tips?( steaks?)?)$/, ["flank steak"]],
+  [/^(beef )?(chuck (roasts?|steaks?|eyes?|meat|tenders?)|pot roasts?)$/, ["chuck roll"]],
   [/^chicken (tenders?|patty|patties|fingers?)$/, ["chicken nuggets"]],
   [/^(white|sourdough|rye|whole wheat|whole grain|multigrain) bread$/, ["wheat bread"]],
   [/^pumpkins?$/, ["kabocha"]],
@@ -178,8 +181,11 @@ export const DESCRIBES = new Set(
     "wild farmed caught headless head peeled deveined tail on off in free range pasture grass fed natural pure trimmed cleaned boston st louis style cut korean new york quartered flanken assorted mixed regular classic")
     .split(" "),
 );
+/** Kinds of a food by name. The list has the food and not that kind, so what's listed is only close. */
+export const VARIETIES = ("heirloom honeycrisp braeburn mcintosh ambrosia envy delicious campari kumato sungold concord muscat navel valencia satsuma clementine meyer persian ataulfo carabao vidalia cipollini pearl shallots bibb oakleaf lacinato tuscan savoy delicata enoki cremini crimini chanterelle " +
+  "shishito padron tomahawk porterhouse tritip bavette picanha hanger kobe aged heritage kurobuta berkshire duroc iberico jidori muscovy argentine gulf maine spiny kumamoto kusshi koshihikari arborio nishiki cavendish bartlett bosc yellowfin bigeye bluefin skipjack albacore sockeye").split(" ");
 /** These change what the thing is, so what's listed is only close. */
-export const CHANGES = new Set("canned smoked dried roasted pickled marinated breaded cooked precooked powdered shredded sliced grated crushed fermented toasted grilled baked steamed boiled".split(" "));
+export const CHANGES = new Set("canned smoked dried roasted pickled marinated breaded cooked precooked powdered shredded sliced grated crushed fermented toasted grilled baked steamed boiled".split(" ").concat(VARIETIES));
 
 /** Everyday things the catalog has no line for, which a guess would turn into something else. */
 export const NOT_LISTED =
@@ -187,6 +193,17 @@ export const NOT_LISTED =
 
 /** Said about food here and on no listing: how it's cut or cooked, and brands buyers ask for by habit. None of these can turn a sentence into a "no". */
 export const KITCHEN = ("eye presliced slider sliders shabu scoop scoops scooping precut vine napa liquid frying julienne dice custom kadon estufao eskabeche unfrozen heinz hellmanns kraft hunts dole delmonte bestfoods").split(" ");
+
+/**
+ * Beside a food, one word we don't know is most likely its kind ("dino kale"), so the food is shown as the closest. Never when it could
+ * be a way of saying no in two words: "axe lettuce", "brisket begone", "eggs, yuck".
+ */
+const SENDS_OFF = ("abandon abolish abort adios aloha arrivederci avaunt axe banish bar begone beware bin blah blast blech bleh boo boot boycott burn bury bye cancel cease chuck clear cut cull curse damn darn deduct defer defund delete deny desist detest dismiss discard ditch divorce doom drain dump eject eliminate embargo end enough erase eradicate evict " +
+  "excise exclude exile expel expunge farewell fie finish finito fire flush forbid forego forget forgo forsake fugedaboutit fuggedaboutit gone goodbye gross halt hate heave ignore incinerate ick jettison jilt kaput kick kill lame later lose loathe meh minus mute nah nay nada negate negative negatory nein never nil nix nope not nothing null nuke omit oust overboard overrated pass pause purge " +
+  "pass quash quit recall refuse reject relinquish remove renounce repel rescind retire retract return revoke rid sack sans sayonara scrap scram scrape scratch shelve shoo shred shun sink skip slash smite spurn squash stop strike suspend swap taboo tata terminate toodles toss trash trim unwanted unfollow uninvite unload unsubscribe unwelcome uproot vamoose vanish verboten veto void wane weed withdraw withhold worst yank yeet yuck yucky zap zero zilch zip " +
+  "adieu auf ciao hasta aufwiedersehen aurevoir paalam ayaw wag huwag hindi tama munga taya ahe esta basta fuera niet nyet iie kein pas non aint cant dont wont shant away behind elsewhere expired rotten spoiled nasty awful terrible horrible disgusting garbage rubbish junk crap worthless pointless useless unnecessary needless surplus excess leftover moldy stale rancid slimy smelly stinky").split(" ");
+const SENT_OFF = new Set(SENDS_OFF);
+export const mayRefuse = (word: string) => SENT_OFF.has(word) || SENT_OFF.has(word.replace(/e?s$/, "")) || /(?:ing|ed|less|out|off)$/.test(word) || /^(?:un|dis|de|anti|non|no|schm|shm)/.test(word) || /^(?:e+w+|u+g+h*|bl+e+c*h+|me+h+|yu+c?k+y?|pf+t*|psh+|hm+|na+h*|no+)$/.test(word);
 
 /** Known words, so never read as a slip for something listed. */
 export const REAL_WORDS = new Set(

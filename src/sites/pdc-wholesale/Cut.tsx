@@ -39,6 +39,26 @@ export function CutPage() {
   }, [key, orders, kind]);
   const order = orders[kind];
   const set = (next: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: { ...now[kind], ...next } }));
+  /** The sheet, with a way to hand the question back when it closes, so no change on the form can lose it. */
+  const open = () => {
+    const next = askCut(kind, order);
+    const { suggest = "" } = next;
+    const theirs = next.typed && next.question?.includes(suggest);
+    ask({
+      ...next,
+      keep: (text) => {
+        // Done with it, so the next one starts from what they typed on the list.
+        const typed = text ?? params.get("for") ?? "";
+        const plain = typed.trim() === "" || (typed === suggest && !theirs);
+        const left = { typed: plain ? "" : typed, ours: !plain && !theirs && typed.includes(suggest) ? suggest : "" };
+        set(left);
+        // The page may be going too, when they step back past it.
+        const now = last ?? orders;
+        last = { ...now, [kind]: { ...now[kind], ...left } };
+        kept.set(key, last);
+      },
+    });
+  };
   // Once their search is on the form its box stays, even while it's empty.
   const [carried, setCarried] = useState(params.has("for"));
   if (order.typed && !carried) setCarried(true);
@@ -62,16 +82,19 @@ export function CutPage() {
             key={kind}
             onSubmit={(e) => {
               e.preventDefault();
-              ask(askCut(kind, order));
+              open();
             }}
           >
             <label className="cut-field">
               <span>Start with</span>
               <select value={order.item} onChange={(e) => set({ item: e.target.value })}>
                 <option value="">I’m not sure yet</option>
+                {order.listed && (
+                  <option value={order.listed.name}>{[order.listed.name, order.listed.pack].filter(Boolean).join(", ")}</option>
+                )}
                 {groups.map((group) => (
                   <optgroup key={group.label} label={group.label}>
-                    {group.names.map((name) => (
+                    {group.names.filter((name) => name !== order.listed?.name).map((name) => (
                       <option key={name}>{name}</option>
                     ))}
                   </optgroup>
@@ -137,9 +160,9 @@ export function CutPage() {
             {(order.typed || carried) && (
               <label className="cut-field">
                 <span>
-                  Your question <small>as you typed it</small>
+                  Your question <small>word for word in the message</small>
                 </span>
-                <textarea rows={2} autoComplete="off" value={order.typed} onChange={(e) => set({ typed: e.target.value })} />
+                <textarea rows={2} autoComplete="off" value={order.typed} onChange={(e) => set({ typed: e.target.value, ours: order.ours && e.target.value.includes(order.ours) ? order.ours : "" })} />
               </label>
             )}
             <button type="submit" className="btn">

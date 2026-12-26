@@ -10,8 +10,9 @@ import { readRequest, type Request } from "./request";
 import { ruledOut, type RuledOut } from "./ruled-out";
 import { hasSize } from "./sizes";
 import {
-  ABOUT_SERVICE, ALSO, CHANGES, COMES_IN, DESCRIBES, DIET, DIET_PROOF, DISHES, FLAVOR_STEMS, FLAVORED, folded, FOODS, IN_NAME_ONLY, KINDS_OF, KITCHEN, LAST_RESORT, LEADS, leanWords, LOCAL, MADE, MAYBE_DAY, MIGHT_BE, NEAREST, NOT_LISTED, OFFICE_ONE, plainMs, REAL_WORDS,
-  SHELF_WORDS, shipping, slip, SPICY, stem,
+  type Topic,
+  ABOUT_SERVICE, ALSO, CHANGES, COMES_IN, DESCRIBES, DIET, DIET_PROOF, DISHES, FLAVOR_STEMS, FLAVORED, folded, FOODS, IN_NAME_ONLY, KINDS_OF, KITCHEN, LAST_RESORT, LEADS, leanWords, LOCAL, MADE, MAYBE_DAY, mayRefuse, MIGHT_BE, NEAREST, NOT_LISTED, OFFICE_ONE, plainMs, REAL_WORDS,
+  SHELF_WORDS, shipping, slip, SPICY, stem, WHEN, WHERE_ALONE,
 } from "./words";
 
 /** What's printed for an item: brand, name, pack. */
@@ -102,6 +103,15 @@ export interface Near {
   why: Why;
   list: Item[];
 }
+/** One line of an order. */
+export interface Line {
+  /** Their words for it. */
+  said: string;
+  list: Item[];
+  near: Near[];
+  over?: boolean;
+  request: Request;
+}
 export interface Found {
   request: Request;
   /** The thing that was asked for. Only these are counted. */
@@ -118,6 +128,8 @@ export interface Found {
   asked?: boolean;
   /** An allergy, a diet or a food to leave out. No listing says enough to answer it, whatever is shown. */
   unsure?: boolean;
+  /** They asked what there is, so it's the whole list by shelf. */
+  browse?: boolean;
   /** What was left out, by the words in its name. */
   without?: string[];
   /** Some of the same food is listed without saying ("without skin"). */
@@ -128,6 +140,8 @@ export interface Found {
   also?: string[];
   /** More than one thing was asked for, so there's a way to ask about all of it at once. */
   several?: boolean;
+  /** Each thing they asked for, in the order they typed it, with what's here for it. */
+  lines?: Line[];
   /** With several things asked for, the ones that are really here. */
   sure?: Item[];
   /** The sentence has words that aren't plain searching or ordering, so nothing is listed. This is what it would have been. */
@@ -142,7 +156,7 @@ export function isClosest({ list, near, over, unsure, sure, doubt }: Found, item
 type Match = Pick<Found, "list" | "near" | "guess" | "over">;
 const NOTHING: Match = { list: [], near: [] };
 const apart = (why: Why, list: Item[]): Near[] => (list.length > 0 ? [{ why, list }] : []);
-const some = ({ list, near }: Match) => list.length + near.length > 0;
+const some = ({ list, near }: Pick<Match, "list" | "near">) => list.length + near.length > 0;
 
 /** Up to four to choose from. Past that ("lettuce"), the form asks which. */
 function cuts(list: Item[], work: Work | undefined, typed: string): CutTo[] | undefined {
@@ -157,6 +171,10 @@ function cuts(list: Item[], work: Work | undefined, typed: string): CutTo[] | un
 
 /* ---- Reading a whole search ---- */
 
+/** "What do you sell", "menu", "full list": the whole list, with the office above it. */
+const BROWSING =
+  /^(?:(?:hi|hello|hey|hafa adai|so|ok|please|pls|can|could|may|i|we|you|u|see|show|send|give|get|me|us|just|want|need|to|like|would|looking|browsing|browse|for|at|have|do) )*(?:(?:what|whats|which)(?: (?:all|else|kinds?|types?|sorts?|flavou?rs?|brands?|items?|things?|products?|stuff|foods?|is|are|of|do|does|can|could|would|you|u|yall|guys|pdc|we|i|here|there|your|the|a|on|in|all|list|menu|catalogu?e?|got|have|carry|sell|stock|offer|supply|get|buy|order|available|for|sale))+|(?:the |your |a |an )?(?:(?:full|whole|entire|complete|current|item|food|product) )*(?:menu|catalogu?e?|list|inventory|selection|range|line ?up|assortment)|everything|all(?: (?:items?|products?|of it|the items?))?|anything|(?:your |the |all )*(?:items?|products?|goods|stuff)|browse|just looking|just browsing)(?: (?:please|pls|you have|you got|you sell|you carry|do you have|here|in stock|available|today|now|thanks))*$/;
+
 /** "No ribeye, just striploin" is striploin, and no ribeye. */
 const CHANGED_MIND = /^(?:(?:actually|sorry|oh|ok|okay|wait)[\s,]+)*(?:no|not|skip|forget|never ?mind)\s+(?!(?:sure|rush|hurry|worries|problem|idea|later|yet)\b)(?:the )?(.+?)[\s,.;!]+(?:(?:just|only|but)(?: the)?|(?:do you|you) (?:have|got|carry)|(?:i|we) (?:want|need)|give me|instead)\s+(.+)$/is;
 /** "No raspberries, blueberries only" */
@@ -165,9 +183,18 @@ const LAST_SAID = /^no\s+([^,.;]+)[,.;]\s*([^,.;]+?)\s+(?:only|instead|please|is
 const WANTED = /\bif (?:(?:you|u|yall|there)(?: are|['’]?re| is|['’]?s)? )?(?:(?:do not|don['’]?t) (?:have|carry|got|stock)|have no|no|not|out of|isn['’]?t|aren['’]?t)(?: any)?(?= [a-z])|\b(?:why )?(?:don['’]?t you|do you not) (?:have|carry|sell)\b/gi;
 /** "No more beef, need 5 cases" has run out, and wants more. */
 const RAN_OUT = /^(?:we have |we['’]?ve got |there['’]?s |i have )?no more (.+?)[\s,.;!]+(?:(?:so|we|i) )*(?:need|send|order|want)(?: us| me| another)* (\d[\d ]*[a-z]*)[.!]?$/i;
+/** "Order for Proa: 4 cs short ribs": who it's for isn't something to find. Not "order to cancel". */
+const ORDER_FOR = /^\s*(?:(?:hi|hello|hey|good (?:morning|afternoon|day)|h[aå]fa adai)[\s,!.]*)?(?:(?:here(?:['’]?s| is)|this is|new|our|my|the|weekly|an?)\s+)*(?:order|po|list|request)(?: (?:for|from)(?! (?:cancel|no\b|not\b))[^:;,.!?\n\d]{1,40}?)?\s*[:\u2013\u2014-]\s*/i;
+/** "Leave at back door", "drop it by the side gate": where it goes, and never bay leaves. */
+const DROP_AT = /[\s,.;(-]*\b(?:please |pls |just |and )*(?:leave|drop|put|set|place)(?: (?:it|them|everything|the (?:order|boxes|delivery)|off))*(?: (?:off|down))? (?:at|by|in|inside|with|on|near|behind|beside|next to|outside)\s+(?:the |our |my )?(?:(?:back|front|side|rear|loading|main|kitchen|service|delivery|walk[ -]?in|security|guard|receiving|store|garage|guest)\s+)*(?:doors?|gates?|docks?|entrance|desk|guard|reception(?:ist)?|porch|steps|kitchen|cooler|freezer|chiller|fridge|house|office|receiving|warehouse|loading|bay|area|room|security|counter|manager|chef|cook)\b\)?/gi;
+/** What the meat plant or the vegetable line takes off. Asked for beside something they cut, it's an instruction and not a refusal. */
+const TAKEN_OFF = /[\s,]*\b(?:with(?:out| no)|w\/o|no|minus|not?|take off|cut off|remove|trim(?: off)?)\s+(?:the |any |too much |much |all )*(?:(?:hard |excess |extra |thick |visible |outer |heavy )?fat[ -]?(?:caps?|on)|(?:excess|extra|visible|hard|outer) fat|caps?|cores?|stems?|stalks?|stalk ends?|rinds?|gristle|silver ?skin|sinew|cartilage|roots?|root ends?|ends?|tips?|outer leaves|loose leaves|brown leaves|wilted leaves|ribs?(?= in\b)|membranes?)(?: on| in| attached)?\b(?! ?(?:cut|roll|roast))/gi;
+const HAS_FAT = /\b(?:beef|pork|brisket|rib ?eyes?|belly|chuck|sirloin|striploin|steaks?|lamb|duck|butts?|loins?|shank|round|clod|meat)\b/i;
+const cutAway = (query: string) => query.replace(TAKEN_OFF, " trimmed").replace(HAS_FAT.test(query) ? /[\s,]*\b(?:with(?:out| no)|w\/o|no|minus) (?:the |any |much )?fat\b(?! free)/gi : /$^/, " trimmed").replace(/\bpork but(?=\s*(?:$|[,;.!?\n\d(]|bone|for|please|pls|x ?\d|steaks?|boneless|and|plus))/gi, "pork butt");
+
 /** "No bones" is boneless, "nothing with chocolate" is no chocolate, "no sugar" is sugar free. */
 const plainly = (query: string) =>
-  leanWords(query.replace(RAN_OUT, "$2 $1").replace(WANTED, ", ").replace(/\bprefer (.+?) (?:to|over|than) (.+)$/i, "$1, no $2").replace(CHANGED_MIND, "$2, no $1").replace(LAST_SAID, "$2, no $1"))
+  leanWords(cutAway(query.replace(/\b(?:single|individual)[ -]serv(?:ings?|ed)\b/gi, "single serve").replace(ORDER_FOR, "").replace(DROP_AT, " ")).replace(RAN_OUT, "$2 $1").replace(WANTED, ", ").replace(/\bprefer (.+?) (?:to|over|than) (.+)$/i, "$1, no $2").replace(CHANGED_MIND, "$2, no $1").replace(LAST_SAID, "$2, no $1"))
     .replace(/[\s,]*\b(?:(?:but |and |just )*(?:not|never|non|no)[ -]+frozen|unfrozen)\b/gi, " unfrozen")
     .replace(/\b(?:with(?:out| no)|w\/o|no|minus|not)\s+(?:the |any )?bones?(?:[ -]in)?\b|\bbones? (?:out|off|removed)\b/gi, "boneless")
     .replace(/\b(?:with(?:out| no)|w\/o|no|minus)\s+(?:the |any )?skins?(?:[ -]on)?\b|\bnot skin[ -]on\b|\bskins? (?:off|removed)\b/gi, "skinless")
@@ -218,6 +245,13 @@ function turnedNames(items: Item[]): RegExp[] {
   return all;
 }
 
+/** "Dino kale", "2 cases calypso mangoes": a food, and one word in front of or after it that we don't know. */
+function isItsKind(items: Item[], text: string, [strange = "", ...more]: string[]): boolean {
+  if (more.length > 0 || strange.length < 4 || mayRefuse(strange) || OTHER_SCRIPT.test(text) || /[^\w\s'’.-]|\b(?:the|that|this|those|these|our|my|your|a|an|it)\b/i.test(text)) return false;
+  const said = folded(readRequest(text).words).split(" ").filter(Boolean);
+  return said.length > 1 && said.length <= 4 && said.includes(strange) && said.every((word) => word === strange || knows(items, word)) && said.some((word) => names(items, word));
+}
+
 /** What's in the catalog for this, best first. When the sentence isn't a plain search or order, nothing is, until they ask to see it. */
 export function findItems(items: Item[], query: string): Found {
   const found = readItems(items, query);
@@ -226,21 +260,26 @@ export function findItems(items: Item[], query: string): Found {
   const text = turnedNames(items).reduce((said, name) => said.replace(name, " it "), left ?? "");
   const words = left === undefined ? [] : unsureWords(text, (word) => knows(items, word), splitOrder(text, { names: namesOf(items) }), (part) => names(items, part) || brandsOf(items).some((brand) => ` ${folded(part)} `.includes(` ${folded(brand)} `)));
   if (words.length === 0 && !OTHER_SCRIPT.test(text)) return shown;
+  if (isItsKind(items, text, words)) return { ...shown, over: true };
   return { request: found.request, ...NOTHING, doubt: { ...shown, over: true } };
 }
 
+/** What they ruled out, for the tests. */
+export const outOf = (items: Item[], query: string) => noIn(items, plainly(query));
+const noIn = (items: Item[], query: string) => ruledOut(query, { items, find: (word) => onList(items, word), has, names: namesOf(items), brands: brandsOf(items) });
 function readItems(items: Item[], query: string): Found & { left?: string } {
   const typed = query.trim();
   if (!typed) return { request: readRequest(""), ...NOTHING, list: items };
+  if (BROWSING.test(folded(typed))) return { request: readRequest(typed), ...NOTHING, list: items, browse: true };
   if (ONLY_ASKING.test(typed)) return { request: readRequest(typed), ...NOTHING };
   const asked = plainly(typed);
   const exact = items.some((item) => folded(fullName(item)) === folded(typed) || folded(printed(item)) === folded(typed));
   if (exact) return { ...findOne(items, readRequest(typed), typed), over: false };
-  const no = ruledOut(asked, (word) => onList(items, word), namesOf(items), brandsOf(items));
+  const no = noIn(items, asked);
   // What they don't want is never the answer, near or not.
-  const allowed = !no.mild && no.out.length === 0 ? items : items.filter((item) => !(no.mild && SPICY.test(printed(item))) && !no.out.some((unwanted) => unwanted.every((word) => has(item, word) || (HOFO.test(item.name) && /^(?:heads?|feet)$/.test(word)))));
+  const allowed = !no.mild && no.out.length === 0 ? items : items.filter((item) => !(no.mild && SPICY.test(printed(item))) && !no.out.some(({ is }) => is(item)));
   /** What the results say was taken off, in the words of the list. */
-  const without = [...no.out.map((unwanted) => unwanted.join(" ")), ...(no.mild ? ["spicy flavors"] : [])];
+  const without = [...no.out.map(({ said }) => said), ...(no.mild ? ["spicy flavors"] : [])];
   // What's left of the sentence once a "no", a diet and how they want it have been read
   const left = plainMs(no.left)
     .replace(new RegExp(`${DIET.source}|\\bgluten[ -]?free\\b`, "gi"), " ")
@@ -285,7 +324,7 @@ function search(items: Item[], query: string, typed: string): Found {
   const whole = parts.length > 6 ? nothing : findOne(items, readRequest(parts.length === 1 ? (parts[0] ?? query) : query), typed);
   const found = parts.length > 1 ? together(items, parts, whole, typed) : whole;
   if (parts.length > 1 && found !== whole && some(found)) found.several = true;
-  if (aside.length > 0) found.also = [...(found.also ?? []), ...aside];
+  if (aside && some(found) && !found.going) found.going = aside.answer;
   if ((some(found) && !(found.guess && ABOUT_SERVICE.test(query))) || found.unsure) return { ...found, request: { ...found.request, raw: typed, topic: undefined } };
   // "Any brisket left? Need 3 for a party": one sentence of it names the thing.
   const sentences = query.split(/(?<=[a-z][?!.])\s+(?=[a-z])/i);
@@ -313,6 +352,8 @@ const LINE = /(?<=[a-z])(?<! (?:to|or))\s+(?:and\s+)?(?=\d+ ?(?:cases?|cs|boxes|
 /** A comma, a plus, an "and", or an amount that starts another line of the order. */
 const SPLIT = new RegExp(`\\s*(?:(?<!\\d),|,(?!\\d{3})|[;\\n+]|(?<=[a-z]\\s?)/(?=\\s?[a-z]{2}))\\s*(?:and\\s+)?|\\s+(?:and|&|or|plus)\\s+(?=\\S*[a-z])|${LINE.source}`, "i");
 
+/** "Fresh, not frozen", "must be chilled", "frozen is fine": never a request of its own. */
+const HOW_IT_COMES = /^\s*(?:(?:must|should|needs? to|has to|have to|prefer(?:ably|red)?|ideally|only|just|please|pls|all|be|is|are|it|them|if possible|i|we|want|need|fine|ok|okay|or|and|but|not|un)\s+)*(?:(?:un)?frozen|fresh|chilled|refrigerated)(?:\s+(?:please|pls|only|if possible|is|are|fine|ok|okay|preferred|or|and|but|not|never|(?:un)?frozen|fresh|chilled|refrigerated))*[\s.!]*$/i;
 /** Foods that are only a flavor or part of a name here. In an order they're a thing of their own, and it says so. */
 const ONLY_FLAVORS = /^(?:bacon|butter|salt|sugar|honey|coconut|tortillas?|vinegar|peanuts?|almonds?|cinnamon)$/;
 /** "Sat delivery" is only when. "When can you deliver" is a question. */
@@ -320,14 +361,33 @@ const ASKS = /\?|\b(?:do|does|can|could|is|are|will|when|where|how|what|who|fees
 /** "Hi, need" in front of "3 cases romaine" */
 const ONLY_ASKING = /^\s*(?:(?:hi|hello|hey|i|we|need|want|please|pls|get|order|can|may|send|us|me|also|buy|give|just)\b[\s!.]*)+$/i;
 
+const TALK = "i|we|my|our|ours|you|your|u|ur|yall|it|its|it's|is|are|am|was|were|be|been|this|that|they|them|their|us|me|he|she|him|her|who|what|when|how|here|there|thanks|thank|thx|salamat|si|yu|us|maase|sorry|hope|let|know|call|text|email|see|talk|please|pls|asap|yes|yeah|no|not|ok|okay|sure|hold|holding|leave|ring|wait|bring|come|coming|came|running|run|substitute|substitutions?|swaps?|receipt|signature|going|gonna|doing|having|making|opening|cooking|feeding";
+/** What's left of a line once hello, who's asking, how many, where and when are off it, if that could be something to buy. */
+function goodsIn(part: string): string | undefined {
+  const before = part.replace(/(?<=\S)\s+\b(?:for|from|with|by|at|to|before|after|until|till|because|since|so|if|when|while|every|on|in) .*$/i, "");
+  const said = before
+    .replace(/^[\s,.!-]*(?:(?:hi|hey|hello|yo|buenas|good|morning|afternoon|evening|day|h[aå]fa|adai|there|everyone|all|team|pdc|guys|sir|maam|ma'am|ok|okay|so|and|also|plus|then|again|just|maybe|still|dear)\b[\s,.!]*)+/i, "")
+    .replace(/^(?:(?:do|did|can|could|would|will|may) (?:you|u|i|we|yall)|(?:i|we)(?:['’](?:m|re|d|ll))?|(?:our|my|the) [a-z]+|you|u|any|some|need|needs|want|wants|have|has|get|gets|got|give|send|order|buy|carry|sell|like|love|take|add|grab|bring|also|still|just|would|will|to|us|me|please|pls|looking|for|out|of|run|running|low|on|more|another|quote|price)\b\s*(?=(?:(?:i|we|you|u|any|some|need|needs|want|wants|have|has|get|gets|got|give|send|order|buy|carry|sell|like|love|take|add|grab|bring|also|still|just|would|will|to|us|me|please|pls|looking|for|out|of|run|running|low|on|more|another|quote|price)\b\s*)*)(?:(?:i|we|you|u|any|some|need|needs|want|wants|have|has|get|gets|got|give|send|order|buy|carry|sell|like|love|take|add|grab|bring|also|still|just|would|will|to|us|me|please|pls|looking|for|out|of|run|running|low|on|more|another|quote|price)\b\s*)*/i, "")
+    .replace(/[\s,.!?]+(?:please|pls|thanks?|thank you|thx|too|also|asap|each|weekly|daily)?[\s,.!?]*$/i, "")
+    .trim();
+  const bare = folded(WHERE_ALONE.test(said) ? "" : said.replace(WHEN, " "))
+    .split(" ")
+    .filter((word) => word && !/^\d+$/.test(word) && !NO_GOODS.test(word));
+  if (bare.length === 0 || bare.length > 6 || ABOUT_SERVICE.test(said) || bare.some((word) => new RegExp(`^(?:${TALK})$`).test(word))) return undefined;
+  // "Proa," in front of an order is who it's for.
+  return /^[A-Z][a-z]{2,}$/.test(part.trim()) && !REAL_WORDS.has(bare[0] ?? "") && !FOODS.has(stem(bare[0] ?? "")) ? undefined : said;
+}
+const NO_GOODS = /^(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|dozens?|half|few|couple|cases?|cs|box(?:es)?|bags?|packs?|pallets?|pieces?|pcs?|trays?|lbs?|pounds?|oz|kilos?|kgs?|each|total|of|the|some|any|more|extra|and|or|x|order|orders|quote|price|prices|usual|same|need|needs|want|have|get|like|everything|anything|something|else|list|stuff|things?|items?)$/;
+const ONLY_KINDS = new RegExp(`^(?:${[...KINDS_OF].join("|")}| )+$`);
+
 /**
  * The things in a search, each with its own amount and size. A part that names nothing belongs to the one before it:
  * "eggs, 30 dozen, large" is one thing, and "onions, red and white" are two.
  */
-function partsOf(items: Item[], query: string): { parts: string[]; aside: string[] } {
+function partsOf(items: Item[], query: string): { parts: string[]; aside?: Topic } {
   const parts: string[] = [];
-  /** A question for the office in the middle of an order. */
-  const aside: string[] = [];
+  /** A question for the office in the middle of an order. What's published about it goes above the list. */
+  let aside: Topic | undefined;
   let waiting = "";
   const kinds = (text: string) => folded(text).split(" ").filter((word) => KINDS_OF.has(word));
   const without = (text: string) => text.split(" ").filter((word) => !KINDS_OF.has(folded(word))).join(" ");
@@ -337,10 +397,21 @@ function partsOf(items: Item[], query: string): { parts: string[]; aside: string
       waiting = part;
       continue;
     }
-    const { words, topic, amount } = readRequest(part);
+    // "60 lb ground beef, fresh not frozen" is one thing: how it comes belongs to the food beside it.
+    if (HOW_IT_COMES.test(part)) {
+      if (parts.length > 0) parts[parts.length - 1] += ` ${part}`;
+      else waiting = `${waiting} ${part}`.trim();
+      continue;
+    }
+    const { words, topic, amount, sizes } = readRequest(part);
     const said = folded(words).split(" ").filter((word) => word && !FILLER.test(word));
     if (topic) {
-      if (ASKS.test(part)) aside.push(part.trim());
+      if (ASKS.test(part)) aside ??= topic;
+      continue;
+    }
+    // "Our restaurant needs", "this is Ana from Proa", "thanks so much": none of it is a thing to find
+    if (said.length > 0 && sizes.length === 0 && !goodsIn(part) && !isThing(items, words) && !said.every((word) => KINDS_OF.has(word) || DESCRIBES.has(word) || readWork(word))) {
+      if (parts.length === 0 && ONLY_KINDS.test(folded(part))) waiting = `${waiting} ${part}`.trim();
       continue;
     }
     const before = parts[parts.length - 1];
@@ -357,6 +428,25 @@ function partsOf(items: Item[], query: string): { parts: string[]; aside: string
   return { parts: parts.length > 0 ? parts : [query], aside };
 }
 
+/** Each part in the buyer's own words, cut out of what they typed. Parts have been tidied for reading, so they're found by their words. */
+function asTyped(parts: string[], typed: string): string[] {
+  let from = 0;
+  return parts.map((part) => {
+    const words = part.match(/[^\s,;()]+/g) ?? [];
+    let [start, end] = [-1, from];
+    for (const word of words) {
+      const at = new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").exec(typed.slice(end));
+      // A word from further on belongs to another line.
+      if (!at || (start >= 0 && at.index > 25)) continue;
+      if (start < 0) start = end + at.index;
+      end += at.index + word.length;
+    }
+    if (start < 0) return part.trim();
+    from = end;
+    return typed.slice(start, end).trim();
+  });
+}
+
 /** Every food in the list is found on its own, and one that isn't here doesn't hide the rest. */
 function together(items: Item[], parts: string[], whole: Found, typed: string): Found {
   const each = parts.map((part) => findOne(items, readRequest(part), typed));
@@ -369,31 +459,34 @@ function together(items: Item[], parts: string[], whole: Found, typed: string): 
   const near = ORDER.flatMap((why) => apart(why, [...new Set(each.flatMap((one) => one.near.filter((group) => group.why === why && why !== "name").flatMap((group) => group.list)))].filter((item) => !list.includes(item))));
   const cut = [...new Map(each.flatMap((one) => one.cut ?? []).map((one) => [one.to, one])).values()];
   const { request } = whole;
-  const also = parts.filter((_, i) => !each[i]?.list.length && !each[i]?.near.some(({ why }) => why !== "name")).map((part) => part.trim());
+  const also = parts.flatMap((part, i) => (each[i]?.list.length || each[i]?.near.some(({ why }) => why !== "name") ? [] : (goodsIn(part) ?? [])));
   const here = each.flatMap((one) => (one.over ? [] : one.list));
-  return { request, list, near, also, sure: here, over: each.some((one) => one.over || one.list.length === 0), cut: cut.length > 0 && cut.length <= 6 ? cut : undefined, asked: each.some(({ asked }) => asked) };
+  const said = asTyped(parts, typed);
+  const lines = each.map((one, i) => ({ said: said[i] ?? "", list: one.list, near: one.near.filter(({ why }) => why !== "name"), over: one.over, request: one.request })).filter(some);
+  return { request, list, near, lines, also, sure: here, over: each.some((one) => one.over || one.list.length === 0), cut: cut.length > 0 && cut.length <= 6 ? cut : undefined, asked: each.some(({ asked }) => asked) };
 }
 
 /** The shared reader's answer first, on every search: a wrong match here could hurt someone. */
-const readDiet = (items: Item[], query: string, { out }: RuledOut) => dietRequest(query.replace(/[a-z]+/gi, (word) => (out.some(([one]) => one === word.toLowerCase()) && makersOf(items).has(word.toLowerCase()) ? "it" : word)), { names: namesOf(items), isFood: (word) => foodsOf(items).has(word) });
-function leaveOut(items: Item[], all: Item[], query: string, wants: DietRequest, no: RuledOut): Match & Pick<Found, "several" | "also"> {
+const readDiet = (items: Item[], query: string, { out }: RuledOut) => dietRequest(query.replace(/[a-z]+/gi, (word) => (out.some(({ words: [one] }) => one === word.toLowerCase()) && makersOf(items).has(word.toLowerCase()) ? "it" : word)), { names: namesOf(items), isFood: (word) => foodsOf(items).has(word) });
+function leaveOut(items: Item[], all: Item[], query: string, wants: DietRequest, no: RuledOut): Match & Pick<Found, "several" | "also" | "lines"> {
   if (wants.kind === "contents") {
     // "Does the wheat bread contain nuts?" may show the bread, never the nuts.
     const about = /\b(?:do|does|is|are)\s+(?:the |your |there )?(.+?)\s+(?:contain|have|made)/i.exec(query)?.[1] ?? /\bin (?:the |your |this |that )(.+?)\??$/i.exec(query)?.[1];
     const list = about && !wants.foods.some((food) => stem(fold(about)) === stem(food)) ? lookUp(all, readRequest(about).words).list : [];
     return { list: [], near: apart("confirm", list.filter((item) => !wants.foods.some((food) => has(item, food)))) };
   }
-  // "Tomatoes and red onions, no garlic": fresh food is what its name says, so what they asked for can still be shown.
-  // "Rice, no pork": nothing in an onion, an egg or a bag of rice but itself.
-  // "Bagels, no blueberry": a fruit is the kind of bagel, unless it's an allergy.
-  const kinds = (shelf: RegExp) => wants.foods.every((food) => all.some((item) => shelf.test(item.category) && has(item, food)) && !/^(?:celery|corn|coconut|mustard)$/.test(food));
-  const allergy = /allerg|react|hives|sick|intoleran|sensitiv|trigger/i.test(query);
-  if (wants.kind === "avoid" && /[a-z]/i.test(no.left) && (kinds(PRODUCE) || !allergy)) {
-    const { list, near, several, also } = search(items, no.left, no.left);
-    const fruit = kinds(FRUIT) && !allergy;
-    const plain = ({ category, name }: Item) => (kinds(PRODUCE) ? FRESH.test(category) || ONE_THING.test(name) : PRODUCE.test(category) || /\beggs$|\bcalrose\b/i.test(name));
-    const keep = (these: Item[]) => these.filter((item) => (plain(item) || (fruit && !/assorted|mixed|variety|fruit|berry/i.test(item.name))) && !wants.foods.some((food) => has(item, food)));
-    return { list: keep(list), near: near.flatMap(({ why, list: these }) => (why === "name" ? [] : apart(why, keep(these)))), several, also };
+  // An allergy is never a question of names.
+  const allergy = /allerg|react|hives|sick|intoleran|sensitiv|trigger|celiac|coeliac/i.test(query);
+  // "Seafood, no shrimp" and "frozen vegetables, no corn": raw food that's only the one thing has nothing in it but itself.
+  // "Bagels, no blueberry": a fruit is the kind of bagel.
+  if (wants.kind === "avoid" && /[a-z]/i.test(no.left) && !allergy) {
+    const { list, near, several, also, lines } = search(items, no.left, no.left);
+    const fruit = wants.foods.every((food) => all.some((item) => FRUIT.test(item.category) && has(item, food)) && food !== "coconut");
+    // "Lactose free milk": when what they don't want isn't on the list, only fresh food is sure to be without it.
+    const sure = no.out.length > 0 ? isSingle : (item: Item) => isSingle(item) && FRESH.test(item.category);
+    const keep = (these: Item[]) => these.filter((item) => (sure(item) || (fruit && !/assorted|mixed|variety|fruit|berry/i.test(item.name))) && !wants.foods.some((food) => has(item, food)));
+    const only = (groups: Near[]) => groups.flatMap(({ why, list: these }) => (why === "name" ? [] : apart(why, keep(these))));
+    return { list: keep(list), near: only(near), several, also, lines: lines?.map((line) => ({ ...line, list: keep(line.list), near: only(line.near) })).filter(some) };
   }
   const plain = readRequest(query.replace(/\b(?:gluten|celiac|coeliac|gf)\b(?:[ -]?(?:free|safe|friendly|disease))?/gi, " ")).words;
   const proven = items.filter((item) => proves(item, fold(query)));
@@ -401,13 +494,15 @@ function leaveOut(items: Item[], all: Item[], query: string, wants: DietRequest,
   return { list: wants.kind === "suitable" && /gluten|celiac|coeliac|\bgf\b/i.test(query) ? proven.filter((item) => also.includes(item)) : [], near: [] };
 }
 const FRUIT = /^(?:fruit|air-flown|bananas)$/;
-const PRODUCE = /^(?:fruit|vegetables|air-flown|bananas)$/;
 const FRESH = /^(?:fruit|vegetables|air-flown|bananas|flowers|beef|pork|poultry|seafood|philippine)$/;
 const makers = new WeakMap<Item[], Set<string>>();
 /** Brands of one word that aren't also a food. "Chips except Orion" is about who makes them. */
 const makersOf = (items: Item[]) => makers.get(items) ?? (makers.set(items, new Set(items.map(({ brand }) => brand.toLowerCase()).filter((brand) => /^[a-z]{4,}$/.test(brand) && !FOODS.has(stem(brand))))), makers.get(items) ?? new Set<string>());
 /** Packed, and still only the one thing its name says. */
 const ONE_THING = /\beggs$|\b(?:calrose|homogenized milk|reduced fat milk)\b/i;
+/** Made of more than one thing, or cured, on a shelf where the rest is raw. */
+const MADE_UP = /corned|patties|franks|links|\bham\b(?! hocks)|mix(?:ed)?\b|blend|&|juice|confetti/i;
+const isSingle = ({ category, name }: Item) => ((FRESH.test(category) || category === "frozen-veg") && !MADE_UP.test(name)) || ONE_THING.test(name);
 const printedNames = new WeakMap<Item[], string[]>();
 const brandsOf = (items: Item[]) => [...new Set(items.map(({ brand }) => brand).filter(Boolean))];
 const namesOf = (items: Item[]) => printedNames.get(items) ?? (printedNames.set(items, items.map(fullName)), printedNames.get(items) ?? []);
@@ -429,8 +524,6 @@ function findOne(items: Item[], request: Request, typed: string): Found {
 const raws = new WeakMap<Item[], Item[]>();
 const uncooked = (items: Item[]) => raws.get(items) ?? (raws.set(items, items.filter(({ name }) => !/\bcooked\b/i.test(name))), raws.get(items) ?? items);
 
-/** Head on, feet on. */
-const HOFO = /\bhofo\b/i;
 /** Asked for one way, and the name says the other. Never shown, near or not. */
 const OPPOSITES: [asked: RegExp, says: RegExp][] = [
   [/\bskin on\b/, /\bskinless\b/i],
@@ -502,7 +595,13 @@ function findByRules(all: Item[], request: Request, typed: string): Found {
   if (must.length > 0 && some(match)) {
     const says = (item: Item) => must.every((one) => ` ${fold(item.name)} `.includes(` ${one} `));
     const all = [...match.list, ...match.near.flatMap(({ list }) => list)];
-    if (!all.some(says)) return { ...nothing, unsure: true, cut, asked };
+    if (!all.some(says)) {
+      // "Ribeye, no bone": none is printed boneless, and taking bones out is what the plant does.
+      const off = must.every((one) => /less$/.test(one)) && !match.guess;
+      cut ??= off ? cuts([...match.list, ...match.near.flatMap(({ why, list }) => (why === "name" || why === "dish" ? [] : list))], work, typed) : undefined;
+      if (!off || !cut) return { ...nothing, unsure: true, cut, asked };
+      return { request, list: match.list, near: match.near.filter(({ why }) => why !== "name"), over: true, cut, asked: true };
+    }
     match = { ...match, list: match.list.filter(says), near: match.near.flatMap(({ why, list }) => apart(why, list.filter(says))) };
   }
   const near = ORDER.flatMap((why) => {
@@ -583,7 +682,9 @@ function byState(match: Match, { state, words, text }: Request): Match {
   if (match.list.length === 0) return match;
   const is = (want?: boolean) => match.list.filter((item) => inState(item, state) === want);
   if (words === "produce" && folded(text) === state) return { list: is(true), near: [] };
-  return { ...match, list: is(true), near: [...apart("confirm", is(undefined)), ...apart("close", is(false)), ...match.near] };
+  // "Frozen vegetables" are here, so a hundred fresh ones aren't what's close.
+  const other = is(false);
+  return { ...match, list: is(true), near: [...apart("confirm", is(undefined)), ...apart("close", is(true).length > 0 && other.length > 20 ? [] : other), ...match.near] };
 }
 
 export const proves = (item: Item, diet: string) => DIET_PROOF.some(([need, says]) => need.test(diet) && says.test(printed(item)));

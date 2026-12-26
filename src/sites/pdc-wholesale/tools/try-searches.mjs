@@ -4,7 +4,7 @@
  * searches made by joining products with amounts, weights, days, a second product and other words.
  * For every one, on every way into Ask, nothing typed may be missing from the message. Exits with an error when one is wrong.
  *   node src/sites/pdc-wholesale/tools/try-searches.mjs ["a search" "another"]
- *   ONLY="Long orders" runs one part of it.
+ *   ONLY="Long orders|Messages" runs those parts of it.
  */
 import { build } from "esbuild";
 import fs from "node:fs";
@@ -15,7 +15,7 @@ import * as cases from "./searches.mjs";
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const contents = 'export * from "./find"; export * from "./asks"; export { fullName } from "./data"; export { startCut, withDraft } from "./cutting";';
 const { outputFiles } = await build({ stdin: { contents, resolveDir: site }, bundle: true, format: "esm", write: false, external: ["react", "react-router"] });
-const { askBrand, askCut, askItem, askSource, BLANK, findItems, fullName, isClosest, namedBrand, startCut, withDraft } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { askBrand, askCut, askItem, askSource, BLANK, findItems, fullName, isClosest, namedBrand, outOf, startCut, withDraft } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const { items } = JSON.parse(fs.readFileSync(path.join(site, "catalog.json"), "utf8"));
 
 const rows = (ask) => ask.about.map(([label, value]) => `${label}: ${value}`).join("\n");
@@ -35,7 +35,7 @@ function report(problems, line) {
 /* ---- The lost-words test: on every way into Ask, all they typed is there, and nothing else ---- */
 
 const lost = (typed, text) => typed.trim().split(/\s+/).filter((word) => !text.includes(word));
-const ROWS = new Set(["Item", "Closest item listed", "Pack", "Also sold", "Order rule", "Brand", "Cut to order"]);
+const ROWS = new Set(["Item", "Closest item listed", "Pack", "Also sold", "Order rule", "Brand", "Cut to order", "Listed pack"]);
 function rules(typed, ask, item) {
   const problems = [];
   const need = (ok, problem) => ok || problems.push(problem);
@@ -55,7 +55,7 @@ function viaForm(typed, to) {
   const params = new URL(to, "https://x").searchParams;
   const { kind, order } = startCut(params, BLANK);
   const problems = rules(typed, askCut(kind, order)).map((problem) => `cutting form: ${problem}`);
-  if ([...params.keys()].some((key) => !/^(kind|item|for)$/.test(key))) problems.push(`the form is filled in for them: ${to}`);
+  if ([...params.keys()].some((key) => !/^(kind|item|for|listed|pack)$/.test(key))) problems.push(`the form is filled in for them: ${to}`);
   return problems;
 }
 function everyWay(typed, found) {
@@ -78,7 +78,7 @@ const headingOf = (typed, found) => (found.doubt ? "doubt" : found.unsure ? "uns
 function tryOne([typed, want, extra]) {
   const found = findItems(items, typed);
   const { list, near, guess, cut, asked } = found;
-  const { not, has, cut: link, first: lead, over, also, never, several } = extra instanceof RegExp ? { cut: extra } : (extra ?? {});
+  const { not, has, cut: link, first: lead, over, also, going, without, lines, browse, never, several } = extra instanceof RegExp ? { cut: extra } : (extra ?? {});
   const to = (cut ?? []).map(({ name }) => name).join(", ");
   const heading = headingOf(typed, found);
   const problems = [];
@@ -92,12 +92,19 @@ function tryOne([typed, want, extra]) {
   if (has) need(near.some(({ why, list }) => why === has.why && list.some((item) => has.near.test(label(item)))), `no ${has.why} group with that`);
   if (lead) need(list[0] && lead.test(label(list[0])), "wrong first result");
   if (over !== undefined) need(Boolean(found.over) === over, over ? "should say these come closest" : "should be plain items");
+  if (also === null) need(!found.also?.length, `lists ${found.also?.join(" + ")} as left out`);
+  if (going) need(going.test(found.going ?? ""), `should answer the question in it, not ${found.going}`);
+  if (without) need(JSON.stringify(found.without ?? []) === JSON.stringify(without), `says it left out ${found.without}`);
+  if (lines) need(JSON.stringify(found.lines?.map(({ said }) => said)) === JSON.stringify(lines), `lines ${JSON.stringify(found.lines?.map(({ said }) => said))}`);
+  if (browse) need(found.browse && list.length === items.length, "should be the whole list");
   if (also) need(also.test(found.also?.join(" + ") ?? ""), `should name what it left out, not ${found.also?.join(" + ")}`);
   if (several !== undefined) need(Boolean(found.several) === several, several ? "should offer to ask about the whole order" : "is only one thing");
   if (never) need(![list, ...near.map((group) => group.list)].flat().some((item) => never.test(label(item))), `shows ${[list, ...near.map((group) => group.list)].flat().filter((item) => never.test(label(item))).slice(0, 2).map(label).join(", ")}`);
   if (link) need(link.test(to), `cut link: ${to}`);
   if (not) need(!list.some((item) => not.test(label(item))), `counts ${list.filter((item) => not.test(label(item))).slice(0, 2).map(label).join(", ")}`);
   const groups = [list, ...near.map((group) => group.list)].flat();
+  // Rule of thumb for "We left out X by name": something was, and nothing on screen is one
+  for (const { is } of found.doubt ? [] : outOf(items, typed).out) need(!groups.some(is), `shows ${groups.filter(is).slice(0, 2).map(label).join(", ")}, which they ruled out`);
   need(new Set(groups).size === groups.length || !typed, "the same item twice");
   problems.push(...everyWay(typed, found));
 
@@ -172,7 +179,7 @@ if (only[0] === "--rows") {
 if (only.length > 0) only.forEach((typed) => tryOne([typed]));
 else {
   const count = (name, run) => {
-    if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
+    if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
     const [before, from] = [wrong, ran];
     run();
     console.log(`${name}: ${ran - from - wrong + before} of ${ran - from} right`);
@@ -239,6 +246,9 @@ else {
     items.forEach((item, i) => {
       const names = [item, items[(i + 1) % items.length], items[(i * 7 + 13) % items.length]].map(fullName);
       const [a, b, c] = names;
+      // On its own, and either side of "or"
+      tryNo(`no ${i % 2 ? a.toLowerCase() : a}`, (one) => fullName(one) === a);
+      for (const typed of [`no ${a} or ${b}`, `no ${b} or ${a}`]) tryNo(typed, (one) => names.slice(0, 2).includes(fullName(one)));
       tryNo([`no ${a}, ${b} or ${c}`, `no ${a}, ${b} and ${c}`, `no ${a}, no ${b} and no ${c}`][i % 3], (one) => names.includes(fullName(one)));
     });
   });
@@ -261,7 +271,7 @@ else {
     for (const [draft, typed, box] of [["Change to 3 cases for Monday & no Friday?\n#2 only", "Change to 3 cases for Monday & no Friday?\n#2 only", true], ["", "", true], [undefined, "", false]]) {
       const params = new URL(withDraft(cut, draft), "https://x").searchParams;
       const { order } = startCut(params, BLANK);
-      report([order.typed !== typed && `says ${order.typed}`, order.item !== "Beef ribeye" && `starts with ${order.item}`, params.has("for") !== box && "wrong box"].filter(Boolean), `the draft ${JSON.stringify(draft)}`);
+      report([order.typed !== typed && `says ${order.typed}`, !/Ribeye/.test(order.item) && `starts with ${order.item}`, params.has("for") !== box && "wrong box"].filter(Boolean), `the draft ${JSON.stringify(draft)}`);
     }
     for (const [what, link, kind, picked, says, question] of CUTS) {
       const problems = [];

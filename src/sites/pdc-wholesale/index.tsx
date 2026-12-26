@@ -12,6 +12,7 @@ import { HomePage } from "./Home";
 import { ItemsPage } from "./Items";
 import { AskContext, leftFor, MenuContext, sheetStep, type Ask } from "./hooks";
 import { Footer, Header } from "./parts";
+import { KeepDraft } from "./KeepDraft";
 import { SheetCut } from "./SheetCut";
 import "./theme.css";
 
@@ -79,7 +80,7 @@ export default function PdcWholesale() {
           <AskSheet
             title={asking.title}
             about={asking.about}
-            question={asking.question}
+            question={asking.keep ? asking.suggest : asking.question}
             suggest={asking.suggest}
             typed={asking.typed}
             messageLabel="Question from the website:"
@@ -88,6 +89,7 @@ export default function PdcWholesale() {
             onClose={() => setAsking(null)}
           />
           {asking.cut && <SheetCut ask={asking} to={asking.cut} />}
+          {asking.keep && <KeepDraft ask={asking} />}
           </>
         )}
       </ConceptShell>
