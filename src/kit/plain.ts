@@ -58,6 +58,12 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // Who's writing: "John here from Island Grind.", "this is Ana with Tumon Bay Cafe", "for Bayside Grill"
+  /^(?:(?:hi|hello|hey|hafa adai|good morning|good afternoon)[ ,!]*)?(?:this is |its )?[a-z]+(?: [a-z]+)? (?:here )?(?:from|at|with|of) (?:[a-z&]+ ?){1,4}(?=[.,!?;\n])(?<=\b(?:here|this is|its) .*)/g,
+  /\b(?:at|from|for|with) (?:the )?(?!(?:the|our|my|a|an|your|this)\b)[a-z]+ (?:[a-z]+ )?(?:cafe|restaurant|grill|bakery|diner|bistro|hotel|bar|resort|coffee shop|bbq)\b/g,
+  /(?:^|[.!?,;\n] ?)(?:getting |we are |were )?low on\b/g,
+  // "shrimp big enough to stuff", "whatever limes look good", "call me before you load it", "come tossed in anything"
+  /\b(?:big|large|small|thick|thin|soft|good|long|wide|strong) enough (?:to|for)\b|\bwhatever (?=(?:\w+ ){1,3}(?:looks?|is|are|you) )|\bbefore (?:you|u|they) (?:load|leave|ship|deliver|pack|send|head)(?: (?:it|them|out|up))?\b|\b(?:come|comes|sold|served) tossed (?:in|with)\b/g,
   /\b(?:do|does|are|is|will) (?:you|u|ya|yall|you guys|they|it) still (?:have|carry|sell|stock|get|make|offer|open)\b/g,
   /\bback (?:in stock|door|dock|gate|entrance|order|office|kitchen|of (?:the )?(?:house|building|store))\b|\bwhen (?:will|are|is|do|does)\b.{1,40}\bback$/g,
   /\b(?:go|goes|going) (?:well |good |great |nicely |best )?with\b|\b(?:go|going|run|went) through (?=(?:about |around )?\d|a (?:lot|ton|case|dozen))/g,
@@ -105,7 +111,7 @@ function near(word: string, knows: (word: string) => boolean): boolean {
 
 /** Everyday words builders and graders met in real orders. None can turn an item away. */
 const MORE =
-  "yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
+  "inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
   "volunteered volunteering recyclable recycle directly topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition nutritional barcode upc receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donation donations " +
   "sharing split shave space bill billed setup latte lattes espresso cappuccino requesting request requests governor governors mayor mayors bureau reply replied exist sweeter sweetest answered fit married forgot picture pictures freshest avg average trim trimmed untrimmed higher packer sorry youll mam random playing lodge luau flaked omg heyy hii hiii sup wassup aight bet kiddos bridal finally talked yay whichever dunno lil mascot ppl tooth stronger strongest folks outfit remodeling remodel remodelling vessel salesperson spec specs dive availability said grilling carinderia reserve reserved kindly pencil pencilled match matched advise thaw tenants crowd picking welders cruz galley sailors ring ebt wic military ball landlord pig roast bash perfect thawed thaw refreeze double bump squeeze process cleanup comparing sharp shipment shipments tab table tables redoing comparison instagram survive ride boat gate gates handles supposed selfpickup overnight storage store storing process craving cravings lunchbox lunchboxes walk isang " +
   "grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse";

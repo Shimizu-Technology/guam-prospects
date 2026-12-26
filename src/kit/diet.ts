@@ -56,7 +56,7 @@ const NOT_SUITABLE = new Set(["alley", "alleys", "valley", "gallery", "vegas", "
 const ROMAJI = new Set("tamago butaniku buta gyuniku niku toriniku tori ebi kani ika tako kai sakana gyunyu komugi daizu soba shoyu miso mame goma nattsu piinattsu katsuobushi dashi wasabi negi tamanegi ninniku mayo mayonezu chiizu bata sake arukoru".split(" "));
 
 /** Real words one or two slips away from a food. "no batter" isn't "no butter". */
-const NOT_FOODS = new Set("better batter bitter butler daily floor clamp turnkey scallion addition additional gelato chopping".split(" "));
+const NOT_FOODS = new Set("better batter bitter butler daily floor clamp turnkey scallion addition additional gelato chopping orion union".split(" "));
 
 const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "neither", "nor", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes", "show", "shows", "give", "list"]);
@@ -80,7 +80,7 @@ function fold(text: string): string[] {
     .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
     // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
     .replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ")
-    .replace(/\bn0(?= )/g, "no")
+    .replace(/\bn0(?= )/g, "no").replace(/\b(?:x|s)?cept(?= [a-z])/g, "except")
     // "pork-less"
     .replace(/([a-z]{3,})-less\b/g, "$1less")
     .replace(/\bg\.\s?f\b\.?/g, "gf")
@@ -356,7 +356,7 @@ const HARMLESS = [
   /すみません|かもしれ(?:ない|ません)|(?:あり|くれ|もらえ|いただけ|頂け|でき|出来|売って)ませんか|(?:は|が|って|も)ないですか|足り(?:ない|ません|なくて)/g,
   /\b(?:out of|out for|out to|sold out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
   /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
-  /\b(?:fat|sugar|salt|caffeine|duty|toll|lead|acid)[\s-]free\b|\bno (?:sugar|salt|fat|sodium)\b/g,
+  /\b(?:fat|sugar|suger|sugr|shugar|salt|caffeine|duty|toll|lead|acid)[\s-]free\b|\bno (?:sugar|suger|sugr|salt|fat|sodium)\b/g,
   // "hold the chicken until Friday", "forget the last email", "we already have an account"
   /\bhold (?:the |my |our |that |this )?(?:order|line|phone|call|delivery|door)\b|\bhold (?:\w+ ){1,4}(?:until|till|til|for(?! now| good| the time))\b|\bforget (?:the last|my last|what|to|how|which|the name)\b|\balready (?:have|got) (?:an? )?(?:account|order|invoice|quote|login)\b/g,
   /\b(?:sick|tired) of (?:waiting|driving|calling|looking|searching|paying)\b|\bdidnt (?:get|receive|sell out)\b/g,
@@ -366,8 +366,8 @@ const HARMLESS = [
   /\b(?:dont|do not) (?:call|text|email|ring|knock|come|arrive|leave (?:it|them) (?:outside|out))\b/g,
   /\b(?:is|are) (?:the )?(?:shipping|delivery|samples?|parking|pick ?up) free\b/g,
   /\b(?:do|does|did|will|would) (?:you|they|we|it|harmon|the \w+) (?:guys )?have (?:plenty|enough)\b|\bto have enough\b/g,
-  /\bleave (?:it |them |the order |my order )?(?:at|by|with|on) (?:the|our|my) (?:front |back |side |loading )?(?:desk|door|dock|gate|counter|guard|porch|office|reception|entrance)\b|\b(?:\w+ )?(?:less|reduced|low) (?:sodium|fat|sugar|salt|carb)\b/g,
-  /\bzero (?:sugar|fat|sodium|salt|calories?|caffeine)\b/g,
+  /\bleave (?:it |them |the order |my order )?(?:at|by|with|on) (?:the|our|my) (?:front |back |side |loading )?(?:desk|door|dock|gate|counter|guard|porch|office|reception|entrance)\b|\b(?:\w+ )?(?:less|reduced|low) (?:sodium|fat|sugar|suger|sugr|salt|carb)\b/g,
+  /\bzero (?:sugar|suger|sugr|shugar|fat|sodium|salt|calories?|caffeine)\b/g,
   /\b(?:done|finished|through) with (?:my|the|our) (?:order|list|shopping|form)\b/g,
   // "see you next time", "last time and next time"
   /\b(?:see (?:you|u)|for|and) next time\b/g,
@@ -375,6 +375,8 @@ const HARMLESS = [
   /\b(?:no|without) (?:pallets?|deliver(?:y|ies) (?:on|before|after|during|this|next|today|tomorrow|until|till|please)|(?:straws?|utensils|bags?|receipts?|signatures?|delivery|help|reply) (?:needed|necessary)|po box|answer)\b|\b(?:dont|do not) have (?:an? |any |our |the )?(?:account|login|invoice|po|purchase order|forklift|loading dock|dock)\b/g,
   // "nobody answered the phone", "is there one without too much sugar", "drop by with a quote", "pricing out a proposal"
   /\b(?:nobody|no one) (?:answers|answered|picked up|picks up|called|replied)\b|\bwithout (?:too much|a lot of|so much) (?:sugar|fat|salt|sodium|caffeine)\b|\b(?:drop|dropping|swing) by\b|\bpricing out\b|\b(?:find|finding|found|figure|figuring) out\b|\bswitch(?:ing)? (?:our|my|the|up our|up the) menu(?: up)?\b|\b(?:prices?|costs?) (?=(?:\w+ ){1,4}drop\b)|\b(?:sizes?|colou?rs?|flavou?rs?|kinds?|types?|brands?|options?) (?=(?:\w+ ){1,8}besides\b)|\bbesides (?:the )?(?:large|medium|small|plain|regular|that size|these)$|\bdrop if (?:i|we) (?:get|buy|order|take)\b|\bcost u less\b|\bhelp(?:ing)? (?:me|us) out\b/g,
+  // "no swaps", "no invoice yet", "or salmon if you're out", "sorry, can't make it Friday", "don't drop them at the gate"
+  /\b(?:no|without) (?:swaps?|swapping|(?:invoice|receipt|invoices|receipts)(?= ?(?:yet|please|pls|thanks|$|[,.;]))|fax|website)\b|\bif (?:youre|you are|theyre|its|you guys are|yall are) (?:sold )?out\b|\b(?:cant|cannot|can not) (?:decide|choose|pick (?:it |them |this )?up|make it(?! with)|come(?! near)|get there|leave work|read|open|log in|reach)\b|\b(?:dont|do not) drop (?:it|them|this|the (?:order|boxes|delivery)) (?:at|by|off)\b/g,
   /\bnot only\b|\bnothing else\b|\bno name\b|\bnon[\s-]?stick\b/g,
 ];
 const SAYS_NO = new RegExp(
