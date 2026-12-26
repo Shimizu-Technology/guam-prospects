@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "I don't care for X", "don't care about X",
   "any kind execpt X", "any of them accept X", "goodbye X", "I still have X, no thanks",
   "who asked for X", "who asked for X bar soap", "that X won't work for us",
   "X is out, need 3 cases of the other one", "X is out",
@@ -22,6 +23,10 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "we have no X at home, need more", "X without a deposit",
+  "need X, no delivery we will pick up", "looking for X for my hotel, we don't have an account yet", "hi looking for X, don't care which size", "dont care what brand, 2 cs X",
+  "kao guaha X", "deliver 5 cases X to Santa Rita, no gate pass needed", "2 pallets of mixed X",
+  "Palm X", "C&H X", "Arm & Hammer X", "Mott's X", "Ballpark X", "4 bg X", "5 pkg frozen X", "no problem if frozen, need X",
   "still have X?", "bday X for my bestfriend", "kinda want X rn", "X for the night shift", "need X before we fly out", "X for a grill out, 4 cases", "your X is the bomb", "do you accept cards for X",
   "our kids go crazy for X", "do you accept EBT for X", "hey bud got any X left", "small or large X doesn't matter", "my cook quit so I'm doing orders now, 4 cs X", "can your driver drop 2 cases of X at the back gate", "X that won't melt",
   "X is out, need 3 cases for the weekend", "X is all out, please send 5 cs", "no more X on my shelf, need 5 cases",
@@ -52,7 +57,7 @@ for (const text of ["we cut Hormel item", "dump Tyson item", "Tyson item gotta g
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part)).join(" | ");
 for (const [text, want] of Object.entries({
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
-  "we still have shrimp, need rice": "need rice", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
+  "we still have shrimp, need rice": "need rice", "vienna other than rice and shrimp": "", "chicken norice": "", "enough shrimp, need rice and chicken": "need rice | chicken", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
 })) if (shown(text) !== want) say(`showed "${shown(text)}" for: ${text}`);
 const start = Date.now();
 unsureWords("qzxwv ".repeat(400), () => false);
